@@ -1,1 +1,0 @@
-- **fix(proxy):** New Vercel relays stream through Node.js for the duration allowed by the project plan. Model requests can wait longer than 25 seconds for the first response. Redeploy existing Edge relays to switch. ([#22832](https://github.com/cheaper-inference/OmniRoute/pull/22832)) — thanks @KiaroSama

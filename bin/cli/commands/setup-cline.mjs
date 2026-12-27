@@ -60,6 +60,7 @@ export function buildClineGlobalState(existing, { baseUrl, model }) {
   gs.openAiBaseUrl = baseUrl; // ROOT — Cline appends /v1/chat/completions
   if (model) {
     gs.openAiModelId = model;
+    gs.actModeOpenAiModelId = model;
     gs.planModeOpenAiModelId = model;
   }
   return gs;

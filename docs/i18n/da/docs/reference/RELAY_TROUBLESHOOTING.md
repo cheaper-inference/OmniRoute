@@ -4,11 +4,21 @@
 
 ---
 
-Relæer (Vercel, Deno, Cloudflare) afslutter upstream-forbindelsen på en
-serverløs backend, så OmniRoute kan sende udgående trafik fra en stabil region,
-samtidig med at udbyderens API-nøgle forbliver på serversiden. Dette dokument
-beskriver de to fejltilstande, som operatører støder på i produktion, samt de
-gendannelsesmetoder, OmniRoute leverer til hver af dem.
+Relæer (Vercel, Deno, Cloudflare) afslutter opstrømsforbindelsen på en serverløs backend, så OmniRoute kan komme ud fra et stabilt område, mens udbyderens API nøgle server-side. Dette dokument dækker lokal legitimationsbekræftelse, direkte Cloudflare udfordringsdiagnose og gendannelsesstier.
+
+## Tjek først den valgte række
+
+I** Indstillinger → Proxy Pool** , find det slutpunkt, der bruges af din opgave, og klik** Prøve** (`POST /api/settings/proxy/test` med `proxyId`). Når `proxyId` er angivet, løser sonden den gemte vært, type og legitimationsoplysninger på serversiden sammen fra databasen i stedet for at lade opkaldsleverede felter tilsidesætte destinationen.
+
+| Finde                                 | Betydning / `authStatus`                                                                                                          |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Godkendelse mangler eller er maskeret | Tøm eller redigeret (`***`) værdi — `authStatus: "missing"` før kontakt med relæet.                                               |
+| Kan ikke dekryptere lokalt            | Gemt `relayAuthEnc` kan ikke dekrypteres med `STORAGE_ENCRYPTION_KEY` — `authStatus: "undecryptable"` før kontakt med relæet.     |
+| Relay afviste sin legitimation        | Cloudflare Worker afviste den direkte, målfrie udfordring (`x-omniroute-relay-check`) med `401` — `authStatus: "rejected"`.       |
+| Relay accepterede sin legitimation    | Cloudflare Worker bestod den direkte udfordring (`204`) — `authStatus: "accepted"` (401/403 kom fra værtspolitik eller opstrøms). |
+| Ukendt oprindelse af en 401 eller 403 | Intet udfordringsbevis returneret (f.eks. ældre Worker, Deno, Vercel) — `authStatus: "unknown"`.                                  |
+
+Opdaterede Cloudflare arbejdere binder relæhemmeligheden via Worker- `secret_text` -bindingen `OMNIROUTE_RELAY_AUTH` i stedet for at indlejre tokenet i den uploadede script-body, og besvarer en direkte målfri `GET` sonde, der bærer `x-omniroute-relay-check`.
 
 ## Sådan gemmes relægodkendelse
 
@@ -23,31 +33,19 @@ gemmer implementeringsforløbet relæets godkendelsestoken i proxyens JSON-felt
 På anmodningstidspunktet returnerer `extractRelayAuth(notes)` den form, der er
 til stede, så relæet fortsat fungerer efter genstarter.
 
-## Fejltilstand 1 — token kan ikke dekrypteres efter nøglerotation
+## Fejltilstand 1 — udekrypteret token efter nøglerotation
 
-**Symptom:** Relæer, der tidligere fungerede, returnerer nu upstream-`401`- eller
-godkendelsesfejl efter en rotation af `STORAGE_ENCRYPTION_KEY` i miljøet eller
-hemmelighedshåndteringen. Den gemte `relayAuthEnc`-blob kan ikke længere
-dekrypteres, så `extractRelayAuth` returnerer en tom streng, og relæet sender
-ingen godkendelsesoplysninger.
+**Symptom:** relæer, der tidligere fungerede, returnerer nu opstrøms `401`/auth-fejl efter en miljø- eller hemmelig-manager-rotation af `STORAGE_ENCRYPTION_KEY`. Den lagrede `relayAuthEnc` blob kan ikke længere dekrypteres, så `extractRelayAuth` returnerer den tomme streng, og relæet sender ingen godkendelse.
 
-**Gendannelse — reparer på stedet (uden genimplementering):**
+**Recovery — reparation på plads (ingen omfordeling):**
 
-1. Åbn **Indstillinger → Proxypulje**.
-2. Relærækker, hvor godkendelse mangler, viser et gult `auth missing`-mærke og
-   knappen **Reparer**.
-3. Klik på **Reparer**. OmniRoute kalder
-   `POST /api/settings/proxies/[id]/repair-relay`, som:
-   - dekrypterer `relayAuthEnc` med den **aktuelle** nøgle,
-   - skriver `relayAuth` i klartekst tilbage til `notes`,
-   - returnerer `{ repaired: true, mode: "recovered" }`.
+1. Åben** Indstillinger → Proxy Pool** .
+2. Relærækker, hvis autoritet mangler, viser et gult `auth missing` emblem og et** Reparation** knap.
+3. Klik** Reparation** . OmniRoute kalder `POST /api/settings/proxies/[id]/repair-relay` for at kontrollere lokal læsbarhed:
+   - hvis der findes en læsbar klartekst eller krypteret legitimation, returnerer den `200 { repaired: false, mode: "noop" }` uden at mutere lagrede noter;
+   - hvis legitimationsoplysningerne mangler eller kan ikke dekrypteres (`STORAGE_ENCRYPTION_KEY` uoverensstemmelse eller tab), returnerer den `409` med `error.details.mode: "redeploy"` og `error.details.authState`, så gendannelsen kan omdistribueres eksplicit.
 
-Relæet genoptager driften, uden at du skal indtaste
-implementeringslegitimationsoplysninger igen.
-
-Dette fungerer kun, hvis den aktuelle `STORAGE_ENCRYPTION_KEY` stadig kan
-dekryptere blobben. Hvis du roterede nøglen **uden** en migrering, kan blobben
-ikke gendannes.
+Dette virker kun, hvis den nuværende `STORAGE_ENCRYPTION_KEY` stadig kan dekryptere klatten. Hvis du drejede nøglen** uden** en migration, er klatten uoprettelig.
 
 ## Fejltilstand 2 — token kan ikke gendannes (nøglen er roteret væk)
 
@@ -84,12 +82,10 @@ En høj frekvens af `x-relay-fallback` kombineret med en lav `relayAlive` betyde
 at sidecar-backenden er usund, og at du enten bør rette den eller ændre
 relæbackendstrategien til `ts` (se `RELAY_BACKEND_STRATEGY.md`).
 
-## API-reference
+## API reference
 
-| Metode | Sti                                       | Brødtekst               | Succes                                                                                                                              | Fejl                                                                                     |
-| ------ | ----------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: true, mode: "recovered" }` ved genudledning; `200 { repaired: false, mode: "noop" }` når klartekst allerede findes | `409 { mode: "redeploy" }` kan ikke gendannes; `400` ikke en relætype; `404` ikke fundet |
+| Metode | Sti                                       | Legeme                  | Succes                                                                                                    | Fiasko                                                                                                    |
+| ------ | ----------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: false, mode: "noop" }` når almindelig tekst eller krypteret godkendelse kan læses lokalt | `409 { mode: "redeploy", details: { authState } }` uoprettelig; `400` ikke en relætype; `404` ikke fundet |
 
-Listeruten `GET /api/settings/proxies` føjer en hemmelighedsfri
-`relayInfo: { isRelay, authMissing, repairMode }` til hvert element, så
-dashboardet kan vise reparationsmuligheden uden nogensinde at eksponere tokenet.
+Listeruten `GET /api/settings/proxies` knytter en hemmelighedsfri `relayInfo: { isRelay, authMissing, repairMode, authState, userNotes }` til hvert element, så dashboardet kan gengive reparationsomkostninger og redigere brugernoter uden nogensinde at afsløre tokenet.

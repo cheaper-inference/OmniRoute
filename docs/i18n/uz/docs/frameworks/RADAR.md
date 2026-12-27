@@ -4,24 +4,13 @@
 
 ---
 
-> **Asosiy manba:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`
-> **Xost qilinadigan xizmat bo‘yicha dalillar chegarasi:** bu yerda tasvirlangan server tomonidagi qoidalar
-> 2026-09-01 kuni ataylab yopiq Radar serverida aynan
-> `main@dce70f004364912f3f144cdb69f4cbcde16093ed` reviziyasiga nisbatan tekshirildi. Ushbu
-> implementatsiya ushbu OSS repozitoriyda tarqatilmaydi; xost qilinadigan xizmatning mavjudligi
-> alohida operatsion holat bo‘lib qoladi.
+> **Haqiqat manbai:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`** Xost-xizmat dalillar chegarasi:** Bu yerda tasvirlangan server tomoni qoidalari 2026-12-18 da qasddan shaxsiy Radar serveriga nisbatan `main@13c768c1649439566a4979a67dc0b388df09d224` aniq tahririda tekshirilgan. Ushbu dastur ushbu OSS omborida taqsimlanmagan; hosting mavjudligi alohida operatsion holat bo'lib qoladi.
+>
+> **Umumiy sahifa:** [radar.omniroute.online](https://radar.omniroute.online/) ingliz tilida jonli katalogni ko'rsatadi, to'liq jadval [radar.omniroute.online/catalogo](https://radar.omniroute.online/catalogo) da. Portugal tilidagi sahifa - [radar.omniroute.online/pt-br/](https://radar.omniroute.online/pt-br/).
 
-Radar — relizning asosiy katalogi (`open-sse/config/freeModelCatalog.data.ts` dagi
-`FREE_MODEL_BUDGETS`) ustiga imzolangan, yaqinda saralangan bepul modellar
-katalogini qo‘shib ko‘rsatuvchi **ixtiyoriy qo‘shimcha**. U mavjud, chunki bepul tariflar
-ekotizimi relizlar jadvalidan tezroq o‘zgaradi — provayderlar relizlar oralig‘ida bepul
-kvotalarni qo‘shadi, kamaytiradi yoki bekor qiladi, asosiy katalog esa faqat yangi versiya
-chiqqanida yangilanishi mumkin.
+Radar - bu** ixtiyoriy qo'shimcha** u imzolangan, yangi tanlangan bepul model katalogini nashrning asosiy chizig'i ustiga qo'yadi (`FREE_MODEL_BUDGETS` in `open-sse/config/freeModelCatalog.data.ts`). Bu bepul darajali landshaft reliz kadans — provayderlari relizlar orasiga bepul kvotalar qo'shishi, qisqartirishi yoki to'xtatishi va asosiy katalogni faqat yangi versiya jo'natilganda yangilanishi mumkin bo'lganidan ko'ra tezroq harakatlanishi sababli mavjud.
 
-Reliz katalogidan GitHub yulduzisiz foydalanish mumkin. Radar o‘qish vaqtida
-cheklovlar va holatni yangilaydi hamda relizlar oralig‘ida yangi aniqlangan modellarni
-qo‘shishi mumkin. Operatorlar modellarni mahalliy ravishda yashirishi va qayta tiklashi
-mumkin. [O‘qish vaqtidagi overlay birlashtirish qoidalari](#read-time-overlay-merge-rules) ga qarang.
+Chiqarish katalogi GitHub yulduzisiz mavjud. Radar o'qish vaqtida cheklovlar va holatni yangilaydi va nashrlar orasida yangi topilgan modellarni qo'shishi mumkin. Operatorlar modellarni mahalliy darajada yashirishi va tiklashi mumkin. [O'qish vaqtini birlashtirish qoidalariga](#read-time-overlay-merge-rules) qarang.
 
 ---
 
@@ -178,180 +167,158 @@ manzillari xavfsiz tarzda rad etiladi, natijada navigatsiya faol bo‘lmaydi.
 
 ## Xavfsizlik modeli
 
-### Aniq baytlar ustidagi Ed25519 imzosi
+### Ed25519 imzosi aniq baytlar orqali
 
-Feed foydali yuklamasi Ed25519 yordamida imzolanadi. `verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) simzoni tarmoq orqali olingan **aniq javob baytlari**
-ustida tekshiradi — tekshirishdan oldin foydali yuklama qayta seriyalashtirilmaydi, shu sababli
-baytma-bayt qayta kodlash imzo tekshiruvini sezilmasdan bekor qila olmaydi yoki chetlab
-o‘ta olmaydi. Tekshiruv muvaffaqiyatsiz bo‘lsa (`invalid_signature`), sinxronlash foydali
-yuklama tahlil qilinishi yoki keshlanishidan oldin to‘xtatiladi.
+Tasmaning foydali yuki Ed25519 bilan imzolangan. `verifyFeedBytes()` (`src/lib/radar/verify.ts`) ustidagi imzoni tekshiradi** aniq javob baytlari** — tel orqali qabul qilinganda, foydali yuk tekshirishdan oldin hech qachon qayta seriyalashtirilmaydi, shuning uchun bayt uchun baytni qayta kodlash ovozsiz ravishda bekor qila olmaydi yoki imzo tekshiruvini chetlab o'tolmaydi. Tasdiqlashda xatolik (`invalid_signature`) foydali yukni tahlil qilish yoki keshlashdan oldin sinxronlashni bekor qiladi.
 
-### Biriktirilgan ochiq kalit + aylantirish
+### Qattiqlangan ochiq kalit + aylanishi
 
-Tekshiruvchi ochiq kalitlar `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`) faylida biriktirilgan. Bugun imzolaydigan kalit birinchi turadi,
-oflayn zaxira kalit esa uning ortidan allaqachon biriktirilgan, shuning uchun kalitni
-almashtirish mijozning yangi versiyasi chiqishini kutmaydi. Feed biriktirilgan kalitlardan
-istalgan biri uning imzosini qabul qilsa, tekshiruvdan o‘tadi. Almashtirish vaqtida yangi
-imzolovchi kalit oldinga ko‘chiriladi, eski kalit esa barcha keshlangan feedlar qayta
-imzolanguncha saqlanadi. `RADAR_FEED_PUBKEY` butun massivni almashtiradi, shuning uchun
-fork zaxira kalitni meros qilib olmaydi.
+Tekshiruvchi ochiq kalitlar `src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`) da mahkamlangan. Bugun imzolaydigan kalit birinchi o'rinda turadi va undan keyin oflayn zaxira kalit allaqachon mahkamlangan, shuning uchun aylanish mijozning chiqarilishini kutmaydi. Har qanday mahkamlangan kalit imzoni qabul qilganda tasma tasdiqlanadi. Aylanish vaqtida yangi imzolash kaliti old tomonga o'tadi va har bir keshlangan tasma qayta imzolanmaguncha eskisi qoladi. `RADAR_FEED_PUBKEY` butun massivni almashtiradi, shuning uchun vilka zaxira kalitni meros qilib olmaydi.
 
-### Forklar uchun qulay muhit o‘zgarishlari
+### Vilkalar uchun qulay env bekor qiladi
 
-Ikkita muhit o‘zgaruvchisi forklar va o‘z serverini ishlatuvchilarga mijozni standart
-OmniRoute xizmatining o‘rniga o‘z feediga yo‘naltirish imkonini beradi — quyidagi
-[Feedni o‘z serveringizda joylashtirish](#how-to-self-host-a-feed) bo‘limiga qarang:
+Ikkita env varianti vilkalar va oʻz-oʻzini xostinglarga mijozni standart OmniRoute xizmati oʻrniga oʻz tasmasiga yoʻnaltirish imkonini beradi — quyida [tasmani qanday oʻz-oʻziga xost qilish boʻlimiga](#how-to-self-host-a-feed) qarang:
 
-| O‘zgaruvchi         | Maqsadi                                                                                                                |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `RADAR_FEED_URL`    | Feed bazaviy URL manzilini almashtiradi (standart qiymat `https://radar.omniroute.online`).                            |
-| `RADAR_FEED_PUBKEY` | Biriktirilgan ochiq kalitni almashtiradi (base64-DER SPKI yoki PEM); ichki massiv o‘rniga shu bitta kalit ishlatiladi. |
+| Var                 | Maqsad                                                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `RADAR_FEED_URL`    | URL tasma bazasini bekor qiladi (birlamchi `https://radar.omniroute.online`).                                                  |
+| `RADAR_FEED_PUBKEY` | Oʻrnatilgan massivni ushbu yagona kalit bilan almashtirib, mahkamlangan ochiq kalitni (base64-DER SPKI yoki PEM) bekor qiladi. |
 
-### Versiyaning quyi chegarasi
+### Versiya qavat
 
-`syncRadar()` yuklab olingan feedning `version` qiymati joriy keshlangan versiyadan qat’iy
-ravishda yangi bo‘lmasa, uni rad etadi (`compareVersions()`, nuqtalar bilan ajratilgan
-`YYYY.MM.DD.n` taqqoslash) — `{ status: "stale" }`. Bu buzilgan yoki noto‘g‘ri
-sozlangan feed endpointi mijozni boshqacha imzolangan, eskiroq foydali yuklamaga qaytarishining
-oldini oladi.
+`syncRadar()` yuklab olingan katalogning imzolangan `version` keshlangan versiya bilan solishtiradi. `compareVersions()` `YYYY.MM.DD.n` bir vaqtning o'zida bitta raqamli komponentni o'qiydi. Yuqori versiya keshni almashtiradi. Eski yoki teng versiya `{ status: "stale" }` qaytaradi va keshlangan foydali yuk qoladi. Bu buzilgan yoki noto‘g‘ri sozlangan tasma so‘nggi nuqtasini mijozni eski foydali yukga qaytarishdan saqlaydi. Xuddi shu darajadagi xizmat ko'rsatadigan teng versiya hali ham `fetchedAt` yangilaydi.
 
-### Ikki sana va nima uchun ikkalasi ham saqlanadi
+Ikkita moslik holati keshni polda yoki pastda almashtiradi:
 
-Keshlangan feed ikkita alohida sanani o‘z ichiga oladi va ularni adashtirmaslik ikkalasini
-ham saqlashning asosiy sababidir:
+- `community` sifatida xizmat qiladigan katalog keshlangan `live` katalogini, hatto uning versiyasi eski bo'lsa ham almashtiradi.
+- Sxema v2 katalogi keshlangan sxema v1 katalogini bir xil versiya va xizmat ko'rsatish darajasi bilan almashtiradi.
 
-| Maydon        | Qayerdan olinadi       | Javob beradi                                              |
-| ------------- | ---------------------- | --------------------------------------------------------- |
-| `generatedAt` | imzolangan feed tanasi | **ma’lumotlar** qanchalik eski ekaniga                    |
-| `fetchedAt`   | ushbu o‘rnatish soati  | ushbu o‘rnatish keshni oxirgi marta qachon tasdiqlaganiga |
+### Ikkita sana va nima uchun ikkalasi ham saqlanadi
 
-Bir necha daqiqa oldin olingan feed bir necha haftalik ko‘rsatkichlarni o‘z ichiga olishi
-mumkin, shuning uchun faqat `fetchedAt` qiymati operatorga qatlam o‘zi tayanayotgan bazaviy
-ma’lumotlardan yangiroq ekanini ayta olmaydi. Ikkala qiymat ham
-`radar_feed_cache` jadvalida saqlanadi, `getRadarCatalog().meta` orqali qaytariladi va
-`GET /api/radar/status` tomonidan alohida xabar qilinadi. `generated_at` ustuni mavjud
-bo‘lishidan oldin keshlangan qator (163-migratsiyadan oldingi) qayta o‘qilganda `null`
-qiymatini beradi — noma’lum qiymat yuklab olish vaqtini olib, noto‘g‘ri to‘ldirilmaydi.
-`radar_referrals_cache` esa 142-migratsiyadan beri o‘zining `generated_at` qiymatini
-saqlab keladi.
+Keshlangan tasma ikkita aniq sanani o'z ichiga oladi va ularni chalkashtirib yuborish ikkalasini ham saqlashning butun nuqtasidir:
 
-Yuqoridagi versiyaning quyi chegarasi ikkala sanadan birortasini emas, `version` qiymatini
-taqqoslaydi.
+| Maydon        | dan keladi              | Javoblar                                        |
+| ------------- | ----------------------- | ----------------------------------------------- |
+| `generatedAt` | imzolangan tasma organi | necha yoshda** ma'lumotlar** hisoblanadi        |
+| `fetchedAt`   | bu o'rnatish soati      | bu o'rnatish keshni oxirgi marta tasdiqlaganida |
 
-Boshqaruv panelida `Last fetched` ko‘rsatiladi. Offers va Intel keshlari faqat
-`fetchedAt` qiymatini saqlaydi, shuning uchun ularning `GET /api/radar/status` dagi
-yozuvlarida `generatedAt` bo‘lmaydi.
+Bir necha daqiqa oldin olingan tasma bir necha haftalik raqamlarni ko'rsatishi mumkin, shuning uchun `fetchedAt` o'zi operatorga ustki qatlam o'rnatilgan asosiy chiziqdan yangiroq ekanligini ayta olmaydi. Ikkalasi ham `radar_feed_cache` da saqlanadi , `getRadarCatalog().meta` tomonidan qaytariladi va `GET /api/radar/status` tomonidan alohida xabar qilinadi. `generated_at` ustuni mavjud bo'lgunga qadar keshlangan satr (migratsiya 163) `null` — noma'lumligi sababli o'qish vaqtini olishdan ko'ra noma'lum bo'lib qoladi. `radar_referrals_cache` 142 migratsiyadan beri o'z `generated_at` saqlab qoldi.
+
+Yuqoridagi versiya qavati ikkala sanani emas, balki `version` taqqoslaydi.
+
+Boshqaruv panelida `Last fetched` ko'rsatilgan. Takliflar va Intel keshlarida faqat `fetchedAt` saqlanadi, shuning uchun ularning `GET /api/radar/status` yozuvlari `generatedAt` qoldirilmaydi.
 
 ### Sxemani tekshirish
 
-Yuklab olingan baytlar imzo tekshirilganidan **keyin** `RadarFeedSchema`
-(`src/lib/radar/feedSchema.ts`, Zod sxemasi) bilan tahlil qilinadi va tekshiriladi. Sxema
-mos kelmasa, `{ status: "invalid_schema" }` qaytariladi va kesh o‘zgartirilmaydi.
-Keshlangan foydali yuklama har safar o‘qilganda (`getRadarCatalog()`) himoya maqsadida
-qayta tekshiriladi — buzilgan yoki qo‘lda tahrirlangan kesh qatori taqdim etilmaydi,
-uning o‘rniga bazaviy qiymat ishlatiladi.
+Yuklab olingan baytlar tahlil qilinadi va `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, Zod sxemasi) ga nisbatan tasdiqlanadi.** keyin** imzoni tekshirish. Sxema nomuvofiqligi `{ status: "invalid_schema" }` qaytaradi va keshga tegmasdan qoladi. Keshlangan foydali yuk har bir o'qishda (`getRadarCatalog()`) qayta tekshiriladi — buzilgan yoki qo'lda tahrirlangan kesh qatori xizmat ko'rsatishdan ko'ra asosiy chiziqqa tushadi.
 
 ### Javob hajmi chegarasi (10 MB)
 
-`syncRadar()` feed javob tanasi uchun **10 MB qat’iy chegara**ni qo‘llaydi — imzolangan
-feed KB hajmidagi JSON hujjatidir, shuning uchun bu chegaradan oshadigan har qanday narsa
-noto‘g‘ri sozlangan yoki zararli `RADAR_FEED_URL` ga (yoki keraksiz ma’lumot yuborayotgan
-yuqori oqim xizmatiga) ishora qiladi, qonuniy katalogga emas. Chegara ikki qatlamda
-qo‘llanadi:
+`syncRadar()` majburlaydi a** 10 MB qattiq qopqoq** tasma javob tanasi — da imzolangan tasma KB oʻlchamli JSON hujjatidir, shuning uchun undan oʻtgan har qanday narsa qonuniy katalog emas, notoʻgʻri sozlangan yoki dushman `RADAR_FEED_URL` (yoki yuqori oqimga xizmat koʻrsatuvchi axlat)ga ishora qiladi. Amalga oshirish ikki bosqichli:
 
-1. `Content-Length` dastlabki tekshiruvi sarlavha qiymati chegara oshganini allaqachon
-   bildirsa, tanani butunlay o‘qib chiqishni o‘tkazib yuboradi.
-2. O‘qish vaqtida ishlaydigan jami hisoblagich tekshiruvi `Content-Length` mavjud
-   bo‘lmaganda yoki haqiqiy hajmni kam ko‘rsatganda ham chegarani qo‘llaydi — sarlavhaga
-   hech qachon yolg‘iz o‘zi ishonilmaydi. Yig‘ilgan bo‘laklarni birlashtirish keyinchalik
-   Ed25519 imzosini tekshirish uchun kerak bo‘ladigan aniq baytlarni saqlab qoladi.
+1. Agar sarlavha allaqachon qopqoq ustidagi qiymatni e'lon qilgan bo'lsa, `Content-Length` parvozdan oldingi tekshiruvi tanani to'liq o'qishni o'tkazib yuboradi.
+2. Tanani o'qiyotganda bajariladigan jami tekshirish, hatto `Content-Length` bo'lmasa yoki — haqiqiy hajmini kamaytirsa ham, sarlavhaga hech qachon ishonib bo'lmaydi. Yig'ilgan qismlarni birlashtirish Ed25519 imzo tekshiruvi uchun zarur bo'lgan aniq baytlarni saqlab qoladi.
 
-Chegaradan oshish `{ status: "too_large" }` ni qaytaradi va keshni o‘zgartirmaydi;
-bu boshqa barcha sinxronlash xatolaridagi (`invalid_signature`, `invalid_schema`, `stale`)
-kabi buzmaydigan naqshga amal qiladi.
+Qopqoqdan oshib ketish `{ status: "too_large" }` qaytaradi va boshqa sinxronlash xatosi (`invalid_signature`, `invalid_schema`, `stale`) kabi buzilmaydigan naqshga rioya qilgan holda keshni ham tegmasdan qoldiradi.
 
 ---
 
-## Tiers: `community` va `live`
+## Xosting va ozuqa shartnomasi
 
-Katalog sxemasi `community` va `live` qiymatlarini qabul qiladi. Eski feed'lar hanuz
-`community` snapshot'ini taqdim etishi mumkin. Yulduzcha majburiyati faol bo‘lganda,
-live feed'ga yuborilgan so‘rov uchun yaroqli pass kerak bo‘ladi. Agar xizmat yaroqli
-pass mavjud emasligi sababli so‘rovni rad etsa, sync `star_required` qiymatini
-qaytarishi va mavjud keshni saqlab qolishi mumkin.
+Radarning rasmiy xosti statik saytdir. U imzolangan JSON fayllarini nashr etadi va ularning mazmuni bo'yicha har bir so'rov bo'yicha qaror qabul qilmaydi. OmniRoute tasmani tahlil qilish yoki keshlashdan oldin Ed25519 imzosini aniq javob baytlari ustidan tekshiradi. [Xavfsizlik modeliga](#security-model) qarang.
 
-### OmniRoute taqdim etilgan tier'ni qanday o‘qiydi
+Tasma xosti bu so‘rovlarga javob beradi. Faqat katalog talab qilinadi.
 
-`syncRadar()` `x-omniroute-feed-tier` javob sarlavhasidan `community` yoki `live`
-qiymatini qabul qiladi. Agar sarlavha mavjud bo‘lmasa yoki yaroqsiz bo‘lsa, u
-imzolangan body'ning `tier` maydonidan foydalanadi. OmniRoute aniqlangan qiymatni
-keshlaydi va uni dashboard'da ko‘rsatadi.
+| So'rov                      | OmniRoute nima o'qiydi                                     |
+| --------------------------- | ---------------------------------------------------------- |
+| `GET /v1/catalog/latest`    | Imzolangan bepul model katalogi.                           |
+| `GET /v1/referrals/latest`  | Imzolangan havolalar tasmasi.                              |
+| `GET /v1/promotions/latest` | Imzolangan reklama tasmasi.                                |
+| `GET /v1/offers/latest`     | Imzolangan meros tasmani taklif qiladi.                    |
+| `GET /v1/intel/latest`      | Imzolangan Intel tasmasi.                                  |
+| `GET /health`               | `starGate` yulduz darvozasi holati. Bu javob imzolanmagan. |
 
-## Yulduzni ochish
+Shartnoma uchta sarlavhadan foydalanadi.
 
-Feed’ning `GET /health` javobida `starGate` `mode` (`off` yoki `enforce`) va
-`enforceAfter` (vaqt tamg‘asi yoki `null`) bilan birga qaytariladi. Gate hozirda
-`off` holatida. Kirish faqat feed serveri `mode`ni `enforce`ga o‘zgartirganda va
-har qanday `enforceAfter` vaqt tamg‘asiga yetilganda o‘zgaradi. `enforceAfter`
-`null` qilib o‘rnatilsa, enforcement darhol boshlanadi.
+| Sarlavha                     | Yo'nalish       | Shartnoma                                                                                 |
+| ---------------------------- | --------------- | ----------------------------------------------------------------------------------------- |
+| `x-omniroute-feed-signature` | Javob           | Har bir imzolangan tasmada aniq tana baytlarining Base64 Ed25519 imzosi.                  |
+| `x-omniroute-feed-tier`      | Javob           | Moslik belgisi. [Tiersga](#tiers-community-and-live) qarang.                              |
+| `x-omniroute-radar-schema`   | Katalog so'rovi | OmniRoute `2` yuboradi. Rasmiy xost bir xil sxema v2 fayli bilan yoki usiz xizmat qiladi. |
 
-Enforcement boshlangach, jonli katalog yangilanishlari, aksiyalar, takliflar va Intel
-[OmniRoute GitHub repozitoriyasida](https://github.com/cheaper-inference/OmniRoute)
-yulduzcha bosilgan bo‘lishini talab qiladi. Ommaviy sahifalar, katalog jamlanmalari
-va metodologiya, tavsiyalar hamda feed holati yulduzchasiz ochiq bo‘ladi. Reliz
-katalogi ham mavjud bo‘lib qoladi. Routing, `/v1/models` va `auto` reliz
-katalogidan foydalanadi.
+### Versiyalar va nashr kadansi
 
-### Avtorizatsiya qilish va tekshirish
+Rasmiy nashriyot `version` katalogini nashr etilgan UTC daqiqadan oladi. Format `YYYY.MM.DD.n` bo'lib, bu erda `n` 100 va yarim tundan beri o'tgan daqiqalar UTC. Keyingi daqiqa yuqoriroq versiyani beradi, shuning uchun har bir nashr katalog ma'lumotlari o'zgarmagan bo'lsa ham [versiya qavatidan](#version-floor) o'tadi. Rasmiy mezbon kuniga kamida bir marta nashr etadi.
 
-1. Unlock kartasi paydo bo‘lganda Radar yoki Free Tiers boshqaruv panelida **GitHub bilan qulfni ochish**ni tanlang. Terminalda `omniroute radar star` buyrug‘ini ishga tushiring.
-2. Ko‘rsatilgan kodni [github.com/login/device](https://github.com/login/device) manzilida kiriting va qurilmaga avtorizatsiya bering. GitHub qurilma oqimi hech qanday OAuth qamrovlarini so‘ramaydi.
-3. OmniRoute tokenni Radar feed serveriga yuboradi. Radar yulduzchangizni tekshiradi va imzolangan ruxsatnomani qaytaradi. Tekshiruv muvaffaqiyatli bo‘lganda va sinxronlash yoqilgan bo‘lsa, boshqaruv paneli sinxronlashni qayta urinadi. Agar Radar yulduzchani topa olmasa, repozitoriyaga yulduzcha bosing va **Qayta tekshirish**ni tanlang yoki saqlangan tokendan qayta foydalanish uchun `--recheck`dan foydalaning.
+Ro'yxatdan o'tgandan so'ng, OmniRoute har soatda keshlarining yoshini tekshiradi. U 24 soatdan keyin katalogni, eski takliflarni va Intelni yana yuklab oladi. Yo'nalishlar va reklama aktsiyalari olti soatlik oynaga ega.
 
-OmniRoute kodni so‘rash uchun `POST https://github.com/login/device/code`ga, tokenni
-so‘rash uchun esa `POST https://github.com/login/oauth/access_token`ga murojaat qiladi.
-Radar repozitoriyadagi yulduzchani tekshirishni o‘zining feed serverida amalga oshiradi.
-Sinxronlash vaqtida OmniRoute ruxsatnoma muddati tugashiga yaqinlashganda yoki feed
-uning muddati tugaganini bildirgandan keyin uni yangilashga urinadi.
+### Qo'shimcha katalog maydonlari
+
+`totals.rowSum`, `totals.socialGatedTokensPerMonth` va `priceReference` katalogga ixtiyoriy qo‘shimchalardir. Agar ulardan biri tasdiqlanmasa, mijoz uni yo'q deb hisoblaydi va tasmani qabul qiladi. `priceReference` ikkita musbat sonli, `yearlyUsd` va `lifetimeUsd` va `YYYY-MM-DD` formatidagi `checkedAt` sanasi bo‘lgan obyektdir.
+
+### Darvozali qatorlar
+
+Rasmiy nashriyot `gates` a `budget.kind` ning `rate_only` ro'yxatini ko'rsatadigan katalog qatorini beradi, bu esa oylik ajratilmaydi. Eshik kvota ma'lum bo'lsa, qator uni ixtiyoriy `gatedPoolId` bilan `gatedTokensPerMonth` da alohida olib yuradi. OmniRoute bu miqdorni faqat qatorda `new-accounts-only` dan boshqa darvozaga ega bo'lganda ishlatadi.
+
+---
+
+## Darajalar: `community` va `live`
+
+Statik xost har bir tasma uchun bitta imzolangan faylni nashr etadi. Tasmani oladigan har bir mijoz bir xil tarkibni oladi. Darajali moslik belgisidir. Xost `community` katalog va tavsiyalar bilan, `live` promosyonlar, eski takliflar va Intel bilan yuboradi. Katalog sxemasi har ikkala qiymatni ham qabul qiladi.
+
+Yulduzli tadqiq faol boʻlsa, yulduzchali tasmaga soʻrov uchun haqiqiy ruxsatnoma kerak boʻladi. Agar xizmat so'rovni to'g'ri yo'qligi sababli rad etsa, sinxronlash `star_required` qaytarishi va mavjud keshni saqlab qolishi mumkin.
+
+### OmniRoute xizmat ko'rsatuvchi darajani qanday o'qiydi
+
+Xizmat ko'rsatilgan daraja `x-omniroute-feed-tier` javob sarlavhasidan keladi. Rasmiy xostda imzolangan katalog tanasi `live` va sarlavhada `community` deb yoziladi. OmniRoute sarlavhaga ishonadi.
+
+Katalog va tavsiyalar uchun `parseServedTierHeader()` `community` yoki `live` qabul qiladi. Agar sarlavha etishmayotgan yoki noto'g'ri bo'lsa, katalog o'quvchi imzolangan asosiy `tier` maydonidan foydalanadi va yo'naltiruvchi o'quvchi `community` foydalanadi. OmniRoute hal qilingan qiymatni keshlaydi va uni asboblar panelida ko'rsatadi.
+
+Aktsiyalar sarlavhada `live` talab qiladi va boshqa har qanday qiymat uchun `wrong_tier` qaytaradi. Eski takliflar va Intel sarlavhani o'qimaydi. Imzolangan tasmani qabul qilgandan keyin ular `live` saqlaydi.
+
+---
+
+## Yulduzcha qulfni ochish
+
+Tasmaning `GET /health` xabarlari `starGate` bilan `mode` (`off` yoki `enforce`) va `enforceAfter` (vaqt tamg‘asi yoki `null`). Kirish faqat tasma serveri `mode` `enforce` ga o‘rnatganda va istalgan `enforceAfter` vaqt tamg‘asiga erishilganda o‘zgaradi. `enforceAfter` `null` ga o'rnatilgan bo'lsa, majburlash darhol boshlanadi.
+
+Amalga oshirish boshlanganda, jonli katalog yangilanishlari, aksiyalar, takliflar va Intel [OmniRoute GitHub omborida](https://github.com/cheaper-inference/OmniRoute) yulduzni talab qiladi. Ommaviy sahifalar, katalog jami va metodologiyasi, tavsiyanomalari va tasma salomatligi yulduzchasiz ochiq. Chiqarish katalogi ham mavjud bo'lib qoladi. Routing, `/v1/models` va `auto` nashrlar katalogidan foydalanadi.
+
+### Ruxsat bering va tasdiqlang
+
+1. Tanlang** GitHub bilan qulfni oching** qulfni ochish kartasi paydo bo'lganda Radar yoki Free Tiers asboblar panelida. Terminalda `omniroute radar star` ishga tushiring.
+2. Ko'rsatilgan kodni [github.com/login/device](https://github.com/login/device) da kiriting va qurilmaga avtorizatsiya qiling. GitHub qurilma oqimi hech qanday OAuth qamrovini talab qilmaydi.
+3. OmniRoute tokenni Radar tasmasi serveriga yuboradi. Radar sizning yulduzingizni tekshiradi va imzolangan talonni qaytaradi. Tekshirish muvaffaqiyatli bo'lganda va sinxronizatsiya yoqilgan bo'lsa, asboblar paneli sinxronlashni qaytadan urinadi. Agar Radar yulduzni topa olmasa, omborga yulduzcha qo'ying va tanlang** Yana tekshiring** yoki saqlangan tokenni qayta ishlatish uchun `--recheck` foydalaning.
+
+OmniRoute kodni so'rash uchun `POST https://github.com/login/device/code` qo'ng'iroq qiladi va `POST https://github.com/login/oauth/access_token` tokenni so'rash uchun. Radar o'z tasma serverida yulduzcha omborini tekshirish bilan shug'ullanadi. Sinxronlash vaqtida OmniRoute o‘tish muddati tugashiga yaqin yoki tasma muddati tugagani haqida xabar bergandan so‘ng talonni yangilashga harakat qiladi.
 
 ### Saqlash va olib tashlash
 
-OmniRoute ruxsatnomani, GitHub tokenini, loginni va ruxsatnoma muddati tugash vaqtini
-mahalliy SQLite `radar_settings` jadvalida saqlaydi. `STORAGE_ENCRYPTION_KEY`
-sozlangan bo‘lsa, u saqlanayotgan ruxsatnoma va tokenni shifrlaydi. Bu kalit
-bo‘lmasa, ularni oddiy matn ko‘rinishida saqlaydi. Feed serveri token yoki
-ruxsatnomani saqlab qolmaydi.
+OmniRoute o'tishni, GitHub tokenini, loginni va o'tish muddatini mahalliy SQLite `radar_settings` jadvalida saqlaydi. U `STORAGE_ENCRYPTION_KEY` sozlanganda o'tish va tokenni shifrlaydi. Ushbu kalit bo'lmasa, u ularni ochiq matn sifatida saqlaydi. Tasma serveri token yoki o'tishni davom ettirmaydi.
 
-Avtorizatsiyani olib tashlash uchun `omniroute radar star --forget` buyrug‘ini
-ishga tushiring yoki boshqaruv paneliga autentifikatsiyadan o‘tgan
-`DELETE /api/radar/star` so‘rovini yuboring. Ikkala usul ham saqlangan ruxsatnoma
-va tokenni, shuningdek login va ruxsatnoma muddati tugash vaqtini tozalaydi. Radar
-sinxronlashini o‘chirish ham ularni tozalaydi.
+Avtorizatsiyani olib tashlash uchun `omniroute radar star --forget` ishga tushiring yoki asboblar paneliga autentifikatsiya qilingan `DELETE /api/radar/star` yuboring. Ikkalasi ham saqlangan o'tish va tokenni, login va o'tish muddatini o'chirib tashlaydi. Radar sinxronlashni o'chirish ularni ham tozalaydi.
 
-### CLI parametrlari
+### CLI variantlari
 
-| Parametr    | Xatti-harakat                                                       |
-| ----------- | ------------------------------------------------------------------- |
-| `--status`  | Joriy qulfni ochish holatini ko‘rsatadi.                            |
-| `--forget`  | Mahalliy avtorizatsiyani tozalaydi.                                 |
-| `--recheck` | Saqlangan token yordamida yulduzchani qayta tekshiradi.             |
-| `--json`    | Natijani JSON sifatida yozadi. Qurilma so‘rovini stderrga yuboradi. |
+| Variant     | Xulq-atvor                                                           |
+| ----------- | -------------------------------------------------------------------- |
+| `--status`  | Joriy qulfni ochish holatini ko'rsatish.                             |
+| `--forget`  | Mahalliy ruxsatnomani tozalang.                                      |
+| `--recheck` | Yulduzni saqlangan token bilan yana tasdiqlang.                      |
+| `--json`    | Natijani JSON sifatida yozing. Qurilma so'rovini stderr-ga yuboring. |
 
-Har bir chaqiruvda `--status`, `--forget` yoki `--recheck` parametrlaridan biridan
-foydalaning. `--json`ni ularning istalgan biri bilan birga ishlatish mumkin.
+Har bir chaqiruv uchun `--status`, `--forget` yoki `--recheck` dan birini ishlating. `--json` ularning har biri bilan birlashtirilishi mumkin.
 
 ### Mahalliy boshqaruv paneli marshrutlari
 
-Bu marshrutlar autentifikatsiyani va yoqilgan `RADAR_ENABLED` bayrog‘ini talab qiladi.
+Bu marshrutlar autentifikatsiya va yoqilgan `RADAR_ENABLED` bayrog'ini talab qiladi.
 
-| Usul     | Marshrut                  | Xatti-harakat                                                          |
-| -------- | ------------------------- | ---------------------------------------------------------------------- |
-| `POST`   | `/api/radar/star/start`   | Qurilma avtorizatsiyasini boshlaydi va foydalanuvchi kodini qaytaradi. |
-| `POST`   | `/api/radar/star/poll`    | Avtorizatsiyani tekshiradi va yulduzchani tasdiqlaydi.                 |
-| `POST`   | `/api/radar/star/recheck` | Saqlangan token yordamida yulduzchani tekshiradi.                      |
-| `DELETE` | `/api/radar/star`         | Saqlangan avtorizatsiyani tozalaydi.                                   |
+| Usul     | Marshrut                  | Xulq-atvor                                                            |
+| -------- | ------------------------- | --------------------------------------------------------------------- |
+| `POST`   | `/api/radar/star/start`   | Qurilma avtorizatsiyasini boshlang va foydalanuvchi kodini qaytaring. |
+| `POST`   | `/api/radar/star/poll`    | Avtorizatsiya uchun so'rov o'tkazing va yulduzni tasdiqlang.          |
+| `POST`   | `/api/radar/star/recheck` | Saqlangan token yordamida yulduzchani tasdiqlang.                     |
+| `DELETE` | `/api/radar/star`         | Saqlangan avtorizatsiyani tozalang.                                   |
 
 ---
 
@@ -413,322 +380,180 @@ Har bir birlashtirilgan yozuv UI badge sifatida ko‘rsatadigan `origin` maydoni
 
 ---
 
-## Mahalliy yuzalar — hech qachon feed proksisi emas
+## Mahalliy yuzalar — hech qachon yem proksi
 
-Quyidagi mahalliy Radar route oilalari `src/app/api/radar/` ostidagi UI'ni ta'minlaydi:
+`src/app/api/radar/` ostida UI orqasida quyida joylashgan mahalliy radar marshruti oilalari:
 
-| Route                                 | Method | Maqsad                                                                                                                                      |
-| ------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/radar/catalog`                  | GET    | Mahalliy keshdan birlashtirilgan katalogni (`getRadarCatalog()`) qaytaradi.                                                                 |
-| `/api/radar/sync`                     | POST   | Server tomonida `syncRadar()`ni ishga tushiradi; natijaviy holatni qaytaradi.                                                               |
-| `/api/radar/settings`                 | GET    | `{ optIn }`ni qaytaradi.                                                                                                                    |
-| `/api/radar/settings`                 | POST   | `{ optIn: boolean }`dan opt-in holatini o‘rnatadi.                                                                                          |
-| `/api/radar/referrals`                | GET    | Mahalliy keshdan `{ fixed, campaigns, tier }`ni qaytaradi — quyidagi [Referral links](#referral-links-free-credits) bo‘limiga qarang.       |
-| `/api/radar/promotions`               | GET    | Mahalliy promotions keshidan `{ promotions, meta }`ni qaytaradi.                                                                            |
-| `/api/radar/promotions/sync`          | POST   | Opt-in yoqilganida server tomonida `syncRadarPromotions()`ni ishga tushiradi.                                                               |
-| `/api/radar/promotions/{id}/feedback` | POST   | Radar sync'iga opt-in yoqilganida anonim `works` yoki `ended` ovozini yuboradi.                                                             |
-| `/api/radar/offers`                   | GET    | Eski offers keshidagi faol yozuvlarni qaytaradi.                                                                                            |
-| `/api/radar/offers/sync`              | POST   | Opt-in yoqilganida server tomonida `syncRadarOffers()`ni ishga tushiradi.                                                                   |
-| `/api/radar/intel`                    | GET    | Tasdiqlangan mahalliy Intel va uning kesh metama'lumotlarini qaytaradi.                                                                     |
-| `/api/radar/intel/sync`               | POST   | Opt-in yoqilganida server tomonida `syncRadarIntel()`ni ishga tushiradi.                                                                    |
-| `/api/radar/status`                   | GET    | Katalog, referrals, offers va Intel uchun mahalliy sozlamalar/kesh holatini faqat o‘qish rejimida, maxfiy ma'lumotlarsiz qaytaradi.         |
-| `/api/radar/sync-all`                 | POST   | Katalog, referrals, eski offers, promotions va Intel uchun server tomonidagi sync'ni ishga tushiradi. Har bir feed uchun holatni qaytaradi. |
-| `/api/radar/local-model-state`        | GET    | Tahrirlash/tiklash boshqaruvlari uchun saqlangan override'lar va tombstone'larni ro‘yxatlaydi.                                              |
-| `/api/radar/local-model-state`        | PATCH  | Tekshirilgan `displayName`/`enabled` override maydonlarini o‘rnatadi yoki tozalaydi.                                                        |
-| `/api/radar/local-model-state`        | PUT    | `{ provider, modelId, tombstoned }` bilan tombstone yaratadi yoki olib tashlaydi.                                                           |
-| `/api/radar/local-model-state`        | DELETE | Har qanday tombstone'ni saqlab qolgan holda tahrirlanadigan override maydonlarini tozalaydi.                                                |
+| Marshrut                              | Usul   | Maqsad                                                                                                                                                        |
+| ------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/radar/catalog`                  | GET    | Mahalliy keshdan birlashtirilgan katalogni (`getRadarCatalog()`) qaytaradi.                                                                                   |
+| `/api/radar/sync`                     | POST   | `syncRadar()` server tomonini ishga tushiradi; natija holatini qaytaradi.                                                                                     |
+| `/api/radar/settings`                 | GET    | `{ optIn }` qaytaradi.                                                                                                                                        |
+| `/api/radar/settings`                 | POST   | `{ optIn: boolean }` dan kirishni o'rnatadi.                                                                                                                  |
+| `/api/radar/referrals`                | GET    | Mahalliy keshdan `{ fixed, campaigns, tier }` qaytaradi — Quyidagi [Yo'naltiruvchi havolalarga](#referral-links-free-credits) qarang.                         |
+| `/api/radar/promotions`               | GET    | Mahalliy reklama aktsiyalari keshidan `{ promotions, meta }` qaytaradi.                                                                                       |
+| `/api/radar/promotions/sync`          | POST   | Roʻyxatdan oʻtganda `syncRadarPromotions()` server tomonida ishlaydi.                                                                                         |
+| `/api/radar/promotions/{id}/feedback` | POST   | Radar sinxronlashi yoqilganda anonim `works` yoki `ended` ovozini yuboradi.                                                                                   |
+| `/api/radar/offers`                   | GET    | Eski takliflar keshidagi faol yozuvlarni qaytaradi.                                                                                                           |
+| `/api/radar/offers/sync`              | POST   | Roʻyxatdan oʻtganda `syncRadarOffers()` server tomonida ishlaydi.                                                                                             |
+| `/api/radar/intel`                    | GET    | Tasdiqlangan mahalliy Intel va uning kesh metamaʼlumotlarini qaytaradi.                                                                                       |
+| `/api/radar/intel/sync`               | POST   | Ro‘yxatdan o‘tganda `syncRadarIntel()` server tomonini ishga tushiradi.                                                                                       |
+| `/api/radar/status`                   | GET    | Katalog, tavsiyalar, takliflar va Intel uchun faqat o'qish uchun mahalliy settings/cache holatini sirlarsiz qaytaradi.                                        |
+| `/api/radar/sync-all`                 | POST   | Katalog, tavsiyalar, eski takliflar, reklama aktsiyalari va Intel uchun server tomonida sinxronlashni amalga oshiradi. Har bir tasma uchun holatni qaytaradi. |
+| `/api/radar/local-model-state`        | GET    | edit/restore boshqaruvlari uchun doimiy bekor qilish va qabr toshlari roʻyxati.                                                                               |
+| `/api/radar/local-model-state`        | PATCH  | Tasdiqlangan `displayName`/`enabled` bekor qilish maydonlarini o'rnatadi yoki tozalaydi.                                                                      |
+| `/api/radar/local-model-state`        | PUT    | `{ provider, modelId, tombstoned }` bilan qabr toshini yaratadi yoki olib tashlaydi.                                                                          |
+| `/api/radar/local-model-state`        | DELETE | Har qanday qabr toshini saqlagan holda tahrirlanadigan bekor qilish maydonlarini tozalaydi.                                                                   |
 
-Brauzer mahalliy OmniRoute serveri bilan bog‘lanadi. Feed yuklab olishlari server tomonida
-`src/lib/radar/sync.ts`, `referralsSync.ts`, `offersSync.ts`, `promotionsSync.ts` va
-`intelSync.ts` fayllarida bajariladi.
+Brauzer mahalliy OmniRoute serveri bilan gaplashadi. Tasmani yuklashlar server tomonida `src/lib/radar/sync.ts`, `referralsSync.ts`, `offersSync.ts`, `promotionsSync.ts` va `intelSync.ts` larda ishlaydi.
 
-Barcha Radar endpoint'lari `RADAR_ENABLED` o‘chirilganida (yuqoridagi
-[Flag](#flag-radar_enabled-default-off) bo‘limiga qarang) `404` qaytaradi va route xatolari
-repo bo‘ylab qo‘llanadigan xatolarni sanitarizatsiya qilish qoidasi
-(`docs/security/ERROR_SANITIZATION.md`) asosida `buildErrorBody()`/`sanitizeErrorMessage()` orqali
-yo‘naltiriladi.
+Barcha radar so'nggi nuqtalari `RADAR_ENABLED` o'chirilganida `404` qaytaradi (yuqoridagi ["Bayroq"](#flag-radar_enabled-default-off) ga qarang) va xatolik javoblarini `buildErrorBody()`/`sanitizeErrorMessage()` orqali repo keng tarqalgan xatoliklarni tozalash qoidasiga (`docs/security/ERROR_SANITIZATION.md`) yo'naltiradi.
 
 ### Autentifikatsiya
 
-Barcha Radar endpoint'lari `isAuthenticated()`
-(`src/shared/utils/apiAuth.ts`) orqali autentifikatsiyani talab qiladi — dashboard sessiya cookie'si
-yoki management doirasidagi API kaliti; bu `/api/settings/*`ning qolgan qismini himoyalovchi ayni
-nazorat mexanizmidir. Flag o‘chirilganidagi `404` tekshiruvi har doim autentifikatsiya tekshiruvidan
-**oldin** bajariladi, shuning uchun `RADAR_ENABLED`
-o‘chirilgan o‘rnatma bu yuza mavjud emasligini bilish uchungina autentifikatsiya so‘rovini
-ko‘rsatmaydi va bayt jihatidan aynan bir xil qoladi; flag yoqilganidan so‘ng autentifikatsiyadan
-o‘tmagan so‘rov har qanday DB o‘qish yoki yozishdan oldin `401` oladi.
+Radarning barcha so‘nggi nuqtalari `isAuthenticated()` (`src/shared/utils/apiAuth.ts`) — boshqaruv paneli seansi cookie-fayllari yoki boshqaruv doirasidagi API kaliti, `/api/settings/*` qolgan qismini himoya qiluvchi bir xil eshik orqali autentifikatsiyani talab qiladi. Belgilangan `404` tekshiruvi har doim ishlaydi** oldin** auth tekshiruvi, shuning uchun `RADAR_ENABLED` o'chirilgan o'rnatish bayt-bir xil bo'lib qoladi (faqat sirtni o'rganish uchun auth so'rovi mavjud emas); bayroq yoqilgandan so'ng, autentifikatsiya qilinmagan so'rov har qanday DB o'qish yoki yozishdan oldin `401` oladi.
 
-`GET /api/free-tier/summary` dashboard foydalanadigan free-tier katalogini taqdim etadi.
-Joriy Radar qoplamasi har bir chaqiruvchiga mavjud. Joriy overlay mavjud bo‘lmaganida
-reliz katalogi zaxira variant sifatida xizmat qiladi.
-Mavjud jami qiymatlar va `perModel` `?excludeTosAvoid=1`ni hisobga oladi. Instansiyaning
-foydalanishi va qolgan tokenlar faqat autentifikatsiyadan o‘tgan foydalanuvchilar uchun mavjud.
+`GET /api/free-tier/summary` boshqaruv paneli tomonidan ishlatiladigan bepul darajali katalogga xizmat qiladi. Joriy Radar qoplamasi har bir qo'ng'iroq qiluvchi uchun mavjud. Chiqarish katalogi joriy qoplama mavjud bo'lmaganda zaxira sifatida xizmat qiladi. Mavjud jami va `perModel` sharaf `?excludeTosAvoid=1`. Misoldan foydalanish va qolgan tokenlar faqat autentifikatsiya bilan mavjud.
 
-- `source` katalogning `kind` (`release` yoki `radar`), `version`,
-  `generatedAt` va UTC formatidagi `servedAt` qiymatlarini beradi. Reliz uchun
-  `version` `null` bo‘ladi, `generatedAt` esa reliz katalogi tuzilgan sanani bildiradi.
-- `realTokens` har bir umumiy kvota bir marta hisoblangan holda, ToS-`avoid` yozuvlari
-  chiqarib tashlangan, mos keluvchi takrorlanuvchi tokenlarni sanaydi. `socialGatedTokens`
-  ijtimoiy kirish cheklovlari ortidagi alohida jami miqdorni ko‘rsatadi. Ikkalasi ham
-  taqdim etilgan katalogdan foydalanadi va so‘rov filtri qanday bo‘lishidan qat’i nazar,
-  ommaviy sarlavha qoidalarini qo‘llaydi.
-- `rowSum` `row-sum-v1` usuli, `liveTokens`, `retiredTokens`,
-  `totalTokens` va `retiredShare` qiymatlarini o‘z ichiga oladi. U mos keluvchi
-  yakunlangan takliflarni ham qo‘shgan holda, takrorlanuvchi kvotalarni satrma-satr
-  jamlaydi. `rowSumSource` ma’lumotlar tasmasi yoki reliz hisob-kitobini aniqlaydi.
-  Mavjud bo‘lmagan yoki qo‘llab-quvvatlanmaydigan tasma usuli reliz hisob-kitobidan
-  foydalanadi. Mijozlar satrlar yig‘indisini `realTokens` yonida faqat
-  `rowSumSource` `source.kind` bilan mos kelganda ko‘rsatishi kerak.
-- `priceReference` taqdim etilgan Radar tasmasi yaroqli ma’lumotnoma qiymatini o‘z ichiga
-  olganida `{ yearlyUsd, lifetimeUsd, checkedAt }` ko‘rinishida bo‘ladi. Aks holda u
-  `null` bo‘ladi. `checkedAt` `YYYY-MM-DD` formatidan foydalanadi.
-- Har bir `perModel` satri yuborilgan bepul modellar katalogiga kirishini bildiruvchi
-  `inRelease` va mahalliy reyestrda provayder sifatida mavjudligini bildiruvchi
-  `routable` qiymatlarini o‘z ichiga oladi.
-- `activePromotions` mahalliy aksiyalar keshidan `{ tokens, count, nextExpiry, asOf }`
-  qiymatlarini qaytaradi. Radar o‘chirilgan yoki kesh mavjud bo‘lmaganida u `null`
-  bo‘ladi. Moslik qoidalari [Aksiyalar](#promotions) bo‘limida keltirilgan.
+- `source` katalogning `kind` (`release` yoki `radar`), `version`, `generatedAt` va `servedAt` UTC da beradi. Reliz uchun `version` `null`, `generatedAt` esa nashr katalogining kuratsiya sanasi hisoblanadi.
+- `realTokens` muvofiq takrorlanuvchi tokenlarni hisoblaydi, har bir umumiy kvota bir marta sanaladi, ToS-`avoid` yozuvlari bundan mustasno. `socialGatedTokens` ijtimoiy eshiklar ortidagi alohida jami hisobot beradi. Ikkalasi ham xizmat ko'rsatuvchi katalogdan foydalanadi va so'rovlar filtridan qat'i nazar, umumiy sarlavha qoidalarini qo'llaydi.
+- `rowSum` tarkibida `row-sum-v1` usuli, `liveTokens`, `retiredTokens`, `totalTokens` va `retiredShare` mavjud. U ketma-ket takrorlanuvchi kvotalar, jumladan, tugallangan takliflarni qo'shadi. `rowSumSource` ozuqa yoki chiqarish hisobini aniqlaydi. Yo‘qotilgan yoki qo‘llab-quvvatlanmaydigan tasma usuli chiqarish hisobini ishlatadi. Mijozlar qator summasini `realTokens` bilan birga faqat `rowSumSource` `source.kind` mos kelganda ko'rsatishi kerak.
+- Xizmat ko‘rsatilayotgan Radar tasmasi to‘g‘ri havolani o‘z ichiga olgan bo‘lsa,`priceReference` `{ yearlyUsd, lifetimeUsd, checkedAt }` hisoblanadi. Aks holda `null`. `checkedAt` `YYYY-MM-DD` foydalanadi.
+- Har bir `perModel` qatori joʻnatilgan bepul model katalogiga aʼzolik uchun `inRelease` va mahalliy reestrga provayder aʼzoligi uchun `routable` oʻz ichiga oladi.
+- `activePromotions` mahalliy aktsiyalar keshidan `{ tokens, count, nextExpiry, asOf }` haqida xabar beradi. Radar o'chirilgan yoki kesh mavjud bo'lmaganda `null` bo'ladi. Muvofiqlik qoidalari [Aktsiyalar](#promotions) ostida keltirilgan.
 
-### Aksiya haqidagi ma’lumotni qanday yuborish kerak
+### Rag'batlantirishni qanday yuborish kerak
 
-Provayder taklifi haqida bizga xabar berish uchun GitHub’dagi
-[Radar aksiya haqidagi ma’lumot formasi](https://github.com/cheaper-inference/OmniRoute/issues/new?template=promotion_lead.yml)dan
-foydalaning. Provayder nomini, uning saytida joylashgan taklif havolasini va
-taklif nimalarni o‘z ichiga olishini kiriting. Agar provayderda taklif sahifasi
-bo‘lmasa, uning bosh sahifasiga havola bering va tafsilotlarda taklifni qayerda
-ko‘rganingizni tushuntiring.
+Provayder taklifi haqida bizga xabar berish uchun [GitHub-dagi Radar reklama yetakchisi shaklidan](https://github.com/cheaper-inference/OmniRoute/issues/new?template=promotion_lead.yml) foydalaning. Provayder nomini, o'z saytidagi taklif havolasini va taklif nimani o'z ichiga oladi. Agar provayderda taklif sahifasi bo'lmasa, uning bosh sahifasiga havola qiling va tafsilotlarda taklifni qaerda ko'rganingizni tushuntiring.
 
-Agar bilsangiz, tugash sanasini, taklifni qayerda ko‘rganingizni va mavjud bo‘lsa,
-alohida manba havolasini qo‘shing. Har ikkala tasdiqni ham to‘ldiring. Mukofot
-katagiga belgi qo‘yish ixtiyoriy.
-Referal havolasi va referal dasturi shartlari maydonlari ham ixtiyoriy va ommaga ochiq.
+Agar bilsangiz, tugash sanasini, taklifni qaerda ko'rganingizni va agar mavjud bo'lsa, alohida manba havolasini qo'shing. Ikkala tasdiqlovni ham bajaring. Mukofot belgilash katakchasi ixtiyoriy. Yo'naltiruvchi havola va yo'naltiruvchi dastur shartlari maydonlari ixtiyoriy va ommaviydir.
 
-Har bir ma’lumot taklif e’lon qilinishidan oldin biror kishi tomonidan tekshiriladi.
+Har qanday taklif e'lon qilinishidan oldin odam har bir yetakchini tekshiradi.
 
-### Takliflar klubi siyosati
+### Klub siyosatini taklif qiladi
 
-1. Post — dalil emas, balki ma’lumotdir. Har bir taklifni ro‘yxatga kiritishdan oldin tekshiramiz. Agar uni provayderning o‘z saytida topsak, unga "Tasdiqlangan" belgisi va tekshirgan sanamizni qo‘shamiz. Agar u yerdan topa olmasak ham, taklif tekshirilmagan deb belgilangan holda ro‘yxatga kiritilishi mumkin.
-2. Nimalar qabul qilinadi: ro‘yxatdan o‘tish kreditlari, takrorlanuvchi kreditlar, muddati cheklangan aksiyalar, cheklangan vaqt davomida bepul bo‘lgan modellar, provayderning rasmiy referal dasturidan beriladigan bonuslar va o‘zimiz muzokara qilgan kelishuvlar.
-3. Nimalar hech qachon qabul qilinmaydi: uchinchi tomon kodlari, umumiy kalitlar, qisqartirilgan havolalar, provayder domenidan tashqaridagi havolalar, bir nechta akkauntdan foydalanish hiylalari, to‘lov tizimidagi bo‘shliqlardan foydalanish, "hamyoningizni ulang" takliflari va uchinchi tomon dasturlarini talab qiladigan har qanday narsa. Faqat haqiqiy takliflar. Hech qanday hiyla yo‘q.
-4. Ayrim havolalar referal havolalaridir. Ularning aksariyati bizniki. Agar siz biz ma’qullagan taklifni tavsiya qilib, u bilan birga o‘zingizning referal havolangizni yuborsangiz, dastur shartlari ommaviy joylashtirishga ruxsat bergan taqdirda, havolangizni ushbu taklifda 7 kun ko‘rsatamiz. Shundan so‘ng taklif bizning havolamizga yoki rasmiy sahifaga qaytariladi. Har bir referal havolasi tugma yonida "Referal havolasi" deb ko‘rsatiladi va uning yonida rasmiy havola ham bo‘ladi. Biz faqat shartlari ommaviy joylashtirishga ruxsat beradigan referal dasturlarni ro‘yxatga kiritamiz.
-5. Aksiyalar bepul tokenlar haqidagi raqamlarimizni o‘zgartirmaydi. Aksiya faol bo‘lganida, u rasmiy raqam ustidagi belgilangan qo‘shimcha sifatida ko‘rsatiladi va aksiya tugaganida yo‘qoladi. Faqat provayder tokenlarda ifodalagan aksiyalar shu qo‘shimchaga hisoblanadi. Dollar kreditlari dollar ko‘rinishida qoladi.
-6. Botlar faqat takliflarni topadi. Har birini birma-bir inson tasdiqlaydi. Bot taklifni faqat u muddati tugaganida yoki biz tekshirgan sahifa ketma-ket ikki marta ishlamaganida olib tashlaydi.
-7. Odatiy holatda ma’lumot yuborgan shaxsning ismi, taxallusi yoki matnini saqlamaymiz. Mukofot xohlaysizmi? Ma’lumot formasidagi katakka belgi qo‘ying, referal havolangizni qo‘shing yoki ikkalasini ham bajaring. Haqiqiy deb topilgan taklifni birinchi bo‘lib yuborgan shaxs taklif e’lon qilingach mukofot oladi. Siz yuborgan referal havolasi taklifda 7 kun qoladi (4-bandga qarang), undan foydalanib ro‘yxatdan o‘tganlar uchun dastur to‘laydigan mablag‘ esa sizga beriladi. Har ikkala referal maydoni ham muammoning qolgan qismi kabi ommaga ochiq.
-8. Har kim taklifni "Ishlaydi" yoki "Tugagan" deb belgilashi mumkin. Hisoblagichlar kartada ko‘rsatiladi va taklifni har safar qayta tekshirganimizda yangidan boshlanadi. "Tugagan" ovozlari uchta yoki undan ko‘p bo‘lib, "Ishlaydi" ovozlaridan ustun kelsa, taklif tekshiruvlarimiz navbatining boshiga o‘tkaziladi va "Tekshiryapmiz" yozuvi qo‘shiladi. Ovozlar hech qachon taklifni olib tashlamaydi. Kim ovoz berganini saqlamaymiz. Ovoz faqat aralashtirilgan ID’ni saqlaydi, suiiste’molga qarshi cheklov esa IP manzilingizning aralashtirilgan shaklini 10 daqiqa ushlab turadi.
-
-## Promosiyalar
-
-Radar’da imzolangan **Promotions** bo‘limini ochib, `GET /v1/promotions/latest`
-tasmadagi takliflarni ko‘ring. Boshqaruv paneli sahifasi — `/dashboard/radar/offers`.
-U takliflarni amal qilish muddati tugagach yashiradi va tasma ularni taqdim etsa, boshlanish
-va tugash sanalarini ko‘rsatadi.
-
-Har bir karta shartlarni, jumladan, talab qilinadigan karta yoki telefon raqami kabi
-talablarni ko‘rsatadi. Faqat provayder vositasi ichida mavjud bo‘lgan takliflarda
-**Faqat vosita ichida** nishoni ko‘rsatiladi. Kartalarda `verified` qiymatiga qarab
-**Provayder sahifasida tasdiqlangan** yoki **Tasdiqlanmagan** yozuvi ko‘rsatiladi.
-Tekshirish sanasi tekshirish usuliga qarab alohida ravishda **Provayder sahifasida
-tekshirilgan sana** yoki **Qo‘lda tekshirilgan sana** yozuvidan keyin ko‘rsatiladi.
-Dollar bilan ko‘rsatilgan kreditlar dollarda aks ettiriladi.
-Kartada havola orqali taklif qilish havolasi bo‘lsa, **Ro‘yxatdan o‘tish** yonida
-**Taklif havolasi** ko‘rsatiladi. **Rasmiy sahifa (taklif havolasisiz)** havolasi
-uning yonida joylashadi.
-
-Brauzer mahalliy keshni yuklash uchun `GET /api/radar/promotions` so‘rovini o‘qiydi.
-U `POST /api/radar/promotions/sync` orqali yangilashni so‘rashi mumkin.
-`syncRadarPromotions()` rozilik olingandan so‘ng tasmadagi ma’lumotlarni yuklab oladi
-va foydali ma’lumotlarni tahlil qilish hamda keshlashdan oldin imzoni tekshiradi.
-Soatlik rejalashtiruvchi promosiyalar keshini kamida olti soatlik bo‘lgandan keyin
-yangilaydi. Tasma versiyasi bir xil bo‘lsa, yuklab olish vaqti yangilanadi.
-Yangilash muvaffaqiyatsiz tugasa ham kesh mavjud bo‘lib qoladi.
-
-`GET /api/free-tier/summary` faol promosiyalarni `activePromotions` ichida alohida
-hisoblaydi. Taklif boshlangan bo‘lsa, kelajakdagi tugash sanasiga ega bo‘lsa, API
-tokenlarini taqdim etsa va hech qanday talabga ega bo‘lmasa, u mos keladi. Jami miqdor
-kunlik, oylik va bir martalik token miqdorlarini qabul qiladi. Kunlik miqdorlar uchun
-30 kun olinadi. Har bir provayder bo‘yicha jami miqdor mos keladigan eng katta miqdorni
-oladi. Har ikkala tasdiqlash holati ham mos kelishi mumkin. Takrorlanuvchi ko‘rsatkich,
-`rowSum` va `socialGatedTokens` bepul tariflar katalogidan hisoblanadi.
-
-## Radar Intel, qoʻllab-quvvatlovchi nishoni va CLI
-
-Intel — `GET /v1/intel/latest` manzilidagi imzolangan artefakt. Yopiq `RadarIntelFeedSchema` faqat tasdiqlangan taqqoslashlardan xususiy kurator tomonidan chiqarilgan Radar’ga tegishli ELO reytinglarini hamda imzolangan katalog snapshotlaridan olingan katalog yoshi/soni boʻyicha faktik farqlarni qabul qiladi. Metodologiyada boshlangʻich reyting 1000 va K=32 qilib belgilangan. Hech qanday taqqoslash tasdiqlanmagan boʻlsa, boʻsh reyting yaroqli hisoblanadi; mijoz bunday reytingni hech qachon oʻzi yaratmaydi.
-
-`syncRadarIntel()` foydalanuvchi roziligidan soʻng ochiq feed’ni yuklab oladi va sxema tekshiruvidan oldin javobning aynan baytlarini Ed25519 yordamida tekshiradi. Yangiroq versiya mahalliy snapshot oʻrnini egallaydi, teng versiya esa faqat yuklab olish vaqtini yangilaydi. Yuqori oqimdagi `404` `{ status: "unpublished" }` holatini qaytaradi va Intel keshini tozalaydi. Boshqa HTTP xatolari keshni saqlab qoladi. Asosiy Radar sahifasida mahalliy holat mavjud kesh haqida xabar berganda Intel havolasi koʻrsatiladi. `/dashboard/radar/intel` manzilini toʻgʻridan-toʻgʻri ochish hech qanday snapshot mavjud boʻlmaganda boʻsh holatni koʻrsatadi.
-
-`radar-supporter` nishoni Radar’ning dastlabki qoʻllab-quvvatlovchilarini tan oladi. Mavjud mukofotlar qayd etilgan holda qoladi. Radar sync endi nishonni bermaydi.
-
-CLI `omniroute radar status` va `omniroute radar sync` buyruqlarini taqdim etadi. Ikkalasi ham mahalliy OmniRoute API bilan bogʻlanadi. `status` `GET /api/radar/status` dan maʼlumot oʻqiydi. `sync` bitta `POST /api/radar/sync-all` soʻrovini yuboradi va har bir feed uchun natijani chiqaradi.
+1. Post - bu dalil emas, balki etakchi. Biz har bir taklif ro'yxatga kiritilishidan oldin tekshiramiz. Agar biz uni provayderning o'z saytida topsak, u "Tasdiqlangan" nishonini va biz tekshirgan sanani oladi. Agar biz uni u erda topa olmasak, u tasdiqlanmagan deb belgilangan ro'yxatga kirishi mumkin.
+2. Nima oladi: roʻyxatdan oʻtish kreditlari, takroriy kreditlar, cheklangan vaqtli aksiyalar, cheklangan vaqt uchun bepul modellar, provayderning rasmiy tavsiyanoma dasturidan bonuslar va biz oʻzimiz kelishib olgan bitimlar.
+3. Hech qachon kirmaydigan narsalar: uchinchi tomon kodlari, umumiy kalitlar, qisqartirilgan havolalar, provayderning domenidan tashqari havolalar, ko'p hisoblar uchun hiylalar, hisob-kitob bo'shliqlari, "hamyoningizni ulang" takliflari va uchinchi tomon dasturiy ta'minotiga muhtoj bo'lgan barcha narsalar. Faqat real takliflar. Hech qanday hiyla-nayrang.
+4. Ba'zi havolalar havolalardir. Ko'pchilik bizniki. Agar siz taklifni taklif qilsangiz, biz ma'qullaymiz va u bilan o'z havolangizni yuborsangiz, dastur shartlari ochiq e'lon qilishga ruxsat bergan ekan, biz sizning havolangizni 7 kun davomida ko'rsatamiz. Shundan so'ng, taklif bizning havolamiz yoki rasmiy sahifamizga qaytadi. Har bir havola havolasi tugma yonida "Yo'naltiruvchi havola" deb yoziladi va uning yonida rasmiy havola mavjud. Biz faqat shartlariga ko'ra ommaviy e'lon qilishga ruxsat beruvchi tavsiyanoma dasturlarini sanab o'tamiz.
+5. Aktsiyalar bepul token raqamlarimizni o'zgartirmaydi. Aksiya faol boʻlsa-da, u rasmiy raqamning tepasida qoʻshimcha yorliq sifatida koʻrsatiladi va aksiya tugashi bilan oʻchib ketadi. Faqat provayderning tokenlarda ko'rsatgan reklama aktsiyalari bu qo'shimchaga kiradi. Dollar kreditlari dollarda qoladi.
+6. Botlar faqat takliflarni topadi. Bir kishi har birini, birma-bir ma'qullaydi. Bot taklifni faqat muddati tugaganda yoki biz tekshirgan sahifa ketma-ket ikki marta ishlamay qolganda o‘chirib qo‘yadi.
+7. Odatiy bo'lib, biz e'lon yuborgan shaxsning ismi, dastagi yoki matnini saqlamaymiz. Mukofot olishni xohlaysizmi? Etakchi shakldagi katakchani belgilang, havola havolasini yoki ikkalasini ham qo'shing. Yaroqli deb topilgan taklifni birinchi yuborgan kishi, taklif ishga tushgandan so'ng mukofot oladi. Siz yuborgan havola 7 kun davomida taklifda qoladi (4-bandga qarang) va u orqali roʻyxatdan oʻtish uchun dastur nima toʻlasa, sizga oʻtadi. Har ikkala yo'naltiruvchi maydon ham masalaning qolgan qismi kabi ochiqdir.
+8. Har kim taklifni "Ishlar" yoki "Yakunlangan" deb belgilashi mumkin. Hisoblar kartada paydo bo'ladi va taklif o'zgarganda yoki jamoa a'zosi uni qayta tasdiqlaganida tiklanadi. “Ishlar” sonidan ko‘p uch yoki undan ortiq “Yakunlangan” ovozlar, taklifni cheklarimizning old qismiga o‘tkazing va “Tekshirayapmiz” yozuvini qo‘shing. Ovozlar hech qachon taklifni rad etmaydi. Biz kim ovoz berganini saqlamaymiz. Ovoz faqat shifrlangan ID saqlaydi va suiiste'mollikka qarshi chegara IP manzilingizning shifrlangan shaklini 10 daqiqa ushlab turadi.
 
 ---
 
-## Referral havolalari (bepul kreditlar)
+## Aktsiyalar
 
-Radar referral havolalarini mustaqil `GET /v1/referrals/latest` feedidan
-o‘z jadvali asosida sinxronlaydi. Feed GitHub yulduzisiz ochiq.
+Ochiq** Aktsiyalar** imzolangan `GET /v1/promotions/latest` tasmasidan takliflarni ko'rish uchun Radarda. Boshqaruv paneli sahifasi `/dashboard/radar/offers`. U yozuvlarni tugash vaqtida yashiradi va tasma ularni etkazib berganda boshlanish va tugash sanalarini ko'rsatadi.
+
+Har bir karta shartlarni, shu jumladan kerakli karta yoki telefon raqami kabi eshiklarni ko'rsatadi. Takliflar faqat provayder vositasida mavjud** Faqat asbob ichida** nishon. Kartalar namoyishi** Provayder sahifasida tasdiqlangan** yoki** Tasdiqlanmagan** `verified` asosida. Tekshirish sanasi keyin alohida ko'rsatiladi** Provayder sahifasida tekshirildi** yoki** Qo'lda tekshirildi** , tekshirish usuliga qarab. Dollarda ko'rsatilgan kreditlar dollarda ko'rsatiladi. Agar kartada havola bo'lsa,** Yo'naltiruvchi havola** yonida paydo bo'ladi** Ro'yxatdan o'tish** . The** Rasmiy sahifa (yo'llanma yo'q)** havola uning yonida joylashgan.
+
+Brauzer mahalliy keshni yuklash uchun `GET /api/radar/promotions` o'qiydi. U `POST /api/radar/promotions/sync` orqali yangilashni so'rashi mumkin. `syncRadarPromotions()` ro‘yxatdan o‘tgandan so‘ng tasmani yuklab oladi va foydali yukni tahlil qilish va keshlashdan oldin imzoni tekshiradi. Soatlik rejalashtiruvchi aktsiyalar keshini kamida olti soat eskirgandan keyin yangilaydi. Teng tasma versiyasi olish vaqtini yangilaydi. Muvaffaqiyatsiz yangilanish keshni mavjud qoldiradi.
+
+`GET /api/free-tier/summary` faol aksiyalarni `activePromotions` alohida hisoblaydi. Taklif boshlangan bo'lsa, kelajakda tugash sanasi bo'lsa, API tokenlari bo'lsa va eshiklari bo'lmasa, mos keladi. So'm kunlik, oylik va bir martalik token summalarini qabul qiladi. Kundalik miqdorlar 30 kun ishlatiladi. Har bir provayder uchun so'm eng katta mos miqdorni oladi. Ikkala tekshirish holati ham talablarga javob berishi mumkin. Takrorlanuvchi raqam, `rowSum` va `socialGatedTokens` bepul darajali katalogdan hisoblanadi.
+
+Takliflar o'zlarining imzolangan artefaktlari, `GET /v1/offers/latest` va alohida keshdan foydalanadilar. `syncRadarOffers()` funksiya bayrog‘i yoqilgan va operator ro‘yxatdan o‘tgan bo‘lsa, tasmani yuklab oladi. O‘chirilgandan so‘ng, tasma ham to‘g‘ri Radar o‘tishini talab qiladi.
+
+---
+
+## Radar Intel, qo'llab-quvvatlovchi nishoni va CLI
+
+Intel `GET /v1/intel/latest` da imzolangan artefaktdir. Yopiq `RadarIntelFeedSchema` faqat shaxsiy kurator tomonidan tasdiqlangan taqqoslashlar natijasida olingan Radarga tegishli ELO reytinglarini va imzolangan katalog suratlaridan olingan faktik katalog age/count deltalarini qabul qiladi. Metodologiya boshlang'ich reyting 1000 va K = 32 da o'rnatiladi. Hech qanday taqqoslash tasdiqlanmagan bo'lsa, bo'sh reyting haqiqiy hisoblanadi; mijoz hech qachon sintez qilmaydi.
+
+`syncRadarIntel()` ro‘yxatdan o‘tgandan so‘ng tasmani yuklab oladi va sxemani tekshirishdan oldin Ed25519 bilan aniq javob baytlarini tekshiradi. O'chirishdan so'ng, tasma ham to'g'ri Radar o'tishini talab qiladi. Yangi versiya mahalliy oniy rasm o'rnini bosadi va teng versiya faqat uning olish vaqtini yangilaydi. Yuqori oqim `404` `{ status: "unpublished" }` qaytaradi va Intel keshini tozalaydi. Boshqa HTTP xatolar keshni saqlaydi. Mahalliy holat mavjud kesh haqida xabar berganda asosiy Radar sahifasi Intel havolasini ko'rsatadi. `/dashboard/radar/intel` ochilishi oniy rasm mavjud bo'lmaganda to'g'ridan-to'g'ri bo'sh holatni ko'rsatadi.
+
+`radar-supporter` nishoni Radarning dastlabki tarafdorlarini taniydi. Mavjud mukofotlar qayd etilgan. Radar sinxronlash endi nishonni bermaydi.
+
+CLI `omniroute radar status` va `omniroute radar sync` ochib beradi. Ikkalasi ham mahalliy OmniRoute API bilan muloqot qiladi. `status` `GET /api/radar/status` ni o'qiydi. `sync` bitta `POST /api/radar/sync-all` yuboradi va har bir tasma uchun natijani chop etadi.
+
+---
+
+## Yo'naltiruvchi havolalar (bepul kreditlar)
+
+Radar o'z jadvali bo'yicha mustaqil `GET /v1/referrals/latest` tasmasidagi havolalarni sinxronlashtiradi. Tasma GitHub yulduzisiz ochiq.
 
 ```ts
-// GET /v1/referrals/latest javob tanasi (Ed25519 bilan imzolangan, katalog
-// feedidagi kabi biriktirilgan kalit):
+// GET /v1/referrals/latest response body (Ed25519-signed, same pinned key as
+// the catalog feed):
 {
   feed: "omniroute-radar-referrals",
   schemaVersion: 1,
-  generatedAt: string,           // ISO — deterministik: referral havolalari bo‘yicha
-                                  // max(updatedAt), shuning uchun ikkita bir xil so‘rov
-                                  // aynan bir xil imzolangan baytlar/imzoni hosil qiladi
+  generatedAt: string,           // ISO — the time of the publication that wrote this file
   referrals: {
     fixed: RadarReferralWithDisclosure[],
     campaigns: RadarReferralWithDisclosure[],
   },
 }
-// RadarReferralWithDisclosure ixtiyoriy disclosure maydonlari bilan RadarReferral’ni kengaytiradi.
+// RadarReferralWithDisclosure extends RadarReferral with optional disclosure fields.
 ```
 
-Tanada `tier` maydoni mavjud emas. Xizmat ko‘rsatilayotgan tier uchun
-`x-omniroute-feed-tier` javob sarlavhasi manba hisoblanadi
-(`referralsSync.ts::syncRadarReferrals`); sarlavha mavjud bo‘lmasa yoki tanilmasa,
-eng kam imtiyozli taxmin sifatida `"community"` ga o‘tiladi.
-`RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) butun tanani
-tekshiradi. Ikkala ro‘yxat ham ixtiyoriy `officialUrl`, `userBenefit`,
-`projectBenefit` va `termsUrl` maydonlari bilan `RadarReferralSchema`ni kengaytiradigan
-`RadarReferralWithDisclosureSchema`dan foydalanadi. Parser noto‘g‘ri formatdagi
-ixtiyoriy maydonni e’tiborsiz qoldiradi va yozuvning qolgan qismini saqlab qoladi.
-Har bir referral URL HTTPS’dan foydalanishi kerak.
+Tana `tier` maydonini olib yurmaydi. `x-omniroute-feed-tier` javob sarlavhasi xizmat ko'rsatuvchi daraja (`referralsSync.ts::syncRadarReferrals`) uchun manba hisoblanadi; absent/unrecognized sarlavhasi eng kam imtiyozli taxmin bo'lgan `"community"` ga tushadi. `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) butun tanani tasdiqlaydi. Ikkala roʻyxatda ham `RadarReferralWithDisclosureSchema` foydalaniladi, u `RadarReferralSchema` ixtiyoriy `officialUrl`, `userBenefit`, `projectBenefit` va `termsUrl` maydonlari bilan kengaytiradi. Tahlilchi noto'g'ri shakllangan ixtiyoriy maydonni e'tiborsiz qoldiradi va yozuvning qolgan qismini saqlaydi. Har bir murojaat URL HTTPS foydalanishi kerak.
 
-`RadarFeedSchema`dagi katalog ichiga joylashtirilgan ESKI `referrals` maydoni
-(`feedSchema.ts`) allaqachon keshlangan katalog feedlari bilan orqaga moslik uchun
-saqlab qolinadi, biroq `getRadarReferrals()` endi undan foydalanmaydi —
-quyidagi [Accessor](#accessor) bo‘limiga qarang.
+`RadarFeedSchema` (`feedSchema.ts`) dagi OLD katalogiga kiritilgan `referrals` maydoni allaqachon keshlangan katalog tasmalari bilan orqaga moslashish uchun saqlanadi, lekin `getRadarReferrals()` endi uni o‘qimaydi — Quyidagi [Accessorga](#accessor) qarang.
 
 ### Sinxronlash
 
-`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) referral’lar uchun tarmoqqa
-murojaat qiladigan YAGONA modul bo‘lib, `syncRadar()` shartnomasini aynan takrorlaydi:
-flag o‘chirilgan → `disabled`; opt-in false → `opt_out`; `${RADAR_FEED_URL}/v1/referrals/latest`
-manzilidan yuklaydi (katalogdagi kabi `RADAR_FEED_URL`/`RADAR_FEED_PUBKEY` fork
-override’lari bilan), aniq javob baytlari ustidagi Ed25519 imzosini
-(`verifyFeedBytes`) tekshiradi, `RadarReferralsFeedSchema` bilan validatsiya qiladi va
-`radar_referrals_cache` jadvaliga keshlaydi (`142_radar_referrals_cache.sql`
-migratsiyasi) — bu katalogning `radar_feed_cache` jadvalidan butunlay alohida jadval.
-10 MB javob cheklovi va `generatedAt` chegarasi kiruvchi feed keshlangan feeddan
-eskiroq bo‘lsa, uni rad etadi; bu eski imzolangan artefaktni qayta ijro etishdan
-himoya qiladi. Bir xil timestamp qabul qilinadi: server community va live referral
-variantlariga ataylab bir xil deterministik `generatedAt` beradi, shuning uchun
-asosiy havolalar to‘plami o‘zgarmagan holda imzolangan payload va xizmat ko‘rsatiladigan
-tier o‘zgarishi mumkin. Hech qachon xatolik tashlamaydi — har doim status obyektini
-qaytaradi; `reason` ichidagi xatolarda hech qachon stack trace bo‘lmaydi.
+`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) yo'naltirish uchun tarmoq so'rovlarini bajaradi. Bayroq o'chirilganda `disabled`, sinxronlash o'chirilganida `opt_out` qaytaradi. U `${RADAR_FEED_URL}/v1/referrals/latest` katalogdagi kabi bir xil `RADAR_FEED_URL` va `RADAR_FEED_PUBKEY` vilkalarni bekor qilish orqali yuklaydi. Yo'llanmalar tasmasi Radar ruxsatisiz ochiq qoladi. Mijoz Ed25519 imzosini aniq javob baytlari (`verifyFeedBytes`) orqali tekshiradi, `RadarReferralsFeedSchema` qarshi tasmani tasdiqlaydi va uni `radar_feed_cache` dan alohida `radar_referrals_cache` jadvalida (migratsiya `142_radar_referrals_cache.sql`) keshlaydi. 10 MB javob qopqog‘i va `generatedAt` qavat keshlanganidan eskiroq kiruvchi tasmani rad etib, imzolangan eski artefaktni qayta o‘ynashdan saqlaydi. Teng vaqt tamg'asi qabul qilinadi: rasmiy xost har bir nashr uchun bitta yo'llanma faylini nashr etadi, `community` darajasi bilan xizmat qiladi va o'sha nashrning `generatedAt` bilan muhrlanadi, shuning uchun o'sha nashrni qaytadan olish o'sha vaqt tamg'asini qaytaradi. Hech qachon — tashlamaydi har doim holat obyektini qaytaradi; xatolar hech qachon `reason` da stek izini olib yurmaydi.
 
-Referral keshini doim yangilab turadigan ikkita trigger mavjud; ikkalasi ham
-katalogning o‘zidagi 24 soatlik davriylikdan mustaqil:
+Katalogning 24 soatlik ritmidan mustaqil ravishda ikkita trigger tavsiyalar keshini issiq ushlab turadi:
 
-- **O‘qishda sinxronlash** — opt-in’dan so‘ng, `GET /api/radar/referrals` javobni
-  berishdan oldin kesh mavjud bo‘lmasa yoki kamida `REFERRALS_STALE_MS` vaqt
-  (6 soat, `shouldSyncReferralsOnRead()`) davomida eskirgan bo‘lsa,
-  `syncRadarReferrals()`ni inline chaqiradi. Bu fon timerini kutmasdan, keyingi
-  dashboard yuklanishidayoq fixed havolalarni "always current" holatida saqlaydi.
-- **Scheduler orqali yon sinxronlash** — `radarSchedulerTick()` (`scheduler.ts`)
-  katalog uchun ishlatiladigan ayni soatlik tick’da referral’larning eskirganligini
-  mustaqil baholaydi va muddati kelganda `syncRadarReferrals()`ni chaqiradi. Bu
-  tick’da katalogning o‘zi muddati kelgan-kelmaganidan qat’i nazar ishlaydi va
-  `RadarTickResult` shakliga hech qachon ta’sir qilmaydi (faqat best-effort yon
-  ta’sir, xatolik yuz berganda yutiladi).
+- **O'qishda sinxronlash** — ro'yxatdan o'tgandan so'ng, `GET /api/radar/referrals` kesh etishmayotgan yoki kamida `REFERRALS_STALE_MS` eski (6h, `shouldSyncReferralsOnRead()`) bo'lsa, javobni taqdim etishdan oldin `syncRadarReferrals()` inline ga qo'ng'iroq qiladi. Bu har qanday fon taymerini kutmasdan, keyingi asboblar panelidagi yuklanish uchun sobit havolalarni "doim joriy" qiladi.
+- **Rejalashtiruvchi yonma-yon sinxronlash** — `radarSchedulerTick()` (`scheduler.ts`) katalog uchun qo‘llaniladigan bir xil soatlik belgi bo‘yicha tavsiyanomalarning eskirganligini mustaqil ravishda baholaydi va o‘z vaqtida `syncRadarReferrals()` chaqiradi. Bu katalogning o'zi shu belgidan kelib chiqqanmi yoki yo'qligidan qat'iy nazar ishlaydi va `RadarTickResult` ning shakliga hech qachon ta'sir qilmaydi (faqat eng yaxshi yon ta'sir, xatolik tufayli yutiladi).
 
-### Accessor
+### Aksessuar
 
-`src/lib/radar/index.ts` faqat o‘qish uchun ikkita accessor’ni eksport qiladi. Flag
-o‘chirilganida, sinxronlash uchun rozilik bo‘lmaganda yoki kesh mavjud bo‘lmaganda
-yoki yaroqsiz bo‘lganda ular bo‘sh natijalarni qaytaradi.
+`src/lib/radar/index.ts` ikkita faqat o'qish uchun ruxsat beruvchilarni eksport qiladi. Ular bayroq o'chirilganda, sinxronizatsiyaga ruxsat berilmaganda yoki kesh yo'q yoki yaroqsiz bo'lsa, bo'sh natijalarni qaytaradi.
 
-- `getRadarReferrals()` `radar_referrals_cache`dan fixed havolalar va kampaniyalarni
-  o‘qiydi hamda ularni `RadarReferralsFeedSchema` bilan tekshiradi.
-  `filterLiveCampaigns()` tugash sanasisiz kampaniyalarni va `validUntil` kelajakda
-  bo‘lgan kampaniyalarni saqlab qoladi. Kampaniya tugash vaqtida javobdan chiqariladi.
-- `getDefaultReferralFor(provider)` → ushbu provider uchun `isDefault: true` bo‘lgan
-  `fixed` referral yoki `null`. Faqat `fixed` ko‘rib chiqiladi — kampaniya hech qachon
-  provider’ning "default" havolasi sifatida ishlatilmaydi.
+- `getRadarReferrals()` `radar_referrals_cache` dan belgilangan havolalar va kampaniyalarni o'qiydi va ularni `RadarReferralsFeedSchema` bilan tasdiqlaydi. `filterLiveCampaigns()` kampaniyalarni tugash sanasisiz va kelajakda `validUntil` bo'lganlarni saqlaydi. Kampaniya yakuniy vaqtda javobdan tushadi.
+- o'sha provayder uchun `isDefault: true` bilan `fixed` yo'nalishini `getDefaultReferralFor(provider)` → yoki `null`. Faqat `fixed` — ga qaraydi, kampaniya hech qachon provayderning "standart" havolasi sifatida ishlatilmaydi.
 
-Provider uchun "default referral" qaysi ekanini aniqlashning haqiqiy qoidasi
-`findDefaultReferral()` (`src/lib/radar/referrals.ts`)da joylashgan; bu
-**DB import’iga ega bo‘lmagan** kichik sof funksiya — uni `"use client"` komponentiga
-xavfsiz import qilish mumkin. `getRadarReferrals`/
-`getDefaultReferralFor` (`index.ts`da) `@/lib/db/radar`ni yuklaydi va shu sababli
-faqat serverda ishlaydi; provider’lar dashboard’i brauzerga `better-sqlite3`ni
-paketlamaslik uchun `index.ts` o‘rniga bevosita `referrals.ts`ni import qiladi
-(quyida qarang).
+Haqiqiy "provayder uchun qaysi tavsiyanoma birlamchi hisoblanadi" qoidasi `findDefaultReferral()` (`src/lib/radar/referrals.ts`) da yashaydi, bu kichik sof funksiya bilan** DB importi yo'q** — `"use client"` komponentiga import qilish xavfsiz. `getRadarReferrals`/ `getDefaultReferralFor` ( `index.ts` ichida) `@/lib/db/radar` ni torting va shuning uchun faqat serverda qoladi; Provayderlar asboblar paneli `better-sqlite3` brauzerga birlashtirmaslik uchun `index.ts` o'rniga to'g'ridan-to'g'ri `referrals.ts` import qiladi (pastga qarang).
 
 ### `GET /api/radar/referrals`
 
-Boshqa barcha Radar route’lari kabi aynan bir xil gate tartibiga amal qiladi:
-`RADAR_ENABLED` o‘chirilgan → `404` (birinchi bo‘lib tekshiriladi, baytlar bo‘yicha
-o‘zgarmagan inertia); autentifikatsiyadan o‘tmagan → `401`; aks holda eskirgan
-bo‘lsa, yuqoridagi kabi o‘qishda sinxronlashni ishga tushiradi, keyin
-`{ fixed, campaigns, tier }` bilan `200` qaytaradi — `tier` to‘g‘ridan-to‘g‘ri
-(ehtimol hozirgina yangilangan) kesh qatoridan olinadi va faqat axborot uchun
-xizmat qiladi. Feed serveriga hech qachon proxy qilmaydi — route’ning o‘z manba
-kodida `fetch(` chaqiruvi yo‘q; tarmoq faqat `syncRadarReferrals()` ichida
-ishlatiladi, xuddi `/api/radar/catalog`dagi kabi faqat lokal keshdan foydalanish
-tamoyili asosida.
+Boshqa barcha Radar marshrutlari kabi xuddi shu darvoza tartibiga amal qiladi: `RADAR_ENABLED` off → `404` (birinchi bo'lib tekshiriladi, bayt-bir xil inertiya); autentifikatsiya qilinmagan → `401`; aks holda eskirgan paytda o‘qishda sinxronlashni (yuqoriga qarang) ishga tushiradi, keyin `200` bilan `{ fixed, campaigns, tier }` — `tier` to‘g‘ridan-to‘g‘ri kesh qatoridan (ehtimol endigina yangilangan) keladi va faqat informatsiondir. Tasvir serverini hech qachon to'g'ridan-to'g'ri proksi-server — qilmaydi, marshrutning o'z manbasida `fetch(` chaqiruvi mavjud emas; tarmoq faqat `syncRadarReferrals()` ichida sodir bo'ladi, `/api/radar/catalog` bilan bir xil mahalliy kesh printsipi.
 
-### `/dashboard/radar`dagi Dashboard UI — "Free credits" tab’i
+### Dashboard UI — `/dashboard/radar`-dagi "Bepul kreditlar" yorlig'i
 
-Yangi route o‘rniga mavjud Radar sahifasidan
-(`src/app/(dashboard)/dashboard/radar/page.tsx`) ikkinchi tab sifatida foydalanadi —
-sahifa allaqachon yuklaydigan ma’lumotlarning bir varianti bo‘lgan funksiya uchun
-routing/i18n yuzasi kamroq bo‘ladi. Opt-in qilingandan so‘ng tab paneli
-**Catalog** (mavjud jadval) va **Free credits**ni taklif qiladi:
+Mavjud Radar routing/i18n (`src/app/(dashboard)/dashboard/radar/page.tsx`) yangi marshrut oʻrniga ikkinchi yorliq sifatida qayta foydalanadi — bu funksiya uchun sahifa allaqachon olingan maʼlumotlarning oʻzgarishi hisoblanadi. Ro'yxatdan o'tgandan so'ng, yorliqlar paneli taklif qiladi** Katalog** (mavjud jadval) va** Bepul kreditlar** :
 
-- `requiredAction` qiymati `Referral link · Prefer no referral?` bilan boshlanadigan kartalarda
-  **Referral link** **Sign up** yonida, uning yonida esa **Official page (no referral)** ko‘rsatiladi.
-  `userBenefit` mavjud bo‘lmaganda yoki `null` bo‘lganda rasmiy havola asosiy hisoblanadi. Dastur shartlari
-  mavjud bo‘lsa, o‘z havolasiga ega bo‘ladi.
-- Amali `No referral ·` bilan boshlanadigan kartalarda faqat rasmiy havola ko‘rsatiladi. Eski
-  kartalarda mavjud ko‘rsatmalar va **Claim credits** havolasi ko‘rsatiladi.
-- Kampaniyalarda mavjud bo‘lsa, tugash sanasi ko‘rsatiladi. Havolalar `noopener noreferrer` bilan yangi varaqda ochiladi.
+- `requiredAction` `Referral link · Prefer no referral?` bilan boshlangan kartalar ko'rsatiladi** Yo'naltiruvchi havola** yonida** Ro'yxatdan o'tish** , bilan** Rasmiy sahifa (yo'llanma yo'q)** uning yonida. Rasmiy havola `userBenefit` bo'lmaganda yoki `null` bo'lganda asosiy hisoblanadi. Dastur shartlari mavjud bo'lganda o'z havolasiga ega.
+- Harakati `No referral ·` bilan boshlangan kartalar faqat rasmiy havolani ko'rsatadi. Eski kartalar mavjud ko'rsatmalarni ko'rsatadi va a** Kreditlarni talab qilish** havola.
+- Kampaniyalar mavjud bo'lganda tugash sanasini ko'rsatadi. Havolalar `noopener noreferrer` bilan yangi tabda ochiladi.
 
 ### Provayder sarlavhasi
 
-Provayder nomi rasmiy veb-saytga havola qiladi. Referral mavjud bo‘lganda,
-`ReferralDisclosure` **Referral link**ni **Sign up** yonida ko‘rsatadi. Rasmiy sahifa
-asosiy amal hisoblanadi. Mavjud bo‘lsa, dastur shartlari o‘z havolasiga ega bo‘ladi.
+Provayder nomi rasmiy veb-saytga havola qiladi. Yo'naltiruvchi mavjud bo'lganda, `ReferralDisclosure` ko'rsatadi** Yo'naltiruvchi havola** yonida** Ro'yxatdan o'tish** . Rasmiy sahifa asosiy harakatdir. Dastur shartlari mavjud bo'lganda o'z havolasiga ega.
 
-`ProviderDetailPageClient` belgilangan ro‘yxatni `GET /api/radar/referrals` orqali o‘qiydi.
-Radar yozuvi uning turi `fixo`, `isDefault` qiymati `true`,
-`referralDisclosureOf(requiredAction)` `"referral"` qiymatini qaytarsa va
-`officialUrl` mavjud bo‘lsa, sarlavha havolalarini taqdim etadi. Uning rasmiy URL manzili va
-referral havolasi katalog havolalaridan ustun turadi.
+`ProviderDetailPageClient` `GET /api/radar/referrals` dan belgilangan ro'yxatni o'qiydi. Radar yozuvi sarlavha havolalarini uning turi `fixo` bo'lsa, `isDefault` rost, `referralDisclosureOf(requiredAction)` `"referral"` qaytaradi va `officialUrl` mavjud bo'lganda beradi. Uning rasmiy URL va tavsiyanomasi katalog havolalaridan ustun turadi.
 
-Agar hech bir Radar yozuvi mos kelmasa, `resolveProviderHeaderLinks()` katalogdagi
-`website` va ixtiyoriy `referral`dan foydalanadi. Bu o‘chirilgan Radar, roziliksiz
-sinxronlash, bo‘sh kesh va standart referral havolasi mavjud bo‘lmagan provayder holatlarini qamrab oladi.
-Eski homiy havolalari katalog URL manzilidan foydalanadi.
+Agar radar yozuvi mos kelmasa, `resolveProviderHeaderLinks()` `website` katalogidan va ixtiyoriy `referral` foydalanadi. Bu o'chirilgan radarni, roziligisiz sinxronlashni, bo'sh keshni va sukut bo'yicha tavsiyasi bo'lmagan provayderni qamrab oladi. Eski homiy havolalari URL katalogidan foydalanadi.
 
-`ProviderSchema` provayder konstantalaridagi ixtiyoriy `referral` maydonini tekshiradi:
+`ProviderSchema` provayder konstantalarida ixtiyoriy `referral` maydonini tasdiqlaydi:
 
-- `url` — HTTPS referral URL manzili.
-- `userBenefitKey` — inglizcha interfeys xabarlaridagi kalit yoki `null`.
-- `termsUrl` — dastur shartlari uchun talab qilinadigan HTTPS URL manzili.
+- `url` - HTTPS yo'naltiruvchi URL.
+- `userBenefitKey` inglizcha UI xabarlari yoki `null` kalitidir.
+- `termsUrl` - dastur shartlari uchun zarur HTTPS URL.
 
 ---
 
-## Feedni qanday qilib mustaqil joylashtirish
+## Tasmani o'z-o'zidan qanday joylashtirish kerak
 
-Katalog ustidan toʻliq nazoratni xohlaydigan fork yoki mustaqil joylashtiruvchi mijoz kodiga tegmasdan oʻz feed xizmatini ishga tushirishi mumkin:
+Katalog ustidan to'liq nazoratni xohlaydigan vilka yoki o'z-o'zini xost mijoz kodiga tegmasdan o'z tasmasini nashr qilishi mumkin. Har bir yo'lda javob sarlavhalarini o'rnatadigan har qanday statik xost unga xizmat qilishi mumkin.
 
-1. `GET /v1/catalog/latest` endpointini taqdim eting; u `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) talablariga javob beradigan JSON tanasini qaytarsin — yuqori darajadagi `feed:
-"omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
-   `quirks` va `totals`. `x-omniroute-radar-schema: 2` sarlavhasiga rioya qiling; oʻtish davriga mos server bu sarlavhasiz soʻrovlar uchun alohida imzolangan v1 artefaktiga murojaat qilishi kerak.
-2. Aniq javob baytlarini Ed25519 kalit jufti bilan imzolang va base64 imzoni `x-omniroute-feed-signature` javob sarlavhasida qaytaring.
-3. `RADAR_FEED_URL` ni yangi asosiy URL manziliga, `RADAR_FEED_PUBKEY` ni esa mos ochiq kalitga (base64-DER SPKI yoki PEM) oʻrnating — [muhit oʻzgaruvchilari maʼlumotnomasi](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting)ga qarang.
-4. Radar ekranlari yoqilgan holda, `POST /api/radar/settings` (`{ optIn: true }`) orqali ulaning.
+1. `schemaVersion: 2` bilan `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) ni qondiradigan JSON katalogini yarating. Har bir yangi suratga oldingisidan yuqoriroq `version` bering. [Versiya qavatiga](#version-floor) qarang.
+2. Ed25519 kalit juftligi bilan aniq fayl baytlarini imzolang. Faylni `GET /v1/catalog/latest` da `x-omniroute-feed-signature` javob sarlavhasida base64 imzosi bilan xizmat qiling. Fayl va uning imzosini birgalikda nashr qiling, chunki OmniRoute uning imzosiga mos kelmaydigan jismni rad etadi. `x-omniroute-feed-tier` ham `community` ga o'rnating. Ushbu sarlavhasiz OmniRoute imzolangan tananing `tier` maydonidan foydalanadi. OmniRoute katalog so'rovi bilan `x-omniroute-radar-schema: 2` yuboradi va statik xost uni e'tiborsiz qoldirishi mumkin.
+3. `RADAR_FEED_URL` yangi URL bazasiga va `RADAR_FEED_PUBKEY` mos keladigan umumiy kalitga (base64-DER SPKI yoki PEM) — [env var mos yozuviga](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting) qarang.
+4. Radar ekranlari yoqilgan bo'lsa, `POST /api/radar/settings` (`{ optIn: true }`) orqali ro'yxatdan o'ting.
 
-Boshqa kod oʻzgarishlari talab qilinmaydi — `verifyFeedBytes()` almashtirishni avtomatik aniqlaydi (`src/lib/radar/pinnedKeys.ts` ichidagi `getFeedPublicKeys()`), versiyalarni taqqoslash, sxemani tekshirish va birlashtirish qoidalari esa mustaqil joylashtirilgan feed uchun ham aynan bir xil qoʻllanadi.
+Hech qanday boshqa kodni o'zgartirish talab qilinmaydi — `verifyFeedBytes()` avtomatik ravishda bekor qilishni tanlaydi ( `src/lib/radar/pinnedKeys.ts` ichida `getFeedPublicKeys()` ) va versiyani taqqoslash, sxemani tekshirish va birlashtirish qoidalari o'z-o'zidan joylashtirilgan tasma uchun xuddi shunday qo'llaniladi.
 
-Referral havolalari (yuqoridagi [Referral havolalari (bepul kreditlar)](#referral-links-free-credits)ga qarang) alohida, ixtiyoriy artefaktdir: faqat `/v1/catalog/latest` ni taqdim etadigan fork ham toʻliq ishlaydi — `/v1/referrals/latest` dan `404` qaytganda `syncRadarReferrals()` `{ status: "error" }` holatiga oʻtadi va kesh shunchaki boʻsh qoladi. Shu sababli `GET /api/radar/referrals` sahifaning qolgan qismi ishlashiga xalaqit bermasdan `{ fixed: [], campaigns: [], tier: null }` ni qaytarishda davom etadi. Referral havolalarini ham taklif qilish uchun `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) talablariga javob beradigan `GET /v1/referrals/latest` endpointini taqdim eting va uni katalog feedidagi kabi Ed25519 kalit jufti bilan imzolang.
+Yoʻnaltiruvchi havolalar (yuqoridagi [Yoʻnaltiruvchi havolalar (bepul kreditlar)](#referral-links-free-credits) ga qarang) alohida, ixtiyoriy artefaktdir: faqat `/v1/catalog/latest` uchun xizmat qiluvchi vilka baribir toʻliq ishlaydi — `syncRadarReferrals()` `/v1/referrals/latest` dan `404` da `{ status: "error" }` ga pasayadi va kesh shunchaki boʻsh qoladi, shuning uchun `GET /api/radar/referrals` sahifani ishdan chiqarish oʻrniga qolgan `{ fixed: [], campaigns: [], tier: null }` qaytarishda davom etadi. Yoʻnaltiruvchi havolalarni ham taklif qilish uchun `GET /v1/referrals/latest` qoniqarli `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) ga xizmat qiling va uni katalog tasmasi bilan bir xil Ed25519 kalit juftligi bilan imzolang.
 
-Promotions ixtiyoriy `GET /v1/promotions/latest` artefaktidan foydalanadi. `src/lib/radar/promotionsSchema.ts` ichidagi `parseRadarPromotionsFeed()` qabul qiladigan shaklni taqdim eting. `x-omniroute-feed-tier` javob sarlavhasini `live` qiymatiga oʻrnating va aniq baytlarni oʻsha kalit bilan imzolang.
+Aksiyalarda ixtiyoriy `GET /v1/promotions/latest` artefaktidan foydalaniladi. `src/lib/radar/promotionsSchema.ts` da `parseRadarPromotionsFeed()` tomonidan qabul qilingan shaklga xizmat qiling. `x-omniroute-feed-tier` javob sarlavhasini `live` ga o'rnating va xuddi shu kalit bilan aniq baytlarni imzolang.
 
-Intel ham xuddi shu tarzda ixtiyoriydir. Mustaqil joylashtiruvchi `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) dan foydalanib, `GET /v1/intel/latest` endpointini taqdim etishi va aniq baytlarni umumiy Ed25519 kaliti bilan imzolashi mumkin. Bu endpointdan qaytgan `404` mahalliy Intel keshini tozalaydi.
+Intel xuddi shu tarzda ixtiyoriy. O'z-o'zini xost `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) yordamida `GET /v1/intel/latest` xizmat qilishi va umumiy Ed25519 kaliti bilan aniq baytlarni imzolashi mumkin. Ushbu oxirgi nuqtadan `404` mahalliy Intel keshini tozalaydi.
 
 ---
 

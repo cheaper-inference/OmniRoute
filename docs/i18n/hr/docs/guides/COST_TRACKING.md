@@ -208,40 +208,41 @@ Sve to zahtijeva autorizaciju upravljanja (loopback/JWT, putem `requireManagemen
 
 ## CLI
 
-OmniRouteov CLI pruža naredbe za troškove, upotrebu i cijene (registrirane u
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)).
+OmniRoute-ov CLI izlaže naredbe za troškove, upotrebu i cijene (registrirane u [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ).
 
 ### `omniroute cost`
 
-Izvješće o troškovima agregirano iz `/api/usage/analytics`.
+Izvješće o troškovima prikupljeno iz `/api/usage/analytics`.
 
 ```bash
-omniroute cost                          # posljednjih 30 dana, grupirano prema pružatelju
-omniroute cost --period 7d              # posljednjih 7 dana
-omniroute cost --group-by model         # grupiranje prema provider | model | combo | api-key | day
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-Stupci: grupa, zahtjevi, ulazni/izlazni tokeni, trošak (USD) i % ukupnog iznosa. Redak sa sveukupnim iznosom
-ispisuje se na kraju (ne prikazuje se uz `--quiet` ili `--output json`).
+Stupci: grupa, zahtjevi, tokeni in/out, trošak (USD) i % od ukupnog broja. Ukupna linija ispisuje se na kraju (prigušena sa `--quiet` ili `--output json`).
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # sažetak troškova po pružatelju
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Proračuni
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+Pokrenite `omniroute usage agy` na računalu na kojem se prijavljujete na Antigravity CLI. Prosljeđuje [izvorno izvješće o kvotama](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) iz `agy usage`. I `--json` i `--output json` vraćaju izvorni JSON odgovor. Izvješće pripada računu koji je prijavljen na taj lokalni CLI. Za kupljena kreditna stanja otvorite matičnu [`/credits` ploču](https://antigravity.google/docs/cli/commands/credits/). Upotreba kredita je opt-in. Omogućite [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) u postavkama Antigravity CLI za kvalificirani osobni račun za potrošnju kredita nakon što istekne vaša kvota plana.
 
 ### `omniroute pricing`
 
@@ -254,8 +255,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show` čita `GET /api/pricing/defaults`. Za uređivanje cijena pojedinačnih modela
-> umjesto toga upotrijebite stranicu **Cijene** na nadzornoj ploči ili `PATCH /api/pricing`.
+> `pricing defaults show` se čita `GET /api/pricing/defaults`. Za uređivanje cijena pojedinačnih modela umjesto toga upotrijebite** Cijene** stranica nadzorne ploče ili `PATCH /api/pricing`.
 
 ---
 

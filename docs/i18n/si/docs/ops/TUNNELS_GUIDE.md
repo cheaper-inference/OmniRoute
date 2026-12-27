@@ -123,51 +123,46 @@ curl -X POST http://localhost:20128/api/tunnels/cloudflared \
 
 ## 2. ngrok
 
-`src/lib/ngrokTunnel.ts` **`@ngrok/ngrok` SDK** භාවිත කරයි (ක්රියාවලිය තුළම, CLI
-උපක්රියාවලියක් නොමැතිව). පෙර-සම්පාදිත ද්විමය ගොනු නොමැති වේදිකාවල යෙදුම ආරම්භයේදී
-බිඳ වැටීම වැළැක්වීම සඳහා, ස්වදේශීය මොඩියුලය පළමු ආරම්භයේදී අවශ්ය වූ විට පමණක් ආයාත කෙරේ.
+`src/lib/ngrokTunnel.ts` භාවිතා කරයි**`@ngrok/ngrok` SDK** (ක්‍රියාවලිය තුළ, CLI උපක්‍රියාවලියක් නොමැත). ස්වදේශීය මොඩියුලය පළමු ආරම්භයේදීම කම්මැලි ලෙස ආනයනය කරනු ලැබේ, එබැවින් පෙර ගොඩනඟන ලද ද්විමය නොමැති වේදිකා ආරම්භයේදී යෙදුම බිඳ නොදමනු ඇත.
 
-### පූර්ව අවශ්යතා
+### පූර්වාවශ්යතාවයන්
 
 1. <https://ngrok.com> හි ලියාපදිංචි වන්න.
-2. ngrok උපකරණ පුවරුවෙන් ඔබගේ authtoken පිටපත් කරගන්න.
-3. පහත ක්රමවලින් එකක් හරහා එය සපයන්න:
+2. ngrok උපකරණ පුවරුවෙන් ඔබේ සත්‍යාපිතය පිටපත් කරන්න.
+3. එය එක්කෝ සපයන්න:
    - `.env`: `NGROK_AUTHTOKEN=<token>`, හෝ
-   - උපකරණ පුවරුව: **Settings → Tunnels → ngrok**, හෝ
-   - REST body (එක් වරක් පමණක්): `{"action":"enable","authToken":"<token>"}`.
+   - උපකරණ පුවරුව:** සැකසීම් → උමං → ngrok** , හෝ
+   - REST ශරීරය (එක්-වෙඩි): `{"action":"enable","authToken":"<token>"}`, මෙම යන්ත්‍රයෙන් හෝ එහි ප්‍රාදේශීය ජාලයෙන් පමණක් පිළිගනු ලැබේ (loopback හෝ private LAN, කිසි විටෙක ප්‍රතිලෝම ප්‍රොක්සියක් හරහා නොවේ). දුරස්ථ උපකරණ පුවරුවක් සේවාදායකයේ `NGROK_AUTHTOKEN` සමඟ උමග සක්‍රීය කරයි.
 
-මේ කිසිවක් වින්යාස කර නොමැති නම්, තත්ත්වය `phase: "needs_auth"` ලෙස ලැබේ.
+එකක්වත් වින්‍යාස කර නොමැති නම්, තත්වය `phase: "needs_auth"` ලබා දෙයි.
 
-### REST හරහා සබල / අබල කිරීම
+### REST හරහා සක්‍රීය / අක්‍රිය කරන්න
 
 ```bash
-# සබල කරන්න (env වෙතින් NGROK_AUTHTOKEN භාවිත කරයි)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# පේළිය තුළ දක්වන ටෝකනය සමඟ සබල කරන්න
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable","authToken":"2abc..."}'
 
-# තත්ත්වය
+# Status
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# අබල කරන්න
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-ප්රතිචාරයට පවරන ලද `publicUrl` ඇතුළත් වේ (උදා.
-`https://abcd-1234.ngrok-free.app`). අභිරුචි වසම්, කලාප සහ ප්රතිපත්ති රීති
-ngrok උපකරණ පුවරුව තුළ වින්යාස කළ යුතුය — OmniRoute මඟින්ම සිදු කරන්නේ දේශීය
-ඉලක්ක URL එක SDK වෙත යොමු කිරීම පමණි.
+ප්‍රතිචාරයට පවරා ඇති `publicUrl` (උදා `https://abcd-1234.ngrok-free.app`) ඇතුළත් වේ. අභිරුචි වසම්, කලාප සහ ප්‍රතිපත්ති රීති ngrok උපකරණ පුවරුවෙහි වින්‍යාස කළ යුතුය — OmniRoute විසින්ම ප්‍රාදේශීය ඉලක්ක URL SDK වෙත යොමු කරයි.
 
 ## 3. Tailscale Funnel
 
@@ -228,24 +223,25 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
 | --------------- | --------------------------------------------------- |
 | `TAILSCALE_BIN` | `tailscale` ද්විමය ගොනුවේ මාර්ගය ප්රතිස්ථාපනය කරන්න |
 
-## අන්ත ලක්ෂ්ය සාරාංශය
+## අන්ත ලක්ෂ්‍ය සාරාංශය
 
-| අන්ත ලක්ෂ්යය                          | ක්රමය  | ඉල්ලීම් අන්තර්ගතය                   | සත්යාපනය   |
-| ------------------------------------- | ------ | ----------------------------------- | ---------- |
-| `/api/tunnels/cloudflared`            | `GET`  | —                                   | management |
-| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | management |
-| `/api/tunnels/ngrok`                  | `GET`  | —                                   | management |
-| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | management |
-| `/api/tunnels/tailscale`              | `GET`  | —                                   | management |
-| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | management |
-| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | management |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | management |
-| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | management |
-| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | management |
-| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | management |
+| අන්ත ලක්ෂ්‍යය                         | ක්රමය  | ශරීරය                               | Aut       |
+| ------------------------------------- | ------ | ----------------------------------- | --------- |
+| `/api/tunnels/cloudflared`            | `GET`  | —                                   | කළමනාකරණය |
+| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | කළමනාකරණය |
+| `/api/tunnels/ngrok`                  | `GET`  | —                                   | කළමනාකරණය |
+| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | කළමනාකරණය |
+| `/api/tunnels/tailscale`              | `GET`  | —                                   | කළමනාකරණය |
+| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | කළමනාකරණය |
+| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | කළමනාකරණය |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | කළමනාකරණය |
+| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | කළමනාකරණය |
+| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | කළමනාකරණය |
+| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | කළමනාකරණය |
 
-මධ්යගත `/api/settings/tunnels` අන්ත ලක්ෂ්යයක් නොමැත — සෑම පසුඅන්තයක්ම
-ස්වාධීන වේ.
+මධ්‍යම `/api/settings/tunnels` අන්ත ලක්ෂ්‍යයක් නොමැත — සෑම පසු අන්තයක්ම ස්වාධීන වේ.
+
+ngrok `POST` ශරීරය තුළ `authToken` පිළිගන්නේ loopback හෝ පුද්ගලික LAN වලින් පමණි; දුරස්ථ ඇමතුම්කරුවෙකු `403` ලබාගෙන සේවාදායකයේ `NGROK_AUTHTOKEN` සමඟ උමග සක්‍රීය කරයි.
 
 ## OAuth ආපසු-ඇමතුම් සලකා බැලීම්
 
@@ -284,38 +280,29 @@ Tunnels සඳහා සෑම නැවත ආරම්භයකින්ම UR
 කාල පරාසවලදී විමසන්න. එකවර පසුඅන්ත එකකට වඩා ධාවනය කිරීමට අවසර ඇත;
 OmniRoute ඒ සෑම එකක්ම ස්වාධීනව නිරීක්ෂණය කරනු ඇත.
 
-## දෝෂ නිරාකරණය
+## දෝෂගවේෂණය
 
-### "cloudflared ද්විමය ගොනුව හමු නොවීය"
+### "වලාකුළු සහිත ද්විමය හමු නොවීය"
 
-OmniRoute පළමු භාවිතයේදී ස්වයංක්රීයව ස්ථාපනය කිරීමට උත්සාහ කරයි. ස්ථාපනය
-අවහිර වී ඇත්නම් (සීමා කළ ජාලයක්, GitHub ප්රවේශය නොමැති වීම), `cloudflared`
-<https://github.com/cloudflare/cloudflared/releases> වෙතින් අතින් බාගත කර
-`CLOUDFLARED_BIN=/path/to/cloudflared` සකසන්න.
+OmniRoute පළමු භාවිතයේදී ස්වයංක්‍රීයව ස්ථාපනය කිරීමට උත්සාහ කරයි. ස්ථාපනය අවහිර කර ඇත්නම් (සීමා කළ ජාලය, GitHub ප්‍රවේශය නැත), `cloudflared` අතින් බාගන්න
+<https://github.com/cloudflare/cloudflared/releases> සහ කට්ටලය
+`CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### "ngrok: authtoken අවශ්යයි"
+### "ngrok: auttoken අවශ්‍යයි"
 
-`phase: "needs_auth"` යන්නෙන් අදහස් වන්නේ authtoken එකක් හමු නොවූ බවයි.
-`.env` තුළ `NGROK_AUTHTOKEN` සකසන්න, උපකරණ පුවරුව හරහා එය වින්යාස කරන්න,
-හෝ සක්රීය කිරීමේ POST ඉල්ලීම් අන්තර්ගතය තුළ `authToken` යවන්න.
+`phase: "needs_auth"` යන්නෙන් අදහස් වන්නේ කිසිදු සත්‍යාපනයක් සොයාගත නොහැකි බවයි. `.env` හි `NGROK_AUTHTOKEN` සකසන්න, උපකරණ පුවරුව හරහා එය වින්‍යාස කරන්න, නැතහොත්, මෙම යන්ත්‍රයෙන් හෝ එහි ප්‍රාදේශීය ජාලයෙන්, සක්‍රීය POST ශරීරය තුළ `authToken` පසු කරන්න.
 
-### "tailscale: funnel සක්රීය කර නැත"
+### "tailscale: පුනීල සක්රිය කර නැත"
 
-සක්රීය කිරීමේ ප්රතිචාරයට `funnelNotEnabled: true` ඇතුළත් වූ විට, ඔබගේ
-tailnet සඳහා Funnel අක්රීය කර ඇත. ආපසු ලබාදුන් `enableUrl` එක (හෝ පරිපාලක
-කොන්සෝලයේ විශේෂාංග පිටුව) විවෘත කර Funnel සක්රීය කරන්න.
+සක්‍රීය ප්‍රතිචාරයේ `funnelNotEnabled: true` ඇතුළත් වන විට, ඔබේ tailnet සඳහා Funnel අක්‍රිය වේ. ආපසු ලබා දුන් `enableUrl` (හෝ පරිපාලක කොන්සෝල විශේෂාංග පිටුව) විවෘත කර පුනීලය ටොගල් කරන්න.
 
-### උමං URL වෙනස්කම් OAuth බිඳ දමයි
+### උමං URL වෙනස්කම් බිඳ OAuth
 
-වෙන් කළ ඩොමේනයක් සහිත ngrok හෝ Tailscale Funnel භාවිත කරන්න (දෙකම එක් එක්
-නෝඩය සඳහා ස්ථාවර වේ). Cloudflare Quick Tunnels සැලසුමෙන්ම තාවකාලික වන අතර,
-දිගුකාලීන OAuth ආපසු-ඇමතුම් සඳහා නිර්දේශ නොකෙරේ.
+වෙන් කළ වසමක් හෝ Tailscale පුනීලයක් සමඟ ngrok භාවිතා කරන්න (දෙකම ස්ථායී නෝඩයකට). Cloudflare Quick Tunnels නිර්මාණය අනුව තාවකාලික වන අතර දිගුකාලීන OAuth ඇමතුම් සඳහා නිර්දේශ නොකරයි.
 
-### Tailscale සඳහා Linux/macOS මත අවසර ප්රතික්ෂේප වීම
+### Tailscale සඳහා Linux/macOS මත අවසරය ප්‍රතික්ෂේප විය
 
-`tailscaled` සඳහා root අවසර අවශ්ය වේ. අදාළ POST අන්ත ලක්ෂ්යයට
-`sudoPassword` ලබා දෙන්න, නැතහොත් daemon එක ඔබම ධාවනය කරන්න
-(`sudo systemctl start tailscaled`).
+`tailscaled` root අවශ්‍යයි. අදාළ POST අන්ත ලක්ෂ්‍යයට `sudoPassword` ලබා දෙන්න, නැතහොත් ඩීමන් එක ඔබම ධාවනය කරන්න (`sudo systemctl start tailscaled`).
 
 ## මෙයද බලන්න
 

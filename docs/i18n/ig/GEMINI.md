@@ -4,14 +4,9 @@
 
 ---
 
-> **Naanị isi mmalite nke eziokwu:** iwu niile nke ọrụ ngo maka ndị enyemaka AI dị na
-> [`AGENTS.md`](AGENTS.md). Gụọ ya n'uju tupu mgbanwe ọ bụla — ọ nwere Iwu Siri Ike 23,
-> ụzọ nnwale ogo, ụkpụrụ koodu, iwu maka ebe a ga-edobe faịlụ / idebe mgbọrọgwụ repo ọcha, maapụ ebe nchekwa ahụ
-> na nkọwa nnweta maka mmepe mpaghara ndị dịbu na faịlụ a.
+> Gụọ [AGENTS.md](../../../AGENTS.md) tupu ime mgbanwe. O nwere iwu ndị niile na-enye aka na-ekekọrịta: iwu 23 siri ike, ọnụ ụzọ dị mma, mgbakọ koodu, ebe faịlụ ọ bụla na-aga, map nke ebe nchekwa na otu esi enweta ebe mmepe obodo.
 
-Nkọwa ndị metụtara Gemini kpọmkwem:
+Ihe ndetu na-emetụta naanị Gemini:
 
-- A na-eme ka nka rụọ ọrụ site na ngwaọrụ `activate_skill` (a na-ebunye metadata nka na mbido nnọkọ, a na-emekwa ka
-  ọdịnaya ya zuru ezu rụọ ọrụ mgbe achọrọ ya).
-- Enweghị iwu ndị ọzọ bụ naanị maka Gemini ugbu a. Etinyekwala iwu ọrụ ngo ọzọ n'ebe a — dezie
-  `AGENTS.md` kama, ka onye enyemaka ọ bụla hụ otu ntuziaka ahụ.
+- A na-eji ngwá ọrụ `activate_skill` rụọ ọrụ nkà (metadata nke nkà na-arụ ọrụ mgbe nnọkọ ahụ malitere, na ọdịnaya zuru ezu na-arụ ọrụ na-achọ).
+- Taa ọ dịghị iwu ndị ọzọ na-emetụta naanị Gemini. Etinyekwala iwu oru ngo na faịlụ a ọzọ. Dezie `AGENTS.md` faịlụ kama, ka onye ọ bụla na-enyere aka hụ otu ntuziaka ahụ.

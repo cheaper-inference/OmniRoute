@@ -50,19 +50,19 @@ omniroute setup-codex        omniroute setup-claude       omniroute setup-openco
 omniroute setup-cline        omniroute setup-kilo         omniroute setup-continue
 omniroute setup-cursor       omniroute setup-roo          omniroute setup-crush
 omniroute setup-goose        omniroute setup-qwen         omniroute setup-aider
-omniroute setup-5dive        omniroute setup-zed
-omniroute setup-whycodes
+omniroute setup-5dive        omniroute setup-zed          omniroute setup-whycodes
+omniroute setup-omp
 ```
 
-Vsak sprejema `--remote <url> --api-key <key>` (konfigurirajte lokalno orodje proti oddaljenemu OmniRoute), `--dry-run` (predogled brez pisanja) in `--port`. Orodja brez samodejnega odkrivanja modela (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) uporabljajo `--model <id>` (in `--yes` za neinteraktivne teke). `setup-5dive` je edini recept, ki ne piše pod `$HOME`: konfigurira floto agentov 5dive tako, da na gostitelja flote zapiše avtentični profil v lasti root, tako da se znova izvaja prek `sudo` in nima lastnega oddaljenega načina. Če želite zagnati CLI s pravim vstavljenim env in brez napisane konfiguracije, uporabite generični zaganjalnik `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini, whycodes — cilji in vzdevki prihajajo iz `bin/cli/cli-manifest.mjs`); podedovana zaganjalnika za vsako orodje `omniroute launch` (koda Claude ) in `omniroute launch-codex` (Codex) ostajata na voljo. Gemini CLI je samo za zagon: je cilj `omniroute run`, vendar nima recepta `setup-*`/`configure`.
+Vsak sprejema `--remote <url> --api-key <key>` (konfigurirajte lokalno orodje proti oddaljenemu OmniRoute), `--dry-run` (predogled brez pisanja) in `--port`. Orodja brez samodejnega odkrivanja modela (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) uporabljajo `--model <id>` (in `--yes` za neinteraktivne teke). `setup-5dive` je edini recept, ki ne piše pod `$HOME`: konfigurira floto agentov 5dive tako, da na gostitelja flote zapiše avtentični profil v lasti root, tako da se znova izvaja prek `sudo` in nima lastnega oddaljenega načina. Če želite zagnati CLI s pravim vstavljenim env in brez napisane konfiguracije, uporabite generični zaganjalnik `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini, whycodes, cilji omp — in vzdevki prihajajo iz `bin/cli/cli-manifest.mjs`); podedovana zaganjalnika za vsako orodje `omniroute launch` (koda Claude ) in `omniroute launch-codex` (Codex) ostajata na voljo. Gemini CLI je samo za zagon: je cilj `omniroute run`, vendar nima recepta `setup-*`/`configure`.
 
-> **Celotna referenca:** glavna tabela – kaj zapiše vsak ukaz, vsaka zastavica, lokalno ali oddaljeno in katera orodja želijo pripono `/v1` – živi v** [CLI integracije](../guides/CLI-INTEGRATIONS.md)** .
+> **Celotna referenca:** glavna tabela — kaj zapiše vsak ukaz, vsaka zastavica, lokalna ali oddaljena, in katera orodja želijo imeti pripono `/v1` —** [CLI integracije](../guides/CLI-INTEGRATIONS.md)** .
 
 ### Izvajanje teh znotraj vsebnika
 
-Ukaz `setup-*`, ki se izvede znotraj vsebnika OmniRoute zapiše v lastni dom vsebnika, ki ga ne prebere noben gostitelj CLI in ki izgine skupaj z vsebnikom. OmniRoute to zazna in zapusti `2` z navodili namesto pisanja. Dve podprti poti naprej — namestite CLI na gostitelja in `omniroute connect` na vsebnik ali pa povežite konfiguracijske imenike in nastavite `CLI_CONFIG_HOME` (profil `host` za sestavljanje). Vsak ukaz `setup-*`, plus `omniroute configure` in `omniroute config set`, sprejme `--allow-container-write` pri konfiguraciji lastnega CLIs vsebnika, kar ste dejansko mislili; `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` stori enako za strežnik. Glejte [vodnik Docker → Konfiguriranje orodij gostitelja CLI](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
+Ukaz `setup-*`, ki se izvede znotraj vsebnika OmniRoute zapiše v lastni dom vsebnika, ki ga ne prebere noben gostitelj CLI in ki izgine skupaj z vsebnikom. OmniRoute to zazna in zapusti `2` z navodili namesto pisanja. Dva podprta načina za posredovanje — namestite CLI na gostitelja in `omniroute connect` na vsebnik ali pa pripeljite konfiguracijske imenike in nastavite `CLI_CONFIG_HOME` (profil za sestavljanje `host` ). Vsak ukaz `setup-*`, plus `omniroute configure` in `omniroute config set`, sprejme `--allow-container-write` pri konfiguraciji lastnega CLIs vsebnika, kar ste dejansko mislili; `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` naredi enako za strežnik. Glejte [vodnik Docker → Konfiguriranje orodij gostitelja CLI](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
 
-Armaturna plošča** uporabite končno točko** (`POST /api/cli-tools/apply`) uveljavlja isto zaščito: v vsebniku se oglasi pisanje, katerega cilj ni vezano nameščen iz gostitelja**`422`** z `containerEphemeralTarget: true`, varnim besedilom napake in — za orodja z gostiteljskim receptom (claude, codex, opencode, cline, kilo, continue) — `hostSetupCommand` (npr. `omniroute setup-opencode`), ki se namesto tega izvaja na gostitelju; nič se ne piše. `dryRun: true` še naprej deluje v načinu vsebnika in vrne redigirano ciljno pot + za predogled, ne da bi se dotaknil diska. Vsebina predogleda ni konfiguracija s poverilnicami za kopiranje ali uvoz. Uporabite z izvirnimi vhodi tool/base URL/API key/model na gostitelju ali uporabite navedeni ukaz za nastavitev na strani gostitelja. Oglejte si [varnost konfiguracije CLI](../security/CLI-CONFIGURATION.md) za glavo predogleda in pogodbo zahteve. To vedenje je namerno in ga `tests/unit/api/cli-tools/apply-container-guard.test.ts` varuje z regresijo — nikoli ne "popravite" napake 422 z odstranitvijo varovala.
+Armaturna plošča** uporabite končno točko** (`POST /api/cli-tools/apply`) uveljavlja isto zaščito: v vsebniku se oglasi pisanje, katerega cilj ni vezano nameščen iz gostitelja**`422`** z `containerEphemeralTarget: true`, varno besedilo napake in — za orodja z gostiteljskim receptom (claude, codex, opencode, cline, kilo, continue) — a `hostSetupCommand` (npr. `omniroute setup-opencode`), ki se namesto tega izvaja na gostitelju; nič se ne piše. `dryRun: true` še naprej deluje v načinu vsebnika in vrne redigirano ciljno pot + za predogled, ne da bi se dotaknil diska. Vsebina predogleda ni konfiguracija s poverilnicami za kopiranje ali uvoz. Uporabite z izvirnimi vhodi tool/base URL/API key/model na gostitelju ali uporabite navedeni ukaz za nastavitev na strani gostitelja. Oglejte si [varnost konfiguracije CLI](../security/CLI-CONFIGURATION.md) za glavo predogleda in pogodbo zahteve. To vedenje je namerno in regresijsko zaščiteno z `tests/unit/api/cli-tools/apply-container-guard.test.ts` — nikoli ne "popravi" 422 z odstranitvijo varovala.
 
 ---
 
@@ -337,6 +337,9 @@ cargo install smelt  # Rust-based
 # Pi coding agent
 npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 
+# Oh My Pi (omp)
+npm install -g @oh-my-pi/pi-coding-agent
+
 # jcode
 # see https://github.com/1jehuang/jcode for install
 ```
@@ -443,6 +446,64 @@ EOF
 **Test:** `opencode`
 
 > Uporabite `opencode run "your prompt" --model omniroute/claude-sonnet-4-5-thinking --variant high` za pošiljanje variant razmišljanja.
+
+---
+
+#### Oh moj Pi (omp)
+
+[Oh My Pi](https://github.com/can1357/oh-my-pi) je agent za kodiranje terminalov, ki bere ponudnike, združljive z OpenAI po meri, iz `~/.omp/agent/models.yml`. Avtomatizirani recept je `omniroute setup-omp` (dosegljiv tudi kot `omniroute configure omp`, ki najprej doda izbirnik za posamezne vzorne modele). Pod `~/.omp/agent/` zapiše dve datoteki:
+
+- `models.yml` — blok `providers.omniroute` z `api: openai-completions`, `baseUrl` vključno `/v1`, `authHeader: true`, `apiKey: OMNIROUTE_API_KEY` (spremenljivka okolja NAME — vrednost ključa nikoli ne pristane na disku) in konfiguracijo strukturiranega odkrivanja, tako da se kataloški modeli prikažejo samodejno. Obstoječi ponudniki so ohranjeni, podedovani `models.json` je preseljen v `models.yml` (nikoli zbrisan), `models.yml` ki ga ni mogoče razčleniti, pa je zavrnjen, namesto da bi bil prepisan.
+- `config.yml` — neobvezno spajanje `modelRoles`. Napisane so samo vloge, ki jih izberete; neizbrane vloge in nepovezani nastavitveni ključi ostanejo nedotaknjeni.
+
+**Namestite** (izberi eno; uradne metode od [oh-my-pi](https://github.com/can1357/oh-my-pi) ):
+
+```bash
+# macOS / Linux
+curl -fsSL https://omp.sh/install | sh
+
+# Homebrew
+brew install can1357/tap/omp
+
+# bun (recommended) or npm
+bun install -g @oh-my-pi/pi-coding-agent
+npm install -g @oh-my-pi/pi-coding-agent
+
+# Windows (PowerShell)
+irm https://omp.sh/install.ps1 | iex
+```
+
+Deset vlog in kako pripeti vsako (vrednosti so `omniroute/<id>` z neobvezno pripono `:thinking` ; reference `@alias` so sprejete in navedene v YAML):
+
+| Vloga     | Pripni z                                |
+| --------- | --------------------------------------- |
+| `default` | `--model <id>` (ali `--role default=…`) |
+| `smol`    | `--role smol=<id>`                      |
+| `slow`    | `--role slow=<id>`                      |
+| `vision`  | `--role vision=<id>`                    |
+| `plan`    | `--role plan=<id>`                      |
+| `memory`  | `--role memory=<id>`                    |
+| `commit`  | `--role commit=<id>`                    |
+| `tiny`    | `--role tiny=<id>`                      |
+| `task`    | `--role task=<id>`                      |
+| `advisor` | `--role advisor=<id>`                   |
+
+`--roles-all` dodeli izbiro `--model` vsaki vlogi v enem prehodu. `--dry-run` predogleda obe datoteki brez pisanja; varnostna kopija `models.yml` (in `config.yml`, ko so vloge združene vanjo) s časovnim žigom se zapiše pred vsakim prepisom (`--no-backup` se odjavi).
+
+**Preverite:**
+
+```bash
+omniroute setup-omp --dry-run --model <id>          # preview, writes nothing
+omp models omniroute                                # list discovered OmniRoute models
+```
+
+**Test:** `omp -p "reply with the single word OK"` (ali `omniroute run omp --model glm/glm-5.2 -- -p "reply OK"` za zagon brez pisanja proti zavržnemu izoliranemu domu OMP ).
+
+**Odpravljanje težav:**
+
+- **Tiha rezerva:** če je `models.yml` neveljaven, omp ohrani svoje vgrajene ponudnike brez napake — run `omp models omniroute`; prazen seznam pomeni, da ponudnik OmniRoute ni bil naložen. Za popravilo znova zaženite `omniroute setup-omp`.
+- `omniroute run omp` ne zapiše nič trajnega: materializira začasen izoliran dom OMP (odstranjen ob izhodu) in iz podrejenega okolja počisti nasprotujoče si spremenljivke `OPENAI_*` / `ANTHROPIC_*`.
+- **Kaj omp vidi:** odkritje zrcali OmniRoute `/v1/models` ena proti ena, tako da izbirnik `/model` navede vsak model, ki ga strežnik našteje — vključno s katalogi image/no-auth in kombiniranimi vzdevki. Kombinacije in ponudniki, katerih katalog izpušča `max_output_tokens` (na primer `grok-cli`), prikazujejo privzete vrednosti omp za maksimalne in razmišljajoče ravni. Zožite seznam z izrecno vlogama `omp models find <pattern>` in pin; izbrana preglasitev `models:` na ponudnika je še vedno upoštevana, če jo dodate ročno.
 
 ---
 
@@ -592,196 +653,178 @@ Za**Kiro IDE** namizno aplikacijo, uporabite končno točko MITM, ki jo izpostav
 
 ---
 
-## 10. Interni CLI OmniRoute
+## 10. Notranji OmniRoute CLI
 
-Binarna datoteka `omniroute` ponuja ukaze za upravljanje življenjskega cikla strežnika, nastavitev, diagnostike in ponudnikov. Vstopna točka: `bin/omniroute.mjs`.
+Binarna datoteka `omniroute` zagotavlja ukaze za življenjski cikel strežnika, nastavitev, diagnostiko in upravljanje ponudnika. Vstopna točka: `bin/omniroute.mjs`.
 
 ```bash
-omniroute                              # Zaženi strežnik (privzeta vrata 20128)
-omniroute setup                        # Interaktivni čarovnik za nastavitev
-omniroute doctor                       # Preveri konfiguracijo, zbirko podatkov, vrata in izvajalno okolje
-omniroute providers list               # Konfigurirane povezave s ponudniki
-omniroute providers test-all           # Preizkusi vse aktivne povezave
-omniroute reset-password               # Ponastavi skrbniško geslo
-omniroute logs                         # Pretočno prikazuj dnevnike zahtev
-omniroute health                       # Podrobno stanje (odklopniki, predpomnilnik, pomnilnik)
-omniroute --version                    # Izpiši različico
-omniroute --help                       # Prikaži vse ukaze
+omniroute                              # Start server (default port 20128)
+omniroute setup                        # Interactive setup wizard
+omniroute doctor                       # Check config, DB, ports, runtime
+omniroute providers list               # Configured provider connections
+omniroute providers test-all           # Test every active connection
+omniroute reset-password               # Reset the admin password
+omniroute logs                         # Stream request logs
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute --version                    # Print version
+omniroute --help                       # Show all commands
 ```
 
 ### Nastavitev in inicializacija
 
 ```bash
-omniroute setup                        # Interaktivni čarovnik za nastavitev
-omniroute setup --non-interactive      # Način CI/avtomatizacije (bere spremenljivke okolja in zastavice)
-omniroute setup --password '<value>'   # Neposredno nastavi skrbniško geslo
+omniroute setup                        # Interactive setup wizard
+omniroute setup --non-interactive      # CI/automation mode (reads env vars + flags)
+omniroute setup --password '<value>'   # Set admin password directly
 omniroute setup --add-provider \
   --provider openai \
   --api-key '<value>' \
-  --test-provider                      # Dodaj in preizkusi ponudnika v enem koraku
+  --test-provider                      # Add and test a provider in one shot
 ```
 
-Prepoznane spremenljivke okolja za neinteraktivno nastavitev:
+Priznane spremenljivke okolja za neinteraktivno nastavitev:
 
-| Spremenljivka       | Namen                                                                  |
-| ------------------- | ---------------------------------------------------------------------- |
-| `OMNIROUTE_API_KEY` | Ključ API ponudnika (vezan na `--api-key` prek Commanderjeve `.env()`) |
-| `DATA_DIR`          | Preglasi podatkovni imenik OmniRoute                                   |
+| var                 | Namen                                                              |
+| ------------------- | ------------------------------------------------------------------ |
+| `OMNIROUTE_API_KEY` | Ključ API ponudnika (vezan na `--api-key` prek Commander `.env()`) |
+| `DATA_DIR`          | Preglasi podatkovni imenik OmniRoute                               |
 
-Vsi drugi neinteraktivni vnosi se posredujejo kot zastavice in ne kot spremenljivke okolja:
-`--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model`
-(glejte zgornje možnosti za `omniroute setup`).
+Vsi drugi neinteraktivni vnosi so posredovani kot zastavice, ne spremenljivke okolja: `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (glejte možnosti `omniroute setup` zgoraj).
 
 ### Diagnostika
 
 ```bash
-omniroute doctor                       # Preveri konfiguracijo, zbirko podatkov, vrata, izvajalno okolje, pomnilnik in dosegljivost
-omniroute doctor --json                # Strojno berljiv JSON
-omniroute doctor --no-liveness         # Preskoči preverjanje stanja prek HTTP
-omniroute doctor --host 0.0.0.0        # Preglasi gostitelja za preverjanje dosegljivosti
-omniroute doctor --liveness-url <url>  # Preglasi celoten URL končne točke za preverjanje stanja
+omniroute doctor                       # Check config, DB, ports, runtime, memory, liveness
+omniroute doctor --json                # Machine-readable JSON
+omniroute doctor --no-liveness         # Skip the HTTP health probe
+omniroute doctor --host 0.0.0.0        # Override liveness host
+omniroute doctor --liveness-url <url>  # Full health endpoint URL override
 ```
 
-Ukaz doctor izvede naslednja preverjanja: `Config`, `Database`, `Storage/encryption`,
-`Port availability`, `Node runtime`, `Native binary` (better-sqlite3),
-`Memory` in `Server liveness`. Če ima katero koli preverjanje stanje `fail`, se konča z neničelno izhodno kodo.
+Zdravnik izvaja te preglede: `Config`, `Database`, `Storage/encryption`, `Port availability`, `Node runtime`, `Native binary` (better-sqlite3), `Memory` in `Server liveness`. Izhod je različen od nič, če je katero koli preverjanje `fail`.
 
-### Upravljanje ponudnikov
+### Upravljanje ponudnika
 
 ```bash
-omniroute providers available                       # Katalog ponudnikov OmniRoute
-omniroute providers available --search openai       # Filtriraj katalog po ID-ju/imenu/vzdevku/kategoriji
-omniroute providers available --category api-key    # Filtriraj po kategoriji (api-key, oauth, free, ...)
-omniroute providers available --json                # Strojno berljiv JSON
+omniroute providers available                       # OmniRoute provider catalog
+omniroute providers available --search openai       # Filter catalog by id/name/alias/category
+omniroute providers available --category api-key    # Filter by category (api-key, oauth, free, ...)
+omniroute providers available --json                # Machine-readable JSON
 
-omniroute providers list                            # Konfigurirane povezave s ponudniki
+omniroute providers list                            # Configured provider connections
 omniroute providers list --json
 
-omniroute providers test <id|name>                  # Preizkusi eno konfigurirano povezavo
-omniroute providers test-all                        # Preizkusi vse aktivne povezave
-omniroute providers validate                        # Samo lokalno strukturno preverjanje veljavnosti
+omniroute providers test <id|name>                  # Test one configured connection
+omniroute providers test-all                        # Test every active connection
+omniroute providers validate                        # Local-only structural validation
 omniroute providers add <provider> --credential-env PROVIDER_KEY
 omniroute providers import ./providers.json --dry-run --json
-omniroute providers auth <provider>                 # Obstoječi potek OAuth
+omniroute providers auth <provider>                 # Existing OAuth flow
 omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` prednostno uporabljajo API in zato delujejo v
-aktivnem lokalnem ali oddaljenem kontekstu. Za vnos poverilnic uporabite
-`--credential-stdin` ali `--credential-env`; `--dry-run --json` poroča samo o
-redigirani prisotnosti/obliki. `providers available` bere katalog OmniRoute;
-`providers list/test/test-all/validate` ohranijo svoje lokalno vedenje SQLite in
-ne zahtevajo delujočega strežnika.
+`providers add/import/auth/edit/remove` so najprej API-ji in zato delujejo proti aktivnemu lokalnemu ali oddaljenemu kontekstu. Vnos poverilnice mora uporabljati `--credential-stdin` ali `--credential-env`; `--dry-run --json` poroča le redigirano presence/shape. `providers available` bere katalog OmniRoute ; `providers list/test/test-all/validate` ohranijo svoje lokalno vedenje SQLite in ne zahtevajo, da strežnik deluje.
 
-Za vozlišče po meri, združljivo z OpenAI ali Anthropic, pripnite poverilnice ID-ju
-vozlišča, ki ga vrne `omniroute nodes add`, z uporabo `omniroute keys add "$NODE_ID" --stdin`.
-Za to sta potrebna delujoč strežnik in avtentikacija za upravljanje v aktivnem kontekstu.
-CLI uporablja `POST /api/providers`, ki preveri vozlišče in kopira njegove nastavitve
-končne točke v povezavo. Manjkajoče vozlišče, neuspešna avtorizacija ali nedosegljiv
-strežnik vrnejo napako, ne da bi ustvarili lokalno nadomestno poverilnico.
+Za vozlišče po meri, združljivo z OpenAI ali Anthropic, pripnite poverilnice vozlišču ID ki ga vrne `omniroute nodes add`, z uporabo `omniroute keys add "$NODE_ID" --stdin`. To zahteva delujoč strežnik in preverjanje pristnosti upravljanja za aktivni kontekst. CLI uporablja `POST /api/providers`, ki potrdi vozlišče in kopira njegove nastavitve končne točke v povezavo. Manjkajoče vozlišče, napaka avtorizacije ali nedosegljiv strežnik vrne napako brez ustvarjanja lokalne nadomestne poverilnice.
 
-`nodes add --base-url` nastavi končno točko vozlišča; ta se razlikuje od naslova strežnika
-v `OMNIROUTE_BASE_URL`. Za datoteke OpenAPI uporabite
-`omniroute openapi dump --format json --out ./openapi.json`; globalna možnost `--output`
-izbere oblikovanje prikaza CLI in ne imena ciljne datoteke.
+`nodes add --base-url` nastavi končno točko vozlišča; se razlikuje od naslova strežnika v `OMNIROUTE_BASE_URL`. Za datoteke OpenAPI uporabite `omniroute openapi dump --format json --out ./openapi.json`; globalni `--output` izbere oblikovanje prikaza CLI, ne ciljnega imena datoteke.
 
 ### Obnovitev in ponastavitev
 
 ```bash
-omniroute reset-password                # Ponastavi skrbniško geslo (tudi: omniroute-reset-password)
-omniroute reset-encrypted-columns       # Prikaži opozorilo in simulacijo ponastavitve šifriranih poverilnic
-omniroute reset-encrypted-columns --force  # Dejansko nastavi šifrirane poverilnice v SQLite na ničelno vrednost
+omniroute reset-password                # Reset the admin password (also: omniroute-reset-password)
+omniroute reset-encrypted-columns       # Show warning + dry-run for encrypted credential reset
+omniroute reset-encrypted-columns --force  # Actually null out encrypted credentials in SQLite
 ```
 
 ### Izvoz poverilnic (⚠ ravnajte previdno)
 
 ```bash
-omniroute auth export                                 # Prikaži opozorilo in zahtevo za potrditev — brez dostopa do zbirke podatkov
-omniroute auth export --force                          # Izvozi DEŠIFRIRANE poverilnice VSEH povezav v stdout kot JSON
-omniroute auth export --force --id <id>                 # Izvozi samo ujemajočo se povezavo
-omniroute auth export --force --format env               # Izpiši vrstice OMNIROUTE_<PROVIDER>_<FIELD>=<value>
-omniroute auth export --force --out creds.json           # Zapiši v datoteko (ustvarjeno z dovoljenji 0600)
+omniroute auth export                                 # Show warning + confirmation gate — no DB access
+omniroute auth export --force                          # Export ALL connections' DECRYPTED credentials to stdout as JSON
+omniroute auth export --force --id <id>                 # Export only the matching connection
+omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVIDER>_<FIELD>=<value> lines
+omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` deluje **samo lokalno** (neposredno branje SQLite, brez poti HTTP) in namenoma izpiše/zapiše
-vrednosti `apiKey`/`accessToken`/`refreshToken`/`idToken` kot **navadno besedilo** — to je funkcionalnost, ne
-napaka. Brez `--force` se iz podatkovne zbirke ne prebere nič in nič se ne dešifrira. Pred izpisom kakršnega koli navadnega besedila se v stderr
-vedno izpiše opozorilna pasica. Zahteva, da je nastavljen `STORAGE_ENCRYPTION_KEY`.
-Polje, ki ga ni mogoče dešifrirati (zastarel ključ, poškodovano šifrirano besedilo), se namesto prekinitve celotnega izvoza ali razkritja osnovne napake prijavi kot
-`<field>DecryptFailed: true`.
+`auth export` je** samo lokalno** (neposredno branje SQLite, brez poti HTTP ) in namerno prints/writes** golo besedilo** `apiKey`/`accessToken`/`refreshToken`/`idToken` vrednosti —, ki je značilnost, ne napaka. Nič se ne prebere iz baze podatkov in nič se ne dešifrira brez `--force`. Opozorilna pasica stderr se vedno natisne, preden se odda golo besedilo. Zahteva nastavitev `STORAGE_ENCRYPTION_KEY`. Polje, ki ga ni mogoče dešifrirati (zastarel ključ, poškodovano šifrirano besedilo), se prijavi kot `<field>DecryptFailed: true` namesto da bi prekinil celoten izvoz ali razkril osnovno napako.
 
 ### Drugi podukazi
 
-Ti predpostavljajo delujoč strežnik OmniRoute, razen če je navedeno drugače:
+Ti predvidevajo delujoč strežnik OmniRoute, razen če ni navedeno drugače:
 
 ```bash
-omniroute status                       # Celovito stanje izvajanja
-omniroute logs                         # Pretakanje dnevnikov zahtev (--json, --search, --follow)
-omniroute config list                  # Prikaz konfiguriranih orodij CLI
+omniroute status                       # Comprehensive runtime status
+omniroute logs                         # Stream request logs (--json, --search, --follow)
+omniroute config list                  # Display configured CLI tools
+omniroute config disconnect claude     # Point Claude Code back to its own provider; works with OmniRoute stopped
+omniroute config disconnect codex      # Same for Codex
+omniroute config reconnect claude      # Point Claude Code back to OmniRoute from the saved settings; works with OmniRoute stopped
+omniroute config reconnect codex       # Same for Codex
 
-omniroute provider list                # Seznam razpoložljivih ponudnikov (vzdevek za providers list)
-omniroute provider add                 # Registracija OmniRoute kot ponudnika v orodju
-omniroute keys add | list | remove     # Upravljanje ključev API
-omniroute models [provider]            # Seznam modelov (--json, --search)
+omniroute provider list                # List available providers (alias of providers list)
+omniroute provider add                 # Register OmniRoute as a provider on a tool
+omniroute keys add | list | remove     # Manage API keys
+omniroute models [provider]            # List models (--json, --search)
 omniroute combo list | switch | create | delete
 
-omniroute backup                       # Posnetek konfiguracije + podatkovne zbirke
-omniroute restore                      # Obnovitev iz prejšnjega posnetka
+omniroute backup                       # Snapshot config + DB
+omniroute restore                      # Restore from a previous snapshot
 
-omniroute health                       # Podrobno stanje sistema (odklopniki, predpomnilnik, pomnilnik)
-omniroute quota                        # Poraba kvote ponudnika
-omniroute cache                        # Stanje predpomnilnika
-omniroute cache clear                  # Počisti semantične predpomnilnike in predpomnilnike podpisov
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute quota                        # Provider quota usage
+omniroute cache                        # Cache status
+omniroute cache clear                  # Clear semantic + signature caches
 
-omniroute mcp status | restart         # Stanje/ponovni zagon strežnika MCP
-omniroute a2a status | card            # Stanje strežnika A2A/kartica agenta
+omniroute mcp status | restart         # MCP server status / restart
+omniroute a2a status | card            # A2A server status / agent card
 
-omniroute tunnel list | create | stop  # Upravljanje tunelov (cloudflare/tailscale/ngrok)
-omniroute env show | get <k> | set <k> <v>  # Pregled/nastavitev okoljskih spremenljivk (začasno)
+omniroute tunnel list | create | stop  # Manage tunnels (cloudflare/tailscale/ngrok)
+omniroute env show | get <k> | set <k> <v>  # Inspect / set env vars (temporary)
 
-omniroute test                         # Osnovni preizkus povezljivosti ponudnika
-omniroute update                       # Preverjanje posodobitev
-omniroute completion                   # Ustvarjanje dopolnjevanja ukazne lupine
+omniroute test                         # Provider connectivity smoke test
+omniroute update                       # Check for updates
+omniroute completion                   # Generate shell completion
 ```
 
-### Pogoste zastavice
+### Skupne zastave
 
-| Zastavica           | Opis                                                |
-| ------------------- | --------------------------------------------------- |
-| `--no-open`         | Ob zagonu ne odpri samodejno brskalnika             |
-| `--port <n>`        | Prepiši vrata API (privzeto 20128)                  |
-| `--mcp`             | Zaženi kot strežnik MCP prek stdio (za IDE-je)      |
-| `--non-interactive` | Način CI (brez pozivov; bere iz okolja/zastavic)    |
-| `--json`            | Strojno berljiv izhod JSON (doctor, providers itd.) |
-| `--help`, `-h`      | Prikaži pomoč za določen ukaz                       |
-| `--version`, `-v`   | Izpiši nameščeno različico                          |
+| Zastava             | Opis                                                  |
+| ------------------- | ----------------------------------------------------- |
+| `--no-open`         | Ne odpirajte samodejno brskalnika ob zagonu           |
+| `--port <n>`        | Preglasi vrata API (privzeto 20128)                   |
+| `--mcp`             | Zaženi kot strežnik MCP preko stdio (za IDEs)         |
+| `--non-interactive` | način CI (brez pozivov; bere iz env/flags)            |
+| `--json`            | Strojno berljiv izpis JSON (zdravnik, ponudniki itd.) |
+| `--help`, `-h`      | Prikaži pomoč za posamezne ukaze                      |
+| `--version`, `-v`   | Natisnite nameščeno različico                         |
 
 ---
 
-## Razpoložljive končne točke API-ja
+## Razpoložljive končne točke API
 
-| Končna točka               | Opis                              | Uporaba za                                |
+| Končna točka               | Opis                              | Uporabite za                              |
 | -------------------------- | --------------------------------- | ----------------------------------------- |
 | `/v1/chat/completions`     | Standardni klepet (vsi ponudniki) | Vsa sodobna orodja                        |
-| `/v1/responses`            | API Responses (oblika OpenAI)     | Codex, agentski delovni tokovi            |
-| `/v1/completions`          | Podedovana dokončanja besedila    | Starejša orodja, ki uporabljajo `prompt:` |
-| `/v1/embeddings`           | Besedilne vložitve                | RAG, iskanje                              |
-| `/v1/images/generations`   | Ustvarjanje slik                  | GPT-Image, Flux itd.                      |
+| `/v1/responses`            | Odzivi API (format OpenAI )       | Codex, agentski delovni tokovi            |
+| `/v1/completions`          | Starejše dopolnitve besedila      | Starejša orodja, ki uporabljajo `prompt:` |
+| `/v1/embeddings`           | Besedilne vdelave                 | RAG, iskanje                              |
+| `/v1/images/generations`   | Generiranje slike                 | GPT-Image, Flux itd.                      |
 | `/v1/audio/speech`         | Pretvorba besedila v govor        | ElevenLabs, OpenAI TTS                    |
 | `/v1/audio/transcriptions` | Pretvorba govora v besedilo       | Deepgram, AssemblyAI                      |
 
-Primeri z žetoniziranim URL-jem OmniRoute, pripravljeni za lepljenje:
+Primeri, pripravljeni za lepljenje, z žetoniranim OmniRoute URL:
 
 ```txt
-Primer žetona: sk-a3ab3c080beaee3a-69f4a4-070d71af
+Token example: sk-your-omniroute-api-key
 
-Standardna osnova OpenAI: http://localhost:20128/v1
-Modeli VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/models
-Klepet VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/chat/completions
-Odgovori VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/responses
-Oznake Ollama: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/tags
-Klepet Ollama: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/chat
+Standard OpenAI base: http://localhost:20128/v1
+VS Code models: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/models
+VS Code chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/chat/completions
+VS Code responses: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/responses
+Ollama tags: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/tags
+Ollama chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/chat
 ```
 
 ---

@@ -207,54 +207,51 @@ Sledovač `quality` v pamäti (`open-sse/services/routing/quality.ts`) je po stu
 
 ## Balíky režimov
 
-6 preddefinovaných profilov váh v `open-sse/services/autoCombo/modePacks.ts`. Každý balík úplne nahrádza predvolené váhy, aby uprednostnil výber zameraný na jeden cieľ. Súčet hodnôt každého balíka je už `1.0` (`0.9999` pri zobrazení na štyri desatinné miesta), takže `normalizeScoringWeights()` nemá pri aktívnom balíku čo významne upravovať — nižšie uvedené hodnoty sú po zaokrúhlení tie, ktoré vyhodnocovací mechanizmus používa.
+6 preddefinovaných hmotnostných profilov v `open-sse/services/autoCombo/modePacks.ts`. Každý balík priamo nahrádza predvolené váhy, aby skresľoval výber smerom k jednému cieľu. Každý balík sa už rovná `1.0` (`0.9999` ako je vytlačené na štyri desatinné miesta), takže `normalizeScoringWeights()` nemá čo zmysluplne opravovať, keď je balík aktívny, — nižšie uvedené hodnoty sú na zaokrúhľovanie tie, ktoré použije skóre.
 
-| Faktor                | ship-fast  | cost-saver | quality-first | offline-friendly | reliability-first | chaos-mode |
-| :-------------------- | :--------- | :--------- | :------------ | :--------------- | :---------------- | :--------- |
-| `quota`               | 0.1133     | 0.1133     | 0.0752        | **0.3324**       | 0.1133            | 0.0376     |
-| `health`              | 0.2667     | 0.1810     | 0.1714        | 0.2667           | **0.3524**        | **0.4000** |
-| `costInv`             | 0.0276     | **0.3324** | 0.0276        | 0.0752           | 0.0181            | 0.0140     |
-| `latencyInv`          | **0.3048** | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0186     |
-| `taskFit`             | 0.0952     | 0.0952     | **0.3524**    | 0.0000           | 0.0952            | 0.1905     |
-| `stability`           | 0.0000     | 0.0476     | 0.1429        | 0.0952           | 0.1905            | 0.1714     |
-| `tierPriority`        | 0.0376     | 0.0376     | 0.0276        | 0.0376           | 0.0276            | 0.0040     |
-| `tierAffinity`        | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `specificityMatch`    | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `contextAffinity`     | 0.0095     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0186     |
-| `sessionAvailability` | 0.0476     | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0476     |
-| `resetWindowAffinity` | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `connectionDensity`   | 0.0476     | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0476     |
-| `quality`             | 0.02       | 0.02       | **0.03**      | 0.02             | 0.02              | 0.02       |
-| `reliability`         | 0.03       | 0.03       | 0.03          | 0.03             | **0.04**          | 0.03       |
+| Faktor                | loď rýchlo | šetrič nákladov | kvalita na prvom mieste | offline    | spoľahlivosť - na prvom mieste | chaosový režim |
+| :-------------------- | :--------- | :-------------- | :---------------------- | :--------- | :----------------------------- | :------------- |
+| `quota`               | 0.1133     | 0.1133          | 0.0752                  | **0.3324** | 0.1133                         | 0.0376         |
+| `health`              | 0.2667     | 0.1810          | 0.1714                  | 0.2667     | **0.3524**                     | **0.4000**     |
+| `costInv`             | 0.0276     | **0.3324**      | 0.0276                  | 0.0752     | 0.0181                         | 0.0140         |
+| `latencyInv`          | **0.3048** | 0.0476          | 0.0476                  | 0.0476     | 0.0476                         | 0.0186         |
+| `taskFit`             | 0.0952     | 0.0952          | **0.3524**              | 0.0000     | 0.0952                         | 0.1905         |
+| `stability`           | 0.0000     | 0.0476          | 0.1429                  | 0.0952     | 0.1905                         | 0.1714         |
+| `tierPriority`        | 0.0376     | 0.0376          | 0.0276                  | 0.0376     | 0.0276                         | 0.0040         |
+| `tierAffinity`        | 0.0000     | 0.0000          | 0.0000                  | 0.0000     | 0.0000                         | 0.0000         |
+| `specificityMatch`    | 0.0000     | 0.0000          | 0.0000                  | 0.0000     | 0.0000                         | 0.0000         |
+| `contextAffinity`     | 0.0095     | 0.0000          | 0.0000                  | 0.0000     | 0.0000                         | 0.0186         |
+| `sessionAvailability` | 0.0476     | 0.0476          | 0.0476                  | 0.0476     | 0.0476                         | 0.0476         |
+| `resetWindowAffinity` | 0.0000     | 0.0000          | 0.0000                  | 0.0000     | 0.0000                         | 0.0000         |
+| `connectionDensity`   | 0.0476     | 0.0476          | 0.0476                  | 0.0476     | 0.0476                         | 0.0476         |
+| `quality`             | 0.02       | 0.02            | **0.03**                | 0.02       | 0.02                           | 0.02           |
+| `reliability`         | 0.03       | 0.03            | 0.03                    | 0.03       | **0.04**                       | 0.03           |
 
 Poznámky:
 
-- **Balíky obsahujú `quality` a `reliability`** (`quality 0.02`, `quality-first 0.03`; `reliability 0.03`, `reliability-first 0.04`) a úplne nahrádzajú mapu váh (`weights = pack`, nejde o zlúčenie). `DEFAULT_WEIGHTS` obsahuje `quality 0.03 / reliability 0`; výber `balanced`/`default` zachová tieto predvolené hodnoty, zatiaľ čo výber balíka použije jeho hodnoty uvedené vyššie. V nenaplnenom poole (zatiaľ bez pozorovaní, takže `quality 0.5` a `reliability 1`) tieto dva faktory pridajú `+0.04` pri všeobecnom balíku (`0.03 + 0.01`), `+0.045` pri `quality-first` a `+0.05` pri `reliability-first`.
-- `tierAffinity`, `specificityMatch` a `resetWindowAffinity` majú v každom balíku explicitne nastavenú hodnotu `0`.
-- Stručný prehľad zamerania jednotlivých balíkov:
-  - **ship-fast** → latencyInv 0.3048 + health 0.2667 (zdravé pripojenia s nízkou latenciou)
-  - **cost-saver** → costInv 0.3324 (vyhrávajú najlacnejšie tokeny)
-  - **quality-first** → taskFit 0.3524 + stability 0.1429 + quality 0.03, najvyššia hodnota spomedzi všetkých balíkov (najlepší a konzistentný model pre danú úlohu)
-  - **offline-friendly** → quota 0.3324 + health 0.2667 (maximálna rezerva bez ohľadu na rýchlosť či cenu)
-  - **reliability-first** → health 0.3524 + stability 0.1905 + reliability 0.04, najvyššia hodnota spomedzi všetkých balíkov (najmenej prekvapení)
-  - **chaos-mode** → health 0.4000 + taskFit 0.1905 (balík váh, ktorý `auto/chaos` priraďuje členom svojho panela; paralelné vetvenie tieto váhy nečíta a nejde o profil vkladania porúch, pozrite si [CHAOS-MODE.md](../guides/CHAOS-MODE.md#autochaos-parallel-fan-out))
+- **Balíky obsahujú `quality` a `reliability`** (`quality 0.02`, `quality-first 0.03`; `reliability 0.03`, `reliability-first 0.04`) a nahraďte hmotnostnú mapu veľkoobchodne (`weights = pack`, nie zlúčenie). `DEFAULT_WEIGHTS` nesie `quality 0.03 / reliability 0`; výber `balanced`/`default` zachová tieto predvolené hodnoty, výber balíka použije hodnoty balíka uvedené vyššie. Na studenom bazéne (zatiaľ žiadne pozorovania, takže `quality 0.5` a `reliability 1`) tieto dva faktory pridávajú `+0.04` pod generický balík (`0.03 + 0.01`), `+0.045` pod `quality-first` a `+0.05` pod `reliability-first`.
+- `tierAffinity`, `specificityMatch` a `resetWindowAffinity` sú výslovne `0` v každom balení.
+- Zdôraznenie každého balenia na prvý pohľad:
+  - **loď rýchlo** → latencyInv 0,3048 + zdravie 0,2667 (nízka latencia, zdravé pripojenia)
+  - **šetrič nákladov** → costInv 0,3324 (najlacnejšia výhra tokenov)
+  - **kvalita na prvom mieste** → taskFit 0,3524 + stabilita 0,1429 + kvalita 0,03, najvyššia zo všetkých balení (najlepší model pre danú úlohu, konzistentný)
+  - **offline** kvóta → 0,3324 + zdravie 0,2667 (maximálna svetlá výška bez ohľadu na speed/cost)
+  - **spoľahlivosť - na prvom mieste** → zdravie 0,3524 + stabilita 0,1905 + spoľahlivosť 0,04, najvyššia zo všetkých balíkov (menej prekvapení)
+  - **chaosový režim** → zdravie 0,4000 + taskFit 0,1905 (balenie hmotnosti `auto/chaos` priraďuje svojim členom panelu; paralelný ventilátor tieto hmotnosti nečíta a toto nie je profil vstrekovania chýb, pozri [CHAOS-MODE.md](../guides/CHAOS-MODE.md#autochaos-parallel-fan-out) )
 
-### Ovládanie pre jednotlivé požiadavky (hlavičky) — #6023 / #6024 / #6025 / #3470
+### Ovládacie prvky podľa požiadavky (hlavičky) — #6023 / #6024 / #6025 / #3470
 
-Kombináciu `auto` možno **pre každú požiadavku** riadiť pomocou troch hlavičiek bez zmeny
-uloženej konfigurácie kombinácie. Tie sa vzťahujú iba na stratégiu `auto` a iba na požiadavku,
-ktorá ich obsahuje; ak hlavička nie je prítomná, použijú sa uložené hodnoty `modePack`/`budgetCap`/`budgetFallback`
-danej kombinácie.
+`auto` combo môže byť riadené** na žiadosť** cez tri hlavičky, bez zmeny uloženej konfigurácie komba. Tieto sa vzťahujú len na stratégiu `auto` a len na požiadavku, ktorá ich nesie; uložené `modePack`/`budgetCap`/`budgetFallback` komba sa použijú, keď hlavička chýba.
 
-| Hlavička                      | Akceptuje                                                                                                                                                                                             | Účinok                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| :---------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-Mode`            | alias predvoľby (`fast`, `balanced`, `quality`, `cheap`, `reliable`, `offline`) alebo nespracovaný názov balíka (`ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first`) | Prepíše váhy hodnotenia pre túto požiadavku. `balanced`/`default` vynútia predvolené váhy (bez balíka). Neznáme hodnoty sa ignorujú (konfigurácia sa zachová).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `X-OmniRoute-Budget`          | kladné číslo (maximálna suma v USD na požiadavku)                                                                                                                                                     | Pevný strop nákladov: kandidáti, ktorých odhadované náklady ho prekračujú, sa pred výberom odfiltrujú. To, čo sa stane, keď ho prekročí **každý** kandidát, určuje nižšie uvedená hlavička `X-OmniRoute-Budget-Fallback`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `X-OmniRoute-Budget-Fallback` | `cheapest` (predvolené, aliasy: `cheapest-viable`, `soft`) alebo `strict` (aliasy: `block`, `hard`)                                                                                                   | `cheapest`: použije globálne najlacnejšieho kandidáta, hoci stále prekračuje strop (pôvodné správanie). `strict`: odmietne vykonať výber — požiadavka okamžite zlyhá s kódom `HTTP 402` namiesto tichého prekročenia rozpočtu. Neznáme hodnoty sa ignorujú.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `X-OmniRoute-Effort`          | `auto` (ostatné hodnoty sú rezervované)                                                                                                                                                               | Adaptívny rozpočet na uvažovanie: keď požiadavka neobsahuje **žiadne** pole uvažovania v akejkoľvek podobe (`reasoning_effort`, `reasoning`, `thinking`), brána prevedie hodnotu `auto` na `low`/`medium`/`high` na základe deterministických signálov zo štruktúry požiadavky (dĺžka poslednej správy používateľa, veľkosť kontextu po poslednú správu používateľa, predchádzajúce výsledky nástrojov, hĺbka cyklu nástrojov). Signály sú obmedzené na aktuálny ťah — všetko za poslednou správou používateľa sa ignoruje — takže každá požiadavka v cykle nástrojov sa vyhodnotí na rovnakú úroveň (bezstavové pripnutie pre daný ťah, žiadny stav relácie, žiadne zvýšenie úrovne uprostred cyklu, ktoré by narušilo prefixy vyrovnávacej pamäte promptov nadradeného systému). Explicitné pole uvažovania zadané klientom má vždy prednosť. Platí pre požiadavky, ktorých odoslanie do nadradeného systému sa vyhodnotí na formát OpenAI Chat Completions (`targetFormat === FORMATS.OPENAI`) — `reasoning_effort` je pole vo formáte OpenAI, takže hlavička nemá žiadny účinok na požiadavku smerovanú na Claude alebo Gemini (pozrite `open-sse/handlers/chatCore/adaptiveEffortWiring.ts`). |
+| Hlavička                      | Prijíma                                                                                                                                                                                                   | Effect                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| :---------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `X-OmniRoute-Mode`            | prednastavený alias (`fast`, `balanced`, `quality`, `cheap`, `reliable`, `offline`) alebo nespracovaný názov balíka (`ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first`) | Prepíše váhy bodovania pre túto požiadavku. `balanced`/`default` vynúti predvolené váhy (bez balenia). Neznáme hodnoty sú ignorované (konfigurácia je zachovaná).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `X-OmniRoute-Budget`          | kladné číslo (max. USD na žiadosť)                                                                                                                                                                        | Strop tvrdých nákladov: kandidáti, ktorých odhadované náklady ich presahujú, sú pred výberom filtrovaní. Čo sa stane, keď** každý** kandidát presahuje je kontrolovaný `X-OmniRoute-Budget-Fallback` nižšie.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `X-OmniRoute-Budget-Fallback` | `cheapest` (predvolené, aliasy: `cheapest-viable`, `soft`) alebo `strict` (aliasy: `block`, `hard`)                                                                                                       | `cheapest`: patrí späť k globálne najlacnejšiemu kandidátovi, aj keď stále prekračuje limit (staré správanie). `strict`: odmietne vybrať — požiadavka rýchlo zlyhá s `HTTP 402` namiesto tichého nadmerného míňania. Neznáme hodnoty sú ignorované.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `X-OmniRoute-Effort`          | `auto` (iné hodnoty vyhradené)                                                                                                                                                                            | Na cieľoch dokončenia chatu OpenAI brána rozlišuje `auto` na `low`, `medium` alebo `high` z poslednej správy používateľa, dĺžku kontextu a výsledky nástrojov pred aktuálnym ťahom. Ignoruje udalosti po poslednej používateľskej správe, aby udržal úsilie stabilné v slučke nástrojov. Explicitné klientske kontroly majú prednosť. Objekt `reasoning` obsahujúci iba booleovské `exclude` riadi viditeľnosť, takže každý kombinovaný cieľ môže stále uplatniť svoje úsilie. Brána zachováva `exclude` a pridáva `reasoning.effort` na ciele, ktoré akceptujú daný objekt. Hlavička nemá žiadny vplyv na ciele Claude alebo Gemini (pozri `open-sse/handlers/chatCore/adaptiveEffortWiring.ts`). Napríklad pri `reasoning: {"exclude": true}` vyžaduje primárny `-medium` a záložný `-xhigh` skryté zdôvodnenie, ale používajú rôzne úrovne úsilia. Odoslanie `reasoning: {"exclude": true, "effort": "low"}` ponechá `low` pri oboch pokusoch. Samotný príznak viditeľnosti nikdy neprihlási požiadavku na adaptívne úsilie. |
 
 ```bash
-# Vynúti najrýchlejší profil, obmedzí túto požiadavku na $0.05 a namiesto prekročenia rozpočtu ju úplne zablokuje
+# Force the fastest profile, cap this request at $0.05, and hard-block instead of overspending
 curl -sS http://localhost:20128/v1/chat/completions \
   -H "Content-Type: application/json" \
   -H "X-OmniRoute-Mode: fast" \
@@ -263,10 +260,9 @@ curl -sS http://localhost:20128/v1/chat/completions \
   -d '{"model":"auto","messages":[{"role":"user","content":"hi"}]}'
 ```
 
-Vyhodnotenie je čistá funkcia (`open-sse/services/autoCombo/requestControls.ts`);
-vyhodnotené hodnoty vstupujú do existujúcich vstupov mechanizmu `config.modePack` / `config.budgetCap` /
-`config.budgetFallback`. Uložená hodnota `config.budgetFallback` kombinácie ("strict" |
-"cheapest") nastavuje trvalú politiku; hlavička ju prepíše pre jednu požiadavku.
+Rozlíšenie je čistá funkcia (`open-sse/services/autoCombo/requestControls.ts`); vyriešené hodnoty napájajú existujúce vstupy `config.modePack` / `config.budgetCap` / `config.budgetFallback` motora. Uložené `config.budgetFallback` komba („striktné“ | „najlacnejšie“) nastavuje trvalú politiku; hlavička ho prepíše pre jednu požiadavku.
+
+V prípade nízkeho rozpočtu sa na počiatočný výber a opakovanie používa rovnaký súbor vhodných modelov bez ohľadu na stratégiu smerovača. Ak sa hodí aspoň jeden model, neúspešný pokus neprepadne do modelov, ktorých odhadované náklady presahujú strop. Ak žiadny z pôvodných kandidátov nevyhovuje, v počiatočnom poradí opakovania zostanú iba modely s najnižším odhadom. Inak oprávnená obnova v rovnakej rodine môže stále používať súrodenca, ktorý nie je uvedený v kombo, ale iba so známym odhadom v rámci stropu (alebo nie vyšším ako najnižší odhad, keď sa uplatňuje mäkká núdza). Pri prísnom rozpočte musí mať vymáhanie aj známy odhad v rámci stropu.
 
 ## Všetky stratégie smerovania
 
@@ -301,12 +297,38 @@ OmniRoute's combo engine podporuje** 22 stratégií smerovania** (deklarované v
 
 Stratégia `jev` uskutočňuje platené volania TypeSafe iba vtedy, keď je `COMBO_JEV_STRATEGY_ENABLED` povolené. Samotný uložený kľúč TypeSafe to neumožňuje. Keď je príznak vypnutý, kombo zachováva príkaz operátora bez toho, aby uskutočnilo toto volanie (`open-sse/services/combo/jevAsk.ts`).
 
+### Prioritná objednávka a požiadavka na kompatibilitu
+
+`priority` začína objednávkou uloženou v kombinácii. To je základná línia, nie prísľub, že pri každej požiadavke sa pokúsi o prvý nakonfigurovaný cieľ.
+
+Napríklad krátka požiadavka môže zachovať uloženú objednávku, zatiaľ čo dlhá požiadavka môže najskôr vyskúšať model s nižším hodnotením. Ak sa odhaduje, že požiadavka prekročí známy kontextový limit cieľa a zostane viacero kandidátov, filter kompatibility môže podporiť ciele, ktoré sa zdajú vyhovujúce. Odhad môže zahŕňať vstupný aj požadovaný výstupný rozpočet. Povýšené ciele si zachovajú svoje uložené poradie a ciele s poddimenzovaným alebo neznámym kontextovým oknom ich nasledujú, tiež v uloženom poradí. Poddimenzované alebo neznáme kontextové okno nie je samo osebe tvrdým vylúčením. V jednom prípade sa stále mení poradie cieľov prispôsobovania: keď je odhad nad úrovňou manuálneho prepísania kontextu, ale nie viac ako päťkrát, najprv idú ciele prispôsobenia s uloženým prepísaním, potom tento cieľ s manuálnym prepísaním a potom ciele prispôsobenia, ktorých limit pochádza iba z katalógu. Uložené prepísanie môže pochádzať z automatického zisťovania modelu, ako aj z úprav operátorom.
+
+Kombinovaná možnosť `demoteZeroOutputHeadroom`, ktorá je predvolene vypnutá, umožňuje požadovanému výstupu zmeniť poradie. Keď je táto funkcia zapnutá, keď požiadavka vyžaduje zdôvodnenie a známy výstupný strop zdôvodňovacieho cieľa sa rovná `max_tokens`, skúšajú sa pred ním neskoršie ciele so známym väčším stropom, pretože uvažovanie môže využiť celý rozpočet ešte pred začiatkom odpovede. Zapnite ho v pokročilých nastaveniach komba („Najskôr vyskúšajte modely s väčšou výstupnou miestnosťou“) alebo ho nastavte v `config` komba. Globálna kombinácia je predvolená a prepisy poskytovateľa ju odmietnu.
+
+Voľba mení iba poradie. Nikdy nezvyšuje klientovu `max_tokens`, takže sama odošle rovnakú hodnotu do cieľa s väčším stropom (`open-sse/services/reasoningTokenBuffer.ts`). Väčší strop sa používa v dvoch prípadoch:
+
+- Požiadavka vo formáte OpenAI smeruje k cieľu vo formáte Claude s rozpočtom na numerické myslenie. Prekladateľ pridá tento rozpočet do `max_tokens`, až po strop cieľa (`open-sse/translator/request/openai-to-claude/thinkingBudget.ts`).
+- `OMNIROUTE_REASONING_MIN_BUDGET` je nastavená nad požadovanú hodnotu. OmniRoute potom zdvihne `max_tokens` na toto poschodie až po strop cieľa.
+
+Zmenu obmedzujú štyri veci:
+
+- Cieľ nastavený na postup až po vyčerpaní kvóty si udrží svoje miesto a žiadny neskorší cieľ sa pred ním nepohne.
+- V kombinácii `weighted` sa cieľ, ktorého krok má váhu `0` nikdy nepohne dopredu. Zostáva záložným prvkom.
+- Cieľ s neznámym kontextovým oknom nikdy neprejde cez okno, o ktorom je známe, že sa hodí.
+- `outputLimitAdvisory: true` uchováva uloženú objednávku.
+
+Táto možnosť nemá žiadny vplyv na kombinácie `round-robin`, `jev`, `fusion` a `pipeline`. Taktiež nezmení poradie položiek komba, ktoré spúšťa vnorené kombo so `nestedComboMode: "execute"`; vnorené kombo má svoje vlastné nastavenie. V stratégiách ako `cost-optimized`, `least-used` a `random` sa afinita rýchlej vyrovnávacej pamäte spustí neskôr a môže znova zmeniť poradie cieľov.
+
+Samostatne, ak je povolené `evalRouting`, vhodné výsledky nedávneho hodnotenia môžu zmeniť poradie cieľov pred spustením filtra kompatibility.
+
+Pri skúmaní zmeny v poradí porovnajte ciele, o ktoré sa pokúšate pre aktuálnu požiadavku, s uloženým zoznamom. Skontrolujte smerovanie riadené eval, ako aj kontextové okná a prepísania cieľov. Protokol `Trying model N/M` udáva pozíciu v poradí pokusov požiadavky, nie nakonfigurovaný slot. Nástroj MCP `omniroute_simulate_route` hlási záložný strom z nakonfigurovaného zoznamu. Prijíma odhad tokenu na výpočet nákladov, nie telo požiadavky, a nespúšťa filter kompatibility živej požiadavky. Krátka sonda alebo simulácia teda môže ukázať iný poriadok ako dlhá požiadavka.
+
 ### sémantika `weighted`
 
 `weighted` je a** proporcionálne náhodné žrebovanie na žiadosť** (`open-sse/services/combo/targetSorters.ts` → `selectWeightedTarget`), nie ekvalizér:
 
 - Každá žiadosť sa žrebuje** jeden** krok s pravdepodobnosťou `weight / totalWeight`; zostávajúce kroky sú zoradené podľa zostupnej váhy ako záložný reťazec pre danú požiadavku.
-- Krok, ktorého hmotnosť je `0` (alebo chýba), je** nikdy nekreslené** zatiaľ čo ktorýkoľvek iný krok má váhu > 0 — môže slúžiť len ako záložný krok, keď nakreslený krok zlyhá. Len keď** všetky** váhy sú 0, výber bude jednotný.
+- Krok, ktorého hmotnosť je `0` (alebo chýba), je** nikdy nekreslené** zatiaľ čo akýkoľvek iný krok má váhu > 0 — môže slúžiť len ako záložný krok, keď nakreslený krok zlyhá. Len keď** všetky** váhy sú 0, výber bude jednotný.
 - Kroky, ktorých ciele sú nedostupné — poskytovateľ obvodu `OPEN`, ochladzovanie pripojenia, blokovanie modelu — sú odstránené zo žrebovania skôr, ako sa tak stane (`open-sse/services/combo/targetResolution.ts`), takže každú požiadavku môže dočasne vyhrať jeden zdravý krok.
 - `stickyWeightedLimit` (kombinovaná konfigurácia, predvolené `1` = vypnuté) pripne nakreslený krok pre toľko po sebe nasledujúcich úspechov pred opätovným vykreslením.
 
@@ -363,7 +385,7 @@ V predvolenom nastavení combo potvrdí cieľ streamovania v momente, keď jeho 
 - Vyžaduje to príznak funkcie `COMBO_REASONING_HOLDBACK_ENABLED` (predvolené** vypnuté** ) a `retainReasoningBeforeAnswer: true` v kombináciách** vlastné** config. Predvolené nastavenia → Combo to nikdy neposkytnú.
 - Rozsah: streaming, žiadosť o dokončenie chatu s jedným výberom s históriou čistého textu (žiadne nástroje, výsledky nástrojov alebo médií), žiadna viazaná relácia alebo pripnutý model a sekvenčné odosielanie (žiadne hedging, žiadny chránený prioritný cieľ). Čokoľvek iné zachováva dnešné správanie. Beží vo vnútri brány prvého výstupu na cieľ, takže potrebuje aj časový limit pre cieľ nad `0`: so zakázaným časovým limitom sa zadržanie nepoužije (uvažovanie prúdi ako zvyčajne) a bežec zaznamená varovanie, ktoré pomenuje cieľ.
 - Zatiaľ čo cieľ posiela iba zdôvodnenie, udalosti roly alebo komentáre, stream je pozastavený. Token prvej odpovede, volanie nástroja, odmietnutie, dôvod ukončenia alebo nerozpoznaný rámec to potvrdí a každý zadržaný bajt sa raz dostane ku klientovi v poradí. Nanajvýš** 64 KiB** sa zadrží a zostávajúci rozpočet prvého výstupu cieľa stále platí.
-- Ak je cieľ počas uvažovania prerušený, časový limit uplynie alebo prekročí limit, kombo sa presunie na ďalší cieľ. Iba strih alebo časový limit zanechá prievan; pretečeniu nikdy nepostúpi jeden. Návrh sa prepošle iba cieľu, ktorého poskytovateľ je uvedený v `reasoningCheckpointProviders` komba , citovaný ako nedôveryhodné údaje JSON v hlavnej systémovej správe s redukovanými reťazcami v tvare poverení. Cieľ, ktorý nie je uvedený, alebo požiadavka, ktorá by mohla volať nástroje, získa pôvodné telo. Podpísané, zašifrované alebo skryté zdôvodnenie nikdy nie je súčasťou konceptu.
+- Ak je cieľ počas uvažovania prerušený, časový limit uplynie alebo prekročí limit, kombo sa presunie na ďalší cieľ. To isté sa stane, keď sa kolo uzavrie na výstupnom limite (`finish_reason` `length` alebo surový `max_tokens`) len po zdôvodnení: nič z tohto cieľa sa nedostane ku klientovi a keď žiadny neskorší cieľ neodpovie, kombo vráti svoju agregovanú chybu `502`. Iba strih alebo časový limit zanechá prievan; pretečeniu a výstupný limit nikdy dopredu jeden. Koncept sa prepošle iba cieľu, ktorého poskytovateľ je uvedený v `reasoningCheckpointProviders` komba, citovaný ako nedôveryhodné údaje JSON v hlavnej systémovej správe s redukovanými reťazcami v tvare poverení. Cieľ, ktorý nie je uvedený, alebo požiadavka, ktorá by mohla volať nástroje, získa pôvodné telo. Podpísané, zašifrované alebo skryté zdôvodnenie nikdy nie je súčasťou konceptu.
 - Koncept je uložený v pamäti iba pre požiadavku. Nikdy sa nezaprotokoluje a odoslanie, ktoré ho prepošle, sa spracuje ako požiadavka bez protokolu: žiadny protokol hovorov, zachytenie kanála alebo uchovaná užitočná časť požiadavky uchováva telo, ktoré ho prenáša (počítadlá použitia a výsledky sa stále zaznamenávajú).
 
 ```json
@@ -380,7 +402,7 @@ V predvolenom nastavení combo potvrdí cieľ streamovania v momente, keď jeho 
 
 ### Obnovenie prerušeného streamu (prihlásenie)
 
-Vyššie uvedené obmedzenie rieši rez počas uvažovania. Strih po tom, čo sa časť odpovede dostala ku klientovi, je iný prípad: kombinácia môže pokračovať v ďalšom cieli.
+Vyššie uvedené obmedzenie rieši rez počas uvažovania. Strih po tom, čo sa časť odpovede dostala ku klientovi, je iný prípad: kombo ho môže obnoviť na ďalšom cieli.
 
 - Vyžaduje to príznak funkcie `COMBO_STREAM_CHECKPOINT_ENABLED` (predvolené** vypnuté** ), `resumeStreamFromCheckpoint: true` v kombo** vlastné** config a neprázdne `reasoningCheckpointProviders`; môže prevziať iba neskorší cieľ kótovaného poskytovateľa. Nepotrebuje `retainReasoningBeforeAnswer`.
 - Rozsah je rovnaký ako pozastavenie (streamovanie, dokončenia rozhovoru s jedným výberom, história čistého textu, žiadna viazaná relácia alebo pripnutý model, postupné odosielanie).
@@ -450,19 +472,21 @@ curl -X POST http://localhost:20128/api/combos \
 
 Potom to nazvite ako každé kombo: `{"model":"fusion-panel","messages":[...]}`.
 
-## Virtuálna továreň Auto-Combo
+## Virtual Auto-Combo Factory
 
-Mechanizmus Auto Combo nevyžaduje vopred definované kombá. Namiesto toho `open-sse/services/autoCombo/virtualFactory.ts` vytvára kandidátov dynamicky:
+Auto Combo engine nevyžaduje preddefinované kombá. Namiesto toho `open-sse/services/autoCombo/virtualFactory.ts` zostavuje kandidátov za chodu:
 
-1. Načíta `getProviderConnections({ isActive: true })` (všetky povolené pripojenia)
-2. Vyfiltruje tie, ktoré majú platné prihlasovacie údaje (kľúč API alebo neexpirovaný token OAuth overený pomocou `hasUsableOAuthToken()`)
-3. Porovná ich s `getProviderRegistry()` s cieľom zistiť dostupnosť modelov a ceny
-4. Pre každú trojicu `(provider, model, connection)` vytvorí `VirtualAutoComboCandidate`
-5. Ako cieľ odoslania vyberie `connection.defaultModel` (alebo prvý model v registri)
-6. Každého kandidáta ohodnotí pomocou 16-faktorovej funkcie `scorePool()` a balíka váh daného variantu
-7. Vráti výslednú konfiguráciu `AutoComboConfig` v pamäti pre `handleComboChat()` — nikdy sa neukladá do DB
+1. Stiahne `getProviderConnections({ isActive: true })` (všetky povolené pripojenia)
+2. Filtruje používateľov s platnými povereniami (kľúč API alebo token OAuth ktorého platnosť nevypršala cez `hasUsableOAuthToken()`)
+3. Krížové odkazy s `getProviderRegistry()` pre dostupnosť modelu + ceny
+4. Pre každú n-ticu `(provider, model, connection)` vytvorí `VirtualAutoComboCandidate`
+5. Vyberie `connection.defaultModel` (alebo prvý model registra) ako cieľ odoslania
+6. Boduje každého kandidáta pomocou 16-faktorového `scorePool()` a váhového balíka variantu
+7. Vráti výsledné `AutoComboConfig` v pamäti pre `handleComboChat()` — nikdy nepretrvalo na DB
 
-To znamená, že **pridanie nového poskytovateľa s povoleným `auto/*` automaticky rozšíri množinu kandidátov** — nie je potrebné manuálne upravovať kombo. Virtuálne kombo sa vytvára nanovo pri každej požiadavke, takže novo pridané alebo opätovne funkčné pripojenia sa zohľadnia okamžite.
+To znamená** pridaním nového poskytovateľa s povoleným `auto/*` sa automaticky rozšíri skupina kandidátov** — nie je potrebná žiadna manuálna kombinovaná úprava. Virtuálne kombo je prestavané na základe požiadavky, takže novo pridané alebo nové zdravé spojenia sú okamžite vyzdvihnuté.
+
+Kandidátsky zostavovateľ opätovne používa dekódované synchronizované riadky a riadky vlastného katalógu iba vtedy, keď sa aktuálna hodnota SQLite nemení. Neukladá do vyrovnávacej pamäte fond kandidátov, takže úpravy katalógu a odstránenie sa prejavia v ďalšej zostave.
 
 ## Samooprava
 
@@ -513,7 +537,7 @@ Pretrvávajúce kombá `strategy: "auto"` môžu nastaviť `config.routerStrateg
 
 ### Stratégie smerovača podrobne
 
-Auto-kombo motor odhaľuje 7 zásuvných**RouterStrategy** implementácie, ktoré môžete vymeniť cez `config.routerStrategy` (alebo staršie `config.auto.routerStrategy`). Každá stratégia vyberie jedného poskytovateľa zo skupiny kandidátov s daným `RoutingContext` (typ úlohy, rady tool/vision, odhad tokenu, voliteľná politika SLA, voliteľný poskytovateľ posledného známeho dobrého).
+Auto-kombo motor odhaľuje 7 zásuvných**RouterStrategy** implementácie, ktoré môžete zameniť cez `config.routerStrategy` (alebo staršie `config.auto.routerStrategy`). Každá stratégia vyberie jedného poskytovateľa zo skupiny kandidátov s daným `RoutingContext` (typ úlohy, rady tool/vision, odhad tokenu, voliteľná politika SLA, voliteľný poskytovateľ posledného známeho dobrého).
 
 #### 1. `rules` (predvolené) — 16-faktorové vážené bodovanie
 
@@ -585,7 +609,7 @@ class LatencyStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Kedy použiť** : Pracovné zaťaženie citlivé na latenciu, ako je chat v reálnom čase, automatické dopĺňanie alebo interaktívni asistenti kódovania.
+**Kedy použiť** : Pracovné záťaže citlivé na latenciu, ako je chat v reálnom čase, automatické dopĺňanie alebo interaktívni asistenti kódovania.
 
 **Aliasy** : `latency`, `fast`
 
@@ -691,11 +715,11 @@ Každá vyššie uvedená stratégia zoraďuje kandidátov podľa ich vlastnej t
 }
 ```
 
-`OMNIROUTE_NADIR_API_KEY` a `OMNIROUTE_NADIR_BASE_URL` sú zálohy env pre dva reťazce. `baseUrl` je potrebný iba pre Nadir, ktorý je hostiteľom samostatne (toleruje sa koncové `/v1` ). Bezkľúčové hovory pristávajú na Nadirovej anonymnej úrovni, ktorá je obmedzená na IP. Pomocou kľúča ( [vytvorte jeden](https://app.getnadir.com/dashboard/api-keys) ) sa každé rozhodnutie zaznamená na váš informačný panel Nadir. Úplné nastavenie a overenie: [getnadir.com/docs/gateway-omniroute](https://getnadir.com/docs/gateway-omniroute/).
+`OMNIROUTE_NADIR_API_KEY` a `OMNIROUTE_NADIR_BASE_URL` sú zálohy env pre dva reťazce. `baseUrl` je potrebný iba pre Nadir, ktorý je hostiteľom samostatne (toleruje sa koncové `/v1` ). Bezkľúčové hovory pristávajú na Nadirovej anonymnej úrovni, ktorá je obmedzená na IP. Pomocou kľúča ( [vytvorte jeden](https://app.getnadir.com/dashboard/api-keys) ) sa každé rozhodnutie zaznamená do vášho informačného panela Nadir a počíta sa ako žiadosť Nadir: prvých 50 za mesiac je zadarmo, potom si každý vyberie poplatok za žiadosť z predplateného zostatku ( [aktuálna cena](https://getnadir.com/pricing) ). Na prázdnom zostatku Nadir odpovie HTTP 402, riadok denníka nesie svoj dôvod `balance_empty` a kombinácia smeruje so `rules`, kým nedobijete. Úplné nastavenie a overenie: [getnadir.com/docs/gateway-omniroute](https://getnadir.com/docs/gateway-omniroute/).
 
 Čo opúšťa pole: text poslednej správy používateľa (prvých 16 000 znakov), ID kandidátskeho modelu a značka kanála `source: "omniroute"`. Žiadna systémová výzva, história, nástroje alebo hlavičky.
 
-Zlyhanie je otvorené pri zlyhaní: časový limit (predvolené 2000 ms), non-2xx, nedostupný hostiteľ, chybná odpoveď alebo výber mimo fondu sa riešia podľa rozhodnutia `rules` a dôvodom je predpona `NadirStrategy: fallback (…)`. Po neúspešnom hovore stratégia preskočí sieť na 30 s, takže výpadok stojí jeden časový limit na 30 s, a nie jeden na požiadavku. Udalosti smerovania hlásia `strategy: "nadir"` iba vtedy, keď sa Nadir skutočne rozhodol.
+Zlyhanie je otvorené pri zlyhaní: časový limit (predvolené 2000 ms), non-2xx, nedostupný hostiteľ, chybná odpoveď alebo výber mimo fondu sa riešia podľa rozhodnutia `rules` a dôvodom je predpona `NadirStrategy: fallback (…)`. Po neúspešnom hovore stratégia preskočí sieť na 30 s, takže výpadok stojí jeden časový limit na 30 s, a nie jeden na požiadavku; po 401, 402 alebo 403 (zlý kľúč alebo prázdny zostatok) čaká 5 minút. Udalosti smerovania hlásia `strategy: "nadir"` iba vtedy, keď sa Nadir skutočne rozhodol.
 
 **Kedy použiť** : premávka so zmiešanou obtiažnosťou v bazéne, ktorý zahŕňa modelové úrovne (malý, stredný a hraničný model), kde vždy na hranici sú náklady, ktoré chcete znížiť.
 
@@ -747,7 +771,7 @@ Polia (overené prísnou schémou pri ukladaní a znova v čase vyžiadania):
 
 **Čo opustí krabicu.** Iba text poslednej správy používateľa (do 8000 znakov; chat/Claude `messages` alebo Responses `input`) a ponuka ID modelov s ich popismi. Nikdy nie systémová výzva, odpovede `instructions`, nástroje, história, hlavičky alebo údaje o účte. Sieťové hovory prechádzajú cez odchádzajúce stráže poskytovateľa bez opakovania, bez presmerovaní a s limitom odozvy 64 KB. Volanie `combo-model` nie je streamované, bez nástrojov, `temperature: 0` s rozpočtom 256 tokenov; rozhodnutie začaté v rámci výzvy na rozhodnutie je odmietnuté.
 
-**Zlyhanie** je otvorené pri zlyhaní: akékoľvek zlyhanie sa vyrieši podľa rozhodnutia `rules` a dôvod znie `decision(<decider>): fallback (<reason>)`, pričom `<reason>` je jedno z `disabled`, `not_configured`, `missing_credential`, `timeout`, `http_error`, `invalid_response`, `out_of_menu`, `refused`, `cooldown`, `network_error`, `recursion`, `low_confidence`, `single_option` alebo `no_user_text`. Po uplynutí časového limitu, chybe HTTP alebo chybe siete sa koncový bod na 30 s preskočí. Úspešný výber číta `decision(<decider>): selected <model> from <n>; confidence <c> (<rules reason>)`. Žiadny URL, kľúč, výzva alebo upstream telo nedosiahne protokol.
+**Zlyhanie** je otvorené pri zlyhaní: akékoľvek zlyhanie sa rieši podľa rozhodnutia `rules` a dôvod znie `decision(<decider>): fallback (<reason>)`, pričom `<reason>` je jedno z `disabled`, `not_configured`, `missing_credential`, `timeout`, `http_error`, `invalid_response`, `out_of_menu`, `refused`, `cooldown`, `network_error`, `recursion`, `low_confidence`, `single_option` alebo `no_user_text`. Po uplynutí časového limitu, chybe HTTP alebo chybe siete sa koncový bod na 30 s preskočí. Úspešný výber číta `decision(<decider>): selected <model> from <n>; confidence <c> (<rules reason>)`. Žiadny URL, kľúč, výzva alebo upstream telo nedosiahne protokol.
 
 Zostavovač kombo zobrazuje tieto polia, keď je stratégia smerovača `decision`, s vygenerovanými popismi ako zástupnými symbolmi a** Rozhodnutie o teste** tlačidlo, ktoré raz zavolá `POST /api/combos/decision-preview` s neuloženými nastaveniami (rovnaký príznak).
 
@@ -807,7 +831,7 @@ Potom ho použite:
 | Vyvážené pracovné zaťaženie | `rules`     | Predvolená — zohľadňuje všetky faktory            |
 | Minimalizujte náklady       | `cost`      | Vždy vyberá najlacnejšie                          |
 | Minimalizujte latenciu      | `latency`   | Vyberá najrýchlejšieho spoľahlivého poskytovateľa |
-| Prísne SLOs                 | `sla-aware` | Filtruje podľa prahových hodnôt p95/error/cost    |
+| Prísne SLOs                 | `sla-aware` | Filtruje podľa prahov p95/error/cost              |
 | Viacotáčkový chat           | `lkgp`      | Lepivosť relácie                                  |
 | Zmiešaná obtiažnosť         | `nadir`     | Vyberie úroveň modelu na výzvu                    |
 | Vlastný klasifikátor        | `decision`  | Váš rozhodca vyberie model                        |

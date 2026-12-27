@@ -63,12 +63,14 @@ import {
 import {
   getProviderConnections,
   updateProviderConnection,
-  mergeConnectionProviderSpecificData,
   getProviderConnectionById,
+  isCurrentApiKeyFailure,
+  isCurrentModelRefusal,
   resetConnectionBackoff,
   touchConnectionLastUsed,
   clearConnectionErrorIfUnchanged,
 } from "@/lib/db/providers";
+import { mergeFencedAccountRoutingData } from "@/lib/db/providers/providerSpecificDataMerge";
 import { getDbInstance } from "@/lib/db/core";
 import { getRecentEgressIpForConnection, EGRESS_IP_LOOKUP_WINDOW_MS } from "@/lib/db/proxyLogs";
 import { validateApiKey, type ApiKeyLookupOptions } from "@/lib/db/apiKeys";
@@ -111,6 +113,7 @@ import {
   isQuotaExhaustedForRequest,
   isCodexSubscriptionExhaustedForRequest,
   getClaudeQuotaPreflightResetAt,
+  getExhaustedQuotaWindowResetAt,
   resolveClaudeQuotaCooldownMs as resolveClaudeCooldown,
 } from "@/domain/quotaCache";
 import {
@@ -177,6 +180,7 @@ import {
   isModelUnsupported401,
   isRequestLargerThanRateLimit,
 } from "@omniroute/open-sse/services/accountFallback/perModelFailureScope.ts";
+import { isChatGPTSubscriptionSharingQuota } from "@omniroute/open-sse/services/accountFallback/chatgptSubscriptionQuota.ts";
 import { postOutputFailureReachesLockout } from "@omniroute/open-sse/services/accountFallback/postOutputFailureStreak.ts";
 import { isOpencodeFreeTierRefusalForProvider } from "@omniroute/open-sse/executors/opencodeGeoBlock.ts";
 import { isOpencodeFreeTierSkipped } from "@omniroute/open-sse/services/opencodeFreeTierSkip.ts";
@@ -225,7 +229,7 @@ import {
   isAlibabaFreeQuotaExhaustedError,
   isAlibabaModelFreeDrained,
   isAlibabaModelStudioProvider,
-  mergeAlibabaFreeDrainedModels,
+  getAlibabaFreeDrainedModels,
   rehydrateAlibabaFreeDrainedModelLocks,
 } from "@omniroute/open-sse/services/alibabaFreeTier.ts";
 import { isTransientCodexCapacity429 } from "@omniroute/open-sse/services/codexAccount/capacity429.ts";
@@ -263,6 +267,7 @@ import {
   applySessionAffinityPin,
   formatSessionKeyForLog,
   isForcedConnectionMissingFromPool,
+  isPauseBlocking,
   resolveForcedConnectionForCredentialPool,
   resolveSessionAffinityTtlMs,
   selectSessionAffinityConnection,
@@ -434,6 +439,31 @@ function getEarliestFutureDate(candidates: Array<string | null>): string | null 
       .sort((a, b) => (a.ms as number) - (b.ms as number))[0]?.raw || null
   );
 }
+// #23838 — `retryAfter` is the park deadline (capped by #14359), i.e. when the account is
+// rechecked. When every exhausted account's window resets later than that, name both the
+// recheck and the reset instead of calling the recheck time a reset. An account with no known
+// (or an already passed) window reset could come back at the recheck, so it keeps the plain
+// wording rather than advertising a reset date that may be too late.
+function describeCachedQuotaExhaustion(
+  provider: string,
+  retryAfter: string,
+  windowResets: Array<string | null>
+): { lastError: string; retryAfterHuman: string } {
+  const prefix = `All ${provider} accounts have exhausted their quota (cached quota state, no upstream attempt;`;
+  const retryAfterHuman = formatRetryAfter(retryAfter);
+  const recheckMs = new Date(retryAfter).getTime();
+  const resetMs = windowResets.map((reset) => parseFutureDateMs(reset));
+  const allLater = resetMs.length > 0 && resetMs.every((ms) => ms !== null && ms > recheckMs);
+  if (!allLater) {
+    return { lastError: `${prefix} earliest ${retryAfterHuman})`, retryAfterHuman };
+  }
+  const windowResetMs = Math.min(...(resetMs as number[]));
+  const recheckHuman = retryAfterHuman.replace(/^reset /, "recheck ");
+  return {
+    lastError: `${prefix} next ${recheckHuman}; quota window resets at ${new Date(windowResetMs).toISOString()})`,
+    retryAfterHuman: recheckHuman,
+  };
+}
 function getCachedQuotaResetAt(connectionId: string): string | null {
   const entry = getQuotaCache(connectionId);
   if (!entry?.quotas) return null;
@@ -443,6 +473,23 @@ function isRetryableModelLockoutReason(reason: unknown): boolean {
   return typeof reason === "string" && reason.length > 0
     ? !NON_RETRYABLE_MODEL_LOCKOUT_REASONS.has(reason)
     : false;
+}
+/**
+ * #21889: null reads as "No active credentials", which is wrong when the accounts are fine and
+ * the upstream does not have the model. Once this request tried an account, null stays: the
+ * caller answers with the error that account got.
+ */
+function unavailableModelSelection(
+  options: CredentialSelectionOptions,
+  excludedConnectionIds: ReadonlySet<string>,
+  lockReasons: Array<string | undefined>
+) {
+  const modelIsGone = lockReasons.some(
+    (reason) => reason !== undefined && NON_RETRYABLE_MODEL_LOCKOUT_REASONS.has(reason)
+  );
+  return options.reportUnavailableModel && excludedConnectionIds.size === 0 && modelIsGone
+    ? MODEL_UNAVAILABLE_SELECTION
+    : null;
 }
 function pushClampedPercentage(percentages: number[], value: number): void {
   if (Number.isFinite(value)) {
@@ -1329,7 +1376,7 @@ export async function getProviderCredentials(
           ? getModelLockoutInfo(resolvedId, SYNTHETIC_NOAUTH_CONNECTION_ID, requestedModel)
           : null;
         if (modelLockout && modelLockout.remainingMs > 0) {
-          // Not-found style locks stay a plain "no credentials"; any other lock is a
+          // A not-found style lock means the model is gone; any other lock is a
           // temporary cooldown that the chat handler can wait out or answer with a 429.
           return isRetryableModelLockoutReason(modelLockout.reason)
             ? buildSyntheticModelCooldown(
@@ -1338,7 +1385,7 @@ export async function getProviderCredentials(
                 modelLockout,
                 SYNTHETIC_NOAUTH_CONNECTION_ID
               )
-            : null;
+            : unavailableModelSelection(options, excludedForNoAuth, [modelLockout.reason]);
         }
         return await maybeSyntheticNoAuthFallback(
           resolvedId,
@@ -1529,6 +1576,7 @@ export async function getProviderCredentials(
         excludedConnectionIds,
         connections,
         allowRateLimitedConnections,
+        allowSuppressedConnections,
         bypassQuotaPolicy,
         isQuotaExhausted: (connectionId) => {
           if (bypassQuotaPolicy || ignoreCachedQuotaExhaustion) return false;
@@ -1691,7 +1739,7 @@ export async function getProviderCredentials(
                 modelLockout,
                 envCredentials.connectionId
               )
-            : null;
+            : unavailableModelSelection(options, excludedConnectionIds, [modelLockout.reason]);
         }
         log.info("AUTH", `${provider} | using ${envCredentials.connectionId} env fallback`);
         return envCredentials;
@@ -1788,7 +1836,7 @@ export async function getProviderCredentials(
           connectionFilterStatus.set(c.id, "verificationRequired");
           return false;
         }
-        if (!allowRateLimitedConnections && isAccountUnavailable(c.rateLimitedUntil)) {
+        if (isPauseBlocking(c, allowRateLimitedConnections)) {
           connectionFilterStatus.set(c.id, "rateLimited");
           return false;
         }
@@ -2071,7 +2119,13 @@ export async function getProviderCredentials(
         "AUTH",
         `${provider} | all ${connections.length} accounts unavailable | rejected: ${rejectSummary}`
       );
-      return null;
+      return unavailableModelSelection(
+        options,
+        excludedConnectionIds,
+        connections
+          .filter((c) => connectionFilterStatus.get(c.id) === "modelLocked")
+          .map((c) => getModelLockoutInfo(provider, c.id, requestedModel)?.reason)
+      );
     }
 
     let peakHourEligibleConnections = availableConnections;
@@ -2301,12 +2355,24 @@ export async function getProviderCredentials(
         };
       }
 
+      const exhaustionMessage = describeCachedQuotaExhaustion(
+        provider,
+        retryAfter,
+        exhaustedQuota.map((connection) =>
+          getExhaustedQuotaWindowResetAt(
+            connection.id,
+            provider,
+            requestedModel,
+            connection.providerSpecificData
+          )
+        )
+      );
       return quotaRejection(
         {
           allRateLimited: true,
           retryAfter,
-          retryAfterHuman: formatRetryAfter(retryAfter),
-          lastError: `All ${provider} accounts have exhausted their quota (cached quota state, no upstream attempt; earliest ${formatRetryAfter(retryAfter)})`,
+          retryAfterHuman: exhaustionMessage.retryAfterHuman,
+          lastError: exhaustionMessage.lastError,
           lastErrorCode: 429,
           cachedQuotaExhausted: true,
         },
@@ -3220,6 +3286,7 @@ export async function markAccountUnavailable(
     ) {
       return { shouldFallback: false, cooldownMs: 0 };
     }
+    if (!isCurrentModelRefusal(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
 
     // STRICT_ZERO_COST: this connection just failed (whatever the reason) —
     // drop any cached "SAFE" free-allowance reading for it immediately rather
@@ -3398,7 +3465,8 @@ export async function markAccountUnavailable(
           (conn?.providerSpecificData as Record<string, unknown> | undefined)?.passthroughModels as
             boolean | undefined,
           status,
-          errorText
+          errorText,
+          options.structuredError ?? null
         ) &&
         !(await shouldIsolateProbeFailures())
           ? checkFallbackError(
@@ -3626,13 +3694,15 @@ export async function markAccountUnavailable(
     // qualifying transient server failure per (provider, model). Distinct
     // connection ids within the window cool the model across every key until
     // the short cooldown expires; sibling models stay routable.
-    recordCrossKeyModelFailure({ provider, connectionId, model, status });
+    if (isCurrentApiKeyFailure(connectionId))
+      recordCrossKeyModelFailure({ provider, connectionId, model, status });
 
     // Native M365 mixes model licences/budgets and per-account throttling. Honor
     // the classified scope before generic auth/ban and passthrough quota handling.
     if (provider === "copilot-m365-web" && fallbackResult.ruleScope) {
       const cooldownMs = fallbackResult.cooldownMs;
       if (fallbackResult.ruleScope === "model" && model) {
+        if (!isCurrentModelRefusal(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
         for (const locked of [
           model,
           ...getM365ReasoningCapSiblings(
@@ -3687,6 +3757,7 @@ export async function markAccountUnavailable(
         options.upstreamErrorBody
       )
     ) {
+      if (!isCurrentModelRefusal(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
       lockModel(provider, connectionId, model, "model_not_found", COOLDOWN_MS.notFound);
       return { shouldFallback: true, cooldownMs: 0 };
     }
@@ -3704,7 +3775,7 @@ export async function markAccountUnavailable(
 
     // Read passthroughModels from connection config (user-configured per-model quota)
     const connProviderSpecificData = (conn?.providerSpecificData as Record<string, unknown>) || {};
-    if (provider && conn) {
+    if (provider && conn && isCurrentApiKeyFailure(connectionId)) {
       rehydrateAlibabaFreeDrainedModelLocks(provider, connectionId, connProviderSpecificData);
     }
     const connectionPassthroughModels = connProviderSpecificData.passthroughModels as
@@ -3884,18 +3955,24 @@ export async function markAccountUnavailable(
       isAlibabaFreeQuotaExhaustedError(errorText) &&
       getAlibabaBillingMode(connProviderSpecificData) === "free"
     ) {
-      const persistedProviderSpecificData = mergeAlibabaFreeDrainedModels(
-        connProviderSpecificData,
-        model
-      );
-      await mergeConnectionProviderSpecificData(connectionId, persistedProviderSpecificData);
+      const drain = mergeFencedAccountRoutingData(connectionId, (current) => {
+        if (getAlibabaBillingMode(current) !== "free") return null;
+        return {
+          alibabaFreeDrainedModels: [...new Set([...getAlibabaFreeDrainedModels(current), model])],
+        };
+      });
+      if (drain !== "written") return { shouldFallback: true, cooldownMs: 0 };
       await updateProviderConnection(connectionId, {
         lastErrorType: "free_quota_exhausted",
         lastError: `Model ${model} free quota exhausted`,
         lastErrorAt: new Date().toISOString(),
         errorCode: status,
       });
-      rehydrateAlibabaFreeDrainedModelLocks(provider!, connectionId, persistedProviderSpecificData);
+      if (!isCurrentApiKeyFailure(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
+      rehydrateAlibabaFreeDrainedModelLocks(provider!, connectionId, {
+        alibabaBillingMode: "free",
+        alibabaFreeDrainedModels: [model],
+      });
       recordModelLockoutFailure(
         provider!,
         connectionId,
@@ -3932,6 +4009,7 @@ export async function markAccountUnavailable(
         typeof fallbackResult.cooldownMs === "number" && fallbackResult.cooldownMs > 0
           ? fallbackResult.cooldownMs
           : 3_600_000;
+      if (!isCurrentApiKeyFailure(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
       const lockout = recordModelLockoutFailure(
         provider,
         connectionId,
@@ -3955,7 +4033,14 @@ export async function markAccountUnavailable(
       return { shouldFallback: true, cooldownMs: lockout.cooldownMs };
     }
     if (
-      (hasPerModelFailureScope(provider, model, connectionPassthroughModels, status, errorText) ||
+      (hasPerModelFailureScope(
+        provider,
+        model,
+        connectionPassthroughModels,
+        status,
+        errorText,
+        options.structuredError ?? null
+      ) ||
         isModelScopedClaudeQuota) &&
       provider &&
       provider !== "codex" &&
@@ -4019,6 +4104,7 @@ export async function markAccountUnavailable(
       const exactCooldownMs = options.isAvalancheRisk
         ? resolveAvalancheCooldownMs(options.avalancheCooldownMs, upstreamCooldownMs)
         : upstreamCooldownMs;
+      if (!isCurrentModelRefusal(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
       const lockout = recordModelLockoutFailure(
         provider,
         connectionId,
@@ -4085,6 +4171,7 @@ export async function markAccountUnavailable(
         rawCooldownMs;
       // This path skips the connection cooldown below, so the lock is what keeps the key out.
       if (provider && suppressedCooldownMs > 0 && !disableCooling) {
+        if (!isCurrentApiKeyFailure(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
         lockModel(provider, connectionId, model, reason || "unknown", suppressedCooldownMs);
       }
       return { shouldFallback: false, cooldownMs: suppressedCooldownMs };
@@ -4095,6 +4182,7 @@ export async function markAccountUnavailable(
     });
 
     if (provider && resolveProviderId(provider) === "grok-web" && status === 403 && model) {
+      if (!isCurrentModelRefusal(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
       const lockout = recordModelLockoutFailure(
         provider,
         connectionId,
@@ -4125,6 +4213,7 @@ export async function markAccountUnavailable(
         ? getProviderErrorRuleMatch(provider, status, {}, options.upstreamErrorBody ?? errorText)
         : null;
     if (cloudflarePaidModelMatch?.scope === "model") {
+      if (!isCurrentModelRefusal(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
       const lockout = recordModelLockoutFailure(
         provider!,
         connectionId,
@@ -4239,6 +4328,7 @@ export async function markAccountUnavailable(
       !isAliyunAccountStatePermissionDenied(provider, errorText)
     ) {
       const lockoutReason = status === 402 ? "credits" : "forbidden";
+      if (!isCurrentModelRefusal(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
       const lockout = recordModelLockoutFailure(
         provider,
         connectionId,
@@ -4290,6 +4380,7 @@ export async function markAccountUnavailable(
       string | undefined;
 
     if (isLocalProvider(connBaseUrl) && status === 404 && provider && model) {
+      if (!isCurrentApiKeyFailure(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
       const lockout = recordModelLockoutFailure(
         provider,
         connectionId,
@@ -4372,6 +4463,7 @@ export async function markAccountUnavailable(
       });
 
       if (scopeCooldownMs > 0) {
+        if (!isCurrentApiKeyFailure(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
         lockModel(provider, connectionId, model, reason || "unknown", scopeCooldownMs);
       }
 
@@ -4395,7 +4487,16 @@ export async function markAccountUnavailable(
       lastErrorAt: new Date().toISOString(),
       backoffLevel: newBackoffLevel ?? backoffLevel,
     };
-    const persistUnavailableState = options.persistUnavailableState !== false;
+    const persistUnavailableState =
+      options.persistUnavailableState !== false ||
+      // #23854: an account-wide ChatGPT Subscription Sharing quota refusal is
+      // not a transient combo failure; persist the connection cooldown even
+      // when the combo caller defers other 429s to its own model lockouts.
+      isChatGPTSubscriptionSharingQuota(provider, status, errorText, {
+        code: options.structuredError?.code,
+        type: options.structuredError?.type,
+        upstreamBody: options.upstreamErrorBody,
+      });
 
     if (!persistUnavailableState && !terminalStatus) {
       // Terminal account failures must persist even when a combo owns transient cooldowns.
@@ -4409,6 +4510,7 @@ export async function markAccountUnavailable(
         cooldownMs > 0 &&
         !isSharedWalletCredits402(provider, status, errorText)
       ) {
+        if (!isCurrentApiKeyFailure(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
         lockModel(provider, connectionId, model, reason || "unknown", cooldownMs);
       }
       await updateProviderConnection(connectionId, {
@@ -4433,6 +4535,7 @@ export async function markAccountUnavailable(
         { authFailure: { stage: "request", status, code: providerErrorType } }
       );
     }
+    if (!isCurrentApiKeyFailure(connectionId)) return { shouldFallback: true, cooldownMs: 0 };
     notifyRequestAuthFailure({
       connection: conn,
       connectionId,

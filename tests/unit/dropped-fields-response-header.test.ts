@@ -93,12 +93,12 @@ test.afterEach(async () => {
   globalThis.fetch = originalFetch;
   clearInflight();
   clearPendingRequests();
-  await waitForCallLogSaves();
+  assert.equal(await waitForCallLogSaves(5_000), true, "call-log writes must finish");
 });
 
 test.after(() => {
   core.resetDbInstance();
-  fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true });
+  fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
 for (const stream of [false, true]) {

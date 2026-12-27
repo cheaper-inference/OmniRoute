@@ -6,25 +6,8 @@
 
 @AGENTS.md
 
-**Sheria zote za mradi zinaishi katika [`AGENTS.md`](AGENTS.md)** — chanzo kimoja cha ukweli kwa kila msaidizi wa AI ; uagizaji hapo juu tayari unaipakia. Usiongeze tena sheria za mradi hapa. Kila kitu hapa chini kinatumika ONLY kwa Claude Kanuni — uboreshaji wa uendeshaji wa sheria zilizofafanuliwa tayari katika `AGENTS.md`.
-
-## Kutengwa kwa mti wa kazi — Claude Maadili ya Msimbo
-
-- Thibitisha tawi la msingi na opereta kupitia `AskUserQuestion` (Hard Rule #19) isipokuwa kama wamekuambia tayari.
-- Unda mti wa kazi kwa `scripts/dev/new-worktree.sh <branch> <confirmed-base>` (inatua chini ya `.claude/worktrees/`, hard-links `node_modules` na nakala `.husky/_`), kisha piga `EnterWorktree` na `path` yake . Pitisha msingi kila wakati: bila hiyo hati huchagua ya juu zaidi `release/*`, ambayo inaweza kuwa sio ile ambayo operator alithibitisha. Mti wa kazi ambao `EnterWorktree` huunda peke yake hauna viunganishi ngumu wala ndoano, kwa hivyo hakuna lango la kabla ya ahadi linaloingia ndani yake.
+Sheria zinazoshirikiwa na wachangiaji wote ziko katika [AGENTS.md](../../../AGENTS.md). Uagizaji hapo juu unazipakia.
 
 ## Subagents na git
 
-Kila wakala mdogo anayegusa git (Zana ya Wakala au hati ya mtiririko wa kazi) hupata Neno Ngumu #22 a's `git stash` ya kupiga marufuku kwa haraka — urudiaji uliorekodiwa wa tukio la kuficha ulikuja kupitia ajenti ndogo.
-
-## Upangaji wa vibaki vya programu — nguvu kuu hubatilishwa
-
-Ujuzi wa Superpowers unatangaza chaguomsingi chini ya `docs/superpowers/plans/`, `docs/superpowers/specs/` na `docs/research/`. Andika upya kila moja kwa `_tasks/` yake inayolingana katika `AGENTS.md` → "Artifacts za Kupanga na Utafiti" kabla ya kuandika, na uifanye na `git -C _tasks …`, kamwe katika repo kuu.
-
-## Changua faili — `_artifacts/`, sio `/tmp`
-
-Mradi huu unabatilisha padi ya kukwaruza ya kipindi cha kuunganisha (`/tmp/claude-*/…`). Andika faili za muda zinazouzwa nje —, zipu zinazozalishwa, matokeo ya kati ya mara moja — hadi `/home/diegosouzapw/dev/proxys/OmniRoute/_artifacts/`: njia `_*` iliyopuuzwa, ili opereta apate na kufuta mikwaruzo yote katika sehemu moja. Mipango ya kudumu, vipimo, utafiti na miondoko ya mkono huenda kwa `_tasks/` badala yake ( Kanuni Ngumu #23).
-
-## Msingi nyekundu
-
-Ili kuondoa hali nyekundu iliyokusanywa (ncha ya msingi + red PRs), tumia ujuzi wa `/sweep-reds`.
+Unapopeana kazi ya Git kwa wakala mdogo, jumuisha katika maagizo yake marufuku ya `git stash` kutoka kwa kanuni ngumu #22a.

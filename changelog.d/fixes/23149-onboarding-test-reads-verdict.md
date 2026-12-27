@@ -1,1 +1,0 @@
-- **fix(dashboard):** the setup wizard's connection test reports success only when the key was verified; a rejected or untestable key shows the test's own message instead of "Connection successful" ([#23149](https://github.com/cheaper-inference/OmniRoute/pull/23149))

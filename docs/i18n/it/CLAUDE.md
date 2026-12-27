@@ -6,25 +6,8 @@
 
 @AGENTS.md
 
-**Tutte le regole del progetto vivono in [`AGENTS.md`](AGENTS.md)** — l'unica fonte di verità per ogni assistente AI ; l'importazione sopra lo carica già. Non aggiungere nuovamente le regole del progetto qui. Tutto quanto riportato di seguito applica ONLY a Claude Codice — perfezionamenti operativi delle regole già definite in `AGENTS.md`.
-
-## Isolamento dell'albero di lavoro — Claude Specifiche del codice
-
-- Conferma il ramo base con l'operatore tramite `AskUserQuestion` (Hard Rule #19) a meno che non te lo abbiano già detto.
-- Crea l'albero di lavoro con `scripts/dev/new-worktree.sh <branch> <confirmed-base>` (si ferma sotto `.claude/worktrees/`, collega `node_modules` e copia `.husky/_`), quindi chiama `EnterWorktree` con il suo `path`. Passa sempre la base: senza di essa lo script sceglie il `release/*` più alto, che potrebbe non essere quello confermato dall'operatore. Un albero di lavoro creato da `EnterWorktree` da solo non ha né collegamenti fisici né hook, quindi al suo interno non viene eseguito alcun gate di pre-commit.
+Le regole condivise da tutti i contributori sono in [AGENTS.md](../../../AGENTS.md). L'importazione sopra li carica.
 
 ## Subagenti e git
 
-Every subagent that touches git (Agent tool or Workflow script) gets Hard Rule #22a's `git stash` ban verbatim in its prompt — the recorded recurrence of the stash incident came through a subagent.
-
-## Gli artefatti di pianificazione — sostituiscono il percorso dei superpoteri
-
-Le abilità dei superpoteri annunciano valori predefiniti sotto `docs/superpowers/plans/`, `docs/superpowers/specs/` e `docs/research/`. Riscrivi ciascuno nel suo equivalente `_tasks/` in `AGENTS.md` → "Artefatti di pianificazione e ricerca" prima di scrivere e esegui il commit con `git -C _tasks …`, mai nel repository principale.
-
-## File Scratch — `_artifacts/`, non `/tmp`
-
-Questo progetto sovrascrive lo scratchpad della sessione del cablaggio (`/tmp/claude-*/…`). Scrivi file temporanei, esportazioni —, zip generati, output intermedi una tantum — a `/home/diegosouzapw/dev/proxys/OmniRoute/_artifacts/`: un percorso `_*` root gitignorato, in modo che l'operatore trovi ed elimini tutti i dati in un unico posto. Piani durevoli, specifiche, ricerche e trasferimenti vanno invece a `_tasks/` (Hard Rule #23).
-
-## Base rossa
-
-Per drenare uno stato rosso accumulato (punta base + rosso PRs), utilizzare l'abilità `/sweep-reds`.
+Quando dai lavoro a Git a un subagente, includi nelle sue istruzioni il divieto di `git stash` dalla regola dura #22a.

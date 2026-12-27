@@ -80,38 +80,35 @@ Dan ma jbiddilx in-normalizzazzjoni tal-effort għal rotot diretti ta' Claude,
 rotot kompatibbli ma' Claude, jew rotot ta' Vertex. Id-disponibbiltà xorta
 tiddependi fuq il-katalgu u l-intitolament tal-kont ta' Cursor magħżul.
 
-## Passaġġ dirett tas-CLI ta' Cursor
+## Użu ta' tokens u tokens fil-cache
 
-Rotta: `src/app/api/cursor-cli/[...path]/route.ts` →
-`open-sse/handlers/cursorCliProxy.ts`. Il-prefiss `/api/cursor-cli/` huwa
-rreġistrat f'`src/shared/constants/publicApiRoutes.ts` għax il-handler
-jinforza l-awtentikazzjoni tiegħu stess:
+Cursor jirrapporta l-għadd eżatt tat-tokens, il-cache jinqara u l-cache jikteb biss fl-aġġornament `turn_ended` li jagħlaq dawra, u dak l-aġġornament jammontaw għall-ġirja kollha. Segment li jieqaf fuq `tool_calls` u jerġa 'jibda fuq l-istess fluss m'għandu l-ebda aġġornament bħal dan, għalhekk OmniRoute jistma l-użu tiegħu: `usage.estimated` huwa `true`, il-pront jingħadd mit-talba, u `prompt_tokens_details.cached_tokens` huwa l-pront tas-segment preċedenti, b'limitu fuq il-pront ta' dan is-segment (l-ewwel segment ma jirrapporta ebda tokens cached). Is-segment finali ta 'dawra li tkompli hija stmata bl-istess mod: tinjora t-total tal-ġirja ta' Cursor u tirrapporta l-pront tagħha stess (`buildCursorUsage` `open-sse/executors/cursor.ts`). It-total tal-ġirja nieqes dak li s-segmenti ta' qabel irrappurtaw huwa fdal tal-kontijiet, mhux id-daqs tal-pront ta' dak is-segment, u l-klijenti daqs il-kuntest tagħhom minn `prompt_tokens`. Ittratta `cached_tokens` fuq segment `estimated: true` bħala stima, mhux bħala figura ta' Cursor stess.
 
-| Mogħdija                                                                                                                       | Awtentikazzjoni mistennija mis-CLI | X'jagħmel OmniRoute                                                                                                                                                                    |
-| ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /auth/exchange_user_api_key`                                                                                             | `Bearer <OmniRoute API key>`       | Jivvalida ċ-ċavetta, joħloq JWT HS256 ta' siegħa (iffirmat b'`JWT_SECRET`) u jirritornah                                                                                               |
-| kull mogħdija oħra (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`, …) | `Bearer <that JWT>`                | Jivverifika l-emittent/l-udjenza/l-iskadenza, jagħżel konnessjoni `cursor-api` attiva, jissostitwixxi l-header Authorization bit-token ta' Cursor skambjat u jistrimja r-risposta lura |
+## Cursor CLI passthrough
 
-Is-CLI jiddekodifika `exp` minn kwalunkwe token li jirċievi, għalhekk jekk jingħata
-token opak jerġa' jiskambjah qabel kważi kull talba; il-JWT maħluq jevita
-dan. Risposta 401 minn OmniRoute ġġiegħel lis-CLI jerġa' jagħmel l-iskambju.
+Rotta: `src/app/api/cursor-cli/[...path]/route.ts` → `open-sse/handlers/cursorCliProxy.ts`. Il-prefiss `/api/cursor-cli/` huwa reġistrat `src/shared/constants/publicApiRoutes.ts` minħabba li l-handler jinforza l-awtentikazzjoni tiegħu stess:
 
-### Konfigurazzjoni
+| Mogħdija                                                                                                                   | Awth mistenni miz- CLI       | OmniRoute                                                                                                                                                          |
+| -------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /auth/exchange_user_api_key`                                                                                         | `Bearer <OmniRoute API key>` | Jivvalida ċ-ċavetta, idaħħal 1h HS256 JWT (iffirmat `JWT_SECRET`) u jirritornaha                                                                                   |
+| kull triq oħra (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`, …) | `Bearer <that JWT>`          | Jivverifika issuer/audience/expiry, jagħżel konnessjoni `cursor-api` attiva, jibdel l-header Awtorizzazzjoni għat-token Cursor skambjat u jibgħat ir-risposta lura |
 
-1. Oħloq ċavetta API ta' OmniRoute (Dashboard → API keys) u konnessjoni
-   `cursor-api`.
-2. Għid lis-CLI juża HTTP/1.1 għall-istrim tal-aġent. F'
-   `~/.cursor/cli-config.json`:
+`/aiserver.v1.*`, `/agent.v1.*` u `/v1/traces` jintbagħtu. Kwalunkwe mogħdija oħra twieġeb 404 u qatt ma tintbagħat lil Cursor. Il-konnessjoni tinġabar mill-konnessjonijiet `cursor-api` li ċ-ċavetta OmniRoute API permessa tuża (il-lista `allowedConnections` tagħha, bħal għaċ-chat); ċavetta mingħajr dik il-lista tista' tuża kwalunkwe waħda minnhom.
+
+Iż CLI jiddekodifika `exp` minn kwalunkwe token li jirċievi, għalhekk jekk jingħatalu token opak jagħmilha terġa 'tiskambja qabel kważi kull talba; iz JWT minted jevita li. A 401 minn OmniRoute jagħmel l-iskambju CLI mill-ġdid.
+
+### Setup
+
+1. Oħloq OmniRoute API key (Dashboard → API keys) u konnessjoni `cursor-api`.
+2. Għid liż CLI biex tuża HTTP/1.1 għall-fluss tal-aġent. `~/.cursor/cli-config.json`:
 
    ```json
    { "network": { "useHttp1ForAgent": true } }
    ```
 
-   Mingħajr dan, is-CLI jiftaħ it-turn tal-aġent fuq HTTP/2 lejn host tal-aġent
-   ikkonfigurat separatament, u l-RPCs tal-pjan ta' kontroll biss jgħaddu
-   mill-endpoint.
+   Mingħajr dan iż- CLI jiftaħ l-aġent turn over HTTP/2 għal host aġent konfigurat separatament u l-pjan ta' kontroll RPCs biss jgħaddi mill-endpoint.
 
-3. Ħaddem is-CLI kontra OmniRoute:
+3. Mexxi CLI kontra OmniRoute:
 
    ```bash
    export CURSOR_API_ENDPOINT=http://localhost:20128/api/cursor-cli
@@ -119,19 +116,19 @@ dan. Risposta 401 minn OmniRoute ġġiegħel lis-CLI jerġa' jagħmel l-iskambju
    agent -p --trust "Reply with exactly OK"
    ```
 
-Kull qabża tidher f'Logs bħala l-fornitur `cursor-api`, bit-tip ta' talba
-`cursor-cli`, bil-mogħdija `/api/cursor-cli/<rpc>`, attribwita liċ-ċavetta API
-ta' OmniRoute u lill-konnessjoni li qdietha.
+Kull hops jinżel f'Zkuk bħala fornitur `cursor-api`, it-tip ta' talba `cursor-cli`, mogħdija `/api/cursor-cli/<rpc>`, attribwit għaċ-ċavetta OmniRoute API u l-konnessjoni li serdietha.
 
 ### Modi ta' falliment
 
-| Sitwazzjoni                                              | Risposta lis-CLI                                      |
-| -------------------------------------------------------- | ----------------------------------------------------- |
-| Ċavetta OmniRoute mhux magħrufa u `REQUIRE_API_KEY=true` | 401 `unauthenticated` waqt l-iskambju                 |
-| `REQUIRE_API_KEY=false`                                  | sessjoni anonima (tirrifletti l-imġiba ta' `/v1/*`)   |
-| JWT tas-sessjoni skadut / barrani / imbabas              | 401, is-CLI jerġa' jagħmel l-iskambju                 |
-| Ċavetta API ta' OmniRoute revokata wara l-iskambju       | 401 fuq l-RPC li jmiss                                |
-| Ebda konnessjoni `cursor-api` attiva                     | 503 `unavailable`                                     |
-| Cursor jirrifjuta ċ-ċavetta tal-konnessjoni              | 401 `unauthenticated`, is-sessjoni fil-cache titneħħa |
-| Is-servizz upstream ma jistax jintlaħaq                  | 502 `unavailable` (messaġġ sanitizzat)                |
-| `JWT_SECRET` mhux issettjat                              | 503 waqt l-iskambju                                   |
+| Sitwazzjoni                                              | Risposta ghaz- CLI                            |
+| -------------------------------------------------------- | --------------------------------------------- |
+| Ċavetta OmniRoute mhux magħrufa u `REQUIRE_API_KEY=true` | 401 `unauthenticated` fuq skambju             |
+| `REQUIRE_API_KEY=false`                                  | sessjoni anonima (mirja `/v1/*` imgieba)      |
+| Sessjoni skaduta / barranija / imbaghba JWT              | 401, iz- CLI terga tiskambja                  |
+| ċavetta OmniRoute API revokata wara l-iskambju           | 401 fuq iz RPC li jmiss                       |
+| Ebda konnessjoni attiva `cursor-api`                     | 503 `unavailable`                             |
+| Iċ-ċavetta ppermettiet biss konnessjonijiet oħra         | 403 `permission_denied`                       |
+| Mogħdija barra l-prefissi mibgħuta                       | 404 `unimplemented`                           |
+| Cursor jirrifjuta ċ-ċavetta tal-konnessjoni              | 401 `unauthenticated`, cached session waqgħet |
+| Upstream ma jistax jintlaħaq                             | 502 `unavailable` (messagg sanitizzat)        |
+| `JWT_SECRET` unset                                       | 503 fuq skambju                               |

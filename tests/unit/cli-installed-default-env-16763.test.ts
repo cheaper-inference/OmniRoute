@@ -30,7 +30,7 @@ function installedFixture(t: { after: (fn: () => void) => void }) {
     symlinkSync(join(root, name), join(packageRoot, name), "junction");
   }
   symlinkSync(join(root, "bin", "cli"), join(packageRoot, "bin", "cli"), "junction");
-  for (const name of ["nodeRuntimeSupport.mjs", "aliasResolver.mjs"]) {
+  for (const name of ["nodeRuntimeSupport.mjs", "aliasResolver.mjs", "os-user-info-fallback.mjs"]) {
     copyFileSync(join(root, "bin", name), join(packageRoot, "bin", name));
   }
   writeFileSync(join(packageRoot, ".env.example"), "PORT=20128\nNODE_ENV=production\n");

@@ -124,29 +124,29 @@ Jew permezz tad-dashboard: **Settings → Tunnels → Cloudflare**.
 
 ## 2. ngrok
 
-`src/lib/ngrokTunnel.ts` juża l-**SDK `@ngrok/ngrok`** (fl-istess proċess, mingħajr sottoproċess CLI). Il-modulu nattiv jiġi importat b'mod differit mal-ewwel tħaddim sabiex pjattaformi mingħajr binarji kkompilati minn qabel ma jwaqqfux l-app waqt l-istartjar.
+`src/lib/ngrokTunnel.ts` juza l**`@ngrok/ngrok` SDK** (fil-proċess, l-ebda subproċess CLI ). Il-modulu nattiv huwa importat għażżien mal-ewwel bidu sabiex pjattaformi mingħajr binarji mibnija minn qabel ma jkissrux l-app fil-but.
 
 ### Prerekwiżiti
 
 1. Irreġistra fuq <https://ngrok.com>.
-2. Ikkopja l-authtoken tiegħek mid-dashboard ta' ngrok.
-3. Ipprovdih b'wieħed minn dawn il-modi:
+2. Ikkopja l-awtoken tiegħek mid-dashboard ngrok.
+3. Ipprovdiha jew permezz ta':
    - `.env`: `NGROK_AUTHTOKEN=<token>`, jew
-   - Dashboard: **Settings → Tunnels → ngrok**, jew
-   - Korp REST (għal darba waħda): `{"action":"enable","authToken":"<token>"}`.
+   - Dashboard:** Settings → Tunnels → ngrok** , jew
+   - REST body (one-shot): `{"action":"enable","authToken":"<token>"}`, aċċettat biss minn din il-magna jew in-netwerk lokali tagħha (loopback jew LAN privat, qatt permezz ta' reverse proxy). Dashboard remot jippermetti l-mina bi `NGROK_AUTHTOKEN` tas-server.
 
-Jekk l-ebda wieħed minnhom ma jkun ikkonfigurat, l-istatus jirritorna `phase: "needs_auth"`.
+Jekk l-ebda waħda hija kkonfigurata, l-istatus jirritorna `phase: "needs_auth"`.
 
-### Attiva / iddiżattiva permezz ta' REST
+### Ippermetti / tiddiżattiva permezz ta REST
 
 ```bash
-# Attiva (juża NGROK_AUTHTOKEN mill-ambjent)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# Attiva b'token inline
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
@@ -156,15 +156,14 @@ curl -X POST http://localhost:20128/api/tunnels/ngrok \
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# Iddiżattiva
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-Ir-rispons jinkludi l-`publicUrl` assenjat (eż.
-`https://abcd-1234.ngrok-free.app`). Dominji personalizzati, reġjuni, u regoli tal-politika jridu jiġu kkonfigurati fid-dashboard ta' ngrok — OmniRoute innifsu jgħaddi biss il-URL tal-mira lokali lill-SDK.
+Ir-rispons jinkludi `publicUrl` assenjat (eż. `https://abcd-1234.ngrok-free.app`). Id-dominji, ir-reġjuni u r-regoli tal-politika tad-dwana għandhom jiġu kkonfigurati fid-dashboard ngrok — OmniRoute innifsu jibgħat biss il-mira lokali URL lill- SDK.
 
 ## 3. Tailscale Funnel
 
@@ -217,24 +216,25 @@ Jekk Funnel ma jkunx attivat fil-console tal-amministrazzjoni, ir-rispons jinklu
 | --------------- | -------------------------------------------- |
 | `TAILSCALE_BIN` | Issostitwixxi l-path tal-binarju `tailscale` |
 
-## Sommarju tal-endpoints
+## Sommarju tal-endpoint
 
-| Endpoint                              | Metodu | Body                                | Awtorizzazzjoni |
-| ------------------------------------- | ------ | ----------------------------------- | --------------- |
-| `/api/tunnels/cloudflared`            | `GET`  | —                                   | ġestjoni        |
-| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | ġestjoni        |
-| `/api/tunnels/ngrok`                  | `GET`  | —                                   | ġestjoni        |
-| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | ġestjoni        |
-| `/api/tunnels/tailscale`              | `GET`  | —                                   | ġestjoni        |
-| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | ġestjoni        |
-| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | ġestjoni        |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | ġestjoni        |
-| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | ġestjoni        |
-| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | ġestjoni        |
-| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | ġestjoni        |
+| Endpoint                              | Metodu | Korp                                | Awt      |
+| ------------------------------------- | ------ | ----------------------------------- | -------- |
+| `/api/tunnels/cloudflared`            | `GET`  | —                                   | ġestjoni |
+| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | ġestjoni |
+| `/api/tunnels/ngrok`                  | `GET`  | —                                   | ġestjoni |
+| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | ġestjoni |
+| `/api/tunnels/tailscale`              | `GET`  | —                                   | ġestjoni |
+| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | ġestjoni |
+| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | ġestjoni |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | ġestjoni |
+| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | ġestjoni |
+| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | ġestjoni |
+| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | ġestjoni |
 
-Ma hemm l-ebda endpoint ċentrali `/api/settings/tunnels` — kull backend huwa
-indipendenti.
+M'hemm l-ebda endpoint `/api/settings/tunnels` ċentrali — kull backend huwa indipendenti.
+
+Iż ngrok `POST` jaċċetta `authToken` fil-ġisem biss minn loopback jew LAN privat; min iċempel mill-bogħod jieħu `403` u jippermetti l-mina bl- `NGROK_AUTHTOKEN` tas-server.
 
 ## Konsiderazzjonijiet dwar il-callback ta' OAuth
 
@@ -273,38 +273,29 @@ Għal monitoraġġ programmatiku, ivverifika perjodikament l-endpoints `GET` ta'
 kull backend. Huwa permess li tħaddem aktar minn backend wieħed fl-istess ħin;
 OmniRoute se jsegwi lil kull wieħed minnhom b'mod indipendenti.
 
-## Soluzzjoni tal-problemi
+## Issolvi l-problemi
 
-### "il-binary cloudflared ma nstabx"
+### "binarju b'sħab ma nstabx"
 
-OmniRoute jipprova jinstallah awtomatikament mal-ewwel użu. Jekk l-installazzjoni
-tkun imblukkata (network ristrett, ebda aċċess għal GitHub), niżżel
-`cloudflared` manwalment minn
-<https://github.com/cloudflare/cloudflared/releases> u ssettja
+OmniRoute jipprova jinstalla awtomatikament mal-ewwel użu. Jekk l-installazzjoni tkun imblukkata (netwerk ristrett, l-ebda aċċess GitHub ), niżżel `cloudflared` manwalment minn
+<https://github.com/cloudflare/cloudflared/releases> u sett
 `CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### "ngrok: huwa meħtieġ authtoken"
+### "ngrok: authtoken meħtieġ"
 
-`phase: "needs_auth"` ifisser li ma nstab l-ebda authtoken. Issettja
-`NGROK_AUTHTOKEN` f'`.env`, ikkonfigurah permezz tad-dashboard, jew għaddi
-`authToken` fil-body tal-POST għall-attivazzjoni.
+`phase: "needs_auth"` tfisser l-ebda authtoken ma nstab. Issettja `NGROK_AUTHTOKEN` `.env`, ikkonfigurah permezz tad-dashboard, jew, minn din il-magna jew min-netwerk lokali tagħha, għaddi `authToken` fil-korp ta' enable POST.
 
-### "tailscale: funnel mhuwiex attivat"
+### "tailscale: lembut mhux attivat"
 
-Meta r-rispons tal-attivazzjoni jinkludi `funnelNotEnabled: true`, Funnel ikun
-diżattivat għat-tailnet tiegħek. Iftaħ l-`enableUrl` ritornat (jew il-paġna
-tal-funzjonalità fil-console tal-amministrazzjoni) u attiva Funnel.
+Meta r-rispons tal-abilitazzjoni jinkludi `funnelNotEnabled: true`, Lembut huwa diżattivat għat-tailnet tiegħek. Iftaħ il- `enableUrl` ritornat (jew il-paġna tal-karatteristika tal-console tal-admin) u aqleb il-Lembut.
 
-### Bidliet fil-URL tal-mina jkissru OAuth
+### Tunnel URL changes break OAuth
 
-Uża ngrok b'dominju riżervat jew Tailscale Funnel (it-tnejn huma stabbli għal
-kull node). Cloudflare Quick Tunnels huma temporanji apposta u mhumiex
-rakkomandati għal callbacks ta' OAuth fit-tul.
+Uża ngrok b'dominju riżervat jew Tailscale Funnel (it-tnejn stabbli għal kull node). Il-Mini Quick Cloudflare huma effimeri bid-disinn u mhux rakkomandati għal callbacks OAuth li jdumu.
 
 ### Permess miċħud fuq Linux/macOS għal Tailscale
 
-`tailscaled` jeħtieġ aċċess root. Ipprovdi `sudoPassword` lill-endpoint POST
-rilevanti, jew ħaddem id-daemon int stess (`sudo systemctl start tailscaled`).
+`tailscaled` teħtieġ għerq. Ipprovdi `sudoPassword` lill-endpoint POST rilevanti, jew mexxi d-daemon lilek innifsek (`sudo systemctl start tailscaled`).
 
 ## Ara wkoll
 

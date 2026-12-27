@@ -20,7 +20,7 @@ const { getExecutor } = await import("../../open-sse/executors/index.ts");
 const { assertRuntimeProviderAvailable, isRuntimeRetiredProviderId } =
   await import("../../src/shared/constants/providerRetirement.ts");
 const { getCombo, getModelInfo } = await import("../../src/sse/services/model.ts");
-const chatRoute = await import("../../src/app/api/v1/chat/completions/route.ts");
+const chatRoute = await import("../../src/app/api/v1/chat/completions/handler.ts");
 
 const originalFetch = globalThis.fetch;
 

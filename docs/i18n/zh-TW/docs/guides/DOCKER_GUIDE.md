@@ -42,10 +42,10 @@ docker run -d \
   cheaperinference/omniroute:latest
 ```
 
-## 使用環境檔案
+## 附環境文件
 
 ```bash
-# 先複製並編輯 .env
+# Copy and edit .env first
 cp .env.example .env
 
 docker run -d \
@@ -236,34 +236,34 @@ OmniRoute 仰賴 Redis 支援分散式速率限制器與共用快取。`redis` �
 docker compose up -d --scale redis=0
 ```
 
-## Production Compose
+## 製作組合
 
-若要建立與開發環境並行執行的隔離式正式環境快照，請使用 `docker-compose.prod.yml`。
+對於與開發一起運行的隔離生產快照，請使用`docker-compose.prod.yml`。
 
-| 詳細資料         | 值                                                                                   |
-| ---------------- | ------------------------------------------------------------------------------------ |
-| 檔案             | `docker-compose.prod.yml`                                                            |
-| 預設儀表板連接埠 | `PROD_DASHBOARD_PORT=20130`（對應至內部 `${DASHBOARD_PORT:-20128}`）                 |
-| 預設 API 連接埠  | `PROD_API_PORT=20131`                                                                |
-| 映像             | `omniroute:prod`（從 `runner-cli` 目標建置）                                         |
-| Redis 容器       | `omniroute-redis-prod`（`redis:8.6.2`，使用專用的 `redis-prod-data` 磁碟區）         |
-| 資料磁碟區       | `omniroute-prod-data`（具名磁碟區，重建後仍會保留）                                  |
-| 健康檢查         | `node healthcheck.mjs` + `redis-cli ping`，且 `depends_on` 會以 Redis 健康狀態為條件 |
+| 細節           | 價值                                                                    |
+| -------------- | ----------------------------------------------------------------------- |
+| 文件           | `docker-compose.prod.yml`                                               |
+| 預設儀表板端口 | `PROD_DASHBOARD_PORT=20130` （映射到內部`${DASHBOARD_PORT:-20128}`）    |
+| 預設API端口    | `PROD_API_PORT=20131`                                                   |
+| 影像           | `omniroute:prod` （從`runner-cli`目標建構）                             |
+| Redis容器      | `omniroute-redis-prod` （`redis:8.8.5`，專用`redis-prod-data`卷）       |
+| 數據量         | `omniroute-prod-data` （已命名，在重建過程中持續存在）                  |
+| 健康檢查       | `node healthcheck.mjs` + `redis-cli ping`， `depends_on`受Redis健康控制 |
 
-使用方式：
+使用方法：
 
 ```bash
-# 建置並啟動正式環境堆疊
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# 串流顯示日誌
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# 關閉並移除（保留磁碟區）
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-正式環境堆疊可與開發環境 compose 並行執行（使用不同的容器名稱、連接埠和磁碟區），因此你可以在正式環境持續運行的同時，繼續於本機進行迭代開發。
+產品堆疊與開發組合並行運行（不同的容器名稱、連接埠和磁碟區），因此您可以在生產保持正常運作的同時在本機繼續迭代。
 
 ## Dockerfile 階段
 
@@ -471,12 +471,12 @@ Docker 部署的儀表板支援在 `Dashboard → Endpoints` 上一鍵啟用 **C
 
 ## 圖片標籤
 
-| 影像                         | 標籤     | 尺寸 | 描述                                         |
-| ---------------------------- | -------- | ---- | -------------------------------------------- |
-| `cheaperinference/omniroute` | `latest` | ~    | 最高**發表**穩定的SemVer （不是 git `main`） |
-| `cheaperinference/omniroute` | `3.8.54` | ~    | 為GitOps固定此類標籤                         |
+| 影像                         | 標籤     | 尺寸         | 描述                                         |
+| ---------------------------- | -------- | ------------ | -------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 530 MB壓縮 | 最高**發表**穩定的SemVer （不是 git `main`） |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 530 MB壓縮 | 為GitOps固定此類標籤                         |
 
-相同的影像發佈到三個儲存庫，具有相同的每個架構摘要： `cheaperinference/omniroute` （Docker Hub，廉價推理組織，從 3.8.53 開始）、 `ghcr.io/cheaper-inference/omniroute`和舊版`diegosouzapw/omniroute`，它保留其拉取歷史記錄並仍然接收每個版本。現有的`diegosouzapw/omniroute`部署不斷更新；切換映像名稱是可選的。下面的`:next` / `:next-web`預發佈頻道僅發佈到`diegosouzapw/omniroute`和GHCR 。
+相同的影像發佈到三個儲存庫，具有相同的每個架構摘要： `cheaperinference/omniroute` （Docker Hub，廉價推理組織，從 3.8.53 開始）、 `ghcr.io/cheaper-inference/omniroute`和舊版`diegosouzapw/omniroute`，它保留其拉取歷史記錄並仍然接收每個版本。現有的`diegosouzapw/omniroute`部署不斷更新；切換映像名稱是可選的。下面的`:next` / `:next-web`預發布頻道僅發佈到`diegosouzapw/omniroute`和GHCR 。
 
 多平台清單： `linux/amd64` + `linux/arm64`本機（Apple Silicon、 AWS Graviton、Raspberry Pi）。 Docker自動選擇符合的架構；如果需要在ARM主機上強制進行AMD64模擬，請傳遞`--platform linux/amd64` 。
 
@@ -528,7 +528,7 @@ docker compose up -d
 
 #### 安全與回滾
 
-`next`是一个浮动预发布通道。它可能會在任何推送到活動發布分支時發生變化，並且是**不支援生產用途**。在评估特定构建时固定图像摘要：
+`next`是一個浮動預發布頻道。它可能會在任何推送到活動發布分支時發生變化，並且是**不支援生產用途**。在評估特定建置時固定影像摘要：
 
 ```bash
 docker pull diegosouzapw/omniroute:next
@@ -544,7 +544,7 @@ docker compose up -d
 
 發布分支建置永遠無法移動`latest`；只有符合條件的穩定語意版本才能提升穩定指針。 `next`鏡像保留發布鏡像檢查並阻止關鍵漏洞門。
 
-**`latest`不是 git 的貨幣保證。** `main`或活動`release/v*`分支上的合併修復是**不是**在`:latest`中，直到發布穩定的SemVer映像，並且發布作業會提升`:latest` （與SemVer相同的摘要）。如果`latest`看起來凍結，而GitHub已經顯示修復，請拉`:next`來測試發布分支或等待SemVer標籤。
+**`latest`不是 git 的貨幣保證。** `main`或活動`release/v*`分支上的合併修復是**不是**在`:latest`中，直到發布穩定的SemVer映像，並且發布作業會提升`:latest` （與SemVer相同的摘要）。如果`latest`看起來凍結，而GitHub已經顯示修復，請拉`:next`測試發布分支或等待SemVer標籤。
 
 | 你想要                                       | 使用                        |
 | -------------------------------------------- | --------------------------- |

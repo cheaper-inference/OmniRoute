@@ -1,5 +1,6 @@
 import { inheritModelAvailabilityEvidence } from "../../services/modelAvailabilityEvidence.ts";
 import type { ModelAvailabilityObserver } from "../../utils/modelAvailabilityTypes.ts";
+import { markErrorAfterUpstreamResponse } from "../../utils/noReplayResponse.ts";
 import type {
   HttpAttemptSelection,
   HttpAttemptRejectionSlot,
@@ -102,7 +103,16 @@ import {
   observeUpstreamFirstOutput,
 } from "../../services/combo/nonStreamFirstOutput.ts";
 import type { ModelServiceTierSelection } from "../../utils/modelServiceTier.ts";
+import {
+  bindDispatchedApiKeyFailure,
+  captureApiKeyDispatch,
+  markApiKeyDispatch,
+  recordDispatchedKeyHealth,
+  type ApiKeyDispatch,
+} from "./keyHealth.ts";
 import { readComboDispatchFlags } from "../../services/combo/reasoningCheckpoint.ts";
+
+import { inheritApiKeyFailureFence } from "./apiKeyFailureFence.ts";
 
 export type ChatCoreExecutorResult = {
   upstreamHttpSelection?: HttpAttemptSelection | null;
@@ -113,6 +123,7 @@ export type ChatCoreExecutorResult = {
   body?: unknown;
   _accountSemaphoreRelease?: () => void;
   _executionCredentials?: Record<string, unknown>;
+  selectedApiKeySlot?: string;
   _dedupSnapshot?: {
     status: number;
     statusText: string;
@@ -382,23 +393,44 @@ export async function executeProviderRequest(
     response: Response,
     creds: Record<string, unknown>,
     transport?: string,
-    failureDetail = ""
+    failureDetail = "",
+    dispatch?: ApiKeyDispatch,
+    selectedApiKeySlot?: string
   ) => {
+    if (dispatch)
+      bindDispatchedApiKeyFailure(
+        response,
+        dispatch,
+        creds,
+        transport,
+        selectedApiKeySlot,
+        failureDetail
+      );
     if (!isCodexResponseCurrent(response, response.ok)) return;
     runWithCodexResponseFence(
       response,
-      () =>
-        recordKeyHealthStatus(
-          response.status,
-          creds,
-          transport,
-          failureDetail,
+      () => {
+        const retryAfterMs =
           response.status === HTTP_STATUS.RATE_LIMITED
             ? retryAfterHeaderMaxMs === undefined
               ? parseRetryAfterMs(response.headers.get("retry-after"))
               : readCappedUpstreamRetryAfterMs(response.headers, retryAfterHeaderMaxMs, Date.now())
-            : null
-        ),
+            : null;
+        if (dispatch) {
+          recordDispatchedKeyHealth(
+            dispatch,
+            response.status,
+            creds,
+            log,
+            transport,
+            failureDetail,
+            retryAfterMs,
+            selectedApiKeySlot
+          );
+        } else {
+          recordKeyHealthStatus(response.status, creds, transport, failureDetail, retryAfterMs);
+        }
+      },
       response.ok
     );
   };
@@ -451,6 +483,7 @@ export async function executeProviderRequest(
     });
 
     let releaseRawResultAccountSemaphore = () => {};
+    let resultKeyHealthDispatch: ApiKeyDispatch | undefined;
     try {
       const rawResult: ChatCoreExecutorResult = await (async () => {
         let attempts = 0;
@@ -463,6 +496,7 @@ export async function executeProviderRequest(
             stage: "sending_to_provider",
           });
           const execCreds = getExecutionCredentials();
+          let keyHealthDispatch: ApiKeyDispatch | undefined;
           if (
             deps.automaticOpenAIResponses &&
             !deps.isOpenAIResponsesStoreEnabled(execCreds.providerSpecificData)
@@ -539,7 +573,7 @@ export async function executeProviderRequest(
             accountQueuePolicy && configuredWait === 0
               ? accountQueuePolicy.maxWaitMs
               : configuredWait;
-          const accountDispatchQueue = (startedAt: number) => {
+          const accountDispatchQueue = (startedAt: number, onDispatch = noteUpstreamDispatch) => {
             if (!accountQueuePolicy || typeof attemptConnectionId !== "string") {
               return undefined;
             }
@@ -547,7 +581,7 @@ export async function executeProviderRequest(
               deadline: startedAt + (maxWaitMs || accountQueuePolicy.maxWaitMs),
               maxQueueSize:
                 resilienceSettings.requestQueue.maxQueueDepth || accountQueuePolicy.maxDepth,
-              onDispatch: noteUpstreamDispatch,
+              onDispatch,
               canDispatch: () => {
                 assertManagedLeaseFence(attemptConnectionId);
                 return canDispatchQueuedAccount(
@@ -617,8 +651,13 @@ export async function executeProviderRequest(
                   log,
                   execute: (signal) =>
                     runWithCapture(providerRequestCapture, () => {
-                      const accountQueue = accountDispatchQueue(gateStartedAt);
-                      if (!accountQueue) noteUpstreamDispatch();
+                      keyHealthDispatch = captureApiKeyDispatch(execCreds);
+                      const onDispatch = () => {
+                        noteUpstreamDispatch();
+                        markApiKeyDispatch(keyHealthDispatch);
+                      };
+                      const accountQueue = accountDispatchQueue(gateStartedAt, onDispatch);
+                      if (!accountQueue) onDispatch();
                       return executor.execute({
                         ...(accountQueue && { accountQueue }),
                         model: modelToCall,
@@ -746,7 +785,14 @@ export async function executeProviderRequest(
               const failureDetail = res.response.ok
                 ? ""
                 : await readResponseTextWithinCap(res.response.clone()).catch(() => "");
-              recordResponseKeyHealth(res.response, execCreds, res.transport, failureDetail);
+              recordResponseKeyHealth(
+                res.response,
+                execCreds,
+                res.transport,
+                failureDetail,
+                keyHealthDispatch,
+                res.selectedApiKeySlot
+              );
             }
 
             if (isModelScope() && res.response.status === 429 && attempts < maxAttempts - 1) {
@@ -980,6 +1026,7 @@ export async function executeProviderRequest(
               };
             }
 
+            resultKeyHealthDispatch = keyHealthDispatch;
             return {
               ...res,
               _executionCredentials: execCreds,
@@ -1030,6 +1077,9 @@ export async function executeProviderRequest(
         );
       } catch (error) {
         if (rejection) rejection.selection = rawResult.upstreamHttpSelection ?? null;
+        // A response already arrived: after a 2xx, 408 or 504 a body read failure (cut reply,
+        // body timeout, over-cap) is final, not a drop before any response (#23766).
+        markErrorAfterUpstreamResponse(error, status);
         throw error;
       }
       // Use the exact execution credential selected for this request. Model capability
@@ -1043,7 +1093,9 @@ export async function executeProviderRequest(
           rawResult.response,
           rawResult._executionCredentials,
           rawResult.transport,
-          status >= 400 ? payload : ""
+          status >= 400 ? payload : "",
+          resultKeyHealthDispatch,
+          rawResult.selectedApiKeySlot
         );
       }
       releaseRawResultAccountSemaphore();
@@ -1055,9 +1107,12 @@ export async function executeProviderRequest(
           rawResult.response,
           inheritCodexResponseFence(
             rawResult.response,
-            inheritEmptyTurnPolicy(
+            inheritApiKeyFailureFence(
               rawResult.response,
-              new Response(payload, { status, statusText, headers: responseHeaders })
+              inheritEmptyTurnPolicy(
+                rawResult.response,
+                new Response(payload, { status, statusText, headers: responseHeaders })
+              )
             )
           )
         ),
@@ -1100,6 +1155,7 @@ export async function executeProviderRequest(
       log?.debug?.("DEDUP", `Joined in-flight request hash=${dedupHash}`);
     }
     const result = materializeDeduplicatedExecutionResult(dedupResult.result);
+    inheritApiKeyFailureFence(dedupResult.result.response, result.response);
     if (dedupResult.wasDeduplicated) return { ...result, upstreamHttpSelection: null };
     inheritModelAvailabilityEvidence(dedupResult.result.response, result.response);
     return result;

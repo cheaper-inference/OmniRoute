@@ -99,6 +99,20 @@ Search Tools Studio는 `/dashboard/search-tools`를 기본 검색 플레이그�
 
 ## 공급자 카탈로그
 
+### DeepSeek 검색 및 가져오기
+
+그만큼**DeepSeek 검색** 카드는 다음에 속합니다** 검색 공급자** 검색 및 가져오기 기능을 모두 갖춘 `/dashboard/providers` 에서. 이는 DeepSeek 채팅 모델과 독립적으로 독립형 DeepSeek 도구 APIs 를 사용합니다. DeepSeek API 키를 `deepseek-search` 에 추가하거나 검색 및 가져오기 경로가 활성 `deepseek` 채팅 연결을 재사용하도록 하세요. 해당 대체에는 API 키 연결 제한이 계속 적용됩니다.
+
+`POST /v1/search` 요청에 이름이 지정된 경우에만 DeepSeek Search를 사용합니다. `provider` 없는 요청은 DeepSeek 연결이 활성화된 경우에도 다른 검색 공급자 중에서 계속 선택됩니다.
+
+`POST /v1/search` 또는 `POST /v1/web/fetch` 와 함께 `provider: "deepseek-search"` 사용하세요(기존 MCP 웹 도구를 통해서도 사용 가능). 검색에서는 요청 별칭 `deepseek` 추가로 허용합니다. 검색은 웹 결과, 1~50개의 결과, 필터를 포함하여 1~128개의 유니코드 문자 쿼리를 지원합니다. `domain_filter`, `language` 및 day/week/month/year `time_range` 쿼리 연산자에 매핑됩니다. 기존 쿼리 연산자는 유지됩니다. `provider_options` `need_content`, `ori_question` 및 IP 기반 `localization` 지원합니다. `content_options.full_page` `need_content` 도 활성화합니다.
+
+국가, 페이지 매김 오프셋, 시간별 범위 및 `content_options.max_characters` 자동으로 무시되지 않고 거부됩니다. Fetch는 내장된 자격 증명 없이 HTTP(S) URLs 허용하고 Markdown만 반환하며 반환된 콘텐츠를 100,000자로 제한하고 크롤링 깊이 또는 선택기 대기를 지원하지 않습니다. 두 업스트림 엔드포인트는 모두 고정되어 있으며 API 키를 보호하기 위해 리디렉션이 비활성화되어 있습니다.
+
+비어 있지 않은 성공적인 업스트림 요청마다 비용이 발생합니다.** $0.00075** , 결과 수와 무관합니다. 빈 검색 결과 및 실패 비용은 0입니다. 캐시된 검색 응답은 다른 업스트림 호출을 하지 않습니다. 이것은 독립형 API 가격입니다. DeepSeek 의 서버 측 도구를 통해 실행되는 모델 검색은 요청별로 요금이 청구되지 않습니다(모델 토큰만 해당). [공식 검색 및 가져오기 가이드를](https://api-docs.deepseek.com/guides/search/) 참조하세요.
+
+### 카탈로그 응답
+
 `ProviderCatalog.tsx` `GET /api/search/providers` 의 전체 공급자 목록을 노출합니다(F4에서 가져오기 공급자를 포함하도록 확장됨).
 
 | `kind` | `"search"` (24개 제공자) 또는 `"fetch"` (firecrawl, jina-reader, tavily-search,tinyfish, nimble-search,anysearch-search,병렬 검색,keenable-search) |

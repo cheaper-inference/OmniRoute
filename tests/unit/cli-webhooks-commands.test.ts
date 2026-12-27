@@ -197,34 +197,41 @@ test("runWebhooksTest envia event no body", async () => {
 });
 
 test("webhooks events lista todos tipos de evento conhecidos", async () => {
-  const EVENT_TYPES = [
-    "request.completed",
-    "request.failed",
-    "rate_limit.exceeded",
-    "budget.exceeded",
-    "quota.reset",
-    "provider.down",
-    "provider.up",
-    "combo.switched",
-    "circuit.opened",
-    "circuit.closed",
-    "skill.executed",
-    "memory.added",
-    "audit.created",
-  ];
+  const { Command } = await import("commander");
+  const { registerWebhooks } = await import("../../bin/cli/commands/webhooks.mjs");
+  const { POST } = await import("../../src/app/api/webhooks/route.ts");
+  const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+  const { WEBHOOK_EVENT_VALUES } = await import("../../src/lib/webhooks/eventDescriptions.ts");
+  const run = (...args: string[]) =>
+    captureStdout(async () => {
+      const program = new Command().option("--output <format>");
+      registerWebhooks(program);
+      await program.parseAsync(["--output", "json", "webhooks", ...args], { from: "user" });
+    });
 
-  const out = await captureStdout(async () => {
-    const cmd = makeCmd();
-    const { emit } = await import("../../bin/cli/output.mjs");
-    emit(
-      EVENT_TYPES.map((e) => ({ event: e })),
-      cmd.optsWithGlobals()
-    );
-  });
+  const names: string[] = JSON.parse(await run("events")).map((e: any) => e.event);
 
-  const parsed = JSON.parse(out);
-  assert.ok(Array.isArray(parsed));
-  assert.ok(parsed.length >= 13);
-  assert.ok(parsed.some((e: any) => e.event === "request.completed"));
-  assert.ok(parsed.some((e: any) => e.event === "budget.exceeded"));
+  // Subscribe to each printed name with `webhooks add`, answered by the real route handler.
+  const answers: string[] = [];
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = (async (url: string, init: RequestInit) => {
+    const { status } = await POST(new Request(url, init));
+    answers.push(`${JSON.parse(String(init.body)).events} ${status}`);
+    return makeResp(WEBHOOK, 201);
+  }) as any;
+  try {
+    // A public IP literal, so the URL guard needs no DNS lookup.
+    for (const name of names) await run("add", "--url", "https://203.0.113.5/", "--events", name);
+  } finally {
+    globalThis.fetch = origFetch;
+    resetDbInstance();
+  }
+
+  assert.equal(answers.length, names.length);
+  assert.ok(names.includes("request.completed"));
+  assert.deepEqual(
+    answers,
+    names.map((name) => `${name} 201`)
+  );
+  assert.deepEqual(names, [...WEBHOOK_EVENT_VALUES]);
 });

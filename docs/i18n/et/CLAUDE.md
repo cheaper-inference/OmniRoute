@@ -6,25 +6,8 @@
 
 @AGENTS.md
 
-**Kõik projektireeglid kehtivad [`AGENTS.md`](AGENTS.md)** — on iga AI assistendi ainus tõeallikas; ülaltoodud import laadib selle juba sisse. Ärge lisage siia projekti reegleid uuesti. Kõik allpool olev rakendab ONLY d Claude Kood — juba `AGENTS.md` määratletud reeglite operatsioonilised täpsustused.
-
-## Tööpuu isoleerimine — Claude Koodi eripära
-
-- Kinnitage põhiharu operaatoriga `AskUserQuestion` (kõva reegel #19) kaudu, kui ta pole teile juba öelnud.
-- Looge tööpuu `scripts/dev/new-worktree.sh <branch> <confirmed-base>` abil (see langeb `.claude/worktrees/` alla, ühendab `node_modules` ja kopeerib `.husky/_`), seejärel kutsuge `EnterWorktree` selle `path` abil. Edastage alati baas: ilma selleta valib skript kõrgeima `release/*`, mis ei pruugi olla see, mille operaator kinnitas. Tööpuul, mille `EnterWorktree` ise loob, pole ei kõvasid lülisid ega konkse, seega ei jookse selles ühtegi eelkohustuse väravat.
+Reeglid, mida jagavad kõik kaastöölised, on [AGENTS.md](../../../AGENTS.md) keeles. Ülaltoodud import laadib need.
 
 ## Subagendid ja git
 
-Iga alamagent, mis puudutab git (agendi tööriist või töövoo skript), saab kõva reegli #22 a `git stash` sõna-sõnalt — Salvestatud intsidendi kordumine tuli alamagendi kaudu.
-
-## Artefaktide planeerimine — supervõimete tee alistab
-
-Supervõimete oskused teatavad vaikeväärtustest `docs/superpowers/plans/`, `docs/superpowers/specs/` ja `docs/research/` all. Enne kirjutamist kirjutage igaüks oma `_tasks/` ekvivalendiks jaotises `AGENTS.md` → "Planning & Research Artifacts" ja kinnitage see `git -C _tasks …`, mitte kunagi põhirepos.
-
-## Kraapimisfailid — `_artifacts/`, mitte `/tmp`
-
-See projekt alistab rakmete seansi märkmiku (`/tmp/claude-*/…`). Kirjutage ajutised failid — ekspordid, loodud ZIP-failid, ühekordsed vaheväljundid — kuni `/home/diegosouzapw/dev/proxys/OmniRoute/_artifacts/`: gitignoositud juur- `_*` tee, nii et operaator leiab ja kustutab kõik kriimud ühest kohast. Kestvad plaanid, spetsifikatsioonid, uuringud ja üleandmised lähevad selle asemel `_tasks/` (Hard Rule #23).
-
-## Punane alus
-
-Kogunenud punase oleku (alusots + red PRs) tühjendamiseks kasutage `/sweep-reds` oskust.
+Kui annate Gitile töö alamagendile, lisage selle juhistesse `git stash` keeld rangest reeglist #22a.

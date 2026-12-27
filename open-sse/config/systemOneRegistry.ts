@@ -49,6 +49,17 @@ export const OPENROUTER_DECISIONS_PROVIDER_ID = "openrouter";
 export const OPENROUTER_DECISIONS_BASE_URL = "https://openrouter.ai";
 export const OPENROUTER_DECISIONS_URL = `${OPENROUTER_DECISIONS_BASE_URL}/api/alpha/decisions`;
 
+const OPENROUTER_EU_ORIGIN = "https://eu.openrouter.ai";
+const OPENROUTER_EU_API_BASE_URL = `${OPENROUTER_EU_ORIGIN}/api/v1`;
+export const OPENROUTER_EU_DECISIONS_URL = `${OPENROUTER_EU_ORIGIN}/api/alpha/decisions`;
+export const OPENROUTER_EU_DECISION_MODEL = "microsoft/microsoft-decision-1.1";
+
+export function isOpenRouterEuApiBaseUrl(value: unknown): boolean {
+  if (typeof value !== "string") return false;
+  const url = value.trim();
+  return url === OPENROUTER_EU_API_BASE_URL || url === `${OPENROUTER_EU_API_BASE_URL}/`;
+}
+
 /** Google Gemini Decisions API (`POST /v1beta/decisions`). */
 export const GEMINI_SYSTEMONE_PROVIDER_ID = "gemini";
 export const GEMINI_DECISIONS_URL = "https://generativelanguage.googleapis.com/v1beta/decisions";
@@ -183,6 +194,7 @@ export function isSystemOneBuiltinPrefix(prefix: string): boolean {
 export type SystemOneBackend =
   | "typesafe"
   | "openrouter"
+  | "openrouter-eu"
   | "cloudflare"
   | "ollama-local"
   | "subq"

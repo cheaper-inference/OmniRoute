@@ -88,18 +88,9 @@ Oynalar odatda **Jami**, **Auto + Composer** va **API** qismlarini oʻz ichiga o
 Agar limitlar boʻsh koʻrinsa, **Cursor bilan kirish** jarayonini qayta bajaring yoki
 tokenlarni qayta import qiling (faqat IDE orqali import qilish endi talab etilmaydi).
 
-## Boʻsh javoblar / foydalanish limiti tugashi
+## Bo'sh burilishlar / foydalanishdan
 
-Cursor Run’ni qabul qilib, ammo yordamchi matnini qaytarmasa (bu premium
-foydalanish limiti tugaganda koʻp uchraydi), OmniRoute oddiy
-“Provayder boʻsh kontent qaytardi” xabari oʻrniga amaliy tavsiyalarga ega **429**
-(kvota koʻrsatmalari) yoki **502** xatosini koʻrsatadi.
-`not_found: AI Model Not Found` (foydalanish davri limiti tugagan) kabi oqimli
-uzatish xatolari **Cursor tezlik limiti / foydalanish chegarasi oshib ketdi**
-sifatida tasniflanadi va bu xabar SSE konveyeri boʻylab saqlanadi
-(umumiy boʻsh oqim himoyasi allaqachon chiqarilgan xatoni almashtirmaydi).
-Provayder limitlarini tekshiring, **`auto`** modelini sinab koʻring yoki Cursor
-tarif rejasidagi limitlarni oshiring.
+Agar Cursor Runni qabul qilsa, lekin hech qanday yordamchi matnni qaytarmasa (premium foydalanish tugagach yoki rejada model mavjud boʻlmaganda tez-tez uchraydi), OmniRoute amalda boʻlishini koʻrsatadi.** 429** (kvota belgilari) yoki a** 404** yo'l-yo'riq bilan — yalang'och emas "Provayder bo'sh tarkibni qaytardi". 404 ushbu ulanish va modelga mo'ljallangan (qisqa model blokirovkasi), shuning uchun boshqa Cursor modellari marshrutlashni davom ettiradi va provayderning elektron to'xtatuvchisi o'chirilmaydi. `not_found: AI Model Not Found` (foydalanish oynasi tugagan) kabi oqimdagi nosozliklar sifatida tasniflanadi**Cursor tezligi chegarasi/foydalanish oshib ketdi** va ushbu xabarni SSE quvur liniyasi orqali saqlang (birgalikda bo'sh oqim qo'riqchisi allaqachon chiqarilgan xatoning ustiga yozmaydi). Provayder chegaralarini tekshiring, modelni sinab ko'ring**`auto`** , yoki Cursor rejasi chegaralarini oshiring.
 
 ## Mijoz versiyasi (headless)
 

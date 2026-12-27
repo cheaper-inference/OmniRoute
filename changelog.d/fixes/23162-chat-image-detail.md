@@ -1,1 +1,0 @@
-- **fix(sse):** Translate Responses image detail `original` to `high` for Chat Completions providers ([#23162](https://github.com/cheaper-inference/OmniRoute/pull/23162), thanks @megamen32).

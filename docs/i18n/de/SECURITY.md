@@ -31,12 +31,12 @@ Wenn Sie eine Sicherheitslücke in OmniRoute entdecken, melden Sie diese bitte v
 
 ## LTS Supportfenster (v3.9.x)
 
-Nach 3.8.59 ist die nächste Version** 3.9.0** , wodurch die langfristige Support-Leitung im `stable/v3` Zweig geöffnet wird (siehe [`ROADMAP.md`](ROADMAP.md) → „Phase 3 — v3.9.0 LTS“).
+Nach 3.8.59 ist die nächste Version** 3.9.0** , wodurch die langfristige Support-Leitung im `stable/v3` Zweig geöffnet wird (siehe [`ROADMAP.md`](../../../ROADMAP.md) → „Phase 3 — v3.9.0 LTS“).
 
 - **Was `stable/v3` erhält:** Fehlerbehebungen, Sicherheitspatches und Anbieter-Updates. Neue Funktionen gehen an den v4-Kanal; Bei der LTS Linie geht es um Stabilität. `npm install omniroute` (das `latest` dist-tag) bleibt während des gesamten v4-Zyklus auf v3.
-- **Fensterdauer:** `stable/v3` erhält** Sicherheitskorrekturen und kritische Regressionen für 12 Monate nach der Kürzung von 3.9.0 oder bis 90 Tage nach der Veröffentlichung von v4.0.0 als `latest` — je nachdem, welcher Zeitpunkt später liegt** . Das resultierende Enddatum wird in den Versionshinweisen zu 3.9.0 und in [`ROADMAP.md`](ROADMAP.md) aufgezeichnet, wenn die Kürzung erfolgt.
+- **Fensterdauer:** `stable/v3` erhält** Sicherheitskorrekturen und kritische Regressionen für 12 Monate nach der Kürzung von 3.9.0 oder bis 90 Tage nach der Veröffentlichung von v4.0.0 als `latest` — je nachdem, welcher Zeitpunkt später liegt** . Das resultierende Enddatum wird in den Versionshinweisen zu 3.9.0 und in [`ROADMAP.md`](../../../ROADMAP.md) aufgezeichnet, wenn die Kürzung erfolgt.
 - **Meldung einer Schwachstelle in der LTS Zeile:** Gleicher Kanal wie jede andere Version — ein privater [GitHub Sicherheitshinweis](https://github.com/cheaper-inference/OmniRoute/security/advisories/new), niemals ein öffentliches Problem. Sagen Sie, welche Version Sie getestet haben (zum Beispiel `3.9.2`); Korrekturen landen auf `stable/v3` und werden auf v4 weitergeleitet.
-- **Sicherheitsgrundlinie beim LTS -Schnitt:** Der gemessene Scannerstatus, Routenschutz und öffentliche Berechtigungsnachweise werden in [`docs/security/LTS_SECURITY_BASELINE.md`](docs/security/LTS_SECURITY_BASELINE.md) aufgezeichnet.
+- **Sicherheitsgrundlinie beim LTS -Schnitt:** Der gemessene Scannerstatus, Routenschutz und öffentliche Berechtigungsnachweise werden in [`docs/security/LTS_SECURITY_BASELINE.md`](../../security/LTS_SECURITY_BASELINE.md) aufgezeichnet.
 
 ---
 
@@ -236,7 +236,7 @@ Diese Regeln werden durch Werkzeuge und Reviewer durchgesetzt:
 
 Das veröffentlichte npm-Artefakt `omniroute` enthält den Next.js-Build mit `output: "standalone"`. Das bedeutet, dass jeder Route-Handler — einschließlich dokumentierter privilegierter Funktionen (MITM, Zed-Import, Cloud Sync, eingebetteter Dienst-Supervisor) — in minimierten Chunks unter `.next/server/*.js` landet. Heuristische Supply-Chain-Scanner gleichen diese Chunks häufig anhand von Mustern mit Malware-Signaturen ab.
 
-Die von uns verwendete Scanner-Konfiguration befindet sich in [`socket.yml`](socket.yml) im Repository-Stammverzeichnis (Socket.dev GitHub App-Format v2 — siehe <https://docs.socket.dev/docs/socket-yml>). Sie schließt nicht ausgelieferte Verzeichnisse (`tests/`, `_tasks/`, `_references/`, `_ideia/`, `_mono_repo/`, `docs/` usw.) ausdrücklich aus, damit der Scanner nur Codepfade meldet, die tatsächlich veröffentlichte Benutzer erreichen — der Scan selbst wird von der Socket GitHub App ausgeführt, die diese Datei liest, und nicht von einem Workflow in diesem Repository.
+Die von uns verwendete Scanner-Konfiguration befindet sich in [`socket.yml`](../../../socket.yml) im Repository-Stammverzeichnis (Socket.dev GitHub App-Format v2 — siehe <https://docs.socket.dev/docs/socket-yml>). Sie schließt nicht ausgelieferte Verzeichnisse (`tests/`, `_tasks/`, `_references/`, `_ideia/`, `_mono_repo/`, `docs/` usw.) ausdrücklich aus, damit der Scanner nur Codepfade meldet, die tatsächlich veröffentlichte Benutzer erreichen — der Scan selbst wird von der Socket GitHub App ausgeführt, die diese Datei liest, und nicht von einem Workflow in diesem Repository.
 
 Für jede Ergebniskategorie pflegen wir eine auf das jeweilige Ergebnis bezogene Bestätigung durch die Maintainer:
 

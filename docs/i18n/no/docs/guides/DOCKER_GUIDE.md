@@ -229,34 +229,34 @@ Det anbefales ikke å **deaktivere Redis** (hastighetsbegrenseren vil gå over t
 docker compose up -d --scale redis=0
 ```
 
-## Compose for produksjon
+## Produksjon Compose
 
-Bruk `docker-compose.prod.yml` for et isolert produksjonsøyeblikksbilde som kjører parallelt med utviklingsmiljøet.
+For et isolert produksjonsøyeblikksbilde som kjører sammen med dev, bruk `docker-compose.prod.yml`.
 
-| Detalj                    | Verdi                                                                             |
-| ------------------------- | --------------------------------------------------------------------------------- |
-| Fil                       | `docker-compose.prod.yml`                                                         |
-| Standardport for dashbord | `PROD_DASHBOARD_PORT=20130` (tilordnet intern `${DASHBOARD_PORT:-20128}`)         |
-| Standardport for API      | `PROD_API_PORT=20131`                                                             |
-| Avbildning                | `omniroute:prod` (bygget fra målet `runner-cli`)                                  |
-| Redis-beholder            | `omniroute-redis-prod` (`redis:8.6.2`, dedikert `redis-prod-data`-volum)          |
-| Datavolum                 | `omniroute-prod-data` (navngitt, beholdes på tvers av gjenoppbygginger)           |
-| Helsesjekker              | `node healthcheck.mjs` + `redis-cli ping`, med `depends_on` styrt av Redis-helsen |
+| Detalj                | Verdi                                                                            |
+| --------------------- | -------------------------------------------------------------------------------- |
+| Fil                   | `docker-compose.prod.yml`                                                        |
+| Standard dashbordport | `PROD_DASHBOARD_PORT=20130` (tilordnet til intern `${DASHBOARD_PORT:-20128}`)    |
+| Standard API port     | `PROD_API_PORT=20131`                                                            |
+| Bilde                 | `omniroute:prod` (bygget fra `runner-cli` mål)                                   |
+| Redis container       | `omniroute-redis-prod` (`redis:8.8.5`, dedikert `redis-prod-data` volum)         |
+| Datavolum             | `omniroute-prod-data` (kalt, vedvarte på tvers av ombygginger)                   |
+| Helsesjekker          | `node healthcheck.mjs` + `redis-cli ping`, med `depends_on` gated på Redis helse |
 
-Slik bruker du det:
+Slik bruker du:
 
 ```bash
-# Bygg og start produksjonsstakken
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Strøm logger
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Stopp stakken (behold volumer)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Produksjonsstakken kjører parallelt med Compose-miljøet for utvikling (med ulike beholdernavn, porter og volumer), slik at du kan fortsette den lokale utviklingen mens produksjonsmiljøet kjører.
+Prod-stakken kjører parallelt med dev compose (ulike containernavn, porter og volumer), slik at du kan fortsette å iterere lokalt mens produksjonen holder seg oppe.
 
 ## Dockerfile-stadier
 
@@ -459,10 +459,10 @@ Tunnelpaneler for endepunkter (Cloudflare, Tailscale, ngrok) kan vises eller skj
 
 ## Bilde-tagger
 
-| Bilde                        | Tag      | Størrelse | Beskrivelse                                          |
-| ---------------------------- | -------- | --------- | ---------------------------------------------------- |
-| `cheaperinference/omniroute` | `latest` | ~ 250 MB  | Høyest** publisert** stabil SemVer (ikke git `main`) |
-| `cheaperinference/omniroute` | `3.8.54` | ~ 250 MB  | Fest denne klassen med tag for GitOps                |
+| Bilde                        | Tag      | Størrelse           | Beskrivelse                                          |
+| ---------------------------- | -------- | ------------------- | ---------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 530 MB komprimert | Høyest** publisert** stabil SemVer (ikke git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 530 MB komprimert | Fest denne klassen med tag for GitOps                |
 
 De samme bildene er publisert til tre depoter, med samme per-arkitektur-sammendrag: `cheaperinference/omniroute` (Docker Hub, Cheaper Inference-organisasjonen, fra 3.8.53), `ghcr.io/cheaper-inference/omniroute` og den eldre `diegosouzapw/omniroute`, som beholder sin pull-historie og fortsatt mottar hver utgivelse. Eksisterende `diegosouzapw/omniroute` distribusjoner fortsett å oppdateres; bytte bildenavn er valgfritt. `:next` / `:next-web` forhåndsutgivelseskanalen nedenfor publiseres kun til `diegosouzapw/omniroute` og GHCR.
 
@@ -530,9 +530,9 @@ docker pull cheaperinference/omniroute:<stable-version>
 docker compose up -d
 ```
 
-En utgivelsesgren kan aldri flytte `latest`; bare en kvalifisert stabil semantisk versjon kan fremme den stabile pekeren. The `next` images retain the release image inspection and blocking CRITICAL-vulnerability gate.
+En utgivelsesgren kan aldri flytte `latest`; bare en kvalifisert stabil semantisk versjon kan fremme den stabile pekeren. `next` -bildene beholder utgivelsesbildeinspeksjonen og blokkerer CRITICAL-sårbarhetsporten.
 
-**`latest` is not a currency guarantee for git.** Sammenslåtte rettelser på `main` eller på den aktive `release/v*` -grenen er** ikke** i `:latest` til et stabilt SemVer bilde er publisert og publiseringsjobben fremmer `:latest` (samme sammendrag som den SemVer). Hvis `latest` ser frosset ut mens GitHub allerede viser rettelsen, trekk `:next` for å teste utgivelsesgrenen eller vent på SemVer taggen.
+**`latest` er ikke en valutagaranti for git.** Sammenslåtte rettelser på `main` eller på den aktive `release/v*` -grenen er** ikke** i `:latest` til et stabilt SemVer bilde er publisert og publiseringsjobben fremmer `:latest` (samme sammendrag som den SemVer). Hvis `latest` ser frosset ut mens GitHub allerede viser rettelsen, trekk `:next` for å teste utgivelsesgrenen eller vent på SemVer taggen.
 
 | Du vil                                                            | Bruk                                   |
 | ----------------------------------------------------------------- | -------------------------------------- |

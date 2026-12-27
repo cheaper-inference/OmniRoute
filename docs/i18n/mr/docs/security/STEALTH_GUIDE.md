@@ -77,7 +77,7 @@ OmniRoute प्रदात्यांसोबत समाकलित ह�
 
 ## Claude कोड स्टेल्थ बंडल
 
-`cliCompatMode` चालू असताना, OmniRoute आउटगोइंग Claude विनंत्यांचा आकार बदलतो जेणेकरून ते `claude-cli` रहदारीपासून वेगळे करता येण्यासारखे नसतील. तीन मॉड्यूल सहयोग करतात:
+`cliCompatMode` चालू असताना, OmniRoute आउटगोइंग Claude विनंत्यांचा आकार बदलतो जेणेकरून ते `claude-cli` रहदारीपासून वेगळे करता येतील. तीन मॉड्यूल सहयोग करतात:
 
 ### `claudeCodeFingerprint.ts`
 
@@ -93,7 +93,7 @@ SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 
 ### `claudeCodeCCH.ts` (क्लायंट सामग्री हॅश)
 
-सर्व्हर-साइड इंटिग्रिटी `xxhash-wasm` सह Bun/Zig. OmniRoute रीइम्पलीमेंट्सद्वारे अधिकृत Claude कोड CLI गणने तपासा:
+सर्व्हर-साइड इंटिग्रिटी `xxhash-wasm` सह Bun/Zig. OmniRoute reimplements द्वारे अधिकृत Claude कोड CLI गणने तपासा:
 
 1. `cch=00000;` प्लेसहोल्डरसह बॉडी सीरियल करा
 2. या क्रमाने (`hashView()`):
@@ -123,9 +123,9 @@ aider, continue.dev, copilot, avante, codecompanion
 
 केवळ "वास्तविक Claude कोड" रहदारी स्वीकारणाऱ्या तृतीय-पक्ष Anthropic रिलेसाठी:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - डीफॉल्टनुसार `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
 - प्रति-कनेक्शन "रिडॅक्ट-थिंकिंग बीटा सक्षम करा" टॉगल `redact-thinking-2026-02-12` जोडते जेव्हा CC सुसंगत अपस्ट्रीमसाठी विशेषत: रीडेक्टेड विचार प्रवाहांची आवश्यकता असते
 - प्रति-कनेक्शन "संक्षिप्त विचार प्रदर्शन सक्षम करा" `providerSpecificData.requestDefaults.summarizeThinking` स्टोअर टॉगल करते आणि CC मध्ये `display: "summarized"` जोडते सुसंगत विचार विनंत्या ज्यांनी आधीच डिस्प्ले मोड सेट केला नाही
@@ -154,7 +154,7 @@ Antigravity कॉलर टेक्स्ट बाइट-फॉर-बाइ�
 
 अपस्ट्रीम अंमलबजावणी सुरू आहे**Google ची बाजू** , OmniRoute काहीही रोखू शकत नाही. env var नाव आणि विद्यमान दस्तऐवज हे फ्लिप करण्यासाठी सुरक्षित नॉबसारखे आवाज करतात; ते नाही.
 
-**हे केवळ मुक्त-स्तरीय वापरापेक्षा गैरवर्तन शोध अधिक आक्रमकपणे का काढते:**
+**हे केवळ मुक्त-स्तरीय वापरापेक्षा दुरुपयोग शोध अधिक आक्रमकपणे का काढते:**
 
 - एकाच Google खात्यावरील शाश्वत स्वयंचलित खर्च फ्री-टियर हिट्स-कोटा-आणि-स्टॉपपेक्षा वेगळ्या पद्धतीने ध्वजांकित करतो.
 - क्रेडिट ओव्हरेजेसची कोणतीही दर मर्यादा नसते, म्हणून चुकीचे कॉन्फिगर केलेला क्लायंट काही मिनिटांत अनेक शंभर USD द्वारे बर्न करू शकतो आणि API-की पुनर्विक्री किंवा बॉट ट्रॅफिक सारखा दिसू शकतो.
@@ -197,6 +197,30 @@ Please submit an appeal to continue using this product.
 - `open-sse/executors/antigravity.ts` — `process.env.ANTIGRAVITY_CREDITS` वाचतो
 - `src/lib/oauth/providers/antigravity.ts` — क्रेडेन्शियल प्लंबिंग
 - मूळ घटना अहवाल: चर्चा [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### `cli` प्रोफाइलसाठी पर्यायी Go TLS साइडकार
+
+`ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` वैशिष्ट्य ध्वज (डिफॉल्ट `false`) `antigravity` आणि `agy` प्रदात्यांच्या `cli` क्लायंट प्रोफाइलच्या आउटबाउंड HTTP विनंत्या लहान Go मदतनीस द्वारे पाठवते, म्हणून TLS हँडशेक आणि HTTP/1.1 फ्रेमिंग Go च्या मानक लायब्ररीतून येतात, जसे ते Antigravity CLI साठी करतात. इतर क्लायंट प्रोफाइल आणि इतर प्रदाते ते कधीही वापरत नाहीत. हे #21477 मध्ये एक निवड-इन वाहतूक (समर्थन पुनरावलोकन: #22565) म्हणून पाठवले गेले आहे आणि ते वरील खाते-जोखीम टिपा बदलत नाही.
+
+**समर्थित वातावरण**
+
+- हेल्पर हे `open-sse/native/antigravity-go-tls/` मधून Go 1.22 किंवा नवीनसह तयार केलेले एक वेगळे बायनरी आहे, जेव्हा ते x64 किंवा arm64 वर Linux, macOS किंवा Windows असेल तेव्हा बिल्ड होस्टच्या प्लॅटफॉर्मसाठी. जेव्हा `go` PATH वर असते तेव्हा `npm run build` ते तयार करते आणि स्टँडअलोन बंडलमध्ये कॉपी करते; Go शिवाय, बिल्ड `Antigravity Go TLS sidecar skipped` लॉग करते आणि पुढे जाते. स्त्रोत चेकआउटमध्ये, `npm run build:native:antigravity-go-tls` ते जागी तयार करते.
+- स्टार्टअपवर, OmniRoute ॲप रूट अंतर्गत `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` वर Windows) शोधते: `next.config.mjs` मध्ये सेट केलेले प्रोजेक्ट रूट किंवा स्टँडअलोन बिल्डमध्ये `server.js` ची निर्देशिका.
+- रिपॉजिटरी `Dockerfile` मधून तयार केलेल्या प्रतिमांमध्ये मदतनीस नसतात, कारण बिल्ड स्टेजमध्ये गो टूलचेन नसते. तेथे ध्वजाचा प्रभाव नाही.
+
+**ज्ञात मर्यादा**
+
+- सर्व्हर बूट झाल्यावरच मदतनीस सुरू होतो, म्हणून ध्वज चालू करण्यासाठी रीस्टार्ट करणे आवश्यक आहे.
+- बायनरी गहाळ असल्यास, 5 सेकंदात तयार झाल्याचा अहवाल देत नाही किंवा नंतर बाहेर पडत असल्यास, विनंत्या मानक `fetch` मार्ग वापरतात. सर्व्हर रीस्टार्ट होईपर्यंत OmniRoute मदतनीस रीस्टार्ट करत नाही.
+- रिले प्रॉक्सी किंवा प्रॉक्सी ज्याची योजना `http`, `https`, `socks5` किंवा `socks5h` नाही, जेव्हा तिचा मुख्य भाग प्रवाह किंवा `FormData` असतो किंवा जेव्हा त्याला कस्टम डिस्पॅचर किंवा DNS पिनिंगची आवश्यकता असते तेव्हा विनंती मानक `fetch` पथ देखील वापरते.
+- जेव्हा एखादी विनंती सहाय्यकापर्यंत कधीही पोहोचली नाही तेव्हा किंवा मदतनीस अपस्ट्रीममध्ये काहीही पाठवलेले नाही असे दाखवणारी त्रुटी नोंदवल्यावर ती परत मानक `fetch` मार्गावर येते: कनेक्शन नाकारले, होस्ट सापडले नाही, नाकारलेले TLS प्रमाणपत्र, एक निरुपयोगी प्रॉक्सी सेटिंग किंवा विनंती मेटाडेटा वाचू शकत नाही. कॉलरने रद्द केलेली विनंती, आउटबाउंड गार्डने अवरोधित केलेले गंतव्यस्थान आणि विनंती पुनर्निर्देशन त्याऐवजी अयशस्वी होऊ देत नाही. इतर कोणत्याही त्रुटीनंतर, कालबाह्यांचा समावेश केला जातो, फक्त `GET`, `HEAD` आणि `OPTIONS` विनंत्यांचा पुन्हा प्रयत्न केला जातो; इतर कोणतीही विनंती, जसे की चॅट `POST`, दोनदा पाठवण्याऐवजी अयशस्वी होते.
+- मदतनीस फक्त `127.0.0.1` वर ऐकतो, OS नियुक्त केलेल्या पोर्टवर, आणि स्टार्टअपच्या वेळी टोकन OmniRoute पास घेऊन जाणाऱ्या फक्त विनंत्या स्वीकारतो.
+
+स्पर्श बिंदू:
+
+- `open-sse/utils/antigravityGoFetch.ts` — जे सहाय्यक आणि फॉलबॅक नियम वापरण्याची विनंती करतात
+- `open-sse/utils/antigravityGoTlsStartup.ts` — बायनरी लुकअप आणि स्टार्टअप
+- `scripts/build/build-antigravity-go-tls.mjs` — पर्यायी बिल्ड
 
 ---
 
@@ -269,14 +293,16 @@ env द्वारे प्रत्येक प्रदात्यास�
 
 | चल                  | डीफॉल्ट                                       |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(अनसेट; खाली टीप पहा)_                       |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 डायनॅमिक लुकअपद्वारे `open-sse/executors/base.ts::buildHeaders()` द्वारे वापरला जातो.** प्रदाते नवीन CLI आवृत्त्या रिलीझ करतात तेव्हा याला टक्कर द्या** — स्टेल UA स्ट्रिंग्स कालबाह्य क्लायंट म्हणून नाकारल्या जाऊ लागतात.
+
+Kiro त्याची ओळख `open-sse/shared/kiroIdentity.ts` मध्ये बनवते (`KiroIDE-<version>-<machineId>`, खाते ओळखकर्त्याचा machineId a हॅश) आणि `open-sse/executors/kiro.ts` मध्ये `KIRO_USER_AGENT` लागू करते जेव्हा ते पिनपेक्षा नवीन Kiro IDE आवृत्तीचे नाव देते. Kiro आवृत्ती-फ्लोर बंप फॉलो करण्यासाठी, त्याऐवजी `KIRO_IDE_VERSION` सेट करा.
 
 ## CLI सुसंगतता मोड टॉगल्स (`.env.example` विभाग 13)
 

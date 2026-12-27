@@ -471,16 +471,16 @@ A cikin zama mai hulɗa:
 
 ## Ayyuka masu tsayi
 
-Matsalolin OmniRoute guda biyu na iya yin shuru suna lalata CLI Codex sa'o'i da yawa. Babu wani Codex CLI saitin — duka suna rayuwa a gefen OmniRoute. Masu amfani da ke ƙaura saiti daga wakilai na sama waɗanda ke saka asusu kuma suna kashe yankewa marasa aiki sau da yawa suna buga duka biyu kuma suna kammala OmniRoute "ba za su iya ɗaukar dogon zama ba."
+Matsalolin OmniRoute guda biyu suna iya yin shuru suna lalata CLI Codex sa'o'i da yawa. Haka kuma babu saitin Codex CLI — suna rayuwa a gefen OmniRoute. Masu amfani da ke ƙaura saiti daga wakilai na sama waɗanda ke saka asusu kuma suna kashe yankewa marasa aiki sau da yawa suna bugun duka biyu kuma suna kammala OmniRoute "ba za su iya ɗaukar dogon zama ba."
 
 | Alama                                                                           | Mai yiwuwa dalili                                                                | Knob                     |
 | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------ |
 | Zama yana ci gaba da canza asusun / ci gaba da cache ya ɓace tsakanin juyi      | TTL kusancin zama `0` ne (an kashe shi)                                          | `sessionAffinityTtlMs`   |
-| Haɗin kai ya mutu tsakiyar hankali ba tare da saurin fuskantar abokin ciniki ba | An kori mai sa ido mara amfani bayan mintuna 10 ba tare da wani gungu na sama ba | `STREAM_IDLE_TIMEOUT_MS` |
+| Haɗin kai ya mutu tsakiyar hankali ba tare da saurin fuskantar abokin ciniki ba | An kori mai sa ido mara amfani bayan mintuna 10 ba tare da wani yanki na sama ba | `STREAM_IDLE_TIMEOUT_MS` |
 
 Tattaunawa masu alaƙa: [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (tsawon ɗawainiya ya ragu), [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) (me yasa alaƙar ta ƙare). Bibiya: [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287).
 
-### 1. Dangantakar zama — saka zance ɗaya zuwa asusu ɗaya
+### 1. Zama affinity — saka zance ɗaya zuwa asusu ɗaya
 
 **Na baya:** `sessionAffinityTtlMs = 0` (nakasassu).
 
@@ -490,6 +490,8 @@ Tattaunawa masu alaƙa: [#7126](https://github.com/cheaper-inference/OmniRoute/d
 - Ko saitunan PATCH tare da `sessionAffinityTtlMs` a ciki** millise seconds** (Zod kewayon `0`-`86_400_000`, watau har zuwa awanni 24)
 
 > Sake suna cikin #7274 daga Codex-kawai `codexSessionAffinityTtlMs`. Har ila yau ana karɓar maɓallin gado a matsayin laƙabin karantawa kawai; sabbin saiti yakamata suyi amfani da `sessionAffinityTtlMs`. Affinity yanzu ya shafi** kowane** mai bayarwa da zarar TTL yana sama da `0`, ba kawai Codex — duba [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → zumuncin Zama.
+
+> **Qoder da sauran masu bayarwa.** Saitin na duniya ne kuma ana adana fil ɗin kowane mai bayarwa, don haka TTL sama da `0` shima yana adana asusun Qoder ɗaya na zama ɗaya. OmniRoute yana ɗaukar maɓallin zaman daga taken zaman (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), daga jiki (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`), ko kuma daga zanta na saƙon mai amfani na farko. Tare da TTL a `0` (tsohon tsoho), haɗakarwa na iya aika kowane juzu'i zuwa wani asusun Qoder daban, kuma jujjuyawar da ta matsa zuwa wani asusu tana rasa ma'ajin da sauri na farkon. A kan PAT sufuri OmniRoute yana fara sabon tsari `qodercli` ga kowane buƙatu, don haka kusanci yana kiyaye asusun amma ba zaman abokin ciniki Qoder. Duba [Qoder a cikin Jagorar Masu bayarwa](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 
 **Abin da ke karya lokacin da ya tsaya a 0**
 
@@ -507,7 +509,7 @@ Saita TTL** sama da tsayin agogon bangon da ake tsammani na aikin** (UI max da**
 
 Ficewar shiga da gangan ce: ɓata alaƙar da ke da alaƙa da daidaita nauyi a cikin asusun; ba da damar shi yana ba da damar ci gaba na dogon lokaci guda ɗaya. Wannan jagorar yayi** ba** canza tsoffin ma'aikatan — masu gudanar da ayyukan Codex masu tsawo dole ne su shiga.
 
-### 2. Fitowa maras lokaci — kar a kashe tunanin shuru
+### 2. Watsawa mara amfani — kar a kashe tunani shuru
 
 **Na baya:** `STREAM_IDLE_TIMEOUT_MS = 600000` (minti 10). Yana gado daga `REQUEST_TIMEOUT_MS` idan ba a saita shi ba; tushen da aka raba kuma shine 600000. Dubi [`docs/guides/SETUP_GUIDE.md`](SETUP_GUIDE.md) → Timeouts.
 
@@ -515,9 +517,9 @@ Ficewar shiga da gangan ce: ɓata alaƙar da ke da alaƙa da daidaita nauyi a ci
 
 Juya tunanin Codex / kayan aiki wanda ke yin shiru sama da mintuna 10 tare da** babu ainihin tsinkayar sama** An tilasta-rufe ta hanyar SSE mara aiki (`open-sse/utils/stream.ts`). Abokin ciniki sau da yawa yana ganin haɗin kai mara amfani ya sauke — daidai "an tsaya kai tsaye ba tare da wani sanarwa ba."
 
-Mahimman bayanai: OmniRoute's synthetic SSE** bugun zuciya baya sake saitawa** agogon banza. Haƙiƙa na zahiri ne kawai ke sabunta chunk ɗin jiki na `lastChunkTime`. Samfurin shuru wanda har yanzu yana “tunani” yayi kama da wanda ya tsaya cak daga mahangar sa ido.
+Mahimman bayanai: OmniRoute's synthetic SSE** bugun zuciya baya sake saitawa** agogon banza. Haƙiƙa na zahiri kawai ke sabunta chunk ɗin jiki na `lastChunkTime`. Samfurin shuru wanda har yanzu yana “tunani” yayi kama da wanda ya tsaya cak daga mahangar sa ido.
 
-Rashin aikin Undici mai alaƙa: `FETCH_BODY_TIMEOUT_MS` (kuma ya saba da tushe na mintuna 10 iri ɗaya; `0` yana kashe shi). Don yawo, `FETCH_TIMEOUT_MS` kawai yana rufe saitin haɗin kai / masu kai na farko — da zarar rafin ya fara aiki, `STREAM_IDLE_TIMEOUT_MS` da `FETCH_BODY_TIMEOUT_MS` ke tafiyar da rumfunan.
+Rashin aikin Undici mai alaƙa: `FETCH_BODY_TIMEOUT_MS` (kuma ya saba da tushe na mintuna 10 iri ɗaya; `0` yana kashe shi). Don yawo, `FETCH_TIMEOUT_MS` kawai yana rufe saitin haɗin kai / masu kai na farko — da zarar rafi ya fara aiki, `STREAM_IDLE_TIMEOUT_MS` da `FETCH_BODY_TIMEOUT_MS` ke tafiyar da rumfunan.
 
 **An ba da shawarar don ɗawainiya ɗaya na sa'o'i da yawa**
 
@@ -559,11 +561,11 @@ FETCH_BODY_TIMEOUT_MS=0
 | `sessionAffinityTtlMs`   | `0` (kashe)         | **A'a** — ya ci gaba da ficewa (load-daidaitacce vs ci gaba; duba Tattaunawar #5718)                       |
 | `STREAM_IDLE_TIMEOUT_MS` | `600000` (minti 10) | **A'a** — ya rage minti 10 don zirga-zirga na gaba ɗaya; dogayen ma'aikatan Codex suna ɗagawa ko kashe shi |
 
-Juyawa ko dai tsoho a duniya zai canza hali ga kowane abokin ciniki na misali, ba kawai Codex ba. Rubutun ƙulli; bar abubuwan da ba a cika ba su kaɗai har sai takamaiman shawarar mai aiki ta faɗi akasin haka.
+Juyawa ko dai tsoho a duniya zai canza hali ga kowane abokin ciniki na misali, ba kawai Codex ba. Rubutun ƙulli; bar abubuwan da ba a so su kadai har sai wani takamaiman shawarar mai aiki ya ce akasin haka.
 
 ### Gano cuts marasa aiki
 
-Lokacin da ma'aikacin tsaro ya kunna wuta, OmniRoute ya rubuta layi mai siffa kamar:
+Lokacin da ma'aikacin tsaro ya kunna wuta, OmniRoute ya rubuta layi mai kama da:
 
 ```text
 [STREAM] Idle timeout: no data from codex for 600000ms (model: cx/gpt-5.5)

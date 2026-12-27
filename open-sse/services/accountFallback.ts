@@ -50,7 +50,12 @@ import {
   getAllCircuitBreakerStatuses,
   getCircuitBreaker,
 } from "../../src/shared/utils/circuitBreaker";
-import { MODEL_ACCESS_DENIED_PATTERNS, isModelScoped400 } from "./modelAccessDenied.ts";
+import {
+  MODEL_ACCESS_DENIED_PATTERNS,
+  MODEL_UNSUPPORTED_PATTERNS,
+  isModelScoped400,
+} from "./modelAccessDenied.ts";
+import { inOrder } from "../utils/orderedText.ts";
 import { isAssistantPrefillUnsupportedError } from "./assistantPrefillError.ts";
 import {
   connectionCircuitBreakerName,
@@ -444,7 +449,7 @@ const REQUEST_SIZE_ERROR_RE =
 // real provider error body, so its structure (Google QuotaFailure details, retry hints) parses.
 const ERROR_TEXT_CAP = 2000;
 const ERROR_JSON_CAP = 16_000;
-function capErrorText(text: string): string {
+export function capErrorText(text: string): string {
   const cap = /^\s*[{[]/.test(text) ? ERROR_JSON_CAP : ERROR_TEXT_CAP;
   if (text.length <= cap) return text;
   return `${text.slice(0, cap / 2)}\n${text.slice(-cap / 2)}`;
@@ -556,7 +561,7 @@ export const AUTH_CREDENTIAL_ERROR_PATTERNS = [
   /\bnot\s+authenticated\b/i,
 ];
 
-// #10460: strict subset of MODEL_ACCESS_DENIED_PATTERNS that is unambiguously
+// #10460: MODEL_UNSUPPORTED_PATTERNS is the subset of MODEL_ACCESS_DENIED_PATTERNS that is unambiguously
 // PROVIDER-wide — the model does not exist / is not served by this provider at all, so
 // no account of that provider could serve it (e.g. "The requested model is not
 // supported", "model not found"). Deliberately EXCLUDES the "access"/"permission"
@@ -565,16 +570,6 @@ export const AUTH_CREDENTIAL_ERROR_PATTERNS = [
 // entitlement gap (e.g. PRO vs free tier) where a *different* account of the same
 // provider may still have access, so they must keep rotating through the normal
 // account-cooldown path — not be treated as provider-wide unsupported.
-const PROVIDER_MODEL_UNSUPPORTED_PATTERNS = [
-  /\binvalid model\b/i,
-  /\bmodel.*not.*(?:available|found|supported|accessible)\b/i,
-  /\bmodel.*(?:does not exist|doesn't exist)\b/i,
-  /\bmodel\b[\s\S]{0,80}?\b(?:does\s+not\s+support|doesn't\s+support|unsupported)\b/i,
-  /\b(?:does\s+not\s+support|doesn't\s+support|unsupported)\b[\s\S]{0,80}?\bmodel\b/i,
-  /\bunsupported\s+model\b/i,
-  /\bplease select a different model\b/i,
-  /\bunknown\s+provider\s+for\s+model\b/i,
-];
 
 /**
  * #10460: is this 400 an unambiguous, PROVIDER-wide "model not supported" response —
@@ -601,14 +596,14 @@ export function isProviderModelUnsupported400(
   // Prefill rejection ("model does not support assistant message prefill") is request-shape.
   if (isAssistantPrefillUnsupportedError(errorText)) return false;
   return (
-    PROVIDER_MODEL_UNSUPPORTED_PATTERNS.some((p) => p.test(errorText)) &&
+    MODEL_UNSUPPORTED_PATTERNS.some((p) => p.test(errorText)) &&
     !getCodeBuddyBadRequestMatch(provider, status, null, errorText, errorCode)
   );
 }
 
 export const MALFORMED_REQUEST_PATTERNS = [
   /\bimproperly formed request\b/i,
-  /\binvalid.*message.*format/i,
+  inOrder(/\binvalid/i, /message/i, /format/i),
   /\bmessages must alternate\b/i,
   /\bempty (message|content)\b/i,
   // Assistant prefill / trailing model turn rejected: body must end with a user turn (request shape).
@@ -617,8 +612,8 @@ export const MALFORMED_REQUEST_PATTERNS = [
   /\brequests\s+ending\s+with\s+a\s+model\s+turn\s+are\s+not\s+supported\b/i,
   // Tool call function name errors
   /\bfunction'?s? name (?:can't|can not|is|has) (?:blank|empty|missing)/i,
-  /function.*name.*(?:blank|empty|missing)/i,
-  /tool_call.*name.*(?:blank|empty|missing)/i,
+  inOrder(/function/i, /name/i, /(?:blank|empty|missing)/i),
+  inOrder(/tool_call/i, /name/i, /(?:blank|empty|missing)/i),
 ];
 
 // Rate-limit text on a 400 — some providers (e.g. MiMoCode) signal throttling with a
@@ -2612,9 +2607,8 @@ export function checkFallbackError(
       reason: RateLimitReason.QUOTA_EXHAUSTED,
     };
   }
-  if (status === HTTP_STATUS.RATE_LIMITED && isTypedAccountCap(structuredError, provider)) {
+  if (status === HTTP_STATUS.RATE_LIMITED && isTypedAccountCap(structuredError, provider, errorStr))
     return typedAccountCapResult();
-  }
   const isRateLimitStatus = status === HTTP_STATUS.RATE_LIMITED;
   const preserveQuota429 = shouldPreserveQuotaSignals(provider, errorText);
   const shouldUseQuotaSignal = !isRateLimitStatus || preserveQuota429;

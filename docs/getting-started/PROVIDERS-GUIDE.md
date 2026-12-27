@@ -34,6 +34,10 @@ The Moonshot Open Platform API uses the provider ID and model prefix `kimi`,
 for example `kimi/k3`. Existing `moonshot/...` requests still work.
 Kimi Code, Kimi Code API-key and Kimi Web remain separate integrations.
 
+Kimi Code and Kimi Code API-key connections can also use Kimi's Responses endpoint. Edit the
+connection and set **API protocol** to **Responses-compatible**. Connections without that choice
+keep their current protocol.
+
 On upgrade, migration `20261115232030_canonical_kimi_provider` preserves connection
 IDs, credentials and custom base URLs while merging saved API provider settings,
 routing targets, access rules and provider budgets. Historical usage and call
@@ -53,6 +57,18 @@ before retrying.
 Model discovery uses the selected connection's base URL, including CN endpoints.
 Both stream and nonstream clients use upstream SSE; nonstream clients receive
 buffered JSON.
+
+## Providers used by prefix
+
+These providers use an API key connection, and their chat models need the provider prefix:
+
+- **LunaRoute** (`lunaroute/` or `lr/`) covers chat, Responses, Messages, embeddings, reranking,
+  audio transcription, image generation and image editing with one key. For example,
+  `lunaroute/glm-5.3-flash` works on `/v1/chat/completions`. Image editing accepts up to 4 reference
+  images. Its decision models are listed under
+  [Typed Decisions](../reference/API_REFERENCE.md#typed-decisions).
+- **ScaleDown** (`scaledown/`) offers `scaledown/summarize` and `scaledown/extract` on
+  `/v1/chat/completions`.
 
 ## Quick Start: Connect Your First Provider
 

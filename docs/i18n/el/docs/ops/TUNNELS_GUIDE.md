@@ -124,46 +124,46 @@ curl -X POST http://localhost:20128/api/tunnels/cloudflared \
 
 ## 2. ngrok
 
-Το `src/lib/ngrokTunnel.ts` χρησιμοποιεί το **SDK `@ngrok/ngrok`** (εντός διεργασίας, χωρίς υποδιεργασία CLI). Η εγγενής μονάδα εισάγεται με οκνηρό τρόπο κατά την πρώτη εκκίνηση, ώστε οι πλατφόρμες χωρίς προκατασκευασμένα δυαδικά αρχεία να μην προκαλούν διακοπή της εφαρμογής κατά την εκκίνησή της.
+`src/lib/ngrokTunnel.ts` χρησιμοποιεί το**`@ngrok/ngrok` SDK** (σε διαδικασία, χωρίς υποδιεργασία CLI ). Η εγγενής λειτουργική μονάδα εισάγεται νωχελικά κατά την πρώτη εκκίνηση, ώστε οι πλατφόρμες χωρίς προκατασκευασμένα δυαδικά αρχεία να μην διακόπτουν την εφαρμογή κατά την εκκίνηση.
 
 ### Προαπαιτούμενα
 
 1. Εγγραφείτε στο <https://ngrok.com>.
-2. Αντιγράψτε το authtoken σας από τον πίνακα ελέγχου του ngrok.
-3. Παρέχετέ το με έναν από τους εξής τρόπους:
+2. Αντιγράψτε το authtoken σας από τον πίνακα ελέγχου ngrok.
+3. Δώστε το είτε μέσω:
    - `.env`: `NGROK_AUTHTOKEN=<token>`, ή
-   - Πίνακας ελέγχου: **Ρυθμίσεις → Σήραγγες → ngrok**, ή
-   - Σώμα REST (για μία μόνο χρήση): `{"action":"enable","authToken":"<token>"}`.
+   - Ταμπλό:** Ρυθμίσεις → Tunnels → ngrok** , ή
+   - REST body (one-shot): `{"action":"enable","authToken":"<token>"}`, αποδεκτό μόνο από αυτό το μηχάνημα ή το τοπικό του δίκτυο (loopback ή ιδιωτικό LAN, ποτέ μέσω αντίστροφου διακομιστή μεσολάβησης). Ένας απομακρυσμένος πίνακας εργαλείων ενεργοποιεί τη σήραγγα με το `NGROK_AUTHTOKEN` του διακομιστή .
 
-Εάν δεν έχει ρυθμιστεί κανένα από τα δύο, η κατάσταση επιστρέφει `phase: "needs_auth"`.
+Εάν κανένα από τα δύο δεν έχει ρυθμιστεί, η κατάσταση επιστρέφει `phase: "needs_auth"`.
 
 ### Ενεργοποίηση / απενεργοποίηση μέσω REST
 
 ```bash
-# Ενεργοποίηση (χρησιμοποιεί το NGROK_AUTHTOKEN από το περιβάλλον)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# Ενεργοποίηση με ενσωματωμένο token
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable","authToken":"2abc..."}'
 
-# Κατάσταση
+# Status
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# Απενεργοποίηση
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-Η απόκριση περιλαμβάνει το εκχωρημένο `publicUrl` (π.χ. `https://abcd-1234.ngrok-free.app`). Οι προσαρμοσμένοι τομείς, οι περιοχές και οι κανόνες πολιτικής πρέπει να διαμορφώνονται στον πίνακα ελέγχου του ngrok — το ίδιο το OmniRoute προωθεί μόνο το URL του τοπικού προορισμού στο SDK.
+Η απάντηση περιλαμβάνει το εκχωρημένο `publicUrl` (π.χ. `https://abcd-1234.ngrok-free.app`). Οι προσαρμοσμένοι τομείς, οι περιοχές και οι κανόνες πολιτικής πρέπει να διαμορφωθούν στον πίνακα εργαλείων ngrok — Το ίδιο OmniRoute προωθεί μόνο τον τοπικό στόχο URL στο SDK.
 
 ## 3. Tailscale Funnel
 
@@ -213,24 +213,25 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
 | --------------- | -------------------------------------------------------- |
 | `TAILSCALE_BIN` | Παράκαμψη της διαδρομής του δυαδικού αρχείου `tailscale` |
 
-## Σύνοψη endpoint
+## Περίληψη τελικού σημείου
 
-| Endpoint                              | Μέθοδος | Σώμα                                | Έλεγχος ταυτότητας |
-| ------------------------------------- | ------- | ----------------------------------- | ------------------ |
-| `/api/tunnels/cloudflared`            | `GET`   | —                                   | διαχείριση         |
-| `/api/tunnels/cloudflared`            | `POST`  | `{action: "enable" \| "disable"}`   | διαχείριση         |
-| `/api/tunnels/ngrok`                  | `GET`   | —                                   | διαχείριση         |
-| `/api/tunnels/ngrok`                  | `POST`  | `{action, authToken?}`              | διαχείριση         |
-| `/api/tunnels/tailscale`              | `GET`   | —                                   | διαχείριση         |
-| `/api/tunnels/tailscale/check`        | `GET`   | —                                   | διαχείριση         |
-| `/api/tunnels/tailscale/install`      | `POST`  | `{sudoPassword?}` (SSE)             | διαχείριση         |
-| `/api/tunnels/tailscale/start-daemon` | `POST`  | `{sudoPassword?}`                   | διαχείριση         |
-| `/api/tunnels/tailscale/login`        | `POST`  | `{hostname?}`                       | διαχείριση         |
-| `/api/tunnels/tailscale/enable`       | `POST`  | `{sudoPassword?, hostname?, port?}` | διαχείριση         |
-| `/api/tunnels/tailscale/disable`      | `POST`  | `{sudoPassword?}`                   | διαχείριση         |
+| Τελικό σημείο                         | Μέθοδος | Σώμα                                | Auth       |
+| ------------------------------------- | ------- | ----------------------------------- | ---------- |
+| `/api/tunnels/cloudflared`            | `GET`   | —                                   | διαχείριση |
+| `/api/tunnels/cloudflared`            | `POST`  | `{action: "enable" \| "disable"}`   | διαχείριση |
+| `/api/tunnels/ngrok`                  | `GET`   | —                                   | διαχείριση |
+| `/api/tunnels/ngrok`                  | `POST`  | `{action, authToken?}`              | διαχείριση |
+| `/api/tunnels/tailscale`              | `GET`   | —                                   | διαχείριση |
+| `/api/tunnels/tailscale/check`        | `GET`   | —                                   | διαχείριση |
+| `/api/tunnels/tailscale/install`      | `POST`  | `{sudoPassword?}` (SSE)             | διαχείριση |
+| `/api/tunnels/tailscale/start-daemon` | `POST`  | `{sudoPassword?}`                   | διαχείριση |
+| `/api/tunnels/tailscale/login`        | `POST`  | `{hostname?}`                       | διαχείριση |
+| `/api/tunnels/tailscale/enable`       | `POST`  | `{sudoPassword?, hostname?, port?}` | διαχείριση |
+| `/api/tunnels/tailscale/disable`      | `POST`  | `{sudoPassword?}`                   | διαχείριση |
 
-Δεν υπάρχει κεντρικό endpoint `/api/settings/tunnels` — κάθε backend είναι
-ανεξάρτητο.
+Δεν υπάρχει κεντρικό τελικό σημείο `/api/settings/tunnels` — κάθε backend είναι ανεξάρτητο.
+
+Το ngrok `POST` δέχεται ένα `authToken` στο σώμα μόνο από το loopback ή το ιδιωτικό LAN. ένας απομακρυσμένος καλών λαμβάνει `403` και ενεργοποιεί τη σήραγγα με το `NGROK_AUTHTOKEN` του διακομιστή.
 
 ## Παράμετροι για την επιστροφή κλήσης OAuth
 
@@ -270,35 +271,27 @@ domain ή το Tailscale Funnel.
 
 ## Αντιμετώπιση προβλημάτων
 
-### "Δεν βρέθηκε το εκτελέσιμο cloudflared"
+### "Το δυαδικό αρχείο cloudflared δεν βρέθηκε"
 
-Το OmniRoute επιχειρεί να πραγματοποιήσει αυτόματη εγκατάσταση κατά την πρώτη χρήση. Εάν η εγκατάσταση έχει αποκλειστεί
-(περιορισμένο δίκτυο, χωρίς πρόσβαση στο GitHub), κάντε μη αυτόματη λήψη του `cloudflared` από τη διεύθυνση
-<https://github.com/cloudflare/cloudflared/releases> και ορίστε
+OmniRoute επιχειρεί αυτόματη εγκατάσταση κατά την πρώτη χρήση. Εάν η εγκατάσταση είναι αποκλεισμένη (περιορισμένο δίκτυο, χωρίς πρόσβαση GitHub ), πραγματοποιήστε λήψη `cloudflared` με μη αυτόματο τρόπο από
+<https://github.com/cloudflare/cloudflared/releases> και σετ
 `CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### "ngrok: απαιτείται authtoken"
+### "ngrok: απαιτείται έλεγχος ταυτότητας"
 
-Το `phase: "needs_auth"` σημαίνει ότι δεν βρέθηκε authtoken. Ορίστε το `NGROK_AUTHTOKEN` στο
-`.env`, διαμορφώστε το μέσω του πίνακα ελέγχου ή περάστε το `authToken` στο σώμα του POST
-ενεργοποίησης.
+`phase: "needs_auth"` σημαίνει ότι δεν βρέθηκε κανένα πιστοποιητικό. Ρυθμίστε `NGROK_AUTHTOKEN` στο `.env`, διαμορφώστε το μέσω του πίνακα εργαλείων ή, από αυτό το μηχάνημα ή το τοπικό του δίκτυο, περάστε `authToken` στο σώμα ενεργοποίησης POST.
 
-### "tailscale: το funnel δεν είναι ενεργοποιημένο"
+### "tailscale: η διοχέτευση δεν είναι ενεργοποιημένη"
 
-Όταν η απόκριση ενεργοποίησης περιλαμβάνει `funnelNotEnabled: true`, το Funnel είναι απενεργοποιημένο
-για το tailnet σας. Ανοίξτε το επιστρεφόμενο `enableUrl` (ή τη σελίδα λειτουργιών της κονσόλας
-διαχείρισης) και ενεργοποιήστε το Funnel.
+Όταν η απόκριση ενεργοποίησης περιλαμβάνει `funnelNotEnabled: true`, η διοχέτευση είναι απενεργοποιημένη για το tailnet σας. Ανοίξτε το επιστρεφόμενο `enableUrl` (ή τη σελίδα χαρακτηριστικών της κονσόλας διαχειριστή) και ενεργοποιήστε τη διοχέτευση.
 
-### Οι αλλαγές του URL του tunnel διακόπτουν το OAuth
+### Το τούνελ URL αλλάζει σπάει OAuth
 
-Χρησιμοποιήστε το ngrok με δεσμευμένο domain ή το Tailscale Funnel (και τα δύο είναι σταθερά ανά κόμβο).
-Τα Cloudflare Quick Tunnels είναι προσωρινά εκ σχεδιασμού και δεν συνιστώνται για
-μακροχρόνιες επιστροφές κλήσης OAuth.
+Χρησιμοποιήστε ngrok με δεσμευμένο τομέα ή διοχέτευση Tailscale (και τα δύο σταθερά ανά κόμβο). Cloudflare Quick Tunnels είναι εφήμερα από τη σχεδίασή τους και δεν συνιστώνται για μακροχρόνιες επανακλήσεις OAuth.
 
-### Άρνηση άδειας στο Linux/macOS για το Tailscale
+### Δεν επιτρέπεται η άδεια στο Linux/macOS για Tailscale
 
-Το `tailscaled` χρειάζεται δικαιώματα root. Παρέχετε το `sudoPassword` στο σχετικό endpoint POST
-ή εκτελέστε μόνοι σας τον daemon (`sudo systemctl start tailscaled`).
+`tailscaled` χρειάζεται root. Δώστε `sudoPassword` στο σχετικό τελικό σημείο POST ή εκτελέστε τον δαίμονα μόνοι σας (`sudo systemctl start tailscaled`).
 
 ## Δείτε επίσης
 

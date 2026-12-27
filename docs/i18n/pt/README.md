@@ -6,49 +6,146 @@
 
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/MainOmniRoute-dark.png">
-  <img src="./docs/screenshots/MainOmniRoute.png" alt="Painel do OmniRoute" width="820"/>
-</picture>
-
-<br/>
-<br/>
+<a id="omniroute--the-free-ai-gateway"></a>
 
 # OmniRoute — O Gateway de IA Gratuito
 
 **Criado por [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Nunca pares de programar. Todas as ferramentas de IA → 412 fornecedores — 130+ com uma oferta gratuita — através de um único endpoint. Claude Code, Codex, Cursor, Cline, Copilot e Antigravity para Claude / GPT / Gemini GRATUITOS com fallback automático. A compressão combinada RTK + Caveman poupa 15–95% dos tokens (~89% em média) — nunca atinjas os limites. 412 fornecedores de IA · 130+ com uma oferta gratuita · 22 estratégias de encaminhamento · $0 para começar. ~11,7B de tokens gratuitos por mês, somando todas as linhas do catálogo, incluindo ofertas terminadas; ~111M por mês contando cada quota partilhada apenas uma vez."/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Nunca pare de programar. Todas as ferramentas de IA → 541 fornecedores — 140+ com uma oferta gratuita — através de um único endpoint. Claude Code, Codex, Cursor, Cline, Copilot e Antigravity para Claude / GPT / Gemini GRATUITOS com fallback automático. A compressão empilhada RTK + Caveman poupa 15–95% dos tokens (~89% em média) — nunca atinja os limites. 541 fornecedores de IA · 140+ com uma oferta gratuita · 22 estratégias de encaminhamento · $0 para começar. ~11,8B de tokens gratuitos por mês, somando cada linha do catálogo, incluindo ofertas terminadas"/>
+
+<br/>
+
+**~11,8B\* de tokens gratuitos por mês. 541 fornecedores, 78 com acesso gratuito. 311 modelos gratuitos distintos.**
+
+O OmniRoute disponibiliza os níveis gratuitos de dezenas de fornecedores de IA através de uma única API `/v1`, juntamente com as suas chaves pagas e qualquer endpoint personalizado compatível com OpenAI ou Anthropic. Escolhe uma rota para cada pedido e passa para o fornecedor seguinte quando um deles atinge o seu limite. Acompanha todas as quotas, para que saiba o que resta, e a compressão dos prompts faz com que cada quota dure mais tempo. Tudo isto é gratuito e de código aberto.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../screenshots/MainOmniRoute-dark.png">
+  <img src="../../screenshots/MainOmniRoute.png" alt="Painel do OmniRoute" width="820"/>
+</picture>
+
+<a href="https://youtu.be/rBZS48ftpuY" target="_blank">
+  <img src="../../../public/images/omniroute-video.jpg" alt="Veja o vídeo do OmniRoute" width="820"/>
+</a>
+
+[![versão npm](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![transferências npm por mês](https://img.shields.io/npm/dm/omniroute?label=npm%2Fmonth&logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![transferências do Docker](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![versão mais recente](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases/latest)
+[![transferências de ativos de lançamento](https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?style=flat&label=release%20asset%20downloads&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases)
+[![Estrelas](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute)
+[![Licença: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c)](../../../LICENSE)
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/omniroute"><img src="../../assets/badges/npm.svg" height="48" alt="Instale o OmniRoute com npm"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="../../assets/badges/docker.svg" height="48" alt="Execute o OmniRoute com Docker"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="../../assets/badges/macos.svg" height="48" alt="Transfira o OmniRoute para macOS"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="../../assets/badges/windows.svg" height="48" alt="Transfira o OmniRoute para Windows"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="../../assets/badges/linux.svg" height="48" alt="Transfira o OmniRoute para Linux"/></a>
+</p>
+
+<br/>
 
 </div>
 
 <a id="free-tokens"></a>
 <div align="center">
 
-## ~11,7B\* de Tokens Gratuitos / Mês em Planos Gratuitos de Terceiros
+## ~11,8B\* de Tokens Gratuitos / Mês em Níveis Gratuitos de Terceiros
+
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="Cartão do orçamento de níveis gratuitos do OmniRoute. ~11,8B de tokens gratuitos por mês, somando cada linha do catálogo, incluindo ofertas terminadas; ~135M por mês contando cada quota partilhada uma única vez. Até ~266M no seu primeiro mês com créditos de inscrição únicos. 34 conjuntos com uma quota publicada e 369 linhas de catálogo com acesso gratuito através de um único endpoint, catálogo auditado em 2026-12-16. A barra mostra de onde vem o valor real, um segmento por conjunto. Os créditos de inscrição e os fornecedores gratuitos sem um limite de tokens estão listados à parte e nunca são adicionados ao total. Tokens utilizados e restantes em tempo real em /dashboard/free-tiers."/>
 
 </div>
 
-> **Tudo aqui é gratuito. Sem paywall.**<br/>
-> ★ [Gostas? Adiciona uma estrela no GitHub](https://github.com/cheaper-inference/OmniRoute)
-
-Outros catálogos cobram entre US$ 19 por ano e US$ 49 por acesso vitalício a dados atualizados. Aqui, tudo é gratuito. <sub>Preços verificados em 2026-11-18.</sub>
-
-> **Usa as tuas próprias contas de fornecedores.** Estes são planos gratuitos de terceiros, não uma atribuição de tokens do OmniRoute. Regista-te, obtém as credenciais quando um fornecedor as solicitar e liga os que puderes utilizar. Cada fornecedor define os seus próprios limites, disponibilidade e termos.
->
-> Combinar planos gratuitos manualmente significa lidar com dezenas de SDKs, dezenas de limites de taxa e não ter uma ideia clara do que ainda tens disponível. O OmniRoute mantém 296 linhas do catálogo com acesso gratuito e calcula o valor real a partir de 26 conjuntos com uma quota publicada, contando cada conjunto partilhado apenas uma vez. As quotas que só ficam disponíveis após uma verificação de identidade regional (atualmente, ModelScope) são apresentadas à parte, +~7M após verificação de identidade regional, e nunca são adicionadas ao valor real. O que resta aparece no painel (`/dashboard/free-tiers`).
-
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="Cartão do orçamento de planos gratuitos do OmniRoute. ~11,7B de tokens gratuitos por mês, somando todas as linhas do catálogo, incluindo ofertas terminadas; ~111M por mês contando cada quota partilhada apenas uma vez. 26 conjuntos com uma quota publicada e 296 linhas do catálogo com acesso gratuito através de um único endpoint, catálogo auditado em 2026-12-04. A barra mostra a origem do valor real, com um segmento por conjunto. Os créditos de registo e os fornecedores gratuitos sem um limite de tokens estão listados à parte e nunca são adicionados ao valor. Tokens utilizados e restantes em tempo real em /dashboard/free-tiers."/>
-
-<sub>\* Soma de todas as linhas do catálogo, incluindo ofertas terminadas, da forma como os catálogos de planos gratuitos fazem a contagem. Contando cada quota partilhada apenas uma vez, uma conta por fornecedor alcança atualmente cerca de ~111M por mês. [Como fazemos a contagem →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
-
+> **Tudo aqui é gratuito. O catálogo em tempo real pede uma estrela no GitHub. Outros catálogos cobram entre US$ 19 por ano e US$ 49 pelo acesso vitalício a dados em tempo real.**
+> <br/>
+> <br/> **Traga as suas próprias contas de fornecedores.** Estes são níveis gratuitos de terceiros, não uma atribuição de tokens do OmniRoute. Registe-se, obtenha as credenciais onde um fornecedor as exigir e ligue as que puder utilizar. Cada fornecedor define os seus próprios limites, disponibilidade e termos.
 > Resumo animado da página ativa `/dashboard/free-tiers`. Como cada valor é contado: **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**.
->
-> <sub>Última auditoria do catálogo em 2026-12-04. Os valores podem variar em ambas as direções. Um fornecedor termina um plano gratuito e o número real diminui. Surge um novo e aumenta. Publicamos o que o catálogo calcula, nunca um cenário otimista arredondado para cima.</sub>
+> <br/> <sub>O catálogo foi auditado pela última vez em 2026-12-16. Os valores variam em ambas as direções. Um fornecedor termina um nível gratuito e o número real diminui. Surge um novo e aumenta. Publicamos o que o catálogo calcula, nunca o melhor caso arredondado para cima.</sub>
+
+<br/>
+
+<a id="languages"></a>
+
+<div align="center">
+  <b>🌐 Em 67 idiomas</b>
+  <br/><br/>
+  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Inglês (en)" title="Inglês (en)"></a>
+  <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Português — Brasil (pt-BR)" title="Português — Brasil (pt-BR)"></a>
+  <a href="README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Português (pt)" title="Português (pt)"></a>
+  <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Español (es)" title="Español (es)"></a>
+  <a href="../fr/README.md"><img src="../../assets/flags/fr.svg" width="30" alt="Français (fr)" title="Français (fr)"></a>
+  <a href="../it/README.md"><img src="../../assets/flags/it.svg" width="30" alt="Italiano (it)" title="Italiano (it)"></a>
+  <a href="../de/README.md"><img src="../../assets/flags/de.svg" width="30" alt="Deutsch (de)" title="Deutsch (de)"></a>
+  <a href="../nl/README.md"><img src="../../assets/flags/nl.svg" width="30" alt="Nederlands (nl)" title="Nederlands (nl)"></a>
+  <a href="../ru/README.md"><img src="../../assets/flags/ru.svg" width="30" alt="Русский (ru)" title="Русский (ru)"></a>
+  <a href="../uk-UA/README.md"><img src="../../assets/flags/ua.svg" width="30" alt="Українська (uk-UA)" title="Українська (uk-UA)"></a>
+  <a href="../pl/README.md"><img src="../../assets/flags/pl.svg" width="30" alt="Polski (pl)" title="Polski (pl)"></a>
+  <a href="../cs/README.md"><img src="../../assets/flags/cz.svg" width="30" alt="Čeština (cs)" title="Čeština (cs)"></a>
+  <a href="../sk/README.md"><img src="../../assets/flags/sk.svg" width="30" alt="Slovenčina (sk)" title="Slovenčina (sk)"></a>
+  <a href="../ro/README.md"><img src="../../assets/flags/ro.svg" width="30" alt="Română (ro)" title="Română (ro)"></a>
+  <a href="../hu/README.md"><img src="../../assets/flags/hu.svg" width="30" alt="Magyar (hu)" title="Magyar (hu)"></a>
+  <a href="../bg/README.md"><img src="../../assets/flags/bg.svg" width="30" alt="Български (bg)" title="Български (bg)"></a>
+  <a href="../da/README.md"><img src="../../assets/flags/dk.svg" width="30" alt="Dansk (da)" title="Dansk (da)"></a>
+  <a href="../fi/README.md"><img src="../../assets/flags/fi.svg" width="30" alt="Suomi (fi)" title="Suomi (fi)"></a>
+  <a href="../no/README.md"><img src="../../assets/flags/no.svg" width="30" alt="Norsk (no)" title="Norsk (no)"></a>
+  <a href="../sv/README.md"><img src="../../assets/flags/se.svg" width="30" alt="Svenska (sv)" title="Svenska (sv)"></a>
+  <a href="../zh-CN/README.md"><img src="../../assets/flags/cn.svg" width="30" alt="中文 — 简体 (zh-CN)" title="中文 — 简体 (zh-CN)"></a>
+  <a href="../zh-TW/README.md"><img src="../../assets/flags/tw.svg" width="30" alt="中文 — 繁體 (zh-TW)" title="中文 — 繁體 (zh-TW)"></a>
+  <a href="../ja/README.md"><img src="../../assets/flags/jp.svg" width="30" alt="日本語 (ja)" title="日本語 (ja)"></a>
+  <a href="../ko/README.md"><img src="../../assets/flags/kr.svg" width="30" alt="한국어 (ko)" title="한국어 (ko)"></a>
+  <a href="../th/README.md"><img src="../../assets/flags/th.svg" width="30" alt="ไทย (th)" title="ไทย (th)"></a>
+  <a href="../vi/README.md"><img src="../../assets/flags/vn.svg" width="30" alt="Tiếng Việt (vi)" title="Tiếng Việt (vi)"></a>
+  <a href="../id/README.md"><img src="../../assets/flags/id.svg" width="30" alt="Bahasa Indonesia (id)" title="Bahasa Indonesia (id)"></a>
+  <a href="../ms/README.md"><img src="../../assets/flags/my.svg" width="30" alt="Bahasa Melayu (ms)" title="Bahasa Melayu (ms)"></a>
+  <a href="../phi/README.md"><img src="../../assets/flags/ph.svg" width="30" alt="Filipino (phi)" title="Filipino (phi)"></a>
+  <a href="../hi/README.md"><img src="../../assets/flags/in.svg" width="30" alt="हिन्दी (hi)" title="हिन्दी (hi)"></a>
+  <a href="../gu/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ગુજરાતી (gu)" title="ગુજરાતી (gu)"></a>
+  <a href="../mr/README.md"><img src="../../assets/flags/in.svg" width="30" alt="मराठी (mr)" title="मराठी (mr)"></a>
+  <a href="../ta/README.md"><img src="../../assets/flags/in.svg" width="30" alt="தமிழ் (ta)" title="தமிழ் (ta)"></a>
+  <a href="../te/README.md"><img src="../../assets/flags/in.svg" width="30" alt="తెలుగు (te)" title="తెలుగు (te)"></a>
+  <a href="../bn/README.md"><img src="../../assets/flags/bd.svg" width="30" alt="বাংলা (bn)" title="বাংলা (bn)"></a>
+  <a href="../ur/README.md"><img src="../../assets/flags/pk.svg" width="30" alt="اردو (ur)" title="اردو (ur)"></a>
+  <a href="../fa/README.md"><img src="../../assets/flags/ir.svg" width="30" alt="فارسی (fa)" title="فارسی (fa)"></a>
+  <a href="../ar/README.md"><img src="../../assets/flags/sa.svg" width="30" alt="العربية (ar)" title="العربية (ar)"></a>
+  <a href="../he/README.md"><img src="../../assets/flags/il.svg" width="30" alt="עברית (he)" title="עברית (he)"></a>
+  <a href="../tr/README.md"><img src="../../assets/flags/tr.svg" width="30" alt="Türkçe (tr)" title="Türkçe (tr)"></a>
+  <a href="../az/README.md"><img src="../../assets/flags/az.svg" width="30" alt="Azərbaycan (az)" title="Azərbaycan (az)"></a>
+  <a href="../sw/README.md"><img src="../../assets/flags/tz.svg" width="30" alt="Kiswahili (sw)" title="Kiswahili (sw)"></a>
+  <a href="../el/README.md"><img src="../../assets/flags/gr.svg" width="30" alt="Ελληνικά (el)" title="Ελληνικά (el)"></a>
+  <a href="../hr/README.md"><img src="../../assets/flags/hr.svg" width="30" alt="Hrvatski (hr)" title="Hrvatski (hr)"></a>
+  <a href="../sr/README.md"><img src="../../assets/flags/rs.svg" width="30" alt="Српски (sr)" title="Српски (sr)"></a>
+  <a href="../lt/README.md"><img src="../../assets/flags/lt.svg" width="30" alt="Lietuvių (lt)" title="Lietuvių (lt)"></a>
+  <a href="../et/README.md"><img src="../../assets/flags/ee.svg" width="30" alt="Eesti (et)" title="Eesti (et)"></a>
+  <a href="../lv/README.md"><img src="../../assets/flags/lv.svg" width="30" alt="Latviešu (lv)" title="Latviešu (lv)"></a>
+  <a href="../sl/README.md"><img src="../../assets/flags/si.svg" width="30" alt="Slovenščina (sl)" title="Slovenščina (sl)"></a>
+  <a href="../mt/README.md"><img src="../../assets/flags/mt.svg" width="30" alt="Malti (mt)" title="Malti (mt)"></a>
+  <a href="../ga/README.md"><img src="../../assets/flags/ie.svg" width="30" alt="Gaeilge (ga)" title="Gaeilge (ga)"></a>
+  <a href="../kn/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ಕನ್ನಡ (kn)" title="ಕನ್ನಡ (kn)"></a>
+  <a href="../ml/README.md"><img src="../../assets/flags/in.svg" width="30" alt="മലയാളം (ml)" title="മലയാളം (ml)"></a>
+  <a href="../or/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ଓଡ଼ିଆ (or)" title="ଓଡ଼ିଆ (or)"></a>
+  <a href="../pa/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ਪੰਜਾਬੀ (pa)" title="ਪੰਜਾਬੀ (pa)"></a>
+  <a href="../ne/README.md"><img src="../../assets/flags/np.svg" width="30" alt="नेपाली (ne)" title="नेपाली (ne)"></a>
+  <a href="../si/README.md"><img src="../../assets/flags/lk.svg" width="30" alt="සිංහල (si)" title="සිංහල (si)"></a>
+  <a href="../my/README.md"><img src="../../assets/flags/mm.svg" width="30" alt="မြန်မာ (my)" title="မြန်မာ (my)"></a>
+  <a href="../km/README.md"><img src="../../assets/flags/kh.svg" width="30" alt="ខ្មែរ (km)" title="ខ្មែរ (km)"></a>
+  <a href="../ha/README.md"><img src="../../assets/flags/ng.svg" width="30" alt="Hausa (ha)" title="Hausa (ha)"></a>
+  <a href="../yo/README.md"><img src="../../assets/flags/ng.svg" width="30" alt="Yorùbá (yo)" title="Yorùbá (yo)"></a>
+  <a href="../ig/README.md"><img src="../../assets/flags/ng.svg" width="30" alt="Igbo (ig)" title="Igbo (ig)"></a>
+  <a href="../am/README.md"><img src="../../assets/flags/et.svg" width="30" alt="አማርኛ (am)" title="አማርኛ (am)"></a>
+  <a href="../uz/README.md"><img src="../../assets/flags/uz.svg" width="30" alt="Oʻzbekcha (uz)" title="Oʻzbekcha (uz)"></a>
+  <a href="../ka/README.md"><img src="../../assets/flags/ge.svg" width="30" alt="ქართული (ka)" title="ქართული (ka)"></a>
+  <a href="../hy/README.md"><img src="../../assets/flags/am.svg" width="30" alt="Հայերեն (hy)" title="Հայերեն (hy)"></a>
+  <a href="../bs/README.md"><img src="../../assets/flags/ba.svg" width="30" alt="Bosanski (bs)" title="Bosanski (bs)"></a>
+</div>
 
 <br/>
 
 <div align="center">
+
+<a id="join-the-community"></a>
 
 ### Junta-te à comunidade
 
@@ -78,41 +175,64 @@ Outros catálogos cobram entre US$ 19 por ano e US$ 49 por acesso vitalício a d
 
 <br/>
 
+<a id="the-gateway-keeps-growing"></a>
+
 ## O Gateway Continua a Crescer
 
-<img src="./docs/diagrams/readme-lts-rail.svg" width="100%" alt="A linha de lançamentos do OmniRoute. Janela de preparação: v3.8.50 a v3.8.53 (registo, decomposição, modo sem interface gráfica) e v3.8.54 (infraestrutura de lançamento, último lançamento de preparação). Janela de validação, apenas correções, documentação, traduções e atualizações de fornecedores: testes de caracterização e limites em v3.8.55, canário e linha de base de desempenho em v3.8.56, análise de segurança e conformidade em v3.8.57, simulação do corte da versão 3.9.0 em v3.8.58, congelamento final e GO/NO-GO em v3.8.59. Depois, v3.9.0 LTS: a linha stable/v3, com a v4 a abrir em develop. Não existe a v3.8.60."/>
+<img src="../../diagrams/readme-lts-rail.svg" width="100%" alt="A linha de versões do OmniRoute. Janela de preparação: v3.8.50 a v3.8.53 (registo, decomposição, modo sem interface) e v3.8.54 (infraestrutura de lançamento, última versão de preparação). Janela de validação, primeiro as correções, com melhorias a serem ainda integradas: v3.8.55 testes de caracterização e limites, v3.8.56 canary e linha de base de desempenho, v3.8.57 análise de segurança e conformidade, v3.8.58 execução experimental do lançamento da 3.9.0, v3.8.59 congelamento final e GO/NO-GO. Depois, v3.9.0 LTS: a linha stable/v3, com a v4 a ser aberta em develop. Não existe a v3.8.60."/>
 
-<table>
-  <tr>
-    <td align="center" width="25%"><b>412</b><br/><sub>fornecedores</sub></td>
-    <td align="center" width="25%"><b>1,614</b><br/><sub>IDs de modelos de chat únicos</sub></td>
-    <td align="center" width="25%"><b>130+</b><br/><sub>fornecedores assinalados com uma oferta gratuita</sub></td>
-    <td align="center" width="25%"><b>22</b><br/><sub>estratégias públicas de encaminhamento</sub></td>
-  </tr>
-  <tr>
-    <td colspan="4" align="center"><sub>Contagens de chats medidas em v3.8.55 (5 de dezembro de 2026): 1,614 IDs em 3,335 pares de fornecedor/modelo. A etiqueta de oferta gratuita segue a auditoria do catálogo abaixo.</sub></td>
-  </tr>
-</table>
+<p align="center"><b><a href="../../../ROADMAP.md">Roteiro</a></b> · <a href="../../ops/RELEASE_STRATEGY.md">Estratégia de lançamento</a> · <a href="../../ops/LTS_GO_NO_GO.md">Lista de verificação GO/NO-GO do LTS</a> · <a href="SECURITY.md#lts-support-window-v39x">Janela de suporte do LTS</a></p>
 
-Os totais de fornecedores e modelos para v3.8.55 a v3.8.59 são medidos quando cada lançamento é publicado. Não existem objetivos.
+<br/>
 
-<p align="center"><b><a href="ROADMAP.md">Roteiro</a></b> · <a href="docs/ops/RELEASE_STRATEGY.md">Estratégia de lançamento</a> · <a href="docs/ops/LTS_GO_NO_GO.md">Lista de verificação GO/NO-GO do LTS</a> · <a href="SECURITY.md#lts-support-window-v39x">Janela de suporte do LTS</a></p>
+<a id="first-run"></a>
+
+<a id="install-connect-a-provider-then-route-through-one-endpoint"></a>
+
+## Instalar, ligar um fornecedor e encaminhar através de um endpoint
+
+<img src="../../diagrams/works-zero-config.svg" width="100%" alt="Quatro passos para utilizar o OmniRoute. Instale com npm install -g omniroute, execute omniroute, ligue um fornecedor e crie uma chave de API no painel de controlo e, em seguida, chame http://localhost:20128/v1 com o modelo auto."/>
+
+```bash
+# Depois de ligar um fornecedor, crie a sua chave do OmniRoute em Painel de controlo → Chaves de API:
+curl http://localhost:20128/v1/chat/completions \
+  -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
+```
+
+<sub>`auto` necessita de uma rota elegível. Uma instalação nova pode não ter destinos elegíveis sem chave, e um fornecedor sem chave pode rejeitar clientes de terceiros. Os fornecedores marcados com `tos: avoid`, incluindo o Kiro, são excluídos do encaminhamento automático por predefinição; ligar uma conta não substitui essa definição. Consulte o [Guia dos níveis gratuitos](docs/getting-started/FREE-TIERS-GUIDE.md) antes de escolher um fornecedor.</sub>
+
+<sub>Scripts de início rápido prontos a copiar e colar para **Python, Node.js, PHP e cURL**: [`examples/quickstart/`](../../../examples/quickstart/). Versão passo a passo: [Início rápido](#quick-start).</sub>
+
+<br/>
+
+<br/>
+
+<a id="the-promise"></a>
+
+# A promessa
+
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="A Promessa — Um endpoint e 541 provedores. O fallback automático mantém o encaminhamento enquanto estiver disponível outro destino saudável. Seis pilares: fallback resiliente entre 541 provedores · até 95% de poupança de tokens em cargas de trabalho elegíveis · $0 para começar com mais de 140 provedores com uma oferta gratuita e 59 provedores recorrentes/sem chave gratuitos para sempre · 39 integrações de CLI/agentes através de uma única configuração · compatibilidade com OpenAI, Claude, Gemini e Responses API em /v1 · controlos de produção, incluindo disjuntores, stealth de TLS, MCP com 129 ferramentas, A2A, memória, guardrails, avaliações e mais de 65 000 declarações de testes estáticos em mais de 9500 ficheiros de testes acompanhados."/>
+
+<br/>
+<br/>
+
+<a id="why-omniroute"></a>
+
+# Porquê o OmniRoute?
+
+<img src="../../diagrams/why-pain-fix.svg" width="100%" alt="Porquê o OmniRoute — deixe de gerir 10 painéis de controlo, chaves de API inativas e faturas inesperadas. Dez problemas diários e respetivas soluções: quota a expirar sem ser utilizada → maximize as subscrições; limites de taxa a meio da programação → fallback automático em 4 níveis (Subscrição → API → Económico → Gratuito); resultados de ferramentas a consumir tokens → compressão RTK + Caveman (15–95%); APIs dispendiosas → encaminhamento otimizado para o custo que tenta primeiro preços mais baixos por token de entrada; cada ferramenta com a sua própria configuração → um endpoint, um painel de controlo; IA bloqueada → proxy em 3 níveis + TLS stealth; chaves inativas → resiliência em 3 camadas (disjuntores, arrefecimento de chaves, bloqueio de modelos); equipa a partilhar uma subscrição → grupos de chaves com quotas de partilha justa; prompts a passar pela cloud de outra pessoa → abordagem local-first com chaves encriptadas com AES-256-GCM; falta de visibilidade sobre os gastos → análise em tempo real (utilização, quota, poupanças, latência p95)."/>
+
+<div align="center">
+
+<img src="../../diagrams/tier-cascade.svg" width="100%" alt="Fluxo de pedidos do OmniRoute: o seu IDE ou CLI (Claude Code, Cursor, Cline…) chama um único endpoint local (http://localhost:20128/v1); o Smart Router do OmniRoute (compressão RTK + Caveman, 22 estratégias de encaminhamento, disjuntores, TLS stealth, MCP, A2A, guardrails) pode fazer fallback entre 4 níveis de fornecedores enquanto existir um destino elegível e saudável — Nível 1 Subscrição, Nível 2 Chave de API, Nível 3 Económico e Nível 4 Gratuito."/>
+
+</div>
 
 <br/>
 
 ## Disponível
-
-<div align="center">
-
-[![versão npm](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
-[![transferências npm por mês](https://img.shields.io/npm/dm/omniroute?label=npm%2Fmonth&logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
-[![versão mais recente](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases/latest)
-[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
-[![transferências do Docker](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
-[![transferências de ativos de lançamento](https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?style=flat&label=release%20asset%20downloads&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases)
-[![Licença: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c)](LICENSE)
-
-</div>
 
 Todas as secções deste README, agrupadas pelo que pretende fazer.
 
@@ -131,202 +251,9 @@ Todas as secções deste README, agrupadas pelo que pretende fazer.
 | **Suporte e créditos**         | [Apoiar o OmniRoute](#support-omniroute) · [Patrocinadores](#sponsors) · [Amigos do código aberto](#supported-by-our-open-source-friends) · [Licença](#license)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | **Agradecimentos**             | [Visão geral](#acknowledgments) · [Linhas de origem e gateway](#lineage--gateway) · [Motores de compressão](#context--token-compression--engines) · [Formatos compactos, investigação de tokens e ferramentas cientes do código](#compact-formats-token-research--code-aware-tooling) · [Memória e RAG](#memory--rag) · [Inspeção de tráfego, MITM e proxy transparente](#traffic-inspection-mitm--transparent-proxy) · [Dados de modelos, observabilidade e UI](#model-data-observability--ui) · [Segurança](#security) · [Ferramentas complementares](#complementary-tools)                                                                                                                                                                                                                                                                                                                                                                                                         |
 
-<a id="languages"></a>
-
-<div align="center">
-  <b>🌐 Em 67 idiomas</b>
-  <br/><br/>
-  <a href="README.md"><img src="docs/assets/flags/us.svg" width="30" alt="Inglês (en)" title="Inglês (en)"></a>
-  <a href="docs/i18n/pt-BR/README.md"><img src="docs/assets/flags/br.svg" width="30" alt="Português — Brasil (pt-BR)" title="Português — Brasil (pt-BR)"></a>
-  <a href="docs/i18n/pt/README.md"><img src="docs/assets/flags/pt.svg" width="30" alt="Português (pt)" title="Português (pt)"></a>
-  <a href="docs/i18n/es/README.md"><img src="docs/assets/flags/es.svg" width="30" alt="Español (es)" title="Español (es)"></a>
-  <a href="docs/i18n/fr/README.md"><img src="docs/assets/flags/fr.svg" width="30" alt="Français (fr)" title="Français (fr)"></a>
-  <a href="docs/i18n/it/README.md"><img src="docs/assets/flags/it.svg" width="30" alt="Italiano (it)" title="Italiano (it)"></a>
-  <a href="docs/i18n/de/README.md"><img src="docs/assets/flags/de.svg" width="30" alt="Deutsch (de)" title="Deutsch (de)"></a>
-  <a href="docs/i18n/nl/README.md"><img src="docs/assets/flags/nl.svg" width="30" alt="Nederlands (nl)" title="Nederlands (nl)"></a>
-  <a href="docs/i18n/ru/README.md"><img src="docs/assets/flags/ru.svg" width="30" alt="Русский (ru)" title="Русский (ru)"></a>
-  <a href="docs/i18n/uk-UA/README.md"><img src="docs/assets/flags/ua.svg" width="30" alt="Українська (uk-UA)" title="Українська (uk-UA)"></a>
-  <a href="docs/i18n/pl/README.md"><img src="docs/assets/flags/pl.svg" width="30" alt="Polski (pl)" title="Polski (pl)"></a>
-  <a href="docs/i18n/cs/README.md"><img src="docs/assets/flags/cz.svg" width="30" alt="Čeština (cs)" title="Čeština (cs)"></a>
-  <a href="docs/i18n/sk/README.md"><img src="docs/assets/flags/sk.svg" width="30" alt="Slovenčina (sk)" title="Slovenčina (sk)"></a>
-  <a href="docs/i18n/ro/README.md"><img src="docs/assets/flags/ro.svg" width="30" alt="Română (ro)" title="Română (ro)"></a>
-  <a href="docs/i18n/hu/README.md"><img src="docs/assets/flags/hu.svg" width="30" alt="Magyar (hu)" title="Magyar (hu)"></a>
-  <a href="docs/i18n/bg/README.md"><img src="docs/assets/flags/bg.svg" width="30" alt="Български (bg)" title="Български (bg)"></a>
-  <a href="docs/i18n/da/README.md"><img src="docs/assets/flags/dk.svg" width="30" alt="Dansk (da)" title="Dansk (da)"></a>
-  <a href="docs/i18n/fi/README.md"><img src="docs/assets/flags/fi.svg" width="30" alt="Suomi (fi)" title="Suomi (fi)"></a>
-  <a href="docs/i18n/no/README.md"><img src="docs/assets/flags/no.svg" width="30" alt="Norsk (no)" title="Norsk (no)"></a>
-  <a href="docs/i18n/sv/README.md"><img src="docs/assets/flags/se.svg" width="30" alt="Svenska (sv)" title="Svenska (sv)"></a>
-  <a href="docs/i18n/zh-CN/README.md"><img src="docs/assets/flags/cn.svg" width="30" alt="中文 — 简体 (zh-CN)" title="中文 — 简体 (zh-CN)"></a>
-  <a href="docs/i18n/zh-TW/README.md"><img src="docs/assets/flags/tw.svg" width="30" alt="中文 — 繁體 (zh-TW)" title="中文 — 繁體 (zh-TW)"></a>
-  <a href="docs/i18n/ja/README.md"><img src="docs/assets/flags/jp.svg" width="30" alt="日本語 (ja)" title="日本語 (ja)"></a>
-  <a href="docs/i18n/ko/README.md"><img src="docs/assets/flags/kr.svg" width="30" alt="한국어 (ko)" title="한국어 (ko)"></a>
-  <a href="docs/i18n/th/README.md"><img src="docs/assets/flags/th.svg" width="30" alt="ไทย (th)" title="ไทย (th)"></a>
-  <a href="docs/i18n/vi/README.md"><img src="docs/assets/flags/vn.svg" width="30" alt="Tiếng Việt (vi)" title="Tiếng Việt (vi)"></a>
-  <a href="docs/i18n/id/README.md"><img src="docs/assets/flags/id.svg" width="30" alt="Bahasa Indonesia (id)" title="Bahasa Indonesia (id)"></a>
-  <a href="docs/i18n/ms/README.md"><img src="docs/assets/flags/my.svg" width="30" alt="Bahasa Melayu (ms)" title="Bahasa Melayu (ms)"></a>
-  <a href="docs/i18n/phi/README.md"><img src="docs/assets/flags/ph.svg" width="30" alt="Filipino (phi)" title="Filipino (phi)"></a>
-  <a href="docs/i18n/hi/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="हिन्दी (hi)" title="हिन्दी (hi)"></a>
-  <a href="docs/i18n/gu/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ગુજરાતી (gu)" title="ગુજરાતી (gu)"></a>
-  <a href="docs/i18n/mr/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="मराठी (mr)" title="मराठी (mr)"></a>
-  <a href="docs/i18n/ta/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="தமிழ் (ta)" title="தமிழ் (ta)"></a>
-  <a href="docs/i18n/te/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="తెలుగు (te)" title="తెలుగు (te)"></a>
-  <a href="docs/i18n/bn/README.md"><img src="docs/assets/flags/bd.svg" width="30" alt="বাংলা (bn)" title="বাংলা (bn)"></a>
-  <a href="docs/i18n/ur/README.md"><img src="docs/assets/flags/pk.svg" width="30" alt="اردو (ur)" title="اردو (ur)"></a>
-  <a href="docs/i18n/fa/README.md"><img src="docs/assets/flags/ir.svg" width="30" alt="فارسی (fa)" title="فارسی (fa)"></a>
-  <a href="docs/i18n/ar/README.md"><img src="docs/assets/flags/sa.svg" width="30" alt="العربية (ar)" title="العربية (ar)"></a>
-  <a href="docs/i18n/he/README.md"><img src="docs/assets/flags/il.svg" width="30" alt="עברית (he)" title="עברית (he)"></a>
-  <a href="docs/i18n/tr/README.md"><img src="docs/assets/flags/tr.svg" width="30" alt="Türkçe (tr)" title="Türkçe (tr)"></a>
-  <a href="docs/i18n/az/README.md"><img src="docs/assets/flags/az.svg" width="30" alt="Azərbaycan (az)" title="Azərbaycan (az)"></a>
-  <a href="docs/i18n/sw/README.md"><img src="docs/assets/flags/tz.svg" width="30" alt="Kiswahili (sw)" title="Kiswahili (sw)"></a>
-  <a href="docs/i18n/el/README.md"><img src="docs/assets/flags/gr.svg" width="30" alt="Ελληνικά (el)" title="Ελληνικά (el)"></a>
-  <a href="docs/i18n/hr/README.md"><img src="docs/assets/flags/hr.svg" width="30" alt="Hrvatski (hr)" title="Hrvatski (hr)"></a>
-  <a href="docs/i18n/sr/README.md"><img src="docs/assets/flags/rs.svg" width="30" alt="Српски (sr)" title="Српски (sr)"></a>
-  <a href="docs/i18n/lt/README.md"><img src="docs/assets/flags/lt.svg" width="30" alt="Lietuvių (lt)" title="Lietuvių (lt)"></a>
-  <a href="docs/i18n/et/README.md"><img src="docs/assets/flags/ee.svg" width="30" alt="Eesti (et)" title="Eesti (et)"></a>
-  <a href="docs/i18n/lv/README.md"><img src="docs/assets/flags/lv.svg" width="30" alt="Latviešu (lv)" title="Latviešu (lv)"></a>
-  <a href="docs/i18n/sl/README.md"><img src="docs/assets/flags/si.svg" width="30" alt="Slovenščina (sl)" title="Slovenščina (sl)"></a>
-  <a href="docs/i18n/mt/README.md"><img src="docs/assets/flags/mt.svg" width="30" alt="Malti (mt)" title="Malti (mt)"></a>
-  <a href="docs/i18n/ga/README.md"><img src="docs/assets/flags/ie.svg" width="30" alt="Gaeilge (ga)" title="Gaeilge (ga)"></a>
-  <a href="docs/i18n/kn/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ಕನ್ನಡ (kn)" title="ಕನ್ನಡ (kn)"></a>
-  <a href="docs/i18n/ml/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="മലയാളം (ml)" title="മലയാളം (ml)"></a>
-  <a href="docs/i18n/or/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ଓଡ଼ିଆ (or)" title="ଓଡ଼ିଆ (or)"></a>
-  <a href="docs/i18n/pa/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ਪੰਜਾਬੀ (pa)" title="ਪੰਜਾਬੀ (pa)"></a>
-  <a href="docs/i18n/ne/README.md"><img src="docs/assets/flags/np.svg" width="30" alt="नेपाली (ne)" title="नेपाली (ne)"></a>
-  <a href="docs/i18n/si/README.md"><img src="docs/assets/flags/lk.svg" width="30" alt="සිංහල (si)" title="සිංහල (si)"></a>
-  <a href="docs/i18n/my/README.md"><img src="docs/assets/flags/mm.svg" width="30" alt="မြန်မာ (my)" title="မြန်မာ (my)"></a>
-  <a href="docs/i18n/km/README.md"><img src="docs/assets/flags/kh.svg" width="30" alt="ខ្មែរ (km)" title="ខ្មែរ (km)"></a>
-  <a href="docs/i18n/ha/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Hausa (ha)" title="Hausa (ha)"></a>
-  <a href="docs/i18n/yo/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Yorùbá (yo)" title="Yorùbá (yo)"></a>
-  <a href="docs/i18n/ig/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Igbo (ig)" title="Igbo (ig)"></a>
-  <a href="docs/i18n/am/README.md"><img src="docs/assets/flags/et.svg" width="30" alt="አማርኛ (am)" title="አማርኛ (am)"></a>
-  <a href="docs/i18n/uz/README.md"><img src="docs/assets/flags/uz.svg" width="30" alt="Oʻzbekcha (uz)" title="Oʻzbekcha (uz)"></a>
-  <a href="docs/i18n/ka/README.md"><img src="docs/assets/flags/ge.svg" width="30" alt="ქართული (ka)" title="ქართული (ka)"></a>
-  <a href="docs/i18n/hy/README.md"><img src="docs/assets/flags/am.svg" width="30" alt="Հայերեն (hy)" title="Հայերեն (hy)"></a>
-  <a href="docs/i18n/bs/README.md"><img src="docs/assets/flags/ba.svg" width="30" alt="Bosanski (bs)" title="Bosanski (bs)"></a>
-</div>
-
-<br/>
 <br/>
 
-<a id="first-run"></a>
-
-## Instalar, ligar um fornecedor e encaminhar através de um endpoint
-
-<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Quatro passos para utilizar o OmniRoute. Instale com npm install -g omniroute, execute omniroute, ligue um fornecedor e crie uma chave de API no painel de controlo e, em seguida, chame http://localhost:20128/v1 com o modelo auto."/>
-
-```bash
-# Depois de ligar um fornecedor, crie a sua chave do OmniRoute em Painel de controlo → Chaves de API:
-curl http://localhost:20128/v1/chat/completions \
-  -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
-```
-
-<sub>`auto` necessita de uma rota elegível. Uma instalação nova pode não ter destinos elegíveis sem chave, e um fornecedor sem chave pode rejeitar clientes de terceiros. Os fornecedores marcados com `tos: avoid`, incluindo o Kiro, são excluídos do encaminhamento automático por predefinição; ligar uma conta não substitui essa definição. Consulte o [Guia dos níveis gratuitos](docs/getting-started/FREE-TIERS-GUIDE.md) antes de escolher um fornecedor.</sub>
-
-<sub>Scripts de início rápido prontos a copiar e colar para **Python, Node.js, PHP e cURL**: [`examples/quickstart/`](examples/quickstart/). Versão passo a passo: [Início rápido](#quick-start).</sub>
-
-<br/>
-
-<br/>
-
-# A promessa
-
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="A promessa — Um endpoint e 412 fornecedores. O fallback automático mantém o encaminhamento enquanto existir outro destino saudável disponível. Seis pilares: fallback resiliente entre 412 fornecedores · até 95% de poupança em tokens em cargas de trabalho elegíveis · 0 $ para começar, com mais de 130 fornecedores com uma oferta gratuita e 40 fornecedores gratuitos para sempre, recorrentes/sem chave · 39 integrações de CLI/agentes através de uma única configuração · compatibilidade com as APIs OpenAI, Claude, Gemini e Responses em /v1 · controlos de produção, incluindo disjuntores, TLS stealth, 110 ferramentas MCP, A2A, memória, guardrails, avaliações e mais de 65 000 declarações de testes estáticos em mais de 9500 ficheiros de testes monitorizados."/>
-
-<br/>
-<br/>
-
-# Porquê o OmniRoute?
-
-<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Porquê o OmniRoute — deixe de gerir 10 painéis de controlo, chaves de API inativas e faturas inesperadas. Dez problemas diários e respetivas soluções: quota a expirar sem ser utilizada → maximize as subscrições; limites de taxa a meio da programação → fallback automático em 4 níveis (Subscrição → API → Económico → Gratuito); resultados de ferramentas a consumir tokens → compressão RTK + Caveman (15–95%); APIs dispendiosas → encaminhamento otimizado para o custo que tenta primeiro preços mais baixos por token de entrada; cada ferramenta com a sua própria configuração → um endpoint, um painel de controlo; IA bloqueada → proxy em 3 níveis + TLS stealth; chaves inativas → resiliência em 3 camadas (disjuntores, arrefecimento de chaves, bloqueio de modelos); equipa a partilhar uma subscrição → grupos de chaves com quotas de partilha justa; prompts a passar pela cloud de outra pessoa → abordagem local-first com chaves encriptadas com AES-256-GCM; falta de visibilidade sobre os gastos → análise em tempo real (utilização, quota, poupanças, latência p95)."/>
-
-<div align="center">
-
-<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="Fluxo de pedidos do OmniRoute: o seu IDE ou CLI (Claude Code, Cursor, Cline…) chama um único endpoint local (http://localhost:20128/v1); o Smart Router do OmniRoute (compressão RTK + Caveman, 22 estratégias de encaminhamento, disjuntores, TLS stealth, MCP, A2A, guardrails) pode fazer fallback entre 4 níveis de fornecedores enquanto existir um destino elegível e saudável — Nível 1 Subscrição, Nível 2 Chave de API, Nível 3 Económico e Nível 4 Gratuito."/>
-
-</div>
-
-<br/>
-
-<div align="center">
-
-## Apoiado pelos nossos Amigos do Open Source
-
-</div>
-
-<p align="center">
-  <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
-    <img src="public/sponsors/kimi-k3-banner.png" width="100%" alt="Kimi K3 — Inteligência de Fronteira Aberta · 2.8T parâmetros · contexto de 1M tokens"/>
-  </a>
-</p>
-
-> **Quer juntar-se como Amigo do Open Source?** Estas são as empresas que apoiam o open source e ajudam a manter o OmniRoute em movimento — e dizemos publicamente para onde vai cada token que nos oferecem. Contacte-nos: [diegosouza.pw@outlook.com](mailto:diegosouza.pw@outlook.com)
-
-<table>
-  <tr>
-    <td align="center" width="150">
-      <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="public/providers/kimi-logomark-dark.svg">
-          <img src="public/providers/kimi-logomark-light.svg" width="64" alt="Kimi (Moonshot AI)"/>
-        </picture>
-      </a>
-      <br/><b>Kimi</b><br/><sub>Moonshot AI</sub><br/><br/>
-      <img src="https://img.shields.io/badge/Founding_Friend-1783FF?style=flat-square" alt="Amigo fundador do Open Source"/>
-    </td>
-    <td>
-      Obrigado à <b>Kimi (Moonshot AI)</b>, o nosso Amigo fundador do Open Source, por apoiar este projeto! A Kimi é o laboratório de IA por detrás das famílias de modelos K2 e K3 com pesos abertos — a <b>Kimi K3</b> disponibiliza uma janela de contexto de 1M tokens, visão nativa e programação ao nível da fronteira por uma fracção do preço dos modelos fechados, e funciona imediatamente com Claude Code, Codex e todas as ferramentas de programação disponibilizadas pelo OmniRoute.
-      <br/><br/>
-      <b>O que o apoio da Kimi permite:</b> Os créditos da API da Kimi suportam o pipeline de lançamentos validado por IA do OmniRoute — a etapa de <i>validação do merge com tecnologia Kimi K3</i>, que analisa cada pull request antes de este ser disponibilizado — além do desenvolvimento diário de funcionalidades. O suporte de primeira classe da Kimi está disponível em ambas as opções: a <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">API da Kimi</a> directa (<code>kimi-k3</code>) e o <a href="https://www.kimi.ai/code?aff=omniroute">plano de programação Kimi Code</a> (OAuth e chave de API). O OmniRoute é também o primeiro projecto brasileiro de open source no programa de apoio da Kimi. <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute"><b>Obtenha uma chave de API da Kimi com 15% de créditos adicionais →</b></a>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="150">
-      <a href="https://cheaperinference.com/?utm_source=omniroute">
-        <img src="./public/providers/cli-generic.svg" width="64" alt="Cheaper Inference"/>
-      </a>
-      <br/><b>Cheaper Inference</b><br/><sub>cheaperinference.com</sub><br/><br/>
-      <img src="https://img.shields.io/badge/Open_Source_Friend-31f889?style=flat-square&labelColor=04170d" alt="Amigo do Open Source"/>
-    </td>
-    <td>
-      Obrigado à <b>Cheaper Inference</b>, um Amigo do Open Source do OmniRoute, por apoiar este projecto! A Cheaper Inference é um gateway ordenado por custo que revende 42 modelos de fronteira — Claude, GPT-5.x, Gemini, Kimi K3, GLM, DeepSeek, Grok e MiniMax — através de um único endpoint compatível com OpenAI, encaminhando cada pedido para o fornecedor elegível mais barato sem nunca cobrar acima do preço de tabela do criador do modelo.
-      <br/><br/>
-      <b>Suporte de primeira classe no OmniRoute:</b> Chat Completions, o endpoint nativo <code>/v1/responses</code>, visão, chamadas de ferramentas e 3 modelos de imagem (<code>grok-imagine</code>, <code>nano-banana-pro</code>, <code>nano-banana-2</code>, acessíveis como <code>cheaperinference/&lt;model&gt;</code>). <a href="https://cheaperinference.com/?utm_source=omniroute"><b>Obtenha uma chave de API →</b></a>
-    </td>
-  </tr>
-</table>
-
-<sub>Os links identificados com <code>aff=omniroute</code> são links de parceiros. Financiam o projecto sem custos adicionais para si.</sub>
-
-<br/>
-
-<details open>
-<summary><sub><b>🎟️ Promoções de afiliados</b> — cupões de registo gratuitos de fornecedores que não nos patrocinam (clique para expandir)</sub></summary>
-
-<sub><i>Esta secção destina-se apenas a códigos de referência/cupões. As parcerias patrocinadas encontram-se em <b>🤝 Apoiado pelos nossos Amigos do Open Source</b>, acima. O OmniRoute não tem qualquer patrocínio ou parceria com os fornecedores aqui listados — estes são cupões públicos que qualquer pessoa pode utilizar.</i></sub>
-
-<table>
-  <tr>
-    <td align="center" width="120">
-      <a href="https://agentrouter.org/register?aff=70LM">
-        <img src="./public/providers/cli-generic.svg" width="32" alt="AgentRouter"/>
-      </a>
-      <br/><sub><b>AgentRouter</b></sub><br/><sub>agentrouter.org</sub>
-    </td>
-    <td>
-      <sub><b><a href="https://agentrouter.org/register?aff=70LM">AgentRouter</a></b> — Link de referência (site oficial: <a href="https://agentrouter.org">agentrouter.org</a>) · <b>crédito diário de $25 por check-in</b>, e os registos com um código de convite recebem mais $50 (verificado em 2026-11-28; servidor gratuito, espere uma latência mais elevada — ideal para testes, não para produção). Suporte de primeira classe no OmniRoute desde a <b>v3.8.50</b>: Chat Completions, o formato de comunicação compatível com Anthropic e o caminho compatível com OpenAI. A sua lista pública de modelos mostra actualmente <code>gpt-6.1-sol</code> e <code>gpt-5.6-sol</code>. <b><a href="https://agentrouter.org/register?aff=70LM">Registe-se →</a></b></sub>
-      <br/><br/>
-      <sub>⚠️ <i>Link de afiliado — o OmniRoute não tem qualquer patrocínio ou parceria com este fornecedor.</i></sub>
-    </td>
-  </tr>
-</table>
-
-<sub>Conhece outro fornecedor com um cupão de registo gratuito generoso que beneficie os utilizadores do OmniRoute? Abra uma issue e adicioná-lo-emos aqui.</sub>
-
-</details>
-
-<br/>
+<a id="combos-the-flagship"></a>
 
 ## Combos: o destaque
 
@@ -334,6 +261,8 @@ curl http://localhost:20128/v1/chat/completions \
 2. **Guarde um combo para ter mais controlo.** Escolha um nome, uma lista de destinos e uma estratégia; em seguida, use esse nome como modelo. A estratégia define qual é o primeiro destino e como os restantes são experimentados.
 
 Um combo encaminha pedidos entre modelos automaticamente. Quando a quota se esgota, ocorre uma falha do fornecedor ou o modelo fica bloqueado, tenta o próximo destino elegível e saudável.
+
+<a id="zero-config-just-use-auto"></a>
 
 ### Configuração zero: basta usar `auto`
 
@@ -401,17 +330,19 @@ As estratégias de quota utilizam dados em tempo real quando os fornecedores os 
 
 O avaliador de 16 fatores utiliza a quota, o estado de funcionamento, o custo, a latência, a adequação à tarefa, a estabilidade, a prioridade do nível, a afinidade do nível, a correspondência de especificidade, a afinidade de contexto, a afinidade de cache, a disponibilidade da sessão, a afinidade da janela de reposição, a densidade de ligações, a qualidade e a fiabilidade. Os pesos variam consoante o perfil. A afinidade de cache, a afinidade da janela de reposição e a fiabilidade têm peso zero por predefinição. [Fatores de avaliação](./docs/routing/AUTO-COMBO.md#how-it-works-persisted-auto-combos)
 
-<img src="./docs/diagrams/strategies-grid.svg" width="100%" alt="Grelha animada que mostra como todas as 22 estratégias públicas de encaminhamento de combos do OmniRoute selecionam, ordenam ou encadeiam destinos."/>
+<img src="../../diagrams/strategies-grid.svg" width="100%" alt="Grelha animada que mostra como todas as 22 estratégias públicas de encaminhamento de combos do OmniRoute selecionam, ordenam ou encadeiam destinos."/>
 
 Numa combinação guardada com `strategy: "auto"`, `config.routerStrategy` seleciona `rules`, `score`, `cost` (`eco`), `latency` (`fast`), `sla-aware` (`sla`), `lkgp`, `nadir` ou `decision`. [Estratégias de encaminhamento automático](./docs/routing/AUTO-COMBO.md#auto-router-strategies)
 
-<img src="./docs/diagrams/auto-router-strategies.svg" width="100%" alt="Oito estratégias de encaminhamento automático com exemplos de escolhas e aliases agrupados. Nadir e decision recorrem a rules quando os respetivos decisores não estão disponíveis."/>
+<img src="../../diagrams/auto-router-strategies.svg" width="100%" alt="Oito estratégias de encaminhamento automático com exemplos de escolhas e aliases agrupados. Nadir e decision recorrem a rules quando os respetivos decisores não estão disponíveis."/>
+
+<a id="resilience-is-built-in-3-independent-layers"></a>
 
 ### A resiliência está integrada: 3 camadas independentes
 
 As falhas são tratadas em três âmbitos, para que um modelo com problemas não afete a respetiva conta e uma conta com problemas não afete o respetivo fornecedor.
 
-<img src="./docs/diagrams/resilience-layers.svg" width="100%" alt="Resiliência do OmniRoute: 3 camadas independentes de autorrecuperação, com a camada certa para a falha certa. Camada 1, disjuntor do fornecedor (fornecedor inteiro): dispara apenas com 408/500/502/503/504, abre após 8 falhas para fornecedores OAuth ou 12 para fornecedores com chave de API, reinicia após 60 s ou 30 s para uma sondagem HALF-OPEN, recuperação preguiçosa; enquanto estiver OPEN, a combinação reencaminha para o fornecedor seguinte. Camada 2, período de arrefecimento da ligação (uma chave ou conta): base de 5 s para OAuth ou 3 s para chave de API, recuo exponencial com proteção contra a sobrecarga simultânea, uma operação bem-sucedida limpa o estado de erro; uma chave em arrefecimento é ignorada enquanto as chaves irmãs continuam a servir. Camada 3, bloqueio do modelo (um modelo): os erros 429, 404 ou as recusas de acesso bloqueiam apenas esse modelo por ligação, nunca a ligação inteira. Os estados terminais (banido, expirado, créditos esgotados) aguardam intervenção do operador; não são períodos de arrefecimento."/>
+<img src="../../diagrams/resilience-layers.svg" width="100%" alt="Resiliência do OmniRoute: 3 camadas independentes de autorrecuperação, com a camada certa para a falha certa. Camada 1, disjuntor do fornecedor (fornecedor inteiro): dispara apenas com 408/500/502/503/504, abre após 8 falhas para fornecedores OAuth ou 12 para fornecedores com chave de API, reinicia após 60 s ou 30 s para uma sondagem HALF-OPEN, recuperação preguiçosa; enquanto estiver OPEN, a combinação reencaminha para o fornecedor seguinte. Camada 2, período de arrefecimento da ligação (uma chave ou conta): base de 5 s para OAuth ou 3 s para chave de API, recuo exponencial com proteção contra a sobrecarga simultânea, uma operação bem-sucedida limpa o estado de erro; uma chave em arrefecimento é ignorada enquanto as chaves irmãs continuam a servir. Camada 3, bloqueio do modelo (um modelo): os erros 429, 404 ou as recusas de acesso bloqueiam apenas esse modelo por ligação, nunca a ligação inteira. Os estados terminais (banido, expirado, créditos esgotados) aguardam intervenção do operador; não são períodos de arrefecimento."/>
 
 #### Se um fornecedor inteiro estiver indisponível
 
@@ -431,16 +362,101 @@ As ligações banidas, expiradas e sem créditos são estados terminais, não pe
 
 <br/>
 
+<a id="what-sets-omniroute-apart"></a>
+
 ## O que distingue o OmniRoute
 
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="O que distingue o OmniRoute — um instantâneo datado de funcionalidades comparado com 9router, OpenRouter, CLIProxyAPI e LiteLLM em 13 capacidades. OmniRoute: 412 fornecedores, mais de 130 fornecedores com uma oferta gratuita, 22 estratégias de encaminhamento, compressão de tokens com 13 motores, servidor MCP integrado com 110 ferramentas, protocolo de agentes A2A, memória persistente, guardrails, agentes na nuvem, furtividade de impressão digital TLS, Desktop/Termux/PWA e 67 localidades de IU i18n. O OmniRoute está licenciado ao abrigo da MIT e pode ser auto-hospedado. As capacidades e contagens dos concorrentes podem mudar; consulte a metodologia associada."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="O que distingue o OmniRoute — Um instantâneo datado de funcionalidades, comparando-o com 9router, OpenRouter, CLIProxyAPI e LiteLLM em 13 capacidades. OmniRoute: 541 provedores, mais de 140 provedores com uma oferta gratuita, 22 estratégias de encaminhamento, compressão de tokens com 13 motores, servidor MCP integrado com 129 ferramentas, protocolo de agentes A2A, memória persistente, guardrails, agentes na cloud, stealth de impressões digitais TLS, Desktop/Termux/PWA e 67 localidades de UI i18n. O OmniRoute é licenciado ao abrigo da MIT e pode ser autoalojado. As capacidades e contagens dos concorrentes podem mudar; consulte a metodologia associada."/>
 
 <sub>📊 Metodologia completa e detalhes por funcionalidade comparados com 9router, OpenRouter, CLIProxyAPI e LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
 <br/>
 
+<div align="center">
+
+<a id="supported-by-our-open-source-friends"></a>
+
+## Apoiado pelos nossos Amigos do Open Source
+
+</div>
+
+<p align="center">
+  <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
+    <img src="../../../public/sponsors/kimi-k3-banner.png" width="100%" alt="Kimi K3 — Inteligência de Fronteira Aberta · 2.8T parâmetros · contexto de 1M tokens"/>
+  </a>
+</p>
+
+> **Quer juntar-se como Amigo do Open Source?** Estas são as empresas que apoiam o open source e ajudam a manter o OmniRoute em movimento — e dizemos publicamente para onde vai cada token que nos oferecem. Contacte-nos: [diegosouza.pw@outlook.com](mailto:diegosouza.pw@outlook.com)
+
+<table>
+  <tr>
+    <td align="center" width="150">
+      <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="../../../public/providers/kimi-logomark-dark.svg">
+          <img src="../../../public/providers/kimi-logomark-light.svg" width="64" alt="Kimi (Moonshot AI)"/>
+        </picture>
+      </a>
+      <br/><b>Kimi</b><br/><sub>Moonshot AI</sub><br/><br/>
+      <img src="https://img.shields.io/badge/Founding_Friend-1783FF?style=flat-square" alt="Amigo fundador do Open Source"/>
+    </td>
+    <td>
+      Obrigado à <b>Kimi (Moonshot AI)</b>, o nosso Amigo fundador do Open Source, por apoiar este projeto! A Kimi é o laboratório de IA por detrás das famílias de modelos K2 e K3 com pesos abertos — a <b>Kimi K3</b> disponibiliza uma janela de contexto de 1M tokens, visão nativa e programação ao nível da fronteira por uma fracção do preço dos modelos fechados, e funciona imediatamente com Claude Code, Codex e todas as ferramentas de programação disponibilizadas pelo OmniRoute.
+      <br/><br/>
+      <b>O que o apoio da Kimi permite:</b> Os créditos da API da Kimi suportam o pipeline de lançamentos validado por IA do OmniRoute — a etapa de <i>validação do merge com tecnologia Kimi K3</i>, que analisa cada pull request antes de este ser disponibilizado — além do desenvolvimento diário de funcionalidades. O suporte de primeira classe da Kimi está disponível em ambas as opções: a <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">API da Kimi</a> directa (<code>kimi-k3</code>) e o <a href="https://www.kimi.ai/code?aff=omniroute">plano de programação Kimi Code</a> (OAuth e chave de API). O OmniRoute é também o primeiro projecto brasileiro de open source no programa de apoio da Kimi. <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute"><b>Obtenha uma chave de API da Kimi com 15% de créditos adicionais →</b></a>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="150">
+      <a href="https://cheaperinference.com/?utm_source=omniroute">
+        <img src="../../../public/providers/cli-generic.svg" width="64" alt="Cheaper Inference"/>
+      </a>
+      <br/><b>Cheaper Inference</b><br/><sub>cheaperinference.com</sub><br/><br/>
+      <img src="https://img.shields.io/badge/Open_Source_Friend-31f889?style=flat-square&labelColor=04170d" alt="Amigo do Open Source"/>
+    </td>
+    <td>
+      Obrigado à <b>Cheaper Inference</b>, um Amigo do Open Source do OmniRoute, por apoiar este projecto! A Cheaper Inference é um gateway ordenado por custo que revende 42 modelos de fronteira — Claude, GPT-5.x, Gemini, Kimi K3, GLM, DeepSeek, Grok e MiniMax — através de um único endpoint compatível com OpenAI, encaminhando cada pedido para o fornecedor elegível mais barato sem nunca cobrar acima do preço de tabela do criador do modelo.
+      <br/><br/>
+      <b>Suporte de primeira classe no OmniRoute:</b> Chat Completions, o endpoint nativo <code>/v1/responses</code>, visão, chamadas de ferramentas e 3 modelos de imagem (<code>grok-imagine</code>, <code>nano-banana-pro</code>, <code>nano-banana-2</code>, acessíveis como <code>cheaperinference/&lt;model&gt;</code>). <a href="https://cheaperinference.com/?utm_source=omniroute"><b>Obtenha uma chave de API →</b></a>
+    </td>
+  </tr>
+</table>
+
+<sub>Os links identificados com <code>aff=omniroute</code> são links de parceiros. Financiam o projecto sem custos adicionais para si.</sub>
+
+<br/>
+
+<details open>
+<summary><sub><b>🎟️ Promoções de afiliados</b> — cupões de registo gratuitos de fornecedores que não nos patrocinam (clique para expandir)</sub></summary>
+
+<sub><i>Esta secção destina-se apenas a códigos de referência/cupões. As parcerias patrocinadas encontram-se em <b>🤝 Apoiado pelos nossos Amigos do Open Source</b>, acima. O OmniRoute não tem qualquer patrocínio ou parceria com os fornecedores aqui listados — estes são cupões públicos que qualquer pessoa pode utilizar.</i></sub>
+
+<table>
+  <tr>
+    <td align="center" width="120">
+      <a href="https://agentrouter.org/register?aff=70LM">
+        <img src="../../../public/providers/cli-generic.svg" width="32" alt="AgentRouter"/>
+      </a>
+      <br/><sub><b>AgentRouter</b></sub><br/><sub>agentrouter.org</sub>
+    </td>
+    <td>
+      <sub><b><a href="https://agentrouter.org/register?aff=70LM">AgentRouter</a></b> — Link de referência (site oficial: <a href="https://agentrouter.org">agentrouter.org</a>) · <b>crédito diário de $25 por check-in</b>, e os registos com um código de convite recebem mais $50 (verificado em 2026-11-28; servidor gratuito, espere uma latência mais elevada — ideal para testes, não para produção). Suporte de primeira classe no OmniRoute desde a <b>v3.8.50</b>: Chat Completions, o formato de comunicação compatível com Anthropic e o caminho compatível com OpenAI. A sua lista pública de modelos mostra actualmente <code>gpt-6.1-sol</code> e <code>gpt-5.6-sol</code>. <b><a href="https://agentrouter.org/register?aff=70LM">Registe-se →</a></b></sub>
+      <br/><br/>
+      <sub>⚠️ <i>Link de afiliado — o OmniRoute não tem qualquer patrocínio ou parceria com este fornecedor.</i></sub>
+    </td>
+  </tr>
+</table>
+
+<sub>Conhece outro fornecedor com um cupão de registo gratuito generoso que beneficie os utilizadores do OmniRoute? Abra uma issue e adicioná-lo-emos aqui.</sub>
+
+</details>
+
+<br/>
+
 <a id="-support-omniroute"></a>
 <a id="support"></a>
+
+<a id="support-omniroute"></a>
 
 ## Apoie o OmniRoute
 
@@ -464,7 +480,7 @@ As empresas podem patrocinar hoje a partir de uma conta de organização do GitH
 
 ### PIX (Brasil)
 
-<img src="docs/assets/pix-qr.png" width="140" align="right" alt="Código QR do PIX do OmniRoute"/>
+<img src="../../assets/pix-qr.png" width="140" align="right" alt="Código QR do PIX do OmniRoute"/>
 
 Chave (aleatória): `5d865059-bc44-483a-962d-43ceb80126eb`
 
@@ -498,29 +514,43 @@ Encontrou um erro ou tem algum comentário? Abra uma [Discussão](https://github
 
 ## OmniRoute Radar
 
-O Radar é a cópia atualizada e assinada do catálogo do escalão gratuito acima, e é gratuito para todos. Não existe paywall nem período de espera. É opcional e apenas permite pedidos GET. O cliente OmniRoute não envia nada para o Radar: nem prompts, tráfego, configuração de fornecedores ou telemetria de utilização.
+O Radar mantém o catálogo de níveis gratuitos assinado atualizado entre lançamentos. O catálogo Radar em tempo real e o clube de ofertas são gratuitos. Em troca, pedimos uma estrela no GitHub. A sincronização é opcional. Quando está ativada, o OmniRoute descarrega os feeds assinados e o serviço de feeds vê o seu endereço IP. O OmniRoute envia o seu token GitHub uma vez para verificar a sua estrela e, em seguida, um passe com o seu ID de utilizador GitHub e nome de início de sessão em cada sincronização. Votar numa promoção envia um ID de instalação aleatório. O Radar nunca recebe prompts, respostas, tráfego de modelos, credenciais de provedores ou configuração de provedores ([o que o Radar recebe](docs/frameworks/RADAR.md#data-sync-is-a-separate-opt-in--the-privacy-promise)).
 
 Os números acima provêm do catálogo incluído nesta versão. O Radar pode apresentar dados mais recentes entre versões. Todas as semanas são adicionadas novas ofertas e promoções gratuitas. Veja o número real crescer no Radar.
 
-**[OmniRoute Radar →](docs/frameworks/RADAR.md)**
+**[Abrir a página do Radar →](https://radar.omniroute.online/)** · **[Como funciona o Radar →](docs/frameworks/RADAR.md)**
 
 <br/>
 
+<a id="whats-new"></a>
+
 ## Novidades
+
+<a id="v3856"></a>
+
+### v3.8.56 (2026-12-24)
+
+Versão mais recente. [Notas da versão](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.56).
+
+- **Regras de orçamento.** Defina limites de gastos por pessoa em grupos de chaves de API, com fundos partilhados e substituições pessoais. Nada muda até criar uma regra. [Regras de orçamento](../../guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
+- **Modelos Claude 5.6.** Claude Opus 5.6 e Claude Sonnet 5.6 estão disponíveis na Anthropic, no Claude Code, no Amazon Bedrock e no Vertex AI. Os modelos predefinidos mantêm-se inalterados. [PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
+- **Raciocínio persistente.** Ative o modo Persistent em `/v1/responses` para o Codex app-server e as ligações com chave de API da OpenAI, para que um pedido possa manter o raciocínio durante até 24 horas. Utilize streaming nesta versão. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **Oh My Pi.** Configure e inicie `omp` a partir da CLI e escolha um modelo para cada uma das suas funções no dashboard. [Integrações de CLI](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
+- **Pesquisa e OCR.** Utilize as APIs DeepSeek Search e Fetch ou envie documentos para OCR.space, LlamaParse, Datalab, Unstructured e Nutrient. [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
+- **Voz e modelos locais.** A conversão de texto em voz adiciona Azure AI Speech, Vercel AI Gateway e Ollama local. Jan, KoboldCpp, GPT4All, SGLang e TabbyAPI juntam-se como ambientes de execução de chat locais. [PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)
+- **Operações.** Um webhook identifica a conta cuja autenticação falhou. Quando o servidor tem poucos recursos, os pedidos em segundo plano são recusados antes dos pedidos interativos. [Webhooks](docs/frameworks/WEBHOOKS.md#connectionauth_failed) · [PR #22647](https://github.com/cheaper-inference/OmniRoute/pull/22647)
+
+<a id="v3855"></a>
+
+### v3.8.55 (2026-12-06)
+
+`omniroute launch` para ferramentas de programação, limites de custo e tokens por chave de API, início de sessão opcional com passkey, uma página de quota opcional para titulares de chaves, agendamentos de combinações baseados no tempo e um Radar que já não precisa de uma chave de apoiador. [Notas de versão](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.55).
 
 <a id="v3854"></a>
 
 ### v3.8.54 (2026-11-17)
 
-Versão mais recente. [Notas da versão](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.54).
-
-- **Encaminhamento de contas.** Marque as contas de combinações Auto como Preferida, Normal, Reserva ou Excluída. Ative o failover para uma conta associada quando a conta preferida demora a responder. [Auto-Combo](docs/routing/AUTO-COMBO.md#account-preferences-for-saved-auto-combos) · [PR #19259](https://github.com/cheaper-inference/OmniRoute/pull/19259)
-- **Novas estratégias de combinação.** `expiry-first` dá prioridade à quota próxima do prazo de validade. `jev` utiliza o System One para escolher um destino e as respetivas alternativas. [Auto-Combo](docs/routing/AUTO-COMBO.md)
-- **Combinações por endpoint.** Defina destinos e estratégias separados para chat, pesquisa e obtenção, embeddings, reranking, imagens, vídeo, música, OCR e áudio. [PR #18731](https://github.com/cheaper-inference/OmniRoute/pull/18731)
-- **Pipelines agênticos.** Rondas repetidas de ferramentas com resultados inalterados ou falhas consecutivas devolvem o controlo ao planeador. [PR #19318](https://github.com/cheaper-inference/OmniRoute/pull/19318)
-- **Controlos de chaves API.** Guarde políticas reutilizáveis sem segredos e defina limites de gastos móveis de cinco horas por chave. [Modelos de chaves](docs/guides/KEY-TEMPLATES.md) · [PR #18362](https://github.com/cheaper-inference/OmniRoute/pull/18362)
-- **Início de sessão em fornecedores.** Utilize Sign in with ChatGPT para a Responses API pública ou inicie sessão no Microsoft 365 Copilot com uma conta profissional ou escolar. [PR #15201](https://github.com/cheaper-inference/OmniRoute/pull/15201) · [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)
-- **Novos fornecedores.** O Replicate passa a incluir chat, juntamente com novos conectores para Cerebrium, Hetzner Inference e Grokified. [PR #19206](https://github.com/cheaper-inference/OmniRoute/pull/19206)
+Preferências de conta para combinações automáticas, as estratégias `expiry-first` e `jev`, combinações por endpoint, políticas reutilizáveis para chaves de API e início de sessão com o ChatGPT ou o Microsoft 365 Copilot. [Notas de versão](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.54).
 
 <a id="v3853"></a>
 
@@ -546,9 +576,11 @@ Encaminhamento com prioridade às subscrições, a estratégia `quota-weighted`,
 
 Modality Bridge, o catálogo Radar opcional, a delegação de frota OmniConductor e suporte para ligar a aplicação de ambiente de trabalho a um servidor em execução. [Notas da versão](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.50).
 
-Consulte [CHANGELOG.md](CHANGELOG.md) para ver todas as alterações e [ROADMAP.md](ROADMAP.md) para consultar o trabalho planeado.
+Consulte [CHANGELOG.md](CHANGELOG.md) para ver todas as alterações e [ROADMAP.md](../../../ROADMAP.md) para consultar o trabalho planeado.
 
 <br/>
+
+<a id="compatible-clis--coding-agents"></a>
 
 ## CLIs e agentes de programação compatíveis
 
@@ -560,14 +592,14 @@ O catálogo do dashboard lista **39 integrações** (28 ferramentas de programa�
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://github.com/anthropics/claude-code"><img src="./public/providers/claude.svg" width="40" height="40" alt="Claude Code"/><br/><sub><b>Claude Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/openai/codex"><img src="./public/providers/codex.svg" width="40" height="40" alt="Codex CLI"/><br/><sub><b>Codex CLI</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/gemini.svg" width="40" height="40" alt="Gemini CLI"/><br/><sub><b>Gemini CLI</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/anthropics/claude-code"><img src="../../../public/providers/claude.svg" width="40" height="40" alt="Claude Code"/><br/><sub><b>Claude Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/openai/codex"><img src="../../../public/providers/codex.svg" width="40" height="40" alt="Codex CLI"/><br/><sub><b>Codex CLI</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/gemini.svg" width="40" height="40" alt="Gemini CLI"/><br/><sub><b>Gemini CLI</b></sub></td>
     <td align="center" width="96"><a href="https://qwenlm.github.io/qwen-code-docs/en/users/configuration/model-providers/"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qwen-color.svg" width="40" height="40" alt="Qwen Code"/><br/><sub><b>Qwen Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/anomalyco/opencode"><img src="./docs/assets/cli-icons/opencode-tile.svg" width="40" height="40" alt="OpenCode"/><br/><sub><b>OpenCode</b></sub></a></td>
-    <td align="center" width="96"><a href="https://aider.chat/docs/config/options.html"><img src="./docs/assets/cli-icons/aider-tile.svg" width="40" height="40" alt="Aider"/><br/><sub><b>Aider</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/anomalyco/opencode"><img src="../../assets/cli-icons/opencode-tile.svg" width="40" height="40" alt="OpenCode"/><br/><sub><b>OpenCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://aider.chat/docs/config/options.html"><img src="../../assets/cli-icons/aider-tile.svg" width="40" height="40" alt="Aider"/><br/><sub><b>Aider</b></sub></a></td>
     <td align="center" width="96"><a href="https://block.github.io/goose/"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/goose.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/goose.svg" width="40" height="40" alt="Goose"/></picture><br/><sub><b>Goose</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/whycorporation/whycodes"><img src="./docs/assets/cli-icons/whycodes-tile.svg" width="40" height="40" alt="WhyCodes"/><br/><sub><b>WhyCodes</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/whycorporation/whycodes"><img src="../../assets/cli-icons/whycodes-tile.svg" width="40" height="40" alt="WhyCodes"/><br/><sub><b>WhyCodes</b></sub></a></td>
   </tr>
 </table>
 
@@ -579,13 +611,14 @@ omniroute run goose    --model glm/glm-5.2
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 omniroute run qwen     --model glm/glm-5.2 -- -p "reply OK"
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "reply OK"
+omniroute run omp      --model gemini/gemini-3.7-flash -- -p "reply OK"
 omniroute setup-whycodes && omniroute run whycodes --model glm/glm-5.2
 
 # Ou escolha interativamente o fornecedor e o modelo e escreva a configuração da própria ferramenta:
-omniroute configure codex   # também: claude opencode qwen aider goose gemini whycodes cline continue kilo 5dive
+omniroute configure codex   # also: claude opencode qwen aider goose gemini whycodes cline continue kilo 5dive omp
 ```
 
-Todos os comandos respeitam o contexto remoto ativo (`omniroute connect <host>`). `--dry-run` apresenta as variáveis de ambiente e os argumentos exatos sem executar nada, e `--api-key-env NAME` mantém a chave fora do histórico da shell. Qwen Code e Gemini CLI são executadas num diretório pessoal temporário que é eliminado ao sair. WhyCodes lê o fornecedor apenas a partir de `config.toml`, por isso execute `setup-whycodes` uma vez antes de `run whycodes`. → [Integrações da CLI](docs/guides/CLI-INTEGRATIONS.md)
+Todos os comandos respeitam o contexto remoto ativo (`omniroute connect <host>`). `--dry-run` apresenta as variáveis de ambiente e os argumentos exatos sem executar nada, e `--api-key-env NAME` mantém a chave fora do histórico da shell. O Qwen Code, o Gemini CLI e o Oh My Pi são executados num diretório home temporário que é eliminado ao sair. O WhyCodes lê o seu fornecedor apenas de `config.toml`, por isso execute `setup-whycodes` uma vez antes de `run whycodes`. → [Integrações da CLI](docs/guides/CLI-INTEGRATIONS.md)
 
 ### Se quiser que o OmniRoute escreva a configuração da ferramenta
 
@@ -594,13 +627,13 @@ Todos os comandos respeitam o contexto remoto ativo (`omniroute connect <host>`)
 <table>
   <tr>
     <td align="center" width="96"><a href="https://docs.cline.bot/"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/cline.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cline.svg" width="40" height="40" alt="Cline"/></picture><br/><sub><b>Cline</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.continue.dev/"><img src="./public/providers/continue.svg" width="40" height="40" alt="Continue"/><br/><sub><b>Continue</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/Kilo-Org/kilocode"><img src="./docs/assets/cli-icons/kilo-tile.svg" width="40" height="40" alt="Kilo Code"/><br/><sub><b>Kilo Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://5dive.ai"><img src="./docs/assets/cli-icons/5dive-tile.svg" width="40" height="40" alt="5dive"/><br/><sub><b>5dive</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.cursor.com/settings/models"><img src="./public/providers/cursor.svg" width="40" height="40" alt="Cursor"/><br/><sub><b>Cursor</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.roocode.com/"><img src="./docs/assets/cli-icons/roocode-themed.svg" width="40" height="40" alt="Roo Code"/><br/><sub><b>Roo Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/charmbracelet/crush"><img src="./docs/assets/cli-icons/crush-tile.svg" width="40" height="40" alt="Crush"/><br/><sub><b>Crush</b></sub></a></td>
-    <td align="center" width="96"><a href="https://zed.dev/docs/ai/llm-providers#openai-api-compatible"><img src="./public/providers/zed-hosted.svg" width="40" height="40" alt="Zed"/><br/><sub><b>Zed</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.continue.dev/"><img src="../../../public/providers/continue.svg" width="40" height="40" alt="Continue"/><br/><sub><b>Continue</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Kilo-Org/kilocode"><img src="../../assets/cli-icons/kilo-tile.svg" width="40" height="40" alt="Kilo Code"/><br/><sub><b>Kilo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://5dive.ai"><img src="../../assets/cli-icons/5dive-tile.svg" width="40" height="40" alt="5dive"/><br/><sub><b>5dive</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.cursor.com/settings/models"><img src="../../../public/providers/cursor.svg" width="40" height="40" alt="Cursor"/><br/><sub><b>Cursor</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.roocode.com/"><img src="../../assets/cli-icons/roocode-themed.svg" width="40" height="40" alt="Roo Code"/><br/><sub><b>Roo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/charmbracelet/crush"><img src="../../assets/cli-icons/crush-tile.svg" width="40" height="40" alt="Crush"/><br/><sub><b>Crush</b></sub></a></td>
+    <td align="center" width="96"><a href="https://zed.dev/docs/ai/llm-providers#openai-api-compatible"><img src="../../../public/providers/zed-hosted.svg" width="40" height="40" alt="Zed"/><br/><sub><b>Zed</b></sub></a></td>
   </tr>
 </table>
 
@@ -629,32 +662,32 @@ Estas entradas do catálogo têm um guia específico para cada ferramenta no pai
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://github.com/Hmbown/CodeWhale"><img src="./docs/assets/cli-icons/codewhale-tile.svg" width="40" height="40" alt="CodeWhale"/><br/><sub><b>CodeWhale</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/hunterbown/deepseek-tui"><img src="./public/providers/deepseek.svg" width="40" height="40" alt="DeepSeek TUI"/><br/><sub><b>DeepSeek TUI</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/factory.svg" width="40" height="40" alt="Factory Droid"/><br/><sub><b>Factory Droid</b></sub></td>
-    <td align="center" width="96"><a href="https://github.com/antinomyhq/forge"><img src="./docs/assets/cli-icons/forge-tile.svg" width="40" height="40" alt="ForgeCode"/><br/><sub><b>ForgeCode</b></sub></a></td>
-    <td align="center" width="96"><a href="https://x.ai/cli"><img src="./public/providers/grok.svg" width="40" height="40" alt="Grok Build"/><br/><sub><b>Grok Build</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Hmbown/CodeWhale"><img src="../../assets/cli-icons/codewhale-tile.svg" width="40" height="40" alt="CodeWhale"/><br/><sub><b>CodeWhale</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/hunterbown/deepseek-tui"><img src="../../../public/providers/deepseek.svg" width="40" height="40" alt="DeepSeek TUI"/><br/><sub><b>DeepSeek TUI</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/factory.svg" width="40" height="40" alt="Factory Droid"/><br/><sub><b>Factory Droid</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/antinomyhq/forge"><img src="../../assets/cli-icons/forge-tile.svg" width="40" height="40" alt="ForgeCode"/><br/><sub><b>ForgeCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://x.ai/cli"><img src="../../../public/providers/grok.svg" width="40" height="40" alt="Grok Build"/><br/><sub><b>Grok Build</b></sub></a></td>
   </tr>
   <tr>
     <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" height="40" alt="Hermes Agent"/></picture><br/><sub><b>Hermes Agent</b></sub></td>
-    <td align="center" width="96"><a href="https://github.com/1jehuang/jcode"><img src="./docs/assets/cli-icons/jcode-tile.svg" width="40" height="40" alt="jcode"/><br/><sub><b>jcode</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.letta.com"><img src="./docs/assets/cli-icons/letta-tile.svg" width="40" height="40" alt="Letta CLI"/><br/><sub><b>Letta CLI</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/can1357/oh-my-pi"><img src="./docs/assets/cli-icons/omp-tile.svg" width="40" height="40" alt="Oh My Pi"/><br/><sub><b>Oh My Pi</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/openclaw.svg" width="40" height="40" alt="OpenClaw"/><br/><sub><b>OpenClaw</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/1jehuang/jcode"><img src="../../assets/cli-icons/jcode-tile.svg" width="40" height="40" alt="jcode"/><br/><sub><b>jcode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.letta.com"><img src="../../assets/cli-icons/letta-tile.svg" width="40" height="40" alt="Letta CLI"/><br/><sub><b>Letta CLI</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/can1357/oh-my-pi"><img src="../../assets/cli-icons/omp-tile.svg" width="40" height="40" alt="Oh My Pi"/><br/><sub><b>Oh My Pi</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/openclaw.svg" width="40" height="40" alt="OpenClaw"/><br/><sub><b>OpenClaw</b></sub></td>
   </tr>
   <tr>
-    <td align="center" width="96"><a href="https://github.com/badlogic/pi"><img src="./docs/assets/cli-icons/pi-tile.svg" width="40" height="40" alt="Pi"/><br/><sub><b>Pi</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/PrimeIntellect-ai/prime-agent"><img src="./docs/assets/cli-icons/prime-agent-tile.svg" width="40" height="40" alt="Prime Agent"/><br/><sub><b>Prime Agent</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/leonardcser/smelt"><img src="./docs/assets/cli-icons/smelt-tile.svg" width="40" height="40" alt="Smelt"/><br/><sub><b>Smelt</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/asheshgoplani/agent-deck"><img src="./docs/assets/cli-icons/agent-deck-tile.svg" width="40" height="40" alt="Agent Deck"/><br/><sub><b>Agent Deck</b></sub></a></td>
-    <td align="center" width="96"><a href="https://code.visualstudio.com/docs/copilot/overview"><img src="./public/providers/copilot.svg" width="40" height="40" alt="GitHub Copilot"/><br/><sub><b>GitHub Copilot</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/badlogic/pi"><img src="../../assets/cli-icons/pi-tile.svg" width="40" height="40" alt="Pi"/><br/><sub><b>Pi</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/PrimeIntellect-ai/prime-agent"><img src="../../assets/cli-icons/prime-agent-tile.svg" width="40" height="40" alt="Prime Agent"/><br/><sub><b>Prime Agent</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/leonardcser/smelt"><img src="../../assets/cli-icons/smelt-tile.svg" width="40" height="40" alt="Smelt"/><br/><sub><b>Smelt</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/asheshgoplani/agent-deck"><img src="../../assets/cli-icons/agent-deck-tile.svg" width="40" height="40" alt="Agent Deck"/><br/><sub><b>Agent Deck</b></sub></a></td>
+    <td align="center" width="96"><a href="https://code.visualstudio.com/docs/copilot/overview"><img src="../../../public/providers/copilot.svg" width="40" height="40" alt="GitHub Copilot"/><br/><sub><b>GitHub Copilot</b></sub></a></td>
   </tr>
   <tr>
-    <td align="center" width="96"><a href="https://docs.cursor.com/advanced/api"><img src="./public/providers/cursor.svg" width="40" height="40" alt="Cursor Agent CLI"/><br/><sub><b>Cursor Agent CLI</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.openinterpreter.com/"><img src="./docs/assets/cli-icons/interpreter-tile.svg" width="40" height="40" alt="Open Interpreter"/><br/><sub><b>Open Interpreter</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/Gitlawb/openclaude"><img src="./docs/assets/cli-icons/openclaude-tile.svg" width="40" height="40" alt="OpenClaude"/><br/><sub><b>OpenClaude</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.warp.dev/"><img src="./docs/assets/cli-icons/warp-tile.svg" width="40" height="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/cli-generic.svg" width="40" height="40" alt="Custom CLI"/><br/><sub><b>Custom CLI</b></sub></td>
+    <td align="center" width="96"><a href="https://docs.cursor.com/advanced/api"><img src="../../../public/providers/cursor.svg" width="40" height="40" alt="Cursor Agent CLI"/><br/><sub><b>Cursor Agent CLI</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.openinterpreter.com/"><img src="../../assets/cli-icons/interpreter-tile.svg" width="40" height="40" alt="Open Interpreter"/><br/><sub><b>Open Interpreter</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Gitlawb/openclaude"><img src="../../assets/cli-icons/openclaude-tile.svg" width="40" height="40" alt="OpenClaude"/><br/><sub><b>OpenClaude</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.warp.dev/"><img src="../../assets/cli-icons/warp-tile.svg" width="40" height="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/cli-generic.svg" width="40" height="40" alt="Custom CLI"/><br/><sub><b>Custom CLI</b></sub></td>
   </tr>
 </table>
 
@@ -669,14 +702,14 @@ Estas ferramentas não aceitam uma URL base personalizada. O ZCode estabelece li
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://zcode.z.ai"><img src="./public/providers/zhipu.svg" width="40" height="40" alt="ZCode"/><br/><sub><b>ZCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://zcode.z.ai"><img src="../../../public/providers/zhipu.svg" width="40" height="40" alt="ZCode"/><br/><sub><b>ZCode</b></sub></a></td>
     <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" height="40" alt="Hermes"/></picture><br/><sub><b>Hermes</b></sub></td>
-    <td align="center" width="96"><img src="./docs/assets/cli-icons/antigravity-tile.svg" width="40" height="40" alt="Antigravity"/><br/><sub><b>Antigravity</b></sub></td>
-    <td align="center" width="96"><img src="./public/providers/kiro.svg" width="40" height="40" alt="Kiro"/><br/><sub><b>Kiro</b></sub></td>
-    <td align="center" width="96"><img src="./docs/assets/cli-icons/amp-tile.svg" width="40" height="40" alt="Amp"/><br/><sub><b>Amp</b></sub></td>
-    <td align="center" width="96"><img src="./docs/assets/cli-icons/devin-tile.svg" width="40" height="40" alt="Devin CLI"/><br/><sub><b>Devin CLI</b></sub></td>
+    <td align="center" width="96"><img src="../../assets/cli-icons/antigravity-tile.svg" width="40" height="40" alt="Antigravity"/><br/><sub><b>Antigravity</b></sub></td>
+    <td align="center" width="96"><img src="../../../public/providers/kiro.svg" width="40" height="40" alt="Kiro"/><br/><sub><b>Kiro</b></sub></td>
+    <td align="center" width="96"><img src="../../assets/cli-icons/amp-tile.svg" width="40" height="40" alt="Amp"/><br/><sub><b>Amp</b></sub></td>
+    <td align="center" width="96"><img src="../../assets/cli-icons/devin-tile.svg" width="40" height="40" alt="Devin CLI"/><br/><sub><b>Devin CLI</b></sub></td>
     <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="40" height="40" alt="Qoder CLI"/></picture><br/><sub><b>Qoder CLI</b></sub></td>
-    <td align="center" width="96"><img src="./public/providers/windsurf.svg" width="40" height="40" alt="Windsurf"/><br/><sub><b>Windsurf</b></sub></td>
+    <td align="center" width="96"><img src="../../../public/providers/windsurf.svg" width="40" height="40" alt="Windsurf"/><br/><sub><b>Windsurf</b></sub></td>
   </tr>
 </table>
 
@@ -686,8 +719,8 @@ deyin.ai e Zoo Code não estão no catálogo nem no manifesto da CLI. Configure-
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://deyin.ai"><img src="./public/deyin.svg" width="40" height="40" alt="deyin.ai"/><br/><sub><b>deyin.ai</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/Zoo-Code-Org/Zoo-Code"><img src="./docs/assets/cli-icons/zoo-code-tile.svg" width="40" height="40" alt="Zoo Code"/><br/><sub><b>Zoo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://deyin.ai"><img src="../../../public/deyin.svg" width="40" height="40" alt="deyin.ai"/><br/><sub><b>deyin.ai</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Zoo-Code-Org/Zoo-Code"><img src="../../assets/cli-icons/zoo-code-tile.svg" width="40" height="40" alt="Zoo Code"/><br/><sub><b>Zoo Code</b></sub></a></td>
   </tr>
 </table>
 
@@ -695,13 +728,15 @@ deyin.ai e Zoo Code não estão no catálogo nem no manifesto da CLI. Configure-
 
 <a id="ai-providers"></a>
 
-## 412 fornecedores de IA, 50 com acesso gratuito
+## 541 fornecedores de IA, 78 com acesso gratuito
 
 Cada número contabiliza algo diferente. Nenhum é somado a outro.
 
-<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="O que cada número contabiliza. 412 fornecedores registados. Mais de 130 assinalados com uma oferta gratuita. 50 com acesso gratuito: 47 com uma chave de API, 2 sem chave, 1 através de uma conta de ferramenta e 0 através de um chat Web. 296 linhas do catálogo com acesso gratuito, 262 modelos gratuitos distintos, 40 fornecedores recorrentes ou sem chave e 26 conjuntos com uma quota publicada. Cerca de 11,7 mil milhões de tokens gratuitos por mês, somando cada linha do catálogo, incluindo ofertas terminadas; cerca de 111 milhões por mês, contabilizando cada quota partilhada uma vez."/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="O que cada número contabiliza. 541 fornecedores registados. Mais de 140 assinalados com uma oferta gratuita. 78 com acesso gratuito: 75 com uma chave de API, 1 sem chave, 2 através de uma conta de ferramenta e 0 através de um chat Web. 369 entradas de catálogo com acesso gratuito, 311 modelos gratuitos distintos, 40 fornecedores recorrentes ou sem chave e 34 conjuntos com uma quota publicada. Cerca de 11,8 mil milhões de tokens gratuitos por mês, somando cada entrada do catálogo, incluindo ofertas terminadas; cerca de 135 milhões por mês, contando cada quota partilhada uma vez."/>
 
 <sub>Catálogo de chat: listas estáticas de modelos de 255 dos fornecedores, 3 335 pares fornecedor/modelo, 1 614 IDs de modelos brutos distintos.</sub>
+
+<a id="every-major-lab--through-one-endpoint"></a>
 
 ### Todos os principais laboratórios — através de um único endpoint
 
@@ -734,9 +769,11 @@ Cada número contabiliza algo diferente. Nenhum é somado a outro.
   </tr>
 </table>
 
-<sub>18 dos 412 fornecedores registados apresentados. Consulte todos na [Referência de fornecedores](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>18 dos 541 fornecedores registados apresentados. Consulte todos na [Referência de fornecedores](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
+
+<a id="free-every-day-or-month"></a>
 
 ### Gratuito todos os dias ou todos os meses
 
@@ -744,22 +781,24 @@ Estes fornecedores oferecem acesso gratuito recorrente ou sem chave.
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>Recorrente<br/>Kilo Auto Free, Tencent Hy3<br/>12 modelos gratuitos, sem limite de tokens publicado</sub></td>
-    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>Recorrente<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Cerca de 200 pedidos/dia</sub></td>
-    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Recorrente<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>Sem limite de tokens publicado</sub></td>
-    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Recorrente<br/>ERNIE 4.0 8K<br/>Sem limite de tokens publicado</sub></td>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>Sem chave<br/>24 modelos, sem chave<br/>O acesso anónimo é fornecido sem garantias</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>Diário<br/>9 modelos<br/>10K Neurons/dia</sub></td>
+    <td align="center" width="150"><img src="../../assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>Recorrente<br/>Kilo Auto Free, Tencent Hy3<br/>12 modelos gratuitos, sem limite de tokens publicado</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>Recorrente<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Cerca de 200 pedidos/dia</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Recorrente<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>Sem limite de tokens publicado</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Recorrente<br/>ERNIE 4.0 8K<br/>Sem limite de tokens publicado</sub></td>
+    <td align="center" width="150"><img src="../../assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>Sem chave<br/>24 modelos, sem chave<br/>O acesso anónimo é fornecido sem garantias</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>Diário<br/>9 modelos<br/>10K Neurons/dia</sub></td>
   </tr>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>Recorrente<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>Cerca de 40 RPM</sub></td>
-    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Diário<br/>Modelos <code>:free</code><br/>Um carregamento único de 10 $ aumenta o limite para 1.000 pedidos/dia</sub></td>
-    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Recorrente<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>Limitado pela taxa, sem limite de tokens publicado</sub></td>
-    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Diário<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Limite diário por modelo</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Mensal<br/>Família Command A<br/>Cerca de 800 mil tokens/mês</sub></td>
-    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>Mensal<br/>morph-v3-large, morph-v3-fast<br/>200 pedidos/mês</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>Recorrente<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>Cerca de 40 RPM</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Diário<br/>Modelos <code>:free</code><br/>Um carregamento único de 10 $ aumenta o limite para 1.000 pedidos/dia</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Recorrente<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>Limitado pela taxa, sem limite de tokens publicado</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Diário<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Limite diário por modelo</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Mensal<br/>Família Command A<br/>Cerca de 800 mil tokens/mês</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>Mensal<br/>morph-v3-large, morph-v3-fast<br/>200 pedidos/mês</sub></td>
   </tr>
 </table>
+
+<a id="trial-and-signup-credits"></a>
 
 ### Créditos de avaliação e de registo
 
@@ -767,16 +806,18 @@ Estas avaliações e estes créditos de registo são ofertas únicas que se esgo
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Crédito único de 5 $, válido durante 30 dias. É necessário um cartão.</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Crédito único de 5 $, válido durante 30 dias. É necessário um cartão.</sub></td>
     <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>Créditos de registo para 9 modelos</sub></td>
     <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>Modelos de 0 $ listados pela SiliconFlow<br/>Crédito de 1 $, além de modelos de 0 $ após a verificação de identidade</sub></td>
-    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>5 milhões de tokens no registo, sem cartão</sub></td>
-    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>Crédito inicial de 1 $</sub></td>
-    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>Crédito de avaliação de 1–5 $</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>5 milhões de tokens no registo, sem cartão</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>Crédito inicial de 1 $</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>Crédito de avaliação de 1–5 $</sub></td>
   </tr>
 </table>
 
 Os limites e a elegibilidade dos fornecedores podem mudar; consulte o fornecedor antes de depender de uma quota. Catálogo completo → [Referência de fornecedores](docs/reference/PROVIDER_REFERENCE.md) · Limites, grupos e cálculo do orçamento → [Níveis gratuitos](docs/reference/FREE_TIERS.md) · Utilização em tempo real → <code>/dashboard/free-tiers</code>
+
+<a id="where-omniroute-runs"></a>
 
 ## Onde o OmniRoute é executado
 
@@ -796,11 +837,12 @@ Os limites e a elegibilidade dos fornecedores podem mudar; consulte o fornecedor
   <tr><th align="left">Plataforma</th><th align="left">Instalação</th><th align="left">Notas</th></tr>
   <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS e Linux. Node.js <code>&gt;=22.22.2 &lt;23</code> ou <code>&gt;=24 &lt;27</code></td></tr>
   <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> e <code>linux/arm64</code>. As imagens anteriores e o canal <code>next</code> permanecem em <code>diegosouzapw/omniroute</code></td></tr>
-  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> ou Quadlet</td><td align="left">Unidades prontas em <a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
-  <tr><td align="left" nowrap><b>Servidor sem interface / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">Apenas a API, painel desativado. Pacote Compose reforçado em <a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> ou Quadlet</td><td align="left">Unidades prontas em <a href="../../../contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Servidor sem interface / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">Apenas a API, painel desativado. Pacote Compose reforçado em <a href="../../../contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
   <tr><td align="left" nowrap><b>Aplicação de ambiente de trabalho (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Transferir a partir de Lançamentos</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel e Apple Silicon), Linux <code>.AppImage</code> e <code>.deb</code> (x64 e arm64)</td></tr>
   <tr><td align="left" nowrap><b>Área de notificação a partir da CLI</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows e Linux com interface gráfica. O menu da área de notificação abre o painel e os registos, ativa ou desativa o arranque automático e para o servidor</td></tr>
   <tr><td align="left" nowrap><b>Barra de menus do macOS (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Aplicação da comunidade. Supervisiona e atualiza automaticamente o servidor. Apple Silicon, macOS 13+. <a href="#omniroutetray">Detalhes abaixo</a></td></tr>
+  <tr><td align="left" nowrap><b>Tray do Linux (omniroute-tray-linux)</b></td><td align="left" nowrap><a href="https://github.com/Susanthakuri92/omniroute-tray-linux">Instalar a partir do respetivo repositório</a></td><td align="left">Aplicação da comunidade. Widget para o KDE Plasma 6, além de um tray Qt para o GNOME, XFCE e gestores de janelas em mosaico. Supervisiona o servidor e apresenta quotas e registos. Testada pelo respetivo autor no KDE Plasma 6</td></tr>
   <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">Sem root. Requer Node 22.x ou 24.x+ e ferramentas de compilação para módulos nativos. Desative a otimização da bateria para o manter em execução</td></tr>
   <tr><td align="left" nowrap><b>A partir do código-fonte</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">Faça alterações e contribua</td></tr>
 </table>
@@ -819,28 +861,33 @@ Os limites e a elegibilidade dos fornecedores podem mudar; consulte o fornecedor
 
 ### Resumo da distribuição
 
-Recolhido em 2026-12-04.
+Recolhido em 2026-12-23.
 
-| Medida                                                 |   Contagem | Âmbito                                                                                                        |
-| ------------------------------------------------------ | ---------: | ------------------------------------------------------------------------------------------------------------- |
-| Transferências npm, últimos 30 dias                    |   312 000+ | `omniroute`, os 30 dias anteriores à data de recolha                                                          |
-| Pulls do Docker, ambas as imagens                      | 2 284 000+ | `diegosouzapw/omniroute` e `cheaperinference/omniroute`, desde fevereiro de 2026                              |
-| Todas as transferências de ativos de versões do GitHub |   668 000+ | Instaladores, manifestos de atualização, arquivos de código-fonte, SBOMs e pacotes opcionais                  |
-| Transferências npm desde a primeira publicação         | 1 450 000+ | `omniroute`, 14 de fevereiro – 15 de novembro de 2026                                                         |
-| Pulls do Docker, imagem histórica                      |  2 167 893 | `diegosouzapw/omniroute`, fevereiro – 29 de novembro de 2026                                                  |
-| Pulls do Docker, imagem da organização                 |      7 906 | `cheaperinference/omniroute`, a imagem oficial, 16 – 29 de novembro de 2026                                   |
-| Transferências de instaladores para computador         |   201 000+ | Ativos de versões terminados em `.exe`, `.dmg`, `.AppImage` ou `.deb`, 283 versões, em 16 de novembro de 2026 |
-| OmniCopilot, VS Code Marketplace                       |    54 400+ | Estatística de `install` do Marketplace, em 2 de dezembro de 2026                                             |
-| OmniCopilot, Open VSX                                  |    23 800+ | `downloadCount` do Open VSX, em 2 de dezembro de 2026                                                         |
-| Transferências DMG do OmniRouteTray                    |     1 600+ | Todas as versões de `zoispag/omniroute-tray`, em 16 de novembro de 2026                                       |
+| Medida                                               |   Contagem | Âmbito                                                                                                        |
+| ---------------------------------------------------- | ---------: | ------------------------------------------------------------------------------------------------------------- |
+| downloads do npm, últimos 30 dias                    |   249,000+ | `omniroute`, os 30 dias anteriores à data de recolha                                                          |
+| pulls do Docker, ambas as imagens                    | 2,688,000+ | `diegosouzapw/omniroute` e `cheaperinference/omniroute`, desde fevereiro de 2026                              |
+| Todos os downloads de recursos das versões do GitHub |   775,000+ | Instaladores, além de manifestos de atualização, arquivos de código-fonte, SBOMs e pacotes opcionais          |
+| Membros do Discord                                   |      2,572 | Membros do servidor Discord do projeto                                                                        |
+| Membros do Telegram                                  |      2,410 | Membros do grupo Telegram do projeto                                                                          |
+| Seguidores do WhatsApp                               |        379 | Seguidores do canal WhatsApp do projeto                                                                       |
+| Transferências npm desde a primeira publicação       | 1 450 000+ | `omniroute`, 14 de fevereiro – 15 de novembro de 2026                                                         |
+| Pulls do Docker, imagem histórica                    |  2 167 893 | `diegosouzapw/omniroute`, fevereiro – 29 de novembro de 2026                                                  |
+| Pulls do Docker, imagem da organização               |      7 906 | `cheaperinference/omniroute`, a imagem oficial, 16 – 29 de novembro de 2026                                   |
+| Transferências de instaladores para computador       |   201 000+ | Ativos de versões terminados em `.exe`, `.dmg`, `.AppImage` ou `.deb`, 283 versões, em 16 de novembro de 2026 |
+| OmniCopilot, VS Code Marketplace                     |    54 400+ | Estatística de `install` do Marketplace, em 2 de dezembro de 2026                                             |
+| OmniCopilot, Open VSX                                |    23 800+ | `downloadCount` do Open VSX, em 2 de dezembro de 2026                                                         |
+| Transferências DMG do OmniRouteTray                  |     1 600+ | Todas as versões de `zoispag/omniroute-tray`, em 16 de novembro de 2026                                       |
 
-<sub>O coletor atualiza diariamente as três primeiras linhas, e cada linha restante corresponde a um levantamento manual datado na respetiva célula Âmbito. As transferências, instalações e pulls não correspondem a utilizadores únicos, e cada linha mantém o seu próprio âmbito, pelo que as linhas não devem ser somadas. Fontes: API de transferências do npm, API do Docker Hub, API de versões do GitHub, API da galeria do Visual Studio Marketplace, API do Open VSX. Os emblemas acima são atualizados em tempo real.</sub>
+<sub>O coletor atualiza diariamente as primeiras seis linhas e cada uma das linhas restantes é um inquérito manual com a data indicada na respetiva célula Âmbito. Os downloads, as instalações e os pulls não correspondem a utilizadores únicos, e os membros e seguidores são contabilizados por canal. Cada linha mantém o seu próprio âmbito, pelo que as linhas não são somadas. Fontes: API de downloads do npm, API do Docker Hub, API do GitHub Releases, contagens de membros do Discord, Telegram e WhatsApp, API da galeria do Visual Studio Marketplace, API do Open VSX. Os emblemas acima são atualizados em tempo real.</sub>
 
-<sub>Guias: [Docker](docs/guides/DOCKER_GUIDE.md) · [Modo sem interface](docs/guides/HEADLESS.md) · [Computador](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Bandeja da barra de menus](https://github.com/zoispag/omniroute-tray)</sub>
+<sub>Guias: [Docker](docs/guides/DOCKER_GUIDE.md) · [Modo sem interface](../../guides/HEADLESS.md) · [Computador](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Bandeja da barra de menus](https://github.com/zoispag/omniroute-tray)</sub>
 
 <br/>
 
 <a id="omnicopilot"></a>
+
+<a id="omnicopilot-omniroute-inside-vs-codes-native-copilot-chat"></a>
 
 ### OmniCopilot: OmniRoute dentro do Copilot Chat nativo do VS Code
 
@@ -854,7 +901,7 @@ Instale o **OmniCopilot**, inicie o servidor OmniRoute (a extensão utiliza `htt
   <tr><td align="left" nowrap><b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">23 800+ transferências</td></tr>
 </table>
 
-<sub>Versão atual em ambas as lojas: <b>1.5.3</b> (publicada em 29 de novembro de 2026). As instalações do Marketplace e as transferências do Open VSX são métricas diferentes e não devem ser somadas. Um fork tem de implementar a API de fornecedores de conversação do VS Code para que os modelos apareçam.</sub>
+<sub>Versão atual em ambas as lojas: <b>1.5.5</b> (publicada em 13 de dezembro de 2026). As instalações do Marketplace e os downloads do Open VSX são métricas diferentes e não são somados. Um fork tem de implementar a API de fornecedores de chat do VS Code para que os modelos sejam apresentados.</sub>
 
 <table>
   <tr><th align="left">Capacidade</th><th align="left">O que obtém</th></tr>
@@ -877,6 +924,8 @@ Instale o **OmniCopilot**, inicie o servidor OmniRoute (a extensão utiliza `htt
 <br/>
 
 <a id="omniroutetray"></a>
+
+<a id="omniroutetray-omniroute-in-the-macos-menu-bar"></a>
 
 ### OmniRouteTray: OmniRoute na barra de menus do macOS
 
@@ -901,9 +950,11 @@ brew install --cask zoispag/tap/omniroute-tray
 
 <br/>
 
+<a id="private--local-first"></a>
+
 ## Privado e local por defeito
 
-<img src="./docs/diagrams/privacy-local.svg" width="100%" alt="Privado e local por defeito — o gateway e o plano de controlo do OmniRoute são executados na sua máquina. Os prompts são enviados para o fornecedor a montante selecionado para cada pedido; o OmniRoute não adiciona nenhum salto alojado de processamento de prompts e a telemetria está desativada por defeito. As credenciais são encriptadas em repouso com AES-256-GCM; os controlos incluem delimitação de API keys, filtragem de IP, limites de taxa, proteções contra injeção de prompts, limpeza de cabeçalhos a montante, redação opcional de PII, erros sanitizados e um registo de auditoria SQLite local. O OmniRoute é licenciado ao abrigo da licença MIT e pode ser alojado pelo próprio utilizador."/>
+<img src="../../diagrams/privacy-local.svg" width="100%" alt="Privado e local-first — o gateway e o plano de controlo do OmniRoute são executados na sua máquina. Os prompts são enviados para o fornecedor upstream selecionado para cada pedido; o OmniRoute não adiciona nenhum salto alojado de processamento de prompts e a telemetria está desativada por predefinição; as verificações predefinidas de atualizações e do catálogo são apenas de leitura. As credenciais são encriptadas em repouso com AES-256-GCM quando STORAGE_ENCRYPTION_KEY está definido (a CLI, os scripts de arranque, a imagem Docker e a aplicação de ambiente de trabalho geram-no na primeira execução); sem a chave, são armazenadas em texto simples; os controlos incluem limitação do âmbito das chaves de API, filtragem de IP, limites de taxa, proteções contra injeção de prompts, remoção de cabeçalhos upstream, redação opcional de PII, erros sanitizados e um registo de auditoria SQLite local. O OmniRoute é licenciado ao abrigo da licença MIT e pode ser alojado pelo próprio."/>
 
 <sub>📖 [Autorização](docs/architecture/AUTHZ_GUIDE.md) · [Proteções](docs/security/GUARDRAILS.md) · [Conformidade](docs/security/COMPLIANCE.md)</sub>
 
@@ -912,9 +963,13 @@ brew install --cask zoispag/tap/omniroute-tray
 <a id="-full-cli--a2a--mcp"></a>
 <a id="cli-protocols"></a>
 
+<a id="full-cli-mcp-and-a2a"></a>
+
 ## CLI completo, MCP e A2A
 
-> O OmniRoute inclui um cliente de linha de comandos com **91 comandos e grupos de comandos de nível superior** (754 comandos contando com os subcomandos), um **servidor MCP com 110 ferramentas e 33 âmbitos**, e um **agente A2A com 6 capacidades**. Os scripts, terminais e agentes de IA podem todos operar o mesmo gateway.
+> O OmniRoute inclui um cliente de linha de comandos com **91 comandos e grupos de comandos de nível superior** (754 comandos contando com os subcomandos), um **servidor MCP com 129 ferramentas e 34 âmbitos**, e um **agente A2A com 6 capacidades**. Os scripts, terminais e agentes de IA podem todos operar o mesmo gateway.
+
+<a id="a-real-cli-not-just-start"></a>
 
 ### Um CLI verdadeiro, não apenas `start`
 
@@ -927,6 +982,8 @@ omniroute doctor          # verifica a configuração, a base de dados, as porta
 ```
 
 A flag global `--output table|json|jsonl|csv` torna os mesmos comandos utilizáveis a partir de scripts e em CI.
+
+<a id="remote-mode-the-cli-on-your-laptop-omniroute-on-a-server"></a>
 
 ### Modo remoto: o CLI no seu portátil, o OmniRoute num servidor
 
@@ -951,9 +1008,11 @@ Um anfitrião simples recebe `http://` e a porta 20128; transmita um URL `https:
 
 <div align="left">
 
-<img src="./docs/diagrams/cli-terminal.svg" width="50%" alt="Demonstração de terminal animada do CLI do OmniRoute a executar omniroute providers list, omniroute combo list e omniroute health com dados de exemplo, sobre uma sequência dos 91 comandos e grupos de nível superior: providers, oauth, keys, combo, nodes, models, cache, compression, cost, usage, quota, health, resilience, telemetry, logs, audit, mcp, a2a, cloud, memory, skills, eval, doctor, repl, tunnel, backup, sync, webhooks, policy, pricing, translator, simulate e muito mais."/>
+<img src="../../diagrams/cli-terminal.svg" width="50%" alt="Demonstração de terminal animada do CLI do OmniRoute a executar omniroute providers list, omniroute combo list e omniroute health com dados de exemplo, sobre uma sequência dos 91 comandos e grupos de nível superior: providers, oauth, keys, combo, nodes, models, cache, compression, cost, usage, quota, health, resilience, telemetry, logs, audit, mcp, a2a, cloud, memory, skills, eval, doctor, repl, tunnel, backup, sync, webhooks, policy, pricing, translator, simulate e muito mais."/>
 
 </div>
+
+<a id="connect-an-agent"></a>
 
 ### Ligar um agente
 
@@ -962,7 +1021,7 @@ Um agente, ou o seu próprio código, pode controlar o encaminhamento, os fornec
 | Interface                      | Endpoint ou comando        | Utilize-o para                                                                                          |
 | ------------------------------ | -------------------------- | ------------------------------------------------------------------------------------------------------- |
 | MCP através de stdio           | `omniroute --mcp`          | Claude Desktop, Cursor e outros clientes MCP locais                                                     |
-| MCP através de Streamable HTTP | `/api/mcp/stream`          | Clientes MCP remotos: 110 ferramentas, 33 âmbitos, todas as chamadas registadas no registo de auditoria |
+| MCP através de Streamable HTTP | `/api/mcp/stream`          | Clientes MCP remotos: 129 ferramentas, 34 âmbitos, todas as chamadas registadas no registo de auditoria |
 | MCP através de SSE             | `/api/mcp/sse`             | Clientes que ainda utilizam o transporte SSE                                                            |
 | Deteção A2A                    | `/.well-known/agent.json`  | Cartão do agente: informa outros agentes sobre aquilo que o OmniRoute pode fazer                        |
 | Execução A2A                   | `POST /a2a`                | Tarefas JSON-RPC 2.0, síncronas ou transmitidas através de SSE, abrangendo 6 capacidades                |
@@ -989,11 +1048,15 @@ claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream 
 
 <br/>
 
+<a id="save-1595-tokens--automatically"></a>
+
 ## Poupe 15–95% de tokens — automaticamente
+
+<a id="how-it-works--pipeline-architecture--savings-math"></a>
 
 ### Como funciona — pipeline, arquitetura e cálculo da poupança
 
-<img src="./docs/diagrams/compression-pipeline.svg" width="100%" alt="Pipeline de compressão do OmniRoute: um pedido de cliente ilustrativo de 10 000 tokens passa por 13 motores composíveis — Session-Dedup, CCR, Lite, RTK, Responses Tool Output, Headroom, Relevance, Caveman, Aggressive, LLMLingua-2, Ultra e OmniGlyph — e pode chegar ao fornecedor com cerca de 1 080 tokens no exemplo empilhado documentado. O conteúdo estruturado é protegido por salvaguardas de preservação e verificações de fidelidade por etapa; os modos explicitamente com perdas ou experimentais podem transformar conteúdo elegível."/>
+<img src="../../diagrams/compression-pipeline.svg" width="100%" alt="Pipeline de compressão do OmniRoute: um pedido de cliente ilustrativo de 10 000 tokens passa por 13 motores composíveis — Session-Dedup, CCR, Lite, RTK, Responses Tool Output, Headroom, Relevance, Caveman, Aggressive, LLMLingua-2, Ultra e OmniGlyph — e pode chegar ao fornecedor com cerca de 1 080 tokens no exemplo empilhado documentado. O conteúdo estruturado é protegido por salvaguardas de preservação e verificações de fidelidade por etapa; os modos explicitamente com perdas ou experimentais podem transformar conteúdo elegível."/>
 
 A combinação empilhada predefinida executa `RTK → Caveman`. Quando ambos atuam sobre o mesmo payload de ferramenta/contexto, as poupanças acumulam-se:
 
@@ -1059,6 +1122,8 @@ Os blocos de código, URLs e dados estruturados são **sempre preservados** ao n
 
 <br/>
 
+<a id="beyond-the-engines--output-styles-the-adaptive-dial--per-request-control"></a>
+
 ### Para além dos motores — estilos de saída, seletor adaptativo e controlo por pedido
 
 Defina o formato da resposta, direcione a janela de contexto do modelo ou escolha um plano de compressão por pedido.
@@ -1105,9 +1170,9 @@ O mecanismo de avaliação opcional (`npm run eval:compression`) compara a fidel
 
 # Início rápido
 
-<img src="./docs/diagrams/quick-start-steps.svg" width="100%" alt="Início rápido do OmniRoute em seis passos. Verifique com node --version se tem o Node.js 22.22.2 ou posterior na versão 22.x, ou 24.x, 25.x ou 26.x. Execute npm install -g omniroute e, em seguida, omniroute. Abra o painel em http://localhost:20128, defina uma palavra-passe e ligue um fornecedor. Em API Keys, crie uma chave OmniRoute e guarde-a quando for apresentada. Envie um POST para /v1/chat/completions com o modelo auto. GET /v1/models apresenta o que a sua chave pode alcançar. Execute omniroute configure codex ou omniroute run claude --model auto para ligar a sua ferramenta de programação.">
+<img src="../../diagrams/quick-start-steps.svg" width="100%" alt="Início rápido do OmniRoute em seis passos. Verifique com node --version se tem o Node.js 22.22.2 ou posterior na versão 22.x, ou 24.x, 25.x ou 26.x. Execute npm install -g omniroute e, em seguida, omniroute. Abra o painel em http://localhost:20128, defina uma palavra-passe e ligue um fornecedor. Em API Keys, crie uma chave OmniRoute e guarde-a quando for apresentada. Envie um POST para /v1/chat/completions com o modelo auto. GET /v1/models apresenta o que a sua chave pode alcançar. Execute omniroute configure codex ou omniroute run claude --model auto para ligar a sua ferramenta de programação.">
 
-<sub>Intervalo de versões do Node.js definido em <code>engines.node</code> em <a href="package.json">package.json</a>. Sem uma palavra-passe do painel, não pode adicionar fornecedores durante a configuração. Configuração manual da ferramenta: <a href="docs/guides/CLI-INTEGRATIONS.md">Integrações CLI</a>.</sub>
+<sub>Intervalo de versões do Node.js definido em <code>engines.node</code> em <a href="../../../package.json">package.json</a>. Sem uma palavra-passe do painel, não pode adicionar fornecedores durante a configuração. Configuração manual da ferramenta: <a href="docs/guides/CLI-INTEGRATIONS.md">Integrações CLI</a>.</sub>
 
 **Primeiro pedido**
 
@@ -1185,6 +1250,8 @@ Utilize estes aliases apenas com clientes que não conseguem anexar `Authorizati
 <br/>
 
 <br/>
+
+<a id="more-install-methods--docker-source-pnpm-arch"></a>
 
 ## Mais métodos de instalação — Docker, código-fonte, pnpm, Arch
 
@@ -1278,9 +1345,9 @@ podman compose --profile base up -d --build
 ```
 
 No macOS ou Windows, o Podman utiliza uma Podman Machine remota: ignore `podman unshare` e
-siga as [orientações específicas da topologia para o diretório de dados](contrib/podman/README.md#data-directory-permissions-by-topology).
+siga as [orientações específicas da topologia para o diretório de dados](../../../contrib/podman/README.md#data-directory-permissions-by-topology).
 
-📖 [Guia do Podman](contrib/podman/README.md) — compilações do Compose, Podman Machine e
+📖 [Guia do Podman](../../../contrib/podman/README.md) — compilações do Compose, Podman Machine e
 configuração do Quadlet no Linux/systemd.
 
 **Desenvolvimento local**
@@ -1295,7 +1362,11 @@ mesmo processo numa única porta, pelo que atualmente não existe um pacote sepa
 
 <br/>
 
+<a id="omniroute-in-action"></a>
+
 # O OmniRoute em ação
+
+<a id="video-guides"></a>
 
 ## Guias em vídeo
 
@@ -1357,12 +1428,12 @@ Os títulos e as legendas dos criadores são da sua autoria. Alguns prometem mai
 
 | <img width="2000" height="0" alt=""> Plataforma |    Vídeos | Visualizações conhecidas |
 | ----------------------------------------------- | --------: | -----------------------: |
-| YouTube                                         |     2,221 |               15,629,909 |
-| Instagram                                       |       613 |               17,481,636 |
-| TikTok                                          |       687 |               11,554,438 |
-| **Total**                                       | **3,521** |           **44,665,983** |
+| YouTube                                         |     2,528 |               17,527,377 |
+| Instagram                                       |       675 |               18,210,203 |
+| TikTok                                          |       825 |               13,668,846 |
+| **Total**                                       | **4,028** |           **49,406,426** |
 
-Instantâneo de 2026-12-04: **3,521 vídeos únicos** (YouTube 2,221 · TikTok 687 · Instagram 613), **44,665,983 visualizações conhecidas**, **2,129 canais e perfis**. Os duplicados são agrupados pelo URL canónico, mantendo a contagem mais elevada; os vídeos que ainda não têm uma contagem de visualizações não são contabilizados. Os horários de recolha variam consoante a plataforma.
+Instantâneo de 2026-12-23: **4,028 vídeos únicos** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 visualizações conhecidas**, **2,481 canais e perfis**. Os duplicados são agrupados pelo URL canónico, mantendo a contagem mais elevada; os vídeos que ainda não têm uma contagem de visualizações não são contabilizados. Os horários de recolha variam consoante a plataforma.
 
 ### Se criou um vídeo
 
@@ -1373,6 +1444,8 @@ Instantâneo de 2026-12-04: **3,521 vídeos únicos** (YouTube 2,221 · TikTok 6
 <br/>
 
 <div align="center">
+
+<a id="community--help"></a>
 
 # Comunidade e ajuda
 
@@ -1400,19 +1473,21 @@ Instantâneo de 2026-12-04: **3,521 vídeos únicos** (YouTube 2,221 · TikTok 6
 <br/>
 <br/>
 
+<a id="tech-stack"></a>
+
 ## Pilha tecnológica
 
-Tecnologias com que o OmniRoute é desenvolvido, conforme declarado em [`package.json`](package.json) em `release/v3.8.55`.
+Tecnologias com que o OmniRoute é desenvolvido, conforme declarado em [`package.json`](../../../package.json) em `release/v3.8.56`.
 
 <table>
   <tr><th align="left">Camada</th><th align="left">Tecnologia</th></tr>
-  <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x a partir de 22.22.2 e 24.x até 26.x). O Bun 1.4.2 está fixado apenas para executar alguns scripts de compilação e um caminho de compatibilidade de último recurso; não é um runtime suportado</td></tr>
+  <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x a partir de 22.22.2 e 24.x até 26.x). O Bun 1.4.5 está fixado apenas para executar alguns scripts de compilação e um caminho de compatibilidade de último recurso; não é um runtime suportado</td></tr>
   <tr><td nowrap><b>Linguagem</b></td><td>TypeScript 6 para a aplicação e o motor de transmissão (<code>src/</code> e <code>open-sse/</code>); a CLI <code>omniroute</code> em <code>bin/</code> é JavaScript em módulo ES</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, com o Keak CI UI Kit incluído no repositório (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Base de dados</b></td><td>SQLite com journaling WAL através de better-sqlite3, com uma cadeia de fallback de controladores — 178 módulos em <code>src/lib/db/</code>, 281 migrações</td></tr>
+  <tr><td nowrap><b>Base de dados</b></td><td>SQLite com journaling WAL através de better-sqlite3, com uma cadeia alternativa de controladores — 178 módulos em <code>src/lib/db/</code>, 281 migrações</td></tr>
   <tr><td nowrap><b>Memória</b></td><td>Pesquisa de texto completo SQLite FTS5 + embeddings vetoriais quantizados para int8 com decaimento tipado; Qdrant opcional</td></tr>
   <tr><td nowrap><b>Esquemas</b></td><td>Zod 4 — contratos da API e validação de entrada/saída das ferramentas MCP</td></tr>
-  <tr><td nowrap><b>Protocolos</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 ferramentas) + A2A v0.3 (JSON-RPC 2.0 + SSE), com compatibilidade de cliente A2A v1.0</td></tr>
+  <tr><td nowrap><b>Protocolos</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 ferramentas) + A2A v0.3 (JSON-RPC 2.0 + SSE), com compatibilidade de cliente A2A v1.0</td></tr>
   <tr><td nowrap><b>Transmissão</b></td><td>Server-Sent Events (SSE) + ponte WebSocket (<code>/v1/ws</code>)</td></tr>
   <tr><td nowrap><b>Compressão</b></td><td>15 motores integrados, incluindo RTK, Caveman, LLMLingua-2 (ONNX, TinyBERT por predefinição), headroom e OmniGlyph</td></tr>
   <tr><td nowrap><b>Autenticação &amp; segurança</b></td><td>OAuth 2.0 (PKCE) + JWT + chaves de API + autenticação MCP com âmbito · início de sessão opcional através de Entra ID, OIDC e TOTP · AES-256-GCM em repouso · DOMPurify</td></tr>
@@ -1427,13 +1502,15 @@ Tecnologias com que o OmniRoute é desenvolvido, conforme declarado em [`package
 
 <br/>
 
+<a id="documentation"></a>
+
 ## Documentação
 
-Todos os ficheiros Markdown em [`docs/`](docs/) fora das traduções estão ligados abaixo, juntamente com os documentos que se encontram noutros locais do repositório (guia de contribuição, changelog, READMEs dos pacotes e o ficheiro OpenAPI). O índice pesquisável é [`docs/README.md`](docs/README.md). As traduções para 66 idiomas estão em [`docs/i18n/`](docs/i18n/README.md).
+Todos os ficheiros Markdown em [`docs/`](docs/) fora das traduções estão ligados abaixo, juntamente com os documentos que se encontram noutros locais do repositório (guia de contribuição, changelog, READMEs dos pacotes e o ficheiro OpenAPI). O índice pesquisável é [`docs/README.md`](../../README.md). As traduções para 66 idiomas estão em [`docs/i18n/`](../README.md).
 
 | Se…                                                          | <img width="2000" height="0" alt=""> Leia primeiro                  | Depois consulte                    |
 | ------------------------------------------------------------ | ------------------------------------------------------------------- | ---------------------------------- |
-| é novo no OmniRoute                                          | [Índice da documentação](docs/README.md)                            | [13 documentos](#docs-start)       |
+| é novo no OmniRoute                                          | [Índice da documentação](../../README.md)                           | [13 documentos](#docs-start)       |
 | está a implementar ou a operar um servidor                   | [Guia do Docker](docs/guides/DOCKER_GUIDE.md)                       | [24 documentos](#docs-deploy)      |
 | quer controlar como os pedidos são encaminhados              | [Motor Auto-Combo](docs/routing/AUTO-COMBO.md)                      | [20 documentos](#docs-routing)     |
 | quer acompanhar despesas e quota                             | [Acompanhamento de custos e despesas](docs/guides/COST_TRACKING.md) | [10 documentos](#docs-usage)       |
@@ -1446,9 +1523,11 @@ Todos os ficheiros Markdown em [`docs/`](docs/) fora das traduções estão liga
 | está a analisar a segurança                                  | [Política de segurança](SECURITY.md)                                | [17 documentos](#docs-security)    |
 | quer compreender o código                                    | [Arquitetura](docs/architecture/ARCHITECTURE.md)                    | [10 documentos](#docs-internals)   |
 | quer contribuir                                              | [Contribuição](CONTRIBUTING.md)                                     | [25 documentos](#docs-project)     |
-| procura notas sobre recursos                                 | [Ícones de bandeiras](docs/assets/flags/README.md)                  | [1 documento](#docs-records)       |
+| procura notas sobre recursos                                 | [Ícones de bandeiras](../../assets/flags/README.md)                 | [1 documento](#docs-records)       |
 
 <a id="docs-start"></a>
+
+<a id="if-you-are-new-to-omniroute"></a>
 
 ### Se é novo no OmniRoute
 
@@ -1456,13 +1535,13 @@ Instale, ligue o primeiro fornecedor e conheça o dashboard. Tema: **Primeiros p
 
 | Documento                                                                       | <img width="2000" height="0" alt=""> O que explica                                                            | Ficheiro                                   |
 | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| [Índice da documentação](docs/README.md)                                        | Índice navegável de todo o conjunto de documentação, agrupado por objetivo                                    | `docs/README.md`                           |
+| [Índice da documentação](../../README.md)                                       | Índice navegável de todo o conjunto de documentação, agrupado por objetivo                                    | `docs/README.md`                           |
 | [Guia de início rápido](docs/getting-started/QUICK-START.md)                    | Instalar, ligar um fornecedor elegível e apontar o seu IDE para o OmniRoute                                   | `docs/getting-started/QUICK-START.md`      |
 | [Guia de fornecedores](docs/getting-started/PROVIDERS-GUIDE.md)                 | O que é um fornecedor e como ligar modelos de IA ao OmniRoute                                                 | `docs/getting-started/PROVIDERS-GUIDE.md`  |
 | [Guia de escalões gratuitos](docs/getting-started/FREE-TIERS-GUIDE.md)          | Como funciona o acesso gratuito dos fornecedores e como combiná-lo de forma responsável                       | `docs/getting-started/FREE-TIERS-GUIDE.md` |
 | [Guia do Auto-Combo](docs/getting-started/AUTO-COMBO-GUIDE.md)                  | Introdução para principiantes à seleção do modelo pelo OmniRoute para cada pedido                             | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
 | [Fornecedores através de cookies Web](docs/getting-started/WEB-COOKIE-GUIDE.md) | Utilizar um serviço de IA através da sessão existente do seu navegador em vez de uma chave de API             | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
-| [Guia de alojamento próprio](docs/getting-started/SELF_HOST_GUIDE.md)           | Implementação autónoma em cinco minutos com Docker Compose                                                    | `docs/getting-started/SELF_HOST_GUIDE.md`  |
+| [Guia de alojamento próprio](../../getting-started/SELF_HOST_GUIDE.md)          | Implementação autónoma em cinco minutos com Docker Compose                                                    | `docs/getting-started/SELF_HOST_GUIDE.md`  |
 | [Guia do utilizador](docs/guides/USER_GUIDE.md)                                 | Fornecedores, combinações, integração do CLI e implementação                                                  | `docs/guides/USER_GUIDE.md`                |
 | [Guia de configuração](docs/guides/SETUP_GUIDE.md)                              | Todos os métodos de instalação, configuração de ferramentas CLI, configuração de MCP/A2A e ajuste de timeouts | `docs/guides/SETUP_GUIDE.md`               |
 | [Galeria de funcionalidades](docs/guides/FEATURES.md)                           | Visita visual a cada secção do dashboard                                                                      | `docs/guides/FEATURES.md`                  |
@@ -1472,38 +1551,42 @@ Instale, ligue o primeiro fornecedor e conheça o dashboard. Tema: **Primeiros p
 
 <a id="docs-deploy"></a>
 
+<a id="if-you-are-deploying-or-operating-a-server"></a>
+
 ### Se está a implementar ou a operar um servidor
 
 Execute o OmniRoute num portátil, VPS, plataforma de contentores ou telemóvel, e configure-o. Assunto: **Instalar, implementar e configurar**.
 
-| <img width="2000" height="0" alt=""> Documento                                      | O que explica                                                                                                     | Ficheiro                                  |
-| ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| [Guia do Docker](docs/guides/DOCKER_GUIDE.md)                                       | Execução do Docker, perfis do Compose, HTTPS com Caddy, túneis e tags de imagem                                   | `docs/guides/DOCKER_GUIDE.md`             |
-| [Guia do Podman](contrib/podman/README.md)                                          | Compose do Podman e integração do Quadlet com o systemd, notas sobre SELinux                                      | `contrib/podman/README.md`                |
-| [Pacote para VPS Linux sem interface gráfica](contrib/vps/README.md)                | Executar a imagem publicada do servidor numa VPS Linux sem o ambiente de trabalho                                 | `contrib/vps/README.md`                   |
-| [Utilitários para Windows](contrib/windows/README.md)                               | Scripts executáveis com duplo clique para executar o OmniRoute a partir de um checkout do código-fonte no Windows | `contrib/windows/README.md`               |
-| [Implementação em VM](docs/ops/VM_DEPLOYMENT_GUIDE.md)                              | Implementação completa numa VM com nginx e Cloudflare                                                             | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
-| [Implementação no Fly.io](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)                      | Implementar no Fly.io com armazenamento persistente                                                               | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
-| [Implementação no Kubernetes](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md)              | Sobreposições do Kustomize para k3s e k8s, além de um chart Helm                                                  | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
-| [Modo sem interface gráfica](docs/guides/HEADLESS.md)                               | Executar apenas o proxy `/v1/*` sem o painel                                                                      | `docs/guides/HEADLESS.md`                 |
-| [Guia da aplicação de ambiente de trabalho Electron](docs/guides/ELECTRON_GUIDE.md) | Aplicação de ambiente de trabalho para Windows, macOS e Linux                                                     | `docs/guides/ELECTRON_GUIDE.md`           |
-| [Código-fonte da aplicação Electron](electron/README.md)                            | Como o wrapper de ambiente de trabalho é compilado e empacotado                                                   | `electron/README.md`                      |
-| [Guia do Termux](docs/guides/TERMUX_GUIDE.md)                                       | Executar o OmniRoute como servidor sem interface gráfica no Android                                               | `docs/guides/TERMUX_GUIDE.md`             |
-| [Guia da PWA](docs/guides/PWA_GUIDE.md)                                             | Instalar o painel como uma Progressive Web App                                                                    | `docs/guides/PWA_GUIDE.md`                |
-| [Ollama local + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)                         | OmniRoute no Docker com o Ollama em execução no anfitrião                                                         | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
-| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)                           | Utilizar o Docker Model Runner como fornecedor local                                                              | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
-| [Contentor para início de sessão no navegador](docker/vnc-browser/README.md)        | Navegador isolado para fornecedores que necessitam de um início de sessão Web interativo                          | `docker/vnc-browser/README.md`            |
-| [Modo remoto](docs/guides/REMOTE-MODE.md)                                           | Controlar um OmniRoute remoto a partir da CLI do portátil com tokens limitados                                    | `docs/guides/REMOTE-MODE.md`              |
-| [Guia dos túneis](docs/ops/TUNNELS_GUIDE.md)                                        | Expor publicamente o servidor local através de túneis                                                             | `docs/ops/TUNNELS_GUIDE.md`               |
-| [Configuração de produção do Redis](docs/ops/REDIS_PRODUCTION_CONFIG.md)            | Redis opcional para caches, afinidade e configurações com várias instâncias                                       | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
-| [Guia da base de dados](docs/ops/DATABASE_GUIDE.md)                                 | Esquema, migrações e operações da base de dados                                                                   | `docs/ops/DATABASE_GUIDE.md`              |
-| [Runtime do SQLite](docs/ops/SQLITE_RUNTIME.md)                                     | Como o controlador do SQLite é resolvido no arranque                                                              | `docs/ops/SQLITE_RUNTIME.md`              |
-| [Variáveis de ambiente](docs/reference/ENVIRONMENT.md)                              | Todas as variáveis `.env` e o respetivo valor predefinido                                                         | `docs/reference/ENVIRONMENT.md`           |
-| [Sinalizadores de funcionalidades](docs/reference/FEATURE_FLAGS.md)                 | Comutadores em runtime e como alterá-los                                                                          | `docs/reference/FEATURE_FLAGS.md`         |
-| [Autenticação de gestão](docs/guides/MANAGEMENT-AUTH.md)                            | As quatro famílias de credenciais que podem autorizar rotas de gestão                                             | `docs/guides/MANAGEMENT-AUTH.md`          |
-| [Guia de i18n](docs/guides/I18N.md)                                                 | Suporte para 67 idiomas, fluxo de trabalho de tradução e RTL                                                      | `docs/guides/I18N.md`                     |
+| <img width="2000" height="0" alt=""> Documento                                        | O que explica                                                                                                     | Ficheiro                                  |
+| ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| [Guia do Docker](docs/guides/DOCKER_GUIDE.md)                                         | Execução do Docker, perfis do Compose, HTTPS com Caddy, túneis e tags de imagem                                   | `docs/guides/DOCKER_GUIDE.md`             |
+| [Guia do Podman](../../../contrib/podman/README.md)                                   | Compose do Podman e integração do Quadlet com o systemd, notas sobre SELinux                                      | `contrib/podman/README.md`                |
+| [Pacote para VPS Linux sem interface gráfica](../../../contrib/vps/README.md)         | Executar a imagem publicada do servidor numa VPS Linux sem o ambiente de trabalho                                 | `contrib/vps/README.md`                   |
+| [Utilitários para Windows](../../../contrib/windows/README.md)                        | Scripts executáveis com duplo clique para executar o OmniRoute a partir de um checkout do código-fonte no Windows | `contrib/windows/README.md`               |
+| [Implementação em VM](docs/ops/VM_DEPLOYMENT_GUIDE.md)                                | Implementação completa numa VM com nginx e Cloudflare                                                             | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
+| [Implementação no Fly.io](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)                        | Implementar no Fly.io com armazenamento persistente                                                               | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
+| [Implementação no Kubernetes](../../ops/KUBERNETES_DEPLOYMENT_GUIDE.md)               | Sobreposições do Kustomize para k3s e k8s, além de um chart Helm                                                  | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
+| [Modo sem interface gráfica](../../guides/HEADLESS.md)                                | Executar apenas o proxy `/v1/*` sem o painel                                                                      | `docs/guides/HEADLESS.md`                 |
+| [Guia da aplicação de ambiente de trabalho Electron](docs/guides/ELECTRON_GUIDE.md)   | Aplicação de ambiente de trabalho para Windows, macOS e Linux                                                     | `docs/guides/ELECTRON_GUIDE.md`           |
+| [Código-fonte da aplicação Electron](../../../electron/README.md)                     | Como o wrapper de ambiente de trabalho é compilado e empacotado                                                   | `electron/README.md`                      |
+| [Guia do Termux](docs/guides/TERMUX_GUIDE.md)                                         | Executar o OmniRoute como servidor sem interface gráfica no Android                                               | `docs/guides/TERMUX_GUIDE.md`             |
+| [Guia da PWA](docs/guides/PWA_GUIDE.md)                                               | Instalar o painel como uma Progressive Web App                                                                    | `docs/guides/PWA_GUIDE.md`                |
+| [Ollama local + Docker](../../guides/LOCAL_OLLAMA_DOCKER.md)                          | OmniRoute no Docker com o Ollama em execução no anfitrião                                                         | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
+| [Docker Model Runner](../../guides/DOCKER_MODEL_RUNNER.md)                            | Utilizar o Docker Model Runner como fornecedor local                                                              | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
+| [Contentor para início de sessão no navegador](../../../docker/vnc-browser/README.md) | Navegador isolado para fornecedores que necessitam de um início de sessão Web interativo                          | `docker/vnc-browser/README.md`            |
+| [Modo remoto](docs/guides/REMOTE-MODE.md)                                             | Controlar um OmniRoute remoto a partir da CLI do portátil com tokens limitados                                    | `docs/guides/REMOTE-MODE.md`              |
+| [Guia dos túneis](docs/ops/TUNNELS_GUIDE.md)                                          | Expor publicamente o servidor local através de túneis                                                             | `docs/ops/TUNNELS_GUIDE.md`               |
+| [Configuração de produção do Redis](docs/ops/REDIS_PRODUCTION_CONFIG.md)              | Redis opcional para caches, afinidade e configurações com várias instâncias                                       | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
+| [Guia da base de dados](docs/ops/DATABASE_GUIDE.md)                                   | Esquema, migrações e operações da base de dados                                                                   | `docs/ops/DATABASE_GUIDE.md`              |
+| [Runtime do SQLite](docs/ops/SQLITE_RUNTIME.md)                                       | Como o controlador do SQLite é resolvido no arranque                                                              | `docs/ops/SQLITE_RUNTIME.md`              |
+| [Variáveis de ambiente](docs/reference/ENVIRONMENT.md)                                | Todas as variáveis `.env` e o respetivo valor predefinido                                                         | `docs/reference/ENVIRONMENT.md`           |
+| [Sinalizadores de funcionalidades](docs/reference/FEATURE_FLAGS.md)                   | Comutadores em runtime e como alterá-los                                                                          | `docs/reference/FEATURE_FLAGS.md`         |
+| [Autenticação de gestão](docs/guides/MANAGEMENT-AUTH.md)                              | As quatro famílias de credenciais que podem autorizar rotas de gestão                                             | `docs/guides/MANAGEMENT-AUTH.md`          |
+| [Guia de i18n](docs/guides/I18N.md)                                                   | Suporte para 67 idiomas, fluxo de trabalho de tradução e RTL                                                      | `docs/guides/I18N.md`                     |
 
 <a id="docs-routing"></a>
+
+<a id="if-you-want-to-control-how-requests-are-routed"></a>
 
 ### Se quiser controlar a forma como os pedidos são encaminhados
 
@@ -1515,14 +1598,14 @@ Combinações, estratégias, alternativas e os três mecanismos de resiliência.
 | [Encaminhamento prioritário por subscrição](docs/routing/SUBSCRIPTION_LADDER.md)             | Preferir ligações incluídas no plano antes das pagas                                      | `docs/routing/SUBSCRIPTION_LADDER.md`           |
 | [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                                         | Recusar qualquer destino que não seja comprovadamente gratuito                            | `docs/routing/STRICT_ZERO_COST.md`              |
 | [Motor de partilha de quotas](docs/routing/QUOTA_SHARE.md)                                   | Dividir a quota baseada no tempo de uma conta partilhada entre chaves                     | `docs/routing/QUOTA_SHARE.md`                   |
-| [Preferência de ligação por chave de API](docs/routing/API_KEY_CONNECTION_PREFERENCE.md)     | Encaminhar cada projeto para a sua própria conta principal, com alternativa               | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
+| [Preferência de ligação por chave de API](../../routing/API_KEY_CONNECTION_PREFERENCE.md)    | Encaminhar cada projeto para a sua própria conta principal, com alternativa               | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
 | [Lista de permissões/bloqueios de exposição de modelos](docs/routing/MODEL_EXPOSURE_LIST.md) | Selecionar os modelos anunciados por `/v1/models`                                         | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
-| [Inteligência de modelos](docs/routing/MODEL_INTELLIGENCE.md)                                | Sinal de qualidade ELO obtido através da comunidade e usado pelo encaminhamento           | `docs/routing/MODEL_INTELLIGENCE.md`            |
+| [Inteligência de modelos](../../routing/MODEL_INTELLIGENCE.md)                               | Sinal de qualidade ELO obtido através da comunidade e usado pelo encaminhamento           | `docs/routing/MODEL_INTELLIGENCE.md`            |
 | [Encaminhamento de raciocínio](docs/routing/REASONING_ROUTING.md)                            | Regras que encaminham com base nas necessidades de raciocínio                             | `docs/routing/REASONING_ROUTING.md`             |
 | [Reprodução de raciocínio](docs/routing/REASONING_REPLAY.md)                                 | Reproduzir o conteúdo de raciocínio para fornecedores que o exigem em turnos subsequentes | `docs/routing/REASONING_REPLAY.md`              |
-| [Encaminhamento determinístico](docs/routing/DETERMINISTIC_ROUTING.md)                       | Estratégias determinísticas para a entrada autoalojada                                    | `docs/routing/DETERMINISTIC_ROUTING.md`         |
-| [Entrada OpenAI autoalojada](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md)                       | Encaminhar `/v1/chat/completions` para os seus próprios servidores compatíveis com OpenAI | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
-| [Turnos vazios válidos](docs/routing/EMPTY_TURNS.md)                                         | Como os turnos do assistente sem texto visível são preservados                            | `docs/routing/EMPTY_TURNS.md`                   |
+| [Encaminhamento determinístico](../../routing/DETERMINISTIC_ROUTING.md)                      | Estratégias determinísticas para a entrada autoalojada                                    | `docs/routing/DETERMINISTIC_ROUTING.md`         |
+| [Entrada OpenAI autoalojada](../../routing/SELF_HOSTED_OPENAI_ENTRY.md)                      | Encaminhar `/v1/chat/completions` para os seus próprios servidores compatíveis com OpenAI | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
+| [Turnos vazios válidos](../../routing/EMPTY_TURNS.md)                                        | Como os turnos do assistente sem texto visível são preservados                            | `docs/routing/EMPTY_TURNS.md`                   |
 | [Modo Caos](docs/guides/CHAOS-MODE.md)                                                       | Enviar uma tarefa para vários fornecedores em simultâneo                                  | `docs/guides/CHAOS-MODE.md`                     |
 | [Orçamento de raciocínio](docs/guides/THINKING_BUDGET.md)                                    | Reescrever os parâmetros de pensamento e raciocínio do cliente a caminho dos fornecedores | `docs/guides/THINKING_BUDGET.md`                |
 | [Guia de resiliência](docs/architecture/RESILIENCE_GUIDE.md)                                 | Disjuntor, período de arrefecimento da ligação e bloqueio de modelos                      | `docs/architecture/RESILIENCE_GUIDE.md`         |
@@ -1534,6 +1617,8 @@ Combinações, estratégias, alternativas e os três mecanismos de resiliência.
 
 <a id="docs-usage"></a>
 
+<a id="if-you-want-to-track-spend-and-quota"></a>
+
 ### Se quiser acompanhar os gastos e a quota
 
 Estimativa de custos, acompanhamento de quotas, orçamentos de equipa e dados de escalões gratuitos. Assunto: **Utilização, quota e custos**.
@@ -1542,58 +1627,62 @@ Estimativa de custos, acompanhamento de quotas, orçamentos de equipa e dados de
 | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------ |
 | [Acompanhamento de custos e despesas](docs/guides/COST_TRACKING.md)                | Como o custo dos pedidos é estimado, registado e comunicado                            | `docs/guides/COST_TRACKING.md`             |
 | [Utilização, quota e despesas](docs/guides/USAGE_QUOTA_GUIDE.md)                   | Análise de utilização, cartões de quota e limites por chave                            | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
-| [Centros de custos da equipa](docs/guides/TEAM_COST_CENTERS.md)                    | Agrupar chaves sob um único responsável pela faturação com orçamentos partilhados      | `docs/guides/TEAM_COST_CENTERS.md`         |
-| [Modelos de chaves](docs/guides/KEY-TEMPLATES.md)                                  | Instantâneos reutilizáveis e sem segredos das definições das chaves de API             | `docs/guides/KEY-TEMPLATES.md`             |
-| [Relatórios de entradas em cache](docs/ops/CACHED_INPUT_REPORTING.md)              | Como os tokens lidos da cache são apresentados na análise                              | `docs/ops/CACHED_INPUT_REPORTING.md`       |
+| [Centros de custos da equipa](../../guides/TEAM_COST_CENTERS.md)                   | Agrupar chaves sob um único responsável pela faturação com orçamentos partilhados      | `docs/guides/TEAM_COST_CENTERS.md`         |
+| [Modelos de chaves](../../guides/KEY-TEMPLATES.md)                                 | Instantâneos reutilizáveis e sem segredos das definições das chaves de API             | `docs/guides/KEY-TEMPLATES.md`             |
+| [Relatórios de entradas em cache](../../ops/CACHED_INPUT_REPORTING.md)             | Como os tokens lidos da cache são apresentados na análise                              | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [Telemetria de quota](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                           | Telemetria da quota do fornecedor versus contabilidade                                 | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Escalões gratuitos e orçamento de tokens gratuitos](docs/reference/FREE_TIERS.md) | 26 conjuntos com uma quota publicada e 296 linhas de catálogo com acesso gratuito      | `docs/reference/FREE_TIERS.md`             |
+| [Escalões gratuitos e orçamento de tokens gratuitos](docs/reference/FREE_TIERS.md) | 34 conjuntos com uma quota publicada e 369 linhas de catálogo com acesso gratuito      | `docs/reference/FREE_TIERS.md`             |
 | [Classificações de fornecedores gratuitos](docs/guides/FREE_PROVIDER_RANKINGS.md)  | Classificações ELO da Arena e fiabilidade com tráfego real para fornecedores gratuitos | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [Monitorização e observabilidade](docs/ops/MONITORING_GUIDE.md)                    | Endpoints de estado, métricas e registos                                               | `docs/ops/MONITORING_GUIDE.md`             |
 | [Navegação de monitorização e custos](docs/architecture/MONITORING_SECTIONS.md)    | Estrutura das páginas de monitorização e custos                                        | `docs/architecture/MONITORING_SECTIONS.md` |
 
 <a id="docs-providers"></a>
 
+<a id="if-you-are-connecting-a-specific-provider"></a>
+
 ### Se estiver a ligar um fornecedor específico
 
 Catálogo de fornecedores e guias para fornecedores com configuração especial. Tema: **Fornecedores**.
 
-| <img width="2000" height="0" alt=""> Documento                                     | A que responde                                                                   | Ficheiro                                           |
-| ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------- |
-| [Referência de fornecedores](docs/reference/PROVIDER_REFERENCE.md)                 | Catálogo gerado de todos os fornecedores registados                              | `docs/reference/PROVIDER_REFERENCE.md`             |
-| [Fornecedores removidos](docs/reference/REMOVED_PROVIDERS.md)                      | Fornecedores removidos a pedido do respetivo operador                            | `docs/reference/REMOVED_PROVIDERS.md`              |
-| [Manifesto do plugin do fornecedor](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)    | Manifesto das capacidades do fornecedor compatível com JSON                      | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
-| [Claude Code (OAuth)](docs/providers/CLAUDE_CODE.md)                               | Disponibilizar modelos Claude através de uma conta Claude Code                   | `docs/providers/CLAUDE_CODE.md`                    |
-| [Token de configuração do Claude Code](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)  | Ligar com um token `claude setup-token`                                          | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
-| [Claude Web](docs/providers/CLAUDE_WEB.md)                                         | Pedidos no formato OpenAI através de uma sessão autenticada do claude.ai         | `docs/providers/CLAUDE_WEB.md`                     |
-| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                               | Encaminhar turnos de respostas do Codex através do ChatGPT Web                   | `docs/providers/CHATGPT_WEB.md`                    |
-| [Perfil CDP persistente do ChatGPT Web](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md) | Reutilizar um perfil persistente do Chrome DevTools                              | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
-| [Fornecedor Codex App-Server](docs/guides/CODEX-APP-SERVER-PROVIDER.md)            | As duas formas de utilizar o OpenAI Codex através do OmniRoute                   | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
-| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                                 | Fornecedor Copilot experimental e as respetivas limitações de política           | `docs/providers/GITHUB-COPILOT.md`                 |
-| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                            | Pedidos no formato OpenAI através do Microsoft 365 Copilot                       | `docs/providers/COPILOT-M365.md`                   |
-| [Chave de API e CLI do Cursor](docs/providers/CURSOR-API-KEY-AND-CLI.md)           | Colocar o Cursor atrás do OmniRoute sem uma sessão do IDE                        | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
-| [Cursor no Docker](docs/providers/CURSOR-DOCKER.md)                                | Configuração do fornecedor Cursor quando o OmniRoute é executado num contentor   | `docs/providers/CURSOR-DOCKER.md`                  |
-| [Geração de imagens do Cursor](docs/providers/CURSOR_IMAGE.md)                     | Imagens do plano Cursor em `/v1/images/generations`                              | `docs/providers/CURSOR_IMAGE.md`                   |
-| [Zed no Docker](docs/providers/ZED-DOCKER.md)                                      | Importação da conta Zed quando o OmniRoute é executado num contentor             | `docs/providers/ZED-DOCKER.md`                     |
-| [Integração inicial do Antigravity](docs/guides/ANTIGRAVITY-ONBOARDING.md)         | Ligar contas Google One AI (Antigravity)                                         | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
-| [Configuração do Kiro](docs/guides/KIRO_SETUP.md)                                  | Adicionar contas Kiro (assistente de programação alojado na AWS)                 | `docs/guides/KIRO_SETUP.md`                        |
-| [AgentRouter](docs/providers/AGENTROUTER.md)                                       | Configurar o relay AgentRouter compatível com Anthropic                          | `docs/providers/AGENTROUTER.md`                    |
-| [Famílias Alibaba e Qwen](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)        | Como as famílias de fornecedores Alibaba e Qwen estão divididas                  | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
-| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                                 | Encaminhar através dos endpoints Azure, LMSYS e Perplexity do ChatPlayground     | `docs/providers/CHATPLAYGROUND.md`                 |
-| [Demon Route](docs/providers/DEMON_ROUTE.md)                                       | Gateway compatível com OpenAI alojado externamente                               | `docs/providers/DEMON_ROUTE.md`                    |
-| [MiniMax Code](docs/providers/MINIMAX_CODE.md)                                     | Encaminhar conversas através do gateway de subscrição gerida do MiniMax          | `docs/providers/MINIMAX_CODE.md`                   |
-| [Replicate e Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)                     | Fornecedores de conversação adicionados a partir do diretório Free-LLM           | `docs/providers/REPLICATE-CEREBRIUM.md`            |
-| [Multimédia OAuth do Grok Build](docs/providers/grok-cli-media.md)                 | Imagens, vídeo e voz através de uma ligação Grok Build                           | `docs/providers/grok-cli-media.md`                 |
-| [Geração de imagens do Grok](docs/guides/GROK_IMAGES.md)                           | Imagens Grok em `/v1/images/generations`                                         | `docs/guides/GROK_IMAGES.md`                       |
-| [Entrada de imagens do ZCode](docs/ops/ZCODE_IMAGES.md)                            | Blocos de imagem nativos para o executor ZCode                                   | `docs/ops/ZCODE_IMAGES.md`                         |
-| [Ponte Devin Claude](docs/DEVIN_CLAUDE_BRIDGE.md)                                  | Execute o runtime real do Claude Code através do endpoint Anthropic da OmniRoute | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
-| [APIs nativas da fal](docs/integrations/FAL_NATIVE.md)                             | APIs multimodais de modelos da fal ativadas opcionalmente                        | `docs/integrations/FAL_NATIVE.md`                  |
-| [Nós de API JSON personalizados](docs/guides/CUSTOM_JSON_API.md)                   | Ligue endpoints JSON que não utilizam o formato OpenAI                           | `docs/guides/CUSTOM_JSON_API.md`                   |
-| [Importar fornecedores de CSV ou JSON](docs/providers/CSV-IMPORT.md)               | Crie várias ligações com chaves de API a partir de um único ficheiro             | `docs/providers/CSV-IMPORT.md`                     |
-| [Extensão Browser Session Sync](docs/guides/SESSION-SYNC-EXTENSION.md)             | Mantenha as sessões de fornecedores web sincronizadas                            | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
-| [Código-fonte da extensão Session Sync](contrib/session-sync/README.md)            | Extensão do Chrome e ponte de loopback que sincroniza cookies de sessão          | `contrib/session-sync/README.md`                   |
-| [Validar um modelo personalizado](docs/guides/MODEL-VALIDATION.md)                 | `omniroute models test-add` antes de adicionar um modelo                         | `docs/guides/MODEL-VALIDATION.md`                  |
+| <img width="2000" height="0" alt=""> Documento                                      | A que responde                                                                   | Ficheiro                                           |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------- |
+| [Referência de fornecedores](docs/reference/PROVIDER_REFERENCE.md)                  | Catálogo gerado de todos os fornecedores registados                              | `docs/reference/PROVIDER_REFERENCE.md`             |
+| [Fornecedores removidos](docs/reference/REMOVED_PROVIDERS.md)                       | Fornecedores removidos a pedido do respetivo operador                            | `docs/reference/REMOVED_PROVIDERS.md`              |
+| [Manifesto do plugin do fornecedor](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)     | Manifesto das capacidades do fornecedor compatível com JSON                      | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
+| [Claude Code (OAuth)](../../providers/CLAUDE_CODE.md)                               | Disponibilizar modelos Claude através de uma conta Claude Code                   | `docs/providers/CLAUDE_CODE.md`                    |
+| [Token de configuração do Claude Code](../../providers/CLAUDE_CODE_SETUP_TOKEN.md)  | Ligar com um token `claude setup-token`                                          | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
+| [Claude Web](docs/providers/CLAUDE_WEB.md)                                          | Pedidos no formato OpenAI através de uma sessão autenticada do claude.ai         | `docs/providers/CLAUDE_WEB.md`                     |
+| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                                | Encaminhar turnos de respostas do Codex através do ChatGPT Web                   | `docs/providers/CHATGPT_WEB.md`                    |
+| [Perfil CDP persistente do ChatGPT Web](../../guides/CHATGPT-WEB-PERSISTENT-CDP.md) | Reutilizar um perfil persistente do Chrome DevTools                              | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
+| [Fornecedor Codex App-Server](docs/guides/CODEX-APP-SERVER-PROVIDER.md)             | As duas formas de utilizar o OpenAI Codex através do OmniRoute                   | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
+| [GitHub Copilot](../../providers/GITHUB-COPILOT.md)                                 | Fornecedor Copilot experimental e as respetivas limitações de política           | `docs/providers/GITHUB-COPILOT.md`                 |
+| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                             | Pedidos no formato OpenAI através do Microsoft 365 Copilot                       | `docs/providers/COPILOT-M365.md`                   |
+| [Chave de API e CLI do Cursor](docs/providers/CURSOR-API-KEY-AND-CLI.md)            | Colocar o Cursor atrás do OmniRoute sem uma sessão do IDE                        | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
+| [Cursor no Docker](docs/providers/CURSOR-DOCKER.md)                                 | Configuração do fornecedor Cursor quando o OmniRoute é executado num contentor   | `docs/providers/CURSOR-DOCKER.md`                  |
+| [Geração de imagens do Cursor](docs/providers/CURSOR_IMAGE.md)                      | Imagens do plano Cursor em `/v1/images/generations`                              | `docs/providers/CURSOR_IMAGE.md`                   |
+| [Zed no Docker](docs/providers/ZED-DOCKER.md)                                       | Importação da conta Zed quando o OmniRoute é executado num contentor             | `docs/providers/ZED-DOCKER.md`                     |
+| [Integração inicial do Antigravity](docs/guides/ANTIGRAVITY-ONBOARDING.md)          | Ligar contas Google One AI (Antigravity)                                         | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
+| [Configuração do Kiro](docs/guides/KIRO_SETUP.md)                                   | Adicionar contas Kiro (assistente de programação alojado na AWS)                 | `docs/guides/KIRO_SETUP.md`                        |
+| [AgentRouter](docs/providers/AGENTROUTER.md)                                        | Configurar o relay AgentRouter compatível com Anthropic                          | `docs/providers/AGENTROUTER.md`                    |
+| [Famílias Alibaba e Qwen](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)         | Como as famílias de fornecedores Alibaba e Qwen estão divididas                  | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
+| [ChatPlayground](../../providers/CHATPLAYGROUND.md)                                 | Encaminhar através dos endpoints Azure, LMSYS e Perplexity do ChatPlayground     | `docs/providers/CHATPLAYGROUND.md`                 |
+| [Demon Route](../../providers/DEMON_ROUTE.md)                                       | Gateway compatível com OpenAI alojado externamente                               | `docs/providers/DEMON_ROUTE.md`                    |
+| [MiniMax Code](../../providers/MINIMAX_CODE.md)                                     | Encaminhar conversas através do gateway de subscrição gerida do MiniMax          | `docs/providers/MINIMAX_CODE.md`                   |
+| [Replicate e Cerebrium](../../providers/REPLICATE-CEREBRIUM.md)                     | Fornecedores de conversação adicionados a partir do diretório Free-LLM           | `docs/providers/REPLICATE-CEREBRIUM.md`            |
+| [Multimédia OAuth do Grok Build](../../providers/grok-cli-media.md)                 | Imagens, vídeo e voz através de uma ligação Grok Build                           | `docs/providers/grok-cli-media.md`                 |
+| [Geração de imagens do Grok](../../guides/GROK_IMAGES.md)                           | Imagens Grok em `/v1/images/generations`                                         | `docs/guides/GROK_IMAGES.md`                       |
+| [Entrada de imagens do ZCode](../../ops/ZCODE_IMAGES.md)                            | Blocos de imagem nativos para o executor ZCode                                   | `docs/ops/ZCODE_IMAGES.md`                         |
+| [Ponte Devin Claude](docs/DEVIN_CLAUDE_BRIDGE.md)                                   | Execute o runtime real do Claude Code através do endpoint Anthropic da OmniRoute | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
+| [APIs nativas da fal](../../integrations/FAL_NATIVE.md)                             | APIs multimodais de modelos da fal ativadas opcionalmente                        | `docs/integrations/FAL_NATIVE.md`                  |
+| [Nós de API JSON personalizados](docs/guides/CUSTOM_JSON_API.md)                    | Ligue endpoints JSON que não utilizam o formato OpenAI                           | `docs/guides/CUSTOM_JSON_API.md`                   |
+| [Importar fornecedores de CSV ou JSON](docs/providers/CSV-IMPORT.md)                | Crie várias ligações com chaves de API a partir de um único ficheiro             | `docs/providers/CSV-IMPORT.md`                     |
+| [Extensão Browser Session Sync](../../guides/SESSION-SYNC-EXTENSION.md)             | Mantenha as sessões de fornecedores web sincronizadas                            | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
+| [Código-fonte da extensão Session Sync](../../../contrib/session-sync/README.md)    | Extensão do Chrome e ponte de loopback que sincroniza cookies de sessão          | `contrib/session-sync/README.md`                   |
+| [Validar um modelo personalizado](../../guides/MODEL-VALIDATION.md)                 | `omniroute models test-add` antes de adicionar um modelo                         | `docs/guides/MODEL-VALIDATION.md`                  |
 
 <a id="docs-compression"></a>
+
+<a id="if-you-want-to-save-tokens-or-add-context"></a>
 
 ### Se quiser poupar tokens ou adicionar contexto
 
@@ -1615,123 +1704,135 @@ Motores de compressão de prompts, fontes de contexto e memória persistente. Te
 
 <a id="docs-cli"></a>
 
+<a id="if-you-use-a-coding-tool-or-the-omniroute-cli"></a>
+
 ### Se utilizar uma ferramenta de programação ou a CLI omniroute
 
 Configure CLIs e editores de programação e utilize o comando `omniroute`. Tema: **Ferramentas CLI e agentes de programação**.
 
-| <img width="2000" height="0" alt=""> Documento                                  | O que responde                                                           | Ficheiro                                      |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------- |
-| [Integrações CLI](docs/guides/CLI-INTEGRATIONS.md)                              | `setup-*`, `configure` e `run` para cada ferramenta suportada            | `docs/guides/CLI-INTEGRATIONS.md`             |
-| [Referência das ferramentas CLI](docs/reference/CLI-TOOLS.md)                   | Notas de configuração por ferramenta para CLIs de programação e editores | `docs/reference/CLI-TOOLS.md`                 |
-| [Configuração do Claude Code](docs/guides/CLAUDE-CODE-CONFIGURATION.md)         | Apontar o Claude Code para um OmniRoute local ou remoto                  | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
-| [Configuração do Codex CLI](docs/guides/CODEX-CLI-CONFIGURATION.md)             | Utilizar o Codex CLI com o OmniRoute como backend                        | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
-| [Integração do OpenCode](docs/frameworks/OPENCODE.md)                           | Como o OpenCode lê o catálogo do OmniRoute                               | `docs/frameworks/OPENCODE.md`                 |
-| [Plugin OpenCode v2](docs/guides/OPENCODE-V2-PLUGIN.md)                         | Instalar e configurar `@omniroute/opencode-plugin-v2`                    | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
-| [pacote opencode-plugin-v2](@omniroute/opencode-plugin-v2/README.md)            | README do pacote para o plugin OpenCode v2                               | `@omniroute/opencode-plugin-v2/README.md`     |
-| [pacote opencode-plugin](@omniroute/opencode-plugin/README.md)                  | README do pacote para o plugin OpenCode v1                               | `@omniroute/opencode-plugin/README.md`        |
-| [pacote opencode-provider](@omniroute/opencode-provider/README.md)              | Gerador de configuração legado para o OpenCode                           | `@omniroute/opencode-provider/README.md`      |
-| [Identidade da sessão do OpenCode](docs/reference/OPENCODE-SESSION-IDENTITY.md) | Como os IDs de conversação do OpenCode são mantidos entre turnos         | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
-| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)             | Modelos OmniRoute no seletor nativo do Copilot Chat do VS Code           | `docs/guides/VSCODE-COPILOT.md`               |
-| [Companion da CLI](docs/guides/CLI-COMPANION.md)                                | Complemento do painel para a CLI, apenas para copiar                     | `docs/guides/CLI-COMPANION.md`                |
-| [Catálogo de modelos da CLI](docs/guides/CLI-MANUAL-MODELS.md)                  | Ler o catálogo e gerir metadados de modelos manuais a partir da CLI      | `docs/guides/CLI-MANUAL-MODELS.md`            |
-| [Contratos de arranque da CLI](docs/guides/CLI-LAUNCH-CONTRACTS.md)             | Manifesto partilhado para IDs de CLI, arranque e configuração            | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
-| [Testes smoke da CLI](docs/guides/CLI-SMOKE-TESTS.md)                           | Harness isolado para CLIs de programação instaladas                      | `docs/guides/CLI-SMOKE-TESTS.md`              |
-| [Pré-visualizações da configuração da CLI](docs/security/CLI-CONFIGURATION.md)  | Como são autorizadas as pré-visualizações e escritas de configuração     | `docs/security/CLI-CONFIGURATION.md`          |
-| [Token de ID da máquina da CLI](docs/security/CLI_TOKEN.md)                     | Como os comandos da CLI se autenticam na API de gestão local             | `docs/security/CLI_TOKEN.md`                  |
+| <img width="2000" height="0" alt=""> Documento                                   | O que responde                                                           | Ficheiro                                      |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------- |
+| [Integrações CLI](docs/guides/CLI-INTEGRATIONS.md)                               | `setup-*`, `configure` e `run` para cada ferramenta suportada            | `docs/guides/CLI-INTEGRATIONS.md`             |
+| [Referência das ferramentas CLI](docs/reference/CLI-TOOLS.md)                    | Notas de configuração por ferramenta para CLIs de programação e editores | `docs/reference/CLI-TOOLS.md`                 |
+| [Configuração do Claude Code](docs/guides/CLAUDE-CODE-CONFIGURATION.md)          | Apontar o Claude Code para um OmniRoute local ou remoto                  | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
+| [Configuração do Codex CLI](docs/guides/CODEX-CLI-CONFIGURATION.md)              | Utilizar o Codex CLI com o OmniRoute como backend                        | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
+| [Integração do OpenCode](docs/frameworks/OPENCODE.md)                            | Como o OpenCode lê o catálogo do OmniRoute                               | `docs/frameworks/OPENCODE.md`                 |
+| [Plugin OpenCode v2](docs/guides/OPENCODE-V2-PLUGIN.md)                          | Instalar e configurar `@omniroute/opencode-plugin-v2`                    | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
+| [pacote opencode-plugin-v2](../../../@omniroute/opencode-plugin-v2/README.md)    | README do pacote para o plugin OpenCode v2                               | `@omniroute/opencode-plugin-v2/README.md`     |
+| [pacote opencode-plugin](../../../@omniroute/opencode-plugin/README.md)          | README do pacote para o plugin OpenCode v1                               | `@omniroute/opencode-plugin/README.md`        |
+| [pacote opencode-provider](../../../@omniroute/opencode-provider/README.md)      | Gerador de configuração legado para o OpenCode                           | `@omniroute/opencode-provider/README.md`      |
+| [Identidade da sessão do OpenCode](../../reference/OPENCODE-SESSION-IDENTITY.md) | Como os IDs de conversação do OpenCode são mantidos entre turnos         | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
+| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)              | Modelos OmniRoute no seletor nativo do Copilot Chat do VS Code           | `docs/guides/VSCODE-COPILOT.md`               |
+| [Companion da CLI](../../guides/CLI-COMPANION.md)                                | Complemento do painel para a CLI, apenas para copiar                     | `docs/guides/CLI-COMPANION.md`                |
+| [Catálogo de modelos da CLI](../../guides/CLI-MANUAL-MODELS.md)                  | Ler o catálogo e gerir metadados de modelos manuais a partir da CLI      | `docs/guides/CLI-MANUAL-MODELS.md`            |
+| [Contratos de arranque da CLI](docs/guides/CLI-LAUNCH-CONTRACTS.md)              | Manifesto partilhado para IDs de CLI, arranque e configuração            | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
+| [Testes smoke da CLI](../../guides/CLI-SMOKE-TESTS.md)                           | Harness isolado para CLIs de programação instaladas                      | `docs/guides/CLI-SMOKE-TESTS.md`              |
+| [Pré-visualizações da configuração da CLI](../../security/CLI-CONFIGURATION.md)  | Como são autorizadas as pré-visualizações e escritas de configuração     | `docs/security/CLI-CONFIGURATION.md`          |
+| [Token de ID da máquina da CLI](docs/security/CLI_TOKEN.md)                      | Como os comandos da CLI se autenticam na API de gestão local             | `docs/security/CLI_TOKEN.md`                  |
 
 <a id="docs-api"></a>
+
+<a id="if-you-are-building-against-the-api"></a>
 
 ### Se estiver a desenvolver com base na API
 
 API HTTP, OpenAPI, MCP, A2A, ACP e agentes na nuvem. Assunto: **APIs e protocolos de agentes**.
 
-| <img width="2000" height="0" alt=""> Documento                             | O que responde                                                           | Ficheiro                                   |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------ |
-| [Referência da API](docs/reference/API_REFERENCE.md)                       | Superfície pública `/v1` e os endpoints de gestão mais utilizados        | `docs/reference/API_REFERENCE.md`          |
-| [Especificação OpenAPI](docs/openapi.yaml)                                 | Especificação OpenAPI 3.1 legível por máquinas                           | `docs/openapi.yaml`                        |
-| [Compatibilidade com OpenAI](docs/reference/OPENAI_COMPATIBILITY.md)       | API de cliente com o formato da OpenAI em `/v1`                          | `docs/reference/OPENAI_COMPATIBILITY.md`   |
-| [Manual operacional de embeddings](docs/reference/EMBEDDINGS.md)           | Notas para operadores sobre `POST /v1/embeddings`                        | `docs/reference/EMBEDDINGS.md`             |
-| [Exemplos de código de início rápido](examples/quickstart/README.md)       | Scripts Python, Node.js, PHP e cURL prontos a copiar e colar             | `examples/quickstart/README.md`            |
-| [Estratégia de backend do relay](docs/reference/RELAY_BACKEND_STRATEGY.md) | Os três modos de relay para `/api/v1/relay/chat/completions`             | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
-| [Resolução de problemas do relay](docs/reference/RELAY_TROUBLESHOOTING.md) | Problemas do relay no Vercel, Deno e Cloudflare                          | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [Guia do servidor MCP](docs/frameworks/MCP-SERVER.md)                      | Instalação, transportes e a referência das 110 ferramentas               | `docs/frameworks/MCP-SERVER.md`            |
-| [README do servidor MCP](open-sse/mcp-server/README.md)                    | 110 ferramentas MCP, configurações de IDE, clientes Python/TS/Go         | `open-sse/mcp-server/README.md`            |
-| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                      | Integração do servidor MCP de conversão de documentos para Markdown      | `docs/integrations/MARKITDOWN_MCP.md`      |
-| [Índice de integrações](docs/integrations/README.md)                       | Serviços externos e ferramentas que se integram com o OmniRoute          | `docs/integrations/README.md`              |
-| [Guia do servidor A2A](docs/frameworks/A2A-SERVER.md)                      | Cartão do agente, tarefas, competências e streaming                      | `docs/frameworks/A2A-SERVER.md`            |
-| [README do servidor A2A](src/lib/a2a/README.md)                            | Protocolo JSON-RPC 2.0, competências e gestão de tarefas                 | `src/lib/a2a/README.md`                    |
-| [Guia de protocolos de agentes](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md)  | Quando utilizar agentes A2A, ACP ou na cloud                             | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
-| [ACP](docs/frameworks/ACP.md)                                              | Registo do Agent Client Protocol e lançadores de CLI                     | `docs/frameworks/ACP.md`                   |
-| [Agentes na cloud](docs/frameworks/CLOUD_AGENT.md)                         | Orquestração do Codex Cloud, Cursor, Devin e Jules                       | `docs/frameworks/CLOUD_AGENT.md`           |
-| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                              | Reencaminhamento do tráfego HTTPS de agentes de IDE através do OmniRoute | `docs/frameworks/AGENTBRIDGE.md`           |
+| <img width="2000" height="0" alt=""> Documento                                | O que responde                                                           | Ficheiro                                   |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------ |
+| [Referência da API](docs/reference/API_REFERENCE.md)                          | Superfície pública `/v1` e os endpoints de gestão mais utilizados        | `docs/reference/API_REFERENCE.md`          |
+| [Especificação OpenAPI](../../openapi.yaml)                                   | Especificação OpenAPI 3.1 legível por máquinas                           | `docs/openapi.yaml`                        |
+| [Compatibilidade com OpenAI](../../reference/OPENAI_COMPATIBILITY.md)         | API de cliente com o formato da OpenAI em `/v1`                          | `docs/reference/OPENAI_COMPATIBILITY.md`   |
+| [Manual operacional de embeddings](docs/reference/EMBEDDINGS.md)              | Notas para operadores sobre `POST /v1/embeddings`                        | `docs/reference/EMBEDDINGS.md`             |
+| [Exemplos de código de início rápido](../../../examples/quickstart/README.md) | Scripts Python, Node.js, PHP e cURL prontos a copiar e colar             | `examples/quickstart/README.md`            |
+| [Estratégia de backend do relay](docs/reference/RELAY_BACKEND_STRATEGY.md)    | Os três modos de relay para `/api/v1/relay/chat/completions`             | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
+| [Resolução de problemas do relay](docs/reference/RELAY_TROUBLESHOOTING.md)    | Problemas do relay no Vercel, Deno e Cloudflare                          | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
+| [Guia do servidor MCP](docs/frameworks/MCP-SERVER.md)                         | Instalação, transportes e a referência das 129 ferramentas               | `docs/frameworks/MCP-SERVER.md`            |
+| [README do servidor MCP](../../../open-sse/mcp-server/README.md)              | Ferramentas MCP, configurações de IDE, clientes Python/TS/Go             | `open-sse/mcp-server/README.md`            |
+| [MarkItDown MCP](../../integrations/MARKITDOWN_MCP.md)                        | Integração do servidor MCP de conversão de documentos para Markdown      | `docs/integrations/MARKITDOWN_MCP.md`      |
+| [Índice de integrações](../../integrations/README.md)                         | Serviços externos e ferramentas que se integram com o OmniRoute          | `docs/integrations/README.md`              |
+| [Guia do servidor A2A](docs/frameworks/A2A-SERVER.md)                         | Cartão do agente, tarefas, competências e streaming                      | `docs/frameworks/A2A-SERVER.md`            |
+| [README do servidor A2A](../../../src/lib/a2a/README.md)                      | Protocolo JSON-RPC 2.0, competências e gestão de tarefas                 | `src/lib/a2a/README.md`                    |
+| [Guia de protocolos de agentes](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md)     | Quando utilizar agentes A2A, ACP ou na cloud                             | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
+| [ACP](docs/frameworks/ACP.md)                                                 | Registo do Agent Client Protocol e lançadores de CLI                     | `docs/frameworks/ACP.md`                   |
+| [Agentes na cloud](docs/frameworks/CLOUD_AGENT.md)                            | Orquestração do Codex Cloud, Cursor, Devin e Jules                       | `docs/frameworks/CLOUD_AGENT.md`           |
+| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                                 | Reencaminhamento do tráfego HTTPS de agentes de IDE através do OmniRoute | `docs/frameworks/AGENTBRIDGE.md`           |
 
 <a id="docs-extend"></a>
+
+<a id="if-you-want-to-extend-omniroute-or-watch-its-traffic"></a>
 
 ### Se quiser estender o OmniRoute ou monitorizar o respetivo tráfego
 
 Plugins, competências, serviços incorporados, webhooks, exportações e estúdios. Tema: **Estender e observar**.
 
-| <img width="2000" height="0" alt=""> Documento                         | O que responde                                                            | Ficheiro                                 |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------- |
-| [Marketplace de plugins](docs/frameworks/PLUGIN_MARKETPLACE.md)        | Plugins de servidor autónomos e como instalá-los                          | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
-| [Sistema de plugins da CLI](docs/frameworks/PLUGINS.md)                | Estender a CLI `omniroute` com plugins `omniroute-cmd-*`                  | `docs/frameworks/PLUGINS.md`             |
-| [SDK de plugins](docs/frameworks/PLUGIN_SDK.md)                        | Referência da API de plugins                                              | `docs/frameworks/PLUGIN_SDK.md`          |
-| [Exemplo de plugin Langfuse](examples/plugins/langfuse/README.md)      | Emitir traces do Langfuse para cada conclusão encaminhada                 | `examples/plugins/langfuse/README.md`    |
-| [Estrutura de competências](docs/frameworks/SKILLS.md)                 | Capacidades reutilizáveis para modelos e operadores                       | `docs/frameworks/SKILLS.md`              |
-| [Catálogo de competências de agentes](docs/frameworks/AGENT-SKILLS.md) | Ficheiros SKILL.md que ensinam os agentes a utilizar o OmniRoute          | `docs/frameworks/AGENT-SKILLS.md`        |
-| [Serviços incorporados](docs/frameworks/EMBEDDED-SERVICES.md)          | Ferramentas sidecar que o OmniRoute instala e supervisiona                | `docs/frameworks/EMBEDDED-SERVICES.md`   |
-| [Backends do router](docs/architecture/ROUTER_BACKENDS.md)             | Contrato para backends nativos, Bifrost, CLIProxy e outros                | `docs/architecture/ROUTER_BACKENDS.md`   |
-| [Webhooks](docs/frameworks/WEBHOOKS.md)                                | Webhooks HTTP em eventos da plataforma                                    | `docs/frameworks/WEBHOOKS.md`            |
-| [Exportação de registos](docs/frameworks/LOG-EXPORT.md)                | Exportação contínua dos registos de chamadas para repositórios de análise | `docs/frameworks/LOG-EXPORT.md`          |
-| [Avaliações](docs/frameworks/EVALS.md)                                 | Avaliação comparativa do encaminhamento e da qualidade dos modelos        | `docs/frameworks/EVALS.md`               |
-| [Inspector de tráfego](docs/frameworks/TRAFFIC_INSPECTOR.md)           | Depurador de tráfego HTTPS com conhecimento de LLMs                       | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
-| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)              | O playground do dashboard                                                 | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
-| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)          | Fornecedores de pesquisa e obtenção na Web num único estúdio              | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
-| [Radar](docs/frameworks/RADAR.md)                                      | Sobreposição opcional de um catálogo assinado de modelos gratuitos        | `docs/frameworks/RADAR.md`               |
-| [Gamificação](docs/frameworks/GAMIFICATION.md)                         | XP, sequências e tabelas de classificação locais                          | `docs/frameworks/GAMIFICATION.md`        |
+| <img width="2000" height="0" alt=""> Documento                             | O que responde                                                            | Ficheiro                                 |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------- |
+| [Marketplace de plugins](docs/frameworks/PLUGIN_MARKETPLACE.md)            | Plugins de servidor autónomos e como instalá-los                          | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
+| [Sistema de plugins da CLI](docs/frameworks/PLUGINS.md)                    | Estender a CLI `omniroute` com plugins `omniroute-cmd-*`                  | `docs/frameworks/PLUGINS.md`             |
+| [SDK de plugins](docs/frameworks/PLUGIN_SDK.md)                            | Referência da API de plugins                                              | `docs/frameworks/PLUGIN_SDK.md`          |
+| [Exemplo de plugin Langfuse](../../../examples/plugins/langfuse/README.md) | Emitir traces do Langfuse para cada conclusão encaminhada                 | `examples/plugins/langfuse/README.md`    |
+| [Estrutura de competências](docs/frameworks/SKILLS.md)                     | Capacidades reutilizáveis para modelos e operadores                       | `docs/frameworks/SKILLS.md`              |
+| [Catálogo de competências de agentes](docs/frameworks/AGENT-SKILLS.md)     | Ficheiros SKILL.md que ensinam os agentes a utilizar o OmniRoute          | `docs/frameworks/AGENT-SKILLS.md`        |
+| [Serviços incorporados](docs/frameworks/EMBEDDED-SERVICES.md)              | Ferramentas sidecar que o OmniRoute instala e supervisiona                | `docs/frameworks/EMBEDDED-SERVICES.md`   |
+| [Backends do router](docs/architecture/ROUTER_BACKENDS.md)                 | Contrato para backends nativos, Bifrost, CLIProxy e outros                | `docs/architecture/ROUTER_BACKENDS.md`   |
+| [Webhooks](docs/frameworks/WEBHOOKS.md)                                    | Webhooks HTTP em eventos da plataforma                                    | `docs/frameworks/WEBHOOKS.md`            |
+| [Exportação de registos](docs/frameworks/LOG-EXPORT.md)                    | Exportação contínua dos registos de chamadas para repositórios de análise | `docs/frameworks/LOG-EXPORT.md`          |
+| [Avaliações](docs/frameworks/EVALS.md)                                     | Avaliação comparativa do encaminhamento e da qualidade dos modelos        | `docs/frameworks/EVALS.md`               |
+| [Inspector de tráfego](docs/frameworks/TRAFFIC_INSPECTOR.md)               | Depurador de tráfego HTTPS com conhecimento de LLMs                       | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
+| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)                  | O playground do dashboard                                                 | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
+| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)              | Fornecedores de pesquisa e obtenção na Web num único estúdio              | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
+| [Radar](docs/frameworks/RADAR.md)                                          | Sobreposição opcional de um catálogo assinado de modelos gratuitos        | `docs/frameworks/RADAR.md`               |
+| [Gamificação](docs/frameworks/GAMIFICATION.md)                             | XP, sequências e tabelas de classificação locais                          | `docs/frameworks/GAMIFICATION.md`        |
 
 <a id="docs-network"></a>
+
+<a id="if-you-route-upstream-traffic-through-proxies"></a>
 
 ### Se encaminhar tráfego upstream através de proxies
 
 Proxies de saída, conjuntos de proxies e controlos de egress. Tema: **Proxies e rede**.
 
-| <img width="2000" height="0" alt=""> Documento                           | O que responde                                                  | Ficheiro                             |
-| ------------------------------------------------------------------------ | --------------------------------------------------------------- | ------------------------------------ |
-| [Guia de proxies](docs/ops/PROXY_GUIDE.md)                               | Proxies HTTP, HTTPS e SOCKS5 para tráfego upstream              | `docs/ops/PROXY_GUIDE.md`            |
-| [Importação em massa de proxies nomeados](docs/ops/PROXY_BULK_IMPORT.md) | Colar vários proxies nomeados de uma só vez                     | `docs/ops/PROXY_BULK_IMPORT.md`      |
-| [Tráfego de payload por proxy](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)        | Contadores de payload carregado e descarregado por proxy        | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
-| [Configuração local do proxy-core](docs/routing/PROXY_CORE_CONFIG.md)    | Gerar uma configuração do core local a partir de uma subscrição | `docs/routing/PROXY_CORE_CONFIG.md`  |
-| [API de proxies gratuitos](docs/reference/FREE_PROXIES_API.md)           | O conjunto selecionado de proxies gratuitos e a respetiva API   | `docs/reference/FREE_PROXIES_API.md` |
-| [Política da família de IP de egress](docs/security/EGRESS_POLICY.md)    | Forçar IPv4 ou IPv6 por proxy                                   | `docs/security/EGRESS_POLICY.md`     |
+| <img width="2000" height="0" alt=""> Documento                            | O que responde                                                  | Ficheiro                             |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------ |
+| [Guia de proxies](docs/ops/PROXY_GUIDE.md)                                | Proxies HTTP, HTTPS e SOCKS5 para tráfego upstream              | `docs/ops/PROXY_GUIDE.md`            |
+| [Importação em massa de proxies nomeados](../../ops/PROXY_BULK_IMPORT.md) | Colar vários proxies nomeados de uma só vez                     | `docs/ops/PROXY_BULK_IMPORT.md`      |
+| [Tráfego de payload por proxy](../../ops/PROXY_PAYLOAD_TRAFFIC.md)        | Contadores de payload carregado e descarregado por proxy        | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
+| [Configuração local do proxy-core](../../routing/PROXY_CORE_CONFIG.md)    | Gerar uma configuração do core local a partir de uma subscrição | `docs/routing/PROXY_CORE_CONFIG.md`  |
+| [API de proxies gratuitos](docs/reference/FREE_PROXIES_API.md)            | O conjunto selecionado de proxies gratuitos e a respetiva API   | `docs/reference/FREE_PROXIES_API.md` |
+| [Política da família de IP de egress](docs/security/EGRESS_POLICY.md)     | Forçar IPv4 ou IPv6 por proxy                                   | `docs/security/EGRESS_POLICY.md`     |
 
 <a id="docs-security"></a>
+
+<a id="if-you-are-reviewing-security"></a>
 
 ### Se estiver a rever a segurança
 
 Autenticação, mecanismos de proteção, reforço da segurança e cadeia de fornecimento. Tema: **Segurança e conformidade**.
 
-| <img width="2000" height="0" alt=""> Documento                                   | O que explica                                                             | Ficheiro                                  |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------- |
-| [Política de segurança](SECURITY.md)                                             | Comunicação de vulnerabilidades e versões suportadas                      | `SECURITY.md`                             |
-| [Guardrails](docs/security/GUARDRAILS.md)                                        | PII, injeção de prompts e guardrails de modalidade                        | `docs/security/GUARDRAILS.md`             |
-| [Postura de autenticação de inferência](docs/security/INFERENCE_AUTH_POSTURE.md) | Como `/v1/models` e os endpoints de inferência são protegidos             | `docs/security/INFERENCE_AUTH_POSTURE.md` |
-| [Guia de autorização](docs/architecture/AUTHZ_GUIDE.md)                          | Pipeline de autorização consciente das rotas e com falha fechada          | `docs/architecture/AUTHZ_GUIDE.md`        |
-| [Níveis de proteção das rotas](docs/security/ROUTE_GUARD_TIERS.md)               | Os três níveis de proteção para as rotas de gestão                        | `docs/security/ROUTE_GUARD_TIERS.md`      |
-| [SSO do Entra ID](docs/security/ENTRA_SSO.md)                                    | Tokens do Microsoft Entra ID para a API do cliente                        | `docs/security/ENTRA_SSO.md`              |
-| [CORS](docs/security/CORS.md)                                                    | Quais origens do navegador podem ler respostas                            | `docs/security/CORS.md`                   |
-| [Conformidade e auditoria](docs/security/COMPLIANCE.md)                          | Registos de auditoria para ações administrativas e de fornecedores        | `docs/security/COMPLIANCE.md`             |
-| [Guia de furtividade](docs/security/STEALTH_GUIDE.md)                            | Gestão de impressões digitais de TLS e cabeçalhos                         | `docs/security/STEALTH_GUIDE.md`          |
-| [Desencriptação MITM TPROXY](docs/security/MITM-TPROXY-DECRYPT.md)               | Captura transparente para CLIs que ignoram as definições de proxy         | `docs/security/MITM-TPROXY-DECRYPT.md`    |
-| [Deteção de banimentos](docs/security/BAN_DETECTION.md)                          | Detetar banimentos de contas a partir de erros do upstream                | `docs/security/BAN_DETECTION.md`          |
-| [WAF do AgentRouter](docs/security/AGENTROUTER_WAF.md)                           | O filtro de conteúdo baseado em palavras-chave no upstream do agentrouter | `docs/security/AGENTROUTER_WAF.md`        |
-| [Sanitização de erros](docs/security/ERROR_SANITIZATION.md)                      | Manter os stack traces fora das respostas                                 | `docs/security/ERROR_SANITIZATION.md`     |
-| [Credenciais públicas](docs/security/PUBLIC_CREDS.md)                            | Como os valores OAuth públicos do upstream são incorporados               | `docs/security/PUBLIC_CREDS.md`           |
-| [Cadeia de fornecimento](docs/security/SUPPLY_CHAIN.md)                          | Controlos de proveniência e integridade para npm e Docker                 | `docs/security/SUPPLY_CHAIN.md`           |
-| [Resultados do Socket.dev](docs/security/SOCKET_DEV_FINDINGS.md)                 | Atestação dos mantenedores para resultados da cadeia de fornecimento      | `docs/security/SOCKET_DEV_FINDINGS.md`    |
-| [Baseline de segurança LTS](docs/security/LTS_SECURITY_BASELINE.md)              | Preparação de segurança para a linha LTS v3.9.x                           | `docs/security/LTS_SECURITY_BASELINE.md`  |
+| <img width="2000" height="0" alt=""> Documento                                    | O que explica                                                             | Ficheiro                                  |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------- |
+| [Política de segurança](SECURITY.md)                                              | Comunicação de vulnerabilidades e versões suportadas                      | `SECURITY.md`                             |
+| [Guardrails](docs/security/GUARDRAILS.md)                                         | PII, injeção de prompts e guardrails de modalidade                        | `docs/security/GUARDRAILS.md`             |
+| [Postura de autenticação de inferência](../../security/INFERENCE_AUTH_POSTURE.md) | Como `/v1/models` e os endpoints de inferência são protegidos             | `docs/security/INFERENCE_AUTH_POSTURE.md` |
+| [Guia de autorização](docs/architecture/AUTHZ_GUIDE.md)                           | Pipeline de autorização consciente das rotas e com falha fechada          | `docs/architecture/AUTHZ_GUIDE.md`        |
+| [Níveis de proteção das rotas](docs/security/ROUTE_GUARD_TIERS.md)                | Os três níveis de proteção para as rotas de gestão                        | `docs/security/ROUTE_GUARD_TIERS.md`      |
+| [SSO do Entra ID](../../security/ENTRA_SSO.md)                                    | Tokens do Microsoft Entra ID para a API do cliente                        | `docs/security/ENTRA_SSO.md`              |
+| [CORS](docs/security/CORS.md)                                                     | Quais origens do navegador podem ler respostas                            | `docs/security/CORS.md`                   |
+| [Conformidade e auditoria](docs/security/COMPLIANCE.md)                           | Registos de auditoria para ações administrativas e de fornecedores        | `docs/security/COMPLIANCE.md`             |
+| [Guia de furtividade](docs/security/STEALTH_GUIDE.md)                             | Gestão de impressões digitais de TLS e cabeçalhos                         | `docs/security/STEALTH_GUIDE.md`          |
+| [Desencriptação MITM TPROXY](docs/security/MITM-TPROXY-DECRYPT.md)                | Captura transparente para CLIs que ignoram as definições de proxy         | `docs/security/MITM-TPROXY-DECRYPT.md`    |
+| [Deteção de banimentos](docs/security/BAN_DETECTION.md)                           | Detetar banimentos de contas a partir de erros do upstream                | `docs/security/BAN_DETECTION.md`          |
+| [WAF do AgentRouter](docs/security/AGENTROUTER_WAF.md)                            | O filtro de conteúdo baseado em palavras-chave no upstream do agentrouter | `docs/security/AGENTROUTER_WAF.md`        |
+| [Sanitização de erros](docs/security/ERROR_SANITIZATION.md)                       | Manter os stack traces fora das respostas                                 | `docs/security/ERROR_SANITIZATION.md`     |
+| [Credenciais públicas](docs/security/PUBLIC_CREDS.md)                             | Como os valores OAuth públicos do upstream são incorporados               | `docs/security/PUBLIC_CREDS.md`           |
+| [Cadeia de fornecimento](docs/security/SUPPLY_CHAIN.md)                           | Controlos de proveniência e integridade para npm e Docker                 | `docs/security/SUPPLY_CHAIN.md`           |
+| [Resultados do Socket.dev](docs/security/SOCKET_DEV_FINDINGS.md)                  | Atestação dos mantenedores para resultados da cadeia de fornecimento      | `docs/security/SOCKET_DEV_FINDINGS.md`    |
+| [Baseline de segurança LTS](../../security/LTS_SECURITY_BASELINE.md)              | Preparação de segurança para a linha LTS v3.9.x                           | `docs/security/LTS_SECURITY_BASELINE.md`  |
 
 <a id="docs-internals"></a>
+
+<a id="if-you-want-to-understand-the-code"></a>
 
 ### Se quiser compreender o código
 
@@ -1743,56 +1844,60 @@ Como o sistema está estruturado e como alterá-lo. Tema: **Arquitetura e compon
 | [Documentação da base de código](docs/architecture/CODEBASE_DOCUMENTATION.md)      | Explicação do que existe no repositório                           | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
 | [Mapa do repositório](docs/architecture/REPOSITORY_MAP.md)                         | Onde se encontra cada parte do código                             | `docs/architecture/REPOSITORY_MAP.md`               |
 | [Arquitetura do open-sse](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)                | O espaço de trabalho do motor de streaming                        | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
-| [Cenários de modificação](docs/architecture/MODIFICATION_SCENARIOS.md)             | Receitas passo a passo para alterações comuns                     | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
+| [Cenários de modificação](../../architecture/MODIFICATION_SCENARIOS.md)            | Receitas passo a passo para alterações comuns                     | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
 | [Sistema de design](docs/architecture/DESIGN_SYSTEM.md)                            | Identidade visual e o kit de UI incluído no fornecedor            | `docs/architecture/DESIGN_SYSTEM.md`                |
 | [ADR do limite de persistência](docs/architecture/persistence-backend-boundary.md) | Persistência conectável por detrás de `src/lib/db/`               | `docs/architecture/persistence-backend-boundary.md` |
 | [Decisões sobre clusters](docs/architecture/cluster-decisions.md)                  | Proposta para perfis opcionais de sidecar                         | `docs/architecture/cluster-decisions.md`            |
 | [OmniRoute vs alternativas](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)          | Comparação de funcionalidades com outros routers de código aberto | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
-| [Diagramas](docs/diagrams/README.md)                                               | Origens Mermaid e SVG exportados                                  | `docs/diagrams/README.md`                           |
+| [Diagramas](../../diagrams/README.md)                                              | Origens Mermaid e SVG exportados                                  | `docs/diagrams/README.md`                           |
 
 <a id="docs-project"></a>
+
+<a id="if-you-want-to-contribute"></a>
 
 ### Se quiser contribuir
 
 Como o trabalho é integrado no projeto e como são criadas as versões. Tema: **Contribuição, qualidade e versões**.
 
-| <img width="2000" height="0" alt=""> Documento                                         | O que responde                                                              | Ficheiro                                         |
-| -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------ |
-| [Contribuir](CONTRIBUTING.md)                                                          | Configuração e diretrizes de desenvolvimento                                | `CONTRIBUTING.md`                                |
-| [Código de conduta](CODE_OF_CONDUCT.md)                                                | Pacto do Contribuidor                                                       | `CODE_OF_CONDUCT.md`                             |
-| [Registo de alterações](CHANGELOG.md)                                                  | Histórico de lançamentos por versão                                         | `CHANGELOG.md`                                   |
-| [Roteiro](ROADMAP.md)                                                                  | Marcos planeados até à v3.9.0 LTS e posteriores                             | `ROADMAP.md`                                     |
-| [Ambiente de desenvolvimento](docs/DEVELOPER-ENVIRONMENT.md)                           | Comportamento do `.env` local e segredos durante o desenvolvimento          | `docs/DEVELOPER-ENVIRONMENT.md`                  |
-| [Caminho de ouro para contribuições](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)             | O ciclo de desenvolvimento fiável mais pequeno para um PR                   | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
-| [Modelo de ramificação e lançamento](docs/ops/BRANCHING_MODEL.md)                      | Para onde os PRs são direcionados e o significado de `main` e das etiquetas | `docs/ops/BRANCHING_MODEL.md`                    |
-| [Isolamento de worktrees](docs/ops/WORKTREE_ISOLATION.md)                              | Uma worktree e uma ramificação por tarefa                                   | `docs/ops/WORKTREE_ISOLATION.md`                 |
-| [Regras rígidas](docs/ops/HARD_RULES_DETAIL.md)                                        | Texto integral e justificação das regras rígidas do projeto                 | `docs/ops/HARD_RULES_DETAIL.md`                  |
-| [Proteção da ramificação main](docs/ops/BRANCH_PROTECTION_MAIN.md)                     | Definições de proteção obrigatórias                                         | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
-| [Omni Queue](docs/ops/OMNI_QUEUE.md)                                                   | A fila de integração própria do projeto                                     | `docs/ops/OMNI_QUEUE.md`                         |
-| [Manual de execução do merge train](docs/ops/MERGE_TRAIN.md)                           | Fila de integração e procedimento manual do merge train                     | `docs/ops/MERGE_TRAIN.md`                        |
-| [Fila de integração Relay](docs/ops/RELAY_INTEGRATION_QUEUE.md)                        | Regra de fila opcional para integrações pré-compostas                       | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
-| [Portões de qualidade](docs/architecture/QUALITY_GATES.md)                             | Todos os portões de qualidade do CI                                         | `docs/architecture/QUALITY_GATES.md`             |
-| [Manual dos portões de qualidade](docs/ops/QUALITY_GATE_PLAYBOOK.md)                   | Guia de avaliação e replicação do sistema de portões                        | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
-| [Contrato das evidências de qualidade](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | Formato versionado do relatório de aceitação do lançamento                  | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
-| [Plano de cobertura](docs/ops/COVERAGE_PLAN.md)                                        | Estratégia de cobertura de testes                                           | `docs/ops/COVERAGE_PLAN.md`                      |
-| [Avisos de compilação](docs/ops/BUILD_WARNINGS.md)                                     | Avisos de compilação esperados e resolução de problemas do Bun              | `docs/ops/BUILD_WARNINGS.md`                     |
-| [Lista de verificação do lançamento](docs/ops/RELEASE_CHECKLIST.md)                    | Passos de validação antes do lançamento                                     | `docs/ops/RELEASE_CHECKLIST.md`                  |
-| [Release-Green](docs/ops/RELEASE_GREEN.md)                                             | Manter a fila e a ramificação de lançamento estáveis                        | `docs/ops/RELEASE_GREEN.md`                      |
-| [Estratégia de lançamento](docs/ops/RELEASE_STRATEGY.md)                               | Linha LTS, canais e etiquetas                                               | `docs/ops/RELEASE_STRATEGY.md`                   |
-| [GO/NO-GO da v3.9.0 LTS](docs/ops/LTS_GO_NO_GO.md)                                     | Lista de verificação da decisão do mantenedor no final da v3.8.59           | `docs/ops/LTS_GO_NO_GO.md`                       |
-| [Referência de desempenho](docs/ops/PERF_BASELINE.md)                                  | Referência de desempenho reproduzível para a linha LTS                      | `docs/ops/PERF_BASELINE.md`                      |
-| [Conjunto de testes de homologação](docs/ops/HOMOLOGATION.md)                          | Validação E2E em ambiente real                                              | `docs/ops/HOMOLOGATION.md`                       |
-| [Operações da máquina do runner](docs/ops/RUNNER_BOX.md)                               | Operações do runner de CI autoalojado                                       | `docs/ops/RUNNER_BOX.md`                         |
+| <img width="2000" height="0" alt=""> Documento                                          | O que responde                                                              | Ficheiro                                         |
+| --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------ |
+| [Contribuir](CONTRIBUTING.md)                                                           | Configuração e diretrizes de desenvolvimento                                | `CONTRIBUTING.md`                                |
+| [Código de conduta](CODE_OF_CONDUCT.md)                                                 | Pacto do Contribuidor                                                       | `CODE_OF_CONDUCT.md`                             |
+| [Registo de alterações](CHANGELOG.md)                                                   | Histórico de lançamentos por versão                                         | `CHANGELOG.md`                                   |
+| [Roteiro](../../../ROADMAP.md)                                                          | Marcos planeados até à v3.9.0 LTS e posteriores                             | `ROADMAP.md`                                     |
+| [Ambiente de desenvolvimento](docs/DEVELOPER-ENVIRONMENT.md)                            | Comportamento do `.env` local e segredos durante o desenvolvimento          | `docs/DEVELOPER-ENVIRONMENT.md`                  |
+| [Caminho de ouro para contribuições](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)              | O ciclo de desenvolvimento fiável mais pequeno para um PR                   | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
+| [Modelo de ramificação e lançamento](docs/ops/BRANCHING_MODEL.md)                       | Para onde os PRs são direcionados e o significado de `main` e das etiquetas | `docs/ops/BRANCHING_MODEL.md`                    |
+| [Isolamento de worktrees](../../ops/WORKTREE_ISOLATION.md)                              | Uma worktree e uma ramificação por tarefa                                   | `docs/ops/WORKTREE_ISOLATION.md`                 |
+| [Regras rígidas](../../ops/HARD_RULES_DETAIL.md)                                        | Texto integral e justificação das regras rígidas do projeto                 | `docs/ops/HARD_RULES_DETAIL.md`                  |
+| [Proteção da ramificação main](docs/ops/BRANCH_PROTECTION_MAIN.md)                      | Definições de proteção obrigatórias                                         | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
+| [Omni Queue](../../ops/OMNI_QUEUE.md)                                                   | A fila de integração própria do projeto                                     | `docs/ops/OMNI_QUEUE.md`                         |
+| [Manual de execução do merge train](docs/ops/MERGE_TRAIN.md)                            | Fila de integração e procedimento manual do merge train                     | `docs/ops/MERGE_TRAIN.md`                        |
+| [Fila de integração Relay](../../ops/RELAY_INTEGRATION_QUEUE.md)                        | Regra de fila opcional para integrações pré-compostas                       | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
+| [Portões de qualidade](docs/architecture/QUALITY_GATES.md)                              | Todos os portões de qualidade do CI                                         | `docs/architecture/QUALITY_GATES.md`             |
+| [Manual dos portões de qualidade](docs/ops/QUALITY_GATE_PLAYBOOK.md)                    | Guia de avaliação e replicação do sistema de portões                        | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
+| [Contrato das evidências de qualidade](../../architecture/QUALITY_EVIDENCE_CONTRACT.md) | Formato versionado do relatório de aceitação do lançamento                  | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
+| [Plano de cobertura](docs/ops/COVERAGE_PLAN.md)                                         | Estratégia de cobertura de testes                                           | `docs/ops/COVERAGE_PLAN.md`                      |
+| [Avisos de compilação](../../ops/BUILD_WARNINGS.md)                                     | Avisos de compilação esperados e resolução de problemas do Bun              | `docs/ops/BUILD_WARNINGS.md`                     |
+| [Lista de verificação do lançamento](docs/ops/RELEASE_CHECKLIST.md)                     | Passos de validação antes do lançamento                                     | `docs/ops/RELEASE_CHECKLIST.md`                  |
+| [Release-Green](docs/ops/RELEASE_GREEN.md)                                              | Manter a fila e a ramificação de lançamento estáveis                        | `docs/ops/RELEASE_GREEN.md`                      |
+| [Estratégia de lançamento](../../ops/RELEASE_STRATEGY.md)                               | Linha LTS, canais e etiquetas                                               | `docs/ops/RELEASE_STRATEGY.md`                   |
+| [GO/NO-GO da v3.9.0 LTS](../../ops/LTS_GO_NO_GO.md)                                     | Lista de verificação da decisão do mantenedor no final da v3.8.59           | `docs/ops/LTS_GO_NO_GO.md`                       |
+| [Referência de desempenho](../../ops/PERF_BASELINE.md)                                  | Referência de desempenho reproduzível para a linha LTS                      | `docs/ops/PERF_BASELINE.md`                      |
+| [Conjunto de testes de homologação](docs/ops/HOMOLOGATION.md)                           | Validação E2E em ambiente real                                              | `docs/ops/HOMOLOGATION.md`                       |
+| [Operações da máquina do runner](docs/ops/RUNNER_BOX.md)                                | Operações do runner de CI autoalojado                                       | `docs/ops/RUNNER_BOX.md`                         |
 
 <a id="docs-records"></a>
+
+<a id="if-you-are-looking-for-asset-notes"></a>
 
 ### Se procura notas sobre recursos
 
 Notas sobre os recursos de imagem mantidos em `docs/`. Assunto: **Registos de trabalho**.
 
-| Documento                                          | <img width="2000" height="0" alt=""> O que responde   | Ficheiro                      |
-| -------------------------------------------------- | ----------------------------------------------------- | ----------------------------- |
-| [Ícones de bandeiras](docs/assets/flags/README.md) | Bandeiras de países utilizadas pelo seletor de idioma | `docs/assets/flags/README.md` |
+| Documento                                           | <img width="2000" height="0" alt=""> O que responde   | Ficheiro                      |
+| --------------------------------------------------- | ----------------------------------------------------- | ----------------------------- |
+| [Ícones de bandeiras](../../assets/flags/README.md) | Bandeiras de países utilizadas pelo seletor de idioma | `docs/assets/flags/README.md` |
 
 <br/>
 
@@ -1800,9 +1905,13 @@ Notas sobre os recursos de imagem mantidos em `docs/`. Assunto: **Registos de tr
 
 <div align="center">
 
+<a id="top-contributors"></a>
+
 # Principais contribuidores
 
 > O OmniRoute é moldado por uma comunidade apaixonada de código aberto. Estas pessoas fizeram contribuições excecionais que têm um impacto direto na qualidade, estabilidade e alcance do projeto. **Obrigado.**
+
+<a id="external-contributors-by-merged-pull-requests"></a>
 
 ### Contribuidores externos por pull requests integrados
 
@@ -1831,6 +1940,8 @@ Notas sobre os recursos de imagem mantidos em `docs/`. Assunto: **Registos de tr
 </table>
 
 <sub>Levantamento realizado em 2026-11-16 15:55:12 UTC sobre <code>release/v3.8.54</code> e verificado novamente quanto a integrações posteriores em 2026-11-17 00:12 UTC. O levantamento paginado do GitHub GraphQL contém 10,685 PRs integrados: 4,399 pelo proprietário do repositório, 249 pelo Dependabot, 6 por outros bots/aplicações e <b>6,031 PRs externos de 922 contribuidores distintos</b>. “Linhas alteradas” corresponde às adições + eliminações do GitHub, lidas em 2026-11-17 para todos os PRs contabilizados nesta tabela, e inclui ficheiros gerados, ficheiros de bloqueio, catálogos, traduções e documentação; representa alterações, não LOC da autoria. 46 dos 2,716 PRs nesta tabela apresentam diferenças do GitHub superiores a 500,000 linhas (por exemplo, o #13399, uma única adição de fornecedor, apresenta 2,347 ficheiros alterados), o que inflaciona vários totais acima. Os empates têm a mesma classificação.</sub>
+
+<a id="github-attributed-commits"></a>
 
 ### Commits atribuídos pelo GitHub
 
@@ -1979,6 +2090,8 @@ Notas sobre os recursos de imagem mantidos em `docs/`. Assunto: **Registos de tr
 
 <br/>
 
+<a id="sponsors"></a>
+
 ## Patrocinadores
 
 <div align="center">
@@ -2100,6 +2213,8 @@ Um sincero obrigado às pessoas que financiam o OmniRoute do seu próprio bolso 
 
 <div align="center">
 
+<a id="1200-contributors"></a>
+
 ## Mais de 1 200 contribuidores
 
 </div>
@@ -2107,6 +2222,8 @@ Um sincero obrigado às pessoas que financiam o OmniRoute do seu próprio bolso 
 [![Contributors](https://contrib.rocks/image?repo=cheaper-inference/OmniRoute&max=1317&columns=20&anon=1)](https://github.com/cheaper-inference/OmniRoute/graphs/contributors)
 
 <sub>Auditado em 2026-11-17 no commit <code>release/v3.8.54</code> <code>a9539085bd</code> (13 520 commits, histórico completo): <b>1 317 identidades Git humanas normalizadas</b> — 943 aparecem como autores de commits (incluindo o responsável pela manutenção) e 374 apenas em trailers explícitos <code>Co-authored-by</code>. O censo aplica <code>.mailmap</code>, compara endereços de e-mail sem distinção entre maiúsculas e minúsculas, associa endereços numéricos e simples do GitHub noreply apenas quando codificam o mesmo identificador, exclui 138 identidades de bots/agentes/serviços/valores de substituição e valores de trailers que não são endereços de e-mail, e não associa endereços de e-mail comuns apenas porque os respetivos nomes apresentados coincidem. O valor anterior (1 074 em <code>1c7135e0fb</code>) foi medido num histórico que continha apenas 7 972 dos 12 041 commits desse commit; ao voltar a executar este método no histórico completo de <code>1c7135e0fb</code>, obtém-se 1 235, pelo que o aumento desde então resulta de novos contribuidores, não de um método menos rigoroso. A imagem acima é gerada a partir da API de Contribuidores do GitHub (944 identidades) e mostra menos rostos do que o censo do Git.</sub>
+
+<a id="how-to-contribute"></a>
 
 ### Como contribuir
 
@@ -2119,6 +2236,8 @@ Um sincero obrigado às pessoas que financiam o OmniRoute do seu próprio bolso 
 
 Consulte [CONTRIBUTING.md](CONTRIBUTING.md) para obter orientações detalhadas.
 
+<a id="releasing-a-new-version"></a>
+
 ### Lançar uma nova versão
 
 ```bash
@@ -2130,6 +2249,8 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 <br/>
 
 <div align="center">
+
+<a id="stars"></a>
 
 ## Estrelas
 
@@ -2160,11 +2281,15 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 
 <br/>
 
+<a id="acknowledgments"></a>
+
 ## Agradecimentos
 
 O OmniRoute apoia-se nos ombros de gigantes. Começou como um fork do **[9router](https://github.com/decolua/9router)** e uma portabilidade para TypeScript do projeto Go **[CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)** — e, a partir daí, cada subsistema abaixo foi inspirado por um projeto de código aberto que chegou lá primeiro. Cada um deles moldou uma parte concreta do OmniRoute. Este é o nosso agradecimento a todos eles. 🙏
 
 > ⭐ contagens de estrelas verificadas através da API REST do GitHub em 16 de novembro de 2026 — vá dar uma estrela a estes projetos. As contagens são um instantâneo exato dessa data e irão naturalmente mudar. GrokBridge devolveu HTTP 404 nessa data; a sua atribuição é mantida.
+
+<a id="lineage--gateway"></a>
 
 ### Linhagem e gateway
 
@@ -2186,6 +2311,8 @@ O OmniRoute apoia-se nos ombros de gigantes. Começou como um fork do **[9router
   <tr><td nowrap><b><a href="https://github.com/lianying1716/GrokBridge">GrokBridge</a></b></td><td align="center">—</td><td>A implementação original do Grok Web foi consultada relativamente à sua conceção de upstream HTTP/browser; o seu caminho HTTP direto deriva do GrokProxy, pelo que não é reivindicada qualquer portabilidade de código independente.</td></tr>
 </table>
 
+<a id="context--token-compression--engines"></a>
+
 ### Contexto e compressão de tokens — motores
 
 <table>
@@ -2199,6 +2326,8 @@ O OmniRoute apoia-se nos ombros de gigantes. Começou como um fork do **[9router
   <tr><td nowrap><b><a href="https://github.com/DietrichGebert/ponytail">ponytail</a></b></td><td align="center">191,931</td><td>A competência YAGNI-coder viral do "programador sénior preguiçoso" — inspirou o nosso estilo de saída <b>less-code</b>: orientação para a menor alteração funcional, que reduz o código _gerado_ (o equivalente no eixo da saída à prosa concisa do Caveman).</td></tr>
   <tr><td nowrap><b><a href="https://github.com/ayghri/i-have-adhd">i-have-adhd</a></b></td><td align="center">61,370</td><td>O seu estilo de resposta orientado para a ação e adaptado a pessoas com PHDA foi adaptado para o estilo de saída conciso do OmniRoute em cinco idiomas.</td></tr>
 </table>
+
+<a id="compact-formats-token-research--code-aware-tooling"></a>
 
 ### Formatos compactos, investigação sobre tokens e ferramentas com conhecimento de código
 
@@ -2219,6 +2348,8 @@ O OmniRoute apoia-se nos ombros de gigantes. Começou como um fork do **[9router
   <tr><td nowrap><b><a href="https://github.com/dsherret/ts-morph">ts-morph</a></b></td><td align="center">6,229</td><td>Conjunto de ferramentas da API do compilador TypeScript — inspirou a nossa remoção de comentários baseada em analisadores, que preserva literais de strings, templates e expressões regulares.</td></tr>
 </table>
 
+<a id="memory--rag"></a>
+
 ### Memória e RAG
 
 <table>
@@ -2228,6 +2359,8 @@ O OmniRoute apoia-se nos ombros de gigantes. Começou como um fork do **[9router
   <tr><td nowrap><b><a href="https://github.com/onestardao/WFGY">WFGY</a></b></td><td align="center">1,805</td><td>A taxonomia ProblemMap de 16 modos de falha recorrentes de RAG/LLM — o vocabulário partilhado no nosso guia de resolução de problemas.</td></tr>
 </table>
 
+<a id="traffic-inspection-mitm--transparent-proxy"></a>
+
 ### Inspeção de tráfego, MITM e proxy transparente
 
 <table>
@@ -2235,6 +2368,8 @@ O OmniRoute apoia-se nos ombros de gigantes. Começou como um fork do **[9router
   <tr><td nowrap><b><a href="https://github.com/chouzz/llm-interceptor">llm-interceptor</a></b></td><td align="center">83</td><td>A interceção/análise MITM do tráfego entre assistentes de programação e LLMs informou os requisitos iniciais do Traffic Inspector. Quatro módulos anteriormente derivados — fusão de SSE, normalização de conversas, mascaramento de segredos e sanitização de cabeçalhos — foram substituídos por implementações independentes, desenvolvidas de raiz e baseadas em normas públicas de protocolo. As duas superfícies de passagem de anfitrião (<code>passthrough.ts</code> e <code>_internal/bypass.cjs</code>) continuam a ser implementações internas do OmniRoute, classificadas de forma independente; não foram reescritas no âmbito dessa substituição.</td></tr>
   <tr><td nowrap><b><a href="https://github.com/InterceptSuite/ProxyBridge">ProxyBridge</a></b></td><td align="center">7,138</td><td>Encaminhamento de proxy transparente por processo — inspirou a desmontagem MITM segura contra falhas, os tempos limite de inatividade de sockets, a atribuição de processos através de <code>/proc</code> e a captura TPROXY.</td></tr>
 </table>
+
+<a id="model-data-observability--ui"></a>
 
 ### Dados de modelos, observabilidade e interface
 
@@ -2249,12 +2384,16 @@ O OmniRoute apoia-se nos ombros de gigantes. Começou como um fork do **[9router
   <tr><td nowrap><b><a href="https://github.com/lipis/flag-icons">flag-icons</a></b></td><td align="center">12,532</td><td>Fornece as bandeiras SVG licenciadas pelo MIT utilizadas pelo seletor de idioma do README.</td></tr>
 </table>
 
+<a id="security"></a>
+
 ### Segurança
 
 <table>
   <tr><th align="left">Projeto</th><th align="center">⭐</th><th align="left">Como inspirou o OmniRoute</th></tr>
   <tr><td nowrap><b><a href="https://github.com/tldrsec/awesome-secure-defaults">awesome-secure-defaults</a></b></td><td align="center">724</td><td>Uma lista selecionada de bibliotecas seguras por predefinição que orienta as nossas escolhas de segurança (Helmet.js, DOMPurify, ssrf-req-filter, safe-regex, Google Tink).</td></tr>
 </table>
+
+<a id="complementary-tools"></a>
 
 ### Ferramentas complementares
 
@@ -2267,9 +2406,11 @@ O OmniRoute apoia-se nos ombros de gigantes. Começou como um fork do **[9router
   <tr><td nowrap><b><a href="https://github.com/steipete/CodexBar">CodexBar</a></b></td><td align="center">23,182</td><td>Identificou a superfície de quotas do Grok Build; o OmniRoute verificou e corrigiu posteriormente o formato real de comunicação de forma independente.</td></tr>
 </table>
 
+<a id="license"></a>
+
 ## Licença
 
-Licença MIT — consulte [LICENSE](LICENSE) para obter detalhes.
+Licença MIT — consulte [LICENSE](../../../LICENSE) para obter detalhes.
 
 ---
 

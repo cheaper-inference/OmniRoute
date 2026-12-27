@@ -26,22 +26,19 @@ Monatóireacht     ← ATHEAGRAITHE (Grúpa B, plean 16)
 
 ---
 
-## Rannán Costas (nua, leibhéal 1)
+## Rannóg na gcostas (nua, leibhéal 1)
 
 Réimír conair: `/dashboard/costs/`
 
-| Mír              | URL                                  | Cur síos                                              |
-| ---------------- | ------------------------------------ | ----------------------------------------------------- |
-| Forbhreathnú     | `/dashboard/costs`                   | Deais chomhiomlánaithe costas (bogtha ó Anailísíocht) |
-| Praghsáil        | `/dashboard/costs/pricing`           | Tábla praghsála de réir samhla                        |
-| Buiséad          | `/dashboard/costs/budget`            | Tairseacha buiséid + foláirimh                        |
-| Comhroinnt Cuóta | `/dashboard/costs/quota-share`       | Linnte Comhroinnte Cuóta + úsáid                      |
-| Cumraíocht Plean | `/dashboard/costs/quota-share/plans` | Sáruithe plean de réir soláthraí                      |
+| Mír                  | URL                                  | Cur síos                                           |
+| -------------------- | ------------------------------------ | -------------------------------------------------- |
+| Forbhreathnú         | `/dashboard/costs`                   | Painéal na gcostas comhiomlán (bogtha ó Analytics) |
+| Praghsáil            | `/dashboard/costs/pricing`           | Tábla praghsála in aghaidh an mhúnla               |
+| Buiséad              | `/dashboard/costs/budget`            | Foláirimh + tairseacha buiséid                     |
+| Comhroinnt Cuóta     | `/dashboard/costs/quota-share`       | Cuóta Comhroinn linnte úsáid +                     |
+| Cumraíocht an Phlean | `/dashboard/costs/quota-share/plans` | Sáraítear plean in aghaidh an tsoláthraí           |
 
-**Réasúnaíocht**: Bhí Praghsáil, Buiséad agus Comhroinnt Cuóta faoi
-`Monatóireacht > Paraiméadair Chostas` roimhe seo. Trína mbogadh chuig rannán
-tiomnaithe ardleibhéil, is féidir iad a aimsiú gan nascleanúint trí uirlisí
-inbhraiteachta.
+**Réasúnaíocht** : Bhí Praghsáil, Buiséad, agus Roinnt Cuóta faoi `Monitoring > Costs Parameters` roimhe seo. Nuair a bhogtar iad chuig rannóg tiomnaithe barrleibhéil is féidir iad a aimsiú gan dul trí uirlisí inbhraite.
 
 ---
 
@@ -77,43 +74,36 @@ Monatóireacht
 
 ## Gníomhaíocht vs Loga Iniúchta
 
-Tá siad seo ar leithligh anois:
+Tá an dá cheann seo ar leith anois:
 
-| Toise                        | Gníomhaíocht (`/dashboard/activity`)                        | Loga Iniúchta (`/dashboard/audit`)        |
-| ---------------------------- | ----------------------------------------------------------- | ----------------------------------------- |
-| **Cuspóir**                  | Fotha imeachtaí don úsáideoir ("cad a tharla le déanaí")    | Loga comhlíontachta / slándála            |
-| **Foinse sonraí**            | `GET /api/compliance/audit-log?level=high`                  | `GET /api/compliance/audit-log?level=all` |
-| **Formáid**                  | Amlíne, grúpáilte de réir lae, briathra soléite + deilbhíní | Tábla dlúth uimhrithe, 50/leathanach      |
-| **Scagairí**                 | Catagóir chineál an imeachta                                | Gníomh, déine, gníomhaí, raon dátaí       |
-| **Easpórtáil**               | Níl sí ar fáil                                              | Easpórtáil JSON                           |
-| **Scagaire gníomhaí**        | Neamhbhainteach                                             | Inscagtha de réir gníomhaí                |
-| **Imeachtaí a thaispeántar** | Gníomhartha ardleibhéil amháin (ceadliosta)                 | Gach imeacht iniúchta                     |
+| Toise                  | Gníomhaíocht (`/dashboard/activity`)                              | Loga Iniúchta (`/dashboard/audit`)        |
+| ---------------------- | ----------------------------------------------------------------- | ----------------------------------------- |
+| **Cuspóir**            | Fotha teagmhais os comhair úsáideoirí ("cad a tharla le déanaí")  | Logchomhlíonta / slándála                 |
+| **Foinse sonraí**      | `GET /api/compliance/audit-log?level=high`                        | `GET /api/compliance/audit-log?level=all` |
+| **Formáid**            | Amlíne, grúpáilte de réir an lae, briathra inléite daonna + icons | Tábla dlúth leathanach, 50/page           |
+| **Scagairí**           | Catagóir cineáil imeachta                                         | Aicsean, déine, aisteoir, raon dáta       |
+| **Easpórtáil**         | Níl sé ar fáil                                                    | onnmhairiú JSON                           |
+| **Scagaire aisteoir**  | Neamhbhainteach                                                   | In-scagtha ag aisteoir                    |
+| **Imeachtaí léirithe** | Gníomhartha ardleibhéil amháin (liosta ceadaithe)                 | Gach imeacht iniúchta                     |
 
-### Ceadliosta Gníomhartha Ardleibhéil
+### Liosta ceadaithe Gníomhaíochtaí Ardleibhéil
 
-Sainmhínítear é in `src/lib/audit/highLevelActions.ts`. Rialaíonn sé na himeachtaí
-a thaispeántar san fhotha Gníomhaíochta. Áirítear sa cheadliosta:
+Sainithe in `src/lib/audit/highLevelActions.ts`. Rialaíonn na teagmhais atá le feiceáil san fhotha Gníomhaíochta. Áirítear ar an liosta ceadaithe:
 
-- Imeachtaí soláthraí a chur leis/a bhaint/a thástáil
-- Teaglaim a chruthú/a nuashonrú/a scriosadh
-- Saolré eochrach API (cruthú, cúlghairm, rothlú)
-- Tairseach buiséid bainte amach
-- Logáil isteach/amach fíordheimhnithe
-- Seisiún gníomhaire néil a chruthú
-- Uirlis MCP a chlárú
-- Crúca gréasáin a chruthú/a scriosadh
-- Athruithe ar linn/plean cuóta (gníomhartha `quota.*`, Grúpa B)
-- Imeachtaí ardáin (nuashonrú, imscaradh)
-- Scil a shuiteáil/a bhaint
+- Dintiúir an tsoláthraí cruthaithe, curtha i bhfeidhm, nuashonraithe, cúlghairthe, iompórtáilte nó easpórtáilte, agus bac ar iarrachtaí SSRF
+- eochracha API cruthaithe, athghinte, scriosta, toirmeasctha, gan toirmeasc, gníomhachtaithe nó díghníomhaithe, agus athruithe ar an raon feidhme
+- Comhcheangail a chaill nó a úsáideann múnla fós a d'fhág catalóg an tsoláthraí, arna aimsiú ag an sioncronú múnla. Ní thaifeadann cruthú, eagarthóireacht agus scriosadh teaglama aon imeacht
+- Logáil isteach pasfhocail, an chuid is mó iarrachtaí ar theip orthu agus logáil amach. Níl na himeachtaí `auth.passkey.*`, `auth.mfa.*` agus `cli.connect.*` ach sa Loga Iniúchta
+- Nuashonruithe socruithe, lena n-áirítear na cinn ar theip orthu
+- cuaille gréasáin create/update/delete
+- Comhthiomsú cuóta, pleanáil agus stóráil athruithe (gníomhartha `quota.*`, Grúpa B)
+- Comharthaí sioncronaithe cruthaithe nó cúlghairthe, agus nochtann eochair seirbhíse API
 
-Ní thaispeántar imeachtaí nach bhfuil ar an liosta seo ach amháin sa Loga Iniúchta.
+Ní bhíonn imeachtaí nach bhfuil sa liosta seo le feiceáil ach sa Loga Iniúchta.
 
-### Gníomh ardleibhéil nua a chur leis
+### Gníomh ardleibhéil nua á chur leis
 
-Cuir `src/lib/audit/highLevelActions.ts` in eagar agus cuir teaghrán an ghnímh le
-`HIGH_LEVEL_ACTIONS`. Teastaíonn PR chuige seo (is cód é an liosta, ní féidir é
-a chumrú sa DB). Is féidir an deilbhín comhfhreagrach a chur le
-`src/lib/audit/activityIcons.ts`.
+Cuir `src/lib/audit/highLevelActions.ts` in eagar agus cuir an teaghrán gníomhaíochta le `HIGH_LEVEL_ACTIONS`. Éilíonn sé seo PR (cód é an liosta, ní féidir DB-configurable). Is féidir an deilbhín comhfhreagrach a chur le `src/lib/audit/activityIcons.ts`.
 
 ---
 

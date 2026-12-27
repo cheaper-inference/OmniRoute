@@ -4,11 +4,21 @@
 
 ---
 
-Välityspalvelut (Vercel, Deno, Cloudflare) päättävät ylävirran yhteyden
-palvelimettomassa taustajärjestelmässä, jotta OmniRoute voi ohjata lähtevän liikenteen
-vakaalta alueelta ja pitää samalla palveluntarjoajan API-avaimen palvelinpuolella.
-Tässä asiakirjassa käsitellään kahta tuotantoympäristössä esiintyvää vikatilaa
-sekä OmniRouten tarjoamia palautusmenetelmiä kummallekin.
+Releet (Vercel, Deno, Cloudflare) katkaisevat ylävirran yhteyden palvelimettomalla taustalla, jotta OmniRoute voi lähteä vakaalta alueelta pitäen samalla palveluntarjoajan API -avain palvelinpuolella. Tämä asiakirja kattaa paikallisten valtuustietojen vahvistamisen, suoran Cloudflare -haasteen diagnoosin ja palautusreitit.
+
+## Tarkista ensin valittu rivi
+
+sisään** Asetukset → Proxy Pool** , etsi tehtävässäsi käyttämä päätepiste ja napsauta** Testata** (`POST /api/settings/proxy/test` ja `proxyId`). Kun `proxyId` on käytössä, anturi ratkaisee tallennetut isäntä-, tyyppi- ja palvelinpuolen valtuustiedot yhdessä tietokannasta sen sijaan, että antaisi soittajan toimittamien kenttien ohittaa kohteen.
+
+| Löytäminen                           | Merkitys / `authStatus`                                                                                                                              |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Todennus puuttuu tai peitetty        | Tyhjä tai muokattu (`***`) arvo — `authStatus: "missing"` ennen kuin otat yhteyttä releeseen.                                                        |
+| Salausta ei voi purkaa paikallisesti | Tallennetun `relayAuthEnc` salausta ei voi purkaa komennolla `STORAGE_ENCRYPTION_KEY` — `authStatus: "undecryptable"` ennen yhteydenottoa releeseen. |
+| Relay hylkäsi valtuustietonsa        | Cloudflare Worker hylkäsi suoran, tavoitteettoman haasteen (`x-omniroute-relay-check`) `401` — `authStatus: "rejected"` llä.                         |
+| Relay hyväksyi valtuustietonsa       | Cloudflare Työntekijä läpäisi suoran haasteen (`204`) — `authStatus: "accepted"` (401/403 tuli isännöintikäytännöstä tai ylävirtaan).                |
+| 401:n tai 403:n alkuperä tuntematon  | Haastetodistusta ei palautettu (esim. vanhempi työntekijä, Deno, Vercel) — `authStatus: "unknown"`.                                                  |
+
+Päivitetyt Cloudflare työntekijät sitovat välityssalaisuuden Worker `secret_text` -sidoksen `OMNIROUTE_RELAY_AUTH` kautta sen sijaan, että ne upottaisivat tunnuksen ladatun komentosarjan runkoon, ja vastaavat suoraan kohdevapaaseen `GET` -koettimeen, joka kuljettaa `x-omniroute-relay-check`.
 
 ## Välityspalvelimen todennuksen tallennustapa
 
@@ -23,31 +33,19 @@ käyttöönottoprosessi tallentaa välityspalvelimen todennustunnuksen välitysp
 Pyyntöä käsiteltäessä `extractRelayAuth(notes)` palauttaa käytettävissä olevan
 muodon, joten välityspalvelin jatkaa toimintaansa uudelleenkäynnistysten jälkeen.
 
-## Vikatila 1 — tunnusta ei voida purkaa avaimen kierrättämisen jälkeen
+## Vikatila 1 — salaamaton tunnus avaimen kierron jälkeen
 
-**Oire:** aiemmin toimineet välityspalvelimet palauttavat nyt ylävirran `401`- tai
-todennusvirheitä sen jälkeen, kun `STORAGE_ENCRYPTION_KEY` on kierrätetty
-ympäristössä tai salaisuuksien hallintajärjestelmässä. Tallennettua `relayAuthEnc`-blobia
-ei voi enää purkaa, joten `extractRelayAuth` palauttaa tyhjän merkkijonon eikä
-välityspalvelin lähetä todennustietoja.
+**Oire:** aiemmin toimineet releet palauttavat nyt ylävirran `401`/auth -virheet ympäristön tai salaisen hallinnan kierron jälkeen `STORAGE_ENCRYPTION_KEY`. Tallennetun `relayAuthEnc` blobin salausta ei voi enää purkaa, joten `extractRelayAuth` palauttaa tyhjän merkkijonon eikä välitys lähetä todennusta.
 
-**Palautus — korjaa paikallaan (ei uutta käyttöönottoa):**
+**— -korjaus paikallaan (ei uudelleensijoittamista):**
 
-1. Avaa **Asetukset → Välityspalvelinvaranto**.
-2. Välityspalvelinriveillä, joilta todennus puuttuu, näkyy keltainen `auth missing` -merkki ja
-   **Korjaa**-painike.
-3. Napsauta **Korjaa**. OmniRoute kutsuu
-   `POST /api/settings/proxies/[id]/repair-relay` -päätepistettä, joka:
-   - purkaa `relayAuthEnc`-arvon salauksen **nykyisellä** avaimella,
-   - kirjoittaa selväkielisen `relayAuth`-arvon takaisin `notes`-kenttään,
-   - palauttaa `{ repaired: true, mode: "recovered" }`.
+1. Avata** Asetukset → Proxy Pool** .
+2. Välitysriveillä, joiden todennus puuttuu, näkyy keltainen `auth missing` -merkki ja a** Korjaus** -painiketta.
+3. Napsauta** Korjaus** . OmniRoute soittaa `POST /api/settings/proxies/[id]/repair-relay` tarkistaakseen paikallisen luettavuuden:
+   - jos luettavissa oleva selväkielinen tai salattu valtuustieto on olemassa, se palauttaa `200 { repaired: false, mode: "noop" }` muuttamatta tallennettuja muistiinpanoja;
+   - jos valtuustieto puuttuu tai sitä ei voida purkaa (`STORAGE_ENCRYPTION_KEY` ei täsmää tai häviää), se palauttaa `409` ja `error.details.mode: "redeploy"` ja `error.details.authState`, jotta palautus voidaan sijoittaa uudelleen erikseen.
 
-Välityspalvelin jatkaa pyyntöjen käsittelyä ilman käyttöönottotunnusten
-syöttämistä uudelleen.
-
-Tämä toimii vain, jos nykyinen `STORAGE_ENCRYPTION_KEY` pystyy edelleen purkamaan
-blobin salauksen. Jos kierrätit avaimen **ilman** migraatiota, blobia
-ei voida palauttaa.
+Tämä toimii vain, jos nykyinen `STORAGE_ENCRYPTION_KEY` voi silti purkaa blobin salauksen. Jos käänsit avainta** ilman** siirto, möykky ei ole palautettavissa.
 
 ## Vikatila 2 — tunnusta ei voida palauttaa (avain on poistunut käytöstä kierrättämisen yhteydessä)
 
@@ -86,13 +84,10 @@ tarkoittaa, että sidecar-taustajärjestelmä on epäkunnossa. Se on joko korjat
 tai välityspalvelimen taustajärjestelmästrategiaksi on vaihdettava `ts`
 (katso `RELAY_BACKEND_STRATEGY.md`).
 
-## API-viite
+## API viittaus
 
-| Menetelmä | Polku                                     | Runko                   | Onnistuminen                                                                                                                                              | Epäonnistuminen                                                                                                         |
-| --------- | ----------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `POST`    | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: true, mode: "recovered" }`, kun arvo johdetaan uudelleen; `200 { repaired: false, mode: "noop" }`, kun selväkielinen arvo on jo olemassa | `409 { mode: "redeploy" }`, jos palautus ei onnistu; `400`, jos tyyppi ei ole välityspalvelin; `404`, jos sitä ei löydy |
+| Menetelmä | Polku                                     | Runko                   | Menestys                                                                                                    | Epäonnistuminen                                                                                           |
+| --------- | ----------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `POST`    | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: false, mode: "noop" }` kun pelkkä teksti tai salattu todennus on luettavissa paikallisesti | `409 { mode: "redeploy", details: { authState } }` peruuttamaton; `400` ei ole reletyyppi; `404` ei löydy |
 
-Luetteloreitti `GET /api/settings/proxies` liittää jokaiseen kohteeseen
-salaisuuksia sisältämättömän `relayInfo: { isRelay, authMissing, repairMode }` -arvon,
-jotta hallintapaneeli voi näyttää korjaustoiminnon paljastamatta tunnusta missään
-vaiheessa.
+Luetteloreitti `GET /api/settings/proxies` liittää jokaiseen kohteeseen salaisuusvapaan `relayInfo: { isRelay, authMissing, repairMode, authState, userNotes }`, jotta kojelauta voi tehdä korjaustuloksia ja muokata käyttäjän muistiinpanoja paljastamatta koskaan merkkiä.

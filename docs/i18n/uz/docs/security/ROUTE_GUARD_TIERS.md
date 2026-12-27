@@ -4,9 +4,11 @@
 
 ---
 
-## Umumiy ko‘rinish
+## Umumiy koʻrinish
 
-Barcha OmniRoute boshqaruv API marshrutlari uchta himoya darajasidan biriga tasniflanadi. Tasnif statik bo‘lib, `src/server/authz/routeGuard.ts` faylida belgilangan va boshqa autentifikatsiya tarmoqlaridan oldin tekshiriladi.
+Barcha OmniRoute boshqaruv API marshrutlari uchta himoya darajasidan biriga tasniflanadi. Tasniflash statik, `src/server/authz/routeGuard.ts` da aniqlanadi va boshqa autentifikatsiya boʻlimi ishga tushishidan oldin baholanadi.
+
+Microsoft Store nashrida boshqaruv siyosati avval `LOCAL_ONLY` qo‘llaydi, so‘ngra cheklangan marshrutlar uchun `403 STORE_EDITION_DISABLED` qaytaradi. `/api/services` ostida o'rnatilgan xizmat ko'rsatuvchilarda, shu jumladan holat va modelni o'qishda va `/api/version-manager/check-update` ostida CLIProxyAPI yangilash qidirishda har qanday usulni bloklaydi. Shuningdek, u `/api/local` (mahalliy xizmatni ishga tushiruvchilar), `/api/vnc-session`, `/api/system/version` (boshqaruv paneli yangilanishi) va `/api/plugins/marketplace/install` ostidagi mutatsiyalarni, shuningdek, cheklangan MITM, transport tekshiruvi, tunnel ikkilik va versiya menejeri operatsiyalarini bloklaydi. Avtorizatsiya quvuri CORS preflightsga bevosita javob beradi. O'rnatilgan `eval_code` va `execute_command` ko'nikmalari sinov qutisi yuguruvchisini ishga tushirishdan oldin nashr cheklovlarini amalga oshiradi.
 
 ## Darajalar
 
@@ -47,13 +49,14 @@ Ushbu marshrutlar bola jarayonlarini ishlab chiqaradi yoki ish vaqti kodini baja
 | `/api/jobs`, `/api/jobs/`                                                                                | Job runner control — rejalashtirilgan host tomonidagi ishlarni bajaradi                                       |
 | `/api/oauth/cursor/auto-import`                                                                          | kreditlarni import qilishdan oldin `execFile("which", ["cursor"])`                                            |
 | `/api/oauth/kiro/auto-import`                                                                            | Xostdan Kiro CLI hisob ma'lumotlari fayllarini o'qiydi                                                        |
+| `/api/oauth/cliproxy-import`                                                                             | Xostdan CLIProxyAPI auth fayllarini o'qiydi va ularni ulanish sifatida import qiladi                          |
 | `/api/skills/collect/`                                                                                   | Ko'nikmalar to'plami — detects/installs mahalliy asboblar                                                     |
 | `/api/skills/install`, `/api/skills/executions`                                                          | Skill handler registratsiyasi + execution — to the sandbox container spawn (GHSA-jx89)                        |
 | `/api/discovery/`                                                                                        | Mahalliy network/provider kashfiyotlari                                                                       |
 | `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | Interfaol kirish uchun + VNC brauzeri seansini yaratadi                                                       |
 | `/api/acp/agents`                                                                                        | ACP — mahalliy CLI agent ikkiliklarini topadi va tug'diradi                                                   |
 | `/api/resilience/connections`                                                                            | Hisob uchun chidamlilik JSON (sovutish, to'xtatuvchi, blokirovka). Boshqaruv paneli HTML faqat mahalliy emas. |
-| `/api/providers/cursor/agent-availability`                                                               | Dashboard o'rnatish-nudge tekshirish — spawns `cursor-agent status --format json`                             |
+| `/api/providers/cursor/agent-availability`                                                               | Boshqaruv panelini o'rnatish-nudge tekshirish — spawns `cursor-agent status --format json`                    |
 | `/api/providers/{id}/login` (regex)                                                                      | Veb-cookie-fayllarga kirish uchun Playwright Chromium-ni ishga tushiradi                                      |
 | `/api/providers/volcengine-plan/connect` (regex)                                                         | Qo'lda yuqori oqim + sessiyasiga asoslangan phone/SMS avtomatik kirish ( Playwright ni yaratadi)              |
 | `/api/providers/{id}/refresh-cursor` (regex)                                                             | Manual Cursor sessiyasini yangilash — nudges `cursor-agent`                                                   |
@@ -69,26 +72,27 @@ Standart chetlab o'tiladigan prefikslar `/api/mcp/` va `/api/resilience/connecti
 
 #### O'qish usuli bo'yicha istisnolar
 
-Bir nechta LOCAL_ONLY yo'llari faqat `GET`/`HEAD`/`OPTIONS` uchun, aniq yo'l (`LOCAL_ONLY_API_GET_EXEMPTIONS`) bo'yicha ozod qilingan: o'qish hech qanday spawnni amalga oshirmaydi, yozish usullari qiladi. `GET /api/skills/executions` ulardan biri — u saqlangan ijro satrlarini (ikki SQLite o‘qish) ro‘yxatini beradi, shuning uchun Skills > Executions masofaviy boshqaruv paneliga yuklaydi, `POST /api/skills/executions` esa mahoratni ishga solib, qum qutisi konteyneri spawniga yetib boradi, faqat orqaga qaytish rejimida qoladi. Bo'shatilgan o'qish MANAGEMENT darajasiga to'g'ri keladi.
+Bir nechta LOCAL_ONLY yo'llari faqat `GET`/`HEAD`/`OPTIONS` uchun, aniq yo'l (`LOCAL_ONLY_API_GET_EXEMPTIONS`) bo'yicha ozod qilingan: o'qish hech qanday spawnni amalga oshirmaydi, yozish usullari qiladi. `GET /api/skills/executions` ulardan biri — u saqlangan ijro satrlarini (ikki SQLite o‘qish) ro‘yxatini beradi, shuning uchun Skills > Executions masofaviy boshqaruv paneliga yuklaydi, `POST /api/skills/executions` esa mahoratni ishga solib, qum qutisi konteyneri spawniga yetib boradi, faqat orqaga qaytish rejimida qoladi. Ozod qilingan o'qish MANAGEMENT darajasiga to'g'ri keladi.
 
-**#7895 — `mcp:connect` tor doirada:** `/api/mcp/` o'yib chiqarish ALSO tor `mcp:connect` ko'lamini (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`) ushlab turgan Bearer kalitini qabul qiladi, `src/server/authz/policies/management.ts` ichida `hasMcpConnectOrManageScope()` orqali tekshiriladi. Bu `/api/mcp/` ONLY — `mcp:connect` boshqa boshqaruv marshrutida (jumladan, har qanday boshqa LOCAL_ONLY aylanib o‘tish prefiksi ham qo‘shilishi kerak) hech narsa bermaydi va u ataylab `MANAGEMENT_API_KEY_SCOPES` dan chiqarib tashlanadi. `manage`/`admin` tugmachasini ushlab turgan kalit hali ham avvalgidek o'yib chiqib ketadi; `mcp:connect` keng boshqaruvga kirishga muhtoj bo'lmagan masofaviy MCP qo'ng'iroq qiluvchilar uchun past imtiyozli muqobildir.
+**#7895 — `mcp:connect` tor doirada:** `/api/mcp/` o'yib chiqarish ALSO tor `mcp:connect` ko'lamini (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`) ushlab turgan Bearer kalitini qabul qiladi, `src/server/authz/policies/management.ts` ichida `hasMcpConnectOrManageScope()` orqali tekshiriladi. Bu MCP transport marshrutlari ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; siyosatda `MCP_CONNECT_PATHS` ) — har bir boshqa `/api/mcp/*` marshrutiga, `/api/mcp/restart`, shu jumladan, `manage`/`admin` kerak bo'ladi. `mcp:connect` boshqa boshqaruv marshrutida hech narsa bermaydi (shu jumladan har bir boshqa LOCAL_ONLY bypass prefiksi, agar qo'shilishi kerak bo'lsa) va u ataylab `MANAGEMENT_API_KEY_SCOPES` dan chiqarib tashlanadi. `manage`/`admin` tugmachasini ushlab turgan kalit hali ham avvalgidek o'yib chiqib ketadi; `mcp:connect` keng boshqaruv ruxsatiga muhtoj bo'lmagan masofaviy MCP qo'ng'iroq qiluvchilar uchun past imtiyozli muqobildir.
 
-| So'rov                                                    | Yo'l                       | Natija                         |
-| --------------------------------------------------------- | -------------------------- | ------------------------------ |
-| Orqaga qaytmaydigan, tashuvchi yo'q                       | `/api/mcp/*`               | 403 LOCAL_ONLY                 |
-| Loopback bo'lmagan, `manage` doirasi bilan tashuvchi      | `/api/mcp/*`               | Ruxsat bering                  |
-| Loopback bo'lmagan, `mcp:connect` doirasi bilan tashuvchi | `/api/mcp/*`               | Ruxsat bering                  |
-| Loopback bo'lmagan, `manage`/`mcp:connect` tashuvchi      | `/api/mcp/*`               | 403 LOCAL_ONLY                 |
-| Loopback bo'lmagan, `mcp:connect` doirasi bilan tashuvchi | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY                 |
-| Loopback bo'lmagan, `manage` doirasi bilan tashuvchi      | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY                 |
-| Loopback, any/no Bearer                                   | har qanday LOCAL_ONLY      | Ruxsat bering (darvoza o'tadi) |
+| So'rov                                                    | Yo'l                                     | Natija                         |
+| --------------------------------------------------------- | ---------------------------------------- | ------------------------------ |
+| Orqaga qaytmaydigan, tashuvchi yo'q                       | `/api/mcp/*`                             | 403 LOCAL_ONLY                 |
+| Loopback bo'lmagan, `manage` doirasi bilan tashuvchi      | `/api/mcp/*`                             | Ruxsat bering                  |
+| Loopback bo'lmagan, `mcp:connect` doirasi bilan tashuvchi | `/api/mcp/{stream,sse,status,tools}`     | Ruxsat bering                  |
+| Loopback bo'lmagan, `mcp:connect` doirasi bilan tashuvchi | boshqa `/api/mcp/*` (masalan, `restart`) | 403 LOCAL_ONLY                 |
+| Loopback bo'lmagan, `manage`/`mcp:connect` tashuvchi      | `/api/mcp/*`                             | 403 LOCAL_ONLY                 |
+| Loopback bo'lmagan, `mcp:connect` doirasi bilan tashuvchi | `/api/cli-tools/runtime/*`               | 403 LOCAL_ONLY                 |
+| Loopback bo'lmagan, `manage` doirasi bilan tashuvchi      | `/api/cli-tools/runtime/*`               | 403 LOCAL_ONLY                 |
+| Loopback, any/no Bearer                                   | har qanday LOCAL_ONLY                    | Ruxsat bering (darvoza o'tadi) |
 
 #### Operatorga rahbarlik va audit
 
 Agar siz OmniRoute teskari proksi-server yoki tunnel (nginx, Caddy, Cloudflare Tunnel, Tailscale, Ngrok) orqasida ishga tushirsangiz, orqaga qaytish tekshiruvi hali ham — yuqori bo'lgan spawn-qobiliyatli marshrutlarni himoya qiladi, mijoz manzili orqaga qaytish bo'lmagan so'rov `403 LOCAL_ONLY` bilan rad etiladi.** auth ishga tushirishdan oldin** , shuning uchun sizib chiqqan JWT spawnga erisha olmaydi. Operatorning ikkita mas'uliyati qoladi:
 
 - **Mijoz IP loopback sifatida soxtalashtirish orqali 403-ni "tuzatmang".** `X-Forwarded-For: 127.0.0.1` yoki manba manzilini orqaga qaytarish uchun qayta yozadigan proksi-serverni o'rnatish ushbu bosqich yopilgan RCE sinfini qayta ochadi. Proksi-server orqali dashboard/API oching — hech qachon spawn-qobiliyatli marshrutlarni.
-- **Boshqaruv doirasini aylanib o'tishni minimal saqlang.** Odatiy bo'lib faqat `/api/mcp/` va faqat o'qish uchun mo'ljallangan `/api/resilience/connections` chetlab o'tish mumkin va faqat `manage` -scoped API kaliti yoki autentifikatsiya qilingan asboblar paneli seansi bilan. `SPAWN_CAPABLE_PREFIXES` hech qachon chetlab o'tish ro'yxatiga qo'shilmaydi — zod sxemasi ularni rad etadi va `isLocalOnlyBypassableByManageScope` ularni ish vaqtida rad etadi (chuqur himoya), ya'ni asboblar paneli "aylanib o'tish mumkin emas" degan ma'noni anglatadi. Xuddi shu rad etish ro'yxatida bir nechta LOCAL_ONLY marshrutlari mavjud bo'lib, ular paydo bo'lmaydi, lekin hech qachon — `/api/oauth/kiro/auto-import` (xost-mahalliy Kiro hisob ma'lumotlari fayllarini o'qiydi), `/api/discovery/` va `/api/issue-agent/` masofadan kirish imkoni bo'lmasligi kerak. Ish vaqti snapshot yuklagichi, shuningdek, saqlangan sozlamalar qatoridan bunday yozuvlarni tushiradi va eski JSON import (`/api/settings/import-json`) hech qachon aylanib o'tish tugmachalarini yozmaydi. Har bir `LOCAL_ONLY_API_PREFIXES` yozuvi rad etish roʻyxatida boʻlishi yoki chetlab oʻtish huquqiga ega (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`) sifatida koʻrib chiqilishi kerak. Dinamik-segmentli va statik-yo'lning paydo bo'lishi mumkin bo'lgan `/api/providers/` ostidagi marshrutlar (masalan, `/login`, `/refresh-cursor`) `src/shared/constants/spawnCapablePrefixes.ts` dagi regex-asosidagi `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` sherigi tomonidan qoplanadi, — yassi `SPAWN_CAPABLE_PREFIXES` massivi bilan emas, tekis massiv ularni masofadan turib `/api/providers/` -gacha bo'lgan butun marshrutni qamrab olishi kerak edi. asboblar paneli CRUD provayderi uchun qonuniy ravishda foydalanadi.
+- **Boshqaruv doirasini aylanib o'tishni minimal saqlang.** Odatiy bo'lib faqat `/api/mcp/` va faqat o'qish uchun mo'ljallangan `/api/resilience/connections` chetlab o'tish mumkin va faqat `manage` -scoped API kaliti yoki autentifikatsiya qilingan asboblar paneli seansi bilan. `SPAWN_CAPABLE_PREFIXES` hech qachon chetlab o'tish ro'yxatiga qo'shilmaydi — zod sxemasi ularni rad etadi va `isLocalOnlyBypassableByManageScope` ularni ish vaqtida rad etadi (chuqur himoya), ya'ni asboblar paneli "aylanib o'tish mumkin emas" degan ma'noni anglatadi. Xuddi shu rad etish ro'yxatida bir nechta LOCAL_ONLY marshrutlari mavjud bo'lib, ular paydo bo'lmaydi, lekin hech qachon — `/api/oauth/kiro/auto-import` (xost-mahalliy Kiro hisob ma'lumotlari fayllarini o'qiydi), `/api/oauth/cliproxy-import` (xostdagi CLIProxyAPI autentifikatsiya katalogini o'qiydi), `/api/discovery/` va `/api/issue-agent/` masofadan kirish imkoni bo'lmasligi kerak. Ish vaqti snapshot yuklagichi, shuningdek, saqlangan sozlamalar qatoridan bunday yozuvlarni tushiradi va eski JSON import (`/api/settings/import-json`) hech qachon aylanib o'tish tugmachalarini yozmaydi. Har bir `LOCAL_ONLY_API_PREFIXES` yozuvi rad etish roʻyxatida boʻlishi yoki chetlab oʻtish huquqiga ega (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`) sifatida koʻrib chiqilishi kerak. Dinamik-segmentli va statik-yo'lning paydo bo'lishi mumkin bo'lgan `/api/providers/` ostidagi marshrutlar (masalan, `/login`, `/refresh-cursor`) `src/shared/constants/spawnCapablePrefixes.ts` dagi regex-asosidagi `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` sherigi tomonidan qoplanadi, — yassi `SPAWN_CAPABLE_PREFIXES` massivi bilan emas, tekis massiv ularni masofadan turib `/api/providers/` -gacha bo'lgan butun marshrutni qamrab olishi kerak edi. asboblar paneli CRUD provayderi uchun qonuniy ravishda foydalanadi.
 
 **Auditga kirish** Xostdan tashqarida hech narsa bu yo‘nalishlarga etib bormasligini tekshirish uchun — :
 
@@ -98,22 +102,24 @@ Agar siz OmniRoute teskari proksi-server yoki tunnel (nginx, Caddy, Cloudflare T
 
 #### Qo'ng'iroq qilish joyini tekshirish eshigi bilan masofadan borish mumkin bo'lgan marshrutlar
 
-Ba'zi marshrutlarga masofaviy boshqaruv panelidan kirish mumkin bo'lib qolishi kerak, lekin mahalliy qo'ng'iroq qiluvchilar uchun xost tomoni tekshiruvini (`which <binary>`, `<binary> --version`, `tailscale status --json`) ishlatishi kerak. Ular `GET` uchun LOCAL_ONLY emas; Buning o'rniga ishlov beruvchi `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) bilan ishonchli tengdoshlar hukmini o'qiydi va faqat `loopback` / `lan` qo'ng'iroq qiluvchilar uchun tekshiruvni boshqaradi. `remote` qo'ng'irog'i tug'ilmaydigan manbalardan (doimiy holat, sozlamalar, fs tekshiruvlari) tuzilgan bir xil javob shaklini oladi, `probed: false` belgisi bilan belgilanadi.
+Ba'zi marshrutlarga masofaviy boshqaruv panelidan kirish mumkin bo'lib qolishi kerak, lekin mahalliy qo'ng'iroq qiluvchilar uchun xost tomoni tekshiruvini (`which <binary>`, `<binary> --version`, `tailscale status --json`) ishga tushirishi kerak. Ular `GET` uchun LOCAL_ONLY emas; Buning o'rniga ishlov beruvchi `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) bilan ishonchli tengdoshlar hukmini o'qiydi va faqat `loopback` / `lan` qo'ng'iroq qiluvchilar uchun tekshiruvni boshqaradi. `remote` qo'ng'irog'i paydo bo'lmaydigan manbalardan (doimiy holat, sozlamalar, fs tekshiruvlari) tuzilgan bir xil javob shaklini oladi, `probed: false` belgisi bilan belgilanadi.
 
-| Marshrut                                                           | Masofaviy qo'ng'iroq qiluvchilar uchun tekshiruv o'tkazib yuborildi       |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------- |
-| `POST /api/providers/{id}/test`, `/api/providers/test-batch`       | CLI ish vaqti tekshiruvi (`allowLocalRuntimeProbe`) va CLI-fallback spawn |
-| `GET /api/headroom/status`                                         | `which headroom` va python `--version` problari                           |
-| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check`   | `which tailscale`, `tailscale status/funnel --json`, `which brew`         |
-| `GET /api/tunnels/cloudflared` (GET- LOCAL_ONLY dan ozod qilingan) | `which cloudflared` PATH qidiruvi                                         |
+| Marshrut                                                           | Masofaviy qo'ng'iroq qiluvchilar uchun tekshiruv o'tkazib yuborildi                 |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| `POST /api/providers/{id}/test`, `/api/providers/test-batch`       | CLI ish vaqti tekshiruvi (`allowLocalRuntimeProbe`) va CLI-fallback spawn           |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`           | Rosebud CLI katalogini topish; masofaviy qo'ng'iroq qiluvchi 403 raqamini oladi     |
+| `POST /api/v1/images/generations`                                  | Rosebud CLI avlodi; masofaviy qo'ng'iroq qiluvchi har qanday ishdan oldin 403 oladi |
+| `GET /api/headroom/status`                                         | `which headroom` va python `--version` problari                                     |
+| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check`   | `which tailscale`, `tailscale status/funnel --json`, `which brew`                   |
+| `GET /api/tunnels/cloudflared` (GET- LOCAL_ONLY dan ozod qilingan) | `which cloudflared` PATH qidiruvi                                                   |
 
-Xostni tekshiradigan yangi o'qish marshruti bir xil sxema bo'yicha ishlaydi yoki to'g'ridan-to'g'ri LOCAL_ONLY tasniflanadi.
+Xostni tekshiradigan yangi o'qish marshruti bir xil sxema bo'yicha ishlaydi yoki LOCAL_ONLY toifasiga kiradi.
 
 ### 2-darajali — ALWAYS_PROTECTED
 
 **Muallif:** `isAlwaysProtectedPath(path)` → `requireLogin=false` aylanib o‘tish** Aylanib o'tish:** None when `requireLogin=false`; JWT har doim talab qilinadi
 
-Bu yo'llar halokatli yoki qaytarilmasdir. Ularga "parolsiz" o'rnatishga ruxsat berish, bir xil LAN dagi har qanday kishi ma'lumotlar bazasini o'chirishi yoki server jarayonini o'ldirishi mumkinligini anglatadi.
+Bu yo'llar halokatli yoki qaytarilmasdir. Ularni "parolsiz" o'rnatishga ruxsat berish, xuddi shu LAN -dagi har qanday kishi ma'lumotlar bazasini o'chirishi yoki server jarayonini o'ldirishi mumkinligini anglatadi.
 
 | Yo'l                                      | Sabab                                                                    |
 | ----------------------------------------- | ------------------------------------------------------------------------ |
@@ -131,7 +137,7 @@ Bu yo'llar halokatli yoki qaytarilmasdir. Ularga "parolsiz" o'rnatishga ruxsat b
 | `/api/cli-tools/apply`                    | Operatorning xost CLI konfiguratsiyasini qayta yozadi                    |
 | `/api/cli-tools/guide-settings`           | Yo'riqnomaga asoslangan CLI konfiguratsiya fayllarini yozadi             |
 | `/api/cli-tools/hermes-agent-settings`    | Hermes agenti konfiguratsiyasini yozadi                                  |
-| `/api/cli-tools/backups`                  | CLI konfiguratsiya zaxira nusxalarini tiklaydi va o'chiradi              |
+| `/api/cli-tools/backups`                  | CLI konfiguratsiyasi zaxira nusxalarini tiklaydi va o'chiradi            |
 | `/api/log-export`                         | Qo'ng'iroqlar jurnallarini sozlangan manzilga jo'natadi                  |
 | `/api/restart`                            | Server jarayonini qayta ishga tushiradi                                  |
 
@@ -198,30 +204,32 @@ managementPolicy.evaluate(ctx)
 | `tests/unit/authz/routeGuard.test.ts`        | Daraja yordamchilari uchun unit-testlar |
 | `tests/unit/authz/management-policy.test.ts` | evaluate() uchun unit-testlar           |
 
-## OpenAPIʼda xavfsizlik darajalarini hujjatlashtirish
+## OpenAPI-da xavfsizlik darajalarini hujjatlashtirish
 
-`docs/openapi.yaml` fayliga yangi marshrut qoʻshayotganda, agar marshrut `routeGuard.ts` tomonidan tasniflangan boʻlsa, unga mos vendor kengaytmasini qoʻllang:
+`docs/openapi.yaml` ga yangi marshrut qo'shganda, marshrut `routeGuard.ts` tomonidan tasniflangan bo'lsa, tegishli sotuvchi kengaytmasini qo'llang:
 
-| routeGuard.ts tasnifi                           | YAML annotatsiyasi         | Majburiy qoʻllash                                                        |
-| ----------------------------------------------- | -------------------------- | ------------------------------------------------------------------------ |
-| `LOCAL_ONLY_API_PREFIXES`                       | `x-loopback-only: true`    | Loopback boʻlmagan ulanishlardan soʻzsiz bloklanadi                      |
-| `ALWAYS_PROTECTED_API_PATHS`                    | `x-always-protected: true` | Hatto `requireLogin=false` boʻlganda ham autentifikatsiya talab qilinadi |
-| Ichki admin/debug marshruti                     | `x-internal: true`         | Standart holatda /dashboard/api-endpoints sahifasidan yashiriladi        |
-| Hech biri (ommaviy / standart autentifikatsiya) | (annotatsiya kerak emas)   | Standart `requireLogin` orqali boshqariladigan kirish                    |
+| routeGuard.ts tasnifi                    | YAML izohi                                  | Amalga oshirish                                                         |
+| ---------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`                | `x-loopback-only: true`                     | Mahalliy daraja, agar ozod qilinmasa, amal qiladi                       |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS`          | ozod qilingan operatsiya bo'yicha hech biri | Xavfsiz usullar (GET/HEAD/OPTIONS) ushbu yo'llarda mavjud bo'lib qoladi |
+| `ALWAYS_PROTECTED_API_PATHS`             | `x-always-protected: true`                  | Auth hatto `requireLogin=false` bilan ham talab qilinadi                |
+| Ichki admin/debug marshruti              | `x-internal: true`                          | Sukut bo'yicha /dashboard/api-endpoints'dan yashirin                    |
+| Yo‘q (ommaviy/standart autentifikatsiya) | (annotatsiya kerak emas)                    | Standart `requireLogin` -controlled kirish                              |
 
-### Tekshirish
+### Tasdiqlash
 
-Ikki skript YAML annotatsiyalari va `routeGuard.ts` oʻrtasidagi muvofiqlikni taʼminlaydi:
+Ikkita skript YAML izohlari va `routeGuard.ts` o'rtasidagi muvofiqlikni ta'minlaydi:
 
-- `scripts/check/check-openapi-coverage.mjs` — qamrov 99% dan past boʻlsa, xato bilan yakunlanadi
-- `scripts/check/check-openapi-security-tiers.mjs` — `x-loopback-only` yoki
-  `x-always-protected` annotatsiyalari kompilyatsiya vaqtidagi konstantalardan farq qilsa, xato bilan yakunlanadi
+- Agar qamrov < 99% bo'lsa,`scripts/check/check-openapi-coverage.mjs` — bajarilmaydi
+- `x-loopback-only` yoki `x-always-protected` izohlari kompilyatsiya vaqti konstantalaridan ajralib chiqsa,`scripts/check/check-openapi-security-tiers.mjs` — bajarilmaydi.
 
-Har ikkala skript ham pre-commit hookʼida va CIʼda ishga tushadi.
+Ikkala skript ham oldindan topshirilgan kancada va CI da ishlaydi.
 
-### Notoʻgʻri ijobiy natija qoidasi
+### Soxta ijobiy qoida
 
-Agar `routeGuard.ts` konstantasida MAVJUD BOʻLMAGAN marshrutga `x-always-protected` yoki `x-loopback-only` annotatsiyasi qoʻyilgan boʻlsa, qamrov skripti xato bilan yakunlanadi. Toʻgʻri yechim har doim YAMLʼni `routeGuard.ts` amalda taʼminlaydigan qoidalarga moslashtirishdir — majburiy qoʻllash mantigʻini ham amalga oshirmasdan marshrutlarni `routeGuard.ts` fayliga qoʻshish emas.
+`LOCAL_ONLY_API_GET_EXEMPTIONS` ro'yxatida keltirilgan yo'l xavfsiz usul operatsiyalarida `x-loopback-only` o'tkazmasligi kerak: ish vaqti ularni maqsadli ravishda erishish imkonini beradi (tunnel orqali xizmat ko'rsatadigan asboblar paneli ularni so'raydi), shuning uchun izoh ortiqcha da'vo qiladi. Tekshiruvchi ham bu yo'nalishni ta'minlaydi.
+
+Agar `routeGuard.ts` konstantasida NOT bo'lgan marshrutda `x-always-protected` yoki `x-loopback-only` izohlangan bo'lsa, qamrov skripti muvaffaqiyatsiz bo'ladi. Tuzatish har doim YAML `routeGuard.ts` amalda qo'llaydigan narsaga moslashtirishdan iborat bo'lib — `routeGuard.ts` ga marshrutlarni qo'shmaslik, shuningdek, qo'llash mantig'ini ham amalga oshirmaydi.
 
 ---
 

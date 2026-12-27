@@ -136,6 +136,7 @@ describe("request log cache token metrics (#9620)", () => {
       averageTtftMs: 80,
       buyerCostMicro: 125000,
       buyerCostCount: 4,
+      retentionDays: 7,
     };
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = new URL(String(input), "http://localhost");

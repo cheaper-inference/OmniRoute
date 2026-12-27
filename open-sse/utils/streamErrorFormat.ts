@@ -18,6 +18,11 @@ import {
   withResponsesFailureContext,
   type ResponsesStreamContext,
 } from "./responsesSequence.ts";
+import {
+  CHATGPT_SUBSCRIPTION_SHARING_USAGE_LIMIT_CODE,
+  isChatGPTSubscriptionSharingQuotaCode,
+  isChatGPTSubscriptionSharingQuotaText,
+} from "../services/accountFallback/chatgptSubscriptionQuota.ts";
 
 /**
  * Upstream stream-failure normalization + client-format error framing.
@@ -196,6 +201,46 @@ function looksLikeStreamRateLimit(code: string, type: string, message: string): 
   );
 }
 
+function isSubscriptionSharingStreamQuota(
+  type: string | undefined,
+  code: string,
+  message: string,
+  explicitStatus: number | null
+): boolean {
+  if (isChatGPTSubscriptionSharingQuotaCode(code) || isChatGPTSubscriptionSharingQuotaCode(type)) {
+    return true;
+  }
+  if (!isChatGPTSubscriptionSharingQuotaText(message)) return false;
+  // Prose only identifies the quota on a stream failure (no explicit status) or
+  // 200/429; an explicit 400 repeating caller text must stay request-scoped.
+  return explicitStatus == null || explicitStatus === 200 || explicitStatus === 429;
+}
+
+function resolveSubscriptionSharingStreamCode(code: string, type: string | undefined): string {
+  if (isChatGPTSubscriptionSharingQuotaCode(code)) return code;
+  return isChatGPTSubscriptionSharingQuotaCode(type)
+    ? CHATGPT_SUBSCRIPTION_SHARING_USAGE_LIMIT_CODE
+    : code;
+}
+
+function isRequestScopedStreamInputFailure(
+  error: JsonRecord,
+  type: string | undefined,
+  code: string
+): boolean {
+  return (
+    isContentPolicyRefusal(error) ||
+    type === "invalid_request" ||
+    code === "invalid_request" ||
+    type === "invalid_request_error" ||
+    code === "invalid_request_error" ||
+    type === "context_length_exceeded" ||
+    code === "context_length_exceeded" ||
+    type === "context_window_exceeded" ||
+    code === "context_window_exceeded"
+  );
+}
+
 export function normalizeStreamFailurePayload(payload: unknown): StreamFailurePayload | null {
   const record = payload && typeof payload === "object" ? (payload as JsonRecord) : {};
   const response = asRecord(record.response);
@@ -223,16 +268,6 @@ export function normalizeStreamFailurePayload(payload: unknown): StreamFailurePa
             : typeof record.message === "string" && record.message.trim()
               ? record.message
               : "Upstream failure";
-  const requestScopedInputFailure =
-    isContentPolicyRefusal(error) ||
-    type === "invalid_request" ||
-    code === "invalid_request" ||
-    type === "invalid_request_error" ||
-    code === "invalid_request_error" ||
-    type === "context_length_exceeded" ||
-    code === "context_length_exceeded" ||
-    type === "context_window_exceeded" ||
-    code === "context_window_exceeded";
   const explicitStatus =
     toStreamFailureStatus(error.status_code) ??
     toStreamFailureStatus(error.status) ??
@@ -240,30 +275,46 @@ export function normalizeStreamFailurePayload(payload: unknown): StreamFailurePa
     toStreamFailureStatus(response.status) ??
     toStreamFailureStatus(record.status_code) ??
     toStreamFailureStatus(record.status);
+  const subscriptionSharingQuota = isSubscriptionSharingStreamQuota(
+    type,
+    code,
+    message,
+    explicitStatus
+  );
+  const subscriptionSharingCode = resolveSubscriptionSharingStreamCode(code, type);
+  const requestScopedInputFailure =
+    !subscriptionSharingQuota && isRequestScopedStreamInputFailure(error, type, code);
   const safety = classifyProviderSafetyError({
     status: explicitStatus,
     code: error.code,
     type,
     message,
   });
-  const status =
-    explicitStatus ??
-    safety?.status ??
-    (requestScopedInputFailure
-      ? 400
-      : type === "authentication_error" || code === "invalid_api_key"
-        ? 401
-        : type === "permission_error" || code === "permission_denied"
-          ? 403
-          : looksLikeStreamRateLimit(code, type || "", message)
-            ? 429
-            : 502);
+  const status = subscriptionSharingQuota
+    ? 429
+    : (explicitStatus ??
+      safety?.status ??
+      (requestScopedInputFailure
+        ? 400
+        : type === "authentication_error" || code === "invalid_api_key"
+          ? 401
+          : type === "permission_error" || code === "permission_denied"
+            ? 403
+            : looksLikeStreamRateLimit(code, type || "", message)
+              ? 429
+              : 502));
 
   return {
     status,
     message,
-    code: safety?.code ?? code,
-    ...(safety ? { type: "invalid_request_error" } : type ? { type } : {}),
+    code: safety?.code ?? subscriptionSharingCode,
+    ...(safety
+      ? { type: "invalid_request_error" }
+      : subscriptionSharingQuota
+        ? { type: "rate_limit_error" }
+        : type
+          ? { type }
+          : {}),
     ...copyFailureSnapshot(record),
   };
 }

@@ -207,40 +207,41 @@ Duk waɗannan suna buƙatar auth gudanarwa (loopback/JWT, ta `requireManagementA
 
 ## CLI
 
-CLI na OmniRoute yana samar da umarnin kuɗi, amfani, da farashi (waɗanda aka yi wa rajista a cikin
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)).
+OmniRoute's CLI yana fallasa farashi, amfani, da umarnin farashi (an rijista a [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ).
 
 ### `omniroute cost`
 
-Rahoton kuɗi da aka tara daga `/api/usage/analytics`.
+Rahoton farashi da aka tara daga `/api/usage/analytics`.
 
 ```bash
-omniroute cost                          # kwanaki 30 da suka gabata, an haɗa bisa mai samarwa
-omniroute cost --period 7d              # kwanaki 7 da suka gabata
-omniroute cost --group-by model         # haɗa bisa provider | model | combo | api-key | day
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-Ginshikai: rukuni, buƙatu, tokens masu shiga/fita, kuɗi (USD), da % na jimilla. Ana buga layin
-jimillar gaba ɗaya a ƙarshe (ana ɓoye shi da `--quiet` ko `--output json`).
+Rukunin: rukuni, buƙatun, alamu in/out, farashi (USD), da % na duka. Ana buga babban jimlar layi a ƙarshen (an murƙushe shi da `--quiet` ko `--output json`).
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # taƙaitaccen kuɗi na kowane mai samarwa
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Kasafin kuɗi
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+Gudu `omniroute usage agy` akan injin inda kuka shiga zuwa Antigravity CLI. Yana isar da [rahoton keɓantacce na asali](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) daga `agy usage`. Duk `--json` da `--output json` suna mayar da martanin JSON na asali. Rahoton na cikin asusun da aka sanya hannu a cikin wannan yanki na CLI. Don siyan ma'auni na kiredit, buɗe [rukunin `/credits` na](https://antigravity.google/docs/cli/commands/credits/) asali. Amfanin kiredit shine ficewa. Kunna [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) a cikin saitunan Antigravity CLI don cancantar asusun sirri don ciyar da ƙididdigewa bayan adadin shirin ku ya ƙare.
 
 ### `omniroute pricing`
 
@@ -253,8 +254,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show` yana karanta `GET /api/pricing/defaults`. Don gyara farashin kowane model
-> dabam, yi amfani da shafin dashboard na **Farashi** ko `PATCH /api/pricing`.
+> `pricing defaults show` karanta `GET /api/pricing/defaults`. Don shirya farashin ƙirar mutum ɗaya maimakon, yi amfani da** Farashi** shafin dashboard ko `PATCH /api/pricing`.
 
 ---
 

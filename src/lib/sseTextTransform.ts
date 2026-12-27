@@ -1,8 +1,13 @@
 import { transformStreamWithCancel } from "../../open-sse/utils/cancelableTransformStream.ts";
 import { resolveStreamIndices } from "./streamIndices";
 import { createResponsesSseText } from "./responsesSseText";
+import { IN_PLACE_METADATA_KEYS, shouldSkipSseMetering } from "./sseMetadataKeys";
+import { createMetadataHold, type MetadataHold, type MetadataWindow } from "./sseMetadataHold";
+import { escapePathSegment, type FieldCategory } from "./sseTextFields";
 import { createToolCallOrder } from "./sseToolCallOrder";
-export type FieldCategory = "content" | "reasoning" | "toolArgs" | "partialJson";
+
+export { escapePathSegment };
+export type { FieldCategory };
 
 // Keys that always map to a fixed category, regardless of where they appear in the chunk.
 const FIXED_CATEGORY_MAP: Record<string, FieldCategory> = {
@@ -36,6 +41,12 @@ export const METADATA_KEYS = new Set([
   "system_fingerprint",
   "service_tier",
   "usage",
+  // Usage provenance (#20271) rides next to `usage`. Its string fields ("unknown",
+  // "estimated", "observed_characters") are metadata, not answer text: buffering them
+  // spliced them into the flushed tail of the reply.
+  "usage_evidence",
+  "tokens_per_second",
+  "cost_in_usd_ticks",
   "prompt_tokens",
   "completion_tokens",
   "total_tokens",
@@ -163,6 +174,10 @@ function claudeStreamedPaths(json: any): ClaudeStreamedPath[] {
 // Protocol tokens of Claude frames that METADATA_KEYS does not cover: a redaction hit on
 // one would corrupt it (`tool_use_id` links a result to its call, `encrypted_index` and a
 // `redacted_thinking` block are opaque blobs the client sends back verbatim).
+// The deferred-bytes ceiling has to fail closed even when the caller supplies a window but no
+// number: an unbounded queue is the failure this cap exists to prevent.
+const DEFAULT_MAX_DEFERRED_BYTES = 64 * 1024;
+
 const CLAUDE_OPAQUE_KEYS = new Set(["tool_use_id", "encrypted_index"]);
 
 // Redact every other string of a Claude frame in place (search results, citations, tool
@@ -172,7 +187,10 @@ const CLAUDE_OPAQUE_KEYS = new Set(["tool_use_id", "encrypted_index"]);
 function redactClaudeFrameStrings(
   obj: any,
   streamed: ClaudeStreamedPath[],
-  redact: (text: string) => string,
+  redact: (holder: any, key: string, path: string, metadata: boolean) => void,
+  hasMetadataWindow: boolean,
+  path = "",
+  inMetadata = false,
   parentKey = "",
   location: EnvelopeLocation = "root"
 ): void {
@@ -180,19 +198,53 @@ function redactClaudeFrameStrings(
   const isArray = Array.isArray(obj);
   for (const key of Object.keys(obj)) {
     if (CLAUDE_OPAQUE_KEYS.has(key)) continue;
-    if (streamed.some((path) => path.holder === obj && path.field === key)) continue;
-    if (typeof obj[key] !== "string") {
-      if (isMetadataSubtree(key, location)) continue;
-      redactClaudeFrameStrings(
-        obj[key],
-        streamed,
-        redact,
-        isArray ? parentKey : key,
-        nextEnvelopeLocation(location, key, isArray)
-      );
-    } else if (classifyField(key, parentKey, location) !== null) {
-      obj[key] = redact(obj[key]);
-    }
+    if (streamed.some((entry) => entry.holder === obj && entry.field === key)) continue;
+    redactClaudeFrameEntry(
+      obj,
+      key,
+      streamed,
+      redact,
+      hasMetadataWindow,
+      path,
+      inMetadata,
+      parentKey,
+      location,
+      isArray
+    );
+  }
+}
+
+function redactClaudeFrameEntry(
+  obj: any,
+  key: string,
+  streamed: ClaudeStreamedPath[],
+  redact: (holder: any, key: string, path: string, metadata: boolean) => void,
+  hasMetadataWindow: boolean,
+  path: string,
+  inMetadata: boolean,
+  parentKey: string,
+  location: EnvelopeLocation,
+  isArray: boolean
+): void {
+  const childPath = path ? `${path}/${escapePathSegment(key)}` : escapePathSegment(key);
+  // Only the keys that can carry a credential take the window. Other metadata (id, signature,
+  // request_id) passes through verbatim: holding it would delay a protocol field.
+  const metadata = inMetadata || IN_PLACE_METADATA_KEYS.has(key);
+  if (typeof obj[key] !== "string") {
+    const metering = isMetadataSubtree(key, location);
+    if (shouldSkipSseMetering(metering, hasMetadataWindow, metadata, key)) return;
+    redactClaudeFrameStrings(
+      obj[key],
+      streamed,
+      redact,
+      hasMetadataWindow,
+      childPath,
+      metadata || metering,
+      isArray ? parentKey : key,
+      nextEnvelopeLocation(location, key, isArray)
+    );
+  } else if (metadata || classifyField(key, parentKey, location) !== null) {
+    redact(obj, key, childPath, metadata);
   }
 }
 
@@ -323,6 +375,31 @@ export function checkIfStopSignal(json: any): boolean {
   return false;
 }
 
+// Events after which the client reads nothing more from the stream (`[DONE]` is a line, not
+// JSON, and is handled where it is parsed).
+const TERMINAL_EVENT_TYPES = new Set([
+  "message_stop",
+  "response.completed",
+  "response.done",
+  "response.incomplete",
+  "response.failed",
+  "response.cancelled",
+]);
+
+export function isTerminalEvent(json: any): boolean {
+  return !!json && typeof json.type === "string" && TERMINAL_EVENT_TYPES.has(json.type);
+}
+
+/** True when a Responses event is a `*.delta` that carries a non-empty string. */
+function isResponsesTextDelta(json: any): boolean {
+  return (
+    typeof json.type === "string" &&
+    json.type.endsWith(".delta") &&
+    typeof json.delta === "string" &&
+    json.delta !== ""
+  );
+}
+
 /**
  * True when a frame is a Chat Completions chunk carrying a `choices[].finish_reason`.
  *
@@ -365,11 +442,187 @@ export function checkIfSnapshot(json: any): boolean {
 
 const fallbackDecoder = new TextDecoder();
 
+/** Shared inputs for the payload walk; built once per frame so the branches stay small. */
+type SanitizeDeps = {
+  root: any;
+  processor: (
+    text: string,
+    field: FieldCategory,
+    isStopSignal?: boolean,
+    index?: string | number,
+    isSnapshot?: boolean,
+    fieldName?: string
+  ) => string;
+  isStopSignal: boolean;
+  isSnapshot: boolean;
+  processToolArgs: boolean;
+  redact: (
+    holder: any,
+    key: string,
+    childPath: string,
+    parentKey: string,
+    compositeKey: string,
+    location: EnvelopeLocation
+  ) => void;
+  hasMetadataWindow: boolean;
+};
+
+type SanitizeDescend = (
+  obj: any,
+  currentChoiceIdx: number,
+  currentToolIdx: number,
+  parentKey: string,
+  inMetadata: boolean,
+  path: string,
+  location: EnvelopeLocation
+) => void;
+
+/** Metadata subtree: strings take the path-keyed window, objects keep descending. */
+function sanitizeMetadataChild(
+  deps: SanitizeDeps,
+  obj: any,
+  key: string,
+  childPath: string,
+  parentKey: string,
+  compositeKey: string,
+  choiceIdx: number,
+  toolIdx: number,
+  isArray: boolean,
+  location: EnvelopeLocation,
+  descend: SanitizeDescend
+): void {
+  const value = obj[key];
+  if (typeof value === "string")
+    deps.redact(obj, key, childPath, parentKey, compositeKey, location);
+  else if (typeof value === "object") {
+    descend(
+      value,
+      choiceIdx,
+      toolIdx,
+      isArray ? parentKey : key,
+      true,
+      childPath,
+      nextEnvelopeLocation(location, key, isArray)
+    );
+  }
+}
+
+/**
+ * Wire alias for a streamed string field. Chat and generic text envelopes keep their own
+ * names; native Responses/Gemini retain format-specific buffer/flush routing.
+ */
+function answerFieldAlias(root: any, key: string): string | undefined {
+  const chatAlias = Array.isArray(root.choices);
+  const reasoningAlias =
+    key === "reasoning_content" &&
+    !Array.isArray(root.candidates) &&
+    !String(root.type ?? "").startsWith("response.");
+  return chatAlias || reasoningAlias ? key : undefined;
+}
+
+/** One string field of the answer payload; returns whether it went through the processor. */
+function sanitizeAnswerString(
+  deps: SanitizeDeps,
+  obj: any,
+  key: string,
+  parentKey: string,
+  childPath: string,
+  compositeKey: string,
+  location: EnvelopeLocation
+): boolean {
+  const value = obj[key];
+  const field =
+    key === "delta" && obj === deps.root && isResponsesToolArgsDelta(deps.root)
+      ? "toolArgs"
+      : classifyField(key, parentKey, location);
+  if (field === null) {
+    // A metadata key normally passes through untouched, but the usage provenance and cost
+    // keys can carry a credential. They take their own window, keyed by path, so a value
+    // split across frames still redacts without joining the reply.
+    if (IN_PLACE_METADATA_KEYS.has(key))
+      deps.redact(obj, key, childPath, parentKey, compositeKey, location);
+    return false;
+  }
+  const fieldName = answerFieldAlias(deps.root, key);
+  if (field === "toolArgs" || field === "partialJson") {
+    obj[key] = deps.processToolArgs
+      ? deps.processor(value, field, deps.isStopSignal, compositeKey, deps.isSnapshot, fieldName)
+      : value;
+    return true;
+  }
+  const lane = reasoningDetailLane(compositeKey, parentKey, key, obj.index, deps.root);
+  obj[key] = deps.processor(value, field, deps.isStopSignal, lane, deps.isSnapshot, fieldName);
+  return true;
+}
+
+/**
+ * An object field: metadata subtrees (usage, usage_evidence, provider bookkeeping) get their
+ * own window instead of borrowing the answer buffers. reasoning_details[].data is an opaque
+ * encrypted payload the client echoes back, so it is left alone.
+ */
+function descendAnswerChild(
+  obj: any,
+  key: string,
+  parentKey: string,
+  childPath: string,
+  choiceIdx: number,
+  toolIdx: number,
+  isArray: boolean,
+  location: EnvelopeLocation,
+  hasMetadataWindow: boolean,
+  descend: SanitizeDescend
+): void {
+  const metadata = IN_PLACE_METADATA_KEYS.has(key);
+  const metering = isMetadataSubtree(key, location);
+  // Metering must never enter the answer lane. The optional credential window
+  // can redact supported metadata in place without changing the PII path.
+  if (metering && (!hasMetadataWindow || (!metadata && key !== "usage"))) return;
+  descend(
+    obj[key],
+    choiceIdx,
+    toolIdx,
+    isArray ? parentKey : key,
+    metadata || metering,
+    childPath,
+    nextEnvelopeLocation(location, key, isArray)
+  );
+}
+
 /**
  * Parse fragmented SSE and process provider payload fields without changing event framing.
  * Snapshots are processed independently; buffered tails drain before stop events or EOF.
  * Responses lanes use schema-aware routing and may release processor state after draining.
  */
+/**
+ * A string at the root of a Chat Completions or generic chunk is carried: its frame goes out
+ * at once and the value leaves later, whole, in a chunk of its own. A stop frame and a snapshot
+ * bring a complete value and keep it, and a Claude event keeps its own fields.
+ */
+function carriesRootMetadata(
+  json: unknown,
+  path: string,
+  mode: { stop: boolean; snapshot: boolean }
+): boolean {
+  return !path.includes("/") && !mode.stop && !mode.snapshot && !isClaudeStreamEvent(json);
+}
+
+const CARRIER_IDENTITY_KEYS = ["id", "object", "created", "model"];
+
+/**
+ * The chunk that takes carried metadata to the client: the identity of the frame the value
+ * arrived on and, for a Chat Completions chunk, an empty `choices`. That is the shape of the
+ * usage chunk, which clients already merge into the reply.
+ */
+function carrierChunk(source: Record<string, unknown>, carried: Record<string, string>): object {
+  const chunk: Record<string, unknown> = {};
+  for (const key of CARRIER_IDENTITY_KEYS) {
+    const value = source[key];
+    if (typeof value === "string" || typeof value === "number") chunk[key] = value;
+  }
+  if (Array.isArray(source.choices)) chunk.choices = [];
+  return Object.assign(chunk, carried);
+}
+
 export function createSseTextTransform(
   processor: (
     text: string,
@@ -384,6 +637,14 @@ export function createSseTextTransform(
   opts?: {
     processToolArgs?: boolean;
     releaseResponsesLane?: (index: string) => void;
+    // Metadata strings carry their own sliding window, keyed by path, so a credential split
+    // across frames still redacts without ever entering the answer buffers. A frame whose
+    // value is partly held waits, in order, until the tail resolves; a frame that writes answer
+    // text and terminal events fold the tail back into that frame (sseMetadataHold), so it
+    // never leaves its envelope. A string at the root of a chat chunk is the exception: its
+    // frame never waits, and the value leaves whole in a chunk of its own before the stream ends.
+    metadataWindow?: MetadataWindow;
+    maxDeferredBytes?: number;
     /**
      * Do not treat a Chat Completions `finish_reason` as a stop: no `isStopSignal` for the
      * processor and no drain on that frame. Tails still drain at `[DONE]` and end of stream.
@@ -409,13 +670,58 @@ export function createSseTextTransform(
   let currentEventLine = "";
   let lastEventLine = "";
   let pendingEventLine = "";
+  const hold: MetadataHold | null = opts?.metadataWindow
+    ? createMetadataHold(opts.metadataWindow, opts.maxDeferredBytes ?? DEFAULT_MAX_DEFERRED_BYTES)
+    : null;
+  // The frame being transformed: the hold records it as the owner of any tail it leaves.
+  let frame = {
+    json: null as object | null,
+    stop: false,
+    snapshot: false,
+    responsesUsageSnapshot: false,
+  };
   const responses = createResponsesSseText(processor, {
     processToolArgs: opts?.processToolArgs,
     release: opts?.releaseResponsesLane,
     classify: classifyField,
     isMetadataSubtree,
     nextEnvelopeLocation,
+    metadata: hold
+      ? (holder, key, path) => {
+          // Usage on a Responses lifecycle snapshot is a full value, not a delta.
+          // Leave every other metadata path eligible for same-path continuation.
+          const snapshotUsage = frame.responsesUsageSnapshot && path.startsWith("response/usage/");
+          hold.redact(holder, key, path, frame.json!, {
+            ...frame,
+            snapshot: frame.snapshot || snapshotUsage,
+          });
+        }
+      : undefined,
   });
+  // Every write goes through the hold, so nothing overtakes a frame that is still waiting.
+  const write = (controller: TransformStreamDefaultController, text: string) => {
+    if (hold) hold.write(text, (out) => controller.enqueue(encoder.encode(out)));
+    else controller.enqueue(encoder.encode(text));
+  };
+  const writeFrame = (controller: TransformStreamDefaultController, json: object, text: string) => {
+    const render = () => text + JSON.stringify(json) + "\n";
+    if (hold) hold.writeFrame(json, render, (out) => controller.enqueue(encoder.encode(out)));
+    else controller.enqueue(encoder.encode(render()));
+  };
+  // The last frame that left a root value in the window: the chunk that carries the value out
+  // takes its identity.
+  let carrierSource: Record<string, unknown> = {};
+  // Before a terminal event goes out, every held tail returns to its own frame, and what the
+  // window carried leaves in one chunk behind the frames that still wait.
+  const releaseHeld = (controller: TransformStreamDefaultController) => {
+    if (!hold) return;
+    const carried = hold.takeCarried();
+    if (carried) {
+      const chunk = carrierChunk(carrierSource, carried);
+      write(controller, lastPrefix + JSON.stringify(chunk) + "\n\n");
+    }
+    hold.releaseAll((out) => controller.enqueue(encoder.encode(out)));
+  };
   let responsesStream = false;
   const toolCallOrder =
     opts?.contiguousToolCalls === true && opts?.processToolArgs === true
@@ -426,9 +732,7 @@ export function createSseTextTransform(
     controller: TransformStreamDefaultController
   ) => {
     for (const event of events) {
-      controller.enqueue(
-        encoder.encode(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`)
-      );
+      write(controller, `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
     }
   };
   let sawEventLine = false;
@@ -450,10 +754,8 @@ export function createSseTextTransform(
       if (!value) continue;
       const prefix = lastPrefix || "data: ";
       const payload = typeof value === "string" ? value : JSON.stringify(value);
-      if (eventLine) {
-        controller.enqueue(encoder.encode(eventLine + "\n"));
-      }
-      controller.enqueue(encoder.encode(prefix + payload + "\n\n"));
+      if (eventLine) write(controller, eventLine + "\n");
+      write(controller, prefix + payload + "\n\n");
     }
   };
 
@@ -465,10 +767,10 @@ export function createSseTextTransform(
         currentEventLine = "";
       }
       if (pendingEventLine) {
-        controller.enqueue(encoder.encode(pendingEventLine + "\n"));
+        write(controller, pendingEventLine + "\n");
         pendingEventLine = "";
       }
-      controller.enqueue(encoder.encode(line + "\n"));
+      write(controller, line + "\n");
       return;
     }
 
@@ -487,11 +789,12 @@ export function createSseTextTransform(
           );
           flushed = true;
         }
+        releaseHeld(controller);
         if (pendingEventLine) {
-          controller.enqueue(encoder.encode(pendingEventLine + "\n"));
+          write(controller, pendingEventLine + "\n");
           pendingEventLine = "";
         }
-        controller.enqueue(encoder.encode(line + "\n"));
+        write(controller, line + "\n");
         return;
       }
 
@@ -502,9 +805,20 @@ export function createSseTextTransform(
           isJsonStream = true;
 
           let matched = false;
+          let metadataTouched = false;
+          // Set when the frame, as written, carries non-empty answer text (content, reasoning,
+          // tool input). Text the answer window still holds is not on the wire and does not count.
+          let answerText = false;
 
           const isStopSignal = isStreamStopSignal(json, deferChatFinish);
           const isSnapshot = checkIfSnapshot(json);
+          frame = {
+            json,
+            stop: isStopSignal,
+            snapshot: isSnapshot,
+            responsesUsageSnapshot:
+              json.type === "response.created" || json.type === "response.in_progress",
+          };
 
           // Recursively sanitize string properties, skipping recognized system metadata
           // (`classifyField` returns null for METADATA_KEYS — `provider`,
@@ -512,11 +826,48 @@ export function createSseTextTransform(
           // key of the enclosing object (unchanged across array-index recursion) so
           // `classifyField` can tell `reasoning_details[].text` apart from ordinary content
           // text. See issue #13488.
+          // Mask credential-shaped strings inside a metadata subtree through their own window,
+          // keyed by path. Sharing the answer buffers is what spliced usage provenance into
+          // replies; snapshotting them in place is what let a credential split across frames
+          // through. The window keeps the split covered, and the path keeps the tail out of
+          // the reply. Without a window (the PII transform), the value is masked in place, and
+          // a label `classifyField` excludes (provider, model, id) passes through untouched,
+          // as it did before the window existed.
+          const redactMetadataString = (
+            holder: any,
+            key: string,
+            childPath: string,
+            parentKey: string,
+            compositeKey: string,
+            location: EnvelopeLocation
+          ): void => {
+            metadataTouched = true;
+            if (hold && carriesRootMetadata(json, childPath, frame)) {
+              hold.carry(holder, key, childPath);
+              carrierSource = json;
+            } else if (hold) {
+              // Claude owns message.usage on message_start. Its later metering updates
+              // use the top-level usage path, so nothing can continue these values.
+              const initialClaudeUsage =
+                json.type === "message_start" && childPath.startsWith("message/usage/");
+              hold.redact(holder, key, childPath, json, {
+                ...frame,
+                snapshot: frame.snapshot || initialClaudeUsage,
+              });
+            } else if (
+              IN_PLACE_METADATA_KEYS.has(key) ||
+              classifyField(key, parentKey, location) !== null
+            )
+              holder[key] = processor(holder[key], "content", false, compositeKey, true);
+          };
+
           const sanitizeObject = (
             obj: any,
             currentChoiceIdx = 0,
             currentToolIdx = 0,
             parentKey = "",
+            inMetadata = false,
+            path = "",
             location: EnvelopeLocation = "root"
           ) => {
             if (!obj || typeof obj !== "object") return;
@@ -531,53 +882,55 @@ export function createSseTextTransform(
 
             const compositeKey = `${choiceIdx}_${toolIdx}`;
             const isArray = Array.isArray(obj);
+            const deps: SanitizeDeps = {
+              root: json,
+              processor,
+              isStopSignal,
+              isSnapshot,
+              processToolArgs: opts?.processToolArgs === true,
+              redact: redactMetadataString,
+              hasMetadataWindow: Boolean(hold),
+            };
 
             for (const key of Object.keys(obj)) {
-              if (typeof obj[key] === "string") {
-                const val = obj[key];
-                // Keep wire aliases distinct in Chat and generic text envelopes. Native
-                // Responses/Gemini retain their format-specific buffer/flush routing.
-                const fieldName =
-                  Array.isArray(json.choices) ||
-                  (key === "reasoning_content" &&
-                    !Array.isArray(json.candidates) &&
-                    !String(json.type ?? "").startsWith("response."))
-                    ? key
-                    : undefined;
-                const field =
-                  key === "delta" && obj === json && isResponsesToolArgsDelta(json)
-                    ? "toolArgs"
-                    : classifyField(key, parentKey, location);
-                if (field === null) {
-                  continue;
-                }
-                if (field === "toolArgs" || field === "partialJson") {
-                  if (opts?.processToolArgs === true) {
-                    obj[key] = processor(
-                      val,
-                      field,
-                      isStopSignal,
-                      compositeKey,
-                      isSnapshot,
-                      fieldName
-                    );
-                  } else {
-                    obj[key] = val;
-                  }
-                  matched = true;
-                  continue;
-                }
-                const lane = reasoningDetailLane(compositeKey, parentKey, key, obj.index, json);
-                obj[key] = processor(val, field, isStopSignal, lane, isSnapshot, fieldName);
-                matched = true;
-              } else if (typeof obj[key] === "object") {
-                if (isMetadataSubtree(key, location)) continue;
-                sanitizeObject(
-                  obj[key],
+              // Every ancestor joins the path, so `usage_evidence.x` and
+              // `usage.usage_evidence.x` never share one window.
+              const childPath = path ? `${path}/${escapePathSegment(key)}` : escapePathSegment(key);
+              if (inMetadata) {
+                sanitizeMetadataChild(
+                  deps,
+                  obj,
+                  key,
+                  childPath,
+                  parentKey,
+                  compositeKey,
                   choiceIdx,
                   toolIdx,
-                  isArray ? parentKey : key,
-                  nextEnvelopeLocation(location, key, isArray)
+                  isArray,
+                  location,
+                  sanitizeObject
+                );
+                continue;
+              }
+              if (typeof obj[key] === "string") {
+                if (
+                  sanitizeAnswerString(deps, obj, key, parentKey, childPath, compositeKey, location)
+                ) {
+                  matched = true;
+                  if (obj[key] !== "") answerText = true;
+                }
+              } else if (typeof obj[key] === "object") {
+                descendAnswerChild(
+                  obj,
+                  key,
+                  parentKey,
+                  childPath,
+                  choiceIdx,
+                  toolIdx,
+                  isArray,
+                  location,
+                  deps.hasMetadataWindow,
+                  sanitizeObject
                 );
               }
             }
@@ -605,8 +958,21 @@ export function createSseTextTransform(
                 isSnapshot
               );
             }
-            redactClaudeFrameStrings(json, streamed, (text) =>
-              processor(text, "content", false, compositeKey, true)
+            // Answer text the frame still carries once the buffers took their share.
+            const writesText = ({ holder, field }: ClaudeStreamedPath) =>
+              typeof holder?.[field] === "string" && holder[field] !== "";
+            if (streamed.some(writesText)) answerText = true;
+            // The block index scopes a metadata window, so two blocks never share one.
+            redactClaudeFrameStrings(
+              json,
+              streamed,
+              (holder, key, childPath, metadata) => {
+                if (metadata)
+                  redactMetadataString(holder, key, childPath, "", compositeKey, "payload");
+                else holder[key] = processor(holder[key], "content", false, compositeKey, true);
+              },
+              Boolean(hold),
+              typeof json.index === "number" ? `block/${json.index}` : ""
             );
             return touched;
           };
@@ -616,6 +982,7 @@ export function createSseTextTransform(
           if (isResponses) {
             responsesStream = true;
             emitResponses(responses.transform(json), controller);
+            answerText = isResponsesTextDelta(json);
             matched = true;
           } else if (claudeEvent) {
             matched = sanitizeClaudeEvent();
@@ -629,11 +996,13 @@ export function createSseTextTransform(
 
           if (!matched) {
             // Normal state for control-only chunks (closing frame, usage-only frame): not a
-            // sanitizer fault, so keep it out of the warn level (#18047).
-            console.debug(
-              "[SSE-TRANSFORM] No string fields sanitized in SSE JSON chunk. Keys:",
-              Object.keys(json).slice(0, 5).join(", ")
-            );
+            // sanitizer fault, so keep it out of the warn level (#18047). A metadata-only frame
+            // is not content either: it must never become the envelope the flush writes into.
+            if (!metadataTouched)
+              console.debug(
+                "[SSE-TRANSFORM] No string fields sanitized in SSE JSON chunk. Keys:",
+                Object.keys(json).slice(0, 5).join(", ")
+              );
           } else {
             lastContentJson = json;
             // New content after an earlier stop-signal flush (e.g. a thinking block closed
@@ -663,11 +1032,17 @@ export function createSseTextTransform(
           }
 
           lastJson = json;
+          // `message_stop` / `response.completed` end the stream for the client: what is still
+          // held goes back into its own frame first (this one included), never after them.
+          if (isTerminalEvent(json)) releaseHeld(controller);
+          // The reply must not wait on metadata: a frame that writes answer text frees the tails
+          // held on the paths it does not continue, and the frames behind them go out with it.
+          if (answerText) hold?.releaseUntouched(json);
           if (pendingEventLine) {
-            controller.enqueue(encoder.encode(pendingEventLine + "\n"));
+            write(controller, pendingEventLine + "\n");
             pendingEventLine = "";
           }
-          controller.enqueue(encoder.encode(prefix + JSON.stringify(json) + "\n"));
+          writeFrame(controller, json, prefix);
         } catch (err: any) {
           if (err?.message?.startsWith("[PII]")) {
             throw err;
@@ -682,12 +1057,12 @@ export function createSseTextTransform(
               pendingEventLine = "";
             } else {
               if (pendingEventLine) {
-                controller.enqueue(encoder.encode(pendingEventLine + "\n"));
+                write(controller, pendingEventLine + "\n");
                 pendingEventLine = "";
               }
               // Treat segment as raw text delta (fail-open)
               const processed = processor(segment, "content");
-              controller.enqueue(encoder.encode(prefix + processed + "\n"));
+              write(controller, prefix + processed + "\n");
             }
           } else {
             throw err;
@@ -698,26 +1073,24 @@ export function createSseTextTransform(
         lastEventLine = currentEventLine;
         const processed = processor(segment, "content");
         if (pendingEventLine) {
-          controller.enqueue(encoder.encode(pendingEventLine + "\n"));
+          write(controller, pendingEventLine + "\n");
           pendingEventLine = "";
         }
-        controller.enqueue(encoder.encode(prefix + processed + "\n"));
+        write(controller, prefix + processed + "\n");
       }
     } else {
       // Non-data line, pass through (e.g. event: content_block_delta)
       if (line.startsWith("event:")) {
-        if (pendingEventLine) {
-          controller.enqueue(encoder.encode(pendingEventLine + "\n"));
-        }
+        if (pendingEventLine) write(controller, pendingEventLine + "\n");
         sawEventLine = true;
         currentEventLine = line;
         pendingEventLine = line;
       } else {
         if (pendingEventLine) {
-          controller.enqueue(encoder.encode(pendingEventLine + "\n"));
+          write(controller, pendingEventLine + "\n");
           pendingEventLine = "";
         }
-        controller.enqueue(encoder.encode(line + "\n"));
+        write(controller, line + "\n");
       }
     }
   };
@@ -745,6 +1118,7 @@ export function createSseTextTransform(
         console.error("[SSE-TRANSFORM] Error in transform:", err, "chunk:", context);
         lineBuffer = "";
         errored = true;
+        hold?.clear();
         controller.error(err);
       }
     },
@@ -756,7 +1130,7 @@ export function createSseTextTransform(
           handleLine(remaining, controller);
         }
         if (pendingEventLine) {
-          controller.enqueue(encoder.encode(pendingEventLine + "\n"));
+          write(controller, pendingEventLine + "\n");
           pendingEventLine = "";
         }
         if (responsesStream) emitResponses(responses.drain(), controller);
@@ -768,12 +1142,16 @@ export function createSseTextTransform(
             isClaudeStreamEvent(lastJson)
           );
         }
+        // End of stream without a terminal event: still hand every held tail back in place.
+        releaseHeld(controller);
       } catch (err) {
         console.error("[SSE-TRANSFORM] Error in flush:", err);
+        hold?.clear();
         controller.error(err);
       }
     },
-    cancel(reason: any) {
+    cancel(_reason: any) {
+      hold?.clear();
       if (onCancel) {
         onCancel();
       }

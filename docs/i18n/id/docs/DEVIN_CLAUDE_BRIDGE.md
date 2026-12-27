@@ -4,57 +4,27 @@
 
 ---
 
-`devin-cli-agentic` memungkinkan runtime Claude Code yang sebenarnya menggunakan endpoint
-Messages Anthropic lokal milik OmniRoute, sementara Devin CLI resmi menyediakan respons model
-melalui ACP stdio. Ini tidak memodifikasi penyedia Anthropic, Claude OAuth, Claude Web, atau
-`devin-cli` yang sudah ada.
+`devin-cli-agentic` memungkinkan waktu proses Kode Claude yang sebenarnya menggunakan titik akhir Pesan Anthropic lokal OmniRoute sementara Devin CLI resmi menyediakan respons model melalui ACP stdio. Itu tidak mengubah penyedia Anthropic, Claude OAuth, Claude Web, atau `devin-cli` yang ada.
 
-Untuk pemanggilan alat yang dimiliki klien, rutekan melalui `devin-cli-agentic` (alias `dva`),
-penyedia berkemampuan alat dengan format Claude. Eksekutor ACP `devin-cli` (`dv`) lama hanya
-mendukung teks: eksekutor ini menjalankan peringkas tanpa alat milik Devin dan tidak dapat
-mengembalikan pemanggilan alat. Metadata modelnya ditandai sebagaimana mestinya agar perutean
-kombo yang memerlukan alat menghindarinya.
+Untuk panggilan alat milik klien, rutekan melalui `devin-cli-agentic` (alias `dva`), penyedia berkemampuan alat berformat Claude. Eksekutor `devin-cli` (`dv`) ACP yang lama hanya berupa teks: ia menjalankan ringkasan tanpa alat Devin dan tidak dapat mengembalikan panggilan alat. Metadata modelnya ditandai sesuai sehingga perutean kombo yang memerlukan alat akan menghindarinya.
 
-> **Status saat ini: Claude Code dikunci ke `2.1.258`; validasi offline dan langsung terakhir
-> dicatat pada `2.1.220`.** Versi terkunci `2.1.220` menyelesaikan tiga skenario terisolasi
-> melalui Devin CLI `3000.2.17` dan model `swe-1-7-lightning`; pengujian langsung terakhir
-> tersebut membuktikan giliran `Read`, `Edit`, dan `Bash` yang dimiliki klien, hasil `npm test`
-> yang berhasil, penemuan perintah dan keterampilan proyek, perutean khusus Devin, serta tidak
-> adanya lalu lintas keluar Claude. Versi terkunci kemudian dinaikkan ke `2.1.258`
-> (generasi CLI yang identitas Claude-nya ditiru oleh OmniRoute, serta rilis pertama yang
-> menyediakan tingkat Fable 5.1 secara native). Pada versi terkunci baru, lapisan instalasi dan
-> `claude --version` telah diverifikasi pada image dasar yang dikunci, dan rangkaian unit bridge,
-> `compose config`, serta bukti isolasi statis berhasil — tetapi skenario mock offline dan
-> rangkaian tiga skenario langsung belum dijalankan ulang. Jalankan ulang keduanya (lihat
-> "Memperbarui alat yang dikunci") sebelum mengandalkan bridge dengan versi terkunci ini.
+> **Status saat ini: disematkan Kode Claude `2.1.337` dan Devin CLI `3000.16.16`; validasi offline dan langsung terakhir direkam di `2.1.220`.** Pin `2.1.220` menyelesaikan tiga skenario terisolasi melalui Devin CLI `3000.2.17` dan model `swe-1-7-lightning`; bahwa siaran langsung terakhir membuktikan putaran `Read`, `Edit`, dan `Bash` milik klien, hasil `npm test` yang sukses, perintah proyek dan penemuan keterampilan, perutean khusus Devin, dan nol jalan keluar Claude. Pin kemudian dinaikkan ke `2.1.258` dan kemudian ke `2.1.337` dengan Devin CLI `3000.16.16` dan Node `26.15.1`. Validasi lokal sebelumnya pada gambar dasar yang disematkan (linux/arm64) mencakup lapisan pemasangan alat, checksum arsip Devin, `claude --version` / `devin --version`, dan `compose config`; validasi pada Node `26.15.1` masih tertunda. Skenario tiruan offline dan rangkaian tiga skenario langsung belum dijalankan kembali sejak `2.1.220`. Jalankan kembali (lihat "Memperbarui alat yang disematkan") sebelum mengandalkan jembatan dengan pin ini.
 
 ## Arsitektur
 
 ```text
-Claude Code 2.1.258 (container Linux non-root yang terisolasi)
+Claude Code 2.1.337 (isolated non-root Linux container)
   -> http://omniroute:20128/v1/messages
-  -> devin-cli-agentic (format Claude, penyedia tanpa autentikasi)
-  -> devin acp --agent-type summarizer (ACP stdio resmi, tanpa alat Devin)
-  -> Akun Devin dalam volume devin-auth khusus
+  -> devin-cli-agentic (Claude-format, no-auth provider)
+  -> devin acp --agent-type summarizer (official ACP stdio, no Devin tools)
+  -> Devin account in the dedicated devin-auth volume
 ```
 
-Agen ACP default milik CLI resmi dapat menjalankan alatnya sendiri, sehingga bridge ini tidak
-menggunakannya. Bridge ini memulai agen ACP `summarizer` tetap, yang dalam mode CLI resminya
-tidak memiliki alat, dan membingkai permintaan Anthropic yang diserialisasi sebagai jejak
-eksekusi. Ketika tindakan lain yang dimiliki Claude diperlukan, respons harus berisi tepat
-satu envelope alat klien. Setiap `tool_call` atau `tool_call_update` ACP ditolak sebelum
-respons dapat dilaporkan berhasil.
+Agen ACP default CLI resmi dapat mengeksekusi alatnya sendiri, jadi jembatan ini tidak menggunakannya. Ini memulai agen `summarizer` ACP tetap, yang mode CLI resminya tidak memiliki alat, dan membingkai permintaan Anthropic serial sebagai jejak eksekusi. Ketika tindakan lain milik Claude diperlukan, responsnya harus berisi tepat satu amplop alat klien. ACP `tool_call` atau `tool_call_update` apa pun ditolak sebelum respons dilaporkan berhasil.
 
-Serializer dalam `open-sse/executors/devin-agentic/serializer.ts` mempertahankan `system`,
-`text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice`, dan alat
-yang disediakan oleh Claude Code. Image dan blok yang tidak dikenal akan gagal secara
-eksplisit. Hasil alat yang besar menggunakan penanda pemotongan yang terlihat.
+Serializer di `open-sse/executors/devin-agentic/serializer.ts` mempertahankan `system`, `text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice`, dan alat yang disediakan oleh Kode Claude. Gambar dan blok yang tidak diketahui gagal secara eksplisit. Hasil pahat yang besar menggunakan penanda pemotongan yang terlihat.
 
-Parser menerima satu envelope `<tool>{...}</tool>` mandiri per giliran model. Parser memeriksa
-nama terhadap daftar alat dalam permintaan, memvalidasi argumen berdasarkan JSON Schema alat
-tersebut, menolak campuran narasi/tindakan, dan mengizinkan satu upaya perbaikan terbatas.
-Claude Code kemudian menjalankan `tool_use` Anthropic yang dihasilkan secara lokal dan
-mengirimkan kembali `tool_result` melalui OmniRoute.
+Parser menerima satu amplop `<tool>{...}</tool>` mandiri per putaran model. Ia memeriksa nama terhadap daftar alat permintaan, memvalidasi argumen terhadap Skema JSON alat tersebut, menolak campuran narrative/actions, dan mengizinkan satu perbaikan terbatas. Claude Kode kemudian mengeksekusi Anthropic `tool_use` yang dihasilkan secara lokal dan mengirimkan `tool_result` kembali melalui OmniRoute.
 
 ## Perutean otomatis
 
@@ -191,16 +161,9 @@ Hapus seluruh lingkungan yang dimiliki bridge, termasuk named volume:
 
 ## Batasan
 
-- Bridge bergantung pada role `summarizer` tetap tanpa alat karena Devin CLI `3000.2.17`
-  tidak menyediakan agen ACP netral tanpa alat. Adapter mengompensasi respons perantara
-  berbentuk ringkasan, tetapi satu perbaikan terbatas masih dapat gagal secara eksplisit.
-- Panggilan ACP live dapat mengembalikan respons sementara `502`/`504`. Harness memberi jeda
-  antar skenario; kegagalan persisten tetap bersifat fail-closed dan tidak pernah memilih
-  provider lain.
-- Konteks ACP direkonstruksi dari setiap permintaan Anthropic; tidak ada afinitas
-  proses/sesi.
-- Satu pemanggilan alat didukung per respons model; pemanggilan paralel ditolak.
-- Gambar secara eksplisit tidak didukung. Vision, output thinking, kontrol effort, dan
-  context window 1M tidak diiklankan.
-- SSE menggunakan event siklus hidup Anthropic yang valid, tetapi dipancarkan setelah turn
-  ACP terbatas selesai dikumpulkan; chunk ACP tidak diteruskan secara inkremental.
+- Bridge mengandalkan peran `summarizer` tanpa alat yang tetap karena Devin CLI (dicentang pada `3000.2.17`) tidak mengekspos agen ACP tanpa alat yang netral. Adaptor mengkompensasi respons perantara berbentuk ringkasan, namun satu perbaikan terbatas masih bisa gagal secara eksplisit.
+- Panggilan ACP langsung dapat mengembalikan respons `502`/`504` sementara. Skenario ruang harness; kegagalan yang terus-menerus tetap ditutup dan tidak pernah memilih penyedia lain.
+- konteks ACP direkonstruksi dari setiap permintaan Anthropic ; tidak ada afinitas process/session.
+- Satu panggilan alat didukung per respons model; panggilan paralel ditolak.
+- Gambar secara eksplisit tidak didukung. Visi, hasil pemikiran, kontrol upaya, dan jendela konteks 1M tidak diiklankan.
+- SSE menggunakan peristiwa siklus hidup Anthropic yang valid tetapi dikeluarkan setelah putaran ACP yang dibatasi dikumpulkan; potongan ACP tidak diteruskan secara bertahap.

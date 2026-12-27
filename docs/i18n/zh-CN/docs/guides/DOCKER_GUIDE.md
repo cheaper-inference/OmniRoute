@@ -226,34 +226,34 @@ OmniRoute 依赖 Redis 来支持分布式速率限制器和共享缓存。`redis
 docker compose up -d --scale redis=0
 ```
 
-## 生产环境 Compose
+## 制作组合
 
-如需运行一个与开发环境并存且相互隔离的生产环境快照，请使用 `docker-compose.prod.yml`。
+对于与开发一起运行的隔离生产快照，请使用`docker-compose.prod.yml`。
 
-| 详细信息         | 值                                                                                 |
-| ---------------- | ---------------------------------------------------------------------------------- |
-| 文件             | `docker-compose.prod.yml`                                                          |
-| 默认控制面板端口 | `PROD_DASHBOARD_PORT=20130`（映射到内部 `${DASHBOARD_PORT:-20128}`）               |
-| 默认 API 端口    | `PROD_API_PORT=20131`                                                              |
-| 镜像             | `omniroute:prod`（从 `runner-cli` target 构建）                                    |
-| Redis 容器       | `omniroute-redis-prod`（`redis:8.6.2`，使用专用的 `redis-prod-data` 卷）           |
-| 数据卷           | `omniroute-prod-data`（命名卷，重新构建后仍会保留）                                |
-| 健康检查         | `node healthcheck.mjs` + `redis-cli ping`，并通过 `depends_on` 等待 Redis 健康就绪 |
+| 细节           | 价值                                                                    |
+| -------------- | ----------------------------------------------------------------------- |
+| 文件           | `docker-compose.prod.yml`                                               |
+| 默认仪表板端口 | `PROD_DASHBOARD_PORT=20130` （映射到内部`${DASHBOARD_PORT:-20128}`）    |
+| 默认API端口    | `PROD_API_PORT=20131`                                                   |
+| 图像           | `omniroute:prod` （从`runner-cli`目标构建）                             |
+| Redis容器      | `omniroute-redis-prod` （`redis:8.8.5`，专用`redis-prod-data`卷）       |
+| 数据量         | `omniroute-prod-data` （已命名，在重建过程中持续存在）                  |
+| 健康检查       | `node healthcheck.mjs` + `redis-cli ping`， `depends_on`受Redis健康控制 |
 
 使用方法：
 
 ```bash
-# 构建并启动生产环境栈
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# 实时查看日志
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# 停止并移除栈（保留卷）
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-生产环境栈可与开发环境 compose 并行运行（使用不同的容器名称、端口和卷），因此在生产环境保持运行的同时，你仍可继续在本地迭代开发。
+产品堆栈与开发组合并行运行（不同的容器名称、端口和卷），因此您可以在生产保持正常运行的同时在本地继续迭代。
 
 ## Dockerfile 阶段
 
@@ -456,10 +456,10 @@ Caddy 为上游容器设置标准转发标头。 OmniRoute使用`NEXT_PUBLIC_BAS
 
 ## 图片标签
 
-| 图像                         | 标签     | 尺寸 | 描述                                         |
-| ---------------------------- | -------- | ---- | -------------------------------------------- |
-| `cheaperinference/omniroute` | `latest` | ~    | 最高**发表**稳定的SemVer （不是 git `main`） |
-| `cheaperinference/omniroute` | `3.8.54` | ~    | 为GitOps固定此类标签                         |
+| 图像                         | 标签     | 尺寸         | 描述                                         |
+| ---------------------------- | -------- | ------------ | -------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 530 MB压缩 | 最高**发表**稳定的SemVer （不是 git `main`） |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 530 MB压缩 | 为GitOps固定此类标签                         |
 
 相同的图像发布到三个存储库，具有相同的每个架构摘要： `cheaperinference/omniroute` （Docker Hub，廉价推理组织，从 3.8.53 开始）、 `ghcr.io/cheaper-inference/omniroute`和旧版`diegosouzapw/omniroute`，它保留其拉取历史记录并仍然接收每个版本。现有的`diegosouzapw/omniroute`部署不断更新；切换图像名称是可选的。下面的`:next` / `:next-web`预发布通道仅发布到`diegosouzapw/omniroute`和GHCR 。
 

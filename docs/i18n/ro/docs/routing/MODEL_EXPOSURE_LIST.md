@@ -51,7 +51,7 @@ Ca și listele de mai sus, schimbă doar reclamele:
 
 ## Catalog Lean (`leanCatalog`)
 
-Un al treilea opt-in boolean, `false` în mod implicit, pentru clienții care se sufocă cu o listă lungă `/v1/models` plină de variante sintetice (#9418, #13562). Se aplică un singur comutator, numai pentru înregistrarea publică:
+Un boolean opt-in, `false` în mod implicit, pentru clienții care se sufocă cu o listă lungă `/v1/models` plină de variante sintetice (#9418, #13562). Se aplică un singur comutator, numai pentru înregistrarea publică:
 
 - `hideAutoCombos` — combo-urile `auto/*` încorporate nu sunt promovate;
 - `hideNoThinkVariants` — oglinzile `no-think/*` nu sunt reclame;
@@ -61,3 +61,11 @@ Un al treilea opt-in boolean, `false` în mod implicit, pentru clienții care se
 Combo-urile tale rămân în listă. Comutați-l** Setări → Rutare → Modele API listare** , sau cu `PATCH /api/settings {"leanCatalog": true}`.
 
 Asemenea celorlalte liste de pe această pagină, schimbă doar reclamele: fiecare ID ascuns încă se direcționează atunci când este trimis în mod explicit, iar catalogul tabloului de bord (`GET /api/models/catalog`) nu este restrâns.
+
+## Furnizor în numele modelelor (`catalogProviderInName`)
+
+Un boolean de înscriere, `false` în mod implicit, pentru clienții care arată doar `name` al unui model și, prin urmare, nu pot spune la ce furnizor se adresează un rând (#20369, #4516). Când este `true`, fiecare rând de furnizor `name` din lista publică se termină cu ` · <Provider>`, de exemplu `Claude Haiku 5.5 · OpenRouter`. Această etichetă are nevoie de marcajul `MODEL_CATALOG_INCLUDE_NAMES` pentru a fi activat, care este implicit. Când acel steag este dezactivat, lista elimină `name` din fiecare rând, astfel încât sufixul nu apare chiar și atunci când `catalogProviderInName` este adevărat.
+
+Comutați-l** Setări → Rutare → Modele API listare** , sau cu `PATCH /api/settings {"catalogProviderInName": true}`.
+
+Setarea modifică numele afișate, păstrând în același timp filtrele de model IDs, de rutare și de catalog. Poate fi activat independent de `leanCatalog`.

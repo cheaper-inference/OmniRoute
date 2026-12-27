@@ -1,1 +1,0 @@
-- **fix(api):** Keep connection credentials out of the shared model catalog base and reuse it across catalog response variants.

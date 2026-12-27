@@ -1,1 +1,0 @@
-- **feat(cli):** `omniroute uninstall [--full]` runs the uninstaller from a global npm install, which now ships `scripts/build/uninstall.mjs`; `--full` asks before erasing the data directory and keeps the client configuration backups ([#22867](https://github.com/cheaper-inference/OmniRoute/pull/22867))

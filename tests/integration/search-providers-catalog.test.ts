@@ -203,6 +203,19 @@ test("search-providers-catalog: status=missing when no DB credentials exist", as
   }
 });
 
+test("search-providers-catalog: marks the search providers that answer with no connection", async () => {
+  const res = await route.GET(await buildAuthRequest());
+  const { providers } = await res.json();
+
+  const keyless = providers.filter((p: { keyless?: boolean }) => p.keyless);
+  assert.deepEqual(keyless.map((p: { id: string }) => p.id).toSorted(), [
+    "context7",
+    "duckduckgo-free",
+    "keenable-search",
+  ]);
+  assert.ok(keyless.every((p: { kind: string }) => p.kind === "search"));
+});
+
 test("search-providers-catalog: status=configured when active credentials seeded", async () => {
   // Seed an active connection for serper-search
   await seedActiveConnection("serper-search");

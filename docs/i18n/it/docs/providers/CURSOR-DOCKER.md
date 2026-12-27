@@ -84,16 +84,9 @@ Le finestre includono in genere **Totale**, **Auto + Composer** e **API**. Se
 i limiti risultano vuoti, esegui nuovamente **Accedi con Cursor** oppure reimporta i token (la sola importazione
 dall’IDE non è più necessaria).
 
-## Turni vuoti / utilizzo esaurito
+## Turni vuoti/fuori uso
 
-Quando Cursor accetta un’esecuzione ma non restituisce testo dell’assistente (un caso comune quando
-l’utilizzo premium è esaurito), OmniRoute restituisce un errore **429** utilizzabile (con indicazioni sulla quota) oppure
-**502** con istruzioni, non un semplice “Il provider ha restituito contenuto vuoto”. Gli errori
-di streaming come `not_found: AI Model Not Found` (finestra di utilizzo esaurita) vengono
-classificati come **limite di frequenza Cursor / utilizzo superato** e mantengono tale messaggio
-attraverso la pipeline SSE (il controllo condiviso per gli stream vuoti non sovrascrive un
-errore già emesso). Controlla Limiti del provider, prova il modello **`auto`** oppure aumenta
-i limiti del piano Cursor.
+Quando Cursor accetta una corsa ma non restituisce alcun testo dell'assistente (comune quando l'utilizzo premium è esaurito o il piano non include il modello), OmniRoute presenta un'azione utilizzabile** 429** (indizi di quota) o a** 404** con la guida — non un semplice "Il provider ha restituito contenuto vuoto". Il 404 è mirato a quella connessione e modello (un modello di blocco breve), quindi altri modelli Cursor continuano a instradare e l'interruttore automatico del provider non viene attivato. Gli errori di streaming come `not_found: AI Model Not Found` (finestra di utilizzo esaurita) sono classificati come** Limite di tariffa/utilizzo Cursor superato** e mantenere quel messaggio attraverso la pipeline SSE (la guardia vuota del flusso condiviso non sovrascrive un errore già emesso). Controlla i limiti del provider, prova il modello**`auto`** o aumentare i limiti del piano Cursor.
 
 ## Versione del client (headless)
 

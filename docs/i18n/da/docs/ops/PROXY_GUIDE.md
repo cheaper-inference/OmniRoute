@@ -132,32 +132,32 @@ Det første match anvendes. Det betyder, at du kan angive en global proxy som re
 
 ---
 
-## Proxyregister (CRUD)
+## Proxy Registry (CRUD)
 
-Proxyregisteret er en SQLite-tabel (`proxy_registry`), som gemmer alle dine proxyer. Hver proxy har:
+Proxy-registret er en SQLite tabel (`proxy_registry`), der gemmer alle dine proxyer. Hver proxy har:
 
-| Felt       | Type    | Beskrivelse                                         |
-| ---------- | ------- | --------------------------------------------------- |
-| `id`       | UUID    | Entydigt id                                         |
-| `name`     | String  | Letlæselig etiket                                   |
-| `type`     | String  | Protokol: `http`, `https`, `socks5`                 |
-| `host`     | String  | Proxyværtsnavn eller IP-adresse                     |
-| `port`     | Integer | Portnummer                                          |
-| `username` | String  | Brugernavn til godkendelse (krypteret ved lagring)  |
-| `password` | String  | Adgangskode til godkendelse (krypteret ved lagring) |
-| `region`   | String  | Etiket for geografisk område                        |
-| `notes`    | String  | Fritekstnoter                                       |
-| `status`   | String  | `active` eller `inactive`                           |
-| `source`   | String  | `manual` eller `oneproxy`                           |
+| Felt       | Type   | Beskrivelse                                 |
+| ---------- | ------ | ------------------------------------------- |
+| `id`       | UUID   | Unik identifikator                          |
+| `name`     | Snor   | Etiket, der kan læses af mennesker          |
+| `type`     | Snor   | Protokol: `http`, `https`, `socks5`         |
+| `host`     | Snor   | Proxy-værtsnavn eller IP                    |
+| `port`     | Heltal | Portnummer                                  |
+| `username` | Snor   | Auth brugernavn (krypteret i hvile)         |
+| `password` | Snor   | Godkendelsesadgangskode (krypteret i hvile) |
+| `region`   | Snor   | Etiket for geografisk område                |
+| `notes`    | Snor   | Fritekstnoter                               |
+| `status`   | Snor   | `active` eller `inactive`                   |
+| `source`   | Snor   | `manual` eller `oneproxy`                   |
 
 ### Oprettelse af en proxy
 
-**Via kontrolpanelet:**
+**Via Dashboard:**
 
-1. Gå til **Indstillinger → Proxy**
-2. Klik på **Tilføj proxy**
-3. Udfyld type, vært, port og eventuelle godkendelsesoplysninger
-4. Gem
+1. Gå til** Indstillinger → Proxy**
+2. Klik** Tilføj proxy**
+3. Udfyld legitimationsoplysningerne for type, vært, port og valgfri godkendelse
+4. Spare
 
 **Via API:**
 
@@ -187,54 +187,58 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **Bemærk:** Godkendelsesoplysninger bevares, medmindre du udtrykkeligt sender ikke-tomme erstatninger. Hvis der sendes tomme strenge for `username`/`password`, bevares de gemte værdier.
+For HTTP, HTTPS og SOCKS5 skal du udelade `username` og `password` for at beholde gemte legitimationsoplysninger. En eksplicit tom streng rydder dette felt.
+
+### Redigering af et relæ
+
+For Cloudflare, Vercel og Deno skal du kun ændre værten til et pålideligt slutpunkt for det samme relæ. OmniRoute sender relæets legitimationsoplysninger til den konfigurerede vært. Almindelige redigeringer bevarer den, inklusive dens krypterede repræsentation. Dashboardet redigerer operatørnoter separat. Tomme eller null noter fjerner kun denne tekst. Grænsen på 1.000 tegn inkluderer alle private metadata. For at skifte backends skal du oprette en separat post.
 
 ### Sletning af en proxy
 
 ```bash
-# Mislykkes, hvis proxyen er tildelt et niveau
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# Gennemtving sletning (fjerner også tildelinger)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### Visning af proxyer
+### Listefuldmagter
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ```
 
-### Tildeling af proxyer til niveauer
+### Tildeling af fuldmagter til Scopes
 
 ```bash
-# Tildel til det globale niveau
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# Tildel til en bestemt udbyder
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# Tildel til en bestemt forbindelse/nøgle
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### Bestemmelse af den gældende proxy
+### Løsning af effektiv proxy
 
-Kontrollér, hvilken proxy der vil blive brugt til en given forbindelse:
+Tjek hvilken proxy der vil blive brugt til en given forbindelse:
 
 ```bash
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-Returnerer den bestemte proxy med dens niveau (`account`, `provider` eller `global`) og kilde.
+Returnerer den løste proxy med dens niveau (`account`, `provider` eller `global`) og kilde.
 
-### Massetildeling
+### Bulk tildeling
 
 Tildel én proxy til flere udbydere eller forbindelser på én gang:
 
@@ -248,25 +252,25 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### Import/eksport
+### Import/Export
 
-Proxyer er inkluderet i systemet til **sikkerhedskopiering/gendannelse**. Når du eksporterer din OmniRoute-konfiguration:
+Fuldmagter er inkluderet i**Backup/Restore** system. Når du eksporterer din OmniRoute konfiguration:
 
-1. Gå til **Kontrolpanel → Indstillinger → Sikkerhedskopiering**
-2. Klik på **Eksportér** — proxyregisteret og tildelingerne inkluderes
-3. Klik på **Importér** for at gendanne, og upload sikkerhedskopifilen
+1. Gå til** Dashboard → Indstillinger → Backup**
+2. Klik** Eksportere** — proxy registry og opgaver er inkluderet
+3. Klik på for at gendanne** Importere** og upload backup-filen
 
-Proxyregisteret understøtter også **upsert efter vært+port** — hvis du importerer en proxy, der allerede findes (samme vært og port), opdateres den i stedet for at oprette en dublet.
+Proxy-registret understøtter også** upsert af vært + port** — hvis du importerer en proxy, der allerede eksisterer (samme vært og port), opdateres den i stedet for at oprette en dublet.
 
-### Migrering af ældre konfigurationer
+### Ældre migration
 
-Hvis du konfigurerede proxyer i en ældre version (før registreringsdatabasen), migrerer OmniRoute dem automatisk:
+Hvis du konfigurerede proxyer i en ældre version (præ-registrering), migrerer OmniRoute dem automatisk:
 
 ```
-Ældre key_value-lager → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-Dette sker én gang ved den første opstart efter opgraderingen. Brug `migrateLegacyProxyConfigToRegistry({ force: true })` for at køre migreringen igen.
+Dette sker én gang ved første opstart efter opgradering. Brug `migrateLegacyProxyConfigToRegistry({ force: true })` til at køre igen.
 
 ---
 

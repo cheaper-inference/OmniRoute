@@ -103,11 +103,11 @@ Sub pragul se află furnizorul** nu** considerată răcire; un succes curăță 
 
 **Standurile de conținut în flux nu răcesc contul.** Când supraveghetorul de blocare a conținutului (`open-sse/utils/streamHandler.ts`) renunță la un flux care nu a trimis nicio ieșire a modelului la timp, `markAccountUnavailable()` înregistrează eroarea la conexiune, dar nu stabilește nicio perioadă de răcire: blocarea aparține acelei solicitări, de cele mai multe ori o întoarcere lungă de raționament fără încă o ieșire. Operatorii se pot înscrie din nou cu `resilienceSettings.streamStallCooldown.enabled` (implicit `false`).
 
-**Semnal de latență de înscriere pentru selectarea contului `p2c`.** Fiecare încercare expediată înregistrează timpul până la primul octet și rezultatul pe conexiune (și pe modelul + de conexiune) într-o fereastră de rulare în memorie: ultimele 20 de mostre în 15 minute (`open-sse/services/connectionLatencyTracker.ts`, înregistrat de la `safeLogEvents()` în `src/sse/handlers/chatHelpers.ts`). Când `resilienceSettings.p2cLatency.weight` este peste `0` (interval 0-20, `0` = implicit dezactivat), `compareP2CConnections()` în `src/sse/services/auth.ts` adaugă până la `weight` puncte pentru fiecare candidat al perechii. Jumătate din aceasta provine din latență ca raport față de candidatul mai rapid (de două ori mai lent ia jumătatea completă) și jumătate din rata de eroare de rulare. Termenul se aplică doar atunci când ambii candidați au cel puțin 3 eșantioane, astfel conturile noi nu sunt penalizate, iar plafonul acestuia rămâne sub penalitățile blocate și epuizate de cotă. Nu adaugă nici un circuit propriu: conturile eșuate sunt încă gestionate de straturile de răcire, blocare și întrerupere. Setați-l cu `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`.
+**Semnal de latență de înscriere pentru selectarea contului `p2c`.** Fiecare încercare expediată înregistrează timpul până la primul octet și rezultatul pe conexiune (și pe modelul + de conexiune) într-o fereastră de rulare în memorie: ultimele 20 de mostre în 15 minute (`open-sse/services/connectionLatencyTracker.ts`, înregistrat de la `safeLogEvents()` în `src/sse/handlers/chatHelpers.ts`). Când `resilienceSettings.p2cLatency.weight` este peste `0` (interval 0-20, `0` = implicit dezactivat), `compareP2CConnections()` în `src/sse/services/auth.ts` adaugă până la `weight` puncte pentru fiecare candidat al perechii. Jumătate din aceasta provine din latență ca raport față de candidatul mai rapid (de două ori mai lent ia jumătatea completă) și jumătate din rata de eroare de rulare. Termenul se aplică doar atunci când ambii candidați au cel puțin 3 eșantioane, astfel conturile noi nu sunt penalizate, iar plafonul acestuia rămâne sub penalitățile blocate și epuizate de cotă. Această regulă înseamnă că un cont lent continuă să câștige legături față de unul care nu a fost încercat niciodată, astfel încât cel neîncercat nu primește niciodată primele mostre. `p2cLatency.oneSidedFloorMs` (interval 0-600000, implicit `0` = dezactivat) optează pentru o comparație unilaterală: atunci când un singur candidat are 3 eșantioane, ia penalizarea de latență dacă TTFB său mediu este deasupra podelei, măsurată față de podea (de două ori podeaua ia jumătatea completă), plus jumătatea ratei de eroare. Candidatul neprobat nu este niciodată penalizat. Nu adaugă nici un circuit propriu: conturile eșuate sunt încă gestionate de straturile de răcire, blocare și întrerupere. Setați-l cu `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }` sau `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` pentru a adăuga podeaua cu o singură față.
 
 **Cadrele de raționament repornesc bugetul de blocare a conținutului.** Un model de raționament poate gândi câteva minute înainte de primul său simbol vizibil: Claude transmite cadre `thinking_delta` al căror text de gândire poate fi gol, iar răspunsurile API transmite un element de raționament după altul. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) recunoaște aceste cadre, iar watchdog-ul își repornește bugetul pentru fiecare în loc să anuleze turnul. Încă nu sunt ieșite de model, așa că o viraj care se termină doar cu raționament este în continuare raportată ca goală, iar o viraj care oprește raționamentul și trimite doar bătăile inimii declanșează în continuare câinele de pază.
 
-Cadrele `reasoningContentEvent` binare ale Kiro cu o semnătură nevidă păstrează această activitate de raționament prin executant ca o deltă `reasoning_content` goală. Semnătura nu este transmisă. Metadatele, cadrele incomplete și semnăturile goale nu repornesc bugetul de conținut; timeout-ul independent de flux activ și anularea clientului încă se aplică (`open-sse/executors/kiro/reasoning.ts`).
+Cadrele `reasoningContentEvent` binare ale Kiro cu o semnătură nevidă păstrează această activitate de raționament prin executant ca o deltă `reasoning_content` goală. Semnătura nu este transmisă. Metadatele, cadrele incomplete și semnăturile goale nu repornesc bugetul de conținut; timeout-ul independent al fluxului activ și anularea clientului încă se aplică (`open-sse/executors/kiro/reasoning.ts`).
 
 **Stări terminale (NOT cooldowns):**
 
@@ -115,9 +115,19 @@ Cadrele `reasoningContentEvent` binare ale Kiro cu o semnătură nevidă păstre
 - `expired` (tranziții la terminal după reîncercări limitate — `EXPIRED_RETRY_MAX = 3` cu backoff exponențial — astfel încât erorile tranzitorii OAuth să se poată auto-vindeca înainte ca contul să fie dezactivat definitiv)
 - `credits_exhausted`
 
-Acestea persistă până când acreditările se schimbă sau un operator le resetează. Nu suprascrieți stările terminale cu starea de răcire tranzitorie.
+Acestea persistă până când acreditările se schimbă sau un operator le resetează. Nu suprascrieți stările terminale cu stare de răcire tranzitorie.
 
 **Recuperare leneșă:** când `rateLimitedUntil` este trecut, conexiunea devine din nou eligibilă. La utilizarea cu succes, `clearAccountError()` șterge toate câmpurile de eroare.
+
+### Renunțare la răcire per conexiune (`disableCooling`, #2997)
+
+`providerSpecificData.disableCooling === true` menține o conexiune rutabilă prin fiecare defecțiune tranzitorie. Eroarea este încă înregistrată (`lastError`, `errorCode`), dar:
+
+- răcirea persistentă nu se lipește niciodată: `buildMergedConnectionUpdate()` în `src/lib/db/providers.ts` scade un viitor `rateLimitedUntil`, un `testStatus` tranzitoriu (`unavailable` / `rate_limited`) și `backoffLevel` prin `stripTransientCoolingForOptOut()` (`src/lib/db/providers/coolingOptOut.ts`), indiferent de scriitor care le-a produs; `setConnectionRateLimitUntil()` este un no-op;
+- activarea steagului șterge ceea ce a fost deja persistent și `clearCoolingForOptedOutConnections()` mătură astfel de rânduri la pornire;
+- blocări de model (`lockModel`, `lockExactModel`, `recordModelLockoutFailure`, `isModelLocked`), Codex child (codex/spark) cooldown-uri, întrerupătorul de circuit pentru conexiune, trackerul de răcire combinat per conexiune, blocul de semafor al contului și pauzele din amonte ale managerului de limita de rată citesc toate `isConnectionCoolingDisabled()` (2 `src/lib/db/providers/rateLimit.ts`).
+
+Stările terminale (`banned`, `expired`, `credits_exhausted`, `deactivated`) încă elimină conexiunea, la fel și protecția cheltuielilor Claude „blocați utilizarea suplimentară” (`lastErrorSource: "extra_usage"`), care este politica operatorului mai degrabă decât răcirea. Mecanismele la nivel de furnizor (întrerupător de circuit al furnizorului, fereastra de răcire a furnizorului) nu sunt afectate.
 
 ### Zidul de utilizare Claude OAuth : resetarea limitei de sesiune a benzii cu prioritate inferioară +
 
@@ -182,7 +192,7 @@ Lipsa datelor privind cotele nu deblochează niciodată o răscumpărare: o oră
 
 **resetarea sesiunii Claude :** cu funcția dezactivată sau `claudeSessionReset` dezactivat, comutatorul `autoLimitReset` per cont decide exact ca înainte. Cu ambele activate, funcția înlocuiește comutarile per cont: un cont în domeniu poate revendica numai atunci când politica o permite, iar în modul `dry-run` nu se face nicio revendicare.
 
-**Siguranţă:** slujba valorifică cel mult un credit pe bifă, decide înainte de a lista credite (un cont omis nu este niciodată listat), folosește cheile de idempotence `auto-reset:<connectionId>:<yyyy-mm-dd>:<n>` și respinge un cont timp de 1 oră după o listare sau o răscumpărare eșuată. Fiecare decizie de răscumpărare, de eșec și de executare la uscat este scrisă în `audit_log` (`action: "bankedReset.redeem"`, fără simboluri sau coduri de credit); limitele sunt numărate din acele rânduri, astfel încât să supraviețuiască repornirilor. De asemenea, răscumpărările reușite declanșează webhook-ul `provider.reset_redeemed`.
+**Siguranţă:** slujba valorifică cel mult un credit pe bifă, decide înainte de a lista credite (un cont omis nu este niciodată listat), folosește cheile de idempotence `auto-reset:<connectionId>:<yyyy-mm-dd>:<n>` și respinge un cont timp de 1 oră după o listare sau o răscumpărare eșuată. Fiecare decizie de răscumpărare, de eșec și de executare la uscat este scrisă în `audit_log` (`action: "bankedReset.redeem"`, fără simboluri sau coduri de credit); limitele sunt numărate din acele rânduri, astfel încât acestea supraviețuiesc repornirilor. Răscumpărările reușite declanșează, de asemenea, webhook-ul `provider.reset_redeemed`.
 
 Gardieni de regresie: `tests/unit/banked-reset-policy.test.ts`, `tests/unit/banked-reset-auto-apply.test.ts`, `tests/unit/claude-limit-reset-policy-gate.test.ts`, `tests/unit/banked-reset-history-route.test.ts`.
 
@@ -199,11 +209,23 @@ Gardieni de regresie: `tests/unit/banked-reset-policy.test.ts`, `tests/unit/bank
 - Pinuri noi: `fill-first`, `priority` și `cost-optimized` fixează o nouă sesiune la primul cont eligibil în ordinea priorităților (sărirea conturilor la limita de concurență), astfel încât prioritățile inferioare rămân doar pentru trecerea la erori. Celelalte strategii de cont îl fixează pe contul cel mai puțin folosit recent (`startsNewSessionsOnLru()`).
 - Extragere antet (generic, orice furnizor): `src/sse/services/auth.ts::extractSessionAffinityKey()`
 - Tabel de pin persistent: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
-- Setare: `sessionAffinityTtlMs` ( TTL global în ms, `0` dezactivează) — `src/lib/db/settings.ts`. Redenumit din `codexSessionAffinityTtlMs` numai pentru Codex prin migrare `124_generic_session_affinity_ttl.sql`, care transferă orice Codex TTL configurat anterior ca noua versiune implicită.
+- Setare: `sessionAffinityTtlMs` ( TTL global în ms, `0` dezactivează) — `src/lib/db/settings.ts`. Redenumită din codul `codexSessionAffinityTtlMs` numai pentru Codex prin migrare `124_generic_session_affinity_ttl.sql`, care transferă orice Codex TTL configurat anterior ca nou implicit.
 
 Înainte de #7274, `resolveSessionAffinityTtlMs()` a transferat `0` pentru fiecare furnizor, cu excepția `codex`, astfel încât setarea TTL (și anteturile de sesiune) nu a avut niciun efect în altă parte, chiar dacă mecanismul de fixare și extragerea antetului erau deja agnostice de furnizor. Remedierea a eliminat acea revenire anticipată; TTL se aplică acum în mod uniform fiecărui furnizor odată setat global peste `0`.
 
 Cele trei anteturi de afinitate de sesiune nu sunt niciodată redirecționate în amonte. Executorii — își construiesc propriile anteturi în amonte de la zero, mai degrabă decât să treacă anteturile clientului, astfel încât acesta rămâne doar un ID de corelare internă.
+
+### Failover după o acreditare revocată (`revokedCredentialFailover`)
+
+**Domeniu de aplicare:** o cerere client (fiecare țintă a unei solicitări combo o partajează). înscriere; absent sau `any-account` păstrează failover-ul implicit.
+
+**Scop:** când un cont răspunde cu o clasă de revocare 401 (`token_invalidated`, `token_revoked`, un jeton de reîmprospătare respins, un cont dezactivat), routerul implicit redă cererea pe următorul cont. Pentru locurile OAuth care împart un spațiu de lucru în amonte (de exemplu, mai multe locuri ChatGPT Business/Team ), aceasta redă o conversație care a început pe scaunul revocat pe un loc de frate din același spațiu de lucru. Operatorii care preferă să iasă la suprafață pe 401 pot limita sau dezactiva acest failover.
+
+- Setare: `revokedCredentialFailover: { mode, providers }` — `mode` este `any-account` (implicit), `other-workspace` (omite conturi cu același `providerSpecificData.workspaceId`, valoarea Codex o trimite ca `chatgpt-account-id`) sau `none` (nici un alt cont al furnizorului; clientul primește 401). `providers` înlocuiește `mode` per ID de furnizor. Schema: `src/shared/validation/settingsSchemas.ts`; rezolutie: `src/shared/constants/revokedCredentialFailover.ts::resolveRevokedCredentialFailoverMode()`.
+- Execuție: `src/sse/handlers/chat/revokedCredentialFailover.ts` (clasificator și pază în domeniul cererii), conectat la `handleSingleModelChat` în `src/sse/handlers/chat.ts`. O țintă combinată la care blocurile de gardă i se răspunde local cu `revoked_credential_failover_blocked`, un cod de cerere, astfel încât contul pe care nu l-a format niciodată nu este răcit.
+- Se modifică doar failoverul la cerere. Contul revocat este încă marcat de `markAccountUnavailable` și calea de reîmprospătare ca înainte, iar o solicitare ulterioară este direcționată în mod normal. Conturile fără un ID de spațiu de lucru nu sunt niciodată tratate ca partajând unul; utilizați `none` când este prea permisiv.
+
+Garda de regresie: `tests/unit/revoked-credential-failover.test.ts`.
 
 ### Închiriere exclusivă de conexiuni de sesiune gestionată
 
@@ -211,7 +233,7 @@ Cele trei anteturi de afinitate de sesiune nu sunt niciodată redirecționate î
 
 **Scop:** oferiți o proprietate durabilă exclusivă a conexiunii pentru clienții care au nevoie de un gard dur de rutare între solicitări. Aceasta diferă de afinitatea sesiunii, care este o preferință de continuitate ușoară: o închiriere exclusivă persistă starea ciclului de viață în SQLite, impune unicitatea globală a proprietarului activ și a conexiunii active și respinge o generație învechită înainte de expedierea furnizorului.
 
-Caracteristica este opt-in pe cheie API. O cheie gestionată trebuie să aibă domeniul de aplicare `lease:exclusive` și o listă `allowedConnections` explicită nevide. Orice client HTTP poate folosi punctul final al ciclului de viață; nu este necesar un nume de client, utilizator-agent, furnizor, metodă OAuth sau model. Contractul de închiriere deține o conexiune, nu un model, astfel încât o schimbare de model păstrează obligația în timp ce conexiunea rămâne în mod obișnuit eligibilă. Regulile normale de model, cotă, sănătate, cooldown și liste de permise rămân autoritare și pot trece aceeași generație la o altă conexiune eligibilă gratuită.
+Funcția este opt-in pe cheie API. O cheie gestionată trebuie să aibă domeniul de aplicare `lease:exclusive` și o listă `allowedConnections` explicită nevide. Orice client HTTP poate folosi punctul final al ciclului de viață; nu este necesar niciun nume de client, utilizator-agent, furnizor, metodă OAuth sau model. Contractul de închiriere deține o conexiune, nu un model, astfel încât o schimbare de model păstrează obligația în timp ce conexiunea rămâne în mod obișnuit eligibilă. Regulile normale de model, cotă, sănătate, cooldown și liste de permise rămân autoritare și pot trece aceeași generație la o altă conexiune eligibilă gratuită.
 
 Ciclul de viață este `POST /api/v1/session-leases` cu acțiuni JSON `acquire`, `renew` și `release`. Solicitările de inferență gestionate prezintă valoarea `X-OmniRoute-Lease-Owner` opac și `X-OmniRoute-Lease-Generation` exact. Proprietarul folosește `vlo_` urmat de 43 de caractere base64url; numai hash-ul său SHA-256 este stocat. Fiecare gard final de expediere leagă, de asemenea, cheia API ID autentificată și conexiunea activă ID. Antetele de control al leasingului sunt eliminate din jurnale, instantaneele cererilor reținute și antetele executorului din amonte.
 
@@ -227,107 +249,88 @@ Mecanismele conexe rămân separate:
 
 ## 3. Blocarea modelului
 
-**Domeniu:** tripletul provider + conexiune + model.
+**Domeniu de aplicare:** furnizor + conexiune + model triplu.
 
-**Domeniul în funcție de status:** statusul care a eșuat decide cheia în care scrie blocarea
-(`resolveLockoutScope()` în `open-sse/services/accountFallback/exactModelLock.ts`):
+**Domeniul cheie în funcție de statut:** starea eșuată decide la ce cheie scrie o blocare (`resolveLockoutScope()` în `open-sse/services/accountFallback/exactModelLock.ts`):
 
-- `429` / `403` / `402` — un semnal de cotă sau drepturi — blochează **familia cotei**:
-  pentru codex, întregul domeniu `codex` / `spark` (fiecare model `gpt-5*` al
-  conexiunii), iar pentru ceilalți provideri `getQuotaScopedModelForProvider()`.
-- `404` blochează modelul simplu (`getModelLockKey()` restrânge `not_found`).
-- Orice alt status — erori de transport/server `5xx` și `502` sintetizat de OmniRoute
-  în urma validării calității — blochează doar tuplul **exact**
-  provider/conexiune/model. Un flux defect pentru un model nu oferă dovezi despre
-  cota contului; înainte de această regulă, un singur răspuns gol pentru
-  `codex/gpt-5.6-luna` elimina din rutare fiecare model `gpt-5*` al acelei conexiuni
-  timp de 2–30 de minute (cu escaladare), în timp ce cota sa rămânea neafectată.
-- Opțiunea explicită `scope` a apelantului are întotdeauna prioritate (Antigravity
-  transmite `"exact"`).
+- `429` / `403` / `402` — o cotă sau un semnal de drepturi — blocați** familie de cotă** : pentru codex întregul domeniu `codex` / `spark` (fiecare model `gpt-5*` al conexiunii), pentru alți furnizori `getQuotaScopedModelForProvider()`.
+- `404` blochează modelul gol (`getModelLockKey()` îngustează `not_found`).
+- Orice altă stare — `5xx` transport/server eșecuri și propriul OmniRoute sintetizat `502` din validarea calității — blochează** corect** numai tuplu provider/connection/model. Un flux prost pe un model nu este o dovadă a cotei contului; înainte de această regulă, un răspuns gol pe `codex/gpt-5.6-luna` a eliminat fiecare model `gpt-5*` al acelei conexiuni de la rutare timp de 2-30 de minute (în creștere), în timp ce cota sa a fost neatinsă.
+- Opțiunea explicită `scope` a apelantului câștigă întotdeauna (Antigravity trece `"exact"`).
 
-**Scop:** evitarea dezactivării unei conexiuni întregi atunci când un singur model este indisponibil sau limitat de cotă.
+**Scop:** evitați dezactivarea unei întregi conexiuni atunci când un singur model este indisponibil sau limitat în cotă.
 
 **Exemple:**
 
-- Provideri cu cote per model care returnează 429
-- Provideri locali care returnează 404 pentru un model lipsă
-- Eșecuri de permisiuni specifice providerului pentru mod/model (de exemplu, modurile Grok)
+- Furnizorii de cote pe model care returnează 429
+- Furnizorii locali returnează 404 pentru un model lipsă
+- Eșecuri ale permisiunii mode/model specifice furnizorului (de exemplu, moduri Grok )
 
 **Implementare:** `open-sse/services/accountFallback.ts` — `lockModel()`, `clearModelLock()`, `getAllModelLockouts()`.
 
-### Tabloul de bord pentru perioadele de așteptare ale modelelor (v3.8.0)
+### Tabloul de bord pentru cooldowns model (v3.8.0)
 
-Interfață: Settings → Model Cooldowns (`src/app/(dashboard)/dashboard/settings/components/ModelCooldownsCard.tsx`)
+UI: Setări → Reciclări pentru modele (`src/app/(dashboard)/dashboard/settings/components/ModelCooldownsCard.tsx`)
 
-Afișează blocările active cu: provider, conexiune, model, motiv, expiresAt. Operatorii pot reactiva manual un model din card.
+Listează blocările active cu: furnizor, conexiune, model, motiv, expiresAt. Operatorii pot reactiva manual un model de pe card.
 
-**API REST:**
+**REST API:**
 
-- `GET /api/resilience/model-cooldowns` — listează blocările active
-- `DELETE /api/resilience/model-cooldowns` — reactivare manuală. Corp: `{provider, connection, model}`. Autentificare: management.
+- `GET /api/resilience/model-cooldowns` — listează blocaje active
+- `DELETE /api/resilience/model-cooldowns` — reactivare manuală. Corp: `{provider, connection, model}`. Auth: management.
 
-### Managerul perioadelor de așteptare
+### Manager de răcire
 
-Interfață: Monitoring → Cooldown Manager (`src/app/(dashboard)/dashboard/resilience/cooldowns/`).
+UI: Monitorizare → Cooldown Manager (`src/app/(dashboard)/dashboard/resilience/cooldowns/`).
 
-O singură pagină pentru fiecare conexiune care nu mai este disponibilă pentru rutare dintr-un motiv tranzitoriu, în loc să
-deschidă pagina fiecărui provider. Listează perioadele de așteptare ale conexiunilor, blocările modelelor și
-stările terminale, le șterge pentru fiecare conexiune, pentru o selecție sau pentru toate conexiunile unui provider
-și editează cele mai utilizate reguli pentru perioadele de așteptare: `streamStallCooldown.enabled` și perioada de așteptare de bază
-`connectionCooldown` și numărul maxim de pași de backoff pentru conexiunile OAuth / cu cheie API (salvate prin
-`PATCH /api/resilience`). Stările terminale (`banned`, `expired`, `credits_exhausted`) sunt
-listate, dar nu sunt șterse niciodată de aici.
+O pagină pentru fiecare conexiune care nu este rutată dintr-un motiv tranzitoriu, în loc să deschidă fiecare pagină de furnizor. Listează perioadele de răcire a conexiunii, blocările de model și stările terminalelor, le șterge pentru fiecare conexiune, pentru o selecție sau pentru toate conexiunile unui furnizor și editează cele mai reglate reguli de răcire: `streamStallCooldown.enabled` și OAuth / API-key `connectionCooldown` de bază și pașii de backoff maxim (salvați prin `PATCH /api/resilience`). Stările terminale (`banned`, `expired`, `credits_exhausted`) sunt listate, dar nu sunt niciodată șterse aici.
 
-Cardul **Reguli pentru perioadele de așteptare ale erorilor** de pe aceeași pagină editează regulile pentru erorile operatorului
-(`settings.providerErrorRules`) și valorile implicite generale per provider
-(`settings.providerErrorDefaults`) prin `PATCH /api/settings` — consultați „Reguli declarate de operator”
-din §7 pentru modul în care sunt potrivite. Duratele sunt Implicit (fără perioadă de așteptare explicită), 30 de minute,
-1 oră, 5 ore, 24 de ore sau o valoare personalizată între 1 și 43.200 de minute (30 de zile).
+The** Reguli de răcire a erorilor** cardul de pe aceeași pagină editează regulile de eroare ale operatorului (`settings.providerErrorRules`) și valorile implicite catch-all per furnizor (`settings.providerErrorDefaults`) prin `PATCH /api/settings` — vezi „Reguli declarate de operator” la §7 pentru cum se potrivesc. Duratele sunt implicite (fără răcire explicită), 30 de minute, 1 oră, 5 ore, 24 de ore sau personalizate de la 1 la 43.200 de minute (30 de zile).
 
-**API REST** (`src/lib/resilience/cooldownManager.ts`, autentificare: management):
+**REST API** (`src/lib/resilience/cooldownManager.ts`, auth: management):
 
-- `GET /api/resilience/cooldowns[?provider=]` — conexiuni cu status, perioada de așteptare rămasă,
-  nivelul backoff, ultimul tip de eroare și blocările modelelor (fără credențiale)
-- `POST /api/resilience/cooldowns` — corp `{connectionIds: string[]}` sau
-  `{all: true, provider?}`; returnează `{cleared, unchanged, skippedTerminal, lockoutsCleared}`
+- conexiuni `GET /api/resilience/cooldowns[?provider=]` — cu starea, timpul de răcire rămas, nivelul de backoff, ultimul tip de eroare și blocarea modelului (fără acreditări)
+- `POST /api/resilience/cooldowns` — body `{connectionIds: string[]}` sau `{all: true, provider?}`; returnează `{cleared, unchanged, skippedTerminal, lockoutsCleared}`
 
-### Interfața pentru setările blocării modelelor + recuperarea prin reducerea succesului (v3.8.23)
+### Setări de blocare UI + succes-decay recovery (v3.8.23)
 
-Blocarea modelelor a trecut de la un comportament mereu activ, hardcodat, la o funcție complet configurabilă,
-activată opțional, cu propriul card de setări și o cale de recuperare cu autoreparare.
+Blocarea modelului a trecut de la un comportament codificat permanent la o funcție complet configurabilă, de înscriere, cu propriul card de setări și o cale de recuperare cu auto-vindecare.
 
-**Card de setări:** Settings → Model Lockout
-(`src/app/(dashboard)/dashboard/settings/components/ModelLockoutCard.tsx`).
-Acesta este **distinct** de `ModelCooldownsCard` disponibil doar pentru citire de mai sus (care doar
-_ listează_ blocările active) — noul card _configurează parametrii_. Valorile implicite
-se află în `DEFAULT_MODEL_LOCKOUT_SETTINGS`
-(`src/lib/resilience/modelLockoutSettings.ts`):
+**Card de setări:** Setări → Model Lockout (`src/app/(dashboard)/dashboard/settings/components/ModelLockoutCard.tsx`). Aceasta este** distinct** din `ModelCooldownsCard` numai pentru citire de mai sus (care doar _listează_ blocaje active) — noul card _configurează parametrii_. Valorile implicite trăiesc în `DEFAULT_MODEL_LOCKOUT_SETTINGS` (`src/lib/resilience/modelLockoutSettings.ts`):
 
-| Setare                  | Implicit                         | Semnificație                                                                  |
-| ----------------------- | -------------------------------- | ----------------------------------------------------------------------------- |
-| `enabled`               | `false`                          | Comutator principal — blocarea modelului este **dezactivată implicit**.       |
-| `errorCodes`            | `[403, 404, 429, 502, 503, 504]` | Statusurile upstream care sunt considerate eșecuri pentru domeniul modelului. |
-| `baseCooldownMs`        | `120_000` (120 s)                | Durata inițială a blocării pentru primul eșec.                                |
-| `maxCooldownMs`         | `1_800_000` (30 min)             | Limita perioadei de așteptare escaladate.                                     |
-| `maxBackoffSteps`       | `10`                             | Numărul maxim de pași de escaladare prin backoff exponențial.                 |
-| `useExponentialBackoff` | `true`                           | Dacă eșecurile repetate escaladează exponențial perioada de așteptare.        |
+| Setare                  | Implicit                         | Sens                                                                 |
+| ----------------------- | -------------------------------- | -------------------------------------------------------------------- |
+| `enabled`               | `false`                          | Master toggle — model de blocare este** dezactivat implicit** .      |
+| `errorCodes`            | `[403, 404, 429, 502, 503, 504]` | Stări în amonte care contează ca o defecțiune în domeniul modelului. |
+| `baseCooldownMs`        | `120_000` (120 s)                | Durata inițială a blocării pentru prima defecțiune.                  |
+| `maxCooldownMs`         | `1_800_000` (30 min)             | Limitați timpul de răcire intensificat.                              |
+| `maxBackoffSteps`       | `10`                             | Pași maximi de escaladare a retragerii exponențiale.                 |
+| `useExponentialBackoff` | `true`                           | Dacă eșecurile repetate cresc exponențial timpul de răcire.          |
 
-Setările sunt persistate prin magazinul normal de setări și validate prin schema setărilor de reziliență; cardul limitează
-`baseCooldownMs`/`maxCooldownMs` (cu `maxCooldownMs ≥ baseCooldownMs`) și `maxBackoffSteps`.
+Setările persistă prin depozitul normal de setări și se validează prin schema setărilor de rezistență; clemele cardului `baseCooldownMs`/`maxCooldownMs` (cu `maxCooldownMs ≥ baseCooldownMs`) și `maxBackoffSteps`.
 
-**Recuperarea prin reducerea succesului:** recuperarea nu constă **doar** în expirarea temporizatorului. Un
-răspuns sănătos reduce treptat numărul de eșecuri al modelului, astfel încât un model care și-a revenit
-în timpul intervalului să nu mai escaladeze (și să fie deblocat) înainte de expirarea temporizatorului. Pentru o țintă combo
-reușită, `open-sse/services/combo.ts` apelează `decayModelFailureCount()`
-(`open-sse/services/accountFallback.ts`), care **înjumătățește** `failureCount` stocat
-(`Math.floor(failureCount / 2)`); când ajunge la `0`, intrarea de blocare este ștearsă complet. Contrapartea
-`recordModelLockoutFailure()` incrementează numărul (și escaladează perioada de așteptare) pentru eșecurile din intervalul de escaladare. Această reducere prin succes se adaugă expirării simple a temporizatorului —
-oricare dintre cele două căi poate reactiva un model.
+**Recuperare succes-degradare:** recuperarea este** nu** expirare pur timer. Un răspuns sănătos trece înapoi la numărătoarea de eșec al modelului, astfel încât un model care a revenit la mijlocul ferestrei încetează să escaladeze (și se șterge) înainte ca temporizatorul său să o facă. Pe o țintă combo de succes, `open-sse/services/combo.ts` apelează `decayModelFailureCount()` (`open-sse/services/accountFallback.ts`), care** jumătăţi** `failureCount` stocat (`Math.floor(failureCount / 2)`); când ajunge la `0` intrarea de blocare este ștearsă în întregime. Omologul `recordModelLockoutFailure()` crește numărul (și crește timpul de răcire) pentru eșecurile din fereastra de escaladare. Această declinare a succesului este în plus față de expirarea temporizatorului simplu — oricare cale poate reactiva un model.
 
-**Stare:** blocările sunt păstrate **în memorie** (instanțe `Map` per proces, cu chei
-`ModelLockoutEntry` de forma `provider:connectionId:model`, iar blocările cu domeniu exact de forma
-`provider:connectionId:exact:model`), nu sunt persistate în
-baza de date — se pierd la repornire. _Setările_ sunt persistate; _starea_ activă a blocării este efemeră.
+### Cooldown model Cross-Key (înscriere, dezactivat în mod implicit)
+
+**Domeniu de aplicare:** modelul + al furnizorului, în fiecare connection/key al furnizorului respectiv.
+
+**Scop:** împiedică multiplicarea unei singure întreruperi tranzitorii din amonte cu dimensiunea pool-ului de chei. Când mai multe chei distincte ale unui furnizor răspund aceluiași model cu o eroare tranzitorie de server, rotirea cheilor rămase ars doar fiecare încercare de aceeași eșec. Odată ce paznicul se deplasează, acesta răcește modelul pe cheile ALL pentru o perioadă scurtă, astfel încât rutarea avansează imediat la un model frate sau țintă; alte modele de pe același furnizor rămân eligibile.
+
+**Implementare:** `open-sse/services/accountFallback/crossKeyModelCooldown.ts` (state/pruning/config), înregistrat din `markAccountUnavailable()` în `src/sse/services/auth.ts`, consultat de `isModelLocked()` / `getModelLockoutInfo()` / `scanTransientModelLock()` în `open-sse/services/accountFallback.ts` și șters de `clearModelLock()`, `decayModelFailureCount()` (răspuns sănătos) și `clearAllModelLockouts()`. `scanTransientModelLock()` și ajutorul de răcire combo clasifică motivul pentru care `cross_key_model_cooldown` este tranzitoriu pentru așteptările scurte de reîncercare combo.
+
+**Invariante:**
+
+- Dezactivat, cu excepția cazului în care `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_ENABLED=true` ( `false` implicit).
+- Călătorii numai după >= `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_THRESHOLD` (implicit `2`)** distinct** `connectionId` s eșuează același `(provider, model)` cu un statut de calificare în `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_WINDOW_MS` (implicit `120000`).
+- O defecțiune a unei chei în mod repetat nu o declanșează niciodată; fereastra de defecțiune se resetează când se declanșează răcirea.
+- `429` nu este niciodată numărat, chiar dacă este listat; sunt acceptate doar codurile tranzitorii 5xx (implicit `502,503,504`).
+- Durata de răcire este `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_MS` ( `45000` implicit); expirarea este leneșă și failures/entries învechiți sunt tăiate la citire și scriere, cu o hartă delimitată, astfel încât starea să nu poată pierde memorie.
+- Filtru opțional pentru furnizor: `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_PROVIDERS` (ID-uri canonice separate prin virgulă, dezactivați = toți furnizorii).
+
+Garda de regresie: `tests/unit/cross-key-model-cooldown.test.ts`.
+
+**Stat:** au loc blocaje** în memorie** (per-proces `Map` s din `ModelLockoutEntry` tastate de `provider:connectionId:model`, exact-scope locks by `provider:connectionId:exact:model`), nu a persistat la DB — acestea se pierd la repornire. _Setările_ sunt persistente; _starea_ de blocare activă este efemeră.
 
 ---
 
@@ -457,269 +460,66 @@ Când este activată, o întrerupere a supravegherii este aplicată numai încer
 
 ---
 
-## 7. Reformularea statusului upstream (erori de cotă raportate greșit)
+## 7. Reformularea stării în amonte (erori de cotă greșite)
 
-**Domeniu:** un gateway upstream care raportează epuizarea temporară a cotei cu un status HTTP greșit.
+**Domeniu de aplicare:** un gateway din amonte care raportează epuizarea temporară a cotei cu starea HTTP greșită.
 
-**Scop:** corectarea unui status înșelător ÎNAINTE de clasificare, astfel încât consumatorii din aval (motorul de fallback, agregarea combinațiilor, răspunsul adresat clientului) să vadă natura reală, reîncercabilă, a eșecului.
+**Scop:** corectați o clasificare BEFORE a stării înșelătoare, astfel încât consumatorii din aval (motor de rezervă, agregare combinată, răspunsul orientat către client) să vadă adevărata natură reîncercată a eșecului.
 
-Unele gateway-uri semnalează epuizarea TEMPORARĂ a cotei cu un status HTTP care
-nu permite reîncercarea. `agentrouter.org` returnează `403` (uneori `400`) cu un corp
-în chineză (`用户额度不足` / `额度不足`) în locul valorii standard `429`. Clienții precum
-Claude Code tratează `403` ca fiind permanent și abandonează sesiunea, iar fără corecție
-motorul de fallback l-ar clasifica drept `AUTH_ERROR` în locul unui
-eveniment de cotă.
+Unele gateway-uri semnalează epuizarea cotei TEMPORARY cu o stare HTTP care nu poate fi reîncercată. `agentrouter.org` returnează `403` (uneori `400`) cu un corp chinezesc (`用户额度不足` / `额度不足`) în loc de `429` standard. Clienți precum Claude Code tratează `403` ca fiind permanent și abandonează sesiunea, iar fără corecție motorul de rezervă l-ar clasifica ca `AUTH_ERROR` în loc de un eveniment de cotă.
 
 **Implementare:**
 
-- Registru + matcher: `open-sse/config/upstreamStatusRestatement.ts` — o
-  listă de reguli per furnizor (`{id, fromStatuses, toStatus, textMarkers,
-excludeMarkers, defaultRetryAfterMs}`), potrivite prin `applyStatusRestatement()`.
-- Punct de apelare: blocul `providerFailure:` din `open-sse/handlers/chatCore.ts`
-  (în jurul liniei 3654), imediat după ce `parseUpstreamError()` analizează un
-  răspuns upstream cu un status HTTP de eroare (`!providerResponse.ok`) și înainte
-  de orice clasificare, astfel încât fiecare consumator din aval să vadă statusul corectat. Erorile
-  incluse într-un flux SSE `200` urmează o cale separată, ulterioară, de analizare a fluxului
-  și **nu** sunt acoperite de acest hook în prezent — o limitare cunoscută, care nu este încă
-  necesară pentru statusul greșit al agentrouter (care apare ca status HTTP de eroare).
-- Eligibilitatea pentru reîncercare: `429` se află în `RETRY_AFTER_ELIGIBLE_STATUSES`
-  (`open-sse/services/combo/unavailableRetryGate.ts`), astfel încât o eroare reformulată
-  poartă o fereastră reală pentru reîncercare, în loc să fie prezentată ca un `403` fără
-  posibilitate de recuperare.
-- Valoarea sintetică `60s` pentru `defaultRetryAfterMs` (`upstreamStatusRestatement.ts`)
-  este doar ceea ce răspunsul reformulat îi comunică **clientului**; aceasta nu este durata
-  internă de cooldown/blocare a conexiunii — ea este guvernată separat de mecanismul care
-  gestionează efectiv eroarea reformulată (backoff-ul escaladant al Connection Cooldown,
-  §2, cu valoarea de bază `3s` pentru furnizorii cu chei API; sau Model Lockout, §3, pentru
-  furnizorii cu cotă per model, precum agentrouter). Routerul poate deveni eligibil pentru
-  reîncercare internă mai devreme decât fereastra de 60s pe care o anunță clientului —
-  o rezervă intenționată, nu o eroare.
+- Registry + matcher: `open-sse/config/upstreamStatusRestatement.ts` — o listă de reguli pentru fiecare furnizor (`{id, fromStatuses, toStatus, textMarkers, excludeMarkers, defaultRetryAfterMs}`), potrivită prin `applyStatusRestatement()`.
+- Site-ul de apel: blocul `providerFailure:` din `open-sse/handlers/chatCore.ts` (în jurul liniei 3654), imediat după ce `parseUpstreamError()` analizează un răspuns în amonte cu o stare de eroare HTTP (`!providerResponse.ok`) și înainte de a rula orice clasificare, astfel încât fiecare consumator din aval să vadă starea corectată. Erorile încorporate în interiorul unui flux `200` SSE urmează o cale separată, ulterioară de analiză a fluxului și sunt** nu** acoperit de acest cârlig astăzi — o limitare cunoscută, care nu este încă necesară pentru starea greșită a agentrouterului (care apare ca o stare de eroare HTTP ).
+- Eligibilitatea reîncercării: `429` este în `RETRY_AFTER_ELIGIBLE_STATUSES` (`open-sse/services/combo/unavailableRetryGate.ts`), deci o eroare reformulată are o fereastră de reîncercare reală în loc să apară ca un `403` mort.
+- `60s` `defaultRetryAfterMs` sintetic (`upstreamStatusRestatement.ts`) este doar ceea ce răspunsul reformulat îi spune** client** ; nu este în sine durata cooldown/lockout internă a conexiunii — care este guvernată separat de oricare dintre mecanismele care tratează de fapt eroarea reformulată (scăderea în creștere a conexiunii Cooldown, §2, `3s` de bază pentru furnizorii de chei API; sau Model Lockout, §3, pentru furnizorii de cotă per model, cum ar fi agentrouter). Routerul poate deveni eligibil să reîncerce intern mai devreme decât fereastra din anii 60 pe care o face reclamă clientului — spațiu liber intenționat, nu o eroare.
 
-Erorile permanente (agentrouter `无权访问模型` — lipsă de acces la acest model) nu sunt
-NICIODATĂ reformulate: `excludeMarkers` anulează regula chiar și atunci când
-`textMarkers` se potrivesc, astfel încât eroarea își păstrează statusul original și nimic
-nu o reîncearcă la nesfârșit. Regula de clasificare a furnizorului corespunzătoare
-(`agentrouter-model-access-denied` din `open-sse/config/providerErrorRules.ts`:
-`reason: "auth_error"`, `scope: "model"`, un cooldown de bază declarat de `6h`) este
-consultată de `checkFallbackError` (`open-sse/services/accountFallback.ts`)
-_înainte de_ returnarea anticipată generică pentru categoria apikey `FORBIDDEN`,
-condiționată de `honorsRuleLockScope(provider)` (#10334 — în prezent exclusivă pentru
-agentrouter prin lista de furnizori permisă `HONORS_RULE_LOCK_SCOPE_PROVIDERS` din
-`providerErrorRules.ts`). Cooldown-ul de 6h declarat de regulă este transmis prin
-`fallbackResult.baseCooldownMs`, dar alimentează în continuare calea existentă de blocare
-per model pentru cotele per model (`lockModelIfPerModelQuota()` /
-`recordModelLockoutFailure()`, nemodificată de #10334, cu excepția sursei cooldown-ului):
-este limitat la valoarea `mlSettings.maxCooldownMs` a operatorului
-(implicit `1_800_000ms` / 30min), la fel ca orice altă blocare per model, iar
-_motivul blocării persistat_ rămâne valoarea hardcodată existentă `"forbidden"`,
-nu `"auth_error"` din regulă — doar durata cooldown-ului este respectată de la un capăt la
-altul, nu și șirul motivului. Conexiunea în sine rămâne activă;
-modelele surori de pe aceeași conexiune nu sunt afectate.
+Erorile permanente ( `无权访问模型` — agentrouter nu are acces la acest model) sunt NEVER reformulate: `excludeMarkers` pune veto asupra regulii chiar și atunci când `textMarkers` este lovit, astfel încât eroarea își păstrează starea inițială și nimic nu o reîncearcă pentru totdeauna. Regula de clasificare a furnizorilor de potrivire (`agentrouter-model-access-denied` în `open-sse/config/providerErrorRules.ts`: `reason: "auth_error"`, `scope: "model"`, un cooldown de bază declarat `6h` ) este consultată de `checkFallbackError` (`open-sse/services/accountFallback.ts`) _înainte de genericul apikey-category `FORBIDDEN` early-return, gated on `honorsRuleLockScope(provider)` (#10334 allow list current in the — exclusive agent in the `HONORS_RULE_LOCK_SCOPE_PROVIDERS` ) `providerErrorRules.ts`). Cooldown-ul de 6 ore declarat de regulă trece prin `fallbackResult.baseCooldownMs`, dar încă alimentează calea de blocare preexistentă per model-cotă (`lockModelIfPerModelQuota()` / `recordModelLockoutFailure()`, neschimbată de #10334 cu excepția sursei de răcire): este fixată la `mlSettings.maxCooldownMs` a operatorului ( `1_800_000ms` implicit), ca orice alt model de blocare / 30_min. motiv_ rămâne `"forbidden"` codificat preexistent, nu `"auth_error"` — al regulii, doar durata de răcire este onorat de la capăt la capăt, nu șirul motivului. Conexiunea în sine rămâne activă; modelele frați de pe aceeași conexiune nu sunt afectate.
 
-Erorile de cotă reformulate (`额度不足`) ajung în producție la o regulă a furnizorului
-(`agentrouter-user-quota-exhausted`: `reason: "quota_exhausted"`, `scope:
-"connection"`, fără un cooldown declarat propriu — se aplică valoarea implicită pentru
-backoff-ul scalat al stratului de persistență). Începând cu #10334, `scope` din
-`ProviderErrorRuleMatch` ESTE consumat de la un capăt la altul, dar **doar** pentru
-furnizorii incluși în lista permisă `HONORS_RULE_LOCK_SCOPE_PROVIDERS`
-(`providerErrorRules.ts` — astăzi doar `"agentrouter"`, condiționat prin
-`honorsRuleLockScope()`). Pentru orice alt furnizor, `scope` rămâne informativ, exact ca
-înainte de #10334. `checkFallbackError` expune domeniul regulii potrivite ca
-`fallbackResult.ruleScope`; `isAgentrouterConnectionQuotaScope()`
-(`src/sse/services/auth.ts`) este mecanismul comun de verificare care confirmă că un
-`ruleScope` poate fi considerat în siguranță un semnal valabil la nivelul întregii
-conexiuni, cu recuperare automată (scope `"connection"`, motiv `quota_exhausted`, niciodată
-`permanent`, niciodată `creditsExhausted` — o protecție împotriva unei viitoare asocieri
-a scope-ului `"connection"` cu o stare permanentă a contului). Doi consumatori îl apelează:
+Erorile de cotă reformulate (`额度不足`) ajung la o regulă a furnizorului în producție (`agentrouter-user-quota-exhausted`: `reason: "quota_exhausted"`, `scope: "connection"`, nicio reducere de timp declarată a propriei sale — se aplică standardul de backoff scalat al stratului de persistență). Deoarece #10334, `scope` pe `ProviderErrorRuleMatch` IS a consumat end-to-end, dar** numai** pentru furnizorii din lista de permisiuni `HONORS_RULE_LOCK_SCOPE_PROVIDERS` (`providerErrorRules.ts` — today only `"agentrouter"`, gated via `honorsRuleLockScope()`). Pentru fiecare alt furnizor `scope` rămâne informațional, exact ca înainte #10334. `checkFallbackError` afișează domeniul de aplicare al regulii potrivite ca `fallbackResult.ruleScope`; `isAgentrouterConnectionQuotaScope()` (`src/sse/services/auth.ts`) este garda partajată care confirmă că un `ruleScope` este cu adevărat sigur de onorat ca semnal de auto-recuperare la nivel de conexiune (sfera `"connection"`, motivul `quota_exhausted`, niciodată `permanent`, niciodată `creditsExhausted` — o apărare împotriva unei viitoare reguli de asociere `"connection"` cu un cont permanent). Doi consumatori îl numesc:
 
-- **Persistență** (`markAccountUnavailable()`, `src/sse/services/auth.ts`):
-  în loc să ajungă în ramura de blocare **per-model** a furnizorului passthrough
-  (agentrouter are `passthroughModels: true` → `hasPerModelQuota()`
-  returnează `true`), aplică o **perioadă temporară de răcire a conexiunii** —
-  `testStatus: "unavailable"` + `rateLimitedUntil`, niciodată un status terminal
-  (`credits_exhausted`/`banned`/`expired`) — astfel încât conexiunea să se
-  recupereze automat după expirarea perioadei de răcire, fără a necesita
-  resetarea manuală a acreditărilor.
-  Se omite pentru conexiunile cu `disableCooling: true` (#2997): această
-  opțiune de renunțare ajunge în schimb la blocarea per-model (un compromis
-  documentat — consultați comentariul din cod de deasupra ramurii).
-- **Rutarea combinației în aceeași cerere** (`applyComboTargetExhaustion()`,
-  `open-sse/services/combo/targetExhaustion.ts`): același guard marchează
-  conexiunea în setul `exhaustedConnections` din memorie, cu cheia
-  `${provider}:${connectionId}`. Acest lucru omite doar o țintă rămasă din
-  ACEEAȘI CERERE care _conține deja ea însăși acel `connectionId` exact_ în
-  propriul obiect de țintă (`getExhaustedTargetSkipReason()`,
-  `open-sse/services/combo/comboPredicates.ts`, `if (provider &&
-connectionId)` înainte de căutarea în `exhaustedConnections`) — o combinație
-  simplă bazată pe lista de modele, în care țintele surori nu au propriul
-  `connectionId` fixat și unul este rezolvat o singură dată la fiecare
-  expediere din antetul `X-OmniRoute-Selected-Connection-Id` al răspunsului,
-  nu ajunge niciodată la această potrivire de cheie. În acest caz obișnuit,
-  protecția reală împotriva reutilizării contului tocmai epuizat de către o
-  etapă rămasă NU este acest Set — ci stratul de persistență de mai sus
-  (`rateLimitedUntil` al conexiunii este acum în viitor), combinat cu același
-  guard care suprimă `transientRateLimitedProviders` pentru eroare (consultați
-  „Design în două etape” și comentariul din cod despre ramura
-  `isAgentrouterConnectionQuotaScope` din `targetExhaustion.ts`): cu acel Set
-  nemarcat, forțarea permiterii `allowRateLimitedConnection` din `combo.ts`
-  (`open-sse/services/combo.ts:1005-1013`, `:2734-2738`) NU este activată
-  pentru etapele rămase ale furnizorului, astfel încât filtrul
-  `rateLimitedUntil` al selecției acreditărilor (`src/sse/services/auth.ts:1238`)
-  este respectat în mod normal, iar o etapă rămasă fie selectează o altă
-  conexiune agentrouter încă eligibilă, fie eșuează deoarece nu sunt
-  disponibile acreditări — nu forțează revenirea la conexiunea căreia această
-  ramură tocmai i-a aplicat perioada de răcire.
+- **Persistenţă** (`markAccountUnavailable()`, `src/sse/services/auth.ts`): în loc să cadă în furnizorul de trecere** per-model** ramură de blocare (agentrouter este `passthroughModels: true` → `hasPerModelQuota()` returnează `true`), se aplică un** răcire temporară a conexiunii** — `testStatus: "unavailable"` + `rateLimitedUntil`, niciodată o stare de terminal (`credits_exhausted`/`banned`/`expired`) — astfel încât conexiunea se recuperează automat odată ce expiră timpul de răcire în loc să necesite o resetare manuală a acreditării. Omis pentru conexiunile cu `disableCooling: true` (#2997): această renunțare omite, de asemenea, blocarea per model, astfel încât conexiunea rămâne rutibilă (consultați „Renunțarea la răcire per conexiune” de mai jos).
+- **Rutare combinată la aceeași cerere** (`applyComboTargetExhaustion()`, `open-sse/services/combo/targetExhaustion.ts`): aceeași protecție marchează conexiunea în setul `exhaustedConnections` din memorie, cu cheie `${provider}:${connectionId}`. Aceasta omite doar o țintă SAME-REQUEST rămasă care poartă deja acel `connectionId` exact _ pe propriul obiect țintă (`getExhaustedTargetSkipReason()`, `open-sse/services/combo/comboPredicates.ts`, `if (provider && connectionId)` înainte de căutarea `exhaustedConnections` ) — o combinație simplă de listă de modele, în care țintele frați nu au `connectionId` fixat propriu și unul nu este niciodată apăsat de la tastatura respectivă de `X-OmniRoute-Selected-Connection-Id`. meci. Pentru acel caz obișnuit, protecția reală împotriva unui picior rămas care reutiliza contul tocmai epuizat este NOT acest Set — este stratul de persistență de mai sus ( `rateLimitedUntil` conexiunii este acum în viitor) combinată cu aceeași protecție care suprimă `transientRateLimitedProviders` pentru eșec (a se vedea "Design în două etape" și comentariul codului la ramificația `isAgentrouterConnectionQuotaScope` `targetExhaustion.ts`): `combo.ts` force-allow (`open-sse/services/combo.ts:1005-1013`, `:2734-2738`) se activează NOT pentru segmentele rămase ale furnizorului, astfel încât filtrul `rateLimitedUntil` al selecției de acreditări (`src/sse/services/auth.ts:1238`) este onorat în mod normal `allowRateLimitedConnection` iar un picior rămas fie alege o altă conexiune agentrouter încă eligibilă, fie eșuează fără acreditări disponibile, pur și simplu, pentru a nu forța conexiunea înapoi —.
 
-### Design în două etape: reformularea statusului, apoi clasificarea
+### Proiectare în două etape: reformularea stării, apoi clasificarea
 
-Reformularea statusului (`upstreamStatusRestatement.ts`) și regulile de
-clasificare ale furnizorilor (`open-sse/config/providerErrorRules.ts`,
-`providerRuleRegistry`) sunt registre separate care folosesc ambele
-identificatorul furnizorului și marcatori de text drept chei, dar rulează în
-locuri diferite și au scopuri diferite: reformularea rescrie statusul HTTP
-devreme, în `chatCore.ts`; regulile de clasificare aleg `reason` de rezervă și
-blochează `scope` (`model` / `provider` / `connection`) în
-`checkFallbackError()` (`open-sse/services/accountFallback.ts`).
+Reformularea stării (`upstreamStatusRestatement.ts`) și regulile de clasificare a furnizorilor (`open-sse/config/providerErrorRules.ts`, `providerRuleRegistry`) sunt registre separate care introduc atât identificarea furnizorului, cât și marcatorii de text, dar rulează în locuri diferite și servesc unor scopuri diferite: reformularea rescrie starea HTTP la începutul `chatCore.ts`; regulile de clasificare aleg `reason` de rezervă și blochează `scope` (`model` / `provider` / `connection`) în interiorul `checkFallbackError()` (`open-sse/services/accountFallback.ts`).
 
-Regulile de clasificare văd doar **textul** complet al erorii (necesar pentru
-potrivirea marcatorilor din corp, precum `额度不足`) pentru furnizorii listați
-în lista permisă `FULL_TEXT_RULE_PROVIDERS` din `providerErrorRules.ts` —
-în prezent doar `"agentrouter"`. Pentru orice alt furnizor din **catalogul
-încorporat**, `checkFallbackError` îi transmite lui
-`getProviderErrorRuleMatch` doar eroarea structurată (`{code, type}`), ceea ce
-este suficient pentru regulile bazate pe antet/status/cod, dar nu poate vedea
-marcatorii din textul corpului. Helperul `resolveRuleMatchBody()` efectuează
-această selecție: textul complet al erorii pentru furnizorii din lista permisă,
-iar în caz contrar eroarea structurată. Adăugarea unui furnizor **încorporat**
-la `FULL_TEXT_RULE_PROVIDERS` este o activare explicită per furnizor — aceasta
-există pentru ca traseul implicit pentru fiecare furnizor care nu se află în
-listă să rămână neschimbat byte cu byte.
+Regulile de clasificare văd doar eroarea completă** text** (necesar pentru a se potrivi cu markerii de corp precum `额度不足`) pentru furnizorii enumerați în lista de permisiuni `FULL_TEXT_RULE_PROVIDERS` în `providerErrorRules.ts` — în prezent numai `"agentrouter"`. Pentru fiecare altul** catalog încorporat** provider, `checkFallbackError` hands `getProviderErrorRuleMatch` doar eroarea structurată (`{code, type}`), care este suficientă pentru regulile header/status/code-based, dar orb la markerii textului corporal. Asistentul `resolveRuleMatchBody()` efectuează această selecție: text complet de eroare pentru furnizorii autorizați, eroarea structurată în caz contrar. Adăugarea unui** încorporat** provider to `FULL_TEXT_RULE_PROVIDERS` este un opt-in explicit pentru fiecare furnizor — acesta există astfel încât calea implicită pentru fiecare furnizor care nu este în listă rămâne neschimbată octet pentru octet.
 
-`scope` al unei reguli (`model` / `provider` / `connection`) este o activare
-separată de `FULL_TEXT_RULE_PROVIDERS`: `checkFallbackError` îl expune doar ca
-`fallbackResult.ruleScope`, iar consumatorii din aval îl respectă ca altceva
-decât o etichetă informativă doar pentru furnizorii din lista permisă
-`HONORS_RULE_LOCK_SCOPE_PROVIDERS` din același fișier (controlată prin
-`honorsRuleLockScope()` — în prezent doar `"agentrouter"`). Consultați
-„Erori de cotă reformulate” de mai sus pentru ce face efectiv o potrivire cu
-`scope: "connection"` după ce un furnizor se află în acea listă permisă.
+`scope` al unei reguli (`model` / `provider` / `connection`) este un opt-in separat de `FULL_TEXT_RULE_PROVIDERS`: `checkFallbackError` îl afișează doar ca `fallbackResult.ruleScope`, iar consumatorii din aval îl onorează doar ca altceva decât o etichetă informațională, pentru furnizorii din lista de permisiuni `HONORS_RULE_LOCK_SCOPE_PROVIDERS` în același fișier (astazi doar `"agentrouter"` `honorsRuleLockScope()` — ). Consultați „Erorile de cotă reformulate” de mai sus pentru a afla ce face de fapt o potrivire `scope: "connection"` odată ce un furnizor se află pe lista respectivă.
 
-**#11104 — regulile declarate de operator ocolesc ambele liste permise.** Un
-operator poate declara în timpul rulării o regulă per furnizor prin
-`settings.providerErrorRules`
-(`open-sse/config/providerErrorRules.ts::setOperatorProviderErrorRules`)
-fără a edita acest fișier. Controlarea unei reguli de operator prin
-`FULL_TEXT_RULE_PROVIDERS`/`HONORS_RULE_LOCK_SCOPE_PROVIDERS` — liste destinate
-protejării comportamentului **implicit** al regulilor furnizorilor din
-catalogul încorporat — ar face mecanismul de setări inoperant pentru orice
-furnizor cu excepția celor deja listați, deoarece declararea regulii este deja
-activarea explicită a operatorului. `resolveRuleMatchBody()` și
-`honorsRuleLockScope()` verifică mai întâi `hasOperatorRuleForProvider()`:
-un furnizor cu o regulă de operator primește textul brut al erorii și are
-`scope` declarat respectat, indiferent dacă apare și în vreuna dintre listele
-permise.
+**Regulile declarate de operator #11104 — ocolesc ambele liste permise.** Un operator poate declara o regulă pentru fiecare furnizor în timpul execuției prin `settings.providerErrorRules` (`open-sse/config/providerErrorRules.ts::setOperatorProviderErrorRules`) fără a edita acest fișier. Introducerea unei reguli de operator în spatele listelor de permisiuni `FULL_TEXT_RULE_PROVIDERS`/`HONORS_RULE_LOCK_SCOPE_PROVIDERS` — menite să protejeze** implicit** comportamentul regulilor de catalog încorporate — ar face mecanismul de setări inert pentru fiecare furnizor, cu excepția celor deja enumerați acolo, deoarece declararea regulii este deja opt-in-ul explicit al operatorului. `resolveRuleMatchBody()` și `honorsRuleLockScope()` verifică mai întâi `hasOperatorRuleForProvider()` : un furnizor cu o regulă de operator primește textul brut de eroare și are `scope` declarat onorat, indiferent dacă apare și în oricare dintre listele de permise.
 
-**Reguli declarate de operator** (`OperatorProviderErrorRule`): fiecare regulă
-are un `status` opțional și un `match` opțional (un substring simplu,
-insensibil la scriere, al textului erorii, niciodată un RegExp, astfel încât nu
-poate cauza ReDoS) și trebuie să seteze cel puțin unul dintre cele două. Când
-ambele sunt setate, sunt combinate prin AND; un câmp omis se potrivește cu
-orice, astfel încât `{match: "insufficient_quota"}` se potrivește cu orice
-status care conține acel cod. Prima regulă potrivită câștigă. `cooldownMs`
-acceptă cel mult 30 de zile; în total sunt permise cel mult 50 de reguli.
+**Reguli declarate de operator** (`OperatorProviderErrorRule`): fiecare regulă are un `status` opțional și un `match` opțional (un subșir simplu, care nu ține seama de majuscule și minuscule, al textului de eroare, niciodată un RegExp, deci nu poate cauza ReDoS) și trebuie să seteze cel puțin unul dintre cele două. Când ambele sunt setate, acestea sunt AND-ed; un câmp omis se potrivește cu orice, deci `{match: "insufficient_quota"}` se potrivește cu orice stare care poartă acel cod. Prima regulă de potrivire câștigă. `cooldownMs` acceptă până la 30 de zile; cel mult 50 de reguli în total.
 
-**Valori implicite generale** (`settings.providerErrorDefaults`, opțional, setat prin
-`setOperatorProviderErrorDefaults`): `{[provider]: {cooldownMs, scope?, reason?}}`
-cu `cooldownMs` de la 1 minut la 30 de zile. O valoare implicită se aplică numai atunci când nicio regulă de operator și nicio regulă din catalogul încorporat nu s-au potrivit și numai pentru erorile 402, 403, 408, 429 și 5xx. Erorile privind forma solicitării (400, 404, 409, 413, 422) și erorile 401 fără alte informații își păstrează tratarea proprie. Fără un `reason` explicit, motivul este determinat din status, în același mod ca în `classifyError`. Declararea unei valori implicite este considerată o regulă de operator de către `hasOperatorRuleForProvider()`, astfel încât `scope` (implicit
-`"connection"`) este respectat. Perioada efectivă de răcire a unei valori implicite este cea mai lungă dintre `cooldownMs` și indicația proprie de reîncercare a furnizorului (`Retry-After`,
-`x-ratelimit-reset` sau o indicație de resetare din corp, aceeași indicație pe care motorul o respectă atunci când setarea de răcire a conexiunii „utilizează indicațiile upstream pentru reîncercare” este activată), astfel încât o valoare implicită poate prelungi o indicație upstream scurtă, dar nu poate scurta niciodată un reset real. O regulă explicită de operator își păstrează exact valoarea `cooldownMs`. Nici o regulă și nici o valoare implicită nu ocolesc protecțiile de răcire a conexiunii din `markAccountUnavailable`: o răcire activă și mai lungă nu este niciodată scurtată, iar un status terminal nu este niciodată suprascris. Detectoarele de text încorporate care rulează mai devreme în `checkFallbackError` (credite epuizate, cotă zilnică, cont dezactivat) au în continuare prioritate pentru expresiile proprii.
+**Catch-all implicite** (`settings.providerErrorDefaults`, opt-in, setat prin `setOperatorProviderErrorDefaults`): `{[provider]: {cooldownMs, scope?, reason?}}` cu `cooldownMs` de la 1 minut la 30 de zile. O valoare implicită se aplică numai atunci când nicio regulă de operator și nicio regulă de catalog încorporată nu se potrivește și numai pentru erorile 402, 403, 408, 429 și 5xx. Erorile de formă de solicitare (400, 404, 409, 413, 422) și 401-urile simple își păstrează propria manipulare. Fără `reason` explicit, motivul provine din stare, la fel cum o face `classifyError`. Declararea unui implicit contează ca regulă de operator pentru `hasOperatorRuleForProvider()`, deci `scope` (implicit `"connection"`) este onorat. Reducerea efectivă a unei implicite este cea mai lungă dintre `cooldownMs` și sugestia de reîncercare a furnizorului (`Retry-After`, `x-ratelimit-reset` sau un indiciu de resetare în corp, același indiciu pe care motorul îl respectă atunci când setarea de răcire a conexiunii „utilizați indicii de reîncercare în amonte” este activată), astfel încât o valoare implicită poate întinde un indiciu scurt în amonte, dar niciodată nu scurtează o resetare reală. O regulă de operator explicită își păstrează exact `cooldownMs`. Nici o regulă, nici o valoare implicită nu ocolește protecțiile de răcire a conexiunii din `markAccountUnavailable`: o perioadă de răcire activă, mai lungă, nu este niciodată scurtată și starea unui terminal nu este niciodată suprascrisă. Detectoarele de text încorporate care rulează mai devreme în `checkFallbackError` (credite epuizate, cotă zilnică, cont dezactivat) au în continuare prioritate pentru propriile fraze.
 
-**Lacunoscută cunoscută — `providerRuleRegistry` nu este consultat niciodată pentru HTTP 400.**
-Ramura `BAD_REQUEST` din `checkFallbackError` clasifică statusul 400 exclusiv prin propriile tablouri de tipare (`MODEL_ACCESS_DENIED_PATTERNS`,
-`CONTEXT_OVERFLOW_PATTERNS` etc. din `accountFallback.ts`) și returnează rezultatul înainte ca ramura `configuredRule`/`getProviderErrorRuleMatch` de mai sus să fie atinsă.
-O regulă din catalogul încorporat (sau o regulă de operator) cu `status: 400` este validă sintactic, dar nu va fi niciodată aplicată. În prezent, nicio regulă existentă nu vizează 400, astfel încât nimic din producție nu este afectat — însă o regulă 400 viitoare necesită mai întâi modificarea acestei ramuri, ceea ce reprezintă o schimbare mai amplă decât adăugarea unei reguli (reclasifică 400 pentru fiecare furnizor care se bazează deja pe comportamentul tablourilor de tipare) și nu intră în domeniul de aplicare al adăugării unei reguli pentru un singur furnizor.
+**Gap cunoscut — `providerRuleRegistry` nu este niciodată consultat pentru HTTP 400.** Ramura `checkFallbackError` a lui `BAD_REQUEST` clasifică starea 400 în întregime prin propriile matrice de modele (`MODEL_ACCESS_DENIED_PATTERNS`, `CONTEXT_OVERFLOW_PATTERNS`, etc. în `accountFallback.ts`) și revine înainte ca ramura `configuredRule`/`getProviderErrorRuleMatch` de deasupra ei să fie atinsă. O regulă de catalog încorporată (sau o regulă de operator) cu `status: 400` este validă sintactic, dar nu se va declanșa niciodată. Nicio regulă existentă nu vizează astăzi 400, așa că nimic din producție nu este afectat —, dar o viitoare regulă 400 trebuie să fie atinsă mai întâi de această ramură, ceea ce este o schimbare mai mare decât adăugarea unei reguli (reclasifică 400 pentru fiecare furnizor care se bazează deja pe comportamentul matricei de modele) și este în afara domeniului de aplicare pentru adăugarea unei reguli cu un singur furnizor.
 
-### Adăugarea unui gateway nou care denaturează informațiile despre cotă
+### Adăugarea unui nou gateway de greșeală a cotelor
 
-1. Înregistrați un singur tablou de reguli în `statusRestatementRegistry`
-   (`open-sse/config/upstreamStatusRestatement.ts`). Păstrați `textMarkers`
-   specifice furnizorului; nu reutilizați niciodată expresii generice în engleză care intră în conflict cu
-   `CREDITS_EXHAUSTED_SIGNALS` (`open-sse/services/accountFallback.ts`).
-2. Opțional, înregistrați reguli de clasificare în
-   `open-sse/config/providerErrorRules.ts` (`providerRuleRegistry`) pentru a alege domeniul corect al blocării (`connection` pentru cota la nivelul întregului cont, `model` pentru erori specifice unui model). Acest pas produce efecte în producție numai pentru furnizorii ale căror reguli necesită textul complet al erorii (marcatori din corp): adăugați identificatorul furnizorului la `FULL_TEXT_RULE_PROVIDERS` în același fișier — în caz contrar, `checkFallbackError` transmite regulii numai eroarea structurată
-   `{code, type}`, iar o regulă bazată pe textul corpului nu se va potrivi niciodată traficului real.
-   Regulile care se potrivesc exclusiv pe baza `status`/`headers` (precum cele pentru Opencode sau Minimax) nu necesită această activare. Separat, dacă regula declară `scope: "connection"` și intenția este o răcire reală la nivelul întregii conexiuni, împreună cu omiterea combinației pentru aceeași solicitare (nu doar o etichetă informativă), adăugați identificatorul furnizorului la `HONORS_RULE_LOCK_SCOPE_PROVIDERS` în același fișier — acest lucru controlează consumarea de tip `isAgentrouterConnectionQuotaScope()` în `markAccountUnavailable()` (`src/sse/services/auth.ts`) și
-   `applyComboTargetExhaustion()`
-   (`open-sse/services/combo/targetExhaustion.ts`); fără aceasta, `scope`
-   continuă să fie transmis prin `fallbackResult.ruleScope`, dar nimic nu acționează pe baza lui.
-3. Adăugați teste unitare care să reflecte
-   `tests/unit/upstream-status-restatement.test.ts`
-   și `tests/unit/agentrouter-error-rules.test.ts` (inclusiv protecțiile
-   not-permanent / not-creditsExhausted și — dacă furnizorul are nevoie de allowlist —
-   un test care verifică faptul că `resolveRuleMatchBody()` returnează textul complet numai pentru acel furnizor).
+1. Înregistrați o matrice de reguli în `statusRestatementRegistry` (`open-sse/config/upstreamStatusRestatement.ts`). Păstrați specificul furnizorului `textMarkers` ; nu reutilizați niciodată expresii generice în engleză care se ciocnesc cu `CREDITS_EXHAUSTED_SIGNALS` (`open-sse/services/accountFallback.ts`).
+2. Opțional, înregistrați regulile de clasificare în `open-sse/config/providerErrorRules.ts` (`providerRuleRegistry`) pentru a alege domeniul de blocare potrivit (`connection` pentru cota la nivel de cont, `model` pentru erori per model). Acest pas intră în vigoare numai în producție pentru furnizorii ale căror reguli au nevoie de textul complet al erorii (marcatori de corp): adăugați ID-ul furnizorului la `FULL_TEXT_RULE_PROVIDERS` în același fișier — altfel `checkFallbackError` dă regulii numai eroarea structurată `{code, type}` și o regulă text-corp nu se va potrivi niciodată cu traficul live. Regulile care se potrivesc exclusiv pe `status`/`headers` (cum ar fi Opencode sau Minimax) nu au nevoie de această înscriere. Separat, dacă regula declară `scope: "connection"` și intenția este o răcire reală la nivel de conexiune plus oritură combinată la aceeași cerere (nu doar o etichetă informațională), adăugați id-ul furnizorului la `HONORS_RULE_LOCK_SCOPE_PROVIDERS` în același fișier — acesta este ceea ce porți `isAgentrouterConnectionQuotaScope()` -style consumul în `markAccountUnavailable()` (`src/sse/services/auth.ts`) și `applyComboTargetExhaustion()` (`open-sse/services/combo/targetExhaustion.ts`); fără el, `scope` încă curge prin `fallbackResult.ruleScope`, dar nimic nu acționează asupra lui.
+3. Adăugați teste unitare care oglindesc `tests/unit/upstream-status-restatement.test.ts` și `tests/unit/agentrouter-error-rules.test.ts` (inclusiv gărzile nepermanente/necredite epuizate și — dacă furnizorul are nevoie de lista de permise — un test care afirmă `resolveRuleMatchBody()` returnează textul complet numai pentru furnizorul respectiv).
 
-Nu sunt necesare modificări în `chatCore.ts`, `classifyError` sau combo.
+Nu sunt necesare modificări la `chatCore.ts`, `classifyError` sau combo.
 
-#### Blocare grupată pe compartimentul de ieșire (#10880)
+#### Încuietoare cu cupe de ieșire (#10880)
 
-Furnizorii din `EGRESS_BUCKETED_LOCK_PROVIDERS` (familia opencode) sunt tratați
-ca upstream grupat după IP (nivelul gratuit opencode este grupat după IP, nu
-după cont — consultați #9611): un status-429 clasificat ca `quota_exhausted`
-**sau** `rate_limit_exceeded` răcește fiecare conexiune din familia permisă
-a cărei ultimă adresă IP de ieșire cunoscută corespunde celei a conexiunii care a eșuat, înainte ca rotația să le poată încerca
-— evitând N-1 apeluri upstream garantat eșuate (aceeași structură ca în #10460/#10525).
-`rate_limit_exceeded` este inclus în mod intenționat: pe calea `markAccountUnavailable`
-regulile specifice opencode nu se potrivesc niciodată (nu sunt transmise antetele/corpul către
-`checkFallbackError`, iar opencode nu se află în `FULL_TEXT_RULE_PROVIDERS`), astfel încât un 429 al cărui corp conține textul privind cota abonamentului („limita lunară de utilizare a fost atinsă”) este clasificat ca `quota_exhausted` de către fallback-ul pentru textul cotei
-(`buildSubscriptionQuotaFallback`, `accountFallback.ts`; răcire de 1 oră) înainte ca regula
-`status_429` să fie atinsă — în timp ce un 429 fără text privind cota (limitare simplă a ratei) este clasificat prin regula `status_429` ca `rate_limit_exceeded`
-și răcește în continuare familia IP. Pentru un furnizor permis, o limitare a ratei grupată după IP transmite același semnal ca o cotă epuizată. Limite reale:
+Furnizorii din `EGRESS_BUCKETED_LOCK_PROVIDERS` (familie opencode) sunt tratați ca IP-bucketed upstream (nivelul gratuit de opencode este IP-bucketed, nu cont-bucketed — vezi #9611): un status-429 clasificat `quota_exhausted`** sau** `rate_limit_exceeded` răcește fiecare conexiune de familie autorizată a cărei ultima ieșire cunoscută IP se potrivește cu conexiunea eșuată, înainte ca rotația să le poată încerca — evitând apelurile în amonte N-1 garantate cu eșec (aceeași formă ca #10460/#10525). `rate_limit_exceeded` este inclus în mod deliberat: pe calea `markAccountUnavailable` regulile specifice codului deschis nu se potrivesc niciodată (fără headers/body transmis la `checkFallbackError`, codul deschis nu în `FULL_TEXT_RULE_PROVIDERS`), deci un 429 al cărui corp poartă textul cotei de abonament („limită lunară de utilizare atinsă”) este clasificat `quota_exhausted` după cota-text fallback (`buildSubscriptionQuotaFallback`) înainte de `status_429`, 1z `accountFallback.ts`; regula este vreodată atinsă — în timp ce un 429 fără cotă (limitare a ratei simple) clasifică prin regula `status_429` ca `rate_limit_exceeded` și încă răcește familia IP. Pentru un furnizor autorizat, o limită a ratei IP-bucketed este același semnal ca o cotă epuizată. Limite sincere:
 
-- **Cel mai bun efort**: lock-ul rezolvă `egress_ip` cunoscut ultima dată al conexiunii
-  din `proxy_logs` (fereastră de 24 h, sincron, fără cache). Cache rece (`egress
-IP` nu a fost niciodată testat) sau nicio înregistrare → conexiunea care a eșuat
-  este în continuare răcită de ramură (înregistrată ca astăzi), doar că niciun
-  sibling nu este blocat.
-- **Niciodată terminal**: perioada de răcire este o fereastră de cotă care se
-  reînnoiește (`testStatus: "unavailable"`); o stare permanentă nu este derivată
-  niciodată dintr-un semnal la nivel de IP. Conexiunile `disableCooling` omit
-  complet ramura.
-- **Granularitatea lock-ului se schimbă pentru familia din lista permisă**: aceasta
-  este o schimbare de domeniu, nu doar o optimizare pentru sibling. opencode este
-  un provider `passthroughModels`, astfel încât înainte de această ramură un 429
-  producea un lockout per-MODEL; acum produce o perioadă de răcire a conexiunii —
-  inclusiv pentru un operator care rulează o singură conexiune, fără niciun sibling.
-  Aceasta este granularitatea pe care tabelul de reguli opencode o declară deja ca
-  fiind corectă (`scope: "connection"`,
-  `providerErrorRules.ts`), dar care nu a fost respectată până acum deoarece
-  opencode nu se află în `HONORS_RULE_LOCK_SCOPE_PROVIDERS`. Ramura scrie
-  direct perioada de răcire a conexiunii care a eșuat + `backoffLevel`, reflectând
-  ramura cu domeniu connection-scoped a agentrouter, apoi returnează — blocarea
-  per-model și calea generică de mai jos nu sunt niciodată atinse.
-- **Combinația este inclusă**: la fel ca ramura agentrouter, domeniul ignoră în mod
-  deliberat downgrade-ul `persistUnavailableState`/`isCombo` aplicat de un apelant
-  combo unui 429. Un lockout per-model nu este o formă mai slabă a acestui domeniu,
-  ci unitatea greșită: nu spune nimic despre IP-ul epuizat, astfel încât rotația
-  combo ar continua să consume câte un apel garantat-eșuat pentru fiecare sibling.
-- **Siguranța sibling-urilor**: un sibling deja terminal (banned/credits_exhausted)
-  sau aflat deja într-o perioadă de răcire mai lungă nu este niciodată suprascris.
-- **Lista permisă exclusivă**: extinderea `EGRESS_BUCKETED_LOCK_PROVIDERS` este o
-  decizie explicită a proprietarului; nu există o integrare generică (pattern #10334/#10419).
-  Interogarea sibling-urilor folosește aceeași listă permisă, în loc să o repete ca
-  literal SQL, astfel încât extinderea ei rămâne o modificare de o singură linie.
-- **Rotația IP-ului de ieșire, în ambele direcții**: fereastra de căutare (24 h) este
-  mult mai largă decât TTL-ul cache-ului IP-ului de ieșire (5 min), astfel încât
-  „ultimul IP cunoscut” reprezintă istoricul, nu starea curentă. Dacă proxy-ul unei
-  conexiuni s-a rotit în interiorul ferestrei, lock-ul poate **rata** un IP partajat
-  în mod real (IP-ul înregistrat este cel nou, neepuizat) — și, simetric, poate
-  **răci un sibling care între timp s-a rotit** de la IP-ul epuizat. Al doilea caz
-  costă acelui sibling o fereastră de răcire; ambele sunt limite acceptate, de cel
-  mai bun efort, ale unei căutări bazate pe istoric.
-- **Cost**: două scanări limitate ale `proxy_logs` (filtrate după fereastră prin
-  `idx_pl_timestamp`), doar la frecvența 429. Niciun index nou (migrarea 134
-  YAGNI). Măsurat pe o copie a unei baze de date cu trafic real, de dimensiune
-  moderată; o instanță cu debit mare păstrează proporțional mai multe rânduri în
-  aceeași fereastră.
+- **Cel mai bun efort** : blocarea rezolvă ultimul `egress_ip` cunoscut al conexiunii din `proxy_logs` (fereastră 24 de ore, sincron, fără cache). Cache rece (ieșire IP nu a fost testat niciodată) sau niciun rând → conexiunea eșuată este încă răcită de ramură (înregistrată ca astăzi), doar că niciun frate nu este blocat.
+- **Niciodată terminal** : cooldown-ul este o fereastră de reînnoire a cotei (`testStatus: "unavailable"`); o stare permanentă nu este niciodată derivată dintr-un semnal la nivel IP. conexiunile `disableCooling` omit complet ramura.
+- **Blocați modificările de granularitate pentru familia permisă** : aceasta este o schimbare a domeniului de aplicare, nu doar o optimizare a fraților. opencode este un furnizor `passthroughModels`, deci înainte de această ramură un 429 a produs o blocare per MODEL; acum produce o conexiune cooldown — inclusiv pentru un operator care rulează o singură conexiune fără nici un frate. Aceasta este granularitatea pe care tabelul de reguli opencode o declară deja corectă (`scope: "connection"`, `providerErrorRules.ts`), niciodată onorat până acum deoarece opencode nu este în `HONORS_RULE_LOCK_SCOPE_PROVIDERS`. Ramura scrie + `backoffLevel` a conexiunii eșuate în sine, oglindind ramura agentrouter în domeniul conexiunii și returnează — blocul per model și calea generică de mai jos nu sunt niciodată atinse.
+- **Combo inclus** : ca și ramura agentrouter, domeniul ignoră în mod deliberat downgrade-ul `persistUnavailableState`/`isCombo`, un apelant combinat se aplică la un 429. O blocare per model nu este o formă mai slabă a acestui domeniu, este o unitate greșită: nu spune nimic despre IP epuizat, așa că rotația combo ar continua să ardă un apel garantat pentru fiecare frate.
+- **Siguranța fraților** : un frate deja terminal (banned/credits_exhausted) sau aflat deja într-o perioadă de timp mai lungă nu este niciodată suprascris.
+- **Lista exclusivă de permise** : extinderea `EGRESS_BUCKETED_LOCK_PROVIDERS` este o decizie explicită a proprietarului; fără cablare generică (model #10334/#10419). Interogarea fratelor leagă aceeași listă de permise, mai degrabă decât să o repete ca un literal SQL, așa că extinderea rămâne o modificare de o linie.
+- **Ieșire IP rotație, ambele sensuri** : fereastra de căutare (24 de ore) este mult mai largă decât memoria cache-ului IP de ieșire TTL (5 min), așa că „ultimul IP cunoscut” este istoric, nu starea actuală. Dacă proxy-ul unei conexiuni s-a rotit în interiorul ferestrei, blocarea poate** domnisoara** un IP cu adevărat împărtășit ( IP înregistrat este cel nou, neepuizat) — și, în mod simetric, poate** cool un frate care s-a rotit de atunci** din IP epuizat . Al doilea caz îl costă pe acel frate o fereastră de răcire; ambele sunt limite acceptate de cel mai bun efort ale unei căutări bazate pe istorie.
+- **Cost** : două scanări delimitate ale `proxy_logs` (filtrat prin fereastră prin `idx_pl_timestamp`), doar la frecvența 429. Fără index nou (migrare 134 YAGNI). Măsurat pe o copie DB trafic real de dimensiune moderată; o instanță cu debit mare deține proporțional mai multe rânduri în aceeași fereastră.
+
+---
 
 ## Alte caracteristici de rezistență
 
@@ -727,7 +527,7 @@ IP` nu a fost niciodată testat) sau nicio înregistrare → conexiunea care a e
 - **Resetare conștientă de rutare** (v3.8.0) — prioritizează conexiunile după timpul de resetare a cotei.
 - **Degradarea modului de fundal** Răspunsuri — API `background: true` degradat pentru a se sincroniza cu avertisment.
 - **Detectarea dinamică a limitei sculei** — dă înapoi furnizorii când ating limitele numărului de instrumente.
-- **Rezervă de urgență** — controlat de `OMNIROUTE_EMERGENCY_FALLBACK`; operatorii îl pot suprascrie din pagina Indicatori de caracteristici fără repornire.
+- **Rezervă de urgență** — controlat de `OMNIROUTE_EMERGENCY_FALLBACK`; operatorii îl pot suprascrie din pagina Indicatori de caracteristici fără repornire. Țintele combinate și sondele automate (testul contului din tabloul de bord, testul combo live, evaluările) nu le acceptă niciodată, așa că un test raportează eroarea proprie a contului testat.
 
 ---
 
@@ -735,7 +535,10 @@ IP` nu a fost niciodată testat) sau nicio înregistrare → conexiunea care a e
 
 Întrerupătorul furnizorului, răcirea conexiunii și blocarea modelului rulează toate în interiorul gateway-ului. Dacă clientul nu poate ajunge la gateway, primește o eroare de conexiune. OmniRoute nu poate intercepta acel eșec. Clientul decide dacă să reîncerce și ce mesaj să afișeze.
 
-În prezent,OmniRoute nu oferă nicio rezervă la nivel de client și nu definește nicio politică pentru aceasta. Configurați orice rută alternativă în client sau în fața gateway-ului.
+OmniRoute eșuează rapid și nu furnizează nicio rezervă automată pe partea clientului. Trimiterea cererilor direct către un furnizor în timp ce gateway-ul este oprit ar omite bugetele, politicile cheie, balustradele și jurnalele de solicitări și ar factura propriul cont de furnizor al utilizatorului fără notificare. Pentru a utiliza un client fără OmniRoute, comutați-l în mod explicit:
+
+- `omniroute config disconnect claude` (sau `codex`) indică clientul înapoi către propriul său furnizor. Funcționează cu gateway-ul oprit: editează doar fișierul de configurare al clientului și reutiliza backup-urile în `<DATA_DIR>/backups/<tool>/`.
+- `omniroute config reconnect claude` (sau `codex`) indică clientul înapoi la OmniRoute cu setările salvate în timp ce era conectat.
 
 - `GET /api/health` verifică vitalitatea fără autentificare.
 - `GET /api/health/ping` verifică pregătirea, inclusiv dacă baza de date răspunde.

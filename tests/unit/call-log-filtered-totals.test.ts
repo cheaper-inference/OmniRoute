@@ -6,9 +6,12 @@ import { after, before, test } from "node:test";
 
 const testDataDir = mkdtempSync(join(tmpdir(), "omniroute-log-totals-"));
 process.env.DATA_DIR = testDataDir;
+const savedRetentionEnv = process.env.CALL_LOG_RETENTION_DAYS;
+delete process.env.CALL_LOG_RETENTION_DAYS;
 
 const { resetDbInstance, getDbInstance } = await import("../../src/lib/db/core.ts");
 const { updateSettings } = await import("../../src/lib/db/settings.ts");
+const { updateDatabaseSettings } = await import("../../src/lib/db/databaseSettings.ts");
 const { GET } = await import("../../src/app/api/usage/call-logs/route.ts");
 const { GET: getOptions } = await import("../../src/app/api/usage/call-logs/filters/route.ts");
 
@@ -40,6 +43,8 @@ before(async () => {
 });
 
 after(() => {
+  if (savedRetentionEnv === undefined) delete process.env.CALL_LOG_RETENTION_DAYS;
+  else process.env.CALL_LOG_RETENTION_DAYS = savedRetentionEnv;
   resetDbInstance();
   rmSync(testDataDir, { recursive: true, force: true });
 });
@@ -73,6 +78,7 @@ test("filtered totals cover every matching row on every page", async () => {
     averageTtftMs: 90,
     buyerCostMicro: 375000,
     buyerCostCount: 2,
+    retentionDays: 7,
   };
   assert.deepEqual(pageOne.totals, expected);
   assert.deepEqual(pageTwo.totals, expected);
@@ -95,8 +101,20 @@ test("an empty filter result has zero totals and no latency averages", async () 
       averageTtftMs: null,
       buyerCostMicro: 0,
       buyerCostCount: 0,
+      retentionDays: 7,
     },
   });
+});
+
+test("the totals carry the retention that is really in force", async () => {
+  const retentionDays = async () =>
+    (await (await list("includeTotals=1")).json()).totals.retentionDays;
+
+  assert.equal(await retentionDays(), 7, "the default");
+  updateDatabaseSettings({ retention: { callLogs: 45 } } as never);
+  assert.equal(await retentionDays(), 45, "saved in the dashboard");
+  process.env.CALL_LOG_RETENTION_DAYS = "14";
+  assert.equal(await retentionDays(), 14, "the variable wins over the saved value");
 });
 
 test("the filters endpoint exposes separate metadata-only options for homonyms", async () => {

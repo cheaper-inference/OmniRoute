@@ -6,95 +6,97 @@
 
 ## `claude-web`
 
-`claude-web`, kimliği doğrulanmış bir `claude.ai` tarayıcı oturumu üzerinden OpenAI biçiminde sohbet istekleri gönderir. Yürütücü, sağlanan çerezi normalleştirir, kimliği doğrulanmış bir kuruluşu çözümler, konuşma durumunu hazırlar, doğrudan veya tarayıcı aktarımını seçer ve üst kaynaktan gelen SSE yanıtını katı biçimde dönüştürür. Orkestrasyon `open-sse/executors/claude-web.ts:320` konumundadır.
+`claude-web` kimliği doğrulanmış bir `claude.ai` tarayıcı oturumu aracılığıyla OpenAI formatındaki sohbet isteklerini gönderir. Yürütücü, sağlanan çerezi normalleştirir, kimliği doğrulanmış bir kuruluşu çözer, konuşma durumunu hazırlar, doğrudan veya tarayıcı aktarımını seçer ve yukarı akışlı SSE yanıtını kesin olarak çevirir. Orkestrasyon `open-sse/executors/claude-web.ts:320`.
 
-> **Web Çerezi sağlayıcılarını ilk kez mi kullanıyorsunuz?**
+> **Web Çerezi sağlayıcılarında yeni misiniz?**
 >
-> Bu sağlayıcıya özel kılavuzu izlemeden önce genel kurulum süreci, kimlik doğrulama rehberi, sınırlamalar ve sorun giderme bilgileri için **`docs/getting-started/WEB-COOKIE-GUIDE.md`** belgesini okuyun.
+> Okumak**`docs/getting-started/WEB-COOKIE-GUIDE.md`** Bu sağlayıcıya özel kılavuzu izlemeden önce genel kurulum süreci, kimlik doğrulama kılavuzu, sınırlamalar ve sorun giderme için.
 
 ### Model kataloğu
 
-Sağlayıcı kayıt defteri şu anda tam olarak şu yedi statik model kimliğini sunmaktadır (`open-sse/config/providers/registry/claude/web/index.ts:11`):
+Sağlayıcı kayıt defteri tam olarak bu dört statik modeli IDs (`open-sse/config/providers/registry/claude/web/index.ts:17`) gösterir:
 
-| Model kimliği               | Görünen ad              |
-| --------------------------- | ----------------------- |
-| `claude-fable-5`            | Claude Fable 5 (web)    |
-| `claude-opus-4-8`           | Claude Opus 4.8 (web)   |
-| `claude-sonnet-5`           | Claude Sonnet 5 (web)   |
-| `claude-haiku-4-5-20251001` | Claude Haiku 4.5 (web)  |
-| `claude-opus-4-7`           | Claude Opus 4.7 (web)   |
-| `claude-opus-4-6`           | Claude Opus 4.6 (web)   |
-| `claude-sonnet-4-6`         | Claude Sonnet 4.6 (web) |
+| Model ID                 | Ekran adı               |
+| ------------------------ | ----------------------- |
+| `claude-sonnet-5-5`      | Claude Sonnet 5.5 (web) |
+| `claude-haiku-5-5`       | Claude Haiku 5.5 (web)  |
+| `claude-sonnet-5`        | Claude Sonnet 5 (web)   |
+| `claude-3-opus-20240229` | Claude Opus 3 (web)     |
 
-Bu sağlayıcı için dinamik model keşfi uygulanmamıştır. Yukarıdaki liste çalışma zamanı kataloğudur.
+Diğer herhangi bir ID modeli, `claude.ai` herhangi bir şey gönderilmeden önce 400 ile reddedilir.
 
-### Kimlik bilgileri ve kuruluş çözümleme
+> **Emekli modeli:** `claude-sonnet-4-6` artık ücretsiz Claude.ai seçici tarafından sunulmamaktadır (2026-12-07 yakalamasında kullanımdan kaldırılıyor olarak listelenmiştir ve 2026-12-15'te kaldırılmıştır), dolayısıyla kayıt defterinde yer almamaktadır. `cw/claude-sonnet-4-6` sabitlenen istekler artık 400 değerini döndürüyor; bunun yerine listelenen bir modeli kullanın (`claude-haiku-5-5` varsayılandır).
 
-Tam `claude.ai` Cookie üst bilgisini veya yalın bir oturum değeri sağlayın. Yalın değerler `sessionKey` olarak normalleştirilir; sağlanmışsa diğer çerezler korunur. Yürütücü, çerezi `cookie` veya `apiKey` üzerinden kabul eder ve bağlantı verilerinden isteğe bağlı `deviceId` ve `orgId` değerlerini okur (`open-sse/executors/claude-web.ts:72`).
+Bu sağlayıcı için dinamik model keşfi uygulanmadı. Yukarıdaki liste çalışma zamanı kataloğudur.
 
-`orgId` yoksa yürütücü `GET https://claude.ai/api/organizations` çağrısı yapar ve kimliği doğrulanmış Claude Web oturumu tarafından döndürülen ilk kuruluşu kullanır (`open-sse/executors/claude-web.ts:141`). Geçerli bir kuruluş döndürülmediğinde güvenli biçimde başarısız olur, reddedilen oturum yetkilendirmesini 401 olarak bildirir ve Cloudflare sınamasını kimlik doğrulama hatasından ayırt eder.
+> [!WARNING]
+> **Claude Web, ücretli kullanıcılar için değil, ücretsiz Claude.ai kullanıcılarının Claude erişmesinin bir yoludur.** Bunu kullanan ücretli bir hesabın, Hizmet Koşullarını ihlal etmesi nedeniyle kalıcı olarak yasaklanması muhtemeldir. Bu nedenle bu sağlayıcının model listesi yalnızca ücretsiz bir hesabın kullanabileceği modelleri ve ayrıca Claude Code'un sunmadığı Opus 3'ü içerir.** Ücretli kullanıcıların bunun yerine Claude Code veya Anthropic API kullanmaları şiddetle tavsiye edilir.** Opus 3'e ihtiyaç duymadıkları sürece.
+
+### Kimlik bilgileri ve kuruluş çözümü
+
+Tam `claude.ai` Cookie başlığını veya çıplak bir oturum değerini sağlayın. Çıplak değerler `sessionKey` normalleştirilir; diğer çerezler sağlanırsa korunur. Yürütücü, çerezi `cookie` veya `apiKey` aracılığıyla kabul eder ve bağlantı verilerinden (`open-sse/executors/claude-web.ts:72`) isteğe bağlı `deviceId` ve `orgId` değerlerini okur.
+
+`orgId` yoksa, yürütücü `GET https://claude.ai/api/organizations` çağırır ve kimliği doğrulanmış Claude Web oturumu (`open-sse/executors/claude-web.ts:141`) tarafından döndürülen ilk organizasyonu kullanır. Geçerli bir kuruluş döndürülmediğinde başarısız olur, reddedilen oturum yetkilendirmesini 401 olarak bildirir ve Cloudflare sorgulamasını kimlik doğrulama hatasından ayırır.
 
 ### Konuşma işlemleri
 
-İsteğe bağlı üst düzey `claude_web` nesnesi katıdır. Bilinmeyen alanlar reddedilir. Kabul edilen alanlar `open-sse/executors/claude-web/session.ts:50` içinde tanımlanmıştır:
+İsteğe bağlı üst düzey `claude_web` nesnesi katıdır. Bilinmeyen alanlar reddedilir. Kabul edilen alanlar `open-sse/executors/claude-web/session.ts:50` tanımlanmıştır:
 
-| Alan                  | Anlamı                                                                    |
-| --------------------- | ------------------------------------------------------------------------- |
-| `operation`           | Varsayılan olarak `completion`; yeniden deneme turu için `retry` kullanın |
-| `conversation_id`     | Mevcut bir konuşma için açık UUID                                         |
-| `parent_message_uuid` | Üst yardımcı mesajı için açık UUID                                        |
-| `timezone`            | Geçerli IANA saat dilimi adı                                              |
-| `locale`              | Yapısal olarak geçerli yerel ayar                                         |
-| `tool_states`         | 128 girdiyle sınırlı isteğe bağlı hesap aracı durumu dizisi               |
+| Alan                  | Anlam                                                                        |
+| --------------------- | ---------------------------------------------------------------------------- |
+| `operation`           | varsayılan olarak `completion` ; yeniden deneme dönüşü için `retry` kullanın |
+| `conversation_id`     | Mevcut bir görüşme için açık UUID                                            |
+| `parent_message_uuid` | Ebeveyn asistanı mesajı için açık UUID                                       |
+| `timezone`            | Geçerli IANA saat dilimi adı                                                 |
+| `locale`              | Yapısal olarak geçerli yerel ayar                                            |
+| `tool_states`         | İsteğe bağlı hesap araç durumu dizisi, 128 girişle sınırlıdır                |
 
-Hazırlanan istekler iki üst kaynak uç noktasından birini kullanır (`open-sse/executors/claude-web.ts:203`):
+Hazırlanan istekler iki yukarı akış uç noktasından (`open-sse/executors/claude-web.ts:203`) birini kullanır:
 
-- Yeni veya devam niteliğindeki bir tur şu adrese gönderilir:
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion`.
-- Yeniden deneme şu adrese gönderilir:
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion`.
+- `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion` yeni veya takip eden bir dönüş gönderisi.
+- `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion` yeniden deneme gönderisi gönderilir.
 
-Yeni bir tur `create_conversation_params` içerir. Önbelleğe alınmış veya açıkça bağlantılı bir devam isteği `parent_message_uuid` içerir ve `create_conversation_params` değerini hariç tutar. Yeniden deneme hem konuşma hem de üst mesaj durumunu gerektirir ve istem göndermez (`open-sse/executors/claude-web/session.ts:254`). Yeni konuşmalar, kimliği doğrulanmış kullanıcı arayüzünü `/new` konumunda açar; önbelleğe alınmış veya açıkça bağlantılı devam istekleri tam konuşma sayfasını açar (`open-sse/executors/claude-web/session.ts:324`).
+Yeni bir dönüş `create_conversation_params` içeriyor. Önbelleğe alınmış veya açıkça bağlantılı bir takip `parent_message_uuid` içerir ve `create_conversation_params` atlar. Yeniden deneme hem konuşmayı hem de ana mesaj durumunu gerektirir ve herhangi bir istem (`open-sse/executors/claude-web/session.ts:254`) göndermez. Yeni konuşmalar, kimliği doğrulanmış UI `/new` adresinde açar; önbelleğe alınmış veya açıkça bağlantılı takipler, tam konuşma sayfasını (`open-sse/executors/claude-web/session.ts:324`) açar.
 
-Konuşma durumu, SHA-256 hesap kapsamı ve çağıranın standartlaştırılmış transkriptiyle anahtarlanan bir bellek içi önbellektir. Girdilerin süresi 30 dakika sonra dolar ve önbellek 5.000 girdiyle sınırlıdır (`open-sse/executors/claude-web/session.ts:12`). Durum yalnızca katı akış ayrıştırıcısı `message_stop` olayını gözlemledikten sonra kaydedilir; işlem yeniden başlatıldığında durum atılır. Önbellek ıskalamasında, çok mesajlı bir istek önceki mesajları sessizce yok saymak yerine tek bir kurtarma istemine serileştirilir.
+Konuşma durumu, SHA-256 hesap kapsamı ve standart arayan transkripti tarafından anahtarlanan bir bellek içi önbellektir. Girişlerin süresi 30 dakika sonra dolar ve önbellek 5.000 girişle (`open-sse/executors/claude-web/session.ts:12`) sınırlıdır. Durum yalnızca katı akış ayrıştırıcısı `message_stop` gözlemledikten sonra işlenir; süreç yeniden başlatıldığında onu atın. Önbellek kaybı durumunda, önceki mesajları sessizce bırakmak yerine çoklu mesaj isteği tek bir kurtarma isteminde serileştirilir.
 
-Yerel ayar ve saat dilimi şu öncelik sırasını kullanır: istekteki `claude_web` değeri, bağlantı değeri, çalışma zamanı değeri; ardından yerel ayar için `en-US` veya saat dilimi için `UTC` (`open-sse/executors/claude-web/session.ts:218`).
+Yerel ayar ve saat dilimi bu önceliği kullanır: `claude_web` değeri, bağlantı değeri, çalışma zamanı değeri isteyin, ardından yerel ayar için `en-US` veya saat dilimi (`open-sse/executors/claude-web/session.ts:218`) için `UTC`.
 
 ### Araçlar ve istek yükleri
 
-Doğrudan istekler yalnızca çağıran tarafından sağlanan, yapısal olarak geçerli OpenAI fonksiyon araçlarını dönüştürür. Yapay olarak oluşturulan statik bir varsayılan araç listesi yoktur (`open-sse/executors/claude-web/payload.ts:102`).
+Doğrudan istekler yalnızca arayan tarafından sağlanan yapısal olarak geçerli OpenAI işlev araçlarını dönüştürür. Üretilmiş bir statik varsayılan araç listesi (`open-sse/executors/claude-web/payload.ts:102`) yoktur.
 
-Tarayıcı istekleri bunun yerine kimliği doğrulanmış kullanıcı arayüzü isteğini yakalar ve bu isteğin hesap araçlarını, araç durumlarını ve kişiselleştirilmiş stillerini korur. Hazırlanan konuşma, model, akıl yürütme, istem ve mesaj UUID alanları yakalanan isteği yine de geçersiz kılar (`open-sse/executors/claude-web/browserTransport.ts:175`). Tarayıcı şablonları hesap, kuruluş, çerez, yerel ayar ve saat dilimi karmasıyla kapsamlandırılır ve süreleri 30 dakika sonra dolar (`open-sse/executors/claude-web/browserTransport.ts:11`, `open-sse/executors/claude-web/browserTransport.ts:158`). Doğrudan bir istekte çağıran tarafından sağlanan araçlar yoksa bu kapsamlı şablon yeniden kullanılabilir; çağıran tarafından açıkça sağlanan araçlar önceliklidir (`open-sse/executors/claude-web/browserTransport.ts:214`).
+Bunun yerine tarayıcı istekleri, kimliği doğrulanmış UI isteğini yakalar ve hesap araçlarını, araç durumlarını ve kişiselleştirilmiş stillerini korur. Hazırlanan konuşma, model, akıl yürütme, bilgi istemi ve mesaj UUID alanları yine de yakalanan isteği (`open-sse/executors/claude-web/browserTransport.ts:175`) geçersiz kılar. Tarayıcı şablonlarının kapsamı hesap, organizasyon, çerez, yerel ayar ve saat dilimi karmasına göre belirlenir ve 30 dakika sonra sona erer (`open-sse/executors/claude-web/browserTransport.ts:11`, `open-sse/executors/claude-web/browserTransport.ts:158`). Doğrudan isteğin arayan aracı olmadığında, bu kapsamlı şablonu yeniden kullanabilir; açık arayan araçları önceliklidir (`open-sse/executors/claude-web/browserTransport.ts:214`).
 
-### Aktarım seçimi
+### Taşıma seçimi
 
-Varsayılan yol, yapılandırılmış Chrome 146 profili ve sağlanan çerezle `tlsFetchClaude()` işlevini çağıran `sendClaudeWebDirect()` yoludur (`open-sse/services/claudeTlsClient.ts:23`). Bir çözücü başlatmaz veya yedek çerez üretmez.
+Varsayılan yol, yapılandırılmış Chrome 146 profili ve sağlanan çerez (`open-sse/services/claudeTlsClient.ts:23`) ile `tlsFetchClaude()` çağıran `sendClaudeWebDirect()`. Bir çözücü başlatmaz veya yedek bir çerez üretmez.
 
-Hesap kapsamlı tarayıcı adaptörünü birincil aktarım yöntemi yapmak için `WEB_COOKIE_USE_BROWSER` değerini `1`, `true` veya `on` olarak ayarlayın. Tanınan bir Cloudflare 403 sınaması durumunda doğrudan aktarımdan tarayıcı adaptörüne geri dönülmesine izin vermek için `OMNIROUTE_BROWSER_POOL` değerini aynı değerlerden birine ayarlayın (`open-sse/executors/claude-web.ts:195`). Diğer HTTP hataları bu geri dönüşü tetiklemez.
+Hesap kapsamlı tarayıcı bağdaştırıcısını birincil aktarım yapmak için `WEB_COOKIE_USE_BROWSER` `1`, `true` veya `on` olarak ayarlayın. Tanınan bir Cloudflare 403 mücadelesinin doğrudan aktarımdan tarayıcı bağdaştırıcısına (`open-sse/executors/claude-web.ts:195`) geri çekilmesine izin vermek için `OMNIROUTE_BROWSER_POOL` aynı değerlerden birine ayarlayın. Diğer HTTP hataları bu geri dönüşü tetiklemez.
 
-Tarayıcı adaptörü, çerezleri aynı havuzlanmış Playwright bağlamında tutar, yukarıda açıklanan kapsamlı karma anahtarı kullanır ve tamamlamayı bu bağlamdan gönderir (`open-sse/executors/claude-web/browserTransport.ts:444`). Tarayıcı tarafından çözümlenen bir çerezi hiçbir zaman doğrudan TLS istemcisine aktarmaz. Tarayıcı yeniden denemeleri, aynı gerçek Playwright bağlamına bağlı ve süresi dolmamış bir kullanıcı arayüzü şablonu gerektirir (`open-sse/executors/claude-web/browserTransport.ts:467`). Tarayıcı yanıtı okumaları, kimliği doğrulanmış sayfada artımlı olarak çalışır, istek iptaline uyar ve 16 MiB'ı aşar aşmaz yukarı akış gövdesini iptal eder (`open-sse/executors/claude-web/browserTransport.ts:259`).
+Tarayıcı bağdaştırıcısı, çerezleri aynı havuzlanmış Playwright bağlamı içinde tutar, yukarıda açıklanan kapsamlı karma anahtarı kullanır ve tamamlamayı bu bağlamdan (`open-sse/executors/claude-web/browserTransport.ts:444`) gönderir. Hiçbir zaman tarayıcı tarafından çözülen bir çerezi doğrudan TLS istemcisine aktarmaz. Tarayıcının yeniden denemeleri, aynı gerçek Playwright bağlamına (`open-sse/executors/claude-web/browserTransport.ts:467`) bağlı, süresi dolmamış bir UI şablonu gerektirir. Tarayıcı yanıtı okumaları, kimliği doğrulanmış sayfada artımlı olarak çalıştırılır, isteğin iptali kabul edilir ve 16 MiB (`open-sse/executors/claude-web/browserTransport.ts:259`) aşar aşmaz yukarı akış gövdesi iptal edilir.
 
-Yürütücü, paylaşılan istek günlükçüsüne sansürlenmiş bir denetim görünümü döndürür: kuruluş, konuşma ve mesaj UUID'leri, istem metni, araç tanımları, çerezler ve cihaz tanımlayıcıları hariç tutulur (`open-sse/executors/claude-web.ts:237`, `open-sse/executors/claude-web.ts:252`). Aktarım istisnaları da fırlatılan ileti yerine genel bir bağlantı hatası döndürür.
+Yürütücü, düzeltilmiş bir denetim projeksiyonunu paylaşılan istek kaydediciye döndürür: organizasyon, konuşma ve mesaj UUIDs, bilgi istemi metni, araç tanımları, çerezler ve cihaz tanımlayıcıları hariç tutulur (`open-sse/executors/claude-web.ts:237`, `open-sse/executors/claude-web.ts:252`). Aktarım istisnaları ayrıca atılan mesaj yerine genel bir bağlantı hatası döndürür.
 
 ### SSE davranışı
 
-`createClaudeWebResponse()`, LF veya CRLF çerçevelemesini ve çok satırlı `data:` alanlarını işler. Metin deltalarını `content` alanına, düşünme deltalarını `reasoning_content` alanına ve bilinen meta veri olaylarını `claude_web` yanıt uzantısına eşler. Her meta veri olayı, kendisine ait alan izin listesi üzerinden yansıtılır (`open-sse/executors/claude-web/stream.ts:37`). Konuşma, üst mesaj, asistan mesajı ve işlem meta verileri de `X-OmniRoute-Claude-Web-*` başlıklarında döndürülür (`open-sse/executors/claude-web/stream.ts:364`).
+`createClaudeWebResponse()` LF veya CRLF çerçevelemeyi ve çok satırlı `data:` alanlarını yönetir. Metin deltalarını `content`, düşünme deltalarını `reasoning_content` ve bilinen meta veri olaylarını `claude_web` yanıt uzantısına eşler. Her meta veri etkinliği, kendi izin verilenler listesi (`open-sse/executors/claude-web/stream.ts:37`) aracılığıyla yansıtılır. Konuşma, ebeveyn mesajı, asistan mesajı ve işlem meta verileri de `X-OmniRoute-Claude-Web-*` başlıklarında (`open-sse/executors/claude-web/stream.ts:364`) döndürülür.
 
-Ayrıştırıcı; hatalı biçimlendirilmiş JSON, yukarı akış `error` olayları, bilinmeyen olay türleri, geçersiz sıralama, içerik bloğu uyuşmazlıkları veya `message_stop` öncesinde EOF durumlarında güvenli biçimde başarısız olur. Akışlı çıktı bir bitiş parçası ve bir `[DONE]` yayar; arabelleğe alınmış çıktı aynı ayrıştırıcıyı kullanır. Ayrıştırıcı, `message_stop` olayını hemen terminal olarak değerlendirir, sondaki yukarı akış verilerini iptal eder ve aşağı akış iptalini yukarı akış okuyucusuna iletir (`open-sse/executors/claude-web/stream.ts:461`, `open-sse/executors/claude-web/stream.ts:563`). Sonlandırılmamış SSE satırları ve birikmiş olaylar 1 MiB ile sınırlandırılır (`open-sse/executors/claude-web/stream.ts:17`, `open-sse/executors/claude-web/stream.ts:62`).
+Ayrıştırıcı, hatalı biçimlendirilmiş JSON, yukarı akış `error` olayları, bilinmeyen olay türleri, geçersiz sıralama, içerik bloğu uyumsuzlukları veya `message_stop` önceki EOF durumlarında kapatılamaz. Akış çıktısı bir bitiş öbeği ve bir `[DONE]` yayar; arabelleğe alınmış çıktı aynı ayrıştırıcıyı kullanır. Ayrıştırıcı `message_stop` hemen terminal olarak ele alır, izleyen yukarı akış verilerini iptal eder ve aşağı akış iptalini yukarı akış okuyucusuna (`open-sse/executors/claude-web/stream.ts:461`, `open-sse/executors/claude-web/stream.ts:563`) yayar. Sonlandırılmamış SSE satırları ve birikmiş olaylar 1 MiB (`open-sse/executors/claude-web/stream.ts:17`, `open-sse/executors/claude-web/stream.ts:62`) ile sınırlıdır.
 
 ### Dosyalar
 
-| Dosya                                                    | Amaç                                 |
-| -------------------------------------------------------- | ------------------------------------ |
-| `open-sse/config/providers/registry/claude/web/index.ts` | Statik sağlayıcı model kayıt defteri |
-| `open-sse/executors/claude-web.ts`                       | Yürütücü orkestrasyonu               |
-| `open-sse/executors/claude-web/payload.ts`               | Yük ve araç dönüşümü                 |
-| `open-sse/executors/claude-web/session.ts`               | Tur durumu ve transkript önbelleği   |
-| `open-sse/executors/claude-web/transport.ts`             | Doğrudan aktarım adaptörü            |
-| `open-sse/executors/claude-web/browserTransport.ts`      | Hesap kapsamlı tarayıcı adaptörü     |
-| `open-sse/executors/claude-web/stream.ts`                | Katı SSE çevirisi                    |
-| `open-sse/services/claudeTlsClient.ts`                   | Yerel TLS aktarımı                   |
-| `open-sse/services/browserPool.ts`                       | Havuzlanmış Playwright bağlamları    |
+| Dosya                                                    | Amaç                                    |
+| -------------------------------------------------------- | --------------------------------------- |
+| `open-sse/config/providers/registry/claude/web/index.ts` | Statik sağlayıcı modeli kaydı           |
+| `open-sse/executors/claude-web.ts`                       | Yürütücü orkestrasyonu                  |
+| `open-sse/executors/claude-web/payload.ts`               | Yük ve takım dönüşümü                   |
+| `open-sse/executors/claude-web/session.ts`               | Durum ve transkript önbelleğini çevirin |
+| `open-sse/executors/claude-web/transport.ts`             | Doğrudan taşıma adaptörü                |
+| `open-sse/executors/claude-web/browserTransport.ts`      | Hesap kapsamlı tarayıcı bağdaştırıcısı  |
+| `open-sse/executors/claude-web/stream.ts`                | Kesin SSE çevirisi                      |
+| `open-sse/services/claudeTlsClient.ts`                   | Yerli TLS taşımacılığı                  |
+| `open-sse/services/browserPool.ts`                       | Havuza alınmış Playwright bağlamları    |
 
 ### Test
 
@@ -104,11 +106,11 @@ Deterministik Claude Web paketini gerçek kimlik bilgileri olmadan çalıştır�
 node --import tsx/esm --test tests/unit/claude-web-auto-refresh.test.ts tests/unit/claude-web-browser-transport.test.ts tests/unit/claude-web-executor-split.test.ts tests/unit/claude-web-live-alignment.test.ts tests/unit/claude-web-payload-runtime.test.ts tests/unit/claude-web-session.test.ts tests/unit/claude-web-sonnet5-registry-6209.test.ts tests/unit/claude-web-stream.test.ts tests/unit/claude-web-transport.test.ts tests/unit/claude-web.test.ts tests/unit/issue-6662-repro.test.ts
 ```
 
-`tests/unit/claude-web-auto-refresh.test.ts` içindeki Playwright bağımlı durumlar açıkça atlanır. Bu depo şu anda kimlik bilgileriyle çalışan bir Claude Web canlı test betiği tanımlamadığından, atlanan bu durumlar çalışma zamanı kanıtı değildir.
+`tests/unit/claude-web-auto-refresh.test.ts` Oyun Yazarına bağlı durumlar açıkça atlanmıştır. Bu depo şu anda kimlik bilgilerine sahip bir Claude Web canlı test komut dosyasını tanımlamadığından, atlanan bu vakalar çalışma zamanı kanıtı değildir.
 
-### Kurulum
+### Kurmak
 
-1. OmniRoute'u `npm run dev` ile veya derlenmiş bir kurulumdan başlatın.
-2. Dashboard → Providers → Add Provider bölümünü açın.
-3. Web Cookie kategorisini ve Claude Web'i seçin.
-4. Kimliği doğrulanmış bir `claude.ai` isteğinden kopyalanan Cookie başlığının tamamını yapıştırın.
+1. OmniRoute `npm run dev` veya yerleşik bir kurulumla başlatın.
+2. Kontrol Paneli → Sağlayıcılarını açın → Sağlayıcı Ekle'yi açın.
+3. Web Çerezi kategorisini ve Claude Web'i seçin.
+4. Kimliği doğrulanmış bir `claude.ai` isteğinden kopyalanan Çerez başlığının tamamını yapıştırın.

@@ -207,40 +207,41 @@ CLI `omniroute cost` / `omniroute usage` การส่งออก CSV/JSON �
 
 ## CLI
 
-CLI ของ OmniRoute มีคำสั่งสำหรับค่าใช้จ่าย การใช้งาน และการกำหนดราคา (ลงทะเบียนไว้ใน
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs))
+CLI ของ OmniRoute เปิดเผยคำสั่งต้นทุน การใช้งาน และการกำหนดราคา (ลงทะเบียนใน [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) )
 
 ### `omniroute cost`
 
-รายงานค่าใช้จ่ายที่รวบรวมจาก `/api/usage/analytics`
+รายงานต้นทุนที่รวบรวมจาก `/api/usage/analytics`
 
 ```bash
-omniroute cost                          # 30 วันที่ผ่านมา จัดกลุ่มตามผู้ให้บริการ
-omniroute cost --period 7d              # 7 วันที่ผ่านมา
-omniroute cost --group-by model         # จัดกลุ่มตาม provider | model | combo | api-key | day
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-คอลัมน์: กลุ่ม, จำนวนคำขอ, โทเค็นขาเข้า/ขาออก, ค่าใช้จ่าย (USD) และเปอร์เซ็นต์ของยอดรวม ระบบจะแสดงบรรทัดยอดรวมทั้งหมด
-ที่ส่วนท้าย (ไม่แสดงเมื่อใช้ `--quiet` หรือ `--output json`)
+คอลัมน์: กลุ่ม คำขอ โทเค็น in/out ต้นทุน (USD) และ % ของทั้งหมด บรรทัดผลรวมทั้งหมดจะถูกพิมพ์ที่ส่วนท้าย (ระงับด้วย `--quiet` หรือ `--output json`)
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # สรุปค่าใช้จ่ายแยกตามผู้ให้บริการ
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# งบประมาณ
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+รัน `omniroute usage agy` บนเครื่องที่คุณลงชื่อเข้าใช้ Antigravity CLI โดยส่งต่อ [รายงานโควต้าดั้งเดิม](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) จาก `agy usage` ทั้ง `--json` และ `--output json` ส่งคืนการตอบสนอง JSON ดั้งเดิม รายงานเป็นของบัญชีที่ลงชื่อเข้าใช้ใน CLI ในเครื่องนั้น สำหรับยอดเครดิตที่ซื้อ ให้เปิด [แผง `/credits`](https://antigravity.google/docs/cli/commands/credits/) ดั้งเดิม เลือกใช้เครดิตได้ เปิดใช้งาน [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) ในการตั้งค่า Antigravity CLI สำหรับบัญชีส่วนตัวที่มีสิทธิ์ใช้เครดิตหลังจากโควต้าแผนของคุณหมด
 
 ### `omniroute pricing`
 
@@ -253,8 +254,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show` อ่านข้อมูลจาก `GET /api/pricing/defaults` หากต้องการแก้ไขราคาเฉพาะโมเดล
-> ให้ใช้หน้าแดชบอร์ด **การกำหนดราคา** หรือ `PATCH /api/pricing` แทน
+> `pricing defaults show` อ่าน `GET /api/pricing/defaults` หากต้องการแก้ไขราคาแต่ละรุ่นแทน ให้ใช้** ราคา** หน้าแดชบอร์ดหรือ `PATCH /api/pricing`
 
 ---
 

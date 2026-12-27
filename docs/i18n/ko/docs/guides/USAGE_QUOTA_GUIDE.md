@@ -153,71 +153,71 @@ curl -X POST http://localhost:20128/api/pricing/sync
 
 ## 날짜 범위 집계
 
-`usageAnalytics.ts` 모듈은 원시 사용량 데이터로 대시보드 위젯을 계산합니다. 다음 7가지 기간을 지원합니다:
+`usageAnalytics.ts` 모듈은 원시 사용량 데이터에서 대시보드 위젯을 계산합니다. 7가지 시간 범위를 지원합니다.
 
-| 범위     | 기간                      | 사용 사례             |
-| -------- | ------------------------- | --------------------- |
-| `1d`     | 최근 24시간               | 시간별 비용 급증 감지 |
-| `7d`     | 최근 7일                  | 주간 검토             |
-| `30d`    | 최근 30일                 | 월별 청구             |
-| `90d`    | 최근 90일                 | 분기별 분석           |
-| `ytd`    | 올해 1월 1일부터 현재까지 | 연간 예산 추적        |
-| `all`    | 전체 기간                 | 누적 통계             |
-| `custom` | 사용자 지정 시작일/종료일 | 감사, 임시 쿼리       |
+| 범위     | 창문                  | 사용 사례             |
+| -------- | --------------------- | --------------------- |
+| `1d`     | 지난 24시간           | 시간당 비용 급증 감지 |
+| `7d`     | 지난 7일              | 주간 검토             |
+| `30d`    | 지난 30일             | 월별 청구             |
+| `90d`    | 지난 90일             | 분기별 분석           |
+| `ytd`    | 올해 1월 1일부터      | 연간 예산 추적        |
+| `all`    | 모든 시간             | 평생 통계             |
+| `custom` | 사용자 정의 start/end | 감사, 임시 쿼리       |
 
-### 계산되는 대시보드 위젯
+### 계산된 대시보드 위젯
 
-분석 계층은 모든 날짜 범위에 대해 다음을 계산합니다:
+모든 날짜 범위에 대해 분석 계층은 다음을 계산합니다.
 
-| 위젯                | 설명                                      |
-| ------------------- | ----------------------------------------- |
-| **요약 카드**       | 총 요청 수, 총비용, 총 토큰 수, 성공률    |
-| **일별 추세 차트**  | 모델별로 누적한 일별 비용 + 토큰 수       |
-| **활동 히트맵**     | 시간대 × 요일 격자, 색상 = 요청 수        |
-| **모델별 분석**     | 모델별 비용 원형 차트                     |
-| **제공업체별 분석** | 제공업체별 요청 수 막대 차트              |
-| **상위 API 키**     | 비용 기준 상위 10개 키 표                 |
-| **오류 분석**       | 시간 경과에 따른 오류율, 주요 오류 클래스 |
+| 위젯               | 설명                                      |
+| ------------------ | ----------------------------------------- |
+| **요약 카드**      | 총 요청, 총 비용, 총 토큰, 성공률         |
+| **일일 추세 차트** | 모델별로 누적된 일일 + 토큰 비용          |
+| **활동 히트맵**    | 시간 × 요일 그리드, 색상 = 요청 수        |
+| **모델 분석**      | 모델별 비용 원형 차트                     |
+| **제공자 분석**    | 공급자별 요청 막대형 차트                 |
+| **상위 API 키**    | 비용별 상위 10개 키 표                    |
+| **오류 분석**      | 시간 경과에 따른 오류율, 상위 오류 클래스 |
 
-### 프로그래밍 방식 접근
+### 프로그래밍 방식의 액세스
 
 ````ts
 import { computeAnalytics } from "@/lib/usageAnalytics";
 
 const analytics = await computeAnalytics(
-  history,              // 사용 이력 레코드
-  "7d",                 // 기간: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
-  connectionMap,        // 제공업체 연결 맵 (connectionId → 계정 이름)
+  history,              // usage history records
+  "7d",                 // time range: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
+  connectionMap,        // provider connection map (connectionId → account name)
   {
-    startDate: "2025-01-01",  // 선택 사항: "custom" 범위용
-    endDate: "2025-06-01",   // 선택 사항: "custom" 범위용
+    startDate: "2025-01-01",  // optional: for "custom" range
+    endDate: "2025-06-01",   // optional: for "custom" range
   }
 );
 
-console.log(analytics.summary.totalCost);   // 12.34 (센트)
+console.log(analytics.summary.totalCost);   // 12.34 (cents)
 console.log(analytics.byModel[0]);           // { model, cost, requests, promptTokens, completionTokens }
 
 ---
 
-## 할당량 적용
+## Quota Enforcement
 
-API 키별 할당량은 두 곳에서 적용됩니다:
+Per-API-key quota is enforced in two places:
 
-1. **소프트 한도** (`quotaWarnAt`): 사용량이 임계값을 초과하면 대시보드에 경고 표시
-2. **하드 한도** (`quotaLimit`): 초과하면 HTTP 429로 요청 거부
+1. **Soft limit** (`quotaWarnAt`): dashboard warning when usage exceeds threshold
+2. **Hard limit** (`quotaLimit`): request rejected with HTTP 429 when exceeded
 
-### 구성
+### Configuration
 
 ```ts
-// API 키별
+// Per API key
 await updateApiKey(keyId, {
-  quotaWarnAt: 5_00,    // $5.00 — 경고 표시
-  quotaLimit: 10_00,    // $10.00 — 강제 중단
+  quotaWarnAt: 5_00,    // $5.00 — show warning
+  quotaLimit: 10_00,    // $10.00 — hard stop
   quotaWindow: "month", // "day" | "week" | "month" | "all"
 });
 ````
 
-### 적용 흐름
+### 집행 흐름
 
 ```
 Request ──▶ quotaCheck()
@@ -230,28 +230,59 @@ Request ──▶ quotaCheck()
 
 ### 할당량 스냅샷
 
-`quotaSnapshots` 테이블은 추세 분석을 위해 **과거 할당량 상태**를 저장합니다:
+`quotaSnapshots` 테이블 매장** 과거 할당량 상태** 추세 분석의 경우:
 
 | 필드 | 설명 |
 | ----------- | -------------------------------- | ------ | ------- |
 | `apiKeyId` | 추적 중인 키 |
-| `window` | "day" | "week" | "month" |
-| `used` | 이 기간에 사용한 비용(센트) |
+| `window` | "낮" | "주" | "월" |
+| `used` | 이 기간에 사용된 비용(센트) |
 | `limit` | 한도(센트) |
-| `resetAt` | 기간이 초기화되는 시점 |
-| `createdAt` | 스냅샷이 생성된 시점 |
+| `resetAt` | 창이 재설정되면 |
+| `createdAt` | 스냅샷을 찍을 때 |
 
-스냅샷은 비용이 0보다 큰 **모든 요청에서** 생성되며, 다음 용도로 사용됩니다:
+스냅샷이 촬영됩니다.** 모든 요청에** > 0 비용을 사용하고 다음과 같은 용도로 사용됩니다.
 
-- 대시보드에 할당량 진행률 표시줄 렌더링
-- 30일간의 할당량 추세 차트 표시
-- 사용량이 한도에 가까워지면 알림 실행
+- 대시보드에서 할당량 진행률 표시줄 렌더링
+- 30일 할당량 추세 차트 표시
+- 사용량이 한도에 도달하면 경고 트리거
+
+---
+
+## SenseNova 토큰 계획 할당량
+
+SenseNova 토큰 계획 잔액은 추론 API 키를 거부하는 SenseNova 콘솔에 의해서만 노출됩니다. 이를 읽으려면 OmniRoute 연결에 저장된 콘솔 로그인(`signin.sensecore.cn`)의 새로 고침 토큰이 필요합니다. 할당량이 없으면 연결에 대한 할당량이 표시되지 않습니다.
+
+**어떤 연결:** 내장된 `sensenova` 제공자 및 `providerSpecificData.baseUrl` 호스트가 `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`)인 OpenAI 또는 Anthropic 호환 사용자 정의 연결.
+
+**토큰 저장:** 이에 대한 대시보드 필드가 없습니다. 관리 인증( [MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md) )이 필요하고 `providerSpecificData` 이미 저장된 키와 병합하는 공급자 연결 API 통해 작성합니다.
+
+```bash
+curl -X PUT http://localhost:20128/api/providers/<connection-id> \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
+```
+
+`sensenovaRefreshToken` 및 `sensenovaAccessToken` `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`)에 나열되어 있으므로 유휴 상태에서 암호화되어 공급자 API 응답에서 제거됩니다.
+
+**다음에 무슨 일이 일어날까요?** (`open-sse/services/sensenovaQuotaFetcher.ts`):
+
+- 할당량 판독기는 `https://signin.sensecore.cn/oauth2/token` 에서 새로 고침 토큰을 콘솔 액세스 토큰(약 3시간 또는 콘솔이 반환하는 `expires_in` )으로 교환하고 회전된 `sensenovaRefreshToken`, `sensenovaAccessToken` 및 `sensenovaAccessTokenExpiresAt` 다시 연결에 씁니다.
+- 콘솔은 모든 교환에서 새로 고침 토큰을 순환하고 이전 토큰을 무효화하므로 두 개의 연결 또는 두 개의 OmniRoute 인스턴스에 동일한 토큰을 저장하지 마십시오.
+- 잔액은 `https://platform.sensenova.cn/lite/console/v1/tokenplan/pool-usage` 에서 나옵니다. 계정의 기본 풀은 `5h` 및 `7d` 라는 두 개의 창으로 보고됩니다.
+
+---
+
+## OpenAdapter 계획 할당량
+
+OpenAdapter 연결은 계획 할당량을 표시합니다.** 사용법 → 공급자 제한** , chat(`open-sse/services/usage/openadapter.ts`)과 동일한 API 키를 사용하여 `https://api.openadapter.in/v1/usage` 에서 읽습니다. OpenAdapter 5시간, 매일, 매주, 매월의 네 가지 창에 대해 요청 수가 아닌 백분율을 보고합니다. 일일 창은 표시 전용이며 라우팅에서 계정을 가져오지 않습니다. 다른 호스트에 있는 사용자 정의 기본 URL 와의 연결에는 할당량이 표시되지 않습니다. 해당 키가 OpenAdapter 로 전송되지 않기 때문입니다.
 
 ---
 
 ## REST API
 
-### 사용량 기록 조회
+### 사용 기록 나열
 
 ```bash
 GET /api/usage?range=7d&limit=100
@@ -283,7 +314,7 @@ GET /api/usage?provider=openai&range=1d
 }
 ```
 
-### 분석 요약 조회
+### 분석 요약 가져오기
 
 ```bash
 GET /api/usage/analytics?range=7d&groupBy=model
@@ -311,24 +342,24 @@ GET /api/usage/analytics?range=7d&groupBy=model
 }
 ```
 
-### 사용량 분석 조회
+### 쿼리 사용량 분석
 
-사용량 데이터는 직접적인 REST 내보내기 엔드포인트가 아닌 대시보드 또는 MCP 도구를 통해 액세스합니다. 사용 가능한 분석 기능:
+사용량 데이터는 직접적인 REST 내보내기 엔드포인트가 아닌 대시보드 또는 MCP 도구를 통해 액세스됩니다. 사용 가능한 분석:
 
-- **`/api/usage/analytics`** — 집계된 사용량 지표(모델, 제공업체, 키별 그룹화)
-- **`/api/usage/quota`** — API 키별 현재 할당량 상태
-- **`/api/usage/history`** — 요청 이력 로그
+- **`/api/usage/analytics`** — 집계 사용량 측정항목(모델, 공급자, 키별 그룹)
+- **`/api/usage/quota`** API 키당 — 현재 할당량 상태
+- **`/api/usage/history`** — 요청 기록 로그
 
 ---
 
 ## MCP 도구
 
-두 가지 MCP 도구가 에이전트에 사용량 데이터를 제공합니다(`open-sse/mcp-server/tools/` 참조):
+두 가지 MCP 도구는 사용량 데이터를 에이전트에 공개합니다( `open-sse/mcp-server/tools/` 참조).
 
-| 도구                    | 설명                                        |
-| ----------------------- | ------------------------------------------- |
-| `omniroute_cost_report` | 지정된 기간의 키별 비용 보고서를 생성합니다 |
-| `omniroute_check_quota` | API 키의 현재 할당량 상태를 반환합니다      |
+| 도구                    | 설명                                            |
+| ----------------------- | ----------------------------------------------- |
+| `omniroute_cost_report` | 특정 기간에 대한 키당 비용 보고서를 생성합니다. |
+| `omniroute_check_quota` | API 키에 대한 현재 할당량 상태를 반환합니다.    |
 
 에이전트 호출 예시:
 
@@ -343,65 +374,68 @@ GET /api/usage/analytics?range=7d&groupBy=model
 
 ## 보존 및 정리
 
-사용량 데이터는 요청당 약 1~10KB씩 증가합니다. 규모가 커지면 상당한 용량을 차지할 수 있습니다.
+사용량 데이터는 요청당 ~ 1~10KB 증가합니다. 대규모로 볼 때 이는 중요할 수 있습니다.
 
 ### 보존 설정
 
-사용량 이력 보존은 UI의 데이터베이스 설정 또는 `/api/settings/database`를 통해 구성합니다.
+사용 내역 보존은 UI 의 데이터베이스 설정 또는 `/api/settings/database` 통해 구성됩니다.
 
-기본적으로 사용량 이력은 **90일** 동안 보존됩니다.
+기본적으로 사용 기록은 다음에 대해 유지됩니다.** 90일** .
 
-### 정리
+공급자 할당량 스냅샷은 기본적으로 90일의 기한을 두고 별도로 비워집니다. 저장된 값이 이를 대체합니다.** 할당량 스냅샷(일)** 데이터베이스 설정에서는 1~365를 허용하고 API 의 `retention.quotaSnapshots` 1~3650을 허용합니다. 해당 대시보드 페이지에 저장하면 필드에 표시된 값도 저장됩니다.
 
-오래된 기록은 `src/lib/db/cleanup.ts`에서 정리합니다:
+### 대청소
 
-- 백그라운드 cron 프로세스에 의해 실행됩니다
-- `usage_history`에서 구성된 `usageHistory` 보존 기간보다 오래된 기록을 삭제합니다
+오래된 레코드는 `src/lib/db/cleanup.ts` 에 의해 정리됩니다.
 
-### 저장 공간 추정
+- 백그라운드 cron 프로세스에 의해 트리거됨
+- 구성된 `usageHistory` 보존 설정보다 오래된 `usage_history` 에서 레코드를 삭제합니다.
+- 보존 설정이 해당 제한 기간보다 짧은 경우에도 실행 중인 키별 주간 USD 제한 또는 input/output 토큰 제한이 계속 계산되도록 행을 유지합니다.
 
-| 요청 빈도      | 30일 저장 공간 | 90일 저장 공간 |
-| -------------- | -------------- | -------------- |
-| 일일 100건     | 약 3MB         | 약 9MB         |
-| 일일 1,000건   | 약 30MB        | 약 90MB        |
-| 일일 10,000건  | 약 300MB       | 약 900MB       |
-| 일일 100,000건 | 약 3GB         | 약 9GB         |
+### 스토리지 추정
 
-트래픽이 매우 많은 경우 다음을 고려하세요:
+| 요청률          | 30일 보관 | 90일 보관 |
+| --------------- | --------- | --------- |
+| 100 req/day     | ~ 3MB     | ~ 9MB     |
+| 1,000 req/day   | ~ 30MB    | ~ 90MB    |
+| 10,000 req/day  | ~ 300MB   | ~ 900MB   |
+| 100,000 req/day | ~ 3GB     | ~ 9GB     |
 
-- 데이터베이스 설정에서 보존 기간 단축
-- 원시 기록 대신 `aggregated_metrics` 사용(분석 전용)
+트래픽이 매우 높은 경우 다음을 고려하세요.
+
+- 데이터베이스 설정을 통해 보존 기간 단축
+- 원시 레코드 대신 `aggregated_metrics` 사용(분석에만 해당)
 
 ---
 
 ## 비용 최적화 팁
 
-### 1. 적절한 모델 사용
+### 1. 올바른 모델을 사용하세요
 
 ```bash
-# 빠른 답변 — 저렴하고 빠른 모델 사용
+# Quick answer — use cheap + fast
 curl -d '{"model":"auto/fast","messages":[...]}'
 
-# 복잡한 작업 — 고품질 모델 사용
+# Complex task — use quality
 curl -d '{"model":"auto/smart","messages":[...]}'
 ```
 
 ### 2. 캐싱 활성화
 
-Anthropic 프롬프트 캐싱은 **반복되는 컨텍스트 비용을 90% 절감**합니다:
+Anthropic 프롬프트 캐싱 저장** 반복되는 맥락에서 90%** :
 
 ```ts
-// 캐싱은 자동으로 이루어집니다 — 동일한 대용량 시스템 프롬프트를 포함하기만 하면 됩니다
+// The caching is automatic — just include the same large system prompt
 const response = await openai.chat({
   model: "claude-sonnet-4-5",
-  system: longSystemPrompt, // 자동으로 캐싱됩니다
+  system: longSystemPrompt, // Will be cached automatically
   messages: [{ role: "user", content: "..." }],
 });
 ```
 
 ### 3. 압축 사용
 
-RTK + Caveman 압축은 **도구 사용이 많은 세션에서 비용을 15-95% 절감**합니다:
+RTK + Caveman 압축 저장** 도구 사용량이 많은 세션의 경우 15-95%** :
 
 ```ts
 const config = {
@@ -414,15 +448,15 @@ const config = {
 
 ### 4. 키별 할당량 설정
 
-비용이 과도하게 발생하지 않도록 항상 `quotaLimit`을 설정하세요:
+비용 폭주를 방지하려면 항상 `quotaLimit` 설정하세요.
 
 ```ts
-await updateApiKey(keyId, { quotaLimit: 10_00 }); // 월 $10 한도
+await updateApiKey(keyId, { quotaLimit: 10_00 }); // $10/month cap
 ```
 
-### 5. 사용량이 많은 대상 점검
+### 5. 상위 소비자 감사
 
-대시보드 또는 **`/api/usage/analytics`**를 사용하여 API 키별로 그룹화하고 비용순으로 정렬하세요:
+대시보드를 이용하거나**`/api/usage/analytics`** API 키별로 그룹화하고 비용별로 정렬하려면 다음을 수행하세요.
 
 ```bash
 GET /api/usage/analytics?groupBy=apiKey
@@ -432,30 +466,30 @@ GET /api/usage/analytics?groupBy=apiKey
 
 ## 문제 해결
 
-### "비용이 예상보다 높음"
+### "비용이 예상보다 높네요"
 
-1. **`/api/usage/analytics?groupBy=model`** 확인 — 비용이 높은 모델 찾기
-2. **`/api/usage/analytics?groupBy=apiKey`** 확인 — 사용량이 많은 대상 찾기
+1. 확인하다**`/api/usage/analytics?groupBy=model`** — 비싼 모델을 찾아라
+2. 확인하다**`/api/usage/analytics?groupBy=apiKey`** — 무거운 소비자를 찾습니다
 3. 가격 데이터가 최신인지 확인: `POST /api/pricing/sync`
 
-### "기록 누락"
+### "기록이 누락되었습니다"
 
-- 대시보드 → 데이터베이스 → 정리에서 DB 보존 설정 확인 — 오래된 기록은 주기적인 정리 작업(`src/lib/db/cleanup.ts`)에 의해 삭제됩니다
-- `src/lib/db/usage*.ts`에서 오류 확인 — DB 쓰기 실패는 로그에 기록되지만 외부에 표시되지는 않습니다
-- 요청이 실제로 `chatCore`에 도달했는지 확인 — 콤보 라우팅 확인
+- 대시보드 → 데이터베이스 → 정리 — 에서 DB 보존 설정을 확인하세요. 정기적인 정리 작업(`src/lib/db/cleanup.ts`)에 의해 오래된 레코드가 삭제됩니다.
+- `src/lib/db/usage*.ts` — DB 쓰기 실패에서 오류가 기록되지만 표시되지는 않습니다.
+- 요청이 실제로 `chatCore` — 에 도달했는지 확인 콤보 라우팅 확인
 
-### "할당량 제한이 적용되지 않음"
+### "할당량이 적용되지 않음"
 
-- 키의 `quotaLimit` 설정 확인
-- `quotaWindow`가 올바르게 설정되었는지 확인
-- `quotaSnapshots` 기록 확인 — 요청마다 생성되어야 합니다
+- 키의 `quotaLimit` 설정을 확인하세요.
+- `quotaWindow` 올바르게 설정되었는지 확인하세요.
+- 요청마다 생성되어야 하는 `quotaSnapshots` 레코드 — 를 찾으세요.
 
 ---
 
-## 참고 자료
+## 참조
 
-- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — 사용량 테이블 스키마
+- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — 사용 테이블에 대한 스키마
 - [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — 가격 동기화 환경 변수
-- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — `auto/fast`, `auto/cheap`의 비용 절감 방식
-- [API_REFERENCE.md](../reference/API_REFERENCE.md) — 전체 `/api/usage/*` 참조 문서
+- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — `auto/fast`, `auto/cheap` 비용을 절감하는 방법
+- [API_REFERENCE.md](../reference/API_REFERENCE.md) — 전체 `/api/usage/*` 참조
 - 소스: `open-sse/services/usage.ts`, `src/lib/usageAnalytics.ts`, `src/lib/db/usage*.ts`

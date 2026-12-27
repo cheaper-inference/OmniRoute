@@ -32,7 +32,13 @@ export function isTerminalStreamPayload(payload: unknown): boolean {
   if (record.done === true) return true;
   if (typeof record.type === "string" && TERMINAL_STREAM_EVENT_TYPES.has(record.type)) return true;
   const finished = (list: unknown, key: string) =>
-    Array.isArray(list) && list.some((entry) => asRecord(entry)[key] != null);
+    Array.isArray(list) &&
+    list.some((entry) => {
+      const value = asRecord(entry)[key];
+      // An empty-string finish_reason is "not finished" (#16701), so it must not mark the
+      // turn terminal — some gateways send `finish_reason: ""` on every chunk.
+      return value != null && value !== "";
+    });
   return finished(record.choices, "finish_reason") || finished(record.candidates, "finishReason");
 }
 

@@ -47,95 +47,75 @@ OmniRoute toto rozhodnutí nikdy nedeleguje: adaptér nastavuje bránu modelu na
 balíčku, takže nastavení hostitelského prostředí mohou seznam povolených položek pouze zúžit, nikdy jej
 nemohou rozšířit nad rámec naměřených výsledků OmniRoute.
 
-## Registr enginů
+## Registr motoru
 
-Registr se nachází v `open-sse/services/compression/engines/registry.ts`. Enginy poskytují společný
-kontrakt:
+Registr žije v `open-sse/services/compression/engines/registry.ts`. Motory odhalují sdílenou smlouvu:
 
-- `id`: stabilní ID enginu, například `caveman` nebo `rtk`
-- `apply(text, config)`: původní cesta spuštění používaná skládanými pipeline
-- `compress(input, config)`: primární cesta spuštění vracející text + statistiky
-- `getConfigSchema()`: vrací strukturu platné konfigurace podobnou JSON Schema
-- `validateConfig(config)`: vrací `{ valid, errors[] }`
+- `id`: stabilní ID motoru, jako je `caveman` nebo `rtk`
+- `apply(text, config)`: starší cesta provádění používaná skládanými potrubími
+- `compress(input, config)`: cesta primárního provedení vracející textové statistiky +
+- `getConfigSchema()`: Vrátí platný tvar konfigurace podobný JSON-Schema
+- `validateConfig(config)`: vrátí `{ valid, errors[] }`
 
-Registrace používá `registerCompressionEngine(engine)` (nebo `registerEngine` pro pokročilé případy),
-která před přijetím volá `assertValidEngine()` a `validateConfig(defaultConfig)`.
-K odebrání enginu za běhu použijte `unregisterCompressionEngine(id)`.
+Registrace používá `registerCompressionEngine(engine)` (nebo `registerEngine` pro pokročilé případy), který před přijetím volá `assertValidEngine()` a `validateConfig(defaultConfig)`. Pomocí `unregisterCompressionEngine(id)` odeberte motor za běhu.
 
-`strategySelector.ts` registruje vestavěné enginy před spuštěním komprese. Díky tomu mohou náhled,
-komprese za běhu, skládaný režim, testy i budoucí enginy používat stejnou cestu spuštění.
+`strategySelector.ts` registruje vestavěné motory před spuštěním komprese. To umožňuje náhled, kompresi za běhu, skládaný režim, testy a budoucí motory používat stejnou cestu provádění.
 
-### Komprese popisů MCP (související)
+### komprese popisu MCP (související)
 
-Samostatný registr komprimuje metadata popisů nástrojů MCP na úrovni registru — viz
-`open-sse/mcp-server/descriptionCompressor.ts` a [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Opakovaně používá
-pravidla Caveman, ale pracuje s metadaty nástrojů, nikoli s datovými částmi požadavků.
+Samostatný registr komprimuje metadata popisu nástroje MCP na úrovni registru — viz `open-sse/mcp-server/descriptionCompressor.ts` a [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Znovu používá pravidla Caveman, ale pracuje s metadaty nástroje, nikoli s daty požadavků.
 
-### Další vestavěné enginy
+### Další vestavěné motory
 
-Kromě enginů Caveman, RTK a LLMLingua-2 registr obsahuje několik specializovaných bezeztrátových /
-strukturálních enginů (používaných skládanými pipeline, playgroundem a testy):
+Kromě Caveman, RTK a LLMLingua-2 registr dodává několik specializovaných bezztrátových/strukturálních motorů (používaných naskládanými potrubími, hřišti a testy):
 
-| Engine        | Id              | Co dělá                                                                                                                                                                                |
-| ------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CCR           | `ccr`           | Content-Compress-Retrieve (H4): nahrazuje velké souvislé textové bloky odkazy adresovanými podle obsahu, takže se opakované/velké bloky odešlou jednou a poté se na ně pouze odkazuje. |
-| headroom      | `headroom`      | SmartCrusher (H3 + N5): bezeztrátová tabulková kompakce datových částí obsahujících homogenní pole JSON do sloupcové podoby `[N rows]`.                                                |
-| ionizer       | `ionizer`       | Vzorkování řádků ze začátku, středu a konce velmi velkých homogenních bloků, přičemž vynechaný střed se uloží jako odkaz CCR adresovaný podle obsahu.                                  |
-| session-dedup | `session-dedup` | Deduplikace mezi tahy adresovaná podle obsahu (inspirovaná TokenMizerem): vynechává text, který se již objevil v předchozích tazích stejné relace.                                     |
+| Motor                | Id               | Co to dělá                                                                                                                                                                                         |
+| -------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CCR                  | `ccr`            | Content-Compress-Retrieve (H4): Nahrazuje velké souvislé textové bloky odkazy s adresou obsahu, takže bloky repeated/large jsou odeslány jednou a poté se na ně odkazuje.                          |
+| světlá výška         | `headroom`       | SmartCrusher (H3 + N5): bezztrátové tabulkové zhutnění homogenního užitečného zatížení JSON-pole do sloupcové formy `[N rows]`.                                                                    |
+| ionizátor            | `ionizer`        | vzorkování řádků Head/middle/tail pro velmi velké homogenní bloky s uložením elidovaného středu jako odkazu s adresou obsahu CCR.                                                                  |
+| session-dedup        | `session-dedup`  | Křížová deduplikace zaměřená na obsah (inspirovaná TokenMizer): odstraňuje text, který se již zobrazil v dřívějších kolech stejné relace.                                                          |
+| životní cyklus čtení | `read-lifecycle` | Přihlásit se, ve výchozím nastavení vypnuto. Jakmile se Read/Write dotkne stejné cesty, sbalí výsledek nástroje čtení na krátký útržek. Ztrátové a sémantické: přepíše zprávu již odeslanou dříve. |
 
-**Instrukce protokolu načítání CCR (#8033):** když CCR poprvé nahradí v
-požadavku ≥1 blok, engine vloží na začátek jedinou idempotentní zprávu `system` (začínající
-sentinelem `[CCR protocol]`), která volajícímu vysvětluje kontrakt mezi značkou a nástrojem: co znamená
-značka `[CCR retrieve hash=<24hex> chars=N]`, že hash musí být zkopírován doslova
-(všech 24 hexadecimálních znaků — chybně zkopírované hashe jsou pravděpodobnou příčinou
-selhání „blok nenalezen“) a že značka `[dedup:ref sha=...]` znamená „vyhledej v historii“, nikoli „zavolej
-nástroj“. Poznámka je vložena **pouze tehdy, když inzerované `tools[]` volajícího prokazuje, že má
-skutečně přístup k `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` v
-`open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — běžný
-volající kompatibilní s OpenAI bez tohoto nástroje nikdy neobdrží instrukci, aby volal něco,
-k čemu nemá přístup. Idempotence je zajištěna prohledáním historie zpráv na přítomnost sentinelu
-před vložením, takže požadavky s více tahy (které znovu přehrávají předchozí zprávy) nepřidávají
-poznámku při každém tahu.
+**instrukce CCR načítání protokolu (#8033):** když poprvé CCR nahradí ≥ 1 blok v požadavku, engine přidá jednu idempotentní zprávu `system` (vedoucí s hlídačem `[CCR protocol]` ), která volajícího naučí značku → tool contract: co značka `[CCR retrieve hash=<24hex> chars=N]` znamená, že hash musí být zkopírován doslovně (všech 24 hexadecimálních znaků, které nebyly nalezeny), jsou pravděpodobně chybně zkopírovány a `[dedup:ref sha=...]` — „ohlédnout se do historie“, nikoli „zavolat nástroj“. Poznámka je vstříknuta** pouze tehdy, když inzerovaný `tools[]` volajícího prokáže, že může skutečně dosáhnout `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — obyčejný volající kompatibilní s OpenAI bez tohoto nástroje nikdy neobdrží pokyn k volání něčeho, na co nemůže dosáhnout. Idempotence je vynucena skenováním historie zpráv pro hlídače před podáním injekce, takže vícekolové požadavky (které přehrají předchozí zprávy) neskládají poznámku jednou za kolo.
 
-## Caveman
+### Relevance
 
-Režim Caveman se zaměřuje na sémantickou kondenzaci běžné prózy:
+Nastavení kroku `compressToolResults` je ve výchozím nastavení vypnuto. Toto ztrátové přihlášení hodnotí výsledky pouze textového chatu OpenAI a nástroje Anthropic o minimálně 1 000 znacích v porovnání s posledním uživatelem, který se obrátil s textem. Udržuje výsledky označené jako chyby a výstup, který vypadá jako zdrojový kód, neporušený. Prázdné řádky, záhlaví Markdown, vložený kód, chráněné bloky kódu a řádky s čísly, cestami, URLs, předponami chyb, rámečky zásobníku nebo páry `key=value` jsou zachovány mimo rozpočet znaků.
 
-- zachovává bloky kódu, adresy URL, JSON, cesty a strukturovaná data
-- odstraňuje výplňová slova, váhavé formulace, opakovaný kontext a rozvláčné spojovací fráze
-- podporuje jazykově specifické balíčky pravidel pro soubory v `open-sse/services/compression/rules/`
-- zůstává dostupný prostřednictvím starších režimů `standard`, `aggressive` a `ultra`
+## Barbar
 
-V řídicím panelu jej najdete v `Dashboard -> Context & Cache -> Caveman`.
+Režim Caveman se zaměřuje na sémantickou kondenzaci normální prózy:
 
-Upstream projektu Caveman uvádí přibližně o `~75%` méně výstupních tokenů a průměrnou úsporu výstupu `65%` v benchmarcích
-s rozsahem `22-87%`; nástroj pro kompresi vstupu dosahuje přibližně `~46%`. OmniRoute při dokumentování kombinovaných úspor
-promptu a kontextu používá hodnotu komprese vstupu Caveman; výstupní režim Caveman zůstává samostatnou funkcí
-ovlivňující chování odpovědí.
+- zachovává chráněné bloky kódu, URLs, JSON, cesty a strukturovaná data; nechráněný víceřádkový kód je chráněn pouze tehdy, když velká většina jeho řádků vypadá jako kód (`caveman.ts:241`)
+- odstraňuje výplň, hedging, opakovaný kontext a verbózní spojovací fráze
+- podporuje jazykové balíčky pravidel souborů v `open-sse/services/compression/rules/`
+- zůstává k dispozici prostřednictvím starších režimů `standard`, `aggressive` a `ultra`
+
+Povrch palubní desky je `Dashboard -> Context & Cache -> Caveman`.
+
+Caveman upstream hlásí `~75%` méně výstupních tokenů, průměrné úspory výstupu `65%` v benchmarcích s rozsahem `22-87%` a nástroj pro kompresi vstupu `~46%`. OmniRoute používá Caveman vstupní číslo při dokumentování skládaných úspor prompt/context ; Výstupní režim Caveman zůstává samostatnou funkcí odezvy a chování.
 
 ## RTK
 
 Režim RTK se zaměřuje na výstup příkazů a nástrojů:
 
-- rozpoznává třídy výstupu, jako jsou `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest,
-  testy Cargo/Go, sestavení TypeScript/Vite/Webpack, ESLint, audity/instalace npm, protokoly Dockeru,
-  shellové příkazy `find`/`grep`, trasování zásobníku a obecné protokoly
-- používá 49 filtrů JSON z `open-sse/services/compression/engines/rtk/filters/`
-- podporuje deklarativní pipeline ve stylu RTK: odstraňování ANSI sekvencí, nahrazování, zkrat při shodě výstupu,
-  odstraňování/zachovávání řádků, zkracování jednotlivých řádků, zkracování podle začátku/konce/maximálního počtu řádků a záložní hodnotu při prázdném výstupu
-- podporuje důvěrou řízené projektové filtry v `.rtk/filters.json` a globální filtry v
-  `DATA_DIR/rtk/filters.json`
-- odstraňuje ANSI sekvence, šum průběhu, opakované řádky a neužitečný standardní text
-- zachovává selhání vyžadující zásah, varování, souhrny, změněné soubory a kontext na konci
-- může volitelně uchovávat redigovaný nezpracovaný výstup pro obnovení a ladění prostřednictvím ověřených tras správy
+- detekuje výstupní třídy, jako jsou `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, Cargo/Go testy, sestavení TypeScript/Vite/Webpack, ESLint, npm audit/installs, Docker protokoly, shell `find`/`grep`, trasování zásobníku a obecné protokoly
+- použije vestavěné filtry JSON ze `open-sse/services/compression/engines/rtk/filters/` (spusťte `ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l` pro počítání)
+- podporuje deklarativní potrubí ve stylu RTK: ANSI stripping, replacement, match-output short-circuit, strip/keep lines, per-line zkrácení, head/tail/max-line zkrácení a záložní zdroj při vyprázdnění
+- podporuje důvěryhodné projektové filtry v `.rtk/filters.json` a globální filtry v `DATA_DIR/rtk/filters.json`
+- stripuje ANSI sekvence, progresivní šum, opakované řádky a neužitečné standardy
+- zachovává proveditelná selhání, varování, souhrny, změněné soubory a kontext
+- zachovává řádky výsledků běhu (`VET_OK`, `exit code 0`, `SUCCESS`, své vlastní značky `[rtk:...]` ) ve fázích řádku: dříve byla chráněna pouze diagnostika stylu `error`/`fail`, takže seznam zahrnutí, který odpovídal jednomu řádku `warning:` odstranil jediný důkaz, že běh prošel
+- spustí fáze mazání řádků filtru (`includePatterns` / `dropPatterns` / `collapsePatterns`) pouze v případě, že je příkaz potvrzen (důvěra detektoru `>= 0.5` nebo se shoduje vzor vlastního příkazu filtru), protože výběr filtru také spadá zpět do regulárních výrazů obsahu a jedním přístupem k obsahu je spolehlivost `0.25`: `cat README.md` se vracelo jako dva řádky `* bullet`, které odpovídaly filtru `git-branch`
+- eliminuje výsledek nástroje, který zřetězí několik souborů na soubor (`--- path ---`, `=== path ===`, `<file path=...>`), takže soubory uprostřed si ponechají hlavičku a obsah místo toho, aby zmizely za jedním řezem head/tail celého blobu
+- může volitelně zachovat redigovaný nezpracovaný výstup pro recovery/debugging prostřednictvím ověřených cest správy
 
-V řídicím panelu jej najdete v `Dashboard -> Context & Cache -> RTK`.
+Povrch palubní desky je `Dashboard -> Context & Cache -> RTK`.
 
-Provozní podrobnosti o vlastních filtrech, důvěře, ověřování a obnovení nezpracovaného výstupu jsou uvedeny v
-[`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
+Provozní podrobnosti o vlastních filtrech, důvěře, ověřování a obnově nezpracovaného výstupu živě v [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
 
-Upstream projektu RTK uvádí úsporu `60-90%` při kompresi výstupu příkazů. Příklad v jeho souboru README ukazuje
-30minutovou relaci Claude Code, která se zmenšila z `~118,000` tokenů na `~23,900`, tedy o `79.7%`.
+RTK upstream hlásí úspory `60-90%` pro kompresi výstupu příkazů. Jeho příklad README ukazuje 30minutovou relaci kódu Claude přecházející z tokenů `~118,000` na `~23,900` nebo `79.7%` uložené.
 
 ## LLMLingua-2 (sémantické prořezávání)
 

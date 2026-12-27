@@ -836,8 +836,8 @@ event.
 **Implementation:**
 
 - Registry + matcher: `open-sse/config/upstreamStatusRestatement.ts` — a
-  per-provider list of rules (`{id, fromStatuses, toStatus, textMarkers,
-excludeMarkers, defaultRetryAfterMs}`), matched via `applyStatusRestatement()`.
+  per-provider list of rules (`{id, fromStatuses, toStatus, textMarkers, excludeMarkers, defaultRetryAfterMs}`),
+  matched via `applyStatusRestatement()`.
 - Call site: the `providerFailure:` block in `open-sse/handlers/chatCore.ts`
   (around line 3654), right after `parseUpstreamError()` parses an upstream
   response with an error HTTP status (`!providerResponse.ok`), and before any
@@ -912,8 +912,8 @@ never `creditsExhausted` — a defense against a future rule pairing scope
   `${provider}:${connectionId}`. This only skips a remaining SAME-REQUEST
   target that _itself already carries that exact `connectionId`_ on its own
   target object (`getExhaustedTargetSkipReason()`,
-  `open-sse/services/combo/comboPredicates.ts`, `if (provider &&
-connectionId)` before the `exhaustedConnections` lookup) — a plain
+  `open-sse/services/combo/comboPredicates.ts`,
+  `if (provider && connectionId)` before the `exhaustedConnections` lookup) — a plain
   model-list combo, where sibling targets carry no pinned `connectionId` of
   their own and one is only resolved per-dispatch from the response's
   `X-OmniRoute-Selected-Connection-Id` header, never hits that key match. For

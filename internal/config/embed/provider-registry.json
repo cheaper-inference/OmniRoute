@@ -865,6 +865,17 @@
       },
       {
         "contextLength": 1000000,
+        "id": "claude-opus-5-6",
+        "maxOutputTokens": 128000,
+        "name": "Claude Opus 5.6",
+        "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
+        "supportsReasoning": true,
+        "supportsVision": true,
+        "supportsXHighEffort": true,
+        "unsupportedParams": ["temperature", "top_p", "top_k"]
+      },
+      {
+        "contextLength": 1000000,
         "id": "claude-opus-5",
         "maxOutputTokens": 128000,
         "name": "Claude Opus 5",
@@ -911,6 +922,17 @@
         "id": "claude-sonnet-5-5",
         "maxOutputTokens": 128000,
         "name": "Claude Sonnet 5.5",
+        "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
+        "supportsReasoning": true,
+        "supportsVision": true,
+        "supportsXHighEffort": true,
+        "unsupportedParams": ["temperature", "top_p", "top_k"]
+      },
+      {
+        "contextLength": 1000000,
+        "id": "claude-sonnet-5-6",
+        "maxOutputTokens": 128000,
+        "name": "Claude Sonnet 5.6",
         "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
         "supportsReasoning": true,
         "supportsVision": true,
@@ -2128,12 +2150,36 @@
       },
       {
         "contextLength": 1000000,
+        "id": "anthropic.claude-opus-5-6",
+        "maxOutputTokens": 128000,
+        "name": "Claude Opus 5.6 (Bedrock)",
+        "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
+        "supportsReasoning": true,
+        "supportsVision": true,
+        "supportsXHighEffort": true,
+        "toolCalling": true,
+        "unsupportedParams": ["temperature", "top_p", "top_k"]
+      },
+      {
+        "contextLength": 1000000,
         "id": "anthropic.claude-sonnet-4-6",
         "name": "Claude Sonnet 4.6 (Bedrock)",
         "supportedThinkingEfforts": ["low", "medium", "high", "max"],
         "supportsReasoning": true,
         "supportsVision": true,
         "toolCalling": true
+      },
+      {
+        "contextLength": 1000000,
+        "id": "anthropic.claude-sonnet-5-6",
+        "maxOutputTokens": 128000,
+        "name": "Claude Sonnet 5.6 (Bedrock)",
+        "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
+        "supportsReasoning": true,
+        "supportsVision": true,
+        "supportsXHighEffort": true,
+        "toolCalling": true,
+        "unsupportedParams": ["temperature", "top_p", "top_k"]
       },
       {
         "contextLength": 200000,
@@ -3510,6 +3556,17 @@
       },
       {
         "contextLength": 1000000,
+        "id": "claude-opus-5-6",
+        "maxOutputTokens": 128000,
+        "name": "Claude Opus 5.6",
+        "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
+        "supportsReasoning": true,
+        "supportsVision": true,
+        "supportsXHighEffort": true,
+        "unsupportedParams": ["temperature", "top_p", "top_k"]
+      },
+      {
+        "contextLength": 1000000,
         "id": "claude-opus-4-8",
         "maxOutputTokens": 128000,
         "name": "Claude Opus 4.8",
@@ -3556,6 +3613,17 @@
         "id": "claude-sonnet-5-5",
         "maxOutputTokens": 128000,
         "name": "Claude Sonnet 5.5",
+        "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
+        "supportsReasoning": true,
+        "supportsVision": true,
+        "supportsXHighEffort": true,
+        "unsupportedParams": ["temperature", "top_p", "top_k"]
+      },
+      {
+        "contextLength": 1000000,
+        "id": "claude-sonnet-5-6",
+        "maxOutputTokens": 128000,
+        "name": "Claude Sonnet 5.6",
         "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
         "supportsReasoning": true,
         "supportsVision": true,
@@ -18725,220 +18793,196 @@
     "id": "lmarena",
     "models": [
       {
-        "id": "amazon.nova-pro-v1:0",
-        "name": "amazon.nova-pro-v1:0",
-        "supportsVision": true
+        "id": "claude-fable-5.2-high",
+        "name": "claude-fable-5.2-high",
+        "requiresProviderPrefix": true,
+        "supportsVision": false
       },
       {
-        "id": "claude-haiku-4-5-20251001",
-        "name": "claude-haiku-4-5-20251001"
+        "id": "claude-haiku-5.5-high",
+        "name": "claude-haiku-5.5-high",
+        "requiresProviderPrefix": true,
+        "supportsVision": false
       },
       {
-        "id": "claude-sonnet-5",
-        "name": "claude-sonnet-5-high",
-        "supportsVision": true
+        "id": "claude-opus-5.5-high",
+        "name": "claude-opus-5.5-high",
+        "requiresProviderPrefix": true,
+        "supportsVision": false
       },
       {
-        "id": "deepseek-v4-pro-thinking",
-        "name": "deepseek-v4-pro-thinking"
+        "id": "claude-sonnet-5-5-high",
+        "name": "claude-sonnet-5-5-high",
+        "requiresProviderPrefix": true,
+        "supportsVision": false
       },
       {
-        "id": "dola-seed-2.0-preview-vision",
-        "name": "dola-seed-2.0-preview-vision",
-        "supportsVision": true
+        "id": "deepseek-v4.1-flash-high",
+        "name": "deepseek-v4.1-flash-high",
+        "requiresProviderPrefix": true,
+        "supportsVision": false
       },
       {
-        "id": "ernie-5.0-preview-1220",
-        "name": "ernie-5.0-preview-1220",
-        "supportsVision": true
+        "id": "deepseek-v4.1-flash-max",
+        "name": "deepseek-v4.1-flash-max",
+        "requiresProviderPrefix": true,
+        "supportsVision": false
       },
       {
-        "id": "gemini-3.1-flash-lite",
-        "name": "gemini-3.1-flash-lite",
-        "supportsVision": true
+        "id": "ergo-1.0",
+        "name": "ergo-1.0",
+        "requiresProviderPrefix": true,
+        "supportsVision": false
       },
       {
-        "id": "gemini-3.1-pro-preview",
-        "name": "gemini-3.1-pro-preview",
-        "supportsVision": true
+        "id": "gemini-3.8-flash-high",
+        "name": "gemini-3.8-flash-high",
+        "requiresProviderPrefix": true,
+        "supportsVision": false
       },
       {
-        "id": "gemini-3.6-flash",
-        "name": "gemini-3.6-flash",
-        "supportsVision": true
+        "id": "gemini-4-carbon-high",
+        "name": "gemini-4-carbon-high",
+        "requiresProviderPrefix": true,
+        "supportsVision": false
       },
       {
-        "id": "significant-otter",
-        "name": "gemma-4-26b-a4b",
-        "supportsVision": true
+        "id": "gemini-4-hydrogen-high",
+        "name": "gemini-4-hydrogen-high",
+        "requiresProviderPrefix": true,
+        "supportsVision": false
       },
       {
-        "id": "pteronura",
-        "name": "gemma-4-31b",
-        "supportsVision": true
+        "id": "gemini-4-neon-high",
+        "name": "gemini-4-neon-high",
+        "requiresProviderPrefix": true,
+        "supportsVision": false
       },
       {
-        "id": "glm-5.1",
-        "name": "glm-5.2 (max)"
+        "id": "gpt-6-luna-max",
+        "name": "gpt-6-luna-max",
+        "requiresProviderPrefix": true,
+        "supportsVision": false
       },
       {
-        "id": "glm-5v-turbo",
-        "name": "glm-5v-turbo",
-        "supportsVision": true
+        "id": "gpt-6.1-terra-low",
+        "name": "gpt-6.1-terra-low",
+        "requiresProviderPrefix": true,
+        "supportsVision": false
       },
       {
-        "id": "gpt-oss-120b",
-        "name": "gpt-oss-120b"
+        "id": "gpt-6.1-terra-max",
+        "name": "gpt-6.1-terra-max",
+        "requiresProviderPrefix": true,
+        "supportsVision": false
       },
       {
-        "id": "gpt-5.2-high",
-        "name": "gpt-5.2-high",
-        "supportsVision": true
+        "id": "gpt-6.2-astra-max",
+        "name": "gpt-6.2-astra-max",
+        "requiresProviderPrefix": true,
+        "supportsVision": false
       },
       {
-        "id": "gpt-5.4-mini-high",
-        "name": "gpt-5.4-mini-high",
-        "supportsVision": true
+        "id": "gpt-6.2-sol-max",
+        "name": "gpt-6.2-sol-max",
+        "requiresProviderPrefix": true,
+        "supportsVision": false
       },
       {
-        "id": "gpt-5.4-nano-high",
-        "name": "gpt-5.4-nano-high",
-        "supportsVision": true
+        "id": "gpt-6.3-astra-medium",
+        "name": "gpt-6.3-astra-medium",
+        "requiresProviderPrefix": true,
+        "supportsVision": false
       },
       {
-        "id": "gpt-5.5-instant",
-        "name": "gpt-5.5-instant",
-        "supportsVision": true
+        "id": "grok-4.6",
+        "name": "grok-4.6-medium",
+        "requiresProviderPrefix": true,
+        "supportsVision": false
       },
       {
-        "id": "grok-4.3/text",
-        "name": "grok-4.5",
-        "supportsVision": true
+        "id": "grok-4.7-xhigh",
+        "name": "grok-4.7-xhigh",
+        "requiresProviderPrefix": true,
+        "supportsVision": false
       },
       {
-        "id": "hunyuan-vision-1.5-thinking",
-        "name": "hunyuan-vision-1.5-thinking",
-        "supportsVision": true
+        "id": "hy4",
+        "name": "hy4",
+        "requiresProviderPrefix": true,
+        "supportsVision": false
       },
       {
-        "id": "hy3",
-        "name": "hy3"
+        "id": "hy4-flash",
+        "name": "hy4-flash",
+        "requiresProviderPrefix": true,
+        "supportsVision": false
       },
       {
-        "id": "kimi-k2.6",
-        "name": "kimi-k2.6",
-        "supportsVision": true
+        "id": "kimi-k3",
+        "name": "kimi-k3",
+        "requiresProviderPrefix": true,
+        "supportsVision": false
       },
       {
-        "id": "ling-2.5-1t",
-        "name": "ling-2.5-1t"
+        "id": "kimi-k3.1-pro-max",
+        "name": "kimi-k3.1-pro-max",
+        "requiresProviderPrefix": true,
+        "supportsVision": false
       },
       {
-        "id": "longcat-2.0",
-        "name": "longcat-2.0"
+        "id": "Max",
+        "name": "Max",
+        "requiresProviderPrefix": true,
+        "supportsVision": false
       },
       {
-        "id": "mercury-2",
-        "name": "mercury-2"
+        "id": "mimo-v2.6-flash",
+        "name": "mimo-v2.6-flash",
+        "requiresProviderPrefix": true,
+        "supportsVision": false
       },
       {
-        "id": "mimo-v2.5",
-        "name": "mimo-v2.5",
-        "supportsVision": true
-      },
-      {
-        "id": "mimo-v2.5-pro",
-        "name": "mimo-v2.5-pro"
+        "id": "mimo-v2.6-pro",
+        "name": "mimo-v2.6-pro",
+        "requiresProviderPrefix": true,
+        "supportsVision": false
       },
       {
         "id": "minimax-m3",
         "name": "minimax-m3",
-        "supportsVision": true
+        "requiresProviderPrefix": true,
+        "supportsVision": false
       },
       {
-        "id": "mistral-large-3",
-        "name": "mistral-large-3",
-        "supportsVision": true
+        "id": "MiniMax-M4",
+        "name": "MiniMax-M4",
+        "requiresProviderPrefix": true,
+        "supportsVision": false
       },
       {
-        "id": "mistral-medium-3.5",
-        "name": "mistral-medium-3.5",
-        "supportsVision": true
+        "id": "mistral-large-4-high",
+        "name": "mistral-large-4-high",
+        "requiresProviderPrefix": true,
+        "supportsVision": false
       },
       {
-        "id": "mistral-small-2603",
-        "name": "mistral-small-2603"
+        "id": "muse-ember-max",
+        "name": "muse-ember-max",
+        "requiresProviderPrefix": true,
+        "supportsVision": false
       },
       {
-        "id": "nova-2-lite",
-        "name": "nova-2-lite"
+        "id": "muse-spark-1.3-xhigh",
+        "name": "muse-spark-1.3-xhigh",
+        "requiresProviderPrefix": true,
+        "supportsVision": false
       },
       {
-        "id": "nvidia-nemotron-3-nano-30b-a3b-bf16",
-        "name": "nvidia-nemotron-3-nano-30b-a3b-bf16"
-      },
-      {
-        "id": "march26-chatbot1-public",
-        "name": "nvidia-nemotron-3-super-120b-a12b"
-      },
-      {
-        "id": "may26-chatbot4-public",
-        "name": "nvidia-nemotron-3-ultra-550b-a55b-nvfp4"
-      },
-      {
-        "id": "o3-2025-04-16",
-        "name": "o3-2025-04-16",
-        "supportsVision": true
-      },
-      {
-        "id": "qwen3.5-397b-a17b",
-        "name": "qwen3.5-397b-a17b",
-        "supportsVision": true
-      },
-      {
-        "id": "qwen3.7-max",
-        "name": "qwen3.7-max"
-      },
-      {
-        "id": "qwen3.7-plus",
-        "name": "qwen3.7-plus",
-        "supportsVision": true
-      },
-      {
-        "id": "ring-2.5-1t",
-        "name": "ring-2.5-1t"
-      },
-      {
-        "id": "step-3.5-flash",
-        "name": "step-3.5-flash"
-      },
-      {
-        "id": "trinity-large-thinking",
-        "name": "trinity-large-thinking"
-      },
-      {
-        "id": "claude-sonnet-5-search",
-        "name": "claude-sonnet-5-search"
-      },
-      {
-        "id": "gemini-2.5-pro-grounding",
-        "name": "gemini-2.5-pro-grounding"
-      },
-      {
-        "id": "gemini-3-flash-grounding",
-        "name": "gemini-3-flash-grounding"
-      },
-      {
-        "id": "gpt-5.2-search",
-        "name": "gpt-5.2-search"
-      },
-      {
-        "id": "grok-4.3/search",
-        "name": "grok-4.3"
-      },
-      {
-        "id": "o3-search",
-        "name": "o3-search"
+        "id": "muse-wonder-max",
+        "name": "muse-wonder-max",
+        "requiresProviderPrefix": true,
+        "supportsVision": false
       }
     ]
   },
@@ -26452,6 +26496,11 @@
         "targetFormat": "claude"
       },
       {
+        "id": "claude-opus-5-6",
+        "name": "Claude Opus 5.6 (Vertex)",
+        "targetFormat": "claude"
+      },
+      {
         "id": "claude-opus-5",
         "name": "Claude Opus 5 (Vertex)",
         "targetFormat": "claude"
@@ -26464,6 +26513,11 @@
       {
         "id": "claude-sonnet-5-5",
         "name": "Claude Sonnet 5.5 (Vertex)",
+        "targetFormat": "claude"
+      },
+      {
+        "id": "claude-sonnet-5-6",
+        "name": "Claude Sonnet 5.6 (Vertex)",
         "targetFormat": "claude"
       },
       {
@@ -26590,6 +26644,11 @@
         "targetFormat": "claude"
       },
       {
+        "id": "claude-opus-5-6",
+        "name": "Claude Opus 5.6",
+        "targetFormat": "claude"
+      },
+      {
         "id": "claude-opus-5",
         "name": "Claude Opus 5",
         "targetFormat": "claude"
@@ -26602,6 +26661,11 @@
       {
         "id": "claude-sonnet-5-5",
         "name": "Claude Sonnet 5.5",
+        "targetFormat": "claude"
+      },
+      {
+        "id": "claude-sonnet-5-6",
+        "name": "Claude Sonnet 5.6",
         "targetFormat": "claude"
       },
       {

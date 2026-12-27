@@ -208,40 +208,41 @@ Yote haya yanahitaji usimamizi auth (loopback/JWT, kupitia `requireManagementAut
 
 ## CLI
 
-CLI ya OmniRoute hutoa amri za gharama, matumizi na bei (zilizosajiliwa katika
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)).
+OmniRoute's CLI inafichua gharama, matumizi, na amri za bei (zilizosajiliwa [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ).
 
 ### `omniroute cost`
 
 Ripoti ya gharama iliyojumlishwa kutoka `/api/usage/analytics`.
 
 ```bash
-omniroute cost                          # siku 30 zilizopita, zikipangwa kwa mtoa huduma
-omniroute cost --period 7d              # siku 7 zilizopita
-omniroute cost --group-by model         # panga kwa provider | model | combo | api-key | day
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-Safu wima: kikundi, maombi, tokeni zinazoingia/kutoka, gharama (USD), na % ya jumla. Mstari wa jumla kuu
-huchapishwa mwishoni (hufichwa kwa kutumia `--quiet` au `--output json`).
+Safu wima: kikundi, maombi, tokeni in/out, gharama (USD), na % ya jumla. Mstari mkuu wa jumla huchapishwa mwishoni (kukandamizwa na `--quiet` au `--output json`).
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # muhtasari wa gharama kwa kila mtoa huduma
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Bajeti
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+Endesha `omniroute usage agy` kwenye mashine ambapo unaingia Antigravity CLI. Inapeleka mbele [ripoti ya kiasi asilia](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) kutoka `agy usage`. Zote `--json` na `--output json` zinarudisha jibu asilia JSON. Ripoti ni ya akaunti iliyoingia kwenye CLI hiyo ya ndani. Kwa salio la mkopo ulionunuliwa, fungua [paneli asili `/credits`](https://antigravity.google/docs/cli/commands/credits/). Utumiaji wa mkopo ni kuchagua kuingia. Washa [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) katika mipangilio ya Antigravity CLI kwa akaunti ya kibinafsi inayostahiki ili kutumia mikopo baada ya mgawo wa mpango wako kuisha.
 
 ### `omniroute pricing`
 
@@ -254,8 +255,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show` husoma `GET /api/pricing/defaults`. Ili kuhariri bei za modeli mahususi
-> badala yake, tumia ukurasa wa dashibodi wa **Bei** au `PATCH /api/pricing`.
+> `pricing defaults show` anasoma `GET /api/pricing/defaults`. Ili kuhariri bei za muundo mahususi badala yake, tumia** Kuweka bei** ukurasa wa dashibodi au `PATCH /api/pricing`.
 
 ---
 

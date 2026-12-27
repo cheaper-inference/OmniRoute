@@ -45,6 +45,7 @@ import {
   appendBoundedText,
   buildSyntheticChatChunk,
   hasActiveDeltaValue,
+  carriesStreamContent,
   injectThinkingSignature,
 } from "./streamHelpers.ts";
 import { createSseEventNameTracker } from "./sseEventName.ts";
@@ -79,8 +80,10 @@ import {
   formatTranslatedStreamError,
   prepareTranslatedStreamFailure,
   projectStreamFailureEvent,
+  type ProjectedStreamFailureEvent,
   type StreamFailurePayload,
 } from "./streamErrorFormat.ts";
+import { createBareSseErrorBuffer } from "./bareSseError.ts";
 import { createStreamFailureAborter, clearIdleTimerOnError } from "./streamFailureBoundary.ts";
 import { buildStreamFailureSnapshot } from "./streamFailureSnapshot.ts";
 import { nativeFinishFailure, readPassthroughChatId } from "./streamPassthroughFinish.ts";
@@ -1142,6 +1145,31 @@ export function createSSEStream(options: StreamOptions = {}) {
   let passthroughSawTerminalEvent = false;
   /** Passthrough: the newest `data:` payload was not JSON and no valid payload followed it */
   let passthroughUnparsableDataTail = false;
+  /**
+   * Passthrough: upstream error JSON delivered on lines without the `data:` prefix (#23768).
+   * Both the live loop and the flush/tail buffer feed it, so a mid-stream bare error body
+   * becomes a real stream failure instead of a clean finish with a synthetic stop.
+   */
+  const passthroughBareError = createBareSseErrorBuffer();
+  /**
+   * #23768 — loose lines of the bare-line group the detector is scanning. They join the
+   * event prefix only once the group closes without an error; a detected error drops them,
+   * so the raw upstream error JSON never reaches the client.
+   */
+  const bareErrorHeldLines: string[] = [];
+  /**
+   * #23768 — a detected bare error that is not confirmed yet. More answer content in a later
+   * frame (the gateway carried on) or the frame's own finish chunk clears it; a stream that
+   * ends with it still set fails at flush.
+   */
+  let pendingBareFailure: ProjectedStreamFailureEvent | null = null;
+  /**
+   * #23768 — true while the frame that produced the pending failure is still open: its own
+   * `data:` line follows the bare loose lines, so a terminal payload of that same frame
+   * (the final chunk, a named terminal event) makes the error noise. A terminal payload in
+   * a later frame does not: a failure followed by `response.completed` still fails.
+   */
+  let pendingBareFrameOpen = false;
   /** A success or failure outcome was already recorded; the flush catch must not record a second one */
   let outcomeRecorded = false;
   /** Passthrough: accumulate tool_calls deltas for call log responseBody */
@@ -1928,6 +1956,98 @@ export function createSSEStream(options: StreamOptions = {}) {
     );
   };
 
+  // #23768 — a non-`data:` line group carried an upstream error object (a gateway that
+  // injects pretty-printed JSON mid-stream). The client never saw those lines as a frame,
+  // so emit one sanitized error frame in its protocol and fail the stream with the
+  // projected status. `notifyComplete` also reports the failed completion (`onComplete`),
+  // since no terminal upstream event was seen before this abort.
+  const abortBareUpstreamFailure = (
+    controller: TransformStreamDefaultController<Uint8Array>,
+    projected: ProjectedStreamFailureEvent
+  ) => {
+    const failure = projected.internalFailure;
+    failure.streamSnapshot ??= buildStreamFailureSnapshot(providerPayloadCollector);
+    try {
+      const output = formatTranslatedStreamError(
+        failure,
+        (mode === STREAM_MODE.PASSTHROUGH ? clientResponseFormat : sourceFormat) ?? undefined
+      );
+      reqLogger?.appendConvertedChunk?.(output);
+      forward(controller, encoder.encode(output));
+    } catch (e) {
+      console.debug(`[STREAM] failed to queue the error frame (${model || "unknown"}):`, e);
+    }
+    upstreamErrorForwarded = true;
+    doneSent = true;
+    abortStreamFailure(controller, failure, projected.publicMessage, {
+      notifyComplete: true,
+      ...failureBoundaryOptions(),
+    });
+  };
+
+  /** Remember the held loose lines in the event prefix (the group was not an error). */
+  const rememberHeldBareLines = () => {
+    for (const heldLine of bareErrorHeldLines.splice(0)) {
+      passthroughEventPrefix.remember(heldLine);
+    }
+  };
+
+  /**
+   * #23768 — a bare error group closed, but the gateway may still carry on with valid
+   * content (or the final chunk is the data line of the same frame): hold the projected
+   * failure and drop the raw lines instead of aborting here. `acceptPayload` clears the
+   * hold; the flush tail fails the stream with it when no content followed.
+   */
+  const deferBareUpstreamFailure = (failure: ProjectedStreamFailureEvent) => {
+    bareErrorHeldLines.length = 0;
+    if (pendingBareFailure) return;
+    pendingBareFailure = failure;
+    pendingBareFrameOpen = true;
+    failure.internalFailure.streamSnapshot ??= buildStreamFailureSnapshot(providerPayloadCollector);
+  };
+
+  /**
+   * The bare-error line protocol shared by the live passthrough loop and the flush/tail
+   * processor (#23768). Every line feeds the detector; loose lines are held until the group
+   * closes without an error; a detected error is deferred to the stream end.
+   */
+  const passthroughBareLines = {
+    /** Feed one trimmed line; true when it belongs to a bare error group and must be skipped. */
+    consume(trimmed: string): boolean {
+      const failure = passthroughBareError.push(trimmed);
+      if (!failure) return false;
+      // A group after the upstream's own terminal event is trailing noise (same policy as
+      // the unparsable `data:` tail); its raw lines are dropped as well.
+      if (!passthroughSawTerminalEvent) deferBareUpstreamFailure(failure);
+      else bareErrorHeldLines.length = 0;
+      return true;
+    },
+    /** Hold a loose line until its group closes; dropped while an error is pending. */
+    hold(line: string): void {
+      if (!pendingBareFailure) bareErrorHeldLines.push(line);
+    },
+    releaseHeld: rememberHeldBareLines,
+    /**
+     * A valid parsed payload (not `[DONE]`) arrived after a pending bare error. In the same
+     * frame only its own terminal payload makes the bare lines noise; in a later frame only
+     * more answer content does, with or without a finish reason. A usage chunk, an empty
+     * final chunk or a closing event does not clear the failure.
+     */
+    acceptPayload(payload: unknown): void {
+      if (!pendingBareFailure) return;
+      if (pendingBareFrameOpen ? isTerminalStreamPayload(payload) : carriesStreamContent(payload)) {
+        pendingBareFailure = null;
+        pendingBareFrameOpen = false;
+      }
+    },
+    /** A blank line ends the emitted frame (the normalizer emits one after every frame). */
+    closeFrame(): void {
+      pendingBareFrameOpen = false;
+    },
+    hasPending: (): boolean => pendingBareFailure !== null,
+    isOpen: (): boolean => passthroughBareError.isOpen(),
+  };
+
   // Translators (or the passthrough tool-call log) refused to keep more text for this stream.
   const abortRetainedBudget = (controller: TransformStreamDefaultController<Uint8Array>) =>
     abortWithPublicStreamError(controller, RETAINED_BUDGET_EXCEEDED_MESSAGE, "invalid_sse_payload");
@@ -2057,15 +2177,25 @@ export function createSSEStream(options: StreamOptions = {}) {
               continue;
             }
 
+            // #23768 — a bare error JSON group must fail the stream, never reach the
+            // clean-finish path with a synthetic stop. Every non-skipped line feeds the
+            // detector (a blank/`data:`/control line closes the group). A detected error is
+            // deferred, not aborted: more answer content clears the hold (the gateway
+            // carried on), as does the frame's own finish chunk after its loose lines, and
+            // only a stream ending with the hold still set fails (see flush()).
+            if (passthroughBareLines.consume(trimmed)) continue;
+
             // Drop whole keepalive event blocks — strict OpenAI-compatible SDKs
             // try to JSON.parse empty keepalive payloads and crash.
             if (/^event:\s*keepalive\b/i.test(trimmed)) {
+              rememberHeldBareLines();
               skipPassthroughEvent = true;
               clearPendingPassthroughEvent();
               continue;
             }
 
             if (/^event:/i.test(trimmed)) {
+              rememberHeldBareLines();
               const eventType = trimmed.replace(/^event:\s*/i, "");
               if (
                 shouldInjectClaudeEmptyResponseBeforeCurrentEvent(claudeEmptyResponseLifecycle, {
@@ -2081,11 +2211,22 @@ export function createSSEStream(options: StreamOptions = {}) {
             }
 
             if (/^(?::|id:|retry:)/i.test(trimmed)) {
+              rememberHeldBareLines();
               passthroughEventPrefix.remember(line);
               continue;
             }
 
             if (!trimmed) {
+              passthroughBareLines.closeFrame();
+              // A blank line inside an open `"error"` value does not end the frame yet.
+              if (passthroughBareError.isOpen()) continue;
+              rememberHeldBareLines();
+              // The bare error group had no data line in its frame: drop any `event:` line
+              // the frame carried instead of flushing it as an event with no payload.
+              if (pendingBareFailure) {
+                clearPendingPassthroughEvent();
+                continue;
+              }
               const pendingOutput = passthroughEventPrefix.flush();
               if (pendingOutput) {
                 reqLogger?.appendConvertedChunk?.(pendingOutput);
@@ -2096,9 +2237,10 @@ export function createSSEStream(options: StreamOptions = {}) {
             }
 
             if (!trimmed.startsWith("data:")) {
-              passthroughEventPrefix.remember(line);
+              passthroughBareLines.hold(line);
               continue;
             }
+            rememberHeldBareLines();
 
             const parsedPassthroughData = trimmed.startsWith("data:")
               ? parseSSEDataPayload(trimmed.slice(5), {
@@ -2125,6 +2267,20 @@ export function createSSEStream(options: StreamOptions = {}) {
                 passthroughUnparsableDataTail = false;
                 if (isTerminalStreamPayload(providerPayload)) passthroughSawTerminalEvent = true;
                 if ((providerPayload as { done?: unknown }).done === true) {
+                  continue;
+                }
+                // Clears the held failure when the gateway carried on with more content (or
+                // the frame's own finish chunk followed its loose lines): the bare lines
+                // were noise.
+                passthroughBareLines.acceptPayload(providerPayload);
+                // A terminal payload that did not clear the pending bare error is dropped
+                // instead of publishing a success terminal before the error frame that
+                // flush() emits.
+                if (
+                  pendingBareFailure &&
+                  isTerminalStreamPayload(providerPayload) &&
+                  !projectStreamFailureEvent(providerPayload)
+                ) {
                   continue;
                 }
               }
@@ -3238,6 +3394,18 @@ export function createSSEStream(options: StreamOptions = {}) {
             clearPendingRequestFromStream();
             return;
           }
+          // #23768 — a held Claude `message_stop` belongs to a frame that preceded the bare
+          // error. Releasing it would publish a success before the error frame (the hold
+          // exists to prevent exactly that), and it must not clear the pending failure.
+          if (
+            pendingBareFailure &&
+            holdClaudeStop &&
+            multilineSseDataLineNormalizer.hasHeldStop()
+          ) {
+            forwardPendingClaudeText(controller);
+            abortBareUpstreamFailure(controller, pendingBareFailure);
+            return;
+          }
           let normalizedTailLines: string[] = [];
           if (multilineSseDataLineNormalizer.hasPending() || holdClaudeStop) {
             const unterminatedTail = buffer !== "";
@@ -3344,6 +3512,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                 abortStreamFailure(controller, failure, publicMessage, {
                   ...failureBoundaryOptions(),
                 }),
+              bareLines: passthroughBareLines,
             };
 
             for (const line of normalizedTailLines) {
@@ -3364,6 +3533,9 @@ export function createSSEStream(options: StreamOptions = {}) {
               }
               if (!skipPassthroughEvent && isUnparsableDataLine(line.trim())) {
                 // Same policy as the raw tail below: never forward it, report it once.
+                // A `data:` line also closes any bare error group.
+                rememberHeldBareLines();
+                passthroughBareError.push(line.trim());
                 if (!passthroughSawTerminalEvent) passthroughUnparsableDataTail = true;
                 clearPendingPassthroughEvent();
                 continue;
@@ -3374,7 +3546,23 @@ export function createSSEStream(options: StreamOptions = {}) {
               }
             }
             const bufferedLine = buffer.trim();
-            if (skipPassthroughEvent || /^event:\s*keepalive\b/i.test(bufferedLine)) {
+            // A skipped keepalive block (or its body) is never inspected, so it must not
+            // feed the bare-error detector either.
+            const skipBareTail =
+              skipPassthroughEvent || /^event:\s*keepalive\b/i.test(bufferedLine);
+            // #23768 — the error JSON may also be the unterminated tail (the closing `}` of
+            // the error object is the last line of the stream, with no trailing blank line).
+            const bufferedBareFailure =
+              bufferedLine && !skipBareTail ? passthroughBareError.push(bufferedLine) : null;
+            if (bufferedBareFailure) {
+              // Never forward the raw line that closes a bare error group (a single-line
+              // error object or the closing `}` of pretty JSON), even after the upstream's
+              // own terminal event: the group's earlier lines are held out of the prefix,
+              // and forwarding this one would leak the error JSON to the client (#23768).
+              if (!passthroughSawTerminalEvent) deferBareUpstreamFailure(bufferedBareFailure);
+              else bareErrorHeldLines.length = 0;
+              clearPendingPassthroughEvent();
+            } else if (skipBareTail) {
               skipPassthroughEvent = false;
               clearPendingPassthroughEvent();
             } else if (isUnparsableDataLine(bufferedLine)) {
@@ -3382,6 +3570,15 @@ export function createSSEStream(options: StreamOptions = {}) {
               if (!passthroughSawTerminalEvent) passthroughUnparsableDataTail = true;
               clearPendingPassthroughEvent();
             } else if (passthroughCommentary.drops(parseSSELine(bufferedLine))) {
+              clearPendingPassthroughEvent();
+            } else if (
+              pendingBareFailure &&
+              isTerminalStreamPayload(parseSSELine(bufferedLine)) &&
+              !carriesStreamContent(parseSSELine(bufferedLine)) &&
+              !projectStreamFailureEvent(parseSSELine(bufferedLine))
+            ) {
+              // A terminal payload without content does not clear the pending bare error:
+              // drop it instead of publishing a success terminal before the error frame.
               clearPendingPassthroughEvent();
             } else if (buffer) {
               let output = buffer;
@@ -3394,6 +3591,9 @@ export function createSSEStream(options: StreamOptions = {}) {
               if (bufferedPayload) {
                 observeProviderPayload(bufferedPayload);
                 passthroughUnparsableDataTail = false;
+                // More content after a bare error group means the gateway carried on: the
+                // bare lines were noise, so clear the hold.
+                passthroughBareLines.acceptPayload(bufferedPayload);
                 bufferedProjectedFailure = projectStreamFailureEvent(bufferedPayload);
                 if (bufferedProjectedFailure) {
                   bufferedPayload = bufferedProjectedFailure.publicPayload;
@@ -3524,6 +3724,12 @@ export function createSSEStream(options: StreamOptions = {}) {
             }
 
             forwardPendingClaudeText(controller);
+            // #23768 — the bare error group was never followed by valid content (a parsed
+            // payload or the frame's own finish chunk): confirm it as the stream failure.
+            if (pendingBareFailure) {
+              abortBareUpstreamFailure(controller, pendingBareFailure);
+              return;
+            }
             if (shouldAbortClaudeStream()) {
               emitClaudeEmptyStreamErrorAndAbort(controller);
               return;

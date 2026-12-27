@@ -119,9 +119,9 @@ Aplicado a: bloques `system`, todos `messages[].content` y `tools[].description`
 
 Para repetidores Anthropic de terceros que solo aceptan tráfico de "Código Claude real":
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` por defecto
 - La opción por conexión "Habilitar beta de pensamiento redactado" agrega `redact-thinking-2026-02-12` cuando un flujo ascendente compatible CC requiere específicamente flujos de pensamiento redactados
 - La opción "Habilitar visualización de pensamiento resumido" por conexión almacena `providerSpecificData.requestDefaults.summarizeThinking` y agrega `display: "summarized"` a CC Solicitudes de pensamiento compatibles que aún no establecieron un modo de visualización
@@ -148,7 +148,7 @@ Tiras de marcadores SDK de acero inoxidable (`x-stainless-lang`, `x-stainless-pa
 
 Rutas `ANTIGRAVITY_CREDITS=always` (consumidas por `open-sse/executors/antigravity.ts`)** cada** solicite a través de Antigravity AI Credit Overages (créditos Google pagados) en lugar de permitir que la cuota de nivel gratuito de Google controle las cosas. Esto está documentado como una característica, pero es** el informe de infracción de ToS más común que vemos** — varias cuentas Google Ultra han sido prohibidas con `403 / "service disabled for ToS violation" / insufficient_quota` después de ejecutarse durante algunas horas con `=always`.
 
-La aplicación de la ley ascendente está en marcha** lado de Google** , nada que OmniRoute pueda prevenir. El nombre de la var env y los documentos existentes hacen que parezca una perilla segura para activar; no lo es.
+La aplicación de la ley ascendente está en marcha** lado de Google** , nada que OmniRoute pueda prevenir. El nombre de la var env y los documentos existentes hacen que parezca un botón seguro para activar; no lo es.
 
 **Por qué esto genera una detección de abusos más agresiva que el uso exclusivo del nivel gratuito:**
 
@@ -193,6 +193,30 @@ Puntos de contacto:
 - `open-sse/executors/antigravity.ts` — lee `process.env.ANTIGRAVITY_CREDITS`
 - `src/lib/oauth/providers/antigravity.ts` — credencial fontanería
 - Informe original del incidente: Discusión [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### Sidecar Go TLS opcional para el perfil `cli`
+
+El indicador de función `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` ( `false` predeterminado) envía las solicitudes HTTP salientes del perfil de cliente `cli` de los proveedores `antigravity` y `agy` a través de un pequeño asistente de Go, por lo que el protocolo de enlace TLS y el marco HTTP/1.1 provienen de la biblioteca estándar de Go, como lo hacen para el propio Antigravity CLI. Otros perfiles de clientes y otros proveedores nunca lo utilizan. Se envió en #21477 como un transporte opcional (revisión de soporte: #22565) y no cambia las notas de riesgo de cuenta anteriores.
+
+**Entornos compatibles**
+
+- El asistente es un binario separado creado a partir de `open-sse/native/antigravity-go-tls/` con Go 1.22 o posterior, para la plataforma del host de compilación cuando es Linux, macOS o Windows en x64 o arm64. `npm run build` lo construye cuando `go` está en PATH y lo copia en el paquete independiente; sin Go, la compilación registra `Antigravity Go TLS sidecar skipped` y continúa. En una compra de código fuente, `npm run build:native:antigravity-go-tls` lo construye en su lugar.
+- Al inicio, OmniRoute busca `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` en Windows) en la raíz de la aplicación: la raíz del proyecto configurada en `next.config.mjs` o el directorio de `server.js` en la compilación independiente.
+- Las imágenes creadas desde el repositorio `Dockerfile` no contienen el asistente, porque la etapa de compilación no tiene una cadena de herramientas Go. Allí la bandera no tiene ningún efecto.
+
+**Limitaciones conocidas**
+
+- El asistente se inicia solo cuando se inicia el servidor, por lo que es necesario reiniciar para activar la bandera.
+- Si falta el binario, no informa que está listo en 5 segundos o sale más tarde, las solicitudes utilizan la ruta `fetch` estándar. OmniRoute no reinicia el asistente hasta que se reinicia el servidor.
+- Una solicitud también utiliza la ruta `fetch` estándar cuando pasa a través de un proxy de retransmisión o un proxy cuyo esquema no es `http`, `https`, `socks5` o `socks5h`, cuando su cuerpo es una secuencia o `FormData`, o cuando necesita un despachador personalizado o fijación DNS.
+- Una solicitud vuelve a la ruta `fetch` estándar cuando nunca llegó al asistente, o cuando el asistente informa un error que muestra que no se envió nada en sentido ascendente: conexión rechazada, host no encontrado, un certificado TLS rechazado, una configuración de proxy inutilizable o metadatos de solicitud que no puede leer. Una solicitud que la persona que llama canceló, un destino bloqueado por el guardia de salida y una redirección que la solicitud no permite fallan. Después de cualquier otro error, incluidos los tiempos de espera, solo se reintentan las solicitudes `GET`, `HEAD` y `OPTIONS` ; cualquier otra solicitud, como un chat `POST`, falla en lugar de enviarse dos veces.
+- El asistente escucha solo en `127.0.0.1`, en un puerto que asigna OS, y acepta solo solicitudes que llevan el token OmniRoute le pasa al inicio.
+
+Puntos de contacto:
+
+- `open-sse/utils/antigravityGoFetch.ts` — qué solicitudes utilizan el asistente y las reglas alternativas
+- Búsqueda binaria e inicio de `open-sse/utils/antigravityGoTlsStartup.ts` —
+- `scripts/build/build-antigravity-go-tls.mjs` — la compilación opcional
 
 ---
 
@@ -265,14 +289,16 @@ Todos los endpoints MITM requieren autenticación de administración (`requireCl
 
 | Variable            | Por defecto                                   |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(desarmado; ver nota a continuación)_        |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Consumido por `open-sse/executors/base.ts::buildHeaders()` mediante búsqueda dinámica.** Elimínelos cuando los proveedores lancen nuevas versiones CLI** Las cadenas — obsoletas UA comienzan a ser rechazadas como clientes obsoletos.
+
+Kiro construye su identidad en `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId es un hash del identificador de cuenta) y aplica `KIRO_USER_AGENT` en `open-sse/executors/kiro.ts` solo cuando nombra una versión Kiro IDE más reciente que el pin. Para seguir un golpe en el piso de la versión Kiro, configure `KIRO_IDE_VERSION` en su lugar.
 
 ## Interruptores del modo de compatibilidad con CLI (`.env.example`, sección 13)
 

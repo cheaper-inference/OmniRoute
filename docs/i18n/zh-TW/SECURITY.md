@@ -31,12 +31,12 @@
 
 ## LTS支援視窗 (v3.9.x)
 
-3.8.59之後的下一個版本是**3.9.0** ，在`stable/v3`分支上打開長期支撐線（參見[`ROADMAP.md`](ROADMAP.md) → “第3階段— v3.9.0 LTS”）。
+3.8.59之後的下一個版本是**3.9.0** ，在`stable/v3`分支上打開長期支撐線（參見[`ROADMAP.md`](../../../ROADMAP.md) → “第3階段— v3.9.0 LTS”）。
 
 - **`stable/v3`收到什麼：**錯誤修復、安全性修補程式和提供者更新。新功能進入v4通道； LTS線是穩定第一的。 `npm install omniroute` （ `latest` dist-tag）在整個 v4 週期中保留在 v3 上。
-- **窗口持續時間：** `stable/v3`收到**3.9.0 版本削減後 12 個月內的安全修復和關鍵回歸，或 v4.0.0 發佈為`latest` —後 90 天（以較晚者為準）** 。最終的結束日期記錄在 3.9.0 發行說明中以及削減發生時的[`ROADMAP.md`](ROADMAP.md)中。
+- **窗口持續時間：** `stable/v3`收到**3.9.0 版本削減後 12 個月內的安全修復和關鍵回歸，或 v4.0.0 發佈為`latest` —後 90 天（以較晚者為準）** 。最終的結束日期記錄在 3.9.0 發行說明中以及削減發生時的[`ROADMAP.md`](../../../ROADMAP.md)中。
 - **回報LTS行的漏洞：**與其他版本相同的頻道—是私人[GitHub安全建議](https://github.com/cheaper-inference/OmniRoute/security/advisories/new)，絕非公開問題。說出您測試的版本（例如`3.9.2`）；修復了`stable/v3`上的問題並向前移植到 v4。
-- **LTS削減時的安全基線：**測量的掃描器狀態、路由保護和公共憑證證明記錄在[`docs/security/LTS_SECURITY_BASELINE.md`](docs/security/LTS_SECURITY_BASELINE.md) 。
+- **LTS削減時的安全基線：**測量的掃描器狀態、路由保護和公共憑證證明記錄在[`docs/security/LTS_SECURITY_BASELINE.md`](../../security/LTS_SECURITY_BASELINE.md) 。
 
 ---
 
@@ -240,7 +240,7 @@ docker run -d \
 進入 `.next/server/*.js` 的壓縮區塊。啟發式供應鏈掃描器
 經常會將這些區塊與惡意軟體特徵碼進行模式比對。
 
-我們使用的掃描器設定位於儲存庫根目錄的 [`socket.yml`](socket.yml)
+我們使用的掃描器設定位於儲存庫根目錄的 [`socket.yml`](../../../socket.yml)
 （Socket.dev GitHub App 格式 v2——請參閱
 <https://docs.socket.dev/docs/socket-yml>）。它明確排除
 不會隨套件發布的目錄（`tests/`、`_tasks/`、`_references/`、`_ideia/`、

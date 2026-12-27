@@ -24,6 +24,7 @@ import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { useStoreEdition } from "@/shared/hooks/useStoreEdition";
 import { isPublicDisplayBaseUrl, useDisplayBaseUrl } from "@/shared/hooks";
 import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
+import type { SearchProviderCatalogItem } from "@/shared/schemas/searchTools";
 import { useTranslations } from "next-intl";
 import A2ADashboardPage from "./components/A2ADashboard";
 import McpDashboardPage from "./components/MCPDashboard";
@@ -148,6 +149,14 @@ const DEFAULT_TUNNEL_VISIBILITY: EndpointTunnelVisibility = {
   showNgrokTunnel: true,
 };
 
+/**
+ * The catalog lists every web search and page-fetch provider, set up or not. `/v1/search` only
+ * serves the search ones that have a connection or answer without one.
+ */
+function servesWebSearch({ kind, keyless, status }: SearchProviderCatalogItem) {
+  return kind === "search" && (keyless || status !== "missing");
+}
+
 function runEndpointBackgroundTask(taskName: string, task: () => Promise<unknown>) {
   void task().catch((error) => {
     console.log("Error running endpoint background task:", taskName, error);
@@ -179,7 +188,7 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
   const [cloudConfigured, setCloudConfigured] = useState(Boolean(BUILD_TIME_CLOUD_URL));
   const [_mcpStatus, setMcpStatus] = useState<any>(null);
   const [_a2aStatus, setA2aStatus] = useState<any>(null);
-  const [searchProviders, setSearchProviders] = useState<any[]>([]);
+  const [searchProviders, setSearchProviders] = useState<SearchProviderCatalogItem[]>([]);
   const [cloudflaredStatus, setCloudflaredStatus] = useState<CloudflaredTunnelStatus | null>(null);
   const [cloudflaredBusy, setCloudflaredBusy] = useState(false);
   const [cloudflaredNotice, setCloudflaredNotice] = useState<TunnelNotice | null>(null);
@@ -231,7 +240,7 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
       const res = await fetch("/api/search/providers");
       if (res.ok) {
         const data = await res.json();
-        setSearchProviders(data.providers || []);
+        setSearchProviders((data.providers || []).filter(servesWebSearch));
       }
     } catch {
       // Search endpoint may not be available
@@ -396,8 +405,12 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
   }, [allModels]);
 
   const totalEndpointModelCount = useMemo(
-    () => Object.values(endpointData).reduce((acc, models) => acc + models.length, 0),
-    [endpointData]
+    () =>
+      Object.values(endpointData).reduce(
+        (acc, models) => acc + models.length,
+        searchProviders.length
+      ),
+    [endpointData, searchProviders]
   );
 
   const availableEndpointCount = useMemo(() => {

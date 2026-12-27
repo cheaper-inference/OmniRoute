@@ -210,9 +210,9 @@ test("colocate-standalone respects NEXT_DIST_DIR and verifies all required worke
 });
 
 test("the conversation count worker is bundled and verified as a required standalone worker", () => {
-  // conversationCountOffThread.ts starts src/lib/db/conversationCountWorker.js; a worker missing
+  // readQueryOffThread.ts starts src/lib/db/readQueryWorker.js; a worker missing
   // from this list is neither bundled into nor checked in the standalone output.
-  assert.ok(REQUIRED_STANDALONE_WORKERS.includes("src/lib/db/conversationCountWorker.js"));
+  assert.ok(REQUIRED_STANDALONE_WORKERS.includes("src/lib/db/readQueryWorker.js"));
 });
 
 test("resolveStandaloneDir keeps an absolute NEXT_DIST_DIR absolute (matches the build's path.resolve)", () => {

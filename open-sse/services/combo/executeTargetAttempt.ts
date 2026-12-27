@@ -7,6 +7,7 @@
  */
 import { cloneForQuality } from "./preContentTransportFailure.ts";
 import { noteResilienceAction } from "../../utils/resilienceActionsContext.ts";
+import { isNoSameConnectionReplayResponse } from "../../utils/noReplayResponse.ts";
 import {
   checkFallbackError,
   classifyLockoutReason,
@@ -21,6 +22,7 @@ import {
   selectLockoutCooldownMs,
 } from "../accountFallback.ts";
 import { isCodexChatgptUnsupportedModelRejection } from "../codexChatgptModelRejections.ts";
+import { isModelRefused400 } from "../modelRefused400.ts";
 import { errorResponse, isContentPolicyRefusalComboStopEnabled } from "../../utils/error.ts";
 import { recordComboFailure, clearComboFailureTracking } from "./failureTracker.ts";
 import { isContentPolicyRefusal } from "../../utils/contentPolicyError.ts";
@@ -73,14 +75,16 @@ import {
   isLocalProcessPressureResponse,
   toRecordedTarget,
   resolveDelayMs,
-  isModelScoped400,
   isContextOverflowFailure,
   requestScopedReplayKey,
   clampDeadlineFailureBudget,
   isReadinessDeadlineFailure,
 } from "./comboPredicates.ts";
 import { isInstanceDraining as isDraining } from "../../utils/drainStatus.ts";
-import { applyComboTargetExhaustion } from "./targetExhaustion.ts";
+import {
+  applyComboTargetExhaustion,
+  markChatGPTSubscriptionSharingQuotaExhaustion,
+} from "./targetExhaustion.ts";
 import { buildBudgetExhaustedResponse } from "./budgetExhaustion.ts";
 import { advanceNativeCodexTurnGeneration, pinNativeCodexTurn } from "./nativeCodexTurnPin.ts";
 import { recordComboDecision } from "./decisionTrace.ts";
@@ -107,7 +111,7 @@ import { resolveRetryCooldownWait, waitForAuthorizedRetry } from "./authorizedRe
 import { recordLkgpPin } from "./recordLkgpPin.ts";
 import {
   extractEstimatedInputTokensFromOverflowText,
-  handlePreContentStreamRetry,
+  handlePreContentStreamRetryUnlessQuota,
   hasRemainingTargetWithLargerContext,
   isProviderSafetyStreamFailure,
   qualityValidationFailure,
@@ -489,6 +493,20 @@ export async function executeTargetAttempt(
         // Fix #1707: Set terminal state so the fallback doesn't emit
         // misleading ALL_ACCOUNTS_INACTIVE when the real issue is quality.
         const qualityFailure = classifyQualityFailure(quality);
+        // #23854: a ChatGPT Subscription Sharing quota error frame in a 200
+        // stream is a connection-scoped account refusal, not a model-quality
+        // failure: skip remaining same-connection legs and do not model-lock it.
+        const chatGptQuotaFailure = markChatGPTSubscriptionSharingQuotaExhaustion(
+          { provider, connectionId: effectiveConnectionId || target.connectionId },
+          {
+            status: quality.upstreamFailure?.status ?? qualityFailure.status,
+            errorText: quality.upstreamFailure?.message ?? quality.reason ?? "",
+            structuredError: quality.upstreamFailure,
+            sets: state,
+            log: deps.log,
+            tag: "COMBO",
+          }
+        );
         state.lastError = `Upstream response failed quality validation: ${quality.reason}`;
         state.lastStatus = qualityFailure.status;
         // #10314: record quality failures as a FIRST-CLASS per-target outcome
@@ -508,6 +526,7 @@ export async function executeTargetAttempt(
           provider &&
           rawModel &&
           !qualityFailure.requestScoped &&
+          !chatGptQuotaFailure &&
           !(emptyStreamSiblingRecovery && quality.upstreamFailure?.emptyContent)
         ) {
           const mlSettings = resolveModelLockoutSettings(deps.settings);
@@ -540,7 +559,15 @@ export async function executeTargetAttempt(
         // #17049: an in-stream provider safety stop is terminal — no same-target retry,
         // family sibling, or next target may replace it.
         if (isProviderSafetyStreamFailure(quality)) return qualityValidationFailure(quality);
-        if (handlePreContentStreamRetry(quality, retry, deps, modelStr)) {
+        if (
+          handlePreContentStreamRetryUnlessQuota(
+            quality,
+            retry,
+            deps,
+            modelStr,
+            chatGptQuotaFailure
+          )
+        ) {
           if (emptyStreamSiblingRecovery && quality.upstreamFailure?.emptyContent) {
             emptyTurnConnectionId = effectiveConnectionId || null;
           }
@@ -554,16 +581,17 @@ export async function executeTargetAttempt(
           return qualityValidationFailure(quality);
         familyTried.add(modelStr);
         // No quality-family hop for the bounded cached-quota recovery attempt.
-        const familyNext = targetForAttempt.ignoreCachedQuotaExhaustion
-          ? null
-          : await getNextComboFamilyFallback({
-              model: modelStr,
-              tried: familyTried,
-              provider,
-              connectionId: effectiveConnectionId,
-              headers: deps.requestHeaders,
-              requestScoped: quality.upstreamFailure?.requestScoped,
-            });
+        const familyNext =
+          chatGptQuotaFailure || targetForAttempt.ignoreCachedQuotaExhaustion
+            ? null
+            : await getNextComboFamilyFallback({
+                model: modelStr,
+                tried: familyTried,
+                provider,
+                connectionId: effectiveConnectionId,
+                headers: deps.requestHeaders,
+                requestScoped: quality.upstreamFailure?.requestScoped,
+              });
         if (familyNext && familyNext !== modelStr) {
           deps.log.info("COMBO", `Quality fail ${modelStr} -> family sibling ${familyNext}`);
           modelStr = familyNext;
@@ -1187,7 +1215,7 @@ export async function executeTargetAttempt(
       // that reaches the combo means no other account did, and Codex can return it between
       // successful calls on the same account, so a lock here would answer later requests locally.
     } else if (
-      // A model-scoped 400 ("The requested model is not supported" / "not
+      // A 400 that refuses the model ("The requested model is not supported" / "not
       // available for integrator") is permanent for THIS connection — the
       // account/integration will not gain support for the model mid-session.
       // Combo still advances to the next target immediately (unchanged,
@@ -1201,14 +1229,14 @@ export async function executeTargetAttempt(
       // only turn every later request into a local refusal for the whole hour, even after
       // the upstream serves the model again. Lock only when another target can take over.
       result.status === 400 &&
-      isModelScoped400(errorText) &&
+      isModelRefused400(errorText, rawModel) &&
       provider &&
       rawModel &&
       state.orderedTargets.length > 1 &&
       // #20266: once every codex account learned the exact-model rejection, the account loop
       // answers with credentialCooldownResponse()'s synthesized
       // `400 {"error":{...,"code":"model_not_supported"}}` ("The requested model is not
-      // supported."). That text matches isModelScoped400(), so without this guard we would
+      // supported."). That text matches isModelRefused400(), so without this guard we would
       // re-read our own summary as upstream evidence and take the whole `codex` quota family
       // down for an hour — the exact trap the codex branch above removes. The structured code
       // is only ever produced by credentialCooldownResponse() (codexChatgptRejectionFlag /
@@ -1291,9 +1319,14 @@ export async function executeTargetAttempt(
 
     // Check if this is a transient error worth retrying on same model.
     // A token-limit 429 is terminal for the client — never retry it.
+    if (isNoSameConnectionReplayResponse(result)) state.failoverOnlyFailureSeen = true;
     const isTransient =
       !isStreamReadinessFailure &&
       !isTokenLimitBreach &&
+      // A custom node that gave no usable answer already had its connection excluded by the
+      // account loop (#23766): retrying the same target would dial that connection again, so
+      // move straight to the next key/target instead.
+      !isNoSameConnectionReplayResponse(result) &&
       (!scopedFailure || isAccountSemaphoreCapacityFailure(structuredError)) &&
       [408, 429, 500, 502, 503, 504].includes(result.status);
     // failoverBeforeRetry means what it says: prefer the next sibling

@@ -31,12 +31,12 @@ Kui avastate rakenduses OmniRoute turvaauku, teavitage sellest vastutustundlikul
 
 ## LTS tugiaken (v3.9.x)
 
-Pärast 3.8.59 on järgmine versioon** 3.9.0** , mis avab `stable/v3` harul pikaajalise tugiliini (vt [`ROADMAP.md`](ROADMAP.md) → "Phase 3 — v3.9.0 LTS").
+Pärast 3.8.59 on järgmine versioon** 3.9.0** , mis avab `stable/v3` harul pikaajalise tugiliini (vt [`ROADMAP.md`](../../../ROADMAP.md) → "Phase 3 — v3.9.0 LTS").
 
 - **Mida `stable/v3` saab:** veaparandused, turvapaigad ja teenusepakkuja värskendused. Uued funktsioonid lähevad v4 kanalile; LTS rida on stabiilsuse esikohal. `npm install omniroute` ( `latest` dist-silt) jääb versioonile v3 kogu v4 tsükli vältel.
-- **Akna kestus:** `stable/v3` saab** turvaparandused ja kriitilised regressioonid 12 kuu jooksul pärast versiooni 3.9.0 lõikamist või kuni 90 päeva pärast v4.0.0 avaldamist `latest` — olenevalt sellest, kumb on hilisem** . Saadud lõppkuupäev salvestatakse versiooni 3.9.0 väljalaskemärkustesse ja [`ROADMAP.md`](ROADMAP.md), kui lõikamine toimub.
+- **Akna kestus:** `stable/v3` saab** turvaparandused ja kriitilised regressioonid 12 kuu jooksul pärast versiooni 3.9.0 lõikamist või kuni 90 päeva pärast v4.0.0 avaldamist `latest` — olenevalt sellest, kumb on hilisem** . Saadud lõppkuupäev salvestatakse versiooni 3.9.0 väljalaskemärkustesse ja [`ROADMAP.md`](../../../ROADMAP.md), kui lõikamine toimub.
 - **LTS rea haavatavusest teatamine:** sama kanal mis iga teine versioon — privaatne [GitHub turvanõuanne](https://github.com/cheaper-inference/OmniRoute/security/advisories/new), mitte kunagi avalik probleem. Öelge, millist versiooni testisite (näiteks `3.9.2`); parandused maanduvad `stable/v3` ja on edasiportitud versioonile v4.
-- **Turvalisuse lähtejoon LTS lõikes:** mõõdetud skanneri olek, marsruudivalve ja avaliku volikirja tõendid salvestatakse [`docs/security/LTS_SECURITY_BASELINE.md`](docs/security/LTS_SECURITY_BASELINE.md).
+- **Turvalisuse lähtejoon LTS lõikes:** mõõdetud skanneri olek, marsruudivalve ja avaliku volikirja tõendid salvestatakse [`docs/security/LTS_SECURITY_BASELINE.md`](../../security/LTS_SECURITY_BASELINE.md).
 
 ---
 
@@ -241,7 +241,7 @@ minimeeritud `.next/server/*.js`-i tükkidesse. Heuristilised tarneahela skanner
 võrdlevad neid tükke sageli mustripõhiselt pahavara signatuuridega.
 
 Meie kasutatav skanneri konfiguratsioon asub hoidla juurkaustas failis
-[`socket.yml`](socket.yml) (Socket.dev-i GitHub Appi vorming v2 — vt
+[`socket.yml`](../../../socket.yml) (Socket.dev-i GitHub Appi vorming v2 — vt
 <https://docs.socket.dev/docs/socket-yml>). See välistab selgesõnaliselt
 mittetarnitavad kataloogid (`tests/`, `_tasks/`, `_references/`, `_ideia/`,
 `_mono_repo/`, `docs/` jne), et skanner annaks teada ainult kooditeedest, mis

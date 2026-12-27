@@ -5,7 +5,7 @@
 // Objetivo: detectar supply-chain poisoning no package-lock.json antes que código
 // malicioso entre no repo. Verifica:
 //   --validate-https       → toda URL "resolved" deve usar HTTPS (bloqueia http://)
-//   --validate-integrity   → todo pacote deve ter hash de integridade sha512
+//   --validate-integrity-strict → todo pacote do registry deve ter hash sha512 completo
 //   --allowed-hosts npm    → apenas registry.npmjs.org é host permitido
 //   npm ls --workspaces    → entradas do lockfile satisfazem cada workspace
 //
@@ -21,14 +21,23 @@ import path from "node:path";
 import fs from "node:fs";
 
 import { isMainModule } from "../lib/is-main-module.mjs";
+import { AUDIT_SCOPES } from "../quality/audit-dependencies.mjs";
 
 const ROOT = process.cwd();
+
+/**
+ * Every lockfile the policy applies to: the root and each sub-package that installs from
+ * its own lock (#21014). Shares its scopes with `audit:deps`, and the unit test fails when
+ * a tracked package-lock.json is missing from the list.
+ */
+export const LOCKFILES = AUDIT_SCOPES.map((scope) => path.posix.join(scope, "package-lock.json"));
 
 /**
  * Returns the canonical lockfile-lint configuration used by this gate.
  * Exporting this object makes the policy auditable and unit-testable without
  * spawning a child process.
  *
+ * @param {string} [lockfile] path relative to the repository root
  * @returns {{
  *   lockfilePath: string,
  *   type: string,
@@ -37,9 +46,9 @@ const ROOT = process.cwd();
  *   allowedHosts: string[],
  * }}
  */
-export function getLockfileLintConfig() {
+export function getLockfileLintConfig(lockfile = "package-lock.json") {
   return {
-    lockfilePath: path.join(ROOT, "package-lock.json"),
+    lockfilePath: path.join(ROOT, lockfile),
     type: "npm",
     validateHttps: true,
     validateIntegrity: true,
@@ -61,11 +70,36 @@ export function getLockfileLintConfig() {
 export function buildLockfileLintArgs(cfg) {
   const args = ["--path", cfg.lockfilePath, "--type", cfg.type];
   if (cfg.validateHttps) args.push("--validate-https");
-  if (cfg.validateIntegrity) args.push("--validate-integrity");
+  if (cfg.validateIntegrity) args.push("--validate-integrity-strict");
   if (cfg.allowedHosts.length) {
     args.push("--allowed-hosts", ...cfg.allowedHosts);
   }
   return args;
+}
+
+/**
+ * Runs lockfile-lint on each lockfile. A failure does not stop the loop, so one run
+ * reports every lockfile that breaks the policy.
+ *
+ * @param {{ bin: string, execFile?: typeof execFileSync }} options
+ * @returns {{ lockfile: string, ok: boolean, output: string }[]}
+ */
+export function lintLockfiles({ bin, execFile = execFileSync }) {
+  return LOCKFILES.map((lockfile) => {
+    const args = buildLockfileLintArgs(getLockfileLintConfig(lockfile));
+    try {
+      const output = execFile(bin, args, {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"],
+      }).trim();
+      // lockfile-lint reads --path as a glob and exits 0 in silence when nothing matches.
+      if (!output) return { lockfile, ok: false, output: "lockfile-lint matched no file" };
+      return { lockfile, ok: true, output };
+    } catch (err) {
+      const output = [err.stdout, err.stderr].filter(Boolean).join("\n").trim();
+      return { lockfile, ok: false, output: output || err.message };
+    }
+  });
 }
 
 /**
@@ -130,12 +164,11 @@ export function runWorkspaceDependencyCheck(options = {}) {
 }
 
 function main() {
-  const cfg = getLockfileLintConfig();
-
-  if (!fs.existsSync(cfg.lockfilePath)) {
+  const missing = LOCKFILES.filter((lockfile) => !fs.existsSync(path.join(ROOT, lockfile)));
+  if (missing.length) {
     console.error(
-      `[check-lockfile] FAIL — lockfile not found: ${cfg.lockfilePath}\n` +
-        "  → Run `npm install` to generate package-lock.json"
+      `[check-lockfile] FAIL — lockfile not found: ${missing.join(", ")}\n` +
+        "  → Run `npm install` in that package to generate package-lock.json"
     );
     process.exit(1);
   }
@@ -149,18 +182,13 @@ function main() {
     process.exit(1);
   }
 
-  const args = buildLockfileLintArgs(cfg);
-
-  try {
-    const output = execFileSync(bin, args, { encoding: "utf8" });
+  const results = lintLockfiles({ bin });
+  for (const { lockfile, ok, output } of results) {
     // lockfile-lint outputs a green ✔ message on success
-    console.log("[check-lockfile] OK —", output.trim());
-  } catch (err) {
-    const stdout = err.stdout ?? "";
-    const stderr = err.stderr ?? "";
-    console.error("[check-lockfile] FAIL — lockfile-lint found policy violations:");
-    if (stdout) console.error(stdout);
-    if (stderr) console.error(stderr);
+    if (ok) console.log(`[check-lockfile] OK — ${lockfile}: ${output}`);
+    else console.error(`[check-lockfile] FAIL — ${lockfile}: policy violations:\n${output}`);
+  }
+  if (results.some((result) => !result.ok)) {
     console.error(
       "\n  Possible causes:\n" +
         "  • A package was resolved from a non-HTTPS URL (http:// poisoning attempt)\n" +

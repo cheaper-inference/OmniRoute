@@ -1,4 +1,5 @@
 import { getDbInstance } from "../db/core";
+import { resolveCallLogRetentionDays } from "./callLogRetention";
 
 export const RESOLVED_ACCOUNT_SQL =
   "COALESCE(NULLIF(pc.name, ''), NULLIF(pc.email, ''), cl.account)";
@@ -136,12 +137,14 @@ export type CallLogTotals = {
   averageTtftMs: number | null;
   buyerCostMicro: number;
   buyerCostCount: number;
+  /** Days a request stays in `call_logs`; usage and cost totals elsewhere can go further back. */
+  retentionDays: number;
 };
 
 /** Aggregate persisted summaries across the same filter as the page query. */
 export function getCallLogTotals(filter: CallLogFilter): CallLogTotals {
   const { where, params } = buildCallLogFilterSql(filter);
-  return getDbInstance()
+  const totals = getDbInstance()
     .prepare(
       `SELECT COUNT(*) AS count,
         TOTAL(cl.tokens_in) AS inputTokens,
@@ -157,5 +160,6 @@ export function getCallLogTotals(filter: CallLogFilter): CallLogTotals {
       ${filter.account || filter.search ? CALL_LOG_ACCOUNT_JOIN : ""}
       ${where}`
     )
-    .get(params) as CallLogTotals;
+    .get(params) as Omit<CallLogTotals, "retentionDays">;
+  return { ...totals, retentionDays: resolveCallLogRetentionDays() };
 }

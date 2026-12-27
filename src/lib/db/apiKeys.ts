@@ -13,7 +13,7 @@ import { getDbInstance } from "./core";
 import { backupDbFile } from "./backup";
 import { registerDbStateResetter } from "./stateReset";
 import { invalidateReasoningRoutingRuleCache } from "./reasoningRoutingRules";
-import { getKeyGroupsForApiKey, checkKeyModelAccess } from "./apiKeyGroups";
+import { getKeyGroupsForApiKey, checkKeyModelAccess, keyHasGroupModelRules } from "./apiKeyGroups";
 import { deleteOverridesForKey } from "./budgetRules";
 import { sqliteBudgetCounterStore } from "./budgetCounters";
 import { ensureApiKeyFallbackColumns } from "./apiKeyColumnFallbacks";
@@ -955,6 +955,16 @@ export async function regenerateApiKey(id: string) {
   return { id, key: newKey };
 }
 
+/** The status a key has now, so an update can tell a real change from a value sent back as it was. */
+function readKeyStatus(db: ApiKeysDbLike, id: string) {
+  const row = db
+    .prepare<{ is_active: unknown; is_banned: unknown }>(
+      "SELECT is_active, is_banned FROM api_keys WHERE id = ?"
+    )
+    .get(id);
+  return { isActive: parseIsActive(row?.is_active), isBanned: parseIsBanned(row?.is_banned) };
+}
+
 export async function updateApiKeyPermissions(
   id: string,
   update: string[] | ApiKeyPermissionsUpdate
@@ -1256,6 +1266,7 @@ export async function updateApiKeyPermissions(
   // ever swaps to a backend that allows multiple writers (sqljsAdapter /
   // nodeSqliteAdapter fall-back per v3.8.1 db driver cascade).
   let previousScopes: string[] = [];
+  let previousStatus: ReturnType<typeof readKeyStatus>;
   let changedRows = 0;
   if (scopesUpdate !== undefined) {
     updates.push("scopes = @scopes");
@@ -1285,6 +1296,7 @@ export async function updateApiKeyPermissions(
           ? parseAllowedConnections(prevRow.allowed_connections)
           : normalized.allowedConnections;
       assertExclusiveLeaseKeyPolicy(nextScopes, nextAllowedConnections);
+      previousStatus = readKeyStatus(db, id);
       const upd = db
         .prepare(`UPDATE api_keys SET ${updates.join(", ")} WHERE id = @id`)
         .run(params);
@@ -1312,6 +1324,7 @@ export async function updateApiKeyPermissions(
         return false;
       }
       assertExclusiveLeaseKeyPolicy(parseStringList(row.scopes), normalized.allowedConnections);
+      previousStatus = readKeyStatus(db, id);
       const upd = db
         .prepare(`UPDATE api_keys SET ${updates.join(", ")} WHERE id = @id`)
         .run(params);
@@ -1326,6 +1339,7 @@ export async function updateApiKeyPermissions(
       throw err;
     }
   } else {
+    previousStatus = readKeyStatus(db, id);
     const upd = db.prepare(`UPDATE api_keys SET ${updates.join(", ")} WHERE id = @id`).run(params);
     changedRows = upd.changes ?? 0;
   }
@@ -1334,14 +1348,15 @@ export async function updateApiKeyPermissions(
 
   const { logAuditEvent } = await import("@/lib/compliance");
 
-  if (normalized.isBanned !== undefined) {
+  // The key editor sends both flags on every save, so only a real change is an event.
+  if (normalized.isBanned !== undefined && normalized.isBanned !== previousStatus.isBanned) {
     logAuditEvent({
       action: normalized.isBanned ? "apiKey.ban" : "apiKey.unban",
       target: id,
     });
   }
 
-  if (normalized.isActive !== undefined) {
+  if (normalized.isActive !== undefined && normalized.isActive !== previousStatus.isActive) {
     logAuditEvent({
       action: normalized.isActive ? "apiKey.activate" : "apiKey.deactivate",
       target: id,
@@ -1979,6 +1994,31 @@ export async function isModelAllowedForKeyInfo(
   const id = modelId ? stripNoThinkingAlias(modelId) : null;
   if (!id) return false;
   return (await evaluateModelAccess(keyInfo, { modelId: id }, MODEL_ACCESS_LOOKUPS)).allowed;
+}
+
+/**
+ * Whether the key's groups admit a model, apart from the key's own lists. A key whose groups
+ * carry no model rule passes. Any evaluation failure denies.
+ */
+export async function isModelAllowedByKeyGroups(
+  keyId: string | null | undefined,
+  modelId: string | null | undefined,
+  resolvedModelId?: string | null
+): Promise<boolean> {
+  if (!keyId) return true;
+  const target = modelId ? stripNoThinkingAlias(modelId) : null;
+  if (!target) return false;
+  try {
+    if (!keyHasGroupModelRules(keyId)) return true;
+    const { allowed } = await evaluateModelAccess(
+      { id: keyId, modelAccessMode: "all" },
+      { modelId: target, resolvedModelId },
+      MODEL_ACCESS_LOOKUPS
+    );
+    return allowed;
+  } catch {
+    return false;
+  }
 }
 
 /**
