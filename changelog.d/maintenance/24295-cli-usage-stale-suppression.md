@@ -1,1 +1,0 @@
-- **chore(lint):** Reconcile the stale explicit-any suppression count for CLI usage tests after the budget CLI fix ([#24295](https://github.com/cheaper-inference/OmniRoute/issues/24295)) — thanks @fabioKoruja00
