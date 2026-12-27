@@ -432,6 +432,7 @@ import { subqProvider } from "./registry/subq/index.ts";
 import { naceProvider } from "./registry/nace/index.ts";
 import { llmtrProvider } from "./registry/llmtr/index.ts";
 import { martllmProvider } from "./registry/martllm/index.ts";
+import { voightProvider } from "./registry/voight/index.ts";
 import { lunomiProvider } from "./registry/lunomi/index.ts";
 import { modapiProvider } from "./registry/modapi/index.ts";
 import { scaledownProvider } from "./registry/scaledown/index.ts";
@@ -871,6 +872,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   nace: naceProvider,
   llmtr: llmtrProvider,
   martllm: martllmProvider,
+  voight: voightProvider,
   lunomi: lunomiProvider,
   modapi: modapiProvider,
   scaledown: scaledownProvider,

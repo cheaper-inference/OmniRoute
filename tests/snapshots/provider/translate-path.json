@@ -9816,6 +9816,29 @@
       "stream": "https://api.voidai.app/v1/chat/completions"
     }
   },
+  "voight": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://gateway.voight.xyz/v1/chat/completions",
+      "stream": "https://gateway.voight.xyz/v1/chat/completions"
+    }
+  },
   "volcengine": {
     "format": "openai",
     "headers": {

@@ -23,6 +23,17 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     serviceKinds: ["llm", "image"],
     passthroughModels: true,
   },
+  voight: {
+    id: "voight",
+    alias: "vgt",
+    name: "Voight",
+    icon: "hub",
+    color: "#111113",
+    textIcon: "VG",
+    website: "https://voight.xyz",
+    serviceKinds: ["llm"],
+    passthroughModels: true,
+  },
   dothoosh: {
     id: "dothoosh",
     alias: "dh",
