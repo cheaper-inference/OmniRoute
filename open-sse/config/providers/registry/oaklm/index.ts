@@ -56,7 +56,6 @@ export const oaklmProvider: RegistryEntry = buildOpenAiCompatibleRegistryEntry({
   defaultContextLength: 1000000,
   models: [
     model("deepseek-flash-4.1-cyber", "DeepSeek Flash 4.1 Cyber"),
-    model("glm-5.3-flash-cyber", "GLM 5.3 Flash Cyber"),
     model("deepseek-v4.1-flash-1214", "DeepSeek V4.1 Flash 1214"),
     model("deepseek-v4-pro-0813", "DeepSeek V4 Pro 0813"),
     model("glm-5.3", "GLM 5.3"),

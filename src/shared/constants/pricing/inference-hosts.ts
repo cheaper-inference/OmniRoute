@@ -340,7 +340,6 @@ export const DEFAULT_PRICING_INFERENCE = {
   oaklm: {
     // OakLM's own prepaid USD/1M rates, verified 2026-12-27 at https://oaklm.com/models.
     "deepseek-flash-4.1-cyber": { input: 0.12, output: 0.3, cached: 0.0029 },
-    "glm-5.3-flash-cyber": { input: 0.051, output: 0.19, cached: 0.0086 },
     "deepseek-v4.1-flash-1214": { input: 0.016, output: 0.09, cached: 0.0013 },
     "deepseek-v4-pro-0813": { input: 0.15, output: 0.54, cached: 0.006 },
     "glm-5.3": { input: 0.075, output: 0.58, cached: 0.018 },
