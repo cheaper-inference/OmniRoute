@@ -469,7 +469,7 @@ function isImageRefusal(message: string): boolean {
   return /\bimage/i.test(text) && !/\bsupport/i.test(text);
 }
 
-/** The models to try when the caller names none: the fastest available one, then its fallbacks. */
+/** The models to try when the caller names none: the router's choice, then its fallbacks. */
 async function selectVisionModels(
   config: VisionModelConfig,
   routerConfig?: Partial<import("./visionBridgeRouter").VisionBridgeRouterConfig>,
@@ -499,6 +499,11 @@ async function selectVisionModels(
   return modelsToTry.slice(0, routerConfig?.maxFallbackAttempts ?? 3).map((model) => ({ model }));
 }
 
+/** Set for a key that may use only some accounts: its calls count for that key alone. */
+function accountScopeOf({ keyScope }: VisionModelConfig): string | undefined {
+  return keyScope?.limitsAccounts ? keyScope.cacheScope : undefined;
+}
+
 /**
  * Call the vision model to get an image description.
  * Supports both OpenAI-compatible and Anthropic API formats.
@@ -515,6 +520,7 @@ export async function callVisionModel(
   }
 
   const describers = config.describers ?? (await selectVisionModels(config, routerConfig, deps));
+  const accountScope = accountScopeOf(config);
   let lastError: Error | null = null;
 
   for (const { model: currentModel, connectionId } of describers) {
@@ -522,13 +528,19 @@ export async function callVisionModel(
       throw lastError ?? new Error("Vision model call aborted");
     }
     const attemptStart = Date.now();
+    // A call tied to one account says nothing about the model, and the route remembers the account.
+    const recordCall = (success: boolean, imageRefused = false) => {
+      if (connectionId) return;
+      const outcome = { imageRefused, accountScope };
+      recordLatency(currentModel, Date.now() - attemptStart, success, outcome);
+    };
     try {
       const result = await callVisionModelSingle(
         imageDataUri,
         { ...config, model: currentModel, connectionId },
         apiKey
       );
-      recordLatency(currentModel, Date.now() - attemptStart, true);
+      recordCall(true);
       try {
         config.onModelUsed?.(currentModel);
       } catch {
@@ -541,8 +553,7 @@ export async function callVisionModel(
       if (config.signal?.aborted) {
         throw lastError;
       }
-      const imageRefused = isImageRefusal(lastError.message);
-      recordLatency(currentModel, Date.now() - attemptStart, false, imageRefused);
+      recordCall(false, isImageRefusal(lastError.message));
       // Continue to next model on failure
     }
   }

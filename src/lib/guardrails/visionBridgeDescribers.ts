@@ -28,6 +28,13 @@ export function pickPreferredDescribers<T extends { id: string }>(
   return ids.flatMap((id) => models.filter((model) => model.id === id));
 }
 
+/** The place of a model in the list of its provider, from 0, or -1 when it is not listed. */
+export function preferredPlace(model: string): number {
+  const slash = model.indexOf("/");
+  const ids = PREFERRED_IMAGE_DESCRIBERS.get(model.slice(0, slash)) ?? [];
+  return ids.indexOf(model.slice(slash + 1));
+}
+
 /** A bare id is an OpenAI one, as in `resolveVisionBridgeBaseUrl`. */
 function providerOf(model: string): string {
   return model.includes("/") ? model.split("/")[0] : "openai";

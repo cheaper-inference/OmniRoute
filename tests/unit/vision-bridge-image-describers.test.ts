@@ -5,7 +5,7 @@
  * an install with only an Anthropic connection described its images with Claude Fable 5.2, about
  * eighty times the price of Claude Haiku 5.5 for the same caption.
  */
-import test, { mock } from "node:test";
+import test, { mock, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -38,9 +38,13 @@ const { PREFERRED_IMAGE_DESCRIBERS } =
 const { getResolvedModelCapabilities } = await import("../../src/lib/modelCapabilities.ts");
 const { getPricingForModel } = await import("../../src/shared/constants/pricing.ts");
 const { PROVIDER_MODELS } = await import("../../open-sse/config/providerModels.ts");
-const { resolveProviderId } = await import("../../src/shared/constants/providers.ts");
+const { NOAUTH_PROVIDERS, resolveProviderId } =
+  await import("../../src/shared/constants/providers.ts");
 const { isNoAuthProviderKey } = await import("../../src/shared/utils/noAuthProviders.ts");
 const { lockModel } = await import("../../open-sse/services/accountFallback.ts");
+const settingsDb = await import("../../src/lib/db/settings.ts");
+const { setExcluded } = await import("../../src/lib/db/autoCandidateOverrides.ts");
+const { planAutoRouteImages } = await import("../../src/sse/handlers/chat/autoRouteImages.ts");
 
 const LUNA = "openai/gpt-6-luna";
 const OTHER_LUNA = "openai/gpt-5.6-luna";
@@ -53,7 +57,7 @@ const IMAGE = "data:image/png;base64,iVBORw0KGgo=";
 
 // Each pick looks up every registered model in the database, which takes seconds. These tests need
 // only four providers and the ones that work without an account.
-const NEEDED = ["openai", "anthropic", "gemini", "groq"];
+const NEEDED = ["openai", "anthropic", "claude", "gemini", "groq"];
 const registry = { ...PROVIDER_MODELS };
 for (const alias of Object.keys(PROVIDER_MODELS)) {
   const needed = NEEDED.includes(alias) || isNoAuthProviderKey(alias, resolveProviderId(alias));
@@ -70,9 +74,10 @@ async function seedConnections(...providers: string[]) {
   for (const provider of providers) {
     await providersDb.createProviderConnection({
       provider,
-      authType: "apikey",
       name: `${provider}-image-describers`,
-      apiKey: `stub-${provider}`,
+      ...(provider === "claude"
+        ? { authType: "oauth", email: "claude@example.test", accessToken: "stub-claude" }
+        : { authType: "apikey", apiKey: `stub-${provider}` }),
       isActive: true,
       testStatus: "active",
       providerSpecificData: {},
@@ -235,46 +240,61 @@ test("after two failures in a row, another connected provider describes the imag
   }
 });
 
+/**
+ * Describes images one after the other with a restricted API key, while `failing` answers every
+ * call with a 500. Returns the models called for each image.
+ */
+async function describeWithKey(
+  permissions: Parameters<typeof apiKeysDb.updateApiKeyPermissions>[1],
+  failing: string,
+  images: number
+): Promise<string[][]> {
+  const key = await apiKeysDb.createApiKey("image-describers", "machine-image-describers");
+  await apiKeysDb.updateApiKeyPermissions(key.id, permissions);
+  apiKeysDb.clearApiKeyCaches();
+  const apiKeyInfo = (await apiKeysDb.getApiKeyMetadata(key.key)) as unknown as Record<
+    string,
+    unknown
+  >;
+  let called: string[] = [];
+  const guardrail = new VisionBridgeGuardrail({
+    deps: {
+      getSettings: async () => ({
+        visionBridgeEnabled: true,
+        modalityBridgeVisionMode: "describe",
+        modalityBridgeCacheEnabled: false,
+      }),
+      callVisionModel: (image, config) =>
+        callVisionModel(image, {
+          ...config,
+          fetchImpl: (async (_url, init) => {
+            const { model } = JSON.parse(String(init?.body)) as { model: string };
+            called.push(model);
+            if (model.startsWith(`${failing}/`)) return new Response("down", { status: 500 });
+            return Response.json({ choices: [{ message: { content: "a green square" } }] });
+          }) as typeof fetch,
+        }),
+    },
+  });
+  const content = [{ type: "image_url", image_url: { url: IMAGE } }];
+  const calls: string[][] = [];
+  for (let image = 0; image < images; image++) {
+    called = [];
+    clearSelectionCache(); // a pick is otherwise reused for a minute
+    await guardrail.preCall(
+      { model: TEXT_MODEL, messages: [{ role: "user", content }] },
+      { model: TEXT_MODEL, apiKeyInfo }
+    );
+    calls.push(called);
+  }
+  return calls;
+}
+
 test("a restricted API key keeps the image on its own models while they fail", async () => {
   await seedConnections("groq", "openai", "gemini");
   const describedBy = async (allowedModels: string[]) => {
-    const key = await apiKeysDb.createApiKey("image-describers", "machine-image-describers");
-    await apiKeysDb.updateApiKeyPermissions(key.id, { allowedModels });
-    apiKeysDb.clearApiKeyCaches();
-    clearSelectionCache();
     mock.timers.tick(FIVE_MINUTES + 1);
-    const apiKeyInfo = (await apiKeysDb.getApiKeyMetadata(key.key)) as unknown as Record<
-      string,
-      unknown
-    >;
-    const called = new Set<string>();
-    const guardrail = new VisionBridgeGuardrail({
-      deps: {
-        getSettings: async () => ({
-          visionBridgeEnabled: true,
-          modalityBridgeVisionMode: "describe",
-          modalityBridgeCacheEnabled: false,
-        }),
-        callVisionModel: (image, config) =>
-          callVisionModel(image, {
-            ...config,
-            fetchImpl: (async (_url, init) => {
-              const { model } = JSON.parse(String(init?.body)) as { model: string };
-              called.add(model);
-              if (model.startsWith("openai/")) return new Response("down", { status: 500 });
-              return Response.json({ choices: [{ message: { content: "a green square" } }] });
-            }) as typeof fetch,
-          }),
-      },
-    });
-    const content = [{ type: "image_url", image_url: { url: IMAGE } }];
-    for (let image = 0; image < 4; image++) {
-      await guardrail.preCall(
-        { model: TEXT_MODEL, messages: [{ role: "user", content }] },
-        { model: TEXT_MODEL, apiKeyInfo }
-      );
-    }
-    return [...called];
+    return [...new Set((await describeWithKey({ allowedModels }, "openai", 4)).flat())];
   };
   assert.deepEqual(await describedBy([TEXT_MODEL, LUNA, OTHER_LUNA]), [LUNA, OTHER_LUNA]);
   const withGemini = await describedBy([TEXT_MODEL, LUNA, "gemini/*"]);
@@ -397,6 +417,64 @@ test("a request that the client cancels does not count against the model", async
   assert.deepEqual((await describeWith(LUNA)).called, [HAIKU]);
 });
 
+test("an account that fails moves only the images of the keys limited to it", async () => {
+  await seedConnections("groq", "anthropic", "gemini");
+  const connections = await providersDb.getProviderConnections({});
+  const allowedConnections = connections.map(({ id }) => String(id));
+
+  const [first, second, third] = await describeWithKey({ allowedConnections }, "anthropic", 3);
+  assert.deepEqual([first, second], Array(2).fill([HAIKU, OTHER_HAIKU]));
+  assert.match(third[0], /^gemini\//, "the key itself moves on, as before");
+
+  clearSelectionCache();
+  assert.deepEqual((await describeWith(LUNA)).called, [HAIKU]);
+});
+
+test("the successes of a key limited to some accounts do not hide the failures of the others", async () => {
+  await seedConnections("groq", "anthropic", "gemini");
+  const connections = await providersDb.getProviderConnections({});
+  const allowedConnections = connections.map(({ id }) => String(id));
+  await describeWith(LUNA, () => true);
+  assert.deepEqual(await describeWithKey({ allowedConnections }, "nobody", 1), [[HAIKU]]);
+  clearSelectionCache();
+  await describeWith(LUNA, () => true);
+  clearSelectionCache();
+  assert.match((await describeWith(LUNA)).called[0], /^gemini\//);
+});
+
+test("the failures of a key limited only by model count for everyone", async () => {
+  await seedConnections("groq", "anthropic", "gemini");
+  await describeWithKey({ allowedModels: [TEXT_MODEL, "anthropic/*"] }, "anthropic", 2);
+  clearSelectionCache();
+  assert.match((await describeWith(LUNA)).called[0], /^gemini\//);
+});
+
+test("an account that fails leaves the others the model they had in an unlisted provider", async () => {
+  await seedConnections("groq", "gemini");
+  const connections = await providersDb.getProviderConnections({});
+  const allowedConnections = connections.map(({ id }) => String(id));
+  const [[model]] = await describeWithKey({ allowedConnections }, "gemini", 2);
+  clearSelectionCache();
+  assert.deepEqual((await describeWith(LUNA)).called, [model]);
+});
+
+test("a call tied to one account does not count against the model", async () => {
+  await seedConnections("anthropic", "gemini");
+  for (let image = 0; image < 2; image++) {
+    const call = callVisionModel(IMAGE, {
+      model: HAIKU,
+      prompt: "Describe this image",
+      timeoutMs: 5000,
+      maxImages: 1,
+      describers: [HAIKU, OTHER_HAIKU].map((model) => ({ model, connectionId: "one-account" })),
+      fetchImpl: (async () => new Response("down", { status: 500 })) as typeof fetch,
+    });
+    await assert.rejects(call, /500/);
+  }
+  clearSelectionCache();
+  assert.deepEqual((await describeWith(LUNA)).called, [HAIKU]);
+});
+
 test("the cheapest describer comes back however fast the others answered meanwhile", async () => {
   for (const standIn of [OTHER_HAIKU, "gemini/gemini-3.8-flash"]) {
     for (let call = 0; call < 2; call++) recordLatency(HAIKU, 900, false);
@@ -410,6 +488,101 @@ test("the cheapest describer comes back however fast the others answered meanwhi
       HAIKU,
       standIn
     );
+  }
+});
+
+type AutoRouteQuery = NonNullable<Parameters<typeof planAutoRouteImages>[1]>;
+
+async function describersOf(route: string, query: AutoRouteQuery = {}): Promise<string[]> {
+  const plan = await planAutoRouteImages(route, { alwaysDescribe: true, ...query });
+  return plan.reader === "bridge" ? plan.describers.map(({ model }) => model) : [plan.reader];
+}
+
+/** Providers that need no account join the `auto` routes on their own. */
+async function blockKeylessProviders(t: TestContext) {
+  const { blockedProviders = [] } = await settingsDb.getSettings();
+  t.after(() => settingsDb.updateSettings({ blockedProviders }));
+  await settingsDb.updateSettings({ blockedProviders: Object.keys(NOAUTH_PROVIDERS) });
+}
+
+for (const { route, providers, query = {}, first, why } of [
+  { route: "auto/qwen", providers: ["anthropic"], first: [HAIKU, OTHER_HAIKU], why: "listed" },
+  {
+    route: "auto/qwen",
+    providers: ["anthropic", "gemini"],
+    first: [HAIKU, OTHER_HAIKU, "gemini/gemini-4-argon"],
+    why: "the third try goes to another provider",
+  },
+  { route: "auto/cheap", providers: ["anthropic"], first: [HAIKU, OTHER_HAIKU], why: "listed" },
+  {
+    route: "auto/cheap",
+    providers: ["anthropic", "gemini"],
+    first: ["gemini/gemini-3.8-flash"],
+    why: "a cheap route starts with the free models",
+  },
+  {
+    route: "auto/coding:thrifty",
+    providers: ["anthropic", "claude"],
+    first: ["claude/claude-fable-5-2"],
+    why: "the plan is already paid",
+  },
+  {
+    route: "auto/qwen",
+    providers: ["anthropic"],
+    query: { preferredModel: FLAGSHIP },
+    first: [FLAGSHIP, HAIKU],
+    why: "chosen in the settings",
+  },
+  {
+    route: "auto/qwen",
+    providers: ["anthropic"],
+    query: { mayUseModel: async (model: string) => !model.includes("haiku") },
+    first: [FLAGSHIP],
+    why: "the key may not use the listed ones",
+  },
+  {
+    route: "auto/qwen",
+    providers: ["claude"],
+    first: ["claude/claude-fable-5-2"],
+    why: "a subscription is not in the list",
+  },
+]) {
+  const who = `${first[0]} describes the images of ${route} with ${providers.join(" and ")}`;
+  test(`${who}: ${why}`, async (t) => {
+    await blockKeylessProviders(t);
+    await seedConnections("groq", ...providers);
+    const describers = await describersOf(route, query);
+    assert.deepEqual(describers.slice(0, first.length), first);
+  });
+}
+
+test("an auto route tries the first model of each list before the second ones", async (t) => {
+  await blockKeylessProviders(t);
+  await seedConnections("groq", "openai", "anthropic");
+  assert.deepEqual((await describersOf("auto/qwen")).slice(0, 2).sort(), [HAIKU, LUNA]);
+});
+
+test("a provider with a paid account next to its plan does not count as already paid", async (t) => {
+  await blockKeylessProviders(t);
+  await seedConnections("groq", "anthropic", "claude");
+  const apiKey = "stub-claude-key";
+  await providersDb.createProviderConnection({
+    provider: "claude",
+    authType: "apikey",
+    name: "claude-paid",
+    apiKey,
+  });
+  assert.equal((await describersOf("auto/coding:cheap"))[0], HAIKU);
+});
+
+test("an auto route never describes with an account the key keeps out of it", async (t) => {
+  await blockKeylessProviders(t);
+  await seedConnections("groq", "anthropic", "gemini");
+  const key = await apiKeysDb.createApiKey("image-describers", "machine-image-describers");
+  const [{ id }] = await providersDb.getProviderConnections({ provider: "anthropic" });
+  await setExcluded(key.id, "auto/qwen", String(id), true);
+  for (const model of await describersOf("auto/qwen", { key: { id: key.id } })) {
+    assert.match(model, /^gemini\//);
   }
 });
 

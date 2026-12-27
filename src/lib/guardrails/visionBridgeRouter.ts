@@ -48,6 +48,8 @@ export interface LatencyRecord {
   success: boolean;
   /** The provider refused the image itself, so the failure says nothing about the model. */
   imageRefused?: boolean;
+  /** Set when only some accounts could take the call: it counts for the keys of this scope alone. */
+  accountScope?: string;
 }
 
 export interface VisionBridgeRouterConfig {
@@ -133,7 +135,7 @@ export function recordLatency(
   modelId: string,
   latencyMs: number,
   success: boolean,
-  imageRefused = false
+  { imageRefused = false, accountScope }: Pick<LatencyRecord, "imageRefused" | "accountScope"> = {}
 ): void {
   const records = latencyStore.get(modelId) || [];
   records.push({
@@ -142,6 +144,7 @@ export function recordLatency(
     timestamp: Date.now(),
     success,
     imageRefused,
+    accountScope,
   });
 
   // Keep only last 100 records per model
@@ -153,10 +156,24 @@ export function recordLatency(
 }
 
 /**
+ * The calls that tell this caller something about the model. What happens on the accounts of one
+ * key says nothing to the others: its failures would send their images to a dearer model, and its
+ * successes would hide the failures they see.
+ */
+function callsSeenBy(modelId: string, scope: string | undefined): LatencyRecord[] {
+  const records = latencyStore.get(modelId) || [];
+  return records.filter((r) => !r.accountScope || r.accountScope === scope);
+}
+
+/**
  * Calculate average latency for a model, considering only recent records.
  */
-function calculateAverageLatency(modelId: string, windowMs: number = 300_000): number {
-  const records = latencyStore.get(modelId) || [];
+function calculateAverageLatency(
+  modelId: string,
+  scope: string | undefined,
+  windowMs: number = 300_000
+): number {
+  const records = callsSeenBy(modelId, scope);
   const cutoff = Date.now() - windowMs;
   const recentRecords = records.filter((r) => r.timestamp > cutoff && r.success);
 
@@ -171,8 +188,8 @@ function calculateAverageLatency(modelId: string, windowMs: number = 300_000): n
 /**
  * Calculate success rate for a model.
  */
-function calculateSuccessRate(modelId: string): number {
-  const records = latencyStore.get(modelId) || [];
+function calculateSuccessRate(modelId: string, scope: string | undefined): number {
+  const records = callsSeenBy(modelId, scope);
   if (records.length === 0) return 1.0; // No data = assume good
 
   const recentRecords = records.slice(-50); // Last 50 attempts
@@ -184,9 +201,13 @@ function calculateSuccessRate(modelId: string): number {
  * True when the model's last two calls failed, both in the last five minutes. Refused images do not
  * count: two broken ones from one client would move the images of everyone else.
  */
-function keepsFailing(modelId: string, windowMs: number = 300_000): boolean {
+function keepsFailing(
+  modelId: string,
+  scope: string | undefined,
+  windowMs: number = 300_000
+): boolean {
   const cutoff = Date.now() - windowMs;
-  const calls = (latencyStore.get(modelId) || []).filter((r) => !r.imageRefused);
+  const calls = callsSeenBy(modelId, scope).filter((r) => !r.imageRefused);
   const lastTwo = calls.slice(-2);
   return lastTwo.length === 2 && lastTwo.every((r) => !r.success && r.timestamp > cutoff);
 }
@@ -361,8 +382,8 @@ async function cachedModelRemainsAvailable(
  * non-vision backend, which rejects it with an opaque upstream error.
  */
 async function getVisionCapableModels(
-  deps: VisionBridgeRouterDeps = {},
-  purpose?: VisionBridgeRouterConfig["purpose"]
+  deps: VisionBridgeRouterDeps,
+  { purpose, cacheScope }: Pick<VisionBridgeRouterConfig, "purpose" | "cacheScope">
 ): Promise<VisionModelCandidate[]> {
   const checkCreds = deps.hasUsableCredentials ?? hasUsableCredentialsForModel;
   const isBlockedNoAuth = deps.isBlockedNoAuthProvider ?? isBlockedNoAuthProvider;
@@ -438,12 +459,12 @@ async function getVisionCapableModels(
           modelId: model.id,
           fullName: fullModelId,
           priority,
-          averageLatencyMs: calculateAverageLatency(fullModelId),
+          averageLatencyMs: calculateAverageLatency(fullModelId, cacheScope),
           lastUsedAt: 0,
-          successRate: calculateSuccessRate(fullModelId),
+          successRate: calculateSuccessRate(fullModelId, cacheScope),
           preferred,
           position: describers.indexOf(model),
-          failing: preferred && keepsFailing(fullModelId),
+          failing: preferred && keepsFailing(fullModelId, cacheScope),
           connected,
         };
       });
@@ -714,7 +735,7 @@ async function selectAndCacheVisionModel(
   negative: Map<string, number>
 ): Promise<string | null> {
   // Get all vision-capable candidates
-  const candidates = await getVisionCapableModels(deps, config.purpose);
+  const candidates = await getVisionCapableModels(deps, config);
 
   // Select best model
   const best = selectBestModel(candidates, config);
@@ -748,7 +769,7 @@ export async function getFallbackModels(
   deps: VisionBridgeRouterDeps = {}
 ): Promise<string[]> {
   const fullConfig = { ...DEFAULT_ROUTER_CONFIG, ...config };
-  const all = await getVisionCapableModels(deps, fullConfig.purpose);
+  const all = await getVisionCapableModels(deps, fullConfig);
   const listed = fullConfig.purpose === "describe" ? describersAfter(excludeModel, all) : null;
 
   const filtered = (listed ?? all).filter(
