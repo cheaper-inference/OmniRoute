@@ -130,13 +130,44 @@ func SanitizeGeminiToolName(name string) string {
 	}, name)
 }
 
-// StripUnsupportedSchemaKeys removes unsupported keys from a schema.
+func stripUnsupportedSchemaKeysValue(value any) any {
+	switch v := value.(type) {
+	case map[string]any:
+		return StripUnsupportedSchemaKeys(v)
+	case []any:
+		out := make([]any, len(v))
+		for i, entry := range v {
+			out[i] = stripUnsupportedSchemaKeysValue(entry)
+		}
+		return out
+	default:
+		return value
+	}
+}
+
+// StripUnsupportedSchemaKeys removes unsupported keys recursively from a schema,
+// preserving parameter/definition names inside map-of-schema fields.
 func StripUnsupportedSchemaKeys(schema map[string]any) map[string]any {
 	result := make(map[string]any, len(schema))
 	for k, v := range schema {
-		if !GeminiUnsupportedSchemaKeys[k] {
-			result[k] = v
+		if GeminiUnsupportedSchemaKeys[k] {
+			continue
 		}
+		switch k {
+		case "properties", "patternProperties", "definitions", "$defs", "dependentSchemas":
+			if m, ok := v.(map[string]any); ok {
+				cleaned := make(map[string]any, len(m))
+				for propName, subschema := range m {
+					cleaned[propName] = stripUnsupportedSchemaKeysValue(subschema)
+				}
+				result[k] = cleaned
+				continue
+			}
+		case "items", "contains", "additionalProperties", "unevaluatedProperties", "not", "if", "then", "else", "prefixItems", "anyOf", "oneOf", "allOf":
+			result[k] = stripUnsupportedSchemaKeysValue(v)
+			continue
+		}
+		result[k] = v
 	}
 	return result
 }

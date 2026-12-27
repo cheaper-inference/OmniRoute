@@ -10,10 +10,13 @@ process.env.NODE_ENV = "test";
 delete process.env.OMNIROUTE_AUTO_ENABLE_ZERO_CONFIG;
 
 const core = await import("../../src/lib/db/core.ts");
+const readCache = await import("../../src/lib/db/readCache.ts");
+const zeroConfigState = await import("../../src/lib/db/zeroConfigState.ts");
 const zeroConfig = await import("../../src/lib/providers/zeroConfigAutoEnable.ts");
 
 async function resetStorage() {
   core.resetDbInstance();
+  readCache.invalidateDbCache("settings");
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
 }
@@ -200,4 +203,50 @@ test("seedZeroConfigProviders skips providers blocked or fallback-disabled by al
   );
   assert.strictEqual(result.reason["aihorde"], "blocked_by_settings");
   assert.strictEqual(result.reason["kilocode"], "blocked_by_settings");
+});
+
+test("seedZeroConfigProviders propagates settings read failures and bootstrapZeroConfigAutoEnable creates no rows", async () => {
+  await resetStorage();
+  process.env.NODE_ENV = "development";
+  delete process.env.OMNIROUTE_AUTO_ENABLE_ZERO_CONFIG;
+
+  const db = core.getDbInstance();
+  db.exec("DROP TABLE key_value");
+  readCache.invalidateDbCache("settings");
+
+  await assert.rejects(
+    () => zeroConfig.seedZeroConfigProviders(),
+    /key_value/i,
+    "getBlockedProviderLists must propagate settings read errors instead of returning empty blocklists"
+  );
+
+  // bootstrapZeroConfigAutoEnable must still catch and log non-fatally without seeding any rows.
+  await zeroConfig.bootstrapZeroConfigAutoEnable();
+  const countRow = db.prepare("SELECT COUNT(*) AS count FROM provider_connections").get() as {
+    count: number;
+  };
+  assert.strictEqual(
+    countRow.count,
+    0,
+    "No active provider_connections rows may be created when policy read fails"
+  );
+});
+
+test("setZeroConfigOptedOut propagates SQLite write failures instead of swallowing them", async () => {
+  await resetStorage();
+  const db = core.getDbInstance();
+  db.exec(`
+    CREATE TRIGGER block_zero_config_opt_out
+    BEFORE INSERT ON key_value
+    WHEN NEW.namespace = 'zero_config_auto_enable' AND NEW.key = 'optedOut'
+    BEGIN
+      SELECT RAISE(ABORT, 'simulated opt-out write failure');
+    END;
+  `);
+
+  assert.throws(
+    () => zeroConfigState.setZeroConfigOptedOut(true),
+    /simulated opt-out write failure/,
+    "setZeroConfigOptedOut must not swallow SQLite errors"
+  );
 });

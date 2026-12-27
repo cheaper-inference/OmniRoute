@@ -18,6 +18,7 @@ import {
   AUTHZ_HEADER_REQUEST_ID,
 } from "@/server/authz/headers";
 import { clientApiPolicy } from "@/server/authz/policies/clientApi";
+import { toAnthropicErrorResponse } from "@/shared/utils/anthropicErrorEnvelope";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error.ts";
 
 const V1_FALLBACK_SECRET_HEADER = "x-omniroute-v1-fallback-secret";
@@ -86,14 +87,15 @@ async function buildForwardedV1Request(
   if (!outcome.allow && outcome.code !== "AUTH_002") {
     // Preserve final SSO/OIDC rejections instead of silently degrading to anonymous;
     // keep #2257 invalid-API-key behavior (AUTH_002 is only emitted when keys are required).
+    const rejection = Response.json(
+      buildErrorBody(outcome.status, outcome.message, null, {
+        type: outcome.status === 403 ? "permission_error" : "authentication_error",
+        code: outcome.code,
+      }),
+      { status: outcome.status }
+    );
     return {
-      rejection: Response.json(
-        buildErrorBody(outcome.status, outcome.message, null, {
-          type: outcome.status === 403 ? "permission_error" : "authentication_error",
-          code: outcome.code,
-        }),
-        { status: outcome.status }
-      ),
+      rejection: routePath === "messages" ? await toAnthropicErrorResponse(rejection) : rejection,
     };
   }
   if (outcome.allow && outcome.subject.kind === "sso_user") {

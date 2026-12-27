@@ -2,9 +2,14 @@ package request
 
 import (
 	"encoding/json"
+	"fmt"
 	"maps"
+	"math"
+	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
+	"strconv"
 	"strings"
 
 	"omniroute/internal/translator"
@@ -325,6 +330,8 @@ func openaiToGeminiRequest(
 
 	result["contents"] = mergeGeminiContents(result["contents"].([]any))
 
+	schemaBudget := newGeminiSchemaBudget()
+
 	// Tools
 	if tools, ok := body["tools"].([]any); ok && len(tools) > 0 {
 		declarations := []any{}
@@ -341,14 +348,19 @@ func openaiToGeminiRequest(
 						if d, ok := fnMap["description"].(string); ok {
 							description = d
 						}
-						parameters := fnMap["parameters"]
-						if parameters == nil {
-							parameters = map[string]any{"type": "object", "properties": map[string]any{}}
+						rawParams := toGeminiParametersSchema(fnMap["parameters"])
+						cleanedParams, err := cleanGeminiSchema(rawParams, geminiSchemaOptions{
+							preserveNullable: false,
+							budget:           schemaBudget,
+							location:         "tools",
+						})
+						if err != nil {
+							return nil, err
 						}
 						declarations = append(declarations, map[string]any{
 							"name":        name,
 							"description": description,
-							"parameters":  parameters,
+							"parameters":  cleanedParams,
 						})
 					}
 				}
@@ -415,7 +427,9 @@ func openaiToGeminiRequest(
 		}
 	}
 
-	applyGeminiResponseFormat(result, body, model)
+	if err := applyGeminiResponseFormat(result, body, model, schemaBudget); err != nil {
+		return nil, err
+	}
 
 	return result, nil
 }
@@ -441,17 +455,17 @@ func jsonModeBlockedByFunctionTools(model string, tools any) bool {
 	return false
 }
 
-func applyGeminiResponseFormat(result, body map[string]any, model string) {
+func applyGeminiResponseFormat(result, body map[string]any, model string, budget *geminiSchemaBudget) error {
 	rf, ok := body["response_format"].(map[string]any)
 	if !ok {
-		return
+		return nil
 	}
 	rfType, _ := rf["type"].(string)
 	if rfType == "" {
-		return
+		return nil
 	}
 	if jsonModeBlockedByFunctionTools(model, result["tools"]) && rfType != "text" {
-		return
+		return nil
 	}
 	genCfg, ok := result["generationConfig"].(map[string]any)
 	if !ok || genCfg == nil {
@@ -467,7 +481,15 @@ func applyGeminiResponseFormat(result, body map[string]any, model string) {
 				schema = js
 			}
 			if schemaMap, ok := schema.(map[string]any); ok {
-				genCfg["responseSchema"] = cleanGeminiResponseSchema(schemaMap)
+				cleaned, err := cleanGeminiSchema(schemaMap, geminiSchemaOptions{
+					preserveNullable: true,
+					budget:           budget,
+					location:         "response_format",
+				})
+				if err != nil {
+					return err
+				}
+				genCfg["responseSchema"] = cleaned
 			}
 		}
 	case "json_object":
@@ -475,38 +497,1785 @@ func applyGeminiResponseFormat(result, body map[string]any, model string) {
 	case "text":
 		genCfg["responseMimeType"] = "text/plain"
 	}
+	return nil
 }
 
-func cleanGeminiResponseSchema(value any) any {
-	switch v := value.(type) {
-	case []any:
-		out := make([]any, len(v))
-		for i, entry := range v {
-			out[i] = cleanGeminiResponseSchema(entry)
-		}
+const (
+	geminiSchemaMaxDepth        = 64
+	geminiSchemaMaxNodes        = 10_000
+	geminiSchemaMaxBytes        = 256 * 1024
+	geminiSchemaMaxRequestNodes = 50_000
+	geminiSchemaMaxRequestBytes = 2 * 1024 * 1024
+)
+
+// SchemaPreparationError represents a client-schema validation/normalization failure
+// when converting OpenAI tool or response_format schemas for Gemini.
+type SchemaPreparationError struct {
+	Code     string
+	Location string
+	Message  string
+}
+
+func (e *SchemaPreparationError) Error() string {
+	return e.Message
+}
+
+func (e *SchemaPreparationError) HTTPStatus() int {
+	return http.StatusBadRequest
+}
+
+func newSchemaPrepError(code, location, detail string) *SchemaPreparationError {
+	if location == "" {
+		location = "schema"
+	}
+	return &SchemaPreparationError{
+		Code:     code,
+		Location: location,
+		Message:  fmt.Sprintf("%s (%s)", detail, location),
+	}
+}
+
+type geminiSchemaBudget struct {
+	maxDepth        int
+	maxNodes        int
+	maxBytes        int
+	maxRequestNodes int
+	maxRequestBytes int
+	nodes           int
+	bytes           int
+}
+
+func newGeminiSchemaBudget() *geminiSchemaBudget {
+	return &geminiSchemaBudget{
+		maxDepth:        geminiSchemaMaxDepth,
+		maxNodes:        geminiSchemaMaxNodes,
+		maxBytes:        geminiSchemaMaxBytes,
+		maxRequestNodes: geminiSchemaMaxRequestNodes,
+		maxRequestBytes: geminiSchemaMaxRequestBytes,
+	}
+}
+
+type geminiSchemaMeter struct {
+	budget   *geminiSchemaBudget
+	location string
+	nodes    int
+	bytes    int
+}
+
+func (m *geminiSchemaMeter) charge(n, b int) error {
+	m.nodes += n
+	m.bytes += b
+	m.budget.nodes += n
+	m.budget.bytes += b
+	if m.nodes > m.budget.maxNodes ||
+		m.bytes > m.budget.maxBytes ||
+		m.budget.nodes > m.budget.maxRequestNodes ||
+		m.budget.bytes > m.budget.maxRequestBytes {
+		return newSchemaPrepError("schema_size", m.location, "Schema exceeds the configured processing budget")
+	}
+	return nil
+}
+
+func (m *geminiSchemaMeter) chargeValue(v any, depth int) error {
+	if depth > m.budget.maxDepth {
+		return newSchemaPrepError("schema_depth", m.location, "Schema exceeds the configured nesting depth")
+	}
+	size := 1
+	if s, ok := v.(string); ok {
+		size = len(s)
+	}
+	return m.charge(1, size)
+}
+
+func (m *geminiSchemaMeter) chargeKey(key string) error {
+	return m.charge(0, len(key))
+}
+
+type geminiSchemaOptions struct {
+	preserveNullable bool
+	budget           *geminiSchemaBudget
+	location         string
+}
+
+var geminiSchemaMapKeys = map[string]bool{
+	"properties":       true,
+	"$defs":            true,
+	"definitions":      true,
+	"patternProperties": true,
+	"dependentSchemas": true,
+}
+
+var geminiDataKeys = map[string]bool{
+	"const":    true,
+	"enum":     true,
+	"default":  true,
+	"examples": true,
+	"example":  true,
+	"required": true,
+}
+
+var geminiSchemaNodeKeys = map[string]bool{
+	"additionalItems":       true,
+	"additionalProperties":  true,
+	"contentSchema":         true,
+	"contains":              true,
+	"default":               true,
+	"dependencies":          true,
+	"dependentRequired":     true,
+	"dependentSchemas":      true,
+	"discriminator":         true,
+	"else":                  true,
+	"example":               true,
+	"examples":              true,
+	"externalDocs":          true,
+	"if":                    true,
+	"patternProperties":     true,
+	"propertyNames":         true,
+	"then":                  true,
+	"unevaluatedItems":      true,
+	"unevaluatedProperties": true,
+	"xml":                   true,
+}
+
+var extraGeminiUnsupportedSchemaKeys = map[string]bool{
+	"additionalProperties":     true,
+	"title":                    true,
+	"if":                       true,
+	"then":                     true,
+	"else":                     true,
+	"contentMediaType":         true,
+	"contentEncoding":          true,
+	"contentSchema":            true,
+	"readOnly":                 true,
+	"writeOnly":                true,
+	"deprecated":               true,
+	"optional":                 true,
+	"errorMessages":            true,
+	"doNotSuggest":             true,
+	"suggestSortText":          true,
+	"discriminator":            true,
+	"xml":                      true,
+	"externalDocs":             true,
+	"enumDescriptions":         true,
+	"markdownDescription":      true,
+	"markdownEnumDescriptions": true,
+	"enumItemLabels":           true,
+	"tags":                     true,
+	"cornerRadius":             true,
+	"fillColor":                true,
+	"fontFamily":               true,
+	"fontSize":                 true,
+	"fontWeight":               true,
+	"gap":                      true,
+	"padding":                  true,
+	"strokeColor":              true,
+	"strokeThickness":          true,
+	"textColor":                true,
+}
+
+var geminiObjectValuedKeywords = map[string]bool{
+	"$defs":                 true,
+	"additionalItems":       true,
+	"additionalProperties":  true,
+	"contains":              true,
+	"contentSchema":         true,
+	"default":               true,
+	"definitions":           true,
+	"dependencies":          true,
+	"dependentRequired":     true,
+	"dependentSchemas":      true,
+	"discriminator":         true,
+	"else":                  true,
+	"example":               true,
+	"externalDocs":          true,
+	"if":                    true,
+	"items":                 true,
+	"not":                   true,
+	"patternProperties":     true,
+	"propertyNames":         true,
+	"then":                  true,
+	"unevaluatedItems":      true,
+	"unevaluatedProperties": true,
+	"xml":                   true,
+}
+
+func toGeminiParametersSchema(raw any) map[string]any {
+	rawMap, ok := raw.(map[string]any)
+	if !ok || rawMap == nil {
+		return map[string]any{"type": "object", "properties": map[string]any{}}
+	}
+	if rawMap["type"] == "object" {
+		return rawMap
+	}
+	if _, ok := rawMap["properties"].(map[string]any); ok {
+		out := maps.Clone(rawMap)
+		out["type"] = "object"
 		return out
-	case map[string]any:
-		out := make(map[string]any, len(v))
-		for k, entry := range v {
-			if helpers.GeminiUnsupportedSchemaKeys[k] {
-				continue
+	}
+	if _, isArr := rawMap["properties"].([]any); isArr {
+		out := maps.Clone(rawMap)
+		out["type"] = "object"
+		return out
+	}
+	if _, hasRef := rawMap["$ref"]; hasRef {
+		return rawMap
+	}
+	if _, hasAllOf := rawMap["allOf"]; hasAllOf {
+		return rawMap
+	}
+	if _, hasAnyOf := rawMap["anyOf"]; hasAnyOf {
+		return rawMap
+	}
+	if _, hasOneOf := rawMap["oneOf"]; hasOneOf {
+		return rawMap
+	}
+	out := map[string]any{"type": "object"}
+	props := map[string]any{}
+	for k, v := range rawMap {
+		if _, isObj := v.(map[string]any); isObj && !geminiObjectValuedKeywords[k] && !strings.HasPrefix(k, "x-") {
+			props[k] = v
+		} else {
+			out[k] = v
+		}
+	}
+	out["properties"] = props
+	return out
+}
+
+func cleanGeminiSchema(schema any, opts geminiSchemaOptions) (any, error) {
+	if schema == nil {
+		return schema, nil
+	}
+	location := opts.location
+	if location == "" {
+		location = "schema"
+	}
+	budget := opts.budget
+	if budget == nil {
+		budget = newGeminiSchemaBudget()
+	}
+
+	if err := assertGeminiSchemaDepth(schema, location, budget.maxDepth); err != nil {
+		return nil, err
+	}
+
+	root := cloneGeminiSchemaValue(schema)
+	meter := &geminiSchemaMeter{budget: budget, location: location}
+	activeRefs := make(map[string]bool)
+	cleaned, err := inlineLocalSchemaRefs(root, root, activeRefs, meter, 0, false)
+	if err != nil {
+		return nil, err
+	}
+
+	cleaned = coerceGeminiSchemaValueShapes(cleaned)
+	normalizeMalformedGeminiSchemas(cleaned, "", false)
+
+	if err := mergeGeminiLiteralUnions(cleaned, opts.preserveNullable, location); err != nil {
+		return nil, err
+	}
+	if err := convertGeminiConst(cleaned, opts.preserveNullable, location); err != nil {
+		return nil, err
+	}
+	if opts.preserveNullable {
+		markGeminiNullableEnums(cleaned)
+	}
+	if err := convertGeminiEnumValues(cleaned, opts.preserveNullable, location); err != nil {
+		return nil, err
+	}
+	if opts.preserveNullable {
+		preserveGeminiNullable(cleaned)
+	}
+
+	if err := mergeGeminiAllOf(cleaned, opts.preserveNullable, location); err != nil {
+		return nil, err
+	}
+	if err := flattenGeminiAnyOfOneOf(cleaned, opts.preserveNullable, location); err != nil {
+		return nil, err
+	}
+	if err := flattenGeminiTypeArrays(cleaned, location); err != nil {
+		return nil, err
+	}
+
+	sanitizeGeminiProtobufTypes(cleaned)
+	removeUnsupportedGeminiSchemaKeys(cleaned)
+
+	if err := coerceAndValidateGeminiNumericBounds(cleaned, location); err != nil {
+		return nil, err
+	}
+
+	cleanupGeminiRequired(cleaned)
+	addGeminiEmptyObjectPlaceholders(cleaned)
+	injectGeminiTypes(cleaned)
+	ensureGeminiArrayItems(cleaned)
+	pruneGeminiKeywordsByType(cleaned)
+
+	return cleaned, nil
+}
+
+func assertGeminiSchemaDepth(schema any, location string, maxDepth int) error {
+	type frame struct {
+		val   any
+		depth int
+	}
+	stack := []frame{{val: schema, depth: 0}}
+	for len(stack) > 0 {
+		cur := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		switch v := cur.val.(type) {
+		case map[string]any:
+			if cur.depth > maxDepth {
+				return newSchemaPrepError("schema_depth", location, "Schema exceeds the configured nesting depth")
 			}
-			if k == "properties" {
-				if props, ok := entry.(map[string]any); ok {
-					cleanProps := make(map[string]any, len(props))
-					for pk, pv := range props {
-						cleanProps[pk] = cleanGeminiResponseSchema(pv)
-					}
-					out[k] = cleanProps
-					continue
+			for _, child := range v {
+				if isCompositeSchemaValue(child) {
+					stack = append(stack, frame{val: child, depth: cur.depth + 1})
 				}
 			}
-			out[k] = cleanGeminiResponseSchema(entry)
+		case []any:
+			if cur.depth > maxDepth {
+				return newSchemaPrepError("schema_depth", location, "Schema exceeds the configured nesting depth")
+			}
+			for _, child := range v {
+				if isCompositeSchemaValue(child) {
+					stack = append(stack, frame{val: child, depth: cur.depth + 1})
+				}
+			}
+		case []map[string]any:
+			if cur.depth > maxDepth {
+				return newSchemaPrepError("schema_depth", location, "Schema exceeds the configured nesting depth")
+			}
+			for _, child := range v {
+				stack = append(stack, frame{val: child, depth: cur.depth + 1})
+			}
+		}
+	}
+	return nil
+}
+
+func isCompositeSchemaValue(v any) bool {
+	switch v.(type) {
+	case map[string]any, []any, []map[string]any:
+		return true
+	default:
+		return false
+	}
+}
+
+func cloneGeminiSchemaValue(v any) any {
+	switch typed := v.(type) {
+	case map[string]any:
+		out := make(map[string]any, len(typed))
+		for k, val := range typed {
+			out[k] = cloneGeminiSchemaValue(val)
+		}
+		return out
+	case []any:
+		out := make([]any, len(typed))
+		for i, item := range typed {
+			out[i] = cloneGeminiSchemaValue(item)
+		}
+		return out
+	case []string:
+		out := make([]any, len(typed))
+		for i, item := range typed {
+			out[i] = item
+		}
+		return out
+	case []int:
+		out := make([]any, len(typed))
+		for i, item := range typed {
+			out[i] = item
+		}
+		return out
+	case []int64:
+		out := make([]any, len(typed))
+		for i, item := range typed {
+			out[i] = item
+		}
+		return out
+	case []float64:
+		out := make([]any, len(typed))
+		for i, item := range typed {
+			out[i] = item
+		}
+		return out
+	case []bool:
+		out := make([]any, len(typed))
+		for i, item := range typed {
+			out[i] = item
+		}
+		return out
+	case []map[string]any:
+		out := make([]any, len(typed))
+		for i, item := range typed {
+			out[i] = cloneGeminiSchemaValue(item)
 		}
 		return out
 	default:
-		return value
+		return v
 	}
+}
+
+func decodeJSONPointerSegment(segment string) string {
+	segment = strings.ReplaceAll(segment, "~1", "/")
+	return strings.ReplaceAll(segment, "~0", "~")
+}
+
+func resolveLocalJSONPointer(root any, ref string) any {
+	if !strings.HasPrefix(ref, "#/") {
+		return nil
+	}
+	current := root
+	rawSegments := strings.Split(ref[2:], "/")
+	for _, seg := range rawSegments {
+		if seg == "" {
+			continue
+		}
+		key := decodeJSONPointerSegment(seg)
+		rec, ok := current.(map[string]any)
+		if !ok {
+			return nil
+		}
+		next, exists := rec[key]
+		if !exists {
+			return nil
+		}
+		current = next
+	}
+	return current
+}
+
+func inlineLocalSchemaRefs(
+	node any,
+	root any,
+	activeRefs map[string]bool,
+	meter *geminiSchemaMeter,
+	depth int,
+	isNameMap bool,
+) (any, error) {
+	if len(activeRefs) > 0 {
+		if err := meter.chargeValue(node, depth); err != nil {
+			return nil, err
+		}
+	}
+
+	if arr, ok := node.([]any); ok {
+		out := make([]any, len(arr))
+		for i, item := range arr {
+			resolved, err := inlineLocalSchemaRefs(item, root, activeRefs, meter, depth+1, false)
+			if err != nil {
+				return nil, err
+			}
+			out[i] = resolved
+		}
+		return out, nil
+	}
+
+	record, ok := node.(map[string]any)
+	if !ok {
+		return node, nil
+	}
+
+	if !isNameMap {
+		if rawRef, hasRef := record["$ref"]; hasRef {
+			ref, ok := rawRef.(string)
+			if !ok || !strings.HasPrefix(ref, "#/") {
+				return nil, newSchemaPrepError("schema_unrepresentable", meter.location, "Unsupported or non-local $ref")
+			}
+
+			rest := make(map[string]any, len(record))
+			for k, v := range record {
+				if k != "$ref" {
+					rest[k] = v
+				}
+			}
+
+			if activeRefs[ref] {
+				return inlineLocalSchemaRefs(rest, root, activeRefs, meter, depth, false)
+			}
+
+			resolved := resolveLocalJSONPointer(root, ref)
+			resolvedMap, ok := resolved.(map[string]any)
+			if !ok || resolvedMap == nil {
+				return nil, newSchemaPrepError("schema_unrepresentable", meter.location, "Unresolvable local $ref")
+			}
+
+			activeRefs[ref] = true
+			inlinedRaw, err := inlineLocalSchemaRefs(cloneGeminiSchemaValue(resolvedMap), root, activeRefs, meter, depth+1, false)
+			delete(activeRefs, ref)
+			if err != nil {
+				return nil, err
+			}
+			restRaw, err := inlineLocalSchemaRefs(rest, root, activeRefs, meter, depth, false)
+			if err != nil {
+				return nil, err
+			}
+
+			merged := map[string]any{}
+			if inlinedMap, ok := inlinedRaw.(map[string]any); ok {
+				maps.Copy(merged, inlinedMap)
+			}
+			if restMap, ok := restRaw.(map[string]any); ok {
+				maps.Copy(merged, restMap)
+			}
+			return merged, nil
+		}
+	}
+
+	out := make(map[string]any, len(record))
+	for k, v := range record {
+		if !isNameMap && (k == "$defs" || k == "definitions") {
+			out[k] = v
+			continue
+		}
+		if len(activeRefs) > 0 {
+			if err := meter.chargeKey(k); err != nil {
+				return nil, err
+			}
+		}
+		childIsNameMap := !isNameMap && geminiSchemaMapKeys[k]
+		resolvedChild, err := inlineLocalSchemaRefs(v, root, activeRefs, meter, depth+1, childIsNameMap)
+		if err != nil {
+			return nil, err
+		}
+		out[k] = resolvedChild
+	}
+	return out, nil
+}
+
+func forEachGeminiSubschema(record map[string]any, fn func(any) error) error {
+	for k, v := range record {
+		if geminiDataKeys[k] || v == nil {
+			continue
+		}
+		if geminiSchemaMapKeys[k] {
+			if m, ok := v.(map[string]any); ok {
+				for _, sub := range m {
+					if err := fn(sub); err != nil {
+						return err
+					}
+				}
+				continue
+			}
+		}
+		switch v.(type) {
+		case map[string]any, []any:
+			if err := fn(v); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func selectBestGeminiSchema(variants []any) map[string]any {
+	var best map[string]any
+	bestScore := -1.0
+	for _, raw := range variants {
+		m, ok := raw.(map[string]any)
+		if !ok {
+			continue
+		}
+		score := 0.0
+		t, _ := m["type"].(string)
+		if t == "object" || m["properties"] != nil {
+			score = 3
+		} else if t == "array" || m["items"] != nil {
+			score = 2
+		} else if t != "" && t != "null" {
+			score = 1
+		}
+		if m["properties"] != nil {
+			score += 0.5
+		}
+		if score > bestScore {
+			bestScore = score
+			best = m
+		}
+	}
+	if best == nil {
+		return map[string]any{}
+	}
+	return best
+}
+
+func coerceGeminiSchemaValueShapes(node any) any {
+	rec, ok := node.(map[string]any)
+	if !ok {
+		return node
+	}
+	out := make(map[string]any, len(rec))
+	for k, v := range rec {
+		if geminiDataKeys[k] || strings.HasPrefix(k, "x-") {
+			out[k] = v
+			continue
+		}
+		switch k {
+		case "properties":
+			if arr, ok := v.([]any); ok {
+				m := make(map[string]any, len(arr))
+				for _, item := range arr {
+					if s, ok := item.(string); ok && strings.TrimSpace(s) != "" {
+						m[strings.TrimSpace(s)] = map[string]any{"type": "string"}
+					} else if obj, ok := item.(map[string]any); ok {
+						if name, ok := obj["name"].(string); ok && strings.TrimSpace(name) != "" {
+							cp := maps.Clone(obj)
+							delete(cp, "name")
+							m[strings.TrimSpace(name)] = coerceGeminiSchemaValueShapes(cp)
+						}
+					}
+				}
+				out[k] = m
+			} else if m, ok := v.(map[string]any); ok {
+				nextMap := make(map[string]any, len(m))
+				for pk, pv := range m {
+					nextMap[pk] = coerceGeminiSchemaPosition(pv, true)
+				}
+				out[k] = nextMap
+			} else {
+				out[k] = v
+			}
+		case "items":
+			if arr, ok := v.([]any); ok {
+				variants := make([]any, 0, len(arr))
+				for _, entry := range arr {
+					if s, ok := entry.(string); ok {
+						variants = append(variants, map[string]any{"type": normalizeGeminiTypeHint(s)})
+					} else if m, ok := entry.(map[string]any); ok {
+						variants = append(variants, coerceGeminiSchemaValueShapes(m))
+					}
+				}
+				if len(variants) > 0 {
+					out[k] = selectBestGeminiSchema(variants)
+				}
+			} else {
+				coerced := coerceGeminiSchemaPosition(v, false)
+				if coerced != nil {
+					out[k] = coerced
+				}
+			}
+		case "$defs", "definitions", "patternProperties", "dependentSchemas":
+			if m, ok := v.(map[string]any); ok {
+				nextMap := make(map[string]any, len(m))
+				for pk, pv := range m {
+					nextMap[pk] = coerceGeminiSchemaPosition(pv, true)
+				}
+				out[k] = nextMap
+			} else {
+				out[k] = v
+			}
+		case "anyOf", "oneOf", "allOf", "prefixItems":
+			if arr, ok := v.([]any); ok {
+				nextArr := make([]any, len(arr))
+				for i, entry := range arr {
+					if s, ok := entry.(string); ok {
+						nextArr[i] = map[string]any{"type": normalizeGeminiTypeHint(s)}
+					} else if m, ok := entry.(map[string]any); ok {
+						nextArr[i] = coerceGeminiSchemaValueShapes(m)
+					} else {
+						nextArr[i] = entry
+					}
+				}
+				out[k] = nextArr
+			} else {
+				out[k] = v
+			}
+		case "additionalProperties", "unevaluatedProperties", "propertyNames", "contains",
+			"not", "if", "then", "else", "additionalItems", "unevaluatedItems", "contentSchema":
+			coerced := coerceGeminiSchemaPosition(v, false)
+			if coerced != nil {
+				out[k] = coerced
+			}
+		default:
+			out[k] = v
+		}
+	}
+	if out["items"] == nil {
+		if prefix, ok := out["prefixItems"].([]any); ok {
+			delete(out, "prefixItems")
+			variants := make([]any, 0, len(prefix))
+			for _, item := range prefix {
+				if m, ok := item.(map[string]any); ok {
+					variants = append(variants, m)
+				}
+			}
+			if len(variants) > 0 {
+				out["items"] = selectBestGeminiSchema(variants)
+			}
+		}
+	}
+	return out
+}
+
+func normalizeGeminiTypeHint(s string) string {
+	trimmed := strings.TrimSpace(s)
+	if trimmed == "" {
+		return "string"
+	}
+	return trimmed
+}
+
+func coerceGeminiSchemaPosition(v any, inMap bool) any {
+	if m, ok := v.(map[string]any); ok {
+		return coerceGeminiSchemaValueShapes(m)
+	}
+	if s, ok := v.(string); ok {
+		return map[string]any{"type": normalizeGeminiTypeHint(s)}
+	}
+	if inMap {
+		return map[string]any{"type": "string"}
+	}
+	return nil
+}
+
+func isGeminiSchemaNodeRecord(rec map[string]any) bool {
+	for k := range rec {
+		if strings.HasPrefix(k, "x-") || geminiSchemaNodeKeys[k] {
+			return true
+		}
+	}
+	if _, ok := rec["type"].(string); ok {
+		return true
+	}
+	if _, ok := rec["type"].([]any); ok {
+		return true
+	}
+	if rec["properties"] != nil || rec["items"] != nil || rec["prefixItems"] != nil ||
+		rec["anyOf"] != nil || rec["oneOf"] != nil || rec["allOf"] != nil ||
+		rec["not"] != nil || rec["$ref"] != nil || rec["enum"] != nil || rec["const"] != nil {
+		return true
+	}
+	if _, ok := rec["required"].([]any); ok {
+		return true
+	}
+	return false
+}
+
+func normalizeMalformedGeminiSchemas(obj any, parentKey string, isNameMap bool) {
+	if arr, ok := obj.([]any); ok {
+		for _, item := range arr {
+			normalizeMalformedGeminiSchemas(item, parentKey, isNameMap)
+		}
+		return
+	}
+	rec, ok := obj.(map[string]any)
+	if !ok {
+		return
+	}
+	if (parentKey == "" || !geminiSchemaMapKeys[parentKey]) && !isGeminiSchemaNodeRecord(rec) && len(rec) > 0 {
+		allObj := true
+		for _, v := range rec {
+			if _, ok := v.(map[string]any); !ok {
+				allObj = false
+				break
+			}
+		}
+		if allObj {
+			props := make(map[string]any, len(rec))
+			for k, v := range rec {
+				props[k] = v
+				delete(rec, k)
+			}
+			rec["type"] = "object"
+			rec["properties"] = props
+		}
+	}
+	if !isNameMap {
+		if props, ok := rec["properties"].(map[string]any); ok && len(props) > 0 {
+			var req []any
+			if existing, ok := rec["required"].([]any); ok {
+				for _, r := range existing {
+					if s, ok := r.(string); ok {
+						req = append(req, s)
+					}
+				}
+			}
+			for name, rawProp := range props {
+				child, ok := rawProp.(map[string]any)
+				if !ok {
+					continue
+				}
+				if b, ok := child["required"].(bool); ok && b {
+					if !slices.Contains(req, any(name)) {
+						req = append(req, name)
+					}
+				}
+				if _, hasReq := child["required"]; hasReq {
+					if _, isArr := child["required"].([]any); !isArr {
+						delete(child, "required")
+					}
+				}
+			}
+			if len(req) > 0 {
+				rec["required"] = req
+			} else if _, isArr := rec["required"].([]any); !isArr {
+				delete(rec, "required")
+			}
+		}
+	}
+	for k, v := range rec {
+		if isCompositeSchemaValue(v) {
+			normalizeMalformedGeminiSchemas(v, k, !isNameMap && geminiSchemaMapKeys[k])
+		}
+	}
+}
+
+var geminiLiteralBranchKeys = map[string]bool{
+	"const":       true,
+	"enum":        true,
+	"type":        true,
+	"description": true,
+	"title":       true,
+	"$comment":    true,
+}
+
+func isGeminiNullBranch(branch map[string]any) bool {
+	if t, _ := branch["type"].(string); t == "null" {
+		for k := range branch {
+			if k != "type" && k != "description" {
+				return false
+			}
+		}
+		return true
+	}
+	if val, hasConst := branch["const"]; hasConst && val == nil {
+		return true
+	}
+	return false
+}
+
+func mergeGeminiLiteralUnions(obj any, preserveNullable bool, location string) error {
+	if arr, ok := obj.([]any); ok {
+		for _, item := range arr {
+			if err := mergeGeminiLiteralUnions(item, preserveNullable, location); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	rec, ok := obj.(map[string]any)
+	if !ok {
+		return nil
+	}
+	for _, key := range []string{"anyOf", "oneOf"} {
+		if branches, ok := rec[key].([]any); ok {
+			if err := mergeSingleLiteralUnion(rec, key, branches, preserveNullable, location); err != nil {
+				return err
+			}
+		}
+	}
+	return forEachGeminiSubschema(rec, func(sub any) error {
+		return mergeGeminiLiteralUnions(sub, preserveNullable, location)
+	})
+}
+
+func mergeSingleLiteralUnion(
+	rec map[string]any,
+	key string,
+	branches []any,
+	preserveNullable bool,
+	location string,
+) error {
+	if len(branches) == 0 {
+		return newSchemaPrepError("schema_unrepresentable", location, "Empty union schema")
+	}
+	var values []any
+	hasNull := false
+	declaresString := rec["type"] == "string"
+	for _, raw := range branches {
+		branch, ok := raw.(map[string]any)
+		if !ok {
+			return nil
+		}
+		if isGeminiNullBranch(branch) {
+			hasNull = true
+			continue
+		}
+		for bk := range branch {
+			if !geminiLiteralBranchKeys[bk] {
+				return nil
+			}
+		}
+		var branchVals []any
+		if val, hasConst := branch["const"]; hasConst {
+			branchVals = []any{val}
+		} else if enumVals, ok := branch["enum"].([]any); ok {
+			branchVals = enumVals
+		} else {
+			return nil
+		}
+		if branch["type"] == "string" {
+			declaresString = true
+		}
+		for _, v := range branchVals {
+			if v == nil {
+				hasNull = true
+			} else if isJSONPrimitive(v) {
+				values = append(values, v)
+			} else {
+				return newSchemaPrepError("schema_unrepresentable", location, "Non-primitive literal in union")
+			}
+		}
+	}
+	if len(values) == 0 {
+		if hasNull {
+			return newSchemaPrepError("schema_unrepresentable", location, "Null-only union cannot be represented")
+		}
+		return nil
+	}
+
+	delete(rec, key)
+	allBool := !declaresString
+	allNum := !declaresString
+	allInt := true
+	var nums []float64
+	for _, v := range values {
+		switch tv := v.(type) {
+		case bool:
+			allNum = false
+		case int:
+			allBool = false
+			nums = append(nums, float64(tv))
+		case int64:
+			allBool = false
+			nums = append(nums, float64(tv))
+		case float64:
+			allBool = false
+			if tv != math.Trunc(tv) {
+				allInt = false
+			}
+			nums = append(nums, tv)
+		default:
+			allBool = false
+			allNum = false
+		}
+	}
+
+	if allBool {
+		rec["type"] = "boolean"
+	} else if allNum {
+		if allInt {
+			rec["type"] = "integer"
+		} else {
+			rec["type"] = "number"
+		}
+		if err := applyGeminiNumericBounds(rec, nums, location); err != nil {
+			return err
+		}
+	} else {
+		rec["type"] = "string"
+		seen := make(map[string]bool, len(values))
+		enums := make([]any, 0, len(values))
+		for _, v := range values {
+			s := fmt.Sprint(v)
+			if s == "" || seen[s] {
+				continue
+			}
+			seen[s] = true
+			enums = append(enums, s)
+		}
+		if len(enums) > 0 {
+			rec["enum"] = enums
+		}
+	}
+	if hasNull && preserveNullable {
+		rec["nullable"] = true
+	}
+	return nil
+}
+
+func isJSONPrimitive(v any) bool {
+	switch v.(type) {
+	case string, bool, int, int64, float64, float32:
+		return true
+	default:
+		return false
+	}
+}
+
+func toFloat64(v any) (float64, bool) {
+	switch n := v.(type) {
+	case float64:
+		return n, !math.IsNaN(n) && !math.IsInf(n, 0)
+	case float32:
+		f := float64(n)
+		return f, !math.IsNaN(f) && !math.IsInf(f, 0)
+	case int:
+		return float64(n), true
+	case int64:
+		return float64(n), true
+	case string:
+		trimmed := strings.TrimSpace(n)
+		if trimmed == "" {
+			return 0, false
+		}
+		f, err := strconv.ParseFloat(trimmed, 64)
+		return f, err == nil && !math.IsNaN(f) && !math.IsInf(f, 0)
+	default:
+		return 0, false
+	}
+}
+
+func numericValueForSchema(f float64) any {
+	if f == math.Trunc(f) && f >= float64(math.MinInt64) && f <= float64(math.MaxInt64) {
+		return int64(f)
+	}
+	return f
+}
+
+func applyGeminiNumericBounds(rec map[string]any, nums []float64, location string) error {
+	if len(nums) == 0 {
+		return nil
+	}
+	minVal := nums[0]
+	maxVal := nums[0]
+	for _, n := range nums[1:] {
+		if n < minVal {
+			minVal = n
+		}
+		if n > maxVal {
+			maxVal = n
+		}
+	}
+	if curMin, ok := toFloat64(rec["minimum"]); ok {
+		if curMin > minVal {
+			minVal = curMin
+		}
+	}
+	if curMax, ok := toFloat64(rec["maximum"]); ok {
+		if curMax < maxVal {
+			maxVal = curMax
+		}
+	}
+	if minVal > maxVal {
+		return newSchemaPrepError("schema_conflict", location, "Schema constraints have an empty intersection")
+	}
+	rec["minimum"] = numericValueForSchema(minVal)
+	rec["maximum"] = numericValueForSchema(maxVal)
+	return nil
+}
+
+func convertGeminiConst(obj any, preserveNullable bool, location string) error {
+	if arr, ok := obj.([]any); ok {
+		for _, item := range arr {
+			if err := convertGeminiConst(item, preserveNullable, location); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	rec, ok := obj.(map[string]any)
+	if !ok {
+		return nil
+	}
+	if constVal, hasConst := rec["const"]; hasConst {
+		delete(rec, "const")
+		if constVal == nil {
+			if !geminiTypeAllowsNull(rec["type"]) {
+				return newSchemaPrepError("schema_conflict", location, "Schema const null conflicts with declared type")
+			}
+			if preserveNullable {
+				rec["nullable"] = true
+			}
+			if !geminiHasNonNullType(rec["type"]) {
+				return newSchemaPrepError("schema_unrepresentable", location, "Null-only const cannot be represented")
+			}
+		} else if !isJSONPrimitive(constVal) {
+			return newSchemaPrepError("schema_unrepresentable", location, "Non-primitive const cannot be represented")
+		} else if rec["enum"] == nil {
+			switch tv := constVal.(type) {
+			case string:
+				if !geminiTypeAllowsKind(rec["type"], "string") {
+					return newSchemaPrepError("schema_conflict", location, "String const conflicts with declared type")
+				}
+				if rec["type"] == nil {
+					rec["type"] = "string"
+				}
+				if tv != "" {
+					rec["enum"] = []any{tv}
+				}
+			case bool:
+				if rec["type"] == "string" {
+					rec["enum"] = []any{strconv.FormatBool(tv)}
+				} else if !geminiTypeAllowsKind(rec["type"], "boolean") {
+					return newSchemaPrepError("schema_conflict", location, "Boolean const conflicts with declared type")
+				} else if rec["type"] == nil {
+					rec["type"] = "boolean"
+				}
+			default:
+				f, _ := toFloat64(tv)
+				if rec["type"] == "string" {
+					rec["enum"] = []any{fmt.Sprint(tv)}
+				} else if !geminiTypeAllowsNumeric(rec["type"]) {
+					return newSchemaPrepError("schema_conflict", location, "Numeric const conflicts with declared type")
+				} else {
+					if rec["type"] == nil {
+						if f == math.Trunc(f) {
+							rec["type"] = "integer"
+						} else {
+							rec["type"] = "number"
+						}
+					}
+					if err := applyGeminiNumericBounds(rec, []float64{f}, location); err != nil {
+						return err
+					}
+				}
+			}
+		}
+	}
+	return forEachGeminiSubschema(rec, func(sub any) error {
+		return convertGeminiConst(sub, preserveNullable, location)
+	})
+}
+
+func geminiTypeAllowsNull(t any) bool {
+	if t == nil {
+		return true
+	}
+	if s, ok := t.(string); ok {
+		return s == "null"
+	}
+	if arr, ok := t.([]any); ok {
+		return slices.Contains(arr, any("null"))
+	}
+	return false
+}
+
+func geminiHasNonNullType(t any) bool {
+	if s, ok := t.(string); ok {
+		return s != "" && s != "null"
+	}
+	if arr, ok := t.([]any); ok {
+		for _, item := range arr {
+			if s, ok := item.(string); ok && s != "" && s != "null" {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func geminiTypeAllowsKind(t any, want string) bool {
+	if t == nil {
+		return true
+	}
+	if s, ok := t.(string); ok {
+		return s == want
+	}
+	if arr, ok := t.([]any); ok {
+		return slices.Contains(arr, any(want))
+	}
+	return false
+}
+
+func geminiTypeAllowsNumeric(t any) bool {
+	return geminiTypeAllowsKind(t, "number") || geminiTypeAllowsKind(t, "integer")
+}
+
+func markGeminiNullableEnums(obj any) {
+	if arr, ok := obj.([]any); ok {
+		for _, item := range arr {
+			markGeminiNullableEnums(item)
+		}
+		return
+	}
+	rec, ok := obj.(map[string]any)
+	if !ok {
+		return
+	}
+	if enumArr, ok := rec["enum"].([]any); ok && geminiTypeAllowsNull(rec["type"]) {
+		if slices.Contains(enumArr, any(nil)) {
+			rec["nullable"] = true
+		}
+	}
+	_ = forEachGeminiSubschema(rec, func(sub any) error {
+		markGeminiNullableEnums(sub)
+		return nil
+	})
+}
+
+func convertGeminiEnumValues(obj any, preserveNullable bool, location string) error {
+	if arr, ok := obj.([]any); ok {
+		for _, item := range arr {
+			if err := convertGeminiEnumValues(item, preserveNullable, location); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	rec, ok := obj.(map[string]any)
+	if !ok {
+		return nil
+	}
+	if enumArr, ok := rec["enum"].([]any); ok {
+		if len(enumArr) == 0 {
+			return newSchemaPrepError("schema_unrepresentable", location, "Empty enum cannot be represented")
+		}
+		enumType, _ := rec["type"].(string)
+		if typeArr, ok := rec["type"].([]any); ok {
+			for _, item := range typeArr {
+				if s, ok := item.(string); ok && s != "null" {
+					enumType = s
+					break
+				}
+			}
+		}
+		if enumType == "integer" || enumType == "number" {
+			var nums []float64
+			for _, v := range enumArr {
+				if v == nil {
+					continue
+				}
+				if f, ok := toFloat64(v); ok {
+					nums = append(nums, f)
+				}
+			}
+			if err := applyGeminiNumericBounds(rec, nums, location); err != nil {
+				return err
+			}
+			delete(rec, "enum")
+		} else {
+			nonNullCount := 0
+			vals := make([]any, 0, len(enumArr))
+			for _, v := range enumArr {
+				if v == nil {
+					continue
+				}
+				nonNullCount++
+				s := fmt.Sprint(v)
+				if s != "" {
+					vals = append(vals, s)
+				}
+			}
+			if nonNullCount == 0 {
+				return newSchemaPrepError("schema_unrepresentable", location, "Null-only enum cannot be represented")
+			}
+			if len(vals) > 0 {
+				rec["enum"] = vals
+			} else {
+				delete(rec, "enum")
+			}
+			if rec["type"] == nil {
+				rec["type"] = "string"
+			}
+		}
+	}
+	return forEachGeminiSubschema(rec, func(sub any) error {
+		return convertGeminiEnumValues(sub, preserveNullable, location)
+	})
+}
+
+func preserveGeminiNullable(obj any) {
+	if arr, ok := obj.([]any); ok {
+		for _, item := range arr {
+			preserveGeminiNullable(item)
+		}
+		return
+	}
+	rec, ok := obj.(map[string]any)
+	if !ok {
+		return
+	}
+	hasNullBranch := func(raw any) bool {
+		arr, ok := raw.([]any)
+		if !ok {
+			return false
+		}
+		for _, item := range arr {
+			if m, ok := item.(map[string]any); ok {
+				if m["type"] == "null" {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	if typeArr, ok := rec["type"].([]any); ok && slices.Contains(typeArr, any("null")) {
+		rec["nullable"] = true
+	} else if hasNullBranch(rec["anyOf"]) || hasNullBranch(rec["oneOf"]) {
+		rec["nullable"] = true
+	}
+	_ = forEachGeminiSubschema(rec, func(sub any) error {
+		preserveGeminiNullable(sub)
+		return nil
+	})
+}
+
+func mergeGeminiAllOf(obj any, preserveNullable bool, location string) error {
+	if arr, ok := obj.([]any); ok {
+		for _, item := range arr {
+			if err := mergeGeminiAllOf(item, preserveNullable, location); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	rec, ok := obj.(map[string]any)
+	if !ok {
+		return nil
+	}
+	if err := forEachGeminiSubschema(rec, func(sub any) error {
+		return mergeGeminiAllOf(sub, preserveNullable, location)
+	}); err != nil {
+		return err
+	}
+	if allOf, ok := rec["allOf"].([]any); ok {
+		mergedProps := map[string]any{}
+		var mergedReq []any
+		for _, item := range allOf {
+			branch, ok := item.(map[string]any)
+			if !ok {
+				continue
+			}
+			if props, ok := branch["properties"].(map[string]any); ok {
+				maps.Copy(mergedProps, props)
+			}
+			if req, ok := branch["required"].([]any); ok {
+				for _, r := range req {
+					if s, ok := r.(string); ok && !slices.Contains(mergedReq, any(s)) {
+						mergedReq = append(mergedReq, s)
+					}
+				}
+			}
+			if bt, ok := branch["type"].(string); ok && bt != "" {
+				if rt, ok := rec["type"].(string); ok && rt != "" && rt != bt {
+					if (rt == "number" && bt == "integer") || (rt == "integer" && bt == "number") {
+						rec["type"] = "integer"
+					} else {
+						return newSchemaPrepError("schema_conflict", location, "Conflicting types in allOf")
+					}
+				} else if rec["type"] == nil {
+					rec["type"] = bt
+				}
+			}
+			if bMin, ok := toFloat64(branch["minimum"]); ok {
+				if err := applyGeminiNumericBounds(rec, []float64{bMin}, location); err != nil {
+					return err
+				}
+			}
+			if bMax, ok := toFloat64(branch["maximum"]); ok {
+				if err := applyGeminiNumericBounds(rec, []float64{bMax}, location); err != nil {
+					return err
+				}
+			}
+			if bEnum, ok := branch["enum"].([]any); ok {
+				if rEnum, ok := rec["enum"].([]any); ok {
+					intersected := make([]any, 0, len(rEnum))
+					for _, rv := range rEnum {
+						if slices.Contains(bEnum, rv) {
+							intersected = append(intersected, rv)
+						}
+					}
+					if len(intersected) == 0 {
+						return newSchemaPrepError("schema_conflict", location, "Conflicting enum constraints in allOf")
+					}
+					rec["enum"] = intersected
+				} else {
+					rec["enum"] = bEnum
+				}
+			}
+			if preserveNullable && branch["nullable"] == true {
+				rec["nullable"] = true
+			}
+			for bk, bv := range branch {
+				if bk == "properties" || bk == "required" || bk == "type" || bk == "minimum" || bk == "maximum" || bk == "enum" || bk == "nullable" {
+					continue
+				}
+				if _, exists := rec[bk]; !exists {
+					rec[bk] = bv
+				}
+			}
+		}
+		delete(rec, "allOf")
+		if len(mergedProps) > 0 {
+			existingProps, _ := rec["properties"].(map[string]any)
+			combined := map[string]any{}
+			if existingProps != nil {
+				maps.Copy(combined, existingProps)
+			}
+			maps.Copy(combined, mergedProps)
+			rec["properties"] = combined
+		}
+		if len(mergedReq) > 0 {
+			var combinedReq []any
+			if existingReq, ok := rec["required"].([]any); ok {
+				for _, r := range existingReq {
+					if s, ok := r.(string); ok && !slices.Contains(combinedReq, any(s)) {
+						combinedReq = append(combinedReq, s)
+					}
+				}
+			}
+			for _, r := range mergedReq {
+				if !slices.Contains(combinedReq, r) {
+					combinedReq = append(combinedReq, r)
+				}
+			}
+			rec["required"] = combinedReq
+		}
+	}
+	return nil
+}
+
+func flattenGeminiAnyOfOneOf(obj any, preserveNullable bool, location string) error {
+	if arr, ok := obj.([]any); ok {
+		for _, item := range arr {
+			if err := flattenGeminiAnyOfOneOf(item, preserveNullable, location); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	rec, ok := obj.(map[string]any)
+	if !ok {
+		return nil
+	}
+	if err := forEachGeminiSubschema(rec, func(sub any) error {
+		return flattenGeminiAnyOfOneOf(sub, preserveNullable, location)
+	}); err != nil {
+		return err
+	}
+	for _, key := range []string{"anyOf", "oneOf"} {
+		if branches, ok := rec[key].([]any); ok && len(branches) > 0 {
+			nonNull := make([]any, 0, len(branches))
+			for _, b := range branches {
+				if bm, ok := b.(map[string]any); ok && bm["type"] != "null" {
+					nonNull = append(nonNull, bm)
+				}
+			}
+			if len(nonNull) == 0 {
+				return newSchemaPrepError("schema_unrepresentable", location, "Union has only null branches")
+			}
+			selected := selectBestGeminiSchema(nonNull)
+			delete(rec, key)
+			mergeGeminiBranch(rec, selected)
+		}
+	}
+	return nil
+}
+
+func mergeGeminiBranch(rec, branch map[string]any) {
+	parentProps, hasParentProps := rec["properties"].(map[string]any)
+	parentReq, hasParentReq := rec["required"].([]any)
+	for k, v := range branch {
+		if k == "properties" && hasParentProps {
+			if bp, ok := v.(map[string]any); ok {
+				combined := maps.Clone(parentProps)
+				maps.Copy(combined, bp)
+				rec["properties"] = combined
+				continue
+			}
+		}
+		if k == "required" && hasParentReq {
+			if br, ok := v.([]any); ok {
+				combined := slices.Clone(parentReq)
+				for _, r := range br {
+					if !slices.Contains(combined, r) {
+						combined = append(combined, r)
+					}
+				}
+				rec["required"] = combined
+				continue
+			}
+		}
+		rec[k] = v
+	}
+}
+
+func flattenGeminiTypeArrays(obj any, location string) error {
+	if arr, ok := obj.([]any); ok {
+		for _, item := range arr {
+			if err := flattenGeminiTypeArrays(item, location); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	rec, ok := obj.(map[string]any)
+	if !ok {
+		return nil
+	}
+	if typeArr, ok := rec["type"].([]any); ok {
+		nonNull := make([]string, 0, len(typeArr))
+		for _, t := range typeArr {
+			if s, ok := t.(string); ok && s != "" && s != "null" {
+				nonNull = append(nonNull, s)
+			}
+		}
+		if len(nonNull) == 0 {
+			return newSchemaPrepError("schema_unrepresentable", location, "Type array contains only null")
+		}
+		if rec["items"] != nil && slices.Contains(nonNull, "array") {
+			rec["type"] = "array"
+		} else if rec["properties"] != nil && slices.Contains(nonNull, "object") {
+			rec["type"] = "object"
+		} else {
+			rec["type"] = nonNull[0]
+		}
+	} else if t, ok := rec["type"].(string); ok && t == "null" {
+		return newSchemaPrepError("schema_unrepresentable", location, "Standalone null type cannot be represented")
+	}
+	return forEachGeminiSubschema(rec, func(sub any) error {
+		return flattenGeminiTypeArrays(sub, location)
+	})
+}
+
+var geminiProtobufTypeAliases = map[string]string{
+	"float":  "number",
+	"double": "number",
+	"int":    "integer",
+	"int32":  "integer",
+	"int64":  "integer",
+	"uint":   "integer",
+	"uint32": "integer",
+	"uint64": "integer",
+	"bool":   "boolean",
+	"dict":   "object",
+	"map":    "object",
+	"list":   "array",
+	"set":    "array",
+}
+
+var validGeminiSchemaTypes = map[string]bool{
+	"string":  true,
+	"number":  true,
+	"integer": true,
+	"boolean": true,
+	"array":   true,
+	"object":  true,
+}
+
+func sanitizeGeminiProtobufTypes(obj any) {
+	if arr, ok := obj.([]any); ok {
+		for _, item := range arr {
+			sanitizeGeminiProtobufTypes(item)
+		}
+		return
+	}
+	rec, ok := obj.(map[string]any)
+	if !ok {
+		return
+	}
+	if t, ok := rec["type"].(string); ok {
+		lower := strings.ToLower(t)
+		if mapped, exists := geminiProtobufTypeAliases[lower]; exists {
+			rec["type"] = mapped
+		} else if validGeminiSchemaTypes[lower] {
+			rec["type"] = lower
+		} else if rec["properties"] != nil {
+			rec["type"] = "object"
+		} else if rec["items"] != nil {
+			rec["type"] = "array"
+		} else {
+			rec["type"] = "string"
+		}
+	}
+	_ = forEachGeminiSubschema(rec, func(sub any) error {
+		sanitizeGeminiProtobufTypes(sub)
+		return nil
+	})
+}
+
+func removeUnsupportedGeminiSchemaKeys(obj any) {
+	if arr, ok := obj.([]any); ok {
+		for _, item := range arr {
+			removeUnsupportedGeminiSchemaKeys(item)
+		}
+		return
+	}
+	rec, ok := obj.(map[string]any)
+	if !ok {
+		return
+	}
+	for k := range rec {
+		if helpers.GeminiUnsupportedSchemaKeys[k] ||
+			extraGeminiUnsupportedSchemaKeys[k] ||
+			strings.HasPrefix(k, "x-") ||
+			strings.HasPrefix(k, "~") {
+			delete(rec, k)
+		}
+	}
+	_ = forEachGeminiSubschema(rec, func(sub any) error {
+		removeUnsupportedGeminiSchemaKeys(sub)
+		return nil
+	})
+}
+
+func coerceAndValidateGeminiNumericBounds(obj any, location string) error {
+	if arr, ok := obj.([]any); ok {
+		for _, item := range arr {
+			if err := coerceAndValidateGeminiNumericBounds(item, location); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	rec, ok := obj.(map[string]any)
+	if !ok {
+		return nil
+	}
+	for _, k := range []string{"minimum", "maximum", "minProperties", "maxProperties"} {
+		if s, ok := rec[k].(string); ok {
+			if f, ok := toFloat64(s); ok {
+				rec[k] = numericValueForSchema(f)
+			}
+		}
+	}
+	if minVal, hasMin := toFloat64(rec["minimum"]); hasMin {
+		if maxVal, hasMax := toFloat64(rec["maximum"]); hasMax && minVal > maxVal {
+			return newSchemaPrepError("schema_conflict", location, "minimum exceeds maximum")
+		}
+	}
+	if minP, hasMin := toFloat64(rec["minProperties"]); hasMin {
+		if maxP, hasMax := toFloat64(rec["maxProperties"]); hasMax && minP > maxP {
+			return newSchemaPrepError("schema_conflict", location, "minProperties exceeds maxProperties")
+		}
+	}
+	return forEachGeminiSubschema(rec, func(sub any) error {
+		return coerceAndValidateGeminiNumericBounds(sub, location)
+	})
+}
+
+func cleanupGeminiRequired(obj any) {
+	if arr, ok := obj.([]any); ok {
+		for _, item := range arr {
+			cleanupGeminiRequired(item)
+		}
+		return
+	}
+	rec, ok := obj.(map[string]any)
+	if !ok {
+		return
+	}
+	if req, ok := rec["required"].([]any); ok {
+		if props, ok := rec["properties"].(map[string]any); ok {
+			seen := make(map[string]bool, len(req))
+			valid := make([]any, 0, len(req))
+			for _, f := range req {
+				s, ok := f.(string)
+				if !ok || seen[s] {
+					continue
+				}
+				seen[s] = true
+				if _, exists := props[s]; exists {
+					valid = append(valid, s)
+				}
+			}
+			if len(valid) == 0 {
+				delete(rec, "required")
+			} else {
+				rec["required"] = valid
+			}
+		}
+	}
+	_ = forEachGeminiSubschema(rec, func(sub any) error {
+		cleanupGeminiRequired(sub)
+		return nil
+	})
+}
+
+func addGeminiEmptyObjectPlaceholders(obj any) {
+	if arr, ok := obj.([]any); ok {
+		for _, item := range arr {
+			addGeminiEmptyObjectPlaceholders(item)
+		}
+		return
+	}
+	rec, ok := obj.(map[string]any)
+	if !ok {
+		return
+	}
+	if rec["type"] == "object" {
+		props, _ := rec["properties"].(map[string]any)
+		if len(props) == 0 {
+			rec["properties"] = map[string]any{
+				"reason": map[string]any{
+					"type":        "string",
+					"description": "Brief explanation of why you are calling this tool",
+				},
+			}
+			rec["required"] = []any{"reason"}
+		}
+	}
+	_ = forEachGeminiSubschema(rec, func(sub any) error {
+		addGeminiEmptyObjectPlaceholders(sub)
+		return nil
+	})
+}
+
+func injectGeminiTypes(obj any) {
+	if arr, ok := obj.([]any); ok {
+		for _, item := range arr {
+			injectGeminiTypes(item)
+		}
+		return
+	}
+	rec, ok := obj.(map[string]any)
+	if !ok {
+		return
+	}
+	if rec["type"] == nil {
+		if rec["properties"] != nil || rec["required"] != nil {
+			rec["type"] = "object"
+		} else if rec["items"] != nil {
+			rec["type"] = "array"
+		}
+	}
+	_ = forEachGeminiSubschema(rec, func(sub any) error {
+		injectGeminiTypes(sub)
+		return nil
+	})
+}
+
+func ensureGeminiArrayItems(obj any) {
+	if arr, ok := obj.([]any); ok {
+		for _, item := range arr {
+			ensureGeminiArrayItems(item)
+		}
+		return
+	}
+	rec, ok := obj.(map[string]any)
+	if !ok {
+		return
+	}
+	if rec["type"] == "array" {
+		if rec["items"] == nil {
+			rec["items"] = map[string]any{"type": "string"}
+		} else if itemsMap, ok := rec["items"].(map[string]any); ok {
+			if itemsMap["type"] == nil && itemsMap["anyOf"] == nil && itemsMap["enum"] == nil {
+				itemsMap["type"] = "string"
+			}
+		}
+	}
+	_ = forEachGeminiSubschema(rec, func(sub any) error {
+		ensureGeminiArrayItems(sub)
+		return nil
+	})
+}
+
+func pruneGeminiKeywordsByType(obj any) {
+	if arr, ok := obj.([]any); ok {
+		for _, item := range arr {
+			pruneGeminiKeywordsByType(item)
+		}
+		return
+	}
+	rec, ok := obj.(map[string]any)
+	if !ok {
+		return
+	}
+	if t, ok := rec["type"].(string); ok {
+		if t != "array" {
+			delete(rec, "items")
+		}
+		if t != "object" {
+			delete(rec, "properties")
+			delete(rec, "required")
+		}
+	}
+	_ = forEachGeminiSubschema(rec, func(sub any) error {
+		pruneGeminiKeywordsByType(sub)
+		return nil
+	})
 }
 
 func resolveGeminiThinkingConfig(model string, body map[string]any, maxOutputTokens any) map[string]any {

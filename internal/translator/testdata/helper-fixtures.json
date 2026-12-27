@@ -45,6 +45,7 @@
     }
   },
   "jsonUtil_safeParseJSON_invalid": {
-    "input": "not json"
+    "input": "not json",
+    "output": null
   }
 }

@@ -11,10 +11,28 @@ import (
 	"net/http"
 	"time"
 
+	"omniroute/internal/translator"
 	"omniroute/internal/translator/response"
 )
 
 const maxTranslatedEventBytes = 16 << 20
+
+// ErrIncompleteStream is returned when an upstream SSE stream ends at EOF
+// before signaling completion.
+var ErrIncompleteStream = errors.New("upstream SSE stream ended prematurely without completion signal")
+
+func hasResponsesCompletionSignal(state map[string]any) bool {
+	if completed, _ := state["completedSent"].(bool); completed {
+		return true
+	}
+	if awaiting, _ := state["awaitingTrailingUsage"].(bool); awaiting {
+		return true
+	}
+	if finishReason, ok := state["finishReason"].(string); ok && finishReason != "" {
+		return true
+	}
+	return false
+}
 
 // TranslateResponseSSE parses an upstream SSE stream, translates each response
 // event with request-scoped state, and writes translated events as SSE data frames.
@@ -191,6 +209,11 @@ func TranslateResponseSSE(
 			}
 			if err := ctx.Err(); err != nil {
 				return err
+			}
+			if sourceFormat == translator.FormatOpenAI &&
+				targetFormat == translator.FormatOpenAIResponses &&
+				!hasResponsesCompletionSignal(state) {
+				return ErrIncompleteStream
 			}
 			return flushTrailing()
 		}

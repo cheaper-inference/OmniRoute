@@ -9,14 +9,14 @@ const NAMESPACE = "zero_config_auto_enable";
 const KEY_OPTED_OUT = "optedOut";
 const KEY_SEEDED = "seeded";
 
-interface StatementLike<TRow = unknown> {
+export interface ZeroConfigStatementLike<TRow = unknown> {
   all: (...params: unknown[]) => TRow[];
   get: (...params: unknown[]) => TRow | undefined;
   run: (...params: unknown[]) => { changes?: number };
 }
 
-interface DbLike {
-  prepare: <TRow = unknown>(sql: string) => StatementLike<TRow>;
+export interface ZeroConfigDbLike {
+  prepare: <TRow = unknown>(sql: string) => ZeroConfigStatementLike<TRow>;
 }
 
 interface KeyValueRow {
@@ -34,7 +34,7 @@ function parseJsonValue(raw: string): unknown {
 
 export function getZeroConfigOptedOut(): boolean {
   try {
-    const db = getDbInstance() as unknown as DbLike;
+    const db = getDbInstance() as unknown as ZeroConfigDbLike;
     const row = db
       .prepare<KeyValueRow>(`SELECT value FROM key_value WHERE namespace = ? AND key = ?`)
       .get(NAMESPACE, KEY_OPTED_OUT);
@@ -45,22 +45,27 @@ export function getZeroConfigOptedOut(): boolean {
   }
 }
 
+/**
+ * Persist the zero-config opt-out flag on an explicit SQLite handle (e.g. inside
+ * a deletion transaction) so deletion and opt-out durability are atomic.
+ * Propagates any SQLite error so callers/transactions never silently drop opt-outs.
+ */
+export function recordZeroConfigOptOut(db: ZeroConfigDbLike, optedOut = true): void {
+  db.prepare(`INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)`).run(
+    NAMESPACE,
+    KEY_OPTED_OUT,
+    optedOut ? "true" : "false"
+  );
+}
+
 export function setZeroConfigOptedOut(optedOut: boolean): void {
-  try {
-    const db = getDbInstance() as unknown as DbLike;
-    db.prepare(`INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)`).run(
-      NAMESPACE,
-      KEY_OPTED_OUT,
-      optedOut ? "true" : "false"
-    );
-  } catch {
-    // Non-fatal: opt-out persistence is best-effort.
-  }
+  const db = getDbInstance() as unknown as ZeroConfigDbLike;
+  recordZeroConfigOptOut(db, optedOut);
 }
 
 export function getZeroConfigSeededProviderIds(): Set<string> {
   try {
-    const db = getDbInstance() as unknown as DbLike;
+    const db = getDbInstance() as unknown as ZeroConfigDbLike;
     const row = db
       .prepare<KeyValueRow>(`SELECT value FROM key_value WHERE namespace = ? AND key = ?`)
       .get(NAMESPACE, KEY_SEEDED);
@@ -77,7 +82,7 @@ export function getZeroConfigSeededProviderIds(): Set<string> {
 
 export function setZeroConfigSeededProviderIds(ids: Set<string>): void {
   try {
-    const db = getDbInstance() as unknown as DbLike;
+    const db = getDbInstance() as unknown as ZeroConfigDbLike;
     db.prepare(`INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)`).run(
       NAMESPACE,
       KEY_SEEDED,
@@ -89,7 +94,7 @@ export function setZeroConfigSeededProviderIds(ids: Set<string>): void {
 }
 
 export function hasProviderConnection(providerId: string): boolean {
-  const db = getDbInstance() as unknown as DbLike;
+  const db = getDbInstance() as unknown as ZeroConfigDbLike;
   const row = db
     .prepare("SELECT id FROM provider_connections WHERE provider = ? LIMIT 1")
     .get(providerId);

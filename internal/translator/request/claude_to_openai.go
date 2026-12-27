@@ -15,6 +15,9 @@ func claudeToOpenAIRequest(
 	stream bool,
 	credentials map[string]any,
 ) (map[string]any, error) {
+	routedProvider, _ := credentials["_provider"].(string)
+	preserveDocumentUrls := routedProvider == "cheaperinference" || routedProvider == "cinf"
+
 	result := map[string]any{
 		"model":    model,
 		"messages": []any{},
@@ -138,16 +141,47 @@ func claudeToOpenAIRequest(
 										resultText = s
 									} else if arr, ok := resultContent.([]any); ok {
 										texts := []string{}
+										hasImage := false
+										hasDocument := false
 										for _, c := range arr {
-											if cm, ok := c.(map[string]any); ok {
-												if cm["type"] == "text" {
-													if t, ok := cm["text"].(string); ok {
-														texts = append(texts, t)
+											cm, ok := c.(map[string]any)
+											if !ok {
+												continue
+											}
+											switch cm["type"] {
+											case "text":
+												if t, ok := cm["text"].(string); ok {
+													texts = append(texts, t)
+												}
+											case "image":
+												if imgPart := claudeImageBlockToOpenAI(cm); imgPart != nil {
+													openAIContent = append(openAIContent, imgPart)
+													hasImage = true
+												}
+											case "document":
+												if docPart := convertClaudeDocumentBlock(cm, preserveDocumentUrls); docPart != nil {
+													if docPart["type"] == "text" {
+														if t, ok := docPart["text"].(string); ok {
+															texts = append(texts, t)
+														}
+													} else {
+														openAIContent = append(openAIContent, docPart)
+														hasDocument = true
 													}
 												}
 											}
 										}
-										resultText = strings.Join(texts, "\n")
+										if len(texts) > 0 {
+											resultText = strings.Join(texts, "\n")
+										} else if hasImage {
+											resultText = "[tool returned an image; see attached]"
+										} else if hasDocument {
+											resultText = "[tool returned a document; see attached]"
+										} else if len(arr) > 0 {
+											if raw, err := json.Marshal(arr); err == nil {
+												resultText = string(raw)
+											}
+										}
 									}
 									toolMessages = append(toolMessages, map[string]any{
 										"role":         "tool",
@@ -155,42 +189,12 @@ func claudeToOpenAIRequest(
 										"content":      resultText,
 									})
 								} else if partType == "image" {
-									if source, ok := partMap["source"].(map[string]any); ok {
-										if source["type"] == "base64" {
-											mediaType := ""
-											if mt, ok := source["media_type"].(string); ok {
-												mediaType = mt
-											} else {
-												mediaType = "image/jpeg"
-											}
-											data := ""
-											if d, ok := source["data"].(string); ok {
-												data = d
-											}
-											openAIContent = append(openAIContent, map[string]any{
-												"type": "image_url",
-												"image_url": map[string]any{
-													"url": "data:" + mediaType + ";base64," + data,
-												},
-											})
-										}
+									if imgPart := claudeImageBlockToOpenAI(partMap); imgPart != nil {
+										openAIContent = append(openAIContent, imgPart)
 									}
 								} else if partType == "document" {
-									// Convert document to text description
-									if source, ok := partMap["source"].(map[string]any); ok {
-										if source["type"] == "base64" {
-											openAIContent = append(openAIContent, map[string]any{
-												"type": "text",
-												"text": "[Document: base64 encoded]",
-											})
-										} else if source["type"] == "url" {
-											if url, ok := source["url"].(string); ok {
-												openAIContent = append(openAIContent, map[string]any{
-													"type": "text",
-													"text": "[Document: " + url + "]",
-												})
-											}
-										}
+									if docPart := convertClaudeDocumentBlock(partMap, preserveDocumentUrls); docPart != nil {
+										openAIContent = append(openAIContent, docPart)
 									}
 								}
 							}
@@ -341,6 +345,111 @@ func claudeToOpenAIRequest(
 	}
 
 	return result, nil
+}
+
+func claudeImageBlockToOpenAI(block map[string]any) map[string]any {
+	source, ok := block["source"].(map[string]any)
+	if !ok {
+		return nil
+	}
+	switch source["type"] {
+	case "base64":
+		mediaType, _ := source["media_type"].(string)
+		if mediaType == "" {
+			mediaType = "image/jpeg"
+		}
+		data, _ := source["data"].(string)
+		return map[string]any{
+			"type": "image_url",
+			"image_url": map[string]any{
+				"url": "data:" + mediaType + ";base64," + data,
+			},
+		}
+	case "url":
+		if urlStr, ok := source["url"].(string); ok && urlStr != "" {
+			return map[string]any{
+				"type": "image_url",
+				"image_url": map[string]any{
+					"url": urlStr,
+				},
+			}
+		}
+	}
+	return nil
+}
+
+func convertClaudeDocumentBlock(block map[string]any, preserveDocumentUrls bool) map[string]any {
+	source, ok := block["source"].(map[string]any)
+	if !ok {
+		return nil
+	}
+	title, _ := block["title"].(string)
+
+	switch source["type"] {
+	case "base64":
+		data, _ := source["data"].(string)
+		if data == "" {
+			return nil
+		}
+		mediaType, _ := source["media_type"].(string)
+		if mediaType == "" {
+			mediaType = "application/pdf"
+		}
+		file := map[string]any{
+			"file_data": "data:" + mediaType + ";base64," + data,
+		}
+		if title != "" {
+			file["filename"] = title
+		}
+		return map[string]any{
+			"type": "file",
+			"file": file,
+		}
+	case "text":
+		data, _ := source["data"].(string)
+		if data == "" {
+			return nil
+		}
+		text := data
+		if title != "" {
+			text = "[" + title + "]\n" + data
+		}
+		return map[string]any{
+			"type": "text",
+			"text": text,
+		}
+	case "url":
+		urlStr, _ := source["url"].(string)
+		if urlStr == "" {
+			return nil
+		}
+		if preserveDocumentUrls {
+			filename := "attachment.pdf"
+			if title != "" {
+				if strings.HasSuffix(strings.ToLower(title), ".pdf") {
+					filename = title
+				} else {
+					filename = title + ".pdf"
+				}
+			}
+			return map[string]any{
+				"type": "file",
+				"file": map[string]any{
+					"file_data": urlStr,
+					"filename":  filename,
+				},
+			}
+		}
+		label := "[Document]"
+		if title != "" {
+			label = "[Document: " + title + "]"
+		}
+		return map[string]any{
+			"type": "text",
+			"text": label + " " + urlStr,
+		}
+	}
+	return nil
 }
 
 // Register the translator

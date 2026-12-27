@@ -15499,9 +15499,7 @@
     ],
     "oauth": {
       "authUrl": "https://gitlab.com/oauth/authorize",
-      "clientIdDefault": "",
       "clientIdEnv": "GITLAB_DUO_OAUTH_CLIENT_ID",
-      "clientSecretDefault": "",
       "clientSecretEnv": "GITLAB_DUO_OAUTH_CLIENT_SECRET",
       "tokenUrl": "https://gitlab.com/oauth/token"
     }

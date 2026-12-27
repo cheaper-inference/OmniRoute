@@ -6,8 +6,12 @@ import (
 	"crypto/sha256"
 	"crypto/subtle"
 	"database/sql"
+	"encoding/hex"
+	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -238,7 +242,7 @@ func TestAuthenticator_AuthenticateRequest(t *testing.T) {
 		('key-active', 'Active', ?, ?, 1, 0, NULL, datetime('now')),
 		('key-inactive', 'Inactive', ?, ?, 0, 0, NULL, datetime('now')),
 		('key-sso', 'SSO', ?, 'hash-sso', 1, 0, NULL, datetime('now'))
-	`, clientKey, HashAPIKey(clientKey, secret), inactiveKey, HashAPIKey(inactiveKey, secret), ssoShadow); err != nil {
+	`, clientKey, FingerprintAPIKey(clientKey), inactiveKey, FingerprintAPIKey(inactiveKey), ssoShadow); err != nil {
 		t.Fatalf("Failed to insert api_keys: %v", err)
 	}
 	if _, err := db.ExecContext(t.Context(), `
@@ -405,7 +409,7 @@ func TestAuthenticator_AuthenticateMutationRequest(t *testing.T) {
 	if _, err := db.ExecContext(t.Context(), `
 		INSERT INTO api_keys (id, name, key, key_hash, is_active, is_banned, revoked_at, created_at)
 		VALUES ('key1', 'Key 1', ?, ?, 1, 0, NULL, datetime('now'))
-	`, key, HashAPIKey(key, secret)); err != nil {
+	`, key, FingerprintAPIKey(key)); err != nil {
 		t.Fatalf("Failed to insert key: %v", err)
 	}
 
@@ -740,7 +744,7 @@ func TestAuthMiddleware(t *testing.T) {
 
 	secret := "test-secret"
 	key := "sk-valid-key"
-	keyHash := HashAPIKey(key, secret)
+	keyHash := FingerprintAPIKey(key)
 
 	// Insert test key
 	_, err = db.ExecContext(t.Context(), `
@@ -1077,4 +1081,188 @@ func TestIsLoopbackIgnoresSpoofedXFFAndCookieRejectedWithoutVerifier(t *testing.
 	if res := auth.AuthenticateMutationRequest(mutReq); res.Authenticated {
 		t.Fatal("AuthenticateMutationRequest must reject unverified session cookie when RequireAPIKey=true")
 	}
+}
+
+func TestFingerprintAPIKey(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	rawKey := "sk-test-fingerprint-12345"
+	sum := sha256.Sum256([]byte(rawKey))
+	want := hex.EncodeToString(sum[:])
+
+	got := FingerprintAPIKey(rawKey)
+	if got != want {
+		t.Fatalf("FingerprintAPIKey(%q) = %q, want %q", rawKey, got, want)
+	}
+	if strings.HasPrefix(got, "sha256:") {
+		t.Fatalf("FingerprintAPIKey must be unprefixed, got %q", got)
+	}
+	if len(got) != 64 {
+		t.Fatalf("len(FingerprintAPIKey) = %d, want 64", len(got))
+	}
+}
+
+func isolateEncryptionEnv(t *testing.T) string {
+	t.Helper()
+	emptyDir := t.TempDir()
+	t.Chdir(emptyDir)
+	t.Setenv("DATA_DIR", emptyDir)
+	t.Setenv("HOME", emptyDir)
+	t.Setenv("USERPROFILE", emptyDir)
+	t.Setenv("STORAGE_ENCRYPTION_KEY", "")
+	return emptyDir
+}
+
+func setupStoreAPIKeyTestDB(t *testing.T, dir string) *store.DB {
+	t.Helper()
+	db, err := store.Open(filepath.Join(dir, "store_apikey.db"))
+	if err != nil {
+		t.Fatalf("store.Open: %v", err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+
+	if _, err := db.ExecContext(t.Context(), `
+		CREATE TABLE api_keys (
+			id TEXT PRIMARY KEY,
+			name TEXT NOT NULL DEFAULT '',
+			key TEXT NOT NULL,
+			key_hash TEXT NOT NULL,
+			is_active INTEGER NOT NULL DEFAULT 1,
+			is_banned INTEGER NOT NULL DEFAULT 0,
+			revoked_at TEXT,
+			created_at TEXT NOT NULL
+		);
+		CREATE TABLE sso_identities (
+			oid TEXT PRIMARY KEY,
+			api_key_id TEXT NOT NULL
+		);
+	`); err != nil {
+		t.Fatalf("create api_keys schema: %v", err)
+	}
+	return db
+}
+
+func TestStoreAPIKey_EncryptedAndPassthroughAndFailClosed(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	t.Run("encrypted storage when STORAGE_ENCRYPTION_KEY is configured", func(t *testing.T) {
+		dir := isolateEncryptionEnv(t)
+		t.Setenv("STORAGE_ENCRYPTION_KEY", "test-storage-encryption-secret-v1")
+		db := setupStoreAPIKeyTestDB(t, dir)
+
+		rawKey := "sk-encrypted-storage-key-12345"
+		keyID, err := StoreAPIKey(db, rawKey, "owner-1", "unused-hmac-secret")
+		if err != nil {
+			t.Fatalf("StoreAPIKey: %v", err)
+		}
+
+		var storedKey, storedHash string
+		if err := db.QueryRowContext(t.Context(), `SELECT key, key_hash FROM api_keys WHERE id = ?`, keyID).Scan(&storedKey, &storedHash); err != nil {
+			t.Fatalf("query stored key: %v", err)
+		}
+
+		if !strings.HasPrefix(storedKey, "enc:v1:") {
+			t.Fatalf("stored key = %q, want enc:v1: prefix", storedKey)
+		}
+		if storedKey == rawKey {
+			t.Fatal("stored key must not be plaintext when encryption is enabled")
+		}
+		parts := strings.Split(strings.TrimPrefix(storedKey, "enc:v1:"), ":")
+		if len(parts) != 3 || len(parts[0]) != 32 || len(parts[2]) != 32 {
+			t.Fatalf("malformed enc:v1 envelope: %q", storedKey)
+		}
+
+		decrypted, err := store.DecryptField(storedKey)
+		if err != nil {
+			t.Fatalf("store.DecryptField: %v", err)
+		}
+		if decrypted != rawKey {
+			t.Fatalf("decrypted key = %q, want %q", decrypted, rawKey)
+		}
+
+		if storedHash != FingerprintAPIKey(rawKey) {
+			t.Fatalf("key_hash = %q, want %q", storedHash, FingerprintAPIKey(rawKey))
+		}
+
+		auth := NewAuthenticator(AuthConfig{RequireAPIKey: true, Secret: "different-hmac-secret"}, db)
+		req := httptest.NewRequest(http.MethodGet, "/v1/models", nil)
+		req.Header.Set("Authorization", "Bearer "+rawKey)
+		if res := auth.AuthenticateRequest(req); !res.Authenticated || res.APIKeyID != keyID || res.KeyType != "client" {
+			t.Fatalf("AuthenticateRequest = %+v, want authenticated %q", res, keyID)
+		}
+		if res := auth.AuthenticateMutationRequest(req); !res.Authenticated || res.APIKeyID != keyID {
+			t.Fatalf("AuthenticateMutationRequest = %+v, want authenticated %q", res, keyID)
+		}
+	})
+
+	t.Run("plaintext passthrough when STORAGE_ENCRYPTION_KEY is unset", func(t *testing.T) {
+		dir := isolateEncryptionEnv(t)
+		db := setupStoreAPIKeyTestDB(t, dir)
+
+		rawKey := "sk-plaintext-passthrough-key-67890"
+		keyID, err := StoreAPIKey(db, rawKey, "owner-1", "unused-hmac-secret")
+		if err != nil {
+			t.Fatalf("StoreAPIKey: %v", err)
+		}
+
+		var storedKey, storedHash string
+		if err := db.QueryRowContext(t.Context(), `SELECT key, key_hash FROM api_keys WHERE id = ?`, keyID).Scan(&storedKey, &storedHash); err != nil {
+			t.Fatalf("query stored key: %v", err)
+		}
+
+		if storedKey != rawKey {
+			t.Fatalf("stored key = %q, want plaintext %q", storedKey, rawKey)
+		}
+		if storedHash != FingerprintAPIKey(rawKey) {
+			t.Fatalf("key_hash = %q, want %q", storedHash, FingerprintAPIKey(rawKey))
+		}
+
+		auth := NewAuthenticator(AuthConfig{RequireAPIKey: true}, db)
+		req := httptest.NewRequest(http.MethodGet, "/v1/models", nil)
+		req.Header.Set("Authorization", "Bearer "+rawKey)
+		if res := auth.AuthenticateRequest(req); !res.Authenticated || res.APIKeyID != keyID {
+			t.Fatalf("AuthenticateRequest = %+v, want authenticated %q", res, keyID)
+		}
+	})
+
+	t.Run("fail-closed when encryption is enabled but encryption fails or returns plaintext", func(t *testing.T) {
+		dir := isolateEncryptionEnv(t)
+		db := setupStoreAPIKeyTestDB(t, dir)
+
+		// Case 1: encryptor returns an error
+		if _, err := storeAPIKeyWithEncryptor(db, "sk-fail-err", "owner-1", "", true, func(string) (string, error) {
+			return "", errors.New("cipher failure")
+		}); !errors.Is(err, ErrAPIKeyEncryptionFailed) {
+			t.Fatalf("err = %v, want errors.Is(_, ErrAPIKeyEncryptionFailed)", err)
+		}
+
+		// Case 2: encryptor returns plaintext without enc:v1:
+		if _, err := storeAPIKeyWithEncryptor(db, "sk-fail-plain", "owner-1", "", true, func(s string) (string, error) {
+			return s, nil
+		}); !errors.Is(err, ErrAPIKeyEncryptionFailed) {
+			t.Fatalf("err = %v, want errors.Is(_, ErrAPIKeyEncryptionFailed)", err)
+		}
+
+		// Case 3: EncryptFieldWithSecret fails closed on empty secret
+		if _, err := store.EncryptFieldWithSecret("sk-secret-empty", "   "); !errors.Is(err, store.ErrCredentialEncryptFailed) {
+			t.Fatalf("EncryptFieldWithSecret empty secret err = %v, want ErrCredentialEncryptFailed", err)
+		}
+
+		// Case 4: StoreAPIKey with whitespace-only STORAGE_ENCRYPTION_KEY preserves passthrough,
+		// while a configured key in .env encrypts and fails closed on empty raw key.
+		if err := os.WriteFile(filepath.Join(dir, ".env"), []byte("STORAGE_ENCRYPTION_KEY=dotenv-secret-key\n"), 0o600); err != nil {
+			t.Fatalf("write .env: %v", err)
+		}
+		if _, err := StoreAPIKey(db, "", "owner-1", ""); !errors.Is(err, ErrAPIKeyEncryptionFailed) {
+			t.Fatalf("StoreAPIKey empty key with .env encryption err = %v, want ErrAPIKeyEncryptionFailed", err)
+		}
+
+		var count int
+		if err := db.QueryRowContext(t.Context(), `SELECT COUNT(*) FROM api_keys`).Scan(&count); err != nil {
+			t.Fatalf("count api_keys: %v", err)
+		}
+		if count != 0 {
+			t.Fatalf("expected 0 rows inserted on fail-closed errors, got %d", count)
+		}
+	})
 }

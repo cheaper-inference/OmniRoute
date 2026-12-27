@@ -186,7 +186,7 @@ func EnsureToolCallIDs(messages []map[string]any) {
 		if toolCalls, ok := msg["tool_calls"].([]any); ok {
 			for _, tc := range toolCalls {
 				if tcMap := toRecord(tc); tcMap != nil {
-					if _, ok := tcMap["id"]; !ok {
+					if id, ok := tcMap["id"].(string); !ok || id == "" {
 						tcMap["id"] = FallbackToolCallID()
 					}
 				}

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -224,13 +225,33 @@ func (g *Gateway) getOrBuildModelsCatalog(
 	return cloneModelRows(v.([]map[string]any)), nil
 }
 
+func resolveModelsPrefixMode(q url.Values, settings *store.GatewaySettings) string {
+	explicit := strings.TrimSpace(q.Get("prefix"))
+	if explicit == "alias" || explicit == "canonical" || explicit == "dual" {
+		return explicit
+	}
+	if settings != nil && settings.LeanCatalog {
+		return "canonical"
+	}
+	if settings != nil {
+		if mode := strings.TrimSpace(settings.ModelsCatalogPrefixMode); mode == "alias" || mode == "canonical" {
+			return mode
+		}
+	}
+	if mode := strings.TrimSpace(os.Getenv("MODELS_CATALOG_PREFIX_MODE")); mode == "alias" || mode == "canonical" {
+		return mode
+	}
+	return "dual"
+}
+
 // buildModelsCacheKey builds a cache key from query parameters, API key scope
 // identity, and catalog visibility flags.
 func buildModelsCacheKey(q url.Values, authCtx *AuthContext, settings *store.GatewaySettings) string {
 	var keys []string
-	for _, k := range []string{"prefix", "capability", "min_context", "kind", "q"} {
+	keys = append(keys, "prefix="+url.QueryEscape(resolveModelsPrefixMode(q, settings)))
+	for _, k := range []string{"capability", "min_context", "kind", "q"} {
 		if vals := q[k]; len(vals) > 0 {
-			keys = append(keys, k+"="+vals[0])
+			keys = append(keys, url.QueryEscape(k)+"="+url.QueryEscape(vals[0]))
 		}
 	}
 	if authCtx != nil && authCtx.APIKey != nil && authCtx.APIKey.ID != "" {
@@ -244,9 +265,6 @@ func buildModelsCacheKey(q url.Values, authCtx *AuthContext, settings *store.Gat
 	}
 	if settings != nil && settings.HidePaidModels {
 		keys = append(keys, "hide_paid=1")
-	}
-	if len(keys) == 0 {
-		return "models-catalog"
 	}
 	return "models-catalog?" + strings.Join(keys, "&")
 }
@@ -373,10 +391,7 @@ func (g *Gateway) buildModelsCatalog(
 	ctx := r.Context()
 	nowUnix := time.Now().Unix()
 
-	prefixMode := strings.TrimSpace(q.Get("prefix"))
-	if prefixMode != "alias" && prefixMode != "canonical" && prefixMode != "dual" {
-		prefixMode = "dual"
-	}
+	prefixMode := resolveModelsPrefixMode(q, settings)
 	includeAlias := prefixMode != "canonical"
 	includeCanonical := prefixMode != "alias"
 	combosOnly := settings != nil && settings.ExposeCombosOnly
@@ -495,10 +510,19 @@ func (g *Gateway) buildModelsCatalog(
 		g.appendProviderModels(providerKey, settings, includeAlias, includeCanonical, nowUnix, addRow)
 	}
 
-	// 3. No-auth providers (unless blocked in settings)
+	// 3. No-auth providers (unless blocked in settings or excluded by key connection restriction)
+	eligibleNoAuth := make(map[string]bool)
+	hasConnRestriction := authCtx != nil && authCtx.APIKey != nil && len(authCtx.APIKey.AllowedConnections) > 0
 	for id, meta := range g.noAuthProviders {
 		if blocked[id] || (meta.Alias != "" && blocked[meta.Alias]) {
 			continue
+		}
+		if hasConnRestriction {
+			continue
+		}
+		eligibleNoAuth[id] = true
+		if meta.Alias != "" {
+			eligibleNoAuth[meta.Alias] = true
 		}
 		if activeProviders[id] {
 			continue
@@ -506,28 +530,69 @@ func (g *Gateway) buildModelsCatalog(
 		g.appendProviderModels(id, settings, includeAlias, includeCanonical, nowUnix, addRow)
 	}
 
-	// 4. Custom models not tied to an already-visited active provider key
+	// Build fast lookup sets for eligible active providers (canonical + alias + node ID/prefix).
+	eligibleProviders := make(map[string]bool, len(activeProviders)*2+len(eligibleNoAuth))
+	for id := range eligibleNoAuth {
+		eligibleProviders[id] = true
+	}
+	for pk := range activeProviders {
+		eligibleProviders[pk] = true
+		if node, isNode := nodeByID[pk]; isNode {
+			if node.Prefix != "" {
+				eligibleProviders[node.Prefix] = true
+			}
+		} else {
+			canon := g.resolveCanonicalProvider(pk)
+			eligibleProviders[canon] = true
+			if al := g.getProviderAlias(canon); al != "" {
+				eligibleProviders[al] = true
+			}
+		}
+	}
+
+	// 4. Custom models for eligible active/no-auth providers not already emitted
 	if settings != nil {
 		for providerKey, customList := range settings.CustomModels {
 			canonicalKey := g.resolveCanonicalProvider(providerKey)
+			alias := g.getProviderAlias(canonicalKey)
 			// Gemini customModels entries only overlay manual display names onto
 			// discovered/registry rows — they never create standalone catalog rows.
 			if canonicalKey == "gemini" {
 				continue
 			}
-			owner := providerKey
-			if node, isNode := nodeByID[providerKey]; isNode && node.Prefix != "" {
-				owner = node.Prefix
+			node, isNode := nodeByID[providerKey]
+			if !eligibleProviders[providerKey] && !eligibleProviders[canonicalKey] && (alias == "" || !eligibleProviders[alias]) {
+				continue
+			}
+			if !isNode && isProviderBlocked(settings, canonicalKey, alias) {
+				continue
+			}
+			owner := canonicalKey
+			if isNode {
+				owner = node.ID
+				if node.Prefix != "" {
+					owner = node.Prefix
+				}
 			}
 			for _, cm := range customList {
-				if cm.IsHidden || isModelHiddenInSettings(settings, providerKey, cm.ID) {
+				if cm.IsHidden || isModelHiddenInSettings(settings, providerKey, cm.ID) ||
+					(!isNode && isModelHiddenInSettings(settings, canonicalKey, cm.ID)) {
 					continue
 				}
-				id := cm.ID
-				if !strings.Contains(id, "/") && owner != "" {
-					id = owner + "/" + cm.ID
+				if strings.Contains(cm.ID, "/") {
+					addRow(buildCustomCatalogRow(cm.ID, owner, cm, nowUnix))
+					continue
 				}
-				addRow(buildCustomCatalogRow(id, owner, cm, nowUnix))
+				if isNode {
+					addRow(buildCustomCatalogRow(owner+"/"+cm.ID, owner, cm, nowUnix))
+					continue
+				}
+				if includeAlias && alias != "" {
+					addRow(buildCustomCatalogRow(alias+"/"+cm.ID, canonicalKey, cm, nowUnix))
+				}
+				if includeCanonical && canonicalKey != "" && (!includeAlias || canonicalKey != alias) {
+					addRow(buildCustomCatalogRow(canonicalKey+"/"+cm.ID, canonicalKey, cm, nowUnix))
+				}
 			}
 		}
 
@@ -604,6 +669,8 @@ func (g *Gateway) appendProviderModels(
 	}
 
 	manualNames := collectManualModelNames(settings, canonical, alias)
+	customOverlays := collectCustomModelOverrides(settings, canonical, alias)
+	mergedCustomIDs := make(map[string]bool)
 
 	for _, m := range models {
 		if m.ID == "" {
@@ -614,15 +681,25 @@ func (g *Gateway) appendProviderModels(
 		}
 		if includeAlias && alias != "" {
 			row := buildRegistryCatalogRow(alias+"/"+m.ID, canonical, m, nowUnix)
-			if name, ok := manualNames[m.ID]; ok {
-				row["name"] = name
+			if canonical == "gemini" {
+				if name, ok := manualNames[m.ID]; ok {
+					row["name"] = name
+				}
+			} else if cm, ok := customOverlays[m.ID]; ok {
+				applyCustomModelOverlay(row, cm)
+				mergedCustomIDs[m.ID] = true
 			}
 			addRow(row)
 		}
 		if includeCanonical && canonical != "" && (!includeAlias || canonical != alias) {
 			row := buildRegistryCatalogRow(canonical+"/"+m.ID, canonical, m, nowUnix)
-			if name, ok := manualNames[m.ID]; ok {
-				row["name"] = name
+			if canonical == "gemini" {
+				if name, ok := manualNames[m.ID]; ok {
+					row["name"] = name
+				}
+			} else if cm, ok := customOverlays[m.ID]; ok {
+				applyCustomModelOverlay(row, cm)
+				mergedCustomIDs[m.ID] = true
 			}
 			addRow(row)
 		}
@@ -630,14 +707,66 @@ func (g *Gateway) appendProviderModels(
 
 	if settings != nil && canonical != "gemini" {
 		for _, cm := range settings.CustomModels[canonical] {
-			if cm.IsHidden || isModelHiddenInSettings(settings, canonical, cm.ID) {
+			if mergedCustomIDs[cm.ID] || cm.IsHidden || isModelHiddenInSettings(settings, canonical, cm.ID) {
 				continue
 			}
-			prefix := alias
-			if !includeAlias || prefix == "" {
-				prefix = canonical
+			if includeAlias && alias != "" {
+				addRow(buildCustomCatalogRow(alias+"/"+cm.ID, canonical, cm, nowUnix))
 			}
-			addRow(buildCustomCatalogRow(prefix+"/"+cm.ID, canonical, cm, nowUnix))
+			if includeCanonical && canonical != "" && (!includeAlias || canonical != alias) {
+				addRow(buildCustomCatalogRow(canonical+"/"+cm.ID, canonical, cm, nowUnix))
+			}
+		}
+	}
+}
+
+func collectCustomModelOverrides(settings *store.GatewaySettings, canonical, alias string) map[string]store.GatewayCustomModel {
+	if settings == nil || len(settings.CustomModels) == 0 {
+		return nil
+	}
+	var out map[string]store.GatewayCustomModel
+	addFrom := func(key string) {
+		if key == "" {
+			return
+		}
+		for _, cm := range settings.CustomModels[key] {
+			if cm.IsHidden || cm.ID == "" {
+				continue
+			}
+			if out == nil {
+				out = make(map[string]store.GatewayCustomModel)
+			}
+			out[cm.ID] = cm
+		}
+	}
+	if alias != "" && alias != canonical {
+		addFrom(alias)
+	}
+	addFrom(canonical)
+	return out
+}
+
+func applyCustomModelOverlay(row map[string]any, cm store.GatewayCustomModel) {
+	if cm.Name != "" {
+		row["name"] = cm.Name
+	}
+	if cm.InputTokenLimit != nil && *cm.InputTokenLimit > 0 {
+		row["context_length"] = *cm.InputTokenLimit
+	}
+	if cm.OutputTokenLimit != nil && *cm.OutputTokenLimit > 0 {
+		row["max_output_tokens"] = *cm.OutputTokenLimit
+	}
+	if cm.SupportsVision != nil || cm.SupportsThinking != nil {
+		caps, _ := row["capabilities"].(map[string]any)
+		if caps == nil {
+			caps = make(map[string]any)
+			row["capabilities"] = caps
+		}
+		if cm.SupportsVision != nil {
+			caps["vision"] = *cm.SupportsVision
+		}
+		if cm.SupportsThinking != nil {
+			caps["thinking"] = *cm.SupportsThinking
 		}
 	}
 }

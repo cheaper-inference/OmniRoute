@@ -75,12 +75,13 @@ func findEarliestCandidate(text string) *ToolCallCandidate {
 }
 
 func parseInvokeBlock(rest string, startMatch []string, callIndex int) *Consumed {
-	endMatch := xmlInvokeEndPattern.FindStringSubmatchIndex(rest)
+	afterOpen := len(startMatch[0])
+	endMatch := xmlInvokeEndPattern.FindStringSubmatchIndex(rest[afterOpen:])
 	if endMatch == nil {
 		return nil
 	}
 
-	innerXml := rest[len(startMatch[0]):endMatch[0]]
+	innerXml := rest[afterOpen : afterOpen+endMatch[0]]
 	args := make(map[string]string)
 
 	matches := xmlParamPattern.FindAllStringSubmatch(innerXml, -1)
@@ -91,7 +92,7 @@ func parseInvokeBlock(rest string, startMatch []string, callIndex int) *Consumed
 	}
 
 	return &Consumed{
-		Length: endMatch[1],
+		Length: afterOpen + endMatch[1],
 		ToolCall: &XmlToolCall{
 			ID:   nextXMLToolCallID("toolu_xml_", callIndex),
 			Name: startMatch[1],

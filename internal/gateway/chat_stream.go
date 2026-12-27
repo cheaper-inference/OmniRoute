@@ -311,39 +311,67 @@ func (g *Gateway) streamUpstreamAttempt(w http.ResponseWriter, r *http.Request, 
 		return nil
 	}
 
+	handleTranslationErr := func(txErr error) error {
+		if txErr == nil {
+			return nil
+		}
+		if errors.Is(txErr, helpers.ErrRetainedBudgetExceeded) {
+			_ = WriteStreamError(w, http.StatusBadGateway, helpers.RetainedBudgetExceededMessage)
+			_ = rc.Flush()
+			return txErr
+		}
+		var httpErr interface {
+			HTTPStatus() int
+			Error() string
+		}
+		if errors.As(txErr, &httpErr) {
+			status := httpErr.HTTPStatus()
+			if status <= 0 {
+				status = http.StatusBadGateway
+			}
+			_ = WriteStreamError(w, status, httpErr.Error())
+			_ = rc.Flush()
+			return txErr
+		}
+		return nil
+	}
+
 	flushTrailing := func() error {
 		if !needsTranslation || trailingFlushed {
 			return nil
 		}
 		trailingFlushed = true
 		trailing, txErr := response.TranslateResponseEvents(attempt.target.format, reqCtx.clientFormat, nil, txState)
-		if txErr != nil || len(trailing) == 0 {
+		if txErr != nil {
+			return handleTranslationErr(txErr)
+		}
+		if len(trailing) == 0 {
 			return nil
 		}
 		return emitEvents(trailing)
 	}
 
-	emitSSEPayload := func(payload []byte) error {
+	emitSSEPayload := func(payload []byte) (bool, error) {
 		trimmed := bytes.TrimSpace(payload)
 		if len(trimmed) == 0 {
-			return nil
+			return false, nil
 		}
 		if bytes.Equal(trimmed, []byte("[DONE]")) {
 			if fErr := flushTrailing(); fErr != nil {
-				return fErr
+				return true, fErr
 			}
 			if reqCtx.clientFormat != translator.FormatClaude {
 				if _, wErr := io.WriteString(w, "data: [DONE]\n\n"); wErr != nil {
-					return wErr
+					return true, wErr
 				}
 				_ = rc.Flush()
 			}
-			return nil
+			return true, nil
 		}
 
 		var chunk map[string]any
 		if json.Unmarshal(trimmed, &chunk) != nil || chunk == nil {
-			return nil
+			return false, nil
 		}
 		if eventType != "" {
 			if _, has := chunk["type"]; !has {
@@ -356,19 +384,14 @@ func (g *Gateway) streamUpstreamAttempt(w http.ResponseWriter, r *http.Request, 
 		if needsTranslation {
 			translated, txErr := response.TranslateResponseEvents(attempt.target.format, reqCtx.clientFormat, chunk, txState)
 			if txErr != nil {
-				if errors.Is(txErr, helpers.ErrRetainedBudgetExceeded) {
-					_ = WriteStreamError(w, http.StatusBadGateway, helpers.RetainedBudgetExceededMessage)
-					_ = rc.Flush()
-					return txErr
-				}
-				return nil
+				return false, handleTranslationErr(txErr)
 			}
 			outEvents = translated
 		} else {
 			outEvents = []map[string]any{chunk}
 		}
 
-		return emitEvents(outEvents)
+		return false, emitEvents(outEvents)
 	}
 
 	var streamErr error
@@ -400,11 +423,15 @@ streamLoop:
 			switch {
 			case len(bytes.TrimSpace(line)) == 0:
 				if len(eventData) > 0 {
-					if err := emitSSEPayload(eventData); err != nil {
+					done, err := emitSSEPayload(eventData)
+					if err != nil {
 						streamErr = err
 						break streamLoop
 					}
 					eventData = eventData[:0]
+					if done {
+						break streamLoop
+					}
 				}
 				eventType = ""
 			case bytes.HasPrefix(line, []byte(":")):
@@ -444,8 +471,12 @@ streamLoop:
 				break
 			}
 			if len(eventData) > 0 {
-				if err := emitSSEPayload(eventData); err != nil {
+				done, err := emitSSEPayload(eventData)
+				if err != nil {
 					streamErr = err
+					break
+				}
+				if done {
 					break
 				}
 			}
@@ -556,9 +587,6 @@ func (g *Gateway) recordUsageAsync(
 	errSummary string,
 ) {
 	if g.usageWriter == nil || attempt == nil {
-		return
-	}
-	if strings.EqualFold(strings.TrimSpace(r.Header.Get(HeaderNoLog)), "true") {
 		return
 	}
 	if reqCtx.auth != nil && reqCtx.auth.APIKey != nil && reqCtx.auth.APIKey.NoLog {

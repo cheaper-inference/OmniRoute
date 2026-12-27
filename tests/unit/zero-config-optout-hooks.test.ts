@@ -240,3 +240,119 @@ test("updateProviderConnection partial patch without apiKey or priority=0 does n
     "Partial patch omitting apiKey must not trigger global opt-out"
   );
 });
+
+function installOptOutWriteBlockerTrigger() {
+  const db = core.getDbInstance();
+  db.exec(`
+    CREATE TRIGGER block_zero_config_opt_out
+    BEFORE INSERT ON key_value
+    WHEN NEW.namespace = 'zero_config_auto_enable' AND NEW.key = 'optedOut'
+    BEGIN
+      SELECT RAISE(ABORT, 'opt-out write blocked');
+    END;
+  `);
+}
+
+test("deleteProviderConnection rolls back deletion atomically when opt-out write fails", async () => {
+  await resetStorage();
+  await zeroConfig.seedZeroConfigProviders();
+
+  const connections = await providersDb.getProviderConnections({ provider: "kilocode" });
+  assert.strictEqual(connections.length, 1);
+  const connectionId = connections[0].id as string;
+
+  installOptOutWriteBlockerTrigger();
+
+  await assert.rejects(
+    () => providersDb.deleteProviderConnection(connectionId),
+    /opt-out write blocked/,
+    "Single delete must propagate opt-out persistence failure"
+  );
+
+  const remaining = await providersDb.getProviderConnections({ provider: "kilocode" });
+  assert.strictEqual(remaining.length, 1, "Failed opt-out write must roll back connection delete");
+  assert.strictEqual(zeroConfig.isOptedOut(), false);
+});
+
+test("deleteProviderConnections rolls back bulk deletion atomically when opt-out write fails", async () => {
+  await resetStorage();
+  await zeroConfig.seedZeroConfigProviders();
+
+  const kg = await providersDb.getProviderConnections({ provider: "kilo-gateway" });
+  const kc = await providersDb.getProviderConnections({ provider: "kilocode" });
+  assert.strictEqual(kg.length, 1);
+  assert.strictEqual(kc.length, 1);
+
+  installOptOutWriteBlockerTrigger();
+
+  await assert.rejects(
+    () => providersDb.deleteProviderConnections([kg[0].id as string, kc[0].id as string]),
+    /opt-out write blocked/,
+    "Bulk delete must propagate opt-out persistence failure"
+  );
+
+  assert.strictEqual(
+    (await providersDb.getProviderConnections({ provider: "kilo-gateway" })).length,
+    1,
+    "Bulk delete rollback must preserve kilo-gateway"
+  );
+  assert.strictEqual(
+    (await providersDb.getProviderConnections({ provider: "kilocode" })).length,
+    1,
+    "Bulk delete rollback must preserve kilocode"
+  );
+  assert.strictEqual(zeroConfig.isOptedOut(), false);
+});
+
+test("deleteProviderConnectionsByProvider rolls back provider-wide deletion atomically when opt-out write fails", async () => {
+  await resetStorage();
+  await zeroConfig.seedZeroConfigProviders();
+
+  const connections = await providersDb.getProviderConnections({
+    provider: "bilibili-index-translate",
+  });
+  assert.strictEqual(connections.length, 1);
+
+  installOptOutWriteBlockerTrigger();
+
+  await assert.rejects(
+    () => providersDb.deleteProviderConnectionsByProvider("bilibili-index-translate"),
+    /opt-out write blocked/,
+    "Provider-wide delete must propagate opt-out persistence failure"
+  );
+
+  assert.strictEqual(
+    (await providersDb.getProviderConnections({ provider: "bilibili-index-translate" })).length,
+    1,
+    "Provider-wide delete rollback must preserve connection"
+  );
+  assert.strictEqual(zeroConfig.isOptedOut(), false);
+});
+
+test("manually created zero-config connection is skipped as connection_exists and opts out atomically on delete", async () => {
+  await resetStorage();
+
+  const created = await providersDb.createProviderConnection({
+    provider: "kilo-gateway",
+    authType: "optional",
+    priority: 1000,
+    apiKey: null,
+    label: "Manual kilo-gateway",
+    isActive: true,
+  });
+
+  const seedResult = await zeroConfig.seedZeroConfigProviders();
+  assert.strictEqual(seedResult.reason["kilo-gateway"], "connection_exists");
+  assert.strictEqual(zeroConfig.isOptedOut(), false);
+
+  await providersDb.deleteProviderConnection(created.id as string);
+  assert.strictEqual(zeroConfig.isOptedOut(), true);
+
+  // Subsequent bootstrap must NOT re-create kilo-gateway.
+  const reseedResult = await zeroConfig.seedZeroConfigProviders();
+  assert.strictEqual(reseedResult.seeded.length, 0);
+  assert.strictEqual(
+    (await providersDb.getProviderConnections({ provider: "kilo-gateway" })).length,
+    0
+  );
+});

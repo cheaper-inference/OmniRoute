@@ -203,7 +203,7 @@ func CoerceHistoricalToolCallArguments(args any, callId string) error {
 		return nil
 	}
 	if s, ok := args.(string); ok {
-		if strings.TrimSpace(s) == "" {
+		if s == "" {
 			return nil
 		}
 		var parsed any

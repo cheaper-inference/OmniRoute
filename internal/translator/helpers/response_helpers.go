@@ -596,20 +596,46 @@ func FixDoubleEscapedTabs(jsonStr string, state *DoubleEscapedTabState) string {
 
 // ThinkTagState holds state for think tag parsing.
 type ThinkTagState struct {
-	Enabled  bool
-	Active   bool
-	Provider string
-	Model    string
+	Enabled     bool
+	Active      bool
+	InsideThink bool
+	Buffer      string
+	Provider    string
+	Model       string
 }
+
+const (
+	thinkOpenTag  = "<think>"
+	thinkCloseTag = "</think>"
+)
+
+var (
+	textualReasoningDeepSeekR1Re = regexp.MustCompile(`deepseek[-_/]?r1\b`)
+	textualReasoningR1DistillRe  = regexp.MustCompile(`r1[-_/]?distill\b`)
+	textualReasoningQwQRe        = regexp.MustCompile(`(?:^|[/:_-])qwq(?:[/._:-]|$)`)
+	textualReasoningK3Re         = regexp.MustCompile(`(?:^|[/_-])k3(?:[/._:-]|$)`)
+	textualReasoningMiniMaxM3Re  = regexp.MustCompile(`minimax[-_]?m3\b`)
+)
 
 // InitThinkState initializes think tag state.
 func InitThinkState(enabled bool, provider, model string) *ThinkTagState {
 	return &ThinkTagState{
-		Enabled:  enabled,
+		Enabled:  enabled && ShouldParseTextualReasoningTags(provider, model),
 		Active:   false,
 		Provider: provider,
 		Model:    model,
 	}
+}
+
+func consumeSafeTagPrefix(state *ThinkTagState, tag string) string {
+	if len(state.Buffer) <= len(tag) {
+		return ""
+	}
+	keep := len(tag) - 1
+	splitAt := len(state.Buffer) - keep
+	safe := state.Buffer[:splitAt]
+	state.Buffer = state.Buffer[splitAt:]
+	return safe
 }
 
 // ContainsOrMayEndWithThinkOpenTag checks if text contains or may end with think open tag.
@@ -631,11 +657,48 @@ func ProcessStreamingThinkDelta(text string, state *ThinkTagState) struct {
 	ReasoningDelta string
 	ContentDelta   string
 } {
-	// Simplified implementation
-	return struct {
+	out := struct {
 		ReasoningDelta string
 		ContentDelta   string
-	}{ReasoningDelta: "", ContentDelta: text}
+	}{}
+	if state == nil || !state.Enabled {
+		out.ContentDelta = text
+		return out
+	}
+
+	state.Buffer += text
+	var reasoning strings.Builder
+	var content strings.Builder
+
+	for len(state.Buffer) > 0 {
+		if state.InsideThink {
+			closeIdx := strings.Index(state.Buffer, thinkCloseTag)
+			if closeIdx == -1 {
+				reasoning.WriteString(consumeSafeTagPrefix(state, thinkCloseTag))
+				break
+			}
+			reasoning.WriteString(state.Buffer[:closeIdx])
+			state.Buffer = state.Buffer[closeIdx+len(thinkCloseTag):]
+			state.InsideThink = false
+		} else {
+			openIdx := strings.Index(state.Buffer, thinkOpenTag)
+			if openIdx == -1 {
+				content.WriteString(consumeSafeTagPrefix(state, thinkOpenTag))
+				break
+			}
+			content.WriteString(state.Buffer[:openIdx])
+			state.Buffer = state.Buffer[openIdx+len(thinkOpenTag):]
+			state.InsideThink = true
+			state.Active = true
+		}
+	}
+
+	if state.InsideThink || state.Buffer != "" {
+		state.Active = true
+	}
+	out.ReasoningDelta = reasoning.String()
+	out.ContentDelta = content.String()
+	return out
 }
 
 // FlushThinkBuffer flushes think buffer.
@@ -643,16 +706,46 @@ func FlushThinkBuffer(state *ThinkTagState) struct {
 	ReasoningDelta string
 	ContentDelta   string
 } {
-	return struct {
+	out := struct {
 		ReasoningDelta string
 		ContentDelta   string
-	}{ReasoningDelta: "", ContentDelta: ""}
+	}{}
+	if state == nil || state.Buffer == "" {
+		return out
+	}
+	remaining := state.Buffer
+	state.Buffer = ""
+	state.Active = false
+	if state.InsideThink {
+		out.ReasoningDelta = remaining
+		return out
+	}
+	out.ContentDelta = remaining
+	return out
 }
 
 // ShouldParseTextualReasoningTags checks if textual reasoning tags should be parsed.
+// Mirrors open-sse/handlers/responseSanitizer/reasoning.ts shouldParseTextualReasoningTags.
 func ShouldParseTextualReasoningTags(provider, model string) bool {
-	// Simplified - in real implementation would check allowlist
-	return false
+	providerId := strings.ToLower(provider)
+	modelId := strings.ToLower(model)
+	if strings.Contains(providerId, "antigravity") ||
+		providerId == "agy" ||
+		strings.Contains(modelId, "antigravity/") ||
+		strings.HasPrefix(modelId, "agy/") {
+		return false
+	}
+	routeId := providerId + "/" + modelId
+	if textualReasoningDeepSeekR1Re.MatchString(routeId) ||
+		textualReasoningR1DistillRe.MatchString(routeId) ||
+		textualReasoningQwQRe.MatchString(routeId) ||
+		textualReasoningK3Re.MatchString(modelId) {
+		return true
+	}
+	if providerId == "minimax" || providerId == "minimax-cn" {
+		return textualReasoningMiniMaxM3Re.MatchString(modelId)
+	}
+	return textualReasoningMiniMaxM3Re.MatchString(routeId)
 }
 
 var (

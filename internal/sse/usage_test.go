@@ -251,3 +251,184 @@ func TestReadCacheWriteUsage_DigitalOceanAlias(t *testing.T) {
 		t.Fatalf("absent cache-write counter must stay absent, got %#v", gotAbsent)
 	}
 }
+
+func TestMergeUsageFromRaw_HasInputRetainsOmittedCacheCounters(t *testing.T) {
+	extractor := NewUsageExtractor()
+	start := map[string]any{
+		"type": "message_start",
+		"message": map[string]any{
+			"type": "message",
+			"usage": map[string]any{
+				"input_tokens":                float64(15),
+				"cache_read_input_tokens":     float64(4),
+				"cache_creation_input_tokens": float64(2),
+				"output_tokens":               float64(0),
+			},
+		},
+	}
+
+	u1 := extractor.MergeUsageFromRaw(nil, start, "anthropic")
+	if u1 == nil || u1["prompt_tokens"] != 21 {
+		t.Fatalf("initial usage = %#v, want prompt_tokens=21", u1)
+	}
+
+	t.Run("input_only_retains_both_cache_counters", func(t *testing.T) {
+		delta := map[string]any{
+			"type": "message_delta",
+			"usage": map[string]any{
+				"input_tokens":  float64(20),
+				"output_tokens": float64(7),
+			},
+		}
+		merged := extractor.MergeUsageFromRaw(u1, delta, "anthropic")
+		if merged["prompt_tokens"] != 26 {
+			t.Fatalf("prompt_tokens = %v, want 26 (20+4+2)", merged["prompt_tokens"])
+		}
+		if merged["completion_tokens"] != 7 {
+			t.Fatalf("completion_tokens = %v, want 7", merged["completion_tokens"])
+		}
+		if merged["cache_read_input_tokens"] != 4 {
+			t.Fatalf("cache_read_input_tokens = %v, want 4", merged["cache_read_input_tokens"])
+		}
+		if merged["cache_creation_input_tokens"] != 2 {
+			t.Fatalf("cache_creation_input_tokens = %v, want 2", merged["cache_creation_input_tokens"])
+		}
+	})
+
+	t.Run("input_and_cache_read_retains_cache_creation", func(t *testing.T) {
+		delta := map[string]any{
+			"type": "message_delta",
+			"usage": map[string]any{
+				"input_tokens":            float64(18),
+				"cache_read_input_tokens": float64(10),
+				"output_tokens":           float64(9),
+			},
+		}
+		merged := extractor.MergeUsageFromRaw(u1, delta, "anthropic")
+		if merged["prompt_tokens"] != 30 {
+			t.Fatalf("prompt_tokens = %v, want 30 (18+10+2)", merged["prompt_tokens"])
+		}
+		if merged["cache_read_input_tokens"] != 10 {
+			t.Fatalf("cache_read_input_tokens = %v, want 10", merged["cache_read_input_tokens"])
+		}
+		if merged["cache_creation_input_tokens"] != 2 {
+			t.Fatalf("cache_creation_input_tokens = %v, want 2", merged["cache_creation_input_tokens"])
+		}
+		if merged["completion_tokens"] != 9 {
+			t.Fatalf("completion_tokens = %v, want 9", merged["completion_tokens"])
+		}
+	})
+
+	t.Run("zero_input_retains_cache_counters", func(t *testing.T) {
+		delta := map[string]any{
+			"type": "message_delta",
+			"usage": map[string]any{
+				"input_tokens":  float64(0),
+				"output_tokens": float64(5),
+			},
+		}
+		merged := extractor.MergeUsageFromRaw(u1, delta, "anthropic")
+		if merged["prompt_tokens"] != 6 {
+			t.Fatalf("prompt_tokens = %v, want 6 (0+4+2)", merged["prompt_tokens"])
+		}
+		if merged["cache_read_input_tokens"] != 4 {
+			t.Fatalf("cache_read_input_tokens = %v, want 4", merged["cache_read_input_tokens"])
+		}
+		if merged["cache_creation_input_tokens"] != 2 {
+			t.Fatalf("cache_creation_input_tokens = %v, want 2", merged["cache_creation_input_tokens"])
+		}
+	})
+
+	t.Run("cache_only_update_without_input", func(t *testing.T) {
+		delta := map[string]any{
+			"type": "message_delta",
+			"usage": map[string]any{
+				"cache_read_input_tokens": float64(8),
+				"output_tokens":           float64(6),
+			},
+		}
+		merged := extractor.MergeUsageFromRaw(u1, delta, "anthropic")
+		if merged["prompt_tokens"] != 25 {
+			t.Fatalf("prompt_tokens = %v, want 25 (15+8+2)", merged["prompt_tokens"])
+		}
+		if merged["cache_read_input_tokens"] != 8 {
+			t.Fatalf("cache_read_input_tokens = %v, want 8", merged["cache_read_input_tokens"])
+		}
+		if merged["cache_creation_input_tokens"] != 2 {
+			t.Fatalf("cache_creation_input_tokens = %v, want 2", merged["cache_creation_input_tokens"])
+		}
+	})
+}
+
+func TestExtractUsageFromJSON_MessageStartAndDuplicateKeys(t *testing.T) {
+	extractor := NewUsageExtractor()
+
+	t.Run("message_start_anthropic_and_unknown_provider", func(t *testing.T) {
+		raw := []byte(`{"type":"message_start","message":{"id":"msg_1","type":"message","role":"assistant","content":[{"type":"text","text":"ignored"}],"usage":{"input_tokens":15,"cache_read_input_tokens":4,"cache_creation_input_tokens":2,"output_tokens":0}}}`)
+		for _, provider := range []string{"anthropic", ""} {
+			got, err := extractor.ExtractUsageFromJSON(raw, provider)
+			if err != nil {
+				t.Fatalf("provider=%q ExtractUsageFromJSON failed: %v", provider, err)
+			}
+			if got == nil {
+				t.Fatalf("provider=%q ExtractUsageFromJSON returned nil", provider)
+			}
+			if got["prompt_tokens"] != 21 {
+				t.Fatalf("provider=%q prompt_tokens = %v, want 21", provider, got["prompt_tokens"])
+			}
+			if got["completion_tokens"] != 0 {
+				t.Fatalf("provider=%q completion_tokens = %v, want 0", provider, got["completion_tokens"])
+			}
+			if got["cache_read_input_tokens"] != 4 {
+				t.Fatalf("provider=%q cache_read_input_tokens = %v, want 4", provider, got["cache_read_input_tokens"])
+			}
+			if got["cache_creation_input_tokens"] != 2 {
+				t.Fatalf("provider=%q cache_creation_input_tokens = %v, want 2", provider, got["cache_creation_input_tokens"])
+			}
+		}
+	})
+
+	t.Run("message_type_without_top_level_event_type", func(t *testing.T) {
+		raw := []byte(`{"message":{"type":"message","usage":{"input_tokens":10,"output_tokens":3}}}`)
+		got, err := extractor.ExtractUsageFromJSON(raw, "")
+		if err != nil {
+			t.Fatalf("ExtractUsageFromJSON failed: %v", err)
+		}
+		if got == nil || got["prompt_tokens"] != 10 || got["completion_tokens"] != 3 {
+			t.Fatalf("got %#v, want prompt_tokens=10 completion_tokens=3", got)
+		}
+	})
+
+	t.Run("duplicate_top_level_message_key_falls_back_to_last_wins", func(t *testing.T) {
+		raw := []byte(`{"type":"message_start","message":{"type":"message","usage":{"input_tokens":1,"output_tokens":1}},"message":{"type":"message","usage":{"input_tokens":99,"output_tokens":2}}}`)
+		got, err := extractor.ExtractUsageFromJSON(raw, "anthropic")
+		if err != nil {
+			t.Fatalf("ExtractUsageFromJSON failed: %v", err)
+		}
+		if got == nil || got["prompt_tokens"] != 99 || got["completion_tokens"] != 2 {
+			t.Fatalf("got %#v, want prompt_tokens=99 completion_tokens=2", got)
+		}
+	})
+
+	t.Run("duplicate_nested_message_usage_key_falls_back_to_last_wins", func(t *testing.T) {
+		raw := []byte(`{"type":"message_start","message":{"type":"message","usage":{"input_tokens":1,"output_tokens":1},"usage":{"input_tokens":77,"output_tokens":3}}}`)
+		got, err := extractor.ExtractUsageFromJSON(raw, "anthropic")
+		if err != nil {
+			t.Fatalf("ExtractUsageFromJSON failed: %v", err)
+		}
+		if got == nil || got["prompt_tokens"] != 77 || got["completion_tokens"] != 3 {
+			t.Fatalf("got %#v, want prompt_tokens=77 completion_tokens=3", got)
+		}
+	})
+
+	t.Run("duplicate_nested_message_type_key_falls_back_to_last_wins", func(t *testing.T) {
+		raw := []byte(`{"message":{"type":"other","type":"message","usage":{"input_tokens":42,"output_tokens":1}}}`)
+		got, err := extractor.ExtractUsageFromJSON(raw, "")
+		if err != nil {
+			t.Fatalf("ExtractUsageFromJSON failed: %v", err)
+		}
+		if got == nil || got["prompt_tokens"] != 42 || got["completion_tokens"] != 1 {
+			t.Fatalf("got %#v, want prompt_tokens=42 completion_tokens=1", got)
+		}
+	})
+}

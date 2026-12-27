@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -71,6 +72,18 @@ func HashAPIKey(key, secret string) string {
 	h.Write([]byte(key))
 	return fmt.Sprintf("sha256:%x", h.Sum(nil))
 }
+
+// FingerprintAPIKey returns the unprefixed lowercase hex SHA-256 digest of rawKey,
+// matching gateway.HashAPIKeySHA256 and TypeScript opaqueTokenFingerprint().
+func FingerprintAPIKey(rawKey string) string {
+	sum := sha256.Sum256([]byte(rawKey))
+	return hex.EncodeToString(sum[:])
+}
+
+// ErrAPIKeyEncryptionFailed indicates that StoreAPIKey refused to write a
+// plaintext API key because STORAGE_ENCRYPTION_KEY is configured but
+// encryption failed or did not produce an enc:v1: envelope.
+var ErrAPIKeyEncryptionFailed = errors.New("resilience: refusing to store API key in plaintext while encryption is enabled")
 
 // VerifyAPIKey verifies an API key against its hash using constant-time comparison.
 func VerifyAPIKey(key, keyHash, secret string) bool {
@@ -131,7 +144,7 @@ func (a *Authenticator) AuthenticateRequest(r *http.Request) AuthResult {
 	// Check for client API key in database
 	key := ExtractAPIKey(r)
 	if key != "" {
-		keyHash := HashAPIKey(key, a.getSecret())
+		keyHash := FingerprintAPIKey(key)
 		apiKey, err := store.GetAPIKeyByHash(a.db, keyHash)
 		if err != nil {
 			return AuthResult{
@@ -200,7 +213,7 @@ func (a *Authenticator) AuthenticateMutationRequest(r *http.Request) AuthResult 
 	// Check for client API key
 	key := ExtractAPIKey(r)
 	if key != "" {
-		keyHash := HashAPIKey(key, a.getSecret())
+		keyHash := FingerprintAPIKey(key)
 		apiKey, err := store.GetAPIKeyByHash(a.db, keyHash)
 		if err != nil {
 			return AuthResult{
@@ -447,28 +460,81 @@ func GenerateAPIKey(prefix string) string {
 	return prefix + hex.EncodeToString(buf[:])
 }
 
-// StoreAPIKey stores a new API key hash in the database.
-func StoreAPIKey(db *store.DB, key, ownerID string, secret string) (string, error) {
-	keyHash := HashAPIKey(key, secret)
+func encryptAPIKeyForStorage(key string, encryptionEnabled bool, encryptFn func(string) (string, error)) (string, error) {
+	if !encryptionEnabled {
+		return key, nil
+	}
+	if key == "" {
+		return "", fmt.Errorf("%w: empty API key", ErrAPIKeyEncryptionFailed)
+	}
+	encrypted, err := encryptFn(key)
+	if err != nil {
+		return "", fmt.Errorf("%w: %w", ErrAPIKeyEncryptionFailed, err)
+	}
+	if !store.LooksEncrypted(encrypted) {
+		return "", fmt.Errorf("%w: missing enc:v1: prefix", ErrAPIKeyEncryptionFailed)
+	}
+	return encrypted, nil
+}
+
+func storeAPIKeyWithEncryptor(
+	db *store.DB,
+	key, ownerID, secret string,
+	encryptionEnabled bool,
+	encryptFn func(string) (string, error),
+) (string, error) {
+	_ = ownerID
+	_ = secret
+
+	storedKey, err := encryptAPIKeyForStorage(key, encryptionEnabled, encryptFn)
+	if err != nil {
+		return "", err
+	}
+	if db == nil {
+		return "", errors.New("failed to store API key: nil database")
+	}
+
+	keyHash := FingerprintAPIKey(key)
 
 	var idBuf [8]byte
-	_, _ = rand.Read(idBuf[:])
+	if _, err := rand.Read(idBuf[:]); err != nil {
+		return "", fmt.Errorf("failed to generate API key ID: %w", err)
+	}
 	keyID := "key_" + hex.EncodeToString(idBuf[:])
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
 	// Insert into database (api_keys has no owner_id column in the real schema).
-	_, err := db.ExecContext(ctx, `
+	_, err = db.ExecContext(ctx, `
 		INSERT INTO api_keys (id, name, key, key_hash, is_active, created_at)
 		VALUES (?, ?, ?, ?, 1, datetime('now'))
-	`, keyID, keyID, key, keyHash)
+	`, keyID, keyID, storedKey, keyHash)
 
 	if err != nil {
 		return "", fmt.Errorf("failed to store API key: %w", err)
 	}
 
 	return keyID, nil
+}
+
+// StoreAPIKey stores a new API key in the database using the shared SHA-256
+// fingerprint in key_hash and encrypting key when STORAGE_ENCRYPTION_KEY is set.
+func StoreAPIKey(db *store.DB, key, ownerID string, secret string) (string, error) {
+	dataDir := ""
+	if db != nil && db.Path() != "" {
+		dataDir = filepath.Dir(db.Path())
+	}
+	return storeAPIKeyWithEncryptor(
+		db,
+		key,
+		ownerID,
+		secret,
+		store.IsEncryptionEnabledWithDataDir(dataDir),
+		func(plain string) (string, error) {
+			return store.EncryptFieldWithDataDir(plain, dataDir)
+		},
+	)
 }
 
 // RevokeAPIKey revokes an API key by setting is_active to false.

@@ -310,12 +310,46 @@ func TestResponsesToolHistoryValidationEdges(t *testing.T) {
 	if err := CoerceHistoricalToolCallArguments("{", "c1"); err == nil {
 		t.Fatal("malformed historical arguments should be rejected")
 	}
+	if err := CoerceHistoricalToolCallArguments("", "c1"); err != nil {
+		t.Fatalf("empty historical arguments should be allowed: %v", err)
+	}
+	if err := CoerceHistoricalToolCallArguments(nil, "c1"); err != nil {
+		t.Fatalf("nil historical arguments should be allowed: %v", err)
+	}
+	for _, ws := range []string{" ", "\t", "\n", "  \r\n"} {
+		if err := CoerceHistoricalToolCallArguments(ws, "c1"); err == nil {
+			t.Errorf("whitespace-only historical arguments %q should be rejected", ws)
+		}
+	}
 	err := ValidateResponsesToolHistory(map[string]any{"input": []any{
 		map[string]any{"type": "function_call", "call_id": "c1", "arguments": "{"},
 		map[string]any{"type": "function_call_output", "call_id": "c1"},
 	}})
 	if err == nil || err.Error() != "Failed to parse tool call arguments" {
 		t.Fatalf("malformed historical tool arguments error = %v", err)
+	}
+	for _, tc := range []struct {
+		name string
+		item map[string]any
+		want bool
+	}{
+		{"missing arguments allowed", map[string]any{"type": "function_call", "call_id": "c1"}, false},
+		{"null arguments allowed", map[string]any{"type": "function_call", "call_id": "c1", "arguments": nil}, false},
+		{"empty arguments allowed", map[string]any{"type": "function_call", "call_id": "c1", "arguments": ""}, false},
+		{"whitespace arguments rejected", map[string]any{"type": "function_call", "call_id": "c1", "arguments": "   "}, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("OMNIROUTE_RESPONSES_STRICT_TOOL_HISTORY", "true")
+			body := map[string]any{"input": []any{
+				tc.item,
+				map[string]any{"type": "function_call_output", "call_id": "c1"},
+			}}
+			valErr := ValidateResponsesToolHistory(body)
+			enfErr := EnforceResponsesToolHistory(body)
+			if (valErr != nil) != tc.want || (enfErr != nil) != tc.want {
+				t.Fatalf("validateErr=%v enforceErr=%v, wantErr=%v", valErr, enfErr, tc.want)
+			}
+		})
 	}
 }
 
@@ -569,6 +603,22 @@ func TestExtractXmlInvokeBlocks_LengthAndSplitOpeningMarker(t *testing.T) {
 	if c2 != " done" || len(t2) != 1 || t2[0].Name != "ping" {
 		t.Fatalf("chunk 2 = (%q, %+v, buf=%q)", c2, t2, splitState.XmlInvokeBuffer)
 	}
+
+	// Closing-tag string inside the name attribute must not panic on slicing.
+	attrState := &XmlInvokeState{}
+	attrClean, attrCalls := ExtractXmlInvokeBlocks(`before <invoke name="</invoke>"><parameter name="k">v</parameter></invoke> after`, attrState)
+	if len(attrCalls) != 1 || attrCalls[0].Name != "</invoke>" || attrCalls[0].Args["k"] != "v" {
+		t.Fatalf("attr calls = %+v", attrCalls)
+	}
+	if attrClean != "before  after" {
+		t.Fatalf("attr cleaned = %q, want %q", attrClean, "before  after")
+	}
+	// Missing closing tag after open (when name contains </invoke>) must buffer instead of panicking.
+	incompleteState := &XmlInvokeState{}
+	incClean, incCalls := ExtractXmlInvokeBlocks(`<invoke name="</invoke>">pending`, incompleteState)
+	if len(incCalls) != 0 || incClean != "" || incompleteState.XmlInvokeBuffer == "" {
+		t.Fatalf("incomplete = (%q, %+v, buf=%q)", incClean, incCalls, incompleteState.XmlInvokeBuffer)
+	}
 }
 
 func TestEscapeJsonStringValues_PreservesMultibyteUTF8(t *testing.T) {
@@ -577,5 +627,205 @@ func TestEscapeJsonStringValues_PreservesMultibyteUTF8(t *testing.T) {
 	got := EscapeJsonStringValues(in, state)
 	if got != in {
 		t.Fatalf("got %q, want %q", got, in)
+	}
+}
+
+func TestFilterToOpenAIFormat_ThinkingOnToolCallsRespectsPreserveFlag(t *testing.T) {
+	makeBody := func() map[string]any {
+		return map[string]any{
+			"messages": []any{
+				map[string]any{
+					"role": "assistant",
+					"tool_calls": []any{
+						map[string]any{"id": "call_1", "type": "function", "function": map[string]any{"name": "lookup", "arguments": "{}"}},
+					},
+					"content": []any{
+						map[string]any{"type": "thinking", "thinking": "plan tool call"},
+					},
+				},
+				map[string]any{
+					"role": "assistant",
+					"content": []any{
+						map[string]any{"type": "thinking", "thinking": "final thought"},
+						map[string]any{"type": "text", "text": "answer"},
+					},
+				},
+			},
+		}
+	}
+
+	stripped := FilterToOpenAIFormat(makeBody(), FilterToOpenAIFormatOptions{PreserveReasoningContent: false})
+	msgsOff := stripped["messages"].([]any)
+	if _, has := msgsOff[0].(map[string]any)["reasoning_content"]; has {
+		t.Fatalf("expected reasoning_content omitted on tool_calls turn when PreserveReasoningContent=false: %#v", msgsOff[0])
+	}
+	if got := msgsOff[1].(map[string]any)["reasoning_content"]; got != "final thought" {
+		t.Fatalf("ordinary assistant turn reasoning_content = %#v, want %q", got, "final thought")
+	}
+
+	kept := FilterToOpenAIFormat(makeBody(), FilterToOpenAIFormatOptions{PreserveReasoningContent: true})
+	msgsOn := kept["messages"].([]any)
+	if got := msgsOn[0].(map[string]any)["reasoning_content"]; got != "plan tool call" {
+		t.Fatalf("tool_calls turn reasoning_content = %#v, want %q", got, "plan tool call")
+	}
+	if got := msgsOn[1].(map[string]any)["reasoning_content"]; got != "final thought" {
+		t.Fatalf("ordinary assistant turn reasoning_content = %#v, want %q", got, "final thought")
+	}
+}
+
+func TestStreamingThinkTagParsingAndAllowlist(t *testing.T) {
+	t.Run("MiniMax-M3 separates think tag reasoning and flushes trailing content", func(t *testing.T) {
+		state := InitThinkState(true, "minimax", "MiniMax-M3")
+		if !state.Enabled {
+			t.Fatal("expected MiniMax-M3 think state enabled")
+		}
+		var reasoning, content string
+		for _, chunk := range []string{"<thi", "nk>step", " 1</thi", "nk>final answer"} {
+			res := ProcessStreamingThinkDelta(chunk, state)
+			reasoning += res.ReasoningDelta
+			content += res.ContentDelta
+		}
+		flushed := FlushThinkBuffer(state)
+		reasoning += flushed.ReasoningDelta
+		content += flushed.ContentDelta
+		if reasoning != "step 1" {
+			t.Fatalf("reasoning = %q, want %q", reasoning, "step 1")
+		}
+		if content != "final answer" {
+			t.Fatalf("content = %q, want %q", content, "final answer")
+		}
+	})
+
+	t.Run("unclosed think tag flushes remainder into ReasoningDelta", func(t *testing.T) {
+		state := InitThinkState(true, "openrouter", "minimax/minimax-m3:free")
+		if !state.Enabled {
+			t.Fatal("expected openrouter minimax-m3 think state enabled")
+		}
+		res := ProcessStreamingThinkDelta("<think>still thinking", state)
+		flushed := FlushThinkBuffer(state)
+		if res.ReasoningDelta+flushed.ReasoningDelta != "still thinking" {
+			t.Fatalf("reasoning = %q, want %q", res.ReasoningDelta+flushed.ReasoningDelta, "still thinking")
+		}
+		if res.ContentDelta+flushed.ContentDelta != "" {
+			t.Fatalf("content = %q, want empty", res.ContentDelta+flushed.ContentDelta)
+		}
+	})
+
+	t.Run("non-allowlisted and antigravity models pass through untouched", func(t *testing.T) {
+		for _, tc := range []struct {
+			provider string
+			model    string
+		}{
+			{"openai", "gpt-4o"},
+			{"minimax", "minimax-m2"},
+			{"antigravity", "deepseek-r1"},
+			{"agy", "minimax-m3"},
+		} {
+			state := InitThinkState(true, tc.provider, tc.model)
+			if state.Enabled {
+				t.Fatalf("expected %s/%s disabled", tc.provider, tc.model)
+			}
+			in := "<think>literal</think>text"
+			res := ProcessStreamingThinkDelta(in, state)
+			if res.ReasoningDelta != "" || res.ContentDelta != in {
+				t.Fatalf("%s/%s got (%q, %q), want (\"\", %q)", tc.provider, tc.model, res.ReasoningDelta, res.ContentDelta, in)
+			}
+			flushed := FlushThinkBuffer(state)
+			if flushed.ReasoningDelta != "" || flushed.ContentDelta != "" {
+				t.Fatalf("unexpected flush for %s/%s: %+v", tc.provider, tc.model, flushed)
+			}
+		}
+	})
+}
+
+func TestEnsureToolCallIDs_GeneratesFallbackForInvalidIDs(t *testing.T) {
+	messages := []map[string]any{
+		{
+			"role": "assistant",
+			"tool_calls": []any{
+				map[string]any{"type": "function"},                    // absent
+				map[string]any{"id": nil, "type": "function"},         // null
+				map[string]any{"id": "", "type": "function"},          // empty string
+				map[string]any{"id": 123, "type": "function"},         // non-string
+				map[string]any{"id": "call_keep", "type": "function"}, // valid
+			},
+		},
+	}
+
+	EnsureToolCallIDs(messages)
+	tcs := messages[0]["tool_calls"].([]any)
+	for i := range 4 {
+		id, ok := tcs[i].(map[string]any)["id"].(string)
+		if !ok || id == "" {
+			t.Fatalf("tool_calls[%d].id = %#v, want nonempty fallback string", i, tcs[i].(map[string]any)["id"])
+		}
+	}
+	if got := tcs[4].(map[string]any)["id"]; got != "call_keep" {
+		t.Fatalf("tool_calls[4].id = %#v, want %q", got, "call_keep")
+	}
+}
+
+func TestStripUnsupportedSchemaKeys_RecursiveAndPreservesPropertyNames(t *testing.T) {
+	schema := map[string]any{
+		"type":    "object",
+		"$schema": "https://json-schema.org/draft/2020-12/schema",
+		"additionalProperties": map[string]any{
+			"type":      "string",
+			"minLength": 2,
+		},
+		"properties": map[string]any{
+			"minLength": map[string]any{
+				"type":      "string",
+				"minLength": 3,
+				"maxLength": 10,
+			},
+			"tags": map[string]any{
+				"type": "array",
+				"items": map[string]any{
+					"type":      "string",
+					"minLength": 1,
+				},
+			},
+		},
+	}
+
+	params := GeminiFunctionParameters(map[string]any{"parameters": schema})
+	if _, has := params["$schema"]; has {
+		t.Fatalf("expected top-level $schema stripped: %#v", params)
+	}
+	if addProps := params["additionalProperties"].(map[string]any); addProps["minLength"] != nil {
+		t.Fatalf("expected nested additionalProperties.minLength stripped: %#v", addProps)
+	}
+	props := params["properties"].(map[string]any)
+	minLenProp, ok := props["minLength"].(map[string]any)
+	if !ok {
+		t.Fatalf("expected property literally named 'minLength' preserved: %#v", props)
+	}
+	if _, has := minLenProp["minLength"]; has {
+		t.Fatalf("expected nested minLength keyword stripped: %#v", minLenProp)
+	}
+	if _, has := minLenProp["maxLength"]; has {
+		t.Fatalf("expected nested maxLength keyword stripped: %#v", minLenProp)
+	}
+	items := props["tags"].(map[string]any)["items"].(map[string]any)
+	if _, has := items["minLength"]; has {
+		t.Fatalf("expected nested items.minLength stripped: %#v", items)
+	}
+
+	built := BuildGeminiTools([]any{
+		map[string]any{
+			"type": "function",
+			"function": map[string]any{
+				"name":       "search",
+				"parameters": schema,
+			},
+		},
+	})
+	builtProps := built.([]any)[0].(map[string]any)["parameters"].(map[string]any)["properties"].(map[string]any)
+	if _, has := builtProps["minLength"].(map[string]any)["minLength"]; has {
+		t.Fatalf("expected BuildGeminiTools to strip nested minLength: %#v", builtProps)
+	}
+	if _, ok := builtProps["minLength"]; !ok {
+		t.Fatalf("expected BuildGeminiTools to preserve property named minLength: %#v", builtProps)
 	}
 }

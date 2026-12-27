@@ -855,7 +855,9 @@ func TestInMemoryRateLimiter_FixedWindowAtomicMultiRuleAndCleanup(t *testing.T) 
 	ctx := t.Context()
 
 	t.Run("later rule rejection does not consume earlier rule counter", func(t *testing.T) {
+		currentTime := time.Date(2026, 1, 1, 0, 0, 10, 0, time.UTC)
 		rl := NewInMemoryRateLimiter(10, 10)
+		rl.now = func() time.Time { return currentTime }
 		defer rl.Close()
 		rules := []RateLimitRule{
 			{Limit: 2, Window: time.Minute},
@@ -871,8 +873,8 @@ func TestInMemoryRateLimiter_FixedWindowAtomicMultiRuleAndCleanup(t *testing.T) 
 		if err != nil || r2.Allowed || r2.FailedRule == nil || r2.FailedRule.Window != time.Second {
 			t.Fatalf("req 2 should fail 1s rule: %+v err=%v", r2, err)
 		}
-		// Wait past the 1s window; request 3 must still be allowed under 2/min.
-		time.Sleep(1050 * time.Millisecond)
+		// Advance past the 1s boundary while keeping the minute window unchanged.
+		currentTime = currentTime.Add(1100 * time.Millisecond)
 		r3, err := rl.Check(ctx, "k-atomic", rules)
 		if err != nil || !r3.Allowed {
 			t.Fatalf("req 3 should pass after 1s window resets: %+v err=%v", r3, err)
@@ -898,6 +900,57 @@ func TestInMemoryRateLimiter_FixedWindowAtomicMultiRuleAndCleanup(t *testing.T) 
 		}
 		if len(rl.buckets) != 1 {
 			t.Fatalf("expected only active bucket left, got %d", len(rl.buckets))
+		}
+	})
+
+	t.Run("lazyCleanup skips rescans until earliest active expiration", func(t *testing.T) {
+		rl := NewInMemoryRateLimiter(10, 10)
+		defer rl.Close()
+		now := time.Now()
+		earliest := now.Add(30 * time.Second)
+		for i := range cleanupBucketThreshold + 1 {
+			rl.buckets[fmt.Sprintf("active-%d", i)] = &fixedWindowCounter{count: 1, expiresAt: now.Add(time.Minute)}
+		}
+		rl.buckets["earliest"] = &fixedWindowCounter{count: 1, expiresAt: earliest}
+
+		// Initial sweep computes nextCleanupAt = earliest.
+		rl.lazyCleanup(now)
+		if !rl.nextCleanupAt.Equal(earliest) {
+			t.Fatalf("nextCleanupAt = %v, want %v", rl.nextCleanupAt, earliest)
+		}
+
+		// Before earliest, an already-expired entry added directly must NOT trigger a scan.
+		rl.buckets["probe-expired"] = &fixedWindowCounter{count: 1, expiresAt: now.Add(-time.Second)}
+		rl.lazyCleanup(now.Add(5 * time.Second))
+		if _, ok := rl.buckets["probe-expired"]; !ok {
+			t.Fatal("lazyCleanup performed an unexpected full-map scan before nextCleanupAt")
+		}
+
+		// Rejected Check before nextCleanupAt also skips full-map scan.
+		rl.mu.Lock()
+		rejectRules := []RateLimitRule{{Limit: 1, Window: time.Minute}}
+		winMs := rejectRules[0].Window.Milliseconds()
+		winIdx := time.Now().UnixMilli() / winMs
+		rl.buckets[fmt.Sprintf("k-rej:%d:%d", winMs, winIdx)] = &fixedWindowCounter{count: 1, expiresAt: now.Add(time.Minute)}
+		rl.mu.Unlock()
+		res, err := rl.Check(ctx, "k-rej", rejectRules)
+		if err != nil || res.Allowed {
+			t.Fatalf("expected rejected check, got res=%+v err=%v", res, err)
+		}
+		if _, ok := rl.buckets["probe-expired"]; !ok {
+			t.Fatal("rejected Check performed an unexpected full-map scan before nextCleanupAt")
+		}
+
+		// Once nextCleanupAt is reached, expired entries are evicted and active ones kept.
+		rl.lazyCleanup(earliest)
+		if _, ok := rl.buckets["probe-expired"]; ok {
+			t.Fatal("expected expired entry deleted once nextCleanupAt was reached")
+		}
+		if _, ok := rl.buckets["earliest"]; ok {
+			t.Fatal("expected earliest bucket deleted at expiration")
+		}
+		if _, ok := rl.buckets["active-0"]; !ok {
+			t.Fatal("expected active bucket preserved")
 		}
 	})
 

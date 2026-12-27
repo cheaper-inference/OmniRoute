@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"omniroute/internal/translator"
+	"omniroute/internal/translator/helpers"
 	"omniroute/internal/translator/response/shared"
 )
 
@@ -157,6 +158,9 @@ func openaiToClaudeResponseEvents(chunk, state map[string]any) ([]map[string]any
 				// Retain id-only fragments until function.name arrives so we never emit an empty tool_use name.
 				if shared.GetString(entry, "name", "") == "" {
 					if args != "" {
+						if !helpers.ChargeRetained(helpers.GetOrCreateRetainedBudget(state), len(args)) {
+							return nil, helpers.ErrRetainedBudgetExceeded
+						}
 						entry["pendingArguments"] = shared.GetString(entry, "pendingArguments", "") + args
 					}
 					continue
@@ -330,15 +334,39 @@ func readReasoningText(delta map[string]any) string {
 
 func openAIClaudeUsage(raw any) map[string]any {
 	usage, _ := raw.(map[string]any)
-	result := map[string]any{
-		"input_tokens":  shared.NormalizeTokenCount(usage["prompt_tokens"]),
-		"output_tokens": shared.NormalizeTokenCount(usage["completion_tokens"]),
-	}
 	if usage == nil {
-		return result
+		return map[string]any{
+			"input_tokens":  0,
+			"output_tokens": 0,
+		}
 	}
+	promptTokens := shared.NormalizeTokenCount(usage["prompt_tokens"])
+	if _, hasPrompt := usage["prompt_tokens"]; !hasPrompt {
+		promptTokens = shared.NormalizeTokenCount(usage["input_tokens"])
+	}
+	outputTokens := shared.NormalizeTokenCount(usage["completion_tokens"])
+	if _, hasComp := usage["completion_tokens"]; !hasComp {
+		outputTokens = shared.NormalizeTokenCount(usage["output_tokens"])
+	}
+
+	result := map[string]any{
+		"input_tokens":  promptTokens,
+		"output_tokens": outputTokens,
+	}
+	var rawCached any
+	hasCached := false
 	if details, ok := usage["prompt_tokens_details"].(map[string]any); ok {
-		result["cache_read_input_tokens"] = shared.NormalizeTokenCount(details["cached_tokens"])
+		rawCached, hasCached = details["cached_tokens"]
+	} else if details, ok := usage["input_tokens_details"].(map[string]any); ok {
+		rawCached, hasCached = details["cached_tokens"]
+	}
+	if hasCached {
+		if cached, ok := parseNonNegativeTokenCount(rawCached); ok && cached >= 0 && cached <= promptTokens {
+			result["input_tokens"] = promptTokens - cached
+			if cached > 0 {
+				result["cache_read_input_tokens"] = cached
+			}
+		}
 	}
 	return result
 }

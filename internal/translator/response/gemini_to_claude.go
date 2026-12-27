@@ -28,13 +28,73 @@ func geminiToClaudeResponseEvents(chunk, state map[string]any) ([]map[string]any
 	if wrapped, ok := chunk["response"].(map[string]any); ok {
 		response = wrapped
 	}
-	candidates, _ := response["candidates"].([]any)
-	if len(candidates) == 0 || state["claudeFinished"] == true {
+	if response == nil || state["claudeFinished"] == true {
 		return nil, nil
 	}
-	candidate, _ := candidates[0].(map[string]any)
+
+	usageMeta, _ := response["usageMetadata"].(map[string]any)
+	if usageMeta == nil {
+		usageMeta, _ = chunk["usageMetadata"].(map[string]any)
+	}
+
+	candidates, _ := response["candidates"].([]any)
+	var candidate map[string]any
+	if len(candidates) > 0 {
+		candidate, _ = candidates[0].(map[string]any)
+	}
 	if candidate == nil {
+		errObj, _ := response["error"].(map[string]any)
+		if errObj == nil {
+			errObj, _ = chunk["error"].(map[string]any)
+		}
+		if errObj != nil {
+			return nil, parseGeminiUpstreamError(errObj)
+		}
+		if usageMeta != nil {
+			recordGeminiClaudeUsage(state, usageMeta)
+		}
+		promptFeedback, _ := response["promptFeedback"].(map[string]any)
+		if promptFeedback == nil {
+			promptFeedback, _ = chunk["promptFeedback"].(map[string]any)
+		}
+		if promptFeedback != nil {
+			events := make([]map[string]any, 0, 4)
+			if state["messageId"] == nil {
+				messageID := shared.GetString(response, "responseId", "msg_"+helpers.CurrentTimestampString())
+				model := shared.GetString(response, "modelVersion", "gemini")
+				state["messageId"] = messageID
+				state["model"] = model
+				state["nextBlockIndex"] = 0
+				state["openTextBlock"] = false
+				events = append(events, map[string]any{
+					"type": "message_start",
+					"message": map[string]any{
+						"id": messageID, "type": "message", "role": "assistant", "model": model,
+						"content": []any{}, "stop_reason": nil, "stop_sequence": nil,
+						"usage": map[string]any{"input_tokens": 0, "output_tokens": 0},
+					},
+				})
+			}
+			if state["openTextBlock"] == true {
+				events = append(events, map[string]any{
+					"type": "content_block_stop", "index": state["textBlockIndex"],
+				})
+				state["openTextBlock"] = false
+			}
+			events = append(events,
+				map[string]any{
+					"type": "message_delta", "delta": map[string]any{"stop_reason": "refusal"}, "usage": buildGeminiClaudeUsage(state),
+				},
+				map[string]any{"type": "message_stop"},
+			)
+			state["claudeFinished"] = true
+			return events, nil
+		}
 		return nil, nil
+	}
+
+	if usageMeta != nil {
+		recordGeminiClaudeUsage(state, usageMeta)
 	}
 
 	events := make([]map[string]any, 0, 8)
@@ -152,7 +212,7 @@ func geminiToClaudeResponseEvents(chunk, state map[string]any) ([]map[string]any
 		}
 		stopReason := "end_turn"
 		switch finish {
-		case "SAFETY", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII":
+		case "SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII":
 			stopReason = "refusal"
 		default:
 			if state["hasToolUse"] == true {
@@ -161,20 +221,66 @@ func geminiToClaudeResponseEvents(chunk, state map[string]any) ([]map[string]any
 				stopReason = "max_tokens"
 			}
 		}
-		usage := map[string]any{"input_tokens": 0, "output_tokens": 0}
-		if raw, ok := response["usageMetadata"].(map[string]any); ok {
-			usage["input_tokens"] = shared.NormalizeTokenCount(raw["promptTokenCount"])
-			usage["output_tokens"] = shared.NormalizeTokenCount(raw["candidatesTokenCount"])
-		}
 		events = append(events,
 			map[string]any{
-				"type": "message_delta", "delta": map[string]any{"stop_reason": stopReason}, "usage": usage,
+				"type": "message_delta", "delta": map[string]any{"stop_reason": stopReason}, "usage": buildGeminiClaudeUsage(state),
 			},
 			map[string]any{"type": "message_stop"},
 		)
 		state["claudeFinished"] = true
 	}
 	return events, nil
+}
+
+func recordGeminiClaudeUsage(state, raw map[string]any) {
+	if state == nil || raw == nil {
+		return
+	}
+	if v, ok := parseNonNegativeTokenCount(raw["promptTokenCount"]); ok {
+		state["_geminiPromptTokens"] = v
+	}
+	if v, ok := parseNonNegativeTokenCount(raw["candidatesTokenCount"]); ok {
+		state["_geminiCandidatesTokens"] = v
+	}
+	if v, ok := parseNonNegativeTokenCount(raw["thoughtsTokenCount"]); ok {
+		state["_geminiThoughtsTokens"] = v
+	}
+	if v, ok := parseNonNegativeTokenCount(raw["totalTokenCount"]); ok {
+		state["_geminiTotalTokens"] = v
+	}
+	if rawCached, hasCached := raw["cachedContentTokenCount"]; hasCached {
+		if v, ok := parseNonNegativeTokenCount(rawCached); ok {
+			state["_geminiCachedTokens"] = v
+		} else {
+			delete(state, "_geminiCachedTokens")
+		}
+	}
+}
+
+func buildGeminiClaudeUsage(state map[string]any) map[string]any {
+	promptTokens := shared.GetInt(state, "_geminiPromptTokens", 0)
+	candidatesTokens := shared.GetInt(state, "_geminiCandidatesTokens", 0)
+	thoughtsTokens := shared.GetInt(state, "_geminiThoughtsTokens", 0)
+	totalTokens := shared.GetInt(state, "_geminiTotalTokens", 0)
+	if candidatesTokens == 0 && totalTokens > 0 {
+		if _, hasCand := state["_geminiCandidatesTokens"]; !hasCand {
+			candidatesTokens = max(0, totalTokens-promptTokens-thoughtsTokens)
+		}
+	}
+	outputTokens := candidatesTokens + thoughtsTokens
+	inputTokens := promptTokens
+
+	usage := map[string]any{
+		"input_tokens":  inputTokens,
+		"output_tokens": outputTokens,
+	}
+	if cached, ok := parseNonNegativeTokenCount(state["_geminiCachedTokens"]); ok && cached >= 0 && cached <= promptTokens {
+		usage["input_tokens"] = promptTokens - cached
+		if cached > 0 {
+			usage["cache_read_input_tokens"] = cached
+		}
+	}
+	return usage
 }
 
 func nextGeminiClaudeBlockIndex(state map[string]any) int {

@@ -268,8 +268,8 @@ func TestModels_DiscoveryFiltersPrefixAndPagination(t *testing.T) {
 		}
 
 		recKindEmb := get("/api/v1/models?kind=embedding&q=node-model-1")
-		if len(decodeModelsList(t, recKindEmb.Body.Bytes()).Data) != 0 {
-			t.Fatalf("kind=embedding expected 0 rows for chat model")
+		if recKindEmb.Code != http.StatusNotImplemented {
+			t.Fatalf("kind=embedding status = %d, want 501 (delegated when fallback proxy disabled)", recKindEmb.Code)
 		}
 	})
 
@@ -1091,4 +1091,95 @@ func TestModels_GeminiOperatorModelName21907(t *testing.T) {
 	if collision["name"] == customLabel {
 		t.Fatal("operator gemini label must not apply to colliding combo row")
 	}
+}
+
+func TestModels_PrefixCacheKeyEligibilityAndOverlays(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	t.Run("cache key encodes delimiters to prevent collisions", func(t *testing.T) {
+		k1 := buildCacheKey(url.Values{"q": {"a&kind=chat"}})
+		k2 := buildCacheKey(url.Values{"q": {"a"}, "kind": {"chat"}})
+		if k1 == k2 {
+			t.Fatalf("delimiter collision in cache key: %q == %q", k1, k2)
+		}
+	})
+
+	t.Run("effective prefixMode respects settings and leanCatalog", func(t *testing.T) {
+		if got := resolveModelsPrefixMode(url.Values{}, &store.GatewaySettings{ModelsCatalogPrefixMode: "alias"}); got != "alias" {
+			t.Fatalf("got %q, want alias", got)
+		}
+		if got := resolveModelsPrefixMode(url.Values{}, &store.GatewaySettings{LeanCatalog: true, ModelsCatalogPrefixMode: "alias"}); got != "canonical" {
+			t.Fatalf("leanCatalog got %q, want canonical", got)
+		}
+		if got := resolveModelsPrefixMode(url.Values{"prefix": {"dual"}}, &store.GatewaySettings{LeanCatalog: true}); got != "dual" {
+			t.Fatalf("explicit query override got %q, want dual", got)
+		}
+		kAlias := buildModelsCacheKey(url.Values{}, nil, &store.GatewaySettings{ModelsCatalogPrefixMode: "alias"})
+		kCanon := buildModelsCacheKey(url.Values{}, nil, &store.GatewaySettings{ModelsCatalogPrefixMode: "canonical"})
+		if kAlias == kCanon {
+			t.Fatalf("cache keys must differ for different effective prefix modes: %q", kAlias)
+		}
+	})
+
+	t.Run("standalone custom model honors eligibility and prefix-aware ID, overlays existing row", func(t *testing.T) {
+		db, _ := openGatewayTestDB(t)
+		defer db.Close()
+		seedModelsTestDB(t, db)
+		if _, err := db.ExecContext(t.Context(), `
+			INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES
+			('customModels', 'api-airforce', '[{"id":"extra","name":"AF Extra"},{"id":"mistral-large-4","name":"Custom Mistral Name","inputTokenLimit":999999}]'),
+			('customModels', 'anthropic', '[{"id":"inactive-custom","name":"Should Not Appear"}]')
+		`); err != nil {
+			t.Fatal(err)
+		}
+
+		gw := NewGateway(GatewayDeps{
+			DB:                   db,
+			Store:                store.NewGatewayStore(db),
+			DisableFallbackProxy: true,
+			OwnsRateLimiter:      true,
+		})
+		gw.SetModelsCacheDisabled(true)
+		defer gw.Close()
+		router := NewRouter(gw)
+
+		recAlias := httptest.NewRecorder()
+		router.ServeHTTP(recAlias, httptest.NewRequest(http.MethodGet, "/api/v1/models?prefix=alias", nil))
+		if recAlias.Code != http.StatusOK {
+			t.Fatalf("status = %d, body = %s", recAlias.Code, recAlias.Body.String())
+		}
+		rows := indexModelsByID(decodeModelsList(t, recAlias.Body.Bytes()).Data)
+		if _, ok := rows["af/extra"]; !ok {
+			t.Error("expected prefix=alias standalone custom model af/extra")
+		}
+		if _, ok := rows["api-airforce/extra"]; ok {
+			t.Error("prefix=alias must not emit canonical api-airforce/extra")
+		}
+		if _, ok := rows["anthropic/inactive-custom"]; ok {
+			t.Error("inactive provider custom model must not be advertised")
+		}
+		if mistral := rows["af/mistral-large-4"]; mistral == nil || mistral["name"] != "Custom Mistral Name" {
+			t.Errorf("expected custom metadata overlay applied to af/mistral-large-4, got %#v", mistral)
+		}
+	})
+
+	t.Run("lookupBareModelProvider excludes requiresProviderPrefix entries", func(t *testing.T) {
+		gw := NewGateway(GatewayDeps{
+			DisableFallbackProxy: true,
+			OwnsRateLimiter:      true,
+		})
+		defer gw.Close()
+		for _, lrModel := range []string{
+			"deepseek-4.1-flash",
+			"deepseek-4.1-flash-background",
+			"glm-5.3-flash",
+			"glm-5.3-flash-background",
+			"muse-spark-open",
+			"muse-spark-open-background",
+		} {
+			if got := gw.lookupBareModelProvider(lrModel, nil); got == "lunaroute" {
+				t.Errorf("lookupBareModelProvider(%q) unexpectedly matched prefix-only provider lunaroute", lrModel)
+			}
+		}
+	})
 }

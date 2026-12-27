@@ -313,6 +313,8 @@ func (e *DefaultExecutor) BuildHeaders(credentials Credentials, stream bool, cli
 			}
 		}
 	}
+	// Let Go's http.Transport negotiate Accept-Encoding and transparently decompress responses.
+	headers.Del("Accept-Encoding")
 	headers.Set("Content-Type", "application/json")
 	if stream {
 		headers.Set("Accept", "text/event-stream")
@@ -368,8 +370,8 @@ func shouldForwardHeader(name string) bool {
 	lower := strings.ToLower(name)
 	switch lower {
 	case "authorization", "proxy-authorization", "cookie", "host", "content-length",
-		"x-api-key", "x-goog-api-key", "set-cookie", "connection", "keep-alive",
-		"proxy-connection", "transfer-encoding", "upgrade":
+		"accept-encoding", "x-api-key", "x-goog-api-key", "set-cookie", "connection",
+		"keep-alive", "proxy-connection", "transfer-encoding", "upgrade":
 		return false
 	}
 	for _, sensitive := range []string{"authorization", "cookie", "key", "token", "secret", "password"} {

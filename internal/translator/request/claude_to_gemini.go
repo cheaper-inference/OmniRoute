@@ -53,6 +53,47 @@ func claudeToGeminiRequest(
 		}
 	}
 
+	// Top k
+	if topK, ok := body["top_k"]; ok && topK != nil {
+		if genConfig, ok := result["generationConfig"].(map[string]any); ok {
+			genConfig["topK"] = topK
+		} else {
+			result["generationConfig"] = map[string]any{"topK": topK}
+		}
+	}
+
+	// Stop sequences (matching open-sse/translator/request/claude-to-gemini.ts:265-271)
+	rawStop := body["stop_sequences"]
+	if rawStop == nil {
+		rawStop = body["stop"]
+	}
+	var stopSequences []string
+	switch v := rawStop.(type) {
+	case []any:
+		for _, item := range v {
+			if s, ok := item.(string); ok && s != "" {
+				stopSequences = append(stopSequences, s)
+			}
+		}
+	case []string:
+		for _, s := range v {
+			if s != "" {
+				stopSequences = append(stopSequences, s)
+			}
+		}
+	case string:
+		if v != "" {
+			stopSequences = append(stopSequences, v)
+		}
+	}
+	if len(stopSequences) > 0 {
+		if genConfig, ok := result["generationConfig"].(map[string]any); ok {
+			genConfig["stopSequences"] = stopSequences
+		} else {
+			result["generationConfig"] = map[string]any{"stopSequences": stopSequences}
+		}
+	}
+
 	// System prompt
 	if sys, ok := body["system"]; ok {
 		systemText := ""
@@ -117,25 +158,12 @@ func claudeToGeminiRequest(
 									parts = append(parts, map[string]any{"text": text})
 								}
 							} else if partType == "image" {
-								if source, ok := partMap["source"].(map[string]any); ok {
-									if source["type"] == "base64" {
-										mediaType := ""
-										if mt, ok := source["media_type"].(string); ok {
-											mediaType = mt
-										} else {
-											mediaType = "image/jpeg"
-										}
-										data := ""
-										if d, ok := source["data"].(string); ok {
-											data = d
-										}
-										parts = append(parts, map[string]any{
-											"inlineData": map[string]any{
-												"mimeType": mediaType,
-												"data":     data,
-											},
-										})
-									}
+								if imgPart := claudeImagePartToGemini(partMap); imgPart != nil {
+									parts = append(parts, imgPart)
+								}
+							} else if partType == "document" {
+								if docPart := claudeDocumentPartToGemini(partMap); docPart != nil {
+									parts = append(parts, docPart)
 								}
 							} else if partType == "tool_use" {
 								name := ""
@@ -166,22 +194,50 @@ func claudeToGeminiRequest(
 								}
 								resultContent := partMap["content"]
 								resultData := map[string]any{}
+								mediaParts := []any{}
 								if s, ok := resultContent.(string); ok {
 									resultData["result"] = s
 								} else if m, ok := resultContent.(map[string]any); ok {
 									resultData = m
 								} else if arr, ok := resultContent.([]any); ok {
 									texts := []string{}
+									hasImage := false
+									hasDocument := false
 									for _, c := range arr {
-										if cm, ok := c.(map[string]any); ok {
-											if cm["type"] == "text" {
-												if t, ok := cm["text"].(string); ok {
-													texts = append(texts, t)
+										cm, ok := c.(map[string]any)
+										if !ok {
+											continue
+										}
+										switch cm["type"] {
+										case "text":
+											if t, ok := cm["text"].(string); ok {
+												texts = append(texts, t)
+											}
+										case "image":
+											if imgPart := claudeImagePartToGemini(cm); imgPart != nil {
+												mediaParts = append(mediaParts, imgPart)
+												hasImage = true
+											}
+										case "document":
+											if docPart := claudeDocumentPartToGemini(cm); docPart != nil {
+												if text, isText := docPart["text"].(string); isText && len(docPart) == 1 {
+													texts = append(texts, text)
+												} else {
+													mediaParts = append(mediaParts, docPart)
+													hasDocument = true
 												}
 											}
 										}
 									}
-									resultData["result"] = strings.Join(texts, "\n")
+									if len(texts) > 0 {
+										resultData["result"] = strings.Join(texts, "\n")
+									} else if hasImage {
+										resultData["result"] = "[tool returned an image; see attached]"
+									} else if hasDocument {
+										resultData["result"] = "[tool returned a document; see attached]"
+									} else {
+										resultData["result"] = ""
+									}
 								}
 								parts = append(parts, map[string]any{
 									"functionResponse": map[string]any{
@@ -189,6 +245,9 @@ func claudeToGeminiRequest(
 										"response": resultData,
 									},
 								})
+								if len(mediaParts) > 0 {
+									parts = append(parts, mediaParts...)
+								}
 							}
 						}
 					}
@@ -280,6 +339,85 @@ func resolvedToolName(toolUseNames map[string]string, toolUseID string) string {
 		return name
 	}
 	return toolUseID
+}
+
+func claudeImagePartToGemini(block map[string]any) map[string]any {
+	source, ok := block["source"].(map[string]any)
+	if !ok {
+		return nil
+	}
+	switch source["type"] {
+	case "base64":
+		mediaType, _ := source["media_type"].(string)
+		if mediaType == "" {
+			mediaType = "image/jpeg"
+		}
+		data, _ := source["data"].(string)
+		return map[string]any{
+			"inlineData": map[string]any{
+				"mimeType": mediaType,
+				"data":     data,
+			},
+		}
+	case "url":
+		if urlStr, ok := source["url"].(string); ok && strings.HasPrefix(strings.ToLower(urlStr), "https://") {
+			return map[string]any{
+				"fileData": map[string]any{
+					"fileUri":  urlStr,
+					"mimeType": inferMediaMimeTypeFromURL(urlStr),
+				},
+			}
+		}
+	}
+	return nil
+}
+
+func claudeDocumentPartToGemini(block map[string]any) map[string]any {
+	source, ok := block["source"].(map[string]any)
+	if !ok {
+		return nil
+	}
+	switch source["type"] {
+	case "base64":
+		data, _ := source["data"].(string)
+		if data == "" {
+			return nil
+		}
+		mediaType, _ := source["media_type"].(string)
+		if mediaType == "" {
+			mediaType = "application/pdf"
+		}
+		return map[string]any{
+			"inlineData": map[string]any{
+				"mimeType": mediaType,
+				"data":     data,
+			},
+		}
+	case "url":
+		urlStr, _ := source["url"].(string)
+		if urlStr == "" || !strings.HasPrefix(strings.ToLower(urlStr), "https://") {
+			return nil
+		}
+		mediaType, _ := source["media_type"].(string)
+		if mediaType == "" {
+			mediaType = "application/pdf"
+		}
+		return map[string]any{
+			"fileData": map[string]any{
+				"fileUri":  urlStr,
+				"mimeType": mediaType,
+			},
+		}
+	case "text":
+		data, _ := source["data"].(string)
+		if data == "" {
+			return nil
+		}
+		return map[string]any{
+			"text": data,
+		}
+	}
+	return nil
 }
 
 // Register the translator

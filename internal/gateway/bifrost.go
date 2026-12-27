@@ -190,13 +190,14 @@ func (b *BifrostClient) TryForward(
 		return false, "", ""
 	}
 
+	if isIneligible {
+		return false, "bifrost-ineligible", "bifrost-ineligible"
+	}
+
 	cdKey := b.cooldownKey(targetPath)
 	if b.config.Backend == "auto" {
 		if rem, _, active := b.activeCooldown(cdKey); active {
 			return false, fmt.Sprintf("bifrost-cooldown; remaining=%d", rem.Milliseconds()), "bifrost-cooldown"
-		}
-		if isIneligible {
-			return false, "bifrost-ineligible", "bifrost-ineligible"
 		}
 	}
 

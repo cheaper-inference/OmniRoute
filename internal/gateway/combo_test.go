@@ -3,6 +3,7 @@ package gateway
 import (
 	"context"
 	"errors"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -770,4 +771,75 @@ func TestComboRouter_SortByWeight_CumulativeSelection(t *testing.T) {
 	if got := router.sortByWeight(allZero); len(got) != 2 {
 		t.Fatalf("expected 2 targets for all-zero weights, got %d", len(got))
 	}
+}
+
+func TestComboRouter_StrictRandomDeckAndLKGP(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	targets := []ComboTarget{
+		{Provider: "p", Model: "m1", ConnectionID: "c1", Priority: 10, CircuitBreakerState: "CLOSED"},
+		{Provider: "p", Model: "m2", ConnectionID: "c2", Priority: 5, CircuitBreakerState: "CLOSED"},
+		{Provider: "p", Model: "m3", ConnectionID: "c3", Priority: 1, CircuitBreakerState: "CLOSED"},
+	}
+
+	t.Run("StrictRandom selects every target once per cycle with no boundary repeat", func(t *testing.T) {
+		router := NewComboRouter(&ComboConfig{Strategy: StrategyStrictRandom, Targets: targets})
+		var prev string
+		for cycle := range 10 {
+			seen := make(map[string]bool, len(targets))
+			for range len(targets) {
+				ordered := router.OrderTargets(StrategyStrictRandom, targets)
+				if len(ordered) != len(targets) {
+					t.Fatalf("cycle %d ordered len = %d, want %d", cycle, len(ordered), len(targets))
+				}
+				picked := ordered[0].Model
+				if seen[picked] {
+					t.Fatalf("cycle %d repeated target %q before cycle completed: %v", cycle, picked, seen)
+				}
+				if prev != "" && picked == prev {
+					t.Fatalf("cycle %d repeated boundary target %q", cycle, picked)
+				}
+				seen[picked] = true
+				prev = picked
+			}
+			if len(seen) != len(targets) {
+				t.Fatalf("cycle %d saw %d targets, want %d", cycle, len(seen), len(targets))
+			}
+		}
+	})
+
+	t.Run("routeStrictRandom uses persistent deck", func(t *testing.T) {
+		router := NewComboRouter(&ComboConfig{Strategy: StrategyStrictRandom, Targets: targets})
+		seen := make(map[string]bool, len(targets))
+		for range len(targets) {
+			res, err := router.Route(t.Context(), nil, func(_ context.Context, target *ComboTarget, _ []byte) ([]byte, error) {
+				return []byte(target.Model), nil
+			})
+			if err != nil {
+				t.Fatalf("routeStrictRandom error: %v", err)
+			}
+			if seen[string(res)] {
+				t.Fatalf("routeStrictRandom repeated %q within cycle", string(res))
+			}
+			seen[string(res)] = true
+		}
+	})
+
+	t.Run("LKGP places last known good healthy target first", func(t *testing.T) {
+		router := NewComboRouter(&ComboConfig{Strategy: StrategyLKGP, Targets: targets})
+		// Before any success, priority order places m1 first.
+		if got := router.OrderTargets(StrategyLKGP, targets)[0].Model; got != "m1" {
+			t.Fatalf("initial LKGP first = %q, want m1", got)
+		}
+		router.RecordSuccess(targets[2]) // m3
+		if got := router.OrderTargets(StrategyLKGP, targets)[0].Model; got != "m3" {
+			t.Fatalf("LKGP first after success = %q, want m3", got)
+		}
+		// If m3 circuit breaker opens, fall back to health+priority (m1).
+		openTargets := slices.Clone(targets)
+		openTargets[2].CircuitBreakerState = "OPEN"
+		if got := router.OrderTargets(StrategyLKGP, openTargets)[0].Model; got != "m1" {
+			t.Fatalf("LKGP first with OPEN breaker = %q, want m1", got)
+		}
+	})
 }

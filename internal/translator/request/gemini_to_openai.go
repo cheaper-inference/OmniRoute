@@ -8,6 +8,45 @@ import (
 	"omniroute/internal/translator/helpers"
 )
 
+type geminiCallIDTracker struct {
+	pendingByName map[string][]string
+}
+
+func newGeminiCallIDTracker() *geminiCallIDTracker {
+	return &geminiCallIDTracker{
+		pendingByName: make(map[string][]string),
+	}
+}
+
+func (t *geminiCallIDTracker) registerCall(name, explicitID string) string {
+	id := explicitID
+	if id == "" {
+		id = helpers.FallbackToolCallID()
+	}
+	t.pendingByName[name] = append(t.pendingByName[name], id)
+	return id
+}
+
+func (t *geminiCallIDTracker) resolveResponse(name, explicitID string) string {
+	if explicitID != "" {
+		if queue := t.pendingByName[name]; len(queue) > 0 {
+			for i, qid := range queue {
+				if qid == explicitID {
+					t.pendingByName[name] = append(queue[:i], queue[i+1:]...)
+					break
+				}
+			}
+		}
+		return explicitID
+	}
+	if queue := t.pendingByName[name]; len(queue) > 0 {
+		id := queue[0]
+		t.pendingByName[name] = queue[1:]
+		return id
+	}
+	return helpers.FallbackToolCallID()
+}
+
 // geminiToOpenAIRequest translates a Gemini-format request to OpenAI format.
 func geminiToOpenAIRequest(
 	model string,
@@ -63,6 +102,7 @@ func geminiToOpenAIRequest(
 	}
 
 	// Process contents
+	callTracker := newGeminiCallIDTracker()
 	if contents, ok := body["contents"].([]any); ok {
 		for _, content := range contents {
 			if contentMap, ok := content.(map[string]any); ok {
@@ -79,22 +119,30 @@ func geminiToOpenAIRequest(
 
 				if parts, ok := contentMap["parts"].([]any); ok {
 					textParts := []string{}
+					contentParts := []any{}
+					hasImages := false
 					toolCalls := []any{}
+					toolResults := []any{}
 
 					for _, part := range parts {
 						if partMap, ok := part.(map[string]any); ok {
 							if text, ok := partMap["text"].(string); ok && text != "" {
 								textParts = append(textParts, text)
+								contentParts = append(contentParts, map[string]any{
+									"type": "text",
+									"text": text,
+								})
 							} else if inlineData, ok := partMap["inlineData"].(map[string]any); ok {
-								mediaType := ""
-								if mt, ok := inlineData["mimeType"].(string); ok {
+								mediaType := "image/jpeg"
+								if mt, ok := inlineData["mimeType"].(string); ok && mt != "" {
 									mediaType = mt
 								}
 								data := ""
 								if d, ok := inlineData["data"].(string); ok {
 									data = d
 								}
-								openAIMsg["content"] = append(openAIMsg["content"].([]any), map[string]any{
+								hasImages = true
+								contentParts = append(contentParts, map[string]any{
 									"type": "image_url",
 									"image_url": map[string]any{
 										"url": "data:" + mediaType + ";base64," + data,
@@ -105,6 +153,8 @@ func geminiToOpenAIRequest(
 								if n, ok := funcCall["name"].(string); ok {
 									name = n
 								}
+								explicitID, _ := funcCall["id"].(string)
+								callID := callTracker.registerCall(name, explicitID)
 								args := funcCall["args"]
 								argsStr := ""
 								if m, ok := args.(map[string]any); ok {
@@ -114,7 +164,7 @@ func geminiToOpenAIRequest(
 									argsStr = s
 								}
 								toolCalls = append(toolCalls, map[string]any{
-									"id":   helpers.FallbackToolCallID(),
+									"id":   callID,
 									"type": "function",
 									"function": map[string]any{
 										"name":      name,
@@ -126,6 +176,8 @@ func geminiToOpenAIRequest(
 								if n, ok := funcResp["name"].(string); ok {
 									name = n
 								}
+								explicitID, _ := funcResp["id"].(string)
+								callID := callTracker.resolveResponse(name, explicitID)
 								response := funcResp["response"]
 								responseStr := ""
 								if m, ok := response.(map[string]any); ok {
@@ -139,22 +191,32 @@ func geminiToOpenAIRequest(
 								} else if s, ok := response.(string); ok {
 									responseStr = s
 								}
-								openAIMsg["content"] = responseStr
-								openAIMsg["role"] = "tool"
-								openAIMsg["tool_call_id"] = name
+								toolResults = append(toolResults, map[string]any{
+									"role":         "tool",
+									"tool_call_id": callID,
+									"content":      responseStr,
+								})
 							}
 						}
 					}
 
-					if len(textParts) > 0 {
-						openAIMsg["content"] = strings.Join(textParts, "\n")
+					if len(toolResults) > 0 {
+						result["messages"] = append(result["messages"].([]any), toolResults...)
 					}
 
-					if len(toolCalls) > 0 {
-						openAIMsg["tool_calls"] = toolCalls
+					if hasImages || len(textParts) > 0 || len(toolCalls) > 0 {
+						if hasImages {
+							openAIMsg["content"] = contentParts
+						} else if len(textParts) > 0 {
+							openAIMsg["content"] = strings.Join(textParts, "\n")
+						}
+						if len(toolCalls) > 0 {
+							openAIMsg["tool_calls"] = toolCalls
+						}
+						result["messages"] = append(result["messages"].([]any), openAIMsg)
+					} else if len(toolResults) == 0 {
+						result["messages"] = append(result["messages"].([]any), openAIMsg)
 					}
-
-					result["messages"] = append(result["messages"].([]any), openAIMsg)
 				}
 			}
 		}

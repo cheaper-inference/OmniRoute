@@ -1,6 +1,8 @@
 package executor
 
 import (
+	"bytes"
+	"compress/gzip"
 	"context"
 	"encoding/json"
 	"errors"
@@ -712,6 +714,120 @@ func TestOllamaResponseEnforcesBoundedReads(t *testing.T) {
 		}
 		if !strings.Contains(out.String(), "data: [DONE]") {
 			t.Fatalf("expected [DONE] in SSE output")
+		}
+	})
+}
+
+func TestBuildHeadersStripsAcceptEncoding(t *testing.T) {
+	exec, err := New("openai")
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec.config.ExtraHeaders = map[string]string{
+		"Accept-Encoding": "br",
+		"X-Custom":        "keep",
+	}
+
+	headers := exec.BuildHeaders(Credentials{APIKey: "secret"}, false, http.Header{
+		"Accept-Encoding": {"gzip, deflate, br"},
+		"X-Request-Id":    {"req-1"},
+	}, "gpt-4o")
+
+	if got := headers.Values("Accept-Encoding"); len(got) != 0 {
+		t.Fatalf("Accept-Encoding = %v, want stripped", got)
+	}
+	if got := headers.Get("X-Custom"); got != "keep" {
+		t.Fatalf("X-Custom = %q, want keep", got)
+	}
+	if got := headers.Get("X-Request-Id"); got != "req-1" {
+		t.Fatalf("X-Request-Id = %q, want req-1", got)
+	}
+}
+
+func TestExecuteAndCustomClientTransparentlyDecompressGzipWhenClientSendsAcceptEncoding(t *testing.T) {
+	defer goleak.VerifyNone(t)
+	defer func() {
+		if sharedClient != nil {
+			sharedClient.CloseIdleConnections()
+		}
+	}()
+
+	const wantBody = `{"id":"chatcmpl-1","choices":[]}`
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if got := r.Header.Get("Accept-Encoding"); got != "gzip" {
+			t.Errorf("upstream Accept-Encoding = %q, want %q from transport", got, "gzip")
+		}
+		var gzBuf bytes.Buffer
+		gz := gzip.NewWriter(&gzBuf)
+		if _, err := gz.Write([]byte(wantBody)); err != nil {
+			t.Errorf("gzip write: %v", err)
+			return
+		}
+		if err := gz.Close(); err != nil {
+			t.Errorf("gzip close: %v", err)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Content-Encoding", "gzip")
+		_, _ = w.Write(gzBuf.Bytes())
+	}))
+	defer server.Close()
+
+	exec, err := New("openai")
+	if err != nil {
+		t.Fatal(err)
+	}
+	clientHeaders := http.Header{
+		"Accept-Encoding": {"gzip, deflate, br"},
+	}
+
+	t.Run("Execute path", func(t *testing.T) {
+		resp, err := exec.Execute(t.Context(), ExecuteInput{
+			Model: "gpt-4o",
+			Body:  []byte(`{"model":"gpt-4o","messages":[]}`),
+			Credentials: Credentials{
+				APIKey:               "secret",
+				ProviderSpecificData: map[string]any{"baseUrl": server.URL},
+			},
+			ClientHeaders: clientHeaders,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+
+		got, err := io.ReadAll(resp.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(got) != wantBody {
+			t.Fatalf("body = %q, want %q", string(got), wantBody)
+		}
+	})
+
+	t.Run("custom httpClient.Do path", func(t *testing.T) {
+		transport := NewHTTPTransport(HTTPTransportConfig{AllowPrivateIPs: true})
+		defer transport.CloseIdleConnections()
+		client := &http.Client{Transport: transport}
+
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, server.URL+"/v1/chat/completions", strings.NewReader(`{"model":"gpt-4o","messages":[]}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header = exec.BuildHeaders(Credentials{APIKey: "secret"}, false, clientHeaders, "gpt-4o")
+
+		resp, err := client.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+
+		got, err := io.ReadAll(resp.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(got) != wantBody {
+			t.Fatalf("body = %q, want %q", string(got), wantBody)
 		}
 	})
 }

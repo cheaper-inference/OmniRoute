@@ -7,10 +7,14 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"os"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
+	_ "time/tzdata"
 
 	"omniroute/internal/store"
 )
@@ -302,10 +306,196 @@ func isRequireAPIKeyEnabled(settings *store.GatewaySettings) bool {
 	return raw == "true" || raw == "1" || raw == "yes"
 }
 
-// EnforceModelPolicy checks allowed_models, allowed_combos, model_access_mode,
-// and scopes on the authenticated API key.
+var endpointCategoryPrefixes = []struct {
+	prefix     string
+	categoryID string
+}{
+	{"/v1/video-bridge/drilldown", "video"},
+	{"/v1/multimodal-embeddings", "embeddings"},
+	{"/v1/chat/completions", "chat"},
+	{"/v1/sound-generation", "elevenlabs"},
+	{"/v1/text-to-speech", "elevenlabs"},
+	{"/v1/speech-to-text", "elevenlabs"},
+	{"/v1/completions", "chat"},
+	{"/v1/moderations", "moderations"},
+	{"/v1/embeddings", "embeddings"},
+	{"/v1/systemone", "decisions"},
+	{"/v1/decisions", "decisions"},
+	{"/v1/responses", "chat"},
+	{"/v1/messages", "chat"},
+	{"/v1/batches", "batches"},
+	{"/v1/images", "images"},
+	{"/v1/models", "models"},
+	{"/v1/search", "search"},
+	{"/v1/rerank", "rerank"},
+	{"/v1/videos", "video"},
+	{"/v1/voices", "elevenlabs"},
+	{"/v1/agents", "agents"},
+	{"/v1/audio", "audio"},
+	{"/v1/files", "files"},
+	{"/v1/music", "music"},
+	{"/v1/fal", "fal"},
+	{"/v1/ocr", "ocr"},
+	{"/v1/web", "web-fetch"},
+}
+
+var endpointAliasRewrites = []struct {
+	source    string
+	canonical string
+}{
+	{"/chat/completions", "/v1/chat/completions"},
+	{"/responses", "/v1/responses"},
+	{"/models", "/v1/models"},
+	{"/codex", "/v1/responses"},
+}
+
+func resolveCanonicalEndpointPath(pathname string) string {
+	path := pathname
+	if strings.HasPrefix(path, "/api/v1/") {
+		path = strings.TrimPrefix(path, "/api")
+	}
+	if path == "/v1/v1" || strings.HasPrefix(path, "/v1/v1/") {
+		path = "/v1" + strings.TrimPrefix(path, "/v1/v1")
+	}
+	for _, rw := range endpointAliasRewrites {
+		if path == rw.source || strings.HasPrefix(path, rw.source+"/") {
+			return rw.canonical + strings.TrimPrefix(path, rw.source)
+		}
+	}
+	return path
+}
+
+func resolveEndpointCategory(pathname string) string {
+	for _, entry := range endpointCategoryPrefixes {
+		if pathname == entry.prefix || strings.HasPrefix(pathname, entry.prefix+"/") {
+			return entry.categoryID
+		}
+	}
+	return ""
+}
+
+// EnforceEndpointPolicy enforces allowed_endpoints on the authenticated API key.
+// Mirrors validateEndpointAccess in src/shared/utils/apiKeyPolicy.ts and
+// src/shared/constants/endpointCategories.ts.
+func EnforceEndpointPolicy(r *http.Request, auth *AuthContext) *AuthRejection {
+	if r == nil || r.URL == nil || auth == nil || auth.APIKey == nil {
+		return nil
+	}
+	ak := auth.APIKey
+	if len(ak.AllowedEndpoints) == 0 {
+		return nil
+	}
+
+	canonicalPath := resolveCanonicalEndpointPath(r.URL.Path)
+	category := resolveEndpointCategory(canonicalPath)
+	if category == "" {
+		// Unknown category on an endpoint-restricted key: delegate to TS.
+		auth.DelegateFallback = true
+		return nil
+	}
+	if !slices.Contains(ak.AllowedEndpoints, category) {
+		return buildAuthRejection(r, http.StatusForbidden, "permission_error", "Endpoint category \""+category+"\" is not allowed for this API key")
+	}
+	return nil
+}
+
+func parseScheduleHHMM(raw string) (int, int, bool) {
+	parts := strings.Split(strings.TrimSpace(raw), ":")
+	if len(parts) != 2 {
+		return 0, 0, false
+	}
+	h, errH := strconv.Atoi(parts[0])
+	m, errM := strconv.Atoi(parts[1])
+	if errH != nil || errM != nil || h < 0 || h > 24 || m < 0 || m > 59 || (h == 24 && m != 0) {
+		return 0, 0, false
+	}
+	return h, m, true
+}
+
+// isWithinSchedule mirrors isWithinSchedule in src/shared/utils/apiKeyPolicy.ts.
+func isWithinSchedule(schedule *store.GatewayAccessSchedule, now time.Time) bool {
+	if schedule == nil || !schedule.Enabled {
+		return true
+	}
+	tz := strings.TrimSpace(schedule.TZ)
+	if tz == "" {
+		return true
+	}
+	loc, err := time.LoadLocation(tz)
+	if err != nil {
+		// Invalid timezone — fail open (matching TS isWithinSchedule).
+		return true
+	}
+	local := now.In(loc)
+	localDay := int(local.Weekday())
+	if !slices.Contains(schedule.Days, localDay) {
+		return false
+	}
+
+	fromHour, fromMin, okFrom := parseScheduleHHMM(schedule.From)
+	untilHour, untilMin, okUntil := parseScheduleHHMM(schedule.Until)
+	if !okFrom || !okUntil {
+		return false
+	}
+	localMinutes := local.Hour()*60 + local.Minute()
+	fromMinutes := fromHour*60 + fromMin
+	untilMinutes := untilHour*60 + untilMin
+
+	if untilMinutes < fromMinutes {
+		return localMinutes >= fromMinutes || localMinutes < untilMinutes
+	}
+	return localMinutes >= fromMinutes && localMinutes < untilMinutes
+}
+
+// EnforceAccessSchedule rejects requests made outside the key's allowed schedule window.
+func EnforceAccessSchedule(r *http.Request, auth *AuthContext, now time.Time) *AuthRejection {
+	if auth == nil || auth.APIKey == nil || auth.APIKey.AccessSchedule == nil {
+		return nil
+	}
+	sched := auth.APIKey.AccessSchedule
+	if !sched.Enabled || isWithinSchedule(sched, now) {
+		return nil
+	}
+	return buildAuthRejection(
+		r,
+		http.StatusForbidden,
+		"permission_error",
+		fmt.Sprintf("Access denied outside allowed hours (%s–%s %s)", sched.From, sched.Until, sched.TZ),
+	)
+}
+
+func isQuotaVirtualModel(modelStr string) bool {
+	return strings.HasPrefix(modelStr, "qtSd/") || strings.HasPrefix(modelStr, "quotaShared-")
+}
+
+func shouldDelegateKeyPolicyToFallback(auth *AuthContext, modelStr string) bool {
+	if isQuotaVirtualModel(modelStr) {
+		return true
+	}
+	if auth == nil || auth.APIKey == nil {
+		return false
+	}
+	ak := auth.APIKey
+	if ak.UsageLimitEnabled ||
+		len(ak.AllowedQuotas) > 0 ||
+		(ak.ThrottleDelayMs != nil && *ak.ThrottleDelayMs > 0) ||
+		(ak.MaxSessions != nil && *ak.MaxSessions > 0) ||
+		ak.HasUnmigratedSpendOrQuotaPolicy {
+		return true
+	}
+	return false
+}
+
+// EnforceModelPolicy checks allowed_endpoints, allowed_models, allowed_combos,
+// model_access_mode, and scopes on the authenticated API key.
 func EnforceModelPolicy(r *http.Request, auth *AuthContext, modelStr string, combo *store.GatewayCombo) *AuthRejection {
 	if auth == nil || auth.APIKey == nil {
+		return nil
+	}
+	if epRej := EnforceEndpointPolicy(r, auth); epRej != nil {
+		return epRej
+	}
+	if auth.DelegateFallback {
 		return nil
 	}
 	ak := auth.APIKey

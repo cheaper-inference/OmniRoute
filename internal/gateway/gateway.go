@@ -58,6 +58,7 @@ type registryModelEntry struct {
 	SupportedThinkingEfforts []string `json:"supportedThinkingEfforts"`
 	TargetFormat             string   `json:"targetFormat"`
 	UnsupportedParams        []string `json:"unsupportedParams"`
+	RequiresProviderPrefix   bool     `json:"requiresProviderPrefix"`
 }
 
 type registryProviderEntry struct {
@@ -499,7 +500,7 @@ func (g *Gateway) lookupBareModelProvider(modelID string, settings *store.Gatewa
 			continue
 		}
 		for _, m := range entry.Models {
-			if m.ID == modelID {
+			if m.ID == modelID && !m.RequiresProviderPrefix {
 				if g.isBucketAProvider(provID) {
 					return provID
 				}
@@ -527,7 +528,7 @@ func (g *Gateway) lookupBareModelProvider(modelID string, settings *store.Gatewa
 			continue
 		}
 		for _, m := range g.providerModels[provKey] {
-			if m.ID == modelID {
+			if m.ID == modelID && !m.RequiresProviderPrefix {
 				if g.isBucketAProvider(canonical) {
 					return canonical
 				}

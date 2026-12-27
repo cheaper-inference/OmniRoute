@@ -1078,27 +1078,47 @@ type GatewayRateLimitRule struct {
 	Window int `json:"window"`
 }
 
+// GatewayAccessSchedule mirrors AccessSchedule in src/shared/utils/apiKeyPolicy.ts.
+type GatewayAccessSchedule struct {
+	Enabled bool   `json:"enabled"`
+	From    string `json:"from"`
+	Until   string `json:"until"`
+	Days    []int  `json:"days"`
+	TZ      string `json:"tz"`
+}
+
 // GatewayAPIKey represents an api_keys row with all policy and status fields.
 type GatewayAPIKey struct {
-	ID                     string
-	Name                   string
-	AllowedModels          []string
-	AllowedCombos          []string
-	AllowedConnections     []string
-	ModelAccessMode        string
-	NoLog                  bool
-	IsActive               bool
-	IsBanned               bool
-	RevokedAt              string
-	ExpiresAt              string
-	ForcedModel            string
-	StreamDefaultMode      string
-	CacheDefaultMode       string
-	DisableNonPublicModels bool
-	Scopes                 []string
-	MaxRequestsPerMinute   *int64
-	MaxRequestsPerDay      *int64
-	RateLimits             []GatewayRateLimitRule
+	ID                              string
+	Name                            string
+	AllowedModels                   []string
+	AllowedCombos                   []string
+	AllowedConnections              []string
+	AllowedEndpoints                []string
+	ModelAccessMode                 string
+	NoLog                           bool
+	IsActive                        bool
+	IsBanned                        bool
+	RevokedAt                       string
+	ExpiresAt                       string
+	ForcedModel                     string
+	StreamDefaultMode               string
+	CacheDefaultMode                string
+	DisableNonPublicModels          bool
+	Scopes                          []string
+	MaxRequestsPerMinute            *int64
+	MaxRequestsPerDay               *int64
+	RateLimits                      []GatewayRateLimitRule
+	AccessScheduleRaw               string
+	AccessSchedule                  *GatewayAccessSchedule
+	UsageLimitEnabled               bool
+	DailyUsageLimitUSD              *float64
+	WeeklyUsageLimitUSD             *float64
+	FiveHourUsageLimitUSD           *float64
+	AllowedQuotas                   []string
+	ThrottleDelayMs                 *int64
+	MaxSessions                     *int64
+	HasUnmigratedSpendOrQuotaPolicy bool
 }
 
 func (s *GatewayStore) inspectAPIKeyColumns(_ context.Context) (map[string]bool, error) {
@@ -1160,6 +1180,165 @@ func parseGatewayRateLimits(raw string) []GatewayRateLimitRule {
 	return out
 }
 
+func parseGatewayAccessSchedule(raw string) *GatewayAccessSchedule {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return nil
+	}
+	var obj map[string]any
+	if err := json.Unmarshal([]byte(trimmed), &obj); err != nil || obj == nil {
+		return nil
+	}
+	enabled, ok := obj["enabled"].(bool)
+	if !ok {
+		return nil
+	}
+	from, ok := obj["from"].(string)
+	if !ok {
+		return nil
+	}
+	until, ok := obj["until"].(string)
+	if !ok {
+		return nil
+	}
+	tz, ok := obj["tz"].(string)
+	if !ok {
+		return nil
+	}
+	rawDays, ok := obj["days"].([]any)
+	if !ok {
+		return nil
+	}
+	days := make([]int, 0, len(rawDays))
+	for _, d := range rawDays {
+		f, isNum := d.(float64)
+		if !isNum || f != float64(int(f)) {
+			continue
+		}
+		di := int(f)
+		if di >= 0 && di <= 6 {
+			days = append(days, di)
+		}
+	}
+	return &GatewayAccessSchedule{
+		Enabled: enabled,
+		From:    from,
+		Until:   until,
+		Days:    days,
+		TZ:      tz,
+	}
+}
+
+func (s *GatewayStore) hasUnmigratedSpendOrQuotaPolicy(ctx context.Context, apiKeyID string) bool {
+	if s == nil || s.db == nil || apiKeyID == "" {
+		return false
+	}
+
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT name FROM sqlite_master
+		WHERE type = 'table' AND name IN (
+			'domain_budgets',
+			'api_key_quota_limits',
+			'api_key_token_limits',
+			'team_api_keys',
+			'api_key_billing_team_history',
+			'budget_rules',
+			'key_group_members',
+			'key_groups'
+		)
+	`)
+	if err != nil {
+		// Fail closed if policy table existence cannot be verified.
+		return true
+	}
+	existing := make(map[string]bool)
+	for rows.Next() {
+		var name string
+		if scanErr := rows.Scan(&name); scanErr != nil {
+			_ = rows.Close()
+			return true
+		}
+		existing[name] = true
+	}
+	if err := rows.Err(); err != nil {
+		_ = rows.Close()
+		return true
+	}
+	_ = rows.Close()
+
+	checkRow := func(query string, args ...any) (exists bool, ok bool) {
+		var dummy int
+		qErr := s.db.QueryRowContext(ctx, query, args...).Scan(&dummy)
+		if errors.Is(qErr, sql.ErrNoRows) {
+			return false, true
+		}
+		if qErr != nil {
+			return true, false
+		}
+		return true, true
+	}
+
+	if existing["domain_budgets"] {
+		if found, ok := checkRow(`SELECT 1 FROM domain_budgets WHERE api_key_id = ? LIMIT 1`, apiKeyID); !ok || found {
+			return true
+		}
+	}
+	if existing["api_key_quota_limits"] {
+		if found, ok := checkRow(`
+			SELECT 1 FROM api_key_quota_limits
+			WHERE api_key_id = ?
+			  AND (COALESCE(tpm_limit, 0) > 0 OR COALESCE(rpm_limit, 0) > 0 OR COALESCE(monthly_amount_usd, 0) > 0)
+			LIMIT 1
+		`, apiKeyID); !ok || found {
+			return true
+		}
+	}
+	if existing["api_key_token_limits"] {
+		if found, ok := checkRow(`
+			SELECT 1 FROM api_key_token_limits
+			WHERE api_key_id = ? AND COALESCE(enabled, 1) != 0
+			LIMIT 1
+		`, apiKeyID); !ok || found {
+			return true
+		}
+	}
+	if existing["team_api_keys"] {
+		if found, ok := checkRow(`SELECT 1 FROM team_api_keys WHERE api_key_id = ? LIMIT 1`, apiKeyID); !ok || found {
+			return true
+		}
+	}
+	if existing["api_key_billing_team_history"] {
+		if found, ok := checkRow(`SELECT 1 FROM api_key_billing_team_history WHERE api_key_id = ? AND valid_to IS NULL LIMIT 1`, apiKeyID); !ok || found {
+			return true
+		}
+	}
+	if existing["budget_rules"] {
+		if found, ok := checkRow(`SELECT 1 FROM budget_rules WHERE scope_type = 'key' AND scope_id = ? LIMIT 1`, apiKeyID); !ok || found {
+			return true
+		}
+		if existing["key_group_members"] {
+			query := `
+				SELECT 1 FROM key_group_members m
+				JOIN budget_rules r ON r.scope_type = 'group' AND r.scope_id = m.group_id
+				WHERE m.key_id = ? LIMIT 1
+			`
+			if existing["key_groups"] {
+				query = `
+					SELECT 1 FROM key_group_members m
+					JOIN key_groups g ON g.id = m.group_id AND COALESCE(g.is_active, 1) != 0
+					JOIN budget_rules r ON r.scope_type = 'group' AND r.scope_id = g.id
+					WHERE m.key_id = ? LIMIT 1
+				`
+			}
+			if found, ok := checkRow(query, apiKeyID); !ok || found {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
 // GetGatewayAPIKeyByHashOrRaw looks up an API key by key_hash (64-char SHA-256 hex)
 // with fallback to key = rawKey for legacy unhashed rows.
 func (s *GatewayStore) GetGatewayAPIKeyByHashOrRaw(ctx context.Context, sha256Hex, rawKey string) (*GatewayAPIKey, error) {
@@ -1176,10 +1355,13 @@ func (s *GatewayStore) GetGatewayAPIKeyByHashOrRaw(ctx context.Context, sha256He
 	}
 	orderedCols := []string{
 		"id", "name", "allowed_models", "allowed_combos", "allowed_connections",
-		"model_access_mode", "no_log", "is_active", "is_banned", "revoked_at",
-		"expires_at", "forced_model", "stream_default_mode", "cache_default_mode",
-		"disable_non_public_models", "scopes", "max_requests_per_minute",
-		"max_requests_per_day", "rate_limits",
+		"allowed_endpoints", "model_access_mode", "no_log", "is_active", "is_banned",
+		"revoked_at", "expires_at", "forced_model", "stream_default_mode",
+		"cache_default_mode", "disable_non_public_models", "scopes",
+		"max_requests_per_minute", "max_requests_per_day", "rate_limits",
+		"access_schedule", "usage_limit_enabled", "daily_usage_limit_usd",
+		"weekly_usage_limit_usd", "five_hour_usage_limit_usd", "allowed_quotas",
+		"throttle_delay_ms", "max_sessions",
 	}
 
 	var selectExprs []string
@@ -1196,6 +1378,7 @@ func (s *GatewayStore) GetGatewayAPIKeyByHashOrRaw(ctx context.Context, sha256He
 		var (
 			id, name                                         sql.Null[string]
 			allowedModels, allowedCombos, allowedConnections sql.Null[string]
+			allowedEndpoints                                 sql.Null[string]
 			modelAccessMode                                  sql.Null[string]
 			noLog, isActive, isBanned                        sql.Null[int64]
 			revokedAt, expiresAt, forcedModel                sql.Null[string]
@@ -1204,12 +1387,21 @@ func (s *GatewayStore) GetGatewayAPIKeyByHashOrRaw(ctx context.Context, sha256He
 			scopes                                           sql.Null[string]
 			maxRPM, maxRPD                                   sql.Null[int64]
 			rateLimits                                       sql.Null[string]
+			accessScheduleRaw                                sql.Null[string]
+			usageLimitEnabled                                sql.Null[int64]
+			dailyUsageUSD, weeklyUsageUSD, fiveHourUsageUSD  sql.Null[float64]
+			allowedQuotas                                    sql.Null[string]
+			throttleDelayMs, maxSessions                     sql.Null[int64]
 		)
 		err := s.db.QueryRowContext(ctx, baseSQL+whereClause+" LIMIT 1", arg).Scan(
 			&id, &name, &allowedModels, &allowedCombos, &allowedConnections,
-			&modelAccessMode, &noLog, &isActive, &isBanned, &revokedAt,
-			&expiresAt, &forcedModel, &streamDefaultMode, &cacheDefaultMode,
-			&disableNonPublicModels, &scopes, &maxRPM, &maxRPD, &rateLimits,
+			&allowedEndpoints, &modelAccessMode, &noLog, &isActive, &isBanned,
+			&revokedAt, &expiresAt, &forcedModel, &streamDefaultMode,
+			&cacheDefaultMode, &disableNonPublicModels, &scopes,
+			&maxRPM, &maxRPD, &rateLimits,
+			&accessScheduleRaw, &usageLimitEnabled, &dailyUsageUSD,
+			&weeklyUsageUSD, &fiveHourUsageUSD, &allowedQuotas,
+			&throttleDelayMs, &maxSessions,
 		)
 		if err != nil {
 			return nil, err
@@ -1220,6 +1412,7 @@ func (s *GatewayStore) GetGatewayAPIKeyByHashOrRaw(ctx context.Context, sha256He
 			Name:                   name.V,
 			AllowedModels:          parseJSONStringSlice(allowedModels.V),
 			AllowedConnections:     parseJSONStringSlice(allowedConnections.V),
+			AllowedEndpoints:       parseJSONStringSlice(allowedEndpoints.V),
 			ModelAccessMode:        strings.TrimSpace(modelAccessMode.V),
 			NoLog:                  noLog.Valid && noLog.V != 0,
 			IsActive:               !isActive.Valid || isActive.V != 0,
@@ -1232,6 +1425,10 @@ func (s *GatewayStore) GetGatewayAPIKeyByHashOrRaw(ctx context.Context, sha256He
 			DisableNonPublicModels: disableNonPublicModels.Valid && disableNonPublicModels.V != 0,
 			Scopes:                 parseJSONStringSlice(scopes.V),
 			RateLimits:             parseGatewayRateLimits(rateLimits.V),
+			AccessScheduleRaw:      strings.TrimSpace(accessScheduleRaw.V),
+			AccessSchedule:         parseGatewayAccessSchedule(accessScheduleRaw.V),
+			UsageLimitEnabled:      usageLimitEnabled.Valid && usageLimitEnabled.V != 0,
+			AllowedQuotas:          parseJSONStringSlice(allowedQuotas.V),
 		}
 		if ak.ModelAccessMode == "" {
 			ak.ModelAccessMode = "all"
@@ -1258,6 +1455,27 @@ func (s *GatewayStore) GetGatewayAPIKeyByHashOrRaw(ctx context.Context, sha256He
 			v := maxRPD.V
 			ak.MaxRequestsPerDay = &v
 		}
+		if dailyUsageUSD.Valid {
+			v := dailyUsageUSD.V
+			ak.DailyUsageLimitUSD = &v
+		}
+		if weeklyUsageUSD.Valid {
+			v := weeklyUsageUSD.V
+			ak.WeeklyUsageLimitUSD = &v
+		}
+		if fiveHourUsageUSD.Valid {
+			v := fiveHourUsageUSD.V
+			ak.FiveHourUsageLimitUSD = &v
+		}
+		if throttleDelayMs.Valid {
+			v := throttleDelayMs.V
+			ak.ThrottleDelayMs = &v
+		}
+		if maxSessions.Valid {
+			v := maxSessions.V
+			ak.MaxSessions = &v
+		}
+		ak.HasUnmigratedSpendOrQuotaPolicy = s.hasUnmigratedSpendOrQuotaPolicy(ctx, ak.ID)
 		return ak, nil
 	}
 
@@ -1342,6 +1560,7 @@ type GatewaySettings struct {
 	ResilienceSettings        GatewayResilienceSettings
 	RequireAPIKey             *bool
 	InjectionGuardMode        string
+	ModelsCatalogPrefixMode   string
 	CustomSystemPromptEnabled bool
 	CustomSystemPrompt        string
 	HidePaidModels            bool
@@ -1442,6 +1661,8 @@ func (s *GatewayStore) GetGatewaySettings(ctx context.Context) (*GatewaySettings
 				featureFlagRequireKey = &v
 			case "INJECTION_GUARD_MODE":
 				gs.InjectionGuardMode = strings.Trim(strings.TrimSpace(r.value), `"`)
+			case "MODELS_CATALOG_PREFIX_MODE":
+				gs.ModelsCatalogPrefixMode = strings.Trim(strings.TrimSpace(r.value), `"`)
 			}
 		case "settings":
 			var decoded any

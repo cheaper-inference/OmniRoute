@@ -42,31 +42,52 @@ type fixedWindowCounter struct {
 
 // InMemoryRateLimiter implements fixed-window rate limiting in memory.
 type InMemoryRateLimiter struct {
-	mu      sync.RWMutex
-	buckets map[string]*fixedWindowCounter
-	rate    float64
-	burst   int
+	mu            sync.RWMutex
+	buckets       map[string]*fixedWindowCounter
+	nextCleanupAt time.Time
+	now           func() time.Time
+	rate          float64
+	burst         int
 }
+
+const cleanupBucketThreshold = 10000
 
 // NewInMemoryRateLimiter creates a new in-memory rate limiter.
 func NewInMemoryRateLimiter(rateLimit float64, burst int) *InMemoryRateLimiter {
 	rl := &InMemoryRateLimiter{
 		buckets: make(map[string]*fixedWindowCounter),
+		now:     time.Now,
 		rate:    rateLimit,
 		burst:   burst,
 	}
 	return rl
 }
 
-// lazyCleanup removes only expired window buckets when the map grows large.
+// lazyCleanup removes expired window buckets only when the map exceeds the
+// threshold and the earliest known expiration has been reached.
 func (r *InMemoryRateLimiter) lazyCleanup(now time.Time) {
-	if len(r.buckets) > 10000 {
-		for k, bucket := range r.buckets {
-			if !now.Before(bucket.expiresAt) {
-				delete(r.buckets, k)
-			}
+	if len(r.buckets) <= cleanupBucketThreshold {
+		r.nextCleanupAt = time.Time{}
+		return
+	}
+	if !r.nextCleanupAt.IsZero() && now.Before(r.nextCleanupAt) {
+		return
+	}
+	var earliest time.Time
+	for k, bucket := range r.buckets {
+		if !now.Before(bucket.expiresAt) {
+			delete(r.buckets, k)
+			continue
+		}
+		if earliest.IsZero() || bucket.expiresAt.Before(earliest) {
+			earliest = bucket.expiresAt
 		}
 	}
+	if len(r.buckets) <= cleanupBucketThreshold {
+		r.nextCleanupAt = time.Time{}
+		return
+	}
+	r.nextCleanupAt = earliest
 }
 
 // Check checks if the request is allowed under the rate limit rules.
@@ -78,7 +99,11 @@ func (r *InMemoryRateLimiter) Check(ctx context.Context, key string, rules []Rat
 
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	now := time.Now()
+	nowFn := r.now
+	if nowFn == nil {
+		nowFn = time.Now
+	}
+	now := nowFn()
 	r.lazyCleanup(now)
 
 	type resolvedBucket struct {
@@ -118,6 +143,9 @@ func (r *InMemoryRateLimiter) Check(ctx context.Context, key string, rules []Rat
 		if entry.bucket == nil {
 			entry.bucket = &fixedWindowCounter{expiresAt: entry.expiresAt}
 			r.buckets[entry.key] = entry.bucket
+			if !r.nextCleanupAt.IsZero() && entry.expiresAt.Before(r.nextCleanupAt) {
+				r.nextCleanupAt = entry.expiresAt
+			}
 		}
 		entry.bucket.count++
 	}

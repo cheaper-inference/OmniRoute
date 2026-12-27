@@ -2,10 +2,42 @@ package config
 
 import (
 	"encoding/json"
+	"sync"
 	"testing"
 )
 
+func clearProviderProfileOverrideEnvs(t *testing.T) {
+	t.Helper()
+	for _, prefix := range []string{"OAUTH", "API_KEY", "LOCAL"} {
+		for _, name := range []string{
+			"OMNIROUTE_CIRCUIT_BREAKER_" + prefix + "_THRESHOLD",
+			"OMNIROUTE_CIRCUIT_BREAKER_" + prefix + "_RESET_MS",
+			"OMNIROUTE_PROVIDER_BREAKER_" + prefix + "_FAILURE_THRESHOLD",
+			"OMNIROUTE_PROVIDER_BREAKER_" + prefix + "_FAILURE_WINDOW_MS",
+			"OMNIROUTE_PROVIDER_BREAKER_" + prefix + "_COOLDOWN_MS",
+			"OMNIROUTE_PROVIDER_BREAKER_" + prefix + "_DEGRADATION_THRESHOLD",
+			"OMNIROUTE_PROVIDER_BREAKER_" + prefix + "_MAX_BACKOFF_MULTIPLIER",
+			"OMNIROUTE_PROVIDER_BREAKER_" + prefix + "_BACKOFF_ESCALATION_COUNT",
+		} {
+			t.Setenv(name, "")
+		}
+	}
+}
+
+func resetCatalogSingleton(t *testing.T) {
+	t.Helper()
+	catalogOnce = sync.Once{}
+	catalog = nil
+	t.Cleanup(func() {
+		catalogOnce = sync.Once{}
+		catalog = nil
+	})
+}
+
 func TestCatalogProviderProfiles(t *testing.T) {
+	clearProviderProfileOverrideEnvs(t)
+	resetCatalogSingleton(t)
+
 	c := GetCatalog()
 	if c.ProviderProfiles == nil {
 		t.Fatal("ProviderProfiles is nil")
@@ -28,6 +60,44 @@ func TestCatalogProviderProfiles(t *testing.T) {
 	}
 	if apikey.TransientCooldown != 3000 {
 		t.Errorf("apikey.TransientCooldown = %d, want 3000", apikey.TransientCooldown)
+	}
+}
+
+func TestCatalogProviderProfileEnvOverrides(t *testing.T) {
+	clearProviderProfileOverrideEnvs(t)
+	resetCatalogSingleton(t)
+
+	t.Setenv("OMNIROUTE_CIRCUIT_BREAKER_OAUTH_THRESHOLD", "42")
+	t.Setenv("OMNIROUTE_CIRCUIT_BREAKER_OAUTH_RESET_MS", " 12000 ")
+	t.Setenv("OMNIROUTE_PROVIDER_BREAKER_API_KEY_FAILURE_THRESHOLD", "25")
+	t.Setenv("OMNIROUTE_PROVIDER_BREAKER_LOCAL_COOLDOWN_MS", "9000")
+	// Invalid or negative values must fall back to embedded defaults.
+	t.Setenv("OMNIROUTE_PROVIDER_BREAKER_OAUTH_MAX_BACKOFF_MULTIPLIER", "-1")
+	t.Setenv("OMNIROUTE_PROVIDER_BREAKER_OAUTH_DEGRADATION_THRESHOLD", "invalid")
+
+	c := GetCatalog()
+	oauth := c.ProviderProfiles["oauth"]
+	if oauth.CircuitBreakerThreshold != 42 {
+		t.Errorf("oauth.CircuitBreakerThreshold = %d, want 42", oauth.CircuitBreakerThreshold)
+	}
+	if oauth.CircuitBreakerReset != 12000 {
+		t.Errorf("oauth.CircuitBreakerReset = %d, want 12000", oauth.CircuitBreakerReset)
+	}
+	if oauth.MaxBackoffMultiplier != 8 {
+		t.Errorf("oauth.MaxBackoffMultiplier = %d, want 8 (fallback)", oauth.MaxBackoffMultiplier)
+	}
+	if oauth.DegradationThreshold != 5 {
+		t.Errorf("oauth.DegradationThreshold = %d, want 5 (fallback)", oauth.DegradationThreshold)
+	}
+
+	apikey := c.ProviderProfiles["apikey"]
+	if apikey.ProviderFailureThreshold != 25 {
+		t.Errorf("apikey.ProviderFailureThreshold = %d, want 25", apikey.ProviderFailureThreshold)
+	}
+
+	local := c.ProviderProfiles["local"]
+	if local.ProviderCooldownMs != 9000 {
+		t.Errorf("local.ProviderCooldownMs = %d, want 9000", local.ProviderCooldownMs)
 	}
 }
 

@@ -2,6 +2,7 @@ package gateway
 
 import (
 	"bytes"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -244,6 +245,107 @@ func TestGateway_BifrostAndFallbackProxyBoundedDrain(t *testing.T) {
 		}
 		if rec.Body.Len() != 0 {
 			t.Fatalf("HEAD body len = %d, want 0", rec.Body.Len())
+		}
+	})
+}
+
+func TestGateway_BifrostExplicitBackendRejectsIneligibleRequests(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	t.Run("TryForward rejects isIneligible even when Backend is bifrost", func(t *testing.T) {
+		var hits atomic.Int32
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			hits.Add(1)
+			w.WriteHeader(http.StatusOK)
+		}))
+		defer srv.Close()
+
+		bc := NewBifrostClient(BifrostConfig{
+			BaseURL: srv.URL,
+			Enabled: true,
+			Backend: "bifrost",
+		})
+		defer bc.client.CloseIdleConnections()
+
+		req := httptest.NewRequest(http.MethodPost, "/v1/chat/completions", strings.NewReader(`{}`))
+		rec := httptest.NewRecorder()
+		handled, fbHdr, fbReason := bc.TryForward(rec, req, []byte(`{}`), "/v1/chat/completions", "corr-inelig", true)
+		if handled || fbHdr != "bifrost-ineligible" || fbReason != "bifrost-ineligible" {
+			t.Fatalf("TryForward = (handled=%v, hdr=%q, reason=%q), want (false, bifrost-ineligible, bifrost-ineligible)", handled, fbHdr, fbReason)
+		}
+		if hits.Load() != 0 {
+			t.Fatalf("expected 0 hits to Bifrost server for ineligible request in explicit bifrost mode, got %d", hits.Load())
+		}
+	})
+
+	t.Run("forced model bypasses explicit bifrost backend and dispatches authorized model", func(t *testing.T) {
+		var bifrostHits atomic.Int32
+		bifrostSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			bifrostHits.Add(1)
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusOK)
+			_, _ = io.WriteString(w, `{"id":"cmpl-bifrost","object":"chat.completion","choices":[{"index":0,"message":{"role":"assistant","content":"wrong-path"},"finish_reason":"stop"}]}`)
+		}))
+		defer bifrostSrv.Close()
+
+		var seenModel atomic.Value
+		gw, db := newTestGateway(t, func(r *http.Request) (*http.Response, error) {
+			var payload map[string]any
+			if raw, err := io.ReadAll(r.Body); err == nil {
+				_ = json.Unmarshal(raw, &payload)
+				if m, ok := payload["model"].(string); ok {
+					seenModel.Store(m)
+				}
+			}
+			return jsonHTTPResponse(http.StatusOK, map[string]any{
+				"id":      "cmpl-native",
+				"object":  "chat.completion",
+				"choices": []any{map[string]any{"index": 0, "message": map[string]any{"role": "assistant","content": "ok"}, "finish_reason": "stop"}},
+			}), nil
+		}, nil)
+		defer gw.Close()
+
+		gw.bifrost = NewBifrostClient(BifrostConfig{
+			BaseURL: bifrostSrv.URL,
+			Enabled: true,
+			Backend: "bifrost",
+		})
+		defer gw.bifrost.client.CloseIdleConnections()
+
+		if _, err := db.ExecContext(t.Context(), `ALTER TABLE api_keys ADD COLUMN key_hash TEXT`); err != nil {
+			t.Fatalf("alter key_hash: %v", err)
+		}
+		if _, err := db.ExecContext(t.Context(), `ALTER TABLE api_keys ADD COLUMN forced_model TEXT`); err != nil {
+			t.Fatalf("alter forced_model: %v", err)
+		}
+		if _, err := db.ExecContext(t.Context(), `ALTER TABLE api_keys ADD COLUMN is_active INTEGER DEFAULT 1`); err != nil {
+			t.Fatalf("alter is_active: %v", err)
+		}
+		if _, err := db.ExecContext(t.Context(), `ALTER TABLE api_keys ADD COLUMN model_access_mode TEXT`); err != nil {
+			t.Fatalf("alter model_access_mode: %v", err)
+		}
+		if _, err := db.ExecContext(t.Context(), `
+			INSERT INTO api_keys (id, name, key, key_hash, is_active, forced_model, model_access_mode, allowed_models, created_at)
+			VALUES ('ak-forced-b', 'Forced', 'sk-forced-b', ?, 1, 'nb/forced-model', 'restricted', '["nb/forced-model"]', '2026-01-01T00:00:00Z')
+		`, HashAPIKeySHA256("sk-forced-b")); err != nil {
+			t.Fatalf("insert forced key: %v", err)
+		}
+		insertTestNodeAndConn(t, db, "node-b", "nb", "chat", "conn-b", "sk-b")
+
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", strings.NewReader(`{"model":"nb/other-model","messages":[{"role":"user","content":"hi"}]}`))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer sk-forced-b")
+		rec := httptest.NewRecorder()
+		NewRouter(gw).ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200 (body: %s)", rec.Code, rec.Body.String())
+		}
+		if bifrostHits.Load() != 0 {
+			t.Fatalf("expected 0 hits to Bifrost in explicit mode when forced_model is set, got %d", bifrostHits.Load())
+		}
+		if got, _ := seenModel.Load().(string); got != "forced-model" {
+			t.Fatalf("upstream model = %q, want forced-model", got)
 		}
 	})
 }

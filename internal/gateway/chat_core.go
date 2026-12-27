@@ -103,6 +103,11 @@ func (g *Gateway) handleChatEndpoint(w http.ResponseWriter, r *http.Request, cli
 		return
 	}
 
+	// Bound body size before wrapping with incremental admission so MaxBytesReader
+	// enforces the hard limit and any acquired admission slot is released on all exits.
+	r.Body = http.MaxBytesReader(w, r.Body, resolveMaxRequestBodyBytes())
+	defer r.Body.Close()
+
 	// Admit heavyweight bodies before reading r.Body (matches TS withChatAdmission).
 	if releaseAdmission, admitted := gw.admitChatRequest(w, r); !admitted {
 		return
@@ -110,11 +115,12 @@ func (g *Gateway) handleChatEndpoint(w http.ResponseWriter, r *http.Request, cli
 		defer releaseAdmission()
 	}
 
-	// Read bounded body once
-	r.Body = http.MaxBytesReader(w, r.Body, resolveMaxRequestBodyBytes())
-	defer r.Body.Close()
 	rawBody, err := io.ReadAll(r.Body)
 	if err != nil {
+		if errors.Is(err, errChatAdmissionBusy) {
+			writeChatAdmissionBusy(w)
+			return
+		}
 		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 			writeJSONError(w, http.StatusRequestEntityTooLarge, "Request body too large", nil)
 			return
@@ -172,6 +178,18 @@ func (g *Gateway) handleChatEndpoint(w http.ResponseWriter, r *http.Request, cli
 		writeAuthRejection(w, policyRej)
 		return
 	}
+	if authCtx != nil && authCtx.DelegateFallback {
+		gw.fallbackProxy.ProxyRequest(w, r, subpath, rawBody, correlationID)
+		return
+	}
+	if schedRej := EnforceAccessSchedule(r, authCtx, time.Now()); schedRej != nil {
+		writeAuthRejection(w, schedRej)
+		return
+	}
+	if shouldDelegateKeyPolicyToFallback(authCtx, modelStr) {
+		gw.fallbackProxy.ProxyRequest(w, r, subpath, rawBody, correlationID)
+		return
+	}
 
 	if settings != nil && settings.CustomSystemPromptEnabled && settings.CustomSystemPrompt != "" {
 		applyCustomSystemPrompt(body, settings.CustomSystemPrompt, clientFormat)
@@ -220,6 +238,8 @@ func (g *Gateway) handleChatEndpoint(w http.ResponseWriter, r *http.Request, cli
 		}
 	}
 
+	connHeader := strings.TrimSpace(r.Header.Get(HeaderConnection))
+
 	// Idempotency-Key / x-request-id 5s replay
 	rawIdempKey := strings.TrimSpace(r.Header.Get(HeaderIdempotencyKey))
 	if rawIdempKey == "" {
@@ -228,7 +248,7 @@ func (g *Gateway) handleChatEndpoint(w http.ResponseWriter, r *http.Request, cli
 	idempKey := ""
 	if rawIdempKey != "" && !stream && gw.idempotency != nil {
 		providerHint := gw.inferProviderHint(modelStr)
-		idempKey = composeGatewayIdempotencyKey(rawIdempKey, rawKey, apiKeyID, providerHint, modelStr, body)
+		idempKey = composeGatewayIdempotencyKey(rawIdempKey, rawKey, apiKeyID, clientFormat, connHeader, providerHint, modelStr, body)
 		if cachedBytes, cachedStatus, hit := gw.idempotency.Check(idempKey); hit {
 			w.Header().Set("Content-Type", "application/json")
 			w.Header().Set(HeaderIdempotent, "true")
@@ -267,7 +287,7 @@ func (g *Gateway) handleChatEndpoint(w http.ResponseWriter, r *http.Request, cli
 		canonicalBytes, _ := json.Marshal(body)
 		shouldDedup, _ := resilience.ShouldDeduplicate(canonicalBytes, resilience.DefaultDedupConfig())
 		if shouldDedup {
-			tenantID := rawKey + "|" + apiKeyID + "|" + clientFormat + "|" + modelStr
+			tenantID := rawKey + "|" + apiKeyID + "|" + clientFormat + "|" + connHeader + "|" + modelStr
 			hash, hashErr := resilience.ComputeRequestHash(canonicalBytes, tenantID)
 			if hashErr == nil && hash != "" {
 				var leaderPayload *nonStreamDispatchPayload
@@ -519,7 +539,7 @@ func (g *Gateway) inferProviderHint(modelStr string) string {
 	return ""
 }
 
-func composeGatewayIdempotencyKey(rawKey, rawAPIKey, apiKeyID, provider, model string, body map[string]any) string {
+func composeGatewayIdempotencyKey(rawKey, rawAPIKey, apiKeyID, clientFormat, connHeader, provider, model string, body map[string]any) string {
 	semantic := make(map[string]any, len(idempotencySemanticFields))
 	for _, field := range idempotencySemanticFields {
 		if val, exists := body[field]; exists && val != nil {
@@ -529,7 +549,7 @@ func composeGatewayIdempotencyKey(rawKey, rawAPIKey, apiKeyID, provider, model s
 	canonical := stableSerializeValue(semantic)
 	sum := sha256.Sum256([]byte(canonical))
 	digest := hex.EncodeToString(sum[:])[:16]
-	return fmt.Sprintf("%s|%s|%s|%s|%s|%s", rawKey, rawAPIKey, apiKeyID, provider, model, digest)
+	return fmt.Sprintf("%s|%s|%s|%s|%s|%s|%s|%s", rawKey, rawAPIKey, apiKeyID, clientFormat, connHeader, provider, model, digest)
 }
 
 func stableSerializeValue(v any) string {

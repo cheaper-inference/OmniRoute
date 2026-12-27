@@ -800,6 +800,10 @@ func TestOAuthTokenManager_BoundedBackgroundTimeoutAndConcurrentConfig(t *testin
 			}
 		}
 	})
+	defer func() {
+		close(stopCfg)
+		cfgWG.Wait()
+	}()
 
 	callerCtx, cancel := context.WithCancel(t.Context())
 	cancel()
@@ -818,7 +822,4 @@ func TestOAuthTokenManager_BoundedBackgroundTimeoutAndConcurrentConfig(t *testin
 	if !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("expected context.DeadlineExceeded from bounded refreshTimeout, got %v", err)
 	}
-
-	close(stopCfg)
-	cfgWG.Wait()
 }

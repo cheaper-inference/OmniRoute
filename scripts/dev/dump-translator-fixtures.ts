@@ -661,11 +661,11 @@ async function main() {
   // jsonUtil
   helperFixtures.jsonUtil_safeParseJSON_valid = {
     input: '{"key": "value"}',
-    output: safeParseJSON('{"key": "value"}'),
+    output: safeParseJSON('{"key": "value"}', null),
   };
   helperFixtures.jsonUtil_safeParseJSON_invalid = {
     input: "not json",
-    output: safeParseJSON("not json"),
+    output: safeParseJSON("not json", null),
   };
 
   writeJson(path.join(TRANSLATOR_TESTDATA, "helper-fixtures.json"), helperFixtures);

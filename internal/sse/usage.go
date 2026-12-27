@@ -292,21 +292,26 @@ func (e *UsageExtractor) MergeUsageFromRaw(prev, rawEvent map[string]any, provid
 	))
 
 	merged := maps.Clone(prev)
+	prevIn, _ := toIntAny(merged["prompt_tokens"])
+	prevCR, _ := toIntAny(merged["cache_read_input_tokens"])
+	prevCC, _ := toIntAny(merged["cache_creation_input_tokens"])
+	baseIn := max(prevIn-prevCR-prevCC, 0)
 	if hasInput {
-		merged["prompt_tokens"] = next["prompt_tokens"]
-	} else if hasCacheRead || hasCacheCreation {
-		prevIn, _ := toIntAny(merged["prompt_tokens"])
-		prevCR, _ := toIntAny(merged["cache_read_input_tokens"])
-		prevCC, _ := toIntAny(merged["cache_creation_input_tokens"])
-		baseIn := max(prevIn-prevCR-prevCC, 0)
-		newCR := prevCR
-		if hasCacheRead {
-			newCR, _ = toIntAny(next["cache_read_input_tokens"])
+		baseIn, _ = toIntAny(claudeUsage["input_tokens"])
+	}
+	newCR := prevCR
+	if hasCacheRead {
+		newCR, _ = toIntAny(next["cache_read_input_tokens"])
+	}
+	newCC := prevCC
+	if hasCacheCreation {
+		if v, ok := toIntAny(next["cache_creation_input_tokens"]); ok {
+			newCC = v
+		} else if cw := e.readCacheWriteUsage(claudeUsage); cw != nil {
+			newCC, _ = toIntAny(cw["total"])
 		}
-		newCC := prevCC
-		if hasCacheCreation {
-			newCC, _ = toIntAny(next["cache_creation_input_tokens"])
-		}
+	}
+	if hasInput || hasCacheRead || hasCacheCreation {
 		merged["prompt_tokens"] = baseIn + newCR + newCC
 	}
 	if hasOutput || merged["completion_tokens"] == nil {
@@ -336,7 +341,25 @@ func toIntAny(v any) (int, bool) {
 	switch n := v.(type) {
 	case int:
 		return n, true
+	case int8:
+		return int(n), true
+	case int16:
+		return int(n), true
+	case int32:
+		return int(n), true
 	case int64:
+		return int(n), true
+	case uint:
+		return int(n), true
+	case uint8:
+		return int(n), true
+	case uint16:
+		return int(n), true
+	case uint32:
+		return int(n), true
+	case uint64:
+		return int(n), true
+	case float32:
 		return int(n), true
 	case float64:
 		return int(n), true
@@ -557,8 +580,9 @@ func (e *UsageExtractor) getNested(m map[string]any, keys ...string) any {
 // ExtractUsageFromJSON extracts usage from a JSON byte slice
 func (e *UsageExtractor) ExtractUsageFromJSON(data []byte, provider string) (map[string]any, error) {
 	if !json.Valid(data) || !gjson.GetBytes(data, "@this").IsObject() ||
-		hasDuplicateUsageKeys(data, "@keys", "type", "usage", "usageMetadata", "response") ||
-		hasDuplicateUsageKeys(data, "response.@keys", "usage", "usageMetadata") {
+		hasDuplicateUsageKeys(data, "@keys", "type", "usage", "usageMetadata", "response", "message") ||
+		hasDuplicateUsageKeys(data, "response.@keys", "usage", "usageMetadata") ||
+		hasDuplicateUsageKeys(data, "message.@keys", "type", "usage") {
 		var body map[string]any
 		if err := json.Unmarshal(data, &body); err != nil {
 			return nil, err
@@ -566,7 +590,7 @@ func (e *UsageExtractor) ExtractUsageFromJSON(data []byte, provider string) (map
 		return e.ExtractUsageFromResponse(body, provider), nil
 	}
 
-	body := make(map[string]any, 4)
+	body := make(map[string]any, 5)
 	for _, field := range []string{"type", "usage", "usageMetadata"} {
 		if value := gjson.GetBytes(data, field); value.Exists() {
 			body[field] = value.Value()
@@ -584,6 +608,20 @@ func (e *UsageExtractor) ExtractUsageFromJSON(data []byte, provider string) (map
 			body["response"] = response
 		} else {
 			body["response"] = responseValue.Value()
+		}
+	}
+	messageValue := gjson.GetBytes(data, "message")
+	if messageValue.Exists() {
+		if messageValue.IsObject() {
+			message := make(map[string]any, 2)
+			for _, field := range []string{"type", "usage"} {
+				if value := gjson.GetBytes(data, "message."+field); value.Exists() {
+					message[field] = value.Value()
+				}
+			}
+			body["message"] = message
+		} else {
+			body["message"] = messageValue.Value()
 		}
 	}
 	return e.ExtractUsageFromResponse(body, provider), nil

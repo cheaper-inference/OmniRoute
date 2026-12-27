@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"omniroute/internal/translator"
-	"omniroute/internal/translator/helpers"
 )
 
 // antigravityToOpenAIRequest translates an Antigravity-format request to OpenAI format.
@@ -102,6 +101,7 @@ func antigravityToOpenAIRequest(
 	}
 
 	// Process contents
+	callTracker := newGeminiCallIDTracker()
 	if contents, ok := req["contents"].([]any); ok {
 		for _, content := range contents {
 			if contentMap, ok := content.(map[string]any); ok {
@@ -120,6 +120,8 @@ func antigravityToOpenAIRequest(
 
 				if parts, ok := contentMap["parts"].([]any); ok {
 					textParts := []string{}
+					contentParts := []any{}
+					hasImages := false
 					toolCalls := []any{}
 					toolResults := []any{}
 					var reasoningContent strings.Builder
@@ -139,6 +141,7 @@ func antigravityToOpenAIRequest(
 								if text, ok := partMap["text"].(string); ok {
 									if text != "" {
 										textParts = append(textParts, text)
+										contentParts = append(contentParts, map[string]any{"type": "text", "text": text})
 									}
 									continue
 								}
@@ -147,16 +150,26 @@ func antigravityToOpenAIRequest(
 							// Regular text
 							if text, ok := partMap["text"].(string); ok && text != "" {
 								textParts = append(textParts, text)
+								contentParts = append(contentParts, map[string]any{"type": "text", "text": text})
 							}
 
 							// Inline data (images)
 							if inlineData, ok := partMap["inlineData"].(map[string]any); ok {
-								mediaType := ""
-								if mt, ok := inlineData["mimeType"].(string); ok {
+								mediaType := "image/jpeg"
+								if mt, ok := inlineData["mimeType"].(string); ok && mt != "" {
 									mediaType = mt
 								}
-								textParts = append(textParts, "[Image: "+mediaType+"]")
-								// Note: OpenAI format would need image_url, but we're keeping as text for simplicity
+								data := ""
+								if d, ok := inlineData["data"].(string); ok {
+									data = d
+								}
+								hasImages = true
+								contentParts = append(contentParts, map[string]any{
+									"type": "image_url",
+									"image_url": map[string]any{
+										"url": "data:" + mediaType + ";base64," + data,
+									},
+								})
 							}
 
 							// Function call
@@ -165,6 +178,8 @@ func antigravityToOpenAIRequest(
 								if n, ok := funcCall["name"].(string); ok {
 									name = n
 								}
+								explicitID, _ := funcCall["id"].(string)
+								callID := callTracker.registerCall(name, explicitID)
 								args := funcCall["args"]
 								argsStr := ""
 								if m, ok := args.(map[string]any); ok {
@@ -174,7 +189,7 @@ func antigravityToOpenAIRequest(
 									argsStr = s
 								}
 								toolCalls = append(toolCalls, map[string]any{
-									"id":   helpers.FallbackToolCallID(),
+									"id":   callID,
 									"type": "function",
 									"function": map[string]any{
 										"name":      name,
@@ -185,6 +200,12 @@ func antigravityToOpenAIRequest(
 
 							// Function response
 							if funcResp, ok := partMap["functionResponse"].(map[string]any); ok {
+								name := ""
+								if n, ok := funcResp["name"].(string); ok {
+									name = n
+								}
+								explicitID, _ := funcResp["id"].(string)
+								callID := callTracker.resolveResponse(name, explicitID)
 								resp := funcResp["response"]
 								resultData := map[string]any{}
 								if m, ok := resp.(map[string]any); ok {
@@ -203,7 +224,7 @@ func antigravityToOpenAIRequest(
 								}
 								toolResults = append(toolResults, map[string]any{
 									"role":         "tool",
-									"tool_call_id": helpers.FallbackToolCallID(),
+									"tool_call_id": callID,
 									"content":      resultStr,
 								})
 							}
@@ -217,8 +238,10 @@ func antigravityToOpenAIRequest(
 						}
 					}
 
-					if len(textParts) > 0 || len(toolCalls) > 0 || reasoningContent.String() != "" {
-						if len(textParts) > 0 {
+					if hasImages || len(textParts) > 0 || len(toolCalls) > 0 || reasoningContent.String() != "" {
+						if hasImages {
+							openAIMsg["content"] = contentParts
+						} else if len(textParts) > 0 {
 							openAIMsg["content"] = strings.Join(textParts, "\n")
 						}
 						if reasoningContent.String() != "" {

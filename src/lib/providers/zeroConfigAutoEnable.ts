@@ -75,6 +75,16 @@ export function isDisabled(env: NodeJS.ProcessEnv = process.env): boolean {
   return false;
 }
 
+export function isZeroConfigProviderId(providerId: string): boolean {
+  return ZERO_CONFIG_PROVIDERS.some((p) => p.id === providerId);
+}
+
+export function isZeroConfigOptOutActive(env: NodeJS.ProcessEnv = process.env): boolean {
+  if (isBuildPhase || isCloud) return false;
+  if (isDisabled(env)) return false;
+  return true;
+}
+
 /** Read the persisted opt-out flag. */
 export function isOptedOut(): boolean {
   if (isBuildPhase || isCloud) return true;
@@ -84,8 +94,7 @@ export function isOptedOut(): boolean {
 
 /** Persist the opt-out flag. */
 export function setOptedOut(optedOut: boolean): void {
-  if (isBuildPhase || isCloud) return;
-  if (isDisabled()) return;
+  if (!isZeroConfigOptOutActive()) return;
   setZeroConfigOptedOut(optedOut);
 }
 
@@ -106,17 +115,13 @@ async function getBlockedProviderLists(): Promise<{
   blocked: Set<string>;
   fallbackDisabled: Set<string>;
 }> {
-  try {
-    const settings = await getCachedSettings();
-    return {
-      blocked: normalizeBlockedProviderSet((settings as Record<string, unknown>).blockedProviders),
-      fallbackDisabled: normalizeBlockedProviderSet(
-        (settings as Record<string, unknown>).noAuthFallbackDisabledProviders
-      ),
-    };
-  } catch {
-    return { blocked: new Set(), fallbackDisabled: new Set() };
-  }
+  const settings = await getCachedSettings();
+  return {
+    blocked: normalizeBlockedProviderSet((settings as Record<string, unknown>).blockedProviders),
+    fallbackDisabled: normalizeBlockedProviderSet(
+      (settings as Record<string, unknown>).noAuthFallbackDisabledProviders
+    ),
+  };
 }
 
 /** Seed all zero-config providers that are not blocked and not already seeded. */
@@ -197,9 +202,8 @@ export async function onUpdateProviderConnection(
   providerId: string,
   data: Record<string, unknown>
 ): Promise<void> {
-  if (isBuildPhase || isCloud) return;
-  if (isDisabled()) return;
-  if (!ZERO_CONFIG_PROVIDERS.some((p) => p.id === providerId)) return;
+  if (!isZeroConfigOptOutActive()) return;
+  if (!isZeroConfigProviderId(providerId)) return;
 
   const priority = data.priority;
   const apiKey = data.apiKey;
@@ -217,9 +221,8 @@ export async function onUpdateProviderConnection(
  * connection is deleted, record the opt-out so it is not re-seeded.
  */
 export async function onDeleteProviderConnection(providerId: string): Promise<void> {
-  if (isBuildPhase || isCloud) return;
-  if (isDisabled()) return;
-  if (!ZERO_CONFIG_PROVIDERS.some((p) => p.id === providerId)) return;
+  if (!isZeroConfigOptOutActive()) return;
+  if (!isZeroConfigProviderId(providerId)) return;
   setOptedOut(true);
 }
 

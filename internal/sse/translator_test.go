@@ -95,6 +95,95 @@ func TestTranslateResponseSSEFlushesTranslatedEventsAndDone(t *testing.T) {
 	}
 }
 
+func TestTranslateResponseSSEOpenAIToResponsesPrematureEOFReturnsError(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	input := `data: {"id":"chatcmpl-1","model":"gpt-4o","choices":[{"index":0,"delta":{"content":"hel"}}]}` + "\n\n"
+	var output bytes.Buffer
+	err := TranslateResponseSSE(t.Context(), strings.NewReader(input), &output, "openai", "openai-responses")
+	if !errors.Is(err, ErrIncompleteStream) {
+		t.Fatalf("TranslateResponseSSE error = %v, want ErrIncompleteStream", err)
+	}
+	if strings.Contains(output.String(), "response.completed") {
+		t.Fatalf("unexpected response.completed on premature EOF: %s", output.String())
+	}
+}
+
+func TestTranslateResponseSSEOpenAIToResponsesEmptyEOFReturnsError(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	var output bytes.Buffer
+	err := TranslateResponseSSE(t.Context(), strings.NewReader(": keepalive\n\n"), &output, "openai", "openai-responses")
+	if !errors.Is(err, ErrIncompleteStream) {
+		t.Fatalf("TranslateResponseSSE error = %v, want ErrIncompleteStream", err)
+	}
+	if strings.Contains(output.String(), "response.completed") {
+		t.Fatalf("unexpected response.completed on empty EOF: %s", output.String())
+	}
+}
+
+func TestTranslateResponseSSEOpenAIToResponsesEOFAfterFinishReasonFinalizes(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	input := `data: {"id":"chatcmpl-1","model":"gpt-4o","choices":[{"index":0,"delta":{"content":"hello"}}]}` + "\n\n" +
+		`data: {"id":"chatcmpl-1","model":"gpt-4o","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}` + "\n\n"
+	var output bytes.Buffer
+	if err := TranslateResponseSSE(t.Context(), strings.NewReader(input), &output, "openai", "openai-responses"); err != nil {
+		t.Fatalf("TranslateResponseSSE failed after finish_reason: %v", err)
+	}
+	events, err := ParseSSE(strings.NewReader(output.String()))
+	if err != nil {
+		t.Fatalf("ParseSSE failed: %v", err)
+	}
+	completedCount := 0
+	for _, ev := range events {
+		if ev["type"] == "response.completed" {
+			completedCount++
+		}
+	}
+	if completedCount != 1 {
+		t.Fatalf("response.completed count = %d, want 1; output=%s", completedCount, output.String())
+	}
+}
+
+func TestTranslateResponseSSEOpenAIToResponsesEOFAfterCompletedWithUsage(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	input := `data: {"id":"chatcmpl-1","model":"gpt-4o","choices":[{"index":0,"delta":{"content":"hello"}}]}` + "\n\n" +
+		`data: {"id":"chatcmpl-1","model":"gpt-4o","choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":10,"completion_tokens":5,"total_tokens":15}}` + "\n\n"
+	var output bytes.Buffer
+	if err := TranslateResponseSSE(t.Context(), strings.NewReader(input), &output, "openai", "openai-responses"); err != nil {
+		t.Fatalf("TranslateResponseSSE failed after completed chunk: %v", err)
+	}
+	events, err := ParseSSE(strings.NewReader(output.String()))
+	if err != nil {
+		t.Fatalf("ParseSSE failed: %v", err)
+	}
+	completedCount := 0
+	for _, ev := range events {
+		if ev["type"] == "response.completed" {
+			completedCount++
+		}
+	}
+	if completedCount != 1 {
+		t.Fatalf("response.completed count = %d, want 1; output=%s", completedCount, output.String())
+	}
+}
+
+func TestTranslateResponseSSEOtherFormatsEOFPreservesFlushTrailing(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	input := `data: {"id":"chatcmpl-12345678","model":"claude-3-5-sonnet","choices":[{"index":0,"delta":{"content":"hello"}}]}` + "\n\n" +
+		`data: {"id":"chatcmpl-12345678","model":"claude-3-5-sonnet","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}` + "\n\n"
+	var output bytes.Buffer
+	if err := TranslateResponseSSE(t.Context(), strings.NewReader(input), &output, "openai", "claude"); err != nil {
+		t.Fatalf("TranslateResponseSSE failed for openai->claude: %v", err)
+	}
+	if !strings.Contains(output.String(), `"type":"message_stop"`) {
+		t.Fatalf("expected message_stop on flushTrailing at EOF, got: %s", output.String())
+	}
+}
+
 type flushCountingWriter struct {
 	bytes.Buffer
 	flushes int

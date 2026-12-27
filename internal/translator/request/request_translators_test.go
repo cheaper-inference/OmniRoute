@@ -2,6 +2,7 @@ package request
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"testing"
 
@@ -1047,6 +1048,652 @@ func TestOpenAIToGemini_ResponseFormat(t *testing.T) {
 		gc := res["generationConfig"].(map[string]any)
 		if gc["responseMimeType"] != "application/json" || gc["responseSchema"] == nil {
 			t.Fatalf("expected responseMimeType and responseSchema kept on gemini-3-pro, got %#v", gc)
+		}
+	})
+}
+
+func TestClaudeURLImageSourcesPreserved(t *testing.T) {
+	body := map[string]any{
+		"messages": []any{
+			map[string]any{
+				"role": "user",
+				"content": []any{
+					map[string]any{"type": "text", "text": "describe"},
+					map[string]any{
+						"type": "image",
+						"source": map[string]any{
+							"type":       "base64",
+							"media_type": "image/png",
+							"data":       "QUJD",
+						},
+					},
+					map[string]any{
+						"type": "image",
+						"source": map[string]any{
+							"type": "url",
+							"url":  "https://cdn.example.com/photo.png?size=large",
+						},
+					},
+					map[string]any{
+						"type": "image",
+						"source": map[string]any{
+							"type": "url",
+							"url":  "http://insecure.example.com/photo.png",
+						},
+					},
+				},
+			},
+		},
+	}
+
+	t.Run("claude to gemini maps https url to fileData and keeps base64", func(t *testing.T) {
+		res, err := claudeToGeminiRequest("gemini-2.5-pro", body, false, nil)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		parts := res["contents"].([]any)[0].(map[string]any)["parts"].([]any)
+		if len(parts) != 3 {
+			t.Fatalf("len(parts) = %d, want 3 (text + inlineData + https fileData; http dropped): %#v", len(parts), parts)
+		}
+		inlineData := parts[1].(map[string]any)["inlineData"].(map[string]any)
+		if inlineData["mimeType"] != "image/png" || inlineData["data"] != "QUJD" {
+			t.Fatalf("unexpected inlineData: %#v", inlineData)
+		}
+		fileData := parts[2].(map[string]any)["fileData"].(map[string]any)
+		if fileData["fileUri"] != "https://cdn.example.com/photo.png?size=large" || fileData["mimeType"] != "image/png" {
+			t.Fatalf("unexpected fileData: %#v", fileData)
+		}
+	})
+
+	t.Run("claude to openai maps url source to image_url and keeps base64", func(t *testing.T) {
+		res, err := claudeToOpenAIRequest("gpt-4o", body, false, nil)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		content := res["messages"].([]any)[0].(map[string]any)["content"].([]any)
+		if len(content) != 4 {
+			t.Fatalf("len(content) = %d, want 4: %#v", len(content), content)
+		}
+		base64URL := content[1].(map[string]any)["image_url"].(map[string]any)["url"]
+		if base64URL != "data:image/png;base64,QUJD" {
+			t.Fatalf("base64 image_url = %#v", base64URL)
+		}
+		httpsURL := content[2].(map[string]any)["image_url"].(map[string]any)["url"]
+		if httpsURL != "https://cdn.example.com/photo.png?size=large" {
+			t.Fatalf("https image_url = %#v", httpsURL)
+		}
+		httpURL := content[3].(map[string]any)["image_url"].(map[string]any)["url"]
+		if httpURL != "http://insecure.example.com/photo.png" {
+			t.Fatalf("http image_url = %#v", httpURL)
+		}
+	})
+}
+
+func TestAntigravityToOpenAI_InlineDataEmitsImageURLParts(t *testing.T) {
+	body := map[string]any{
+		"request": map[string]any{
+			"contents": []any{
+				map[string]any{
+					"role": "user",
+					"parts": []any{
+						map[string]any{"text": "before"},
+						map[string]any{
+							"inlineData": map[string]any{
+								"mimeType": "image/png",
+								"data":     "QUJD",
+							},
+						},
+						map[string]any{"text": "after"},
+					},
+				},
+				map[string]any{
+					"role": "user",
+					"parts": []any{
+						map[string]any{"text": "text only"},
+					},
+				},
+			},
+		},
+	}
+
+	res, err := antigravityToOpenAIRequest("gpt-4o", body, false, nil)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	msgs := res["messages"].([]any)
+	if len(msgs) != 2 {
+		t.Fatalf("len(messages) = %d, want 2: %#v", len(msgs), msgs)
+	}
+	content := msgs[0].(map[string]any)["content"].([]any)
+	if len(content) != 3 {
+		t.Fatalf("len(content) = %d, want 3 typed parts: %#v", len(content), content)
+	}
+	p0 := content[0].(map[string]any)
+	p1 := content[1].(map[string]any)
+	p2 := content[2].(map[string]any)
+	if p0["type"] != "text" || p0["text"] != "before" {
+		t.Fatalf("part[0] = %#v", p0)
+	}
+	if p1["type"] != "image_url" || p1["image_url"].(map[string]any)["url"] != "data:image/png;base64,QUJD" {
+		t.Fatalf("part[1] = %#v", p1)
+	}
+	if p2["type"] != "text" || p2["text"] != "after" {
+		t.Fatalf("part[2] = %#v", p2)
+	}
+	if textOnly := msgs[1].(map[string]any)["content"]; textOnly != "text only" {
+		t.Fatalf("text-only content = %#v, want string %q", textOnly, "text only")
+	}
+}
+
+func TestClaudeToGemini_PreservesTopKAndStopSequences(t *testing.T) {
+	res, err := claudeToGeminiRequest("gemini-2.5-pro", map[string]any{
+		"top_k":          float64(40),
+		"stop_sequences": []any{"END", "", nil, "DONE"},
+		"messages": []any{
+			map[string]any{"role": "user", "content": "hi"},
+		},
+	}, false, nil)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	gc := res["generationConfig"].(map[string]any)
+	if gc["topK"] != float64(40) {
+		t.Fatalf("topK = %#v, want 40", gc["topK"])
+	}
+	stops, ok := gc["stopSequences"].([]string)
+	if !ok || len(stops) != 2 || stops[0] != "END" || stops[1] != "DONE" {
+		t.Fatalf("stopSequences = %#v, want [END DONE]", gc["stopSequences"])
+	}
+}
+
+func TestAntigravityAndGeminiToOpenAI_CallIDPairingFIFO(t *testing.T) {
+	t.Run("antigravity pairs fallback and explicit IDs in FIFO order", func(t *testing.T) {
+		body := map[string]any{
+			"request": map[string]any{
+				"contents": []any{
+					map[string]any{
+						"role": "model",
+						"parts": []any{
+							map[string]any{"functionCall": map[string]any{"name": "lookup", "args": map[string]any{"q": "first"}}},
+							map[string]any{"functionCall": map[string]any{"name": "lookup", "args": map[string]any{"q": "second"}}},
+							map[string]any{"functionCall": map[string]any{"id": "explicit_1", "name": "lookup", "args": map[string]any{"q": "third"}}},
+						},
+					},
+					map[string]any{
+						"role": "user",
+						"parts": []any{
+							map[string]any{"functionResponse": map[string]any{"name": "lookup", "response": map[string]any{"result": "r1"}}},
+							map[string]any{"functionResponse": map[string]any{"name": "lookup", "response": map[string]any{"result": "r2"}}},
+							map[string]any{"functionResponse": map[string]any{"name": "lookup", "response": map[string]any{"result": "r3"}}},
+						},
+					},
+				},
+			},
+		}
+
+		res, err := antigravityToOpenAIRequest("gpt-4o", body, false, nil)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		msgs := res["messages"].([]any)
+		if len(msgs) != 4 {
+			t.Fatalf("len(messages) = %d, want 4: %#v", len(msgs), msgs)
+		}
+		toolCalls := msgs[0].(map[string]any)["tool_calls"].([]any)
+		id0 := toolCalls[0].(map[string]any)["id"].(string)
+		id1 := toolCalls[1].(map[string]any)["id"].(string)
+		id2 := toolCalls[2].(map[string]any)["id"].(string)
+		if id0 == "" || id1 == "" || id0 == id1 {
+			t.Fatalf("expected distinct non-empty fallback IDs, got %q and %q", id0, id1)
+		}
+		if id2 != "explicit_1" {
+			t.Fatalf("expected explicit ID preserved, got %q", id2)
+		}
+		if got := msgs[1].(map[string]any)["tool_call_id"]; got != id0 {
+			t.Fatalf("tool[0].tool_call_id = %#v, want %q", got, id0)
+		}
+		if got := msgs[2].(map[string]any)["tool_call_id"]; got != id1 {
+			t.Fatalf("tool[1].tool_call_id = %#v, want %q", got, id1)
+		}
+		if got := msgs[3].(map[string]any)["tool_call_id"]; got != "explicit_1" {
+			t.Fatalf("tool[2].tool_call_id = %#v, want explicit_1", got)
+		}
+	})
+
+	t.Run("gemini uses generated call ID instead of function name and pairs FIFO", func(t *testing.T) {
+		body := map[string]any{
+			"contents": []any{
+				map[string]any{
+					"role": "model",
+					"parts": []any{
+						map[string]any{"functionCall": map[string]any{"name": "lookup", "args": map[string]any{"q": "a"}}},
+						map[string]any{"functionCall": map[string]any{"name": "lookup", "args": map[string]any{"q": "b"}}},
+					},
+				},
+				map[string]any{
+					"role": "user",
+					"parts": []any{
+						map[string]any{"functionResponse": map[string]any{"name": "lookup", "response": map[string]any{"result": "ra"}}},
+						map[string]any{"functionResponse": map[string]any{"name": "lookup", "response": map[string]any{"result": "rb"}}},
+					},
+				},
+			},
+		}
+
+		res, err := geminiToOpenAIRequest("gpt-4o", body, false, nil)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		msgs := res["messages"].([]any)
+		if len(msgs) != 3 {
+			t.Fatalf("len(messages) = %d, want 3 (1 assistant + 2 tool): %#v", len(msgs), msgs)
+		}
+		toolCalls := msgs[0].(map[string]any)["tool_calls"].([]any)
+		id0 := toolCalls[0].(map[string]any)["id"].(string)
+		id1 := toolCalls[1].(map[string]any)["id"].(string)
+		if id0 == "lookup" || id1 == "lookup" || id0 == id1 {
+			t.Fatalf("expected generated fallback IDs distinct from function name, got %q and %q", id0, id1)
+		}
+		if got := msgs[1].(map[string]any)["tool_call_id"]; got != id0 {
+			t.Fatalf("tool[0].tool_call_id = %#v, want %q", got, id0)
+		}
+		if got := msgs[2].(map[string]any)["tool_call_id"]; got != id1 {
+			t.Fatalf("tool[1].tool_call_id = %#v, want %q", got, id1)
+		}
+	})
+}
+
+func TestGeminiToOpenAI_InlineDataAndMixedParts(t *testing.T) {
+	body := map[string]any{
+		"contents": []any{
+			map[string]any{
+				"role": "user",
+				"parts": []any{
+					map[string]any{"text": "before"},
+					map[string]any{
+						"inlineData": map[string]any{
+							"mimeType": "image/png",
+							"data":     "QUJD",
+						},
+					},
+					map[string]any{"text": "after"},
+				},
+			},
+			map[string]any{
+				"role": "user",
+				"parts": []any{
+					map[string]any{"text": "plain"},
+				},
+			},
+		},
+	}
+
+	res, err := geminiToOpenAIRequest("gpt-4o", body, false, nil)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	msgs := res["messages"].([]any)
+	if len(msgs) != 2 {
+		t.Fatalf("len(messages) = %d, want 2: %#v", len(msgs), msgs)
+	}
+	content := msgs[0].(map[string]any)["content"].([]any)
+	if len(content) != 3 {
+		t.Fatalf("len(content) = %d, want 3 typed parts: %#v", len(content), content)
+	}
+	if content[0].(map[string]any)["type"] != "text" || content[0].(map[string]any)["text"] != "before" {
+		t.Fatalf("part[0] = %#v", content[0])
+	}
+	if content[1].(map[string]any)["type"] != "image_url" || content[1].(map[string]any)["image_url"].(map[string]any)["url"] != "data:image/png;base64,QUJD" {
+		t.Fatalf("part[1] = %#v", content[1])
+	}
+	if content[2].(map[string]any)["type"] != "text" || content[2].(map[string]any)["text"] != "after" {
+		t.Fatalf("part[2] = %#v", content[2])
+	}
+	if got := msgs[1].(map[string]any)["content"]; got != "plain" {
+		t.Fatalf("text-only content = %#v, want %q", got, "plain")
+	}
+}
+
+func TestOpenAIToClaudeThinking_ReasoningEffortNoneAndOff(t *testing.T) {
+	baseMsgs := []any{map[string]any{"role": "user", "content": "hi"}}
+
+	for _, effort := range []string{"none", "off", "NONE", " off "} {
+		for _, model := range []string{"claude-opus-4-6", "claude-opus-4-7", "claude-sonnet-4-5"} {
+			res, err := openaiToClaudeRequest(model, map[string]any{
+				"messages":         baseMsgs,
+				"max_tokens":       float64(2000),
+				"temperature":      float64(0.4),
+				"reasoning_effort": effort,
+			}, false, map[string]any{"_provider": "anthropic"})
+			if err != nil {
+				t.Fatalf("model=%s effort=%q error: %v", model, effort, err)
+			}
+			thinking, ok := res["thinking"].(map[string]any)
+			if !ok || thinking["type"] != "disabled" {
+				t.Fatalf("model=%s effort=%q thinking = %#v, want {type: disabled}", model, effort, res["thinking"])
+			}
+			if res["temperature"] != float64(0.4) {
+				t.Fatalf("model=%s effort=%q expected temperature preserved, got %#v", model, effort, res["temperature"])
+			}
+
+			// Default provider (nil credentials) still emits thinking: {"type": "disabled"}.
+			resDefault, err := openaiToClaudeRequest(model, map[string]any{
+				"messages":         baseMsgs,
+				"max_tokens":       float64(2000),
+				"reasoning_effort": effort,
+			}, false, nil)
+			if err != nil {
+				t.Fatalf("model=%s effort=%q default creds error: %v", model, effort, err)
+			}
+			thDefault, ok := resDefault["thinking"].(map[string]any)
+			if !ok || thDefault["type"] != "disabled" {
+				t.Fatalf("model=%s effort=%q default creds thinking = %#v, want {type: disabled}", model, effort, resDefault["thinking"])
+			}
+		}
+	}
+
+	// Explicit body.thinking still takes precedence over reasoning_effort="none".
+	resExplicit, err := openaiToClaudeRequest("claude-opus-4-6", map[string]any{
+		"messages":         baseMsgs,
+		"max_tokens":       float64(2000),
+		"thinking":         map[string]any{"type": "enabled", "budget_tokens": float64(2048)},
+		"reasoning_effort": "none",
+	}, false, nil)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	thinking, ok := resExplicit["thinking"].(map[string]any)
+	if !ok || thinking["type"] != "enabled" || thinking["budget_tokens"] != 2048 {
+		t.Fatalf("expected explicit thinking to win over reasoning_effort=none, got %#v", resExplicit["thinking"])
+	}
+}
+
+func TestOpenAIToGemini_SchemaNormalizationToolsAndResponseSchema(t *testing.T) {
+	baseMsgs := []any{map[string]any{"role": "user", "content": "hi"}}
+
+	t.Run("normalizes tool parameters resolving refs, const, unions, and preserving property names", func(t *testing.T) {
+		body := map[string]any{
+			"messages": baseMsgs,
+			"tools": []any{
+				map[string]any{
+					"type": "function",
+					"function": map[string]any{
+						"name": "search",
+						"parameters": map[string]any{
+							"$schema":              "https://json-schema.org/draft/2020-12/schema",
+							"additionalProperties": false,
+							"$defs": map[string]any{
+								"Filter": map[string]any{
+									"type":                 "object",
+									"additionalProperties": false,
+									"properties": map[string]any{
+										"kind":  map[string]any{"const": "exact"},
+										"limit": map[string]any{"anyOf": []any{map[string]any{"const": 1}, map[string]any{"const": 5}}},
+										"definitions": map[string]any{
+											"type":      "string",
+											"minLength": 1,
+											"pattern":   "^[a-z]+$",
+										},
+									},
+									"required": []any{"kind", "kind", "nonexistent"},
+								},
+							},
+							"type": "object",
+							"properties": map[string]any{
+								"filter": map[string]any{"$ref": "#/$defs/Filter"},
+								"tags":   map[string]any{"type": []any{"array", "null"}},
+							},
+							"required": []any{"filter"},
+						},
+					},
+				},
+			},
+		}
+
+		res, err := openaiToGeminiRequest("gemini-2.5-pro", body, false, nil)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		decls := res["tools"].([]any)[0].(map[string]any)["functionDeclarations"].([]any)
+		params := decls[0].(map[string]any)["parameters"].(map[string]any)
+
+		for _, forbidden := range []string{"$schema", "$defs", "additionalProperties"} {
+			if _, exists := params[forbidden]; exists {
+				t.Fatalf("expected %s stripped from tool parameters: %#v", forbidden, params)
+			}
+		}
+
+		props := params["properties"].(map[string]any)
+		filter := props["filter"].(map[string]any)
+		if _, hasRef := filter["$ref"]; hasRef {
+			t.Fatalf("expected $ref resolved and removed: %#v", filter)
+		}
+		filterProps := filter["properties"].(map[string]any)
+		kind := filterProps["kind"].(map[string]any)
+		if kind["type"] != "string" || !jsonEqual(kind["enum"], []any{"exact"}) {
+			t.Fatalf("expected const converted to enum, got %#v", kind)
+		}
+		limit := filterProps["limit"].(map[string]any)
+		if limit["type"] != "integer" || limit["minimum"] != int64(1) || limit["maximum"] != int64(5) {
+			t.Fatalf("expected numeric union converted to integer bounds, got %#v", limit)
+		}
+		defsProp, hasDefsProp := filterProps["definitions"].(map[string]any)
+		if !hasDefsProp {
+			t.Fatalf("expected property literally named 'definitions' preserved, got %#v", filterProps)
+		}
+		if _, hasMinLen := defsProp["minLength"]; hasMinLen {
+			t.Fatalf("expected nested minLength stripped: %#v", defsProp)
+		}
+		if defsProp["pattern"] != "^[a-z]+$" {
+			t.Fatalf("expected pattern preserved: %#v", defsProp)
+		}
+		if !jsonEqual(filter["required"], []any{"kind"}) {
+			t.Fatalf("expected deduped/pruned required=[kind], got %#v", filter["required"])
+		}
+
+		tags := props["tags"].(map[string]any)
+		if tags["type"] != "array" {
+			t.Fatalf("expected array type union flattened to array, got %#v", tags)
+		}
+		if _, hasNullable := tags["nullable"]; hasNullable {
+			t.Fatalf("tool parameters should not add nullable, got %#v", tags)
+		}
+		if items, ok := tags["items"].(map[string]any); !ok || items["type"] != "string" {
+			t.Fatalf("expected array items defaulted to string, got %#v", tags["items"])
+		}
+	})
+
+	t.Run("normalizes responseSchema preserving nullable and resolving refs/const/allOf", func(t *testing.T) {
+		body := map[string]any{
+			"messages": baseMsgs,
+			"response_format": map[string]any{
+				"type": "json_schema",
+				"json_schema": map[string]any{
+					"name": "resp",
+					"schema": map[string]any{
+						"$defs": map[string]any{
+							"Note": map[string]any{"type": []any{"string", "null"}},
+						},
+						"type": "object",
+						"allOf": []any{
+							map[string]any{
+								"properties": map[string]any{
+									"status": map[string]any{"const": "ok"},
+								},
+								"required": []any{"status"},
+							},
+							map[string]any{
+								"properties": map[string]any{
+									"count": map[string]any{"anyOf": []any{map[string]any{"type": "integer"}, map[string]any{"type": "null"}}},
+									"note":  map[string]any{"$ref": "#/$defs/Note"},
+									"tag":   map[string]any{"enum": []any{"v1", nil}},
+								},
+							},
+						},
+					},
+				},
+			},
+		}
+
+		res, err := openaiToGeminiRequest("gemini-2.5-pro", body, false, nil)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		rs := res["generationConfig"].(map[string]any)["responseSchema"].(map[string]any)
+		if _, hasAllOf := rs["allOf"]; hasAllOf {
+			t.Fatalf("expected allOf merged and removed: %#v", rs)
+		}
+		props := rs["properties"].(map[string]any)
+		if status := props["status"].(map[string]any); status["type"] != "string" || !jsonEqual(status["enum"], []any{"ok"}) {
+			t.Fatalf("unexpected status schema: %#v", status)
+		}
+		if count := props["count"].(map[string]any); count["type"] != "integer" || count["nullable"] != true {
+			t.Fatalf("expected count nullable:true preserved, got %#v", count)
+		}
+		if note := props["note"].(map[string]any); note["type"] != "string" || note["nullable"] != true {
+			t.Fatalf("expected note nullable:true preserved through $ref, got %#v", note)
+		}
+		if tag := props["tag"].(map[string]any); tag["type"] != "string" || tag["nullable"] != true || !jsonEqual(tag["enum"], []any{"v1"}) {
+			t.Fatalf("expected enum with null to preserve nullable:true, got %#v", tag)
+		}
+	})
+
+	t.Run("rejects exponential $ref fan-out and deep nesting with SchemaPreparationError", func(t *testing.T) {
+		fanOut := func(levels int) map[string]any {
+			defs := map[string]any{}
+			for i := 0; i < levels; i++ {
+				defs[string(rune('A'+i))] = map[string]any{
+					"type": "object",
+					"properties": map[string]any{
+						"left":  map[string]any{"$ref": "#/$defs/" + string(rune('A'+i+1))},
+						"right": map[string]any{"$ref": "#/$defs/" + string(rune('A'+i+1))},
+					},
+				}
+			}
+			defs[string(rune('A'+levels))] = map[string]any{"type": "string"}
+			return map[string]any{
+				"$defs": defs,
+				"type":  "object",
+				"properties": map[string]any{
+					"root": map[string]any{"$ref": "#/$defs/A"},
+				},
+			}
+		}
+
+		_, err := openaiToGeminiRequest("gemini-2.5-pro", map[string]any{
+			"messages": baseMsgs,
+			"tools": []any{
+				map[string]any{
+					"type": "function",
+					"function": map[string]any{
+						"name":       "boom",
+						"parameters": fanOut(20),
+					},
+				},
+			},
+		}, false, nil)
+		var prepErr *SchemaPreparationError
+		if !errors.As(err, &prepErr) || prepErr.Code != "schema_size" {
+			t.Fatalf("expected SchemaPreparationError(schema_size), got %T (%v)", err, err)
+		}
+
+		// Plain deep nesting (> 64 levels)
+		deep := map[string]any{"type": "string"}
+		for i := 0; i < 80; i++ {
+			deep = map[string]any{"type": "object", "properties": map[string]any{"n": deep}}
+		}
+		_, err = openaiToGeminiRequest("gemini-2.5-pro", map[string]any{
+			"messages": baseMsgs,
+			"response_format": map[string]any{
+				"type":        "json_schema",
+				"json_schema": map[string]any{"schema": deep},
+			},
+		}, false, nil)
+		if !errors.As(err, &prepErr) || prepErr.Code != "schema_depth" {
+			t.Fatalf("expected SchemaPreparationError(schema_depth), got %T (%v)", err, err)
+		}
+	})
+
+	t.Run("rejects unrepresentable constraints and unresolvable refs", func(t *testing.T) {
+		cases := []struct {
+			name   string
+			schema map[string]any
+		}{
+			{
+				name: "external ref",
+				schema: map[string]any{
+					"type": "object",
+					"properties": map[string]any{
+						"x": map[string]any{"$ref": "https://example.com/schema.json"},
+					},
+				},
+			},
+			{
+				name: "missing local ref",
+				schema: map[string]any{
+					"type": "object",
+					"properties": map[string]any{
+						"x": map[string]any{"$ref": "#/$defs/Missing"},
+					},
+				},
+			},
+			{
+				name: "non-primitive const",
+				schema: map[string]any{
+					"type": "object",
+					"properties": map[string]any{
+						"x": map[string]any{"const": map[string]any{"k": "v"}},
+					},
+				},
+			},
+			{
+				name: "conflicting numeric union bounds",
+				schema: map[string]any{
+					"type": "object",
+					"properties": map[string]any{
+						"x": map[string]any{
+							"minimum": 10,
+							"anyOf":   []any{map[string]any{"const": 1}, map[string]any{"const": 2}},
+						},
+					},
+				},
+			},
+			{
+				name: "conflicting allOf types",
+				schema: map[string]any{
+					"type": "object",
+					"properties": map[string]any{
+						"x": map[string]any{
+							"allOf": []any{map[string]any{"type": "string"}, map[string]any{"type": "number"}},
+						},
+					},
+				},
+			},
+			{
+				name: "standalone null type",
+				schema: map[string]any{
+					"type": "object",
+					"properties": map[string]any{
+						"x": map[string]any{"type": "null"},
+					},
+				},
+			},
+		}
+
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				_, err := openaiToGeminiRequest("gemini-2.5-pro", map[string]any{
+					"messages": baseMsgs,
+					"response_format": map[string]any{
+						"type":        "json_schema",
+						"json_schema": map[string]any{"schema": tc.schema},
+					},
+				}, false, nil)
+				var prepErr *SchemaPreparationError
+				if !errors.As(err, &prepErr) {
+					t.Fatalf("%s: expected SchemaPreparationError, got %T (%v)", tc.name, err, err)
+				}
+			})
 		}
 	})
 }

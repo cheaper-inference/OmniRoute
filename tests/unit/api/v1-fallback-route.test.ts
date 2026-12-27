@@ -459,7 +459,7 @@ describe("internal v1-fallback route", () => {
     }
   });
 
-  it("propagates SSO/OIDC policy rejections through buildErrorBody instead of forwarding anonymously", async () => {
+  it("propagates SSO/OIDC policy rejections through buildErrorBody for chat/completions and models, and toAnthropicErrorResponse for messages", async () => {
     const evalMock = mock.method(clientApiPolicy, "evaluate", async () => ({
       allow: false as const,
       status: 401,
@@ -468,7 +468,7 @@ describe("internal v1-fallback route", () => {
     }));
 
     try {
-      const res = await fallbackRoute.GET(
+      const modelsRes = await fallbackRoute.GET(
         makeFallbackRequest(["models"], {
           method: "GET",
           headers: {
@@ -478,13 +478,110 @@ describe("internal v1-fallback route", () => {
         }),
         paramsFor("models")
       );
-      assert.equal(res.status, 401);
-      const body = (await res.json()) as {
+      assert.equal(modelsRes.status, 401);
+      const modelsBody = (await modelsRes.json()) as {
+        type?: string;
         error?: { message?: string; type?: string; code?: string };
       };
-      assert.equal(body.error?.code, "invalid_api_key");
-      assert.equal(body.error?.type, "authentication_error");
-      assert.match(body.error?.message ?? "", /expired/i);
+      assert.equal(modelsBody.type, undefined);
+      assert.equal(modelsBody.error?.code, "invalid_api_key");
+      assert.equal(modelsBody.error?.type, "authentication_error");
+      assert.match(modelsBody.error?.message ?? "", /expired/i);
+
+      const chatRes = await fallbackRoute.POST(
+        makeFallbackRequest(["chat", "completions"], {
+          headers: {
+            "x-omniroute-v1-fallback-secret": FALLBACK_SECRET,
+            authorization: "Bearer expired.jwt.token",
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({ model: "gpt-4o", messages: [] }),
+        }),
+        paramsFor("chat", "completions")
+      );
+      assert.equal(chatRes.status, 401);
+      const chatBody = (await chatRes.json()) as {
+        type?: string;
+        error?: { message?: string; type?: string; code?: string };
+      };
+      assert.equal(chatBody.type, undefined);
+      assert.equal(chatBody.error?.code, "invalid_api_key");
+      assert.equal(chatBody.error?.type, "authentication_error");
+      assert.match(chatBody.error?.message ?? "", /expired/i);
+
+      const messagesRes = await fallbackRoute.POST(
+        makeFallbackRequest(["messages"], {
+          headers: {
+            "x-omniroute-v1-fallback-secret": FALLBACK_SECRET,
+            authorization: "Bearer expired.jwt.token",
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({ model: "claude-sonnet-4-6", messages: [] }),
+        }),
+        paramsFor("messages")
+      );
+      assert.equal(messagesRes.status, 401);
+      const messagesBody = (await messagesRes.json()) as {
+        type?: string;
+        error?: { message?: string; type?: string; code?: string };
+      };
+      assert.equal(messagesBody.type, "error");
+      assert.equal(messagesBody.error?.type, "authentication_error");
+      assert.equal(messagesBody.error?.code, "invalid_api_key");
+      assert.match(messagesBody.error?.message ?? "", /expired/i);
+    } finally {
+      evalMock.mock.restore();
+    }
+  });
+
+  it("wraps 403 policy rejections in Anthropic envelope for messages while keeping buildErrorBody for chat/completions", async () => {
+    const evalMock = mock.method(clientApiPolicy, "evaluate", async () => ({
+      allow: false as const,
+      status: 403,
+      code: "AUTH_FORBIDDEN",
+      message: "Endpoint not allowed",
+    }));
+
+    try {
+      const messagesRes = await fallbackRoute.POST(
+        makeFallbackRequest(["messages"], {
+          headers: {
+            "x-omniroute-v1-fallback-secret": FALLBACK_SECRET,
+            authorization: "Bearer sk-forbidden",
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({ model: "claude-sonnet-4-6", messages: [] }),
+        }),
+        paramsFor("messages")
+      );
+      assert.equal(messagesRes.status, 403);
+      const messagesBody = (await messagesRes.json()) as {
+        type?: string;
+        error?: { message?: string; type?: string };
+      };
+      assert.equal(messagesBody.type, "error");
+      assert.equal(messagesBody.error?.type, "permission_error");
+      assert.match(messagesBody.error?.message ?? "", /Endpoint not allowed/i);
+
+      const chatRes = await fallbackRoute.POST(
+        makeFallbackRequest(["chat", "completions"], {
+          headers: {
+            "x-omniroute-v1-fallback-secret": FALLBACK_SECRET,
+            authorization: "Bearer sk-forbidden",
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({ model: "gpt-4o", messages: [] }),
+        }),
+        paramsFor("chat", "completions")
+      );
+      assert.equal(chatRes.status, 403);
+      const chatBody = (await chatRes.json()) as {
+        type?: string;
+        error?: { message?: string; type?: string };
+      };
+      assert.equal(chatBody.type, undefined);
+      assert.equal(chatBody.error?.type, "permission_error");
+      assert.match(chatBody.error?.message ?? "", /Endpoint not allowed/i);
     } finally {
       evalMock.mock.restore();
     }

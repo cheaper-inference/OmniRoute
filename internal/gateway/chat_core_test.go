@@ -29,6 +29,7 @@ import (
 	"omniroute/internal/resilience"
 	"omniroute/internal/store"
 	"omniroute/internal/translator"
+	"omniroute/internal/translator/helpers"
 )
 
 func openGatewayTestDB(t *testing.T) (*store.DB, string) {
@@ -1944,8 +1945,8 @@ func TestComposeGatewayIdempotencyKey_MessagesNativeFields(t *testing.T) {
 		}
 	}
 
-	baseKey := composeGatewayIdempotencyKey("idem-1", "sk-1", "ak-1", "anthropic", "claude-sonnet", cloneBody())
-	sameKey := composeGatewayIdempotencyKey("idem-1", "sk-1", "ak-1", "anthropic", "claude-sonnet", cloneBody())
+	baseKey := composeGatewayIdempotencyKey("idem-1", "sk-1", "ak-1", translator.FormatClaude, "", "anthropic", "claude-sonnet", cloneBody())
+	sameKey := composeGatewayIdempotencyKey("idem-1", "sk-1", "ak-1", translator.FormatClaude, "", "anthropic", "claude-sonnet", cloneBody())
 	if baseKey != sameKey {
 		t.Fatalf("identical bodies produced different keys: %q vs %q", baseKey, sameKey)
 	}
@@ -1966,7 +1967,7 @@ func TestComposeGatewayIdempotencyKey_MessagesNativeFields(t *testing.T) {
 		t.Run(tc.field, func(t *testing.T) {
 			modified := cloneBody()
 			modified[tc.field] = tc.value
-			got := composeGatewayIdempotencyKey("idem-1", "sk-1", "ak-1", "anthropic", "claude-sonnet", modified)
+			got := composeGatewayIdempotencyKey("idem-1", "sk-1", "ak-1", translator.FormatClaude, "", "anthropic", "claude-sonnet", modified)
 			if got == baseKey {
 				t.Fatalf("changing %s did not change idempotency key (still %q)", tc.field, got)
 			}
@@ -2578,4 +2579,798 @@ func TestStreamUpstreamAttempt_IdleTimeout(t *testing.T) {
 	if !strings.Contains(body, "Upstream stream idle timeout") {
 		t.Fatalf("expected idle timeout error frame in SSE body, got %q", body)
 	}
+}
+
+func addExtendedAPIKeyPolicyColumnsForTest(t *testing.T, db *store.DB) {
+	t.Helper()
+	addAPIKeyPolicyColumnsForTest(t, db)
+	stmts := []string{
+		"ALTER TABLE api_keys ADD COLUMN allowed_endpoints TEXT",
+		"ALTER TABLE api_keys ADD COLUMN access_schedule TEXT",
+		"ALTER TABLE api_keys ADD COLUMN usage_limit_enabled INTEGER DEFAULT 0",
+		"ALTER TABLE api_keys ADD COLUMN daily_usage_limit_usd REAL",
+		"ALTER TABLE api_keys ADD COLUMN weekly_usage_limit_usd REAL",
+		"ALTER TABLE api_keys ADD COLUMN five_hour_usage_limit_usd REAL",
+		"ALTER TABLE api_keys ADD COLUMN allowed_quotas TEXT",
+		"ALTER TABLE api_keys ADD COLUMN throttle_delay_ms INTEGER",
+		"ALTER TABLE api_keys ADD COLUMN max_sessions INTEGER DEFAULT 0",
+	}
+	for _, stmt := range stmts {
+		if _, err := db.ExecContext(t.Context(), stmt); err != nil {
+			t.Fatalf("exec %q: %v", stmt, err)
+		}
+	}
+}
+
+type testHTTPStatusStreamErr struct {
+	status int
+	msg    string
+}
+
+func (e testHTTPStatusStreamErr) HTTPStatus() int { return e.status }
+func (e testHTTPStatusStreamErr) Error() string   { return e.msg }
+
+func TestEnforceEndpointPolicy(t *testing.T) {
+	makeAuth := func(allowed []string) *AuthContext {
+		return &AuthContext{
+			Authenticated: true,
+			APIKey: &store.GatewayAPIKey{
+				ID:               "ak-ep",
+				AllowedEndpoints: allowed,
+				AllowedCombos:    []string{"*"},
+				ModelAccessMode:  "all",
+			},
+		}
+	}
+
+	t.Run("unrestricted key passes all paths natively", func(t *testing.T) {
+		auth := makeAuth(nil)
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", nil)
+		if rej := EnforceEndpointPolicy(req, auth); rej != nil {
+			t.Fatalf("unexpected rejection: %+v", rej)
+		}
+		if auth.DelegateFallback {
+			t.Fatal("expected DelegateFallback == false for unrestricted key")
+		}
+	})
+
+	t.Run("canonicalizes /api, /v1/v1, and alias paths", func(t *testing.T) {
+		allowedChat := []string{"chat"}
+		for _, p := range []string{
+			"/api/v1/chat/completions",
+			"/v1/v1/chat/completions",
+			"/chat/completions",
+			"/api/v1/messages",
+			"/responses",
+			"/codex",
+			"/codex/responses",
+		} {
+			auth := makeAuth(allowedChat)
+			req := httptest.NewRequest(http.MethodPost, p, nil)
+			if rej := EnforceEndpointPolicy(req, auth); rej != nil {
+				t.Fatalf("path %q unexpectedly rejected: %d %s", p, rej.StatusCode, string(rej.Body))
+			}
+			if auth.DelegateFallback {
+				t.Fatalf("path %q unexpectedly set DelegateFallback", p)
+			}
+		}
+
+		for _, p := range []string{"/api/v1/models", "/v1/v1/models", "/models"} {
+			auth := makeAuth(allowedChat)
+			req := httptest.NewRequest(http.MethodGet, p, nil)
+			rej := EnforceEndpointPolicy(req, auth)
+			if rej == nil || rej.StatusCode != http.StatusForbidden {
+				t.Fatalf("path %q expected 403 rejection, got %+v", p, rej)
+			}
+			if !strings.Contains(string(rej.Body), "permission_error") {
+				t.Fatalf("expected permission_error body for %q, got %s", p, string(rej.Body))
+			}
+		}
+
+		// Messages route gets Anthropic envelope when restricted to models only.
+		auth := makeAuth([]string{"models"})
+		reqMsg := httptest.NewRequest(http.MethodPost, "/api/v1/messages", nil)
+		rej := EnforceEndpointPolicy(reqMsg, auth)
+		if rej == nil || rej.StatusCode != http.StatusForbidden {
+			t.Fatalf("expected 403 on /api/v1/messages, got %+v", rej)
+		}
+		if !strings.Contains(string(rej.Body), `"type":"error"`) || !strings.Contains(string(rej.Body), `"type":"permission_error"`) {
+			t.Fatalf("expected Anthropic permission_error envelope, got %s", string(rej.Body))
+		}
+	})
+
+	t.Run("unknown category sets DelegateFallback on restricted key", func(t *testing.T) {
+		auth := makeAuth([]string{"chat"})
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/custom-unknown", nil)
+		if rej := EnforceEndpointPolicy(req, auth); rej != nil {
+			t.Fatalf("expected nil rejection when delegating unknown category, got %+v", rej)
+		}
+		if !auth.DelegateFallback {
+			t.Fatal("expected DelegateFallback == true for unknown endpoint category")
+		}
+	})
+}
+
+func TestChatCore_AccessScheduleAndPolicyDelegation(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	t.Run("rejects outside access_schedule before rate limit, bifrost, or upstream", func(t *testing.T) {
+		var upstreamHits, bifrostHits atomic.Int32
+		bifrostSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			bifrostHits.Add(1)
+			w.WriteHeader(http.StatusOK)
+		}))
+		defer bifrostSrv.Close()
+
+		db, _ := openGatewayTestDB(t)
+		defer db.Close()
+		addExtendedAPIKeyPolicyColumnsForTest(t, db)
+		insertNodeWithBaseURL(t, db, "node-s", "openai-compatible", "ns", "chat", "https://mock.local/v1", "conn-s", "sk-s", 1)
+
+		// Schedule strictly outside current UTC minute: pick yesterday's weekday only.
+		yesterday := int((time.Now().UTC().Weekday() + 6) % 7)
+		schedJSON := fmt.Sprintf(`{"enabled":true,"from":"00:00","until":"23:59","days":[%d],"tz":"UTC"}`, yesterday)
+
+		if _, err := db.ExecContext(t.Context(), `
+			INSERT INTO api_keys (id, name, key, key_hash, is_active, access_schedule, max_requests_per_minute, created_at)
+			VALUES ('ak-sched-out', 'SchedOut', 'sk-sched-out', ?, 1, ?, 1, '2026-01-01T00:00:00Z')
+		`, HashAPIKeySHA256("sk-sched-out"), schedJSON); err != nil {
+			t.Fatalf("insert key: %v", err)
+		}
+
+		gw := NewGateway(GatewayDeps{
+			DB:                   db,
+			Store:                store.NewGatewayStore(db),
+			DisableFallbackProxy: true,
+			OwnsRateLimiter:      true,
+			Bifrost:              NewBifrostClient(BifrostConfig{BaseURL: bifrostSrv.URL, Enabled: true, Backend: "auto"}),
+			HTTPClient: &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+				upstreamHits.Add(1)
+				return jsonHTTPResponse(200, map[string]any{"id": "ok"}), nil
+			})},
+		})
+		defer gw.Close()
+		defer gw.bifrost.client.CloseIdleConnections()
+
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", strings.NewReader(`{"model":"ns/gpt-4o","messages":[{"role":"user","content":"hi"}]}`))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer sk-sched-out")
+		rec := httptest.NewRecorder()
+		NewRouter(gw).ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusForbidden {
+			t.Fatalf("status = %d, want 403 (body: %s)", rec.Code, rec.Body.String())
+		}
+		if upstreamHits.Load() != 0 || bifrostHits.Load() != 0 {
+			t.Fatalf("expected 0 upstream/bifrost hits, got upstream=%d bifrost=%d", upstreamHits.Load(), bifrostHits.Load())
+		}
+	})
+
+	t.Run("inside access_schedule stays on native path", func(t *testing.T) {
+		db, _ := openGatewayTestDB(t)
+		defer db.Close()
+		addExtendedAPIKeyPolicyColumnsForTest(t, db)
+		insertNodeWithBaseURL(t, db, "node-sin", "openai-compatible", "nsin", "chat", "https://mock.local/v1", "conn-sin", "sk-sin", 1)
+
+		schedJSON := `{"enabled":true,"from":"00:00","until":"23:59","days":[0,1,2,3,4,5,6],"tz":"America/New_York"}`
+		if _, err := db.ExecContext(t.Context(), `
+			INSERT INTO api_keys (id, name, key, key_hash, is_active, access_schedule, created_at)
+			VALUES ('ak-sched-in', 'SchedIn', 'sk-sched-in', ?, 1, ?, '2026-01-01T00:00:00Z')
+		`, HashAPIKeySHA256("sk-sched-in"), schedJSON); err != nil {
+			t.Fatalf("insert key: %v", err)
+		}
+
+		gw := NewGateway(GatewayDeps{
+			DB:                   db,
+			Store:                store.NewGatewayStore(db),
+			DisableFallbackProxy: true,
+			OwnsRateLimiter:      true,
+			HTTPClient: &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+				return jsonHTTPResponse(200, map[string]any{
+					"id":      "cmpl-ok",
+					"object":  "chat.completion",
+					"choices": []any{map[string]any{"index": 0, "message": map[string]any{"role": "assistant", "content": "ok"}, "finish_reason": "stop"}},
+				}), nil
+			})},
+		})
+		defer gw.Close()
+
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", strings.NewReader(`{"model":"nsin/gpt-4o","messages":[{"role":"user","content":"hi"}]}`))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer sk-sched-in")
+		rec := httptest.NewRecorder()
+		NewRouter(gw).ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200 (body: %s)", rec.Code, rec.Body.String())
+		}
+	})
+
+	t.Run("delegates usage/quota/throttle/session/unmigrated policies before rateLimiter, bifrost, replay, and fails closed 501 without fallback", func(t *testing.T) {
+		cases := []struct {
+			name   string
+			model  string
+			insert string
+		}{
+			{
+				name:  "usage_limit_enabled",
+				model: "npd/gpt-4o",
+				insert: `INSERT INTO api_keys (id, name, key, key_hash, is_active, usage_limit_enabled, daily_usage_limit_usd, max_requests_per_minute, created_at)
+				         VALUES ('ak-d1', 'D1', 'sk-d1', ?, 1, 1, 5.0, 1, '2026-01-01T00:00:00Z')`,
+			},
+			{
+				name:  "allowed_quotas",
+				model: "npd/gpt-4o",
+				insert: `INSERT INTO api_keys (id, name, key, key_hash, is_active, allowed_quotas, created_at)
+				         VALUES ('ak-d2', 'D2', 'sk-d2', ?, 1, '["pool-1"]', '2026-01-01T00:00:00Z')`,
+			},
+			{
+				name:  "quota_virtual_model",
+				model: "qtSd/pool1/openai/gpt-4o",
+				insert: `INSERT INTO api_keys (id, name, key, key_hash, is_active, created_at)
+				         VALUES ('ak-d3', 'D3', 'sk-d3', ?, 1, '2026-01-01T00:00:00Z')`,
+			},
+			{
+				name:  "throttle_delay_ms",
+				model: "npd/gpt-4o",
+				insert: `INSERT INTO api_keys (id, name, key, key_hash, is_active, throttle_delay_ms, created_at)
+				         VALUES ('ak-d4', 'D4', 'sk-d4', ?, 1, 100, '2026-01-01T00:00:00Z')`,
+			},
+			{
+				name:  "max_sessions",
+				model: "npd/gpt-4o",
+				insert: `INSERT INTO api_keys (id, name, key, key_hash, is_active, max_sessions, created_at)
+				         VALUES ('ak-d5', 'D5', 'sk-d5', ?, 1, 2, '2026-01-01T00:00:00Z')`,
+			},
+			{
+				name:  "domain_budgets",
+				model: "npd/gpt-4o",
+				insert: `INSERT INTO api_keys (id, name, key, key_hash, is_active, created_at)
+				         VALUES ('ak-d6', 'D6', 'sk-d6', ?, 1, '2026-01-01T00:00:00Z');
+				         INSERT INTO domain_budgets (api_key_id, daily_limit_usd) VALUES ('ak-d6', 2.0);`,
+			},
+		}
+
+		for idx, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				rawKey := fmt.Sprintf("sk-d%d", idx+1)
+				var fallbackHits, bifrostHits, upstreamHits atomic.Int32
+				fbSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					fallbackHits.Add(1)
+					w.Header().Set("Content-Type", "application/json")
+					w.WriteHeader(http.StatusOK)
+					_, _ = w.Write([]byte(`{"delegated":true}`))
+				}))
+				defer fbSrv.Close()
+				bifrostSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					bifrostHits.Add(1)
+					w.WriteHeader(http.StatusOK)
+				}))
+				defer bifrostSrv.Close()
+
+				db, _ := openGatewayTestDB(t)
+				defer db.Close()
+				addExtendedAPIKeyPolicyColumnsForTest(t, db)
+				insertNodeWithBaseURL(t, db, "node-pd", "openai-compatible", "npd", "chat", "https://mock.local/v1", "conn-pd", "sk-pd", 1)
+
+				stmts := strings.Split(strings.TrimSpace(tc.insert), ";")
+				for i, stmt := range stmts {
+					stmt = strings.TrimSpace(stmt)
+					if stmt == "" {
+						continue
+					}
+					if i == 0 {
+						if _, err := db.ExecContext(t.Context(), stmt, HashAPIKeySHA256(rawKey)); err != nil {
+							t.Fatalf("exec %d: %v", i, err)
+						}
+					} else {
+						if _, err := db.ExecContext(t.Context(), stmt); err != nil {
+							t.Fatalf("exec %d: %v", i, err)
+						}
+					}
+				}
+
+				fbProxy := NewFallbackProxyWithBaseURL(fbSrv.URL)
+				defer fbProxy.client.CloseIdleConnections()
+
+				gw := NewGateway(GatewayDeps{
+					DB:              db,
+					Store:           store.NewGatewayStore(db),
+					FallbackProxy:   fbProxy,
+					OwnsRateLimiter: true,
+					Bifrost:         NewBifrostClient(BifrostConfig{BaseURL: bifrostSrv.URL, Enabled: true, Backend: "auto"}),
+					HTTPClient: &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+						upstreamHits.Add(1)
+						return jsonHTTPResponse(200, map[string]any{"id": "ok"}), nil
+					})},
+				})
+				defer gw.Close()
+				defer gw.bifrost.client.CloseIdleConnections()
+
+				// Pre-populate idempotency to ensure delegation happens BEFORE idempotency.Check.
+				bodyMap := map[string]any{"model": tc.model, "messages": []any{map[string]any{"role": "user", "content": "hi"}}}
+				idempKey := composeGatewayIdempotencyKey("idem-pre", rawKey, fmt.Sprintf("ak-d%d", idx+1), translator.FormatOpenAI, "", "node-pd", tc.model, bodyMap)
+				gw.idempotency.Save(idempKey, []byte(`{"cached":true}`), http.StatusOK, 5*time.Second)
+
+				payload := fmt.Sprintf(`{"model":%q,"messages":[{"role":"user","content":"hi"}]}`, tc.model)
+				req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", strings.NewReader(payload))
+				req.Header.Set("Content-Type", "application/json")
+				req.Header.Set("Authorization", "Bearer "+rawKey)
+				req.Header.Set(HeaderIdempotencyKey, "idem-pre")
+				rec := httptest.NewRecorder()
+				NewRouter(gw).ServeHTTP(rec, req)
+
+				if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"delegated":true`) {
+					t.Fatalf("expected fallback delegation 200, got code=%d body=%s", rec.Code, rec.Body.String())
+				}
+				if fallbackHits.Load() != 1 || bifrostHits.Load() != 0 || upstreamHits.Load() != 0 {
+					t.Fatalf("hits mismatch: fallback=%d bifrost=%d upstream=%d", fallbackHits.Load(), bifrostHits.Load(), upstreamHits.Load())
+				}
+
+				// Fail closed with 501 when fallback proxy is disabled.
+				gwNoFB := NewGateway(GatewayDeps{
+					DB:                   db,
+					Store:                store.NewGatewayStore(db),
+					DisableFallbackProxy: true,
+					OwnsRateLimiter:      true,
+				})
+				defer gwNoFB.Close()
+
+				req2 := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", strings.NewReader(payload))
+				req2.Header.Set("Content-Type", "application/json")
+				req2.Header.Set("Authorization", "Bearer "+rawKey)
+				rec2 := httptest.NewRecorder()
+				NewRouter(gwNoFB).ServeHTTP(rec2, req2)
+				if rec2.Code != http.StatusNotImplemented {
+					t.Fatalf("expected 501 fail-closed without fallback proxy, got %d (%s)", rec2.Code, rec2.Body.String())
+				}
+			})
+		}
+	})
+}
+
+func TestGateway_ChatAdmissionUnknownContentLength(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	setupGW := func(t *testing.T, maxInFlight int, largeBytes int64) (*Gateway, *chatAdmissionController) {
+		t.Helper()
+		db, _ := openGatewayTestDB(t)
+		t.Cleanup(func() { _ = db.Close() })
+		insertNodeWithBaseURL(t, db, "node-adm", "openai-compatible", "nadm", "chat", "https://mock.local/v1", "conn-adm", "sk-adm", 1)
+
+		gw := NewGateway(GatewayDeps{
+			DB:                   db,
+			Store:                store.NewGatewayStore(db),
+			DisableFallbackProxy: true,
+			OwnsRateLimiter:      true,
+			HTTPClient: &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+				return jsonHTTPResponse(200, map[string]any{
+					"id":      "cmpl-adm",
+					"object":  "chat.completion",
+					"choices": []any{map[string]any{"index": 0, "message": map[string]any{"role": "assistant", "content": "ok"}, "finish_reason": "stop"}},
+				}), nil
+			})},
+		})
+		t.Cleanup(func() { _ = gw.Close() })
+		ctrl := newChatAdmissionController(maxInFlight, largeBytes, 0)
+		gw.chatAdmission = ctrl
+		return gw, ctrl
+	}
+
+	t.Run("unknown-length large body sheds with 503 when slot occupied", func(t *testing.T) {
+		gw, ctrl := setupGW(t, 1, 64)
+		rel, ok := ctrl.acquireSlot(t.Context())
+		if !ok {
+			t.Fatal("expected slot acquire")
+		}
+		defer rel()
+
+		largePayload := fmt.Sprintf(`{"model":"nadm/gpt-4o","messages":[{"role":"user","content":%q}]}`, strings.Repeat("a", 128))
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", io.NopCloser(strings.NewReader(largePayload)))
+		req.Header.Set("Content-Type", "application/json")
+		req.ContentLength = -1
+		rec := httptest.NewRecorder()
+		NewRouter(gw).ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusServiceUnavailable {
+			t.Fatalf("status = %d, want 503 (body: %s)", rec.Code, rec.Body.String())
+		}
+		if rec.Header().Get("Retry-After") != "2" {
+			t.Fatalf("Retry-After = %q, want 2", rec.Header().Get("Retry-After"))
+		}
+	})
+
+	t.Run("unknown-length small body succeeds even when heavy slot is occupied", func(t *testing.T) {
+		gw, ctrl := setupGW(t, 1, 256)
+		rel, ok := ctrl.acquireSlot(t.Context())
+		if !ok {
+			t.Fatal("expected slot acquire")
+		}
+		defer rel()
+
+		smallPayload := `{"model":"nadm/gpt-4o","messages":[{"role":"user","content":"hi"}]}`
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", io.NopCloser(strings.NewReader(smallPayload)))
+		req.Header.Set("Content-Type", "application/json")
+		req.ContentLength = -1
+		rec := httptest.NewRecorder()
+		NewRouter(gw).ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200 (body: %s)", rec.Code, rec.Body.String())
+		}
+	})
+
+	t.Run("unknown-length large body releases slot on 200, 400, and 413 exits", func(t *testing.T) {
+		gw, ctrl := setupGW(t, 1, 32)
+		router := NewRouter(gw)
+
+		// 1. 200 OK exit
+		okPayload := fmt.Sprintf(`{"model":"nadm/gpt-4o","messages":[{"role":"user","content":%q}]}`, strings.Repeat("b", 64))
+		req1 := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", io.NopCloser(strings.NewReader(okPayload)))
+		req1.Header.Set("Content-Type", "application/json")
+		req1.ContentLength = -1
+		rec1 := httptest.NewRecorder()
+		router.ServeHTTP(rec1, req1)
+		if rec1.Code != http.StatusOK {
+			t.Fatalf("req1 status = %d, want 200", rec1.Code)
+		}
+
+		// 2. 400 invalid JSON exit
+		badJSON := strings.Repeat("{", 64)
+		req2 := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", io.NopCloser(strings.NewReader(badJSON)))
+		req2.Header.Set("Content-Type", "application/json")
+		req2.ContentLength = -1
+		rec2 := httptest.NewRecorder()
+		router.ServeHTTP(rec2, req2)
+		if rec2.Code != http.StatusBadRequest {
+			t.Fatalf("req2 status = %d, want 400", rec2.Code)
+		}
+
+		// 3. 413 MaxBytesReader exit after crossing largeBodyBytes
+		t.Setenv("OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES", "64")
+		tooLarge := strings.Repeat("x", 128)
+		req3 := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", io.NopCloser(strings.NewReader(tooLarge)))
+		req3.Header.Set("Content-Type", "application/json")
+		req3.ContentLength = -1
+		rec3 := httptest.NewRecorder()
+		router.ServeHTTP(rec3, req3)
+		if rec3.Code != http.StatusRequestEntityTooLarge {
+			t.Fatalf("req3 status = %d, want 413 (body: %s)", rec3.Code, rec3.Body.String())
+		}
+
+		// Slot must be free after all exits.
+		rel, ok := ctrl.acquireSlot(t.Context())
+		if !ok {
+			t.Fatal("admission slot leaked after unknown-length exits")
+		}
+		rel()
+	})
+}
+
+func TestChatCore_IdempotencyAndDedupIsolation(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	var upstreamHits atomic.Int32
+	db, _ := openGatewayTestDB(t)
+	defer db.Close()
+	insertNodeWithBaseURL(t, db, "node-iso", "openai-compatible", "niso", "chat", "https://mock.local/v1", "conn-1", "sk-1", 1)
+	if _, err := db.ExecContext(t.Context(), `
+		INSERT INTO provider_connections (id, provider, auth_type, name, priority, is_active, api_key, created_at, updated_at)
+		VALUES ('conn-2', 'node-iso', 'apikey', 'conn-2', 2, 1, 'sk-2', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')
+	`); err != nil {
+		t.Fatalf("insert conn-2: %v", err)
+	}
+
+	gw := NewGateway(GatewayDeps{
+		DB:                   db,
+		Store:                store.NewGatewayStore(db),
+		DisableFallbackProxy: true,
+		OwnsRateLimiter:      true,
+		HTTPClient: &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			n := upstreamHits.Add(1)
+			auth := r.Header.Get("Authorization")
+			return jsonHTTPResponse(200, map[string]any{
+				"id":      fmt.Sprintf("cmpl-%d", n),
+				"object":  "chat.completion",
+				"model":   "gpt-4o",
+				"choices": []any{map[string]any{"index": 0, "message": map[string]any{"role": "assistant", "content": auth}, "finish_reason": "stop"}},
+			}), nil
+		})},
+	})
+	defer gw.Close()
+	router := NewRouter(gw)
+
+	// 1. Different clientFormat must not share idempotency cache; same clientFormat replays.
+	body := `{"model":"niso/gpt-4o","temperature":0,"messages":[{"role":"user","content":"hello"}]}`
+	reqOAI := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", strings.NewReader(body))
+	reqOAI.Header.Set("Content-Type", "application/json")
+	reqOAI.Header.Set(HeaderIdempotencyKey, "idem-fmt")
+	recOAI := httptest.NewRecorder()
+	router.ServeHTTP(recOAI, reqOAI)
+	if recOAI.Code != http.StatusOK {
+		t.Fatalf("openai req status = %d: %s", recOAI.Code, recOAI.Body.String())
+	}
+
+	reqClaude := httptest.NewRequest(http.MethodPost, "/api/v1/messages", strings.NewReader(body))
+	reqClaude.Header.Set("Content-Type", "application/json")
+	reqClaude.Header.Set(HeaderIdempotencyKey, "idem-fmt")
+	recClaude := httptest.NewRecorder()
+	router.ServeHTTP(recClaude, reqClaude)
+	if recClaude.Code != http.StatusOK {
+		t.Fatalf("claude req status = %d: %s", recClaude.Code, recClaude.Body.String())
+	}
+	if recClaude.Header().Get(HeaderIdempotent) != "" {
+		t.Fatal("different clientFormat must not replay cached OpenAI idempotency response")
+	}
+	if upstreamHits.Load() != 2 {
+		t.Fatalf("upstreamHits = %d, want 2 across distinct formats", upstreamHits.Load())
+	}
+
+	// Retry same format replays from idempotency cache.
+	reqOAI2 := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", strings.NewReader(body))
+	reqOAI2.Header.Set("Content-Type", "application/json")
+	reqOAI2.Header.Set(HeaderIdempotencyKey, "idem-fmt")
+	recOAI2 := httptest.NewRecorder()
+	router.ServeHTTP(recOAI2, reqOAI2)
+	if recOAI2.Header().Get(HeaderIdempotent) != "true" {
+		t.Fatal("identical format retry should hit idempotency cache")
+	}
+	if upstreamHits.Load() != 2 {
+		t.Fatalf("upstreamHits = %d, want 2 after idempotent replay", upstreamHits.Load())
+	}
+
+	// 2. Different X-OmniRoute-Connection must not share deduplicator or idempotency cache.
+	bodyConn := `{"model":"niso/gpt-4o","temperature":0,"messages":[{"role":"user","content":"conn-check"}]}`
+	reqC1 := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", strings.NewReader(bodyConn))
+	reqC1.Header.Set("Content-Type", "application/json")
+	reqC1.Header.Set(HeaderConnection, "conn-1")
+	reqC1.Header.Set(HeaderIdempotencyKey, "idem-conn")
+	recC1 := httptest.NewRecorder()
+	router.ServeHTTP(recC1, reqC1)
+	if !strings.Contains(recC1.Body.String(), "Bearer sk-1") {
+		t.Fatalf("expected conn-1 response, got %s", recC1.Body.String())
+	}
+
+	reqC2 := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", strings.NewReader(bodyConn))
+	reqC2.Header.Set("Content-Type", "application/json")
+	reqC2.Header.Set(HeaderConnection, "conn-2")
+	reqC2.Header.Set(HeaderIdempotencyKey, "idem-conn")
+	recC2 := httptest.NewRecorder()
+	router.ServeHTTP(recC2, reqC2)
+	if !strings.Contains(recC2.Body.String(), "Bearer sk-2") {
+		t.Fatalf("expected conn-2 response instead of conn-1 replay, got %s", recC2.Body.String())
+	}
+	if recC2.Header().Get(HeaderIdempotent) != "" || recC2.Header().Get(HeaderCache) == "HIT" {
+		t.Fatalf("different X-OmniRoute-Connection must not replay idempotency or dedup cache")
+	}
+
+	// Same connection without Idempotency-Key coalesces/replays via RequestDeduplicator.
+	reqC2Dedup := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", strings.NewReader(bodyConn))
+	reqC2Dedup.Header.Set("Content-Type", "application/json")
+	reqC2Dedup.Header.Set(HeaderConnection, "conn-2")
+	recC2Dedup := httptest.NewRecorder()
+	router.ServeHTTP(recC2Dedup, reqC2Dedup)
+	if recC2Dedup.Header().Get(HeaderCache) != "HIT" || !strings.Contains(recC2Dedup.Body.String(), "Bearer sk-2") {
+		t.Fatalf("same X-OmniRoute-Connection should replay via deduplicator, got headers=%v body=%s", recC2Dedup.Header(), recC2Dedup.Body.String())
+	}
+}
+
+func TestRecordUsageAsync_HeaderNoLogRetainsMetadata(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	db, _ := openGatewayTestDB(t)
+	defer db.Close()
+	writer := store.NewGatewayUsageWriter(db, store.WithFlushSize(10), store.WithFlushInterval(50*time.Millisecond))
+	defer writer.Close()
+
+	gw := NewGateway(GatewayDeps{
+		DB:                   db,
+		Store:                store.NewGatewayStore(db),
+		UsageWriter:          writer,
+		DisableFallbackProxy: true,
+		OwnsRateLimiter:      true,
+	})
+	defer gw.Close()
+
+	attempt := &upstreamAttempt{
+		conn:   &store.GatewayProviderConnection{ID: "conn-nl", Name: "acct-nl"},
+		target: resolvedTarget{providerID: "openai", model: "gpt-4o", format: translator.FormatOpenAI},
+	}
+	usage := map[string]any{"prompt_tokens": 11, "completion_tokens": 7}
+
+	// 1. Per-request HeaderNoLog retains usage and call log metadata.
+	reqHdr := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", nil)
+	reqHdr.Header.Set(HeaderNoLog, "true")
+	reqCtxHdr := &chatRequestContext{
+		clientFormat:  translator.FormatOpenAI,
+		modelStr:      "openai/gpt-4o",
+		correlationID: "corr-nolog-hdr",
+		startTime:     time.Now(),
+		auth:          &AuthContext{APIKey: &store.GatewayAPIKey{ID: "ak-normal", Name: "Normal", NoLog: false}},
+	}
+	gw.recordUsageAsync(reqHdr, reqCtxHdr, attempt, "req-nolog-hdr", http.StatusOK, usage, 5, "")
+
+	// 2. Per-key APIKey.NoLog suppresses usage and call log.
+	reqKey := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", nil)
+	reqCtxKey := &chatRequestContext{
+		clientFormat:  translator.FormatOpenAI,
+		modelStr:      "openai/gpt-4o",
+		correlationID: "corr-nolog-key",
+		startTime:     time.Now(),
+		auth:          &AuthContext{APIKey: &store.GatewayAPIKey{ID: "ak-nolog", Name: "NoLog", NoLog: true}},
+	}
+	gw.recordUsageAsync(reqKey, reqCtxKey, attempt, "req-nolog-key", http.StatusOK, usage, 5, "")
+
+	if err := writer.Flush(t.Context()); err != nil {
+		t.Fatalf("writer.Flush: %v", err)
+	}
+
+	var usageCount, logCount int
+	if err := db.QueryRowContext(t.Context(), `SELECT COUNT(*) FROM usage_history`).Scan(&usageCount); err != nil {
+		t.Fatalf("count usage_history: %v", err)
+	}
+	if err := db.QueryRowContext(t.Context(), `SELECT COUNT(*) FROM call_logs`).Scan(&logCount); err != nil {
+		t.Fatalf("count call_logs: %v", err)
+	}
+	if usageCount != 1 || logCount != 1 {
+		t.Fatalf("counts = (usage=%d, logs=%d), want (1, 1)", usageCount, logCount)
+	}
+
+	var gotKeyID string
+	if err := db.QueryRowContext(t.Context(), `SELECT api_key_id FROM call_logs LIMIT 1`).Scan(&gotKeyID); err != nil {
+		t.Fatalf("select call_logs: %v", err)
+	}
+	if gotKeyID != "ak-normal" {
+		t.Fatalf("call_logs api_key_id = %q, want ak-normal", gotKeyID)
+	}
+}
+
+func TestStreamUpstreamAttempt_DoneTerminationAndErrorPropagation(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	t.Run("terminates stream loop on [DONE] without waiting for EOF", func(t *testing.T) {
+		pr, pw := io.Pipe()
+		defer pw.Close()
+
+		db, _ := openGatewayTestDB(t)
+		defer db.Close()
+		writer := store.NewGatewayUsageWriter(db, store.WithFlushSize(10), store.WithFlushInterval(50*time.Millisecond))
+		defer writer.Close()
+		gw := NewGateway(GatewayDeps{
+			DB:                   db,
+			Store:                store.NewGatewayStore(db),
+			UsageWriter:          writer,
+			DisableFallbackProxy: true,
+			OwnsRateLimiter:      true,
+		})
+		defer gw.Close()
+
+		released := make(chan struct{})
+		attempt := &upstreamAttempt{
+			resp: &http.Response{
+				StatusCode: http.StatusOK,
+				Header:     http.Header{"Content-Type": {"text/event-stream"}},
+				Body:       pr,
+			},
+			conn:        &store.GatewayProviderConnection{ID: "conn-done"},
+			target:      resolvedTarget{providerID: "openai", model: "gpt-4o", format: translator.FormatOpenAI},
+			releaseSlot: func() { close(released) },
+		}
+
+		doneCh := make(chan error, 1)
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", nil)
+		reqCtx := &chatRequestContext{clientFormat: translator.FormatOpenAI, startTime: time.Now(), modelStr: "openai/gpt-4o"}
+
+		go func() {
+			doneCh <- gw.streamUpstreamAttempt(rec, req, reqCtx, attempt)
+		}()
+
+		_, _ = pw.Write([]byte("data: {\"id\":\"1\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"hi\"}}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2}}\n\n"))
+		_, _ = pw.Write([]byte("data: [DONE]\n\n"))
+		// Deliberately keep pw open (do NOT close pw before streamUpstreamAttempt returns).
+
+		select {
+		case err := <-doneCh:
+			if err != nil {
+				t.Fatalf("streamUpstreamAttempt error: %v", err)
+			}
+		case <-time.After(2 * time.Second):
+			t.Fatal("streamUpstreamAttempt blocked waiting for EOF after [DONE]")
+		}
+
+		select {
+		case <-released:
+		case <-time.After(time.Second):
+			t.Fatal("expected connection permit release after [DONE]")
+		}
+
+		if err := writer.Flush(t.Context()); err != nil {
+			t.Fatalf("writer.Flush: %v", err)
+		}
+		var usageCount int
+		if err := db.QueryRowContext(t.Context(), `SELECT COUNT(*) FROM usage_history`).Scan(&usageCount); err != nil {
+			t.Fatalf("count usage_history: %v", err)
+		}
+		if usageCount != 1 {
+			t.Fatalf("usage_history count = %d, want 1", usageCount)
+		}
+	})
+
+	t.Run("propagates HTTPStatus and ErrRetainedBudgetExceeded stream errors without recording success", func(t *testing.T) {
+		translator.Register("test-http-err-src", translator.FormatOpenAI, nil, func(chunk, state map[string]any) (map[string]any, error) {
+			return nil, testHTTPStatusStreamErr{status: http.StatusTooManyRequests, msg: "upstream quota exceeded"}
+		})
+		translator.Register("test-budget-src", translator.FormatOpenAI, nil, func(chunk, state map[string]any) (map[string]any, error) {
+			return nil, helpers.ErrRetainedBudgetExceeded
+		})
+
+		cases := []struct {
+			name       string
+			srcFormat  string
+			wantSubstr string
+		}{
+			{name: "HTTPStatus error", srcFormat: "test-http-err-src", wantSubstr: "upstream quota exceeded"},
+			{name: "ErrRetainedBudgetExceeded", srcFormat: "test-budget-src", wantSubstr: helpers.RetainedBudgetExceededMessage},
+		}
+
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				db, _ := openGatewayTestDB(t)
+				defer db.Close()
+				writer := store.NewGatewayUsageWriter(db, store.WithFlushSize(10), store.WithFlushInterval(50*time.Millisecond))
+				defer writer.Close()
+				gw := NewGateway(GatewayDeps{
+					DB:                   db,
+					Store:                store.NewGatewayStore(db),
+					UsageWriter:          writer,
+					DisableFallbackProxy: true,
+					OwnsRateLimiter:      true,
+				})
+				defer gw.Close()
+
+				// Pre-set cooldown to confirm RecordProviderSuccess is NOT called on streamErr.
+				gw.cooldowns.RecordProviderCooldown("prov-err", "conn-err", nil)
+
+				streamBody := "data: {\"candidates\":[]}\n\ndata: [DONE]\n\n"
+				attempt := &upstreamAttempt{
+					resp: &http.Response{
+						StatusCode: http.StatusOK,
+						Header:     http.Header{"Content-Type": {"text/event-stream"}},
+						Body:       io.NopCloser(strings.NewReader(streamBody)),
+					},
+					conn:        &store.GatewayProviderConnection{ID: "conn-err"},
+					target:      resolvedTarget{providerID: "prov-err", model: "m-err", format: tc.srcFormat},
+					releaseSlot: func() {},
+				}
+
+				rec := httptest.NewRecorder()
+				req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", nil)
+				reqCtx := &chatRequestContext{clientFormat: translator.FormatOpenAI, startTime: time.Now(), modelStr: "prov-err/m-err"}
+
+				if err := gw.streamUpstreamAttempt(rec, req, reqCtx, attempt); err != nil {
+					t.Fatalf("unexpected error: %v", err)
+				}
+				if !strings.Contains(rec.Body.String(), tc.wantSubstr) {
+					t.Fatalf("expected SSE error frame containing %q, got %q", tc.wantSubstr, rec.Body.String())
+				}
+				if strings.Contains(rec.Body.String(), "data: [DONE]") {
+					t.Fatalf("aborted stream must not emit [DONE], got %q", rec.Body.String())
+				}
+				if !gw.cooldowns.IsProviderInCooldown("prov-err", "conn-err", nil) {
+					t.Fatal("expected cooldown NOT to be cleared by RecordProviderSuccess on aborted stream")
+				}
+				if err := writer.Flush(t.Context()); err != nil {
+					t.Fatalf("writer.Flush: %v", err)
+				}
+				var usageCount int
+				if err := db.QueryRowContext(t.Context(), `SELECT COUNT(*) FROM usage_history`).Scan(&usageCount); err != nil {
+					t.Fatalf("count usage_history: %v", err)
+				}
+				if usageCount != 0 {
+					t.Fatalf("usage_history count = %d, want 0 after aborted stream error", usageCount)
+				}
+			})
+		}
+	})
 }

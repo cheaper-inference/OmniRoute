@@ -217,6 +217,11 @@ type ComboRouter struct {
 	rrIndex int
 	// Least-used state
 	usageCounts map[string]int64
+	// Strict-random persistent deck state
+	strictRandomDeck    []string
+	lastStrictRandomKey string
+	// Last-known-good target key for LKGP routing
+	lkgpTargetKey string
 	// P2C state
 	p2cChoices []int
 }
@@ -264,8 +269,10 @@ func (r *ComboRouter) OrderTargets(strategy RoutingStrategy, targets []ComboTarg
 		rotated = append(rotated, copied[idx:]...)
 		rotated = append(rotated, copied[:idx]...)
 		return rotated
-	case StrategyRandom, StrategyStrictRandom:
+	case StrategyRandom:
 		return r.shuffleTargets(targets)
+	case StrategyStrictRandom:
+		return r.orderStrictRandom(targets)
 	case StrategyLeastUsed:
 		r.mu.Lock()
 		sorted := r.sortByUsage(targets)
@@ -288,7 +295,7 @@ func (r *ComboRouter) OrderTargets(strategy RoutingStrategy, targets []ComboTarg
 	case StrategyCacheOptimized:
 		return r.sortByCacheAffinity(targets)
 	case StrategyLKGP:
-		return r.sortByHealthAndPriority(targets)
+		return r.orderLKGP(targets)
 	case StrategyAuto:
 		return r.sortByScorePool(targets)
 	default:
@@ -296,15 +303,20 @@ func (r *ComboRouter) OrderTargets(strategy RoutingStrategy, targets []ComboTarg
 	}
 }
 
-// RecordSuccess records a successful target dispatch for least-used routing.
+func comboTargetKey(target ComboTarget) string {
+	return target.Provider + ":" + target.Model + ":" + target.ConnectionID
+}
+
+// RecordSuccess records a successful target dispatch for least-used and LKGP routing.
 func (r *ComboRouter) RecordSuccess(target ComboTarget) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.usageCounts == nil {
 		r.usageCounts = make(map[string]int64)
 	}
-	key := target.Provider + ":" + target.Model + ":" + target.ConnectionID
+	key := comboTargetKey(target)
 	r.usageCounts[key]++
+	r.lkgpTargetKey = key
 }
 
 // Route selects the next target(s) based on the configured strategy.
@@ -399,10 +411,75 @@ func (r *ComboRouter) routeRandom(ctx context.Context, body []byte, handleSingle
 	return r.tryTargets(ctx, body, handleSingle, targets)
 }
 
-// routeStrictRandom selects a random permutation once per request.
+// routeStrictRandom draws from a persistent shuffled deck so every target is
+// selected once per cycle without repeating across cycle boundaries.
 func (r *ComboRouter) routeStrictRandom(ctx context.Context, body []byte, handleSingle HandleSingleModelFunc) ([]byte, error) {
-	targets := r.shuffleTargets(r.config.Targets)
+	targets := r.orderStrictRandom(r.config.Targets)
 	return r.tryTargets(ctx, body, handleSingle, targets)
+}
+
+func (r *ComboRouter) orderStrictRandom(targets []ComboTarget) []ComboTarget {
+	if len(targets) == 0 {
+		return nil
+	}
+	if len(targets) == 1 {
+		out := slices.Clone(targets)
+		r.mu.Lock()
+		r.lastStrictRandomKey = comboTargetKey(out[0])
+		r.strictRandomDeck = nil
+		r.mu.Unlock()
+		return out
+	}
+
+	byKey := make(map[string]ComboTarget, len(targets))
+	allKeys := make([]string, 0, len(targets))
+	for _, t := range targets {
+		k := comboTargetKey(t)
+		if _, dup := byKey[k]; !dup {
+			byKey[k] = t
+			allKeys = append(allKeys, k)
+		}
+	}
+
+	r.mu.Lock()
+	deck := make([]string, 0, len(r.strictRandomDeck))
+	for _, k := range r.strictRandomDeck {
+		if _, ok := byKey[k]; ok {
+			deck = append(deck, k)
+		}
+	}
+	if len(deck) == 0 {
+		deck = slices.Clone(allKeys)
+		rand.Shuffle(len(deck), func(i, j int) {
+			deck[i], deck[j] = deck[j], deck[i]
+		})
+		if len(deck) > 1 && r.lastStrictRandomKey != "" && deck[0] == r.lastStrictRandomKey {
+			swapIdx := 1 + rand.IntN(len(deck)-1)
+			deck[0], deck[swapIdx] = deck[swapIdx], deck[0]
+		}
+	}
+	pickedKey := deck[0]
+	r.strictRandomDeck = deck[1:]
+	r.lastStrictRandomKey = pickedKey
+	r.mu.Unlock()
+
+	picked := byKey[pickedKey]
+	rest := make([]ComboTarget, 0, len(targets)-1)
+	skipped := false
+	for _, t := range targets {
+		if !skipped && comboTargetKey(t) == pickedKey {
+			skipped = true
+			continue
+		}
+		rest = append(rest, t)
+	}
+	rand.Shuffle(len(rest), func(i, j int) {
+		rest[i], rest[j] = rest[j], rest[i]
+	})
+	ordered := make([]ComboTarget, 0, len(targets))
+	ordered = append(ordered, picked)
+	ordered = append(ordered, rest...)
+	return ordered
 }
 
 // routeLeastUsed selects the least-used target.
@@ -510,11 +587,37 @@ func (r *ComboRouter) routeCacheOptimized(ctx context.Context, body []byte, hand
 	return r.tryTargets(ctx, body, handleSingle, targets)
 }
 
-// routeLKGP (Last Known Good Provider) prefers recently successful targets.
+// routeLKGP (Last Known Good Provider) prefers the most recently successful target.
 func (r *ComboRouter) routeLKGP(ctx context.Context, body []byte, handleSingle HandleSingleModelFunc) ([]byte, error) {
-	// For now, fall back to priority with health consideration
-	targets := r.sortByHealthAndPriority(r.config.Targets)
+	targets := r.orderLKGP(r.config.Targets)
 	return r.tryTargets(ctx, body, handleSingle, targets)
+}
+
+func (r *ComboRouter) orderLKGP(targets []ComboTarget) []ComboTarget {
+	ordered := r.sortByHealthAndPriority(targets)
+	if len(ordered) <= 1 {
+		return ordered
+	}
+	r.mu.Lock()
+	lkgpKey := r.lkgpTargetKey
+	r.mu.Unlock()
+	if lkgpKey == "" {
+		return ordered
+	}
+	for i, t := range ordered {
+		if comboTargetKey(t) == lkgpKey {
+			if t.CircuitBreakerState == "OPEN" {
+				return ordered
+			}
+			if i > 0 {
+				chosen := ordered[i]
+				copy(ordered[1:i+1], ordered[:i])
+				ordered[0] = chosen
+			}
+			return ordered
+		}
+	}
+	return ordered
 }
 
 // routeAuto uses scoring to select the best target.
@@ -581,6 +684,7 @@ func (r *ComboRouter) tryTargets(ctx context.Context, body []byte, handleSingle 
 		cancel()
 
 		if err == nil {
+			r.RecordSuccess(target)
 			return result, nil
 		}
 		lastErr = err

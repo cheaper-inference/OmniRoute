@@ -3,24 +3,231 @@ package response
 import (
 	"encoding/json"
 	"maps"
+	"math"
+	"regexp"
 	"strconv"
+	"strings"
 
 	"omniroute/internal/translator"
 	"omniroute/internal/translator/helpers"
 	"omniroute/internal/translator/response/shared"
 )
 
+var (
+	upstreamErrBearerRe     = regexp.MustCompile(`(?i)\b(Bearer)\s+[A-Za-z0-9._~+/=-]+`)
+	upstreamErrSkTokenRe    = regexp.MustCompile(`\bsk-[A-Za-z0-9_-]{8,}\b`)
+	upstreamErrUrlInfoRe    = regexp.MustCompile(`(https?://)([^:/@\s]+):([^@/\s]+)@`)
+	upstreamErrQueryKeyRe   = regexp.MustCompile(`(?i)([?&](?:key|api_key|token|access_token|secret)=)[^&\s]+`)
+)
+
+// UpstreamStreamError represents a structured upstream error envelope received
+// mid-stream during response translation.
+type UpstreamStreamError struct {
+	StatusCode int
+	Code       string
+	Status     string
+	Message    string
+}
+
+func (e *UpstreamStreamError) Error() string {
+	if e == nil || e.Message == "" {
+		return "Upstream failure"
+	}
+	return e.Message
+}
+
+func (e *UpstreamStreamError) HTTPStatus() int {
+	if e == nil || e.StatusCode < 400 || e.StatusCode > 599 {
+		return 502
+	}
+	return e.StatusCode
+}
+
+func sanitizeUpstreamErrorMessage(msg any) string {
+	raw := strings.TrimSpace(helpers.SanitizeErrorMessage(msg))
+	if raw == "" {
+		return "Gemini upstream failure"
+	}
+	if len(raw) > 4096 {
+		raw = raw[:4096]
+	}
+	lines := strings.Split(raw, "\n")
+	clean := make([]string, 0, len(lines))
+	for _, line := range lines {
+		trimmed := strings.TrimSpace(line)
+		if strings.HasPrefix(trimmed, "at ") ||
+			strings.HasPrefix(trimmed, "goroutine ") ||
+			strings.Contains(trimmed, ".go:") ||
+			strings.Contains(trimmed, ".ts:") ||
+			strings.Contains(trimmed, ".js:") {
+			continue
+		}
+		clean = append(clean, line)
+	}
+	cleaned := strings.TrimSpace(strings.Join(clean, "\n"))
+	cleaned = upstreamErrUrlInfoRe.ReplaceAllString(cleaned, "${1}[REDACTED]:[REDACTED]@")
+	cleaned = upstreamErrQueryKeyRe.ReplaceAllString(cleaned, "${1}[REDACTED]")
+	cleaned = upstreamErrBearerRe.ReplaceAllString(cleaned, "${1} [REDACTED]")
+	cleaned = upstreamErrSkTokenRe.ReplaceAllString(cleaned, "[REDACTED]")
+	if cleaned == "" {
+		return "Gemini upstream failure"
+	}
+	return cleaned
+}
+
+func parseGeminiUpstreamError(errMap map[string]any) *UpstreamStreamError {
+	statusCode := helpers.ResolveStreamErrorFrameStatus(errMap)
+	rpcStatus := shared.GetString(errMap, "status", "")
+	if statusCode == 502 && rpcStatus != "" {
+		switch rpcStatus {
+		case "INVALID_ARGUMENT", "FAILED_PRECONDITION", "OUT_OF_RANGE":
+			statusCode = 400
+		case "ALREADY_EXISTS", "ABORTED":
+			statusCode = 409
+		case "UNIMPLEMENTED":
+			statusCode = 501
+		}
+	}
+	code := rpcStatus
+	if code == "" {
+		if rawCode, ok := parseNonNegativeTokenCount(errMap["code"]); ok && rawCode > 0 {
+			code = strconv.Itoa(rawCode)
+		} else if statusCode == 429 {
+			code = "rate_limit_exceeded"
+		} else {
+			code = "bad_gateway"
+		}
+	}
+	return &UpstreamStreamError{
+		StatusCode: statusCode,
+		Code:       code,
+		Status:     rpcStatus,
+		Message:    sanitizeUpstreamErrorMessage(errMap["message"]),
+	}
+}
+
+func parseNonNegativeTokenCount(value any) (int, bool) {
+	switch v := value.(type) {
+	case int:
+		if v >= 0 {
+			return v, true
+		}
+	case int64:
+		if v >= 0 {
+			return int(v), true
+		}
+	case float64:
+		if !math.IsNaN(v) && !math.IsInf(v, 0) && v >= 0 {
+			return int(v), true
+		}
+	case json.Number:
+		if i, err := v.Int64(); err == nil && i >= 0 {
+			return int(i), true
+		}
+		if f, err := v.Float64(); err == nil && !math.IsNaN(f) && !math.IsInf(f, 0) && f >= 0 {
+			return int(f), true
+		}
+	case string:
+		s := strings.TrimSpace(v)
+		if s == "" {
+			return 0, false
+		}
+		if i, err := strconv.Atoi(s); err == nil && i >= 0 {
+			return i, true
+		}
+		if f, err := strconv.ParseFloat(s, 64); err == nil && !math.IsNaN(f) && !math.IsInf(f, 0) && f >= 0 {
+			return int(f), true
+		}
+	}
+	return 0, false
+}
+
 // geminiToOpenAIState holds per-request state for gemini-to-openai translation.
 type geminiToOpenAIState struct {
-	MessageID     string
-	Model         string
-	FunctionIndex int
-	HasToolCalls  bool
+	MessageID        string
+	Model            string
+	FunctionIndex    int
+	HasToolCalls     bool
+	FinishReason     string
+	HasUsage         bool
+	PromptTokens     int
+	CandidatesTokens int
+	ThoughtsTokens   int
+	TotalTokens      int
+	CachedTokens     int
 }
 
 // newGeminiToOpenAIState creates a new state for gemini-to-openai translation.
 func newGeminiToOpenAIState() *geminiToOpenAIState {
-	return &geminiToOpenAIState{}
+	return &geminiToOpenAIState{
+		PromptTokens:     -1,
+		CandidatesTokens: -1,
+		ThoughtsTokens:   -1,
+		TotalTokens:      -1,
+		CachedTokens:     -1,
+	}
+}
+
+func (s *geminiToOpenAIState) recordUsage(metadata map[string]any) {
+	if s == nil || metadata == nil {
+		return
+	}
+	s.HasUsage = true
+	if v, ok := parseNonNegativeTokenCount(metadata["promptTokenCount"]); ok {
+		s.PromptTokens = v
+	}
+	if v, ok := parseNonNegativeTokenCount(metadata["candidatesTokenCount"]); ok {
+		s.CandidatesTokens = v
+	}
+	if v, ok := parseNonNegativeTokenCount(metadata["thoughtsTokenCount"]); ok {
+		s.ThoughtsTokens = v
+	}
+	if v, ok := parseNonNegativeTokenCount(metadata["totalTokenCount"]); ok {
+		s.TotalTokens = v
+	}
+	if rawCached, hasCached := metadata["cachedContentTokenCount"]; hasCached {
+		if v, ok := parseNonNegativeTokenCount(rawCached); ok {
+			s.CachedTokens = v
+		} else {
+			s.CachedTokens = -1
+		}
+	}
+}
+
+func (s *geminiToOpenAIState) buildUsageMap() map[string]any {
+	if s == nil || !s.HasUsage {
+		return map[string]any{}
+	}
+	prompt := max(0, s.PromptTokens)
+	thoughts := max(0, s.ThoughtsTokens)
+	total := max(0, s.TotalTokens)
+	candidates := max(0, s.CandidatesTokens)
+	if s.CandidatesTokens < 0 && total > 0 {
+		candidates = max(0, total-prompt-thoughts)
+	}
+	completion := candidates + thoughts
+	outTotal := total
+	if outTotal == 0 {
+		outTotal = prompt + completion
+	}
+	usage := map[string]any{
+		"prompt_tokens":     prompt,
+		"completion_tokens": completion,
+		"total_tokens":      outTotal,
+	}
+	if thoughts > 0 {
+		usage["completion_tokens_details"] = map[string]any{
+			"reasoning_tokens": thoughts,
+		}
+	}
+	if s.CachedTokens >= 0 && s.CachedTokens <= prompt {
+		if s.CachedTokens > 0 {
+			usage["prompt_tokens_details"] = map[string]any{
+				"cached_tokens": s.CachedTokens,
+			}
+		}
+	}
+	return usage
 }
 
 // geminiToOpenAIResponse translates a Gemini response chunk to OpenAI format.
@@ -44,6 +251,9 @@ func geminiToOpenAIResponseEvents(chunk map[string]any, stateMap map[string]any)
 	if state == nil {
 		state = newGeminiToOpenAIState()
 	}
+	defer func() {
+		maps.Copy(stateMap, geminiToOpenAIStateToMap(state))
+	}()
 
 	response := chunk
 	if wrapper, ok := chunk["response"].(map[string]any); ok {
@@ -53,16 +263,97 @@ func geminiToOpenAIResponseEvents(chunk map[string]any, stateMap map[string]any)
 		return nil, nil
 	}
 
+	usageMeta, _ := response["usageMetadata"].(map[string]any)
+	if usageMeta == nil {
+		usageMeta, _ = chunk["usageMetadata"].(map[string]any)
+	}
+
 	candidate := geminiToOpenAIGetFirstCandidate(response)
 	if candidate == nil {
+		errObj, _ := response["error"].(map[string]any)
+		if errObj == nil {
+			errObj, _ = chunk["error"].(map[string]any)
+		}
+		if errObj != nil {
+			return nil, parseGeminiUpstreamError(errObj)
+		}
+
+		if usageMeta != nil {
+			state.recordUsage(usageMeta)
+		}
+
+		promptFeedback, _ := response["promptFeedback"].(map[string]any)
+		if promptFeedback == nil {
+			promptFeedback, _ = chunk["promptFeedback"].(map[string]any)
+		}
+		if promptFeedback != nil {
+			if state.FinishReason != "" {
+				return nil, nil
+			}
+			results := make([]map[string]any, 0, 2)
+			if state.MessageID == "" {
+				state.MessageID = shared.GetString(response, "responseId", "msg_"+helpers.CurrentTimestampString())
+				state.Model = shared.GetString(response, "modelVersion", "gemini")
+				state.FunctionIndex = 0
+				results = append(results, map[string]any{
+					"id":      "chatcmpl-" + state.MessageID,
+					"object":  "chat.completion.chunk",
+					"created": helpers.CurrentUnixTimestamp(),
+					"model":   state.Model,
+					"choices": []any{
+						map[string]any{
+							"index":         0,
+							"delta":         map[string]any{"role": "assistant", "content": ""},
+							"finish_reason": nil,
+						},
+					},
+				})
+			}
+			finishChunk := map[string]any{
+				"id":      "chatcmpl-" + state.MessageID,
+				"object":  "chat.completion.chunk",
+				"created": helpers.CurrentUnixTimestamp(),
+				"model":   state.Model,
+				"choices": []any{
+					map[string]any{
+						"index":         0,
+						"delta":         map[string]any{},
+						"finish_reason": "content_filter",
+					},
+				},
+			}
+			if state.HasUsage {
+				finishChunk["usage"] = state.buildUsageMap()
+			}
+			results = append(results, finishChunk)
+			state.FinishReason = "content_filter"
+			return results, nil
+		}
+
+		if usageMeta != nil && state.FinishReason != "" && state.MessageID != "" {
+			return []map[string]any{
+				{
+					"id":      "chatcmpl-" + state.MessageID,
+					"object":  "chat.completion.chunk",
+					"created": helpers.CurrentUnixTimestamp(),
+					"model":   state.Model,
+					"choices": []any{},
+					"usage":   state.buildUsageMap(),
+				},
+			}, nil
+		}
 		return nil, nil
+	}
+
+	if usageMeta != nil {
+		state.recordUsage(usageMeta)
 	}
 
 	results := []map[string]any{}
 
 	if state.MessageID == "" {
-		state.MessageID = "msg_" + helpers.CurrentTimestampString()
-		state.Model = "gemini"
+		state.MessageID = shared.GetString(response, "responseId", "msg_"+helpers.CurrentTimestampString())
+		state.Model = shared.GetString(response, "modelVersion", "gemini")
 		state.FunctionIndex = 0
 		results = append(results, map[string]any{
 			"id":      "chatcmpl-" + state.MessageID,
@@ -149,11 +440,18 @@ func geminiToOpenAIResponseEvents(chunk map[string]any, stateMap map[string]any)
 	}
 
 	if finishReason, ok := candidate["finishReason"].(string); ok && finishReason != "" {
-		usage := map[string]any{}
-		if metadata, ok := response["usageMetadata"].(map[string]any); ok {
-			usage["prompt_tokens"] = shared.NormalizeTokenCount(metadata["promptTokenCount"])
-			usage["completion_tokens"] = shared.NormalizeTokenCount(metadata["candidatesTokenCount"])
-			usage["total_tokens"] = shared.NormalizeTokenCount(metadata["totalTokenCount"])
+		if state.FinishReason != "" {
+			if usageMeta != nil {
+				results = append(results, map[string]any{
+					"id":      "chatcmpl-" + state.MessageID,
+					"object":  "chat.completion.chunk",
+					"created": helpers.CurrentUnixTimestamp(),
+					"model":   state.Model,
+					"choices": []any{},
+					"usage":   state.buildUsageMap(),
+				})
+			}
+			return results, nil
 		}
 		outFinish := "stop"
 		switch finishReason {
@@ -166,7 +464,7 @@ func geminiToOpenAIResponseEvents(chunk map[string]any, stateMap map[string]any)
 				outFinish = "length"
 			}
 		}
-		results = append(results, map[string]any{
+		finishChunk := map[string]any{
 			"id":      "chatcmpl-" + state.MessageID,
 			"object":  "chat.completion.chunk",
 			"created": helpers.CurrentUnixTimestamp(),
@@ -178,11 +476,14 @@ func geminiToOpenAIResponseEvents(chunk map[string]any, stateMap map[string]any)
 					"finish_reason": outFinish,
 				},
 			},
-			"usage": usage,
-		})
+		}
+		if state.HasUsage {
+			finishChunk["usage"] = state.buildUsageMap()
+		}
+		results = append(results, finishChunk)
+		state.FinishReason = outFinish
 	}
 
-	maps.Copy(stateMap, geminiToOpenAIStateToMap(state))
 	return results, nil
 }
 
@@ -210,6 +511,17 @@ func geminiToOpenAIStateFromMap(stateMap map[string]any) *geminiToOpenAIState {
 	if v, ok := stateMap["hasToolCalls"].(bool); ok {
 		state.HasToolCalls = v
 	}
+	if v, ok := stateMap["finishReason"].(string); ok {
+		state.FinishReason = v
+	}
+	if v, ok := stateMap["hasUsage"].(bool); ok {
+		state.HasUsage = v
+	}
+	state.PromptTokens = shared.GetInt(stateMap, "geminiPromptTokens", -1)
+	state.CandidatesTokens = shared.GetInt(stateMap, "geminiCandidatesTokens", -1)
+	state.ThoughtsTokens = shared.GetInt(stateMap, "geminiThoughtsTokens", -1)
+	state.TotalTokens = shared.GetInt(stateMap, "geminiTotalTokens", -1)
+	state.CachedTokens = shared.GetInt(stateMap, "geminiCachedTokens", -1)
 	return state
 }
 
@@ -218,10 +530,17 @@ func geminiToOpenAIStateToMap(state *geminiToOpenAIState) map[string]any {
 		return nil
 	}
 	return map[string]any{
-		"messageId":     state.MessageID,
-		"model":         state.Model,
-		"functionIndex": state.FunctionIndex,
-		"hasToolCalls":  state.HasToolCalls,
+		"messageId":              state.MessageID,
+		"model":                  state.Model,
+		"functionIndex":          state.FunctionIndex,
+		"hasToolCalls":           state.HasToolCalls,
+		"finishReason":           state.FinishReason,
+		"hasUsage":               state.HasUsage,
+		"geminiPromptTokens":     state.PromptTokens,
+		"geminiCandidatesTokens": state.CandidatesTokens,
+		"geminiThoughtsTokens":   state.ThoughtsTokens,
+		"geminiTotalTokens":      state.TotalTokens,
+		"geminiCachedTokens":     state.CachedTokens,
 	}
 }
 

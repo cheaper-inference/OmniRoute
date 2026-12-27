@@ -360,7 +360,10 @@ func FilterToOpenAIFormat(body map[string]any, opts FilterToOpenAIFormatOptions)
 			newMsg["content"] = filteredContent
 
 			if thinkingText != "" && role == "assistant" {
-				newMsg["reasoning_content"] = thinkingText
+				toolCalls, _ := newMsg["tool_calls"].([]any)
+				if len(toolCalls) == 0 || preserveReasoningContent {
+					newMsg["reasoning_content"] = thinkingText
+				}
 			}
 		}
 

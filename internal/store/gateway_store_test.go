@@ -1277,3 +1277,188 @@ func TestOpenGatewayDB_ConnectionLocalPragmasOnSecondConnection(t *testing.T) {
 		t.Fatalf("conn2 foreign_keys = %d, want 1", foreignKeys)
 	}
 }
+
+func TestGatewayStoreAPIKeys_ExtendedPolicyAndFallbackFlags(t *testing.T) {
+	t.Run("loads extended policy columns and schedule", func(t *testing.T) {
+		dir := t.TempDir()
+		db := openSnapshotGatewayDB(t, filepath.Join(dir, "storage.sqlite"))
+		defer db.Close()
+
+		ctx := t.Context()
+		alters := []string{
+			"ALTER TABLE api_keys ADD COLUMN key_hash TEXT",
+			"ALTER TABLE api_keys ADD COLUMN allowed_endpoints TEXT",
+			"ALTER TABLE api_keys ADD COLUMN access_schedule TEXT",
+			"ALTER TABLE api_keys ADD COLUMN usage_limit_enabled INTEGER DEFAULT 0",
+			"ALTER TABLE api_keys ADD COLUMN daily_usage_limit_usd REAL",
+			"ALTER TABLE api_keys ADD COLUMN weekly_usage_limit_usd REAL",
+			"ALTER TABLE api_keys ADD COLUMN five_hour_usage_limit_usd REAL",
+			"ALTER TABLE api_keys ADD COLUMN allowed_quotas TEXT",
+			"ALTER TABLE api_keys ADD COLUMN throttle_delay_ms INTEGER",
+			"ALTER TABLE api_keys ADD COLUMN max_sessions INTEGER DEFAULT 0",
+		}
+		for _, stmt := range alters {
+			if _, err := db.ExecContext(ctx, stmt); err != nil {
+				t.Fatalf("exec %q: %v", stmt, err)
+			}
+		}
+
+		sum := sha256.Sum256([]byte("sk-policy-ext"))
+		hashHex := hex.EncodeToString(sum[:])
+
+		_, err := db.ExecContext(ctx, `
+			INSERT INTO api_keys (
+				id, name, key, key_hash, allowed_endpoints, access_schedule,
+				usage_limit_enabled, daily_usage_limit_usd, weekly_usage_limit_usd, five_hour_usage_limit_usd,
+				allowed_quotas, throttle_delay_ms, max_sessions, created_at
+			) VALUES (
+				'ak-ext', 'Extended Policy', 'sk-prefix', ?, '["chat","models"]',
+				'{"enabled":true,"from":"09:00","until":"17:00","days":[1,2,3,4,5],"tz":"America/New_York"}',
+				1, 12.5, 50.0, 3.25, '["pool-a"]', 250, 4, '2026-01-01T00:00:00Z'
+			)
+		`, hashHex)
+		if err != nil {
+			t.Fatalf("insert api_key: %v", err)
+		}
+
+		gs := NewGatewayStore(db)
+		ak, err := gs.GetGatewayAPIKeyByHashOrRaw(ctx, hashHex, "sk-policy-ext")
+		if err != nil {
+			t.Fatalf("GetGatewayAPIKeyByHashOrRaw(): %v", err)
+		}
+		if ak == nil {
+			t.Fatal("expected non-nil GatewayAPIKey")
+		}
+		if diff := cmp.Diff([]string{"chat", "models"}, ak.AllowedEndpoints); diff != "" {
+			t.Errorf("AllowedEndpoints mismatch (-want +got):\n%s", diff)
+		}
+		wantSched := &GatewayAccessSchedule{
+			Enabled: true,
+			From:    "09:00",
+			Until:   "17:00",
+			Days:    []int{1, 2, 3, 4, 5},
+			TZ:      "America/New_York",
+		}
+		if diff := cmp.Diff(wantSched, ak.AccessSchedule); diff != "" {
+			t.Errorf("AccessSchedule mismatch (-want +got):\n%s", diff)
+		}
+		if !ak.UsageLimitEnabled {
+			t.Error("expected UsageLimitEnabled == true")
+		}
+		if ak.DailyUsageLimitUSD == nil || *ak.DailyUsageLimitUSD != 12.5 ||
+			ak.WeeklyUsageLimitUSD == nil || *ak.WeeklyUsageLimitUSD != 50.0 ||
+			ak.FiveHourUsageLimitUSD == nil || *ak.FiveHourUsageLimitUSD != 3.25 {
+			t.Errorf("unexpected usage limits: daily=%v weekly=%v 5h=%v", ak.DailyUsageLimitUSD, ak.WeeklyUsageLimitUSD, ak.FiveHourUsageLimitUSD)
+		}
+		if diff := cmp.Diff([]string{"pool-a"}, ak.AllowedQuotas); diff != "" {
+			t.Errorf("AllowedQuotas mismatch (-want +got):\n%s", diff)
+		}
+		if ak.ThrottleDelayMs == nil || *ak.ThrottleDelayMs != 250 {
+			t.Errorf("ThrottleDelayMs = %v, want 250", ak.ThrottleDelayMs)
+		}
+		if ak.MaxSessions == nil || *ak.MaxSessions != 4 {
+			t.Errorf("MaxSessions = %v, want 4", ak.MaxSessions)
+		}
+		if ak.HasUnmigratedSpendOrQuotaPolicy {
+			t.Error("expected HasUnmigratedSpendOrQuotaPolicy == false when policy tables have no rows")
+		}
+	})
+
+	t.Run("detects unmigrated spend or quota policy across tables", func(t *testing.T) {
+		cases := []struct {
+			name  string
+			setup string
+		}{
+			{
+				name:  "domain_budgets",
+				setup: `INSERT INTO domain_budgets (api_key_id, daily_limit_usd) VALUES ('ak-p', 10.0)`,
+			},
+			{
+				name: "api_key_quota_limits",
+				setup: `
+					CREATE TABLE api_key_quota_limits (api_key_id TEXT PRIMARY KEY, tpm_limit INTEGER, rpm_limit INTEGER, monthly_amount_usd REAL);
+					INSERT INTO api_key_quota_limits (api_key_id, rpm_limit) VALUES ('ak-p', 30);
+				`,
+			},
+			{
+				name: "api_key_token_limits",
+				setup: `
+					CREATE TABLE api_key_token_limits (id TEXT PRIMARY KEY, api_key_id TEXT NOT NULL, enabled INTEGER DEFAULT 1);
+					INSERT INTO api_key_token_limits (id, api_key_id, enabled) VALUES ('tl-1', 'ak-p', 1);
+				`,
+			},
+			{
+				name: "team_api_keys",
+				setup: `
+					CREATE TABLE team_api_keys (team_id TEXT NOT NULL, api_key_id TEXT NOT NULL);
+					INSERT INTO team_api_keys (team_id, api_key_id) VALUES ('team-1', 'ak-p');
+				`,
+			},
+			{
+				name: "budget_rules_key",
+				setup: `
+					CREATE TABLE budget_rules (id TEXT PRIMARY KEY, scope_type TEXT NOT NULL, scope_id TEXT NOT NULL);
+					INSERT INTO budget_rules (id, scope_type, scope_id) VALUES ('br-1', 'key', 'ak-p');
+				`,
+			},
+			{
+				name: "budget_rules_group",
+				setup: `
+					CREATE TABLE key_groups (id TEXT PRIMARY KEY, is_active INTEGER DEFAULT 1);
+					CREATE TABLE key_group_members (key_id TEXT NOT NULL, group_id TEXT NOT NULL);
+					CREATE TABLE budget_rules (id TEXT PRIMARY KEY, scope_type TEXT NOT NULL, scope_id TEXT NOT NULL);
+					INSERT INTO key_groups (id, is_active) VALUES ('grp-1', 1);
+					INSERT INTO key_group_members (key_id, group_id) VALUES ('ak-p', 'grp-1');
+					INSERT INTO budget_rules (id, scope_type, scope_id) VALUES ('br-2', 'group', 'grp-1');
+				`,
+			},
+		}
+
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				dir := t.TempDir()
+				db := openSnapshotGatewayDB(t, filepath.Join(dir, "storage.sqlite"))
+				defer db.Close()
+
+				ctx := t.Context()
+				if _, err := db.ExecContext(ctx, `INSERT INTO api_keys (id, name, key, created_at) VALUES ('ak-p', 'Policy Key', 'sk-p', '2026-01-01T00:00:00Z')`); err != nil {
+					t.Fatalf("insert api_key: %v", err)
+				}
+				if _, err := db.ExecContext(ctx, tc.setup); err != nil {
+					t.Fatalf("setup %s: %v", tc.name, err)
+				}
+				gs := NewGatewayStore(db)
+				ak, err := gs.GetGatewayAPIKeyByHashOrRaw(ctx, "", "sk-p")
+				if err != nil {
+					t.Fatalf("GetGatewayAPIKeyByHashOrRaw(): %v", err)
+				}
+				if ak == nil || !ak.HasUnmigratedSpendOrQuotaPolicy {
+					t.Fatalf("expected HasUnmigratedSpendOrQuotaPolicy == true for %s, got %+v", tc.name, ak)
+				}
+			})
+		}
+	})
+}
+
+func TestGatewayStoreSettings_ModelsCatalogPrefixMode(t *testing.T) {
+	dir := t.TempDir()
+	db := openSnapshotGatewayDB(t, filepath.Join(dir, "storage.sqlite"))
+	defer db.Close()
+
+	ctx := t.Context()
+	if _, err := db.ExecContext(ctx, `
+		INSERT INTO key_value (namespace, key, value)
+		VALUES ('feature_flags', 'MODELS_CATALOG_PREFIX_MODE', '"alias"')
+	`); err != nil {
+		t.Fatalf("insert feature_flags: %v", err)
+	}
+
+	gs := NewGatewayStore(db)
+	settings, err := gs.GetGatewaySettings(ctx)
+	if err != nil {
+		t.Fatalf("GetGatewaySettings(): %v", err)
+	}
+	if settings.ModelsCatalogPrefixMode != "alias" {
+		t.Fatalf("ModelsCatalogPrefixMode = %q, want alias", settings.ModelsCatalogPrefixMode)
+	}
+}

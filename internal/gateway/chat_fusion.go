@@ -247,8 +247,14 @@ func (g *Gateway) newFusionSingleModelFunc(
 		if uErr := json.Unmarshal(rawResp, &parsedResp); uErr != nil || parsedResp == nil {
 			return nil, errors.New("invalid upstream JSON response")
 		}
+
+		// Extract upstream provider usage before format translation so provider-native
+		// counters (such as Claude cache_read/cache_creation tokens) are preserved.
+		execUsage := g.usageExtractor.ExtractUsageFromResponse(parsedResp, attempt.target.providerID)
+
+		clientResp := parsedResp
 		if attempt.target.format != reqCtx.clientFormat {
-			parsedResp = translateNonStreamResponseWithToolMap(parsedResp, attempt.target.format, reqCtx.clientFormat, attempt.target.model, attempt.toolNameMap)
+			clientResp = translateNonStreamResponseWithToolMap(parsedResp, attempt.target.format, reqCtx.clientFormat, attempt.target.model, attempt.toolNameMap)
 		}
 
 		g.cooldowns.RecordProviderSuccess(attempt.target.providerID, attempt.conn.ID)
@@ -256,14 +262,13 @@ func (g *Gateway) newFusionSingleModelFunc(
 
 		// Persist usage for every panel and judge execution here (outer dispatch
 		// skips duplicate accounting) so no billed execution is dropped.
-		execUsage := g.usageExtractor.ExtractUsageFromResponse(parsedResp, attempt.target.providerID)
 		g.recordUsageAsync(subReq, reqCtx, attempt, newCorrelationID(), http.StatusOK, execUsage, 0, "")
 
 		attemptMu.Lock()
 		*lastAttempt = &upstreamAttempt{target: attempt.target, conn: attempt.conn}
 		attemptMu.Unlock()
 
-		return json.Marshal(parsedResp)
+		return json.Marshal(clientResp)
 	}
 }
 

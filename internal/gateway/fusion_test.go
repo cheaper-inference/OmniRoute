@@ -4,6 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"sync"
@@ -12,6 +15,9 @@ import (
 	"time"
 
 	"go.uber.org/goleak"
+
+	"omniroute/internal/store"
+	"omniroute/internal/translator"
 )
 
 func TestFusionHandler_BasicPanel(t *testing.T) {
@@ -701,3 +707,103 @@ type mockFusionLogger struct{}
 func (mockFusionLogger) Info(category, message string, fields map[string]any)  {}
 func (mockFusionLogger) Warn(category, message string, fields map[string]any)  {}
 func (mockFusionLogger) Error(category, message string, fields map[string]any) {}
+
+func TestFusionSingleModelFunc_PreservesClaudeCacheUsageBeforeTranslation(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	db, _ := openGatewayTestDB(t)
+	defer db.Close()
+	writer := store.NewGatewayUsageWriter(db, store.WithFlushSize(10), store.WithFlushInterval(50*time.Millisecond))
+	defer writer.Close()
+
+	gw := NewGateway(GatewayDeps{
+		DB:                   db,
+		Store:                store.NewGatewayStore(db),
+		UsageWriter:          writer,
+		DisableFallbackProxy: true,
+		OwnsRateLimiter:      true,
+		HTTPClient: &http.Client{
+			Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+				claudeResp := map[string]any{
+					"id":          "msg_fusion_1",
+					"type":        "message",
+					"role":        "assistant",
+					"model":       "claude-sonnet-4",
+					"stop_reason": "end_turn",
+					"content": []any{
+						map[string]any{"type": "text", "text": "hello from claude"},
+					},
+					"usage": map[string]any{
+						"input_tokens":                100,
+						"output_tokens":               25,
+						"cache_read_input_tokens":     60,
+						"cache_creation_input_tokens": 15,
+					},
+				}
+				b, _ := json.Marshal(claudeResp)
+				return &http.Response{
+					StatusCode: http.StatusOK,
+					Header:     http.Header{"Content-Type": {"application/json"}},
+					Body:       io.NopCloser(strings.NewReader(string(b))),
+				}, nil
+			}),
+		},
+	})
+	defer gw.Close()
+
+	insertNodeWithBaseURL(t, db, "node-claude-f", "claude-compatible", "ncf", "chat", "https://claude.local/v1", "conn-cf", "sk-cf", 1)
+
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", strings.NewReader(`{"model":"fusion-combo","messages":[{"role":"user","content":"hi"}]}`))
+	reqCtx := &chatRequestContext{
+		clientFormat:  translator.FormatOpenAI,
+		endpointSub:   "chat/completions",
+		correlationID: "corr-fusion-cache",
+		body:          map[string]any{"messages": []any{map[string]any{"role": "user", "content": "hi"}}},
+		startTime:     time.Now(),
+	}
+	rt := resolvedTarget{
+		providerID: "node-claude-f",
+		model:      "claude-sonnet-4",
+		format:     translator.FormatClaude,
+		execName:   "anthropic",
+		node: &store.GatewayProviderNode{
+			ID:      "node-claude-f",
+			Type:    "claude-compatible",
+			Prefix:  "ncf",
+			APIType: "chat",
+			BaseURL: "https://claude.local/v1",
+		},
+	}
+	targetByKey := map[string]resolvedTarget{"k1": rt}
+	var attemptMu sync.Mutex
+	var lastAttempt *upstreamAttempt
+
+	fn := gw.newFusionSingleModelFunc(req, reqCtx, nil, targetByKey, &attemptMu, &lastAttempt)
+	outBytes, err := fn(t.Context(), &ComboTarget{Provider: "node-claude-f", Model: "claude-sonnet-4", ExecutionKey: "k1"}, []byte(`{"messages":[{"role":"user","content":"hi"}]}`))
+	if err != nil {
+		t.Fatalf("newFusionSingleModelFunc failed: %v", err)
+	}
+
+	var clientObj map[string]any
+	if err := json.Unmarshal(outBytes, &clientObj); err != nil {
+		t.Fatalf("unmarshal client response: %v", err)
+	}
+	if clientObj["object"] != "chat.completion" {
+		t.Fatalf("expected OpenAI translated response for client, got %v", clientObj)
+	}
+
+	if err := writer.Flush(t.Context()); err != nil {
+		t.Fatalf("writer.Flush: %v", err)
+	}
+
+	var tokensIn, tokensOut, cacheRead, cacheCreate int64
+	if err := db.QueryRowContext(t.Context(), `
+		SELECT tokens_input, tokens_output, tokens_cache_read, tokens_cache_creation
+		FROM usage_history LIMIT 1
+	`).Scan(&tokensIn, &tokensOut, &cacheRead, &cacheCreate); err != nil {
+		t.Fatalf("query usage_history: %v", err)
+	}
+	if tokensIn != 175 || tokensOut != 25 || cacheRead != 60 || cacheCreate != 15 {
+		t.Fatalf("persisted fusion usage = (in=%d, out=%d, cr=%d, cc=%d), want (175, 25, 60, 15)", tokensIn, tokensOut, cacheRead, cacheCreate)
+	}
+}

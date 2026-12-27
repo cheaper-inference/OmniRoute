@@ -356,7 +356,13 @@ func explicitClaudeThinkingConfig(thinking map[string]any, model string) claudeT
 }
 
 func effortClaudeThinkingConfig(requestedEffort, model string) claudeThinkingConfig {
-	effort := supportedClaudeEffort(requestedEffort, model)
+	normalizedEffort := strings.ToLower(strings.TrimSpace(requestedEffort))
+	if normalizedEffort == "none" || normalizedEffort == "off" {
+		return claudeThinkingConfig{
+			thinking: map[string]any{"type": "disabled"},
+		}
+	}
+	effort := supportedClaudeEffort(normalizedEffort, model)
 	if isClaudeAdaptiveThinkingOnly(model) {
 		if claudeAdaptiveEffortLevels[effort] {
 			return claudeThinkingConfig{
@@ -391,7 +397,7 @@ func claudeThinkingFromOpenAIRequest(body map[string]any, model string) claudeTh
 		return explicitClaudeThinkingConfig(thinking, model)
 	}
 	if re, ok := body["reasoning_effort"]; ok && re != nil {
-		effort := strings.ToLower(fmt.Sprint(re))
+		effort := strings.ToLower(strings.TrimSpace(fmt.Sprint(re)))
 		if effort != "" {
 			return effortClaudeThinkingConfig(effort, model)
 		}
