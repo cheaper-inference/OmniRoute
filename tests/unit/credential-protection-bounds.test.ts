@@ -11,7 +11,10 @@ import {
   CredentialScanBudget,
   scheduleCredentialScan,
 } from "../../open-sse/utils/credentialScanScheduler.ts";
-import { CredentialDetections } from "../../open-sse/utils/credentialTextScanner.ts";
+import {
+  CredentialDetections,
+  findCredentialSpans,
+} from "../../open-sse/utils/credentialTextScanner.ts";
 import { CREDENTIAL_PATTERNS } from "../../open-sse/utils/credentialPatterns.ts";
 
 const options = { signal: null, carrier: "tool-data" } as const;
@@ -75,6 +78,59 @@ for (const resource of ["work", "allocation", "deadline"] as const) {
     });
   });
 }
+
+test("plain text is charged without checking each character in every scan", () => {
+  const text = "useful nonsecret context ".repeat(4096);
+  const budget = new CredentialScanBudget();
+  budget.text(text.length);
+  let calls = 0;
+  let charged = 0;
+  const step = budget.step.bind(budget);
+  budget.step = (units = 1) => {
+    calls++;
+    charged += units;
+    return step(units);
+  };
+  const cursor = findCredentialSpans(text, budget);
+  let result = cursor.next();
+  let yields = 0;
+  while (!result.done) {
+    yields++;
+    result = cursor.next();
+  }
+  assert.deepEqual(result.value, []);
+  // Both the assignment and signature passes must charge for the full input.
+  assert.ok(charged >= 2 * text.length);
+  assert.ok(yields >= 2 * Math.floor(text.length / 4096) - 1);
+  // The assignment pass may still visit every character, but the signature pass can skip prose.
+  assert.ok(calls < text.length * 1.1, `${calls} work checks for ${text.length} characters`);
+});
+
+test("labels, header separators and provider prefixes may cross a prose block", async () => {
+  const prose = "ordinary context ".repeat(300).slice(0, 4093);
+  const value = "a".repeat(28);
+  const token = "sk-proj-" + value;
+  for (const [prefix, replacement] of [
+    ["myPassword'" + " ".repeat(8200) + ": ", "[REDACTED:secret]"],
+    ["AUTHORIZATION" + " ".repeat(8200) + ": Bearer ", "[REDACTED:auth_header]"],
+  ]) {
+    const input = prose + prefix + value;
+    assert.equal(
+      (await protectCredentialContent(input, options)).value,
+      prose + prefix + replacement
+    );
+  }
+  // A PEM prefix can contain the last space in the block. It must be seen in full.
+  const lead = prose.slice(0, 4082);
+  const pem = "-----BEGIN " + "RSA PRIVATE KEY-----\nabc\n-----END " + "RSA PRIVATE KEY-----";
+  assert.equal(
+    (await protectCredentialContent(lead + pem, options)).value,
+    lead + "[REDACTED:private_key]"
+  );
+  const input = prose + token + " end " + token;
+  const expected = prose + "[REDACTED:openai] end [REDACTED:openai]";
+  assert.equal((await protectCredentialContent(input, options)).value, expected);
+});
 
 test("detector dispatch budget accepts its ceiling and rejects the next dispatch", () => {
   const budget = new CredentialScanBudget();
@@ -562,9 +618,15 @@ test("a scan is billed CPU time, not wall time it was preempted for", async (t) 
   const input = `password="${sample}"\n`.repeat(500);
   const result = await protectCredentialContent(input, { ...options, carrier: "text" });
   assert.equal(result.modified, true);
+  assert.ok(typeof result.value === "string");
   assert.ok(result.value.includes("[REDACTED:"), "scan still redacted");
   assert.ok(!result.value.includes(sample), "no key left in clear");
 });
+
+function* scanSlices(count: number) {
+  for (let i = 0; i < count; i++) yield;
+  return { value: "finished", modified: false, detections: [], countsSaturated: false };
+}
 
 test("each pump slice is charged what it ran, not zero", async (t) => {
   // A pump that forgets to charge would run every slice without ever tripping the CPU ceiling.
@@ -580,14 +642,10 @@ test("each pump slice is charged what it ran, not zero", async (t) => {
     extraMs += 5;
     return realNow() + extraMs;
   });
-  function* cursor(): Generator<void, string, void> {
-    for (let i = 0; i < 2_000; i++) yield;
-    return "finished";
-  }
   const budget = new CredentialScanBudget();
   budget.text(1000);
   await assert.rejects(
-    () => scheduleCredentialScan(cursor(), null, budget),
+    () => scheduleCredentialScan(scanSlices(2_000), null, budget),
     (error: unknown) => isCredentialProtectionFailure(error)
   );
 });
@@ -628,14 +686,10 @@ test("each slice is billed its full charge, not a fraction", async (t) => {
     extraMs += 1;
     return realNow() + extraMs;
   });
-  function* cursor(): Generator<void, string, void> {
-    for (let i = 0; i < 7_000; i++) yield;
-    return "finished";
-  }
   const budget = new CredentialScanBudget();
   budget.text(1000);
   await assert.rejects(
-    () => scheduleCredentialScan(cursor(), null, budget),
+    () => scheduleCredentialScan(scanSlices(7_000), null, budget),
     (error: unknown) => isCredentialProtectionFailure(error)
   );
 });
