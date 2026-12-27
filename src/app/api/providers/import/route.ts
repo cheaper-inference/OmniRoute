@@ -34,6 +34,7 @@ import { getProxyForLevel } from "@/lib/db/settings";
 import { resolveProxyForProvider } from "@/lib/db/proxies";
 import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
 import { rejectRetiredCommonChatGptWebProvider } from "@/lib/providers/chatgptWebRetirementResponse";
+import { supportsAtomicProviderCreation } from "@/lib/db/providers";
 
 type ImportEntry = {
   provider: string;
@@ -86,7 +87,7 @@ function isKnownImportProvider(provider: string): boolean {
 // Infomaniak has no fixed host (the product id lives in the Base URL path) and sends the key as a
 // Bearer token, so an import needs an https Base URL even when key validation is skipped.
 function infomaniakImportError(entry: ImportEntry, data: Record<string, unknown> | undefined) {
-  // The catalog also accepts the alias (imk); the connection keeps the id it was imported under.
+  // Apply the same Base URL requirement to canonical ids and aliases.
   if (resolveProviderId(entry.provider) !== "infomaniak") return null;
   const baseUrl = typeof data?.baseUrl === "string" ? data.baseUrl.trim() : "";
   return baseUrl && isHttpsBaseUrl(baseUrl) ? null : INFOMANIAK_HTTPS_REQUIRED_MESSAGE;
@@ -95,7 +96,8 @@ function infomaniakImportError(entry: ImportEntry, data: Record<string, unknown>
 async function importOneEntry(
   entry: ImportEntry,
   validateKeys: boolean,
-  allowLocalSpawn: boolean
+  allowLocalSpawn: boolean,
+  createIfProviderAbsent: boolean
 ): Promise<{ created: Record<string, unknown> } | { error: string }> {
   // Reject unknown providers per-row, preserving the partial-failure contract of /bulk.
   if (!isKnownImportProvider(entry.provider)) {
@@ -142,8 +144,9 @@ async function importOneEntry(
     globalPriority: null,
     defaultModel: null,
     providerSpecificData,
-    isActive: true,
+    isActive: !createIfProviderAbsent,
     testStatus,
+    createIfProviderAbsent,
   });
 
   const safe: Record<string, unknown> = { ...newConnection };
@@ -208,6 +211,16 @@ async function syncToCloudIfEnabled() {
   }
 }
 
+export async function GET(request: Request) {
+  const authError = await requireManagementAuth(request, { alwaysRequireAuth: true });
+  if (authError) return authError;
+  return NextResponse.json({
+    version: 1,
+    atomicCreateIfProviderAbsent: supportsAtomicProviderCreation(),
+    validation: false,
+  });
+}
+
 // POST /api/providers/import — create multiple provider connections from a parsed
 // CSV/JSON file, where each row/entry may target a DIFFERENT provider (#6836).
 // Partial-failure semantics identical to /api/providers/bulk: every entry succeeds or
@@ -230,15 +243,27 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: validation.error }, { status: 400 });
   }
 
-  const { entries, validateKeys } = validation.data;
+  const { entries, validateKeys, createIfProviderAbsent = false } = validation.data;
   for (const entry of entries) {
     const retirementResponse = rejectRetiredCommonChatGptWebProvider(entry.provider);
     if (retirementResponse) return retirementResponse;
   }
-  const resolvedEntries = await resolveImportNameCollisions(entries);
+  const canonicalEntries = entries.map((entry) => ({
+    ...entry,
+    provider: createIfProviderAbsent ? resolveProviderId(entry.provider) : entry.provider,
+  }));
+  const resolvedEntries = createIfProviderAbsent
+    ? canonicalEntries
+    : await resolveImportNameCollisions(canonicalEntries);
 
   const created: Array<Record<string, unknown>> = [];
-  const errors: Array<{ index: number; name: string; provider: string; message: string }> = [];
+  const errors: Array<{
+    index: number;
+    name: string;
+    provider: string;
+    message: string;
+    code?: string;
+  }> = [];
 
   for (let i = 0; i < resolvedEntries.length; i++) {
     const entry = resolvedEntries[i];
@@ -247,7 +272,8 @@ export async function POST(request: Request) {
         entry,
         !!validateKeys,
         // S-01 (#15159, #15766 shape): devin CLI-spawn fallback is loopback/LAN-only.
-        getRequestPeerLocality(request) !== "remote"
+        getRequestPeerLocality(request) !== "remote",
+        createIfProviderAbsent
       );
       if ("error" in result) {
         errors.push({
@@ -279,11 +305,17 @@ export async function POST(request: Request) {
         name: entry.name,
         provider: entry.provider,
         message: sanitizeErrorMessage(err) || "Failed to create connection",
+        ...(err &&
+        typeof err === "object" &&
+        "code" in err &&
+        err.code === "PROVIDER_ALREADY_EXISTS"
+          ? { code: "PROVIDER_ALREADY_EXISTS" }
+          : {}),
       });
     }
   }
 
-  if (created.length > 0) {
+  if (created.length > 0 && !createIfProviderAbsent) {
     await syncToCloudIfEnabled();
   }
 

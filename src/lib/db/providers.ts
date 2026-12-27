@@ -72,7 +72,7 @@ import {
   isMatchingOauthIdentity,
   isWebCookieProviderId,
 } from "./webSessionDedup";
-import { LOCAL_PROVIDERS } from "@/shared/constants/providers";
+import { LOCAL_PROVIDERS, resolveProviderId } from "@/shared/constants/providers";
 import { pickCodexConnectionForUser } from "@/lib/oauth/utils/codexConnectionSelection";
 import { isMicrosoftDesignerWebRetiredProviderId } from "@/shared/constants/designerWebRetirement";
 import { reconcileCodexUsageHistory } from "./providers/usageIdentityReconciliation";
@@ -180,6 +180,7 @@ interface StatementLike<TRow = unknown> {
 interface DbLike {
   prepare: <TRow = unknown>(sql: string) => StatementLike<TRow>;
   transaction: <T>(fn: () => T) => () => T;
+  immediate: (fn: () => void) => void;
 }
 
 // Real column set for provider_connections (must match the CREATE TABLE in
@@ -552,7 +553,29 @@ function findExistingCookieConnection(
   return null;
 }
 
+/** sql.js keeps private process images and cannot serialize competing file writers. */
+export function supportsAtomicProviderCreation(): boolean {
+  const { driver } = getDbInstance();
+  return driver === "better-sqlite3" || driver === "node:sqlite" || driver === "bun:sqlite";
+}
+
 export async function createProviderConnection(data: JsonRecord) {
+  const { createIfProviderAbsent, ...connectionData } = data;
+  if (createIfProviderAbsent !== undefined && typeof createIfProviderAbsent !== "boolean") {
+    throw new Error("createIfProviderAbsent must be a boolean");
+  }
+  data = connectionData;
+  if (createIfProviderAbsent) {
+    if (!supportsAtomicProviderCreation()) {
+      throw Object.assign(
+        new Error("Atomic provider creation is unsupported by this database driver"),
+        {
+          code: "ATOMIC_PROVIDER_CREATION_UNSUPPORTED",
+        }
+      );
+    }
+    data = { ...data, provider: resolveProviderId(String(data.provider)) };
+  }
   // Omission must remain omission through the existing-row merge (including
   // internal callers that supply an optional property with value undefined).
   if (data.proxyEnabled === undefined) {
@@ -577,7 +600,10 @@ export async function createProviderConnection(data: JsonRecord) {
   const workspaceId = toStringOrNull(providerSpecificData.workspaceId);
   const chatgptUserId = toStringOrNull(providerSpecificData.chatgptUserId);
 
-  if (data.authType === "oauth" && data.provider === "chatgpt") {
+  if (createIfProviderAbsent) {
+    // This mode never enters any identity deduplication or upsert path.
+    data = { ...data, isActive: false, testStatus: "unknown" };
+  } else if (data.authType === "oauth" && data.provider === "chatgpt") {
     existing = findChatGptConnectionByRegistration(providerSpecificData);
   } else if (data.authType === "oauth" && data.provider === "copilot-m365-web") {
     const candidates = db
@@ -909,11 +935,29 @@ export async function createProviderConnection(data: JsonRecord) {
   }
 
   const providerId = toStringOrNull(data.provider);
-  // One transaction: a failed renumber must not leave a half-renumbered pool behind the new row.
-  db.transaction(() => {
-    _insertConnectionRow(db, encryptConnectionFields({ ...connection }));
-    if (providerId) reorderConnections(db, providerId);
-  })();
+  if (createIfProviderAbsent) {
+    // Acquire SQLite's write lock BEFORE reading, including across DB connections.
+    // The absence check and insert are synchronous in the same transaction.
+    db.immediate(() => {
+      // Legacy imports may have stored aliases. Compare canonical identities without
+      // decrypting, updating, or reordering any existing connection.
+      const storedProviders = db
+        .prepare<{ provider: string }>("SELECT DISTINCT provider FROM provider_connections")
+        .all();
+      if (storedProviders.some((row) => resolveProviderId(row.provider) === providerId)) {
+        throw Object.assign(new Error("A connection for this provider already exists"), {
+          code: "PROVIDER_ALREADY_EXISTS",
+        });
+      }
+      _insertConnectionRow(db, encryptConnectionFields({ ...connection }));
+    });
+  } else {
+    // One transaction: a failed renumber must not leave a half-renumbered pool behind the new row.
+    db.transaction(() => {
+      _insertConnectionRow(db, encryptConnectionFields({ ...connection }));
+      if (providerId) reorderConnections(db, providerId);
+    })();
+  }
   backupDbFile("pre-write");
   invalidateDbCache("connections"); // Bust connections read cache
 

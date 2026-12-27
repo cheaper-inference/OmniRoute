@@ -20,6 +20,18 @@ import {
 } from "@/shared/providers/webSessionCredentials";
 import { rejectRetiredCommonChatGptWebProvider } from "@/lib/providers/chatgptWebRetirementResponse";
 import { normalizeChatGptWebStorageState } from "@omniroute/open-sse/utils/chatgptWebExecutorAdapter.ts";
+import { resolveProviderId } from "@/shared/constants/providers";
+import { supportsAtomicProviderCreation } from "@/lib/db/providers";
+
+export async function GET(request: Request) {
+  const authError = await requireManagementAuth(request, { alwaysRequireAuth: true });
+  if (authError) return authError;
+  return NextResponse.json({
+    version: 1,
+    atomicCreateIfProviderAbsent: supportsAtomicProviderCreation(),
+    validation: false,
+  });
+}
 
 export async function POST(request: Request) {
   const authError = await requireManagementAuth(request);
@@ -39,7 +51,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: validation.error }, { status: 400 });
   }
 
-  const { provider, entries, priority, globalPriority } = validation.data;
+  const { entries, priority, globalPriority, createIfProviderAbsent = false } = validation.data;
+  const provider = createIfProviderAbsent
+    ? resolveProviderId(validation.data.provider)
+    : validation.data.provider;
 
   const retirementResponse = rejectRetiredCommonChatGptWebProvider(provider);
   if (retirementResponse) return retirementResponse;
@@ -60,7 +75,7 @@ export async function POST(request: Request) {
   }
 
   const created: Array<Record<string, unknown>> = [];
-  const errors: Array<{ index: number; name: string; message: string }> = [];
+  const errors: Array<{ index: number; name: string; message: string; code?: string }> = [];
 
   for (let i = 0; i < entries.length; i++) {
     const entry = entries[i];
@@ -86,8 +101,9 @@ export async function POST(request: Request) {
         globalPriority: globalPriority || null,
         defaultModel: null,
         providerSpecificData,
-        isActive: true,
+        isActive: !createIfProviderAbsent,
         testStatus: "unknown",
+        createIfProviderAbsent,
       });
 
       const safe: Record<string, unknown> = { ...newConnection };
@@ -118,11 +134,17 @@ export async function POST(request: Request) {
         index: i,
         name: entry.name,
         message: sanitizeErrorMessage(err) || "Failed to create connection",
+        ...(err &&
+        typeof err === "object" &&
+        "code" in err &&
+        err.code === "PROVIDER_ALREADY_EXISTS"
+          ? { code: "PROVIDER_ALREADY_EXISTS" }
+          : {}),
       });
     }
   }
 
-  if (created.length > 0) {
+  if (created.length > 0 && !createIfProviderAbsent) {
     await syncToCloudIfEnabled();
   }
 
