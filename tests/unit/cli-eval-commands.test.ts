@@ -93,9 +93,27 @@ test("T1: rejects missing suiteId before network call", async () => {
     process.exit = origExit;
     globalThis.fetch = origFetch;
   }
-
   assert.equal(fetchCallCount, 0, "fetch should not be called for invalid input");
   assert.equal(exitCode, 1, "should exit with code 1");
+
+  exitCode = 0;
+  globalThis.fetch = (() => {
+    fetchCallCount += 1;
+    return Promise.resolve(makeResp(RUN));
+  }) as typeof globalThis.fetch;
+  process.exit = makeExitMock((code) => {
+    exitCode = code;
+  });
+  try {
+    await runEvalRun("   ", {}, makeCmd());
+  } catch {
+    // Expected exit throw
+  } finally {
+    process.exit = origExit;
+    globalThis.fetch = origFetch;
+  }
+  assert.equal(fetchCallCount, 0, "whitespace-only suiteId must not trigger a fetch");
+  assert.equal(exitCode, 1, "whitespace-only suiteId should exit with code 1");
 });
 
 // T2: the POST payload is the exact contract shape

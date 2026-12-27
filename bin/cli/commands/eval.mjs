@@ -103,8 +103,9 @@ export async function runEvalSuitesCreate(opts, cmd) {
 }
 
 export async function runEvalRun(suiteId, opts, cmd) {
-  // Reject missing/empty suiteId before any network call (T1)
-  if (!suiteId) {
+  // Reject missing or blank suiteId before any network call
+  const trimmedSuiteId = typeof suiteId === "string" ? suiteId.trim() : "";
+  if (!trimmedSuiteId) {
     process.stderr.write("Error: suiteId is required\n");
     process.exit(1);
   }
@@ -120,7 +121,7 @@ export async function runEvalRun(suiteId, opts, cmd) {
   }
 
   const body = {
-    suiteId,
+    suiteId: trimmedSuiteId,
     ...(target ? { target } : {}),
   };
 
