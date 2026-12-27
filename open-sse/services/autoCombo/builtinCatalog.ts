@@ -296,10 +296,12 @@ export async function prepareBuiltinAutoComboInputs(
 export type BuiltinAutoComboPreparedSource =
   PreparedVirtualAutoComboInputs | (() => Promise<PreparedVirtualAutoComboInputs>);
 
+/** `asked` is the route the request stands for: the accounts its key excluded there stay out. */
 export async function createBuiltinAutoCombo(
   modelStr: string,
   suffix: string,
-  prepared?: BuiltinAutoComboPreparedSource
+  prepared?: BuiltinAutoComboPreparedSource,
+  asked?: { route: string; apiKeyId?: string }
 ) {
   const materialization = resolveBuiltinAutoMaterialization(modelStr, suffix);
   if (!materialization) {
@@ -314,9 +316,10 @@ export async function createBuiltinAutoCombo(
     : typeof prepared === "function"
       ? await prepared()
       : prepared;
+  const forKey = asked ? [asked.apiKeyId, asked.route] : [];
   const virtualCombo = inputs
-    ? await createVirtualAutoComboFromPrepared(inputs, variant, spec)
-    : await createVirtualAutoCombo(variant, spec);
+    ? await createVirtualAutoComboFromPrepared(inputs, variant, spec, ...forKey)
+    : await createVirtualAutoCombo(variant, spec, ...forKey);
   virtualCombo.name = modelStr;
   virtualCombo.id = modelStr;
   return virtualCombo;

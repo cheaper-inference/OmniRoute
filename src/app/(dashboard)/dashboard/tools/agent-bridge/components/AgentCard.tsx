@@ -206,11 +206,17 @@ export function AgentCard({
                 <p className="text-xs font-medium text-text-muted mb-2">
                   {t("modelMappingsLabel") || "Model mappings"}
                 </p>
-                <ModelMappingTable
-                  agentId={target.id}
-                  mappings={mappings}
-                  onSave={onMappingsSave}
-                />
+                {target.captureOnly ? (
+                  <Card.Section>
+                    <p className="text-xs text-text-muted">{t("captureOnlyNotice")}</p>
+                  </Card.Section>
+                ) : (
+                  <ModelMappingTable
+                    agentId={target.id}
+                    mappings={mappings}
+                    onSave={onMappingsSave}
+                  />
+                )}
               </div>
             )}
 

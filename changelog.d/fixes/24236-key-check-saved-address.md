@@ -1,0 +1,1 @@
+- **fix(providers):** when a connection has its own address, such as a gateway, a server on your network or another region of the provider, its key is checked at that address, both when you add the connection and in the periodic check ([#24236](https://github.com/cheaper-inference/OmniRoute/pull/24236))

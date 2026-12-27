@@ -136,7 +136,7 @@ export interface LadderOptions {
   catalog?: readonly ConnectionBillingEntry[];
 }
 
-const DEFAULT_EXIT_CUTOFF_PERCENT = 2;
+export const DEFAULT_EXIT_CUTOFF_PERCENT = 2;
 const DEFAULT_REENTRY_MIN_REMAINING_PERCENT = 5;
 
 /**
