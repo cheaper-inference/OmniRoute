@@ -10,8 +10,9 @@ process.env.DATA_DIR = mkdtempSync(join(tmpdir(), "omniroute-video-gmi-"));
 
 const { handleVideoGeneration } = await import("../../open-sse/handlers/videoGeneration.ts");
 const { VIDEO_PROVIDERS } = await import("../../open-sse/config/videoRegistry.ts");
-const { VIDEO_PROVIDER_IDS } = await import("../../src/shared/constants/providers.ts");
 const { APIKEY_PROVIDERS } = await import("../../src/shared/constants/providers.ts");
+const { isPrimaryLlmProviderEntry } =
+  await import("../../src/app/(dashboard)/dashboard/providers/providerPageUtils.ts");
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 
 const GMI_ORIGIN = "https://console.gmicloud.ai";
@@ -95,8 +96,12 @@ test("GMI Cloud is registered as a video provider", () => {
     VIDEO_PROVIDERS["gmi-serving"]?.models.map((model) => model.id),
     ["kling-3.0-turbo-t2v", "happyhorse-1.1-t2v"]
   );
-  assert.ok(VIDEO_PROVIDER_IDS.has("gmi-serving"));
   assert.deepEqual(APIKEY_PROVIDERS["gmi-serving"].serviceKinds, ["llm", "video"]);
+});
+
+test("GMI Cloud stays in the dashboard's LLM providers section", () => {
+  const provider = APIKEY_PROVIDERS["gmi-serving"];
+  assert.ok(isPrimaryLlmProviderEntry({ providerId: "gmi-serving", provider } as never));
 });
 
 test("submits to the request queue, polls through queued and processing, returns the video", async () => {
