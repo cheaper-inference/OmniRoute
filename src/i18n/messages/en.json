@@ -369,6 +369,8 @@
     "skipToContent": "Skip to content",
     "maintenanceServerIssues": "Server is experiencing issues. Some features may be unavailable.",
     "maintenanceServerUnreachable": "Server is unreachable. Reconnecting...",
+    "sessionEnded": "Your session has ended. Copy anything you have not saved, then sign in again.",
+    "signInAgain": "Sign in again",
     "accept": "Accept",
     "accountId": "Account ID",
     "alias": "Alias",
