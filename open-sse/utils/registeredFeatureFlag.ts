@@ -15,13 +15,21 @@ export function isRegisteredFeatureFlagEnabled(
   env: EnvLike = typeof process === "undefined" ? {} : process.env
 ): boolean {
   try {
-    const resolver = (globalThis as Record<symbol, unknown>)[FEATURE_FLAG_RESOLVER_KEY];
-    if (typeof resolver === "function") {
-      return (resolver as (flag: string) => boolean)(key) === true;
-    }
-    const raw = env[key];
-    return raw === "true" || raw === "1" || raw === "yes";
+    return readRegisteredFeatureFlag(key, env);
   } catch {
     return false;
   }
+}
+
+/** For policy decisions where an unreadable flag differs from an explicit off. */
+export function readRegisteredFeatureFlag(
+  key: string,
+  env: EnvLike = typeof process === "undefined" ? {} : process.env
+): boolean {
+  const resolver = (globalThis as Record<symbol, unknown>)[FEATURE_FLAG_RESOLVER_KEY];
+  if (typeof resolver === "function") {
+    return (resolver as (flag: string) => boolean)(key) === true;
+  }
+  const raw = env[key];
+  return raw === "true" || raw === "1" || raw === "yes";
 }

@@ -107,6 +107,8 @@ import { logProxyJournal } from "./proxyJournal";
 import type { AttemptJournalEntry } from "./proxyJournal";
 import { logTranslationEvent } from "../../lib/translatorEvents";
 import { getRuntimeProviderProfile } from "@omniroute/open-sse/services/accountFallback.ts";
+import { codexSelectorForRequest } from "../services/codexContextSelector.ts";
+import { isLocalContextRejection } from "@omniroute/open-sse/utils/noReplayResponse.ts";
 import { recordConnectionOutcome } from "@omniroute/open-sse/services/connectionLatencyTracker.ts";
 import { describeConnectionRestriction } from "../services/credentialSelectionDiagnostics.ts";
 
@@ -688,6 +690,9 @@ export async function executeChatWithBreaker({
       // through the dispatch boundary, including native reasoning tiers.
       modelInfo: {
         ...runtimeModelInfo,
+        codexEffortSelector:
+          runtimeModelInfo?.codexEffortSelector ??
+          codexSelectorForRequest(request, provider, model),
         provider,
         model,
         extendedContext,
@@ -1403,7 +1408,14 @@ export async function safeLogEvents({
     // proxy selection feedback is best-effort; never break the request path
   }
   // Rolling per-connection TTFB/outcome for the opt-in p2c latency term (never throws).
-  recordConnectionOutcome(credentials?.connectionId, model, proxyLatency, result?.success === true);
+  if (!result?.response || !isLocalContextRejection(result.response)) {
+    recordConnectionOutcome(
+      credentials?.connectionId,
+      model,
+      proxyLatency,
+      result?.success === true
+    );
+  }
 
   try {
     await logProxyJournal({

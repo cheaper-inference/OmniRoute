@@ -23,6 +23,38 @@ const noReplayResponses = new WeakSet<Response>();
 const noSameConnectionReplayResponses = new WeakSet<Response>();
 const afterUpstreamResponseErrors = new WeakSet<object>();
 
+// A local admission failure must stop replay without counting as a provider attempt.
+const localPolicyFailures = new WeakSet<Response>();
+
+// Local context overflow can depend on the combo path even for the same wire model.
+const localContextOverflows = new WeakSet<Response>();
+
+export function markLocalContextOverflow(response: Response): void {
+  localContextOverflows.add(response);
+}
+
+export function isLocalContextOverflow(response: Response): boolean {
+  return localContextOverflows.has(response);
+}
+
+export function isLocalContextRejection(response: Response): boolean {
+  return isLocalPolicyFailure(response) || isLocalContextOverflow(response);
+}
+
+export function inheritLocalContextOverflow(source: Response, destination: Response): Response {
+  if (isLocalContextOverflow(source)) markLocalContextOverflow(destination);
+  return destination;
+}
+
+export function markLocalPolicyFailure(response: Response): Response {
+  localPolicyFailures.add(response);
+  return markNoReplayResponse(response);
+}
+
+export function isLocalPolicyFailure(response: Response): boolean {
+  return localPolicyFailures.has(response);
+}
+
 export function markNoReplayResponse<T extends Response | null | undefined>(response: T): T {
   if (response) noReplayResponses.add(response);
   return response;
@@ -35,6 +67,7 @@ export function isNoReplayResponse(response: unknown): boolean {
 }
 
 export function inheritNoReplayResponse(source: Response, destination: Response): Response {
+  if (isLocalPolicyFailure(source)) return markLocalPolicyFailure(destination);
   if (isNoReplayResponse(source)) markNoReplayResponse(destination);
   return destination;
 }

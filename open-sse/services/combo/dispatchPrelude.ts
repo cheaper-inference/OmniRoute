@@ -12,6 +12,7 @@
  *
  * Extracted from combo.ts as a pure move (#3501). No behaviour change.
  */
+import { needsCodexPolicyCheck } from "./nativeCodexContext.ts";
 import { PARKED_WITH_QUOTA_EXCEPT_DEACTIVATED as TERMINAL_PIN_STATUSES } from "../../utils/parkedStatus.ts";
 import { cloneForQuality } from "./preContentTransportFailure.ts";
 import { getCachedProviderPoolConnections } from "../providerConnectionPool.ts";
@@ -503,6 +504,42 @@ export function resolvePinnedConnectionBinding(
 }
 
 /**
+ * Resolve the pinned target's prompt-template context and preserve its child combo path.
+ */
+function preparePinnedDispatch(
+  body: Record<string, unknown>,
+  combo: ComboLike,
+  pinnedModel: string,
+  comboTargets: readonly ResolvedComboTarget[],
+  connectionBinding: ReturnType<typeof resolvePinnedConnectionBinding>
+): { body: Record<string, unknown>; target: SingleModelTarget } {
+  // #5501: the combo system_message also expands on the pinned context path —
+  // a session pin bypasses the main loop, so without this the template would
+  // go literal from the second in-session request on. Target context comes
+  // from the pinned model's resolved combo target when available.
+  const pinnedTarget = comboTargets.find((t) => t.modelStr === pinnedModel);
+  const pinnedBody = expandComboSystemPromptIfPresent(body, combo, {
+    modelId: pinnedModel,
+    providerId: pinnedTarget && pinnedTarget.provider !== "unknown" ? pinnedTarget.provider : "",
+    account:
+      typeof pinnedTarget?.label === "string" && pinnedTarget.label.trim().length > 0
+        ? pinnedTarget.label.trim()
+        : "",
+    fingerprint: pinnedTarget ? (resolveTargetFingerprint(pinnedTarget) ?? "") : "",
+  });
+  return {
+    body: pinnedBody,
+    target: {
+      ...connectionBinding,
+      ...(pinnedTarget?.contextComboNames
+        ? { contextComboNames: pinnedTarget.contextComboNames }
+        : {}),
+      modelPinned: true,
+    } as SingleModelTarget,
+  };
+}
+
+/**
  * Dispatch to the honored pin and decide whether its response is served. Returns the response to
  * serve (including a 499 when the client went away), or null to fall through to the combo strategy.
  */
@@ -534,26 +571,10 @@ async function dispatchHonoredPin(args: {
   } = args;
   let pinnedResult: Response | null = null;
   try {
-    // #5501: the combo system_message also expands on the pinned context path —
-    // a session pin bypasses the main loop, so without this the template would
-    // go literal from the second in-session request on. Target context comes
-    // from the pinned model's resolved combo target when available.
-    const pinnedTarget = comboTargets.find((t) => t.modelStr === pinnedModel);
-    const pinnedBody = expandComboSystemPromptIfPresent(body, combo, {
-      modelId: pinnedModel,
-      providerId: pinnedTarget && pinnedTarget.provider !== "unknown" ? pinnedTarget.provider : "",
-      account:
-        typeof pinnedTarget?.label === "string" && pinnedTarget.label.trim().length > 0
-          ? pinnedTarget.label.trim()
-          : "",
-      fingerprint: pinnedTarget ? (resolveTargetFingerprint(pinnedTarget) ?? "") : "",
-    });
+    const pinned = preparePinnedDispatch(body, combo, pinnedModel, comboTargets, connectionBinding);
     if (recoveryAborted(preContentTransportRecovery, signal))
       return errorResponse(499, "Client disconnected");
-    pinnedResult = await handleSingleModelWithTimeout(pinnedBody, pinnedModel, {
-      ...connectionBinding,
-      modelPinned: true,
-    } as SingleModelTarget);
+    pinnedResult = await handleSingleModelWithTimeout(pinned.body, pinnedModel, pinned.target);
   } catch (pinErr) {
     if (recoveryAborted(preContentTransportRecovery, signal))
       return errorResponse(499, "Client disconnected");
@@ -592,6 +613,43 @@ function isPinnedModelInCombo(input: {
 }): boolean {
   if (!input.haveFullCombos && !input.enforceComboMembership) return true;
   return input.comboTargets.some((t) => t.modelStr === input.pinnedModel);
+}
+
+/**
+ * A model-only pin cannot identify which child policy won. Dispatch the
+ * strategy normally so each candidate is admitted against its own path.
+ */
+function shouldBypassCodexPin(
+  comboTargets: readonly ResolvedComboTarget[],
+  pinnedModel: string
+): boolean {
+  const matches = comboTargets.filter((target) => target.modelStr === pinnedModel);
+  return (
+    needsCodexPolicyCheck() &&
+    parseModel(pinnedModel).provider === "codex" &&
+    (!matches.length ||
+      (matches.length > 1 && matches.some((target) => target.contextComboNames?.length)))
+  );
+}
+
+function isPinnedModelMediaIncompatible(
+  body: Record<string, unknown>,
+  comboTargets: readonly ResolvedComboTarget[],
+  pinnedModel: string
+): boolean {
+  const pinRequirements = deriveRequestCompatibilityRequirements(body);
+  if (!hasMediaRequirements(pinRequirements)) return false;
+  const pinCaps = getResolvedModelCapabilities(pinnedModel);
+  const pinCandidate = comboTargets.find((t) => t.modelStr === pinnedModel);
+  return isVisionIncompatibleTarget(
+    {
+      provider: pinCaps.provider ?? "unknown",
+      providerId: pinCaps.provider,
+      modelStr: pinnedModel,
+      connectionId: pinCandidate?.connectionId ?? null,
+    },
+    pinRequirements
+  );
 }
 
 /**
@@ -659,33 +717,19 @@ export async function tryPinnedModelDispatch(args: {
     clampComboDepth(config.maxComboDepth),
     hiddenModelsByProvider
   );
+  if (shouldBypassCodexPin(comboTargets, pinnedModel)) return null;
   const pinInCombo = isPinnedModelInCombo({
     haveFullCombos,
     enforceComboMembership: args.enforceComboMembership,
     comboTargets,
     pinnedModel,
   });
-  const pinRequirements = deriveRequestCompatibilityRequirements(body);
-  if (hasMediaRequirements(pinRequirements)) {
-    const pinCaps = getResolvedModelCapabilities(pinnedModel);
-    const pinCandidate = comboTargets.find((t) => t.modelStr === pinnedModel);
-    if (
-      isVisionIncompatibleTarget(
-        {
-          provider: pinCaps.provider ?? "unknown",
-          providerId: pinCaps.provider,
-          modelStr: pinnedModel,
-          connectionId: pinCandidate?.connectionId ?? null,
-        },
-        pinRequirements
-      )
-    ) {
-      log.warn(
-        "COMBO",
-        "Context pin cannot read the current media; falling through to compatible targets"
-      );
-      return null;
-    }
+  if (isPinnedModelMediaIncompatible(body, comboTargets, pinnedModel)) {
+    log.warn(
+      "COMBO",
+      "Context pin cannot read the current media; falling through to compatible targets"
+    );
+    return null;
   }
   // A pin on a fallback outlives the failover that created it. Once its prompt cache has
   // expired (idle session) or the session has been on the fallback for the dwell ceiling (busy

@@ -109,15 +109,15 @@ export function applyCodexReasoningSelection(
 
 type CatalogSplit = { baseModel: string; effort: WireEffort | null | undefined };
 
-/** The model id and suffix effort: a discovered catalog id is used verbatim (no re-parse). */
-function splitRequestedModel(
-  metadata: RecordValue,
-  requestedModel: string,
-  hasCatalog: boolean
-): CatalogSplit {
-  return hasCatalog
+/** A discovered model is a literal wire id, even when it looks like an effort alias. */
+export function resolveCodexModelSelection(requestedModel: string, metadataInput: unknown) {
+  const metadata = asRecord(metadataInput);
+  const hasCatalog =
+    metadata.model === requestedModel && Array.isArray(metadata.supportedThinkingEfforts);
+  const split: CatalogSplit = hasCatalog
     ? { baseModel: requestedModel, effort: effort(metadata.resolvedThinkingEffort) }
     : splitCodexReasoningSuffix(requestedModel);
+  return { ...split, hasCatalog };
 }
 
 /**
@@ -165,9 +165,8 @@ function selectCodexReasoning(
 ): void {
   const metadata = asRecord(metadataInput);
   const requestedModel = typeof body.model === "string" ? body.model : model;
-  const hasCatalog =
-    metadata.model === requestedModel && Array.isArray(metadata.supportedThinkingEfforts);
-  const split = splitRequestedModel(metadata, requestedModel, hasCatalog);
+  const split = resolveCodexModelSelection(requestedModel, metadata);
+  const { hasCatalog } = split;
   if (split.effort) body.model = split.baseModel;
   const reasoning = asRecord(body.reasoning);
   const requested = requestedEffort(metadata, reasoning, body, allowDefaults);

@@ -164,9 +164,16 @@ export function isToolBearingRequest(body: Body): boolean {
 type Sentinel = { __timeout?: true; __error?: unknown };
 
 // Resolve a Response (or sentinel) within ms; the loser keeps running but is ignored.
-function withTimeout(promise: Promise<Response>, ms: number): Promise<Response | Sentinel> {
+function withTimeout(
+  promise: Promise<Response>,
+  ms: number,
+  onTimeout: () => void
+): Promise<Response | Sentinel> {
   return new Promise((resolve) => {
-    const t = setTimeout(() => resolve({ __timeout: true }), ms);
+    const t = setTimeout(() => {
+      onTimeout();
+      resolve({ __timeout: true });
+    }, ms);
     Promise.resolve(promise)
       .then((v) => {
         clearTimeout(t);
@@ -189,7 +196,8 @@ function withTimeout(promise: Promise<Response>, ms: number): Promise<Response |
  */
 export function collectPanel(
   calls: Array<Promise<Response | Sentinel>>,
-  cfg: { minPanel: number; stragglerGraceMs: number; panelHardTimeoutMs: number }
+  cfg: { minPanel: number; stragglerGraceMs: number; panelHardTimeoutMs: number },
+  discardPending?: (index: number) => void
 ): Promise<Array<Response | Sentinel | undefined>> {
   return new Promise((resolve) => {
     const out: Array<Response | Sentinel | undefined> = new Array(calls.length);
@@ -202,7 +210,10 @@ export function collectPanel(
       finished = true;
       clearTimeout(hardTimer);
       if (graceTimer) clearTimeout(graceTimer);
-      resolve(out);
+      for (let i = 0; i < out.length; i++) {
+        if (!out[i]) discardPending?.(i);
+      }
+      resolve(out.slice());
     };
     const hardTimer = setTimeout(finish, cfg.panelHardTimeoutMs);
     calls.forEach((p, i) => {
@@ -214,6 +225,7 @@ export function collectPanel(
           out[i] = { __error: e };
         })
         .finally(() => {
+          if (finished) return;
           settled++;
           const slot = out[i] as Response | undefined;
           if (slot && (slot as Response).ok) ok++;
@@ -386,13 +398,23 @@ export async function handleFusionChat({
 
   const t0 = Date.now();
   // Panel replies only feed the judge; the panel context keeps them out of session turns.
-  const calls = panelToDispatch.map((target) =>
-    withTimeout(
-      runFusionPanelCall(() => dispatchFusionModel(handleSingleModel, panelBody, target)),
-      cfg.panelHardTimeoutMs
-    )
+  // The discard signal describes panel ownership only; stragglers retain the
+  // existing transport lifetime while their late result cannot stop the judge.
+  const panelLifetimes = panelToDispatch.map(() => new AbortController());
+  const calls = panelToDispatch.map((target, index) => {
+    const lifetime = panelLifetimes[index];
+    return withTimeout(
+      runFusionPanelCall(
+        () => dispatchFusionModel(handleSingleModel, panelBody, target),
+        lifetime.signal
+      ),
+      cfg.panelHardTimeoutMs,
+      () => lifetime.abort()
+    );
+  });
+  const settled = await collectPanel(calls, { ...cfg, minPanel }, (index) =>
+    panelLifetimes[index].abort()
   );
-  const settled = await collectPanel(calls, { ...cfg, minPanel });
   log.info("FUSION", `fan-out collected in ${Date.now() - t0}ms`);
 
   // 2. Collect successful answers + per-member failure reasons (issue #6454).

@@ -2,6 +2,7 @@ export {
   getExplicitModelOutputCap,
   getInputModalities,
   getModelContextLimit,
+  getOperatorContextLimits,
   getResolvedModelCapabilities,
   isTextOnlyChatTransport,
   isVisionModelId,

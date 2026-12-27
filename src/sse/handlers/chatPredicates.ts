@@ -5,6 +5,7 @@ import {
 } from "../../shared/utils/circuitBreaker";
 import { isRequestScopedUpstreamFailure } from "./comboFailureLogging";
 import { getTrustedLocalRateLimitResponse } from "@omniroute/open-sse/services/rateLimitManager/errors";
+import { isLocalContextPolicyFailure } from "@omniroute/open-sse/handlers/chatCore/nativeCodexCompaction.ts";
 import { TRANSLATION_FAILURE_CODE } from "@omniroute/open-sse/handlers/chatCore/translationFailure";
 import { isProviderCircuitOpenResult } from "@omniroute/open-sse/services/combo/comboPredicates.ts";
 import { isChatGptWebBridgeFailure } from "@omniroute/open-sse/utils/chatgptWebBridgeFailure.ts";
@@ -53,6 +54,7 @@ export function shouldTripProviderBreakerForResult(
     result.errorCode !== "RATE_LIMIT_QUEUE_WEDGED" &&
     // #14815: a request that failed translation never left OmniRoute.
     result.errorCode !== TRANSLATION_FAILURE_CODE &&
+    !isLocalContextPolicyFailure(result) &&
     !isModelCapacityOverloadError(result.error) &&
     !isModelCapacityOverloadError(result.status) &&
     PROVIDER_BREAKER_FAILURE_STATUSES.has(Number(result.status))

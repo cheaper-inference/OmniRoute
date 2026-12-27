@@ -1443,13 +1443,12 @@ async function handleAdmittedChat(
       body,
       combo,
       ...comboCompression,
-      // #10503: same request-shape facts chatCore.ts resolves for itself
-      // (resolveChatCoreRequestFormat), so getKnownContextOverflow's target-aware
-      // deferral check can never drift from chatCore's own native-codex-passthrough
-      // decision. See knownContextOverflow.ts::KnownContextOverflowOptions.
+      // #10503: Match chatCore's format and native passthrough detection
+      // for the target-aware check in knownContextOverflow.ts.
       sourceFormat,
       endpointPath: new URL(request.url).pathname,
       requestHeaders: request.headers,
+      isVirtualAutoCombo,
       clientManagedResponsesContext:
         sourceFormat === "openai-responses" &&
         new URL(request.url).pathname.split("/").includes("responses") &&
@@ -1995,6 +1994,7 @@ async function handleSingleModelChat(
       sourceFormat: sNetSourceFormat,
       endpointPath: clientRawRequest?.endpoint || "",
       requestHeaders: clientRawRequest?.headers,
+      isVirtualAutoCombo: resolved.isVirtualAutoCombo,
       clientManagedResponsesContext:
         sNetSourceFormat === "openai-responses" &&
         String(clientRawRequest?.endpoint || "")

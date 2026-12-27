@@ -1,3 +1,4 @@
+import { deferCodexCatalogFit } from "./nativeCodexContext.ts";
 import { getExplicitModelOutputCap, getResolvedModelCapabilities } from "../modelCapabilities.ts";
 import { evaluateContextLimit } from "./contextOverrideGate.ts";
 import type { RequestCompatibilityRequirements } from "./comboStructure.ts";
@@ -16,6 +17,7 @@ export function hasKnownCompatibleContextLimit(
   requirements: RequestCompatibilityRequirements
 ): boolean {
   if (requirements.requiredContextTokens <= 0) return false;
+  if (deferCodexCatalogFit(target)) return true;
   const capabilities = getResolvedModelCapabilities({
     provider: target.providerId || target.provider || null,
     model: target.modelStr,

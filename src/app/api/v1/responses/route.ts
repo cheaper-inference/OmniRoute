@@ -6,6 +6,7 @@ import { logAdmissionRejection } from "@/sse/handlers/admissionRejectionLog";
 import { CORS_HEADERS } from "@/shared/utils/cors";
 import { createInjectionGuard } from "@/middleware/promptInjectionGuard";
 import { resolveResponsesApiModel } from "@/app/api/internal/codex-responses-ws/modelResolution";
+import { rememberCodexSelector } from "@/sse/services/codexContextSelector";
 import { getModelInfo, getComboForModel } from "@/sse/services/model";
 import { generateRequestId } from "@/shared/utils/requestId";
 import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
@@ -87,23 +88,29 @@ export async function withCodexPreferredModel(
     if (!body || typeof body !== "object" || typeof body.model !== "string") {
       return { request, body };
     }
+    let selector: string | undefined;
     const { model, changed } = await resolveResponsesApiModel(
       body.model,
-      getModelInfo,
+      async (id) => {
+        const info = await getModelInfo(id);
+        if (info?.provider === "codex" && typeof info.codexEffortSelector === "string") {
+          selector = info.codexEffortSelector;
+        }
+        return info;
+      },
       async (name) => !!(await getComboForModel(name))
     );
     if (!changed) return { request, body };
 
     const rewrittenBody = { ...body, model };
-    return {
-      request: new Request(request.url, {
-        method: request.method,
-        headers: request.headers,
-        body: JSON.stringify(rewrittenBody),
-        signal: request.signal,
-      }),
-      body: rewrittenBody,
-    };
+    const rewritten = new Request(request.url, {
+      method: request.method,
+      headers: request.headers,
+      body: JSON.stringify(rewrittenBody),
+      signal: request.signal,
+    });
+    if (selector) rememberCodexSelector(rewritten, model, selector);
+    return { request: rewritten, body: rewrittenBody };
   } catch {
     return { request, body: preParsedBody };
   }

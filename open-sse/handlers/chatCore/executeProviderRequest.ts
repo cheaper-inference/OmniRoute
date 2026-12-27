@@ -1,3 +1,4 @@
+import { admitPreparedNativeCodexBody, type NativeCodexAdmission } from "./nativeCodexContext.ts";
 import { inheritModelAvailabilityEvidence } from "../../services/modelAvailabilityEvidence.ts";
 import type { ModelAvailabilityObserver } from "../../utils/modelAvailabilityTypes.ts";
 import { markErrorAfterUpstreamResponse } from "../../utils/noReplayResponse.ts";
@@ -153,6 +154,7 @@ type ChatLog =
   | undefined;
 
 export type ExecuteProviderRequestDeps = {
+  nativeCodexAdmission?: NativeCodexAdmission;
   isOpenAIResponsesStoreEnabled: (providerSpecificData: unknown) => boolean;
   trustedComboLiveTest?: boolean;
   cachePrincipalId?: string | null;
@@ -477,6 +479,9 @@ export async function executeProviderRequest(
       endpoint: clientRawRequest?.endpoint,
     });
 
+    if (deps.nativeCodexAdmission) {
+      bodyToSend = await admitPreparedNativeCodexBody(bodyToSend, deps.nativeCodexAdmission);
+    }
     updatePendingScope(pendingScope, {
       providerRequest: bodyToSend,
       stage: "payload_prepared",
@@ -944,6 +949,22 @@ export async function executeProviderRequest(
                 }
               };
 
+              // Continuations change the body, so recheck native context admission before
+              // dispatch. Recovery treats a rejected continuation as an unavailable stream.
+              const runContinuationStream = async (
+                body: Record<string, unknown>,
+                upstreamSignal: AbortSignal = streamController.signal
+              ): Promise<ReadableStream<Uint8Array> | null> => {
+                try {
+                  const preparedBody = deps.nativeCodexAdmission
+                    ? await admitPreparedNativeCodexBody(body, deps.nativeCodexAdmission)
+                    : body;
+                  return runUpstreamStream(preparedBody, true, upstreamSignal);
+                } catch {
+                  return null;
+                }
+              };
+
               // Opt-in bounded continuation after a genuine finish_reason "length" (default OFF;
               // returns the stream untouched when the flag is off or the turn is not eligible).
               const guardLength = (source: ReadableStream<Uint8Array>) =>
@@ -953,7 +974,7 @@ export async function executeProviderRequest(
                   clientBody: body,
                   upstreamBody: bodyToSend,
                   signal: streamController.signal,
-                  reopen: (nextBody, signal) => runUpstreamStream(nextBody, true, signal),
+                  reopen: runContinuationStream,
                   log,
                 });
 
@@ -969,7 +990,7 @@ export async function executeProviderRequest(
                         assistantSoFar
                       );
                       return continuationBody
-                        ? runUpstreamStream(continuationBody, true)
+                        ? runContinuationStream(continuationBody)
                         : Promise.resolve(null);
                     }
                   : undefined;

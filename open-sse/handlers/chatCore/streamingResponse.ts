@@ -1,3 +1,4 @@
+import { preparedContextFailure } from "./nativeCodexContext.ts";
 import { inheritApiKeyFailureFence, runWithApiKeyFailureFence } from "./apiKeyFailureFence.ts";
 import { isKimiCoding, isKimiCapacityObservation } from "../../services/kimiConcurrency.ts";
 import type {
@@ -326,7 +327,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
         // account rotation must too, or a pinned 429 is silently answered by another account.
         allowAccountRotation:
           !managedLease && comboStrategy !== "context-relay" && !forcedConnectionId,
-        allowModelFallback: true,
+        allowModelFallback: !deps.transparentContext,
         expectedConnectionId: managedLease
           ? String(getCurrentConnectionId() || connectionId || "") || undefined
           : undefined,
@@ -501,9 +502,12 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     releasePendingRow();
     const errorMetadata = getSafeErrorMetadata(error);
     const managedLeaseFenceCode = getManagedLeaseFenceErrorCode(errorMetadata.code);
-    if (managedLeaseFenceCode)
+    const localFailure =
+      preparedContextFailure(error) ??
+      (managedLeaseFenceCode ? managedLeaseFenceErrorResult(managedLeaseFenceCode) : null);
+    if (localFailure)
       return {
-        response: managedLeaseFenceErrorResult(managedLeaseFenceCode),
+        response: localFailure,
         carry: {
           upstreamHttpSelection,
           translatedBody,
@@ -1319,7 +1323,12 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     // Before returning a model-unavailable error upstream, try sibling models
     // from the same family. This keeps the request alive on the same account
     // instead of failing the entire combo.
-    if (!pipelineRecovered && isModelUnavailableError(statusCode, message, provider)) {
+    // Inline family retries do not re-enter the per-model context admission gate.
+    if (
+      !deps.transparentContext &&
+      !pipelineRecovered &&
+      isModelUnavailableError(statusCode, message, provider)
+    ) {
       const nextModel = await familyFallback.getNext(currentModel, triedModels);
       if (nextModel) {
         triedModels.add(nextModel);
@@ -1356,7 +1365,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
       } else {
         return finishHttpFailure("model_unavailable");
       }
-    } else if (isContextOverflowError(statusCode, message)) {
+    } else if (!deps.transparentContext && isContextOverflowError(statusCode, message)) {
       const nextModel = await familyFallback.getForContextOverflow(currentModel, triedModels);
       if (nextModel) {
         triedModels.add(nextModel);

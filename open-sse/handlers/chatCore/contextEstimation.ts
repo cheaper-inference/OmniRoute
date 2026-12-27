@@ -293,10 +293,11 @@ export function recordFinalInputCalibration(
   requestBody: unknown,
   provider: string | null | undefined,
   model: string | null | undefined,
-  estimatedTokens: number,
+  estimatedTokens: number | null,
   usage: unknown,
   aggregatedUsage = false
 ): void {
+  if (estimatedTokens === null) return;
   recordEstimatorCalibrationFromUsage({
     provider,
     model,

@@ -179,6 +179,8 @@ export type HandleComboChatOptions = {
   hiddenModelsByProvider?: HiddenModelsByProvider;
   /** Native Responses clients (for example Codex CLI/Desktop) manage compaction themselves. */
   clientManagedResponsesContext?: boolean;
+  /** Synthetic auto routes have no stored context policy of their own. */
+  isVirtualAutoCombo?: boolean;
   /**
    * #9654 Wave 2: per-target lane-aware admission probe for fan-out dispatch.
    * Strictly non-blocking (maxWaitMs 0), no-op when virtual lanes are off,
@@ -263,6 +265,8 @@ export type AutoProviderCandidate = ProviderCandidate & {
 };
 
 export type ResolvedComboTarget = {
+  /** Explicit windows inherited when nested combo steps are flattened. */
+  contextComboNames?: string[];
   kind: "model";
   stepId: string;
   executionKey: string;

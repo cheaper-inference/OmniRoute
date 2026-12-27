@@ -5,9 +5,13 @@
  *
  * @internal — not part of the public combo.ts barrel.
  */
+import { isLocalPolicyStop } from "./noReplayLatch.ts";
 import { cloneForQuality } from "./preContentTransportFailure.ts";
 import { noteResilienceAction } from "../../utils/resilienceActionsContext.ts";
-import { isNoSameConnectionReplayResponse } from "../../utils/noReplayResponse.ts";
+import {
+  isLocalContextOverflow,
+  isNoSameConnectionReplayResponse,
+} from "../../utils/noReplayResponse.ts";
 import {
   checkFallbackError,
   classifyLockoutReason,
@@ -404,6 +408,7 @@ export async function executeTargetAttempt(
       return { ok: false, response: errorResponse(499, "Client disconnected") };
     }
 
+    if (isLocalPolicyStop(result)) return { ok: false, response: result };
     // Success — validate response quality before returning
     if (result.ok) {
       // #18460 follow-up — a cut buffered stream is a retryable attempt failure.
@@ -991,11 +996,15 @@ export async function executeTargetAttempt(
     // #15917: with CONTENT_POLICY_REFUSAL_COMBO_STOP_ENABLED on, a content-policy refusal
     // stops the combo even with different models remaining.
     const hedgeActive = Boolean(deps.config.zeroLatencyOptimizationsEnabled && deps.config.hedging);
-    const remainderHomogeneous =
-      remainderIsHomogeneous(state.orderedTargets, i, modelStr) &&
-      // Earlier heterogeneous attempts can still be pending in a hedge.
-      // Preserve suffix short-circuiting for serial dispatch.
-      (!hedgeActive || state.orderedTargets.every((candidate) => candidate.modelStr === modelStr));
+    // Earlier siblings can still be in flight when hedging.
+    const localContextOverflow = isLocalContextOverflow(result);
+    const remainderHomogeneous = remainderIsHomogeneous(
+      state.orderedTargets,
+      i,
+      modelStr,
+      hedgeActive,
+      localContextOverflow
+    );
     const isOverflowFailure =
       result.status === 400 && isContextOverflowFailure(errorText, structuredError);
     // In heterogeneous combos, also short-circuit on context overflow when every
@@ -1010,6 +1019,7 @@ export async function executeTargetAttempt(
             orderedTargets: state.orderedTargets,
             index: i,
             failedTarget: target,
+            localContextOverflow,
             estimatedInputTokens: extractEstimatedInputTokensFromOverflowText(errorText),
           })
         : true;

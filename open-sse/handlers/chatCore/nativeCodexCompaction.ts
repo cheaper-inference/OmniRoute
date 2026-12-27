@@ -1,3 +1,6 @@
+import { CONTEXT_POLICY_UNAVAILABLE_CODE } from "../../config/constants.ts";
+import { isLocalPolicyFailure } from "../../utils/noReplayResponse.ts";
+
 /**
  * Native Codex passthrough (`POST /v1/responses` → provider `codex`) is kept out of the
  * reactive and last-resort context compaction passes by default: those passes rewrite
@@ -20,4 +23,39 @@ export function shouldSkipNativeCodexReactiveCompaction(
   } catch {
     return true;
   }
+}
+
+export type NativeCodexContextPolicy = {
+  skipReactiveCompaction: boolean;
+  transparent: boolean;
+};
+
+export function readNativeCodexContextPolicy(
+  isFlagEnabled: (key: string) => boolean
+): NativeCodexContextPolicy {
+  let skipReactiveCompaction = true;
+  try {
+    skipReactiveCompaction = !isFlagEnabled(NATIVE_CODEX_REACTIVE_COMPACTION_FLAG);
+    return {
+      skipReactiveCompaction,
+      transparent:
+        skipReactiveCompaction && isFlagEnabled("NATIVE_CODEX_TRANSPARENT_CONTEXT_ENABLED"),
+    };
+  } catch {
+    // Keep the ordinary context gate whenever either flag cannot be read.
+    // An unreadable compaction flag also preserves the legacy history exclusion.
+    return { skipReactiveCompaction, transparent: false };
+  }
+}
+
+/** Pair the internal code with a process-local marker. An upstream 503 can use the same code. */
+export function isLocalContextPolicyFailure(result: {
+  errorCode?: string | null;
+  response?: Response;
+}): boolean {
+  return (
+    result.errorCode === CONTEXT_POLICY_UNAVAILABLE_CODE &&
+    !!result.response &&
+    isLocalPolicyFailure(result.response)
+  );
 }

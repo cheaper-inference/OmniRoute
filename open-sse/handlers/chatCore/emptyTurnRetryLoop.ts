@@ -1,3 +1,4 @@
+import { preparedContextFailure } from "./nativeCodexContext.ts";
 import { inheritModelAvailabilityEvidence } from "../../services/modelAvailabilityEvidence.ts";
 import type { HttpAttemptSelection } from "../../utils/providerHttpAttempts.ts";
 /**
@@ -245,12 +246,13 @@ async function attemptRetry(
   const retryConnectionId = String(nextCreds.connectionId);
   deps.log?.info?.("FLUSH_EMPTY_RETRY", `retrying on ${retryConnectionId}`);
 
-  const prepared = await sendRetry(deps, currentResponse, isSpentAccount(verdict));
-  if (!prepared) {
-    restoreCredentials(deps.credentials, snapshot);
-    return null;
+  let prepared: AdoptedRetry | null = null;
+  try {
+    prepared = await sendRetry(deps, currentResponse, isSpentAccount(verdict));
+    return prepared;
+  } finally {
+    if (!prepared) restoreCredentials(deps.credentials, snapshot);
   }
-  return prepared;
 }
 
 /**
@@ -263,9 +265,14 @@ async function sendRetry(
   keepUntilAnswered: boolean
 ): Promise<AdoptedRetry | null> {
   if (!keepUntilAnswered) await discardResponse(currentResponse);
-  const prepared = await runRetryRequest(deps);
-  if (keepUntilAnswered && prepared) await discardResponse(currentResponse);
-  return prepared;
+  try {
+    const prepared = await runRetryRequest(deps);
+    if (keepUntilAnswered && prepared) await discardResponse(currentResponse);
+    return prepared;
+  } catch (error) {
+    if (keepUntilAnswered) await discardResponse(currentResponse);
+    throw error;
+  }
 }
 
 function restoreCredentials(
@@ -290,7 +297,8 @@ async function runRetryRequest(deps: EmptyTurnRetryDeps): Promise<AdoptedRetry |
   let retryResult: unknown = null;
   try {
     retryResult = await deps.executeProviderRequest(deps.currentModel, false);
-  } catch {
+  } catch (error) {
+    if (preparedContextFailure(error)) throw error;
     return null;
   }
   const retryResponse = (retryResult as { response?: Response })?.response;

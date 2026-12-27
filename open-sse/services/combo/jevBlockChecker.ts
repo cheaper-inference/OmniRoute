@@ -1,3 +1,4 @@
+import { deferCodexCatalogFit } from "./nativeCodexContext.ts";
 import { isUnqueueableAccount } from "./accountQueue.ts";
 /**
  * Production adapter for {@link partitionJevTargets}: the same pre-dispatch
@@ -214,6 +215,7 @@ export function filterJevTargetsByHardRequestContext(
   if (requirements.requiredContextTokens <= 0) return [...targets];
 
   const fitting = targets.filter((target) => {
+    if (deferCodexCatalogFit(target)) return true;
     const capabilities = getResolvedModelCapabilities({
       provider: target.providerId || target.provider || null,
       model: target.modelStr,

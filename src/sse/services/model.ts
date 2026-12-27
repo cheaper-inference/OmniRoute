@@ -143,6 +143,8 @@ type RuntimeModelMeta = {
   // Threaded through to `handleChatCore` -> `applyDefaultReasoningEffort` so the suffix
   // becomes `reasoning_effort` only when the request itself carries no reasoning field.
   resolvedThinkingEffort?: string;
+  /** The selector before catalog resolution, for exact operator context limits. */
+  codexEffortSelector?: string;
 };
 
 // Providers that already own a native `-{effort}` suffix mechanism — never
@@ -632,7 +634,12 @@ async function lookupModelMeta(
       compatOverrideMatch
     );
     applyCodexThinkingMetadata(metadata, providerId, resolvedModelId, Boolean(syncedMatch));
-    if (effort) metadata.resolvedThinkingEffort = effort;
+    if (effort) {
+      metadata.resolvedThinkingEffort = effort;
+      if (providerId === "codex" && modelId !== resolvedModelId) {
+        metadata.codexEffortSelector = modelId;
+      }
+    }
     applyInferredTargetFormat(metadata, syncedMatch, registryMatch, providerId, resolvedModelId);
 
     return { modelId: resolvedModelId, metadata, available };

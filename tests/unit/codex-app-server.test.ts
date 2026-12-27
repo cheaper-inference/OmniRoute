@@ -228,7 +228,8 @@ test("CodexAppServerClient: notifications reach the handler; responses settle re
 /** Drive a full streaming turn against a fake transport and return the SSE text. */
 async function runStreamingTurn(
   body: ExecuteInput["body"] = { input: "hello there" },
-  rejectReplay = false
+  rejectReplay = false,
+  options: Partial<ExecuteInput> = {}
 ): Promise<{
   sent: Array<Record<string, unknown>>;
   sseText: string;
@@ -271,13 +272,37 @@ async function runStreamingTurn(
     });
   };
 
-  const result = await executor.execute(makeExecuteInput({ body }));
+  const result = await executor.execute(makeExecuteInput({ body, ...options }));
   const response = "response" in result ? result.response : result;
   assert.equal(response.status, 200);
   assert.match(response.headers.get("Content-Type") ?? "", /text\/event-stream/);
   const sseText = await response.text();
   return { sent: ctrl.sent, sseText };
 }
+
+test("app-server keeps the admitted catalog id when a transparent turn changes accounts", async () => {
+  const { resolveExecutionCredentials } =
+    await import("../../open-sse/handlers/chatCore/executionCredentials.ts");
+  const model = "gpt-5.6-terra-max";
+  for (const transparentContext of [false, true]) {
+    const credentials = resolveExecutionCredentials({
+      credentials: { providerSpecificData: { ...APP_SERVER_PSD } },
+      nativeCodexPassthrough: true,
+      endpointPath: "/v1/responses",
+      provider: "codex",
+      targetFormat: "openai-responses",
+      ccSessionId: null,
+      modelInfo: { model, supportedThinkingEfforts: ["low", "high"] },
+      transparentContext,
+    });
+    const { sent } = await runStreamingTurn(undefined, false, { model, credentials });
+    const start = sent.find((frame) => frame.method === "turn/start");
+    assert.equal(
+      (start?.params as Record<string, unknown>).model,
+      transparentContext ? model : "gpt-5.6-terra"
+    );
+  }
+});
 
 test("CodexAppServerExecutor: streaming turn emits initialize → thread/start → turn/start in order", async () => {
   const { sent } = await runStreamingTurn();

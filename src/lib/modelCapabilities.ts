@@ -28,10 +28,12 @@ import { isModelsDevEffortTiersEnabled } from "@/shared/utils/featureFlags";
 import {
   getModelContextOverride,
   getModelContextOverrideRecord,
+  readModelContextOverrideRecord,
   type ModelContextOverrideSource,
 } from "@/lib/db/modelContextOverrides";
 import {
   getModelCapabilityOverride,
+  readModelCapabilityOverride,
   getReasoningEffortsOverride,
   getBooleanModelCapabilityOverride,
   type BooleanModelCapabilityOverrideKey,
@@ -781,12 +783,13 @@ function resolveVisionCapability(
  */
 function getCapabilityOverride(
   resolved: { provider: string | null; model: string | null; rawModel: string | null },
-  key: "max_input_tokens" | "max_output_tokens"
+  key: "max_input_tokens" | "max_output_tokens",
+  read = getModelCapabilityOverride
 ): number | null {
-  const canonical = getModelCapabilityOverride(resolved.provider, resolved.model, key);
+  const canonical = read(resolved.provider, resolved.model, key);
   if (canonical !== null) return canonical;
   return resolved.rawModel && resolved.rawModel !== resolved.model
-    ? getModelCapabilityOverride(resolved.provider, resolved.rawModel, key)
+    ? read(resolved.provider, resolved.rawModel, key)
     : null;
 }
 
@@ -850,12 +853,32 @@ export function getResolvedModelContextOverride(
 export function getResolvedModelContextOverrideSource(
   input: CapabilityInput
 ): ModelContextOverrideSource | null {
-  const resolved = resolveCapabilityInput(input);
-  const canonical = getModelContextOverrideRecord(resolved.provider, resolved.model);
-  if (canonical) return canonical.source;
+  return resolvedContextOverrideRecord(resolveCapabilityInput(input))?.source ?? null;
+}
+
+function resolvedContextOverrideRecord(
+  resolved: ReturnType<typeof resolveCapabilityInput>,
+  read = getModelContextOverrideRecord
+) {
+  const canonical = read(resolved.provider, resolved.model);
+  if (canonical) return canonical;
   return resolved.rawModel && resolved.rawModel !== resolved.model
-    ? (getModelContextOverrideRecord(resolved.provider, resolved.rawModel)?.source ?? null)
+    ? read(resolved.provider, resolved.rawModel)
     : null;
+}
+
+/** Client-managed context still respects manual ceilings, but not discovered or catalog hints. */
+export function getOperatorContextLimits(input: CapabilityInput) {
+  const resolved = resolveCapabilityInput(input);
+  const override = resolvedContextOverrideRecord(resolved, readModelContextOverrideRecord);
+  return {
+    contextWindow: override?.source === "manual" ? override.realContext : null,
+    maxInputTokens: getCapabilityOverride(
+      resolved,
+      "max_input_tokens",
+      readModelCapabilityOverride
+    ),
+  };
 }
 
 function getInputTokenCapabilityOverride(resolved: {

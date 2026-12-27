@@ -54,7 +54,11 @@ test("prompt-only scope: reactive compaction still bypasses native passthrough",
   // native-codex-passthrough-compaction.test.ts).
   assert.match(
     chatCoreSource,
-    /skipNativeCodexReactiveCompaction\s*=\s*shouldSkipNativeCodexReactiveCompaction\(\s*nativeCodexPassthrough,/
+    /const policy\s*=\s*resolveNativeCodexContextPolicy\(\s*nativeCodexPassthrough,/
+  );
+  assert.match(
+    chatCoreSource,
+    /skipNativeCodexReactiveCompaction\s*=\s*policy\.skipReactiveCompaction/
   );
   assert.match(
     chatCoreSource,
