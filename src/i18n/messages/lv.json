@@ -3927,7 +3927,7 @@
           },
           "4": {
             "title": "Uzrakstiet pakalpojumu sniedzēju",
-            "desc": "Palaidiet omniroute setup-crush. Tas failam ~/ pievieno openai-compat nodrošinātāju ar nosaukumu omniroute.config/crush/crush.json un saglabā pārējo failu. Pēc tam sāciet simpātiju un izvēlieties OmniRoute modeli."
+            "desc": "Palaidiet omniroute setup-crush. Tas failam ~/.config/crush/crush.json pievieno openai-compat nodrošinātāju ar nosaukumu omniroute un saglabā pārējo faila saturu. Pēc tam palaidiet crush un izvēlieties OmniRoute modeli."
           }
         },
         "notes": {
@@ -12741,7 +12741,7 @@
     "privacySection7Title": "7. Jūsu tiesības",
     "privacySection7TextStart": "Tā kā visi dati tiek glabāti lokāli, jums ir pilnīga kontrole. Jūs varat izdzēst savus datus jebkurā laikā, izdzēšot",
     "privacySection7TextEnd": "direktoriju vai izmantojot datubāzes dublēšanas un atjaunošanas funkcijas vadības panelī.",
-    "privacyRadarStarForget": "Izslēdzot radaru vai palaižot <code>omniroute radara zvaigzne --forget</code>, no jūsu datora tiek izdzēsts lietotājvārds, caurlaide un GitHub autorizācija. Lai atsauktu arī GitHub autorizāciju, noņemiet to GitHub iestatījumos sadaļā Programmas.",
+    "privacyRadarStarForget": "Izslēdzot radaru vai palaižot <code>omniroute radar star --forget</code>, no jūsu datora tiek izdzēsts lietotājvārds, caurlaide un GitHub autorizācija. Lai atsauktu arī GitHub autorizāciju, noņemiet to GitHub iestatījumos sadaļā Programmas.",
     "termsSection1Title": "1. Pārskats",
     "termsSection1Text": "OmniRoute ir lokāli darbināms AI API starpniekserveris un maršrutētājs, kas pilnībā darbojas jūsu ierīcē. Tas maršrutē pieprasījumus vairākiem AI pakalpojumu sniedzējiem, izmantojot slodzes balansēšanu, kļūmjpārlēci un lietojuma uzskaiti.",
     "termsSection2Title": "2. Lietotāja pienākumi",

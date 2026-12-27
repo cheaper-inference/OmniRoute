@@ -30,6 +30,8 @@ export interface VisionBridgeKeyScope {
   apiKeyId: string;
   /** Selection-cache partition (key id + the policy fields that narrow it). */
   cacheScope: string;
+  /** True when the key may use only some accounts, whose failures concern no other key. */
+  limitsAccounts?: boolean;
   /** Credential check narrowed to the models and connections the key may use. */
   hasUsableCredentials: (model: string) => Promise<boolean | null>;
 }
@@ -159,6 +161,7 @@ export async function resolveVisionBridgeKeyScope(
       stringList(apiKeyInfo.blockedModels),
       apiKeyInfo.disableNonPublicModels === true,
     ])}`,
+    limitsAccounts: allowedConnections !== null,
     hasUsableCredentials,
   };
 }
