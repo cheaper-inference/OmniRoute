@@ -113,6 +113,31 @@ test("#24257: Claude streaming end_turn with empty text block still fails qualit
   assert.equal(result.reason, "streaming empty content block");
 });
 
+test("#24257: Claude streaming empty non-thinking delta after a thinking block start counts as an opened block", async () => {
+  const events = claudeEventsWithBlock(
+    { type: "thinking", thinking: "", signature: "" },
+    [{ type: "text_delta", text: "" }],
+    "end_turn"
+  );
+
+  const executed = markEmptyTurnExecution(
+    new Response(buildClaudeSseStream(events), {
+      status: 200,
+      headers: { "Content-Type": "text/event-stream" },
+    }),
+    "https://api.anthropic.com/v1/messages",
+    { connectionId: "claude-oauth-1", apiKey: "synthetic" }
+  );
+
+  const result = await validateResponseQuality(executed, true, createLog(), null, null, () =>
+    hasTrustedEmptyTurn(executed)
+  );
+
+  assert.equal(hasTrustedEmptyTurn(executed), false);
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, "streaming empty content block");
+});
+
 test("#24257: Claude streaming content_filter with omitted thinking block still fails quality validation", async () => {
   const events = claudeEventsWithBlock(
     { type: "thinking", thinking: "", signature: "" },
