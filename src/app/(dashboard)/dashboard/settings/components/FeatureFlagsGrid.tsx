@@ -122,7 +122,7 @@ export default function FeatureFlagsGrid() {
   useEffect(() => {
     try {
       if (window.localStorage.getItem(DESCRIPTION_MODE_STORAGE_KEY) === "full") {
-         
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage hydration, runs once
         setDescriptionMode("full");
       }
     } catch {
