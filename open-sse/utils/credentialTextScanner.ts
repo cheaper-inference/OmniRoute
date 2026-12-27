@@ -768,6 +768,38 @@ function createSignatureLanes(budget: CredentialScanBudget, opaque: boolean) {
   return lanes;
 }
 
+// Every label and header needs a separator. All other signatures have a literal prefix.
+const SIGNATURE_PREFIXES = Array.from(
+  new Set(
+    CREDENTIAL_PATTERNS.flatMap(({ scan }) =>
+      scan.kind === "header" || scan.kind === "label" ? [] : [...scan.prefixes]
+    )
+  )
+);
+const PREFIX_OVERLAP = Math.max(...SIGNATURE_PREFIXES.map((prefix) => prefix.length)) - 1;
+const PROSE_BLOCK = 4096;
+
+function proseEnd(text: string, start: number): number {
+  const end = Math.min(start + PROSE_BLOCK, text.length);
+  const block = text.slice(start, end + PREFIX_OVERLAP);
+  if (block.includes(":") || block.includes("=")) return start;
+  if (SIGNATURE_PREFIXES.some((prefix) => block.includes(prefix))) return start;
+  if (end === text.length) return end;
+
+  // Resume before the last word. A label near the edge may have its separator arbitrarily
+  // far away, but it cannot span a space followed by a non-whitespace, non-separator byte.
+  const space = block.lastIndexOf(" ", PROSE_BLOCK - 2);
+  if (space < 0 || /\s/.test(block[space + 1])) return start;
+  return start + space + 1;
+}
+
+function* skipProse(text: string, start: number, budget: CredentialScanBudget) {
+  if (text.length - start < 512) return start;
+  const end = proseEnd(text, start);
+  if (end > start && budget.step(end - start)) yield;
+  return end;
+}
+
 function* collectSignatureLanes(
   text: string,
   budget: CredentialScanBudget,
@@ -778,10 +810,11 @@ function* collectSignatureLanes(
   const covered = new Map<CredentialCategory, number>();
   const state = { spans: 0 };
   for (let p = 0; p < text.length; p++) {
+    if (p % PROSE_BLOCK === 0) p = yield* skipProse(text, p, budget);
+    if (p === text.length) break;
     if (budget.step()) yield;
     const patterns = byInitial.get(text[p].toLowerCase()) ?? NO_PATTERNS;
     for (const pattern of patterns) {
-      if (!lanes.has(pattern.name)) continue;
       yield* collectSignature(text, p, pattern, lanes, covered, state, budget);
     }
     if (label && startsLabel(text, p)) {
@@ -800,7 +833,7 @@ function* collectSignature(
   state: { spans: number },
   budget: CredentialScanBudget
 ): Generator<void, void, void> {
-  if (start < (covered.get(pattern.name) ?? 0)) return;
+  if (!lanes.has(pattern.name) || start < (covered.get(pattern.name) ?? 0)) return;
   if (budget.step()) yield;
   const failure = { tailExhausted: false };
   const span = yield* candidate(text, start, pattern, budget, failure);
