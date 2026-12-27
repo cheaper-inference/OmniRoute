@@ -532,8 +532,15 @@ export async function dispatchWithCooldownRetry(opts: {
             deps.signal?.removeEventListener("abort", onClientAbort);
           }
         })().catch((err) => {
-          // A protection failure is not a provider fault: stop fan-out and surface it.
-          if (isCredentialProtectionFailure(err)) throw err;
+          // A protection failure is not a provider fault. Throwing here is lost:
+          // the task's rejection handler only removes it from the running set.
+          // Record it so the loop stops and the caller sees this error.
+          if (isCredentialProtectionFailure(err)) {
+            state.lastStatus = 503;
+            state.lastError = "Credential protection could not complete";
+            for (const ac of state.abortControllers) ac.abort(err);
+            return;
+          }
           const logError = deps.log.error ?? deps.log.warn;
           logError("COMBO", `Speculative task error for target ${i}`, err);
           // G2 (silent-stop fix): never leave the speculative loop waiting on an
