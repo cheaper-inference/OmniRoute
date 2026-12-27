@@ -1,3 +1,4 @@
+import { getBaseUrl, resolveCredential } from "../api.mjs";
 import { t } from "../i18n.mjs";
 
 export function registerRepl(program) {
@@ -10,10 +11,9 @@ export function registerRepl(program) {
     .option("--resume <session>", t("repl.resume"))
     .action(async (opts, cmd) => {
       const globalOpts = cmd.optsWithGlobals();
-      const port = globalOpts.port ? parseInt(String(globalOpts.port), 10) : 20128;
-      const baseUrl = globalOpts.baseUrl ?? `http://localhost:${port}`;
-      const apiKey = globalOpts.apiKey ?? null;
+      const baseUrl = getBaseUrl(globalOpts);
+      const apiKey = await resolveCredential({ ...globalOpts, inferenceOnly: true });
       const { runRepl } = await import("../tui/Repl.jsx");
-      await runRepl({ ...opts, baseUrl, apiKey, port });
+      await runRepl({ ...opts, baseUrl, apiKey });
     });
 }

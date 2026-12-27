@@ -636,3 +636,32 @@ test("a transient upstream failure does not arm the unparseable backoff", async 
   assert.equal(saved.summary, "Recovered handoff");
   assert.equal(calls, 2);
 });
+
+test("handoff uses the first output text before top-level content", async () => {
+  contextHandoff.maybeGenerateHandoff({
+    sessionId: "sess-output",
+    comboName: "relay-combo",
+    connectionId: "conn-output",
+    percentUsed: 0.88,
+    messages: [{ role: "user", content: "Continue the task" }],
+    model: "test/summary",
+    expiresAt: "2099-04-08T17:00:00.000Z",
+    handleSingleModel: async () =>
+      Response.json({
+        output: [
+          null,
+          { content: [{ type: "image" }] },
+          {
+            content: [
+              null,
+              { text: JSON.stringify({ summary: "First output" }) },
+              { text: JSON.stringify({ summary: "Later output" }) },
+            ],
+          },
+        ],
+        content: [{ text: JSON.stringify({ summary: "Fallback" }) }],
+      }),
+  });
+  const saved = await waitFor(() => handoffDb.getHandoff("sess-output", "relay-combo"));
+  assert.equal(saved?.summary, "First output");
+});

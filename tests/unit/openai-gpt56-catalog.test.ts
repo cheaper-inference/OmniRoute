@@ -188,3 +188,49 @@ test("OpenAI Astra tool requests use Responses and retain each supported reasoni
     globalThis.fetch = originalFetch;
   }
 });
+
+test("OpenAI models that accept reasoning effort none are sent none", async () => {
+  // https://developers.openai.com/api/docs/models lists `none` for these. Sent as `low`, a request
+  // that turned reasoning off was still billed for it.
+  const acceptNone = [
+    "gpt-6-sol",
+    "gpt-6-luna",
+    "gpt-5.6",
+    "gpt-5.6-sol",
+    "gpt-5.6-terra",
+    "gpt-5.6-luna",
+  ];
+  const originalFetch = globalThis.fetch;
+  const sent: Record<string, unknown> = {};
+  globalThis.fetch = async (_url, init) => {
+    const body = JSON.parse(String(init?.body)) as {
+      model: string;
+      reasoning?: { effort?: string };
+    };
+    sent[body.model] = body.reasoning?.effort;
+    return Response.json({ id: "resp_none", object: "response", output: [] });
+  };
+  try {
+    for (const model of acceptNone) {
+      const body = openaiToOpenAIResponsesRequest(
+        model,
+        {
+          model,
+          messages: [{ role: "user", content: "Name this chat." }],
+          reasoning_effort: "none",
+        },
+        false,
+        {}
+      );
+      await new DefaultExecutor("openai").execute({
+        model,
+        body,
+        stream: false,
+        credentials: { apiKey: "test-openai-key" },
+      });
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+  assert.deepEqual(sent, Object.fromEntries(acceptNone.map((model) => [model, "none"])));
+});

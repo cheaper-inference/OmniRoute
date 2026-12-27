@@ -1,4 +1,7 @@
-import { peekCodexClientVersion } from "@omniroute/open-sse/config/codexClient.ts";
+import {
+  getCodexVersionTriple,
+  peekCodexClientVersion,
+} from "@omniroute/open-sse/config/codexClient.ts";
 import { getCodexPlanType } from "@omniroute/open-sse/services/codexPlanEligibility.ts";
 import { isModelExcludedByConnection } from "@/domain/connectionModelRules";
 import { isSyncedAtFresh } from "@/lib/db/models/syncedCatalogFreshness";
@@ -70,13 +73,14 @@ export function codexAccountEligibility(
   if (codexPlanRestricted(offer.availableInPlans, account.providerSpecificData))
     return "plan-restricted";
   if (isModelExcludedByConnection(offer.id, account.providerSpecificData)) return "model-excluded";
-  if (!versionPattern.test(version)) return "invalid-client-version";
+  const clientVersion = getCodexVersionTriple(version);
+  if (!clientVersion) return "invalid-client-version";
   if (offer.minimalClientVersion !== undefined && !versionPattern.test(offer.minimalClientVersion))
     return "invalid-minimal-client-version";
   const result = classifyCodexDiscoveryModel(offer, {
     source: "live",
     mode: "safe",
-    implementedClientVersion: version,
+    implementedClientVersion: clientVersion,
   });
   return result.status === "active" ? "available" : result.reason;
 }

@@ -1,11 +1,7 @@
 // Import directly from file to avoid pulling in server-side dependencies via index.js
 export {
   PROVIDER_MODELS,
-  getProviderModels,
   getDefaultModel,
-  isValidModel as isValidModelCore,
-  findModelName,
-  getModelTargetFormat,
   PROVIDER_ID_TO_ALIAS,
   getModelsByProviderId,
 } from "@omniroute/open-sse/config/providerModels.ts";

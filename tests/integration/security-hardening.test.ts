@@ -233,9 +233,21 @@ test("ACP agents route requires management authentication before CLI discovery",
   );
 });
 
+test("T06 budget and quota writes validate their JSON bodies with the expected schemas", () => {
+  const helpers = readIfExists("src/shared/validation/helpers.ts");
+  assert.match(helpers, /function validatedJsonBody[\s\S]*?validateBody\(schema, raw\)/);
+  for (const [route, schema] of [
+    ["budget", "setBudgetSchema"],
+    ["key-quota", "setKeyQuotaSchema"],
+  ]) {
+    const source = readIfExists(`src/app/api/usage/${route}/route.ts`);
+    assert.ok(source.includes(`await validatedJsonBody(request, ${schema})`));
+    assert.ok(source.includes("if (validation.success === false) return validation.response;"));
+  }
+});
+
 test("T06 route payload validation uses validateBody in critical endpoints", () => {
   const targets = [
-    "src/app/api/usage/budget/route.ts",
     "src/app/api/policies/route.ts",
     "src/app/api/fallback/chains/route.ts",
     "src/app/api/models/route.ts",
