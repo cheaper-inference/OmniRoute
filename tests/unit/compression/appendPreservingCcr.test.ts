@@ -564,3 +564,48 @@ it("replaces Responses input in order, keeping unmapped items, tool pairs and li
   assert.equal(input.length, 7);
   assert.ok(JSON.stringify(input).length < JSON.stringify(body.input).length);
 });
+
+it("snaps the dynamic retention cut back to the user turn even across multiple tool chains", () => {
+  const turns = [
+    { role: "user", content: "preserve my assignment" },
+    {
+      role: "assistant",
+      tool_calls: [{ id: "a", type: "function", function: { name: "inspect", arguments: "{}" } }],
+      content: null,
+    },
+    { role: "tool", tool_call_id: "a", content: "output ".repeat(800) },
+    {
+      role: "assistant",
+      tool_calls: [{ id: "b", type: "function", function: { name: "check", arguments: "{}" } }],
+      content: null,
+    },
+    { role: "tool", tool_call_id: "b", content: "result ".repeat(800) },
+  ];
+  const older = [
+    { role: "user", content: OLD_CONVERSATION.repeat(8) },
+    { role: "assistant", content: "done" },
+  ];
+  for (const suffix of [
+    [],
+    [
+      { role: "assistant", content: "finished" },
+      { role: "user", content: "new question" },
+    ],
+  ]) {
+    const tail = [...turns, ...suffix];
+    const opts = {
+      principalId: "turn-cut",
+      modelContextLimit: 4000,
+      stepConfig: {
+        minRetainedMessages: 1,
+        preserveRecentPercent: 10,
+        triggerPercent: 20,
+        minArchiveChars: 1,
+      },
+    };
+    const result = appendPreservingCcrEngine.apply({ messages: [...older, ...tail] }, opts);
+    assert.equal(result.compressed, true);
+    assert.deepEqual((result.body.messages as unknown[]).slice(-tail.length), tail);
+    assert.equal(appendPreservingCcrEngine.apply({ messages: tail }, opts).compressed, false);
+  }
+});

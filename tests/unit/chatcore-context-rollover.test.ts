@@ -152,11 +152,15 @@ function run(
   {
     keyEngines,
     authenticated = true,
+    privacy,
+    modelId = TEST_MODEL,
     stream = false,
     withRetrieveTool = false,
     compressionHeader,
   }: {
     authenticated?: boolean;
+    privacy?: "key" | "header";
+    modelId?: string;
     stream?: boolean;
     keyEngines?: string[];
     withRetrieveTool?: boolean;
@@ -164,9 +168,10 @@ function run(
   } = {}
 ) {
   const headers = new Headers({ accept: "application/json" });
+  if (privacy === "header") headers.set("x-omniroute-no-log", "true");
   if (compressionHeader !== undefined) headers.set("x-omniroute-compression", compressionHeader);
   const body = {
-    model: TEST_MODEL,
+    model: modelId,
     messages,
     stream,
     ...(withRetrieveTool
@@ -175,7 +180,7 @@ function run(
   };
   return handleChatCore({
     body,
-    modelInfo: { provider: TEST_PROVIDER, model: TEST_MODEL, extendedContext: false },
+    modelInfo: { provider: TEST_PROVIDER, model: modelId, extendedContext: false },
     credentials: {
       apiKey: "sk-test",
       providerSpecificData: { baseUrl: "https://test-rollover.example.test" },
@@ -186,6 +191,7 @@ function run(
       headers,
     },
     ...(authenticated ? { apiKeyInfo: { id: "gateway-test" } } : {}),
+    ...(privacy ? { apiKeyInfo: { id: "privacy-" + privacy, noLog: privacy === "key" } } : {}),
     ...(keyEngines ? { apiKeyInfo: { id: "policy-test", compressionEngines: keyEngines } } : {}),
     userAgent: "unit-test",
     isCombo: false,
@@ -525,10 +531,14 @@ test("gateway passes unrelated tools through and bounds repeated lookups", async
   const external = await runRetrieval(ctx.body, ctx.state, async () => reply("get_weather"));
   assert.match(await external.response.text(), /get_weather/);
   assert.equal(ctx.state.attempts, 0);
-  await assert.rejects(
-    runRetrieval(ctx.body, ctx.state, async () => reply("context_archive_retrieve")),
-    /limit reached/
-  );
+  let sends = 0;
+  const finished = await runRetrieval(ctx.body, ctx.state, async (next) => {
+    sends++;
+    if (sends === 4) assert.equal(next.tools, undefined);
+    return reply("context_archive_retrieve");
+  });
+  assert.equal(sends, 4);
+  assert.doesNotMatch(await finished.response.text(), /context_archive_retrieve|tool_calls/);
   assert.equal(ctx.state.attempts, 3);
 });
 
@@ -545,11 +555,229 @@ test("a private lookup cannot silently displace an external tool call", async ()
     id: name,
     function: { name, arguments: JSON.stringify({ hash }) },
   }));
-  await assert.rejects(
-    runRetrieval(ctx.body, ctx.state, async () => ({
-      response: Response.json({ choices: [{ message: { role: "assistant", tool_calls: calls } }] }),
-    })),
-    /separate from external/
-  );
+  const mixed = await runRetrieval(ctx.body, ctx.state, async () => ({
+    response: Response.json({ choices: [{ message: { role: "assistant", tool_calls: calls } }] }),
+  }));
+  assert.deepEqual((await mixed.response.json()).choices[0].message.tool_calls, [calls[1]]);
   assert.equal(ctx.state.attempts, 0);
+});
+
+test("no-log keys and headers skip both hot and durable rollover storage", async () => {
+  const { countCcrBlocks } = await import("../../src/lib/db/ccrBlocks.ts");
+  const { getCcrStoreStats, flushCcrDurableWrites } =
+    await import("../../open-sse/services/compression/engines/ccr/index.ts");
+  process.env[ENV_CONTEXT_LIMIT] = "30000";
+  await updateCompressionSettings({
+    enabled: true,
+    defaultMode: "off",
+    contextRollover: { ...DEFAULT_CONTEXT_ROLLOVER_CONFIG, enabled: true, triggerPercent: 10 },
+  });
+  for (const privacy of ["key", "header"] as const) {
+    const owner = "privacy-" + privacy;
+    const result = await run(buildHistory(15), { privacy, stream: privacy === "header" });
+    assert.ok(result.success);
+    await result.response.text();
+    await flushCcrDurableWrites();
+    assert.doesNotMatch(
+      JSON.stringify(upstreamPayload),
+      /context_archive_retrieve|CCR retrieve hash=/
+    );
+    assert.equal(getCcrStoreStats(owner).entries, 0);
+    assert.equal(countCcrBlocks(owner), 0);
+  }
+});
+test("tool-incompatible model receives the original conversation", async () => {
+  const { getResolvedModelCapabilities } = await import("../../src/lib/modelCapabilities.ts");
+  const modelId = "test-no-tools-whisper";
+  assert.equal(
+    getResolvedModelCapabilities({ provider: TEST_PROVIDER, model: modelId }).toolCalling,
+    false
+  );
+  process.env[ENV_CONTEXT_LIMIT] = "30000";
+  await updateCompressionSettings({
+    enabled: true,
+    defaultMode: "off",
+    contextRollover: { ...DEFAULT_CONTEXT_ROLLOVER_CONFIG, enabled: true, triggerPercent: 10 },
+  });
+  const result = await run(buildHistory(15), { modelId });
+  assert.ok(result.success);
+  assert.doesNotMatch(
+    JSON.stringify(upstreamPayload),
+    /context_archive_retrieve|CCR retrieve hash=/
+  );
+  assert.match(upstreamText(), /Turn 0 user request/);
+});
+test("generic compression plans cannot authorize an archive by configuration", async () => {
+  const { registerBuiltinCompressionEngines } =
+    await import("../../open-sse/services/compression/engines/index.ts");
+  const { getCompressionEngine } =
+    await import("../../open-sse/services/compression/engines/registry.ts");
+  registerBuiltinCompressionEngines();
+  const engine = getCompressionEngine("append-preserving-ccr")!;
+  const body = { messages: buildHistory(15) };
+  assert.equal(
+    engine.apply(body, {
+      principalId: "unauthorized",
+      modelContextLimit: 2000,
+      stepConfig: { archivePermission: true },
+    }).compressed,
+    false
+  );
+});
+test("private retrieval errors remain request-scoped before and after stream commitment", async () => {
+  const { isRequestScopedUpstreamFailure } =
+    await import("../../open-sse/services/combo/comboPredicates.ts");
+  const { ensureStreamReadiness } = await import("../../open-sse/utils/streamReadiness.ts");
+  const { createStreamFailureFinalizers } =
+    await import("../../open-sse/utils/streamFailureFinalization.ts");
+  const { checkRetrievalWire, attachRetrieval } =
+    await import("../../open-sse/handlers/chatCore/gatewayRetrieval.ts");
+  const { ArchiveRetrievalError } =
+    await import("../../open-sse/handlers/chatCore/archiveRetrievalError.ts");
+  const body = {
+    messages: [
+      { role: "assistant", content: "[CCR retrieve hash=" + "f".repeat(24) + " chars=9]" },
+    ],
+  };
+  const ctx = attachRetrieval({}, body, "owner", 5000, () => 1)!;
+  assert.throws(() => checkRetrievalWire(body, ctx.state), ArchiveRetrievalError);
+  const error = new ArchiveRetrievalError();
+  assert.ok(isRequestScopedUpstreamFailure(error));
+  const { runNonStreamingProviderLeg } =
+    await import("../../open-sse/handlers/chatCore/nonStreamingProviderLeg.ts");
+  const leg = await runNonStreamingProviderLeg({
+    phase: "initial",
+    setRequestWireState() {},
+    executeProviderRequest: async () => {
+      throw error;
+    },
+  } as unknown as Parameters<typeof runNonStreamingProviderLeg>[0]);
+  assert.ok(leg.kind === "error");
+  assert.equal(leg.result.errorCode, error.code);
+  assert.equal(leg.result.status, 502);
+
+  assert.equal(isRequestScopedUpstreamFailure({ status: 502 }), false);
+  const response = new Response(
+    new ReadableStream({
+      start(c) {
+        c.error(error);
+      },
+    }),
+    { headers: { "content-type": "text/event-stream" } }
+  );
+  const ready = await ensureStreamReadiness(response, { timeoutMs: 500 });
+  assert.ok(!ready.ok);
+  assert.equal(ready.code, error.code);
+  let code;
+  const { onPipelineStreamError } = createStreamFailureFinalizers({
+    isFailureCompletionRecorded: () => false,
+    onStreamComplete() {},
+    persistFailureUsage() {},
+    onStreamFailure(f) {
+      code = f.code;
+    },
+  });
+  onPipelineStreamError({ error, message: error.message, statusCode: 502 });
+  assert.equal(code, error.code);
+});
+test("fragmented mixed SSE calls preserve only external actions and reindex them", async () => {
+  const { attachRetrieval, runRetrieval } =
+    await import("../../open-sse/handlers/chatCore/gatewayRetrieval.ts");
+  const body = {
+    messages: [
+      { role: "assistant", content: "[CCR retrieve hash=" + "f".repeat(24) + " chars=9]" },
+    ],
+  };
+  const ctx = attachRetrieval({}, body, "owner", 5000, () => 1)!;
+  const frames = [
+    {
+      delta: {
+        tool_calls: [
+          {
+            index: 0,
+            id: "hidden",
+            function: { name: "context_archive_retrieve".slice(0, 5), arguments: "{" },
+          },
+          { index: 1, id: "real", function: { name: "get_weather", arguments: "{" } },
+        ],
+      },
+    },
+    {
+      delta: {
+        tool_calls: [
+          { index: 1, function: { arguments: "}" } },
+          { index: 0, function: { name: "context_archive_retrieve".slice(5), arguments: "}" } },
+        ],
+      },
+    },
+    { delta: {}, finish_reason: "tool_calls" },
+  ];
+  let sends = 0;
+  const result = await runRetrieval(ctx.body, ctx.state, async () => {
+    sends++;
+    return {
+      response: new Response(
+        frames.map((x) => "data: " + JSON.stringify({ choices: [x] }) + "\n\n").join("") +
+          "data: [DONE]\n\n",
+        { headers: { "content-type": "text/event-stream" } }
+      ),
+    };
+  });
+  const text = await result.response.text();
+  assert.equal(sends, 1);
+  assert.doesNotMatch(text, /hidden|context_archive_retrieve|"index":1/);
+  assert.equal(text.match(/"id":"real"/g)?.length, 1);
+  assert.equal(text.match(/"index":0/g)?.length, 2);
+  assert.match(text, /get_weather/);
+  assert.match(text, /\[DONE\]/);
+});
+
+test("streaming lookup limits end with a usable response and only client tools", async () => {
+  const { attachRetrieval, runRetrieval, checkRetrievalWire } =
+    await import("../../open-sse/handlers/chatCore/gatewayRetrieval.ts");
+  const hash = "c".repeat(24);
+  const external = { type: "function", function: { name: "weather" } };
+  const body = {
+    messages: [{ role: "assistant", content: "[CCR retrieve hash=" + hash + " chars=9]" }],
+    tools: [external],
+  };
+  for (const [batch, total] of [
+    [1, 4],
+    [3, 3],
+    [5, 2],
+  ]) {
+    const ctx = attachRetrieval({}, body, "limit", 5000, () => 1)!;
+    let sends = 0;
+    const result = await runRetrieval(ctx.body, ctx.state, async (next) => {
+      checkRetrievalWire(next, ctx.state);
+      sends++;
+      const last = sends === total;
+      if (last) assert.deepEqual(next.tools, [external]);
+      const delta = last
+        ? { content: "finished" }
+        : {
+            tool_calls: Array.from({ length: batch }, (_, index) => ({
+              index,
+              id: "r" + sends + index,
+              type: "function",
+              function: { name: "context_archive_retrieve", arguments: JSON.stringify({ hash }) },
+            })),
+          };
+      const event = {
+        choices: [{ delta, finish_reason: last ? "stop" : "tool_calls" }],
+        usage: { total_tokens: 5 },
+      };
+      return {
+        response: new Response("data: " + JSON.stringify(event) + "\n\ndata: [DONE]\n\n", {
+          headers: { "content-type": "text/event-stream" },
+        }),
+      };
+    });
+    const text = await result.response.text();
+    assert.equal(sends, total);
+    assert.match(text, /finished/);
+    assert.doesNotMatch(text, /context_archive_retrieve/);
+    assert.equal(text.match(/\[DONE\]/g)?.length, 1);
+    assert.ok(text.includes('"total_tokens":' + total * 5));
+  }
 });

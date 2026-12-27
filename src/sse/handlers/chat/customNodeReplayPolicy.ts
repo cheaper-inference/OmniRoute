@@ -86,6 +86,7 @@ const NON_REPLAYABLE_LOCAL_ERROR_CODES = new Set([
   "invalid_json_payload",
   "invalid_sse_payload",
   "malformed_tool_call_arguments",
+  "archive_retrieval_error",
   "malformed_translated_response",
   "stream_early_eof",
   "stream_timeout",

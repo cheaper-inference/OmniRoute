@@ -50,6 +50,7 @@ import {
   MALFORMED_TOOL_CALL_ARGUMENTS_TYPE,
   MalformedToolCallArgumentsError,
 } from "./malformedToolCallArguments.ts";
+import { ArchiveRetrievalError } from "./archiveRetrievalError.ts";
 import {
   ANTIGRAVITY_PRE_RESPONSE_TIMEOUT_CODE,
   REQUEST_SCOPED_UPSTREAM_TIMEOUT_CODE,
@@ -632,17 +633,27 @@ export async function runNonStreamingProviderLeg(
     // error for a tool call it cannot turn into an object. End it as the translator path does
     // (nonStreamingResponse.ts): a content-free 502 the router treats as request-scoped, so the
     // connection is not retried, cooled down or counted on the breaker.
-    if (error instanceof MalformedToolCallArgumentsError) {
+    if (
+      error instanceof MalformedToolCallArgumentsError ||
+      error instanceof ArchiveRetrievalError
+    ) {
+      const failure =
+        error instanceof ArchiveRetrievalError
+          ? error
+          : {
+              message: MALFORMED_TOOL_CALL_ARGUMENTS_MESSAGE,
+              code: MALFORMED_TOOL_CALL_ARGUMENTS_CODE,
+            };
       upstreamHttpSelection = rejection.selection;
       return {
         kind: "error",
         upstreamHttpSelection,
         result: legError(
           502,
-          MALFORMED_TOOL_CALL_ARGUMENTS_MESSAGE,
+          failure.message,
           error,
           null,
-          MALFORMED_TOOL_CALL_ARGUMENTS_CODE,
+          failure.code,
           MALFORMED_TOOL_CALL_ARGUMENTS_TYPE
         ),
         receipt: buildReceipt(input, {

@@ -2033,6 +2033,7 @@ async function handleChatCoreInner({
       const inheritsPromptPlan = apiKeyInfo?.compressionEngines == null;
       const ownerId = (apiKeyInfo as { id?: string } | null)?.id;
       if (
+        !noLogEnabled &&
         inheritsPromptPlan &&
         compressionSettings?.contextRollover?.enabled &&
         contextLimitEnforced &&
@@ -2040,6 +2041,7 @@ async function handleChatCoreInner({
         sourceFormat === FORMATS.OPENAI &&
         eligibleChat(body, ownerId) &&
         !getUnsupportedParams(provider, model).includes("tools") &&
+        getResolvedModelCapabilities({ provider, model: effectiveModel }).toolCalling !== false &&
         resolveContextRolloverActivation({
           settings: compressionSettings,
           provider,

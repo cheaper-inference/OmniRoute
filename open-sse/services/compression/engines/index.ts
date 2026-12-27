@@ -4,7 +4,7 @@ import { rtkEngine } from "./rtk/index.ts";
 import { sessionDedupEngine } from "./session-dedup/index.ts";
 import { headroomEngine } from "./headroom/index.ts";
 import { ccrEngine } from "./ccr/index.ts";
-import { appendPreservingCcrEngine } from "./appendPreservingCcr/index.ts";
+import { appendPreservingCcrEngine, archivePermission } from "./appendPreservingCcr/index.ts";
 import { llmlinguaEngine } from "./llmlingua/index.ts";
 import { leanCtxEngine } from "./leanCtx/index.ts";
 import { ionizerEngine } from "./ionizer/index.ts";
@@ -34,7 +34,20 @@ export function registerBuiltinCompressionEngines(): void {
     { id: "session-dedup", engine: sessionDedupEngine },
     { id: "headroom", engine: headroomEngine },
     { id: "ccr", engine: ccrEngine },
-    { id: "append-preserving-ccr", engine: appendPreservingCcrEngine },
+    {
+      id: "append-preserving-ccr",
+      engine: {
+        ...appendPreservingCcrEngine,
+        apply(body, options) {
+          if (options?.stepConfig?.archivePermission !== archivePermission)
+            return { body, compressed: false, stats: null };
+          return appendPreservingCcrEngine.apply(body, options);
+        },
+        compress(body) {
+          return { body, compressed: false, stats: null };
+        },
+      },
+    },
     { id: "llmlingua", engine: llmlinguaEngine },
     { id: "lean-ctx", engine: leanCtxEngine },
     { id: "ionizer", engine: ionizerEngine },

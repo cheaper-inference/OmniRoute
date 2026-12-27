@@ -13,6 +13,7 @@ import {
   MALFORMED_TOOL_CALL_ARGUMENTS_TYPE,
   MalformedToolCallArgumentsError,
 } from "../handlers/chatCore/malformedToolCallArguments.ts";
+import { ArchiveRetrievalError } from "../handlers/chatCore/archiveRetrievalError.ts";
 import { sanitizeErrorMessage } from "./errorSanitization.ts";
 import type { StreamFailurePayload } from "./streamErrorFormat.ts";
 import type { PartialStreamUsage } from "./streamPartialUsage.ts";
@@ -412,11 +413,21 @@ export function createStreamFailureFinalizers({
     // A tool call the executor could not turn into an object ends a finished reply, not a
     // broken connection: report the request-scoped code the non-streaming path uses, so the
     // caller's failure hook leaves the connection alone. The message is fixed (no upstream text).
-    if (error instanceof MalformedToolCallArgumentsError) {
+    if (
+      error instanceof MalformedToolCallArgumentsError ||
+      error instanceof ArchiveRetrievalError
+    ) {
+      const failure =
+        error instanceof ArchiveRetrievalError
+          ? error
+          : {
+              message: MALFORMED_TOOL_CALL_ARGUMENTS_MESSAGE,
+              code: MALFORMED_TOOL_CALL_ARGUMENTS_CODE,
+            };
       handleStreamFailure({
         status: HTTP_STATUS.BAD_GATEWAY,
-        message: MALFORMED_TOOL_CALL_ARGUMENTS_MESSAGE,
-        code: MALFORMED_TOOL_CALL_ARGUMENTS_CODE,
+        message: failure.message,
+        code: failure.code,
         type: MALFORMED_TOOL_CALL_ARGUMENTS_TYPE,
       });
       return true;

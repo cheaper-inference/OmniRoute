@@ -21,6 +21,7 @@
  * The engine is resolved through the compression engine registry, like every other engine.
  */
 
+import { archivePermission } from "../../services/compression/engines/appendPreservingCcr/index.ts";
 import { registerBuiltinCompressionEngines } from "../../services/compression/engines/index.ts";
 import { getCompressionEngine } from "../../services/compression/engines/registry.ts";
 import { adaptBodyForCompression } from "../../services/compression/bodyAdapter.ts";
@@ -102,6 +103,7 @@ export async function applyContextRollover(input: {
       modelContextLimit: input.modelContextLimit,
       requestMaxTokens: input.requestMaxTokens,
       stepConfig: {
+        archivePermission,
         triggerPercent: c.triggerPercent,
         preserveRecentPercent: c.preserveRecentPercent,
         minArchiveChars: c.minArchiveChars,
