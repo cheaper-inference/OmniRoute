@@ -30,6 +30,7 @@ const PLAINTEXT_COLLABORATION_TOOLS: ReadonlySet<string> = new Set([
   "followup_task",
 ]);
 
+const ENABLED_ENV_VALUES: ReadonlySet<string> = new Set(["1", "true", "yes", "on"]);
 const SSE_BLOCK_SEP_RE = /\r?\n\r?\n/;
 
 function isPlainObject(value: unknown): value is JsonRecord {
@@ -48,9 +49,18 @@ export function codexPlaintextCollaborationEnabled(providerSpecificData?: unknow
     if (typeof perConnection === "boolean") return perConnection;
   }
   const envValue = process.env.OMNIROUTE_CODEX_PLAINTEXT_COLLABORATION;
-  if (envValue === undefined || envValue.trim() === "") return false;
-  const normalized = envValue.trim().toLowerCase();
-  return normalized === "1" || normalized === "true" || normalized === "yes" || normalized === "on";
+  if (!envValue) return false;
+  return ENABLED_ENV_VALUES.has(envValue.trim().toLowerCase());
+}
+
+function hasPlaintextCollaborationSubTool(subTools: unknown): boolean {
+  if (!Array.isArray(subTools)) return false;
+  return subTools.some(
+    (subTool) =>
+      isPlainObject(subTool) &&
+      typeof subTool.name === "string" &&
+      PLAINTEXT_COLLABORATION_TOOLS.has(subTool.name)
+  );
 }
 
 function inspectToolList(
@@ -64,18 +74,24 @@ function inspectToolList(
     const nsName = typeof entry.name === "string" ? entry.name.trim() : "";
     if (!nsName) continue;
     declaredNamespaces.add(nsName);
-    if (nsName === CODEX_COLLABORATION_NAMESPACE && Array.isArray(entry.tools)) {
-      for (const subTool of entry.tools) {
-        if (
-          isPlainObject(subTool) &&
-          typeof subTool.name === "string" &&
-          PLAINTEXT_COLLABORATION_TOOLS.has(subTool.name)
-        ) {
-          state.hasCollaborationTools = true;
-        }
-      }
+    if (nsName === CODEX_COLLABORATION_NAMESPACE && hasPlaintextCollaborationSubTool(entry.tools)) {
+      state.hasCollaborationTools = true;
     }
   }
+}
+
+function pickNonCollidingAlias(declaredNamespaces: ReadonlySet<string>): string {
+  if (!declaredNamespaces.has(DEFAULT_ALIAS_NAMESPACE)) {
+    return DEFAULT_ALIAS_NAMESPACE;
+  }
+  if (!declaredNamespaces.has(FALLBACK_ALIAS_PREFIX)) {
+    return FALLBACK_ALIAS_PREFIX;
+  }
+  let suffix = 2;
+  while (declaredNamespaces.has(`${FALLBACK_ALIAS_PREFIX}_${suffix}`)) {
+    suffix += 1;
+  }
+  return `${FALLBACK_ALIAS_PREFIX}_${suffix}`;
 }
 
 /**
@@ -105,18 +121,21 @@ export function resolveCodexPlaintextCollaborationAlias(
   }
 
   if (!state.hasCollaborationTools) return null;
+  return pickNonCollidingAlias(declaredNamespaces);
+}
 
-  if (!declaredNamespaces.has(DEFAULT_ALIAS_NAMESPACE)) {
-    return DEFAULT_ALIAS_NAMESPACE;
-  }
-  if (!declaredNamespaces.has(FALLBACK_ALIAS_PREFIX)) {
-    return FALLBACK_ALIAS_PREFIX;
-  }
-  let suffix = 2;
-  while (declaredNamespaces.has(`${FALLBACK_ALIAS_PREFIX}_${suffix}`)) {
-    suffix += 1;
-  }
-  return `${FALLBACK_ALIAS_PREFIX}_${suffix}`;
+function stripEncryptedUnionBranches(branches: unknown): {
+  branches: unknown;
+  changed: boolean;
+} {
+  if (!Array.isArray(branches)) return { branches, changed: false };
+  let changed = false;
+  const next = branches.map((branch) => {
+    const stripped = stripEncryptedFlag(branch);
+    if (stripped !== branch) changed = true;
+    return stripped;
+  });
+  return changed ? { branches: next, changed: true } : { branches, changed: false };
 }
 
 function stripEncryptedFlag(schema: unknown): unknown {
@@ -130,18 +149,10 @@ function stripEncryptedFlag(schema: unknown): unknown {
   }
 
   for (const unionKey of ["anyOf", "oneOf"] as const) {
-    const branches = copy[unionKey];
-    if (Array.isArray(branches)) {
-      let branchChanged = false;
-      const nextBranches = branches.map((branch) => {
-        const stripped = stripEncryptedFlag(branch);
-        if (stripped !== branch) branchChanged = true;
-        return stripped;
-      });
-      if (branchChanged) {
-        copy[unionKey] = nextBranches;
-        changed = true;
-      }
+    const res = stripEncryptedUnionBranches(copy[unionKey]);
+    if (res.changed) {
+      copy[unionKey] = res.branches;
+      changed = true;
     }
   }
 
@@ -198,6 +209,18 @@ function rewriteToolDeclarations(tools: unknown, alias: string): unknown {
   return changed ? next : tools;
 }
 
+function rewriteAllowedToolChoiceList(tools: unknown[], alias: string): unknown[] | null {
+  let changed = false;
+  const next = tools.map((descriptor) => {
+    if (isPlainObject(descriptor) && descriptor.namespace === CODEX_COLLABORATION_NAMESPACE) {
+      changed = true;
+      return { ...descriptor, namespace: alias };
+    }
+    return descriptor;
+  });
+  return changed ? next : null;
+}
+
 function rewriteToolChoice(toolChoice: unknown, alias: string): unknown {
   if (!isPlainObject(toolChoice)) return toolChoice;
 
@@ -206,18 +229,34 @@ function rewriteToolChoice(toolChoice: unknown, alias: string): unknown {
   }
 
   if (toolChoice.type === "allowed_tools" && Array.isArray(toolChoice.tools)) {
-    let changed = false;
-    const nextTools = toolChoice.tools.map((descriptor) => {
-      if (isPlainObject(descriptor) && descriptor.namespace === CODEX_COLLABORATION_NAMESPACE) {
-        changed = true;
-        return { ...descriptor, namespace: alias };
-      }
-      return descriptor;
-    });
-    if (changed) return { ...toolChoice, tools: nextTools };
+    const nextTools = rewriteAllowedToolChoiceList(toolChoice.tools, alias);
+    if (nextTools) return { ...toolChoice, tools: nextTools };
   }
 
   return toolChoice;
+}
+
+function rewriteInputItem(item: unknown, alias: string): unknown {
+  if (!isPlainObject(item)) return item;
+  if (item.type === "additional_tools") {
+    const nextAddTools = rewriteToolDeclarations(item.tools, alias);
+    return nextAddTools !== item.tools ? { ...item, tools: nextAddTools } : item;
+  }
+  if (item.type === "function_call" && item.namespace === CODEX_COLLABORATION_NAMESPACE) {
+    return { ...item, namespace: alias };
+  }
+  return item;
+}
+
+function rewriteInputArray(input: unknown, alias: string): unknown {
+  if (!Array.isArray(input)) return input;
+  let changed = false;
+  const next = input.map((item) => {
+    const rewritten = rewriteInputItem(item, alias);
+    if (rewritten !== item) changed = true;
+    return rewritten;
+  });
+  return changed ? next : input;
 }
 
 /**
@@ -233,38 +272,14 @@ export function rewriteCodexCollaborationRequest(
   if (!alias) return null;
 
   const nextTools = rewriteToolDeclarations(body.tools, alias);
-  if (nextTools !== body.tools) {
-    body.tools = nextTools;
-  }
+  if (nextTools !== body.tools) body.tools = nextTools;
 
-  if (Array.isArray(body.input)) {
-    let inputChanged = false;
-    const nextInput = body.input.map((item) => {
-      if (!isPlainObject(item)) return item;
-      if (item.type === "additional_tools") {
-        const nextAddTools = rewriteToolDeclarations(item.tools, alias);
-        if (nextAddTools !== item.tools) {
-          inputChanged = true;
-          return { ...item, tools: nextAddTools };
-        }
-        return item;
-      }
-      if (item.type === "function_call" && item.namespace === CODEX_COLLABORATION_NAMESPACE) {
-        inputChanged = true;
-        return { ...item, namespace: alias };
-      }
-      return item;
-    });
-    if (inputChanged) {
-      body.input = nextInput;
-    }
-  }
+  const nextInput = rewriteInputArray(body.input, alias);
+  if (nextInput !== body.input) body.input = nextInput;
 
   if (body.tool_choice !== undefined) {
     const nextChoice = rewriteToolChoice(body.tool_choice, alias);
-    if (nextChoice !== body.tool_choice) {
-      body.tool_choice = nextChoice;
-    }
+    if (nextChoice !== body.tool_choice) body.tool_choice = nextChoice;
   }
 
   return alias;
@@ -300,6 +315,18 @@ function rewriteOutputArray(output: unknown, alias: string): { output: unknown; 
   return changed ? { output: next, changed: true } : { output, changed: false };
 }
 
+function rewritePayloadResponse(
+  responseField: unknown,
+  alias: string
+): { value: unknown; changed: boolean } {
+  if (!isPlainObject(responseField) || responseField.output === undefined) {
+    return { value: responseField, changed: false };
+  }
+  const rewritten = rewriteOutputArray(responseField.output, alias);
+  if (!rewritten.changed) return { value: responseField, changed: false };
+  return { value: { ...responseField, output: rewritten.output }, changed: true };
+}
+
 /**
  * Rewrite a parsed Responses API event or non-streaming response payload,
  * restoring `alias` -> `"collaboration"` on `function_call` items and stamping
@@ -312,82 +339,122 @@ export function rewriteCodexCollaborationPayload(
 ): { payload: unknown; changed: boolean } {
   if (!isPlainObject(payload)) return { payload, changed: false };
 
-  let changed = false;
-  let next: JsonRecord = payload;
+  const itemRes = rewriteFunctionCallItem(payload.item, alias);
+  const respRes = rewritePayloadResponse(payload.response, alias);
+  const outRes = rewriteOutputArray(payload.output, alias);
 
-  if (payload.item !== undefined) {
-    const rewrittenItem = rewriteFunctionCallItem(payload.item, alias);
-    if (rewrittenItem.changed) {
-      next = { ...next, item: rewrittenItem.item };
-      changed = true;
-    }
+  if (!itemRes.changed && !respRes.changed && !outRes.changed) {
+    return { payload, changed: false };
   }
 
-  if (isPlainObject(payload.response) && payload.response.output !== undefined) {
-    const rewrittenOutput = rewriteOutputArray(payload.response.output, alias);
-    if (rewrittenOutput.changed) {
-      next = {
-        ...(next === payload ? { ...payload } : next),
-        response: {
-          ...payload.response,
-          output: rewrittenOutput.output,
-        },
-      };
-      changed = true;
-    }
-  }
-
-  if (payload.output !== undefined) {
-    const rewrittenOutput = rewriteOutputArray(payload.output, alias);
-    if (rewrittenOutput.changed) {
-      next = {
-        ...(next === payload ? { ...payload } : next),
-        output: rewrittenOutput.output,
-      };
-      changed = true;
-    }
-  }
-
-  return { payload: next, changed };
+  const next: JsonRecord = { ...payload };
+  if (itemRes.changed) next.item = itemRes.item;
+  if (respRes.changed) next.response = respRes.value;
+  if (outRes.changed) next.output = outRes.output;
+  return { payload: next, changed: true };
 }
 
-function rewriteSseBlock(block: string, alias: string): string {
-  if (!block.includes(alias)) return block;
-
+function splitSseBlockLines(block: string): {
+  lineSep: string;
+  trailingSep: string;
+  nonDataLines: string[];
+  dataLines: string[];
+  dataPrefix: string;
+} {
   const lineSep = block.includes("\r\n") ? "\r\n" : "\n";
   const trailingSepMatch = block.match(/(\r?\n)+$/);
   const trailingSep = trailingSepMatch ? trailingSepMatch[0] : "";
   const bodyText = trailingSep ? block.slice(0, -trailingSep.length) : block;
-  const lines = bodyText.split(/\r?\n/);
 
   const nonDataLines: string[] = [];
   const dataLines: string[] = [];
   let dataPrefix = "data: ";
 
-  for (const line of lines) {
-    if (line.startsWith("data:")) {
-      if (dataLines.length === 0) {
-        dataPrefix = line.startsWith("data: ") ? "data: " : "data:";
-      }
-      dataLines.push(line.slice("data:".length).trimStart());
-    } else {
+  for (const line of bodyText.split(/\r?\n/)) {
+    if (!line.startsWith("data:")) {
       nonDataLines.push(line);
+      continue;
     }
+    if (dataLines.length === 0) {
+      dataPrefix = line.startsWith("data: ") ? "data: " : "data:";
+    }
+    dataLines.push(line.slice("data:".length).trimStart());
   }
 
+  return { lineSep, trailingSep, nonDataLines, dataLines, dataPrefix };
+}
+
+function rewriteSseBlock(block: string, alias: string): string {
+  if (!block.includes(alias)) return block;
+
+  const { lineSep, trailingSep, nonDataLines, dataLines, dataPrefix } = splitSseBlockLines(block);
   if (dataLines.length === 0) return block;
+
   const rawData = dataLines.join("\n");
   if (!rawData || rawData === "[DONE]") return block;
 
   try {
-    const parsed = JSON.parse(rawData);
-    const rewritten = rewriteCodexCollaborationPayload(parsed, alias);
+    const rewritten = rewriteCodexCollaborationPayload(JSON.parse(rawData), alias);
     if (!rewritten.changed) return block;
-    const serialized = JSON.stringify(rewritten.payload);
-    return [...nonDataLines, `${dataPrefix}${serialized}`].join(lineSep) + trailingSep;
+    return (
+      [...nonDataLines, `${dataPrefix}${JSON.stringify(rewritten.payload)}`].join(lineSep) +
+      trailingSep
+    );
   } catch {
     return block;
   }
+}
+
+function rewriteSseResponseStream(response: Response, alias: string): Response {
+  const decoder = new TextDecoder();
+  const encoder = new TextEncoder();
+  let buffer = "";
+
+  const transform = new TransformStream<Uint8Array, Uint8Array>({
+    transform(chunk, controller) {
+      buffer += decoder.decode(chunk, { stream: true });
+      while (true) {
+        const separator = SSE_BLOCK_SEP_RE.exec(buffer);
+        if (!separator) break;
+        const blockEnd = separator.index + separator[0].length;
+        const block = buffer.slice(0, blockEnd);
+        buffer = buffer.slice(blockEnd);
+        controller.enqueue(encoder.encode(rewriteSseBlock(block, alias)));
+      }
+    },
+    flush(controller) {
+      buffer += decoder.decode();
+      if (buffer) {
+        controller.enqueue(encoder.encode(rewriteSseBlock(buffer, alias)));
+      }
+    },
+  });
+
+  return new Response(response.body!.pipeThrough(transform), {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+  });
+}
+
+async function rewriteJsonResponseBody(response: Response, alias: string): Promise<Response> {
+  const rawText = await response.text();
+  let nextText = rawText;
+  try {
+    const rewritten = rewriteCodexCollaborationPayload(JSON.parse(rawText), alias);
+    if (rewritten.changed) {
+      nextText = JSON.stringify(rewritten.payload);
+    }
+  } catch {
+    // Preserve non-JSON or malformed upstream bodies verbatim.
+  }
+  const headers = new Headers(response.headers);
+  headers.delete("content-length");
+  return new Response(nextText, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
 }
 
 /**
@@ -406,57 +473,10 @@ export async function rewriteCodexCollaborationResponse(
   const isSse = contentType.includes("text/event-stream") || (assumeSse && contentType === "");
 
   if (isSse && response.body) {
-    const decoder = new TextDecoder();
-    const encoder = new TextEncoder();
-    let buffer = "";
-
-    const transform = new TransformStream<Uint8Array, Uint8Array>({
-      transform(chunk, controller) {
-        buffer += decoder.decode(chunk, { stream: true });
-        while (true) {
-          const separator = SSE_BLOCK_SEP_RE.exec(buffer);
-          if (!separator) break;
-          const blockEnd = separator.index + separator[0].length;
-          const block = buffer.slice(0, blockEnd);
-          buffer = buffer.slice(blockEnd);
-          controller.enqueue(encoder.encode(rewriteSseBlock(block, alias)));
-        }
-      },
-      flush(controller) {
-        buffer += decoder.decode();
-        if (buffer) {
-          controller.enqueue(encoder.encode(rewriteSseBlock(buffer, alias)));
-        }
-      },
-    });
-
-    return new Response(response.body.pipeThrough(transform), {
-      status: response.status,
-      statusText: response.statusText,
-      headers: response.headers,
-    });
+    return rewriteSseResponseStream(response, alias);
   }
-
   if (contentType.includes("application/json")) {
-    const rawText = await response.text();
-    let nextText = rawText;
-    try {
-      const parsed = JSON.parse(rawText);
-      const rewritten = rewriteCodexCollaborationPayload(parsed, alias);
-      if (rewritten.changed) {
-        nextText = JSON.stringify(rewritten.payload);
-      }
-    } catch {
-      // Preserve non-JSON or malformed upstream bodies verbatim.
-    }
-    const headers = new Headers(response.headers);
-    headers.delete("content-length");
-    return new Response(nextText, {
-      status: response.status,
-      statusText: response.statusText,
-      headers,
-    });
+    return rewriteJsonResponseBody(response, alias);
   }
-
   return response;
 }
