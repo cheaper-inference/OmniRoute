@@ -32,15 +32,25 @@ async function breakersInScope({ provider, connectionId, model }: ResetScope) {
 }
 
 async function clearLockouts({ provider, connectionId, model }: ResetScope) {
-  const { clearAllModelLockouts, clearModelLock, getAllModelLockouts } =
+  const { clearAllModelLockouts, clearModelLock, exportModelLockoutStateForPersistence } =
     await import("@omniroute/open-sse/services/accountFallback.ts");
   if (!provider) return clearAllModelLockouts();
-  for (const lock of getAllModelLockouts()) {
+  const { parseModelLockKey } =
+    await import("@omniroute/open-sse/services/accountFallback/exactModelLock.ts");
+  const { lockouts, failures } = exportModelLockoutStateForPersistence();
+  // the failure count that lengthens the next lockout outlives the lockout itself
+  for (const [key] of [...lockouts, ...failures]) {
+    const lock = parseModelLockKey(key);
     if (lock.provider !== resolveProviderId(provider)) continue;
     if (connectionId && lock.connectionId !== connectionId) continue;
     // finds the lock of the model's quota family too
-    clearModelLock(lock.provider, lock.connectionId, model ?? lock.model);
+    clearModelLock(lock.provider, lock.connectionId, model ?? lock.model, { crossKey: false });
   }
+  if (connectionId) return;
+  const { clearCrossKeyModelCooldown, clearProviderCrossKeyModelCooldowns } =
+    await import("@omniroute/open-sse/services/accountFallback/crossKeyModelCooldown.ts");
+  if (model) clearCrossKeyModelCooldown(provider, model);
+  else clearProviderCrossKeyModelCooldowns(provider);
 }
 
 /**
