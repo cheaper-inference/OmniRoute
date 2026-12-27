@@ -3887,7 +3887,7 @@
         "notes": {
           "0": "Oh My Pi læser brugerdefinerede OpenAI-kompatible udbydere fra ~/.omp/agent/models.yml. OmniRoute tilføjer sig selv som en udbyder med auto-discovery — modeller vises automatisk i omp's /model menu.",
           "1": "Konfigurationsstier: ~/.omp/agent/models.yml (udbydere) og ~/.omp/agent/config.yml (modelroller).",
-          "2": "omp's /model picker spejler OmniRoute/v1/modeller en-til-en (kombinationer og image/free-tier kataloger inkluderet). Indsnævre det med `omp models find PATTERN` eller fastgør roller med `omniroute setup-omp --role ROLE=MODEL_ID`."
+          "2": "omp's /model picker spejler OmniRoutes /v1/models en-til-en (kombinationer og image/free-tier kataloger inkluderet). Indsnævre det med `omp models find PATTERN` eller fastgør roller med `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
       },
       "kiro": {
@@ -4063,7 +4063,7 @@
     "copilotToolCalling": "Værktøjsopkald",
     "copilotPasteInto": "Indsæt i:",
     "copilotReloadInstruction": "Genstart derefter VS Code, og angiv API-nøglen i inputfeltet.",
-    "wireApiChatCompletions": "Chatafslutninger (/chat/afslutninger)",
+    "wireApiChatCompletions": "Chatafslutninger (/chat/completions)",
     "wireApiResponses": "Svar-API (/responses)",
     "codexModelCatalog": "Vis OmniRoute-modeller i Codex' /model-vælger",
     "codexModelCatalogHint": "Skriver ~/.codex/omniroute-models.json ud fra den installerede Codex' egen modelkatalog (ca. 60 KB pr. model). Anvend igen efter opgradering af Codex.",
@@ -5999,7 +5999,7 @@
     "operational": "Operationel",
     "providers": "Udbydere",
     "configuredProvidersLabel": "Konfigureret i dashboard",
-    "configuredProvidersHint": "Udbydere med legitimationsoplysninger gemt i /dashboard/udbydere, uanset køretidstilstand.",
+    "configuredProvidersHint": "Udbydere med legitimationsoplysninger gemt i /dashboard/providers, uanset køretidstilstand.",
     "activeProviders": "{count} aktive",
     "activeProvidersHint": "Konfigurerede udbydere, der i øjeblikket er aktiveret for routinganmodninger.",
     "monitoredProviders": "{count} overvågede",
@@ -8913,7 +8913,7 @@
     "corsAllowedOriginsInvalid": "Indtast unikke HTTP(S) oprindelser adskilt af kommaer, op til 500 tegn i alt. Brug kun en vært og en valgfri port.",
     "blockedProviders": "Blokerede udbydere",
     "blockedProvidersDesc": "Skjul specifikke udbydere fra /v1/models-svaret. Blokerede udbydere vises ikke i modellister.",
-    "providersBlocked": "{count} udbyder(e) blokeret fra /modeller",
+    "providersBlocked": "{count} udbyder(e) blokeret fra /models",
     "blockProviderTitle": "Bloker {provider}",
     "unblockProviderTitle": "Fjern blokering af {provider}",
     "cliFingerprint": "Matchning af CLI-fingeraftryk",
@@ -10439,7 +10439,7 @@
     "catalogVisibilityHint": "Skjulte model-id’er kan stadig kaldes med de samme adgangsrettigheder.",
     "exposeCombosOnly": "Vis kun kombinationer i /v1/models",
     "exposeCombosOnlyDesc": "Klienter, der automatisk finder modeller, ser dine kombinationer (og auto/*, medmindre de er skjult) i stedet for rå udbydermodeller. Eksplicitte provider/model-id'er bliver fortsat routet.",
-    "leanCatalog": "Lean katalog i /v1/modeller",
+    "leanCatalog": "Lean katalog i /v1/models",
     "leanCatalogDesc": "Én kontakt til en ren liste: skjuler auto/* , no-think/* og Effort-suffix-id'er (-low/-medium/-high) og viser hver model én gang under dets kanoniske udbyderpræfiks. Dine egne kombinationer bliver. Skjulte id'er bliver ved med at dirigere, når de sendes eksplicit.",
     "catalogProviderInName": "Vis udbyder i modelnavne",
     "catalogProviderInNameDesc": "Ender hvert modelnavn i /v1/models med den udbyder, der serverer det, for eksempel \"Claude Haiku 5.5 · OpenRouter\". Hjælper kunder, der kun viser navnet. Id'er og routing er uændrede.",
@@ -12592,7 +12592,7 @@
     "type": "Type",
     "troubleshootingModelRouting": "Hvis klienten fejler med modelrouting, skal du bruge eksplicit udbyder/model (for eksempel: gh/gpt-5.1-codex).",
     "troubleshootingAmbiguousModels": "Hvis du modtager tvetydige modelfejl, skal du vælge et udbyderpræfiks i stedet for et blottet model-id.",
-    "troubleshootingCodexFamily": "For GitHub Codex-familiemodeller skal du beholde modellen som gh/codex-model; routeren vælger /svar automatisk.",
+    "troubleshootingCodexFamily": "For GitHub Codex-familiemodeller skal du beholde modellen som gh/codex-model; routeren vælger /responses automatisk.",
     "troubleshootingTestConnection": "Brug Dashboard > Udbydere > Test forbindelse, før du tester fra IDE'er eller eksterne klienter.",
     "troubleshootingCircuitBreaker": "Hvis en udbyder viser en afbryder åben, skal du vente på nedkøling eller tjekke Health-siden for detaljer.",
     "troubleshootingOAuth": "For OAuth-udbydere skal du godkende igen, hvis tokens udløber. Tjek udbyderkortets statusindikator.",

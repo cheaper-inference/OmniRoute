@@ -12,7 +12,10 @@ export function isProxyRegistryStatusAlive(status: unknown): boolean {
   return status == null || !PROXY_UNAVAILABLE_STATUSES.has(String(status).toLowerCase());
 }
 
-export function isGlobalProxyEnabled(db: ReturnType<typeof getDbInstance>): boolean {
+export function isGlobalProxyEnabled(
+  db: ReturnType<typeof getDbInstance>,
+  strict = false
+): boolean {
   try {
     const row = db
       .prepare("SELECT value FROM key_value WHERE namespace = 'settings' AND key = 'proxyEnabled'")
@@ -20,10 +23,12 @@ export function isGlobalProxyEnabled(db: ReturnType<typeof getDbInstance>): bool
     if (!row?.value) return true;
     try {
       return JSON.parse(row.value) !== false;
-    } catch {
+    } catch (error) {
+      if (strict) throw error;
       return true;
     }
-  } catch {
+  } catch (error) {
+    if (strict) throw error;
     return true;
   }
 }
@@ -31,18 +36,30 @@ export function isGlobalProxyEnabled(db: ReturnType<typeof getDbInstance>): bool
 /** Whether an unavailable proxy is assigned to a combo that uses `provider`. */
 function hasUnavailableComboProxy(
   db: ReturnType<typeof getDbInstance>,
-  provider: string | null
+  provider: string | null,
+  strict = false,
+  hasConnection = true
 ): boolean {
-  if (!provider) return false;
+  if (!provider || !hasConnection) return false;
   const combos = db
     .prepare(
       `SELECT DISTINCT c.data FROM proxy_assignments a
-         JOIN proxy_registry p ON p.id = a.proxy_id
+         ${strict ? "LEFT JOIN" : "JOIN"} proxy_registry p ON p.id = a.proxy_id
          JOIN combos c ON c.id = a.scope_id
-        WHERE a.scope = 'combo' AND NOT ${PROXY_ALIVE_PREDICATE}`
+        WHERE a.scope = 'combo' AND ${strict ? `(p.id IS NULL OR NOT ${PROXY_ALIVE_PREDICATE})` : `NOT ${PROXY_ALIVE_PREDICATE}`}`
     )
     .all() as Array<{ data?: unknown }>;
   return combos.some((combo) => comboCoversProvider(combo.data, provider));
+}
+
+function blockingProxyAssignmentQuery(strict: boolean): string {
+  return `SELECT 1 FROM proxy_assignments a ${strict ? "LEFT JOIN" : "JOIN"} proxy_registry p ON p.id = a.proxy_id
+           WHERE ((a.scope = 'account' AND a.scope_id = ?)
+               OR (a.scope = 'provider' AND a.scope_id = ?)
+               OR (a.scope = 'global')
+               OR (a.scope = 'combo' AND a.scope_id = ?))
+             AND ${strict ? `(p.id IS NULL OR NOT ${PROXY_ALIVE_PREDICATE})` : `NOT ${PROXY_ALIVE_PREDICATE}`}
+           LIMIT 1`;
 }
 
 /**
@@ -52,34 +69,28 @@ function hasUnavailableComboProxy(
 export function hasBlockingProxyAssignment(
   connectionId: string,
   providerId?: string,
-  comboName?: string | null
+  comboName?: string | null,
+  strict = false
 ): boolean {
   try {
     const db = getDbInstance();
-    if (!isGlobalProxyEnabled(db)) return false;
+    if (!isGlobalProxyEnabled(db, strict)) return false;
 
     const conn = db
       .prepare("SELECT provider, proxy_enabled FROM provider_connections WHERE id = ?")
       .get(connectionId) as { provider?: string | null; proxy_enabled?: number } | undefined;
+    if (strict && !conn) throw new Error("Missing connection proxy policy");
     if (conn && conn.proxy_enabled === 0) return false;
     const provider = canonicalKimiProvider(conn?.provider ?? providerId ?? "") || null;
     // #13469: include combo scope — a fully dead combo-scoped pool must not
     // fall through to direct egress.
     const dead = db
-      .prepare(
-        `SELECT 1 FROM proxy_assignments a JOIN proxy_registry p ON p.id = a.proxy_id
-           WHERE ((a.scope = 'account' AND a.scope_id = ?)
-               OR (a.scope = 'provider' AND a.scope_id = ?)
-               OR (a.scope = 'global')
-               OR (a.scope = 'combo' AND a.scope_id = ?))
-             AND NOT ${PROXY_ALIVE_PREDICATE}
-           LIMIT 1`
-      )
+      .prepare(blockingProxyAssignmentQuery(strict))
       .get(connectionId, provider, comboName ?? null);
-    // The proxy of a combo carries every request of a stored connection whose provider that combo
-    // uses, inside the combo or not (resolveProxyForConnection). The dashboard assigns it by id.
-    return !!dead || (!!conn && hasUnavailableComboProxy(db, provider));
-  } catch {
+    // The provider-wide combo policy also covers strict image edits outside that combo.
+    return !!dead || hasUnavailableComboProxy(db, provider, strict, Boolean(conn));
+  } catch (error) {
+    if (strict) throw error;
     return false;
   }
 }

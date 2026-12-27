@@ -365,6 +365,12 @@ async function normalizeVisionImageInput(
   return normalizedImage;
 }
 
+/** A model that may describe an image. With an account, no other one may take the call. */
+export interface VisionDescriber {
+  model: string;
+  connectionId?: string;
+}
+
 export interface VisionModelConfig {
   model: string;
   prompt: string;
@@ -384,6 +390,10 @@ export interface VisionModelConfig {
    * id so the key's connection/model policy is enforced on the sub-request.
    */
   keyScope?: import("./visionBridgeKeyScope").VisionBridgeKeyScope;
+  /** The only models and accounts to try, in order. Without it, the router picks the models. */
+  describers?: VisionDescriber[];
+  /** The account that must serve the call. Honored on the OmniRoute self-loop. */
+  connectionId?: string;
 }
 
 /** Self-loop header that scopes an internal describe call to the caller's API key. */
@@ -427,22 +437,12 @@ function applyVisionKeyScope(
   };
 }
 
-/**
- * Call the vision model to get an image description.
- * Supports both OpenAI-compatible and Anthropic API formats.
- * Uses auto-routing to select the fastest available model.
- */
-export async function callVisionModel(
-  imageDataUri: string,
+/** The models to try when the caller names none: the fastest available one, then its fallbacks. */
+async function selectVisionModels(
   config: VisionModelConfig,
-  apiKey?: string,
   routerConfig?: Partial<import("./visionBridgeRouter").VisionBridgeRouterConfig>,
   deps?: import("./visionBridgeRouter").VisionBridgeRouterDeps
-): Promise<string> {
-  if (config.signal?.aborted) {
-    throw new Error("Vision model call aborted");
-  }
-
+): Promise<VisionDescriber[]> {
   ({ routerConfig, deps } = applyVisionKeyScope(config.keyScope, routerConfig, deps));
 
   // Auto-select the best vision model. `deps` is the router's existing
@@ -461,22 +461,38 @@ export async function callVisionModel(
   if (!modelToUse) {
     throw new Error("No vision-capable provider connected, cannot process image request");
   }
-  let lastError: Error | null = null;
-
   // Try primary model + fallbacks
   const modelsToTry = [modelToUse, ...(await getFallbackModels(modelToUse, routerConfig, deps))];
-  const maxAttempts = Math.min(modelsToTry.length, routerConfig?.maxFallbackAttempts ?? 3);
+  return modelsToTry.slice(0, routerConfig?.maxFallbackAttempts ?? 3).map((model) => ({ model }));
+}
 
-  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+/**
+ * Call the vision model to get an image description.
+ * Supports both OpenAI-compatible and Anthropic API formats.
+ */
+export async function callVisionModel(
+  imageDataUri: string,
+  config: VisionModelConfig,
+  apiKey?: string,
+  routerConfig?: Partial<import("./visionBridgeRouter").VisionBridgeRouterConfig>,
+  deps?: import("./visionBridgeRouter").VisionBridgeRouterDeps
+): Promise<string> {
+  if (config.signal?.aborted) {
+    throw new Error("Vision model call aborted");
+  }
+
+  const describers = config.describers ?? (await selectVisionModels(config, routerConfig, deps));
+  let lastError: Error | null = null;
+
+  for (const { model: currentModel, connectionId } of describers) {
     if (config.signal?.aborted) {
       throw lastError ?? new Error("Vision model call aborted");
     }
-    const currentModel = modelsToTry[attempt];
     const attemptStart = Date.now();
     try {
       const result = await callVisionModelSingle(
         imageDataUri,
-        { ...config, model: currentModel },
+        { ...config, model: currentModel, connectionId },
         apiKey
       );
       recordLatency(currentModel, Date.now() - attemptStart, true);
@@ -863,6 +879,7 @@ async function callVisionModelSingle(
         // applies that key's connection/model policy (honored only alongside the
         // self-loop bearer, so it can only narrow access).
         if (config.keyScope) headers[SELF_LOOP_KEY_ID_HEADER] = config.keyScope.apiKeyId;
+        if (config.connectionId) headers["x-omniroute-connection"] = config.connectionId;
       }
 
       // OpenAI answers 400 to `max_tokens` on its newer models. Our own listener converts it.

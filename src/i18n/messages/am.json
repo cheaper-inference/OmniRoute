@@ -3887,7 +3887,7 @@
         "notes": {
           "0": "Oh My Pi ብጁ OpenAI-ተኳሃኝ አቅራቢዎችን ከ ~/.omp/agent/models.yml ያነባል። OmniRoute በራስ-ግኝት እራሱን እንደ አቅራቢ ያክላል — ሞዴሎች በ omp /model ምናሌ ውስጥ በራስ-ሰር ይታያሉ።",
           "1": "መንገዶችን አዋቅር ~/.omp/agent/models.yml (አቅራቢዎች) እና ~/.omp/agent/config.yml (ሞዴል ሚናዎች)",
-          "2": "omp's /model picker mirrors OmniRoute's /v1/ሞዴሎች አንድ ለአንድ (ኮምቦስ እና image/free-tier ካታሎጎች ተካትተዋል)። በ `omp models find PATTERN` ጠባብ ወይም ፒን ሚናዎች በ `omniroute setup-omp --role ROLE=MODEL_ID`."
+          "2": "omp's /model picker mirrors OmniRoute's /v1/models አንድ ለአንድ (ኮምቦስ እና image/free-tier ካታሎጎች ተካትተዋል)። በ `omp models find PATTERN` ጠባብ ወይም ፒን ሚናዎች በ `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
       },
       "kiro": {
@@ -3931,7 +3931,7 @@
           }
         },
         "notes": {
-          "0": "የ Crush አይነት አንትሮፖኒክ (ወይም መልእክቶች) አቅራቢው /v1/መልእክቶችን ወደ ቤዝ_url ይጨመራል፣ ስለዚህ OmniRoute ስርወ URL ያለ/v1 ይስጡት። በ/v1 የሚያልቅ ቤዝ_ዩአርኤል የCrush ጥያቄን/v1/v1/messages ያደርጋል፣ይህም OmniRoute የሚያገለግል ነው። ማዋቀር-ክራሽ የሚጽፈው openai-compat አቅራቢ /v1."
+          "0": "የ Crush አይነት አንትሮፖኒክ (ወይም መልእክቶች) አቅራቢው /v1/messagesን ወደ ቤዝ_url ይጨመራል፣ ስለዚህ OmniRoute ስርወ URL ያለ/v1 ይስጡት። በ/v1 የሚያልቅ ቤዝ_ዩአርኤል የCrush ጥያቄን/v1/v1/messages ያደርጋል፣ይህም OmniRoute የሚያገለግል ነው። ማዋቀር-ክራሽ የሚጽፈው openai-compat አቅራቢ /v1."
         }
       },
       "windsurf": {
@@ -7140,7 +7140,7 @@
     "mistralVibeTransportAcp": "ACP harness (vibe-acp — የሚመከር)",
     "mistralVibeTransportHttp": "ቀጥታ HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "የ Mistral ኦፊሴላዊ የ vibe-acp stdio ትጥቆችን ያስኬዳል ስለዚህ ጥያቄዎች ከ Vibe የደንበኝነት ምዝገባ በጀት ጋር ይቆጠራሉ።",
-    "mistralVibeTransportHintHttp": "ቀጥታ/v1/ቻት/ማጠናቀቂያ ጥያቄዎችን ወደ api.mistral.ai ይልካል (የ Vibe attribution ካልነቃ በስተቀር) በapi_budget ላይ ያሉ ሂሳቦች።",
+    "mistralVibeTransportHintHttp": "ቀጥታ /v1/chat/completions ጥያቄዎችን ወደ api.mistral.ai ይልካል (የ Vibe attribution ካልነቃ በስተቀር) በapi_budget ላይ ያሉ ሂሳቦች።",
     "mistralVibeAcpTextOnlyNotice": "የምስል ግብዓት እና የመሳሪያ ጥሪ በቀጥታ HTTP ላይ ብቻ ይሰራሉ። የ ACP መታጠቂያው አንድ የጽሑፍ መጠየቂያ ይቀበላል፣ስለዚህ OmniRoute ምስሎችን እና መሳሪያዎችን ከጥያቄው ውጭ ይተዋል፣ያደረጋቸውን ምዝግቦች ይመዘግባል እና ግንኙነቱ ACP በሚጠቀምበት ጊዜ ሁለቱንም የዚህ አገልግሎት አቅራቢ አቅም አይዘረዝርም።",
     "mistralVibeRuntimeReady": "vibe-acp ዝግጁ ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp ሁለትዮሽ በ PATH ወይም በነባሪ የመጫኛ መንገዶች ላይ አልተገኘም። mistral-vibeን ጫን፣ ወይም VIBE_ACP_BIN ለሌላ ቦታ በአገልጋዩ ላይ አዘጋጅ።",
@@ -7830,7 +7830,7 @@
       "ant-ling": "በAnt Ling API ኮንሶል (https://chat.ant-ling.com/open) ይመዝገቡና የAPI ቁልፍ ይፍጠሩ፣ ከዚያም እዚህ ይለጥፉት። OmniRoute የውይይት ትራፊክን ወደ https://api.ant-ling.com/v1/chat/completions ያስተላልፋል፤ አቅራቢው ከOpenAI ጋር ተኳኋኝ ሲሆን ከAnthropic ጋር ተኳኋኝ የሆነ በይነገጽም ያቀርባል።",
       "api-airforce": "የAPI ቁልፍዎን ከhttps://panel.api.airforce ያግኙ — ከOpenAI ጋር ተኳኋኝ endpoint በhttps://api.airforce/v1",
       "arcee-ai": "የAPI ቁልፍን ከarcee.ai ያግኙ",
-      "ashna": "በ https://app.ashna.ai (Account → API) ላይ API ቁልፍ ይፍጠሩ፣ ከዚያ እዚህ ይለጥፉት። OmniRoute መንገዶች የውይይት ትራፊክ ወደ https://api.ashna.ai/v1/api/chat/completions; አስተናጋጁ እንዲሁ የአንትሮፖክ መልእክቶችን እና OpenAI ምላሾችን ይናገራል፣ እና የቀጥታ/ሞዴሎች ካታሎግ (~ 88 ids) ከወለሉ ላይ ተገኝቷል።",
+      "ashna": "በ https://app.ashna.ai (Account → API) ላይ API ቁልፍ ይፍጠሩ፣ ከዚያ እዚህ ይለጥፉት። OmniRoute መንገዶች የውይይት ትራፊክ ወደ https://api.ashna.ai/v1/api/chat/completions; አስተናጋጁ እንዲሁ የአንትሮፖክ መልእክቶችን እና OpenAI ምላሾችን ይናገራል፣ እና የቀጥታ /models ካታሎግ (~ 88 ids) ከወለሉ ላይ ተገኝቷል።",
       "gapgpt": "የ API ቁልፍን በ https://gapgpt.app ይግዙ (የፋርስ የሱቅ ፊት፣ ቁልፎች በደቂቃዎች ውስጥ)፣ ከዚያ እዚህ ይለጥፉ። OmniRoute መስመሮች የውይይት ትራፊክ ወደ https://api.gapgpt.app/v1/chat/completions; የ ~ 129-መታወቂያ የቀጥታ ካታሎግ ከወለሉ ላይ ተገኝቷል። በኢራን የተስተናገደ ቅብብል — ከኢራን በቀጥታ OpenAI/Anthropic መዳረሻ ከታገደበት ጥቅም ላይ ይውላል።",
       "hooshyar": "በኢራን የሚስተናገደው OpenAI-ተኳሃኝ መግቢያ በር። ቁልፎች የሚሰጡት በአገልግሎት ኦፕሬተር ነው (በሚፃፍበት ጊዜ ምንም አይነት የህዝብ የግል አገልግሎት ምዝገባ የለም) እና የተሰጠው ቶከኖች ጊዜው ያልፍበታል፣ስለዚህ ጥሪው ሲመለስ ያድሱ 402. OmniRoute መስመሮች ትራፊክን ወደ https://wqai.morvism.ir/v1/chat/completions; ሲወያዩ ባለ 10-መታወቂያ የቀጥታ ካታሎግ ወደ ላይ ተገኝቷል።",
       "azure-ai": "Foundry የማሰማሪያ ስሞችን እንደ ሞዴሎች በመጠቀም የOpenAI v1 በይነገጽን ይጠቀማል። OmniRoute የroot resource URLsን ለv1 chat እና /models endpoints ያስተካክላል።",
@@ -10439,10 +10439,10 @@
     "catalogVisibilityHint": "የተደበቁ የሞዴል መለያዎች በተመሳሳይ የመዳረሻ ፈቃዶች መጠራት ይችላሉ።",
     "exposeCombosOnly": "በ /v1/models ውስጥ ጥምረቶችን ብቻ ዘርዝር",
     "exposeCombosOnlyDesc": "ሞዴሎችን በራስ-ሰር የሚያገኙ ደንበኞች ጥሬ የአቅራቢ ሞዴሎችን ሳይሆን የእርስዎን ጥምረቶች (እና ካልተደበቁ auto/*) ያያሉ። ግልጽ የ provider/model መለያዎች መተላለፋቸውን ይቀጥላሉ።",
-    "leanCatalog": "ዘንበል ካታሎግ በ /v1/ሞዴሎች",
+    "leanCatalog": "ዘንበል ካታሎግ በ /v1/models",
     "leanCatalogDesc": "ለንጹህ ዝርዝር አንድ ማብሪያ / ማጥፊያ፡ ራስ-ሰር ይደብቃል/* ፣ ምንም ማሰብ/* እና ጥረት-ቅጥያ መታወቂያዎች (-low/-medium/-high) እና እያንዳንዱን ሞዴል አንድ ጊዜ በቀኖናዊው አቅራቢ ቅድመ ቅጥያ ይዘረዝራል። የእራስዎ ጥንብሮች ይቆያሉ. የተደበቁ መታወቂያዎች በግልጽ ሲላኩ ማዘዋወራቸውን ይቀጥላሉ።",
     "catalogProviderInName": "አቅራቢውን በሞዴል ስሞች አሳይ",
-    "catalogProviderInNameDesc": "እያንዳንዱን የሞዴል ስም በ/v1/ሞዴሎች ከሚያገለግለው አቅራቢ ጋር ያበቃል፣ ለምሳሌ \"Claude Haiku 5.5 · OpenRouter\"። ስሙን ብቻ የሚያሳዩ ደንበኞችን ይረዳል። መታወቂያ እና ማዘዋወር አልተለወጡም።",
+    "catalogProviderInNameDesc": "እያንዳንዱን የሞዴል ስም በ /v1/models ከሚያገለግለው አቅራቢ ጋር ያበቃል፣ ለምሳሌ \"Claude Haiku 5.5 · OpenRouter\"። ስሙን ብቻ የሚያሳዩ ደንበኞችን ይረዳል። መታወቂያ እና ማዘዋወር አልተለወጡም።",
     "catalogScopeTitle": "የModels API ዝርዝር",
     "catalogScopeDesc": "GET /v1/models ለዚህ ቁልፍ የሚያሳየው። ዝርዝሩን ማጥበብ ቁልፉ ሊጠራቸው የሚችላቸውን በፍጹም አይቀይርም።",
     "catalogScopeAll": "ሁለቱም",
@@ -16279,7 +16279,7 @@
       },
       "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
         "label": "በማይተላለፉ መልዕክቶች ላይ አንትሮፒክ መለያ ራስጌዎች",
-        "description": "እንዲሁም በዥረት የማይለቀቁ/v1/መልዕክቶች ምላሾች ላይ ወደ ላይ ያለውን አንትሮፖክ-ተመን-* እና አንትሮፖክ-ድርጅት-መታወቂያ ራስጌዎችን በዥረት መልቀቅ (ወደ ፊት፣ ራስ-ሰር ወይም ስትሪፕ) በተመሳሳይ የቁልፍ ፖሊሲ ያስተላልፉ። በነባሪነት ጠፍቷል፡-የዥረት ያልሆኑ ምላሾች እንደበፊቱ ምንም የወራጅ አንትሮፒክ መለያ ራስጌዎችን አይያዙም።"
+        "description": "እንዲሁም በዥረት የማይለቀቁ /v1/messages ምላሾች ላይ ወደ ላይ ያለውን አንትሮፖክ-ተመን-* እና አንትሮፖክ-ድርጅት-መታወቂያ ራስጌዎችን በዥረት መልቀቅ (ወደ ፊት፣ ራስ-ሰር ወይም ስትሪፕ) በተመሳሳይ የቁልፍ ፖሊሲ ያስተላልፉ። በነባሪነት ጠፍቷል፡-የዥረት ያልሆኑ ምላሾች እንደበፊቱ ምንም የወራጅ አንትሮፒክ መለያ ራስጌዎችን አይያዙም።"
       },
       "APIKEY_QUOTA_REFRESH_ENABLED": {
         "label": "ኤፒአይ-ቁልፍ ኮታ አድስ እና Kimi ገደብ ውርስ",
@@ -16625,7 +16625,7 @@
       "sourceOldUnknown": "የመጨረሻው የዝማኔ ቀን አይታወቅም። የመጨረሻውን የተፈረመ ቅጂ በማሳየት ላይ።",
       "sourceReleaseNewer": "የዚህ ስሪት ካታሎግ ካለፈው የራዳር ዝመና የበለጠ አዲስ ነው፣ ስለዚህ በምትኩ ይታያል።",
       "refreshNow": "አሁን አዘምን",
-      "decideNote": "ማዘዋወር፣/v1/ሞዴሎች እና አውቶማቲክ የሚጠቀሙት ከዚህ ስሪት ጋር የተላከውን ካታሎግ ብቻ ነው። የራዳር ዝመናዎች ይህ ገጽ የሚያሳየውን ይለውጣሉ እንጂ OmniRoute መስመሮችን አይቀይሩም።",
+      "decideNote": "ማዘዋወር፣ /v1/models እና አውቶማቲክ የሚጠቀሙት ከዚህ ስሪት ጋር የተላከውን ካታሎግ ብቻ ነው። የራዳር ዝመናዎች ይህ ገጽ የሚያሳየውን ይለውጣሉ እንጂ OmniRoute መስመሮችን አይቀይሩም።",
       "promosTitle": "ንቁ ማስተዋወቂያዎች (በጊዜ የተገደበ)",
       "promosExtra": "+{tokens} በዚህ ወር የሚቆዩ ሳሉ ({count, plural, one {# ማስተዋወቂያ} other {# ማስተዋወቂያዎች}})። በጊዜ የተገደበ እና የኦፊሴላዊው አሃዞች አካል አይደለም.",
       "promosOnBig": "+{promo} በንቃት ማስተዋወቂያዎች · {bigTotal} ከንቁ ማስተዋወቂያዎች ጋር",
@@ -17843,7 +17843,7 @@
     "dismissAriaLabel": "ዝጋ"
   },
   "featureFlagOmnirouteDisableThinkingLevelVariantsDescription": "በ/v1/models ካታሎግ ውስጥ የአስተሳሰብ ደረጃ ተለዋጮችን (ለምሳሌ -low, -medium, -high) ማመንጨትን አሰናክል።",
-  "featureFlagAgentSessionMessagesEnabledDescription": "ለኮዲንግ-ወኪል ክፍለ ጊዜዎች ቀለል ያሉ ምልልሶችን (የተጠቃሚ መጠየቂያ፣ የረዳት ምላሽ፣ መሳሪያዎች ተብለው ይጠራሉ) ይቅረጹ እና በ GET /v1/me/sessions/{id}/መልእክቶች ለክፍለ-ጊዜው ባለቤት ያጋልጧቸው። በነባሪ ጠፍቷል፡ ይህ ጥቆማ ካልነቃ በስተቀር ማዞሪያዎች አይያዙም። ለ noLog API ቁልፎች በጭራሽ አልተያዙም።",
+  "featureFlagAgentSessionMessagesEnabledDescription": "ለኮዲንግ-ወኪል ክፍለ ጊዜዎች ቀለል ያሉ ምልልሶችን (የተጠቃሚ መጠየቂያ፣ የረዳት ምላሽ፣ መሳሪያዎች ተብለው ይጠራሉ) ይቅረጹ እና በ GET /v1/me/sessions/{id}/messages ለክፍለ-ጊዜው ባለቤት ያጋልጧቸው። በነባሪ ጠፍቷል፡ ይህ ጥቆማ ካልነቃ በስተቀር ማዞሪያዎች አይያዙም። ለ noLog API ቁልፎች በጭራሽ አልተያዙም።",
   "featureFlagStreamLengthContinuationEnabledDescription": "የነጠላ ምርጫ የውይይት ማጠናቀቂያ ዥረት ቀደም ሲል ጽሁፍ ያደረሰው በጅረት የማጠናቀቂያ_ምክንያት ርዝመት ሲጨርስ፣ ያንን ተርሚናል በመያዝ ONE ለተመሳሳይ የአቅራቢ ግንኙነት ተጨማሪ ጥያቄ ያቅርቡ፣ በቀረበው ጽሑፍ ቀድሞ ተሞልቶ፣ መልሱ እንዲቀጥል ያድርጉ። ተጨማሪው ጥያቄ የተገደበ ነው፡ ቢበዛ 2048 ተጨማሪ የውጤት ቶከኖች፣ 30 ሰከንድ እና 64 KiB የተያዙ ክፈፎች። ደንበኛው አሁንም አንድ ነጠላ ተርሚናል እና አንድ [DONE] ይቀበላል፣ እና የሚቀበለው አጠቃቀም ሁለቱንም ግድያዎች ይጨምራል (ተጨማሪው እንደገና ሙሉ ጥያቄ ያስከፍላል)። ደንበኛው በራሱ ያስቀመጠው ገደብ (max_tokens፣max_completion_tokens፣max_output_tokens) በጭራሽ አይራዘምም፡ ሲበላ ወይም ቀሪው የማይታወቅ፣ ምንም ተጨማሪ ጥያቄ የለም። በመሳሪያ ጥሪዎች፣ እምቢታዎች፣ በርካታ ምርጫዎች፣ ኦዲዮ ወይም የተገናኘ ክፍለ ጊዜ መዞሪያዎች አይቀጥሉም። ቅጥያው ካልተሳካ፣ ከቆመ ወይም የተላከውን ጽሑፍ መጨረሻ ካላስተጋባ፣ ዋናው የርዝመት ተርሚናል ሳይለወጥ ይደርሳል። በነባሪ ጠፍቷል፡ ባንዲራ ከዥረቱ ላይ ክፈፎች ባይት ለባይት አልተለወጡም እና ምንም ተጨማሪ ጥያቄ አልቀረበም።",
   "featureFlagComboReasoningHoldbackEnabledDescription": "ተከታታይ ጥምር ዥረት የሚለቀቅ የውይይት ማጠናቀቂያ ዒላማ ማመዛዘን የመጀመሪያ የመልስ ማስመሰያው እስኪመጣ ድረስ ይመልስ፣ ዥረቱን ከመፈፀም ይልቅ ማመዛዘን የሚጀምረው። በራሳቸው ውቅር ከ `retainReasoningBeforeAnswer: true` ጋር መርጠው የገቡ ጥንብሮች ብቻ ናቸው የሚነኩት። የአለምአቀፍ ጥምር ነባሪዎች በጭራሽ አይሰጡትም። በመያዝ ላይ፣ ቢበዛ 64 KiB ይቀመጣል እና የዒላማው ቀሪ የመጀመሪያ-ውጤት ባጀት አሁንም ተፈጻሚ ነው። በምክንያት ወቅት ኢላማው ከተቆረጠ ወይም ጊዜው ካለፈ፣ ጥምርው ወደ ቀጣዩ ኢላማው ይሄዳል። የተያዘው የማመዛዘን ጽሑፍ ወደ ዒላማው ይተላለፋል፣ በዋና የስርዓት መልእክት ውስጥ እንደ ታማኝ ያልሆነ መረጃ ተጠቅሷል፣ የዒላማው አቅራቢ በኮምቦ `reasoningCheckpointProviders` ውስጥ ሲዘረዝር ብቻ ነው። አለበለዚያ ቀጣዩ ኢላማ ዋናውን ጥያቄ ይቀበላል. የተፈረመ፣ የተመሰጠረ ወይም የተደበቀ ምክንያት በጭራሽ አይተላለፍም። የነጠላ ምርጫ ጥያቄዎች ያለመሳሪያዎች፣ የመሳሪያ ታሪክ ወይም የታሰረ ክፍለ ጊዜ ብቻ። በነባሪነት ጠፍቷል፡ ባንዲራ ከጠፋ፣ ወይም ያለ ጥምር መርጦ መግባት፣ ምክንያታዊነት ለደንበኛው በደረሰ ጊዜ ይደርሳል።",
   "featureFlagComboStreamCheckpointEnabledDescription": "ተከታታይ ጥምር ዥረቱን በውድቀት ከማብቃት ይልቅ ዥረቱ ሲቆረጥ የውጽአት ማጠናቀቂያ በሚቀጥለው ኢላማው ላይ ይመልስ። በራሳቸው ውቅር ከ `resumeStreamFromCheckpoint: true` ጋር መርጠው የገቡ ጥንብሮች ብቻ ናቸው የሚነኩት፣ እና በኮምቦው `reasoningCheckpointProviders` ውስጥ የተዘረዘሩት አቅራቢዎች ብቻ ስራውን ሊረከቡ ይችላሉ። የአለምአቀፍ ጥምር ነባሪዎች ሁለቱንም አይሰጡም። ቀደም ሲል የቀረበው ጽሑፍ እና ግልጽ ምክንያት (ቢበዛ 64 KiB) ለተተኪው እንደ ታማኝ ያልሆነ መረጃ ከተጠቀሰው ትክክለኛ መልህቅ ጋር ማስተጋባት አለበት ። ደንበኛው የሚቀበለው መልህቁን ተከትሎ የሚመጣውን ብቻ ነው, በተመሳሳይ የዥረት መታወቂያ, እና ተተኪው ሙሉ በሙሉ ይነበባል (ቢበዛ 64 KiB, 30 s) እና አንዳቸውም ከመላካቸው በፊት ምልክት ይደረግበታል. የተዘረዘረ ዒላማ ከሌለ ማሚቱ አይዛመድም ፣ መተኪያው አልተሳካም ወይም የፍተሻ ነጥቡ አልተጠናቀቀም ፣ ደንበኛው የተቀበለውን ይይዝ እና ዋናውን ውድቀት ያገኛል። የነጠላ ምርጫ ጥያቄዎች ያለመሳሪያዎች፣ የመሳሪያ ታሪክ ወይም የታሰረ ክፍለ ጊዜ ብቻ። ለጥያቄው ተፈጻሚ ቢሆንም፣ ከተቆረጠ በኋላ ያው ዒላማው መቀጠሉ ለእሱ ምርት ይሰጣል። በነባሪነት ጠፍቷል፡ ባንዲራ ከጠፋ፣ ወይም ያለ ጥምር መርጦ መግባት፣ መቁረጥ ዥረቱን እንደበፊቱ ያበቃል።",

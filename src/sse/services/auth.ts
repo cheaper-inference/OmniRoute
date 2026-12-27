@@ -1,5 +1,9 @@
 import { shouldAbortFallbackOnCodeBuddyRestriction } from "@omniroute/open-sse/config/providerErrorRules.ts";
-import { selectedAstraCatalog, refreshAstraCatalog } from "./astraInventory.ts";
+import {
+  astraClientVersionRefusal,
+  selectedAstraCatalog,
+  refreshAstraCatalog,
+} from "./astraInventory.ts";
 import {
   MODEL_UNAVAILABLE_SELECTION,
   type CredentialSelectionOptions,
@@ -1146,6 +1150,7 @@ async function materializeConnection(
     connectionId: connection.id,
     testStatus: connection.testStatus,
     lastError: connection.lastError,
+    lastErrorAt: connection.lastErrorAt,
     lastErrorType: connection.lastErrorType,
     lastErrorSource: connection.lastErrorSource,
     errorCode: connection.errorCode,
@@ -1962,6 +1967,19 @@ export async function getProviderCredentials(
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([reason, count]) => `${reason}=${count}`)
         .join(", ");
+      // Before the cooldown hint: waiting does not help a client version that every account refuses.
+      if (options.reportUnavailableModel && excludedConnectionIds.size === 0) {
+        const clientVersionRefusal = await astraClientVersionRefusal(
+          connections,
+          inventoryPoolConnections,
+          requestedModel,
+          options.codexClientVersion
+        );
+        if (clientVersionRefusal) {
+          invalidateManagedLease(options, "CONNECTION_INELIGIBLE");
+          return { ...MODEL_UNAVAILABLE_SELECTION, clientVersionRefusal };
+        }
+      }
       // Only plan-eligible accounts may contribute to this model's retry/cooldown hint.
       const planEligible = filterCodexPlanEligible(provider, connections, requestedModel);
       const cooldownStates: CooldownInspectionState[] = planEligible.map((connection) => {
