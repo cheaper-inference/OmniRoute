@@ -116,6 +116,7 @@ import {
   getExhaustedQuotaWindowResetAt,
   resolveClaudeQuotaCooldownMs as resolveClaudeCooldown,
 } from "@/domain/quotaCache";
+import type { ClaudeQuotaScopeDecision } from "@/domain/quotaCacheClaudeScope";
 import {
   resolveQuotaLimitPolicy,
   evaluateQuotaLimitPolicy,
@@ -1145,6 +1146,7 @@ async function materializeConnection(
     connectionId: connection.id,
     testStatus: connection.testStatus,
     lastError: connection.lastError,
+    lastErrorAt: connection.lastErrorAt,
     lastErrorType: connection.lastErrorType,
     lastErrorSource: connection.lastErrorSource,
     errorCode: connection.errorCode,
@@ -2465,6 +2467,18 @@ export async function getProviderCredentials(
       : undefined;
     let selectedByApiKeyPreference = false;
     let preferredFallbackAvailable = false;
+    // A conversation's own account outranks the API key's preference list: the combo's session
+    // stickiness already served this session on it. Eligibility gates have run above, so an
+    // unavailable pin simply falls through to the preference list and the normal strategy.
+    const stickyPreferredConnectionId = options.stickyPreferredConnectionId;
+    let selectedBySessionPin = false;
+    if (!connection && stickyPreferredConnectionId) {
+      connection = pickPreferredConnection(allOrderedConnections, [stickyPreferredConnectionId]);
+      if (connection) {
+        selectedBySessionPin = true;
+        log.debug("AUTH", `${provider} session pin selected ${connection.id.slice(0, 8)}...`);
+      }
+    }
     if (!connection && options.preferredConnectionIds?.length) {
       const preferred = pickPreferredConnection(
         allOrderedConnections,
@@ -2706,6 +2720,7 @@ export async function getProviderCredentials(
       options.reserveOAuthSession === true &&
       connection?.authType === "oauth" &&
       !selectedByApiKeyPreference &&
+      !selectedBySessionPin &&
       !keepDeadlinePick
     ) {
       const selectedPriority = connection.priority || 999;
@@ -3249,6 +3264,8 @@ export async function markAccountUnavailable(
     upstreamErrorBody?: unknown;
     /** The caller's request headers (clientRawRequest.headers), not the upstream response's. */
     callerHeaders?: Record<string, string> | null;
+    /** A Claude refusal that a spent account window confirms: pauses the login until its reset. */
+    spentClaudeAccount?: ClaudeQuotaScopeDecision | null;
   } = {}
 ) {
   if (provider === "muse-code" && isMusePolicyRefusal(status, errorText)) {
@@ -3796,14 +3813,16 @@ export async function markAccountUnavailable(
     // recordModelLockoutFailure/isModelLocked read isConnectionCoolingDisabled), the
     // Codex child (codex/spark) cooldowns and the rate-limit manager's upstream pauses.
     const disableCooling = connProviderSpecificData.disableCooling === true;
-    const claudeQuotaScope = readClaudeScope({
-      connectionId,
-      provider,
-      status,
-      errorText,
-      model,
-      headers: options.quotaScopeHeaders ?? options.headers,
-    });
+    const claudeQuotaScope =
+      options.spentClaudeAccount ??
+      readClaudeScope({
+        connectionId,
+        provider,
+        status,
+        errorText,
+        model,
+        headers: options.quotaScopeHeaders ?? options.headers,
+      });
     const isModelScopedClaudeQuota = claudeQuotaScope.scope === "model";
     // #18296: headroom-scoped decisions carry no cached reset, so they use the 429's own hint
     // under the operator's maxCooldownMs instead of an uncapped "upstream reset".
@@ -4040,6 +4059,7 @@ export async function markAccountUnavailable(
       return { shouldFallback: true, cooldownMs: lockout.cooldownMs };
     }
     if (
+      !options.spentClaudeAccount &&
       (hasPerModelFailureScope(
         provider,
         model,
@@ -4595,7 +4615,7 @@ export async function clearAccountError(
 
   if (!hasError) return; // Skip if already clean
 
-  await updateProviderConnection(connectionId, {
+  const cleared = {
     testStatus: "active",
     lastError: null,
     lastErrorAt: null,
@@ -4604,7 +4624,8 @@ export async function clearAccountError(
     errorCode: null,
     rateLimitedUntil: null,
     backoffLevel: 0,
-  });
+  };
+  await updateProviderConnection(connectionId, cleared, { keepRefusal: true });
   log.info("AUTH", `Account ${connectionId.slice(0, 8)} error cleared`);
 }
 

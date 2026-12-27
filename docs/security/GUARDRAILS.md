@@ -76,17 +76,12 @@ Flow:
    settings keys win; legacy `visionBridge*` keys remain a **one-cycle
    fallback** (rollback window). Skip before any media traversal when the
    bridge is disabled.
-4. Mode selector (`modalityBridgeVisionMode`, see table below) decides
-   reroute vs describe. Reroute returns `modifiedPayload` with only `model`
+4. A built-in `auto` route decides with the rules of the route itself: see
+   [Images on an `auto` route](#images-on-an-auto-route).
+5. For any other model, the mode selector (`modalityBridgeVisionMode`, see
+   table below) decides reroute vs describe. Reroute returns `modifiedPayload` with only `model`
    swapped, plus meta `{ rerouted, fromModel, toModel, imagesKept }`.
-   When a request for `auto/vision` resolves back to `auto/vision` in auto or
-   reroute mode, the selected model receives the original image. The router
-   requires native image support on the selected model and on any fallback,
-   including a model chosen by a connection default. For a remote image URL,
-   the router treats third-party Claude-format transports and MiniMax Code as
-   inline-only and can try a URL-capable fallback. Anthropic's own API can
-   receive the URL directly. Explicit describe mode still uses the caption path.
-5. Describe path: cap images at `maxImages`, compose the task-aware prompt,
+6. Describe path: cap images at `maxImages`, compose the task-aware prompt,
    consult the describe cache, call the vision model **in parallel**
    (`Promise.allSettled`), and inject `[Image N]: <description>` text parts in
    their place. A failed describe yields `null`: the raw image is preserved for
@@ -96,19 +91,44 @@ Flow:
    every undescribed image, including partial failures and images beyond the
    describe-call cap (#17069). The existing all-failed combo describe fallback
    remains in place (#8430).
-6. Return `modifiedPayload` + meta (`imagesProcessed`, `descriptions`,
+7. Return `modifiedPayload` + meta (`imagesProcessed`, `descriptions`,
    `processingTimeMs`, `visionModel`).
 
 #### Mode selector (`modalityBridgeVisionMode`)
 
 | Mode       | Default | Behavior                                                                                                                                                                                                                                                            |
 | ---------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auto`     | ✔       | Legacy heuristic, untouched (#6640/#7204): non-combo/`auto/` models reroute to the best vision model unless the original model already has usable credentials (then describe); combo targets always describe.                                                       |
+| `auto`     | ✔       | Legacy heuristic, untouched (#6640/#7204): non-combo models reroute to the best vision model unless the original model already has usable credentials (then describe); combo targets always describe.                                                               |
 | `describe` |         | Always describe — the reroute block is skipped entirely; the user's chosen model always answers.                                                                                                                                                                    |
 | `reroute`  |         | Force reroute: the keep-credentialed-model guard is bypassed. The reroute-**target** credential guard still applies — when no usable vision target exists, the bridge blocks with a clear error rather than describing or sending raw images to a text-only target. |
 
-Forced modes short-circuit **before** the auto heuristic runs; `auto` behavior
-is byte-identical to the pre-PR-1 guardrail.
+Forced modes short-circuit **before** the auto heuristic runs.
+
+#### Images on an `auto` route
+
+The images of a request to a built-in `auto` route, or to an alias of one, follow the
+rules its text requests follow (`src/sse/handlers/chat/autoRouteImages.ts`): the accounts
+the API key excludes there, the accounts and models the key may use, `hidePaidModels`,
+`freeAccessPolicy`, the model visibility lists, `excludeTosAvoid` and the cost tier of
+the route (`free`, `subscription`, `thrifty`, `cheap`, `floor`).
+
+- **The route has a permitted model that reads images** (always for `auto/vision`): the
+  request keeps its images and only those models may answer it, fallbacks included. For a
+  remote image URL, third-party Claude-format transports and MiniMax Code count as
+  inline-only, so a URL-capable fallback can answer. Anthropic's own API receives the URL.
+- **The models of the route read only text**, as in `auto/qwen` with a single text-only Qwen:
+  a vision model that passes the same rules describes the images, and the route answers. The
+  model in `modalityBridgeVisionModel` goes first when the rules allow it. Up to three
+  attempts are spread over the models and the accounts, and each one stays on the account
+  chosen for it. The describer does not have to match the category or the family of the route.
+- **No permitted model reads images:** nothing else takes them. The request goes on unchanged,
+  with meta `{ skipped: true, reason: "no_permitted_vision_model" }`.
+
+`describe` mode describes the images even when the route could read them. `reroute` mode,
+`visionBridgeRerouteTextOnly` and an image inside a tool result make the route answer with the
+permitted vision models instead of its own. The route keeps its name, and with it the accounts
+and the permissions the key has there. In `reroute` mode, a route with no permitted vision
+model refuses the request with HTTP 400.
 
 #### API-key scope (`visionBridgeKeyScope.ts`)
 
@@ -765,9 +785,10 @@ Runs on **both** stages.
 The guardrail never blocks a request; it only annotates (`meta.detections`,
 `meta.redacted`) or rewrites. It blocks a non-streaming response, which then gets a
 `400`, when `PII_RESPONSE_SANITIZATION_MODE=block` finds a match and when the
-response cannot be checked. In that mode a response from the semantic cache goes
-through the post-call hooks before it is replayed. If one of them blocks or changes it,
-the request goes to the provider.
+response cannot be checked. A streaming response ends with an error at a match in its
+text: what comes before the match may already have been sent, the match is not. In that mode
+a response from the semantic cache goes through the post-call hooks before it is replayed. If
+one of them blocks or changes it, the request goes to the provider.
 
 **Reversible vault (`PII_REVERSIBLE_VAULT_ENABLED`, default `false`).** When both
 `PII_REDACTION_ENABLED` and `PII_REVERSIBLE_VAULT_ENABLED` are on (DB override >
@@ -828,7 +849,12 @@ does not switch masking on: that is still `PII_REDACTION_ENABLED` (request) and
   backtracking), and must not match an empty string or a redaction placeholder.
   A pattern that fails is refused when saved and when tested, and a stored row
   that fails is skipped at runtime instead of being compiled. Custom patterns only
-  run while masking is on.
+  run while masking is on. A streamed reply holds back its last 200 characters, or the
+  length of the longest enabled pattern (up to 1,024), so that a value can match before
+  its text goes out. A pattern that needs more text than that to match is not masked in a
+  stream, unless `PII_WINDOW_SIZE` is larger. Patterns with anchors or lookarounds count
+  as having no known length. The pattern test in the panel warns when a stream would not
+  mask the sample.
 - **Detection counters** — per-type counts (never matched values), held in
   memory and reset on restart (`src/lib/pii/piiDetectionStats.ts`). They only
   increase while masking is on.
@@ -869,9 +895,8 @@ from loopback.
 Because the digit-only formats collide with order numbers, build numbers and
 timestamps, the weakest ones (`za_vat`, `za_tax_ref`) need the keyword cue, and
 a bare ten-digit `0..` number is not treated as a South African phone number.
-Spaced IBANs (`GB29 NWBK ...`) are not matched. On the streaming path the cue is
-looked up inside the current chunk only. The ids sit ahead of the generic phone
-patterns, so a validated identifier keeps its own placeholder
+Spaced IBANs (`GB29 NWBK ...`) are not matched. The ids sit ahead of the generic
+phone patterns, so a validated identifier keeps its own placeholder
 (`[IBAN_REDACTED]`, `[NL_BSN_REDACTED]`, ...). The `gdpr` and `popia` templates
 select the EU and South African ids respectively. Masking itself stays opt-in
 (Hard Rule #20): nothing here changes a feature-flag default.

@@ -199,6 +199,8 @@ Két gyakori buktató:
 
 Az eredeti félreértés dokumentációját lásd a [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) és [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) hivatkozásokban.
 
+<a id="how-it-works-persisted-auto-combos"></a>
+
 ## Működés (perzisztált Auto-Combo-k)
 
 Az Auto-Combo Engine dinamikusan pontozza a szolgáltató-/modelljelölteket **16 deklarált
@@ -595,6 +597,8 @@ curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
+
+<a id="auto-router-strategies"></a>
 
 ### Automatikus útválasztó stratégiák
 

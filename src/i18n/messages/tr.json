@@ -3504,7 +3504,7 @@
     "ompRolesWillUpdate": "{count} rolleri güncellenecek",
     "ompNoModels": "Aralarından seçim yapabileceğiniz aktif OmniRoute modeli yok. Önce bir sağlayıcıya bağlanın.",
     "ompNotInstalled": "Oh My Pi yapılandırması {path} bulunamadı.",
-    "ompSaveDescription": "Omniroute sağlayıcısını ~/'ye yazar.omp/agent/models.yml ve ~/ içindeki yalnızca OmniRoute'a ait modelRoles değerleri.omp/agent/config.yml (zaman damgalı yedeklemeler tutulur; ayrıştırılamayan bir dosyanın üzerine hiçbir zaman yazılmaz). Diğer sağlayıcıları işaret eden rollere dokunulmaz. Bir projenin kendi .omp/config.yml hala o proje içindeki bunları geçersiz kılar.",
+    "ompSaveDescription": "omniroute sağlayıcısını ~/.omp/agent/models.yml dosyasına yazar, ~/.omp/agent/config.yml dosyasında ise yalnızca OmniRoute'a ait modelRoles değerlerini yazar (zaman damgalı yedekler tutulur; ayrıştırılamayan bir dosyanın üzerine asla yazılmaz). Başka sağlayıcıları işaret eden rollere dokunulmaz. Bir projenin kendi .omp/config.yml dosyası, o projenin içinde yine bunları geçersiz kılar.",
     "title": "CLI Araçları",
     "classifierCompatTitle": "Otomatik izin sınıflandırıcı uyumluluğu",
     "classifierCompatDescription": "Yedek rotaların kapalı kalarak başarısız olmasını önlemek için Claude Code’un <code>--permission-mode auto</code> güvenlik sınıflandırıcısını yapay bir izin yanıtıyla kısa devre yapın. Varsayılan olarak kapalıdır.",
@@ -3772,7 +3772,7 @@
       "agent-deck": "Agent Deck çoklu aracı orkestratörü",
       "5dive": "5dive — kendi sunucunuzda çalışan kodlama aracıları filosu; tek bir auth profili hepsini OmniRoute'a yönlendirir",
       "whycodes": "OpenAI uyumlu temel URL'ye sahip WhyCodes otonom CLI aracısı",
-      "mistral-vibe": "Mistral Vibe CLI ve via-acp kodlama aracısı — özel sağlayıcısı, ~/ aracılığıyla.vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI ve vibe-acp kodlama aracısı — ~/.vibe/config.toml üzerinden özel sağlayıcı",
       "zed": "Zed kod düzenleyicisi — OpenAI uyumlu bir sağlayıcı üzerinden yerleşik ajan"
     },
     "guides": {
@@ -3871,7 +3871,7 @@
           },
           "3": {
             "title": "OmniRoute yapılandırın",
-            "desc": "Çalıştır: omniroute setup-omp — omniroute sağlayıcısını ~/'ye yazar.omp/agent/models.yml ve model rollerini ~/'ye dönüştürün.omp/agent/config.yml."
+            "desc": "Çalıştır: omniroute setup-omp — omniroute sağlayıcısını ~/.omp/agent/models.yml dosyasına, model rollerini de ~/.omp/agent/config.yml dosyasına yazar."
           },
           "4": {
             "title": "Modeli Seçin"
@@ -3885,7 +3885,7 @@
           }
         },
         "notes": {
-          "0": "Oh My Pi, ~/'den özel OpenAI uyumlu sağlayıcıları okur.omp/agent/models.yml. OmniRoute otomatik keşif özelliğine sahip bir sağlayıcı olarak kendisini ekler — modelleri, omp'un /model menüsünde otomatik olarak görünür.",
+          "0": "Oh My Pi, özel OpenAI uyumlu sağlayıcıları ~/.omp/agent/models.yml dosyasından okur. OmniRoute kendisini otomatik keşif özellikli bir sağlayıcı olarak ekler — modeller omp'un /model menüsünde otomatik olarak görünür.",
           "1": "Yapılandırma yolları: ~/.omp/agent/models.yml (sağlayıcılar) ve ~/.omp/agent/config.yml (model rolleri).",
           "2": "omp'nin /model seçicisi, OmniRoute/v1/models'ini bire bir yansıtır (kombinasyonlar ve image/free-tier katalogları dahil). `omp models find PATTERN` ile daraltın veya rolleri `omniroute setup-omp --role ROLE=MODEL_ID` ile sabitleyin."
         }
@@ -3915,7 +3915,7 @@
         "steps": {
           "1": {
             "title": "Crush'u yükle",
-            "desc": "Brew install charmbracelet/tap/crush veya npm install -g @charmland/crush"
+            "desc": "brew install charmbracelet/tap/crush veya npm install -g @charmland/crush"
           },
           "2": {
             "title": "API Anahtarı",
@@ -3927,7 +3927,7 @@
           },
           "4": {
             "title": "Sağlayıcıyı yazın",
-            "desc": "Omniroute setup-crush'u çalıştırın. ~/'e omniroute adında bir openai uyumlu sağlayıcı ekler.config/crush/crush.json ve dosyanın geri kalanını saklar. Daha sonra ezilmeye başlayın ve bir OmniRoute modeli seçin."
+            "desc": "omniroute setup-crush komutunu çalıştırın. ~/.config/crush/crush.json dosyasına omniroute adında bir openai-compat sağlayıcısı ekler ve dosyanın geri kalanını korur. Ardından crush'u başlatın ve bir OmniRoute modeli seçin."
           }
         },
         "notes": {
@@ -12741,7 +12741,7 @@
     "privacySection7Title": "7. Haklarınız",
     "privacySection7TextStart": "Tüm veriler yerel olarak depolandığından tam kontrol sizdedir. Verilerinizi istediğiniz zaman silebilirsiniz;",
     "privacySection7TextEnd": "dizinini silerek veya kontrol panelindeki veritabanı yedekleme ve geri yükleme özelliklerini kullanarak.",
-    "privacyRadarStarForget": "Radar'ı kapatmak veya <code>çok yönlü radar yıldızı --forget</code> çalıştırmak kullanıcı adını, şifreyi ve GitHub yetkilendirmesini makinenizden siler. GitHub yetkilendirmeyi de iptal etmek için Uygulamalar altındaki GitHub ayarlarınızdan kaldırın.",
+    "privacyRadarStarForget": "Radar'ı kapatmak veya <code>omniroute radar star --forget</code> çalıştırmak kullanıcı adını, şifreyi ve GitHub yetkilendirmesini makinenizden siler. GitHub yetkilendirmeyi de iptal etmek için Uygulamalar altındaki GitHub ayarlarınızdan kaldırın.",
     "termsSection1Title": "1. Genel Bakış",
     "termsSection1Text": "OmniRoute, tamamen makinenizde çalışan, yerel öncelikli bir AI API proxy yönlendiricisidir. Yük dengeleme, yük devretme ve kullanım izleme özellikleriyle istekleri birden fazla yapay zeka sağlayıcısına yönlendirir.",
     "termsSection2Title": "2. Kullanıcı Sorumlulukları",
@@ -13187,7 +13187,7 @@
     "step1OpenUrl": "1. Adım: Bu URL'yi tarayıcınızda açın",
     "copy": "Kopyala",
     "step2PasteCallback": "2. Adım: Geri arama URL'sini veya yetkilendirme kodunu buraya yapıştırın",
-    "step2Hint": "Yetkilendirmeden sonra geri arama URL'sinin tamamını yapıştırın. Claude Code ve Cline için kimlik doğrulama kodunu doğrudan da yapıştırabilirsiniz; <code>kod#durum</code>.",
+    "step2Hint": "Yetkilendirmeden sonra geri arama URL'sinin tamamını yapıştırın. Claude Code ve Cline için kimlik doğrulama kodunu doğrudan da yapıştırabilirsiniz; <code>code#state</code>.",
     "connect": "Bağlan",
     "cancel": "İptal",
     "success": "Bağlantı başarılı!",
@@ -13246,7 +13246,7 @@
     "tabPasteRefreshToken": "Jetonu Yenile",
     "antigravityRefreshTokenDescription": "Antigravity için Google OAuth yenileme belirtecinizi yapıştırın. OmniRoute kaydetmeden önce doğrular ve değiştirir.",
     "antigravityRefreshTokenPlaceholder": "1//...",
-    "mistralVibePasteDescription": "Mistral Vibe API anahtarınızı yapıştırın (consol.mistral.ai → Code → Vibe CLI veya MISTRAL_API_KEY ~vibe/.env yapıştırın). OmniRoute kaydetmeden önce bunu Mistral whoami uç noktasına göre doğrular.",
+    "mistralVibePasteDescription": "Mistral Vibe API anahtarınızı yapıştırın (console.mistral.ai → Code → Vibe CLI üzerinden veya ~/.vibe/.env içindeki MISTRAL_API_KEY). OmniRoute kaydetmeden önce anahtarı Mistral'ın whoami uç noktasıyla doğrular.",
     "mistralVibeTokenPlaceholder": "MISTRAL_API_KEY yapıştırın ..."
   },
   "cursorAuthModal": {
@@ -14510,7 +14510,7 @@
     "onboardingTabClaudeCode": "Claude Kodu",
     "onboardingTabShell": "Kabuk",
     "onboardingTabDesktop": "Claude Masaüstü",
-    "onboardingSettingsHelp": "Bu env bloğunu ~/'e ekleyin.claude/settings.json, ardından Claude Code'u yeniden başlatın.",
+    "onboardingSettingsHelp": "Bu env bloğunu ~/.claude/settings.json dosyasına ekleyin, ardından Claude Code'u yeniden başlatın.",
     "onboardingSettingsBlockLabel": "Claude Kodu ayarları",
     "onboardingShellHelp": "Bash veya zsh için. Claude Code'u başlatmadan önce bu satırları çalıştırın veya bunları bir dosyaya kaydedin ve kaynakla birlikte yükleyin.",
     "onboardingProfilePublic": "Genel adres",

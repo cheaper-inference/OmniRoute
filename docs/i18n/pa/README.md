@@ -72,7 +72,7 @@ OmniRoute ਦਰਜਨਾਂ AI ਪ੍ਰਦਾਤਾਵਾਂ ਦੇ ਮੁਫ�
 <div align="center">
   <b>🌐 67 ਭਾਸ਼ਾਵਾਂ ਵਿੱਚ</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="ਅੰਗਰੇਜ਼ੀ (en)" title="ਅੰਗਰੇਜ਼ੀ (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="ਅੰਗਰੇਜ਼ੀ (en)" title="ਅੰਗਰੇਜ਼ੀ (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="ਪੁਰਤਗਾਲੀ — ਬ੍ਰਾਜ਼ੀਲ (pt-BR)" title="ਪੁਰਤਗਾਲੀ — ਬ੍ਰਾਜ਼ੀਲ (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="ਪੁਰਤਗਾਲੀ (pt)" title="ਪੁਰਤਗਾਲੀ (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="ਸਪੇਨੀ (es)" title="ਸਪੇਨੀ (es)"></a>
@@ -1480,7 +1480,7 @@ Linux/systemd Quadlet ਸੈਟਅੱਪ।
   <tr><td nowrap><b>ਰਨਟਾਈਮ</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x, 22.22.2 ਤੋਂ, ਅਤੇ 24.x ਤੋਂ 26.x ਤੱਕ)। Bun 1.4.5 ਨੂੰ ਸਿਰਫ਼ ਕੁਝ ਬਿਲਡ ਸਕ੍ਰਿਪਟ ਚਲਾਉਣ ਅਤੇ ਸਭ ਤੋਂ ਵਧੀਆ ਕੋਸ਼ਿਸ਼ ਵਾਲੇ ਅਨੁਕੂਲਤਾ ਮਾਰਗ ਲਈ ਪਿੰਨ ਕੀਤਾ ਗਿਆ ਹੈ; ਇਹ ਸਮਰਥਿਤ ਰਨਟਾਈਮ ਨਹੀਂ ਹੈ</td></tr>
   <tr><td nowrap><b>ਭਾਸ਼ਾ</b></td><td>ਐਪ ਅਤੇ ਸਟ੍ਰੀਮਿੰਗ ਇੰਜਣ ਲਈ TypeScript 6 (<code>src/</code> ਅਤੇ <code>open-sse/</code>); <code>omniroute</code> CLI, <code>bin/</code> ਵਿੱਚ, ES-module JavaScript ਹੈ</td></tr>
   <tr><td nowrap><b>ਫ੍ਰੇਮਵਰਕ</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, ਵਿਕਰੇਤਾ ਵੱਲੋਂ ਸ਼ਾਮਲ Keak CI UI Kit (<code>packages/ui-kit</code>) ਦੇ ਨਾਲ</td></tr>
-  <tr><td nowrap><b>ਡੇਟਾਬੇਸ</b></td><td>better-sqlite3 ਰਾਹੀਂ WAL ਜਰਨਲਿੰਗ ਵਾਲਾ SQLite, ਡਰਾਈਵਰ ਫਾਲਬੈਕ ਚੇਨ ਸਮੇਤ — <code>src/lib/db/</code> ਵਿੱਚ 178 ਮੋਡੀਊਲ, 281 ਮਾਈਗ੍ਰੇਸ਼ਨ</td></tr>
+  <tr><td nowrap><b>ਡੇਟਾਬੇਸ</b></td><td>better-sqlite3 ਰਾਹੀਂ WAL ਜਰਨਲਿੰਗ ਵਾਲਾ SQLite, ਡਰਾਈਵਰ ਫਾਲਬੈਕ ਚੇਨ ਸਮੇਤ — <code>src/lib/db/</code> ਵਿੱਚ 213 ਮੋਡੀਊਲ, 281 ਮਾਈਗ੍ਰੇਸ਼ਨ</td></tr>
   <tr><td nowrap><b>ਮੈਮੋਰੀ</b></td><td>SQLite FTS5 ਫੁੱਲ-ਟੈਕਸਟ ਖੋਜ + ਟਾਈਪ ਕੀਤੇ ਡਿਕੇਅ ਵਾਲੇ int8-ਕਵਾਂਟਾਈਜ਼ਡ ਵੈਕਟਰ ਐਂਬੈਡਿੰਗ; ਵਿਕਲਪਿਕ Qdrant</td></tr>
   <tr><td nowrap><b>ਸਕੀਮਾ</b></td><td>Zod 4 — API ਕਾਂਟ੍ਰੈਕਟ ਅਤੇ MCP ਟੂਲ ਇਨਪੁੱਟ/ਆਉਟਪੁੱਟ ਵੈਧਤਾ ਜਾਂਚ</td></tr>
   <tr><td nowrap><b>ਪ੍ਰੋਟੋਕੋਲ</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 ਟੂਲ) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 ਕਲਾਇੰਟ ਅਨੁਕੂਲਤਾ ਦੇ ਨਾਲ</td></tr>
