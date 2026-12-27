@@ -2,191 +2,7 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": {
-    "batchId": "b106",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b106-7e80a7c4d01c",
-    "candidateSha": "7e80a7c4d01c75e1253399e6d1f17fba3e547992",
-    "baseSha": "b42f71e04c21df47b97dff45851333bfb6ffa8b1",
-    "treeSha": "55c0097180152f8452771528d823974b88b37c44",
-    "prs": [
-      {
-        "n": 24305,
-        "head": "4a352f61edd7d2473ff9ec97801aeb7f77440513",
-        "title": "fix(sse): keep dollar signs from the conversation in the handoff summary prompt",
-        "author": "Kelpy2004",
-        "labeledAt": "2026-12-27T22:10:04Z"
-      },
-      {
-        "n": 24306,
-        "head": "f51bc2f6beda48204a65b71f611cf7c5842c14eb",
-        "title": "fix(dashboard): read every output limit field in the batch cost estimate",
-        "author": "Kelpy2004",
-        "labeledAt": "2026-12-27T22:10:09Z"
-      },
-      {
-        "n": 24318,
-        "head": "7f2f8d5afecad130423270dcbed1bbd7717e8ab1",
-        "title": "fix(cli): save threshold, reset timeout and cooldown in resilience config set",
-        "author": "Kelpy2004",
-        "labeledAt": "2026-12-27T22:10:33Z"
-      },
-      {
-        "n": 24320,
-        "head": "bdc60e88259e18ae39de0afdb32f5e982d5c82c6",
-        "title": "fix(cache): clear the Semantic Cache Manager and report a failed clear",
-        "author": "Kelpy2004",
-        "labeledAt": "2026-12-27T22:10:39Z"
-      },
-      {
-        "n": 24304,
-        "head": "8f2fdec06271c7d0aefe88bce7b22947446fa242",
-        "title": "fix(sse): match IPv6 hosts in NO_PROXY",
-        "author": "Kelpy2004",
-        "labeledAt": "2026-12-27T22:18:34Z"
-      },
-      {
-        "n": 24322,
-        "head": "42cb09e2dd85a5e58a133aa684d1d2b54d059318",
-        "title": "fix(sse): keep characters whole in ACP agent output",
-        "author": "Kelpy2004",
-        "labeledAt": "2026-12-27T22:18:39Z"
-      },
-      {
-        "n": 24315,
-        "head": "9e2b382953a97e3f58328078975024144c8071aa",
-        "title": "fix(cli): keep the combo that omniroute combo switch picks",
-        "author": "Kelpy2004",
-        "labeledAt": "2026-12-27T22:18:45Z"
-      },
-      {
-        "n": 24314,
-        "head": "2f772633c396bbdf4c3b04fdc19bb9e3d88fb1e1",
-        "title": "fix(cli): read the JSON that MCP tools answer with",
-        "author": "Kelpy2004",
-        "labeledAt": "2026-12-27T22:18:51Z"
-      },
-      {
-        "n": 24311,
-        "head": "3de48c3fc3b7781bd57b354af8b595461677ef8c",
-        "title": "fix(cli): make omniroute skills enable, disable and get work",
-        "author": "Kelpy2004",
-        "labeledAt": "2026-12-27T22:18:58Z"
-      },
-      {
-        "n": 24307,
-        "head": "9d00ca2490f4ceee83ae863e665603c783288db1",
-        "title": "fix(cli): make omniroute cache clear and cache status work",
-        "author": "Kelpy2004",
-        "labeledAt": "2026-12-27T22:19:04Z"
-      },
-      {
-        "n": 24308,
-        "head": "3df9b9ceb0cd6a8082f3aaf34795e2dec81edad8",
-        "title": "fix(cli): read the quota of each account in omniroute quota",
-        "author": "Kelpy2004",
-        "labeledAt": "2026-12-27T22:19:11Z"
-      },
-      {
-        "n": 23869,
-        "head": "cbee3373dd9de1c249746dcd1e1334be96584842",
-        "title": "test(dashboard): derive provider toggle fixtures from component types",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-27T22:25:26Z"
-      }
-    ],
-    "stage": "testing",
-    "startedAt": "2026-12-27T23:21:45.960Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "d0a55ebde8e2b28f076fd9481c25cbe0e578e743",
-    "chainPrs": [
-      {
-        "n": 23577,
-        "head": "3cd877433171172ffb17d4923b0f5e5b2063be09",
-        "title": "refactor(memory): share request validation across memory routes",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-27T21:28:22Z"
-      },
-      {
-        "n": 23867,
-        "head": "967f621606b4a637c0278f86fa8191b8160f02f5",
-        "title": "refactor(oauth): type Kiro and Trae import results and connection details",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-27T21:28:31Z"
-      },
-      {
-        "n": 23877,
-        "head": "e5ff8a5415c9873b11da0f014207cc81b6f49ea9",
-        "title": "refactor(mcp): centralize configured client lookup for Notion and Obsidian",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-27T21:28:40Z"
-      },
-      {
-        "n": 23866,
-        "head": "b8d9065298bcca07297b704f16422b77a9ea41de",
-        "title": "refactor(api): type OpenAPI example generation and response bodies",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-27T21:31:59Z"
-      },
-      {
-        "n": 23868,
-        "head": "ff7c139c760b38e90697d598b61f1cfc2c6906a3",
-        "title": "refactor(api): type connection inputs for provider health checks",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-27T21:32:05Z"
-      },
-      {
-        "n": 23865,
-        "head": "8e4857b9a032320a9ba2f2b7b97804e4b3b4cf54",
-        "title": "refactor(api): narrow error handling across log export routes",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-27T21:32:11Z"
-      },
-      {
-        "n": 24200,
-        "head": "d55fb4efaa2cf9a45fa51983ee7ac97e97b14e01",
-        "title": "test(sse): cover Markdown preservation and compression fidelity",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-27T21:48:51Z"
-      },
-      {
-        "n": 23878,
-        "head": "f2a1a73816542ce72e16d98b3d0ec7c661311d3e",
-        "title": "test(dashboard): type API key modal and provider setup fixtures",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-27T22:05:27Z"
-      },
-      {
-        "n": 23879,
-        "head": "7581006aa5e7b8fde9550acf93a611e8190cc11a",
-        "title": "test(dashboard): type provider hooks and model selection fixtures",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-27T22:05:34Z"
-      },
-      {
-        "n": 24297,
-        "head": "19a66c84e38a39b8a1a09e8451beb4083967c58c",
-        "title": "fix(sse): preserve qwen4 reasoning_content on tool follow-ups",
-        "author": "CavoruBot",
-        "labeledAt": "2026-12-27T22:06:57Z"
-      },
-      {
-        "n": 24321,
-        "head": "350ae7197e25ecd6683111a77ab0669d8a8a234e",
-        "title": "fix(mitm): open capture proxy tunnels to IPv6 hosts",
-        "author": "Kelpy2004",
-        "labeledAt": "2026-12-27T22:07:02Z"
-      },
-      {
-        "n": 24312,
-        "head": "fec46c967eec4db655907dea0764d3e91d951f9d",
-        "title": "fix(api): apply a skill toggle at once instead of after the cache expires",
-        "author": "Kelpy2004",
-        "labeledAt": "2026-12-27T22:09:47Z"
-      }
-    ]
-  },
+  "inFlight": null,
   "baseChecks": [
     {
       "baseSha": "b42f71e04c21df47b97dff45851333bfb6ffa8b1",
@@ -263,88 +79,15 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 106,
-    "ciRuns": 109,
+    "batchSeq": 109,
+    "ciRuns": 112,
     "landedPrs": 418,
     "landedBatches": 93,
-    "redBatches": 16,
-    "bisections": 1,
+    "redBatches": 17,
+    "bisections": 2,
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-26T14:02:53.764Z",
-      "type": "landed",
-      "batchId": "b56",
-      "prs": [
-        24222
-      ],
-      "sha": "59a0761df526b1a85e04c099fd363b0bc628e7a9",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51958205255"
-    },
-    {
-      "at": "2026-12-26T14:58:14.751Z",
-      "type": "batch-started",
-      "batchId": "b57",
-      "prs": [
-        24191
-      ],
-      "sha": "3f859122ba4e8e40ada4c0993b5c02e71d983a83",
-      "detail": "1 PR(s) on 59a0761df526; window 12",
-      "labeledAt": {
-        "24191": "2026-12-26T14:56:31Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51964453782"
-    },
-    {
-      "at": "2026-12-26T15:12:16.793Z",
-      "type": "batch-started",
-      "batchId": "b58",
-      "prs": [
-        24214
-      ],
-      "sha": "e6471d5d364fd1bd804d94f193e7ee77696b9658",
-      "detail": "1 PR(s) on 3f859122ba4e; window 12; stacked on b57, compared with 59a0761df526",
-      "labeledAt": {
-        "24214": "2026-12-26T15:06:56Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51966186630"
-    },
-    {
-      "at": "2026-12-26T15:26:17.225Z",
-      "type": "checks-green",
-      "batchId": "b57",
-      "prs": [
-        24191
-      ],
-      "sha": "3f859122ba4e8e40ada4c0993b5c02e71d983a83",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51967950338"
-    },
-    {
-      "at": "2026-12-26T15:26:33.830Z",
-      "type": "land-blessed",
-      "batchId": "b57",
-      "prs": [
-        24191
-      ],
-      "sha": "3f859122ba4e8e40ada4c0993b5c02e71d983a83",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51967950338"
-    },
-    {
-      "at": "2026-12-26T15:26:37.313Z",
-      "type": "landed",
-      "batchId": "b57",
-      "prs": [
-        24191
-      ],
-      "sha": "3f859122ba4e8e40ada4c0993b5c02e71d983a83",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51967950338"
-    },
     {
       "at": "2026-12-26T15:39:16.115Z",
       "type": "checks-green",
@@ -3791,8 +3534,541 @@
       ],
       "sha": "b42f71e04c21df47b97dff45851333bfb6ffa8b1",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52190424399"
+    },
+    {
+      "at": "2026-12-27T23:50:48.918Z",
+      "type": "checks-red",
+      "batchId": "b106",
+      "prs": [
+        24305,
+        24306,
+        24318,
+        24320,
+        24304,
+        24322,
+        24315,
+        24314,
+        24311,
+        24307,
+        24308,
+        23869
+      ],
+      "sha": "7e80a7c4d01c75e1253399e6d1f17fba3e547992",
+      "detail": "Gate / CI, Unit Tests (11/16); re-run skipped: deterministic failure in Unit Tests",
+      "failedChecks": [
+        {
+          "name": "Gate / CI",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Unit Tests",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "skipped-deterministic",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52190596221",
+      "suspects": [
+        {
+          "job": "Unit Tests (11/16)",
+          "rule": "R1",
+          "prs": [
+            24314,
+            24311
+          ],
+          "evidence": "cited: bin/cli/commands/skills.mjs"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-27T23:51:16.157Z",
+      "type": "bisect-split",
+      "batchId": "b106",
+      "prs": [
+        24305,
+        24306,
+        24318,
+        24320,
+        24304,
+        24322,
+        24315,
+        24314,
+        24311,
+        24307,
+        24308,
+        23869
+      ],
+      "sha": "7e80a7c4d01c75e1253399e6d1f17fba3e547992",
+      "detail": "batch of 12 red: a round of its prefixes next",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52190596221"
+    },
+    {
+      "at": "2026-12-27T23:51:37.349Z",
+      "type": "batch-started",
+      "batchId": "b107",
+      "prs": [
+        24305,
+        24306,
+        24318
+      ],
+      "sha": "28e9797179973fd12fb94406fe7ce17ceff9594f",
+      "detail": "bisect of b106: 3 PR(s) on b42f71e04c21; prefix 3 of 12 (parallel round)",
+      "labeledAt": {
+        "24305": "2026-12-27T22:10:04Z",
+        "24306": "2026-12-27T22:10:09Z",
+        "24318": "2026-12-27T22:10:33Z"
+      },
+      "kind": "segment",
+      "root": "b106",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52190596221"
+    },
+    {
+      "at": "2026-12-27T23:52:02.708Z",
+      "type": "batch-started",
+      "batchId": "b108",
+      "prs": [
+        24305,
+        24306,
+        24318,
+        24320,
+        24304,
+        24322
+      ],
+      "sha": "9f488bc10e57f1c77c84e6fe36dd67862b14dd40",
+      "detail": "bisect of b106: 6 PR(s) on b42f71e04c21; prefix 6 of 12 (parallel round)",
+      "labeledAt": {
+        "24304": "2026-12-27T22:18:34Z",
+        "24305": "2026-12-27T22:10:04Z",
+        "24306": "2026-12-27T22:10:09Z",
+        "24318": "2026-12-27T22:10:33Z",
+        "24320": "2026-12-27T22:10:39Z",
+        "24322": "2026-12-27T22:18:39Z"
+      },
+      "kind": "segment",
+      "root": "b106",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52190596221"
+    },
+    {
+      "at": "2026-12-27T23:52:27.742Z",
+      "type": "batch-started",
+      "batchId": "b109",
+      "prs": [
+        24305,
+        24306,
+        24318,
+        24320,
+        24304,
+        24322,
+        24315,
+        24314,
+        24311
+      ],
+      "sha": "8fa7d337f218aaad5478a1128c7f0d056ba7cc12",
+      "detail": "bisect of b106: 9 PR(s) on b42f71e04c21; prefix 9 of 12 (parallel round)",
+      "labeledAt": {
+        "24304": "2026-12-27T22:18:34Z",
+        "24305": "2026-12-27T22:10:04Z",
+        "24306": "2026-12-27T22:10:09Z",
+        "24311": "2026-12-27T22:18:58Z",
+        "24314": "2026-12-27T22:18:51Z",
+        "24315": "2026-12-27T22:18:45Z",
+        "24318": "2026-12-27T22:10:33Z",
+        "24320": "2026-12-27T22:10:39Z",
+        "24322": "2026-12-27T22:18:39Z"
+      },
+      "kind": "segment",
+      "root": "b106",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52190596221"
+    },
+    {
+      "at": "2026-12-27T23:52:27.742Z",
+      "type": "bisect-split",
+      "batchId": "b107",
+      "prs": [
+        24305,
+        24306,
+        24318,
+        24320,
+        24304,
+        24322,
+        24315,
+        24314,
+        24311,
+        24307,
+        24308,
+        23869
+      ],
+      "sha": "b42f71e04c21df47b97dff45851333bfb6ffa8b1",
+      "detail": "round of 3 prefixes of 12 PRs (3, 6, 9), all on b42f71e04c21",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52190596221"
     }
   ],
-  "updatedAt": "2026-12-27T23:50:19.115Z",
-  "batchWindow": 12
+  "updatedAt": "2026-12-27T23:52:56.024Z",
+  "batchWindow": 11,
+  "round": {
+    "rootBatchId": "b106",
+    "segment": [
+      {
+        "n": 24305,
+        "head": "4a352f61edd7d2473ff9ec97801aeb7f77440513",
+        "title": "fix(sse): keep dollar signs from the conversation in the handoff summary prompt",
+        "author": "Kelpy2004",
+        "labeledAt": "2026-12-27T22:10:04Z"
+      },
+      {
+        "n": 24306,
+        "head": "f51bc2f6beda48204a65b71f611cf7c5842c14eb",
+        "title": "fix(dashboard): read every output limit field in the batch cost estimate",
+        "author": "Kelpy2004",
+        "labeledAt": "2026-12-27T22:10:09Z"
+      },
+      {
+        "n": 24318,
+        "head": "7f2f8d5afecad130423270dcbed1bbd7717e8ab1",
+        "title": "fix(cli): save threshold, reset timeout and cooldown in resilience config set",
+        "author": "Kelpy2004",
+        "labeledAt": "2026-12-27T22:10:33Z"
+      },
+      {
+        "n": 24320,
+        "head": "bdc60e88259e18ae39de0afdb32f5e982d5c82c6",
+        "title": "fix(cache): clear the Semantic Cache Manager and report a failed clear",
+        "author": "Kelpy2004",
+        "labeledAt": "2026-12-27T22:10:39Z"
+      },
+      {
+        "n": 24304,
+        "head": "8f2fdec06271c7d0aefe88bce7b22947446fa242",
+        "title": "fix(sse): match IPv6 hosts in NO_PROXY",
+        "author": "Kelpy2004",
+        "labeledAt": "2026-12-27T22:18:34Z"
+      },
+      {
+        "n": 24322,
+        "head": "42cb09e2dd85a5e58a133aa684d1d2b54d059318",
+        "title": "fix(sse): keep characters whole in ACP agent output",
+        "author": "Kelpy2004",
+        "labeledAt": "2026-12-27T22:18:39Z"
+      },
+      {
+        "n": 24315,
+        "head": "9e2b382953a97e3f58328078975024144c8071aa",
+        "title": "fix(cli): keep the combo that omniroute combo switch picks",
+        "author": "Kelpy2004",
+        "labeledAt": "2026-12-27T22:18:45Z"
+      },
+      {
+        "n": 24314,
+        "head": "2f772633c396bbdf4c3b04fdc19bb9e3d88fb1e1",
+        "title": "fix(cli): read the JSON that MCP tools answer with",
+        "author": "Kelpy2004",
+        "labeledAt": "2026-12-27T22:18:51Z"
+      },
+      {
+        "n": 24311,
+        "head": "3de48c3fc3b7781bd57b354af8b595461677ef8c",
+        "title": "fix(cli): make omniroute skills enable, disable and get work",
+        "author": "Kelpy2004",
+        "labeledAt": "2026-12-27T22:18:58Z"
+      },
+      {
+        "n": 24307,
+        "head": "9d00ca2490f4ceee83ae863e665603c783288db1",
+        "title": "fix(cli): make omniroute cache clear and cache status work",
+        "author": "Kelpy2004",
+        "labeledAt": "2026-12-27T22:19:04Z"
+      },
+      {
+        "n": 24308,
+        "head": "3df9b9ceb0cd6a8082f3aaf34795e2dec81edad8",
+        "title": "fix(cli): read the quota of each account in omniroute quota",
+        "author": "Kelpy2004",
+        "labeledAt": "2026-12-27T22:19:11Z"
+      },
+      {
+        "n": 23869,
+        "head": "cbee3373dd9de1c249746dcd1e1334be96584842",
+        "title": "test(dashboard): derive provider toggle fixtures from component types",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T22:25:26Z"
+      }
+    ],
+    "bisect": {
+      "rootBatchId": "b106",
+      "segments": [
+        [
+          {
+            "n": 24305,
+            "head": "4a352f61edd7d2473ff9ec97801aeb7f77440513",
+            "title": "fix(sse): keep dollar signs from the conversation in the handoff summary prompt",
+            "author": "Kelpy2004",
+            "labeledAt": "2026-12-27T22:10:04Z"
+          },
+          {
+            "n": 24306,
+            "head": "f51bc2f6beda48204a65b71f611cf7c5842c14eb",
+            "title": "fix(dashboard): read every output limit field in the batch cost estimate",
+            "author": "Kelpy2004",
+            "labeledAt": "2026-12-27T22:10:09Z"
+          },
+          {
+            "n": 24318,
+            "head": "7f2f8d5afecad130423270dcbed1bbd7717e8ab1",
+            "title": "fix(cli): save threshold, reset timeout and cooldown in resilience config set",
+            "author": "Kelpy2004",
+            "labeledAt": "2026-12-27T22:10:33Z"
+          },
+          {
+            "n": 24320,
+            "head": "bdc60e88259e18ae39de0afdb32f5e982d5c82c6",
+            "title": "fix(cache): clear the Semantic Cache Manager and report a failed clear",
+            "author": "Kelpy2004",
+            "labeledAt": "2026-12-27T22:10:39Z"
+          },
+          {
+            "n": 24304,
+            "head": "8f2fdec06271c7d0aefe88bce7b22947446fa242",
+            "title": "fix(sse): match IPv6 hosts in NO_PROXY",
+            "author": "Kelpy2004",
+            "labeledAt": "2026-12-27T22:18:34Z"
+          },
+          {
+            "n": 24322,
+            "head": "42cb09e2dd85a5e58a133aa684d1d2b54d059318",
+            "title": "fix(sse): keep characters whole in ACP agent output",
+            "author": "Kelpy2004",
+            "labeledAt": "2026-12-27T22:18:39Z"
+          },
+          {
+            "n": 24315,
+            "head": "9e2b382953a97e3f58328078975024144c8071aa",
+            "title": "fix(cli): keep the combo that omniroute combo switch picks",
+            "author": "Kelpy2004",
+            "labeledAt": "2026-12-27T22:18:45Z"
+          },
+          {
+            "n": 24314,
+            "head": "2f772633c396bbdf4c3b04fdc19bb9e3d88fb1e1",
+            "title": "fix(cli): read the JSON that MCP tools answer with",
+            "author": "Kelpy2004",
+            "labeledAt": "2026-12-27T22:18:51Z"
+          },
+          {
+            "n": 24311,
+            "head": "3de48c3fc3b7781bd57b354af8b595461677ef8c",
+            "title": "fix(cli): make omniroute skills enable, disable and get work",
+            "author": "Kelpy2004",
+            "labeledAt": "2026-12-27T22:18:58Z"
+          },
+          {
+            "n": 24307,
+            "head": "9d00ca2490f4ceee83ae863e665603c783288db1",
+            "title": "fix(cli): make omniroute cache clear and cache status work",
+            "author": "Kelpy2004",
+            "labeledAt": "2026-12-27T22:19:04Z"
+          },
+          {
+            "n": 24308,
+            "head": "3df9b9ceb0cd6a8082f3aaf34795e2dec81edad8",
+            "title": "fix(cli): read the quota of each account in omniroute quota",
+            "author": "Kelpy2004",
+            "labeledAt": "2026-12-27T22:19:11Z"
+          },
+          {
+            "n": 23869,
+            "head": "cbee3373dd9de1c249746dcd1e1334be96584842",
+            "title": "test(dashboard): derive provider toggle fixtures from component types",
+            "author": "JxnLexn",
+            "labeledAt": "2026-12-27T22:25:26Z"
+          }
+        ]
+      ],
+      "culprits": [],
+      "landed": [],
+      "steps": 0,
+      "hang": false,
+      "knownRed": [
+        24305,
+        24306,
+        24318,
+        24320,
+        24304,
+        24322,
+        24315,
+        24314,
+        24311,
+        24307,
+        24308,
+        23869
+      ],
+      "rootRedChecks": [
+        "Unit Tests (11/16)"
+      ]
+    },
+    "onto": null,
+    "startedAt": "2026-12-27T23:52:27.742Z",
+    "probes": [
+      {
+        "batchId": "b107",
+        "candidateRef": "omni-queue/release-v3.8.57/b107-28e979717997",
+        "candidateSha": "28e9797179973fd12fb94406fe7ce17ceff9594f",
+        "baseSha": "b42f71e04c21df47b97dff45851333bfb6ffa8b1",
+        "treeSha": "8a927e7dba267f10cdffc8e482bad18658336e2a",
+        "prs": [
+          {
+            "n": 24305,
+            "head": "4a352f61edd7d2473ff9ec97801aeb7f77440513",
+            "title": "fix(sse): keep dollar signs from the conversation in the handoff summary prompt",
+            "author": "Kelpy2004",
+            "labeledAt": "2026-12-27T22:10:04Z"
+          },
+          {
+            "n": 24306,
+            "head": "f51bc2f6beda48204a65b71f611cf7c5842c14eb",
+            "title": "fix(dashboard): read every output limit field in the batch cost estimate",
+            "author": "Kelpy2004",
+            "labeledAt": "2026-12-27T22:10:09Z"
+          },
+          {
+            "n": 24318,
+            "head": "7f2f8d5afecad130423270dcbed1bbd7717e8ab1",
+            "title": "fix(cli): save threshold, reset timeout and cooldown in resilience config set",
+            "author": "Kelpy2004",
+            "labeledAt": "2026-12-27T22:10:33Z"
+          }
+        ],
+        "size": 3,
+        "startedAt": "2026-12-27T23:51:34.257Z",
+        "status": "testing"
+      },
+      {
+        "batchId": "b108",
+        "candidateRef": "omni-queue/release-v3.8.57/b108-9f488bc10e57",
+        "candidateSha": "9f488bc10e57f1c77c84e6fe36dd67862b14dd40",
+        "baseSha": "b42f71e04c21df47b97dff45851333bfb6ffa8b1",
+        "treeSha": "e6039fc745f88406098063769ad08cc34b0c657b",
+        "prs": [
+          {
+            "n": 24305,
+            "head": "4a352f61edd7d2473ff9ec97801aeb7f77440513",
+            "title": "fix(sse): keep dollar signs from the conversation in the handoff summary prompt",
+            "author": "Kelpy2004",
+            "labeledAt": "2026-12-27T22:10:04Z"
+          },
+          {
+            "n": 24306,
+            "head": "f51bc2f6beda48204a65b71f611cf7c5842c14eb",
+            "title": "fix(dashboard): read every output limit field in the batch cost estimate",
+            "author": "Kelpy2004",
+            "labeledAt": "2026-12-27T22:10:09Z"
+          },
+          {
+            "n": 24318,
+            "head": "7f2f8d5afecad130423270dcbed1bbd7717e8ab1",
+            "title": "fix(cli): save threshold, reset timeout and cooldown in resilience config set",
+            "author": "Kelpy2004",
+            "labeledAt": "2026-12-27T22:10:33Z"
+          },
+          {
+            "n": 24320,
+            "head": "bdc60e88259e18ae39de0afdb32f5e982d5c82c6",
+            "title": "fix(cache): clear the Semantic Cache Manager and report a failed clear",
+            "author": "Kelpy2004",
+            "labeledAt": "2026-12-27T22:10:39Z"
+          },
+          {
+            "n": 24304,
+            "head": "8f2fdec06271c7d0aefe88bce7b22947446fa242",
+            "title": "fix(sse): match IPv6 hosts in NO_PROXY",
+            "author": "Kelpy2004",
+            "labeledAt": "2026-12-27T22:18:34Z"
+          },
+          {
+            "n": 24322,
+            "head": "42cb09e2dd85a5e58a133aa684d1d2b54d059318",
+            "title": "fix(sse): keep characters whole in ACP agent output",
+            "author": "Kelpy2004",
+            "labeledAt": "2026-12-27T22:18:39Z"
+          }
+        ],
+        "size": 6,
+        "startedAt": "2026-12-27T23:51:59.923Z",
+        "status": "testing"
+      },
+      {
+        "batchId": "b109",
+        "candidateRef": "omni-queue/release-v3.8.57/b109-8fa7d337f218",
+        "candidateSha": "8fa7d337f218aaad5478a1128c7f0d056ba7cc12",
+        "baseSha": "b42f71e04c21df47b97dff45851333bfb6ffa8b1",
+        "treeSha": "9ede8d957d4f8f025e1eaeed78e38dc4201fef8a",
+        "prs": [
+          {
+            "n": 24305,
+            "head": "4a352f61edd7d2473ff9ec97801aeb7f77440513",
+            "title": "fix(sse): keep dollar signs from the conversation in the handoff summary prompt",
+            "author": "Kelpy2004",
+            "labeledAt": "2026-12-27T22:10:04Z"
+          },
+          {
+            "n": 24306,
+            "head": "f51bc2f6beda48204a65b71f611cf7c5842c14eb",
+            "title": "fix(dashboard): read every output limit field in the batch cost estimate",
+            "author": "Kelpy2004",
+            "labeledAt": "2026-12-27T22:10:09Z"
+          },
+          {
+            "n": 24318,
+            "head": "7f2f8d5afecad130423270dcbed1bbd7717e8ab1",
+            "title": "fix(cli): save threshold, reset timeout and cooldown in resilience config set",
+            "author": "Kelpy2004",
+            "labeledAt": "2026-12-27T22:10:33Z"
+          },
+          {
+            "n": 24320,
+            "head": "bdc60e88259e18ae39de0afdb32f5e982d5c82c6",
+            "title": "fix(cache): clear the Semantic Cache Manager and report a failed clear",
+            "author": "Kelpy2004",
+            "labeledAt": "2026-12-27T22:10:39Z"
+          },
+          {
+            "n": 24304,
+            "head": "8f2fdec06271c7d0aefe88bce7b22947446fa242",
+            "title": "fix(sse): match IPv6 hosts in NO_PROXY",
+            "author": "Kelpy2004",
+            "labeledAt": "2026-12-27T22:18:34Z"
+          },
+          {
+            "n": 24322,
+            "head": "42cb09e2dd85a5e58a133aa684d1d2b54d059318",
+            "title": "fix(sse): keep characters whole in ACP agent output",
+            "author": "Kelpy2004",
+            "labeledAt": "2026-12-27T22:18:39Z"
+          },
+          {
+            "n": 24315,
+            "head": "9e2b382953a97e3f58328078975024144c8071aa",
+            "title": "fix(cli): keep the combo that omniroute combo switch picks",
+            "author": "Kelpy2004",
+            "labeledAt": "2026-12-27T22:18:45Z"
+          },
+          {
+            "n": 24314,
+            "head": "2f772633c396bbdf4c3b04fdc19bb9e3d88fb1e1",
+            "title": "fix(cli): read the JSON that MCP tools answer with",
+            "author": "Kelpy2004",
+            "labeledAt": "2026-12-27T22:18:51Z"
+          },
+          {
+            "n": 24311,
+            "head": "3de48c3fc3b7781bd57b354af8b595461677ef8c",
+            "title": "fix(cli): make omniroute skills enable, disable and get work",
+            "author": "Kelpy2004",
+            "labeledAt": "2026-12-27T22:18:58Z"
+          }
+        ],
+        "size": 9,
+        "startedAt": "2026-12-27T23:52:24.611Z",
+        "status": "testing"
+      }
+    ]
+  }
 }
