@@ -264,17 +264,19 @@ function OAuthGoogleLoopbackNotice({ hint }: { hint: GoogleLoopbackHint }) {
         </div>
       )}
 
-      <div>
-        <p className="text-xs font-medium">{t("googleLoopbackTunnelLabel")}</p>
-        {command(hint.tunnelCommand, "google_tunnel")}
-        <p className="text-xs text-text-muted mt-1">
-          {t("googleLoopbackTunnelNote", {
-            // Angle brackets must arrive as a VALUE — next-intl parses them as tags.
-            userPlaceholder: "<user>",
-            localUrl: hint.localDashboardUrl,
-          })}
-        </p>
-      </div>
+      {hint.tunnelCommand && hint.localDashboardUrl && (
+        <div>
+          <p className="text-xs font-medium">{t("googleLoopbackTunnelLabel")}</p>
+          {command(hint.tunnelCommand, "google_tunnel")}
+          <p className="text-xs text-text-muted mt-1">
+            {t("googleLoopbackTunnelNote", {
+              // Angle brackets must arrive as a VALUE — next-intl parses them as tags.
+              userPlaceholder: "<user>",
+              localUrl: hint.localDashboardUrl,
+            })}
+          </p>
+        </div>
+      )}
 
       <p className="text-xs text-text-muted">
         {t.rich("googleLoopbackHeadlessAlt", {
@@ -307,9 +309,11 @@ function OAuthRemoteAccessNotices({
   if (isTrueLocalhost) return null;
 
   // `remoteAccessInfo` promises an error page whose URL you copy and paste. That is true
-  // for ordinary providers but false for the Google family (no redirect ever happens), so
-  // the structured notice REPLACES it rather than stacking a contradiction on top of it.
-  if (isGoogleOAuth && googleHint) {
+  // for ordinary providers but false for the Google family when the resolved callback is a
+  // loopback address (no redirect ever happens), so the structured notice REPLACES it
+  // rather than stacking a contradiction on top of it. A configured public callback needs
+  // no loopback remedy and falls through to the ordinary remote note.
+  if (isGoogleOAuth && googleHint?.isLoopbackCallback) {
     return <OAuthGoogleLoopbackNotice hint={googleHint} />;
   }
 

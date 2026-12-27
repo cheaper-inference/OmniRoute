@@ -3,8 +3,13 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
-import { buildGoogleLoopbackHint } from "../../src/lib/oauth/utils/googleLoopbackHint";
+import {
+  buildGoogleLoopbackHint,
+  resolveGoogleLoopbackRedirectUri,
+} from "../../src/lib/oauth/utils/googleLoopbackHint";
 import { PASTE_CREDENTIAL_PROVIDERS } from "../../src/lib/oauth/pasteCredentials";
+const { resolveBrowserOAuthRedirectUri } = await import("../../src/lib/oauth/providers.ts");
+const { resolvePublicCred } = await import("../../open-sse/utils/publicCreds.ts");
 
 // Sibling of oauth-lan-loopback-guidance.test.ts, for the OTHER loopback family.
 //
@@ -62,7 +67,7 @@ test("agy gets NO helper command — the CLI only mints antigravity blobs", () =
   assert.equal(hint.tunnelCommand, "ssh -L 20128:127.0.0.1:20128 <user>@192.168.0.15");
 });
 
-test("an empty location.port resolves from the protocol", () => {
+test("an empty location.port resolves the PUBLIC dashboard port from the protocol", () => {
   assert.equal(
     buildGoogleLoopbackHint("antigravity", { hostname: "10.0.0.9", port: "", protocol: "https:" })
       .dashboardPort,
@@ -75,10 +80,148 @@ test("an empty location.port resolves from the protocol", () => {
   );
 });
 
-test("OAuthModal threads the Google hint into the manual panel", () => {
+// Cross-check the hint against OAuthModal's actual Google redirect derivation. The modal
+// requests `http://127.0.0.1:<location.port || 20128>/callback`; the server may resolve
+// that to a configured public callback. The guidance must always describe that resolved
+// callback, and must keep the public dashboard port separate from the backend listener.
+const CROSS_CHECK_CASES = [
+  {
+    name: "default HTTPS dashboard",
+    location: { hostname: "omni.example.com", port: "", protocol: "https:" },
+    expectedRedirect: "http://127.0.0.1:20128/callback",
+    expectedPublicPort: "443",
+    expectedCallbackPort: "20128",
+    expectedLocalUrl: "http://localhost:20128",
+    expectedTunnel: "ssh -L 20128:127.0.0.1:20128 <user>@omni.example.com",
+  },
+  {
+    name: "default HTTP dashboard",
+    location: { hostname: "omni.example.com", port: "", protocol: "http:" },
+    expectedRedirect: "http://127.0.0.1:20128/callback",
+    expectedPublicPort: "80",
+    expectedCallbackPort: "20128",
+    expectedLocalUrl: "http://localhost:20128",
+    expectedTunnel: "ssh -L 20128:127.0.0.1:20128 <user>@omni.example.com",
+  },
+  {
+    name: "explicit dashboard port",
+    location: { hostname: "192.168.0.15", port: "20128", protocol: "http:" },
+    expectedRedirect: "http://127.0.0.1:20128/callback",
+    expectedPublicPort: "20128",
+    expectedCallbackPort: "20128",
+    expectedLocalUrl: "http://localhost:20128",
+    expectedTunnel: "ssh -L 20128:127.0.0.1:20128 <user>@192.168.0.15",
+  },
+  {
+    name: "explicit HTTPS dashboard port",
+    location: { hostname: "192.168.0.15", port: "8443", protocol: "https:" },
+    expectedRedirect: "http://127.0.0.1:8443/callback",
+    expectedPublicPort: "8443",
+    expectedCallbackPort: "8443",
+    expectedLocalUrl: "http://localhost:8443",
+    expectedTunnel: "ssh -L 8443:127.0.0.1:8443 <user>@192.168.0.15",
+  },
+];
+
+for (const testCase of CROSS_CHECK_CASES) {
+  test(`cross-check: ${testCase.name} guidance follows the resolved callback`, () => {
+    const modalRedirect = resolveGoogleLoopbackRedirectUri(testCase.location);
+    assert.equal(modalRedirect, testCase.expectedRedirect, "modal redirect baseline");
+
+    // The modal passes the authorize response's redirectUri (already resolved) to the hint.
+    const hint = buildGoogleLoopbackHint("antigravity", testCase.location, {
+      resolvedRedirectUri: modalRedirect,
+    });
+
+    assert.equal(hint.redirectUri, modalRedirect);
+    assert.equal(hint.isLoopbackCallback, true);
+    assert.equal(hint.dashboardPort, testCase.expectedPublicPort);
+    assert.equal(hint.callbackPort, testCase.expectedCallbackPort);
+    assert.equal(hint.tunnelCommand, testCase.expectedTunnel);
+    assert.equal(hint.localDashboardUrl, testCase.expectedLocalUrl);
+    // The tunnel forwards the plain-HTTP listener; it never turns HTTP into HTTPS.
+    assert.doesNotMatch(hint.localDashboardUrl, /^https:/);
+
+    // Without a resolved callback the hint falls back to the same shared derivation.
+    const fallbackHint = buildGoogleLoopbackHint("antigravity", testCase.location);
+    assert.equal(fallbackHint.redirectUri, modalRedirect);
+    assert.equal(fallbackHint.tunnelCommand, testCase.expectedTunnel);
+    assert.equal(fallbackHint.localDashboardUrl, testCase.expectedLocalUrl);
+  });
+}
+
+test("configured public callback replaces loopback guidance", () => {
+  const resolved = resolveBrowserOAuthRedirectUri(
+    "antigravity",
+    resolveGoogleLoopbackRedirectUri({
+      hostname: "omni.example.com",
+      port: "",
+      protocol: "https:",
+    }),
+    {
+      NEXT_PUBLIC_BASE_URL: "https://omniroute.example.com",
+      ANTIGRAVITY_OAUTH_CLIENT_ID: "custom-id.apps.googleusercontent.com",
+      ANTIGRAVITY_OAUTH_CLIENT_SECRET: "custom-secret",
+    }
+  );
+  assert.equal(resolved, "https://omniroute.example.com/callback");
+
+  const hint = buildGoogleLoopbackHint(
+    "antigravity",
+    { hostname: "omni.example.com", port: "", protocol: "https:" },
+    { resolvedRedirectUri: resolved }
+  );
+
+  assert.equal(hint.redirectUri, resolved);
+  assert.equal(hint.isLoopbackCallback, false);
+  assert.equal(hint.callbackPort, null);
+  assert.equal(hint.tunnelCommand, null);
+  assert.equal(hint.localDashboardUrl, null);
+  assert.equal(hint.helperCommand, null);
+});
+
+test("default credentials + public base URL still resolve to the loopback callback", () => {
+  const resolved = resolveBrowserOAuthRedirectUri(
+    "antigravity",
+    resolveGoogleLoopbackRedirectUri({
+      hostname: "omni.example.com",
+      port: "",
+      protocol: "https:",
+    }),
+    {
+      NEXT_PUBLIC_BASE_URL: "https://omniroute.example.com",
+      ANTIGRAVITY_OAUTH_CLIENT_ID: resolvePublicCred("antigravity_id"),
+      ANTIGRAVITY_OAUTH_CLIENT_SECRET: "GOCSPX-default",
+    }
+  );
+  assert.equal(resolved, "http://127.0.0.1:20128/callback");
+
+  const hint = buildGoogleLoopbackHint(
+    "antigravity",
+    { hostname: "omni.example.com", port: "", protocol: "https:" },
+    { resolvedRedirectUri: resolved }
+  );
+
+  assert.equal(hint.redirectUri, resolved);
+  assert.equal(hint.isLoopbackCallback, true);
+  assert.equal(hint.callbackPort, "20128");
+  assert.equal(hint.localDashboardUrl, "http://localhost:20128");
+});
+
+test("OAuthModal threads the resolved Google redirect into the manual panel", () => {
   const modal = readSrc("shared/components/OAuthModal.tsx");
 
   assert.match(modal, /buildGoogleLoopbackHint/, "the modal must build the Google hint");
+  assert.match(
+    modal,
+    /resolveGoogleLoopbackRedirectUri\(loopbackLocation\)/,
+    "the modal's Google redirect must use the same derivation the hint cross-checks"
+  );
+  assert.match(
+    modal,
+    /resolvedRedirectUri:/,
+    "the hint must be built from the actual returned redirect, not a separate calculation"
+  );
   assert.match(
     modal,
     /googleHint=\{/,
