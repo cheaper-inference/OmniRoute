@@ -105,20 +105,23 @@ export async function recordRejectedRequestUsage(input: RejectedRequestUsageInpu
 
   // 2. usage_history — so the per-api-key usage counter reflects rejected
   //    traffic (success:false), matching persistFailureUsage semantics.
-  await saveRequestUsage({
-    provider,
-    model,
-    connectionId: connectionId ?? null,
-    apiKeyId,
-    apiKeyName,
-    tokens: {},
-    serviceTier: "standard",
-    status: String(status),
-    success: false,
-    latencyMs: duration,
-    comboStrategy: comboName || null,
-    endpoint: endpoint || "/v1/chat/completions",
-  }).catch(() => {});
+  await saveRequestUsage(
+    {
+      provider,
+      model,
+      connectionId: connectionId ?? null,
+      apiKeyId,
+      apiKeyName,
+      tokens: {},
+      serviceTier: "standard",
+      status: String(status),
+      success: false,
+      latencyMs: duration,
+      comboStrategy: comboName || null,
+      endpoint: endpoint || "/v1/chat/completions",
+    },
+    { deduplicate: false }
+  ).catch(() => {});
 }
 
 /**

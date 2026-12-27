@@ -1,0 +1,1 @@
+- **fix(cli):** the Codex Desktop catalog URL lists combos, then custom models and custom provider prefixes, when the authorized chat catalog exceeds the 300-model picker cap, without changing normal model listing or explicit launch-session view order (#24239 — thanks @fabioKoruja00)
