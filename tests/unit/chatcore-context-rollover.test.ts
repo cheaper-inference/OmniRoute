@@ -154,6 +154,9 @@ function run(
     authenticated = true,
     privacy,
     modelId = TEST_MODEL,
+    comboName,
+    limits,
+    events,
     stream = false,
     withRetrieveTool = false,
     compressionHeader,
@@ -161,6 +164,9 @@ function run(
     authenticated?: boolean;
     privacy?: "key" | "header";
     modelId?: string;
+    comboName?: string;
+    limits?: Record<string, number>;
+    events?: string[];
     stream?: boolean;
     keyEngines?: string[];
     withRetrieveTool?: boolean;
@@ -172,6 +178,7 @@ function run(
   if (compressionHeader !== undefined) headers.set("x-omniroute-compression", compressionHeader);
   const body = {
     model: modelId,
+    ...limits,
     messages,
     stream,
     ...(withRetrieveTool
@@ -194,8 +201,18 @@ function run(
     ...(privacy ? { apiKeyInfo: { id: "privacy-" + privacy, noLog: privacy === "key" } } : {}),
     ...(keyEngines ? { apiKeyInfo: { id: "policy-test", compressionEngines: keyEngines } } : {}),
     userAgent: "unit-test",
-    isCombo: false,
-    log: { debug() {}, info() {}, warn() {}, error() {} },
+    isCombo: !!comboName,
+    comboName,
+    log: {
+      debug() {},
+      info(_tag: string, m: string) {
+        events?.push(m);
+      },
+      warn(_tag: string, m: string) {
+        events?.push(m);
+      },
+      error() {},
+    },
   });
 }
 
@@ -779,5 +796,127 @@ test("streaming lookup limits end with a usable response and only client tools",
     assert.doesNotMatch(text, /context_archive_retrieve/);
     assert.equal(text.match(/\[DONE\]/g)?.length, 1);
     assert.ok(text.includes('"total_tokens":' + total * 5));
+  }
+});
+
+test("combo window never enables adaptive compression for an unsourced model when rollover is off", async () => {
+  const { createCombo } = await import("../../src/lib/db/combos.ts");
+  const { DEFAULT_CONTEXT_BUDGET } =
+    await import("../../open-sse/services/compression/adaptiveCompression/types.ts");
+  const comboName = "rollover-adaptive-isolation";
+  delete process.env[ENV_CONTEXT_LIMIT];
+  await createCombo({
+    name: comboName,
+    models: [TEST_PROVIDER + "/" + TEST_MODEL],
+    context_length: 30000,
+  } as never);
+  const settings = {
+    enabled: true,
+    defaultMode: "off" as const,
+    autoTriggerTokens: 0,
+    contextBudget: {
+      ...DEFAULT_CONTEXT_BUDGET,
+      mode: "floor" as const,
+      policy: "absolute" as const,
+      absoluteBudget: 256,
+      ladderOverride: [{ engine: "lite" }],
+    },
+    contextRollover: { ...DEFAULT_CONTEXT_ROLLOVER_CONFIG, enabled: false },
+  };
+  try {
+    await updateCompressionSettings(settings);
+    const messages = buildHistory(5);
+    const events: string[] = [];
+    assert.ok((await run(messages, { comboName, events })).success);
+    assert.equal(events.filter((x) => x.includes("Combo context limit: 30000")).length, 1);
+    assert.equal(
+      events.some((x) => x.includes("adaptive budget-exceeded")),
+      false
+    );
+    assert.deepEqual(upstreamPayload?.messages, messages);
+    // A genuinely known model window still activates the operator's adaptive plan.
+    process.env[ENV_CONTEXT_LIMIT] = "50000";
+    events.length = 0;
+    assert.ok((await run(messages, { comboName, events })).success);
+    assert.ok(events.some((x) => x.includes("adaptive budget-exceeded")));
+  } finally {
+    await updateCompressionSettings({ contextBudget: DEFAULT_CONTEXT_BUDGET });
+  }
+});
+
+test("oversized forwarded output reservations cannot create rollover markers or disk entries", async () => {
+  const { countCcrBlocks } = await import("../../src/lib/db/ccrBlocks.ts");
+  const { flushCcrDurableWrites, getCcrStoreStats } =
+    await import("../../open-sse/services/compression/engines/ccr/index.ts");
+  process.env[ENV_CONTEXT_LIMIT] = "30000";
+  await updateCompressionSettings({
+    enabled: true,
+    defaultMode: "off",
+    contextRollover: { ...DEFAULT_CONTEXT_ROLLOVER_CONFIG, enabled: true },
+  });
+  await flushCcrDurableWrites();
+  const before = [countCcrBlocks(), getCcrStoreStats().entries];
+  for (const field of ["max_tokens", "max_completion_tokens", "max_output_tokens"]) {
+    for (const reserve of [30000, 40000]) {
+      const messages = buildHistory(4);
+      messages[0].content += " unique " + field + reserve;
+      const response = await run(messages, { limits: { [field]: reserve } });
+      assert.ok(response.success);
+      assert.doesNotMatch(upstreamText(), /CCR retrieve hash=|CCR context rollover/);
+      assert.deepEqual(upstreamPayload?.messages, messages);
+      await flushCcrDurableWrites();
+      assert.deepEqual([countCcrBlocks(), getCcrStoreStats().entries], before);
+    }
+  }
+});
+
+test("rollover uses the combo limit and the actual remaining input on eligible turns", async () => {
+  const { createCombo } = await import("../../src/lib/db/combos.ts");
+  const comboName = "rollover-combo-output";
+  delete process.env[ENV_CONTEXT_LIMIT];
+  await createCombo({
+    name: comboName,
+    models: [TEST_PROVIDER + "/" + TEST_MODEL],
+    context_length: 30000,
+  } as never);
+  await updateCompressionSettings({
+    enabled: true,
+    defaultMode: "off",
+    contextRollover: { ...DEFAULT_CONTEXT_ROLLOVER_CONFIG, enabled: true },
+  });
+  for (const reserve of [1000, 22000, 30000]) {
+    const events: string[] = [];
+    const result = await run(buildHistory(15), {
+      comboName,
+      limits: { max_tokens: reserve },
+      events,
+    });
+    assert.ok(result.success);
+    assert.equal(events.filter((x) => x.includes("Combo context limit: 30000")).length, 1);
+    assert.equal(upstreamText().includes("CCR retrieve hash="), reserve === 22000);
+  }
+});
+
+test("rollover deducts the output reserve once and respects independent input caps", async () => {
+  const { rolloverInputBudget } =
+    await import("../../open-sse/services/compression/contextRollover/inputBudget.ts");
+  assert.equal(rolloverInputBudget(null, 50), null);
+  assert.equal(rolloverInputBudget(10000, null), 10000);
+  assert.equal(rolloverInputBudget(10000, 2000, 6000), 6000);
+  assert.equal(rolloverInputBudget(10000, 2000, 9000), 8000);
+  assert.equal(rolloverInputBudget(10000, 9999), 1);
+  assert.equal(rolloverInputBudget(10000, 10000), null);
+  assert.equal(rolloverInputBudget(10000, 10001), null);
+  const { appendPreservingCcrEngine } =
+    await import("../../open-sse/services/compression/engines/appendPreservingCcr/index.ts");
+  const body = { messages: buildHistory(3) };
+  for (const reserve of [10000, 10001]) {
+    const result = appendPreservingCcrEngine.apply(body, {
+      modelContextLimit: 10000,
+      requestMaxTokens: reserve,
+      principalId: "budget-direct",
+    });
+    assert.equal(result.compressed, false);
+    assert.equal(result.body, body);
   }
 });

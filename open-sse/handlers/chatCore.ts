@@ -82,7 +82,7 @@ import {
   isClaudeCodeOriginatedHeaders,
 } from "../config/codexIdentity.ts";
 import { trackRequestDevice } from "./chatCore/deviceTracking.ts";
-import { getCombosCached } from "./chatCore/comboContextCache.ts";
+import { createTargetWindowResolver } from "./chatCore/targetContextWindow.ts";
 import { resolveConnectionUpstreamOverrides } from "./chatCore/connectionUpstreamOverrides.ts";
 import {
   buildRegisteredProviderRequest,
@@ -184,7 +184,6 @@ import { getUnsupportedParams, REGISTRY } from "../config/providerRegistry.ts";
 import { checkToolCallingRequiredButUnsupported } from "./chatCore/toolCallingRequiredCheck.ts";
 import { buildExecutorClientHeaders } from "./chatCore/executorClientHeaders.ts";
 import {
-  attachRetrieval,
   eligibleChat,
   runRetrieval,
   type GatewayRetrieval,
@@ -195,7 +194,6 @@ import {
   supportsMaxTokens,
   getResolvedModelCapabilities,
   getExplicitModelOutputCap,
-  getModelContextLimit,
   resolveInputTokenCapForGate,
 } from "@/lib/modelCapabilities.ts";
 import {
@@ -310,7 +308,7 @@ import { runPluginRequestGate } from "./chatCore/pluginRequestGate.ts";
 import { recordContextEditingTelemetryHook } from "./chatCore/contextEditingTelemetry.ts";
 import { recordCompressionCacheStats } from "./chatCore/compressionCacheStats.ts";
 import {
-  applyContextRollover,
+  prepareGatewayRollover,
   resolveContextRolloverActivation,
 } from "./chatCore/contextRollover.ts";
 import { writeCavemanOutputAnalytics } from "./chatCore/cavemanOutputAnalytics.ts";
@@ -406,8 +404,6 @@ import {
   compactCachedContext,
   estimateTokens,
   resolveTokenLimit,
-  getComboTargetTokenLimit,
-  resolveComboContextLimit,
   type TokenLimitResolution,
 } from "../services/contextManager.ts";
 import {
@@ -1711,7 +1707,7 @@ async function handleChatCoreInner({
   let contextRolloverActive = false;
   let gatewayRetrieval: GatewayRetrieval | undefined;
   let rolloverDuration = 0;
-  let preparedRollover: Awaited<ReturnType<typeof applyContextRollover>> | undefined;
+  let preparedRollover: Awaited<ReturnType<typeof prepareGatewayRollover>>["rollover"];
   // Keep the LiveZone prefix intact during the proactive pass.
   // Last-resort compaction at the concrete context ceiling remains enabled.
   // Cacheable upstream targets (shouldPreserveCachedHistory) set it too, independently of the
@@ -1759,71 +1755,10 @@ async function handleChatCoreInner({
     let estimatedTokens = await estimateTokensOffload(countedMessages, () =>
       estimateTokens(countedMessages)
     );
-    // Resolve the actual target window before deciding whether rollover is due.
-    if (isCombo && comboName && !isVirtualAutoCombo) {
-      log?.info?.("CONTEXT", `Attempting to resolve combo limits for comboName=${comboName}`);
-      try {
-        const { getComboByName } = await import("@/lib/db/combos");
-        const { resolveComboTargets } = await import("../services/combo.ts");
-        let comboConfig = await getComboByName(comboName);
-        if (!comboConfig && comboName.startsWith("combo/")) {
-          comboConfig = await getComboByName(comboName.substring(6));
-        }
-        let comboTargetLimits: number[] = [];
-        if (comboConfig) {
-          const allCombosData = await getCombosCached();
-          const targets = resolveComboTargets(
-            comboConfig as unknown as { name: string; models: unknown[] },
-            allCombosData as unknown as { name: string; models: unknown[] }[]
-          );
-          // Fall back to ResolvedComboTarget.provider when modelStr lacks a
-          // provider/ prefix — parseModel alone returns provider:null (#8716).
-          comboTargetLimits = targets
-            .map((t: { modelStr?: string; provider?: string }) =>
-              getComboTargetTokenLimit({ modelStr: t.modelStr, provider: t.provider })
-            )
-            .filter(
-              (limit): limit is number =>
-                typeof limit === "number" && Number.isFinite(limit) && limit > 0
-            );
-        }
-        // chatCore executes per concrete target (handleSingleModel resolves
-        // provider/effectiveModel before delegating). Compress against THIS
-        // target's window; min(...allTargets) is only a defensive fallback —
-        // the old unconditional min compressed a 1M-target request at the
-        // smallest sibling's window ("agent keeps forgetting things").
-        // An explicit `context_length` on the combo record (Agent Features →
-        // Context length) is an operator declaration and outranks the inferred
-        // per-target window — see resolveComboContextLimit().
-        const rawComboContextLength = (comboConfig as { context_length?: unknown } | null)
-          ?.context_length;
-        const comboContextLength =
-          typeof rawComboContextLength === "number" &&
-          Number.isFinite(rawComboContextLength) &&
-          rawComboContextLength > 0
-            ? rawComboContextLength
-            : null;
-        const resolved = resolveComboContextLimit({
-          provider,
-          model: effectiveModel,
-          comboTargetLimits,
-          comboContextLength,
-          // The model's own window: the DotHoosh catalog (as ownTokenLimit above), else its
-          // catalog or model_context_overrides entry. Provider defaults never cap the combo value.
-          targetContextWindow:
-            dotHooshContextWindow ?? getModelContextLimit({ provider, model: effectiveModel }),
-        });
-        contextLimit = resolved.limit;
-        // "fallback" is the generic default when the target and siblings lack a sourced window.
-        contextLimitEnforced = !resolved.placeholder && resolved.source !== "fallback";
-        log?.info?.(
-          "CONTEXT",
-          `Combo context limit: ${resolved.limit} (source=${resolved.source})`
-        );
-      } catch (err) {
-        log?.warn?.("CONTEXT", "Failed to resolve combo limits for compression: " + err);
-      }
-    }
+    const targetWindow = createTargetWindowResolver({
+      provider, effectiveModel, ownTokenLimit, dotHooshContextWindow, log,
+      comboName: isCombo && !isVirtualAutoCombo ? comboName : null,
+    });
 
     const compressionSettingsResult = await resolveCompressionSettings(log);
     const compressionSettings: CompressionConfig | null = compressionSettingsResult.settings;
@@ -2036,7 +1971,6 @@ async function handleChatCoreInner({
         !noLogEnabled &&
         inheritsPromptPlan &&
         compressionSettings?.contextRollover?.enabled &&
-        contextLimitEnforced &&
         targetFormat === FORMATS.OPENAI &&
         sourceFormat === FORMATS.OPENAI &&
         eligibleChat(body, ownerId) &&
@@ -2053,39 +1987,20 @@ async function handleChatCoreInner({
           gatewayCapable: true,
         })
       ) {
-        const owner = String(ownerId);
-        const reserve = forwardedOutputLimit(body, {
-          targetFormat,
-          modelSupportsMaxTokens: supportsMaxTokens({ provider, model }),
-          provider,
+        const target = await targetWindow();
+        const started = performance.now();
+        const prepared = await prepareGatewayRollover({
+          body, config: compressionSettings.contextRollover, provider, model: effectiveModel,
+          principalId: String(ownerId), modelContextLimit: target.enforced ? target.limit : null,
+          requestMaxTokens: forwardedOutputLimit(body, {
+            targetFormat, modelSupportsMaxTokens: supportsMaxTokens({ provider, model }), provider,
+          }),
+          inputCap: effectiveInputCap, estimateTokens, log,
         });
-        const rolloverStarted = performance.now();
-        const probe = await applyContextRollover({
-          body,
-          config: compressionSettings.contextRollover,
-          requireArchive: true,
-          provider,
-          model: effectiveModel,
-          principalId: owner,
-          modelContextLimit: contextLimit,
-          requestMaxTokens: reserve,
-          log,
-        });
-        rolloverDuration = Math.round(performance.now() - rolloverStarted);
-        if (probe.archiveStats) {
-          const attached = attachRetrieval(
-            body,
-            probe.body,
-            owner,
-            contextLimit - (reserve ?? 0),
-            estimateTokens
-          );
-          if (attached) {
-            preparedRollover = { ...probe, body: attached.body };
-            contextRolloverActive = true;
-            gatewayRetrieval = attached.state;
-          }
-        }
+        rolloverDuration = Math.round(performance.now() - started);
+        preparedRollover = prepared.rollover;
+        contextRolloverActive = !!preparedRollover;
+        gatewayRetrieval = preparedRollover?.state;
       }
       if (contextRolloverActive) {
         // No other engine may rewrite the replayed prefix the rollover keeps cache-stable.
@@ -2218,12 +2133,12 @@ async function handleChatCoreInner({
       }
       const compressionInputBody = body as Record<string, unknown>;
       // Adaptive context-budget (Sub-project C): model context window + the client's output
-      // limit drive the budget target. Reuse the same resolution that set contextLimitEnforced,
+      // limit drive the budget target. Use only the original model resolution,
       // so a CONTEXT_LENGTH_* env change mid-request cannot swap in the placeholder window.
       // The limit is the one the request is forwarded with: the field the target reads, chosen
       // as normalizeUpstreamRequestParams does below (same supportsMaxTokens answer).
       const adaptiveModelContextLimit =
-        provider && effectiveModel && contextLimitEnforced ? ownTokenLimit.limit : null;
+        provider && effectiveModel && ownTokenLimit.specific ? ownTokenLimit.limit : null;
       const requestMaxTokens = forwardedOutputLimit(compressionInputBody, {
         targetFormat,
         modelSupportsMaxTokens: supportsMaxTokens({ provider, model }),
@@ -2565,6 +2480,10 @@ async function handleChatCoreInner({
           : "Prompt Compression engines disabled; reactive context compaction is ALSO disabled — large histories will NOT be trimmed before reaching the upstream provider"
       );
     }
+    // As in stock OmniRoute, apply combo limits only after adaptive compression.
+    const target = await targetWindow();
+    contextLimit = target.limit;
+    contextLimitEnforced = target.enforced;
     const effectiveCompactionCeiling = getEffectiveCompactionCeiling(contextLimit);
     const COMPRESSION_THRESHOLD = (
       await import("@/lib/db/compression")

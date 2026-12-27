@@ -1,3 +1,4 @@
+import { rolloverInputBudget } from "../../contextRollover/inputBudget.ts";
 import { ROLLOVER_REPLACEMENT, responseInputIndex } from "../../bodyAdapter.ts";
 import { createCompressionStats, estimateCompressionTokens } from "../../stats.ts";
 import { DEFAULT_APPEND_PRESERVING_CCR_CONFIG, type CompressionResult } from "../../types.ts";
@@ -245,11 +246,8 @@ function resolveArchiveBoundary(
   messages: MessageLike[],
   options?: CompressionEngineApplyOptions
 ): number {
-  const contextLimit = options?.modelContextLimit;
-  if (typeof contextLimit !== "number" || !Number.isFinite(contextLimit) || contextLimit <= 0)
-    return 0;
-  const outputReserve = Math.max(0, options?.requestMaxTokens ?? 0);
-  const inputBudget = Math.max(1, contextLimit - outputReserve);
+  const inputBudget = rolloverInputBudget(options?.modelContextLimit, options?.requestMaxTokens);
+  if (inputBudget === null) return 0;
   const triggerPercent = readBoundedInteger(
     options?.stepConfig?.["triggerPercent"],
     DEFAULT_APPEND_PRESERVING_CCR_CONFIG.triggerPercent,
@@ -268,7 +266,7 @@ function resolveArchiveBoundary(
     1,
     100
   );
-  if (estimateCompressionTokens(body) < inputBudget * (triggerPercent / 100)) {
+  if (estimateCompressionTokens(body) < (inputBudget * triggerPercent) / 100) {
     return 0;
   }
 

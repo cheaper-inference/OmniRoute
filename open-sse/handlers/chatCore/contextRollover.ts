@@ -21,6 +21,8 @@
  * The engine is resolved through the compression engine registry, like every other engine.
  */
 
+import { attachRetrieval } from "./gatewayRetrieval.ts";
+import { rolloverInputBudget } from "../../services/compression/contextRollover/inputBudget.ts";
 import { archivePermission } from "../../services/compression/engines/appendPreservingCcr/index.ts";
 import { registerBuiltinCompressionEngines } from "../../services/compression/engines/index.ts";
 import { getCompressionEngine } from "../../services/compression/engines/registry.ts";
@@ -143,4 +145,42 @@ export async function applyContextRollover(input: {
     }
   }
   return { body, changed, archiveStats, currentPromptStats };
+}
+
+/** Use the same net input allowance for the trigger, tail and any private continuation. */
+export async function prepareGatewayRollover(
+  input: Parameters<typeof applyContextRollover>[0] & {
+    principalId: string;
+    inputCap: number | null;
+    estimateTokens: (value: unknown) => number;
+  }
+) {
+  const budget = rolloverInputBudget(
+    input.modelContextLimit,
+    input.requestMaxTokens,
+    input.inputCap
+  );
+  if (budget === null)
+    return {
+      rollover: undefined,
+      trigger: 0,
+      reason: input.modelContextLimit == null ? "no-limit" : "no-input-budget",
+    };
+  const trigger = Math.ceil((budget * input.config.triggerPercent) / 100);
+  // The output reservation has already been deducted. Pass a net window to the engine.
+  const probe = await applyContextRollover({
+    ...input,
+    modelContextLimit: budget,
+    requestMaxTokens: null,
+    requireArchive: true,
+  });
+  const attached =
+    probe.archiveStats &&
+    attachRetrieval(input.body, probe.body, input.principalId, budget, input.estimateTokens);
+  if (!attached) return { rollover: undefined, trigger, reason: "gateway-ready" };
+  return {
+    rollover: { ...probe, body: attached.body, state: attached.state },
+    trigger,
+    reason: "archived",
+  };
 }
