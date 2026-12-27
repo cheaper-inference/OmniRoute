@@ -3775,7 +3775,8 @@
       "5dive": "5dive — self-hosted fleet of coding agents; one auth profile points them all at OmniRoute",
       "whycodes": "WhyCodes autonomous CLI agent with OpenAI-compatible base URL",
       "mistral-vibe": "Mistral Vibe CLI & vibe-acp coding agent — custom provider via ~/.vibe/config.toml",
-      "zed": "Zed code editor — built-in agent through an OpenAI-compatible provider"
+      "zed": "Zed code editor — built-in agent through an OpenAI-compatible provider",
+      "atomcode": "AtomCode terminal coding agent with an OpenAI-compatible provider in config.toml"
     },
     "guides": {
       "cline": {
@@ -3911,6 +3912,33 @@
         },
         "notes": {
           "0": "Kiro requires Amazon account."
+        }
+      },
+      "atomcode": {
+        "steps": {
+          "1": {
+            "title": "Install",
+            "desc": "npm install -g @atomgit.com/atomcode"
+          },
+          "2": {
+            "title": "Base URL"
+          },
+          "3": {
+            "title": "API Key"
+          },
+          "4": {
+            "title": "Select Model"
+          },
+          "5": {
+            "title": "Add the provider",
+            "desc": "Append the block below to config.toml"
+          },
+          "6": {
+            "title": "Make it the default model"
+          }
+        },
+        "notes": {
+          "0": "AtomCode reads ~/.atomcode/config.toml, or $ATOMCODE_HOME/config.toml when that variable is set. For another model, add one more [models.*] table with the same account. AtomCode assumes a 128000-token context window; set context_window in the model table when yours differs."
         }
       },
       "crush": {

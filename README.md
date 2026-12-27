@@ -550,7 +550,7 @@ See [CHANGELOG.md](CHANGELOG.md) for all changes and [ROADMAP.md](ROADMAP.md) fo
 
 ## Compatible CLIs & Coding Agents
 
-The dashboard catalog lists **39 integrations** (28 coding tools and 11 agents). The CLI manifest adds Gemini CLI, which launches with `omniroute run`, and four tools it can only detect. Of all of them, **8** launch with `omniroute run`, **12** can be set up with `omniroute configure`, and **16** have a dedicated `setup-*` command. Pick the path that matches what you want.
+The dashboard catalog lists **41 integrations** (30 coding tools and 11 agents). The CLI manifest adds Gemini CLI, which launches with `omniroute run`, and four tools it can only detect. Of all of them, **8** launch with `omniroute run`, **12** can be set up with `omniroute configure`, and **16** have a dedicated `setup-*` command. Pick the path that matches what you want.
 
 ### If you want to launch a tool in one command
 
@@ -654,6 +654,9 @@ These catalog entries have a per-tool guide in the dashboard. Set the tool's Ope
     <td align="center" width="96"><a href="https://github.com/Gitlawb/openclaude"><img src="./docs/assets/cli-icons/openclaude-tile.svg" width="40" height="40" alt="OpenClaude"/><br/><sub><b>OpenClaude</b></sub></a></td>
     <td align="center" width="96"><a href="https://docs.warp.dev/"><img src="./docs/assets/cli-icons/warp-tile.svg" width="40" height="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub></a></td>
     <td align="center" width="96"><img src="./public/providers/cli-generic.svg" width="40" height="40" alt="Custom CLI"/><br/><sub><b>Custom CLI</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="96"><a href="https://github.com/atomgit-atomcode/atomcode"><img src="./docs/assets/cli-icons/atomcode-tile.svg" width="40" height="40" alt="AtomCode"/><br/><sub><b>AtomCode</b></sub></a></td>
   </tr>
 </table>
 
