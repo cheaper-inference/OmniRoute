@@ -211,6 +211,7 @@ test("search-providers-catalog: marks the search providers that answer with no c
   const keyless = providers.filter((p: { keyless?: boolean }) => p.keyless);
   assert.deepEqual(keyless.map((p: { id: string }) => p.id).toSorted(), [
     "context7",
+    "contextdev-search",
     "duckduckgo-free",
     "keenable-search",
     "wikipedia-search",
