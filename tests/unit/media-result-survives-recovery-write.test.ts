@@ -128,13 +128,14 @@ test("an image combo returns the image when the write after it fails", async () 
   assert.equal(urls.length, 1);
 });
 
-test("a speech combo returns the audio when the write after it fails", async () => {
+test("a speech combo returns the audio when the write after it fails", async (t) => {
   await seedConnectionWithOldError("openai");
   await createCombo({
     name: "speech-write-fails",
     strategy: "priority",
     models: ["openai/tts-1", "openai/tts-1-hd"],
   });
+  const warn = t.mock.method(console, "warn", () => {});
   const urls = answerThenRejectUpdates(
     () => new Response("audio-bytes", { status: 200, headers: { "content-type": "audio/mpeg" } })
   );
@@ -149,4 +150,8 @@ test("a speech combo returns the audio when the write after it fails", async () 
   assert.equal(response.status, 200, body);
   assert.equal(body, "audio-bytes");
   assert.equal(urls.length, 1);
+  assert.match(
+    warn.mock.calls.map((call) => call.arguments.join(" ")).join("\n"),
+    /\[AUDIO\] Could not clear the connection's old error: .*disk is full/
+  );
 });

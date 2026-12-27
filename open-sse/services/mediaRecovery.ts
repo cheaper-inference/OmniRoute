@@ -1,5 +1,5 @@
 import { clearRecoveredProviderState } from "@/sse/services/auth";
-import * as logger from "@/sse/utils/logger";
+import { defaultLogger } from "../utils/logger.ts";
 
 /**
  * Clear the connection's old error after a media request succeeds. The result is
@@ -9,7 +9,7 @@ import * as logger from "@/sse/utils/logger";
 export async function clearErrorAfterMediaSuccess(
   credentials: unknown,
   scope: "AUDIO" | "IMAGE" | "VIDEO",
-  log: Pick<typeof logger, "warn"> = logger
+  log: Pick<typeof defaultLogger, "warn"> = defaultLogger
 ): Promise<void> {
   try {
     await clearRecoveredProviderState(credentials);
