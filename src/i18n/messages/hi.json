@@ -2472,6 +2472,45 @@
     "modelStatusError": "त्रुटि",
     "comboHealth": "कॉम्बो स्वास्थ्य",
     "comboHealthDescription": "कॉम्बो-स्तरीय कोटा, उपयोग वितरण और प्रदर्शन मेट्रिक्स",
+    "cacheHealth": "कैश स्वास्थ्य",
+    "cacheHealthTitle": "शीघ्र कैश स्वास्थ्य",
+    "cacheHealthIntro": "एक वार्म लूप एक बार उपसर्ग लिखता है और उसके बाद केवल डेल्टा का भुगतान करता है। जब कुछ कॉलों में अधिकांश लेखन होता है, तो उपसर्ग को — पुनर्निर्माण किया जा रहा है, आमतौर पर क्योंकि क्लाइंट अपने इतिहास को फिर से लिखता है या दो अनुरोध आकृतियों के बीच वैकल्पिक करता है।",
+    "cacheHealthLoadError": "प्रॉम्प्ट-कैश सारांश लोड नहीं किया जा सका.",
+    "cacheHealthEmpty": "इस विंडो में कैश लेखांकन के साथ कोई कॉल नहीं।",
+    "cacheHealthVerdict": {
+      "healthy": "स्वस्थ",
+      "degraded": "अपमानित",
+      "thrash": "पिटाई",
+      "no-data": "कोई डेटा नहीं"
+    },
+    "cacheHealthRatio": "लिखें/पढ़ें",
+    "cacheHealthRatioHint": "0.20 से नीचे एक वार्म लूप है",
+    "cacheHealthRead": "टोकन पढ़ें",
+    "cacheHealthWrite": "टोकन लिखे गए",
+    "cacheHealthCalls": "कॉल",
+    "cacheHealthTruncated": "नवीनतम 5000 केवल",
+    "cacheHealthWarmCold": "{warm} गर्म · {cold} ठंडा",
+    "cacheHealthWriteTiers": "रिपोर्ट किए गए कैश-लेखन स्तर",
+    "cacheHealthWrite5m": "5m कैश-राइट टोकन",
+    "cacheHealthWrite1h": "1h कैश-राइट टोकन",
+    "cacheHealthWriteUnknown": "अज्ञात स्तरीय टोकन",
+    "cacheHealthWriteEstimate": "एपीआई-समकक्ष लेखन अनुमान (ज्ञात स्तर)",
+    "cacheHealthPriceUnknown": "उपलब्ध नहीं है",
+    "cacheHealthWriteEstimateHint": "केवल रिपोर्ट किए गए, मूल्य स्तरों के लिए मूल्य अनुमान; नकद व्यय या सदस्यता कोटा नहीं। अज्ञात स्तरों का अनुरोध TTL से कभी अनुमान नहीं लगाया जाता है। कॉल लॉग होने पर कीमतें कैप्चर की जाती हैं।",
+    "cacheHealthWriteUnpriced": "मूल्यहीन लेखन टोकन",
+    "cacheHealthWriteUnreported": "बिना कुल लिखे कॉल",
+    "cacheHealthWriteInvalid": "अमान्य या परस्पर विरोधी स्तरीय कॉल",
+    "cacheHealthConcentration": "जहां लेखन केंद्रित है",
+    "cacheHealthThreshold": "ऊपर से बाह्य",
+    "cacheHealthTokens": "टोकन",
+    "cacheHealthOfCalls": "कॉल की ले जाते हैं",
+    "cacheHealthOfWrites": "सभी लिखित टोकन का",
+    "cacheHealthCallsLower": "कॉल",
+    "cacheHealthByModel": "मॉडल के अनुसार (सबसे खराब अनुपात पहले)",
+    "cacheHealthModel": "नमूना",
+    "cacheHealthReadColumn": "पढ़ना",
+    "cacheHealthWriteColumn": "लिखा हुआ",
+    "cacheHealthHeavy": "भारी",
     "compressionAnalyticsTitle": "कंप्रेशन विश्लेषण",
     "contextTokenBreakdown": {
       "contextTokenBreakdownTitle": "प्रसंग टोकन विखंडन",
@@ -3465,7 +3504,7 @@
     "ompRolesWillUpdate": "{count} भूमिकाएँ अद्यतन होंगी",
     "ompNoModels": "चुनने के लिए कोई सक्रिय OmniRoute मॉडल नहीं है। पहले एक प्रदाता कनेक्ट करें.",
     "ompNotInstalled": "ओह मेरा Pi कॉन्फिगरेशन {path} पर नहीं मिला।",
-    "ompSaveDescription": "सर्वव्यापी प्रदाता को ~/ पर लिखता है।omp/agent/models.yml और ~/ में केवल ओमनीरूट के स्वामित्व वाले modelRoles मान।omp/agent/config.yml (टाइमस्टैम्प्ड बैकअप रखे जाते हैं; एक अनपार्सेबल फ़ाइल को कभी भी ओवरराइट नहीं किया जाता है)। अन्य प्रदाताओं की ओर इशारा करने वाली भूमिकाएँ अछूती रह जाती हैं। किसी प्रोजेक्ट का अपना .omp/config.yml अभी भी उस प्रोजेक्ट के अंदर इन्हें ओवरराइड करता है।",
+    "ompSaveDescription": "omniroute प्रदाता को ~/.omp/agent/models.yml में लिखता है और ~/.omp/agent/config.yml में केवल OmniRoute के स्वामित्व वाले modelRoles मान लिखता है (टाइमस्टैम्प्ड बैकअप रखे जाते हैं; पार्स न हो सकने वाली फ़ाइल को कभी भी ओवरराइट नहीं किया जाता)। अन्य प्रदाताओं की ओर इशारा करने वाली भूमिकाएँ अछूती रहती हैं। किसी प्रोजेक्ट का अपना .omp/config.yml अभी भी उस प्रोजेक्ट के अंदर इन्हें ओवरराइड करता है।",
     "title": "सीएलआई उपकरण",
     "classifierCompatTitle": "ऑटो-अनुमति क्लासिफायर संगतता",
     "classifierCompatDescription": "Claude Code के <code>--permission-mode auto</code> सुरक्षा क्लासिफायर को सिंथेटिक allow प्रतिक्रिया के साथ शॉर्ट-सर्किट करें ताकि फ़ॉलबैक रूट फ़ेल क्लोज़ न हों। डिफ़ॉल्ट रूप से बंद।",
@@ -3694,26 +3733,26 @@
       "custom": "कस्टम टूल कार्यान्वयन या सामान्य OpenAI-संगत कॉन्फ़िगरेशन के लिए उपयोग करें।"
     },
     "toolDescriptions": {
-      "antigravity": "एमआईटीएम के साथ गूगल एंटीग्रेविटी आईडीई",
-      "claude": "एंथ्रोपिक क्लाउड कोड सीएलआई",
-      "codex": "ओपनएआई कोडेक्स सीएलआई",
+      "antigravity": "MITM के साथ Google Antigravity IDE",
+      "claude": "Anthropic Claude Code CLI",
+      "codex": "OpenAI Codex CLI",
       "grok-build": "कस्टम प्रदाता समर्थन के साथ xAI Grok Build TUI कोडिंग एजेंट",
-      "droid": "फ़ैक्टरी Droid AI सहायक",
-      "openclaw": "क्लॉ एआई असिस्टेंट खोलें",
+      "droid": "Factory Droid AI सहायक",
+      "openclaw": "Open Claw AI सहायक",
       "openclaude": "OpenAI-संगत प्रदाता समर्थन के साथ OpenClaude कोडिंग एजेंट CLI",
-      "cline": "क्लाइन एआई कोडिंग सहायक सीएलआई",
-      "kilo": "किलो कोड एआई असिस्टेंट सीएलआई",
+      "cline": "Cline AI कोडिंग सहायक CLI",
+      "kilo": "Kilo Code AI सहायक CLI",
       "qwen": "Qwen Code CLI",
-      "cursor": "कर्सर एआई कोड संपादक",
-      "continue": "एआई असिस्टेंट जारी रखें",
+      "cursor": "Cursor AI कोड संपादक",
+      "continue": "Continue AI सहायक",
       "opencode": "OpenCode AI कोडिंग एजेंट (टर्मिनल)",
       "kiro": "Amazon Kiro — AI-संचालित IDE",
       "windsurf": "Windsurf AI Code Editor",
       "copilot": "GitHub Copilot AI Assistant",
       "amp": "Sourcegraph Amp कोडिंग सहायक CLI",
-      "hermes": "हर्मीस एआई टर्मिनल सहायक",
+      "hermes": "Hermes AI टर्मिनल सहायक",
       "hermes-agent": "Hermes Agent (Nousresearch द्वारा) - मल्टी-मॉडल समर्थन (डेलिगेशन, विज़न, कम्प्रेशन, आदि) के साथ उन्नत टर्मिनल AI",
-      "custom": "जेनेरिक ओपनएआई-संगत सीएलआई या एसडीके कॉन्फ़िगरेशन जनरेटर",
+      "custom": "OpenAI-संगत CLI या SDK के लिए सामान्य कॉन्फ़िगरेशन जनरेटर",
       "aider": "OpenAI-संगत बेस URL के साथ Aider AI पेयर-प्रोग्रामिंग CLI",
       "forge": "कस्टम प्रदाता के साथ ForgeCode कोडिंग एजेंट CLI",
       "cursor-cli": "हेडलेस एजेंट मोड में Cursor Agent CLI",
@@ -3733,7 +3772,7 @@
       "agent-deck": "Agent Deck मल्टी-एजेंट ऑर्केस्ट्रेटर",
       "5dive": "5dive — स्व-होस्टेड कोडिंग एजेंट्स का बेड़ा; एक auth प्रोफ़ाइल सभी को OmniRoute की ओर इंगित करती है",
       "whycodes": "OpenAI-संगत base URL के साथ WhyCodes स्वायत्त CLI एजेंट",
-      "mistral-vibe": "Mistral वाइब CLI और वाइब-एसीपी कोडिंग एजेंट — कस्टम प्रदाता ~/ के माध्यम से।vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI और vibe-acp कोडिंग एजेंट — ~/.vibe/config.toml के माध्यम से कस्टम प्रदाता",
       "zed": "Zed कोड एडिटर — OpenAI-संगत प्रदाता के माध्यम से बिल्ट-इन एजेंट"
     },
     "guides": {
@@ -3799,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "OpenCode इंस्टॉल करें",
-            "desc": "एनपीएम के माध्यम से इंस्टॉल करें: एनपीएम इंस्टॉल -g @opencode/cli@latest"
+            "desc": "एनपीएम के माध्यम से इंस्टॉल करें: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API कुंजी"
@@ -3825,14 +3864,14 @@
         "steps": {
           "1": {
             "title": "ओह माय पाई इंस्टॉल करें",
-            "desc": "कर्ल के माध्यम से इंस्टॉल करें: कर्ल -fsSL https://omp.sh/install | sh (या बन के माध्यम से: बन इंस्टॉल -g @oh-my-pi/pi-coding-agent)"
+            "desc": "कर्ल के माध्यम से इंस्टॉल करें: curl -fsSL https://omp.sh/install | sh (या बन के माध्यम से: bun install -g @oh-my-pi/pi-coding-agent)"
           },
           "2": {
             "title": "API कुंजी"
           },
           "3": {
             "title": "OmniRoute कॉन्फ़िगर करें",
-            "desc": "चलाएँ: omniroute setup-omp — omniroute प्रदाता को ~/ में लिखता है।omp/agent/models.yml और मॉडल भूमिकाएँ ~/ में।omp/agent/config.yml."
+            "desc": "चलाएँ: omniroute setup-omp — omniroute प्रदाता को ~/.omp/agent/models.yml में और मॉडल भूमिकाएँ ~/.omp/agent/config.yml में लिखता है।"
           },
           "4": {
             "title": "मॉडल का चयन करें"
@@ -3846,8 +3885,8 @@
           }
         },
         "notes": {
-          "0": "ओह माई पाई ~/ से कस्टम ओपनएआई-संगत प्रदाताओं को पढ़ता है।omp/agent/models.yml. OmniRoute स्वयं को ऑटो-डिस्कवरी वाले प्रदाता के रूप में जोड़ता है — मॉडल स्वचालित रूप से omp के /मॉडल मेनू में दिखाई देते हैं।",
-          "1": "कॉन्फ़िग पथ: ~/।omp/agent/models.yml (प्रदाता) और ~/।omp/agent/config.yml (मॉडल भूमिकाएँ)।",
+          "0": "Oh My Pi ~/.omp/agent/models.yml से कस्टम OpenAI-संगत प्रदाताओं को पढ़ता है। OmniRoute स्वयं को ऑटो-डिस्कवरी वाले प्रदाता के रूप में जोड़ता है — मॉडल omp के /model मेनू में स्वचालित रूप से दिखाई देते हैं।",
+          "1": "कॉन्फ़िग पथ: ~/.omp/agent/models.yml (प्रदाता) और ~/.omp/agent/config.yml (मॉडल भूमिकाएँ)।",
           "2": "omp का /मॉडल पिकर OmniRoute के /v1/मॉडल को एक-से-एक प्रतिबिंबित करता है (कॉम्बो और image/free-tier कैटलॉग शामिल हैं)। इसे `omp models find PATTERN` से संक्षिप्त करें या `omniroute setup-omp --role ROLE=MODEL_ID` से भूमिकाओं को पिन करें।"
         }
       },
@@ -3876,7 +3915,7 @@
         "steps": {
           "1": {
             "title": "क्रश स्थापित करें",
-            "desc": "ब्रू इंस्टॉल charmbracelet/tap/crush, या npm इंस्टॉल -g @charmland/crush"
+            "desc": "brew install charmbracelet/tap/crush, या npm install -g @charmland/crush"
           },
           "2": {
             "title": "API कुंजी",
@@ -3888,7 +3927,7 @@
           },
           "4": {
             "title": "प्रदाता लिखें",
-            "desc": "ऑम्नीरूट सेटअप-क्रश चलाएँ। यह ~/ में omniroute नाम का एक openai-compat प्रदाता जोड़ता है।config/crush/crush.json और बाकी फ़ाइल रखता है। फिर क्रश शुरू करें और एक OmniRoute मॉडल चुनें।"
+            "desc": "omniroute setup-crush चलाएँ। यह ~/.config/crush/crush.json में omniroute नाम का एक openai-compat प्रदाता जोड़ता है और बाकी फ़ाइल वैसी ही रखता है। फिर crush शुरू करें और एक OmniRoute मॉडल चुनें।"
           }
         },
         "notes": {
@@ -4824,6 +4863,14 @@
     "emailVisibilityStateOn": "चालू",
     "emailVisibilityStateOff": "बंद",
     "reorderHandle": "क्रम बदलने के लिए खींचें",
+    "reorderAll": "सभी को पुनः व्यवस्थित करें",
+    "finishReorder": "पुनः क्रमित करना पूरा हुआ",
+    "reorderAllDescription": "सभी {count} कॉम्बो को पुनः व्यवस्थित करना। ड्रैग हैंडल सक्षम हैं.",
+    "paginationSummary": "{total, plural, one {# कॉम्बो} other {# कॉम्बो}} का {start}-{end} दिखा रहा है",
+    "paginationLabel": "कॉम्बो पेज",
+    "previousPage": "पिछला कॉम्बो पेज",
+    "nextPage": "अगला कॉम्बो पेज",
+    "paginationPage": "{totalPages} का पेज {page}",
     "failedReorder": "मॉडलों का क्रम बदलने में विफल",
     "builderFlowTitle": "कॉम्बो बिल्डर फ़्लो",
     "builderStage": {
@@ -7574,6 +7621,7 @@
     "supportedEndpointDecisions": "फैसले",
     "supportedEndpointEmbeddings": "Supported Endpoint Embeddings",
     "supportedEndpointImages": "Supported Endpoint Images",
+    "supportedEndpointMusic": "संगीत",
     "supportedEndpointsLabel": "Supported Endpoints Label",
     "endpointCapabilitiesEdit": "मॉडल एंडपॉइंट संपादित करें",
     "endpointCapabilitiesReset": "खोजे गए मानों पर रीसेट करें",
@@ -7595,7 +7643,7 @@
     "toggleOnShort": "Toggle On Short",
     "tokenExpiredBadge": "टोकन की समय-सीमा समाप्त होने का बैज",
     "tokenExpiredTitle": "टोकन की समय-सीमा समाप्त होने का शीर्षक",
-    "tokenExpiresSoonTitle": "टोकन की समय-सीमा जल्द समाप्त होने का शीर्षक",
+    "tokenExpiresInMinutesTitle": "टोकन {minutes, plural, one {# मिनट} other {# मिनट}} में समाप्त हो जाता है।",
     "tokenShort": "संक्षिप्त टोकन",
     "totalKeysRotating": "{count, plural, one {1 कुंजी रोटेट हो रही है} other {# कुंजियाँ रोटेट हो रही हैं}}",
     "unhideModel": "मॉडल को फिर से दिखाएँ",
@@ -7972,7 +8020,7 @@
       "codex": "OpenAI Codex को मौजूदा OAuth फ़्लो से कनेक्ट करें।",
       "qwen": "Qwen Code को मौजूदा OAuth फ़्लो से कनेक्ट करें।",
       "github-models": "github.com/settings/tokens पर 'models: read' स्कोप के साथ एक GitHub PAT बनाएं",
-      "mistral-vibe": "ब्राउज़र PKCE साइन-इन के माध्यम से Mistral Vibe CLI कनेक्ट करें, अपना स्थानीय ~/ आयात करें।vibe/.env कुंजी, या वाइब API कुंजी चिपकाएँ।",
+      "mistral-vibe": "ब्राउज़र PKCE साइन-इन के माध्यम से Mistral Vibe CLI कनेक्ट करें, अपनी स्थानीय ~/.vibe/.env कुंजी आयात करें, या Vibe API कुंजी चिपकाएँ।",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} प्रदाता-मूल मॉडल आईडी स्वीकार करता है। /मॉडल से आयात करें या रूटिंग के लिए कस्टम आईडी जोड़ें।",
@@ -8406,6 +8454,8 @@
     "modelsDevEnabled": "models.dev सिंक सक्षम करें",
     "modelsDevEnabledDesc": "ओपन-सोर्स models.dev डेटाबेस से मॉडल का मूल्य निर्धारण, क्षमताएँ और विनिर्देश प्राप्त करें",
     "modelsDevInterval": "सिंक अंतराल",
+    "modelsDevSyncResult": "समन्वयित {models, number} मूल्य निर्धारण प्रविष्टियाँ, {capabilities, number} क्षमताएँ",
+    "modelsDevNetworkError": "नेटवर्क त्रुटि",
     "syncNow": "अभी सिंक करें",
     "syncing": "सिंक हो रहा है...",
     "lastSync": "पिछला सिंक",
@@ -10310,17 +10360,10 @@
     "modalityBridgeVideoFrameCount": "प्रति वीडियो फ़्रेम",
     "modalityBridgeVideoMaxVideos": "प्रति अनुरोध अधिकतम वीडियो",
     "modelRoutingDescriptionPlaceholder": "फ्रंटियर कॉम्बो के लिए रूट ओपस मॉडल्स",
-    "cliproxyapiFallbackCodes": "Cliproxyapi फॉलबैक कोड्स",
-    "cliproxyapiFallbackDescription": "Cliproxyapi फॉलबैक विवरण",
     "cliproxyapiHealthLabel": "क्लिप्रॉक्सीएपीआई स्वास्थ्य लेबल",
-    "cliproxyapiImportFailed": "Cliproxyapi आयात विफल हुआ",
-    "cliproxyapiImportResult": "क्लिप्रॉक्सीएपीआई आयात परिणाम",
-    "cliproxyapiInvalidUrl": "Cliproxyapi अमान्य URL",
-    "cliproxyapiLifecycleNoticeAfter": "Cliproxyapi जीवनचक्र सूचना बाद",
-    "cliproxyapiLifecycleNoticeBefore": "Cliproxyapi जीवनचक्र सूचना पहले",
-    "cliproxyapiLifecycleNoticeLink": "Cliproxyapi जीवनचक्र सूचना लिंक",
+    "cliproxyapiImportSummary": "आयातित: {imported}. छोड़ दिया गया: {skipped}। स्कैन की गई फ़ाइलें: {scanned}।",
     "cliproxyapiPortLabel": "क्लिप्रॉक्सीएपीआई पोर्ट लेबल",
-    "cliproxyapiStatusLabel": "क्लिप्रॉक्सीएपीआई स्थिति लेबल",
+    "cliproxyapiServicesNotice": "<link>एंबेडेड सेवाएँ</link> पृष्ठ से CLIProxyAPI स्थापित करें, प्रारंभ करें और बंद करें।",
     "cliproxyapiVersionLabel": "क्लिप्रॉक्सीएपीआई संस्करण लेबल",
     "collection": "संग्रह",
     "errorPage": {
@@ -11683,6 +11726,7 @@
     "loadingQuotas": "लोड हो रहा है...",
     "showMoreQuotas": "{count} और दिखाएं",
     "showLessQuotas": "कम दिखाएं",
+    "antigravityModelsAvailable": "उपलब्ध मॉडल: {count}",
     "hideQuotaRow": "इस कोटा पंक्ति को छिपाएं",
     "showQuotaRow": "इस कोटा पंक्ति को दिखाएं",
     "hiddenQuotaRowsLabel": "छिपा हुआ:",
@@ -12697,7 +12741,7 @@
     "privacySection7Title": "7. आपके अधिकार",
     "privacySection7TextStart": "चूँकि सारा डेटा स्थानीय रूप से संग्रहीत होता है, इसलिए आपका पूरा नियंत्रण होता है। आप किसी भी समय हटाकर अपना डेटा हटा सकते हैं",
     "privacySection7TextEnd": "निर्देशिका या डेटाबेस बैकअप का उपयोग करना और डैशबोर्ड में सुविधाओं को पुनर्स्थापित करना।",
-    "privacyRadarStarForget": "रडार को बंद करने, या <code>ओम्निरूट राडार स्टार --forget</code> चलाने से, आपकी मशीन से उपयोगकर्ता नाम, पास और GitHub प्राधिकरण हटा दिया जाता है। GitHub पर भी प्राधिकरण को रद्द करने के लिए, इसे एप्लिकेशन के अंतर्गत अपनी GitHub सेटिंग्स में हटा दें।",
+    "privacyRadarStarForget": "रडार को बंद करने, या <code>omniroute radar star --forget</code> चलाने से, आपकी मशीन से उपयोगकर्ता नाम, पास और GitHub प्राधिकरण हटा दिया जाता है। GitHub पर भी प्राधिकरण को रद्द करने के लिए, इसे एप्लिकेशन के अंतर्गत अपनी GitHub सेटिंग्स में हटा दें।",
     "termsSection1Title": "1. सिंहावलोकन",
     "termsSection1Text": "ओमनीरूट एक स्थानीय-पहला एआई एपीआई प्रॉक्सी राउटर है जो पूरी तरह से आपकी मशीन पर काम करता है। यह लोड संतुलन, फेलओवर और उपयोग ट्रैकिंग के साथ कई एआई प्रदाताओं के लिए अनुरोधों को रूट करता है।",
     "termsSection2Title": "2. उपयोगकर्ता जिम्मेदारियाँ",
@@ -14466,7 +14510,7 @@
     "onboardingTabClaudeCode": "क्लाउड कोड",
     "onboardingTabShell": "शंख",
     "onboardingTabDesktop": "क्लाउड डेस्कटॉप",
-    "onboardingSettingsHelp": "इस env ब्लॉक को ~/ में जोड़ें।claude/settings.json, फिर क्लाउड कोड पुनः प्रारंभ करें।",
+    "onboardingSettingsHelp": "इस env ब्लॉक को ~/.claude/settings.json में जोड़ें, फिर Claude Code पुनः प्रारंभ करें।",
     "onboardingSettingsBlockLabel": "क्लाउड कोड सेटिंग्स",
     "onboardingShellHelp": "बैश या zsh के लिए. क्लाउड कोड शुरू करने से पहले इन पंक्तियों को चलाएँ, या उन्हें एक फ़ाइल में सहेजें और स्रोत के साथ लोड करें।",
     "onboardingProfilePublic": "सार्वजनिक संबोधन",

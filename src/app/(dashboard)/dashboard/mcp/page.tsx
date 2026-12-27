@@ -142,6 +142,10 @@ export default function McpPage() {
   const t = useTranslations("mcpDashboard");
   const tSidebar = useTranslations("sidebar");
   const [mcpStatus, setMcpStatus] = useState<ServiceStatus>({ online: false, loading: true });
+  // undefined until the first answer, null when it brought no counts.
+  const [inventory, setInventory] = useState<
+    { tools: number; scopes: number } | null | undefined
+  >();
   const [mcpEnabled, setMcpEnabled] = useState(false);
   const [mcpToggling, setMcpToggling] = useState(false);
   const [mcpTransport, setMcpTransport] = useState<McpTransport>("stdio");
@@ -183,9 +187,12 @@ export default function McpPage() {
     setMcpStatus((prev) => ({ ...prev, loading: true }));
     try {
       const res = await fetch("/api/mcp/status");
-      setMcpStatus({ online: res.ok ? !!(await res.json()).online : false, loading: false });
+      const data = res.ok ? await res.json() : null;
+      setMcpStatus({ online: !!data?.online, loading: false });
+      setInventory((prev) => data?.inventory ?? prev ?? null);
     } catch {
       setMcpStatus({ online: false, loading: false });
+      setInventory((prev) => prev ?? null);
     }
   }, []);
 
@@ -232,9 +239,12 @@ export default function McpPage() {
       <Card>
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-sm text-text-muted">
-              {t("mcpIntro", { tools: 37, scopes: 13, transports: 3 })}
-            </p>
+            {/* Keeps its line while the counts load, so the list below does not jump. */}
+            {inventory !== null && (
+              <p className="min-h-5 text-sm text-text-muted">
+                {inventory && t("mcpIntro", { ...inventory, transports: 3 })}
+              </p>
+            )}
             <ol className="mt-2 text-sm space-y-0.5 list-decimal list-inside text-text-muted">
               <li>
                 {interpolateNodes(t("mcpStep1", nodeArgs(["code"])), {

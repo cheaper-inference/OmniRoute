@@ -2,20 +2,16 @@ import { readFileSync } from "node:fs";
 import { apiFetch } from "../api.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
-import { parsePositiveInt } from "../utils/positiveInteger.mjs";
+import { parsePositiveInt, parseTimeoutMs } from "../utils/positiveInteger.mjs";
 
 const AGENTS = ["codex", "devin", "jules"];
-
-function truncate(v, len = 35) {
-  if (v == null) return "-";
-  const s = String(v);
-  return s.length > len ? s.slice(0, len - 1) + "…" : s;
-}
 
 function fmtTs(v) {
   if (!v) return "-";
   try {
-    return new Date(v).toLocaleString();
+    // An updated task carries SQLite's "YYYY-MM-DD HH:MM:SS", which is UTC.
+    const iso = String(v).replace(/^(\d{4}-\d\d-\d\d) ([\d:]+)$/, "$1T$2Z");
+    return new Date(iso).toLocaleString();
   } catch {
     return String(v);
   }
@@ -34,10 +30,10 @@ function fmtStatus(v) {
 }
 
 const taskSchema = [
-  { key: "id", header: "Task ID", width: 22 },
-  { key: "agent", header: "Agent", width: 8 },
-  { key: "status", header: "Status", width: 14, formatter: fmtStatus },
-  { key: "title", header: "Title", width: 35, formatter: truncate },
+  { key: "id", header: "Task ID" },
+  { key: "providerId", header: "Agent" },
+  { key: "status", header: "Status", formatter: fmtStatus },
+  { key: "prompt", header: "Prompt", width: 35 },
   { key: "createdAt", header: "Created", formatter: fmtTs },
   { key: "updatedAt", header: "Updated", formatter: fmtTs },
 ];
@@ -50,8 +46,8 @@ async function confirm(q) {
   });
 }
 
-function registerTaskCommands(parent, agent) {
-  const task = parent.command("task").description(t("cloud.task.description"));
+function registerTaskCommands(agentCmd, agent) {
+  const task = agentCmd.command("task").description(t("cloud.task.description"));
 
   task
     .command("create")
@@ -91,7 +87,9 @@ function registerTaskCommands(parent, agent) {
     .option("--status <s>", t("cloud.task.list.status"))
     .option("--limit <n>", t("cloud.task.list.limit"), parsePositiveInt, 50)
     .action(async (opts, cmd) => {
-      const params = new URLSearchParams({ agent, limit: String(opts.limit ?? 50) });
+      // The server knows Codex's cloud agent as "codex-cloud".
+      const provider = agent === "codex" ? "codex-cloud" : agent;
+      const params = new URLSearchParams({ provider, limit: String(opts.limit ?? 50) });
       if (opts.status) params.set("status", opts.status);
       const res = await apiFetch(`/api/v1/agents/tasks?${params}`);
       if (!res.ok) {
@@ -99,7 +97,7 @@ function registerTaskCommands(parent, agent) {
         process.exit(1);
       }
       const data = await res.json();
-      emit(data.items ?? data, cmd.optsWithGlobals(), taskSchema);
+      emit(data.items ?? data, cmd.optsWithGlobals(), taskSchema, data.data);
     });
 
   task
@@ -182,7 +180,7 @@ function registerTaskCommands(parent, agent) {
       process.stdout.write("Message sent\n");
     });
 
-  parent
+  agentCmd
     .command("sources <taskId>")
     .description(t("cloud.sources.description"))
     .action(async (taskId, opts, cmd) => {
@@ -225,7 +223,7 @@ export function registerCloud(program) {
       .command("auth")
       .description(t("cloud.agent.auth.description"))
       .option("--no-browser", "Skip browser open")
-      .option("--timeout <ms>", "Auth timeout ms", parseInt, 300000)
+      .option("--timeout <ms>", "Auth timeout ms", parseTimeoutMs, 300000)
       .action(async (opts, cmd) => {
         const { runOAuthStart } = await import("./oauth.mjs");
         await runOAuthStart({ provider: agent, ...opts }, cmd);

@@ -38,6 +38,10 @@ export interface SearchProviderConfig {
   maxMaxResults: number;
   timeoutMs: number;
   cacheTTLMs: number;
+  /** Results per page when the API has no page-size parameter. */
+  fixedPageSize?: number;
+  /** Day the price and the free allowance were last read on the provider's own pages. */
+  checkedAt?: string;
   /**
    * Last-resort provider: excluded from automatic (cost-based) selection so a
    * cost-0 free provider never overrides a configured paid one. Only used when no
@@ -54,6 +58,11 @@ export interface SearchProviderConfig {
    */
   primaryWhenConfigured?: boolean;
   disabled?: boolean;
+  /**
+   * After a 429 or 503, stop calling this provider until its `Retry-After` passes. For keyless
+   * providers, which have no connection to cool down (see handlers/search/keylessBackoff.ts).
+   */
+  honorRetryAfter?: boolean;
   /**
    * May a CALLER-supplied `provider_options.baseUrl` redirect this provider?
    *
@@ -623,6 +632,152 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     timeoutMs: 60_000,
     cacheTTLMs: 10 * 60 * 1000,
     fallbackOnly: true,
+  },
+
+  "serpsearch-search": {
+    id: "serpsearch-search",
+    name: "SerpSearch",
+    baseUrl: "https://api.serpsearch.com/api/v1/search",
+    method: "GET",
+    authType: "apikey",
+    authHeader: "bearer",
+    // https://serpsearch.com/pricing: the Starter plan is $40 for 80,000 requests.
+    costPerQuery: 0.0005,
+    freeMonthlyQuota: 1_000,
+    checkedAt: "2026-12-24",
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    maxMaxResults: 10,
+    fixedPageSize: 10,
+    timeoutMs: 10_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    fixedBaseUrl: true,
+  },
+
+  outcrawl: {
+    id: "outcrawl",
+    name: "Outcrawl",
+    baseUrl: "https://api.outcrawl.ai/v1/search",
+    method: "POST",
+    authType: "apikey",
+    authHeader: "bearer",
+    // https://outcrawl.ai/pricing: ten results cost 5 credits, and 10,000 credits cost $49.
+    // Outcrawl bills pro rata; the estimate rounds up to a started block of ten.
+    costPerQuery: 0.0245,
+    resultBlockSize: 10,
+    chargeForEmptyResults: false,
+    // 1,000 credits a month / 5 per ten-result search. Every Outcrawl tool draws on the same
+    // credits, so they are counted once, here.
+    freeMonthlyQuota: 200,
+    checkedAt: "2026-12-24",
+    searchTypes: ["web"],
+    defaultMaxResults: 10,
+    maxMaxResults: 100,
+    timeoutMs: 15_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    fixedBaseUrl: true,
+  },
+
+  // The host is the edition of the request's language; baseUrl is the English default.
+  "wikipedia-search": {
+    id: "wikipedia-search",
+    name: "Wikipedia",
+    baseUrl: "https://en.wikipedia.org/w/api.php",
+    method: "GET",
+    authType: "none",
+    authHeader: "none",
+    costPerQuery: 0,
+    freeMonthlyQuota: 999_999,
+    checkedAt: "2026-12-24",
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    maxMaxResults: 50,
+    timeoutMs: 10_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    // An encyclopedia is not a web search, so it answers only a request that names it.
+    explicitOnly: true,
+    fixedBaseUrl: true,
+    // https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits
+    honorRetryAfter: true,
+  },
+
+  "serpbase-search": {
+    id: "serpbase-search",
+    name: "SerpBase",
+    baseUrl: "https://api.serpbase.dev/google/search",
+    method: "POST",
+    authType: "apikey",
+    authHeader: "x-api-key",
+    // https://serpbase.dev/pricing: one credit per page; the entry plan is $3 for 10,000 credits.
+    costPerQuery: 0.0003,
+    freeMonthlyQuota: 0,
+    checkedAt: "2026-12-24",
+    searchTypes: ["web"],
+    defaultMaxResults: 10,
+    maxMaxResults: 10,
+    fixedPageSize: 10,
+    timeoutMs: 30_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    fixedBaseUrl: true,
+  },
+
+  fastcrw: {
+    id: "fastcrw",
+    name: "fastCRW",
+    baseUrl: "https://api.fastcrw.com/v1/search",
+    method: "POST",
+    authType: "apikey",
+    authHeader: "bearer",
+    // https://fastcrw.com/pricing: a search costs 2 credits, at $0.0026 each on the entry plan.
+    costPerQuery: 0.0052,
+    freeMonthlyQuota: 0,
+    checkedAt: "2026-12-24",
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    maxMaxResults: 20,
+    timeoutMs: 15_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    fixedBaseUrl: true,
+  },
+
+  "apiserpent-search": {
+    id: "apiserpent-search",
+    name: "API Serpent",
+    baseUrl: "https://apiserpent.com/api/search/quick",
+    method: "GET",
+    authType: "apikey",
+    authHeader: "x-api-key",
+    // https://apiserpent.com/pricing, default tier: one charge per call at any depth.
+    // The page also says prices are "likely to rise 10×" from 2027-01-01; read it again then.
+    costPerQuery: 0.0006,
+    freeMonthlyQuota: 0,
+    checkedAt: "2026-12-24",
+    searchTypes: ["web"],
+    defaultMaxResults: 10,
+    maxMaxResults: 100,
+    timeoutMs: 30_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    fixedBaseUrl: true,
+  },
+
+  "dataforseo-search": {
+    id: "dataforseo-search",
+    name: "DataForSEO",
+    baseUrl: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+    method: "POST",
+    authType: "apikey",
+    authHeader: "basic",
+    // https://dataforseo.com/pricing/google-serp/google-organic-serp-api: live mode, the first
+    // ten results of a search.
+    costPerQuery: 0.004,
+    freeMonthlyQuota: 0,
+    checkedAt: "2026-12-24",
+    searchTypes: ["web"],
+    defaultMaxResults: 10,
+    maxMaxResults: 10,
+    timeoutMs: 30_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    fixedBaseUrl: true,
   },
 };
 

@@ -100,6 +100,8 @@ v3 파일은 `news.json`과 동일한 id 및 활성화 상태를 유지해야 �
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## 데이터 동기화는 별도의 옵트인입니다 — 개인정보 보호 약속
 
 동기화 옵트인은 `radar_settings.opt_in` (`src/lib/db/radar.ts`,

@@ -7,8 +7,6 @@ import { createProgram } from "../../bin/cli/program.mjs";
 function numberOptions(command: Command, path: string[] = []): Array<[string, Option]> {
   const own = command.options
     .filter((option) => option.parseArg && typeof option.defaultValue === "number")
-    // The global --timeout takes the value first, so a subcommand's own parser never runs.
-    .filter((option) => option.long !== "--timeout")
     .map((option): [string, Option] => [[...path, option.long].join(" "), option]);
   return own.concat(command.commands.flatMap((sub) => numberOptions(sub, [...path, sub.name()])));
 }

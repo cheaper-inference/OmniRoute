@@ -24,6 +24,7 @@ const batchWriter = await import("../../src/lib/spend/batchWriter.ts");
 const { executeWebSearch } = await import("../../src/lib/search/executeWebSearch.ts");
 const searchProxy = await import("../../open-sse/handlers/search/searchProxy.ts");
 const { SEARCH_PROVIDERS } = await import("../../open-sse/config/searchRegistry.ts");
+const { resolveSearchUsage } = await import("../../open-sse/handlers/search/reportedCost.ts");
 const { closeCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
 const usageLimits = await import("../../src/lib/usage/apiKeyUsageLimits.ts");
 
@@ -359,4 +360,16 @@ test("per-key daily/weekly USD quotas count reported and static search spend, ch
   });
   assert.equal(other.dailySpentUsd, staticCost);
   assert.equal(other.weeklySpentUsd, staticCost);
+});
+
+test("a cost in the provider's own answer counts only when the registry fixes the address", () => {
+  const usage = (id: string) =>
+    resolveSearchUsage(SEARCH_PROVIDERS[id], {}, false, null, 0.001, 0.5);
+  assert.deepEqual(usage("dataforseo-search"), {
+    queries_used: 1,
+    search_cost_usd: 0.5,
+    cost_source: "provider_reported",
+  });
+  assert.equal(SEARCH_PROVIDERS["tavily-search"].fixedBaseUrl, undefined);
+  assert.deepEqual(usage("tavily-search"), { queries_used: 1, search_cost_usd: 0.001 });
 });

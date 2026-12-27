@@ -172,6 +172,8 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 
 Δείτε [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) και [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) για την αρχική σύγχυση σε αυτά τα έγγραφα.
 
+<a id="how-it-works-persisted-auto-combos"></a>
+
 ## Πώς λειτουργεί (Μόνιμοι αυτόματες συνδυασμοί)
 
 Το Auto-Combo Engine βαθμολογεί δυναμικά τους υποψήφιους provider/model χρησιμοποιώντας** 16 δηλωθέντες παράγοντες** (ορίζεται στο `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`). Το προεπιλεγμένο άθροισμα βαρών σε `1.0`; Τα προσαρμοσμένα βάρη κανονικοποιούνται εκ νέου από `normalizeScoringWeights()`. Τρεις παράγοντες έχουν μηδενικό βάρος από προεπιλογή: `cacheAffinity`, `resetWindowAffinity` και `reliability`. Τα πακέτα λειτουργιών δίνουν `reliability` βάρος `0.03` ή `0.04` σε `reliability-first`. `quality` μεταφέρει `0.03` από προεπιλογή και σε `quality-first`, και `0.02` στα άλλα πακέτα. `cacheAffinity` προχωρά επίσης στην αφαίρεση της προσωρινής μνήμης προτροπής εκτός της σταθμισμένης βαθμολογίας.
@@ -545,6 +547,8 @@ curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
+
+<a id="auto-router-strategies"></a>
 
 ### Στρατηγικές αυτόματου δρομολογητή
 

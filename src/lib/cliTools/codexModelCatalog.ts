@@ -1,6 +1,7 @@
 import { getCodexWireEfforts, readCodexReasoningMetadata } from "@/shared/reasoning/codexEfforts";
 import { GPT_6_3_ASTRA, isAstraSlug } from "@omniroute/open-sse/config/gpt62Models.ts";
-import { resolveProviderId } from "@/shared/constants/providers";
+import { getProviderByAlias, resolveProviderId } from "@/shared/constants/providers";
+import { isReservedProviderPrefix } from "@/shared/constants/reservedProviderPrefixes";
 
 // Each listed entry carries a full system prompt (~60 KB with Codex 0.162), so the
 // picker is capped to keep the catalog file bounded on deployments with thousands of
@@ -247,6 +248,8 @@ function applyModelCapabilities(
 type CatalogListEntry = {
   id?: unknown;
   type?: unknown;
+  owned_by?: unknown;
+  custom?: unknown;
   context_length?: unknown;
   context_window?: unknown;
   max_context_window?: unknown;
@@ -255,15 +258,50 @@ type CatalogListEntry = {
   service_tiers?: unknown;
 };
 
-export function readCatalogChatModels(body: { data?: unknown }): CatalogModelInput[] {
+/** The catalog groups compatible nodes by their public owner prefix, not the internal node ID. */
+function isCustomCatalogRow(row: CatalogListEntry): boolean {
+  if (row.custom === true) return true;
+  const owner = row.owned_by;
+  return (
+    typeof owner === "string" &&
+    owner !== "combo" &&
+    typeof row.id === "string" &&
+    row.id.startsWith(`${owner}/`) &&
+    getProviderByAlias(owner) === null &&
+    !isReservedProviderPrefix(owner)
+  );
+}
+
+/** Combos stay first, as in the listing. Custom rows follow, then the built-in providers. */
+function orderForPickerCap(rows: CatalogListEntry[]): CatalogListEntry[] {
+  const combos: CatalogListEntry[] = [];
+  const custom: CatalogListEntry[] = [];
+  const builtIn: CatalogListEntry[] = [];
+  for (const row of rows) {
+    if (row.owned_by === "combo") combos.push(row);
+    else if (isCustomCatalogRow(row)) custom.push(row);
+    else builtIn.push(row);
+  }
+  return [...combos, ...custom, ...builtIn];
+}
+
+export function readCatalogChatModels(
+  body: { data?: unknown },
+  prioritizeCustom = false
+): CatalogModelInput[] {
   if (!Array.isArray(body?.data)) return [];
-  return (body.data as CatalogListEntry[])
-    .filter((m) => typeof m?.id === "string" && (!m.type || m.type === "chat"))
-    .map((m) =>
-      typeof m.id === "string" &&
-      isCodexProviderModel(m.id) &&
-      isAstraSlug(m.id.slice(m.id.lastIndexOf("/") + 1))
-        ? m
-        : { id: m.id, context_length: m.context_length }
-    );
+  const rows = (body.data as CatalogListEntry[]).filter(
+    (m) => typeof m?.id === "string" && (!m.type || m.type === "chat")
+  );
+  // A long Desktop catalog otherwise exhausts the bounded picker on built-ins
+  // before its custom-provider groups. Reorder only the already authorized rows.
+  const ordered =
+    prioritizeCustom && rows.length > MAX_LISTED_CATALOG_MODELS ? orderForPickerCap(rows) : rows;
+  return ordered.map((m) =>
+    typeof m.id === "string" &&
+    isCodexProviderModel(m.id) &&
+    isAstraSlug(m.id.slice(m.id.lastIndexOf("/") + 1))
+      ? m
+      : { id: m.id, context_length: m.context_length }
+  );
 }

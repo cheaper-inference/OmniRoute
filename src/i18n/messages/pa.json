@@ -2472,6 +2472,45 @@
     "modelStatusError": "ਗਲਤੀ",
     "comboHealth": "ਕੰਬੋ ਦੀ ਸਥਿਤੀ",
     "comboHealthDescription": "ਕੰਬੋ-ਪੱਧਰੀ ਕੋਟਾ, ਵਰਤੋਂ ਦੀ ਵੰਡ ਅਤੇ ਕਾਰਗੁਜ਼ਾਰੀ ਮਾਪਦੰਡ",
+    "cacheHealth": "ਕੈਸ਼ ਸਿਹਤ",
+    "cacheHealthTitle": "ਤੁਰੰਤ ਕੈਸ਼ ਸਿਹਤ",
+    "cacheHealthIntro": "ਇੱਕ ਗਰਮ ਲੂਪ ਅਗੇਤਰ ਨੂੰ ਇੱਕ ਵਾਰ ਲਿਖਦਾ ਹੈ ਅਤੇ ਫਿਰ ਸਿਰਫ ਡੈਲਟਾ ਦਾ ਭੁਗਤਾਨ ਕਰਦਾ ਹੈ। ਜਦੋਂ ਕੁਝ ਕਾਲਾਂ ਵਿੱਚ ਜ਼ਿਆਦਾਤਰ ਲਿਖਤਾਂ ਹੁੰਦੀਆਂ ਹਨ, ਤਾਂ ਅਗੇਤਰ — ਦੁਬਾਰਾ ਬਣਾਇਆ ਜਾ ਰਿਹਾ ਹੈ ਕਿਉਂਕਿ ਕਲਾਇੰਟ ਨੇ ਆਪਣਾ ਇਤਿਹਾਸ ਦੁਬਾਰਾ ਲਿਖਿਆ ਹੈ ਜਾਂ ਦੋ ਬੇਨਤੀ ਆਕਾਰਾਂ ਦੇ ਵਿਚਕਾਰ ਬਦਲਿਆ ਹੈ।",
+    "cacheHealthLoadError": "ਪ੍ਰੋਂਪਟ-ਕੈਸ਼ ਸਾਰਾਂਸ਼ ਨੂੰ ਲੋਡ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਿਆ।",
+    "cacheHealthEmpty": "ਇਸ ਵਿੰਡੋ ਵਿੱਚ ਕੈਸ਼ ਅਕਾਉਂਟਿੰਗ ਨਾਲ ਕੋਈ ਕਾਲ ਨਹੀਂ ਹੈ।",
+    "cacheHealthVerdict": {
+      "healthy": "ਸਿਹਤਮੰਦ",
+      "degraded": "ਘਟੀਆ",
+      "thrash": "ਕੁੱਟਣਾ",
+      "no-data": "ਕੋਈ ਡਾਟਾ ਨਹੀਂ"
+    },
+    "cacheHealthRatio": "ਲਿਖੋ/ਪੜ੍ਹੋ",
+    "cacheHealthRatioHint": "0.20 ਤੋਂ ਹੇਠਾਂ ਇੱਕ ਗਰਮ ਲੂਪ ਹੈ",
+    "cacheHealthRead": "ਟੋਕਨ ਪੜ੍ਹੇ",
+    "cacheHealthWrite": "ਟੋਕਨ ਲਿਖੇ ਹਨ",
+    "cacheHealthCalls": "ਕਾਲਾਂ",
+    "cacheHealthTruncated": "ਸਿਰਫ ਨਵੀਨਤਮ 5000",
+    "cacheHealthWarmCold": "{warm} ਗਰਮ · {cold} ਠੰਡਾ",
+    "cacheHealthWriteTiers": "ਰਿਪੋਰਟ ਕੀਤੇ ਕੈਸ਼-ਰਾਈਟ ਟੀਅਰ",
+    "cacheHealthWrite5m": "5m ਕੈਸ਼-ਰਾਈਟ ਟੋਕਨ",
+    "cacheHealthWrite1h": "1h ਕੈਸ਼-ਰਾਈਟ ਟੋਕਨ",
+    "cacheHealthWriteUnknown": "ਅਗਿਆਤ-ਪੱਧਰੀ ਟੋਕਨ",
+    "cacheHealthWriteEstimate": "API- ਬਰਾਬਰ ਲਿਖਣ ਦਾ ਅਨੁਮਾਨ (ਜਾਣਿਆ ਪੱਧਰ)",
+    "cacheHealthPriceUnknown": "ਉਪਲਭਦ ਨਹੀ",
+    "cacheHealthWriteEstimateHint": "ਰਿਪੋਰਟ ਕੀਤੇ ਗਏ, ਕੀਮਤ ਵਾਲੇ ਟੀਅਰਜ਼ ਲਈ ਕੀਮਤ ਦਾ ਅਨੁਮਾਨ; ਨਕਦ ਖਰਚ ਜਾਂ ਗਾਹਕੀ ਕੋਟਾ ਨਹੀਂ। ਅਗਿਆਤ ਪੱਧਰਾਂ ਦਾ ਕਦੇ ਵੀ ਬੇਨਤੀ TTL ਤੋਂ ਅਨੁਮਾਨ ਨਹੀਂ ਲਗਾਇਆ ਜਾਂਦਾ ਹੈ। ਕਾਲ ਲੌਗ ਹੋਣ 'ਤੇ ਕੀਮਤਾਂ ਕੈਪਚਰ ਕੀਤੀਆਂ ਜਾਂਦੀਆਂ ਹਨ।",
+    "cacheHealthWriteUnpriced": "ਅਣਕੀਮਤ ਲਿਖਣ ਵਾਲੇ ਟੋਕਨ",
+    "cacheHealthWriteUnreported": "ਕੁੱਲ ਲਿਖਣ ਤੋਂ ਬਿਨਾਂ ਕਾਲਾਂ",
+    "cacheHealthWriteInvalid": "ਅਵੈਧ ਜਾਂ ਵਿਰੋਧੀ ਟੀਅਰ ਕਾਲਾਂ",
+    "cacheHealthConcentration": "ਜਿੱਥੇ ਲਿਖਤਾਂ ਕੇਂਦਰਿਤ ਹੁੰਦੀਆਂ ਹਨ",
+    "cacheHealthThreshold": "ਉੱਪਰ ਬਾਹਰੀ",
+    "cacheHealthTokens": "ਟੋਕਨ",
+    "cacheHealthOfCalls": "ਕਾਲਾਂ ਦਾ ਕੈਰੀ",
+    "cacheHealthOfWrites": "ਸਾਰੇ ਲਿਖਤੀ ਟੋਕਨਾਂ ਦਾ",
+    "cacheHealthCallsLower": "ਕਾਲਾਂ",
+    "cacheHealthByModel": "ਮਾਡਲ ਦੁਆਰਾ (ਪਹਿਲਾਂ ਸਭ ਤੋਂ ਮਾੜਾ ਅਨੁਪਾਤ)",
+    "cacheHealthModel": "ਮਾਡਲ",
+    "cacheHealthReadColumn": "ਪੜ੍ਹੋ",
+    "cacheHealthWriteColumn": "ਲਿਖਿਆ",
+    "cacheHealthHeavy": "ਭਾਰੀ",
     "compressionAnalyticsTitle": "ਕੰਪ੍ਰੈਸ਼ਨ ਵਿਸ਼ਲੇਸ਼ਣ",
     "contextTokenBreakdown": {
       "contextTokenBreakdownTitle": "ਸੰਦਰਭ ਟੋਕਨ ਬ੍ਰੇਕਡਾਊਨ",
@@ -3465,7 +3504,7 @@
     "ompRolesWillUpdate": "{count} ਰੋਲ ਅੱਪਡੇਟ ਕੀਤਾ ਜਾਵੇਗਾ",
     "ompNoModels": "ਚੁਣਨ ਲਈ ਕੋਈ ਕਿਰਿਆਸ਼ੀਲ OmniRoute ਮਾਡਲ ਨਹੀਂ ਹਨ। ਪਹਿਲਾਂ ਕਿਸੇ ਪ੍ਰਦਾਤਾ ਨੂੰ ਕਨੈਕਟ ਕਰੋ।",
     "ompNotInstalled": "Oh My Pi ਸੰਰਚਨਾ {path} ਤੇ ਨਹੀਂ ਮਿਲੀ।",
-    "ompSaveDescription": "ਓਮਨੀਰੂਟ ਪ੍ਰਦਾਤਾ ਨੂੰ ~/ ਨੂੰ ਲਿਖਦਾ ਹੈ।omp/agent/models.yml ਅਤੇ ~/ ਵਿੱਚ OmniRoute ਦੀ ਮਲਕੀਅਤ ਵਾਲੇ modelRoles ਮੁੱਲ।omp/agent/config.yml (ਟਾਈਮਸਟੈਂਪਡ ਬੈਕਅਪ ਰੱਖੇ ਜਾਂਦੇ ਹਨ; ਇੱਕ ਨਾ ਪਾਰਸ ਕਰਨ ਯੋਗ ਫਾਈਲ ਕਦੇ ਵੀ ਓਵਰਰਾਈਟ ਨਹੀਂ ਕੀਤੀ ਜਾਂਦੀ)। ਭੂਮਿਕਾਵਾਂ ਜੋ ਹੋਰ ਪ੍ਰਦਾਤਾਵਾਂ 'ਤੇ ਇਸ਼ਾਰਾ ਕਰਦੀਆਂ ਹਨ, ਅਛੂਤ ਰਹਿ ਜਾਂਦੀਆਂ ਹਨ। ਇੱਕ ਪ੍ਰੋਜੈਕਟ ਦਾ ਆਪਣਾ .omp/config.yml ਅਜੇ ਵੀ ਉਸ ਪ੍ਰੋਜੈਕਟ ਦੇ ਅੰਦਰ ਇਹਨਾਂ ਨੂੰ ਓਵਰਰਾਈਡ ਕਰਦਾ ਹੈ।",
+    "ompSaveDescription": "omniroute ਪ੍ਰਦਾਤਾ ਨੂੰ ~/.omp/agent/models.yml ਵਿੱਚ ਲਿਖਦਾ ਹੈ ਅਤੇ ~/.omp/agent/config.yml ਵਿੱਚ ਸਿਰਫ਼ OmniRoute ਦੀ ਮਲਕੀਅਤ ਵਾਲੇ modelRoles ਮੁੱਲ ਲਿਖਦਾ ਹੈ (ਟਾਈਮਸਟੈਂਪਡ ਬੈਕਅੱਪ ਰੱਖੇ ਜਾਂਦੇ ਹਨ; ਪਾਰਸ ਨਾ ਹੋ ਸਕਣ ਵਾਲੀ ਫਾਈਲ ਕਦੇ ਵੀ ਓਵਰਰਾਈਟ ਨਹੀਂ ਕੀਤੀ ਜਾਂਦੀ)। ਹੋਰ ਪ੍ਰਦਾਤਾਵਾਂ ਵੱਲ ਇਸ਼ਾਰਾ ਕਰਨ ਵਾਲੀਆਂ ਭੂਮਿਕਾਵਾਂ ਅਛੂਤ ਰਹਿੰਦੀਆਂ ਹਨ। ਪ੍ਰੋਜੈਕਟ ਦੀ ਆਪਣੀ .omp/config.yml ਉਸ ਪ੍ਰੋਜੈਕਟ ਦੇ ਅੰਦਰ ਅਜੇ ਵੀ ਇਹਨਾਂ ਨੂੰ ਓਵਰਰਾਈਡ ਕਰਦੀ ਹੈ।",
     "title": "CLI ਟੂਲ",
     "classifierCompatTitle": "ਆਟੋ-ਅਨੁਮਤੀ ਵਰਗੀਕਰਤਾ ਅਨੁਕੂਲਤਾ",
     "classifierCompatDescription": "ਇੱਕ ਕ੍ਰਿਤ੍ਰਿਮ ਮਨਜ਼ੂਰੀ ਜਵਾਬ ਨਾਲ Claude Code ਦੇ <code>--permission-mode auto</code> ਸੁਰੱਖਿਆ ਵਰਗੀਕਰਤਾ ਨੂੰ ਸ਼ਾਰਟ-ਸਰਕਿਟ ਕਰੋ, ਤਾਂ ਜੋ ਫਾਲਬੈਕ ਰੂਟ ਫੇਲ-ਕਲੋਜ਼ਡ ਨਾ ਹੋਣ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ ਹੈ।",
@@ -3799,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "OpenCode ਇੰਸਟਾਲ ਕਰੋ",
-            "desc": "npm ਦੁਆਰਾ ਸਥਾਪਿਤ ਕਰੋ: npm -g @opencode/cli@latest ਇੰਸਟਾਲ ਕਰੋ"
+            "desc": "npm ਦੁਆਰਾ ਸਥਾਪਿਤ ਕਰੋ: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API ਕੁੰਜੀ"
@@ -3832,7 +3871,7 @@
           },
           "3": {
             "title": "OmniRoute ਨੂੰ ਕੌਂਫਿਗਰ ਕਰੋ",
-            "desc": "ਚਲਾਓ: omniroute ਸੈੱਟਅੱਪ-omp — omniroute ਪ੍ਰਦਾਤਾ ਨੂੰ ~/ ਵਿੱਚ ਲਿਖਦਾ ਹੈ। ~/ ਵਿੱਚ omp/agent/models.yml ਅਤੇ ਮਾਡਲ ਰੋਲ.omp/agent/config.yml."
+            "desc": "ਚਲਾਓ: omniroute setup-omp — omniroute ਪ੍ਰਦਾਤਾ ਨੂੰ ~/.omp/agent/models.yml ਵਿੱਚ ਅਤੇ ਮਾਡਲ ਰੋਲਾਂ ਨੂੰ ~/.omp/agent/config.yml ਵਿੱਚ ਲਿਖਦਾ ਹੈ।"
           },
           "4": {
             "title": "ਮਾਡਲ ਚੁਣੋ"
@@ -3846,7 +3885,7 @@
           }
         },
         "notes": {
-          "0": "Oh My Pi ~/ ਤੋਂ ਕਸਟਮ ਓਪਨਏਆਈ-ਅਨੁਕੂਲ ਪ੍ਰਦਾਤਾਵਾਂ ਨੂੰ ਪੜ੍ਹਦਾ ਹੈ।omp/agent/models.yml. OmniRoute ਆਪਣੇ ਆਪ ਨੂੰ ਆਟੋ-ਡਿਸਕਵਰੀ ਦੇ ਨਾਲ ਇੱਕ ਪ੍ਰਦਾਤਾ ਵਜੋਂ ਜੋੜਦਾ ਹੈ — ਮਾਡਲ omp ਦੇ /model ਮੀਨੂ ਵਿੱਚ ਆਪਣੇ ਆਪ ਦਿਖਾਈ ਦਿੰਦੇ ਹਨ।",
+          "0": "Oh My Pi ~/.omp/agent/models.yml ਤੋਂ ਕਸਟਮ OpenAI-ਅਨੁਕੂਲ ਪ੍ਰਦਾਤਾਵਾਂ ਨੂੰ ਪੜ੍ਹਦਾ ਹੈ। OmniRoute ਆਪਣੇ ਆਪ ਨੂੰ ਆਟੋ-ਡਿਸਕਵਰੀ ਵਾਲੇ ਪ੍ਰਦਾਤਾ ਵਜੋਂ ਜੋੜਦਾ ਹੈ — ਮਾਡਲ omp ਦੇ /model ਮੀਨੂ ਵਿੱਚ ਆਪਣੇ ਆਪ ਦਿਖਾਈ ਦਿੰਦੇ ਹਨ।",
           "1": "ਸੰਰਚਨਾ ਮਾਰਗ: ~/.omp/agent/models.yml (ਪ੍ਰਦਾਤਾ) ਅਤੇ ~/.omp/agent/config.yml (ਮਾਡਲ ਰੋਲ)।",
           "2": "omp's /model picker OmniRoute's /v1/models ਨੂੰ ਇੱਕ-ਤੋਂ-ਵਨ (ਕੰਬੋਜ਼ ਅਤੇ image/free-tier ਕੈਟਾਲਾਗ ਸ਼ਾਮਲ) ਨੂੰ ਮਿਰਰ ਕਰਦਾ ਹੈ। ਇਸ ਨੂੰ `omp models find PATTERN` ਨਾਲ ਛੋਟਾ ਕਰੋ ਜਾਂ `omniroute setup-omp --role ROLE=MODEL_ID` ਨਾਲ ਪਿੰਨ ਰੋਲ ਕਰੋ।"
         }
@@ -3888,7 +3927,7 @@
           },
           "4": {
             "title": "ਪ੍ਰਦਾਤਾ ਨੂੰ ਲਿਖੋ",
-            "desc": "ਓਮਨੀਰੂਟ ਸੈੱਟਅੱਪ-ਕ੍ਰਸ਼ ਚਲਾਓ। ਇਹ ਇੱਕ ਓਪਨਾਈ-ਕੰਪੈਟ ਪ੍ਰਦਾਤਾ ਨੂੰ omniroute ਨਾਮਕ ~/ ਵਿੱਚ ਜੋੜਦਾ ਹੈ।config/crush/crush.json ਅਤੇ ਬਾਕੀ ਫਾਈਲ ਨੂੰ ਰੱਖਦਾ ਹੈ। ਫਿਰ ਕੁਚਲਣਾ ਸ਼ੁਰੂ ਕਰੋ ਅਤੇ ਇੱਕ OmniRoute ਮਾਡਲ ਚੁਣੋ।"
+            "desc": "omniroute setup-crush ਚਲਾਓ। ਇਹ ~/.config/crush/crush.json ਵਿੱਚ omniroute ਨਾਮਕ ਇੱਕ openai-compat ਪ੍ਰਦਾਤਾ ਜੋੜਦਾ ਹੈ ਅਤੇ ਬਾਕੀ ਫਾਈਲ ਨੂੰ ਰੱਖਦਾ ਹੈ। ਫਿਰ crush ਸ਼ੁਰੂ ਕਰੋ ਅਤੇ ਇੱਕ OmniRoute ਮਾਡਲ ਚੁਣੋ।"
           }
         },
         "notes": {
@@ -4824,6 +4863,14 @@
     "emailVisibilityStateOn": "ਚਾਲੂ",
     "emailVisibilityStateOff": "ਬੰਦ",
     "reorderHandle": "ਕ੍ਰਮ ਬਦਲਣ ਲਈ ਖਿੱਚੋ",
+    "reorderAll": "ਸਭ ਨੂੰ ਮੁੜ ਕ੍ਰਮਬੱਧ ਕਰੋ",
+    "finishReorder": "ਮੁੜ ਕ੍ਰਮਬੱਧ ਕੀਤਾ ਗਿਆ",
+    "reorderAllDescription": "ਸਾਰੇ {count} ਕੰਬੋਜ਼ ਨੂੰ ਮੁੜ ਕ੍ਰਮਬੱਧ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ। ਡਰੈਗ ਹੈਂਡਲ ਚਾਲੂ ਹਨ।",
+    "paginationSummary": "{start} ਦਿਖਾ ਰਿਹਾ ਹੈ - {total, plural, one {# ਕੰਬੋ} other {# ਕੰਬੋਜ਼}} ਦਾ{end}",
+    "paginationLabel": "ਕੰਬੋ ਪੰਨੇ",
+    "previousPage": "ਪਿਛਲਾ ਕੰਬੋ ਪੰਨਾ",
+    "nextPage": "ਅਗਲਾ ਕੰਬੋ ਪੰਨਾ",
+    "paginationPage": "{totalPages} ਦਾ ਪੰਨਾ {page}",
     "failedReorder": "ਮਾਡਲਾਂ ਦਾ ਕ੍ਰਮ ਬਦਲਣ ਵਿੱਚ ਅਸਫਲ",
     "builderFlowTitle": "ਕੌਂਬੋ ਬਿਲਡਰ ਪ੍ਰਵਾਹ",
     "builderStage": {
@@ -7574,6 +7621,7 @@
     "supportedEndpointDecisions": "ਫੈਸਲੇ",
     "supportedEndpointEmbeddings": "ਐਂਬੈਡਿੰਗਜ਼",
     "supportedEndpointImages": "ਚਿੱਤਰ",
+    "supportedEndpointMusic": "ਸੰਗੀਤ",
     "supportedEndpointsLabel": "ਸਮਰਥਿਤ ਐਂਡਪੌਇੰਟਸ",
     "endpointCapabilitiesEdit": "ਮਾਡਲ ਐਂਡਪੌਇੰਟ ਸੋਧੋ",
     "endpointCapabilitiesReset": "ਖੋਜੇ ਗਏ ਉੱਤੇ ਰੀਸੈੱਟ ਕਰੋ",
@@ -7595,7 +7643,7 @@
     "toggleOnShort": "ਚਾਲੂ",
     "tokenExpiredBadge": "ਮਿਆਦ ਪੁੱਗੇ ਟੋਕਨ ਦਾ ਬੈਜ",
     "tokenExpiredTitle": "ਟੋਕਨ ਦੀ ਮਿਆਦ ਪੁੱਗ ਗਈ",
-    "tokenExpiresSoonTitle": "ਟੋਕਨ ਦੀ ਮਿਆਦ ਜਲਦੀ ਪੁੱਗ ਜਾਵੇਗੀ",
+    "tokenExpiresInMinutesTitle": "ਟੋਕਨ ਦੀ ਮਿਆਦ {minutes, plural, one {# ਮਿੰਟ} other {# ਮਿੰਟ}} ਵਿੱਚ ਸਮਾਪਤ ਹੋ ਜਾਂਦੀ ਹੈ।",
     "tokenShort": "ਛੋਟਾ ਟੋਕਨ",
     "totalKeysRotating": "{count, plural, one {1 ਕੁੰਜੀ ਰੋਟੇਟ ਹੋ ਰਹੀ ਹੈ} other {# ਕੁੰਜੀਆਂ ਰੋਟੇਟ ਹੋ ਰਹੀਆਂ ਹਨ}}",
     "unhideModel": "ਮਾਡਲ ਨੂੰ ਮੁੜ ਦਿਖਾਓ",
@@ -7972,7 +8020,7 @@
       "codex": "ਮੌਜੂਦਾ OAuth ਫ਼ਲੋ ਨਾਲ OpenAI Codex ਨੂੰ ਕਨੈਕਟ ਕਰੋ।",
       "qwen": "ਮੌਜੂਦਾ OAuth ਫ਼ਲੋ ਨਾਲ Qwen Code ਨੂੰ ਕਨੈਕਟ ਕਰੋ।",
       "github-models": "github.com/settings/tokens ਉੱਤੇ 'models: read' ਸਕੋਪ ਵਾਲਾ GitHub PAT ਬਣਾਓ",
-      "mistral-vibe": "Mistral Vibe CLI ਬ੍ਰਾਊਜ਼ਰ PKCE ਸਾਈਨ-ਇਨ ਰਾਹੀਂ ਕਨੈਕਟ ਕਰੋ, ਆਪਣੇ ਸਥਾਨਕ ~/ ਨੂੰ ਆਯਾਤ ਕਰੋ।vibe/.env ਕੁੰਜੀ, ਜਾਂ Vibe API ਕੁੰਜੀ ਨੂੰ ਪੇਸਟ ਕਰੋ।",
+      "mistral-vibe": "ਬ੍ਰਾਊਜ਼ਰ PKCE ਸਾਈਨ-ਇਨ ਰਾਹੀਂ Mistral Vibe CLI ਕਨੈਕਟ ਕਰੋ, ਆਪਣੀ ਸਥਾਨਕ ~/.vibe/.env ਕੁੰਜੀ ਆਯਾਤ ਕਰੋ, ਜਾਂ Vibe API ਕੁੰਜੀ ਪੇਸਟ ਕਰੋ।",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} ਪ੍ਰਦਾਤਾ-ਮੂਲ ਮਾਡਲ IDs ਸਵੀਕਾਰ ਕਰਦਾ ਹੈ। /models ਤੋਂ ਇੰਪੋਰਟ ਕਰੋ ਜਾਂ ਰੂਟਿੰਗ ਲਈ ਕਸਟਮ IDs ਸ਼ਾਮਲ ਕਰੋ।",
@@ -8406,6 +8454,8 @@
     "modelsDevEnabled": "models.dev ਸਿੰਕ ਸਮਰੱਥ ਕਰੋ",
     "modelsDevEnabledDesc": "ਓਪਨ-ਸੋਰਸ models.dev ਡੇਟਾਬੇਸ ਤੋਂ ਮਾਡਲਾਂ ਦੀਆਂ ਕੀਮਤਾਂ, ਸਮਰੱਥਾਵਾਂ ਅਤੇ ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ ਪ੍ਰਾਪਤ ਕਰੋ",
     "modelsDevInterval": "ਸਿੰਕ ਅੰਤਰਾਲ",
+    "modelsDevSyncResult": "ਸਿੰਕ ਕੀਤੇ {models, number} ਕੀਮਤ ਇੰਦਰਾਜ਼, {capabilities, number} ਸਮਰੱਥਾਵਾਂ",
+    "modelsDevNetworkError": "ਨੈੱਟਵਰਕ ਗੜਬੜ",
     "syncNow": "ਹੁਣੇ ਸਿੰਕ ਕਰੋ",
     "syncing": "ਸਿੰਕ ਹੋ ਰਿਹਾ ਹੈ...",
     "lastSync": "ਆਖਰੀ ਸਿੰਕ",
@@ -10310,17 +10360,10 @@
     "modalityBridgeVideoFrameCount": "ਹਰ ਵੀਡੀਓ ਲਈ ਫ੍ਰੇਮ",
     "modalityBridgeVideoMaxVideos": "ਹਰ ਬੇਨਤੀ ਲਈ ਵੀਡੀਓਜ਼ ਦੀ ਵੱਧ ਤੋਂ ਵੱਧ ਗਿਣਤੀ",
     "modelRoutingDescriptionPlaceholder": "Opus ਮਾਡਲਾਂ ਨੂੰ frontier combo ਵੱਲ ਰੂਟ ਕਰੋ",
-    "cliproxyapiFallbackCodes": "Cliproxyapi ਫਾਲਬੈਕ ਕੋਡ",
-    "cliproxyapiFallbackDescription": "Cliproxyapi ਫਾਲਬੈਕ ਵਰਣਨ",
     "cliproxyapiHealthLabel": "Cliproxyapi ਸਿਹਤ ਲੇਬਲ",
-    "cliproxyapiImportFailed": "Cliproxyapi ਆਯਾਤ ਅਸਫਲ ਰਿਹਾ",
-    "cliproxyapiImportResult": "Cliproxyapi ਆਯਾਤ ਨਤੀਜਾ",
-    "cliproxyapiInvalidUrl": "Cliproxyapi ਅਵੈਧ URL",
-    "cliproxyapiLifecycleNoticeAfter": "Cliproxyapi ਜੀਵਨ-ਚੱਕਰ ਸੂਚਨਾ ਤੋਂ ਬਾਅਦ",
-    "cliproxyapiLifecycleNoticeBefore": "Cliproxyapi ਜੀਵਨ-ਚੱਕਰ ਸੂਚਨਾ ਤੋਂ ਪਹਿਲਾਂ",
-    "cliproxyapiLifecycleNoticeLink": "Cliproxyapi ਜੀਵਨ-ਚੱਕਰ ਸੂਚਨਾ ਲਿੰਕ",
+    "cliproxyapiImportSummary": "ਆਯਾਤ ਕੀਤਾ: {imported}. ਛੱਡਿਆ ਗਿਆ: {skipped}. ਸਕੈਨ ਕੀਤੀਆਂ ਫਾਈਲਾਂ: {scanned}.",
     "cliproxyapiPortLabel": "Cliproxyapi ਪੋਰਟ ਲੇਬਲ",
-    "cliproxyapiStatusLabel": "Cliproxyapi ਸਥਿਤੀ ਲੇਬਲ",
+    "cliproxyapiServicesNotice": "<link>ਏਮਬੈਡਡ ਸੇਵਾਵਾਂ</link> ਪੰਨੇ ਤੋਂ CLIProxyAPI ਸਥਾਪਿਤ ਕਰੋ, ਸ਼ੁਰੂ ਕਰੋ ਅਤੇ ਬੰਦ ਕਰੋ।",
     "cliproxyapiVersionLabel": "Cliproxyapi ਵਰਜਨ ਲੇਬਲ",
     "collection": "ਸੰਗ੍ਰਹਿ",
     "errorPage": {
@@ -11683,6 +11726,7 @@
     "loadingQuotas": "ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ...",
     "showMoreQuotas": "ਹੋਰ {count} ਦਿਖਾਓ",
     "showLessQuotas": "ਘੱਟ ਦਿਖਾਓ",
+    "antigravityModelsAvailable": "ਉਪਲਬਧ ਮਾਡਲ: {count}",
     "hideQuotaRow": "ਇਹ ਕੋਟਾ ਕਤਾਰ ਲੁਕਾਓ",
     "showQuotaRow": "ਇਹ ਕੋਟਾ ਕਤਾਰ ਦਿਖਾਓ",
     "hiddenQuotaRowsLabel": "ਲੁਕਵੇਂ:",
@@ -12697,7 +12741,7 @@
     "privacySection7Title": "7. ਤੁਹਾਡੇ ਅਧਿਕਾਰ",
     "privacySection7TextStart": "ਕਿਉਂਕਿ ਸਾਰਾ ਡਾਟਾ ਸਥਾਨਕ ਤੌਰ 'ਤੇ ਸਟੋਰ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਇਸ ਲਈ ਤੁਹਾਡੇ ਕੋਲ ਪੂਰਾ ਨਿਯੰਤਰਣ ਹੈ। ਤੁਸੀਂ ਕਿਸੇ ਵੀ ਸਮੇਂ",
     "privacySection7TextEnd": "ਡਾਇਰੈਕਟਰੀ ਨੂੰ ਹਟਾ ਕੇ ਜਾਂ ਡੈਸ਼ਬੋਰਡ ਵਿੱਚ ਡਾਟਾਬੇਸ ਬੈਕਅੱਪ ਅਤੇ ਰੀਸਟੋਰ ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਆਪਣਾ ਡਾਟਾ ਮਿਟਾ ਸਕਦੇ ਹੋ।",
-    "privacyRadarStarForget": "ਰਾਡਾਰ ਨੂੰ ਬੰਦ ਕਰਨਾ, ਜਾਂ <code>omniroute ਰਾਡਾਰ ਸਟਾਰ --forget</code> ਚਲਾਉਣਾ, ਤੁਹਾਡੀ ਮਸ਼ੀਨ ਤੋਂ ਉਪਭੋਗਤਾ ਨਾਮ, ਪਾਸ ਅਤੇ GitHub ਪ੍ਰਮਾਣੀਕਰਨ ਨੂੰ ਮਿਟਾ ਦਿੰਦਾ ਹੈ। GitHub 'ਤੇ ਅਧਿਕਾਰ ਨੂੰ ਵੀ ਰੱਦ ਕਰਨ ਲਈ, ਇਸਨੂੰ ਐਪਲੀਕੇਸ਼ਨਾਂ ਦੇ ਅਧੀਨ ਆਪਣੀ GitHub ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਹਟਾਓ।",
+    "privacyRadarStarForget": "ਰਾਡਾਰ ਨੂੰ ਬੰਦ ਕਰਨਾ, ਜਾਂ <code>omniroute radar star --forget</code> ਚਲਾਉਣਾ, ਤੁਹਾਡੀ ਮਸ਼ੀਨ ਤੋਂ ਉਪਭੋਗਤਾ ਨਾਮ, ਪਾਸ ਅਤੇ GitHub ਪ੍ਰਮਾਣੀਕਰਨ ਨੂੰ ਮਿਟਾ ਦਿੰਦਾ ਹੈ। GitHub 'ਤੇ ਅਧਿਕਾਰ ਨੂੰ ਵੀ ਰੱਦ ਕਰਨ ਲਈ, ਇਸਨੂੰ ਐਪਲੀਕੇਸ਼ਨਾਂ ਦੇ ਅਧੀਨ ਆਪਣੀ GitHub ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਹਟਾਓ।",
     "termsSection1Title": "1. ਸੰਖੇਪ ਜਾਣਕਾਰੀ",
     "termsSection1Text": "OmniRoute ਇੱਕ ਲੋਕਲ-ਫਰਸਟ AI API ਪ੍ਰੌਕਸੀ ਰਾਊਟਰ ਹੈ, ਜੋ ਪੂਰੀ ਤਰ੍ਹਾਂ ਤੁਹਾਡੀ ਮਸ਼ੀਨ ਉੱਤੇ ਕੰਮ ਕਰਦਾ ਹੈ। ਇਹ ਲੋਡ ਬੈਲੈਂਸਿੰਗ, ਫੇਲਓਵਰ ਅਤੇ ਵਰਤੋਂ ਟ੍ਰੈਕਿੰਗ ਨਾਲ ਬੇਨਤੀਆਂ ਨੂੰ ਕਈ AI ਪ੍ਰਦਾਤਾਵਾਂ ਵੱਲ ਰੂਟ ਕਰਦਾ ਹੈ।",
     "termsSection2Title": "2. ਵਰਤੋਂਕਾਰ ਦੀਆਂ ਜ਼ਿੰਮੇਵਾਰੀਆਂ",
@@ -14466,7 +14510,7 @@
     "onboardingTabClaudeCode": "ਕਲਾਉਡ ਕੋਡ",
     "onboardingTabShell": "ਸ਼ੈੱਲ",
     "onboardingTabDesktop": "ਕਲਾਉਡ ਡੈਸਕਟਾਪ",
-    "onboardingSettingsHelp": "ਇਸ env ਬਲਾਕ ਨੂੰ ~/ ਵਿੱਚ ਸ਼ਾਮਲ ਕਰੋ.claude/settings.json, ਫਿਰ ਕਲਾਉਡ ਕੋਡ ਨੂੰ ਮੁੜ ਚਾਲੂ ਕਰੋ।",
+    "onboardingSettingsHelp": "ਇਸ env ਬਲਾਕ ਨੂੰ ~/.claude/settings.json ਵਿੱਚ ਸ਼ਾਮਲ ਕਰੋ, ਫਿਰ Claude Code ਨੂੰ ਮੁੜ ਚਾਲੂ ਕਰੋ।",
     "onboardingSettingsBlockLabel": "ਕਲਾਉਡ ਕੋਡ ਸੈਟਿੰਗਜ਼",
     "onboardingShellHelp": "bash ਜਾਂ zsh ਲਈ. ਕਲਾਉਡ ਕੋਡ ਸ਼ੁਰੂ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਇਹਨਾਂ ਲਾਈਨਾਂ ਨੂੰ ਚਲਾਓ, ਜਾਂ ਉਹਨਾਂ ਨੂੰ ਇੱਕ ਫਾਈਲ ਵਿੱਚ ਸੁਰੱਖਿਅਤ ਕਰੋ ਅਤੇ ਇਸਨੂੰ ਸਰੋਤ ਨਾਲ ਲੋਡ ਕਰੋ।",
     "onboardingProfilePublic": "ਜਨਤਕ ਸੰਬੋਧਨ",

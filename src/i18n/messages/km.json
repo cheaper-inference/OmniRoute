@@ -2472,6 +2472,45 @@
     "modelStatusError": "កំហុស",
     "comboHealth": "ស្ថានភាព Combo",
     "comboHealthDescription": "កូតាកម្រិត Combo ការចែកចាយការប្រើប្រាស់ និងរង្វាស់ប្រសិទ្ធភាព",
+    "cacheHealth": "ឃ្លាំងសម្ងាត់សុខភាព",
+    "cacheHealthTitle": "ជំរុញសុខភាពឃ្លាំងសម្ងាត់",
+    "cacheHealthIntro": "រង្វិលជុំក្តៅសរសេរបុព្វបទម្តងហើយបន្ទាប់មកបង់តែដីសណ្ត។ នៅពេលដែលការហៅទូរសព្ទពីរបីលើកភាគច្រើននៃការសរសេរ បុព្វបទកំពុងត្រូវបានបង្កើតឡើងវិញ — ជាធម្មតា ដោយសារអតិថិជនសរសេរប្រវត្តិរបស់វាឡើងវិញ ឬជំនួសរវាងទម្រង់សំណើពីរ។",
+    "cacheHealthLoadError": "មិនអាចផ្ទុកការសង្ខេបឃ្លាំងសម្ងាត់ភ្លាមៗទេ។",
+    "cacheHealthEmpty": "គ្មានការហៅទូរសព្ទជាមួយគណនីឃ្លាំងសម្ងាត់នៅក្នុងបង្អួចនេះទេ។",
+    "cacheHealthVerdict": {
+      "healthy": "មានសុខភាពល្អ",
+      "degraded": "ថោកទាប",
+      "thrash": "ជះ",
+      "no-data": "គ្មានទិន្នន័យ"
+    },
+    "cacheHealthRatio": "សរសេរ / អាន",
+    "cacheHealthRatioHint": "ខាងក្រោម 0.20 គឺជារង្វិលជុំក្តៅ",
+    "cacheHealthRead": "ថូខឹនបានអាន",
+    "cacheHealthWrite": "និមិត្តសញ្ញាត្រូវបានសរសេរ",
+    "cacheHealthCalls": "ការហៅទូរស័ព្ទ",
+    "cacheHealthTruncated": "ថ្មីបំផុតត្រឹមតែ 5000 ប៉ុណ្ណោះ។",
+    "cacheHealthWarmCold": "{warm} ក្តៅ · {cold} ត្រជាក់",
+    "cacheHealthWriteTiers": "បានរាយការណ៍អំពីកម្រិតនៃការសរសេរឃ្លាំងសម្ងាត់",
+    "cacheHealthWrite5m": "5m cache-write tokens",
+    "cacheHealthWrite1h": "1h cache-write tokens",
+    "cacheHealthWriteUnknown": "សញ្ញាសម្ងាត់កម្រិតមិនស្គាល់",
+    "cacheHealthWriteEstimate": "ការប៉ាន់ស្មានសរសេរសមមូល API (កម្រិតដែលគេស្គាល់)",
+    "cacheHealthPriceUnknown": "មិនអាចប្រើបាន",
+    "cacheHealthWriteEstimateHint": "ការប៉ាន់ប្រមាណតម្លៃសម្រាប់ការរាយការណ៍, ថ្នាក់តម្លៃតែប៉ុណ្ណោះ; មិនចំណាយសាច់ប្រាក់ ឬកូតាជាវ។ ថ្នាក់ដែលមិនស្គាល់មិនដែលត្រូវបានសន្និដ្ឋានពីសំណើ TTL ទេ។ តម្លៃត្រូវបានចាប់យកនៅពេលការហៅចូល។",
+    "cacheHealthWriteUnpriced": "និមិត្តសញ្ញាសរសេរដែលមិនមានតម្លៃ",
+    "cacheHealthWriteUnreported": "ការហៅទូរស័ព្ទដោយគ្មានការសរសេរសរុប",
+    "cacheHealthWriteInvalid": "ការហៅតាមលំដាប់មិនត្រឹមត្រូវ ឬមានជម្លោះ",
+    "cacheHealthConcentration": "កន្លែងដែលការសរសេរត្រូវបានប្រមូលផ្តុំ",
+    "cacheHealthThreshold": "លើសពីខាងលើ",
+    "cacheHealthTokens": "សញ្ញាសម្ងាត់",
+    "cacheHealthOfCalls": "នៃការហៅទូរស័ព្ទ",
+    "cacheHealthOfWrites": "នៃនិមិត្តសញ្ញាសរសេរទាំងអស់។",
+    "cacheHealthCallsLower": "ការហៅទូរស័ព្ទ",
+    "cacheHealthByModel": "តាមគំរូ (សមាមាត្រអាក្រក់បំផុតដំបូង)",
+    "cacheHealthModel": "គំរូ",
+    "cacheHealthReadColumn": "អាន",
+    "cacheHealthWriteColumn": "សរសេរ",
+    "cacheHealthHeavy": "ធ្ងន់",
     "compressionAnalyticsTitle": "ការវិភាគការបង្ហាប់",
     "contextTokenBreakdown": {
       "contextTokenBreakdownTitle": "ការបំបែកនិមិត្តសញ្ញាបរិបទ",
@@ -3465,7 +3504,7 @@
     "ompRolesWillUpdate": "តួនាទី{count} នឹងធ្វើបច្ចុប្បន្នភាព",
     "ompNoModels": "មិនមានម៉ូដែល OmniRoute សកម្មដើម្បីជ្រើសរើសទេ។ ភ្ជាប់អ្នកផ្តល់សេវាជាមុនសិន។",
     "ompNotInstalled": "Oh My Pi config រកមិនឃើញនៅ {path} ទេ។",
-    "ompSaveDescription": "សរសេរអ្នកផ្តល់សេវា omniroute ទៅ ~/ ។omp/agent/models.yml ហើយមានតែតម្លៃ modelRoles ដែលគ្រប់គ្រងដោយ OmniRoute ក្នុង ~/ ។omp/agent/config.yml (ការបម្រុងទុកដែលបានបោះត្រាពេលវេលាត្រូវបានរក្សាទុក ឯកសារដែលមិនអាចប្រៀបធៀបបានមិនត្រូវបានសរសេរជាន់ពីលើទេ) ។ តួនាទីដែលចង្អុលទៅអ្នកផ្តល់សេវាផ្សេងទៀតត្រូវបានទុកចោល។ .omp/config.yml ផ្ទាល់ខ្លួនរបស់គម្រោងនៅតែបដិសេធវត្ថុទាំងនេះនៅខាងក្នុងគម្រោងនោះ។",
+    "ompSaveDescription": "សរសេរអ្នកផ្តល់សេវា omniroute ទៅ ~/.omp/agent/models.yml ហើយសរសេរតែតម្លៃ modelRoles ដែលគ្រប់គ្រងដោយ OmniRoute ក្នុង ~/.omp/agent/config.yml ប៉ុណ្ណោះ (ការបម្រុងទុកដែលបានបោះត្រាពេលវេលាត្រូវបានរក្សាទុក ឯកសារដែលមិនអាចញែកបានមិនត្រូវបានសរសេរជាន់ពីលើទេ) ។ តួនាទីដែលចង្អុលទៅអ្នកផ្តល់សេវាផ្សេងទៀតត្រូវបានទុកដដែល។ .omp/config.yml ផ្ទាល់ខ្លួនរបស់គម្រោងនៅតែជំនួសតម្លៃទាំងនេះនៅខាងក្នុងគម្រោងនោះ។",
     "title": "ឧបករណ៍ CLI",
     "classifierCompatTitle": "ភាពឆបគ្នាជាមួយឧបករណ៍ចាត់ថ្នាក់ការអនុញ្ញាតដោយស្វ័យប្រវត្តិ",
     "classifierCompatDescription": "រំលងឧបករណ៍ចាត់ថ្នាក់សុវត្ថិភាព <code>--permission-mode auto</code> របស់ Claude Code ដោយប្រើការឆ្លើយតបអនុញ្ញាតសិប្បនិម្មិត ដើម្បីកុំឱ្យផ្លូវបម្រុងបរាជ័យដោយបិទការចូលប្រើ។ ត្រូវបានបិទតាមលំនាំដើម។",
@@ -3733,7 +3772,7 @@
       "agent-deck": "ប្រព័ន្ធសម្របសម្រួលភ្នាក់ងារច្រើន Agent Deck",
       "5dive": "5dive — ក្រុមភ្នាក់ងារសរសេរកូដដែលបង្ហោះដោយខ្លួនឯង; កម្រងព័ត៌មានផ្ទៀងផ្ទាត់មួយតភ្ជាប់ពួកវាទាំងអស់ទៅ OmniRoute",
       "whycodes": "ភ្នាក់ងារ CLI ស្វយ័ត WhyCodes ជាមួយ base URL ដែលត្រូវគ្នានឹង OpenAI",
-      "mistral-vibe": "Mistral Vibe CLI & vibe-acp coding agent — ផ្ទាល់ខ្លួនតាមរយៈ ~/ ។vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp ភ្នាក់ងារសរសេរកូដ — អ្នកផ្តល់សេវាផ្ទាល់ខ្លួនតាមរយៈ ~/.vibe/config.toml",
       "zed": "កម្មវិធីកែកូដ Zed — ភ្នាក់ងារភ្ជាប់មកជាមួយ តាមរយៈអ្នកផ្តល់សេវាដែលត្រូវគ្នានឹង OpenAI"
     },
     "guides": {
@@ -3799,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "ដំឡើង OpenCode",
-            "desc": "ដំឡើងតាមរយៈ npm: npm ដំឡើង -g @opencode/cli@latest"
+            "desc": "ដំឡើងតាមរយៈ npm: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "សោ API"
@@ -3832,7 +3871,7 @@
           },
           "3": {
             "title": "កំណត់រចនាសម្ព័ន្ធ OmniRoute",
-            "desc": "ដំណើរការ៖ omniroute setup-omp — សរសេរអ្នកផ្តល់សេវា omniroute ចូលទៅក្នុង ~/ ។omp/agent/models.yml និងតួនាទីគំរូចូលទៅក្នុង ~/ ។omp/agent/config.yml."
+            "desc": "ដំណើរការ៖ omniroute setup-omp — សរសេរអ្នកផ្តល់សេវា omniroute ចូលទៅក្នុង ~/.omp/agent/models.yml និងតួនាទីគំរូចូលទៅក្នុង ~/.omp/agent/config.yml។"
           },
           "4": {
             "title": "ជ្រើសរើសម៉ូដែល"
@@ -3846,8 +3885,8 @@
           }
         },
         "notes": {
-          "0": "Oh My Pi អានអ្នកផ្តល់សេវាដែលត្រូវគ្នានឹង OpenAI ផ្ទាល់ខ្លួនពី ~/ ។omp/agent/models.yml. OmniRoute បន្ថែមខ្លួនវាជាអ្នកផ្តល់សេវាដែលមានម៉ូដែល — រកឃើញដោយស្វ័យប្រវត្តិលេចឡើងដោយស្វ័យប្រវត្តិនៅក្នុងម៉ឺនុយ / គំរូរបស់ omp ។",
-          "1": "កំណត់រចនាសម្ព័ន្ធផ្លូវ៖ ~/ ។omp/agent/models.yml (អ្នកផ្តល់សេវា) និង ~/ ។omp/agent/config.yml (តួនាទីគំរូ) ។",
+          "0": "Oh My Pi អានអ្នកផ្តល់សេវាផ្ទាល់ខ្លួនដែលត្រូវគ្នានឹង OpenAI ពី ~/.omp/agent/models.yml។ OmniRoute បន្ថែមខ្លួនវាជាអ្នកផ្តល់សេវាដែលមានការរកឃើញដោយស្វ័យប្រវត្តិ — ម៉ូដែលលេចឡើងដោយស្វ័យប្រវត្តិនៅក្នុងម៉ឺនុយ /model របស់ omp ។",
+          "1": "ផ្លូវកំណត់រចនាសម្ព័ន្ធ៖ ~/.omp/agent/models.yml (អ្នកផ្តល់សេវា) និង ~/.omp/agent/config.yml (តួនាទីគំរូ) ។",
           "2": "omp's /model picker mirrors OmniRoute's /v1/models one-to-one (combos and image/free-tier catalogs include)។ បង្រួមវាដោយប្រើ `omp models find PATTERN` ឬ pin តួនាទីជាមួយ `omniroute setup-omp --role ROLE=MODEL_ID`។"
         }
       },
@@ -3876,7 +3915,7 @@
         "steps": {
           "1": {
             "title": "ដំឡើង Crush",
-            "desc": "ញ៉ាំដំឡើង charmbracelet/tap/crush ឬ npm ដំឡើង -g @charmland/crush"
+            "desc": "brew install charmbracelet/tap/crush ឬ npm install -g @charmland/crush"
           },
           "2": {
             "title": "API គន្លឹះ",
@@ -3888,7 +3927,7 @@
           },
           "4": {
             "title": "សរសេរអ្នកផ្តល់សេវា",
-            "desc": "ដំណើរការ omniroute setup-crush ។ វាបន្ថែមអ្នកផ្តល់សេវា openai-compat ដែលមានឈ្មោះថា omniroute ទៅ ~/ ។config/crush/crush.json និងរក្សាឯកសារដែលនៅសល់។ បន្ទាប់មកចាប់ផ្តើម crush ហើយជ្រើសរើសម៉ូដែល OmniRoute ។"
+            "desc": "ដំណើរការ omniroute setup-crush។ វាបន្ថែមអ្នកផ្តល់សេវា openai-compat ដែលមានឈ្មោះ omniroute ទៅក្នុង ~/.config/crush/crush.json ហើយរក្សាផ្នែកដែលនៅសល់នៃឯកសារ។ បន្ទាប់មក បើក crush ហើយជ្រើសរើសម៉ូដែល OmniRoute មួយ។"
           }
         },
         "notes": {
@@ -4824,6 +4863,14 @@
     "emailVisibilityStateOn": "បើក",
     "emailVisibilityStateOff": "បិទ",
     "reorderHandle": "អូសដើម្បីរៀបលំដាប់ឡើងវិញ",
+    "reorderAll": "រៀបចំឡើងវិញទាំងអស់។",
+    "finishReorder": "រៀបចំឡើងវិញរួចរាល់ហើយ។",
+    "reorderAllDescription": "កំពុងរៀបចំបន្សំ {count} ឡើងវិញ។ ចំណុចទាញអូសត្រូវបានបើក។",
+    "paginationSummary": "បង្ហាញ {start}-{end} នៃ {total, plural, one {# បន្សំ} other {# បន្សំ}}",
+    "paginationLabel": "ទំព័របន្សំ",
+    "previousPage": "ទំព័របន្សំមុន។",
+    "nextPage": "ទំព័របន្សំបន្ទាប់",
+    "paginationPage": "ទំព័រ {page} នៃ {totalPages}",
     "failedReorder": "មិនអាចរៀបលំដាប់ម៉ូដែលឡើងវិញបានទេ",
     "builderFlowTitle": "លំហូរនៃការបង្កើត Combo",
     "builderStage": {
@@ -7574,6 +7621,7 @@
     "supportedEndpointDecisions": "ការសម្រេចចិត្ត",
     "supportedEndpointEmbeddings": "វ៉ិចទ័រតំណាង",
     "supportedEndpointImages": "រូបភាព",
+    "supportedEndpointMusic": "តន្ត្រី",
     "supportedEndpointsLabel": "ចំណុចបញ្ចប់ដែលគាំទ្រ",
     "endpointCapabilitiesEdit": "កែសម្រួល endpoint ម៉ូដែល",
     "endpointCapabilitiesReset": "កំណត់ឡើងវិញទៅតម្លៃដែលបានរកឃើញ",
@@ -7595,7 +7643,7 @@
     "toggleOnShort": "បើក",
     "tokenExpiredBadge": "ផ្លាកសញ្ញាថូខឹនផុតកំណត់",
     "tokenExpiredTitle": "ចំណងជើងថូខឹនផុតកំណត់",
-    "tokenExpiresSoonTitle": "ចំណងជើងថូខឹនជិតផុតកំណត់",
+    "tokenExpiresInMinutesTitle": "និមិត្តសញ្ញាផុតកំណត់នៅក្នុង {minutes, plural, one {# នាទី} other {# នាទី}}។",
     "tokenShort": "ថូខឹន (ខ្លី)",
     "totalKeysRotating": "{count, plural, one {សោ 1 កំពុងប្ដូរវេន} other {សោ # កំពុងប្ដូរវេន}}",
     "unhideModel": "បង្ហាញម៉ូដែលឡើងវិញ",
@@ -7972,7 +8020,7 @@
       "codex": "ភ្ជាប់ OpenAI Codex ដោយប្រើលំហូរ OAuth ដែលមានស្រាប់។",
       "qwen": "ភ្ជាប់ Qwen Code ដោយប្រើលំហូរ OAuth ដែលមានស្រាប់។",
       "github-models": "បង្កើត GitHub PAT ដែលមាន scope 'models: read' នៅ github.com/settings/tokens",
-      "mistral-vibe": "ភ្ជាប់ Mistral Vibe CLI តាមរយៈកម្មវិធីរុករក PKCE ចូល នាំចូល ~ មូលដ្ឋានរបស់អ្នក / ។vibe/.env key ឬបិទភ្ជាប់ Vibe API key។",
+      "mistral-vibe": "ភ្ជាប់ Mistral Vibe CLI តាមរយៈការចូល PKCE ក្នុងកម្មវិធីរុករក នាំចូលសោ ~/.vibe/.env ក្នុងម៉ាស៊ីនរបស់អ្នក ឬបិទភ្ជាប់សោ Vibe API។",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} ទទួលយក ID ម៉ូដែលដើមរបស់ provider។ នាំចូលពី /models ឬបន្ថែម ID ផ្ទាល់ខ្លួនសម្រាប់ការកំណត់ផ្លូវ។",
@@ -8406,6 +8454,8 @@
     "modelsDevEnabled": "បើកប្រើការធ្វើសមកាលកម្ម models.dev",
     "modelsDevEnabledDesc": "ទាញយកតម្លៃ សមត្ថភាព និងលក្ខណៈបច្ចេកទេសរបស់ម៉ូដែលពីមូលដ្ឋានទិន្នន័យប្រភពបើកចំហ models.dev",
     "modelsDevInterval": "ចន្លោះពេលធ្វើសមកាលកម្ម",
+    "modelsDevSyncResult": "ធ្វើសមកាលកម្មធាតុតម្លៃ {models, number} សមត្ថភាព {capabilities, number}",
+    "modelsDevNetworkError": "កំហុសបណ្តាញ",
     "syncNow": "ធ្វើសមកាលកម្មឥឡូវនេះ",
     "syncing": "កំពុងធ្វើសមកាលកម្ម...",
     "lastSync": "ការធ្វើសមកាលកម្មចុងក្រោយ",
@@ -10310,17 +10360,10 @@
     "modalityBridgeVideoFrameCount": "ចំនួនស៊ុមក្នុងមួយវីដេអូ",
     "modalityBridgeVideoMaxVideos": "ចំនួនវីដេអូអតិបរមាក្នុងមួយសំណើ",
     "modelRoutingDescriptionPlaceholder": "បញ្ជូនម៉ូដែល Opus ទៅកាន់បន្សំ frontier",
-    "cliproxyapiFallbackCodes": "កូដជម្រើសបម្រុងរបស់ Cliproxyapi",
-    "cliproxyapiFallbackDescription": "ការពិពណ៌នាអំពីជម្រើសបម្រុងរបស់ Cliproxyapi",
     "cliproxyapiHealthLabel": "ស្លាកស្ថានភាពសុខភាពរបស់ Cliproxyapi",
-    "cliproxyapiImportFailed": "ការនាំចូល Cliproxyapi បានបរាជ័យ",
-    "cliproxyapiImportResult": "លទ្ធផលនៃការនាំចូល Cliproxyapi",
-    "cliproxyapiInvalidUrl": "URL របស់ Cliproxyapi មិនត្រឹមត្រូវ",
-    "cliproxyapiLifecycleNoticeAfter": "សេចក្តីជូនដំណឹងអំពីវដ្តជីវិត Cliproxyapi ក្រោយ",
-    "cliproxyapiLifecycleNoticeBefore": "សេចក្តីជូនដំណឹងអំពីវដ្តជីវិត Cliproxyapi មុន",
-    "cliproxyapiLifecycleNoticeLink": "តំណសេចក្តីជូនដំណឹងអំពីវដ្តជីវិត Cliproxyapi",
+    "cliproxyapiImportSummary": "នាំចូល៖ {imported}។ រំលង៖ {skipped}។ ឯកសារដែលបានស្កេន៖ {scanned}.",
     "cliproxyapiPortLabel": "ស្លាកច្រក Cliproxyapi",
-    "cliproxyapiStatusLabel": "ស្លាកស្ថានភាព Cliproxyapi",
+    "cliproxyapiServicesNotice": "ដំឡើង ចាប់ផ្តើម និងបញ្ឈប់ CLIProxyAPI ពីទំព័រ <link>សេវាកម្មបង្កប់</link> ។",
     "cliproxyapiVersionLabel": "ស្លាកកំណែ Cliproxyapi",
     "collection": "បណ្តុំ",
     "errorPage": {
@@ -11683,6 +11726,7 @@
     "loadingQuotas": "កំពុងផ្ទុក...",
     "showMoreQuotas": "បង្ហាញ {count} បន្ថែមទៀត",
     "showLessQuotas": "បង្ហាញតិចជាងនេះ",
+    "antigravityModelsAvailable": "ម៉ូដែលដែលអាចប្រើបាន: {count}",
     "hideQuotaRow": "លាក់ជួរកូតានេះ",
     "showQuotaRow": "បង្ហាញជួរកូតានេះ",
     "hiddenQuotaRowsLabel": "បានលាក់៖",
@@ -12697,7 +12741,7 @@
     "privacySection7Title": "7. សិទ្ធិរបស់អ្នក",
     "privacySection7TextStart": "ដោយសារទិន្នន័យទាំងអស់ត្រូវបានរក្សាទុកក្នុងមូលដ្ឋាន អ្នកមានការគ្រប់គ្រងពេញលេញ។ អ្នកអាចលុបទិន្នន័យរបស់អ្នកបានគ្រប់ពេលដោយលុបថតឯកសារ",
     "privacySection7TextEnd": "ឬប្រើមុខងារបម្រុងទុក និងស្ដារមូលដ្ឋានទិន្នន័យនៅក្នុងផ្ទាំងគ្រប់គ្រង។",
-    "privacyRadarStarForget": "ការបិទរ៉ាដា ឬដំណើរការ <code>ផ្កាយរ៉ាដា omniroute --forget</code> លុបឈ្មោះអ្នកប្រើប្រាស់ លិខិតឆ្លងដែន និងការអនុញ្ញាត GitHub ពីម៉ាស៊ីនរបស់អ្នក។ ដើម្បីលុបចោលការអនុញ្ញាតនៅលើ GitHub ផងដែរ សូមលុបវាចេញនៅក្នុងការកំណត់ GitHub របស់អ្នកនៅក្រោមកម្មវិធី។",
+    "privacyRadarStarForget": "ការបិទរ៉ាដា ឬដំណើរការ <code>omniroute radar star --forget</code> លុបឈ្មោះអ្នកប្រើប្រាស់ លិខិតឆ្លងដែន និងការអនុញ្ញាត GitHub ពីម៉ាស៊ីនរបស់អ្នក។ ដើម្បីលុបចោលការអនុញ្ញាតនៅលើ GitHub ផងដែរ សូមលុបវាចេញនៅក្នុងការកំណត់ GitHub របស់អ្នកនៅក្រោមកម្មវិធី។",
     "termsSection1Title": "1. ទិដ្ឋភាពទូទៅ",
     "termsSection1Text": "OmniRoute គឺជារ៉ោតទ័រប្រូកស៊ី AI API ដែលផ្តោតលើការដំណើរការក្នុងមូលដ្ឋានជាចម្បង និងដំណើរការទាំងស្រុងនៅលើម៉ាស៊ីនរបស់អ្នក។ វាបញ្ជូនសំណើទៅអ្នកផ្តល់សេវា AI ជាច្រើន ដោយមានមុខងារធ្វើតុល្យភាពបន្ទុក ប្ដូរទៅប្រព័ន្ធបម្រុងពេលមានបញ្ហា និងតាមដានការប្រើប្រាស់។",
     "termsSection2Title": "2. ទំនួលខុសត្រូវរបស់អ្នកប្រើប្រាស់",
@@ -14466,7 +14510,7 @@
     "onboardingTabClaudeCode": "កូដក្លូដ",
     "onboardingTabShell": "សែល",
     "onboardingTabDesktop": "Claude Desktop",
-    "onboardingSettingsHelp": "បន្ថែមប្លុក env នេះទៅ ~/ ។claude/settings.json បន្ទាប់មកចាប់ផ្តើម Claude Code ឡើងវិញ។",
+    "onboardingSettingsHelp": "បន្ថែមប្លុក env នេះទៅ ~/.claude/settings.json បន្ទាប់មកចាប់ផ្តើម Claude Code ឡើងវិញ។",
     "onboardingSettingsBlockLabel": "ការកំណត់កូដ Claude",
     "onboardingShellHelp": "សម្រាប់ bash ឬ zsh ។ ដំណើរការបន្ទាត់ទាំងនេះមុនពេលអ្នកចាប់ផ្តើម Claude Code ឬរក្សាទុកពួកវាក្នុងឯកសារ ហើយផ្ទុកវាជាមួយប្រភព។",
     "onboardingProfilePublic": "អាសយដ្ឋានសាធារណៈ",

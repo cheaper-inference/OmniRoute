@@ -99,6 +99,8 @@ Search Tools Studio는 `/dashboard/search-tools`를 기본 검색 플레이그�
 
 ## 공급자 카탈로그
 
+<a id="deepseek-search-and-fetch"></a>
+
 ### DeepSeek 검색 및 가져오기
 
 그만큼**DeepSeek 검색** 카드는 다음에 속합니다** 검색 공급자** 검색 및 가져오기 기능을 모두 갖춘 `/dashboard/providers` 에서. 이는 DeepSeek 채팅 모델과 독립적으로 독립형 DeepSeek 도구 APIs 를 사용합니다. DeepSeek API 키를 `deepseek-search` 에 추가하거나 검색 및 가져오기 경로가 활성 `deepseek` 채팅 연결을 재사용하도록 하세요. 해당 대체에는 API 키 연결 제한이 계속 적용됩니다.
