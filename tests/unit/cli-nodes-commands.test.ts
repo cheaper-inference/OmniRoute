@@ -51,7 +51,7 @@ test("nodes add with --base-url correctly parses and sends baseUrl in body", asy
     capturedUrl.endsWith("/api/provider-nodes"),
     `expected /api/provider-nodes, got ${capturedUrl}`
   );
-  assert.equal(capturedBody?.provider, "ollama-local");
+  assert.equal(capturedBody?.prefix, "ollama-local");
   assert.equal(capturedBody?.baseUrl, "http://127.0.0.1:11434");
 });
 
@@ -138,7 +138,7 @@ test("nodes update with --base-url correctly parses and sends baseUrl in body wi
     if (opts?.body) {
       capturedBody = typeof opts.body === "string" ? JSON.parse(opts.body) : opts.body;
     }
-    return Promise.resolve(makeResp({ id: "node-1", baseUrl: "http://127.0.0.1:11435" }));
+    return Promise.resolve(makeResp({ nodes: [{ id: "node-1", name: "Node", prefix: "node" }] }));
   }) as any;
 
   try {
