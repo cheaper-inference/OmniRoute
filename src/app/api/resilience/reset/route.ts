@@ -15,6 +15,34 @@ const resetSchema = z
     path: ["provider"],
   });
 
+type ResetScope = z.infer<typeof resetSchema>;
+
+async function breakersInScope({ provider, connectionId, model }: ResetScope) {
+  const { getAllCircuitBreakerStatuses } = await import("@/shared/utils/circuitBreaker");
+  const names = getAllCircuitBreakerStatuses().map(({ name }) => name);
+  if (!provider) return names;
+  if (model) return [];
+  const { connectionCircuitBreakerName } =
+    await import("@omniroute/open-sse/services/connectionCircuitBreaker.ts");
+  if (connectionId) {
+    return names.filter((name) => name === connectionCircuitBreakerName(provider, connectionId));
+  }
+  const prefix = connectionCircuitBreakerName(provider, "");
+  return names.filter((name) => name === resolveProviderId(provider) || name.startsWith(prefix));
+}
+
+async function clearLockouts({ provider, connectionId, model }: ResetScope) {
+  const { clearAllModelLockouts, clearModelLock, getAllModelLockouts } =
+    await import("@omniroute/open-sse/services/accountFallback.ts");
+  if (!provider) return clearAllModelLockouts();
+  for (const lock of getAllModelLockouts()) {
+    if (lock.provider !== resolveProviderId(provider)) continue;
+    if (connectionId && lock.connectionId !== connectionId) continue;
+    // finds the lock of the model's quota family too
+    clearModelLock(lock.provider, lock.connectionId, model ?? lock.model);
+  }
+}
+
 /**
  * POST /api/resilience/reset — Reset provider circuit breakers and model lockouts.
  *
@@ -39,27 +67,12 @@ export async function POST(request: Request) {
   if (isValidationFailure(validation)) {
     return NextResponse.json({ error: validation.error }, { status: 400 });
   }
-  const { provider, connectionId, model } = validation.data;
 
   try {
-    const { getAllCircuitBreakerStatuses, getCircuitBreaker } =
-      await import("@/shared/utils/circuitBreaker");
-    const { connectionCircuitBreakerName } =
-      await import("@omniroute/open-sse/services/connectionCircuitBreaker.ts");
-
-    const inScope = (name: string) => {
-      if (!provider) return true;
-      if (model) return false;
-      if (connectionId) return name === connectionCircuitBreakerName(provider, connectionId);
-      return (
-        name === resolveProviderId(provider) ||
-        name.startsWith(connectionCircuitBreakerName(provider, ""))
-      );
-    };
-    const statuses = getAllCircuitBreakerStatuses().filter(({ name }) => inScope(name));
+    const { getCircuitBreaker } = await import("@/shared/utils/circuitBreaker");
     let resetCount = 0;
 
-    for (const { name } of statuses) {
+    for (const name of await breakersInScope(validation.data)) {
       const breaker = getCircuitBreaker(name);
       breaker.reset();
       resetCount++;
@@ -67,19 +80,8 @@ export async function POST(request: Request) {
 
     // Also clear in-memory model lockouts (per-model quota cooldowns), then replace the
     // stored snapshot so a restart cannot restore the lockouts that were just cleared.
-    const { clearAllModelLockouts, clearModelLock, getAllModelLockouts } =
-      await import("@omniroute/open-sse/services/accountFallback.ts");
     const { saveModelLockoutSnapshotToDb } = await import("@/sse/services/modelLockoutPersistence");
-    if (provider) {
-      for (const lock of getAllModelLockouts()) {
-        if (lock.provider !== resolveProviderId(provider)) continue;
-        if (connectionId && lock.connectionId !== connectionId) continue;
-        // finds the lock of the model's quota family too
-        clearModelLock(lock.provider, lock.connectionId, model ?? lock.model);
-      }
-    } else {
-      clearAllModelLockouts();
-    }
+    await clearLockouts(validation.data);
     saveModelLockoutSnapshotToDb();
 
     return NextResponse.json({
