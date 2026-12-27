@@ -1,5 +1,7 @@
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
+import { getBaseUrl, isLocalServer } from "../api.mjs";
+import { parseTimeoutMs } from "../utils/positiveInteger.mjs";
 
 /**
  * `omniroute login antigravity` — local OAuth helper for remote installs.
@@ -87,18 +89,11 @@ function defaultStartServer(preferredPort) {
 }
 
 /**
- * Is this context pointing at another machine? Loopback (and an unresolvable value)
+ * Is this context pointing at another server? This machine's own (and an unresolvable value)
  * counts as local, so we never auto-push somewhere we cannot reason about.
  */
 export function isRemoteBaseUrl(baseUrl) {
-  if (!baseUrl) return false;
-  try {
-    const { hostname } = new URL(baseUrl);
-    const host = hostname.replace(/^\[|\]$/g, ""); // strip IPv6 brackets
-    return host !== "localhost" && host !== "127.0.0.1" && host !== "::1";
-  } catch {
-    return false;
-  }
+  return URL.canParse(baseUrl) && !isLocalServer({ baseUrl });
 }
 
 /**
@@ -125,10 +120,9 @@ export async function pushCredentialBlob(provider, blob, deps = {}) {
   }
 }
 
-/** Read the active CLI context (baseUrl + scoped token) written by `omniroute connect`. */
-async function defaultResolveContext(overrideName) {
-  const { resolveActiveContext } = await import("../contexts.mjs");
-  return resolveActiveContext(overrideName);
+/** The server that apiFetch() sends the credential to. */
+function defaultResolveContext() {
+  return { baseUrl: getBaseUrl() };
 }
 
 /** Lazy-load the antigravity provider + blob codec (TS source via tsx). */
@@ -169,6 +163,9 @@ export async function runAntigravityLogin(opts = {}, deps = {}) {
   const makeState = deps.makeState ?? randomUUID;
   const print = deps.print ?? ((s) => process.stdout.write(s));
   const log = deps.log ?? ((s) => process.stderr.write(s));
+  // Before the browser: a context that does not exist stops the login here.
+  const resolveContext = deps.resolveContext ?? defaultResolveContext;
+  const context = opts.push === false ? null : await resolveContext();
   const { encodeCredentialBlob } = await loadDeps();
 
   const server = await startServer(opts.port);
@@ -213,16 +210,8 @@ export async function runAntigravityLogin(opts = {}, deps = {}) {
 
   // Push when the operator explicitly asked, or when the active context already points
   // at another machine — that is exactly the situation this helper was built for.
-  const resolveContext = deps.resolveContext ?? defaultResolveContext;
   const push = deps.push ?? pushCredentialBlob;
-  let context = null;
-  try {
-    context = await resolveContext(opts.context);
-  } catch {
-    // No usable context store — fall through to printing.
-  }
-  const wantsPush =
-    opts.push === true || (opts.push !== false && isRemoteBaseUrl(context?.baseUrl));
+  const wantsPush = opts.push === true || isRemoteBaseUrl(context?.baseUrl);
 
   if (wantsPush) {
     log(`\nSending the credential to ${context?.baseUrl || "the active context"}...\n`);
@@ -260,7 +249,6 @@ async function runLoginAntigravity(opts) {
       timeout: opts.timeout,
       port: opts.port,
       push: opts.push,
-      context: opts.context,
     });
   } catch (err) {
     process.stderr.write(`\nLogin failed: ${err?.message || err}\n`);
@@ -278,12 +266,11 @@ export function registerLogin(program) {
     .description("Authorize Antigravity locally and print a credential blob to paste remotely")
     .option("--no-browser", "Do not auto-open the browser; print the URL instead")
     .option("--port <n>", "Fixed loopback port (default: OS-assigned)", (v) => parseInt(v, 10))
-    .option("--timeout <ms>", "How long to wait for the callback", (v) => parseInt(v, 10), 300000)
+    .option("--timeout <ms>", "How long to wait for the callback", parseTimeoutMs, 300000)
     .option(
       "--push",
-      "Send the credential to the active context instead of printing it (default when that context is remote)"
+      "Send the credential to the active context instead of printing it (default unless that context is this machine's server)"
     )
     .option("--no-push", "Always print the blob, never contact the server")
-    .option("--context <name>", "Push to this context instead of the active one")
     .action(runLoginAntigravity);
 }

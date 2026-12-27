@@ -11,10 +11,8 @@
  * killing a process the operator didn't ask to be killed should be opt-in.
  */
 
-import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Card, Toggle } from "@/shared/components";
-import { useServiceStatus } from "../hooks/useServiceStatus";
+import ServiceFlagToggle from "./ServiceFlagToggle";
 
 interface AutoRestartAdoptedToggleProps {
   name: string;
@@ -22,37 +20,12 @@ interface AutoRestartAdoptedToggleProps {
 
 export function AutoRestartAdoptedToggle({ name }: AutoRestartAdoptedToggleProps) {
   const t = useTranslations("embeddedServices");
-  const { data, mutate } = useServiceStatus(name);
-  const [pending, setPending] = useState(false);
-
-  async function handleToggle(enabled: boolean) {
-    setPending(true);
-    try {
-      await fetch(`/api/services/${name}/auto-restart-adopted`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ enabled }),
-      });
-      mutate();
-    } finally {
-      setPending(false);
-    }
-  }
-
   return (
-    <Card padding="md">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm font-medium">{t("autoRestartAdopted")}</p>
-          <p className="text-xs text-text-muted mt-0.5">{t("autoRestartAdoptedDescription")}</p>
-        </div>
-        <Toggle
-          ariaLabel={t("autoRestartAdopted")}
-          checked={data?.autoRestartAdopted ?? false}
-          onChange={handleToggle}
-          disabled={pending || !data}
-        />
-      </div>
-    </Card>
+    <ServiceFlagToggle
+      name={name}
+      flag="autoRestartAdopted"
+      label={t("autoRestartAdopted")}
+      description={t("autoRestartAdoptedDescription")}
+    />
   );
 }

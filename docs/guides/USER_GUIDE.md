@@ -26,10 +26,10 @@ Complete guide for configuring providers, creating combos, integrating CLI tools
 - [Skills System](#-skills-system)
 - [Memory System](#-memory-system)
 - [Webhooks](#-webhooks)
-- [Cloud Agents](#-cloud-agents)
-- [Programmatic Management](#-programmatic-management)
+- [Cloud Agents](#️-cloud-agents)
+- [Programmatic Management](#️-programmatic-management)
 - [Internal CLI](#-internal-cli)
-- [Desktop Application (Electron)](#-desktop-application-electron)
+- [Desktop Application (Electron)](#️-desktop-application-electron)
 
 ---
 
@@ -1367,7 +1367,7 @@ Use the SSE URL `http://localhost:20128/api/mcp/sse` and a Bearer API key genera
 
 ### Scopes
 
-MCP currently defines 32 named scopes. Each Bearer key can be limited to specific scopes — see [MCP-SERVER.md](../frameworks/MCP-SERVER.md) for the authoritative scope and tool inventory and [A2A-SERVER.md](../frameworks/A2A-SERVER.md) for the JSON-RPC schema.
+MCP defines named scopes. Each Bearer key can be limited to specific scopes — see [MCP-SERVER.md](../frameworks/MCP-SERVER.md) for the authoritative scope and tool inventory and [A2A-SERVER.md](../frameworks/A2A-SERVER.md) for the JSON-RPC schema.
 
 ---
 
