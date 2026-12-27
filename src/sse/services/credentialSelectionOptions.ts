@@ -7,12 +7,16 @@ import type {
 import type { CredentialLeaseSelectionContext } from "./exclusiveConnectionLeasePolicy";
 import type { ConnectionRestrictionSource } from "./credentialSelectionDiagnostics.ts";
 
-export const MODEL_UNAVAILABLE_SELECTION: {
+export interface ModelUnavailableSelection {
   modelUnavailable: true;
+  /** Client-facing reason, when an account is fine and only the caller's version is refused. */
+  clientVersionRefusal?: string;
   connectionId?: never;
   allRateLimited?: never;
   allExpired?: never;
-} = { modelUnavailable: true };
+}
+
+export const MODEL_UNAVAILABLE_SELECTION: ModelUnavailableSelection = { modelUnavailable: true };
 
 /** Supplied by the chat entry point so generic credential selection can stay executor-independent. */
 export interface ModelAvailabilitySelectionHooks {
@@ -51,7 +55,7 @@ export interface CredentialSelectionOptions {
   bypassQuotaPolicy?: boolean;
   /**
    * Return `modelUnavailable` instead of null when the pool is empty because the upstream said it
-   * does not have the model. Set it only where that becomes a "model not found" answer.
+   * does not have the model, or because it refuses the caller's Codex client version. Set it only where that becomes a "model not found" answer.
    */
   reportUnavailableModel?: boolean;
   /** Internal combo recovery: ignore cached quota exhaustion only; configured quota policy and other gates still apply. */

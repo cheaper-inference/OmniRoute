@@ -342,7 +342,7 @@ Route → CORS 預檢 → Zod 請求本文驗證 → 選用的驗證
 `syncTokens.ts`、`tierConfig.ts`、`upstreamProxy.ts`、`versionManager.ts`、
 `webhooks.ts`。
 
-`migrations/` 包含 168 個具版本的 `.sql` 檔案（具備冪等性且採用交易處理），並在啟動時由
+`migrations/` 包含 281 個具版本的 `.sql` 檔案（具備冪等性且採用交易處理），並在啟動時由
 `migrationRunner.ts` 執行。
 
 各次遷移所建立的資料表（共 123 個）：

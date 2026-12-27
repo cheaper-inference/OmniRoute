@@ -316,7 +316,7 @@ Singleton SQLite nchekwa data (`getDbInstance()` na `core.ts`, akwụkwọ akụ
 
 Modul ngalaba (nke ọ bụla nwere otu tebụl ma ọ `creditBalance.ts` karịa): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts` `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts`, `databaseSettings.ts`, `detailedLogs.ts` `upstreamProxy.ts` `domainState.ts` `tierConfig.ts` `encryption.ts` `evals.ts` `migrationRunner.ts` `registeredKeys.ts` `modelComboMappings.ts` `syncTokens.ts` `models.ts` `readCache.ts` `oneproxy.ts` `reasoningCache.ts` `prompts.ts` `versionManager.ts` `providers.ts` `stats.ts` `providerLimits.ts` `stateReset.ts` `proxies.ts` `settings.ts` `quotaSnapshots.ts` `secrets.ts` `healthCheck.ts` `files.ts` `jsonMigration.ts` `sessionAccountAffinity.ts` `webhooks.ts`
 
-`migrations/` na-ejide faịlụ `.sql` ụdị 168 (idempotent, azụmahịa) ma `migrationRunner.ts` na-egbu ya na buut.
+`migrations/` na-ejide faịlụ `.sql` ụdị 281 (idempotent, azụmahịa) ma `migrationRunner.ts` na-egbu ya na buut.
 
 Tebụl ndị emepụtara n'ofe mbugharị (ngụkọta 123):
 
