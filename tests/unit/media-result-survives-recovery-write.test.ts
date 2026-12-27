@@ -24,6 +24,7 @@ const { createProviderConnection, updateProviderConnection } =
 const videoRoute = await import("../../src/app/api/v1/videos/generations/route.ts");
 const { executeImageCombo } = await import("../../open-sse/services/imageCombo.ts");
 const { executeSpeechCombo } = await import("../../open-sse/services/speechCombo.ts");
+const { clearErrorAfterMediaSuccess } = await import("../../open-sse/services/mediaRecovery.ts");
 
 const originalFetch = globalThis.fetch;
 const TRIGGER = "reject_connection_update";
@@ -50,6 +51,14 @@ async function seedConnectionWithOldError(provider: string, extra: Record<string
     lastError: "old failure",
     lastErrorType: "server_error",
   });
+  return String(connection.id);
+}
+
+function rejectConnectionUpdates(reason: string) {
+  core.getDbInstance().exec(`
+    CREATE TRIGGER IF NOT EXISTS ${TRIGGER} BEFORE UPDATE ON provider_connections
+    BEGIN SELECT RAISE(ABORT, '${reason}'); END;
+  `);
 }
 
 /** Answer every upstream call, and make later updates of the connection fail. */
@@ -57,10 +66,7 @@ function answerThenRejectUpdates(respond: () => Response) {
   const urls: string[] = [];
   globalThis.fetch = (async (url: unknown) => {
     urls.push(String(url));
-    core.getDbInstance().exec(`
-      CREATE TRIGGER IF NOT EXISTS ${TRIGGER} BEFORE UPDATE ON provider_connections
-      BEGIN SELECT RAISE(ABORT, 'database or disk is full'); END;
-    `);
+    rejectConnectionUpdates("database or disk is full");
     return respond();
   }) as typeof fetch;
   return urls;
@@ -156,4 +162,19 @@ test("a speech combo returns the audio when the write after it fails", async (t)
     warn.mock.calls.map((call) => call.arguments.join(" ")).join("\n"),
     /\[AUDIO\] Could not clear the connection's old error: .*disk is full/
   );
+});
+
+test("the warning tells the reason without a key that is in it", async () => {
+  const connectionId = await seedConnectionWithOldError("groq");
+  const inventedKey = ["sk", "proj", "invented".repeat(4)].join("-");
+  rejectConnectionUpdates(`database or disk is full ${inventedKey}`);
+  const warnings: string[] = [];
+
+  await clearErrorAfterMediaSuccess({ connectionId, lastError: "old failure" }, "VIDEO", {
+    warn: (...parts: unknown[]) => void warnings.push(parts.join(" ")),
+  });
+
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /^VIDEO Could not clear .*disk is full/);
+  assert.equal(warnings[0].includes(inventedKey), false);
 });

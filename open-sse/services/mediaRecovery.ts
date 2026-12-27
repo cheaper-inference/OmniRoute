@@ -1,4 +1,5 @@
 import { clearRecoveredProviderState } from "@/sse/services/auth";
+import { sanitizeErrorMessage } from "../utils/errorSanitization.ts";
 import { defaultLogger } from "../utils/logger.ts";
 
 /**
@@ -14,7 +15,7 @@ export async function clearErrorAfterMediaSuccess(
   try {
     await clearRecoveredProviderState(credentials);
   } catch (err) {
-    const reason = err instanceof Error ? err.message : String(err);
+    const reason = sanitizeErrorMessage(err instanceof Error ? err.message : err);
     log.warn(scope, `Could not clear the connection's old error: ${reason}`);
   }
 }
