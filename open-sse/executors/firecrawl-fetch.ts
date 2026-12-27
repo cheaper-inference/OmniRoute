@@ -69,12 +69,9 @@ const FIRECRAWL_V2_MAX_WAIT_MS = 60_000;
  * v2 `waitFor` is an integer millisecond delay, not a selector: a plain
  * non-negative integer becomes that delay (clamped to the v2 limit), anything
  * else goes through the actions list, which waits until the element is visible.
- * A self-hosted base URL still speaks v1, which takes the string in `waitFor`.
+ * Self-hosted v2 endpoints accept the same fields as the cloud API.
  */
-function applyWaitForSelector(
-  requestBody: Record<string, unknown>,
-  waitForSelector: string
-): void {
+function applyWaitForSelector(requestBody: Record<string, unknown>, waitForSelector: string): void {
   const trimmed = waitForSelector.trim();
   if (/^\d+$/.test(trimmed)) {
     requestBody.waitFor = Math.min(Number(trimmed), FIRECRAWL_V2_MAX_WAIT_MS);
