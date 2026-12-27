@@ -5,10 +5,14 @@ import { MAX_TIMER_TIMEOUT_MS } from "@/shared/utils/runtimeTimeouts";
 import type { SqliteAdapter } from "./adapters/types";
 import { getDbInstance } from "./core";
 import {
+  formatDbSize,
   getAutoVacuumModeForDb,
-  setAutoVacuumForDb,
+  isLargeDb,
+  refreshAutoVacuumDrift,
   type AutoVacuumDrift,
 } from "./optimizationSettings";
+import { getExistingDbInstance } from "./singleton";
+import { runVacuum } from "./vacuumRunner";
 // Direct `key_value` access — the existing `keyValueStore` helpers only exist
 // in test fixtures; the 3 production call sites (pricingSync, jsonMigration,
 // serviceModels) all use `getDbInstance().prepare(...).run()` directly. We
@@ -257,7 +261,7 @@ function armTimer(): void {
         armTimer();
         return;
       }
-      void runNow().catch((err) => {
+      void runNow({ automatic: true }).catch((err) => {
         currentState.lastError = err instanceof Error ? err.message : String(err);
       });
     },
@@ -280,10 +284,6 @@ function loadAutoVacuumDrift(): AutoVacuumDrift | null {
   if (!raw) return null;
   const parsed = parseJsonSafe(raw);
   return isAutoVacuumDrift(parsed) ? parsed : null;
-}
-
-function clearAutoVacuumDrift(): void {
-  setKeyValue(AUTO_VACUUM_DRIFT_NAMESPACE, AUTO_VACUUM_DRIFT_KEY, JSON.stringify(null));
 }
 
 /**
@@ -316,13 +316,19 @@ export function getState(): VacuumSchedulerState {
 }
 
 export function refresh(): VacuumSchedulerState {
+  currentState.autoVacuumDrift = loadAutoVacuumDrift();
   applySchedule();
   persistState();
   armTimer();
   return getState();
 }
 
-export async function runNow(): Promise<{
+/**
+ * `automatic` is set by the timer. A full VACUUM holds SQLite's write lock until it ends, so on a
+ * large database the timer only leaves a pending request: every write in that window would fail,
+ * rotated OAuth tokens included. The operator starts it from the Storage page.
+ */
+export async function runNow(options: { automatic?: boolean } = {}): Promise<{
   success: boolean;
   durationMs: number;
   error?: string;
@@ -330,6 +336,22 @@ export async function runNow(): Promise<{
 }> {
   if (currentState.isRunning) {
     return { success: false, durationMs: 0, error: "already_running" };
+  }
+  if (
+    options.automatic &&
+    isLargeDb(getDbInstance()) &&
+    (loadAutoVacuumDrift() !== null || getAutoVacuumModeForDb(getDbInstance()) !== "INCREMENTAL")
+  ) {
+    const size = formatDbSize(getDbInstance());
+    console.warn(
+      `[VacuumScheduler] Scheduled full VACUUM not started: the database is ${size} and writes ` +
+        `would fail until it finished. Run it from the Storage page when convenient.`
+    );
+    requestFullVacuum(`scheduled run skipped on a ${size} database`);
+    applySchedule(Date.now(), Date.now());
+    persistState();
+    armTimer();
+    return { success: false, durationMs: 0, error: "large_database" };
   }
   currentState.isRunning = true;
   persistState();
@@ -348,12 +370,13 @@ export async function runNow(): Promise<{
         `[DB] Reconciling auto_vacuum drift (configured=${drift.configured}, live=${drift.live}): ` +
           `running one-time conversion VACUUM to apply the configured mode to the database file.`
       );
-      setAutoVacuumForDb(db, drift.configured);
-      clearAutoVacuumDrift();
+      await runVacuum(db, drift.configured);
+      // Not just cleared: the mode can have been changed again while this run was waiting.
+      refreshAutoVacuumDrift(db);
     } else if (getAutoVacuumModeForDb(db) === "INCREMENTAL") {
       reclaimedPages = runBoundedIncrementalVacuum(db);
     } else {
-      db.exec("VACUUM");
+      await runVacuum(db, null);
     }
 
     const duration = Date.now() - start;
@@ -373,6 +396,10 @@ export async function runNow(): Promise<{
     currentState.lastError = message;
     currentState.lastDurationMs = Date.now() - start;
     currentState.isRunning = false;
+    // Shutdown cancels a running VACUUM and closes the database: do not reopen it to save state.
+    if (!getExistingDbInstance()) {
+      return { success: false, durationMs: currentState.lastDurationMs, error: message };
+    }
     applySchedule(Date.now(), Date.now());
     persistState();
     armTimer();
@@ -422,6 +449,8 @@ export function requestFullVacuum(reason: string): VacuumSchedulerState {
     let when: string;
     if (readScheduleSettings().scheduledVacuum === "never") {
       when = "scheduledVacuum is 'never' — run it manually from the Storage page when convenient";
+    } else if (isLargeDb(getDbInstance())) {
+      when = "too large to run on schedule — run it manually from the Storage page when convenient";
     } else if (currentState.nextRunAt !== null) {
       when = `deferred to the scheduled run at ${new Date(currentState.nextRunAt).toISOString()}`;
     } else {

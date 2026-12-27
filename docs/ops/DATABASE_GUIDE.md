@@ -522,6 +522,27 @@ sqlite3 ~/.omniroute/storage.sqlite "VACUUM;"
 
 Run monthly during low-traffic windows. (WAL mode reduces the need, but doesn't eliminate it.)
 
+The server also runs `VACUUM` itself, on the Storage page schedule or from its button
+(`src/lib/db/vacuumScheduler.ts`). A full `VACUUM` runs in a child process, so requests and
+`/healthz` keep working, but SQLite holds the write lock until it ends: **writes fail in the
+meantime**, including saved usage and refreshed OAuth tokens. Because of that:
+
+- On a database of 128 MiB or more the schedule never starts a full `VACUUM`. It logs a warning
+  and leaves the request pending. Start it from the Storage page in a quiet window, or run it
+  offline with the server stopped, which loses no writes.
+- A database that is already `auto_vacuum = INCREMENTAL` needs no full `VACUUM`; the schedule
+  reclaims a bounded batch of pages at any size.
+- Saving a different `auto_vacuum` mode does not rebuild the file. The change is recorded and
+  applied by the next full `VACUUM`. To convert a large database offline:
+
+  ```bash
+  sqlite3 ~/.omniroute/storage.sqlite "PRAGMA auto_vacuum = INCREMENTAL; VACUUM;"
+  ```
+
+- A new page size is applied on save only below 128 MiB.
+
+Allow free disk space of about twice the database size, for SQLite's temporary copy and the WAL.
+
 ---
 
 ## Health Check
@@ -572,7 +593,7 @@ The same payload is returned by the `omniroute_db_health_check` MCP tool.
 
 The check also runs at startup and every 6 hours. Except at startup on a database under 128 MiB,
 it runs in a child process and is stopped after 30 minutes. The log shows its start, database size,
-duration and any issue found. A backup restore is refused while a check is running.
+duration and any issue found. A backup restore is refused while a check or a `VACUUM` is running.
 
 Run `PRAGMA integrity_check` to detect corruption:
 

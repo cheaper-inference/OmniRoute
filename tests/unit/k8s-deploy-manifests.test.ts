@@ -187,25 +187,23 @@ test("liveness is tcpSocket, because a synchronous checkpoint stalls HTTP", () =
   const liveness = required(containerOf(deploy).livenessProbe, "liveness probe");
 
   // better-sqlite3 blocks the event loop, so /livez stops answering during a
-  // large checkpoint or VACUUM while the process is perfectly healthy. An HTTP
+  // large checkpoint while the process is perfectly healthy. An HTTP
   // probe restarts the pod mid-write, which grows the WAL and makes the next
   // boot slower still. Readiness (HTTP) is what removes a stalled pod from the
   // Service; liveness only exists to restart an unrecoverable process.
   assert.ok(liveness.tcpSocket, "liveness must be tcpSocket, not httpGet");
   assert.equal(liveness.httpGet, undefined);
 
-  // The blocking full rebuild still exists on a live, healthy process: the
-  // vacuum scheduler runs it at the configured hour, and cleanup defers one to
-  // that window on an auto_vacuum=NONE database (#12821 moved it off the
-  // cleanup path; it did not remove it).
-  const vacuumScheduler = fs.readFileSync(
-    path.join(REPO_ROOT, "src/lib/db/vacuumScheduler.ts"),
+  // The full VACUUM moved to a child process, but the WAL checkpoint still runs on
+  // a live, healthy process: every few minutes, and in RESTART mode on a large WAL.
+  const walMaintenance = fs.readFileSync(
+    path.join(REPO_ROOT, "src/lib/db/walMaintenance.ts"),
     "utf8"
   );
   assert.match(
-    vacuumScheduler,
-    /db\.exec\("VACUUM"\)/,
-    "nothing runs a blocking full VACUUM any more — re-derive the tcpSocket liveness"
+    walMaintenance,
+    /db\.pragma\(`wal_checkpoint\(\$\{mode\}\)`\)/,
+    "nothing runs a blocking checkpoint any more — re-derive the tcpSocket liveness"
   );
 
   // The opt-in patch back to HTTP must stay available and must clear tcpSocket,

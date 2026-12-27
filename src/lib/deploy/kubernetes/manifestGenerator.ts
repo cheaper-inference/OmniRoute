@@ -102,7 +102,7 @@ export function buildPvc(spec: DeploySpec): ManifestObject {
 function buildLivenessProbe(spec: DeploySpec): ManifestObject {
   // Never /api/monitoring/health: it does real DB work and false-positives
   // under load, restarting the only replica. TCP is the default (see
-  // defaultSpec) because a synchronous SQLite checkpoint or VACUUM blocks the
+  // defaultSpec) because a synchronous SQLite WAL checkpoint blocks the
   // event loop for minutes, and HTTP liveness reads that as a dead process.
   if (spec.livenessProbe === "tcp") {
     return { tcpSocket: { port: "http" }, periodSeconds: 20, failureThreshold: 6 };

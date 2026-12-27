@@ -27,12 +27,13 @@ import { runDbHealthCheck, getPagerCorruption, type DbHealthCheckResult } from "
 import { createManagedDbBackup as writeManagedDbBackup } from "./managedBackup";
 import { DB_SECRET_DIR_MODE, hardenDbFilePermissions } from "./filePermissions";
 import { createDbHealthCoordinator, runDbHealthInChild } from "./healthCheckRunner";
+import { cancelVacuum, getActiveVacuum } from "./vacuumRunner";
 import { trackDbFileUser, waitForDbFileUsers } from "./dbFileUsers";
 import { resetAllDbModuleState } from "./stateReset";
 import { parseStoredPayload } from "../usage/parseStoredPayload";
 import { DEFAULT_DATABASE_SETTINGS, type DatabaseSettings } from "@/types/databaseSettings";
 import {
-  applyDatabaseOptimizationSettingsForDb,
+  applySavedDatabaseOptimizationSettings,
   applyStoredDatabaseOptimizationSettings,
   formatDbSize,
   getAutoVacuumModeForDb,
@@ -1035,6 +1036,10 @@ function logDbHealthCheck(db: SqliteDatabase, skipIntegrityCheck: boolean) {
 
 const healthShutdown = new AbortController();
 const managedHealth = createDbHealthCoordinator(async (autoRepair, skipIntegrity) => {
+  // A long scan holds a snapshot that keeps the rebuilt pages from being checkpointed.
+  // No await without one: a restore starting now must already see this check as a file user.
+  const vacuum = skipIntegrity ? null : getActiveVacuum();
+  if (vacuum) await vacuum.catch(() => {});
   const db = getDbInstance();
   const skipIntegrityCheck = skipIntegrity || process.env.OMNIROUTE_SKIP_DB_HEALTHCHECK === "1";
   const backupDir = DB_BACKUPS_DIR || path.join(DATA_DIR, "db_backups");
@@ -1576,12 +1581,16 @@ export function pingDb(): boolean {
 
 export async function shutdownDbInstance(): Promise<boolean> {
   clearDbHealthCheckScheduler();
+  // First: a health check can be waiting for the VACUUM, and the VACUUM for a health check.
+  const vacuumStopped = cancelVacuum();
   await managedHealth.stop(() => healthShutdown.abort());
+  await vacuumStopped;
   return closeDbInstance();
 }
 
 export function closeDbInstance(options?: { checkpointMode?: WalCheckpointMode | null }): boolean {
   if (managedHealth.busy) throw new Error("Database health check already in progress");
+  if (getActiveVacuum()) throw new Error("Database VACUUM in progress");
   managedHealth.invalidate();
   clearDbHealthCheckScheduler();
   const streakBefore = getWalMaintenanceState().busyStreak;
@@ -1896,7 +1905,7 @@ function migrateFromJson(db: SqliteDatabase, jsonPath: string) {
 // ──────────────── Auto-Vacuum Management ────────────────
 
 export function applyDatabaseOptimizationSettings(settings: DatabaseOptimizationSettings): void {
-  applyDatabaseOptimizationSettingsForDb(getDbInstance(), settings, { applyPersistent: true });
+  applySavedDatabaseOptimizationSettings(getDbInstance(), settings);
 }
 
 export function setAutoVacuum(mode: "NONE" | "FULL" | "INCREMENTAL"): void {
