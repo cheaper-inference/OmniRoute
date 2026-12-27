@@ -45,9 +45,23 @@ test("a path that only contains /v1/messages is not a chat request", () => {
   }
 });
 
+test("Copilot, Codex and Open Code match whole paths too", () => {
+  const cases: Array<[string, string, string]> = [
+    ["copilot", "/responses", "/responses/input_tokens"],
+    ["ghe-copilot", "/chat/completions", "/chat/completionsX"],
+    ["codex", "/backend-api/codex/responses", "/backend-api/codex/responses/compact"],
+    ["open-code", "/zen/v1/messages", "/zen/v1/messages/count_tokens"],
+  ];
+  for (const [agent, chatPath, otherPath] of cases) {
+    const config = routing.getAgentRouteConfig(agent);
+    assert.equal(routing.isChatUrl(config, `${chatPath}?a=1`), true, `${agent} ${chatPath}`);
+    assert.equal(routing.isChatUrl(config, otherPath), false, `${agent} ${otherPath}`);
+  }
+});
+
 test("the Gemini-style patterns still match as a part of the path", () => {
   // antigravity, and every agent id without its own entry, keep their ':generateContent' suffixes.
-  for (const agent of ["antigravity", "open-code", "unknown"]) {
+  for (const agent of ["antigravity", "unknown"]) {
     const config = routing.getAgentRouteConfig(agent);
     assert.equal(
       routing.isChatUrl(config, "/v1internal:generateContent"),

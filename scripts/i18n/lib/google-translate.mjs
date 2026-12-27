@@ -109,6 +109,9 @@ const INLINE_PATTERNS = [
   /\{[^{}\n]{1,80}\}|\$\{[^}\n]+\}|%[sd]|\$[A-Z_][A-Z0-9_]*/y, // ICU / shell placeholders
   /(?<![\w-])[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+(?![\w-])/y, // UPPER_SNAKE env names
   /(?<![\w/-])(?:[\w.-]+\/)+[\w.-]+(?![\w/-])/y, // paths with a slash
+  // API routes: es wrote `/v1/models` as `/v1/modelos`, and bn, hi and ar put the words in their
+  // own script. A segment may hold a placeholder, which arrives here as an ICU sentinel.
+  /(?<![\w./<>:~})\]-])\/[A-Za-z](?:[\w.:-]|\{\w+\}|\[\w+\]|\u0001\d+\u0001)*(?:\/(?:\*(?!\*)|(?:[\w.:-]|\{\w+\}|\[\w+\]|\u0001\d+\u0001)+))*(?<![.:])/y,
   /(?<![\w-])[\w-]+\.(?:md|mdx|ts|tsx|js|mjs|cjs|json|ya?ml|sh|sql|css|html|txt|toml|env)(?![\w-])/y, // file names
   /(?<![\w-])--?[a-z][\w-]*(?![\w-])/y, // CLI flags
   /&[a-z]+;|&#\d+;/y, // literal entities in the source

@@ -13,7 +13,7 @@
     "cancelled": "Cancelled.",
     "jsonOpt": "Output as JSON",
     "yesOpt": "Skip confirmation prompt",
-    "positiveIntegerRequired": "Limit must be a positive integer.",
+    "positiveIntegerRequired": "It must be a positive integer.",
     "starHint": "★ OmniRoute is free. If it helped, a star helps others find it: {url}"
   },
   "localOnly": {
@@ -197,9 +197,16 @@
     },
     "budget": {
       "description": "Manage cost budgets",
+      "unknownKey": "No API key has the name or ID \"{scope}\". Each budget belongs to one API key.",
+      "ambiguousKey": "Several API keys are named \"{scope}\". Use one of these IDs: {ids}",
       "set": {
-        "scope": "Budget scope (default: global)",
-        "period": "Budget period: daily|weekly|monthly (default: monthly)"
+        "key": "Name or ID of the API key to limit",
+        "period": "Budget period: daily|weekly|monthly (default: monthly)",
+        "invalidAmount": "Invalid amount: {amount}. Use a number above 0, or \"usage budget reset <key>\" to remove the limits.",
+        "limitEnded": "Warning: the {period} limit of ${limit} on \"{name}\" no longer applies. It came from the daily limit. To set it again, run: omniroute usage budget set {limit} --scope {id} --period {period}"
+      },
+      "reset": {
+        "confirm": "Remove every budget limit of \"{name}\"? Its warning threshold and reset time are lost too."
       }
     },
     "quota": {
@@ -230,8 +237,7 @@
       "api_key": "Filter logs by API key"
     },
     "utilization": {
-      "description": "Show API key utilization metrics",
-      "api_key": "Filter by API key"
+      "description": "Show API key utilization metrics"
     },
     "history": {
       "description": "Show request history",
@@ -611,8 +617,7 @@
       "description": "List installed skills",
       "type": "Filter by type (sandbox|custom|builtin|hybrid|skillssh)",
       "enabled": "Show only enabled skills",
-      "disabled": "Show only disabled skills",
-      "api_key": "Filter by API key"
+      "disabled": "Show only disabled skills"
     },
     "get": {
       "description": "Get details for a skill by ID"
@@ -1320,9 +1325,7 @@
     "filter": "Filter by level (error,warn,info) — comma-separated",
     "lines": "Number of lines to fetch",
     "timeout": "Connection timeout in ms",
-    "baseUrl": "OmniRoute API base URL",
     "requestId": "Filter by request ID",
-    "apiKey": "Filter by API key",
     "combo": "Filter by combo name",
     "status": "Filter by HTTP status code",
     "durationMin": "Min request duration in ms",

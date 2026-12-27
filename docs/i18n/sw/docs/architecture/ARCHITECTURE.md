@@ -33,7 +33,7 @@ Uwezo mkuu:
 - Usafishaji wa majibu kwa uoanifu mkali na OpenAI SDK
 - Usawazishaji wa majukumu (developer→system, system→user) kwa uoanifu kati ya watoa huduma
 - Ubadilishaji wa matokeo yaliyopangwa (json_schema → Gemini responseSchema)
-- Uhifadhi wa ndani wa watoa huduma, funguo, lakabu, michanganyiko, mipangilio, bei (moduli 122 za DB)
+- Uhifadhi wa ndani wa watoa huduma, funguo, lakabu, michanganyiko, mipangilio, bei (moduli 213 za DB)
 - Ufuatiliaji wa matumizi/gharama na uwekaji wa kumbukumbu za maombi
 - Usawazishaji wa hiari wa wingu kwa usawazishaji wa vifaa/ hali
 - Orodha ya kuruhusu/kuzuia IP kwa udhibiti wa ufikiaji wa API

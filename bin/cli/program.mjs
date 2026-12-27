@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { registerCommands } from "./commands/registry.mjs";
+import { announceServer } from "./api.mjs";
+import { confirmsServerChange, handBackTimeout, readTypedConnection } from "./connection.mjs";
 import { t } from "./i18n.mjs";
 // Startup plugin hook (#21056), exported here so bin/omniroute.mjs loads it in one import.
 export { loadCliPlugins } from "./plugins.mjs";
@@ -35,7 +37,13 @@ export function createProgram({ operatorAgyEnv } = {}) {
     )
     .addOption(new Option("--lang <code>", t("program.lang")))
     .showHelpAfterError(true)
-    .exitOverride();
+    .exitOverride()
+    .hook("preAction", (program, command) => {
+      readTypedConnection(program, command);
+      handBackTimeout(program, command);
+      // It comes above the question, which does not say on which server.
+      if (confirmsServerChange(command)) announceServer();
+    });
 
   registerCommands(program, { operatorAgyEnv });
   return program;

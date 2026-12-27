@@ -164,11 +164,11 @@ async function extractRejectionErrorMessage(response: Response, fallback: string
 
 /**
  * #14360, #24129: record synthesized pre-dispatch refusals returned by
- * `handleNoCredentials` on single-model traffic — both quota-parked skips
- * (429/503) and synthesized 401s (`provider_not_configured` / `allExpired`)
- * when no upstream connection was attempted. Combo targets, internal
- * emergency-fallback probes, and post-attempt upstream errors are skipped
- * (the combo-exhausted path or handleChatCore already owns their log row).
+ * `handleNoCredentials` on single-model traffic — quota-parked skips (429/503),
+ * synthesized 401s (`provider_not_configured` / `allExpired`) and the 400 for a
+ * refused client version (`client_version_unsupported`) — when no upstream
+ * connection was attempted. Combo targets, internal emergency-fallback probes,
+ * and post-attempt upstream errors are skipped (the combo-exhausted path or handleChatCore already owns their log row).
  */
 export async function recordNoCredentialsRejection(
   skip: QuotaParkedSkip,
@@ -179,7 +179,11 @@ export async function recordNoCredentialsRejection(
   if (await recordQuotaParkedSkip(skip, scope)) return;
   if (scope.runtimeOptions?.emergencyFallbackTried) return;
   if (hadAttempt || (skip.lastError && skip.lastStatus)) return;
-  if (skip.response?.status !== HTTP_STATUS.UNAUTHORIZED) return;
+  const versionRefused = Boolean(
+    (skip.credentials as { clientVersionRefusal?: string } | null)?.clientVersionRefusal
+  );
+  const status = versionRefused ? HTTP_STATUS.BAD_REQUEST : HTTP_STATUS.UNAUTHORIZED;
+  if (skip.response?.status !== status) return;
 
   const errorMsg = await extractRejectionErrorMessage(
     skip.response,
@@ -187,7 +191,7 @@ export async function recordNoCredentialsRejection(
   );
   await recordSafely(
     {
-      status: HTTP_STATUS.UNAUTHORIZED,
+      status,
       model: skip.model,
       provider: skip.provider,
       error: errorMsg,

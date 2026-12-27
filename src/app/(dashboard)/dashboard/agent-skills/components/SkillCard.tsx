@@ -97,5 +97,3 @@ export function SkillCard({ skill, selected, onClick }: SkillCardProps): JSX.Ele
     </div>
   );
 }
-
-export default SkillCard;
