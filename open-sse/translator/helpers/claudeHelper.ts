@@ -2,11 +2,15 @@
 import { DEFAULT_THINKING_CLAUDE_SIGNATURE } from "../../config/defaultThinkingSignature.ts";
 import {
   buildToolCallCacheKey,
+  isPreserveOnlyReasoningReplayModel,
   lookupReasoning,
   recordReplay,
 } from "../../services/reasoningCache.ts";
 import { getModelTargetFormat } from "../../config/providerModels.ts";
-import { NON_ANTHROPIC_THINKING_PLACEHOLDER } from "../../utils/reasoningPlaceholder.ts";
+import {
+  NON_ANTHROPIC_THINKING_PLACEHOLDER,
+  requiresReasoningContentPresence,
+} from "../../utils/reasoningPlaceholder.ts";
 import { sanitizeToolId } from "./schemaCoercion.ts";
 import {
   dropTrailingHistoricalThinking,
@@ -1123,10 +1127,15 @@ export function prepareClaudeRequest(
                 recordReplay();
               }
             }
-            content.unshift({
-              type: "thinking",
-              thinking: text || NON_ANTHROPIC_THINKING_PLACEHOLDER,
-            });
+            const injectPlaceholder =
+              !isPreserveOnlyReasoningReplayModel(model) ||
+              requiresReasoningContentPresence(provider, model);
+            if (text || injectPlaceholder) {
+              content.unshift({
+                type: "thinking",
+                thinking: text || NON_ANTHROPIC_THINKING_PLACEHOLDER,
+              });
+            }
           }
         }
       }

@@ -65,6 +65,36 @@ function findAssistant(translated: { messages?: Record<string, unknown>[] }) {
   return assistant;
 }
 
+function claudeToolHistory(callId: string, thinkingEnabled = false) {
+  const body: Record<string, unknown> = {
+    messages: [
+      { role: "user", content: "use a tool" },
+      {
+        role: "assistant",
+        content: [{ type: "tool_use", id: callId, name: "read_file", input: {} }],
+      },
+      {
+        role: "user",
+        content: [{ type: "tool_result", tool_use_id: callId, content: "tool result" }],
+      },
+    ],
+  };
+  if (thinkingEnabled) body.thinking = { type: "enabled", budget_tokens: 1024 };
+  return body;
+}
+
+function assistantThinkingBlocks(translated: { messages?: Record<string, unknown>[] }) {
+  const assistant = findAssistant(translated);
+  const content = Array.isArray(assistant.content) ? assistant.content : [];
+  return content.filter(
+    (block) =>
+      block &&
+      typeof block === "object" &&
+      ((block as Record<string, unknown>).type === "thinking" ||
+        (block as Record<string, unknown>).type === "redacted_thinking")
+  ) as Record<string, unknown>[];
+}
+
 test("#24293 qwen4 models require reasoning replay while nothink variants stay excluded", () => {
   for (const { provider, model } of QWEN4_CASES) {
     assert.equal(requiresReasoningReplay({ provider, model }), true, `${provider}/${model}`);
@@ -206,6 +236,53 @@ test("#24293 captured qwen4 reasoning is written under a tool_call id for replay
     "nvidia"
   );
   assert.equal(findAssistant(translated).reasoning_content, "QWEN4-CAPTURED-TURN");
+});
+
+test("#24293 Claude-target qwen4 cache miss adds no synthetic thinking block", () => {
+  for (const thinkingEnabled of [false, true]) {
+    for (const { provider, model } of QWEN4_CASES) {
+      clearReasoningCacheAll();
+      const translated = translateRequest(
+        FORMATS.CLAUDE,
+        FORMATS.CLAUDE,
+        model,
+        claudeToolHistory(`toolu_qwen4_claude_miss_${provider}`, thinkingEnabled),
+        false,
+        null,
+        provider
+      );
+      assert.equal(
+        assistantThinkingBlocks(translated).length,
+        0,
+        `${provider}/${model} (thinkingEnabled=${thinkingEnabled}) must not get synthetic thinking`
+      );
+    }
+  }
+});
+
+test("#24293 Claude-target qwen4 replays cached reasoning as a thinking block", () => {
+  for (const thinkingEnabled of [false, true]) {
+    for (const { provider, model } of QWEN4_CASES) {
+      clearReasoningCacheAll();
+      const callId = `toolu_qwen4_claude_replay_${provider}_${thinkingEnabled}`;
+      cacheReasoning(callId, provider, model, "CLAUDE-CACHED-QWEN4-REASONING");
+      const translated = translateRequest(
+        FORMATS.CLAUDE,
+        FORMATS.CLAUDE,
+        model,
+        claudeToolHistory(callId, thinkingEnabled),
+        false,
+        null,
+        provider
+      );
+      const thinking = assistantThinkingBlocks(translated);
+      assert.equal(
+        thinking.some((block) => block.thinking === "CLAUDE-CACHED-QWEN4-REASONING"),
+        true,
+        `${provider}/${model} (thinkingEnabled=${thinkingEnabled}) must replay cached reasoning`
+      );
+    }
+  }
 });
 
 test("#24293 qwen4 cache miss leaves reasoning_content absent (no synthetic placeholder)", () => {
