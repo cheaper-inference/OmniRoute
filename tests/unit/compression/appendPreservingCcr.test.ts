@@ -7,6 +7,22 @@ import {
   retrieveBlock,
 } from "../../../open-sse/services/compression/engines/appendPreservingCcr/index.ts";
 
+import {
+  indexLine,
+  PACK_HEADER,
+  packedEntries,
+} from "../../../open-sse/services/compression/engines/appendPreservingCcr/packedIndex.ts";
+
+it("keeps complete section labels and previews when packing the CCR index", () => {
+  const hash = "a".repeat(24);
+  const tag = "[CCR retrieve hash=" + hash + " chars=16094]";
+  const label = "Section 12/20. Preview: " + "x".repeat(340) + " final clue";
+  const line = indexLine(tag + "\n" + label);
+  assert.equal(line, tag + " " + label);
+  assert.deepEqual(packedEntries(PACK_HEADER + line), [{ hash, chars: 16094 }]);
+  assert.equal(indexLine(tag + "\nPreview: first\r\n" + tag).includes("\n"), false);
+});
+
 const OLD_CONVERSATION = "old conversation ".repeat(80);
 
 function restoreArchiveSections(messages: Array<{ content: string }>, principalId: string): string {

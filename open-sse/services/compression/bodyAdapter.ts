@@ -489,26 +489,8 @@ export function adaptBodyForCompression(
     adapted: true,
     restore(compressedBody, options = {}) {
       const dropMissingMappedItems = options.dropMissingMappedItems === true;
-      const replacements = new Map<number, ResponsesItem[]>();
-      const compressedMessagesByIndex = new Map<number, MessageLike>();
-      const injectedMessages: MessageLike[] = [];
-      if (Array.isArray(compressedBody.messages)) {
-        for (const message of compressedBody.messages as MessageLike[]) {
-          const span = message[ROLLOVER_REPLACEMENT];
-          if (span) {
-            for (let i = span.start; i < span.start + span.count; i++)
-              if (!replacements.has(i)) replacements.set(i, []);
-            replacements.get(span.start)!.push(injectedMessageToResponsesItem(message));
-          } else if (typeof message[COMPRESSION_INPUT_INDEX] === "number") {
-            compressedMessagesByIndex.set(message[COMPRESSION_INPUT_INDEX], message);
-          } else if (isRecord(message)) {
-            injectedMessages.push(message);
-          }
-        }
-      }
-      // Messages an engine injected have no source item (CCR prepends its protocol instruction).
-      const injectedItems = injectedMessages.map(injectedMessageToResponsesItem);
-
+      const { replacements, compressedMessagesByIndex, injectedItems } =
+        indexCompressed(compressedBody);
       if (replacements.size) {
         const { messages: _messages, ...rest } = compressedBody;
         const items = inputItems.flatMap((item, index) => replacements.get(index) ?? [item]);
@@ -878,4 +860,25 @@ export function adaptGeminiToolResultsForCompression(
         : { ...body, contents: nextContents };
     },
   };
+}
+function indexCompressed(compressedBody: Record<string, unknown>) {
+  const replacements = new Map<number, ResponsesItem[]>();
+  const compressedMessagesByIndex = new Map<number, MessageLike>();
+  const injectedMessages: MessageLike[] = [];
+  const messages = Array.isArray(compressedBody.messages) ? compressedBody.messages : [];
+  for (const message of messages as MessageLike[]) {
+    const span = message[ROLLOVER_REPLACEMENT];
+    if (span) {
+      for (let i = span.start; i < span.start + span.count; i++)
+        if (!replacements.has(i)) replacements.set(i, []);
+      replacements.get(span.start)!.push(injectedMessageToResponsesItem(message));
+    } else if (typeof message[COMPRESSION_INPUT_INDEX] === "number") {
+      compressedMessagesByIndex.set(message[COMPRESSION_INPUT_INDEX], message);
+    } else if (isRecord(message)) {
+      injectedMessages.push(message);
+    }
+  }
+  // Messages an engine injected have no source item (CCR prepends its protocol instruction).
+  const injectedItems = injectedMessages.map(injectedMessageToResponsesItem);
+  return { replacements, compressedMessagesByIndex, injectedItems };
 }

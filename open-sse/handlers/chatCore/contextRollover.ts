@@ -11,9 +11,8 @@
  *
  * Everything else that would rewrite the prefix (prompt-compression engines, output styles,
  * provider context editing and the proactive 70% compaction pass) is skipped for the request.
- * The last-resort compaction pass is NOT skipped: a request that still exceeds the input budget
- * after the rollover (e.g. a retained tail larger than the window) is compacted like any other
- * request instead of being rejected or forwarded oversized.
+ * For eligible requests with a known budget, only GrevCaching may shorten history.
+ * The final gateway budget check still rejects a request that cannot fit safely.
  *
  * Authenticated OpenAI chat requests can
  * use gateway retrieval only when the engine creates references.
@@ -21,9 +20,13 @@
  * The engine is resolved through the compression engine registry, like every other engine.
  */
 
-import { attachRetrieval } from "./gatewayRetrieval.ts";
+import { estimateCalibratedFinalInputTokens } from "./contextEstimation.ts";
+import { attachRetrieval, withRetrievalTool } from "./gatewayRetrieval.ts";
 import { rolloverInputBudget } from "../../services/compression/contextRollover/inputBudget.ts";
-import { archivePermission } from "../../services/compression/engines/appendPreservingCcr/index.ts";
+import {
+  appendPreservingCcrEngine,
+  archivePermission,
+} from "../../services/compression/engines/appendPreservingCcr/index.ts";
 import { registerBuiltinCompressionEngines } from "../../services/compression/engines/index.ts";
 import { getCompressionEngine } from "../../services/compression/engines/registry.ts";
 import { adaptBodyForCompression } from "../../services/compression/bodyAdapter.ts";
@@ -77,19 +80,57 @@ export interface ContextRolloverResult {
   currentPromptStats: CompressionStats | null;
 }
 
-/** Archive old history (past the trigger) and run the current-prompt pipeline. */
-export async function applyContextRollover(input: {
+type RolloverInput = {
   body: Record<string, unknown>;
   config: ContextRolloverConfig;
   /** Gateway probes leave ordinary turns on the normal compression path. */
   requireArchive?: boolean;
+  checkHeadroom?: (
+    projected: Record<string, unknown> | number,
+    remember?: (tokens: number) => void
+  ) => boolean;
+  session?: string;
   provider: string | null | undefined;
   model: string | null | undefined;
   principalId: string | undefined;
   modelContextLimit: number | null;
   requestMaxTokens: number | null;
   log?: LoggerLike;
-}): Promise<ContextRolloverResult> {
+};
+function archiveOptions(input: RolloverInput) {
+  const c = input.config;
+  return {
+    principalId: input.principalId,
+    modelContextLimit: input.modelContextLimit,
+    requestMaxTokens: input.requestMaxTokens,
+    stepConfig: {
+      archivePermission,
+      checkHeadroom: input.checkHeadroom,
+      // Count the projected wire prompt, including the private tool once tags exist.
+      // The raw transcript can be many times larger than the live context.
+      measureWindow:
+        input.requireArchive && input.principalId
+          ? (candidate: Record<string, unknown>, archived: boolean) =>
+              estimateCalibratedFinalInputTokens(
+                archived ? withRetrievalTool(candidate) : candidate,
+                input.provider,
+                input.model
+              )
+          : undefined,
+      rolloverScope:
+        input.requireArchive && input.principalId && input.session
+          ? JSON.stringify([input.principalId, input.provider, input.model, input.session])
+          : undefined,
+      triggerPercent: c.triggerPercent,
+      preserveRecentPercent: c.preserveRecentPercent,
+      minArchiveChars: c.minArchiveChars,
+      minRetainedMessages: c.minRetainedMessages,
+      maxArchiveSectionChars: c.maxArchiveSectionChars,
+    },
+  };
+}
+/** Archive old history (past the trigger) and run the current-prompt pipeline. */
+export async function applyContextRollover(input: RolloverInput): Promise<ContextRolloverResult> {
   registerBuiltinCompressionEngines();
   const engine = getCompressionEngine(CONTEXT_ROLLOVER_ENGINE_ID);
   let body = input.body;
@@ -98,21 +139,12 @@ export async function applyContextRollover(input: {
   if (!engine) {
     input.log?.warn?.("CONTEXT", `Context rollover engine ${CONTEXT_ROLLOVER_ENGINE_ID} missing`);
   } else {
-    const c = input.config;
     const adapter = adaptBodyForCompression(body);
-    const archived = engine.apply(adapter.body, {
-      principalId: input.principalId,
-      modelContextLimit: input.modelContextLimit,
-      requestMaxTokens: input.requestMaxTokens,
-      stepConfig: {
-        archivePermission,
-        triggerPercent: c.triggerPercent,
-        preserveRecentPercent: c.preserveRecentPercent,
-        minArchiveChars: c.minArchiveChars,
-        minRetainedMessages: c.minRetainedMessages,
-        maxArchiveSectionChars: c.maxArchiveSectionChars,
-      },
-    });
+    // Resolve availability through the registry. For an authorized gateway call use
+    // the implementation paired with this module's permission token. During a dev
+    // reload a previously registered wrapper can still hold the previous token.
+    const implementation = input.requireArchive ? appendPreservingCcrEngine : engine;
+    const archived = implementation.apply(adapter.body, archiveOptions(input));
     if (archived.compressed && archived.stats) {
       body = adapter.restore(archived.body) as Record<string, unknown>;
       changed = true;
@@ -125,6 +157,14 @@ export async function applyContextRollover(input: {
     }
   }
 
+  return finishPrompt(input, body, changed, archiveStats);
+}
+async function finishPrompt(
+  input: RolloverInput,
+  body: Record<string, unknown>,
+  changed: boolean,
+  archiveStats: CompressionStats | null
+) {
   let currentPromptStats: CompressionStats | null = null;
   const pipeline = input.config.currentPromptPipeline ?? [];
   if (pipeline.length > 0 && (!input.requireArchive || archiveStats)) {
@@ -168,16 +208,51 @@ export async function prepareGatewayRollover(
     };
   const trigger = Math.ceil((budget * input.config.triggerPercent) / 100);
   // The output reservation has already been deducted. Pass a net window to the engine.
+  // Five percentage points of the net input window, not 5% of the trigger.
+  const ceiling = Math.ceil((budget * (input.config.triggerPercent - 5)) / 100);
+  let stopped: string | undefined;
+  let recordCut: ((tokens: number) => void) | undefined;
   const probe = await applyContextRollover({
     ...input,
     modelContextLimit: budget,
     requestMaxTokens: null,
     requireArchive: true,
+    checkHeadroom: (projected, remember) => {
+      if (ceiling <= 0) return true;
+      const tokens =
+        typeof projected === "number"
+          ? projected
+          : estimateCalibratedFinalInputTokens(
+              withRetrievalTool(projected),
+              input.provider,
+              input.model
+            );
+      if (tokens >= ceiling) {
+        stopped =
+          "GrevCaching context full after rollover (" +
+          tokens +
+          " input tokens, stop at " +
+          ceiling +
+          ", trigger " +
+          trigger +
+          "). No older tags were dropped. Start a new chat or increase the context window.";
+        return false;
+      }
+      if (remember)
+        recordCut = (actual) => {
+          if (actual >= ceiling) remember(actual);
+        };
+      return true;
+    },
   });
   const attached =
     probe.archiveStats &&
     attachRetrieval(input.body, probe.body, input.principalId, budget, input.estimateTokens);
   if (!attached) return { rollover: undefined, trigger, reason: "gateway-ready" };
+  attached.state.stopReason = stopped;
+  attached.state.recordCut = recordCut;
+  attached.state.measureWire = (candidate) =>
+    estimateCalibratedFinalInputTokens(candidate, input.provider, input.model);
   return {
     rollover: { ...probe, body: attached.body, state: attached.state },
     trigger,

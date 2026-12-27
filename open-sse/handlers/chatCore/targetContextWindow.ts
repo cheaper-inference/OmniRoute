@@ -30,6 +30,7 @@ export function createTargetWindowResolver({
 }) {
   const own = { limit: ownTokenLimit.limit, enforced: ownTokenLimit.specific };
   let cached: Promise<TargetWindow> | undefined;
+
   async function resolve(): Promise<TargetWindow> {
     if (!comboName) return own;
     log?.info?.("CONTEXT", `Attempting to resolve combo limits for comboName=${comboName}`);
@@ -66,14 +67,7 @@ export function createTargetWindowResolver({
       // An explicit `context_length` on the combo record (Agent Features →
       // Context length) is an operator declaration and outranks the inferred
       // per-target window — see resolveComboContextLimit().
-      const rawComboContextLength = (comboConfig as { context_length?: unknown } | null)
-        ?.context_length;
-      const comboContextLength =
-        typeof rawComboContextLength === "number" &&
-        Number.isFinite(rawComboContextLength) &&
-        rawComboContextLength > 0
-          ? rawComboContextLength
-          : null;
+      const comboContextLength = declaredLength(comboConfig);
       const resolved = resolveComboContextLimit({
         provider,
         model: effectiveModel,
@@ -98,4 +92,15 @@ export function createTargetWindowResolver({
     }
   }
   return () => (cached ??= resolve());
+}
+function declaredLength(comboConfig: unknown) {
+  const rawComboContextLength = (comboConfig as { context_length?: unknown } | null)
+    ?.context_length;
+  const comboContextLength =
+    typeof rawComboContextLength === "number" &&
+    Number.isFinite(rawComboContextLength) &&
+    rawComboContextLength > 0
+      ? rawComboContextLength
+      : null;
+  return comboContextLength;
 }

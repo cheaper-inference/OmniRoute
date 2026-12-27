@@ -31,6 +31,7 @@ import {
   estimateFinalInputTokenBreakdownAsync,
   estimateUnmappedResponsesInputTokens,
 } from "./chatCore/contextEstimation.ts";
+import { grevPrefix } from "./chatCore/grevPrefix.ts";
 import { resolveLastResortMessageBudget } from "./chatCore/lastResortBudget.ts";
 import { buildClaudePassthroughBody } from "./chatCore/claudePassthroughBody.ts";
 export {
@@ -183,11 +184,7 @@ import { getUnsupportedParams, REGISTRY } from "../config/providerRegistry.ts";
 
 import { checkToolCallingRequiredButUnsupported } from "./chatCore/toolCallingRequiredCheck.ts";
 import { buildExecutorClientHeaders } from "./chatCore/executorClientHeaders.ts";
-import {
-  eligibleChat,
-  runRetrieval,
-  type GatewayRetrieval,
-} from "./chatCore/gatewayRetrieval.ts";
+import { eligibleChat, runRetrieval, type GatewayRetrieval } from "./chatCore/gatewayRetrieval.ts";
 import { executeProviderRequest as executeProviderRequestLeaf } from "./chatCore/executeProviderRequest.ts";
 import { runNonStreamingResponse } from "./chatCore/nonStreamingResponse.ts";
 import {
@@ -1645,7 +1642,19 @@ async function handleChatCoreInner({
     body: body as Record<string, unknown>,
   });
   const connectionCacheOverride = resolveConnectionCacheOverride(credentials?.providerSpecificData);
-  const injectionResult = await injectMemoryAndSkills({
+  const compressionSettingsResult = await resolveCompressionSettings(log);
+  const rolloverConfigured = !!compressionSettingsResult.settings?.enabled && !!compressionSettingsResult.settings.contextRollover?.enabled && apiKeyInfo?.compressionEngines == null && !noLogEnabled;
+  const grevKey = apiKeyInfo as { id?: string; compressionEnabled?: boolean } | null;
+  // A retry can fork the inferred conversation ID while the client keeps its session.
+  const grevSession = explicitSessionIdHeader ||
+    getHeaderValueCaseInsensitive(clientRawRequest?.headers ?? null, "x-session-id") || conversationId;
+  const grevCachingEnabled = rolloverConfigured && !noLogEnabled && grevKey?.compressionEnabled !== false &&
+      !/^(true|1|yes)$/i.test(getHeaderValueCaseInsensitive(clientRawRequest?.headers ?? null, "x-omniroute-no-cache") ?? "") &&
+      resolveCompressionHeader(clientRawRequest?.headers ?? null)?.trim().toLowerCase() !== "off" &&
+      !isCompressionExcluded({ provider, model: effectiveModel, comboName: isCombo ? comboName : null },
+        compressionSettingsResult.settings?.exclusions);
+  const injectionResult=await grevPrefix(injectMemoryAndSkills,{session:grevSession,principal:grevKey?.id,enabled:grevCachingEnabled}, {
+    grevCachingEnabled,
     body,
     memoryOwnerId,
     provider,
@@ -1760,7 +1769,7 @@ async function handleChatCoreInner({
       comboName: isCombo && !isVirtualAutoCombo ? comboName : null,
     });
 
-    const compressionSettingsResult = await resolveCompressionSettings(log);
+
     const compressionSettings: CompressionConfig | null = compressionSettingsResult.settings;
     // #8034 — operator-named model/endpoint exclusions bypass the whole pipeline, exactly
     // like compression being globally disabled, so the body is provably byte-identical.
@@ -1991,6 +2000,7 @@ async function handleChatCoreInner({
         const started = performance.now();
         const prepared = await prepareGatewayRollover({
           body, config: compressionSettings.contextRollover, provider, model: effectiveModel,
+          session: grevSession || sessionAffinityKey || undefined,
           principalId: String(ownerId), modelContextLimit: target.enforced ? target.limit : null,
           requestMaxTokens: forwardedOutputLimit(body, {
             targetFormat, modelSupportsMaxTokens: supportsMaxTokens({ provider, model }), provider,
@@ -2000,6 +2010,7 @@ async function handleChatCoreInner({
         rolloverDuration = Math.round(performance.now() - started);
         preparedRollover = prepared.rollover;
         contextRolloverActive = !!preparedRollover;
+        if (prepared.trigger > 0) reactiveContextCompactionEnabled = false;
         gatewayRetrieval = preparedRollover?.state;
       }
       if (contextRolloverActive) {

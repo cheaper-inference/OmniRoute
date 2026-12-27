@@ -107,7 +107,8 @@ function memoryPlacement(
     model,
     geminiPromptCacheMode,
     connectionCacheOverride,
-  }: CachingDetectionContext
+  }: CachingDetectionContext,
+  grevCachingEnabled = false
 ): InjectMemoryOptions {
   // Keep Gemini's model check scoped to implicit caching. Compatible Chat
   // endpoints can opt in per connection. Every provider can opt out.
@@ -123,13 +124,17 @@ function memoryPlacement(
   });
   const automatic =
     context.usesAutomaticPrefixCaching && allowsAutomaticPrefixCaching(connectionCacheOverride);
+  const llamaPrefix =
+    grevCachingEnabled &&
+    supportsLlamaPrefix(body, { provider, targetFormat, connectionCacheOverride });
   return {
-    cacheSafe: context.hasCacheControl || automatic,
+    cacheSafe: context.hasCacheControl || automatic || llamaPrefix,
     appendToSystem: automatic && (implicitGemini || context.provider === "deepseek" || compatible),
   };
 }
 
 export async function injectMemoryAndSkills({
+  grevCachingEnabled = false,
   body,
   memoryOwnerId,
   provider,
@@ -143,6 +148,7 @@ export async function injectMemoryAndSkills({
 }: {
   body: Record<string, unknown>;
   memoryOwnerId: string | null;
+  grevCachingEnabled?: boolean;
   provider: string;
   effectiveModel: string;
   geminiPromptCacheMode?: GeminiPromptCacheMode | null;
@@ -253,13 +259,17 @@ export async function injectMemoryAndSkills({
           body as Parameters<typeof injectMemory>[0],
           memories,
           provider,
-          memoryPlacement(body, {
-            provider,
-            targetFormat,
-            model: effectiveModel,
-            geminiPromptCacheMode,
-            connectionCacheOverride,
-          })
+          memoryPlacement(
+            body,
+            {
+              provider,
+              targetFormat,
+              model: effectiveModel,
+              geminiPromptCacheMode,
+              connectionCacheOverride,
+            },
+            grevCachingEnabled
+          )
         );
         if (injected !== body) memoryText = formatMemoryContext(memories);
         body = injected as typeof body;
@@ -428,4 +438,20 @@ export function mergeInjectedFallbackOwnerNames(
     }
   }
   return { builtinToolNames: [...injectionResult.builtinToolNames, ...extraNames] };
+}
+
+function supportsLlamaPrefix(
+  body: Record<string, unknown>,
+  {
+    provider,
+    targetFormat,
+    connectionCacheOverride,
+  }: Pick<CachingDetectionContext, "provider" | "targetFormat" | "connectionCacheOverride">
+) {
+  return (
+    provider === "llama-cpp" &&
+    targetFormat === FORMATS.OPENAI &&
+    body.cache_prompt !== false &&
+    allowsAutomaticPrefixCaching(connectionCacheOverride)
+  );
 }
