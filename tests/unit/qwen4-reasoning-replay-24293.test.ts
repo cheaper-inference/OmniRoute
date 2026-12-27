@@ -28,6 +28,12 @@ const { FORMATS } = await import("../../open-sse/translator/formats.ts");
 const { requiresReasoningContentPresence } =
   await import("../../open-sse/utils/reasoningPlaceholder.ts");
 const { DefaultExecutor } = await import("../../open-sse/executors/default.ts");
+const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+
+test.after(() => {
+  clearReasoningCacheAll();
+  resetDbInstance();
+});
 
 const QWEN4_CASES = [
   { provider: "nvidia", model: "qwen/qwen4-35b-a3b" },
