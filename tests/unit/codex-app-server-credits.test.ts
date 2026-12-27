@@ -381,7 +381,8 @@ test("an ambiguous consume refreshes usage and refuses to spend a different cred
 test(
   "a reset awaiting refresh hides the old count from persisted, delayed and fresh-tab reads",
   { timeout: 15_000 },
-  async () => {
+  async (t) => {
+    t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
     const connection = await newConnection();
     let current = snapshot("fixture-account", 2);
     let readFails = false;
@@ -433,6 +434,7 @@ test(
     }
     assert.equal((await overlappingPoll).resetCreditRedemptionPending, true);
     assert.equal((await fetchUsage(connection.id)).bankedResetCredits, undefined);
+    t.mock.timers.tick(100);
     readFails = false;
     current = snapshot(null, 2);
     assert.equal((await fetchUsage(connection.id)).resetCreditRedemptionPending, true);
