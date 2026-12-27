@@ -1,5 +1,9 @@
 import { shouldAbortFallbackOnCodeBuddyRestriction } from "@omniroute/open-sse/config/providerErrorRules.ts";
-import { selectedAstraCatalog, refreshAstraCatalog } from "./astraInventory.ts";
+import {
+  astraClientVersionRefusal,
+  selectedAstraCatalog,
+  refreshAstraCatalog,
+} from "./astraInventory.ts";
 import {
   MODEL_UNAVAILABLE_SELECTION,
   type CredentialSelectionOptions,
@@ -116,6 +120,7 @@ import {
   getExhaustedQuotaWindowResetAt,
   resolveClaudeQuotaCooldownMs as resolveClaudeCooldown,
 } from "@/domain/quotaCache";
+import type { ClaudeQuotaScopeDecision } from "@/domain/quotaCacheClaudeScope";
 import {
   resolveQuotaLimitPolicy,
   evaluateQuotaLimitPolicy,
@@ -1149,6 +1154,7 @@ async function materializeConnection(
     connectionId: connection.id,
     testStatus: connection.testStatus,
     lastError: connection.lastError,
+    lastErrorAt: connection.lastErrorAt,
     lastErrorType: connection.lastErrorType,
     lastErrorSource: connection.lastErrorSource,
     errorCode: connection.errorCode,
@@ -1979,6 +1985,19 @@ export async function getProviderCredentials(
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([reason, count]) => `${reason}=${count}`)
         .join(", ");
+      // Before the cooldown hint: waiting does not help a client version that every account refuses.
+      if (options.reportUnavailableModel && excludedConnectionIds.size === 0) {
+        const clientVersionRefusal = await astraClientVersionRefusal(
+          connections,
+          inventoryPoolConnections,
+          requestedModel,
+          options.codexClientVersion
+        );
+        if (clientVersionRefusal) {
+          invalidateManagedLease(options, "CONNECTION_INELIGIBLE");
+          return { ...MODEL_UNAVAILABLE_SELECTION, clientVersionRefusal };
+        }
+      }
       // Only plan-eligible accounts may contribute to this model's retry/cooldown hint.
       const planEligible = filterCodexPlanEligible(provider, connections, requestedModel);
       const cooldownStates: CooldownInspectionState[] = planEligible.map((connection) => {
@@ -3285,6 +3304,8 @@ export async function markAccountUnavailable(
     upstreamErrorBody?: unknown;
     /** The caller's request headers (clientRawRequest.headers), not the upstream response's. */
     callerHeaders?: Record<string, string> | null;
+    /** A Claude refusal that a spent account window confirms: pauses the login until its reset. */
+    spentClaudeAccount?: ClaudeQuotaScopeDecision | null;
   } = {}
 ) {
   if (provider === "muse-code" && isMusePolicyRefusal(status, errorText)) {
@@ -3832,14 +3853,16 @@ export async function markAccountUnavailable(
     // recordModelLockoutFailure/isModelLocked read isConnectionCoolingDisabled), the
     // Codex child (codex/spark) cooldowns and the rate-limit manager's upstream pauses.
     const disableCooling = connProviderSpecificData.disableCooling === true;
-    const claudeQuotaScope = readClaudeScope({
-      connectionId,
-      provider,
-      status,
-      errorText,
-      model,
-      headers: options.quotaScopeHeaders ?? options.headers,
-    });
+    const claudeQuotaScope =
+      options.spentClaudeAccount ??
+      readClaudeScope({
+        connectionId,
+        provider,
+        status,
+        errorText,
+        model,
+        headers: options.quotaScopeHeaders ?? options.headers,
+      });
     const isModelScopedClaudeQuota = claudeQuotaScope.scope === "model";
     // #18296: headroom-scoped decisions carry no cached reset, so they use the 429's own hint
     // under the operator's maxCooldownMs instead of an uncapped "upstream reset".
@@ -4076,6 +4099,7 @@ export async function markAccountUnavailable(
       return { shouldFallback: true, cooldownMs: lockout.cooldownMs };
     }
     if (
+      !options.spentClaudeAccount &&
       (hasPerModelFailureScope(
         provider,
         model,

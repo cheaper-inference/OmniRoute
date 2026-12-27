@@ -78,7 +78,7 @@ export async function runMemorySearch(query, opts, cmd) {
   const params = new URLSearchParams({ q: query, limit: String(opts.limit ?? 20) });
   const mappedSearchType = applyLegacyTypeMap(opts.type);
   if (mappedSearchType) params.set("type", mappedSearchType);
-  if (opts.apiKey) params.set("apiKey", opts.apiKey);
+  if (opts.apiKey) params.set("apiKeyId", opts.apiKey);
   if (opts.tokenBudget) params.set("tokenBudget", String(opts.tokenBudget));
   const res = await apiFetch(`/api/memory?${params}`);
   if (!res.ok) {
@@ -140,7 +140,7 @@ export async function runMemoryList(opts, cmd) {
   const params = new URLSearchParams({ limit: String(opts.limit ?? 100) });
   const mappedListType = applyLegacyTypeMap(opts.type);
   if (mappedListType) params.set("type", mappedListType);
-  if (opts.apiKey) params.set("apiKey", opts.apiKey);
+  if (opts.apiKey) params.set("apiKeyId", opts.apiKey);
   const res = await apiFetch(`/api/memory?${params}`);
   if (!res.ok) {
     process.stderr.write(`Error: ${res.status}\n`);

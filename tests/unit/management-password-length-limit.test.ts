@@ -17,7 +17,8 @@ delete process.env.INITIAL_PASSWORD;
 const core = await import("../../src/lib/db/core.ts");
 const { invalidateDbCache } = await import("../../src/lib/db/readCache.ts");
 const { getSettings, updateSettings } = await import("../../src/lib/db/settings.ts");
-const { hashManagementPassword } = await import("../../src/lib/auth/managementPassword.ts");
+const { ensurePersistentManagementPasswordHash, hashManagementPassword } =
+  await import("../../src/lib/auth/managementPassword.ts");
 const requireLogin = await import("../../src/app/api/settings/require-login/route.ts");
 const login = await import("../../src/app/api/auth/login/route.ts");
 // The login sets its cookie through next/headers, which has no request scope here.
@@ -107,5 +108,34 @@ test("omniroute reset-password lets in whoever a longer password had locked out"
   const { status, output } = omniroute(["reset-password"], `${LONGEST}\n`);
 
   assert.equal(status, 0, output);
+  assert.equal((await signIn(LONGEST)).status, 200);
+});
+
+/** Starts from a data directory with no saved password, as the server does on its first run. */
+async function startWith(initialPassword: string) {
+  const warnings: string[] = [];
+  const logger = { log() {}, warn: (line: string) => warnings.push(line) };
+  const { source } = await ensurePersistentManagementPasswordHash({
+    initialPassword,
+    logger,
+    source: "startup",
+  });
+  assert.equal(source, "env");
+  return warnings;
+}
+
+test("the server warns at startup when INITIAL_PASSWORD is too long to sign in with", async () => {
+  const warnings = await startWith(TOO_LONG);
+
+  assert.equal((await signIn(TOO_LONG)).status, 400);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /longer than 200 characters/);
+  assert.match(warnings[0], /omniroute reset-password/);
+  assert.match(warnings[0], /node bin\/reset-password\.mjs/);
+  assert.ok(!warnings[0].includes(TOO_LONG), "the log must not carry the password");
+});
+
+test("the server starts without a warning when INITIAL_PASSWORD has 200 characters", async () => {
+  assert.deepEqual(await startWith(LONGEST), []);
   assert.equal((await signIn(LONGEST)).status, 200);
 });

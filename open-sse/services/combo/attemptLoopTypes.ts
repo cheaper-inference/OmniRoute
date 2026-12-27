@@ -103,6 +103,7 @@ export type AttemptLoopDeps = {
     queueTimeoutMs?: number;
     queueDepthExplicit?: boolean;
     queueTimeoutMsExplicit?: boolean;
+    trackStreamReadinessInCircuitBreaker?: boolean;
     predictiveTtftMs?: number;
     fallbackCompressionMode?: string;
     fallbackCompressionThreshold?: number;

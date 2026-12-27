@@ -127,6 +127,25 @@ for (const [requested, expected] of [
   });
 }
 
+test("Hetzner Qwen4 35B sends none for the legacy off switch", async (t) => {
+  const sent = await captureOutbound(t, "hetzner", "Qwen/Qwen4-35B-A3B", {
+    enable_thinking: false,
+    thinking_budget: 8192,
+  });
+  assert.equal(sent.reasoning_effort, "none");
+  assert.equal(Object.hasOwn(sent, "enable_thinking"), false);
+  assert.equal(Object.hasOwn(sent, "thinking_budget"), false);
+});
+
+test("Hetzner Qwen4 35B keeps an explicit effort over the legacy off switch", async (t) => {
+  const sent = await captureOutbound(t, "hetzner", "Qwen/Qwen4-35B-A3B", {
+    enable_thinking: false,
+    reasoning_effort: "low",
+  });
+  assert.equal(sent.reasoning_effort, "low");
+  assert.equal(Object.hasOwn(sent, "enable_thinking"), false);
+});
+
 for (const effort of ["none", "minimal", "low", "medium", "high", "xhigh", "max"]) {
   test(`Hetzner Bienenelfe 1 keeps ${effort}`, async (t) => {
     const sent = await captureOutbound(t, "hetzner", "Aleph-Alpha/Bienenelfe-1", {

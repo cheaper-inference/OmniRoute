@@ -33,7 +33,7 @@ Principais recursos:
 - Sanitização de respostas para compatibilidade rigorosa com o SDK da OpenAI
 - Normalização de funções (developer→system, system→user) para compatibilidade entre provedores
 - Conversão de saída estruturada (json_schema → Gemini responseSchema)
-- Persistência local de provedores, chaves, aliases, combinações, configurações e preços (122 módulos de banco de dados)
+- Persistência local de provedores, chaves, aliases, combinações, configurações e preços (213 módulos de banco de dados)
 - Acompanhamento de uso/custo e registro de solicitações
 - Sincronização opcional na nuvem para sincronização entre dispositivos/estados
 - Lista de permissões/bloqueios de IP para controle de acesso à API

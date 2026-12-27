@@ -265,7 +265,7 @@ Bilishga arziydigan yuqori darajadagi modullar:
 | Yo'l                  | Maqsad                                                                                                                               |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL jurnali)                                                                                            |
-| `db/migrations/`      | Raqamlangan, idempotent `.sql` migratsiyalari (yozish vaqtida 236 ta fayl; `check-migration-numbering.mjs` himoyachilari raqamlash)  |
+| `db/migrations/`      | Raqamlangan, idempotent `.sql` migratsiyalari (yozish vaqtida 281 ta fayl; `check-migration-numbering.mjs` himoyachilari raqamlash)  |
 | `db/migrationRunner/` | Migratsiya yuguruvchisi                                                                                                              |
 | `db/adapters/`        | SQLite drayverlari adapterlari (better-sqlite3, tugun:sqlite, bun:sqlite, sql.js)                                                    |
 | `db/repositories/`    | SQLite repository ilovalari (kombolar, o'yin maydonchalari sozlamalari, marshrutlash konfiguratsiyasi)                               |

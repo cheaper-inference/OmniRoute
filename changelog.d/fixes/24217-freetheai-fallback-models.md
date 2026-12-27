@@ -1,0 +1,1 @@
+- **fix(providers):** FreeTheAI starts with model IDs that new accounts can use, and the retired `fta/kimi/k3` is gone ([#24217](https://github.com/cheaper-inference/OmniRoute/pull/24217)) — thanks @vibheksoni
