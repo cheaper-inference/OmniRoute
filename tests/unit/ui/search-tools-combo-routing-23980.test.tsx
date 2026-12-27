@@ -4,61 +4,69 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import SearchTab from "../../../src/app/(dashboard)/dashboard/search-tools/components/tabs/SearchTab";
+import SearchForm from "../../../src/app/(dashboard)/dashboard/search-tools/components/SearchForm";
+import ScrapeTab from "../../../src/app/(dashboard)/dashboard/search-tools/components/tabs/ScrapeTab";
+import SearchToolsConfigPane from "../../../src/app/(dashboard)/dashboard/search-tools/components/SearchToolsConfigPane";
+import {
+  combosForCapabilityRoute,
+  resolveRoutingSelection,
+} from "../../../src/app/(dashboard)/dashboard/search-tools/comboRoutingOptions";
+
 vi.mock("next-intl", () => ({
   useLocale: () => "en",
   useTranslations: () => (key: string, values?: { name?: string }) =>
     values?.name ? `${key}:${values.name}` : key,
 }));
-
 vi.mock("next/link", () => ({
-  default: ({ children, href, ...props }: { children: React.ReactNode; href: string }) =>
-    React.createElement("a", { href, ...props }, children),
+  default: ({ children, href }: { children: React.ReactNode; href: string }) => (
+    <a href={href}>{children}</a>
+  ),
 }));
-
-vi.mock("next/dynamic", () => {
-  return {
-    default: (loader: () => Promise<{ default: React.ComponentType<Record<string, unknown>> }>) => {
-      const LazyComp = React.lazy(loader);
-      return function DynamicComponent(props: Record<string, unknown>) {
-        return React.createElement(
-          React.Suspense,
-          { fallback: React.createElement("div", { "data-testid": "dyn-fallback" }) },
-          React.createElement(LazyComp, props)
-        );
-      };
-    },
-  };
-});
-
+vi.mock("next/dynamic", () => ({
+  default: (loader: () => Promise<{ default: React.ComponentType<Record<string, unknown>> }>) => {
+    const Loaded = React.lazy(loader);
+    return (props: Record<string, unknown>) => (
+      <React.Suspense fallback={<div data-testid="dyn-fallback" />}>
+        <Loaded {...props} />
+      </React.Suspense>
+    );
+  },
+}));
 vi.mock("@/shared/components", () => ({
-  Badge: ({ children, ...props }: { children: React.ReactNode }) =>
-    React.createElement("span", props, children),
+  Badge: ({ children }: { children: React.ReactNode }) => <span>{children}</span>,
   Select: ({
     label,
     value,
     onChange,
     options,
   }: {
-    label?: React.ReactNode;
+    label?: string;
     value: string;
     onChange: (e: React.ChangeEvent<HTMLSelectElement>) => void;
     options: { value: string; label: string }[];
-  }) =>
-    React.createElement(
-      "select",
-      { "aria-label": typeof label === "string" ? label : undefined, value, onChange },
-      options.map((o) => React.createElement("option", { key: o.value, value: o.value }, o.label))
-    ),
+  }) => (
+    <select aria-label={label} value={value} onChange={onChange}>
+      {options.map((o) => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  ),
   Button: ({
     children,
     onClick,
     disabled,
-    ...props
   }: {
     children: React.ReactNode;
     onClick?: () => void;
     disabled?: boolean;
-  }) => React.createElement("button", { onClick, disabled, ...props }, children),
+  }) => (
+    <button onClick={onClick} disabled={disabled}>
+      {children}
+    </button>
+  ),
   Checkbox: ({
     label,
     checked,
@@ -67,75 +75,35 @@ vi.mock("@/shared/components", () => ({
     label?: string;
     checked?: boolean;
     onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  }) => React.createElement("input", { type: "checkbox", "aria-label": label, checked, onChange }),
+  }) => <input type="checkbox" aria-label={label} checked={checked} onChange={onChange} />,
 }));
-
 vi.mock("../../../src/app/(dashboard)/dashboard/search-tools/components/SearchHistory", () => ({
   default: () => null,
 }));
 vi.mock("../../../src/app/(dashboard)/dashboard/search-tools/components/RerankPanel", () => ({
   default: () => null,
 }));
-vi.mock("@/shared/components/MonacoEditor", () => ({ default: () => null }));
 
-const ST = "../../../src/app/(dashboard)/dashboard/search-tools";
-const { default: SearchTab } = await import(`${ST}/components/tabs/SearchTab`);
-const { default: SearchForm } = await import(`${ST}/components/SearchForm`);
-const { default: ScrapeTab } = await import(`${ST}/components/tabs/ScrapeTab`);
-const { default: SearchToolsConfigPane } = await import(`${ST}/components/SearchToolsConfigPane`);
-const { combosForCapabilityRoute, resolveRoutingSelection } = await import(
-  `${ST}/comboRoutingOptions`
-);
+const comboWith = (name: string, route: string, models?: unknown[], extra = {}) => ({
+  name,
+  routes: { [route]: { models: models ?? [{ provider: "p1" }] } },
+  ...extra,
+});
 
-const SEARCH_COMBO = {
-  name: "hermes-search",
-  routes: {
-    search: {
-      models: [{ provider: "exa-search" }, { provider: "serper-search" }],
-      strategy: "priority",
-    },
-  },
-};
-const FETCH_COMBO = {
-  name: "fetch-fallback",
-  routes: {
-    "web-fetch": { models: [{ provider: "firecrawl" }], strategy: "priority" },
-  },
-};
-const WEB_ONLY_COMBO = {
-  name: "web-only",
-  routes: { "web-fetch": { models: [{ provider: "jina" }] } },
-};
-const LEGACY_NO_ROUTES_COMBO = { name: "legacy-search-combo", models: [{ model: "serper" }] };
-const EMPTY_SEARCH_COMBO = {
-  name: "empty-search",
-  routes: { search: { models: [] } },
-};
-const INACTIVE_SEARCH_COMBO = {
-  name: "inactive-search",
-  isActive: false,
-  routes: { search: { models: [{ provider: "serper-search" }] } },
-};
-const HIDDEN_SEARCH_COMBO = {
-  name: "hidden-search",
-  isHidden: true,
-  routes: { search: { models: [{ provider: "serper-search" }] } },
-};
 const ALL_COMBOS = [
-  SEARCH_COMBO,
-  FETCH_COMBO,
-  WEB_ONLY_COMBO,
-  LEGACY_NO_ROUTES_COMBO,
-  EMPTY_SEARCH_COMBO,
-  INACTIVE_SEARCH_COMBO,
-  HIDDEN_SEARCH_COMBO,
+  comboWith("hermes-search", "search", [{ provider: "exa-search" }]),
+  comboWith("fetch-fallback", "web-fetch"),
+  comboWith("web-only", "web-fetch"),
+  { name: "legacy-search-combo", models: [{ model: "serper" }] },
+  { name: "empty-search", routes: { search: { models: [] } } },
+  comboWith("inactive-search", "search", undefined, { isActive: false }),
+  comboWith("hidden-search", "search", undefined, { isHidden: true }),
 ];
 
-const ACTIVE_SEARCH_PROVIDERS = [
+const ACTIVE_PROVIDERS = [
   { id: "serper-search", name: "Serper", status: "active" as const, cost_per_query: 0.001 },
 ];
-
-const CATALOG_PROVIDERS = [
+const FETCH_CATALOG = [
   {
     id: "firecrawl",
     name: "Firecrawl",
@@ -146,7 +114,6 @@ const CATALOG_PROVIDERS = [
     configureHref: "/dashboard/providers",
   },
 ];
-
 const DEFAULT_CONFIG = {
   provider: "auto",
   searchType: "web" as const,
@@ -154,7 +121,6 @@ const DEFAULT_CONFIG = {
   fullPage: false,
   rerankModel: "",
 };
-
 const SEARCH_RESPONSE = {
   id: "s1",
   provider: "exa-search",
@@ -165,277 +131,204 @@ const SEARCH_RESPONSE = {
   metrics: { response_time_ms: 42, upstream_latency_ms: 40, total_results_available: 1 },
 };
 
-const containers: Array<{ root: Root; el: HTMLDivElement }> = [];
+const mounted: Array<{ root: Root; el: HTMLDivElement }> = [];
+const flush = () => act(() => new Promise((r) => setTimeout(r, 10)));
 
-async function flush() {
-  await act(async () => {
-    await new Promise((r) => setTimeout(r, 10));
-  });
-}
-
-function mount(node: React.ReactNode) {
+function mount(node: React.ReactNode): HTMLDivElement {
   const el = document.createElement("div");
   document.body.appendChild(el);
   const root = createRoot(el);
-  containers.push({ root, el });
-  act(() => {
-    root.render(node);
-  });
-  return { root, el };
+  mounted.push({ root, el });
+  act(() => root.render(node));
+  return el;
 }
 
 function setValue(el: Element | null, value: string) {
   if (!el) throw new Error("element not found");
-  const proto = Object.getPrototypeOf(el);
-  Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(el, value);
-  const evt = el.tagName === "SELECT" ? "change" : "input";
+  Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value")?.set?.call(el, value);
   act(() => {
-    el.dispatchEvent(new Event(evt, { bubbles: true }));
+    el.dispatchEvent(new Event(el.tagName === "SELECT" ? "change" : "input", { bubbles: true }));
   });
 }
 
-function click(el: Element | null) {
-  if (!el) throw new Error("button not found");
-  act(() => {
-    (el as HTMLButtonElement).click();
+function clickButton(el: ParentNode, text?: string) {
+  const btn = Array.from(el.querySelectorAll("button")).find((b) =>
+    text ? b.textContent === text : b.dataset.testid === "scrape-button"
+  );
+  if (!btn) throw new Error("button not found");
+  act(() => btn.click());
+}
+
+function mockFetch(payload: unknown) {
+  const bodies: Array<Record<string, unknown>> = [];
+  globalThis.fetch = vi.fn(async (_url, init) => {
+    bodies.push(JSON.parse(String(init?.body)));
+    return { ok: true, status: 200, json: async () => payload } as Response;
   });
+  return bodies;
+}
+
+function ScrapeHarness({ catalog }: { catalog: typeof FETCH_CATALOG }) {
+  const [config, setConfig] = useState(DEFAULT_CONFIG);
+  return (
+    <>
+      <SearchToolsConfigPane
+        activeTab="scrape"
+        config={config}
+        onConfigChange={(patch) => setConfig((prev) => ({ ...prev, ...patch }))}
+        providers={catalog}
+        combos={ALL_COMBOS}
+      />
+      <ScrapeTab configState={config} catalogProviders={catalog} />
+    </>
+  );
 }
 
 describe("Search Tools combo routing (#23980)", () => {
   beforeEach(() => {
-    (
-      globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }
-    ).IS_REACT_ACT_ENVIRONMENT = true;
+    (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT =
+      true;
   });
 
   afterEach(() => {
-    for (const { root, el } of containers.splice(0)) {
+    for (const { root, el } of mounted.splice(0)) {
       act(() => root.unmount());
       el.remove();
     }
-    document.body.innerHTML = "";
     vi.restoreAllMocks();
   });
 
-  it("filters combos by capability route models and resolves exclusive model/provider", () => {
-    expect(
-      combosForCapabilityRoute(ALL_COMBOS, "search").map((c: { name: string }) => c.name)
-    ).toEqual(["hermes-search"]);
-    expect(
-      combosForCapabilityRoute(ALL_COMBOS, "web-fetch").map((c: { name: string }) => c.name)
-    ).toEqual(["fetch-fallback", "web-only"]);
+  it("filters eligible combos per capability route and resolves model XOR provider", () => {
+    const names = (r: "search" | "web-fetch") =>
+      combosForCapabilityRoute(ALL_COMBOS, r).map((c) => c.name);
+    expect(names("search")).toEqual(["hermes-search"]);
+    expect(names("web-fetch")).toEqual(["fetch-fallback", "web-only"]);
     expect(resolveRoutingSelection("combo:hermes-search")).toEqual({ model: "hermes-search" });
     expect(resolveRoutingSelection("serper-search")).toEqual({ provider: "serper-search" });
     expect(resolveRoutingSelection("auto")).toEqual({});
   });
 
-  it("SearchForm offers search combos and submits model without provider", () => {
+  it("SearchForm lists only search combos and submits model without provider", () => {
     const onSearch = vi.fn();
-    const { el } = mount(
-      React.createElement(SearchForm, {
-        onSearch,
-        loading: false,
-        onCancel: vi.fn(),
-        providers: ACTIVE_SEARCH_PROVIDERS,
-        combos: ALL_COMBOS,
-      })
+    const el = mount(
+      <SearchForm
+        onSearch={onSearch}
+        loading={false}
+        onCancel={vi.fn()}
+        providers={ACTIVE_PROVIDERS}
+        combos={ALL_COMBOS}
+      />
     );
-    const select = el.querySelector("select")!;
-    const values = Array.from(select.querySelectorAll("option")).map((o) => o.value);
-    expect(values).toContain("combo:hermes-search");
-    expect(values).not.toContain("combo:fetch-fallback");
-    expect(values).not.toContain("combo:legacy-search-combo");
-    expect(values).not.toContain("combo:inactive-search");
-    expect(values).not.toContain("combo:hidden-search");
+    const select = el.querySelector("select");
+    const values = Array.from(select?.querySelectorAll("option") ?? []).map((o) => o.value);
+    expect(values).toEqual(["auto", "serper-search", "combo:hermes-search"]);
 
     setValue(select, "combo:hermes-search");
     setValue(el.querySelector("textarea"), "hello world");
-    const searchBtn = Array.from(el.querySelectorAll("button")).find(
-      (b) => b.textContent === "search"
-    );
-    click(searchBtn);
+    clickButton(el, "search");
     expect(onSearch).toHaveBeenCalledWith(
-      expect.objectContaining({ model: "hermes-search", query: "hello world" })
+      expect.objectContaining({ model: "hermes-search", provider: "" })
     );
-    expect(onSearch.mock.calls[0][0].provider || "").toBe("");
   });
 
-  it("SearchTab sends model-only body for a combo and provider-only body for direct provider, showing serving provider", async () => {
-    const bodies: Record<string, unknown>[] = [];
-    globalThis.fetch = vi.fn(async (_url, init) => {
-      bodies.push(JSON.parse(String(init?.body)));
-      return {
-        ok: true,
-        status: 200,
-        json: async () => ({ ...SEARCH_RESPONSE, provider: "exa-search" }),
-      } as Response;
-    });
-
-    const { el } = mount(
-      React.createElement(SearchTab, {
-        configState: DEFAULT_CONFIG,
-        providers: ACTIVE_SEARCH_PROVIDERS,
-        combos: ALL_COMBOS,
-      })
+  it("SearchTab posts model-only for a combo and provider-only for direct, showing serving provider", async () => {
+    const bodies = mockFetch(SEARCH_RESPONSE);
+    const el = mount(
+      <SearchTab configState={DEFAULT_CONFIG} providers={ACTIVE_PROVIDERS} combos={ALL_COMBOS} />
     );
     await flush();
 
-    const select = el.querySelector("select")!;
     setValue(el.querySelector("textarea"), "combo query");
-    setValue(select, "combo:hermes-search");
-    click(Array.from(el.querySelectorAll("button")).find((b) => b.textContent === "search"));
+    setValue(el.querySelector("select"), "combo:hermes-search");
+    clickButton(el, "search");
     await flush();
 
-    expect(bodies).toHaveLength(1);
-    expect(bodies[0].model).toBe("hermes-search");
-    expect("provider" in bodies[0]).toBe(false);
+    expect(bodies[0]).toMatchObject({ model: "hermes-search" });
+    expect(bodies[0]).not.toHaveProperty("provider");
     expect(el.textContent).toContain("exa-search");
 
-    // Switch back to a direct provider
-    setValue(el.querySelector("select")!, "serper-search");
-    click(Array.from(el.querySelectorAll("button")).find((b) => b.textContent === "search"));
+    setValue(el.querySelector("select"), "serper-search");
+    clickButton(el, "search");
     await flush();
 
-    expect(bodies).toHaveLength(2);
-    expect(bodies[1].provider).toBe("serper-search");
-    expect("model" in bodies[1]).toBe(false);
+    expect(bodies[1]).toMatchObject({ provider: "serper-search" });
+    expect(bodies[1]).not.toHaveProperty("model");
   });
 
-  it("Scrape tab side panel offers fetch combos and sends model-only body, showing serving provider", async () => {
-    const bodies: Record<string, unknown>[] = [];
-    globalThis.fetch = vi.fn(async (_url, init) => {
-      bodies.push(JSON.parse(String(init?.body)));
-      return {
-        ok: true,
-        status: 200,
-        json: async () => ({
-          provider: "jina-reader",
-          url: "https://example.com/page",
-          content: "page body",
-          links: [],
-        }),
-      } as Response;
+  it("Scrape side panel offers fetch combos, posts model-only for combo and provider-only for direct", async () => {
+    const bodies = mockFetch({
+      provider: "jina-reader",
+      url: "https://example.com/page",
+      content: "ok",
+      links: [],
     });
-
-    function Harness() {
-      const [config, setConfig] = useState(DEFAULT_CONFIG);
-      return React.createElement(
-        React.Fragment,
-        null,
-        React.createElement(SearchToolsConfigPane, {
-          activeTab: "scrape",
-          config,
-          onConfigChange: (patch: Partial<typeof DEFAULT_CONFIG>) =>
-            setConfig((prev) => ({ ...prev, ...patch })),
-          providers: CATALOG_PROVIDERS,
-          combos: ALL_COMBOS,
-        }),
-        React.createElement(ScrapeTab, {
-          configState: config,
-          catalogProviders: CATALOG_PROVIDERS,
-        })
-      );
-    }
-
-    const { el } = mount(React.createElement(Harness));
-    const pane = el.querySelector("[data-testid='search-tools-config-pane']")!;
-    const select = pane.querySelector("select")!;
-    const optionValues = Array.from(select.querySelectorAll("option")).map((o) => o.value);
-    expect(optionValues).toContain("combo:fetch-fallback");
-    expect(optionValues).not.toContain("combo:hermes-search");
+    const el = mount(<ScrapeHarness catalog={FETCH_CATALOG} />);
+    const select = el.querySelector("[data-testid='search-tools-config-pane'] select");
+    const values = Array.from(select?.querySelectorAll("option") ?? []).map((o) => o.value);
+    expect(values).toEqual(["auto", "firecrawl", "combo:fetch-fallback", "combo:web-only"]);
 
     setValue(select, "combo:fetch-fallback");
     setValue(el.querySelector("#scrape-url"), "https://example.com/page");
-    click(el.querySelector("[data-testid='scrape-button']"));
+    clickButton(el);
     await flush();
 
-    expect(bodies).toHaveLength(1);
-    expect(bodies[0].model).toBe("fetch-fallback");
-    expect("provider" in bodies[0]).toBe(false);
+    expect(bodies[0]).toMatchObject({ model: "fetch-fallback" });
+    expect(bodies[0]).not.toHaveProperty("provider");
     expect(el.querySelector("[data-testid='scrape-result']")?.textContent).toContain("jina-reader");
 
-    // Direct fetch provider still sends provider-only body
-    setValue(pane.querySelector("select"), "firecrawl");
-    click(el.querySelector("[data-testid='scrape-button']"));
+    setValue(el.querySelector("[data-testid='search-tools-config-pane'] select"), "firecrawl");
+    clickButton(el);
     await flush();
-
-    expect(bodies).toHaveLength(2);
-    expect(bodies[1].provider).toBe("firecrawl");
-    expect("model" in bodies[1]).toBe(false);
+    expect(bodies[1]).toMatchObject({ provider: "firecrawl" });
+    expect(bodies[1]).not.toHaveProperty("model");
   });
 
-  it("Scrape tab allows a fetch combo when catalog fetch providers are all missing, but gates auto", async () => {
-    const missingCatalog = CATALOG_PROVIDERS.map((p) => ({ ...p, status: "missing" }));
-    globalThis.fetch = vi.fn(
-      async () =>
-        ({
-          ok: true,
-          status: 200,
-          json: async () => ({
-            provider: "keenable-search",
-            url: "https://example.com",
-            content: "ok",
-            links: [],
-          }),
-        }) as Response
+  it("Scrape allows a fetch combo when catalog fetch providers are missing, but still gates auto", async () => {
+    const missing = FETCH_CATALOG.map((p) => ({ ...p, status: "missing" }));
+    const bodies = mockFetch({
+      provider: "keenable-search",
+      url: "https://example.com",
+      content: "ok",
+      links: [],
+    });
+    const el = mount(<ScrapeHarness catalog={missing} />);
+
+    setValue(
+      el.querySelector("[data-testid='search-tools-config-pane'] select"),
+      "combo:fetch-fallback"
     );
-
-    function MissingCatalogHarness() {
-      const [config, setConfig] = useState(DEFAULT_CONFIG);
-      return React.createElement(
-        React.Fragment,
-        null,
-        React.createElement(SearchToolsConfigPane, {
-          activeTab: "scrape",
-          config,
-          onConfigChange: (patch: Partial<typeof DEFAULT_CONFIG>) =>
-            setConfig((prev) => ({ ...prev, ...patch })),
-          providers: missingCatalog,
-          combos: ALL_COMBOS,
-        }),
-        React.createElement(ScrapeTab, {
-          configState: config,
-          catalogProviders: missingCatalog,
-        })
-      );
-    }
-
-    const { el } = mount(React.createElement(MissingCatalogHarness));
-    expect(el.querySelector("[data-testid='scrape-no-fetch-provider']")).toBeTruthy();
-
-    const select = el.querySelector("[data-testid='search-tools-config-pane'] select");
-    setValue(select, "combo:fetch-fallback");
     expect(el.querySelector("[data-testid='scrape-no-fetch-provider']")).toBeNull();
 
     setValue(el.querySelector("#scrape-url"), "https://example.com");
-    click(el.querySelector("[data-testid='scrape-button']"));
+    clickButton(el);
     await flush();
-    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+    expect(bodies).toHaveLength(1);
     expect(el.querySelector("[data-testid='scrape-result']")?.textContent).toContain(
       "keenable-search"
     );
+
+    setValue(el.querySelector("[data-testid='search-tools-config-pane'] select"), "auto");
+    expect(el.querySelector("[data-testid='scrape-no-fetch-provider']")).toBeTruthy();
   });
 
-  it("SearchForm enables combo submit with zero active direct providers and keeps auto disabled", () => {
+  it("SearchForm allows combo submit with no active direct providers and keeps auto disabled", () => {
     const onSearch = vi.fn();
-    const { el } = mount(
-      React.createElement(SearchForm, {
-        onSearch,
-        loading: false,
-        onCancel: vi.fn(),
-        providers: [],
-        combos: ALL_COMBOS,
-      })
+    const el = mount(
+      <SearchForm
+        onSearch={onSearch}
+        loading={false}
+        onCancel={vi.fn()}
+        providers={[]}
+        combos={ALL_COMBOS}
+      />
     );
-    setValue(el.querySelector("textarea"), "query with only combos");
-    const searchBtn = Array.from(el.querySelectorAll("button")).find(
-      (b) => b.textContent === "search"
-    ) as HTMLButtonElement;
-    expect(searchBtn.disabled).toBe(true);
+    setValue(el.querySelector("textarea"), "only combos available");
+    const btn = Array.from(el.querySelectorAll("button")).find((b) => b.textContent === "search");
+    expect(btn?.disabled).toBe(true);
 
     setValue(el.querySelector("select"), "combo:hermes-search");
-    expect(searchBtn.disabled).toBe(false);
-    click(searchBtn);
+    expect(btn?.disabled).toBe(false);
+    clickButton(el, "search");
     expect(onSearch).toHaveBeenCalledWith(expect.objectContaining({ model: "hermes-search" }));
   });
 });
