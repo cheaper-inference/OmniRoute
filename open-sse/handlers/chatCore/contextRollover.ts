@@ -259,3 +259,24 @@ export async function prepareGatewayRollover(
     reason: "archived",
   };
 }
+
+export async function rolloverStats(
+  compressionInputBody: Record<string, unknown>,
+  rollover: ContextRolloverResult,
+  rolloverDuration: number
+) {
+  const { createCompressionStats } = await import("../../services/compression/stats.ts");
+  const stats = createCompressionStats(
+    compressionInputBody,
+    rollover.body,
+    "stacked",
+    [
+      ...(rollover.archiveStats?.techniquesUsed ?? []),
+      ...(rollover.currentPromptStats?.techniquesUsed ?? []),
+    ],
+    undefined,
+    rolloverDuration
+  );
+  stats.engine = rollover.archiveStats ? "append-preserving-ccr" : "current-prompt";
+  return stats;
+}

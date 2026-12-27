@@ -306,6 +306,7 @@ import { recordContextEditingTelemetryHook } from "./chatCore/contextEditingTele
 import { recordCompressionCacheStats } from "./chatCore/compressionCacheStats.ts";
 import {
   prepareGatewayRollover,
+  rolloverStats,
   resolveContextRolloverActivation,
 } from "./chatCore/contextRollover.ts";
 import { writeCavemanOutputAnalytics } from "./chatCore/cavemanOutputAnalytics.ts";
@@ -1643,17 +1644,29 @@ async function handleChatCoreInner({
   });
   const connectionCacheOverride = resolveConnectionCacheOverride(credentials?.providerSpecificData);
   const compressionSettingsResult = await resolveCompressionSettings(log);
-  const rolloverConfigured = !!compressionSettingsResult.settings?.enabled && !!compressionSettingsResult.settings.contextRollover?.enabled && apiKeyInfo?.compressionEngines == null && !noLogEnabled;
-  const grevKey = apiKeyInfo as { id?: string; compressionEnabled?: boolean } | null;
-  // A retry can fork the inferred conversation ID while the client keeps its session.
+  const compressionSettings: CompressionConfig | null = compressionSettingsResult.settings;
+  const compressionHeader = resolveCompressionHeader(clientRawRequest?.headers ?? null);
+  const apiKeyCompressionEnabled = apiKeyInfo?.compressionEnabled !== false;
+  const ownerId = (apiKeyInfo as { id?: string } | null)?.id;
+  const compressionExcluded = isCompressionExcluded(
+    { provider, model: effectiveModel, comboName: isCombo ? comboName : null }, compressionSettings?.exclusions
+  );
+  // Explicit key plans, including an empty one, take priority over rollover.
+  const rolloverEligible = !noLogEnabled && apiKeyInfo?.compressionEngines == null &&
+    targetFormat === FORMATS.OPENAI && sourceFormat === FORMATS.OPENAI &&
+    resolveContextRolloverActivation({
+      settings: compressionSettings, provider, model: effectiveModel, compressionExcluded,
+      apiKeyCompressionEnabled, compressionHeader, body, gatewayCapable: eligibleChat(body, ownerId),
+    }) && !getUnsupportedParams(provider, model).includes("tools") &&
+    getResolvedModelCapabilities({ provider, model: effectiveModel }).toolCalling !== false;
+  // Explicit session IDs survive retries that change the inferred conversation ID.
   const grevSession = explicitSessionIdHeader ||
     getHeaderValueCaseInsensitive(clientRawRequest?.headers ?? null, "x-session-id") || conversationId;
-  const grevCachingEnabled = rolloverConfigured && !noLogEnabled && grevKey?.compressionEnabled !== false &&
-      !/^(true|1|yes)$/i.test(getHeaderValueCaseInsensitive(clientRawRequest?.headers ?? null, "x-omniroute-no-cache") ?? "") &&
-      resolveCompressionHeader(clientRawRequest?.headers ?? null)?.trim().toLowerCase() !== "off" &&
-      !isCompressionExcluded({ provider, model: effectiveModel, comboName: isCombo ? comboName : null },
-        compressionSettingsResult.settings?.exclusions);
-  const injectionResult=await grevPrefix(injectMemoryAndSkills,{session:grevSession,principal:grevKey?.id,enabled:grevCachingEnabled}, {
+  const grevCachingEnabled = rolloverEligible &&
+    !/^(true|1|yes)$/i.test(getHeaderValueCaseInsensitive(clientRawRequest?.headers ?? null, "x-omniroute-no-cache") ?? "");
+  const injectionResult = await grevPrefix(injectMemoryAndSkills, {
+    session: grevSession, principal: ownerId, enabled: grevCachingEnabled,
+  }, {
     grevCachingEnabled,
     body,
     memoryOwnerId,
@@ -1770,7 +1783,7 @@ async function handleChatCoreInner({
     });
 
 
-    const compressionSettings: CompressionConfig | null = compressionSettingsResult.settings;
+
     // #8034 — operator-named model/endpoint exclusions bypass the whole pipeline, exactly
     // like compression being globally disabled, so the body is provably byte-identical.
     // Native Codex passthrough is deliberately NOT part of this exclusion: prompt
@@ -1781,16 +1794,10 @@ async function handleChatCoreInner({
     // compaction + combo overflow fail-fast below still bypass native passthrough by
     // default (reactive compaction is opt-in via NATIVE_CODEX_REACTIVE_COMPACTION_ENABLED). Operators who want byte-identical passthrough
     // can add `codex/*` to the exclusions list.
-    const compressionExcluded = isCompressionExcluded(
-      // #22018: a routed combo request can be excluded by `combo/<name>` / `<name>`
-      // even though its upstream provider/model never appears in the pattern list.
-      { provider, model: effectiveModel, comboName: isCombo ? comboName : null },
-      compressionSettings?.exclusions
-    );
     // A per-key opt-out is a request-scoped hard kill for prompt compression. It
     // deliberately does not disable the independent reactive context-fit safety
     // passes, matching the existing x-omniroute-compression: off contract.
-    const apiKeyCompressionEnabled = apiKeyInfo?.compressionEnabled !== false;
+
     let promptCompressionEnabled =
       compressionSettingsResult.enabled && !compressionExcluded && apiKeyCompressionEnabled;
     reactiveContextCompactionEnabled = compressionSettingsResult.enabled && !compressionExcluded;
@@ -1968,34 +1975,12 @@ async function handleChatCoreInner({
         }
       }
       // Phase 3: per-request override. Unknown values fall through in the resolver (never error).
-      const compressionHeader = resolveCompressionHeader(clientRawRequest?.headers ?? null);
+
       if (compressionHeader) {
         log?.debug?.("COMPRESSION", `x-omniroute-compression header: ${compressionHeader}`);
       }
-      // An explicit key selection (including []) replaces the global prompt plan.
-      // Decide before rollover can store a single block.
-      const inheritsPromptPlan = apiKeyInfo?.compressionEngines == null;
-      const ownerId = (apiKeyInfo as { id?: string } | null)?.id;
-      if (
-        !noLogEnabled &&
-        inheritsPromptPlan &&
-        compressionSettings?.contextRollover?.enabled &&
-        targetFormat === FORMATS.OPENAI &&
-        sourceFormat === FORMATS.OPENAI &&
-        eligibleChat(body, ownerId) &&
-        !getUnsupportedParams(provider, model).includes("tools") &&
-        getResolvedModelCapabilities({ provider, model: effectiveModel }).toolCalling !== false &&
-        resolveContextRolloverActivation({
-          settings: compressionSettings,
-          provider,
-          model: effectiveModel,
-          compressionExcluded,
-          apiKeyCompressionEnabled,
-          compressionHeader,
-          body,
-          gatewayCapable: true,
-        })
-      ) {
+      // Recheck the body after injection in case a client tool now conflicts.
+      if (rolloverEligible && compressionSettings?.contextRollover?.enabled && eligibleChat(body, ownerId)) {
         const target = await targetWindow();
         const started = performance.now();
         const prepared = await prepareGatewayRollover({
@@ -2160,19 +2145,7 @@ async function handleChatCoreInner({
         if (rollover.changed) {
           body = rollover.body as typeof body;
           estimatedTokens = estimateTokens(body?.messages ?? body?.input ?? []);
-          const { createCompressionStats } = await import("../services/compression/stats.ts");
-          const stats = createCompressionStats(
-            compressionInputBody,
-            rollover.body,
-            "stacked",
-            [
-              ...(rollover.archiveStats?.techniquesUsed ?? []),
-              ...(rollover.currentPromptStats?.techniquesUsed ?? []),
-            ],
-            undefined,
-            rolloverDuration
-          );
-          stats.engine = rollover.archiveStats ? "append-preserving-ccr" : "current-prompt";
+          const stats = await rolloverStats(compressionInputBody, rollover, rolloverDuration);
           const saved = Math.max(0, stats.originalTokens - stats.compressedTokens);
           tokensCompressed = (tokensCompressed ?? 0) + saved;
           compressionAnalyticsWritePromise = writeCompressionAnalytics({
