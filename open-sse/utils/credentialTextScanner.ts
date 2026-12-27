@@ -776,7 +776,11 @@ const SIGNATURE_PREFIXES = Array.from(
     )
   )
 );
-const PREFIX_OVERLAP = Math.max(...SIGNATURE_PREFIXES.map((prefix) => prefix.length)) - 1;
+const HEADER_PREFIXES = CREDENTIAL_PATTERNS.flatMap(({ scan }) =>
+  scan.kind === "header" ? scan.prefixes.map((prefix) => prefix.toLowerCase()) : []
+);
+const PREFIX_OVERLAP =
+  Math.max(...[...SIGNATURE_PREFIXES, ...HEADER_PREFIXES].map((prefix) => prefix.length)) - 1;
 const PROSE_BLOCK = 4096;
 
 function proseEnd(text: string, start: number): number {
@@ -785,6 +789,13 @@ function proseEnd(text: string, start: number): number {
   if (block.includes(":") || block.includes("=")) return start;
   if (SIGNATURE_PREFIXES.some((prefix) => block.includes(prefix))) return start;
   if (end === text.length) return end;
+
+  // Inside one continuous word, its initial label check already covered the suffix.
+  // Headers can start mid-word and have a separator beyond the lookahead.
+  if (!startsLabel(text, start) && /^[A-Za-z0-9_-]+$/.test(block.slice(0, PROSE_BLOCK))) {
+    const lower = block.toLowerCase();
+    return HEADER_PREFIXES.some((prefix) => lower.includes(prefix)) ? start : end;
+  }
 
   // Resume before the last word. A label near the edge may have its separator arbitrarily
   // far away, but it cannot span a space followed by a non-whitespace, non-separator byte.
@@ -810,8 +821,13 @@ function* collectSignatureLanes(
   const covered = new Map<CredentialCategory, number>();
   const state = { spans: 0 };
   for (let p = 0; p < text.length; p++) {
-    if (p % PROSE_BLOCK === 0) p = yield* skipProse(text, p, budget);
-    if (p === text.length) break;
+    if (p % PROSE_BLOCK === 0) {
+      const next = yield* skipProse(text, p, budget);
+      if (next > p) {
+        p = next - 1;
+        continue;
+      }
+    }
     if (budget.step()) yield;
     const patterns = byInitial.get(text[p].toLowerCase()) ?? NO_PATTERNS;
     for (const pattern of patterns) {

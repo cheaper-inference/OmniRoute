@@ -79,8 +79,7 @@ for (const resource of ["work", "allocation", "deadline"] as const) {
   });
 }
 
-test("plain text is charged without checking each character in every scan", () => {
-  const text = "useful nonsecret context ".repeat(4096);
+function countScanChecks(text: string) {
   const budget = new CredentialScanBudget();
   budget.text(text.length);
   let calls = 0;
@@ -102,8 +101,40 @@ test("plain text is charged without checking each character in every scan", () =
   // Both the assignment and signature passes must charge for the full input.
   assert.ok(charged >= 2 * text.length);
   assert.ok(yields >= 2 * Math.floor(text.length / 4096) - 1);
+  return calls;
+}
+
+test("plain text is charged without checking each character in every scan", () => {
+  const text = "useful nonsecret context ".repeat(4096);
+  const calls = countScanChecks(text);
   // The assignment pass may still visit every character, but the signature pass can skip prose.
   assert.ok(calls < text.length * 1.1, `${calls} work checks for ${text.length} characters`);
+});
+
+test("long runs without separators still check the next header and value", async () => {
+  const run = "." + "A".repeat(128 * 1024);
+  const calls = countScanChecks(run);
+  // The initial label walk and the assignment pass both visit the run once.
+  assert.ok(calls < run.length * 2.5, `${calls} work checks for the long run`);
+  const value = "b".repeat(24);
+  const gap = " ".repeat(8192);
+  const header = run.slice(0, 8191) + "aUThoriZation" + gap + ": Bearer ";
+  // The label starts at a block boundary and ends several blocks later.
+  const label = ".".repeat(4096) + "A".repeat(9000) + "Password" + gap + ": ";
+  assert.equal(
+    (await protectCredentialContent(header + value, options)).value,
+    header + "[REDACTED:auth_header]"
+  );
+  assert.equal(
+    (await protectCredentialContent(label + value, options)).value,
+    label + "[REDACTED:secret]"
+  );
+  const prefix = run.slice(0, 8190);
+  const input = prefix + "sk-proj-" + value;
+  assert.equal(
+    (await protectCredentialContent(input, options)).value,
+    prefix + "[REDACTED:openai]"
+  );
 });
 
 test("labels, header separators and provider prefixes may cross a prose block", async () => {
