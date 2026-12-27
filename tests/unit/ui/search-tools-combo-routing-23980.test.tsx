@@ -134,6 +134,13 @@ const SEARCH_RESPONSE = {
 const mounted: Array<{ root: Root; el: HTMLDivElement }> = [];
 const flush = () => act(() => new Promise((r) => setTimeout(r, 10)));
 
+async function flushUntil(predicate: () => boolean, attempts = 50) {
+  for (let i = 0; i < attempts; i += 1) {
+    await flush();
+    if (predicate()) return;
+  }
+}
+
 function mount(node: React.ReactNode): HTMLDivElement {
   const el = document.createElement("div");
   document.body.appendChild(el);
@@ -245,7 +252,7 @@ describe("Search Tools combo routing (#23980)", () => {
     setValue(el.querySelector("textarea"), "combo query");
     setValue(el.querySelector("select"), "combo:hermes-search");
     clickButton(el, "search");
-    await flush();
+    await flushUntil(() => el.textContent?.includes("exa-search") ?? false);
 
     expect(bodies).toHaveLength(1);
     expect(bodies[0]).toMatchObject({ model: "hermes-search" });
