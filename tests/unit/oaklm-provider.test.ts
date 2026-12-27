@@ -18,15 +18,15 @@ test.after(() => resetDbInstance());
 const CHAT_URL = "https://api.oaklm.com/v1/chat/completions";
 
 // id -> [context window, input, cached input, output] in USD per 1M tokens.
-// Source: https://oaklm.com/models, checked 2026-12-25.
+// Source: https://oaklm.com/models, checked 2026-12-27.
 const SEED: Record<string, [number, number, number, number]> = {
-  "deepseek-flash-4.1-cyber": [1000000, 0.07, 0.0025, 0.19],
-  "glm-5.3-flash-cyber": [1000000, 0.08, 0.009, 0.27],
-  "deepseek-v4.1-flash-1214": [1000000, 0.012, 0.001, 0.09],
-  "deepseek-v4-pro-0813": [1000000, 0.16, 0.005, 0.49],
-  "glm-5.3": [1000000, 0.065, 0.015, 0.47],
-  "qwen3.8-flash": [1000000, 0.075, 0.008, 0.23],
-  "nemotron-3-super-120b": [262144, 0.014, 0.014, 0.2],
+  "deepseek-flash-4.1-cyber": [1000000, 0.12, 0.0029, 0.3],
+  "glm-5.3-flash-cyber": [1000000, 0.051, 0.0086, 0.19],
+  "deepseek-v4.1-flash-1214": [1000000, 0.016, 0.0013, 0.09],
+  "deepseek-v4-pro-0813": [1000000, 0.15, 0.006, 0.54],
+  "glm-5.3": [1000000, 0.075, 0.018, 0.58],
+  "qwen3.8-flash": [1000000, 0.031, 0.0059, 0.1],
+  "nemotron-3-super-120b": [262144, 0.011, 0.011, 0.17],
 };
 
 test("oaklm is registered as an API-key gateway provider in the UI catalog", () => {
