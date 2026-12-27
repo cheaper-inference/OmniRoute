@@ -32,6 +32,7 @@ const NAMESPACE = {
   name: "ns",
   tools: [{ type: "function", name: "exec", parameters }],
 };
+const TOOL_SEARCH = { type: "tool_search", execution: "client" };
 const FORCED_FLAT = { type: "function", name: "exec" };
 const FORCED_CHILD = { type: "function", name: "exec", namespace: "ns" };
 const OTHER_CHILD = {
@@ -53,8 +54,8 @@ const MARKUP: Record<string, (name: string) => string> = {
  * @param tools - The client's tools.
  * @param toolChoice - The client's tool_choice.
  * @param markup - The text the model writes.
- * @returns The tool of the emitted call as `namespace.name` or `name`, or "text" when the client
- *   got the call as text instead.
+ * @returns The tool of the emitted call as `namespace.name` or `name`, "tool_search_call" for a
+ *   native tool search, or "text" when the client got the call as text instead.
  */
 async function publish(tools: object[], toolChoice: unknown, markup: string): Promise<string> {
   const body = openaiResponsesToOpenAIRequest(
@@ -98,8 +99,11 @@ async function publish(tools: object[], toolChoice: unknown, markup: string): Pr
     .map((e) => e.delta)
     .join("");
   const calls = events
-    .filter((e) => e.type === "response.output_item.done" && e.item.type === "function_call")
-    .map((e) => (e.item.namespace ? `${e.item.namespace}.${e.item.name}` : e.item.name));
+    .filter((e) => e.type === "response.output_item.done")
+    .filter((e) => ["function_call", "tool_search_call"].includes(e.item.type))
+    .map(({ item }) =>
+      item.namespace ? `${item.namespace}.${item.name}` : item.name || item.type
+    );
   assert.ok(calls.length <= 1, "at most one call");
   if (calls.length === 1) {
     assert.equal(text, "", "a call that runs leaves no text");
@@ -143,11 +147,11 @@ for (const [label, tools, toolChoice, expected] of [
     { ns__exec: "ns.exec", "ns.exec": "ns.exec" },
   ],
   [
-    // The request forces no tool it offers, so only a call that spells that very name runs.
+    // The request forces no tool it offers, so no call runs, however the model spells it.
     "when a dotted name that is not offered is forced",
     [FLAT, OTHER_CHILD],
     { type: "function", name: "ns.exec" },
-    { exec: "text", ns__run: "text", "ns.exec": "exec" },
+    { exec: "text", ns__run: "text", "ns.exec": "text" },
   ],
   [
     // The request translator forces the flat tool upstream when the namespace does not offer it.
@@ -167,6 +171,18 @@ for (const [label, tools, toolChoice, expected] of [
     [NAMESPACE],
     FORCED_CHILD,
     { exec: "ns.exec", ns__exec: "ns.exec", "ns.exec": "ns.exec" },
+  ],
+  [
+    "when the request offers the native tool search",
+    [FLAT, TOOL_SEARCH],
+    undefined,
+    { exec: "exec", tool_search: "tool_search_call", "functions.tool_search": "tool_search_call" },
+  ],
+  [
+    "when another tool than the native tool search is forced",
+    [FLAT, TOOL_SEARCH],
+    FORCED_FLAT,
+    { exec: "exec", tool_search: "text" },
   ],
 ] as Array<[string, object[], unknown, Record<string, string>]>) {
   for (const [form, markup] of Object.entries(MARKUP)) {

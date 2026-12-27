@@ -40,7 +40,7 @@ const jsonBlock = (body: string) => `<tool_call>${body}</tool_call>`;
  * @param contents - The delta.content of each chunk, in order.
  * @param options - Finish reason, tool schemas and structured calls of the last chunk.
  * @returns The visible text, the function_call items of the terminal event, and the inputs of its
- *   custom tool calls when it has any.
+ *   custom tool calls and the arguments of its native tool searches when it has any.
  */
 function run(
   contents: string[],
@@ -77,7 +77,15 @@ function run(
     .filter((item) => item.type === "function_call")
     .map((item) => ({ name: item.name, args: JSON.parse(String(item.arguments)) }));
   const inputs = output.filter((item) => item.type === "custom_tool_call").map((i) => i.input);
-  return { text, calls, ...(inputs.length > 0 ? { inputs } : {}) };
+  const searches = output
+    .filter((item) => item.type === "tool_search_call")
+    .map((item) => item.arguments);
+  return {
+    text,
+    calls,
+    ...(inputs.length > 0 ? { inputs } : {}),
+    ...(searches.length > 0 ? { searches } : {}),
+  };
 }
 
 const PROBE_CALL = [{ name: "control_probe", args: { marker: "a" } }];
@@ -843,3 +851,38 @@ test("reasoning is not held without a textual call (#23845)", () => {
 test("callers that do not know the request's tools still get the markup as text (#23845)", () => {
   assert.deepEqual(extractXmlInvokeBlocks(MULTILINE, {}), { cleaned: MULTILINE, toolCalls: [] });
 });
+
+for (const [form, markup] of [
+  [
+    "<function=…>",
+    "<tool_call><function=functions.tool_search><parameter=query>mail</parameter></function></tool_call>",
+  ],
+  ["JSON", '<tool_call>{"name":"tool_search","arguments":{"query":"mail"}}</tool_call>'],
+]) {
+  const request = {
+    declaredToolNames: new Set(["tool_search"]),
+    toolSearchToolNames: new Set(["tool_search"]),
+  };
+  const structured = (query: string) => [
+    {
+      index: 0,
+      id: "call_1",
+      type: "function",
+      function: { name: "tool_search", arguments: JSON.stringify({ query }) },
+    },
+  ];
+
+  test(`a textual ${form} copy of a native tool search does not search twice (#23845)`, () => {
+    const result = run([markup], { finish: "tool_calls", toolCalls: structured("mail"), request });
+    assert.deepEqual(result, { text: "", calls: [], searches: [{ query: "mail" }] });
+  });
+
+  test(`a textual ${form} tool search that differs from a structured one also runs (#23845)`, () => {
+    const result = run([markup], { finish: "tool_calls", toolCalls: structured("chat"), request });
+    assert.deepEqual(result, {
+      text: "",
+      calls: [],
+      searches: [{ query: "chat" }, { query: "mail" }],
+    });
+  });
+}
