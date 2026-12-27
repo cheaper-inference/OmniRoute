@@ -39,7 +39,10 @@ test("estimateBatchCost: known model (gpt-4o) → pricingSource=exact-match, no 
 test("estimateBatchCost: batchCostUsd = syncCostUsd * 0.5", () => {
   const jsonl = makeJsonl([makeLine("req-1")]);
   const result = estimateBatchCost({ jsonl, model: "gpt-4o", endpoint: ENDPOINT });
-  assert.ok(Math.abs(result.batchCostUsd - result.syncCostUsd * 0.5) < 1e-12, "batch cost should be half of sync");
+  assert.ok(
+    Math.abs(result.batchCostUsd - result.syncCostUsd * 0.5) < 1e-12,
+    "batch cost should be half of sync"
+  );
 });
 
 test("estimateBatchCost: savingsUsd = syncCostUsd - batchCostUsd", () => {
@@ -52,7 +55,11 @@ test("estimateBatchCost: savingsUsd = syncCostUsd - batchCostUsd", () => {
 
 test("estimateBatchCost: unknown model → pricingSource=fallback, warning added, cost=0", () => {
   const jsonl = makeJsonl([makeLine("req-1", "totally-unknown-model-xyz-999")]);
-  const result = estimateBatchCost({ jsonl, model: "totally-unknown-model-xyz-999", endpoint: ENDPOINT });
+  const result = estimateBatchCost({
+    jsonl,
+    model: "totally-unknown-model-xyz-999",
+    endpoint: ENDPOINT,
+  });
   assert.equal(result.pricingSource, "fallback");
   assert.ok(result.warnings.length > 0, "should have a warning for unknown model");
   assert.ok(result.warnings[0].includes("totally-unknown-model-xyz-999"));
@@ -99,6 +106,15 @@ test("estimateBatchCost: reads the output limit under the name each endpoint use
   }
 });
 
+test("estimateBatchCost: max_tokens wins over max_completion_tokens", () => {
+  const body = { model: "gpt-4o", max_completion_tokens: 32, max_tokens: 800 };
+  const jsonl = makeJsonl([
+    JSON.stringify({ custom_id: "r1", method: "POST", url: ENDPOINT, body }),
+  ]);
+  const result = estimateBatchCost({ jsonl, model: "gpt-4o", endpoint: ENDPOINT });
+  assert.equal(result.estimatedOutputTokens, 800);
+});
+
 test("estimateBatchCost: embeddings have no output tokens", () => {
   const endpoint = "/v1/embeddings";
   const body = { model: "text-embedding-3-small", input: "hello" };
@@ -119,7 +135,11 @@ test("estimateBatchCost: missing max_tokens → defaults to 256", () => {
 
 test("estimateBatchCost: multiple requests → totalRequests sums correctly", () => {
   const lines = Array.from({ length: 5 }, (_, i) => makeLine(`req-${i}`, "gpt-4o", 100));
-  const result = estimateBatchCost({ jsonl: makeJsonl(lines), model: "gpt-4o", endpoint: ENDPOINT });
+  const result = estimateBatchCost({
+    jsonl: makeJsonl(lines),
+    model: "gpt-4o",
+    endpoint: ENDPOINT,
+  });
   assert.equal(result.totalRequests, 5);
   assert.equal(result.estimatedOutputTokens, 500, "5 * min(100, 1024) = 500");
 });
@@ -205,7 +225,7 @@ test("estimateBatchCost: alias-match path triggers when model differs only in ca
   // exact-match (if the table normalizes); both are valid "found" results.
   assert.ok(
     result.pricingSource === "alias-match" || result.pricingSource === "exact-match",
-    `expected match (alias or exact), got ${result.pricingSource}`,
+    `expected match (alias or exact), got ${result.pricingSource}`
   );
   assert.ok(result.syncCostUsd > 0, "non-zero cost expected when pricing is found");
 });

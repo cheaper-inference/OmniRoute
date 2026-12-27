@@ -92,7 +92,7 @@ export function estimateBatchCost(input: {
       if (input.endpoint === "/v1/embeddings") continue;
 
       const rawMaxTokens =
-        bodyObj.max_completion_tokens ?? bodyObj.max_output_tokens ?? bodyObj.max_tokens;
+        bodyObj.max_tokens ?? bodyObj.max_completion_tokens ?? bodyObj.max_output_tokens;
       const maxTokens =
         typeof rawMaxTokens === "number" && rawMaxTokens > 0 ? rawMaxTokens : DEFAULT_OUTPUT_TOKENS;
       outputTokens += Math.min(maxTokens, 1024);
@@ -112,7 +112,9 @@ export function estimateBatchCost(input: {
     outputRate = price.output;
     pricingSource = price.src;
   } else {
-    warnings.push(`model "${input.model}" not found in pricing table — cost shown as $0 (fallback)`);
+    warnings.push(
+      `model "${input.model}" not found in pricing table — cost shown as $0 (fallback)`
+    );
   }
 
   // Rates are per 1 million tokens
