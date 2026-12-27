@@ -21,7 +21,7 @@ export const workspaceRootHeader = "x-omniroute-workspace-root";
 /** Workspace-hint scanning stops here; text past the bound yields no root. */
 const MAX_HINT_CHARS = 256 * 1024;
 
-const cwdTag = /<cwd>\s*([^<]+?)\s*<\/cwd>/gi;
+const cwdTag = /<cwd>([^<]*)<\/cwd>/gi;
 const cwdLine = /(?:^|\n)[ \t]*(?:cwd|working directory)[ \t]*[:=][ \t]*("[^"\n]+"|'[^'\n]+'|[^\n]+)/gi;
 
 function readHeader(
@@ -43,7 +43,10 @@ function readHeader(
 
 /** Every environment hint in one text, in the order it appears. */
 function hintsInText(text: string, into: Set<string>): void {
-  for (const match of text.matchAll(cwdTag)) into.add(match[1]);
+  for (const match of text.matchAll(cwdTag)) {
+    const value = match[1].trim();
+    if (value) into.add(value);
+  }
   for (const match of text.matchAll(cwdLine)) {
     const value = match[1].trim().replace(/^["']|["']$/g, "");
     if (value) into.add(value);
