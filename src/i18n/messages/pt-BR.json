@@ -4064,7 +4064,7 @@
     "copilotPasteInto": "Cole em:",
     "copilotReloadInstruction": "Em seguida, recarregue o VS Code e defina a chave de API no prompt de entrada.",
     "wireApiChatCompletions": "Conclusões de bate-papo (/chat/completions)",
-    "wireApiResponses": "API de respostas (/respostas)",
+    "wireApiResponses": "API de respostas (/responses)",
     "codexModelCatalog": "Listar os modelos do OmniRoute no seletor /model do Codex",
     "codexModelCatalogHint": "Grava ~/.codex/omniroute-models.json a partir do catálogo de modelos do próprio Codex instalado (cerca de 60 KB por modelo). Aplique de novo depois de atualizar o Codex.",
     "codexCatalogWarning": "O seletor /model do Codex não foi atualizado: o OmniRoute não conseguiu ler o catálogo de modelos do Codex instalado.",

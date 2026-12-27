@@ -4,7 +4,11 @@ import {
   isAstraSlug,
   splitCodexGptReasoningSelector,
 } from "../../config/gpt62Models.ts";
-import { compareDottedTriple, resolveCodexAdvertisedVersion } from "../../config/codexClient.ts";
+import {
+  compareDottedTriple,
+  getCodexVersionTriple,
+  resolveCodexAdvertisedVersion,
+} from "../../config/codexClient.ts";
 import { getThinkingBudgetConfig, ThinkingMode } from "../../services/thinkingBudget.ts";
 import { normalizeHeaders } from "../../utils/headers.ts";
 import { getForcedReasoningEffort } from "../../utils/reasoningRuleContext.ts";
@@ -26,9 +30,9 @@ export function isAstraRequest(model: string) {
 }
 
 function checkClientVersion(input: ExecuteInput, minimum?: string) {
-  const advertised = resolveCodexAdvertisedVersion(input.clientHeaders);
+  const advertised = getCodexVersionTriple(resolveCodexAdvertisedVersion(input.clientHeaders));
   const triple = /^\d+\.\d+\.\d+$/;
-  if (!triple.test(advertised) || (minimum !== undefined && !triple.test(minimum)))
+  if (!advertised || (minimum !== undefined && !triple.test(minimum)))
     return "GPT-6.3 Astra requires a valid Codex client version.";
   if (minimum && compareDottedTriple(advertised, minimum) < 0)
     return "The selected Codex client is too old for GPT-6.3 Astra.";

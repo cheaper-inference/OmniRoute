@@ -129,6 +129,8 @@ const REPLY = {
   connections: [{ id: "x", provider: "openai" }],
   combos: [{ id: "x", name: "x" }],
   models: [{ id: "x", provider: "x", name: "x" }],
+  keys: [{ id: "x", name: "x" }],
+  budgets: {},
   lockedIdentifiers: [],
   result: { content: [{ type: "text", text: "{}" }] },
 };

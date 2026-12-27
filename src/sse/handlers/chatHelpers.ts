@@ -60,7 +60,7 @@ import { isUpstreamTransportCutMessage } from "@omniroute/open-sse/utils/streamF
 import { isChatGPTSubscriptionSharingQuotaCode } from "@omniroute/open-sse/services/accountFallback/chatgptSubscriptionQuota.ts";
 import { markCredentialRefreshRejected } from "./chat/revokedCredentialFailover";
 import { isCodexNativeResponsesRequest } from "./requestShapeGuards";
-import { resolveClaudeCodeAutoCombo } from "./claudeCodeAuto";
+import { preferSonnetForClaudeCode } from "./claudeCodeAuto";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { isDecisionsOnlyProvider } from "@omniroute/open-sse/config/decisionsProviders.ts";
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
@@ -180,16 +180,14 @@ export async function resolveModelOrError(
   }
   if (isReservedModel) modelStr = modelStr.toLowerCase();
   if (modelStr === "auto") {
-    const claudeCodeCombo = await resolveClaudeCodeAutoCombo(requestHeaders, key?.id);
-    if (claudeCodeCombo) {
-      return { combo: claudeCodeCombo, provider: "auto", model: "", isVirtualAutoCombo: true };
-    }
     const state = await resolveAutoRoutingState(modelStr);
     if (state.response) return { error: state.response };
     const combo = await createVirtualAutoCombo(state, null, key);
     if (combo instanceof Response) return { error: combo };
-    if (combo?.models?.length)
+    if (combo?.models?.length) {
+      preferSonnetForClaudeCode(requestHeaders, state, combo);
       return { combo, provider: "auto", model: "", isVirtualAutoCombo: true };
+    }
     return {
       error: combo
         ? emptyAutoRouteResponse(modelStr, combo)
@@ -1058,6 +1056,15 @@ export function handleNoCredentials(
   correlationId?: string | null,
   lastErrorCode?: string | null
 ) {
+  if (credentials?.clientVersionRefusal) {
+    log.warn("AUTH", credentials.clientVersionRefusal);
+    // Combos keep the 404: a 400 is a hard stop there, and another target may accept the client.
+    return errorResponse(
+      isCombo ? HTTP_STATUS.NOT_FOUND : HTTP_STATUS.BAD_REQUEST,
+      credentials.clientVersionRefusal,
+      { code: "client_version_unsupported" }
+    );
+  }
   if (credentials?.modelUnavailable) {
     return errorResponse(404, "Model is unavailable for the selected upstream endpoint", {
       code: "model_not_found",

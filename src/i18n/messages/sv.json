@@ -3887,7 +3887,7 @@
         "notes": {
           "0": "Oh My Pi läser anpassade OpenAI-kompatibla leverantörer från ~/.omp/agent/models.yml. OmniRoute lägger till sig själv som en leverantör med auto-discovery — -modeller visas automatiskt i omp:s /model-meny.",
           "1": "Konfigurationsvägar: ~/.omp/agent/models.yml (leverantörer) och ~/.omp/agent/config.yml (modellroller).",
-          "2": "omps /modellväljare speglar OmniRoute/v1/modeller en-till-en (kombinationer och image/free-tier -kataloger ingår). Begränsa den med `omp models find PATTERN` eller fäst roller med `omniroute setup-omp --role ROLE=MODEL_ID`."
+          "2": "omps /model-väljare speglar OmniRoutes /v1/models en-till-en (kombinationer och image/free-tier -kataloger ingår). Begränsa den med `omp models find PATTERN` eller fäst roller med `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
       },
       "kiro": {
@@ -4063,7 +4063,7 @@
     "copilotToolCalling": "Verktygsanrop",
     "copilotPasteInto": "Klistra in i:",
     "copilotReloadInstruction": "Ladda sedan om VS Code och ange API-nyckeln i inmatningsfältet.",
-    "wireApiChatCompletions": "Chattavslut (/chat/kompletteringar)",
+    "wireApiChatCompletions": "Chattavslut (/chat/completions)",
     "wireApiResponses": "Svars-API (/responses)",
     "codexModelCatalog": "Visa OmniRoute-modeller i Codex /model-väljare",
     "codexModelCatalogHint": "Skriver ~/.codex/omniroute-models.json utifrån den installerade Codex egen modellkatalog (cirka 60 KB per modell). Tillämpa igen efter att du uppgraderat Codex.",
@@ -4972,7 +4972,7 @@
     "agentFeaturesContextCacheProtection": "Skydda cachen från agentverktygsmutationer",
     "agentFeaturesContextLength": "Kontextlängd",
     "agentFeaturesContextLengthPlaceholder": "t.ex. 128 000",
-    "agentFeaturesContextLengthHint": "Definierar sammanhangsfönstret för denna kombination i /v1/modeller.",
+    "agentFeaturesContextLengthHint": "Definierar sammanhangsfönstret för denna kombination i /v1/models.",
     "agentFeaturesContextLengthErrorInteger": "Kontextlängden måste vara ett giltigt heltal",
     "agentFeaturesContextLengthErrorRange": "Kontextlängden måste vara mellan 1 000 och 2 000 000",
     "compressionOverride": "Kompressionsöverstyrning",
@@ -8900,7 +8900,7 @@
     "updatePassword": "Uppdatera lösenord",
     "setPassword": "Ange lösenord",
     "apiEndpointProtection": "API-ändpunktsskydd",
-    "requireAuthModels": "Kräv API-nyckel för /modeller",
+    "requireAuthModels": "Kräv API-nyckel för /models",
     "requireAuthModelsDesc": "När PÅ, returnerar /v1/models-slutpunkten 404 för oautentiserade förfrågningar. Förhindrar modellupptäckt av obehöriga användare.",
     "authModelHeading": "Aktiv behörighetsmodell",
     "authModelClient": "Klient-API-slutpunkter (/v1/*, /chat/*, /responses/*, /codex/*, /messages/*) kräver en Bearer API-nyckel.",
@@ -8913,7 +8913,7 @@
     "corsAllowedOriginsInvalid": "Ange unika HTTP(S) ursprung separerade med kommatecken, upp till 500 tecken totalt. Använd endast en värd och valfri port.",
     "blockedProviders": "Blockerade leverantörer",
     "blockedProvidersDesc": "Dölj specifika leverantörer från /v1/models-svaret. Blockerade leverantörer visas inte i modelllistorna.",
-    "providersBlocked": "{count} leverantör(er) blockerade från /modeller",
+    "providersBlocked": "{count} leverantör(er) blockerade från /models",
     "blockProviderTitle": "Blockera {provider}",
     "unblockProviderTitle": "Avblockera {provider}",
     "cliFingerprint": "Matchning av CLI-fingeravtryck",
@@ -10439,7 +10439,7 @@
     "catalogVisibilityHint": "Dolda modell-ID:n kan fortfarande anropas med samma åtkomstbehörigheter.",
     "exposeCombosOnly": "Visa endast kombinationer i /v1/models",
     "exposeCombosOnlyDesc": "Klienter som upptäcker modeller automatiskt ser dina kombinationer (och auto/* om de inte är dolda) i stället för leverantörernas råa modeller. Explicita provider/model-id:n fortsätter att routas.",
-    "leanCatalog": "Lean katalog i /v1/modeller",
+    "leanCatalog": "Lean katalog i /v1/models",
     "leanCatalogDesc": "En omkopplare för en ren lista: döljer auto/* , no-think/* och ansträngningssuffix-id (-low/-medium/-high) och listar varje modell en gång under sitt kanoniska leverantörsprefix. Dina egna kombinationer stannar. Dolda ID fortsätter att dirigera när de skickas explicit.",
     "catalogProviderInName": "Visa leverantör i modellnamn",
     "catalogProviderInNameDesc": "Avslutar varje modellnamn i /v1/models med leverantören som serverar det, till exempel \"Claude Haiku 5.5 · OpenRouter\". Hjälper kunder som bara visar namnet. Id och routing är oförändrade.",
@@ -12592,7 +12592,7 @@
     "type": "Typ",
     "troubleshootingModelRouting": "Om klienten misslyckas med modellrouting, använd explicit leverantör/modell (till exempel: gh/gpt-5.1-codex).",
     "troubleshootingAmbiguousModels": "Om du får tvetydiga modellfel väljer du ett leverantörsprefix istället för ett blott modell-ID.",
-    "troubleshootingCodexFamily": "För GitHub Codex-familjens modeller, behåll modellen som gh/codex-model; routern väljer /svarar automatiskt.",
+    "troubleshootingCodexFamily": "För GitHub Codex-familjens modeller, behåll modellen som gh/codex-model; routern väljer /responses automatiskt.",
     "troubleshootingTestConnection": "Använd Dashboard > Leverantörer > Testa anslutning innan du testar från IDE:er eller externa klienter.",
     "troubleshootingCircuitBreaker": "Om en leverantör visar att strömbrytaren är öppen, vänta på nedkylning eller kolla Health-sidan för detaljer.",
     "troubleshootingOAuth": "För OAuth-leverantörer, autentisera på nytt om tokens löper ut. Kontrollera leverantörskortets statusindikator.",
@@ -17843,7 +17843,7 @@
     "dismissAriaLabel": "Stäng"
   },
   "featureFlagOmnirouteDisableThinkingLevelVariantsDescription": "Inaktivera genereringen av varianter med olika tankenivåer (t.ex. -low, -medium, -high) i katalogen /v1/models.",
-  "featureFlagAgentSessionMessagesEnabledDescription": "Fånga förenklade konversationsvändningar (användarprompt, assistentsvar, kallade verktyg) för kodningsagentsessioner och exponera dem genom GET /v1/me/sessions/{id}/meddelanden för sessionsägaren. Av som standard: svängar fångas inte om inte denna flagga är aktiverad. Aldrig fångad för noLog API nycklar.",
+  "featureFlagAgentSessionMessagesEnabledDescription": "Fånga förenklade konversationsvändningar (användarprompt, assistentsvar, kallade verktyg) för kodningsagentsessioner och exponera dem genom GET /v1/me/sessions/{id}/messages för sessionsägaren. Av som standard: svängar fångas inte om inte denna flagga är aktiverad. Aldrig fångad för noLog API nycklar.",
   "featureFlagStreamLengthContinuationEnabledDescription": "När en chattavslutningsström med ett enda val som redan levererat text slutar med en uppströms finish_reason of length, håll kvar den terminalen och gör ONE extra begäran till samma leverantörsanslutning, förfylld med den levererade texten, så att svaret kan fortsätta. Den extra begäran är begränsad: högst 2048 extra utdatatokens, 30 sekunder och 64 KiB hållna ramar. Klienten får fortfarande en enda terminal och en enda [DONE], och användningen den tar emot summerar båda körningarna (den extra kostar en fullständig prompt igen). En gräns som klienten satte själv (max_tokens, max_completion_tokens, max_output_tokens) förlängs aldrig: när den konsumerades, eller dess återstod är okänd, finns det ingen extra begäran. Vänder med verktygsanrop, avslag, flera val, ljud eller en länkad session fortsätter aldrig. Om förlängningen misslyckas, stannar eller inte ekar slutet av den levererade texten, levereras den ursprungliga längden av terminalen oförändrad. Av som standard: med flaggan avstängd är strömramarna byte-för-byte oförändrade och ingen extra begäran görs.",
   "featureFlagComboReasoningHoldbackEnabledDescription": "Låt en sekventiell kombination hålla ett strömmande Chat Completions-måls resonemang tillbaka tills dess första svarstoken anländer, istället för att begå strömmen i samma ögonblick som resonemanget börjar. Endast kombinationer som väljer med `retainReasoningBeforeAnswer: true` i sin egen konfiguration påverkas; de globala kombinationsinställningarna ger det aldrig. Medan det hålls behålls högst 64 KiB och målets återstående budget för första utgång gäller fortfarande. Om målet skärs ut eller timeout under resonemang, flyttas kombinationen till nästa mål. Den lagrade resonemangstexten vidarebefordras till det målet, citerad som opålitlig data i ett ledande systemmeddelande, endast när målets leverantör är listad i kombinationens `reasoningCheckpointProviders`; annars får nästa mål den ursprungliga begäran. Signerade, krypterade eller dolda resonemang vidarebefordras aldrig. Envalsförfrågningar utan verktyg, verktygshistorik eller enbart en bunden session. Av som standard: med flaggan avstängd, eller utan kombinationsopt-in, når resonemang klienten så fort det anländer.",
   "featureFlagComboStreamCheckpointEnabledDescription": "Låt en sekventiell combo återuppta ett strömmande Chat Completions-svar vid nästa mål när strömmen avbryts efter att utdata redan har nått klienten, istället för att avsluta strömmen med felet. Endast kombinationer som väljer in med `resumeStreamFromCheckpoint: true` i sin egen konfiguration påverkas, och endast de leverantörer som är listade i kombinationens `reasoningCheckpointProviders` kan ta över; de globala kombinationsinställningarna ger aldrig heller. Texten och enkla resonemang som redan levererats (högst 64 KiB) citeras för ersättningen som opålitlig data tillsammans med ett exakt ankare som det måste eka; klienten tar bara emot det som följer efter ankaret, i samma strömidentitet, och ersättningen läses i sin helhet (högst 64 KiB, 30 s) och kontrolleras innan något av det skickas. Om det inte finns något listat mål, ekot inte stämmer överens, ersättningen misslyckas eller kontrollpunkten är ofullständig, behåller klienten det som den redan tagit emot och får det ursprungliga felet. Envalsförfrågningar utan verktyg, verktygshistorik eller enbart en bunden session. Även om det gäller en förfrågan, ger samma mål fortsättning efter en nedskärning efter den. Av som standard: med flaggan av, eller utan kombinationsopt-in, avslutar ett klipp streamen som tidigare.",

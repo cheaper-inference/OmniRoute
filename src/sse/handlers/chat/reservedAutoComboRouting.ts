@@ -14,6 +14,8 @@ import type { ReasoningRuleDecision } from "@/lib/reasoningRouting/policy";
 import { validateResolvedAutoComboAccess, type ApiKeyMetadata } from "@/shared/utils/apiKeyPolicy";
 import { getComboForModel } from "../../services/model";
 import { logHandlerRejection } from "../admissionRejectionLog";
+import { preferSonnetForClaudeCode } from "../claudeCodeAuto";
+import { withVisionModels, type ImageRouting } from "./autoRouteImages.ts";
 import {
   createVirtualAutoCombo,
   emptyAutoRouteResponse,
@@ -113,6 +115,18 @@ function rejectResolvedCombo(
   });
 }
 
+async function findStoredCombo(
+  { recognizedBuiltInAuto, isAutoRouting }: AutoRoutingState,
+  {
+    modelStr,
+    reasoningDecision,
+  }: { modelStr: string; reasoningDecision: ReasoningRuleDecision | null }
+) {
+  if (recognizedBuiltInAuto) return null;
+  const routingCombo = isAutoRouting ? null : reasoningDecision?.targetCombo;
+  return routingCombo ?? (await getComboForModel(modelStr));
+}
+
 export async function resolveChatCombo(
   request: Request,
   apiKeyInfo: ApiKeyMetadata | null,
@@ -123,15 +137,14 @@ export async function resolveChatCombo(
     body?: unknown;
     /** Ends with the client or with the time the server gives the request. */
     signal?: AbortSignal | null;
-  },
+    /** The request names the model and the account that must answer: no combo stands in for it. */
+    isDirect?: boolean;
+  } & Partial<ImageRouting>,
   correlationId?: string
 ) {
-  const { modelStr, reasoningDecision } = routing;
+  const { modelStr } = routing;
   const isVirtualAutoCombo = autoRouting.recognizedBuiltInAuto;
-  const routingCombo = autoRouting.isAutoRouting ? null : reasoningDecision?.targetCombo;
-  const storedCombo = isVirtualAutoCombo
-    ? null
-    : (routingCombo ?? (await getComboForModel(modelStr)));
+  const storedCombo = routing.isDirect ? null : await findStoredCombo(autoRouting, routing);
   // A combo switched off in the dashboard must not serve traffic. Reject it
   // explicitly: resolving it as "no combo" would let a same-named provider model
   // answer instead (the model/web endpoint combos already reject it the same way).
@@ -142,8 +155,9 @@ export async function resolveChatCombo(
   if (chatlessRejection) return chatlessRejection;
 
   const signal = routing.signal ?? request.signal;
-  const combo = await createVirtualAutoCombo(autoRouting, storedCombo, apiKeyInfo, signal);
+  const combo = await createImageAwareCombo(autoRouting, storedCombo, apiKeyInfo, signal, routing);
   if (combo instanceof Response) return combo;
+  preferSonnetForClaudeCode(request.headers, autoRouting, combo);
   const rejection = rejectResolvedCombo(request, apiKeyInfo, combo, {
     modelStr,
     policyModel: modelStr,
@@ -156,6 +170,22 @@ export async function resolveChatCombo(
   const comboPolicyName =
     combo && autoRouting.isAutoRouting && !isVirtualAutoCombo ? combo.name : modelStr;
   return { combo, comboPolicyName, isVirtualAutoCombo };
+}
+
+/** Builds the combo. The images of a request to an `auto` route stay with models that read them. */
+async function createImageAwareCombo(
+  state: AutoRoutingState,
+  storedCombo: unknown,
+  apiKeyInfo: ApiKeyMetadata | null,
+  signal: AbortSignal | null,
+  { requireNativeVision, useVisionModels }: Partial<ImageRouting>
+) {
+  const route = useVisionModels ? withVisionModels(state) : state;
+  const combo = await createVirtualAutoCombo(route, storedCombo, apiKeyInfo, signal);
+  if (combo && !(combo instanceof Response) && state.recognizedBuiltInAuto) {
+    combo.nativeVisionOnly = requireNativeVision === true;
+  }
+  return combo;
 }
 
 /** A key's rules name an alias without the service tier or context window a request may add. */
@@ -175,7 +205,7 @@ export function aliasedAutoRouteResolver(
   modelStr: string,
   /** The body as the guardrails left it: a refusal is logged with it. */
   asked: { body: unknown; signal?: AbortSignal | null },
-  { correlationId }: { correlationId?: string | null } = {}
+  options: { correlationId?: string | null } & Partial<ImageRouting> = {}
 ) {
   return async (suffix: string): Promise<VirtualAutoCombo | Response | null> => {
     const alias = resolveBuiltinAutoAlias(modelStr, suffix);
@@ -188,7 +218,7 @@ export function aliasedAutoRouteResolver(
     // the route itself would expand or wait.
     const keepsItsName = alias.name === modelStr;
     const signal = keepsItsName ? null : (asked.signal ?? request.signal);
-    const combo = await createVirtualAutoCombo(built, null, apiKeyInfo, signal);
+    const combo = await createImageAwareCombo(built, null, apiKeyInfo, signal, options);
     if (!combo || combo instanceof Response) return null;
     combo.name = alias.name;
     combo.id = alias.name;
@@ -198,7 +228,7 @@ export function aliasedAutoRouteResolver(
       alias: plainAlias(alias.name),
       isEmpty: isEmptyClosedRoute(combo) || (keepsItsName && !combo.models?.length),
       body: asked.body,
-      correlationId,
+      correlationId: options.correlationId,
     });
     return rejection ?? combo;
   };

@@ -219,18 +219,24 @@ export type RouteKey = {
   allowedQuotas?: string[] | null;
 };
 
-/** Leaves the accounts the key cannot use, by the rules of dispatch, out of the explanation. */
+/** The only accounts the key can use, by the rules of dispatch. Null when it can use any. */
+export async function resolveKeyAccounts(key: RouteKey): Promise<string[] | null> {
+  const { allowedConnections } = await resolveScopedConnectionRestrictions(
+    resolveConnectionRestrictions(key, null, true),
+    key.allowedQuotas
+  );
+  return allowedConnections;
+}
+
+/** Leaves the accounts the key cannot use out of the explanation. */
 export async function explainForKey(
   route: VirtualAutoCombo,
   key?: RouteKey | null
 ): Promise<VirtualAutoCombo> {
   const { explainEmpty } = route;
   if (!explainEmpty || !key) return route;
-  const { allowedConnections } = await resolveScopedConnectionRestrictions(
-    resolveConnectionRestrictions(key, null, true),
-    key.allowedQuotas
-  );
-  return { ...route, explainEmpty: () => explainEmpty(allowedConnections) };
+  const accounts = await resolveKeyAccounts(key);
+  return { ...route, explainEmpty: () => explainEmpty(accounts) };
 }
 
 /** Waits for a locked model as long as a combo would. False when it may not, or was aborted. */
@@ -261,7 +267,7 @@ async function waitForModelLock(
  * quota is read and, for a caller that gives its `signal`, after a locked model comes back.
  * Throws when it cannot be built.
  */
-async function buildAutoRoute(
+export async function buildAutoRoute(
   state: AutoRoutingState,
   key?: RouteKey | null,
   { traceInvocationId, signal }: { traceInvocationId?: string; signal?: AbortSignal | null } = {}
