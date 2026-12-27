@@ -3838,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "Εγκατάσταση OpenCode",
-            "desc": "Εγκατάσταση μέσω npm: npm εγκατάσταση -g @opencode/cli@latest"
+            "desc": "Εγκατάσταση μέσω npm: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "Κλειδί API"
@@ -8020,7 +8020,7 @@
       "codex": "Συνδέστε το OpenAI Codex με την υπάρχουσα ροή OAuth.",
       "qwen": "Συνδέστε το Qwen Code με την υπάρχουσα ροή OAuth.",
       "github-models": "Δημιουργήστε ένα GitHub PAT με εμβέλεια 'models: read' στο github.com/settings/tokens",
-      "mistral-vibe": "Συνδέστε Mistral Vibe CLI μέσω της σύνδεσης PKCE του προγράμματος περιήγησης, εισαγάγετε το τοπικό σας ~/. πλήκτρο vibe/.env ή επικολλήστε ένα κλειδί API Vibe.",
+      "mistral-vibe": "Συνδέστε το Mistral Vibe CLI μέσω σύνδεσης PKCE στο πρόγραμμα περιήγησης, εισαγάγετε το τοπικό σας κλειδί από το ~/.vibe/.env ή επικολλήστε ένα κλειδί Vibe API.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "Το {provider} δέχεται εγγενή αναγνωριστικά μοντέλων του παρόχου. Εισαγάγετε τα από το /models ή προσθέστε προσαρμοσμένα αναγνωριστικά για δρομολόγηση.",
@@ -12741,7 +12741,7 @@
     "privacySection7Title": "7. Τα Δικαιώματά σας",
     "privacySection7TextStart": "Εφόσον όλα τα δεδομένα αποθηκεύονται τοπικά, έχετε πλήρη έλεγχο. Μπορείτε να διαγράψετε τα δεδομένα σας ανά πάσα στιγμή διαγράφοντας τον",
     "privacySection7TextEnd": "κατάλογο ή χρησιμοποιώντας τις λειτουργίες δημιουργίας αντιγράφων ασφαλείας και επαναφοράς βάσης δεδομένων στον πίνακα ελέγχου.",
-    "privacyRadarStarForget": "Η απενεργοποίηση του Radar ή η εκτέλεση <code>omniroute ραντάρ αστέρι --forget</code>, διαγράφει το όνομα χρήστη, το πάσο και την εξουσιοδότηση GitHub από το μηχάνημά σας. Για να ανακαλέσετε την εξουσιοδότηση και στο GitHub, καταργήστε την στις ρυθμίσεις GitHub στις Εφαρμογές.",
+    "privacyRadarStarForget": "Η απενεργοποίηση του Radar ή η εκτέλεση <code>omniroute radar star --forget</code>, διαγράφει το όνομα χρήστη, το πάσο και την εξουσιοδότηση GitHub από το μηχάνημά σας. Για να ανακαλέσετε την εξουσιοδότηση και στο GitHub, καταργήστε την στις ρυθμίσεις GitHub στις Εφαρμογές.",
     "termsSection1Title": "1. Επισκόπηση",
     "termsSection1Text": "Το OmniRoute είναι ένας δρομολογητής μεσολάβησης AI API με προτεραιότητα στην τοπική λειτουργία, ο οποίος λειτουργεί αποκλειστικά στον υπολογιστή σας. Δρομολογεί αιτήματα σε πολλούς παρόχους AI με εξισορρόπηση φορτίου, αυτόματη εναλλαγή σε εφεδρικό πάροχο και παρακολούθηση χρήσης.",
     "termsSection2Title": "2. Ευθύνες χρήστη",

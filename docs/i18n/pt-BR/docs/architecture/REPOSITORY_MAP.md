@@ -265,7 +265,7 @@ Módulos de nível superior que vale a pena conhecer:
 | Caminho               | Propósito                                                                                                                             |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL diário)                                                                                              |
-| `db/migrations/`      | Migrações `.sql` numeradas e idempotentes (236 arquivos no momento da escrita; numeração de guardas `check-migration-numbering.mjs` ) |
+| `db/migrations/`      | Migrações `.sql` numeradas e idempotentes (281 arquivos no momento da escrita; numeração de guardas `check-migration-numbering.mjs` ) |
 | `db/migrationRunner/` | Corredor de migração                                                                                                                  |
 | `db/adapters/`        | Adaptadores de driver SQLite (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                        |
 | `db/repositories/`    | Implementações do repositório SQLite (combos, predefinições de playground, configuração de roteamento)                                |

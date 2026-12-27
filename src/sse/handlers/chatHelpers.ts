@@ -60,7 +60,7 @@ import { isUpstreamTransportCutMessage } from "@omniroute/open-sse/utils/streamF
 import { isChatGPTSubscriptionSharingQuotaCode } from "@omniroute/open-sse/services/accountFallback/chatgptSubscriptionQuota.ts";
 import { markCredentialRefreshRejected } from "./chat/revokedCredentialFailover";
 import { isCodexNativeResponsesRequest } from "./requestShapeGuards";
-import { resolveClaudeCodeAutoCombo } from "./claudeCodeAuto";
+import { preferSonnetForClaudeCode } from "./claudeCodeAuto";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { isDecisionsOnlyProvider } from "@omniroute/open-sse/config/decisionsProviders.ts";
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
@@ -69,8 +69,10 @@ import { resolveStoredAutoCombo } from "@/lib/combos/storedAutoCombo";
 import {
   createVirtualAutoCombo,
   emptyAutoRouteResponse,
+  explainForKey,
   resolveAutoRoutingState,
   unknownAutoComboResponse,
+  type RouteKey,
 } from "./autoRouting";
 import { isEmptyClosedRoute } from "@omniroute/open-sse/services/autoCombo/failClosedPool.ts";
 import type { VirtualAutoCombo } from "@omniroute/open-sse/services/autoCombo/virtualFactory.ts";
@@ -165,7 +167,8 @@ export async function resolveModelOrError(
   body: any,
   endpointPath: string = "",
   requestHeaders: Record<string, unknown> | null | undefined = null,
-  resolveAutoAlias?: ((suffix: string) => Promise<VirtualAutoCombo | Response | null>) | null
+  resolveAutoAlias?: ((suffix: string) => Promise<VirtualAutoCombo | Response | null>) | null,
+  key?: RouteKey | null
 ) {
   const isReservedModel = isReservedComboName(modelStr);
   if (isReservedModel && !isBuiltInAutoRoute(modelStr)) {
@@ -177,16 +180,14 @@ export async function resolveModelOrError(
   }
   if (isReservedModel) modelStr = modelStr.toLowerCase();
   if (modelStr === "auto") {
-    const claudeCodeCombo = await resolveClaudeCodeAutoCombo(requestHeaders);
-    if (claudeCodeCombo) {
-      return { combo: claudeCodeCombo, provider: "auto", model: "", isVirtualAutoCombo: true };
-    }
     const state = await resolveAutoRoutingState(modelStr);
     if (state.response) return { error: state.response };
-    const combo = await createVirtualAutoCombo(state, null);
+    const combo = await createVirtualAutoCombo(state, null, key);
     if (combo instanceof Response) return { error: combo };
-    if (combo?.models?.length)
+    if (combo?.models?.length) {
+      preferSonnetForClaudeCode(requestHeaders, state, combo);
       return { combo, provider: "auto", model: "", isVirtualAutoCombo: true };
+    }
     return {
       error: combo
         ? emptyAutoRouteResponse(modelStr, combo)
@@ -286,7 +287,10 @@ export async function resolveModelOrError(
       }));
 
     try {
-      const virtualCombo = await createBuiltinAutoCombo(modelStr, suffix, loadPrepared);
+      const virtualCombo = await createBuiltinAutoCombo(modelStr, suffix, loadPrepared, {
+        route: `auto/${suffix}`,
+        apiKeyId: key?.id,
+      });
       const poolSize = virtualCombo.candidatePool?.length || 0;
       log.info(
         "AUTO",
@@ -296,7 +300,9 @@ export async function resolveModelOrError(
       // the category/tier filter (e.g. auto/coding:pro, auto/reasoning) matches
       // zero connected candidates. An empty virtual combo has no targets to
       // dispatch to, so downstream combo routing stalls on an empty set.
-      if (poolSize === 0) return { error: emptyAutoRouteResponse(modelStr, virtualCombo) };
+      if (poolSize === 0) {
+        return { error: emptyAutoRouteResponse(modelStr, await explainForKey(virtualCombo, key)) };
+      }
       return { combo: virtualCombo, provider: "auto", model: suffix, isVirtualAutoCombo: true };
     } catch (err) {
       log.warn("CHAT", `Failed to create built-in auto combo "${modelStr}"`, { err });
@@ -308,14 +314,17 @@ export async function resolveModelOrError(
         const virtualCombo = await createBuiltinAutoCombo(
           candidate,
           candidate.replace(/^auto\/?/, ""),
-          loadPrepared
+          loadPrepared,
+          { route: candidate, apiKeyId: key?.id }
         );
         log.info(
           "AUTO",
           `"auto/${suffix}" → built-in virtual combo "${candidate}" (fuzzy, ${virtualCombo.candidatePool?.length || 0} candidates)`
         );
         if (isEmptyClosedRoute(virtualCombo)) {
-          return { error: emptyAutoRouteResponse(modelStr, virtualCombo) };
+          return {
+            error: emptyAutoRouteResponse(modelStr, await explainForKey(virtualCombo, key)),
+          };
         }
         return { combo: virtualCombo, provider: "auto", model: suffix, isVirtualAutoCombo: true };
       } catch {

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { apiFetch, statusToExitCode } from "../api.mjs";
 import { createPrompt, printError, printInfo, printSuccess } from "../io.mjs";
 import { runOAuthStart } from "./oauth.mjs";
+import { parseTimeoutMs } from "../utils/positiveInteger.mjs";
 
 const ENV_NAME_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
@@ -601,7 +602,7 @@ export function registerProviderCrud(providers) {
     .option("--no-browser", "Print the authorization URL instead of opening a browser")
     .option("--import-from-system", "Import credentials from the local system when supported")
     .option("--social <provider>", "Use a social-login flow when supported")
-    .option("--timeout <ms>", "OAuth timeout", Number, 300000)
+    .option("--timeout <ms>", "OAuth timeout", parseTimeoutMs, 300000)
     .action(async (provider, opts, cmd) => {
       const code = await runProviderAuthCommand(
         provider,
