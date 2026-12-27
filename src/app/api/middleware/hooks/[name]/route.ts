@@ -14,7 +14,7 @@ import {
   withPauseState,
 } from "@/lib/middleware/registry";
 import type { HookConfig } from "@/lib/middleware/types";
-import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
+import { validatedJsonBody } from "@/shared/validation/helpers";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 
@@ -76,11 +76,8 @@ export async function PUT(request: Request, { params }: RouteParams) {
 
   try {
     const { name } = await params;
-    const rawBody = await request.json();
-    const validation = validateBody(updateHookSchema, rawBody);
-    if (isValidationFailure(validation)) {
-      return NextResponse.json({ error: validation.error }, { status: 400 });
-    }
+    const validation = await validatedJsonBody(request, updateHookSchema);
+    if (validation.success === false) return validation.response;
     const body = validation.data;
 
     const existing = getMiddlewareHook(name);

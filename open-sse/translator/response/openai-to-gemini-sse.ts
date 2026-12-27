@@ -35,6 +35,7 @@ import {
 } from "../../utils/streamRetainedBudget.ts";
 import { getReadableReasoningValue } from "../../utils/reasoningFields.ts";
 import { resolveStreamErrorFrameStatus } from "../../utils/streamErrorFormat.ts";
+import { geminiCallReference } from "../helpers/geminiToolCallIds.ts";
 import {
   buildGeminiUsageMetadata,
   convertChunkWithUsage,
@@ -114,6 +115,7 @@ function openAIErrorToGeminiError(error: NonNullable<OpenAIStreamChunk["error"]>
 interface GeminiFunctionCall {
   name: string;
   args: Record<string, unknown>;
+  id?: string;
 }
 
 interface GeminiFunctionResponse {
@@ -124,6 +126,7 @@ interface GeminiFunctionResponse {
 interface GeminiPart {
   text?: string;
   thought?: boolean;
+  thoughtSignature?: string;
   functionCall?: GeminiFunctionCall;
   functionResponse?: GeminiFunctionResponse;
 }
@@ -162,6 +165,16 @@ function parseToolArguments(raw: string | undefined): Record<string, unknown> | 
   } catch {
     return null;
   }
+}
+
+/** The next turn needs the call id to find the upstream's thought signature for this call. */
+function functionCallPart(
+  id: string | undefined,
+  name: string,
+  args: Record<string, unknown>
+): GeminiPart {
+  if (!id) return { functionCall: { name, args } };
+  return { functionCall: { name, args, id }, thoughtSignature: geminiCallReference(id) };
 }
 
 interface GeminiCandidate {
@@ -239,7 +252,7 @@ export function openAIChunkToGeminiChunk(
       const entry = state.toolCallAccum[Number(key)];
       if (!entry.name) continue;
       const args = parseToolArguments(entry.arguments);
-      if (args) parts.push({ functionCall: { name: entry.name, args } });
+      if (args) parts.push(functionCallPart(entry.id, entry.name, args));
       else malformedCall = true;
     }
     // A repeated finish chunk must not emit the same calls again.
@@ -449,7 +462,7 @@ function openAIMessageToGeminiParts(message: OpenAIMessage): {
   let malformedCall = false;
   for (const tc of toolCalls) {
     const args = parseToolArguments(tc.function?.arguments);
-    if (args) parts.push({ functionCall: { name: tc.function?.name || "", args } });
+    if (args) parts.push(functionCallPart(tc.id, tc.function?.name || "", args));
     else malformedCall = true;
   }
   return { parts, malformedCall };

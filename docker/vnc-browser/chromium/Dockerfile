@@ -18,7 +18,7 @@
 #
 # Alpine/Debian package mirrors are unreachable from the build sandbox, so we
 # extend a prebuilt image rather than apt/apk-installing anything.
-FROM linuxserver/chromium:version-227704bc@sha256:669d4cd25ce58f2b06be2fb6db9b2443d338e34f753ef7280b520bd6139727be
+FROM linuxserver/chromium:version-4e17f678@sha256:9a0ba085234aa7e61d614f4dbe3e2b1be23e3a05160bff7b8eb0b1013436200b
 
 COPY cdp-bridge.py /usr/local/bin/cdp-bridge.py
 COPY svc-cdp-bridge-run /etc/s6-overlay/s6-rc.d/svc-cdp-bridge/run

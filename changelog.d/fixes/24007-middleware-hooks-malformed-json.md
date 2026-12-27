@@ -1,0 +1,1 @@
+- **fix(api):** Creating or updating a middleware hook (`POST /api/middleware/hooks`, `PUT /api/middleware/hooks/{name}`) with a request body that is not valid JSON now answers 400 "Invalid JSON body" instead of a 500, so a client mistake no longer reads as a server failure ([#24007](https://github.com/cheaper-inference/OmniRoute/pull/24007))

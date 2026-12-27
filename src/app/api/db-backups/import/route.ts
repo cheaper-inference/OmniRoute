@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import path from "path";
 import fs from "fs";
 import os from "os";
-import { swapDbFileForRestore, SQLITE_FILE } from "@/lib/db/core";
+import { SQLITE_FILE } from "@/lib/db/core";
 import { waitForDbFileUsers } from "@/lib/db/dbFileUsers";
 import { openDatabaseAsync } from "@/lib/db/adapters/driverFactory";
 import type { SqliteAdapter } from "@/lib/db/adapters/types";
@@ -11,7 +11,7 @@ import {
   getTableNamesFromAdapter,
   countImportedRows,
   summarizeImportCandidate,
-  unlinkFileWithRetry,
+  replaceDbFile,
 } from "@/lib/db/backup";
 import {
   CREDENTIAL_IMPORT_FORBIDDEN_MESSAGE,
@@ -165,22 +165,20 @@ async function replaceLiveDatabase(tmpPath: string, fileName: string): Promise<R
   // Take the pre-import snapshot and wait for it to finish. It is mandatory (routine
   // backup switches and the hourly throttle do not apply), and a failure aborts the
   // import before any live data is touched.
-  await backupDbFileAwaited("pre-import", { mandatory: true });
+  const safetyCopy = await backupDbFileAwaited("pre-import", { mandatory: true });
 
-  await swapDbFileForRestore(async () => {
-    const sqliteFilesToReplace = [
-      SQLITE_FILE,
-      `${SQLITE_FILE}-wal`,
-      `${SQLITE_FILE}-shm`,
-      `${SQLITE_FILE}-journal`,
-    ];
-    // The OS may still hold a closed SQLite file handle on Windows (#5406).
-    for (const filePath of sqliteFilesToReplace) {
-      if (!filePath) continue;
-      await unlinkFileWithRetry(filePath);
-    }
-    fs.copyFileSync(tmpPath, SQLITE_FILE!);
-  });
+  try {
+    await replaceDbFile(tmpPath, SQLITE_FILE!);
+  } catch (error) {
+    console.error("[API] Error replacing the database during import:", error);
+    const recovery = safetyCopy
+      ? ` A safety copy of the previous database was saved as ${safetyCopy.filename}.`
+      : "";
+    return NextResponse.json(
+      { error: `Import failed: ${sanitizeErrorMessage(error)}.${recovery}` },
+      { status: 500 }
+    );
+  }
   const { connCount, nodeCount, comboCount, keyCount } = countImportedRows();
 
   console.log(

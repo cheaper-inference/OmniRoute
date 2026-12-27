@@ -2472,6 +2472,45 @@
     "modelStatusError": "خطا",
     "comboHealth": "سلامت ترکیب",
     "comboHealthDescription": "سهمیه در سطح ترکیب، توزیع استفاده و معیارهای عملکرد",
+    "cacheHealth": "سلامت کش",
+    "cacheHealthTitle": "اعلان سلامت حافظه پنهان",
+    "cacheHealthIntro": "یک حلقه گرم یک بار پیشوند را می نویسد و سپس فقط دلتا را پرداخت می کند. هنگامی که تعداد کمی از تماسها بیشتر نوشتهها را انجام میدهند، پیشوند — معمولاً به این دلیل بازسازی میشود که مشتری تاریخچه خود را بازنویسی کرده یا بین دو شکل درخواست جایگزین میکند.",
+    "cacheHealthLoadError": "خلاصه حافظه پنهان بارگیری نشد.",
+    "cacheHealthEmpty": "هیچ تماسی با حسابداری کش در این پنجره وجود ندارد.",
+    "cacheHealthVerdict": {
+      "healthy": "سالم",
+      "degraded": "تحقیر شده",
+      "thrash": "تراش",
+      "no-data": "بدون داده"
+    },
+    "cacheHealthRatio": "بنویس / بخوان",
+    "cacheHealthRatioHint": "زیر 0.20 یک حلقه گرم است",
+    "cacheHealthRead": "توکن ها خوانده می شوند",
+    "cacheHealthWrite": "نشانه های نوشته شده",
+    "cacheHealthCalls": "تماس می گیرد",
+    "cacheHealthTruncated": "جدیدترین فقط 5000",
+    "cacheHealthWarmCold": "{warm} گرم · {cold} سرد",
+    "cacheHealthWriteTiers": "طبقات کش-نوشتن گزارش شده",
+    "cacheHealthWrite5m": "5 متر توکن های کش نوشتن",
+    "cacheHealthWrite1h": "توکن های کش نوشتن 1 ساعت",
+    "cacheHealthWriteUnknown": "توکن های سطح ناشناخته",
+    "cacheHealthWriteEstimate": "برآورد نوشتن معادل API (سطوح شناخته شده)",
+    "cacheHealthPriceUnknown": "در دسترس نیست",
+    "cacheHealthWriteEstimateHint": "تخمین قیمت فقط برای طبقات گزارش شده، قیمت گذاری شده؛ نه هزینه نقدی یا سهمیه اشتراک. سطوح ناشناخته هرگز از درخواست TTL استنتاج نمی شوند. هنگامی که تماس ثبت می شود، قیمت ها ثبت می شود.",
+    "cacheHealthWriteUnpriced": "توکن های نوشتن بی قیمت",
+    "cacheHealthWriteUnreported": "تماسها بدون نوشتن کل",
+    "cacheHealthWriteInvalid": "تماس های ردیف نامعتبر یا متناقض",
+    "cacheHealthConcentration": "جایی که نوشته ها متمرکز شده اند",
+    "cacheHealthThreshold": "پرت بالا",
+    "cacheHealthTokens": "توکن ها",
+    "cacheHealthOfCalls": "از تماس ها انجام می شود",
+    "cacheHealthOfWrites": "از تمام نشانه های نوشته شده",
+    "cacheHealthCallsLower": "تماس می گیرد",
+    "cacheHealthByModel": "بر اساس مدل (ابتدا بدترین نسبت)",
+    "cacheHealthModel": "مدل",
+    "cacheHealthReadColumn": "بخوانید",
+    "cacheHealthWriteColumn": "نوشته شده است",
+    "cacheHealthHeavy": "سنگین",
     "compressionAnalyticsTitle": "Compression",
     "contextTokenBreakdown": {
       "contextTokenBreakdownTitle": "تفکیک نشانه زمینه",
@@ -3465,7 +3504,7 @@
     "ompRolesWillUpdate": "نقش(های){count} به روز می شود",
     "ompNoModels": "هیچ مدل OmniRoute فعالی برای انتخاب وجود ندارد. ابتدا یک ارائه دهنده را وصل کنید.",
     "ompNotInstalled": "پیکربندی Oh My Pi در {path} یافت نشد.",
-    "ompSaveDescription": "ارائه دهنده omniroute را به ~/ می نویسد.omp/agent/models.yml و فقط مقادیر modelRoles متعلق به OmniRoute در ~/.omp/agent/config.yml (پشتیبانهای دارای مهر زمانی نگهداری میشوند؛ یک فایل غیرقابل تجزیه هرگز رونویسی نمیشود). نقش هایی که به سایر ارائه دهندگان اشاره می کنند دست نخورده باقی می مانند. .omp/config.yml خود یک پروژه هنوز اینها را در داخل آن پروژه لغو می کند.",
+    "ompSaveDescription": "ارائه‌دهنده omniroute را در ~/.omp/agent/models.yml می‌نویسد و در ~/.omp/agent/config.yml فقط مقادیر modelRoles متعلق به OmniRoute را تغییر می‌دهد (پشتیبان‌های دارای مهر زمانی نگه داشته می‌شوند؛ فایل غیرقابل‌تجزیه هرگز بازنویسی نمی‌شود). نقش‌هایی که به ارائه‌دهندگان دیگر اشاره می‌کنند دست‌نخورده باقی می‌مانند. فایل .omp/config.yml خودِ پروژه همچنان درون آن پروژه بر این مقادیر اولویت دارد.",
     "title": "ابزارهای CLI",
     "classifierCompatTitle": "سازگاری طبقه‌بندی‌کننده مجوز خودکار",
     "classifierCompatDescription": "دور زدن طبقه‌بندی‌کننده امنیتی <code>--permission-mode auto</code> در Claude Code با یک پاسخ allow ساختگی تا مسیرهای fallback مسدود نشوند. به‌طور پیش‌فرض خاموش است.",
@@ -3799,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "نصب OpenCode",
-            "desc": "نصب از طریق npm: npm نصب -g @opencode/cli@latest"
+            "desc": "نصب از طریق npm: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "کلید API"
@@ -3832,7 +3871,7 @@
           },
           "3": {
             "title": "OmniRoute را پیکربندی کنید",
-            "desc": "اجرا: omniroute setup-omp — ارائه دهنده omniroute را در ~/ می نویسد.omp/agent/models.yml و مدل نقش ها به ~/.omp/agent/config.yml."
+            "desc": "اجرا: omniroute setup-omp — ارائه‌دهنده omniroute را در ~/.omp/agent/models.yml و نقش‌های مدل را در ~/.omp/agent/config.yml می‌نویسد."
           },
           "4": {
             "title": "Model را انتخاب کنید"
@@ -3846,7 +3885,7 @@
           }
         },
         "notes": {
-          "0": "Oh My Pi ارائه دهندگان سفارشی سازگار با OpenAI را از ~/ می خواند.omp/agent/models.yml. OmniRoute خود را بهعنوان یک ارائهدهنده با کشف خودکار مدلهای — اضافه میکند که بهطور خودکار در منوی /model omp ظاهر میشوند.",
+          "0": "Oh My Pi ارائه‌دهندگان سفارشی سازگار با OpenAI را از ~/.omp/agent/models.yml می‌خواند. OmniRoute خود را به‌عنوان ارائه‌دهنده‌ای با کشف خودکار اضافه می‌کند — مدل‌ها به‌طور خودکار در منوی /model در omp ظاهر می‌شوند.",
           "1": "مسیرهای پیکربندی: ~/.omp/agent/models.yml (ارائه دهندگان) و ~/.omp/agent/config.yml (نقش های مدل).",
           "2": "انتخابگر / مدل omp، /v1/ مدلهای OmniRoute یک به یک منعکس میکند (کامبوها و کاتالوگهای image/free-tier شامل). آن را با `omp models find PATTERN` باریک کنید یا نقش ها را با `omniroute setup-omp --role ROLE=MODEL_ID` پین کنید."
         }
@@ -3888,7 +3927,7 @@
           },
           "4": {
             "title": "ارائه دهنده را بنویسید",
-            "desc": "omniroute setup-crush را اجرا کنید. این یک ارائه دهنده openai-compat به نام omniroute را به ~/ اضافه می کند.config/crush/crush.json و بقیه فایل را نگه می دارد. سپس شروع به خرد کردن کنید و یک مدل OmniRoute انتخاب کنید."
+            "desc": "omniroute setup-crush را اجرا کنید. این دستور یک ارائه‌دهنده openai-compat به نام omniroute را به ~/.config/crush/crush.json اضافه می‌کند و بقیه فایل را نگه می‌دارد. سپس crush را اجرا کنید و یک مدل OmniRoute انتخاب کنید."
           }
         },
         "notes": {
@@ -4824,6 +4863,14 @@
     "emailVisibilityStateOn": "روشن",
     "emailVisibilityStateOff": "خاموش",
     "reorderHandle": "برای تغییر ترتیب بکشید",
+    "reorderAll": "همه را دوباره سفارش دهید",
+    "finishReorder": "سفارش مجدد انجام شد",
+    "reorderAllDescription": "مرتب کردن مجدد همه ترکیبات {count}. دستگیره های کشیدن فعال هستند.",
+    "paginationSummary": "نمایش {start}-{end} از {total, plural, one {ترکیب #} other {ترکیبات #}}",
+    "paginationLabel": "صفحات ترکیبی",
+    "previousPage": "صفحه ترکیبی قبلی",
+    "nextPage": "صفحه ترکیبی بعدی",
+    "paginationPage": "صفحه {page} {totalPages}",
     "failedReorder": "تغییر ترتیب مدلها ناموفق بود",
     "builderFlowTitle": "فرایند ساخت ترکیب",
     "builderStage": {
@@ -7574,6 +7621,7 @@
     "supportedEndpointDecisions": "تصمیمات",
     "supportedEndpointEmbeddings": "Supported Endpoint Embeddings",
     "supportedEndpointImages": "Supported Endpoint Images",
+    "supportedEndpointMusic": "موسیقی",
     "supportedEndpointsLabel": "Supported Endpoints Label",
     "endpointCapabilitiesEdit": "ویرایش نقاط پایانی مدل",
     "endpointCapabilitiesReset": "بازنشانی به موارد کشفشده",
@@ -7595,7 +7643,7 @@
     "toggleOnShort": "Toggle On Short",
     "tokenExpiredBadge": "نشان توکن منقضیشده",
     "tokenExpiredTitle": "عنوان توکن منقضیشده",
-    "tokenExpiresSoonTitle": "عنوان انقضای قریبالوقوع توکن",
+    "tokenExpiresInMinutesTitle": "توکن در {minutes, plural, one {دقیقه #} other {دقیقه #}} منقضی می شود.",
     "tokenShort": "توکن کوتاه",
     "totalKeysRotating": "{count, plural, one {۱ کلید در حال چرخش} other {# کلید در حال چرخش}}",
     "unhideModel": "آشکار کردن مدل",
@@ -7972,7 +8020,7 @@
       "codex": "اتصال OpenAI Codex با جریان OAuth موجود.",
       "qwen": "اتصال Qwen Code با جریان OAuth موجود.",
       "github-models": "یک GitHub PAT با محدوده (scope) 'models: read' در github.com/settings/tokens ایجاد کنید",
-      "mistral-vibe": "Mistral Vibe CLI را از طریق ورود به سیستم PKCE مرورگر متصل کنید، ~/ محلی خود را وارد کنید. کلید vibe/.env ، یا یک کلید Vibe API را بچسبانید.",
+      "mistral-vibe": "Mistral Vibe CLI را از طریق ورود PKCE در مرورگر متصل کنید، کلید محلی ~/.vibe/.env خود را وارد کنید، یا یک کلید Vibe API را بچسبانید.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} شناسه های مدل بومی ارائه دهنده را می پذیرد. از /models وارد کنید یا شناسه های سفارشی را برای مسیریابی اضافه کنید.",
@@ -8406,6 +8454,8 @@
     "modelsDevEnabled": "فعالسازی همگامسازی models.dev",
     "modelsDevEnabledDesc": "دریافت قیمتگذاری، قابلیتها و مشخصات مدل از پایگاه داده متنباز models.dev",
     "modelsDevInterval": "فاصله زمانی همگامسازی",
+    "modelsDevSyncResult": "ورودی های قیمت گذاری {models, number} همگام شده، قابلیت های {capabilities, number}",
+    "modelsDevNetworkError": "خطای شبکه",
     "syncNow": "اکنون همگامسازی کنید",
     "syncing": "در حال همگامسازی...",
     "lastSync": "آخرین همگامسازی",
@@ -10310,17 +10360,10 @@
     "modalityBridgeVideoFrameCount": "فریم در هر ویدیو",
     "modalityBridgeVideoMaxVideos": "حداکثر ویدیو در هر درخواست",
     "modelRoutingDescriptionPlaceholder": "مدل‌های Route Opus را به ترکیب frontier هدایت کنید",
-    "cliproxyapiFallbackCodes": "کدهای پشتیبان Cliproxyapi",
-    "cliproxyapiFallbackDescription": "توضیحات پشتیبان Cliproxyapi",
     "cliproxyapiHealthLabel": "برچسب سلامت Cliproxyapi",
-    "cliproxyapiImportFailed": "واردات Cliproxyapi ناموفق بود",
-    "cliproxyapiImportResult": "نتیجه واردات Cliproxyapi",
-    "cliproxyapiInvalidUrl": "Cliproxyapi URL نامعتبر",
-    "cliproxyapiLifecycleNoticeAfter": "اطلاعیه چرخه حیات Cliproxyapi بعد از",
-    "cliproxyapiLifecycleNoticeBefore": "اعلان چرخه حیات Cliproxyapi قبل از",
-    "cliproxyapiLifecycleNoticeLink": "لینک اطلاعیه چرخه حیات Cliproxyapi",
+    "cliproxyapiImportSummary": "وارداتی: {imported}. رد شد: {skipped}. فایل های اسکن شده: {scanned}.",
     "cliproxyapiPortLabel": "برچسب پورت Cliproxyapi",
-    "cliproxyapiStatusLabel": "برچسب وضعیت Cliproxyapi",
+    "cliproxyapiServicesNotice": "نصب، شروع و توقف CLIProxyAPI از صفحه <link>خدمات جاسازی شده</link>.",
     "cliproxyapiVersionLabel": "برچسب نسخه Cliproxyapi",
     "collection": "مجموعه",
     "errorPage": {
@@ -11683,6 +11726,7 @@
     "loadingQuotas": "در حال بارگذاری...",
     "showMoreQuotas": "نمایش {count} مورد بیشتر",
     "showLessQuotas": "نمایش کمتر",
+    "antigravityModelsAvailable": "مدل های موجود: {count}",
     "hideQuotaRow": "پنهان کردن این ردیف سهمیه",
     "showQuotaRow": "نمایش این ردیف سهمیه",
     "hiddenQuotaRowsLabel": "پنهان شده:",
@@ -12697,7 +12741,7 @@
     "privacySection7Title": "۷. حقوق شما",
     "privacySection7TextStart": "ازآنجاکه همه دادهها بهصورت محلی ذخیره میشوند، کنترل کامل آنها در اختیار شماست. میتوانید در هر زمان با حذف دایرکتوری",
     "privacySection7TextEnd": "یا استفاده از قابلیتهای پشتیبانگیری و بازیابی پایگاه داده در داشبورد، دادههای خود را حذف کنید.",
-    "privacyRadarStarForget": "خاموش کردن Radar یا اجرای <code>ستاره رادار omniroute --forget</code>، نام کاربری، مجوز و مجوز GitHub را از دستگاه شما حذف می کند. برای لغو مجوز در GitHub نیز، آن را در تنظیمات GitHub خود در بخش برنامهها حذف کنید.",
+    "privacyRadarStarForget": "خاموش کردن Radar یا اجرای <code>omniroute radar star --forget</code>، نام کاربری، مجوز و مجوز GitHub را از دستگاه شما حذف می کند. برای لغو مجوز در GitHub نیز، آن را در تنظیمات GitHub خود در بخش برنامهها حذف کنید.",
     "termsSection1Title": "۱. نمای کلی",
     "termsSection1Text": "OmniRoute یک مسیریاب پراکسی محلیمحور برای API هوش مصنوعی است که کاملاً روی دستگاه شما اجرا میشود. این نرمافزار درخواستها را با قابلیت توازن بار، انتقال در زمان خرابی و ردیابی مصرف به چندین ارائهدهنده هوش مصنوعی هدایت میکند.",
     "termsSection2Title": "۲. مسئولیتهای کاربر",
@@ -14466,7 +14510,7 @@
     "onboardingTabClaudeCode": "کد کلود",
     "onboardingTabShell": "پوسته",
     "onboardingTabDesktop": "کلود دسکتاپ",
-    "onboardingSettingsHelp": "این بلوک env را به ~/ اضافه کنید.claude/settings.json، سپس کلود کد را مجددا راه اندازی کنید.",
+    "onboardingSettingsHelp": "این بلوک env را به ~/.claude/settings.json اضافه کنید، سپس Claude Code را دوباره راه‌اندازی کنید.",
     "onboardingSettingsBlockLabel": "تنظیمات کد کلود",
     "onboardingShellHelp": "برای bash یا zsh. این خطوط را قبل از شروع Claude Code اجرا کنید یا آنها را در یک فایل ذخیره کنید و با منبع بارگذاری کنید.",
     "onboardingProfilePublic": "آدرس عمومی",

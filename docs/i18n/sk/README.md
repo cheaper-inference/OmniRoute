@@ -72,7 +72,7 @@ OmniRoute sprístupňuje bezplatné úrovne desiatok AI poskytovateľov cez jedi
 <div align="center">
   <b>🌐 V 67 jazykoch</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Angličtina (en)" title="Angličtina (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Angličtina (en)" title="Angličtina (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Portugalčina — Brazília (pt-BR)" title="Portugalčina — Brazília (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Portugalčina (pt)" title="Portugalčina (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Španielčina (es)" title="Španielčina (es)"></a>
@@ -868,8 +868,8 @@ Zhromaždené 2026-12-23.
 | Stiahnutia z npm za posledných 30 dní       |   249,000+ | `omniroute`, 30 dní pred dátumom zberu                                                              |
 | Stiahnutia obrazov Docker, oba obrazy       | 2,688,000+ | `diegosouzapw/omniroute` a `cheaperinference/omniroute`, od februára 2026                           |
 | Všetky stiahnutia assetov vydaní na GitHube |   775,000+ | Inštalátory a manifesty aktualizácií, zdrojové archívy, SBOM a voliteľné balíky                     |
-| Členovia Discordu                           |      2,572 | Členovia servera Discord projektu                                                                   |
-| Členovia Telegramu                          |      2,410 | Členovia skupiny Telegram projektu                                                                  |
+| Členovia Discordu                           |      2,578 | Členovia servera Discord projektu                                                                   |
+| Členovia Telegramu                          |      2,414 | Členovia skupiny Telegram projektu                                                                  |
 | Sledujúci na WhatsAppe                      |        379 | Sledujúci kanála WhatsApp projektu                                                                  |
 | Stiahnutia z npm od prvého publikovania     | 1,450,000+ | `omniroute`, 14. februára – 15. novembra 2026                                                       |
 | Stiahnutia historického obrazu Dockeru      |  2,167,893 | `diegosouzapw/omniroute`, február – 29. novembra 2026                                               |
@@ -1428,12 +1428,12 @@ Názvy a popisy vytvorené tvorcami sú ich vlastné. Niektoré sľubujú viac, 
 
 | <img width="2000" height="0" alt=""> Platforma |     Videá | Známe zhliadnutia |
 | ---------------------------------------------- | --------: | ----------------: |
-| YouTube                                        |     2,528 |        17,527,377 |
-| Instagram                                      |       675 |        18,210,203 |
-| TikTok                                         |       825 |        13,668,846 |
-| **Spolu**                                      | **4,028** |    **49,406,426** |
+| YouTube                                        |     2,547 |        17,527,377 |
+| Instagram                                      |       680 |        18,210,203 |
+| TikTok                                         |       838 |        13,668,846 |
+| **Spolu**                                      | **4,065** |    **49,406,426** |
 
-Stav k 2026-12-23: **4,028 jedinečných videí** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 známych zhliadnutí**, **2,481 kanálov a profilov**. Duplikáty sa zlučujú podľa kanonickej URL a zachováva sa najvyšší počet; videá, pri ktorých zatiaľ nie je počet zhliadnutí k dispozícii, sa nezapočítavajú. Časy získania údajov sa medzi platformami líšia.
+Stav k 2026-12-23: **4,065 jedinečných videí** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 známych zhliadnutí**, **2,505 kanálov a profilov**. Duplikáty sa zlučujú podľa kanonickej URL a zachováva sa najvyšší počet; videá, pri ktorých zatiaľ nie je počet zhliadnutí k dispozícii, sa nezapočítavajú. Časy získania údajov sa medzi platformami líšia.
 
 ### Ak ste vytvorili video
 
@@ -1484,7 +1484,7 @@ Technológie, s ktorými je OmniRoute vytvorený, podľa deklarácie v [`package
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x od 22.22.2 a 24.x až 26.x). Bun 1.4.5 je pripnutý iba na spúšťanie niekoľkých buildovacích skriptov a pre režim kompatibility typu best-effort; nejde o podporovaný runtime</td></tr>
   <tr><td nowrap><b>Jazyk</b></td><td>TypeScript 6 pre aplikáciu a streamovací engine (<code>src/</code> a <code>open-sse/</code>); CLI <code>omniroute</code> v <code>bin/</code> je JavaScript v ES moduloch</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 s pribaleným Keak CI UI Kitom (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Databáza</b></td><td>SQLite s WAL žurnálovaním prostredníctvom better-sqlite3, s reťazcom záložných ovládačov — 178 modulov v <code>src/lib/db/</code>, 281 migrácií</td></tr>
+  <tr><td nowrap><b>Databáza</b></td><td>SQLite s WAL žurnálovaním prostredníctvom better-sqlite3, s reťazcom záložných ovládačov — 213 modulov v <code>src/lib/db/</code>, 281 migrácií</td></tr>
   <tr><td nowrap><b>Pamäť</b></td><td>Fulltextové vyhľadávanie SQLite FTS5 + vektorové embeddingy kvantizované na int8 s typovaným úpadkom; voliteľný Qdrant</td></tr>
   <tr><td nowrap><b>Schémy</b></td><td>Zod 4 — validačné kontrakty API a vstupov/výstupov nástrojov MCP</td></tr>
   <tr><td nowrap><b>Protokoly</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 nástrojov) + A2A v0.3 (JSON-RPC 2.0 + SSE) s kompatibilitou klienta A2A v1.0</td></tr>
@@ -2418,7 +2418,7 @@ Licencia MIT – podrobnosti nájdete v súbore [LICENSE](../../../LICENSE).
 
 **[⬆ Späť na začiatok](#omniroute--the-free-ai-gateway)** · Vytvorené ❤️ pre komunitu open source AI.
 
-<sub>Vytvoril <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · Licencia MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Vytvoril <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.57 · Node ≥22.22.2 · Licencia MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- GitHub Discussions je povolené na komunitné otázky a odpovede -->

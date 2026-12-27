@@ -1,0 +1,1 @@
+- **fix(ci):** the desktop release run no longer repeats the npm publish that the release event already does, so it no longer ends red after every release. ([#24154](https://github.com/cheaper-inference/OmniRoute/pull/24154))

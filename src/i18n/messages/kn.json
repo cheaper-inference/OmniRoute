@@ -2472,6 +2472,45 @@
     "modelStatusError": "ದೋಷ",
     "comboHealth": "ಕಾಂಬೋ ಆರೋಗ್ಯ",
     "comboHealthDescription": "ಕಾಂಬೋ-ಮಟ್ಟದ ಕೋಟಾ, ಬಳಕೆಯ ವಿತರಣೆ ಮತ್ತು ಕಾರ್ಯಕ್ಷಮತೆಯ ಮಾಪಕಗಳು",
+    "cacheHealth": "ಸಂಗ್ರಹ ಆರೋಗ್ಯ",
+    "cacheHealthTitle": "ಪ್ರಾಂಪ್ಟ್ ಕ್ಯಾಷ್ ಆರೋಗ್ಯ",
+    "cacheHealthIntro": "ಬೆಚ್ಚಗಿನ ಲೂಪ್ ಪೂರ್ವಪ್ರತ್ಯಯವನ್ನು ಒಮ್ಮೆ ಬರೆಯುತ್ತದೆ ಮತ್ತು ನಂತರ ಡೆಲ್ಟಾವನ್ನು ಮಾತ್ರ ಪಾವತಿಸುತ್ತದೆ. ಕೆಲವು ಕರೆಗಳು ಹೆಚ್ಚಿನ ಬರಹಗಳನ್ನು ಒಯ್ಯುವಾಗ, ಪೂರ್ವಪ್ರತ್ಯಯವು — ಮರುನಿರ್ಮಾಣ ಮಾಡಲಾಗುತ್ತಿದೆ ಏಕೆಂದರೆ ಕ್ಲೈಂಟ್ ತನ್ನ ಇತಿಹಾಸವನ್ನು ಪುನಃ ಬರೆಯುತ್ತಾನೆ ಅಥವಾ ಎರಡು ವಿನಂತಿಯ ಆಕಾರಗಳ ನಡುವೆ ಪರ್ಯಾಯವಾಗಿ.",
+    "cacheHealthLoadError": "ಪ್ರಾಂಪ್ಟ್-ಕ್ಯಾಶ್ ಸಾರಾಂಶವನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.",
+    "cacheHealthEmpty": "ಈ ವಿಂಡೋದಲ್ಲಿ ಕ್ಯಾಶ್ ಅಕೌಂಟಿಂಗ್ನೊಂದಿಗೆ ಯಾವುದೇ ಕರೆಗಳಿಲ್ಲ.",
+    "cacheHealthVerdict": {
+      "healthy": "ಆರೋಗ್ಯಕರ",
+      "degraded": "ಕೆಳಮಟ್ಟಕ್ಕಿಳಿದ",
+      "thrash": "ಥಳಿಸು",
+      "no-data": "ಡೇಟಾ ಇಲ್ಲ"
+    },
+    "cacheHealthRatio": "ಬರೆಯಿರಿ / ಓದಿ",
+    "cacheHealthRatioHint": "0.20 ಕ್ಕಿಂತ ಕಡಿಮೆ ಬೆಚ್ಚಗಿನ ಲೂಪ್ ಆಗಿದೆ",
+    "cacheHealthRead": "ಟೋಕನ್ಗಳು ಓದುತ್ತವೆ",
+    "cacheHealthWrite": "ಟೋಕನ್ಗಳನ್ನು ಬರೆಯಲಾಗಿದೆ",
+    "cacheHealthCalls": "ಕರೆಗಳು",
+    "cacheHealthTruncated": "ಹೊಸ 5000 ಮಾತ್ರ",
+    "cacheHealthWarmCold": "{warm} ಬೆಚ್ಚಗಿನ · {cold} ಶೀತ",
+    "cacheHealthWriteTiers": "ವರದಿಯಾದ ಸಂಗ್ರಹ-ಬರೆಯುವ ಶ್ರೇಣಿಗಳು",
+    "cacheHealthWrite5m": "5m ಸಂಗ್ರಹ-ಬರೆಯುವ ಟೋಕನ್ಗಳು",
+    "cacheHealthWrite1h": "1h ಸಂಗ್ರಹ-ಬರೆಯುವ ಟೋಕನ್ಗಳು",
+    "cacheHealthWriteUnknown": "ಅಜ್ಞಾತ ಶ್ರೇಣಿಯ ಟೋಕನ್ಗಳು",
+    "cacheHealthWriteEstimate": "API-ಸಮಾನ ಬರವಣಿಗೆ ಅಂದಾಜು (ತಿಳಿದಿರುವ ಶ್ರೇಣಿಗಳು)",
+    "cacheHealthPriceUnknown": "ಲಭ್ಯವಿಲ್ಲ",
+    "cacheHealthWriteEstimateHint": "ವರದಿ ಮಾಡಲಾದ ಬೆಲೆಯ ಶ್ರೇಣಿಗಳಿಗೆ ಮಾತ್ರ ಬೆಲೆ ಅಂದಾಜು; ನಗದು ಖರ್ಚು ಅಥವಾ ಚಂದಾದಾರಿಕೆ ಕೋಟಾ ಅಲ್ಲ. TTL ವಿನಂತಿಯಿಂದ ಅಜ್ಞಾತ ಶ್ರೇಣಿಗಳನ್ನು ಎಂದಿಗೂ ಊಹಿಸಲಾಗುವುದಿಲ್ಲ. ಕರೆಯನ್ನು ಲಾಗ್ ಮಾಡಿದಾಗ ಬೆಲೆಗಳನ್ನು ಸೆರೆಹಿಡಿಯಲಾಗುತ್ತದೆ.",
+    "cacheHealthWriteUnpriced": "ಬೆಲೆಯಿಲ್ಲದ ಬರಹ ಟೋಕನ್ಗಳು",
+    "cacheHealthWriteUnreported": "ಬರಹ ಒಟ್ಟು ಇಲ್ಲದೆ ಕರೆಗಳು",
+    "cacheHealthWriteInvalid": "ಅಮಾನ್ಯ ಅಥವಾ ಸಂಘರ್ಷದ ಶ್ರೇಣಿಯ ಕರೆಗಳು",
+    "cacheHealthConcentration": "ಬರಹಗಳು ಎಲ್ಲಿ ಕೇಂದ್ರೀಕೃತವಾಗಿವೆ",
+    "cacheHealthThreshold": "ಮೇಲೆ ಹೊರಗಿದೆ",
+    "cacheHealthTokens": "ಟೋಕನ್ಗಳು",
+    "cacheHealthOfCalls": "ಕರೆಗಳು ಒಯ್ಯುತ್ತವೆ",
+    "cacheHealthOfWrites": "ಎಲ್ಲಾ ಲಿಖಿತ ಟೋಕನ್ಗಳು",
+    "cacheHealthCallsLower": "ಕರೆಗಳು",
+    "cacheHealthByModel": "ಮಾದರಿಯ ಪ್ರಕಾರ (ಕೆಟ್ಟ ಅನುಪಾತ ಮೊದಲು)",
+    "cacheHealthModel": "ಮಾದರಿ",
+    "cacheHealthReadColumn": "ಓದು",
+    "cacheHealthWriteColumn": "ಬರೆಯಲಾಗಿದೆ",
+    "cacheHealthHeavy": "ಭಾರೀ",
     "compressionAnalyticsTitle": "ಸಂಕುಚನ ವಿಶ್ಲೇಷಣೆ",
     "contextTokenBreakdown": {
       "contextTokenBreakdownTitle": "ಸಂದರ್ಭ ಟೋಕನ್ ಸ್ಥಗಿತ",
@@ -3465,7 +3504,7 @@
     "ompRolesWillUpdate": "{count} ಪಾತ್ರ(ಗಳು) ನವೀಕರಿಸಲಾಗುತ್ತದೆ",
     "ompNoModels": "ಆಯ್ಕೆ ಮಾಡಲು ಯಾವುದೇ ಸಕ್ರಿಯ OmniRoute ಮಾದರಿಗಳಿಲ್ಲ. ಮೊದಲು ಪೂರೈಕೆದಾರರನ್ನು ಸಂಪರ್ಕಿಸಿ.",
     "ompNotInstalled": "ಓಹ್ ಮೈ ಪೈ ಕಾನ್ಫಿಗರ್ {path} ನಲ್ಲಿ ಕಂಡುಬಂದಿಲ್ಲ.",
-    "ompSaveDescription": "ಓಮ್ನಿರೋಟ್ ಪೂರೈಕೆದಾರರನ್ನು ~/ ಗೆ ಬರೆಯುತ್ತದೆ.omp/agent/models.yml ಮತ್ತು ~/ ನಲ್ಲಿ OmniRoute-ಮಾಲೀಕತ್ವದ modelRoles ಮೌಲ್ಯಗಳು ಮಾತ್ರ.omp/agent/config.yml (ಟೈಮ್ಸ್ಟ್ಯಾಂಪ್ ಮಾಡಿದ ಬ್ಯಾಕ್ಅಪ್ಗಳನ್ನು ಇರಿಸಲಾಗುತ್ತದೆ; ಒಂದು ಪಾರ್ಸ್ ಮಾಡಲಾಗದ ಫೈಲ್ ಅನ್ನು ಎಂದಿಗೂ ತಿದ್ದಿ ಬರೆಯಲಾಗುವುದಿಲ್ಲ). ಇತರ ಪೂರೈಕೆದಾರರನ್ನು ಸೂಚಿಸುವ ಪಾತ್ರಗಳನ್ನು ಅಸ್ಪೃಶ್ಯವಾಗಿ ಬಿಡಲಾಗುತ್ತದೆ. ಪ್ರಾಜೆಕ್ಟ್ನ ಸ್ವಂತ .omp/config.yml ಇನ್ನೂ ಆ ಪ್ರಾಜೆಕ್ಟ್ನಲ್ಲಿ ಇವುಗಳನ್ನು ಅತಿಕ್ರಮಿಸುತ್ತದೆ.",
+    "ompSaveDescription": "omniroute ಪೂರೈಕೆದಾರರನ್ನು ~/.omp/agent/models.yml ಗೆ ಬರೆಯುತ್ತದೆ ಮತ್ತು ~/.omp/agent/config.yml ನಲ್ಲಿ OmniRoute-ಮಾಲೀಕತ್ವದ modelRoles ಮೌಲ್ಯಗಳನ್ನು ಮಾತ್ರ ಬರೆಯುತ್ತದೆ (ಟೈಮ್ಸ್ಟ್ಯಾಂಪ್ ಮಾಡಿದ ಬ್ಯಾಕ್ಅಪ್ಗಳನ್ನು ಇರಿಸಲಾಗುತ್ತದೆ; ಪಾರ್ಸ್ ಮಾಡಲಾಗದ ಫೈಲ್ ಅನ್ನು ಎಂದಿಗೂ ತಿದ್ದಿ ಬರೆಯಲಾಗುವುದಿಲ್ಲ). ಇತರ ಪೂರೈಕೆದಾರರನ್ನು ಸೂಚಿಸುವ ಪಾತ್ರಗಳನ್ನು ಮುಟ್ಟದೆ ಬಿಡಲಾಗುತ್ತದೆ. ಪ್ರಾಜೆಕ್ಟ್ನ ಸ್ವಂತ .omp/config.yml ಇನ್ನೂ ಆ ಪ್ರಾಜೆಕ್ಟ್ನಲ್ಲಿ ಇವುಗಳನ್ನು ಅತಿಕ್ರಮಿಸುತ್ತದೆ.",
     "title": "CLI ಸಾಧನಗಳು",
     "classifierCompatTitle": "ಸ್ವಯಂ-ಅನುಮತಿ ವರ್ಗೀಕರಕ ಹೊಂದಾಣಿಕೆ",
     "classifierCompatDescription": "Claude Code ನ <code>--permission-mode auto</code> ಭದ್ರತಾ ವರ್ಗೀಕರಕವನ್ನು ಕೃತಕ ಅನುಮತಿ ಪ್ರತಿಕ್ರಿಯೆಯ ಮೂಲಕ ಶಾರ್ಟ್-ಸರ್ಕ್ಯೂಟ್ ಮಾಡಿ, ಇದರಿಂದ ಫಾಲ್ಬ್ಯಾಕ್ ಮಾರ್ಗಗಳು ವಿಫಲವಾದಾಗ ಡೀಫಾಲ್ಟ್ ಆಗಿ ನಿರಾಕರಿಸುವುದಿಲ್ಲ. ಡೀಫಾಲ್ಟ್ ಆಗಿ ಆಫ್.",
@@ -3733,7 +3772,7 @@
       "agent-deck": "Agent Deck ಮಲ್ಟಿ-ಏಜೆಂಟ್ ಆರ್ಕೆಸ್ಟ್ರೇಟರ್",
       "5dive": "5dive — ಸ್ವಯಂ-ಹೋಸ್ಟ್ ಮಾಡಲಾದ ಕೋಡಿಂಗ್ ಏಜೆಂಟ್ಗಳ ಫ್ಲೀಟ್; ಒಂದೇ ಆಥ್ ಪ್ರೊಫೈಲ್ ಅವೆಲ್ಲವನ್ನೂ OmniRoute ಕಡೆಗೆ ನಿರ್ದೇಶಿಸುತ್ತದೆ",
       "whycodes": "OpenAI-ಹೊಂದಾಣಿಕೆಯ base URL ಹೊಂದಿರುವ WhyCodes ಸ್ವಾಯತ್ತ CLI ಏಜೆಂಟ್",
-      "mistral-vibe": "Mistral Vibe CLI & vibe-acp ಕೋಡಿಂಗ್ ಏಜೆಂಟ್ — ಕಸ್ಟಮ್ ಪೂರೈಕೆದಾರರು ~/ ಮೂಲಕ.vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp ಕೋಡಿಂಗ್ ಏಜೆಂಟ್ — ~/.vibe/config.toml ಮೂಲಕ ಕಸ್ಟಮ್ ಪೂರೈಕೆದಾರರು",
       "zed": "Zed ಕೋಡ್ ಎಡಿಟರ್ — OpenAI-ಹೊಂದಾಣಿಕೆಯ ಪೂರೈಕೆದಾರರ ಮೂಲಕ ಅಂತರ್ನಿರ್ಮಿತ ಏಜೆಂಟ್"
     },
     "guides": {
@@ -3799,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "OpenCode ಅನ್ನು ಸ್ಥಾಪಿಸಿ",
-            "desc": "npm ಮೂಲಕ ಇನ್ಸ್ಟಾಲ್ ಮಾಡಿ: npm ಇನ್ಸ್ಟಾಲ್ -g @opencode/cli@latest"
+            "desc": "npm ಮೂಲಕ ಇನ್ಸ್ಟಾಲ್ ಮಾಡಿ: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API ಕೀ"
@@ -3825,14 +3864,14 @@
         "steps": {
           "1": {
             "title": "ಓಹ್ ಮೈ ಪೈ ಅನ್ನು ಸ್ಥಾಪಿಸಿ",
-            "desc": "ಕರ್ಲ್ ಮೂಲಕ ಸ್ಥಾಪಿಸಿ: ಕರ್ಲ್ -fsSL https://omp.sh/install | sh (ಅಥವಾ ಬನ್ ಮೂಲಕ: ಬನ್ ಇನ್ಸ್ಟಾಲ್ -g @oh-my-pi/pi-coding-agent)"
+            "desc": "ಕರ್ಲ್ ಮೂಲಕ ಸ್ಥಾಪಿಸಿ: curl -fsSL https://omp.sh/install | sh (ಅಥವಾ ಬನ್ ಮೂಲಕ: bun install -g @oh-my-pi/pi-coding-agent)"
           },
           "2": {
             "title": "API ಕೀ"
           },
           "3": {
             "title": "OmniRoute ಕಾನ್ಫಿಗರ್ ಮಾಡಿ",
-            "desc": "ರನ್ ಮಾಡಿ: omniroute setup-omp — omniroute ಪೂರೈಕೆದಾರರನ್ನು ~/ ಗೆ ಬರೆಯುತ್ತದೆ.omp/agent/models.yml ಮತ್ತು ಮಾದರಿ ಪಾತ್ರಗಳನ್ನು ~/ ಗೆ.omp/agent/config.yml."
+            "desc": "ರನ್ ಮಾಡಿ: omniroute setup-omp — omniroute ಪೂರೈಕೆದಾರರನ್ನು ~/.omp/agent/models.yml ಗೆ ಮತ್ತು ಮಾದರಿ ಪಾತ್ರಗಳನ್ನು ~/.omp/agent/config.yml ಗೆ ಬರೆಯುತ್ತದೆ."
           },
           "4": {
             "title": "ಮಾದರಿಯನ್ನು ಆಯ್ಕೆಮಾಡಿ"
@@ -3846,7 +3885,7 @@
           }
         },
         "notes": {
-          "0": "ಓಹ್ ಮೈ ಪೈ ~/ ನಿಂದ ಕಸ್ಟಮ್ OpenAI-ಹೊಂದಾಣಿಕೆಯ ಪೂರೈಕೆದಾರರನ್ನು ಓದುತ್ತದೆ.omp/agent/models.yml. OmniRoute ಸ್ವಯಂ-ಶೋಧನೆ — ಮಾದರಿಗಳೊಂದಿಗೆ ಒದಗಿಸುವವರಾಗಿ ಸ್ವತಃ ಸೇರಿಸುತ್ತದೆ omp ನ /ಮಾದರಿ ಮೆನುವಿನಲ್ಲಿ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಗೋಚರಿಸುತ್ತದೆ.",
+          "0": "Oh My Pi ಕಸ್ಟಮ್ OpenAI-ಹೊಂದಾಣಿಕೆಯ ಪೂರೈಕೆದಾರರನ್ನು ~/.omp/agent/models.yml ನಿಂದ ಓದುತ್ತದೆ. OmniRoute ಸ್ವಯಂ-ಶೋಧನೆಯೊಂದಿಗೆ ತನ್ನನ್ನು ಪೂರೈಕೆದಾರರಾಗಿ ಸೇರಿಸಿಕೊಳ್ಳುತ್ತದೆ — ಮಾದರಿಗಳು omp ನ /model ಮೆನುವಿನಲ್ಲಿ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಗೋಚರಿಸುತ್ತವೆ.",
           "1": "ಸಂರಚನಾ ಮಾರ್ಗಗಳು: ~/.omp/agent/models.yml (ಒದಗಿಸುವವರು) ಮತ್ತು ~/.omp/agent/config.yml (ಮಾದರಿ ಪಾತ್ರಗಳು).",
           "2": "omp's/model picker ಮಿರರ್ಗಳು OmniRoute's /v1/models one-to-one (combos ಮತ್ತು image/free-tier ಕ್ಯಾಟಲಾಗ್ಗಳನ್ನು ಒಳಗೊಂಡಿದೆ). ಅದನ್ನು `omp models find PATTERN` ನೊಂದಿಗೆ ಸಂಕುಚಿತಗೊಳಿಸಿ ಅಥವಾ `omniroute setup-omp --role ROLE=MODEL_ID` ನೊಂದಿಗೆ ಪಾತ್ರಗಳನ್ನು ಪಿನ್ ಮಾಡಿ."
         }
@@ -3876,7 +3915,7 @@
         "steps": {
           "1": {
             "title": "ಕ್ರಷ್ ಅನ್ನು ಸ್ಥಾಪಿಸಿ",
-            "desc": "ಬ್ರೂ ಇನ್ಸ್ಟಾಲ್ charmbracelet/tap/crush, ಅಥವಾ npm ಇನ್ಸ್ಟಾಲ್ -g @charmland/crush"
+            "desc": "brew install charmbracelet/tap/crush, ಅಥವಾ npm install -g @charmland/crush"
           },
           "2": {
             "title": "API ಕೀ",
@@ -3888,7 +3927,7 @@
           },
           "4": {
             "title": "ಒದಗಿಸುವವರನ್ನು ಬರೆಯಿರಿ",
-            "desc": "ಓಮ್ನಿರೋಟ್ ಸೆಟಪ್-ಕ್ರಶ್ ಅನ್ನು ರನ್ ಮಾಡಿ. ಇದು ~/ ಗೆ omniroute ಹೆಸರಿನ openai-compat ಪೂರೈಕೆದಾರರನ್ನು ಸೇರಿಸುತ್ತದೆ.config/crush/crush.json ಮತ್ತು ಫೈಲ್ನ ಉಳಿದ ಭಾಗವನ್ನು ಇಡುತ್ತದೆ. ನಂತರ ಕ್ರಷ್ ಅನ್ನು ಪ್ರಾರಂಭಿಸಿ ಮತ್ತು OmniRoute ಮಾದರಿಯನ್ನು ಆರಿಸಿ."
+            "desc": "omniroute setup-crush ಅನ್ನು ರನ್ ಮಾಡಿ. ಇದು ~/.config/crush/crush.json ಗೆ omniroute ಹೆಸರಿನ openai-compat ಪೂರೈಕೆದಾರರನ್ನು ಸೇರಿಸುತ್ತದೆ ಮತ್ತು ಫೈಲ್ನ ಉಳಿದ ಭಾಗವನ್ನು ಉಳಿಸಿಕೊಳ್ಳುತ್ತದೆ. ನಂತರ crush ಅನ್ನು ಪ್ರಾರಂಭಿಸಿ ಮತ್ತು OmniRoute ಮಾದರಿಯನ್ನು ಆರಿಸಿ."
           }
         },
         "notes": {
@@ -4824,6 +4863,14 @@
     "emailVisibilityStateOn": "ಆನ್",
     "emailVisibilityStateOff": "ಆಫ್",
     "reorderHandle": "ಕ್ರಮ ಬದಲಿಸಲು ಎಳೆಯಿರಿ",
+    "reorderAll": "ಎಲ್ಲವನ್ನೂ ಮರುಕ್ರಮಗೊಳಿಸಿ",
+    "finishReorder": "ಮರುಕ್ರಮಗೊಳಿಸುವಿಕೆ ಮುಗಿದಿದೆ",
+    "reorderAllDescription": "ಎಲ್ಲಾ {count} ಕಾಂಬೊಗಳನ್ನು ಮರುಕ್ರಮಗೊಳಿಸಲಾಗುತ್ತಿದೆ. ಡ್ರ್ಯಾಗ್ ಹ್ಯಾಂಡಲ್ಗಳನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಲಾಗಿದೆ.",
+    "paginationSummary": "{start} ತೋರಿಸಲಾಗುತ್ತಿದೆ - {total, plural, one {# ಕಾಂಬೊ} other {# ಸಂಯೋಜನೆಗಳು}} ನ {end}",
+    "paginationLabel": "ಕಾಂಬೊ ಪುಟಗಳು",
+    "previousPage": "ಹಿಂದಿನ ಕಾಂಬೊ ಪುಟ",
+    "nextPage": "ಮುಂದಿನ ಕಾಂಬೊ ಪುಟ",
+    "paginationPage": "{totalPages} ನ ಪುಟ {page}",
     "failedReorder": "ಮಾದರಿಗಳ ಕ್ರಮವನ್ನು ಬದಲಿಸಲು ವಿಫಲವಾಗಿದೆ",
     "builderFlowTitle": "ಕಾಂಬೊ ಬಿಲ್ಡರ್ ಪ್ರಕ್ರಿಯೆ",
     "builderStage": {
@@ -7574,6 +7621,7 @@
     "supportedEndpointDecisions": "ನಿರ್ಧಾರಗಳು",
     "supportedEndpointEmbeddings": "ಎಂಬೆಡಿಂಗ್ಗಳು",
     "supportedEndpointImages": "ಚಿತ್ರಗಳು",
+    "supportedEndpointMusic": "ಸಂಗೀತ",
     "supportedEndpointsLabel": "ಬೆಂಬಲಿತ ಎಂಡ್ಪಾಯಿಂಟ್ಗಳು",
     "endpointCapabilitiesEdit": "ಮಾದರಿ ಎಂಡ್ಪಾಯಿಂಟ್ಗಳನ್ನು ಸಂಪಾದಿಸಿ",
     "endpointCapabilitiesReset": "ಪತ್ತೆಯಾದ ಸ್ಥಿತಿಗೆ ಮರುಹೊಂದಿಸಿ",
@@ -7595,7 +7643,7 @@
     "toggleOnShort": "ಆನ್",
     "tokenExpiredBadge": "ಟೋಕನ್ ಅವಧಿ ಮುಗಿದಿರುವ ಬ್ಯಾಡ್ಜ್",
     "tokenExpiredTitle": "ಟೋಕನ್ ಅವಧಿ ಮುಗಿದಿರುವ ಶೀರ್ಷಿಕೆ",
-    "tokenExpiresSoonTitle": "ಟೋಕನ್ ಅವಧಿ ಶೀಘ್ರದಲ್ಲೇ ಮುಗಿಯಲಿದೆ ಎಂಬ ಶೀರ್ಷಿಕೆ",
+    "tokenExpiresInMinutesTitle": "ಟೋಕನ್ {minutes, plural, one {# ನಿಮಿಷ} other {# ನಿಮಿಷಗಳು}} ನಲ್ಲಿ ಮುಕ್ತಾಯಗೊಳ್ಳುತ್ತದೆ.",
     "tokenShort": "ಟೋಕನ್ ಸಂಕ್ಷಿಪ್ತ ರೂಪ",
     "totalKeysRotating": "{count, plural, one {1 ಕೀ ಆವರ್ತನದಲ್ಲಿದೆ} other {# ಕೀಗಳು ಆವರ್ತನದಲ್ಲಿವೆ}}",
     "unhideModel": "ಮಾದರಿಯನ್ನು ಮತ್ತೆ ತೋರಿಸಿ",
@@ -7972,7 +8020,7 @@
       "codex": "ಈಗಿರುವ OAuth ಹರಿವಿನ ಮೂಲಕ OpenAI Codex ಅನ್ನು ಸಂಪರ್ಕಿಸಿ.",
       "qwen": "ಈಗಿರುವ OAuth ಹರಿವಿನ ಮೂಲಕ Qwen Code ಅನ್ನು ಸಂಪರ್ಕಿಸಿ.",
       "github-models": "github.com/settings/tokens ನಲ್ಲಿ 'models: read' ಸ್ಕೋಪ್ನೊಂದಿಗೆ GitHub PAT ರಚಿಸಿ",
-      "mistral-vibe": "ಬ್ರೌಸರ್ PKCE ಸೈನ್-ಇನ್ ಮೂಲಕ Mistral Vibe CLI ಸಂಪರ್ಕಿಸಿ, ನಿಮ್ಮ ಸ್ಥಳೀಯ ~/ ಅನ್ನು ಆಮದು ಮಾಡಿಕೊಳ್ಳಿ.vibe/.env ಕೀ, ಅಥವಾ Vibe API ಕೀಯನ್ನು ಅಂಟಿಸಿ.",
+      "mistral-vibe": "ಬ್ರೌಸರ್ PKCE ಸೈನ್-ಇನ್ ಮೂಲಕ Mistral Vibe CLI ಸಂಪರ್ಕಿಸಿ, ನಿಮ್ಮ ಸ್ಥಳೀಯ ~/.vibe/.env ಕೀಯನ್ನು ಆಮದು ಮಾಡಿಕೊಳ್ಳಿ, ಅಥವಾ Vibe API ಕೀಯನ್ನು ಅಂಟಿಸಿ.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} ಪೂರೈಕೆದಾರ-ಸ್ಥಳೀಯ ಮಾಡೆಲ್ IDಗಳನ್ನು ಸ್ವೀಕರಿಸುತ್ತದೆ. /models ನಿಂದ ಆಮದು ಮಾಡಿ ಅಥವಾ ರೂಟಿಂಗ್ಗಾಗಿ ಕಸ್ಟಮ್ IDಗಳನ್ನು ಸೇರಿಸಿ.",
@@ -8406,6 +8454,8 @@
     "modelsDevEnabled": "models.dev ಸಿಂಕ್ ಸಕ್ರಿಯಗೊಳಿಸಿ",
     "modelsDevEnabledDesc": "ಓಪನ್-ಸೋರ್ಸ್ models.dev ಡೇಟಾಬೇಸ್ನಿಂದ ಮಾದರಿಗಳ ಬೆಲೆ, ಸಾಮರ್ಥ್ಯಗಳು ಮತ್ತು ವಿಶೇಷಣಗಳನ್ನು ಪಡೆಯಿರಿ",
     "modelsDevInterval": "ಸಿಂಕ್ ಮಧ್ಯಂತರ",
+    "modelsDevSyncResult": "ಸಿಂಕ್ ಮಾಡಲಾದ {models, number} ಬೆಲೆ ನಮೂದುಗಳು, {capabilities, number} ಸಾಮರ್ಥ್ಯಗಳು",
+    "modelsDevNetworkError": "ನೆಟ್ವರ್ಕ್ ದೋಷ",
     "syncNow": "ಈಗ ಸಿಂಕ್ ಮಾಡಿ",
     "syncing": "ಸಿಂಕ್ ಆಗುತ್ತಿದೆ...",
     "lastSync": "ಕೊನೆಯ ಸಿಂಕ್",
@@ -10310,17 +10360,10 @@
     "modalityBridgeVideoFrameCount": "ಪ್ರತಿ ವೀಡಿಯೊಗೆ ಫ್ರೇಮ್ಗಳು",
     "modalityBridgeVideoMaxVideos": "ಪ್ರತಿ ವಿನಂತಿಗೆ ಗರಿಷ್ಠ ವೀಡಿಯೊಗಳು",
     "modelRoutingDescriptionPlaceholder": "Opus ಮಾದರಿಗಳನ್ನು frontier combo ಗೆ ಮಾರ್ಗಗೊಳಿಸಿ",
-    "cliproxyapiFallbackCodes": "Cliproxyapi ಫಾಲ್ಬ್ಯಾಕ್ ಕೋಡ್ಗಳು",
-    "cliproxyapiFallbackDescription": "Cliproxyapi ಫಾಲ್ಬ್ಯಾಕ್ ವಿವರಣೆ",
     "cliproxyapiHealthLabel": "Cliproxyapi ಆರೋಗ್ಯ ಲೇಬಲ್",
-    "cliproxyapiImportFailed": "Cliproxyapi ಆಮದು ವಿಫಲವಾಗಿದೆ",
-    "cliproxyapiImportResult": "Cliproxyapi ಆಮದು ಫಲಿತಾಂಶ",
-    "cliproxyapiInvalidUrl": "Cliproxyapi ಅಮಾನ್ಯ URL",
-    "cliproxyapiLifecycleNoticeAfter": "Cliproxyapi ಜೀವನಚಕ್ರ ಸೂಚನೆಯ ನಂತರ",
-    "cliproxyapiLifecycleNoticeBefore": "Cliproxyapi ಜೀವನಚಕ್ರ ಸೂಚನೆಯ ಮೊದಲು",
-    "cliproxyapiLifecycleNoticeLink": "Cliproxyapi ಜೀವನಚಕ್ರ ಸೂಚನೆಯ ಲಿಂಕ್",
+    "cliproxyapiImportSummary": "ಆಮದು: {imported}. ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ: {skipped}. ಫೈಲ್ಗಳನ್ನು ಸ್ಕ್ಯಾನ್ ಮಾಡಲಾಗಿದೆ: {scanned}.",
     "cliproxyapiPortLabel": "Cliproxyapi ಪೋರ್ಟ್ ಲೇಬಲ್",
-    "cliproxyapiStatusLabel": "Cliproxyapi ಸ್ಥಿತಿ ಲೇಬಲ್",
+    "cliproxyapiServicesNotice": "<link>ಎಂಬೆಡೆಡ್ ಸೇವೆಗಳು</link> ಪುಟದಿಂದ CLIProxyAPI ಸ್ಥಾಪಿಸಿ, ಪ್ರಾರಂಭಿಸಿ ಮತ್ತು ನಿಲ್ಲಿಸಿ.",
     "cliproxyapiVersionLabel": "Cliproxyapi ಆವೃತ್ತಿ ಲೇಬಲ್",
     "collection": "ಸಂಗ್ರಹ",
     "errorPage": {
@@ -11683,6 +11726,7 @@
     "loadingQuotas": "ಲೋಡ್ ಆಗುತ್ತಿದೆ...",
     "showMoreQuotas": "{count} ಇನ್ನಷ್ಟು ತೋರಿಸಿ",
     "showLessQuotas": "ಕಡಿಮೆ ತೋರಿಸಿ",
+    "antigravityModelsAvailable": "ಲಭ್ಯವಿರುವ ಮಾದರಿಗಳು: {count}",
     "hideQuotaRow": "ಈ ಕೋಟಾ ಸಾಲನ್ನು ಮರೆಮಾಡಿ",
     "showQuotaRow": "ಈ ಕೋಟಾ ಸಾಲನ್ನು ತೋರಿಸಿ",
     "hiddenQuotaRowsLabel": "ಮರೆಮಾಡಲಾಗಿದೆ:",
@@ -12697,7 +12741,7 @@
     "privacySection7Title": "7. ನಿಮ್ಮ ಹಕ್ಕುಗಳು",
     "privacySection7TextStart": "ಎಲ್ಲಾ ಡೇಟಾವನ್ನು ಸ್ಥಳೀಯವಾಗಿ ಸಂಗ್ರಹಿಸಿರುವುದರಿಂದ, ಅದರ ಮೇಲೆ ನಿಮಗೆ ಸಂಪೂರ್ಣ ನಿಯಂತ್ರಣವಿದೆ. ನೀವು ಯಾವುದೇ ಸಮಯದಲ್ಲಿ ಈ ಕೆಳಗಿನ",
     "privacySection7TextEnd": "ಡೈರೆಕ್ಟರಿಯನ್ನು ತೆಗೆದುಹಾಕುವ ಮೂಲಕ ಅಥವಾ ಡ್ಯಾಶ್ಬೋರ್ಡ್ನಲ್ಲಿರುವ ಡೇಟಾಬೇಸ್ ಬ್ಯಾಕಪ್ ಮತ್ತು ಮರುಸ್ಥಾಪನೆ ವೈಶಿಷ್ಟ್ಯಗಳನ್ನು ಬಳಸುವ ಮೂಲಕ.",
-    "privacyRadarStarForget": "ರಾಡಾರ್ ಅನ್ನು ಆಫ್ ಮಾಡುವುದು ಅಥವಾ <code>ಓಮ್ನಿರೋಟ್ ರಾಡಾರ್ ಸ್ಟಾರ್ --forget</code> ಚಾಲನೆ ಮಾಡುವುದು ನಿಮ್ಮ ಗಣಕದಿಂದ ಬಳಕೆದಾರಹೆಸರು, ಪಾಸ್ ಮತ್ತು GitHub ದೃಢೀಕರಣವನ್ನು ಅಳಿಸುತ್ತದೆ. GitHub ನಲ್ಲಿ ಅಧಿಕಾರವನ್ನು ಹಿಂತೆಗೆದುಕೊಳ್ಳಲು, ಅಪ್ಲಿಕೇಶನ್ಗಳ ಅಡಿಯಲ್ಲಿ ನಿಮ್ಮ GitHub ಸೆಟ್ಟಿಂಗ್ಗಳಲ್ಲಿ ಅದನ್ನು ತೆಗೆದುಹಾಕಿ.",
+    "privacyRadarStarForget": "ರಾಡಾರ್ ಅನ್ನು ಆಫ್ ಮಾಡುವುದು ಅಥವಾ <code>omniroute radar star --forget</code> ಚಾಲನೆ ಮಾಡುವುದು ನಿಮ್ಮ ಗಣಕದಿಂದ ಬಳಕೆದಾರಹೆಸರು, ಪಾಸ್ ಮತ್ತು GitHub ದೃಢೀಕರಣವನ್ನು ಅಳಿಸುತ್ತದೆ. GitHub ನಲ್ಲಿ ಅಧಿಕಾರವನ್ನು ಹಿಂತೆಗೆದುಕೊಳ್ಳಲು, ಅಪ್ಲಿಕೇಶನ್ಗಳ ಅಡಿಯಲ್ಲಿ ನಿಮ್ಮ GitHub ಸೆಟ್ಟಿಂಗ್ಗಳಲ್ಲಿ ಅದನ್ನು ತೆಗೆದುಹಾಕಿ.",
     "termsSection1Title": "1. ಅವಲೋಕನ",
     "termsSection1Text": "OmniRoute ಸಂಪೂರ್ಣವಾಗಿ ನಿಮ್ಮ ಯಂತ್ರದಲ್ಲಿಯೇ ಕಾರ್ಯನಿರ್ವಹಿಸುವ ಸ್ಥಳೀಯ-ಪ್ರಥಮ AI API ಪ್ರಾಕ್ಸಿ ರೂಟರ್ ಆಗಿದೆ. ಇದು ಲೋಡ್ ಬ್ಯಾಲೆನ್ಸಿಂಗ್, ಫೇಲ್ಓವರ್ ಮತ್ತು ಬಳಕೆಯ ಟ್ರ್ಯಾಕಿಂಗ್ನೊಂದಿಗೆ ವಿನಂತಿಗಳನ್ನು ಅನೇಕ AI ಪೂರೈಕೆದಾರರಿಗೆ ರವಾನಿಸುತ್ತದೆ.",
     "termsSection2Title": "2. ಬಳಕೆದಾರರ ಜವಾಬ್ದಾರಿಗಳು",
@@ -14466,7 +14510,7 @@
     "onboardingTabClaudeCode": "ಕ್ಲೌಡ್ ಕೋಡ್",
     "onboardingTabShell": "ಶೆಲ್",
     "onboardingTabDesktop": "ಕ್ಲೌಡ್ ಡೆಸ್ಕ್ಟಾಪ್",
-    "onboardingSettingsHelp": "ಈ env ಬ್ಲಾಕ್ ಅನ್ನು ~/ ಗೆ ಸೇರಿಸಿ.claude/settings.json, ನಂತರ ಕ್ಲೌಡ್ ಕೋಡ್ ಅನ್ನು ಮರುಪ್ರಾರಂಭಿಸಿ.",
+    "onboardingSettingsHelp": "ಈ env ಬ್ಲಾಕ್ ಅನ್ನು ~/.claude/settings.json ಗೆ ಸೇರಿಸಿ, ನಂತರ Claude Code ಅನ್ನು ಮರುಪ್ರಾರಂಭಿಸಿ.",
     "onboardingSettingsBlockLabel": "ಕ್ಲೌಡ್ ಕೋಡ್ ಸೆಟ್ಟಿಂಗ್ಗಳು",
     "onboardingShellHelp": "ಬ್ಯಾಷ್ ಅಥವಾ zsh ಗಾಗಿ. ನೀವು ಕ್ಲೌಡ್ ಕೋಡ್ ಅನ್ನು ಪ್ರಾರಂಭಿಸುವ ಮೊದಲು ಈ ಸಾಲುಗಳನ್ನು ರನ್ ಮಾಡಿ ಅಥವಾ ಅವುಗಳನ್ನು ಫೈಲ್ನಲ್ಲಿ ಉಳಿಸಿ ಮತ್ತು ಅದನ್ನು ಮೂಲದೊಂದಿಗೆ ಲೋಡ್ ಮಾಡಿ.",
     "onboardingProfilePublic": "ಸಾರ್ವಜನಿಕ ವಿಳಾಸ",

@@ -185,6 +185,13 @@ function normalizeMaxResults(input: ExecuteWebSearchInput, providerConfig: Searc
   return Math.min(Math.max(1, requested), providerConfig.maxMaxResults);
 }
 
+/** A model writes this value, so one that is not a positive whole number means the start. */
+function normalizeOffset(offset: unknown): number | undefined {
+  if (offset === undefined) return undefined;
+  const requested = Math.trunc(Number(offset));
+  return Number.isSafeInteger(requested) ? Math.max(0, requested) : 0;
+}
+
 function assertValidSearchInput(input: ExecuteWebSearchInput) {
   if (typeof input.query !== "string" || input.query.trim().length === 0) {
     throw new WebSearchExecutionError("Missing required field: query", 400);
@@ -348,6 +355,7 @@ export async function executeWebSearch(
   }
 
   const clampedMaxResults = normalizeMaxResults(input, providerConfig);
+  const offset = normalizeOffset(input.offset);
   const cacheKey = computeCacheKey(
     input.query.trim(),
     providerConfig.id,
@@ -357,7 +365,7 @@ export async function executeWebSearch(
     input.language,
     {
       filters: input.filters,
-      offset: input.offset,
+      offset,
       time_range: input.time_range,
       // A scoped result must not be served to another scope (or to an unscoped caller).
       connection_scope: allowedConnections
@@ -376,7 +384,7 @@ export async function executeWebSearch(
       country: input.country,
       language: input.language,
       timeRange: input.time_range,
-      offset: input.offset,
+      offset,
       domainFilter: buildDomainFilter(input.filters),
       contentOptions: input.content,
       strictFilters: input.strict_filters,

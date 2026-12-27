@@ -8,6 +8,7 @@
 import { z } from "zod";
 import { ANTIGRAVITY_CREDITS_MODES } from "@omniroute/open-sse/config/antigravityCreditsMode.ts";
 import { oidcAdmissionClaimSchema } from "@/shared/utils/oidcAdmissionClaim";
+import { OIDC_REVALIDATION_MAX_MINUTES } from "@/shared/utils/oidcSession";
 import { CONNECTION_TEST_PROMPT_MAX_LENGTH } from "@/shared/constants/connectionTest";
 import { COMBO_CONFIG_MODES } from "@/shared/constants/comboConfigMode";
 import { MAX_REQUEST_BODY_LIMIT_MB, MIN_REQUEST_BODY_LIMIT_MB } from "@/shared/constants/bodySize";
@@ -215,6 +216,13 @@ export const updateSettingsSchema = z.object({
   oidcRedirectPath: z.string().max(500).optional(),
   oidcAllowedSubjects: z.array(z.string().max(200)).optional(),
   oidcAdmissionClaim: oidcAdmissionClaimSchema.nullable().optional(),
+  /** Minutes between provider checks of an OIDC dashboard session. 0 (default) = never. */
+  oidcSessionRevalidationMinutes: z
+    .number()
+    .int()
+    .min(0)
+    .max(OIDC_REVALIDATION_MAX_MINUTES)
+    .optional(),
   // Entra ID SSO for /v1/*. Separate from the oidc* block above: that gates the
   // dashboard with an id_token audienced to the client_id, this gates the API
   // with an access token audienced to a custom scope. See docs/security/ENTRA_SSO.md.

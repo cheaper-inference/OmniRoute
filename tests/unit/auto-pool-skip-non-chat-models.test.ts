@@ -16,6 +16,11 @@ const core = await import("../../src/lib/db/core.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
 const modelsDb = await import("../../src/lib/db/models.ts");
 const virtualFactory = await import("../../open-sse/services/autoCombo/virtualFactory.ts");
+const autoRouting = await import("../../src/sse/handlers/autoRouting.ts");
+const { getModelInfo } = await import("../../src/sse/services/model.ts");
+const { expandAutoComboCandidatePool } =
+  await import("../../open-sse/services/combo/autoStrategy.ts");
+const { resolveComboTargets } = await import("../../open-sse/services/combo.ts");
 const { XAI_MODELS_CONFIG } =
   await import("../../src/app/api/providers/[id]/models/discovery/providerModelsConfig.ts");
 
@@ -103,6 +108,107 @@ test("an image-only sync does not fall back to the static catalog", async () => 
 
   const prepared = await virtualFactory.prepareVirtualAutoComboInputs();
   assert.equal(prepared.regularCandidates.filter((c) => c.provider === "openrouter").length, 0);
+});
+
+test("known tool-call-only models stay out of automatic routes but remain explicitly addressable (#24233)", async () => {
+  const conn = await providersDb.createProviderConnection({
+    provider: "openrouter",
+    authType: "apikey",
+    name: "OpenRouter tool-call fixture",
+    apiKey: "fixture-openrouter-key",
+  });
+  const connectionId = (conn as { id?: string }).id;
+  assert.ok(connectionId);
+  const toolOnly = [
+    "scaledown/toolcall:free",
+    "scaledown/toolcall-20261201:free",
+    "scaledown/toolcall-fast",
+    "scaledown/toolcall-fast:free",
+  ];
+  const chat = "google/gemma-4-31b-it:free";
+  const unrelated = "scaledown/toolcall-text-fixture";
+  await modelsDb.replaceSyncedAvailableModelsForConnection(
+    "openrouter",
+    connectionId,
+    [...toolOnly, chat, unrelated].map((id) => ({
+      id,
+      name: id,
+      source: "imported" as const,
+      supportedEndpoints: ["chat"],
+    }))
+  );
+
+  for (const model of ["auto", "auto/best-free"]) {
+    const state = await autoRouting.resolveAutoRoutingState(model);
+    assert.equal(state.recognizedBuiltInAuto, true);
+    const route = await autoRouting.createVirtualAutoCombo(state, null);
+    assert.ok(route && !(route instanceof Response));
+    const ids = route.models.map((target: { model: string }) => target.model);
+    assert.ok(ids.includes(`openrouter/${chat}`), model);
+    for (const id of toolOnly) assert.ok(!ids.includes(`openrouter/${id}`), `${model}: ${id}`);
+    if (model === "auto") assert.ok(ids.includes(`openrouter/${unrelated}`));
+  }
+
+  const prepared = await virtualFactory.prepareVirtualAutoComboInputs();
+  const familyIds = prepared.familyCandidates
+    .filter((c) => c.provider === "openrouter")
+    .map((c) => c.model);
+  assert.deepEqual(familyIds.sort(), [chat, unrelated].sort());
+
+  for (const id of toolOnly) {
+    const direct = await getModelInfo(`openrouter/${id}`);
+    assert.equal(direct.provider, "openrouter");
+    assert.equal(direct.model, id);
+  }
+});
+
+test("empty automatic pools cannot reintroduce a tool-call-only model through catalog expansion", async () => {
+  const conn = await providersDb.createProviderConnection({
+    provider: "openrouter",
+    authType: "apikey",
+    name: "OpenRouter only tool-call fixture",
+    apiKey: "fixture-openrouter-key",
+  });
+  const connectionId = (conn as { id?: string }).id;
+  assert.ok(connectionId);
+  await modelsDb.replaceSyncedAvailableModelsForConnection("openrouter", connectionId, [
+    {
+      id: "scaledown/toolcall:free",
+      name: "Toolcall only",
+      source: "imported" as const,
+      supportedEndpoints: ["chat"],
+    },
+  ]);
+
+  const state = await autoRouting.resolveAutoRoutingState("auto");
+  const route = await autoRouting.createVirtualAutoCombo(state, null);
+  assert.ok(route && !(route instanceof Response));
+  assert.ok(
+    !route.models.some((target: { model: string }) => target.model.startsWith("openrouter/"))
+  );
+  // Both broad and caller-scoped automatic catalog expansion must respect the
+  // exclusion without replacing the explicitly synced catalog with static models.
+  for (const scope of [null, [connectionId]]) {
+    const fallback = await expandAutoComboCandidatePool([], { config: {} }, scope);
+    assert.ok(!fallback.some((target) => target.providerId === "openrouter"));
+  }
+  const direct = await getModelInfo("openrouter/scaledown/toolcall:free");
+  assert.equal(direct.provider, "openrouter");
+  assert.equal(direct.model, "scaledown/toolcall:free");
+
+  const modelStr = "openrouter/scaledown/toolcall:free";
+  const explicit = { name: "explicit-toolcall", strategy: "auto", config: {}, models: [modelStr] };
+  for (const scope of [null, [connectionId]]) {
+    const targets = await expandAutoComboCandidatePool(
+      resolveComboTargets(explicit, null),
+      explicit,
+      scope
+    );
+    assert.deepEqual(
+      targets.map((target) => [target.modelStr, target.connectionId]),
+      [[modelStr, scope ? connectionId : null]]
+    );
+  }
 });
 
 test("xAI discovery tags grok-imagine media models and leaves chat models untouched", () => {

@@ -2225,6 +2225,15 @@
       {
         "id": "openai.gpt-oss-120b-1:0",
         "name": "GPT-OSS 120B (Bedrock)"
+      },
+      {
+        "aliases": ["deepseek.r1-v1:0"],
+        "contextLength": 128000,
+        "id": "us.deepseek.r1-v1:0",
+        "name": "DeepSeek R1 (Bedrock)",
+        "supportsReasoning": true,
+        "toolCalling": false,
+        "unsupportedParams": ["tools", "tool_choice", "parallel_tool_calls"]
       }
     ],
     "passthroughModels": true
@@ -14626,12 +14635,20 @@
     "id": "freetheai",
     "models": [
       {
-        "id": "fta/zai/glm-5.3",
-        "name": "GLM 5.3 (zai)"
+        "id": "glm-5.3",
+        "name": "GLM 5.3"
       },
       {
-        "id": "fta/kimi/k3",
+        "id": "kimi-k3",
         "name": "Kimi K3"
+      },
+      {
+        "id": "deepseek-v4.1-flash-1214",
+        "name": "DeepSeek V4.1 Flash"
+      },
+      {
+        "id": "fta/zai/glm-5.3",
+        "name": "GLM 5.3 (older accounts)"
       }
     ],
     "modelsUrl": "https://api.freetheai.org/v1/models",
@@ -14905,6 +14922,22 @@
       {
         "id": "gemini-3.1-pro",
         "name": "Gemini 3.1 Pro",
+        "supportsReasoning": false,
+        "supportsVideo": true,
+        "supportsVision": true,
+        "toolCalling": false
+      },
+      {
+        "id": "gemini-auto",
+        "name": "Gemini Auto",
+        "supportsReasoning": false,
+        "supportsVideo": true,
+        "supportsVision": true,
+        "toolCalling": false
+      },
+      {
+        "id": "gemini-4-helium",
+        "name": "Gemini 4 Helium",
         "supportsReasoning": false,
         "supportsVideo": true,
         "supportsVision": true,
@@ -17002,25 +17035,51 @@
     "alias": "hetzner",
     "authHeader": "bearer",
     "authType": "apikey",
-    "baseUrl": "https://inference.hetzner.com/api/v1/chat/completions",
+    "baseUrl": "https://inference.hetzner.com/v1/chat/completions",
     "executor": "default",
     "format": "openai",
     "id": "hetzner",
     "models": [
       {
-        "id": "Qwen/Qwen3.6-35B-A3B-FP8",
-        "name": "Qwen/Qwen3.6-35B-A3B-FP8"
+        "contextLength": 1048576,
+        "id": "zai-org/GLM-5.3",
+        "maxOutputTokens": 65536,
+        "name": "GLM 5.3",
+        "requiresProviderPrefix": true,
+        "supportedThinkingEfforts": ["low", "high", "max"],
+        "supportsReasoning": true,
+        "supportsVision": false
       },
       {
-        "aliases": ["Qwen/Qwen3.8-27B"],
-        "contextLength": 262144,
-        "id": "Qwen3.8-27B",
-        "maxOutputTokens": 262144,
-        "name": "Qwen3.8 27B",
+        "contextLength": 1048576,
+        "id": "zai-org/GLM-5.3-Flash",
+        "maxOutputTokens": 65536,
+        "name": "GLM 5.3 Flash",
         "requiresProviderPrefix": true,
-        "supportedThinkingEfforts": ["none", "low", "medium", "xhigh"],
+        "supportedThinkingEfforts": ["low", "high", "max"],
         "supportsReasoning": true,
         "supportsVision": true
+      },
+      {
+        "contextLength": 1048576,
+        "id": "Qwen/Qwen4-35B-A3B",
+        "maxOutputTokens": 65536,
+        "name": "Qwen4 35B",
+        "requiresProviderPrefix": true,
+        "supportedThinkingEfforts": ["none", "low", "high", "xhigh"],
+        "supportsReasoning": true,
+        "supportsVideo": true,
+        "supportsVision": true
+      },
+      {
+        "contextLength": 262144,
+        "id": "Aleph-Alpha/Bienenelfe-1",
+        "maxOutputTokens": 65536,
+        "name": "Bienenelfe 1",
+        "requiresProviderPrefix": true,
+        "supportedThinkingEfforts": ["none", "minimal", "low", "medium", "high", "xhigh", "max"],
+        "supportsReasoning": true,
+        "supportsVision": false
       }
     ]
   },
@@ -21219,7 +21278,7 @@
         "maxInputTokens": 922000,
         "maxOutputTokens": 128000,
         "name": "GPT-6 Sol",
-        "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
+        "supportedThinkingEfforts": ["none", "low", "medium", "high", "xhigh", "max"],
         "supportsReasoning": true,
         "supportsVision": true,
         "supportsXHighEffort": true,
@@ -21232,7 +21291,7 @@
         "maxInputTokens": 922000,
         "maxOutputTokens": 128000,
         "name": "GPT-6 Luna",
-        "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
+        "supportedThinkingEfforts": ["none", "low", "medium", "high", "xhigh", "max"],
         "supportsReasoning": true,
         "supportsVision": true,
         "supportsXHighEffort": true,
@@ -21246,7 +21305,7 @@
         "maxOutputTokens": 128000,
         "name": "GPT-5.6",
         "scoresAs": "gpt-5.6-sol",
-        "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
+        "supportedThinkingEfforts": ["none", "low", "medium", "high", "xhigh", "max"],
         "supportsReasoning": true,
         "supportsVision": true,
         "supportsXHighEffort": true,
@@ -21259,7 +21318,7 @@
         "maxInputTokens": 922000,
         "maxOutputTokens": 128000,
         "name": "GPT-5.6 Sol",
-        "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
+        "supportedThinkingEfforts": ["none", "low", "medium", "high", "xhigh", "max"],
         "supportsReasoning": true,
         "supportsVision": true,
         "supportsXHighEffort": true,
@@ -21272,7 +21331,7 @@
         "maxInputTokens": 922000,
         "maxOutputTokens": 128000,
         "name": "GPT-5.6 Terra",
-        "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
+        "supportedThinkingEfforts": ["none", "low", "medium", "high", "xhigh", "max"],
         "supportsReasoning": true,
         "supportsVision": true,
         "supportsXHighEffort": true,
@@ -21285,7 +21344,7 @@
         "maxInputTokens": 922000,
         "maxOutputTokens": 128000,
         "name": "GPT-5.6 Luna",
-        "supportedThinkingEfforts": ["low", "medium", "high", "xhigh", "max"],
+        "supportedThinkingEfforts": ["none", "low", "medium", "high", "xhigh", "max"],
         "supportsReasoning": true,
         "supportsVision": true,
         "supportsXHighEffort": true,

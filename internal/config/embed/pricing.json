@@ -1883,46 +1883,46 @@
       "reasoning": 30
     },
     "gpt-5.6-luna": {
-      "cache_creation": 1.25,
-      "cached": 0.1,
-      "input": 1,
-      "output": 6,
-      "reasoning": 6
+      "cache_creation": 0.25,
+      "cached": 0.02,
+      "input": 0.2,
+      "output": 1.2,
+      "reasoning": 1.2
     },
     "gpt-5.6-luna-high": {
-      "cache_creation": 1.25,
-      "cached": 0.1,
-      "input": 1,
-      "output": 6,
-      "reasoning": 6
+      "cache_creation": 0.25,
+      "cached": 0.02,
+      "input": 0.2,
+      "output": 1.2,
+      "reasoning": 1.2
     },
     "gpt-5.6-luna-low": {
-      "cache_creation": 1.25,
-      "cached": 0.1,
-      "input": 1,
-      "output": 6,
-      "reasoning": 6
+      "cache_creation": 0.25,
+      "cached": 0.02,
+      "input": 0.2,
+      "output": 1.2,
+      "reasoning": 1.2
     },
     "gpt-5.6-luna-max": {
-      "cache_creation": 1.25,
-      "cached": 0.1,
-      "input": 1,
-      "output": 6,
-      "reasoning": 6
+      "cache_creation": 0.25,
+      "cached": 0.02,
+      "input": 0.2,
+      "output": 1.2,
+      "reasoning": 1.2
     },
     "gpt-5.6-luna-medium": {
-      "cache_creation": 1.25,
-      "cached": 0.1,
-      "input": 1,
-      "output": 6,
-      "reasoning": 6
+      "cache_creation": 0.25,
+      "cached": 0.02,
+      "input": 0.2,
+      "output": 1.2,
+      "reasoning": 1.2
     },
     "gpt-5.6-luna-xhigh": {
-      "cache_creation": 1.25,
-      "cached": 0.1,
-      "input": 1,
-      "output": 6,
-      "reasoning": 6
+      "cache_creation": 0.25,
+      "cached": 0.02,
+      "input": 0.2,
+      "output": 1.2,
+      "reasoning": 1.2
     },
     "gpt-5.6-sol": {
       "cache_creation": 6.25,
@@ -1974,53 +1974,53 @@
       "reasoning": 30
     },
     "gpt-5.6-terra": {
-      "cache_creation": 3.125,
-      "cached": 0.25,
-      "input": 2.5,
-      "output": 15,
-      "reasoning": 15
+      "cache_creation": 2.5,
+      "cached": 0.2,
+      "input": 2,
+      "output": 12,
+      "reasoning": 12
     },
     "gpt-5.6-terra-high": {
-      "cache_creation": 3.125,
-      "cached": 0.25,
-      "input": 2.5,
-      "output": 15,
-      "reasoning": 15
+      "cache_creation": 2.5,
+      "cached": 0.2,
+      "input": 2,
+      "output": 12,
+      "reasoning": 12
     },
     "gpt-5.6-terra-low": {
-      "cache_creation": 3.125,
-      "cached": 0.25,
-      "input": 2.5,
-      "output": 15,
-      "reasoning": 15
+      "cache_creation": 2.5,
+      "cached": 0.2,
+      "input": 2,
+      "output": 12,
+      "reasoning": 12
     },
     "gpt-5.6-terra-max": {
-      "cache_creation": 3.125,
-      "cached": 0.25,
-      "input": 2.5,
-      "output": 15,
-      "reasoning": 15
+      "cache_creation": 2.5,
+      "cached": 0.2,
+      "input": 2,
+      "output": 12,
+      "reasoning": 12
     },
     "gpt-5.6-terra-medium": {
-      "cache_creation": 3.125,
-      "cached": 0.25,
-      "input": 2.5,
-      "output": 15,
-      "reasoning": 15
+      "cache_creation": 2.5,
+      "cached": 0.2,
+      "input": 2,
+      "output": 12,
+      "reasoning": 12
     },
     "gpt-5.6-terra-ultra": {
-      "cache_creation": 3.125,
-      "cached": 0.25,
-      "input": 2.5,
-      "output": 15,
-      "reasoning": 15
+      "cache_creation": 2.5,
+      "cached": 0.2,
+      "input": 2,
+      "output": 12,
+      "reasoning": 12
     },
     "gpt-5.6-terra-xhigh": {
-      "cache_creation": 3.125,
-      "cached": 0.25,
-      "input": 2.5,
-      "output": 15,
-      "reasoning": 15
+      "cache_creation": 2.5,
+      "cached": 0.2,
+      "input": 2,
+      "output": 12,
+      "reasoning": 12
     },
     "gpt-6-astra": {
       "cache_creation": 12.5,
@@ -5911,11 +5911,11 @@
       "reasoning": 4.8
     },
     "gpt-5.6-luna": {
-      "cache_creation": 1.25,
-      "cached": 0.1,
-      "input": 1,
-      "output": 6,
-      "reasoning": 6
+      "cache_creation": 0.25,
+      "cached": 0.02,
+      "input": 0.2,
+      "output": 1.2,
+      "reasoning": 1.2
     },
     "gpt-5.6-sol": {
       "cache_creation": 6.25,
@@ -5925,11 +5925,11 @@
       "reasoning": 30
     },
     "gpt-5.6-terra": {
-      "cache_creation": 3.125,
-      "cached": 0.25,
-      "input": 2.5,
-      "output": 15,
-      "reasoning": 15
+      "cache_creation": 2.5,
+      "cached": 0.2,
+      "input": 2,
+      "output": 12,
+      "reasoning": 12
     },
     "minimax-m2.1": {
       "cache_creation": 0.4,
@@ -6266,25 +6266,33 @@
       "reasoning": 15
     },
     "gpt-5.4-mini": {
-      "cache_creation": 1.5,
-      "cached": 0.75,
-      "input": 1.5,
-      "output": 6,
-      "reasoning": 9
+      "cache_creation": 0.75,
+      "cached": 0.075,
+      "input": 0.75,
+      "output": 4.5,
+      "reasoning": 4.5
     },
     "gpt-5.4-nano": {
-      "cache_creation": 0.4,
-      "cached": 0.2,
-      "input": 0.4,
-      "output": 1.6,
-      "reasoning": 2.4
+      "cache_creation": 0.2,
+      "cached": 0.02,
+      "input": 0.2,
+      "output": 1.25,
+      "reasoning": 1.25
     },
     "gpt-5.4-pro": {
-      "cache_creation": 5,
-      "cached": 2.5,
-      "input": 5,
-      "output": 20,
-      "reasoning": 30
+      "cache_creation": 30,
+      "cached": 30,
+      "input": 30,
+      "long_context": {
+        "cache_creation": 60,
+        "cached": 60,
+        "input": 60,
+        "output": 270,
+        "reasoning": 270,
+        "threshold": 272000
+      },
+      "output": 180,
+      "reasoning": 180
     },
     "gpt-5.5": {
       "cache_creation": 5,
@@ -6302,11 +6310,19 @@
       "reasoning": 30
     },
     "gpt-5.5-pro": {
-      "cache_creation": 5,
-      "cached": 0.5,
-      "input": 5,
-      "output": 30,
-      "reasoning": 30
+      "cache_creation": 30,
+      "cached": 30,
+      "input": 30,
+      "long_context": {
+        "cache_creation": 60,
+        "cached": 60,
+        "input": 60,
+        "output": 270,
+        "reasoning": 270,
+        "threshold": 272000
+      },
+      "output": 180,
+      "reasoning": 180
     },
     "gpt-5.6": {
       "cache_creation": 6.25,
@@ -6324,19 +6340,19 @@
       "reasoning": 30
     },
     "gpt-5.6-luna": {
-      "cache_creation": 1.25,
-      "cached": 0.1,
-      "input": 1,
+      "cache_creation": 0.25,
+      "cached": 0.02,
+      "input": 0.2,
       "long_context": {
-        "cache_creation": 2.5,
-        "cached": 0.2,
-        "input": 2,
-        "output": 9,
-        "reasoning": 9,
+        "cache_creation": 0.5,
+        "cached": 0.04,
+        "input": 0.4,
+        "output": 1.7999999999999998,
+        "reasoning": 1.7999999999999998,
         "threshold": 272000
       },
-      "output": 6,
-      "reasoning": 6
+      "output": 1.2,
+      "reasoning": 1.2
     },
     "gpt-5.6-sol": {
       "cache_creation": 6.25,
@@ -6354,19 +6370,19 @@
       "reasoning": 30
     },
     "gpt-5.6-terra": {
-      "cache_creation": 3.125,
-      "cached": 0.25,
-      "input": 2.5,
+      "cache_creation": 2.5,
+      "cached": 0.2,
+      "input": 2,
       "long_context": {
-        "cache_creation": 6.25,
-        "cached": 0.5,
-        "input": 5,
-        "output": 22.5,
-        "reasoning": 22.5,
+        "cache_creation": 5,
+        "cached": 0.4,
+        "input": 4,
+        "output": 18,
+        "reasoning": 18,
         "threshold": 272000
       },
-      "output": 15,
-      "reasoning": 15
+      "output": 12,
+      "reasoning": 12
     },
     "gpt-6-astra": {
       "cache_creation": 12.5,
@@ -6487,6 +6503,9 @@
       },
       "output": 40,
       "reasoning": 40
+    },
+    "gpt-transcribe": {
+      "input_cost_per_second": 0.000075
     },
     "o1": {
       "cache_creation": 15,

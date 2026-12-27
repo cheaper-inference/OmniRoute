@@ -119,6 +119,16 @@ export const bedrockProvider: RegistryEntry = {
       supportsXHighEffort: true,
     },
     { id: "openai.gpt-oss-120b-1:0", name: "GPT-OSS 120B (Bedrock)" },
+    {
+      // Bedrock serves R1 without tool use and rejects any toolConfig.
+      id: "us.deepseek.r1-v1:0",
+      name: "DeepSeek R1 (Bedrock)",
+      aliases: ["deepseek.r1-v1:0"],
+      toolCalling: false,
+      supportsReasoning: true,
+      contextLength: 128000,
+      unsupportedParams: ["tools", "tool_choice", "parallel_tool_calls"],
+    },
   ],
   passthroughModels: true,
 };

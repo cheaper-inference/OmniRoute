@@ -379,6 +379,7 @@ export async function updateProviderCredentials(
     const fence = getCodexOperationFence(connectionId);
     preserveNewerRefreshFailure(updates, fence);
     const result = await updateProviderConnection(connectionId, updates, {
+      keepRefusal: true,
       ...(catalogRelevant ? {} : { skipModelCatalog: true }),
       ...apiKeyMergeOpts(newCredentials, provider),
       ...(fence ? { expectedCodexFence: fence, onCodexFenceCommitted } : {}),

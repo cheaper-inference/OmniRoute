@@ -2472,6 +2472,45 @@
     "modelStatusError": "പിശക്",
     "comboHealth": "കോംബോ ആരോഗ്യനില",
     "comboHealthDescription": "കോംബോ-തല ക്വാട്ട, ഉപയോഗ വിതരണം, പ്രകടന മെട്രിക്കുകൾ",
+    "cacheHealth": "കാഷെ ആരോഗ്യം",
+    "cacheHealthTitle": "പ്രോംപ്റ്റ് കാഷെ ആരോഗ്യം",
+    "cacheHealthIntro": "ഒരു ഊഷ്മള ലൂപ്പ് പ്രിഫിക്സ് ഒരിക്കൽ എഴുതുന്നു, തുടർന്ന് ഡെൽറ്റയ്ക്ക് മാത്രമേ പണം നൽകൂ. കുറച്ച് കോളുകൾ മിക്ക റൈറ്റുകളും വഹിക്കുമ്പോൾ, ഉപസർഗ്ഗം — പുനർനിർമ്മിക്കുന്നത് സാധാരണയായി ക്ലയൻ്റ് അതിൻ്റെ ചരിത്രം തിരുത്തിയെഴുതുകയോ അല്ലെങ്കിൽ രണ്ട് അഭ്യർത്ഥന രൂപങ്ങൾക്കിടയിൽ ഒന്നിടവിട്ട് മാറ്റുകയോ ചെയ്യുന്നതിനാലാണ്.",
+    "cacheHealthLoadError": "പ്രോംപ്റ്റ്-കാഷെ സംഗ്രഹം ലോഡ് ചെയ്യാനായില്ല.",
+    "cacheHealthEmpty": "ഈ വിൻഡോയിൽ കാഷെ അക്കൗണ്ടിംഗുമായി കോളുകളൊന്നുമില്ല.",
+    "cacheHealthVerdict": {
+      "healthy": "ആരോഗ്യമുള്ള",
+      "degraded": "തരംതാഴ്ത്തി",
+      "thrash": "തല്ലുക",
+      "no-data": "ഡാറ്റ ഇല്ല"
+    },
+    "cacheHealthRatio": "എഴുതുക / വായിക്കുക",
+    "cacheHealthRatioHint": "0.20-ന് താഴെയുള്ള ഒരു ഊഷ്മള ലൂപ്പ് ആണ്",
+    "cacheHealthRead": "ടോക്കണുകൾ വായിച്ചു",
+    "cacheHealthWrite": "ടോക്കണുകൾ എഴുതി",
+    "cacheHealthCalls": "വിളിക്കുന്നു",
+    "cacheHealthTruncated": "ഏറ്റവും പുതിയ 5000 മാത്രം",
+    "cacheHealthWarmCold": "{warm} ചൂട് · {cold} തണുപ്പ്",
+    "cacheHealthWriteTiers": "കാഷെ-റൈറ്റ് ടയറുകൾ റിപ്പോർട്ട് ചെയ്തു",
+    "cacheHealthWrite5m": "5 മി കാഷെ-റൈറ്റ് ടോക്കണുകൾ",
+    "cacheHealthWrite1h": "1h കാഷെ-റൈറ്റ് ടോക്കണുകൾ",
+    "cacheHealthWriteUnknown": "അജ്ഞാത-ടയർ ടോക്കണുകൾ",
+    "cacheHealthWriteEstimate": "API-തത്തുല്യമായ റൈറ്റ് എസ്റ്റിമേറ്റ് (അറിയപ്പെടുന്ന നിരകൾ)",
+    "cacheHealthPriceUnknown": "ലഭ്യമല്ല",
+    "cacheHealthWriteEstimateHint": "റിപ്പോർട്ടുചെയ്ത, വിലയുള്ള ടയറുകളുടെ വില കണക്കാക്കൽ; പണച്ചെലവോ സബ്സ്ക്രിപ്ഷൻ ക്വാട്ടയോ അല്ല. അജ്ഞാത ശ്രേണികൾ ഒരിക്കലും TTL അഭ്യർത്ഥനയിൽ നിന്ന് അനുമാനിക്കില്ല. കോൾ ലോഗിൻ ചെയ്യുമ്പോൾ വിലകൾ ക്യാപ്ചർ ചെയ്യപ്പെടും.",
+    "cacheHealthWriteUnpriced": "വിലയില്ലാത്ത എഴുത്ത് ടോക്കണുകൾ",
+    "cacheHealthWriteUnreported": "മൊത്തം എഴുതാതെയുള്ള കോളുകൾ",
+    "cacheHealthWriteInvalid": "അസാധുവായ അല്ലെങ്കിൽ വൈരുദ്ധ്യമുള്ള ടയർ കോളുകൾ",
+    "cacheHealthConcentration": "എവിടെയാണ് എഴുത്തുകൾ കേന്ദ്രീകരിക്കുന്നത്",
+    "cacheHealthThreshold": "മുകളിൽ",
+    "cacheHealthTokens": "ടോക്കണുകൾ",
+    "cacheHealthOfCalls": "കോളുകൾ വഹിക്കുന്നു",
+    "cacheHealthOfWrites": "എഴുതിയ എല്ലാ ടോക്കണുകളുടെയും",
+    "cacheHealthCallsLower": "വിളിക്കുന്നു",
+    "cacheHealthByModel": "മോഡൽ പ്രകാരം (ഏറ്റവും മോശം അനുപാതം ആദ്യം)",
+    "cacheHealthModel": "മോഡൽ",
+    "cacheHealthReadColumn": "വായിക്കുക",
+    "cacheHealthWriteColumn": "എഴുതിയത്",
+    "cacheHealthHeavy": "കനത്ത",
     "compressionAnalyticsTitle": "കംപ്രഷൻ അനലിറ്റിക്സ്",
     "contextTokenBreakdown": {
       "contextTokenBreakdownTitle": "സന്ദർഭ ടോക്കൺ ബ്രേക്ക്ഡൗൺ",
@@ -3465,7 +3504,7 @@
     "ompRolesWillUpdate": "{count} റോൾ(കൾ) അപ്ഡേറ്റ് ചെയ്യും",
     "ompNoModels": "തിരഞ്ഞെടുക്കാൻ സജീവമായ OmniRoute മോഡലുകളൊന്നുമില്ല. ആദ്യം ഒരു ദാതാവിനെ ബന്ധിപ്പിക്കുക.",
     "ompNotInstalled": "ഓ മൈ പൈ കോൺഫിഗേഷൻ {path} യിൽ കണ്ടെത്തിയില്ല.",
-    "ompSaveDescription": "ഓമ്നിറൗട്ട് ദാതാവിനെ ~/ എന്നതിലേക്ക് എഴുതുന്നു.omp/agent/models.yml കൂടാതെ ~/ എന്നതിലെ OmniRoute-ൻ്റെ ഉടമസ്ഥതയിലുള്ള modelRoles മൂല്യങ്ങൾ മാത്രം.omp/agent/config.yml (ടൈംസ്റ്റാമ്പ് ചെയ്ത ബാക്കപ്പുകൾ സൂക്ഷിച്ചിരിക്കുന്നു; ഒരു അൺപാർസബിൾ ഫയൽ ഒരിക്കലും തിരുത്തിയെഴുതപ്പെടുന്നില്ല). മറ്റ് ദാതാക്കളെ ചൂണ്ടിക്കാണിക്കുന്ന റോളുകൾ സ്പർശിക്കാതെ അവശേഷിക്കുന്നു. ഒരു പ്രോജക്റ്റിൻ്റെ സ്വന്തം .omp/config.yml ഇപ്പോഴും ആ പ്രോജക്റ്റിനുള്ളിൽ ഇവയെ അസാധുവാക്കുന്നു.",
+    "ompSaveDescription": "omniroute ദാതാവിനെ ~/.omp/agent/models.yml-ലേക്കും, OmniRoute-ന്റെ ഉടമസ്ഥതയിലുള്ള modelRoles മൂല്യങ്ങൾ മാത്രം ~/.omp/agent/config.yml-ലേക്കും എഴുതുന്നു (ടൈംസ്റ്റാമ്പ് ചെയ്ത ബാക്കപ്പുകൾ സൂക്ഷിക്കുന്നു; പാഴ്‌സ് ചെയ്യാനാകാത്ത ഫയൽ ഒരിക്കലും തിരുത്തിയെഴുതില്ല). മറ്റ് ദാതാക്കളെ ചൂണ്ടിക്കാണിക്കുന്ന റോളുകൾ മാറ്റമില്ലാതെ തുടരും. ഒരു പ്രോജക്റ്റിന്റെ സ്വന്തം .omp/config.yml ആ പ്രോജക്റ്റിനുള്ളിൽ ഇപ്പോഴും ഇവയെ അസാധുവാക്കുന്നു.",
     "title": "CLI ഉപകരണങ്ങൾ",
     "classifierCompatTitle": "സ്വയമേവയുള്ള അനുമതി ക്ലാസിഫയറുമായുള്ള അനുയോജ്യത",
     "classifierCompatDescription": "ഫോൾബാക്ക് റൂട്ടുകൾ അടച്ച നിലയിൽ പരാജയപ്പെടാതിരിക്കാൻ, കൃത്രിമമായ ഒരു അനുവദിക്കൽ പ്രതികരണം ഉപയോഗിച്ച് Claude Code-ന്റെ <code>--permission-mode auto</code> സുരക്ഷാ ക്ലാസിഫയറിനെ മറികടക്കുക. ഡിഫോൾട്ടായി ഓഫാണ്.",
@@ -3733,7 +3772,7 @@
       "agent-deck": "Agent Deck മൾട്ടി-ഏജന്റ് ഓർക്കസ്ട്രേറ്റർ",
       "5dive": "5dive — സ്വയം ഹോസ്റ്റ് ചെയ്ത കോഡിംഗ് ഏജന്റുകളുടെ ഫ്ലീറ്റ്; ഒരൊറ്റ ഓത്ത് പ്രൊഫൈൽ അവയെല്ലാം OmniRoute-ലേക്ക് നയിക്കുന്നു",
       "whycodes": "OpenAI-അനുയോജ്യമായ base URL ഉള്ള WhyCodes സ്വയംഭരണ CLI ഏജന്റ്",
-      "mistral-vibe": "Mistral Vibe CLI & vibe-acp കോഡിംഗ് ഏജൻ്റ് — ഇഷ്ടാനുസൃത ദാതാവ് ~/ വഴി.vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp കോഡിംഗ് ഏജൻ്റ് — ~/.vibe/config.toml വഴി ഇഷ്ടാനുസൃത ദാതാവ്",
       "zed": "Zed കോഡ് എഡിറ്റർ — OpenAI-അനുയോജ്യ ദാതാവ് വഴി ബിൽറ്റ്-ഇൻ ഏജന്റ്"
     },
     "guides": {
@@ -3799,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "OpenCode ഇൻസ്റ്റാൾ ചെയ്യുക",
-            "desc": "npm വഴി ഇൻസ്റ്റാൾ ചെയ്യുക: npm -g @opencode/cli@latest ഇൻസ്റ്റാൾ ചെയ്യുക"
+            "desc": "npm വഴി ഇൻസ്റ്റാൾ ചെയ്യുക: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API കീ"
@@ -3825,14 +3864,14 @@
         "steps": {
           "1": {
             "title": "ഓ മൈ പൈ ഇൻസ്റ്റാൾ ചെയ്യുക",
-            "desc": "curl വഴി ഇൻസ്റ്റാൾ ചെയ്യുക: curl -fsSL https://omp.sh/install | sh (അല്ലെങ്കിൽ ബൺ വഴി: ബൺ ഇൻസ്റ്റാൾ -g @oh-my-pi/pi-coding-agent)"
+            "desc": "curl വഴി ഇൻസ്റ്റാൾ ചെയ്യുക: curl -fsSL https://omp.sh/install | sh (അല്ലെങ്കിൽ ബൺ വഴി: bun install -g @oh-my-pi/pi-coding-agent)"
           },
           "2": {
             "title": "API കീ"
           },
           "3": {
             "title": "OmniRoute കോൺഫിഗർ ചെയ്യുക",
-            "desc": "പ്രവർത്തിപ്പിക്കുക: omniroute setup-omp — omniroute ദാതാവിനെ ~/ എന്നതിലേക്ക് എഴുതുന്നു.omp/agent/models.yml, മോഡൽ റോളുകൾ ~/ എന്നതിലേക്ക്.omp/agent/config.yml."
+            "desc": "പ്രവർത്തിപ്പിക്കുക: omniroute setup-omp — omniroute ദാതാവിനെ ~/.omp/agent/models.yml-ലേക്കും മോഡൽ റോളുകൾ ~/.omp/agent/config.yml-ലേക്കും എഴുതുന്നു."
           },
           "4": {
             "title": "മോഡൽ തിരഞ്ഞെടുക്കുക"
@@ -3846,7 +3885,7 @@
           }
         },
         "notes": {
-          "0": "ഓ മൈ പൈ ഇഷ്ടാനുസൃത OpenAI-അനുയോജ്യ ദാതാക്കളെ ~/ ൽ നിന്ന് വായിക്കുന്നു.omp/agent/models.yml. OmniRoute സ്വയം കണ്ടെത്തുന്ന — മോഡലുകളുള്ള ഒരു ദാതാവായി സ്വയം ചേർക്കുന്നു, omp ൻ്റെ / മോഡൽ മെനുവിൽ സ്വയമേവ ദൃശ്യമാകും.",
+          "0": "Oh My Pi ഇഷ്ടാനുസൃത OpenAI-അനുയോജ്യ ദാതാക്കളെ ~/.omp/agent/models.yml-ൽ നിന്ന് വായിക്കുന്നു. OmniRoute ഓട്ടോ-ഡിസ്‌കവറിയുള്ള ഒരു ദാതാവായി സ്വയം ചേർക്കുന്നു — മോഡലുകൾ omp-ന്റെ /model മെനുവിൽ സ്വയമേവ ദൃശ്യമാകും.",
           "1": "കോൺഫിഗറേഷൻ പാതകൾ: ~/.omp/agent/models.yml (ദാതാക്കൾ) കൂടാതെ ~/.omp/agent/config.yml (മോഡൽ റോളുകൾ).",
           "2": "omp ൻ്റെ /മോഡൽ പിക്കർ മിററുകൾ OmniRoute's /v1/models one-to-one (combos, image/free-tier കാറ്റലോഗുകൾ ഉൾപ്പെടുത്തിയിട്ടുണ്ട്). ഇത് `omp models find PATTERN` ഉപയോഗിച്ച് ചുരുക്കുക അല്ലെങ്കിൽ `omniroute setup-omp --role ROLE=MODEL_ID` ഉപയോഗിച്ച് റോളുകൾ പിൻ ചെയ്യുക."
         }
@@ -3876,7 +3915,7 @@
         "steps": {
           "1": {
             "title": "ക്രഷ് ഇൻസ്റ്റാൾ ചെയ്യുക",
-            "desc": "ബ്രൂ ഇൻസ്റ്റാൾ charmbracelet/tap/crush, അല്ലെങ്കിൽ npm ഇൻസ്റ്റാൾ -g @charmland/crush"
+            "desc": "brew install charmbracelet/tap/crush, അല്ലെങ്കിൽ npm install -g @charmland/crush"
           },
           "2": {
             "title": "API കീ",
@@ -3888,7 +3927,7 @@
           },
           "4": {
             "title": "ദാതാവിനെ എഴുതുക",
-            "desc": "omniroute സെറ്റപ്പ്-ക്രഷ് പ്രവർത്തിപ്പിക്കുക. ഇത് ~/ ലേക്ക് omniroute എന്ന് പേരുള്ള ഒരു openai-compat ദാതാവിനെ ചേർക്കുന്നു.config/crush/crush.json കൂടാതെ ബാക്കി ഫയലുകൾ സൂക്ഷിക്കുന്നു. തുടർന്ന് ക്രഷ് ആരംഭിച്ച് ഒരു OmniRoute മോഡൽ തിരഞ്ഞെടുക്കുക."
+            "desc": "omniroute setup-crush പ്രവർത്തിപ്പിക്കുക. ഇത് ~/.config/crush/crush.json-ലേക്ക് omniroute എന്ന് പേരുള്ള ഒരു openai-compat ദാതാവിനെ ചേർക്കുകയും ഫയലിന്റെ ബാക്കി ഭാഗം നിലനിർത്തുകയും ചെയ്യുന്നു. തുടർന്ന് crush ആരംഭിച്ച് ഒരു OmniRoute മോഡൽ തിരഞ്ഞെടുക്കുക."
           }
         },
         "notes": {
@@ -4824,6 +4863,14 @@
     "emailVisibilityStateOn": "ഓൺ",
     "emailVisibilityStateOff": "ഓഫ്",
     "reorderHandle": "ക്രമം മാറ്റാൻ വലിച്ചിടുക",
+    "reorderAll": "എല്ലാം പുനഃക്രമീകരിക്കുക",
+    "finishReorder": "പുനഃക്രമീകരിക്കൽ പൂർത്തിയായി",
+    "reorderAllDescription": "എല്ലാ {count} കോമ്പോകളും പുനഃക്രമീകരിക്കുന്നു. ഡ്രാഗ് ഹാൻഡിലുകൾ പ്രവർത്തനക്ഷമമാക്കി.",
+    "paginationSummary": "{total, plural, one {# കോംബോ} other {# കോമ്പോസിഷനുകൾ}} യുടെ {start}-{end} കാണിക്കുന്നു",
+    "paginationLabel": "കോംബോ പേജുകൾ",
+    "previousPage": "മുമ്പത്തെ കോംബോ പേജ്",
+    "nextPage": "അടുത്ത കോംബോ പേജ്",
+    "paginationPage": "{totalPages} ൻ്റെ പേജ് {page}",
     "failedReorder": "മോഡലുകളുടെ ക്രമം മാറ്റുന്നതിൽ പരാജയപ്പെട്ടു",
     "builderFlowTitle": "കോംബോ ബിൽഡർ പ്രവാഹം",
     "builderStage": {
@@ -7574,6 +7621,7 @@
     "supportedEndpointDecisions": "തീരുമാനങ്ങൾ",
     "supportedEndpointEmbeddings": "എംബെഡ്ഡിംഗുകൾ",
     "supportedEndpointImages": "ചിത്രങ്ങൾ",
+    "supportedEndpointMusic": "സംഗീതം",
     "supportedEndpointsLabel": "പിന്തുണയുള്ള എൻഡ്പോയിന്റുകൾ",
     "endpointCapabilitiesEdit": "മോഡൽ എൻഡ്പോയിന്റുകൾ എഡിറ്റ് ചെയ്യുക",
     "endpointCapabilitiesReset": "കണ്ടെത്തിയ നിലയിലേക്ക് പുനഃസജ്ജമാക്കുക",
@@ -7595,7 +7643,7 @@
     "toggleOnShort": "ഓൺ",
     "tokenExpiredBadge": "ടോക്കൺ കാലഹരണപ്പെട്ട ബാഡ്ജ്",
     "tokenExpiredTitle": "ടോക്കൺ കാലഹരണപ്പെട്ട ശീർഷകം",
-    "tokenExpiresSoonTitle": "ടോക്കൺ ഉടൻ കാലഹരണപ്പെടും എന്ന ശീർഷകം",
+    "tokenExpiresInMinutesTitle": "{minutes, plural, one {# മിനിറ്റ്} other {# മിനിറ്റ്}} ൽ ടോക്കൺ കാലഹരണപ്പെടുന്നു.",
     "tokenShort": "ടോക്കൺ ചുരുക്കരൂപം",
     "totalKeysRotating": "{count, plural, one {1 കീ മാറിമാറി ഉപയോഗിക്കുന്നു} other {# കീകൾ മാറിമാറി ഉപയോഗിക്കുന്നു}}",
     "unhideModel": "മോഡൽ വീണ്ടും കാണിക്കുക",
@@ -7972,7 +8020,7 @@
       "codex": "നിലവിലുള്ള OAuth പ്രവാഹം ഉപയോഗിച്ച് OpenAI Codex കണക്റ്റ് ചെയ്യുക.",
       "qwen": "നിലവിലുള്ള OAuth പ്രവാഹം ഉപയോഗിച്ച് Qwen Code കണക്റ്റ് ചെയ്യുക.",
       "github-models": "github.com/settings/tokens-ൽ 'models: read' സ്കോപ്പുള്ള ഒരു GitHub PAT സൃഷ്ടിക്കുക",
-      "mistral-vibe": "ബ്രൗസർ PKCE സൈൻ-ഇൻ വഴി Mistral Vibe CLI കണക്റ്റുചെയ്യുക, നിങ്ങളുടെ പ്രാദേശിക ~/ ഇറക്കുമതി ചെയ്യുക.vibe/.env കീ, അല്ലെങ്കിൽ ഒരു Vibe API കീ ഒട്ടിക്കുക.",
+      "mistral-vibe": "ബ്രൗസർ PKCE സൈൻ-ഇൻ വഴി Mistral Vibe CLI കണക്റ്റുചെയ്യുക, നിങ്ങളുടെ പ്രാദേശിക ~/.vibe/.env കീ ഇറക്കുമതി ചെയ്യുക, അല്ലെങ്കിൽ ഒരു Vibe API കീ ഒട്ടിക്കുക.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} പ്രൊവൈഡർ-നേറ്റീവ് മോഡൽ ID-കൾ സ്വീകരിക്കുന്നു. /models-ൽ നിന്ന് ഇമ്പോർട്ട് ചെയ്യുക അല്ലെങ്കിൽ റൂട്ടിംഗിനായി ഇഷ്ടാനുസൃത ID-കൾ ചേർക്കുക.",
@@ -8406,6 +8454,8 @@
     "modelsDevEnabled": "models.dev സമന്വയം പ്രവർത്തനക്ഷമമാക്കുക",
     "modelsDevEnabledDesc": "ഓപ്പൺ സോഴ്സ് models.dev ഡാറ്റാബേസിൽനിന്ന് മോഡൽ വിലനിർണ്ണയം, കഴിവുകൾ, സവിശേഷതകൾ എന്നിവ ലഭ്യമാക്കുക",
     "modelsDevInterval": "സമന്വയ ഇടവേള",
+    "modelsDevSyncResult": "സമന്വയിപ്പിച്ച {models, number} വിലനിർണ്ണയ എൻട്രികൾ, {capabilities, number} കഴിവുകൾ",
+    "modelsDevNetworkError": "നെറ്റ്വർക്ക് പിശക്",
     "syncNow": "ഇപ്പോൾ സമന്വയിപ്പിക്കുക",
     "syncing": "സമന്വയിപ്പിക്കുന്നു...",
     "lastSync": "അവസാന സമന്വയം",
@@ -10310,17 +10360,10 @@
     "modalityBridgeVideoFrameCount": "ഓരോ വീഡിയോയിലുമുള്ള ഫ്രെയിമുകൾ",
     "modalityBridgeVideoMaxVideos": "ഓരോ അഭ്യർത്ഥനയിലുമുള്ള പരമാവധി വീഡിയോകൾ",
     "modelRoutingDescriptionPlaceholder": "Opus മോഡലുകളെ ഫ്രോണ്ടിയർ കോമ്പോയിലേക്ക് റൂട്ട് ചെയ്യുക",
-    "cliproxyapiFallbackCodes": "Cliproxyapi ഫാൾബാക്ക് കോഡുകൾ",
-    "cliproxyapiFallbackDescription": "Cliproxyapi ഫാൾബാക്ക് വിവരണം",
     "cliproxyapiHealthLabel": "Cliproxyapi ആരോഗ്യനില ലേബൽ",
-    "cliproxyapiImportFailed": "Cliproxyapi ഇമ്പോർട്ട് പരാജയപ്പെട്ടു",
-    "cliproxyapiImportResult": "Cliproxyapi ഇമ്പോർട്ട് ഫലം",
-    "cliproxyapiInvalidUrl": "Cliproxyapi അസാധുവായ URL",
-    "cliproxyapiLifecycleNoticeAfter": "Cliproxyapi ലൈഫ്സൈക്കിൾ അറിയിപ്പിന് ശേഷം",
-    "cliproxyapiLifecycleNoticeBefore": "Cliproxyapi ലൈഫ്സൈക്കിൾ അറിയിപ്പിന് മുമ്പ്",
-    "cliproxyapiLifecycleNoticeLink": "Cliproxyapi ലൈഫ്സൈക്കിൾ അറിയിപ്പ് ലിങ്ക്",
+    "cliproxyapiImportSummary": "ഇറക്കുമതി ചെയ്തത്: {imported}. ഒഴിവാക്കി: {skipped}. ഫയലുകൾ സ്കാൻ ചെയ്തു: {scanned}.",
     "cliproxyapiPortLabel": "Cliproxyapi പോർട്ട് ലേബൽ",
-    "cliproxyapiStatusLabel": "Cliproxyapi സ്റ്റാറ്റസ് ലേബൽ",
+    "cliproxyapiServicesNotice": "<link>ഉൾച്ചേർത്ത സേവനങ്ങൾ</link> പേജിൽ നിന്ന് CLIProxyAPI ഇൻസ്റ്റാൾ ചെയ്യുക, ആരംഭിക്കുക, നിർത്തുക.",
     "cliproxyapiVersionLabel": "Cliproxyapi പതിപ്പ് ലേബൽ",
     "collection": "ശേഖരം",
     "errorPage": {
@@ -11683,6 +11726,7 @@
     "loadingQuotas": "ലോഡ് ചെയ്യുന്നു...",
     "showMoreQuotas": "കൂടുതൽ {count} എണ്ണം കാണിക്കുക",
     "showLessQuotas": "കുറച്ച് മാത്രം കാണിക്കുക",
+    "antigravityModelsAvailable": "ലഭ്യമായ മോഡലുകൾ: {count}",
     "hideQuotaRow": "ഈ ക്വോട്ട വരി മറയ്ക്കുക",
     "showQuotaRow": "ഈ ക്വോട്ട വരി കാണിക്കുക",
     "hiddenQuotaRowsLabel": "മറച്ചവ:",
@@ -12697,7 +12741,7 @@
     "privacySection7Title": "7. നിങ്ങളുടെ അവകാശങ്ങൾ",
     "privacySection7TextStart": "എല്ലാ ഡാറ്റയും പ്രാദേശികമായി സംഭരിക്കുന്നതിനാൽ നിങ്ങൾക്ക് അതിനുമേൽ പൂർണ്ണ നിയന്ത്രണമുണ്ട്. നിങ്ങൾക്ക് എപ്പോൾ വേണമെങ്കിലും ഈ",
     "privacySection7TextEnd": "ഡയറക്ടറി നീക്കം ചെയ്തോ ഡാഷ്ബോർഡിലെ ഡാറ്റാബേസ് ബാക്കപ്പ്, പുനഃസ്ഥാപന ഫീച്ചറുകൾ ഉപയോഗിച്ചോ നിങ്ങളുടെ ഡാറ്റ ഇല്ലാതാക്കാം.",
-    "privacyRadarStarForget": "റഡാർ ഓഫാക്കുകയോ <code>ഓമ്നിറൂട്ട് റഡാർ നക്ഷത്രം --forget</code> പ്രവർത്തിപ്പിക്കുകയോ ചെയ്യുന്നത് നിങ്ങളുടെ മെഷീനിൽ നിന്ന് ഉപയോക്തൃനാമവും പാസ്സും GitHub അംഗീകാരവും ഇല്ലാതാക്കുന്നു. GitHub യിലെ അംഗീകാരം അസാധുവാക്കാൻ, നിങ്ങളുടെ GitHub ക്രമീകരണങ്ങളിൽ അപ്ലിക്കേഷനുകൾക്ക് കീഴിൽ അത് നീക്കം ചെയ്യുക.",
+    "privacyRadarStarForget": "റഡാർ ഓഫാക്കുകയോ <code>omniroute radar star --forget</code> പ്രവർത്തിപ്പിക്കുകയോ ചെയ്യുന്നത് നിങ്ങളുടെ മെഷീനിൽ നിന്ന് ഉപയോക്തൃനാമവും പാസ്സും GitHub അംഗീകാരവും ഇല്ലാതാക്കുന്നു. GitHub യിലെ അംഗീകാരം അസാധുവാക്കാൻ, നിങ്ങളുടെ GitHub ക്രമീകരണങ്ങളിൽ അപ്ലിക്കേഷനുകൾക്ക് കീഴിൽ അത് നീക്കം ചെയ്യുക.",
     "termsSection1Title": "1. അവലോകനം",
     "termsSection1Text": "OmniRoute പൂർണ്ണമായും നിങ്ങളുടെ മെഷീനിൽ പ്രവർത്തിക്കുന്ന ഒരു ലോക്കൽ-ഫസ്റ്റ് AI API പ്രോക്സി റൂട്ടറാണ്. ലോഡ് ബാലൻസിംഗ്, ഫെയിൽഓവർ, ഉപയോഗ ട്രാക്കിംഗ് എന്നിവ ഉപയോഗിച്ച് ഇത് അഭ്യർത്ഥനകൾ ഒന്നിലധികം AI പ്രൊവൈഡർമാരിലേക്ക് റൂട്ട് ചെയ്യുന്നു.",
     "termsSection2Title": "2. ഉപയോക്താവിന്റെ ഉത്തരവാദിത്തങ്ങൾ",
@@ -14466,7 +14510,7 @@
     "onboardingTabClaudeCode": "ക്ലോഡ് കോഡ്",
     "onboardingTabShell": "ഷെൽ",
     "onboardingTabDesktop": "ക്ലോഡ് ഡെസ്ക്ടോപ്പ്",
-    "onboardingSettingsHelp": "ഈ env ബ്ലോക്ക് ~/ ലേക്ക് ചേർക്കുക.claude/settings.json, തുടർന്ന് ക്ലോഡ് കോഡ് പുനരാരംഭിക്കുക.",
+    "onboardingSettingsHelp": "ഈ env ബ്ലോക്ക് ~/.claude/settings.json-ലേക്ക് ചേർക്കുക, തുടർന്ന് Claude Code പുനരാരംഭിക്കുക.",
     "onboardingSettingsBlockLabel": "ക്ലോഡ് കോഡ് ക്രമീകരണങ്ങൾ",
     "onboardingShellHelp": "ബാഷ് അല്ലെങ്കിൽ zsh. നിങ്ങൾ ക്ലോഡ് കോഡ് ആരംഭിക്കുന്നതിന് മുമ്പ് ഈ വരികൾ പ്രവർത്തിപ്പിക്കുക, അല്ലെങ്കിൽ അവ ഒരു ഫയലിൽ സംരക്ഷിച്ച് ഉറവിടത്തിൽ ലോഡ് ചെയ്യുക.",
     "onboardingProfilePublic": "പൊതു വിലാസം",

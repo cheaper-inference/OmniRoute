@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { openaiProvider } from "../../open-sse/config/providers/registry/openai/index.ts";
 
 const familyFirstModelIds =
   await import("../../src/app/api/v1/vscode/[token]/familyFirstModelIds.ts");
@@ -125,4 +126,22 @@ test("vscode reasoning metadata supports GPT-5.6 Max and Ultra without splitting
     reasoningMetadata.getReasoningVariantBaseModelId("cx/gpt-5.1-codex-max"),
     "cx/gpt-5.1-codex-max"
   );
+});
+
+test("vscode starts the OpenAI models that also accept none at low", () => {
+  for (const id of [
+    "gpt-5.6",
+    "gpt-5.6-sol",
+    "gpt-5.6-terra",
+    "gpt-5.6-luna",
+    "gpt-6-sol",
+    "gpt-6-luna",
+  ]) {
+    const efforts = openaiProvider.models.find(
+      (entry) => entry.id === id
+    )?.supportedThinkingEfforts;
+    assert.equal(efforts?.[0], "none", id);
+    const model = { id: `openai/${id}`, owned_by: "openai", supportedReasoningEfforts: efforts };
+    assert.equal(reasoningMetadata.getDefaultReasoningEffort(model, efforts), "low", id);
+  }
 });
