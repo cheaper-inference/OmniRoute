@@ -88,6 +88,9 @@ async function resetStorage() {
 
 test.beforeEach(async () => {
   for (const key of ENV_KEYS) delete process.env[key];
+  // Make the declared sibling window explicit so combo tests keep exercising
+  // the 128000 combo-min branch if openai's registry defaults ever change.
+  process.env.CONTEXT_LENGTH_OPENAI = "128000";
   await resetStorage();
   upstreamBodies = [];
   globalThis.fetch = (async (_url: string | URL | Request, init?: RequestInit) => {
