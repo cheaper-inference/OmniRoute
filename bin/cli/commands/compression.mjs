@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { apiFetch } from "../api.mjs";
-import { mcpCallTool } from "../mcpClient.mjs";
+import { mcpCallToolJson } from "../mcpClient.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
 
@@ -80,7 +80,7 @@ async function restComboStats(period) {
 
 async function mcpCall(name, args, restFallback) {
   try {
-    return await mcpCallTool(name, args);
+    return await mcpCallToolJson(name, args);
   } catch (err) {
     // Keep the REST fallback behavior for builds where the MCP surface
     // is unreachable / not mounted. Anything else rethrows as an error.
@@ -185,10 +185,8 @@ export function registerCompression(program) {
     .command("stats")
     .option("--period <p>", null, "7d")
     .action(async (opts, cmd) => {
-      const data = await mcpCall(
-        "omniroute_compression_combo_stats",
-        { period: opts.period ?? "7d" },
-        () => restComboStats(opts.period)
+      const data = await mcpCall("omniroute_compression_combo_stats", { since: opts.period }, () =>
+        restComboStats(opts.period)
       );
       emit(data, cmd.optsWithGlobals());
     });

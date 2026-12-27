@@ -74,6 +74,38 @@ test("oneproxy rotate chama omniroute_oneproxy_rotate com provider", async () =>
   assert.equal((result as any).newProxy, "10.0.0.2");
 });
 
+test("oneproxy commands print the JSON of the tool, not the MCP envelope", async () => {
+  const { Command } = await import("commander");
+  const { registerOneProxy } = await import("../../bin/cli/commands/oneproxy.mjs");
+  const run = async (toolJson: unknown, command: string) => {
+    const program = new Command().option("--output <format>").option("--quiet");
+    registerOneProxy(program);
+    globalThis.fetch = makeMcpStreamFetch({ toolJson });
+    let stdout = "";
+    const { write } = process.stdout;
+    process.stdout.write = ((chunk: string) => ((stdout += chunk), true)) as typeof write;
+    try {
+      await program.parseAsync(["--output", "json", "oneproxy", command], { from: "user" });
+    } finally {
+      process.stdout.write = write;
+    }
+    return JSON.parse(stdout);
+  };
+
+  const origFetch = globalThis.fetch;
+  try {
+    const stats = { stats: { total: 4 }, status: { lastSyncSuccess: true } };
+    assert.deepEqual(await run(stats, "status"), stats);
+    assert.deepEqual(await run(stats, "stats"), stats);
+
+    const proxy = { id: "p1", host: "10.0.0.1", port: 8080 };
+    assert.deepEqual(await run({ items: [proxy], total: 1 }, "fetch"), [proxy]);
+    assert.deepEqual(await run(proxy, "rotate"), proxy);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
+
 test("oneproxy config set envia PUT /api/settings/oneproxy", async () => {
   let capturedBody: any = null;
   let capturedUrl = "";
