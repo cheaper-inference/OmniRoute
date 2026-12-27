@@ -3,13 +3,125 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b99",
+    "batchId": "b100",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b99-44f95d83faca",
-    "candidateSha": "44f95d83facae3ac0cd7b90d856e9de03483bc0e",
-    "baseSha": "6f8d6e99787f0454a341ffdd8086a7d07a3d0802",
-    "treeSha": "0bde86a2427f2af24cb5101480b6bdbcafc3d8ff",
+    "candidateRef": "omni-queue/release-v3.8.57/b100-2c787b9315fb",
+    "candidateSha": "2c787b9315fb03817d8033388dcc7c338daf2e7b",
+    "baseSha": "44f95d83facae3ac0cd7b90d856e9de03483bc0e",
+    "treeSha": "d11354cd827f39232b1c9a4de4453512ab6c6012",
     "prs": [
+      {
+        "n": 23560,
+        "head": "c2cc837648cae2805695584d4a56f36b176aa025",
+        "title": "refactor(dashboard): share file and response size formatting",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T20:49:36Z"
+      },
+      {
+        "n": 23562,
+        "head": "cfeb20d47b1050195024eb3a5c3adf99d742315e",
+        "title": "refactor(dashboard): share audio example error extraction",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T20:49:45Z"
+      },
+      {
+        "n": 23563,
+        "head": "9c85b41bc01b2c7fd1d70483d10be141737943dc",
+        "title": "refactor(dashboard): share webhook display status between cards and totals",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T20:49:53Z"
+      },
+      {
+        "n": 23571,
+        "head": "32cc869bc80e210a35080e8c36a1bab76186ef29",
+        "title": "refactor(dashboard): share the standard embedded service tab layout",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T20:50:02Z"
+      },
+      {
+        "n": 23581,
+        "head": "8da5e9bc637396f25d3bdc3d93c3ae0f8b6aba44",
+        "title": "refactor(dashboard): reuse provider text fallbacks in list controls and banner",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T20:50:27Z"
+      },
+      {
+        "n": 23516,
+        "head": "8732bdeb84d0d36e2246f5e60d2fb0fabdcb7d86",
+        "title": "refactor(dashboard): share Caveman and RTK view mode control",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T20:54:44Z"
+      },
+      {
+        "n": 23541,
+        "head": "99e0085422da216eedf56fa6215b0e337336fc11",
+        "title": "refactor: remove unused search result schema",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T20:54:51Z"
+      },
+      {
+        "n": 23547,
+        "head": "d396d1dd068fc78d1741365eaff886e77e6fb971",
+        "title": "refactor(dashboard): share sortable provider drag styles and grip bindings",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T20:55:00Z"
+      },
+      {
+        "n": 23511,
+        "head": "b4d5c60228aab595c8063bc22bbb72eb8dc80ded",
+        "title": "refactor(sse): share read lifecycle invocation recording",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T20:55:15Z"
+      },
+      {
+        "n": 23519,
+        "head": "e561c7394b72875295c30a0a10be7312907f86f4",
+        "title": "refactor(sse): simplify quota polling and burn window updates",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T20:55:22Z"
+      },
+      {
+        "n": 23523,
+        "head": "b23a2af08a31fe1771ea0e55a9b5e1f33e2cd143",
+        "title": "refactor(sse): clarify admission scheduling and reservation selection",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T20:55:28Z"
+      },
+      {
+        "n": 23528,
+        "head": "4753447c1ff2b3bae20494a0dadb2b740f1c63e4",
+        "title": "refactor(sse): separate explicit Copilot plan matching from quota inference",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T20:55:36Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-27T21:40:34.675Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "b3a495d36d7e8f84233f385ecba80d81ab33bde5",
+    "chainPrs": [
+      {
+        "n": 24043,
+        "head": "543cd8f343ea8f01e122961cb57ba9582c05b99a",
+        "title": "fix(combos): report 504 timeout when chat probe error body stalls past deadline",
+        "author": "drewbitt",
+        "labeledAt": "2026-12-27T20:31:17Z"
+      },
+      {
+        "n": 24045,
+        "head": "5aa17970564a6c15bacee8d09bc8e2ef8e561a2b",
+        "title": "fix(dashboard): show and test capability-route targets on routes-only combos (#23977)",
+        "author": "drewbitt",
+        "labeledAt": "2026-12-27T20:31:21Z"
+      },
+      {
+        "n": 24044,
+        "head": "927d74bf60fa6f4836259a1c043ba40226684ed1",
+        "title": "fix(v1): honor x-omniroute-connection pin on /v1/search and /v1/web/fetch",
+        "author": "drewbitt",
+        "labeledAt": "2026-12-27T20:34:09Z"
+      },
       {
         "n": 23512,
         "head": "607b9cde75308d4340d8663a5a4574a62258de05",
@@ -178,38 +290,16 @@
         "author": "JxnLexn",
         "labeledAt": "2026-12-27T20:49:28Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-27T21:06:16.337Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "b3a495d36d7e8f84233f385ecba80d81ab33bde5",
-    "chainPrs": [
-      {
-        "n": 24043,
-        "head": "543cd8f343ea8f01e122961cb57ba9582c05b99a",
-        "title": "fix(combos): report 504 timeout when chat probe error body stalls past deadline",
-        "author": "drewbitt",
-        "labeledAt": "2026-12-27T20:31:17Z"
-      },
-      {
-        "n": 24045,
-        "head": "5aa17970564a6c15bacee8d09bc8e2ef8e561a2b",
-        "title": "fix(dashboard): show and test capability-route targets on routes-only combos (#23977)",
-        "author": "drewbitt",
-        "labeledAt": "2026-12-27T20:31:21Z"
-      },
-      {
-        "n": 24044,
-        "head": "927d74bf60fa6f4836259a1c043ba40226684ed1",
-        "title": "fix(v1): honor x-omniroute-connection pin on /v1/search and /v1/web/fetch",
-        "author": "drewbitt",
-        "labeledAt": "2026-12-27T20:34:09Z"
-      }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "44f95d83facae3ac0cd7b90d856e9de03483bc0e",
+      "ref": "omni-queue/release-v3.8.57/b99-44f95d83faca",
+      "status": "green",
+      "startedAt": "2026-12-27T21:06:16.337Z",
+      "signatures": []
+    },
     {
       "baseSha": "6f8d6e99787f0454a341ffdd8086a7d07a3d0802",
       "ref": "omni-queue/release-v3.8.57/b97-6f8d6e99787f",
@@ -272,13 +362,6 @@
       "status": "green",
       "startedAt": "2026-12-27T17:00:32.269Z",
       "signatures": []
-    },
-    {
-      "baseSha": "17f6d7bf9063c5249985dfcf3edce00bb2af305b",
-      "ref": "omni-queue/release-v3.8.57/b87-17f6d7bf9063",
-      "status": "green",
-      "startedAt": "2026-12-27T16:31:05.133Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -287,34 +370,13 @@
   "counters": {
     "batchSeq": 100,
     "ciRuns": 103,
-    "landedPrs": 322,
-    "landedBatches": 86,
+    "landedPrs": 346,
+    "landedBatches": 87,
     "redBatches": 16,
     "bisections": 1,
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-26T11:58:47.023Z",
-      "type": "land-blessed",
-      "batchId": "b50",
-      "prs": [
-        24131
-      ],
-      "sha": "322125ae543b829bdb147395679d3c7b24c897c0",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51944353542"
-    },
-    {
-      "at": "2026-12-26T11:58:49.001Z",
-      "type": "landed",
-      "batchId": "b50",
-      "prs": [
-        24131
-      ],
-      "sha": "322125ae543b829bdb147395679d3c7b24c897c0",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51944353542"
-    },
     {
       "at": "2026-12-26T11:59:40.027Z",
       "type": "batch-started",
@@ -3486,302 +3548,76 @@
       ],
       "sha": "44f95d83facae3ac0cd7b90d856e9de03483bc0e",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52176163748"
-    }
-  ],
-  "updatedAt": "2026-12-27T21:47:10.019Z",
-  "batchWindow": 12,
-  "lastFullReadAt": "2026-12-27T21:38:47.321Z",
-  "stack": [
+    },
     {
-      "batchId": "b100",
-      "candidateRef": "omni-queue/release-v3.8.57/b100-2c787b9315fb",
-      "candidateSha": "2c787b9315fb03817d8033388dcc7c338daf2e7b",
-      "baseSha": "44f95d83facae3ac0cd7b90d856e9de03483bc0e",
-      "compareSha": "b3a495d36d7e8f84233f385ecba80d81ab33bde5",
-      "treeSha": "d11354cd827f39232b1c9a4de4453512ab6c6012",
+      "at": "2026-12-27T21:47:12.106Z",
+      "type": "land-blessed",
+      "batchId": "b99",
       "prs": [
-        {
-          "n": 23560,
-          "head": "c2cc837648cae2805695584d4a56f36b176aa025",
-          "title": "refactor(dashboard): share file and response size formatting",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T20:49:36Z"
-        },
-        {
-          "n": 23562,
-          "head": "cfeb20d47b1050195024eb3a5c3adf99d742315e",
-          "title": "refactor(dashboard): share audio example error extraction",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T20:49:45Z"
-        },
-        {
-          "n": 23563,
-          "head": "9c85b41bc01b2c7fd1d70483d10be141737943dc",
-          "title": "refactor(dashboard): share webhook display status between cards and totals",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T20:49:53Z"
-        },
-        {
-          "n": 23571,
-          "head": "32cc869bc80e210a35080e8c36a1bab76186ef29",
-          "title": "refactor(dashboard): share the standard embedded service tab layout",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T20:50:02Z"
-        },
-        {
-          "n": 23581,
-          "head": "8da5e9bc637396f25d3bdc3d93c3ae0f8b6aba44",
-          "title": "refactor(dashboard): reuse provider text fallbacks in list controls and banner",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T20:50:27Z"
-        },
-        {
-          "n": 23516,
-          "head": "8732bdeb84d0d36e2246f5e60d2fb0fabdcb7d86",
-          "title": "refactor(dashboard): share Caveman and RTK view mode control",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T20:54:44Z"
-        },
-        {
-          "n": 23541,
-          "head": "99e0085422da216eedf56fa6215b0e337336fc11",
-          "title": "refactor: remove unused search result schema",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T20:54:51Z"
-        },
-        {
-          "n": 23547,
-          "head": "d396d1dd068fc78d1741365eaff886e77e6fb971",
-          "title": "refactor(dashboard): share sortable provider drag styles and grip bindings",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T20:55:00Z"
-        },
-        {
-          "n": 23511,
-          "head": "b4d5c60228aab595c8063bc22bbb72eb8dc80ded",
-          "title": "refactor(sse): share read lifecycle invocation recording",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T20:55:15Z"
-        },
-        {
-          "n": 23519,
-          "head": "e561c7394b72875295c30a0a10be7312907f86f4",
-          "title": "refactor(sse): simplify quota polling and burn window updates",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T20:55:22Z"
-        },
-        {
-          "n": 23523,
-          "head": "b23a2af08a31fe1771ea0e55a9b5e1f33e2cd143",
-          "title": "refactor(sse): clarify admission scheduling and reservation selection",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T20:55:28Z"
-        },
-        {
-          "n": 23528,
-          "head": "4753447c1ff2b3bae20494a0dadb2b740f1c63e4",
-          "title": "refactor(sse): separate explicit Copilot plan matching from quota inference",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T20:55:36Z"
-        }
+        23512,
+        23513,
+        23514,
+        23517,
+        23518,
+        23520,
+        23521,
+        23522,
+        23524,
+        23525,
+        23526,
+        23527,
+        23530,
+        23534,
+        23537,
+        23538,
+        23539,
+        23542,
+        23543,
+        23545,
+        23554,
+        23555,
+        23557,
+        23559
       ],
-      "chainPrs": [
-        {
-          "n": 24043,
-          "head": "543cd8f343ea8f01e122961cb57ba9582c05b99a",
-          "title": "fix(combos): report 504 timeout when chat probe error body stalls past deadline",
-          "author": "drewbitt",
-          "labeledAt": "2026-12-27T20:31:17Z"
-        },
-        {
-          "n": 24045,
-          "head": "5aa17970564a6c15bacee8d09bc8e2ef8e561a2b",
-          "title": "fix(dashboard): show and test capability-route targets on routes-only combos (#23977)",
-          "author": "drewbitt",
-          "labeledAt": "2026-12-27T20:31:21Z"
-        },
-        {
-          "n": 24044,
-          "head": "927d74bf60fa6f4836259a1c043ba40226684ed1",
-          "title": "fix(v1): honor x-omniroute-connection pin on /v1/search and /v1/web/fetch",
-          "author": "drewbitt",
-          "labeledAt": "2026-12-27T20:34:09Z"
-        },
-        {
-          "n": 23512,
-          "head": "607b9cde75308d4340d8663a5a4574a62258de05",
-          "title": "refactor: remove unused account fallback type alias",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T20:46:12Z"
-        },
-        {
-          "n": 23513,
-          "head": "1ec218db09785eb4892c132ed3d1acf8425a59be",
-          "title": "refactor(dashboard): reuse the read-only translation editor",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T20:46:20Z"
-        },
-        {
-          "n": 23514,
-          "head": "8d3dcb2129f5ba73c412c0b3488beb9b3c39caf1",
-          "title": "refactor: remove unused configuration audit snapshot and summary helpers",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T20:46:31Z"
-        },
-        {
-          "n": 23517,
-          "head": "ae1d775f140f321af10fac8a0e3bbbce4b5b7f5f",
-          "title": "refactor: remove unused ingest budget test reset",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T20:46:43Z"
-        },
-        {
-          "n": 23518,
-          "head": "ff46fa1aebdb2f22b930540899032edc24385ad9",
-          "title": "refactor: drop unused default exports from flow components",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T20:46:51Z"
-        },
-        {
-          "n": 23520,
-          "head": "908db7c140d1e17c657fe1cff01850c54c87b61d",
-          "title": "refactor(dashboard): trim unused compression editor exports",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T20:46:59Z"
-        },
-        {
-          "n": 23521,
-          "head": "dffc2789aa5c54c6482d9ce91efc0b9c6b4f53b3",
-          "title": "refactor(dashboard): share memory resource loading and refresh state",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T20:47:08Z"
-        },
-        {
-          "n": 23522,
-          "head": "8b4770f7b116443ec6fa78b0f445132a7a0ee406",
-          "title": "refactor: remove unused analytics detail card and duplicate table exports",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T20:47:16Z"
-        },
-        {
-          "n": 23524,
-          "head": "848fd7684fdbbfe7d512d94636c62da9ed9cefb2",
-          "title": "refactor(dashboard): reuse provider exposure card markup",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T20:47:25Z"
-        },
-        {
-          "n": 23525,
-          "head": "7debcad5e26dcd637cb534d8fa747fab4e1dc54f",
-          "title": "refactor: remove unused Grok billing type guard",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T20:47:31Z"
-        },
-        {
-          "n": 23526,
-          "head": "53d77fce335982aa89003de8d72bbd4928a3628b",
-          "title": "refactor(skills): remove redundant dashboard component defaults",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T20:47:39Z"
-        },
-        {
-          "n": 23527,
-          "head": "d6a26d4ab814636ba3b37a9a544f1ba621391712",
-          "title": "refactor(dashboard): share orchestration state labels and counts",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T20:47:47Z"
-        },
-        {
-          "n": 23530,
-          "head": "c53eb2b51d7e5044c14f96519fa34dd998f5ac33",
-          "title": "refactor(dashboard): reuse cost form feedback and actions",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T20:47:56Z"
-        },
-        {
-          "n": 23534,
-          "head": "b86a77040bda9bb70b112eab6d4f29f9f1d5c9bc",
-          "title": "refactor: trim unused provider model helper re-exports",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T20:48:03Z"
-        },
-        {
-          "n": 23537,
-          "head": "9e0077b94cf1824c6fa0ee6663c2f55988813a03",
-          "title": "refactor: trim unused shared hook re-exports",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T20:48:13Z"
-        },
-        {
-          "n": 23538,
-          "head": "b7e75e53598fc5dee699098d0bd8ff14035ed5a8",
-          "title": "refactor(api): trim legacy validation schema exports",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T20:48:22Z"
-        },
-        {
-          "n": 23539,
-          "head": "58f307ed4e68cede6558230fc9ce9f2d75c1bbe7",
-          "title": "refactor(dashboard): reuse chat delta handling for the final buffer",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T20:48:30Z"
-        },
-        {
-          "n": 23542,
-          "head": "e54b54a7836044ede91f85056e47378d53d8b7ce",
-          "title": "refactor(dashboard): reuse provider settings and connection updates",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T20:48:39Z"
-        },
-        {
-          "n": 23543,
-          "head": "1509c8d0dfe74a20485e7ee8423a5e11506083bb",
-          "title": "refactor(dashboard): reuse service startup flag controls",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T20:48:45Z"
-        },
-        {
-          "n": 23545,
-          "head": "3198f591462dd05f0a79afff2438dd2f25ea2572",
-          "title": "refactor(dashboard): reuse the weather example parameter schema",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T20:48:52Z"
-        },
-        {
-          "n": 23554,
-          "head": "0ecb940b0d74fb6e9139ed664e656e663d5a1b61",
-          "title": "refactor(api): share job enable and disable handling",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T20:49:03Z"
-        },
-        {
-          "n": 23555,
-          "head": "92c6e3e0ee71863fefabfdfa0f48192ecd3c67e6",
-          "title": "refactor(dashboard): share Auto Combo catalog fields and props",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T20:49:10Z"
-        },
-        {
-          "n": 23557,
-          "head": "8fbb9d167d568bc9b4e9040266a8155a5aebb280",
-          "title": "refactor(api): share Dario and OpenWA status response handling",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T20:49:19Z"
-        },
-        {
-          "n": 23559,
-          "head": "4216f84fba9a62f57bddae2e353f5f1f412a69b3",
-          "title": "refactor(dashboard): reuse Radar subpage headers",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T20:49:28Z"
-        }
+      "sha": "44f95d83facae3ac0cd7b90d856e9de03483bc0e",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52176163748"
+    },
+    {
+      "at": "2026-12-27T21:47:15.664Z",
+      "type": "landed",
+      "batchId": "b99",
+      "prs": [
+        23512,
+        23513,
+        23514,
+        23517,
+        23518,
+        23520,
+        23521,
+        23522,
+        23524,
+        23525,
+        23526,
+        23527,
+        23530,
+        23534,
+        23537,
+        23538,
+        23539,
+        23542,
+        23543,
+        23545,
+        23554,
+        23555,
+        23557,
+        23559
       ],
-      "startedAt": "2026-12-27T21:40:34.675Z",
-      "status": "testing"
+      "sha": "44f95d83facae3ac0cd7b90d856e9de03483bc0e",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52176163748"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-27T21:47:10.019Z"
-  }
+  "updatedAt": "2026-12-27T21:49:14.953Z",
+  "batchWindow": 12,
+  "lastFullReadAt": "2026-12-27T21:48:16.635Z"
 }
