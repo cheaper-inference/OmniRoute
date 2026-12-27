@@ -111,6 +111,31 @@ test("compression commands print the JSON of the tool, not the MCP envelope", as
   }
 });
 
+test("compression combos stats keeps the period without an MCP server", async () => {
+  const { Command } = await import("commander");
+  const { registerCompression } = await import("../../bin/cli/commands/compression.mjs");
+  const program = new Command().option("--output <format>").option("--quiet");
+  registerCompression(program);
+  const argv = ["--output", "json", "compression", "combos", "stats", "--period", "30d"];
+  const stats = { totalRequests: 3 };
+  const urls: string[] = [];
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = (async (url: string | URL) => {
+    urls.push(String(url));
+    if (String(url).includes("/api/mcp/")) return new Response("missing", { status: 404 });
+    return Response.json(stats);
+  }) as typeof fetch;
+  try {
+    const out = await captureStdout(async () => {
+      await program.parseAsync(argv, { from: "user" });
+    });
+    assert.deepEqual(JSON.parse(out), stats);
+    assert.match(urls[urls.length - 1], /\/api\/context\/analytics\?since=30d$/);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
+
 test("compression engine set chama omniroute_set_compression_engine", async () => {
   const calls: unknown[] = [];
   const origFetch = globalThis.fetch;

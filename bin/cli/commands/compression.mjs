@@ -70,7 +70,7 @@ async function restListCombos() {
 }
 
 async function restComboStats(period) {
-  const res = await apiFetch(`/api/context/analytics?period=${encodeURIComponent(period ?? "7d")}`);
+  const res = await apiFetch(`/api/context/analytics?since=${encodeURIComponent(period ?? "7d")}`);
   if (!res.ok) {
     process.stderr.write(`Error: ${res.status}\n`);
     process.exit(1);
