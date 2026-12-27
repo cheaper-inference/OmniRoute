@@ -179,7 +179,7 @@
         "labeledAt": "2026-12-27T16:27:52Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-27T17:00:32.269Z",
     "attempts": 0,
     "bisect": null,
@@ -353,7 +353,8 @@
         "author": "JxnLexn",
         "labeledAt": "2026-12-27T16:16:45Z"
       }
-    ]
+    ],
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -440,16 +441,6 @@
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-26T03:32:46.709Z",
-      "type": "landed",
-      "batchId": "b40",
-      "prs": [
-        24080
-      ],
-      "sha": "c63504615c612bb868085da8739d1bac99bc1af0",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51890827201"
-    },
     {
       "at": "2026-12-26T03:44:18.641Z",
       "type": "batch-started",
@@ -3317,18 +3308,46 @@
       "sha": "dc32b3fce6cb8a3e9ee4048d226560dce61be0fa",
       "detail": "retry 1/1: all 1 failure(s) are infrastructure",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52142504413"
+    },
+    {
+      "at": "2026-12-27T17:29:57.812Z",
+      "type": "checks-green",
+      "batchId": "b89",
+      "prs": [
+        23424,
+        23425,
+        24264,
+        24265,
+        24270,
+        24166,
+        24106,
+        24240,
+        24268,
+        23426,
+        23427,
+        23432,
+        23433,
+        23435,
+        23436,
+        23437,
+        23439,
+        23440,
+        23443,
+        23445,
+        23446,
+        23447,
+        23448,
+        23449
+      ],
+      "sha": "24c7dcf44ce66bce99b6d6f8e38b24b74e709a90",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52145264374"
     }
   ],
-  "updatedAt": "2026-12-27T17:29:31.236Z",
+  "updatedAt": "2026-12-27T17:31:17.970Z",
   "batchWindow": 12,
   "lastFullReadAt": "2026-12-27T17:28:54.263Z",
-  "abandoned": [
-    {
-      "batchId": "b88-r1",
-      "candidateRef": "omni-queue/release-v3.8.57/b88-r1-dc32b3fce6cb",
-      "candidateSha": "dc32b3fce6cb8a3e9ee4048d226560dce61be0fa",
-      "at": "2026-12-27T17:28:51.420Z",
-      "why": "b89 above it is green, it lands with it"
-    }
-  ]
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-27T17:31:17.970Z"
+  }
 }
