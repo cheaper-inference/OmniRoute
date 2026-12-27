@@ -2,7 +2,7 @@ import { isDiscardedFusionPanelCall } from "../../utils/fusionPanelContext.ts";
 import { errorResponse } from "../../utils/error.ts";
 import { isLocalPolicyFailure, isNoReplayResponse } from "../../utils/noReplayResponse.ts";
 import { COMBO_HEDGE_CANCELLED_REASON } from "./comboAbortReasons.ts";
-import type { HandleComboChatOptions } from "./types.ts";
+import type { HandleComboChatOptions, SingleModelTarget } from "./types.ts";
 
 type ComboInner = (options: HandleComboChatOptions) => Promise<Response>;
 
@@ -14,6 +14,21 @@ function stopStrategy(latched: Response) {
   const stop = errorResponse(499, "No-replay response latched");
   if (isLocalPolicyFailure(latched)) localStops.add(stop);
   return stop;
+}
+
+function localPolicyResponseWithoutLatch(
+  result: Response,
+  target: SingleModelTarget | undefined,
+  settled: boolean
+): Response | null {
+  if (!isLocalPolicyFailure(result)) return null;
+  // A background shadow must report only its own admission failure.
+  if (target && "trafficType" in target && target.trafficType === "shadow") return result;
+  // Canceled hedge losers can complete an asynchronous policy read after the
+  // winning stream was selected. They have no authority to stop that stream.
+  if (settled || target?.modelAbortSignal?.aborted || isDiscardedFusionPanelCall())
+    return stopStrategy(result);
+  return null;
 }
 
 /**
@@ -51,14 +66,8 @@ export async function runComboWithNoReplayLatch(
         : target
     );
     if (!isNoReplayResponse(result)) return result;
-    if (isLocalPolicyFailure(result)) {
-      // A background shadow must report only its own admission failure.
-      if (target && "trafficType" in target && target.trafficType === "shadow") return result;
-      // Canceled hedge losers can complete an asynchronous policy read after the
-      // winning stream was selected. They have no authority to stop that stream.
-      if (settled || target?.modelAbortSignal?.aborted || isDiscardedFusionPanelCall())
-        return stopStrategy(result);
-    }
+    const localResponse = localPolicyResponseWithoutLatch(result, target, settled);
+    if (localResponse) return localResponse;
     if (!latched) {
       latched = result.ok ? result.clone() : result;
       terminalController.abort(new Error(COMBO_HEDGE_CANCELLED_REASON));

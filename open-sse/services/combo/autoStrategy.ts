@@ -472,6 +472,27 @@ export async function applyRequestTagRouting(
   return filteredTargets;
 }
 
+/** Resolve an expanded account to its original routing step and inherited context policy. */
+function resolveScoredBaseTarget(
+  candidate: AutoProviderCandidate,
+  targetByExecutionKey: ReadonlyMap<string, ResolvedComboTarget>,
+  targets: ResolvedComboTarget[]
+): ResolvedComboTarget | undefined {
+  const suffix = candidate.connectionId ? "@" + candidate.connectionId : "";
+  const originalKey =
+    suffix && candidate.executionKey.endsWith(suffix)
+      ? candidate.executionKey.slice(0, -suffix.length)
+      : candidate.executionKey;
+  return (
+    targetByExecutionKey.get(candidate.executionKey) ??
+    targetByExecutionKey.get(originalKey) ??
+    targets.find((target) => target.stepId === candidate.stepId) ??
+    targets.find(
+      (target) => target.provider === candidate.provider && target.modelStr === candidate.modelStr
+    )
+  );
+}
+
 export function scoreAutoTargets(
   targets: ResolvedComboTarget[],
   candidates: AutoProviderCandidate[],
@@ -489,21 +510,7 @@ export function scoreAutoTargets(
 
   return activeCandidates
     .map((candidate) => {
-      // Expanded accounts append @connectionId. Recover the exact step before
-      // considering a same-model sibling with a different inherited policy.
-      const suffix = candidate.connectionId ? "@" + candidate.connectionId : "";
-      const originalKey =
-        suffix && candidate.executionKey.endsWith(suffix)
-          ? candidate.executionKey.slice(0, -suffix.length)
-          : candidate.executionKey;
-      const baseTarget =
-        targetByExecutionKey.get(candidate.executionKey) ??
-        targetByExecutionKey.get(originalKey) ??
-        targets.find((target) => target.stepId === candidate.stepId) ??
-        targets.find(
-          (target) =>
-            target.provider === candidate.provider && target.modelStr === candidate.modelStr
-        );
+      const baseTarget = resolveScoredBaseTarget(candidate, targetByExecutionKey, targets);
       if (!baseTarget) return null;
 
       const target: ResolvedComboTarget = {

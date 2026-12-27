@@ -115,6 +115,23 @@ function buildCodexThinkingMetadata(
   };
 }
 
+/** Rebuild Codex metadata on each account rotation, keeping the admitted wire model request-local. */
+function applyCodexExecutionMetadata(
+  providerSpecificData: Record<string, unknown>,
+  provider: string | null | undefined,
+  modelInfo: Record<string, unknown> | null | undefined,
+  requestBody: Record<string, unknown> | undefined,
+  transparentContext: boolean | undefined
+): void {
+  const codexThinking = buildCodexThinkingMetadata(provider, modelInfo, requestBody);
+  if (codexThinking) providerSpecificData._omnirouteCodexThinking = codexThinking;
+  if (provider === "codex" && transparentContext) {
+    providerSpecificData._omnirouteCodexContextModel = codexThinking;
+  } else {
+    delete providerSpecificData._omnirouteCodexContextModel;
+  }
+}
+
 /** DotHoosh picks its wire per model: carry the target format and use the registry base URL. */
 function applyDothooshExecutionMetadata(
   providerSpecificData: Record<string, unknown>,
@@ -228,15 +245,13 @@ export function resolveExecutionCredentials(opts: {
 
   applyDothooshExecutionMetadata(providerSpecificData, provider, targetFormat);
   applyKimiExecutionMetadata(providerSpecificData, provider, targetFormat, modelInfo);
-  // Request-local resolved catalog metadata; never persist this on the connection.
-  const codexThinking = buildCodexThinkingMetadata(provider, modelInfo, requestBody);
-  if (codexThinking) providerSpecificData._omnirouteCodexThinking = codexThinking;
-  // Rebuilt on each account rotation. All transports must use the model admitted for this turn.
-  if (provider === "codex" && opts.transparentContext) {
-    providerSpecificData._omnirouteCodexContextModel = codexThinking;
-  } else {
-    delete providerSpecificData._omnirouteCodexContextModel;
-  }
+  applyCodexExecutionMetadata(
+    providerSpecificData,
+    provider,
+    modelInfo,
+    requestBody,
+    opts.transparentContext
+  );
   const withApiType = {
     ...nextCredentials,
     providerSpecificData,
