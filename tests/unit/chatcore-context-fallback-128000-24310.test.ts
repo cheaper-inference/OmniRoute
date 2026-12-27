@@ -53,10 +53,6 @@ function history(turns: number, wordsPerTurn: number): ChatMessage[] {
   return messages;
 }
 
-function chars(messages: ChatMessage[] | undefined): number {
-  return JSON.stringify(messages ?? []).length;
-}
-
 function request(
   provider: string,
   model: string,
@@ -183,6 +179,7 @@ test("#24310 combo compression: sibling-derived 128000 placeholder does not comp
     models: [NVIDIA_MODEL_STR, "openai/gpt-4"],
   });
   const messages = history(40, 1500); // ~150k estimated tokens
+  const originalMessages = structuredClone(messages);
   assert.ok(estimateTokens(messages) > 128_000);
 
   const result = await handleChatCore(
@@ -194,10 +191,10 @@ test("#24310 combo compression: sibling-derived 128000 placeholder does not comp
 
   assert.equal(result.success, true, `expected success, got: ${messageOf(result)}`);
   assert.equal(upstreamBodies.length, 1);
-  assert.equal(
-    chars(upstreamBodies[0].messages),
-    chars(messages),
-    "forwarded messages must be byte-identical: nothing may be compacted on the placeholder's account"
+  assert.deepEqual(
+    upstreamBodies[0].messages,
+    originalMessages,
+    "forwarded messages must match the original turns and content: nothing may be compacted on the placeholder's account"
   );
 });
 
