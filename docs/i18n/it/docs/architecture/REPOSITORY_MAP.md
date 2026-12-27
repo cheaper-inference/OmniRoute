@@ -265,7 +265,7 @@ Moduli di primo livello che vale la pena conoscere:
 | Sentiero              | Scopo                                                                                                                                      |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                                               |
-| `db/migrations/`      | Migrazioni `.sql` numerate e idempotenti (236 file al momento della scrittura; numerazione delle guardie `check-migration-numbering.mjs` ) |
+| `db/migrations/`      | Migrazioni `.sql` numerate e idempotenti (281 file al momento della scrittura; numerazione delle guardie `check-migration-numbering.mjs` ) |
 | `db/migrationRunner/` | Corridore di migrazione                                                                                                                    |
 | `db/adapters/`        | adattatori driver SQLite (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                                 |
 | `db/repositories/`    | Implementazioni del repository SQLite (combo, preimpostazioni del parco giochi, configurazione del routing)                                |

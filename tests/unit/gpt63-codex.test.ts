@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import { CALL_LOG_SETTLE_TIMEOUT_MS } from "../helpers/callLogSettle.ts";
 
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "gpt63-"));
@@ -189,13 +189,12 @@ test("both pickers expose only supported fixed effort aliases and preserve the d
   assert.equal((await getModelInfo("cx/" + id)).model, id);
 });
 
-test("Claude, Chat and Responses preserve Astra's ID, omission, literal suffixes and max at dispatch", async (t) => {
-  await sync(first.id, row);
-  const messages = await import("../../src/app/api/v1/messages/route.ts");
-  const chat = await import("../../src/app/api/v1/chat/completions/route.ts");
-  const responses = await import("../../src/app/api/v1/responses/route.ts");
-  const captured: Array<{ model: string; service_tier?: string; reasoning?: { effort: string } }> =
-    [];
+function captureCodexRequests(t: TestContext) {
+  const captured: Array<{
+    model: string;
+    service_tier?: string;
+    reasoning?: { effort: string; context?: string };
+  }> = [];
   t.mock.method(globalThis, "fetch", async (url: unknown, init: RequestInit) => {
     assert.equal(String(url), "https://chatgpt.com/backend-api/codex/responses");
     captured.push(JSON.parse(String(init?.body)));
@@ -214,6 +213,15 @@ test("Claude, Chat and Responses preserve Astra's ID, omission, literal suffixes
       { headers: { "Content-Type": "text/event-stream" } }
     );
   });
+  return captured;
+}
+
+test("Claude, Chat and Responses preserve Astra's ID, omission, literal suffixes and max at dispatch", async (t) => {
+  await sync(first.id, row);
+  const messages = await import("../../src/app/api/v1/messages/route.ts");
+  const chat = await import("../../src/app/api/v1/chat/completions/route.ts");
+  const responses = await import("../../src/app/api/v1/responses/route.ts");
+  const captured = captureCodexRequests(t);
   const prompt = [{ role: "user", content: "2+3" }];
   const routes = [
     [
@@ -271,6 +279,119 @@ test("Claude, Chat and Responses preserve Astra's ID, omission, literal suffixes
   );
   assert.equal(response.status, 200, "literal ID " + (await response.text()));
   assert.equal(captured.at(-1)?.model, id + "-high");
+});
+
+const liteHeader = "x-openai-internal-codex-responses-lite";
+const liteReasoning = { effort: "disabled", context: "all_turns" };
+
+test("Codex CLI Persistent reaches Astra as disabled on the Responses Lite wire", async (t) => {
+  await sync(first.id, row);
+  const { POST } = await import("../../src/app/api/v1/responses/route.ts");
+  const captured = captureCodexRequests(t);
+  for (const originator of ["codex-tui", "codex_exec"]) {
+    const result = await POST(
+      new Request("http://localhost/api/v1/responses", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          originator,
+          [liteHeader]: "true",
+          version: "0.180.0",
+        },
+        body: JSON.stringify({
+          model: id,
+          stream: true,
+          input: [{ role: "user", content: "2+3" }],
+          reasoning: liteReasoning,
+        }),
+      })
+    );
+    const stream = await result.text();
+    assert.equal(result.status, 200, stream);
+    assert.match(stream, /response\.completed/);
+    assert.doesNotMatch(stream, /response\.failed/);
+    assert.equal(captured.length, 1);
+    const wire = captured.shift();
+    assert.equal(wire?.model, id);
+    assert.equal(wire.reasoning?.effort, "disabled");
+    assert.equal(wire.reasoning.context, "all_turns");
+  }
+});
+
+function cliLiteRequest() {
+  const clientHeaders = { originator: "codex-tui", [liteHeader]: "true", version: "0.180.0" };
+  const astraCatalog = {
+    id,
+    status: "available",
+    fast: false,
+    efforts: levels,
+    minimalClientVersion: "0.177.0",
+  };
+  const credentials = {
+    accessToken: "fixture",
+    requestEndpointPath: "/v1/responses",
+    astraCatalog,
+    providerSpecificData: { _omnirouteCodexThinking: { requestedThinkingEffort: "disabled" } },
+  };
+  const body = { model: id, input: [], stream: true, reasoning: liteReasoning };
+  return { model: id, body, stream: true, clientHeaders, credentials };
+}
+
+test("Astra rejects disabled outside an eligible CLI Lite turn before fetch", async (t) => {
+  const { CodexExecutor } = await import("../../open-sse/executors/codex.ts");
+  const executor = new CodexExecutor();
+  const captured = captureCodexRequests(t);
+  const request = cliLiteRequest();
+  const { body, clientHeaders, credentials } = request;
+  const { astraCatalog } = credentials;
+  for (const change of [
+    { clientHeaders: { ...clientHeaders, originator: "other" } },
+    { clientHeaders: { originator: "codex-tui" } },
+    { clientHeaders: { ...clientHeaders, [liteHeader]: "false" } },
+    { clientHeaders: { ...clientHeaders, version: "0.176.0" } },
+    { credentials: { ...credentials, astraCatalog: { ...astraCatalog, efforts: fixed } } },
+    { credentials: { ...credentials, providerSpecificData: {} } },
+    { credentials: { ...credentials, requestEndpointPath: "/v1/responses/compact" } },
+    { stream: false },
+    { body: { ...body, stream: false } },
+    { body: { ...body, input: "plain text" } },
+    { body: { ...body, reasoning: { effort: "disabled" } } },
+    { body: { ...body, reasoning_effort: "low" } },
+    { body: { ...body, background: true } },
+    { body: { ...body, service_tier: "priority" } },
+    { body: { ...body, persistent_mode: true } },
+    { body: { ...body, reasoning: { ...liteReasoning, effort: "persistent" } } },
+    { body: { ...body, reasoning: { ...liteReasoning, experimental: {} } } },
+    {
+      body: {
+        ...body,
+        reasoning: { ...liteReasoning, experimental: { persistent: { deadline: "24h" } } },
+      },
+    },
+  ]) {
+    const result = await executor.execute({ ...request, ...change });
+    assert.ok("response" in result);
+    assert.equal(result.response.status, 400, JSON.stringify(change));
+  }
+  assert.equal(captured.length, 0);
+});
+
+test("a forced fixed effort still wins over the CLI Persistent selection", async (t) => {
+  const { CodexExecutor } = await import("../../open-sse/executors/codex.ts");
+  const { withReasoningRuleContext } = await import("../../open-sse/utils/reasoningRuleContext.ts");
+  const request = cliLiteRequest();
+  const captured = captureCodexRequests(t);
+  const credentials = withReasoningRuleContext(request.credentials, {
+    id: "fixture",
+    effortMode: "force",
+    targetEffort: "max",
+  });
+  const result = await new CodexExecutor().execute({ ...request, credentials });
+  assert.ok("response" in result);
+  await result.response.text();
+  assert.equal(result.response.status, 200);
+  assert.equal(captured.length, 1);
+  assert.equal(captured[0].reasoning?.effort, "max");
 });
 
 test("newly entitled and revoked accounts change eligibility without a restart", async () => {
@@ -335,13 +456,21 @@ test("Astra needs a live account and checks the advertised version and effective
     credentials: { astraCatalog: catalog },
   };
   assert.match(validateAstraRequest({ ...request, credentials: {} }, false, null) ?? "", /catalog/);
-  for (const version of ["banana", "0.177", "0.176.9"]) {
+  for (const version of [
+    "banana",
+    "0.177",
+    "0.176.9",
+    "0.176.9-alpha.2",
+    "0.177.0-",
+    "0.180.0-.",
+    "0.180.0-alpha..5",
+  ]) {
     assert.ok(
       validateAstraRequest({ ...request, clientHeaders: { Version: version } }, false, null),
       version
     );
   }
-  for (const version of ["0.177.0", "0.177.3"]) {
+  for (const version of ["0.177.0", "0.177.3", "0.177.0-alpha.1", "0.180.0-alpha.5.1"]) {
     assert.equal(
       validateAstraRequest({ ...request, clientHeaders: { Version: version } }, false, null),
       null
@@ -379,6 +508,152 @@ test("inventory excludes unsynced accounts and rechecks withdrawal after preflig
   await sync(first.id, legacy);
   await refreshAstraCatalog(credentials, first.id);
   assert.equal(credentials.astraCatalog?.status, "missing-model");
+});
+
+test("a prerelease Codex client keeps Astra accounts in the inventory", async () => {
+  await sync(first.id, row);
+  for (const [version, listed] of [
+    ["0.180.0", true],
+    ["0.180.0-alpha.5.1", true],
+    ["0.176.9-alpha.5.1", false],
+  ] as const) {
+    const inventory = await loadAdvertisedModelsForConnections([first], id, [first], version);
+    assert.equal(inventory.get(first.id)?.has(id) ?? false, listed, version);
+  }
+  await sync(first.id, legacy);
+});
+
+test("a prerelease Codex client reaches Astra and keeps its full version upstream", async (t) => {
+  await sync(first.id, row);
+  const { POST } = await import("../../src/app/api/v1/responses/route.ts");
+  const sent: Array<string | null> = [];
+  t.mock.method(globalThis, "fetch", async (_url: unknown, init: RequestInit) => {
+    sent.push(new Headers(init?.headers).get("version"));
+    const response = { id: "resp_fixture", object: "response", status: "completed", output: [] };
+    return new Response(
+      `data: ${JSON.stringify({ type: "response.output_text.delta", delta: "5", output_index: 0, content_index: 0 })}\n\ndata: ${JSON.stringify({ type: "response.completed", response })}\n\n`,
+      { headers: { "Content-Type": "text/event-stream" } }
+    );
+  });
+  const send = async (version: string) => {
+    const response = await POST(
+      new Request("http://localhost/api/v1/responses", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", version },
+        body: JSON.stringify({ model: "cx/" + id, input: "2+3", stream: true }),
+      })
+    );
+    return { status: response.status, body: await response.text() };
+  };
+  const prerelease = await send("0.180.0-alpha.5.1");
+  assert.equal(prerelease.status, 200, prerelease.body);
+  assert.deepEqual(sent, ["0.180.0-alpha.5.1"]);
+  // A refused version is named in the error. The account is fine, so it is not a credential error.
+  for (const [version, reason] of [
+    ["0.176.9-alpha.5.1", "requires Codex client 0.177.0 or newer"],
+    ["0.180.0-alpha..1", "requires a valid Codex client version"],
+  ]) {
+    const refused = await send(version);
+    assert.equal(refused.status, 400, refused.body);
+    const { error } = JSON.parse(refused.body);
+    assert.equal(error.code, "client_version_unsupported");
+    assert.ok(error.message.includes(reason), error.message);
+    assert.ok(error.message.includes(version), error.message);
+    assert.doesNotMatch(error.message, /credentials/i);
+  }
+  assert.equal(sent.length, 1);
+  // A cooling account must not hide the refusal: after the wait, the version is still refused.
+  const cooling = await account("cooling");
+  const cool = (row: Record<string, unknown>) =>
+    sync(cooling.id, row).then(() =>
+      updateProviderConnection(cooling.id, {
+        rateLimitedUntil: new Date(Date.now() + 600_000).toISOString(),
+      })
+    );
+  await cool(row);
+  const mixed = await send("0.176.9-alpha.5.1");
+  assert.equal(mixed.status, 400, mixed.body);
+  assert.match(mixed.body, /requires Codex client 0\.177\.0 or newer/);
+  // An account that accepts this version keeps its retry hint.
+  await cool({ ...row, minimal_client_version: "0.176.0" });
+  const wait = await send("0.176.9-alpha.5.1");
+  assert.equal(wait.status, 503, wait.body);
+  assert.ok(JSON.parse(wait.body).error.retry_after > 0, wait.body);
+  assert.equal(sent.length, 1);
+  await updateProviderConnection(cooling.id, { isActive: false });
+  // Without an account that offers the model, a newer client would not help.
+  await sync(first.id, legacy);
+  const missing = await send("0.176.9-alpha.5.1");
+  assert.equal(missing.status, 401, missing.body);
+  assert.match(missing.body, /No active credentials/);
+});
+
+test("a refused client version is reported only when a newer client would help", async () => {
+  const { astraClientVersionRefusal } = await import("../../src/sse/services/astraInventory.ts");
+  const refusalFor = (pool: Array<typeof first>, model: string, version?: string) =>
+    astraClientVersionRefusal(pool, pool, model, version);
+  const { handleNoCredentials } = await import("../../src/sse/handlers/chatHelpers.ts");
+  const { isRequestScopedUpstreamFailure } =
+    await import("../../open-sse/services/combo/comboPredicates.ts");
+  const old = "0.176.9-alpha.5.1";
+  await sync(first.id, { ...row, supported_reasoning_levels: [{ effort: "low" }] });
+  const refusal = await refusalFor([first], id, old);
+  assert.ok(refusal?.includes("0.177.0 or newer"), String(refusal));
+  assert.equal(await refusalFor([first], id + "-low", old), refusal);
+  assert.equal(await refusalFor([first], id + "-max", old), null);
+  assert.equal(await refusalFor([first], id, "0.177.0-alpha.1"), null);
+  assert.equal(await refusalFor([first], id), null);
+  assert.equal(await refusalFor([first], legacy.slug, old), null);
+  await sync(first.id, { ...row, available_in_plans: ["pro"] });
+  assert.equal(await refusalFor([first], id, old), null);
+  await sync(first.id, { ...row, supported_in_api: false });
+  for (const version of [old, "0.180.0-alpha..1"])
+    assert.equal(await refusalFor([first], id, version), null, version);
+
+  // The pool lists the literal ID, so the base model of another account cannot serve it.
+  const base = await account("base only");
+  const literal = { ...row, slug: id + "-high", minimal_client_version: "0.180.0" };
+  await sync(first.id, literal);
+  await sync(base.id, row);
+  assert.match(
+    String(await refusalFor([first, base], id + "-high", "0.177.3")),
+    /Codex client 0\.180\.0 or newer/
+  );
+  assert.equal(await refusalFor([base], id + "-high", "0.177.3"), null);
+  await sync(base.id, legacy);
+  await sync(first.id, legacy);
+
+  // A combo moves on to its next target, and other clients keep the account.
+  const selection = { modelUnavailable: true, clientVersionRefusal: refusal };
+  const leg = handleNoCredentials(selection, null, "codex", id, null, null, [], true);
+  assert.equal(leg.status, 404);
+  const { error } = await leg.json();
+  assert.equal(error.message, refusal);
+  const { code, type } = error;
+  assert.equal(isRequestScopedUpstreamFailure({ code, type, status: 404 }), true);
+  // The code alone proves nothing: a provider can send it for an account that it refuses.
+  assert.equal(isRequestScopedUpstreamFailure({ code, type: "server_error", status: 403 }), false);
+});
+
+test("discovery keeps a model active for a prerelease client that meets its minimum", () => {
+  const other = { ...legacy, minimal_client_version: "0.177.0" };
+  const reconcile = (version: string) =>
+    discovery.reconcileCodexDiscoveryCatalog(normalize(row, other), fallback, "safe", version);
+  const current = reconcile("0.180.0-alpha.5.1");
+  assert.deepEqual(current.candidateModels, []);
+  for (const slug of [id, legacy.slug])
+    assert.ok(
+      current.activeModels.some((model) => model.id === slug),
+      slug
+    );
+  for (const [version, reason] of [
+    ["0.176.9-alpha.5.1", "requires-newer-client"],
+    ["0.180.0-alpha..1", "invalid-minimal-client-version"],
+  ])
+    assert.deepEqual(
+      reconcile(version).candidateModels.map((model) => model.compatibilityReason),
+      [reason, reason]
+    );
 });
 
 test("an account offering max is eligible even when the first account lacks it", async () => {
@@ -581,6 +856,9 @@ test("Astra requires a fresh account, matching plan and compatible connector eve
     "plan-restricted"
   );
   assert.equal(astraAvailability(offer, current, "0.176.1"), "requires-newer-client");
+  assert.equal(astraAvailability(offer, current, "0.176.1-alpha.2"), "requires-newer-client");
+  assert.equal(astraAvailability(offer, current, "0.180.0-alpha.5.1"), "available");
+  assert.equal(astraAvailability(offer, current, "banana"), "invalid-client-version");
   for (const connection of [
     { ...current, isActive: false },
     { ...current, testStatus: "expired" },

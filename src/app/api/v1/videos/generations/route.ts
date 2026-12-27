@@ -5,10 +5,8 @@ import { runWithCallLogApiKeyContext } from "@/lib/usage/callLogApiKeyContext";
 import { createRequestMediaSink } from "@/app/api/v1/_helpers/mediaSink";
 import { resolveVideoCredentialProvider } from "@omniroute/open-sse/handlers/videoGeneration/googleFlow.ts";
 import { withInjectionGuard } from "@/middleware/promptInjectionGuard";
-import {
-  getProviderCredentialsWithQuotaPreflight,
-  clearRecoveredProviderState,
-} from "@/sse/services/auth";
+import { getProviderCredentialsWithQuotaPreflight } from "@/sse/services/auth";
+import { clearErrorAfterMediaSuccess } from "@omniroute/open-sse/services/mediaRecovery.ts";
 import { getVideoProvider } from "@omniroute/open-sse/config/videoRegistry.ts";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
@@ -221,7 +219,7 @@ async function postHandler(request, context) {
     return failedMediaGenerationResponse(result, "Video generation provider error");
   }
 
-  await clearRecoveredProviderState(credentials);
+  await clearErrorAfterMediaSuccess(credentials, "VIDEO", log);
   return successfulMediaGenerationResponse({
     result: { data: result.data },
     billingMode: "video",

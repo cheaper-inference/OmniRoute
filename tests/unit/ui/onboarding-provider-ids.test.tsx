@@ -27,7 +27,7 @@ const { isManagedProviderConnectionId } = await import("../../../src/lib/provide
 
 let container: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
-let posted: Array<{ provider: string; url: string }>;
+let posted: Array<{ provider: string; providerSpecificData?: unknown }>;
 
 function jsonResponse(body: unknown): Response {
   return { ok: true, status: 200, json: async () => body } as Response;
@@ -87,7 +87,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("posts a provider id that the create route accepts, with its default URL, for every card", async () => {
+it("posts a provider id that the create route accepts, at its default address, for every card", async () => {
   await act(async () => {
     root.render(<OnboardingWizard />);
   });
@@ -119,5 +119,5 @@ it("posts a provider id that the create route accepts, with its default URL, for
   expect(posted).toHaveLength(count);
   expect(new Set(posted.map((body) => body.provider)).size).toBe(count);
   expect(posted.filter((body) => !isManagedProviderConnectionId(body.provider))).toEqual([]);
-  expect(posted.filter((body) => !body.url.startsWith("https://"))).toEqual([]);
+  expect(posted.filter((body) => body.providerSpecificData !== undefined)).toEqual([]);
 });

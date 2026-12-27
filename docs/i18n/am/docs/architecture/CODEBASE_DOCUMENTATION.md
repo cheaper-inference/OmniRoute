@@ -316,7 +316,7 @@ Route → CORS preflight → Zod body validation → optional auth
 
 የጎራ ሞጁሎች (እያንዳንዱ አንድ ወይም ብዙ ሠንጠረዦች አሉት) `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts` `compressionCombos.ts` `proxies.ts` `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts` `webhooks.ts` `files.ts`, `creditBalance.ts` `upstreamProxy.ts` `databaseSettings.ts` `syncTokens.ts` `detailedLogs.ts` `stats.ts` `domainState.ts` `secrets.ts` `encryption.ts` `readCache.ts` `evals.ts` `models.ts` `migrationRunner.ts` `tierConfig.ts` `modelComboMappings.ts` `sessionAccountAffinity.ts` `oneproxy.ts` `reasoningCache.ts` `prompts.ts` `registeredKeys.ts` `providers.ts` `settings.ts` `providerLimits.ts` `stateReset.ts` `jsonMigration.ts` `versionManager.ts` `quotaSnapshots.ts` `healthCheck.ts`
 
-`migrations/` 168 ስሪት የሆኑ `.sql` ፋይሎችን (idempotent, transactional) ይይዛል እና በ `migrationRunner.ts` ቡት ላይ ይፈጸማል.
+`migrations/` 281 ስሪት የሆኑ `.sql` ፋይሎችን (idempotent, transactional) ይይዛል እና በ `migrationRunner.ts` ቡት ላይ ይፈጸማል.
 
 በፍልሰቶቹ ላይ የተፈጠሩ ሰንጠረዦች (በአጠቃላይ 123)፦
 

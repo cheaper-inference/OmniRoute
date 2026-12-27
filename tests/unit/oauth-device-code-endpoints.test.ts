@@ -28,3 +28,13 @@ test("codebuddy-intl device-code re-uses the shared query-param platform flow", 
   const intl = read("src/lib/oauth/providers/codebuddy-intl.ts");
   assert.match(intl, /codebuddyDeviceAuth/, "re-uses shared requestDeviceCode implementation");
 });
+
+test("the OAuth registry maps each region to its named device-code provider", async () => {
+  const { PROVIDERS } = await import("../../src/lib/oauth/providers/index.ts");
+  const { codebuddyCn } = await import("../../src/lib/oauth/providers/codebuddy-cn.ts");
+  const { codebuddyIntl } = await import("../../src/lib/oauth/providers/codebuddy-intl.ts");
+
+  assert.equal(PROVIDERS["codebuddy-cn"], codebuddyCn);
+  assert.equal(PROVIDERS["codebuddy-intl"], codebuddyIntl);
+  assert.notEqual(codebuddyCn.config, codebuddyIntl.config);
+});
