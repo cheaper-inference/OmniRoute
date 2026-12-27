@@ -85,6 +85,30 @@ test("estimateBatchCost: max_tokens capped at 1024", () => {
   assert.equal(result.estimatedOutputTokens, 1024, "output tokens should be capped at 1024");
 });
 
+test("estimateBatchCost: reads the output limit under the name each endpoint uses", () => {
+  for (const [endpoint, field] of [
+    ["/v1/chat/completions", "max_completion_tokens"],
+    ["/v1/responses", "max_output_tokens"],
+  ] as const) {
+    const body = { model: "gpt-4o", [field]: 800 };
+    const jsonl = makeJsonl([
+      JSON.stringify({ custom_id: "r1", method: "POST", url: endpoint, body }),
+    ]);
+    const result = estimateBatchCost({ jsonl, model: "gpt-4o", endpoint });
+    assert.equal(result.estimatedOutputTokens, 800, field);
+  }
+});
+
+test("estimateBatchCost: embeddings have no output tokens", () => {
+  const endpoint = "/v1/embeddings";
+  const body = { model: "text-embedding-3-small", input: "hello" };
+  const jsonl = makeJsonl([
+    JSON.stringify({ custom_id: "r1", method: "POST", url: endpoint, body }),
+  ]);
+  const result = estimateBatchCost({ jsonl, model: "text-embedding-3-small", endpoint });
+  assert.equal(result.estimatedOutputTokens, 0);
+});
+
 test("estimateBatchCost: missing max_tokens → defaults to 256", () => {
   const jsonl = makeJsonl([makeLine("req-1", "gpt-4o", undefined)]);
   const result = estimateBatchCost({ jsonl, model: "gpt-4o", endpoint: ENDPOINT });

@@ -1,0 +1,1 @@
+- **fix(dashboard):** the batch cost estimate reads `max_completion_tokens` and `max_output_tokens`, not only `max_tokens`, and no longer counts output tokens for embeddings.
