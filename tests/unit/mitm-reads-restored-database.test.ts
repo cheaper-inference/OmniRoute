@@ -337,6 +337,16 @@ test("a restored database from before the Agent Bridge has no mapping on that sc
   assert.equal(reader.target("gpt-x", "codex"), "openai/copy");
 });
 
+test("a failed read does not give Claude Code the Kiro model when it has its own", (t) => {
+  const db = memoryDatabase(t);
+  saveOnScreen(db, "kiro", "claude-x", "openai/kiro");
+  saveOnScreen(db, "claude-code", "claude-x", "openai/claude-code");
+  const reader = databaseReader(db);
+  assert.equal(reader.target("claude-x", "kiro"), "openai/kiro");
+  reader.readable = false;
+  assert.equal(reader.target("claude-x", "claude-code"), "openai/claude-code");
+});
+
 test("a table that cannot be read does not hide the other one", (t) => {
   const db = memoryDatabase(t);
   saveOnScreen(db, "codex", "gpt-x", "openai/screen");

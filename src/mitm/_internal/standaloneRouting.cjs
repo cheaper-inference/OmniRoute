@@ -113,6 +113,9 @@ function resolveMappedOverride(model, agentId, deps) {
 
   const config = getAgentRouteConfig(agentId);
   const rows = readAgentRows(config.aliasKey, deps);
+  // Claude Code uses the Kiro mappings when it has none. Remember its own ones too, so that a failed
+  // read before its first chat is not taken for a card without mappings.
+  if (agentId === "kiro") readAgentRows("claude-code", deps);
   const saved = new Map(rows.saved.map((row) => [row.source_model, row.target_model]));
   const copy = new Map(Object.entries(parseAliasMappings(rows.copy, config, deps)));
   // The Kiro card used to be the only one that worked for Claude Code. It still applies while the
