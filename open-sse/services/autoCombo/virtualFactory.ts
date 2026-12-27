@@ -166,6 +166,8 @@ export type VirtualAutoCombo = AutoComboConfig & {
   traceInvocationId?: string;
   /** Set only when nobody serves the route. Takes the only accounts the API key can use, if any. */
   explainEmpty?: (keyAccounts?: readonly string[] | null) => EmptyPoolReason;
+  /** Set for a request with images when a model of the route reads them: only those may serve it. */
+  nativeVisionOnly?: boolean;
   models: Array<{
     id: string;
     kind: "model";
