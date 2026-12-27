@@ -34,6 +34,8 @@ const NAMESPACE = {
 };
 // A tool of its own whose name is how a call may spell the `exec` of the namespace.
 const DOTTED_FLAT = { type: "function", name: "ns.exec", parameters };
+const DEFAULT_NAMESPACE = { ...NAMESPACE, name: "functions" };
+const QUALIFIED_FLAT = { type: "function", name: "functions__exec", parameters };
 const TOOL_SEARCH = { type: "tool_search", execution: "client" };
 const FORCED_FLAT = { type: "function", name: "exec" };
 const FORCED_CHILD = { type: "function", name: "exec", namespace: "ns" };
@@ -57,7 +59,7 @@ const MARKUP: Record<string, (name: string) => string> = {
  * @param toolChoice - The client's tool_choice.
  * @param markup - The text the model writes.
  * @param input - The client's input; a history of calls can name tools that are not offered.
- * @returns The tool of the emitted call as `namespace.name` or `name`, "tool_search_call" for a
+ * @returns The tool of the emitted call as `namespace/name` or `name`, "tool_search_call" for a
  *   native tool search, or "text" when the client got the call as text instead.
  */
 async function publish(
@@ -110,7 +112,7 @@ async function publish(
     .filter((e) => e.type === "response.output_item.done")
     .filter((e) => ["function_call", "tool_search_call"].includes(e.item.type))
     .map(({ item }) =>
-      item.namespace ? `${item.namespace}.${item.name}` : item.name || item.type
+      item.namespace ? `${item.namespace}/${item.name}` : item.name || item.type
     );
   assert.ok(calls.length <= 1, "at most one call");
   if (calls.length === 1) {
@@ -129,7 +131,7 @@ for (const [label, tools, toolChoice, expected] of [
     "without a choice",
     [FLAT, NAMESPACE],
     undefined,
-    { exec: "exec", ns__exec: "ns.exec", "ns.exec": "ns.exec" },
+    { exec: "exec", ns__exec: "ns/exec", "ns.exec": "ns/exec" },
   ],
   [
     "when the flat tool is forced",
@@ -141,7 +143,7 @@ for (const [label, tools, toolChoice, expected] of [
     "when the namespaced tool is forced",
     [FLAT, NAMESPACE],
     FORCED_CHILD,
-    { exec: "text", ns__exec: "ns.exec", "ns.exec": "ns.exec" },
+    { exec: "text", ns__exec: "ns/exec", "ns.exec": "ns/exec" },
   ],
   [
     "when only the flat tool is allowed",
@@ -153,7 +155,7 @@ for (const [label, tools, toolChoice, expected] of [
     "when only the namespaced tool is allowed",
     [FLAT, NAMESPACE],
     allow(FORCED_CHILD),
-    { ns__exec: "ns.exec", "ns.exec": "ns.exec" },
+    { ns__exec: "ns/exec", "ns.exec": "ns/exec" },
   ],
   [
     // The request forces no tool it offers, so no call runs, however the model spells it.
@@ -166,19 +168,44 @@ for (const [label, tools, toolChoice, expected] of [
     "when the namespaced tool is forced next to a flat tool with its dotted name",
     [DOTTED_FLAT, NAMESPACE],
     FORCED_CHILD,
-    { ns__exec: "ns.exec", "ns.exec": "text" },
+    { ns__exec: "ns/exec", "ns.exec": "text" },
   ],
   [
     "when only the namespaced tool is allowed next to a flat tool with its dotted name",
     [DOTTED_FLAT, NAMESPACE],
     allow(FORCED_CHILD),
-    { ns__exec: "ns.exec" },
+    { ns__exec: "ns/exec" },
   ],
   [
     "when the flat tool with the dotted name of a namespaced tool is forced",
     [DOTTED_FLAT, NAMESPACE],
     { type: "function", name: "ns.exec" },
     { ns__exec: "text", "ns.exec": "ns.exec" },
+  ],
+  [
+    // The default namespace keeps the bare name, so the qualified one is another tool.
+    "when a tool of the default namespace is forced next to a flat tool with its qualified name",
+    [QUALIFIED_FLAT, DEFAULT_NAMESPACE],
+    { ...FORCED_CHILD, namespace: "functions" },
+    { exec: "functions/exec", "functions.exec": "functions/exec", functions__exec: "text" },
+  ],
+  [
+    "when the flat tool with the qualified name of a default namespace tool is forced",
+    [QUALIFIED_FLAT, DEFAULT_NAMESPACE],
+    { type: "function", name: "functions__exec" },
+    { exec: "text", "functions.exec": "text", functions__exec: "functions__exec" },
+  ],
+  [
+    "when both that flat tool and the default namespace tool are allowed",
+    [QUALIFIED_FLAT, DEFAULT_NAMESPACE],
+    {
+      ...allow({ ...FORCED_CHILD, namespace: "functions" }),
+      tools: [
+        { ...FORCED_CHILD, namespace: "functions" },
+        { type: "function", name: "functions__exec" },
+      ],
+    },
+    { exec: "functions/exec", functions__exec: "functions__exec" },
   ],
   [
     // The request translator forces the flat tool upstream when the namespace does not offer it.
@@ -197,7 +224,7 @@ for (const [label, tools, toolChoice, expected] of [
     "when the request has no flat tool of that name",
     [NAMESPACE],
     FORCED_CHILD,
-    { exec: "ns.exec", ns__exec: "ns.exec", "ns.exec": "ns.exec" },
+    { exec: "ns/exec", ns__exec: "ns/exec", "ns.exec": "ns/exec" },
   ],
   [
     "when the request offers the native tool search",
@@ -238,14 +265,14 @@ for (const [form, markup] of Object.entries(MARKUP)) {
       }
     }
     // The same history does not hold back a tool that the request offers again.
-    assert.equal(await publish([NAMESPACE], undefined, markup("ns.exec"), HISTORY), "ns.exec");
+    assert.equal(await publish([NAMESPACE], undefined, markup("ns.exec"), HISTORY), "ns/exec");
   });
 }
 
 // The translation makes the names of these tools, so the client's tools[] does not have them.
 for (const [name, tool, published] of [
   ["tool_search", TOOL_SEARCH, "tool_search_call"],
-  ["shell", { type: "local_shell" }, "functions.shell"],
+  ["shell", { type: "local_shell" }, "functions/shell"],
 ] as const) {
   const history = [
     { role: "user", content: "hi" },

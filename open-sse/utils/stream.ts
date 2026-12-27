@@ -1207,7 +1207,7 @@ export function createSSEStream(options: StreamOptions = {}) {
             responsesToolAliasMap,
             requestToolIdentityMap
           ),
-          ...collectRequestToolNames(clientToolChoice, body),
+          ...collectRequestToolNames(clientToolChoice, body, requestToolIdentityMap),
           clientTools,
           customToolNames,
           toolSearchToolNames: resolveStreamToolSearchToolNames(body, options.toolSearchToolNames),
