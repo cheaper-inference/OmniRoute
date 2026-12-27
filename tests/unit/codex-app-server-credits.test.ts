@@ -499,7 +499,8 @@ test("matching quota refreshes can update windows without confirming an omitted 
   assert.equal((await cachedQuota(connection.id)).resetCreditRedemptionPending, undefined);
 });
 
-test("a fresh observation for a different account clears only its connection's pending balance", async () => {
+test("a fresh observation for a different account clears only its connection's pending balance", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
   const connection = await newConnection();
   let current = snapshot("old-account", 2);
   let readFails = false;
@@ -515,6 +516,8 @@ test("a fresh observation for a different account clears only its connection's p
   assert.equal((await redeem(connection.id, credits[0].selectionToken)).status, 200);
   assert.equal((await cachedQuota(connection.id)).resetCreditRedemptionPending, true);
 
+  // An observation from the same millisecond as the pending one is not newer, so it is dropped.
+  t.mock.timers.tick(100);
   readFails = false;
   current = snapshot("new-account", 3);
   assert.equal((await fetchUsage(connection.id)).bankedResetCredits, 3);
