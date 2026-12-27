@@ -51,6 +51,24 @@ test("an environment proxy without a scheme is read as an http proxy", () => {
   }
 });
 
+test("NO_PROXY matches IPv6 hosts with and without brackets", () => {
+  process.env.HTTP_PROXY = "http://proxy.example.test:3128";
+  for (const [noProxy, target, bypassed] of [
+    ["::1", "http://[::1]:11434/api/tags", true],
+    ["[::1]", "http://[::1]:11434/api/tags", true],
+    ["[::1]:11434", "http://[::1]:11434/api/tags", true],
+    ["localhost,127.0.0.1,::1", "http://[::1]:8080/", true],
+    ["2001:db8::1", "http://[2001:db8::1]/", true],
+    ["[::1]:11434", "http://[::1]:8080/", false],
+    ["::1", "http://[2001:db8::1]/", false],
+    ["::1", "http://upstream.example.test/", false],
+  ] as const) {
+    process.env.NO_PROXY = noProxy;
+    const expected = bypassed ? null : "http://proxy.example.test:3128";
+    assert.equal(resolveEnvProxyUrl(target), expected, `${noProxy} for ${target}`);
+  }
+});
+
 test("a proxy value with a scheme stays as written", () => {
   for (const value of ["https://proxy.example.test:3128", "socks5://127.0.0.1:1080"]) {
     process.env.HTTPS_PROXY = value;
