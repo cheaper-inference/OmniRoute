@@ -45,30 +45,32 @@ function collectHistoricalIdentities(
  * Current namespace declarations win. Empty namespace entries explicitly retain
  * a flat/ambiguous wire name and suppress response-side guessing; this ledger is
  * transient metadata, never a tool declaration or cross-request cache.
+ *
+ * @param offered - The translated tools. They also have the names that the translation makes, such
+ *   as `tool_search` and `shell`, so a name in them is not from history alone.
  */
 export function mergeHistoricalToolIdentities(
   current: Map<string, ToolIdentity>,
   input: unknown[],
-  tools: unknown[]
+  tools: unknown[],
+  offered: unknown
 ): void {
   const historical = collectHistoricalIdentities(input, collectFlatToolNames(tools));
   if (historical.size === 0) return;
 
   const currentNamespaceNames = new Set(current.keys());
+  const offeredNames = collectFlatToolNames(Array.isArray(offered) ? offered : []);
   const added = new Set<string>();
   for (const [wireName, identity] of historical) {
     if (current.has(wireName)) continue;
     current.set(wireName, identity);
-    added.add(wireName);
+    if (!offeredNames.has(wireName)) added.add(wireName);
   }
   historicalNames.set(current, added);
   for (const value of tools) {
     const tool = toRecord(value);
     if (!tool.function && tool.type !== "function" && tool.type !== "custom") continue;
     const name = toString(toRecord(tool.function).name) || toString(tool.name);
-    if (name && !currentNamespaceNames.has(name)) {
-      current.set(name, { namespace: "", name });
-      added.delete(name);
-    }
+    if (name && !currentNamespaceNames.has(name)) current.set(name, { namespace: "", name });
   }
 }

@@ -892,7 +892,7 @@ test("without a readable tool list only the current names of the ledger may run 
   // A provider-shaped body can hide the declared names, so the ledger is all that is left.
   const requestToolIdentityMap = new Map([["ns__run", { namespace: "ns", name: "run" }]]);
   const input = [{ type: "function_call", call_id: "c1", name: "exec", namespace: "ns" }];
-  mergeHistoricalToolIdentities(requestToolIdentityMap, input, []);
+  mergeHistoricalToolIdentities(requestToolIdentityMap, input, [], []);
   assert.deepEqual([...requestToolIdentityMap.keys()], ["ns__run", "ns__exec"]);
 
   const request = { declaredToolNames: null, requestToolIdentityMap };

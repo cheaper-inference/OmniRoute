@@ -32,6 +32,8 @@ const NAMESPACE = {
   name: "ns",
   tools: [{ type: "function", name: "exec", parameters }],
 };
+// A tool of its own whose name is how a call may spell the `exec` of the namespace.
+const DOTTED_FLAT = { type: "function", name: "ns.exec", parameters };
 const TOOL_SEARCH = { type: "tool_search", execution: "client" };
 const FORCED_FLAT = { type: "function", name: "exec" };
 const FORCED_CHILD = { type: "function", name: "exec", namespace: "ns" };
@@ -161,6 +163,24 @@ for (const [label, tools, toolChoice, expected] of [
     { exec: "text", ns__run: "text", "ns.exec": "text" },
   ],
   [
+    "when the namespaced tool is forced next to a flat tool with its dotted name",
+    [DOTTED_FLAT, NAMESPACE],
+    FORCED_CHILD,
+    { ns__exec: "ns.exec", "ns.exec": "text" },
+  ],
+  [
+    "when only the namespaced tool is allowed next to a flat tool with its dotted name",
+    [DOTTED_FLAT, NAMESPACE],
+    allow(FORCED_CHILD),
+    { ns__exec: "ns.exec" },
+  ],
+  [
+    "when the flat tool with the dotted name of a namespaced tool is forced",
+    [DOTTED_FLAT, NAMESPACE],
+    { type: "function", name: "ns.exec" },
+    { ns__exec: "text", "ns.exec": "ns.exec" },
+  ],
+  [
     // The request translator forces the flat tool upstream when the namespace does not offer it.
     "when the namespace does not offer the forced tool",
     [FLAT, OTHER_CHILD],
@@ -220,4 +240,29 @@ for (const [form, markup] of Object.entries(MARKUP)) {
     // The same history does not hold back a tool that the request offers again.
     assert.equal(await publish([NAMESPACE], undefined, markup("ns.exec"), HISTORY), "ns.exec");
   });
+}
+
+// The translation makes the names of these tools, so the client's tools[] does not have them.
+for (const [name, tool, published] of [
+  ["tool_search", TOOL_SEARCH, "tool_search_call"],
+  ["shell", { type: "local_shell" }, "functions.shell"],
+] as const) {
+  const history = [
+    { role: "user", content: "hi" },
+    { type: "function_call", call_id: "c1", name, namespace: "functions", arguments: "{}" },
+    { type: "function_call_output", call_id: "c1", output: "ok" },
+  ];
+  for (const [form, markup] of Object.entries(MARKUP)) {
+    test(`history does not hold back a textual ${form} call to ${tool.type} (#23845)`, async () => {
+      for (const tools of [[tool], [FLAT, tool]]) {
+        const label = JSON.stringify(tools);
+        assert.equal(await publish(tools, undefined, markup(name), history), published, label);
+      }
+      // Without the tool in the request, the same history does not offer it.
+      for (const tools of [undefined, [], [FLAT]]) {
+        const label = JSON.stringify(tools);
+        assert.equal(await publish(tools, undefined, markup(name), history), "text", label);
+      }
+    });
+  }
 }

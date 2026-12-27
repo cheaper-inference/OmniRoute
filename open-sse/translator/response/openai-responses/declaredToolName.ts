@@ -58,9 +58,10 @@ function toolEntryName(record: JsonRecord): unknown {
 }
 
 /**
- * Add the tool a choice names; a Responses `{name, namespace}` becomes `namespace.name`. When the
- * request offers only a flat tool of that name, it is the one the request translator forces (see
- * resolveNamespacedToolChoiceName), so it is the one the choice permits.
+ * Add the tool a choice names. A Responses `{name, namespace}` becomes the wire name that the
+ * request translator forces (see resolveNamespacedToolChoiceName): that of the namespaced tool, or
+ * the bare name when the request offers only a flat tool of that name. It becomes `namespace.name`
+ * only when the request offers neither, because a flat tool can have that name too.
  */
 function addChosenName(names: Set<string>, record: JsonRecord, offered: Set<string>): void {
   const { namespace } = record;
@@ -70,9 +71,9 @@ function addChosenName(names: Set<string>, record: JsonRecord, offered: Set<stri
     return;
   }
   const leaf = name.trim();
-  const isOnlyFlat =
-    offered.has(leaf) && !offered.has(flattenNamespaceToolName(namespace, leaf, offered));
-  addName(names, isOnlyFlat ? leaf : `${namespace}.${leaf}`);
+  const wireName = flattenNamespaceToolName(namespace, leaf, offered);
+  const forced = [wireName, leaf].find((candidate) => offered.has(candidate));
+  addName(names, forced ?? `${namespace}.${leaf}`);
 }
 
 /** A forced choice's single name; null when the choice carries no usable name. */
