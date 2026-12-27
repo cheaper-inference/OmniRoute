@@ -61,6 +61,34 @@ test("an empty task route keeps the requested model", async () => {
   assert.deepEqual(models, ["gpt-4o-mini"]);
 });
 
+test("an alias of an empty route, as the task route, keeps the requested model", async () => {
+  await h.settingsDb.updateSettings({ modelAliases: { "my-opus": "auto/claude-opus" } });
+  const { status, text, models } = await askForCode("my-opus");
+  assert.equal(status, 200, text);
+  assert.deepEqual(models, ["gpt-4o-mini"]);
+});
+
+test("an alias of a route that can serve, as the task route, still wins", async () => {
+  await h.settingsDb.updateSettings({ modelAliases: { "my-coding": "auto/coding" } });
+  const { status, text, autoRoute } = await askForCode("my-coding");
+  assert.equal(status, 200, text);
+  assert.match(String(autoRoute), /^auto\//);
+});
+
+test("with auto routing switched off, an alias as the task route still wins if it can serve", async () => {
+  await h.settingsDb.updateSettings({
+    autoRoutingEnabled: false,
+    modelAliases: { "my-coding": "auto/coding", "my-opus": "auto/claude-opus" },
+  });
+  const served = await askForCode("my-coding");
+  assert.equal(served.status, 200, served.text);
+  assert.equal(served.autoRoute, "my-coding");
+
+  const empty = await askForCode("my-opus");
+  assert.equal(empty.status, 200, empty.text);
+  assert.deepEqual(empty.models, ["gpt-4o-mini"]);
+});
+
 test("the check does not renew a plan the key cannot use", async () => {
   await createProviderConnection({
     provider: "claude",

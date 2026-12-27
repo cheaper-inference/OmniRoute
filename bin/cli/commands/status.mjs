@@ -34,7 +34,7 @@ export function registerStatus(program) {
   program
     .command("status")
     .description("Show OmniRoute status dashboard")
-    .option("-v, --verbose", "Show additional details")
+    .option("--verbose", "Show additional details")
     .action(async (opts, cmd) => {
       const globalOpts = cmd.optsWithGlobals();
       const exitCode = await runStatusCommand({ ...opts, output: globalOpts.output });

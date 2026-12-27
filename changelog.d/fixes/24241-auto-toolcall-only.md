@@ -1,0 +1,1 @@
+- **fix(combo):** Automatic chat routing no longer selects known OpenRouter ScaleDown tool-call-only models, including when expanding an empty candidate pool; direct model requests remain available and operator settings retain their fail-closed behavior ([#24241](https://github.com/cheaper-inference/OmniRoute/pull/24241)) — thanks @fabioKoruja00

@@ -3927,7 +3927,7 @@
           },
           "4": {
             "title": "Ikteb il-fornitur",
-            "desc": "Mexxi omniroute setup-tgħaffiġ. Iżid fornitur openai-compat jismu omniroute ma' ~/.config/crush/crush.json u jżomm il-bqija tal-fajl. Imbagħad ibda tgħaffiġ u agħżel mudell OmniRoute."
+            "desc": "Mexxi omniroute setup-crush. Iżid fornitur openai-compat jismu omniroute ma' ~/.config/crush/crush.json u jżomm il-bqija tal-fajl. Imbagħad ibda tgħaffiġ u agħżel mudell OmniRoute."
           }
         },
         "notes": {
@@ -7830,7 +7830,7 @@
       "ant-ling": "Irreġistra u oħloq ċavetta API fil-console tal-API ta’ Ant Ling (https://chat.ant-ling.com/open), imbagħad waħħalha hawn. OmniRoute jidderieġi t-traffiku taċ-chat lejn https://api.ant-ling.com/v1/chat/completions; il-fornitur huwa kompatibbli ma’ OpenAI u joffri wkoll interfaċċa kompatibbli ma’ Anthropic.",
       "api-airforce": "Ikseb iċ-ċavetta API tiegħek minn https://panel.api.airforce — endpoint kompatibbli ma’ OpenAI fuq https://api.airforce/v1",
       "arcee-ai": "Ikseb ċavetta API minn arcee.ai",
-      "ashna": "Oħloq ċavetta API fuq https://app.ashna.ai (Kont → API), imbagħad waħħalha hawn. OmniRoute rotot chat traffiku lejn https://api.ashna.ai/v1/api/chat/completions; l-ospitant jitkellem ukoll Messaġġi Antropiċi u OpenAI Responses, u l-katalgu / mudelli ħajjin (~ 88 ids) huwa skopert minn upstream.",
+      "ashna": "Oħloq ċavetta API fuq https://app.ashna.ai (Kont → API), imbagħad waħħalha hawn. OmniRoute rotot chat traffiku lejn https://api.ashna.ai/v1/api/chat/completions; l-ospitant jitkellem ukoll Messaġġi Antropiċi u OpenAI Responses, u l-katalgu ħaj /models (~ 88 ids) huwa skopert minn upstream.",
       "gapgpt": "Ixtri ċavetta API minn https://gapgpt.app (Storefront Persjan; ċwievet f'minuti), imbagħad waħħalha hawn. OmniRoute rotot chat traffiku lejn https://api.gapgpt.app/v1/chat/completions; il-katalgu live ~ 129-id jiġi skopert minn upstream. — ospitat mill-Iran jista' jintuża mill-Iran fejn l-aċċess dirett OpenAI/Anthropic huwa mblukkat.",
       "hooshyar": "Gateway kompatibbli mal-OpenAI ospitat mill-Iran. Iċ-ċwievet jinħarġu mill-operatur tas-servizz (l-ebda signup pubbliku għal rashom iddokumentat fil-ħin tal-kitba) u t-tokens maħruġa jiskadu, għalhekk iġeddu meta sejħiet jirritornaw 402. OmniRoute rotot traffiku taċ-chat lejn https://wqai.morvism.ir/v1/chat/completions; il-katalgu live 10-id jiġi skopert minn upstream.",
       "azure-ai": "Foundry juża l-interfaċċa OpenAI v1 b’ismijiet ta’ deployments bħala mudelli. OmniRoute jinnormalizza l-URLs tal-għerq tar-riżorsi għall-endpoints taċ-chat v1 u /models.",
@@ -8020,7 +8020,7 @@
       "codex": "Qabbad OpenAI Codex mal-fluss OAuth eżistenti.",
       "qwen": "Qabbad Qwen Code mal-fluss OAuth eżistenti.",
       "github-models": "Oħloq GitHub PAT bl-ambitu 'models: read' fuq github.com/settings/tokens",
-      "mistral-vibe": "Ikkonnettja Mistral Vibe CLI permezz tal-firma tal-browser PKCE, importa ~ lokali tiegħek /. ċavetta vibe/.env, jew paste ċavetta API Vibe.",
+      "mistral-vibe": "Qabbad Mistral Vibe CLI permezz tal-login PKCE fil-browser, importa ċ-ċavetta lokali tiegħek minn ~/.vibe/.env, jew waħħal ċavetta Vibe API.",
       "opencode-server": "Għaddi t-talbiet mis-server lokali tas-CLI opencode, li juża l-kont opencode tiegħek u mudelli b’xejn."
     },
     "passthroughModelsDescription": "{provider} jaċċetta IDs tal-mudelli nattivi għall-fornitur. Importa minn /models jew żid IDs personalizzati għar-routing.",
@@ -10439,7 +10439,7 @@
     "catalogVisibilityHint": "L-IDs tal-mudelli moħbija jibqgħu jistgħu jissejħu bl-istess permessi ta’ aċċess.",
     "exposeCombosOnly": "Elenka biss kombinazzjonijiet f'/v1/models",
     "exposeCombosOnlyDesc": "Il-klijenti li jiskopru l-mudelli awtomatikament jaraw il-kombinazzjonijiet tiegħek (u auto/* sakemm ma jkunux moħbija) minflok il-mudelli mhux ipproċessati tal-fornituri. L-IDs espliċiti provider/model ikomplu jiġu mgħoddija.",
-    "leanCatalog": "Katalogu Lean f'/v1/mudelli",
+    "leanCatalog": "Katalogu Lean f'/v1/models",
     "leanCatalogDesc": "Swiċċ wieħed għal lista nadifa: jaħbi awto/* , no-think/* u sforz-suffiss ids (-low/-medium/-high) u telenka kull mudell darba taħt il-prefiss tal-fornitur kanoniku tiegħu. Il-combos tiegħek stess jibqgħu. Ids moħbija jżommu r-rotot meta jintbagħtu b'mod espliċitu.",
     "catalogProviderInName": "Uri l-fornitur fl-ismijiet tal-mudelli",
     "catalogProviderInNameDesc": "Tispiċċa kull isem tal-mudell f'/v1/models mal-fornitur li jservih, pereżempju \"Claude Haiku 5.5 · OpenRouter\". Jgħin lill-klijenti li juru biss l-isem. Ids u r-rotot ma jinbidlux.",

@@ -265,7 +265,7 @@ API διαδρομές ακολουθούν `Route → CORS → Zod validation �
 | Μονοπάτι              | Σκοπός                                                                                                                           |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                                     |
-| `db/migrations/`      | Αριθμημένες, αδύναμες μεταναστεύσεις `.sql` (236 αρχεία τη στιγμή της σύνταξης, αρίθμηση `check-migration-numbering.mjs` guards) |
+| `db/migrations/`      | Αριθμημένες, αδύναμες μεταναστεύσεις `.sql` (281 αρχεία τη στιγμή της σύνταξης, αρίθμηση `check-migration-numbering.mjs` guards) |
 | `db/migrationRunner/` | Δρομέας μετανάστευσης                                                                                                            |
 | `db/adapters/`        | Προσαρμογείς προγράμματος οδήγησης SQLite (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                      |
 | `db/repositories/`    | Εφαρμογές αποθετηρίου SQLite (combos, προεπιλογές παιδικής χαράς, διαμόρφωση δρομολόγησης)                                       |

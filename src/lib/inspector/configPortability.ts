@@ -96,7 +96,7 @@ export function importConfig(config: AgentBridgeConfig): ImportResult {
 
   for (const [agentId, mappings] of Object.entries(config.agentMappings)) {
     setMappings(agentId, mappings);
-    // The MITM proxy reads the mitmAlias copy, not agent_bridge_mappings (#8656).
+    // The MITM proxy falls back to the mitmAlias copy, so it must follow the table (#8656).
     syncAgentBridgeMappingsToMitmAlias(agentId);
   }
 

@@ -265,7 +265,7 @@ src/
 | ផ្លូវ                   | គោលបំណង                                                                                                        |
 | --------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                  |
-| `db/migrations/`      | ការធ្វើចំណាកស្រុក `.sql` ដែលមានលេខរៀង និងគ្មានសក្តានុពល (236 ឯកសារនៅពេលសរសេរ; `check-migration-numbering.mjs` ឆ្មាំលេខ) |
+| `db/migrations/`      | ការធ្វើចំណាកស្រុក `.sql` ដែលមានលេខរៀង និងគ្មានសក្តានុពល (281 ឯកសារនៅពេលសរសេរ; `check-migration-numbering.mjs` ឆ្មាំលេខ) |
 | `db/migrationRunner/` | អ្នករត់ចំណាកស្រុក                                                                                                  |
 | `db/adapters/`        | អាដាប់ទ័រកម្មវិធីបញ្ជាSQLite (better-sqlite3, node: sqlite, bun: sqlite, sql.js)                                    |
 | `db/repositories/`    | ការអនុវត្តឃ្លាំង SQLite (បន្សំ, ការកំណត់ជាមុនសួនកុមារ, ការកំណត់ផ្លូវ)                                                        |

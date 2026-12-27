@@ -3,6 +3,7 @@ import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { createErrorResponse } from "@/lib/api/errorResponse";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { testPiiPatternSchema } from "@/shared/validation/schemas/piiSettings";
+import { masksInStream } from "@/lib/piiSanitizer";
 import { previewPiiCustomPattern } from "@/shared/utils/piiCustomPatterns";
 
 export const dynamic = "force-dynamic";
@@ -33,7 +34,11 @@ export async function POST(request: Request) {
     if (!result.valid) {
       return createErrorResponse({ status: 400, message: "Pattern rejected" });
     }
-    return NextResponse.json(result);
+    const { regex, ...preview } = result;
+    return NextResponse.json({
+      ...preview,
+      masksInStream: masksInStream(validation.data.sampleText, regex),
+    });
   } catch (error) {
     console.error("[PII] Pattern test failed:", error);
     return createErrorResponse({ status: 500, message: "Pattern test failed" });

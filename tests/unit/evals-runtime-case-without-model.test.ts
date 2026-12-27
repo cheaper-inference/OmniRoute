@@ -20,7 +20,7 @@ async function modelSentFor(
 }
 
 test("a case without a model runs on the default when the run targets Suite defaults", async () => {
-  assert.equal(EVAL_DEFAULT_CASE_MODEL, "gpt-4o");
+  assert.equal(EVAL_DEFAULT_CASE_MODEL, "gpt-5.4-mini");
   assert.equal(await modelSentFor({ input }, { type: "suite-default" }), EVAL_DEFAULT_CASE_MODEL);
   assert.equal(
     await modelSentFor({ input, model: "  " }, { type: "suite-default" }),

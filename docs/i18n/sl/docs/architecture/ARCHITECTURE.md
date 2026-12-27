@@ -32,7 +32,7 @@ Osnovne zmogljivosti:
 - Odzivna sanacija za strogo združljivost OpenAI SDK
 - Normalizacija vloge (sistem razvijalec →, uporabnik sistema →) za združljivost med ponudniki
 - Strukturirana izhodna pretvorba (json_schema → Gemini responseSchema)
-- Lokalna obstojnost za ponudnike, ključe, vzdevke, kombinacije, nastavitve, cene (122 modulov DB )
+- Lokalna obstojnost za ponudnike, ključe, vzdevke, kombinacije, nastavitve, cene (213 modulov DB )
 - Usage/cost sledenje in beleženje zahtev
 - Izbirna sinhronizacija v oblaku za sinhronizacijo multi-device/state
 - IP allowlist/blocklist za nadzor dostopa API

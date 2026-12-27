@@ -423,6 +423,8 @@ describe("AgentSkillsPageClient", () => {
 
     const linksBar = container.querySelector("[data-testid='mcp-a2a-links-bar']");
     expect(linksBar).not.toBeNull();
+    expect(linksBar?.textContent).toContain(`${window.location.origin}/api/mcp/sse`);
+    expect(linksBar?.textContent).toContain(`${window.location.origin}/.well-known/agent.json`);
   });
 });
 
