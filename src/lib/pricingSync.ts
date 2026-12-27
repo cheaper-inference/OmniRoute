@@ -383,6 +383,11 @@ function writePersistedSyncStatus(lastSync: string, modelCount: number): void {
 
 // ─── Main sync function ─────────────────────────────────
 
+async function fetchAndTransformSource(source: SupportedSource): Promise<PricingByProvider> {
+  if (source === "freetheai") return transformFreeTheAiPrices(await fetchFreeTheAiPrices());
+  return transformToOmniRoute(await fetchLiteLLMPricing());
+}
+
 /**
  * Fetch, transform, and save pricing from external sources.
  */
@@ -417,13 +422,7 @@ export async function syncPricingFromSources(opts?: {
     const aggregated: PricingByProvider = {};
 
     for (const source of validSources) {
-      let transformed: PricingByProvider | null = null;
-      if (source === "litellm") {
-        transformed = transformToOmniRoute(await fetchLiteLLMPricing());
-      } else if (source === "freetheai") {
-        transformed = transformFreeTheAiPrices(await fetchFreeTheAiPrices());
-      }
-      if (!transformed) continue;
+      const transformed = await fetchAndTransformSource(source);
       for (const [provider, models] of Object.entries(transformed)) {
         if (!aggregated[provider]) aggregated[provider] = {};
         Object.assign(aggregated[provider], models);
