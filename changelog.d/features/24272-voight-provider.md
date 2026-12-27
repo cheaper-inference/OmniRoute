@@ -1,0 +1,1 @@
+- **feat(providers):** Add Voight for chat with one key ([#24272](https://github.com/diegosouzapw/OmniRoute/pull/24272)). (thanks @Seenfinity)
