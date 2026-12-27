@@ -113,8 +113,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 97,
-    "ciRuns": 100,
+    "batchSeq": 98,
+    "ciRuns": 101,
     "landedPrs": 319,
     "landedBatches": 85,
     "redBatches": 15,
@@ -122,16 +122,6 @@
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-26T05:56:24.878Z",
-      "type": "landed",
-      "batchId": "b48",
-      "prs": [
-        24179
-      ],
-      "sha": "8ca84ced792c1d3dc9db83f3957c465ca79af084",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51905789249"
-    },
     {
       "at": "2026-12-26T06:36:34.474Z",
       "type": "batch-started",
@@ -3205,9 +3195,168 @@
       "kind": "root",
       "window": 12,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52167661137"
+    },
+    {
+      "at": "2026-12-27T20:51:44.594Z",
+      "type": "batch-started",
+      "batchId": "b98",
+      "prs": [
+        23512,
+        23513,
+        23514,
+        23517,
+        23518,
+        23520,
+        23521,
+        23522,
+        23524,
+        23525,
+        23526,
+        23527
+      ],
+      "sha": "48f4e92bf99c8d1aefdba06e348b55d2944e0dfb",
+      "detail": "12 PR(s) on 6f8d6e99787f; window 12; stacked on b97, compared with b3a495d36d7e",
+      "labeledAt": {
+        "23512": "2026-12-27T20:46:12Z",
+        "23513": "2026-12-27T20:46:20Z",
+        "23514": "2026-12-27T20:46:31Z",
+        "23517": "2026-12-27T20:46:43Z",
+        "23518": "2026-12-27T20:46:51Z",
+        "23520": "2026-12-27T20:46:59Z",
+        "23521": "2026-12-27T20:47:08Z",
+        "23522": "2026-12-27T20:47:16Z",
+        "23524": "2026-12-27T20:47:25Z",
+        "23525": "2026-12-27T20:47:31Z",
+        "23526": "2026-12-27T20:47:39Z",
+        "23527": "2026-12-27T20:47:47Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52169477631"
     }
   ],
-  "updatedAt": "2026-12-27T20:45:24.905Z",
+  "updatedAt": "2026-12-27T20:51:46.309Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-27T20:45:20.357Z"
+  "lastFullReadAt": "2026-12-27T20:50:20.705Z",
+  "stack": [
+    {
+      "batchId": "b98",
+      "candidateRef": "omni-queue/release-v3.8.57/b98-48f4e92bf99c",
+      "candidateSha": "48f4e92bf99c8d1aefdba06e348b55d2944e0dfb",
+      "baseSha": "6f8d6e99787f0454a341ffdd8086a7d07a3d0802",
+      "compareSha": "b3a495d36d7e8f84233f385ecba80d81ab33bde5",
+      "treeSha": "a3749d9707d5b0a2e274c73b31773de42812c454",
+      "prs": [
+        {
+          "n": 23512,
+          "head": "607b9cde75308d4340d8663a5a4574a62258de05",
+          "title": "refactor: remove unused account fallback type alias",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T20:46:12Z"
+        },
+        {
+          "n": 23513,
+          "head": "1ec218db09785eb4892c132ed3d1acf8425a59be",
+          "title": "refactor(dashboard): reuse the read-only translation editor",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T20:46:20Z"
+        },
+        {
+          "n": 23514,
+          "head": "8d3dcb2129f5ba73c412c0b3488beb9b3c39caf1",
+          "title": "refactor: remove unused configuration audit snapshot and summary helpers",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T20:46:31Z"
+        },
+        {
+          "n": 23517,
+          "head": "ae1d775f140f321af10fac8a0e3bbbce4b5b7f5f",
+          "title": "refactor: remove unused ingest budget test reset",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T20:46:43Z"
+        },
+        {
+          "n": 23518,
+          "head": "ff46fa1aebdb2f22b930540899032edc24385ad9",
+          "title": "refactor: drop unused default exports from flow components",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T20:46:51Z"
+        },
+        {
+          "n": 23520,
+          "head": "908db7c140d1e17c657fe1cff01850c54c87b61d",
+          "title": "refactor(dashboard): trim unused compression editor exports",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T20:46:59Z"
+        },
+        {
+          "n": 23521,
+          "head": "dffc2789aa5c54c6482d9ce91efc0b9c6b4f53b3",
+          "title": "refactor(dashboard): share memory resource loading and refresh state",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T20:47:08Z"
+        },
+        {
+          "n": 23522,
+          "head": "8b4770f7b116443ec6fa78b0f445132a7a0ee406",
+          "title": "refactor: remove unused analytics detail card and duplicate table exports",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T20:47:16Z"
+        },
+        {
+          "n": 23524,
+          "head": "848fd7684fdbbfe7d512d94636c62da9ed9cefb2",
+          "title": "refactor(dashboard): reuse provider exposure card markup",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T20:47:25Z"
+        },
+        {
+          "n": 23525,
+          "head": "7debcad5e26dcd637cb534d8fa747fab4e1dc54f",
+          "title": "refactor: remove unused Grok billing type guard",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T20:47:31Z"
+        },
+        {
+          "n": 23526,
+          "head": "53d77fce335982aa89003de8d72bbd4928a3628b",
+          "title": "refactor(skills): remove redundant dashboard component defaults",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T20:47:39Z"
+        },
+        {
+          "n": 23527,
+          "head": "d6a26d4ab814636ba3b37a9a544f1ba621391712",
+          "title": "refactor(dashboard): share orchestration state labels and counts",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T20:47:47Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 24043,
+          "head": "543cd8f343ea8f01e122961cb57ba9582c05b99a",
+          "title": "fix(combos): report 504 timeout when chat probe error body stalls past deadline",
+          "author": "drewbitt",
+          "labeledAt": "2026-12-27T20:31:17Z"
+        },
+        {
+          "n": 24045,
+          "head": "5aa17970564a6c15bacee8d09bc8e2ef8e561a2b",
+          "title": "fix(dashboard): show and test capability-route targets on routes-only combos (#23977)",
+          "author": "drewbitt",
+          "labeledAt": "2026-12-27T20:31:21Z"
+        },
+        {
+          "n": 24044,
+          "head": "927d74bf60fa6f4836259a1c043ba40226684ed1",
+          "title": "fix(v1): honor x-omniroute-connection pin on /v1/search and /v1/web/fetch",
+          "author": "drewbitt",
+          "labeledAt": "2026-12-27T20:34:09Z"
+        }
+      ],
+      "startedAt": "2026-12-27T20:51:38.222Z",
+      "status": "testing"
+    }
+  ]
 }
