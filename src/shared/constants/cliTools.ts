@@ -672,7 +672,11 @@ openclaude --provider openai
       { step: 2, title: "Base URL", value: "{{baseUrl}}", copyable: true },
       { step: 3, title: "API Key", type: "apiKeySelector" },
       { step: 4, title: "Select Model", type: "modelSelector" },
-      { step: 5, title: "Add the provider", desc: "Append the block below to config.toml" },
+      {
+        step: 5,
+        title: "Add the provider",
+        desc: "Append the block below to config.toml. If the file already has an omniroute account, edit that entry instead: TOML does not allow the same table twice.",
+      },
       {
         step: 6,
         title: "Make it the default model",

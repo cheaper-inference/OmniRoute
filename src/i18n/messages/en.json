@@ -3931,7 +3931,7 @@
           },
           "5": {
             "title": "Add the provider",
-            "desc": "Append the block below to config.toml"
+            "desc": "Append the block below to config.toml. If the file already has an omniroute account, edit that entry instead: TOML does not allow the same table twice."
           },
           "6": {
             "title": "Make it the default model"
