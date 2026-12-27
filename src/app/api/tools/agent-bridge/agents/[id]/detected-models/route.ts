@@ -9,27 +9,14 @@
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { createErrorResponse } from "@/lib/api/errorResponse";
 import { globalTrafficBuffer } from "@/mitm/inspector/buffer";
-
-const VALID_IDS = new Set<string>([
-  "antigravity",
-  "kiro",
-  "copilot",
-  "codex",
-  "cursor",
-  "zed",
-  "claude-code",
-  "open-code",
-  "trae",
-  "windsurf",
-  "jules",
-]);
+import { ALL_TARGETS } from "@/mitm/targets/index";
 
 type Params = { params: Promise<{ id: string }> };
 
 export async function GET(_request: Request, { params }: Params): Promise<Response> {
   const { id } = await params;
 
-  if (!VALID_IDS.has(id)) {
+  if (!ALL_TARGETS.some((t) => t.id === id)) {
     return createErrorResponse({ status: 404, message: `Unknown agent id: ${id}` });
   }
 

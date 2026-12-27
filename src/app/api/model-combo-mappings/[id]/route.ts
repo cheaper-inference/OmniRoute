@@ -12,7 +12,7 @@ import {
   deleteModelComboMapping,
   getModelComboMappingById,
 } from "@/lib/db/modelComboMappings";
-import { validateBody, isValidationFailure } from "@/shared/validation/helpers";
+import { validatedJsonBody } from "@/shared/validation/helpers";
 
 const updateMappingSchema = z.object({
   pattern: z.string().min(1).max(500).optional(),
@@ -45,11 +45,8 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 
   try {
     const { id } = await params;
-    const rawBody = await request.json();
-    const validation = validateBody(updateMappingSchema, rawBody);
-    if (isValidationFailure(validation)) {
-      return NextResponse.json({ error: validation.error }, { status: 400 });
-    }
+    const validation = await validatedJsonBody(request, updateMappingSchema);
+    if (validation.success === false) return validation.response;
 
     const mapping = await updateModelComboMapping(id, validation.data);
 

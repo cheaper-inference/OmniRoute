@@ -72,7 +72,7 @@ OmniRoute suteikia prieigą prie dešimčių DI teikėjų nemokamų planų per v
 <div align="center">
   <b>🌐 67 kalbomis</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Anglų (en)" title="Anglų (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Anglų (en)" title="Anglų (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Portugalų — Brazilija (pt-BR)" title="Portugalų — Brazilija (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Portugalų (pt)" title="Portugalų (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Ispanų (es)" title="Ispanų (es)"></a>
@@ -1482,7 +1482,7 @@ Su kuo sukurta „OmniRoute“, kaip deklaruojama [`package.json`](../../../pack
   <tr><td nowrap><b>Vykdymo aplinka</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x nuo 22.22.2 ir 24.x–26.x). Bun 1.4.5 yra fiksuotas tik keliems kūrimo scenarijams paleisti ir atsarginiam suderinamumo keliui; tai nėra palaikoma vykdymo aplinka</td></tr>
   <tr><td nowrap><b>Kalba</b></td><td>TypeScript 6 programai ir srautinio perdavimo varikliui (<code>src/</code> ir <code>open-sse/</code>); <code>omniroute</code> CLI faile <code>bin/</code> yra ES modulio JavaScript</td></tr>
   <tr><td nowrap><b>Struktūra</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 su įtrauktu Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Duomenų bazė</b></td><td>SQLite su WAL žurnalavimu per better-sqlite3, naudojant atsarginių tvarkyklių grandinę — 178 modulių kataloge <code>src/lib/db/</code>, 281 migracija</td></tr>
+  <tr><td nowrap><b>Duomenų bazė</b></td><td>SQLite su WAL žurnalavimu per better-sqlite3, naudojant atsarginių tvarkyklių grandinę — 213 modulių kataloge <code>src/lib/db/</code>, 281 migracija</td></tr>
   <tr><td nowrap><b>Atmintis</b></td><td>SQLite FTS5 viso teksto paieška + int8 kvantuoti vektoriniai įterpiniai su tipiniu nykimu; pasirinktinai Qdrant</td></tr>
   <tr><td nowrap><b>Schemos</b></td><td>Zod 4 — API sutartys ir MCP įrankių įvesties bei išvesties tikrinimas</td></tr>
   <tr><td nowrap><b>Protokolai</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 įrankių) + A2A v0.3 (JSON-RPC 2.0 + SSE) su A2A v1.0 kliento suderinamumu</td></tr>
@@ -1499,6 +1499,8 @@ Su kuo sukurta „OmniRoute“, kaip deklaruojama [`package.json`](../../../pack
 </table>
 
 <br/>
+
+<a id="documentation"></a>
 
 ## Dokumentacija
 

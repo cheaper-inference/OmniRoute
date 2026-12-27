@@ -48,6 +48,11 @@ const SAFE_PUBLIC_ERROR_IDENTIFIERS = new Set([
   "blackbox_auth_required",
   "blackbox_rate_limit",
   "blackbox_subscription_required",
+  // The key-scope-emptied pool refusal (handleNoCredentials /
+  // keyScopeBlockedResponse) — carries the caller-guidance message plus this
+  // structured code so combo executors can classify it request-scoped
+  // (REQUEST_SCOPED_UPSTREAM_ERROR_CODES).
+  "blocked_by_key_policy",
   "body_exceeds_budget",
   "browser_stream_inconsistent",
   "budget_allowance_exceeded",
@@ -72,6 +77,7 @@ const SAFE_PUBLIC_ERROR_IDENTIFIERS = new Set([
   "client_closed_request",
   "client_disconnected",
   "client_id_mismatch",
+  "client_version_unsupported",
   "cloudflare_challenge",
   "cloudflare_or_bot",
   "codex_app_server_turn_failed",

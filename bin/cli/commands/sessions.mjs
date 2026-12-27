@@ -5,13 +5,7 @@ import { t } from "../i18n.mjs";
 
 function fmtTs(v) {
   if (!v) return "-";
-  return new Date(typeof v === "number" ? v * 1000 : v).toLocaleString();
-}
-
-function truncate(v, max = 30) {
-  if (!v) return "-";
-  const s = String(v);
-  return s.length > max ? s.slice(0, max - 1) + "…" : s;
+  return new Date(v).toLocaleString();
 }
 
 async function confirm(q) {
@@ -25,14 +19,11 @@ async function confirm(q) {
 }
 
 const sessionSchema = [
-  { key: "id", header: "Session ID", width: 28 },
-  { key: "user", header: "User", width: 22 },
-  { key: "kind", header: "Kind", width: 14 },
+  { key: "sessionId", header: "Session ID" },
+  { key: "connectionId", header: "Connection" },
+  { key: "requestCount", header: "Requests" },
   { key: "createdAt", header: "Created", formatter: fmtTs },
-  { key: "expiresAt", header: "Expires", formatter: fmtTs },
-  { key: "lastSeen", header: "Last Seen", formatter: fmtTs },
-  { key: "ip", header: "IP" },
-  { key: "userAgent", header: "User Agent", width: 30, formatter: (v) => truncate(v, 30) },
+  { key: "lastActive", header: "Last Active", formatter: fmtTs },
 ];
 
 export function registerSessions(program) {
@@ -54,7 +45,7 @@ export function registerSessions(program) {
         process.exit(1);
       }
       const data = await res.json();
-      emit(data.items ?? data, cmd.optsWithGlobals(), sessionSchema);
+      emit(data.items ?? data, cmd.optsWithGlobals(), sessionSchema, data.sessions);
     });
 
   s.command("show <sessionId>").action(async (id, opts, cmd) => {

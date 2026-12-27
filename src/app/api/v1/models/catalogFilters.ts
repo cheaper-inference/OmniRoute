@@ -206,39 +206,53 @@ function numberField(model: CatalogRow, key: string): number {
   return typeof value === "number" && Number.isFinite(value) ? value : 0;
 }
 
+interface DiscoveryNeedle {
+  needle: string | null;
+  excluded: Set<string> | null;
+}
+
+function modelMatchesDiscoveryFilters<T extends CatalogRow>(
+  model: T,
+  filters: CatalogDiscoveryFilters,
+  needle: DiscoveryNeedle
+): boolean {
+  if (filters.capabilities.length > 0) {
+    const capabilities = model.capabilities;
+    if (!capabilities || typeof capabilities !== "object") return false;
+    const flags = capabilities as Record<string, unknown>;
+    if (!filters.capabilities.every((capability) => flags[capability] === true)) return false;
+  }
+  if (filters.minContext !== null && numberField(model, "context_length") < filters.minContext) {
+    return false;
+  }
+  if (filters.maxOutput !== null && numberField(model, "max_output_tokens") < filters.maxOutput) {
+    return false;
+  }
+  if (filters.kind !== null) {
+    const type = typeof model.type === "string" && model.type ? model.type : "chat";
+    if (type !== filters.kind) return false;
+  }
+  if (needle.needle !== null) {
+    const id = typeof model.id === "string" ? model.id.toLowerCase() : "";
+    const name = typeof model.name === "string" ? model.name.toLowerCase() : "";
+    if (!id.includes(needle.needle) && !name.includes(needle.needle)) return false;
+  }
+  if (filters.ownedBy !== null && model.owned_by !== filters.ownedBy) return false;
+  if (needle.excluded && typeof model.id === "string" && needle.excluded.has(model.id))
+    return false;
+  return true;
+}
+
 /** Apply the discovery predicates. Order-preserving; returns the input when nothing is set. */
 export function filterCatalogModels<T extends CatalogRow>(
   models: T[],
   filters: CatalogDiscoveryFilters
 ): T[] {
-  const needle = filters.q ? filters.q.toLowerCase() : null;
-  const excluded = filters.exclude.length > 0 ? new Set(filters.exclude) : null;
-  return models.filter((model) => {
-    if (filters.capabilities.length > 0) {
-      const capabilities = model.capabilities;
-      if (!capabilities || typeof capabilities !== "object") return false;
-      const flags = capabilities as Record<string, unknown>;
-      if (!filters.capabilities.every((capability) => flags[capability] === true)) return false;
-    }
-    if (filters.minContext !== null && numberField(model, "context_length") < filters.minContext) {
-      return false;
-    }
-    if (filters.maxOutput !== null && numberField(model, "max_output_tokens") < filters.maxOutput) {
-      return false;
-    }
-    if (filters.kind !== null) {
-      const type = typeof model.type === "string" && model.type ? model.type : "chat";
-      if (type !== filters.kind) return false;
-    }
-    if (needle !== null) {
-      const id = typeof model.id === "string" ? model.id.toLowerCase() : "";
-      const name = typeof model.name === "string" ? model.name.toLowerCase() : "";
-      if (!id.includes(needle) && !name.includes(needle)) return false;
-    }
-    if (filters.ownedBy !== null && model.owned_by !== filters.ownedBy) return false;
-    if (excluded && typeof model.id === "string" && excluded.has(model.id)) return false;
-    return true;
-  });
+  const needle: DiscoveryNeedle = {
+    needle: filters.q ? filters.q.toLowerCase() : null,
+    excluded: filters.exclude.length > 0 ? new Set(filters.exclude) : null,
+  };
+  return models.filter((model) => modelMatchesDiscoveryFilters(model, filters, needle));
 }
 
 function compareCodeUnits(a: string, b: string): number {

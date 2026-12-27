@@ -99,6 +99,8 @@ Search Tools Studio 將 `/dashboard/search-tools` 從基本搜尋測試介面轉
 
 ## 提供者目錄
 
+<a id="deepseek-search-and-fetch"></a>
+
 ### DeepSeek搜尋和獲取
 
 這**DeepSeek**卡屬於**搜尋提供者**在`/dashboard/providers`，具有搜尋和獲取功能。它使用獨立的DeepSeek工具APIs，獨立於DeepSeek聊天模型。將DeepSeek API鍵新增至`deepseek-search`，或讓搜尋並取得路由重複使用活動的`deepseek`聊天連線。 API 金鑰連線限制仍然適用於此後備。

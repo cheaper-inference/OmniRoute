@@ -321,6 +321,8 @@ export type PersistAttemptLogsContext = {
   reqLogger: { getPipelinePayloads?: () => Record<string, unknown> | undefined } | null | undefined;
   pendingRequestId: unknown;
   pendingRequestGeneration?: string;
+  /** Internal test tag (e.g. "combo-test") captured at registration; null for user traffic. */
+  internalRequestType?: string | null;
   clientRawRequest: { endpoint?: string; headers?: unknown; body?: unknown } | null | undefined;
   /** This attempt's agent context; identifies the attempt whose session turn a failure drops. */
   agentContext?: object | null;
@@ -442,7 +444,13 @@ export function resolveRequestLifecycleEvent(input: {
 
 type HttpAttemptLogContext = Pick<
   PersistAttemptLogsContext,
-  "httpAttempts" | "correlationId" | "traceId" | "noLogEnabled" | "apiKeyInfo" | "comboName"
+  | "httpAttempts"
+  | "correlationId"
+  | "traceId"
+  | "noLogEnabled"
+  | "apiKeyInfo"
+  | "comboName"
+  | "internalRequestType"
 >;
 
 function toUpstreamHttpAttemptLog(
@@ -470,6 +478,7 @@ function toUpstreamHttpAttemptLog(
     apiKeyId: ctx.apiKeyInfo?.id,
     apiKeyName: ctx.apiKeyInfo?.name,
     comboName: ctx.comboName,
+    internalRequestType: ctx.internalRequestType,
     upstreamHttp: { version: 1, groupId, role: "attempt", send },
   };
 }
@@ -711,6 +720,7 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
     upstreamHttp: upstreamHttp?.total ? upstreamHttp : null,
     pendingRequestId: ctx.pendingRequestId,
     pendingRequestGeneration: ctx.pendingRequestGeneration,
+    internalRequestType: ctx.internalRequestType,
     method: "POST",
     path: clientRawRequest?.endpoint || "/v1/chat/completions",
     status,

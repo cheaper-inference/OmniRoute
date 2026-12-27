@@ -29,6 +29,8 @@ Agar OmniRoute da xavfsizlik zaifligini aniqlasangiz, bu haqda mas'uliyat bilan 
 | 3.7.x   | ✅ Xavfsizlik                                                   |
 | < 3.7.0 | ❌ Qoʻllab-quvvatlanmaydi                                       |
 
+<a id="lts-support-window-v39x"></a>
+
 ## LTS qoʻllab-quvvatlash oynasi (v3.9.x)
 
 3.8.59 dan keyin keyingi versiya** 3.9.0** , bu `stable/v3` filialida uzoq muddatli qo'llab-quvvatlash liniyasini ochadi (qarang: [`ROADMAP.md`](../../../ROADMAP.md) → "3-bosqich — v3.9.0 LTS").

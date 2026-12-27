@@ -49,25 +49,28 @@ function streamingUsageAgentFields(ctx: RecordStreamingUsageStatsContext) {
 
 function persistStreamingUsageRow(usage: object, ctx: RecordStreamingUsageStatsContext): void {
   const { provider, model, streamStatus, startTime, ttft, streamErrorCode } = ctx;
-  saveRequestUsage({
-    provider: provider || "unknown",
-    model: model || "unknown",
-    tokens: usage,
-    status: String(streamStatus),
-    success: streamStatus === 200,
-    latencyMs: Date.now() - startTime,
-    timeToFirstTokenMs: ttft,
-    errorCode: streamStatus === 200 ? null : streamErrorCode || String(streamStatus),
-    timestamp: new Date().toISOString(),
-    connectionId: ctx.connectionId || undefined,
-    apiKeyId: ctx.apiKeyInfo?.id || undefined,
-    apiKeyName: ctx.apiKeyInfo?.name || undefined,
-    serviceTier: ctx.effectiveServiceTier,
-    comboStrategy: ctx.isCombo ? ctx.comboStrategy || undefined : undefined,
-    endpoint: ctx.endpoint || undefined,
-    cpaAuthIndex: ctx.cpaAuthIndex || undefined,
-    ...streamingUsageAgentFields(ctx),
-  }).catch((err) => {
+  saveRequestUsage(
+    {
+      provider: provider || "unknown",
+      model: model || "unknown",
+      tokens: usage,
+      status: String(streamStatus),
+      success: streamStatus === 200,
+      latencyMs: Date.now() - startTime,
+      timeToFirstTokenMs: ttft,
+      errorCode: streamStatus === 200 ? null : streamErrorCode || String(streamStatus),
+      timestamp: new Date().toISOString(),
+      connectionId: ctx.connectionId || undefined,
+      apiKeyId: ctx.apiKeyInfo?.id || undefined,
+      apiKeyName: ctx.apiKeyInfo?.name || undefined,
+      serviceTier: ctx.effectiveServiceTier,
+      comboStrategy: ctx.isCombo ? ctx.comboStrategy || undefined : undefined,
+      endpoint: ctx.endpoint || undefined,
+      cpaAuthIndex: ctx.cpaAuthIndex || undefined,
+      ...streamingUsageAgentFields(ctx),
+    },
+    { deduplicate: false }
+  ).catch((err) => {
     console.error("Failed to save usage stats:", err.message);
   });
 }

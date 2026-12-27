@@ -55,7 +55,7 @@ export async function shouldSkipIntraRetryFor429(response: Response): Promise<bo
  * executor's own repeats read this; whether the caller moves on to another account or combo
  * target is still decided from the status and body.
  */
-export function upstreamDeclinesRetry(response: Response): boolean {
+export function upstreamDeclinesRetry(response: { headers?: Headers | null }): boolean {
   const hint = response.headers?.get?.("x-should-retry")?.trim().toLowerCase();
   return hint === "false" || hint === "0";
 }

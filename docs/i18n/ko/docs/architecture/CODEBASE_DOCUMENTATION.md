@@ -342,7 +342,7 @@ v1/
 `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`,
 `webhooks.ts`.
 
-`migrations/`에는 버전이 지정된 `.sql` 파일 168개가 있으며(멱등적이고 트랜잭션 방식), 부팅 시
+`migrations/`에는 버전이 지정된 `.sql` 파일 281개가 있으며(멱등적이고 트랜잭션 방식), 부팅 시
 `migrationRunner.ts`가 이를 실행합니다.
 
 마이그레이션 전반에 걸쳐 생성되는 테이블(총 123개):

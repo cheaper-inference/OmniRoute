@@ -72,7 +72,7 @@ OmniRoute কয়েক ডজন AI প্রদানকারীর বি�
 <div align="center">
   <b>🌐 ৬৭টি ভাষায়</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="ইংরেজি (en)" title="ইংরেজি (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="ইংরেজি (en)" title="ইংরেজি (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="পর্তুগিজ — ব্রাজিল (pt-BR)" title="পর্তুগিজ — ব্রাজিল (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="পর্তুগিজ (pt)" title="পর্তুগিজ (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="স্প্যানিশ (es)" title="স্প্যানিশ (es)"></a>
@@ -301,7 +301,7 @@ omniroute combo create my-pool --strategy fill-first \
 
 CLI ২২টির মধ্যে ১৫টি কৌশল গ্রহণ করে। ড্যাশবোর্ড এবং কম্বোস API সব ২২টি কৌশল গ্রহণ করে।
 
-| Strategy            | Behavior                                                                                                                                                                                                          |
+| কৌশল                | আচরণ                                                                                                                                                                                                              |
 | :------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `auto`              | ১৬-ফ্যাক্টর Auto-Combo স্কোরার দিয়ে লাইভ অবস্থায় প্রার্থীদের র্যাঙ্ক করে।                                                                                                                                                 |
 | `cache-optimized`   | যে অ্যাকাউন্টে প্রম্পটের প্রিফিক্স ক্যাশে থাকার সম্ভাবনা বেশি, সেটিকে অগ্রাধিকার দেয়।                                                                                                                                      |
@@ -482,7 +482,7 @@ OmniRoute MIT-licensed এবং উন্মুক্তভাবে রক্�
 
 <img src="../../assets/pix-qr.png" width="140" align="right" alt="OmniRoute PIX QR code"/>
 
-Key (random): `5d865059-bc44-483a-962d-43ceb80126eb`
+কী (এলোমেলো): `5d865059-bc44-483a-962d-43ceb80126eb`
 
 Pix কপি-পেস্ট:
 
@@ -495,7 +495,7 @@ Pix কপি-পেস্ট:
 ### Crypto
 
 <table>
-  <tr><th align="left">Coin</th><th align="left">Network</th><th align="left"><img width="2000" height="0" alt=""> Address</th></tr>
+  <tr><th align="left">কয়েন</th><th align="left">নেটওয়ার্ক</th><th align="left"><img width="2000" height="0" alt=""> ঠিকানা</th></tr>
   <tr><td nowrap><b>BTC</b></td><td nowrap>Bitcoin (SegWit)</td><td><code>bc1qh00smz004sy85wyl28v77tenkt3ckl6eaep7fd</code></td></tr>
   <tr><td nowrap><b>ETH</b></td><td nowrap>Ethereum (ERC20)</td><td><code>0x64Cf6B68A6Ff34288e89172950a2d00102337a84</code></td></tr>
   <tr><td nowrap><b>USDT</b></td><td nowrap>Tron (TRC20)</td><td><code>TKAF41JpuQrHbKTnsQa9svJE2T192Hvsc2</code></td></tr>
@@ -650,7 +650,7 @@ omniroute configure codex   # also: claude opencode qwen aider goose gemini whyc
 | [Cline](https://docs.cline.bot/)                                                             | `omniroute configure cline`    | ~/.cline/data/globalState.json            |
 | [Continue](https://docs.continue.dev/)                                                       | `omniroute configure continue` | ~/.continue/config.yaml                   |
 | [Kilo Code](https://github.com/Kilo-Org/kilocode)                                            | `omniroute configure kilo`     | ~/.local/share/kilo/auth.json             |
-| [5dive](https://5dive.ai)                                                                    | `omniroute configure 5dive`    | 5dive auth profile                        |
+| [5dive](https://5dive.ai)                                                                    | `omniroute configure 5dive`    | 5dive প্রমাণীকরণ প্রোফাইল                   |
 | [Cursor](https://docs.cursor.com/settings/models)                                            | `omniroute setup-cursor`       | কিছুই নয়; Cursor সেটিংসের ধাপগুলো প্রিন্ট করে |
 | [Roo Code](https://docs.roocode.com/)                                                        | `omniroute setup-roo`          | Roo import JSON এবং autoImport pointer    |
 | [Crush](https://github.com/charmbracelet/crush)                                              | `omniroute setup-crush`        | ~/.config/crush/crush.json                |
@@ -838,11 +838,11 @@ deyin.ai এবং Zoo Code ক্যাটালগ বা CLI ম্যান�
   <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS এবং Linux। Node.js <code>&gt;=22.22.2 &lt;23</code> অথবা <code>&gt;=24 &lt;27</code></td></tr>
   <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> এবং <code>linux/arm64</code>। আগের images এবং <code>next</code> channel <code>diegosouzapw/omniroute</code>-এ রয়ে গেছে</td></tr>
   <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> অথবা Quadlet</td><td align="left"><a href="../../../contrib/podman/README.md"><code>contrib/podman</code></a>-এ প্রস্তুত units</td></tr>
-  <tr><td align="left" nowrap><b>Headless server / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">শুধু API, dashboard বন্ধ। <a href="../../../contrib/vps/README.md"><code>contrib/vps</code></a>-এ শক্তিশালী Compose bundle</td></tr>
-  <tr><td align="left" nowrap><b>Desktop app (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Releases থেকে ডাউনলোড করুন</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel এবং Apple Silicon), Linux <code>.AppImage</code> এবং <code>.deb</code> (x64 এবং arm64)</td></tr>
+  <tr><td align="left" nowrap><b>হেডলেস সার্ভার / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">শুধু API, dashboard বন্ধ। <a href="../../../contrib/vps/README.md"><code>contrib/vps</code></a>-এ শক্তিশালী Compose bundle</td></tr>
+  <tr><td align="left" nowrap><b>ডেস্কটপ অ্যাপ (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Releases থেকে ডাউনলোড করুন</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel এবং Apple Silicon), Linux <code>.AppImage</code> এবং <code>.deb</code> (x64 এবং arm64)</td></tr>
   <tr><td align="left" nowrap><b>CLI থেকে system tray</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows এবং graphical Linux। Tray menu dashboard ও logs খোলে, auto-start চালু বা বন্ধ করে এবং server থামায়</td></tr>
-  <tr><td align="left" nowrap><b>macOS menu bar (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Community app। Server-এর তত্ত্বাবধান করে এবং স্বয়ংক্রিয়ভাবে update করে। Apple Silicon, macOS 13+। <a href="#omniroutetray">নিচে বিস্তারিত</a></td></tr>
-  <tr><td align="left" nowrap><b>Linux tray (omniroute-tray-linux)</b></td><td align="left" nowrap><a href="https://github.com/Susanthakuri92/omniroute-tray-linux">এর repository থেকে ইনস্টল করুন</a></td><td align="left">কমিউনিটি অ্যাপ। KDE Plasma 6 widget, পাশাপাশি GNOME, XFCE এবং tiling window manager-এর জন্য একটি Qt tray। Server তত্ত্বাবধান করে এবং quota ও log দেখায়। এর লেখক KDE Plasma 6-এ পরীক্ষা করেছেন</td></tr>
+  <tr><td align="left" nowrap><b>macOS মেনু বার (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Community app। Server-এর তত্ত্বাবধান করে এবং স্বয়ংক্রিয়ভাবে update করে। Apple Silicon, macOS 13+। <a href="#omniroutetray">নিচে বিস্তারিত</a></td></tr>
+  <tr><td align="left" nowrap><b>Linux ট্রে (omniroute-tray-linux)</b></td><td align="left" nowrap><a href="https://github.com/Susanthakuri92/omniroute-tray-linux">এর repository থেকে ইনস্টল করুন</a></td><td align="left">কমিউনিটি অ্যাপ। KDE Plasma 6 widget, পাশাপাশি GNOME, XFCE এবং tiling window manager-এর জন্য একটি Qt tray। Server তত্ত্বাবধান করে এবং quota ও log দেখায়। এর লেখক KDE Plasma 6-এ পরীক্ষা করেছেন</td></tr>
   <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">Root প্রয়োজন নেই। Native modules-এর জন্য Node 22.x অথবা 24.x+ এবং build tools প্রয়োজন। চালু রাখতে battery optimization নিষ্ক্রিয় করুন</td></tr>
   <tr><td align="left" nowrap><b>Source থেকে</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">এতে কাজ করুন এবং অবদান রাখুন</td></tr>
 </table>
@@ -853,13 +853,13 @@ deyin.ai এবং Zoo Code ক্যাটালগ বা CLI ম্যান�
 ### চলমান server-এ সংযুক্ত হন
 
 <table>
-  <tr><th align="left">Client</th><th align="left">পদ্ধতি</th><th align="left">নোট</th></tr>
-  <tr><td align="left" nowrap><b>Browser / PWA</b></td><td align="left" nowrap>Dashboard খুলুন → "Add to Home Screen" / "Install app"</td><td align="left">Android, iOS এবং desktop Chrome/Edge। Fullscreen-এ চলে এবং static assets cache করে; routing-এর জন্য server-টি অবশ্যই reachable থাকতে হবে</td></tr>
+  <tr><th align="left">ক্লায়েন্ট</th><th align="left">পদ্ধতি</th><th align="left">নোট</th></tr>
+  <tr><td align="left" nowrap><b>ব্রাউজার / PWA</b></td><td align="left" nowrap>Dashboard খুলুন → "Add to Home Screen" / "Install app"</td><td align="left">Android, iOS এবং desktop Chrome/Edge। Fullscreen-এ চলে এবং static assets cache করে; routing-এর জন্য server-টি অবশ্যই reachable থাকতে হবে</td></tr>
   <tr><td align="left" nowrap><b>VS Code Copilot Chat</b></td><td align="left" nowrap><b>OmniCopilot</b> extension ইনস্টল করুন</td><td align="left">Native Copilot Chat picker-এ OmniRoute models। <a href="#omnicopilot">নিচে বিস্তারিত</a></td></tr>
   <tr><td align="left" nowrap><b>OpenCode</b></td><td align="left" nowrap><code>omniroute config opencode</code> অথবা <code>@omniroute/opencode-provider</code></td><td align="left">আপনার gateway-এর জন্য OpenCode provider config লেখে</td></tr>
 </table>
 
-### Distribution snapshot
+### বিতরণ স্ন্যাপশট
 
 2026-12-23 তারিখে সংগৃহীত।
 
@@ -868,9 +868,9 @@ deyin.ai এবং Zoo Code ক্যাটালগ বা CLI ম্যান�
 | npm downloads, শেষ ৩০ দিন        |   249,000+ | `omniroute`, সংগ্রহের তারিখের আগের ৩০ দিন                                                              |
 | Docker pull, উভয় ইমেজ            | 2,688,000+ | `diegosouzapw/omniroute` এবং `cheaperinference/omniroute`, ফেব্রুয়ারি 2026 থেকে                         |
 | সব GitHub রিলিজ অ্যাসেট ডাউনলোড   |   775,000+ | ইনস্টলার এবং আপডেট ম্যানিফেস্ট, সোর্স আর্কাইভ, SBOM ও ঐচ্ছিক প্যাক                                           |
-| Discord members                  |      2,578 | প্রকল্পের Discord server-এর সদস্য                                                                        |
-| Telegram members                 |      2,414 | প্রকল্পের Telegram group-এর সদস্য                                                                        |
-| WhatsApp followers               |        379 | প্রকল্পের WhatsApp channel-এর follower                                                                  |
+| Discord সদস্য                     |      2,578 | প্রকল্পের Discord server-এর সদস্য                                                                        |
+| Telegram সদস্য                    |      2,414 | প্রকল্পের Telegram group-এর সদস্য                                                                        |
+| WhatsApp ফলোয়ার                  |        379 | প্রকল্পের WhatsApp channel-এর follower                                                                  |
 | প্রথম প্রকাশের পর থেকে npm ডাউনলোড | 1,450,000+ | `omniroute`, 14 ফেব্রুয়ারি – 15 নভেম্বর 2026                                                             |
 | Docker pull, ঐতিহাসিক ইমেজ       |  2,167,893 | `diegosouzapw/omniroute`, ফেব্রুয়ারি – 29 নভেম্বর 2026                                                   |
 | Docker pull, সংস্থার ইমেজ         |      7,906 | `cheaperinference/omniroute`, অফিসিয়াল ইমেজ, 16 – 29 নভেম্বর 2026                                      |
@@ -956,7 +956,7 @@ brew install --cask zoispag/tap/omniroute-tray
 
 <img src="../../diagrams/privacy-local.svg" width="100%" alt="ব্যক্তিগত এবং local-first — OmniRoute-এর gateway ও control plane আপনার মেশিনে চলে। প্রতিটি request-এর জন্য নির্বাচিত upstream provider-এ prompt পাঠানো হয়; OmniRoute কোনো hosted prompt-processing hop যোগ করে না এবং telemetry ডিফল্টভাবে নিষ্ক্রিয় থাকে; ডিফল্ট update ও catalog check কেবল read-only। STORAGE_ENCRYPTION_KEY সেট করা থাকলে credential-গুলো AES-256-GCM দিয়ে at rest অবস্থায় encrypted থাকে (CLI, start script, Docker image এবং desktop app প্রথমবার চালানোর সময় এটি তৈরি করে); key না থাকলে সেগুলো plaintext হিসেবে সংরক্ষিত হয়; নিয়ন্ত্রণগুলোর মধ্যে রয়েছে API-key scoping, IP filtering, rate limit, prompt-injection guard, upstream-header scrubbing, opt-in PII redaction, sanitized error এবং একটি local SQLite audit trail। OmniRoute MIT-licensed এবং self-hostable।"/>
 
-<sub>📖 [Authorization](docs/architecture/AUTHZ_GUIDE.md) · [Guardrails](docs/security/GUARDRAILS.md) · [Compliance](docs/security/COMPLIANCE.md)</sub>
+<sub>📖 [অথরাইজেশন](docs/architecture/AUTHZ_GUIDE.md) · [গার্ডরেল](docs/security/GUARDRAILS.md) · [কমপ্লায়েন্স](docs/security/COMPLIANCE.md)</sub>
 
 <br/>
 
@@ -997,14 +997,14 @@ omniroute tokens create --name ci --scope read   # অন্য মেশিন�
 omniroute contexts use default                   # local server-এ ফিরে যায়
 ```
 
-| Token scope | <img width="2000" height="0" alt=""> এটি যা অনুমোদন করে           |
-| ----------- | ---------------------------------------------------------------- |
-| `read`      | তালিকা ও পরিদর্শন: models, status, logs, usage                    |
-| `write`     | `read`-এর পাশাপাশি configure ও apply: client setup, keys, config |
-| `admin`     | `write`-এর পাশাপাশি manage: tokens, providers, services, policy  |
+| টোকেন স্কোপ | <img width="2000" height="0" alt=""> এটি যা অনুমোদন করে           |
+| ---------- | ---------------------------------------------------------------- |
+| `read`     | তালিকা ও পরিদর্শন: models, status, logs, usage                    |
+| `write`    | `read`-এর পাশাপাশি configure ও apply: client setup, keys, config |
+| `admin`    | `write`-এর পাশাপাশি manage: tokens, providers, services, policy  |
 
 শুধু host দিলে `http://` এবং port 20128 ব্যবহৃত হয়; server TLS-এর পেছনে থাকলে পূর্ণ `https://` URL দিন। Process spawn করতে পারে এমন routes, token যাই হোক না কেন, শুধু loopback-এ সীমাবদ্ধ থাকে।
-<sub>[Remote Mode guide](docs/guides/REMOTE-MODE.md)</sub>
+<sub>[রিমোট মোড গাইড](docs/guides/REMOTE-MODE.md)</sub>
 
 <div align="left">
 
@@ -1018,16 +1018,16 @@ omniroute contexts use default                   # local server-এ ফিরে
 
 একটি agent, অথবা আপনার নিজের code, এই interface-গুলোর যেকোনোটির মাধ্যমে routing, providers, combos, cache, compression এবং memory পরিচালনা করতে পারে। HTTP paths gateway দ্বারা পরিবেশিত হয়, ডিফল্টভাবে `http://localhost:20128`-এ।
 
-| Interface                | Endpoint অথবা command      | এটি ব্যবহার করুন                                                                |
-| ------------------------ | -------------------------- | ----------------------------------------------------------------------------- |
-| MCP over stdio           | `omniroute --mcp`          | Claude Desktop, Cursor এবং অন্যান্য local MCP clients                           |
-| MCP over Streamable HTTP | `/api/mcp/stream`          | Remote MCP clients: 129টি tools, 34টি scopes, প্রতিটি call audit log-এ লেখা হয় |
-| MCP over SSE             | `/api/mcp/sse`             | যেসব clients এখনও SSE transport ব্যবহার করে                                    |
-| A2A discovery            | `/.well-known/agent.json`  | Agent Card: OmniRoute কী করতে পারে তা অন্যান্য agents-কে জানায়                  |
-| A2A execution            | `POST /a2a`                | 6টি skill জুড়ে JSON-RPC 2.0 tasks, synchronous অথবা SSE-এর মাধ্যমে streamed     |
-| REST API                 | `/v1/*`                    | OpenAI-compatible chat, Responses, embeddings, images, audio এবং OCR          |
-| Webhooks                 | `/api/webhooks`            | HMAC signing-সহ Slack, Discord, Telegram অথবা যেকোনো URL-এ events             |
-| Remote CLI               | `omniroute connect <host>` | scoped access tokens-সহ remote instance পরিচালনা করুন                          |
+| ইন্টারফেস                      | Endpoint অথবা command      | এটি ব্যবহার করুন                                                                |
+| ----------------------------- | -------------------------- | ----------------------------------------------------------------------------- |
+| stdio-এর মাধ্যমে MCP           | `omniroute --mcp`          | Claude Desktop, Cursor এবং অন্যান্য local MCP clients                           |
+| Streamable HTTP-এর মাধ্যমে MCP | `/api/mcp/stream`          | Remote MCP clients: 129টি tools, 34টি scopes, প্রতিটি call audit log-এ লেখা হয় |
+| SSE-এর মাধ্যমে MCP             | `/api/mcp/sse`             | যেসব clients এখনও SSE transport ব্যবহার করে                                    |
+| A2A ডিসকভারি                  | `/.well-known/agent.json`  | Agent Card: OmniRoute কী করতে পারে তা অন্যান্য agents-কে জানায়                  |
+| A2A এক্সিকিউশন                 | `POST /a2a`                | 6টি skill জুড়ে JSON-RPC 2.0 tasks, synchronous অথবা SSE-এর মাধ্যমে streamed     |
+| REST API                      | `/v1/*`                    | OpenAI-compatible chat, Responses, embeddings, images, audio এবং OCR          |
+| Webhooks                      | `/api/webhooks`            | HMAC signing-সহ Slack, Discord, Telegram অথবা যেকোনো URL-এ events             |
+| রিমোট CLI                     | `omniroute connect <host>` | scoped access tokens-সহ remote instance পরিচালনা করুন                          |
 
 ছয়টি A2A skill হলো `smart-routing`, `quota-management`, `provider-discovery`, `cost-analysis`, `health-report` এবং `list-capabilities`।
 
@@ -1080,7 +1080,7 @@ Code blocks, URLs, JSON এবং structured data preservation engine দ্ব�
   <tr><th align="center">#</th><th align="left">ইঞ্জিন</th><th align="left">এটি কী করে</th></tr>
   <tr><td align="center" nowrap>1</td><td align="left" nowrap><b>Session-Dedup</b></td><td align="left">turn-গুলোর মধ্যে পুনরাবৃত্ত content বাদ দেয় (content-addressed, cross-turn)</td></tr>
   <tr><td align="center" nowrap>2</td><td align="left" nowrap><b>CCR</b></td><td align="left">বড় block-গুলো retrieve marker-এর আড়ালে archive করে, প্রয়োজন হলে fetch করে</td></tr>
-  <tr><td align="center" nowrap>3</td><td align="left" nowrap><b>Lite</b></td><td align="left">Whitespace + image-URL trimming (latency-light baseline)</td></tr>
+  <tr><td align="center" nowrap>3</td><td align="left" nowrap><b>Lite</b></td><td align="left">হোয়াইটস্পেস + ইমেজ-URL ছাঁটাই (কম-লেটেন্সির বেসলাইন)</td></tr>
   <tr><td align="center" nowrap>4</td><td align="left" nowrap><b>RTK</b></td><td align="left">Smart tool-result filtering, dedup ও truncation (command-aware)</td></tr>
   <tr><td align="center" nowrap>5</td><td align="left" nowrap><b>Responses Tool Output</b></td><td align="left">shell/patch/search/build output-এর জন্য lossless-first JSON + bounded diagnostic compression (Responses API)</td></tr>
   <tr><td align="center" nowrap>6</td><td align="left" nowrap><b>Headroom</b></td><td align="left">একটি vendored <b>GCF</b> codec-এর মাধ্যমে JSON array-এর lossless tabular compaction (~৩০%)</td></tr>
@@ -1100,7 +1100,7 @@ Code blocks, URLs এবং structured data **সবসময় byte-perfect �
   <tr><td align="left" nowrap>🪨 <b>Standard (Caveman)</b></td><td align="left" nowrap>~৩০%</td><td align="left">দৈনন্দিন coding</td></tr>
   <tr><td align="left" nowrap>⚡ <b>Aggressive</b></td><td align="left" nowrap>~৫০%</td><td align="left">দীর্ঘ tool-heavy session</td></tr>
   <tr><td align="left" nowrap>🔥 <b>Ultra</b></td><td align="left" nowrap>~৭৫%</td><td align="left">সর্বোচ্চ সাশ্রয়</td></tr>
-  <tr><td align="left" nowrap>🧰 <b>RTK</b></td><td align="left" nowrap>৬০–৯০%</td><td align="left">Shell/test/build/git output</td></tr>
+  <tr><td align="left" nowrap>🧰 <b>RTK</b></td><td align="left" nowrap>৬০–৯০%</td><td align="left">Shell/test/build/git আউটপুট</td></tr>
   <tr><td align="left" nowrap>🔗 <b>Stacked (RTK → Caveman)</b></td><td align="left" nowrap><b>৭৮–৯৫%</b></td><td align="left">মিশ্র prompt + tool log</td></tr>
 </table>
 
@@ -1130,7 +1130,7 @@ Code blocks, URLs এবং structured data **সবসময় byte-perfect �
 
 #### আউটপুট স্টাইল
 
-| Style                        | <img width="2000" height="0" alt=""> এটি যা করে                              |
+| স্টাইল                        | <img width="2000" height="0" alt=""> এটি যা করে                              |
 | ---------------------------- | ---------------------------------------------------------------------------- |
 | সংক্ষিপ্ত গদ্য                  | প্রযুক্তিগত বিশদ বজায় রেখে অপ্রয়োজনীয় কথা ও দ্বিধাসূচক ভাষা বাদ দেয়।               |
 | কম কোড                       | সবচেয়ে ছোট কার্যকর পরিবর্তন চায় এবং বিদ্যমান কোড পুনরায় ব্যবহার করে।              |
@@ -1142,21 +1142,21 @@ Code blocks, URLs এবং structured data **সবসময় byte-perfect �
 
 #### অভিযোজিত কনটেক্সট বাজেট
 
-| Setting | Options                                                                                                                                                                                         |
-| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| নীতি    | `reserve-output` (ডিফল্ট) উত্তর ও একটি নিরাপত্তা মার্জিনের জন্য জায়গা আলাদা রাখে। `percentage` কনটেক্সট উইন্ডোর একটি অংশ ব্যবহার করে। `absolute` একটি নির্দিষ্ট টোকেন লক্ষ্য নির্ধারণ করে।                   |
-| মোড     | `floor` কনটেক্সট উইন্ডোতে ফিট করার জন্য নির্বাচিত পরিকল্পনাকে উচ্চতর স্তরে নিতে পারে। `replace-autotrigger` স্বয়ংক্রিয় উচ্চতর স্তরে নেওয়ার জন্য বাজেট ব্যবহার করে। `off` টোকেন-থ্রেশহোল্ড অটো-ট্রিগার চালু রাখে। |
+| সেটিং | বিকল্প                                                                                                                                                                                           |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| নীতি  | `reserve-output` (ডিফল্ট) উত্তর ও একটি নিরাপত্তা মার্জিনের জন্য জায়গা আলাদা রাখে। `percentage` কনটেক্সট উইন্ডোর একটি অংশ ব্যবহার করে। `absolute` একটি নির্দিষ্ট টোকেন লক্ষ্য নির্ধারণ করে।                   |
+| মোড   | `floor` কনটেক্সট উইন্ডোতে ফিট করার জন্য নির্বাচিত পরিকল্পনাকে উচ্চতর স্তরে নিতে পারে। `replace-autotrigger` স্বয়ংক্রিয় উচ্চতর স্তরে নেওয়ার জন্য বাজেট ব্যবহার করে। `off` টোকেন-থ্রেশহোল্ড অটো-ট্রিগার চালু রাখে। |
 
 #### কোথায় কম্প্রেশন নির্ধারিত হয়
 
-| Order | <img width="2000" height="0" alt=""> Source           |
-| ----- | ----------------------------------------------------- |
-| 1     | স্বীকৃত `x-omniroute-compression` রিকোয়েস্ট হেডার        |
-| 2     | রাউটিং কম্বো ওভাররাইড                                  |
-| 3     | সক্রিয় নামযুক্ত প্রোফাইল                                  |
-| 4     | অভিযোজিত কনটেক্সট বাজেট অথবা টোকেন-থ্রেশহোল্ড অটো-ট্রিগার |
-| 5     | কম্প্রেশন প্যানেলের ডিফল্ট                                |
-| 6     | কোনো পরিকল্পনা প্রযোজ্য না হলে বন্ধ                       |
+| ক্রম | <img width="2000" height="0" alt=""> উৎস              |
+| --- | ----------------------------------------------------- |
+| 1   | স্বীকৃত `x-omniroute-compression` রিকোয়েস্ট হেডার        |
+| 2   | রাউটিং কম্বো ওভাররাইড                                  |
+| 3   | সক্রিয় নামযুক্ত প্রোফাইল                                  |
+| 4   | অভিযোজিত কনটেক্সট বাজেট অথবা টোকেন-থ্রেশহোল্ড অটো-ট্রিগার |
+| 5   | কম্প্রেশন প্যানেলের ডিফল্ট                                |
+| 6   | কোনো পরিকল্পনা প্রযোজ্য না হলে বন্ধ                       |
 
 গ্লোবাল কম্প্রেশন সুইচ এই টেবিলের ওপর অগ্রাধিকার পায়। `X-OmniRoute-Compression` রেসপন্স হেডার `<mode>; source=<source>` জানায়।
 
@@ -1456,8 +1456,8 @@ Linux/systemd Quadlet সেটআপ।
 | ✈️ **Telegram**                              | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                                      |
 | 🟢 **WhatsApp — 🌍 Global**                  | [গ্রুপে যোগ দিন](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                             |
 | 🟢 **WhatsApp — 🇧🇷 Brasil**                  | [গ্রুপে প্রবেশ করুন](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                           |
-| 🌍 **Website**                               | [omniroute.online](https://omniroute.online)                                                                                |
-| 🌍 **🌍StHub OmniRoute Community (free)**    | [portal sthub](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                       |
+| 🌍 **ওয়েবসাইট**                              | [omniroute.online](https://omniroute.online)                                                                                |
+| 🌍 **🌍StHub OmniRoute কমিউনিটি (ফ্রি)**      | [portal sthub](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                       |
 | 📦 **সোর্স কোড**                              | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                                    |
 | 🐛 **বাগ রিপোর্ট করুন**                        | [একটি ইস্যু খুলুন](https://github.com/cheaper-inference/OmniRoute/issues) — `npm run system-info`-এর আউটপুট সংযুক্ত করুন            |
 | 🤝 **অবদান রাখুন**                            | [CONTRIBUTING.md](CONTRIBUTING.md) · [ব্রাঞ্চিং ও রিলিজ মডেল](docs/ops/BRANCHING_MODEL.md) · একটি `good first issue` বেছে নিন |
@@ -1481,15 +1481,15 @@ Linux/systemd Quadlet সেটআপ।
   <tr><td nowrap><b>রানটাইম</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x-এর ক্ষেত্রে 22.22.2 থেকে, এবং 24.x থেকে 26.x পর্যন্ত)। Bun 1.4.5 কেবল কয়েকটি বিল্ড স্ক্রিপ্ট চালানো এবং সর্বোচ্চ প্রচেষ্টার সামঞ্জস্যতা পথের জন্য পিন করা; এটি সমর্থিত রানটাইম নয়</td></tr>
   <tr><td nowrap><b>ভাষা</b></td><td>অ্যাপ এবং স্ট্রিমিং ইঞ্জিনের জন্য TypeScript 6 (<code>src/</code> এবং <code>open-sse/</code>); <code>omniroute</code> CLI <code>bin/</code>-এ ES-module JavaScript</td></tr>
   <tr><td nowrap><b>ফ্রেমওয়ার্ক</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, vendored Keak CI UI Kit (<code>packages/ui-kit</code>)-সহ</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>better-sqlite3-এর মাধ্যমে WAL journaling-সহ SQLite, একটি driver fallback chain-সহ — <code>src/lib/db/</code>-এ 178টি module, 281টি migration</td></tr>
+  <tr><td nowrap><b>ডেটাবেস</b></td><td>better-sqlite3-এর মাধ্যমে WAL journaling-সহ SQLite, একটি driver fallback chain-সহ — <code>src/lib/db/</code>-এ 213টি module, 281টি migration</td></tr>
   <tr><td nowrap><b>মেমরি</b></td><td>SQLite FTS5 full-text search + typed decay-সহ int8-quantized vector embeddings; ঐচ্ছিক Qdrant</td></tr>
   <tr><td nowrap><b>স্কিমা</b></td><td>Zod 4 — API contract এবং MCP tool input/output validation</td></tr>
   <tr><td nowrap><b>প্রোটোকল</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129টি টুল) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 client compatibility-সহ</td></tr>
-  <tr><td nowrap><b>স্ট্রিমিং</b></td><td>Server-Sent Events (SSE) + WebSocket bridge (<code>/v1/ws</code>)</td></tr>
+  <tr><td nowrap><b>স্ট্রিমিং</b></td><td>Server-Sent Events (SSE) + WebSocket ব্রিজ (<code>/v1/ws</code>)</td></tr>
   <tr><td nowrap><b>কমপ্রেশন</b></td><td>15টি বিল্ট-ইন ইঞ্জিন, যার মধ্যে রয়েছে RTK, Caveman, LLMLingua-2 (ডিফল্টভাবে ONNX, TinyBERT), headroom এবং OmniGlyph</td></tr>
   <tr><td nowrap><b>প্রমাণীকরণ &amp; নিরাপত্তা</b></td><td>OAuth 2.0 (PKCE) + JWT + API keys + MCP scoped auth · ঐচ্ছিক Entra ID, OIDC এবং TOTP sign-in · বিশ্রামরত ডেটার জন্য AES-256-GCM · DOMPurify</td></tr>
-  <tr><td nowrap><b>স্টেলথ</b></td><td>wreq-js — JA3 / JA4 TLS fingerprint impersonation, 3-level proxy</td></tr>
-  <tr><td nowrap><b>স্থিতিস্থাপকতা</b></td><td>Provider circuit breaker, connection cooldown, model lockout, exponential backoff, adaptive admission</td></tr>
+  <tr><td nowrap><b>স্টেলথ</b></td><td>wreq-js — JA3 / JA4 TLS ফিঙ্গারপ্রিন্ট অনুকরণ, 3-স্তরের প্রক্সি</td></tr>
+  <tr><td nowrap><b>স্থিতিস্থাপকতা</b></td><td>প্রোভাইডার সার্কিট ব্রেকার, সংযোগ কুলডাউন, মডেল লকআউট, এক্সপোনেনশিয়াল ব্যাকঅফ, অভিযোজিত অ্যাডমিশন</td></tr>
   <tr><td nowrap><b>লগিং</b></td><td>pino — request context-সহ structured JSON logs</td></tr>
   <tr><td nowrap><b>টেস্টিং</b></td><td>Node.js test runner + Vitest + Playwright — <code>tests/</code>-এর অধীনে 9,500+ test files (unit, integration, E2E, security, ecosystem)</td></tr>
   <tr><td nowrap><b>প্ল্যাটফর্ম</b></td><td>npm (Windows / macOS / Linux) · Docker (linux/amd64, linux/arm64) · Kubernetes (Kustomize + Helm) · Desktop (Electron) · Android (Termux) · PWA</td></tr>
@@ -1685,7 +1685,7 @@ Linux/systemd Quadlet সেটআপ।
 
 Prompt compression engine, context source এবং persistent memory। বিষয়: **Compression, context and memory**।
 
-| <img width="2000" height="0" alt=""> Document                                | এটি যে প্রশ্নের উত্তর দেয়                                             | File                                             |
+| <img width="2000" height="0" alt=""> ডকুমেন্ট                                  | এটি যে প্রশ্নের উত্তর দেয়                                             | ফাইল                                             |
 | ---------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------ |
 | [Compression Guide](docs/compression/COMPRESSION_GUIDE.md)                   | Mode, trigger এবং proactive compression pipeline                   | `docs/compression/COMPRESSION_GUIDE.md`          |
 | [Compression Engines](docs/compression/COMPRESSION_ENGINES.md)               | Engine contract, stacked pipeline এবং dashboard/API/MCP surface    | `docs/compression/COMPRESSION_ENGINES.md`        |
@@ -1816,7 +1816,7 @@ Authentication, guardrail, hardening এবং supply chain। বিষয়: 
 | [রুট গার্ড স্তর](docs/security/ROUTE_GUARD_TIERS.md)                    | ম্যানেজমেন্ট রুটের জন্য তিনটি সুরক্ষা স্তর                   | `docs/security/ROUTE_GUARD_TIERS.md`      |
 | [Entra ID SSO](../../security/ENTRA_SSO.md)                          | ক্লায়েন্ট API-এর জন্য Microsoft Entra ID টোকেন           | `docs/security/ENTRA_SSO.md`              |
 | [CORS](docs/security/CORS.md)                                        | কোন ব্রাউজার অরিজিন প্রতিক্রিয়া পড়তে পারবে               | `docs/security/CORS.md`                   |
-| [সম্মতি ও অডিট](docs/security/COMPLIANCE.md)                          | প্রশাসনিক এবং প্রদানকারী কার্যকলাপের অডিট রেকর্ড          | `docs/security/COMPLIANCE.md`             |
+| [কমপ্লায়েন্স ও অডিট](docs/security/COMPLIANCE.md)                      | প্রশাসনিক এবং প্রদানকারী কার্যকলাপের অডিট রেকর্ড          | `docs/security/COMPLIANCE.md`             |
 | [স্টেলথ নির্দেশিকা](docs/security/STEALTH_GUIDE.md)                    | TLS এবং হেডার ফিঙ্গারপ্রিন্ট পরিচালনা                    | `docs/security/STEALTH_GUIDE.md`          |
 | [MITM TPROXY ডিক্রিপ্ট](docs/security/MITM-TPROXY-DECRYPT.md)          | প্রক্সি সেটিংস উপেক্ষা করা CLI-এর জন্য স্বচ্ছ ক্যাপচার       | `docs/security/MITM-TPROXY-DECRYPT.md`    |
 | [ব্যান শনাক্তকরণ](docs/security/BAN_DETECTION.md)                      | আপস্ট্রিম ত্রুটি থেকে অ্যাকাউন্ট ব্যান শনাক্ত করা             | `docs/security/BAN_DETECTION.md`          |

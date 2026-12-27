@@ -72,7 +72,7 @@ OmniRoute นำ tier ฟรีของผู้ให้บริการ AI 
 <div align="center">
   <b>🌐 ใน 67 ภาษา</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="อังกฤษ (en)" title="อังกฤษ (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="อังกฤษ (en)" title="อังกฤษ (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="โปรตุเกส — บราซิล (pt-BR)" title="โปรตุเกส — บราซิล (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="โปรตุเกส (pt)" title="โปรตุเกส (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="สเปน (es)" title="สเปน (es)"></a>
@@ -1482,7 +1482,7 @@ podman compose --profile base up -d --build
   <tr><td nowrap><b>รันไทม์</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x ตั้งแต่ 22.22.2 และ 24.x ถึง 26.x) โดยตรึง Bun 1.4.5 ไว้เพื่อเรียกใช้สคริปต์บิลด์บางรายการและเส้นทางความเข้ากันได้แบบพยายามอย่างดีที่สุดเท่านั้น ไม่ใช่รันไทม์ที่รองรับ</td></tr>
   <tr><td nowrap><b>ภาษา</b></td><td>TypeScript 6 สำหรับแอปและเอนจินสตรีมมิง (<code>src/</code> และ <code>open-sse/</code>); CLI <code>omniroute</code> ใน <code>bin/</code> เป็น JavaScript แบบ ES-module</td></tr>
   <tr><td nowrap><b>เฟรมเวิร์ก</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 พร้อม Keak CI UI Kit ที่ vendored ไว้ (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>ฐานข้อมูล</b></td><td>SQLite พร้อมการทำ journaling แบบ WAL ผ่าน better-sqlite3 โดยมีลำดับ fallback ของไดรเวอร์ — 178 โมดูลใน <code>src/lib/db/</code>, 281 migrations</td></tr>
+  <tr><td nowrap><b>ฐานข้อมูล</b></td><td>SQLite พร้อมการทำ journaling แบบ WAL ผ่าน better-sqlite3 โดยมีลำดับ fallback ของไดรเวอร์ — 213 โมดูลใน <code>src/lib/db/</code>, 281 migrations</td></tr>
   <tr><td nowrap><b>หน่วยความจำ</b></td><td>การค้นหาข้อความแบบเต็ม SQLite FTS5 + vector embeddings ที่ควอนไทซ์เป็น int8 พร้อมการเสื่อมแบบมีชนิดข้อมูล; Qdrant เป็นตัวเลือกเสริม</td></tr>
   <tr><td nowrap><b>สคีมา</b></td><td>Zod 4 — สัญญา API และการตรวจสอบอินพุต/เอาต์พุตของเครื่องมือ MCP</td></tr>
   <tr><td nowrap><b>โปรโตคอล</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 เครื่องมือ) + A2A v0.3 (JSON-RPC 2.0 + SSE) พร้อมความเข้ากันได้ของไคลเอ็นต์ A2A v1.0</td></tr>

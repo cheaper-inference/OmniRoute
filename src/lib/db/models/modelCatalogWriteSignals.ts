@@ -1,5 +1,5 @@
 import { backupDbFile } from "../backup";
-import { invalidateModelCatalogCache } from "../readCache";
+import { invalidateModelCatalogCache } from "../cacheInvalidation";
 
 export function finishModelCatalogWriteWithBackup(): void {
   backupDbFile("pre-write");

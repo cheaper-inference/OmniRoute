@@ -75,6 +75,8 @@ Untuk meningkatkan had, simpan nilai yang lebih tinggi pada `/dashboard/settings
 
 ---
 
+<a id="npm-install-warnings-eresolve--peer--deprecated"></a>
+
 ## Amaran npm install (ERESOLVE / peer / deprecated)
 
 Apabila anda menjalankan `npm install -g omniroute`, anda mungkin melihat banyak amaran seperti `npm warn ERESOLVE`, notis kebergantungan setara, dan mesej `deprecated`. **Semua ini dijangka dan tidak memudaratkan.** Pemasangan anda berjaya jika anda melihat `added <N> packages` dalam output.
@@ -141,6 +143,8 @@ npm run setup:dev
 Pembayaran menyekat cangkuk kitaran hayat secara lalai. `setup:dev` menyediakan alat dev yang disemak, mengesahkan kebergantungan asli, menyegerakkan `.env` daripada `.env.example`, dan memasang cangkuk Git.
 
 ---
+
+<a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web dan Playwright Chromium
 

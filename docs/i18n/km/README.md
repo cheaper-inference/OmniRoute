@@ -72,7 +72,7 @@ OmniRoute ដាក់ tier ឥតគិតថ្លៃរបស់អ្នក�
 <div align="center">
   <b>🌐 ជា ៦៧ ភាសា</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="អង់គ្លេស (en)" title="អង់គ្លេស (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="អង់គ្លេស (en)" title="អង់គ្លេស (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="ព័រទុយហ្គាល់ — ប្រេស៊ីល (pt-BR)" title="ព័រទុយហ្គាល់ — ប្រេស៊ីល (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="ព័រទុយហ្គាល់ (pt)" title="ព័រទុយហ្គាល់ (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="អេស្ប៉ាញ (es)" title="អេស្ប៉ាញ (es)"></a>
@@ -1486,7 +1486,7 @@ podman compose --profile base up -d --build
   <tr><td nowrap><b>បរិស្ថានដំណើរការ</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x ចាប់ពី 22.22.2 និង 24.x ដល់ 26.x)។ Bun 1.4.5 ត្រូវបានកំណត់ជាក់លាក់សម្រាប់ដំណើរការ build scripts មួយចំនួន និងផ្លូវភាពឆបគ្នាដែលខិតខំអនុវត្តតាមដែលអាចធ្វើបានប៉ុណ្ណោះ។ វាមិនមែនជាបរិស្ថានដំណើរការដែលបានគាំទ្រទេ</td></tr>
   <tr><td nowrap><b>ភាសា</b></td><td>TypeScript 6 សម្រាប់កម្មវិធី និងម៉ាស៊ីន streaming (<code>src/</code> និង <code>open-sse/</code>)។ CLI <code>omniroute</code> ក្នុង <code>bin/</code> គឺជា JavaScript ម៉ូឌុល ES</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 ជាមួយ Keak CI UI Kit ដែលបានបញ្ចូលក្នុងឃ្លាំង (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>មូលដ្ឋានទិន្នន័យ</b></td><td>SQLite ជាមួយ WAL journaling តាមរយៈ better-sqlite3 និងខ្សែសង្វាក់ fallback របស់ driver — ម៉ូឌុល 178 នៅក្នុង <code>src/lib/db/</code>, migrations 281</td></tr>
+  <tr><td nowrap><b>មូលដ្ឋានទិន្នន័យ</b></td><td>SQLite ជាមួយ WAL journaling តាមរយៈ better-sqlite3 និងខ្សែសង្វាក់ fallback របស់ driver — ម៉ូឌុល 213 នៅក្នុង <code>src/lib/db/</code>, migrations 281</td></tr>
   <tr><td nowrap><b>អង្គចងចាំ</b></td><td>ការស្វែងរកអត្ថបទពេញលេញ SQLite FTS5 + vector embeddings ដែលបាន quantize ជា int8 ជាមួយ typed decay។ Qdrant ជាជម្រើសបន្ថែម</td></tr>
   <tr><td nowrap><b>Schema</b></td><td>Zod 4 — កិច្ចសន្យា API និងការផ្ទៀងផ្ទាត់ input/output របស់ឧបករណ៍ MCP</td></tr>
   <tr><td nowrap><b>ពិធីការ</b></td><td>MCP (stdio / SSE / Streamable HTTP ឧបករណ៍ 129) + A2A v0.3 (JSON-RPC 2.0 + SSE) ជាមួយភាពឆបគ្នារបស់ client A2A v1.0</td></tr>
