@@ -1012,8 +1012,10 @@ async function postHandler(request: Request, _context?: unknown) {
   let combo: unknown = null;
   try {
     combo = await getComboByName(fullModel);
-  } catch {
-    combo = null;
+  } catch (err) {
+    // The name may belong to a combo, so never dispatch it as a plain model.
+    log.error("IMAGE", `Combo resolution failed for ${fullModel}: ${err}`);
+    return errorResponse(HTTP_STATUS.SERVER_ERROR, "Failed to resolve combo");
   }
   if (combo) {
     const comboPolicy = await enforceApiKeyPolicy(request, fullModel, {

@@ -101,6 +101,7 @@ async function postHandler(request, _context) {
     connectionId: null,
     allowedConnections: scope.allowedConnections,
     isComboTargetAllowed: createComboTargetKeyGate(policy, body.model),
+    slashedComboNames: true,
   });
 }
 

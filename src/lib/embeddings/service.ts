@@ -124,6 +124,11 @@ export interface EmbeddingHandlerOptions {
   isComboTargetAllowed?: (targetModelStr: string) => Promise<boolean>;
   requestedModel?: string | null;
   comboName?: string | null;
+  /**
+   * Also look up a stored combo whose name contains "/". Off by default: internal callers
+   * (Memory, Qdrant, the model test) configure a `provider/model` and must get that model.
+   */
+  slashedComboNames?: boolean;
 }
 
 /**
@@ -144,8 +149,8 @@ export async function createEmbeddingResponse(
 
   // A combo target that contains "/" is a `provider/model`: dispatch it as-is, so a combo
   // named after its own target cannot call itself forever.
-  const isComboTarget = Boolean(options.comboName);
-  if (!isComboTarget || !modelStr.includes("/") || modelStr.startsWith("combo/")) {
+  const runsSlashedCombo = options.slashedComboNames === true && !options.comboName;
+  if (runsSlashedCombo || !modelStr.includes("/") || modelStr.startsWith("combo/")) {
     try {
       let combo = await getComboByName(modelStr);
       if (

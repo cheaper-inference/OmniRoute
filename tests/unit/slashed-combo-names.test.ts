@@ -33,6 +33,9 @@ const nativeSound = await import("../../src/app/api/v1/sound-generation/route.ts
 const rerank = await import("../../src/app/api/v1/rerank/route.ts");
 const ocr = await import("../../src/app/api/v1/ocr/route.ts");
 const embeddings = await import("../../src/app/api/v1/embeddings/route.ts");
+const { updateSettings } = await import("../../src/lib/db/settings.ts");
+const { embedRemote } = await import("../../src/lib/memory/embedding/remote.ts");
+const { searchSemanticMemory } = await import("../../src/lib/memory/qdrant.ts");
 
 type Endpoint = {
   path: string;
@@ -144,6 +147,15 @@ const ENDPOINTS: Endpoint[] = [
   },
 ];
 
+/** Routes that catch a failed combo lookup and answer 500 themselves. */
+const ANSWERS_LOOKUP_FAILURE = new Set([
+  "/v1/audio/transcriptions",
+  "/v1/audio/translations",
+  "/v1/images/edits",
+  "/v1/rerank",
+  "/v1/embeddings",
+]);
+
 const comboNameFor = (endpoint: Endpoint) => `team${endpoint.path}`;
 const TARGETS = [...new Set(ENDPOINTS.map((endpoint) => endpoint.target))];
 
@@ -243,16 +255,22 @@ function upstreamResponse(url: string): Response {
   return Response.json({ data: [{ b64_json: PNG }] });
 }
 
-/** Send one request and report the status, the body and the upstream calls it caused. */
-async function send(endpoint: Endpoint, model: string, key?: string) {
-  const calls: Array<{ url: string; body: string }> = [];
+type UpstreamCall = { url: string; body: string };
+
+/** Answer every upstream request with a mock and record it in `calls`. */
+function mockUpstream(calls: UpstreamCall[], label: string) {
   globalThis.fetch = (async (input: RequestInfo | URL, init: RequestInit = {}) => {
     const url = String(input instanceof Request ? input.url : input);
     const body = init.body;
     calls.push({ url, body: body ? await new Response(body).text() : "" });
-    assert.ok(calls.length < 20, `${endpoint.path} keeps calling upstream`);
+    assert.ok(calls.length < 20, `${label} keeps calling upstream`);
     return upstreamResponse(url);
   }) as typeof fetch;
+}
+
+/** Send one request and report the status, the body and the upstream calls it caused. */
+async function send(endpoint: Endpoint, model: string, key?: string, calls: UpstreamCall[] = []) {
+  mockUpstream(calls, endpoint.path);
 
   const body = endpoint.body(model);
   const headers = new Headers(key ? { authorization: `Bearer ${key}` } : {});
@@ -309,11 +327,20 @@ for (const endpoint of ENDPOINTS) {
       if (/\bFROM combos\b/i.test(sql)) throw new Error("combo storage unavailable");
       return prepare(sql);
     });
-    const result = await send(endpoint, comboName).catch(() => null);
-    if (result) {
-      assert.ok(result.status >= 400, `${endpoint.path}: ${result.status}`);
-      assert.deepEqual(result.calls, []);
-      assert.ok(!result.text.includes("combo storage unavailable"));
+    // The name is also a real model here, so a fall-through would reach the provider.
+    for (const model of [comboName, endpoint.target]) {
+      const calls: UpstreamCall[] = [];
+      const request = send(endpoint, model, undefined, calls);
+      if (ANSWERS_LOOKUP_FAILURE.has(endpoint.path)) {
+        const result = await request;
+        assert.equal(result.status, 500, `${endpoint.path}: ${result.text}`);
+        assert.match(result.text, /Failed to resolve combo/);
+        assert.ok(!result.text.includes("combo storage unavailable"));
+      } else {
+        // These routes leave the error to the framework, which answers 500.
+        await assert.rejects(request, /combo storage unavailable/);
+      }
+      assert.deepEqual(calls, []);
     }
   });
 }
@@ -324,6 +351,51 @@ test("a provider/model id that is not a combo is still dispatched directly", asy
     if (endpoint.path === "/v1/music" || endpoint.path === "/v1/sound-generation") continue;
     assertReachedTarget(endpoint, endpoint.target, await send(endpoint, endpoint.target));
   }
+});
+
+test("Memory and Qdrant keep the configured model when a combo has the same name", async () => {
+  const models = [{ kind: "model", model: "openai/text-embedding-3-small" }];
+  for (const name of ["openai/text-embedding-3-large", "memory-custom/bge"]) {
+    await combosDb.createCombo({ name, strategy: "priority", models, dimensions: 256 });
+  }
+  const embeddingCalls = async (run: () => Promise<unknown>) => {
+    const calls: UpstreamCall[] = [];
+    mockUpstream(calls, "embedding");
+    await run();
+    return calls
+      .filter((call) => call.url.endsWith("/embeddings"))
+      .map((call) => ({ url: call.url, ...JSON.parse(call.body) }));
+  };
+  const assertDirect = (calls: Record<string, unknown>[], url: string, model: string) => {
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, url);
+    assert.equal(calls[0].model, model);
+    assert.equal(calls[0].dimensions, undefined);
+  };
+  const openai = "https://api.openai.com/v1/embeddings";
+  const large = "openai/text-embedding-3-large";
+
+  assertDirect(await embeddingCalls(() => embedRemote("hi", large)), openai, large.slice(7));
+
+  const custom = "https://embed.example.com/v1/embeddings";
+  const provider = {
+    id: "memory-custom",
+    baseUrl: custom,
+    authType: "none",
+    authHeader: "none",
+    models: [],
+  };
+  const customCalls = await embeddingCalls(() =>
+    embedRemote("hi", "memory-custom/bge", { provider, model: "bge", identity: custom })
+  );
+  assertDirect(customCalls, custom, "bge");
+
+  await updateSettings({
+    qdrantEnabled: true,
+    qdrantHost: "http://qdrant.example.com",
+    qdrantEmbeddingModel: large,
+  });
+  assertDirect(await embeddingCalls(() => searchSemanticMemory("hi")), openai, large.slice(7));
 });
 
 // Runs last: from here on the target ids are combo names too.
