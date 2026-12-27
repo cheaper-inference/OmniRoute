@@ -227,7 +227,11 @@ describe("Search Tools combo routing (#23980)", () => {
     setValue(el.querySelector("textarea"), "hello world");
     clickButton(el, "search");
     expect(onSearch).toHaveBeenCalledWith(
-      expect.objectContaining({ model: "hermes-search", provider: "" })
+      expect.objectContaining({
+        model: "hermes-search",
+        provider: "",
+        query: "hello world",
+      })
     );
   });
 
@@ -243,6 +247,7 @@ describe("Search Tools combo routing (#23980)", () => {
     clickButton(el, "search");
     await flush();
 
+    expect(bodies).toHaveLength(1);
     expect(bodies[0]).toMatchObject({ model: "hermes-search" });
     expect(bodies[0]).not.toHaveProperty("provider");
     expect(el.textContent).toContain("exa-search");
@@ -251,6 +256,7 @@ describe("Search Tools combo routing (#23980)", () => {
     clickButton(el, "search");
     await flush();
 
+    expect(bodies).toHaveLength(2);
     expect(bodies[1]).toMatchObject({ provider: "serper-search" });
     expect(bodies[1]).not.toHaveProperty("model");
   });
@@ -272,6 +278,7 @@ describe("Search Tools combo routing (#23980)", () => {
     clickButton(el);
     await flush();
 
+    expect(bodies).toHaveLength(1);
     expect(bodies[0]).toMatchObject({ model: "fetch-fallback" });
     expect(bodies[0]).not.toHaveProperty("provider");
     expect(el.querySelector("[data-testid='scrape-result']")?.textContent).toContain("jina-reader");
@@ -279,6 +286,7 @@ describe("Search Tools combo routing (#23980)", () => {
     setValue(el.querySelector("[data-testid='search-tools-config-pane'] select"), "firecrawl");
     clickButton(el);
     await flush();
+    expect(bodies).toHaveLength(2);
     expect(bodies[1]).toMatchObject({ provider: "firecrawl" });
     expect(bodies[1]).not.toHaveProperty("model");
   });
