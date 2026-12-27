@@ -40,6 +40,12 @@ test.before(async () => {
     name: "Fresh account",
     apiKey: "gsk-fresh",
   });
+  await createProviderConnection({
+    provider: "mistral",
+    authType: "apikey",
+    name: "Research team, shared account 1",
+    apiKey: "sk-long",
+  });
 });
 
 test.after(() => {
@@ -66,17 +72,26 @@ test("quota lists every account with what is left and when it resets", async () 
   assert.match(text, /openai \(Spent account\) +100\/100 +0% +2099-01-01T00:00:00\.000Z/);
   // no limit has been seen for this account, which is not the same as none left
   assert.match(text, /groq \(Fresh account\) +0 +unknown +N\/A/);
-  assert.match(text, /Total: 2 accounts/);
+  assert.match(text, /mistral \(Research team, shared account 1\) +0 /);
+  assert.match(text, /Total: 3 accounts/);
 });
 
 test("quota --provider filters the table and the JSON", async () => {
-  assert.doesNotMatch((await quota({ provider: "groq" })).text, /openai/);
+  const table = (await quota({ provider: "groq" })).text;
+  assert.match(table, /groq \(Fresh account\)/);
+  assert.doesNotMatch(table, /openai/);
 
-  const { providers } = JSON.parse((await quota({ provider: "groq", json: true })).text);
+  const { providers, meta } = JSON.parse((await quota({ provider: "groq", json: true })).text);
   assert.deepEqual(
     providers.map((p: { provider: string }) => p.provider),
     ["groq"]
   );
+  assert.equal(meta.totalProviders, 1);
+  assert.equal(meta.filters.provider, "groq");
+
+  const none = JSON.parse((await quota({ provider: "nobody", json: true })).text);
+  assert.deepEqual(none.providers, []);
+  assert.equal(none.meta.totalProviders, 0);
 });
 
 test("quota says when the server refuses instead of reporting no data", async () => {

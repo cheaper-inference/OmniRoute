@@ -98,7 +98,12 @@ export async function runQuotaCommand(opts = {}) {
   );
 
   if (opts.json || opts.output === "json") {
-    console.log(JSON.stringify({ ...quotaData, providers }, null, 2));
+    const meta = {
+      ...quotaData.meta,
+      totalProviders: providers.length,
+      filters: { ...quotaData.meta?.filters, provider: opts.provider ?? null },
+    };
+    console.log(JSON.stringify({ ...quotaData, providers, meta }, null, 2));
     return 0;
   }
 
@@ -107,17 +112,22 @@ export async function runQuotaCommand(opts = {}) {
     return 0;
   }
 
+  const labels = providers.map((p) =>
+    p.name === p.provider ? p.provider : `${p.provider} (${p.name})`
+  );
+  const width = Math.max(36, ...labels.map((label) => label.length + 2));
+
   console.log(`\n\x1b[1m\x1b[36mProvider Quota Usage\x1b[0m\n`);
   console.log(
     "\x1b[36m" +
-      "  Provider".padEnd(38) +
+      "  Provider".padEnd(width + 2) +
       "Used".padEnd(15) +
       "Remaining".padEnd(12) +
       "Reset\x1b[0m"
   );
   console.log(
     "\x1b[2m  " +
-      "─".repeat(35) +
+      "─".repeat(width - 1) +
       " " +
       "─".repeat(14) +
       " " +
@@ -127,13 +137,12 @@ export async function runQuotaCommand(opts = {}) {
       "\x1b[0m"
   );
 
-  for (const p of providers) {
-    const label = p.name === p.provider ? p.provider : `${p.provider} (${p.name})`;
+  for (const [i, p] of providers.entries()) {
     const used = p.quotaTotal === null ? p.quotaUsed : `${p.quotaUsed}/${p.quotaTotal}`;
     const remaining =
       p.percentRemaining === null ? "unknown" : `${Math.round(p.percentRemaining)}%`;
     console.log(
-      `  ${label.slice(0, 34).padEnd(36)}${String(used).padEnd(15)}${remaining.padEnd(12)}${p.resetAt ?? "N/A"}`
+      `  ${labels[i].padEnd(width)}${String(used).padEnd(15)}${remaining.padEnd(12)}${p.resetAt ?? "N/A"}`
     );
   }
 
