@@ -3,13 +3,27 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b84",
+    "batchId": "b85",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b84-a1d9635a013f",
-    "candidateSha": "a1d9635a013fee857758dd33e4e66c43f7afbd79",
-    "baseSha": "cff96651e3c0d4e18b9980c574d0a8f285a6ce3f",
-    "treeSha": "c90691b32abfa1d3cdb7300c0087f4cc97389515",
+    "candidateRef": "omni-queue/release-v3.8.57/b85-783c68a277fd",
+    "candidateSha": "783c68a277fddbc2d9b97d679571395757101990",
+    "baseSha": "a1d9635a013fee857758dd33e4e66c43f7afbd79",
+    "treeSha": "d993f74f9751d3463f9f5a5e1ef8ea63cf3ebb59",
     "prs": [
+      {
+        "n": 24285,
+        "head": "37092b64679251bb644d601b758614ba04040c57",
+        "title": "fix(dashboard): keep @ in credentials when bulk importing user:pass@host:port proxies",
+        "author": "Kelpy2004",
+        "labeledAt": "2026-12-27T15:58:28Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-27T16:00:00.724Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "cff96651e3c0d4e18b9980c574d0a8f285a6ce3f",
+    "chainPrs": [
       {
         "n": 24283,
         "head": "b153687850b95f8b7bfceff9e284b05f60078bd6",
@@ -17,14 +31,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-27T15:44:38Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-27T15:45:31.758Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "a1d9635a013fee857758dd33e4e66c43f7afbd79",
+      "ref": "omni-queue/release-v3.8.57/b84-a1d9635a013f",
+      "status": "green",
+      "startedAt": "2026-12-27T15:45:31.758Z",
+      "signatures": []
+    },
     {
       "baseSha": "cff96651e3c0d4e18b9980c574d0a8f285a6ce3f",
       "ref": "omni-queue/release-v3.8.57/b83-cff96651e3c0",
@@ -87,118 +103,21 @@
       "status": "green",
       "startedAt": "2026-12-26T21:48:30.162Z",
       "signatures": []
-    },
-    {
-      "baseSha": "6b0c41717edc5e6040707ee7d581e74298c3fefb",
-      "ref": "omni-queue/release-v3.8.57/b74-6b0c41717edc",
-      "status": "green",
-      "startedAt": "2026-12-26T21:40:07.107Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 85,
-    "ciRuns": 87,
-    "landedPrs": 222,
-    "landedBatches": 73,
+    "batchSeq": 86,
+    "ciRuns": 88,
+    "landedPrs": 223,
+    "landedBatches": 74,
     "redBatches": 13,
     "bisections": 1,
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-26T02:28:22.989Z",
-      "type": "landed",
-      "batchId": "b36",
-      "prs": [
-        24101,
-        24139,
-        24009,
-        23740,
-        24155,
-        24113,
-        24114,
-        24134,
-        24110
-      ],
-      "sha": "8420ff4fa6d12549b0130eaefdab09636f84bd29",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51883912512"
-    },
-    {
-      "at": "2026-12-26T02:29:31.096Z",
-      "type": "batch-started",
-      "batchId": "b37",
-      "prs": [
-        24142,
-        24159,
-        24148,
-        24149,
-        24150,
-        24153,
-        24158,
-        24154,
-        24156,
-        24135,
-        24136
-      ],
-      "sha": "d176f9e289c55784c2803944d3304a201e3fea55",
-      "detail": "11 PR(s) on 8420ff4fa6d1; window 11",
-      "labeledAt": {
-        "24135": "2026-12-26T00:12:47Z",
-        "24136": "2026-12-26T00:13:14Z",
-        "24142": "2026-12-25T23:48:06Z",
-        "24148": "2026-12-25T23:55:49Z",
-        "24149": "2026-12-25T23:56:02Z",
-        "24150": "2026-12-25T23:56:14Z",
-        "24153": "2026-12-25T23:56:26Z",
-        "24154": "2026-12-25T23:56:59Z",
-        "24156": "2026-12-25T23:57:12Z",
-        "24158": "2026-12-25T23:56:47Z",
-        "24159": "2026-12-25T23:50:09Z"
-      },
-      "kind": "root",
-      "window": 11,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51883912512"
-    },
-    {
-      "at": "2026-12-26T02:29:41.838Z",
-      "type": "batch-started",
-      "batchId": "b38",
-      "prs": [
-        24146,
-        24137,
-        23947,
-        24140,
-        24115,
-        24107,
-        24105,
-        24164,
-        24151,
-        24157,
-        24161
-      ],
-      "sha": "eff170428d78d7151a821777c0866581d9dd1c13",
-      "detail": "11 PR(s) on d176f9e289c5; window 11; stacked on b37, compared with 8420ff4fa6d1",
-      "labeledAt": {
-        "23947": "2026-12-26T00:13:41Z",
-        "24105": "2026-12-26T00:44:29Z",
-        "24107": "2026-12-26T00:44:14Z",
-        "24115": "2026-12-26T00:17:39Z",
-        "24137": "2026-12-26T00:13:32Z",
-        "24140": "2026-12-26T00:13:55Z",
-        "24146": "2026-12-26T00:13:25Z",
-        "24151": "2026-12-26T01:40:45Z",
-        "24157": "2026-12-26T01:52:21Z",
-        "24161": "2026-12-26T01:52:31Z",
-        "24164": "2026-12-26T01:26:42Z"
-      },
-      "kind": "root",
-      "window": 11,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51883912512"
-    },
     {
       "at": "2026-12-26T02:57:57.557Z",
       "type": "checks-green",
@@ -2949,26 +2868,153 @@
       ],
       "sha": "a1d9635a013fee857758dd33e4e66c43f7afbd79",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52135704312"
+    },
+    {
+      "at": "2026-12-27T16:13:30.060Z",
+      "type": "land-blessed",
+      "batchId": "b84",
+      "prs": [
+        24283
+      ],
+      "sha": "a1d9635a013fee857758dd33e4e66c43f7afbd79",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52135704312"
+    },
+    {
+      "at": "2026-12-27T16:13:33.937Z",
+      "type": "landed",
+      "batchId": "b84",
+      "prs": [
+        24283
+      ],
+      "sha": "a1d9635a013fee857758dd33e4e66c43f7afbd79",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52135704312"
+    },
+    {
+      "at": "2026-12-27T16:14:45.155Z",
+      "type": "batch-started",
+      "batchId": "b86",
+      "prs": [
+        24086,
+        23384,
+        23385,
+        23386,
+        23387,
+        23388,
+        23390,
+        23392,
+        23394,
+        23399,
+        23401
+      ],
+      "sha": "9420e2cf162d4c2b2e5bb791608a651380154a20",
+      "detail": "11 PR(s) on 783c68a277fd; window 11; stacked on b85, compared with cff96651e3c0",
+      "labeledAt": {
+        "23384": "2026-12-27T16:09:33Z",
+        "23385": "2026-12-27T16:09:44Z",
+        "23386": "2026-12-27T16:09:53Z",
+        "23387": "2026-12-27T16:10:05Z",
+        "23388": "2026-12-27T16:10:21Z",
+        "23390": "2026-12-27T16:10:32Z",
+        "23392": "2026-12-27T16:10:43Z",
+        "23394": "2026-12-27T16:10:53Z",
+        "23399": "2026-12-27T16:10:59Z",
+        "23401": "2026-12-27T16:11:10Z",
+        "24086": "2026-12-27T16:03:28Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52135704312"
     }
   ],
-  "updatedAt": "2026-12-27T16:13:28.163Z",
+  "updatedAt": "2026-12-27T16:14:46.452Z",
   "batchWindow": 11,
-  "lastFullReadAt": "2026-12-27T15:59:18.613Z",
+  "lastFullReadAt": "2026-12-27T16:13:38.918Z",
   "stack": [
     {
-      "batchId": "b85",
-      "candidateRef": "omni-queue/release-v3.8.57/b85-783c68a277fd",
-      "candidateSha": "783c68a277fddbc2d9b97d679571395757101990",
-      "baseSha": "a1d9635a013fee857758dd33e4e66c43f7afbd79",
+      "batchId": "b86",
+      "candidateRef": "omni-queue/release-v3.8.57/b86-9420e2cf162d",
+      "candidateSha": "9420e2cf162d4c2b2e5bb791608a651380154a20",
+      "baseSha": "783c68a277fddbc2d9b97d679571395757101990",
       "compareSha": "cff96651e3c0d4e18b9980c574d0a8f285a6ce3f",
-      "treeSha": "d993f74f9751d3463f9f5a5e1ef8ea63cf3ebb59",
+      "treeSha": "292ae31d5ecb098b9c43542943ad18bd9b5d0d83",
       "prs": [
         {
-          "n": 24285,
-          "head": "37092b64679251bb644d601b758614ba04040c57",
-          "title": "fix(dashboard): keep @ in credentials when bulk importing user:pass@host:port proxies",
-          "author": "Kelpy2004",
-          "labeledAt": "2026-12-27T15:58:28Z"
+          "n": 24086,
+          "head": "0d509fa88bfc1d3d43c3b1a5fd9545cd684f9571",
+          "title": "fix(rerank): keep an explicit rerank provider_node baseUrl verbatim",
+          "author": "jjxyxsjr",
+          "labeledAt": "2026-12-27T16:03:28Z"
+        },
+        {
+          "n": 23384,
+          "head": "061239ffedd925aa91255d76f7794dac9508818c",
+          "title": "refactor(sse): simplify admission tool counting",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T16:09:33Z"
+        },
+        {
+          "n": 23385,
+          "head": "6db35513ad735f909a520fdb449bb3ab312c4d27",
+          "title": "refactor(api): reuse v1 JSON catch-all handlers for unknown API routes",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T16:09:44Z"
+        },
+        {
+          "n": 23386,
+          "head": "4ea1dc29bdd23e44ec7a17279fe4fcd67608dc8c",
+          "title": "refactor(api): remove unused Jina Reader and Search URL constants",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T16:09:53Z"
+        },
+        {
+          "n": 23387,
+          "head": "9253d64548b43345fbf2beec4f30b26cf457d99a",
+          "title": "refactor: remove unused Radar feed type aliases",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T16:10:05Z"
+        },
+        {
+          "n": 23388,
+          "head": "12424829919f08570ca735d0400ee610bf7f327e",
+          "title": "refactor(sse): separate file conversion from media dispatch",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T16:10:21Z"
+        },
+        {
+          "n": 23390,
+          "head": "9ad279728746c3a22ff808710bbab850ca8346b7",
+          "title": "refactor: drop unused log export destination predicate",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T16:10:32Z"
+        },
+        {
+          "n": 23392,
+          "head": "14c28135c7a86e8099184bcc6631d608234f12fc",
+          "title": "refactor: remove unused CodeGraph node interface",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T16:10:43Z"
+        },
+        {
+          "n": 23394,
+          "head": "1e0d740cd045ae564654b77f296798b84c05fee7",
+          "title": "refactor(dashboard): share backup controls for Cline and Kilo",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T16:10:53Z"
+        },
+        {
+          "n": 23399,
+          "head": "54a78aff8c478623417af36ac9392d06dddb7ab4",
+          "title": "refactor(sse): centralize token accounting for progressive aging",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T16:10:59Z"
+        },
+        {
+          "n": 23401,
+          "head": "fbbfe5291ca46f04e5047698c4385fa354cb2f5b",
+          "title": "refactor(skills): remove redundant catalog entry interface",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T16:11:10Z"
         }
       ],
       "chainPrs": [
@@ -2978,14 +3024,17 @@
           "title": "fix(i18n): show API routes untranslated in every locale",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-27T15:44:38Z"
+        },
+        {
+          "n": 24285,
+          "head": "37092b64679251bb644d601b758614ba04040c57",
+          "title": "fix(dashboard): keep @ in credentials when bulk importing user:pass@host:port proxies",
+          "author": "Kelpy2004",
+          "labeledAt": "2026-12-27T15:58:28Z"
         }
       ],
-      "startedAt": "2026-12-27T16:00:00.724Z",
+      "startedAt": "2026-12-27T16:14:39.250Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-27T16:13:28.163Z"
-  }
+  ]
 }
