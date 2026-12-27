@@ -210,7 +210,10 @@ export function resolveExecutionCredentials(opts: {
   // translated the body to Responses, so the URL must follow it (#22705).
   if (
     targetFormat === FORMATS.OPENAI_RESPONSES &&
-    (provider === "poe" || provider === "mistral" || provider === "openai")
+    (provider === "poe" ||
+      provider === "mistral" ||
+      provider === "openai" ||
+      provider === "ainestra")
   ) {
     providerSpecificData._omnirouteForceResponsesUpstream = true;
   }

@@ -6,6 +6,8 @@ import "../_setup/isolateDataDir.ts";
 import { getDefaultModel, getProviderModels } from "../../open-sse/config/providerModels.ts";
 import { REGISTRY } from "../../open-sse/config/providerRegistry.ts";
 import { DefaultExecutor, getExecutor } from "../../open-sse/executors/index.ts";
+import { resolveExecutionCredentials } from "../../open-sse/handlers/chatCore/executionCredentials.ts";
+import { FORMATS } from "../../open-sse/translator/formats.ts";
 import { getModelInfoCore, parseModel } from "../../open-sse/services/model.ts";
 import { ALIAS_TO_PROVIDER_ID } from "../../open-sse/services/providerAlias.ts";
 import {
@@ -145,4 +147,63 @@ test("Ainestra Cloud preserves upstream 401 authentication errors verbatim", asy
   assert.equal(response.status, 401);
   assert.deepEqual(await response.json(), error);
   assert.equal(fetchMock.mock.callCount(), 1);
+});
+
+test("Ainestra Cloud routes Responses-format requests (including custom models with apiFormat: responses) to /v1/responses", async (t) => {
+  const customModel = "custom-responses-model";
+  const resolved = resolveExecutionCredentials({
+    provider: "ainestra",
+    credentials: { apiKey: API_KEY },
+    targetFormat: FORMATS.OPENAI_RESPONSES,
+    modelInfo: { provider: "ainestra", model: customModel, apiFormat: "responses" },
+  });
+  assert.equal(resolved.providerSpecificData?._omnirouteForceResponsesUpstream, true);
+
+  const fetchMock = t.mock.method(globalThis, "fetch", async (..._args: Parameters<typeof fetch>) =>
+    Response.json({ id: "resp_1", output: [] })
+  );
+  const executor = await getExecutor("ainestra");
+  assert.ok(executor instanceof DefaultExecutor);
+
+  const result = await executor.execute({
+    model: customModel,
+    body: { model: customModel, input: "Hello" },
+    stream: false,
+    credentials: resolved,
+  });
+
+  assert.equal(result.response.status, 200);
+  assert.equal(fetchMock.mock.callCount(), 1);
+  const [url, init] = fetchMock.mock.calls[0].arguments;
+  assert.equal(String(url), `${API_URL}/responses`);
+  assert.equal(init?.method, "POST");
+  assert.equal(new Headers(init?.headers).get("authorization"), `Bearer ${API_KEY}`);
+});
+
+test("Ainestra Cloud routes Anthropic-compatible alternate connections to /v1/messages with x-api-key auth", async (t) => {
+  const fetchMock = t.mock.method(globalThis, "fetch", async (..._args: Parameters<typeof fetch>) =>
+    Response.json({ id: "msg_1", type: "message", content: [] })
+  );
+  const executor = await getExecutor("ainestra");
+  assert.ok(executor instanceof DefaultExecutor);
+
+  const result = await executor.execute({
+    model: "claude-fable-5",
+    body: { model: "claude-fable-5", max_tokens: 64, messages: [{ role: "user", content: "Hi" }] },
+    stream: false,
+    credentials: {
+      apiKey: API_KEY,
+      providerSpecificData: { targetFormat: "claude" },
+    },
+  });
+
+  assert.equal(result.response.status, 200);
+  assert.equal(fetchMock.mock.callCount(), 1);
+  const [url, init] = fetchMock.mock.calls[0].arguments;
+  assert.equal(String(url), `${API_URL}/messages`);
+  assert.equal(init?.method, "POST");
+  const headers = new Headers(init?.headers);
+  assert.equal(headers.get("x-api-key"), API_KEY);
+  assert.ok(headers.get("anthropic-version"));
+  assert.equal(headers.get("authorization"), null);
 });
