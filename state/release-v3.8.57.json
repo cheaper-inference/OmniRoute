@@ -2,137 +2,15 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": {
-    "batchId": "b91",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b91-9fb15cc9e97b",
-    "candidateSha": "9fb15cc9e97bc5fd4864892d166823b3d71f54ce",
-    "baseSha": "dea234e8a2b20b9c11d0722e261597740e54ae7e",
-    "treeSha": "253bd1d4e476f997d4fb078ba692ec44ea258b8e",
-    "prs": [
-      {
-        "n": 24160,
-        "head": "83ee0f04707287b1c694c616cbba607cc8dfeb39",
-        "title": "fix(cli): make omniroute usage budget set, get, list and reset work",
-        "author": "adityabrabb",
-        "labeledAt": "2026-12-27T17:07:19Z"
-      },
-      {
-        "n": 21039,
-        "head": "4692cac5f57920117a2105382bde5348b2a9d85c",
-        "title": "feat(combo): add opt-in circuit breaker tracking for stream readiness timeouts",
-        "author": "Ardem2025",
-        "labeledAt": "2026-12-27T17:07:23Z"
-      },
-      {
-        "n": 21038,
-        "head": "0953a53118126d224db52bca452f3c3b1ef5d254",
-        "title": "feat(guardrails): add opt-in Russian PII patterns with checksum and context validators",
-        "author": "Ardem2025",
-        "labeledAt": "2026-12-27T17:07:29Z"
-      },
-      {
-        "n": 24290,
-        "head": "f0029f88737faf089a03e76a2b8f3bda2fa7f48a",
-        "title": "test(quota): stop the clock in the countable quota-share test",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-27T17:21:28Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-27T17:33:13.124Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "24c7dcf44ce66bce99b6d6f8e38b24b74e709a90",
-    "chainPrs": [
-      {
-        "n": 23451,
-        "head": "af03aec679a35942ca9a3ef6b1715353ed368861",
-        "title": "refactor(dashboard): reuse the MCP and A2A service toggle",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-27T16:28:00Z"
-      },
-      {
-        "n": 23452,
-        "head": "65e45e86ce4e92dceea1cda0da919b7e003687f5",
-        "title": "refactor(sse): select the longest shared message suffix in scan order",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-27T16:28:06Z"
-      },
-      {
-        "n": 23455,
-        "head": "696a1b4fd9a5ae57d130a314b94995392031b1ec",
-        "title": "refactor(dashboard): share batch wizard headers and loading states",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-27T16:28:13Z"
-      },
-      {
-        "n": 23457,
-        "head": "44e4f07c11f69a6770ae5182450ad3735801d29b",
-        "title": "refactor(sse): simplify accessibility sibling run detection",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-27T16:28:21Z"
-      },
-      {
-        "n": 23458,
-        "head": "fd8b39159bda58a30d18c03ef872464256146e2b",
-        "title": "refactor(api): share audio proxy response header selection",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-27T16:28:27Z"
-      },
-      {
-        "n": 23459,
-        "head": "170a465761c682a18cf45e7f9e7ff2bbcdb098ac",
-        "title": "refactor(api): share VS Code model lookup and cover label fallbacks",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-27T16:28:32Z"
-      },
-      {
-        "n": 23461,
-        "head": "93d20ab8225c6dbd579b4c0160f861c75c993775",
-        "title": "refactor(dashboard): share model parameter filter inputs",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-27T16:28:37Z"
-      },
-      {
-        "n": 23464,
-        "head": "062e272b26064b4e6f961022e57f705ab6a8b5be",
-        "title": "refactor: share the privacy and terms page layout",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-27T16:28:43Z"
-      },
-      {
-        "n": 23413,
-        "head": "8072fe18641a1c21f5c4f0e9caed624980e6f4f8",
-        "title": "refactor(api): share provider import response sanitization",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-27T16:28:49Z"
-      },
-      {
-        "n": 23423,
-        "head": "5cf806467338243f3ef747ef28be6976b531b3a4",
-        "title": "refactor(cli): share model configuration input checks across five settings routes",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-27T16:28:54Z"
-      },
-      {
-        "n": 24183,
-        "head": "bf9d4581cf35e7cbf2a01f30f95628d612b04100",
-        "title": "fix(guardrails): describe images with a dashboard key and a cheap model",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-27T16:41:54Z"
-      },
-      {
-        "n": 22930,
-        "head": "41b20a7c78546b602c37140d4fb372bb6a9227b5",
-        "title": "fix(search): refine DeepSeek Search and Fetch handling",
-        "author": "DevEstacion",
-        "labeledAt": "2026-12-27T17:07:15Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "9fb15cc9e97bc5fd4864892d166823b3d71f54ce",
+      "ref": "omni-queue/release-v3.8.57/b91-9fb15cc9e97b",
+      "status": "green",
+      "startedAt": "2026-12-27T17:33:13.124Z",
+      "signatures": []
+    },
     {
       "baseSha": "dea234e8a2b20b9c11d0722e261597740e54ae7e",
       "ref": "omni-queue/release-v3.8.57/b90-dea234e8a2b2",
@@ -195,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-27T12:23:12.760Z",
       "signatures": []
-    },
-    {
-      "baseSha": "63b6a8df9f88e1d27e68428e1c02a6feb0755087",
-      "ref": "omni-queue/release-v3.8.57/b80-63b6a8df9f88",
-      "status": "green",
-      "startedAt": "2026-12-27T11:21:36.082Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -210,42 +81,13 @@
   "counters": {
     "batchSeq": 91,
     "ciRuns": 94,
-    "landedPrs": 282,
-    "landedBatches": 79,
+    "landedPrs": 286,
+    "landedBatches": 80,
     "redBatches": 14,
     "bisections": 1,
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-26T04:13:09.535Z",
-      "type": "landed",
-      "batchId": "b42",
-      "prs": [
-        24170,
-        23475,
-        23441,
-        23395
-      ],
-      "sha": "8ff77c781312fa18d97eb6a57ee3556794bc0f92",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51895054101"
-    },
-    {
-      "at": "2026-12-26T04:14:12.201Z",
-      "type": "batch-started",
-      "batchId": "b44",
-      "prs": [
-        24152
-      ],
-      "sha": "20df5e293353784c6ec0a5df2e9783bbd7ff7ba4",
-      "detail": "1 PR(s) on b65452e6bc36; window 12; stacked on b43, compared with 8420ff4fa6d1",
-      "labeledAt": {
-        "24152": "2026-12-26T04:00:54Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51895054101"
-    },
     {
       "at": "2026-12-26T04:24:44.289Z",
       "type": "checks-green",
@@ -3178,13 +3020,35 @@
       ],
       "sha": "9fb15cc9e97bc5fd4864892d166823b3d71f54ce",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52149300796"
+    },
+    {
+      "at": "2026-12-27T18:04:04.899Z",
+      "type": "land-blessed",
+      "batchId": "b91",
+      "prs": [
+        24160,
+        21039,
+        21038,
+        24290
+      ],
+      "sha": "9fb15cc9e97bc5fd4864892d166823b3d71f54ce",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52149300796"
+    },
+    {
+      "at": "2026-12-27T18:04:08.101Z",
+      "type": "landed",
+      "batchId": "b91",
+      "prs": [
+        24160,
+        21039,
+        21038,
+        24290
+      ],
+      "sha": "9fb15cc9e97bc5fd4864892d166823b3d71f54ce",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52149300796"
     }
   ],
-  "updatedAt": "2026-12-27T18:04:02.845Z",
-  "batchWindow": 12,
-  "lastFullReadAt": "2026-12-27T18:02:54.680Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-27T18:04:02.845Z"
-  }
+  "updatedAt": "2026-12-27T18:04:25.358Z",
+  "batchWindow": 12
 }
