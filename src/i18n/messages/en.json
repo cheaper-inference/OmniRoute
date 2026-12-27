@@ -9994,6 +9994,8 @@
     "bankedResetAutoApplyWeeklyFloorHint": "Skip a 5-hour reset when the weekly window has less than this percentage left.",
     "bankedResetAutoApplyExpiringHoursLabel": "Expiring credit window (hours)",
     "bankedResetAutoApplyExpiringHoursHint": "A credit expiring within this many hours may be redeemed even without a limit wall.",
+    "bankedResetAutoApplyExpiringMinutesLabel": "Expiring credit window (minutes)",
+    "bankedResetAutoApplyExpiringMinutesHint": "Extra minutes added to the hours above: with hours 0 and minutes 10, a credit expiring in 10 minutes or less qualifies. Set minutes back to 0 to keep using whole hours.",
     "bankedResetAutoApplyExpiringUsedLabel": "Expiring credit minimum usage (%)",
     "bankedResetAutoApplyExpiringUsedHint": "For expiring credits, the account must have used at least this percentage of its busiest window.",
     "bankedResetAutoApplyPoolTitle": "Pool",
@@ -10592,6 +10594,7 @@
         "usa": "USA",
         "gdpr": "GDPR (EU)",
         "popia": "POPIA (South Africa)",
+        "russian": "Russian",
         "full": "Full"
       },
       "builtinTypes": "Built-in types",
@@ -10618,7 +10621,12 @@
         "za_id": "South African ID numbers",
         "za_phone": "South African phone numbers",
         "za_vat": "South African VAT numbers",
-        "za_tax_ref": "South African tax references"
+        "za_tax_ref": "South African tax references",
+        "phone_ru": "Russian phone numbers",
+        "passport_ru": "Russian internal passports",
+        "snils_ru": "Russian SNILS numbers",
+        "inn_ru": "Russian INN tax IDs",
+        "vin": "Vehicle Identification Numbers (VIN)"
       },
       "customPatterns": "Custom patterns",
       "customPatternsDesc": "Matches are replaced with [CUSTOM_REDACTED]. Up to {max} patterns. Patterns that risk catastrophic backtracking are refused.",
