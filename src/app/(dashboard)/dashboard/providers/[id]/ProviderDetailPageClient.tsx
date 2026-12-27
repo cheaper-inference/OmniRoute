@@ -34,6 +34,7 @@ import {
 import { mergeProviderModelListing } from "@/lib/providers/mergeProviderModelListing";
 import { normalizeModelCatalogSource } from "@/shared/utils/modelCatalogSearch";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import useEmailPrivacyStore from "@/store/emailPrivacyStore";
 import { useNotificationStore } from "@/store/notificationStore";
 import {
@@ -492,7 +493,7 @@ function ProviderDetail({ providerId }: { providerId: string }) {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data?.success) {
-        throw new Error(data?.error || "Failed to connect Volcano account");
+        throw new Error(extractApiErrorMessage(data, "Failed to connect Volcano account"));
       }
       const results = Array.isArray(data?.binding?.results) ? data.binding.results : [];
       const connected = results.filter((item: any) => item?.ok).length;

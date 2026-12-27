@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { apiFetch } from "../api.mjs";
+import { UnknownContextError } from "../contexts.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
 
@@ -50,6 +51,7 @@ export async function runSimulateCommand(promptArg, opts, cmd) {
   ]);
 
   if (combosRes.status === "rejected") {
+    if (combosRes.reason instanceof UnknownContextError) throw combosRes.reason;
     process.stderr.write(t("common.serverOffline") + "\n");
     process.exit(3);
   }

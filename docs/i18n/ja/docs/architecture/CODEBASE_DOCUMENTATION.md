@@ -342,7 +342,7 @@ Route → CORS プリフライト → Zod ボディ検証 → オプションの
 `syncTokens.ts`、`tierConfig.ts`、`upstreamProxy.ts`、`versionManager.ts`、
 `webhooks.ts`。
 
-`migrations/` にはバージョン管理された `.sql` ファイルが 168 個（冪等かつトランザクション対応）格納されており、
+`migrations/` にはバージョン管理された `.sql` ファイルが 281 個（冪等かつトランザクション対応）格納されており、
 起動時に `migrationRunner.ts` によって実行されます。
 
 マイグレーション全体で作成されるテーブル（合計 123 個）:
