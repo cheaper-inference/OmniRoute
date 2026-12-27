@@ -5,6 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { Command } from "commander";
+import { settleConnectionFollowUpsAfterEachTest } from "../helpers/connectionFollowUps.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-cli-resilience-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -38,6 +39,8 @@ const CLI_CALLER = {
 const originalFetch = globalThis.fetch;
 globalThis.fetch = (async (url: string | URL) =>
   ROUTES[new URL(url).pathname].GET(new Request(url, { headers: CLI_CALLER }))) as typeof fetch;
+
+settleConnectionFollowUpsAfterEachTest();
 
 test.after(() => {
   globalThis.fetch = originalFetch;
