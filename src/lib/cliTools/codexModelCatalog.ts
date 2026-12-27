@@ -21,6 +21,16 @@ const CODE_MODE_OVERRIDES = {
   experimental_supported_tools: [],
 };
 
+const DEFAULT_EFFORT_DESCRIPTIONS: Record<string, string> = {
+  none: "No additional reasoning",
+  minimal: "Minimal reasoning for quick responses",
+  low: "Fast responses with lighter reasoning",
+  medium: "Balances speed and reasoning depth for everyday tasks",
+  high: "Greater reasoning depth for complex problems",
+  xhigh: "Extra high reasoning depth for complex problems",
+  max: "Maximum reasoning depth for the hardest problems",
+};
+
 export type CodexCatalogEntry = Record<string, unknown> & {
   slug: string;
   priority?: number;
@@ -98,11 +108,58 @@ function applyCatalogProfile(
   override?: CodexContextWindowOverride
 ) {
   const { entry, matched, isAstra } = choice;
-  if (!isAstra) return applyModelCapabilities(entry, matched, model.contextLength, override);
   const source = typeof raw === "object" ? raw : null;
+  if (!isAstra) return applyModelCapabilities(entry, matched, model.contextLength, source, override);
   applyAstraEfforts(entry, source);
   applyAstraSpeed(entry, source);
   applyAstraContext(entry, source, model, override);
+}
+
+function readEffortTiers(source: CatalogListEntry | null): string[] {
+  const raw = source?.capabilities?.effort_tiers;
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const tiers: string[] = [];
+  for (const tier of raw) {
+    if (typeof tier === "string") {
+      const value = tier.trim();
+      if (value && !seen.has(value)) {
+        seen.add(value);
+        tiers.push(value);
+      }
+    }
+  }
+  return tiers;
+}
+
+function applyModelEfforts(entry: CodexCatalogEntry, source: CatalogListEntry | null) {
+  const tiers = readEffortTiers(source);
+  if (!tiers.length) return;
+
+  const existing = new Map<string, unknown>();
+  if (Array.isArray(entry.supported_reasoning_levels)) {
+    for (const level of entry.supported_reasoning_levels) {
+      const effort = typeof level === "string" ? level : (level as { effort?: unknown })?.effort;
+      if (typeof effort === "string" && !existing.has(effort)) {
+        existing.set(effort, level);
+      }
+    }
+  }
+
+  entry.supported_reasoning_levels = tiers.map(
+    (effort) =>
+      existing.get(effort) ?? {
+        effort,
+        description: DEFAULT_EFFORT_DESCRIPTIONS[effort] ?? `${effort} reasoning effort`,
+      }
+  );
+
+  if (
+    typeof entry.default_reasoning_level === "string" &&
+    !tiers.includes(entry.default_reasoning_level)
+  ) {
+    entry.default_reasoning_level = tiers.includes("medium") ? "medium" : tiers[0];
+  }
 }
 
 function applyAstraEfforts(entry: CodexCatalogEntry, source: CatalogListEntry | null) {
@@ -226,11 +283,13 @@ function applyModelCapabilities(
   entry: CodexCatalogEntry,
   matched: boolean,
   modelContextLength: number | null,
+  source: CatalogListEntry | null,
   override?: CodexContextWindowOverride
 ) {
   // Use the plain shell toolset for non-Codex providers, including matched model names.
   if (!isCodexProviderModel(entry.slug)) {
     Object.assign(entry, structuredClone(CODE_MODE_OVERRIDES));
+    applyModelEfforts(entry, source);
   }
   // Service tiers only apply to the matched bundled models.
   if (!matched) {
@@ -297,11 +356,18 @@ export function readCatalogChatModels(
   // before its custom-provider groups. Reorder only the already authorized rows.
   const ordered =
     prioritizeCustom && rows.length > MAX_LISTED_CATALOG_MODELS ? orderForPickerCap(rows) : rows;
-  return ordered.map((m) =>
-    typeof m.id === "string" &&
-    isCodexProviderModel(m.id) &&
-    isAstraSlug(m.id.slice(m.id.lastIndexOf("/") + 1))
-      ? m
-      : { id: m.id, context_length: m.context_length }
-  );
+  return ordered.map((m) => {
+    if (
+      typeof m.id === "string" &&
+      isCodexProviderModel(m.id) &&
+      isAstraSlug(m.id.slice(m.id.lastIndexOf("/") + 1))
+    ) {
+      return m;
+    }
+    const base: CatalogListEntry = { id: m.id, context_length: m.context_length };
+    if (Array.isArray(m.capabilities?.effort_tiers)) {
+      base.capabilities = { effort_tiers: m.capabilities.effort_tiers };
+    }
+    return base;
+  });
 }
