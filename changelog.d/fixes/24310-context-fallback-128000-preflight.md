@@ -1,0 +1,1 @@
+- **fix(sse):** stop enforcing the generic 128000 context fallback for unresolved models; a combo-min derived from a sibling's 128000 placeholder no longer rejects or compacts valid large-context requests ([#24310](https://github.com/cheaper-inference/OmniRoute/issues/24310))
