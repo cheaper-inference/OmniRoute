@@ -196,9 +196,12 @@ test("T4: renders synchronous response as runs[0] with no polling or watch", asy
 
   assert.equal(fetchCallCount, 1, "should fetch exactly once - no polling or watch");
   const parsed: Record<string, unknown> = JSON.parse(out);
-  // Should render runs[0] from the response
-  assert.equal(parsed.id, "run-001", "should render runs[0]");
-  assert.equal(parsed.suiteId, "suite-001");
+  // json output is the full envelope; table/csv render the data.runs rows
+  assert.equal(parsed.suiteId, "suite-001", "envelope carries suiteId");
+  assert.ok(Array.isArray(parsed.runs), "envelope carries runs rows");
+  const run = (parsed.runs as Record<string, unknown>[])[0];
+  assert.equal(run.id, "run-001", "should render runs[0]");
+  assert.equal(run.suiteId, "suite-001");
 });
 
 // T5: 4xx/5xx responses and network failures → exit code 1, no success output
