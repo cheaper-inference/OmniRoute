@@ -3,93 +3,100 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b87",
+    "batchId": "b88",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b87-17f6d7bf9063",
-    "candidateSha": "17f6d7bf9063c5249985dfcf3edce00bb2af305b",
-    "baseSha": "9420e2cf162d4c2b2e5bb791608a651380154a20",
-    "treeSha": "265f0d406c424082544bb763cb7e85c365596fa8",
+    "candidateRef": "omni-queue/release-v3.8.57/b88-dc32b3fce6cb",
+    "candidateSha": "dc32b3fce6cb8a3e9ee4048d226560dce61be0fa",
+    "baseSha": "17f6d7bf9063c5249985dfcf3edce00bb2af305b",
+    "treeSha": "9260fff11cb37a8ee5085e27f17406a56bbfdc8e",
     "prs": [
       {
-        "n": 23402,
-        "head": "e813e4cf4bd1b19ac96a85043f6463a294723bf3",
-        "title": "refactor(dashboard): reuse CLI tool card configuration and trim exports",
+        "n": 23424,
+        "head": "c694dec6fe0e94a020441eecdcb8b81a721638e4",
+        "title": "refactor(sse): simplify quote-aware command segment selection",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-27T16:11:19Z"
+        "labeledAt": "2026-12-27T16:17:03Z"
       },
       {
-        "n": 23403,
-        "head": "4655dbe835d6a07c4427c0100f148b6f7fc68a79",
-        "title": "refactor(memory): remove duplicate embedding source union",
+        "n": 23425,
+        "head": "bfd2722094305ebcf805ed99f6efb524177734c9",
+        "title": "refactor: drop unused model discovery test helpers",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-27T16:11:31Z"
+        "labeledAt": "2026-12-27T16:17:14Z"
       },
       {
-        "n": 23404,
-        "head": "4793365f53e453f567cb6822e2658c8306e91957",
-        "title": "refactor(sse): isolate schema coverage in ionizer sampling",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-27T16:15:00Z"
+        "n": 24264,
+        "head": "0d1e0ff4f4a4c58a81774e4d2b7a2f385f97b52d",
+        "title": "chore(lint): remove obsolete Adobe Firefly suppression",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-27T16:19:52Z"
       },
       {
-        "n": 23405,
-        "head": "91186514c1e13c3e2b64614f955f637914e73007",
-        "title": "refactor(dashboard): reuse dismissal logic for three dashboard banners",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-27T16:15:13Z"
+        "n": 24265,
+        "head": "be0d50766e3eb73d19e941601797cbe0b546f499",
+        "title": "fix(providers): drop MartLLM's Claude Sonnet 5 entry, no longer served",
+        "author": "al-global-tech",
+        "labeledAt": "2026-12-27T16:19:59Z"
       },
       {
-        "n": 23407,
-        "head": "cd1300f6bdfef5d6edf523d6c9a2894ebdaf9817",
-        "title": "refactor(sse): simplify background task detection",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-27T16:15:28Z"
+        "n": 24270,
+        "head": "ff987c523fba3c68915d5977275478d82fc66fd0",
+        "title": "feat(providers): use the prices FreeTheAi publishes in its model list",
+        "author": "abhisheksharma2411",
+        "labeledAt": "2026-12-27T16:20:12Z"
       },
       {
-        "n": 23408,
-        "head": "8f0b63c015cf0aa9033046d667607239c05bbd94",
-        "title": "refactor: remove unused Obsidian client type aliases",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-27T16:15:42Z"
+        "n": 24166,
+        "head": "e5a38a7b2b753398a8bd75b0715e816f08aab952",
+        "title": "feat(providers): minute-level expiry thresholds for banked reset auto-apply",
+        "author": "tadatrolai",
+        "labeledAt": "2026-12-27T16:20:22Z"
       },
       {
-        "n": 23409,
-        "head": "5bd5c5415ea6b33b07eb720433a11510ad6ebd9b",
-        "title": "refactor(dashboard): reuse the JSON request flow in six media examples",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-27T16:16:01Z"
+        "n": 24106,
+        "head": "8a4020828011f80a08f6eb08bfcdbfaad21cecef",
+        "title": "fix(models): stop foreign provider-node prefixes leaking into a provider's catalog (#24104)",
+        "author": "mrnicholasbcarter-code",
+        "labeledAt": "2026-12-27T16:23:34Z"
       },
       {
-        "n": 23411,
-        "head": "d489ffccde52cd87966366dc21628d47ed57f47b",
-        "title": "refactor(sse): simplify transient retry decisions",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-27T16:16:13Z"
+        "n": 24240,
+        "head": "adb08a2cb069cb6e95e16cb717fb1cb795bcffb2",
+        "title": "fix(codex): accept prerelease client versions for GPT-6.3 Astra",
+        "author": "drdixit",
+        "labeledAt": "2026-12-27T16:23:40Z"
       },
       {
-        "n": 23412,
-        "head": "f5f3b01cfc6f83b097315433bece3abfa07ba636",
-        "title": "refactor(oauth): keep shared ZIP types in the JSON extractor",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-27T16:16:24Z"
+        "n": 24268,
+        "head": "1e72694f1c56f2f679657d443e470ebe947517e5",
+        "title": "fix(cli): apply capabilities.effort_tiers in Codex model catalog",
+        "author": "pcbeingused33",
+        "labeledAt": "2026-12-27T16:23:46Z"
       },
       {
-        "n": 23414,
-        "head": "4d9c8066e95900a4285cde076154b95422b855cc",
-        "title": "refactor(sse): simplify schema detection and CSV row decoding",
+        "n": 23426,
+        "head": "bd5a0405768b4cacb683fbc9fd26b35aa2625ade",
+        "title": "refactor(sse): resolve model retirement from a single snapshot lookup",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-27T16:16:34Z"
+        "labeledAt": "2026-12-27T16:26:18Z"
       },
       {
-        "n": 23418,
-        "head": "74bf6eb1cb7138a2ba82449f4562e8e24c83ef80",
-        "title": "refactor(sse): trim unused Video Bridge type exports",
+        "n": 23427,
+        "head": "44a1c1cdc8eac6e53db385b0ac4aabe6dfff5740",
+        "title": "refactor(dashboard): share feature flag update and reset handling",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-27T16:16:45Z"
+        "labeledAt": "2026-12-27T16:26:25Z"
+      },
+      {
+        "n": 23432,
+        "head": "639549c17b8a04a23077967732fee21d19d3748f",
+        "title": "refactor(dashboard): share translator label fallbacks across six components",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T16:26:33Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-27T16:31:05.133Z",
+    "stage": "testing",
+    "startedAt": "2026-12-27T16:44:38.688Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "cff96651e3c0d4e18b9980c574d0a8f285a6ce3f",
@@ -184,11 +191,94 @@
         "title": "refactor(skills): remove redundant catalog entry interface",
         "author": "JxnLexn",
         "labeledAt": "2026-12-27T16:11:10Z"
+      },
+      {
+        "n": 23402,
+        "head": "e813e4cf4bd1b19ac96a85043f6463a294723bf3",
+        "title": "refactor(dashboard): reuse CLI tool card configuration and trim exports",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T16:11:19Z"
+      },
+      {
+        "n": 23403,
+        "head": "4655dbe835d6a07c4427c0100f148b6f7fc68a79",
+        "title": "refactor(memory): remove duplicate embedding source union",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T16:11:31Z"
+      },
+      {
+        "n": 23404,
+        "head": "4793365f53e453f567cb6822e2658c8306e91957",
+        "title": "refactor(sse): isolate schema coverage in ionizer sampling",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T16:15:00Z"
+      },
+      {
+        "n": 23405,
+        "head": "91186514c1e13c3e2b64614f955f637914e73007",
+        "title": "refactor(dashboard): reuse dismissal logic for three dashboard banners",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T16:15:13Z"
+      },
+      {
+        "n": 23407,
+        "head": "cd1300f6bdfef5d6edf523d6c9a2894ebdaf9817",
+        "title": "refactor(sse): simplify background task detection",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T16:15:28Z"
+      },
+      {
+        "n": 23408,
+        "head": "8f0b63c015cf0aa9033046d667607239c05bbd94",
+        "title": "refactor: remove unused Obsidian client type aliases",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T16:15:42Z"
+      },
+      {
+        "n": 23409,
+        "head": "5bd5c5415ea6b33b07eb720433a11510ad6ebd9b",
+        "title": "refactor(dashboard): reuse the JSON request flow in six media examples",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T16:16:01Z"
+      },
+      {
+        "n": 23411,
+        "head": "d489ffccde52cd87966366dc21628d47ed57f47b",
+        "title": "refactor(sse): simplify transient retry decisions",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T16:16:13Z"
+      },
+      {
+        "n": 23412,
+        "head": "f5f3b01cfc6f83b097315433bece3abfa07ba636",
+        "title": "refactor(oauth): keep shared ZIP types in the JSON extractor",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T16:16:24Z"
+      },
+      {
+        "n": 23414,
+        "head": "4d9c8066e95900a4285cde076154b95422b855cc",
+        "title": "refactor(sse): simplify schema detection and CSV row decoding",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T16:16:34Z"
+      },
+      {
+        "n": 23418,
+        "head": "74bf6eb1cb7138a2ba82449f4562e8e24c83ef80",
+        "title": "refactor(sse): trim unused Video Bridge type exports",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T16:16:45Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "17f6d7bf9063c5249985dfcf3edce00bb2af305b",
+      "ref": "omni-queue/release-v3.8.57/b87-17f6d7bf9063",
+      "status": "green",
+      "startedAt": "2026-12-27T16:31:05.133Z",
+      "signatures": []
+    },
     {
       "baseSha": "9420e2cf162d4c2b2e5bb791608a651380154a20",
       "ref": "omni-queue/release-v3.8.57/b86-9420e2cf162d",
@@ -251,83 +341,21 @@
       "status": "green",
       "startedAt": "2026-12-26T23:35:49.753Z",
       "signatures": []
-    },
-    {
-      "baseSha": "829c52276182b284f6a95f33cc6140c9d2c1be9d",
-      "ref": "omni-queue/release-v3.8.57/b77-829c52276182",
-      "status": "green",
-      "startedAt": "2026-12-26T23:06:17.060Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 88,
-    "ciRuns": 90,
-    "landedPrs": 235,
-    "landedBatches": 76,
+    "batchSeq": 89,
+    "ciRuns": 91,
+    "landedPrs": 246,
+    "landedBatches": 77,
     "redBatches": 13,
     "bisections": 1,
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-26T03:27:22.028Z",
-      "type": "land-blessed",
-      "batchId": "b39",
-      "prs": [
-        24138,
-        24141,
-        24144
-      ],
-      "sha": "3e5da2c0d1b14916ea6fb2cd98bbb8d5bd48fd7f",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51890256298"
-    },
-    {
-      "at": "2026-12-26T03:27:24.900Z",
-      "type": "landed",
-      "batchId": "b39",
-      "prs": [
-        24138,
-        24141,
-        24144
-      ],
-      "sha": "3e5da2c0d1b14916ea6fb2cd98bbb8d5bd48fd7f",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51890256298"
-    },
-    {
-      "at": "2026-12-26T03:28:34.757Z",
-      "type": "batch-started",
-      "batchId": "b41",
-      "prs": [
-        24147,
-        24126,
-        24130,
-        24108,
-        24112,
-        24090,
-        22527,
-        23180
-      ],
-      "sha": "b3068827e7fc7e7b93b2b93f4ecf45c7f012f045",
-      "detail": "8 PR(s) on c63504615c61; window 12; stacked on b40, compared with 8420ff4fa6d1",
-      "labeledAt": {
-        "22527": "2026-12-26T03:22:58Z",
-        "23180": "2026-12-26T03:23:07Z",
-        "24090": "2026-12-26T03:22:50Z",
-        "24108": "2026-12-26T03:22:34Z",
-        "24112": "2026-12-26T03:22:41Z",
-        "24126": "2026-12-26T03:22:18Z",
-        "24130": "2026-12-26T03:22:26Z",
-        "24147": "2026-12-26T03:22:10Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51890256298"
-    },
     {
       "at": "2026-12-26T03:32:21.506Z",
       "type": "checks-green",
@@ -3096,103 +3124,182 @@
       ],
       "sha": "17f6d7bf9063c5249985dfcf3edce00bb2af305b",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52141304746"
+    },
+    {
+      "at": "2026-12-27T16:58:54.260Z",
+      "type": "land-blessed",
+      "batchId": "b87",
+      "prs": [
+        23402,
+        23403,
+        23404,
+        23405,
+        23407,
+        23408,
+        23409,
+        23411,
+        23412,
+        23414,
+        23418
+      ],
+      "sha": "17f6d7bf9063c5249985dfcf3edce00bb2af305b",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52141304746"
+    },
+    {
+      "at": "2026-12-27T16:58:57.361Z",
+      "type": "landed",
+      "batchId": "b87",
+      "prs": [
+        23402,
+        23403,
+        23404,
+        23405,
+        23407,
+        23408,
+        23409,
+        23411,
+        23412,
+        23414,
+        23418
+      ],
+      "sha": "17f6d7bf9063c5249985dfcf3edce00bb2af305b",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52141304746"
+    },
+    {
+      "at": "2026-12-27T17:00:37.158Z",
+      "type": "batch-started",
+      "batchId": "b89",
+      "prs": [
+        23433,
+        23435,
+        23436,
+        23437,
+        23439,
+        23440,
+        23443,
+        23445,
+        23446,
+        23447,
+        23448,
+        23449
+      ],
+      "sha": "24c7dcf44ce66bce99b6d6f8e38b24b74e709a90",
+      "detail": "12 PR(s) on dc32b3fce6cb; window 12; stacked on b88, compared with cff96651e3c0",
+      "labeledAt": {
+        "23433": "2026-12-27T16:26:40Z",
+        "23435": "2026-12-27T16:26:45Z",
+        "23436": "2026-12-27T16:26:51Z",
+        "23437": "2026-12-27T16:26:58Z",
+        "23439": "2026-12-27T16:27:08Z",
+        "23440": "2026-12-27T16:27:15Z",
+        "23443": "2026-12-27T16:27:21Z",
+        "23445": "2026-12-27T16:27:28Z",
+        "23446": "2026-12-27T16:27:33Z",
+        "23447": "2026-12-27T16:27:41Z",
+        "23448": "2026-12-27T16:27:47Z",
+        "23449": "2026-12-27T16:27:52Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52141304746"
     }
   ],
-  "updatedAt": "2026-12-27T16:58:52.113Z",
+  "updatedAt": "2026-12-27T17:00:38.755Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-27T16:43:12.390Z",
+  "lastFullReadAt": "2026-12-27T16:59:25.181Z",
   "stack": [
     {
-      "batchId": "b88",
-      "candidateRef": "omni-queue/release-v3.8.57/b88-dc32b3fce6cb",
-      "candidateSha": "dc32b3fce6cb8a3e9ee4048d226560dce61be0fa",
-      "baseSha": "17f6d7bf9063c5249985dfcf3edce00bb2af305b",
+      "batchId": "b89",
+      "candidateRef": "omni-queue/release-v3.8.57/b89-24c7dcf44ce6",
+      "candidateSha": "24c7dcf44ce66bce99b6d6f8e38b24b74e709a90",
+      "baseSha": "dc32b3fce6cb8a3e9ee4048d226560dce61be0fa",
       "compareSha": "cff96651e3c0d4e18b9980c574d0a8f285a6ce3f",
-      "treeSha": "9260fff11cb37a8ee5085e27f17406a56bbfdc8e",
+      "treeSha": "50a28e2a147b7bd06e3e1fd605d472ef23aa4de5",
       "prs": [
         {
-          "n": 23424,
-          "head": "c694dec6fe0e94a020441eecdcb8b81a721638e4",
-          "title": "refactor(sse): simplify quote-aware command segment selection",
+          "n": 23433,
+          "head": "d14270e5e2c4857f7f717214f840a956abbb8f16",
+          "title": "refactor(oauth): remove redundant regional provider default exports",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:17:03Z"
+          "labeledAt": "2026-12-27T16:26:40Z"
         },
         {
-          "n": 23425,
-          "head": "bfd2722094305ebcf805ed99f6efb524177734c9",
-          "title": "refactor: drop unused model discovery test helpers",
+          "n": 23435,
+          "head": "0f1e8105e7095ceefb8325323f63c9a44f3ca309",
+          "title": "refactor(dashboard): reuse the domain input for search filters",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:17:14Z"
+          "labeledAt": "2026-12-27T16:26:45Z"
         },
         {
-          "n": 24264,
-          "head": "0d1e0ff4f4a4c58a81774e4d2b7a2f385f97b52d",
-          "title": "chore(lint): remove obsolete Adobe Firefly suppression",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-27T16:19:52Z"
-        },
-        {
-          "n": 24265,
-          "head": "be0d50766e3eb73d19e941601797cbe0b546f499",
-          "title": "fix(providers): drop MartLLM's Claude Sonnet 5 entry, no longer served",
-          "author": "al-global-tech",
-          "labeledAt": "2026-12-27T16:19:59Z"
-        },
-        {
-          "n": 24270,
-          "head": "ff987c523fba3c68915d5977275478d82fc66fd0",
-          "title": "feat(providers): use the prices FreeTheAi publishes in its model list",
-          "author": "abhisheksharma2411",
-          "labeledAt": "2026-12-27T16:20:12Z"
-        },
-        {
-          "n": 24166,
-          "head": "e5a38a7b2b753398a8bd75b0715e816f08aab952",
-          "title": "feat(providers): minute-level expiry thresholds for banked reset auto-apply",
-          "author": "tadatrolai",
-          "labeledAt": "2026-12-27T16:20:22Z"
-        },
-        {
-          "n": 24106,
-          "head": "8a4020828011f80a08f6eb08bfcdbfaad21cecef",
-          "title": "fix(models): stop foreign provider-node prefixes leaking into a provider's catalog (#24104)",
-          "author": "mrnicholasbcarter-code",
-          "labeledAt": "2026-12-27T16:23:34Z"
-        },
-        {
-          "n": 24240,
-          "head": "adb08a2cb069cb6e95e16cb717fb1cb795bcffb2",
-          "title": "fix(codex): accept prerelease client versions for GPT-6.3 Astra",
-          "author": "drdixit",
-          "labeledAt": "2026-12-27T16:23:40Z"
-        },
-        {
-          "n": 24268,
-          "head": "1e72694f1c56f2f679657d443e470ebe947517e5",
-          "title": "fix(cli): apply capabilities.effort_tiers in Codex model catalog",
-          "author": "pcbeingused33",
-          "labeledAt": "2026-12-27T16:23:46Z"
-        },
-        {
-          "n": 23426,
-          "head": "bd5a0405768b4cacb683fbc9fd26b35aa2625ade",
-          "title": "refactor(sse): resolve model retirement from a single snapshot lookup",
+          "n": 23436,
+          "head": "fc682e4ff0cd615f932207c8057fd2b46b098c89",
+          "title": "refactor(oauth): remove unused callback timeout helper",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:26:18Z"
+          "labeledAt": "2026-12-27T16:26:51Z"
         },
         {
-          "n": 23427,
-          "head": "44a1c1cdc8eac6e53db385b0ac4aabe6dfff5740",
-          "title": "refactor(dashboard): share feature flag update and reset handling",
+          "n": 23437,
+          "head": "0ba2cb4f4e3ac47e6d1be9fc40cd453f5dd9b94c",
+          "title": "refactor(sse): share NanoGPT token and image quota parsing",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:26:25Z"
+          "labeledAt": "2026-12-27T16:26:58Z"
         },
         {
-          "n": 23432,
-          "head": "639549c17b8a04a23077967732fee21d19d3748f",
-          "title": "refactor(dashboard): share translator label fallbacks across six components",
+          "n": 23439,
+          "head": "d1a30efafa228b6922372f698ef73edb22491ad2",
+          "title": "refactor(memory): remove unused vault backend factory",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-27T16:26:33Z"
+          "labeledAt": "2026-12-27T16:27:08Z"
+        },
+        {
+          "n": 23440,
+          "head": "9955d549221d9b5c56fea774582a4fa7c04f73c4",
+          "title": "refactor: remove unused in-memory hook log reader",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T16:27:15Z"
+        },
+        {
+          "n": 23443,
+          "head": "b3eda00c46e16f86bbe85204a130d920324dbe77",
+          "title": "refactor(sse): share custom prompt suffix handling",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T16:27:21Z"
+        },
+        {
+          "n": 23445,
+          "head": "bb596352fb5f50b801f509dc6fee942e9e77fdfe",
+          "title": "refactor(dashboard): align batch file views and status handling",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T16:27:28Z"
+        },
+        {
+          "n": 23446,
+          "head": "74e1839752090ce6a1a6ac6bc38be05334027d29",
+          "title": "refactor: remove unused discovery network helper",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T16:27:33Z"
+        },
+        {
+          "n": 23447,
+          "head": "20fecd2e7d8ade6a295005a532a8e38e0440a5ce",
+          "title": "refactor(sse): simplify combo response text extraction",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T16:27:41Z"
+        },
+        {
+          "n": 23448,
+          "head": "41f2d3511b2604717769f5d34c75fa3ad3047967",
+          "title": "refactor(dashboard): reuse the webhook URL field in Slack and Discord forms",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T16:27:47Z"
+        },
+        {
+          "n": 23449,
+          "head": "da3c8b32ca4102abb3659222a3226a0ceeb8466e",
+          "title": "refactor: remove unused Telegram message editing helper",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T16:27:52Z"
         }
       ],
       "chainPrs": [
@@ -3363,14 +3470,94 @@
           "title": "refactor(sse): trim unused Video Bridge type exports",
           "author": "JxnLexn",
           "labeledAt": "2026-12-27T16:16:45Z"
+        },
+        {
+          "n": 23424,
+          "head": "c694dec6fe0e94a020441eecdcb8b81a721638e4",
+          "title": "refactor(sse): simplify quote-aware command segment selection",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T16:17:03Z"
+        },
+        {
+          "n": 23425,
+          "head": "bfd2722094305ebcf805ed99f6efb524177734c9",
+          "title": "refactor: drop unused model discovery test helpers",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T16:17:14Z"
+        },
+        {
+          "n": 24264,
+          "head": "0d1e0ff4f4a4c58a81774e4d2b7a2f385f97b52d",
+          "title": "chore(lint): remove obsolete Adobe Firefly suppression",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-27T16:19:52Z"
+        },
+        {
+          "n": 24265,
+          "head": "be0d50766e3eb73d19e941601797cbe0b546f499",
+          "title": "fix(providers): drop MartLLM's Claude Sonnet 5 entry, no longer served",
+          "author": "al-global-tech",
+          "labeledAt": "2026-12-27T16:19:59Z"
+        },
+        {
+          "n": 24270,
+          "head": "ff987c523fba3c68915d5977275478d82fc66fd0",
+          "title": "feat(providers): use the prices FreeTheAi publishes in its model list",
+          "author": "abhisheksharma2411",
+          "labeledAt": "2026-12-27T16:20:12Z"
+        },
+        {
+          "n": 24166,
+          "head": "e5a38a7b2b753398a8bd75b0715e816f08aab952",
+          "title": "feat(providers): minute-level expiry thresholds for banked reset auto-apply",
+          "author": "tadatrolai",
+          "labeledAt": "2026-12-27T16:20:22Z"
+        },
+        {
+          "n": 24106,
+          "head": "8a4020828011f80a08f6eb08bfcdbfaad21cecef",
+          "title": "fix(models): stop foreign provider-node prefixes leaking into a provider's catalog (#24104)",
+          "author": "mrnicholasbcarter-code",
+          "labeledAt": "2026-12-27T16:23:34Z"
+        },
+        {
+          "n": 24240,
+          "head": "adb08a2cb069cb6e95e16cb717fb1cb795bcffb2",
+          "title": "fix(codex): accept prerelease client versions for GPT-6.3 Astra",
+          "author": "drdixit",
+          "labeledAt": "2026-12-27T16:23:40Z"
+        },
+        {
+          "n": 24268,
+          "head": "1e72694f1c56f2f679657d443e470ebe947517e5",
+          "title": "fix(cli): apply capabilities.effort_tiers in Codex model catalog",
+          "author": "pcbeingused33",
+          "labeledAt": "2026-12-27T16:23:46Z"
+        },
+        {
+          "n": 23426,
+          "head": "bd5a0405768b4cacb683fbc9fd26b35aa2625ade",
+          "title": "refactor(sse): resolve model retirement from a single snapshot lookup",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T16:26:18Z"
+        },
+        {
+          "n": 23427,
+          "head": "44a1c1cdc8eac6e53db385b0ac4aabe6dfff5740",
+          "title": "refactor(dashboard): share feature flag update and reset handling",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T16:26:25Z"
+        },
+        {
+          "n": 23432,
+          "head": "639549c17b8a04a23077967732fee21d19d3748f",
+          "title": "refactor(dashboard): share translator label fallbacks across six components",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T16:26:33Z"
         }
       ],
-      "startedAt": "2026-12-27T16:44:38.688Z",
+      "startedAt": "2026-12-27T17:00:32.269Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-27T16:58:52.113Z"
-  }
+  ]
 }
