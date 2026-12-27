@@ -37,6 +37,10 @@ export function isUmansQuotaConnection(connection: {
   provider?: string | null;
   providerSpecificData?: unknown;
 }): boolean {
+  const provider = typeof connection.provider === "string" ? connection.provider : "";
+  if (!provider.startsWith("openai-compatible-") && !provider.startsWith("anthropic-compatible-")) {
+    return false;
+  }
   return isUmansBaseUrl(toRecord(connection.providerSpecificData).baseUrl);
 }
 
@@ -57,6 +61,7 @@ export async function getUmansUsage(
         Authorization: `Bearer ${key}`,
         Accept: "application/json",
       },
+      redirect: "manual",
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
   } catch {

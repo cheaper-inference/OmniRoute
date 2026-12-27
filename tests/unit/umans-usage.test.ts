@@ -30,11 +30,12 @@ test.after(() => {
 });
 
 function mockJsonFetch(body: unknown, status = 200) {
-  const calls: Array<{ url: string; auth: string | null }> = [];
+  const calls: Array<{ url: string; auth: string | null; redirect: RequestRedirect | undefined }> =
+    [];
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     const headers = new Headers(init?.headers);
-    calls.push({ url, auth: headers.get("authorization") });
+    calls.push({ url, auth: headers.get("authorization"), redirect: init?.redirect });
     return new Response(typeof body === "string" ? body : JSON.stringify(body), {
       status,
       headers: { "content-type": "application/json" },
@@ -89,6 +90,20 @@ test("isUmansQuotaConnection and supportsProviderQuota recognize Umans compatibl
     false
   );
   assert.equal(isUmansQuotaConnection({ provider: openaiNodeId }), false);
+  assert.equal(
+    isUmansQuotaConnection({
+      provider: "openai",
+      providerSpecificData: { baseUrl: "https://api.code.umans.ai/v1" },
+    }),
+    false
+  );
+  assert.equal(
+    supportsProviderQuota("openai", {
+      provider: "openai",
+      providerSpecificData: { baseUrl: "https://api.code.umans.ai/v1" },
+    }),
+    false
+  );
 });
 
 test("getUmansUsage converts fractional cents to USD and parses as a display-only USD credits row", async () => {
@@ -101,6 +116,7 @@ test("getUmansUsage converts fractional cents to USD and parses as a display-onl
   assert.equal(calls.length, 1);
   assert.equal(calls[0].url, UMANS_WALLET_SUMMARY_URL);
   assert.equal(calls[0].auth, "Bearer sk-test-key");
+  assert.equal(calls[0].redirect, "manual");
 
   assert.ok("quotas" in usage);
   assert.equal(usage.plan, "Wallet");
