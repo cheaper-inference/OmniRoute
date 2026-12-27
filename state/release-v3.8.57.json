@@ -3,100 +3,100 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b102",
+    "batchId": "b103",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b102-c0cea284f5be",
-    "candidateSha": "c0cea284f5bec040d44bd1489aa5a18e09bee02a",
-    "baseSha": "d174edbb743f907bcfad01c93d82d1dff9d6a62c",
-    "treeSha": "16789b1d1f52201a2d394864a7535f0f67895eba",
+    "candidateRef": "omni-queue/release-v3.8.57/b103-32060ee066e1",
+    "candidateSha": "32060ee066e16532d497a7e09aa2316d7a22d9f0",
+    "baseSha": "c0cea284f5bec040d44bd1489aa5a18e09bee02a",
+    "treeSha": "e1ff8134a3412023abcc5a9d305e3e42ac31c7d8",
     "prs": [
       {
-        "n": 23567,
-        "head": "7940801ee01b13c53e1ec05e0f15ca6c50b23034",
-        "title": "refactor(sse): separate System One choice option normalization",
+        "n": 24201,
+        "head": "3ae633c20931ae79ed887fc4807aa57d561fb955",
+        "title": "test(dashboard): cover model catalog failures and state recovery",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-27T20:57:18Z"
+        "labeledAt": "2026-12-27T21:17:44Z"
       },
       {
-        "n": 23570,
-        "head": "4b1c12c9a5c0f5f45529664565a85988fcc6a530",
-        "title": "refactor(sse): clarify fusion panel membership and results",
+        "n": 24202,
+        "head": "ad82743bee5b368f9e7860893c1095cb620c3881",
+        "title": "test(dashboard): cover provider connection status, ordering and default names",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-27T20:57:26Z"
+        "labeledAt": "2026-12-27T21:17:49Z"
       },
       {
-        "n": 23576,
-        "head": "7669e637a833eb87488c8e9e04a2599c144c1420",
-        "title": "refactor(sse): separate Firefly discovery rows and modality selection",
+        "n": 24203,
+        "head": "2a4a10c16c3e537bd7f77e9d6cac882bac9770bf",
+        "title": "test: cover stored and virtual auto combo route lookup",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-27T20:57:44Z"
+        "labeledAt": "2026-12-27T21:17:56Z"
       },
       {
-        "n": 23578,
-        "head": "10d2d3ee1c5e2cab1fbd9ccaed54a65cf2135a52",
-        "title": "refactor(sse): clarify cache lifetime and prune error handling",
+        "n": 24204,
+        "head": "1c0e967ad168c738730f960a9b2a5b9effc68b34",
+        "title": "test: cover playground request defaults and metric units",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-27T20:57:55Z"
+        "labeledAt": "2026-12-27T21:18:02Z"
       },
       {
-        "n": 23579,
-        "head": "2ba529b823dd075982752d3dcd547e6c84f99c08",
-        "title": "refactor(sse): simplify Firefly media result selection",
+        "n": 24205,
+        "head": "ecb383544b7f2ae8fd33e973352b9856409c0da9",
+        "title": "test: cover model price comparison, display and provider filters",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-27T20:58:03Z"
+        "labeledAt": "2026-12-27T21:18:10Z"
       },
       {
-        "n": 23582,
-        "head": "0390e91a465fad045aff081a6eabd4a8674e4bac",
-        "title": "refactor(sse): simplify Firefly image inputs and aspect ratio selection",
+        "n": 24206,
+        "head": "c33fb5334edf323dd3c911106929d136d3e0cc07",
+        "title": "test: cover decision answer parsing and menu price ranking",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-27T20:58:12Z"
+        "labeledAt": "2026-12-27T21:18:16Z"
       },
       {
-        "n": 23434,
-        "head": "655f75b8e280a08f6d69848f1eacafafc1f59674",
-        "title": "refactor(sse): clarify quota amounts for OpenRouter and NanoGPT",
+        "n": 23864,
+        "head": "9506ddbd93b36a8a5c98a0c9ce82db22fd3063f9",
+        "title": "refactor(memory): simplify lexical scoring and reranker status reporting",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-27T20:58:28Z"
+        "labeledAt": "2026-12-27T21:18:23Z"
       },
       {
-        "n": 23575,
-        "head": "09c29c7b87a30918b7f4187c2cea5a58cd3ab49d",
-        "title": "refactor(sse): share VS Code raw model metadata and variant handling",
+        "n": 23870,
+        "head": "95a31aa093549e1460f3d40f08e72a0540338610",
+        "title": "refactor(dashboard): type quota card connections and visibility identifiers",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-27T21:09:57Z"
+        "labeledAt": "2026-12-27T21:18:59Z"
       },
       {
-        "n": 23422,
-        "head": "e4687b89a89ab2725966d16f4cf28d3737e6be85",
-        "title": "refactor(db): drop redundant model access mode type re-export",
+        "n": 23872,
+        "head": "aff9f719236abf7d2519e37366496b7b9b925a59",
+        "title": "refactor(api): unify completion model selection and type text transforms",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-27T21:10:03Z"
+        "labeledAt": "2026-12-27T21:19:08Z"
       },
       {
-        "n": 23552,
-        "head": "1245e934db01357a0b20cfbe347580bd7abad696",
-        "title": "refactor(dashboard): share blocked provider settings updates",
+        "n": 23874,
+        "head": "0a9dad63893508e0c9fc88597affb2dc280fd29c",
+        "title": "refactor(dashboard): isolate rule summaries and type reasoning route inputs",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-27T21:10:10Z"
+        "labeledAt": "2026-12-27T21:19:16Z"
       },
       {
-        "n": 24198,
-        "head": "c1d13ad8d45d6ac115170e0b00110d817a03d75a",
-        "title": "test(sse): cover compression limits and profile fallbacks",
+        "n": 24097,
+        "head": "c84e5e4b6ad8e29ffe0769c682e3069478c69568",
+        "title": "refactor(perf): remove unused benchmark bindings and test comparison cleanup",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-27T21:17:32Z"
+        "labeledAt": "2026-12-27T21:19:22Z"
       },
       {
-        "n": 24199,
-        "head": "1a225b31cbe016686e34ccc8196952430b0e6d3f",
-        "title": "test(sse): cover compression planning, step accounting and worker recovery",
+        "n": 24197,
+        "head": "02ef5254f556bb48c5398f9a2b942584e76d38ba",
+        "title": "refactor: narrow combo health errors and resilience metadata",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-27T21:17:38Z"
+        "labeledAt": "2026-12-27T21:19:28Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-27T22:11:58.823Z",
+    "stage": "testing",
+    "startedAt": "2026-12-27T22:42:29.009Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "2c787b9315fb03817d8033388dcc7c338daf2e7b",
@@ -184,11 +184,101 @@
         "title": "refactor(sse): isolate prompt cache connection scope filtering",
         "author": "JxnLexn",
         "labeledAt": "2026-12-27T20:57:10Z"
+      },
+      {
+        "n": 23567,
+        "head": "7940801ee01b13c53e1ec05e0f15ca6c50b23034",
+        "title": "refactor(sse): separate System One choice option normalization",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T20:57:18Z"
+      },
+      {
+        "n": 23570,
+        "head": "4b1c12c9a5c0f5f45529664565a85988fcc6a530",
+        "title": "refactor(sse): clarify fusion panel membership and results",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T20:57:26Z"
+      },
+      {
+        "n": 23576,
+        "head": "7669e637a833eb87488c8e9e04a2599c144c1420",
+        "title": "refactor(sse): separate Firefly discovery rows and modality selection",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T20:57:44Z"
+      },
+      {
+        "n": 23578,
+        "head": "10d2d3ee1c5e2cab1fbd9ccaed54a65cf2135a52",
+        "title": "refactor(sse): clarify cache lifetime and prune error handling",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T20:57:55Z"
+      },
+      {
+        "n": 23579,
+        "head": "2ba529b823dd075982752d3dcd547e6c84f99c08",
+        "title": "refactor(sse): simplify Firefly media result selection",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T20:58:03Z"
+      },
+      {
+        "n": 23582,
+        "head": "0390e91a465fad045aff081a6eabd4a8674e4bac",
+        "title": "refactor(sse): simplify Firefly image inputs and aspect ratio selection",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T20:58:12Z"
+      },
+      {
+        "n": 23434,
+        "head": "655f75b8e280a08f6d69848f1eacafafc1f59674",
+        "title": "refactor(sse): clarify quota amounts for OpenRouter and NanoGPT",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T20:58:28Z"
+      },
+      {
+        "n": 23575,
+        "head": "09c29c7b87a30918b7f4187c2cea5a58cd3ab49d",
+        "title": "refactor(sse): share VS Code raw model metadata and variant handling",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T21:09:57Z"
+      },
+      {
+        "n": 23422,
+        "head": "e4687b89a89ab2725966d16f4cf28d3737e6be85",
+        "title": "refactor(db): drop redundant model access mode type re-export",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T21:10:03Z"
+      },
+      {
+        "n": 23552,
+        "head": "1245e934db01357a0b20cfbe347580bd7abad696",
+        "title": "refactor(dashboard): share blocked provider settings updates",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T21:10:10Z"
+      },
+      {
+        "n": 24198,
+        "head": "c1d13ad8d45d6ac115170e0b00110d817a03d75a",
+        "title": "test(sse): cover compression limits and profile fallbacks",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T21:17:32Z"
+      },
+      {
+        "n": 24199,
+        "head": "1a225b31cbe016686e34ccc8196952430b0e6d3f",
+        "title": "test(sse): cover compression planning, step accounting and worker recovery",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T21:17:38Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "c0cea284f5bec040d44bd1489aa5a18e09bee02a",
+      "ref": "omni-queue/release-v3.8.57/b102-c0cea284f5be",
+      "status": "green",
+      "startedAt": "2026-12-27T22:11:58.823Z",
+      "signatures": []
+    },
     {
       "baseSha": "d174edbb743f907bcfad01c93d82d1dff9d6a62c",
       "ref": "omni-queue/release-v3.8.57/b101-d174edbb743f",
@@ -251,73 +341,21 @@
       "status": "green",
       "startedAt": "2026-12-27T18:14:48.033Z",
       "signatures": []
-    },
-    {
-      "baseSha": "9fb15cc9e97bc5fd4864892d166823b3d71f54ce",
-      "ref": "omni-queue/release-v3.8.57/b91-9fb15cc9e97b",
-      "status": "green",
-      "startedAt": "2026-12-27T17:33:13.124Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 103,
-    "ciRuns": 106,
-    "landedPrs": 370,
-    "landedBatches": 89,
+    "batchSeq": 104,
+    "ciRuns": 107,
+    "landedPrs": 382,
+    "landedBatches": 90,
     "redBatches": 16,
     "bisections": 1,
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-26T12:53:39.533Z",
-      "type": "land-blessed",
-      "batchId": "b53",
-      "prs": [
-        24176,
-        24212
-      ],
-      "sha": "873112e3e2ba71356a486ea9b7c47b454914aa67",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51950461822"
-    },
-    {
-      "at": "2026-12-26T12:53:43.002Z",
-      "type": "landed",
-      "batchId": "b53",
-      "prs": [
-        24176,
-        24212
-      ],
-      "sha": "873112e3e2ba71356a486ea9b7c47b454914aa67",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51950461822"
-    },
-    {
-      "at": "2026-12-26T12:58:29.929Z",
-      "type": "checks-red",
-      "batchId": "b54",
-      "prs": [
-        24173
-      ],
-      "sha": "76190002badd2ed93dcfbe990313d0e85514a2d8",
-      "detail": "Gate / CI, Unit Tests (2/16)",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Unit Tests",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51951001114"
-    },
     {
       "at": "2026-12-26T12:58:29.930Z",
       "type": "flaky-rerun",
@@ -3625,103 +3663,184 @@
       ],
       "sha": "c0cea284f5bec040d44bd1489aa5a18e09bee02a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52182724130"
+    },
+    {
+      "at": "2026-12-27T22:43:49.219Z",
+      "type": "land-blessed",
+      "batchId": "b102",
+      "prs": [
+        23567,
+        23570,
+        23576,
+        23578,
+        23579,
+        23582,
+        23434,
+        23575,
+        23422,
+        23552,
+        24198,
+        24199
+      ],
+      "sha": "c0cea284f5bec040d44bd1489aa5a18e09bee02a",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52182724130"
+    },
+    {
+      "at": "2026-12-27T22:43:52.156Z",
+      "type": "landed",
+      "batchId": "b102",
+      "prs": [
+        23567,
+        23570,
+        23576,
+        23578,
+        23579,
+        23582,
+        23434,
+        23575,
+        23422,
+        23552,
+        24198,
+        24199
+      ],
+      "sha": "c0cea284f5bec040d44bd1489aa5a18e09bee02a",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52182724130"
+    },
+    {
+      "at": "2026-12-27T22:45:45.333Z",
+      "type": "batch-started",
+      "batchId": "b104",
+      "prs": [
+        23668,
+        23856,
+        23857,
+        23858,
+        23859,
+        23860,
+        23861,
+        23862,
+        23863,
+        23875,
+        23876,
+        23580
+      ],
+      "sha": "d0a55ebde8e2b28f076fd9481c25cbe0e578e743",
+      "detail": "12 PR(s) on 32060ee066e1; window 12; stacked on b103, compared with 2c787b9315fb",
+      "labeledAt": {
+        "23580": "2026-12-27T21:28:12Z",
+        "23668": "2026-12-27T21:19:36Z",
+        "23856": "2026-12-27T21:19:44Z",
+        "23857": "2026-12-27T21:19:51Z",
+        "23858": "2026-12-27T21:19:58Z",
+        "23859": "2026-12-27T21:20:06Z",
+        "23860": "2026-12-27T21:20:13Z",
+        "23861": "2026-12-27T21:20:21Z",
+        "23862": "2026-12-27T21:20:28Z",
+        "23863": "2026-12-27T21:20:35Z",
+        "23875": "2026-12-27T21:20:41Z",
+        "23876": "2026-12-27T21:20:49Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52182724130"
     }
   ],
-  "updatedAt": "2026-12-27T22:43:47.287Z",
+  "updatedAt": "2026-12-27T22:45:46.726Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-27T22:41:07.281Z",
+  "lastFullReadAt": "2026-12-27T22:44:20.685Z",
   "stack": [
     {
-      "batchId": "b103",
-      "candidateRef": "omni-queue/release-v3.8.57/b103-32060ee066e1",
-      "candidateSha": "32060ee066e16532d497a7e09aa2316d7a22d9f0",
-      "baseSha": "c0cea284f5bec040d44bd1489aa5a18e09bee02a",
+      "batchId": "b104",
+      "candidateRef": "omni-queue/release-v3.8.57/b104-d0a55ebde8e2",
+      "candidateSha": "d0a55ebde8e2b28f076fd9481c25cbe0e578e743",
+      "baseSha": "32060ee066e16532d497a7e09aa2316d7a22d9f0",
       "compareSha": "2c787b9315fb03817d8033388dcc7c338daf2e7b",
-      "treeSha": "e1ff8134a3412023abcc5a9d305e3e42ac31c7d8",
+      "treeSha": "3403b144ae6ec428a2f5ecc8f74a75991494d8ab",
       "prs": [
         {
-          "n": 24201,
-          "head": "3ae633c20931ae79ed887fc4807aa57d561fb955",
-          "title": "test(dashboard): cover model catalog failures and state recovery",
+          "n": 23668,
+          "head": "ecf73223d33652560ddc0d8a0b7fd81c867e236c",
+          "title": "refactor(sse): share Copilot Web stream delta framing",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-27T21:17:44Z"
+          "labeledAt": "2026-12-27T21:19:36Z"
         },
         {
-          "n": 24202,
-          "head": "ad82743bee5b368f9e7860893c1095cb620c3881",
-          "title": "test(dashboard): cover provider connection status, ordering and default names",
+          "n": 23856,
+          "head": "658513909e0249ddca593f39338b428a65195ae9",
+          "title": "refactor(sse): simplify Grok web tool selection and message parsing",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-27T21:17:49Z"
+          "labeledAt": "2026-12-27T21:19:44Z"
         },
         {
-          "n": 24203,
-          "head": "2a4a10c16c3e537bd7f77e9d6cac882bac9770bf",
-          "title": "test: cover stored and virtual auto combo route lookup",
+          "n": 23857,
+          "head": "29ae09ceb6295e6ce45eeb47d2c8d7cf6f9aa460",
+          "title": "refactor(sse): separate UC history and tool argument parsing",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-27T21:17:56Z"
+          "labeledAt": "2026-12-27T21:19:51Z"
         },
         {
-          "n": 24204,
-          "head": "1c0e967ad168c738730f960a9b2a5b9effc68b34",
-          "title": "test: cover playground request defaults and metric units",
+          "n": 23858,
+          "head": "0e794518c8cada8232530beeedb9279b5b45fb90",
+          "title": "refactor(sse): simplify M365 history and response frame handling",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-27T21:18:02Z"
+          "labeledAt": "2026-12-27T21:19:58Z"
         },
         {
-          "n": 24205,
-          "head": "ecb383544b7f2ae8fd33e973352b9856409c0da9",
-          "title": "test: cover model price comparison, display and provider filters",
+          "n": 23859,
+          "head": "649739503fbfca2ace75647cf05863487552a715",
+          "title": "refactor(sse): isolate Cursor grep and task result decoding",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-27T21:18:10Z"
+          "labeledAt": "2026-12-27T21:20:06Z"
         },
         {
-          "n": 24206,
-          "head": "c33fb5334edf323dd3c911106929d136d3e0cc07",
-          "title": "test: cover decision answer parsing and menu price ranking",
+          "n": 23860,
+          "head": "18f998d2e87e7844d9249f8059155ad65d14a398",
+          "title": "refactor(sse): isolate upscale input and Topaz enhancement selection",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-27T21:18:16Z"
+          "labeledAt": "2026-12-27T21:20:13Z"
         },
         {
-          "n": 23864,
-          "head": "9506ddbd93b36a8a5c98a0c9ce82db22fd3063f9",
-          "title": "refactor(memory): simplify lexical scoring and reranker status reporting",
+          "n": 23861,
+          "head": "fa65f35edd262eac347d5eca741ecac9d5bb5c97",
+          "title": "refactor(sse): separate account quota projection and cooldown writes",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-27T21:18:23Z"
+          "labeledAt": "2026-12-27T21:20:21Z"
         },
         {
-          "n": 23870,
-          "head": "95a31aa093549e1460f3d40f08e72a0540338610",
-          "title": "refactor(dashboard): type quota card connections and visibility identifiers",
+          "n": 23862,
+          "head": "c609915839f20341e02a83ae30ee2ae8dfb8cc29",
+          "title": "refactor(sse): simplify streaming delta selection for three web providers",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-27T21:18:59Z"
+          "labeledAt": "2026-12-27T21:20:28Z"
         },
         {
-          "n": 23872,
-          "head": "aff9f719236abf7d2519e37366496b7b9b925a59",
-          "title": "refactor(api): unify completion model selection and type text transforms",
+          "n": 23863,
+          "head": "c0e5dca835c29407515587457ba6283216a8545a",
+          "title": "refactor(sse): simplify tool identity lookup and Antigravity tool emission",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-27T21:19:08Z"
+          "labeledAt": "2026-12-27T21:20:35Z"
         },
         {
-          "n": 23874,
-          "head": "0a9dad63893508e0c9fc88597affb2dc280fd29c",
-          "title": "refactor(dashboard): isolate rule summaries and type reasoning route inputs",
+          "n": 23875,
+          "head": "d005b8cefc2636849b4f0318370daedfb58c9180",
+          "title": "refactor(sse): isolate model pin persistence and scoped cleanup",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-27T21:19:16Z"
+          "labeledAt": "2026-12-27T21:20:41Z"
         },
         {
-          "n": 24097,
-          "head": "c84e5e4b6ad8e29ffe0769c682e3069478c69568",
-          "title": "refactor(perf): remove unused benchmark bindings and test comparison cleanup",
+          "n": 23876,
+          "head": "56f4463c86dbf72472765188cdabd760d2ab2a07",
+          "title": "refactor(sse): isolate OpenCode catalog reads and stream wait eligibility",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-27T21:19:22Z"
+          "labeledAt": "2026-12-27T21:20:49Z"
         },
         {
-          "n": 24197,
-          "head": "02ef5254f556bb48c5398f9a2b942584e76d38ba",
-          "title": "refactor: narrow combo health errors and resilience metadata",
+          "n": 23580,
+          "head": "7696178c8cac5e5158a644106ba6acc1fc558320",
+          "title": "refactor(api): share stop responses for six supervised services",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-27T21:19:28Z"
+          "labeledAt": "2026-12-27T21:28:12Z"
         }
       ],
       "chainPrs": [
@@ -3892,14 +4011,94 @@
           "title": "test(sse): cover compression planning, step accounting and worker recovery",
           "author": "JxnLexn",
           "labeledAt": "2026-12-27T21:17:38Z"
+        },
+        {
+          "n": 24201,
+          "head": "3ae633c20931ae79ed887fc4807aa57d561fb955",
+          "title": "test(dashboard): cover model catalog failures and state recovery",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T21:17:44Z"
+        },
+        {
+          "n": 24202,
+          "head": "ad82743bee5b368f9e7860893c1095cb620c3881",
+          "title": "test(dashboard): cover provider connection status, ordering and default names",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T21:17:49Z"
+        },
+        {
+          "n": 24203,
+          "head": "2a4a10c16c3e537bd7f77e9d6cac882bac9770bf",
+          "title": "test: cover stored and virtual auto combo route lookup",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T21:17:56Z"
+        },
+        {
+          "n": 24204,
+          "head": "1c0e967ad168c738730f960a9b2a5b9effc68b34",
+          "title": "test: cover playground request defaults and metric units",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T21:18:02Z"
+        },
+        {
+          "n": 24205,
+          "head": "ecb383544b7f2ae8fd33e973352b9856409c0da9",
+          "title": "test: cover model price comparison, display and provider filters",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T21:18:10Z"
+        },
+        {
+          "n": 24206,
+          "head": "c33fb5334edf323dd3c911106929d136d3e0cc07",
+          "title": "test: cover decision answer parsing and menu price ranking",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T21:18:16Z"
+        },
+        {
+          "n": 23864,
+          "head": "9506ddbd93b36a8a5c98a0c9ce82db22fd3063f9",
+          "title": "refactor(memory): simplify lexical scoring and reranker status reporting",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T21:18:23Z"
+        },
+        {
+          "n": 23870,
+          "head": "95a31aa093549e1460f3d40f08e72a0540338610",
+          "title": "refactor(dashboard): type quota card connections and visibility identifiers",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T21:18:59Z"
+        },
+        {
+          "n": 23872,
+          "head": "aff9f719236abf7d2519e37366496b7b9b925a59",
+          "title": "refactor(api): unify completion model selection and type text transforms",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T21:19:08Z"
+        },
+        {
+          "n": 23874,
+          "head": "0a9dad63893508e0c9fc88597affb2dc280fd29c",
+          "title": "refactor(dashboard): isolate rule summaries and type reasoning route inputs",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T21:19:16Z"
+        },
+        {
+          "n": 24097,
+          "head": "c84e5e4b6ad8e29ffe0769c682e3069478c69568",
+          "title": "refactor(perf): remove unused benchmark bindings and test comparison cleanup",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T21:19:22Z"
+        },
+        {
+          "n": 24197,
+          "head": "02ef5254f556bb48c5398f9a2b942584e76d38ba",
+          "title": "refactor: narrow combo health errors and resilience metadata",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T21:19:28Z"
         }
       ],
-      "startedAt": "2026-12-27T22:42:29.009Z",
+      "startedAt": "2026-12-27T22:45:40.191Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-27T22:43:47.287Z"
-  }
+  ]
 }
