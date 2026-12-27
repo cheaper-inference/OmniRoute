@@ -179,7 +179,7 @@
         "labeledAt": "2026-12-27T20:49:28Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-27T21:06:16.337Z",
     "attempts": 0,
     "bisect": null,
@@ -206,7 +206,8 @@
         "author": "drewbitt",
         "labeledAt": "2026-12-27T20:34:09Z"
       }
-    ]
+    ],
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -293,16 +294,6 @@
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-26T11:58:27.523Z",
-      "type": "checks-green",
-      "batchId": "b50",
-      "prs": [
-        24131
-      ],
-      "sha": "322125ae543b829bdb147395679d3c7b24c897c0",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51944353542"
-    },
     {
       "at": "2026-12-26T11:58:47.023Z",
       "type": "land-blessed",
@@ -3462,20 +3453,44 @@
       "kind": "root",
       "window": 12,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52175344096"
+    },
+    {
+      "at": "2026-12-27T21:45:51.135Z",
+      "type": "checks-green",
+      "batchId": "b99",
+      "prs": [
+        23512,
+        23513,
+        23514,
+        23517,
+        23518,
+        23520,
+        23521,
+        23522,
+        23524,
+        23525,
+        23526,
+        23527,
+        23530,
+        23534,
+        23537,
+        23538,
+        23539,
+        23542,
+        23543,
+        23545,
+        23554,
+        23555,
+        23557,
+        23559
+      ],
+      "sha": "44f95d83facae3ac0cd7b90d856e9de03483bc0e",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52176163748"
     }
   ],
-  "updatedAt": "2026-12-27T21:40:41.023Z",
+  "updatedAt": "2026-12-27T21:47:10.019Z",
   "batchWindow": 12,
   "lastFullReadAt": "2026-12-27T21:38:47.321Z",
-  "abandoned": [
-    {
-      "batchId": "b98",
-      "candidateRef": "omni-queue/release-v3.8.57/b98-48f4e92bf99c",
-      "candidateSha": "48f4e92bf99c8d1aefdba06e348b55d2944e0dfb",
-      "at": "2026-12-27T21:38:44.895Z",
-      "why": "b99 above it is green, it lands with it"
-    }
-  ],
   "stack": [
     {
       "batchId": "b100",
@@ -3764,5 +3779,9 @@
       "startedAt": "2026-12-27T21:40:34.675Z",
       "status": "testing"
     }
-  ]
+  ],
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-27T21:47:10.019Z"
+  }
 }
