@@ -122,7 +122,8 @@ function shouldRedactConnectionSecrets(target: SystemOneTarget): boolean {
     target.backend === "cloudflare" ||
     target.backend === "custom" ||
     target.backend === "gemini" ||
-    target.backend === "openrouter-eu"
+    target.backend === "openrouter-eu" ||
+    target.backend === "evren"
   );
 }
 
@@ -266,6 +267,48 @@ function buildDecisionRequest(
   }
   if (target.backend === "ollama-local") return buildOllamaDecisionRequest(options);
   if (target.backend === "gemini") return buildGeminiDecisionRequest(target.upstreamModel, body);
+  if (target.backend === "evren") {
+    const request: Record<string, unknown> = {
+      model: target.upstreamModel,
+      state: body.state,
+      questions: body.questions,
+    };
+    // EVREN-specific, documented inputs. Do not forward arbitrary fields or remote image URLs.
+    if (body.images !== undefined) {
+      if (
+        target.upstreamModel !== "clef" ||
+        !Array.isArray(body.images) ||
+        body.images.length > 4 ||
+        !body.images.every(
+          (image) =>
+            typeof image === "string" &&
+            /^data:image\/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+/]+={0,2}$/.test(image)
+        )
+      ) {
+        return { status: 400, message: "EVREN Clef accepts up to four embedded images" };
+      }
+      request.images = body.images;
+    }
+    if (target.upstreamModel === "laya") {
+      if (typeof body.lang === "string" && body.lang.length <= 16) request.lang = body.lang;
+      if (
+        typeof body.min_confidence === "number" &&
+        body.min_confidence >= 0 &&
+        body.min_confidence <= 1
+      ) {
+        request.min_confidence = body.min_confidence;
+      }
+      if (
+        typeof body.max_len === "number" &&
+        Number.isInteger(body.max_len) &&
+        body.max_len >= 1 &&
+        body.max_len <= 8192
+      ) {
+        request.max_len = body.max_len;
+      }
+    }
+    return { url: target.upstreamUrl, body: request };
+  }
   // A connection-configured URL (a custom node, the alibaba DashScope host) passes the
   // dispatch URL guard before anything is sent.
   const configuredUrl = target.backend === "custom" || target.backend === "alibaba";
@@ -549,7 +592,8 @@ async function recordDecisionUsage(
     tokens: {
       input_tokens: usage?.input_tokens,
       output_tokens: usage?.output_tokens,
-      cost_usd: usage?.cost,
+      // EVREN bills in CR credits; never account for CR as USD.
+      cost_usd: options.target.backend === "evren" ? undefined : usage?.cost,
     },
   });
 }
@@ -649,7 +693,7 @@ export async function handleSystemOneProxy(options: SystemOneProxyOptions): Prom
     return buildSuccessResponse(parsed, {
       provider,
       model: answeredModel,
-      cost: usage?.cost,
+      cost: options.target.backend === "evren" ? undefined : usage?.cost,
       startTime,
     });
   } catch (err) {

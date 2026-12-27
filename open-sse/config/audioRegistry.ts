@@ -365,6 +365,14 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
     authHeader: "bearer",
     models: [{ id: "whisper", name: "Whisper" }],
   },
+  evren: {
+    id: "evren",
+    baseUrl: "https://evren-llmapi.ssyz.org.tr/v1/audio/transcriptions",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openai",
+    models: [{ id: "qwen3-asr-1.7b", name: "Qwen3 ASR 1.7B" }],
+  },
   lunaroute: {
     id: "lunaroute",
     alias: "lr",
@@ -934,6 +942,15 @@ export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
       { id: "tts-1-hd", name: "TTS 1 HD" },
       { id: "tts-1", name: "TTS 1" },
     ],
+  },
+
+  evren: {
+    id: "evren",
+    baseUrl: "https://evren-llmapi.ssyz.org.tr/v1/audio/speech",
+    authType: "apikey",
+    authHeader: "bearer",
+    defaultVoice: "deniz",
+    models: [{ id: "voxcpm2", name: "VoxCPM2" }],
   },
 
   // Kokoro has no OpenAI stock voices, so a request without `voice` must not fall

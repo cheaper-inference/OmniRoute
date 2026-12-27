@@ -185,7 +185,9 @@ test("LunaRoute registers and resolves every current System One model", () => {
     ["clef-flash", "djev"]
   );
   assert.deepEqual(
-    getAllSystemOneModels().map((model) => model.id),
+    getAllSystemOneModels()
+      .filter((model) => model.provider === "lunaroute")
+      .map((model) => model.id),
     ["lunaroute/clef-flash", "lunaroute/djev"]
   );
 

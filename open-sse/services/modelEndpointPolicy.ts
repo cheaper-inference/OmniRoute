@@ -9,7 +9,6 @@
 
 import { isDecisionsOnlyModel, isDecisionsOnlyProvider } from "../config/decisionsProviders.ts";
 import { MARTLLM_IMAGE_PROVIDER } from "../config/providers/registry/martllm/imageModels.ts";
-import { GEMINI_SYSTEMONE_PROVIDER_ID } from "../config/systemOneRegistry.ts";
 
 export type ModelEndpointKind =
   "chat" | "image" | "video" | "embedding" | "rerank" | "non-chat" | "unknown";
@@ -148,11 +147,24 @@ export function getModelEndpointDecision(
   if (isDecisionsOnlyProvider(provider)) {
     return { kind: "non-chat", chatSelectable: false, reason: "provider-policy" };
   }
-  if (
-    providerId === GEMINI_SYSTEMONE_PROVIDER_ID &&
-    isDecisionsOnlyModel(`${GEMINI_SYSTEMONE_PROVIDER_ID}/${modelId}`)
-  ) {
+  if (providerId && isDecisionsOnlyModel(`${providerId}/${modelId}`)) {
     return { kind: "non-chat", chatSelectable: false, reason: "provider-policy" };
+  }
+  if (providerId === "evren") {
+    if (modelId === "qwen3-embedding-8b") {
+      return { kind: "embedding", chatSelectable: false, reason: "provider-policy" };
+    }
+    if (modelId === "qwen3-reranker-8b") {
+      return { kind: "rerank", chatSelectable: false, reason: "provider-policy" };
+    }
+    if (
+      modelId === "qwen3-asr-1.7b" ||
+      modelId === "voxcpm2" ||
+      modelId === "dots-ocr" ||
+      modelId === "deepseek-ocr-2"
+    ) {
+      return { kind: "non-chat", chatSelectable: false, reason: "provider-policy" };
+    }
   }
   if (isMartllmImageModel(providerId, modelId)) {
     return { kind: "image", chatSelectable: false, reason: "provider-policy" };
