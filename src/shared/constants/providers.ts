@@ -313,6 +313,7 @@ export const VIDEO_PROVIDER_IDS = new Set([
   "novita",
   "deapi",
   "wavespeed",
+  "gmi-serving",
 ]);
 
 // IDE Providers: editors with built-in AI subscription (separate section in UI).
