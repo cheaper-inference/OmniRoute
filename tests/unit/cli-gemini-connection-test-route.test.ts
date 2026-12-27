@@ -26,10 +26,11 @@ const connection = upsertApiKeyProviderConnection(db, {
 });
 
 const GOOGLE_HOST = "generativelanguage.googleapis.com";
-const SERVER_TEST = `127.0.0.1/api/providers/${connection.id}/test`;
+const SERVER_HOST = "127.0.0.1";
+const SERVER_TEST_PATH = `/api/providers/${connection.id}/test`;
 const originalFetch = globalThis.fetch;
 const originalLog = console.log;
-const calls: string[] = [];
+const calls: { host: string; path: string }[] = [];
 const logs: string[] = [];
 
 beforeEach(() => {
@@ -52,7 +53,7 @@ after(() => {
 function stubNetwork({ serverUp }: { serverUp: boolean }) {
   globalThis.fetch = (async (input: string | URL | Request) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
-    calls.push(`${url.hostname}${url.pathname}`);
+    calls.push({ host: url.hostname, path: url.pathname });
     if (url.hostname === GOOGLE_HOST) {
       return Response.json(
         { error: { code: 400, details: [{ reason: "API_KEY_INVALID" }] } },
@@ -62,6 +63,11 @@ function stubNetwork({ serverUp }: { serverUp: boolean }) {
     if (!serverUp) throw new Error("offline");
     return Response.json({ valid: true, error: null, status: "ok" });
   }) as typeof fetch;
+}
+
+/** Paths requested from one exact host, in order. */
+function pathsCalledAt(host: string) {
+  return calls.filter((call) => call.host === host).map((call) => call.path);
 }
 
 function savedStatus() {
@@ -78,11 +84,8 @@ test("with the server up, the server tests a gemini connection and the CLI does 
   assert.equal(JSON.parse(logs.join("\n")).valid, true);
   await runTestAllCommand({ json: true });
 
-  assert.equal(calls.filter((call) => call === SERVER_TEST).length, 2);
-  assert.deepEqual(
-    calls.filter((call) => call.startsWith(GOOGLE_HOST)),
-    []
-  );
+  assert.equal(pathsCalledAt(SERVER_HOST).filter((path) => path === SERVER_TEST_PATH).length, 2);
+  assert.deepEqual(pathsCalledAt(GOOGLE_HOST), []);
 });
 
 test("with the server stopped, the CLI tests a gemini connection at Google", async () => {
@@ -91,10 +94,7 @@ test("with the server stopped, the CLI tests a gemini connection at Google", asy
   assert.equal(await runTestCommand(connection.id, { json: true }), 1);
   assert.equal(JSON.parse(logs.join("\n")).error, "Invalid API key");
 
-  assert.deepEqual(
-    calls.filter((call) => call.startsWith(GOOGLE_HOST)),
-    [`${GOOGLE_HOST}/v1beta/models`]
-  );
-  assert.equal(calls.includes(SERVER_TEST), false);
+  assert.deepEqual(pathsCalledAt(GOOGLE_HOST), ["/v1beta/models"]);
+  assert.equal(pathsCalledAt(SERVER_HOST).includes(SERVER_TEST_PATH), false);
   assert.equal(savedStatus(), "error");
 });
