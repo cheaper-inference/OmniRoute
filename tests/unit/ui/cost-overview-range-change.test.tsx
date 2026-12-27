@@ -251,11 +251,11 @@ const forecast = () => {
 };
 
 /** A report that covers all time, with the cost of each day that had use. */
-function allTime(last30Days: number, days: Array<[date: string, cost: number]>) {
+function allTime(thisMonth: number, days: Array<[date: string, cost: number]>) {
   const base = report(7431, "old-model");
   return {
     ...base,
-    presetSummaries: { ...base.presetSummaries, "30d": { totalCost: last30Days } },
+    presetSummaries: { ...base.presetSummaries, mtd: { totalCost: thisMonth } },
     dailyTrend: days.map(([date, cost]) => ({ date, cost, requests: 1 })),
   };
 }
@@ -282,28 +282,18 @@ describe("costs dashboard monthly forecast", () => {
     expect(forecast()).toBe("$0.00");
   });
 
-  it("ignores spend from 30 days ago that the 30-day total already left out", async () => {
-    await openAllTime(allTime(0, [["2026-11-24", 100]]));
-    expect(forecast()).toBe("$0.00");
-  });
-
-  it("counts the partial first day in the total, not in the daily average", async () => {
-    await openAllTime(allTime(100, [["2026-11-24", 100]]));
-    expect(forecast()).toBe("$100.00");
-  });
-
   it("leaves days older than 30 days out of the daily average", async () => {
     await openAllTime(
       allTime(3, [
         ["2026-09-10", 100],
-        ["2026-09-11", 100],
+        ["2026-11-24", 100],
         ["2026-12-23", 3],
       ])
     );
     expect(forecast()).toBe("$24.00");
   });
 
-  it("adds the recent daily average for the days left to the last 30 days", async () => {
+  it("adds the recent daily average for the days left to the spend of this month", async () => {
     await openAllTime(
       allTime(9, [
         ["2026-12-21", 3],
@@ -312,5 +302,23 @@ describe("costs dashboard monthly forecast", () => {
       ])
     );
     expect(forecast()).toBe("$30.00");
+  });
+
+  it("uses last month only for the daily average", async () => {
+    await openAllTime(allTime(0, [["2026-11-28", 10]]));
+    expect(forecast()).toBe("$70.00");
+  });
+
+  it.each([1, 15, 28])("is 300 dollars on day %i of a 30-day month at 10 a day", async (day) => {
+    const today = Date.UTC(2026, 10, day, 12);
+    vi.setSystemTime(today);
+    const days = Array.from({ length: 30 }, (_, i): [string, number] => [
+      new Date(today - (29 - i) * 86_400_000).toISOString().slice(0, 10),
+      10,
+    ]);
+    const body = allTime(day * 10, days);
+    body.presetSummaries["30d"] = { totalCost: 300 };
+    await openAllTime(body);
+    expect(forecast()).toBe("$300.00");
   });
 });

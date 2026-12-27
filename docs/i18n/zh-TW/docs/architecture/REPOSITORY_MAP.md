@@ -265,7 +265,7 @@ API路線遵循`Route → CORS → Zod validation → optional auth → policy �
 | 小路                  | 目的                                                                                      |
 | --------------------- | ----------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()`單例（WAL日誌）                                                          |
-| `db/migrations/`      | 編號、冪等`.sql`遷移（撰寫本文時有 236 個檔案； `check-migration-numbering.mjs`保護編號） |
+| `db/migrations/`      | 編號、冪等`.sql`遷移（撰寫本文時有 281 個檔案； `check-migration-numbering.mjs`保護編號） |
 | `db/migrationRunner/` | 遷移運行者                                                                                |
 | `db/adapters/`        | SQLite驅動器（better-sqlite3、node:sqlite、bun:sqlite、 sql.js）                          |
 | `db/repositories/`    | SQLite儲存庫實作（組合、遊樂場預設、路由配置）                                            |

@@ -16,6 +16,7 @@ import {
   Textarea,
 } from "@/shared/components";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { isNeedsCoreNode } from "@/lib/proxySubscription/needsCore";
 import { parseLocalCoreEndpoints } from "@/lib/proxySubscription/coreEndpoint";
 import { parseSelectorTag } from "@/lib/proxySubscription/selectorEndpoint";
@@ -419,7 +420,7 @@ export default function SubscriptionTab() {
           });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || t("proxySubscription.saveFailed"));
+        throw new Error(extractApiErrorMessage(data, t("proxySubscription.saveFailed")));
       }
       resetForm();
       await load();

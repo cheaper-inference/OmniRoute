@@ -8020,7 +8020,7 @@
       "codex": "חבר את OpenAI Codex באמצעות תהליך ה-OAuth הקיים.",
       "qwen": "חבר את Qwen Code באמצעות תהליך ה-OAuth הקיים.",
       "github-models": "צור GitHub PAT עם הרשאת 'models: read' ב-github.com/settings/tokens",
-      "mistral-vibe": "חבר Mistral Vibe CLI דרך הכניסה לדפדפן PKCE, ייבא ~/ המקומי שלך. מקש vibe/.env, או הדבק מקש Vibe API.",
+      "mistral-vibe": "חבר את Mistral Vibe CLI דרך כניסת PKCE בדפדפן, ייבא את המפתח המקומי שלך מ-~/.vibe/.env, או הדבק מפתח Vibe API.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} מקבל מזהי מודל מקוריים של ספק. ייבא מ /models או הוסף מזהים מותאמים אישית לניתוב.",
@@ -12741,7 +12741,7 @@
     "privacySection7Title": "7. הזכויות שלך",
     "privacySection7TextStart": "מכיוון שכל הנתונים מאוחסנים באופן מקומי, יש לך שליטה מלאה. אתה יכול למחוק את הנתונים שלך בכל עת על ידי הסרת ה-",
     "privacySection7TextEnd": "ספרייה או באמצעות תכונות הגיבוי והשחזור של מסד הנתונים בלוח המחוונים.",
-    "privacyRadarStarForget": "כיבוי של Radar, או הפעלת <code>כוכב מכ\"ם omniroute --forget</code>, מוחקת את שם המשתמש, הכרטיס והרשאת GitHub מהמחשב שלך. כדי לבטל את ההרשאה גם ב- GitHub, הסר אותו בהגדרות GitHub שלך תחת יישומים.",
+    "privacyRadarStarForget": "כיבוי של Radar, או הפעלת <code>omniroute radar star --forget</code>, מוחקת את שם המשתמש, הכרטיס והרשאת GitHub מהמחשב שלך. כדי לבטל את ההרשאה גם ב- GitHub, הסר אותו בהגדרות GitHub שלך תחת יישומים.",
     "termsSection1Title": "1. סקירה כללית",
     "termsSection1Text": "OmniRoute הוא נתב פרוקסי AI API מקומי ראשון שפועל כולו על המחשב שלך. הוא מנתב בקשות לספקי AI מרובים עם איזון עומסים, כשל ומעקב אחר שימוש.",
     "termsSection2Title": "2. אחריות המשתמש",

@@ -471,11 +471,10 @@ export default function PricingTab() {
       const payload = (await response.json().catch(() => ({}))) as {
         success?: boolean;
         modelCount?: number;
-        error?: string;
       };
 
       if (!response.ok || payload.success === false) {
-        throw new Error(payload.error || t("pricingSyncFailed"));
+        throw new Error(extractApiErrorMessage(payload, t("pricingSyncFailed")));
       }
 
       await loadData();
@@ -499,8 +498,8 @@ export default function PricingTab() {
     try {
       const response = await fetch("/api/pricing/sync", { method: "DELETE" });
       if (!response.ok) {
-        const payload = (await response.json().catch(() => ({}))) as { error?: string };
-        throw new Error(payload.error || t("clearSyncedPricingFailed"));
+        const payload = await response.json().catch(() => ({}));
+        throw new Error(extractApiErrorMessage(payload, t("clearSyncedPricingFailed")));
       }
 
       await loadData();

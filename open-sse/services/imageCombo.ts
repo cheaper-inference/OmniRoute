@@ -23,6 +23,7 @@ import {
   scopeComboTargetsForKey,
   type ComboKeyScope,
 } from "@omniroute/open-sse/services/comboKeyScope.ts";
+import { imageDispatchFallbackClassification } from "@omniroute/open-sse/handlers/imageGeneration/fallbackClassification.ts";
 import { handleImageGeneration } from "@omniroute/open-sse/handlers/imageGeneration.ts";
 import { resolveRequestedImageCount } from "@omniroute/open-sse/handlers/imageGeneration/fanOut.ts";
 import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
@@ -65,7 +66,8 @@ export interface ImageComboDispatchResult {
   data?: unknown;
   status?: number;
   error?: unknown;
-  submissionState?: "ambiguous" | "definitive-failure";
+  /** Set not-submitted only for a verified rejection before an image upload or edit submission. */
+  submissionState?: "not-submitted" | "ambiguous" | "definitive-failure";
 }
 
 /**
@@ -99,7 +101,7 @@ export interface RunImageComboTargetsOptions<T extends ImageComboTarget> {
     credentials: unknown;
   }) => Promise<ImageComboDispatchResult>;
   /** Invoked once on the winning target's credentials (e.g. clear recovered state). */
-  onSuccess?: (credentials: unknown) => Promise<void>;
+  onSuccess?: (credentials: unknown, target: T) => Promise<void>;
   /** Default error text when a dispatch failure carries no string error. */
   failureLabel?: string;
   /**
@@ -107,6 +109,81 @@ export interface RunImageComboTargetsOptions<T extends ImageComboTarget> {
    * combo only when more than one image was requested; a single image tries the next target.
    */
   requestedImageCount?: number;
+  /** Opt in to quota-only transitions involving an Agnes edit target. */
+  quotaOnlyFallback?: boolean;
+}
+
+/** Explicit local failures before image upload or edit submission; never infer from status. */
+function isLocalImageRejection(result: ImageComboDispatchResult): boolean {
+  return (
+    [400, 401, 422, 503].includes(result.status ?? 0) && result.submissionState === "not-submitted"
+  );
+}
+
+/** Never replay an ambiguous submission or policy refusal in an Agnes-backed plan. */
+function isQuotaOnlyFallbackTerminal(
+  result: ImageComboDispatchResult,
+  opts: Pick<
+    RunImageComboTargetsOptions<ImageComboTarget>,
+    "quotaOnlyFallback" | "requestedImageCount"
+  >
+): boolean {
+  if (!opts.quotaOnlyFallback) return false;
+  // A model-capability 422 is also safe only when the adapter explicitly
+  // proved it rejected before upload or generation; an upstream 422 is not.
+  const localRejection = isLocalImageRejection(result);
+  if (!localRejection && (result.status !== 429 || result.submissionState === "ambiguous"))
+    return true;
+  // Multi-slot failures without a definitive result may have discarded a paid success.
+  if (
+    !localRejection &&
+    (opts.requestedImageCount ?? 1) > 1 &&
+    result.submissionState !== "definitive-failure"
+  )
+    return true;
+  const classification = imageDispatchFallbackClassification(result);
+  if (classification === "blocked") return true;
+  return !localRejection && classification !== "quota";
+}
+/** Preserve ordinary fallback while disallowing unsafe transitions into or out of Agnes. */
+function classifyImageComboFailure<T extends ImageComboTarget>(
+  result: ImageComboDispatchResult,
+  provider: string,
+  target: T,
+  credentials: unknown,
+  laterTargets: T[],
+  opts: RunImageComboTargetsOptions<T>,
+  agnesBlocked: boolean
+): { terminal: boolean; agnesBlocked: boolean } {
+  let remaining = laterTargets.map((candidate) => ({
+    target: candidate,
+    provider: opts.resolveProvider(candidate).provider,
+  }));
+  // Never reach Agnes indirectly through a later quota failure.
+  if (agnesBlocked) remaining = remaining.filter((candidate) => candidate.provider !== "agnes");
+  const agnesStep =
+    opts.quotaOnlyFallback === true &&
+    (provider === "agnes" || remaining.some((candidate) => candidate.provider === "agnes"));
+  if (agnesStep && isQuotaOnlyFallbackTerminal(result, opts)) {
+    if (provider === "agnes") return { terminal: true, agnesBlocked };
+    agnesBlocked = true;
+    remaining = remaining.filter((candidate) => candidate.provider !== "agnes");
+    if (!remaining.some((candidate) => candidate.provider)) return { terminal: true, agnesBlocked };
+  }
+  const localRejection = agnesStep && isLocalImageRejection(result);
+  const status = result.status || 500;
+  const terminal =
+    (result.submissionState === "ambiguous" && (opts.requestedImageCount ?? 1) > 1) ||
+    isTerminalMediaFailure({
+      // A proven local proxy rejection is account-specific.
+      status: status === 503 && localRejection ? 400 : status,
+      allowExplicitConnectionSets: localRejection,
+      provider,
+      credentials,
+      target,
+      remaining,
+    });
+  return { terminal, agnesBlocked };
 }
 
 /**
@@ -131,12 +208,18 @@ export async function runImageComboTargets<T extends ImageComboTarget>(
   const failureLabel = opts.failureLabel ?? "Image generation failed";
   let lastError: { status: number; error: string } | null = null;
   let fallbackCount = 0;
+  let agnesBlocked = false;
 
   for (let targetIndex = 0; targetIndex < targets.length; targetIndex += 1) {
     const target = targets[targetIndex];
     const { provider, model } = opts.resolveProvider(target);
     if (!provider) {
       lastError = { status: 400, error: `Invalid image model: ${target.modelStr}` };
+      fallbackCount += 1;
+      continue;
+    }
+
+    if (agnesBlocked && provider === "agnes") {
       fallbackCount += 1;
       continue;
     }
@@ -178,7 +261,7 @@ export async function runImageComboTargets<T extends ImageComboTarget>(
     const result = await opts.dispatch({ target, provider, model: model ?? "", credentials });
 
     if (result.success) {
-      if (opts.onSuccess) await opts.onSuccess(credentials);
+      if (opts.onSuccess) await opts.onSuccess(credentials, target);
       return {
         outcome: "success",
         provider,
@@ -192,22 +275,17 @@ export async function runImageComboTargets<T extends ImageComboTarget>(
     const status = result.status || 500;
     const error = typeof result.error === "string" ? result.error : failureLabel;
 
-    // Bad-model/auth failures are local to the provider account that handled
-    // the attempt. A genuinely different provider/account may still succeed;
-    // retrying the same unpinned account would only duplicate the failure.
-    if (
-      (result.submissionState === "ambiguous" && (opts.requestedImageCount ?? 1) > 1) ||
-      isTerminalMediaFailure({
-        status,
-        provider,
-        credentials,
-        target,
-        remaining: targets.slice(targetIndex + 1).map((candidate) => ({
-          target: candidate,
-          provider: opts.resolveProvider(candidate).provider,
-        })),
-      })
-    ) {
+    const decision = classifyImageComboFailure(
+      result,
+      provider,
+      target,
+      credentials,
+      targets.slice(targetIndex + 1),
+      opts,
+      agnesBlocked
+    );
+    agnesBlocked = decision.agnesBlocked;
+    if (decision.terminal) {
       return { outcome: "terminal", provider, status, error, fallbackCount };
     }
 
@@ -286,6 +364,42 @@ async function resolveImageComboTargets(comboName: string, keyScope: ComboKeySco
   };
 }
 
+/** Preserve the public image payload and report the winning combo target. */
+function imageComboSuccessResponse(
+  run: Extract<RunImageComboTargetsResult, { outcome: "success" }>,
+  strategy: string,
+  startTime: number
+): Response {
+  const selectedProvider = run.provider;
+  const selectedModel = run.model;
+  // handleImageGeneration() already returns the public OpenAI images payload
+  // ({ created, data: [...] }); count the images at that level (#12268).
+  const payload = run.data as { created?: number; data?: unknown[] } | unknown[];
+  const bill = imageRequestBill(payload);
+  const costUsd = bill?.costUsd ?? null;
+
+  const headers = new Headers({ "Content-Type": "application/json" });
+  attachOmniRouteMetaHeaders(headers, {
+    provider: selectedProvider,
+    model: selectedModel,
+    costUsd,
+    latencyMs: Date.now() - startTime,
+    requestId: bill?.requestId || generateRequestId(),
+    strategy,
+    fallbackAttempts: run.fallbackCount,
+  });
+  if (costUsd === null) headers.delete("X-OmniRoute-Response-Cost");
+  headers.set("X-OmniRoute-Cost-Status", costUsd === null ? "unknown" : "known");
+
+  // Return the handler payload unchanged so the combo path matches the
+  // direct-model path byte-for-byte; re-wrap only if a handler ever yields
+  // a bare array (#12268).
+  const responseBody = Array.isArray(payload)
+    ? { created: Math.floor(Date.now() / 1000), data: payload }
+    : payload;
+  return new Response(JSON.stringify(responseBody), { status: 200, headers });
+}
+
 /**
  * Execute a full combo strategy for an image generation request.
  *
@@ -318,6 +432,9 @@ export async function executeImageCombo(
   //    loop; generation only injects its own dispatch (handleImageGeneration) so
   //    /v1/images/edits can reuse the exact same iteration semantics (#12547).
   const run = await runImageComboTargets(imageTargets, {
+    // Agnes was already a generation target before native reference edits.
+    // Keep generation recovery unchanged; the quota-only gate is opt-in for
+    // edit plans that introduce a newly reachable Agnes reference target.
     resolveProvider: (target) => parseImageModel(target.modelStr),
     requestedImageCount: resolveRequestedImageCount(body.n),
     resolveCredentials: (provider, target) =>
@@ -353,37 +470,7 @@ export async function executeImageCombo(
     return errorResponse(run.status, `[${run.provider}] ${run.error}`);
   }
 
-  // 4. Build response
-  if (run.outcome === "success") {
-    const selectedProvider = run.provider;
-    const selectedModel = run.model;
-    // handleImageGeneration() already returns the public OpenAI images payload
-    // ({ created, data: [...] }); count the images at that level (#12268).
-    const payload = run.data as { created?: number; data?: unknown[] } | unknown[];
-    const bill = imageRequestBill(payload);
-    const costUsd = bill?.costUsd ?? null;
-
-    const headers = new Headers({ "Content-Type": "application/json" });
-    attachOmniRouteMetaHeaders(headers, {
-      provider: selectedProvider,
-      model: selectedModel,
-      costUsd,
-      latencyMs: Date.now() - startTime,
-      requestId: bill?.requestId || generateRequestId(),
-      strategy,
-      fallbackAttempts: run.fallbackCount,
-    });
-    if (costUsd === null) headers.delete("X-OmniRoute-Response-Cost");
-    headers.set("X-OmniRoute-Cost-Status", costUsd === null ? "unknown" : "known");
-
-    // Return the handler payload unchanged so the combo path matches the
-    // direct-model path byte-for-byte; re-wrap only if a handler ever yields
-    // a bare array (#12268).
-    const responseBody = Array.isArray(payload)
-      ? { created: Math.floor(Date.now() / 1000), data: payload }
-      : payload;
-    return new Response(JSON.stringify(responseBody), { status: 200, headers });
-  }
+  if (run.outcome === "success") return imageComboSuccessResponse(run, strategy, startTime);
 
   // All targets failed — return the last error
   const errorPayload = toJsonErrorPayload(

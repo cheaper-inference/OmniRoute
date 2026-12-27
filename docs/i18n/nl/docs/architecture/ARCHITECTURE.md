@@ -33,7 +33,7 @@ Belangrijkste mogelijkheden:
 - Sanitisatie van reacties voor strikte compatibiliteit met de OpenAI SDK
 - Normalisatie van rollen (developer→system, system→user) voor compatibiliteit tussen providers
 - Conversie van gestructureerde uitvoer (json_schema → Gemini responseSchema)
-- Lokale persistentie voor providers, sleutels, aliassen, combinaties, instellingen en prijzen (122 databasemodules)
+- Lokale persistentie voor providers, sleutels, aliassen, combinaties, instellingen en prijzen (213 databasemodules)
 - Registratie van gebruik/kosten en aanvragen
 - Optionele cloudsynchronisatie voor synchronisatie van meerdere apparaten en statussen
 - IP-allowlist/blocklist voor toegangsbeheer van de API

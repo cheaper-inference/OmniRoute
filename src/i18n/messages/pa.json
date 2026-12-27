@@ -3504,7 +3504,7 @@
     "ompRolesWillUpdate": "{count} ਰੋਲ ਅੱਪਡੇਟ ਕੀਤਾ ਜਾਵੇਗਾ",
     "ompNoModels": "ਚੁਣਨ ਲਈ ਕੋਈ ਕਿਰਿਆਸ਼ੀਲ OmniRoute ਮਾਡਲ ਨਹੀਂ ਹਨ। ਪਹਿਲਾਂ ਕਿਸੇ ਪ੍ਰਦਾਤਾ ਨੂੰ ਕਨੈਕਟ ਕਰੋ।",
     "ompNotInstalled": "Oh My Pi ਸੰਰਚਨਾ {path} ਤੇ ਨਹੀਂ ਮਿਲੀ।",
-    "ompSaveDescription": "ਓਮਨੀਰੂਟ ਪ੍ਰਦਾਤਾ ਨੂੰ ~/ ਨੂੰ ਲਿਖਦਾ ਹੈ।omp/agent/models.yml ਅਤੇ ~/ ਵਿੱਚ OmniRoute ਦੀ ਮਲਕੀਅਤ ਵਾਲੇ modelRoles ਮੁੱਲ।omp/agent/config.yml (ਟਾਈਮਸਟੈਂਪਡ ਬੈਕਅਪ ਰੱਖੇ ਜਾਂਦੇ ਹਨ; ਇੱਕ ਨਾ ਪਾਰਸ ਕਰਨ ਯੋਗ ਫਾਈਲ ਕਦੇ ਵੀ ਓਵਰਰਾਈਟ ਨਹੀਂ ਕੀਤੀ ਜਾਂਦੀ)। ਭੂਮਿਕਾਵਾਂ ਜੋ ਹੋਰ ਪ੍ਰਦਾਤਾਵਾਂ 'ਤੇ ਇਸ਼ਾਰਾ ਕਰਦੀਆਂ ਹਨ, ਅਛੂਤ ਰਹਿ ਜਾਂਦੀਆਂ ਹਨ। ਇੱਕ ਪ੍ਰੋਜੈਕਟ ਦਾ ਆਪਣਾ .omp/config.yml ਅਜੇ ਵੀ ਉਸ ਪ੍ਰੋਜੈਕਟ ਦੇ ਅੰਦਰ ਇਹਨਾਂ ਨੂੰ ਓਵਰਰਾਈਡ ਕਰਦਾ ਹੈ।",
+    "ompSaveDescription": "omniroute ਪ੍ਰਦਾਤਾ ਨੂੰ ~/.omp/agent/models.yml ਵਿੱਚ ਲਿਖਦਾ ਹੈ ਅਤੇ ~/.omp/agent/config.yml ਵਿੱਚ ਸਿਰਫ਼ OmniRoute ਦੀ ਮਲਕੀਅਤ ਵਾਲੇ modelRoles ਮੁੱਲ ਲਿਖਦਾ ਹੈ (ਟਾਈਮਸਟੈਂਪਡ ਬੈਕਅੱਪ ਰੱਖੇ ਜਾਂਦੇ ਹਨ; ਪਾਰਸ ਨਾ ਹੋ ਸਕਣ ਵਾਲੀ ਫਾਈਲ ਕਦੇ ਵੀ ਓਵਰਰਾਈਟ ਨਹੀਂ ਕੀਤੀ ਜਾਂਦੀ)। ਹੋਰ ਪ੍ਰਦਾਤਾਵਾਂ ਵੱਲ ਇਸ਼ਾਰਾ ਕਰਨ ਵਾਲੀਆਂ ਭੂਮਿਕਾਵਾਂ ਅਛੂਤ ਰਹਿੰਦੀਆਂ ਹਨ। ਪ੍ਰੋਜੈਕਟ ਦੀ ਆਪਣੀ .omp/config.yml ਉਸ ਪ੍ਰੋਜੈਕਟ ਦੇ ਅੰਦਰ ਅਜੇ ਵੀ ਇਹਨਾਂ ਨੂੰ ਓਵਰਰਾਈਡ ਕਰਦੀ ਹੈ।",
     "title": "CLI ਟੂਲ",
     "classifierCompatTitle": "ਆਟੋ-ਅਨੁਮਤੀ ਵਰਗੀਕਰਤਾ ਅਨੁਕੂਲਤਾ",
     "classifierCompatDescription": "ਇੱਕ ਕ੍ਰਿਤ੍ਰਿਮ ਮਨਜ਼ੂਰੀ ਜਵਾਬ ਨਾਲ Claude Code ਦੇ <code>--permission-mode auto</code> ਸੁਰੱਖਿਆ ਵਰਗੀਕਰਤਾ ਨੂੰ ਸ਼ਾਰਟ-ਸਰਕਿਟ ਕਰੋ, ਤਾਂ ਜੋ ਫਾਲਬੈਕ ਰੂਟ ਫੇਲ-ਕਲੋਜ਼ਡ ਨਾ ਹੋਣ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ ਹੈ।",
@@ -3838,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "OpenCode ਇੰਸਟਾਲ ਕਰੋ",
-            "desc": "npm ਦੁਆਰਾ ਸਥਾਪਿਤ ਕਰੋ: npm -g @opencode/cli@latest ਇੰਸਟਾਲ ਕਰੋ"
+            "desc": "npm ਦੁਆਰਾ ਸਥਾਪਿਤ ਕਰੋ: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API ਕੁੰਜੀ"
@@ -3871,7 +3871,7 @@
           },
           "3": {
             "title": "OmniRoute ਨੂੰ ਕੌਂਫਿਗਰ ਕਰੋ",
-            "desc": "ਚਲਾਓ: omniroute ਸੈੱਟਅੱਪ-omp — omniroute ਪ੍ਰਦਾਤਾ ਨੂੰ ~/ ਵਿੱਚ ਲਿਖਦਾ ਹੈ। ~/ ਵਿੱਚ omp/agent/models.yml ਅਤੇ ਮਾਡਲ ਰੋਲ.omp/agent/config.yml."
+            "desc": "ਚਲਾਓ: omniroute setup-omp — omniroute ਪ੍ਰਦਾਤਾ ਨੂੰ ~/.omp/agent/models.yml ਵਿੱਚ ਅਤੇ ਮਾਡਲ ਰੋਲਾਂ ਨੂੰ ~/.omp/agent/config.yml ਵਿੱਚ ਲਿਖਦਾ ਹੈ।"
           },
           "4": {
             "title": "ਮਾਡਲ ਚੁਣੋ"
@@ -3885,7 +3885,7 @@
           }
         },
         "notes": {
-          "0": "Oh My Pi ~/ ਤੋਂ ਕਸਟਮ ਓਪਨਏਆਈ-ਅਨੁਕੂਲ ਪ੍ਰਦਾਤਾਵਾਂ ਨੂੰ ਪੜ੍ਹਦਾ ਹੈ।omp/agent/models.yml. OmniRoute ਆਪਣੇ ਆਪ ਨੂੰ ਆਟੋ-ਡਿਸਕਵਰੀ ਦੇ ਨਾਲ ਇੱਕ ਪ੍ਰਦਾਤਾ ਵਜੋਂ ਜੋੜਦਾ ਹੈ — ਮਾਡਲ omp ਦੇ /model ਮੀਨੂ ਵਿੱਚ ਆਪਣੇ ਆਪ ਦਿਖਾਈ ਦਿੰਦੇ ਹਨ।",
+          "0": "Oh My Pi ~/.omp/agent/models.yml ਤੋਂ ਕਸਟਮ OpenAI-ਅਨੁਕੂਲ ਪ੍ਰਦਾਤਾਵਾਂ ਨੂੰ ਪੜ੍ਹਦਾ ਹੈ। OmniRoute ਆਪਣੇ ਆਪ ਨੂੰ ਆਟੋ-ਡਿਸਕਵਰੀ ਵਾਲੇ ਪ੍ਰਦਾਤਾ ਵਜੋਂ ਜੋੜਦਾ ਹੈ — ਮਾਡਲ omp ਦੇ /model ਮੀਨੂ ਵਿੱਚ ਆਪਣੇ ਆਪ ਦਿਖਾਈ ਦਿੰਦੇ ਹਨ।",
           "1": "ਸੰਰਚਨਾ ਮਾਰਗ: ~/.omp/agent/models.yml (ਪ੍ਰਦਾਤਾ) ਅਤੇ ~/.omp/agent/config.yml (ਮਾਡਲ ਰੋਲ)।",
           "2": "omp's /model picker OmniRoute's /v1/models ਨੂੰ ਇੱਕ-ਤੋਂ-ਵਨ (ਕੰਬੋਜ਼ ਅਤੇ image/free-tier ਕੈਟਾਲਾਗ ਸ਼ਾਮਲ) ਨੂੰ ਮਿਰਰ ਕਰਦਾ ਹੈ। ਇਸ ਨੂੰ `omp models find PATTERN` ਨਾਲ ਛੋਟਾ ਕਰੋ ਜਾਂ `omniroute setup-omp --role ROLE=MODEL_ID` ਨਾਲ ਪਿੰਨ ਰੋਲ ਕਰੋ।"
         }
@@ -3927,7 +3927,7 @@
           },
           "4": {
             "title": "ਪ੍ਰਦਾਤਾ ਨੂੰ ਲਿਖੋ",
-            "desc": "ਓਮਨੀਰੂਟ ਸੈੱਟਅੱਪ-ਕ੍ਰਸ਼ ਚਲਾਓ। ਇਹ ਇੱਕ ਓਪਨਾਈ-ਕੰਪੈਟ ਪ੍ਰਦਾਤਾ ਨੂੰ omniroute ਨਾਮਕ ~/ ਵਿੱਚ ਜੋੜਦਾ ਹੈ।config/crush/crush.json ਅਤੇ ਬਾਕੀ ਫਾਈਲ ਨੂੰ ਰੱਖਦਾ ਹੈ। ਫਿਰ ਕੁਚਲਣਾ ਸ਼ੁਰੂ ਕਰੋ ਅਤੇ ਇੱਕ OmniRoute ਮਾਡਲ ਚੁਣੋ।"
+            "desc": "omniroute setup-crush ਚਲਾਓ। ਇਹ ~/.config/crush/crush.json ਵਿੱਚ omniroute ਨਾਮਕ ਇੱਕ openai-compat ਪ੍ਰਦਾਤਾ ਜੋੜਦਾ ਹੈ ਅਤੇ ਬਾਕੀ ਫਾਈਲ ਨੂੰ ਰੱਖਦਾ ਹੈ। ਫਿਰ crush ਸ਼ੁਰੂ ਕਰੋ ਅਤੇ ਇੱਕ OmniRoute ਮਾਡਲ ਚੁਣੋ।"
           }
         },
         "notes": {
@@ -8020,7 +8020,7 @@
       "codex": "ਮੌਜੂਦਾ OAuth ਫ਼ਲੋ ਨਾਲ OpenAI Codex ਨੂੰ ਕਨੈਕਟ ਕਰੋ।",
       "qwen": "ਮੌਜੂਦਾ OAuth ਫ਼ਲੋ ਨਾਲ Qwen Code ਨੂੰ ਕਨੈਕਟ ਕਰੋ।",
       "github-models": "github.com/settings/tokens ਉੱਤੇ 'models: read' ਸਕੋਪ ਵਾਲਾ GitHub PAT ਬਣਾਓ",
-      "mistral-vibe": "Mistral Vibe CLI ਬ੍ਰਾਊਜ਼ਰ PKCE ਸਾਈਨ-ਇਨ ਰਾਹੀਂ ਕਨੈਕਟ ਕਰੋ, ਆਪਣੇ ਸਥਾਨਕ ~/ ਨੂੰ ਆਯਾਤ ਕਰੋ।vibe/.env ਕੁੰਜੀ, ਜਾਂ Vibe API ਕੁੰਜੀ ਨੂੰ ਪੇਸਟ ਕਰੋ।",
+      "mistral-vibe": "ਬ੍ਰਾਊਜ਼ਰ PKCE ਸਾਈਨ-ਇਨ ਰਾਹੀਂ Mistral Vibe CLI ਕਨੈਕਟ ਕਰੋ, ਆਪਣੀ ਸਥਾਨਕ ~/.vibe/.env ਕੁੰਜੀ ਆਯਾਤ ਕਰੋ, ਜਾਂ Vibe API ਕੁੰਜੀ ਪੇਸਟ ਕਰੋ।",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} ਪ੍ਰਦਾਤਾ-ਮੂਲ ਮਾਡਲ IDs ਸਵੀਕਾਰ ਕਰਦਾ ਹੈ। /models ਤੋਂ ਇੰਪੋਰਟ ਕਰੋ ਜਾਂ ਰੂਟਿੰਗ ਲਈ ਕਸਟਮ IDs ਸ਼ਾਮਲ ਕਰੋ।",
@@ -12741,7 +12741,7 @@
     "privacySection7Title": "7. ਤੁਹਾਡੇ ਅਧਿਕਾਰ",
     "privacySection7TextStart": "ਕਿਉਂਕਿ ਸਾਰਾ ਡਾਟਾ ਸਥਾਨਕ ਤੌਰ 'ਤੇ ਸਟੋਰ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਇਸ ਲਈ ਤੁਹਾਡੇ ਕੋਲ ਪੂਰਾ ਨਿਯੰਤਰਣ ਹੈ। ਤੁਸੀਂ ਕਿਸੇ ਵੀ ਸਮੇਂ",
     "privacySection7TextEnd": "ਡਾਇਰੈਕਟਰੀ ਨੂੰ ਹਟਾ ਕੇ ਜਾਂ ਡੈਸ਼ਬੋਰਡ ਵਿੱਚ ਡਾਟਾਬੇਸ ਬੈਕਅੱਪ ਅਤੇ ਰੀਸਟੋਰ ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਆਪਣਾ ਡਾਟਾ ਮਿਟਾ ਸਕਦੇ ਹੋ।",
-    "privacyRadarStarForget": "ਰਾਡਾਰ ਨੂੰ ਬੰਦ ਕਰਨਾ, ਜਾਂ <code>omniroute ਰਾਡਾਰ ਸਟਾਰ --forget</code> ਚਲਾਉਣਾ, ਤੁਹਾਡੀ ਮਸ਼ੀਨ ਤੋਂ ਉਪਭੋਗਤਾ ਨਾਮ, ਪਾਸ ਅਤੇ GitHub ਪ੍ਰਮਾਣੀਕਰਨ ਨੂੰ ਮਿਟਾ ਦਿੰਦਾ ਹੈ। GitHub 'ਤੇ ਅਧਿਕਾਰ ਨੂੰ ਵੀ ਰੱਦ ਕਰਨ ਲਈ, ਇਸਨੂੰ ਐਪਲੀਕੇਸ਼ਨਾਂ ਦੇ ਅਧੀਨ ਆਪਣੀ GitHub ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਹਟਾਓ।",
+    "privacyRadarStarForget": "ਰਾਡਾਰ ਨੂੰ ਬੰਦ ਕਰਨਾ, ਜਾਂ <code>omniroute radar star --forget</code> ਚਲਾਉਣਾ, ਤੁਹਾਡੀ ਮਸ਼ੀਨ ਤੋਂ ਉਪਭੋਗਤਾ ਨਾਮ, ਪਾਸ ਅਤੇ GitHub ਪ੍ਰਮਾਣੀਕਰਨ ਨੂੰ ਮਿਟਾ ਦਿੰਦਾ ਹੈ। GitHub 'ਤੇ ਅਧਿਕਾਰ ਨੂੰ ਵੀ ਰੱਦ ਕਰਨ ਲਈ, ਇਸਨੂੰ ਐਪਲੀਕੇਸ਼ਨਾਂ ਦੇ ਅਧੀਨ ਆਪਣੀ GitHub ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਹਟਾਓ।",
     "termsSection1Title": "1. ਸੰਖੇਪ ਜਾਣਕਾਰੀ",
     "termsSection1Text": "OmniRoute ਇੱਕ ਲੋਕਲ-ਫਰਸਟ AI API ਪ੍ਰੌਕਸੀ ਰਾਊਟਰ ਹੈ, ਜੋ ਪੂਰੀ ਤਰ੍ਹਾਂ ਤੁਹਾਡੀ ਮਸ਼ੀਨ ਉੱਤੇ ਕੰਮ ਕਰਦਾ ਹੈ। ਇਹ ਲੋਡ ਬੈਲੈਂਸਿੰਗ, ਫੇਲਓਵਰ ਅਤੇ ਵਰਤੋਂ ਟ੍ਰੈਕਿੰਗ ਨਾਲ ਬੇਨਤੀਆਂ ਨੂੰ ਕਈ AI ਪ੍ਰਦਾਤਾਵਾਂ ਵੱਲ ਰੂਟ ਕਰਦਾ ਹੈ।",
     "termsSection2Title": "2. ਵਰਤੋਂਕਾਰ ਦੀਆਂ ਜ਼ਿੰਮੇਵਾਰੀਆਂ",
@@ -14510,7 +14510,7 @@
     "onboardingTabClaudeCode": "ਕਲਾਉਡ ਕੋਡ",
     "onboardingTabShell": "ਸ਼ੈੱਲ",
     "onboardingTabDesktop": "ਕਲਾਉਡ ਡੈਸਕਟਾਪ",
-    "onboardingSettingsHelp": "ਇਸ env ਬਲਾਕ ਨੂੰ ~/ ਵਿੱਚ ਸ਼ਾਮਲ ਕਰੋ.claude/settings.json, ਫਿਰ ਕਲਾਉਡ ਕੋਡ ਨੂੰ ਮੁੜ ਚਾਲੂ ਕਰੋ।",
+    "onboardingSettingsHelp": "ਇਸ env ਬਲਾਕ ਨੂੰ ~/.claude/settings.json ਵਿੱਚ ਸ਼ਾਮਲ ਕਰੋ, ਫਿਰ Claude Code ਨੂੰ ਮੁੜ ਚਾਲੂ ਕਰੋ।",
     "onboardingSettingsBlockLabel": "ਕਲਾਉਡ ਕੋਡ ਸੈਟਿੰਗਜ਼",
     "onboardingShellHelp": "bash ਜਾਂ zsh ਲਈ. ਕਲਾਉਡ ਕੋਡ ਸ਼ੁਰੂ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਇਹਨਾਂ ਲਾਈਨਾਂ ਨੂੰ ਚਲਾਓ, ਜਾਂ ਉਹਨਾਂ ਨੂੰ ਇੱਕ ਫਾਈਲ ਵਿੱਚ ਸੁਰੱਖਿਅਤ ਕਰੋ ਅਤੇ ਇਸਨੂੰ ਸਰੋਤ ਨਾਲ ਲੋਡ ਕਰੋ।",
     "onboardingProfilePublic": "ਜਨਤਕ ਸੰਬੋਧਨ",

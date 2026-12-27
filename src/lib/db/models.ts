@@ -74,6 +74,13 @@ export {
   markManagedModelAlias,
   unmarkManagedModelAlias,
 } from "./models/aliases";
+export {
+  getRoutingAliasInventory,
+  isAliasTargetOrphaned,
+  collectLiveProviderSegments,
+  type RoutingAliasRow,
+  type RoutingAliasSource,
+} from "./models/aliasInventory";
 export { getMitmAlias, setMitmAliasAll } from "./models/mitmAlias";
 export type { SyncedAvailableModel } from "./models/synced";
 export {
