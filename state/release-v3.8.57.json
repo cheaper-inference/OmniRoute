@@ -3,13 +3,34 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b92",
+    "batchId": "b93",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b92-adf407f0649c",
-    "candidateSha": "adf407f0649c0854e67050856b0b5dd51a5defda",
-    "baseSha": "9fb15cc9e97bc5fd4864892d166823b3d71f54ce",
-    "treeSha": "5ef3c7034b0ffc597a50d7fbd436d320508ce643",
+    "candidateRef": "omni-queue/release-v3.8.57/b93-09fa62125578",
+    "candidateSha": "09fa6212557890b542c66153725993f5d65611cd",
+    "baseSha": "adf407f0649c0854e67050856b0b5dd51a5defda",
+    "treeSha": "6ec59bca50c521ad2fc51578d6afc23f3ed5f4bd",
     "prs": [
+      {
+        "n": 23509,
+        "head": "cabeba1b00c06fb1483bbf63a1bb0d1dc7f56075",
+        "title": "refactor: remove unused cookie expiry data interface",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T18:14:04Z"
+      },
+      {
+        "n": 23510,
+        "head": "3112c23e65112e11c4b91df8d8a8babed6c912dc",
+        "title": "refactor(dashboard): share wildcard alias revision handling",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T18:14:14Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-27T18:23:17.106Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "9fb15cc9e97bc5fd4864892d166823b3d71f54ce",
+    "chainPrs": [
       {
         "n": 23492,
         "head": "fd29c652180eba13cd343a0c20d3c02050bf6adb",
@@ -94,26 +115,16 @@
         "author": "JxnLexn",
         "labeledAt": "2026-12-27T18:13:55Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-27T18:14:48.033Z",
-    "attempts": 0,
-    "bisect": null,
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.57/b92-adf407f0649c",
-      "requestedAt": "2026-12-27T18:40:20.708Z",
-      "afterMs": 1798396797000,
-      "runIds": [
-        52150820990
-      ],
-      "jobs": [
-        "Gate / CI",
-        "Unit Tests (2/16)"
-      ]
-    },
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "adf407f0649c0854e67050856b0b5dd51a5defda",
+      "ref": "omni-queue/release-v3.8.57/b92-adf407f0649c",
+      "status": "green",
+      "startedAt": "2026-12-27T18:14:48.033Z",
+      "signatures": []
+    },
     {
       "baseSha": "9fb15cc9e97bc5fd4864892d166823b3d71f54ce",
       "ref": "omni-queue/release-v3.8.57/b91-9fb15cc9e97b",
@@ -176,78 +187,21 @@
       "status": "green",
       "startedAt": "2026-12-27T14:06:58.224Z",
       "signatures": []
-    },
-    {
-      "baseSha": "63e4ddf8de46469ab769b74ef1c09aa3f3d7c979",
-      "ref": "omni-queue/release-v3.8.57/b81-63e4ddf8de46",
-      "status": "green",
-      "startedAt": "2026-12-27T12:23:12.760Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 93,
-    "ciRuns": 96,
-    "landedPrs": 286,
-    "landedBatches": 80,
+    "batchSeq": 94,
+    "ciRuns": 97,
+    "landedPrs": 298,
+    "landedBatches": 81,
     "redBatches": 15,
     "bisections": 1,
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-26T04:44:10.391Z",
-      "type": "landed",
-      "batchId": "b44",
-      "prs": [
-        24152
-      ],
-      "sha": "20df5e293353784c6ec0a5df2e9783bbd7ff7ba4",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51898302896"
-    },
-    {
-      "at": "2026-12-26T04:44:44.369Z",
-      "type": "batch-started",
-      "batchId": "b45",
-      "prs": [
-        24163,
-        24171,
-        24123
-      ],
-      "sha": "d9dd9c0cdea823d5bd864864910f8cab4b78e51d",
-      "detail": "3 PR(s) on 20df5e293353; window 12",
-      "labeledAt": {
-        "24123": "2026-12-26T04:42:28Z",
-        "24163": "2026-12-26T04:27:26Z",
-        "24171": "2026-12-26T04:27:33Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51898302896"
-    },
-    {
-      "at": "2026-12-26T04:58:46.555Z",
-      "type": "batch-started",
-      "batchId": "b46",
-      "prs": [
-        24177,
-        24175,
-        24178
-      ],
-      "sha": "ab72be1bdaedc360dc7e2deaa1deca2e59578ea9",
-      "detail": "3 PR(s) on d9dd9c0cdea8; window 12; stacked on b45, compared with 20df5e293353",
-      "labeledAt": {
-        "24175": "2026-12-26T04:53:48Z",
-        "24177": "2026-12-26T04:53:40Z",
-        "24178": "2026-12-26T04:57:18Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51899759368"
-    },
     {
       "at": "2026-12-26T05:12:28.300Z",
       "type": "checks-green",
@@ -3219,33 +3173,184 @@
         "Unit Tests"
       ],
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52157157177"
+    },
+    {
+      "at": "2026-12-27T19:07:53.137Z",
+      "type": "land-blessed",
+      "batchId": "b92",
+      "prs": [
+        23492,
+        23493,
+        23494,
+        23496,
+        23497,
+        23499,
+        23500,
+        23501,
+        23502,
+        23505,
+        23506,
+        23508
+      ],
+      "sha": "adf407f0649c0854e67050856b0b5dd51a5defda",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52157157177"
+    },
+    {
+      "at": "2026-12-27T19:07:56.250Z",
+      "type": "landed",
+      "batchId": "b92",
+      "prs": [
+        23492,
+        23493,
+        23494,
+        23496,
+        23497,
+        23499,
+        23500,
+        23501,
+        23502,
+        23505,
+        23506,
+        23508
+      ],
+      "sha": "adf407f0649c0854e67050856b0b5dd51a5defda",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52157157177"
+    },
+    {
+      "at": "2026-12-27T19:09:20.965Z",
+      "type": "batch-started",
+      "batchId": "b94",
+      "prs": [
+        23466,
+        23468,
+        23469,
+        23471,
+        23474,
+        23477,
+        23478,
+        23480,
+        23481,
+        23482,
+        23490,
+        23491
+      ],
+      "sha": "6f70d3adc2a420bbdde64d28c72122fd82731b13",
+      "detail": "12 PR(s) on 09fa62125578; window 12; stacked on b93, compared with 9fb15cc9e97b",
+      "labeledAt": {
+        "23466": "2026-12-27T18:24:38Z",
+        "23468": "2026-12-27T18:24:48Z",
+        "23469": "2026-12-27T18:25:00Z",
+        "23471": "2026-12-27T18:25:10Z",
+        "23474": "2026-12-27T18:25:29Z",
+        "23477": "2026-12-27T18:25:40Z",
+        "23478": "2026-12-27T18:25:50Z",
+        "23480": "2026-12-27T18:25:59Z",
+        "23481": "2026-12-27T18:26:09Z",
+        "23482": "2026-12-27T18:26:18Z",
+        "23490": "2026-12-27T18:26:28Z",
+        "23491": "2026-12-27T18:26:36Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52157157177"
     }
   ],
-  "updatedAt": "2026-12-27T19:07:51.226Z",
+  "updatedAt": "2026-12-27T19:09:22.471Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-27T18:22:34.618Z",
+  "lastFullReadAt": "2026-12-27T19:08:26.139Z",
   "stack": [
     {
-      "batchId": "b93",
-      "candidateRef": "omni-queue/release-v3.8.57/b93-09fa62125578",
-      "candidateSha": "09fa6212557890b542c66153725993f5d65611cd",
-      "baseSha": "adf407f0649c0854e67050856b0b5dd51a5defda",
+      "batchId": "b94",
+      "candidateRef": "omni-queue/release-v3.8.57/b94-6f70d3adc2a4",
+      "candidateSha": "6f70d3adc2a420bbdde64d28c72122fd82731b13",
+      "baseSha": "09fa6212557890b542c66153725993f5d65611cd",
       "compareSha": "9fb15cc9e97bc5fd4864892d166823b3d71f54ce",
-      "treeSha": "6ec59bca50c521ad2fc51578d6afc23f3ed5f4bd",
+      "treeSha": "9b6419d447bd7d0ea53d889ede19ef677ad5259f",
       "prs": [
         {
-          "n": 23509,
-          "head": "cabeba1b00c06fb1483bbf63a1bb0d1dc7f56075",
-          "title": "refactor: remove unused cookie expiry data interface",
+          "n": 23466,
+          "head": "7706ad65152b64d21ba182a4c3fd6324f4da5968",
+          "title": "refactor(sse): separate minimum context fallback from combo filtering",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-27T18:14:04Z"
+          "labeledAt": "2026-12-27T18:24:38Z"
         },
         {
-          "n": 23510,
-          "head": "3112c23e65112e11c4b91df8d8a8babed6c912dc",
-          "title": "refactor(dashboard): share wildcard alias revision handling",
+          "n": 23468,
+          "head": "893d055cdf0008b1155fdf35dccceaf32d24cad8",
+          "title": "refactor(api): reuse validated JSON handling for settings writes",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-27T18:14:14Z"
+          "labeledAt": "2026-12-27T18:24:48Z"
+        },
+        {
+          "n": 23469,
+          "head": "b1f6fcd7e89f1b97fdb6728c6dea1924e37ae8ea",
+          "title": "refactor(sse): simplify quota window exclusion diagnostics",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T18:25:00Z"
+        },
+        {
+          "n": 23471,
+          "head": "d3cf97f73e3deb3d5b713eebee8330e11f0ca900",
+          "title": "refactor(sse): separate RTK line filters and truncation stages",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T18:25:10Z"
+        },
+        {
+          "n": 23474,
+          "head": "8fa6bdaf9a24fe5bff02b9a7a84817107b10aaba",
+          "title": "refactor(sse): share aggressive compression fallback scoring",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T18:25:29Z"
+        },
+        {
+          "n": 23477,
+          "head": "d9d3aa18639ebf3f75ae990cc08bce363a0710c0",
+          "title": "refactor(sse): isolate cooldown lock selection",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T18:25:40Z"
+        },
+        {
+          "n": 23478,
+          "head": "85c808c881d1e1685521445797021d1c9f9bb01f",
+          "title": "refactor(dashboard): share audio and vision bridge self-test controls",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T18:25:50Z"
+        },
+        {
+          "n": 23480,
+          "head": "04f532d1ccf826d73e626920c6ea5f8057dbeaf6",
+          "title": "refactor(sse): isolate OmniGlyph character accounting",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T18:25:59Z"
+        },
+        {
+          "n": 23481,
+          "head": "366d72e1c54b788d40cf6d514bb1a393c9cb18ea",
+          "title": "refactor(dashboard): inline provider selection checkboxes",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T18:26:09Z"
+        },
+        {
+          "n": 23482,
+          "head": "7d75de496eccaf2b3bc9ab2e27e38714ecf107f4",
+          "title": "refactor(sse): separate Command Code usage enrichment from credit accounting",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T18:26:18Z"
+        },
+        {
+          "n": 23490,
+          "head": "fb9966b0ee0632aea08eb50c477d11ca00dd720e",
+          "title": "refactor(sse): separate rule pattern and replacement validation",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T18:26:28Z"
+        },
+        {
+          "n": 23491,
+          "head": "8bee329531bc83b8e11bb93861b1af7423ce42f4",
+          "title": "refactor(api): share fallback chain JSON parsing",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T18:26:36Z"
         }
       ],
       "chainPrs": [
@@ -3332,14 +3437,24 @@
           "title": "refactor: remove unused Volcengine Plan request type aliases",
           "author": "JxnLexn",
           "labeledAt": "2026-12-27T18:13:55Z"
+        },
+        {
+          "n": 23509,
+          "head": "cabeba1b00c06fb1483bbf63a1bb0d1dc7f56075",
+          "title": "refactor: remove unused cookie expiry data interface",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T18:14:04Z"
+        },
+        {
+          "n": 23510,
+          "head": "3112c23e65112e11c4b91df8d8a8babed6c912dc",
+          "title": "refactor(dashboard): share wildcard alias revision handling",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-27T18:14:14Z"
         }
       ],
-      "startedAt": "2026-12-27T18:23:17.106Z",
-      "status": "green"
+      "startedAt": "2026-12-27T19:09:15.636Z",
+      "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-27T19:07:51.226Z"
-  }
+  ]
 }
