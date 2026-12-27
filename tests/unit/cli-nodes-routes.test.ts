@@ -43,7 +43,12 @@ async function nodes(...args: string[]) {
   const { exit } = process;
   const { write: writeOut } = process.stdout;
   const { write: writeErr } = process.stderr;
-  process.stdout.write = ((chunk: string) => ((stdout += chunk), true)) as typeof writeOut;
+  // the test runner reports over stdout too, in binary chunks
+  process.stdout.write = ((chunk: string | Uint8Array) => {
+    if (typeof chunk !== "string") return writeOut.call(process.stdout, chunk);
+    stdout += chunk;
+    return true;
+  }) as typeof writeOut;
   process.stderr.write = ((chunk: string) => ((stderr += chunk), true)) as typeof writeErr;
   process.exit = ((code: number) => {
     throw new Error(`exit ${code}: ${stderr}`);
