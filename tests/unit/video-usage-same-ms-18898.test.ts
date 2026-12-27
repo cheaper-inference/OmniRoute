@@ -129,7 +129,8 @@ const CASES: Array<{
   {
     name: "a combo that moves on to its second provider",
     model: "video-pair",
-    upstream: (input) => (String(input).includes("video.example.com") ? clipReady() : refusal()),
+    upstream: (input) =>
+      new URL(String(input)).hostname === "video.example.com" ? clipReady() : refusal(),
     attempts: [
       ["custom-video", "200"],
       ["wavespeed", "400"],
