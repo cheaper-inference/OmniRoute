@@ -227,6 +227,7 @@ export interface NonStreamingClientTranslateInput {
   signatureNamespace?: string | null;
   responseToolNameMap: Map<string, string> | null;
   customToolNames?: ReadonlySet<string>;
+  toolSearchToolNames?: ReadonlySet<string>;
   requestToolIdentityMap: Map<string, { namespace?: string; name: string }> | null;
   reasoningCacheScope: string | null;
   /**

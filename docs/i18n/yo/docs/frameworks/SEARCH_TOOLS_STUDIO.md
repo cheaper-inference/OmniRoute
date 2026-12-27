@@ -100,6 +100,8 @@ Nṣiṣẹ query/URL kanna kọja to** 4 olupese ni ni afiwe** (D22):
 
 ## Katalogi olupese
 
+<a id="deepseek-search-and-fetch"></a>
+
 ### DeepSeek Wa ati Fa
 
 Awọn**DeepSeek Search** kaadi je ti labẹ** Awọn olupese wiwa** ni `/dashboard/providers`, pẹlu wiwa mejeeji ati awọn agbara mu. O nlo awọn irinṣẹ DeepSeek standalone APIs, ni ominira ti awoṣe iwiregbe DeepSeek. Fi bọtini DeepSeek API kan kun si `deepseek-search`, tabi jẹ ki wiwa ati mu awọn ipa-ọna tun lo asopọ iwiregbe `deepseek` ti nṣiṣe lọwọ. Awọn ihamọ asopọ bọtini API si tun waye si ipadasẹhin yẹn.

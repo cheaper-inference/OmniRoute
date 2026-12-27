@@ -108,3 +108,14 @@ test("per-connection interval 0 opts that connection out entirely", () => {
 test("per-connection interval overrides the global cadence", () => {
   assert.equal(getConnIntervalMs({ healthCheckInterval: 5 }, 60 * 60_000), 5 * 60_000);
 });
+
+test("global interval 0 opts out connections without their own override (#23943)", () => {
+  assert.equal(getConnIntervalMs({}, 0), null);
+  assert.equal(getConnIntervalMs({ healthCheckInterval: null }, 0), null);
+  assert.equal(getConnIntervalMs({}, -1), null);
+});
+
+test("per-connection overrides still apply when global interval is 0 (#23943)", () => {
+  assert.equal(getConnIntervalMs({ healthCheckInterval: 5 }, 0), 5 * 60_000);
+  assert.equal(getConnIntervalMs({ healthCheckInterval: 0 }, 0), null);
+});

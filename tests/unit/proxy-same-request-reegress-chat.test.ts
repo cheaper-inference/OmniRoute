@@ -59,12 +59,12 @@ test.after(async () => {
   servers.forEach((s) => s.close());
 });
 
-function quota429(): Response {
+function quota429(headers: Record<string, string> = {}): Response {
   return new Response(
     JSON.stringify({
       error: { message: "Too many requests from this address", type: "rate_limit_error" },
     }),
-    { status: 429, headers: { "Content-Type": "application/json" } }
+    { status: 429, headers: { "Content-Type": "application/json", ...headers } }
   );
 }
 
@@ -147,6 +147,22 @@ test("flag off: the 429 comes back and only one egress is used", async () => {
   assert.equal(response.status, 429);
   assert.deepEqual(new Set(observed.ports), new Set([P(0)]));
   assert.equal(response.headers.get("X-OmniRoute-Same-Account-Retries"), null);
+});
+
+test("x-should-retry false: the 429 comes back and no other member is used", async () => {
+  process.env.PROXY_REEGRESS_ON_QUOTA_429 = "true";
+  process.env.OMNIROUTE_EGRESS_QUOTA_ROTATION_PROVIDERS = "all";
+  await seedPool(2);
+  const observed = installUpstream((port) =>
+    port === P(0)
+      ? quota429({ "x-should-retry": "false" })
+      : buildOpenAIResponse("served", "gpt-4o-mini")
+  );
+
+  const response = await handleChat(buildRequest({ body: chatBody() }));
+
+  assert.equal(response.status, 429);
+  assert.deepEqual(observed.ports, [P(0)]);
 });
 
 test("one-member pool: the 429 comes back without a re-send", async () => {

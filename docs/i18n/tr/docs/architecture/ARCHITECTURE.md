@@ -33,7 +33,7 @@ Temel özellikler:
 - Katı OpenAI SDK uyumluluğu için yanıt temizleme
 - Sağlayıcılar arası uyumluluk için rol normalleştirme (developer→system, system→user)
 - Yapılandırılmış çıktı dönüştürme (json_schema → Gemini responseSchema)
-- Sağlayıcılar, anahtarlar, diğer adlar, kombinasyonlar, ayarlar ve fiyatlandırma için yerel kalıcılık (122 veritabanı modülü)
+- Sağlayıcılar, anahtarlar, diğer adlar, kombinasyonlar, ayarlar ve fiyatlandırma için yerel kalıcılık (213 veritabanı modülü)
 - Kullanım/maliyet takibi ve istek günlüğü
 - Çoklu cihaz/durum senkronizasyonu için isteğe bağlı bulut senkronizasyonu
 - API erişim denetimi için IP izin listesi/engelleme listesi

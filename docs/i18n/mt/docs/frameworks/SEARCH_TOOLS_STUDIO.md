@@ -100,6 +100,8 @@ Runs l-istess query/URL madwar sa** 4 fornituri b'mod parallel** (D22):
 
 ## Katalgu tal-Fornitur
 
+<a id="deepseek-search-and-fetch"></a>
+
 ### DeepSeek Fittex u Fetch
 
 Il-**DeepSeek Fittex** karta tappartjeni taħt** Fittex Fornituri** fi `/dashboard/providers`, b'kapaċitajiet kemm ta' Fittex kif ukoll ta' Fetch. Juża l-għodod DeepSeek standalone APIs, indipendentement mill-mudell taċ-chat DeepSeek. Żid ċavetta DeepSeek API ma' `deepseek-search`, jew ħalli r-rotot tat-tiftix u jġibu jerġgħu jużaw konnessjoni attiva `deepseek` chat. Ir-restrizzjonijiet tal-konnessjoni tal-API-key għadhom japplikaw għal dak ir-riżerva.

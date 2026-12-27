@@ -32,7 +32,3 @@ export const volcenginePlanIdentitySchema = z.object({
   index: z.number().int().min(0),
   timeout: timeoutSchema,
 });
-
-export type VolcenginePlanConnectBody = z.infer<typeof volcenginePlanConnectSchema>;
-export type VolcenginePlanCodeBody = z.infer<typeof volcenginePlanCodeSchema>;
-export type VolcenginePlanIdentityBody = z.infer<typeof volcenginePlanIdentitySchema>;

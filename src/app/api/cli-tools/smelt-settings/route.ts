@@ -12,8 +12,6 @@ import {
 import { createBackup } from "@/shared/services/backupService";
 import { writeOwnerOnlyFile } from "@/lib/cli-helper/writeOwnerOnlyFile";
 import { saveCliToolLastConfigured, deleteCliToolLastConfigured } from "@/lib/db/cliToolState";
-import { cliModelConfigSchema } from "@/shared/validation/schemas";
-import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { resolveApiKey } from "@/shared/services/apiKeyResolver";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 import {
@@ -21,6 +19,7 @@ import {
   parseJsonObject,
   readExistingConfig,
 } from "../_lib/readExistingConfig";
+import { readCliModelConfig } from "../_lib/readCliModelConfig";
 
 const TOOL_ID = "smelt";
 
@@ -99,28 +98,11 @@ export async function POST(request: Request) {
   const authError = await requireCliToolsAuth(request);
   if (authError) return authError;
 
-  let rawBody;
   try {
-    rawBody = await request.json();
-  } catch {
-    return NextResponse.json({ error: { message: "Invalid JSON body" } }, { status: 400 });
-  }
-
-  try {
-    const writeGuard = ensureCliConfigWriteAllowed();
-    if (writeGuard) {
-      return NextResponse.json({ error: writeGuard }, { status: 403 });
-    }
-
-    // Extract keyId BEFORE Zod validation — Zod strips unknown fields
-    const keyId = typeof rawBody?.keyId === "string" ? rawBody.keyId.trim() : null;
-
-    const validation = validateBody(cliModelConfigSchema, rawBody);
-    if (isValidationFailure(validation)) {
-      return NextResponse.json({ error: validation.error }, { status: 400 });
-    }
-    const { baseUrl, model } = validation.data;
-    const apiKey = await resolveApiKey(keyId, validation.data.apiKey);
+    const configInput = await readCliModelConfig(request);
+    if (configInput instanceof Response) return configInput;
+    const { baseUrl, model, apiKey: suppliedKey } = configInput.data;
+    const apiKey = await resolveApiKey(configInput.keyId, suppliedKey);
 
     const configPath = getSmeltConfigPath();
     const smeltDir = getSmeltDir();
