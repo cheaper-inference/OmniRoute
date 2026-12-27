@@ -45,7 +45,8 @@ import { parseSelectorTag } from "./selectorEndpoint";
 import { noteSelectorEarlyReason } from "./selectorEarlyReasons";
 import { getGroupMembers, switchSelector, type SelectorSwitchReason } from "./selectorClient";
 import { isSelectorControlUrlAllowedAtFetchTime, resolveSelectorAllowlist } from "./selectorGuard";
-import { recordSelectorSwitchOutcome } from "./subscriptionService";
+import { clampSelectorGapSeconds } from "./selectorGap";
+import { recordSelectorSwitchOutcome } from "./selectorOutcome";
 
 export interface SelectorTriggerResult {
   switched: boolean;
@@ -59,18 +60,8 @@ export interface SelectorTriggerResult {
     | "incomplete";
 }
 
-export const SELECTOR_MIN_GAP_DEFAULT_SECONDS = 60;
-export const SELECTOR_MIN_GAP_MAX_SECONDS = 3600;
-
-/** Clamp a gap value to [0, 3600]; null/undefined/""/NaN → 60. Never throws. */
-export function clampSelectorGapSeconds(v: unknown): number {
-  if (v === null || v === undefined || (typeof v === "string" && v.trim() === "")) {
-    return SELECTOR_MIN_GAP_DEFAULT_SECONDS;
-  }
-  const n = typeof v === "number" ? v : Number(v);
-  if (!Number.isFinite(n)) return SELECTOR_MIN_GAP_DEFAULT_SECONDS;
-  return Math.min(SELECTOR_MIN_GAP_MAX_SECONDS, Math.max(0, Math.floor(n)));
-}
+// Gap bounds/clamp live in ./selectorGap (shared with schema + service).
+export { clampSelectorGapSeconds } from "./selectorGap";
 
 export interface RegistryRowLike {
   type?: unknown;

@@ -104,6 +104,8 @@ De featureflag `RADAR_ENABLED` toont de Radar-schermen standaard
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## Gegevenssynchronisatie is een afzonderlijke opt-in — de privacybelofte
 
 De opt-in voor synchronisatie wordt opgeslagen in `radar_settings.opt_in` (`src/lib/db/radar.ts`,

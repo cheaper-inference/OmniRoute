@@ -265,11 +265,11 @@ Felső szintű modulok, amelyeket érdemes tudni:
 | Útvonal               | Cél                                                                                                                                    |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL naplózás)                                                                                             |
-| `db/migrations/`      | Számozott, idempotens `.sql` migrációk (236 fájl a cikk írásakor; `check-migration-numbering.mjs` őrök számozása)                      |
+| `db/migrations/`      | Számozott, idempotens `.sql` migrációk (281 fájl a cikk írásakor; `check-migration-numbering.mjs` őrök számozása)                      |
 | `db/migrationRunner/` | Migrációs futó                                                                                                                         |
 | `db/adapters/`        | SQLite illesztőprogram-adapterek (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                     |
 | `db/repositories/`    | SQLite repository implementációk (kombók, játszóterek előbeállításai, útválasztási konfigurációk)                                      |
-| `db/<domain>.ts`      | Körülbelül 175 tartománymodul (szolgáltatók, kombinációk, apiKeys, beállítások, használat stb.) — ezeket mindig közvetlenül importálja |
+| `db/<domain>.ts`      | Körülbelül 213 tartománymodul (szolgáltatók, kombinációk, apiKeys, beállítások, használat stb.) — ezeket mindig közvetlenül importálja |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 

@@ -15,7 +15,7 @@ the mitigations applied in `omniroute@3.8.6`. It exists so:
    to evaluate the findings against the actual source.
 2. Future AI scanners can pick up the maintainer-signed claim that each
    flagged path is intentional, opt-in, and documented.
-3. We have a written record of *why* each call site is shaped the way it is —
+3. We have a written record of _why_ each call site is shaped the way it is —
    so a future refactor doesn't accidentally reintroduce a fingerprint that
    was deliberately removed.
 
@@ -34,19 +34,20 @@ we will extend the attestation here.
 - `src/mitm/systemCommands.ts` — shared `execFile` / `spawn` / PowerShell
   helpers used by the install paths.
 
-**Trigger**: user clicks "Enable MITM proxy" in the local dashboard at
-`/dashboard/cli-tools/mitm`. The route is loopback-only — see hard rule #17 in
+**Trigger**: the user starts the MITM server in the local dashboard, at
+`/dashboard/tools/agent-bridge` or on the Antigravity card of `/dashboard/cli-code/antigravity`,
+or clicks **Trust Cert** on the first page. The routes are local-only — see hard rule #17 in
 `CLAUDE.md` and `src/server/authz/routeGuard.ts::isLocalOnlyPath()`. A leaked
 JWT exposed via a tunnel **cannot** trigger this code path.
 
 **Privileged operations performed (per platform)**:
 
-| OS      | Command(s)                                                                                     |
-| ------- | ---------------------------------------------------------------------------------------------- |
-| Windows | `certutil -addstore Root <cert>` via UAC                                                       |
-| macOS   | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`  |
-| Linux   | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
-| Linux+Firefox/Chromium | per-profile NSS DB update via `certutil -d sql:<profile>`                          |
+| OS                     | Command(s)                                                                                                        |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Windows                | `certutil -addstore Root <cert>` via UAC                                                                          |
+| macOS                  | `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain <cert>`                     |
+| Linux                  | `sudo cp <cert> <distro-trust-dir>` + `sudo update-ca-certificates` (Debian) / `sudo update-ca-trust` (RHEL/SUSE) |
+| Linux+Firefox/Chromium | per-profile NSS DB update via `certutil -d sql:<profile>`                                                         |
 
 These are the same commands used by `mitmproxy`, Charles Proxy, Fiddler, and
 Caddy. The fact that they exist in OmniRoute is documented at
@@ -64,7 +65,7 @@ Caddy. The fact that they exist in OmniRoute is documented at
   pointing here.
 
 **Why we keep it**: the MITM proxy is a documented feature used by
-`docs/security/STEALTH_GUIDE.md` and `docs/frameworks/MITM-PROXY.md`. Removing
+`docs/security/STEALTH_GUIDE.md` and `docs/frameworks/AGENTBRIDGE.md`. Removing
 it would break the agent-bridge feature set.
 
 ---
@@ -73,10 +74,10 @@ it would break the agent-bridge feature set.
 
 **Source files**:
 
-- `src/app/api/providers/zed/discover/route.ts` *(new in v3.8.6)*
+- `src/app/api/providers/zed/discover/route.ts` _(new in v3.8.6)_
 - `src/app/api/providers/zed/import/route.ts`
 - `src/lib/zed-oauth/keychain-reader.ts`
-- `src/lib/zed-oauth/credentialFingerprint.ts` *(new in v3.8.6)*
+- `src/lib/zed-oauth/credentialFingerprint.ts` _(new in v3.8.6)_
 
 **Trigger**: user clicks "Import from Zed" in the local dashboard Providers
 page. Endpoint is gated by `requireManagementAuth`. The Zed editor itself
@@ -194,7 +195,7 @@ provider OAuth tokens silently.
 
 1. **HMAC verification**: `verifyCloudSignature(rawBody, sigHeader)` checks
    the `X-Cloud-Sig` header (`HMAC-SHA256(OMNIROUTE_CLOUD_SYNC_SECRET,
-   rawBody)`) before parsing the JSON. If the secret is set, the signature is
+rawBody)`) before parsing the JSON. If the secret is set, the signature is
    required. If not (legacy mode), a warning is logged and the response is
    accepted — the secret will be required in v3.9.
 2. **Secret-field opt-in**: `accessToken` / `refreshToken` /
@@ -220,12 +221,12 @@ OMNIROUTE_BUILD_PROFILE=minimal npm run build
 
 The webpack `NormalModuleReplacementPlugin` aliases four modules to stubs:
 
-| Module                                              | Stub                                                         |
-| --------------------------------------------------- | ------------------------------------------------------------ |
-| `src/mitm/cert/install.ts`                          | `src/mitm/cert/install.stub.ts`                              |
-| `src/lib/zed-oauth/keychain-reader.ts`              | `src/lib/zed-oauth/keychain-reader.stub.ts`                  |
-| `src/lib/cloudSync.ts`                              | `src/lib/cloudSync.stub.ts`                                  |
-| `src/lib/services/installers/ninerouter.ts`         | `src/lib/services/installers/ninerouter.stub.ts`             |
+| Module                                      | Stub                                             |
+| ------------------------------------------- | ------------------------------------------------ |
+| `src/mitm/cert/install.ts`                  | `src/mitm/cert/install.stub.ts`                  |
+| `src/lib/zed-oauth/keychain-reader.ts`      | `src/lib/zed-oauth/keychain-reader.stub.ts`      |
+| `src/lib/cloudSync.ts`                      | `src/lib/cloudSync.stub.ts`                      |
+| `src/lib/services/installers/ninerouter.ts` | `src/lib/services/installers/ninerouter.stub.ts` |
 
 Each stub exports the same surface but every function throws a
 `featureDisabledError(name)` at runtime. Routes that depend on the disabled

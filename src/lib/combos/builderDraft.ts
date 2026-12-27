@@ -1,4 +1,5 @@
 import type { ComboModelStep } from "@/lib/combos/steps";
+import { createModelSearch } from "@/shared/utils/modelCatalogSearch";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -300,21 +301,19 @@ export function buildGlobalModelList(
 }
 
 /**
- * Case-insensitive substring filter over `buildGlobalModelList()` output,
- * matching against provider display name, provider id, model name and model
- * id combined. Empty/whitespace-only query returns the full list unfiltered.
+ * Filters `buildGlobalModelList()` output: every word of the query must appear, in any
+ * order, in the provider display name, provider id, model name or model id.
+ * Empty/whitespace-only query returns the full list unfiltered.
  */
 export function filterGlobalModelList(
   entries: ComboBuilderGlobalModelEntry[],
   query: string
 ): ComboBuilderGlobalModelEntry[] {
-  const normalizedQuery = (query || "").trim().toLowerCase();
-  if (!normalizedQuery) return entries;
-  return entries.filter((item) => {
-    const text =
-      `${item.providerName} ${item.providerId} ${item.modelName} ${item.modelId}`.toLowerCase();
-    return text.includes(normalizedQuery);
-  });
+  if (!(query || "").trim()) return entries;
+  const matches = createModelSearch(query);
+  return entries.filter((item) =>
+    matches([item.providerName, item.providerId, item.modelName, item.modelId])
+  );
 }
 
 /**

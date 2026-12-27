@@ -101,6 +101,8 @@ Voert dezelfde query/URL uit tot** 4 aanbieders parallel** (D22):
 
 ## Leverancierscatalogus
 
+<a id="deepseek-search-and-fetch"></a>
+
 ### DeepSeek Zoeken en ophalen
 
 De**DeepSeek Zoeken** kaart hoort eronder** Zoekaanbieders** op `/dashboard/providers`, met zowel zoek- als ophaalmogelijkheden. Het maakt gebruik van de zelfstandige DeepSeek tools APIs, onafhankelijk van het DeepSeek chatmodel. Voeg een DeepSeek API sleutel toe aan `deepseek-search`, of laat de zoek- en ophaalroutes een actieve `deepseek` chatverbinding hergebruiken. Verbindingsbeperkingen voor API-sleutels zijn nog steeds van toepassing op die terugval.

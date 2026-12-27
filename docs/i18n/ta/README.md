@@ -72,7 +72,7 @@ OmniRoute, பல டஜன் AI வழங்குநர்களின் இ
 <div align="center">
   <b>🌐 67 மொழிகளில்</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="ஆங்கிலம் (en)" title="ஆங்கிலம் (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="ஆங்கிலம் (en)" title="ஆங்கிலம் (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="போர்த்துகீசியம் — பிரேசில் (pt-BR)" title="போர்த்துகீசியம் — பிரேசில் (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="போர்த்துகீசியம் (pt)" title="போர்த்துகீசியம் (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="ஸ்பானிஷ் (es)" title="ஸ்பானிஷ் (es)"></a>
@@ -868,8 +868,8 @@ deyin.ai மற்றும் Zoo Code ஆகியவை பட்டியல
 | கடந்த 30 நாட்களின் npm பதிவிறக்கங்கள்          |   249,000+ | `omniroute`, சேகரிப்பு தேதிக்கு முந்தைய 30 நாட்கள்                                                                |
 | இரு படங்களின் Docker pull-கள்               | 2,688,000+ | `diegosouzapw/omniroute` மற்றும் `cheaperinference/omniroute`, பிப்ரவரி 2026 முதல்                               |
 | அனைத்து GitHub வெளியீட்டு சொத்து பதிவிறக்கங்கள் |   775,000+ | நிறுவிகள் மற்றும் புதுப்பிப்பு மேனிஃபெஸ்ட்கள், மூலக் காப்பகங்கள், SBOM-கள் மற்றும் விருப்பத் தொகுப்புகள்                        |
-| Discord உறுப்பினர்கள்                       |      2,572 | திட்டத்தின் Discord சேவையகத்தின் உறுப்பினர்கள்                                                                       |
-| Telegram உறுப்பினர்கள்                      |      2,410 | திட்டத்தின் Telegram குழுவின் உறுப்பினர்கள்                                                                         |
+| Discord உறுப்பினர்கள்                       |      2,578 | திட்டத்தின் Discord சேவையகத்தின் உறுப்பினர்கள்                                                                       |
+| Telegram உறுப்பினர்கள்                      |      2,414 | திட்டத்தின் Telegram குழுவின் உறுப்பினர்கள்                                                                         |
 | WhatsApp பின்தொடர்பவர்கள்                    |        379 | திட்டத்தின் WhatsApp சேனலைப் பின்தொடர்பவர்கள்                                                                        |
 | முதல் வெளியீட்டிலிருந்து npm பதிவிறக்கங்கள்     | 1,450,000+ | `omniroute`, 14 பிப்ரவரி – 15 நவம்பர் 2026                                                                      |
 | வரலாற்றுப் படத்தின் Docker pull-கள்           |  2,167,893 | `diegosouzapw/omniroute`, பிப்ரவரி – 29 நவம்பர் 2026                                                            |
@@ -1425,12 +1425,12 @@ Linux/systemd Quadlet அமைப்பு.
 
 | <img width="2000" height="0" alt=""> தளம் |  வீடியோக்கள் | அறியப்பட்ட பார்வைகள் |
 | ---------------------------------------- | --------: | ---------------: |
-| YouTube                                  |     2,528 |       17,527,377 |
-| Instagram                                |       675 |       18,210,203 |
-| TikTok                                   |       825 |       13,668,846 |
-| **மொத்தம்**                                | **4,028** |   **49,406,426** |
+| YouTube                                  |     2,547 |       17,527,377 |
+| Instagram                                |       680 |       18,210,203 |
+| TikTok                                   |       838 |       13,668,846 |
+| **மொத்தம்**                                | **4,065** |   **49,406,426** |
 
-2026-12-23 நிலவரப் பதிவு: **4,028 தனித்துவமான வீடியோக்கள்** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 அறியப்பட்ட பார்வைகள்**, **2,481 சேனல்கள் மற்றும் சுயவிவரங்கள்**. நகல்கள் canonical URL அடிப்படையில் ஒன்றிணைக்கப்பட்டு, அதிகபட்ச எண்ணிக்கை வைத்துக்கொள்ளப்படுகிறது; இதுவரை பார்வை எண்ணிக்கை இல்லாத வீடியோக்கள் கணக்கில் சேர்க்கப்படவில்லை. சேகரிப்பு நேரங்கள் தளத்திற்கு ஏற்ப மாறுபடும்.
+2026-12-23 நிலவரப் பதிவு: **4,065 தனித்துவமான வீடியோக்கள்** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 அறியப்பட்ட பார்வைகள்**, **2,505 சேனல்கள் மற்றும் சுயவிவரங்கள்**. நகல்கள் canonical URL அடிப்படையில் ஒன்றிணைக்கப்பட்டு, அதிகபட்ச எண்ணிக்கை வைத்துக்கொள்ளப்படுகிறது; இதுவரை பார்வை எண்ணிக்கை இல்லாத வீடியோக்கள் கணக்கில் சேர்க்கப்படவில்லை. சேகரிப்பு நேரங்கள் தளத்திற்கு ஏற்ப மாறுபடும்.
 
 ### நீங்கள் ஒரு வீடியோவை உருவாக்கியிருந்தால்
 
@@ -1481,7 +1481,7 @@ Linux/systemd Quadlet அமைப்பு.
   <tr><td nowrap><b>இயக்க நேரம்</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x ஆனது 22.22.2 முதல், 24.x ஆனது 26.x வரை). சில உருவாக்க ஸ்கிரிப்ட்களை இயக்கவும், சிறந்த முயற்சியிலான இணக்கத்தன்மைப் பாதைக்காகவும் மட்டும் Bun 1.4.5 pin செய்யப்பட்டுள்ளது; இது ஆதரிக்கப்படும் இயக்க நேரம் அல்ல</td></tr>
   <tr><td nowrap><b>மொழி</b></td><td>பயன்பாடு மற்றும் ஸ்ட்ரீமிங் என்ஜினுக்கான TypeScript 6 (<code>src/</code> மற்றும் <code>open-sse/</code>); <code>omniroute</code> CLI ஆனது <code>bin/</code> இல் உள்ள ES-module JavaScript</td></tr>
   <tr><td nowrap><b>கட்டமைப்பு</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, vendored Keak CI UI Kit (<code>packages/ui-kit</code>) உடன்</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>better-sqlite3 மூலம் WAL journaling கொண்ட SQLite, driver fallback chain உடன் — <code>src/lib/db/</code>-ல் 178 modules, 281 migrations</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>better-sqlite3 மூலம் WAL journaling கொண்ட SQLite, driver fallback chain உடன் — <code>src/lib/db/</code>-ல் 213 modules, 281 migrations</td></tr>
   <tr><td nowrap><b>நினைவகம்</b></td><td>SQLite FTS5 முழு உரைத் தேடல் + typed decay கொண்ட int8-quantized vector embeddings; விருப்பத்தேர்வாக Qdrant</td></tr>
   <tr><td nowrap><b>ஸ்கீமாக்கள்</b></td><td>Zod 4 — API ஒப்பந்தங்கள் மற்றும் MCP tool உள்ளீடு/வெளியீட்டு சரிபார்ப்பு</td></tr>
   <tr><td nowrap><b>நெறிமுறைகள்</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 tools) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 client compatibility உடன்</td></tr>
@@ -2411,7 +2411,7 @@ MIT உரிமம் - விவரங்களுக்கு [LICENSE](../..
 
 **[⬆ மேலே திரும்புக](#omniroute--the-free-ai-gateway)** · திறந்த மூல AI சமூகத்திற்காக ❤️ உடன் உருவாக்கப்பட்டது.
 
-<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> உருவாக்கியது · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT License · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> உருவாக்கியது · OmniRoute v3.8.57 · Node ≥22.22.2 · MIT License · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- சமூகத்திற்கான GitHub Discussions இயக்கப்பட்டுள்ளது; கேள்வி-பதில்களுக்கு -->

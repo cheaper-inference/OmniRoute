@@ -33,7 +33,7 @@ Kapaċitajiet ewlenin:
 - Sanitizzazzjoni tat-tweġibiet għal kompatibbiltà stretta mal-SDK ta’ OpenAI
 - Normalizzazzjoni tar-rwoli (developer→system, system→user) għal kompatibbiltà bejn il-fornituri
 - Konverżjoni tal-output strutturat (json_schema → Gemini responseSchema)
-- Persistenza lokali għall-fornituri, ċwievet, psewdonimi, kombinazzjonijiet, settings u prezzijiet (122 modulu tad-DB)
+- Persistenza lokali għall-fornituri, ċwievet, psewdonimi, kombinazzjonijiet, settings u prezzijiet (213 modulu tad-DB)
 - Traċċar tal-użu/l-ispiża u reġistrazzjoni tat-talbiet
 - Sinkronizzazzjoni fakultattiva mal-cloud għal sinkronizzazzjoni bejn diversi apparati/stati
 - Lista ta’ IPs permessi/imblukkati għall-kontroll tal-aċċess għall-API

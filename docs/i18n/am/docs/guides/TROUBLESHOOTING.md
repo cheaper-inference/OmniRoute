@@ -75,6 +75,8 @@ export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # raise the bounded wait past the
 
 ---
 
+<a id="npm-install-warnings-eresolve--peer--deprecated"></a>
+
 ## የ npm install ማስጠንቀቂያዎች (ERESOLVE / peer / deprecated)
 
 `npm install -g omniroute` ሲያስኬዱ እንደ `npm warn ERESOLVE`፣ የ peer-dependency ማሳወቂያዎች እና `deprecated` መልዕክቶች ያሉ ብዙ ማስጠንቀቂያዎችን ሊያዩ ይችላሉ። **እነዚህ የሚጠበቁ እና ጉዳት የሌላቸው ናቸው።** በውጤቱ ውስጥ `added <N> packages` ካዩ ጭነቱ በተሳካ ሁኔታ ተጠናቋል።
@@ -141,6 +143,8 @@ npm run setup:dev
 ቼክ ማውጣቱ በነባሪ የህይወት ኡደት መንጠቆዎችን ያግዳል። `setup:dev` የተገመገሙትን የዴቭ መሳሪያዎች ያዘጋጃል፣ ቤተኛ ጥገኞችን ያረጋግጣል፣ `.env` ከ `.env.example` ያመሳስላል እና የጂት መንጠቆዎችን ይጭናል።
 
 ---
+
+<a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web እና Playwright Chromium
 

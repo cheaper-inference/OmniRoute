@@ -72,7 +72,7 @@ Az OmniRoute több tucat AI-szolgáltató ingyenes csomagjait egyetlen `/v1` API
 <div align="center">
   <b>🌐 67 nyelven</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Angol (en)" title="Angol (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Angol (en)" title="Angol (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Português — Brasil (pt-BR)" title="Português — Brasil (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Português (pt)" title="Português (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Español (es)" title="Español (es)"></a>
@@ -868,8 +868,8 @@ A szolgáltatói korlátok és a jogosultsági feltételek változhatnak; kvóta
 | npm-letöltések, az elmúlt 30 napban          |   249,000+ | `omniroute`, az adatgyűjtés dátuma előtti 30 nap                                                                |
 | Docker-letöltések, mindkét lemezkép esetében | 2,688,000+ | `diegosouzapw/omniroute` és `cheaperinference/omniroute`, 2026 februárja óta                                    |
 | Az összes GitHub-kiadási eszközletöltés      |   775,000+ | Telepítők, valamint frissítési jegyzékek, forrásarchívumok, SBOM-ok és opcionális csomagok                      |
-| Discord-tagok                                |      2,572 | A projekt Discord-szerverének tagjai                                                                            |
-| Telegram-tagok                               |      2,410 | A projekt Telegram-csoportjának tagjai                                                                          |
+| Discord-tagok                                |      2,578 | A projekt Discord-szerverének tagjai                                                                            |
+| Telegram-tagok                               |      2,414 | A projekt Telegram-csoportjának tagjai                                                                          |
 | WhatsApp-követők                             |        379 | A projekt WhatsApp-csatornájának követői                                                                        |
 | npm-letöltések az első közzététel óta        | 1 450 000+ | `omniroute`, 2026. február 14. – november 15.                                                                   |
 | Docker-letöltések, korábbi image             |  2 167 893 | `diegosouzapw/omniroute`, 2026. február – november 29.                                                          |
@@ -1427,12 +1427,12 @@ Az alkotói címek és feliratok a szerzők sajátjai. Néhányuk többet ígér
 
 | <img width="2000" height="0" alt=""> Platform |    Videók | Ismert megtekintések |
 | --------------------------------------------- | --------: | -------------------: |
-| YouTube                                       |     2,528 |           17,527,377 |
-| Instagram                                     |       675 |           18,210,203 |
-| TikTok                                        |       825 |           13,668,846 |
-| **Összesen**                                  | **4,028** |       **49,406,426** |
+| YouTube                                       |     2,547 |           17,527,377 |
+| Instagram                                     |       680 |           18,210,203 |
+| TikTok                                        |       838 |           13,668,846 |
+| **Összesen**                                  | **4,065** |       **49,406,426** |
 
-A 2026-12-23-i állapot: **4,028 egyedi videó** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 ismert megtekintés**, **2,481 csatorna és profil**. A duplikátumokat kanonikus URL alapján egyesítjük, és a legmagasabb számlálót tartjuk meg; a még megtekintésszámmal nem rendelkező videók nem kerülnek beszámításra. A gyűjtési időpontok platformonként eltérnek.
+A 2026-12-23-i állapot: **4,065 egyedi videó** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 ismert megtekintés**, **2,505 csatorna és profil**. A duplikátumokat kanonikus URL alapján egyesítjük, és a legmagasabb számlálót tartjuk meg; a még megtekintésszámmal nem rendelkező videók nem kerülnek beszámításra. A gyűjtési időpontok platformonként eltérnek.
 
 ### Ha készítettél egy videót
 
@@ -1483,7 +1483,7 @@ Amire az OmniRoute épül, a [`package.json`](../../../package.json) szerint, a 
   <tr><td nowrap><b>Futási környezet</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x a 22.22.2-es verziótól, valamint 24.x–26.x). A Bun 1.4.5 csak néhány buildszkript futtatásához és egy legjobb erőfeszítésű kompatibilitási útvonalhoz van rögzítve; nem támogatott futási környezet</td></tr>
   <tr><td nowrap><b>Nyelv</b></td><td>TypeScript 6 az alkalmazáshoz és a streamelési motorhoz (<code>src/</code> és <code>open-sse/</code>); a <code>omniroute</code> CLI a <code>bin/</code> könyvtárban ES-modulos JavaScript</td></tr>
   <tr><td nowrap><b>Keretrendszer</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, a beépített Keak CI UI Kit rendszerrel (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Adatbázis</b></td><td>SQLite WAL-naplózással a better-sqlite3-on keresztül, illesztőprogram-visszalépési lánccal — 178 modul a <code>src/lib/db/</code> könyvtárban, 281 migráció</td></tr>
+  <tr><td nowrap><b>Adatbázis</b></td><td>SQLite WAL-naplózással a better-sqlite3-on keresztül, illesztőprogram-visszalépési lánccal — 213 modul a <code>src/lib/db/</code> könyvtárban, 281 migráció</td></tr>
   <tr><td nowrap><b>Memória</b></td><td>SQLite FTS5 teljes szöveges keresés + int8-kvantált vektorbeágyazások típusos avulással; opcionális Qdrant</td></tr>
   <tr><td nowrap><b>Sémák</b></td><td>Zod 4 — API-szerződések, valamint az MCP-eszközök bemenetének és kimenetének érvényesítése</td></tr>
   <tr><td nowrap><b>Protokollok</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 eszköz) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 klienskompatibilitással</td></tr>
@@ -2417,7 +2417,7 @@ MIT-licenc – a részletekért lásd a [LICENSE](../../../LICENSE) fájlt.
 
 **[⬆ Vissza a tetejére](#omniroute--the-free-ai-gateway)** · ❤️-vel készült a nyílt forráskódú AI-közösség számára.
 
-<sub>Készítette: <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT-licenc · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Készítette: <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.57 · Node ≥22.22.2 · MIT-licenc · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- A GitHub Discussions engedélyezve a közösségi kérdésekhez és válaszokhoz -->

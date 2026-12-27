@@ -129,6 +129,17 @@ after(async () => {
   openClients.clear();
 });
 
+// Plays upstream frames one after another: each timer is armed only once the previous
+// frame was delivered. Sibling timers (5 ms and 10 ms) can fire swapped on a stalled event
+// loop, because waitFor() polls every 10 ms and Node runs a whole same-duration list at
+// once. A terminal that overtakes response.created is never attributed to its turn.
+function playFrames(upstream, [[delayMs, data], ...rest]) {
+  setTimeout(() => {
+    upstream.onmessage?.({ data });
+    if (rest.length > 0) playFrames(upstream, rest);
+  }, delayMs);
+}
+
 function openClient(url) {
   const ws = new WebSocket(url);
   openClients.add(ws);
@@ -242,27 +253,23 @@ test("responses ws proxy prepares and forwards OpenAI Responses websocket events
   const fakeUpstream = {
     send(data) {
       upstreamSends.push(JSON.parse(data));
-      setTimeout(() => {
-        fakeUpstream.onmessage?.({
-          data: JSON.stringify({
-            type: "response.created",
-            response: { id: "resp_1", model: "gpt-5.5", status: "in_progress" },
-          }),
-        });
-      }, 5);
-      setTimeout(() => {
-        fakeUpstream.onmessage?.({
-          data: JSON.stringify({
-            type: "response.completed",
-            response: {
-              id: "resp_1",
-              model: "gpt-5.5",
-              status: "completed",
-              usage: { input_tokens: 29, output_tokens: 42, total_tokens: 71 },
-            },
-          }),
-        });
-      }, 10);
+      const created = JSON.stringify({
+        type: "response.created",
+        response: { id: "resp_1", model: "gpt-5.5", status: "in_progress" },
+      });
+      const completed = JSON.stringify({
+        type: "response.completed",
+        response: {
+          id: "resp_1",
+          model: "gpt-5.5",
+          status: "completed",
+          usage: { input_tokens: 29, output_tokens: 42, total_tokens: 71 },
+        },
+      });
+      playFrames(fakeUpstream, [
+        [5, created],
+        [5, completed],
+      ]);
     },
     close() {
       this.onclose?.({ code: 1000 });
@@ -936,27 +943,23 @@ test("responses ws proxy records an output-limit response as a terminal success"
     send() {
       // Codex answers an output-limit turn with response.incomplete, not
       // response.completed; it is still a terminal the session must record.
-      setTimeout(() => {
-        fakeUpstream.onmessage?.({
-          data: JSON.stringify({
-            type: "response.created",
-            response: { id: "resp_inc", model: "gpt-5.5", status: "in_progress" },
-          }),
-        });
-      }, 5);
-      setTimeout(() => {
-        fakeUpstream.onmessage?.({
-          data: JSON.stringify({
-            type: "response.incomplete",
-            response: {
-              id: "resp_inc",
-              model: "gpt-5.5",
-              status: "incomplete",
-              incomplete_details: { reason: "max_output_tokens" },
-            },
-          }),
-        });
-      }, 10);
+      const created = JSON.stringify({
+        type: "response.created",
+        response: { id: "resp_inc", model: "gpt-5.5", status: "in_progress" },
+      });
+      const incomplete = JSON.stringify({
+        type: "response.incomplete",
+        response: {
+          id: "resp_inc",
+          model: "gpt-5.5",
+          status: "incomplete",
+          incomplete_details: { reason: "max_output_tokens" },
+        },
+      });
+      playFrames(fakeUpstream, [
+        [5, created],
+        [5, incomplete],
+      ]);
     },
     close() {},
   };
@@ -1025,6 +1028,10 @@ test("responses ws proxy drops a duplicate terminal instead of forwarding it raw
     res.end(JSON.stringify({ error: "not_found" }));
   });
 
+  const created = JSON.stringify({
+    type: "response.created",
+    response: { id: "resp_dup", model: "gpt-5.5", status: "in_progress" },
+  });
   const completed = JSON.stringify({
     type: "response.completed",
     response: {
@@ -1039,18 +1046,13 @@ test("responses ws proxy drops a duplicate terminal instead of forwarding it raw
     onerror: null,
     onclose: null,
     send() {
-      setTimeout(() => {
-        fakeUpstream.onmessage?.({
-          data: JSON.stringify({
-            type: "response.created",
-            response: { id: "resp_dup", model: "gpt-5.5", status: "in_progress" },
-          }),
-        });
-      }, 5);
       // The provider can repeat a terminal; the second copy must not reach the
       // client raw, because a raw copy skips the detokenizer.
-      setTimeout(() => fakeUpstream.onmessage?.({ data: completed }), 10);
-      setTimeout(() => fakeUpstream.onmessage?.({ data: completed }), 25);
+      playFrames(fakeUpstream, [
+        [5, created],
+        [5, completed],
+        [15, completed],
+      ]);
     },
     close() {},
   };
