@@ -359,6 +359,23 @@ test("VB-S12b: a text-only auto route gets the image described by the models it 
   assert.doesNotMatch(JSON.stringify(result.modifiedPayload), /example\.com/);
 });
 
+test("VB-S12c: with no permitted vision model, only reroute mode refuses the auto request", async () => {
+  const guardrail = createGuardrail({
+    deps: { planAutoRouteImages: async () => ({ reader: "bridge", describers: [] }) },
+  });
+  const send = () => guardrail.preCall(imagePayloadFor("auto"), createContext({ model: "auto" }));
+
+  const reason = "no_permitted_vision_model";
+  assert.deepEqual(await send(), {
+    block: false,
+    meta: { skipped: true, reason, requestedModel: "auto" },
+  });
+
+  mockSettings.modalityBridgeVisionMode = "reroute";
+  assert.strictEqual((await send()).block, true, "reroute mode promises a vision model");
+  assert.strictEqual(visionCallCount, 0, "should NOT call vision API");
+});
+
 // ── VB-S01: Single image → reroute (individual non-vision model) ───────────
 
 test("VB-S01: reroutes non-vision model with images to best vision model", async () => {
