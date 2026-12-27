@@ -126,6 +126,22 @@ func IsLoopbackRequest(r *http.Request) bool {
 	return remoteAddr == "127.0.0.1" || remoteAddr == "::1" || remoteAddr == "localhost"
 }
 
+func isAPIKeyExpired(apiKey *store.APIKey, now time.Time) bool {
+	if apiKey == nil {
+		return true
+	}
+	raw := strings.TrimSpace(apiKey.ExpiresAt)
+	if raw == "" {
+		return false
+	}
+	for _, layout := range []string{time.RFC3339Nano, time.RFC3339, "2006-01-02 15:04:05"} {
+		if exp, err := time.Parse(layout, raw); err == nil {
+			return !now.Before(exp)
+		}
+	}
+	return false
+}
+
 // AuthenticateRequest authenticates an HTTP request.
 // Returns AuthResult with authentication status and key info.
 func (a *Authenticator) AuthenticateRequest(r *http.Request) AuthResult {
@@ -152,7 +168,7 @@ func (a *Authenticator) AuthenticateRequest(r *http.Request) AuthResult {
 				Error:         fmt.Errorf("database error: %w", err),
 			}
 		}
-		if apiKey != nil && apiKey.IsActive {
+		if apiKey != nil && apiKey.IsActive && !isAPIKeyExpired(apiKey, time.Now()) {
 			return AuthResult{
 				Authenticated: true,
 				APIKeyID:      apiKey.ID,
@@ -221,7 +237,7 @@ func (a *Authenticator) AuthenticateMutationRequest(r *http.Request) AuthResult 
 				Error:         fmt.Errorf("database error: %w", err),
 			}
 		}
-		if apiKey != nil && apiKey.IsActive {
+		if apiKey != nil && apiKey.IsActive && !isAPIKeyExpired(apiKey, time.Now()) {
 			return AuthResult{
 				Authenticated: true,
 				APIKeyID:      apiKey.ID,

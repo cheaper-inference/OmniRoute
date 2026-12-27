@@ -162,6 +162,8 @@ func (g *Gateway) handleChatEndpoint(w http.ResponseWriter, r *http.Request, cli
 		body["stream"] = true
 	}
 
+	rawRequestModel, _ := body["model"].(string)
+	rawRequestModel = strings.TrimSpace(rawRequestModel)
 	modelStr := gw.resolveIncomingModel(r, body, authCtx, settings, clientFormat == translator.FormatClaude)
 	if modelStr == "" {
 		writeJSONError(w, http.StatusBadRequest, "Missing model", nil)
@@ -218,8 +220,10 @@ func (g *Gateway) handleChatEndpoint(w http.ResponseWriter, r *http.Request, cli
 		bifrostTargetPath = bifrostAnthropicMessagesPath
 	}
 	hasForcedModel := authCtx != nil && authCtx.APIKey != nil && strings.TrimSpace(authCtx.APIKey.ForcedModel) != ""
+	modelRewritten := rawRequestModel != "" && rawRequestModel != modelStr
 	bifrostIneligible := combo != nil ||
 		hasForcedModel ||
+		modelRewritten ||
 		strings.TrimSpace(r.Header.Get(HeaderRouteModel)) != "" ||
 		strings.TrimSpace(r.Header.Get(HeaderConnection)) != ""
 	handled, fbHeader, fbReason := gw.bifrost.TryForward(w, r, rawBody, bifrostTargetPath, correlationID, bifrostIneligible)

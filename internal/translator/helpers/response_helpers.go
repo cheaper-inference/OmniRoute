@@ -10,6 +10,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+	"unicode/utf8"
 )
 
 // CurrentUnixTimestamp returns the current Unix timestamp.
@@ -633,6 +634,13 @@ func consumeSafeTagPrefix(state *ThinkTagState, tag string) string {
 	}
 	keep := len(tag) - 1
 	splitAt := len(state.Buffer) - keep
+	// Never split inside a multi-byte UTF-8 sequence.
+	for splitAt > 0 && !utf8.RuneStart(state.Buffer[splitAt]) {
+		splitAt--
+	}
+	if splitAt == 0 {
+		return ""
+	}
 	safe := state.Buffer[:splitAt]
 	state.Buffer = state.Buffer[splitAt:]
 	return safe

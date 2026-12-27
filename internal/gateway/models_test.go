@@ -1182,4 +1182,55 @@ func TestModels_PrefixCacheKeyEligibilityAndOverlays(t *testing.T) {
 			}
 		}
 	})
+
+	t.Run("wildcard AllowedConnections keeps no-auth providers visible", func(t *testing.T) {
+		db, _ := openGatewayTestDB(t)
+		defer db.Close()
+		gw := NewGateway(GatewayDeps{
+			DB:                   db,
+			Store:                store.NewGatewayStore(db),
+			DisableFallbackProxy: true,
+			OwnsRateLimiter:      true,
+		})
+		defer gw.Close()
+
+		gw.ensureCatalogParsed()
+		gw.noAuthProviders["kilo-gateway"] = catalogProviderMeta{Alias: "kg"}
+		authWild := &AuthContext{APIKey: &store.GatewayAPIKey{ID: "ak-wild", AllowedConnections: []string{"*"}}}
+		authRestricted := &AuthContext{APIKey: &store.GatewayAPIKey{ID: "ak-rest", AllowedConnections: []string{"conn-only"}}}
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/models", nil)
+
+		wildRows, err := gw.buildModelsCatalog(req, authWild, nil, url.Values{})
+		if err != nil {
+			t.Fatalf("buildModelsCatalog wildcard error: %v", err)
+		}
+		wildHas := false
+		for _, row := range wildRows {
+			id, _ := row["id"].(string)
+			ownedBy, _ := row["owned_by"].(string)
+			if ownedBy == "kilo-gateway" || strings.HasPrefix(id, "kilo-gateway/") || strings.HasPrefix(id, "kg/") {
+				wildHas = true
+				break
+			}
+		}
+		restRows, err := gw.buildModelsCatalog(req, authRestricted, nil, url.Values{})
+		if err != nil {
+			t.Fatalf("buildModelsCatalog restricted error: %v", err)
+		}
+		restHas := false
+		for _, row := range restRows {
+			id, _ := row["id"].(string)
+			ownedBy, _ := row["owned_by"].(string)
+			if ownedBy == "kilo-gateway" || strings.HasPrefix(id, "kilo-gateway/") || strings.HasPrefix(id, "kg/") {
+				restHas = true
+				break
+			}
+		}
+		if !wildHas {
+			t.Fatal("expected wildcard AllowedConnections=['*'] to preserve no-auth provider models")
+		}
+		if restHas {
+			t.Fatal("expected restricted AllowedConnections=['conn-only'] to exclude no-auth provider models")
+		}
+	})
 }

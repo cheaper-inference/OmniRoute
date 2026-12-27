@@ -493,6 +493,7 @@ streamLoop:
 
 	g.cooldowns.RecordProviderSuccess(attempt.target.providerID, attempt.conn.ID)
 	g.accountFallback.ClearModelLock(attempt.target.providerID, attempt.conn.ID, attempt.target.model)
+	g.recordComboTargetSuccess(reqCtx, attempt)
 	g.recordUsageAsync(r, reqCtx, attempt, reqID, attempt.resp.StatusCode, lastUsage, ttftMs, "")
 	return nil
 }
@@ -567,6 +568,7 @@ func (g *Gateway) dispatchNonStreamBuffered(r *http.Request, reqCtx *chatRequest
 
 	g.cooldowns.RecordProviderSuccess(attempt.target.providerID, attempt.conn.ID)
 	g.accountFallback.ClearModelLock(attempt.target.providerID, attempt.conn.ID, attempt.target.model)
+	g.recordComboTargetSuccess(reqCtx, attempt)
 	g.recordUsageAsync(r, reqCtx, attempt, reqID, attempt.resp.StatusCode, usage, 0, "")
 
 	return &nonStreamDispatchPayload{

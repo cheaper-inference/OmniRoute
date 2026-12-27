@@ -269,7 +269,7 @@ test("deleteProviderConnection rolls back deletion atomically when opt-out write
     "Single delete must propagate opt-out persistence failure"
   );
 
-  const remaining = await providersDb.getProviderConnections({ provider: "kilocode" });
+  const remaining = await providersDb.getRawProviderConnections({ provider: "kilocode" });
   assert.strictEqual(remaining.length, 1, "Failed opt-out write must roll back connection delete");
   assert.strictEqual(zeroConfig.isOptedOut(), false);
 });
@@ -292,12 +292,12 @@ test("deleteProviderConnections rolls back bulk deletion atomically when opt-out
   );
 
   assert.strictEqual(
-    (await providersDb.getProviderConnections({ provider: "kilo-gateway" })).length,
+    (await providersDb.getRawProviderConnections({ provider: "kilo-gateway" })).length,
     1,
     "Bulk delete rollback must preserve kilo-gateway"
   );
   assert.strictEqual(
-    (await providersDb.getProviderConnections({ provider: "kilocode" })).length,
+    (await providersDb.getRawProviderConnections({ provider: "kilocode" })).length,
     1,
     "Bulk delete rollback must preserve kilocode"
   );
@@ -322,7 +322,7 @@ test("deleteProviderConnectionsByProvider rolls back provider-wide deletion atom
   );
 
   assert.strictEqual(
-    (await providersDb.getProviderConnections({ provider: "bilibili-index-translate" })).length,
+    (await providersDb.getRawProviderConnections({ provider: "bilibili-index-translate" })).length,
     1,
     "Provider-wide delete rollback must preserve connection"
   );
@@ -355,4 +355,80 @@ test("manually created zero-config connection is skipped as connection_exists an
     (await providersDb.getProviderConnections({ provider: "kilo-gateway" })).length,
     0
   );
+});
+
+test("createProviderConnection revalidates opt-out and blockedProviders atomically for zero-config seeds", async () => {
+  await resetStorage();
+  const { ZeroConfigSeedSkippedError } = await import("../../src/lib/db/zeroConfigState.ts");
+
+  // 1. Block saved after snapshot must abort seed write atomically.
+  const db = core.getDbInstance();
+  db.prepare(
+    `INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('settings', 'blockedProviders', ?)`
+  ).run(JSON.stringify(["kilo-gateway"]));
+
+  await assert.rejects(
+    () =>
+      providersDb.createProviderConnection({
+        provider: "kilo-gateway",
+        authType: "optional",
+        priority: 1000,
+        apiKey: null,
+        label: "Auto-enabled kilo-gateway",
+        source: "zero_config_auto_enable",
+      }),
+    (err: unknown) =>
+      err instanceof ZeroConfigSeedSkippedError && err.reason === "blocked_by_settings"
+  );
+  assert.strictEqual(
+    (await providersDb.getRawProviderConnections({ provider: "kilo-gateway" })).length,
+    0
+  );
+
+  // 2. Opt-out committed after snapshot must abort seed write atomically.
+  zeroConfig.setOptedOut(true);
+  await assert.rejects(
+    () =>
+      providersDb.createProviderConnection({
+        provider: "kilocode",
+        authType: "oauth",
+        priority: 1000,
+        apiKey: "anonymous",
+        label: "Auto-enabled kilocode",
+        source: "zero_config_auto_enable",
+      }),
+    (err: unknown) => err instanceof ZeroConfigSeedSkippedError && err.reason === "opted_out"
+  );
+  assert.strictEqual(
+    (await providersDb.getRawProviderConnections({ provider: "kilocode" })).length,
+    0
+  );
+});
+
+test("updateProviderConnection rolls back atomically when opt-out write fails", async () => {
+  await resetStorage();
+  await zeroConfig.seedZeroConfigProviders();
+
+  const connections = await providersDb.getRawProviderConnections({ provider: "kilocode" });
+  assert.strictEqual(connections.length, 1);
+  const connectionId = connections[0].id as string;
+  const initialPriority = connections[0].priority;
+
+  installOptOutWriteBlockerTrigger();
+
+  await assert.rejects(
+    () => providersDb.updateProviderConnection(connectionId, { priority: 0, name: "Mutated" }),
+    /opt-out write blocked/,
+    "updateProviderConnection must propagate opt-out persistence failure"
+  );
+
+  const after = await providersDb.getRawProviderConnections({ provider: "kilocode" });
+  assert.strictEqual(after.length, 1);
+  assert.strictEqual(
+    after[0].priority,
+    initialPriority,
+    "Failed opt-out must roll back priority update"
+  );
+  assert.notStrictEqual(after[0].name, "Mutated", "Failed opt-out must roll back name update");
+  assert.strictEqual(zeroConfig.isOptedOut(), false);
 });

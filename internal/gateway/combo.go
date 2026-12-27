@@ -307,6 +307,13 @@ func comboTargetKey(target ComboTarget) string {
 	return target.Provider + ":" + target.Model + ":" + target.ConnectionID
 }
 
+func comboTargetIdentity(target ComboTarget) string {
+	if target.ExecutionKey != "" {
+		return "exec:" + target.ExecutionKey
+	}
+	return comboTargetKey(target)
+}
+
 // RecordSuccess records a successful target dispatch for least-used and LKGP routing.
 func (r *ComboRouter) RecordSuccess(target ComboTarget) {
 	r.mu.Lock()
@@ -425,7 +432,7 @@ func (r *ComboRouter) orderStrictRandom(targets []ComboTarget) []ComboTarget {
 	if len(targets) == 1 {
 		out := slices.Clone(targets)
 		r.mu.Lock()
-		r.lastStrictRandomKey = comboTargetKey(out[0])
+		r.lastStrictRandomKey = comboTargetIdentity(out[0])
 		r.strictRandomDeck = nil
 		r.mu.Unlock()
 		return out
@@ -434,7 +441,7 @@ func (r *ComboRouter) orderStrictRandom(targets []ComboTarget) []ComboTarget {
 	byKey := make(map[string]ComboTarget, len(targets))
 	allKeys := make([]string, 0, len(targets))
 	for _, t := range targets {
-		k := comboTargetKey(t)
+		k := comboTargetIdentity(t)
 		if _, dup := byKey[k]; !dup {
 			byKey[k] = t
 			allKeys = append(allKeys, k)
@@ -467,7 +474,7 @@ func (r *ComboRouter) orderStrictRandom(targets []ComboTarget) []ComboTarget {
 	rest := make([]ComboTarget, 0, len(targets)-1)
 	skipped := false
 	for _, t := range targets {
-		if !skipped && comboTargetKey(t) == pickedKey {
+		if !skipped && comboTargetIdentity(t) == pickedKey {
 			skipped = true
 			continue
 		}

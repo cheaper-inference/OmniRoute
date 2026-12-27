@@ -220,6 +220,7 @@ func TestAuthenticator_AuthenticateRequest(t *testing.T) {
 			is_active INTEGER NOT NULL DEFAULT 1,
 			is_banned INTEGER NOT NULL DEFAULT 0,
 			revoked_at TEXT,
+			expires_at TEXT,
 			created_at TEXT NOT NULL
 		);
 		CREATE TABLE sso_identities (
@@ -393,6 +394,7 @@ func TestAuthenticator_AuthenticateMutationRequest(t *testing.T) {
 			is_active INTEGER NOT NULL DEFAULT 1,
 			is_banned INTEGER NOT NULL DEFAULT 0,
 			revoked_at TEXT,
+			expires_at TEXT,
 			created_at TEXT NOT NULL
 		);
 		CREATE TABLE sso_identities (
@@ -735,6 +737,7 @@ func TestAuthMiddleware(t *testing.T) {
 			is_active INTEGER NOT NULL DEFAULT 1,
 			is_banned INTEGER NOT NULL DEFAULT 0,
 			revoked_at TEXT,
+			expires_at TEXT,
 			created_at TEXT NOT NULL
 		)
 	`)
@@ -989,6 +992,7 @@ func TestAuthenticator_SSO(t *testing.T) {
 			is_active INTEGER NOT NULL DEFAULT 1,
 			is_banned INTEGER NOT NULL DEFAULT 0,
 			revoked_at TEXT,
+			expires_at TEXT,
 			created_at TEXT NOT NULL
 		);
 		CREATE TABLE sso_identities (
@@ -1130,6 +1134,7 @@ func setupStoreAPIKeyTestDB(t *testing.T, dir string) *store.DB {
 			is_active INTEGER NOT NULL DEFAULT 1,
 			is_banned INTEGER NOT NULL DEFAULT 0,
 			revoked_at TEXT,
+			expires_at TEXT,
 			created_at TEXT NOT NULL
 		);
 		CREATE TABLE sso_identities (
@@ -1265,4 +1270,48 @@ func TestStoreAPIKey_EncryptedAndPassthroughAndFailClosed(t *testing.T) {
 			t.Fatalf("expected 0 rows inserted on fail-closed errors, got %d", count)
 		}
 	})
+}
+
+func TestAuthenticator_ExpiresAtEnforcement(t *testing.T) {
+	dir := t.TempDir()
+	db := setupStoreAPIKeyTestDB(t, dir)
+
+	past := time.Now().UTC().Add(-time.Hour).Format(time.RFC3339)
+	future := time.Now().UTC().Add(time.Hour).Format(time.RFC3339)
+	for _, row := range []struct {
+		id, raw string
+		exp     any
+	}{
+		{"k-expired", "sk-expired", past},
+		{"k-valid", "sk-valid", future},
+		{"k-null", "sk-null", nil},
+	} {
+		if _, err := db.ExecContext(t.Context(), `
+			INSERT INTO api_keys (id, name, key, key_hash, is_active, expires_at, created_at)
+			VALUES (?, ?, ?, ?, 1, ?, '2026-01-01T00:00:00Z')
+		`, row.id, row.id, row.raw, FingerprintAPIKey(row.raw), row.exp); err != nil {
+			t.Fatalf("insert %s: %v", row.id, err)
+		}
+	}
+
+	auth := NewAuthenticator(AuthConfig{RequireAPIKey: true, Secret: "test-secret"}, db)
+	for _, tc := range []struct {
+		key  string
+		want bool
+	}{
+		{"sk-expired", false},
+		{"sk-valid", true},
+		{"sk-null", true},
+	} {
+		req := httptest.NewRequest(http.MethodGet, "/test", nil)
+		req.Header.Set("Authorization", "Bearer "+tc.key)
+		if got := auth.AuthenticateRequest(req).Authenticated; got != tc.want {
+			t.Fatalf("AuthenticateRequest(%s) = %v, want %v", tc.key, got, tc.want)
+		}
+		mutReq := httptest.NewRequest(http.MethodPost, "/test", nil)
+		mutReq.Header.Set("Authorization", "Bearer "+tc.key)
+		if got := auth.AuthenticateMutationRequest(mutReq).Authenticated; got != tc.want {
+			t.Fatalf("AuthenticateMutationRequest(%s) = %v, want %v", tc.key, got, tc.want)
+		}
+	}
 }

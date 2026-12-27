@@ -889,7 +889,8 @@ func TestInMemoryRateLimiter_FixedWindowAtomicMultiRuleAndCleanup(t *testing.T) 
 	t.Run("lazyCleanup keeps active buckets and deletes expired ones", func(t *testing.T) {
 		rl := NewInMemoryRateLimiter(10, 10)
 		defer rl.Close()
-		now := time.Now()
+		now := time.Date(2026, 12, 27, 12, 0, 0, 0, time.UTC)
+		rl.now = func() time.Time { return now }
 		for i := range 10001 {
 			rl.buckets[fmt.Sprintf("expired-%d", i)] = &fixedWindowCounter{count: 1, expiresAt: now.Add(-time.Second)}
 		}
@@ -906,7 +907,8 @@ func TestInMemoryRateLimiter_FixedWindowAtomicMultiRuleAndCleanup(t *testing.T) 
 	t.Run("lazyCleanup skips rescans until earliest active expiration", func(t *testing.T) {
 		rl := NewInMemoryRateLimiter(10, 10)
 		defer rl.Close()
-		now := time.Now()
+		now := time.Date(2026, 12, 27, 12, 0, 0, 0, time.UTC)
+		rl.now = func() time.Time { return now }
 		earliest := now.Add(30 * time.Second)
 		for i := range cleanupBucketThreshold + 1 {
 			rl.buckets[fmt.Sprintf("active-%d", i)] = &fixedWindowCounter{count: 1, expiresAt: now.Add(time.Minute)}
@@ -930,7 +932,7 @@ func TestInMemoryRateLimiter_FixedWindowAtomicMultiRuleAndCleanup(t *testing.T) 
 		rl.mu.Lock()
 		rejectRules := []RateLimitRule{{Limit: 1, Window: time.Minute}}
 		winMs := rejectRules[0].Window.Milliseconds()
-		winIdx := time.Now().UnixMilli() / winMs
+		winIdx := now.UnixMilli() / winMs
 		rl.buckets[fmt.Sprintf("k-rej:%d:%d", winMs, winIdx)] = &fixedWindowCounter{count: 1, expiresAt: now.Add(time.Minute)}
 		rl.mu.Unlock()
 		res, err := rl.Check(ctx, "k-rej", rejectRules)

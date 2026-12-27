@@ -1555,6 +1555,140 @@ func applyGeminiNumericBounds(rec map[string]any, nums []float64, location strin
 	return nil
 }
 
+func applyGeminiMinimumBound(rec map[string]any, bound float64, location string) error {
+	minVal := bound
+	if curMin, ok := toFloat64(rec["minimum"]); ok && curMin > minVal {
+		minVal = curMin
+	}
+	if curMax, ok := toFloat64(rec["maximum"]); ok && minVal > curMax {
+		return newSchemaPrepError("schema_conflict", location, "Schema constraints have an empty intersection")
+	}
+	rec["minimum"] = numericValueForSchema(minVal)
+	return nil
+}
+
+func applyGeminiMaximumBound(rec map[string]any, bound float64, location string) error {
+	maxVal := bound
+	if curMax, ok := toFloat64(rec["maximum"]); ok && curMax < maxVal {
+		maxVal = curMax
+	}
+	if curMin, ok := toFloat64(rec["minimum"]); ok && curMin > maxVal {
+		return newSchemaPrepError("schema_conflict", location, "Schema constraints have an empty intersection")
+	}
+	rec["maximum"] = numericValueForSchema(maxVal)
+	return nil
+}
+
+func intersectGeminiPropertySchemas(existing, incoming map[string]any, preserveNullable bool, location string) (map[string]any, error) {
+	out := maps.Clone(existing)
+	if out == nil {
+		out = map[string]any{}
+	}
+	if bt, ok := incoming["type"].(string); ok && bt != "" {
+		if rt, ok := out["type"].(string); ok && rt != "" && rt != bt {
+			if (rt == "number" && bt == "integer") || (rt == "integer" && bt == "number") {
+				out["type"] = "integer"
+			} else {
+				return nil, newSchemaPrepError("schema_conflict", location, "Conflicting types in allOf")
+			}
+		} else if out["type"] == nil {
+			out["type"] = bt
+		}
+	}
+	if bMin, ok := toFloat64(incoming["minimum"]); ok {
+		if err := applyGeminiMinimumBound(out, bMin, location); err != nil {
+			return nil, err
+		}
+	}
+	if bMax, ok := toFloat64(incoming["maximum"]); ok {
+		if err := applyGeminiMaximumBound(out, bMax, location); err != nil {
+			return nil, err
+		}
+	}
+	if bEnum, ok := incoming["enum"].([]any); ok {
+		if rEnum, ok := out["enum"].([]any); ok {
+			intersected := make([]any, 0, len(rEnum))
+			for _, rv := range rEnum {
+				if slices.Contains(bEnum, rv) {
+					intersected = append(intersected, rv)
+				}
+			}
+			if len(intersected) == 0 {
+				return nil, newSchemaPrepError("schema_conflict", location, "Conflicting enum constraints in allOf")
+			}
+			out["enum"] = intersected
+		} else {
+			out["enum"] = slices.Clone(bEnum)
+		}
+	}
+	if inProps, ok := incoming["properties"].(map[string]any); ok {
+		dstProps := map[string]any{}
+		if exProps, ok := out["properties"].(map[string]any); ok {
+			if err := mergeGeminiPropertyMaps(dstProps, exProps, preserveNullable, location); err != nil {
+				return nil, err
+			}
+		}
+		if err := mergeGeminiPropertyMaps(dstProps, inProps, preserveNullable, location); err != nil {
+			return nil, err
+		}
+		out["properties"] = dstProps
+	}
+	if inReq, ok := incoming["required"].([]any); ok {
+		var combinedReq []any
+		if exReq, ok := out["required"].([]any); ok {
+			for _, r := range exReq {
+				if s, ok := r.(string); ok && !slices.Contains(combinedReq, any(s)) {
+					combinedReq = append(combinedReq, s)
+				}
+			}
+		}
+		for _, r := range inReq {
+			if s, ok := r.(string); ok && !slices.Contains(combinedReq, any(s)) {
+				combinedReq = append(combinedReq, s)
+			}
+		}
+		out["required"] = combinedReq
+	}
+	if preserveNullable && incoming["nullable"] == true {
+		out["nullable"] = true
+	}
+	for k, v := range incoming {
+		if k == "properties" || k == "required" || k == "type" || k == "minimum" || k == "maximum" || k == "enum" || k == "nullable" {
+			continue
+		}
+		if _, exists := out[k]; !exists {
+			out[k] = v
+		}
+	}
+	return out, nil
+}
+
+func mergeGeminiPropertyMaps(dst, src map[string]any, preserveNullable bool, location string) error {
+	for propName, inVal := range src {
+		exVal, exists := dst[propName]
+		if !exists {
+			if inMap, ok := inVal.(map[string]any); ok {
+				dst[propName] = maps.Clone(inMap)
+			} else {
+				dst[propName] = inVal
+			}
+			continue
+		}
+		exMap, exOK := exVal.(map[string]any)
+		inMap, inOK := inVal.(map[string]any)
+		if exOK && inOK {
+			merged, err := intersectGeminiPropertySchemas(exMap, inMap, preserveNullable, location)
+			if err != nil {
+				return err
+			}
+			dst[propName] = merged
+			continue
+		}
+		dst[propName] = inVal
+	}
+	return nil
+}
+
 func convertGeminiConst(obj any, preserveNullable bool, location string) error {
 	if arr, ok := obj.([]any); ok {
 		for _, item := range arr {
@@ -1828,7 +1962,9 @@ func mergeGeminiAllOf(obj any, preserveNullable bool, location string) error {
 				continue
 			}
 			if props, ok := branch["properties"].(map[string]any); ok {
-				maps.Copy(mergedProps, props)
+				if err := mergeGeminiPropertyMaps(mergedProps, props, preserveNullable, location); err != nil {
+					return err
+				}
 			}
 			if req, ok := branch["required"].([]any); ok {
 				for _, r := range req {
@@ -1849,12 +1985,12 @@ func mergeGeminiAllOf(obj any, preserveNullable bool, location string) error {
 				}
 			}
 			if bMin, ok := toFloat64(branch["minimum"]); ok {
-				if err := applyGeminiNumericBounds(rec, []float64{bMin}, location); err != nil {
+				if err := applyGeminiMinimumBound(rec, bMin, location); err != nil {
 					return err
 				}
 			}
 			if bMax, ok := toFloat64(branch["maximum"]); ok {
-				if err := applyGeminiNumericBounds(rec, []float64{bMax}, location); err != nil {
+				if err := applyGeminiMaximumBound(rec, bMax, location); err != nil {
 					return err
 				}
 			}
@@ -1891,9 +2027,13 @@ func mergeGeminiAllOf(obj any, preserveNullable bool, location string) error {
 			existingProps, _ := rec["properties"].(map[string]any)
 			combined := map[string]any{}
 			if existingProps != nil {
-				maps.Copy(combined, existingProps)
+				if err := mergeGeminiPropertyMaps(combined, existingProps, preserveNullable, location); err != nil {
+					return err
+				}
 			}
-			maps.Copy(combined, mergedProps)
+			if err := mergeGeminiPropertyMaps(combined, mergedProps, preserveNullable, location); err != nil {
+				return err
+			}
 			rec["properties"] = combined
 		}
 		if len(mergedReq) > 0 {

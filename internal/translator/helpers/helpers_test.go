@@ -6,8 +6,10 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"sync"
 	"testing"
+	"unicode/utf8"
 )
 
 var timestamp13DigitsRe = regexp.MustCompile(`^[0-9]{13}$`)
@@ -827,5 +829,43 @@ func TestStripUnsupportedSchemaKeys_RecursiveAndPreservesPropertyNames(t *testin
 	}
 	if _, ok := builtProps["minLength"]; !ok {
 		t.Fatalf("expected BuildGeminiTools to preserve property named minLength: %#v", builtProps)
+	}
+}
+
+func TestProcessStreamingThinkDelta_UTF8SafeSplit(t *testing.T) {
+	state := InitThinkState(true, "minimax", "minimax-m3")
+	// 4-byte emoji positioned right across len(tag)-1 boundary must never emit invalid UTF-8.
+	chunks := []string{"hello 🚀", " world <think>思考中", "🧠done</think>ok"}
+	var gotReasoning, gotContent strings.Builder
+	for _, chunk := range chunks {
+		res := ProcessStreamingThinkDelta(chunk, state)
+		if !utf8.ValidString(res.ReasoningDelta) || !utf8.ValidString(res.ContentDelta) {
+			t.Fatalf("emitted invalid UTF-8: reasoning=%q content=%q", res.ReasoningDelta, res.ContentDelta)
+		}
+		gotReasoning.WriteString(res.ReasoningDelta)
+		gotContent.WriteString(res.ContentDelta)
+	}
+	flushed := FlushThinkBuffer(state)
+	if !utf8.ValidString(flushed.ReasoningDelta) || !utf8.ValidString(flushed.ContentDelta) {
+		t.Fatalf("flushed invalid UTF-8: reasoning=%q content=%q", flushed.ReasoningDelta, flushed.ContentDelta)
+	}
+	gotReasoning.WriteString(flushed.ReasoningDelta)
+	gotContent.WriteString(flushed.ContentDelta)
+	if gotReasoning.String() != "思考中🧠done" {
+		t.Fatalf("reasoning = %q, want %q", gotReasoning.String(), "思考中🧠done")
+	}
+	if gotContent.String() != "hello 🚀 world ok" {
+		t.Fatalf("content = %q, want %q", gotContent.String(), "hello 🚀 world ok")
+	}
+
+	// Leading multi-byte rune positioned at len(tag)-1 boundary.
+	leadState := InitThinkState(true, "minimax", "minimax-m3")
+	leadRes := ProcessStreamingThinkDelta("你abcde", leadState)
+	if !utf8.ValidString(leadRes.ContentDelta) || !utf8.ValidString(leadState.Buffer) {
+		t.Fatalf("invalid UTF-8 after lead split: delta=%q buf=%q", leadRes.ContentDelta, leadState.Buffer)
+	}
+	leadFlush := FlushThinkBuffer(leadState)
+	if leadRes.ContentDelta+leadFlush.ContentDelta != "你abcde" {
+		t.Fatalf("round-trip mismatch: %q + %q", leadRes.ContentDelta, leadFlush.ContentDelta)
 	}
 }

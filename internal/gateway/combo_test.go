@@ -842,4 +842,25 @@ func TestComboRouter_StrictRandomDeckAndLKGP(t *testing.T) {
 			t.Fatalf("LKGP first with OPEN breaker = %q, want m1", got)
 		}
 	})
+
+	t.Run("strictRandom preserves distinct ExecutionKey entries sharing provider/model/connection", func(t *testing.T) {
+		dupTargets := []ComboTarget{
+			{Provider: "openai", Model: "gpt-4o", ConnectionID: "c1", ExecutionKey: "step-0"},
+			{Provider: "openai", Model: "gpt-4o", ConnectionID: "c1", ExecutionKey: "step-1"},
+			{Provider: "openai", Model: "gpt-4o", ConnectionID: "c1", ExecutionKey: "step-2"},
+		}
+		router := NewComboRouter(&ComboConfig{Strategy: StrategyStrictRandom, Targets: dupTargets})
+		seen := make(map[string]bool)
+		for range 3 {
+			ordered := router.OrderTargets(StrategyStrictRandom, dupTargets)
+			if len(ordered) != 3 {
+				t.Fatalf("expected 3 targets ordered, got %d", len(ordered))
+			}
+			key := ordered[0].ExecutionKey
+			if seen[key] {
+				t.Fatalf("strictRandom repeated ExecutionKey %q within cycle", key)
+			}
+			seen[key] = true
+		}
+	})
 }

@@ -32,6 +32,7 @@ import {
   hasProviderConnection,
   setZeroConfigOptedOut,
   setZeroConfigSeededProviderIds,
+  ZeroConfigSeedSkippedError,
 } from "@/lib/db/zeroConfigState";
 import {
   isProviderBlockedByIdOrAlias,
@@ -184,6 +185,12 @@ export async function seedZeroConfigProviders(): Promise<{
       seeded.push(provider.id);
       alreadySeeded.add(provider.id);
     } catch (err) {
+      if (err instanceof ZeroConfigSeedSkippedError) {
+        skipped.push(provider.id);
+        reason[provider.id] = err.reason;
+        if (err.reason === "opted_out") break;
+        continue;
+      }
       skipped.push(provider.id);
       reason[provider.id] = err instanceof Error ? err.message : String(err);
     }

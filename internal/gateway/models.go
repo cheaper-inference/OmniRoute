@@ -512,7 +512,7 @@ func (g *Gateway) buildModelsCatalog(
 
 	// 3. No-auth providers (unless blocked in settings or excluded by key connection restriction)
 	eligibleNoAuth := make(map[string]bool)
-	hasConnRestriction := authCtx != nil && authCtx.APIKey != nil && len(authCtx.APIKey.AllowedConnections) > 0
+	hasConnRestriction := authCtx != nil && authCtx.APIKey != nil && len(authCtx.APIKey.AllowedConnections) > 0 && !slices.Contains(authCtx.APIKey.AllowedConnections, "*")
 	for id, meta := range g.noAuthProviders {
 		if blocked[id] || (meta.Alias != "" && blocked[meta.Alias]) {
 			continue

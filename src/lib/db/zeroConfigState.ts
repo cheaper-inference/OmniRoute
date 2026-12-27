@@ -4,6 +4,10 @@
  */
 
 import { getDbInstance } from "@/lib/db/core";
+import {
+  isProviderBlockedByIdOrAlias,
+  normalizeBlockedProviderSet,
+} from "@/shared/utils/noAuthProviders";
 
 const NAMESPACE = "zero_config_auto_enable";
 const KEY_OPTED_OUT = "optedOut";
@@ -91,6 +95,56 @@ export function setZeroConfigSeededProviderIds(ids: Set<string>): void {
   } catch {
     // Non-fatal.
   }
+}
+
+export type ZeroConfigSeedSkipReason = "opted_out" | "blocked_by_settings" | "connection_exists";
+
+export class ZeroConfigSeedSkippedError extends Error {
+  readonly reason: ZeroConfigSeedSkipReason;
+
+  constructor(reason: ZeroConfigSeedSkipReason) {
+    super(`Zero-config seed skipped: ${reason}`);
+    this.name = "ZeroConfigSeedSkippedError";
+    this.reason = reason;
+  }
+}
+
+/**
+ * Revalidate zero-config opt-out, settings block lists, and connection absence
+ * synchronously against the active SQLite transaction handle at the write boundary.
+ */
+export function checkZeroConfigSeedAdmission(
+  db: ZeroConfigDbLike,
+  providerId: string
+): ZeroConfigSeedSkipReason | null {
+  const optOutRow = db
+    .prepare<KeyValueRow>(`SELECT value FROM key_value WHERE namespace = ? AND key = ?`)
+    .get(NAMESPACE, KEY_OPTED_OUT);
+  if (optOutRow?.value === "true") {
+    return "opted_out";
+  }
+
+  const settingRows = db
+    .prepare<KeyValueRow>(
+      `SELECT key, value FROM key_value WHERE namespace = 'settings' AND key IN ('blockedProviders', 'noAuthFallbackDisabledProviders')`
+    )
+    .all();
+  for (const row of settingRows) {
+    const parsed = parseJsonValue(row.value);
+    const blockedSet = normalizeBlockedProviderSet(parsed);
+    if (isProviderBlockedByIdOrAlias(providerId, blockedSet)) {
+      return "blocked_by_settings";
+    }
+  }
+
+  const existingRow = db
+    .prepare("SELECT id FROM provider_connections WHERE provider = ? LIMIT 1")
+    .get(providerId);
+  if (existingRow !== undefined) {
+    return "connection_exists";
+  }
+
+  return null;
 }
 
 export function hasProviderConnection(providerId: string): boolean {

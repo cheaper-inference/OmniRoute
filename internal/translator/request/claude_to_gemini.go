@@ -265,6 +265,7 @@ func claudeToGeminiRequest(
 
 	// Tools
 	if tools, ok := body["tools"].([]any); ok && len(tools) > 0 {
+		schemaBudget := newGeminiSchemaBudget()
 		geminiTools := []any{}
 		for _, tool := range tools {
 			if toolMap, ok := tool.(map[string]any); ok {
@@ -276,16 +277,21 @@ func claudeToGeminiRequest(
 				if d, ok := toolMap["description"].(string); ok {
 					description = d
 				}
-				inputSchema := toolMap["input_schema"]
-				if inputSchema == nil {
-					inputSchema = map[string]any{"type": "object", "properties": map[string]any{}}
+				rawParams := toGeminiParametersSchema(toolMap["input_schema"])
+				cleanedParams, err := cleanGeminiSchema(rawParams, geminiSchemaOptions{
+					preserveNullable: false,
+					budget:           schemaBudget,
+					location:         "tools",
+				})
+				if err != nil {
+					return nil, err
 				}
 				geminiTools = append(geminiTools, map[string]any{
 					"functionDeclarations": []any{
 						map[string]any{
 							"name":        name,
 							"description": description,
-							"parameters":  inputSchema,
+							"parameters":  cleanedParams,
 						},
 					},
 				})

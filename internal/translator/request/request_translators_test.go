@@ -1696,4 +1696,153 @@ func TestOpenAIToGemini_SchemaNormalizationToolsAndResponseSchema(t *testing.T) 
 			})
 		}
 	})
+
+	t.Run("allOf intersects repeated properties and preserves minimum-only bounds", func(t *testing.T) {
+		res, err := openaiToGeminiRequest("gemini-2.5-pro", map[string]any{
+			"messages": baseMsgs,
+			"response_format": map[string]any{
+				"type": "json_schema",
+				"json_schema": map[string]any{
+					"schema": map[string]any{
+						"type": "object",
+						"properties": map[string]any{
+							"score": map[string]any{"type": "number", "minimum": 0},
+						},
+						"allOf": []any{
+							map[string]any{
+								"properties": map[string]any{
+									"score": map[string]any{"maximum": 10},
+									"floor": map[string]any{"type": "integer", "minimum": 1},
+								},
+							},
+						},
+					},
+				},
+			},
+		}, false, nil)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		props := res["generationConfig"].(map[string]any)["responseSchema"].(map[string]any)["properties"].(map[string]any)
+		score := props["score"].(map[string]any)
+		minVal, minOK := toFloat64(score["minimum"])
+		maxVal, maxOK := toFloat64(score["maximum"])
+		if !minOK || !maxOK || minVal != 0 || maxVal != 10 {
+			t.Fatalf("score bounds = %#v, want minimum=0 maximum=10", score)
+		}
+		floor := props["floor"].(map[string]any)
+		floorMin, floorMinOK := toFloat64(floor["minimum"])
+		if !floorMinOK || floorMin != 1 {
+			t.Fatalf("floor.minimum = %#v, want 1", floor["minimum"])
+		}
+		if _, hasMax := floor["maximum"]; hasMax {
+			t.Fatalf("minimum-only property unexpectedly gained maximum: %#v", floor)
+		}
+
+		// Conflicting repeated property bounds must fail with SchemaPreparationError.
+		_, err = openaiToGeminiRequest("gemini-2.5-pro", map[string]any{
+			"messages": baseMsgs,
+			"response_format": map[string]any{
+				"type": "json_schema",
+				"json_schema": map[string]any{
+					"schema": map[string]any{
+						"type": "object",
+						"properties": map[string]any{
+							"score": map[string]any{"type": "number", "minimum": 20},
+						},
+						"allOf": []any{
+							map[string]any{
+								"properties": map[string]any{
+									"score": map[string]any{"maximum": 10},
+								},
+							},
+						},
+					},
+				},
+			},
+		}, false, nil)
+		var prepErr *SchemaPreparationError
+		if !errors.As(err, &prepErr) {
+			t.Fatalf("expected SchemaPreparationError for conflicting allOf property bounds, got %T (%v)", err, err)
+		}
+	})
+
+	t.Run("allOf top-level minimum and maximum bounds do not collapse to singleton", func(t *testing.T) {
+		res, err := openaiToGeminiRequest("gemini-2.5-pro", map[string]any{
+			"messages": baseMsgs,
+			"response_format": map[string]any{
+				"type": "json_schema",
+				"json_schema": map[string]any{
+					"schema": map[string]any{
+						"type": "object",
+						"properties": map[string]any{
+							"bounded": map[string]any{
+								"type":  "number",
+								"allOf": []any{map[string]any{"minimum": 0}, map[string]any{"maximum": 10}},
+							},
+							"minOnly": map[string]any{
+								"type":  "number",
+								"allOf": []any{map[string]any{"minimum": 0}},
+							},
+						},
+					},
+				},
+			},
+		}, false, nil)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		props := res["generationConfig"].(map[string]any)["responseSchema"].(map[string]any)["properties"].(map[string]any)
+		bounded := props["bounded"].(map[string]any)
+		bMin, bMinOK := toFloat64(bounded["minimum"])
+		bMax, bMaxOK := toFloat64(bounded["maximum"])
+		if !bMinOK || !bMaxOK || bMin != 0 || bMax != 10 {
+			t.Fatalf("bounded = %#v, want minimum=0 maximum=10", bounded)
+		}
+		minOnly := props["minOnly"].(map[string]any)
+		mMin, mMinOK := toFloat64(minOnly["minimum"])
+		if !mMinOK || mMin != 0 {
+			t.Fatalf("minOnly.minimum = %#v, want 0", minOnly["minimum"])
+		}
+		if _, hasMax := minOnly["maximum"]; hasMax {
+			t.Fatalf("minOnly unexpectedly gained maximum: %#v", minOnly)
+		}
+	})
+
+	t.Run("claudeToGemini resolves $defs and $ref in tool input_schema", func(t *testing.T) {
+		res, err := claudeToGeminiRequest("gemini-2.5-pro", map[string]any{
+			"messages": []any{map[string]any{"role": "user", "content": "hi"}},
+			"tools": []any{
+				map[string]any{
+					"name":        "lookup",
+					"description": "Lookup item",
+					"input_schema": map[string]any{
+						"type": "object",
+						"$defs": map[string]any{
+							"ItemID": map[string]any{"type": "string", "description": "Opaque ID"},
+						},
+						"properties": map[string]any{
+							"id": map[string]any{"$ref": "#/$defs/ItemID"},
+						},
+						"required": []any{"id"},
+					},
+				},
+			},
+		}, false, nil)
+		if err != nil {
+			t.Fatalf("claudeToGeminiRequest error: %v", err)
+		}
+		tools := res["tools"].([]any)
+		params := tools[0].(map[string]any)["functionDeclarations"].([]any)[0].(map[string]any)["parameters"].(map[string]any)
+		if _, has := params["$defs"]; has {
+			t.Fatalf("expected $defs stripped from parameters: %#v", params)
+		}
+		idProp := params["properties"].(map[string]any)["id"].(map[string]any)
+		if _, has := idProp["$ref"]; has {
+			t.Fatalf("expected $ref resolved in id property: %#v", idProp)
+		}
+		if idProp["type"] != "string" {
+			t.Fatalf("expected resolved id type=string, got %#v", idProp)
+		}
+	})
 }

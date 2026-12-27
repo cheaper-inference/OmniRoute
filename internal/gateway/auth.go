@@ -412,6 +412,44 @@ func parseScheduleHHMM(raw string) (int, int, bool) {
 	return h, m, true
 }
 
+// loadScheduleLocation resolves IANA zone names and fixed UTC offsets (e.g. "+02:00", "-05:30", "+0200", "Z")
+// so valid offsets accepted by JS Intl.DateTimeFormat are enforced consistently.
+func loadScheduleLocation(tz string) (*time.Location, error) {
+	if tz == "Z" {
+		return time.UTC, nil
+	}
+	if loc, err := time.LoadLocation(tz); err == nil {
+		return loc, nil
+	}
+	s := tz
+	if strings.HasPrefix(s, "UTC") || strings.HasPrefix(s, "GMT") {
+		s = s[3:]
+	}
+	if len(s) >= 2 && (s[0] == '+' || s[0] == '-') {
+		sign := 1
+		if s[0] == '-' {
+			sign = -1
+		}
+		rest := s[1:]
+		var hStr, mStr string
+		if colonIdx := strings.IndexByte(rest, ':'); colonIdx > 0 {
+			hStr, mStr = rest[:colonIdx], rest[colonIdx+1:]
+		} else if len(rest) == 4 {
+			hStr, mStr = rest[:2], rest[2:]
+		} else if len(rest) == 1 || len(rest) == 2 {
+			hStr, mStr = rest, "0"
+		}
+		if hStr != "" {
+			h, errH := strconv.Atoi(hStr)
+			m, errM := strconv.Atoi(mStr)
+			if errH == nil && errM == nil && h >= 0 && h <= 23 && m >= 0 && m <= 59 {
+				return time.FixedZone(tz, sign*(h*3600+m*60)), nil
+			}
+		}
+	}
+	return nil, fmt.Errorf("unknown timezone %q", tz)
+}
+
 // isWithinSchedule mirrors isWithinSchedule in src/shared/utils/apiKeyPolicy.ts.
 func isWithinSchedule(schedule *store.GatewayAccessSchedule, now time.Time) bool {
 	if schedule == nil || !schedule.Enabled {
@@ -421,7 +459,7 @@ func isWithinSchedule(schedule *store.GatewayAccessSchedule, now time.Time) bool
 	if tz == "" {
 		return true
 	}
-	loc, err := time.LoadLocation(tz)
+	loc, err := loadScheduleLocation(tz)
 	if err != nil {
 		// Invalid timezone — fail open (matching TS isWithinSchedule).
 		return true

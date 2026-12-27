@@ -12,24 +12,29 @@ type APIKey struct {
 	ID        string
 	KeyHash   string
 	IsActive  bool
+	ExpiresAt string
 	CreatedAt string
 }
 
 // GetAPIKeyByHash fetches an API key by its hash.
 func GetAPIKeyByHash(db *DB, keyHash string) (*APIKey, error) {
 	row := db.QueryRow(`
-		SELECT id, key_hash, is_active, created_at
+		SELECT id, key_hash, is_active, expires_at, created_at
 		FROM api_keys WHERE key_hash = ?
 	`, keyHash)
 	var k APIKey
 	var isActive int
-	if err := row.Scan(&k.ID, &k.KeyHash, &isActive, &k.CreatedAt); err != nil {
+	var expiresAt sql.NullString
+	if err := row.Scan(&k.ID, &k.KeyHash, &isActive, &expiresAt, &k.CreatedAt); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, nil
 		}
 		return nil, fmt.Errorf("apikeys: get by hash: %w", err)
 	}
 	k.IsActive = isActive == 1
+	if expiresAt.Valid {
+		k.ExpiresAt = expiresAt.String
+	}
 	return &k, nil
 }
 

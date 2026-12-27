@@ -78,7 +78,15 @@ import {
   notifyOnExpiredTransition,
   type ConnectionAuthFailureContext,
 } from "@/lib/webhooks/connectionAuthFailed";
-import { onUpdateProviderConnection } from "@/lib/providers/zeroConfigAutoEnable";
+import {
+  isZeroConfigOptOutActive,
+  isZeroConfigProviderId,
+} from "@/lib/providers/zeroConfigAutoEnable";
+import {
+  checkZeroConfigSeedAdmission,
+  recordZeroConfigOptOut,
+  ZeroConfigSeedSkippedError,
+} from "./zeroConfigState";
 
 import {
   withNullableMaxConcurrent,
@@ -899,7 +907,15 @@ export async function createProviderConnection(data: JsonRecord) {
 
   const providerId = toStringOrNull(data.provider);
   // One transaction: a failed renumber must not leave a half-renumbered pool behind the new row.
+  // For zero-config auto-enable seeds, revalidate opt-out, block lists, and connection absence
+  // inside the write transaction so a concurrent operator decision always wins.
   db.transaction(() => {
+    if (data.source === "zero_config_auto_enable" && providerId) {
+      const skipReason = checkZeroConfigSeedAdmission(db, providerId);
+      if (skipReason) {
+        throw new ZeroConfigSeedSkippedError(skipReason);
+      }
+    }
     _insertConnectionRow(db, encryptConnectionFields({ ...connection }));
     if (providerId) reorderConnections(db, providerId);
   })();
@@ -1346,6 +1362,15 @@ export async function updateProviderConnection(
       merged,
     });
     _updateConnectionRow(db, id, encryptConnectionFields({ ...merged }));
+    const mergedProvider = typeof merged.provider === "string" ? merged.provider : "";
+    if (
+      mergedProvider &&
+      isZeroConfigOptOutActive() &&
+      isZeroConfigProviderId(mergedProvider) &&
+      (data.priority === 0 || data.apiKey === null)
+    ) {
+      recordZeroConfigOptOut(db, true);
+    }
     const committedFence = opts?.onCodexFenceCommitted ? readCodexConnectionFence(id) : null;
     const wasOptedOut = hasCoolingOptOut(existingCamel.providerSpecificData);
     const isOptedOut = hasCoolingOptOut(merged.providerSpecificData);
@@ -1360,13 +1385,6 @@ export async function updateProviderConnection(
   backupDbFile("pre-write");
   invalidateConnectionUpdate(id, data, opts);
   bumpProxyConfigGeneration();
-
-  // Trigger zero-config auto-enable opt-out if a zero-config provider connection is updated
-  // (e.g., priority set to 0 or apiKey cleared). Non-blocking, fire-and-forget.
-  const mergedProvider = typeof merged.provider === "string" ? merged.provider : "";
-  if (mergedProvider) {
-    void onUpdateProviderConnection(mergedProvider, data);
-  }
 
   // Zero is the internal move-to-top sentinel. Explicit positive priorities
   // are operator-selected values, not ranks to compact after every edit.

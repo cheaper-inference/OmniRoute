@@ -17,15 +17,17 @@ import (
 	"omniroute/internal/resilience"
 	"omniroute/internal/store"
 	"omniroute/internal/translator"
+	"omniroute/internal/translator/request"
 )
 
 var errDelegateFallback = errors.New("gateway: delegate to fallback proxy")
 
 type httpDispatchError struct {
-	resp       *http.Response
-	statusCode int
-	message    string
-	class      *ErrorBodyClassification
+	resp         *http.Response
+	statusCode   int
+	message      string
+	class        *ErrorBodyClassification
+	nonRetryable bool
 }
 
 func (e *httpDispatchError) Error() string {
@@ -80,18 +82,13 @@ func (g *Gateway) executeWithFailover(r *http.Request, reqCtx *chatRequestContex
 		attempt, err := g.tryTargetConnections(r, reqCtx, target, &totalAttempts)
 		if err == nil {
 			attempt.attempts = totalAttempts
-			if reqCtx.combo != nil {
-				strategy := NormalizeRoutingStrategy(reqCtx.combo.Strategy)
-				g.getComboRouter(reqCtx.combo.Name, strategy).RecordSuccess(ComboTarget{
-					Provider:     attempt.target.providerID,
-					Model:        attempt.target.model,
-					ConnectionID: attempt.target.connectionID,
-				})
-			}
 			return attempt, nil
 		}
 		if errors.Is(err, errDelegateFallback) {
 			return nil, errDelegateFallback
+		}
+		if dispErr, ok := errors.AsType[*httpDispatchError](err); ok && dispErr.nonRetryable {
+			return nil, dispErr
 		}
 		lastErr = err
 	}
@@ -99,6 +96,19 @@ func (g *Gateway) executeWithFailover(r *http.Request, reqCtx *chatRequestContex
 		return nil, lastErr
 	}
 	return nil, &httpDispatchError{statusCode: 503, message: "No available providers"}
+}
+
+func (g *Gateway) recordComboTargetSuccess(reqCtx *chatRequestContext, attempt *upstreamAttempt) {
+	if reqCtx == nil || reqCtx.combo == nil || attempt == nil {
+		return
+	}
+	strategy := NormalizeRoutingStrategy(reqCtx.combo.Strategy)
+	g.getComboRouter(reqCtx.combo.Name, strategy).RecordSuccess(ComboTarget{
+		Provider:     attempt.target.providerID,
+		Model:        attempt.target.model,
+		ConnectionID: attempt.target.connectionID,
+		ExecutionKey: attempt.target.executionKey,
+	})
 }
 
 func (g *Gateway) tryTargetConnections(
@@ -206,6 +216,14 @@ func (g *Gateway) tryTargetConnections(
 			}
 			if ctx.Err() != nil {
 				return nil, ctx.Err()
+			}
+			if schemaErr, ok := errors.AsType[*request.SchemaPreparationError](execErr); ok {
+				return nil, &httpDispatchError{
+					statusCode:   schemaErr.HTTPStatus(),
+					message:      schemaErr.Error(),
+					class:        &ErrorBodyClassification{Type: "invalid_request_error", Code: schemaErr.Code},
+					nonRetryable: true,
+				}
 			}
 			if openErr, ok := errors.AsType[*resilience.CircuitBreakerOpenError](execErr); ok {
 				retrySec := max(1, int((openErr.RetryAfterMs+999)/1000))

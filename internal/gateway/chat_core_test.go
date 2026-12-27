@@ -2752,7 +2752,7 @@ func TestChatCore_AccessScheduleAndPolicyDelegation(t *testing.T) {
 		addExtendedAPIKeyPolicyColumnsForTest(t, db)
 		insertNodeWithBaseURL(t, db, "node-sin", "openai-compatible", "nsin", "chat", "https://mock.local/v1", "conn-sin", "sk-sin", 1)
 
-		schedJSON := `{"enabled":true,"from":"00:00","until":"23:59","days":[0,1,2,3,4,5,6],"tz":"America/New_York"}`
+		schedJSON := `{"enabled":true,"from":"00:00","until":"24:00","days":[0,1,2,3,4,5,6],"tz":"America/New_York"}`
 		if _, err := db.ExecContext(t.Context(), `
 			INSERT INTO api_keys (id, name, key, key_hash, is_active, access_schedule, created_at)
 			VALUES ('ak-sched-in', 'SchedIn', 'sk-sched-in', ?, 1, ?, '2026-01-01T00:00:00Z')
@@ -2889,7 +2889,7 @@ func TestChatCore_AccessScheduleAndPolicyDelegation(t *testing.T) {
 
 				// Pre-populate idempotency to ensure delegation happens BEFORE idempotency.Check.
 				bodyMap := map[string]any{"model": tc.model, "messages": []any{map[string]any{"role": "user", "content": "hi"}}}
-				idempKey := composeGatewayIdempotencyKey("idem-pre", rawKey, fmt.Sprintf("ak-d%d", idx+1), translator.FormatOpenAI, "", "node-pd", tc.model, bodyMap)
+				idempKey := composeGatewayIdempotencyKey("idem-pre", rawKey, fmt.Sprintf("ak-d%d", idx+1), translator.FormatOpenAI, "", gw.inferProviderHint(tc.model), tc.model, bodyMap)
 				gw.idempotency.Save(idempKey, []byte(`{"cached":true}`), http.StatusOK, 5*time.Second)
 
 				payload := fmt.Sprintf(`{"model":%q,"messages":[{"role":"user","content":"hi"}]}`, tc.model)
@@ -3371,6 +3371,146 @@ func TestStreamUpstreamAttempt_DoneTerminationAndErrorPropagation(t *testing.T) 
 					t.Fatalf("usage_history count = %d, want 0 after aborted stream error", usageCount)
 				}
 			})
+		}
+	})
+}
+
+func TestAccessSchedule_FixedOffsetAndBifrostAliasRewrite(t *testing.T) {
+	t.Run("fixed-offset timezone enforced consistently in access_schedule", func(t *testing.T) {
+		fixedNow := time.Date(2026, 12, 27, 10, 0, 0, 0, time.UTC) // Sunday 12:00 in +02:00, 05:00 in -05:00
+		inWindow := &store.GatewayAccessSchedule{
+			Enabled: true,
+			From:    "11:00",
+			Until:   "13:00",
+			Days:    []int{0},
+			TZ:      "+02:00",
+		}
+		if !isWithinSchedule(inWindow, fixedNow) {
+			t.Fatal("expected 12:00 +02:00 to be inside 11:00-13:00 window")
+		}
+		outWindow := &store.GatewayAccessSchedule{
+			Enabled: true,
+			From:    "11:00",
+			Until:   "13:00",
+			Days:    []int{0},
+			TZ:      "-05:00",
+		}
+		if isWithinSchedule(outWindow, fixedNow) {
+			t.Fatal("expected 05:00 -05:00 to be outside 11:00-13:00 window")
+		}
+		noonUTC := time.Date(2026, 12, 27, 12, 0, 0, 0, time.UTC) // Sunday 14:00 in +02:00
+		morningOnly := &store.GatewayAccessSchedule{
+			Enabled: true,
+			From:    "09:00",
+			Until:   "10:00",
+			Days:    []int{0},
+			TZ:      "+02:00",
+		}
+		if isWithinSchedule(morningOnly, noonUTC) {
+			t.Fatal("expected 2026-12-27T12:00:00Z (14:00 +02:00) outside 09:00-10:00 window")
+		}
+	})
+
+	t.Run("alias-rewritten model bypasses Bifrost sidecar in auto and explicit modes", func(t *testing.T) {
+		for _, backendMode := range []string{"auto", "bifrost"} {
+			t.Run(backendMode, func(t *testing.T) {
+				var bifrostHits, upstreamHits atomic.Int32
+				bifrostSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					bifrostHits.Add(1)
+					w.WriteHeader(http.StatusOK)
+				}))
+				defer bifrostSrv.Close()
+
+				db, _ := openGatewayTestDB(t)
+				defer db.Close()
+				insertNodeWithBaseURL(t, db, "node-alias", "openai-compatible", "nali", "chat", "https://mock.local/v1", "conn-ali", "sk-ali", 1)
+				if _, err := db.ExecContext(t.Context(), `
+					INSERT INTO key_value (namespace, key, value) VALUES ('modelAliases', 'my-alias', 'nali/gpt-4o')
+				`); err != nil {
+					t.Fatalf("insert modelAliases: %v", err)
+				}
+
+				gw := NewGateway(GatewayDeps{
+					DB:                   db,
+					Store:                store.NewGatewayStore(db),
+					DisableFallbackProxy: true,
+					OwnsRateLimiter:      true,
+					Bifrost:              NewBifrostClient(BifrostConfig{BaseURL: bifrostSrv.URL, Enabled: true, Backend: backendMode}),
+					HTTPClient: &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+						upstreamHits.Add(1)
+						return jsonHTTPResponse(200, map[string]any{
+							"id":      "cmpl-alias",
+							"object":  "chat.completion",
+							"choices": []any{map[string]any{"index": 0, "message": map[string]any{"role": "assistant", "content": "ok"}, "finish_reason": "stop"}},
+						}), nil
+					})},
+				})
+				defer gw.Close()
+				defer gw.bifrost.client.CloseIdleConnections()
+
+				req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", strings.NewReader(`{"model":"my-alias","messages":[{"role":"user","content":"hi"}]}`))
+				req.Header.Set("Content-Type", "application/json")
+				rec := httptest.NewRecorder()
+				NewRouter(gw).ServeHTTP(rec, req)
+
+				if rec.Code != http.StatusOK {
+					t.Fatalf("status = %d, want 200 (body: %s)", rec.Code, rec.Body.String())
+				}
+				if bifrostHits.Load() != 0 {
+					t.Fatalf("expected alias-rewritten model to skip Bifrost (%s), got %d hits", backendMode, bifrostHits.Load())
+				}
+				if upstreamHits.Load() != 1 {
+					t.Fatalf("expected 1 upstream hit, got %d", upstreamHits.Load())
+				}
+			})
+		}
+	})
+
+	t.Run("SchemaPreparationError returns 400 with zero cooldown and zero failover", func(t *testing.T) {
+		var upstreamHits atomic.Int32
+		db, _ := openGatewayTestDB(t)
+		defer db.Close()
+		for _, c := range []struct {
+			id, key string
+			prio    int
+		}{
+			{"conn-g1", "sk-g1", 1},
+			{"conn-g2", "sk-g2", 2},
+		} {
+			if _, err := db.ExecContext(t.Context(), `
+				INSERT INTO provider_connections (id, provider, auth_type, name, api_key, priority, is_active, created_at, updated_at)
+				VALUES (?, 'gemini', 'apikey', ?, ?, ?, 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')
+			`, c.id, c.id, c.key, c.prio); err != nil {
+				t.Fatalf("insert %s: %v", c.id, err)
+			}
+		}
+
+		gw := NewGateway(GatewayDeps{
+			DB:                   db,
+			Store:                store.NewGatewayStore(db),
+			DisableFallbackProxy: true,
+			OwnsRateLimiter:      true,
+			HTTPClient: &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+				upstreamHits.Add(1)
+				return jsonHTTPResponse(200, map[string]any{}), nil
+			})},
+		})
+		defer gw.Close()
+
+		payload := `{"model":"gemini/gemini-2.5-pro","messages":[{"role":"user","content":"hi"}],"response_format":{"type":"json_schema","json_schema":{"schema":{"type":"object","properties":{"x":{"type":"null"}}}}}}`
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", strings.NewReader(payload))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		NewRouter(gw).ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("status = %d, want 400 (body: %s)", rec.Code, rec.Body.String())
+		}
+		if upstreamHits.Load() != 0 {
+			t.Fatalf("expected 0 upstream hits, got %d", upstreamHits.Load())
+		}
+		if gw.cooldowns.IsProviderInCooldown("gemini", "conn-g1", nil) || gw.cooldowns.IsProviderInCooldown("gemini", "conn-g2", nil) {
+			t.Fatal("expected zero provider cooldown on SchemaPreparationError")
 		}
 	})
 }
