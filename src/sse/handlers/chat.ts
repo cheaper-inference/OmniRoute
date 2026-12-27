@@ -1643,20 +1643,17 @@ async function handleAdmittedChat(
     // (success:false) so gate/breaker-rejected traffic is counted per key — support-mesh 2026-07-08.
     if (!response.ok) {
       try {
-        const { recordRejectedRequestUsage, resolveRejectedComboProvider, comboRejectionOwner } =
+        const { recordRejectedRequestUsage, resolveRejectedComboProvider, comboRejectionFields } =
           await import("./rejectedRequestUsage");
         await recordRejectedRequestUsage({
           status: response.status,
           model: body?.model || resolvedModelStr,
-          requestedModel: body?.model || resolvedModelStr,
           provider: resolveRejectedComboProvider(body?.model || resolvedModelStr, combo.name),
-          endpoint: clientRawRequest?.endpoint,
           error: await getComboFailureLogError(response, combo.name),
-          ...comboRejectionOwner(combo, apiKeyInfo, clientRawRequest?.headers),
+          ...comboRejectionFields(combo, apiKeyInfo, clientRawRequest),
           correlationId: reqId,
           sessionTag: conversationId,
           startTime: telemetry?.startTime,
-          requestBody: clientRawRequest?.body ?? null,
         });
       } catch {}
     }

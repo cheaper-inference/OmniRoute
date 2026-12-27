@@ -8,7 +8,7 @@ import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.t
 const harness = await createChatPipelineHarness("combo-no-log-rejected");
 const { buildRequest, combosDb, handleChat, resetStorage } = harness;
 const callLogs = await import("../../src/lib/usage/callLogs.ts");
-const { comboRejectionOwner } = await import("../../src/sse/handlers/rejectedRequestUsage.ts");
+const { comboRejectionFields } = await import("../../src/sse/handlers/rejectedRequestUsage.ts");
 
 test.beforeEach(resetStorage);
 test.after(async () => {
@@ -82,19 +82,24 @@ test("the x-omniroute-no-log header also covers a failed combo", async () => {
   assert.equal(JSON.stringify(logs).includes(prompt), false);
 });
 
-test("comboRejectionOwner opts out through the combo, the key or the header", () => {
+test("comboRejectionFields opts out through the combo, the key or the header", () => {
   const key = { id: "key-1", name: "laptop", noLog: false };
   const quiet = { name: "main", config: { noLog: true } };
   const loud = { name: "main", config: { noLog: false } };
+  const sent = { endpoint: "/v1/messages", headers: {}, body: { model: "main" } };
 
-  assert.deepEqual(comboRejectionOwner(loud, key, {}), {
+  assert.deepEqual(comboRejectionFields(loud, key, sent), {
+    endpoint: "/v1/messages",
+    requestBody: { model: "main" },
     comboName: "main",
     apiKeyId: "key-1",
     apiKeyName: "laptop",
     noLog: false,
   });
-  assert.equal(comboRejectionOwner(quiet, key, {}).noLog, true);
-  assert.equal(comboRejectionOwner(loud, { ...key, noLog: true }, {}).noLog, true);
-  assert.equal(comboRejectionOwner(loud, key, { "x-omniroute-no-log": "1" }).noLog, true);
-  assert.equal(comboRejectionOwner({ name: "main" }, null, undefined).noLog, false);
+  assert.equal(comboRejectionFields(quiet, key, sent).noLog, true);
+  assert.equal(comboRejectionFields(loud, { ...key, noLog: true }, sent).noLog, true);
+  const header = { ...sent, headers: { "x-omniroute-no-log": "1" } };
+  assert.equal(comboRejectionFields(loud, key, header).noLog, true);
+  assert.equal(comboRejectionFields({ name: "main" }, null, undefined).noLog, false);
+  assert.equal(comboRejectionFields(loud, key, null).requestBody, null);
 });

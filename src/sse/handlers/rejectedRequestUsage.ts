@@ -149,20 +149,32 @@ export function summarizeComboAttemptedModels(models: unknown): string {
 }
 
 /**
- * Who a rejected combo request belongs to, and whether its body may be kept: the combo's
- * Logging switch, the API key's no-log flag and the `x-omniroute-no-log` header all opt out,
- * as they do for a request that reaches handleChatCore.
+ * What a rejected combo request sent, who it belongs to, and whether its body may be kept: the
+ * combo's Logging switch, the API key's no-log flag and the `x-omniroute-no-log` header all opt
+ * out, as they do for a request that reaches handleChatCore.
  */
-export function comboRejectionOwner(
+export function comboRejectionFields(
   combo: { name: string; config?: unknown },
   apiKeyInfo: { id?: string | null; name?: string | null; noLog?: unknown } | null | undefined,
-  headers: Parameters<typeof resolveNoLogEnabled>[1]
-): Pick<RejectedRequestUsageInput, "comboName" | "apiKeyId" | "apiKeyName" | "noLog"> {
+  clientRequest:
+    | {
+        endpoint?: string | null;
+        headers?: Parameters<typeof resolveNoLogEnabled>[1];
+        body?: unknown;
+      }
+    | null
+    | undefined
+): Pick<
+  RejectedRequestUsageInput,
+  "endpoint" | "requestBody" | "comboName" | "apiKeyId" | "apiKeyName" | "noLog"
+> {
   return {
+    endpoint: clientRequest?.endpoint,
+    requestBody: clientRequest?.body ?? null,
     comboName: combo.name,
     apiKeyId: apiKeyInfo?.id ?? null,
     apiKeyName: apiKeyInfo?.name ?? null,
-    noLog: readComboNoLogFlag(combo) || resolveNoLogEnabled(apiKeyInfo, headers),
+    noLog: readComboNoLogFlag(combo) || resolveNoLogEnabled(apiKeyInfo, clientRequest?.headers),
   };
 }
 
