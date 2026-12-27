@@ -3931,7 +3931,7 @@
           }
         },
         "notes": {
-          "0": "የ Crush አይነት አንትሮፖኒክ (ወይም መልእክቶች) አቅራቢው /v1/መልእክቶችን ወደ ቤዝ_url ይጨመራል፣ ስለዚህ OmniRoute ስርወ URL ያለ/v1 ይስጡት። በ/v1 የሚያልቅ ቤዝ_ዩአርኤል የCrush ጥያቄን/v1/v1/messages ያደርጋል፣ይህም OmniRoute የሚያገለግል ነው። ማዋቀር-ክራሽ የሚጽፈው openai-compat አቅራቢ /v1."
+          "0": "የ Crush አይነት አንትሮፖኒክ (ወይም መልእክቶች) አቅራቢው /v1/messagesን ወደ ቤዝ_url ይጨመራል፣ ስለዚህ OmniRoute ስርወ URL ያለ/v1 ይስጡት። በ/v1 የሚያልቅ ቤዝ_ዩአርኤል የCrush ጥያቄን/v1/v1/messages ያደርጋል፣ይህም OmniRoute የሚያገለግል ነው። ማዋቀር-ክራሽ የሚጽፈው openai-compat አቅራቢ /v1."
         }
       },
       "windsurf": {

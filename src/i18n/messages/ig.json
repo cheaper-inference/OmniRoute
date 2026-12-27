@@ -3931,7 +3931,7 @@
           }
         },
         "notes": {
-          "0": "Onye na-eweta Crush ụdị anthropic (ma ọ bụ ozi) na-agbakwunye /v1/ozi na base_url ya, yabụ nye ya OmniRoute mgbọrọgwụ URL na-enweghị /v1. A base_url na-agwụ na /v1 na-eme Crush arịrịọ /v1/v1/messages, nke OmniRoute na-ejekwa ozi. Onye na-eweta openai-compat nke setup-crush na-ede na-edobe /v1."
+          "0": "Onye na-eweta Crush ụdị anthropic (ma ọ bụ ozi) na-agbakwunye /v1/messages na base_url ya, yabụ nye ya OmniRoute mgbọrọgwụ URL na-enweghị /v1. A base_url na-agwụ na /v1 na-eme Crush arịrịọ /v1/v1/messages, nke OmniRoute na-ejekwa ozi. Onye na-eweta openai-compat nke setup-crush na-ede na-edobe /v1."
         }
       },
       "windsurf": {

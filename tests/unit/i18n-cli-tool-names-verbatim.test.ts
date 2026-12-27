@@ -125,9 +125,10 @@ const ROUTE = /(?<![\w./<>:~}*)\]-])\/[A-Za-z][\w.{}[\]:*-]*(?:\/[\w.{}[\]:*-]+)
 const NOT_A_ROUTE = new Set(["combos.agentFeaturesToolFilterRegex"]);
 
 // "/modelo" and "/v1/models" both contain "/model", and neither of them is the route "/model".
+// In the same way, "/v1/v1/messages" does not name "/v1/messages".
 function names(value: string, route: string): boolean {
-  const after = value.split(route).slice(1);
-  return after.some((rest) => !/^[\w/]/.test(rest));
+  const literal = route.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?<!/[\\w.-]*)${literal}(?![\\w/])`).test(value);
 }
 
 function slashesLeft(value: string, routes: string[]): number {

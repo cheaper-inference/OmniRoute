@@ -3931,7 +3931,7 @@
           }
         },
         "notes": {
-          "0": "Mai ba da Crush na nau'in ɗan adam (ko saƙonni) yana haɗa /v1/saƙonni zuwa tushe_url, don haka ba shi tushen OmniRoute URL ba tare da /v1. Base_url wanda ke ƙarewa a /v1 yana yin buƙatun Crush /v1/v1/messages, wanda OmniRoute shima ke hidima. Mai ba da openai-compat wanda saitin-crush ya rubuta yana kiyaye /v1."
+          "0": "Mai ba da Crush na nau'in ɗan adam (ko saƙonni) yana haɗa /v1/messages zuwa tushe_url, don haka ba shi tushen OmniRoute URL ba tare da /v1. Base_url wanda ke ƙarewa a /v1 yana yin buƙatun Crush /v1/v1/messages, wanda OmniRoute shima ke hidima. Mai ba da openai-compat wanda saitin-crush ya rubuta yana kiyaye /v1."
         }
       },
       "windsurf": {

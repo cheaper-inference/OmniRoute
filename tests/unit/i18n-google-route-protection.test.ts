@@ -29,13 +29,14 @@ const ROUTES: [text: string, routes: string[]][] = [
     ["/v1/me/sessions/{id}/messages"],
   ],
   ["{count} provider(s) blocked from /models", ["{count}", "/models"]],
+  ["Open **/v1/models** now", ["**/v1/models**"]],
 ];
 
 test("google engine leaves an API route as it is and translates the text around it", async () => {
   const out = await google.translateStringsWithGoogle(
     ROUTES.map(([text]) => text),
     "es",
-    { fetchImpl, backoffMs: 1 }
+    { fetchImpl, backoffMs: 1, apiKey: "" }
   );
   ROUTES.forEach(([text, routes], i) => {
     const value = out[i];
@@ -49,6 +50,5 @@ test("a slash between words is not an API route", () => {
   const masked = (text: string) =>
     google.maskInline(text).tokens.map((token: { raw: string }) => token.raw);
   assert.deepEqual(masked("Turn it on / off"), []);
-  assert.deepEqual(masked("Open **/v1/models** now"), []);
   assert.deepEqual(masked("Call /v1/models. Then wait"), ["/v1/models"]);
 });

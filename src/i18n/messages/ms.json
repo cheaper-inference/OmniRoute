@@ -3931,7 +3931,7 @@
           }
         },
         "notes": {
-          "0": "Pembekal Crush jenis anthropic (atau mesej) menambahkan /v1/messeges pada base_urlnya, jadi berikannya OmniRoute root URL tanpa /v1. Base_url yang berakhir dengan /v1 membuat permintaan Crush /v1/v1/messages, yang juga dilayani oleh OmniRoute. Pembekal openai-compat yang setup-crush menulis menyimpan /v1."
+          "0": "Pembekal Crush jenis anthropic (atau mesej) menambahkan /v1/messages pada base_urlnya, jadi berikannya OmniRoute root URL tanpa /v1. Base_url yang berakhir dengan /v1 membuat permintaan Crush /v1/v1/messages, yang juga dilayani oleh OmniRoute. Pembekal openai-compat yang setup-crush menulis menyimpan /v1."
         }
       },
       "windsurf": {
