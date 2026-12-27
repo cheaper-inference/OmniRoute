@@ -421,7 +421,6 @@ import { atlascloudProvider } from "./registry/atlascloud/index.ts";
 import { paretoProvider } from "./registry/pareto/index.ts";
 import { demonrouteProvider } from "./registry/demonroute/index.ts";
 import { inf_codeProvider } from "./registry/inf-code/index.ts";
-import { megabrainProvider } from "./registry/megabrain/index.ts";
 import { nodecodeProvider } from "./registry/nodecode/index.ts";
 import { paraloncloudProvider } from "./registry/paraloncloud/index.ts";
 import { empiriolabsProvider } from "./registry/empiriolabs/index.ts";
@@ -877,7 +876,4 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   iteracompute: iteracomputeProvider,
   nodecode: nodecodeProvider,
   bf16: bf16Provider,
-  // Last, so its bare upstream ids (anthropic/…, z-ai/…) never shadow another
-  // provider's; address them as megabrain/<model>.
-  megabrain: megabrainProvider,
 };

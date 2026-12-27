@@ -49,6 +49,15 @@
   "tests/unit/security-alerts-0812.test.ts": "Issue #23000: tinycms-web is retired and open-sse/executors/tinycms.ts is deleted in the same PR, so the case that read that file for its nonce source (2 asserts) has nothing left to check. The decodeXmlText case is unchanged.",
   "_deletedWithReplacement": {
     "_comment": "Deleções de arquivo de teste com SUBSTITUTO verificado (o gate exige que o replacement exista no HEAD e seja arquivo de teste). Uso restrito ao caso 'reescrito em outro path sem rename detectável pelo -M do git'. Cada entrada precisa de reason com PR ref e passa por revisão humana no release PR. Prune após o release mergear para main.",
+    "tests/unit/megabrain-provider.test.ts": {
+      "sourceRemoved": [
+        "open-sse/config/providers/registry/megabrain/index.ts",
+        "open-sse/services/usage/megabrain.ts",
+        "src/lib/oauth/providers/megabrain.ts",
+        "src/lib/providers/validation/megabrain.ts"
+      ],
+      "reason": "PR #PRNUM: megabrain is retired at its operator's request (the operator closed the model API it called); the registry entry, the usage fetcher, the OAuth module and the validator are deleted in the same PR, so the dedicated provider test has nothing left to cover. The retirement is covered by tests/unit/megabrain-retirement.test.ts and tests/unit/migration-retire-megabrain.test.ts."
+    },
     "tests/unit/provider-tinycms-web.test.ts": {
       "sourceRemoved": [
         "open-sse/config/providers/registry/tinycms/index.ts",

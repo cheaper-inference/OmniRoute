@@ -309,6 +309,9 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // the REGISTRY walk (603 → 601) and join RUNTIME_RETIRED_PROVIDER_IDS as tombstones
   // (601 → 603), so the count stays and a stale pin still fails closed.
   // LunaRoute (#19800) reserves its ID and the distinct alias "lr" (603 → 605).
+  // megabrain is retired at its operator's request: its id "megabrain" and alias "mb"
+  // leave the REGISTRY walk (605 → 603) and join RUNTIME_RETIRED_PROVIDER_IDS as
+  // tombstones (603 → 605), so the count stays and a stale pin still fails closed.
   assert.equal(RESERVED_PREFIX_COUNT, 605);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tinycms-web"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tcw"), true);
@@ -396,6 +399,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("empiriolabs"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("megabrain"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mb"), true);
+  assert.equal(isReservedProviderPrefix(" MB "), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("chatgpt"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("trustedrouter"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("inf-code"), true);
