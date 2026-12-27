@@ -27,6 +27,7 @@ export function isUmansBaseUrl(baseUrl: unknown): boolean {
     if (url.username !== "" || url.password !== "") return false;
     return url.hostname.toLowerCase().replace(/\.$/, "") === UMANS_API_HOST;
   } catch {
+    // Malformed or relative URLs are not Umans endpoints.
     return false;
   }
 }
@@ -59,6 +60,7 @@ export async function getUmansUsage(
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
   } catch {
+    // Network error or AbortSignal timeout — return a static sanitized message.
     return { message: "Umans wallet API unreachable." };
   }
 
@@ -76,6 +78,7 @@ export async function getUmansUsage(
   try {
     data = toRecord(await response.json());
   } catch {
+    // Non-JSON upstream error pages or truncated bodies degrade to a static message.
     return { message: "Umans wallet API returned invalid JSON." };
   }
 
