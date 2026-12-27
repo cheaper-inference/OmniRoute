@@ -327,10 +327,21 @@ function extractEnvelopeErrorText(json: Record<string, unknown>): string | null 
 interface SseLifecycleFlags {
   hasMessageStart: boolean;
   hasContentBlock: boolean;
+  hasNonThinkingContentBlock: boolean;
   hasRealContent: boolean;
   hasLifecycleEnd: boolean;
   hasMessageStop: boolean;
   stopReason: string | null;
+}
+
+function isThinkingBlockStart(parsed: Record<string, unknown>): boolean {
+  const blockType = asObject(parsed, "content_block")?.type;
+  return blockType === "thinking" || blockType === "redacted_thinking";
+}
+
+function isThinkingBlockDelta(parsed: Record<string, unknown>): boolean {
+  const deltaType = asObject(parsed, "delta")?.type;
+  return deltaType === "thinking_delta" || deltaType === "signature_delta";
 }
 
 /**
@@ -431,11 +442,13 @@ function applySseLifecycleEvent(
       return false;
     case "content_block_start":
       flags.hasContentBlock = true;
+      if (!isThinkingBlockStart(parsed)) flags.hasNonThinkingContentBlock = true;
       if (!contentBlockStartIsRealSignal(parsed)) return false;
       flags.hasRealContent = true;
       return true;
     case "content_block_delta":
       flags.hasContentBlock = true;
+      if (!isThinkingBlockDelta(parsed)) flags.hasNonThinkingContentBlock = true;
       if (!contentBlockDeltaIsRealSignal(parsed)) return false;
       flags.hasRealContent = true;
       return true;
@@ -706,6 +719,7 @@ export async function validateResponseQuality(
     const sse: SseLifecycleFlags = {
       hasMessageStart: false,
       hasContentBlock: false,
+      hasNonThinkingContentBlock: false,
       hasRealContent: false,
       hasLifecycleEnd: false,
       hasMessageStop: false,
@@ -981,7 +995,7 @@ export async function validateResponseQuality(
             // A refusal is final on any provider: the client must see it.
             if (
               sse.hasMessageStop &&
-              !sse.hasContentBlock &&
+              !sse.hasNonThinkingContentBlock &&
               (sse.stopReason === "refusal" ||
                 (permitsEmptyTurn() &&
                   (sse.stopReason === "end_turn" || sse.stopReason === "stop_sequence")))

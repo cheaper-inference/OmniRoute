@@ -92,12 +92,20 @@ function executionProtocol(response: Response, requestUrl: string): NativeProtoc
 // treating them as a normal end would silently hand back a truncated answer.
 const NORMAL_CLAUDE_STOP_REASONS = new Set(["end_turn", "stop_sequence", "refusal"]);
 
+function isThinkingClaudeBlock(block: unknown): boolean {
+  if (!block || typeof block !== "object") return false;
+  const type = (block as Record<string, unknown>).type;
+  return type === "thinking" || type === "redacted_thinking";
+}
+
 function observeClaudePayload(state: EmptyTurnExecution, data: Record<string, unknown>) {
-  if (
-    data.type === "content_block_start" ||
-    (Array.isArray(data.content) && data.content.length > 0)
-  )
+  const openedNonThinkingStreamBlock =
+    data.type === "content_block_start" && !isThinkingClaudeBlock(data.content_block);
+  const openedNonThinkingMessageBlock =
+    Array.isArray(data.content) && data.content.some((block) => !isThinkingClaudeBlock(block));
+  if (openedNonThinkingStreamBlock || openedNonThinkingMessageBlock) {
     state.openedBlock = true;
+  }
   const delta = data.delta as Record<string, unknown> | undefined;
   const reason = data.stop_reason ?? delta?.stop_reason;
   if (NORMAL_CLAUDE_STOP_REASONS.has(reason as string)) state.normalStop = true;
