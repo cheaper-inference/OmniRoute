@@ -126,6 +126,73 @@ test("litellm + freetheai in one sync keeps both sources' rows", async () => {
   assert.equal(result.data?.freetheai?.["glm-5.3"]?.input, 0.6);
 });
 
+test("user price saved under the fta alias still wins over the synced freetheai row (CodeRabbit #1)", async () => {
+  globalThis.fetch = (async () =>
+    new Response(JSON.stringify(fixture()), { status: 200 })) as typeof fetch;
+  await pricingSync.syncPricingFromSources({ sources: ["freetheai"] });
+  // The dashboard stores user prices under the registry alias; use a slug no other test touches.
+  await settings.updatePricing({ fta: { "free-model": { input: 7, output: 8 } } });
+  for (const provider of ["freetheai", "fta"]) {
+    const row = await settings.getPricingForModel(provider, "free-model");
+    assert.equal(row?.input, 7, `${provider} lookup must return the user price`);
+    assert.equal(row?.output, 8, `${provider} lookup must return the user price`);
+  }
+});
+
+test("a freetheai-only sync keeps previously synced litellm rows (CodeRabbit #2)", async () => {
+  const litellmBody = {
+    "openai/gpt-4o": {
+      input_cost_per_token: 0.0000025,
+      output_cost_per_token: 0.00001,
+      litellm_provider: "openai",
+      mode: "chat",
+    },
+  };
+  globalThis.fetch = (async (url: string | URL | Request) =>
+    new Response(JSON.stringify(String(url).includes("freetheai.org") ? fixture() : litellmBody), {
+      status: 200,
+    })) as typeof fetch;
+
+  const first = await pricingSync.syncPricingFromSources({ sources: ["litellm"] });
+  assert.equal(first.success, true, first.error);
+  const second = await pricingSync.syncPricingFromSources({ sources: ["freetheai"] });
+  assert.equal(second.success, true, second.error);
+
+  const stored = await pricingSync.getSyncedPricing();
+  assert.equal(stored.openai?.["gpt-4o"]?.input, 2.5, "litellm rows must survive");
+  assert.equal(stored.freetheai?.["glm-5.3"]?.input, 0.6);
+});
+
+test("an empty or all-invalid freetheai list is rejected and keeps stored prices (CodeRabbit #3)", async () => {
+  globalThis.fetch = (async (url: string | URL | Request) =>
+    new Response(
+      JSON.stringify(
+        String(url).includes("freetheai.org")
+          ? { models: [{ slug: "bad", input_usd_per_mtok: -1, output_usd_per_mtok: 1 }] }
+          : {
+              "openai/gpt-4o": {
+                input_cost_per_token: 0.0000025,
+                output_cost_per_token: 0.00001,
+                litellm_provider: "openai",
+                mode: "chat",
+              },
+              "openai/gpt-4o-mini": {
+                input_cost_per_token: 0.00000015,
+                output_cost_per_token: 0.0000006,
+                litellm_provider: "openai",
+                mode: "chat",
+              },
+            }
+      ),
+      { status: 200 }
+    )) as typeof fetch;
+  const before = pricingSync.getSyncedPricing();
+  const result = await pricingSync.syncPricingFromSources({ sources: ["litellm", "freetheai"] });
+  assert.equal(result.success, false);
+  assert.match(String(result.error), /FreeTheAi/);
+  assert.deepEqual(pricingSync.getSyncedPricing().freetheai, before.freetheai);
+});
+
 test("freetheai fetch failure and invalid JSON surface as a failed sync, not a partial write", async () => {
   globalThis.fetch = (async () =>
     new Response("nope", { status: 503, statusText: "Service Unavailable" })) as typeof fetch;

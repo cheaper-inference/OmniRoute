@@ -275,6 +275,9 @@ export function transformFreeTheAiPrices(raw: unknown): PricingByProvider {
       output: Math.round(price.data.output_usd_per_mtok * 1000) / 1000,
     };
   }
+  if (Object.keys(models).length === 0) {
+    throw new Error("FreeTheAi returned no valid prices");
+  }
   return { freetheai: models };
 }
 
@@ -383,6 +386,21 @@ function writePersistedSyncStatus(lastSync: string, modelCount: number): void {
 
 // ─── Main sync function ─────────────────────────────────
 
+/**
+ * saveSyncedPricing() is a full replace, so rows this run did not refresh must be carried
+ * over: a freetheai-only run keeps every stored row, a run without freetheai keeps the
+ * stored `freetheai` bucket. A run with litellm still drops providers LiteLLM removed.
+ */
+function carryOverUnrefreshedRows(
+  fetched: PricingByProvider,
+  sources: SupportedSource[]
+): PricingByProvider {
+  const stored = readStoredPricingRows();
+  if (!sources.includes("litellm")) return { ...stored, ...fetched };
+  if (sources.includes("freetheai") || !stored.freetheai) return fetched;
+  return { freetheai: stored.freetheai, ...fetched };
+}
+
 async function fetchAndTransformSource(source: SupportedSource): Promise<PricingByProvider> {
   if (source === "freetheai") return transformFreeTheAiPrices(await fetchFreeTheAiPrices());
   return transformToOmniRoute(await fetchLiteLLMPricing());
@@ -434,7 +452,7 @@ export async function syncPricingFromSources(opts?: {
 
     if (!dryRun) {
       assertFetchedPriceMapNotTruncated(modelCount);
-      saveSyncedPricing(aggregated);
+      saveSyncedPricing(carryOverUnrefreshedRows(aggregated, validSources));
       lastSyncTime = new Date().toISOString();
       lastSyncModelCount = modelCount;
       writePersistedSyncStatus(lastSyncTime, modelCount);

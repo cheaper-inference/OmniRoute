@@ -109,6 +109,21 @@ function buildPricingSourceMap(layers: {
   return sourceMap;
 }
 
+/**
+ * The dashboard saves user prices under the `fta` alias while the FreeTheAi sync stores
+ * `freetheai`. Fold the alias into the canonical id inside each layer so the later layer
+ * (user) keeps precedence instead of hiding behind the exact-provider bucket.
+ */
+function normalizeFreeTheAiPricingLayer(layer: PricingByProvider): PricingByProvider {
+  if (!layer.fta) return layer;
+  const { fta, ...rest } = layer;
+  return { ...rest, freetheai: { ...fta, ...rest.freetheai } };
+}
+
+function normalizePricingLayer(layer: PricingByProvider): PricingByProvider {
+  return normalizeFreeTheAiPricingLayer(normalizeKimiPricingLayer(layer));
+}
+
 async function getPricingLayers() {
   const db = getDbInstance();
 
@@ -117,10 +132,10 @@ async function getPricingLayers() {
   const litellm = readPricingNamespace(db, "pricing_synced");
   remapHistoricalLitellmRows(litellm);
   return {
-    defaults: normalizeKimiPricingLayer(getDefaultPricing()),
-    litellm: normalizeKimiPricingLayer(litellm),
-    modelsDev: normalizeKimiPricingLayer(readPricingNamespace(db, "models_dev_pricing")),
-    user: normalizeKimiPricingLayer(readPricingNamespace(db, "pricing")),
+    defaults: normalizePricingLayer(getDefaultPricing()),
+    litellm: normalizePricingLayer(litellm),
+    modelsDev: normalizePricingLayer(readPricingNamespace(db, "models_dev_pricing")),
+    user: normalizePricingLayer(readPricingNamespace(db, "pricing")),
   };
 }
 
