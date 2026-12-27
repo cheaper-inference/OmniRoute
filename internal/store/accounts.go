@@ -21,7 +21,7 @@ type Account struct {
 // GetAccountByID fetches an account by its ID.
 func GetAccountByID(db *DB, id string) (*Account, error) {
 	row := db.QueryRow(`
-		SELECT id, provider, auth_type, api_key, access_token, priority, is_active, label
+		SELECT id, provider, auth_type, api_key, access_token, priority, is_active, COALESCE(display_name, name, '')
 		FROM provider_connections WHERE id = ?
 	`, id)
 	var a Account
@@ -37,7 +37,7 @@ func GetAccountByID(db *DB, id string) (*Account, error) {
 // ListActiveAccounts returns all active accounts for a given provider.
 func ListActiveAccounts(db *DB, provider string) ([]*Account, error) {
 	rows, err := db.Query(`
-		SELECT id, provider, auth_type, api_key, access_token, priority, is_active, label
+		SELECT id, provider, auth_type, api_key, access_token, priority, is_active, COALESCE(display_name, name, '')
 		FROM provider_connections WHERE provider = ? AND is_active = 1
 	`, provider)
 	if err != nil {

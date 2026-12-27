@@ -10,8 +10,10 @@ import (
 	"io"
 	"maps"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"omniroute/internal/sse"
@@ -22,11 +24,189 @@ import (
 )
 
 const (
-	defaultMaxSSELineBytes  = 16 << 20 // 16 MiB per SSE line
-	defaultMaxSSEEventBytes = 16 << 20 // 16 MiB accumulated data payload per SSE event
+	defaultMaxSSELineBytes          = 16 << 20 // 16 MiB per SSE line
+	defaultMaxSSEEventBytes         = 16 << 20 // 16 MiB accumulated data payload per SSE event
+	defaultStreamIdleTimeout        = 600 * time.Second
+	defaultJSONKeepaliveInterval    = 10 * time.Second
+	minJSONKeepaliveInterval        = 250 * time.Millisecond
 )
 
-var errSSELineTooLarge = errors.New("gateway: upstream SSE line exceeds maximum size")
+var (
+	errSSELineTooLarge             = errors.New("gateway: upstream SSE line exceeds maximum size")
+	jsonKeepaliveFallbackErrorBody = []byte(`{"type":"error","error":{"type":"api_error","message":"Upstream request failed."}}`)
+)
+
+func resolveStreamIdleTimeout() time.Duration {
+	raw := strings.TrimSpace(os.Getenv("STREAM_IDLE_TIMEOUT_MS"))
+	if raw == "" {
+		return defaultStreamIdleTimeout
+	}
+	ms, err := strconv.Atoi(raw)
+	if err != nil || ms < 0 {
+		return defaultStreamIdleTimeout
+	}
+	if ms == 0 {
+		return 0
+	}
+	return time.Duration(ms) * time.Millisecond
+}
+
+func resolveJSONKeepaliveThreshold() time.Duration {
+	raw := strings.TrimSpace(os.Getenv("OMNIROUTE_NONSTREAM_KEEPALIVE_MS"))
+	if raw == "" || len(raw) > 9 {
+		return 0
+	}
+	for i := 0; i < len(raw); i++ {
+		if raw[i] < '0' || raw[i] > '9' {
+			return 0
+		}
+	}
+	ms, err := strconv.Atoi(raw)
+	if err != nil || ms <= 0 {
+		return 0
+	}
+	return time.Duration(ms) * time.Millisecond
+}
+
+func (g *Gateway) writeWithEarlyJSONKeepalive(
+	w http.ResponseWriter,
+	r *http.Request,
+	reqCtx *chatRequestContext,
+	threshold, interval time.Duration,
+	run func(ctx context.Context) (*nonStreamDispatchPayload, error),
+) {
+	writeSuccess := func(payload *nonStreamDispatchPayload) {
+		for k, vals := range payload.headers {
+			for _, v := range vals {
+				w.Header().Add(k, v)
+			}
+		}
+		w.Header().Set(HeaderCorrelationID, reqCtx.correlationID)
+		g.bifrost.ApplyFallbackHeaders(w.Header(), reqCtx.fallbackHeader, reqCtx.fallbackReason)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(payload.statusCode)
+		_, _ = w.Write(payload.body)
+	}
+
+	writeErr := func(err error) {
+		if errors.Is(err, errDelegateFallback) {
+			g.fallbackProxy.ProxyRequest(w, r, reqCtx.endpointSub, reqCtx.rawBody, reqCtx.correlationID)
+			return
+		}
+		g.writeDispatchError(w, reqCtx, err)
+	}
+
+	if threshold <= 0 {
+		payload, err := run(r.Context())
+		if err != nil {
+			writeErr(err)
+			return
+		}
+		writeSuccess(payload)
+		return
+	}
+
+	if interval <= 0 {
+		interval = defaultJSONKeepaliveInterval
+	}
+
+	type dispatchResult struct {
+		payload *nonStreamDispatchPayload
+		err     error
+	}
+	done := make(chan dispatchResult, 1)
+	go func() {
+		payload, err := run(r.Context())
+		done <- dispatchResult{payload: payload, err: err}
+	}()
+
+	timer := time.NewTimer(threshold)
+	defer timer.Stop()
+
+	select {
+	case res := <-done:
+		if res.err != nil {
+			writeErr(res.err)
+			return
+		}
+		writeSuccess(res.payload)
+		return
+	case <-r.Context().Done():
+		<-done
+		return
+	case <-timer.C:
+	}
+
+	// Slow path: commit HTTP 200 JSON and emit leading whitespace keepalive bytes
+	// until the upstream request completes.
+	rc := http.NewResponseController(w)
+	_ = rc.SetWriteDeadline(time.Time{})
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-cache, no-transform")
+	w.Header().Set("X-Accel-Buffering", "no")
+	w.Header().Set(HeaderCorrelationID, reqCtx.correlationID)
+	g.bifrost.ApplyFallbackHeaders(w.Header(), reqCtx.fallbackHeader, reqCtx.fallbackReason)
+	w.WriteHeader(http.StatusOK)
+	_, _ = io.WriteString(w, " ")
+	_ = rc.Flush()
+
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-ticker.C:
+			if _, wErr := io.WriteString(w, " "); wErr != nil {
+				<-done
+				return
+			}
+			_ = rc.Flush()
+		case <-r.Context().Done():
+			<-done
+			return
+		case res := <-done:
+			if res.err != nil {
+				_, _ = w.Write(buildKeepaliveErrorJSON(res.err))
+				_ = rc.Flush()
+				return
+			}
+			if res.payload != nil && len(res.payload.body) > 0 {
+				_, _ = w.Write(res.payload.body)
+			} else {
+				_, _ = w.Write(jsonKeepaliveFallbackErrorBody)
+			}
+			_ = rc.Flush()
+			return
+		}
+	}
+}
+
+func buildKeepaliveErrorJSON(err error) []byte {
+	dErr, ok := errors.AsType[*httpDispatchError](err)
+	if !ok {
+		return jsonKeepaliveFallbackErrorBody
+	}
+	if dErr.resp != nil {
+		defer dErr.resp.Body.Close()
+		body, readErr := io.ReadAll(io.LimitReader(dErr.resp.Body, 1<<20))
+		if readErr == nil && len(bytes.TrimSpace(body)) > 0 && json.Valid(body) {
+			return body
+		}
+	}
+	status := dErr.statusCode
+	if status <= 0 {
+		status = http.StatusBadGateway
+	}
+	msg := dErr.message
+	if msg == "" {
+		msg = "Upstream request failed."
+	}
+	encoded, mErr := json.Marshal(BuildErrorBody(status, msg, nil, dErr.class))
+	if mErr != nil {
+		return jsonKeepaliveFallbackErrorBody
+	}
+	return encoded
+}
 
 func readBoundedSSELine(reader *bufio.Reader, maxBytes int) ([]byte, error) {
 	var line []byte
@@ -69,6 +249,18 @@ func (g *Gateway) streamUpstreamAttempt(w http.ResponseWriter, r *http.Request, 
 		_ = attempt.resp.Body.Close()
 	})
 	defer stopWatch()
+
+	// Per-read idle timeout matching STREAM_IDLE_TIMEOUT_MS (0 disables).
+	idleTimeout := resolveStreamIdleTimeout()
+	var idleTimedOut atomic.Bool
+	var idleTimer *time.Timer
+	if idleTimeout > 0 {
+		idleTimer = time.AfterFunc(idleTimeout, func() {
+			idleTimedOut.Store(true)
+			_ = attempt.resp.Body.Close()
+		})
+		defer idleTimer.Stop()
+	}
 
 	reqID := newCorrelationID()
 	rc := http.NewResponseController(w)
@@ -187,6 +379,15 @@ streamLoop:
 			break
 		}
 		line, readErr := readBoundedSSELine(reader, defaultMaxSSELineBytes)
+		if idleTimedOut.Load() {
+			_ = WriteStreamError(w, http.StatusGatewayTimeout, "Upstream stream idle timeout")
+			_ = rc.Flush()
+			streamErr = errors.New("gateway: upstream SSE stream idle timeout")
+			break
+		}
+		if idleTimer != nil && (readErr == nil || len(line) > 0) {
+			idleTimer.Reset(idleTimeout)
+		}
 		if errors.Is(readErr, errSSELineTooLarge) {
 			_ = WriteStreamError(w, http.StatusBadGateway, "Upstream SSE line too large")
 			_ = rc.Flush()

@@ -928,3 +928,167 @@ func TestModels_APIKeyCacheIsolationAndSecurityParity(t *testing.T) {
 		t.Fatalf("expected Codex header request to delegate (fallback disabled), got 200: %s", codexRec.Body.String())
 	}
 }
+
+func TestModels_BuiltinAutoCatalogIDs(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	db, _ := openGatewayTestDB(t)
+	defer db.Close()
+
+	gw := NewGateway(GatewayDeps{
+		DB:                   db,
+		Store:                store.NewGatewayStore(db),
+		DisableFallbackProxy: true,
+		OwnsRateLimiter:      true,
+	})
+	gw.SetModelsCacheDisabled(true)
+	defer gw.Close()
+	router := NewRouter(gw)
+
+	getRows := func() map[string]map[string]any {
+		t.Helper()
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/models", nil)
+		router.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET /v1/models status = %d, body = %s", rec.Code, rec.Body.String())
+		}
+		return indexModelsByID(decodeModelsList(t, rec.Body.Bytes()).Data)
+	}
+
+	// Fresh DB advertises built-in auto/* IDs with owned_by=combo.
+	rows := getRows()
+	for _, want := range []string{"auto", "auto/coding", "auto/fast"} {
+		row, ok := rows[want]
+		if !ok {
+			t.Fatalf("expected built-in auto ID %q on fresh DB", want)
+		}
+		if row["owned_by"] != "combo" {
+			t.Fatalf("%q owned_by = %v, want combo", want, row["owned_by"])
+		}
+	}
+
+	// hideAutoCombos=true removes auto/* IDs.
+	if _, err := db.ExecContext(t.Context(), `INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('settings', 'hideAutoCombos', 'true')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := getRows()["auto"]; ok {
+		t.Fatal("expected hideAutoCombos=true to suppress auto")
+	}
+
+	// Reset hideAutoCombos, set autoRoutingEnabled=false -> suppresses auto/*.
+	if _, err := db.ExecContext(t.Context(), `DELETE FROM key_value WHERE namespace = 'settings' AND key = 'hideAutoCombos'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.ExecContext(t.Context(), `INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('settings', 'autoRoutingEnabled', 'false')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := getRows()["auto/coding"]; ok {
+		t.Fatal("expected autoRoutingEnabled=false to suppress auto/coding")
+	}
+
+	// Reset autoRoutingEnabled, set leanCatalog=true -> suppresses auto/*.
+	if _, err := db.ExecContext(t.Context(), `DELETE FROM key_value WHERE namespace = 'settings' AND key = 'autoRoutingEnabled'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.ExecContext(t.Context(), `INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('settings', 'leanCatalog', 'true')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := getRows()["auto/fast"]; ok {
+		t.Fatal("expected leanCatalog=true to suppress auto/fast")
+	}
+
+	// Reset leanCatalog, block provider "auto" -> suppresses auto/*.
+	if _, err := db.ExecContext(t.Context(), `DELETE FROM key_value WHERE namespace = 'settings' AND key = 'leanCatalog'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.ExecContext(t.Context(), `INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('settings', 'blockedProviders', '["auto"]')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := getRows()["auto"]; ok {
+		t.Fatal("expected blockedProviders=[auto] to suppress auto")
+	}
+}
+
+func TestModels_GeminiOperatorModelName21907(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	const ts = "2026-01-01T00:00:00Z"
+	const customLabel = "Operator-selected Gemini name"
+	db, _ := openGatewayTestDB(t)
+	defer db.Close()
+
+	_, err := db.ExecContext(t.Context(), `
+		INSERT INTO provider_connections (id, provider, auth_type, name, priority, is_active, api_key, created_at, updated_at)
+		VALUES ('conn-gem', 'gemini', 'apikey', 'Gemini', 1, 1, 'sk-gem', ?, ?)
+	`, ts, ts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = db.ExecContext(t.Context(), `
+		INSERT INTO key_value (namespace, key, value) VALUES
+		('settings', 'hideAutoCombos', 'true'),
+		('customModels', 'gemini', '[{"id":"gemini-3.8-flash","name":"Operator-selected Gemini name","source":"manual"},{"id":"gemini-4-argon","name":"Stale imported label","source":"imported"},{"id":"gemini-missing-fixture","name":"Must not publish","source":"manual"}]')
+	`)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	gw := NewGateway(GatewayDeps{
+		DB:                   db,
+		Store:                store.NewGatewayStore(db),
+		DisableFallbackProxy: true,
+		OwnsRateLimiter:      true,
+	})
+	gw.SetModelsCacheDisabled(true)
+	defer gw.Close()
+	router := NewRouter(gw)
+
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/models?prefix=dual", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
+	}
+	rows := indexModelsByID(decodeModelsList(t, rec.Body.Bytes()).Data)
+
+	// Manual label overlays discovered row.
+	flash, ok := rows["gemini/gemini-3.8-flash"]
+	if !ok {
+		t.Fatal("expected gemini/gemini-3.8-flash in catalog")
+	}
+	if flash["name"] != customLabel {
+		t.Fatalf("gemini/gemini-3.8-flash name = %q, want %q", flash["name"], customLabel)
+	}
+	// Imported label must NOT override discovered row.
+	argon, ok := rows["gemini/gemini-4-argon"]
+	if !ok {
+		t.Fatal("expected gemini/gemini-4-argon in catalog")
+	}
+	if argon["name"] == "Stale imported label" {
+		t.Fatal("imported customModel label must not override discovered gemini row")
+	}
+	// Missing model must NOT be published as a standalone row.
+	if _, ok := rows["gemini/gemini-missing-fixture"]; ok {
+		t.Fatal("gemini customModel for missing model must not publish a standalone row")
+	}
+
+	// Combo collision must win with owned_by=combo and NOT receive operator label.
+	insertTestCombo(t, db, "cmb-gem-collision", "gemini/gemini-3.8-flash", map[string]any{
+		"strategy": "priority",
+		"enabled":  true,
+		"models":   []any{"gemini/gemini-4-argon"},
+	})
+	rec2 := httptest.NewRecorder()
+	router.ServeHTTP(rec2, httptest.NewRequest(http.MethodGet, "/api/v1/models?prefix=dual", nil))
+	if rec2.Code != http.StatusOK {
+		t.Fatalf("status = %d, body = %s", rec2.Code, rec2.Body.String())
+	}
+	rows2 := indexModelsByID(decodeModelsList(t, rec2.Body.Bytes()).Data)
+	collision := rows2["gemini/gemini-3.8-flash"]
+	if collision["owned_by"] != "combo" {
+		t.Fatalf("collision owned_by = %v, want combo", collision["owned_by"])
+	}
+	if collision["name"] == customLabel {
+		t.Fatal("operator gemini label must not apply to colliding combo row")
+	}
+}

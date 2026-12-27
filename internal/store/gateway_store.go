@@ -1346,6 +1346,9 @@ type GatewaySettings struct {
 	CustomSystemPrompt        string
 	HidePaidModels            bool
 	ExposeCombosOnly          bool
+	HideAutoCombos            bool
+	AutoRoutingEnabled        *bool
+	LeanCatalog               bool
 	CustomModels              map[string][]GatewayCustomModel
 	ModelAliases              map[string]string
 	HiddenModels              map[string]map[string]bool
@@ -1510,6 +1513,27 @@ func (s *GatewayStore) GetGatewaySettings(ctx context.Context) (*GatewaySettings
 					gs.ExposeCombosOnly = b
 				} else if sv, ok := decoded.(string); ok {
 					gs.ExposeCombosOnly = parseRequireAPIKeyRaw(sv)
+				}
+			case "hideAutoCombos":
+				if b, ok := decoded.(bool); ok {
+					gs.HideAutoCombos = b
+				} else if sv, ok := decoded.(string); ok {
+					gs.HideAutoCombos = parseRequireAPIKeyRaw(sv)
+				}
+			case "autoRoutingEnabled":
+				switch v := decoded.(type) {
+				case bool:
+					b := v
+					gs.AutoRoutingEnabled = &b
+				case string:
+					b := parseRequireAPIKeyRaw(v)
+					gs.AutoRoutingEnabled = &b
+				}
+			case "leanCatalog":
+				if b, ok := decoded.(bool); ok {
+					gs.LeanCatalog = b
+				} else if sv, ok := decoded.(string); ok {
+					gs.LeanCatalog = parseRequireAPIKeyRaw(sv)
 				}
 			}
 

@@ -210,19 +210,17 @@ func TestAuthenticator_AuthenticateRequest(t *testing.T) {
 	_, err = db.ExecContext(t.Context(), `
 		CREATE TABLE api_keys (
 			id TEXT PRIMARY KEY,
+			name TEXT NOT NULL DEFAULT '',
+			key TEXT NOT NULL,
 			key_hash TEXT NOT NULL,
-			owner_id TEXT,
 			is_active INTEGER NOT NULL DEFAULT 1,
+			is_banned INTEGER NOT NULL DEFAULT 0,
+			revoked_at TEXT,
 			created_at TEXT NOT NULL
 		);
 		CREATE TABLE sso_identities (
-			id TEXT PRIMARY KEY,
-			provider TEXT NOT NULL,
-			subject TEXT NOT NULL,
-			email TEXT,
-			shadow_key TEXT,
-			created_at TEXT NOT NULL,
-			updated_at TEXT NOT NULL
+			oid TEXT PRIMARY KEY,
+			api_key_id TEXT NOT NULL
 		);
 	`)
 	if err != nil {
@@ -236,16 +234,17 @@ func TestAuthenticator_AuthenticateRequest(t *testing.T) {
 	ssoShadow := "sso-shadow-secret"
 
 	if _, err := db.ExecContext(t.Context(), `
-		INSERT INTO api_keys (id, key_hash, owner_id, is_active, created_at) VALUES
-		('key-active', ?, 'owner1', 1, datetime('now')),
-		('key-inactive', ?, 'owner2', 0, datetime('now'))
-	`, HashAPIKey(clientKey, secret), HashAPIKey(inactiveKey, secret)); err != nil {
+		INSERT INTO api_keys (id, name, key, key_hash, is_active, is_banned, revoked_at, created_at) VALUES
+		('key-active', 'Active', ?, ?, 1, 0, NULL, datetime('now')),
+		('key-inactive', 'Inactive', ?, ?, 0, 0, NULL, datetime('now')),
+		('key-sso', 'SSO', ?, 'hash-sso', 1, 0, NULL, datetime('now'))
+	`, clientKey, HashAPIKey(clientKey, secret), inactiveKey, HashAPIKey(inactiveKey, secret), ssoShadow); err != nil {
 		t.Fatalf("Failed to insert api_keys: %v", err)
 	}
 	if _, err := db.ExecContext(t.Context(), `
-		INSERT INTO sso_identities (id, provider, subject, email, shadow_key, created_at, updated_at)
-		VALUES ('sso-user-1', 'oidc', 'sub-1', 'u@example.com', ?, datetime('now'), datetime('now'))
-	`, ssoShadow); err != nil {
+		INSERT INTO sso_identities (oid, api_key_id)
+		VALUES ('sso-user-1', 'key-sso')
+	`); err != nil {
 		t.Fatalf("Failed to insert sso_identities: %v", err)
 	}
 
@@ -384,19 +383,17 @@ func TestAuthenticator_AuthenticateMutationRequest(t *testing.T) {
 	_, err = db.ExecContext(t.Context(), `
 		CREATE TABLE api_keys (
 			id TEXT PRIMARY KEY,
+			name TEXT NOT NULL DEFAULT '',
+			key TEXT NOT NULL,
 			key_hash TEXT NOT NULL,
-			owner_id TEXT,
 			is_active INTEGER NOT NULL DEFAULT 1,
+			is_banned INTEGER NOT NULL DEFAULT 0,
+			revoked_at TEXT,
 			created_at TEXT NOT NULL
 		);
 		CREATE TABLE sso_identities (
-			id TEXT PRIMARY KEY,
-			provider TEXT NOT NULL,
-			subject TEXT NOT NULL,
-			email TEXT,
-			shadow_key TEXT,
-			created_at TEXT NOT NULL,
-			updated_at TEXT NOT NULL
+			oid TEXT PRIMARY KEY,
+			api_key_id TEXT NOT NULL
 		);
 	`)
 	if err != nil {
@@ -406,9 +403,9 @@ func TestAuthenticator_AuthenticateMutationRequest(t *testing.T) {
 	secret := "test-secret"
 	key := "sk-valid-key"
 	if _, err := db.ExecContext(t.Context(), `
-		INSERT INTO api_keys (id, key_hash, owner_id, is_active, created_at)
-		VALUES ('key1', ?, 'owner1', 1, datetime('now'))
-	`, HashAPIKey(key, secret)); err != nil {
+		INSERT INTO api_keys (id, name, key, key_hash, is_active, is_banned, revoked_at, created_at)
+		VALUES ('key1', 'Key 1', ?, ?, 1, 0, NULL, datetime('now'))
+	`, key, HashAPIKey(key, secret)); err != nil {
 		t.Fatalf("Failed to insert key: %v", err)
 	}
 
@@ -728,9 +725,12 @@ func TestAuthMiddleware(t *testing.T) {
 	_, err = db.ExecContext(t.Context(), `
 		CREATE TABLE api_keys (
 			id TEXT PRIMARY KEY,
+			name TEXT NOT NULL DEFAULT '',
+			key TEXT NOT NULL,
 			key_hash TEXT NOT NULL,
-			owner_id TEXT,
 			is_active INTEGER NOT NULL DEFAULT 1,
+			is_banned INTEGER NOT NULL DEFAULT 0,
+			revoked_at TEXT,
 			created_at TEXT NOT NULL
 		)
 	`)
@@ -744,9 +744,9 @@ func TestAuthMiddleware(t *testing.T) {
 
 	// Insert test key
 	_, err = db.ExecContext(t.Context(), `
-		INSERT INTO api_keys (id, key_hash, owner_id, is_active, created_at)
-		VALUES (?, ?, ?, 1, datetime('now'))
-	`, "key1", keyHash, "owner1")
+		INSERT INTO api_keys (id, name, key, key_hash, is_active, is_banned, revoked_at, created_at)
+		VALUES (?, 'Key 1', ?, ?, 1, 0, NULL, datetime('now'))
+	`, "key1", key, keyHash)
 	if err != nil {
 		t.Fatalf("Failed to insert test key: %v", err)
 	}
@@ -977,17 +977,24 @@ func TestAuthenticator_SSO(t *testing.T) {
 	defer func() { _ = db.Close() }()
 
 	if _, err := db.ExecContext(t.Context(), `
-		CREATE TABLE sso_identities (
+		CREATE TABLE api_keys (
 			id TEXT PRIMARY KEY,
-			provider TEXT NOT NULL,
-			subject TEXT NOT NULL,
-			email TEXT,
-			shadow_key TEXT,
-			created_at TEXT NOT NULL,
-			updated_at TEXT NOT NULL
+			name TEXT NOT NULL DEFAULT '',
+			key TEXT NOT NULL,
+			key_hash TEXT NOT NULL,
+			is_active INTEGER NOT NULL DEFAULT 1,
+			is_banned INTEGER NOT NULL DEFAULT 0,
+			revoked_at TEXT,
+			created_at TEXT NOT NULL
 		);
-		INSERT INTO sso_identities (id, provider, subject, email, shadow_key, created_at, updated_at)
-		VALUES ('sso-user-1', 'oidc', 'sub-1', 'u@example.com', 'sso-shadow-secret', datetime('now'), datetime('now'));
+		CREATE TABLE sso_identities (
+			oid TEXT PRIMARY KEY,
+			api_key_id TEXT NOT NULL
+		);
+		INSERT INTO api_keys (id, name, key, key_hash, is_active, is_banned, revoked_at, created_at)
+		VALUES ('key-sso-1', 'SSO 1', 'sso-shadow-secret', 'hash-sso-1', 1, 0, NULL, datetime('now'));
+		INSERT INTO sso_identities (oid, api_key_id)
+		VALUES ('sso-user-1', 'key-sso-1');
 	`); err != nil {
 		t.Fatalf("Failed to seed sso_identities: %v", err)
 	}

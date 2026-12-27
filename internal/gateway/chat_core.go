@@ -321,26 +321,16 @@ func (g *Gateway) handleChatEndpoint(w http.ResponseWriter, r *http.Request, cli
 		return
 	}
 
-	payload, err := gw.dispatchNonStreamBuffered(r, reqCtx)
-	if err != nil {
-		if errors.Is(err, errDelegateFallback) {
-			gw.fallbackProxy.ProxyRequest(w, r, subpath, rawBody, correlationID)
-			return
-		}
-		gw.writeDispatchError(w, reqCtx, err)
-		return
-	}
-
-	for k, vals := range payload.headers {
-		for _, v := range vals {
-			w.Header().Add(k, v)
-		}
-	}
-	w.Header().Set(HeaderCorrelationID, correlationID)
-	gw.bifrost.ApplyFallbackHeaders(w.Header(), fbHeader, fbReason)
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(payload.statusCode)
-	_, _ = w.Write(payload.body)
+	gw.writeWithEarlyJSONKeepalive(
+		w,
+		r,
+		reqCtx,
+		resolveJSONKeepaliveThreshold(),
+		defaultJSONKeepaliveInterval,
+		func(ctx context.Context) (*nonStreamDispatchPayload, error) {
+			return gw.dispatchNonStreamBuffered(r.WithContext(ctx), reqCtx)
+		},
+	)
 }
 
 // normalizeChatPromptField converts the documented top-level `prompt` field

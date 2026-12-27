@@ -124,8 +124,19 @@ func (a *GatewayAuth) Authenticate(r *http.Request, settings *store.GatewaySetti
 		}
 
 		// Candidate(s) presented, none matched DB.
-		// Honor REQUIRE_API_KEY=false (#2257): degrade stale/invalid key to anonymous.
+		// When SSO/OIDC inference is enabled, do not degrade a JWT-shaped bearer
+		// to anonymous under REQUIRE_API_KEY=false: delegate to TS so Entra/OIDC
+		// verification remains authoritative and final.
 		if !requireKey {
+			if shouldDelegateJWTToSSO(settings, candidates[0]) {
+				return &AuthContext{
+					Authenticated:    true,
+					DelegateFallback: true,
+					AuthKind:         "sso_candidate",
+					PeerLocality:     peerLocality,
+				}, nil
+			}
+			// Honor REQUIRE_API_KEY=false (#2257): degrade stale/invalid key to anonymous.
 			return &AuthContext{
 				Authenticated: true,
 				Anonymous:     true,
@@ -170,6 +181,31 @@ func (a *GatewayAuth) Authenticate(r *http.Request, settings *store.GatewaySetti
 	}
 
 	return nil, buildAuthRejection(r, http.StatusUnauthorized, "authentication_error", "Authentication required")
+}
+
+func looksLikeJWTBearer(token string) bool {
+	parts := strings.Split(token, ".")
+	if len(parts) != 3 {
+		return false
+	}
+	return parts[0] != "" && parts[1] != "" && parts[2] != ""
+}
+
+func isSsoInferenceEnabled(settings *store.GatewaySettings) bool {
+	if settings == nil || settings.RawSettings == nil {
+		return false
+	}
+	if oidc, _ := settings.RawSettings["oidcInferenceEnabled"].(bool); oidc {
+		return true
+	}
+	entraOn, _ := settings.RawSettings["entraSsoEnabled"].(bool)
+	tenant, _ := settings.RawSettings["entraTenantId"].(string)
+	audience, _ := settings.RawSettings["entraApiAudience"].(string)
+	return entraOn && strings.TrimSpace(tenant) != "" && strings.TrimSpace(audience) != ""
+}
+
+func shouldDelegateJWTToSSO(settings *store.GatewaySettings, candidate string) bool {
+	return looksLikeJWTBearer(candidate) && isSsoInferenceEnabled(settings)
 }
 
 // syntheticEnvAPIKeyID matches SYNTHETIC_ENV_API_KEY_ID in

@@ -1,6 +1,20 @@
 import { execFile, execFileSync } from "node:child_process";
+import fs from "node:fs";
 import os from "node:os";
 import { promisify } from "node:util";
+
+let cachedClkTck: number | null = null;
+function getLinuxClkTck(): number {
+  if (cachedClkTck !== null) return cachedClkTck;
+  try {
+    const out = execFileSync("getconf", ["CLK_TCK"], { encoding: "utf8", timeout: 1000 }).trim();
+    const parsed = Number(out);
+    cachedClkTck = Number.isFinite(parsed) && parsed > 0 ? parsed : 100;
+  } catch {
+    cachedClkTck = 100;
+  }
+  return cachedClkTck;
+}
 
 const execFileAsync = promisify(execFile);
 const MIB = 1024 * 1024;
@@ -269,6 +283,44 @@ export async function sampleExternalProcess(
       };
     } catch {
       return null;
+    }
+  }
+
+  if (process.platform === "linux") {
+    try {
+      const statRaw = fs.readFileSync(`/proc/${pid}/stat`, "utf8");
+      const closeParen = statRaw.lastIndexOf(")");
+      if (closeParen !== -1) {
+        const fields = statRaw
+          .slice(closeParen + 2)
+          .trim()
+          .split(/\s+/);
+        // After ") ", field index 11 is utime (14th overall), 12 is stime (15th overall).
+        const utimeTicks = Number(fields[11]);
+        const stimeTicks = Number(fields[12]);
+        const clkTck = getLinuxClkTck();
+        if (Number.isFinite(utimeTicks) && Number.isFinite(stimeTicks)) {
+          const userMs = (utimeTicks / clkTck) * 1000;
+          const systemMs = (stimeTicks / clkTck) * 1000;
+          let rssKB = 0;
+          try {
+            const statusRaw = fs.readFileSync(`/proc/${pid}/status`, "utf8");
+            const rssMatch = /^VmRSS:\s*(\d+)\s*kB$/m.exec(statusRaw);
+            if (rssMatch) rssKB = Number(rssMatch[1]);
+          } catch {
+            // Leave rssKB as 0 if status file is unreadable.
+          }
+          return {
+            userMs: round3(userMs),
+            systemMs: round3(systemMs),
+            totalMs: round3(userMs + systemMs),
+            rssMB: round2(rssKB / 1024),
+            source: "procfs",
+          };
+        }
+      }
+    } catch {
+      // Fall through to ps fallback if /proc/<pid>/stat is unavailable.
     }
   }
 

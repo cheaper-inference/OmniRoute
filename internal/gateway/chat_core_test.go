@@ -2401,3 +2401,181 @@ func TestNormalizeChatPromptField_KEA10842(t *testing.T) {
 		}
 	})
 }
+
+func TestAuth_SSOBearerNotDegradedWhenSSOEnabled(t *testing.T) {
+	t.Setenv("REQUIRE_API_KEY", "false")
+	auth := NewGatewayAuth(nil, nil)
+
+	jwt := "eyJhbGciOiJSUzI1NiIsImtpZCI6InRlc3QifQ.eyJzdWIiOiJ1c2VyLTEifQ.c2ln"
+
+	t.Run("oidc enabled delegates JWT instead of degrading to anonymous", func(t *testing.T) {
+		settings := &store.GatewaySettings{
+			RawSettings: map[string]any{"oidcInferenceEnabled": true},
+		}
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", nil)
+		req.Header.Set("Authorization", "Bearer "+jwt)
+		ctx, rej := auth.Authenticate(req, settings)
+		if rej != nil {
+			t.Fatalf("unexpected rejection: %+v", rej)
+		}
+		if !ctx.DelegateFallback || ctx.Anonymous {
+			t.Fatalf("expected DelegateFallback=true, Anonymous=false; got %+v", ctx)
+		}
+	})
+
+	t.Run("entra enabled with tenant and audience delegates JWT", func(t *testing.T) {
+		settings := &store.GatewaySettings{
+			RawSettings: map[string]any{
+				"entraSsoEnabled":  true,
+				"entraTenantId":    "tenant-123",
+				"entraApiAudience": "api://omniroute",
+			},
+		}
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", nil)
+		req.Header.Set("Authorization", "Bearer "+jwt)
+		ctx, rej := auth.Authenticate(req, settings)
+		if rej != nil {
+			t.Fatalf("unexpected rejection: %+v", rej)
+		}
+		if !ctx.DelegateFallback || ctx.Anonymous {
+			t.Fatalf("expected DelegateFallback=true, Anonymous=false; got %+v", ctx)
+		}
+	})
+
+	t.Run("sso disabled keeps anonymous fallback under REQUIRE_API_KEY=false", func(t *testing.T) {
+		settings := &store.GatewaySettings{RawSettings: map[string]any{}}
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", nil)
+		req.Header.Set("Authorization", "Bearer "+jwt)
+		ctx, rej := auth.Authenticate(req, settings)
+		if rej != nil {
+			t.Fatalf("unexpected rejection: %+v", rej)
+		}
+		if ctx.DelegateFallback || !ctx.Anonymous {
+			t.Fatalf("expected DelegateFallback=false, Anonymous=true; got %+v", ctx)
+		}
+	})
+}
+
+func TestEarlyJSONKeepalive_SlowAndFast(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	gw := NewGateway(GatewayDeps{
+		DisableFallbackProxy: true,
+		OwnsRateLimiter:      true,
+	})
+	defer gw.Close()
+
+	t.Run("fast path preserves status and adds no padding", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", nil)
+		rec := httptest.NewRecorder()
+		reqCtx := &chatRequestContext{correlationID: "fast-1", endpointSub: "chat/completions"}
+		gw.writeWithEarlyJSONKeepalive(rec, req, reqCtx, 200*time.Millisecond, 20*time.Millisecond, func(ctx context.Context) (*nonStreamDispatchPayload, error) {
+			return &nonStreamDispatchPayload{
+				statusCode: http.StatusCreated,
+				headers:    http.Header{"X-Test": {"ok"}},
+				body:       []byte(`{"id":"ok"}`),
+			}, nil
+		})
+		if rec.Code != http.StatusCreated {
+			t.Fatalf("status = %d, want 201", rec.Code)
+		}
+		if rec.Body.String() != `{"id":"ok"}` {
+			t.Fatalf("body = %q, want exact unpadded JSON", rec.Body.String())
+		}
+	})
+
+	t.Run("slow path emits leading spaces then valid JSON", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", nil)
+		rec := httptest.NewRecorder()
+		reqCtx := &chatRequestContext{correlationID: "slow-1", endpointSub: "chat/completions"}
+		gw.writeWithEarlyJSONKeepalive(rec, req, reqCtx, 30*time.Millisecond, 15*time.Millisecond, func(ctx context.Context) (*nonStreamDispatchPayload, error) {
+			time.Sleep(85 * time.Millisecond)
+			return &nonStreamDispatchPayload{
+				statusCode: http.StatusOK,
+				headers:    http.Header{},
+				body:       []byte(`{"id":"slow-ok"}`),
+			}, nil
+		})
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200", rec.Code)
+		}
+		if !strings.HasPrefix(rec.Body.String(), " ") {
+			t.Fatalf("expected leading keepalive space byte, got %q", rec.Body.String())
+		}
+		var parsed map[string]any
+		if err := json.Unmarshal(rec.Body.Bytes(), &parsed); err != nil {
+			t.Fatalf("response with keepalive spaces is not valid JSON: %v (%q)", err, rec.Body.String())
+		}
+		if parsed["id"] != "slow-ok" {
+			t.Fatalf("parsed id = %v, want slow-ok", parsed["id"])
+		}
+	})
+
+	t.Run("slow path error emits valid JSON error envelope", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", nil)
+		rec := httptest.NewRecorder()
+		reqCtx := &chatRequestContext{correlationID: "slow-err", endpointSub: "chat/completions"}
+		gw.writeWithEarlyJSONKeepalive(rec, req, reqCtx, 25*time.Millisecond, 15*time.Millisecond, func(ctx context.Context) (*nonStreamDispatchPayload, error) {
+			time.Sleep(60 * time.Millisecond)
+			return nil, &httpDispatchError{statusCode: http.StatusBadGateway, message: "boom"}
+		})
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, want committed 200", rec.Code)
+		}
+		var parsed map[string]any
+		if err := json.Unmarshal(rec.Body.Bytes(), &parsed); err != nil {
+			t.Fatalf("error body not valid JSON: %v (%q)", err, rec.Body.String())
+		}
+		if parsed["error"] == nil {
+			t.Fatalf("expected error field in JSON envelope, got %v", parsed)
+		}
+	})
+}
+
+func TestStreamUpstreamAttempt_IdleTimeout(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	t.Setenv("STREAM_IDLE_TIMEOUT_MS", "50")
+
+	done := make(chan struct{})
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.WriteHeader(http.StatusOK)
+		_, _ = io.WriteString(w, "data: {\"id\":\"1\",\"choices\":[{\"delta\":{\"content\":\"hi\"}}]}\n\n")
+		if fl, ok := w.(http.Flusher); ok {
+			fl.Flush()
+		}
+		select {
+		case <-done:
+		case <-r.Context().Done():
+		}
+	}))
+	defer upstream.Close()
+	defer close(done)
+
+	db, _ := openGatewayTestDB(t)
+	defer db.Close()
+	insertNodeWithBaseURL(t, db, "node-idle", "openai-compatible", "nid", "chat", upstream.URL+"/v1", "conn-idle", "sk-idle", 1)
+
+	gw := NewGateway(GatewayDeps{
+		DB:                   db,
+		Store:                store.NewGatewayStore(db),
+		DisableFallbackProxy: true,
+		OwnsRateLimiter:      true,
+	})
+	defer gw.Close()
+	router := NewRouter(gw)
+
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", strings.NewReader(`{"model":"nid/gpt-4o","stream":true,"messages":[{"role":"user","content":"hi"}]}`))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200 (headers committed before idle timeout)", rec.Code)
+	}
+	body := rec.Body.String()
+	if !strings.Contains(body, "Upstream stream idle timeout") {
+		t.Fatalf("expected idle timeout error frame in SSE body, got %q", body)
+	}
+}

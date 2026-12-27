@@ -13,6 +13,7 @@
  *   - internal/config/embed/provider-catalog.json     (from shared/constants/providers.ts)
  *   - internal/config/embed/pricing.json              (from shared/constants/pricing.ts)
  *   - internal/config/embed/zero-config-providers.json (copied from migration/zero-config-providers.json)
+ *   - internal/config/embed/auto-catalog-ids.json     (from app/api/v1/models/autoCatalogIds.ts)
  */
 
 import { existsSync, writeFileSync, mkdirSync, readFileSync } from "fs";
@@ -68,6 +69,8 @@ const { OAUTH_PROVIDERS, NOAUTH_PROVIDERS, APIKEY_PROVIDERS, FREE_APIKEY_PROVIDE
   await import("@/shared/constants/providers.ts");
 
 const { DEFAULT_PRICING } = await import("@/shared/constants/pricing.ts");
+
+const { getAdvertisedAutoIds } = await import("@/app/api/v1/models/autoCatalogIds.ts");
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Export provider-profiles.json
@@ -128,5 +131,11 @@ writeEmbed("pricing.json", DEFAULT_PRICING);
 // Export zero-config-providers.json
 // ─────────────────────────────────────────────────────────────────────────────
 writeEmbed("zero-config-providers.json", zeroConfigData);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Export auto-catalog-ids.json
+// ─────────────────────────────────────────────────────────────────────────────
+const autoCatalogIds = Array.from(new Set(getAdvertisedAutoIds())).sort();
+writeEmbed("auto-catalog-ids.json", autoCatalogIds);
 
 console.log("[export-go-catalog] All exports complete.");

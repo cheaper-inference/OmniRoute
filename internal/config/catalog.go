@@ -62,6 +62,7 @@ type Catalog struct {
 	ProviderCatalog  json.RawMessage    `json:"providerCatalog"`  // Raw: OAuth/noauth/apikey catalogs
 	Pricing          json.RawMessage    `json:"pricing"`          // Raw: DEFAULT_PRICING
 	ZeroConfig       json.RawMessage    `json:"zeroConfig"`       // Raw: zero-config-providers.json
+	AutoCatalogIDs   []string           `json:"autoCatalogIds"`   // Built-in auto/* catalog IDs
 }
 
 // ProviderProfileMap is the top-level PROVIDER_PROFILES map keyed by auth type.
@@ -92,6 +93,9 @@ var pricingJSON []byte
 
 //go:embed embed/zero-config-providers.json
 var zeroConfigJSON []byte
+
+//go:embed embed/auto-catalog-ids.json
+var autoCatalogIDsJSON []byte
 
 func envOverrideInt(name string, fallback int) int {
 	raw := strings.TrimSpace(os.Getenv(name))
@@ -136,6 +140,9 @@ func GetCatalog() *Catalog {
 		applyProviderProfileEnvOverrides(catalog.ProviderProfiles)
 		if err := json.Unmarshal(httpStatusJSON, &catalog.HTTPStatus); err != nil {
 			panic("config: failed to parse http-status.json: " + err.Error())
+		}
+		if err := json.Unmarshal(autoCatalogIDsJSON, &catalog.AutoCatalogIDs); err != nil {
+			panic("config: failed to parse auto-catalog-ids.json: " + err.Error())
 		}
 		catalog.ProviderModels = providerModelsJSON
 		catalog.ProviderRegistry = providerRegistryJSON

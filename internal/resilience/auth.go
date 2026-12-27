@@ -458,11 +458,11 @@ func StoreAPIKey(db *store.DB, key, ownerID string, secret string) (string, erro
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	// Insert into database
+	// Insert into database (api_keys has no owner_id column in the real schema).
 	_, err := db.ExecContext(ctx, `
-		INSERT INTO api_keys (id, key_hash, owner_id, is_active, created_at)
-		VALUES (?, ?, ?, 1, datetime('now'))
-	`, keyID, keyHash, ownerID)
+		INSERT INTO api_keys (id, name, key, key_hash, is_active, created_at)
+		VALUES (?, ?, ?, ?, 1, datetime('now'))
+	`, keyID, keyID, key, keyHash)
 
 	if err != nil {
 		return "", fmt.Errorf("failed to store API key: %w", err)
@@ -518,13 +518,12 @@ func NewMockDB() *MockDB {
 	return &MockDB{keys: make(map[string]*store.APIKey)}
 }
 
-func (m *MockDB) AddKey(keyHash, keyID, ownerID string, isActive bool) {
+func (m *MockDB) AddKey(keyHash, keyID, _ string, isActive bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.keys[keyHash] = &store.APIKey{
 		ID:        keyID,
 		KeyHash:   keyHash,
-		OwnerID:   sql.NullString{String: ownerID, Valid: ownerID != ""},
 		IsActive:  isActive,
 		CreatedAt: time.Now().Format(time.RFC3339),
 	}

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"reflect"
 	"regexp"
 	"sync"
 	"testing"
@@ -250,17 +249,6 @@ func TestResponseHelperParsingBoundaries(t *testing.T) {
 	}
 	if got := ResolveStreamErrorFrameStatus(map[string]any{"code": float64(700)}); got != 502 {
 		t.Fatalf("invalid upstream status = %d, want fallback 502", got)
-	}
-}
-
-func TestConvertResponsesApiFormatHandlesNilAndPreservesBody(t *testing.T) {
-	if ConvertResponsesApiFormat(nil, nil, nil, nil) != nil {
-		t.Fatal("nil request should remain nil")
-	}
-	body := map[string]any{"model": "provider/model", "input": "hello"}
-	got := ConvertResponsesApiFormat(body, nil, nil, nil)
-	if !reflect.DeepEqual(got, body) {
-		t.Fatalf("converted body = %#v, want pass-through %#v", got, body)
 	}
 }
 

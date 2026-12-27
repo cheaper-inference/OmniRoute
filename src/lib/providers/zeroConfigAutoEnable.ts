@@ -24,16 +24,19 @@
  *  - bilibili-index-translate: 1100 (requiresProviderPrefix: true)
  */
 
-import { getDbInstance, isBuildPhase, isCloud } from "@/lib/db/core";
+import { isBuildPhase, isCloud } from "@/lib/db/core";
 import { getCachedSettings } from "@/lib/db/readCache";
+import {
+  getZeroConfigOptedOut,
+  getZeroConfigSeededProviderIds,
+  hasProviderConnection,
+  setZeroConfigOptedOut,
+  setZeroConfigSeededProviderIds,
+} from "@/lib/db/zeroConfigState";
 import {
   isProviderBlockedByIdOrAlias,
   normalizeBlockedProviderSet,
 } from "@/shared/utils/noAuthProviders";
-
-const NAMESPACE = "zero_config_auto_enable";
-const KEY_OPTED_OUT = "optedOut";
-const KEY_SEEDED = "seeded";
 
 const ZERO_CONFIG_PROVIDERS = [
   {
@@ -66,30 +69,6 @@ const ZERO_CONFIG_PROVIDERS = [
   },
 ] as const;
 
-interface StatementLike<TRow = unknown> {
-  all: (...params: unknown[]) => TRow[];
-  get: (...params: unknown[]) => TRow | undefined;
-  run: (...params: unknown[]) => { changes?: number };
-}
-
-interface DbLike {
-  prepare: <TRow = unknown>(sql: string) => StatementLike<TRow>;
-  transaction: <T>(fn: () => T) => () => T;
-}
-
-interface KeyValueRow {
-  key: string;
-  value: string;
-}
-
-function parseJsonValue(raw: string): unknown {
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return null;
-  }
-}
-
 export function isDisabled(env: NodeJS.ProcessEnv = process.env): boolean {
   if (env.NODE_ENV === "test") return true;
   if (env.OMNIROUTE_AUTO_ENABLE_ZERO_CONFIG === "false") return true;
@@ -100,66 +79,26 @@ export function isDisabled(env: NodeJS.ProcessEnv = process.env): boolean {
 export function isOptedOut(): boolean {
   if (isBuildPhase || isCloud) return true;
   if (isDisabled()) return true;
-  try {
-    const db = getDbInstance() as unknown as DbLike;
-    const row = db
-      .prepare(`SELECT value FROM key_value WHERE namespace = ? AND key = ?`)
-      .get(NAMESPACE, KEY_OPTED_OUT) as KeyValueRow | undefined;
-    if (!row) return false;
-    return row.value === "true";
-  } catch {
-    return false;
-  }
+  return getZeroConfigOptedOut();
 }
 
 /** Persist the opt-out flag. */
 export function setOptedOut(optedOut: boolean): void {
   if (isBuildPhase || isCloud) return;
   if (isDisabled()) return;
-  try {
-    const db = getDbInstance() as unknown as DbLike;
-    db.prepare(`INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)`).run(
-      NAMESPACE,
-      KEY_OPTED_OUT,
-      optedOut ? "true" : "false"
-    );
-  } catch {
-    // Non-fatal: opt-out persistence is best-effort.
-  }
+  setZeroConfigOptedOut(optedOut);
 }
 
 /** Read the set of already-seeded provider IDs. */
 function getSeededProviderIds(): Set<string> {
   if (isBuildPhase || isCloud) return new Set();
-  try {
-    const db = getDbInstance() as unknown as DbLike;
-    const row = db
-      .prepare(`SELECT value FROM key_value WHERE namespace = ? AND key = ?`)
-      .get(NAMESPACE, KEY_SEEDED) as KeyValueRow | undefined;
-    if (!row) return new Set();
-    const parsed = parseJsonValue(row.value);
-    if (Array.isArray(parsed)) {
-      return new Set(parsed.filter((id): id is string => typeof id === "string"));
-    }
-    return new Set();
-  } catch {
-    return new Set();
-  }
+  return getZeroConfigSeededProviderIds();
 }
 
 /** Persist the set of seeded provider IDs. */
 function setSeededProviderIds(ids: Set<string>): void {
   if (isBuildPhase || isCloud) return;
-  try {
-    const db = getDbInstance() as unknown as DbLike;
-    db.prepare(`INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)`).run(
-      NAMESPACE,
-      KEY_SEEDED,
-      JSON.stringify([...ids])
-    );
-  } catch {
-    // Non-fatal.
-  }
+  setZeroConfigSeededProviderIds(ids);
 }
 
 /** Read blockedProviders + noAuthFallbackDisabledProviders from settings. */
@@ -180,14 +119,6 @@ async function getBlockedProviderLists(): Promise<{
   }
 }
 
-/** Check whether a provider connection already exists in the DB. */
-function connectionExists(db: DbLike, providerId: string): boolean {
-  const row = db
-    .prepare("SELECT id FROM provider_connections WHERE provider = ? LIMIT 1")
-    .get(providerId);
-  return row !== undefined;
-}
-
 /** Seed all zero-config providers that are not blocked and not already seeded. */
 export async function seedZeroConfigProviders(): Promise<{
   seeded: string[];
@@ -203,8 +134,6 @@ export async function seedZeroConfigProviders(): Promise<{
   const seeded: string[] = [];
   const skipped: string[] = [];
   const reason: Record<string, string> = {};
-
-  const db = getDbInstance() as unknown as DbLike;
 
   for (const provider of ZERO_CONFIG_PROVIDERS) {
     if (isOptedOut()) break;
@@ -228,7 +157,7 @@ export async function seedZeroConfigProviders(): Promise<{
 
     // Skip if a connection already exists for this provider (user may have
     // created it manually).
-    if (connectionExists(db, provider.id)) {
+    if (hasProviderConnection(provider.id)) {
       skipped.push(provider.id);
       reason[provider.id] = "connection_exists";
       continue;

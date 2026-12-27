@@ -7,18 +7,21 @@ import (
 	"os"
 	"sync"
 	"time"
+
+	"github.com/google/uuid"
 )
 
-// UsageRow is a single row to be written to the usage/call_log table.
+// UsageRow is a single row to be written to the call_logs table matching the
+// tracked sqlite_schema_snapshot.sql schema.
 type UsageRow struct {
+	ID           string
 	Timestamp    string
 	Provider     string
 	Model        string
 	TokensIn     int
 	TokensOut    int
-	CostMicro    int
-	StatusCode   int
-	LatencyMs    int
+	Status       int
+	Duration     int
 	ConnectionID string
 }
 
@@ -87,16 +90,20 @@ func (w *UsageWriter) run() {
 			}
 		}()
 		stmt, err := tx.Prepare(`
-			INSERT INTO call_logs (timestamp, provider, model, tokens_in, tokens_out, cost_micro, status_code, latency_ms, connection_id)
+			INSERT INTO call_logs (id, timestamp, provider, model, tokens_in, tokens_out, status, duration, connection_id)
 			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 		`)
 		if err != nil {
 			return fmt.Errorf("usage_writer: prepare: %w", err)
 		}
 		for _, row := range batch {
+			id := row.ID
+			if id == "" {
+				id = uuid.NewString()
+			}
 			if _, err := stmt.Exec(
-				row.Timestamp, row.Provider, row.Model, row.TokensIn,
-				row.TokensOut, row.CostMicro, row.StatusCode, row.LatencyMs, row.ConnectionID,
+				id, row.Timestamp, row.Provider, row.Model, row.TokensIn,
+				row.TokensOut, row.Status, row.Duration, row.ConnectionID,
 			); err != nil {
 				return errors.Join(fmt.Errorf("usage_writer: exec: %w", err), stmt.Close())
 			}

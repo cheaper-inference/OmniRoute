@@ -146,7 +146,9 @@ async function spawnMockUpstreamProcess(
 
   const info = await new Promise<{ port: number; baseUrl: string }>((resolve, reject) => {
     const timer = setTimeout(() => {
-      reject(new Error(`Timed out waiting for mockUpstream readiness: ${stderrBuf}`));
+      void stopChildProcess(child).finally(() => {
+        reject(new Error(`Timed out waiting for mockUpstream readiness: ${stderrBuf}`));
+      });
     }, 20_000);
 
     child.once("exit", (code) => {
@@ -466,13 +468,53 @@ async function runSingleSseRequest(
       };
     }
 
+    const isAnthropicStream = url.includes("/api/v1/messages");
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
     let buffer = "";
+    let currentEvent = "";
     let firstChunkMs: number | undefined;
     let prevChunkMs: number | undefined;
     const interChunkMs: number[] = [];
     let dataEvents = 0;
+    let sawErrorEvent = false;
+    let errorDetail: string | undefined;
+    let sawDoneMarker = false;
+    let sawMessageStop = false;
+
+    const hasContentDelta = (parsed: Record<string, unknown>): boolean => {
+      const type = typeof parsed.type === "string" ? parsed.type : "";
+      if (type === "content_block_delta") {
+        const delta = parsed.delta as Record<string, unknown> | undefined;
+        if (!delta || typeof delta !== "object") return false;
+        if (typeof delta.text === "string" && delta.text.length > 0) return true;
+        if (typeof delta.thinking === "string" && delta.thinking.length > 0) return true;
+        if (typeof delta.partial_json === "string" && delta.partial_json.length > 0) return true;
+        return false;
+      }
+      if (
+        type === "message_start" ||
+        type === "content_block_start" ||
+        type === "content_block_stop" ||
+        type === "ping" ||
+        type === "message_delta" ||
+        type === "message_stop"
+      ) {
+        return false;
+      }
+      if (Array.isArray(parsed.choices)) {
+        for (const choice of parsed.choices) {
+          const delta = (choice as Record<string, unknown> | undefined)?.delta as
+            Record<string, unknown> | undefined;
+          if (!delta || typeof delta !== "object") continue;
+          if (typeof delta.content === "string" && delta.content.length > 0) return true;
+          if (typeof delta.reasoning_content === "string" && delta.reasoning_content.length > 0)
+            return true;
+          if (Array.isArray(delta.tool_calls) && delta.tool_calls.length > 0) return true;
+        }
+      }
+      return false;
+    };
 
     for (;;) {
       const { value, done } = await reader.read();
@@ -480,19 +522,57 @@ async function runSingleSseRequest(
       buffer += decoder.decode(value, { stream: true });
       let idx = buffer.indexOf("\n");
       while (idx !== -1) {
-        const line = buffer.slice(0, idx).trim();
+        const line = buffer.slice(0, idx).replace(/\r$/, "");
         buffer = buffer.slice(idx + 1);
-        if (line.startsWith("data:")) {
+        if (line.trim() === "") {
+          currentEvent = "";
+        } else if (line.startsWith("event:")) {
+          currentEvent = line.slice(6).trim();
+          if (currentEvent === "error") {
+            sawErrorEvent = true;
+            errorDetail = errorDetail ?? "SSE stream emitted event: error";
+          } else if (currentEvent === "message_stop") {
+            sawMessageStop = true;
+          }
+        } else if (line.startsWith("data:")) {
           const payload = line.slice(5).trim();
-          if (payload && payload !== "[DONE]") {
-            const now = performance.now();
-            dataEvents += 1;
-            if (firstChunkMs === undefined) {
-              firstChunkMs = now - t0;
-            } else if (prevChunkMs !== undefined) {
-              interChunkMs.push(now - prevChunkMs);
+          if (!payload) {
+            idx = buffer.indexOf("\n");
+            continue;
+          }
+          if (payload === "[DONE]") {
+            sawDoneMarker = true;
+            idx = buffer.indexOf("\n");
+            continue;
+          }
+          let parsed: Record<string, unknown> | null = null;
+          try {
+            const raw = JSON.parse(payload) as unknown;
+            if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+              parsed = raw as Record<string, unknown>;
             }
-            prevChunkMs = now;
+          } catch {
+            // Leave non-JSON data payload ignored for delta timing.
+          }
+          if (parsed) {
+            if ("error" in parsed && parsed.error != null) {
+              sawErrorEvent = true;
+              errorDetail = errorDetail ?? `SSE error payload: ${payload.slice(0, 200)}`;
+            } else if (parsed.type === "message_stop") {
+              sawMessageStop = true;
+            } else if (parsed.type === "error") {
+              sawErrorEvent = true;
+              errorDetail = errorDetail ?? `SSE error event: ${payload.slice(0, 200)}`;
+            } else if (hasContentDelta(parsed)) {
+              const now = performance.now();
+              dataEvents += 1;
+              if (firstChunkMs === undefined) {
+                firstChunkMs = now - t0;
+              } else if (prevChunkMs !== undefined) {
+                interChunkMs.push(now - prevChunkMs);
+              }
+              prevChunkMs = now;
+            }
           }
         }
         idx = buffer.indexOf("\n");
@@ -500,13 +580,24 @@ async function runSingleSseRequest(
     }
 
     const latencyMs = performance.now() - t0;
-    const ok = dataEvents > 0;
+    const completed = isAnthropicStream ? sawMessageStop : sawDoneMarker;
+    const ok = !sawErrorEvent && completed && dataEvents > 0;
     return {
       ok,
       latencyMs,
       ttftMs: firstChunkMs,
       interChunkMs,
-      ...(ok ? {} : { errorDetail: "SSE stream ended with 0 data events" }),
+      ...(ok
+        ? {}
+        : {
+            errorDetail:
+              errorDetail ??
+              (!completed
+                ? isAnthropicStream
+                  ? "Anthropic SSE stream missing message_stop"
+                  : "OpenAI SSE stream missing [DONE]"
+                : "SSE stream ended with 0 content delta events"),
+          }),
     };
   } catch (err) {
     return {

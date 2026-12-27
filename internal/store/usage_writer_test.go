@@ -43,15 +43,14 @@ func TestUsageWriterWriteAndClose(t *testing.T) {
 	// Create the call_logs table.
 	if _, err := db.Exec(`
 		CREATE TABLE IF NOT EXISTS call_logs (
-			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			id TEXT PRIMARY KEY,
 			timestamp TEXT NOT NULL,
 			provider TEXT NOT NULL,
 			model TEXT NOT NULL,
 			tokens_in INTEGER DEFAULT 0,
 			tokens_out INTEGER DEFAULT 0,
-			cost_micro INTEGER DEFAULT 0,
-			status_code INTEGER DEFAULT 200,
-			latency_ms INTEGER DEFAULT 0,
+			status INTEGER DEFAULT 200,
+			duration INTEGER DEFAULT 0,
 			connection_id TEXT
 		)
 	`); err != nil {
@@ -69,9 +68,8 @@ func TestUsageWriterWriteAndClose(t *testing.T) {
 			Model:        "test-model",
 			TokensIn:     100,
 			TokensOut:    50,
-			CostMicro:    10,
-			StatusCode:   200,
-			LatencyMs:    42,
+			Status:       200,
+			Duration:     42,
 			ConnectionID: "conn-1",
 		}); err != nil {
 			t.Fatalf("Write() returned error: %v", err)
@@ -95,15 +93,14 @@ func TestUsageWriterBatchFlush(t *testing.T) {
 
 	if _, err := db.Exec(`
 		CREATE TABLE IF NOT EXISTS call_logs (
-			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			id TEXT PRIMARY KEY,
 			timestamp TEXT NOT NULL,
 			provider TEXT NOT NULL,
 			model TEXT NOT NULL,
 			tokens_in INTEGER DEFAULT 0,
 			tokens_out INTEGER DEFAULT 0,
-			cost_micro INTEGER DEFAULT 0,
-			status_code INTEGER DEFAULT 200,
-			latency_ms INTEGER DEFAULT 0,
+			status INTEGER DEFAULT 200,
+			duration INTEGER DEFAULT 0,
 			connection_id TEXT
 		)
 	`); err != nil {
@@ -193,15 +190,14 @@ func TestUsageWriterConcurrentWriteAndClose(t *testing.T) {
 
 	if _, err := db.Exec(`
 		CREATE TABLE IF NOT EXISTS call_logs (
-			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			id TEXT PRIMARY KEY,
 			timestamp TEXT NOT NULL,
 			provider TEXT NOT NULL,
 			model TEXT NOT NULL,
 			tokens_in INTEGER DEFAULT 0,
 			tokens_out INTEGER DEFAULT 0,
-			cost_micro INTEGER DEFAULT 0,
-			status_code INTEGER DEFAULT 200,
-			latency_ms INTEGER DEFAULT 0,
+			status INTEGER DEFAULT 200,
+			duration INTEGER DEFAULT 0,
 			connection_id TEXT
 		)
 	`); err != nil {
@@ -271,15 +267,14 @@ func TestUsageWriterConcurrentCloseWhileBufferFull(t *testing.T) {
 
 	if _, err := db.Exec(`
 		CREATE TABLE IF NOT EXISTS call_logs (
-			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			id TEXT PRIMARY KEY,
 			timestamp TEXT NOT NULL,
 			provider TEXT NOT NULL,
 			model TEXT NOT NULL,
 			tokens_in INTEGER DEFAULT 0,
 			tokens_out INTEGER DEFAULT 0,
-			cost_micro INTEGER DEFAULT 0,
-			status_code INTEGER DEFAULT 200,
-			latency_ms INTEGER DEFAULT 0,
+			status INTEGER DEFAULT 200,
+			duration INTEGER DEFAULT 0,
 			connection_id TEXT
 		)
 	`); err != nil {

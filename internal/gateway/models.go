@@ -239,6 +239,12 @@ func buildModelsCacheKey(q url.Values, authCtx *AuthContext, settings *store.Gat
 	if settings != nil && settings.ExposeCombosOnly {
 		keys = append(keys, "combos_only=1")
 	}
+	if shouldHideAutoCatalog(settings) {
+		keys = append(keys, "hide_auto=1")
+	}
+	if settings != nil && settings.HidePaidModels {
+		keys = append(keys, "hide_paid=1")
+	}
 	if len(keys) == 0 {
 		return "models-catalog"
 	}
@@ -428,6 +434,27 @@ func (g *Gateway) buildModelsCatalog(
 		rows = append(rows, row)
 	}
 
+	// 0. Built-in auto/* combos (unless hidden or blocked in settings)
+	blocked := blockedProviderSet(settings)
+	hideAuto := shouldHideAutoCatalog(settings)
+	hidePaid := settings != nil && settings.HidePaidModels
+	if !hideAuto && !blocked["auto"] && g.catalog != nil {
+		for _, autoID := range g.catalog.AutoCatalogIDs {
+			if autoID == "" || (hidePaid && isPaidTierAutoID(autoID)) {
+				continue
+			}
+			addRow(map[string]any{
+				"id":         autoID,
+				"object":     "model",
+				"created":    nowUnix,
+				"owned_by":   "combo",
+				"permission": []any{},
+				"root":       autoID,
+				"parent":     nil,
+			})
+		}
+	}
+
 	// 1. Combos
 	for _, combo := range combos {
 		if !combo.Enabled || combo.IsHidden {
@@ -469,7 +496,6 @@ func (g *Gateway) buildModelsCatalog(
 	}
 
 	// 3. No-auth providers (unless blocked in settings)
-	blocked := blockedProviderSet(settings)
 	for id, meta := range g.noAuthProviders {
 		if blocked[id] || (meta.Alias != "" && blocked[meta.Alias]) {
 			continue
@@ -483,6 +509,12 @@ func (g *Gateway) buildModelsCatalog(
 	// 4. Custom models not tied to an already-visited active provider key
 	if settings != nil {
 		for providerKey, customList := range settings.CustomModels {
+			canonicalKey := g.resolveCanonicalProvider(providerKey)
+			// Gemini customModels entries only overlay manual display names onto
+			// discovered/registry rows — they never create standalone catalog rows.
+			if canonicalKey == "gemini" {
+				continue
+			}
 			owner := providerKey
 			if node, isNode := nodeByID[providerKey]; isNode && node.Prefix != "" {
 				owner = node.Prefix
@@ -571,6 +603,8 @@ func (g *Gateway) appendProviderModels(
 		}
 	}
 
+	manualNames := collectManualModelNames(settings, canonical, alias)
+
 	for _, m := range models {
 		if m.ID == "" {
 			continue
@@ -579,14 +613,22 @@ func (g *Gateway) appendProviderModels(
 			continue
 		}
 		if includeAlias && alias != "" {
-			addRow(buildRegistryCatalogRow(alias+"/"+m.ID, canonical, m, nowUnix))
+			row := buildRegistryCatalogRow(alias+"/"+m.ID, canonical, m, nowUnix)
+			if name, ok := manualNames[m.ID]; ok {
+				row["name"] = name
+			}
+			addRow(row)
 		}
 		if includeCanonical && canonical != "" && (!includeAlias || canonical != alias) {
-			addRow(buildRegistryCatalogRow(canonical+"/"+m.ID, canonical, m, nowUnix))
+			row := buildRegistryCatalogRow(canonical+"/"+m.ID, canonical, m, nowUnix)
+			if name, ok := manualNames[m.ID]; ok {
+				row["name"] = name
+			}
+			addRow(row)
 		}
 	}
 
-	if settings != nil {
+	if settings != nil && canonical != "gemini" {
 		for _, cm := range settings.CustomModels[canonical] {
 			if cm.IsHidden || isModelHiddenInSettings(settings, canonical, cm.ID) {
 				continue
@@ -598,6 +640,57 @@ func (g *Gateway) appendProviderModels(
 			addRow(buildCustomCatalogRow(prefix+"/"+cm.ID, canonical, cm, nowUnix))
 		}
 	}
+}
+
+func shouldHideAutoCatalog(settings *store.GatewaySettings) bool {
+	if settings == nil {
+		return false
+	}
+	if settings.HideAutoCombos || settings.LeanCatalog {
+		return true
+	}
+	return settings.AutoRoutingEnabled != nil && !*settings.AutoRoutingEnabled
+}
+
+func isPaidTierAutoID(autoID string) bool {
+	if !strings.HasPrefix(autoID, "auto/") {
+		return false
+	}
+	suffix := strings.TrimPrefix(autoID, "auto/")
+	if strings.HasPrefix(suffix, "pro-") {
+		return true
+	}
+	return strings.HasSuffix(suffix, ":pro")
+}
+
+func collectManualModelNames(settings *store.GatewaySettings, canonical, alias string) map[string]string {
+	if settings == nil || len(settings.CustomModels) == 0 {
+		return nil
+	}
+	var out map[string]string
+	addFrom := func(key string) {
+		if key == "" {
+			return
+		}
+		for _, cm := range settings.CustomModels[key] {
+			if cm.Source != "manual" || cm.IsHidden || cm.ID == "" {
+				continue
+			}
+			name := strings.TrimSpace(cm.Name)
+			if name == "" || name == cm.ID {
+				continue
+			}
+			if out == nil {
+				out = make(map[string]string)
+			}
+			out[cm.ID] = name
+		}
+	}
+	addFrom(canonical)
+	if alias != "" && alias != canonical {
+		addFrom(alias)
+	}
+	return out
 }
 
 func buildRegistryCatalogRow(id, owner string, m registryModelEntry, nowUnix int64) map[string]any {

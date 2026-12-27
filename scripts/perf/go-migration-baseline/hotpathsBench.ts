@@ -1,6 +1,7 @@
 import path from "node:path";
 import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
+import { opaqueTokenFingerprint } from "../../../open-sse/utils/opaqueTokenFingerprint.ts";
 import {
   computeSelfCpuDelta,
   round2,
@@ -593,8 +594,14 @@ export async function runHotpathsBenchmarks(options?: {
   });
   const createdKey = await apiKeysDb.createApiKey("sqlite-bench-key", "bench-machine");
   const keyValue = typeof createdKey?.key === "string" ? createdKey.key : "";
+  const keyHash = opaqueTokenFingerprint(keyValue);
 
-  const stmtReadApiKey = db.prepare("SELECT id, name, key, is_active FROM api_keys WHERE key = ?");
+  const stmtReadApiKey = db.prepare(
+    "SELECT id, name, key_hash, is_active FROM api_keys WHERE key_hash = ?"
+  );
+  if (!stmtReadApiKey.get(keyHash)) {
+    throw new Error("hotpathsBench: seeded api_key not found by key_hash before benchmark loop");
+  }
   const stmtReadConnections = db.prepare(
     "SELECT id, provider, auth_type, priority, is_active FROM provider_connections WHERE provider = ? AND is_active = 1"
   );
@@ -608,7 +615,7 @@ export async function runHotpathsBenchmarks(options?: {
 
   const sqlite: Record<string, HotPathResult> = {};
   sqlite.sqlite_read_api_key_prepared = runSyncBench(iters(15000), 100, () =>
-    stmtReadApiKey.get(keyValue)
+    stmtReadApiKey.get(keyHash)
   );
   sqlite.sqlite_read_connections_prepared = runSyncBench(iters(15000), 100, () =>
     stmtReadConnections.all("openai-compatible-sqlite-bench")
