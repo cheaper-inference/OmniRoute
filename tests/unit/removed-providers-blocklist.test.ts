@@ -93,7 +93,7 @@ export const REMOVED_PROVIDERS: readonly RemovedProvider[] = [
     id: "megabrain",
     alias: "mb",
     domains: ["api.getmegabrain.com"],
-    removalPr: null,
+    removalPr: 24301,
   },
 ];
 

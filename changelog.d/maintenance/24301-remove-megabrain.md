@@ -1,0 +1,1 @@
+- **feat(providers):** the MegaBrain provider (`megabrain` / `mb`) is removed at its operator's request: the operator closed the model API it called. Stored connections are disabled, not deleted ([#24301](https://github.com/cheaper-inference/OmniRoute/pull/24301)).

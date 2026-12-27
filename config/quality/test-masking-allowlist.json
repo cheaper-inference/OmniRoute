@@ -56,7 +56,7 @@
         "src/lib/oauth/providers/megabrain.ts",
         "src/lib/providers/validation/megabrain.ts"
       ],
-      "reason": "PR #PRNUM: megabrain is retired at its operator's request (the operator closed the model API it called); the registry entry, the usage fetcher, the OAuth module and the validator are deleted in the same PR, so the dedicated provider test has nothing left to cover. The retirement is covered by tests/unit/megabrain-retirement.test.ts and tests/unit/migration-retire-megabrain.test.ts."
+      "reason": "PR #24301: megabrain is retired at its operator's request (the operator closed the model API it called); the registry entry, the usage fetcher, the OAuth module and the validator are deleted in the same PR, so the dedicated provider test has nothing left to cover. The retirement is covered by tests/unit/megabrain-retirement.test.ts and tests/unit/migration-retire-megabrain.test.ts."
     },
     "tests/unit/provider-tinycms-web.test.ts": {
       "sourceRemoved": [
