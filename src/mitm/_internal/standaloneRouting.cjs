@@ -126,34 +126,39 @@ function resolveMappedOverride(model, agentId, deps) {
   return target ? { ...alias, model: target } : alias;
 }
 
-// What the database has for one agent: `copy`, its "mitmAlias" value ("" when it has none), and
-// `saved`, its rows from the Agent Bridge screen. A field that could not be read is left out.
-function queryAgentRows(agentId, getSqliteDb) {
-  const rows = {};
+function tryRead(read) {
   try {
-    const db = getSqliteDb();
-    if (!db) return rows;
-    const copy = db
+    return read();
+  } catch {
+    return undefined;
+  }
+}
+
+// What the database has for one agent: `copy`, its "mitmAlias" value ("" when it has none), and
+// `saved`, its rows from the Agent Bridge screen. Each one is undefined when it could not be read.
+function queryAgentRows(agentId, getSqliteDb) {
+  const db = tryRead(getSqliteDb);
+  if (!db) return {};
+  const copy = tryRead(() => {
+    const row = db
       .prepare("SELECT value FROM key_value WHERE namespace = 'mitmAlias' AND key = ?")
       .get(agentId);
-    rows.copy = copy?.value ?? "";
-    // A database from before migration 080 has no such table.
-    const hasTable = db
+    return row?.value ?? "";
+  });
+  const saved = tryRead(() => {
+    const table = db
       .prepare("SELECT 1 FROM sqlite_master WHERE name = 'agent_bridge_mappings'")
       .get();
-    const saved = hasTable
-      ? db
-          .prepare(
-            "SELECT source_model, target_model FROM agent_bridge_mappings WHERE agent_id = ?"
-          )
-          .all(agentId)
-      : [];
+    // A database from before migration 080 has no such table. A file without the other one either
+    // is not a database yet, and says nothing about the mappings.
+    if (!table) return copy === undefined ? undefined : [];
+    const rows = db
+      .prepare("SELECT source_model, target_model FROM agent_bridge_mappings WHERE agent_id = ?")
+      .all(agentId);
     // Without the rows that have no target yet: the setup wizard saves the models it detects that way.
-    rows.saved = saved.filter((row) => row.target_model.trim());
-  } catch {
-    // The caller uses the last rows it read.
-  }
-  return rows;
+    return rows.filter((row) => row.target_model.trim());
+  });
+  return { saved, copy };
 }
 
 let failureReported = false;

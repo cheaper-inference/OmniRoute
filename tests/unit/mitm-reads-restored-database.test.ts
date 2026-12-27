@@ -16,6 +16,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawn, type ChildProcess } from "node:child_process";
 import Database from "better-sqlite3";
+import { stopTestProcess } from "../_helpers/stopTestProcess.ts";
 
 const require = createRequire(import.meta.url);
 const routing = require("../../src/mitm/_internal/standaloneRouting.cjs");
@@ -115,7 +116,7 @@ async function startProxy(): Promise<number> {
   child.stderr!.on("data", (chunk: Buffer) => (proxyErrors = (proxyErrors + chunk).slice(-4096)));
   const deadline = Date.now() + 30_000;
   while (!fs.existsSync(statsFile)) {
-    if (child.exitCode !== null || Date.now() > deadline) {
+    if (child.exitCode !== null || child.signalCode !== null || Date.now() > deadline) {
       throw new Error(`the proxy did not start: ${proxyErrors}`);
     }
     await new Promise((resolve) => setTimeout(resolve, 50));
@@ -147,6 +148,14 @@ function chat(from = ANTIGRAVITY): Promise<void> {
   });
 }
 
+/** The same step as a restore: the new file is renamed over the live one. */
+function restoreOver(target: string) {
+  const restored = path.join(dataDir, "restored.sqlite");
+  writeMapping(restored, target);
+  for (const sidecar of ["-wal", "-shm"]) fs.rmSync(dbFile + sidecar, { force: true });
+  fs.renameSync(restored, dbFile);
+}
+
 /** The database files that the proxy process has open now, also the ones already deleted. */
 function openDatabaseFiles(): string[] {
   const fds = `/proc/${child!.pid}/fd`;
@@ -162,11 +171,7 @@ function openDatabaseFiles(): string[] {
 }
 
 test.after(async () => {
-  if (child && child.exitCode === null) {
-    const closed = new Promise((resolve) => child!.once("close", resolve));
-    child.kill("SIGTERM");
-    await closed;
-  }
+  if (child) await stopTestProcess(child);
   await new Promise((resolve) => router.close(resolve));
   fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
@@ -231,11 +236,7 @@ test(
 test("the proxy uses the mappings of a database that was replaced under it", async () => {
   await chat();
 
-  // The same step as a restore: the new file is renamed over the live one.
-  const restored = path.join(dataDir, "restored.sqlite");
-  writeMapping(restored, "openai/after-restore");
-  for (const sidecar of ["-wal", "-shm"]) fs.rmSync(dbFile + sidecar, { force: true });
-  fs.renameSync(restored, dbFile);
+  restoreOver("openai/after-restore");
   await chat();
 
   assert.deepEqual(routedModels, ["openai/before-restore", "openai/after-restore"]);
@@ -250,6 +251,7 @@ test("the proxy keeps the last mappings while the database cannot be opened", as
     },
   };
   fs.writeFileSync(path.join(dataDir, "db.json"), JSON.stringify(legacy));
+  restoreOver("openai/after-restore");
   await chat();
   await chat(CLAUDE_CODE);
 
@@ -333,4 +335,21 @@ test("a restored database from before the Agent Bridge has no mapping on that sc
   assert.equal(reader.target("gpt-x", "codex"), "openai/copy");
   reader.readable = false;
   assert.equal(reader.target("gpt-x", "codex"), "openai/copy");
+});
+
+test("a table that cannot be read does not hide the other one", (t) => {
+  const db = memoryDatabase(t);
+  saveOnScreen(db, "codex", "gpt-x", "openai/screen");
+  db.exec("DROP TABLE key_value");
+  assert.equal(databaseReader(db).target("gpt-x", "codex"), "openai/screen");
+});
+
+test("each failure writes one line to the log", (t) => {
+  const warn = t.mock.method(console, "warn", () => {});
+  const reader = mappingReader({ antigravity: JSON.stringify({ "gemini-x": "openai/saved" }) });
+  for (const readable of [true, false, false, true, false]) {
+    reader.readable = readable;
+    assert.equal(reader.target("gemini-x", "antigravity"), "openai/saved");
+  }
+  assert.equal(warn.mock.callCount(), 2);
 });

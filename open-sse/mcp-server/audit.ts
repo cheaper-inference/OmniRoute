@@ -85,6 +85,7 @@ function createNodeSqliteAuditAdapter(db: NodeSqliteDatabase): AuditDatabase {
 
 declare global {
   var __omnirouteMcpAuditDb: AuditDatabase | null | undefined;
+  var __omnirouteMcpAuditDbOpening: Promise<AuditDatabase | null> | undefined;
 }
 
 interface AuditStatsRow {
@@ -311,6 +312,15 @@ async function getDb(): Promise<AuditDatabase | null> {
   // reprint the same binding error.
   if (cachedDb !== undefined) return cachedDb;
 
+  // The Endpoint page asks for the totals and the last call together. A connection for each would
+  // leave one that nothing closes, and that one would block a restore on Windows (#23817).
+  globalThis.__omnirouteMcpAuditDbOpening ??= openAuditDb().finally(() => {
+    globalThis.__omnirouteMcpAuditDbOpening = undefined;
+  });
+  return globalThis.__omnirouteMcpAuditDbOpening;
+}
+
+async function openAuditDb(): Promise<AuditDatabase | null> {
   try {
     const { homedir } = await import("node:os");
     const { join } = await import("node:path");

@@ -4,14 +4,20 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import Database from "better-sqlite3";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-restore-audit-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
 
 const core = await import("../../src/lib/db/core.ts");
 const { backupDbFileAwaited, restoreDbBackup } = await import("../../src/lib/db/backup.ts");
-const { __setBetterSqliteLoaderForTests, closeAuditDb, getAuditStats, logToolCall } =
-  await import("../../open-sse/mcp-server/audit.ts");
+const {
+  __setBetterSqliteLoaderForTests,
+  closeAuditDb,
+  getAuditStats,
+  logToolCall,
+  queryAuditEntries,
+} = await import("../../open-sse/mcp-server/audit.ts");
 
 const auditedTools = () =>
   core
@@ -40,7 +46,33 @@ test("a tool call after a restore is logged in the restored database", async () 
   assert.deepEqual(auditedTools(), ["after_restore"]);
 });
 
+test("requests made together share one connection, and a restore closes it", async () => {
+  core.getDbInstance();
+  closeAuditDb();
+  const opened: Database.Database[] = [];
+  __setBetterSqliteLoaderForTests(
+    () =>
+      function countedDatabase(file: string) {
+        opened.push(new Database(file));
+        return opened.at(-1);
+      }
+  );
+  try {
+    // The Endpoint page asks for both at once.
+    await Promise.all([getAuditStats(), queryAuditEntries({ limit: 1, offset: 0 })]);
+    assert.equal(opened.length, 1);
+
+    await core.swapDbFileForRestore(async () => {
+      assert.equal(opened[0].open, false);
+    });
+  } finally {
+    __setBetterSqliteLoaderForTests(null);
+    for (const db of opened) db.close();
+  }
+});
+
 test("the audit connection stays closed while the files are being replaced", async () => {
+  const before = auditedTools();
   await getAuditStats();
   assert.ok(globalThis.__omnirouteMcpAuditDb, "the audit connection is open before the swap");
 
@@ -51,18 +83,22 @@ test("the audit connection stays closed while the files are being replaced", asy
   });
 
   await logToolCall("after_swap", {}, {}, 1, true);
-  assert.deepEqual(auditedTools(), ["after_restore", "after_swap"]);
+  assert.deepEqual(auditedTools(), [...before, "after_swap"]);
 });
 
 test("a connection that was still opening when the swap began is not kept", async () => {
+  core.getDbInstance();
   closeAuditDb();
+  let attempts = 0;
   // Without the better-sqlite3 binding, the audit log waits for node:sqlite before it opens the file.
   __setBetterSqliteLoaderForTests(() => {
+    attempts += 1;
     globalThis.__omnirouteDbSwapInProgress = true;
     throw new Error("Could not locate the bindings file");
   });
   try {
     await logToolCall("opened_late", {}, {}, 1, true);
+    assert.equal(attempts, 1);
     assert.equal(globalThis.__omnirouteMcpAuditDb, undefined);
   } finally {
     __setBetterSqliteLoaderForTests(null);

@@ -13,6 +13,8 @@ import { createTempDataDir } from "../_setup/tempDataDir.ts";
 
 const { cleanup } = createTempDataDir("omniroute-media-recovery-write-");
 process.env.API_KEY_SECRET = process.env.API_KEY_SECRET || "media-recovery-write-test-secret";
+process.env.APP_LOG_LEVEL = "info";
+process.env.APP_LOG_FORMAT = "text";
 
 const core = await import("../../src/lib/db/core.ts");
 const modelsDb = await import("../../src/lib/db/models.ts");
