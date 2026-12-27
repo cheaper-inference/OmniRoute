@@ -2,7 +2,41 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b97",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.57/b97-6f8d6e99787f",
+    "candidateSha": "6f8d6e99787f0454a341ffdd8086a7d07a3d0802",
+    "baseSha": "b3a495d36d7e8f84233f385ecba80d81ab33bde5",
+    "treeSha": "4f2d9afc95a91807b73799f1a2906bd2b27b9e56",
+    "prs": [
+      {
+        "n": 24043,
+        "head": "543cd8f343ea8f01e122961cb57ba9582c05b99a",
+        "title": "fix(combos): report 504 timeout when chat probe error body stalls past deadline",
+        "author": "drewbitt",
+        "labeledAt": "2026-12-27T20:31:17Z"
+      },
+      {
+        "n": 24045,
+        "head": "5aa17970564a6c15bacee8d09bc8e2ef8e561a2b",
+        "title": "fix(dashboard): show and test capability-route targets on routes-only combos (#23977)",
+        "author": "drewbitt",
+        "labeledAt": "2026-12-27T20:31:21Z"
+      },
+      {
+        "n": 24044,
+        "head": "927d74bf60fa6f4836259a1c043ba40226684ed1",
+        "title": "fix(v1): honor x-omniroute-connection pin on /v1/search and /v1/web/fetch",
+        "author": "drewbitt",
+        "labeledAt": "2026-12-27T20:34:09Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-27T20:35:11.965Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "b3a495d36d7e8f84233f385ecba80d81ab33bde5",
@@ -79,8 +113,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 96,
-    "ciRuns": 99,
+    "batchSeq": 97,
+    "ciRuns": 100,
     "landedPrs": 319,
     "landedBatches": 85,
     "redBatches": 15,
@@ -88,17 +122,6 @@
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-26T05:56:21.797Z",
-      "type": "land-blessed",
-      "batchId": "b48",
-      "prs": [
-        24179
-      ],
-      "sha": "8ca84ced792c1d3dc9db83f3957c465ca79af084",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51905789249"
-    },
     {
       "at": "2026-12-26T05:56:24.878Z",
       "type": "landed",
@@ -3162,8 +3185,28 @@
       ],
       "sha": "b3a495d36d7e8f84233f385ecba80d81ab33bde5",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52164108991"
+    },
+    {
+      "at": "2026-12-27T20:35:15.627Z",
+      "type": "batch-started",
+      "batchId": "b97",
+      "prs": [
+        24043,
+        24045,
+        24044
+      ],
+      "sha": "6f8d6e99787f0454a341ffdd8086a7d07a3d0802",
+      "detail": "3 PR(s) on b3a495d36d7e; window 12",
+      "labeledAt": {
+        "24043": "2026-12-27T20:31:17Z",
+        "24044": "2026-12-27T20:34:09Z",
+        "24045": "2026-12-27T20:31:21Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52167661137"
     }
   ],
-  "updatedAt": "2026-12-27T20:05:53.844Z",
+  "updatedAt": "2026-12-27T20:35:17.186Z",
   "batchWindow": 12
 }
