@@ -86,6 +86,28 @@ test("the audit connection stays closed while the files are being replaced", asy
   assert.deepEqual(auditedTools(), [...before, "after_swap"]);
 });
 
+test("a connection opened just as the swap begins is not kept", async () => {
+  core.getDbInstance();
+  closeAuditDb();
+  let opened: Database.Database | undefined;
+  __setBetterSqliteLoaderForTests(
+    () =>
+      function openedLate(file: string) {
+        globalThis.__omnirouteDbSwapInProgress = true;
+        return (opened = new Database(file));
+      }
+  );
+  try {
+    await logToolCall("opened_late", {}, {}, 1, true);
+    assert.equal(opened?.open, false);
+    assert.equal(globalThis.__omnirouteMcpAuditDb, undefined);
+  } finally {
+    __setBetterSqliteLoaderForTests(null);
+    globalThis.__omnirouteDbSwapInProgress = false;
+    opened?.close();
+  }
+});
+
 test("a connection that was still opening when the swap began is not kept", async () => {
   core.getDbInstance();
   closeAuditDb();

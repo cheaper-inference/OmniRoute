@@ -286,8 +286,8 @@ async function openFallbackAuditDb(
   }
 }
 
-// The fallback waits for node:sqlite before it opens the file, and a restore may start in that wait.
-function keepFallbackAuditDb(database: AuditDatabase | null): AuditDatabase | null {
+// A restore may start while the file is being opened, and it must not find this connection open.
+function keepAuditDb(database: AuditDatabase | null): AuditDatabase | null {
   setCachedAuditDb(database);
   return globalThis.__omnirouteDbSwapInProgress && closeAuditDb() ? null : database;
 }
@@ -356,9 +356,7 @@ async function openAuditDb(): Promise<AuditDatabase | null> {
     if (globalThis.__omnirouteDbSwapInProgress) return null;
 
     try {
-      const database = await openBetterSqliteAuditDb(dbPath);
-      setCachedAuditDb(database);
-      return database;
+      return keepAuditDb(await openBetterSqliteAuditDb(dbPath));
     } catch (nativeErr) {
       const nativeMessage = nativeErr instanceof Error ? nativeErr.message : String(nativeErr);
       if (!isNativeSqliteLoadError(nativeErr)) {
@@ -366,7 +364,7 @@ async function openAuditDb(): Promise<AuditDatabase | null> {
         setCachedAuditDb(null);
         return null;
       }
-      return keepFallbackAuditDb(await openFallbackAuditDb(dbPath, nativeMessage));
+      return keepAuditDb(await openFallbackAuditDb(dbPath, nativeMessage));
     }
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
