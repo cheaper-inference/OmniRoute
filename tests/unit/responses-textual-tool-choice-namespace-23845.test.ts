@@ -54,13 +54,19 @@ const MARKUP: Record<string, (name: string) => string> = {
  * @param tools - The client's tools.
  * @param toolChoice - The client's tool_choice.
  * @param markup - The text the model writes.
+ * @param input - The client's input; a history of calls can name tools that are not offered.
  * @returns The tool of the emitted call as `namespace.name` or `name`, "tool_search_call" for a
  *   native tool search, or "text" when the client got the call as text instead.
  */
-async function publish(tools: object[], toolChoice: unknown, markup: string): Promise<string> {
+async function publish(
+  tools: object[] | undefined,
+  toolChoice: unknown,
+  markup: string,
+  input: unknown = "hi"
+): Promise<string> {
   const body = openaiResponsesToOpenAIRequest(
     "m",
-    { model: "m", input: "hi", tools, tool_choice: toolChoice },
+    { model: "m", input, ...(tools ? { tools } : {}), tool_choice: toolChoice },
     true,
     {}
   ) as Record<string, unknown>;
@@ -109,8 +115,9 @@ async function publish(tools: object[], toolChoice: unknown, markup: string): Pr
     assert.equal(text, "", "a call that runs leaves no text");
     return calls[0];
   }
-  // A JSON call comes back as an <invoke> block, a <function=…> call as the model wrote it.
-  if (markup.includes("<function=")) assert.equal(text, markup);
+  // A JSON call comes back as an <invoke> block, a <function=…> call as the model wrote it. A
+  // request that offers no tools gets every text unchanged.
+  if (markup.includes("<function=") || !tools?.length) assert.equal(text, markup);
   else assert.match(text, new RegExp(`${JSON.parse(markup.slice(11, -12)).name}[^]*ls`));
   return "text";
 }
@@ -194,4 +201,23 @@ for (const [label, tools, toolChoice, expected] of [
       assert.deepEqual(published, expected);
     });
   }
+}
+
+const HISTORY = [
+  { role: "user", content: "hi" },
+  { type: "function_call", call_id: "c1", name: "exec", namespace: "ns", arguments: "{}" },
+  { type: "function_call_output", call_id: "c1", output: "ok" },
+];
+
+for (const [form, markup] of Object.entries(MARKUP)) {
+  test(`a textual ${form} call to a tool known only from history stays text (#23845)`, async () => {
+    for (const tools of [undefined, [], [OTHER_CHILD]]) {
+      for (const name of ["ns.exec", "ns__exec", "exec"]) {
+        const label = `${name} with ${JSON.stringify(tools)}`;
+        assert.equal(await publish(tools, undefined, markup(name), HISTORY), "text", label);
+      }
+    }
+    // The same history does not hold back a tool that the request offers again.
+    assert.equal(await publish([NAMESPACE], undefined, markup("ns.exec"), HISTORY), "ns.exec");
+  });
 }

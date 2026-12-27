@@ -3,6 +3,21 @@ import { collectFlatToolNames, flattenNamespaceToolName } from "./namespaceFlatt
 
 type ToolIdentity = { namespace: string; name: string };
 
+/** The wire names each ledger got from history alone. */
+const historicalNames = new WeakMap<object, ReadonlySet<string>>();
+const NO_NAMES: ReadonlySet<string> = new Set();
+
+/**
+ * The wire names of a ledger that only the request's history mentions. They recover the name of a
+ * call, but the request does not offer these tools.
+ *
+ * @param ledger - The request's tool identity ledger.
+ * @returns The names; empty for a ledger without history.
+ */
+export function historicalToolNames(ledger: unknown): ReadonlySet<string> {
+  return (ledger instanceof Map && historicalNames.get(ledger)) || NO_NAMES;
+}
+
 function collectHistoricalIdentities(
   input: unknown[],
   flatNames: ReadonlySet<string>
@@ -40,15 +55,20 @@ export function mergeHistoricalToolIdentities(
   if (historical.size === 0) return;
 
   const currentNamespaceNames = new Set(current.keys());
+  const added = new Set<string>();
   for (const [wireName, identity] of historical) {
-    if (!current.has(wireName)) current.set(wireName, identity);
+    if (current.has(wireName)) continue;
+    current.set(wireName, identity);
+    added.add(wireName);
   }
+  historicalNames.set(current, added);
   for (const value of tools) {
     const tool = toRecord(value);
     if (!tool.function && tool.type !== "function" && tool.type !== "custom") continue;
     const name = toString(toRecord(tool.function).name) || toString(tool.name);
     if (name && !currentNamespaceNames.has(name)) {
       current.set(name, { namespace: "", name });
+      added.delete(name);
     }
   }
 }

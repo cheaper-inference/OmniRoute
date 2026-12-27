@@ -55,6 +55,7 @@ import {
   customToolInput,
   getDeclaredToolNames,
   isDeclaredTextualToolName,
+  mayPromoteTextualToolCalls,
   publishedCall,
 } from "./openai-responses/publishedToolCall.ts";
 import { logger } from "../../utils/logger.ts";
@@ -937,19 +938,6 @@ function repairCompleteTabs(state, rawArgs: string): string {
 // #6459: some upstreams send the arguments as a parsed object; the escape scanners read text.
 function toolArgsText(value: unknown): string {
   return typeof value === "string" ? value : JSON.stringify(value);
-}
-
-/**
- * Whether any textual tool call of this turn could become a function_call: the request
- * declared tools and its tool_choice is not "none".
- *
- * @param state - The Responses translator stream state.
- * @returns False when every textual call must stay text.
- */
-function mayPromoteTextualToolCalls(state): boolean {
-  if (!getDeclaredToolNames(state)) return false;
-  const choice: ReadonlySet<string> | null | undefined = state.toolChoiceToolNames;
-  return !choice || choice.size > 0;
 }
 
 /**

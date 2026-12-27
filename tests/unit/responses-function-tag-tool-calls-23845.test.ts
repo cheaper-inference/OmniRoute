@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { initState } from "../../open-sse/translator/index.ts";
 import { extractXmlInvokeBlocks } from "../../open-sse/translator/helpers/xmlToolCalls.ts";
 import { openaiToOpenAIResponsesResponse } from "../../open-sse/translator/response/openai-responses.ts";
+import { mergeHistoricalToolIdentities } from "../../open-sse/translator/request/openai-responses/historyToolIdentity.ts";
 
 // #23845: a model that writes `<tool_call><function=NAME><parameter=KEY>…` into
 // delta.content must reach a Responses client as a function_call item, but only for a tool
@@ -886,3 +887,20 @@ for (const [form, markup] of [
     });
   });
 }
+
+test("without a readable tool list only the current names of the ledger may run (#23845)", () => {
+  // A provider-shaped body can hide the declared names, so the ledger is all that is left.
+  const requestToolIdentityMap = new Map([["ns__run", { namespace: "ns", name: "run" }]]);
+  const input = [{ type: "function_call", call_id: "c1", name: "exec", namespace: "ns" }];
+  mergeHistoricalToolIdentities(requestToolIdentityMap, input, []);
+  assert.deepEqual([...requestToolIdentityMap.keys()], ["ns__run", "ns__exec"]);
+
+  const request = { declaredToolNames: null, requestToolIdentityMap };
+  const call = (name: string) => COMPACT.replace("control_probe", name);
+  assert.deepEqual(run([call("ns.run")], { request }).calls, [
+    { name: "run", args: { marker: "a" } },
+  ]);
+  for (const name of ["ns.exec", "ns__exec", "exec"]) {
+    assert.deepEqual(run([call(name)], { request }), { text: call(name), calls: [] }, name);
+  }
+});

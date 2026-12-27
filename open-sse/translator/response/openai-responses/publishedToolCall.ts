@@ -3,6 +3,7 @@
  * request permits a call that the model wrote as text (#23658, #23845).
  */
 import { findToolCallSchemaFor, repairToolCallJson } from "../../helpers/toolCallShim.ts";
+import { historicalToolNames } from "../../request/openai-responses/historyToolIdentity.ts";
 import {
   canonicalizeDeclaredToolName,
   mergeDeclaredToolNames,
@@ -39,6 +40,21 @@ export function getDeclaredToolNames(state: PublishedToolState): Set<string> | n
 }
 
 /**
+ * Whether any textual tool call of this turn could become a function_call: the request offers
+ * tools and its tool_choice is not "none". A tool that only its history mentions is not offered.
+ *
+ * @param state - The Responses translator stream state.
+ * @returns False when every textual call must stay text.
+ */
+export function mayPromoteTextualToolCalls(state: PublishedToolState): boolean {
+  const historical = historicalToolNames(state.requestToolIdentityMap);
+  const declared = getDeclaredToolNames(state) ?? [];
+  if (![...declared].some((name) => !historical.has(name))) return false;
+  const choice = state.toolChoiceToolNames;
+  return !choice || choice.size > 0;
+}
+
+/**
  * Whether a tool name from textual markup may become a function_call: it is one of the
  * request's tools (after the same identity mapping and canonicalization emitted names get),
  * and the request's tool_choice permits the tool it is published as ("none" permits nothing, a
@@ -61,6 +77,9 @@ export function isDeclaredTextualToolName(state: PublishedToolState, name: strin
   for (const list of [choice, requestTools]) {
     if (list && ![...list].some((entry) => namesPublishedTool(state, entry, tool))) return false;
   }
+  // Without a readable tools[] the ledger decides, but not by the names it has from history.
+  const historical = historicalToolNames(state.requestToolIdentityMap);
+  if (!requestTools && historical.has(tool.wireName ?? canonical)) return false;
   if (resolveRequestToolIdentity(state.requestToolIdentityMap, name)) return true;
   if (!declared) return false;
   return declared.has(canonical);
