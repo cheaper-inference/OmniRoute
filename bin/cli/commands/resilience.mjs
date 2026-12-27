@@ -52,7 +52,7 @@ const breakerSchema = [
   { key: "connectionId", header: "Connection", width: 28 },
   { key: "state", header: "State", formatter: (v) => BREAKER_STATES[v] },
   { key: "failureCount", header: "Failures" },
-  { key: "lastFailure", header: "Last Failure", formatter: fmtTs },
+  { key: "lastFailureKind", header: "Last Failure" },
   { key: "retryAfterMs", header: "Retry In", formatter: fmtWait },
 ];
 
@@ -73,6 +73,21 @@ const lockoutSchema = [
   { key: "remainingMs", header: "Expires In", formatter: fmtWait },
 ];
 
+/** Breakers and connections as they are now. Exits when the server could not read `source`. */
+async function fetchLiveState(source) {
+  const res = await apiFetch("/api/resilience/connections");
+  if (!res.ok) {
+    process.stderr.write(`Error: ${res.status}\n`);
+    process.exit(1);
+  }
+  const state = await res.json();
+  if (state.meta.degraded.includes(source)) {
+    process.stderr.write(`Error: the server could not read its ${source} state\n`);
+    process.exit(1);
+  }
+  return state;
+}
+
 export function registerResilience(program) {
   const r = program.command("resilience").description(t("resilience.description"));
 
@@ -92,20 +107,11 @@ export function registerResilience(program) {
   r.command("breakers")
     .option("--provider <p>", t("resilience.breakers.provider"))
     .action(async (opts, cmd) => {
-      const res = await apiFetch("/api/monitoring/health");
-      if (!res.ok) {
-        process.stderr.write(`Error: ${res.status}\n`);
-        process.exit(1);
-      }
-      const data = await res.json();
-      if (!data.providerBreakers) {
-        process.stderr.write("Error: the server shows its breakers only to a signed-in caller\n");
-        process.exit(1);
-      }
-      let rows = data.providerBreakers.map((breaker) => {
+      const { breakers } = await fetchLiveState("circuitBreaker");
+      let rows = breakers.map(({ name, state, failureCount, lastFailureKind, retryAfterMs }) => {
         // a breaker of one connection is named "<provider>::conn::<connection ID>"
-        const [provider, connectionId] = breaker.provider.split("::conn::");
-        return { ...breaker, provider, connectionId };
+        const [provider, connectionId] = name.split("::conn::");
+        return { provider, connectionId, state, failureCount, lastFailureKind, retryAfterMs };
       });
       if (opts.provider) rows = rows.filter((x) => x.provider === opts.provider);
       emit(rows, cmd.optsWithGlobals(), breakerSchema);
@@ -115,19 +121,14 @@ export function registerResilience(program) {
     .option("--provider <p>", t("resilience.cooldowns.provider"))
     .option("--connection-id <id>", t("resilience.cooldowns.connectionId"))
     .action(async (opts, cmd) => {
-      const res = await apiFetch("/api/providers");
-      if (!res.ok) {
-        process.stderr.write(`Error: ${res.status}\n`);
-        process.exit(1);
-      }
-      const data = await res.json();
-      let rows = data.connections
-        .filter((conn) => new Date(conn.rateLimitedUntil) > new Date())
+      const { connections, window } = await fetchLiveState("database");
+      let rows = connections
+        .filter((conn) => conn.isCoolingDown)
         .map((conn) => ({
           provider: conn.provider,
           connectionId: conn.id,
           testStatus: conn.testStatus,
-          rateLimitedUntil: conn.rateLimitedUntil,
+          rateLimitedUntil: new Date(window.now + conn.cooldownRemainingMs).toISOString(),
           backoffLevel: conn.backoffLevel,
           lastErrorType: conn.lastErrorType,
         }));

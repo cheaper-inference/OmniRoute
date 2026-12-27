@@ -5,28 +5,25 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { Command } from "commander";
-import { settleConnectionFollowUpsAfterEachTest } from "../helpers/connectionFollowUps.ts";
+import { NextRequest } from "next/server";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-cli-resilience-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
 process.env.DISABLE_SQLITE_AUTO_BACKUP = "true";
 
 const core = await import("../../src/lib/db/core.ts");
-const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
+const { createProviderConnection, setConnectionRateLimitUntil } =
+  await import("../../src/lib/db/providers.ts");
 const { getCircuitBreaker } = await import("../../src/shared/utils/circuitBreaker.ts");
 const { connectionCircuitBreakerName } =
   await import("../../open-sse/services/connectionCircuitBreaker.ts");
 const { lockModel } = await import("../../open-sse/services/accountFallback.ts");
-const resilienceRoute = await import("../../src/app/api/resilience/route.ts");
-const healthRoute = await import("../../src/app/api/monitoring/health/route.ts");
-const providersRoute = await import("../../src/app/api/providers/route.ts");
+const connectionsRoute = await import("../../src/app/api/resilience/connections/route.ts");
 const lockoutsRoute = await import("../../src/app/api/resilience/model-cooldowns/route.ts");
 const { registerResilience } = await import("../../bin/cli/commands/resilience.mjs");
 
-const ROUTES: Record<string, { GET: (request: Request) => Promise<Response> }> = {
-  "/api/resilience": resilienceRoute,
-  "/api/monitoring/health": healthRoute,
-  "/api/providers": providersRoute,
+const ROUTES: Record<string, { GET: (request: NextRequest) => Promise<Response> }> = {
+  "/api/resilience/connections": connectionsRoute,
   "/api/resilience/model-cooldowns": lockoutsRoute,
 };
 
@@ -38,9 +35,7 @@ const CLI_CALLER = {
 
 const originalFetch = globalThis.fetch;
 globalThis.fetch = (async (url: string | URL) =>
-  ROUTES[new URL(url).pathname].GET(new Request(url, { headers: CLI_CALLER }))) as typeof fetch;
-
-settleConnectionFollowUpsAfterEachTest();
+  ROUTES[new URL(url).pathname].GET(new NextRequest(url, { headers: CLI_CALLER }))) as typeof fetch;
 
 test.after(() => {
   globalThis.fetch = originalFetch;
@@ -92,6 +87,10 @@ test("resilience breakers lists the breakers of providers and of connections", a
   assert.equal(provider.failureCount, 1);
   assert.equal(connection.connectionId, "conn-1");
   assert.match(await resilience("csv", "breakers", "--provider", "openai"), /openai,,✗ open,1,/);
+
+  getCircuitBreaker("openai").reset();
+  const [recovered] = await rows("breakers", "--provider", "openai");
+  assert.equal(recovered.state, "CLOSED");
 });
 
 test("resilience cooldowns lists the connections that wait", async () => {
@@ -106,13 +105,19 @@ test("resilience cooldowns lists the connections that wait", async () => {
       rateLimitedUntil,
     });
   const waiting = await add("waiting", until);
-  await add("ready");
+  const limited = await add("ready");
   await add("over", new Date(Date.now() - 60_000).toISOString());
 
   const cooldowns = await rows("cooldowns");
   assert.equal(cooldowns.length, 1);
   assert.equal(cooldowns[0].connectionId, waiting?.id);
   assert.equal(cooldowns[0].rateLimitedUntil, until);
+
+  // a 429 on the chat path stores the end as epoch milliseconds
+  const limitedUntil = Date.now() + 90_000;
+  setConnectionRateLimitUntil(String(limited?.id), limitedUntil);
+  const [row] = await rows("cooldowns", "--connection-id", String(limited?.id));
+  assert.equal(row.rateLimitedUntil, new Date(limitedUntil).toISOString());
   assert.deepEqual(await rows("cooldowns", "--provider", "anthropic"), []);
   assert.equal((await rows("cooldowns", "--connection-id", String(waiting?.id))).length, 1);
 });
