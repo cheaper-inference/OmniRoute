@@ -1999,6 +1999,19 @@
         "url": "https://dataforseo.com/terms-of-service",
         "checkedAt": "2026-12-24"
       }
+    },
+    {
+      "providerId": "popnow",
+      "addedOn": "2026-12-27",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://popnow.ai/docs/chat",
+      "checkedAt": "2026-12-27",
+      "checkedExcerpt": "Point any OpenAI SDK at https://api.popnow.ai/v1 with a sk-popnow-... Bearer key for frontier chat models billed in USD.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://popnow.ai/terms",
+        "checkedAt": "2026-12-27"
+      }
     }
   ],
   "contributorPending": [
@@ -12736,6 +12749,398 @@
           "source": "official-doc",
           "sourceUrl": "https://docs.dataforseo.com/v3/serp/google/organic/live/advanced/",
           "checkedAt": "2026-12-24"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "popnow": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/terms",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-sonnet-5.5/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-sonnet-5.5/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-sonnet-5.5/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-sonnet-5.5/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-opus-5.5/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-opus-5.5/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-opus-5.5/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-opus-5.5/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.1-sol/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.1-sol/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.1-sol/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.1-sol/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemini-4-argon/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemini-4-argon/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemini-4-argon/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemini-4-argon/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4-pro/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4-pro/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4-pro/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4-pro/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4.1-flash/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4.1-flash/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4.1-flash/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4.1-flash/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4-flash/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4-flash/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4-flash/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4-flash/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshot/kimi-k3.1-pro/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshot/kimi-k3.1-pro/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshot/kimi-k3.1-pro/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshot/kimi-k3.1-pro/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshot/kimi-k3/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshot/kimi-k3/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshot/kimi-k3/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshot/kimi-k3/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://popnow.ai/docs/chat",
+          "checkedAt": "2026-12-27"
         }
       ],
       "historicalGaps": []

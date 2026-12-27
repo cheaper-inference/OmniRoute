@@ -310,7 +310,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // (601 → 603), so the count stays and a stale pin still fails closed.
   // LunaRoute (#19800) reserves its ID and the distinct alias "lr" (603 → 605).
   // Telnyx reserves its ID, which is also its alias (605 → 606).
-  assert.equal(RESERVED_PREFIX_COUNT, 606);
+  // PopNow registers id and alias "popnow" (606 → 607).
+  assert.equal(RESERVED_PREFIX_COUNT, 607);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tinycms-web"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tcw"), true);
   assert.equal(isReservedProviderPrefix(" TCW "), true);

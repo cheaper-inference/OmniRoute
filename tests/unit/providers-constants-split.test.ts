@@ -107,7 +107,8 @@ const P = await import("../../src/shared/constants/providers.ts");
 // Logfare shut down 2026-12-17 and is removed entirely (396 → 395).
 // LunaRoute (#19800) adds one API-key gateway (395 → 396).
 // Telnyx Inference adds one API-key inference host (396 → 397).
-const APIKEY_PROVIDER_COUNT = 397;
+// PopNow adds one API-key gateway (397 → 398).
+const APIKEY_PROVIDER_COUNT = 398;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
