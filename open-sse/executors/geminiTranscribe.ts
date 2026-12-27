@@ -60,7 +60,7 @@ function readTranscript(data: GeminiTranscribeResponse): string {
     .join(" ");
 }
 
-/** A refused or cut-off candidate must not read as silence or as a full transcript. */
+/** A refused, cut-off or missing candidate must not read as silence or as a full transcript. */
 function transcriptResponse(data: GeminiTranscribeResponse): Response {
   const finishReason = data.candidates?.[0]?.finishReason;
   if (finishReason === "MAX_TOKENS") {
@@ -68,6 +68,9 @@ function transcriptResponse(data: GeminiTranscribeResponse): Response {
   }
   if (data.promptFeedback?.blockReason || REFUSED_FINISH_REASONS.has(finishReason ?? "")) {
     return audioErrorResponse(422, "Gemini refused to transcribe this audio");
+  }
+  if (!data.candidates?.[0]) {
+    return audioErrorResponse(502, "Gemini returned no transcript");
   }
   return Response.json({ text: readTranscript(data) }, { headers: { ...CORS_HEADERS } });
 }

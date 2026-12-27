@@ -142,3 +142,13 @@ test("a refused or cut-off candidate is an error, not silence or a full transcri
   assert.equal(cut.response.status, 502);
   assert.ok(!(await cut.response.text()).includes("partial"));
 });
+
+test("a reply without a candidate is an error, and a prompt block keeps its own status", async () => {
+  for (const body of [{ candidates: [] }, {}]) {
+    assert.equal((await transcribe(() => Response.json(body))).response.status, 502);
+  }
+  const blocked = await transcribe(() =>
+    Response.json({ candidates: [], promptFeedback: { blockReason: "SAFETY" } })
+  );
+  assert.equal(blocked.response.status, 422);
+});
