@@ -15,7 +15,7 @@ const RETIRED_PROVIDER = "renderhour";
 const RETIRED_VARIANT = "RenderHour";
 const CONTROL_PROVIDER = "helixmind";
 const CONTROL_PROVIDER_IDS = [CONTROL_PROVIDER, "renderhour-other", "render-hour"] as const;
-const MIGRATION_FILE = "20261227210000_retire_renderhour.sql";
+const MIGRATION_FILE = "20261227203000_retire_renderhour.sql";
 const RETIRED_LAST_ERROR = "Provider integration retired from OmniRoute v3.8.57";
 const RETIRED_SOURCE = "migration:retire-renderhour";
 
