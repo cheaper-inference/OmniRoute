@@ -61,7 +61,13 @@ const REASONING_REPLAY_MODEL_PATTERNS = [
   // generic aliases such as kimi-latest as strict thinking models.
   /kimi[-/]k\d/i,
   /qwq/i,
-  /qwen.*think/i,
+  // `nothink` contains `think`, so exclude the opt-out variants explicitly.
+  /qwen(?!.*nothink).*think/i,
+  // Qwen4 defaults to preserve_thinking: it emits reasoning_content and accepts
+  // the field echoed back on follow-up tool turns, so keep real captured or
+  // translated reasoning instead of stripping it. The guest hosts (NVIDIA,
+  // Inferway) do not require a placeholder on a miss.
+  /(?:^|\/)qwen[-/]?4(?!.*nothink)/i,
   /glm.*think/i,
   // MiMo (Xiaomi) thinking models — defensive match if a wildcard route
   // assigns a non-`xiaomi-mimo` provider ID to a mimo-* model alias.
