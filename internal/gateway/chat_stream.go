@@ -533,7 +533,25 @@ func (g *Gateway) dispatchNonStreamBuffered(r *http.Request, reqCtx *chatRequest
 	if strings.Contains(ct, "text/event-stream") || bytes.HasPrefix(bytes.TrimSpace(rawResp), []byte("data:")) {
 		sseText := string(rawResp)
 		if attempt.target.format != translator.FormatOpenAI {
-			sseText = translateSSEToOpenAIText(rawResp, attempt.target.format, attempt.toolNameMap)
+			var txErr error
+			sseText, txErr = translateSSEToOpenAIText(rawResp, attempt.target.format, attempt.toolNameMap)
+			if txErr != nil {
+				if errors.Is(txErr, helpers.ErrRetainedBudgetExceeded) {
+					return nil, &httpDispatchError{statusCode: http.StatusBadGateway, message: helpers.RetainedBudgetExceededMessage}
+				}
+				var httpErr interface {
+					HTTPStatus() int
+					Error() string
+				}
+				if errors.As(txErr, &httpErr) {
+					status := httpErr.HTTPStatus()
+					if status <= 0 {
+						status = http.StatusBadGateway
+					}
+					return nil, &httpDispatchError{statusCode: status, message: httpErr.Error()}
+				}
+				return nil, &httpDispatchError{statusCode: http.StatusBadGateway, message: "Failed to translate upstream SSE response"}
+			}
 		}
 		parsedResp, err = sse.ParseSSEToOpenAIResponse(sseText, attempt.target.model)
 		if err != nil || parsedResp == nil {
@@ -596,7 +614,7 @@ func (g *Gateway) dispatchNonStreamBuffered(r *http.Request, reqCtx *chatRequest
 	}, nil
 }
 
-func translateSSEToOpenAIText(rawResp []byte, fromFmt string, toolNameMap map[string]string) string {
+func translateSSEToOpenAIText(rawResp []byte, fromFmt string, toolNameMap map[string]string) (string, error) {
 	txState := make(map[string]any)
 	if len(toolNameMap) > 0 {
 		txState["toolNameMap"] = maps.Clone(toolNameMap)
@@ -604,13 +622,48 @@ func translateSSEToOpenAIText(rawResp []byte, fromFmt string, toolNameMap map[st
 	var sb strings.Builder
 	var eventType string
 	var eventData []byte
+	var firstErr error
+	sawTerminal := false
+	hasTerminalMarker := func(chunk map[string]any) bool {
+		if t, _ := chunk["type"].(string); t == "message_stop" {
+			return true
+		}
+		if delta, ok := chunk["delta"].(map[string]any); ok {
+			if sr, _ := delta["stop_reason"].(string); sr != "" {
+				return true
+			}
+		}
+		if choices, ok := chunk["choices"].([]any); ok {
+			for _, rawC := range choices {
+				if cm, ok := rawC.(map[string]any); ok {
+					if fr, _ := cm["finish_reason"].(string); fr != "" {
+						return true
+					}
+				}
+			}
+		}
+		if cands, ok := chunk["candidates"].([]any); ok {
+			for _, rawC := range cands {
+				if cm, ok := rawC.(map[string]any); ok {
+					if fr, _ := cm["finishReason"].(string); fr != "" {
+						return true
+					}
+				}
+			}
+		}
+		return false
+	}
 	flushEvent := func() {
-		if len(eventData) == 0 {
+		if firstErr != nil || len(eventData) == 0 {
 			return
 		}
 		trimmed := bytes.TrimSpace(eventData)
 		eventData = eventData[:0]
-		if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("[DONE]")) {
+		if len(trimmed) == 0 {
+			return
+		}
+		if bytes.Equal(trimmed, []byte("[DONE]")) {
+			sawTerminal = true
 			return
 		}
 		var chunk map[string]any
@@ -622,8 +675,12 @@ func translateSSEToOpenAIText(rawResp []byte, fromFmt string, toolNameMap map[st
 				chunk["type"] = eventType
 			}
 		}
+		if hasTerminalMarker(chunk) {
+			sawTerminal = true
+		}
 		events, err := response.TranslateResponseEvents(fromFmt, translator.FormatOpenAI, chunk, txState)
 		if err != nil {
+			firstErr = err
 			return
 		}
 		for _, ev := range events {
@@ -635,6 +692,9 @@ func translateSSEToOpenAIText(rawResp []byte, fromFmt string, toolNameMap map[st
 		}
 	}
 	for _, line := range bytes.Split(rawResp, []byte{'\n'}) {
+		if firstErr != nil {
+			return "", firstErr
+		}
 		line = bytes.TrimSuffix(line, []byte{'\r'})
 		if len(bytes.TrimSpace(line)) == 0 {
 			flushEvent()
@@ -659,17 +719,24 @@ func translateSSEToOpenAIText(rawResp []byte, fromFmt string, toolNameMap map[st
 		}
 	}
 	flushEvent()
-	if trailing, err := response.TranslateResponseEvents(fromFmt, translator.FormatOpenAI, nil, txState); err == nil {
-		for _, ev := range trailing {
-			if b, mErr := json.Marshal(ev); mErr == nil {
-				sb.WriteString("data: ")
-				sb.Write(b)
-				sb.WriteString("\n\n")
-			}
+	if firstErr != nil {
+		return "", firstErr
+	}
+	trailing, err := response.TranslateResponseEvents(fromFmt, translator.FormatOpenAI, nil, txState)
+	if err != nil {
+		return "", err
+	}
+	for _, ev := range trailing {
+		if b, mErr := json.Marshal(ev); mErr == nil {
+			sb.WriteString("data: ")
+			sb.Write(b)
+			sb.WriteString("\n\n")
 		}
 	}
-	sb.WriteString("data: [DONE]\n\n")
-	return sb.String()
+	if sawTerminal {
+		sb.WriteString("data: [DONE]\n\n")
+	}
+	return sb.String(), nil
 }
 
 func resolveEffectiveServiceTier(resp map[string]any, reqCtx *chatRequestContext) string {

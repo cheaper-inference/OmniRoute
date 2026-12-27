@@ -3760,7 +3760,10 @@ func TestGateway_BlockedModelsBifrostGuardsPIIServiceTierAndGeminiBuffered(t *te
 			`data: {"type":"message_stop"}`,
 			"",
 		}, "\n")
-		oaiSSE := translateSSEToOpenAIText([]byte(claudeSSE), translator.FormatClaude, nil)
+		oaiSSE, err := translateSSEToOpenAIText([]byte(claudeSSE), translator.FormatClaude, nil)
+		if err != nil {
+			t.Fatalf("translateSSEToOpenAIText unexpected error: %v", err)
+		}
 		parsed, err := sse.ParseSSEToOpenAIResponse(oaiSSE, "claude-3-5-sonnet")
 		if err != nil || parsed == nil {
 			t.Fatalf("ParseSSEToOpenAIResponse failed: err=%v parsed=%#v sse=%q", err, parsed, oaiSSE)
@@ -3772,6 +3775,237 @@ func TestGateway_BlockedModelsBifrostGuardsPIIServiceTierAndGeminiBuffered(t *te
 		content, _ := choices[0].(map[string]any)["message"].(map[string]any)["content"].(string)
 		if content != "hi from claude" {
 			t.Fatalf("content = %q, want %q", content, "hi from claude")
+		}
+	})
+
+	t.Run("truncated non-OpenAI SSE omits DONE while completed SSE preserves DONE", func(t *testing.T) {
+		truncated := "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"partial\"}}\n\n"
+		if out, err := translateSSEToOpenAIText([]byte(truncated), translator.FormatClaude, nil); err != nil || strings.Contains(out, "[DONE]") {
+			t.Fatalf("truncated SSE must not emit [DONE] (err=%v): %q", err, out)
+		}
+		complete := truncated + "event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+		if out, err := translateSSEToOpenAIText([]byte(complete), translator.FormatClaude, nil); err != nil || !strings.Contains(out, "data: [DONE]") {
+			t.Fatalf("completed SSE must emit [DONE] (err=%v): %q", err, out)
+		}
+	})
+
+	t.Run("buffered Gemini SSE error frame returns non-200 and skips success/usage/idempotency", func(t *testing.T) {
+		db, _ := openGatewayTestDB(t)
+		defer db.Close()
+		writer := store.NewGatewayUsageWriter(db, store.WithFlushSize(10), store.WithFlushInterval(time.Hour))
+		defer writer.Close()
+		if _, err := db.ExecContext(t.Context(), `
+			INSERT INTO provider_connections (id, provider, auth_type, name, api_key, priority, is_active, created_at, updated_at)
+			VALUES ('conn-gerr', 'gemini', 'apikey', 'conn-gerr', 'sk-gerr', 1, 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')
+		`); err != nil {
+			t.Fatalf("insert gemini conn: %v", err)
+		}
+		gemErrSSE := strings.Join([]string{
+			`data: {"candidates":[{"content":{"parts":[{"text":"partial"}]}}]}`,
+			"",
+			`data: {"error":{"code":503,"message":"overloaded","status":"UNAVAILABLE"}}`,
+			"",
+		}, "\n")
+		gw := NewGateway(GatewayDeps{
+			DB:                   db,
+			Store:                store.NewGatewayStore(db),
+			UsageWriter:          writer,
+			DisableFallbackProxy: true,
+			OwnsRateLimiter:      true,
+			HTTPClient: &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+				return &http.Response{
+					StatusCode: http.StatusOK,
+					Header:     http.Header{"Content-Type": []string{"text/event-stream"}},
+					Body:       io.NopCloser(strings.NewReader(gemErrSSE)),
+				}, nil
+			})},
+		})
+		defer gw.Close()
+		gw.cooldowns.RecordProviderCooldown("gemini", "conn-gerr", nil)
+		gw.accountFallback.ClearModelLock("gemini", "conn-gerr", "gemini-2.5-pro")
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", strings.NewReader(`{"model":"gemini/gemini-2.5-pro","messages":[{"role":"user","content":"hi"}]}`))
+		reqCtx := &chatRequestContext{
+			clientFormat:   translator.FormatOpenAI,
+			modelStr:       "gemini/gemini-2.5-pro",
+			body:           map[string]any{"model": "gemini/gemini-2.5-pro", "messages": []any{map[string]any{"role": "user", "content": "hi"}}},
+			idempotencyKey: "idem-gem-err",
+			startTime:      time.Now(),
+		}
+		// Temporarily clear cooldown only so the attempt executes, then re-record via mock error check below.
+		gw.cooldowns.RecordProviderSuccess("gemini", "conn-gerr")
+		_, err := gw.dispatchNonStreamBuffered(req, reqCtx)
+		if err == nil {
+			t.Fatal("expected dispatchNonStreamBuffered to return error on Gemini SSE error frame")
+		}
+		if _, _, hit := gw.idempotency.Check("idem-gem-err"); hit {
+			t.Fatal("must not cache idempotency entry on Gemini SSE error frame")
+		}
+		if err := writer.Flush(t.Context()); err != nil {
+			t.Fatalf("writer.Flush: %v", err)
+		}
+		var usageCount int
+		if err := db.QueryRowContext(t.Context(), `SELECT COUNT(*) FROM usage_history`).Scan(&usageCount); err != nil {
+			t.Fatalf("count usage_history: %v", err)
+		}
+		if usageCount != 0 {
+			t.Fatalf("usage_history count = %d, want 0", usageCount)
+		}
+	})
+
+	t.Run("buffered Claude SSE exceeding retained budget maps to HTTP 502", func(t *testing.T) {
+		t.Setenv("OMNIROUTE_MAX_STREAM_RETAINED_BYTES", "16")
+		db, _ := openGatewayTestDB(t)
+		defer db.Close()
+		insertNodeWithBaseURL(t, db, "node-cl-buf", "anthropic-compatible", "nclb", "chat", "https://mock.local/v1", "conn-clb", "sk-clb", 1)
+		bigArg := strings.Repeat("a", 64)
+		claudeSSE := strings.Join([]string{
+			"event: message_start",
+			`data: {"type":"message_start","message":{"id":"msg_b","model":"claude-3-5-sonnet","usage":{"input_tokens":5,"output_tokens":0}}}`,
+			"",
+			"event: content_block_start",
+			`data: {"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"tu_1","name":"big_tool","input":{}}}`,
+			"",
+			"event: content_block_delta",
+			fmt.Sprintf(`data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"{\"x\":\"%s\"}"}}`, bigArg),
+			"",
+			"event: message_stop",
+			`data: {"type":"message_stop"}`,
+			"",
+		}, "\n")
+		gw := NewGateway(GatewayDeps{
+			DB:                   db,
+			Store:                store.NewGatewayStore(db),
+			DisableFallbackProxy: true,
+			OwnsRateLimiter:      true,
+			HTTPClient: &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+				return &http.Response{
+					StatusCode: http.StatusOK,
+					Header:     http.Header{"Content-Type": []string{"text/event-stream"}},
+					Body:       io.NopCloser(strings.NewReader(claudeSSE)),
+				}, nil
+			})},
+		})
+		defer gw.Close()
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", strings.NewReader(`{"model":"nclb/claude-3-5-sonnet","messages":[{"role":"user","content":"hi"}]}`))
+		reqCtx := &chatRequestContext{
+			clientFormat: translator.FormatOpenAI,
+			modelStr:     "nclb/claude-3-5-sonnet",
+			body:         map[string]any{"model": "nclb/claude-3-5-sonnet", "messages": []any{map[string]any{"role": "user", "content": "hi"}}},
+			startTime:    time.Now(),
+		}
+		_, err := gw.dispatchNonStreamBuffered(req, reqCtx)
+		dErr, ok := errors.AsType[*httpDispatchError](err)
+		if !ok || dErr.statusCode != http.StatusBadGateway {
+			t.Fatalf("expected HTTP 502 httpDispatchError on ErrRetainedBudgetExceeded, got %T (%v)", err, err)
+		}
+	})
+
+	t.Run("SSO-enabled JWT primary bearer delegates before secondary static key and under REQUIRE_API_KEY=true", func(t *testing.T) {
+		db, _ := openGatewayTestDB(t)
+		defer db.Close()
+		addExtendedAPIKeyPolicyColumnsForTest(t, db)
+		if _, err := db.ExecContext(t.Context(), `
+			INSERT INTO api_keys (id, name, key, key_hash, is_active, created_at)
+			VALUES ('ak-sec', 'Secondary', 'sk-sec', ?, 1, '2026-01-01T00:00:00Z')
+		`, HashAPIKeySHA256("sk-sec")); err != nil {
+			t.Fatalf("insert key: %v", err)
+		}
+		auth := NewGatewayAuth(store.NewGatewayStore(db), nil)
+		reqTrue := true
+		settings := &store.GatewaySettings{
+			RequireAPIKey: &reqTrue,
+			RawSettings:   map[string]any{"oidcInferenceEnabled": true},
+		}
+
+		// Primary JWT + valid secondary static key must still delegate to TS SSO.
+		reqBoth := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", nil)
+		reqBoth.Header.Set("Authorization", "Bearer eyJhbGciOi.eyJzdWIiOi.c2ln")
+		reqBoth.Header.Set("x-api-key", "sk-sec")
+		ctxBoth, rejBoth := auth.Authenticate(reqBoth, settings)
+		if rejBoth != nil || ctxBoth == nil || !ctxBoth.DelegateFallback || ctxBoth.AuthKind != "sso_candidate" {
+			t.Fatalf("expected sso_candidate delegation with secondary static key, got ctx=%+v rej=%+v", ctxBoth, rejBoth)
+		}
+
+		// SSO-only JWT under REQUIRE_API_KEY=true must delegate instead of returning 401.
+		reqOnly := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", nil)
+		reqOnly.Header.Set("Authorization", "Bearer eyJhbGciOi.eyJzdWIiOi.c2ln")
+		ctxOnly, rejOnly := auth.Authenticate(reqOnly, settings)
+		if rejOnly != nil || ctxOnly == nil || !ctxOnly.DelegateFallback || ctxOnly.AuthKind != "sso_candidate" {
+			t.Fatalf("expected sso_candidate delegation under REQUIRE_API_KEY=true, got ctx=%+v rej=%+v", ctxOnly, rejOnly)
+		}
+	})
+
+	t.Run("mayDelegateOAuthFallback caches resolved targets to avoid double round-robin advance", func(t *testing.T) {
+		db, _ := openGatewayTestDB(t)
+		defer db.Close()
+		insertNodeWithBaseURL(t, db, "node-rr1", "openai-compatible", "nrr1", "chat", "https://mock.local/v1", "conn-r1", "sk-r1", 1)
+		insertNodeWithBaseURL(t, db, "node-rr2", "openai-compatible", "nrr2", "chat", "https://mock.local/v1", "conn-r2", "sk-r2", 1)
+		gw := NewGateway(GatewayDeps{DB: db, Store: store.NewGatewayStore(db), DisableFallbackProxy: true, OwnsRateLimiter: true})
+		defer gw.Close()
+
+		combo := &store.GatewayCombo{
+			Name:     "rr-preflight",
+			Strategy: "round-robin",
+			Models:   []store.GatewayComboStep{{Model: "nrr1/gpt-4o"}, {Model: "nrr2/gpt-4o"}},
+		}
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", nil)
+		reqCtx := &chatRequestContext{modelStr: "rr-preflight", combo: combo, clientFormat: translator.FormatOpenAI}
+		_ = gw.mayDelegateOAuthFallback(req, reqCtx)
+		if !reqCtx.hasPreflightTargets || len(reqCtx.preflightTargets) != 2 {
+			t.Fatalf("expected cached preflight targets, got has=%v len=%d", reqCtx.hasPreflightTargets, len(reqCtx.preflightTargets))
+		}
+		first := reqCtx.preflightTargets[0].providerID
+		// Subsequent executeWithFailover must reuse cached targets without advancing rrIndex again.
+		reqCtx2 := &chatRequestContext{modelStr: "rr-preflight", combo: combo, clientFormat: translator.FormatOpenAI}
+		_ = gw.mayDelegateOAuthFallback(req, reqCtx2)
+		if reqCtx2.preflightTargets[0].providerID == first {
+			t.Fatalf("expected second sequential request to rotate past %q", first)
+		}
+	})
+
+	t.Run("X-OmniRoute-No-Log skips Bifrost sidecar", func(t *testing.T) {
+		var bifrostHits, upstreamHits atomic.Int32
+		bifrostSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			bifrostHits.Add(1)
+			w.WriteHeader(http.StatusOK)
+		}))
+		defer bifrostSrv.Close()
+
+		db, _ := openGatewayTestDB(t)
+		defer db.Close()
+		insertNodeWithBaseURL(t, db, "node-nl", "openai-compatible", "nnl", "chat", "https://mock.local/v1", "conn-nl", "sk-nl", 1)
+		gw := NewGateway(GatewayDeps{
+			DB:                   db,
+			Store:                store.NewGatewayStore(db),
+			DisableFallbackProxy: true,
+			OwnsRateLimiter:      true,
+			Bifrost:              NewBifrostClient(BifrostConfig{BaseURL: bifrostSrv.URL, Enabled: true, Backend: "bifrost"}),
+			HTTPClient: &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+				upstreamHits.Add(1)
+				return jsonHTTPResponse(200, map[string]any{
+					"id":      "ok",
+					"object":  "chat.completion",
+					"choices": []any{map[string]any{"index": 0, "message": map[string]any{"role": "assistant", "content": "ok"}, "finish_reason": "stop"}},
+				}), nil
+			})},
+		})
+		defer gw.Close()
+		defer gw.bifrost.client.CloseIdleConnections()
+
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/chat/completions", strings.NewReader(`{"model":"nnl/gpt-4o","messages":[{"role":"user","content":"hi"}]}`))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set(HeaderNoLog, "true")
+		rec := httptest.NewRecorder()
+		NewRouter(gw).ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200 (body: %s)", rec.Code, rec.Body.String())
+		}
+		if bifrostHits.Load() != 0 {
+			t.Fatalf("expected X-OmniRoute-No-Log request to skip Bifrost, got %d hits", bifrostHits.Load())
+		}
+		if upstreamHits.Load() != 1 {
+			t.Fatalf("expected 1 upstream hit, got %d", upstreamHits.Load())
 		}
 	})
 }

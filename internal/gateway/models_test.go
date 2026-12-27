@@ -1269,4 +1269,20 @@ func TestModels_PrefixCacheKeyEligibilityAndOverlays(t *testing.T) {
 			t.Fatal("expected inactive-alias to be filtered out")
 		}
 	})
+
+	t.Run("buildModelsCacheKey changes when key connection scope narrows", func(t *testing.T) {
+		wide := &AuthContext{APIKey: &store.GatewayAPIKey{ID: "ak-same", AllowedConnections: []string{"c1", "c2"}}}
+		reordered := &AuthContext{APIKey: &store.GatewayAPIKey{ID: "ak-same", AllowedConnections: []string{"c2", "c1"}}}
+		narrowed := &AuthContext{APIKey: &store.GatewayAPIKey{ID: "ak-same", AllowedConnections: []string{"c1"}}}
+
+		kWide := buildModelsCacheKey(url.Values{}, wide, nil)
+		kReordered := buildModelsCacheKey(url.Values{}, reordered, nil)
+		kNarrowed := buildModelsCacheKey(url.Values{}, narrowed, nil)
+		if kWide != kReordered {
+			t.Fatalf("expected order-independent scope key: %q vs %q", kWide, kReordered)
+		}
+		if kWide == kNarrowed {
+			t.Fatalf("expected narrowed connection scope to change cache key: %q", kWide)
+		}
+	})
 }

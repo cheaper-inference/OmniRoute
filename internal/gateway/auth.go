@@ -111,6 +111,18 @@ func (a *GatewayAuth) Authenticate(r *http.Request, settings *store.GatewaySetti
 	requireKey := isRequireAPIKeyEnabled(settings)
 
 	if len(candidates) > 0 {
+		// When SSO/OIDC inference is enabled and the primary bearer is JWT-shaped,
+		// delegate immediately BEFORE trying secondary static keys or returning 401
+		// under REQUIRE_API_KEY=true, so TS SSO verification remains authoritative.
+		if shouldDelegateJWTToSSO(settings, candidates[0]) {
+			return &AuthContext{
+				Authenticated:    true,
+				DelegateFallback: true,
+				AuthKind:         "sso_candidate",
+				PeerLocality:     peerLocality,
+			}, nil
+		}
+
 		for _, rawKey := range candidates {
 			ak, found, active := a.lookupAndValidateKey(r, rawKey)
 			if found && active {
@@ -128,18 +140,7 @@ func (a *GatewayAuth) Authenticate(r *http.Request, settings *store.GatewaySetti
 		}
 
 		// Candidate(s) presented, none matched DB.
-		// When SSO/OIDC inference is enabled, do not degrade a JWT-shaped bearer
-		// to anonymous under REQUIRE_API_KEY=false: delegate to TS so Entra/OIDC
-		// verification remains authoritative and final.
 		if !requireKey {
-			if shouldDelegateJWTToSSO(settings, candidates[0]) {
-				return &AuthContext{
-					Authenticated:    true,
-					DelegateFallback: true,
-					AuthKind:         "sso_candidate",
-					PeerLocality:     peerLocality,
-				}, nil
-			}
 			// Honor REQUIRE_API_KEY=false (#2257): degrade stale/invalid key to anonymous.
 			return &AuthContext{
 				Authenticated: true,

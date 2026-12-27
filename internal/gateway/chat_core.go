@@ -45,9 +45,11 @@ type chatRequestContext struct {
 	combo          *store.GatewayCombo
 	fallbackHeader string
 	fallbackReason string
-	idempotencyKey string
-	startTime      time.Time
-	isFollower     bool
+	idempotencyKey      string
+	startTime           time.Time
+	isFollower          bool
+	hasPreflightTargets bool
+	preflightTargets    []resolvedTarget
 }
 
 type nonStreamDispatchPayload struct {
@@ -229,10 +231,13 @@ func (g *Gateway) handleChatEndpoint(w http.ResponseWriter, r *http.Request, cli
 	hasConnRestriction := authCtx != nil && authCtx.APIKey != nil &&
 		len(authCtx.APIKey.AllowedConnections) > 0 &&
 		!slices.Contains(authCtx.APIKey.AllowedConnections, "*")
+	noLogRequested := (authCtx != nil && authCtx.APIKey != nil && authCtx.APIKey.NoLog) ||
+		isNoLogHeaderTruthy(r.Header.Get(HeaderNoLog))
 	modelRewritten := rawRequestModel != "" && rawRequestModel != modelStr
 	bifrostIneligible := combo != nil ||
 		hasForcedModel ||
 		hasConnRestriction ||
+		noLogRequested ||
 		modelRewritten ||
 		promptNormalized ||
 		customSystemPromptApplied ||
@@ -471,6 +476,15 @@ func validateChatRequestBody(body map[string]any, sourceFormat string) string {
 	}
 
 	return ""
+}
+
+func isNoLogHeaderTruthy(raw string) bool {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "true", "1", "yes":
+		return true
+	default:
+		return false
+	}
 }
 
 func resolveRequestStreamFlag(acceptHeader string, body map[string]any, sourceFormat string) bool {

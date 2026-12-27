@@ -78,6 +78,8 @@ func (g *Gateway) mayDelegateOAuthFallback(r *http.Request, reqCtx *chatRequestC
 	if err != nil {
 		return false
 	}
+	reqCtx.preflightTargets = targets
+	reqCtx.hasPreflightTargets = true
 	pinnedConnID := strings.TrimSpace(r.Header.Get(HeaderConnection))
 	for _, target := range targets {
 		conns, err := g.store.ListActiveProviderConnections(ctx, target.providerID)
@@ -112,9 +114,15 @@ func (g *Gateway) mayDelegateOAuthFallback(r *http.Request, reqCtx *chatRequestC
 
 func (g *Gateway) executeWithFailover(r *http.Request, reqCtx *chatRequestContext) (*upstreamAttempt, error) {
 	ctx := r.Context()
-	targets, err := g.resolveTargetsForRequest(ctx, reqCtx)
-	if err != nil {
-		return nil, err
+	var targets []resolvedTarget
+	var err error
+	if reqCtx.hasPreflightTargets {
+		targets = reqCtx.preflightTargets
+	} else {
+		targets, err = g.resolveTargetsForRequest(ctx, reqCtx)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	var lastErr error

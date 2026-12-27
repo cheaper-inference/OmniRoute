@@ -2,6 +2,8 @@ package gateway
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"net/url"
@@ -256,6 +258,7 @@ func buildModelsCacheKey(q url.Values, authCtx *AuthContext, settings *store.Gat
 	}
 	if authCtx != nil && authCtx.APIKey != nil && authCtx.APIKey.ID != "" {
 		keys = append(keys, "key="+url.QueryEscape(authCtx.APIKey.ID))
+		keys = append(keys, "scope="+apiKeyCatalogScopeHash(authCtx.APIKey))
 	}
 	if settings != nil && settings.ExposeCombosOnly {
 		keys = append(keys, "combos_only=1")
@@ -267,6 +270,37 @@ func buildModelsCacheKey(q url.Values, authCtx *AuthContext, settings *store.Gat
 		keys = append(keys, "hide_paid=1")
 	}
 	return "models-catalog?" + strings.Join(keys, "&")
+}
+
+// apiKeyCatalogScopeHash fingerprints a key's current catalog-relevant grants
+// so narrowing allowed_connections/models/combos invalidates cache reuse and
+// avoids joining an in-flight build started under prior grants.
+func apiKeyCatalogScopeHash(ak *store.GatewayAPIKey) string {
+	sorted := func(in []string) []string {
+		if len(in) == 0 {
+			return nil
+		}
+		cp := slices.Clone(in)
+		slices.Sort(cp)
+		return cp
+	}
+	payload, _ := json.Marshal(struct {
+		Mode                   string   `json:"mode"`
+		AllowedConnections     []string `json:"conn,omitempty"`
+		AllowedModels          []string `json:"allow,omitempty"`
+		BlockedModels          []string `json:"block,omitempty"`
+		AllowedCombos          []string `json:"combos,omitempty"`
+		DisableNonPublicModels bool     `json:"nonpub,omitempty"`
+	}{
+		Mode:                   ak.ModelAccessMode,
+		AllowedConnections:     sorted(ak.AllowedConnections),
+		AllowedModels:          sorted(ak.AllowedModels),
+		BlockedModels:          sorted(ak.BlockedModels),
+		AllowedCombos:          sorted(ak.AllowedCombos),
+		DisableNonPublicModels: ak.DisableNonPublicModels,
+	})
+	sum := sha256.Sum256(payload)
+	return hex.EncodeToString(sum[:8])
 }
 
 // buildCacheKey preserves the query-only cache key helper for existing callers.

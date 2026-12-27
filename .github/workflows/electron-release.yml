@@ -295,7 +295,7 @@ jobs:
           # the project's documented escape hatch for RAM-constrained machines
           # (docs/reference/ENVIRONMENT.md, #6409) and is the same remedy already
           # applied to nightly-compat's Node 26 build (#8090).
-          OMNIROUTE_USE_TURBOPACK: ${{ matrix.platform == 'linux' && '0' || '1' }}
+          OMNIROUTE_USE_TURBOPACK: "0"
         run: npm run build
 
       - name: Download shared web bundle
