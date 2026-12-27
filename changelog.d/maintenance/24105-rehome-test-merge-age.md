@@ -1,0 +1,1 @@
+- **fix(ci):** At the release freeze, `rehome-open-prs.mjs` moves an open PR to the next release branch only when its test merge is old enough for GitHub to rebuild it there (12 h 15 min), and prints when each of the others is ready. The new `--recheck` lists the PRs already moved, and not in conflict, whose CI last ran on the old base.

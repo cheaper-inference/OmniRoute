@@ -7,6 +7,7 @@ import {
   normalizeChatGptWebStorageState,
   prepareChatGptWebBrowserRequest,
   resolveChatGptWebChromeExecutable,
+  resolveChatGptWebMaxPromptChars,
   resolveChatGptWebTurnTimeoutMs,
   resolveChatGptWebHeadless,
   resolveChatGptWebBrowserAcquireTimeoutMs,
@@ -1002,5 +1003,319 @@ describe("ChatGPT Web clean-room executor response adapter", () => {
     );
     // A genuine failure must still not be retried blindly.
     assert.equal(isRetryableChatGptWebHandshake(new Error("something else went wrong")), false);
+  });
+
+  test("preserves the latest user turn when msg[0] and many MCP tools exceed the budget", () => {
+    // Regression: Claude Code sends ~128 tools (~90k serialized) plus a ~15k <system-reminder>
+    // first user turn. Previously, unbounded toolPrompt starved transcriptBudget to 4,000 and
+    // compactTranscript pinned msg[0] first, dropping the newest user message completely.
+    const tools = Array.from({ length: 128 }, (_, index) => ({
+      type: "function",
+      function: {
+        name: `mcp__server__tool_${index}`,
+        description: "Inspect or modify workspace resources and metadata. ".repeat(6),
+        parameters: {
+          type: "object",
+          properties: {
+            path: { type: "string", description: "Absolute path" },
+            mode: { type: "string", description: "Execution mode" },
+          },
+          required: ["path"],
+        },
+      },
+    }));
+    const prepared = prepareChatGptWebBrowserRequest("gpt-6", {
+      tools,
+      messages: [
+        {
+          role: "user",
+          content: `<system-reminder>${"Rule line.\n".repeat(1_400)}</system-reminder>\nhi`,
+        },
+        { role: "system", content: "Environment block.\n".repeat(1_500) },
+        { role: "assistant", content: "Hi!" },
+        { role: "user", content: "LATEST-VISUAL-REQUEST: draw a chart" },
+      ],
+    });
+
+    assert.ok(prepared.prompt.length <= 24_000, `prompt was ${prepared.prompt.length} chars`);
+    assert.match(prepared.prompt, /LATEST-VISUAL-REQUEST: draw a chart/);
+    assert.match(prepared.prompt, /<tool>/);
+    assert.equal(prepared.compacted, true);
+  });
+
+  test("skips an oversized middle tool output instead of dropping earlier small messages", () => {
+    const prepared = prepareChatGptWebBrowserRequest("gpt-6", {
+      messages: [
+        { role: "user", content: "FIRST-TURN" },
+        { role: "user", content: "EARLIER-FACT: ticket QX-7731" },
+        { role: "assistant", content: "Noted QX-7731." },
+        { role: "tool", tool_call_id: "c1", content: "HUGE-OUTPUT ".repeat(2_500) },
+        { role: "user", content: "What ticket number was given?" },
+      ],
+    });
+
+    assert.ok(prepared.prompt.length <= 24_000, `prompt was ${prepared.prompt.length} chars`);
+    assert.match(prepared.prompt, /FIRST-TURN/);
+    assert.match(prepared.prompt, /EARLIER-FACT: ticket QX-7731/);
+    assert.match(prepared.prompt, /What ticket number was given\?/);
+    assert.equal(prepared.compacted, true);
+  });
+
+  test("allows raising MAX_PROMPT_CHARS via CHATGPT_WEB_MAX_PROMPT_CHARS within bounds", () => {
+    assert.equal(resolveChatGptWebMaxPromptChars({}), 24_000);
+    assert.equal(
+      resolveChatGptWebMaxPromptChars({ CHATGPT_WEB_MAX_PROMPT_CHARS: "96000" }),
+      96_000
+    );
+    assert.equal(resolveChatGptWebMaxPromptChars({ CHATGPT_WEB_MAX_PROMPT_CHARS: "500" }), 24_000);
+    assert.equal(
+      resolveChatGptWebMaxPromptChars({ CHATGPT_WEB_MAX_PROMPT_CHARS: "9999999" }),
+      24_000
+    );
+    assert.equal(
+      resolveChatGptWebMaxPromptChars({ CHATGPT_WEB_MAX_PROMPT_CHARS: "invalid" }),
+      24_000
+    );
+
+    const pad = "service check completed normally. ".repeat(350);
+    const messages = [
+      { role: "user", content: "Ticket is QX-7731." },
+      { role: "assistant", content: "Noted." },
+      { role: "user", content: pad },
+      { role: "assistant", content: "Ack." },
+      { role: "user", content: pad },
+      { role: "assistant", content: "Ack." },
+      { role: "user", content: pad },
+      { role: "assistant", content: "Ack." },
+      { role: "user", content: "What ticket?" },
+    ];
+    const raised = prepareChatGptWebBrowserRequest(
+      "gpt-6",
+      { messages },
+      { CHATGPT_WEB_MAX_PROMPT_CHARS: "96000" }
+    );
+    assert.ok(raised.prompt.length > 24_000 && raised.prompt.length <= 96_000);
+    assert.match(raised.prompt, /QX-7731/);
+    assert.equal(raised.compacted, undefined);
+  });
+
+  test("does not trim tool definitions when the full prompt fits within the limit", () => {
+    const tools = Array.from({ length: 30 }, (_, index) => ({
+      type: "function",
+      function: {
+        name: `tool_${index}`,
+        description: "Performs a specific workspace operation cleanly. ".repeat(6),
+        parameters: {
+          type: "object",
+          properties: { target: { type: "string" } },
+          required: ["target"],
+        },
+      },
+    }));
+    const prepared = prepareChatGptWebBrowserRequest("gpt-6", {
+      tools,
+      messages: [
+        { role: "user", content: "Hello" },
+        { role: "assistant", content: "Hi." },
+        { role: "user", content: "List files." },
+      ],
+    });
+
+    assert.ok(prepared.prompt.length > 10_800 && prepared.prompt.length <= 24_000);
+    assert.match(prepared.prompt, /tool_29/);
+    assert.equal(prepared.compacted, undefined);
+  });
+
+  test("lets the latest message use remaining free space instead of trimming it to 60%", () => {
+    const latest = `LATEST-START ${"a".repeat(16_000)} LATEST-END`;
+    const prepared = prepareChatGptWebBrowserRequest("gpt-6", {
+      messages: [
+        { role: "user", content: "ORIGINAL-SHORT" },
+        { role: "assistant", content: "older filler ".repeat(1_000) },
+        { role: "user", content: latest },
+      ],
+    });
+
+    assert.ok(prepared.prompt.length <= 24_000, `prompt was ${prepared.prompt.length} chars`);
+    assert.ok(
+      prepared.prompt.includes(latest),
+      "latest message should not be trimmed when it fits"
+    );
+    assert.match(prepared.prompt, /ORIGINAL-SHORT/);
+  });
+
+  test("keeps compaction note compact and preserves tool section with 200 omitted messages", () => {
+    const tools = Array.from({ length: 15 }, (_, index) => ({
+      type: "function",
+      function: {
+        name: `tool_${index}`,
+        description: "Workspace helper tool.",
+        parameters: {
+          type: "object",
+          properties: { path: { type: "string" } },
+          required: ["path"],
+        },
+      },
+    }));
+    const filler = Array.from({ length: 200 }, (_, index) => ({
+      role: index % 2 === 0 ? "user" : "assistant",
+      content: `filler-${index} ${"z".repeat(400)}`,
+    }));
+    const prepared = prepareChatGptWebBrowserRequest("gpt-6", {
+      tools,
+      messages: [
+        { role: "user", content: "ORIGINAL-TASK" },
+        ...filler,
+        { role: "user", content: "LATEST-PROMPT" },
+      ],
+    });
+
+    assert.ok(prepared.prompt.length <= 24_000, `prompt was ${prepared.prompt.length} chars`);
+    assert.match(prepared.prompt, /ORIGINAL-TASK/);
+    assert.match(prepared.prompt, /LATEST-PROMPT/);
+    assert.match(prepared.prompt, /<tool>/);
+    assert.match(prepared.prompt, /tool_0/);
+    assert.match(prepared.prompt, /\d+ user/);
+    assert.doesNotMatch(prepared.prompt, /…\[trimmed \d+ chars\]…[\s\S]*tool_0/);
+  });
+
+  const budgetTools = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({
+      type: "function",
+      function: {
+        name: `budget_tool_${String(index).padStart(3, "0")}`,
+        description: "Performs one workspace operation cleanly. ".repeat(5).slice(0, 200),
+        parameters: {
+          type: "object",
+          properties: { path: { type: "string" }, mode: { type: "string" } },
+          required: ["path"],
+        },
+      },
+    }));
+  const countCompleteTools = (prompt: string, tools: ReturnType<typeof budgetTools>) =>
+    tools.filter(({ function: fn }) => {
+      const start = prompt.search(new RegExp(`\\n- ${fn.name}[:\\n]`));
+      if (start < 0) return false;
+      const next = prompt.indexOf("\n- budget_tool_", start + 1);
+      const entry = prompt.slice(start, next < 0 ? undefined : next);
+      return entry.includes(`\n  parameters: ${JSON.stringify(fn.parameters)}`);
+    }).length;
+
+  test("budgets tools against the trimmed system prompt, not its original size", () => {
+    const tools = budgetTools(45);
+    const prepared = prepareChatGptWebBrowserRequest("gpt-6", {
+      tools,
+      messages: [
+        { role: "system", content: "Workspace rule. ".repeat(5_000).slice(0, 66_000) },
+        { role: "user", content: "Hello" },
+        { role: "assistant", content: "Hi." },
+        { role: "user", content: "List the files." },
+      ],
+    });
+
+    assert.ok(prepared.prompt.length <= 24_000, `prompt was ${prepared.prompt.length} chars`);
+    assert.equal(countCompleteTools(prepared.prompt, tools), 45);
+    // Small tools survive a needless trim by name, so the descriptions have to be checked too.
+    assert.doesNotMatch(prepared.prompt, /\[description trimmed\]/);
+    assert.equal(prepared.compacted, true);
+  });
+
+  test("gives an oversized tool registry the space a short conversation leaves free", () => {
+    const tools = budgetTools(80);
+    const prepared = prepareChatGptWebBrowserRequest("gpt-6", {
+      tools,
+      messages: [
+        { role: "user", content: "Hello" },
+        { role: "assistant", content: "Hi." },
+        { role: "user", content: "List the files." },
+      ],
+    });
+
+    assert.ok(prepared.prompt.length <= 24_000, `prompt was ${prepared.prompt.length} chars`);
+    // Too large with full descriptions, so this only holds if the shorter list is sent whole.
+    assert.match(prepared.prompt, /\[description trimmed\]/);
+    assert.equal(countCompleteTools(prepared.prompt, tools), 80);
+    assert.match(prepared.prompt, /List the files\./);
+  });
+
+  const runReminderTurn = async (body: Record<string, unknown>) => {
+    const prompts: string[] = [];
+    const response = await executeChatGptWebCleanRoom(
+      {
+        model: "gpt-6",
+        body,
+        stream: false,
+        credentials: {
+          connectionId: "reminder-budget",
+          providerSpecificData: { storageState: { cookies: [], origins: [] } },
+        },
+      },
+      {
+        createSession: async () => ({
+          url: () => "https://chatgpt.com/?temporary-chat=true",
+          start: async () => async () => {},
+          submitPrompt: async () => "",
+        }),
+        runTurn: async (_session, request) => {
+          prompts.push(request.prompt);
+          return {
+            conversationId: "conversation",
+            turnExchangeId: "turn",
+            text: "I will use budget_tool_000 to create the file.",
+            status: "finished_successfully",
+            endTurn: true,
+          };
+        },
+      }
+    );
+    assert.equal(response.status, 200);
+    assert.equal(prompts.length, 2, "the prose reply should trigger exactly one corrective retry");
+    return { prompts, response };
+  };
+
+  test("rebuilds the corrective retry so the reminder does not cut the prompt", async () => {
+    const tools = budgetTools(22);
+    const latest = `LATEST-START ${"q".repeat(2_000)} LATEST-END create it now`;
+    const bodyWithPadding = (padding: number) => ({
+      tools,
+      messages: [
+        { role: "user", content: "ORIGINAL-TASK create a file" },
+        { role: "assistant", content: `padding ${"p".repeat(padding)}` },
+        ...Array.from({ length: 24 }, (_, index) => ({
+          role: index % 2 === 0 ? "user" : "assistant",
+          content: `history-${index} ${"z".repeat(300)}`,
+        })),
+        { role: "user", content: latest },
+      ],
+    });
+    // Fill the first prompt to 23,900 chars: it fits whole, but not together with the reminder.
+    const unpadded = prepareChatGptWebBrowserRequest("gpt-6", bodyWithPadding(0)).prompt.length;
+    const body = bodyWithPadding(23_900 - unpadded);
+    assert.equal(prepareChatGptWebBrowserRequest("gpt-6", body).compacted, undefined);
+    const { prompts, response } = await runReminderTurn(body);
+    const [first, retry] = prompts;
+
+    assert.equal(first.length, 23_900);
+    assert.ok(retry.length <= 24_000, `retry was ${retry.length} chars`);
+    assert.ok(retry.endsWith(TOOL_REMINDER_PROMPT));
+    assert.doesNotMatch(retry, /…\[trimmed \d+ chars\]…/);
+    assert.ok(retry.includes(latest), "the latest message should reach the retry whole");
+    assert.match(retry, /ORIGINAL-TASK/);
+    assert.equal(countCompleteTools(retry, tools), 22);
+    const nonce = /"_nonce": "([^"]+)"/;
+    assert.ok(nonce.test(first));
+    assert.equal(nonce.exec(retry)?.[1], nonce.exec(first)?.[1]);
+    assert.equal(response.headers.get("X-OmniRoute-Prompt-Compacted"), "true");
+  });
+
+  test("retries a lone message that only fits without the reminder", async () => {
+    for (const length of [23_567, 24_000]) {
+      const { prompts } = await runReminderTurn({
+        tools: budgetTools(1),
+        messages: [{ role: "user", content: "create ".padEnd(length, "w") }],
+      });
+      assert.ok(prompts[1].length <= 24_000, `retry was ${prompts[1].length} chars`);
+      assert.ok(prompts[1].endsWith(TOOL_REMINDER_PROMPT));
+    }
   });
 });

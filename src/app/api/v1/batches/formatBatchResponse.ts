@@ -1,4 +1,6 @@
-export function formatBatchResponse(batch: any) {
+import type { BatchRecord } from "@/lib/db/batches";
+
+export function formatBatchResponse(batch: BatchRecord) {
   return {
     id: batch.id,
     object: "batch",

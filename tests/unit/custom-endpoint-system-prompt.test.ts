@@ -170,3 +170,15 @@ test("injectCustomSystemPrompt: malformed null system still receives the prompt 
   assert.equal(result.messages.length, 1, "prompt does not leak into messages");
   assert.equal(result.messages[0].role, "user");
 });
+
+test("custom prompt updates the first developer message and top-level system independently", () => {
+  const developer = { role: "developer", content: "", name: "instructions" };
+  const later = { role: "system", content: "unchanged" };
+  const body = { messages: [developer, later], system: [{ type: "text", text: "base" }] };
+  const result = injectCustomSystemPrompt(body, "suffix");
+
+  assert.deepEqual(result.messages, [{ ...developer, content: "suffix" }, later]);
+  assert.deepEqual(result.system, [...body.system, { type: "text", text: "suffix" }]);
+  assert.equal(developer.content, "");
+  assert.equal(body.system.length, 1);
+});

@@ -1,0 +1,1 @@
+- **feat(authz):** add the opt-in setting `oidcSessionRevalidationMinutes` (off by default), which repeats the identity provider check of an OIDC dashboard session through the refresh token grant and ends the session when the provider ends it or the user no longer passes admission ([#23832](https://github.com/cheaper-inference/OmniRoute/pull/23832))

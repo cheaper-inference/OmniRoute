@@ -2,10 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  createModelSearch,
   getModelCatalogSourceLabel,
   matchesModelCatalogQuery,
   normalizeModelCatalogSource,
 } from "../../src/shared/utils/modelCatalogSearch.ts";
+import { filterGlobalModelList } from "../../src/lib/combos/builderDraft.ts";
+import { filterCatalogModels } from "../../src/app/(dashboard)/dashboard/models/modelCatalogUtils.ts";
 
 test("model catalog source normalization groups manual and synced rows separately", () => {
   assert.equal(normalizeModelCatalogSource("manual"), "custom");
@@ -69,7 +72,8 @@ test("model catalog query keeps the exact-phrase matches it had before", () => {
   assert.equal(matchesModelCatalogQuery("synced", { modelId: "x", source: "imported" }), true);
   assert.equal(matchesModelCatalogQuery("built-in", { modelId: "x", source: "system" }), true);
   assert.equal(matchesModelCatalogQuery("a_b", { modelId: "a_b" }), true);
-  assert.equal(matchesModelCatalogQuery("a b", { modelId: "a_b" }), false);
+  // Words are matched one by one, so a space no longer needs a separator in the id.
+  assert.equal(matchesModelCatalogQuery("a b", { modelId: "a_b" }), true);
   assert.equal(matchesModelCatalogQuery("a/b", { modelId: "a_b" }), false);
   assert.equal(matchesModelCatalogQuery("a:b", { modelId: "a-b" }), false);
 });
@@ -94,4 +98,70 @@ test("model catalog query made only of separators behaves as an exact substring"
   assert.equal(matchesModelCatalogQuery(" - ", plain), false);
   assert.equal(matchesModelCatalogQuery("   ", plain), true);
   assert.equal(matchesModelCatalogQuery("", plain), true);
+});
+
+const FLASH = { id: "deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash", provider: "Acme Cloud" };
+
+// The model search boxes, each reduced to "does this query find this model". The API key
+// model picker filters with createModelSearch([id, name, provider]) directly.
+const MATCHERS: Record<string, (query: string, model: typeof FLASH) => boolean> = {
+  "model picker": (query, model) =>
+    matchesModelCatalogQuery(query, {
+      modelId: model.id,
+      modelName: model.name,
+      provider: model.provider,
+    }),
+  "models page": (query, model) =>
+    filterCatalogModels([{ ...model, type: "chat", providerId: "acme" }], {
+      query,
+      providerId: "all",
+      type: "all",
+    }).length === 1,
+  "combo builder": (query, model) =>
+    filterGlobalModelList(
+      [
+        {
+          providerId: "acme",
+          providerName: model.provider,
+          modelId: model.id,
+          modelName: model.name,
+        } as Parameters<typeof filterGlobalModelList>[0][number],
+      ],
+      query
+    ).length === 1,
+  "API key model picker": (query, model) =>
+    createModelSearch(query)([model.id, model.name, model.provider]),
+};
+
+const ISTANBUL = { id: "istanbul-large", name: "İSTANBUL IŞIK", provider: "Acme Cloud" };
+
+const CASES: Array<[label: string, query: string, model: typeof FLASH, expected: boolean]> = [
+  ["skips the words between", "DeepSeek Flash", FLASH, true],
+  ["any word order", "flash deepseek", FLASH, true],
+  ["partial words", "deep fla", FLASH, true],
+  ["words split across name and provider", "acme flash", FLASH, true],
+  ["punctuation for a space", "v4-1 flash", FLASH, true],
+  ["space for punctuation", "deepseek v4 1", FLASH, true],
+  ["extra spaces", "  deepseek   flash ", FLASH, true],
+  ["one word missing", "deepseek pro", FLASH, false],
+  ["a version that is not there", "deepseek 4.2", FLASH, false],
+  ["no word matches", "claude opus", FLASH, false],
+  ["empty query", "", FLASH, true],
+  ["blank query", "   ", FLASH, true],
+  ["Turkish dotted capital", "istanbul", ISTANBUL, true],
+  ["Turkish dotless i", "ışık İstanbul", ISTANBUL, true],
+  ["Turkish letters typed as ASCII", "isik istanbul", ISTANBUL, true],
+];
+
+for (const [matcherName, finds] of Object.entries(MATCHERS)) {
+  for (const [label, query, model, expected] of CASES) {
+    test(`${matcherName} search: ${label}`, () => {
+      assert.equal(finds(query, model), expected);
+    });
+  }
+}
+
+test("a search word never matches across the end of one field and the start of the next", () => {
+  assert.equal(createModelSearch("flash-deep")(["x-flash", "deepseek"]), false);
+  assert.equal(createModelSearch("shde")(["flash", "deepseek"]), false);
 });

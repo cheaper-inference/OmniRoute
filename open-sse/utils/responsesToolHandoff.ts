@@ -1,6 +1,6 @@
 type CompletedToolItem = {
   keys: string[];
-  type: "function_call" | "custom_tool_call";
+  type: "function_call" | "custom_tool_call" | "tool_search_call";
   value: string;
 };
 
@@ -32,23 +32,31 @@ function isNonEmptyString(value: unknown): boolean {
   return typeof value === "string" && value.trim().length > 0;
 }
 
+function parseCompletedSearchItem(
+  item: Record<string, unknown>,
+  keys: string[]
+): CompletedToolItem | null {
+  const args = item.arguments;
+  if (!args || typeof args !== "object" || Array.isArray(args)) return null;
+  return { keys, type: "tool_search_call", value: "" };
+}
+
 function getCompletedToolItem(payload: Record<string, unknown>): CompletedToolItem | null {
   const item =
     payload.item && typeof payload.item === "object" && !Array.isArray(payload.item)
       ? (payload.item as Record<string, unknown>)
       : null;
-  if (!item) return null;
-  if (item.type !== "function_call" && item.type !== "custom_tool_call") return null;
-  if (!isNonEmptyString(item.call_id)) return null;
-  if (!isNonEmptyString(item.name)) return null;
+  if (!item || !isNonEmptyString(item.call_id)) return null;
   if (item.status !== undefined && item.status !== "completed") return null;
 
-  const valueKey = item.type === "function_call" ? "arguments" : "input";
-  const value = item[valueKey];
-  if (typeof value !== "string") return null;
   const keys = getResponsesEventKeys(payload, item);
   if (keys.length === 0) return null;
-  return { keys, type: item.type, value };
+  if (item.type === "tool_search_call") return parseCompletedSearchItem(item, keys);
+  if (item.type !== "function_call" && item.type !== "custom_tool_call") return null;
+  if (!isNonEmptyString(item.name)) return null;
+
+  const value = item[item.type === "function_call" ? "arguments" : "input"];
+  return typeof value === "string" ? { keys, type: item.type, value } : null;
 }
 
 /**
@@ -65,6 +73,7 @@ export function createCompletedResponsesToolHandoffWatcher() {
   const completedToolItems: CompletedToolItem[] = [];
 
   const matchesDonePayload = (item: CompletedToolItem): boolean => {
+    if (item.type === "tool_search_call") return true;
     const doneValues = item.type === "function_call" ? functionArgumentsDone : customToolInputDone;
     return item.keys.some((key) => doneValues.get(key) === item.value);
   };

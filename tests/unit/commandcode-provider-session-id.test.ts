@@ -244,7 +244,7 @@ test("Provider chat hashes array-form system messages and top-level system block
   );
 });
 
-test("Provider Responses hashes developer/system input items and input_text parts", async () => {
+test("Provider Responses hashes leading developer/system input items and ignores later ones", async () => {
   const makeResponsesBody = (developerText: string, systemText: string) => ({
     stream: false,
     input: [
@@ -278,10 +278,7 @@ test("Provider Responses hashes developer/system input items and input_text part
     diffDev.headers["CommandCode-Session-Id"],
     first.headers["CommandCode-Session-Id"]
   );
-  assert.notEqual(
-    diffSys.headers["CommandCode-Session-Id"],
-    first.headers["CommandCode-Session-Id"]
-  );
+  assert.equal(diffSys.headers["CommandCode-Session-Id"], first.headers["CommandCode-Session-Id"]);
 });
 
 test("Provider retry reuses the same CommandCode-Session-Id header", async () => {

@@ -237,6 +237,9 @@ const GENERATION_PARAM_KEYS = [
   "web_search_options",
   "search_parameters",
   "service_tier",
+  // Content filter levels: the client field, and the one /v1beta carries them in.
+  "safetySettings",
+  "_omnirouteSafetySettings",
 ] as const;
 
 type GenerationParamKey = (typeof GENERATION_PARAM_KEYS)[number];
@@ -754,7 +757,10 @@ export function responseCarriesToolCalls(response: unknown): boolean {
   });
   const fromBlocks = list(r.content).some((block) => block.type === "tool_use");
   const fromOutput = list(r.output).some(
-    (item) => item.type === "function_call" || item.type === "custom_tool_call"
+    (item) =>
+      item.type === "function_call" ||
+      item.type === "custom_tool_call" ||
+      item.type === "tool_search_call"
   );
   const fromCandidates = list(r.candidates).some((candidate) =>
     list(asRecord(candidate.content).parts).some((part) => !!part.functionCall)

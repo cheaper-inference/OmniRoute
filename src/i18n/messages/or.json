@@ -2472,6 +2472,45 @@
     "modelStatusError": "ତ୍ରୁଟି",
     "comboHealth": "କମ୍ବୋର ସ୍ଥିତି",
     "comboHealthDescription": "କମ୍ବୋ-ସ୍ତରୀୟ କୋଟା, ବ୍ୟବହାର ବଣ୍ଟନ ଏବଂ କାର୍ଯ୍ୟଦକ୍ଷତା ମେଟ୍ରିକ୍ସ",
+    "cacheHealth": "କ୍ୟାଚ୍ ସ୍ୱାସ୍ଥ୍ୟ",
+    "cacheHealthTitle": "ତୁରନ୍ତ କ୍ୟାଚ୍ ସ୍ୱାସ୍ଥ୍ୟ \\|",
+    "cacheHealthIntro": "ଏକ ଉଷ୍ମ ଲୁପ୍ ଉପସର୍ଗକୁ ଥରେ ଲେଖେ ଏବଂ ତା’ପରେ କେବଳ ଡେଲ୍ଟା ଦେଇଥାଏ \\| ଯେତେବେଳେ କିଛି କଲ୍ ଅଧିକାଂଶ ଲେଖା ବହନ କରେ, ଉପସର୍ଗ — ପୁନ ilt ନିର୍ମାଣ କରାଯାଏ କାରଣ ଗ୍ରାହକ ଏହାର ଇତିହାସକୁ ପୁନ r ଲିଖନ କରନ୍ତି କିମ୍ବା ଦୁଇଟି ଅନୁରୋଧ ଆକୃତି ମଧ୍ୟରେ ବିକଳ୍ପ କରନ୍ତି \\|",
+    "cacheHealthLoadError": "ପ୍ରମ୍ପ୍ଟ-କ୍ୟାଚ୍ ସାରାଂଶ ଲୋଡ୍ କରିପାରିଲା ନାହିଁ \\|",
+    "cacheHealthEmpty": "ଏହି ୱିଣ୍ଡୋରେ କ୍ୟାଚ୍ ଆକାଉଣ୍ଟିଂ ସହିତ କ calls ଣସି କଲ ନାହିଁ \\|",
+    "cacheHealthVerdict": {
+      "healthy": "ସୁସ୍ଥ",
+      "degraded": "ଖରାପ",
+      "thrash": "ଥ୍ରାସ୍ \\|",
+      "no-data": "କ data ଣସି ତଥ୍ୟ ନାହିଁ \\|"
+    },
+    "cacheHealthRatio": "ଲେଖ / ପ read \\|",
+    "cacheHealthRatioHint": "0.20 ତଳେ ଏକ ଉଷ୍ମ ଲୁପ୍ \\|",
+    "cacheHealthRead": "ଟୋକେନ୍ ପ read ନ୍ତି \\|",
+    "cacheHealthWrite": "ଟୋକେନ୍ ଲେଖାଯାଇଛି \\|",
+    "cacheHealthCalls": "କଲ୍",
+    "cacheHealthTruncated": "କେବଳ ନୂତନ 5000",
+    "cacheHealthWarmCold": "{warm} ଉଷ୍ମ · {cold} ଥଣ୍ଡା \\|",
+    "cacheHealthWriteTiers": "କ୍ୟାଚ୍-ଲିଖନ ସ୍ତରଗୁଡିକ ରିପୋର୍ଟ କରାଯାଇଛି \\|",
+    "cacheHealthWrite5m": "5 ମି କ୍ୟାଚ୍-ଲେଖିବା ଟୋକେନ୍ \\|",
+    "cacheHealthWrite1h": "1h କ୍ୟାଚ୍-ଲେଖିବା ଟୋକେନ୍ \\|",
+    "cacheHealthWriteUnknown": "ଅଜ୍ଞାତ ସ୍ତରୀୟ ଟୋକେନ୍ \\|",
+    "cacheHealthWriteEstimate": "API- ସମାନ ଲେଖା ଆକଳନ (ଜଣାଶୁଣା ସ୍ତର)",
+    "cacheHealthPriceUnknown": "ଉପଲବ୍ଧ ନାହିଁ \\|",
+    "cacheHealthWriteEstimateHint": "ରିପୋର୍ଟ ହୋଇଥିବା, ମୂଲ୍ୟ ସ୍ତରଗୁଡିକ ପାଇଁ ମୂଲ୍ୟ ଆକଳନ; ନଗଦ ଖର୍ଚ୍ଚ କିମ୍ବା ସଦସ୍ୟତା କୋଟା ନୁହେଁ \\| ଅଜ୍ଞାତ ସ୍ତରଗୁଡିକ TTL ଅନୁରୋଧରୁ କଦାପି ଅନୁମାନ କରାଯାଏ ନାହିଁ \\| କଲ୍ ଲଗ୍ ହୋଇଗଲେ ମୂଲ୍ୟ ଧରାଯାଏ \\|",
+    "cacheHealthWriteUnpriced": "ମୂଲ୍ୟହୀନ ଲେଖା ଟୋକେନ୍ \\|",
+    "cacheHealthWriteUnreported": "ସମୁଦାୟ ଲେଖା ବିନା କଲ୍ \\|",
+    "cacheHealthWriteInvalid": "ଅବ val ଧ କିମ୍ବା ବିବାଦୀୟ ସ୍ତରର କଲ୍ \\|",
+    "cacheHealthConcentration": "ଯେଉଁଠାରେ ଲେଖାଗୁଡ଼ିକ ଏକାଗ୍ର ହୋଇଛି \\|",
+    "cacheHealthThreshold": "ଉପରେ",
+    "cacheHealthTokens": "ଟୋକେନ୍ \\|",
+    "cacheHealthOfCalls": "କଲ୍ ଗୁଡିକ ବହନ କରେ \\|",
+    "cacheHealthOfWrites": "ସମସ୍ତ ଲିଖିତ ଟୋକେନ୍ ମଧ୍ୟରୁ \\|",
+    "cacheHealthCallsLower": "କଲ୍ କରେ \\|",
+    "cacheHealthByModel": "ମଡେଲ୍ ଦ୍ (ାରା (ପ୍ରଥମେ ଖରାପ ଅନୁପାତ)",
+    "cacheHealthModel": "ମଡେଲ୍ \\|",
+    "cacheHealthReadColumn": "ପ .଼ନ୍ତୁ \\|",
+    "cacheHealthWriteColumn": "ଲିଖିତ",
+    "cacheHealthHeavy": "ଭାରୀ",
     "compressionAnalyticsTitle": "ସଙ୍କୋଚନ ଆନାଲିଟିକ୍ସ",
     "contextTokenBreakdown": {
       "contextTokenBreakdownTitle": "ପ୍ରସଙ୍ଗ ଟୋକନ୍ ଭାଙ୍ଗିବା \\|",
@@ -3465,7 +3504,7 @@
     "ompRolesWillUpdate": "{count} ଭୂମିକା (ଗୁଡିକ) ଅଦ୍ୟତନ ହେବ \\|",
     "ompNoModels": "ଚୟନ କରିବାକୁ କ active ଣସି ସକ୍ରିୟ OmniRoute ମଡେଲ ନାହିଁ \\| ପ୍ରଥମେ ଏକ ପ୍ରଦାନକାରୀଙ୍କୁ ସଂଯୋଗ କରନ୍ତୁ \\|",
     "ompNotInstalled": "ଓ My ମୋ ପି ବିନ୍ୟାସ {path} ରେ ମିଳିଲା ନାହିଁ \\|",
-    "ompSaveDescription": "Omniroute ପ୍ରଦାନକାରୀଙ୍କୁ ~/ କୁ ଲେଖେ \\|omp/agent/models.yml ଏବଂ ~/ ରେ କେବଳ OmniRoute- ମାଲିକାନା modelRoles ମୂଲ୍ୟଗୁଡ଼ିକ \\|omp/agent/config.yml (ଟାଇମଷ୍ଟ୍ୟାମ୍ପଡ୍ ବ୍ୟାକଅପ୍ ରଖାଯାଏ; ଏକ ଅଣସଂରକ୍ଷିତ ଫାଇଲ୍ କଦାପି ଓଭର୍ ରାଇଟ୍ ହୁଏ ନାହିଁ) \\| ଅନ୍ୟାନ୍ୟ ପ୍ରଦାନକାରୀଙ୍କୁ ସୂଚାଉଥିବା ଭୂମିକା ଅସ୍ପୃଶ୍ୟ ରହିଥାଏ \\| ଏକ ପ୍ରୋଜେକ୍ଟର ନିଜସ୍ୱ .omp/config.yml ଏପର୍ଯ୍ୟନ୍ତ ସେହି ପ୍ରୋଜେକ୍ଟ ଭିତରେ ଏଗୁଡ଼ିକୁ ନବଲିଖନ କରେ \\|",
+    "ompSaveDescription": "omniroute ପ୍ରଦାନକାରୀଙ୍କୁ ~/.omp/agent/models.yml ରେ ଲେଖେ ଏବଂ ~/.omp/agent/config.yml ରେ କେବଳ OmniRoute-ମାଲିକାନା modelRoles ମୂଲ୍ୟଗୁଡ଼ିକ ଲେଖେ (ଟାଇମଷ୍ଟ୍ୟାମ୍ପଡ୍ ବ୍ୟାକଅପ୍ ରଖାଯାଏ; ପାର୍ସ ହୋଇପାରୁନଥିବା ଫାଇଲ୍ କଦାପି ଓଭରରାଇଟ୍ ହୁଏ ନାହିଁ)। ଅନ୍ୟ ପ୍ରଦାନକାରୀଙ୍କୁ ସୂଚାଉଥିବା ଭୂମିକା ଅସ୍ପୃଶ୍ୟ ରହିଥାଏ। ଏକ ପ୍ରୋଜେକ୍ଟର ନିଜସ୍ୱ .omp/config.yml ସେହି ପ୍ରୋଜେକ୍ଟ ଭିତରେ ଏଗୁଡ଼ିକୁ ତଥାପି ଓଭରରାଇଡ୍ କରେ।",
     "title": "CLI ଟୁଲ୍ଗୁଡ଼ିକ",
     "classifierCompatTitle": "ସ୍ୱୟଂଚାଳିତ ଅନୁମତି ବର୍ଗୀକାରକ ସୁସଙ୍ଗତତା",
     "classifierCompatDescription": "ଏକ କୃତ୍ରିମ ଅନୁମୋଦନ ପ୍ରତିକ୍ରିୟା ଦ୍ୱାରା Claude Codeର <code>--permission-mode auto</code> ସୁରକ୍ଷା ବର୍ଗୀକାରକକୁ ସର୍ଟ-ସର୍କିଟ୍ କରନ୍ତୁ, ଯାହାଦ୍ୱାରା ଫଲ୍ବ୍ୟାକ୍ ରୁଟ୍ଗୁଡ଼ିକ ସୁରକ୍ଷାମୂଳକ ଭାବେ ଅବରୋଧ ନ କରେ। ଡିଫଲ୍ଟ ଭାବେ ବନ୍ଦ।",
@@ -3733,7 +3772,7 @@
       "agent-deck": "Agent Deck ବହୁ-ଏଜେଣ୍ଟ ସମନ୍ୱୟକାରୀ",
       "5dive": "5dive — ସ୍ୱୟଂ-ହୋଷ୍ଟ କରାଯାଇଥିବା କୋଡିଂ ଏଜେଣ୍ଟମାନଙ୍କର ଏକ ସମୂହ; ଗୋଟିଏ ପ୍ରମାଣୀକରଣ ପ୍ରୋଫାଇଲ୍ ସେମାନଙ୍କୁ OmniRoute ଆଡ଼କୁ ନିର୍ଦ୍ଦେଶ କରେ",
       "whycodes": "OpenAI-ସୁସଙ୍ଗତ base URL ସହିତ WhyCodes ସ୍ୱୟଂଶାସିତ CLI ଏଜେଣ୍ଟ",
-      "mistral-vibe": "Mistral Vibe CLI & vibe-acp କୋଡିଂ ଏଜେଣ୍ଟ — କଷ୍ଟମ୍ ପ୍ରଦାନକାରୀ ~/ ମାଧ୍ୟମରେ \\|vibe/config.toml",
+      "mistral-vibe": "Mistral Vibe CLI & vibe-acp କୋଡିଂ ଏଜେଣ୍ଟ — ~/.vibe/config.toml ମାଧ୍ୟମରେ କଷ୍ଟମ୍ ପ୍ରଦାନକାରୀ",
       "zed": "Zed କୋଡ୍ ଏଡିଟର — OpenAI-ସୁସଙ୍ଗତ ପ୍ରଦାତା ମାଧ୍ୟମରେ ବିଲ୍ଟ-ଇନ୍ ଏଜେଣ୍ଟ"
     },
     "guides": {
@@ -3799,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "OpenCode ଇନଷ୍ଟଲ୍ କରନ୍ତୁ",
-            "desc": "Npm ମାଧ୍ୟମରେ ସଂସ୍ଥାପନ କରନ୍ତୁ: npm -g @opencode/cli@latest ସଂସ୍ଥାପନ କରନ୍ତୁ।"
+            "desc": "Npm ମାଧ୍ୟମରେ ସଂସ୍ଥାପନ କରନ୍ତୁ: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API କୀ"
@@ -3832,7 +3871,7 @@
           },
           "3": {
             "title": "OmniRoute କୁ ବିନ୍ୟାସ କରନ୍ତୁ \\|",
-            "desc": "ଚଲାନ୍ତୁ: omniroute setup-omp — omniroute ପ୍ରଦାନକାରୀଙ୍କୁ ~/ ରେ ଲେଖେ \\| ~/ ରେomp/agent/models.yml ଏବଂ ମଡେଲ୍ ଭୂମିକା \\|omp/agent/config.yml."
+            "desc": "ଚଲାନ୍ତୁ: omniroute setup-omp — omniroute ପ୍ରଦାନକାରୀଙ୍କୁ ~/.omp/agent/models.yml ରେ ଏବଂ ମଡେଲ୍ ଭୂମିକାଗୁଡ଼ିକୁ ~/.omp/agent/config.yml ରେ ଲେଖେ।"
           },
           "4": {
             "title": "ମଡେଲ୍ ଚୟନ କରନ୍ତୁ \\|"
@@ -3846,9 +3885,9 @@
           }
         },
         "notes": {
-          "0": "ଓ My ମୋ ପି ~/ ରୁ କଷ୍ଟମ୍ OpenAI- ସୁସଙ୍ଗତ ପ୍ରଦାନକାରୀ ପ read େ \\|omp/agent/models.yml. OmniRoute ନିଜକୁ ଏକ ପ୍ରଦାନକାରୀ ଭାବରେ ଯୋଗ କରିଥାଏ ଯାହାକି ଅଟୋ-ଆବିଷ୍କାର — ମଡେଲଗୁଡିକ ସ୍ୱୟଂଚାଳିତ ଭାବରେ omp's / model ମେନୁରେ ଦେଖାଯାଏ \\|",
-          "1": "ପଥ ବିନ୍ୟାସ କରନ୍ତୁ: ~/।omp/agent/models.yml (ପ୍ରଦାନକାରୀ) ଏବଂ ~/।omp/agent/config.yml (ମଡେଲ୍ ଭୂମିକା) \\|",
-          "2": "omp's / model picker ଦର୍ପଣ OmniRoute's / v1 / ମଡେଲଗୁଡିକ ଗୋଟିଏ ପରେ ଗୋଟିଏ (କମ୍ବୋ ଏବଂ image/free-tier କାଟାଲଗ୍ ଅନ୍ତର୍ଭୂକ୍ତ) \\| ଏହାକୁ `omp models find PATTERN` କିମ୍ବା `omniroute setup-omp --role ROLE=MODEL_ID` ସହିତ ପିନ୍ ଭୂମିକା ସହିତ ସଂକୀର୍ଣ୍ଣ କରନ୍ତୁ \\|"
+          "0": "Oh My Pi ~/.omp/agent/models.yml ରୁ କଷ୍ଟମ୍ OpenAI-ସୁସଙ୍ଗତ ପ୍ରଦାନକାରୀଙ୍କୁ ପଢ଼େ। OmniRoute ନିଜକୁ ସ୍ୱୟଂ-ଆବିଷ୍କାର ସହିତ ଏକ ପ୍ରଦାନକାରୀ ଭାବରେ ଯୋଗ କରେ — ମଡେଲଗୁଡ଼ିକ ସ୍ୱୟଂଚାଳିତ ଭାବରେ omp ର /model ମେନୁରେ ଦେଖାଯାଏ।",
+          "1": "କନଫିଗ୍ ପଥ: ~/.omp/agent/models.yml (ପ୍ରଦାନକାରୀ) ଏବଂ ~/.omp/agent/config.yml (ମଡେଲ୍ ଭୂମିକା)।",
+          "2": "omp's /model picker ଦର୍ପଣ OmniRoute's /v1/models ଗୋଟିଏ ପରେ ଗୋଟିଏ (କମ୍ବୋ ଏବଂ image/free-tier କାଟାଲଗ୍ ଅନ୍ତର୍ଭୂକ୍ତ) \\| ଏହାକୁ `omp models find PATTERN` କିମ୍ବା `omniroute setup-omp --role ROLE=MODEL_ID` ସହିତ ପିନ୍ ଭୂମିକା ସହିତ ସଂକୀର୍ଣ୍ଣ କରନ୍ତୁ \\|"
         }
       },
       "kiro": {
@@ -3876,7 +3915,7 @@
         "steps": {
           "1": {
             "title": "କ୍ରସ୍ ସଂସ୍ଥାପନ କରନ୍ତୁ \\|",
-            "desc": "ବ୍ରୁ ଇନଷ୍ଟଲ୍ charmbracelet/tap/crush, କିମ୍ବା npm -g @charmland/crush ଇନଷ୍ଟଲ୍ କରନ୍ତୁ \\|"
+            "desc": "brew install charmbracelet/tap/crush, କିମ୍ବା npm install -g @charmland/crush"
           },
           "2": {
             "title": "API କି",
@@ -3884,15 +3923,15 @@
           },
           "3": {
             "title": "ଆଧାର URL",
-            "desc": "ଓପନାଇ-ସୁସଙ୍ଗତ ପ୍ରଦାନକାରୀ ଏହି URL / v1 ସହିତ ବ୍ୟବହାର କରନ୍ତି \\|"
+            "desc": "ଓପନାଇ-ସୁସଙ୍ଗତ ପ୍ରଦାନକାରୀ ଏହି URL /v1 ସହିତ ବ୍ୟବହାର କରନ୍ତି \\|"
           },
           "4": {
             "title": "ପ୍ରଦାନକାରୀ ଲେଖନ୍ତୁ \\|",
-            "desc": "Omniroute ସେଟଅପ୍-କ୍ରସ୍ ଚଲାନ୍ତୁ \\| ଏହା ~/ ରେ omniroute ନାମକ ଏକ ଓପନାଇ-ସୁସଙ୍ଗତ ପ୍ରଦାନକାରୀ ଯୋଗ କରେ \\|config/crush/crush.json ଏବଂ ବାକି ଫାଇଲ୍ ରଖେ \\| ତା’ପରେ କ୍ରସ୍ ଆରମ୍ଭ କରନ୍ତୁ ଏବଂ ଏକ OmniRoute ମଡେଲ୍ ବାଛନ୍ତୁ \\|"
+            "desc": "omniroute setup-crush ଚଲାନ୍ତୁ। ଏହା ~/.config/crush/crush.json ରେ omniroute ନାମକ ଏକ openai-compat ପ୍ରଦାନକାରୀ ଯୋଡ଼େ ଏବଂ ଫାଇଲ୍‌ର ବାକି ଅଂଶ ଯଥାବତ୍ ରଖେ। ତାପରେ crush ଆରମ୍ଭ କରନ୍ତୁ ଏବଂ ଏକ OmniRoute ମଡେଲ୍ ବାଛନ୍ତୁ।"
           }
         },
         "notes": {
-          "0": "ପ୍ରକାରର ଆନ୍ଥ୍ରୋପିକ୍ (କିମ୍ବା ବାର୍ତ୍ତା) ର ଏକ କ୍ରସ୍ ପ୍ରଦାନକାରୀ ଏହାର ଆଧାର_ର୍ଲ୍ / v1 / ସନ୍ଦେଶଗୁଡ଼ିକୁ ଯୋଡିଥାଏ, ତେଣୁ ଏହାକୁ / v1 ବିନା OmniRoute ମୂଳ URL ଦିଅ \\| ଏକ base_url ଯାହା / v1 ରେ ଶେଷ ହୁଏ କ୍ରସ୍ ଅନୁରୋଧ / v1 / v1 / ସନ୍ଦେଶ କରିଥାଏ, ଯାହାକି OmniRoute ମଧ୍ୟ ସେବା କରେ \\| ଓପନାଇ-ସୁସଙ୍ଗତ ପ୍ରଦାନକାରୀ ଯାହା ସେଟଅପ୍-କ୍ରସ୍ ଲେଖେ / v1 ରଖେ \\|"
+          "0": "ପ୍ରକାରର ଆନ୍ଥ୍ରୋପିକ୍ (କିମ୍ବା ବାର୍ତ୍ତା) ର ଏକ କ୍ରସ୍ ପ୍ରଦାନକାରୀ ଏହାର ଆଧାର_ର୍ଲ୍ /v1/messages କୁ ଯୋଡିଥାଏ, ତେଣୁ ଏହାକୁ /v1 ବିନା OmniRoute ମୂଳ URL ଦିଅ \\| ଏକ base_url ଯାହା /v1 ରେ ଶେଷ ହୁଏ କ୍ରସ୍ ଅନୁରୋଧ /v1/v1/messages କରିଥାଏ, ଯାହାକି OmniRoute ମଧ୍ୟ ସେବା କରେ \\| ଓପନାଇ-ସୁସଙ୍ଗତ ପ୍ରଦାନକାରୀ ଯାହା ସେଟଅପ୍-କ୍ରସ୍ ଲେଖେ /v1 ରଖେ \\|"
         }
       },
       "windsurf": {
@@ -4824,6 +4863,14 @@
     "emailVisibilityStateOn": "ଚାଲୁ",
     "emailVisibilityStateOff": "ବନ୍ଦ",
     "reorderHandle": "ପୁନଃକ୍ରମବଦ୍ଧ କରିବାକୁ ଟାଣନ୍ତୁ",
+    "reorderAll": "ସମସ୍ତ ରେକର୍ଡ କରନ୍ତୁ \\|",
+    "finishReorder": "ରେକର୍ଡିଂ ସମାପ୍ତ ହୋଇଛି \\|",
+    "reorderAllDescription": "ସମସ୍ତ {count} କମ୍ବୋକୁ ରେକର୍ଡ କରିବା \\| ଡ୍ରାଗ୍ ହ୍ୟାଣ୍ଡେଲଗୁଡିକ ସକ୍ଷମ ହୋଇଛି \\|",
+    "paginationSummary": "{start}- {total, plural, one {# କମ୍ବୋ \\|} other {# କମ୍ବୋ \\|}} ର {end} ଦେଖାଉଛି \\|",
+    "paginationLabel": "କମ୍ବୋ ପୃଷ୍ଠାଗୁଡ଼ିକ \\|",
+    "previousPage": "ପୂର୍ବ କମ୍ବୋ ପୃଷ୍ଠା \\|",
+    "nextPage": "ପରବର୍ତ୍ତୀ କମ୍ବୋ ପୃଷ୍ଠା \\|",
+    "paginationPage": "{totalPages} ର ପୃଷ୍ଠା {page}",
     "failedReorder": "ମଡେଲଗୁଡ଼ିକୁ ପୁନଃକ୍ରମବଦ୍ଧ କରାଯାଇପାରିଲା ନାହିଁ",
     "builderFlowTitle": "କମ୍ବୋ ବିଲ୍ଡର୍ ପ୍ରବାହ",
     "builderStage": {
@@ -6552,7 +6599,7 @@
     "addSystemOneCompatible": "ସିଷ୍ଟମ୍ ୱାନ୍ ଯୋଡନ୍ତୁ \\|",
     "editSystemOneCompatible": "ସିଷ୍ଟମ୍ ଏକ ପ୍ରଦାନକାରୀ ସଂପାଦନ କରନ୍ତୁ \\|",
     "systemOneCompatibleName": "ସିଷ୍ଟମ୍ ୱାନ୍ \\|",
-    "systemOnePrefixHint": "/ V1 / systemone କୁ କଲ କରିବା ସମୟରେ ମଡେଲ ID ପୂର୍ବରୁ ଏହି ଉପସର୍ଗ ବ୍ୟବହାର କରନ୍ତୁ \\|",
+    "systemOnePrefixHint": "/v1/systemone କୁ କଲ କରିବା ସମୟରେ ମଡେଲ ID ପୂର୍ବରୁ ଏହି ଉପସର୍ଗ ବ୍ୟବହାର କରନ୍ତୁ \\|",
     "failedSystemOneSave": "ସିଷ୍ଟମ୍ ୱାନ୍ ପ୍ରଦାନକାରୀଙ୍କୁ ସଞ୍ଚୟ କରିବାରେ ବିଫଳ \\|",
     "addAnthropicCompatible": "Anthropic-ସୁସଙ୍ଗତ ପ୍ରଦାନକାରୀ ଯୋଡ଼ନ୍ତୁ",
     "addNewProvider": "ନୂଆ ପ୍ରଦାନକାରୀ ଯୋଡ଼ନ୍ତୁ",
@@ -6976,9 +7023,9 @@
     "interceptionSectionDefaultsHint": "ଏହି ପ୍ରଦାନକାରୀଙ୍କ ମୂଳ ୱେବ୍_ ସନ୍ଧାନ / ୱେବ୍_ଫେଚ୍ ଟୁଲ୍ କଲ୍ ଗୁଡିକ OmniRoute ର ନିଜସ୍ୱ ସନ୍ଧାନ ମାଧ୍ୟମରେ ଏବଂ ପ୍ରଦାନକାରୀଙ୍କୁ ସେମାନଙ୍କୁ ସ୍ଥାନୀୟ ଭାବରେ ଚଲାଇବା ପରିବର୍ତ୍ତେ ଶେଷ ପଏଣ୍ଟ ଆଣନ୍ତୁ \\| ପ୍ରତ୍ୟେକ ସୁଇଚ୍ ଦର୍ଶାଏ ଯାହା ବର୍ତ୍ତମାନ ପ୍ରଯୁଜ୍ୟ: ସଞ୍ଚିତ ସେଟିଂ, କିମ୍ବା କିଛି ପ୍ରଦାନକାରୀ ନଥିବାବେଳେ ଏହି ପ୍ରଦାନକାରୀଙ୍କର ଡିଫଲ୍ଟ \\|",
     "interceptSearchLabel": "web_searchକୁ ଇଣ୍ଟରସେପ୍ଟ କରନ୍ତୁ",
     "interceptSearchHint": "ନେଟିଭ୍ web_search ଟୁଲ୍ କଲ୍ଗୁଡ଼ିକୁ OmniRouteର /v1/searchକୁ ପୁନର୍ଲେଖନ କରନ୍ତୁ।",
-    "interceptSearchDefaultHint": "ଡିଫଲ୍ଟ ଭାବରେ: ଏହି ପ୍ରଦାନକାରୀ ନିଜେ ୱେବ୍_ ସର୍ଚ୍ ଚଲାନ୍ତି ନାହିଁ, ତେଣୁ ଏହାର ୱେବ୍ ସର୍ଚ୍ଚ ଟୁଲ୍ କଲ୍ OmniRoute s / v1 / ସନ୍ଧାନକୁ ଯାଏ ଯଦି କ rule ଣସି ନିୟମ ଅନ୍ୟଥା କହି ନଥାଏ \\|",
+    "interceptSearchDefaultHint": "ଡିଫଲ୍ଟ ଭାବରେ: ଏହି ପ୍ରଦାନକାରୀ ନିଜେ ୱେବ୍_ ସର୍ଚ୍ ଚଲାନ୍ତି ନାହିଁ, ତେଣୁ ଏହାର ୱେବ୍ ସର୍ଚ୍ଚ ଟୁଲ୍ କଲ୍ OmniRoute s /v1/search କୁ ଯାଏ ଯଦି କ rule ଣସି ନିୟମ ଅନ୍ୟଥା କହି ନଥାଏ \\|",
     "interceptSearchDefaultOffHint": "ଡିଫଲ୍ଟ ଭାବରେ ଅଫ୍: ଏହି ପ୍ରଦାନକାରୀ ନିଜେ ୱେବ୍_ ସର୍ଚ୍ ଚଲାନ୍ତି \\|",
-    "interceptSearchDefaultClientHint": "ଡିଫଲ୍ଟ ଭାବରେ କ୍ଲାଏଣ୍ଟ ଉପରେ ନିର୍ଭର କରେ: କିଛି ଗ୍ରାହକ ପ୍ରଦାନକାରୀଙ୍କର ନିଜସ୍ୱ ୱେବ୍ ସର୍ଚ୍ଚ ପାଆନ୍ତି, ଅନ୍ୟମାନେ OmniRoute s / v1 / ସନ୍ଧାନ ପାଆନ୍ତି \\| ଯଦି ଆପଣ ଏହାକୁ ଟର୍ନ୍ ଅନ୍ କରନ୍ତି, ଷ୍ଟ୍ରିମିଂ ମେସେଜ୍ କ୍ଲାଏଣ୍ଟ ଯେପରିକି କ୍ଲାଉଡ୍ କୋଡ୍ ଏହି ପ୍ରଦାନକାରୀ ଉପରେ ୱେବ୍ ସନ୍ଧାନ ହରାଇପାରେ \\|",
+    "interceptSearchDefaultClientHint": "ଡିଫଲ୍ଟ ଭାବରେ କ୍ଲାଏଣ୍ଟ ଉପରେ ନିର୍ଭର କରେ: କିଛି ଗ୍ରାହକ ପ୍ରଦାନକାରୀଙ୍କର ନିଜସ୍ୱ ୱେବ୍ ସର୍ଚ୍ଚ ପାଆନ୍ତି, ଅନ୍ୟମାନେ OmniRoute s /v1/search ପାଆନ୍ତି \\| ଯଦି ଆପଣ ଏହାକୁ ଟର୍ନ୍ ଅନ୍ କରନ୍ତି, ଷ୍ଟ୍ରିମିଂ ମେସେଜ୍ କ୍ଲାଏଣ୍ଟ ଯେପରିକି କ୍ଲାଉଡ୍ କୋଡ୍ ଏହି ପ୍ରଦାନକାରୀ ଉପରେ ୱେବ୍ ସନ୍ଧାନ ହରାଇପାରେ \\|",
     "interceptFetchLabel": "web_fetchକୁ ଇଣ୍ଟରସେପ୍ଟ କରନ୍ତୁ",
     "interceptFetchHint": "ନେଟିଭ୍ web_fetch ଟୁଲ୍ କଲ୍ଗୁଡ଼ିକୁ OmniRouteର /v1/web/fetchକୁ ପୁନର୍ଲେଖନ କରନ୍ତୁ।",
     "interceptionLoadError": "ଇଣ୍ଟରସେପ୍ସନ୍ ସେଟିଂସ୍ ଲୋଡ୍ କରିବାରେ ବିଫଳ ହେଲା: {error}",
@@ -7093,7 +7140,7 @@
     "mistralVibeTransportAcp": "ACP ହର୍ଣ୍ଣ (vibe-acp — ସୁପାରିଶ)",
     "mistralVibeTransportHttp": "ସିଧାସଳଖ HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Mistral ର ଅଫିସିଆଲ୍ vibe-acp stdio ହର୍ଣ୍ଣ ଚଲାଇଥାଏ ତେଣୁ ଆପଣଙ୍କର Vibe ସବସ୍କ୍ରିପସନ୍ ବଜେଟ୍ ବିରୁଦ୍ଧରେ ଗଣନା କରିବାକୁ ଅନୁରୋଧ \\|",
-    "mistralVibeTransportHintHttp": "Api.mistral.ai କୁ ସିଧାସଳଖ / v1 / ଚାଟ୍ / ସଂପୂର୍ଣ୍ଣ ଅନୁରୋଧ ପଠାଏ (Vibe ଆଟ୍ରିବ୍ୟୁସନ୍ ସକ୍ଷମ ନହେବା ପର୍ଯ୍ୟନ୍ତ api_budget ବିରୋଧରେ ବିଲ୍) \\|",
+    "mistralVibeTransportHintHttp": "Api.mistral.ai କୁ ସିଧାସଳଖ /v1/chat/completions ଅନୁରୋଧ ପଠାଏ (Vibe ଆଟ୍ରିବ୍ୟୁସନ୍ ସକ୍ଷମ ନହେବା ପର୍ଯ୍ୟନ୍ତ api_budget ବିରୋଧରେ ବିଲ୍) \\|",
     "mistralVibeAcpTextOnlyNotice": "ପ୍ରତିଛବି ଇନପୁଟ୍ ଏବଂ ଟୁଲ୍ କଲିଂ କେବଳ Direct HTTP ଉପରେ କାମ କରେ \\| ACP ହର୍ଣ୍ଣ ଗୋଟିଏ ପାଠ୍ୟ ପ୍ରମ୍ପ୍ଟ ଗ୍ରହଣ କରେ, ତେଣୁ OmniRoute ପ୍ରତିଛବି ଏବଂ ଉପକରଣଗୁଡ଼ିକୁ ଅନୁରୋଧରୁ ଛାଡିଦିଏ, ଏହା କରିଥିବା ଲଗ୍, ଏବଂ ଏକ ସଂଯୋଗ ACP ବ୍ୟବହାର କରୁଥିବାବେଳେ ଏହି ପ୍ରଦାନକାରୀଙ୍କ ପାଇଁ କ ability ଣସି ସାମର୍ଥ୍ୟ ତାଲିକାଭୁକ୍ତ କରେ ନାହିଁ \\|",
     "mistralVibeRuntimeReady": "vibe-acp ପ୍ରସ୍ତୁତ ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp ବାଇନାରୀ PATH କିମ୍ବା ଡିଫଲ୍ଟ ଇନଷ୍ଟଲ୍ ପଥରେ ଚିହ୍ନଟ ହୋଇନାହିଁ \\| ମିଷ୍ଟ୍ରାଲ୍-ଭିବ୍ ସଂସ୍ଥାପନ କରନ୍ତୁ, କିମ୍ବା ଅନ୍ୟ ସ୍ଥାନ ପାଇଁ ସର୍ଭରରେ VIBE_ACP_BIN ସେଟ୍ କରନ୍ତୁ \\|",
@@ -7574,6 +7621,7 @@
     "supportedEndpointDecisions": "ନିଷ୍ପତ୍ତି",
     "supportedEndpointEmbeddings": "ଏମ୍ବେଡିଂଗୁଡ଼ିକ",
     "supportedEndpointImages": "ଛବିଗୁଡ଼ିକ",
+    "supportedEndpointMusic": "ସଙ୍ଗୀତ",
     "supportedEndpointsLabel": "ସମର୍ଥିତ ଏଣ୍ଡପଏଣ୍ଟଗୁଡ଼ିକ",
     "endpointCapabilitiesEdit": "ମଡେଲ୍ ଏଣ୍ଡପଏଣ୍ଟଗୁଡ଼ିକ ସମ୍ପାଦନା କରନ୍ତୁ",
     "endpointCapabilitiesReset": "ଆବିଷ୍କୃତ ମୂଲ୍ୟକୁ ପୁନଃସେଟ୍ କରନ୍ତୁ",
@@ -7595,7 +7643,7 @@
     "toggleOnShort": "ଚାଲୁ",
     "tokenExpiredBadge": "ମିଆଦ ଶେଷ ହୋଇଥିବା ଟୋକେନ୍ ବ୍ୟାଜ୍",
     "tokenExpiredTitle": "ଟୋକେନ୍ର ମିଆଦ ଶେଷ ଶୀର୍ଷକ",
-    "tokenExpiresSoonTitle": "ଟୋକେନ୍ର ମିଆଦ ଶୀଘ୍ର ଶେଷ ହେବା ଶୀର୍ଷକ",
+    "tokenExpiresInMinutesTitle": "ଟୋକେନ୍ {minutes, plural, one {# ମିନିଟ୍ \\|} other {# ମିନିଟ୍ \\|}} ରେ ସମାପ୍ତ ହୁଏ \\|",
     "tokenShort": "ସଂକ୍ଷିପ୍ତ ଟୋକେନ୍",
     "totalKeysRotating": "{count, plural, one {1ଟି କୀ ରୋଟେଟ୍ ହେଉଛି} other {#ଟି କୀ ରୋଟେଟ୍ ହେଉଛି}}",
     "unhideModel": "ମଡେଲ୍କୁ ପୁଣି ଦୃଶ୍ୟମାନ କରନ୍ତୁ",
@@ -7782,7 +7830,7 @@
       "ant-ling": "Ant Ling API କନସୋଲ୍ରେ (https://chat.ant-ling.com/open) ପଞ୍ଜୀକରଣ କରି ଏକ API କୀ ସୃଷ୍ଟି କରନ୍ତୁ, ତା’ପରେ ଏହାକୁ ଏଠାରେ ପେଷ୍ଟ କରନ୍ତୁ। OmniRoute ଚାଟ୍ ଟ୍ରାଫିକ୍କୁ https://api.ant-ling.com/v1/chat/completions କୁ ରୁଟ୍ କରେ; ପ୍ରଦାନକାରୀଟି OpenAI-ସୁସଙ୍ଗତ ଏବଂ ଏକ Anthropic-ସୁସଙ୍ଗତ ଇଣ୍ଟରଫେସ୍ ମଧ୍ୟ ପ୍ରଦାନ କରେ।",
       "api-airforce": "https://panel.api.airforce ରୁ ଆପଣଙ୍କ API କୀ ପାଆନ୍ତୁ — OpenAI-ସୁସଙ୍ଗତ ଏଣ୍ଡପଏଣ୍ଟ https://api.airforce/v1 ରେ ଉପଲବ୍ଧ",
       "arcee-ai": "arcee.ai ରୁ API କୀ ପାଆନ୍ତୁ",
-      "ashna": "https://app.ashna.ai (ଖାତା → API) ରେ ଏକ API କି ସୃଷ୍ଟି କରନ୍ତୁ, ତାପରେ ଏହାକୁ ଏଠାରେ ଲେପନ କରନ୍ତୁ \\| OmniRoute ରୁଟ୍ ଚାଟ୍ ଟ୍ରାଫିକ୍ https://api.ashna.ai/v1/api/chat/completions; ହୋଷ୍ଟ ମଧ୍ୟ ଆନ୍ଥ୍ରୋପିକ୍ ମେସେଜ୍ ଏବଂ OpenAI ରେସପନ୍ସ କହିଥାଏ, ଏବଂ ଲାଇଭ୍ / ମଡେଲ୍ କାଟାଲଗ୍ (~ 88 ids) ଅପଷ୍ଟ୍ରିମରୁ ଆବିଷ୍କୃତ \\|",
+      "ashna": "https://app.ashna.ai (ଖାତା → API) ରେ ଏକ API କି ସୃଷ୍ଟି କରନ୍ତୁ, ତାପରେ ଏହାକୁ ଏଠାରେ ଲେପନ କରନ୍ତୁ \\| OmniRoute ରୁଟ୍ ଚାଟ୍ ଟ୍ରାଫିକ୍ https://api.ashna.ai/v1/api/chat/completions; ହୋଷ୍ଟ ମଧ୍ୟ ଆନ୍ଥ୍ରୋପିକ୍ ମେସେଜ୍ ଏବଂ OpenAI ରେସପନ୍ସ କହିଥାଏ, ଏବଂ ଲାଇଭ୍ /models କାଟାଲଗ୍ (~ 88 ids) ଅପଷ୍ଟ୍ରିମରୁ ଆବିଷ୍କୃତ \\|",
       "gapgpt": "https://gapgpt.app ରେ ଏକ API କି କିଣନ୍ତୁ (ପାର୍ସୀ ଷ୍ଟୋରଫ୍ରଣ୍ଟ; ମିନିଟରେ କି), ତାପରେ ଏହାକୁ ଏଠାରେ ଲେପନ କରନ୍ତୁ \\| OmniRoute ରୁଟ୍ https://api.gapgpt.app/v1/chat/completions; ରୁ ~ 129-id ଲାଇଭ୍ କାଟାଲଗ୍ ଅପଷ୍ଟ୍ରିମରୁ ଆବିଷ୍କୃତ \\| ଇରାନରୁ ଆୟୋଜିତ ରିଲେ — ବ୍ୟବହାର ଯୋଗ୍ୟ ଯେଉଁଠାରେ ସିଧାସଳଖ OpenAI/Anthropic ପ୍ରବେଶ ଅବରୋଧିତ \\|",
       "hooshyar": "ଇରାନ-ହୋଷ୍ଟ ହୋଇଥିବା OpenAI- ସୁସଙ୍ଗତ ଗେଟୱେ \\| ଚାବିଗୁଡିକ ସେବା ଅପରେଟର ଦ୍ issued ାରା ଜାରି କରାଯାଇଛି (ଲେଖିବା ସମୟରେ କ public ଣସି ସାର୍ବଜନୀନ ସ୍ service ୟଂ ସେବା ସାଇନ୍ ଅପ୍ ଡକ୍ୟୁମେଣ୍ଟ୍ ହୋଇନାହିଁ) ଏବଂ ଟୋକେନ୍ ସମାପ୍ତ ହୋଇଛି, ତେଣୁ https://wqai.morvism.ir/v1/chat/completions; 402 ରିଟର୍ନ କଲାବେଳେ ନବୀକରଣ କରନ୍ତୁ OmniRoute",
       "azure-ai": "Foundry ମଡେଲ୍ ଭାବେ ଡିପ୍ଲୟମେଣ୍ଟ ନାମ ସହିତ OpenAI v1 ଇଣ୍ଟରଫେସ୍ ବ୍ୟବହାର କରେ। OmniRoute ରୁଟ୍ ରିସୋର୍ସ URLଗୁଡ଼ିକୁ v1 ଚାଟ୍ ଏବଂ /models ଏଣ୍ଡପଏଣ୍ଟ ପାଇଁ ସାମାନ୍ୟୀକରଣ କରେ।",
@@ -7972,7 +8020,7 @@
       "codex": "ବର୍ତ୍ତମାନର OAuth ପ୍ରବାହ ସହିତ OpenAI Codexକୁ ସଂଯୋଗ କରନ୍ତୁ।",
       "qwen": "ବର୍ତ୍ତମାନର OAuth ପ୍ରବାହ ସହିତ Qwen Codeକୁ ସଂଯୋଗ କରନ୍ତୁ।",
       "github-models": "github.com/settings/tokensରେ 'models: read' ସ୍କୋପ୍ ସହିତ ଏକ GitHub PAT ସୃଷ୍ଟି କରନ୍ତୁ",
-      "mistral-vibe": "ବ୍ରାଉଜର୍ PKCE ସାଇନ୍-ଇନ୍ ମାଧ୍ୟମରେ Mistral Vibe CLI ସଂଯୋଗ କରନ୍ତୁ, ଆପଣଙ୍କର ସ୍ଥାନୀୟ ~/ ଆମଦାନି କରନ୍ତୁ \\|vibe/.env କି, କିମ୍ବା ଏକ Vibe API କି କୁ ଲେପନ କରନ୍ତୁ \\|",
+      "mistral-vibe": "ବ୍ରାଉଜର୍ PKCE ସାଇନ୍-ଇନ୍ ମାଧ୍ୟମରେ Mistral Vibe CLI ସଂଯୋଗ କରନ୍ତୁ, ଆପଣଙ୍କ ସ୍ଥାନୀୟ ~/.vibe/.env କୀ ଆମଦାନୀ କରନ୍ତୁ, କିମ୍ବା ଏକ Vibe API କୀ ପେଷ୍ଟ କରନ୍ତୁ।",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} ପ୍ରଦାନକାରୀ-ନେଟିଭ୍ ମଡେଲ୍ IDଗୁଡ଼ିକ ଗ୍ରହଣ କରେ। /modelsରୁ ଆମଦାନି କରନ୍ତୁ କିମ୍ବା ରାଉଟିଂ ପାଇଁ କଷ୍ଟମ୍ ID ଯୋଡ଼ନ୍ତୁ।",
@@ -8406,6 +8454,8 @@
     "modelsDevEnabled": "models.dev ସିଙ୍କ୍ ସକ୍ଷମ କରନ୍ତୁ",
     "modelsDevEnabledDesc": "ମୁକ୍ତ-ଉତ୍ସ models.dev ଡାଟାବେସ୍ରୁ ମଡେଲ୍ର ମୂଲ୍ୟ, କ୍ଷମତା ଓ ବିବରଣୀ ଆଣନ୍ତୁ",
     "modelsDevInterval": "ସିଙ୍କ୍ ବ୍ୟବଧାନ",
+    "modelsDevSyncResult": "ସିଙ୍କ୍ ହୋଇଥିବା {models, number} ମୂଲ୍ୟ ପ୍ରବିଷ୍ଟ, {capabilities, number} କ୍ଷମତା \\|",
+    "modelsDevNetworkError": "ନେଟୱର୍କ ତ୍ରୁଟି \\|",
     "syncNow": "ବର୍ତ୍ତମାନ ସିଙ୍କ୍ କରନ୍ତୁ",
     "syncing": "ସିଙ୍କ୍ ହେଉଛି...",
     "lastSync": "ଶେଷ ସିଙ୍କ୍",
@@ -10037,7 +10087,7 @@
       "tierDescription": {
         "LOCAL_ONLY": "କେବଳ ଲୁପବ୍ୟାକ୍ ରୁଟ୍ \\| ଶିଶୁ ପ୍ରକ୍ରିୟା; ସେମାନଙ୍କୁ ଅଣ-ସ୍ଥାନୀୟ ଟ୍ରାଫିକରେ ପ୍ରକାଶ କରିବା ଏକ ଜଣାଶୁଣା CVE ଶ୍ରେଣୀ (GHSA-fhh6-4qxv-rpqj) \\| କିଛି ଏଣ୍ଟ୍ରିଗୁଡିକ ପରିଚାଳନା ପରିସର (କିଲ୍-ସୁଇଚ୍ ଗେଟେଡ୍) ମାଧ୍ୟମରେ ଅପ୍ଟ-ଇନ୍ ବାଇପାସ୍ ଯୋଗ୍ୟ \\|",
         "ALWAYS_PROTECTED": "requireLogin= ମିଥ୍ୟା ହେଲେ ମଧ୍ୟ Auth ବିନା ସର୍ତ୍ତରେ ଆବଶ୍ୟକ କରେ \\| ବିନାଶକାରୀ / ଅଦଳବଦଳ କାର୍ଯ୍ୟକୁ ବନ୍ଦ କରିଥାଏ (ବନ୍ଦ, ଡାଟାବେସ୍ ସେଟିଂସମୂହ) \\|",
-        "MANAGEMENT": "/ Api / * ଆଡମିନି ଏଣ୍ଡପଏଣ୍ଟ ପାଇଁ ଡିଫଲ୍ଟ ସ୍ତର \\| requireLogin= ମିଥ୍ୟା ନହେବା ପର୍ଯ୍ୟନ୍ତ Auth ଆବଶ୍ୟକ \\| PATCHes ସୁରକ୍ଷା-ପ୍ରଭାବିତ କିଗୁଡ଼ିକୁ ସ୍ପର୍ଶ କରିବା ପାଇଁ currentPassword re-auth ଆବଶ୍ୟକ କରେ \\|",
+        "MANAGEMENT": "/api/* ଆଡମିନି ଏଣ୍ଡପଏଣ୍ଟ ପାଇଁ ଡିଫଲ୍ଟ ସ୍ତର \\| requireLogin= ମିଥ୍ୟା ନହେବା ପର୍ଯ୍ୟନ୍ତ Auth ଆବଶ୍ୟକ \\| PATCHes ସୁରକ୍ଷା-ପ୍ରଭାବିତ କିଗୁଡ଼ିକୁ ସ୍ପର୍ଶ କରିବା ପାଇଁ currentPassword re-auth ଆବଶ୍ୟକ କରେ \\|",
         "CLIENT_API": "କ୍ଲାଏଣ୍ଟ ମୁହାଁମୁହିଁ APIs\\| Bearer API କିଗୁଡ଼ିକୁ ଗ୍ରହଣ କରନ୍ତୁ; ଡ୍ୟାସବୋର୍ଡ ଅଧିବେଶନ ଦ୍ୱାରା ଗେଟେଡ୍ ନୁହେଁ \\|",
         "PUBLIC": "ଅଜ୍ଞାତ ମାର୍ଗ: ସ୍ୱାସ୍ଥ୍ୟ ଅନୁସନ୍ଧାନ, ସର୍ବସାଧାରଣ ସମ୍ପତ୍ତି, ଅନ୍-ବୋର୍ଡିଂ ବୁଟ୍ ଷ୍ଟ୍ରାପ୍ \\|"
       },
@@ -10310,17 +10360,10 @@
     "modalityBridgeVideoFrameCount": "ପ୍ରତି ଭିଡିଓରେ ଫ୍ରେମ୍ ସଂଖ୍ୟା",
     "modalityBridgeVideoMaxVideos": "ପ୍ରତି ଅନୁରୋଧରେ ସର୍ବାଧିକ ଭିଡିଓ",
     "modelRoutingDescriptionPlaceholder": "Opus ମଡେଲ୍ଗୁଡ଼ିକୁ ଫ୍ରଣ୍ଟିୟର୍ କମ୍ବୋକୁ ରୁଟ୍ କରନ୍ତୁ",
-    "cliproxyapiFallbackCodes": "Cliproxyapi ଫଲ୍ବ୍ୟାକ୍ କୋଡ୍ଗୁଡ଼ିକ",
-    "cliproxyapiFallbackDescription": "Cliproxyapi ଫଲ୍ବ୍ୟାକ୍ ବର୍ଣ୍ଣନା",
     "cliproxyapiHealthLabel": "Cliproxyapi ସ୍ୱାସ୍ଥ୍ୟ ଲେବଲ୍",
-    "cliproxyapiImportFailed": "Cliproxyapi ଆମଦାନୀ ବିଫଳ ହେଲା",
-    "cliproxyapiImportResult": "Cliproxyapi ଆମଦାନୀ ଫଳାଫଳ",
-    "cliproxyapiInvalidUrl": "Cliproxyapi ଅବୈଧ URL",
-    "cliproxyapiLifecycleNoticeAfter": "Cliproxyapi ଜୀବନଚକ୍ର ସୂଚନା ପରେ",
-    "cliproxyapiLifecycleNoticeBefore": "Cliproxyapi ଜୀବନଚକ୍ର ସୂଚନା ପୂର୍ବରୁ",
-    "cliproxyapiLifecycleNoticeLink": "Cliproxyapi ଜୀବନଚକ୍ର ସୂଚନା ଲିଙ୍କ୍",
+    "cliproxyapiImportSummary": "ଆମଦାନୀ: {imported} ଛାଡି ଦିଆଯାଇଛି: {skipped} ଫାଇଲଗୁଡିକ ସ୍କାନ୍ ହୋଇଛି: {scanned}",
     "cliproxyapiPortLabel": "Cliproxyapi ପୋର୍ଟ ଲେବଲ୍",
-    "cliproxyapiStatusLabel": "Cliproxyapi ସ୍ଥିତି ଲେବଲ୍",
+    "cliproxyapiServicesNotice": "<link>ସନ୍ନିବେଶିତ ସେବାଗୁଡିକ \\|</link> ପୃଷ୍ଠାରୁ CLIProxyAPI ସଂସ୍ଥାପନ, ଆରମ୍ଭ ଏବଂ ବନ୍ଦ କର \\|",
     "cliproxyapiVersionLabel": "Cliproxyapi ସଂସ୍କରଣ ଲେବଲ୍",
     "collection": "ସଂଗ୍ରହ",
     "errorPage": {
@@ -10396,10 +10439,10 @@
     "catalogVisibilityHint": "ଲୁଚାଇଥିବା ମଡେଲ IDଗୁଡ଼ିକୁ ସମାନ ପ୍ରବେଶ ଅନୁମତି ସହିତ ଏବେ ମଧ୍ୟ କଲ୍ କରାଯାଇପାରିବ।",
     "exposeCombosOnly": "/v1/models ରେ କେବଳ କମ୍ବୋଗୁଡ଼ିକ ତାଲିକାଭୁକ୍ତ କରନ୍ତୁ",
     "exposeCombosOnlyDesc": "ମଡେଲଗୁଡ଼ିକୁ ସ୍ୱୟଂଚାଳିତ ଭାବେ ଖୋଜୁଥିବା କ୍ଲାଏଣ୍ଟମାନେ କଞ୍ଚା ପ୍ରୋଭାଇଡର ମଡେଲ ବଦଳରେ ଆପଣଙ୍କ କମ୍ବୋଗୁଡ଼ିକ (ଏବଂ ଲୁଚାଯାଇନଥିଲେ auto/*) ଦେଖିବେ। ସ୍ପଷ୍ଟ provider/model ID ଗୁଡ଼ିକ ରାଉଟ୍ ହେବା ଜାରି ରହିବ।",
-    "leanCatalog": "/ V1 / ମଡେଲଗୁଡିକରେ ପତଳା କାଟାଲଗ୍ \\|",
+    "leanCatalog": "/v1/models ରେ ପତଳା କାଟାଲଗ୍ \\|",
     "leanCatalogDesc": "ଏକ ପରିଷ୍କାର ତାଲିକା ପାଇଁ ଗୋଟିଏ ସୁଇଚ୍: ଅଟୋ /* , no-think / * ଏବଂ ପ୍ରୟାସ-ସଫିକ୍ସ id (-low/-medium/-high) ଏବଂ ଏହାର ମଡେଲକୁ ଥରେ ଏହାର କାନୋନିକାଲ୍ ପ୍ରଦାନକାରୀ ଉପସର୍ଗରେ ତାଲିକାଭୁକ୍ତ କରେ \\| ତୁମର ନିଜସ୍ୱ କମ୍ବୋ ରୁହ \\| ସ୍ପଷ୍ଟ ଭାବରେ ପଠାଯିବାବେଳେ ଲୁକ୍କାୟିତ id ଗୁଡିକ ରାଉଟିଙ୍ଗ୍ ରଖେ \\|",
     "catalogProviderInName": "ମଡେଲ ନାମରେ ପ୍ରଦାନକାରୀଙ୍କୁ ଦେଖାନ୍ତୁ \\|",
-    "catalogProviderInNameDesc": "ପ୍ରତ୍ୟେକ ମଡେଲ ନାମ / v1 / ମଡେଲରେ ପ୍ରଦାନ କରୁଥିବା ପ୍ରଦାନକାରୀଙ୍କ ସହିତ ସମାପ୍ତ କରେ, ଉଦାହରଣ ସ୍ୱରୂପ \"କ୍ଲାଉଡ୍ ହାଇକୁ 5.5 · OpenRouter\" \\| କ୍ଲାଏଣ୍ଟମାନଙ୍କୁ ସାହାଯ୍ୟ କରେ ଯାହା କେବଳ ନାମ ଦେଖାଏ \\| ଆଇଡି ଏବଂ ରାଉଟିଙ୍ଗ୍ ଅପରିବର୍ତ୍ତିତ \\|",
+    "catalogProviderInNameDesc": "ପ୍ରତ୍ୟେକ ମଡେଲ ନାମ /v1/models ରେ ପ୍ରଦାନ କରୁଥିବା ପ୍ରଦାନକାରୀଙ୍କ ସହିତ ସମାପ୍ତ କରେ, ଉଦାହରଣ ସ୍ୱରୂପ \"କ୍ଲାଉଡ୍ ହାଇକୁ 5.5 · OpenRouter\" \\| କ୍ଲାଏଣ୍ଟମାନଙ୍କୁ ସାହାଯ୍ୟ କରେ ଯାହା କେବଳ ନାମ ଦେଖାଏ \\| ଆଇଡି ଏବଂ ରାଉଟିଙ୍ଗ୍ ଅପରିବର୍ତ୍ତିତ \\|",
     "catalogScopeTitle": "Models API ତାଲିକା",
     "catalogScopeDesc": "ଏହି କୀ ପାଇଁ GET /v1/models କ’ଣ ପ୍ରଦର୍ଶିତ କରେ। ତାଲିକାକୁ ସୀମିତ କଲେ ମଧ୍ୟ କୀ କେଉଁ ମଡେଲ୍କୁ କଲ୍ କରିପାରିବ ତାହା କେବେ ବଦଳେ ନାହିଁ।",
     "catalogScopeAll": "ଉଭୟ",
@@ -11683,6 +11726,7 @@
     "loadingQuotas": "ଲୋଡ୍ ହେଉଛି...",
     "showMoreQuotas": "ଆଉ {count}ଟି ଦେଖାନ୍ତୁ",
     "showLessQuotas": "କମ୍ ଦେଖାନ୍ତୁ",
+    "antigravityModelsAvailable": "ଉପଲବ୍ଧ ମଡେଲଗୁଡିକ: {count}",
     "hideQuotaRow": "ଏହି କୋଟା ଧାଡ଼ିଟି ଲୁଚାନ୍ତୁ",
     "showQuotaRow": "ଏହି କୋଟା ଧାଡ଼ିଟି ଦେଖାନ୍ତୁ",
     "hiddenQuotaRowsLabel": "ଲୁଚାଯାଇଛି:",
@@ -12697,7 +12741,7 @@
     "privacySection7Title": "7. ଆପଣଙ୍କ ଅଧିକାର",
     "privacySection7TextStart": "ସମସ୍ତ ଡାଟା ସ୍ଥାନୀୟ ଭାବେ ସଂରକ୍ଷିତ ହେଉଥିବାରୁ, ଏହା ଉପରେ ଆପଣଙ୍କର ସମ୍ପୂର୍ଣ୍ଣ ନିୟନ୍ତ୍ରଣ ରହିଛି। ଆପଣ ଯେକୌଣସି ସମୟରେ",
     "privacySection7TextEnd": "ଡିରେକ୍ଟୋରୀକୁ ଅପସାରଣ କରି କିମ୍ବା ଡ୍ୟାଶବୋର୍ଡରେ ଥିବା ଡାଟାବେସ୍ ବ୍ୟାକଅପ୍ ଏବଂ ପୁନରୁଦ୍ଧାର ବୈଶିଷ୍ଟ୍ୟଗୁଡ଼ିକ ବ୍ୟବହାର କରି ନିଜ ଡାଟା ବିଲୋପ କରିପାରିବେ।",
-    "privacyRadarStarForget": "ରାଡାର ବନ୍ଦ କରିବା, କିମ୍ବା <code>omniroute ରାଡାର ତାରକା --forget</code> ଚଲାଇବା, ଆପଣଙ୍କ ମେସିନରୁ ଚାଳକନାମ, ପାସ୍ ଏବଂ GitHub ପ୍ରାଧିକରଣକୁ ବିଲୋପ କରେ \\| GitHub ରେ ଥିବା ପ୍ରାଧିକରଣକୁ ମଧ୍ୟ ପ୍ରତ୍ୟାହାର କରିବାକୁ, ଏହାକୁ ଆପଣଙ୍କର GitHub ସେଟିଂସମୂହରେ ଅପସାରଣ କରନ୍ତୁ \\|",
+    "privacyRadarStarForget": "ରାଡାର ବନ୍ଦ କରିବା, କିମ୍ବା <code>omniroute radar star --forget</code> ଚଲାଇବା, ଆପଣଙ୍କ ମେସିନରୁ ଚାଳକନାମ, ପାସ୍ ଏବଂ GitHub ପ୍ରାଧିକରଣକୁ ବିଲୋପ କରେ \\| GitHub ରେ ଥିବା ପ୍ରାଧିକରଣକୁ ମଧ୍ୟ ପ୍ରତ୍ୟାହାର କରିବାକୁ, ଏହାକୁ ଆପଣଙ୍କର GitHub ସେଟିଂସମୂହରେ ଅପସାରଣ କରନ୍ତୁ \\|",
     "termsSection1Title": "1. ସାରାଂଶ",
     "termsSection1Text": "OmniRoute ହେଉଛି ଏକ ସ୍ଥାନୀୟ-ପ୍ରଥମ AI API ପ୍ରକ୍ସି ରାଉଟର୍, ଯାହା ସମ୍ପୂର୍ଣ୍ଣ ଭାବେ ଆପଣଙ୍କ ମେସିନ୍ରେ କାର୍ଯ୍ୟ କରେ। ଏହା ଲୋଡ୍ ବାଲାନ୍ସିଂ, ଫେଲ୍ଓଭର୍ ଏବଂ ବ୍ୟବହାର ଟ୍ରାକିଂ ସହିତ ଅନେକ AI ପ୍ରଦାନକାରୀଙ୍କ ପାଖକୁ ଅନୁରୋଧ ରାଉଟ୍ କରେ।",
     "termsSection2Title": "2. ବ୍ୟବହାରକାରୀଙ୍କ ଦାୟିତ୍ୱ",
@@ -13202,7 +13246,7 @@
     "tabPasteRefreshToken": "ଟୋକେନ୍ ସତେଜ କରନ୍ତୁ \\|",
     "antigravityRefreshTokenDescription": "Antigravity ପାଇଁ ଆପଣଙ୍କର Google OAuth ସତେଜ ଟୋକେନ୍ ଲେପନ କରନ୍ତୁ \\| OmniRoute ସଞ୍ଚୟ କରିବା ପୂର୍ବରୁ ଏହାକୁ ବ valid ଧ କରେ ଏବଂ ବିନିମୟ କରେ \\|",
     "antigravityRefreshTokenPlaceholder": "1//...",
-    "mistralVibePasteDescription": "ତୁମର Mistral Vibe API କି କୁ ଲେପନ କରନ୍ତୁ (console.mistral.ai → କୋଡ୍ → Vibe CLI, କିମ୍ବା ~/vibe/.env ରେ MISTRAL_API_KEY ) \\| OmniRoute ସେଭ୍ କରିବା ପୂର୍ବରୁ ଏହାକୁ Mistral ର whoami endpoint ବିରୁଦ୍ଧରେ ଯାଞ୍ଚ କରେ \\|",
+    "mistralVibePasteDescription": "ଆପଣଙ୍କ Mistral Vibe API କୀ ପେଷ୍ଟ କରନ୍ତୁ (console.mistral.ai → Code → Vibe CLI ରୁ, କିମ୍ବା ~/.vibe/.env ରେ ଥିବା MISTRAL_API_KEY)। ସେଭ୍ କରିବା ପୂର୍ବରୁ OmniRoute ଏହାକୁ Mistral ର whoami ଏଣ୍ଡପଏଣ୍ଟ ସହିତ ଯାଞ୍ଚ କରେ।",
     "mistralVibeTokenPlaceholder": "MISTRAL_API_KEY ଲେପନ କରନ୍ତୁ ..."
   },
   "cursorAuthModal": {
@@ -14466,7 +14510,7 @@
     "onboardingTabClaudeCode": "କ୍ଲାଉଡ୍ କୋଡ୍ \\|",
     "onboardingTabShell": "ଶେଲ୍ \\|",
     "onboardingTabDesktop": "କ୍ଲୋଡ୍ ଡେସ୍କଟପ୍ \\|",
-    "onboardingSettingsHelp": "ଏହି env ବ୍ଲକକୁ ~/ ରେ ଯୋଡନ୍ତୁ \\|claude/settings.json, ତାପରେ କ୍ଲୋଡ୍ କୋଡ୍ ପୁନ rest ଆରମ୍ଭ କରନ୍ତୁ \\|",
+    "onboardingSettingsHelp": "ଏହି env ବ୍ଲକକୁ ~/.claude/settings.json ରେ ଯୋଡନ୍ତୁ, ତାପରେ Claude Code ପୁନଃ ଆରମ୍ଭ କରନ୍ତୁ।",
     "onboardingSettingsBlockLabel": "କ୍ଲୋଡ୍ କୋଡ୍ ସେଟିଙ୍ଗ୍ \\|",
     "onboardingShellHelp": "Bash କିମ୍ବା zsh ପାଇଁ \\| ଆପଣ କ୍ଲୋଡ୍ କୋଡ୍ ଆରମ୍ଭ କରିବା ପୂର୍ବରୁ ଏହି ରେଖାଗୁଡ଼ିକୁ ଚଲାନ୍ତୁ, କିମ୍ବା ସେଗୁଡିକୁ ଏକ ଫାଇଲରେ ସେଭ୍ କରନ୍ତୁ ଏବଂ ଉତ୍ସ ସହିତ ଲୋଡ୍ କରନ୍ତୁ \\|",
     "onboardingProfilePublic": "ଜନସାଧାରଣ ଠିକଣା",
@@ -16235,7 +16279,7 @@
       },
       "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
         "label": "ଅଣ-ଷ୍ଟ୍ରିମିଂ ବାର୍ତ୍ତାଗୁଡ଼ିକ ଉପରେ ଆନ୍ଥ୍ରୋପିକ୍ ଆକାଉଣ୍ଟ୍ ହେଡର୍ସ \\|",
-        "description": "ଷ୍ଟ୍ରିମିଂ (ଫରୱାର୍ଡ, ଅଟୋ କିମ୍ବା ଷ୍ଟ୍ରିପ୍) ପରି ସମାନ ନୀତି ଅନୁଯାୟୀ ଅପଷ୍ଟ୍ରିମ୍ ଆନ୍ଥ୍ରୋପିକ୍-ରାଟେଲିମିଟ୍- * ଏବଂ ଆନ୍ଥ୍ରୋପିକ୍-ସଂଗଠନ-ଆଇଡି ହେଡର୍ଗୁଡ଼ିକୁ ଅଣ-ଷ୍ଟ୍ରିମିଂ / v1 / ବାର୍ତ୍ତା ପ୍ରତିକ୍ରିୟାରେ ପଠାନ୍ତୁ \\| ଡିଫଲ୍ଟ ଭାବରେ ଅଫ୍: ଅଣ-ଷ୍ଟ୍ରିମିଂ ପ୍ରତିକ୍ରିୟାଗୁଡ଼ିକ ପୂର୍ବ ପରି କ up ଣସି ଅପଷ୍ଟ୍ରିମ୍ ଆନ୍ଥ୍ରୋପିକ୍ ଆକାଉଣ୍ଟ୍ ହେଡର୍ ବହନ କରେ ନାହିଁ \\|"
+        "description": "ଷ୍ଟ୍ରିମିଂ (ଫରୱାର୍ଡ, ଅଟୋ କିମ୍ବା ଷ୍ଟ୍ରିପ୍) ପରି ସମାନ ନୀତି ଅନୁଯାୟୀ ଅପଷ୍ଟ୍ରିମ୍ ଆନ୍ଥ୍ରୋପିକ୍-ରାଟେଲିମିଟ୍- * ଏବଂ ଆନ୍ଥ୍ରୋପିକ୍-ସଂଗଠନ-ଆଇଡି ହେଡର୍ଗୁଡ଼ିକୁ ଅଣ-ଷ୍ଟ୍ରିମିଂ /v1/messages ପ୍ରତିକ୍ରିୟାରେ ପଠାନ୍ତୁ \\| ଡିଫଲ୍ଟ ଭାବରେ ଅଫ୍: ଅଣ-ଷ୍ଟ୍ରିମିଂ ପ୍ରତିକ୍ରିୟାଗୁଡ଼ିକ ପୂର୍ବ ପରି କ up ଣସି ଅପଷ୍ଟ୍ରିମ୍ ଆନ୍ଥ୍ରୋପିକ୍ ଆକାଉଣ୍ଟ୍ ହେଡର୍ ବହନ କରେ ନାହିଁ \\|"
       },
       "APIKEY_QUOTA_REFRESH_ENABLED": {
         "label": "API- କି କୋଟା ସତେଜ ଏବଂ Kimi ଥ୍ରେସହୋଲ୍ଡ ଉତ୍ତରାଧିକାରୀ \\|",
@@ -16581,7 +16625,7 @@
       "sourceOldUnknown": "ଶେଷ ଅଦ୍ୟତନ ତାରିଖ ଜଣା ନାହିଁ \\| ଶେଷ ଦସ୍ତଖତ କପି ଦେଖାଉଛି \\|",
       "sourceReleaseNewer": "ଶେଷ ରାଡାର ଅପଡେଟ୍ ଅପେକ୍ଷା ଏହି ସଂସ୍କରଣର କାଟାଲଗ୍ ନୂତନ ଅଟେ, ତେଣୁ ଏହା ବଦଳରେ ଦେଖାଯାଏ \\|",
       "refreshNow": "ବର୍ତ୍ତମାନ ଅଦ୍ୟତନ କରନ୍ତୁ \\|",
-      "decideNote": "ରାଉଟିଙ୍ଗ୍, / v1 / ମଡେଲ ଏବଂ ଅଟୋ କେବଳ ଏହି ସଂସ୍କରଣ ସହିତ ପଠାଯାଇଥିବା କାଟାଲଗ୍ ବ୍ୟବହାର କରେ \\| ରାଡାର ଅପଡେଟ୍ ଗୁଡିକ ଏହି ପୃଷ୍ଠା ଯାହା ଦେଖାଏ ତାହା ପରିବର୍ତ୍ତନ କରେ, କେଉଁ OmniRoute ରୁଟ୍ ନୁହେଁ \\|",
+      "decideNote": "ରାଉଟିଙ୍ଗ୍, /v1/models ଏବଂ ଅଟୋ କେବଳ ଏହି ସଂସ୍କରଣ ସହିତ ପଠାଯାଇଥିବା କାଟାଲଗ୍ ବ୍ୟବହାର କରେ \\| ରାଡାର ଅପଡେଟ୍ ଗୁଡିକ ଏହି ପୃଷ୍ଠା ଯାହା ଦେଖାଏ ତାହା ପରିବର୍ତ୍ତନ କରେ, କେଉଁ OmniRoute ରୁଟ୍ ନୁହେଁ \\|",
       "promosTitle": "ସକ୍ରିୟ ପଦୋନ୍ନତି (ସମୟ ସୀମିତ)",
       "promosExtra": "+{tokens} ଏହି ମାସରେ ସେମାନେ ଶେଷ ({count, plural, one {# ପଦୋନ୍ନତି \\|} other {# ପଦୋନ୍ନତି \\|}}) \\| ସମୟ ସୀମିତ ଏବଂ ସରକାରୀ ଆକଳନଗୁଡ଼ିକର ଅଂଶ ନୁହେଁ \\|",
       "promosOnBig": "ସକ୍ରିୟ ପଦୋନ୍ନତିରେ+{promo} · ସକ୍ରିୟ ପଦୋନ୍ନତି ସହିତ {bigTotal}",
@@ -17799,7 +17843,7 @@
     "dismissAriaLabel": "ବନ୍ଦ କରନ୍ତୁ"
   },
   "featureFlagOmnirouteDisableThinkingLevelVariantsDescription": "/v1/models କ୍ୟାଟାଲଗ୍ରେ ଚିନ୍ତନ ସ୍ତର ଭାରିଆଣ୍ଟଗୁଡ଼ିକର (ଯଥା -low, -medium, -high) ସୃଷ୍ଟିକୁ ଅକ୍ଷମ କରନ୍ତୁ।",
-  "featureFlagAgentSessionMessagesEnabledDescription": "କୋଡିଂ-ଏଜେଣ୍ଟ ଅଧିବେଶନ ପାଇଁ ସରଳୀକୃତ ବାର୍ତ୍ତାଳାପ ଟର୍ନ (ୟୁଜର୍ ପ୍ରମ୍ପ୍ଟ, ଆସିଷ୍ଟାଣ୍ଟ ପ୍ରତିକ୍ରିୟା, ଉପକରଣ କୁହାଯାଏ) କ୍ୟାପଚର କରନ୍ତୁ ଏବଂ GET / v1 / me / ଅଧିବେଶନ /{id}/ ବାର୍ତ୍ତା ମାଧ୍ୟମରେ ଅଧିବେଶନ ମାଲିକଙ୍କ ନିକଟରେ ପ୍ରକାଶ କରନ୍ତୁ \\| ଡିଫଲ୍ଟ ଭାବରେ ଅଫ୍: ଏହି ପତାକା ସକ୍ଷମ ନହେବା ପର୍ଯ୍ୟନ୍ତ ଟର୍ନ ଧରାଯାଏ ନାହିଁ \\| noLog API କିଗୁଡ଼ିକ ପାଇଁ କଦାପି ଧରାଯାଇ ନାହିଁ \\|",
+  "featureFlagAgentSessionMessagesEnabledDescription": "କୋଡିଂ-ଏଜେଣ୍ଟ ଅଧିବେଶନ ପାଇଁ ସରଳୀକୃତ ବାର୍ତ୍ତାଳାପ ଟର୍ନ (ୟୁଜର୍ ପ୍ରମ୍ପ୍ଟ, ଆସିଷ୍ଟାଣ୍ଟ ପ୍ରତିକ୍ରିୟା, ଉପକରଣ କୁହାଯାଏ) କ୍ୟାପଚର କରନ୍ତୁ ଏବଂ GET /v1/me/sessions/{id}/messages ମାଧ୍ୟମରେ ଅଧିବେଶନ ମାଲିକଙ୍କ ନିକଟରେ ପ୍ରକାଶ କରନ୍ତୁ \\| ଡିଫଲ୍ଟ ଭାବରେ ଅଫ୍: ଏହି ପତାକା ସକ୍ଷମ ନହେବା ପର୍ଯ୍ୟନ୍ତ ଟର୍ନ ଧରାଯାଏ ନାହିଁ \\| noLog API କିଗୁଡ଼ିକ ପାଇଁ କଦାପି ଧରାଯାଇ ନାହିଁ \\|",
   "featureFlagStreamLengthContinuationEnabledDescription": "ଯେତେବେଳେ ଏକକ-ପସନ୍ଦ ଚାଟ୍ ସମାପ୍ତି ଷ୍ଟ୍ରିମ୍ ଯାହା ପୂର୍ବରୁ ବିତରଣ କରିଥିବା ପାଠ୍ୟ ଏକ ଅପଷ୍ଟ୍ରିମ୍ ଫିନିଶ୍_ର କାରଣ ସହିତ ସମାପ୍ତ ହୁଏ, ସେହି ଟର୍ମିନାଲ୍ ଧରି ରଖ ଏବଂ ସମାନ ପ୍ରଦାନକାରୀ ସଂଯୋଗକୁ ONE ଅତିରିକ୍ତ ଅନୁରୋଧ କର, ବିତରଣ ପାଠ୍ୟ ସହିତ ପ୍ରିଫିଲ୍ ହୁଏ, ତେଣୁ ଉତ୍ତର ଜାରି ରହିପାରିବ \\| ଅତିରିକ୍ତ ଅନୁରୋଧ ସୀମାବଦ୍ଧ: ସର୍ବାଧିକ 2048 ଅତିରିକ୍ତ ଆଉଟପୁଟ୍ ଟୋକେନ୍, 30 ସେକେଣ୍ଡ ଏବଂ ଧରାଯାଇଥିବା ଫ୍ରେମର 64 KiB \\| କ୍ଲାଏଣ୍ଟ ତଥାପି ଗୋଟିଏ ଟର୍ମିନାଲ୍ ଏବଂ ଗୋଟିଏ [DONE] ଗ୍ରହଣ କରେ, ଏବଂ ଏହା ଗ୍ରହଣ କରୁଥିବା ବ୍ୟବହାର ଉଭୟ ଏକଜେକ୍ୟୁଶନ୍ ଯୋଡିଥାଏ (ଅତିରିକ୍ତଟି ପୁଣି ଏକ ପୂର୍ଣ୍ଣ ପ୍ରମ୍ପ୍ଟ ଖର୍ଚ୍ଚ କରେ) \\| କ୍ଲାଏଣ୍ଟ ନିଜେ ସେଟ୍ କରିଥିବା ଏକ ସୀମା (max_tokens, max_completion_tokens, max_output_tokens) କେବେ ବିସ୍ତାର ହୁଏ ନାହିଁ: ଯେତେବେଳେ ଏହା ନଷ୍ଟ ହୋଇଗଲା, କିମ୍ବା ଏହାର ଅବଶିଷ୍ଟ ଅଂଶ ଅଜ୍ଞାତ ହୁଏ, କ extra ଣସି ଅତିରିକ୍ତ ଅନୁରୋଧ ନାହିଁ \\| ଟୁଲ୍ କଲ୍, ପ୍ରତ୍ୟାଖ୍ୟାନ, ଅନେକ ପସନ୍ଦ, ଅଡିଓ କିମ୍ବା ଏକ ଲିଙ୍କ୍ ଅଧିବେଶନ ସହିତ ଟର୍ନ୍ କଦାପି ଜାରି ରହିବ ନାହିଁ \\| ଯଦି ବିସ୍ତାର ବିଫଳ ହୁଏ, ଷ୍ଟଲ୍ ହୁଏ, କିମ୍ବା ବିତରଣ ହୋଇଥିବା ପାଠ୍ୟର ଶେଷକୁ ପ୍ରତିଧ୍ୱନିତ କରେ ନାହିଁ, ମୂଳ ଦ length ର୍ଘ୍ୟ ଟର୍ମିନାଲ୍ ଅପରିବର୍ତ୍ତିତ ଭାବରେ ବିତରଣ ହୁଏ \\| ଡିଫଲ୍ଟ ଭାବରେ ଅଫ୍: ଷ୍ଟ୍ରିମ୍ ଫ୍ରେମ୍ ସହିତ ଫ୍ଲାଗ୍ ସହିତ ବାଇଟ୍-ଫର୍-ବାଇଟ୍ ଅପରିବର୍ତ୍ତିତ ଏବଂ କ extra ଣସି ଅତିରିକ୍ତ ଅନୁରୋଧ କରାଯାଇ ନାହିଁ \\|",
   "featureFlagComboReasoningHoldbackEnabledDescription": "ଏକ କ୍ରମିକ କମ୍ବୋ ଏକ ଷ୍ଟ୍ରିମିଂ ଚାଟ୍ ସମାପ୍ତି ଲକ୍ଷ୍ୟର ଯୁକ୍ତି ଧାରଣ କରିବାକୁ ଦିଅନ୍ତୁ ଯେପର୍ଯ୍ୟନ୍ତ ଏହାର ପ୍ରଥମ ଉତ୍ତର ଟୋକେନ୍ ଆସିବା ପର୍ଯ୍ୟନ୍ତ, ଯୁକ୍ତି ଆରମ୍ଭ ହେବା କ୍ଷଣି ଷ୍ଟ୍ରିମ୍ କରିବା ପରିବର୍ତ୍ତେ \\| କେବଳ କମ୍ବୋ ଯାହା ନିଜ ନିଜ ବିନ୍ୟାସରେ `retainReasoningBeforeAnswer: true` ସହିତ ଚୟନ କରେ ପ୍ରଭାବିତ ହୁଏ \\| ଗ୍ଲୋବାଲ୍ କମ୍ବୋ ଡିଫଲ୍ଟ ଏହାକୁ କେବେବି ଅନୁମତି ଦିଏ ନାହିଁ \\| ଧାରଣ କରିବା ସମୟରେ, ସର୍ବାଧିକ 64 KiB ରଖାଯାଇଥାଏ ଏବଂ ଲକ୍ଷ୍ୟର ଅବଶିଷ୍ଟ ପ୍ରଥମ-ଆଉଟପୁଟ୍ ବଜେଟ୍ ପ୍ରଯୁଜ୍ୟ \\| ଯଦି ଯୁକ୍ତି ସମୟରେ ଟାର୍ଗେଟ୍ କଟାଯାଇଥାଏ କିମ୍ବା ସମୟ ବାହାରେ, କମ୍ବୋ ଏହାର ପରବର୍ତ୍ତୀ ଲକ୍ଷ୍ୟକୁ ଚାଲିଯାଏ \\| ଧରାଯାଇଥିବା ଯୁକ୍ତିଯୁକ୍ତ ପାଠ୍ୟ ସେହି ଲକ୍ଷ୍ୟକୁ ପଠାଯାଏ, ଏକ ଅଗ୍ରଣୀ ସିଷ୍ଟମ ବାର୍ତ୍ତାରେ ଅବିଶ୍ୱାସନୀୟ ତଥ୍ୟ ଭାବରେ ଉଦ୍ଧୃତ ହୁଏ, ଯେତେବେଳେ ଟାର୍ଗେଟର ପ୍ରଦାନକାରୀ କମ୍ବୋ `reasoningCheckpointProviders` ରେ ତାଲିକାଭୁକ୍ତ ହୁଏ; ଅନ୍ୟଥା ପରବର୍ତ୍ତୀ ଲକ୍ଷ୍ୟ ମୂଳ ଅନୁରୋଧ ଗ୍ରହଣ କରେ \\| ଦସ୍ତଖତ, ଏନକ୍ରିପ୍ଟ କିମ୍ବା ଲୁକ୍କାୟିତ ଯୁକ୍ତି କଦାପି ଅଗ୍ରଗାମୀ ହୁଏ ନାହିଁ \\| ସାଧନ, ଉପକରଣ ଇତିହାସ କିମ୍ବା କେବଳ ଏକ ସୀମିତ ଅଧିବେଶନ ବିନା ଏକକ-ପସନ୍ଦ ଅନୁରୋଧ \\| ଡିଫଲ୍ଟ ଭାବରେ ବନ୍ଦ: ଫ୍ଲାଗ୍ ଅଫ୍ ସହିତ, କିମ୍ବା କମ୍ବୋ ଅପ୍ଟ-ଇନ୍ ବିନା, ଯୁକ୍ତି କ୍ଲାଏଣ୍ଟ ପହଞ୍ଚିବା କ୍ଷଣି ପହଞ୍ଚେ \\|",
   "featureFlagComboStreamCheckpointEnabledDescription": "ବିଫଳତା ସହିତ ଷ୍ଟ୍ରିମ୍ ଶେଷ କରିବା ପରିବର୍ତ୍ତେ, ଏକ କ୍ରମାଗତ କମ୍ବୋ ଏହାର ପରବର୍ତ୍ତୀ ଲକ୍ଷ୍ୟରେ ଏକ ଷ୍ଟ୍ରିମିଂ ଚାଟ୍ ସମାପ୍ତିର ଉତ୍ତର ପୁନ ume ଆରମ୍ଭ କରିବାକୁ ଦିଅ \\| କେବଳ କମ୍ବୋ ଯାହା ନିଜ ନିଜ ବିନ୍ୟାସରେ `resumeStreamFromCheckpoint: true` ସହିତ ଚୟନ କରେ, ଏବଂ କେବଳ କମ୍ବୋ ର `reasoningCheckpointProviders` ରେ ତାଲିକାଭୁକ୍ତ ପ୍ରଦାନକାରୀମାନେ ଦାୟିତ୍ can ଗ୍ରହଣ କରିପାରିବେ; ଗ୍ଲୋବାଲ୍ କମ୍ବୋ ଡିଫଲ୍ଟଗୁଡିକ ମଧ୍ୟ କଦାପି ଅନୁମତି ଦିଅନ୍ତି ନାହିଁ \\| ପୂର୍ବରୁ ପ୍ରଦାନ କରାଯାଇଥିବା ପାଠ୍ୟ ଏବଂ ସାଧା ଯୁକ୍ତି (ପ୍ରାୟ 64 KiB) ପ୍ରତିସ୍ଥାପନକୁ ଅବିଶ୍ୱାସନୀୟ ତଥ୍ୟ ଭାବରେ ଉଦ୍ଧୃତ ହୋଇଛି ଯାହା ଏକ ସଠିକ୍ ଆଙ୍କର୍ ସହିତ ଏକ ଇକୋ ହେବା ଆବଶ୍ୟକ \\| ସମାନ ଷ୍ଟ୍ରିମ୍ ପରିଚୟରେ କ୍ଲାଏଣ୍ଟ କେବଳ ଆଙ୍କର୍ ଅନୁସରଣ କରୁଥିବା ଗ୍ରହଣ କରେ, ଏବଂ ପ୍ରତିସ୍ଥାପନ ପୁରା ପ read ଼ାଯାଏ (ସର୍ବାଧିକ 64 KiB, 30 s) ଏବଂ ଏହା ପଠାଯିବା ପୂର୍ବରୁ ଯାଞ୍ଚ କରାଯାଇଥାଏ \\| ଯଦି କ listed ଣସି ତାଲିକାଭୁକ୍ତ ଲକ୍ଷ୍ୟ ନାହିଁ, ଇକୋ ମେଳ ଖାଉ ନାହିଁ, ପ୍ରତିସ୍ଥାପନ ବିଫଳ ହୁଏ କିମ୍ବା ଚେକପଏଣ୍ଟ ଅସମ୍ପୂର୍ଣ୍ଣ ଅଟେ, ଗ୍ରାହକ ଯାହା ଗ୍ରହଣ କରିଛନ୍ତି ତାହା ରଖନ୍ତି ଏବଂ ମୂଳ ବିଫଳତା ପାଇଥାଏ \\| ସାଧନ, ଉପକରଣ ଇତିହାସ କିମ୍ବା କେବଳ ଏକ ସୀମିତ ଅଧିବେଶନ ବିନା ଏକକ-ପସନ୍ଦ ଅନୁରୋଧ \\| ଯେତେବେଳେ ଏହା ଏକ ଅନୁରୋଧ ପାଇଁ ପ୍ରଯୁଜ୍ୟ, ଏକ କଟ୍ ପରେ ସମାନ ଟାର୍ଗେଟ୍ ଜାରି \\| ଡିଫଲ୍ଟ ଭାବରେ ଅଫ୍: ଫ୍ଲାଗ୍ ଅଫ୍ ସହିତ, କିମ୍ବା କମ୍ବୋ ଅପ୍ଟ-ଇନ୍ ବିନା, ଏକ କଟ୍ ପୂର୍ବ ପରି ଷ୍ଟ୍ରିମ୍ ଶେଷ କରେ \\|",

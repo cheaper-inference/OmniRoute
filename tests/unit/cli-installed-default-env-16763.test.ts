@@ -62,7 +62,7 @@ function runHelp(layout: ReturnType<typeof installedFixture>) {
   assert.equal(result.error, undefined, result.error?.message);
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /Usage: omniroute/);
-  assert.ok(result.stdout.includes(join(layout.packageRoot, ".env")));
+  assert.ok(result.stderr.includes(join(layout.packageRoot, ".env")));
   return result.stderr;
 }
 

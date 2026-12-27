@@ -239,6 +239,39 @@ test("#21283: reasoning followed by a tool call is still refused", async () => {
   assert.ok(r.outcomes.some((event) => event.outcome === "refused"));
 });
 
+// Legacy (pre-`tool_calls`) function calling streams the call under `delta.function_call`.
+// It is a tool call everywhere else in the engine, so the reasoning-only re-send must
+// refuse it too: appending answer text after the call corrupts the turn (#23614).
+const LEGACY_FUNCTION_CALL =
+  'data: {"choices":[{"delta":{"function_call":{"name":"lookup","arguments":"{}"}}}]}\n\n';
+
+test("#21283: reasoning followed by a legacy function_call delta is still refused", async () => {
+  const r = await run([...THINKING, LEGACY_FUNCTION_CALL], { truncateError: reset() });
+  assert.deepEqual(r.continueArgs, [], "a legacy function call is a tool call: no re-send");
+  assert.equal(r.errored?.message, "terminated", "the original cut reaches the client");
+  assert.ok(
+    r.outcomes.some((event) => event.outcome === "refused" && event.reason === "tool-call")
+  );
+});
+
+test("#21283: a graceful end after reasoning and a legacy function_call delta is refused", async () => {
+  const r = await run([...THINKING, LEGACY_FUNCTION_CALL]);
+  assert.deepEqual(r.continueArgs, [], "a legacy function call is a tool call: no re-send");
+  assert.equal(r.errored, null);
+  assert.ok(
+    r.outcomes.some((event) => event.outcome === "refused" && event.reason === "tool-call")
+  );
+});
+
+test("#21283: a re-send that answers with a legacy function_call keeps the original cut", async () => {
+  const r = await run(THINKING, {
+    truncateError: reset(),
+    continuation: () =>
+      streamFrom([ROLE, content("Let me look that up."), LEGACY_FUNCTION_CALL, "data: [DONE]\n\n"]),
+  });
+  refusedResend(r, "tool-call");
+});
+
 test("#21283: a cut after answer text keeps the normal continuation from the emitted text", async () => {
   const r = await run([ROLE, reasoning("thinking "), content("The answer to")], {
     truncateError: reset(),

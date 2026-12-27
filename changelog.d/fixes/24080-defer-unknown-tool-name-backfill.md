@@ -1,0 +1,1 @@
+- **fix(sse):** a streamed tool call whose `function.name` arrives only in a later SSE fragment is no longer locked to `unknown`; the `unknown` fallback is deferred to stream end so a late fragment can backfill the real name ([#24080](https://github.com/cheaper-inference/OmniRoute/pull/24080)) — thanks @zhengqiuyang

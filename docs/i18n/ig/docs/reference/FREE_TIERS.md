@@ -42,6 +42,8 @@
 
 Kachasị ukwuu** edeputara** ndị na-enye aka na ọnụ ọgụgụ dị adị taa: `groq` 24M (4 n'ụdị okpu), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7.5M. `api-airforce` anaghịzi agụta: ụdị n'efu ya edepụtara lara ezumike nka na katalọgụ. `longcat` anaghị agụkwakwa: ihe ọ na-enye LongCat-2.0 ka akwụsịla.
 
+<a id="correction-november-2026"></a>
+
 ## Mmezi, Nọvemba 2026
 
 Ruo mgbe a tọhapụrụ a, ibe a na README kwuru 1.62 ijeri free token kwa ọnwa. Nke ahụ adịghị mma. Ọdọ mmiri anọ bu 93% n'ime ya, ma ihe anọ ahụ agbanweela na onye na-eweta ya ebe katalọgụ anyị dị otu. Ọnụ ọgụgụ n'ezie taa bụ ~ 135M n'efu token kwa ọnwa. Tebụl ahụ na-etinye ihe gbanwere na onye ọ bụla na-eweta na-esote ihe anyị nwetara na-ezighị ezi.
@@ -80,6 +82,8 @@ Ihe ọnụ ọgụgụ ọha ọ bụla pụtara:
 - **Jiri onyinye efu gosi ọkọlọtọ** (140 + taa): onye ọ bụla na-enye ọrụ ntinye aha ya na-ebu `hasFree`, gụnyere ọchụchọ, olu na ndị na-eweta mgbasa ozi, ule na kredit ndebanye aha.
 
 A na-edekọ ọnụ ọgụgụ ọ bụla, anaghị anwale ya n'otu oku: ọ na-ekwu ihe katalọgụ depụtara, ọ bụghị na ụzọ ọ bụla na-aza ugbu a.
+
+<a id="how-we-count"></a>
 
 ## Otu anyị si agụta
 

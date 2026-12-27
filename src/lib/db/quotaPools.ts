@@ -10,8 +10,14 @@
 
 import { getDbInstance } from "./core";
 import { clearApiKeyCaches } from "./apiKeys";
-import { getCachedProviderConnectionById, invalidateModelCatalogCache } from "./readCache";
+import { getCachedProviderConnectionById } from "./readCache";
+import { invalidateModelCatalogCache } from "./cacheInvalidation";
 import { deleteSchedulesForPool } from "./quotaSchedules";
+import {
+  getQuotaComboRemove,
+  getQuotaComboSync,
+  registerQuotaComboSync,
+} from "@/lib/quota/quotaComboBridge";
 import {
   normalizeBorrowMode,
   normalizeLendingPercent,
@@ -45,7 +51,12 @@ function serializeQuotaComboMaintenance<T>(
 
 async function syncQuotaCombosGuarded(poolId: string): Promise<void> {
   try {
-    const { syncQuotaCombos } = await import("@/lib/quota/quotaCombos");
+    let syncQuotaCombos = getQuotaComboSync();
+    if (!syncQuotaCombos) {
+      await import("@/lib/quota/quotaCombos");
+      syncQuotaCombos = getQuotaComboSync();
+    }
+    if (!syncQuotaCombos) return;
     await syncQuotaCombos(poolId);
   } catch (err) {
     // Guard: combo-sync failure must never break pool CRUD callers.
@@ -55,7 +66,12 @@ async function syncQuotaCombosGuarded(poolId: string): Promise<void> {
 
 async function removeQuotaCombosGuarded(poolId: string): Promise<void> {
   try {
-    const { removeQuotaCombosForPool } = await import("@/lib/quota/quotaCombos");
+    let removeQuotaCombosForPool = getQuotaComboRemove();
+    if (!removeQuotaCombosForPool) {
+      await import("@/lib/quota/quotaCombos");
+      removeQuotaCombosForPool = getQuotaComboRemove();
+    }
+    if (!removeQuotaCombosForPool) return;
     await removeQuotaCombosForPool(poolId);
   } catch (err) {
     console.warn(
@@ -805,3 +821,5 @@ export async function syncQuotaCombosForProvider(providerId: string): Promise<vo
     );
   }
 }
+
+registerQuotaComboSync({ syncQuotaCombosForProvider });

@@ -172,6 +172,28 @@ test("cleanupExpiredLogs honors the dashboard usageHistory retention when env is
   }
 });
 
+test("cleanupExpiredLogs reports the call log age it enforced, not the env default", async (t) => {
+  const savedCall = process.env.CALL_LOG_RETENTION_DAYS;
+  t.after(() => {
+    process.env.CALL_LOG_RETENTION_DAYS = savedCall;
+  });
+  delete process.env.CALL_LOG_RETENTION_DAYS;
+  compliance.initAuditLog();
+  const { updateDatabaseSettings } = await import("../../src/lib/db/databaseSettings.ts");
+  updateDatabaseSettings({ retention: { callLogs: 90 } } as never);
+  core
+    .getDbInstance()
+    .prepare("INSERT INTO call_logs (id, timestamp) VALUES (?, ?)")
+    .run("thirty-days", new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString());
+
+  const result = await compliance.cleanupExpiredLogs();
+
+  assert.equal(result.deletedCallLogs, 0, "the 30-day log is inside the saved 90 days");
+  assert.equal(result.callRetentionDays, 90);
+  const audit = compliance.getAuditLog().find((entry) => entry.action === "compliance.cleanup");
+  assert.equal((audit?.details as Record<string, unknown>).callRetentionDays, 90);
+});
+
 test("cleanupExpiredLogs enforces row count limits", async () => {
   compliance.initAuditLog();
   const db = core.getDbInstance();
