@@ -3887,7 +3887,7 @@
         "notes": {
           "0": "Oh My Pi lukee mukautetut OpenAI-yhteensopivat palveluntarjoajat tiedostosta ~/.omp/agent/models.yml. OmniRoute lisää itsensä palveluntarjoajaksi automaattisella haulla — mallit näkyvät automaattisesti ompin /model-valikossa.",
           "1": "Määrityspolut: ~/.omp/agent/models.yml (palveluntarjoajat) ja ~/.omp/agent/config.yml (malliroolit).",
-          "2": "ompin /mallivalitsin peilaa OmniRoute:n /v1/modelsin yksitellen (sisältää yhdistelmät ja image/free-tier -luettelot). Rajaa sitä `omp models find PATTERN` llä tai kiinnitä roolit `omniroute setup-omp --role ROLE=MODEL_ID` llä."
+          "2": "ompin /model-valitsin peilaa OmniRoute:n /v1/models-luettelon yksitellen (sisältää yhdistelmät ja image/free-tier -luettelot). Rajaa sitä `omp models find PATTERN` llä tai kiinnitä roolit `omniroute setup-omp --role ROLE=MODEL_ID` llä."
         }
       },
       "kiro": {
@@ -6599,7 +6599,7 @@
     "addSystemOneCompatible": "Lisää System One",
     "editSystemOneCompatible": "Muokkaa System One -palveluntarjoajaa",
     "systemOneCompatibleName": "System One",
-    "systemOnePrefixHint": "Käytä tätä etuliitettä ennen mallia ID kun kutsut /v1/systemonea.",
+    "systemOnePrefixHint": "Käytä tätä etuliitettä ennen mallia ID kun kutsut /v1/systemone-päätepistettä.",
     "failedSystemOneSave": "System One -palveluntarjoajan tallentaminen epäonnistui.",
     "addAnthropicCompatible": "Lisää Anthropic Compatible",
     "addNewProvider": "Lisää uusi toimittaja",
@@ -6730,7 +6730,7 @@
     "imagesGenerations": "Kuvien generointi",
     "chatCompletions": "Chatin loppuun saattaminen",
     "importingModels": "Tuodaan...",
-    "importFromModels": "Tuo / mallit",
+    "importFromModels": "Tuo /models-luettelosta",
     "fetchModelsForImport": "Hae mallit",
     "importSelectedModels": "Tuo valitut ({count})",
     "alreadyRegisteredModel": "Jo rekisteröity",
@@ -7957,7 +7957,7 @@
       "sambanova": "$5 ilmaista saldoa rekisteröitymisen yhteydessä (voimassa 30 päivää), luottokorttia ei vaadita",
       "seekai": "Luo API-avain osoitteessa https://seekai.cc ja liitä se sitten tähän Bearer-tokenina. OpenAI-yhteensopiva perus-URL: https://seekai.cc/v1.",
       "sap": "Mallien haku käyttää polkua /v2/lm/scenarios/foundation-models/models osoitteessa AI_API_URL. Chat-pyynnöt käyttävät polkua deploymentUrl/chat/completions ja vaativat AI-Resource-Group-otsakkeen.",
-      "sarvam": "Sarvam AI on OpenAI-yhteensopiva /v1:ssä. OmniRoute tutkii /v1/malleja ja ohjaa keskusteluliikennettä /v1/chat/completions:iin. Mallit on säädetty indialaisille kielille.",
+      "sarvam": "Sarvam AI on OpenAI-yhteensopiva /v1:ssä. OmniRoute tutkii /v1/models-päätepistettä ja ohjaa keskusteluliikennettä /v1/chat/completions:iin. Mallit on säädetty indialaisille kielille.",
       "scaleway": "Lisää maksutapa ennen jaetun miljoonan tokenin Serverless-kiintiön käyttämistä.",
       "sensenova": "Hanki API-avain osoitteesta platform.sensenova.cn",
       "siliconflow": "Kansainvälinen sivusto tarjoaa kertaluonteisen 1 dollarin aloitusluoton. Mallit, joiden hinta on 0 ¥, ovat osoitteessa siliconflow.cn ja vaativat kiinalaisen henkilöllisyyden vahvistuksen.",
@@ -8023,7 +8023,7 @@
       "mistral-vibe": "Yhdistä Mistral Vibe CLI selaimen PKCE -kirjautumisen kautta, tuo paikallinen ~/.vibe/.env -näppäin tai liitä Vibe API -avain.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
-    "passthroughModelsDescription": "{provider} hyväksyy palveluntarjoajan alkuperäiset mallitunnukset. Tuo /modelsista tai lisää mukautettuja tunnuksia reititystä varten.",
+    "passthroughModelsDescription": "{provider} hyväksyy palveluntarjoajan alkuperäiset mallitunnukset. Tuo /models-luettelosta tai lisää mukautettuja tunnuksia reititystä varten.",
     "bedrockModelsDescription": "Amazon Bedrock -mallit on luokiteltu AWS-alueen mukaan. Tuo osoitteesta /models tai lisää valitulla alueella käytössä olevat kallioperän mallitunnukset.",
     "bedrockModelPlaceholder": "antrooppinen.claude-sonnet-4-6",
     "addProviderSessionCookieTitle": "Lisää {provider} istuntoeväste",
@@ -8900,7 +8900,7 @@
     "updatePassword": "Päivitä salasana",
     "setPassword": "Aseta salasana",
     "apiEndpointProtection": "API-päätepisteen suojaus",
-    "requireAuthModels": "Vaadi API-avain /mallille",
+    "requireAuthModels": "Vaadi API-avain /models-päätepisteelle",
     "requireAuthModelsDesc": "Kun PÄÄLLÄ, /v1/models-päätepiste palauttaa 404 todentamattomille pyynnöille. Estää valtuuttamattomien käyttäjien mallin löytämisen.",
     "authModelHeading": "Aktiivinen valtuutusmalli",
     "authModelClient": "Client API -päätepisteet (/v1/*, /chat/*, /responses/*, /codex/*, /messages/*) vaativat Bearer API-avaimen.",
@@ -8913,7 +8913,7 @@
     "corsAllowedOriginsInvalid": "Anna yksilölliset HTTP(S) -alkukohdat pilkuilla erotettuina, yhteensä enintään 500 merkkiä. Käytä vain isäntä ja valinnainen portti.",
     "blockedProviders": "Estetyt palveluntarjoajat",
     "blockedProvidersDesc": "Piilota tietyt toimittajat /v1/models-vastauksesta. Estetyt palveluntarjoajat eivät näy malliluetteloissa.",
-    "providersBlocked": "{count} toimittaja(t) estetty /modelsista",
+    "providersBlocked": "{count} toimittaja(t) estetty /models-luettelosta",
     "blockProviderTitle": "Estä {provider}",
     "unblockProviderTitle": "Kumoa esto {provider}",
     "cliFingerprint": "CLI-sormenjäljen täsmäys",
@@ -12592,7 +12592,7 @@
     "type": "Kirjoita",
     "troubleshootingModelRouting": "Jos asiakas epäonnistuu mallin reitityksessä, käytä nimenomaista tarjoaja/malli (esimerkiksi: gh/gpt-5.1-codex).",
     "troubleshootingAmbiguousModels": "Jos saat epäselviä mallivirheitä, valitse toimittajan etuliite paljaan mallitunnuksen sijaan.",
-    "troubleshootingCodexFamily": "Säilytä GitHub Codex -perheen mallien mallina muodossa gh/codex-model; reititin valitsee / vastaa automaattisesti.",
+    "troubleshootingCodexFamily": "Säilytä GitHub Codex -perheen mallien mallina muodossa gh/codex-model; reititin valitsee /responses automaattisesti.",
     "troubleshootingTestConnection": "Käytä Dashboard > Providers > Test Connection ennen testaamista IDE:istä tai ulkoisista asiakkaista.",
     "troubleshootingCircuitBreaker": "Jos palveluntarjoaja näyttää katkaisijan auki, odota jäähtymistä tai katso lisätietoja Terveys-sivulta.",
     "troubleshootingOAuth": "OAuth-palveluntarjoajat todenna uudelleen, jos tunnukset vanhenevat. Tarkista palveluntarjoajan kortin tilailmaisin.",

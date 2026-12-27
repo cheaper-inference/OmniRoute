@@ -118,6 +118,49 @@ test("a file path under the home directory is the same in every locale", () => {
   assert.deepEqual(violations, []);
 });
 
+// A path that starts with "/" and stands on its own. URLs, "and/or" and "image/free-tier" are not routes.
+const ROUTE = /(?<![\w./<>:~}*)\]-])\/[A-Za-z][\w.{}[\]:*-]*(?:\/[\w.{}[\]:*-]+)*\/?/g;
+
+// This one shows a regular expression, not a route.
+const NOT_A_ROUTE = new Set(["combos.agentFeaturesToolFilterRegex"]);
+
+// "/modelo" and "/v1/models" both contain "/model", and neither of them is the route "/model".
+function names(value: string, route: string): boolean {
+  const after = value.split(route).slice(1);
+  return after.some((rest) => !/^[\w/]/.test(rest));
+}
+
+function slashesLeft(value: string, routes: string[]): number {
+  let rest = value.replace(/https?:\/\/[^\s),;،]+/g, "");
+  for (const route of routes) rest = rest.replaceAll(route, "");
+  return rest.split("/").length - 1;
+}
+
+// Translation used to turn "/v1/models" into "/v1/modelos", an address that does not exist.
+test("an API route is the same in every locale", () => {
+  const routesByKey = [...flatten(load("en"))]
+    .filter(([key]) => !NOT_A_ROUTE.has(key))
+    .map(([key, value]) => {
+      const found = (value.match(ROUTE) ?? []).map((route) => route.replace(/[.:]+$/, ""));
+      const routes = [...new Set(found)].sort((a, b) => b.length - a.length);
+      return { key, routes, slashes: slashesLeft(value, routes) };
+    })
+    .filter(({ routes }) => routes.length > 0);
+  assert.ok(routesByKey.length > 100, "expected the English catalog to name many routes");
+  const violations: string[] = [];
+  for (const locale of locales) {
+    const messages = flatten(load(locale));
+    for (const { key, routes, slashes } of routesByKey) {
+      const value = messages.get(key);
+      if (!value || routes.every((route) => names(value, route))) continue;
+      // Some older translations do not name the route at all. A slash left over means it was changed.
+      const kept = routes.filter((route) => names(value, route));
+      if (slashesLeft(value, kept) > slashes) violations.push(`${locale} ${key}: ${value}`);
+    }
+  }
+  assert.deepEqual(violations, []);
+});
+
 // Translation left markers such as @@PH0@@ where a code span belongs. @@om-usage is a real command.
 test("no locale shows an internal translation marker", () => {
   const violations: string[] = [];

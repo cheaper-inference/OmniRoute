@@ -3885,9 +3885,9 @@
           }
         },
         "notes": {
-          "0": "Oh My Pi na-agụ ndị na-eweta OpenAI dakọtara na ~/.omp/agent/models.yml. OmniRoute na-agbakwụnye onwe ya dị ka onye na-eweta ụdị — na-achọpụta akpaaka na-apụta na-akpaghị aka na omp's / model menu.",
+          "0": "Oh My Pi na-agụ ndị na-eweta OpenAI dakọtara na ~/.omp/agent/models.yml. OmniRoute na-agbakwụnye onwe ya dị ka onye na-eweta ụdị — na-achọpụta akpaaka na-apụta na-akpaghị aka na omp's /model menu.",
           "1": "Ụzọ nhazi: ~/.omp/agent/models.yml (ndị na-enye) na ~/.omp/agent/config.yml (ọrụ nlereanya).",
-          "2": "omp's /model picker mirrors OmniRoute's /v1/ụdị otu-na-otu (combos na image/free-tier katalọgụ gụnyere). Jiri `omp models find PATTERN` kpachie ya ma ọ bụ tinye ọrụ na `omniroute setup-omp --role ROLE=MODEL_ID`."
+          "2": "omp's /model picker mirrors OmniRoute's /v1/models otu-na-otu (combos na image/free-tier katalọgụ gụnyere). Jiri `omp models find PATTERN` kpachie ya ma ọ bụ tinye ọrụ na `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
       },
       "kiro": {
@@ -7140,7 +7140,7 @@
     "mistralVibeTransportAcp": "ACP njigide (vibe-acp — kwadoro)",
     "mistralVibeTransportHttp": "Direct HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "Na-agba ọsọ Mistral's ukara vibe-acp stdio harness ka arịrịọ gụta megide mmefu ego ndenye aha Vibe gị.",
-    "mistralVibeTransportHintHttp": "Na-eziga arịrịọ ozugbo /v1/chat/ mmecha na api.mistral.ai (ụgwọ megide api_budget belụsọ na agbanyere njirimara Vibe).",
+    "mistralVibeTransportHintHttp": "Na-eziga arịrịọ ozugbo /v1/chat/completions na api.mistral.ai (ụgwọ megide api_budget belụsọ na agbanyere njirimara Vibe).",
     "mistralVibeAcpTextOnlyNotice": "Ntinye onyonyo na ọkpụkpọ oku na-arụ ọrụ naanị Direct HTTP. Akụrụngwa ACP na-enweta otu ngwa ngwa ederede, yabụ OmniRoute hapụrụ onyonyo na ngwaọrụ site na arịrịọ ahụ, dekọọ ndekọ nke ọ mere, ma edepụtaghị ikike nke onye na-eweta a mgbe njikọ na-eji ACP.",
     "mistralVibeRuntimeReady": "vibe-acp dị njikere ({command})",
     "mistralVibeRuntimeMissing": "Achọpụtaghị ọnụọgụ ọnụọgụ vibe-acp na PATH ma ọ bụ ụzọ wụnye ndabara. Wụnye mistral-vibe, ma ọ bụ tọọ VIBE_ACP_BIN na sava maka ebe ọzọ.",
@@ -7830,7 +7830,7 @@
       "ant-ling": "Debanye aha ma mepụta API key na Ant Ling API console (https://chat.ant-ling.com/open), wee mado ya ebe a. OmniRoute na-ebuga okporo ụzọ nkata na https://api.ant-ling.com/v1/chat/completions; onye na-eweta ọrụ ahụ dakọtara na OpenAI ma na-enyekwa interface dakọtara na Anthropic.",
       "api-airforce": "Nweta API key gị na https://panel.api.airforce — endpoint dakọtara na OpenAI dị na https://api.airforce/v1",
       "arcee-ai": "Nweta API key na arcee.ai",
-      "ashna": "Mepụta igodo API na https://app.ashna.ai (Account → API), wee mado ya ebe a. ụzọ OmniRoute na-akparịta okporo ụzọ gaa https://api.ashna.ai/v1/api/chat/completions; onye ọbịa na-asụkwa ozi Anthropic na nzaghachi OpenAI, na katalọgụ ndụ / ụdị (~ 88 ids) na-achọpụta site na elu.",
+      "ashna": "Mepụta igodo API na https://app.ashna.ai (Account → API), wee mado ya ebe a. ụzọ OmniRoute na-akparịta okporo ụzọ gaa https://api.ashna.ai/v1/api/chat/completions; onye ọbịa na-asụkwa ozi Anthropic na nzaghachi OpenAI, na katalọgụ ndụ /models (~ 88 ids) na-achọpụta site na elu.",
       "gapgpt": "Zụrụ igodo API na https://gapgpt.app (n'ihu ụlọ ahịa ndị Peshia; igodo n'ime nkeji), ma mado ya ebe a. ụzọ OmniRoute nkata okporo ụzọ gaa https://api.gapgpt.app/v1/chat/completions; a na-achọpụta katalọgụ ndụ ~ 129-id site na mgbago elu. — relay nke ndị Iran na-akwado bụ nke a na-esi na Iran eme ihe ebe a na-egbochi ohere OpenAI/Anthropic ozugbo.",
       "hooshyar": "Ọnụ ụzọ ámá OpenAI dakọtara nke ndị Iran kwadoro. Onye na-ahụ maka ọrụ na-enye igodo (enweghị ndebanye aha ọrụ onwe nke ọha na-ede n'oge edere) ma nyekwa gị akwụkwọ ikike kubie ume, yabụ megharịa mgbe oku ga-alaghachi 402. OmniRoute ụzọ kparịta okporo ụzọ gaa https://wqai.morvism.ir/v1/chat/completions; a na-achọpụta katalọgụ ndụ 10-id site na elu mmiri.",
       "azure-ai": "Foundry na-eji interface OpenAI v1, ebe aha deployment na-arụ ọrụ dị ka ụdịdị. OmniRoute na-ahazi URL akụrụngwa mgbọrọgwụ ka ha bụrụ endpoint nkata v1 na /models.",
@@ -10439,10 +10439,10 @@
     "catalogVisibilityHint": "A ka nwere ike ịkpọ ID ụdị ndị ezoro ezo site na otu ikike nnweta ahụ.",
     "exposeCombosOnly": "Depụta naanị ngwakọta na /v1/models",
     "exposeCombosOnlyDesc": "Ndị ahịa na-achọpụta ụdị n'onwe ha ga-ahụ ngwakọta gị (na auto/* ma ọ bụrụ na ezoghị ha) kama ụdị ndị na-enye ọrụ nke a na-edozighị. ID provider/model doro anya ka ga-aga n'ụzọ ha.",
-    "leanCatalog": "Katalọgụ dabere na /v1/ụdị",
+    "leanCatalog": "Katalọgụ dabere na /v1/models",
     "leanCatalogDesc": "Otu mgbanwe maka ndepụta dị ọcha: zoo auto/* , enweghị echiche / * na mgbalị-suffix ids (-low/-medium/-high) ma depụta ụdị ọ bụla otu ugboro n'okpuru prefix onye na-eweta ya. Combos nke gị nọrọ. ids zoro ezo na-aga n'ihu mgbe ezigara ya nke ọma.",
     "catalogProviderInName": "Gosi onye na-eweta n'aha ụdị",
-    "catalogProviderInNameDesc": "Akwụsị aha ụdị ọ bụla na / v1/ụdị ya na onye na-eweta ya, dịka ọmụmaatụ \"Claude Haiku 5.5 · OpenRouter\". Na-enyere ndị ahịa aka na-egosi naanị aha ahụ. Id na ụzọ ụzọ agbanweghị.",
+    "catalogProviderInNameDesc": "Akwụsị aha ụdị ọ bụla na /v1/models ya na onye na-eweta ya, dịka ọmụmaatụ \"Claude Haiku 5.5 · OpenRouter\". Na-enyere ndị ahịa aka na-egosi naanị aha ahụ. Id na ụzọ ụzọ agbanweghị.",
     "catalogScopeTitle": "Ndepụta Models API",
     "catalogScopeDesc": "Ihe GET /v1/models na-egosi maka igodo a. Ibelata ndepụta ahụ anaghị agbanwe ụdịdị igodo ahụ nwere ike ịkpọ.",
     "catalogScopeAll": "Ha abụọ",
@@ -16279,7 +16279,7 @@
       },
       "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
         "label": "Ndị isi Akaụntụ Anthropic na ozi anaghị agbasa",
-        "description": "Ọzọkwa zipu elu anthropic-ratelimit-* na anthropic-organization-id nkụnye eji isi mee na-abụghị gụgharia /v1/ozi nzaghachi, n'okpuru otu isi-isi amụma dị ka gụgharia (n'ihu, akpaaka ma ọ bụ warara). Gbanyụọ na ndabara: nzaghachi ndị na-abụghị nkwanye eburu enweghị nkụnye eji isi mee akaụntụ Anthropic elu, dị ka ọ dị na mbụ."
+        "description": "Ọzọkwa zipu elu anthropic-ratelimit-* na anthropic-organization-id nkụnye eji isi mee na-abụghị gụgharia /v1/messages nzaghachi, n'okpuru otu isi-isi amụma dị ka gụgharia (n'ihu, akpaaka ma ọ bụ warara). Gbanyụọ na ndabara: nzaghachi ndị na-abụghị nkwanye eburu enweghị nkụnye eji isi mee akaụntụ Anthropic elu, dị ka ọ dị na mbụ."
       },
       "APIKEY_QUOTA_REFRESH_ENABLED": {
         "label": "API-Igodo Nkwata ume na ihe nketa oke Kimi",
@@ -16625,7 +16625,7 @@
       "sourceOldUnknown": "Amaghị ụbọchị mmelite ikpeazụ. Na-egosi nnomi mbinye aka ikpeazụ.",
       "sourceReleaseNewer": "Katalọgụ ụdị a dị ọhụrụ karịa mmelite Rada ikpeazụ, yabụ egosiri ya kama.",
       "refreshNow": "Melite ugbu a",
-      "decideNote": "Ntugharị, /v1/ụdị na akpaaka na-eji naanị katalọgụ ejiri ụdị a butere. Mmelite radar na-agbanwe ihe ibe a na-egosi, ọ bụghị ụzọ OmniRoute.",
+      "decideNote": "Ntugharị, /v1/models na akpaaka na-eji naanị katalọgụ ejiri ụdị a butere. Mmelite radar na-agbanwe ihe ibe a na-egosi, ọ bụghị ụzọ OmniRoute.",
       "promosTitle": "Nkwalite na-arụ ọrụ (nke nwere oge)",
       "promosExtra": "+{tokens} nke ọnwa a ka ha na-adịru ({count, plural, one {# nkwalite} other {# nkwalite}}). Oge nwere oke na ọ bụghị akụkụ nke ọnụ ọgụgụ gọọmentị.",
       "promosOnBig": "+{promo} na nkwalite ọrụ · {bigTotal} nwere nkwalite ọrụ",
@@ -17843,7 +17843,7 @@
     "dismissAriaLabel": "Mechie"
   },
   "featureFlagOmnirouteDisableThinkingLevelVariantsDescription": "Gbanyụọ imepụta ụdị ọkwa echiche dị iche iche (dịka -low, -medium, -high) na katalọgụ /v1/models.",
-  "featureFlagAgentSessionMessagesEnabledDescription": "Weghara mkparịta ụka dị mfe ntụgharị (ngwa ngwa onye ọrụ, nzaghachi enyemaka, akụrụngwa a na-akpọ) maka nnọkọ onye nnọchite ma kpughee ha site na GET /v1/me/sessions/{id}/ozi nye onye nwe nnọkọ. Gbanyụọ na ndabara: anaghị ejide ntụgharị ọ gwụla ma agbanyere ọkọlọtọ a. Enwetaghị ya maka igodo noLog API.",
+  "featureFlagAgentSessionMessagesEnabledDescription": "Weghara mkparịta ụka dị mfe ntụgharị (ngwa ngwa onye ọrụ, nzaghachi enyemaka, akụrụngwa a na-akpọ) maka nnọkọ onye nnọchite ma kpughee ha site na GET /v1/me/sessions/{id}/messages nye onye nwe nnọkọ. Gbanyụọ na ndabara: anaghị ejide ntụgharị ọ gwụla ma agbanyere ọkọlọtọ a. Enwetaghị ya maka igodo noLog API.",
   "featureFlagStreamLengthContinuationEnabledDescription": "Mgbe iyi otu nhọrọ mkparịta ụka mmecha nke ezigara ederede gwụchara n'ogologo finish_reason nke elu, jide ọdụ ahụ wee rịọ ONE mgbakwunye maka otu njikọ onye na-eweta ya, jujuru ya na ederede ewepụtara, ka azịza ya gaa n'ihu. Arịrịọ agbakwunyere na oke: kacha karịa 2048 akara mmepụta agbakwunyere, sekọnd 30 na 64 KiB nke okpokolo agba ejidere. Onye ahịa ahụ ka na-anata otu ọnụ na otu [DONE], na ojiji ọ na-enweta na-agbakwunye ogbugbu abụọ ahụ (mgbakwunye ahụ na-akwụ ụgwọ ngwa ngwa ọzọ). A naghị agbatịkwu oke onye ahịa setịpụrụ onwe ya (max_tokens, max_completion_tokens, max_output_tokens): mgbe ejiri ya, ma ọ bụ amaghị ihe fọdụrụ ya, enweghị arịrịọ ọzọ. Na-atụgharị na oku ngwá ọrụ, ọjụjụ, ọtụtụ nhọrọ, ọdịyo ma ọ bụ njikọ njikọ agaghị aga n'ihu. Ọ bụrụ na ndọtị ahụ daa, kwụsị, ma ọ bụ na ọ naghị ekwughachi njedebe nke ederede ewepụtara, a na-ebunye ọnụ ogologo ogologo mbụ agbanweghị. Gbanyụọ na ndabara: n'ọkọlọtọ kwụsịrị na okpokolo agba iyi bụ byte-for-byte agbanwebeghị ma ọ nweghị ihe ọ bụla arịọrọ arịrịọ.",
   "featureFlagComboReasoningHoldbackEnabledDescription": "Mee ka ngwakọta usoro n'usoro jide ntụzịaka ebumnuche nke mkparịta ụka mmezu nke mbụ ruo mgbe akara azịza mbụ ya rutere, kama ịme iyi ahụ oge ntụgharị uche ga-amalite. Naanị combos ndị na-eji `retainReasoningBeforeAnswer: true` banye na nhazi nke ha ka na-emetụta; ndabara combo zuru ụwa ọnụ anaghị enye ya. Mgbe a na-ejide ya, ọ kachasị 64 KiB ka edobere yana mmefu ego mbupụta nke fọdụrụ ka na-emetụta. Ọ bụrụ na ebipụ ihe mgbaru ọsọ ahụ ma ọ bụ kwụsịchaa n'oge ntụgharị uche, ngwakọta ahụ na-aga n'ihu na-esote ya. A na-ebuga ederede echiche ejidere na ebumnuche ahụ, nke e hotara dị ka data atụkwasịghị obi na ozi sistemụ na-eduga, naanị mgbe e depụtara onye na-eweta ihe mgbaru ọsọ na `reasoningCheckpointProviders` nke combo; ma ọ bụghị ya, ebumnuche na-esote na-anata arịrịọ mbụ. Ebinyere aka na ya, ezoro ezo ma ọ bụ ezoro ezo ma ọlị. Arịrịọ otu nhọrọ na-enweghị ngwaọrụ, akụkọ ihe mere eme ngwaọrụ ma ọ bụ naanị nnọkọ nwere oke. Gbanyụọ na ndabara: na agbanyụrụ ọkọlọtọ, ma ọ bụ na-enweghị nbanye nbanye, echiche na-eru onye ahịa ahụ ozugbo ọ rutere.",
   "featureFlagComboStreamCheckpointEnabledDescription": "Ka usoro nchịkọta nke usoro maliteghachi mmecha nkata gụgharia ọzịza n'ebumnobi na-esote ya mgbe a na-ebipu iyi ahụ ka mmepụta ya erutela onye ahịa, kama iji ọdịda kwụsị iyi ahụ. Naanị combos ndị na-abanye na `resumeStreamFromCheckpoint: true` na nhazi nke ha ka a na-emetụta, ọ bụ naanị ndị na-enye ndị edepụtara na `reasoningCheckpointProviders` nke combo nwere ike weghara; ndabara nchikota zuru ụwa ọnụ anaghị enye otu ọ bụla. A na-ehota ederede na echiche doro anya nke ewepụtara (karịa 64 KiB) na nnọchi anya dị ka data enweghị ntụkwasị obi yana ezigbo arịlịka ọ ga-ekwupụta; onye ahịa na-enweta naanị ihe na-esote arịlịka ahụ, n'otu njirimara iyi ahụ, a na-agụkwa onye nnọchi ya n'ozuzu ya (karịa 64 KiB, 30 s) wee lelee tupu ezipụ nke ọ bụla. Ọ bụrụ na enweghị ebumnuche edepụtara, nkwughachi ahụ adabaghị, onye nnọchi ada ada ma ọ bụ ebe nlele ezughị ezu, onye ahịa na-edobe ihe ọ natagoro wee nweta ọdịda mbụ. Arịrịọ otu nhọrọ na-enweghị ngwaọrụ, akụkọ ihe mere eme ngwaọrụ ma ọ bụ naanị nnọkọ nwere oke. Ọ bụ ezie na ọ na-emetụta arịrịọ, otu ihe na-aga n'ihu na-aga n'ihu ka mbelata na-enweta ya. Gbanyụọ na ndabara: na agbanyụrụ ọkọlọtọ, ma ọ bụ na-enweghị nbanye nbanye, mbelata na-akwụsị iyi ahụ dịka ọ dị na mbụ.",
