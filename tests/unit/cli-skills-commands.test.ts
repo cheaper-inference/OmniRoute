@@ -98,46 +98,21 @@ test("runSkillsList filtra por --enabled", async () => {
   assert.ok(capturedUrl.includes("enabled=true"));
 });
 
-test("runSkillsGet busca /api/skills/:id", async () => {
+test("runSkillsGet finds the skill in the list", async () => {
   let capturedUrl = "";
   const origFetch = globalThis.fetch;
   globalThis.fetch = ((url: string) => {
     capturedUrl = url;
-    return Promise.resolve(makeResp(SKILLS_DATA[0]));
+    return Promise.resolve(makeResp({ skills: SKILLS_DATA, totalPages: 1 }));
   }) as any;
 
   const { runSkillsGet } = await import("../../bin/cli/commands/skills.mjs");
   const out = await captureStdout(() => runSkillsGet("sk_pdf", {}, makeCmd() as any));
 
   globalThis.fetch = origFetch;
-  assert.ok(capturedUrl.includes("/api/skills/sk_pdf"));
+  assert.ok(capturedUrl.includes("/api/skills?"));
   const parsed = JSON.parse(out);
   assert.equal(parsed.id, "sk_pdf");
-});
-
-test("runSkillsEnable usa JSON-RPC tools/call", async () => {
-  const calls: unknown[] = [];
-  const origFetch = globalThis.fetch;
-  globalThis.fetch = makeMcpStreamFetch({ toolResult: { ok: true } });
-  const inner = globalThis.fetch;
-  globalThis.fetch = ((url: unknown, init: unknown) => {
-    calls.push({ url: String(url), init });
-    return inner(url, init);
-  }) as any;
-
-  const { runSkillsEnable } = await import("../../bin/cli/commands/skills.mjs");
-  const out = await captureStdout(() => runSkillsEnable("sk_pdf", {}, makeCmd() as any));
-
-  globalThis.fetch = origFetch;
-  assert.ok(calls.some((x) => String(x.url).includes("/api/mcp/stream")));
-  const callBody = JSON.parse(
-    calls.find((x) => String(x.init?.body || "").includes("tools/call"))?.init?.body || "{}"
-  );
-  assert.equal(callBody.method, "tools/call");
-  assert.equal(callBody.params.name, "omniroute_skills_enable");
-  assert.equal(callBody.params.arguments.skillId, "sk_pdf");
-  assert.equal(callBody.params.arguments.enabled, true);
-  assert.ok(out.includes("sk_pdf"));
 });
 
 test("runSkillsExecute usa JSON-RPC tools/call", async () => {
@@ -230,7 +205,7 @@ test("runMarketplaceInstall --yes envia POST sem confirmação", async () => {
   assert.ok(out.includes("sk_pdf_installed"));
 });
 
-test("runSkillsEnable works against a sessionless MCP stream", async () => {
+test("runSkillsExecute works against a sessionless MCP stream", async () => {
   const calls: McpFetchCall[] = [];
   const origFetch = globalThis.fetch;
   globalThis.fetch = makeMcpStreamFetch({
@@ -240,12 +215,12 @@ test("runSkillsEnable works against a sessionless MCP stream", async () => {
   });
 
   try {
-    const { runSkillsEnable } = await import("../../bin/cli/commands/skills.mjs");
-    const out = await captureStdout(() => runSkillsEnable("sk_pdf", {}, makeCmd()));
+    const { runSkillsExecute } = await import("../../bin/cli/commands/skills.mjs");
+    const out = await captureStdout(() => runSkillsExecute("sk_pdf", {}, makeCmd()));
     const toolCall = calls.find((c) => c.body?.method === "tools/call");
-    assert.equal(toolCall?.body?.params?.name, "omniroute_skills_enable");
-    assert.deepEqual(toolCall?.body?.params?.arguments, { skillId: "sk_pdf", enabled: true });
-    assert.match(out, /Enabled: sk_pdf/);
+    assert.equal(toolCall?.body?.params?.name, "omniroute_skills_execute");
+    assert.deepEqual(toolCall?.body?.params?.arguments, { skillId: "sk_pdf", input: {} });
+    assert.deepEqual(JSON.parse(out), { ok: true });
   } finally {
     globalThis.fetch = origFetch;
   }

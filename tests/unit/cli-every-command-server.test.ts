@@ -132,6 +132,7 @@ const REPLY = {
   keys: [{ id: "x", name: "x" }],
   budgets: {},
   lockedIdentifiers: [],
+  skills: [{ id: "x", name: "x" }],
   result: { content: [{ type: "text", text: "{}" }] },
 };
 
