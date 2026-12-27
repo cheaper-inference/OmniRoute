@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { codexProvider } from "../../open-sse/config/providers/registry/codex/index.ts";
 import { openaiProvider } from "../../open-sse/config/providers/registry/openai/index.ts";
 import {
   stripGpt5ReasoningWhenTools,
@@ -47,6 +48,7 @@ for (const file of [
   `${DASHBOARD}/providers/[id]/components/modals/AddApiKeyModal.tsx`,
   `${DASHBOARD}/providers/[id]/components/modals/EditConnectionModal.tsx`,
   `${DASHBOARD}/translator/exampleTemplates.tsx`,
+  "src/app/api/openapi/spec/route.ts",
   "src/app/api/v1/ws/route.ts",
   "src/app/docs/components/ApiExplorerClient.tsx",
   "src/lib/playground/codeExport.ts",
@@ -95,5 +97,21 @@ for (const file of [
 ]) {
   test(`${file} lists only a live OpenAI model`, () => {
     assert.match(read(file), /^  openai: \["gpt-6-luna"\],$/m);
+  });
+}
+
+for (const file of [
+  `${DASHBOARD}/costs/quota-share/components/PoolWizard.tsx`,
+  `${DASHBOARD}/costs/quota-share/components/QuotaEndpointsCard.tsx`,
+]) {
+  test(`${file} previews only models of the Codex catalog`, () => {
+    const rows = [...read(file).matchAll(/^  (?:cx|codex): \[(.+)\],$/gm)];
+    const previewed = rows.flatMap(([, list]) => list.match(/[\w.-]+/g) ?? []);
+    const catalog = new Set(codexProvider.models.map((model) => model.id));
+    assert.equal(rows.length, 2, "one row for the provider id and one for its alias");
+    assert.deepEqual(
+      previewed.filter((id) => !catalog.has(id)),
+      []
+    );
   });
 }

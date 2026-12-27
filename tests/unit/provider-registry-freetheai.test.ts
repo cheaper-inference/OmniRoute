@@ -1,7 +1,8 @@
 /**
  * Issue #6670 — Add FreeTheAi as an OpenAI-compatible gateway provider.
  * Issue #15385 — gateway moved to freetheai.org; signup moved off Discord;
- * model ids are now `fta/<group>/<model>` and must be sent in full.
+ * `fta/<group>/<model>` ids must be sent in full.
+ * Issue #24196 — paid models use bare ids; `fta/kimi/k3` is gone.
  *
  * Verifies the new provider is wired end-to-end the same way as the other
  * aggregator/gateway providers (chutes, glhf, ...):
@@ -67,22 +68,22 @@ test("#6670 freetheai has provider metadata with free-tier info", () => {
 // answers HTTP 530). Signup also moved off Discord: keys come from the site
 // dashboard, and linking Discord is optional (it only raises the daily limit).
 // A hint that still routes the user to Discord for a key is factually wrong.
-test("#15385 freetheai seeds only fully-qualified fta/ model ids", () => {
+test("#24196 freetheai seeds paid model ids first and no retired ones", () => {
   const entry = (REGISTRY as Record<string, Record<string, unknown>>).freetheai;
   const models = entry.models as Array<{ id: string }>;
 
-  // Retired with the old domain — /v1/models no longer serves any of these.
-  const retired = ["gpt-4o-mini", "llama-3.3-70b-instruct", "deepseek-chat"];
+  // /v1/models no longer serves any of these.
+  const retired = ["gpt-4o-mini", "llama-3.3-70b-instruct", "deepseek-chat", "fta/kimi/k3"];
   for (const model of models) {
-    assert.ok(
-      model.id.startsWith("fta/"),
-      `seeded model "${model.id}" must be sent in full with the fta/ prefix (#15385)`
-    );
-    assert.ok(
-      !retired.includes(model.id),
-      `retired model "${model.id}" must not be seeded (#15385)`
-    );
+    assert.ok(!retired.includes(model.id), `retired model "${model.id}" must not be seeded`);
   }
+
+  assert.ok(!models[0].id.startsWith("fta/"), "the first seeded model must be a paid id");
+  // Without one, the `fta/` of an older account's synced ids would be stripped.
+  assert.ok(
+    models.some((model) => model.id.startsWith("fta/")),
+    "one fta/ id must stay seeded so the prefix is kept (#15385)"
+  );
 });
 
 test("#15385 freetheai signup copy points at freetheai.org, not the dead .xyz host or Discord", () => {

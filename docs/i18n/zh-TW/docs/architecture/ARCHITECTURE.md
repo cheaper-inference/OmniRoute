@@ -33,7 +33,7 @@ OmniRoute 是一個建置於 Next.js 上的本機 AI 路由閘道與儀表板。
 - 回應清理，以嚴格相容 OpenAI SDK
 - 角色正規化（developer→system、system→user），以實現跨提供者相容性
 - 結構化輸出轉換（json_schema → Gemini responseSchema）
-- 為提供者、金鑰、別名、組合、設定與定價提供本機持久化（122 個 DB 模組）
+- 為提供者、金鑰、別名、組合、設定與定價提供本機持久化（213 個 DB 模組）
 - 使用量／成本追蹤與請求記錄
 - 可選的雲端同步，支援多裝置／狀態同步
 - API 存取控制的 IP 允許清單／封鎖清單

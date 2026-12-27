@@ -12,6 +12,7 @@ import {
   FALLBACK_TTL_MS,
   hasQuotaReader,
   peekFreeAccessState,
+  quotaBackAt,
   type FreeAccessKey,
 } from "./freeAccessQuota";
 import { filterModelExposureCandidates } from "./modelExposureFilter";
@@ -27,7 +28,7 @@ import {
   strictZeroCostThresholds,
   type FreeAccessState,
 } from "./strictZeroCostFilter";
-import type { LadderCandidate } from "./subscriptionLadder";
+import { DEFAULT_EXIT_CUTOFF_PERCENT, type LadderCandidate } from "./subscriptionLadder";
 
 /** From the most temporary obstacle to the most lasting one. */
 export type EmptyPoolKind =
@@ -54,6 +55,8 @@ interface EmptyPoolFacts<T extends LadderCandidate> {
   matchesRoute: ((candidate: T) => boolean) | null;
   /** The rule of `auto/subscription` and `auto/thrifty`; null on every other route. */
   byPlan: ((pool: T[], readQuota: ReadQuota) => T[]) | null;
+  /** What that rule asks to be left of a quota, when the operator set it. */
+  planCutoffPercent?: number;
   connectionsById: Map<string, ConnectionResilienceView>;
   settings: Record<string, unknown>;
   /** Accounts the API key excluded from this route. */
@@ -77,7 +80,7 @@ function msUntil(time: number): number | null {
 
 function soonest(times: Array<number | null>): number | null {
   const known = times.filter((time) => time !== null);
-  return known.length > 0 ? known.reduce((first, time) => Math.min(first, time)) : null;
+  return known.length > 0 ? Math.min(...known) : null;
 }
 
 const connectionIdsOf = (candidate: LadderCandidate): string[] =>
@@ -116,8 +119,10 @@ function loneLock(
 }
 
 /** The two rules that depend on quota, and the readings to try them with. */
-function quotaRules<T extends LadderCandidate>({ settings, byPlan }: EmptyPoolFacts<T>) {
+function quotaRules<T extends LadderCandidate>(facts: EmptyPoolFacts<T>) {
+  const { settings, byPlan, planCutoffPercent = DEFAULT_EXIT_CUTOFF_PERCENT } = facts;
   const thresholds = strictZeroCostThresholds(settings);
+  const isStrict = settings.freeAccessPolicy === "strict";
   const recent: ReadQuota = (provider, connectionId) => {
     const state = peekFreeAccessState(provider, connectionId);
     return state && ageMs(state) <= thresholds.maxStateAgeMs ? state : undefined;
@@ -137,7 +142,7 @@ function quotaRules<T extends LadderCandidate>({ settings, byPlan }: EmptyPoolFa
   const planOnly = (pool: T[], readQuota: ReadQuota) => (byPlan ? byPlan(pool, readQuota) : pool);
   const strictOnly = (pool: T[], readQuota: ReadQuota) =>
     filterStrictZeroCostCandidates(pool, {
-      enabled: settings.freeAccessPolicy === "strict",
+      enabled: isStrict,
       resolveFreeAccessState: readQuota,
       ...thresholds,
     });
@@ -147,6 +152,11 @@ function quotaRules<T extends LadderCandidate>({ settings, byPlan }: EmptyPoolFa
     planOnly,
     strictOnly,
     both: (pool: T[], readQuota: ReadQuota) => strictOnly(planOnly(pool, readQuota), readQuota),
+    /** A window at or below this keeps its account out of the route. */
+    cutoffPercent: Math.max(
+      byPlan ? planCutoffPercent : 0,
+      isStrict ? thresholds.minRemainingAllowance : 0
+    ),
     /** How long a reading is kept before the provider is asked again. */
     readingLifeMs: Math.min(thresholds.maxStateAgeMs, FALLBACK_TTL_MS),
   };
@@ -190,7 +200,9 @@ export function explainEmptyPool<T extends LadderCandidate>(
   });
   if (withQuota.length === 0) {
     const resets = accountsIn(pool).map(({ provider, connectionId }) =>
-      msUntil(Date.parse(quota.recent(provider, connectionId)?.resetAt ?? ""))
+      msUntil(
+        Date.parse(quotaBackAt(quota.recent(provider, connectionId), quota.cutoffPercent) ?? "")
+      )
     );
     return refusal("quota_spent", soonest(resets));
   }

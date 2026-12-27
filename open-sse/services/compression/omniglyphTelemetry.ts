@@ -82,6 +82,17 @@ function count(value: unknown): number | undefined {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : undefined;
 }
 
+function characterCounts(info?: OmniGlyphTransformInfo | null): OmniGlyphAccounting["chars"] {
+  const chars: OmniGlyphAccounting["chars"] = {};
+  if (!info) return chars;
+  if (count(info.origChars) !== undefined) chars.original = info.origChars;
+  if (count(info.compressedChars) !== undefined) chars.imaged = info.compressedChars;
+  if (count(info.staticChars) !== undefined) chars.static = info.staticChars;
+  if (count(info.dynamicChars) !== undefined) chars.dynamic = info.dynamicChars;
+  if (count(info.outgoingTextChars) !== undefined) chars.outgoingText = info.outgoingTextChars;
+  return chars;
+}
+
 export function buildOmniGlyphAccounting(params: {
   provider: string | null | undefined;
   model?: string;
@@ -113,16 +124,6 @@ export function buildOmniGlyphAccounting(params: {
     ...(params.durationMs !== undefined ? { proxyAddedLatencyMs: params.durationMs } : {}),
   });
 
-  const chars = {
-    ...(count(info?.origChars) !== undefined ? { original: info!.origChars } : {}),
-    ...(count(info?.compressedChars) !== undefined ? { imaged: info!.compressedChars } : {}),
-    ...(count(info?.staticChars) !== undefined ? { static: info!.staticChars } : {}),
-    ...(count(info?.dynamicChars) !== undefined ? { dynamic: info!.dynamicChars } : {}),
-    ...(count(info?.outgoingTextChars) !== undefined
-      ? { outgoingText: info!.outgoingTextChars }
-      : {}),
-  };
-
   return {
     provider: normalized.provider,
     ...(normalized.model ? { model: normalized.model } : {}),
@@ -145,7 +146,7 @@ export function buildOmniGlyphAccounting(params: {
       bytes: count(info?.imageBytes) ?? 0,
       ...(count(info?.imagePixels) !== undefined ? { pixels: info!.imagePixels } : {}),
     },
-    chars,
+    chars: characterCounts(info),
     ...(count(info?.dynamicBlockCount) !== undefined
       ? { dynamicBlockCount: info!.dynamicBlockCount }
       : {}),

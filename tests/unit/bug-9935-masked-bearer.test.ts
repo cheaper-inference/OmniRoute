@@ -20,7 +20,7 @@ const FIXED_REFERENCE = "LlmChatCard.tsx";
 const MASKED_BEARER = /\bBearer\s*\$?\{?\s*apiKey/;
 
 test("every media ExampleCard avoids sending a masked apiKey as Bearer (#9935)", () => {
-  for (const file of [...EXAMPLE_CARDS, FIXED_REFERENCE]) {
+  for (const file of [...EXAMPLE_CARDS, "useMediaExample.ts", FIXED_REFERENCE]) {
     const src = readFileSync(resolve(COMPONENT_DIR, file), "utf8");
     assert.ok(
       !MASKED_BEARER.test(src),

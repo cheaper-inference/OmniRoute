@@ -32,7 +32,7 @@ OmniRoute เป็นเกตเวย์การกำหนดเส้น�
 - การตอบสนองการฆ่าเชื้อเพื่อความเข้ากันได้ของ OpenAI SDK ที่เข้มงวด
 - การทำให้บทบาทเป็นมาตรฐาน (ระบบ → ของผู้พัฒนา, ผู้ใช้ระบบ →) สำหรับความเข้ากันได้ระหว่างผู้ให้บริการ
 - การแปลงเอาต์พุตที่มีโครงสร้าง (json_schema → Gemini responseSchema)
-- การคงอยู่ในท้องถิ่นสำหรับผู้ให้บริการ คีย์ นามแฝง คอมโบ การตั้งค่า ราคา (โมดูล 122 DB )
+- การคงอยู่ในท้องถิ่นสำหรับผู้ให้บริการ คีย์ นามแฝง คอมโบ การตั้งค่า ราคา (โมดูล 213 DB )
 - การติดตาม Usage/cost และขอบันทึก
 - การซิงค์บนคลาวด์เสริมสำหรับการซิงค์ multi-device/state
 - IP allowlist/blocklist สำหรับการควบคุมการเข้าถึง API
@@ -864,35 +864,35 @@ flowchart LR
 
 ผู้ให้บริการแต่ละรายมีตัวดำเนินการเฉพาะที่ขยาย `BaseExecutor` (ใน `open-sse/executors/base.ts`) ซึ่งจัดให้มีการสร้าง URL การสร้างส่วนหัว ลองอีกครั้งด้วยแบ็คออฟแบบเอกซ์โปเนนเชียล ฮุคการรีเฟรชข้อมูลรับรอง และวิธีการประสาน `execute()`
 
-| ผู้ดำเนินการ              | ผู้ให้บริการ                                                                                                                                                 | การจัดการพิเศษ                                                          |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, ความฉงนสนเท่ห์ Together, Fireworks, Cerebras, Cohere, NVIDIA ฯลฯ | การกำหนดค่า URL/header แบบไดนามิกต่อผู้ให้บริการ                        |
-| `AntigravityExecutor`     | Google Antigravity                                                                                                                                           | กำหนดเอง project/session IDs ลองใหม่หลังจากแยกวิเคราะห์ 429 obfuscation |
-| `AzureOpenAIExecutor`     | สีฟ้า OpenAI                                                                                                                                                 | การกำหนดเส้นทางตามการปรับใช้ การบังคับใช้แบบสอบถามเวอร์ชัน API          |
-| `BlackboxWebExecutor`     | Blackbox AI (โหมดเว็บ)                                                                                                                                       | เซสชันเว็บย้อนกลับด้วยการจำลองลายนิ้วมือ TLS                            |
-| `ClaudeIdentityExecutor`  | Claude.ai (เส้นทาง CCH )                                                                                                                                     | จำกัดไปป์ไลน์เครื่องมือ + รีแมป การสร้างลายนิ้วมือ                      |
-| `CliProxyApiExecutor`     | ผู้ให้บริการที่เข้ากันได้กับ CLIProxyAPI                                                                                                                     | การตรวจสอบสิทธิ์และการจัดการโปรโตคอลที่กำหนดเอง                         |
-| `CloudflareAiExecutor`    | คนงาน Cloudflare AI                                                                                                                                          | การฉีด ID ของบัญชี การติดตามการใช้งานตาม Neurons                        |
-| `CodexExecutor`           | OpenAI Codex                                                                                                                                                 | แทรกคำสั่งของระบบ บังคับใช้ความพยายามในการให้เหตุผล                     |
-| `ChatGptWebCodexExecutor` | เว็บ ChatGPT (Codex)                                                                                                                                         | การตอบสนองของเบราว์เซอร์เซสชันสะพาน API พร้อมการปักหมุด thread/turn     |
-| `CommandCodeExecutor`     | รหัสคำสั่ง                                                                                                                                                   | OAuth + การหมุนส่วนหัวต่อเซสชัน                                         |
-| `CursorExecutor`          | Cursor IDE                                                                                                                                                   | โปรโตคอล ConnectRPC, การเข้ารหัส Protobuf, ขอการลงนามผ่านเช็คซัม        |
-| `DevinCliExecutor`        | Devin CLI                                                                                                                                                    | การเชื่อมโยงวงจรงาน Devin ผ่านโมดูลเอเจนต์ระบบคลาวด์                    |
-| `GithubExecutor`          | GitHub Copilot                                                                                                                                               | การรีเฟรชโทเค็น Copilot, ส่วนหัวการเลียนแบบ VSCode                      |
-| `GitlabExecutor`          | GitLab ดูโอ                                                                                                                                                  | GitLab OAuth + การกำหนดขอบเขตโปรเจ็กต์                                  |
-| `GlmExecutor`             | Z.AI GLM (รวม `glmt` ที่ตั้งไว้ล่วงหน้า)                                                                                                                     | การคิดและงบประมาณที่ทราบ ค่าคงที่ที่กำหนดไว้ล่วงหน้า GLMT               |
-| `GrokWebExecutor`         | เว็บ xAI Grok                                                                                                                                                | การย้อนกลับเซสชันเว็บ การเลือกโหมด (think/standard)                     |
-| `KieExecutor`             | KIE                                                                                                                                                          | การออกโทเค็นแบบกำหนดเองพร้อมจุดยึดเซสชันแบบหมุนเวียน                    |
-| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                       | AWS EventStream รูปแบบไบนารี → การแปลง SSE                              |
-| `MuseSparkWebExecutor`    | Muse Spark (เว็บ)                                                                                                                                            | การย้อนกลับเซสชันเว็บด้วยการเชื่อมโยงรูปภาพและข้อความ                   |
-| `NlpCloudExecutor`        | NLP ลาวด์                                                                                                                                                    | รูปร่างหน้าตาตามคำขอของผู้ให้บริการโดยเฉพาะ                             |
-| `OpenCodeExecutor`        | OpenCode                                                                                                                                                     | การตั้งค่าผู้ให้บริการที่เข้ากันได้AI SDK                               |
-| `PerplexityWebExecutor`   | เว็บที่สับสน                                                                                                                                                 | การย้อนกลับเซสชันเว็บเพื่อการแชทต่อ                                     |
-| `PetalsExecutor`          | กลีบดอกกระจายอนุมาน                                                                                                                                          | การกำหนดเส้นทางแบบกระจายอำนาจ                                           |
-| `PollinationsExecutor`    | การผสมเกสร AI                                                                                                                                                | ไม่จำเป็นต้องมีคีย์ API คำขอมีอัตราจำกัด                                |
-| `QoderExecutor`           | Qoder AI                                                                                                                                                     | รองรับ PAT และ OAuth ฟรีเทียร์หลายรุ่น                                  |
-| `VertexExecutor`          | Google เวอร์เท็กซ์ AI                                                                                                                                        | การตรวจสอบสิทธิ์บัญชีบริการ จุดสิ้นสุดตามภูมิภาค                        |
-| `DevinDesktopExecutor`    | Devin เดสก์ท็อป                                                                                                                                              | คีย์ API ที่นำเข้า + Connect-protobuf การสตรีมแชท                       |
+| ผู้ดำเนินการ                 | ผู้ให้บริการ                                                                                                                                                   | การจัดการพิเศษ                                                        |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, ความฉงนสนเท่ห์ Together, Fireworks, Cerebras, Cohere, NVIDIA ฯลฯ | การกำหนดค่า URL/header แบบไดนามิกต่อผู้ให้บริการ                           |
+| `AntigravityExecutor`     | Google Antigravity                                                                                                                                         | กำหนดเอง project/session IDs ลองใหม่หลังจากแยกวิเคราะห์ 429 obfuscation |
+| `AzureOpenAIExecutor`     | สีฟ้า OpenAI                                                                                                                                                 | การกำหนดเส้นทางตามการปรับใช้ การบังคับใช้แบบสอบถามเวอร์ชัน API              |
+| `BlackboxWebExecutor`     | Blackbox AI (โหมดเว็บ)                                                                                                                                      | เซสชันเว็บย้อนกลับด้วยการจำลองลายนิ้วมือ TLS                                |
+| `ClaudeIdentityExecutor`  | Claude.ai (เส้นทาง CCH )                                                                                                                                    | จำกัดไปป์ไลน์เครื่องมือ + รีแมป การสร้างลายนิ้วมือ                             |
+| `CliProxyApiExecutor`     | ผู้ให้บริการที่เข้ากันได้กับ CLIProxyAPI                                                                                                                             | การตรวจสอบสิทธิ์และการจัดการโปรโตคอลที่กำหนดเอง                           |
+| `CloudflareAiExecutor`    | คนงาน Cloudflare AI                                                                                                                                        | การฉีด ID ของบัญชี การติดตามการใช้งานตาม Neurons                         |
+| `CodexExecutor`           | OpenAI Codex                                                                                                                                               | แทรกคำสั่งของระบบ บังคับใช้ความพยายามในการให้เหตุผล                        |
+| `ChatGptWebCodexExecutor` | เว็บ ChatGPT (Codex)                                                                                                                                        | การตอบสนองของเบราว์เซอร์เซสชันสะพาน API พร้อมการปักหมุด thread/turn       |
+| `CommandCodeExecutor`     | รหัสคำสั่ง                                                                                                                                                    | OAuth + การหมุนส่วนหัวต่อเซสชัน                                          |
+| `CursorExecutor`          | Cursor IDE                                                                                                                                                 | โปรโตคอล ConnectRPC, การเข้ารหัส Protobuf, ขอการลงนามผ่านเช็คซัม         |
+| `DevinCliExecutor`        | Devin CLI                                                                                                                                                  | การเชื่อมโยงวงจรงาน Devin ผ่านโมดูลเอเจนต์ระบบคลาวด์                      |
+| `GithubExecutor`          | GitHub Copilot                                                                                                                                             | การรีเฟรชโทเค็น Copilot, ส่วนหัวการเลียนแบบ VSCode                       |
+| `GitlabExecutor`          | GitLab ดูโอ                                                                                                                                                 | GitLab OAuth + การกำหนดขอบเขตโปรเจ็กต์                                |
+| `GlmExecutor`             | Z.AI GLM (รวม `glmt` ที่ตั้งไว้ล่วงหน้า)                                                                                                                          | การคิดและงบประมาณที่ทราบ ค่าคงที่ที่กำหนดไว้ล่วงหน้า GLMT                      |
+| `GrokWebExecutor`         | เว็บ xAI Grok                                                                                                                                               | การย้อนกลับเซสชันเว็บ การเลือกโหมด (think/standard)                      |
+| `KieExecutor`             | KIE                                                                                                                                                        | การออกโทเค็นแบบกำหนดเองพร้อมจุดยึดเซสชันแบบหมุนเวียน                       |
+| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                     | AWS EventStream รูปแบบไบนารี → การแปลง SSE                            |
+| `MuseSparkWebExecutor`    | Muse Spark (เว็บ)                                                                                                                                           | การย้อนกลับเซสชันเว็บด้วยการเชื่อมโยงรูปภาพและข้อความ                        |
+| `NlpCloudExecutor`        | NLP ลาวด์                                                                                                                                                   | รูปร่างหน้าตาตามคำขอของผู้ให้บริการโดยเฉพาะ                                |
+| `OpenCodeExecutor`        | OpenCode                                                                                                                                                   | การตั้งค่าผู้ให้บริการที่เข้ากันได้AI SDK                                       |
+| `PerplexityWebExecutor`   | เว็บที่สับสน                                                                                                                                                   | การย้อนกลับเซสชันเว็บเพื่อการแชทต่อ                                        |
+| `PetalsExecutor`          | กลีบดอกกระจายอนุมาน                                                                                                                                          | การกำหนดเส้นทางแบบกระจายอำนาจ                                        |
+| `PollinationsExecutor`    | การผสมเกสร AI                                                                                                                                              | ไม่จำเป็นต้องมีคีย์ API คำขอมีอัตราจำกัด                                     |
+| `QoderExecutor`           | Qoder AI                                                                                                                                                   | รองรับ PAT และ OAuth ฟรีเทียร์หลายรุ่น                                    |
+| `VertexExecutor`          | Google เวอร์เท็กซ์ AI                                                                                                                                         | การตรวจสอบสิทธิ์บัญชีบริการ จุดสิ้นสุดตามภูมิภาค                                |
+| `DevinDesktopExecutor`    | Devin เดสก์ท็อป                                                                                                                                              | คีย์ API ที่นำเข้า + Connect-protobuf การสตรีมแชท                         |
 
 ผู้ให้บริการรายอื่นทั้งหมด (รวมถึงโหนดที่เข้ากันได้แบบกำหนดเอง) ใช้ `DefaultExecutor`
 
@@ -909,64 +909,64 @@ flowchart LR
 > [`docs/reference/PROVIDER_REFERENCE.md`](../reference/PROVIDER_REFERENCE.md) (สร้างขึ้นโดยอัตโนมัติ) หรือแหล่งข้อมูล
 > ที่เป็นข้อมูลอ้างอิงหลักที่ `src/shared/constants/providers.ts` (ตรวจสอบความถูกต้องด้วย Zod ขณะโหลด)
 
-| ผู้ให้บริการ                 | รูปแบบ           | การยืนยันตัวตน                  | สตรีม            | ไม่สตรีม | การรีเฟรชโทเค็น | API การใช้งาน             |
-| ---------------------------- | ---------------- | ------------------------------- | ---------------- | -------- | --------------- | ------------------------- |
-| Claude                       | claude           | คีย์ API / OAuth                | ✅               | ✅       | ✅              | ⚠️ ผู้ดูแลระบบเท่านั้น    |
-| Gemini                       | gemini           | คีย์ API / OAuth                | ✅               | ✅       | ✅              | ⚠️ Cloud Console          |
-| Antigravity                  | antigravity      | OAuth                           | ✅               | ✅       | ✅              | ✅ API โควตาแบบเต็ม       |
-| OpenAI                       | openai           | คีย์ API                        | ✅               | ✅       | ❌              | ❌                        |
-| Codex                        | openai-responses | OAuth                           | ✅ บังคับ        | ❌       | ✅              | ✅ ขีดจำกัดอัตราการใช้งาน |
-| ChatGPT Web (Codex)          | openai-responses | เซสชันเบราว์เซอร์               | ✅ บังคับ        | ❌       | ❌              | ❌                        |
-| GitHub Copilot               | openai           | OAuth + โทเค็น Copilot          | ✅               | ✅       | ✅              | ✅ สแนปชอตโควตา           |
-| Cursor                       | cursor           | เช็กซัมแบบกำหนดเอง              | ✅               | ✅       | ❌              | ❌                        |
-| Kiro                         | kiro             | AWS SSO OIDC                    | ✅ (EventStream) | ❌       | ✅              | ✅ ขีดจำกัดการใช้งาน      |
-| Qoder                        | openai           | OAuth / PAT                     | ✅               | ✅       | ✅              | ⚠️ ต่อคำขอ                |
-| Kilo Code                    | openai           | OAuth                           | ✅               | ✅       | ✅              | ❌                        |
-| Cline                        | openai           | OAuth                           | ✅               | ✅       | ✅              | ❌                        |
-| Kimi Coding                  | openai           | OAuth                           | ✅               | ✅       | ✅              | ❌                        |
-| OpenRouter                   | openai           | คีย์ API                        | ✅               | ✅       | ❌              | ❌                        |
-| GLM/Kimi/MiniMax             | claude           | คีย์ API                        | ✅               | ✅       | ❌              | ❌                        |
-| DeepSeek                     | openai           | คีย์ API                        | ✅               | ✅       | ❌              | ❌                        |
-| Groq                         | openai           | คีย์ API                        | ✅               | ✅       | ❌              | ❌                        |
-| xAI (Grok)                   | openai           | คีย์ API                        | ✅               | ✅       | ❌              | ❌                        |
-| Mistral                      | openai           | คีย์ API                        | ✅               | ✅       | ❌              | ❌                        |
-| Perplexity                   | openai           | คีย์ API                        | ✅               | ✅       | ❌              | ❌                        |
-| Together AI                  | openai           | คีย์ API                        | ✅               | ✅       | ❌              | ❌                        |
-| Fireworks AI                 | openai           | คีย์ API                        | ✅               | ✅       | ❌              | ❌                        |
-| Cerebras                     | openai           | คีย์ API                        | ✅               | ✅       | ❌              | ❌                        |
-| Cohere                       | openai           | คีย์ API                        | ✅               | ✅       | ❌              | ❌                        |
-| NVIDIA NIM                   | openai           | คีย์ API                        | ✅               | ✅       | ❌              | ❌                        |
-| Cloudflare AI                | openai           | โทเค็น API + ID บัญชี           | ✅               | ✅       | ❌              | ❌                        |
-| Pollinations                 | openai           | ไม่มี (ไม่ต้องใช้คีย์)          | ✅               | ✅       | ❌              | ❌                        |
-| Scaleway AI                  | openai           | คีย์ API                        | ✅               | ✅       | ❌              | ❌                        |
-| LongCat                      | openai           | คีย์ API                        | ✅               | ✅       | ❌              | ❌                        |
-| Ollama Cloud                 | openai           | คีย์ API (ไม่บังคับ)            | ✅               | ✅       | ❌              | ❌                        |
-| HuggingFace                  | openai           | คีย์ API                        | ✅               | ✅       | ❌              | ❌                        |
-| Nebius                       | openai           | คีย์ API                        | ✅               | ✅       | ❌              | ❌                        |
-| SiliconFlow                  | openai           | คีย์ API                        | ✅               | ✅       | ❌              | ❌                        |
-| Hyperbolic                   | openai           | คีย์ API                        | ✅               | ✅       | ❌              | ❌                        |
-| Vertex AI                    | gemini           | บัญชีบริการ                     | ✅               | ✅       | ✅              | ⚠️ Cloud Console          |
-| Command Code                 | openai           | OAuth                           | ✅               | ✅       | ✅              | ⚠️ ต่อคำขอ                |
-| Z.AI / GLM                   | openai           | คีย์ API / OAuth                | ✅               | ✅       | ❌              | ❌                        |
-| GLMT (ค่าที่ตั้งไว้ล่วงหน้า) | claude           | คีย์ API                        | ✅               | ✅       | ❌              | ⚠️ ต่อคำขอ                |
-| Kimi Coding                  | openai           | OAuth / คีย์ API                | ✅               | ✅       | ✅              | ❌                        |
-| KIE                          | openai           | คีย์ API                        | ✅               | ✅       | ❌              | ❌                        |
-| Devin Desktop                | openai           | คีย์ API ที่นำเข้า              | ✅ (Connect→SSE) | ✅       | ❌              | ⚠️ ต่อคำขอ                |
-| GitLab Duo                   | openai           | OAuth (GitLab)                  | ✅               | ✅       | ✅              | ❌                        |
-| Devin CLI                    | openai           | การเข้าสู่ระบบ CLI ภายในเครื่อง | ✅               | ✅       | ❌              | ✅ API งาน                |
-| Codex Cloud                  | openai-responses | OAuth                           | ✅               | ❌       | ✅              | ✅ ขีดจำกัดอัตราการใช้งาน |
-| Jules                        | openai           | OAuth                           | ✅               | ✅       | ✅              | ✅ API งาน                |
-| AgentRouter                  | openai           | คีย์ API                        | ✅               | ✅       | ❌              | ❌                        |
-| Grok-Web                     | openai           | คุกกี้เซสชัน                    | ✅               | ✅       | ❌              | ❌                        |
-| Perplexity-Web               | openai           | คุกกี้เซสชัน                    | ✅               | ✅       | ❌              | ❌                        |
-| BlackBox-Web                 | openai           | คุกกี้เซสชัน + TLS              | ✅               | ✅       | ❌              | ❌                        |
-| Muse-Spark-Web               | openai           | คุกกี้เซสชัน                    | ✅               | ✅       | ❌              | ❌                        |
-| ModelScope                   | openai           | คีย์ API                        | ✅               | ✅       | ❌              | ⚠️ นโยบายโควตา            |
-| BazaarLink                   | openai           | คีย์ API                        | ✅               | ✅       | ❌              | ❌                        |
-| Petals                       | openai           | ไม่มี                           | ✅               | ✅       | ❌              | ❌                        |
-| Qoder                        | openai           | OAuth / PAT                     | ✅               | ✅       | ✅              | ⚠️ ต่อคำขอ                |
-| OpenCode (Go/Zen)            | openai           | OAuth                           | ✅               | ✅       | ✅              | ❌                        |
-| CLIProxyAPI                  | openai           | กำหนดเอง                        | ✅               | ✅       | ❌              | ❌                        |
+| ผู้ให้บริการ             | รูปแบบ            | การยืนยันตัวตน                | สตรีม             | ไม่สตรีม | การรีเฟรชโทเค็น | API การใช้งาน          |
+| -------------------- | ---------------- | -------------------------- | ---------------- | ------ | ------------- | --------------------- |
+| Claude               | claude           | คีย์ API / OAuth             | ✅               | ✅     | ✅            | ⚠️ ผู้ดูแลระบบเท่านั้น      |
+| Gemini               | gemini           | คีย์ API / OAuth             | ✅               | ✅     | ✅            | ⚠️ Cloud Console      |
+| Antigravity          | antigravity      | OAuth                      | ✅               | ✅     | ✅            | ✅ API โควตาแบบเต็ม    |
+| OpenAI               | openai           | คีย์ API                     | ✅               | ✅     | ❌            | ❌                    |
+| Codex                | openai-responses | OAuth                      | ✅ บังคับ          | ❌     | ✅            | ✅ ขีดจำกัดอัตราการใช้งาน |
+| ChatGPT Web (Codex)  | openai-responses | เซสชันเบราว์เซอร์             | ✅ บังคับ          | ❌     | ❌            | ❌                    |
+| GitHub Copilot       | openai           | OAuth + โทเค็น Copilot      | ✅               | ✅     | ✅            | ✅ สแนปชอตโควตา       |
+| Cursor               | cursor           | เช็กซัมแบบกำหนดเอง           | ✅               | ✅     | ❌            | ❌                    |
+| Kiro                 | kiro             | AWS SSO OIDC               | ✅ (EventStream) | ❌     | ✅            | ✅ ขีดจำกัดการใช้งาน     |
+| Qoder                | openai           | OAuth / PAT                | ✅               | ✅     | ✅            | ⚠️ ต่อคำขอ             |
+| Kilo Code            | openai           | OAuth                      | ✅               | ✅     | ✅            | ❌                    |
+| Cline                | openai           | OAuth                      | ✅               | ✅     | ✅            | ❌                    |
+| Kimi Coding          | openai           | OAuth                      | ✅               | ✅     | ✅            | ❌                    |
+| OpenRouter           | openai           | คีย์ API                     | ✅               | ✅     | ❌            | ❌                    |
+| GLM/Kimi/MiniMax     | claude           | คีย์ API                     | ✅               | ✅     | ❌            | ❌                    |
+| DeepSeek             | openai           | คีย์ API                     | ✅               | ✅     | ❌            | ❌                    |
+| Groq                 | openai           | คีย์ API                     | ✅               | ✅     | ❌            | ❌                    |
+| xAI (Grok)           | openai           | คีย์ API                     | ✅               | ✅     | ❌            | ❌                    |
+| Mistral              | openai           | คีย์ API                     | ✅               | ✅     | ❌            | ❌                    |
+| Perplexity           | openai           | คีย์ API                     | ✅               | ✅     | ❌            | ❌                    |
+| Together AI          | openai           | คีย์ API                     | ✅               | ✅     | ❌            | ❌                    |
+| Fireworks AI         | openai           | คีย์ API                     | ✅               | ✅     | ❌            | ❌                    |
+| Cerebras             | openai           | คีย์ API                     | ✅               | ✅     | ❌            | ❌                    |
+| Cohere               | openai           | คีย์ API                     | ✅               | ✅     | ❌            | ❌                    |
+| NVIDIA NIM           | openai           | คีย์ API                     | ✅               | ✅     | ❌            | ❌                    |
+| Cloudflare AI        | openai           | โทเค็น API + ID บัญชี         | ✅               | ✅     | ❌            | ❌                    |
+| Pollinations         | openai           | ไม่มี (ไม่ต้องใช้คีย์)            | ✅               | ✅     | ❌            | ❌                    |
+| Scaleway AI          | openai           | คีย์ API                     | ✅               | ✅     | ❌            | ❌                    |
+| LongCat              | openai           | คีย์ API                     | ✅               | ✅     | ❌            | ❌                    |
+| Ollama Cloud         | openai           | คีย์ API (ไม่บังคับ)            | ✅               | ✅     | ❌            | ❌                    |
+| HuggingFace          | openai           | คีย์ API                     | ✅               | ✅     | ❌            | ❌                    |
+| Nebius               | openai           | คีย์ API                     | ✅               | ✅     | ❌            | ❌                    |
+| SiliconFlow          | openai           | คีย์ API                     | ✅               | ✅     | ❌            | ❌                    |
+| Hyperbolic           | openai           | คีย์ API                     | ✅               | ✅     | ❌            | ❌                    |
+| Vertex AI            | gemini           | บัญชีบริการ                   | ✅               | ✅     | ✅            | ⚠️ Cloud Console      |
+| Command Code         | openai           | OAuth                      | ✅               | ✅     | ✅            | ⚠️ ต่อคำขอ             |
+| Z.AI / GLM           | openai           | คีย์ API / OAuth             | ✅               | ✅     | ❌            | ❌                    |
+| GLMT (ค่าที่ตั้งไว้ล่วงหน้า) | claude           | คีย์ API                     | ✅               | ✅     | ❌            | ⚠️ ต่อคำขอ             |
+| Kimi Coding          | openai           | OAuth / คีย์ API             | ✅               | ✅     | ✅            | ❌                    |
+| KIE                  | openai           | คีย์ API                     | ✅               | ✅     | ❌            | ❌                    |
+| Devin Desktop        | openai           | คีย์ API ที่นำเข้า              | ✅ (Connect→SSE) | ✅     | ❌            | ⚠️ ต่อคำขอ             |
+| GitLab Duo           | openai           | OAuth (GitLab)             | ✅               | ✅     | ✅            | ❌                    |
+| Devin CLI            | openai           | การเข้าสู่ระบบ CLI ภายในเครื่อง | ✅               | ✅     | ❌            | ✅ API งาน            |
+| Codex Cloud          | openai-responses | OAuth                      | ✅               | ❌     | ✅            | ✅ ขีดจำกัดอัตราการใช้งาน |
+| Jules                | openai           | OAuth                      | ✅               | ✅     | ✅            | ✅ API งาน            |
+| AgentRouter          | openai           | คีย์ API                     | ✅               | ✅     | ❌            | ❌                    |
+| Grok-Web             | openai           | คุกกี้เซสชัน                   | ✅               | ✅     | ❌            | ❌                    |
+| Perplexity-Web       | openai           | คุกกี้เซสชัน                   | ✅               | ✅     | ❌            | ❌                    |
+| BlackBox-Web         | openai           | คุกกี้เซสชัน + TLS             | ✅               | ✅     | ❌            | ❌                    |
+| Muse-Spark-Web       | openai           | คุกกี้เซสชัน                   | ✅               | ✅     | ❌            | ❌                    |
+| ModelScope           | openai           | คีย์ API                     | ✅               | ✅     | ❌            | ⚠️ นโยบายโควตา        |
+| BazaarLink           | openai           | คีย์ API                     | ✅               | ✅     | ❌            | ❌                    |
+| Petals               | openai           | ไม่มี                        | ✅               | ✅     | ❌            | ❌                    |
+| Qoder                | openai           | OAuth / PAT                | ✅               | ✅     | ✅            | ⚠️ ต่อคำขอ             |
+| OpenCode (Go/Zen)    | openai           | OAuth                      | ✅               | ✅     | ✅            | ❌                    |
+| CLIProxyAPI          | openai           | กำหนดเอง                   | ✅               | ✅     | ❌            | ❌                    |
 
 ## ความครอบคลุมของการแปลงรูปแบบ
 
@@ -1002,25 +1002,25 @@ flowchart LR
 
 ## เอนด์พอยต์ API ที่รองรับ
 
-| เอนด์พอยต์                                         | รูปแบบ                 | ตัวจัดการ                                                                        |
-| -------------------------------------------------- | ---------------------- | -------------------------------------------------------------------------------- |
-| `POST /v1/chat/completions`                        | แชต OpenAI             | `src/sse/handlers/chat.ts`                                                       |
-| `POST /v1/messages`                                | Messages ของ Claude    | ตัวจัดการเดียวกัน (ตรวจจับอัตโนมัติ)                                             |
-| `POST /v1/responses`                               | Responses ของ OpenAI   | `open-sse/handlers/responsesHandler.ts`                                          |
-| `POST /v1/embeddings`                              | Embeddings ของ OpenAI  | `open-sse/handlers/embeddings.ts`                                                |
-| `GET /v1/embeddings`                               | รายการโมเดล            | เส้นทาง API                                                                      |
-| `POST /v1/images/generations`                      | Images ของ OpenAI      | `open-sse/handlers/imageGeneration.ts`                                           |
-| `GET /v1/images/generations`                       | รายการโมเดล            | เส้นทาง API                                                                      |
-| `POST /v1/providers/{provider}/chat/completions`   | แชต OpenAI             | เอนด์พอยต์เฉพาะสำหรับผู้ให้บริการแต่ละราย พร้อมการตรวจสอบโมเดล                   |
-| `POST /v1/providers/{provider}/embeddings`         | Embeddings ของ OpenAI  | เอนด์พอยต์เฉพาะสำหรับผู้ให้บริการแต่ละราย พร้อมการตรวจสอบโมเดล                   |
-| `POST /v1/providers/{provider}/images/generations` | Images ของ OpenAI      | เอนด์พอยต์เฉพาะสำหรับผู้ให้บริการแต่ละราย พร้อมการตรวจสอบโมเดล                   |
-| `POST /v1/messages/count_tokens`                   | การนับโทเค็นของ Claude | เส้นทาง API                                                                      |
-| `GET /v1/models`                                   | รายการโมเดลของ OpenAI  | เส้นทาง API (โมเดลแชต + embedding + รูปภาพ + โมเดลกำหนดเอง)                      |
-| `GET /api/models/catalog`                          | แค็ตตาล็อก             | โมเดลทั้งหมดที่จัดกลุ่มตามผู้ให้บริการ + ประเภท                                  |
-| `POST /v1beta/models/*:streamGenerateContent`      | Gemini แบบเนทีฟ        | เส้นทาง API                                                                      |
-| `GET/PUT/DELETE /api/settings/proxy`               | การกำหนดค่าพร็อกซี     | การกำหนดค่าพร็อกซีเครือข่าย                                                      |
-| `POST /api/settings/proxy/test`                    | การเชื่อมต่อพร็อกซี    | เอนด์พอยต์สำหรับทดสอบสถานะและการเชื่อมต่อของพร็อกซี                              |
-| `GET/POST/DELETE /api/provider-models`             | โมเดลของผู้ให้บริการ   | เมทาดาทาโมเดลของผู้ให้บริการที่รองรับโมเดลพร้อมใช้งานทั้งแบบกำหนดเองและแบบจัดการ |
+| เอนด์พอยต์                                           | รูปแบบ                 | ตัวจัดการ                                                              |
+| -------------------------------------------------- | --------------------- | -------------------------------------------------------------------- |
+| `POST /v1/chat/completions`                        | แชต OpenAI            | `src/sse/handlers/chat.ts`                                           |
+| `POST /v1/messages`                                | Messages ของ Claude   | ตัวจัดการเดียวกัน (ตรวจจับอัตโนมัติ)                                         |
+| `POST /v1/responses`                               | Responses ของ OpenAI  | `open-sse/handlers/responsesHandler.ts`                              |
+| `POST /v1/embeddings`                              | Embeddings ของ OpenAI | `open-sse/handlers/embeddings.ts`                                    |
+| `GET /v1/embeddings`                               | รายการโมเดล           | เส้นทาง API                                                           |
+| `POST /v1/images/generations`                      | Images ของ OpenAI     | `open-sse/handlers/imageGeneration.ts`                               |
+| `GET /v1/images/generations`                       | รายการโมเดล           | เส้นทาง API                                                           |
+| `POST /v1/providers/{provider}/chat/completions`   | แชต OpenAI            | เอนด์พอยต์เฉพาะสำหรับผู้ให้บริการแต่ละราย พร้อมการตรวจสอบโมเดล                |
+| `POST /v1/providers/{provider}/embeddings`         | Embeddings ของ OpenAI | เอนด์พอยต์เฉพาะสำหรับผู้ให้บริการแต่ละราย พร้อมการตรวจสอบโมเดล                |
+| `POST /v1/providers/{provider}/images/generations` | Images ของ OpenAI     | เอนด์พอยต์เฉพาะสำหรับผู้ให้บริการแต่ละราย พร้อมการตรวจสอบโมเดล                |
+| `POST /v1/messages/count_tokens`                   | การนับโทเค็นของ Claude  | เส้นทาง API                                                           |
+| `GET /v1/models`                                   | รายการโมเดลของ OpenAI | เส้นทาง API (โมเดลแชต + embedding + รูปภาพ + โมเดลกำหนดเอง)            |
+| `GET /api/models/catalog`                          | แค็ตตาล็อก              | โมเดลทั้งหมดที่จัดกลุ่มตามผู้ให้บริการ + ประเภท                                 |
+| `POST /v1beta/models/*:streamGenerateContent`      | Gemini แบบเนทีฟ        | เส้นทาง API                                                           |
+| `GET/PUT/DELETE /api/settings/proxy`               | การกำหนดค่าพร็อกซี       | การกำหนดค่าพร็อกซีเครือข่าย                                               |
+| `POST /api/settings/proxy/test`                    | การเชื่อมต่อพร็อกซี        | เอนด์พอยต์สำหรับทดสอบสถานะและการเชื่อมต่อของพร็อกซี                          |
+| `GET/POST/DELETE /api/provider-models`             | โมเดลของผู้ให้บริการ      | เมทาดาทาโมเดลของผู้ให้บริการที่รองรับโมเดลพร้อมใช้งานทั้งแบบกำหนดเองและแบบจัดการ |
 
 ## ตัวจัดการการข้ามคำขอ
 
