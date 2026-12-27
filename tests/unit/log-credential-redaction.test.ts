@@ -42,6 +42,15 @@ test("redaction keeps the payload shape and does not touch the input", () => {
   assert.deepEqual(body, copy);
 });
 
+test("a long list of strings stops at the node budget", () => {
+  const list = Array.from({ length: 20_005 }, (_, i) => `item-${i}`);
+  const out = redactCredentialsForLog(list);
+  assert.ok(Array.isArray(out));
+  assert.ok(out.length < list.length);
+  assert.equal(out.at(-1), `item-${out.length - 1}`);
+  assert.equal(out.includes("item-20004"), false);
+});
+
 test("a payload deeper than the walk is dropped rather than persisted unread", () => {
   let deep: Record<string, unknown> = { leaf: openAiKey };
   for (let i = 0; i < 40; i++) deep = { child: deep };

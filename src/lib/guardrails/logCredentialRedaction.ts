@@ -24,6 +24,8 @@ function redactString(value: string): string {
 function walk(value: unknown, depth: number, budget: { nodes: number }): unknown {
   if (budget.nodes <= 0) return null;
   budget.nodes -= 1;
+  // Strings count. A long list of short strings is still client input, and
+  // leaving them free would walk the whole list past the node budget.
   if (typeof value === "string") return redactString(value);
   if (value === null || typeof value !== "object") return value;
   if (depth >= MAX_DEPTH) return null;
