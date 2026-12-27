@@ -6,7 +6,7 @@ import test from "node:test";
 import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.ts";
 
 const harness = await createChatPipelineHarness("chat-should-retry-false");
-const { POST } = await import("../../src/app/api/v1/chat/completions/route.ts");
+const { POST } = await import("../../src/app/api/v1/chat/completions/handler.ts");
 const { clearAllModelLockouts } = await import("../../open-sse/services/accountFallback.ts");
 const {
   BaseExecutor,

@@ -50,7 +50,7 @@ export async function dispatchQuotaRecoveryTicket(ticket: QuotaRecoveryTicket): 
     const route =
       ticket.endpoint === "responses"
         ? await import("@/app/api/v1/responses/route")
-        : await import("@/app/api/v1/chat/completions/route");
+        : await import("@/app/api/v1/chat/completions/handler");
     const request = new Request(`http://localhost/api/v1/${ticket.endpoint}`, {
       method: "POST",
       headers: {

@@ -32,8 +32,8 @@ const registry = await import("../../../../src/lib/middleware/registry.ts");
 const plugins = await import("../../../../src/lib/plugins/hooks.ts");
 const pluginDb = await import("../../../../src/lib/db/plugins.ts");
 const { setBudget } = await import("../../../../src/domain/costRules.ts");
-const chat = await import("../../../../src/app/api/v1/chat/completions/route.ts");
-const messages = await import("../../../../src/app/api/v1/messages/route.ts");
+const chat = await import("../../../../src/app/api/v1/chat/completions/handler.ts");
+const messages = await import("../../../../src/app/api/v1/messages/handler.ts");
 
 type HookConfig = Parameters<typeof createMiddlewareHook>[0];
 type Permissions = Parameters<typeof keys.updateApiKeyPermissions>[1];

@@ -8,7 +8,7 @@ process.env.REQUIRE_API_KEY = "false";
 process.env.OMNIROUTE_LOG_REQUEST_SHAPE = "0";
 
 const providersDb = await import("../../../src/lib/db/providers.ts");
-const chatRoute = await import("../../../src/app/api/v1/chat/completions/route.ts");
+const chatRoute = await import("../../../src/app/api/v1/chat/completions/handler.ts");
 
 const CODEX_RESPONSES_URL = "https://chatgpt.com/backend-api/codex/responses";
 const phase = process.env.CODEX_RESTART_PHASE;

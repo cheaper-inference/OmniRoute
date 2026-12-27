@@ -17,7 +17,7 @@ import {
 } from "../../open-sse/utils/earlyJsonKeepalive.ts";
 
 const harness = await createChatPipelineHarness("messages-nonstream-keepalive");
-const { POST } = await import("../../src/app/api/v1/messages/route.ts");
+const { POST } = await import("../../src/app/api/v1/messages/handler.ts");
 const ORIGINAL_FETCH = globalThis.fetch;
 const ORIGINAL_THRESHOLD = process.env.OMNIROUTE_NONSTREAM_KEEPALIVE_MS;
 

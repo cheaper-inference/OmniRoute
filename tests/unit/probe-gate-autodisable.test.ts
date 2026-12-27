@@ -12,7 +12,7 @@ const { createProviderConnection, deleteProviderConnection } =
   await import("../../src/lib/db/providers.ts");
 const { runSingleModelTest, buildInternalChatRequest } =
   await import("../../src/lib/api/modelTestRunner.ts");
-const chatRouteModule = await import("../../src/app/api/v1/chat/completions/route.ts");
+const chatRouteModule = await import("../../src/app/api/v1/chat/completions/handler.ts");
 const postChatCompletion = chatRouteModule.POST;
 const { resetAllCircuitBreakers, getCircuitBreaker } =
   await import("../../src/shared/utils/circuitBreaker.ts");

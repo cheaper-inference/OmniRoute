@@ -10,7 +10,7 @@ const h = await createComboRoutingHarness("auto-quota-read");
 const { NOAUTH_PROVIDERS } = await import("../../src/shared/constants/providers.ts");
 const { getComboTrace } = await import("../../open-sse/services/combo/decisionTrace.ts");
 const freeAccess = await import("../../open-sse/services/autoCombo/freeAccessQuota.ts");
-const chatRoute = await import("../../src/app/api/v1/chat/completions/route.ts");
+const chatRoute = await import("../../src/app/api/v1/chat/completions/handler.ts");
 
 const FREE = "auto/coding:free";
 const QUOTA_URL = "https://api.groq.com/openai/v1/models";

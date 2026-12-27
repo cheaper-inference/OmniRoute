@@ -15,7 +15,7 @@ function bufferGeminiMessagesReplay(
 const harness = await createChatPipelineHarness("gemini-web-messages-sse-replay");
 const { getIdempotencyWindowMs } = await import("../../src/lib/idempotencyLayer.ts");
 const { GeminiWebExecutor } = await import("../../open-sse/executors/gemini-web.ts");
-const { POST } = await import("../../src/app/api/v1/messages/route.ts");
+const { POST } = await import("../../src/app/api/v1/messages/handler.ts");
 const { PATCH: patchSettings } = await import("../../src/app/api/settings/route.ts");
 const {
   bufferGeminiMessagesReplay: bufferReplay,

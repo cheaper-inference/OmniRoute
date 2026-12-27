@@ -16,7 +16,7 @@ const core = await import("../../src/lib/db/core.ts");
 const providers = await import("../../src/lib/db/providers.ts");
 const settings = await import("../../src/lib/db/settings.ts");
 const catalog = await import("../../src/app/api/v1/models/catalog.ts");
-const route = await import("../../src/app/api/v1/models/route.ts");
+const route = await import("../../src/app/api/v1/models/handler.ts");
 
 const cases = [
   {

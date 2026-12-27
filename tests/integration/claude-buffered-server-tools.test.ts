@@ -5,8 +5,8 @@ import "../_setup/isolateDataDir.ts";
 import { createChatPipelineHarness } from "./_chatPipelineHarness.ts";
 
 const harness = await createChatPipelineHarness("claude-buffered-server-tools");
-const messagesRoute = await import("../../src/app/api/v1/messages/route.ts");
-const completionsRoute = await import("../../src/app/api/v1/chat/completions/route.ts");
+const messagesRoute = await import("../../src/app/api/v1/messages/handler.ts");
+const completionsRoute = await import("../../src/app/api/v1/chat/completions/handler.ts");
 const model = "claude-sonnet-4.6";
 const serverTool = { type: "server_tool_use", id: "srvtoolu_test", name: "web_search" };
 const toolResult = { type: "web_search_tool_result", tool_use_id: serverTool.id, content: [] };

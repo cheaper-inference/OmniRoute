@@ -281,11 +281,6 @@
       "count": 1
     }
   },
-  "open-sse/services/adobeFireflySession.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "open-sse/services/agentrouterQuotaFetcher.ts": {
     "no-restricted-syntax": {
       "count": 1
@@ -905,11 +900,6 @@
   },
   "src/app/api/v1/messages/count_tokens/route.ts": {
     "no-restricted-imports": {
-      "count": 1
-    }
-  },
-  "src/app/api/v1/messages/route.ts": {
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
   },

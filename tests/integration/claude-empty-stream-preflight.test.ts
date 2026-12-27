@@ -25,7 +25,7 @@ const { waitForCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
 const { clearProviderFailure, clearAllModelLockouts } =
   await import("../../open-sse/services/accountFallback.ts");
 const { clearCooldownState } = await import("../../open-sse/services/providerCooldownTracker.ts");
-const messagesRoute = await import("../../src/app/api/v1/messages/route.ts");
+const messagesRoute = await import("../../src/app/api/v1/messages/handler.ts");
 
 const originalFetch = globalThis.fetch;
 const originalRetryDelayMs = BaseExecutor.RETRY_CONFIG.delayMs;

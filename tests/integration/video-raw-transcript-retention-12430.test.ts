@@ -54,7 +54,7 @@ test("raw video transcript retention through HTTP and SQLite", { timeout: 120_00
   const pending = await import("../../src/lib/usage/usageHistory.ts");
   const registry = await import("../../src/lib/guardrails/registry.ts");
   const { VideoBridgeGuardrail } = await import("../../src/lib/guardrails/videoBridge.ts");
-  const chatRoute = await import("../../src/app/api/v1/chat/completions/route.ts");
+  const chatRoute = await import("../../src/app/api/v1/chat/completions/handler.ts");
   const responsesRoute = await import("../../src/app/api/v1/responses/route.ts");
   const pressure = await import("../../open-sse/utils/resourcePressure.ts");
   globalThis.fetch = (...args) => upstream(...args);

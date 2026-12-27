@@ -35,8 +35,8 @@ const { acquire, buildAccountSemaphoreKey } =
 const { getQuotaFetcher, registerQuotaFetcher } =
   await import("../../open-sse/services/quotaPreflight.ts");
 const { recordComboRequest } = await import("../../open-sse/services/comboMetrics.ts");
-const chatRoute = await import("../../src/app/api/v1/chat/completions/route.ts");
-const messagesRoute = await import("../../src/app/api/v1/messages/route.ts");
+const chatRoute = await import("../../src/app/api/v1/chat/completions/handler.ts");
+const messagesRoute = await import("../../src/app/api/v1/messages/handler.ts");
 
 type PostHandler = (request: Request, context?: unknown) => Promise<Response>;
 type KeyRules = Parameters<typeof h.apiKeysDb.updateApiKeyPermissions>[1];

@@ -86,7 +86,7 @@ test.after(() => {
 
 test("the /v1/models route wires Next after() as its response-flush-safe scheduler", () => {
   const routeSource = fs.readFileSync(
-    path.join(REPO_ROOT, "src/app/api/v1/models/route.ts"),
+    path.join(REPO_ROOT, "src/app/api/v1/models/handler.ts"),
     "utf8"
   );
   const cacheSource = fs.readFileSync(

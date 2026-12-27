@@ -16,8 +16,8 @@ test.after(() => {
   fs.rmSync(testDir, { recursive: true, force: true });
 });
 
-const { POST: postMessages } = await import("../../src/app/api/v1/messages/route.ts");
-const { POST: postChat } = await import("../../src/app/api/v1/chat/completions/route.ts");
+const { POST: postMessages } = await import("../../src/app/api/v1/messages/handler.ts");
+const { POST: postChat } = await import("../../src/app/api/v1/chat/completions/handler.ts");
 const { withAnthropicErrorType } = await import("../../src/shared/utils/anthropicErrorEnvelope.ts");
 
 const post = (handler: (request: Request) => Promise<Response>, url: string, body: object) =>

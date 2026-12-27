@@ -6,7 +6,7 @@ import { createChatPipelineHarness } from "./_chatPipelineHarness.ts";
 
 mock.method(globalThis, "fetch", async () => new Response(null, { status: 503 }));
 const harness = await createChatPipelineHarness("gemini-web-messages-tools");
-const { POST } = await import("../../src/app/api/v1/messages/route.ts");
+const { POST } = await import("../../src/app/api/v1/messages/handler.ts");
 const { resetGeminiBrowserLeaseForTests } =
   await import("../../open-sse/executors/gemini-web/browserLease.ts");
 

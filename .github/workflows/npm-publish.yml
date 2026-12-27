@@ -93,6 +93,15 @@ jobs:
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
 
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Download Go modules
+        run: go mod download
+
       - uses: ./.github/actions/npm-ci-retry
         with:
           cache: "false"

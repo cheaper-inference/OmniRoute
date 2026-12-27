@@ -13,7 +13,7 @@ import { resolveClientStreamFlag } from "../../open-sse/utils/aiSdkCompat.ts";
 
 const harness = await createChatPipelineHarness("openai-nonstream-keepalive");
 const { POST: responsesPOST } = await import("../../src/app/api/v1/responses/route.ts");
-const { POST: chatPOST } = await import("../../src/app/api/v1/chat/completions/route.ts");
+const { POST: chatPOST } = await import("../../src/app/api/v1/chat/completions/handler.ts");
 const ORIGINAL_FETCH = globalThis.fetch;
 const ORIGINAL_THRESHOLD = process.env.OMNIROUTE_NONSTREAM_KEEPALIVE_MS;
 

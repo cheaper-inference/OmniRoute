@@ -19,7 +19,7 @@ const { NOAUTH_PROVIDERS } = await import("@/shared/constants/providers");
 const { getCircuitBreaker } = await import("@/shared/utils/circuitBreaker");
 const { getSelfHealingManager } =
   await import("@omniroute/open-sse/services/autoCombo/selfHealing");
-const { POST } = await import("@/app/api/v1/chat/completions/route");
+const { POST } = await import("@/app/api/v1/chat/completions/handler");
 
 const cheap = "openai/gpt-4o-mini";
 const pricey = "claude/claude-sonnet-4-6";

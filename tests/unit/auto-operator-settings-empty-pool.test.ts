@@ -39,7 +39,7 @@ const { settingsCloseAutoPool } =
 const { expandAutoComboCandidatePool } =
   await import("@omniroute/open-sse/services/combo/autoStrategy");
 const { __testing: quota } = await import("@omniroute/open-sse/services/autoCombo/freeAccessQuota");
-const { POST } = await import("@/app/api/v1/chat/completions/route");
+const { POST } = await import("@/app/api/v1/chat/completions/handler");
 
 type Settings = Parameters<typeof updateSettings>[0];
 

@@ -6,7 +6,7 @@ import { NextRequest } from "next/server";
 import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.ts";
 
 const harness = await createChatPipelineHarness("kea-9623");
-const { POST } = await import("../../src/app/api/v1/chat/completions/route.ts");
+const { POST } = await import("../../src/app/api/v1/chat/completions/handler.ts");
 const { flushProxyLogsSync } = await import("../../src/lib/proxyLogger.ts");
 const { proxy } = await import("../../src/proxy.ts");
 const model = "gemini-2.5-flash";

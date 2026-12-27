@@ -389,7 +389,7 @@ async function runWorker(): Promise<void> {
     // gpt-4.1 from the day OpenAI retires it.
     await import("../../tests/_setup/modelLifecycleClock.ts");
     harness = await createChatPipelineHarness(`JON-562-${tokenEquivalent}`);
-    const messagesRoute = await import("../../src/app/api/v1/messages/route.ts");
+    const messagesRoute = await import("../../src/app/api/v1/messages/handler.ts");
     const { perConnectionAdmissionController } =
       await import("../../src/shared/middleware/chatBodyAdmission.ts");
     const { reloadResourcePressureRuntime } =

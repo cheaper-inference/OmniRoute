@@ -14,8 +14,8 @@ const { createProviderConnection, updateProviderConnection } =
 const { setModelAlias } = await import("../../src/lib/db/models/aliases.ts");
 const { updateSettings } = await import("../../src/lib/db/settings.ts");
 const { waitForCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
-const { POST: chat } = await import("../../src/app/api/v1/chat/completions/route.ts");
-const { POST: messages } = await import("../../src/app/api/v1/messages/route.ts");
+const { POST: chat } = await import("../../src/app/api/v1/chat/completions/handler.ts");
+const { POST: messages } = await import("../../src/app/api/v1/messages/handler.ts");
 const { POST: responses } = await import("../../src/app/api/v1/responses/route.ts");
 
 let openaiConnectionId: string;

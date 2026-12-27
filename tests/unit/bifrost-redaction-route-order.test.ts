@@ -7,8 +7,8 @@ import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.t
 
 const harness = await createChatPipelineHarness("bifrost-redaction-order");
 const { buildOpenAIResponse, resetStorage, seedConnection, settingsDb } = harness;
-const chat = await import("../../src/app/api/v1/chat/completions/route.ts");
-const messages = await import("../../src/app/api/v1/messages/route.ts");
+const chat = await import("../../src/app/api/v1/chat/completions/handler.ts");
+const messages = await import("../../src/app/api/v1/messages/handler.ts");
 const { resetBifrostCooldowns } =
   await import("../../src/shared/services/bifrost/bifrostRouting.ts");
 

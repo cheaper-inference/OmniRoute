@@ -18,7 +18,7 @@ const providersDb = await import("../../src/lib/db/providers.ts");
 const settingsDb = await import("../../src/lib/db/settings.ts");
 const { aiHordeImageCatalog } = await import("../../open-sse/services/aihordeImageCatalog.ts");
 const { classifyRoute } = await import("../../src/server/authz/classify.ts");
-const modelsRoute = await import("../../src/app/api/v1/models/route.ts");
+const modelsRoute = await import("../../src/app/api/v1/models/handler.ts");
 
 const tagsUrl = "http://localhost/v1/api/tags";
 const modelsUrl = "http://localhost/v1/models";

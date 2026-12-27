@@ -48,7 +48,7 @@ test("KEA-10842: a prompt array reaches Bifrost as one newline-joined user messa
     process.env = env;
   });
 
-  const { POST } = await import("../../src/app/api/v1/chat/completions/route.ts");
+  const { POST } = await import("../../src/app/api/v1/chat/completions/handler.ts");
   const bodies = captureUpstream();
   const response = await POST(
     buildRequest({ body: { model: "openai/gpt-4o-mini", prompt: ["Say OK.", "Then stop."] } })

@@ -191,8 +191,8 @@ test("both pickers expose only supported fixed effort aliases and preserve the d
 
 test("Claude, Chat and Responses preserve Astra's ID, omission, literal suffixes and max at dispatch", async (t) => {
   await sync(first.id, row);
-  const messages = await import("../../src/app/api/v1/messages/route.ts");
-  const chat = await import("../../src/app/api/v1/chat/completions/route.ts");
+  const messages = await import("../../src/app/api/v1/messages/handler.ts");
+  const chat = await import("../../src/app/api/v1/chat/completions/handler.ts");
   const responses = await import("../../src/app/api/v1/responses/route.ts");
   const captured: Array<{ model: string; service_tier?: string; reasoning?: { effort: string } }> =
     [];

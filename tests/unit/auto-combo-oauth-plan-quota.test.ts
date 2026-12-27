@@ -12,7 +12,7 @@ const { NOAUTH_PROVIDERS } = await import("../../src/shared/constants/providers.
 const { createProviderConnection, updateProviderConnection } =
   await import("../../src/lib/db/providers.ts");
 const { __testing: quota } = await import("../../open-sse/services/autoCombo/freeAccessQuota.ts");
-const chatRoute = await import("../../src/app/api/v1/chat/completions/route.ts");
+const chatRoute = await import("../../src/app/api/v1/chat/completions/handler.ts");
 
 const TOKEN_URL = "https://api.anthropic.com/v1/oauth/token";
 const USAGE_URL = "https://api.anthropic.com/api/oauth/usage";

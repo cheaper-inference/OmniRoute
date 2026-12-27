@@ -10,7 +10,7 @@ import { createComboRoutingHarness } from "../integration/_comboRoutingHarness.t
 const h = await createComboRoutingHarness("auto-key-exclusions");
 const { NOAUTH_PROVIDERS } = await import("../../src/shared/constants/providers.ts");
 const { setExcluded } = await import("../../src/lib/db/autoCandidateOverrides.ts");
-const chatRoute = await import("../../src/app/api/v1/chat/completions/route.ts");
+const chatRoute = await import("../../src/app/api/v1/chat/completions/handler.ts");
 
 const OPUS = "auto/claude-opus";
 const BEST = "auto/best-coding";

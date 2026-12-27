@@ -15,6 +15,7 @@ import { reportStaleEntries } from "./lib/allowlist.mjs";
 import {
   apiRoot,
   collectApiRouteUrlPaths,
+  collectGoApiRouteUrlPaths,
   collectOptionalCatchAllRoutes,
 } from "./lib/apiRoutes.mjs";
 import { isMainModule } from "../lib/is-main-module.mjs";
@@ -168,7 +169,10 @@ export function runOpenapiRoutesCheck(opts = {}) {
 
   const raw = yaml.load(fs.readFileSync(openapiPath, "utf-8"));
   const specPaths = Object.keys(raw.paths || {}).filter((p) => p.startsWith("/api"));
-  const implPaths = opts.implPaths || collectApiRouteUrlPaths(root);
+  const implPaths = opts.implPaths || [
+    ...collectApiRouteUrlPaths(root),
+    ...collectGoApiRouteUrlPaths(root),
+  ];
   const implemented = new Set(implPaths.map(normalizeParams));
   const optionalPrefixes = collectOptionalCatchAllRoutes(root)
     .filter((route) => implemented.has(normalizeParams(route.path)))

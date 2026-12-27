@@ -29,6 +29,11 @@ import {
   deleteDiscoveryStatesForProvider,
 } from "../discoveryState";
 import { toRecord } from "./columns";
+import { recordZeroConfigOptOut } from "../zeroConfigState";
+import {
+  isZeroConfigOptOutActive,
+  isZeroConfigProviderId,
+} from "@/lib/providers/zeroConfigAutoEnable";
 
 async function revokeNativeCodexPins(connectionId: string): Promise<void> {
   let revoke = getNativeCodexPinRevoker();
@@ -122,14 +127,26 @@ function _purgeProviderLimitsCacheForConnections(ids: string[]) {
 
 export async function deleteProviderConnection(id: string) {
   const db = getDbInstance() as unknown as DbLike;
-  const existing = db.prepare("SELECT provider FROM provider_connections WHERE id = ?").get(id);
-  if (!existing) return false;
+  const deleted = db.transaction(() => {
+    const existing = db.prepare("SELECT provider FROM provider_connections WHERE id = ?").get(id);
+    if (!existing) return null;
 
-  db.transaction(() => {
     _deleteAccountProxyAssignments(db, [id]);
     db.prepare("DELETE FROM quota_snapshots WHERE connection_id = ?").run(id);
     db.prepare("DELETE FROM provider_connections WHERE id = ?").run(id);
+
+    const existingRecord = toRecord(existing);
+    const providerId =
+      typeof existingRecord.provider === "string"
+        ? existingRecord.provider
+        : String(existingRecord.provider || "");
+    if (isZeroConfigOptOutActive() && isZeroConfigProviderId(providerId)) {
+      recordZeroConfigOptOut(db);
+    }
+    return providerId;
   })();
+  if (deleted === null) return false;
+  const providerId = deleted;
 
   // These two helpers touch disjoint tables (combos vs lkgp) and are safe to run concurrently.
   await Promise.all([
@@ -142,11 +159,7 @@ export async function deleteProviderConnection(id: string) {
   removeConnectionIndex(id);
   _purgeProviderLimitsCacheForConnections([id]);
   bumpProxyConfigGeneration();
-  const existingRecord = toRecord(existing);
-  const providerId =
-    typeof existingRecord.provider === "string"
-      ? existingRecord.provider
-      : String(existingRecord.provider || "");
+
   // The discovery outcome of the deleted connection goes with it: a stored
   // failure of a connection that no longer exists is a leftover.
   try {
@@ -167,9 +180,9 @@ export async function deleteProviderConnections(ids: string[]): Promise<number> 
   if (ids.length === 0) return 0;
 
   const db = getDbInstance() as unknown as DbLike;
-  const existingConnections = _selectExistingConnections(db, ids);
 
-  const deletedCount = db.transaction(() => {
+  const { existingConnections, deletedCount } = db.transaction(() => {
+    const existing = _selectExistingConnections(db, ids);
     const placeholders = ids.map(() => "?").join(",");
 
     db.prepare(`DELETE FROM quota_snapshots WHERE connection_id IN (${placeholders})`).run(...ids);
@@ -180,7 +193,16 @@ export async function deleteProviderConnections(ids: string[]): Promise<number> 
       .prepare(`DELETE FROM provider_connections WHERE id IN (${placeholders})`)
       .run(...ids);
 
-    return result.changes ?? 0;
+    const changes = result.changes ?? 0;
+    if (
+      changes > 0 &&
+      isZeroConfigOptOutActive() &&
+      existing.some((entry) => isZeroConfigProviderId(entry.provider))
+    ) {
+      recordZeroConfigOptOut(db);
+    }
+
+    return { existingConnections: existing, deletedCount: changes };
   })();
 
   await Promise.all([
@@ -213,24 +235,35 @@ export async function deleteProviderConnections(ids: string[]): Promise<number> 
 
 export async function deleteProviderConnectionsByProvider(providerId: string) {
   const db = getDbInstance() as unknown as DbLike;
-  const connectionIds = db
-    .prepare("SELECT id FROM provider_connections WHERE provider = ?")
-    .all(providerId)
-    .map((row) => {
-      const record = toRecord(row);
-      return typeof record.id === "string" ? record.id : null;
-    })
-    .filter((id): id is string => id !== null);
 
-  const result = db.transaction(() => {
-    if (connectionIds.length > 0) {
+  const { connectionIds, result } = db.transaction(() => {
+    const ids = db
+      .prepare("SELECT id FROM provider_connections WHERE provider = ?")
+      .all(providerId)
+      .map((row) => {
+        const record = toRecord(row);
+        return typeof record.id === "string" ? record.id : null;
+      })
+      .filter((id): id is string => id !== null);
+
+    if (ids.length > 0) {
       const deleteSnapshots = db.prepare("DELETE FROM quota_snapshots WHERE connection_id = ?");
-      for (const connectionId of connectionIds) {
+      for (const connectionId of ids) {
         deleteSnapshots.run(connectionId);
       }
-      _deleteAccountProxyAssignments(db, connectionIds);
+      _deleteAccountProxyAssignments(db, ids);
     }
-    return db.prepare("DELETE FROM provider_connections WHERE provider = ?").run(providerId);
+    const delResult = db
+      .prepare("DELETE FROM provider_connections WHERE provider = ?")
+      .run(providerId);
+    if (
+      (delResult.changes ?? 0) > 0 &&
+      isZeroConfigOptOutActive() &&
+      isZeroConfigProviderId(providerId)
+    ) {
+      recordZeroConfigOptOut(db);
+    }
+    return { connectionIds: ids, result: delResult };
   })();
 
   await Promise.all([
@@ -244,6 +277,7 @@ export async function deleteProviderConnectionsByProvider(providerId: string) {
     removeConnectionIndex(connectionId);
     void revokeNativeCodexPins(connectionId).catch(() => {});
   }
+
   backupDbFile("pre-write");
   invalidateDbCache("connections");
   invalidateReasoningRoutingRuleCache();

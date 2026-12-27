@@ -14,7 +14,7 @@ process.env.API_KEY_SECRET ||= "x".repeat(32);
 const db = await import("../../src/lib/db/core.ts");
 const { createProviderConnection, getProviderConnectionById, updateProviderConnection } =
   await import("../../src/lib/db/providers.ts");
-const { POST } = await import("../../src/app/api/v1/chat/completions/route.ts");
+const { POST } = await import("../../src/app/api/v1/chat/completions/handler.ts");
 const { clearAllModelLockouts, isModelLocked } =
   await import("../../open-sse/services/accountFallback.ts");
 

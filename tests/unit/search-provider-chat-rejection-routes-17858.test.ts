@@ -21,7 +21,7 @@ globalThis.fetch = async () => {
 
 const core = await import("../../src/lib/db/core.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
-const messagesRoute = await import("../../src/app/api/v1/messages/route.ts");
+const messagesRoute = await import("../../src/app/api/v1/messages/handler.ts");
 const responsesRoute = await import("../../src/app/api/v1/responses/route.ts");
 
 test.before(async () => {

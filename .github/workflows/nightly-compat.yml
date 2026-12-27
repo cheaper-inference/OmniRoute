@@ -77,6 +77,13 @@ jobs:
         with:
           node-version: "26"
           cache: npm
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Download Go modules
+        run: go mod download
       - uses: ./.github/actions/npm-ci-retry
       # #8090 — this is the ONLY Node 26 build in the whole CI matrix (ci.yml pins
       # CI_NODE_VERSION=24). It failed every nightly with the runner-reclaimed

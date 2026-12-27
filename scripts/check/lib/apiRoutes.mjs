@@ -60,6 +60,40 @@ export function collectApiRouteUrlPaths(root = process.cwd()) {
 }
 
 /**
+ * Walk src/app/api for route.go → OpenAPI-style URL paths.
+ * Kept separate from collectApiRouteUrlPaths() / collectApiRouteFiles() so
+ * TS/TSX route inventory invariants remain 1:1.
+ * @param {string} [root]
+ * @returns {string[]}
+ */
+export function collectGoApiRouteUrlPaths(root = process.cwd()) {
+  const API = apiRoot(root);
+  if (!fs.existsSync(API)) return [];
+  const out = [];
+  function walk(dir) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(full);
+      } else if (entry.isFile() && entry.name === "route.go") {
+        const urlPath = toApiUrlPath(path.dirname(full), API);
+        out.push(urlPath);
+        if (urlPath === "/api/v1/{path}") {
+          out.push(
+            "/api/v1/chat/completions",
+            "/api/v1/messages",
+            "/api/v1/models",
+            "/api/v1/_go_health"
+          );
+        }
+      }
+    }
+  }
+  walk(API);
+  return out;
+}
+
+/**
  * Walk src/app/api → relative repo paths to route.ts (docs-symbols resolver).
  * @param {string} [root]
  * @returns {Set<string>}

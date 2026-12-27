@@ -22,8 +22,8 @@ const { getModelsByProviderId } = await import("../../open-sse/config/providerMo
 const { createVirtualAutoCombo, resolveAutoRoutingState } =
   await import("../../src/sse/handlers/autoRouting.ts");
 const { resolveModelOrError } = await import("../../src/sse/handlers/chatHelpers.ts");
-const chatRoute = await import("../../src/app/api/v1/chat/completions/route.ts");
-const messagesRoute = await import("../../src/app/api/v1/messages/route.ts");
+const chatRoute = await import("../../src/app/api/v1/chat/completions/handler.ts");
+const messagesRoute = await import("../../src/app/api/v1/messages/handler.ts");
 
 const OPUS = "auto/claude-opus";
 const FREE = "auto/coding:free";

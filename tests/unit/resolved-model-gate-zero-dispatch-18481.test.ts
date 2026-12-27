@@ -22,7 +22,7 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 process.env.API_KEY_SECRET = process.env.API_KEY_SECRET || "gate-18481-zero-secret";
 
 const apiKeysDb = await import("../../src/lib/db/apiKeys.ts");
-const completionsRoute = await import("../../src/app/api/v1/chat/completions/route.ts");
+const completionsRoute = await import("../../src/app/api/v1/chat/completions/handler.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
 
 test.after(async () => {

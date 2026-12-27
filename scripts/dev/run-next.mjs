@@ -117,6 +117,7 @@ process.env.OMNIROUTE_BOUND_HOST = hostname;
 const isBun = Boolean(process.versions.bun);
 const useTurbopack = dev && mergedEnv.OMNIROUTE_USE_TURBOPACK !== "0" && !isBun;
 process.env.OMNIROUTE_WS_BRIDGE_SECRET ||= randomUUID();
+process.env.OMNIROUTE_V1_FALLBACK_SECRET ||= randomUUID();
 // Per-process secret used to prove the trusted peer-IP stamp came from this
 // server (read by the authz middleware in the same process). See peer-stamp.mjs.
 ensurePeerStampToken();

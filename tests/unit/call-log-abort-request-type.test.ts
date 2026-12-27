@@ -17,7 +17,7 @@ process.env.STREAM_DISCONNECT_GRACE_PERIOD_MS = "50";
 
 const core = await import("../../src/lib/db/core.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
-const chatRoute = await import("../../src/app/api/v1/chat/completions/route.ts");
+const chatRoute = await import("../../src/app/api/v1/chat/completions/handler.ts");
 const logs = await import("../../src/lib/usage/callLogs.ts");
 const history = await import("../../src/lib/usage/usageHistory.ts");
 const { SELF_HOP_HEADER, ownListenerSelfHopToken } =

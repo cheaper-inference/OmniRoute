@@ -1,0 +1,38 @@
+{
+  "apikey": {
+    "backoffEscalationCount": 3,
+    "circuitBreakerReset": 30000,
+    "circuitBreakerThreshold": 12,
+    "degradationThreshold": 7,
+    "maxBackoffLevel": 5,
+    "maxBackoffMultiplier": 4,
+    "providerCooldownMs": 600000,
+    "providerFailureThreshold": 15,
+    "providerFailureWindowMs": 1800000,
+    "rateLimitCooldown": 0,
+    "transientCooldown": 3000
+  },
+  "local": {
+    "circuitBreakerReset": 15000,
+    "circuitBreakerThreshold": 2,
+    "maxBackoffLevel": 3,
+    "providerCooldownMs": 60000,
+    "providerFailureThreshold": 2,
+    "providerFailureWindowMs": 300000,
+    "rateLimitCooldown": 5000,
+    "transientCooldown": 2000
+  },
+  "oauth": {
+    "backoffEscalationCount": 2,
+    "circuitBreakerReset": 60000,
+    "circuitBreakerThreshold": 8,
+    "degradationThreshold": 5,
+    "maxBackoffLevel": 8,
+    "maxBackoffMultiplier": 8,
+    "providerCooldownMs": 300000,
+    "providerFailureThreshold": 10,
+    "providerFailureWindowMs": 900000,
+    "rateLimitCooldown": 60000,
+    "transientCooldown": 5000
+  }
+}

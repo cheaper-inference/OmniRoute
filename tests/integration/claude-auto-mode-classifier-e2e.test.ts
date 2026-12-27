@@ -27,7 +27,7 @@ import { createChatPipelineHarness } from "./_chatPipelineHarness.ts";
 
 const harness = await createChatPipelineHarness("auto-mode-classifier-e2e");
 const { BaseExecutor, resetStorage, seedConnection, toPlainHeaders } = harness;
-const messagesRoute = await import("../../src/app/api/v1/messages/route.ts");
+const messagesRoute = await import("../../src/app/api/v1/messages/handler.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
 
 const AUTO_MODE_BETA = "dangerous-tool-use-2026-09-03";

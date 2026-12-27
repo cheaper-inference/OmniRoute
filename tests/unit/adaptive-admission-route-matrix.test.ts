@@ -34,8 +34,8 @@ const { getCircuitBreaker, resetAllCircuitBreakers, STATE } =
 const core = await import("../../src/lib/db/core.ts");
 const relayProxies = await import("../../src/lib/db/relayProxies.ts");
 
-const chatCompletionsRoute = await import("../../src/app/api/v1/chat/completions/route.ts");
-const messagesRoute = await import("../../src/app/api/v1/messages/route.ts");
+const chatCompletionsRoute = await import("../../src/app/api/v1/chat/completions/handler.ts");
+const messagesRoute = await import("../../src/app/api/v1/messages/handler.ts");
 const responsesRoute = await import("../../src/app/api/v1/responses/route.ts");
 const responsesCatchAllRoute = await import("../../src/app/api/v1/responses/[...path]/route.ts");
 const completionsRoute = await import("../../src/app/api/v1/completions/route.ts");
@@ -161,7 +161,13 @@ function reloadNormalResourcePressure() {
         availableBytes: null,
         constrainedBytes: null,
       },
-      cgroup: { currentBytes: null, maxBytes: null, highBytes: null, fileBytes: null, events: null },
+      cgroup: {
+        currentBytes: null,
+        maxBytes: null,
+        highBytes: null,
+        fileBytes: null,
+        events: null,
+      },
       psi: null,
     }),
   });

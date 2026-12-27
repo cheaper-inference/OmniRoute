@@ -1,4 +1,4 @@
-import { POST as basePost, OPTIONS } from "@/app/api/v1/chat/completions/route";
+import { POST as basePost, OPTIONS } from "@/app/api/v1/chat/completions/handler";
 import { rewriteVscodeServiceTierRequest } from "@/app/api/v1/vscode/raw/[token]/serviceTierVariants";
 import { withSanitizedPathTokenApiKey } from "@/app/api/v1/vscode/raw/[token]/tokenizedRequest";
 

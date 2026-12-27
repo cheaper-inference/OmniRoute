@@ -10,7 +10,7 @@ import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.t
 process.env.OMNIROUTE_CHAT_LARGE_BODY_BYTES = "4096";
 process.env.IMAGE_GENERATION_LONG_JOBS = "true";
 const harness = await createChatPipelineHarness("required-api-key-transport");
-const { POST: chat } = await import("@/app/api/v1/chat/completions/route");
+const { POST: chat } = await import("@/app/api/v1/chat/completions/handler");
 const { POST: responses } = await import("@/app/api/v1/responses/route");
 const { POST: images } = await import("@/app/api/v1/images/generations/route");
 const { POST: audio } = await import("@/app/api/v1/audio/transcriptions/route");

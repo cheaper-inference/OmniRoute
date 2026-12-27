@@ -13,7 +13,7 @@ settleConnectionFollowUpsAfterEachTest();
 const h = await createComboRoutingHarness("onboarding-connection-address");
 const providersRoute = await import("../../src/app/api/providers/route.ts");
 const testRoute = await import("../../src/app/api/providers/[id]/test/route.ts");
-const chatRoute = await import("../../src/app/api/v1/chat/completions/route.ts");
+const chatRoute = await import("../../src/app/api/v1/chat/completions/handler.ts");
 
 const GATEWAY = "https://gateway.example.com";
 const KEY = "sk-test-0000";

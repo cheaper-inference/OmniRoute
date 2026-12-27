@@ -67,12 +67,12 @@ test("the linux leg builds with the webpack fallback, not Turbopack", () => {
     "the build job must pin the bundler explicitly — leaving it to the default is what " +
       "let the linux leg die on the hosted runner and take the whole desktop channel down"
   );
-  // The value is per-platform: linux gets webpack ('0'), the platforms that already
-  // build fine keep Turbopack. A blanket '0' would slow Windows/macOS for no reason.
+  // All Electron rollback legs use the webpack fallback ('0') so cross-platform
+  // packaging never depends on Turbopack Go route binaries or hits hosted-runner OOM.
   assert.match(
     buildBlock,
-    /matrix\.platform == 'linux'[^\n]*'0'/,
-    "linux specifically must select the webpack fallback ('0')"
+    /OMNIROUTE_USE_TURBOPACK:\s*(?:"0"|'0'|\$\{\{\s*matrix\.platform == 'linux'[^\n]*'0')/,
+    "the Electron fallback build must select the webpack fallback ('0')"
   );
 });
 

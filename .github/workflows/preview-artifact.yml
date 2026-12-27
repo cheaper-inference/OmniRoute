@@ -125,6 +125,15 @@ jobs:
           node-version: ${{ env.PREVIEW_NODE_VERSION }}
           package-manager-cache: false
 
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Download Go modules
+        run: go mod download
+
       - name: Install dependencies (npm ci)
         uses: ./.github/actions/npm-ci-retry
         with:

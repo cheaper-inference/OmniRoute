@@ -18,7 +18,7 @@ const core = await import("../../src/lib/db/core.ts");
 const providers = await import("../../src/lib/db/providers.ts");
 const { invalidateDbCache } = await import("../../src/lib/db/readCache.ts");
 const combosRoute = await import("../../src/app/api/combos/route.ts");
-const chatRoute = await import("../../src/app/api/v1/chat/completions/route.ts");
+const chatRoute = await import("../../src/app/api/v1/chat/completions/handler.ts");
 const { resolveChatCombo } =
   await import("../../src/sse/handlers/chat/reservedAutoComboRouting.ts");
 

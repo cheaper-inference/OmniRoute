@@ -16,7 +16,7 @@ const { hashLeaseOwnerId } = await import("../../src/lib/db/exclusiveConnectionL
 const { getProviderCredentials } = await import("../../src/sse/services/auth.ts");
 const { getModelInfo } = await import("../../src/sse/services/model.ts");
 const { resolveModelOrError } = await import("../../src/sse/handlers/chatHelpers.ts");
-const chatRoute = await import("../../src/app/api/v1/chat/completions/route.ts");
+const chatRoute = await import("../../src/app/api/v1/chat/completions/handler.ts");
 
 const originalFetch = globalThis.fetch;
 

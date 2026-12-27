@@ -8,11 +8,14 @@ import {
   colocateAndVerifyStandaloneWorkers,
   getTransientBuildPaths,
   movePath,
+  prepareWebpackGoRoutesFallback,
   pruneStandaloneArtifacts,
   resolveNextBuildEnv,
+  restoreWebpackGoRoutesFallback,
   shouldBuildStandalone,
   syncStandaloneExtraModules,
   syncStandaloneNativeAssets,
+  WEBPACK_V1_ROUTE_SHIMS,
 } from "../../scripts/build/build-next-isolated.mjs";
 
 async function withTempDir(fn) {
@@ -279,5 +282,83 @@ test("colocateAndVerifyStandaloneWorkers runs colocation inside build-next-isola
       builderSource,
       /colocateAndVerifyStandaloneWorkers\(\s*projectRoot,\s*standaloneDir\s*\)/
     );
+  });
+});
+
+test("prepareWebpackGoRoutesFallback swaps route.go for ephemeral TS shims and restores cleanly", async () => {
+  await withTempDir(async (tempDir) => {
+    const backupDir = path.join(tempDir, ".backup");
+    const goRoutePath = path.join(tempDir, "src", "app", "api", "v1", "[...path]", "route.go");
+    const originalContent = "package route\nfunc GET() {}\n";
+    await fs.mkdir(path.dirname(goRoutePath), { recursive: true });
+    await fs.writeFile(goRoutePath, originalContent, "utf8");
+
+    const state = await prepareWebpackGoRoutesFallback(tempDir, backupDir);
+    assert.equal(fsSync.existsSync(goRoutePath), false, "route.go must be moved out");
+    assert.equal(state.createdShims.length, WEBPACK_V1_ROUTE_SHIMS.length);
+
+    for (const shim of WEBPACK_V1_ROUTE_SHIMS) {
+      const shimPath = path.join(tempDir, shim.relPath);
+      assert.equal(fsSync.existsSync(shimPath), true, `expected shim at ${shim.relPath}`);
+      const content = await fs.readFile(shimPath, "utf8");
+      if (shim.relPath.endsWith(path.join("models", "route.ts"))) {
+        assert.match(content, /export \{ GET, HEAD, OPTIONS \} from "\.\/handler";/);
+      } else if (shim.relPath.endsWith(path.join("[...path]", "route.ts"))) {
+        assert.match(content, /unknown_route/);
+        assert.match(content, /handleCorsOptions/);
+      } else {
+        assert.match(content, /export \{ OPTIONS, POST \} from "\.\/handler";/);
+      }
+    }
+
+    await restoreWebpackGoRoutesFallback(state);
+    assert.equal(await fs.readFile(goRoutePath, "utf8"), originalContent);
+    for (const shim of WEBPACK_V1_ROUTE_SHIMS) {
+      assert.equal(
+        fsSync.existsSync(path.join(tempDir, shim.relPath)),
+        false,
+        `shim ${shim.relPath} must be removed on restore`
+      );
+    }
+  });
+});
+
+test("prepareWebpackGoRoutesFallback rolls back route.go and partial shims on write failure", async () => {
+  await withTempDir(async (tempDir) => {
+    const backupDir = path.join(tempDir, ".backup");
+    const goRoutePath = path.join(tempDir, "src", "app", "api", "v1", "[...path]", "route.go");
+    const originalContent = "package route\nfunc POST() {}\n";
+    await fs.mkdir(path.dirname(goRoutePath), { recursive: true });
+    await fs.writeFile(goRoutePath, originalContent, "utf8");
+
+    let writeCalls = 0;
+    const failingFs = {
+      access: (...args) => fs.access(...args),
+      mkdir: (...args) => fs.mkdir(...args),
+      rename: (...args) => fs.rename(...args),
+      cp: (...args) => fs.cp(...args),
+      rm: (...args) => fs.rm(...args),
+      writeFile: async (...args) => {
+        writeCalls += 1;
+        if (writeCalls === 2) {
+          await fs.writeFile(args[0], "partial", "utf8");
+          throw new Error("simulated disk full");
+        }
+        return fs.writeFile(...args);
+      },
+    };
+
+    await assert.rejects(
+      prepareWebpackGoRoutesFallback(tempDir, backupDir, failingFs),
+      /simulated disk full/
+    );
+    assert.equal(await fs.readFile(goRoutePath, "utf8"), originalContent);
+    for (const shim of WEBPACK_V1_ROUTE_SHIMS) {
+      assert.equal(
+        fsSync.existsSync(path.join(tempDir, shim.relPath)),
+        false,
+        `partial shim ${shim.relPath} must be cleaned up on failure`
+      );
+    }
   });
 });
