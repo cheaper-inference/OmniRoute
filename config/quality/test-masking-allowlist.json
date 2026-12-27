@@ -47,8 +47,30 @@
   "tests/unit/radar-everything-free-copy.test.ts": "Decisão do dono de 2026-11-23: a estrela passa a liberar o dado ao vivo (adendo de design §1.1). O novo namespace descreve o desbloqueio e a cópia anterior fica publicada até a K-T.",
   "tests/unit/production-build-module-integrity.test.ts": "Issue #23000: tinycms-web is retired and open-sse/executors/tinycmsSigner.ts is deleted in the same PR, so the case that read that file for a build-time wasm sidecar URL (2 asserts) has nothing left to check. The other module integrity cases are unchanged.",
   "tests/unit/security-alerts-0812.test.ts": "Issue #23000: tinycms-web is retired and open-sse/executors/tinycms.ts is deleted in the same PR, so the case that read that file for its nonce source (2 asserts) has nothing left to check. The decodeXmlText case is unchanged.",
+  "tests/unit/media-poll-bounds.test.ts": "PR #PRNUM: renderhour is retired at its operator's request; the speech interval-floor case drove the deleted RenderHour speech handler, and no other speech handler takes its poll timing from the request. The abort case now runs on black-forest-labs.",
+  "tests/unit/media-poll-clamp-remaining.test.ts": "PR #PRNUM: renderhour is retired at its operator's request; the cases that drove its deleted video and speech handlers go with them. The other handlers keep theirs.",
+  "tests/unit/media-poll-clamp.test.ts": "PR #PRNUM: renderhour is retired at its operator's request; the assert on its timeout message goes with its image handler. The abort case now runs on black-forest-labs.",
+  "tests/unit/publicCreds.test.ts": "PR #PRNUM: renderhour is retired at its operator's request; its public client id is gone, and the 2 asserts on it go with it.",
+  "tests/unit/refresh-serializer.test.ts": "PR #PRNUM: renderhour is retired at its operator's request; its refresh lane is gone, and the 3 asserts on it go with it.",
   "_deletedWithReplacement": {
     "_comment": "Deleções de arquivo de teste com SUBSTITUTO verificado (o gate exige que o replacement exista no HEAD e seja arquivo de teste). Uso restrito ao caso 'reescrito em outro path sem rename detectável pelo -M do git'. Cada entrada precisa de reason com PR ref e passa por revisão humana no release PR. Prune após o release mergear para main.",
+    "tests/unit/renderhour-media-provider.test.ts": {
+      "sourceRemoved": [
+        "open-sse/config/providers/registry/renderhour/mediaModels.ts",
+        "open-sse/handlers/imageGeneration/providers/renderhour.ts",
+        "open-sse/handlers/mediaGeneration/renderhour.ts",
+        "open-sse/handlers/renderhourSpeech.ts",
+        "open-sse/handlers/videoGeneration/renderhourHandler.ts"
+      ],
+      "reason": "PR #PRNUM: renderhour is retired at its operator's request; its media handlers and model lists are deleted in the same PR, so the dedicated test has nothing left to cover. The retirement is covered by tests/unit/renderhour-retirement.test.ts and tests/unit/migration-retire-renderhour.test.ts."
+    },
+    "tests/unit/renderhour-oauth-provider.test.ts": {
+      "sourceRemoved": [
+        "open-sse/services/tokenRefresh/providers/renderhour.ts",
+        "src/lib/oauth/providers/renderhour.ts"
+      ],
+      "reason": "PR #PRNUM: renderhour is retired at its operator's request; its OAuth module and token refresh are deleted in the same PR, so the dedicated test has nothing left to cover."
+    },
     "tests/unit/megabrain-provider.test.ts": {
       "sourceRemoved": [
         "open-sse/config/providers/registry/megabrain/index.ts",

@@ -95,6 +95,13 @@ export const REMOVED_PROVIDERS: readonly RemovedProvider[] = [
     domains: ["api.getmegabrain.com"],
     removalPr: 24301,
   },
+  {
+    // Image, video and speech provider removed at its operator's request. It had no alias.
+    id: "renderhour",
+    alias: "renderhour",
+    domains: ["renderhour.com"],
+    removalPr: null,
+  },
 ];
 
 // Source trees where a reintroduction would land. Scanned for ids, aliases and domains.
