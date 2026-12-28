@@ -539,17 +539,23 @@ function healthyQuotaCutoffResult(
     : { proceed: true, quotaPercent: quota.percentUsed };
 }
 
+/** Explicit local quota opt-outs leave billing eligibility to the upstream service. */
+function leavesBillingToProvider(scope: QuotaCutoffScope | undefined): boolean {
+  if (!scope) return false;
+  const { provider, providerSpecificData } = scope;
+  return (
+    isClaudeExtraUsageAllowed(provider, providerSpecificData) ||
+    isMistralPayAsYouGoAllowed(provider, providerSpecificData) ||
+    isCodexQuotaFilteringDisabled(provider, providerSpecificData)
+  );
+}
+
 function measuredQuotaCutoffResult(
   quota: QuotaInfo,
   thresholds: PreflightQuotaThresholds | undefined,
   scope: QuotaCutoffScope | undefined
 ): PreflightQuotaResult {
-  // Explicit local quota opt-outs leave billing eligibility to the upstream service.
-  if (
-    isClaudeExtraUsageAllowed(scope?.provider, scope?.providerSpecificData) ||
-    isMistralPayAsYouGoAllowed(scope?.provider, scope?.providerSpecificData) ||
-    isCodexQuotaFilteringDisabled(scope?.provider, scope?.providerSpecificData)
-  ) {
+  if (leavesBillingToProvider(scope)) {
     return { proceed: true, quotaPercent: quota.percentUsed };
   }
   // #14359 — a recent success discounts default exhaustion hints. Explicit
