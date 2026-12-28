@@ -46,6 +46,26 @@ const quotaStream = () =>
       response: { id: "resp_1", object: "response", output: [], status: "failed", error: QUOTA },
     },
   ]);
+/** The answer has begun, so the refusal can only be told inside the stream. */
+const lateQuotaStream = () =>
+  sse([
+    {
+      type: "response.output_item.added",
+      output_index: 0,
+      item: { id: "msg_1", type: "message", role: "assistant", content: [] },
+    },
+    {
+      type: "response.output_text.delta",
+      item_id: "msg_1",
+      output_index: 0,
+      content_index: 0,
+      delta: "partial",
+    },
+    {
+      type: "response.failed",
+      response: { id: "resp_1", object: "response", output: [], status: "failed", error: QUOTA },
+    },
+  ]);
 const served = () => {
   const item = {
     id: "msg_1",
@@ -236,3 +256,63 @@ test("#23854 a single account with a spent plan serves again as soon as its paus
   assert.equal(cleared.status, 200, cleared.text);
   assert.deepEqual(calls, ["spent"]);
 });
+
+// What the client reads when the plan of the only account is spent, by how it was refused.
+for (const [label, model, pinned, refusal, expected] of [
+  [
+    "after the answer has begun",
+    `chatgpt/${MODEL}`,
+    false,
+    lateQuotaStream,
+    { status: 200, code: QUOTA.code, retryAfterSec: null },
+  ],
+  // The account is paused and no other one can serve: no code, only when to come back.
+  [
+    "as an HTTP 429",
+    `chatgpt/${MODEL}`,
+    false,
+    () => http429(QUOTA),
+    { status: 429, code: undefined, retryAfterSec: 3600 },
+  ],
+  [
+    "as an HTTP 429 of a pinned account",
+    `chatgpt/${MODEL}`,
+    true,
+    () => http429(QUOTA),
+    { status: 429, code: QUOTA.code, retryAfterSec: null },
+  ],
+  // The combo writes its own final error.
+  [
+    "at the start of the stream of a combo",
+    "plan-rr",
+    false,
+    quotaStream,
+    { status: 429, code: "rate_limit_exceeded", retryAfterSec: null },
+  ],
+] as const) {
+  test(`#23854 the error a client gets, refused ${label}`, async () => {
+    const [spentId] = await seed(["spent"]);
+    simulate({ spent: refusal });
+
+    const response: Response = await harness.handleChat(
+      harness.buildRequest({
+        headers: pinned ? { "x-omniroute-connection": spentId } : {},
+        body: { model, stream: true, messages: [{ role: "user", content: label }] },
+      })
+    );
+    const text = await response.text();
+    const line = text.split("\n").find((part) => part.includes('"error":')) ?? "";
+    const { error } = JSON.parse(line.replace(/^data: /, ""));
+    const retryAfter = response.headers.get("retry-after");
+
+    assert.match(error.message, /Subscription Sharing usage limit/);
+    assert.deepEqual(
+      {
+        status: response.status,
+        code: error.code,
+        retryAfterSec: retryAfter === null ? null : Math.ceil(Number(retryAfter) / 60) * 60,
+      },
+      expected
+    );
+  });
+}
