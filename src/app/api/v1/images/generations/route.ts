@@ -182,7 +182,7 @@ async function postHandler(request, _context) {
   }
 
   // Enforce API key policies (model restrictions + budget limits)
-  const policy = await enforceApiKeyPolicy(request, body.model, { comboRouting: "exact-bare" });
+  const policy = await enforceApiKeyPolicy(request, body.model, { comboRouting: "exact" });
   if (policy.rejection) return policy.rejection;
   // GHSA-3w2r: credential selection (direct, account fallback and per combo
   // target) stays inside the key's connection scope, the same scope chat applies.
@@ -202,7 +202,7 @@ async function postHandler(request, _context) {
 
   // #9239: Detect combo name and divert to full image combo execution.
   // Checks before resolveImageRouteModel so we skip single-target flattening.
-  if (body.model && typeof body.model === "string" && !body.model.includes("/")) {
+  if (body.model && typeof body.model === "string") {
     const combo = await getComboByName(body.model as string);
     if (combo) {
       const { executeImageCombo } = await import("@omniroute/open-sse/services/imageCombo");

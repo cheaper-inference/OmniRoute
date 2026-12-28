@@ -1138,6 +1138,8 @@ Model:    auto            (routes among eligible connections — or choose provi
 > [!IMPORTANT]
 > **Choosing a provider.** Pick one whose current terms and quota fit your use case. Free tiers may require signup, approval, or a payment method. Review the [Free Tiers Guide](docs/getting-started/FREE-TIERS-GUIDE.md); keyless availability is not guaranteed, and providers marked `tos: avoid` are excluded from `auto` by default.
 
+<!-- -->
+
 > [!TIP]
 > **Install warnings.** `npm warn ERESOLVE` and peer-dependency warnings [are harmless](docs/guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated).
 >
@@ -1807,7 +1809,7 @@ Notes about the image assets kept in `docs/`. Subject: **Working records**.
 
 > OmniRoute is shaped by a passionate open-source community. These individuals have made exceptional contributions that directly impact the quality, stability, and reach of the project. **Thank you.**
 
-### External contributors by merged pull requests
+## External contributors by merged pull requests
 
 <table>
   <tr><th align="center">Rank</th><th align="left">Contributor</th><th align="center">Merged PRs</th><th align="right">~Changed lines</th></tr>

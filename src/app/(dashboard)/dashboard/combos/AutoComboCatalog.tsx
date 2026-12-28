@@ -64,6 +64,15 @@ function templateItem(template: AutoComboTemplate): CatalogItem {
 
 const FALLBACK_ITEMS: CatalogItem[] = AUTO_COMBO_TEMPLATES.map(templateItem);
 
+type CatalogItemProps = {
+  item: CatalogItem;
+  testing: boolean;
+  duplicatingName: string | null;
+  onTestCombo?: (combo: { name: string }) => void;
+  onDuplicate: (item: CatalogItem) => void;
+  t: ReturnType<typeof useTranslations>;
+};
+
 function CatalogItemActions({
   item,
   testing,
@@ -71,14 +80,7 @@ function CatalogItemActions({
   onTestCombo,
   onDuplicate,
   t,
-}: {
-  item: CatalogItem;
-  testing: boolean;
-  duplicatingName: string | null;
-  onTestCombo?: (combo: { name: string }) => void;
-  onDuplicate: (item: CatalogItem) => void;
-  t: ReturnType<typeof useTranslations>;
-}) {
+}: CatalogItemProps) {
   return (
     <div className="absolute bottom-1.5 right-1.5 flex items-center gap-0.5">
       <Link
@@ -128,31 +130,11 @@ function CatalogItemActions({
   );
 }
 
-function CatalogItemCard({
-  item,
-  testing,
-  duplicatingName,
-  onTestCombo,
-  onDuplicate,
-  t,
-}: {
-  item: CatalogItem;
-  testing: boolean;
-  duplicatingName: string | null;
-  onTestCombo?: (combo: { name: string }) => void;
-  onDuplicate: (item: CatalogItem) => void;
-  t: ReturnType<typeof useTranslations>;
-}) {
+function CatalogItemCard(props: CatalogItemProps) {
+  const { item, t } = props;
   return (
     <div className="relative rounded-lg border border-border bg-bg-subtle p-3 pb-7 text-xs">
-      <CatalogItemActions
-        item={item}
-        testing={testing}
-        duplicatingName={duplicatingName}
-        onTestCombo={onTestCombo}
-        onDuplicate={onDuplicate}
-        t={t}
-      />
+      <CatalogItemActions {...props} />
       <div className="flex items-center justify-between gap-2">
         <code className="font-mono text-sm text-text-main">{item.id}</code>
         <Badge size="sm" className="uppercase">

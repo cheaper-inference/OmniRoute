@@ -309,10 +309,12 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // the REGISTRY walk (603 → 601) and join RUNTIME_RETIRED_PROVIDER_IDS as tombstones
   // (601 → 603), so the count stays and a stale pin still fails closed.
   // LunaRoute (#19800) reserves its ID and the distinct alias "lr" (603 → 605).
+  // Telnyx reserves its ID, which is also its alias (605 → 606).
+  // fastrun registers id == alias "fastrun" (+1: 606 → 607).
   // megabrain is retired at its operator's request: its id "megabrain" and alias "mb"
-  // leave the REGISTRY walk (605 → 603) and join RUNTIME_RETIRED_PROVIDER_IDS as
-  // tombstones (603 → 605), so the count stays and a stale pin still fails closed.
-  assert.equal(RESERVED_PREFIX_COUNT, 605);
+  // leave the REGISTRY walk (607 → 605) and join RUNTIME_RETIRED_PROVIDER_IDS as
+  // tombstones (605 → 607), so the count stays and a stale pin still fails closed.
+  assert.equal(RESERVED_PREFIX_COUNT, 607);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tinycms-web"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tcw"), true);
   assert.equal(isReservedProviderPrefix(" TCW "), true);
@@ -327,6 +329,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("evren"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("fal-openrouter"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("bf16"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("fastrun"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("obscurify"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("pareto"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("infomaniak"), true);
@@ -372,6 +375,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("atlascloud"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ac"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("dagon"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("telnyx"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ttoken"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("dothoosh"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("dh"), true);

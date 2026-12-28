@@ -2597,7 +2597,7 @@
   },
   "tests/unit/cli-usage.test.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 17
+      "count": 10
     }
   },
   "tests/unit/cli-webhooks-commands.test.ts": {

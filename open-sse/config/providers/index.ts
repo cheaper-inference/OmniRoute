@@ -250,6 +250,7 @@ import { liquidProvider } from "./registry/liquid/index.ts";
 import { arceeAiProvider } from "./registry/arcee-ai/index.ts";
 import { deepinfraProvider } from "./registry/deepinfra/index.ts";
 import { flexaiProvider } from "./registry/flexai/index.ts";
+import { fastrunProvider } from "./registry/fastrun/index.ts";
 import { agyProvider } from "./registry/agy/index.ts";
 import { agnesProvider } from "./registry/agnes/index.ts";
 import { aihordeProvider } from "./registry/aihorde/index.ts";
@@ -413,6 +414,7 @@ import { tokenharborProvider } from "./registry/tokenharbor/index.ts";
 import { jembatanaiProvider } from "./registry/jembatanai/index.ts";
 import { aigrowProvider } from "./registry/aigrow/index.ts";
 import { dagonProvider } from "./registry/dagon/index.ts";
+import { telnyxProvider } from "./registry/telnyx/index.ts";
 import { twinmindProvider } from "./registry/twinmind/index.ts";
 import { syntxProvider } from "./registry/syntx/index.ts";
 import { daoxeProvider } from "./registry/daoxe/index.ts";
@@ -584,6 +586,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   "arcee-ai": arceeAiProvider,
   deepinfra: deepinfraProvider,
   flexai: flexaiProvider,
+  fastrun: fastrunProvider,
   agy: agyProvider,
   agnes: agnesProvider,
   "agnes-cn": agnes_cnProvider,
@@ -853,6 +856,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   jembatanai: jembatanaiProvider,
   aigrow: aigrowProvider,
   dagon: dagonProvider,
+  telnyx: telnyxProvider,
   twinmind: twinmindProvider,
   syntx: syntxProvider,
   daoxe: daoxeProvider,

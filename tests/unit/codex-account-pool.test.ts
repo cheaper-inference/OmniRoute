@@ -277,3 +277,28 @@ test("projects an exhausted window as available after its reset passes", () => {
   assert.equal(projected.children[0].quota.exhaustedWindow, null);
   assert.equal(projected.children[0].quota.windows["5h"]?.resetAt, "2025-12-31T23:59:59.000Z");
 });
+
+test("quota projection prefers a valid cache on ties and falls back per window", () => {
+  const observedAt = "2026-01-01T00:00:00.000Z";
+  const now = Date.parse(observedAt);
+  const project = (fetchedAt: string) =>
+    codexAccount.projectCodexAccountPool(
+      {
+        id: "quota-projection",
+        provider: "codex",
+        providerSpecificData: {
+          codexQuotaStateByScope: {
+            codex: { usage5h: 10, limit5h: 100, usage7d: 30, limit7d: 100, observedAt },
+          },
+        },
+      },
+      now,
+      { fetchedAt, quotas: { session: { used: 1, total: 4 }, weekly: { used: 2, total: 0 } } }
+    ).children[0].quota.windows;
+
+  const tied = project(observedAt);
+  assert.equal(tied["5h"]?.usedPercentage, 25);
+  assert.equal(tied["7d"]?.usedPercentage, 30);
+  assert.equal(project(new Date(now - 1).toISOString())["5h"]?.usedPercentage, 10);
+  assert.equal(project("invalid")["5h"]?.usedPercentage, 10);
+});
