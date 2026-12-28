@@ -25,9 +25,11 @@ test("patchJsonManifestFile updates nested basePath fields", () => {
   const filePath = path.join(dir, "routes-manifest.json");
   fs.writeFileSync(filePath, JSON.stringify({ basePath: "", nested: { basePath: "" } }, null, 2));
   assert.equal(patchJsonManifestFile(filePath, "/omniroute"), true);
-  const parsed = JSON.parse(fs.readFileSync(filePath, "utf8"));
-  assert.equal(parsed.basePath, "/omniroute");
-  assert.equal(parsed.nested.basePath, "/omniroute");
+  const parsed: unknown = JSON.parse(fs.readFileSync(filePath, "utf8"));
+  assert.partialDeepStrictEqual(parsed, {
+    basePath: "/omniroute",
+    nested: { basePath: "/omniroute" },
+  });
 });
 
 test("patchStandaloneBasePath rewrites a root-path standalone tree", () => {
@@ -45,10 +47,10 @@ test("patchStandaloneBasePath rewrites a root-path standalone tree", () => {
   });
 
   assert.equal(result.changed, true);
-  assert.equal(
-    JSON.parse(fs.readFileSync(path.join(distRoot, "routes-manifest.json"), "utf8")).basePath,
-    "/omniroute"
+  const manifest: unknown = JSON.parse(
+    fs.readFileSync(path.join(distRoot, "routes-manifest.json"), "utf8")
   );
+  assert.partialDeepStrictEqual(manifest, { basePath: "/omniroute" });
   assert.match(fs.readFileSync(path.join(distRoot, "server", "chunk.js"), "utf8"), /\/omniroute/);
 });
 
