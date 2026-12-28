@@ -153,6 +153,8 @@ curl http://localhost:20128/v1/chat/completions \
 - **Which requests honor it.** Single-model requests (`provider/model`) on
   `/v1/chat/completions`, `/v1/messages` and `/v1/responses`. Combos ignore the header: pin
   an account per combo step through the step's own connection instead.
+  `/v1/audio/transcriptions` also honors it for single-model requests, except that a pinned
+  connection in cooldown does not release the pin.
 - **The pin is strict, not a preference.** The pinned connection is used exclusively. A
   failure inside the request records the account's cooldown but does **not** rotate to a
   sibling account of the same provider.

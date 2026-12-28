@@ -77,6 +77,7 @@ import {
   MAX_CODEX_IMAGE_EDIT_REFERENCES,
   MAX_CODEX_GPT_IMAGE_EDIT_REFERENCES,
 } from "@/lib/images/imageRouteModel";
+import { retiredProviderResponse } from "@/app/api/v1/_shared/retiredProvider";
 import { isMicrosoftDesignerWebProviderRetiredError } from "@/shared/constants/designerWebRetirement";
 import { resolveProxyForConnection } from "@/lib/db/settings";
 import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
@@ -103,10 +104,6 @@ import {
   readBuiltinOpenAIEditMask,
   runDirectBuiltinOpenAIEdit,
 } from "./openAIEdit.ts";
-import {
-  CHATGPT_WEB_RETIRED_ERROR_CODE,
-  isCommonChatGptWebRetirementError,
-} from "@/shared/constants/chatgptWebRetirement";
 /**
  * /v1/images/edits — OpenAI-compatible image-edit endpoint.
  *
@@ -1051,12 +1048,8 @@ async function postHandler(request: Request, _context?: unknown) {
   try {
     resolvedModel = await resolveImageRouteModel(fullModel);
   } catch (error) {
-    if (isCommonChatGptWebRetirementError(error)) {
-      return errorResponse(error.status, error.message, {
-        type: "provider_error",
-        code: CHATGPT_WEB_RETIRED_ERROR_CODE,
-      });
-    }
+    const retired = retiredProviderResponse(error);
+    if (retired) return retired;
     if (isMicrosoftDesignerWebProviderRetiredError(error)) {
       return errorResponse(HTTP_STATUS.GONE, error.message);
     }
