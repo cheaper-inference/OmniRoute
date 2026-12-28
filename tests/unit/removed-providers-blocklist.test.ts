@@ -87,6 +87,14 @@ export const REMOVED_PROVIDERS: readonly RemovedProvider[] = [
     domains: ["gov.freegpt.win", "site.tinycms.xyz"],
     removalPr: 23716,
   },
+  {
+    // Device-code/API-key provider removed at its operator's request: the operator closed
+    // the model API the provider called.
+    id: "megabrain",
+    alias: "mb",
+    domains: ["api.getmegabrain.com"],
+    removalPr: 24301,
+  },
 ];
 
 // Source trees where a reintroduction would land. Scanned for ids, aliases and domains.

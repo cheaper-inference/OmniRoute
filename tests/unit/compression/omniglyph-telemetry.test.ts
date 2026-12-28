@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert";
 import { omniglyphEngine } from "../../../open-sse/services/compression/engines/omniglyphAdapter.ts";
+import { buildOmniGlyphAccounting } from "../../../open-sse/services/compression/omniglyphTelemetry.ts";
 
 // O OmniGlyph 1.4.0 expõe `normalizeAccounting()`, que classifica o GRAU DE
 // EVIDÊNCIA da economia (provider-reported / estimated / bytes-only /
@@ -118,4 +119,24 @@ test("skip não inventa contabilidade", async () => {
   } as never);
   assert.equal(r.compressed, false);
   assert.equal(r.stats?.omniglyph, undefined);
+});
+
+test("character telemetry preserves zero counts and omits invalid measurements", () => {
+  const accounting = buildOmniGlyphAccounting({
+    provider: "openai",
+    originalBytes: 100,
+    transformedBytes: 50,
+    info: {
+      compressed: true,
+      origChars: 90,
+      compressedChars: 0,
+      imageCount: 0,
+      imageBytes: 0,
+      staticChars: Number.NaN,
+      dynamicChars: -1,
+      dynamicBlockCount: 0,
+      outgoingTextChars: 0,
+    },
+  });
+  assert.deepStrictEqual(accounting.chars, { original: 90, imaged: 0, outgoingText: 0 });
 });

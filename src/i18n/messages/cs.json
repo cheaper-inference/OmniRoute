@@ -3887,7 +3887,7 @@
         "notes": {
           "0": "Oh My Pi čte vlastní poskytovatele kompatibilní s OpenAI z ~/.omp/agent/models.yml. OmniRoute se přidá jako poskytovatel s automatickým zjišťováním — modely se automaticky zobrazí v nabídce /model omp.",
           "1": "Konfigurační cesty: ~/.omp/agent/models.yml (poskytovatelé) a ~/.omp/agent/config.yml (modelové role).",
-          "2": "Omp's /model picker zrcadlí OmniRoute's /v1/modely one-to-one (včetně komba a katalogů image/free-tier ). Zúžte jej pomocí `omp models find PATTERN` nebo připněte role pomocí `omniroute setup-omp --role ROLE=MODEL_ID`."
+          "2": "Omp's /model picker zrcadlí OmniRoute's /v1/models one-to-one (včetně komba a katalogů image/free-tier ). Zúžte jej pomocí `omp models find PATTERN` nebo připněte role pomocí `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
       },
       "kiro": {
@@ -7830,7 +7830,7 @@
       "ant-ling": "Zaregistrujte se a vytvořte API klíč v konzoli Ant Ling API (https://chat.ant-ling.com/open), poté jej sem vložte. OmniRoute směruje chatový provoz na https://api.ant-ling.com/v1/chat/completions; poskytovatel je kompatibilní s OpenAI a také nabízí rozhraní kompatibilní s Anthropic.",
       "api-airforce": "Získejte svůj API klíč z https://panel.api.airforce — koncový bod kompatibilní s OpenAI na https://api.airforce/v1",
       "arcee-ai": "Získejte API klíč na arcee.ai",
-      "ashna": "Vytvořte klíč API na https://app.ashna.ai (Account → API) a vložte jej sem. OmniRoute směruje provoz chatu na https://api.ashna.ai/v1/api/chat/completions; hostitel také mluví antropickými zprávami a odpověďmi OpenAI a katalog živých /modelů (~ 88 ids) je objeven z upstreamu.",
+      "ashna": "Vytvořte klíč API na https://app.ashna.ai (Account → API) a vložte jej sem. OmniRoute směruje provoz chatu na https://api.ashna.ai/v1/api/chat/completions; hostitel také mluví antropickými zprávami a odpověďmi OpenAI a živý katalog /models (~ 88 ids) je objeven z upstreamu.",
       "gapgpt": "Kupte si klíč API na https://gapgpt.app (perská výloha; klíče během několika minut) a vložte jej sem. OmniRoute směruje provoz chatu do https://api.gapgpt.app/v1/chat/completions; živý katalog ~ 129-id je objeven z upstreamu. Relay — hostované v Íránu použitelné z Íránu, kde je blokován přímý přístup OpenAI/Anthropic.",
       "hooshyar": "Brána kompatibilní s OpenAI hostovaná v Íránu. Klíče vydává operátor služby (v době psaní tohoto článku není zdokumentována žádná veřejná samoobslužná registrace) a platnost vydaných tokenů vyprší, takže je obnovte, když volání vrátí 402. OmniRoute přesměruje provoz chatu na https://wqai.morvism.ir/v1/chat/completions; že z upstreamu je objeven živý katalog 10-id.",
       "azure-ai": "Foundry používá rozhraní OpenAI v1 s názvy nasazení jako modely. OmniRoute normalizuje kořenové URL prostředků na koncové body v1 chat a /models.",

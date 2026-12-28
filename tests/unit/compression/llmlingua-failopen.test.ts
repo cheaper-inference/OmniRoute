@@ -96,6 +96,30 @@ describe("llmlingua engine", () => {
     );
   });
 
+  it("compresses multipart prose in order without changing images or system content", async () => {
+    setLlmlinguaBackend(compressingBackend);
+    const image = { type: "image_url", image_url: { url: "fixture" } };
+    const prose = "This is a long piece of prose that can be shortened by the backend. ".repeat(20);
+    const parts = [{ type: "text", text: prose }, image, { type: "text", text: prose }];
+    const body = {
+      model: "gpt-4o",
+      messages: [
+        { role: "system", content: parts },
+        { role: "user", content: parts },
+      ],
+    };
+    const result = await llmlinguaEngine.applyAsync!(body, { stepConfig: { minTokens: 0 } });
+    const messages = result.body.messages as Array<{ content: unknown[] }>;
+    assert.equal(result.compressed, true);
+    assert.deepEqual(messages[0].content, parts);
+    assert.deepEqual(messages[1].content, [
+      { type: "text", text: "COMPRESSED " },
+      image,
+      { type: "text", text: "COMPRESSED " },
+    ]);
+    assert.equal(parts[0].text, prose);
+  });
+
   // ── 2. fail-open on backend error ───────────────────────────────────────────
   it("applyAsync FAIL-OPENS when backend throws — returns original body, compressed:false, no throw", async () => {
     setLlmlinguaBackend(throwingBackend);

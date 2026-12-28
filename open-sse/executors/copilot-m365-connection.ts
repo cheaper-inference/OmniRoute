@@ -527,18 +527,14 @@ export function flattenMessages(body: JsonRecord | undefined): string {
   for (const m of messages) {
     const role = typeof m.role === "string" ? m.role.toLowerCase().trim() : "user";
     const text = messageText(m.content).trim();
-    if (Array.isArray(m.tool_calls) && m.tool_calls.length > 0) {
-      if (text) parts.push(`[${role}]\n${text}`);
-      parts.push(`[${role} tool_calls]\n${JSON.stringify(m.tool_calls)}`);
-      continue;
-    }
-    if (role === "tool") {
+    const hasCalls = Array.isArray(m.tool_calls) && m.tool_calls.length > 0;
+    if (role === "tool" && !hasCalls) {
       const id = typeof m.tool_call_id === "string" ? m.tool_call_id : "";
       parts.push(`[tool result id=${id}]\n${compactToolResult(text)}`);
       continue;
     }
-    if (!text) continue;
-    parts.push(`[${role}]\n${text}`);
+    if (text) parts.push(`[${role}]\n${text}`);
+    if (hasCalls) parts.push(`[${role} tool_calls]\n${JSON.stringify(m.tool_calls)}`);
   }
   return parts.join("\n\n").trim();
 }

@@ -134,6 +134,29 @@ test("skills by-id DELETE removes existing skills, returns 404 for missing ones,
   }
 });
 
+test("skills by-id PUT is seen by the next list request, and is 404 for an unknown skill", async () => {
+  const created = await registerSkill();
+  await skillRegistry.loadFromDatabase();
+
+  const disable = (id: string) =>
+    skillByIdRoute.PUT(
+      new Request("http://localhost/api/skills/id", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ enabled: false }),
+      }),
+      { params: Promise.resolve({ id }) }
+    );
+
+  assert.equal((await disable(created.id)).status, 200);
+  const list = await skillsRoute.GET(new Request("http://localhost/api/skills"));
+  const { skills } = (await list.json()) as { skills: { enabled: boolean; mode: string }[] };
+  assert.equal(skills[0].enabled, false);
+  assert.equal(skills[0].mode, "off");
+
+  assert.equal((await disable("missing")).status, 404);
+});
+
 test("skills by-id PUT updates enabled state, validates input, and surfaces parse failures", async () => {
   const created = await registerSkill({ enabled: false });
 

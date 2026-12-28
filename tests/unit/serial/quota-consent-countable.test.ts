@@ -121,6 +121,12 @@ async function countAllReads<T>(fn: () => Promise<T>) {
 mockUsage({});
 
 await test("quota-consent-countable", async (t) => {
+  // Quota windows start on the hour (every 5 hours, and midnight UTC). A case that ran across a
+  // start read two different windows and failed, so the clock stands still at half past the hour.
+  const HOUR_MS = 3_600_000;
+  const halfPast = (Math.floor(Date.now() / HOUR_MS) + 0.5) * HOUR_MS;
+  t.mock.timers.enable({ apis: ["Date"], now: halfPast });
+
   await t.test(
     "saturation pool: stored consent is inert and a key past its share is still allowed",
     async () => {
@@ -168,6 +174,8 @@ await test("quota-consent-countable", async (t) => {
       try {
         for (const conn of ["c-satb-lent", "c-satb-plain"]) await burn(conn, "a", 600);
         const lentRun = await countAllReads(() => ask("c-satb-lent", "a"));
+        // The clear-by instant must not depend on the moment of the request inside the window.
+        t.mock.timers.tick(1);
         const plainRun = await countAllReads(() => ask("c-satb-plain", "a"));
         assert.equal(lentRun.result.kind, "block");
         assert.equal(plainRun.result.kind, "block");

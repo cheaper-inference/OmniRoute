@@ -527,6 +527,14 @@ function setValueAtPath(payload: JsonRecord, pathValue: string, value: unknown):
   return true;
 }
 
+function removeArrayElement(items: unknown[], segment: string): boolean {
+  if (!isIndexSegment(segment)) return false;
+  const index = Number(segment);
+  if (index < 0 || index >= items.length) return false;
+  items.splice(index, 1);
+  return true;
+}
+
 function unsetValueAtPath(payload: JsonRecord, pathValue: string) {
   if (hasUnsafePathSegment(pathValue)) return false;
   const segments = getPathSegments(pathValue);
@@ -545,13 +553,7 @@ function unsetValueAtPath(payload: JsonRecord, pathValue: string) {
   }
 
   const lastSegment = segments.at(-1)!;
-  if (Array.isArray(cursor)) {
-    if (!isIndexSegment(lastSegment)) return false;
-    const arrayIndex = Number(lastSegment);
-    if (arrayIndex < 0 || arrayIndex >= cursor.length) return false;
-    cursor.splice(arrayIndex, 1);
-    return true;
-  }
+  if (Array.isArray(cursor)) return removeArrayElement(cursor, lastSegment);
 
   if (!cursor || typeof cursor !== "object") return false;
   if (!Object.hasOwn(cursor, lastSegment)) return false;

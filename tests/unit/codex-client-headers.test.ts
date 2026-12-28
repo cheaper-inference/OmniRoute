@@ -74,6 +74,11 @@ test("CodexExecutor.buildHeaders forwards the caller's Codex client version from
   });
   assert.equal(fromVersionHeader.Version, "9.9.9");
   assert.equal(fromVersionHeader["User-Agent"], "codex-cli/9.9.9 (Windows 10.0.26200; x64)");
+
+  const fromPrerelease = executor.buildHeaders({ accessToken: "codex-token" }, true, {
+    version: "0.180.0-alpha.5.1",
+  });
+  assert.equal(fromPrerelease.Version, "0.180.0-alpha.5.1");
 });
 
 test("CodexExecutor.buildHeaders falls back to the default client version when clientHeaders is absent, empty, or unusable", () => {
