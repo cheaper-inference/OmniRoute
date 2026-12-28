@@ -26,7 +26,8 @@ test.after(() => {
 });
 
 const silentLog = { info() {}, warn() {}, error() {}, debug() {} };
-
+const PRIMARY = "openrouter/deepseek/deepseek-r1";
+const FALLBACK = "openai/gpt-4o-mini";
 const LOCKOUT_SETTINGS = {
   modelLockout: {
     enabled: true,
@@ -38,105 +39,58 @@ const LOCKOUT_SETTINGS = {
   },
 };
 
-const DEFAULT_MODELS = [
-  {
-    model: "openrouter/deepseek/deepseek-r1",
-    connectionId: "conn-primary",
-    weight: 0,
-  },
-  {
-    model: "openai/gpt-4o-mini",
-    connectionId: "conn-fallback",
-    weight: 0,
-  },
-];
+type ModelStep = {
+  model: string;
+  connectionId: string;
+  weight: number;
+  fallbackOnlyOnQuotaExhaustion?: boolean;
+};
 
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "content-type": "application/json" },
-  });
-}
+const step = (model: string, connectionId: string, extra?: Partial<ModelStep>): ModelStep => ({
+  model,
+  connectionId,
+  weight: 0,
+  ...extra,
+});
+const DEFAULT_MODELS = [step(PRIMARY, "conn-primary"), step(FALLBACK, "conn-fallback")];
 
-function truncatedReasoningLengthResponse(maxTokens = 2500): Response {
-  return jsonResponse({
-    choices: [
-      {
-        message: {
-          role: "assistant",
-          content: null,
-          reasoning_content: "Thinking through the JSON schema...",
-        },
-        finish_reason: "length",
-      },
-    ],
-    usage: {
-      prompt_tokens: 180,
-      completion_tokens: maxTokens,
-      completion_tokens_details: { reasoning_tokens: maxTokens },
-    },
-  });
-}
+const jsonRes = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
-function truncatedReasoningRatioResponse(
-  completionTokens = 2500,
-  reasoningTokens = 2400
-): Response {
-  return jsonResponse({
-    choices: [
-      {
-        message: {
-          role: "assistant",
-          content: null,
-          reasoning_content: "Thinking through the JSON schema...",
-        },
-      },
-    ],
-    usage: {
-      prompt_tokens: 180,
-      completion_tokens: completionTokens,
-      reasoning_tokens: reasoningTokens,
-    },
+const truncatedLength = (content: unknown = null, extra: Record<string, unknown> = {}) =>
+  jsonRes({
+    ...extra,
+    choices: [{ message: { content, reasoning_content: "Thinking..." }, finish_reason: "length" }],
+    usage: { completion_tokens: 2500, completion_tokens_details: { reasoning_tokens: 2500 } },
   });
-}
 
-function emptyContentResponse(): Response {
-  return jsonResponse({
-    choices: [{ message: { role: "assistant", content: "" } }],
+const truncatedRatio = () =>
+  jsonRes({
+    choices: [{ message: { content: null, reasoning_content: "Thinking..." } }],
+    usage: { completion_tokens: 2500, reasoning_tokens: 2400 },
   });
-}
 
-function healthyResponse(text: string): Response {
-  return jsonResponse({
-    choices: [
-      {
-        message: { role: "assistant", content: text },
-        finish_reason: "stop",
-      },
-    ],
-    usage: { prompt_tokens: 100, completion_tokens: 42 },
+const emptyContent = () => jsonRes({ choices: [{ message: { content: "" } }] });
+const healthy = (content = "ok") =>
+  jsonRes({
+    choices: [{ message: { content }, finish_reason: "stop" }],
+    usage: { completion_tokens: 42 },
   });
-}
 
 async function runCombo(opts: {
   name: string;
-  models?: Array<{
-    model: string;
-    connectionId: string;
-    weight: number;
-    fallbackOnlyOnQuotaExhaustion?: boolean;
-  }>;
+  models?: ModelStep[];
   body?: Record<string, unknown>;
   config?: Record<string, unknown>;
   settings?: Record<string, unknown> | null;
   respond: (model: string) => Response;
-}): Promise<{ response: Response; calls: string[] }> {
+}) {
   const calls: string[] = [];
   const response = await handleComboChat({
     body: opts.body ?? {
       stream: false,
       max_tokens: 2500,
-      messages: [{ role: "user", content: "Return JSON" }],
+      messages: [{ role: "user", content: "hi" }],
     },
     combo: {
       name: opts.name,
@@ -157,295 +111,164 @@ async function runCombo(opts: {
   return { response, calls };
 }
 
-test("classifyQualityFailure marks reasoning truncation as requestScoped while keeping status 502 and kind quality", async () => {
-  const byLength = await validateResponseQuality(
-    truncatedReasoningLengthResponse(2500),
-    false,
-    silentLog
-  );
-  assert.equal(byLength.valid, false);
-  assert.match(byLength.reason ?? "", /reasoning truncated at token limit/i);
-  assert.equal(byLength.requestScoped, true);
-  assert.deepEqual(classifyQualityFailure(byLength), {
-    status: 502,
-    kind: "quality",
-    requestScoped: true,
-  });
-
-  const byRatio = await validateResponseQuality(
-    truncatedReasoningRatioResponse(2500, 2400),
-    false,
-    silentLog
-  );
-  assert.equal(byRatio.valid, false);
-  assert.match(byRatio.reason ?? "", /reasoning consumed/i);
-  assert.equal(byRatio.requestScoped, true);
-  assert.deepEqual(classifyQualityFailure(byRatio), {
-    status: 502,
-    kind: "quality",
-    requestScoped: true,
-  });
-
-  const plainEmpty = await validateResponseQuality(emptyContentResponse(), false, silentLog);
-  assert.equal(plainEmpty.valid, false);
-  assert.equal(plainEmpty.requestScoped, undefined);
-  assert.deepEqual(classifyQualityFailure(plainEmpty), {
-    status: 502,
-    kind: "quality",
-    requestScoped: false,
-  });
-});
-
-test("reasoning truncation at finish_reason=length fails over to next target without locking out the model", async () => {
-  const first = await runCombo({
-    name: "reasoning-truncation-combo",
-    body: {
-      stream: false,
-      max_tokens: 2500,
-      response_format: { type: "json_object" },
-      messages: [{ role: "user", content: "Return JSON" }],
+test("classifyQualityFailure marks reasoning truncation requestScoped across built-in and predicate paths", async () => {
+  const predicate = { minContentLength: 1 };
+  const cases = [
+    { name: "length", res: truncatedLength(), pred: undefined, scoped: true, re: /truncated/i },
+    { name: "ratio", res: truncatedRatio(), pred: undefined, scoped: true, re: /consumed/i },
+    { name: "empty", res: emptyContent(), pred: undefined, scoped: false, re: /empty/i },
+    { name: "predicate+null", res: truncatedLength(), pred: predicate, scoped: true },
+    { name: "predicate+whitespace", res: truncatedLength("   "), pred: predicate, scoped: true },
+    { name: "predicate+emptyArray", res: truncatedLength([]), pred: predicate, scoped: true },
+    {
+      name: "predicate+emptyParts",
+      res: truncatedLength([{ type: "text", text: "  " }]),
+      pred: predicate,
+      scoped: true,
     },
-    respond: (model) =>
-      model.startsWith("openrouter/")
-        ? truncatedReasoningLengthResponse(2500)
-        : healthyResponse('{"ok":true}'),
-  });
-
-  assert.equal(first.response.ok, true);
-  const firstJson = (await first.response.json()) as {
-    choices: Array<{ message: { content: string } }>;
-  };
-  assert.equal(firstJson.choices[0].message.content, '{"ok":true}');
-  assert.deepEqual(first.calls, ["openrouter/deepseek/deepseek-r1", "openai/gpt-4o-mini"]);
-  assert.equal(
-    isModelLocked("openrouter", "conn-primary", "deepseek/deepseek-r1"),
-    false,
-    "reasoning truncation must not lock out the model"
-  );
-  assert.equal(getModelLockoutInfo("openrouter", "conn-primary", "deepseek/deepseek-r1"), null);
-
-  // Second unrelated request with larger max_tokens still routes to the primary without lockout skip.
-  const second = await runCombo({
-    name: "reasoning-truncation-combo",
-    body: {
-      stream: false,
-      max_tokens: 8192,
-      messages: [{ role: "user", content: "Run tool call" }],
+    { name: "predicate+emptyContent", res: emptyContent(), pred: predicate, scoped: false },
+    {
+      name: "predicate+topLevelError",
+      res: truncatedLength(null, { error: { message: "upstream boom" } }),
+      pred: predicate,
+      scoped: false,
     },
-    respond: () => healthyResponse("primary ok"),
-  });
-
-  assert.equal(second.response.ok, true);
-  assert.deepEqual(second.calls, ["openrouter/deepseek/deepseek-r1"]);
+  ];
+  for (const c of cases) {
+    const out = await validateResponseQuality(c.res, false, silentLog, c.pred);
+    assert.equal(out.valid, false, c.name);
+    if (c.re) assert.match(out.reason ?? "", c.re, c.name);
+    assert.deepEqual(
+      classifyQualityFailure(out),
+      { status: 502, kind: "quality", requestScoped: c.scoped },
+      c.name
+    );
+  }
 });
 
-test("reasoning consumed >= 90% without finish_reason fails over without locking out the model", async () => {
-  const { response, calls } = await runCombo({
-    name: "reasoning-ratio-combo",
-    respond: (model) =>
-      model.startsWith("openrouter/")
-        ? truncatedReasoningRatioResponse(2500, 2400)
-        : healthyResponse("fallback ok"),
-  });
-
-  assert.equal(response.ok, true);
-  assert.deepEqual(calls, ["openrouter/deepseek/deepseek-r1", "openai/gpt-4o-mini"]);
-  assert.equal(
-    isModelLocked("openrouter", "conn-primary", "deepseek/deepseek-r1"),
-    false,
-    "reasoning ratio exhaustion must not lock out the model"
-  );
-});
-
-test("reasoning truncation skips duplicate connection of same provider/model while failing over to sibling provider/model", async () => {
-  const { response, calls } = await runCombo({
-    name: "reasoning-multi-conn-combo",
-    models: [
-      {
-        model: "openrouter/deepseek/deepseek-r1",
-        connectionId: "conn-primary-a",
-        weight: 0,
-      },
-      {
-        model: "openrouter/deepseek/deepseek-r1",
-        connectionId: "conn-primary-b",
-        weight: 0,
-      },
-      {
-        model: "openai/gpt-4o-mini",
-        connectionId: "conn-sibling",
-        weight: 0,
-      },
+test("reasoning truncation (length, ratio, and configured predicate) fails over without locking out the model", async () => {
+  for (const [name, primaryRes, config] of [
+    ["length-failover", () => truncatedLength(), {}],
+    ["ratio-failover", () => truncatedRatio(), {}],
+    [
+      "predicate-failover",
+      () => truncatedLength("  "),
+      { responseValidation: { minContentLength: 1 } },
     ],
-    body: { stream: false, max_tokens: 1500, messages: [{ role: "user", content: "Return JSON" }] },
-    respond: (model) =>
-      model.startsWith("openrouter/")
-        ? truncatedReasoningLengthResponse(1500)
-        : healthyResponse("sibling ok"),
-  });
+  ] as const) {
+    clearAllModelLockouts();
+    const first = await runCombo({
+      name,
+      config,
+      respond: (m) => (m === PRIMARY ? primaryRes() : healthy("fallback")),
+    });
+    assert.equal(first.response.ok, true, name);
+    assert.deepEqual(first.calls, [PRIMARY, FALLBACK], name);
+    assert.equal(isModelLocked("openrouter", "conn-primary", "deepseek/deepseek-r1"), false, name);
+    assert.equal(getModelLockoutInfo("openrouter", "conn-primary", "deepseek/deepseek-r1"), null);
+  }
 
-  assert.equal(response.ok, true);
-  assert.deepEqual(calls, ["openrouter/deepseek/deepseek-r1", "openai/gpt-4o-mini"]);
-  assert.equal(isModelLocked("openrouter", "conn-primary-a", "deepseek/deepseek-r1"), false);
-  assert.equal(isModelLocked("openrouter", "conn-primary-b", "deepseek/deepseek-r1"), false);
+  // Subsequent unrelated higher-budget request still routes to primary without lockout skip.
+  const followUp = await runCombo({
+    name: "length-failover",
+    body: { stream: false, max_tokens: 8192, messages: [{ role: "user", content: "tool call" }] },
+    respond: () => healthy("primary"),
+  });
+  assert.equal(followUp.response.ok, true);
+  assert.deepEqual(followUp.calls, [PRIMARY]);
 });
 
-test("reasoning truncation on primary preserves configured maxSetRetries for sibling target", async () => {
-  let siblingAttempts = 0;
+test("reasoning truncation skips duplicate connection of same provider/model while failing over to sibling", async () => {
   const { response, calls } = await runCombo({
-    name: "reasoning-set-retry-combo",
+    name: "multi-conn",
+    models: [step(PRIMARY, "conn-a"), step(PRIMARY, "conn-b"), step(FALLBACK, "conn-sibling")],
+    respond: (m) => (m === PRIMARY ? truncatedLength() : healthy("sibling")),
+  });
+  assert.equal(response.ok, true);
+  assert.deepEqual(calls, [PRIMARY, FALLBACK]);
+  assert.equal(isModelLocked("openrouter", "conn-a", "deepseek/deepseek-r1"), false);
+  assert.equal(isModelLocked("openrouter", "conn-b", "deepseek/deepseek-r1"), false);
+});
+
+test("reasoning truncation preserves sibling maxSetRetries and avoids no-op retries when no eligible target remains", async () => {
+  let siblingCalls = 0;
+  const recovered = await runCombo({
+    name: "set-retry-sibling",
     config: { maxSetRetries: 1, setRetryDelayMs: 0 },
     settings: null,
-    respond: (model) => {
-      if (model.startsWith("openrouter/")) return truncatedReasoningLengthResponse(2500);
-      siblingAttempts += 1;
-      return siblingAttempts === 1
-        ? jsonResponse({ error: { message: "transient upstream 503" } }, 503)
-        : healthyResponse("sibling recovered on set retry");
+    respond: (m) => {
+      if (m === PRIMARY) return truncatedLength();
+      return ++siblingCalls === 1
+        ? jsonRes({ error: { message: "transient 503" } }, 503)
+        : healthy();
     },
   });
+  assert.equal(recovered.response.ok, true);
+  assert.deepEqual(recovered.calls, [PRIMARY, FALLBACK, FALLBACK]);
 
-  assert.equal(response.ok, true);
-  assert.deepEqual(calls, [
-    "openrouter/deepseek/deepseek-r1",
-    "openai/gpt-4o-mini",
-    "openai/gpt-4o-mini",
-  ]);
+  // All targets replay-suppressed: stop after pass 1 and preserve diagnostics.
+  const allTruncated = await runCombo({
+    name: "set-retry-all-truncated",
+    config: { maxSetRetries: 1, setRetryDelayMs: 0 },
+    settings: null,
+    respond: () => truncatedLength(),
+  });
+  assert.equal(allTruncated.response.status, 502);
+  assert.deepEqual(allTruncated.calls, [PRIMARY, FALLBACK]);
+  const truncBody = (await allTruncated.response.json()) as {
+    error?: { message?: string };
+    diagnostics?: { attempted?: number };
+  };
+  assert.equal(truncBody.diagnostics?.attempted, 2);
+  assert.match(truncBody.error?.message ?? "", /reasoning truncated at token limit/i);
+
+  // Primary truncated + sibling durably exhausted (401): no no-op second set clearing comboErrors.
+  const mixedExhausted = await runCombo({
+    name: "set-retry-mixed-durable",
+    config: { maxSetRetries: 1, setRetryDelayMs: 0 },
+    settings: null,
+    respond: (m) =>
+      m === PRIMARY ? truncatedLength() : jsonRes({ error: { message: "invalid api key" } }, 401),
+  });
+  assert.deepEqual(mixedExhausted.calls, [PRIMARY, FALLBACK]);
+  const mixedBody = (await mixedExhausted.response.json()) as {
+    diagnostics?: { attempted?: number };
+  };
+  assert.equal(mixedBody.diagnostics?.attempted, 2);
 });
 
-test("reasoning truncation preserves same-version effort-tier family fallback", async () => {
-  const { response, calls } = await runCombo({
-    name: "effort-tier-family-fallback",
-    models: [
-      {
-        model: "antigravity/gemini-4-carbon-high",
-        connectionId: "conn-agy",
-        weight: 0,
-      },
-    ],
-    respond: (model) =>
-      model.endsWith("-high")
-        ? truncatedReasoningLengthResponse(2500)
-        : healthyResponse("recovered on lower effort tier"),
+test("reasoning truncation preserves effort-tier family fallback and protected priority stop barriers", async () => {
+  const family = await runCombo({
+    name: "effort-tier-fallback",
+    models: [step("antigravity/gemini-4-carbon-high", "conn-agy")],
+    respond: (m) => (m.endsWith("-high") ? truncatedLength() : healthy("medium")),
   });
-
-  assert.equal(response.ok, true);
-  assert.deepEqual(calls, [
+  assert.equal(family.response.ok, true);
+  assert.deepEqual(family.calls, [
     "antigravity/gemini-4-carbon-high",
     "antigravity/gemini-4-carbon-medium",
   ]);
   assert.equal(isModelLocked("antigravity", "conn-agy", "gemini-4-carbon-high"), false);
-});
 
-test("configured responseValidation predicate still marks reasoning truncation requestScoped and skips lockout", async () => {
-  const predicate = { minContentLength: 1 };
-  const truncatedVerdict = await validateResponseQuality(
-    truncatedReasoningLengthResponse(2500),
-    false,
-    silentLog,
-    predicate
-  );
-  assert.equal(truncatedVerdict.valid, false);
-  assert.equal(truncatedVerdict.requestScoped, true);
-  assert.deepEqual(classifyQualityFailure(truncatedVerdict), {
-    status: 502,
-    kind: "quality",
-    requestScoped: true,
-  });
-
-  const emptyVerdict = await validateResponseQuality(
-    emptyContentResponse(),
-    false,
-    silentLog,
-    predicate
-  );
-  assert.equal(emptyVerdict.valid, false);
-  assert.equal(emptyVerdict.requestScoped, undefined);
-  assert.deepEqual(classifyQualityFailure(emptyVerdict), {
-    status: 502,
-    kind: "quality",
-    requestScoped: false,
-  });
-
-  const { response, calls } = await runCombo({
-    name: "reasoning-predicate-combo",
-    config: { responseValidation: predicate },
-    respond: (model) =>
-      model.startsWith("openrouter/")
-        ? truncatedReasoningLengthResponse(2500)
-        : healthyResponse("fallback ok"),
-  });
-  assert.equal(response.ok, true);
-  assert.deepEqual(calls, ["openrouter/deepseek/deepseek-r1", "openai/gpt-4o-mini"]);
-  assert.equal(
-    isModelLocked("openrouter", "conn-primary", "deepseek/deepseek-r1"),
-    false,
-    "configured predicate rejection on reasoning truncation must not lock out the model"
-  );
-});
-
-test("all targets replay-suppressed with maxSetRetries preserves 502 diagnostics without a no-op set retry", async () => {
-  const { response, calls } = await runCombo({
-    name: "all-truncated-set-retry",
-    config: { maxSetRetries: 1, setRetryDelayMs: 0 },
-    settings: null,
-    respond: () => truncatedReasoningLengthResponse(2500),
-  });
-
-  assert.equal(response.status, 502);
-  assert.deepEqual(calls, ["openrouter/deepseek/deepseek-r1", "openai/gpt-4o-mini"]);
-  const body = (await response.json()) as {
-    error?: { message?: string };
-    diagnostics?: { attempted?: number };
-  };
-  assert.equal(body.diagnostics?.attempted, 2);
-  assert.match(body.error?.message ?? "", /reasoning truncated at token limit/i);
-});
-
-test("earlier unprotected reasoning truncation does not bypass a later protected priority step for the same model", async () => {
-  const { response, calls } = await runCombo({
-    name: "protected-step-barrier",
+  const barrier = await runCombo({
+    name: "protected-barrier",
     models: [
-      {
-        model: "openrouter/deepseek/deepseek-r1",
-        connectionId: "conn-unprotected",
-        weight: 0,
-      },
-      {
-        model: "openrouter/deepseek/deepseek-r1",
-        connectionId: "conn-protected",
-        weight: 0,
-        fallbackOnlyOnQuotaExhaustion: true,
-      },
-      {
-        model: "openai/gpt-4o-mini",
-        connectionId: "conn-fallback",
-        weight: 0,
-      },
+      step(PRIMARY, "conn-unprotected"),
+      step(PRIMARY, "conn-protected", { fallbackOnlyOnQuotaExhaustion: true }),
+      step(FALLBACK, "conn-fallback"),
     ],
-    respond: (model) =>
-      model.startsWith("openrouter/")
-        ? truncatedReasoningLengthResponse(2500)
-        : healthyResponse("should not bypass protected stop"),
+    respond: (m) => (m === PRIMARY ? truncatedLength() : healthy("bypassed")),
   });
-
-  assert.equal(response.status, 502);
-  assert.deepEqual(calls, ["openrouter/deepseek/deepseek-r1", "openrouter/deepseek/deepseek-r1"]);
+  assert.equal(barrier.response.status, 502);
+  assert.deepEqual(barrier.calls, [PRIMARY, PRIMARY]);
 });
 
 test("regression control: genuine empty-content 200 quality failure still records model lockout", async () => {
   const { response, calls } = await runCombo({
     name: "empty-content-lockout-control",
-    body: { stream: false, messages: [{ role: "user", content: "Hello" }] },
-    respond: (model) =>
-      model.startsWith("openrouter/") ? emptyContentResponse() : healthyResponse("fallback ok"),
+    respond: (m) => (m === PRIMARY ? emptyContent() : healthy("fallback")),
   });
-
   assert.equal(response.ok, true);
-  assert.deepEqual(calls, ["openrouter/deepseek/deepseek-r1", "openai/gpt-4o-mini"]);
-  assert.equal(
-    isModelLocked("openrouter", "conn-primary", "deepseek/deepseek-r1"),
-    true,
-    "non-request-scoped empty-content quality failure must still record model lockout"
-  );
+  assert.deepEqual(calls, [PRIMARY, FALLBACK]);
+  assert.equal(isModelLocked("openrouter", "conn-primary", "deepseek/deepseek-r1"), true);
 });

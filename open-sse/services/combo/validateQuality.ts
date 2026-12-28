@@ -58,73 +58,65 @@ function isTinyBudgetTruncation(completionTokens: number): boolean {
   return completionTokens > 0 && completionTokens < REASONING_BUFFER_MIN_TRIGGER;
 }
 
+function hasMeaningfulErrorField(json: Record<string, unknown>): boolean {
+  const rawError = json.error;
+  return (
+    (typeof rawError === "string" && rawError.length > 0) ||
+    (!!rawError && typeof rawError === "object" && Object.keys(rawError).length > 0)
+  );
+}
+
+function hasVisibleContentPart(part: unknown): boolean {
+  if (!isRecord(part)) return false;
+  if (typeof part.text === "string" && part.text.trim().length > 0) return true;
+  return part.type === "image_url" || part.type === "input_audio" || part.type === "file";
+}
+
+function hasVisibleContent(content: unknown): boolean {
+  if (Array.isArray(content)) return content.some(hasVisibleContentPart);
+  if (content === null || content === undefined || content === "") return false;
+  return typeof content !== "string" || content.trim().length > 0;
+}
+
 function isReasoningOnlyMessage(message: Record<string, unknown>): boolean {
-  const content = message.content;
-  if (content !== null && content !== undefined && content !== "") return false;
+  if (hasVisibleContent(message.content)) return false;
   const reasoningContent = message.reasoning_content ?? message.reasoning;
   if (typeof reasoningContent !== "string" || reasoningContent.trim().length === 0) return false;
   const toolCalls = message.tool_calls;
   return !((Array.isArray(toolCalls) && toolCalls.length > 0) || isRecord(message.function_call));
 }
 
-/**
- * Return the first choice when an OpenAI-shape completion has empty visible
- * `content`, non-empty `reasoning_content`/`reasoning`, and no `tool_calls`.
- */
 function extractReasoningOnlyChoice(json: Record<string, unknown>): Record<string, unknown> | null {
+  if (hasMeaningfulErrorField(json)) return null;
   const choices = json.choices;
   if (!Array.isArray(choices) || !isRecord(choices[0])) return null;
-  const firstChoice = choices[0];
-  const message = firstChoice.message || firstChoice.delta;
-  if (!isRecord(message) || !isReasoningOnlyMessage(message)) return null;
-  return firstChoice;
+  const message = choices[0].message || choices[0].delta;
+  return isRecord(message) && isReasoningOnlyMessage(message) ? choices[0] : null;
 }
 
 /**
- * Issue #3587: Detect reasoning-budget exhaustion on an OpenAI-shape JSON
- * completion. Shared by both the configured `responseValidation` predicate path
- * and the built-in quality check so tight-budget truncation stays request-scoped.
+ * Issue #3587 / #12659: Detect reasoning-budget exhaustion on an OpenAI-shape
+ * JSON completion. Returns `"tiny_probe"` for tiny capability probes, a reason
+ * string for real truncation, or `null` otherwise.
  */
-function detectReasoningTruncation(
-  json: Record<string, unknown>
-): { kind: "tiny_probe" } | { kind: "truncated"; reason: string } | null {
+function detectReasoningTruncation(json: Record<string, unknown>): "tiny_probe" | string | null {
   const firstChoice = extractReasoningOnlyChoice(json);
   if (!firstChoice) return null;
-
-  // The 90%-of-completion-tokens ratio below is a proxy for "the request was
-  // truncated mid-reasoning" for providers that don't report finish_reason
-  // reliably. When finish_reason IS reported as "length" (or the Anthropic-shape
-  // "max_tokens"), that's a direct, unambiguous signal of truncation — trust it
-  // over the ratio instead of requiring reasoning to also clear 90%.
   const finishReason =
     typeof firstChoice.finish_reason === "string" ? firstChoice.finish_reason : "";
   const usage = isRecord(json.usage) ? json.usage : undefined;
   const completionTokens = usage ? Number(usage.completion_tokens) || 0 : 0;
   if (finishReason === "length" || finishReason === "max_tokens") {
-    // #12659: a tiny deliberate capability probe (e.g. `max_tokens: 1`
-    // connectivity/`/model` pings) hits this exact shape on a reasoning model --
-    // exempt it instead of a genuine quality failure.
     return isTinyBudgetTruncation(completionTokens)
-      ? { kind: "tiny_probe" }
-      : {
-          kind: "truncated",
-          reason: `reasoning truncated at token limit (finish_reason: ${finishReason}) — no content output`,
-        };
+      ? "tiny_probe"
+      : `reasoning truncated at token limit (finish_reason: ${finishReason}) — no content output`;
   }
   if (!usage || finishReason === "stop" || completionTokens <= 0) return null;
-
   const reasoningTokens = getReasoningTokens(usage);
-  // finish_reason "stop" means the model ended on its own (OpenAI, Anthropic,
-  // Z.ai all document this). A high reasoning ratio on a clean stop is normal
-  // for models that cannot disable thinking (Claude Opus 4.7+, GLM-5.3). The
-  // 90% check stays as the fallback when the provider reports no finish_reason.
   if (reasoningTokens < completionTokens * 0.9) return null;
   return isTinyBudgetTruncation(completionTokens)
-    ? { kind: "tiny_probe" }
-    : {
-        kind: "truncated",
-        reason: `reasoning consumed ${reasoningTokens}/${completionTokens} tokens — no content output`,
-      };
+    ? "tiny_probe"
+    : `reasoning consumed ${reasoningTokens}/${completionTokens} tokens — no content output`;
 }
 
 /**
@@ -1323,7 +1315,7 @@ export async function validateResponseQuality(
       return {
         valid: false,
         reason: verdict.reason,
-        ...(truncation?.kind === "truncated" ? { requestScoped: true } : {}),
+        ...(truncation && truncation !== "tiny_probe" ? { requestScoped: true } : {}),
       };
     }
   }
@@ -1340,10 +1332,7 @@ export async function validateResponseQuality(
   // echo a stub completion alongside the error). Checked unconditionally, before
   // any shape-specific branch, so it can't be shadowed by an otherwise-valid body.
   const rawError = json?.error;
-  const errorIsMeaningful =
-    (typeof rawError === "string" && rawError.length > 0) ||
-    (!!rawError && typeof rawError === "object" && Object.keys(rawError).length > 0);
-  if (errorIsMeaningful) {
+  if (hasMeaningfulErrorField(json)) {
     const envelopeText = extractEnvelopeErrorText(json);
     const errMsg =
       rawError &&
@@ -1438,26 +1427,7 @@ export async function validateResponseQuality(
   // (multimodal), or null. An empty array [] or an array of empty parts
   // must NOT count as valid content — only arrays with at least one
   // non-empty text/image part do.
-  let hasContent: boolean;
-  if (Array.isArray(content)) {
-    hasContent = content.some(
-      (part) =>
-        !!part &&
-        typeof part === "object" &&
-        ((typeof (part as Record<string, unknown>).text === "string" &&
-          ((part as Record<string, string>).text as string).trim().length > 0) ||
-          (part as Record<string, unknown>).type === "image_url" ||
-          (part as Record<string, unknown>).type === "input_audio" ||
-          (part as Record<string, unknown>).type === "file")
-    );
-  } else {
-    hasContent =
-      (content !== null &&
-        content !== undefined &&
-        content !== "" &&
-        (typeof content !== "string" || content.trim().length > 0)) ||
-      hasReasoningContent;
-  }
+  const hasContent = hasVisibleContent(content) || hasReasoningContent;
   const hasToolCalls =
     (Array.isArray(toolCalls) && toolCalls.length > 0) || isRecord(message.function_call);
 
@@ -1497,14 +1467,8 @@ export async function validateResponseQuality(
   // all completion tokens, treat as invalid so the combo loop retries with more
   // tokens or falls back to a non-reasoning model.
   const truncation = detectReasoningTruncation(json);
-  if (truncation?.kind === "tiny_probe") return { valid: true };
-  if (truncation?.kind === "truncated") {
-    return {
-      valid: false,
-      reason: truncation.reason,
-      requestScoped: true,
-    };
-  }
+  if (truncation === "tiny_probe") return { valid: true };
+  if (truncation) return { valid: false, reason: truncation, requestScoped: true };
 
   return {
     valid: true,

@@ -476,13 +476,8 @@ export function classifyQualityFailure(quality: ResponseQualityResult): {
   requestScoped: boolean;
 } {
   const upstream = quality.upstreamFailure;
-  if (!upstream) {
-    return {
-      status: 502,
-      kind: "quality",
-      requestScoped: quality.requestScoped === true,
-    };
-  }
+  if (!upstream)
+    return { status: 502, kind: "quality", requestScoped: Boolean(quality.requestScoped) };
   const kind: ComboOutcomeKind = classifyComboOutcome(
     upstream.status,
     upstream.type || upstream.message || ""

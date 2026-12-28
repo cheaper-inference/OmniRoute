@@ -60,6 +60,7 @@ import {
   COMBO_LOOP_SAFETY_TIMEOUT_MS,
   COMBO_SAFETY_DRAIN_MS,
   IDENTICAL_MODEL_ERROR_STREAK,
+  getRepeatAwareExhaustedSkipReason,
   hasIdenticalModelErrorStreak,
   resolveDelayMs,
   requestScopedReplayKey,
@@ -481,7 +482,7 @@ export async function dispatchWithCooldownRetry(opts: {
         // later protected priority target eligible so an earlier unprotected
         // step cannot bypass its quota-only stop barrier.
         const targetIsProtectedPriority =
-          getStrategyTraits(deps.strategy).honorsFallbackOnlyTargets &&
+          hasProtectedPriorityTarget &&
           state.orderedTargets[i].fallbackOnlyOnQuotaExhaustion === true;
         if (
           !targetIsProtectedPriority &&
@@ -771,9 +772,19 @@ export async function dispatchWithCooldownRetry(opts: {
       // error streak already proved the request itself is malformed, or every
       // target is already replay-suppressed (which would clear diagnostics on a
       // no-op pass).
-      const hasRetryableSetTarget = state.orderedTargets.some(
-        (target) => !rejectedModelKeys.has(requestScopedReplayKey(target.modelStr))
-      );
+      const hasRetryableSetTarget =
+        rejectedModelKeys.size === 0 ||
+        state.orderedTargets.some(
+          (target, idx) =>
+            !rejectedModelKeys.has(requestScopedReplayKey(target.modelStr)) &&
+            !getRepeatAwareExhaustedSkipReason(
+              target,
+              idx,
+              state.orderedTargets,
+              state.durableExhaustedProviders ?? new Set<string>(),
+              state.durableExhaustedConnections ?? new Set<string>()
+            )
+        );
       if (
         setTry < extra.maxSetRetries &&
         !comboRequestMalformed &&
