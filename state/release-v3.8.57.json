@@ -89,17 +89,6 @@
   },
   "history": [
     {
-      "at": "2026-12-26T15:39:35.639Z",
-      "type": "land-blessed",
-      "batchId": "b58",
-      "prs": [
-        24214
-      ],
-      "sha": "e6471d5d364fd1bd804d94f193e7ee77696b9658",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51969463122"
-    },
-    {
       "at": "2026-12-26T15:39:39.425Z",
       "type": "landed",
       "batchId": "b58",
@@ -3709,9 +3698,22 @@
       "sha": "8fa7d337f218aaad5478a1128c7f0d056ba7cc12",
       "detail": "prefix 9 of 12 (parallel round); failed: Gate / CI,Unit Tests",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52193843393"
+    },
+    {
+      "at": "2026-12-28T00:19:33.800Z",
+      "type": "checks-green",
+      "batchId": "b107",
+      "prs": [
+        24305,
+        24306,
+        24318
+      ],
+      "sha": "28e9797179973fd12fb94406fe7ce17ceff9594f",
+      "detail": "prefix 3 of 12 (parallel round)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52194008794"
     }
   ],
-  "updatedAt": "2026-12-28T00:18:47.476Z",
+  "updatedAt": "2026-12-28T00:19:54.804Z",
   "batchWindow": 11,
   "round": {
     "rootBatchId": "b106",
@@ -3947,7 +3949,7 @@
         ],
         "size": 3,
         "startedAt": "2026-12-27T23:51:34.257Z",
-        "status": "testing"
+        "status": "green"
       },
       {
         "batchId": "b108",
