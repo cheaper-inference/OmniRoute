@@ -76,14 +76,16 @@ function StatCard({
   );
 }
 
-function ModeBar({
-  mode,
+function CompressionBar({
+  label,
+  capitalize = false,
   count,
   total,
   tokensSaved,
   skipped = 0,
 }: {
-  mode: string;
+  label: string;
+  capitalize?: boolean;
   count: number;
   total: number;
   tokensSaved: number;
@@ -94,7 +96,13 @@ function ModeBar({
   return (
     <div className="flex flex-col gap-1">
       <div className="flex justify-between text-sm">
-        <span className="font-medium text-text-main capitalize">{mode}</span>
+        <span
+          className={
+            capitalize ? "font-medium text-text-main capitalize" : "font-medium text-text-main"
+          }
+        >
+          {label}
+        </span>
         <span className="text-text-muted">
           {t("compressionAnalyticsModeStats", {
             count,
@@ -109,37 +117,7 @@ function ModeBar({
           )}
         </span>
       </div>
-      <Progress aria-label={mode} aria-valuetext={`${pct}%`} value={pct} animate={false} />
-      <div className="text-xs text-text-muted text-right">{pct}%</div>
-    </div>
-  );
-}
-
-function ProviderBar({
-  provider,
-  count,
-  total,
-  tokensSaved,
-}: {
-  provider: string;
-  count: number;
-  total: number;
-  tokensSaved: number;
-}) {
-  const t = useTranslations("analytics");
-  const pct = total > 0 ? Math.round((count / total) * 100) : 0;
-  return (
-    <div className="flex flex-col gap-1">
-      <div className="flex justify-between text-sm">
-        <span className="font-medium text-text-main">{provider}</span>
-        <span className="text-text-muted">
-          {t("compressionAnalyticsModeStats", {
-            count,
-            tokens: tokensSaved.toLocaleString(),
-          })}
-        </span>
-      </div>
-      <Progress aria-label={provider} aria-valuetext={`${pct}%`} value={pct} animate={false} />
+      <Progress aria-label={label} aria-valuetext={`${pct}%`} value={pct} animate={false} />
       <div className="text-xs text-text-muted text-right">{pct}%</div>
     </div>
   );
@@ -307,9 +285,10 @@ export default function CompressionAnalyticsTab() {
           </h3>
           <div className="flex flex-col gap-4">
             {modes.map(([mode, data]) => (
-              <ModeBar
+              <CompressionBar
                 key={mode}
-                mode={mode}
+                label={mode}
+                capitalize
                 count={data.count}
                 total={stats.totalRequests}
                 tokensSaved={data.tokensSaved}
@@ -329,9 +308,9 @@ export default function CompressionAnalyticsTab() {
           </h3>
           <div className="flex flex-col gap-4">
             {providers.map(([prov, data]) => (
-              <ProviderBar
+              <CompressionBar
                 key={prov}
-                provider={resolveProviderName(prov, nodeMap)}
+                label={resolveProviderName(prov, nodeMap)}
                 count={data.count}
                 total={stats.totalRequests}
                 tokensSaved={data.tokensSaved}
