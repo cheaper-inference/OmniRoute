@@ -33,7 +33,7 @@ OmniRoute යනු Next.js මත ගොඩනගා ඇති දේශීය 
 - Strict OpenAI SDK compatibility සඳහා response sanitization
 - Cross-provider compatibility සඳහා role normalization (developer→system, system→user)
 - Structured output conversion (json_schema → Gemini responseSchema)
-- Providers, keys, aliases, combos, settings, pricing සඳහා local persistence (DB modules 122ක්)
+- Providers, keys, aliases, combos, settings, pricing සඳහා local persistence (DB modules 213ක්)
 - Usage/cost tracking සහ request logging
 - Multi-device/state sync සඳහා විකල්ප cloud sync
 - API access control සඳහා IP allowlist/blocklist
@@ -866,35 +866,35 @@ flowchart LR
 
 සෑම සැපයුම්කරුවෙකුටම `BaseExecutor` ( `open-sse/executors/base.ts` හි) දිගු කරන විශේෂිත ක්‍රියාත්මක කරන්නෙකු ඇත, එය URL ගොඩනැගීම, ශීර්ෂ ඉදිකිරීම, ඝාතීය පසුබෑම සමඟ නැවත උත්සාහ කිරීම, අක්තපත්‍ර නැවුම් කිරීමේ කොකු සහ `execute()` වාද්‍ය වෘන්ද ක්‍රමය සපයයි.
 
-| විධායකය                   | සපයන්නන්(ය)                                                                                                                                     | විශේෂ හැසිරවීම                                                                     |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, Together, Mistral, ව්‍යාකූලත්වය CerebrasxAIFireworksCohereNVIDIA. | එක් සැපයුම්කරුවෙකු සඳහා ගතික URL/header වින්‍යාසය                                  |
-| `AntigravityExecutor`     | Google Antigravity                                                                                                                              | අභිරුචි project/session IDs, නැවත උත්සාහ කරන්න-විග්‍රහ කිරීමෙන් පසු, 429 අපැහැදිලි |
-| `AzureOpenAIExecutor`     | Azure OpenAI                                                                                                                                    | යෙදවීම මත පදනම් වූ මාර්ගගත කිරීම, api-අනුවාද විමසුම් බලාත්මක කිරීම                 |
-| `BlackboxWebExecutor`     | Blackbox AI (වෙබ් මාදිලිය)                                                                                                                      | TLS ඇඟිලි සලකුණු අනුකරණය සමඟ වෙබ් සැසිය ආපසු හැරවීම                                |
-| `ClaudeIdentityExecutor`  | Claude.ai (CCH මාර්ගය)                                                                                                                          | සීමා කිරීම් + මෙවලම්-රිමාප් නල මාර්ග, ඇඟිලි සලකුණු හැඩගැස්වීම                      |
-| `CliProxyApiExecutor`     | CLIProxyAPI-අනුකූල සපයන්නන්                                                                                                                     | අභිරුචි සත්‍යාපනය සහ ප්‍රොටෝකෝලය හැසිරවීම                                          |
-| `CloudflareAiExecutor`    | Cloudflare කම්කරුවන් AI                                                                                                                         | ගිණුම ID එන්නත් කිරීම, නියුරෝන මත පදනම් වූ භාවිත ලුහුබැඳීම                         |
-| `CodexExecutor`           | OpenAI Codex                                                                                                                                    | පද්ධති උපදෙස් එන්නත් කරයි, තර්ක කිරීමේ උත්සාහය බල කරයි                             |
-| `ChatGptWebCodexExecutor` | ChatGPT වෙබ් (Codex)                                                                                                                            | Browser-session ප්‍රතිචාර API bridge සමග thread/turn පින් කිරීම                    |
-| `CommandCodeExecutor`     | විධාන කේතය                                                                                                                                      | OAuth + එක් සැසියකට ශීර්ෂක භ්‍රමණය                                                 |
-| `CursorExecutor`          | Cursor IDE                                                                                                                                      | ConnectRPC ප්‍රොටෝකෝලය, Protobuf කේතනය, චෙක්සම් හරහා අත්සන් ඉල්ලීම                 |
-| `DevinCliExecutor`        | Devin CLI                                                                                                                                       | ක්ලවුඩ් නියෝජිත මොඩියුලය හරහාDevin කාර්ය ජීවන චක්‍ර පාලම                           |
-| `GithubExecutor`          | GitHub Copilot                                                                                                                                  | Copilot ටෝකන් refresh, VSCode-mimicing headers                                     |
-| `GitlabExecutor`          | GitLab Duo                                                                                                                                      | GitLab OAuth + ව්‍යාපෘති විෂය පථය සහිත මාර්ගගත කිරීම                               |
-| `GlmExecutor`             | Z.AI GLM ( `glmt` පෙර සැකසුම ඇතුළුව)                                                                                                            | සිතීම-අයවැය දැනුවත්, GLMT පෙරසැකසුම් නියතයන්                                       |
-| `GrokWebExecutor`         | xAI Grok වෙබ්                                                                                                                                   | වෙබ් සැසිය ප්‍රතිලෝම, මාදිලි තේරීම (think/standard)                                |
-| `KieExecutor`             | KIE                                                                                                                                             | භ්‍රමණය වන සැසි නැංගුරම් සහිත අභිරුචි ටෝකන නිකුත් කිරීම                            |
-| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                          | AWS EventStream ද්විමය ආකෘතිය → SSE පරිවර්තනය                                      |
-| `MuseSparkWebExecutor`    | මියුස් ස්පාර්ක් (වෙබ්)                                                                                                                          | රූප-පණිවිඩ පාලම සමඟ වෙබ් සැසිය ආපසු හැරවීම                                         |
-| `NlpCloudExecutor`        | NLP වලාකුළු                                                                                                                                     | සැපයුම්කරු-විශේෂිත ඉල්ලීම් ශරීර හැඩය                                               |
-| `OpenCodeExecutor`        | OpenCode                                                                                                                                        | AI SDK අනුකූල සැපයුම්කරු සැකසුම                                                    |
-| `PerplexityWebExecutor`   | අවුල් ජාලය                                                                                                                                      | කතාබස් අඛණ්ඩව සඳහා වෙබ් සැසිය ආපසු හැරවීම                                          |
-| `PetalsExecutor`          | පෙති බෙදා හරින ලද අනුමානය                                                                                                                       | විමධ්‍යගත රංචු මාර්ගගත කිරීම                                                       |
-| `PollinationsExecutor`    | පරාගණය AI                                                                                                                                       | API යතුරක් අවශ්‍ය නැත, ගාස්තු-සීමිත ඉල්ලීම්                                        |
-| `QoderExecutor`           | Qoder AI                                                                                                                                        | PAT සහ OAuth සහාය, බහු මාදිලියේ නිදහස් ස්ථරය                                       |
-| `VertexExecutor`          | Google Vertex AI                                                                                                                                | සේවා ගිණුම් සත්‍යාපනය, කලාපය පදනම් වූ අන්ත ලක්ෂ්‍ය                                 |
-| `DevinDesktopExecutor`    | Devin ඩෙස්ක්ටොප්                                                                                                                                | ආනයනය කරන ලද API යතුර + Connect-protobuf කතාබස් ප්‍රවාහය                           |
+| විධායකය                    | සපයන්නන්(ය)                                                                                                                                    | විශේෂ හැසිරවීම                                                           |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, Together, Mistral, ව්‍යාකූලත්වය CerebrasxAIFireworksCohereNVIDIA. | එක් සැපයුම්කරුවෙකු සඳහා ගතික URL/header වින්‍යාසය                             |
+| `AntigravityExecutor`     | Google Antigravity                                                                                                                           | අභිරුචි project/session IDs, නැවත උත්සාහ කරන්න-විග්‍රහ කිරීමෙන් පසු, 429 අපැහැදිලි |
+| `AzureOpenAIExecutor`     | Azure OpenAI                                                                                                                                 | යෙදවීම මත පදනම් වූ මාර්ගගත කිරීම, api-අනුවාද විමසුම් බලාත්මක කිරීම                 |
+| `BlackboxWebExecutor`     | Blackbox AI (වෙබ් මාදිලිය)                                                                                                                      | TLS ඇඟිලි සලකුණු අනුකරණය සමඟ වෙබ් සැසිය ආපසු හැරවීම                            |
+| `ClaudeIdentityExecutor`  | Claude.ai (CCH මාර්ගය)                                                                                                                        | සීමා කිරීම් + මෙවලම්-රිමාප් නල මාර්ග, ඇඟිලි සලකුණු හැඩගැස්වීම                       |
+| `CliProxyApiExecutor`     | CLIProxyAPI-අනුකූල සපයන්නන්                                                                                                                      | අභිරුචි සත්‍යාපනය සහ ප්‍රොටෝකෝලය හැසිරවීම                                    |
+| `CloudflareAiExecutor`    | Cloudflare කම්කරුවන් AI                                                                                                                         | ගිණුම ID එන්නත් කිරීම, නියුරෝන මත පදනම් වූ භාවිත ලුහුබැඳීම                          |
+| `CodexExecutor`           | OpenAI Codex                                                                                                                                 | පද්ධති උපදෙස් එන්නත් කරයි, තර්ක කිරීමේ උත්සාහය බල කරයි                           |
+| `ChatGptWebCodexExecutor` | ChatGPT වෙබ් (Codex)                                                                                                                          | Browser-session ප්‍රතිචාර API bridge සමග thread/turn පින් කිරීම             |
+| `CommandCodeExecutor`     | විධාන කේතය                                                                                                                                    | OAuth + එක් සැසියකට ශීර්ෂක භ්‍රමණය                                         |
+| `CursorExecutor`          | Cursor IDE                                                                                                                                   | ConnectRPC ප්‍රොටෝකෝලය, Protobuf කේතනය, චෙක්සම් හරහා අත්සන් ඉල්ලීම           |
+| `DevinCliExecutor`        | Devin CLI                                                                                                                                    | ක්ලවුඩ් නියෝජිත මොඩියුලය හරහාDevin කාර්ය ජීවන චක්‍ර පාලම                        |
+| `GithubExecutor`          | GitHub Copilot                                                                                                                               | Copilot ටෝකන් refresh, VSCode-mimicing headers                         |
+| `GitlabExecutor`          | GitLab Duo                                                                                                                                   | GitLab OAuth + ව්‍යාපෘති විෂය පථය සහිත මාර්ගගත කිරීම                         |
+| `GlmExecutor`             | Z.AI GLM ( `glmt` පෙර සැකසුම ඇතුළුව)                                                                                                            | සිතීම-අයවැය දැනුවත්, GLMT පෙරසැකසුම් නියතයන්                                  |
+| `GrokWebExecutor`         | xAI Grok වෙබ්                                                                                                                                 | වෙබ් සැසිය ප්‍රතිලෝම, මාදිලි තේරීම (think/standard)                          |
+| `KieExecutor`             | KIE                                                                                                                                          | භ්‍රමණය වන සැසි නැංගුරම් සහිත අභිරුචි ටෝකන නිකුත් කිරීම                            |
+| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                       | AWS EventStream ද්විමය ආකෘතිය → SSE පරිවර්තනය                              |
+| `MuseSparkWebExecutor`    | මියුස් ස්පාර්ක් (වෙබ්)                                                                                                                              | රූප-පණිවිඩ පාලම සමඟ වෙබ් සැසිය ආපසු හැරවීම                                   |
+| `NlpCloudExecutor`        | NLP වලාකුළු                                                                                                                                    | සැපයුම්කරු-විශේෂිත ඉල්ලීම් ශරීර හැඩය                                           |
+| `OpenCodeExecutor`        | OpenCode                                                                                                                                     | AI SDK අනුකූල සැපයුම්කරු සැකසුම                                             |
+| `PerplexityWebExecutor`   | අවුල් ජාලය                                                                                                                                     | කතාබස් අඛණ්ඩව සඳහා වෙබ් සැසිය ආපසු හැරවීම                                   |
+| `PetalsExecutor`          | පෙති බෙදා හරින ලද අනුමානය                                                                                                                       | විමධ්‍යගත රංචු මාර්ගගත කිරීම                                                |
+| `PollinationsExecutor`    | පරාගණය AI                                                                                                                                    | API යතුරක් අවශ්‍ය නැත, ගාස්තු-සීමිත ඉල්ලීම්                                     |
+| `QoderExecutor`           | Qoder AI                                                                                                                                     | PAT සහ OAuth සහාය, බහු මාදිලියේ නිදහස් ස්ථරය                                |
+| `VertexExecutor`          | Google Vertex AI                                                                                                                             | සේවා ගිණුම් සත්‍යාපනය, කලාපය පදනම් වූ අන්ත ලක්ෂ්‍ය                             |
+| `DevinDesktopExecutor`    | Devin ඩෙස්ක්ටොප්                                                                                                                                | ආනයනය කරන ලද API යතුර + Connect-protobuf කතාබස් ප්‍රවාහය                 |
 
 අනෙකුත් සියලුම සපයන්නන් (අභිරුචි අනුකූල නෝඩ් ඇතුළුව) `DefaultExecutor` භාවිතා කරයි.
 
@@ -911,64 +911,64 @@ flowchart LR
 > [`docs/reference/PROVIDER_REFERENCE.md`](../reference/PROVIDER_REFERENCE.md) (ස්වයංක්රීයව ජනනය කරන ලද) හෝ
 > පූරණය කිරීමේදී Zod මඟින් වලංගු කරන ලද සත්ය මූලාශ්රය වන `src/shared/constants/providers.ts` බලන්න.
 
-| සැපයුම්කරු          | ආකෘතිය           | සත්යාපනය                 | ප්රවාහය          | ප්රවාහ නොවන | ටෝකන නැවුම් කිරීම | භාවිත API            |
-| ------------------- | ---------------- | ------------------------ | ---------------- | ----------- | ----------------- | -------------------- |
-| Claude              | claude           | API යතුර / OAuth         | ✅               | ✅          | ✅                | ⚠️ පරිපාලකයින්ට පමණි |
-| Gemini              | gemini           | API යතුර / OAuth         | ✅               | ✅          | ✅                | ⚠️ Cloud Console     |
-| Antigravity         | antigravity      | OAuth                    | ✅               | ✅          | ✅                | ✅ සම්පූර්ණ කෝටා API |
-| OpenAI              | openai           | API යතුර                 | ✅               | ✅          | ❌                | ❌                   |
-| Codex               | openai-responses | OAuth                    | ✅ අනිවාර්යයි    | ❌          | ✅                | ✅ අනුපාත සීමා       |
-| ChatGPT Web (Codex) | openai-responses | බ්රවුසර සැසිය            | ✅ අනිවාර්යයි    | ❌          | ❌                | ❌                   |
-| GitHub Copilot      | openai           | OAuth + Copilot ටෝකනය    | ✅               | ✅          | ✅                | ✅ කෝටා සැණරූ        |
-| Cursor              | cursor           | අභිරුචි checksum         | ✅               | ✅          | ❌                | ❌                   |
-| Kiro                | kiro             | AWS SSO OIDC             | ✅ (EventStream) | ❌          | ✅                | ✅ භාවිත සීමා        |
-| Qoder               | openai           | OAuth / PAT              | ✅               | ✅          | ✅                | ⚠️ එක් ඉල්ලීමකට      |
-| Kilo Code           | openai           | OAuth                    | ✅               | ✅          | ✅                | ❌                   |
-| Cline               | openai           | OAuth                    | ✅               | ✅          | ✅                | ❌                   |
-| Kimi Coding         | openai           | OAuth                    | ✅               | ✅          | ✅                | ❌                   |
-| OpenRouter          | openai           | API යතුර                 | ✅               | ✅          | ❌                | ❌                   |
-| GLM/Kimi/MiniMax    | claude           | API යතුර                 | ✅               | ✅          | ❌                | ❌                   |
-| DeepSeek            | openai           | API යතුර                 | ✅               | ✅          | ❌                | ❌                   |
-| Groq                | openai           | API යතුර                 | ✅               | ✅          | ❌                | ❌                   |
-| xAI (Grok)          | openai           | API යතුර                 | ✅               | ✅          | ❌                | ❌                   |
-| Mistral             | openai           | API යතුර                 | ✅               | ✅          | ❌                | ❌                   |
-| Perplexity          | openai           | API යතුර                 | ✅               | ✅          | ❌                | ❌                   |
-| Together AI         | openai           | API යතුර                 | ✅               | ✅          | ❌                | ❌                   |
-| Fireworks AI        | openai           | API යතුර                 | ✅               | ✅          | ❌                | ❌                   |
-| Cerebras            | openai           | API යතුර                 | ✅               | ✅          | ❌                | ❌                   |
-| Cohere              | openai           | API යතුර                 | ✅               | ✅          | ❌                | ❌                   |
-| NVIDIA NIM          | openai           | API යතුර                 | ✅               | ✅          | ❌                | ❌                   |
-| Cloudflare AI       | openai           | API ටෝකනය + ගිණුම් ID    | ✅               | ✅          | ❌                | ❌                   |
-| Pollinations        | openai           | කිසිවක් නැත (යතුරක් නැත) | ✅               | ✅          | ❌                | ❌                   |
-| Scaleway AI         | openai           | API යතුර                 | ✅               | ✅          | ❌                | ❌                   |
-| LongCat             | openai           | API යතුර                 | ✅               | ✅          | ❌                | ❌                   |
-| Ollama Cloud        | openai           | API යතුර (විකල්පීය)      | ✅               | ✅          | ❌                | ❌                   |
-| HuggingFace         | openai           | API යතුර                 | ✅               | ✅          | ❌                | ❌                   |
-| Nebius              | openai           | API යතුර                 | ✅               | ✅          | ❌                | ❌                   |
-| SiliconFlow         | openai           | API යතුර                 | ✅               | ✅          | ❌                | ❌                   |
-| Hyperbolic          | openai           | API යතුර                 | ✅               | ✅          | ❌                | ❌                   |
-| Vertex AI           | gemini           | සේවා ගිණුම               | ✅               | ✅          | ✅                | ⚠️ Cloud Console     |
-| Command Code        | openai           | OAuth                    | ✅               | ✅          | ✅                | ⚠️ එක් ඉල්ලීමකට      |
-| Z.AI / GLM          | openai           | API යතුර / OAuth         | ✅               | ✅          | ❌                | ❌                   |
-| GLMT (පෙරසැකසුම)    | claude           | API යතුර                 | ✅               | ✅          | ❌                | ⚠️ එක් ඉල්ලීමකට      |
-| Kimi Coding         | openai           | OAuth / API යතුර         | ✅               | ✅          | ✅                | ❌                   |
-| KIE                 | openai           | API යතුර                 | ✅               | ✅          | ❌                | ❌                   |
-| Devin Desktop       | openai           | ආයාත කළ API යතුර         | ✅ (Connect→SSE) | ✅          | ❌                | ⚠️ එක් ඉල්ලීමකට      |
-| GitLab Duo          | openai           | OAuth (GitLab)           | ✅               | ✅          | ✅                | ❌                   |
-| Devin CLI           | openai           | දේශීය CLI පිවිසුම        | ✅               | ✅          | ❌                | ✅ කාර්ය API         |
-| Codex Cloud         | openai-responses | OAuth                    | ✅               | ❌          | ✅                | ✅ අනුපාත සීමා       |
-| Jules               | openai           | OAuth                    | ✅               | ✅          | ✅                | ✅ කාර්ය API         |
-| AgentRouter         | openai           | API යතුර                 | ✅               | ✅          | ❌                | ❌                   |
-| Grok-Web            | openai           | සැසි cookie              | ✅               | ✅          | ❌                | ❌                   |
-| Perplexity-Web      | openai           | සැසි cookie              | ✅               | ✅          | ❌                | ❌                   |
-| BlackBox-Web        | openai           | සැසි cookie + TLS        | ✅               | ✅          | ❌                | ❌                   |
-| Muse-Spark-Web      | openai           | සැසි cookie              | ✅               | ✅          | ❌                | ❌                   |
-| ModelScope          | openai           | API යතුර                 | ✅               | ✅          | ❌                | ⚠️ කෝටා ප්රතිපත්තිය  |
-| BazaarLink          | openai           | API යතුර                 | ✅               | ✅          | ❌                | ❌                   |
-| Petals              | openai           | කිසිවක් නැත              | ✅               | ✅          | ❌                | ❌                   |
-| Qoder               | openai           | OAuth / PAT              | ✅               | ✅          | ✅                | ⚠️ එක් ඉල්ලීමකට      |
-| OpenCode (Go/Zen)   | openai           | OAuth                    | ✅               | ✅          | ✅                | ❌                   |
-| CLIProxyAPI         | openai           | අභිරුචි                  | ✅               | ✅          | ❌                | ❌                   |
+| සැපයුම්කරු             | ආකෘතිය            | සත්යාපනය               | ප්රවාහය           | ප්රවාහ නොවන | ටෝකන නැවුම් කිරීම | භාවිත API          |
+| ------------------- | ---------------- | --------------------- | ---------------- | ---------- | ------------- | ----------------- |
+| Claude              | claude           | API යතුර / OAuth       | ✅               | ✅         | ✅            | ⚠️ පරිපාලකයින්ට පමණි  |
+| Gemini              | gemini           | API යතුර / OAuth       | ✅               | ✅         | ✅            | ⚠️ Cloud Console  |
+| Antigravity         | antigravity      | OAuth                 | ✅               | ✅         | ✅            | ✅ සම්පූර්ණ කෝටා API |
+| OpenAI              | openai           | API යතුර               | ✅               | ✅         | ❌            | ❌                |
+| Codex               | openai-responses | OAuth                 | ✅ අනිවාර්යයි       | ❌         | ✅            | ✅ අනුපාත සීමා      |
+| ChatGPT Web (Codex) | openai-responses | බ්රවුසර සැසිය            | ✅ අනිවාර්යයි       | ❌         | ❌            | ❌                |
+| GitHub Copilot      | openai           | OAuth + Copilot ටෝකනය | ✅               | ✅         | ✅            | ✅ කෝටා සැණරූ      |
+| Cursor              | cursor           | අභිරුචි checksum         | ✅               | ✅         | ❌            | ❌                |
+| Kiro                | kiro             | AWS SSO OIDC          | ✅ (EventStream) | ❌         | ✅            | ✅ භාවිත සීමා       |
+| Qoder               | openai           | OAuth / PAT           | ✅               | ✅         | ✅            | ⚠️ එක් ඉල්ලීමකට      |
+| Kilo Code           | openai           | OAuth                 | ✅               | ✅         | ✅            | ❌                |
+| Cline               | openai           | OAuth                 | ✅               | ✅         | ✅            | ❌                |
+| Kimi Coding         | openai           | OAuth                 | ✅               | ✅         | ✅            | ❌                |
+| OpenRouter          | openai           | API යතුර               | ✅               | ✅         | ❌            | ❌                |
+| GLM/Kimi/MiniMax    | claude           | API යතුර               | ✅               | ✅         | ❌            | ❌                |
+| DeepSeek            | openai           | API යතුර               | ✅               | ✅         | ❌            | ❌                |
+| Groq                | openai           | API යතුර               | ✅               | ✅         | ❌            | ❌                |
+| xAI (Grok)          | openai           | API යතුර               | ✅               | ✅         | ❌            | ❌                |
+| Mistral             | openai           | API යතුර               | ✅               | ✅         | ❌            | ❌                |
+| Perplexity          | openai           | API යතුර               | ✅               | ✅         | ❌            | ❌                |
+| Together AI         | openai           | API යතුර               | ✅               | ✅         | ❌            | ❌                |
+| Fireworks AI        | openai           | API යතුර               | ✅               | ✅         | ❌            | ❌                |
+| Cerebras            | openai           | API යතුර               | ✅               | ✅         | ❌            | ❌                |
+| Cohere              | openai           | API යතුර               | ✅               | ✅         | ❌            | ❌                |
+| NVIDIA NIM          | openai           | API යතුර               | ✅               | ✅         | ❌            | ❌                |
+| Cloudflare AI       | openai           | API ටෝකනය + ගිණුම් ID    | ✅               | ✅         | ❌            | ❌                |
+| Pollinations        | openai           | කිසිවක් නැත (යතුරක් නැත)   | ✅               | ✅         | ❌            | ❌                |
+| Scaleway AI         | openai           | API යතුර               | ✅               | ✅         | ❌            | ❌                |
+| LongCat             | openai           | API යතුර               | ✅               | ✅         | ❌            | ❌                |
+| Ollama Cloud        | openai           | API යතුර (විකල්පීය)       | ✅               | ✅         | ❌            | ❌                |
+| HuggingFace         | openai           | API යතුර               | ✅               | ✅         | ❌            | ❌                |
+| Nebius              | openai           | API යතුර               | ✅               | ✅         | ❌            | ❌                |
+| SiliconFlow         | openai           | API යතුර               | ✅               | ✅         | ❌            | ❌                |
+| Hyperbolic          | openai           | API යතුර               | ✅               | ✅         | ❌            | ❌                |
+| Vertex AI           | gemini           | සේවා ගිණුම              | ✅               | ✅         | ✅            | ⚠️ Cloud Console  |
+| Command Code        | openai           | OAuth                 | ✅               | ✅         | ✅            | ⚠️ එක් ඉල්ලීමකට      |
+| Z.AI / GLM          | openai           | API යතුර / OAuth       | ✅               | ✅         | ❌            | ❌                |
+| GLMT (පෙරසැකසුම)     | claude           | API යතුර               | ✅               | ✅         | ❌            | ⚠️ එක් ඉල්ලීමකට      |
+| Kimi Coding         | openai           | OAuth / API යතුර       | ✅               | ✅         | ✅            | ❌                |
+| KIE                 | openai           | API යතුර               | ✅               | ✅         | ❌            | ❌                |
+| Devin Desktop       | openai           | ආයාත කළ API යතුර       | ✅ (Connect→SSE) | ✅         | ❌            | ⚠️ එක් ඉල්ලීමකට      |
+| GitLab Duo          | openai           | OAuth (GitLab)        | ✅               | ✅         | ✅            | ❌                |
+| Devin CLI           | openai           | දේශීය CLI පිවිසුම         | ✅               | ✅         | ❌            | ✅ කාර්ය API       |
+| Codex Cloud         | openai-responses | OAuth                 | ✅               | ❌         | ✅            | ✅ අනුපාත සීමා      |
+| Jules               | openai           | OAuth                 | ✅               | ✅         | ✅            | ✅ කාර්ය API       |
+| AgentRouter         | openai           | API යතුර               | ✅               | ✅         | ❌            | ❌                |
+| Grok-Web            | openai           | සැසි cookie            | ✅               | ✅         | ❌            | ❌                |
+| Perplexity-Web      | openai           | සැසි cookie            | ✅               | ✅         | ❌            | ❌                |
+| BlackBox-Web        | openai           | සැසි cookie + TLS      | ✅               | ✅         | ❌            | ❌                |
+| Muse-Spark-Web      | openai           | සැසි cookie            | ✅               | ✅         | ❌            | ❌                |
+| ModelScope          | openai           | API යතුර               | ✅               | ✅         | ❌            | ⚠️ කෝටා ප්රතිපත්තිය   |
+| BazaarLink          | openai           | API යතුර               | ✅               | ✅         | ❌            | ❌                |
+| Petals              | openai           | කිසිවක් නැත              | ✅               | ✅         | ❌            | ❌                |
+| Qoder               | openai           | OAuth / PAT           | ✅               | ✅         | ✅            | ⚠️ එක් ඉල්ලීමකට      |
+| OpenCode (Go/Zen)   | openai           | OAuth                 | ✅               | ✅         | ✅            | ❌                |
+| CLIProxyAPI         | openai           | අභිරුචි                  | ✅               | ✅         | ❌            | ❌                |
 
 ## ආකෘති පරිවර්තන ආවරණය
 
@@ -1004,24 +1004,24 @@ flowchart LR
 
 ## සහාය දක්වන API අන්ත ලක්ෂ්ය
 
-| අන්ත ලක්ෂ්යය                                       | ආකෘතිය                 | හසුරුවනය                                                                        |
-| -------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------- |
-| `POST /v1/chat/completions`                        | OpenAI Chat            | `src/sse/handlers/chat.ts`                                                      |
-| `POST /v1/messages`                                | Claude Messages        | එකම හසුරුවනය (ස්වයංක්රීයව හඳුනාගනු ලැබේ)                                        |
-| `POST /v1/responses`                               | OpenAI Responses       | `open-sse/handlers/responsesHandler.ts`                                         |
-| `POST /v1/embeddings`                              | OpenAI Embeddings      | `open-sse/handlers/embeddings.ts`                                               |
-| `GET /v1/embeddings`                               | ආකෘති ලැයිස්තුගත කිරීම | API route                                                                       |
-| `POST /v1/images/generations`                      | OpenAI Images          | `open-sse/handlers/imageGeneration.ts`                                          |
-| `GET /v1/images/generations`                       | ආකෘති ලැයිස්තුගත කිරීම | API route                                                                       |
-| `POST /v1/providers/{provider}/chat/completions`   | OpenAI Chat            | ආකෘති වලංගුකරණය සහිත සැපයුම්කරු-විශේෂිත කැපවූ අන්ත ලක්ෂ්යය                      |
-| `POST /v1/providers/{provider}/embeddings`         | OpenAI Embeddings      | ආකෘති වලංගුකරණය සහිත සැපයුම්කරු-විශේෂිත කැපවූ අන්ත ලක්ෂ්යය                      |
-| `POST /v1/providers/{provider}/images/generations` | OpenAI Images          | ආකෘති වලංගුකරණය සහිත සැපයුම්කරු-විශේෂිත කැපවූ අන්ත ලක්ෂ්යය                      |
-| `POST /v1/messages/count_tokens`                   | Claude ටෝකන ගණන        | API route                                                                       |
-| `GET /v1/models`                                   | OpenAI ආකෘති ලැයිස්තුව | API route (chat + embedding + image + අභිරුචි ආකෘති)                            |
-| `GET /api/models/catalog`                          | නාමාවලිය               | සැපයුම්කරු + වර්ගය අනුව සමූහගත කළ සියලුම ආකෘති                                  |
-| `POST /v1beta/models/*:streamGenerateContent`      | Gemini ස්වදේශීය        | API route                                                                       |
-| `GET/PUT/DELETE /api/settings/proxy`               | Proxy වින්යාසය         | ජාල proxy වින්යාසය                                                              |
-| `POST /api/settings/proxy/test`                    | Proxy සම්බන්ධතාව       | Proxy සෞඛ්ය/සම්බන්ධතා පරීක්ෂණ අන්ත ලක්ෂ්යය                                      |
+| අන්ත ලක්ෂ්යය                                          | ආකෘතිය              | හසුරුවනය                                                               |
+| -------------------------------------------------- | ------------------ | -------------------------------------------------------------------- |
+| `POST /v1/chat/completions`                        | OpenAI Chat        | `src/sse/handlers/chat.ts`                                           |
+| `POST /v1/messages`                                | Claude Messages    | එකම හසුරුවනය (ස්වයංක්රීයව හඳුනාගනු ලැබේ)                                    |
+| `POST /v1/responses`                               | OpenAI Responses   | `open-sse/handlers/responsesHandler.ts`                              |
+| `POST /v1/embeddings`                              | OpenAI Embeddings  | `open-sse/handlers/embeddings.ts`                                    |
+| `GET /v1/embeddings`                               | ආකෘති ලැයිස්තුගත කිරීම   | API route                                                            |
+| `POST /v1/images/generations`                      | OpenAI Images      | `open-sse/handlers/imageGeneration.ts`                               |
+| `GET /v1/images/generations`                       | ආකෘති ලැයිස්තුගත කිරීම   | API route                                                            |
+| `POST /v1/providers/{provider}/chat/completions`   | OpenAI Chat        | ආකෘති වලංගුකරණය සහිත සැපයුම්කරු-විශේෂිත කැපවූ අන්ත ලක්ෂ්යය                       |
+| `POST /v1/providers/{provider}/embeddings`         | OpenAI Embeddings  | ආකෘති වලංගුකරණය සහිත සැපයුම්කරු-විශේෂිත කැපවූ අන්ත ලක්ෂ්යය                       |
+| `POST /v1/providers/{provider}/images/generations` | OpenAI Images      | ආකෘති වලංගුකරණය සහිත සැපයුම්කරු-විශේෂිත කැපවූ අන්ත ලක්ෂ්යය                       |
+| `POST /v1/messages/count_tokens`                   | Claude ටෝකන ගණන    | API route                                                            |
+| `GET /v1/models`                                   | OpenAI ආකෘති ලැයිස්තුව | API route (chat + embedding + image + අභිරුචි ආකෘති)                     |
+| `GET /api/models/catalog`                          | නාමාවලිය            | සැපයුම්කරු + වර්ගය අනුව සමූහගත කළ සියලුම ආකෘති                                |
+| `POST /v1beta/models/*:streamGenerateContent`      | Gemini ස්වදේශීය      | API route                                                            |
+| `GET/PUT/DELETE /api/settings/proxy`               | Proxy වින්යාසය       | ජාල proxy වින්යාසය                                                     |
+| `POST /api/settings/proxy/test`                    | Proxy සම්බන්ධතාව     | Proxy සෞඛ්ය/සම්බන්ධතා පරීක්ෂණ අන්ත ලක්ෂ්යය                                   |
 | `GET/POST/DELETE /api/provider-models`             | සැපයුම්කරු ආකෘති       | අභිරුචි සහ කළමනාකරණය කළ ලබාගත හැකි ආකෘති සඳහා පදනම් වන සැපයුම්කරු ආකෘති පාරදත්ත |
 
 ## මඟහැරීම් හසුරුවනය

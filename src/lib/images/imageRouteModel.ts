@@ -20,6 +20,7 @@ import { resolveComboTargets } from "@omniroute/open-sse/services/combo.ts";
 import { getComboByName, getCombos } from "@/lib/db/combos";
 import { getCachedProviderNodes } from "@/lib/db/readCache";
 import { assertMicrosoftDesignerWebProviderAvailable } from "@/shared/constants/designerWebRetirement";
+import { assertRuntimeModelProviderAvailable } from "@/shared/constants/providerRetirement";
 import { assertCommonChatGptWebModelAvailable } from "@/shared/constants/chatgptWebRetirement";
 import {
   fetchUntrustedRemoteImage,
@@ -35,6 +36,7 @@ import {
 export async function resolveImageModelPrefix(modelStr: string): Promise<string> {
   if (typeof modelStr !== "string") return modelStr;
   assertCommonChatGptWebModelAvailable(modelStr);
+  assertRuntimeModelProviderAvailable(modelStr);
   const slash = modelStr.indexOf("/");
   if (slash <= 0) return modelStr;
 
@@ -84,6 +86,7 @@ export async function resolveSingleImageComboTarget(name: string): Promise<strin
 export async function resolveImageRouteModel(modelStr: string): Promise<string> {
   if (typeof modelStr !== "string" || !modelStr.trim()) return modelStr;
   assertCommonChatGptWebModelAvailable(modelStr);
+  assertRuntimeModelProviderAvailable(modelStr);
   const slash = modelStr.indexOf("/");
   assertMicrosoftDesignerWebProviderAvailable(slash > 0 ? modelStr.slice(0, slash) : modelStr);
   const parsedModel = parseImageModel(modelStr);

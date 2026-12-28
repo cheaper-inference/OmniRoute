@@ -72,14 +72,14 @@ Search Tools Studio သည် `/dashboard/search-tools` ကို အခြေ�
 
 `SearchToolsConfigPane.tsx` — အမြဲတမ်း မြင်ရပြီး ခေါက်သိမ်းနိုင်သည်။
 
-| အကွက်           | မှတ်ချက်များ                                                                                 |
-| --------------- | -------------------------------------------------------------------------------------------- |
-| Provider        | အခြေအနေ badge ပါသော dropdown (ပြင်ဆင်သတ်မှတ်ပြီး / မရှိ / နှုန်းကန့်သတ်ခံထားရ)               |
-| အမျိုးအစား      | `web` သို့မဟုတ် `news` (ရှာဖွေမှုအတွက်သာ)                                                    |
-| စာမျက်နှာအပြည့် | အကြောင်းအရာရယူမှုအတွက် toggle — ပထမဆုံးမြင်ရသော အကြောင်းအရာအစား စာမျက်နှာတစ်ခုလုံးကို ရယူသည် |
-| ဖော်မတ်         | `markdown`၊ `text` သို့မဟုတ် `html` (အကြောင်းအရာရယူမှုအတွက်သာ)                               |
-| Rerank model    | ရှာဖွေပြီးနောက် ပြန်လည်အဆင့်စီရန် ရွေးချယ်နိုင်သော model                                     |
-| မှတ်တမ်း        | ခေါက်သိမ်းနိုင်သော ရှာဖွေမှုမှတ်တမ်းကဏ္ဍ                                                     |
+| အကွက်          | မှတ်ချက်များ                                                                |
+| ------------ | ------------------------------------------------------------------------ |
+| Provider     | အခြေအနေ badge ပါသော dropdown (ပြင်ဆင်သတ်မှတ်ပြီး / မရှိ / နှုန်းကန့်သတ်ခံထားရ)          |
+| အမျိုးအစား     | `web` သို့မဟုတ် `news` (ရှာဖွေမှုအတွက်သာ)                                           |
+| စာမျက်နှာအပြည့်  | အကြောင်းအရာရယူမှုအတွက် toggle — ပထမဆုံးမြင်ရသော အကြောင်းအရာအစား စာမျက်နှာတစ်ခုလုံးကို ရယူသည် |
+| ဖော်မတ်        | `markdown`၊ `text` သို့မဟုတ် `html` (အကြောင်းအရာရယူမှုအတွက်သာ)                      |
+| Rerank model | ရှာဖွေပြီးနောက် ပြန်လည်အဆင့်စီရန် ရွေးချယ်နိုင်သော model                                |
+| မှတ်တမ်း        | ခေါက်သိမ်းနိုင်သော ရှာဖွေမှုမှတ်တမ်းကဏ္ဍ                                               |
 
 ---
 
@@ -87,17 +87,19 @@ Search Tools Studio သည် `/dashboard/search-tools` ကို အခြေ�
 
 `SearchConceptCard.tsx` — အမြဲမြင်နိုင်ပြီး ခေါက်သိမ်းနိုင်သော accordion ဖြစ်သည်။ အောက်ပါတို့ကို ရှင်းပြထားသည်-
 
-| အယူအဆ                           | အကျဉ်းချုပ်                                                                           |
-| ------------------------------- | ------------------------------------------------------------------------------------- |
-| **ရှာဖွေခြင်း**                 | ဝဘ်ရလဒ်များစာရင်းကို ရယူပေးသည် (ခေါင်းစဉ်၊ URL၊ အတိုချုံးဖော်ပြချက်၊ ဆက်စပ်မှုရမှတ်)  |
-| **အကြောင်းအရာထုတ်ယူခြင်း**      | URL တစ်ခု၏ အကြောင်းအရာအပြည့်အစုံကို ထုတ်ယူပေးသည် (markdown၊ စာသား သို့မဟုတ် HTML)     |
-| **နှိုင်းယှဉ်ခြင်း**            | တူညီသော query ကို provider N ခုတွင် ဘေးချင်းယှဉ်၍ လုပ်ဆောင်သည်                        |
-| **ပြန်လည်အဆင့်သတ်မှတ်ခြင်း**    | query နှင့် ဆက်စပ်မှု ပိုမိုကောင်းမွန်စေရန် LLM မှတစ်ဆင့် ရလဒ်များကို ပြန်လည်စီစဉ်သည် |
-| **အလိုအလျောက် (ဈေးအသက်သာဆုံး)** | ရရှိနိုင်သည့် ဈေးအသက်သာဆုံး provider ကို အလိုအလျောက် ရွေးချယ်သည်                      |
+| အယူအဆ                      | အကျဉ်းချုပ်                                                        |
+| ------------------------- | --------------------------------------------------------------- |
+| **ရှာဖွေခြင်း**              | ဝဘ်ရလဒ်များစာရင်းကို ရယူပေးသည် (ခေါင်းစဉ်၊ URL၊ အတိုချုံးဖော်ပြချက်၊ ဆက်စပ်မှုရမှတ်) |
+| **အကြောင်းအရာထုတ်ယူခြင်း**     | URL တစ်ခု၏ အကြောင်းအရာအပြည့်အစုံကို ထုတ်ယူပေးသည် (markdown၊ စာသား သို့မဟုတ် HTML) |
+| **နှိုင်းယှဉ်ခြင်း**             | တူညီသော query ကို provider N ခုတွင် ဘေးချင်းယှဉ်၍ လုပ်ဆောင်သည်                |
+| **ပြန်လည်အဆင့်သတ်မှတ်ခြင်း**      | query နှင့် ဆက်စပ်မှု ပိုမိုကောင်းမွန်စေရန် LLM မှတစ်ဆင့် ရလဒ်များကို ပြန်လည်စီစဉ်သည်      |
+| **အလိုအလျောက် (ဈေးအသက်သာဆုံး)** | ရရှိနိုင်သည့် ဈေးအသက်သာဆုံး provider ကို အလိုအလျောက် ရွေးချယ်သည်                  |
 
 ---
 
 ## ပံ့ပိုးပေးသူ ကတ်တလောက်
+
+<a id="deepseek-search-and-fetch"></a>
 
 ### DeepSeek ရှာဖွေမှုနှင့် ထုတ်ယူမှု
 
@@ -148,32 +150,32 @@ API key placeholder သည် အမြဲတမ်း `$OMNIROUTE_API_KEY` ဖ�
 
 ## အဓိက File များ
 
-| လမ်းကြောင်း                                                                       | ရည်ရွယ်ချက်                                                 |
-| --------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `src/app/(dashboard)/dashboard/search-tools/SearchToolsClient.tsx`                | Studio shell၊ tab များကို စီမံပေးသည့် orchestrator          |
-| `src/app/(dashboard)/dashboard/search-tools/components/SearchToolsTopBar.tsx`     | Tab များ + မက်ထရစ်များ + export ခလုတ်                       |
-| `src/app/(dashboard)/dashboard/search-tools/components/SearchToolsConfigPane.tsx` | မျှဝေသုံး config panel                                      |
-| `src/app/(dashboard)/dashboard/search-tools/components/SearchConceptCard.tsx`     | ရှင်းလင်းဖော်ပြသည့် card များ (အမြဲမြင်နိုင်သည်)            |
-| `src/app/(dashboard)/dashboard/search-tools/components/ProviderCatalog.tsx`       | metadata ပါဝင်သော provider စာရင်း                           |
+| လမ်းကြောင်း                                                                         | ရည်ရွယ်ချက်                                              |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `src/app/(dashboard)/dashboard/search-tools/SearchToolsClient.tsx`                | Studio shell၊ tab များကို စီမံပေးသည့် orchestrator         |
+| `src/app/(dashboard)/dashboard/search-tools/components/SearchToolsTopBar.tsx`     | Tab များ + မက်ထရစ်များ + export ခလုတ်                    |
+| `src/app/(dashboard)/dashboard/search-tools/components/SearchToolsConfigPane.tsx` | မျှဝေသုံး config panel                                  |
+| `src/app/(dashboard)/dashboard/search-tools/components/SearchConceptCard.tsx`     | ရှင်းလင်းဖော်ပြသည့် card များ (အမြဲမြင်နိုင်သည်)                 |
+| `src/app/(dashboard)/dashboard/search-tools/components/ProviderCatalog.tsx`       | metadata ပါဝင်သော provider စာရင်း                      |
 | `src/app/(dashboard)/dashboard/search-tools/components/ScrapeResult.tsx`          | Markdown အစမ်းကြည့်ရှုမှု + raw toggle                      |
-| `src/app/(dashboard)/dashboard/search-tools/components/tabs/SearchTab.tsx`        | ရှာဖွေခြင်း + ပြန်လည်အဆင့်သတ်မှတ်ခြင်း tab                  |
-| `src/app/(dashboard)/dashboard/search-tools/components/tabs/ScrapeTab.tsx`        | အကြောင်းအရာထုတ်ယူခြင်း tab                                  |
-| `src/app/(dashboard)/dashboard/search-tools/components/tabs/CompareTab.tsx`       | Provider မျိုးစုံ နှိုင်းယှဉ်သည့် tab                       |
-| `src/app/(dashboard)/dashboard/search-tools/hooks/useScrapeFetch.ts`              | အကြောင်းအရာထုတ်ယူမှု fetch hook                             |
+| `src/app/(dashboard)/dashboard/search-tools/components/tabs/SearchTab.tsx`        | ရှာဖွေခြင်း + ပြန်လည်အဆင့်သတ်မှတ်ခြင်း tab                      |
+| `src/app/(dashboard)/dashboard/search-tools/components/tabs/ScrapeTab.tsx`        | အကြောင်းအရာထုတ်ယူခြင်း tab                                |
+| `src/app/(dashboard)/dashboard/search-tools/components/tabs/CompareTab.tsx`       | Provider မျိုးစုံ နှိုင်းယှဉ်သည့် tab                            |
+| `src/app/(dashboard)/dashboard/search-tools/hooks/useScrapeFetch.ts`              | အကြောင်းအရာထုတ်ယူမှု fetch hook                            |
 | `src/app/api/search/providers/route.ts`                                           | `kind` + `status` + fetch provider များဖြင့် တိုးချဲ့ထားသည် |
-| `open-sse/config/searchRegistry.ts`                                               | Search provider metadata အတွက် တရားဝင်မူလရင်းမြစ်           |
+| `open-sse/config/searchRegistry.ts`                                               | Search provider metadata အတွက် တရားဝင်မူလရင်းမြစ်          |
 
 ---
 
 ## ပြဿနာဖြေရှင်းခြင်း
 
-| လက္ခဏာ                                              | အကြောင်းရင်း                        | ဖြေရှင်းနည်း                                                                                                          |
-| --------------------------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Scrape တက်ဘ်တွင် "endpoint မရရှိနိုင်ပါ" ဟု ပြသသည်  | `/v1/web/fetch` ကို မချိတ်ဆက်ရသေးပါ | plan 05 ကို ပေါင်းစည်းပြီးကြောင်း အတည်ပြုပါ၊ `src/app/api/v1/web/fetch/route.ts` ရှိမရှိ စစ်ဆေးပါ                     |
-| Provider catalog တွင် အားလုံးကို "မရှိပါ" ဟု ပြသသည် | အထောက်အထားများကို မသတ်မှတ်ရသေးပါ    | `/dashboard/providers` တွင် အထောက်အထားများ ထည့်ပါ                                                                     |
-| Scrape အကြောင်းအရာ ဖြတ်တောက်ခံထားရသည်               | တုံ့ပြန်မှု > 256 KB ကန့်သတ်ချက်    | မျှော်မှန်းထားသည့် လုပ်ဆောင်ပုံဖြစ်သည် (D21)။ အကြောင်းအရာအပြည့်အစုံအတွက် "မူရင်းကို ကြည့်ရန်" ခလုတ်ကို အသုံးပြုပါ     |
-| Compare တက်ဘ်တွင် provider ၂ ခုသာ ပြသသည်            | နှုန်းကန့်သတ်ချက် အသက်ဝင်နေသည်      | Provider နှစ်ခု သို့မဟုတ် ထို့ထက်ပို၍ cooldown အခြေအနေတွင် ရှိနိုင်သည် — Config အကန့်ရှိ provider အခြေအနေကို စစ်ဆေးပါ |
-| "Size" ကို ဇယားတွင် မူရင်း key အဖြစ် ပြသသည်         | i18n key ပျောက်ဆုံးနေသည်            | locale ဖိုင်တွင် `search.size` ရှိကြောင်း အတည်ပြုပါ၊ i18n ကို ပြန်လည်တည်ဆောက်ပါ                                       |
+| လက္ခဏာ                                     | အကြောင်းရင်း                     | ဖြေရှင်းနည်း                                                                                |
+| ----------------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------- |
+| Scrape တက်ဘ်တွင် "endpoint မရရှိနိုင်ပါ" ဟု ပြသသည်   | `/v1/web/fetch` ကို မချိတ်ဆက်ရသေးပါ | plan 05 ကို ပေါင်းစည်းပြီးကြောင်း အတည်ပြုပါ၊ `src/app/api/v1/web/fetch/route.ts` ရှိမရှိ စစ်ဆေးပါ     |
+| Provider catalog တွင် အားလုံးကို "မရှိပါ" ဟု ပြသသည် | အထောက်အထားများကို မသတ်မှတ်ရသေးပါ     | `/dashboard/providers` တွင် အထောက်အထားများ ထည့်ပါ                                             |
+| Scrape အကြောင်းအရာ ဖြတ်တောက်ခံထားရသည်          | တုံ့ပြန်မှု > 256 KB ကန့်သတ်ချက်         | မျှော်မှန်းထားသည့် လုပ်ဆောင်ပုံဖြစ်သည် (D21)။ အကြောင်းအရာအပြည့်အစုံအတွက် "မူရင်းကို ကြည့်ရန်" ခလုတ်ကို အသုံးပြုပါ          |
+| Compare တက်ဘ်တွင် provider ၂ ခုသာ ပြသသည်        | နှုန်းကန့်သတ်ချက် အသက်ဝင်နေသည်           | Provider နှစ်ခု သို့မဟုတ် ထို့ထက်ပို၍ cooldown အခြေအနေတွင် ရှိနိုင်သည် — Config အကန့်ရှိ provider အခြေအနေကို စစ်ဆေးပါ |
+| "Size" ကို ဇယားတွင် မူရင်း key အဖြစ် ပြသသည်       | i18n key ပျောက်ဆုံးနေသည်           | locale ဖိုင်တွင် `search.size` ရှိကြောင်း အတည်ပြုပါ၊ i18n ကို ပြန်လည်တည်ဆောက်ပါ                          |
 
 ---
 

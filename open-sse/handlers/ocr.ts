@@ -275,6 +275,9 @@ export async function handleOcr({
       transformation.documentInputs
     );
     if (rejectedInput) return rejectedInput;
+    if (transformation.validateDocument && !transformation.validateDocument(body.document)) {
+      return errorResponse(400, "OCR provider does not support this document format");
+    }
     const { url, init } = transformation.buildRequest({ baseUrl, token, body, modelId });
     const res = await fetchImpl(url, init);
 

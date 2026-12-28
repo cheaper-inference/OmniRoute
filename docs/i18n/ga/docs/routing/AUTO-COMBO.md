@@ -172,6 +172,8 @@ Dhá ghort coitianta:
 
 Féach [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) agus [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) le haghaidh bunmhearbhall na gcáipéisí seo.
 
+<a id="how-it-works-persisted-auto-combos"></a>
+
 ## Conas a Oibríonn sé (Combanna Auto Leanúnacha)
 
 Déanann an Inneall Auto-Teaglaim scóir dhinimiciúil d'iarrthóirí provider/model ag baint úsáide as** 16 fachtóir dearbhaithe** (arna shainmhíniú i `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`). Suim na meáchain réamhshocraithe go `1.0`; déantar meáchain saincheaptha a athnormalú le `normalizeScoringWeights()`. Tá meáchan nialasach ag trí fhachtóir de réir réamhshocraithe: `cacheAffinity`, `resetWindowAffinity` agus `reliability`. Tugann pacáistí mód `reliability` meáchan de `0.03`, nó `0.04` i `reliability-first`; Iompraíonn `quality` `0.03` de réir réamhshocraithe agus i `quality-first`, agus `0.02` sna pacáistí eile. geataíonn `cacheAffinity` freisin dídúblú pras-taisce lasmuigh den scór ualaithe.
@@ -521,6 +523,8 @@ curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
+
+<a id="auto-router-strategies"></a>
 
 ### Straitéisí do ródaire uathoibríoch
 

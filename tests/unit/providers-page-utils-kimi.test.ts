@@ -93,11 +93,43 @@ test("filterConfiguredProviderEntries surfaces Kimi first within a mixed categor
   ];
 
   // No filters applied (showConfiguredOnly=false) — pure ordering behavior.
+  // Within the non-featured group, configured providers (claude, total: 1)
+  // come before unconfigured ones (amazon-q, total: 0).
   const visible = providerPageUtils.filterConfiguredProviderEntries(entries, false);
   assert.deepEqual(
     visible.map((e) => e.providerId),
-    ["kimi-coding", "amazon-q", "claude"],
-    "kimi-coding is pinned first even though 'Amazon Q' and 'Claude' sort earlier alphabetically"
+    ["kimi-coding", "claude", "amazon-q"],
+    "kimi-coding is pinned first (featured), then configured claude before unconfigured amazon-q"
+  );
+});
+
+test("sortProviderEntriesFeaturedFirst keeps featured rank order even when a lower-ranked featured provider is configured", () => {
+  const entry = (providerId: string, name: string, total: number) => ({
+    providerId,
+    provider: { id: providerId, name },
+    stats: { total },
+    displayAuthType: "apikey" as const,
+    toggleAuthType: "apikey" as const,
+  });
+
+  const entries = [
+    entry("cheaperinference", "Cheaper Inference", 5),
+    entry("kimi", "Kimi", 0),
+    entry("kimi-coding", "Kimi Code CLI", 0),
+    entry("acme", "Acme", 0),
+  ];
+
+  const sorted = providerPageUtils.sortProviderEntriesFeaturedFirst(entries);
+  const ids = sorted.map((e) => e.providerId);
+
+  assert.ok(
+    ids.indexOf("kimi") < ids.indexOf("cheaperinference"),
+    "unconfigured Kimi must stay above configured Cheaper Inference (featured rank takes precedence)"
+  );
+  assert.deepEqual(
+    ids,
+    ["kimi", "kimi-coding", "cheaperinference", "acme"],
+    "featured group keeps fixed rank; configured-first only applies to the rest group"
   );
 });
 

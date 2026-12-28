@@ -72,7 +72,7 @@ OmniRoute udostępnia bezpłatne pule dziesiątek dostawców AI za pośrednictwe
 <div align="center">
   <b>🌐 W 67 językach</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="English (en)" title="English (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="English (en)" title="English (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Português — Brasil (pt-BR)" title="Português — Brasil (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Português (pt)" title="Português (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Español (es)" title="Español (es)"></a>
@@ -1483,7 +1483,7 @@ Informacje o tym, z czego zbudowano OmniRoute, zgodnie z deklaracją w [`package
   <tr><td nowrap><b>Środowisko uruchomieniowe</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x od 22.22.2 oraz 24.x do 26.x). Bun 1.4.5 jest przypięty wyłącznie do uruchamiania kilku skryptów kompilacji oraz ścieżki zgodności działającej w trybie best effort; nie jest obsługiwanym środowiskiem uruchomieniowym</td></tr>
   <tr><td nowrap><b>Język</b></td><td>TypeScript 6 dla aplikacji i silnika strumieniowania (<code>src/</code> oraz <code>open-sse/</code>); interfejs wiersza poleceń <code>omniroute</code> w <code>bin/</code> to JavaScript w modułach ES</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, wraz z dołączonym zestawem interfejsu użytkownika Keak CI (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Baza danych</b></td><td>SQLite z rejestrowaniem WAL przez better-sqlite3, z łańcuchem awaryjnego przełączania sterowników — 178 modułów w <code>src/lib/db/</code>, 281 migracji</td></tr>
+  <tr><td nowrap><b>Baza danych</b></td><td>SQLite z rejestrowaniem WAL przez better-sqlite3, z łańcuchem awaryjnego przełączania sterowników — 213 modułów w <code>src/lib/db/</code>, 281 migracji</td></tr>
   <tr><td nowrap><b>Pamięć</b></td><td>Wyszukiwanie pełnotekstowe SQLite FTS5 + wektory osadzeń kwantyzowane do int8 z typowanym wygaszaniem; opcjonalnie Qdrant</td></tr>
   <tr><td nowrap><b>Schematy</b></td><td>Zod 4 — kontrakty API oraz walidacja danych wejściowych/wyjściowych narzędzi MCP</td></tr>
   <tr><td nowrap><b>Protokoły</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 narzędzi) + A2A v0.3 (JSON-RPC 2.0 + SSE) ze zgodnością klienta A2A v1.0</td></tr>

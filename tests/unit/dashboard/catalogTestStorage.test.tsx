@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CATALOG_TEST_RESULTS_STORAGE_NAME,
   classifyError,
@@ -195,5 +195,49 @@ describe("catalogTestStorage", () => {
       expect(normalizeTestStatus("rate_limited")).toBe("error");
       expect(normalizeTestStatus("unknown")).toBe("error");
     });
+  });
+});
+
+describe("catalog result recovery", () => {
+  const result: CatalogTestResult = {
+    id: getComboTestKey("demo"),
+    targetType: "combo",
+    comboName: "demo",
+    status: "ok",
+    testedAt: 0,
+  };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  it("returns batch results without retaining them across server-side calls", () => {
+    vi.stubGlobal("window", undefined);
+    expect(saveBatchTestResults([result])).toEqual({ [result.id]: result });
+    expect(loadCatalogTestResults()).toEqual({});
+    expect(() => clearCatalogTestResults()).not.toThrow();
+  });
+
+  it("recovers a valid epoch timestamp among malformed siblings", () => {
+    localStorage.setItem(
+      CATALOG_TEST_RESULTS_STORAGE_NAME,
+      JSON.stringify({
+        empty: null,
+        list: [result],
+        missingStatus: { testedAt: 1 },
+        invalidStatus: { status: 1, testedAt: 1 },
+        missingTime: { status: "ok" },
+        invalidTime: { status: "ok", testedAt: "0" },
+        [result.id]: result,
+      })
+    );
+    expect(loadCatalogTestResults()).toEqual({ [result.id]: result });
+  });
+
+  it("prioritizes rate limits over quota and quota over timeout signals", () => {
+    expect(classifyError("quota", 504, { rateLimited: true })).toBe("rate-limited");
+    expect(classifyError("timed out", 408, { isQuota: true })).toBe("quota");
+    expect(classifyError(undefined, undefined, { isTimeout: true })).toBe("timeout");
   });
 });

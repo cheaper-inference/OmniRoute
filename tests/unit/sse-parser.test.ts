@@ -79,6 +79,28 @@ test("parseSSEToOpenAIResponse ignores Responses API SSE payloads", () => {
   assert.equal(parsed, null);
 });
 
+test("parseSSEToOpenAIResponse backfills late-arriving tool call function.name across chunks", () => {
+  const rawSSE = [
+    'data: {"id":"c1","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"call_1","type":"function"}]}}]}',
+    'data: {"id":"c1","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"name":"get_weather"}}]}}]}',
+    'data: {"id":"c1","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"{\\"city\\":\\"NYC\\"}"}}]},"finish_reason":"tool_calls"}]}',
+    "data: [DONE]",
+  ].join("\n");
+
+  const parsed = parseSSEToOpenAIResponse(rawSSE, "glm-5.2");
+  assert.equal(parsed.choices[0].message.tool_calls[0].id, "call_1");
+  assert.equal(parsed.choices[0].message.tool_calls[0].function.name, "get_weather");
+  assert.equal(parsed.choices[0].message.tool_calls[0].function.arguments, '{"city":"NYC"}');
+
+  // If no chunk ever supplies function.name, still fall back to "unknown" when finalizing.
+  const unnamedSSE = [
+    'data: {"id":"c2","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"call_2","type":"function","function":{"arguments":"{}"}}]},"finish_reason":"tool_calls"}]}',
+    "data: [DONE]",
+  ].join("\n");
+  const unnamed = parseSSEToOpenAIResponse(unnamedSSE, "glm-5.2");
+  assert.equal(unnamed.choices[0].message.tool_calls[0].function.name, "unknown");
+});
+
 test("parseSSEToClaudeResponse parses text, thinking, tool_use, and usage events", () => {
   const rawSSE = [
     "event: message_start",

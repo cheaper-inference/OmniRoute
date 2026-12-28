@@ -100,6 +100,8 @@ v3 ファイルでは `news.json` と同じ ID と有効化状態を維持する
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## データ同期はオプトインが必須 — プライバシーに関する約束
 
 同期のオプトインは `radar_settings.opt_in`（`src/lib/db/radar.ts`、

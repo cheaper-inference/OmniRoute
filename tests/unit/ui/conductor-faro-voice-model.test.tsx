@@ -117,6 +117,20 @@ describe("Conductor chat voice model", () => {
     expect(await screen.findByText("ttsFailed")).toBeVisible();
   });
 
+  it("transcribes with OpenAI's current model unless the person saved another one", async () => {
+    await renderChat();
+    expect(screen.getByLabelText("STT")).toHaveValue("openai/gpt-transcribe");
+    await talk();
+    const call = fetchMock.mock.calls.find(([url]) => url === "/api/v1/audio/transcriptions");
+    const init = (call as unknown as [string, RequestInit])[1];
+    expect((init.body as FormData).get("model")).toBe("openai/gpt-transcribe");
+
+    cleanup();
+    localStorage.setItem(STT_KEY, "openai/whisper-1");
+    await renderChat();
+    expect(screen.getByLabelText("STT")).toHaveValue("openai/whisper-1");
+  });
+
   it("saves the STT model without saving a TTS model", async () => {
     await renderChat();
     fireEvent.change(screen.getByLabelText("STT"), { target: { value: "acme/listen" } });

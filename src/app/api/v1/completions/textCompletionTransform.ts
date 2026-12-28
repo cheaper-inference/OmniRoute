@@ -10,9 +10,18 @@
  * text-completion shape so the endpoint honours its OpenAI Completions contract.
  */
 
-type AnyRec = Record<string, any>;
+type CompletionPayload = Record<string, unknown>;
 
-function choiceText(choice: AnyRec): string {
+interface CompletionChoice {
+  message?: { content?: unknown };
+  delta?: { content?: unknown };
+  text?: unknown;
+  index?: unknown;
+  logprobs?: unknown;
+  finish_reason?: unknown;
+}
+
+function choiceText(choice: CompletionChoice | null): string {
   if (!choice || typeof choice !== "object") return "";
   // chat.completion → message.content; chat.completion.chunk → delta.content;
   // already-text shape → text.
@@ -31,17 +40,20 @@ function choiceText(choice: AnyRec): string {
  * the model they asked for, and the `x-omniroute-model` response header
  * already advertises the request-side identifier — the body must match.
  */
-export function toTextCompletionObject(obj: AnyRec, requestedModel?: string): AnyRec {
+export function toTextCompletionObject(
+  obj: CompletionPayload,
+  requestedModel?: string
+): CompletionPayload {
   if (!obj || typeof obj !== "object" || !Array.isArray(obj.choices)) return obj;
 
-  const choices = obj.choices.map((c: AnyRec, i: number) => ({
+  const choices = obj.choices.map((c: CompletionChoice | null, i: number) => ({
     text: choiceText(c),
     index: typeof c?.index === "number" ? c.index : i,
     logprobs: c?.logprobs ?? null,
     finish_reason: c?.finish_reason ?? null,
   }));
 
-  const out: AnyRec = {
+  const out: CompletionPayload = {
     id: obj.id,
     object: "text_completion",
     created: obj.created,

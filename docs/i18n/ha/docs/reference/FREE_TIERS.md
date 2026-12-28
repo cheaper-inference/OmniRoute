@@ -42,6 +42,8 @@ Waɗannan alkalumman sun bayyana keɓancewar asusun ɓangare na uku da yanayin c
 
 Mafi girma** rubuce** masu ba da gudummawa ga adadi na ainihi a yau: `groq` 24M (4 kowane nau'in ƙira), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7.5M. `api-airforce` baya ƙidaya: samfuran sa na kyauta da aka jera sun yi ritaya daga kasida. `longcat` baya ƙidaya ko ɗaya: tayin LongCat-2.0 ɗin sa alama an daina.
 
+<a id="correction-november-2026"></a>
+
 ## Gyara, Nuwamba 2026
 
 Har zuwa wannan sakin, wannan shafi da README sun ce alamun kyauta biliyan 1.62 a wata. Wannan ba daidai ba ne. Wuraren ruwa guda huɗu sun ɗauki kashi 93% na shi, kuma duk huɗun sun canza a mai bayarwa yayin da kasidarmu ta kasance iri ɗaya. Ainihin adadi a yau shine ~ 135M alamun kyauta a wata. Tebur yana sanya abin da ya canza a kowane mai bayarwa kusa da abin da muka samu ba daidai ba.
@@ -80,6 +82,8 @@ Abin da kowace jama'a ke nufi:
 - **Tuta tare da tayin kyauta** (140 + a yau): kowane mai bada wanda shigarwar rajista ke ɗauke da `hasFree`, gami da bincike, masu samar da murya da kafofin watsa labarai, gwaji da ƙididdiga masu rajista.
 
 Kowane ƙididdiga ana ƙididdige shi, ba a gwada kowane kira ba: yana faɗi abin da kasidar ta jera, ba kowace hanya tana amsawa a yanzu ba.
+
+<a id="how-we-count"></a>
 
 ## Yadda muke ƙidaya
 

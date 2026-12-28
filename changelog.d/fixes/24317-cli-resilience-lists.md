@@ -1,0 +1,1 @@
+- **fix(cli):** `omniroute resilience breakers` and `resilience cooldowns` list what the server has. They read fields that `/api/resilience` does not return, so both were always empty. `resilience lockouts` shows when a lock ends instead of `-`.

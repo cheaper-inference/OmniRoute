@@ -25,7 +25,7 @@ async function render(
 }
 
 beforeEach(() => {
-  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
@@ -75,7 +75,7 @@ describe("ModelSelectModal connection filter toggle", () => {
           provider: "requesty",
           id: "conn-1",
           providerSpecificData: { excludedModels: ["m3"] },
-        } as any,
+        },
       ],
       modelAliases: {},
       title: "Add model to combo",
@@ -134,7 +134,7 @@ describe("ModelSelectModal connection filter toggle", () => {
           provider: "requesty",
           id: "conn-1",
           providerSpecificData: { excludedModels: ["m1", "m2", "m3"] },
-        } as any,
+        },
       ],
       modelAliases: {},
       title: "Add model to combo",
@@ -186,12 +186,12 @@ describe("ModelSelectModal connection filter toggle", () => {
           provider: "requesty",
           id: "conn-1",
           providerSpecificData: { excludedModels: [] },
-        } as any,
+        },
         {
           provider: "openai",
           id: "conn-2",
           providerSpecificData: { excludedModels: ["*"] },
-        } as any,
+        },
       ],
       modelAliases: {},
       title: "Add model to combo",

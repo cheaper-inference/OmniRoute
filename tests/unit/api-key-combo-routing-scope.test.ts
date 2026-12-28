@@ -31,10 +31,10 @@ const ALLOWED_MODEL = "openai/gpt-4o-mini";
 const GLOB_MAPPED_MODEL = "blocked-model-1";
 /** A stored combo with a bare name: the media routes run it as a combo. */
 const BARE_COMBO = "team-combo";
-/** A stored combo whose name has a slash: bare-name routes dispatch it as provider/model. */
+/** A stored combo whose name has a slash: it runs as a combo wherever a bare name does. */
 const SLASH_COMBO = "openai/gpt-5-team";
 
-type ComboRouting = "full" | "exact" | "exact-bare" | "exact-or-prefixed" | "none";
+type ComboRouting = "full" | "exact" | "exact-or-prefixed" | "none";
 
 let restrictedKey = "";
 let namedCombosKey = "";
@@ -92,8 +92,8 @@ const FAMILIES: Array<{ family: string; mode: ComboRouting | undefined; paths: s
   { family: "chat pipeline", mode: "full", paths: ["/v1/chat/completions", "/v1/responses"] },
   { family: "embeddings", mode: "exact-or-prefixed", paths: ["/v1/embeddings"] },
   {
-    family: "media routes that run a combo by its bare name",
-    mode: "exact-bare",
+    family: "media routes that run any stored combo name",
+    mode: "exact",
     paths: [
       "/v1/rerank",
       "/v1/audio/speech",
@@ -146,14 +146,7 @@ const EXPECTED: Record<string, Record<string, number | null>> = {
     [GLOB_MAPPED_MODEL]: 403,
     [BARE_COMBO]: null,
     [`combo/${BARE_COMBO}`]: null,
-    [SLASH_COMBO]: 403,
-  },
-  "exact-bare": {
-    [ALLOWED_MODEL]: null,
-    [GLOB_MAPPED_MODEL]: 403,
-    [BARE_COMBO]: null,
-    [`combo/${BARE_COMBO}`]: 403,
-    [SLASH_COMBO]: 403,
+    [SLASH_COMBO]: null,
   },
   exact: {
     [ALLOWED_MODEL]: null,
@@ -199,7 +192,7 @@ test("a combo the key's combo list excludes stays refused on every route", async
       allowedCombos: [BARE_COMBO],
     })
   ).key;
-  for (const mode of ["full", "exact", "exact-bare", "exact-or-prefixed", "none"] as const) {
+  for (const mode of ["full", "exact", "exact-or-prefixed", "none"] as const) {
     assert.equal(await statusFor(key, "/v1/embeddings", GLOB_MAPPED_MODEL, mode), 403, mode);
   }
 });
@@ -237,18 +230,18 @@ const ROUTE_COMBO_ROUTING: Record<string, Array<string | null>> = {
   "src/app/api/v1/chat/completions/route.ts": ['"none"'],
   "src/shared/services/bifrost/bifrostFastPathGate.ts": ['"none"'],
   "src/app/api/v1/embeddings/route.ts": ['"exact-or-prefixed"'],
-  "src/app/api/v1/rerank/route.ts": ['"exact-bare"'],
-  "src/app/api/v1/audio/speech/route.ts": ['"exact-bare"'],
-  "src/app/api/v1/audio/transcriptions/route.ts": ['"exact-bare"'],
-  "src/app/api/v1/audio/translations/route.ts": ['"exact-bare"'],
-  "src/app/api/v1/images/generations/route.ts": ['"exact-bare"'],
+  "src/app/api/v1/rerank/route.ts": ['"exact"'],
+  "src/app/api/v1/audio/speech/route.ts": ['"exact"'],
+  "src/app/api/v1/audio/transcriptions/route.ts": ['"exact"'],
+  "src/app/api/v1/audio/translations/route.ts": ['"exact"'],
+  "src/app/api/v1/images/generations/route.ts": ['"exact"'],
   // The second call runs only when the model is not a stored combo name.
-  "src/app/api/v1/images/edits/route.ts": ['"exact-bare"', null],
-  "src/app/api/v1/videos/generations/route.ts": ['"exact-bare"'],
-  "src/app/api/v1/music/generations/route.ts": ['"exact-bare"'],
-  "src/app/api/v1/ocr/route.ts": ['"exact-bare"'],
-  "src/app/api/v1/music/route.ts": ['"exact-bare"'],
-  "src/app/api/v1/sound-generation/route.ts": ['"exact-bare"'],
+  "src/app/api/v1/images/edits/route.ts": ['"exact"', null],
+  "src/app/api/v1/videos/generations/route.ts": ['"exact"'],
+  "src/app/api/v1/music/generations/route.ts": ['"exact"'],
+  "src/app/api/v1/ocr/route.ts": ['"exact"'],
+  "src/app/api/v1/music/route.ts": ['"exact"'],
+  "src/app/api/v1/sound-generation/route.ts": ['"exact"'],
   "src/app/api/v1/search/route.ts": ['body.model ? "exact" : "none"'],
   "src/app/api/v1/web/fetch/route.ts": ['body.model ? "exact" : "none"'],
 };

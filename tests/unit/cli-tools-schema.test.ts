@@ -16,6 +16,7 @@ test("CLI_TOOLS registry contains all expected tools including rebuilt Qwen Code
   // zed added — Zed editor's built-in agent via an OpenAI-compatible provider (setup-zed).
   // openclaude added — OpenClaude (Gitlawb/openclaude) guide card, code category.
   // mistral-vibe added — Mistral Vibe CLI & vibe-acp coding agent, code category.
+  // atomcode added — AtomCode (atomgit-atomcode/atomcode) guide card, code category.
   const expected = [
     "claude",
     "codex",
@@ -57,6 +58,7 @@ test("CLI_TOOLS registry contains all expected tools including rebuilt Qwen Code
     "whycodes",
     "openclaude",
     "mistral-vibe",
+    "atomcode",
   ];
   for (const id of expected) {
     assert.ok(id in CLI_TOOLS, `Missing tool: ${id}`);

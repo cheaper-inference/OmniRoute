@@ -13,6 +13,7 @@
  * routing restrictions. Other keys need a scope only when routing is restricted.
  */
 
+import { resolveNoLogEnabled } from "@omniroute/open-sse/handlers/chatCore/headers.ts";
 import { getApiKeyById, isModelAllowedForKey } from "@/lib/db/apiKeys";
 import { getKeyGroupsForApiKey } from "@/lib/db/apiKeyGroups";
 import {
@@ -21,6 +22,7 @@ import {
 } from "@/shared/utils/requiredApiKeyContext";
 import { hasApiKeyModelRestrictions } from "@/shared/utils/resolvedModelAccess";
 import { intersectAllowedConnectionIds } from "@/sse/handlers/chat/connectionConstraints.ts";
+import type { GuardrailContext } from "./base";
 import { hasUsableCredentialsForModel } from "./visionBridgeCredentials";
 
 export interface VisionBridgeKeyScope {
@@ -28,6 +30,8 @@ export interface VisionBridgeKeyScope {
   apiKeyId: string;
   /** Selection-cache partition (key id + the policy fields that narrow it). */
   cacheScope: string;
+  /** True when the key may use only some accounts, whose failures concern no other key. */
+  limitsAccounts?: boolean;
   /** Credential check narrowed to the models and connections the key may use. */
   hasUsableCredentials: (model: string) => Promise<boolean | null>;
 }
@@ -42,6 +46,24 @@ export interface VisionBridgeKeyScopeDeps {
 async function defaultGetKeySecret(apiKeyId: string): Promise<string | null> {
   const row = (await getApiKeyById(apiKeyId)) as { key?: unknown } | null;
   return typeof row?.key === "string" && row.key.length > 0 ? row.key : null;
+}
+
+/** Whoever sent the image. The describe call runs with their key and keeps their log choice. */
+export interface DescribeCaller {
+  /** Absent for a request without a key and for the key of the environment. */
+  apiKeyId?: string;
+  noLog: boolean;
+}
+
+export async function resolveDescribeCaller({
+  apiKeyInfo,
+  headers,
+}: Pick<GuardrailContext, "apiKeyInfo" | "headers">): Promise<DescribeCaller> {
+  const noLog = resolveNoLogEnabled(apiKeyInfo, headers);
+  const apiKeyId = typeof apiKeyInfo?.id === "string" ? apiKeyInfo.id : "";
+  // Our listener refuses the id of a key that is not in the store.
+  const isStored = apiKeyId !== "" && (await defaultGetKeySecret(apiKeyId).catch(() => null));
+  return isStored ? { apiKeyId, noLog } : { noLog };
 }
 
 function stringList(value: unknown): string[] {
@@ -139,6 +161,7 @@ export async function resolveVisionBridgeKeyScope(
       stringList(apiKeyInfo.blockedModels),
       apiKeyInfo.disableNonPublicModels === true,
     ])}`,
+    limitsAccounts: allowedConnections !== null,
     hasUsableCredentials,
   };
 }

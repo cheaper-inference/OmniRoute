@@ -19,6 +19,11 @@ import {
 } from "@/lib/db/models";
 import { getProviderConnections } from "@/lib/db/providers";
 import { getSettings, updateSettings } from "@/lib/db/settings";
+import {
+  getModelSyncBaseUrlFn,
+  getModelSyncFetch,
+  registerModelSyncBridge,
+} from "./modelSyncBridge";
 
 export const CODEX_CATALOG_REVALIDATED_VERSION_KEY = "codex_catalog_revalidated_version";
 
@@ -168,8 +173,13 @@ export async function waitForLoopbackHttpReady(options?: {
 }): Promise<void> {
   const maxWaitMs = options?.maxWaitMs ?? 15_000;
   const pollMs = options?.pollMs ?? 50;
-  const { fetchModelSyncInternal, resolveModelSyncInternalBaseUrl } =
-    await import("./modelSyncScheduler");
+  let fetchModelSyncInternal = getModelSyncFetch();
+  let resolveModelSyncInternalBaseUrl = getModelSyncBaseUrlFn();
+  if (!fetchModelSyncInternal || !resolveModelSyncInternalBaseUrl) {
+    const loaded = await import("./modelSyncScheduler");
+    fetchModelSyncInternal ??= loaded.fetchModelSyncInternal;
+    resolveModelSyncInternalBaseUrl ??= loaded.resolveModelSyncInternalBaseUrl;
+  }
   const baseUrl = resolveModelSyncInternalBaseUrl(options?.apiBaseUrl);
   const deadline = Date.now() + maxWaitMs;
   let lastErr: unknown;
@@ -393,3 +403,8 @@ export function scheduleCodexCatalogRevalidation(options?: { apiBaseUrl?: string
 export function scheduleCodexCatalogRevalidationAfterInit(options?: { apiBaseUrl?: string }): void {
   scheduleRun(() => revalidateCodexCatalogs({ apiBaseUrl: options?.apiBaseUrl, reason: "init" }));
 }
+
+registerModelSyncBridge({
+  scheduleCodexCatalogRevalidation,
+  scheduleCodexCatalogRevalidationAfterInit,
+});

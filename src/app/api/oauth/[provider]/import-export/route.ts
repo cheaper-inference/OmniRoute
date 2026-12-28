@@ -183,7 +183,7 @@ export async function POST(
 
       // Runs the provider postExchange (Cloud Code project discovery for
       // Antigravity) — the same finalize path as paste-credentials.
-      const tokenData: any = await finalizeTokens(provider, norm.tokens);
+      const tokenData: Record<string, unknown> = await finalizeTokens(provider, norm.tokens);
 
       // Only upstream-verified identity may participate in email-based dedup.
       // Export metadata must never overwrite an existing account when lookup fails.

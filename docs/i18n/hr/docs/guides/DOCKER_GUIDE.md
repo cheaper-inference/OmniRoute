@@ -318,6 +318,8 @@ Ponašanje memorije u Docker:
 - Čvor koristi posljednju ponovljenu vrijednost `--max-old-space-size`, tako da postavljanje `OMNIROUTE_MEMORY_MB` kontrolira efektivno ograničenje gomile Docker.
 - Budući da ga slika uvijek postavlja, zamjena pokretača kalibrirana RAM-om nikada se ne primjenjuje pod Docker. Izričito ga povećajte za radno opterećenje (tablica u nastavku). `2048` je još uvijek premalen za agenta za kodiranje `/v1/responses`.
 
+<a id="runtime-ram-for-coding-agents"></a>
+
 ### Runtime RAM za agente kodiranja
 
 Zadana vrijednost 1 GiB Docker je dashboard/light-chat kat, a ne proizvodna veličina. Duga `POST /v1/responses` tijela (stotine poruka, deseci alata) zadržavaju višestruke grafove u memoriji tijekom kompresije. Dva preklapajuća zahtjeva ~ 3 MiB / ~ 750k-tokena prekinuli su V8 u** 12 GiB** old-space (`FATAL ERROR: Reached heap limit`) i također pogodio 16 GiB cgroup OOM. Pogledajte [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
@@ -467,6 +469,8 @@ Paneli tunela krajnjih točaka (Cloudflare, Tailscale, ngrok) mogu se prikazati 
 Iste slike objavljuju se u tri repozitorija, s istim pregledima po arhitekturi: `cheaperinference/omniroute` (Docker Hub, organizacija Cheaper Inference, od 3.8.53 nadalje), `ghcr.io/cheaper-inference/omniroute` i naslijeđeni `diegosouzapw/omniroute`, koji čuva svoju povijest povlačenja i još uvijek prima svako izdanje. Postojeće `diegosouzapw/omniroute` implementacije stalno se ažuriraju; promjena naziva slike nije obavezna. `:next` / `:next-web` kanal prije izdanja u nastavku objavljen je samo na `diegosouzapw/omniroute` i GHCR.
 
 Multi-platformski manifest: `linux/amd64` + `linux/arm64` native (Apple Silicon, AWS Graviton, Raspberry Pi). Docker automatski odabire odgovarajuću arhitekturu; proslijedite `--platform linux/amd64` ako trebate forsirati AMD64 emulaciju na ARM hostovima.
+
+<a id="release-channels"></a>
 
 ### Otpustite kanale
 

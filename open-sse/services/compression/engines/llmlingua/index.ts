@@ -304,47 +304,35 @@ async function processMessages(
   let compressedCount = 0;
   const result: MessageLike[] = [];
 
+  async function compressMessage(msg: MessageLike): Promise<MessageLike> {
+    if (typeof msg.content === "string") {
+      const { text, didCompress } = await compressMessageText(msg.content, backend, opts);
+      if (!didCompress) return { ...msg };
+      compressedCount++;
+      return { ...msg, content: text };
+    }
+    if (!Array.isArray(msg.content)) return { ...msg };
+    const before = compressedCount;
+    const content: Array<Record<string, unknown>> = [];
+    for (const part of msg.content) {
+      if (part.type !== "text" || typeof part.text !== "string") {
+        content.push(part);
+        continue;
+      }
+      const { text, didCompress } = await compressMessageText(part.text, backend, opts);
+      if (didCompress) compressedCount++;
+      content.push(didCompress ? { ...part, text } : part);
+    }
+    return compressedCount > before ? { ...msg, content } : { ...msg };
+  }
+
   for (const msg of messages) {
-    // Never touch system messages
     if (msg.role === "system") {
       result.push({ ...msg });
       continue;
     }
-
     try {
-      if (typeof msg.content === "string") {
-        const { text, didCompress } = await compressMessageText(msg.content, backend, opts);
-        if (didCompress) {
-          compressedCount++;
-          result.push({ ...msg, content: text });
-        } else {
-          result.push({ ...msg });
-        }
-      } else if (Array.isArray(msg.content)) {
-        let changed = false;
-        const newContent: Array<Record<string, unknown>> = [];
-        for (const part of msg.content) {
-          if (part["type"] === "text" && typeof part["text"] === "string") {
-            const { text, didCompress } = await compressMessageText(
-              part["text"] as string,
-              backend,
-              opts
-            );
-            if (didCompress) {
-              changed = true;
-              compressedCount++;
-              newContent.push({ ...part, text });
-            } else {
-              newContent.push(part);
-            }
-          } else {
-            newContent.push(part);
-          }
-        }
-        result.push(changed ? { ...msg, content: newContent } : { ...msg });
-      } else {
-        result.push({ ...msg });
-      }
+      result.push(await compressMessage(msg));
     } catch {
       // Fail-open per message: keep original
       result.push({ ...msg });

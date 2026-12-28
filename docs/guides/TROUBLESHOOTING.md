@@ -267,13 +267,16 @@ until it lands, new releases can repeat this.
 1. **Verify your download first** (rules out a tampered file). Every release publishes
    `latest.yml`, whose `sha512` field (base64) covers the `OmniRoute.Setup.<version>.exe`
    installer. In PowerShell, from the folder containing the installer:
+
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
+
    The output must match `latest.yml` → `sha512`. If it does not, delete the file and
    re-download only from the [GitHub releases page](https://github.com/cheaper-inference/OmniRoute/releases).
+
 2. **Restore + exclude** — restore the rolled-back items from quarantine and add an exclusion
    for `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Settings → Threats and Exclusions),
    then reinstall.
@@ -299,10 +302,12 @@ until it lands, new releases can repeat this.
 **Fix:**
 
 1. Install a supported Node.js LTS release (recommended: Node.js 24.x):
+
    ```bash
    nvm install 24
    nvm use 24
    ```
+
 2. Verify your version: `node --version` should show `v24.0.0` or newer on the 24.x LTS line
 3. Reinstall OmniRoute: `npm install -g omniroute`
 4. Restart: `omniroute`
@@ -469,10 +474,12 @@ see [`docs/guides/KIRO_SETUP.md`](./KIRO_SETUP.md).
 
 1. **Quick diagnostic:** Run `curl -4 http://localhost:20128/v1/models`. If it works with `-4` but fails without, you have an IPv6 bind mismatch.
 2. **Permanent fix:** Bind to IPv4 explicitly by using `-p 127.0.0.1:20128:20128` in your `docker run` command:
+
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
      -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
+
    This forces the IPv4 bind and also avoids exposing the proxy on all host interfaces.
 
 ---
@@ -565,7 +572,7 @@ If a provider repeatedly enters OPEN state:
 
 ### "Unsupported model" error
 
-- Use a model id whose first segment is a provider you have credentials for (`openai/whisper-1`, `openrouter/deepgram/nova-3`). Bare `deepgram/nova-3` requires a native Deepgram key.
+- Use a model id whose first segment is a provider you have credentials for (`openai/gpt-transcribe`, `openrouter/deepgram/nova-3`), or one that another connected provider also lists.
 - Verify the provider is connected in **Dashboard → Providers**
 
 ### Transcription returns empty or fails
