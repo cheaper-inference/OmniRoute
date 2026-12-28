@@ -238,7 +238,7 @@ test("runSkillsExecute works against a sessionless MCP stream", async () => {
   const calls: McpFetchCall[] = [];
   const origFetch = globalThis.fetch;
   globalThis.fetch = makeMcpStreamFetch({
-    toolResult: { ok: true },
+    toolJson: { ok: true },
     sessionMode: "stateless",
     calls,
   });
