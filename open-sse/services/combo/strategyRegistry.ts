@@ -61,8 +61,9 @@ export interface StrategyTraits {
   /** Session stickiness must not reorder the operator-declared failover order (#15241). */
   stickinessRespectsDeclaredOrder: boolean;
   /**
-   * The strategy promises that consecutive requests use different models (a deck). A session pin
-   * must not undo that promise, so it may only reorder accounts inside the model the deck chose.
+   * The strategy chooses the model for this turn — a deck that promises consecutive requests
+   * different models, or a quota rank that is the operator's fallback ladder. A session pin
+   * must not undo that choice, so it may only reorder accounts inside the chosen model.
    */
   stickinessRespectsModelDeck: boolean;
   /** Parallel provider-profile / availability pre-screen before the attempt loop. */
@@ -165,7 +166,15 @@ const STRATEGY_TRAIT_OVERRIDES: Record<AnyRoutingStrategyValue, StrategyTraitOve
   // Quota-scored orderings are the operator's fallback ladder: prompt-cache affinity
   // may only reorder accounts inside a model, never lift a fallback model ahead of a
   // quota-backed one.
-  "reset-aware": { ordering: "reset-aware", promptCacheAffinityScope: "model" },
+  "reset-aware": {
+    ordering: "reset-aware",
+    promptCacheAffinityScope: "model",
+    // The rank is a model choice too. A session that rode out a quota exhaustion on the
+    // fallback is pinned to a fallback account; once the ranked model recovers, that pin
+    // must not keep the session on the fallback. It still chooses the account inside the
+    // ranked model.
+    stickinessRespectsModelDeck: true,
+  },
   "reset-window": { ordering: "reset-window", promptCacheAffinityScope: "model" },
   "expiry-first": {
     ordering: "expiry-first",
