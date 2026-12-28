@@ -5,6 +5,40 @@ import { createServer, type ServerResponse } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { z } from "zod";
+
+const toolCall = z.object({
+  id: z.string(),
+  type: z.string().optional(),
+  index: z.number().optional(),
+  function: z.object({ name: z.string(), arguments: z.string() }),
+});
+const usage = z.object({ prompt_tokens: z.number(), completion_tokens: z.number() });
+const completion = z.object({
+  choices: z.array(
+    z.object({
+      finish_reason: z.string(),
+      message: z.object({ content: z.string(), tool_calls: z.array(toolCall) }),
+    })
+  ),
+  usage,
+});
+const streamChunk = z.object({
+  choices: z.array(
+    z.object({
+      finish_reason: z.string().nullish(),
+      delta: z.object({
+        content: z.string().nullish(),
+        tool_calls: z.array(z.unknown()).optional(),
+      }),
+    })
+  ),
+  usage: usage.nullish(),
+});
+const refusal = z.object({
+  error: z.object({ type: z.string().optional(), message: z.string().optional() }),
+});
+
 async function loadMinimaxCodeExecutor() {
   return import("../../open-sse/executors/minimax-code.ts");
 }
@@ -81,7 +115,9 @@ async function withGateway<T>(
     const chunks: Buffer[] = [];
     req.on("data", (chunk: Buffer) => chunks.push(chunk));
     req.on("end", () => {
-      ctx.seen = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
+      ctx.seen = z
+        .record(z.string(), z.unknown())
+        .parse(JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}"));
       handler(ctx, res);
     });
   });
@@ -162,22 +198,25 @@ test("the gateway payload carries the tools and the answer comes back as tool ca
         },
       });
       assert.equal(response.status, 200);
-      const body = await response.json();
+      const body = completion.parse(await response.json());
       const choice = body.choices?.[0];
       assert.equal(choice?.finish_reason, "tool_calls");
       assert.equal(choice?.message?.content, "Checking the time.");
-      const call = choice?.message?.tool_calls?.[0];
-      assert.equal(call?.id, "call_1");
-      assert.equal(call?.type, "function");
-      assert.equal(call?.function?.name, "get_time");
-      assert.deepEqual(JSON.parse(call?.function?.arguments), { city: "Moscow" });
+      const call = choice.message.tool_calls[0];
+      assert.equal(call.id, "call_1");
+      assert.equal(call.type, "function");
+      assert.equal(call.function.name, "get_time");
+      assert.deepEqual(JSON.parse(call.function.arguments), { city: "Moscow" });
       assert.equal(body.usage?.prompt_tokens, 31);
       assert.equal(body.usage?.completion_tokens, 9);
 
       // The upstream call carries the managed-gateway contract.
       assert.equal(ctx.authorization, "Bearer test-access-token");
       assert.equal(ctx.seen.model, "MiniMax-M3.1-Flash");
-      assert.equal((ctx.seen.tools as Record<string, unknown>[])[0].name, "get_time");
+      assert.equal(
+        z.array(z.object({ name: z.string() })).parse(ctx.seen.tools)[0].name,
+        "get_time"
+      );
       assert.equal(ctx.seen.stream, false);
     }
   );
@@ -216,16 +255,16 @@ test("the gateway streams native tool calls as OpenAI SSE", async () => {
       const chunks = text
         .split("\n")
         .filter((line) => line.startsWith("data: ") && !line.includes("[DONE]"))
-        .map((line) => JSON.parse(line.slice("data: ".length)));
+        .map((line) => streamChunk.parse(JSON.parse(line.slice("data: ".length))));
       const content = chunks.map((chunk) => chunk.choices?.[0]?.delta?.content || "").join("");
       assert.equal(content, "Looking it up.");
       const last = chunks[chunks.length - 1];
       assert.equal(last.choices?.[0]?.finish_reason, "tool_calls");
-      const call = last.choices?.[0]?.delta?.tool_calls?.[0];
-      assert.equal(call?.id, "call_1");
-      assert.equal(call?.index, 0);
-      assert.equal(call?.function?.name, "get_time");
-      assert.deepEqual(JSON.parse(call?.function?.arguments), { city: "Moscow" });
+      const call = toolCall.parse(last.choices[0].delta.tool_calls?.[0]);
+      assert.equal(call.id, "call_1");
+      assert.equal(call.index, 0);
+      assert.equal(call.function.name, "get_time");
+      assert.deepEqual(JSON.parse(call.function.arguments), { city: "Moscow" });
       assert.equal(last.usage?.prompt_tokens, 12);
       assert.equal(last.usage?.completion_tokens, 8);
     }
@@ -248,7 +287,7 @@ test("an upstream refusal keeps its own status and is not retried", async () => 
     async (ctx) => {
       const response = await runRequest({ authFile: ctx.authFile });
       assert.equal(response.status, 400);
-      const body = await response.json();
+      const body = refusal.parse(await response.json());
       assert.equal(body.error?.type, "invalid_request_error");
       // A refusal is not retried: the same request gets the same answer.
       assert.equal(calls, 1);
@@ -271,7 +310,7 @@ test("a refusal of the context window is answered with 413", async () => {
       // model out of the fallbacks, so the refusal of the context window is
       // answered with a 413: it says nothing about the health of the model.
       assert.equal(response.status, 413);
-      const body = await response.json();
+      const body: unknown = await response.json();
       assert.match(JSON.stringify(body), /context window exceeds limit/);
     }
   );
@@ -308,7 +347,7 @@ test("a 200 answer that carries an error is a refusal, not an empty answer", asy
   // refusal: a 400 that no combo reads as an outage of the model. An empty
   // completion would have hidden the refusal completely.
   assert.equal(response.status, 400);
-  const body = await response.json();
+  const body = refusal.parse(await response.json());
   assert.match(String(body.error?.message || ""), /mismatched type/);
 });
 
@@ -318,7 +357,7 @@ test("a missing credential answers with a 401, not a 502", async () => {
   // model-lockout list and would take the model out of every combo of the
   // instance for half an hour. The answer is a 401.
   assert.equal(response.status, 401);
-  const body = await response.json();
+  const body = refusal.parse(await response.json());
   assert.ok(
     String(body.error?.message ?? "")
       .toLowerCase()

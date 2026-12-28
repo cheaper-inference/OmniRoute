@@ -250,30 +250,32 @@ test("a missing credential is not in the model lockout list", async () => {
  * with a model scope is classified as a model failure and locks the model out
  * of every fallback combo it belongs to (incident 2026-10-21).
  */
-test("an oversized request is refused with a 413 before the gateway is called", async () => {
-  const { MinimaxCodeExecutor } = await import("../../open-sse/executors/minimax-code.ts");
-  let called = false;
-  const executor = new MinimaxCodeExecutor({
-    authFile: "/nonexistent/minimax-auth.json",
-    fetchImpl: async () => {
-      called = true;
-      return new Response("{}", { status: 200, headers: { "content-type": "application/json" } });
-    },
-  });
+for (const stream of [false, true]) {
+  test(`an oversized request returns 413 before the gateway call (stream=${stream})`, async () => {
+    const { MinimaxCodeExecutor } = await import("../../open-sse/executors/minimax-code.ts");
+    let called = false;
+    const executor = new MinimaxCodeExecutor({
+      authFile: "/nonexistent/minimax-auth.json",
+      fetchImpl: async () => {
+        called = true;
+        return new Response("{}", { status: 200, headers: { "content-type": "application/json" } });
+      },
+    });
 
-  const result = await executor.execute({
-    model: "MiniMax-M3.1-Flash",
-    body: { messages: [{ role: "user", content: "x".repeat(3_300_000) }] },
-    stream: false,
-    credentials: {},
+    const result = await executor.execute({
+      model: "MiniMax-M3.1-Flash",
+      body: { messages: [{ role: "user", content: "x".repeat(3_300_000) }] },
+      stream,
+      credentials: {},
+    });
+    const response = "response" in result ? result.response : result;
+    assert.equal(response.status, 413);
+    // The refusal happens before the call: the gateway never sees the request.
+    assert.equal(called, false);
+    const body = await response.json();
+    // The message names the unit that failed and the ceiling, so the operator
+    // can tell which one was hit.
+    assert.match(body.error.message, /input tokens/);
+    assert.match(body.error.message, /1000000/);
   });
-  const response = "response" in result ? result.response : result;
-  assert.equal(response.status, 413);
-  // The refusal happens before the call: the gateway never sees the request.
-  assert.equal(called, false);
-  const body = await response.json();
-  // The message names the unit that failed and the ceiling, so the operator
-  // can tell which one was hit.
-  assert.match(body.error.message, /input tokens/);
-  assert.match(body.error.message, /1000000/);
-});
+}

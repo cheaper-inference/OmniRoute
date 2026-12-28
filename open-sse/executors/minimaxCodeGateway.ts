@@ -113,8 +113,16 @@ export interface GatewayResult {
   outputTokens: number;
 }
 
+function isRecord(value: unknown): value is JsonRecord {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 function asRecord(value: unknown): JsonRecord {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
+  return isRecord(value) ? value : {};
+}
+
+function asArray(value: unknown): unknown[] {
+  return Array.isArray(value) ? value : [];
 }
 
 function asString(value: unknown): string {
@@ -124,9 +132,8 @@ function asString(value: unknown): string {
 /** Flatten an OpenAI content field into plain text. */
 export function contentToText(content: unknown): string {
   if (typeof content === "string") return content;
-  if (!Array.isArray(content)) return "";
   const parts: string[] = [];
-  for (const raw of content) {
+  for (const raw of asArray(content)) {
     if (typeof raw === "string") {
       parts.push(raw);
       continue;
@@ -141,9 +148,8 @@ export function contentToText(content: unknown): string {
 
 /** Convert OpenAI image parts into Anthropic image blocks. */
 function imageBlocks(content: unknown): JsonRecord[] {
-  if (!Array.isArray(content)) return [];
   const blocks: JsonRecord[] = [];
-  for (const raw of content) {
+  for (const raw of asArray(content)) {
     const part = asRecord(raw);
     if (part.type !== "image_url") continue;
     const imageUrl = asRecord(part.image_url);
@@ -207,7 +213,7 @@ function addAssistantMessage(conversation: GatewayConversation, message: JsonRec
   const blocks: JsonRecord[] = [];
   const text = contentToText(message.content);
   if (text) blocks.push({ type: "text", text });
-  for (const rawCall of Array.isArray(message.tool_calls) ? message.tool_calls : []) {
+  for (const rawCall of asArray(message.tool_calls)) {
     const block = toolUseBlock(conversation, rawCall);
     if (block) blocks.push(block);
   }
@@ -255,7 +261,7 @@ function buildGatewayConversation(body: JsonRecord): GatewayConversation {
     toolNames: new Map<string, string>(),
     pendingToolResults: [],
   };
-  for (const raw of Array.isArray(body.messages) ? body.messages : []) {
+  for (const raw of asArray(body.messages)) {
     addOpenAiMessage(conversation, raw);
   }
   flushToolResults(conversation);
@@ -277,7 +283,7 @@ function gatewayTool(raw: unknown): JsonRecord {
 }
 
 function applyGatewayTools(payload: JsonRecord, body: JsonRecord): void {
-  const rawTools = Array.isArray(body.tools) ? body.tools : [];
+  const rawTools = asArray(body.tools);
   const toolChoice = asString(body.tool_choice);
   if (!rawTools.length || toolChoice === "none") return;
   payload.tools = rawTools.map(gatewayTool);
@@ -331,7 +337,7 @@ function resolveMaxTokens(body: JsonRecord): number {
 
 /** Convert an Anthropic Messages response into the pieces OmniRoute needs. */
 export function parseGatewayResult(doc: JsonRecord): GatewayResult {
-  const content = Array.isArray(doc.content) ? doc.content : [];
+  const content = asArray(doc.content);
   let text = "";
   const toolCalls: GatewayToolCall[] = [];
   for (const raw of content) {
