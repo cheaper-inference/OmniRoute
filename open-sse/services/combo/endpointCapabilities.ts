@@ -1,7 +1,11 @@
 /** Project a stored combo onto a dispatch surface before credentials, scoring or attempts. */
 import { SEARCH_PROVIDERS } from "@omniroute/open-sse/config/searchRegistry.ts";
 import { WEB_FETCH_PROVIDERS } from "@omniroute/open-sse/config/webFetchProviders.ts";
-import { getImageModelEntry, isImageOnlyModel } from "@omniroute/open-sse/config/imageRegistry.ts";
+import {
+  getImageModelEntry,
+  isImageOnlyModel,
+  modalitiesRequireImageInput,
+} from "@omniroute/open-sse/config/imageRegistry.ts";
 import {
   isDecisionsOnlyModel,
   isDecisionsOnlyProvider,
@@ -107,18 +111,40 @@ function isMediaOnlyTarget(provider: string, modelStr: string, modelId: string):
   return inMediaCatalog || Boolean(getImageModelEntry(modelStr) && isImageOnlyModel(modelStr));
 }
 
+export type EndpointCapabilityOptions = {
+  /** Caller supplied a reference image, so image-required generation targets remain eligible. */
+  hasImageInput?: boolean;
+};
+
+function imageTargetSupportsEndpoint(
+  modelStr: string,
+  endpoint: "images" | "image-edits",
+  options: EndpointCapabilityOptions
+): boolean {
+  const entry = getImageModelEntry(modelStr);
+  if (entry === null) return false;
+  if (endpoint === "image-edits") {
+    // OpenRouter exposes text-only image models in the same catalog; they cannot accept
+    // the reference image that every edit dispatch sends.
+    return entry.provider !== "openrouter" || entry.inputModalities.includes("image");
+  }
+  if (entry.editOnly === true) return false;
+  if (options.hasImageInput === true) return true;
+  return !entry.imageRequired && !modalitiesRequireImageInput(entry.inputModalities);
+}
+
 /** Check whether a provider/model target can serve the requested endpoint. */
 export function targetSupportsEndpoint(
   modelStr: string,
   endpoint: ComboEndpoint,
-  hint?: string | null
+  hint?: string | null,
+  options: EndpointCapabilityOptions = {}
 ): boolean {
   const provider = targetProvider(modelStr, hint);
   const webSupport = webEndpointSupport(provider, endpoint);
   if (webSupport !== null) return webSupport;
   if (endpoint === "images" || endpoint === "image-edits") {
-    const entry = getImageModelEntry(modelStr);
-    return entry !== null && (endpoint === "image-edits" || entry.editOnly !== true);
+    return imageTargetSupportsEndpoint(modelStr, endpoint, options);
   }
   const modelId = modelStr.includes("/") ? modelStr.slice(modelStr.indexOf("/") + 1) : modelStr;
   const mediaCatalog = MEDIA_ENDPOINT_CATALOGS[endpoint];
@@ -133,13 +159,17 @@ export function targetSupportsEndpoint(
   return true;
 }
 
-function stepSupportsEndpoint(step: ComboStep, endpoint: ComboEndpoint | null): boolean {
+function stepSupportsEndpoint(
+  step: ComboStep,
+  endpoint: ComboEndpoint | null,
+  options: EndpointCapabilityOptions = {}
+): boolean {
   if (!endpoint || step.kind === "combo-ref") return true;
   const model =
     step.kind === "provider-wildcard"
       ? `${step.providerId}/${step.modelPattern}`
       : getComboModelString(step);
-  return Boolean(model && targetSupportsEndpoint(model, endpoint, step.providerId));
+  return Boolean(model && targetSupportsEndpoint(model, endpoint, step.providerId, options));
 }
 
 /** Project eligible steps and prune empty nested branches. Null checks schedules only. */
@@ -147,7 +177,8 @@ export function projectComboForEndpoint(
   combo: ComboLike,
   allCombos: ComboCollectionLike,
   endpoint: ComboEndpoint | null,
-  now = Date.now()
+  now = Date.now(),
+  options: EndpointCapabilityOptions = {}
 ): {
   combo: ComboLike & { models: ComboStep[] };
   allCombos: ComboLike[];
@@ -171,7 +202,7 @@ export function projectComboForEndpoint(
     models: item.models
       .map((entry, index) => normalizeComboStep(entry, { comboName: item.name, index, comboNames }))
       .filter((step): step is ComboStep => Boolean(step))
-      .filter((step) => stepSupportsEndpoint(step, endpoint))
+      .filter((step) => stepSupportsEndpoint(step, endpoint, options))
       .filter((step) => {
         if (matchesSchedule(step.schedule)) return true;
         hasScheduleExclusions = true;

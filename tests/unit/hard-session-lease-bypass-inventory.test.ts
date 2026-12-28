@@ -95,7 +95,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // the same class-B site moves with it, 8->7 here and 0->1 in the helper.
     // #21031: the built-in OpenAI edit uses the same scoped quota-preflight selector (class B).
     "src/app/api/v1/images/edits/openAIEdit.ts": 1,
-    "src/app/api/v1/images/edits/route.ts": 7,
+    // The built-in OpenRouter edit selects its account through the preflight helper that the
+    // LunaRoute and Leonardo edits already use: same key scope, one lookup less (class B).
+    "src/app/api/v1/images/edits/route.ts": 6,
     // #18577: Rosebud selection has its own lookup, limited to the accounts whose catalog supports
     // the model and to any pinned retry account. Same quota-preflight lookup (class B).
     "src/app/api/v1/images/generations/route.ts": 4,

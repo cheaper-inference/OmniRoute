@@ -21,7 +21,10 @@ import {
   type ComboKeyScope,
 } from "@omniroute/open-sse/services/comboKeyScope.ts";
 import { imageDispatchFallbackClassification } from "@omniroute/open-sse/handlers/imageGeneration/fallbackClassification.ts";
-import { handleImageGeneration } from "@omniroute/open-sse/handlers/imageGeneration.ts";
+import {
+  extractImageInputs,
+  handleImageGeneration,
+} from "@omniroute/open-sse/handlers/imageGeneration.ts";
 import { resolveRequestedImageCount } from "@omniroute/open-sse/handlers/imageGeneration/fanOut.ts";
 import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
 import { generateRequestId } from "@/shared/utils/requestId";
@@ -313,7 +316,11 @@ function resolveImageTargetCredentials(
  * Steps 1–2 of {@link executeImageCombo}: the combo's images-capable targets the
  * caller key may use, with the key's connection scope — or the error response.
  */
-async function resolveImageComboTargets(comboName: string, keyScope: ComboKeyScope | undefined) {
+async function resolveImageComboTargets(
+  comboName: string,
+  keyScope: ComboKeyScope | undefined,
+  body: Record<string, unknown> = {}
+) {
   const combo = await getComboByName(comboName);
   if (!combo) {
     // Model name is not a combo; the caller should handle this as a direct model
@@ -321,7 +328,14 @@ async function resolveImageComboTargets(comboName: string, keyScope: ComboKeySco
   }
 
   const allCombos = await getCombos();
-  const projected = projectComboForEndpoint(combo as never, allCombos as never, "images");
+  const hasImageInput = Boolean(extractImageInputs(body).imageUrl);
+  const projected = projectComboForEndpoint(
+    combo as never,
+    allCombos as never,
+    "images",
+    Date.now(),
+    { hasImageInput }
+  );
   const targets = resolveComboTargets(projected.combo as never, projected.allCombos as never);
   if (!targets || targets.length === 0) {
     const message =
@@ -421,7 +435,7 @@ export async function executeImageCombo(
   log: typeof logger
 ): Promise<Response> {
   // 1–2. Resolve combo targets, filtered to images-capable ones the key may use
-  const resolved = await resolveImageComboTargets(comboName, auth.keyScope);
+  const resolved = await resolveImageComboTargets(comboName, auth.keyScope, body);
   if ("response" in resolved) return resolved.response;
   const { targets: imageTargets, allowedConnections, strategy } = resolved;
 
