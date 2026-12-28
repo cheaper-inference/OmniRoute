@@ -14004,13 +14004,151 @@ paths:
         "200":
           description: OK
   /api/providers/bulk-web-session:
+    get:
+      tags:
+        - Providers
+      summary: "GET providers › bulk web session capabilities"
+      description: >-
+        Returns the atomic import capability for this server. Requires a dashboard session or a
+        management API key even when login is disabled. `atomicCreateIfProviderAbsent` is true only
+        on SQLite drivers that support insert-only atomic creation (better-sqlite3, node:sqlite,
+        bun:sqlite) and false on sql.js.
+      responses:
+        "200":
+          description: Capability version and atomic import support
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - version
+                  - atomicCreateIfProviderAbsent
+                  - validation
+                properties:
+                  version:
+                    type: integer
+                    const: 1
+                  atomicCreateIfProviderAbsent:
+                    type: boolean
+                  validation:
+                    type: boolean
+                    const: false
+        "401":
+          description: Authentication required
+        "403":
+          description: API key lacks management permission
     post:
       tags:
         - Providers
       summary: "POST providers › bulk web session"
+      description: >-
+        Imports web-session credentials as cookie/token connections. When `createIfProviderAbsent`
+        is true, each entry runs the provider-presence check and insert in one SQLite IMMEDIATE
+        transaction: existing connections are never updated, reordered or decrypted, new
+        connections are saved inactive with `testStatus: "unknown"`, validation and cloud sync are
+        skipped, and an existing provider fails that entry with `errors[].code` set to
+        `PROVIDER_ALREADY_EXISTS`. Requires the atomic capability from `GET`; on sql.js the entry
+        fails without writing. Omitting the flag keeps the legacy active import behavior.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - provider
+                - entries
+              properties:
+                provider:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                createIfProviderAbsent:
+                  type: boolean
+                  default: false
+                  description: Opt into insert-only atomic creation; new rows are stored inactive with testStatus unknown.
+                entries:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items:
+                    type: object
+                    required:
+                      - name
+                      - credential
+                    properties:
+                      name:
+                        type: string
+                        minLength: 1
+                        maxLength: 200
+                      credential:
+                        type: string
+                        minLength: 1
+                        maxLength: 65536
+                        description: Cookie or token credential (maximum 64 KB).
+                priority:
+                  type: integer
+                  minimum: 1
+                  maximum: 100
+                globalPriority:
+                  type: integer
+                  minimum: 1
+                  maximum: 100
+                  nullable: true
       responses:
         "200":
-          description: OK
+          description: Per-entry results
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - failed
+                  - total
+                  - created
+                  - errors
+                properties:
+                  success:
+                    type: integer
+                  failed:
+                    type: integer
+                  total:
+                    type: integer
+                  created:
+                    type: array
+                    description: Sanitized created connections with credential fields removed.
+                    items:
+                      type: object
+                      additionalProperties: true
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - index
+                        - name
+                        - message
+                      properties:
+                        index:
+                          type: integer
+                        name:
+                          type: string
+                        message:
+                          type: string
+                        code:
+                          type: string
+                          enum:
+                            - PROVIDER_ALREADY_EXISTS
+                          description: Set when the provider already has a connection in atomic mode.
+        "400":
+          description: Invalid JSON, validation failure, unsupported provider or missing credential requirement
+        "401":
+          description: Authentication required
+        "403":
+          description: API key lacks management permission
+        "410":
+          description: Retired provider
   /api/providers/claude-auth/import:
     post:
       tags:
@@ -14193,14 +14331,158 @@ paths:
         "200":
           description: OK
   /api/providers/import:
+    get:
+      tags:
+        - Providers
+      summary: "GET providers › import capabilities"
+      description: >-
+        Returns the atomic import capability for this server. Requires a dashboard session or a
+        management API key even when login is disabled. `atomicCreateIfProviderAbsent` is true only
+        on SQLite drivers that support insert-only atomic creation (better-sqlite3, node:sqlite,
+        bun:sqlite) and false on sql.js.
+      responses:
+        "200":
+          description: Capability version and atomic import support
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - version
+                  - atomicCreateIfProviderAbsent
+                  - validation
+                properties:
+                  version:
+                    type: integer
+                    const: 1
+                  atomicCreateIfProviderAbsent:
+                    type: boolean
+                  validation:
+                    type: boolean
+                    const: false
+        "401":
+          description: Authentication required
+        "403":
+          description: API key lacks management permission
     post:
       tags:
         - Providers
       summary: "POST providers › import"
-      description: "The devin CLI-spawn fallback (webProvidersB.ts) is call-site gated on the trusted peer-locality header — loopback/LAN only (Hard Rules #15/#17, audit #15159 S-01, #15766 shape); the route is management-auth remote-reachable."
+      description: >-
+        Imports a heterogeneous list of API-key connections, one entry per row, returning HTTP 200
+        with per-entry partial-failure results (#6836). When `createIfProviderAbsent` is true,
+        `validateKeys: false` is required; each entry runs the provider-presence check and insert
+        in one SQLite IMMEDIATE transaction, leaving existing rows untouched, storing new
+        connections inactive with `testStatus: "unknown"`, skipping upstream validation and cloud
+        sync, and reporting an existing provider as `errors[].code = "PROVIDER_ALREADY_EXISTS"`.
+        Requires the atomic capability from `GET`; on sql.js the entry fails without writing.
+        Omitting the flag keeps the legacy active import behavior and name-collision suffixing.
+        The devin CLI-spawn fallback (webProvidersB.ts) is call-site gated on the trusted
+        peer-locality header — loopback/LAN only (Hard Rules #15/#17, audit #15159 S-01, #15766
+        shape); the route is management-auth remote-reachable.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - entries
+              properties:
+                validateKeys:
+                  type: boolean
+                  description: When false, skips upstream API-key validation and stores testStatus unknown.
+                createIfProviderAbsent:
+                  type: boolean
+                  default: false
+                  description: Opt into insert-only atomic creation; requires validateKeys false and stores new rows inactive with testStatus unknown.
+                entries:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items:
+                    type: object
+                    required:
+                      - provider
+                      - name
+                      - apiKey
+                    properties:
+                      provider:
+                        type: string
+                        minLength: 1
+                        maxLength: 100
+                      name:
+                        type: string
+                        minLength: 1
+                        maxLength: 200
+                      apiKey:
+                        type: string
+                        minLength: 1
+                        maxLength: 100000
+                      baseUrl:
+                        type: string
+                        maxLength: 2000
+                      priority:
+                        type: integer
+                        minimum: 1
+                        maximum: 100
       responses:
         "200":
-          description: OK
+          description: Per-entry results
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - failed
+                  - total
+                  - created
+                  - errors
+                properties:
+                  success:
+                    type: integer
+                  failed:
+                    type: integer
+                  total:
+                    type: integer
+                  created:
+                    type: array
+                    description: Sanitized created connections with apiKey and secret providerSpecificData removed.
+                    items:
+                      type: object
+                      additionalProperties: true
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - index
+                        - name
+                        - provider
+                        - message
+                      properties:
+                        index:
+                          type: integer
+                        name:
+                          type: string
+                        provider:
+                          type: string
+                        message:
+                          type: string
+                        code:
+                          type: string
+                          enum:
+                            - PROVIDER_ALREADY_EXISTS
+                          description: Set when the provider already has a connection in atomic mode.
+        "400":
+          description: Invalid JSON or validation failure (including createIfProviderAbsent without validateKeys false)
+        "401":
+          description: Authentication required
+        "403":
+          description: API key lacks management permission
+        "410":
+          description: Retired provider
   /api/providers/openrouter-stats:
     get:
       tags:

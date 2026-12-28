@@ -1,0 +1,1 @@
+- **feat(providers):** API-key and web-session imports can opt into insert-only atomic mode with `createIfProviderAbsent`, saving new connections inactive without validation or cloud sync, exposing capability discovery through `GET`, and reporting an existing provider as `PROVIDER_ALREADY_EXISTS` ([#24324](https://github.com/cheaper-inference/OmniRoute/pull/24324)).

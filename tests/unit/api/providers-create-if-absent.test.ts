@@ -44,6 +44,19 @@ async function post(route: typeof api | typeof session, body: Record<string, unk
   return { status: response.status, body: await response.json() };
 }
 
+/** A third connection keeps the write lock while both contender processes call the atomic insert. */
+async function openWriteLockHolder(): Promise<{ exec(sql: string): unknown; close(): void }> {
+  const databasePath = core.SQLITE_FILE ?? path.join(dataDir, "storage.sqlite");
+  if (core.getDbInstance().driver === "node:sqlite") {
+    const { DatabaseSync } = await import("node:sqlite");
+    const holder = new DatabaseSync(databasePath);
+    return { exec: (sql) => holder.exec(sql), close: () => holder.close() };
+  }
+  const { default: BetterSqlite } = await import("better-sqlite3");
+  const holder = new BetterSqlite(databasePath);
+  return { exec: (sql) => holder.exec(sql), close: () => holder.close() };
+}
+
 test.before(async () => {
   globalThis.fetch = async () => {
     networkCalls++;
@@ -236,6 +249,11 @@ test("separate SQLite connections serialize contenders under an immediate transa
       reject: rejectReady,
     } = Promise.withResolvers<void>();
     const {
+      promise: started,
+      resolve: resolveStarted,
+      reject: rejectStarted,
+    } = Promise.withResolvers<void>();
+    const {
       promise: outcome,
       resolve,
       reject,
@@ -246,20 +264,28 @@ test("separate SQLite connections serialize contenders under an immediate transa
     const timer = setTimeout(() => {
       const error = new Error(`contender ${name} timed out during ${phase}: ${stderr}`);
       rejectReady(error);
+      rejectStarted(error);
       reject(error);
       child.kill();
     }, 10_000);
-    child.on("message", (message: { ready?: boolean; id?: string; code?: string }) => {
-      if (message.ready) {
-        phase = "contention";
-        resolveReady();
-      } else {
-        result = message;
-        phase = "exit";
+    child.on(
+      "message",
+      (message: { ready?: boolean; started?: boolean; id?: string; code?: string }) => {
+        if (message.ready) {
+          phase = "contention";
+          resolveReady();
+        } else if (message.started) {
+          phase = "waiting for the write lock";
+          resolveStarted();
+        } else {
+          result = message;
+          phase = "exit";
+        }
       }
-    });
+    );
     child.on("error", (error) => {
       rejectReady(error);
+      rejectStarted(error);
       reject(error);
     });
     child.on("exit", (code) => {
@@ -268,21 +294,38 @@ test("separate SQLite connections serialize contenders under an immediate transa
       else {
         const error = new Error(`contender failed: ${stderr}`);
         rejectReady(error);
+        rejectStarted(error);
         reject(error);
       }
     });
-    return { child, name, ready, outcome, timer };
+    return { child, name, ready, started, outcome, timer };
   });
+  let lockHolder: { exec(sql: string): unknown; close(): void } | null = null;
   try {
-    const [, results] = await Promise.all([
-      Promise.all(contenders.map((c) => c.ready)).then(() => {
-        for (const contender of contenders) contender.child.send(contender.name);
-      }),
-      Promise.all(contenders.map((c) => c.outcome)),
-    ]);
+    await Promise.all(contenders.map((c) => c.ready));
+    lockHolder = await openWriteLockHolder();
+    lockHolder.exec("BEGIN IMMEDIATE");
+    for (const contender of contenders) contender.child.send(contender.name);
+    await Promise.all(contenders.map((c) => c.started));
+    // Both contenders are now calling createProviderConnection while the parent holds the write
+    // lock. Keep holding it briefly so both reach the SQLite lock before it is released; without
+    // db.immediate both can read the absence snapshot and then insert, or fail with SQLITE_BUSY.
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    lockHolder.exec("ROLLBACK");
+    lockHolder.close();
+    lockHolder = null;
+    const results = await Promise.all(contenders.map((c) => c.outcome));
     assert.equal(results.filter((r) => r.id).length, 1);
     assert.equal(results.filter((r) => r.code === "PROVIDER_ALREADY_EXISTS").length, 1);
   } finally {
+    if (lockHolder) {
+      try {
+        lockHolder.exec("ROLLBACK");
+      } catch {
+        // Best-effort rollback before closing the lock holder.
+      }
+      lockHolder.close();
+    }
     for (const contender of contenders) {
       clearTimeout(contender.timer);
       if (contender.child.exitCode === null) contender.child.kill();
