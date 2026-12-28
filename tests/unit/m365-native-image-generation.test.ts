@@ -70,6 +70,33 @@ test("no-image turns are classified; only the observed quota wording is certain"
   assert.equal(classifyM365ImageFailure(""), "no_image");
 });
 
+test("image failures distinguish temporary capacity, policy refusals and quota limits", () => {
+  assert.equal(classifyM365ImageFailure("Try again in a moment."), "capacity");
+  assert.equal(
+    classifyM365ImageFailure("That image is against our guidelines."),
+    "content_filtered"
+  );
+  assert.equal(classifyM365ImageFailure("IMAGE LIMIT reached. Try again later."), "quota_exceeded");
+});
+
+test("image updates without file tokens use the first usable URL and ignore incomplete frames", () => {
+  const collector = new M365GeneratedImageCollector();
+  const entry = { ImageReferenceUrls: [null, "", ARTIFACT] };
+  collector.push({ type: 2, item: { messages: null } });
+  collector.push({
+    type: 1,
+    arguments: [null, { messages: [{ contentGenerationProgressList: [null, entry] }] }],
+  });
+  assert.deepEqual(collector.images, [{ url: ARTIFACT, status: 0 }]);
+
+  const updated = { ...entry, status: 2, orientation: "Portrait" };
+  collector.push({
+    type: 2,
+    item: { messages: [{ contentGenerationProgressList: [updated, entry] }] },
+  });
+  assert.deepEqual(collector.images, [{ url: ARTIFACT, status: 2, orientation: "Portrait" }]);
+});
+
 test("size steers orientation through the prompt", () => {
   assert.equal(m365OrientationForSize("1792x1024"), "landscape");
   assert.equal(m365OrientationForSize("1024x1792"), "portrait");

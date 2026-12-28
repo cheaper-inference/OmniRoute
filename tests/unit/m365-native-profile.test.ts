@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   M365_DOCUMENTED_MODELS,
+  m365ReasoningCapModels,
   resolveM365Profile,
 } from "../../open-sse/executors/m365Protocol/profile.ts";
 
@@ -140,4 +141,13 @@ test("canonical overrides win independently and unknown variants never invent a 
     assert.equal(resolveM365Profile({ model }).tone, "Magic", model);
     assert.equal(resolveM365Profile({ model }).scenario, "OfficeWebPaidConsumerCopilot", model);
   }
+});
+
+test("the shared M365 reasoning cap includes the short alias and only the observed model families", () => {
+  const capped = m365ReasoningCapModels();
+  assert.deepEqual(capped.sort(), ["gpt-5.5-think-deeper", "gpt-5.6-think-deeper", "think-deeper"]);
+  assert.equal(
+    resolveM365Profile({ model: "think-deeper" }).tone,
+    resolveM365Profile({ model: "gpt-5.5-think-deeper" }).tone
+  );
 });

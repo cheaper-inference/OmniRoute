@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { M365TurnComposer } from "../../open-sse/executors/m365Protocol/composer.ts";
 import {
   M365CitationLedger,
+  M365_MAX_REFERENCES,
   m365Reference,
   renderM365Citations,
 } from "../../open-sse/executors/m365Protocol/citations.ts";
@@ -236,4 +237,41 @@ test("a reasoning summary that rewrites itself stops streaming without failing t
   assert.equal(rewritten.streamingDiverged, false);
   assert.equal(composer.push(snapshot("Answer.")).delta, "Answer.");
   assert.equal(composer.reasoning, "Second plan");
+});
+
+test("M365 references require a URL and fall back to a trimmed citation ID and entry title", () => {
+  assert.equal(m365Reference({}), null);
+  assert.equal(m365Reference(reference("a", "not a URL")), null);
+  const metadata = { referenceId: " ", citationRefId: " ref:42 " };
+  const entry = {
+    targetLink: "https://news.example",
+    title: " Article ",
+    displayData: { content: JSON.stringify({ metadata, Title: " ", providerDisplayName: null }) },
+  };
+  assert.deepEqual(m365Reference(entry), {
+    id: "ref:42",
+    source: { url: "https://news.example/", title: "Article" },
+  });
+});
+
+test("the M365 ledger counts distinct sources and retains the first URL at capacity", () => {
+  const ledger = new M365CitationLedger();
+  ledger.add({ first: reference("r0", "https://news.example/first") });
+  const entries = Array.from({ length: M365_MAX_REFERENCES + 1 }, (_, i) =>
+    reference("r" + i, "https://news.example/" + i)
+  );
+  ledger.add({ ...entries });
+  assert.equal(ledger.get("r0")?.url, "https://news.example/first");
+  const last = M365_MAX_REFERENCES - 1;
+  assert.equal(ledger.get("r" + last)?.url, "https://news.example/" + last);
+  assert.equal(ledger.get("r" + M365_MAX_REFERENCES), undefined);
+});
+
+test("a malformed multi-source marker stays literal even when one source resolves", () => {
+  const ledger = new M365CitationLedger();
+  ledger.add({ first: forecast });
+  const raw = cite("turn1search1", "invalid id");
+  const rendered = renderM365Citations(raw, ledger, true);
+  assert.equal(rendered.text, raw);
+  assert.deepEqual(rendered.annotations, []);
 });

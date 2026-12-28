@@ -21,8 +21,10 @@
 import { createHash } from "node:crypto";
 
 type JsonRecord = Record<string, unknown>;
-const record = (value: unknown): JsonRecord =>
-  value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
+const isUnknownArray = (value: unknown): value is unknown[] => Array.isArray(value);
+const isRecord = (value: unknown): value is JsonRecord =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+const record = (value: unknown): JsonRecord => (isRecord(value) ? value : {});
 
 export interface M365ConversationIds {
   conversationId: string;
@@ -61,7 +63,7 @@ const DEFAULT_MAX_ENTRIES = 1000;
 
 function messageText(content: unknown): string {
   if (typeof content === "string") return content;
-  if (!Array.isArray(content)) return "";
+  if (!isUnknownArray(content)) return "";
   return content
     .map((part) => {
       const p = record(part);
@@ -72,7 +74,7 @@ function messageText(content: unknown): string {
 
 /** A message's content for the history hash: its text, plus where each image part points. */
 function contentIdentity(content: unknown): string {
-  if (!Array.isArray(content)) return messageText(content);
+  if (!isUnknownArray(content)) return messageText(content);
   return content
     .map((part) => {
       const p = record(part);
@@ -84,7 +86,7 @@ function contentIdentity(content: unknown): string {
 }
 
 function toolCallIds(message: JsonRecord): string[] {
-  return Array.isArray(message.tool_calls)
+  return isUnknownArray(message.tool_calls)
     ? message.tool_calls.map((call) => String(record(call).id ?? ""))
     : [];
 }
@@ -115,7 +117,7 @@ function canonical(message: JsonRecord): string {
   return JSON.stringify([
     typeof message.role === "string" ? message.role : "",
     contentIdentity(message.content),
-    Array.isArray(message.tool_calls)
+    isUnknownArray(message.tool_calls)
       ? message.tool_calls.map((raw) => {
           const call = record(raw);
           const fn = record(call.function);
