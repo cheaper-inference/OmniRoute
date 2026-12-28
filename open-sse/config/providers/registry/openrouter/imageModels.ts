@@ -8,7 +8,9 @@
  * and `/v1/images/edits` combo projection drop valid OpenRouter targets before
  * dispatch. Krea K3 Edit, Recraft V4 Styles, and Recraft Remove Background are
  * edit-only (they require a reference image). Entries without inputModalities are
- * text-only in OpenRouter's catalog (the registry default).
+ * text-only in OpenRouter's catalog (the registry default). `chatCapable` marks the
+ * models added here whose `architecture.output_modalities` also has text: they keep
+ * answering on the chat endpoint.
  */
 import type { ImageModelEntry } from "../../../imageRegistryData.ts";
 
@@ -142,21 +144,25 @@ export const OPENROUTER_IMAGE_MODELS: ImageModelEntry[] = [
     id: "google/gemini-2.5-flash-image",
     name: "Nano Banana (Gemini 2.5 Flash Image) (via OpenRouter)",
     inputModalities: ["text", "image"],
+    chatCapable: true,
   },
   {
     id: "google/gemini-3-pro-image",
     name: "Nano Banana Pro (Gemini 3 Pro Image) (via OpenRouter)",
     inputModalities: ["text", "image"],
+    chatCapable: true,
   },
   {
     id: "google/gemini-3.1-flash-image",
     name: "Nano Banana 2 (Gemini 3.1 Flash Image) (via OpenRouter)",
     inputModalities: ["text", "image"],
+    chatCapable: true,
   },
   {
     id: "google/gemini-3.1-flash-lite-image",
     name: "Nano Banana 2 Lite (Gemini 3.1 Flash Lite Image) (via OpenRouter)",
     inputModalities: ["text", "image"],
+    chatCapable: true,
   },
   {
     id: "krea/krea-2-large",

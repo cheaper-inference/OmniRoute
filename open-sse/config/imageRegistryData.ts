@@ -35,6 +35,8 @@ export interface ImageModelEntry {
   imageRequired?: boolean;
   /** Only the image edits endpoint can serve this model. */
   editOnly?: boolean;
+  /** Also answers text on the chat endpoint, although the static chat list does not name it. */
+  chatCapable?: boolean;
   description?: string;
   isMarket?: boolean;
   kieFluxKontextModel?: "flux-kontext-pro" | "flux-kontext-max";
