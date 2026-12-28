@@ -27,9 +27,8 @@ export function emitOutputStyleTelemetry(args: {
 
   void (async () => {
     try {
-      const { buildOutputStyleTelemetry } = await import(
-        "../../services/compression/outputStyles/telemetry.ts"
-      );
+      const { buildOutputStyleTelemetry } =
+        await import("../../services/compression/outputStyles/telemetry.ts");
       const { insertCompressionRunTelemetryRow } = await import("@/lib/db/compressionRunTelemetry");
       const record = buildOutputStyleTelemetry({
         requestId: args.skillRequestId ?? args.traceId ?? "",
@@ -43,7 +42,7 @@ export function emitOutputStyleTelemetry(args: {
         skippedReason: result.skippedReason,
       });
       insertCompressionRunTelemetryRow(record);
-    } catch (err) {
+    } catch (err: unknown) {
       args.log?.debug?.(
         "COMPRESSION",
         "Run-telemetry emit skipped: " + (err instanceof Error ? err.message : String(err))

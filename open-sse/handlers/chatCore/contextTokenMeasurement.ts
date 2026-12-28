@@ -11,10 +11,16 @@ export interface ContextTokenProvenance {
   skillToolNames: readonly string[];
 }
 
+function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
+function isRecord(value: unknown): value is JsonRecord {
+  return value !== null && typeof value === "object" && !isUnknownArray(value);
+}
+
 function asRecord(value: unknown): JsonRecord | undefined {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as JsonRecord)
-    : undefined;
+  return isRecord(value) ? value : undefined;
 }
 
 function isDeferred(tool: unknown): boolean {
@@ -53,13 +59,13 @@ function measureTool(
 ): void {
   const record = asRecord(tool);
   const declarations = record?.functionDeclarations ?? record?.function_declarations;
-  if (Array.isArray(declarations)) {
+  if (isUnknownArray(declarations)) {
     for (const declaration of declarations) {
       counts[classifyTool(declaration, provenance, toolNameMap)] += estimateTokens(declaration);
     }
     return;
   }
-  if (record?.type === "namespace" && Array.isArray(record.tools) && !isDeferred(tool)) {
+  if (record?.type === "namespace" && isUnknownArray(record.tools) && !isDeferred(tool)) {
     const deferred = record.tools.filter(isDeferred);
     if (deferred.length > 0 && deferred.length < record.tools.length) {
       counts.deferred += estimateTokens(deferred);
@@ -74,7 +80,7 @@ function measureTool(
 
 function hasMemoryText(value: unknown, memoryText: string): boolean {
   if (typeof value === "string") return `\n${value}\n`.includes(`\n${memoryText}\n`);
-  if (Array.isArray(value))
+  if (isUnknownArray(value))
     return value.some((part) => hasMemoryText(asRecord(part)?.text, memoryText));
   return false;
 }
@@ -104,7 +110,7 @@ function measureTools(
   body: JsonRecord,
   provenance?: ContextTokenProvenance
 ) {
-  if (!Array.isArray(tools)) return;
+  if (!isUnknownArray(tools)) return;
   const map = body._toolNameMap instanceof Map ? body._toolNameMap : undefined;
   for (const tool of tools) measureTool(counts, tool, provenance, map);
 }
@@ -134,7 +140,7 @@ export function measureContextTokenCounts(
 
   measurePart("context", system);
   measurePart("context", body.instructions);
-  for (const item of Array.isArray(input) ? input : [input]) {
+  for (const item of isUnknownArray(input) ? input : [input]) {
     const role = asRecord(item)?.role;
     measurePart(role === "system" || role === "developer" ? "context" : "messages", item);
   }

@@ -70,7 +70,7 @@ export async function resolveCompressionSettings(log?: LoggerLike): Promise<{
       enabled: settings.enabled,
       contextEditingEnabled: settings.contextEditing?.enabled === true,
     };
-  } catch (err) {
+  } catch (err: unknown) {
     log?.warn?.(
       "COMPRESSION",
       "Compression settings lookup skipped: " + (err instanceof Error ? err.message : String(err))
