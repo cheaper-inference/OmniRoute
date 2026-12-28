@@ -3,13 +3,55 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b141",
+    "batchId": "b142",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b141-4f953cb8b9ec",
-    "candidateSha": "4f953cb8b9ecf1a7a1ebb53787e276037ba8639b",
-    "baseSha": "4e386f9101b9cfdc3142cc2e8d91e8ce01373120",
-    "treeSha": "12303928808d11689e37feadf413188514cfd82c",
+    "candidateRef": "omni-queue/release-v3.8.57/b142-f064b82bbab6",
+    "candidateSha": "f064b82bbab62063f715a585f280fe7458261c54",
+    "baseSha": "4f953cb8b9ecf1a7a1ebb53787e276037ba8639b",
+    "treeSha": "20e6a12809c3acae118a260eaa6d502338dc5c03",
     "prs": [
+      {
+        "n": 24446,
+        "head": "ad8c27fe987a25c8634d076a1de725837961acba",
+        "title": "refactor: narrow proxy configuration check and reload results",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T18:10:03Z"
+      },
+      {
+        "n": 24350,
+        "head": "20b5e166a0a4923b2f13105dbe26bf2396eaf41d",
+        "title": "fix(providers): register OpenRouter image catalog for image combos",
+        "author": "CavoruBot",
+        "labeledAt": "2026-12-28T18:14:32Z"
+      },
+      {
+        "n": 24380,
+        "head": "1cf4a6009e7b334cd633939adc920159463b1ef2",
+        "title": "test(sse): cover app server event translation and stream classification",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T18:14:51Z"
+      },
+      {
+        "n": 24381,
+        "head": "f1f2c494a25dec12ec264b284f2eaf8009d8208f",
+        "title": "test(sse): cover UC inline media and stream termination",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T18:15:10Z"
+      },
+      {
+        "n": 24382,
+        "head": "b4bcf935e200357ad55e9a30581df824f0304daf",
+        "title": "test(sse): cover fetch deadlines and keepalive buffer expiry",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T18:15:29Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-28T18:16:46.555Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "4e386f9101b9cfdc3142cc2e8d91e8ce01373120",
+    "chainPrs": [
       {
         "n": 24414,
         "head": "f463c626bf0bb94144335a36c48b93968bfb8189",
@@ -73,14 +115,16 @@
         "author": "JxnLexn",
         "labeledAt": "2026-12-28T18:09:45Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-28T18:10:46.646Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "4f953cb8b9ecf1a7a1ebb53787e276037ba8639b",
+      "ref": "omni-queue/release-v3.8.57/b141-4f953cb8b9ec",
+      "status": "green",
+      "startedAt": "2026-12-28T18:10:46.646Z",
+      "signatures": []
+    },
     {
       "baseSha": "4e386f9101b9cfdc3142cc2e8d91e8ce01373120",
       "ref": "omni-queue/release-v3.8.57/b140-4e386f9101b9",
@@ -143,93 +187,21 @@
       "status": "green",
       "startedAt": "2026-12-28T12:57:14.686Z",
       "signatures": []
-    },
-    {
-      "baseSha": "e81643aab8ab5b344d6bcaca18a9a1b4949dc711",
-      "ref": "omni-queue/release-v3.8.57/b131-e81643aab8ab",
-      "status": "green",
-      "startedAt": "2026-12-28T11:18:19.206Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 142,
-    "ciRuns": 145,
-    "landedPrs": 505,
-    "landedBatches": 119,
+    "batchSeq": 143,
+    "ciRuns": 146,
+    "landedPrs": 514,
+    "landedBatches": 120,
     "redBatches": 23,
     "bisections": 3,
     "culprits": 5
   },
   "history": [
-    {
-      "at": "2026-12-27T18:04:04.899Z",
-      "type": "land-blessed",
-      "batchId": "b91",
-      "prs": [
-        24160,
-        21039,
-        21038,
-        24290
-      ],
-      "sha": "9fb15cc9e97bc5fd4864892d166823b3d71f54ce",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52149300796"
-    },
-    {
-      "at": "2026-12-27T18:04:08.101Z",
-      "type": "landed",
-      "batchId": "b91",
-      "prs": [
-        24160,
-        21039,
-        21038,
-        24290
-      ],
-      "sha": "9fb15cc9e97bc5fd4864892d166823b3d71f54ce",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52149300796"
-    },
-    {
-      "at": "2026-12-27T18:14:52.622Z",
-      "type": "batch-started",
-      "batchId": "b92",
-      "prs": [
-        23492,
-        23493,
-        23494,
-        23496,
-        23497,
-        23499,
-        23500,
-        23501,
-        23502,
-        23505,
-        23506,
-        23508
-      ],
-      "sha": "adf407f0649c0854e67050856b0b5dd51a5defda",
-      "detail": "12 PR(s) on 9fb15cc9e97b; window 12",
-      "labeledAt": {
-        "23492": "2026-12-27T18:12:24Z",
-        "23493": "2026-12-27T18:12:32Z",
-        "23494": "2026-12-27T18:12:39Z",
-        "23496": "2026-12-27T18:12:43Z",
-        "23497": "2026-12-27T18:12:51Z",
-        "23499": "2026-12-27T18:12:59Z",
-        "23500": "2026-12-27T18:13:08Z",
-        "23501": "2026-12-27T18:13:21Z",
-        "23502": "2026-12-27T18:13:29Z",
-        "23505": "2026-12-27T18:13:41Z",
-        "23506": "2026-12-27T18:13:49Z",
-        "23508": "2026-12-27T18:13:55Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52150647080"
-    },
     {
       "at": "2026-12-27T18:23:21.151Z",
       "type": "batch-started",
@@ -3780,54 +3752,169 @@
       ],
       "sha": "4f953cb8b9ecf1a7a1ebb53787e276037ba8639b",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52359976856"
+    },
+    {
+      "at": "2026-12-28T18:39:46.541Z",
+      "type": "land-blessed",
+      "batchId": "b141",
+      "prs": [
+        24414,
+        24432,
+        24433,
+        24435,
+        24438,
+        24439,
+        24440,
+        24441,
+        24445
+      ],
+      "sha": "4f953cb8b9ecf1a7a1ebb53787e276037ba8639b",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52359976856"
+    },
+    {
+      "at": "2026-12-28T18:39:50.212Z",
+      "type": "landed",
+      "batchId": "b141",
+      "prs": [
+        24414,
+        24432,
+        24433,
+        24435,
+        24438,
+        24439,
+        24440,
+        24441,
+        24445
+      ],
+      "sha": "4f953cb8b9ecf1a7a1ebb53787e276037ba8639b",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52359976856"
+    },
+    {
+      "at": "2026-12-28T18:41:31.386Z",
+      "type": "batch-started",
+      "batchId": "b143",
+      "prs": [
+        24383,
+        24384,
+        24386,
+        24389,
+        24390,
+        24391,
+        24392,
+        24394,
+        24395,
+        24396,
+        24397
+      ],
+      "sha": "007c9e663f62778613a937117208fd1a15b709d4",
+      "detail": "11 PR(s) on f064b82bbab6; window 11; stacked on b142, compared with 4e386f9101b9",
+      "labeledAt": {
+        "24383": "2026-12-28T18:15:46Z",
+        "24384": "2026-12-28T18:16:01Z",
+        "24386": "2026-12-28T18:16:17Z",
+        "24389": "2026-12-28T18:16:33Z",
+        "24390": "2026-12-28T18:16:49Z",
+        "24391": "2026-12-28T18:17:06Z",
+        "24392": "2026-12-28T18:17:23Z",
+        "24394": "2026-12-28T18:38:11Z",
+        "24395": "2026-12-28T18:38:27Z",
+        "24396": "2026-12-28T18:38:41Z",
+        "24397": "2026-12-28T18:38:56Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52359976856"
     }
   ],
-  "updatedAt": "2026-12-28T18:39:43.866Z",
+  "updatedAt": "2026-12-28T18:41:33.254Z",
   "batchWindow": 11,
-  "lastFullReadAt": "2026-12-28T18:15:52.840Z",
+  "lastFullReadAt": "2026-12-28T18:40:23.115Z",
   "stack": [
     {
-      "batchId": "b142",
-      "candidateRef": "omni-queue/release-v3.8.57/b142-f064b82bbab6",
-      "candidateSha": "f064b82bbab62063f715a585f280fe7458261c54",
-      "baseSha": "4f953cb8b9ecf1a7a1ebb53787e276037ba8639b",
+      "batchId": "b143",
+      "candidateRef": "omni-queue/release-v3.8.57/b143-007c9e663f62",
+      "candidateSha": "007c9e663f62778613a937117208fd1a15b709d4",
+      "baseSha": "f064b82bbab62063f715a585f280fe7458261c54",
       "compareSha": "4e386f9101b9cfdc3142cc2e8d91e8ce01373120",
-      "treeSha": "20e6a12809c3acae118a260eaa6d502338dc5c03",
+      "treeSha": "a9375af3f55afa4493bcc4e44378cde14e22dd36",
       "prs": [
         {
-          "n": 24446,
-          "head": "ad8c27fe987a25c8634d076a1de725837961acba",
-          "title": "refactor: narrow proxy configuration check and reload results",
+          "n": 24383,
+          "head": "0fed96c31eb0d0fda4b70f99d81d25d830681553",
+          "title": "test(sse): cover notrack message formatting and stream boundaries",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-28T18:10:03Z"
+          "labeledAt": "2026-12-28T18:15:46Z"
         },
         {
-          "n": 24350,
-          "head": "20b5e166a0a4923b2f13105dbe26bf2396eaf41d",
-          "title": "fix(providers): register OpenRouter image catalog for image combos",
-          "author": "CavoruBot",
-          "labeledAt": "2026-12-28T18:14:32Z"
+          "n": 24384,
+          "head": "5b77503ad2fbef769e693e3a4c29761cf2542159",
+          "title": "test(sse): cover auto combo candidate filtering and cooldown recovery",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T18:16:01Z"
         },
         {
-          "n": 24380,
-          "head": "1cf4a6009e7b334cd633939adc920159463b1ef2",
-          "title": "test(sse): cover app server event translation and stream classification",
+          "n": 24386,
+          "head": "a8cb2f3012eb2b724517f72189445a72a499ce11",
+          "title": "test: cover browser locale fallbacks and unavailable aliases",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-28T18:14:51Z"
+          "labeledAt": "2026-12-28T18:16:17Z"
         },
         {
-          "n": 24381,
-          "head": "f1f2c494a25dec12ec264b284f2eaf8009d8208f",
-          "title": "test(sse): cover UC inline media and stream termination",
+          "n": 24389,
+          "head": "59078bc0072150bfa0d08dd8d4f1c7268c1c61f5",
+          "title": "test: cover stored usage evidence and request log parsing",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-28T18:15:10Z"
+          "labeledAt": "2026-12-28T18:16:33Z"
         },
         {
-          "n": 24382,
-          "head": "b4bcf935e200357ad55e9a30581df824f0304daf",
-          "title": "test(sse): cover fetch deadlines and keepalive buffer expiry",
+          "n": 24390,
+          "head": "51a1fd54e65b4765feb6458779ac2fab542773d2",
+          "title": "test: cover stream cancellation failure and request body fallbacks",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-28T18:15:29Z"
+          "labeledAt": "2026-12-28T18:16:49Z"
+        },
+        {
+          "n": 24391,
+          "head": "2f60b0f70b3b5496d155edde628e2e02fc6fa86f",
+          "title": "test: cover reasoning effort override errors and variant mappings",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T18:17:06Z"
+        },
+        {
+          "n": 24392,
+          "head": "25114a30668935861210eda3d48e75fb11978679",
+          "title": "test: cover compression judge failures and control verdicts",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T18:17:23Z"
+        },
+        {
+          "n": 24394,
+          "head": "db56f263d60fd04303dfca9e732777ed61e0eefb",
+          "title": "test: cover quota reset history and availability windows",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T18:38:11Z"
+        },
+        {
+          "n": 24395,
+          "head": "39548a291180095f58dcc26192008fbad8ce1dda",
+          "title": "test: cover RTK command inference and output formatting options",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T18:38:27Z"
+        },
+        {
+          "n": 24396,
+          "head": "e6c629a71e5515e6fe775e9ab870ee0d6d85a71c",
+          "title": "test: cover compression evaluation costs and incomplete results",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T18:38:41Z"
+        },
+        {
+          "n": 24397,
+          "head": "dba2c65d981e1d5c9b1d011d40649a967ad5c646",
+          "title": "test: cover research report fallbacks and UTF-8 response limits",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T18:38:56Z"
         }
       ],
       "chainPrs": [
@@ -3893,14 +3980,45 @@
           "title": "refactor(dashboard): type provider statistics and combo metrics",
           "author": "JxnLexn",
           "labeledAt": "2026-12-28T18:09:45Z"
+        },
+        {
+          "n": 24446,
+          "head": "ad8c27fe987a25c8634d076a1de725837961acba",
+          "title": "refactor: narrow proxy configuration check and reload results",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T18:10:03Z"
+        },
+        {
+          "n": 24350,
+          "head": "20b5e166a0a4923b2f13105dbe26bf2396eaf41d",
+          "title": "fix(providers): register OpenRouter image catalog for image combos",
+          "author": "CavoruBot",
+          "labeledAt": "2026-12-28T18:14:32Z"
+        },
+        {
+          "n": 24380,
+          "head": "1cf4a6009e7b334cd633939adc920159463b1ef2",
+          "title": "test(sse): cover app server event translation and stream classification",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T18:14:51Z"
+        },
+        {
+          "n": 24381,
+          "head": "f1f2c494a25dec12ec264b284f2eaf8009d8208f",
+          "title": "test(sse): cover UC inline media and stream termination",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T18:15:10Z"
+        },
+        {
+          "n": 24382,
+          "head": "b4bcf935e200357ad55e9a30581df824f0304daf",
+          "title": "test(sse): cover fetch deadlines and keepalive buffer expiry",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T18:15:29Z"
         }
       ],
-      "startedAt": "2026-12-28T18:16:46.555Z",
+      "startedAt": "2026-12-28T18:41:25.740Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-28T18:39:43.866Z"
-  }
+  ]
 }
