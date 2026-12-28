@@ -82,4 +82,37 @@ describe("WebSessionCredentialGuide cookie acquisition paths", () => {
     expect(hint).toContain("Local Storage");
     expect(hint).not.toContain("HAR");
   });
+
+  it("shows the chatgpt-web-codex host browser/CDP prerequisite before the cookie export steps (#24354)", () => {
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+
+    const requirement = getWebSessionCredentialRequirement("chatgpt-web-codex");
+    expect(requirement).not.toBeNull();
+
+    const t = ((key: string) => key) as WebSessionCredentialGuideProps["t"];
+    act(() => {
+      root?.render(
+        <WebSessionCredentialGuide
+          requirement={requirement!}
+          providerName="ChatGPT Web (Codex)"
+          providerWebsite="https://chatgpt.com"
+          t={t}
+        />
+      );
+    });
+
+    const text = container?.textContent ?? "";
+    expect(text).toContain("Setup prerequisite");
+    expect(text).toContain("hosts OmniRoute");
+    expect(text).toContain("remotely hosted server");
+    expect(text).toContain("CHATGPT_WEB_CODEX_CDP_URL");
+    expect(text).toContain("re-copying cookies will not fix");
+    expect(text.indexOf("Setup prerequisite")).toBeLessThan(
+      text.indexOf("Required cookie: __Secure-next-auth.session-token")
+    );
+    expect(text).toContain("find __Secure-next-auth.session-token");
+    expect(text).not.toContain("ChatGPT Cookie header (full)");
+  });
 });

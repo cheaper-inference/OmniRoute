@@ -16,6 +16,12 @@ export type WebSessionCredentialRequirement =
        */
       hintKey?: string;
       hintFallback?: string;
+      /**
+       * Optional setup prerequisite surfaced before the credential steps, e.g. a
+       * browser that must run on the OmniRoute host rather than the user's machine.
+       */
+      prerequisiteKey?: string;
+      prerequisiteFallback?: string;
       /** Provider-specific replacement for the generic four-step DevTools guide. */
       guideSteps?: readonly string[];
       guideNote?: string;
@@ -46,10 +52,16 @@ export const WEB_SESSION_CREDENTIAL_REQUIREMENTS = {
   },
   "chatgpt-web-codex": {
     kind: "cookie",
-    credentialName: "ChatGPT Cookie header (full)",
+    credentialName: "__Secure-next-auth.session-token",
     placeholder: "__Secure-next-auth.session-token=...; cf_clearance=...",
     acceptsFullCookieHeader: true,
     storageKeys: ["cookie", "sessionToken", "session-token", "__Secure-next-auth.session-token"],
+    prerequisiteKey: "chatgptWebCodexBrowserPrerequisite",
+    prerequisiteFallback:
+      "ChatGPT Web (Codex) verifies the connection in Chrome or Chromium running on the machine that hosts OmniRoute. On a local install, that browser runs on your own machine. On a remotely hosted server, being signed in to ChatGPT in your local browser does not give the server a browser: the server needs Chrome/Chromium with a display (or Xvfb), or a private CDP endpoint configured with CHATGPT_WEB_CODEX_CDP_URL (for example the bundled Docker browser sidecar). Keep CDP on loopback or a private network and never expose a debugging port publicly. This is a setup prerequisite: re-copying cookies will not fix a missing browser or CDP endpoint.",
+    hintKey: "chatgptWebCodexCookieHint",
+    hintFallback:
+      "Paste the full Cookie header from a signed-in chatgpt.com session (omit the Cookie: prefix). It must include the __Secure-next-auth.session-token cookie (and every numbered chunk if split), plus cf_clearance when present. Copy only chatgpt.com cookies. Browser verification still requires Chrome/Chromium on the OmniRoute host or a private CHATGPT_WEB_CODEX_CDP_URL endpoint.",
   },
   "zenmux-free": {
     kind: "cookie",
