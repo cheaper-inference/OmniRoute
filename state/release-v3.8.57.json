@@ -89,16 +89,6 @@
   },
   "history": [
     {
-      "at": "2026-12-26T15:39:16.115Z",
-      "type": "checks-green",
-      "batchId": "b58",
-      "prs": [
-        24214
-      ],
-      "sha": "e6471d5d364fd1bd804d94f193e7ee77696b9658",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51969463122"
-    },
-    {
       "at": "2026-12-26T15:39:35.639Z",
       "type": "land-blessed",
       "batchId": "b58",
@@ -3700,9 +3690,28 @@
       "sha": "b42f71e04c21df47b97dff45851333bfb6ffa8b1",
       "detail": "round of 3 prefixes of 12 PRs (3, 6, 9), all on b42f71e04c21",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52190596221"
+    },
+    {
+      "at": "2026-12-28T00:18:26.543Z",
+      "type": "checks-red",
+      "batchId": "b109",
+      "prs": [
+        24305,
+        24306,
+        24318,
+        24320,
+        24304,
+        24322,
+        24315,
+        24314,
+        24311
+      ],
+      "sha": "8fa7d337f218aaad5478a1128c7f0d056ba7cc12",
+      "detail": "prefix 9 of 12 (parallel round); failed: Gate / CI,Unit Tests",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52193843393"
     }
   ],
-  "updatedAt": "2026-12-27T23:52:56.024Z",
+  "updatedAt": "2026-12-28T00:18:47.476Z",
   "batchWindow": 11,
   "round": {
     "rootBatchId": "b106",
@@ -4067,7 +4076,63 @@
         ],
         "size": 9,
         "startedAt": "2026-12-27T23:52:24.611Z",
-        "status": "testing"
+        "status": "red",
+        "failedChecks": [
+          "Unit Tests (9/16)"
+        ],
+        "passedChecks": [
+          "Build",
+          "Bun SQLite Compatibility (ubuntu-latest)",
+          "Bun SQLite Compatibility (windows-latest)",
+          "Candidate Pre-flight (static)",
+          "Change Classification",
+          "CI Dashboard",
+          "Docs Gates (fast-path)",
+          "Docs Lint (prose — advisory)",
+          "Docs Sync (Strict)",
+          "E2E Tests (1/9)",
+          "E2E Tests (2/9)",
+          "E2E Tests (3/9)",
+          "E2E Tests (4/9)",
+          "E2E Tests (5/9)",
+          "E2E Tests (6/9)",
+          "E2E Tests (7/9)",
+          "E2E Tests (8/9)",
+          "E2E Tests (9/9)",
+          "Ecosystem E2E (live server)",
+          "Electron Package Smoke (ubuntu-latest)",
+          "Electron Package Smoke (windows-latest)",
+          "Fast Quality Gates",
+          "i18n Glossary (zh-CN, ko)",
+          "i18n UI Coverage",
+          "i18n Validation (all languages)",
+          "Install-scripts policy",
+          "Integration Tests (1/2)",
+          "Integration Tests (2/2)",
+          "Lint",
+          "Merge integrity (changelog + generated skills)",
+          "Package Artifact",
+          "Protocol Clients E2E (live server, advisory)",
+          "Quality Gates (Extended)",
+          "Quality Ratchet",
+          "Security Tests",
+          "Unit Tests (1/16)",
+          "Unit Tests (10/16)",
+          "Unit Tests (11/16)",
+          "Unit Tests (12/16)",
+          "Unit Tests (13/16)",
+          "Unit Tests (14/16)",
+          "Unit Tests (15/16)",
+          "Unit Tests (16/16)",
+          "Unit Tests (2/16)",
+          "Unit Tests (3/16)",
+          "Unit Tests (4/16)",
+          "Unit Tests (5/16)",
+          "Unit Tests (6/16)",
+          "Unit Tests (7/16)",
+          "Unit Tests (8/16)",
+          "Vitest (MCP / autoCombo / UI components)"
+        ]
       }
     ]
   }
