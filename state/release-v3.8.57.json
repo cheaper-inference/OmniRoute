@@ -3,13 +3,41 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b128",
+    "batchId": "b129",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b128-a158754891d6",
-    "candidateSha": "a158754891d625e9e2d75974a8c2ef7604f36c02",
-    "baseSha": "198b9e6bd73905d2d9b5b52db433b5aa1cce716f",
-    "treeSha": "431cd556a4a22d2e369a15798615bb896e4acc23",
+    "candidateRef": "omni-queue/release-v3.8.57/b129-05d092aa7df7",
+    "candidateSha": "05d092aa7df793bd7e94bd538aef21e930fb1df4",
+    "baseSha": "a158754891d625e9e2d75974a8c2ef7604f36c02",
+    "treeSha": "c73b142f8ceaf9e2335407687f85a1ecf366928f",
     "prs": [
+      {
+        "n": 24266,
+        "head": "f6846e7f2d8d62db8fc751583b2adc8f1e9ce251",
+        "title": "fix(combo): allow streaming Claude end_turn with omitted thinking block",
+        "author": "Gauravchaudhary76",
+        "labeledAt": "2026-12-28T10:38:01Z"
+      },
+      {
+        "n": 24345,
+        "head": "80a7319b5348548b351b787e669994cd2e23cb9c",
+        "title": "fix(providers): list the models Wafer currently serves",
+        "author": "technoabsurdist",
+        "labeledAt": "2026-12-28T10:38:07Z"
+      },
+      {
+        "n": 24329,
+        "head": "e686bc0296874fc39e5d5666aa1830a7f14a09ee",
+        "title": "feat(providers): extend native EVREN integration and quota reporting",
+        "author": "emreozudogru",
+        "labeledAt": "2026-12-28T10:40:20Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-28T10:42:03.816Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "198b9e6bd73905d2d9b5b52db433b5aa1cce716f",
+    "chainPrs": [
       {
         "n": 24349,
         "head": "fe9ea16df2a0242fd60e700bd10b94c8c4a5a685",
@@ -31,14 +59,16 @@
         "author": "CavoruBot",
         "labeledAt": "2026-12-28T10:05:49Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-28T10:16:38.458Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "a158754891d625e9e2d75974a8c2ef7604f36c02",
+      "ref": "omni-queue/release-v3.8.57/b128-a158754891d6",
+      "status": "green",
+      "startedAt": "2026-12-28T10:16:38.458Z",
+      "signatures": []
+    },
     {
       "baseSha": "198b9e6bd73905d2d9b5b52db433b5aa1cce716f",
       "ref": "omni-queue/release-v3.8.57/b127-198b9e6bd739",
@@ -101,76 +131,21 @@
       "status": "green",
       "startedAt": "2026-12-28T01:32:54.363Z",
       "signatures": []
-    },
-    {
-      "baseSha": "049da4e34290c23d475f522d8a87a47a38a2d8ec",
-      "ref": "omni-queue/release-v3.8.57/b113-049da4e34290",
-      "status": "green",
-      "startedAt": "2026-12-28T01:23:27.569Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 129,
-    "ciRuns": 132,
-    "landedPrs": 462,
-    "landedBatches": 106,
+    "batchSeq": 130,
+    "ciRuns": 133,
+    "landedPrs": 465,
+    "landedBatches": 107,
     "redBatches": 21,
     "bisections": 3,
     "culprits": 5
   },
   "history": [
-    {
-      "at": "2026-12-26T23:34:02.852Z",
-      "type": "landed",
-      "batchId": "b77",
-      "prs": [
-        24245
-      ],
-      "sha": "829c52276182b284f6a95f33cc6140c9d2c1be9d",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52025523368"
-    },
-    {
-      "at": "2026-12-26T23:35:52.034Z",
-      "type": "batch-started",
-      "batchId": "b78",
-      "prs": [
-        24252
-      ],
-      "sha": "0097aaba136878fa2e50ea8a44d9a58b9b8ec541",
-      "detail": "1 PR(s) on 829c52276182; window 11",
-      "labeledAt": {
-        "24252": "2026-12-26T23:34:45Z"
-      },
-      "kind": "root",
-      "window": 11,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52025691633"
-    },
-    {
-      "at": "2026-12-27T00:00:32.497Z",
-      "type": "checks-red",
-      "batchId": "b78",
-      "prs": [
-        24252
-      ],
-      "sha": "0097aaba136878fa2e50ea8a44d9a58b9b8ec541",
-      "detail": "Gate / CI, Unit Tests (5/16)",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Unit Tests",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52028450169"
-    },
     {
       "at": "2026-12-27T00:00:32.497Z",
       "type": "flaky-rerun",
@@ -3867,40 +3842,67 @@
       ],
       "sha": "a158754891d625e9e2d75974a8c2ef7604f36c02",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52278285150"
+    },
+    {
+      "at": "2026-12-28T10:44:04.761Z",
+      "type": "land-blessed",
+      "batchId": "b128",
+      "prs": [
+        24349,
+        24323,
+        24342
+      ],
+      "sha": "a158754891d625e9e2d75974a8c2ef7604f36c02",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52278285150"
+    },
+    {
+      "at": "2026-12-28T10:44:07.867Z",
+      "type": "landed",
+      "batchId": "b128",
+      "prs": [
+        24349,
+        24323,
+        24342
+      ],
+      "sha": "a158754891d625e9e2d75974a8c2ef7604f36c02",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52278285150"
+    },
+    {
+      "at": "2026-12-28T10:44:51.310Z",
+      "type": "batch-started",
+      "batchId": "b130",
+      "prs": [
+        24301
+      ],
+      "sha": "847d797ff884ba39817bdcba5931d879930c665b",
+      "detail": "1 PR(s) on 05d092aa7df7; window 9; stacked on b129, compared with 198b9e6bd739",
+      "labeledAt": {
+        "24301": "2026-12-28T10:41:34Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52278285150"
     }
   ],
-  "updatedAt": "2026-12-28T10:44:02.445Z",
+  "updatedAt": "2026-12-28T10:44:52.681Z",
   "batchWindow": 9,
-  "lastFullReadAt": "2026-12-28T10:41:11.253Z",
+  "lastFullReadAt": "2026-12-28T10:44:17.568Z",
   "stack": [
     {
-      "batchId": "b129",
-      "candidateRef": "omni-queue/release-v3.8.57/b129-05d092aa7df7",
-      "candidateSha": "05d092aa7df793bd7e94bd538aef21e930fb1df4",
-      "baseSha": "a158754891d625e9e2d75974a8c2ef7604f36c02",
+      "batchId": "b130",
+      "candidateRef": "omni-queue/release-v3.8.57/b130-847d797ff884",
+      "candidateSha": "847d797ff884ba39817bdcba5931d879930c665b",
+      "baseSha": "05d092aa7df793bd7e94bd538aef21e930fb1df4",
       "compareSha": "198b9e6bd73905d2d9b5b52db433b5aa1cce716f",
-      "treeSha": "c73b142f8ceaf9e2335407687f85a1ecf366928f",
+      "treeSha": "f1b7c33660be998c1ee20c0551a17400aede5d58",
       "prs": [
         {
-          "n": 24266,
-          "head": "f6846e7f2d8d62db8fc751583b2adc8f1e9ce251",
-          "title": "fix(combo): allow streaming Claude end_turn with omitted thinking block",
-          "author": "Gauravchaudhary76",
-          "labeledAt": "2026-12-28T10:38:01Z"
-        },
-        {
-          "n": 24345,
-          "head": "80a7319b5348548b351b787e669994cd2e23cb9c",
-          "title": "fix(providers): list the models Wafer currently serves",
-          "author": "technoabsurdist",
-          "labeledAt": "2026-12-28T10:38:07Z"
-        },
-        {
-          "n": 24329,
-          "head": "e686bc0296874fc39e5d5666aa1830a7f14a09ee",
-          "title": "feat(providers): extend native EVREN integration and quota reporting",
-          "author": "emreozudogru",
-          "labeledAt": "2026-12-28T10:40:20Z"
+          "n": 24301,
+          "head": "8750199cc076c649e52800583e2afe131369ec37",
+          "title": "feat(providers): remove the MegaBrain provider at its operator's request",
+          "author": "sha367",
+          "labeledAt": "2026-12-28T10:41:34Z"
         }
       ],
       "chainPrs": [
@@ -3924,14 +3926,31 @@
           "title": "fix(combo): accept local empty suggestion replies in quality validation",
           "author": "CavoruBot",
           "labeledAt": "2026-12-28T10:05:49Z"
+        },
+        {
+          "n": 24266,
+          "head": "f6846e7f2d8d62db8fc751583b2adc8f1e9ce251",
+          "title": "fix(combo): allow streaming Claude end_turn with omitted thinking block",
+          "author": "Gauravchaudhary76",
+          "labeledAt": "2026-12-28T10:38:01Z"
+        },
+        {
+          "n": 24345,
+          "head": "80a7319b5348548b351b787e669994cd2e23cb9c",
+          "title": "fix(providers): list the models Wafer currently serves",
+          "author": "technoabsurdist",
+          "labeledAt": "2026-12-28T10:38:07Z"
+        },
+        {
+          "n": 24329,
+          "head": "e686bc0296874fc39e5d5666aa1830a7f14a09ee",
+          "title": "feat(providers): extend native EVREN integration and quota reporting",
+          "author": "emreozudogru",
+          "labeledAt": "2026-12-28T10:40:20Z"
         }
       ],
-      "startedAt": "2026-12-28T10:42:03.816Z",
+      "startedAt": "2026-12-28T10:44:47.602Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-28T10:44:02.445Z"
-  }
+  ]
 }
