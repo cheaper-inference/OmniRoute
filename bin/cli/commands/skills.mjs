@@ -72,13 +72,23 @@ export async function runSkillsList(opts, cmd) {
 
 export async function runSkillsGet(id, opts, cmd) {
   const globalOpts = cmd.optsWithGlobals();
-  const res = await apiFetch(`/api/skills/${id}`);
-  if (!res.ok) {
-    process.stderr.write(`Not found: ${id}\n`);
-    process.exit(1);
+  // the server has no route that reads one skill, only the paged list
+  for (let page = 1, totalPages = 1; page <= totalPages; page++) {
+    const res = await apiFetch(`/api/skills?limit=200&page=${page}`);
+    if (!res.ok) {
+      process.stderr.write(`Error: ${res.status}\n`);
+      process.exit(1);
+    }
+    const data = await res.json();
+    const skill = data.skills.find((s) => s.id === id);
+    if (skill) {
+      emit(skill, globalOpts, skillSchema);
+      return;
+    }
+    totalPages = data.totalPages;
   }
-  const data = await res.json();
-  emit(data, globalOpts, skillSchema);
+  process.stderr.write(`Not found: ${id}\n`);
+  process.exit(1);
 }
 
 export async function runSkillsInstall(opts, cmd) {
@@ -103,8 +113,20 @@ export async function runSkillsInstall(opts, cmd) {
   emit(data, globalOpts, skillSchema);
 }
 
+async function setSkillEnabled(id, enabled) {
+  const res = await apiFetch(`/api/skills/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    body: { enabled },
+    retry: false,
+  });
+  if (!res.ok) {
+    process.stderr.write(`Error: ${res.status}\n`);
+    process.exit(1);
+  }
+}
+
 export async function runSkillsEnable(id, opts, cmd) {
-  await mcpCallTool("omniroute_skills_enable", { skillId: id, enabled: true });
+  await setSkillEnabled(id, true);
   process.stdout.write(`Enabled: ${id}\n`);
 }
 
@@ -113,7 +135,7 @@ export async function runSkillsDisable(id, opts, cmd) {
     const ok = await confirm(`Disable ${id}?`);
     if (!ok) return;
   }
-  await mcpCallTool("omniroute_skills_enable", { skillId: id, enabled: false });
+  await setSkillEnabled(id, false);
   process.stdout.write(`Disabled: ${id}\n`);
 }
 

@@ -991,7 +991,7 @@ to the upstream provider or back to the client.
   a generic `Authorization`/`x-api-key`/`api-key`/`apikey` header-value
   pattern. Header-shaped keys (`authorization`, `x-api-key`, `api-key`,
   `apikey`) are redacted structurally (value only, scheme prefix like
-  `Bearer `/`Basic ` preserved) rather than via the generic text regex.
+  `Bearer`/`Basic` plus their following space preserved) rather than via the generic text regex.
 - A value behind a label is masked even when it has no provider prefix:
   `DB_PASSWORD=…`, `AWS_SECRET_ACCESS_KEY=…`, `client_secret: …`, `?api_key=…`
   (labels: `password`, `passwd`, `secret`, `secret_key`, `secret_access_key`,
