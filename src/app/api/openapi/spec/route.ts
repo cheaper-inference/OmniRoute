@@ -44,6 +44,14 @@ interface Operation {
   "x-internal"?: boolean;
 }
 
+interface OpenApiDocument {
+  info?: unknown;
+  servers?: unknown[];
+  tags?: unknown[];
+  components?: { schemas?: Record<string, ExampleSchema> };
+  paths?: Record<string, Record<string, Operation>>;
+}
+
 interface Catalog {
   info: unknown;
   servers: unknown[];
@@ -195,7 +203,10 @@ export async function GET() {
     }
 
     const content = await readFile(specPath, "utf-8");
-    const raw: any = yaml.load(content);
+    const raw = yaml.load(content) as OpenApiDocument | null | undefined;
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      throw new Error("Expected an OpenAPI document");
+    }
 
     // Build a structured catalog
     const catalog: Catalog = {
@@ -207,7 +218,7 @@ export async function GET() {
     };
 
     // Parse paths into flat endpoint list
-    const paths: Record<string, Record<string, Operation>> = raw.paths || {};
+    const paths = raw.paths || {};
     for (const [pathStr, methods] of Object.entries(paths)) {
       if (!methods || typeof methods !== "object") continue;
       for (const [method, spec] of Object.entries(methods)) {
