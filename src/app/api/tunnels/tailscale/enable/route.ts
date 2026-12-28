@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 import { enableTailscaleTunnel } from "@/lib/tailscaleTunnel";
 import { toPublicSafeTunnelError } from "@/lib/api/publicSafeTunnelError";
-import { parseOptionalJsonBody, requireTailscaleAuth, tailscaleEnableSchema } from "../routeUtils";
+import {
+  funnelErrorResponse,
+  parseOptionalJsonBody,
+  requireTailscaleAuth,
+  tailscaleEnableSchema,
+} from "../routeUtils";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +21,8 @@ export async function POST(request: Request) {
     const result = await enableTailscaleTunnel(parsed.data);
     return NextResponse.json(result);
   } catch (error) {
+    const known = funnelErrorResponse(error);
+    if (known) return known;
     return NextResponse.json(
       toPublicSafeTunnelError(
         error,

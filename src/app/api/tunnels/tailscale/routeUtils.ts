@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { TailscaleFunnelError } from "@/lib/tailscale/funnelEntry";
 import { isAuthenticated } from "@/shared/utils/apiAuth";
 import {
   formatValidationMessage,
@@ -24,6 +25,12 @@ export const tailscaleSudoSchema = z.object({
 export async function requireTailscaleAuth(request: Request) {
   if (await isAuthenticated(request)) return null;
   return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+}
+
+/** The answer to a failure whose reason has a fixed text, or null for any other error. */
+export function funnelErrorResponse(error: unknown) {
+  if (!(error instanceof TailscaleFunnelError)) return null;
+  return NextResponse.json({ error: error.message, reason: error.code }, { status: error.status });
 }
 
 export async function parseOptionalJsonBody<T extends z.ZodTypeAny>(request: Request, schema: T) {
