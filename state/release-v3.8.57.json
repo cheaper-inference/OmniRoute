@@ -2,7 +2,125 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b158",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.57/b158-9312d94d2165",
+    "candidateSha": "9312d94d21652de1359186e542b5555fb707264d",
+    "baseSha": "7825a70efbe180a4307f863c3b015ea6b3270d3f",
+    "treeSha": "6fa9f3e62abd175ad3d550ff38059c02fbdf87f5",
+    "prs": [
+      {
+        "n": 24462,
+        "head": "43b2c26098aeced054cc49c02a9afb0f6591e46b",
+        "title": "refactor(api): type webhook route failures and metadata updates",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T20:25:05Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-28T22:05:15.196Z",
+    "attempts": 0,
+    "bisect": {
+      "rootBatchId": "b151",
+      "segments": [
+        [
+          {
+            "n": 24462,
+            "head": "43b2c26098aeced054cc49c02a9afb0f6591e46b",
+            "title": "refactor(api): type webhook route failures and metadata updates",
+            "author": "JxnLexn",
+            "labeledAt": "2026-12-28T20:25:05Z"
+          }
+        ],
+        [
+          {
+            "n": 24463,
+            "head": "01d3dbb6e7ebfa62c818847f320c51a23e850856",
+            "title": "refactor(sse): type DotHoosh format lists and model resolver registration",
+            "author": "JxnLexn",
+            "labeledAt": "2026-12-28T20:25:14Z"
+          },
+          {
+            "n": 24464,
+            "head": "04cd056416824f3dcd938c2d7c01c06c838dbc73",
+            "title": "refactor(dashboard): narrow sidebar visibility and search inputs",
+            "author": "JxnLexn",
+            "labeledAt": "2026-12-28T20:25:25Z"
+          }
+        ],
+        [
+          {
+            "n": 24465,
+            "head": "30d2eda83752c0f05867104bbc6b5f61f5f8fcdb",
+            "title": "refactor(i18n): remove unused bindings from translation generators and audits",
+            "author": "JxnLexn",
+            "labeledAt": "2026-12-28T20:25:33Z"
+          },
+          {
+            "n": 24529,
+            "head": "1002b4d98e6e05dc0b70937421ab01659e23a978",
+            "title": "refactor: type structured logger transports and JSON output",
+            "author": "JxnLexn",
+            "labeledAt": "2026-12-28T20:25:43Z"
+          },
+          {
+            "n": 22925,
+            "head": "103976eb1c92d07bda008efba7c6d8789e36eef2",
+            "title": "pii/vault: opt-in deterministic surrogates restore prompt caching",
+            "author": "HouMinXi",
+            "labeledAt": "2026-12-28T20:27:39Z"
+          },
+          {
+            "n": 22532,
+            "head": "ce795afc9dbca8a92d072a9b601357f655f8aabe",
+            "title": "feat(discovery): explain live model exclusions and generated variants",
+            "author": "fabioKoruja00",
+            "labeledAt": "2026-12-28T20:27:47Z"
+          },
+          {
+            "n": 24442,
+            "head": "f9b3253c54298e2a51afa4ad71a041ba98b8ef20",
+            "title": "refactor(dashboard): type combo controls and verify response shapes",
+            "author": "JxnLexn",
+            "labeledAt": "2026-12-28T20:35:51Z"
+          },
+          {
+            "n": 24443,
+            "head": "bde4146d48ae911cc56b02eb8e666f92f1884de3",
+            "title": "refactor(shared): type request timeouts and fetch failure details",
+            "author": "JxnLexn",
+            "labeledAt": "2026-12-28T20:36:01Z"
+          },
+          {
+            "n": 24444,
+            "head": "e1a1f17815652378f350b5ab6e06f59eb08ca3f6",
+            "title": "refactor(usage): type provider aggregates and cover reliability fallbacks",
+            "author": "JxnLexn",
+            "labeledAt": "2026-12-28T20:36:13Z"
+          },
+          {
+            "n": 24455,
+            "head": "9fa40059e268331f39b901b57a9f7fe9c7138e47",
+            "title": "refactor(api): narrow provider validation responses and errors",
+            "author": "JxnLexn",
+            "labeledAt": "2026-12-28T20:36:26Z"
+          },
+          {
+            "n": 24457,
+            "head": "2f2d2f318aad2458e9511473a1eb943e773ea77d",
+            "title": "refactor(sse): narrow connection constraints and failover settings",
+            "author": "JxnLexn",
+            "labeledAt": "2026-12-28T20:36:40Z"
+          }
+        ]
+      ],
+      "culprits": [],
+      "landed": [],
+      "steps": 5,
+      "hang": false
+    }
+  },
   "baseChecks": [
     {
       "baseSha": "7825a70efbe180a4307f863c3b015ea6b3270d3f",
@@ -79,8 +197,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 157,
-    "ciRuns": 160,
+    "batchSeq": 158,
+    "ciRuns": 161,
     "landedPrs": 588,
     "landedBatches": 129,
     "redBatches": 24,
@@ -88,87 +206,6 @@
     "culprits": 5
   },
   "history": [
-    {
-      "at": "2026-12-27T23:20:06.583Z",
-      "type": "land-blessed",
-      "batchId": "b104",
-      "prs": [
-        23668,
-        23856,
-        23857,
-        23858,
-        23859,
-        23860,
-        23861,
-        23862,
-        23863,
-        23875,
-        23876,
-        23580
-      ],
-      "sha": "d0a55ebde8e2b28f076fd9481c25cbe0e578e743",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52187076652"
-    },
-    {
-      "at": "2026-12-27T23:20:10.713Z",
-      "type": "landed",
-      "batchId": "b104",
-      "prs": [
-        23668,
-        23856,
-        23857,
-        23858,
-        23859,
-        23860,
-        23861,
-        23862,
-        23863,
-        23875,
-        23876,
-        23580
-      ],
-      "sha": "d0a55ebde8e2b28f076fd9481c25cbe0e578e743",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52187076652"
-    },
-    {
-      "at": "2026-12-27T23:21:41.423Z",
-      "type": "batch-started",
-      "batchId": "b105",
-      "prs": [
-        23577,
-        23867,
-        23877,
-        23866,
-        23868,
-        23865,
-        24200,
-        23878,
-        23879,
-        24297,
-        24321,
-        24312
-      ],
-      "sha": "b42f71e04c21df47b97dff45851333bfb6ffa8b1",
-      "detail": "12 PR(s) on d0a55ebde8e2; window 12",
-      "labeledAt": {
-        "23577": "2026-12-27T21:28:22Z",
-        "23865": "2026-12-27T21:32:11Z",
-        "23866": "2026-12-27T21:31:59Z",
-        "23867": "2026-12-27T21:28:31Z",
-        "23868": "2026-12-27T21:32:05Z",
-        "23877": "2026-12-27T21:28:40Z",
-        "23878": "2026-12-27T22:05:27Z",
-        "23879": "2026-12-27T22:05:34Z",
-        "24200": "2026-12-27T21:48:51Z",
-        "24297": "2026-12-27T22:06:57Z",
-        "24312": "2026-12-27T22:09:47Z",
-        "24321": "2026-12-27T22:07:02Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52187076652"
-    },
     {
       "at": "2026-12-27T23:21:50.915Z",
       "type": "batch-started",
@@ -3642,185 +3679,57 @@
       "sha": "7825a70efbe180a4307f863c3b015ea6b3270d3f",
       "detail": "round of 2 prefixes of 3 PRs (1, 2), all on 7825a70efbe1",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52393609643"
-    }
-  ],
-  "updatedAt": "2026-12-28T21:57:10.229Z",
-  "batchWindow": 11,
-  "round": {
-    "rootBatchId": "b151",
-    "segment": [
-      {
-        "n": 24462,
-        "head": "43b2c26098aeced054cc49c02a9afb0f6591e46b",
-        "title": "refactor(api): type webhook route failures and metadata updates",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T20:25:05Z"
-      },
-      {
-        "n": 24463,
-        "head": "01d3dbb6e7ebfa62c818847f320c51a23e850856",
-        "title": "refactor(sse): type DotHoosh format lists and model resolver registration",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T20:25:14Z"
-      },
-      {
-        "n": 24464,
-        "head": "04cd056416824f3dcd938c2d7c01c06c838dbc73",
-        "title": "refactor(dashboard): narrow sidebar visibility and search inputs",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T20:25:25Z"
-      }
-    ],
-    "bisect": {
-      "rootBatchId": "b151",
-      "segments": [
-        [
-          {
-            "n": 24462,
-            "head": "43b2c26098aeced054cc49c02a9afb0f6591e46b",
-            "title": "refactor(api): type webhook route failures and metadata updates",
-            "author": "JxnLexn",
-            "labeledAt": "2026-12-28T20:25:05Z"
-          },
-          {
-            "n": 24463,
-            "head": "01d3dbb6e7ebfa62c818847f320c51a23e850856",
-            "title": "refactor(sse): type DotHoosh format lists and model resolver registration",
-            "author": "JxnLexn",
-            "labeledAt": "2026-12-28T20:25:14Z"
-          },
-          {
-            "n": 24464,
-            "head": "04cd056416824f3dcd938c2d7c01c06c838dbc73",
-            "title": "refactor(dashboard): narrow sidebar visibility and search inputs",
-            "author": "JxnLexn",
-            "labeledAt": "2026-12-28T20:25:25Z"
-          }
-        ],
-        [
-          {
-            "n": 24465,
-            "head": "30d2eda83752c0f05867104bbc6b5f61f5f8fcdb",
-            "title": "refactor(i18n): remove unused bindings from translation generators and audits",
-            "author": "JxnLexn",
-            "labeledAt": "2026-12-28T20:25:33Z"
-          },
-          {
-            "n": 24529,
-            "head": "1002b4d98e6e05dc0b70937421ab01659e23a978",
-            "title": "refactor: type structured logger transports and JSON output",
-            "author": "JxnLexn",
-            "labeledAt": "2026-12-28T20:25:43Z"
-          },
-          {
-            "n": 22925,
-            "head": "103976eb1c92d07bda008efba7c6d8789e36eef2",
-            "title": "pii/vault: opt-in deterministic surrogates restore prompt caching",
-            "author": "HouMinXi",
-            "labeledAt": "2026-12-28T20:27:39Z"
-          },
-          {
-            "n": 22532,
-            "head": "ce795afc9dbca8a92d072a9b601357f655f8aabe",
-            "title": "feat(discovery): explain live model exclusions and generated variants",
-            "author": "fabioKoruja00",
-            "labeledAt": "2026-12-28T20:27:47Z"
-          },
-          {
-            "n": 24442,
-            "head": "f9b3253c54298e2a51afa4ad71a041ba98b8ef20",
-            "title": "refactor(dashboard): type combo controls and verify response shapes",
-            "author": "JxnLexn",
-            "labeledAt": "2026-12-28T20:35:51Z"
-          },
-          {
-            "n": 24443,
-            "head": "bde4146d48ae911cc56b02eb8e666f92f1884de3",
-            "title": "refactor(shared): type request timeouts and fetch failure details",
-            "author": "JxnLexn",
-            "labeledAt": "2026-12-28T20:36:01Z"
-          },
-          {
-            "n": 24444,
-            "head": "e1a1f17815652378f350b5ab6e06f59eb08ca3f6",
-            "title": "refactor(usage): type provider aggregates and cover reliability fallbacks",
-            "author": "JxnLexn",
-            "labeledAt": "2026-12-28T20:36:13Z"
-          },
-          {
-            "n": 24455,
-            "head": "9fa40059e268331f39b901b57a9f7fe9c7138e47",
-            "title": "refactor(api): narrow provider validation responses and errors",
-            "author": "JxnLexn",
-            "labeledAt": "2026-12-28T20:36:26Z"
-          },
-          {
-            "n": 24457,
-            "head": "2f2d2f318aad2458e9511473a1eb943e773ea77d",
-            "title": "refactor(sse): narrow connection constraints and failover settings",
-            "author": "JxnLexn",
-            "labeledAt": "2026-12-28T20:36:40Z"
-          }
-        ]
+    },
+    {
+      "at": "2026-12-28T22:04:51.272Z",
+      "type": "checks-red",
+      "batchId": "b156",
+      "prs": [
+        24462
       ],
-      "culprits": [],
-      "landed": [],
-      "steps": 3,
-      "hang": false,
-      "knownRed": [
+      "sha": "550e825ff4f45a393c9e91acfb1a60314639d53d",
+      "detail": "prefix 1 of 3 (parallel round); failed: Gate / Quality,Fast Quality Gates",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52395271510"
+    },
+    {
+      "at": "2026-12-28T22:04:53.712Z",
+      "type": "bisect-split",
+      "batchId": "b156",
+      "prs": [
         24462,
         24463,
         24464
-      ]
+      ],
+      "sha": "550e825ff4f45a393c9e91acfb1a60314639d53d",
+      "detail": "no prefix green; the culprit is within #24462; abandoned b157",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52395271510"
     },
-    "onto": null,
-    "startedAt": "2026-12-28T21:55:31.200Z",
-    "probes": [
-      {
-        "batchId": "b156",
-        "candidateRef": "omni-queue/release-v3.8.57/b156-550e825ff4f4",
-        "candidateSha": "550e825ff4f45a393c9e91acfb1a60314639d53d",
-        "baseSha": "7825a70efbe180a4307f863c3b015ea6b3270d3f",
-        "treeSha": "6fa9f3e62abd175ad3d550ff38059c02fbdf87f5",
-        "prs": [
-          {
-            "n": 24462,
-            "head": "43b2c26098aeced054cc49c02a9afb0f6591e46b",
-            "title": "refactor(api): type webhook route failures and metadata updates",
-            "author": "JxnLexn",
-            "labeledAt": "2026-12-28T20:25:05Z"
-          }
-        ],
-        "size": 1,
-        "startedAt": "2026-12-28T21:54:58.376Z",
-        "status": "testing"
+    {
+      "at": "2026-12-28T22:05:23.022Z",
+      "type": "batch-started",
+      "batchId": "b158",
+      "prs": [
+        24462
+      ],
+      "sha": "9312d94d21652de1359186e542b5555fb707264d",
+      "detail": "bisect of b151: 1 PR(s) on 7825a70efbe1",
+      "labeledAt": {
+        "24462": "2026-12-28T20:25:05Z"
       },
-      {
-        "batchId": "b157",
-        "candidateRef": "omni-queue/release-v3.8.57/b157-031ac1534292",
-        "candidateSha": "031ac1534292302b136cebc38754a47805f8fabb",
-        "baseSha": "7825a70efbe180a4307f863c3b015ea6b3270d3f",
-        "treeSha": "4a29fbffec8b82772a92c56023ba156d4a2bc7ba",
-        "prs": [
-          {
-            "n": 24462,
-            "head": "43b2c26098aeced054cc49c02a9afb0f6591e46b",
-            "title": "refactor(api): type webhook route failures and metadata updates",
-            "author": "JxnLexn",
-            "labeledAt": "2026-12-28T20:25:05Z"
-          },
-          {
-            "n": 24463,
-            "head": "01d3dbb6e7ebfa62c818847f320c51a23e850856",
-            "title": "refactor(sse): type DotHoosh format lists and model resolver registration",
-            "author": "JxnLexn",
-            "labeledAt": "2026-12-28T20:25:14Z"
-          }
-        ],
-        "size": 2,
-        "startedAt": "2026-12-28T21:55:27.403Z",
-        "status": "testing"
-      }
-    ]
-  }
+      "kind": "segment",
+      "root": "b151",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52395271510"
+    }
+  ],
+  "updatedAt": "2026-12-28T22:05:31.355Z",
+  "batchWindow": 11,
+  "abandoned": [
+    {
+      "batchId": "b157",
+      "candidateRef": "omni-queue/release-v3.8.57/b157-031ac1534292",
+      "candidateSha": "031ac1534292302b136cebc38754a47805f8fabb",
+      "at": "2026-12-28T22:04:53.712Z",
+      "why": "round decided at prefix 1"
+    }
+  ]
 }
