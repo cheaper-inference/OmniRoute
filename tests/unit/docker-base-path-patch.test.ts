@@ -26,10 +26,8 @@ test("patchJsonManifestFile updates nested basePath fields", () => {
   fs.writeFileSync(filePath, JSON.stringify({ basePath: "", nested: { basePath: "" } }, null, 2));
   assert.equal(patchJsonManifestFile(filePath, "/omniroute"), true);
   const parsed: unknown = JSON.parse(fs.readFileSync(filePath, "utf8"));
-  assert.partialDeepStrictEqual(parsed, {
-    basePath: "/omniroute",
-    nested: { basePath: "/omniroute" },
-  });
+  assert.partialDeepStrictEqual(parsed, { basePath: "/omniroute" });
+  assert.partialDeepStrictEqual(parsed, { nested: { basePath: "/omniroute" } });
 });
 
 test("patchStandaloneBasePath rewrites a root-path standalone tree", () => {
