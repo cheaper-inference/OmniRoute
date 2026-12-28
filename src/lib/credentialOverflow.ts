@@ -8,7 +8,8 @@ const PRIVATE_END = /-----END (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----/;
 const END_LOOKBEHIND = 64;
 // These incomplete forms cannot be emitted safely or retained beyond the cap.
 // They do not extend the masking catalog: an oversized pending form errors out.
-const INCOMPLETE_JWT = /\beyJ[A-Za-z0-9_.-]*$/;
+// Only the first "eyJ" of a run is tried, as in the catalog.
+const INCOMPLETE_JWT = /\beyJ(?<!\beyJ[A-Za-z0-9_.-]*?eyJ)[A-Za-z0-9_.-]*$/;
 const INCOMPLETE_AUTHORITY =
   /(?:mongodb(?:\+srv)?|postgres(?:ql)?|mysql|redis|amqp):\/\/[^:/@\s"']+:[^:/@\s"']*$/;
 type Continuation = { kind: "private"; tail: string } | { kind: "image" | "token"; prefix: RegExp };

@@ -6,8 +6,21 @@ import {
 
 export const TOKEN_BOUNDARY = /[\s"'\\{}\[\],]/;
 export const IMAGE_DATA = /data:image\/[a-zA-Z0-9.+-]+;base64,[a-zA-Z0-9+/=]*/g;
-const AUTH_TAIL =
-  /(?:authorization|x-api-key|api-key|apikey)["']?\s*[:=]\s*["']?(?:(?:Bearer|Basic|Token)\s+)?[A-Za-z0-9._~+/=-]*$/i;
+const AUTH_LABEL =
+  /(?:authorization|x-api-key|api-key|apikey)["']?\s*[:=]\s*["']?(?:(?:Bearer|Basic|Token)\s+)?/gi;
+const AUTH_VALUE_CHAR = /[A-Za-z0-9._~+/=-]/;
+
+/**
+ * Where the first auth label whose value reaches the end of the text starts, or the length of
+ * the text. The value is found first, from the end of the text.
+ */
+function authTailStart(text: string): number {
+  let valueStart = text.length;
+  while (valueStart > 0 && AUTH_VALUE_CHAR.test(text[valueStart - 1])) valueStart--;
+  for (const label of text.matchAll(AUTH_LABEL))
+    if (label.index! + label[0].length >= valueStart) return label.index!;
+  return text.length;
+}
 
 function beforeCrossingMatch(text: string, pattern: RegExp, cut: number, forward = false): number {
   for (const match of text.matchAll(
@@ -44,7 +57,7 @@ function labelFragmentStart(text: string): number {
 /** Preserve explicit credential labels until their trailing values can be masked. */
 export function credentialSensitiveTailStart(text: string): number {
   return Math.min(
-    AUTH_TAIL.exec(text)?.index ?? text.length,
+    authTailStart(text),
     LABELLED_SECRET_TAIL.exec(text)?.index ?? text.length,
     labelFragmentStart(text)
   );
@@ -95,7 +108,7 @@ export function openCredentialStart(text: string): number {
   const last = text.length - 1;
   const span = credentialMatchSafeCut(text, last);
   return Math.min(
-    AUTH_TAIL.exec(text)?.index ?? text.length,
+    authTailStart(text),
     LABELLED_SECRET_TAIL.exec(text)?.index ?? text.length,
     openLabelStart(text),
     span < last ? span : text.length

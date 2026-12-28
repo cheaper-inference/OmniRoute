@@ -1,0 +1,1 @@
+- **refactor(guardrails):** each credential pattern is tried once per run of characters; what is masked does not change.

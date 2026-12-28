@@ -9,6 +9,9 @@ const ABSOLUTE_PATH_PATTERN =
   /(?:\/Users\/[^ "';,]+|\/home\/[^ "';,]+|[A-Za-z]:\\Users\\[^ "';,]+)/g;
 const CURSOR_CREDENTIAL_PATTERN =
   /\b(authorization|auth[_-]?token|cursor[_-]?token|bearer)=([^&\s"',;]+)/gi;
+// Only the first "eyJ" of a run is tried, as in credentialPatterns.ts.
+const CURSOR_JWT_PATTERN =
+  /eyJ(?<!eyJ[A-Za-z0-9_-]*?eyJ)[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g;
 
 const QUOTA_RATE_CUES = [
   "too many requests",
@@ -56,7 +59,7 @@ function sanitize(value: string): string {
   return value
     .replace(CURSOR_CREDENTIAL_PATTERN, "$1=[REDACTED]")
     .replace(ABSOLUTE_PATH_PATTERN, "[REDACTED_PATH]")
-    .replace(/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, "[REDACTED_JWT]");
+    .replace(CURSOR_JWT_PATTERN, "[REDACTED_JWT]");
 }
 
 export function isCursorRequestTooLargeDetail(lowerMessage: string): boolean {
