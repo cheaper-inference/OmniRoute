@@ -78,7 +78,10 @@ export interface CredentialSelectionOptions {
   /** Sticky preference already applied by the caller; see the selection order in auth.ts. */
   excludeConnectionIds?: string[] | null;
   sessionKey?: string | null;
-  /** Candidate availability checks must not create, touch or replace session bindings. */
+  /**
+   * Candidate availability checks must not create, touch or replace session bindings, nor count
+   * as a use of the account (a pool with Muse OAuth accounts is the exception; see auth.ts).
+   */
   affinityReadOnly?: boolean;
   sessionAffinityTtlMs?: number | null;
   reserveOAuthSession?: boolean;
