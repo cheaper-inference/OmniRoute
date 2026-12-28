@@ -658,6 +658,14 @@ export const EMBEDDING_PROVIDERS: Record<string, EmbeddingProvider> = {
     ],
   },
 
+  evren: {
+    id: "evren",
+    baseUrl: "https://evren-llmapi.ssyz.org.tr/v1/embeddings",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [{ id: "qwen3-embedding-8b", name: "Qwen3 Embedding 8B", dimensions: 4096 }],
+  },
+
   lunaroute: {
     id: "lunaroute",
     baseUrl: "https://gw.lunaroute.com/v1/embeddings",

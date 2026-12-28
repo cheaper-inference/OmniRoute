@@ -33,7 +33,7 @@ async function render(props: React.ComponentProps<typeof ModelSelectModal>): Pro
 }
 
 beforeEach(() => {
-  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   customModelsPayload = {};
   hiddenPayload = {};
   requestedUrls.length = 0;

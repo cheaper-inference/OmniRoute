@@ -20,7 +20,6 @@ import { AI_HORDE_IMAGE_PROVIDER } from "./providers/registry/aihorde/imageModel
 import { toRegistryImageModels as toSyntxImageModels } from "../services/syntxMediaCatalog.ts";
 import { ZENMUX_IMAGE_PROVIDER } from "./providers/registry/zenmux/imageModels.ts";
 import { MUSE_CODE_IMAGE_PROVIDER } from "./providers/registry/muse-code/imageModels.ts";
-import { RENDERHOUR_IMAGE_PROVIDER } from "./providers/registry/renderhour/mediaModels.ts";
 import { COPILOT_M365_IMAGE_PROVIDER } from "./providers/registry/copilot-m365-web/imageModels.ts";
 import { CODEX_IMAGE_PROVIDER } from "./providers/registry/codex/imageModels.ts";
 import { QODER_IMAGE_PROVIDER } from "./providers/registry/qoder/imageModels.ts";
@@ -1109,7 +1108,6 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
     supportedSizes: ["1024x1024", "768x768", "512x512"],
   },
   // Append new catalogs so bare ids keep resolving to existing providers first.
-  renderhour: RENDERHOUR_IMAGE_PROVIDER,
   martllm: MARTLLM_IMAGE_PROVIDER,
   // Keep LunaRoute after every provider that already served an id it also lists
   // (qwen-image-2.1 is on nan): parseImageModel() resolves a bare id by first match, so

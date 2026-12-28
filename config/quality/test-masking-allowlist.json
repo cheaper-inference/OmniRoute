@@ -47,8 +47,39 @@
   "tests/unit/radar-everything-free-copy.test.ts": "Decisão do dono de 2026-11-23: a estrela passa a liberar o dado ao vivo (adendo de design §1.1). O novo namespace descreve o desbloqueio e a cópia anterior fica publicada até a K-T.",
   "tests/unit/production-build-module-integrity.test.ts": "Issue #23000: tinycms-web is retired and open-sse/executors/tinycmsSigner.ts is deleted in the same PR, so the case that read that file for a build-time wasm sidecar URL (2 asserts) has nothing left to check. The other module integrity cases are unchanged.",
   "tests/unit/security-alerts-0812.test.ts": "Issue #23000: tinycms-web is retired and open-sse/executors/tinycms.ts is deleted in the same PR, so the case that read that file for its nonce source (2 asserts) has nothing left to check. The decodeXmlText case is unchanged.",
+  "tests/unit/media-poll-bounds.test.ts": "PR #24313: renderhour is retired at its operator's request; the speech interval-floor case drove the deleted RenderHour speech handler, and no other speech handler takes its poll timing from the request. The abort case now runs on black-forest-labs.",
+  "tests/unit/media-poll-clamp-remaining.test.ts": "PR #24313: renderhour is retired at its operator's request; the cases that drove its deleted video and speech handlers go with them. The other handlers keep theirs.",
+  "tests/unit/media-poll-clamp.test.ts": "PR #24313: renderhour is retired at its operator's request; the assert on its timeout message goes with its image handler. The abort case now runs on black-forest-labs.",
+  "tests/unit/publicCreds.test.ts": "PR #24313: renderhour is retired at its operator's request; its public client id is gone, and the 2 asserts on it go with it.",
+  "tests/unit/refresh-serializer.test.ts": "PR #24313: renderhour is retired at its operator's request; its refresh lane is gone, and the 3 asserts on it go with it.",
   "_deletedWithReplacement": {
     "_comment": "Deleções de arquivo de teste com SUBSTITUTO verificado (o gate exige que o replacement exista no HEAD e seja arquivo de teste). Uso restrito ao caso 'reescrito em outro path sem rename detectável pelo -M do git'. Cada entrada precisa de reason com PR ref e passa por revisão humana no release PR. Prune após o release mergear para main.",
+    "tests/unit/renderhour-media-provider.test.ts": {
+      "sourceRemoved": [
+        "open-sse/config/providers/registry/renderhour/mediaModels.ts",
+        "open-sse/handlers/imageGeneration/providers/renderhour.ts",
+        "open-sse/handlers/mediaGeneration/renderhour.ts",
+        "open-sse/handlers/renderhourSpeech.ts",
+        "open-sse/handlers/videoGeneration/renderhourHandler.ts"
+      ],
+      "reason": "PR #24313: renderhour is retired at its operator's request; its media handlers and model lists are deleted in the same PR, so the dedicated test has nothing left to cover. The retirement is covered by tests/unit/renderhour-retirement.test.ts and tests/unit/migration-retire-renderhour.test.ts."
+    },
+    "tests/unit/renderhour-oauth-provider.test.ts": {
+      "sourceRemoved": [
+        "open-sse/services/tokenRefresh/providers/renderhour.ts",
+        "src/lib/oauth/providers/renderhour.ts"
+      ],
+      "reason": "PR #24313: renderhour is retired at its operator's request; its OAuth module and token refresh are deleted in the same PR, so the dedicated test has nothing left to cover."
+    },
+    "tests/unit/megabrain-provider.test.ts": {
+      "sourceRemoved": [
+        "open-sse/config/providers/registry/megabrain/index.ts",
+        "open-sse/services/usage/megabrain.ts",
+        "src/lib/oauth/providers/megabrain.ts",
+        "src/lib/providers/validation/megabrain.ts"
+      ],
+      "reason": "PR #24301: megabrain is retired at its operator's request (the operator closed the model API it called); the registry entry, the usage fetcher, the OAuth module and the validator are deleted in the same PR, so the dedicated provider test has nothing left to cover. The retirement is covered by tests/unit/megabrain-retirement.test.ts and tests/unit/migration-retire-megabrain.test.ts."
+    },
     "tests/unit/provider-tinycms-web.test.ts": {
       "sourceRemoved": [
         "open-sse/config/providers/registry/tinycms/index.ts",
@@ -424,5 +455,6 @@
   "tests/unit/free-tier-keyless-gateway-registry.test.ts": "PR #22341: the guide section this test also asserted is removed by the same PR, so its one assertion goes with it. The four provider-registry tests and their 17 assertions are unchanged. No skip, deletion or tautology.",
   "tests/unit/agnes-provider.test.ts": "PR #22838 drops the retired Agnes seeds: agnes-2.0-flash and agnes-2.5-flash are retired at Agnes (free-catalog ledger reason id-retired), so they no longer ship in the agnes registry seed. The assertions that pinned the capabilities, the thinking-effort vocabulary and the effort clamps of those two retired ids were removed with them (net assertions 136 to 116); the agnes-3.0-flash assertions are unchanged and the seed test now checks that the retired ids are absent. Retired model surface removed, not weakened.",
   "tests/unit/agnes-cn-provider.test.ts": "PR #22838 drops the retired Agnes seeds: agnes-2.0-flash and agnes-2.5-flash are retired at Agnes (free-catalog ledger reason id-retired), so they no longer ship in the agnes-cn registry seed. The assertions that pinned the capabilities and the thinking-effort vocabulary of those two retired ids were removed with them (net assertions 75 to 67); the agnes-3.0-flash assertions are unchanged and the seed test now also expects both retired ids absent. Retired model surface removed, not weakened.",
+  "tests/unit/cli-usage.test.ts": "PR #24160: the two mocked budget tests were removed (19 to 13 asserts). They pinned scope, limit and amount, fields the budget API neither returns nor accepts, so they passed while the commands were broken. tests/unit/cli-usage-budget.test.ts replaces them with 10 tests (43 asserts) that run the commands against the real route handlers. Replaced, not weakened. Prune after v3.8.57 merges to main.",
   "tests/unit/ui/dashboard-structured-route-errors.test.tsx": "PR #24176: expectReason() and its one assertion moved to tests/helpers/refusedRequests.tsx, unchanged, so that the new tests/unit/ui/dashboard-refusal-text.test.tsx can share it (2 to 1 here). Every case of this file still calls it. No case, skip or tautology was added or removed."
 }

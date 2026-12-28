@@ -35,6 +35,7 @@ import { createVideoSttAdapter, type VideoSttAdapterDependencies } from "./video
 import { createVideoDrilldownAdapter } from "./videoBridgeDrilldownAdapter";
 import { isVideoDrilldownRequestEnabled } from "./videoBridgeDrilldownStore";
 import {
+  resolveDescribeCaller,
   resolveVisionBridgeKeyScope,
   scopedCredentialCheck,
   type VisionBridgeKeyScope,
@@ -148,7 +149,7 @@ function selectScopedVideoVisionModel(
   const concrete =
     fixedModel === "auto" || fixedModel?.startsWith("auto/") ? undefined : fixedModel;
   return getBestVisionModel(
-    { fixedModel: concrete, cacheScope: keyScope.cacheScope },
+    { fixedModel: concrete, purpose: "describe", cacheScope: keyScope.cacheScope },
     { hasUsableCredentials }
   );
 }
@@ -233,7 +234,7 @@ export class VideoBridgeGuardrail extends BaseGuardrail {
           ((fixedModel?: string) =>
             keyScope && scopedCheck
               ? selectScopedVideoVisionModel(fixedModel, keyScope, scopedCheck)
-              : getBestVisionModel({ fixedModel }));
+              : getBestVisionModel({ fixedModel, purpose: "describe" }));
         selectedModelPromise = select(configuredModel || undefined);
       }
       return selectedModelPromise;
@@ -265,6 +266,7 @@ export class VideoBridgeGuardrail extends BaseGuardrail {
       selectVideoModel,
       overrideDescribePart: this.deps.describePart,
       callVisionModel: this.deps.callVisionModel,
+      visionCaller: await resolveDescribeCaller(context),
       ...(keyScope ? { visionKeyScope: keyScope } : {}),
     };
 

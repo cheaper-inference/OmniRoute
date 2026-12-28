@@ -22,7 +22,10 @@ export async function resolveTaskAwareRoute<B extends object>(
   body: B,
   key?: Parameters<typeof canServeAutoRoute>[1]
 ): Promise<{ modelStr: string; body: B }> {
-  const { model, taskType, wasRouted } = applyTaskAwareRouting(modelStr, body);
+  const { model, taskType, wasRouted, escalated, complexityScore } = applyTaskAwareRouting(
+    modelStr,
+    body
+  );
   if (!wasRouted) {
     if (taskType !== "chat") {
       log.debug("T05", `Task-Aware: detected="${taskType}" (no override configured)`);
@@ -39,6 +42,10 @@ export async function resolveTaskAwareRoute<B extends object>(
     );
     return { modelStr, body };
   }
-  log.info("T05", `Task-Aware: detected="${taskType}" → model override: ${modelStr} → ${model}`);
+  const escalation = escalated ? ` (complexity ${complexityScore} escalated)` : "";
+  log.info(
+    "T05",
+    `Task-Aware: detected="${taskType}"${escalation} → model override: ${modelStr} → ${model}`
+  );
   return { modelStr: model, body: { ...body, model } };
 }

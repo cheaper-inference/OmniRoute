@@ -18,5 +18,3 @@ export const codebuddyCn = {
     pollToken(config, deviceCode),
   mapTokens,
 };
-
-export default codebuddyCn;

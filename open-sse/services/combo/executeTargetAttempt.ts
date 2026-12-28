@@ -54,6 +54,7 @@ import { emit } from "../../../src/lib/events/eventBus";
 import { notifyWebhookEvent } from "../../../src/lib/webhookDispatcher";
 import { getSessionConnection } from "../sessionManager.ts";
 import { recordSuccessfulComboStickyBinding, stepKeyOf } from "./sessionStickiness.ts";
+import { resolveTrackStreamReadinessForProvider } from "../comboConfig.ts";
 import { recordStickyWeightedSuccess } from "./rrState.ts";
 import { applyReasoningBufferToBody } from "../reasoningTokenBuffer.ts";
 import { parseModel } from "../model.ts";
@@ -524,7 +525,7 @@ export async function executeTargetAttempt(
           kind: qualityFailure.kind,
         });
         state.fallbackCount++;
-        state.requestScopedFailureSeen ||= qualityFailure.requestScoped;
+        state.requestScopedFailureSeen ||= quality.upstreamFailure?.requestScoped === true;
         if (qualityFailure.requestScoped)
           state.requestScopedRejectedModelKeys?.add(requestScopedReplayKey(modelStr));
         if (
@@ -1278,6 +1279,12 @@ export async function executeTargetAttempt(
       shouldRecordProviderBreakerFailure({
         isStreamReadinessFailure,
         isStreamEarlyEof,
+        trackStreamReadinessInCircuitBreaker: resolveTrackStreamReadinessForProvider(
+          deps.combo,
+          deps.settings,
+          provider,
+          deps.config?.trackStreamReadinessInCircuitBreaker
+        ),
         status: result.status,
         sameProviderNext,
         skipProviderBreaker: fallbackResult.skipProviderBreaker,

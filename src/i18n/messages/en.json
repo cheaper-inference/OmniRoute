@@ -369,6 +369,8 @@
     "skipToContent": "Skip to content",
     "maintenanceServerIssues": "Server is experiencing issues. Some features may be unavailable.",
     "maintenanceServerUnreachable": "Server is unreachable. Reconnecting...",
+    "sessionEnded": "Your session has ended. Copy anything you have not saved, then sign in again.",
+    "signInAgain": "Sign in again",
     "accept": "Accept",
     "accountId": "Account ID",
     "alias": "Alias",
@@ -3341,6 +3343,7 @@
     "safeSearchStrict": "Strict",
     "queryPlaceholder": "Enter search query...",
     "providerAuto": "auto (cheapest)",
+    "comboOption": "Combo: {name}",
     "searchTypeWeb": "web",
     "searchTypeNews": "news",
     "optionAny": "any",
@@ -3773,7 +3776,8 @@
       "5dive": "5dive — self-hosted fleet of coding agents; one auth profile points them all at OmniRoute",
       "whycodes": "WhyCodes autonomous CLI agent with OpenAI-compatible base URL",
       "mistral-vibe": "Mistral Vibe CLI & vibe-acp coding agent — custom provider via ~/.vibe/config.toml",
-      "zed": "Zed code editor — built-in agent through an OpenAI-compatible provider"
+      "zed": "Zed code editor — built-in agent through an OpenAI-compatible provider",
+      "atomcode": "AtomCode terminal coding agent with an OpenAI-compatible provider in config.toml"
     },
     "guides": {
       "cline": {
@@ -3909,6 +3913,33 @@
         },
         "notes": {
           "0": "Kiro requires Amazon account."
+        }
+      },
+      "atomcode": {
+        "steps": {
+          "1": {
+            "title": "Install",
+            "desc": "npm install -g @atomgit.com/atomcode"
+          },
+          "2": {
+            "title": "Base URL"
+          },
+          "3": {
+            "title": "API Key"
+          },
+          "4": {
+            "title": "Select Model"
+          },
+          "5": {
+            "title": "Add the provider",
+            "desc": "Append the block below to config.toml. If the file already has an omniroute account, edit that entry instead: TOML does not allow the same table twice."
+          },
+          "6": {
+            "title": "Make it the default model"
+          }
+        },
+        "notes": {
+          "0": "AtomCode reads ~/.atomcode/config.toml, or $ATOMCODE_HOME/config.toml when that variable is set. For another model, add one more [models.*] table with the same account. AtomCode assumes a 128000-token context window; set context_window in the model table when yours differs."
         }
       },
       "crush": {
@@ -8998,6 +9029,31 @@
     "backgroundDegradationDesc": "Auto-detect background tasks (titles, summaries) and route to cheaper models",
     "enableDegradation": "Enable Background Degradation",
     "enableDegradationHint": "When enabled, background tasks like title generation and summarization are routed to cheaper models automatically",
+    "taskRoutingTitle": "Task-Aware Routing",
+    "taskRoutingDesc": "Route each request to the model you pick for its kind of task",
+    "taskRoutingEnable": "Enable Task-Aware Routing",
+    "taskRoutingEnableHint": "While on, the model a client asks for is replaced by the model set for the request's task type. Off by default.",
+    "taskRoutingAnchorTitle": "One model per conversation",
+    "taskRoutingAnchorHint": "Decide from the conversation's first prompt and keep that model on every turn, so the prompt cache stays warm. Recommended for coding agents such as Claude Code and Codex.",
+    "taskRoutingModelsTitle": "Model per task type",
+    "taskRoutingModelsHint": "Leave a task type empty to keep the model the client asked for.",
+    "taskRoutingKeepRequested": "Keep the requested model",
+    "taskRoutingRestoreDefaults": "Restore defaults",
+    "taskRoutingTaskCoding": "Coding",
+    "taskRoutingTaskAnalysis": "Analysis",
+    "taskRoutingTaskSummarization": "Summaries",
+    "taskRoutingTaskBackground": "Background tasks",
+    "taskRoutingTaskVision": "Images",
+    "taskRoutingTaskCreative": "Creative writing",
+    "taskRoutingTaskChat": "General chat",
+    "taskRoutingComplexityTitle": "Send complex prompts to a stronger model",
+    "taskRoutingComplexityHint": "Scores the prompt from 0 to 100 (the first prompt when one model per conversation is on). Agent requests at or above the threshold go to the model below; requests without tools, background tasks and images never do.",
+    "taskRoutingComplexityModel": "Stronger model",
+    "taskRoutingComplexityThreshold": "Threshold",
+    "taskRoutingComplexityModelRequired": "Choose a stronger model to turn this on.",
+    "taskRoutingStats": "{detected} requests checked, {routed} routed",
+    "taskRoutingLoadFailed": "Unable to load Task-Aware Routing settings.",
+    "taskRoutingSaveFailed": "The change could not be saved. Try again.",
     "tasksDetected": "Tasks detected",
     "degradationMap": "Model Degradation Map",
     "premiumModel": "Premium model",
@@ -9992,6 +10048,8 @@
     "bankedResetAutoApplyWeeklyFloorHint": "Skip a 5-hour reset when the weekly window has less than this percentage left.",
     "bankedResetAutoApplyExpiringHoursLabel": "Expiring credit window (hours)",
     "bankedResetAutoApplyExpiringHoursHint": "A credit expiring within this many hours may be redeemed even without a limit wall.",
+    "bankedResetAutoApplyExpiringMinutesLabel": "Expiring credit window (minutes)",
+    "bankedResetAutoApplyExpiringMinutesHint": "Extra minutes added to the hours above: with hours 0 and minutes 10, a credit expiring in 10 minutes or less qualifies. Set minutes back to 0 to keep using whole hours.",
     "bankedResetAutoApplyExpiringUsedLabel": "Expiring credit minimum usage (%)",
     "bankedResetAutoApplyExpiringUsedHint": "For expiring credits, the account must have used at least this percentage of its busiest window.",
     "bankedResetAutoApplyPoolTitle": "Pool",
@@ -10590,6 +10648,7 @@
         "usa": "USA",
         "gdpr": "GDPR (EU)",
         "popia": "POPIA (South Africa)",
+        "russian": "Russian",
         "full": "Full"
       },
       "builtinTypes": "Built-in types",
@@ -10616,7 +10675,12 @@
         "za_id": "South African ID numbers",
         "za_phone": "South African phone numbers",
         "za_vat": "South African VAT numbers",
-        "za_tax_ref": "South African tax references"
+        "za_tax_ref": "South African tax references",
+        "phone_ru": "Russian phone numbers",
+        "passport_ru": "Russian internal passports",
+        "snils_ru": "Russian SNILS numbers",
+        "inn_ru": "Russian INN tax IDs",
+        "vin": "Vehicle Identification Numbers (VIN)"
       },
       "customPatterns": "Custom patterns",
       "customPatternsDesc": "Matches are replaced with [CUSTOM_REDACTED]. Up to {max} patterns. Patterns that risk catastrophic backtracking are refused.",
@@ -13182,9 +13246,10 @@
     "googleLoopbackWhatHappens": "Google only releases the authorization code once <code>{redirectUri}</code> is reachable from the browser that approves the sign-in. Here that address points at this computer, not at the OmniRoute server — so the consent screen hangs instead of redirecting, and there is no callback URL to copy.",
     "googleLoopbackRecommended": "Recommended — run this on your own computer, then paste the result below:",
     "googleLoopbackHelperNote": "It opens the Google consent locally (where 127.0.0.1 works) and prints a one-line omniroute-cred-v1.… blob. Paste that blob into the Step 2 field below — it accepts a credential blob as well as a callback URL.",
-    "googleLoopbackTunnelLabel": "Or forward the dashboard port over SSH and reload OmniRoute through the tunnel:",
+    "googleLoopbackTunnelLabel": "Or forward the callback port over SSH and reload OmniRoute through the tunnel:",
     "googleLoopbackTunnelNote": "Replace {userPlaceholder} with your SSH username, keep the terminal open, then open {localUrl} and connect again from there.",
     "googleLoopbackHeadlessAlt": "For fully headless use with no local callback at all, <a>configure your own Google OAuth credentials</a> plus a public base URL.",
+    "googlePublicCallbackNotice": "Google will redirect back to {redirectUri}, which OmniRoute serves. If the browser does not return to this dialog automatically, copy the callback URL from the address bar and paste it below.",
     "remoteAccessInfo": "Remote access: Since you're accessing OmniRoute remotely, after authorization you'll see an error page (localhost not found). This is normal — just copy the full URL from your browser address bar and paste it below.",
     "loopbackMismatchTitle": "Sign-in can't complete from this address",
     "loopbackMismatchWhatHappened": "What's happening",
@@ -14742,7 +14807,7 @@
   },
   "agentBridge": {
     "title": "AgentBridge",
-    "subtitle": "Use IDE agents with OmniRoute models — no config required",
+    "subtitle": "Use IDE agents with OmniRoute models. Each agent card shows whether its models can be mapped.",
     "riskBannerTitle": "Use at your own risk",
     "riskBannerBody": "AgentBridge intercepts HTTPS traffic from IDE agents. By activating it you accept responsibility for compliance with the terms of service of each agent. Never use on devices or networks where TLS inspection is prohibited.",
     "riskBannerDismiss": "Dismiss",
@@ -14791,6 +14856,7 @@
     "certNotTrusted": "Certificate not trusted",
     "investigatingNotice": "This agent is under investigation. Hosts and API surface are still being confirmed. Setup will be available once the upstream API is documented.",
     "modelMappingsLabel": "Model mappings",
+    "captureOnlyNotice": "Capture only: AgentBridge records this agent's requests to the hosts above in Traffic Inspector and forwards them unchanged. Model mappings do not apply.",
     "sourceModel": "Source model (agent native)",
     "targetModel": "Target model (OmniRoute)",
     "noMappings": "No model mappings configured. Run setup wizard to auto-detect models.",

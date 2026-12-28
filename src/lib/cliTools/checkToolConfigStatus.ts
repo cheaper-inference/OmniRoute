@@ -18,6 +18,7 @@ import {
   hasUnownedOmniRoutePiProvider,
   readPiModelsJson,
 } from "@/shared/services/piConfig";
+import { readAtomCodeOmniRouteBaseUrl } from "@/shared/services/cliRuntimeAtomCode";
 import { isOmniRouteCustomModel } from "@/shared/services/droidCustomModels";
 import { isOmniRouteClaudeBaseUrl } from "@/shared/services/claudeGatewayUrls";
 import { getRuntimePorts } from "@/lib/runtime/ports";
@@ -137,6 +138,11 @@ export async function checkToolConfigStatus(
         return "not_configured";
       }
       return entryStatus(settings.provider.api_base);
+    }
+
+    if (toolId === "atomcode") {
+      const baseUrl = readAtomCodeOmniRouteBaseUrl(content);
+      return baseUrl ? entryStatus(baseUrl) : "not_configured";
     }
 
     // Codex uses TOML config — parse as raw text, not JSON

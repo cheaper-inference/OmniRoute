@@ -14,7 +14,6 @@ import { vertexGenerateVideo } from "../executors/vertexMedia.ts";
 import { handleGoogleFlowVideoGeneration } from "./videoGeneration/googleFlowHandler.ts";
 import { handleDeepinfraVideoGeneration } from "./videoGeneration/deepinfraHandler.ts";
 import { handleLeonardoVideoGeneration } from "./videoGeneration/leonardoHandler.ts";
-import { handleRenderhourVideoGeneration } from "./videoGeneration/renderhourHandler.ts";
 import { handleDashscopeVideoGeneration } from "./videoGeneration/dashscopeHandler.ts";
 import { handleMinimaxVideoGeneration } from "./videoGeneration/minimaxHandler.ts";
 import { handleNovitaVideoGeneration } from "./videoGeneration/novitaHandler.ts";
@@ -191,15 +190,18 @@ export async function recordVideoJobCall({
       duration: durationMs,
       ...(error ? { error } : {}),
     }),
-    saveRequestUsage({
-      provider,
-      model,
-      endpoint: "video",
-      status: String(status),
-      success: result.success,
-      latencyMs: durationMs,
-      ...(error ? { errorCode: error.slice(0, 200) } : {}),
-    }),
+    saveRequestUsage(
+      {
+        provider,
+        model,
+        endpoint: "video",
+        status: String(status),
+        success: result.success,
+        latencyMs: durationMs,
+        ...(error ? { errorCode: error.slice(0, 200) } : {}),
+      },
+      { deduplicate: false }
+    ),
   ]);
 }
 
@@ -387,19 +389,6 @@ async function handleVideoGeneration({
       credentials,
       log,
       signal,
-    });
-  }
-
-  if (providerConfig.format === "renderhour-video") {
-    return handleRenderhourVideoGeneration({
-      model,
-      provider,
-      providerConfig,
-      body,
-      credentials,
-      log,
-      signal,
-      recordCall: recordVideoJobCall,
     });
   }
 

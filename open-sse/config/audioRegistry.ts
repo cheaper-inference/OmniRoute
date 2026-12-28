@@ -11,7 +11,6 @@ import { getProviderAlias } from "@/shared/constants/providers";
 import { isLoopbackNodeHost } from "@/shared/network/loopbackNodeHost";
 import { isCustomSpeechModel } from "./customSpeechModel.ts";
 import { hasUnsafeModelIdSyntax } from "../utils/modelIdSafety.ts";
-import { RENDERHOUR_SPEECH_PROVIDER } from "./providers/registry/renderhour/mediaModels.ts";
 import {
   toRegistrySpeechModels as toSyntxSpeechModels,
   toRegistryTranscriptionModels as toSyntxTranscriptionModels,
@@ -364,6 +363,15 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
     authType: "apikey",
     authHeader: "bearer",
     models: [{ id: "whisper", name: "Whisper" }],
+  },
+  evren: {
+    id: "evren",
+    baseUrl: "https://evren-llmapi.ssyz.org.tr/v1/audio/transcriptions",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openai",
+    // Keep the established bare model ID routed to CheaperInference.
+    models: [{ id: "qwen3-asr-1.7b", name: "Qwen3 ASR 1.7B", requireProviderPrefix: true }],
   },
   lunaroute: {
     id: "lunaroute",
@@ -936,6 +944,15 @@ export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
     ],
   },
 
+  evren: {
+    id: "evren",
+    baseUrl: "https://evren-llmapi.ssyz.org.tr/v1/audio/speech",
+    authType: "apikey",
+    authHeader: "bearer",
+    defaultVoice: "deniz",
+    models: [{ id: "voxcpm2", name: "VoxCPM2" }],
+  },
+
   // Kokoro has no OpenAI stock voices, so a request without `voice` must not fall
   // back to "alloy" — defaultVoice supplies a Kokoro voice id instead.
   nan: {
@@ -969,7 +986,6 @@ export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
     format: "syntx-audio",
     models: toSyntxSpeechModels(),
   },
-  renderhour: RENDERHOUR_SPEECH_PROVIDER,
   cheaperinference: {
     id: "cheaperinference",
     baseUrl: "https://api.cheaperinference.com/v1/audio/speech",
