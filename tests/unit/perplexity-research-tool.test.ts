@@ -482,3 +482,32 @@ test("the published input schema requires a connectionId", () => {
   assert.equal(schema.safeParse({ query: "q" }).success, false);
   assert.equal(schema.safeParse({ query: "q", connectionId: "c1" }).success, true);
 });
+
+test("reads streamed SSE body when tlsFetchPerplexity returns body stream and text: null (#24541)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const fixture = readFileSync(
+    join(process.cwd(), "tests/fixtures/pplx-research-sse.txt"),
+    "utf8"
+  ).replace(/\r\n/g, "\n");
+  const mid = Math.floor(fixture.length / 2);
+  __setTlsFetchOverrideForTesting(async (url) => {
+    if (String(url).includes("rate-limit")) {
+      return { status: 200, headers: new Headers(), text: '{"remaining_research":5}', body: null };
+    }
+    const stream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(fixture.slice(0, mid)));
+        controller.enqueue(new TextEncoder().encode(fixture.slice(mid)));
+        controller.close();
+      },
+    });
+    return { status: 200, headers: new Headers(), text: null, body: stream };
+  });
+
+  const handler = researchHandler();
+  const body = bodyOf(await handler({ query: "q", connectionId: "c-stream-24541" }, successFrame));
+  assert.equal(body.ok, true);
+  assert.ok(body.data.report.length > 0);
+  assert.ok(Array.isArray(body.data.citations));
+});

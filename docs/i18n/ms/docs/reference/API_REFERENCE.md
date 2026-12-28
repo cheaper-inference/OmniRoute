@@ -49,7 +49,7 @@ Setiap deployment menyediakan salinan spesifikasinya sendiri di `/openapi.yaml`,
 
 ---
 
-## Penyelesaian Sembang
+## Selesai Sembang
 
 ```bash
 POST /v1/chat/completions
@@ -65,40 +65,51 @@ Content-Type: application/json
 }
 ```
 
-Apabila penyelesaian model melaporkan model yang tidak diketahui, OmniRoute mengembalikan HTTP `404` dengan
-`error.code` ditetapkan kepada `model_not_found` sebelum menghubungi pembekal huluan.
-Ini juga terpakai pada `/v1/messages` dan `/v1/responses`.
+Apabila resolusi model melaporkan model yang tidak diketahui, OmniRoute mengembalikan HTTP `404` dengan `error.code` ditetapkan kepada `model_not_found` sebelum menghubungi pembekal huluan. Ini juga terpakai kepada `/v1/messages` dan `/v1/responses`.
 
 ### Pengepala Tersuai
 
-| Header                   | Direction  | Description                                                                                                                                                                                                                                                                                                                                                                                            |
-| ------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `X-OmniRoute-No-Cache`   | Permintaan | Tetapkan kepada `true` untuk memintas cache                                                                                                                                                                                                                                                                                                                                                            |
-| `x-omniroute-no-memory`  | Permintaan | Tetapkan kepada `true` untuk melangkau penyuntikan memori + kemahiran bagi permintaan ini (mencerminkan no-cache; mengelakkan overhed token/kos bagi setiap panggilan)                                                                                                                                                                                                                                 |
-| `x-omniroute-no-log`     | Permintaan | Tetapkan kepada `true` untuk mengecualikan muatan permintaan/respons daripada log panggilan bagi permintaan inferens ini (semua laluan keluarga chat: Chat Completions, Responses, Messages, Completions, Gemini). Cap masa, model, status, tempoh dan kiraan token masih direkodkan. Gabungkan dengan `x-omniroute-no-memory` dan `x-omniroute-no-cache` untuk tidak menyertakan kandungan sepenuhnya |
-| `X-OmniRoute-Progress`   | Permintaan | Tetapkan kepada `true` untuk mendapatkan peristiwa kemajuan                                                                                                                                                                                                                                                                                                                                            |
-| `X-Session-Id`           | Permintaan | Kunci sesi melekat untuk afiniti sesi luaran                                                                                                                                                                                                                                                                                                                                                           |
-| `x_session_id`           | Permintaan | Varian garis bawah juga diterima (HTTP langsung)                                                                                                                                                                                                                                                                                                                                                       |
-| `X-OmniRoute-Session-Id` | Permintaan | Tag sesi/perbualan yang dibekalkan pemanggil (turut dihantar ke memori). Apabila ada, nilai ini disimpan secara verbatim ke `call_logs.session_tag` untuk atribusi kos setiap sesi (#8249) — tidak pernah dijana apabila tiada                                                                                                                                                                         |
-| `Idempotency-Key`        | Permintaan | Kunci deduplikasi (tetingkap 5 saat)                                                                                                                                                                                                                                                                                                                                                                   |
-| `X-Request-Id`           | Permintaan | Kunci deduplikasi alternatif                                                                                                                                                                                                                                                                                                                                                                           |
-| `x-omniroute-connection` | Permintaan | Sematkan permintaan model tunggal kepada satu sambungan pembekal (akaun) mengikut ID-nya — lihat [Penyematan akaun bagi setiap permintaan](#account-pinning-per-request)                                                                                                                                                                                                                               |
-| `X-OmniRoute-Cache`      | Respons    | `HIT` atau `MISS` (bukan penstriman)                                                                                                                                                                                                                                                                                                                                                                   |
-| `X-OmniRoute-Idempotent` | Respons    | `true` jika dideduplikasi                                                                                                                                                                                                                                                                                                                                                                              |
-| `X-OmniRoute-Progress`   | Respons    | `enabled` jika penjejakan kemajuan diaktifkan                                                                                                                                                                                                                                                                                                                                                          |
-| `X-OmniRoute-Session-Id` | Respons    | ID sesi berkesan yang digunakan oleh OmniRoute                                                                                                                                                                                                                                                                                                                                                         |
-| `X-OmniRoute-Request-Id` | Respons    | ID korelasi permintaan (apabila diketahui)                                                                                                                                                                                                                                                                                                                                                             |
-| `X-OmniRoute-Version`    | Respons    | Versi binaan OmniRoute (sentiasa ada)                                                                                                                                                                                                                                                                                                                                                                  |
-| `X-OmniRoute-Cost-Saved` | Respons    | USD yang dijimatkan oleh cache pada `HIT` (cache hit sahaja)                                                                                                                                                                                                                                                                                                                                           |
-| `X-OmniRoute-Decision`   | Respons    | Jejak penghalaan: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` ialah strategi gabungan, atau `single` untuk permintaan bukan gabungan) — sentiasa ada pada respons penyelesaian                                                                                                                                                                                                       |
+| Pengepala                | Arah       | Penerangan                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-No-Cache`   | Permintaan | Tetapkan kepada `true` untuk memintas cache                                                                                                                                                                                                                                                                                                                                                 |
+| `x-omniroute-no-memory`  | Permintaan | Tetapkan kepada `true` untuk melangkau suntikan kemahiran + memori untuk permintaan ini (cermin tanpa cache; mengelakkan overhed token/cost setiap panggilan)                                                                                                                                                                                                                               |
+| `x-omniroute-no-log`     | Permintaan | Tetapkan kepada `true` untuk mengecualikan muatan request/response daripada log panggilan untuk permintaan inferens ini (semua laluan keluarga sembang: Selesai Sembang, Respons, Mesej, Penyelesaian, Gemini). Cap masa, model, status, tempoh dan kiraan token masih direkodkan. Gabungkan dengan `x-omniroute-no-memory` dan `x-omniroute-no-cache` untuk memilih keluar kandungan penuh |
+| `X-OmniRoute-Progress`   | Permintaan | Tetapkan kepada `true` untuk acara kemajuan                                                                                                                                                                                                                                                                                                                                                 |
+| `X-Session-Id`           | Permintaan | Kunci sesi melekit untuk perkaitan sesi luaran                                                                                                                                                                                                                                                                                                                                              |
+| `x_session_id`           | Permintaan | Varian garis bawah juga diterima ( HTTP langsung )                                                                                                                                                                                                                                                                                                                                          |
+| `X-OmniRoute-Session-Id` | Permintaan | Tag session/conversation yang dibekalkan pemanggil (juga menyuap memori). Apabila ada, verbatim berterusan kepada `call_logs.session_tag` untuk atribusi kos setiap sesi (#8249) — tidak pernah disintesis apabila tiada                                                                                                                                                                    |
+| `Idempotency-Key`        | Permintaan | Kunci nyahup (tetingkap 5s)                                                                                                                                                                                                                                                                                                                                                                 |
+| `X-Request-Id`           | Permintaan | Kunci pembayaran alternatif                                                                                                                                                                                                                                                                                                                                                                 |
+| `x-omniroute-connection` | Permintaan | Sematkan permintaan model tunggal pada satu sambungan pembekal (akaun) dengan id — lihat [Penyematan akaun setiap permintaan](#account-pinning-per-request)                                                                                                                                                                                                                                 |
+| `x-omniroute-priority`   | Permintaan | Tetapkan kepada `background` (tidak peka huruf besar-besaran) untuk kerja yang boleh ditangguhkan di bawah tekanan sumber tempatan. Pengepala yang ditinggalkan atau sebarang nilai lain menggunakan keutamaan interaktif.                                                                                                                                                                  |
+| `X-OmniRoute-Cache`      | Respon     | `HIT` atau `MISS` (bukan penstriman)                                                                                                                                                                                                                                                                                                                                                        |
+| `X-OmniRoute-Idempotent` | Respon     | `true` jika dinyahduplikasi                                                                                                                                                                                                                                                                                                                                                                 |
+| `X-OmniRoute-Progress`   | Respon     | `enabled` jika penjejakan kemajuan dihidupkan                                                                                                                                                                                                                                                                                                                                               |
+| `X-OmniRoute-Session-Id` | Respon     | Sesi berkesan ID digunakan oleh OmniRoute                                                                                                                                                                                                                                                                                                                                                   |
+| `X-OmniRoute-Request-Id` | Respon     | Minta id korelasi (apabila diketahui)                                                                                                                                                                                                                                                                                                                                                       |
+| `X-OmniRoute-Version`    | Respon     | versi binaan OmniRoute, atas jawapan kepada setiap permintaan API pelanggan yang dibenarkan dengan bukti kelayakan yang sah, atau diterima pada contoh yang tidak memerlukan kunci API. Permintaan yang ditolak sebelum ia mencapai laluannya tidak mendapatnya. Begitu juga CORS prapenerbangan, sambungan WebSocket atau ralat dari jambatan API itu sendiri                              |
+| `X-OmniRoute-Cost-Saved` | Respon     | USD cache yang dielakkan pada HIT (cache hits sahaja)                                                                                                                                                                                                                                                                                                                                       |
+| `X-OmniRoute-Decision`   | Respon     | Jejak laluan: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` ialah strategi kombo, atau `single` untuk permintaan bukan kombo). Dihantar pada respons penyelesaian, melainkan respons dibuka sebelum jawapan huluan (lihat nota di bawah)                                                                                                                                    |
 
-> Nota Nginx: jika anda bergantung pada pengepala yang menggunakan garis bawah (contohnya `x_session_id`), dayakan `underscores_in_headers on;`.
+> **Apabila `X-OmniRoute-Decision` tiada:** permintaan penstriman yang tidak mempunyai jawapan selepas 1 s (15 s untuk sesetengah pembekal yang lebih perlahan dan untuk Kod Claude pada `/v1/messages`) mendapat `200` dan bingkai keepalive sebelum jawapan huluan, jadi pengepala yang menerangkan laluan tidak lagi boleh dihantar. Perkara yang sama berlaku untuk permintaan bukan penstriman yang menunggu lebih lama daripada `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`, yang dimatikan secara lalai. `X-OmniRoute-Version` dihantar dalam kedua-dua kes.
 
-#### Penetapan akaun bagi setiap permintaan
+> **Pemetaan semula usaha:** apabila OmniRoute menurunkan `reasoning_effort` untuk sasaran Claude (`max` atau `xhigh` kepada `high` pada model tanpanya, `minimal` kepada `none`, bermakna tidak berfikir), tindak balas membawa `X-OmniRoute-Effort-Applied: requested=<effort>; effective=<effort>`. Pengepala tidak hadir apabila usaha disimpan seperti yang diminta.
 
-Apabila pembekal mempunyai beberapa sambungan (akaun atau kunci), OmniRoute biasanya memilih satu
-melalui strategi pemilihan akaunnya. Sebaliknya, permintaan boleh menetapkan satu sambungan khusus
-dengan pengepala `x-omniroute-connection`:
+> Nota Nginx: jika anda bergantung pada pengepala garis bawah (contohnya `x_session_id`), dayakan `underscores_in_headers on;`.
+
+Di bawah tekanan sumber yang tinggi, get laluan menumpahkan permintaan latar belakang dan permintaan interaktif mengikut peraturan kemasukan biasa. Di bawah tekanan kritikal, permintaan latar belakang ditolak tanpa menunggu kapasiti. Respons tekanan latar belakang mengembalikan HTTP `503` dengan `error.code` ditetapkan kepada `resource_pressure`, `error.reason` ditetapkan kepada `background_shed` dan pengepala `Retry-After`.
+
+#### Gemini Web Messages cuba semula strim
+
+Untuk permintaan `POST /v1/messages` penstriman yang disahkan yang dihalakan terus ke Web Gemini, hantar `Idempotency-Key` eksplisit dan `x-claude-code-session-id` stabil . Sesi Claude Code biasa ID dalam `metadata.user_id` juga berfungsi. Ulangi kedua-dua pengecam, badan permintaan yang sama dan sebarang arahan mampatan untuk mencuba semula. Hantar kunci baharu untuk giliran baharu yang disengajakan.
+
+OmniRoute menimbal balasan yang lengkap sebelum melepaskan bingkai acara Anthropic. Cuba semula dalam tetingkap idempotency yang dikonfigurasikan boleh memainkan semula bingkai yang sama, alat IDs dan stop reason dengan `X-OmniRoute-Idempotent: true` tanpa penjanaan model lain. Resit dalam memori diskop kepada kunci API yang disahkan, sesi, model dan permintaan, bertahan selama lima saat secara lalai (sehingga satu minit), dan mempunyai had 1 MiB setiap balasan. Setiap proses menyimpan sehingga 64 balasan terkini. Jumlah belanjawan 8 MiB juga meliputi tempahan aktif dan resit yang dipegang oleh pelayan sedia ada selepas tetingkap tamat tempoh. Balasan yang dibatalkan atau tidak lengkap boleh dicuba semula. Apabila belanjawan resit penuh, giliran masih berjalan dan mengalir seperti biasa, tetapi OmniRoute tidak menyimpan resit untuknya, jadi percubaan semula menjana balasan baharu. Balasan melebihi had saiz ditutup dengan ralat sebelum sebarang output alat dihantar. Pengangkutan boleh menghantar ping keepalive sendiri.
+
+Main semula ini digunakan pada strim Web Gemini langsung yang layak. Permintaan tanpa log, tiada cache, tiada stor, penjejakan kemajuan dan tindak balas sensitif memintas main semula ini. Pelanggan panggilan masih memutuskan panggilan alat yang hendak dilaksanakan.
+
+#### Penyematan akaun setiap permintaan
+
+Apabila pembekal mempunyai beberapa sambungan (akaun atau kunci), OmniRoute biasanya memilih satu melalui strategi pemilihan akaunnya. Permintaan sebaliknya boleh menyematkan satu sambungan khusus dengan pengepala `x-omniroute-connection` :
 
 ```bash
 curl http://localhost:20128/v1/chat/completions \
@@ -108,25 +119,13 @@ curl http://localhost:20128/v1/chat/completions \
   -d '{"model": "codex/gpt-5.5", "messages": [{"role": "user", "content": "hi"}]}'
 ```
 
-- **Tempat untuk mencari id tersebut.** Buka halaman pembekal dalam papan pemuka
-  (**Dashboard → Providers → <provider>**) dan klik cip id `xxxxxxxx…` pada baris sambungan
-  — id sambungan penuh akan disalin.
-- **Permintaan yang mematuhinya.** Permintaan model tunggal (`provider/model`) pada
-  `/v1/chat/completions`, `/v1/messages` dan `/v1/responses`. Gabungan mengabaikan pengepala ini: tetapkan
-  akaun bagi setiap langkah gabungan melalui sambungan langkah itu sendiri.
-- **Penetapan ini adalah ketat, bukan keutamaan.** Sambungan yang ditetapkan digunakan secara eksklusif. Kegagalan
-  dalam permintaan akan merekodkan tempoh bertenang akaun tersebut tetapi **tidak** beralih kepada
-  akaun seinduk lain daripada pembekal yang sama.
-- **Tempoh bertenang dan kuota akan melepaskan penetapan tersebut.** Semasa sambungan yang ditetapkan sedang
-  melalui tempoh bertenang, kuotanya telah habis atau disekat oleh dasar kuota, permintaan seterusnya akan
-  kembali kepada sambungan pembekal yang lain, sama seperti trafik tanpa penetapan.
-- **Id yang tidak diketahui atau dinyahdayakan akan gagal.** Id yang tiada dalam kelompok aktif pembekal (dipadamkan,
-  dinyahaktifkan atau kepunyaan pembekal lain) tidak meninggalkan akaun yang layak, maka permintaan
-  akan gagal dan bukannya dirutekan secara senyap ke tempat lain.
+- **Di mana untuk mencari id.** Buka halaman penyedia dalam papan pemuka (** Papan pemuka → Pembekal → <provider>** ) dan klik cip id `xxxxxxxx…` pada baris sambungan — ia menyalin id sambungan penuh.
+- **Yang meminta menghormatinya.** Permintaan model tunggal (`provider/model`) pada `/v1/chat/completions`, `/v1/messages` dan `/v1/responses`. Kombo mengabaikan pengepala: sematkan akaun setiap langkah kombo melalui sambungan langkah itu sendiri.
+- **Pin adalah ketat, bukan keutamaan.** Sambungan yang disematkan digunakan secara eksklusif. Kegagalan dalam permintaan merekodkan tempoh bertenang akaun tetapi tidak** bukan** putar ke akaun adik beradik penyedia yang sama.
+- **Cooldown dan kuota lepaskan pin.** Semasa sambungan yang disematkan sedang menyejuk, kehabisan kuota atau disekat oleh dasar kuota, permintaan kemudiannya kembali kepada sambungan pembekal yang lain, sama seperti trafik yang dinyahsemat.
+- **Id tidak diketahui atau dilumpuhkan gagal.** Id yang tiada dalam kumpulan aktif penyedia (dipadamkan, dinyahaktifkan atau milik pembekal lain) tidak meninggalkan akaun yang layak, jadi permintaan itu gagal dan bukannya menghala ke tempat lain secara senyap.
 
-Claude Code menghantar pengepala tersuai melalui `ANTHROPIC_CUSTOM_HEADERS`. Letakkannya dalam blok `env`
-bagi `~/.claude/settings.json`, atau dalam `.claude/settings.json` peringkat projek untuk menetapkan akaun
-yang berbeza bagi setiap projek:
+Kod Claude menghantar pengepala tersuai melalui `ANTHROPIC_CUSTOM_HEADERS`. Letakkannya dalam blok `env` `~/.claude/settings.json`, atau dalam `.claude/settings.json` peringkat projek untuk menyematkan akaun berbeza bagi setiap projek:
 
 ```jsonc
 {
@@ -138,12 +137,13 @@ yang berbeza bagi setiap projek:
 }
 ```
 
-Sumber: `src/sse/handlers/chat.ts` (bacaan pengepala), `src/sse/services/auth.ts` dan
-`src/sse/services/sessionAffinityPin.ts` (pelepasan penetapan dan semakan bahawa id tiada dalam kelompok).
+Sumber: `src/sse/handlers/chat.ts` (kepala dibaca), `src/sse/services/auth.ts` dan `src/sse/services/sessionAffinityPin.ts` (pelepasan pin dan semakan hilang-dari-kolam).
 
-> **Pengepala telemetri kos:** respons kejayaan bukan penstriman juga membawa set telemetri kos `X-OmniRoute-*` — `X-OmniRoute-Response-Cost` (USD, 10 tempat perpuluhan tetap; `0.0000000000` untuk percuma/tanpa harga), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, dan `X-OmniRoute-Fallback-Attempts` (hanya apabila > 0), serta `X-OmniRoute-Request-Id` dan `X-OmniRoute-Version`. Pengepala ini dikeluarkan oleh chat completions, `/v1/responses`, `/v1/messages`, **dan titik akhir media** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations`, dan `/v1/moderations` (kos sentiasa `0`). Kos media dikira mengikut modaliti (setiap imej, setiap saat, setiap aksara, setiap unit carian) apabila harga tersedia, jika tidak `0` (gagal secara terbuka).
+> **Medan permintaan digugurkan:** apabila 400/422 huluan menolak medan permintaan dan OmniRoute mencuba semula tanpanya, respons membawa `X-OmniRoute-Dropped-Fields` dengan nama medan yang digugurkan, dipisahkan koma dan diisih (contohnya `seed, service_tier`; medan per-mesej dibaca `messages.*.<name>`). Ia menyenaraikan nama sahaja, tidak pernah nilai, dan tiada apabila tiada apa-apa yang digugurkan. Respons penstriman dan bukan penstriman membawanya.
 
-> **Semantik kos cache hit:** pada `HIT` cache semantik (`X-OmniRoute-Cache-Hit: true`), tiada panggilan huluan dibuat, jadi `X-OmniRoute-Response-Cost` ialah `0.0000000000` (kos **tambahan** untuk memberikan hit tersebut). Kos asal/yang sepatutnya berlaku dilaporkan secara berasingan dalam `X-OmniRoute-Cost-Saved`. Pengguna pengebilan hendaklah menjumlahkan `X-OmniRoute-Response-Cost` (hit tidak dikenakan kos); analitis cache boleh mengagregatkan `X-OmniRoute-Cost-Saved`.
+> **Pengepala telemetri kos:** respons kejayaan bukan penstriman turut membawa set telemetri kos `X-OmniRoute-*` — `X-OmniRoute-Response-Cost` (USD, tetap 10 perpuluhan; `0.0000000000` untuk free/unpriced), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, dan `X-OmniRoute-Fallback-Attempts` (hanya apabila > 0), tambah `X-OmniRoute-Request-Id` dan `X-OmniRoute-Version`. Ini dipancarkan oleh pelengkapan sembang, `/v1/responses`, `/v1/messages`,** dan titik akhir media** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations` dan `/v1/moderations` (sentiasa kos `0`). Kos media dikira setiap modaliti (setiap imej, sesaat, setiap aksara, setiap unit carian) apabila harga tersedia, jika tidak `0` (gagal dibuka).
+
+> **Semantik kos terkena cache:** pada HIT cache semantik (`X-OmniRoute-Cache-Hit: true`) tiada panggilan huluan dibuat, jadi `X-OmniRoute-Response-Cost` ialah `0.0000000000` (** pertambahan** kos melayani pukulan). Kos original/would-have-been dilaporkan secara berasingan dalam `X-OmniRoute-Cost-Saved`. Pengguna pengebilan hendaklah menjumlahkan `X-OmniRoute-Response-Cost` (tiada kos hit); analitik cache boleh mengagregat `X-OmniRoute-Cost-Saved`.
 
 ## Pajakan Sesi Terurus Eksklusif
 
@@ -356,59 +356,32 @@ Content-Type: application/json
 }
 ```
 
-Penyedia yang tersedia termasuk OpenAI (GPT Image 2), xAI (Grok Image), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana, **OpenRouter**, **ZenMux**, SD WebUI (tempatan), ComfyUI (tempatan).
+Penyedia yang tersedia termasuk OpenAI (GPT Imej 2), xAI (Grok Image), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hiperbolik, NanoBanana,**OpenRouter** ,**ZenMux** , SD WebUI (tempatan), ComfyUI (tempatan).
 
-`n` mengembalikan `n` imej dalam `data[]`. Penyedia yang API huluannya mengembalikan satu imej bagi setiap panggilan
-(Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik,
-NVIDIA NIM, Cloudflare Workers AI) menerima `n` panggilan huluan berasingan, dengan maksimum 4 panggilan
-berjalan serentak. `seed` tetap dianjak mengikut indeks panggilan (`seed`, `seed + 1`, …), supaya imej
-berbeza tetapi kekal boleh dihasilkan semula. `n` dihadkan kepada 10. Permintaan gagal sepenuhnya jika
-mana-mana panggilan gagal. Senarai format fan-out ialah `SINGLE_IMAGE_FANOUT_FORMATS` dalam
-`open-sse/handlers/imageGeneration/fanOut.ts`.
+`n` mengembalikan imej `n` dalam `data[]`. Penyedia yang API hulunya mengembalikan satu imej setiap panggilan (Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik, NVIDIA NIM, Cloudflare Workers AI) mendapat `n` panggilan huluan berasingan, paling banyak 4 dalam penerbangan. `seed` tetap diimbangi oleh indeks panggilan (`seed`, `seed + 1`, …), jadi imej berbeza tetapi kekal boleh dihasilkan semula. `n` dihadkan pada 10. Permintaan gagal secara keseluruhan jika sebarang panggilan gagal. Senarai format kipas keluar ialah `SINGLE_IMAGE_FANOUT_FORMATS` dalam `open-sse/handlers/imageGeneration/fanOut.ts`.
 
-Model Codex GPT Image (`codex/gpt-image-*`) hanya mengembalikan PNG: huluan memberikan respons `200` dengan
-bait PNG walaupun `jpeg` atau `webp` diminta. Permintaan dengan mana-mana `output_format` lain
-(`webp`, `jpeg`, ...) ditolak dengan HTTP 400 dan bukannya diabaikan secara senyap; abaikan parameter itu
-atau hantarkan `png`. `output_compression` tidak diteruskan.
+Codex GPT Model imej (`codex/gpt-image-*`) mengembalikan PNG sahaja: huluan menjawab `200` dengan bait PNG walaupun apabila `jpeg` atau `webp` diminta. Permintaan dengan mana-mana `output_format` lain (`webp`, `jpeg`, ...) ditolak dengan HTTP 400 dan bukannya diabaikan secara senyap; tinggalkan atau hantar `png`. `output_compression` tidak dimajukan. Apabila huluan melaporkan penggunaan token untuk alat imej (`tool_usage.image_gen`), token input dan output direkodkan dalam log panggilan. Ia tidak ditambahkan pada respons imej atau perakaunan penggunaan.
 
-ZenMux menggunakan semula sambungan kunci API sedia ada dan menerima awalan `zenmux/` atau `zm/`:
+ZenMux menggunakan semula sambungan kunci API sedia ada dan menerima awalan `zenmux/` atau `zm/` :
 
-- `zenmux/openai/gpt-image-2` menggunakan API OpenAI Images ZenMux. Pilihan termasuk `size`,
-  `quality`, `n`, `output_format`, `output_compression`, `background`, dan `response_format`.
-- Penerbit lain, seperti `zm/meta/muse-image-1.0`, menggunakan titik akhir Vertex AI `:predict` ZenMux.
-  `n` dipetakan kepada `sampleCount`, `aspect_ratio` kepada `aspectRatio`, dan `image_size`
-  (`1K`, `2K`, `4K`) kepada `sampleImageSize`. `size` piksel hanya memberikan nisbah bidang,
-  bukan dimensi piksel yang dijamin. Nisbah, resolusi dan bilangan yang disokong berbeza mengikut model.
-- `zm/inclusionai/ming-image-0.1-design` memilih dimensinya sendiri. Abaikan `size`,
-  `aspect_ratio`, dan `image_size`; nilai eksplisit mengembalikan HTTP 400. PNG, JPEG dan WebP
-  boleh diminta dengan `output_format`.
+- `zenmux/openai/gpt-image-2` menggunakan ZenMuxOpenAI Imej API. Pilihan termasuk `size`, `quality`, `n`, `output_format`, `output_compression`, `background` dan `response_format`.
+- Penerbit lain, seperti `zm/meta/muse-image-1.0`, menggunakan titik akhir ZenMux Vertex AI `:predict`. `n` memetakan ke `sampleCount`, `aspect_ratio` ke `aspectRatio`, dan `image_size` (`1K`, `2K`, `4K`) ke `sampleImageSize`. `size` piksel hanya membekalkan nisbah bidang, bukan dimensi piksel yang dijamin. Nisbah, resolusi dan kiraan yang disokong berbeza mengikut model.
+- `zm/inclusionai/ming-image-0.1-design` memilih dimensinya sendiri. Tinggalkan `size`, `aspect_ratio`, dan `image_size`; nilai eksplisit mengembalikan HTTP 400. PNG, JPEG dan WebP boleh diminta dengan `output_format`.
 
-Integrasi ini menyokong penjanaan teks-ke-imej, bukan penyuntingan imej rujukan. Output Vertex
-dinormalkan kepada `data[].b64_json`; `response_format: "url"` mengembalikan URL HTTPS huluan atau URL data
-base64 apabila hanya bait imej tersedia. Output kosong/ditapis mengembalikan ralat dan bukannya kejayaan
-kosong. Akses model bergantung pada akaun ZenMux. Lihat [API Vertex ZenMux](https://docs.zenmux.ai/api/vertexai/generate-images) dan
-[API Images OpenAI](https://docs.zenmux.ai/api/openai/generate-an-image).
+Penyepaduan ini menyokong penjanaan teks ke imej, bukan pengeditan imej rujukan. Keluaran bucu dinormalkan kepada `data[].b64_json`; `response_format: "url"` mengembalikan URL HTTPS atau URL data base64 apabila hanya bait imej tersedia. output Empty/filtered mengembalikan ralat dan bukannya kejayaan kosong. Akses model bergantung pada akaun ZenMux. Lihat [ZenMux's Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) dan [OpenAI Imej API](https://docs.zenmux.ai/api/openai/generate-an-image).
 
-Sambungan log masuk Microsoft 365 Copilot menyediakan `copilot-m365-web/m365-copilot-image`
-melalui alat imej terbina dalam Copilot: satu pusingan Copilot bagi setiap imej (`n` 1–4), `size` hanya
-mengarahkan orientasi, dan imej dikembalikan sebaris (`b64_json`, atau URL data untuk
-`response_format: "url"`). Lihat [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation).
+Sambungan log masuk Microsoft 365 Copilot menyediakan `copilot-m365-web/m365-copilot-image` melalui alat imej terbina dalam Copilot: satu pusingan Copilot setiap imej (`n` 1–4), `size` stereng orientasi sahaja dan imej dikembalikan sebaris (`b64_json`, atau URL data untuk `response_format: "url"`). Lihat [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation).
 
-Sambungan PAT Qoder menyediakan `qoder/imagegen` (`if/imagegen`) melalui ejen awan Qoder, dengan
-sehingga 3 imej rujukan berukuran 5 MiB setiap satu. Gesaan pemanggil dihantar kepada ejen itu sebagai
-arahannya, dan ejen berjalan menggunakan PAT Qoder operator. Oleh itu, sesiapa yang kunci APInya boleh
-mencapai model ini boleh mengarahkan ejen pada akaun Qoder operator (suntikan gesaan). Dedahkannya hanya
-kepada kunci yang dipercayai: hadkan kunci lain dengan `allowedConnections` supaya kunci tersebut tidak
-dapat mencapai sambungan Qoder.
+Sambungan Qoder PAT menyediakan `qoder/imagegen` (`if/imagegen`) melalui ejen awan Qoder, dengan sehingga 3 imej rujukan sebanyak 5 MiB setiap satu. Gesaan pemanggil dihantar kepada ejen itu sebagai arahannya, dan ejen berjalan dengan Qoder PAT operator. Sesiapa sahaja yang kunci API boleh mencapai model ini boleh mengarahkan ejen pada akaun Qoder pengendali (suntikan segera). Dedahkannya hanya kepada kekunci yang dipercayai: hadkan kekunci lain dengan `allowedConnections` supaya ia tidak dapat mencapai sambungan Qoder.
 
 ```bash
-# Senaraikan semua model imej
+# List all image models
 GET /v1/images/generations
 ```
 
 ---
 
-## OCR Dokumen
+## Dokumen OCR
 
 ```bash
 POST /v1/ocr
@@ -424,17 +397,22 @@ Content-Type: application/json
 }
 ```
 
-`model` memilih penyedia OCR melalui awalan `provider/model`; id model ringkas (contohnya,
-`mistral-ocr-latest`) dipadankan dengan penyedia berdaftarnya, dan jika `model` tidak disertakan,
-nilai lalai ialah Mistral (`mistral-ocr-latest`). Penyedia berdaftar (`open-sse/config/ocrRegistry.ts`):
+`model` memilih penyedia OCR melalui awalan `provider/model` ; id model kosong (cth `mistral-ocr-latest`) diselesaikan kepada pembekal berdaftarnya, dan `model` yang ditinggalkan menjadi lalai kepada Mistral (`mistral-ocr-latest`). Pembekal berdaftar (`open-sse/config/ocrRegistry.ts`):
 
-| ID penyedia                   | ID model                                      | Nilai `model`                                            | Nota                                                                                                                                                                                                                                              |
-| ----------------------------- | --------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mistral`                     | `mistral-ocr-latest`                          | `mistral/mistral-ocr-latest` (atau `mistral-ocr-latest`) | Segerak — respons dikembalikan terus daripada satu panggilan huluan.                                                                                                                                                                              |
-| `azure-document-intelligence` | `prebuilt-read`                               | `azure-document-intelligence/prebuilt-read`              | Huluan tak segerak (`analyze` + tinjauan) — lihat di bawah.                                                                                                                                                                                       |
-| `vertex-deepseek-ocr`         | digunakan sendiri (tiada model terbina dalam) | `vertex-deepseek-ocr/<your-deployed-model-id>`           | Segerak, melalui titik akhir Vertex AI Model Garden DeepSeek-OCR anda sendiri (bentuk `openapi/chat/completions`); Google telah menamatkan perkhidmatan terurus `deepseek-ocr-maas` pada 2026-10-21 (#20423), jadi id tersebut mengembalikan 400. |
+| id pembekal                   | id model                                             | nilai `model`                                                    | Nota                                                                                                                                                                                                                        |
+| ----------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mistral`                     | `mistral-ocr-latest`                                 | `mistral/mistral-ocr-latest` (atau `mistral-ocr-latest` kosong ) | — segerak respons dikembalikan terus daripada panggilan huluan tunggal.                                                                                                                                                     |
+| `azure-document-intelligence` | `prebuilt-read`                                      | `azure-document-intelligence/prebuilt-read`                      | Asynchronous upstream (`analyze` + poll) — lihat di bawah.                                                                                                                                                                  |
+| `nutrient`                    | `text`, `structure`, `understand`, `agentic`, `auto` | `nutrient/<model>`                                               | segerak. Menerima `data:` URLs sahaja.                                                                                                                                                                                      |
+| `unstructured`                | `balanced`, `best`                                   | `unstructured/<model>`                                           | Segerakkan, atau serahkan tinjauan pendapat + apabila huluan menjawab `202`. Menerima `data:` URLs sahaja.                                                                                                                  |
+| `llamaparse`                  | `fast`, `cost_effective`, `agentic`, `agentic_plus`  | `llamaparse/<model>`                                             | Asynchronous upstream (serahkan tinjauan pendapat + ). Menerima `data:` URLs sahaja.                                                                                                                                        |
+| `datalab`                     | `lite`, `fast`, `balanced`, `accurate`               | `datalab/<model>`                                                | Asynchronous upstream (serahkan tinjauan pendapat + ). Menerima `data:` URLs sahaja.                                                                                                                                        |
+| `ocr-space`                   | `1`, `2`, `3` ( enjin OCR )                          | `ocr-space/<engine>`                                             | segerak. Menerima `http(s)` dan `data:` URLs.                                                                                                                                                                               |
+| `vertex-deepseek-ocr`         | digunakan sendiri (tiada model terbina dalam)        | `vertex-deepseek-ocr/<your-deployed-model-id>`                   | Segerak, melalui titik akhir Vertex AI Model Garden DeepSeek-OCR anda sendiri ( bentuk `openapi/chat/completions` ); Google menghentikan `deepseek-ocr-maas` terurus pada 2026-10-21 (#20423), supaya id mengembalikan 400. |
 
-Ketiga-tiga penyedia memberikan isi respons berbentuk Mistral yang sama:
+Nutrien, Tidak Berstruktur, LlamaParse, Datalab dan OCR.space masing-masing menggunakan sambungan kunci API. Input dokumen pembekal tidak menerima pulangan 400 sebelum sebarang panggilan huluan.
+
+Setiap pembekal bertindak balas dalam badan berbentuk Mistral yang sama (`usage_info` bergantung pada laporan huluan):
 
 ```json
 {
@@ -444,30 +422,17 @@ Ketiga-tiga penyedia memberikan isi respons berbentuk Mistral yang sama:
 }
 ```
 
-### Aliran tinjauan Azure Document Intelligence
+### Aliran tinjauan pendapat Azure Document Intelligence
 
-API `analyze` Azure Document Intelligence adalah tak segerak: permintaan awal mengembalikan
-pengepala `Operation-Location` dan bukannya isi, dan hasilnya mesti ditinjau. Pengendali
-(`open-sse/handlers/ocr.ts`) meninjau URL tersebut setiap saat sehingga 30 percubaan, gagal dengan
-segera (tidak meneruskan tinjauan) apabila respons tinjauan bukan `ok` atau statusnya `"failed"`,
-dan mengembalikan `504` jika operasi masih berjalan selepas belanjawan percubaan habis. Respons
-Azure akhir dinormalkan kepada bentuk `pages`/`markdown` yang sama seperti yang digunakan oleh
-Mistral sebelum dikembalikan kepada pemanggil, jadi kod klien tidak perlu mengendalikan penyedia
-secara khusus.
+`analyze` API Perisikan Dokumen Azure adalah tak segerak: permintaan awal mengembalikan pengepala `Operation-Location` dan bukannya badan dan hasilnya mesti ditinjau. Pengendali (`open-sse/handlers/ocr.ts`) mengundi yang URL setiap saat untuk sehingga 30 percubaan, gagal dengan pantas (tidak terus mengundi) pada respons tinjauan pendapat bukan `ok` atau status `"failed"`, dan mengembalikan `504` jika operasi masih berjalan selepas belanjawan percubaan habis. Maklum balas Azure akhir dinormalkan ke dalam bentuk `pages`/`markdown` yang sama yang digunakan oleh Mistral sebelum dikembalikan kepada pemanggil, jadi kod pelanggan tidak perlu mengeskhususkan pembekal.
 
-### Pengesahan dan penyelesaian titik akhir Vertex AI DeepSeek OCR
+### aliran tinjauan pendapat LlamaParse dan Datalab
 
-`vertex-deepseek-ocr` menggunakan semula pengesahan Vertex AI yang sama seperti yang telah disokong
-oleh OmniRoute untuk trafik sembang/imej (`open-sse/executors/vertex.ts`): kunci API sambungan
-ialah sama ada kelayakan JSON Akaun Perkhidmatan (ditukar kepada token akses OAuth jangka pendek
-melalui aliran pembawa JWT) atau token akses OAuth yang telah dijana dan digunakan seadanya. URL
-titik akhir huluan ialah titik akhir rakan kongsi generik Vertex `openapi/chat/completions`, yang
-dibina daripada projek dan rantau sambungan — `providerSpecificData.project`/`providerSpecificData.region`
-yang dinyatakan secara jelas sentiasa diutamakan; jika tidak, projek diperoleh daripada
-`project_id` JSON Akaun Perkhidmatan dan rantau ditetapkan kepada `us-central1`. Kedua-dua
-penyelesaian berlaku dalam `open-sse/handlers/ocr.ts`
-(`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`), dan digunakan oleh
-`src/app/api/v1/ocr/route.ts` sebelum penghantaran kepada `handleOcr`.
+LlamaParse dan Datalab juga memproses dokumen secara tidak segerak, tetapi kembalikan tugas dalam badan respons dan bukannya pengepala. Pengendali mengundi LlamaParse setiap 2 saat untuk sehingga 30 percubaan dan Datalab setiap saat untuk sehingga 300 percubaan. Kerja yang gagal mengembalikan `502`, dan kerja yang masih berjalan selepas percubaan terakhir mengembalikan `504`. Oleh kerana tinjauan pendapat membawa kunci pembekal, OmniRoute hanya mengikuti tinjauan pendapat dan keputusan URLs pada asal yang sama yang menerima dokumen. Mana-mana asal lain mengembalikan `502`.
+
+### Vertex AI DeepSeek OCR auth dan peleraian titik akhir
+
+`vertex-deepseek-ocr` menggunakan semula pengesahan AI Vertex yang sama yang telah disokong oleh OmniRoute untuk trafik chat/image (`open-sse/executors/vertex.ts`): kekunci API sambungan ialah sama ada kelayakan JSON Akaun Perkhidmatan (ditukar dengan token akses OAuth jangka pendek melalui aliran pembawa JWT) atau token akses OAuth yang telah dicetak digunakan seadanya. URL titik akhir hulu ialah titik akhir rakan kongsi `openapi/chat/completions` generik Vertex, dibina daripada projek sambungan dan rantau — `providerSpecificData.project`/`providerSpecificData.region` eksplisit sentiasa menang; jika tidak, projek itu diperoleh daripada `project_id` Akaun Perkhidmatan JSON dan rantau lalai kepada `us-central1`. Kedua-dua peleraian berlaku dalam `open-sse/handlers/ocr.ts` (`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`), digunakan oleh `src/app/api/v1/ocr/route.ts` sebelum dihantar ke `handleOcr`.
 
 ---
 
@@ -477,15 +442,12 @@ penyelesaian berlaku dalam `open-sse/handlers/ocr.ts`
 GET /v1/models
 Authorization: Bearer your-api-key
 
-→ Mengembalikan semua model sembang, embedding dan imej + gabungan dalam format OpenAI
+→ Returns all chat, embedding, and image models + combos in OpenAI format
 ```
 
 ### Harga model (`pricing`)
 
-Sesuatu entri membawa objek `pricing` apabila OmniRoute mengetahui harga model tersebut. Harga datang
-daripada jadual harga yang digunakan oleh perakaunan kos: lalai terbina dalam, harga yang disegerakkan dan
-penggantian yang ditetapkan melalui `/api/pricing`. Ini ialah harga senarai, jadi penyedia langganan juga
-memaparkan harga setiap token.
+Entri membawa objek `pricing` apabila OmniRoute mengetahui harga model. Harga datang daripada jadual harga yang digunakan oleh perakaunan kos: lalai terbina dalam, harga disegerakkan dan penggantian yang ditetapkan melalui `/api/pricing`. Ini ialah harga senarai, jadi pembekal langganan juga menunjukkan harga setiap token.
 
 ```json
 "pricing": {
@@ -500,81 +462,62 @@ memaparkan harga setiap token.
 }
 ```
 
-| Medan                                                           | Unit                                  | Nota                                                                                                                                                   |
-| --------------------------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `prompt`, `completion`, `input_cache_read`, `input_cache_write` | USD setiap token, rentetan perpuluhan | Serasi dengan OpenRouter, tidak pernah dalam notasi eksponen. Dua medan cache hanya muncul apabila terdapat harga cache.                               |
-| `input`, `output`, `cached`, `cache_creation`                   | USD setiap 1M token, nombor           | Medan daripada versi katalog terdahulu, dikekalkan untuk klien sedia ada. `reasoning` dan `long_context` juga muncul apabila baris harga mempunyainya. |
+| Padang                                                          | Unit                                  | Nota                                                                                                                                                     |
+| --------------------------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `prompt`, `completion`, `input_cache_read`, `input_cache_write` | USD setiap token, rentetan perpuluhan | Serasi OpenRouter, tidak pernah dalam notasi eksponen. Kedua-dua medan cache muncul hanya apabila terdapat harga cache.                                  |
+| `input`, `output`, `cached`, `cache_creation`                   | USD setiap token 1M, nombor           | Medan daripada versi katalog terdahulu, disimpan untuk pelanggan sedia ada. `reasoning` dan `long_context` juga muncul apabila baris harga mempunyainya. |
 
-- **Gabungan** membawa harga sasaran pertama yang kelihatan. Gabungan `auto/*` terbina dalam memilih
-  sasaran semasa permintaan, jadi ia tidak mempunyai `pricing`.
-- **Model percuma** memaparkan `"0"` (dan `0`) apabila harganya sifar. Model tanpa baris harga
-  juga memaparkan `"0"` apabila katalog menandakannya sebagai percuma (`free: true`) atau katalog
-  model percuma terbina dalam menyenaraikannya.
-- **Harga tidak diketahui:** entri tersebut tidak mempunyai kunci `pricing`.
-- **Penyedia yang diukur berdasarkan kredit** (seperti Kiro) mengebil setiap permintaan dan bukannya setiap token. Entri mereka
-  mengekalkan medan berangka setiap-1M yang dimilikinya sebelum ini dan tidak membawa medan rentetan setiap token.
-- **Varian** (id usaha penaakulan, alias tanpa pemikiran, cerminan penemuan dan get laluan)
-  menyalin harga model yang dirutekannya.
-- Medan tersebut hanya membawa kadar asas. Tingkat konteks panjang (medan berangka `long_context`) dan
-  pengganda tingkat perkhidmatan (contohnya Codex pantas atau fleksibel) tidak mengubah `prompt` atau
-  `completion`.
-- Objek tersebut sama untuk setiap gaya pengesahan, termasuk permintaan bergaya Anthropic
-  dengan `x-api-key` dan `anthropic-version` (respons kekal `{ "object": "list",
-"data": [...] }`). Pelaksanaan: `src/app/api/v1/models/catalogPricing.ts`.
+- **Kombo** membawa harga sasaran pertama mereka yang boleh dilihat. Kombo `auto/*` terbina dalam memilih sasaran pada masa permintaan, jadi mereka tidak mempunyai `pricing`.
+- **Model percuma** tunjukkan `"0"` (dan `0`) apabila harganya ialah sifar. Model tanpa baris harga juga menunjukkan `"0"` apabila katalog menandakannya percuma (`free: true`) atau katalog model bebas terbina dalam menyenaraikannya.
+- **Harga tidak diketahui:** entri tiada kunci `pricing`.
+- **Pembekal bermeter kredit** (seperti Kiro) bil setiap permintaan dan bukannya setiap token. Entri mereka menyimpan medan per-1M berangka yang mereka miliki sebelum ini dan tidak membawa medan rentetan per-token.
+- **Varian** (id usaha penaakulan, alias tidak berfikir, penemuan dan cermin gerbang) salin harga model yang mereka halakan.
+- Medan membawa kadar asas sahaja. Peringkat konteks panjang (medan `long_context` angka) dan pengganda peringkat perkhidmatan (contohnya Codex cepat atau flex) tidak menukar `prompt` atau `completion`.
+- Objek adalah sama untuk setiap gaya pengesahan, termasuk permintaan gaya Anthropic dengan `x-api-key` dan `anthropic-version` (respons kekal `{ "object": "list", "data": [...] }`). Pelaksanaan: `src/app/api/v1/models/catalogPricing.ts`.
 
 ### Awalan id model (`?prefix=`)
 
-Kebanyakan model diiklankan dengan **awalan penyedia**. Awalan yang anda terima dikawal oleh
-flag ciri `MODELS_CATALOG_PREFIX_MODE`, dan boleh diubah **bagi setiap permintaan** dengan
-parameter pertanyaan — berguna untuk klien yang mahukan senarai bersih tanpa mengubah tetapan seluruh
-pelayan untuk orang lain:
+Kebanyakan model diiklankan di bawah a** awalan pembekal** . Awalan yang anda peroleh dikawal oleh bendera ciri `MODELS_CATALOG_PREFIX_MODE` dan boleh diganti** setiap permintaan** dengan parameter pertanyaan — berguna untuk pelanggan yang mahukan senarai bersih tanpa mengubah tetapan seluruh pelayan untuk orang lain:
 
 ```bash
-GET /v1/models?prefix=alias        # satu id bagi setiap model — awalan alias ringkas
-GET /v1/models?prefix=dual         # kedua-dua bentuk (lalai pelayan)
-GET /v1/models?prefix=canonical    # hanya awalan id penyedia penuh
+GET /v1/models?prefix=alias        # one id per model — the short alias prefix
+GET /v1/models?prefix=dual         # both forms (server default)
+GET /v1/models?prefix=canonical    # only the full provider-id prefix
 ```
 
-| Mod         | Menghasilkan                                              | Nota                                                                                                                                                                                                                 |
-| ----------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dual`      | `cc/claude-sonnet-4-6` **dan** `claude/claude-sonnet-4-6` | **Lalai.** Kedua-dua id merutekan ke model yang sama; dikekalkan supaya konfigurasi klien yang menetapkan salah satu bentuk secara keras terus berfungsi. Katalog kira-kira berganda.                                |
-| `alias`     | `cc/claude-sonnet-4-6`                                    | Satu entri bagi setiap model. Penyedia tanpa alias yang berbeza masih menghasilkan entri mereka, jadi tiada apa-apa yang hilang.                                                                                     |
-| `canonical` | `claude/claude-sonnet-4-6`                                | Satu entri bagi setiap model di bawah awalan id penyedia penuh. Penyedia tanpa alias yang berbeza (contohnya `antigravity/…`, `agy/…`) turut menghasilkan id tunggal mereka di sini, jadi tiada apa-apa yang hilang. |
+| Mod         | Memancarkan                                               | Nota                                                                                                                                                                                                     |
+| ----------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dual`      | `cc/claude-sonnet-4-6`** dan** `claude/claude-sonnet-4-6` | **Lalai.** Kedua-dua id laluan ke model yang sama; disimpan supaya konfigurasi pelanggan yang berkod keras sama ada borang terus berfungsi. Menggandakan katalog secara kasar.                           |
+| `alias`     | `cc/claude-sonnet-4-6`                                    | Satu penyertaan bagi setiap model. Penyedia tanpa alias yang berbeza masih mengeluarkan kemasukan mereka, jadi tiada apa yang hilang.                                                                    |
+| `canonical` | `claude/claude-sonnet-4-6`                                | Satu entri setiap model di bawah awalan id pembekal penuh. Penyedia tanpa alias yang berbeza (cth `antigravity/…`, `agy/…`) mengeluarkan id tunggal mereka di sini juga, jadi tiada apa-apa yang hilang. |
 
-Cerminan mod `dual` juga boleh dikenal pasti tanpa parameter pertanyaan: ia membawa medan `parent`
-yang menunjuk kepada id utama.
+Cermin `dual` -mode juga boleh dikenali tanpa parameter pertanyaan: ia membawa medan `parent` yang menghala ke id utama. Metadata yang ditentukan oleh operator pada model sedia ada (contohnya, nama paparan atau had tokennya) digunakan pada kedua-dua baris apabila kedua-dua borang diiklankan. Ia tidak mengubah id yang diterbitkan atau peraturan keterlihatan katalog. Respons masih boleh memberi awalan nama paparan pendua untuk membezakan baris.
 
-Klien yang memaparkan pemilih model hendaklah meminta `?prefix=alias` — inilah yang dilakukan oleh
-[sambungan OmniCopilot VS Code](../guides/VSCODE-COPILOT.md).
+Pelanggan yang membuat pemilih model harus meminta `?prefix=alias` — ini adalah perkara yang dilakukan [oleh sambungan Kod OmniCopilot VS](../guides/VSCODE-COPILOT.md).
 
 ### Penapis penemuan (`?capability=`, `?min_context=`, `?kind=`, `?q=`)
 
-`GET /v1/models` menerima penapis penemuan pilihan. Tanpa mana-mana penapis ini, respons tidak
-berubah. Penapis ini mengecilkan katalog yang sudah boleh dilihat oleh pemanggil (kebenaran kunci API
-digunakan terlebih dahulu), dan dijalankan sebelum penomboran `limit` / `after` gaya OpenAI:
+`GET /v1/models` menerima penapis penemuan ikut serta. Tanpa mana-mana daripada mereka tindak balas tidak berubah. Mereka mengecilkan katalog yang sudah dilihat oleh pemanggil (kebenaran kunci API digunakan dahulu), dan mereka berjalan sebelum paging `limit` / `after` gaya OpenAI:
 
 ```bash
-GET /v1/models?capability=vision&capability=tool_calling   # setiap keupayaan yang disenaraikan mesti benar
+GET /v1/models?capability=vision&capability=tool_calling   # every listed capability must be true
 GET /v1/models?capability=vision,reasoning&min_context=200000
-GET /v1/models?kind=embedding                              # `type` katalog; baris tanpanya ialah `chat`
-GET /v1/models?q=sonnet&limit=10                           # padanan tidak peka huruf besar-kecil pada id atau nama
+GET /v1/models?kind=embedding                              # catalog `type`; rows without one are `chat`
+GET /v1/models?q=sonnet&limit=10                           # case-insensitive match on id or name
 ```
 
-| Parameter     | Nilai                                                                                               |
+| Param         | Nilai                                                                                               |
 | ------------- | --------------------------------------------------------------------------------------------------- |
 | `capability`  | `attachment`, `reasoning`, `structured_output`, `temperature`, `thinking`, `tool_calling`, `vision` |
-| `min_context` | integer bukan negatif, dibandingkan dengan `context_length`                                         |
+| `min_context` | integer bukan negatif, berbanding dengan `context_length`                                           |
 | `kind`        | `chat`, `audio`, `embedding`, `image`, `moderation`, `music`, `rerank`, `video`                     |
 | `q`           | 1–200 aksara                                                                                        |
 
-Nilai yang tidak diketahui, atau `min_context` yang bukan integer bukan negatif (contohnya `1.5`),
-mengembalikan HTTP `400` dan mesej menyenaraikan nilai yang sah. Pelaksanaan:
-`src/app/api/v1/models/catalogFilters.ts`.
+Nilai yang tidak diketahui atau `min_context` yang bukan integer bukan negatif (contohnya `1.5`), mengembalikan HTTP `400` dan mesej menyenaraikan nilai yang sah. Pelaksanaan: `src/app/api/v1/models/catalogFilters.ts`.
 
 ### Senarai pendek model (`POST /v1/models/query`)
 
-`POST /v1/models/query` mengembalikan senarai pendek deterministik daripada katalog yang sama, dengan
-pengesahan dan keterlihatan setiap kunci yang sama seperti `GET /v1/models`:
+`POST /v1/models/query` mengembalikan senarai pendek, deterministik daripada katalog yang sama, dengan kebolehlihatan auth dan setiap kekunci yang sama seperti `GET /v1/models`:
 
 ```bash
 POST /v1/models/query
@@ -587,44 +530,23 @@ Content-Type: application/json
 → { "object": "list", "data": [ ...models ] }
 ```
 
-Setiap medan adalah pilihan. `capabilities` dan `exclude` menerima tatasusunan atau rentetan
-dipisahkan koma; `max_output` dibandingkan dengan `max_output_tokens`. Hasilnya diisih mengikut
-`owned_by`, kemudian `id`. `limit` lalai kepada `20` dan nilai melebihi `100` dihadkan kepada
-`100`. JSON yang tidak sah, medan yang tidak diketahui atau nilai yang tidak sah mengembalikan
-HTTP `400`.
+Setiap medan adalah pilihan. `capabilities` dan `exclude` mengambil tatasusunan atau rentetan yang dipisahkan koma; `max_output` membandingkan dengan `max_output_tokens`. Keputusan diisih mengikut `owned_by`, kemudian `id`. `limit` lalai kepada `20` dan nilai di atas `100` dihadkan pada `100`. JSON tidak sah , medan tidak diketahui atau nilai tidak sah mengembalikan HTTP `400`.
 
-### Model sembang yang disembunyikan secara individu
+### Model sembang tersembunyi secara individu
 
-Model yang ditandakan **Tersembunyi** pada halaman penyedianya dikecualikan daripada katalog dan
-ditolak dengan HTTP `404` / `model_not_found` apabila diminta secara eksplisit. Semakan ini
-menggunakan penyedia dan model yang telah diselesaikan, termasuk alias penyedia, awalan nod
-penyedia yang serasi dan lalai sambungan. Gabungan melangkau sasaran tersembunyi dan boleh
-menggunakan adik-beradik yang kelihatan; apabila tiada sasaran boleh laku yang tinggal, ia
-mengembalikan kod ralat yang sama. Menyahsembunyikan berkuat kuasa pada permintaan seterusnya.
-Penggantian keterlihatan untuk imej sahaja tidak menyembunyikan model sembang dengan ID yang sama.
+Model bertanda** Tersembunyi** pada halaman pembekalnya dikecualikan daripada katalog dan ditolak dengan HTTP `404` / `model_not_found` apabila diminta secara eksplisit. Semakan menggunakan pembekal dan model yang diselesaikan, termasuk alias pembekal, awalan nod penyedia serasi dan lalai sambungan. Kombo melangkau sasaran tersembunyi dan boleh menggunakan adik beradik yang boleh dilihat; apabila tiada sasaran boleh laku kekal ia mengembalikan kod ralat yang sama. Nyahsembunyi berkuat kuasa pada permintaan seterusnya. Penggantian keterlihatan imej sahaja tidak menyembunyikan model sembang dengan ID yang sama .
 
-Tetapan model individu ini berasingan daripada
-[senarai benarkan/tolak pendedahan model](../routing/MODEL_EXPOSURE_LIST.md), yang menapis
-pengiklanan katalog dan calon penghalaan automatik sambil mengekalkan penghantaran eksplisit.
-Kebenaran model untuk kunci API terus digunakan secara bebas. Mod awalan katalog lalai kekal
-`dual`.
+Tetapan model individu ini berasingan daripada [senarai allow/deny pendedahan model](../routing/MODEL_EXPOSURE_LIST.md), yang menapis iklan katalog dan calon penghalaan automatik sambil mengekalkan penghantaran eksplisit. Kebenaran model kunci API terus digunakan secara bebas. Mod awalan katalog lalai kekal `dual`.
 
-### Varian model tanpa thinking
+### Varian model tanpa pemikiran
 
-Untuk model Claude yang menyokong thinking, `/v1/models` turut mengiklankan varian **tanpa thinking**
-yang ID-nya diawali dengan `claude-3-omniroute-no-thinking/`:
+Untuk model Claude yang mampu berfikir, `/v1/models` juga mengiklankan a** tidak berfikir** varian yang idnya diawali dengan `no-think/`:
 
 ```
-claude-3-omniroute-no-thinking/<provider>/<model>
+no-think/<provider>/<model>
 ```
 
-Memilih ID ini (contohnya dalam konfigurasi Claude Code yang sentiasa melampirkan blok `thinking`)
-akan menyelesaikan semula kepada `<provider>/<model>` sebenar dengan penaakulan dilumpuhkan —
-`thinking:{type:"disabled"}` pada laluan `/v1/messages`, atau medan
-`reasoning`/`reasoning_effort` digugurkan pada laluan `/v1/chat/completions`. Varian ini hanya
-disenaraikan untuk model keluarga Claude yang menyokong thinking **dan** mematuhi `disabled`
-(contohnya model adaptif sahaja yang menolak `disabled` dikecualikan). Operator boleh memaksa
-varian ini hidup atau mati bagi setiap model melalui `ModelSpec.noThinkingAlias`.
+Memilih id ini (cth dalam konfigurasi Kod Claude yang sentiasa melampirkan blok `thinking` ) menyelesaikan kembali ke `<provider>/<model>` sebenar dengan penaakulan ditindas — `thinking:{type:"disabled"}` pada laluan `/v1/messages`, atau medan `reasoning`/`reasoning_effort` digugurkan pada laluan `/v1/chat/completions`. Varian ini hanya disenaraikan untuk model keluarga Claude yang menyokong pemikiran** dan** honor `disabled` (jadi contohnya model adaptif sahaja yang menolak `disabled` dikecualikan). Operator boleh memaksa varian hidup atau mati setiap model melalui `ModelSpec.noThinkingAlias`.
 
 ---
 
@@ -721,112 +643,99 @@ Kontrak huluan: [kesan bunyi](https://elevenlabs.io/docs/api-reference/text-to-s
 
 ## Titik Akhir Keserasian
 
-| Kaedah | Laluan                                    | Format                                 |
-| ------ | ----------------------------------------- | -------------------------------------- |
-| POST   | `/v1/chat/completions`                    | OpenAI                                 |
-| POST   | `/v1/messages`                            | Anthropic                              |
-| POST   | `/v1/responses`                           | OpenAI Responses                       |
-| POST   | `/v1/embeddings`                          | OpenAI                                 |
-| POST   | `/v1/images/generations`                  | OpenAI Images                          |
-| POST   | `/v1/images/edits`                        | OpenAI Images (suntingan/inpaint)      |
-| POST   | `/v1/videos/generations`                  | Penjanaan video gaya OpenAI            |
-| POST   | `/v1/music/generations`                   | Penjanaan muzik gaya OpenAI            |
-| POST   | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                     |
-| POST   | `/v1/audio/speech`                        | OpenAI TTS (mengembalikan badan audio) |
-| POST   | `/v1/rerank`                              | Rerank gaya Cohere/Voyage              |
-| POST   | `/v1/classify`                            | Klasifikasi Jina (`api.jina.ai`)       |
-| POST   | `/v1/segment`                             | Pembahagi Jina (`segment.jina.ai`)     |
-| POST   | `/v1/moderations`                         | Moderasi OpenAI                        |
-| POST   | `/v1/systemone`                           | Keputusan ditaip System One            |
-| POST   | `/v1/decisions`                           | Keputusan OpenAI (asli)                |
-| GET    | `/v1/systemone/models`                    | Katalog model keputusan                |
-| GET    | `/v1/models`                              | OpenAI                                 |
-| POST   | `/v1/models/query`                        | Senarai pendek model ditapis           |
-| POST   | `/v1/messages/count_tokens`               | Anthropic                              |
-| GET    | `/v1beta/models`                          | Gemini                                 |
-| POST   | `/v1beta/models/{...path}`                | Gemini generateContent                 |
-| POST   | `/v1/api/chat`                            | Ollama                                 |
-| GET    | `/api/v1/vscode/{token}/`                 | Alias katalog OpenAI                   |
-| GET    | `/api/v1/vscode/{token}/models`           | Alias model OpenAI                     |
-| POST   | `/api/v1/vscode/{token}/chat/completions` | Alias bertoken OpenAI                  |
-| POST   | `/api/v1/vscode/{token}/responses`        | Alias bertoken OpenAI Responses        |
-| POST   | `/api/v1/vscode/{token}/api/chat`         | Alias bertoken Ollama                  |
-| GET    | `/api/v1/vscode/{token}/api/tags`         | Alias tag bertoken Ollama              |
+| Kaedah | Laluan                                    | Format                                  |
+| ------ | ----------------------------------------- | --------------------------------------- |
+| POST   | `/v1/chat/completions`                    | OpenAI                                  |
+| POST   | `/v1/messages`                            | Anthropic                               |
+| POST   | `/v1/responses`                           | OpenAI Responses                        |
+| GET    | `/v1/responses/{id}`                      | Status respons latar belakang           |
+| POST   | `/v1/responses/{id}/cancel`               | Batalkan respons latar belakang         |
+| POST   | `/v1/responses/{id}/steer`                | Kemudi giliran pelayan aplikasi Codex   |
+| POST   | `/v1/embeddings`                          | OpenAI                                  |
+| POST   | `/v1/images/generations`                  | OpenAI                                  |
+| POST   | `/v1/images/edits`                        | Imej OpenAI (edit/inpaint)              |
+| POST   | `/v1/videos/generations`                  | Penjanaan video gaya OpenAI             |
+| POST   | `/v1/music/generations`                   | Penjanaan muzik gaya OpenAI             |
+| POST   | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                      |
+| POST   | `/v1/audio/speech`                        | OpenAI TTS (mengembalikan badan audio)  |
+| POST   | `/v1/rerank`                              | Cohere/Voyage-style rerank              |
+| POST   | `/v1/classify`                            | Jina mengklasifikasikan (`api.jina.ai`) |
+| POST   | `/v1/segment`                             | Jina segmenter (`segment.jina.ai`)      |
+| POST   | `/v1/moderations`                         | OpenAI Moderasi                         |
+| POST   | `/v1/systemone`                           | Sistem Satu menaip keputusan            |
+| POST   | `/v1/decisions`                           | OpenAI Keputusan (asli)                 |
+| GET    | `/v1/systemone/models`                    | Katalog model keputusan                 |
+| GET    | `/v1/models`                              | OpenAI                                  |
+| POST   | `/v1/models/query`                        | Senarai pendek model yang ditapis       |
+| POST   | `/v1/messages/count_tokens`               | Anthropic                               |
+| GET    | `/v1beta/models`                          | Gemini                                  |
+| POST   | `/v1beta/models/{...path}`                | Gemini generateContent                  |
+| POST   | `/v1/api/chat`                            | Ollama                                  |
+| GET    | `/api/v1/vscode/{token}/`                 | alias katalog OpenAI                    |
+| GET    | `/api/v1/vscode/{token}/models`           | alias model OpenAI                      |
+| POST   | `/api/v1/vscode/{token}/chat/completions` | alias token OpenAI                      |
+| POST   | `/api/v1/vscode/{token}/responses`        | OpenAI Maklum balas alias token         |
+| POST   | `/api/v1/vscode/{token}/api/chat`         | alias token Ollama                      |
+| GET    | `/api/v1/vscode/{token}/api/tags`         | Ollama tag alias token                  |
 
-Semua laluan POST mengikut bentuk yang sama: `Bearer your-api-key` + isi JSON yang disahkan oleh Zod (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema`, dan sebagainya; lihat `src/shared/validation/schemas.ts`). Kod 4xx dikembalikan apabila skema gagal.
+Semua laluan POST mengikut bentuk yang sama: `Bearer your-api-key` + Badan JSON yang disahkan Zod (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema`, dsb., lihat `src/shared/validation/schemas.ts`). 4xx dikembalikan pada kegagalan skema.
 
-Untuk klien yang tidak dapat melampirkan `Authorization: Bearer ...`, OmniRoute juga menerima kunci API dalam URL melalui sama ada keserasian rentetan pertanyaan (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) atau titik akhir `/api/v1/vscode/{token}/...` khusus yang didokumentasikan di bawah.
+Untuk pelanggan yang tidak dapat melampirkan `Authorization: Bearer ...`, OmniRoute juga menerima kekunci API dalam URL melalui sama ada keserasian rentetan pertanyaan (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) atau titik akhir `/api/v1/vscode/{token}/...` khusus yang didokumenkan di bawah.
 
 ```bash
-# Rerank (penyedia pendaftaran awan, atau nod penyedia serasi OpenAI sebagai "<prefix>/<model>")
+# Rerank (cloud registry provider, or an OpenAI-compatible provider node as "<prefix>/<model>")
 POST /v1/rerank      { "model": "jina-ai/jina-reranker-v3.5", "query": "...", "documents": ["..."] }
 
-# Klasifikasi Jina (kelayakan API Foundation)
+# Jina classify (Foundation API credentials)
 POST /v1/classify    { "model": "jina-embeddings-v5-text-small", "input": ["..."], "labels": ["a", "b"] }
 
-# Pembahagi Jina
+# Jina segmenter
 POST /v1/segment     { "content": "...", "return_chunks": true }
 
-# Carian Jina (s.jina.ai; alias penyedia: jina-search, jina-ai, jina)
+# Jina search (s.jina.ai; provider aliases: jina-search, jina-ai, jina)
 POST /v1/search      { "query": "...", "provider": "jina-search" }
 
-# Moderasi
+# Moderations
 POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 
-# TTS — mengembalikan badan audio/mpeg (atau format yang diminta)
-POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
+# TTS — returns audio/mpeg (or requested format) body
+POST /v1/audio/speech { "model": "<provider>/<tts-model>", "input": "Hello", "voice": "alloy" }
 
-# Soniox TTS memerlukan bahasa dan suara: `language` lalai kepada "en"; suara yang tiada
-# atau nama suara stok OpenAI (alloy, nova, …) akan menjadi "Adrian"
+# Soniox TTS requires a language and a voice: `language` defaults to "en"; a missing
+# voice or an OpenAI stock voice name (alloy, nova, …) becomes "Adrian"
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
-# Penyuntingan imej (multipart)
+# Vercel AI Gateway TTS: "vercel-ai-gateway/<creator>/<model>" or "vag/<creator>/<model>", on the same
+# API key connection as chat; response_format is mp3 (default), wav, opus, aac, flac or pcm
+POST /v1/audio/speech { "model": "vag/spacexai/grok-tts", "input": "Hello" }
+
+# Local Ollama TTS (Ollama 0.40.9 or newer, no key). The address is fixed at localhost:11434, so
+# OmniRoute in a container needs host networking to reach an Ollama on the host. Returns wav by default;
+# response_format "pcm" returns raw audio/L16, and formats other than wav, pcm and mp3 return 400
+# ("mp3" is accepted, but the audio comes back as wav)
+POST /v1/audio/speech { "model": "ollama-local/phonon", "input": "Hello" }
+
+# Image edit (multipart)
 POST /v1/images/edits  -F image=@input.png -F prompt="..." -F mask=@mask.png
 
-# Penjanaan video / muzik (ID model berawalan penyedia)
+# Video / music generation (provider-prefixed model id)
 POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **Nod penyedia rerank:** `POST /v1/rerank` juga menghala ke nod penyedia yang serasi dengan OpenAI
-> (oMLX, vLLM, Infinity, TEI di belakang get laluan, …) yang dialamatkan sebagai `<node-prefix>/<model>`. Nod
-> loop balik (`localhost`, `127.0.0.1`, `172.16.0.0/12`) sentiasa layak, begitu juga nama hos yang
-> disenaraikan oleh operator dalam `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (contohnya nama perkhidmatan
-> Docker/Compose seperti `http://reranker:8080/v1`; ini dipanggil secara terus, tidak pernah melalui
-> `HTTP(S)_PROXY` atau proksi yang dipinkan pada sambungan). Nod pada mana-mana
-> hos lain — kotak LAN atau rakan Tailscale — hanya layak apabila operator mendayakan
-> flag ciri `RERANK_REMOTE_PROVIDER_NODES` **dan** URL asas nod melepasi dasar URL keluar penyedia
-> (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`).
-> Enjin memori memanggil laluan ini melalui loop balik untuk langkah rerank, jadi peraturan yang sama
-> mengawal `rerankProviderModel` dalam tetapan Memori.
+> **Susun semula nod pembekal:** `POST /v1/rerank` juga laluan ke nod penyedia serasi OpenAI (oMLX, vLLM, Infinity, TEI di belakang get laluan, …) yang dialamatkan sebagai `<node-prefix>/<model>`. Nod gelung balik (`localhost`, `127.0.0.1`, `172.16.0.0/12`) sentiasa layak, begitu juga nama hos yang disenaraikan oleh operator dalam `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (cth nama perkhidmatan Docker/Compose seperti `http://reranker:8080/v1`; ini dipanggil terus, tidak pernah melalui `HTTP(S)_PROXY` atau proksi yang disematkan sambungan). Nod pada mana-mana hos lain kotak — a LAN atau Tailscale peer — layak hanya apabila pengendali mendayakan bendera ciri `RERANK_REMOTE_PROVIDER_NODES`** dan** URL asas nod melepasi dasar URL keluar pembekal (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`). Langkah penarafan semula enjin memori memanggil laluan ini melalui gelung balik, jadi peraturan yang sama mengawal `rerankProviderModel` dalam tetapan Memori.
 >
-> **Bentuk pelayan tempatan:** nod dipanggil pada `<base>/v1/rerank` dan, apabila menerima 404, pada `<base>/rerank`
-> (Infinity, TEI). Badan huluan membawa kedua-dua ejaan Cohere/OpenAI (`documents`,
-> `return_documents`) dan ejaan TEI (`texts`, `return_text`), manakala respons huluan
-> dinormalkan kepada sampul Cohere: TEI yang berbentuk mentah `[{index, score, text}]`, `{results: [{index, score}]}`
-> daripada get laluan nipis, dan `{data: [...]}` gaya Voyage semuanya kembali kepada klien sebagai
-> `{results: [{index, relevance_score, document?}]}`, diisih mengikut skor dan dihadkan pada `top_n`.
+> **Bentuk pelayan tempatan:** nod dipanggil pada `<base>/v1/rerank` dan, pada 404, pada `<base>/rerank` (Infiniti, TEI). Badan hulu membawa kedua-dua ejaan Cohere/OpenAI (`documents`, `return_documents`) dan ejaan TEI (`texts`, `return_text`), dan tindak balas huluan dinormalkan kepada sampul Cohere : TEI's bare `[{index, score, text}]`, `{results: [{index, score}]}` dari pintu masuk nipis dan `{data: [...]}` gaya Voyage, semuanya kembali kepada klien sebagai `{results: [{index, relevance_score, document?}]}` dan `top_n`
 
-> **Penemuan nod penyedia:** model pada nod penyedia yang serasi dengan OpenAI muncul dalam `GET /v1/models`
-> di bawah awalan nod. Baris yang tidak membawa metadata endpoint (tipikal untuk penyenaraian `/v1/models` tempatan)
-> mewarisi `apiType` nod tersebut, jadi model nod `embeddings` mempunyai
-> `type: "embedding"` dan model nod `rerank` mempunyai `type: "rerank"` dan bukannya lalai kepada chat;
-> `supportedEndpoints` yang eksplisit pada baris yang disegerakkan atau ditambah secara manual masih diberi keutamaan.
+> **Penemuan nod pembekal:** model pada nod pembekal serasi OpenAI muncul dalam `GET /v1/models` di bawah awalan nod. Baris yang tidak membawa metadata titik akhir (biasa untuk penyenaraian `/v1/models` tempatan) mewarisi `apiType` nod, jadi model nod `embeddings` ialah `type: "embedding"` dan model nod `rerank` ialah `type: "rerank"` dan bukannya lalai untuk bersembang; `supportedEndpoints` eksplisit pada baris yang disegerakkan atau ditambah secara manual masih diutamakan.
 
-### Keputusan Bertip
+### Keputusan Ditaip
 
-Model keputusan menjawab soalan bertip dengan kebarangkalian terkalibrasi dan bukannya menjana
-teks. Model ini tidak pernah menjadi model chat, dan kedua-dua format wayar tidak pernah diterjemahkan
-antara satu sama lain:
+Model keputusan menjawab soalan yang ditaip dengan kebarangkalian yang ditentukur dan bukannya menjana teks. Mereka tidak pernah menjadi model sembang, dan kedua-dua format wayar tidak pernah diterjemahkan antara satu sama lain:
 
-- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev,
-  keputusan OpenRouter, Cloudflare Workers AI, Ollama tempatan).
-- `POST /v1/decisions` — Decisions OpenAI natif `{ model, input, questions: [...] }`, disediakan melalui
-  sambungan `openai`. Modelnya ialah `openai/gpt-6-luna` (juga boleh menggunakan `gpt-6-luna` tanpa awalan).
-  Jawapan dikembalikan mengikut susunan soalan, tanpa diubah.
-- `GET /v1/systemone/models` — satu katalog untuk kedua-dua jenis; setiap baris menamakan `api_format`
-  masing-masing (`systemone` atau `decisions`). `limit` / `after` membahagikan senarai akhir kepada halaman.
-  Pengepala `X-OmniRoute-Catalog-Status` membaca `complete`, `partial` atau `unavailable` (503).
+- `POST /v1/systemone` — Sistem Satu `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, OpenRouter decisions, Cloudflare Workers AI, Ollama tempatan , Nace, Liquid AI, LunaRoute). Nace menghidangkan `nace/drex-max-v1.2` dan `nace/drex-max-finance`. Model keputusan AI cecair menggunakan awalan `liquid/` (contohnya `liquid/d1.2`), dan LunaRoute berfungsi `lunaroute/clef-flash` dan `lunaroute/djev` (`lr/` juga berfungsi). Masing-masing menggunakan kekunci API sambungannya sendiri.
+- `POST /v1/decisions` — native OpenAI Keputusan `{ model, input, questions: [...] }`, disampaikan oleh sambungan `openai`. Modelnya ialah `openai/gpt-6-luna` ( `gpt-6-luna` kosong juga berfungsi). Jawapan kembali dalam susunan soalan, tidak disentuh.
+- `GET /v1/systemone/models` — satu katalog kedua-dua jenis; setiap baris menamakan `api_format` (`systemone` atau `decisions`). `limit` / `after` halaman senarai akhir. Pengepala `X-OmniRoute-Catalog-Status` berbunyi `complete`, `partial` atau `unavailable` (503).
 
 ```bash
 POST /v1/decisions {
@@ -840,15 +749,30 @@ POST /v1/decisions {
 }
 ```
 
-Pada `/v1/decisions`, senarai benarkan model kunci API, kategori endpoint `decisions`, belanjawan dan
-skop sambungan diperiksa sebelum sebarang kelayakan dibaca. Kelayakan tersebut ialah sambungan
-`openai` tersimpan dalam skop kunci (tidak pernah menjadi kunci persekitaran); URL asas sambungan
-hanya dihormati apabila ia ialah URL `http(s)` tanpa kelayakan, pertanyaan atau fragmen yang tidak
-menunjuk kepada OmniRoute ini. Panggilan keluar melalui pengangkutan terkawal yang sama seperti penghala automatik
-`decision` ([AUTO-COMBO](../routing/AUTO-COMBO.md)): perlindungan keluar penyedia, tanpa percubaan semula,
-tanpa ubah hala, tamat masa 5 saat dan had jawapan 64 KB (jawapan yang lebih besar menghasilkan 502).
-Badan permintaan dihadkan kepada 4 MiB. Setiap panggilan menghantar `Idempotency-Key` baharu. Ralat hanya
-membawa status huluan, tidak pernah badan, URL, kunci atau gesaan.
+Pada `/v1/decisions` senarai dibenarkan model kunci API, kategori titik akhir `decisions`, belanjawan dan skop sambungan disemak sebelum sebarang bukti kelayakan dibaca. Bukti kelayakan ialah sambungan `openai` yang disimpan di dalam skop kunci (tidak pernah menjadi kunci persekitaran); URL asas sambungan dihormati hanya apabila ia `http(s)` URL tanpa bukti kelayakan, pertanyaan atau serpihan yang tidak menunjuk pada OmniRoute ini. Panggilan keluar melalui pengangkutan terkawal yang sama seperti `decision` auto-router ( [AUTO-COMBO](../routing/AUTO-COMBO.md) ): pengawal keluar penyedia, tiada percubaan semula, tiada ubah hala, tamat masa 5 s dan had jawapan 64 KB (jawapan yang lebih besar ialah 502). Badan permintaan adalah terhad kepada 4 MiB. Setiap panggilan menghantar `Idempotency-Key` baru. Ralat membawa status huluan sahaja, bukan badannya, URL, kunci atau gesaan.
+
+### Latar belakang dan respons berterusan
+
+Mod berterusan membolehkan model yang disokong terus membuat alasan pada satu permintaan Respons sehingga 24 jam. Ia dimatikan melainkan permintaan memintanya, dan ia boleh meningkatkan penggunaan. Ia berfungsi pada sambungan `openai` dan pada [pembekal pelayan aplikasi Codex](../guides/CODEX-APP-SERVER-PROVIDER.md#persistent-mode).
+
+```bash
+POST /v1/responses {
+  "model": "openai/<model>",
+  "input": "...",
+  "persistent_mode": true,
+  "background": true
+}
+```
+
+Untuk sambungan OpenAI, OmniRoute menukar `persistent_mode: true` kepada `reasoning.experimental.persistent.deadline: "24h"` dan menambah alat `clock` apabila ia tiada. Anda juga boleh menghantar `reasoning.experimental.persistent` sendiri. `"24h"` ialah satu-satunya tarikh akhir yang diterima. `reasoning.effort: "persistent"` hanya berfungsi pada pelayan aplikasi Codex. `reasoning.effort`, `truncation` atau `conversation` tetap dalam permintaan yang sama mengembalikan 400, dan begitu juga pembekal yang tidak menyokong mod.
+
+Untuk mengikuti respons mengikut idnya, ciptakannya dengan `background: true` dan tanpa penstriman. Pada pelayan aplikasi Codex ini juga memerlukan mod Persistent. Respons yang distrim tidak dijejaki, jadi laluan ini mengembalikan 404 untuk mereka. Pada OpenAI, gunakan sambungan dengan URL asas lalai dan model katalog yang menyokong Responses API: permintaan yang OmniRoute perlu hantar melalui Chat Completions kehilangan `background` dan selesai dalam panggilan asal.
+
+- `GET /v1/responses/{id}` mengembalikan status semasanya. Output giliran pelayan aplikasi Codex hanya tersedia semasa proses OmniRoute yang memulakannya masih memegang giliran, sehingga 24 jam selepas ia tamat; selepas dimulakan semula status kembali dengan output kosong. Jika pengelogan permintaan dimatikan untuk kekunci API, `output` sentiasa kosong.
+- `POST /v1/responses/{id}/cancel` membatalkannya.
+- `POST /v1/responses/{id}/steer` dengan `{ "input": "..." }` menghantar arahan baharu ke giliran pelayan aplikasi Codex yang sedang berjalan. sambungan OpenAI mengembalikan 400 (`persistent_steering_unsupported`).
+
+Kunci API hanya boleh membaca, membatalkan atau mengemudi respons yang dibuatnya; sebarang id lain mengembalikan 404. Panggilan pergi ke sambungan yang mencipta respons dan tidak pernah jatuh ke akaun lain. OmniRoute menyimpan metadata penghalaan untuk respons ini, bukan gesaan, output atau bukti kelayakan.
 
 ### Laluan Penyedia Khusus
 
@@ -858,7 +782,7 @@ POST /v1/providers/{provider}/embeddings
 POST /v1/providers/{provider}/images/generations
 ```
 
-Awalan penyedia ditambah secara automatik jika tiada. Model yang tidak sepadan mengembalikan `400`.
+Awalan pembekal ditambah secara automatik jika tiada. Model yang tidak sepadan mengembalikan `400`.
 
 ---
 
@@ -903,31 +827,25 @@ dinafikan kepada setiap pemanggil bukan sesi (pengambilan, pemadaman, pembatalan
 
 ---
 
-## API Carian
+## Cari API
 
-Abstraksi penyedia web/carian (Tavily, Brave, Exa, Serper, dsb.).
+abstraksi penyedia Web/search (Tavily, Brave, Exa, Serper, dll.).
 
-| Kaedah | Laluan                 | Penerangan                                                                                      |
-| ------ | ---------------------- | ----------------------------------------------------------------------------------------------- |
-| GET    | `/v1/search`           | Senaraikan penyedia carian yang dikonfigurasikan + keupayaan                                    |
-| POST   | `/v1/search`           | Jalankan pertanyaan carian — badan disahkan oleh `v1SearchSchema`, menyokong caching/coalescing |
-| GET    | `/v1/search/analytics` | Statistik hit/latensi/cache setiap penyedia                                                     |
+| Kaedah | Laluan                 | Penerangan                                                                                          |
+| ------ | ---------------------- | --------------------------------------------------------------------------------------------------- |
+| GET    | `/v1/search`           | Senaraikan keupayaan + pembekal carian yang dikonfigurasikan                                        |
+| POST   | `/v1/search`           | Jalankan pertanyaan carian — body yang disahkan oleh `v1SearchSchema`, menyokong caching/coalescing |
+| GET    | `/v1/search/analytics` | Statistik hit/latency/cache setiap pembekal                                                         |
 
-**Pengesahan:** Kunci API Bearer (`extractApiKey` + `isValidApiKey`). Dasar carian dikuatkuasakan melalui `enforceApiKeyPolicy`.
+**Pengesahan:** Kunci API pembawa (`extractApiKey` + `isValidApiKey`). Dasar carian dikuatkuasakan melalui `enforceApiKeyPolicy`.
 
-### Gabungan carian/dapatkan bernama
+### Dinamakan gabungan search/fetch
 
-Kedua-dua `POST /v1/search` dan `POST /v1/web/fetch` menerima `model` sebagai nama gabungan yang disimpan.
-Gunakan sama ada `model` atau `provider` eksplisit; menghantar kedua-duanya akan mengembalikan `400`.
-Tanpa mana-mana medan tersebut, pemilihan penyedia automatik sedia ada kekal tidak berubah.
+Kedua-dua `POST /v1/search` dan `POST /v1/web/fetch` menerima `model` sebagai nama kombo yang disimpan. Gunakan sama ada `model` atau `provider` eksplisit ; menghantar kedua-dua pulangan `400`. Tanpa mana-mana medan, pilihan pembekal automatik sedia ada kekal tidak berubah.
 
-Kedua-dua Pembina Gabungan dan katalog Tambah Modelnya memaparkan entri operasi web asli
-untuk penyedia yang disambungkan, walaupun penyedia tersebut tidak mempunyai senarai model LLM. Serper memaparkan
-**Carian web**; Tavily memaparkan **Carian web / Pengekstrakan halaman**, dan penyedia yang hanya boleh mendapatkan
-memaparkan **Pengekstrakan halaman**. Pilih entri dan akaun seperti biasa. Satu entri Tavily berfungsi untuk kedua-dua
-titik akhir web; entri operasi ini tidak ditambahkan pada pemilih klien yang hanya untuk sembang atau probe model sembang.
+Kedua-dua Combo Builder dan katalog Tambah Modelnya mendedahkan entri operasi web asli untuk pembekal yang disambungkan, walaupun apabila mereka tidak mempunyai senarai model LLM. Serper menunjukkan** Carian web** ; Tavily menunjukkan** Carian web / Pengekstrakan halaman** , dan pembekal ambil sahaja dipaparkan** Pengekstrakan halaman** . Pilih entri dan akaun seperti biasa. Satu entri Tavily menyediakan kedua-dua titik akhir web; entri operasi ini tidak ditambahkan pada pemilih pelanggan sembang sahaja atau probe model sembang.
 
-Sebagai contoh, cipta gabungan **keutamaan** bernama `shared-free` dengan sasaran tersusun berikut:
+Sebagai contoh, buat a** keutamaan** kombo bernama `shared-free` dengan sasaran tersusun ini:
 
 1. `openai/gpt-4o`
 2. `tavily-search/web`
@@ -944,104 +862,46 @@ Kemudian gunakan nama yang sama pada setiap permukaan:
 { "model": "shared-free", "url": "https://example.com", "format": "markdown" }
 ```
 
-Carian mempertimbangkan Tavily kemudian Serper; mendapatkan mempertimbangkan Tavily kemudian Jina Reader;
-sembang melangkau penyedia carian/dapatkan khusus dan mempertimbangkan OpenAI. Keserasian
-datang daripada daftar pelaksana carian/dapatkan, bukan daripada perkataan dalam nama model.
-Penapisan berlaku sebelum pemilihan kelayakan dan penghantaran, dan tidak pernah mengubah gabungan yang disimpan.
+Carian menganggap Tavily kemudian Serper; fetch menganggap Tavily kemudian Jina Reader; sembang melangkau penyedia search/fetch khusus dan mempertimbangkan OpenAI. Keserasian datang daripada pendaftaran pelaksana search/fetch, bukan daripada perkataan dalam nama model. Penapisan mendahului pemilihan dan penghantaran bukti kelayakan, dan tidak sekali-kali mengedit kombo yang disimpan.
 
-Laluan keupayaan bukan sembang menyokong `priority`, `fill-first`, `round-robin`, `weighted`,
-`random`, `strict-random`, `least-used`, dan `p2c`. Strategi sintesis khusus sembang seperti
-`fusion`, `pipeline`, dan `context-relay` ditolak pada laluan bukan sembang dan bukannya
-digunakan secara senyap pada carian atau media yang dijana.
-Enjin gabungan sedia ada mengendalikan sandaran tersusun, termasuk kegagalan kuota huluan,
-serta mengekalkan ID langkah, pin akaun, senarai benarkan akaun setiap langkah, rujukan bersarang,
-skop sambungan/kuota pemanggil dan dasar akses gabungan. Hasil mengekalkan skema
-carian/dapatkan asalnya, termasuk penyedia sebenar; `X-OmniRoute-Combo-Trace` mengenal pasti
-keputusan penghalaan. Gabungan yang tidak diketahui mengembalikan `404`; gabungan tidak aktif dan gabungan
-tanpa sasaran yang serasi mengembalikan `400`.
+Laluan keupayaan bukan sembang menyokong `priority`, `fill-first`, `round-robin`, `weighted`, `random`, `strict-random`, `least-used` dan `p2c`. Strategi sintesis sembang sahaja seperti `fusion`, `pipeline` dan `context-relay` ditolak pada laluan bukan sembang dan bukannya digunakan secara senyap pada carian atau media yang dijana. Enjin kombo sedia ada mengendalikan sandaran yang dipesan, termasuk kegagalan kuota huluan, dan mengekalkan langkah IDs, pin akaun, senarai dibenarkan akaun setiap langkah, rujukan bersarang, skop connection/quota pemanggil dan dasar akses kombo. Keputusan mengekalkan skema search/fetch asalnya, termasuk pembekal sebenar; `X-OmniRoute-Combo-Trace` mengenal pasti keputusan penghalaan. Kombo tidak diketahui mengembalikan `404`; kombo dan gabungan tidak aktif tanpa sasaran yang serasi mengembalikan `400`.
 
-Setiap percubaan gabungan menggunakan satu penyedia eksplisit. Ia tidak boleh memanggil kumpulan penyedia
-automatik asli di sebalik gabungan tersebut. Permintaan dengan penyedia eksplisit mengekalkan tingkah laku
-sedia ada bagi satu penyedia. Permintaan sembang terus yang menyasarkan penyedia carian/dapatkan khusus
-mengembalikan JSON `400` yang boleh ditindaklanjuti dan bukannya jatuh ke pelaksana gaya OpenAI.
+Setiap percubaan kombo menggunakan satu pembekal yang jelas. Ia tidak boleh menggunakan kumpulan pembekal automatik asli di belakang kombo. Permintaan penyedia eksplisit mengekalkan gelagat penyedia tunggal sedia ada mereka. Permintaan sembang langsung yang menyasarkan penyedia search/fetch berdedikasi mengembalikan JSON `400` yang boleh diambil tindakan dan bukannya jatuh kepada pelaksana gaya OpenAI.
 
-### Laluan gabungan khusus keupayaan
+### Laluan kombo khusus keupayaan
 
-Gabungan yang disimpan mungkin mengandungi objek `routes` yang kuncinya ialah keupayaan API. Setiap laluan memiliki
-senarai sasaran, strategi dan konfigurasi masa jalannya sendiri. `models`, `strategy` dan `config` peringkat atas
-kekal sebagai pelan Chat yang serasi dengan legasi; gabungan lama tanpa `routes` terus berfungsi tanpa perubahan.
+Kombo yang disimpan mungkin mengandungi objek `routes` yang kuncinya adalah keupayaan API. Setiap laluan memiliki senarai sasaran, strategi dan konfigurasi masa jalannya. `models` peringkat atas , `strategy` dan `config` kekal sebagai pelan Sembang serasi warisan; kombo lama tanpa `routes` terus berfungsi tidak berubah.
 
-Kunci laluan yang disokong ialah `chat`, `search`, `web-fetch`, `embeddings`, `rerank`, `images`,
-`image-edits`, `videos`, `music`, `ocr`, `audio-speech`, `audio-transcriptions`,
-`audio-translations`, dan `audio-generation`. Unjuran titik akhir berlaku sebelum pemilihan kelayakan,
-pemberian skor atau penghantaran. Rujukan gabungan bersarang memilih laluan gabungan anak untuk keupayaan yang sama.
+Kekunci laluan yang disokong ialah `chat`, `search`, `web-fetch`, `embeddings`, `rerank`, `images`, `image-edits`, `videos`, `music`, `ocr`, `audio-speech`, `audio-transcriptions`, `audio-translations` dan `audio-generation`. Unjuran titik akhir berlaku sebelum pemilihan kelayakan, pemarkahan atau penghantaran. Rujukan kombo bersarang memilih laluan kombo kanak-kanak untuk keupayaan yang sama.
 
-`POST /v1/music/generations` dan `POST /v1/ocr` menerima nama gabungan dalam `model`. Native
-`POST /v1/music` yang serasi dengan ElevenLabs turut menerima nama gabungan dalam `model_id`, tetapi setiap
-sasaran yang boleh digunakan pada titik akhir asli tersebut mestilah model muzik ElevenLabs supaya kontrak respons
-binari dikekalkan. `POST /v1/sound-generation` menerima gabungan `audio-generation` dalam `model_id` di bawah
-kekangan binari asli yang sama. Gunakan `/v1/music/generations` untuk penyedia muzik yang heterogen.
+`POST /v1/music/generations` dan `POST /v1/ocr` menerima nama kombo dalam `model`. `POST /v1/music` yang serasi ElevenLabs asli juga menerima nama kombo dalam `model_id`, tetapi setiap sasaran yang boleh digunakan pada titik akhir asli itu mestilah model muzik ElevenLabs supaya kontrak tindak balas binarinya dikekalkan. `POST /v1/sound-generation` menerima kombo `audio-generation` dalam `model_id` di bawah kekangan perduaan asli yang sama. Gunakan `/v1/music/generations` untuk penyedia muzik heterogen.
 
-**Pilih automatik:** tanpa `provider`, penyedia paling murah dengan sambungan yang dikonfigurasikan dijalankan
-terlebih dahulu dan penyedia kedua termurah menjadi sandaran. Penyedia pilihan terakhir percuma
-(`duckduckgo-free`) hanya digunakan apabila tiada perkara lain yang dikonfigurasikan. SearXNG yang dihoskan sendiri
-dianggap telah dikonfigurasikan sebaik sahaja sambungannya menyimpan `baseUrl` sebenar (bukan lalai katalog
-`http://localhost:8888/search`): ia kemudiannya disenaraikan sebagai penyedia $0 mendahului penyedia yang menggunakan
-kunci, dengan penyedia menggunakan kunci yang paling murah sebagai sandaran, termasuk apabila SearXNG menjawab
-400, 401, 403 atau 404. `baseUrl` yang bukan URL `http(s)` yang sah atau yang menunjuk ke alamat metadata awan
-tidak dikira. Sambungan SearXNG yang menyimpan token hanya disenaraikan dengan cara ini melalui `https://` atau
-`http://` gelung balik. Melalui `http://` biasa jauh, ia tidak pernah menjadi sandaran dan kekal sebagai pilihan
-terakhir, digunakan hanya apabila tiada penyedia lain dikonfigurasikan atau apabila diminta mengikut nama, jadi ia
-memang menghantar token dalam teks jelas dalam kedua-dua keadaan tersebut.
+**Auto-select:** without `provider`, the cheapest provider with a configured connection runs first and the next cheapest is the failover. Free last-resort providers (`duckduckgo-free`) are used only when nothing else is configured. A self-hosted SearXNG counts as configured once its connection stores a real `baseUrl` (not the catalog default `http://localhost:8888/search`): it then ranks as a $0 provider ahead of keyed ones, with the cheapest keyed provider as failover, including when SearXNG answers 400, 401, 403 or 404. A `baseUrl` that is not a valid `http(s)` URL or that points at a cloud-metadata address does not count. A SearXNG connection that stores a token ranks this way only over `https://` or loopback `http://`. Over remote plain `http://` it is never a failover and stays a last resort, used only when no other provider is configured or when requested by name, so it does send the token in cleartext in those two cases.
 
-### `provider_options` Exa dan Tavily
+### Exa dan Tavily `provider_options`
 
-Exa dan Tavily membaca medan khusus penyedia daripada beg bernama ruang:
-`provider_options.exa` (atau `provider_options["exa-search"]`) dan `provider_options.tavily`
-(atau `provider_options["tavily-search"]`). Hanya kunci di bawah akan diteruskan. Setiap satunya
-disemak terhadap skema Zod masing-masing dalam `open-sse/handlers/search/providerOptionsPassthrough.ts`,
-dan kunci dengan jenis yang salah akan digugurkan. Sebarang kunci lain diabaikan, termasuk auth, URL asas,
-`stream` dan `outputSchema`. Kunci rata yang digunakan oleh penyedia lain (`cx`, `depth`, ...) berfungsi
-seperti biasa.
+Exa dan Tavily membaca medan khusus pembekal daripada beg ruang nama: `provider_options.exa` (atau `provider_options["exa-search"]`) dan `provider_options.tavily` (atau `provider_options["tavily-search"]`). Hanya kekunci di bawah dimajukan. Setiap satu disemak terhadap skema Zod sendiri dalam `open-sse/handlers/search/providerOptionsPassthrough.ts`, dan kunci dengan jenis yang salah digugurkan. Sebarang kunci lain diabaikan, termasuk auth, base URL, `stream` dan `outputSchema`. Kekunci rata yang digunakan oleh pembekal lain (`cx`, `depth`, ...) berfungsi seperti sebelum ini.
 
-| Provider | Top-level fields                                                                                                                                                                                                                                                                                                                                                          | Nested                                                                                                                                       |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Exa      | `type`, `category`, `userLocation`, `moderation`, `additionalQueries`, `objective`, `systemPrompt`, `compliance` (primitif rata), `startPublishedDate`, `endPublishedDate`                                                                                                                                                                                                | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` digabungkan mengatasi lalai `{ text: true, highlights: true }` |
-| Tavily   | `search_depth`, `chunks_per_source`, `time_range`, `start_date`, `end_date`, `include_published_date`, `filter_by_published_date`, `include_answer`, `include_raw_content`, `include_images`, `include_image_descriptions`, `include_favicon`, `include_domains_mode`, `language`, `filter_by_language`, `auto_parameters`, `exact_match`, `include_usage`, `safe_search` | —                                                                                                                                            |
+| Pembekal | Medan peringkat atas                                                                                                                                                                                                                                                                                                                                                      | Bersarang                                                                                                                                  |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Exa      | `type`, `category`, `userLocation`, `moderation`, `additionalQueries`, `objective`, `systemPrompt`, `compliance` (primitif rata), `startPublishedDate`, `endPublishedDate`                                                                                                                                                                                                | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` digabungkan ke atas `{ text: true, highlights: true }` lalai |
+| Tavily   | `search_depth`, `chunks_per_source`, `time_range`, `start_date`, `end_date`, `include_published_date`, `filter_by_published_date`, `include_answer`, `include_raw_content`, `include_images`, `include_image_descriptions`, `include_favicon`, `include_domains_mode`, `language`, `filter_by_language`, `auto_parameters`, `exact_match`, `include_usage`, `safe_search` | —                                                                                                                                          |
 
-Medan generik sentiasa mempunyai keutamaan: `query`, `max_results`, `filters` (domain), `country` dan
-topik yang diperoleh daripada `search_type`. Pada Exa, `search_type: "news"` mengekalkan
-`category: "news"`. Tavily juga menerima `search_type: "finance"` (`topic: "finance"`).
+Medan generik sentiasa menang: `query`, `max_results`, `filters` (domain), `country` dan topik yang diperoleh daripada `search_type`. Pada Exa, `search_type: "news"` mengekalkan `category: "news"`. Tavily juga menerima `search_type: "finance"` (`topic: "finance"`).
 
-Kos carian Firecrawl direkodkan bagi setiap blok 10 hasil yang dikembalikan dan telah dimulakan, pada kadar $0.002 (2
-kredit) setiap blok dan sekurang-kurangnya satu blok bagi setiap panggilan
-([pengebilan Firecrawl](https://docs.firecrawl.dev/billing)): 11 hasil berharga $0.004.
+Kos carian Firecrawl direkodkan bagi setiap blok permulaan bagi 10 hasil yang dikembalikan, pada $0.002 (2 kredit) satu blok dan sekurang-kurangnya satu blok setiap panggilan ( [Pengebilan Firecrawl](https://docs.firecrawl.dev/billing) ): 11 hasil kos $0.004.
 
-`time_range` generik kini sampai kepada kedua-dua penyedia: Exa menerima `startPublishedDate` (cap masa
-ISO) dan Tavily menerima `start_date` (`YYYY-MM-DD`). Tarikh eksplisit dalam `provider_options`
-mengatasi tarikh yang dipetakan.
+`time_range` generik kini mencapai kedua-dua penyedia: Exa mendapat `startPublishedDate` ( cap waktu ISO ) dan Tavily mendapat `start_date` (`YYYY-MM-DD`). Tarikh eksplisit dalam `provider_options` mengatasi tarikh yang dipetakan.
 
-Hasil Exa mengekalkan `id`, `highlights` (setiap sorotan, bukan hanya yang pertama digunakan sebagai
-`snippet`), `highlight_scores`, `summary`, `subpages`, `entities` dan `extras` dalam
-`provider_raw`. Hasil Tavily mengekalkan `images` dan `favicon`.
+Keputusan Exa mengekalkan `id`, `highlights` (setiap sorotan, bukan sahaja yang pertama digunakan sebagai `snippet`), `highlight_scores`, `summary`, `subpages`, `entities` dan `extras` dalam `provider_raw`. Hasil tavily kekalkan `images` dan `favicon`.
 
-Kos carian Linkup direkodkan pada kadar $0.005 untuk `depth` `fast` dan `standard`, serta $0.05 untuk
-`deep` ([harga Linkup](https://docs.linkup.so/pages/documentation/development/pricing)),
-sama ada `depth` datang daripada `provider_options` atau tetapan sambungan.
+Kos carian pautan direkodkan pada $0.005 untuk `depth` `fast` dan `standard` dan $0.05 untuk `deep` ( [Harga pautan](https://docs.linkup.so/pages/documentation/development/pricing) ), sama ada `depth` datang daripada `provider_options` atau tetapan sambungan.
 
-Exa `type: "lite"` (Exa 3.0) menerima set medan yang lebih kecil dan menolak keseluruhan permintaan
-apabila mana-mana medan lain ditetapkan. Untuk lite, `additionalQueries`, `systemPrompt` dan setiap kunci
-`contents` kecuali `text` dan `highlights` digugurkan sebelum panggilan dibuat. `subpages`,
-`subpageTarget`, `highlights.numSentences` dan `highlights.highlightsPerUrl` yang telah ditamatkan tidak lagi
-diteruskan.
+Exa `type: "lite"` (Exa 3.0) menerima set medan yang lebih kecil dan menolak keseluruhan permintaan apabila mana-mana medan lain ditetapkan. Untuk lite, `additionalQueries`, `systemPrompt` dan setiap kekunci `contents` kecuali `text` dan `highlights` digugurkan sebelum panggilan. `subpages`, `subpageTarget`, `highlights.numSentences` dan `highlights.highlightsPerUrl` yang ditamatkan tidak dimajukan lagi.
 
-Pengiraan kos ialah pendaftaran rata `costPerQuery`, kecuali untuk Exa, yang mengikut harga Exa
-sendiri: $0.007 setiap panggilan untuk `auto` (dan `fast` legasi) atau $0.004 untuk `lite` (dan
-`instant` legasi), meliputi 10 hasil; $0.001 bagi setiap hasil tambahan; dan $0.001 bagi setiap
-hasil yang dikembalikan apabila `contents.summary` ditetapkan. Tavily direkodkan pada 1 kredit ($0.008)
-untuk `search_depth` `basic`, `fast` dan `ultra-fast`, serta 2 kredit ($0.016) untuk `advanced`
-([kredit API Tavily](https://docs.tavily.com/documentation/api-credits)). Panggilan dengan
-`auto_parameters: true` yang dinaik taraf oleh Tavily kepada advanced tetap direkodkan sebagai 1 kredit.
+Keenable membaca satu medan pilihan, `objective`, daripada `provider_options.keenable` atau `provider_options["keenable-search"]`. Ia dipangkas, dan digugurkan apabila kosong atau lebih daripada 1,000 aksara; apabila medan tiada, badan permintaan tidak berubah. Lihat [dokumen API Keenable Search](https://docs.keenable.ai/api-reference/search) untuk cara menulisnya.
+
+Perakaunan kos ialah `costPerQuery` pendaftaran rata , kecuali untuk Exa, yang mengikut harga Exa sendiri: $0.007 setiap panggilan untuk `auto` (dan `fast` warisan ) atau $0.004 untuk `lite` (dan `instant` warisan ), meliputi 10 keputusan; $0.001 untuk setiap keputusan selanjutnya; dan $0.001 setiap hasil yang dikembalikan apabila `contents.summary` ditetapkan. Tavily direkodkan pada 1 kredit ($0.008) untuk `search_depth` `basic`, `fast` dan `ultra-fast`, dan 2 kredit ($0.016) untuk `advanced` ( [Tavily API credits](https://docs.tavily.com/documentation/api-credits) ). Panggilan dengan `auto_parameters: true` yang Tavily naik taraf kepada lanjutan masih direkodkan pada 1 kredit.
 
 ---
 
@@ -1339,51 +1199,42 @@ OmniRoute menjawab tiga endpoint pengurusan [CLIProxyAPI](https://github.com/rou
 
 ---
 
-## Papan Pemuka & Pengurusan
+## Papan pemuka & Pengurusan
 
-Laluan pengurusan (`/api/*` kecuali auth/login awam) **tidak** diberi kuasa oleh
-kunci API inferens biasa. Keluarga kelayakan, skop dan contoh curl:
-[Pengesahan Pengurusan](../guides/MANAGEMENT-AUTH.md).
+Laluan pengurusan (`/api/*` kecuali auth/login awam ) adalah** bukan** dibenarkan oleh kunci API inferens biasa. Keluarga kelayakan, skop dan contoh curl: [Pengesahan Pengurusan](../guides/MANAGEMENT-AUTH.md).
 
 ### Pengesahan
 
-| Endpoint                      | Method   | Description                                                                                                                                                                                                                                                                                                     |
-| ----------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/auth/login`             | POST     | Log masuk                                                                                                                                                                                                                                                                                                       |
-| `/api/auth/logout`            | POST     | Log keluar                                                                                                                                                                                                                                                                                                      |
-| `/api/settings/require-login` | GET/POST | Status log masuk (GET, awam). POST menetapkan kata laluan / menogol log masuk: hanya operator selepas kata laluan wujud (sesi papan pemuka, CLI setempat atau log masuk dilumpuhkan — kunci API dan token `oma_` mendapat `403`); sesi papan pemuka menghantar `currentPassword` untuk menggantikan kata laluan |
+| Titik akhir                   | Kaedah   | Penerangan                                                                                                                                                                                                                                                                                                       |
+| ----------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/auth/login`             | POST     | Log masuk                                                                                                                                                                                                                                                                                                        |
+| `/api/auth/logout`            | POST     | Log keluar                                                                                                                                                                                                                                                                                                       |
+| `/api/settings/require-login` | GET/POST | Status log masuk (GET, awam). POST menetapkan kata laluan / togol log masuk: operator-hanya apabila kata laluan wujud (sesi papan pemuka, CLI tempatan, atau log masuk dilumpuhkan kekunci — API dan token `oma_` mendapat `403`); sesi papan pemuka menghantar `currentPassword` untuk menggantikan kata laluan |
 
 ### Pengurusan Pembekal
 
-| Endpoint                                | Method                    | Description                                                                                                                                                                  |
-| --------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/providers`                        | GET/POST                  | Senaraikan / cipta pembekal                                                                                                                                                  |
-| `/api/providers/[id]`                   | GET/PUT/DELETE            | Urus pembekal                                                                                                                                                                |
-| `/api/providers/[id]/test`              | POST                      | Uji sambungan pembekal                                                                                                                                                       |
-| `/api/providers/[id]/models`            | GET                       | Senaraikan model pembekal                                                                                                                                                    |
-| `/api/providers/validate`               | POST                      | Sahkan konfigurasi pembekal                                                                                                                                                  |
-| `/api/providers/bulk`                   | POST                      | Tambah pukal kunci API untuk SATU pembekal                                                                                                                                   |
-| `/api/providers/import`                 | POST                      | Import SENARAI pembekal heterogen daripada fail CSV/JSON yang dihuraikan (#6836); hasil kegagalan separa bagi setiap baris                                                   |
-| `/api/provider-nodes*`                  | Various                   | Pengurusan nod pembekal                                                                                                                                                      |
-| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Model tersuai dan penggantian bagi setiap model (tambah, kemas kini, sembunyikan/tunjukkan, padam)                                                                           |
-| `/api/provider-models/validate-and-add` | POST                      | Pengesahan sambungan ketat secara pilihan dan pendaftaran model tersuai secara atomik yang disahkan oleh pengurusan; lihat [Pengesahan model](../guides/MODEL-VALIDATION.md) |
+| Titik akhir                             | Kaedah                    | Penerangan                                                                                                                                                  |
+| --------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/providers`                        | GET/POST                  | Senaraikan / buat pembekal                                                                                                                                  |
+| `/api/providers/[id]`                   | GET/PUT/DELETE            | Urus pembekal                                                                                                                                               |
+| `/api/providers/[id]/test`              | POST                      | Uji sambungan pembekal                                                                                                                                      |
+| `/api/providers/[id]/models`            | GET                       | Senaraikan model pembekal                                                                                                                                   |
+| `/api/providers/validate`               | POST                      | Sahkan konfigurasi pembekal                                                                                                                                 |
+| `/api/providers/bulk`                   | POST                      | Pukal tambah kunci API untuk pembekal ONE                                                                                                                   |
+| `/api/providers/import`                 | POST                      | Import LIST pembekal heterogen daripada fail CSV/JSON yang dihuraikan (#6836); keputusan separa-kegagalan setiap baris                                      |
+| `/api/provider-nodes*`                  | Macam-macam               | Pengurusan nod pembekal                                                                                                                                     |
+| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Model tersuai dan penggantian setiap model (tambah, kemas kini, hide/show, padam)                                                                           |
+| `/api/provider-models/validate-and-add` | POST                      | Pengesahan sambungan ketat yang disahkan pengurusan, ikut serta dan pendaftaran model tersuai atom; lihat [Pengesahan model](../guides/MODEL-VALIDATION.md) |
 
-Untuk Google AI Studio (`gemini`), nama model tersuai secara manual mengubah label paparan pada
-model yang sepadan dalam `GET /v1/models` hanya apabila katalog penemuan aktif sudah mengiklankannya.
-Menambah label tidak menerbitkan model yang tiada atau mengubah titik akhir atau had token yang tersedia.
+Untuk Google AI Studio (`gemini`), nama model tersuai manual menukar label paparan pada model yang sepadan dalam `GET /v1/models` hanya apabila katalog penemuan aktif sudah mengiklankannya. Menambah label tidak menerbitkan model yang hilang atau menukar titik akhir atau had token yang tersedia.
 
-Untuk model yang disegerakkan/diimport, `PUT /api/provider-models` menerima `provider`, `modelId` dan
-`maxOutputTokenOverride`: integer positif menetapkan had token output manual, manakala `null`
-mengosongkannya untuk memulihkan nilai lalai. `GET /api/provider-models?provider=<provider>` mengembalikan nilai ini dalam `modelOutputOverrides`, termasuk model tanpa baris model tersuai. Penggantian ini menggunakan keupayaan masa jalan `max_output_tokens` dan kekal selepas penyegerakan semula model. Halaman pembekal serasi OpenAI menawarkan kawalan edit/kosong yang sama dan menandakan model dengan sokongan visi eksplisit.
+Untuk model synced/imported, `PUT /api/provider-models` menerima `provider`, `modelId`, dan `maxOutputTokenOverride`: integer positif menetapkan had token output manual dan `null` mengosongkannya untuk memulihkan lalai. `GET /api/provider-models?provider=<provider>` mengembalikan nilai ini dalam `modelOutputOverrides`, termasuk model tanpa baris model tersuai. Penggantian menggunakan keupayaan `max_output_tokens` masa jalan dan bertahan dalam penyegerakan semula model. Halaman penyedia serasi OpenAI menawarkan model kawalan dan penandaan edit/clear yang sama dengan sokongan penglihatan yang jelas.
 
-Pada nod pembekal yang serasi, laluan penulisan (`POST`, `PUT`, `PATCH`, `DELETE` dan
-`/api/provider-models/validate-and-add`) menyimpan id model sebagai id huluan mentah: id
-yang ditampal daripada penyenaraian berawalan akan menghapuskan sebarang timbunan awalan nod itu sendiri, dan
-respons menggemakan id yang disimpan. Id berpalang bagi pembekal kanonik (contohnya `nvidia/nemotron-…`) disimpan secara verbatim. `/v1/models` tidak pernah mengeluarkan id `<prefix>/<prefix>/<model>` yang mempunyai awalan bertindan.
+Pada nod pembekal yang serasi, laluan tulis (`POST`, `PUT`, `PATCH`, `DELETE` dan `/api/provider-models/validate-and-add`) menyimpan id model sebagai id huluan kosong: id yang ditampal daripada penyenaraian awalan mempunyai sebarang tindanan utama awalan nod itu sendiri runtuh dan respons menggemakan id yang disimpan. Id yang dipotong oleh penyedia kanonik (cth `nvidia/nemotron-…`) disimpan secara verbatim. `/v1/models` tidak pernah mengeluarkan id `<prefix>/<prefix>/<model>` bertindan.
 
-Nod Custom Chat Completions menyesuaikan pilihan keluar penaakulan eksplisit dengan bahagian belakang huluan. Ujian sambungan yang berjaya memilih kawalan templat sembang secara automatik untuk setiap ID model tepat yang entri `/models`-nya membuktikan nilai `owned_by` yang dikenali: `vllm`, `sglang` atau `llamacpp`. Pembalut serasi OpenAI yang telus mungkin mengekalkan entri model asal di dalam objek `openai` bersarang; pengesanan mengikuti sehingga tiga sampul sedemikian. Model yang mempunyai pemilikan yang tiada, tidak diketahui atau bercanggah mengekalkan tingkah laku OpenAI biasa. Pengesanan menggunakan semula permintaan katalog sedia ada, tidak menjana token penyiapan, dan menjadi tidak sah apabila titik akhir sambungan berubah.
+Nod Penyelesaian Sembang Tersuai menyesuaikan penarikan diri penaakulan eksplisit ke bahagian belakang huluan. Ujian sambungan yang berjaya secara automatik memilih kawalan templat sembang untuk setiap ID model tepat yang entri `/models` membuktikan nilai `owned_by` yang diiktiraf: `vllm`, `sglang`, atau `llamacpp`. Pembalut serasi OpenAI lutsinar boleh mengekalkan kemasukan model asal di dalam objek `openai` bersarang; pengesanan mengikuti sehingga tiga sampul surat tersebut. Model dengan pemilikan yang hilang, tidak diketahui atau bercanggah mengekalkan gelagat OpenAI biasa. Pengesanan menggunakan semula permintaan katalog sedia ada, tidak menjana token penyiapan dan tidak sah apabila titik akhir sambungan berubah.
 
-Untuk menetapkan tingkah laku bagi bahagian belakang yang tidak mendedahkan metadata tersebut, gunakan API kemas kini penyedia separa sedia ada:
+Untuk menyematkan gelagat bagi bahagian belakang yang tidak mendedahkan metadata itu, gunakan kemas kini separa pembekal sedia ada API:
 
 ```json
 {
@@ -1393,92 +1244,91 @@ Untuk menetapkan tingkah laku bagi bahagian belakang yang tidak mendedahkan meta
 }
 ```
 
-Hantar isi tersebut dengan `PUT /api/providers/<connection-id>`. Pada sambungan itu, usaha penaakulan eksplisit `none` dihantar sebagai `chat_template_kwargs.thinking=false` dan `chat_template_kwargs.enable_thinking=false`. Nilai templat asli yang eksplisit kekal berkuasa melainkan peraturan penaakulan sebelah pelayan memaksa sesuatu usaha. Tetapan ini hanya digunakan apabila sambungan serasi OpenAI tersuai menghantar badan Chat Completions; permintaan Responses dan penyedia biasa mengekalkan bentuk permintaan asli masing-masing. Tetapkan `reasoningControl` kepada `openai` untuk memaksa penghantaran terus `reasoning_effort` OpenAI biasa, atau abaikannya/tetapkannya kepada `null` untuk menggunakan pengesanan automatik.
+Hantar badan tu dengan `PUT /api/providers/<connection-id>`. Sehubungan itu, usaha penaakulan eksplisit `none` dihantar sebagai `chat_template_kwargs.thinking=false` dan `chat_template_kwargs.enable_thinking=false`. Nilai templat asli yang eksplisit kekal berwibawa melainkan peraturan penaakulan sebelah pelayan memaksa usaha. Tetapan hanya digunakan apabila sambungan serasi OpenAI tersuai menghantar badan Selesai Sembang; Permintaan respons dan pembekal biasa mengekalkan bentuk permintaan asal mereka. Tetapkan `reasoningControl` kepada `openai` untuk memaksa laluan OpenAI `reasoning_effort` biasa, atau tinggalkan it/set kepada `null` untuk menggunakan pengesanan automatik.
 
-Permintaan pengelas mod automatik Claude Code menetapkan pemikiran asli kepada dilumpuhkan secara lalai apabila tidak mengandungi kawalan penaakulan eksplisit. Pengesanan menggunakan penanda sistem pengelas dalam permintaan berformat Claude, bukan nama model atau had penyiapan. Kawalan badan eksplisit, pengepala usaha/pemikiran yang disokong, peraturan penghalaan dan usaha model yang diselesaikan mengekalkan keutamaan sedia ada masing-masing. Kedua-dua peringkat pengelas mengekalkan gesaan, had penyiapan, jujukan henti dan keputusan kebenaran huluan sebenar masing-masing; peringkat kedua masih boleh menghasilkan penaakulan ketaranya yang diminta sebagai teks biasa.
+Pengelas mod auto mod Claude Kod meminta pemikiran asli lalai untuk dilumpuhkan apabila ia tidak mengandungi kawalan penaakulan eksplisit. Pengesanan menggunakan penanda sistem pengelas dalam permintaan format Claude, bukan nama model atau had penyiapan. Kawalan badan eksplisit, pengepala effort/thinking yang disokong, peraturan penghalaan dan usaha model yang diselesaikan mengekalkan keutamaan sedia ada mereka. Kedua-dua peringkat pengelas mengekalkan gesaan, had penyelesaian, urutan hentian dan keputusan kebenaran huluan yang sebenar; peringkat kedua masih boleh menghasilkan penaakulan boleh dilihat yang diminta sebagai teks biasa.
 
-### Aliran OAuth
+### OAuth Mengalir
 
-| Endpoint                         | Method  | Description           |
-| -------------------------------- | ------- | --------------------- |
-| `/api/oauth/[provider]/[action]` | Various | Khusus penyedia OAuth |
+| Titik akhir                      | Kaedah      | Penerangan            |
+| -------------------------------- | ----------- | --------------------- |
+| `/api/oauth/[provider]/[action]` | Macam-macam | OAuth khusus pembekal |
 
 ### Penghalaan & Konfigurasi
 
-| Endpoint              | Method   | Description                           |
-| --------------------- | -------- | ------------------------------------- |
-| `/api/models`         | GET/PUT  | Senarai model / kemas kini alias      |
-| `/api/models/alias`   | GET/POST | Alias model                           |
-| `/api/models/catalog` | GET      | Semua model mengikut penyedia + jenis |
-| `/api/combos*`        | Various  | Pengurusan gabungan                   |
-| `/api/keys*`          | Various  | Pengurusan kunci API                  |
-| `/api/pricing`        | GET      | Penentuan harga model                 |
+| Titik akhir           | Kaedah      | Penerangan                            |
+| --------------------- | ----------- | ------------------------------------- |
+| `/api/models`         | GET/PUT     | Kemas kini senarai model / alias      |
+| `/api/models/alias`   | GET/POST    | Alias model                           |
+| `/api/models/catalog` | GET         | Semua model mengikut jenis pembekal + |
+| `/api/combos*`        | Macam-macam | Pengurusan kombo                      |
+| `/api/keys*`          | Macam-macam | pengurusan kunci API                  |
+| `/api/pricing`        | GET         | Harga model                           |
 
-#### Asal had model
+#### Had model asal
 
-`GET /api/models?withLimits=1` (juga `true`; `0`/`false` atau meninggalkannya mengekalkan muatan lalai tanpa perubahan) menambahkan `contextWindow`, `maxInputTokens`, `maxOutputTokens` dan objek `capsSource` pada setiap baris model. `capsSource` menamakan peraturan yang membekalkan setiap had, supaya had yang mengejutkan (contohnya 128k pada model 1M) boleh dijejaki kepada asalnya. Nilai yang diselesaikan adalah sama seperti yang digunakan oleh penghalaan; bendera ini hanya menambah medan dan tidak pernah mengubah nilai. Sebarang nilai `withLimits` lain ditolak dengan `400`.
+`GET /api/models?withLimits=1` (juga `true`; `0`/`false` atau meninggalkannya mengekalkan muatan lalai tidak berubah) menambah `contextWindow`, `maxInputTokens`, `maxOutputTokens` dan objek `capsSource` pada setiap baris model. `capsSource` menamakan peraturan yang membekalkan setiap had, jadi had yang mengejutkan (contohnya 128k pada model 1M) boleh dikesan ke asalnya. Nilai yang diselesaikan adalah sama dengan penggunaan penghalaan; bendera hanya menambah medan dan tidak pernah mengubah nilai. Sebarang nilai `withLimits` lain ditolak dengan `400`.
 
-| Nilai `capsSource`                           | Asal                                                                        |
-| -------------------------------------------- | --------------------------------------------------------------------------- |
-| `override:context`                           | Penggantian tetingkap konteks berterusan (`model_context_overrides`)        |
-| `override:max_input` / `override:max_output` | Penggantian keupayaan `max_input_tokens` / `max_output_tokens` berterusan   |
-| `static-authoritative:<provider>/<model>`    | Jadual tetingkap konteks berautoriti statik                                 |
-| `synced:<provider>/<model>`                  | Baris keupayaan yang disegerakkan daripada models.dev                       |
-| `registry:<provider>/<model>`                | Entri pendaftaran penyedia                                                  |
-| `spec:<model>`                               | Spesifikasi model statik                                                    |
-| Awalan `effort-base:`                        | Baris yang dipinjam daripada model asas varian yang mempunyai akhiran usaha |
-| `none`                                       | Tiada sumber mengisytiharkan had tersebut (nilai ialah `null`)              |
+| nilai `capsSource`                           | asal usul                                                            |
+| -------------------------------------------- | -------------------------------------------------------------------- |
+| `override:context`                           | Penggantian tetingkap konteks berterusan (`model_context_overrides`) |
+| `override:max_input` / `override:max_output` | Keupayaan `max_input_tokens` / `max_output_tokens` berterusan        |
+| `static-authoritative:<provider>/<model>`    | Jadual tetingkap konteks berwibawa statik                            |
+| `synced:<provider>/<model>`                  | baris keupayaan models.dev disegerakkan                              |
+| `registry:<provider>/<model>`                | Entri pendaftaran pembekal                                           |
+| `spec:<model>`                               | Spesifikasi model statik                                             |
+| awalan `effort-base:`                        | Baris yang dipinjam daripada model asas varian dengan akhiran usaha  |
+| `none`                                       | Tiada sumber mengisytiharkan had (nilai ialah `null`)                |
 
-Pelaksanaan: `getResolvedModelCapabilitiesWithLimitSources()` dalam `src/lib/modelCapabilities.ts`
-dan rantaian keutamaan dalam `src/lib/modelCapabilityLimits.ts`.
+Pelaksanaan: `getResolvedModelCapabilitiesWithLimitSources()` dalam `src/lib/modelCapabilities.ts` dan rantaian keutamaan dalam `src/lib/modelCapabilityLimits.ts`.
 
-### Penggunaan & Analitik
+### Penggunaan & Analitis
 
-| Endpoint                         | Method          | Description                                                                                                                                                                                                                                                                                                               |
-| -------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/usage/history`             | GET             | Sejarah penggunaan                                                                                                                                                                                                                                                                                                        |
-| `/api/usage/logs`                | GET             | Log penggunaan                                                                                                                                                                                                                                                                                                            |
-| `/api/usage/request-logs`        | GET             | Log peringkat permintaan                                                                                                                                                                                                                                                                                                  |
-| `/api/usage/[connectionId]`      | GET             | Penggunaan bagi setiap sambungan                                                                                                                                                                                                                                                                                          |
-| `/api/usage/token-limits`        | GET/POST/DELETE | Belanjawan had token bagi setiap kunci API                                                                                                                                                                                                                                                                                |
-| `/api/usage/model-latency-stats` | GET             | Agregat kependaman bergulir bagi setiap penyedia/model (purata/p50/p95/p99, kadar kejayaan); penapis: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                     |
-| `/api/usage/cache-health`        | GET             | Ringkasan kesihatan cache gesaan berdasarkan `call_logs` — nisbah tulis/baca, taburan saiz tulis p50/p90/p99, kepekatan tulis berat, pecahan bagi setiap model, serta keputusan `healthy`/`degraded`/`thrash`/`no-data`; parameter pertanyaan `range` (`1h`\|`24h`\|`7d`\|`30d`, lalai `24h`) dan `model` pilihan (#8827) |
+| Titik akhir                      | Kaedah          | Penerangan                                                                                                                                                                                                                                                                                                 |
+| -------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/usage/history`             | GET             | Sejarah penggunaan                                                                                                                                                                                                                                                                                         |
+| `/api/usage/logs`                | GET             | Log penggunaan                                                                                                                                                                                                                                                                                             |
+| `/api/usage/request-logs`        | GET             | Log peringkat permintaan                                                                                                                                                                                                                                                                                   |
+| `/api/usage/[connectionId]`      | GET             | Penggunaan setiap sambungan                                                                                                                                                                                                                                                                                |
+| `/api/usage/token-limits`        | GET/POST/DELETE | Belanjawan had token per-API-key                                                                                                                                                                                                                                                                           |
+| `/api/usage/model-latency-stats` | GET             | Agregat kependaman per-provider/model bergolek (avg/p50/p95/p99, kadar kejayaan); penapis: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                 |
+| `/api/usage/cache-health`        | GET             | Ringkasan kesihatan cache segera atas nisbah `call_logs` — write/read, taburan saiz tulis p50/p90/p99, kepekatan tulisan berat, pemisahan setiap model dan keputusan `healthy`/`degraded`/`thrash`/`no-data` ; query params `range` (`1h`\| `24h`\| `7d`\| `30d`, lalai `24h`) dan `model` pilihan (#8827) |
 
-### Kebenaran kunci API
+### kebenaran kunci API
 
-`PATCH /api/keys/{id}` mengemas kini kebenaran kunci sedia ada. Seperti setiap laluan `/api/keys*`, laluan ini memerlukan kebenaran pengurusan (lihat [Pengesahan Pengurusan](../guides/MANAGEMENT-AUTH.md)), bukan kunci inferens. Hantar hanya medan yang ingin anda ubah; permintaan tanpa mana-mana medan tersebut ditolak dengan `No valid fields to update`. Medan yang diterima ditakrifkan oleh `updateKeyPermissionsSchema` dalam `src/shared/validation/schemas/keys.ts`.
+`PATCH /api/keys/{id}` mengemas kini kebenaran kunci sedia ada. Seperti setiap laluan `/api/keys*` ia memerlukan kebenaran pengurusan (lihat [Pengesahan Pengurusan](../guides/MANAGEMENT-AUTH.md) ), bukan kunci inferens. Hantar hanya medan yang ingin anda ubah; permintaan dengan tiada satu pun daripadanya ditolak dengan `No valid fields to update`. Medan yang diterima ditakrifkan oleh `updateKeyPermissionsSchema` dalam `src/shared/validation/schemas/keys.ts`.
 
-| Medan                                       | Jenis                                                                      | Nota                                                                                                                                                                                                                                                                                                     |
-| ------------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`                                      | rentetan, 1-200 aksara                                                     |                                                                                                                                                                                                                                                                                                          |
-| `isActive`                                  | boolean                                                                    |                                                                                                                                                                                                                                                                                                          |
-| `isBanned`                                  | boolean                                                                    |                                                                                                                                                                                                                                                                                                          |
-| `expiresAt`                                 | tarikh masa ISO 8601 atau `null`                                           | `null` mengosongkan tarikh luput                                                                                                                                                                                                                                                                         |
-| `modelAccessMode`                           | `all` \| `restricted`                                                      | `allowedModels` mesti kosong apabila mod ialah `all`                                                                                                                                                                                                                                                     |
-| `allowedModels`, `blockedModels`            | tatasusunan rentetan, sehingga 1000                                        |                                                                                                                                                                                                                                                                                                          |
-| `allowedCombos`                             | tatasusunan rentetan, sehingga 500                                         | Menentukan combo yang boleh dipanggil oleh kunci; model langsung ditentukan oleh `modelAccessMode` / `allowedModels`                                                                                                                                                                                     |
-| `connectionAccessMode`                      | `all` \| `restricted`                                                      | `allowedConnections` mesti tidak kosong apabila `restricted` dan kosong apabila `all`                                                                                                                                                                                                                    |
-| `allowedConnections`                        | tatasusunan UUID, sehingga 100                                             |                                                                                                                                                                                                                                                                                                          |
-| `allowAutoCombos`                           | boolean                                                                    | `false` menolak permintaan untuk model `auto/*` dengan kunci ini; kunci yang tidak pernah menetapkannya dibenarkan                                                                                                                                                                                       |
-| `catalogScope`                              | `all` \| `combos` \| `models`                                              | Perkara yang disenaraikan oleh `GET /v1/models` untuk kunci ini (combo sahaja, model sahaja atau kedua-duanya); ia tidak mengubah perkara yang boleh dipanggil oleh kunci                                                                                                                                |
-| `forcedModel`                               | rentetan sehingga 300 aksara atau `null`                                   | Menghalakan permintaan chat kepada model/combo ini, mengatasi `X-Route-Model` dan `body.model`; had kunci masih terpakai                                                                                                                                                                                 |
-| `noLog`, `autoResolve`                      | boolean                                                                    |                                                                                                                                                                                                                                                                                                          |
-| `throttleDelayMs`                           | integer, 0-300000                                                          |                                                                                                                                                                                                                                                                                                          |
-| `maxSessions`                               | integer, 0-10000                                                           |                                                                                                                                                                                                                                                                                                          |
-| `rateLimits`                                | tatasusunan `{ limit, window }` (integer positif, sehingga 50) atau `null` | `null` mengosongkan had                                                                                                                                                                                                                                                                                  |
-| `accessSchedule`                            | objek jadual atau `null`                                                   | `null` mengosongkan jadual                                                                                                                                                                                                                                                                               |
-| `scopes`                                    | tatasusunan rentetan, sehingga 32                                          |                                                                                                                                                                                                                                                                                                          |
-| `allowedEndpoints`                          | tatasusunan rentetan, sehingga 20                                          |                                                                                                                                                                                                                                                                                                          |
-| `streamDefaultMode`                         | `legacy` \| `json`                                                         |                                                                                                                                                                                                                                                                                                          |
-| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                       | Lihat [Pintasan cache bagi setiap kunci](#per-key-cache-bypass)                                                                                                                                                                                                                                          |
-| `compressionEnabled`                        | boolean                                                                    |                                                                                                                                                                                                                                                                                                          |
-| `codexServiceMode`                          | salah satu mod perkhidmatan Codex                                          |                                                                                                                                                                                                                                                                                                          |
-| `disableNonPublicModels`                    | boolean                                                                    |                                                                                                                                                                                                                                                                                                          |
-| `allowUsageCommand`                         | boolean                                                                    |                                                                                                                                                                                                                                                                                                          |
-| `usageLimitEnabled`                         | boolean                                                                    |                                                                                                                                                                                                                                                                                                          |
-| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | nombor >= 0 atau `null`                                                    |                                                                                                                                                                                                                                                                                                          |
-| `fiveHourUsageLimitUsd`                     | nombor >= 0 atau `null`                                                    | Belanjawan USD bergulir selama 5 jam, dikuatkuasakan seperti had harian dan mingguan (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). `retry-after` ialah masa apabila perbelanjaan tertua dalam tetingkap luput, yang boleh menyebabkan kunci kekal disekat walaupun jumlahnya jauh melebihi had. |
-| `chaosModeEnabled`                          | boolean                                                                    |                                                                                                                                                                                                                                                                                                          |
+| Padang                                      | taip                                                                       | Nota                                                                                                                                                                                                                                                                         |
+| ------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                      | rentetan, 1-200 aksara                                                     |                                                                                                                                                                                                                                                                              |
+| `isActive`                                  | boolean                                                                    |                                                                                                                                                                                                                                                                              |
+| `isBanned`                                  | boolean                                                                    |                                                                                                                                                                                                                                                                              |
+| `expiresAt`                                 | ISO 8601 datetime atau `null`                                              | `null` membersihkan tamat tempoh                                                                                                                                                                                                                                             |
+| `modelAccessMode`                           | `all` \| `restricted`                                                      | `allowedModels` mesti kosong apabila mod `all`                                                                                                                                                                                                                               |
+| `allowedModels`, `blockedModels`            | tatasusunan rentetan, sehingga 1000                                        |                                                                                                                                                                                                                                                                              |
+| `allowedCombos`                             | susunan rentetan, sehingga 500                                             | Pintu yang menggabungkan kunci boleh memanggil; model langsung dikawal oleh `modelAccessMode` / `allowedModels`. Di luar titik akhir sembang, pemetaan model-to-combo tidak mengecualikan model daripada `allowedModels`                                                     |
+| `connectionAccessMode`                      | `all` \| `restricted`                                                      | `allowedConnections` mestilah tidak kosong apabila `restricted` dan kosong apabila `all`                                                                                                                                                                                     |
+| `allowedConnections`                        | susunan UUIDs, sehingga 100                                                |                                                                                                                                                                                                                                                                              |
+| `allowAutoCombos`                           | boolean                                                                    | `false` menolak permintaan untuk model `auto/*` dengan kunci ini; kunci yang tidak pernah menetapkannya dibenarkan                                                                                                                                                           |
+| `catalogScope`                              | `all` \| `combos` \| `models`                                              | Perkara yang `GET /v1/models` senaraikan untuk kunci ini (kombo sahaja, model sahaja, atau kedua-duanya); ia tidak mengubah apa yang mungkin dipanggil kunci                                                                                                                 |
+| `forcedModel`                               | rentetan sehingga 300 aksara, atau `null`                                  | Halakan permintaan sembang ke model/combo ini , melalui `X-Route-Model` dan `body.model`; had kunci masih terpakai                                                                                                                                                           |
+| `noLog`, `autoResolve`                      | boolean                                                                    |                                                                                                                                                                                                                                                                              |
+| `throttleDelayMs`                           | integer, 0-300000                                                          |                                                                                                                                                                                                                                                                              |
+| `maxSessions`                               | integer, 0-10000                                                           |                                                                                                                                                                                                                                                                              |
+| `rateLimits`                                | tatasusunan `{ limit, window }` (integer positif, sehingga 50) atau `null` | `null` membersihkan had                                                                                                                                                                                                                                                      |
+| `accessSchedule`                            | jadual objek atau `null`                                                   | `null` mengosongkan jadual                                                                                                                                                                                                                                                   |
+| `scopes`                                    | tatasusunan rentetan, sehingga 32                                          |                                                                                                                                                                                                                                                                              |
+| `allowedEndpoints`                          | susunan rentetan, sehingga 20                                              |                                                                                                                                                                                                                                                                              |
+| `streamDefaultMode`                         | `legacy` \| `json`                                                         |                                                                                                                                                                                                                                                                              |
+| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                       | Lihat [Pintasan cache setiap kekunci](#per-key-cache-bypass)                                                                                                                                                                                                                 |
+| `compressionEnabled`                        | boolean                                                                    |                                                                                                                                                                                                                                                                              |
+| `codexServiceMode`                          | salah satu mod perkhidmatan Codex                                          |                                                                                                                                                                                                                                                                              |
+| `disableNonPublicModels`                    | boolean                                                                    |                                                                                                                                                                                                                                                                              |
+| `allowUsageCommand`                         | boolean                                                                    |                                                                                                                                                                                                                                                                              |
+| `usageLimitEnabled`                         | boolean                                                                    |                                                                                                                                                                                                                                                                              |
+| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | nombor >= 0 atau `null`                                                    |                                                                                                                                                                                                                                                                              |
+| `fiveHourUsageLimitUsd`                     | nombor >= 0 atau `null`                                                    | Belanjawan USD 5 jam, dikuatkuasakan seperti had harian dan mingguan (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). `retry-after` ialah apabila perbelanjaan tertua dalam tetingkap itu sudah tua, yang boleh meninggalkan kunci yang melebihi hadnya masih disekat. |
+| `chaosModeEnabled`                          | boolean                                                                    |                                                                                                                                                                                                                                                                              |
 
 ```bash
 curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
@@ -1487,197 +1337,171 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
   -d '{ "allowAutoCombos": false, "catalogScope": "combos" }'
 ```
 
-### Tetapan
+### tetapan
 
-| Endpoint                              | Method        | Description                                                                                                                                                                                                                                                                |
+| Titik akhir                           | Kaedah        | Penerangan                                                                                                                                                                                                                                                                 |
 | ------------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/settings`                       | GET/PUT/PATCH | Tetapan umum. Kunci dasar keselamatan (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) memerlukan `currentPassword` dan kelayakan pengendali — kunci API dan token `oma_` mendapat `403`; setiap mutasi memerlukan skop token akses `admin` |
+| `/api/settings`                       | GET/PUT/PATCH | Tetapan umum. Kunci dasar keselamatan (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) memerlukan `currentPassword` dan kunci kelayakan pengendali — API dan token `oma_` mendapat `403`; setiap mutasi memerlukan skop token akses `admin` |
 | `/api/settings/proxy`                 | GET/PUT       | Konfigurasi proksi rangkaian                                                                                                                                                                                                                                               |
 | `/api/settings/proxy/test`            | POST          | Uji sambungan proksi                                                                                                                                                                                                                                                       |
-| `/api/settings/ip-filter`             | GET/PUT       | Senarai benarkan/sekat IP                                                                                                                                                                                                                                                  |
-| `/api/settings/thinking-budget`       | GET/PUT       | Mod penulisan semula **permintaan** pemikiran/penaakulan (passthrough / auto-strip / custom / adaptive). Tidak bergantung pada pemampatan. Lihat [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md).                                                                       |
+| `/api/settings/ip-filter`             | GET/PUT       | IP allowlist/blocklist                                                                                                                                                                                                                                                     |
+| `/api/settings/thinking-budget`       | GET/PUT       | Thinking/reasoning** permintaan** mod tulis semula (laluan / jalur automatik / tersuai / adaptif). Bebas daripada pemampatan. Lihat [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md).                                                                                    |
 | `/api/settings/system-prompt`         | GET/PUT       | Gesaan sistem global                                                                                                                                                                                                                                                       |
 | `/api/settings/compression`           | GET/PUT       | Konfigurasi pemampatan global                                                                                                                                                                                                                                              |
-| `/api/settings/purge-request-history` | POST          | Kosongkan baris log permintaan dan artifak log panggilan setempat                                                                                                                                                                                                          |
+| `/api/settings/purge-request-history` | POST          | Kosongkan baris log permintaan dan artifak log panggilan tempatan                                                                                                                                                                                                          |
 
-### Konteks & Pemampatan
+### Konteks & Mampatan
 
-| Endpoint                               | Method         | Description                                                               |
+| Titik akhir                            | Kaedah         | Penerangan                                                                |
 | -------------------------------------- | -------------- | ------------------------------------------------------------------------- |
-| `/api/compression/preview`             | POST           | Pratonton pemampatan off/lite/standard/aggressive/ultra/RTK/stacked       |
+| `/api/compression/preview`             | POST           | Pratonton mampatan off/lite/standard/aggressive/ultra/RTK/stacked         |
 | `/api/compression/language-packs`      | GET            | Senaraikan pek bahasa Caveman yang tersedia                               |
 | `/api/compression/rules`               | GET            | Senaraikan metadata peraturan Caveman                                     |
-| `/api/context/caveman/config`          | GET/PUT        | Alias tetapan khusus Caveman                                              |
+| `/api/context/caveman/config`          | GET/PUT        | Alias tetapan khusus manusia gua                                          |
 | `/api/context/rtk/config`              | GET/PUT        | Tetapan khusus RTK, termasuk penapis tersuai dan pengekalan output mentah |
-| `/api/context/rtk/filters`             | GET            | Katalog penapis RTK dan diagnostik penapis tersuai                        |
-| `/api/context/rtk/test`                | POST           | Jalankan pratonton/ujian RTK terhadap muatan teks                         |
-| `/api/context/rtk/raw-output/[id]`     | GET            | Baca output mentah yang telah disunting melalui ID penuding               |
-| `/api/context/combos`                  | GET/POST       | Senarai/cipta kombinasi pemampatan                                        |
-| `/api/context/combos/[id]`             | GET/PUT/DELETE | Butiran/kemas kini/padam kombinasi pemampatan                             |
-| `/api/context/combos/[id]/assignments` | GET/PUT        | Tetapkan kombinasi pemampatan kepada kombinasi penghalaan                 |
-| `/api/context/analytics`               | GET            | Alias analitik pemampatan                                                 |
+| `/api/context/rtk/filters`             | GET            | katalog penapis RTK dan diagnostik penapis tersuai                        |
+| `/api/context/rtk/test`                | POST           | Jalankan RTK preview/test terhadap muatan teks                            |
+| `/api/context/rtk/raw-output/[id]`     | GET            | Baca output mentah yang disunting yang dikekalkan oleh id penunjuk        |
+| `/api/context/combos`                  | GET/POST       | Kombo mampatan list/create                                                |
+| `/api/context/combos/[id]`             | GET/PUT/DELETE | Kombo mampatan detail/update/delete                                       |
+| `/api/context/combos/[id]/assignments` | GET/PUT        | Tetapkan gabungan mampatan kepada kombo penghalaan                        |
+| `/api/context/analytics`               | GET            | Alias analitik mampatan                                                   |
 
 ### Pemantauan
 
-| Endpoint                             | Method     | Penerangan                                                                                                                                                                                                                                                                                                                                                                                                           |
-| ------------------------------------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/sessions`                      | GET        | Penjejakan sesi aktif                                                                                                                                                                                                                                                                                                                                                                                                |
-| `/api/rate-limits`                   | GET        | Had kadar setiap akaun                                                                                                                                                                                                                                                                                                                                                                                               |
-| `/api/monitoring/health`             | GET        | Pemeriksaan kesihatan + ringkasan penyedia (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). Paparan pengurusan merangkumi `credentialHealth`: skalar cache probe, `failedConnections` apabila `failed>0`, dan `staleDbNonOkCount` (`test_status` SQLite yang melekat, bukan tolok). Lihat [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
-| `/api/cache/stats`                   | GET/DELETE | Statistik cache / kosongkan                                                                                                                                                                                                                                                                                                                                                                                          |
-| `/api/modality-bridge/stats`         | GET        | `attempts`, kejayaan/`bridged`, kegagalan, cache hits, `totalLatencyMs`, `latencySamples`, `averageLatencyMs` berasaskan sampel, dan masa penggunaan terakhir dalam memori (ditetapkan semula apabila dimulakan semula; pengesahan pengurusan)                                                                                                                                                                       |
-| `/api/modality-bridge/video/runtime` | GET        | Semakan strict trusted-loopback sebelum pengesahan/pemeriksaan pengurusan; ketersediaan dan versi FFmpeg/ffprobe yang telah dinyahsanitasi (no-store)                                                                                                                                                                                                                                                                |
-| `/api/modality-bridge/video/extract` | POST       | Broker bait dalaman trusted-loopback yang disahkan; input 50 MiB, baris gilir terhad/output 32 MiB, kapasiti `503`, pemutusan `499`, tarikh akhir `504`; bukan API muat naik awam                                                                                                                                                                                                                                    |
+| Titik akhir                          | Kaedah     | Penerangan                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/api/sessions`                      | GET        | Penjejakan sesi aktif                                                                                                                                                                                                                                                                                                                                                                                        |
+| `/api/rate-limits`                   | GET        | Had kadar setiap akaun                                                                                                                                                                                                                                                                                                                                                                                       |
+| `/api/monitoring/health`             | GET        | Ringkasan pembekal + pemeriksaan kesihatan (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). Paparan pengurusan termasuk `credentialHealth`: skalar cache probe, `failedConnections` apabila `failed>0`, dan `staleDbNonOkCount` (SQLite sticky `test_status`, bukan tolok). Lihat [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
+| `/api/cache/stats`                   | GET/DELETE | Statistik cache / kosongkan                                                                                                                                                                                                                                                                                                                                                                                  |
+| `/api/modality-bridge/stats`         | GET        | `attempts` dalam ingatan , kejayaan/`bridged`, kegagalan, hit cache, `totalLatencyMs`, `latencySamples`, `averageLatencyMs` denominasi sampel dan masa penggunaan terakhir (set semula semasa dimulakan semula; pengesahan pengurusan)                                                                                                                                                                       |
+| `/api/modality-bridge/video/runtime` | GET        | Semakan trusted-loopback yang ketat sebelum pengurusan auth/probe; ketersediaan dan versi FFmpeg/ffprobe yang dibersihkan (tiada kedai)                                                                                                                                                                                                                                                                      |
+| `/api/modality-bridge/video/extract` | POST       | Broker bait gelung balik dipercayai dalaman yang disahkan; 50 input MiB, keluaran queue/32 MiB terhad, kapasiti `503`, cabut `499`, tarikh akhir `504` ; bukan muat naik awam API                                                                                                                                                                                                                            |
 
-### Pemerincian bingkai video
+Respons kesihatan pengurusan termasuk `resourcePressure` dengan keterukan dan alasan pengawal, nisbah memori sampel terkini dan nilai PSI `avg10`, kiraan sampel berterusan dan ambang berkesan.
 
-`GET /api/v1/video-bridge/drilldown` membaca pemegang legap terikat penyewa yang dikembalikan
-dalam `x-omniroute-video-drilldown` selepas permintaan Video Bridge yang dipersetujui secara jelas.
-Kedua-dua bacaan dan `DELETE` sentiasa memerlukan kunci API yang sah serta
-kebenaran `modalityBridgeVideoDrilldownRemoteEnabled` bebas milik operator.
-Pengekalan pengeluaran juga memerlukan `modalityBridgeVideoDrilldownEnabled` dan
-`drilldown: true` yang ketat bagi setiap bahagian.
-Jika kunci mempunyai senarai benarkan titik akhir yang tidak kosong, senarai itu mesti menyertakan
-`video` untuk kedua-dua GET dan DELETE, sama ada pemanggil menggunakan `/v1` atau `/api/v1`.
+### Gerudi ke bawah bingkai video
 
-GET query: `handle` diperlukan; `variant` pilihan (`preview`, `standard`, `detail`),
-`limit` (1–8; `frames` legasi diterima tetapi tidak boleh digabungkan dengan `limit`),
-`page` berasaskan sifar, serta saat `start`/`end`. Apabila kedua-dua sempadan fokus
-dibekalkan, `end` mestilah lebih besar daripada `start`. Kunci query pendua/tidak diketahui
-ditolak. Respons yang berjaya mengandungi `derivation`, `durationSeconds`, `frames`,
-`hasMore`, `page`, `variant`, dan `focusWindow` pilihan; JSON no-store dihadkan kepada
-32 MiB termasuk Base64. Output yang terlalu besar mengembalikan 413; minta lebih sedikit bingkai.
+`GET /api/v1/video-bridge/drilldown` membaca pemegang legap terikat penyewa yang dikembalikan dalam `x-omniroute-video-drilldown` selepas permintaan Video Bridge yang dipersetujui secara jelas. Kedua-dua bacaan dan `DELETE` sentiasa memerlukan kunci API yang sah dan kebenaran `modalityBridgeVideoDrilldownRemoteEnabled` bebas pengendali. Pengekalan pengeluaran juga memerlukan `modalityBridgeVideoDrilldownEnabled` dan `drilldown: true` setiap bahagian yang ketat . Jika kunci mempunyai senarai dibenarkan titik akhir yang tidak kosong, ia mesti termasuk `video` untuk kedua-dua GET dan DELETE, sama ada pemanggil menggunakan `/v1` atau `/api/v1`.
 
-`DELETE /api/v1/video-bridge/drilldown?handle=...` mengembalikan `{ "removed": 0|1 }`.
-GET yang tidak diketahui, telah tamat tempoh dan merentas kunci menghasilkan respons 404 yang tidak dapat dibezakan; DELETE merentas kunci tidak boleh mengalih keluar entri pemilik. Akses yang dinyahdayakan mengembalikan 403, pengesahan yang tiada/tidak sah 401, query tidak sah 400, pembatalan 499 dan ralat sementara 503.
-Pemegang adalah setempat kepada proses, tamat tempoh selepas sepuluh minit, dan tidak kekal selepas dimulakan semula.
-Pemegang baharu menggunakan `v1.` ditambah token Base64URL rawak 32 bait; hanya cincangan token
-dikekalkan. Token legasi 64-heksadesimal kekal boleh dibaca secara sintaks untuk keserasian.
-Lihat [perlindungan Video Bridge](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets)
-untuk butiran persetujuan, kuota dan penerbitan varian.
+pertanyaan GET : diperlukan `handle`; `variant` pilihan (`preview`, `standard`, `detail`), `limit` (1–8; `frames` warisan diterima tetapi tidak boleh digabungkan dengan `limit`), `page` berasaskan sifar dan `start`/`end` saat. Apabila kedua-dua sempadan fokus dibekalkan, `end` mestilah lebih besar daripada `start`. kunci pertanyaan Duplicate/unknown ditolak. Respons yang berjaya mengandungi `derivation`, `durationSeconds`, `frames`, `hasMore`, `page`, `variant` dan `focusWindow` pilihan; JSON tanpa kedai dihadkan pada 32 MiB termasuk Base64. Keluaran bersaiz besar mengembalikan 413; minta lebih sedikit bingkai.
 
-### Sandaran & Eksport/Import
+`DELETE /api/v1/video-bridge/drilldown?handle=...` kembalikan `{ "removed": 0|1 }`. GETs tidak diketahui, tamat tempoh dan kekunci silang tidak dapat dibezakan 404 respons; kekunci silang DELETE tidak boleh mengalih keluar masukan pemilik. Akses yang dilumpuhkan mengembalikan 403, pengesahan missing/invalid 401, pertanyaan tidak sah 400, pembatalan 499 dan ralat sementara 503. Pengendalian adalah proses setempat, tamat tempoh selepas sepuluh minit dan tidak dapat dimulakan semula. Pemegang baharu menggunakan `v1.` ditambah token Base64URL rawak 32 bait; hanya cincang token dikekalkan. Token 64-hex warisan kekal boleh dibaca secara sintaksis untuk keserasian. Lihat [pagar Video Bridge](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets) untuk mendapatkan persetujuan, kuota dan butiran terbitan varian.
 
-| Endpoint                    | Kaedah | Perihalan                                                                                   |
-| --------------------------- | ------ | ------------------------------------------------------------------------------------------- |
-| `/api/db-backups`           | GET    | Senaraikan sandaran yang tersedia                                                           |
-| `/api/db-backups`           | PUT    | Cipta sandaran manual                                                                       |
-| `/api/db-backups`           | POST   | Pulihkan daripada sandaran tertentu                                                         |
-| `/api/db-backups`           | PATCH  | Simpan tetapan pengekalan sandaran (operator sahaja)                                        |
-| `/api/db-backups`           | DELETE | Buang sandaran tersimpan mengikut tetapan pengekalan (operator sahaja)                      |
-| `/api/db-backups/export`    | GET    | Muat turun pangkalan data sebagai fail .sqlite                                              |
-| `/api/db-backups/import`    | POST   | Muat naik fail .sqlite untuk menggantikan pangkalan data (`?dryRun=true` hanya mengesahkan) |
-| `/api/db-backups/exportAll` | GET    | Muat turun sandaran penuh sebagai arkib .tar.gz                                             |
+### Sandaran & Export/Import
 
-`/api/db-backups/export`, `/api/db-backups/exportAll` dan `/api/settings/export-json` memberikan
-semua bukti kelayakan yang tersimpan, jadi ia memerlukan sesi papan pemuka atau CLI tempatan (atau log masuk
-dilumpuhkan). Kunci API dalam apa-apa skop dan token akses `oma_` menerima `403`. Pemulihan mempunyai
-sempadan yang sama: `POST /api/db-backups/import` (`dryRun=true` disertakan), `POST /api/db-backups` (pulihkan
-mengikut id) dan `POST /api/settings/import-json` menggantikan pangkalan data atau tetapan aktif, jadi bukti
-kelayakan mesin juga menerima `403` di situ; `omniroute sync import` menghantar bukti kelayakan CLI tempatan. Begitu juga
-`DELETE /api/db-backups` (buang sandaran tersimpan) dan `PATCH /api/db-backups` (tetapan pengekalan:
-nilai yang disimpan menentukan proses pembuangan automatik selepas setiap sandaran). Penyenaraian (`GET`) dan penciptaan
-sandaran manual (`PUT`) terus menggunakan pengesahan pengurusan biasa.
+| Titik akhir                 | Kaedah | Penerangan                                                                                   |
+| --------------------------- | ------ | -------------------------------------------------------------------------------------------- |
+| `/api/db-backups`           | GET    | Senaraikan sandaran yang tersedia                                                            |
+| `/api/db-backups`           | PUT    | Buat sandaran manual                                                                         |
+| `/api/db-backups`           | POST   | Pulihkan daripada sandaran tertentu                                                          |
+| `/api/db-backups`           | PATCH  | Simpan tetapan pengekalan sandaran (pengendali sahaja)                                       |
+| `/api/db-backups`           | DELETE | Pangkas sandaran yang disimpan kepada tetapan pengekalan (pengendali sahaja)                 |
+| `/api/db-backups/export`    | GET    | Muat turun pangkalan data sebagai fail .sqlite                                               |
+| `/api/db-backups/import`    | POST   | Muat naik fail .sqlite untuk menggantikan pangkalan data (`?dryRun=true` mengesahkan sahaja) |
+| `/api/db-backups/exportAll` | GET    | Muat turun sandaran penuh sebagai arkib .tar.gz                                              |
 
-Satu-satunya pengecualian kepada "semua bukti kelayakan yang tersimpan" ialah rahsia kunci API milik sistem
-(`source = "system"`): kedua-dua muat turun pangkalan data menggantikannya dengan penanda bukan rahsia, dan eksport JSON
-tetapan tidak menyertakan kunci tersebut. Oleh itu, pemulihan fail yang dimuat turun menyebabkan kunci sistem tidak dapat
-digunakan; pemulihan sandaran pelayan mengikut id (`POST /api/db-backups`) mengekalkannya.
+`/api/db-backups/export`, `/api/db-backups/exportAll` dan `/api/settings/export-json` mengedarkan setiap bukti kelayakan yang disimpan, jadi mereka memerlukan sesi papan pemuka atau CLI setempat (atau log masuk dilumpuhkan). kunci API dari mana-mana skop dan token akses `oma_` mendapat `403`. Pemulihan memegang sempadan yang sama: `POST /api/db-backups/import` ( termasuk `dryRun=true` ), `POST /api/db-backups` (pulihkan mengikut id) dan `POST /api/settings/import-json` menggantikan pangkalan data atau tetapan langsung, jadi kelayakan mesin mendapat `403` di sana juga; `omniroute sync import` menghantar bukti kelayakan CLI tempatan. Begitu juga `DELETE /api/db-backups` (pangkas sandaran tersimpan) dan `PATCH /api/db-backups` (tetapan pengekalan: nilai berterusan memacu pemangkasan automatik selepas setiap sandaran). Penyenaraian (`GET`) dan mencipta sandaran manual (`PUT`) mengekalkan pengesahan pengurusan biasa.
+
+Pelayan menyediakan satu eksport pangkalan data pada satu masa. Semasa salinan sedang disediakan untuk `/api/db-backups/export` atau `/api/db-backups/exportAll`, permintaan untuk sama ada satu mendapat `429` dengan `Retry-After: 60` dan `{ "error": "Another database export is already running" }` badan . Had tamat apabila fail sedia untuk dihantar, bukan apabila muat turun selesai. `/api/settings/export-json` tidak mempunyai had sedemikian.
+
+Satu pengecualian kepada "setiap bukti kelayakan yang disimpan" ialah rahsia kunci API milik sistem (`source = "system"`): dua muat turun pangkalan data menggantikannya dengan penanda bukan rahsia, dan tetapan JSON eksport meninggalkan kunci keluar. Oleh itu, memulihkan fail yang dimuat turun menyebabkan kunci sistem tidak dapat digunakan; memulihkan sandaran pelayan oleh id (`POST /api/db-backups`) menyimpannya.
 
 ### Penyegerakan Awan
 
-| Endpoint               | Kaedah   | Perihalan                 |
-| ---------------------- | -------- | ------------------------- |
-| `/api/sync/cloud`      | Pelbagai | Operasi penyegerakan awan |
-| `/api/sync/initialize` | POST     | Mulakan penyegerakan      |
-| `/api/cloud/*`         | Pelbagai | Pengurusan awan           |
+| Titik akhir            | Kaedah      | Penerangan                |
+| ---------------------- | ----------- | ------------------------- |
+| `/api/sync/cloud`      | Macam-macam | Operasi penyegerakan awan |
+| `/api/sync/initialize` | POST        | Mulakan penyegerakan      |
+| `/api/cloud/*`         | Macam-macam | Pengurusan awan           |
 
 ### Terowong
 
-| Endpoint                   | Kaedah | Perihalan                                                                    |
-| -------------------------- | ------ | ---------------------------------------------------------------------------- |
-| `/api/tunnels/cloudflared` | GET    | Baca status pemasangan/masa jalan Cloudflare Quick Tunnel untuk papan pemuka |
-| `/api/tunnels/cloudflared` | POST   | Dayakan atau nyahdayakan Cloudflare Quick Tunnel (`action=enable/disable`)   |
-| `/api/tunnels/ngrok`       | GET    | Baca status masa jalan ngrok Tunnel untuk papan pemuka                       |
-| `/api/tunnels/ngrok`       | POST   | Dayakan atau nyahdayakan ngrok Tunnel (`action=enable/disable`)              |
+| Titik akhir                | Kaedah | Penerangan                                                                  |
+| -------------------------- | ------ | --------------------------------------------------------------------------- |
+| `/api/tunnels/cloudflared` | GET    | Baca status install/runtime Terowong Pantas Cloudflare untuk papan pemuka   |
+| `/api/tunnels/cloudflared` | POST   | Dayakan atau lumpuhkan Terowong Pantas Cloudflare (`action=enable/disable`) |
+| `/api/tunnels/ngrok`       | GET    | Baca status masa jalan Terowong ngrok untuk papan pemuka                    |
+| `/api/tunnels/ngrok`       | POST   | Dayakan atau lumpuhkan Terowong ngrok (`action=enable/disable`)             |
 
-### Alat CLI
+### CLI Alat
 
-| Endpoint                           | Kaedah | Perihalan              |
+| Titik akhir                        | Kaedah | Penerangan             |
 | ---------------------------------- | ------ | ---------------------- |
-| `/api/cli-tools/claude-settings`   | GET    | Status Claude CLI      |
-| `/api/cli-tools/codex-settings`    | GET    | Status Codex CLI       |
+| `/api/cli-tools/claude-settings`   | GET    | status Claude CLI      |
+| `/api/cli-tools/codex-settings`    | GET    | status Codex CLI       |
 | `/api/cli-tools/droid-settings`    | GET    | Status Droid CLI       |
-| `/api/cli-tools/openclaw-settings` | GET    | Status OpenClaw CLI    |
+| `/api/cli-tools/openclaw-settings` | GET    | status OpenClaw CLI    |
 | `/api/cli-tools/runtime/[toolId]`  | GET    | Masa jalan CLI generik |
 
-Respons CLI merangkumi: `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason`.
+respons CLI termasuk: `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason`.
 
-### Ejen ACP
+### ACP Ejen
 
-| Endpoint          | Kaedah | Perihalan                                                                    |
-| ----------------- | ------ | ---------------------------------------------------------------------------- |
-| `/api/acp/agents` | GET    | Senaraikan semua ejen yang dikesan (terbina dalam + tersuai) berserta status |
-| `/api/acp/agents` | POST   | Tambah ejen tersuai atau segarkan cache pengesanan                           |
-| `/api/acp/agents` | DELETE | Alih keluar ejen tersuai mengikut parameter pertanyaan `id`                  |
+| Titik akhir       | Kaedah | Penerangan                                                                  |
+| ----------------- | ------ | --------------------------------------------------------------------------- |
+| `/api/acp/agents` | GET    | Senaraikan semua ejen yang dikesan ( + terbina dalam tersuai) dengan status |
+| `/api/acp/agents` | POST   | Tambahkan ejen tersuai atau muat semula cache pengesanan                    |
+| `/api/acp/agents` | DELETE | Alih keluar ejen tersuai oleh `id` query param                              |
 
-Respons GET merangkumi `agents[]` (id, name, binary, version, installed, protocol, isCustom) dan `summary` (total, installed, notFound, builtIn, custom).
+respons GET termasuk `agents[]` (id, nama, binari, versi, dipasang, protokol, isCustom) dan `summary` (jumlah, dipasang, notFound, builtIn, tersuai).
 
 ### Ketahanan & Had Kadar
 
-| Endpoint                          | Kaedah    | Penerangan                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| --------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/resilience`                 | GET/PATCH | Dapatkan/kemas kini baris gilir permintaan, tempoh bertenang sambungan, pemutus litar penyedia dan tetapan menunggu                                                                                                                                                                                                                                                                                                                                     |
-| `/api/resilience/reset`           | POST      | Tetapkan semula pemutus litar penyedia                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `/api/resilience/model-cooldowns` | GET       | Senaraikan sekatan aktif bagi setiap (penyedia, sambungan, model), diisih mengikut masa berbaki                                                                                                                                                                                                                                                                                                                                                         |
-| `/api/resilience/model-cooldowns` | DELETE    | Kosongkan sekatan model — isi `{provider, model}` atau `{all: true}` untuk memadamkan semuanya                                                                                                                                                                                                                                                                                                                                                          |
-| `/api/rate-limits`                | GET/POST  | Status had kadar bagi setiap akaun (GET) atau togol perlindungan had kadar untuk sambungan (POST `{connectionId, enabled}`). Laluan tulis yang disokong untuk `rateLimitProtection` (tidak pernah diubah suai melalui `PUT /api/providers/[id]`). Nota: `enabled: false` melumpuhkan perlindungan eksplisit tetapi tidak menarik diri daripada jaringan keselamatan auto-daya global (`autoEnableApiKeyProviders`) bagi sambungan kunci API yang aktif. |
-| `/api/rate-limit`                 | GET       | Konfigurasi had kadar global (tidak digunakan lagi; alias kepada `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                                                                    |
+| Titik akhir                       | Kaedah    | Penerangan                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| --------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/resilience`                 | GET/PATCH | gilir permintaan Get/update, tempoh sambungan, pemutus pembekal dan tetapan tunggu                                                                                                                                                                                                                                                                                                                                                  |
+| `/api/resilience/reset`           | POST      | Tetapkan semula pemutus litar pembekal                                                                                                                                                                                                                                                                                                                                                                                              |
+| `/api/resilience/model-cooldowns` | GET       | Senaraikan sekatan aktif setiap-(penyedia, sambungan, model), diisih mengikut masa yang tinggal                                                                                                                                                                                                                                                                                                                                     |
+| `/api/resilience/model-cooldowns` | DELETE    | Kosongkan model lockout — body `{provider, model}` atau `{all: true}` untuk memadam semuanya                                                                                                                                                                                                                                                                                                                                        |
+| `/api/rate-limits`                | GET/POST  | Status had kadar setiap akaun (GET) atau togol perlindungan had kadar untuk sambungan (POST `{connectionId, enabled}`). Laluan tulis yang disokong untuk `rateLimitProtection` (tidak pernah diubah suai melalui `PUT /api/providers/[id]`). Nota: `enabled: false` melumpuhkan perlindungan eksplisit tetapi tidak memilih sambungan kunci API aktif daripada rangkaian keselamatan autodaya global (`autoEnableApiKeyProviders`). |
+| `/api/rate-limit`                 | GET       | Konfigurasi had kadar global (ditamatkan; alias kepada `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                                                          |
 
-> Kesemua empat laluan `/api/resilience/*` memerlukan **pengesahan pengurusan** (`requireManagementAuth`). Lihat [Ketahanan (lanjutan)](#resilience-extended) untuk huraian penuh tentang perbezaan antara pemutus litar penyedia, tempoh bertenang sambungan dan sekatan model.
+> Keempat-empat laluan `/api/resilience/*` memerlukan** pengesahan pengurusan** (`requireManagementAuth`). Lihat [Ketahanan (dilanjutkan)](#resilience-extended) untuk pecahan penuh pemutus penyedia vs tempoh masa sambungan vs penguncian model.
 
-### Penilaian
+### Evals
 
-| Endpoint     | Kaedah   | Penerangan                                      |
-| ------------ | -------- | ----------------------------------------------- |
-| `/api/evals` | GET/POST | Senaraikan suite penilaian / jalankan penilaian |
+| Titik akhir  | Kaedah   | Penerangan                                 |
+| ------------ | -------- | ------------------------------------------ |
+| `/api/evals` | GET/POST | Senaraikan suite eval / penilaian jalankan |
 
-### Dasar
+### dasar
 
-| Endpoint        | Kaedah          | Penerangan            |
+| Titik akhir     | Kaedah          | Penerangan            |
 | --------------- | --------------- | --------------------- |
 | `/api/policies` | GET/POST/DELETE | Urus dasar penghalaan |
 
 ### Pematuhan
 
-| Endpoint                    | Kaedah | Penerangan                       |
+| Titik akhir                 | Kaedah | Penerangan                       |
 | --------------------------- | ------ | -------------------------------- |
 | `/api/compliance/audit-log` | GET    | Log audit pematuhan (N terakhir) |
 
 ### v1beta (Serasi Gemini)
 
-| Endpoint                   | Kaedah | Penerangan                           |
+| Titik akhir                | Kaedah | Penerangan                           |
 | -------------------------- | ------ | ------------------------------------ |
 | `/v1beta/models`           | GET    | Senaraikan model dalam format Gemini |
-| `/v1beta/models/{...path}` | POST   | Endpoint `generateContent` Gemini    |
+| `/v1beta/models/{...path}` | POST   | Gemini `generateContent` titik akhir |
 
-Endpoint ini mencerminkan format API Gemini untuk klien yang menjangkakan keserasian SDK Gemini natif.
+Titik akhir ini mencerminkan format GeminiAPI untuk pelanggan yang mengharapkan keserasian Gemini SDK asli.
 
-### API Dalaman / Sistem
+### Dalaman / Sistem APIs
 
-| Endpoint                 | Kaedah | Penerangan                                                               |
+| Titik akhir              | Kaedah | Penerangan                                                               |
 | ------------------------ | ------ | ------------------------------------------------------------------------ |
 | `/api/init`              | GET    | Mulakan perkhidmatan penyegerakan latar belakang (pengesahan pengurusan) |
-| `/api/tags`              | GET    | Tag model yang serasi dengan Ollama (untuk klien Ollama)                 |
-| `/api/restart`           | POST   | Cetuskan mulakan semula pelayan secara lancar                            |
-| `/api/shutdown`          | POST   | Cetuskan penutupan pelayan secara lancar                                 |
-| `/api/system/env/repair` | POST   | Baiki pemboleh ubah persekitaran penyedia OAuth                          |
-| `/api/system/version`    | GET    | Versi semasa/terkini, status kemas kini, saluran keluaran                |
-| `/api/system/version`    | POST   | Mulakan kemas kini yang mengambil kira penggunaan kepada versi terkini   |
+| `/api/tags`              | GET    | Senarai teg Ollama tetap warisan; guna `/v1/api/tags`                    |
+| `/api/restart`           | POST   | Cetuskan permulaan semula pelayan yang anggun                            |
+| `/api/shutdown`          | POST   | Cetuskan penutupan pelayan yang anggun                                   |
+| `/api/system/env/repair` | POST   | Membaiki pembolehubah persekitaran pembekal OAuth                        |
+| `/api/system/version`    | GET    | versi Current/latest, status kemas kini, saluran keluaran                |
+| `/api/system/version`    | POST   | Mulakan kemas kini yang menyedari penggunaan kepada versi terkini        |
 
-> **Nota:** Endpoint ini digunakan secara dalaman oleh sistem atau untuk keserasian klien Ollama. Endpoint ini biasanya tidak dipanggil oleh pengguna akhir.
+> **Nota:** Titik akhir ini digunakan secara dalaman oleh sistem atau untuk keserasian klien Ollama. Mereka biasanya tidak dipanggil oleh pengguna akhir.
 
-### Pembaikan Persekitaran OAuth _(v3.6.1+)_
+### OAuth Pembaikan Persekitaran _(v3.6.1 +)_
 
 ```bash
 POST /api/system/env/repair
@@ -1688,7 +1512,7 @@ Content-Type: application/json
 }
 ```
 
-Membaiki pemboleh ubah persekitaran OAuth yang hilang atau rosak untuk pembekal tertentu. Mengembalikan:
+Membaiki pembolehubah persekitaran OAuth yang hilang atau rosak untuk pembekal tertentu. Pulangan:
 
 ```json
 {
@@ -1704,7 +1528,7 @@ Membaiki pemboleh ubah persekitaran OAuth yang hilang atau rosak untuk pembekal 
 GET /api/system/version
 ```
 
-Laluan pengurusan loopback sahaja (pengesahan pentadbir). Mengembalikan versi yang sedang berjalan, versi terbaharu yang diterbitkan dan status kemas kini automatik. `releaseChannel` dan `channels` ialah medan tambahan (rilis 3.8.54); `channel` mengekalkan maknanya — mod penggunaan yang digunakan oleh pengemas kini papan pemuka (`npm`, `source` atau `docker-compose`).
+Laluan pengurusan gelung balik sahaja (pengesahan pentadbir). Mengembalikan versi yang sedang berjalan, versi terbitan terkini dan status autokemas kini. `releaseChannel` dan `channels` ialah medan tambahan (rel 3.8.54); `channel` mengekalkan maksudnya — mod penggunaan yang digunakan oleh pengemas kini papan pemuka (`npm`, `source` atau `docker-compose`).
 
 ```json
 {
@@ -1720,12 +1544,12 @@ Laluan pengurusan loopback sahaja (pengesahan pentadbir). Mengembalikan versi ya
 }
 ```
 
-- `releaseChannel` — saluran npm bagi binaan yang sedang berjalan: `nightly` untuk versi `-nightly.*`, `next` untuk prakeluaran lain (`-rc.*`, `-beta.*`, `-alpha.*`), `lts` untuk versi stabil daripada major yang lebih lama daripada `channels.latest`, dan selain itu `latest`. Peraturan yang sama seperti `scripts/release/dist-tag.mjs`, yang memilih dist-tag npm pada masa penerbitan.
-- `channels` — keluaran terkini yang diterbitkan bagi setiap dist-tag, daripada `npm view omniroute dist-tags` (fallback HTTP pendaftaran), dicache dengan TTL 10 minit yang sama seperti `latest`. `latest` sentiasa tersedia (kembali kepada medan `latest`, kemudian `"unavailable"`); `next`, `nightly` dan `lts` hanya muncul apabila dist-tag tersebut wujud. Permintaan `Cache-Control: no-cache` menyegarkan kedua-dua carian.
+- `releaseChannel` — npm saluran binaan berjalan: `nightly` untuk versi `-nightly.*`, `next` untuk pra-keluaran lain (`-rc.*`, `-beta.*`, `-alpha.*`), `lts` untuk versi stabil jurusan yang lebih lama daripada `channels.latest`, sebaliknya `latest`. Peraturan yang sama seperti `scripts/release/dist-tag.mjs`, yang memilih npm dist-tag pada masa penerbitan.
+- `channels` — menerbitkan kepala setiap teg dist, daripada `npm view omniroute dist-tags` (pendaftaran HTTP sandaran), dicache dengan TTL 10 minit yang sama dengan `latest`. `latest` sentiasa hadir (kembali ke medan `latest`, kemudian `"unavailable"`); `next`, `nightly` dan `lts` muncul hanya apabila dist-tag itu wujud. Permintaan `Cache-Control: no-cache` menyegarkan kedua-dua carian.
 
-Dengan `MANAGED_UPDATE_ROLLBACK_ENABLED` diaktifkan, `GET /api/system/version?operationId=<uuid>` mengembalikan keputusan kekal bagi kemas kini terurus; bukannya maklumat versi (pengesahan pengurusan, `Cache-Control: no-store`; 400 untuk id yang cacat, 404 untuk id yang tidak diketahui). `status` ialah `running`, `updated`, `rolled-back`, `manual-recovery` atau `unsupported`, bersama-sama `phase`, kedua-dua versi, `runningVersion`, dan, untuk `manual-recovery`, `snapshotPath` serta `recovery.steps`. `POST` yang sepadan memberikan respons `202` dengan `operationId` tersebut apabila hos berada dalam skop (pemasangan npm global pada Linux di bawah perkhidmatan yang diurus CLI); jika tidak, ia berkelakuan seperti sebelumnya. Lihat `docs/guides/CLI-INTEGRATIONS.md` untuk aliran dan hadnya.
+Dengan `MANAGED_UPDATE_ROLLBACK_ENABLED` dihidupkan, `GET /api/system/version?operationId=<uuid>` mengembalikan keputusan tahan lama bagi kemas kini terurus (pengesahan pengurusan, `Cache-Control: no-store`; 400 untuk id yang salah bentuk, 404 untuk yang tidak diketahui). `status` ialah `running`, `updated`, `rolled-back`, `manual-recovery` atau `unsupported`, dengan `phase`, dua versi, `runningVersion`, dan, untuk `manual-recovery`, `snapshotPath` dan `recovery.steps`. `POST` yang sepadan menjawab `202` dengan `operationId` itu apabila hos berada dalam skop (pasang npm global pada Linux di bawah perkhidmatan terurus CLI); jika tidak ia berkelakuan seperti dahulu. Lihat `docs/guides/CLI-INTEGRATIONS.md` untuk aliran dan hadnya.
 
-Model saluran (`latest` = v3 sehingga 4.0 GA, `next` = rc, `nightly` = binaan `develop`, `lts` = tampalan v3 selepas 4.0 GA) diterangkan dalam `docs/ops/RELEASE_STRATEGY.md`.
+Model saluran (`latest` = v3 sehingga 4.0 GA, `next` = rc, `nightly` = `develop` binaan, tampung `lts` = v3 selepas 4.0 GA) diterangkan dalam `docs/ops/RELEASE_STRATEGY.md`.
 
 ---
 
@@ -1796,34 +1620,41 @@ hanya dalam pengepala `x-goog-api-key`, tidak pernah dalam URL WebSocket.
 
 ---
 
-## Keserasian Ollama
+## Ollama Keserasian
 
-Untuk klien yang menggunakan format API Ollama:
+Untuk pelanggan yang menggunakan format API Ollama:
 
 ```bash
-# Titik akhir sembang (format Ollama)
+# Chat endpoint (Ollama format)
 POST /v1/api/chat
 
-# Penyenaraian model (format Ollama)
+# Model listing for Ollama clients using an API key, including OmniRoute Cloud
+GET /v1/api/tags
+
+# Legacy model listing (Ollama format): deprecated, use /v1/api/tags
 GET /api/tags
 ```
 
-Permintaan diterjemahkan secara automatik antara format Ollama dan format dalaman.
+`GET /api/tags` pada akarnya adalah warisan. Ia mengembalikan senarai sampel tetap (`open-sse/config/ollamaModels.ts`), bukan katalog model, dan ia terletak dalam peringkat laluan pengurusan, jadi kunci API inferens tidak membenarkannya. pelanggan Ollama harus menggunakan `/v1/api/tags`.
 
-## Alias VS Code Bertoken / Tanpa Pengepala
+Tetapkan Ollama base URL kepada `https://your-host.example/v1` dan hantar `Authorization: Bearer YOUR_API_KEY` ke senarai model daripada katalog yang sama seperti `/v1/models`.
 
-Gunakan alias ini apabila integrasi tidak dapat menyuntik pengepala `Authorization` dan memerlukan kunci API dibenamkan dalam URL asas.
+Permintaan diterjemahkan secara automatik antara Ollama dan format dalaman.
+
+## Kod VS bertoken / Alias Tanpa Pengepala
+
+Gunakan alias ini apabila penyepaduan tidak boleh menyuntik pengepala `Authorization` dan memerlukan kunci API dibenamkan dalam URL asas.
 
 ```bash
-# Alias katalog gaya OpenAI
+# OpenAI-style catalog alias
 GET /api/v1/vscode/{token}/
 GET /api/v1/vscode/{token}/models
 
-# Alias sembang gaya OpenAI
+# OpenAI-style chat aliases
 POST /api/v1/vscode/{token}/chat/completions
 POST /api/v1/vscode/{token}/responses
 
-# Alias gaya Ollama
+# Ollama-style aliases
 POST /api/v1/vscode/{token}/api/chat
 GET /api/v1/vscode/{token}/api/tags
 ```
@@ -1839,9 +1670,9 @@ curl -X POST https://your-host.example/api/v1/vscode/YOUR_API_KEY/chat/completio
 
 Nota:
 
-- Alias bertoken menggunakan semula pengendali yang sama seperti `/v1/*` dan `/api/tags`; bentuk respons kekal sama.
-- Utamakan `Authorization: Bearer ...` apabila klien menyokong pengepala tersuai.
-- Token berasaskan URL mungkin muncul dalam log proksi terbalik, sejarah pelayar dan telemetri di luar OmniRoute. Anggap token ini sebagai pilihan keserasian, bukan mod pengesahan lalai.
+- Alias dan `/v1/api/tags` tag Ollama token menggunakan katalog model yang sama.
+- Lebih suka `Authorization: Bearer ...` apabila pelanggan menyokong pengepala tersuai.
+- Token berasaskan URL mungkin muncul dalam log proksi terbalik, sejarah penyemak imbas dan telemetri di luar OmniRoute. Anggap mereka sebagai pilihan keserasian, bukan mod pengesahan lalai.
 
 ---
 
@@ -1865,13 +1696,13 @@ GET /api/telemetry/summary
 
 ---
 
-## Belanjawan
+## Bajet
 
 ```bash
-# Dapatkan status belanjawan untuk semua kunci API
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# Tetapkan atau kemas kini belanjawan
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1885,7 +1716,9 @@ Content-Type: application/json
 }
 ```
 
-> **Nota skema** (`setBudgetSchema`): `apiKeyId` diperlukan; sekurang-kurangnya satu daripada `dailyLimitUsd`, `weeklyLimitUsd` atau `monthlyLimitUsd` mestilah lebih besar daripada sifar. Medan pilihan: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Bentuk legasi `{keyId, limit, period}` mengembalikan `400 Bad Request`.
+> **Nota skema** (`setBudgetSchema`): `apiKeyId` diperlukan; sekurang-kurangnya satu `dailyLimitUsd`, `weeklyLimitUsd`, atau `monthlyLimitUsd` mestilah lebih besar daripada sifar. Medan pilihan: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Bentuk `{keyId, limit, period}` warisan mengembalikan `400 Bad Request`.
+
+> Setiap had di atas sifar dikuatkuasakan dalam tempohnya sendiri (hari, minggu bermula Isnin, bulan kalendar; UTC, dianjak oleh `resetTime`). `resetInterval` memilih tempoh yang digunakan untuk ringkasan dan laporan amaran. Satu peraturan lama masih terpakai di atas: apabila `resetInterval` ialah `weekly` atau `monthly` dan had tempoh itu ialah sifar, `dailyLimitUsd` juga disemak terhadap perbelanjaan keseluruhan tempoh itu. `Retry-After` permintaan yang ditolak ialah penetapan semula had yang menolaknya; apabila beberapa melakukannya, yang terbaru.
 
 ## Had Token
 
@@ -2491,18 +2324,18 @@ Perbandingan Shadow / A-B bagi penyedia **bukan permukaan REST kendiri** — ia 
 
 ---
 
-## Perlindungan
+## Pengawal
 
-Periksa perlindungan masa jalan (pengesanan PII, pengesanan suntikan prompt, penyambungan visi). Perlindungan dijalankan pada setiap permintaan; pilihan keluar setiap panggilan dilakukan melalui pengepala permintaan `x-omniroute-disabled-guardrails` — tiada permukaan dayakan/nyahdayakan yang disimpan secara kekal.
+Periksa pagar masa jalan ( pengesanan PII, pengesanan suntikan segera, penghubung penglihatan). Pengawal berjalan pada setiap permintaan; tarik diri setiap panggilan adalah melalui pengepala permintaan `x-omniroute-disabled-guardrails` (ia tidak mematikan `prompt-injection` dalam mod `block` ) — tiada permukaan enable/disable yang berterusan.
 
-| Kaedah | Laluan                 | Penerangan                                                                                                        |
-| ------ | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/guardrails`      | Senaraikan perlindungan yang didaftarkan dan statusnya (nama / didayakan / keutamaan)                             |
-| POST   | `/api/guardrails/test` | Jalankan simulasi saluran paip sebelum panggilan menggunakan input sampel — badan: `{input, disabledGuardrails?}` |
+| Kaedah | Laluan                 | Penerangan                                                                                     |
+| ------ | ---------------------- | ---------------------------------------------------------------------------------------------- |
+| GET    | `/api/guardrails`      | Senaraikan pagar berdaftar dan statusnya (nama / didayakan / keutamaan)                        |
+| POST   | `/api/guardrails/test` | Keringkan saluran paip pra-panggilan pada badan — input sampel: `{input, disabledGuardrails?}` |
 
 **Pengesahan:** Memerlukan sesi pengurusan.
 
-Lihat [Keselamatan > Perlindungan](../security/GUARDRAILS.md) untuk butiran penuh.
+Lihat [Security > Guardrails](../security/GUARDRAILS.md) untuk butiran penuh.
 
 ---
 

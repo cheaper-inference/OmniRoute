@@ -1,11 +1,19 @@
+import { isAstraRequest, validateAstraRequest } from "./codex/astraPolicy.ts";
 import { scopeCodexServiceTierDefault } from "../config/codexServiceTierModels.ts";
 import { getCodexRequestDefaults } from "@/lib/providers/requestDefaults";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import { copyCodexRequestForMutation } from "./codex/requestCopy.ts";
+import {
+  parsePersistentModeIntent,
+  validateSharedPersistentInvariants,
+  CODEX_APP_SERVER_MIN_PERSISTENT_VERSION,
+} from "./codex/persistentMode.ts";
+import { neutraliseHarmonyTokensInBody } from "../utils/harmonyTokens.ts";
 import { isResponsesTerminalLine, RESPONSES_TERMINAL_EVENT_TYPES } from "./opencodeMuseSpark.ts";
 import { newestChromeProfile } from "../utils/browserProfiles.ts";
 import { getApiKeyCodexServiceTier } from "../../src/lib/providers/codexApiKeyServiceMode";
 import { buildErrorBody } from "../utils/error.ts";
+import { containsMediaKind } from "../utils/mediaParts.ts";
 import {
   getCodexModelScope,
   getCodexRateLimitKey,
@@ -25,6 +33,7 @@ import { readCodexPeekChunk, buildCodexTimeoutSafePassthroughBody } from "./code
 import { stripCodexPassthroughRejectedParams } from "./codex/stripPassthroughRejectedParams.ts";
 import { isSynthesizedSessionPromptCacheKey } from "../handlers/chatCore/sessionPromptCacheKey.ts";
 import {
+  applyCodexCacheSessionHeader,
   CODEX_TRANSIENT_CACHE_SESSION_KEY,
   readCodexCacheSessionHeader,
   resolveCodexPromptCacheKey,
@@ -47,6 +56,7 @@ import {
 import { getAccessToken } from "../services/tokenRefresh.ts";
 import {
   applyCodexAccountHeaders,
+  applyCodexResidencyHeader,
   CODEX_PAT_REPLACEMENT_MESSAGE,
   isCodexPatCredentials,
 } from "../services/codexAccountHeaders.ts";
@@ -77,6 +87,7 @@ export {
   getCodexDualWindowCooldownMs,
 } from "./codex/quota.ts";
 import { isCodexFreePlan, normalizeCodexTools } from "./codex/tools.ts";
+import { replaceUnsupportedImages } from "../utils/imageMimeFilter.ts";
 import {
   ensureCodexCompactionReplayTools,
   isCodexCompactionWebReplay,
@@ -88,12 +99,21 @@ import {
 } from "./codex/reasoningPolicy.ts";
 import { repairMissingCodexToolCallOutputs } from "./codex/toolCallRepair.ts";
 import { recoverCodexReasoningReplayRejection } from "./codex/reasoningReplayRejection.ts";
-import { resolveAppServerConfig } from "./codex/appServerConfig.ts";
+import { isCodexAppServerRequired } from "./codex/appServerTransport.ts";
+export { isCodexAppServerRequired } from "./codex/appServerTransport.ts";
 import { getResponsesSubpath } from "./codex/responsesSubpath.ts";
 import { inlineCodexRemoteImages } from "./codex/remoteImages.ts";
+import {
+  codexPlaintextCollaborationEnabled,
+  resolveCodexPlaintextCollaborationAlias,
+  rewriteCodexCollaborationPayload,
+  rewriteCodexCollaborationRequest,
+  rewriteCodexCollaborationResponse,
+} from "./codex/collaborationPlaintext.ts";
 import { CodexAppServerExecutor } from "./codex-app-server.ts";
 // Re-exported for external importers (tests + provider services).
 export { isCodexFreePlan, normalizeCodexTools } from "./codex/tools.ts";
+export { codexPlaintextCollaborationEnabled };
 
 // ─── wreq-js lazy loader ───────────────────────────────────────────────────
 // wreq-js is a Rust-native module that requires platform-specific .node binaries.
@@ -404,34 +424,6 @@ function isCodexWsGloballyEnabled(): boolean {
   } catch {
     return true;
   }
-}
-
-/**
- * Global Codex app-server kill-switch (feature flag OMNIROUTE_CODEX_APP_SERVER_ENABLED,
- * default ON). Fail-open, mirroring isCodexWsGloballyEnabled.
- */
-function isCodexAppServerGloballyEnabled(): boolean {
-  try {
-    return isFeatureFlagEnabled("OMNIROUTE_CODEX_APP_SERVER_ENABLED");
-  } catch {
-    return true;
-  }
-}
-
-/**
- * True when the connection opted into the app-server transport
- * (providerSpecificData.codexTransport === "app-server") AND the app-server is
- * configured (URL + token resolvable) AND the global flag is on. Selected BEFORE
- * the websocket check so it wins when configured.
- */
-export function isCodexAppServerRequired(credentials: unknown): boolean {
-  if (!isCodexAppServerGloballyEnabled()) return false;
-  const providerSpecificData =
-    credentials && typeof credentials === "object"
-      ? (credentials as { providerSpecificData?: Record<string, unknown> }).providerSpecificData
-      : null;
-  if (providerSpecificData?.codexTransport !== "app-server") return false;
-  return !!resolveAppServerConfig(providerSpecificData);
 }
 
 export function isCodexResponsesWebSocketRequired(_model: string, credentials: unknown): boolean {
@@ -776,7 +768,10 @@ export async function peekCodexSseTransientError(
   return { matched: null, message: null, replacementBody };
 }
 
-export function encodeResponseSseEvent(raw: string): { sse: string; terminal: boolean } {
+export function encodeResponseSseEvent(
+  raw: string,
+  collaborationAlias?: string | null
+): { sse: string; terminal: boolean } {
   let eventType = "message";
   let payload = raw;
   let terminal = false;
@@ -789,6 +784,11 @@ export function encodeResponseSseEvent(raw: string): { sse: string; terminal: bo
         const failed = toCodexResponseFailedEvent(parsed as Record<string, unknown>);
         payload = JSON.stringify(failed);
         eventType = "response.failed";
+      } else if (collaborationAlias) {
+        const rewritten = rewriteCodexCollaborationPayload(parsed, collaborationAlias);
+        if (rewritten.changed) {
+          payload = JSON.stringify(rewritten.payload);
+        }
       }
       terminal = RESPONSES_TERMINAL_EVENT_TYPES.has(eventType);
     }
@@ -852,6 +852,34 @@ function normalizeCodexWsHeaders(headers: Record<string, string>): Record<string
   return result;
 }
 
+/** Same audio detection as the combo media admission (requestMediaRequirements). */
+function requestCarriesAudio(body: unknown): boolean {
+  if (!body || typeof body !== "object") return false;
+  const { messages, input, contents, attachments } = body as Record<string, unknown>;
+  return containsMediaKind([{ content: [messages, input, contents, attachments] }], "audio");
+}
+
+/**
+ * Requests the app-server adapter cannot honor. It forwards neither service tiers nor
+ * inline audio (only text and input_image parts), so refuse instead of silently
+ * ignoring an API-key override (especially a cost-controlling Standard mode) or
+ * dropping the audio from the turn (#23657 review).
+ */
+function codexAppServerRefusal(input: { credentials?: unknown; body?: unknown }) {
+  const message = getApiKeyCodexServiceTier(input.credentials)
+    ? "Forced API-key Codex service mode requires the HTTP or Responses WebSocket transport; the app-server transport cannot enforce it"
+    : requestCarriesAudio(input.body)
+      ? "Inline audio input requires the HTTP or Responses WebSocket transport; the app-server transport cannot forward it"
+      : null;
+  if (!message) return null;
+  return {
+    response: Response.json(buildErrorBody(400, message), { status: 400 }),
+    url: "",
+    headers: {},
+    transformedBody: input.body,
+  };
+}
+
 /**
  * Codex Executor - handles OpenAI Codex API (Responses API format)
  * Automatically injects default instructions if missing.
@@ -887,8 +915,9 @@ export class CodexExecutor extends BaseExecutor {
         }
       : fingerprintedCredentials;
     const nextInput = { ...requestInput, credentials };
+    const persistentIntent = parsePersistentModeIntent(nextInput.body);
     const forcedEffort = getForcedReasoningEffort(credentials);
-    if (forcedEffort) {
+    if (forcedEffort && !persistentIntent.active) {
       const nextBody =
         nextInput.body && typeof nextInput.body === "object"
           ? (nextInput.body as Record<string, unknown>)
@@ -904,23 +933,51 @@ export class CodexExecutor extends BaseExecutor {
       };
     }
 
-    if (isCodexAppServerRequired(nextInput.credentials)) {
-      // The app-server adapter does not forward service tiers. Never silently
-      // ignore an API-key override (especially a cost-controlling Standard mode).
-      if (getApiKeyCodexServiceTier(nextInput.credentials)) {
+    const appServerRequired = isCodexAppServerRequired(nextInput.credentials);
+    if (persistentIntent.active && !appServerRequired) {
+      const invariantFailure = validateSharedPersistentInvariants(persistentIntent);
+      const failure = invariantFailure ?? {
+        ok: false as const,
+        status: 400,
+        code: "persistent_unsupported_transport" as const,
+        message: `Codex OAuth HTTP/WebSocket does not support Persistent mode; use an eligible OpenAI Responses connection or codex-app-server >= ${CODEX_APP_SERVER_MIN_PERSISTENT_VERSION}.`,
+      };
+      return {
+        response: Response.json(
+          buildErrorBody(failure.status, failure.message, undefined, { code: failure.code }),
+          { status: failure.status }
+        ),
+        url: "",
+        headers: {},
+        transformedBody: nextInput.body,
+      };
+    }
+
+    if (isAstraRequest(nextInput.model)) {
+      const selected = nextInput.credentials.astraCatalog;
+      if (selected?.status === "available" && selected.revalidate)
+        selected.status = await selected.revalidate(nextInput.credentials.connectionId);
+      const reason = validateAstraRequest(
+        nextInput,
+        appServerRequired,
+        getApiKeyCodexServiceTier(nextInput.credentials),
+        getCodexRequestDefaults(nextInput.credentials.providerSpecificData).reasoningEffort,
+        scopeCodexServiceTierDefault(
+          getCodexRequestDefaults(nextInput.credentials.providerSpecificData).serviceTier,
+          nextInput.model
+        )
+      );
+      if (reason)
         return {
-          response: Response.json(
-            buildErrorBody(
-              400,
-              "Forced API-key Codex service mode requires the HTTP or Responses WebSocket transport; the app-server transport cannot enforce it"
-            ),
-            { status: 400 }
-          ),
+          response: Response.json(buildErrorBody(400, reason), { status: 400 }),
           url: "",
           headers: {},
-          transformedBody: nextInput.body,
+          transformedBody: null,
         };
-      }
+    }
+    if (appServerRequired) {
+      const refusal = codexAppServerRefusal(nextInput);
+      if (refusal) return refusal;
       if (!this.appServer) {
         this.appServer = new CodexAppServerExecutor({
           websocketFn: getCodexAppServerWebsocketTransport(),
@@ -943,6 +1000,11 @@ export class CodexExecutor extends BaseExecutor {
         transformedBody: null,
       };
     }
+
+    const collaborationAlias = resolveCodexPlaintextCollaborationAlias(
+      nextInput.body,
+      nextInput.credentials?.providerSpecificData
+    );
 
     if (!isCodexResponsesWebSocketRequired(nextInput.model, nextInput.credentials)) {
       const replay = await recoverCodexReasoningReplayRejection(
@@ -983,7 +1045,8 @@ export class CodexExecutor extends BaseExecutor {
           );
           (httpResult as { response: Response }).response = errorResponse(
             HTTP_STATUS.SERVICE_UNAVAILABLE,
-            peek.message
+            peek.message,
+            peek.matched === "server_is_overloaded" ? { code: peek.matched } : undefined
           );
         } else if (peek.timedOut) {
           // #8020: the peek's first-chunk read never returned (upstream body went
@@ -1013,6 +1076,16 @@ export class CodexExecutor extends BaseExecutor {
         (httpResult as { response: Response }).response =
           terminateCodexHttpStreamOnTerminal(finalResp);
       }
+      if (collaborationAlias) {
+        const respToRewrite = (httpResult as { response?: Response }).response;
+        if (respToRewrite?.ok) {
+          (httpResult as { response: Response }).response = rewriteCodexCollaborationResponse(
+            respToRewrite,
+            collaborationAlias,
+            input.stream === true
+          );
+        }
+      }
       return httpResult;
     }
 
@@ -1036,7 +1109,9 @@ export class CodexExecutor extends BaseExecutor {
       true,
       nextInput.credentials
     )) as Record<string, unknown>;
-    transformedBody.model = getCodexUpstreamModel(transformedBody.model || nextInput.model);
+    applyCodexCacheSessionHeader(headers, transformedBody, nextInput.credentials);
+    // transformRequest has resolved the catalog ID. Preserve literal suffixed IDs.
+    transformedBody.model ||= getCodexUpstreamModel(nextInput.model);
     delete transformedBody.stream;
     delete transformedBody.stream_options;
 
@@ -1166,7 +1241,7 @@ export class CodexExecutor extends BaseExecutor {
               typeof event.data === "string"
                 ? event.data
                 : Buffer.from(event.data as Buffer).toString("utf8");
-            const sseEvent = encodeResponseSseEvent(raw);
+            const sseEvent = encodeResponseSseEvent(raw, collaborationAlias);
             if (closed) return;
             // Filtered events (codex.* / empty payload) return an empty `sse` —
             // skip them so no empty frame reaches the client.
@@ -1267,7 +1342,7 @@ export class CodexExecutor extends BaseExecutor {
    */
   buildHeaders(
     credentials: ProviderCredentials,
-    stream = true,
+    _stream = true,
     clientHeaders?: Record<string, string> | null,
     model?: string,
     health?: Record<string, KeyHealth>,
@@ -1299,6 +1374,7 @@ export class CodexExecutor extends BaseExecutor {
       headers["chatgpt-account-id"] = workspaceId;
     }
     applyCodexAccountHeaders(headers, credentials?.providerSpecificData);
+    applyCodexResidencyHeader(headers, credentials?.accessToken);
     const clientIdentity = credentials?.providerSpecificData?.codexClientIdentity as
       CodexClientIdentity | null | undefined;
     const originalIdentityHeaders = credentials?.providerSpecificData
@@ -1313,9 +1389,14 @@ export class CodexExecutor extends BaseExecutor {
     // conversation_id). Never the account-wide workspaceId: that presented every
     // conversation on an account to the backend as one session. Converged identity below
     // still owns this header when fingerprint convergence is enabled.
+    // Without a client session, applyCodexCacheSessionHeader() fills it after the transform.
     const requestSessionId = this.getClientRequestSessionId(credentials, clientHeaders, body);
     if (requestSessionId) {
       headers["session_id"] = requestSessionId;
+      // The ChatGPT backend routes its prompt cache on the dashed `session-id` (codex-rs
+      // codex-api headers.rs); without convergence only the underscore spelling went out.
+      // Same value, never the workspace id. Native and converged identity below still win.
+      headers["session-id"] = requestSessionId;
     }
     applyCodexOriginalIdentityHeaders(headers, originalIdentityHeaders);
     applyCodexClientIdentityHeaders(headers, clientIdentity);
@@ -1541,8 +1622,9 @@ export class CodexExecutor extends BaseExecutor {
 
     // Store: regular Codex Responses rejects store=true with
     // "Store must be set to false", while /responses/compact rejects the
-    // store field entirely. Default regular requests to false unless the
-    // provider explicitly opts in (e.g. API-key accounts that support persistence).
+    // store field entirely. Native Codex OAuth accounts always get
+    // store=false; the opt-in is only meaningful for API-key Codex accounts
+    // that support persistence.
     // Ref: sub2api openai_codex_transform.go line 75-80
     const explicitStoreSetting =
       credentials?.providerSpecificData &&
@@ -1550,12 +1632,16 @@ export class CodexExecutor extends BaseExecutor {
       !Array.isArray(credentials.providerSpecificData)
         ? credentials.providerSpecificData.openaiStoreEnabled
         : undefined;
+    const oauthCodexCredentials = Boolean(credentials?.accessToken);
+    const canUseStoreOptIn = Boolean(credentials?.apiKey) && !oauthCodexCredentials;
     if (isCompactRequest) {
       delete body.store;
-    } else if (explicitStoreSetting === true) {
+    } else if (explicitStoreSetting === true && canUseStoreOptIn) {
       body.store = true;
     } else {
-      // backend rejects store=true ("Store must be set to false"), so default to false.
+      // The native Codex backend rejects store=true ("Store must be set to
+      // false"); an OAuth connection can carry a persisted opt-in from an
+      // imported or previously-edited profile, so ignore it here.
       body.store = false;
     }
 
@@ -1571,6 +1657,10 @@ export class CodexExecutor extends BaseExecutor {
       preserveWebSearchPreviewVersion: isCodexCompactionWebReplay(body),
       defaultFunctionStrict: nativeCodexPassthrough ? undefined : false,
     });
+
+    // #24229: opt-in plaintext collaboration rewrite so Codex multi_agent_v2
+    // sub-agents routed to non-Codex providers receive unencrypted tasks.
+    rewriteCodexCollaborationRequest(body, credentials?.providerSpecificData);
 
     // Issue #806: Even for native passthrough, some clients (purist completions) might indiscriminately inject
     // a `messages` or `prompt` array which the strict Codex Responses schema rejects.
@@ -1637,6 +1727,10 @@ export class CodexExecutor extends BaseExecutor {
       preserveEncryptedReasoning:
         credentials?.providerSpecificData?.preserveEncryptedReasoning === true,
     });
+
+    const imageFiltered = replaceUnsupportedImages(body, "codex");
+    if (imageFiltered !== body) body.input = imageFiltered.input;
+    neutraliseHarmonyTokensInBody(body);
 
     if (nativeCodexPassthrough) {
       return body;

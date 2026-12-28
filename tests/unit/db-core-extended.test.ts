@@ -73,6 +73,28 @@ test("resetDbInstance allows getting a fresh instance", async () => {
   assert.ok(typeof db2.prepare === "function");
 });
 
+test("resetDbInstance drops cached budget plans (a restore swaps the rules)", async () => {
+  await resetStorage();
+  const planCache = await import("../../src/lib/budget/planCache.ts");
+  const now = Date.now();
+  planCache.setCachedHasRules(true, now);
+  planCache.setCachedPlan(
+    "k-restored",
+    {
+      allowances: [],
+      pools: [],
+      trackedPeriods: [],
+      exempt: false,
+      hasRules: true,
+      expiresAtMs: null,
+    },
+    now
+  );
+  core.resetDbInstance();
+  assert.equal(planCache.getCachedPlan("k-restored", now), undefined);
+  assert.equal(planCache.getCachedHasRules(now), undefined);
+});
+
 test("closeDbInstance closes the database", async () => {
   await resetStorage();
   core.getDbInstance();

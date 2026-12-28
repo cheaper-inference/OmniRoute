@@ -33,8 +33,9 @@ test("only providers whose whole chat catalog is image models change classificat
   const changed = new Set<string>();
   for (const [providerId, provider] of Object.entries(IMAGE_PROVIDERS)) {
     const chatIds = new Set(getModelsByProviderId(providerId).map((m: { id: string }) => m.id));
-    for (const model of (provider as { models: Array<{ id: string }> }).models) {
-      const before = !chatIds.has(model.id);
+    for (const model of (provider as { models: Array<{ id: string; chatCapable?: boolean }> })
+      .models) {
+      const before = !chatIds.has(model.id) && !model.chatCapable;
       if (isImageOnlyModel(`${providerId}/${model.id}`) !== before) changed.add(providerId);
     }
   }

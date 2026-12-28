@@ -27,7 +27,7 @@ import {
 import { stripObfuscationZeroWidth } from "../utils/zeroWidth.ts";
 import { normalizeArrayContentChunk } from "../utils/arrayContentDelta.ts";
 import { assignAliasCacheWrite } from "../utils/pickCacheCreationTokens.ts";
-import { findBalancedJsonEnd } from "./responseSanitizer/balancedJson.ts";
+import { stripInternalToolEnvelopeText } from "./responseSanitizer/toolEnvelope.ts";
 import { copyUrlCitationAnnotations } from "./responseSanitizer/urlCitations.ts";
 import { normalizeResponsesContextUsage } from "../utils/normalizeResponsesContextUsage.ts";
 export {
@@ -78,6 +78,7 @@ function deleteOpenAICompatibleReasoningFields(record: JsonRecord): void {
   delete record.reasoning;
   delete record.reasoning_text;
   delete record.reasoning_details;
+  delete record.reasoning_opaque;
 }
 
 function stripZeroWidthText(value: string): string {
@@ -121,38 +122,6 @@ function stripZeroWidthValue(value: unknown): unknown {
     );
   }
   return value;
-}
-
-function stripInternalToolEnvelopeText(content: string): string {
-  let sanitized = stripZeroWidthText(content);
-  const markerRegex =
-    /to=(?:functions\.[A-Za-z0-9_.-]+|multi_tool_use\.[A-Za-z0-9_.-]+|[A-Za-z_][A-Za-z0-9_]*)/g;
-
-  while (true) {
-    const match = markerRegex.exec(sanitized);
-    if (!match || match.index < 0) break;
-
-    const searchWindowEnd = Math.min(sanitized.length, match.index + 1200);
-    const jsonStart = sanitized.indexOf("{", match.index);
-    if (jsonStart < 0 || jsonStart >= searchWindowEnd) {
-      sanitized = `${sanitized.slice(0, match.index)}${sanitized.slice(match.index + match[0].length)}`;
-      markerRegex.lastIndex = 0;
-      continue;
-    }
-
-    const jsonEnd = findBalancedJsonEnd(sanitized, jsonStart);
-    if (jsonEnd < 0) {
-      sanitized = sanitized.slice(0, match.index);
-      break;
-    }
-
-    const prefix = sanitized.slice(0, match.index).replace(/[ \t]+$/g, "");
-    const suffix = sanitized.slice(jsonEnd + 1).replace(/^[ \t]+/g, "");
-    sanitized = `${prefix}${suffix}`;
-    markerRegex.lastIndex = 0;
-  }
-
-  return sanitized.replace(/\n{3,}/g, "\n\n").trim();
 }
 
 function parseTextualToolCallContent(content: unknown): { name: string; args: unknown } | null {
@@ -1100,8 +1069,11 @@ function convertOpenAIResponseToResponses(openaiResponse: JsonRecord): JsonRecor
  * Sanitize a streaming SSE chunk for passthrough mode.
  * Lighter than full sanitization — only strips problematic extra fields.
  * Fast-path: returns original when no mutations are needed.
+ * A chat chunk always leaves with `created` (like the non-streaming path) and with `model`
+ * when the upstream sent one or `fallbackModel` is known: strict clients parse each chunk into
+ * a typed struct and abort the stream on a missing key.
  */
-export function sanitizeStreamingChunk(parsed: unknown): unknown {
+export function sanitizeStreamingChunk(parsed: unknown, fallbackModel?: string | null): unknown {
   const parsedRecord = toRecord(parsed);
   if (!parsedRecord) return parsed;
 
@@ -1159,8 +1131,9 @@ export function sanitizeStreamingChunk(parsed: unknown): unknown {
     );
   }
   sanitized.object = toString(parsedRecord.object) || "chat.completion.chunk";
-  if (parsedRecord.created !== undefined) sanitized.created = parsedRecord.created;
-  if (parsedRecord.model !== undefined) sanitized.model = parsedRecord.model;
+  sanitized.created = parsedRecord.created ?? Math.floor(Date.now() / 1000);
+  const chunkModel = parsedRecord.model ?? fallbackModel;
+  if (chunkModel !== undefined && chunkModel !== null) sanitized.model = chunkModel;
 
   // Sanitize choices with delta
   if (Array.isArray(parsedRecord.choices)) {

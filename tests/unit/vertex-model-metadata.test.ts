@@ -3,6 +3,7 @@ import test from "node:test";
 
 import { normalizeDiscoveredModels } from "../../src/lib/providerModels/modelDiscovery.ts";
 import {
+  type VertexMetadataModel,
   clearVertexModelMetadataCache,
   enrichVertexModelsWithMetadata,
   parseVertexModelDocsHtml,
@@ -16,6 +17,9 @@ function modelDocsHtml(rows: string): string {
 test.beforeEach(() => clearVertexModelMetadataCache());
 
 test("Vertex docs resolver maps native and MaaS model IDs only to the official docs host", () => {
+  assert.deepEqual(resolveVertexModelDocsUrls(" mistralai/Mistral-Small-3.1 "), [
+    "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/mistral/mistral-small-3-1?hl=en",
+  ]);
   assert.deepEqual(resolveVertexModelDocsUrls("gemini-3.7-flash"), [
     "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-7-flash?hl=en",
   ]);
@@ -180,4 +184,89 @@ test("#1007: a spec-legal `</script foo>` end tag does not leak script text into
     null,
     "a number that exists only inside a script body must not become the model's context window"
   );
+});
+
+test("Vertex docs decode numeric entities and retain the first valid limit per field", () => {
+  const html = modelDocsHtml(`
+    <tr><th>Model&nbsp;ID</th><td>gemini&#45;3&#x2e;7-flash</td></tr>
+    <tr><th>Context window</th><td>0</td></tr>
+    <tr><th>Context length</th><td>8&#44;192</td></tr>
+    <tr><th>Context window</th><td>16,384</td></tr>
+    <tr><th>Maximum input tokens</th><td>9,007,199,254,740,992</td></tr>
+    <tr><th>Maximum output tokens</th><td>2&#x2c;048</td></tr>
+  `);
+  assert.deepEqual(parseVertexModelDocsHtml(html, "gemini-3.7-flash"), {
+    contextWindow: 8192,
+    outputTokenLimit: 2048,
+  });
+});
+
+test("matching Vertex docs without a usable limit yield no metadata", () => {
+  const html = modelDocsHtml(`
+    <tr><th>Model ID</th><td>gemini-3.7-flash</td></tr>
+    <tr><th>Context length</th><td>&#x110000;</td></tr>
+    <tr><th>Maximum input tokens</th><td>0</td></tr>
+    <tr><th>Maximum output tokens</th><td>&unknown;</td></tr>
+  `);
+  assert.equal(parseVertexModelDocsHtml(html, "gemini-3.7-flash"), null);
+});
+
+test("Vertex fetch failures reuse cached limits for seven days without refreshing their age", async () => {
+  const id = "gemini-3.7-flash";
+  const models: VertexMetadataModel[] = [{ id }];
+  let attempts = 0;
+  const fetchImpl = async () => {
+    attempts++;
+    if (attempts > 1) throw new Error("offline");
+    return new Response(
+      modelDocsHtml(`
+      <tr><th>Model ID</th><td>${id}</td></tr>
+      <tr><th>Maximum input tokens</th><td>4096</td></tr>
+    `)
+    );
+  };
+  const loadAt = (time: string) =>
+    enrichVertexModelsWithMetadata({ models, fetchImpl, now: new Date(time) });
+  const first = await loadAt("2026-01-01T00:00:00Z");
+  assert.deepEqual(
+    first.map((model) => model.inputTokenLimit),
+    [4096]
+  );
+  assert.deepEqual(await loadAt("2026-01-02T00:00:00Z"), first);
+  assert.equal(attempts, 1);
+  assert.deepEqual(await loadAt("2026-01-08T00:00:00Z"), first);
+  assert.equal(attempts, 2);
+  assert.deepEqual(await loadAt("2026-01-08T00:00:00.001Z"), models);
+  assert.equal(attempts, 3);
+});
+
+test("Vertex fallback restores only verified fields and preserves live model limits", async () => {
+  const id = "gemini-3.7-flash";
+  const metadataProvenance: VertexMetadataModel["metadataProvenance"] = {
+    vertexDocs: {
+      source: "google-cloud-docs",
+      sourceUrl: resolveVertexModelDocsUrls(id)[0],
+      fetchedAt: "2026-01-01T00:00:00Z",
+      confidence: "verified",
+      parserVersion: "vertex-docs-v1",
+      fields: ["inputTokenLimit"],
+    },
+  };
+  const result = await enrichVertexModelsWithMetadata({
+    models: [{ id, outputTokenLimit: 512 }],
+    staleModels: [
+      {
+        id,
+        contextWindow: 8192,
+        inputTokenLimit: 4096,
+        outputTokenLimit: 1024,
+        metadataProvenance,
+      },
+    ],
+    now: new Date("2026-01-02T00:00:00Z"),
+    fetchImpl: async () => new Response(null, { status: 503 }),
+  });
+  assert.deepEqual(result, [
+    { id, inputTokenLimit: 4096, outputTokenLimit: 512, metadataProvenance },
+  ]);
 });

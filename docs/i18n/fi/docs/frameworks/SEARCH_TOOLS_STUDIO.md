@@ -100,6 +100,20 @@ Kulkee samaa query/URL poikki asti** 4 palveluntarjoajaa rinnakkain** (D22):
 
 ## Palveluntarjoajan katalogi
 
+### DeepSeek Search and Fetch
+
+The**DeepSeek Haku** kortti kuuluu alle** Hakupalveluntarjoajat** `/dashboard/providers` ssä sekä haku- että hakuominaisuuksilla. Se käyttää itsenäisiä DeepSeek -työkaluja APIsDeepSeek -chat-mallista riippumatta. Lisää DeepSeek API -avain kohtaan `deepseek-search` tai anna haku- ja hakureittien käyttää uudelleen aktiivista `deepseek` -chat-yhteyttä. API-avaimen yhteysrajoitukset koskevat edelleen tätä varavaihtoehtoa.
+
+`POST /v1/search` käyttää DeepSeek -hakua vain, kun pyyntö nimeää sen. Pyyntö ilman `provider` valitsee jatkuvasti muiden hakupalvelujen joukosta, vaikka DeepSeek yhteys olisi aktiivinen.
+
+Käytä `provider: "deepseek-search"` `POST /v1/search` tai `POST /v1/web/fetch` kanssa (saatavilla myös olemassa olevien MCP verkkotyökalujen kautta). Haku hyväksyy lisäksi pyynnön aliaksen `deepseek`. Haku tukee verkkotuloksia, 1–50 tulosta ja 1–128 Unicode-merkin kyselyitä, mukaan lukien suodattimet. `domain_filter`, `language` ja day/week/month/year `time_range` kartoittaa kyselyoperaattoreita. Olemassa olevat kyselyoperaattorit säilytetään. `provider_options` tukee `need_content`, `ori_question` ja IP-pohjaisia `localization`; `content_options.full_page` mahdollistaa myös `need_content`.
+
+Maa, sivutussiirtymä, tuntivälit ja `content_options.max_characters` hylätään sen sijaan, että niitä jätettäisiin hiljaa. Hae hyväksyy HTTP(S) URLs ilman upotettuja valtuustietoja, palauttaa vain Markdownin, rajoittaa palautetun sisällön 100 000 merkkiin eikä tue indeksointisyvyyttä tai valitsimien odottamista. Molemmat ylävirran päätepisteet ovat kiinteitä, ja uudelleenohjaukset on poistettu käytöstä API -avaimen suojaamiseksi.
+
+Jokainen onnistunut ei-tyhjä alkupään pyyntö maksaa** 0,00075 dollaria** , riippumatta tulosten määrästä. Tyhjät hakutulokset ja epäonnistumiset maksavat nolla; välimuistissa olevat hakuvastaukset eivät soita toista ylävirran puhelua. Tämä on erillinen API hinnoittelu: mallin suorittamia hakuja DeepSeek:n palvelinpuolen työkalujen kautta ei laskuteta pyyntökohtaisesti (vain mallitunnukset ovat). Katso [virallinen Search & Fetch -opas](https://api-docs.deepseek.com/guides/search/).
+
+### Katalogin vastaus
+
 `ProviderCatalog.tsx` paljastaa täyden palveluntarjoajien luettelon `GET /api/search/providers` stä (laajennettu F4:ssä sisältämään hakupalveluntarjoajat):
 
 | `kind` | `"search"` (24 palveluntarjoajaa) tai `"fetch"` (firecrawl, jina-lukija, tavily-haku, tinyfish, ketterä haku, anysearch-search, rinnakkaishaku, haettavissa oleva haku) |

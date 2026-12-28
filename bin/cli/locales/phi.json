@@ -184,7 +184,9 @@
     "quota": {
       "description": "Ipakita ang paggamit ng quota ng provider",
       "provider": "I-filter ayon sa provider ID",
-      "check": "Ipakita kung may available na quota para sa bagong request"
+      "check": "Ipakita kung may available na quota para sa bagong request",
+      "subscriptionWindows": "Naka-cache na Subscription Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (i-reset {resetAt})"
     },
     "agy": {
       "description": "Ipakita ang quota para sa lokal na naka-sign in na Antigravity CLI account",
@@ -1394,5 +1396,14 @@
     "verifyOk": "na-verify ang lahat ng naka-install na pack",
     "verifyFailed": "nabigo sa verification ang {count} (mga) pack",
     "noneInstalled": "walang naka-install na opsyonal na pack"
+  },
+  "uninstall": {
+    "description": "I-uninstall OmniRoute: ihinto ang proseso PM2 at alisin ang global npm package",
+    "full": "Burahin din ang direktoryo ng data, pagkatapos kopyahin ang mga backup ng configuration ng kliyente mula dito",
+    "yes": "Burahin ang direktoryo ng data gamit ang --full nang hindi nagtatanong",
+    "needsYes": "binubura --full {dataDir}. Patakbuhin muli ang command gamit ang --yes para kumpirmahin.",
+    "confirmFull": "Burahin ang direktoryo ng data {dataDir}? Kinokopya muna ang mga backup ng configuration ng kliyente.",
+    "cancelled": "Kinansela ang pag-uninstall. Walang pinagbago.",
+    "failed": "Hindi mapatakbo ang uninstaller: {reason}"
   }
 }

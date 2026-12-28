@@ -143,66 +143,66 @@ A2A 技能 `list-capabilities` 以 markdown 表格构件的形式返回完整的
 
 ---
 
-## 目录 — 45 个技能 ID
+## 目录— 45 技能IDs
 
-### API 技能（23）
+### API技能 (23)
 
-| ID                     | 领域            | 入口点                             |
-| :--------------------- | :-------------- | :--------------------------------- |
-| `omni-auth`            | auth            | 认证和会话管理                     |
-| `omni-providers`       | providers       | 提供者连接管理                     |
-| `omni-models`          | models          | 模型目录和功能                     |
-| `omni-combos-routing`  | combos-routing  | 组合路由策略                       |
-| `omni-api-keys`        | api-keys        | API 密钥管理                       |
-| `omni-usage-logs`      | usage-logs      | 使用量和成本日志                   |
-| `omni-budget`          | budget          | 预算防护                           |
-| `omni-settings`        | settings        | 全局设置                           |
-| `omni-proxies`         | proxies         | 代理池管理                         |
-| `omni-cache`           | cache           | 语义缓存和提示词缓存               |
-| `omni-compression`     | compression     | 上下文压缩引擎                     |
-| `omni-context-rtk`     | context-rtk     | RTK 压缩                           |
-| `omni-resilience`      | resilience      | 断路器和冷却机制                   |
-| `omni-cli-tools`       | cli-tools       | CLI 工具 REST 代理                 |
-| `omni-tunnels`         | tunnels         | 隧道管理                           |
-| `omni-sync-cloud`      | sync-cloud      | 云同步                             |
-| `omni-db-backups`      | db-backups      | 数据库备份                         |
-| `omni-webhooks`        | webhooks        | Webhook 事件分派器                 |
-| `omni-mcp`             | mcp             | MCP 服务器（110 个工具，3 种传输） |
-| `omni-agents-a2a`      | agents-a2a      | A2A 代理协议                       |
-| `omni-version-manager` | version-manager | 版本和更新管理                     |
-| `omni-inference`       | inference       | 直接推理/补全                      |
+| ID                     | 区域       | 切入点                            |
+| :--------------------- | :--------- | :-------------------------------- |
+| `omni-auth`            | 授权       | Auth +会话管理                    |
+| `omni-providers`       | 提供者     | 提供者连接管理                    |
+| `omni-models`          | 型号       | 型号目录和功能                    |
+| `omni-combos-routing`  | 组合路由   | 组合路由策略                      |
+| `omni-api-keys`        | API 密钥   | API密钥管理                       |
+| `omni-usage-logs`      | 使用日志   | 使用和成本日志                    |
+| `omni-budget`          | 预算       | 预算卫士                          |
+| `omni-settings`        | 设置       | 全局设置                          |
+| `omni-proxies`         | 代理       | 代理池管理                        |
+| `omni-cache`           | 缓存       | 语义+提示缓存                     |
+| `omni-compression`     | 压缩       | 上下文压缩引擎                    |
+| `omni-context-rtk`     | 上下文RTK  | RTK压缩                           |
+| `omni-resilience`      | 弹力       | 断路器+冷却时间                   |
+| `omni-cli-tools`       | cli工具    | CLI工具REST代理                   |
+| `omni-tunnels`         | 隧道       | 隧道管理                          |
+| `omni-sync-cloud`      | 同步云     | 云同步                            |
+| `omni-db-backups`      | 数据库备份 | 数据库备份                        |
+| `omni-webhooks`        | 网络钩子   | Webhook 事件调度程序              |
+| `omni-mcp`             | MCP        | MCP服务器（110 个工具，3 个传输） |
+| `omni-agents-a2a`      | agents-a2a | A2A代理协议                       |
+| `omni-version-manager` | 版本管理器 | 版本和更新管理                    |
+| `omni-inference`       | 推理       | 直接推理/完成                     |
 
-### CLI 技能（21）
+### CLI技能 (21)
 
-| ID                    | 领域               | CLI 命令根              |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | 区域          | CLI命令根               |
+| :-------------------- | :------------ | :---------------------- |
+| `cli-serve`           | 命令行服务    | `omniroute serve`       |
+| `cli-health`          | 气候健康      | `omniroute health`      |
+| `cli-providers`       | cli 提供者    | `omniroute providers`   |
+| `cli-keys`            | CLI键         | `omniroute keys`        |
+| `cli-models`          | 气候模型      | `omniroute models`      |
+| `cli-chat`            | cli聊天       | `omniroute chat`        |
+| `cli-routing`         | cli 路由      | `omniroute combo`       |
+| `cli-resilience`      | 气候弹性      | `omniroute resilience`  |
+| `cli-compression`     | CLI压缩       | `omniroute compression` |
+| `cli-contexts`        | cli 上下文    | `omniroute contexts`    |
+| `cli-cost-usage`      | cli 成本使用  | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp       | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a       | `omniroute a2a`         |
+| `cli-tunnel`          | 气候隧道      | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli 备份同步  | `omniroute backup`      |
+| `cli-policy-audit`    | cli-策略-审计 | `omniroute policy`      |
+| `cli-batches`         | cli 批次      | `omniroute batches`     |
+| `cli-eval`            | cli-评估      | `omniroute eval`        |
+| `cli-plugins-skills`  | cli 插件技能  | `omniroute plugin`      |
+| `cli-setup`           | cli 设置      | `omniroute setup`       |
+| `cli-skill-collector` | cli 设置      | `omniroute skills`      |
 
-### 配置工作流（1）
+### 配置工作流程 (1)
 
-| ID                 | 区域             | 入口点               |
-| :----------------- | :--------------- | :------------------- |
-| `config-codex-cli` | config-codex-cli | Codex CLI 配置工作流 |
+| ID                 | 区域           | 切入点                |
+| :----------------- | :------------- | :-------------------- |
+| `config-codex-cli` | 配置-codex-cli | Codex CLI配置工作流程 |
 
 ---
 

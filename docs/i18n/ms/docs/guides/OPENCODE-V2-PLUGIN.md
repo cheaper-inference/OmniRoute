@@ -126,6 +126,12 @@ Tetapkan `"geminiSanitization": false` untuk mematikannya.
 
 Pembolehubah persekitaran mesti mencapai proses pelayan kod terbuka: apabila hos berjalan sebagai perkhidmatan, shell yang menjalankan `opencode models` dan persekitaran pelayan adalah berbeza, jadi eksport kunci tempat pelayan membacanya.
 
+### lampiran PDF pada model Codex OAuth
+
+OpenCode v2 menggunakan modaliti input yang diiklankan oleh gerbang OmniRoute anda. Sambungan OpenAI langsung mempunyai katalog sendiri, jadi nama model yang sama boleh menunjukkan keupayaan yang berbeza. Awalan `cx/` memilih penyedia OAuth Codex OmniRoute, bukan OpenAI langsung API.
+
+Jika entri `cx/` dalam `GET /v1/models` get laluan anda hanya menyenaraikan `text` dan `image` dalam `input_modalities`, pemalam itu tidak mengiklankan input PDF untuk masukan itu. Bendera lampiran imej tidak membayangkan sokongan PDF. Jika get laluan sudah menyenaraikan `pdf` tetapi OpenCode tidak, benarkan pemalam memuat semula katalog cachenya dan kemudian mulakan semula OpenCode jika pemilih masih lapuk. Perubahan kepada modaliti input sahaja boleh mengemas kini katalog cache tanpa mencetuskan muat semula dalam hos yang sedang berjalan. Jika get laluan tidak menyenaraikan `pdf`, muat semula atau restart tidak akan menambahkannya. Gunakan laluan yang mengiklankan input PDF secara eksplisit apabila anda memerlukan lampiran PDF.
+
 ## Lihat juga
 
 - [CLI-INTEGRATIONS.md](CLI-INTEGRATIONS.md) — setiap penyepaduan CLI `setup-*`, termasuk

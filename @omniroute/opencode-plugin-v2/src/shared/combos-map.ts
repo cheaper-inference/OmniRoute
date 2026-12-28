@@ -17,6 +17,8 @@ export interface OmniRouteRawComboMemberRef {
 export interface OmniRouteRawCombo {
   id: string;
   name?: string;
+  /** Human-readable combo name (display-only; routing still uses `name`). */
+  displayName?: string;
   /** Routing strategy. Surfaced for forward-compat but not consumed by LCD. */
   strategy?: string;
   /** Member step list. Only `kind: "model"` steps participate in LCD. */
@@ -155,13 +157,17 @@ export const defaultOmniRouteCombosFetcher: OmniRouteCombosFetcher = async (
  *                are silently dropped before this call.
  * @param providerId OpenCode provider id (multi-instance aware).
  * @param baseURL Resolved gateway base URL for ModelV2.api.url.
+ * @param apiFormat Optional Anthropic/OpenAI routing rules.
+ * @param options Optional mapping flags (`hasSkippedStep` omits `variants`
+ *                when any combo step was skipped/unresolved).
  */
 export function mapComboToModelV2(
   combo: OmniRouteRawCombo,
   members: OmniRouteRawModelEntry[],
   providerId: string,
   baseURL: string,
-  apiFormat?: ApiFormatV2
+  apiFormat?: ApiFormatV2,
+  options?: { hasSkippedStep?: boolean }
 ): LegacyModel {
   // `every` over an empty array returns true (would lie about an empty
   // combo's capabilities) — short-circuit to all-false when no members.
@@ -184,6 +190,24 @@ export function mapComboToModelV2(
     .filter((v): v is number => typeof v === "number" && v > 0);
 
   const everyDeclaresInput = hasMembers && inputValues.length === members.length;
+
+  const memberTierLists = members.map((m) =>
+    Array.isArray(m.capabilities?.effort_tiers)
+      ? m.capabilities.effort_tiers.filter(
+          (t): t is string => typeof t === "string" && t.length > 0
+        )
+      : []
+  );
+  const comboEffortTiers =
+    !options?.hasSkippedStep && hasMembers && memberTierLists.every((tiers) => tiers.length > 0)
+      ? Array.from(new Set(memberTierLists[0])).filter((tier) =>
+          memberTierLists.every((tiers) => tiers.includes(tier))
+        )
+      : [];
+  const variants =
+    comboEffortTiers.length > 0
+      ? Object.fromEntries(comboEffortTiers.map((tier) => [tier, { reasoningEffort: tier }]))
+      : undefined;
 
   const capabilities: LegacyModel["capabilities"] = {
     temperature:
@@ -231,13 +255,19 @@ export function mapComboToModelV2(
   // with "Unable to determine provider"). Some deployments store a UUID in
   // combo.id; using it would publish an unselectable provider/<uuid> model.
   const comboModelId = combo.name && combo.name.trim().length > 0 ? combo.name.trim() : combo.id;
+  const comboName = combo.name && combo.name.trim().length > 0 ? combo.name : combo.id;
+  const comboDisplayName =
+    typeof combo.displayName === "string" && combo.displayName.trim().length > 0
+      ? combo.displayName.trim()
+      : comboName;
 
   return {
     id: comboModelId,
     providerID: providerId,
     api: comboApiBlock,
-    name: combo.name && combo.name.trim().length > 0 ? combo.name : combo.id,
+    name: comboDisplayName,
     capabilities,
+    ...(variants ? { variants } : {}),
     cost: {
       input: 0,
       output: 0,

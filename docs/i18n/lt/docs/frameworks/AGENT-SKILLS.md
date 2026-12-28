@@ -143,64 +143,64 @@ Išsamią protokolo informaciją žr. [A2A-SERVER.md](./A2A-SERVER.md).
 
 ---
 
-## Katalogas — 45 įgūdžių ID
+## Katalogas — 45 Skill IDs
 
 ### API įgūdžiai (23)
 
-| ID                     | Sritis          | Įvesties taškas                                   |
-| :--------------------- | :-------------- | :------------------------------------------------ |
-| `omni-auth`            | auth            | Autentifikavimo ir seansų valdymas                |
-| `omni-providers`       | providers       | Teikėjų ryšių valdymas                            |
-| `omni-models`          | models          | Modelių katalogas ir galimybės                    |
-| `omni-combos-routing`  | combos-routing  | Kombinuoto maršrutizavimo strategijos             |
-| `omni-api-keys`        | api-keys        | API raktų valdymas                                |
-| `omni-usage-logs`      | usage-logs      | Naudojimo ir sąnaudų žurnalai                     |
-| `omni-budget`          | budget          | Biudžeto apsaugos priemonės                       |
-| `omni-settings`        | settings        | Visuotiniai nustatymai                            |
-| `omni-proxies`         | proxies         | Tarpinių serverių telkinio valdymas               |
-| `omni-cache`           | cache           | Semantinė ir užklausų podėlio sistema             |
-| `omni-compression`     | compression     | Konteksto glaudinimo moduliai                     |
-| `omni-context-rtk`     | context-rtk     | RTK glaudinimas                                   |
-| `omni-resilience`      | resilience      | Grandinės pertraukikliai ir atvėsimo laikotarpiai |
-| `omni-cli-tools`       | cli-tools       | CLI įrankių REST tarpinis serveris                |
-| `omni-tunnels`         | tunnels         | Tunelių valdymas                                  |
-| `omni-sync-cloud`      | sync-cloud      | Sinchronizavimas su debesija                      |
-| `omni-db-backups`      | db-backups      | Duomenų bazės atsarginės kopijos                  |
-| `omni-webhooks`        | webhooks        | „Webhook“ įvykių paskirstymo modulis              |
-| `omni-mcp`             | mcp             | MCP serveris (110 įrankių, 3 transportai)         |
-| `omni-agents-a2a`      | agents-a2a      | A2A agentų protokolas                             |
-| `omni-version-manager` | version-manager | Versijų ir naujinimų valdymas                     |
-| `omni-inference`       | inference       | Tiesioginė inferencija / užbaigimai               |
+| ID                     | Plotas                           | Įėjimo taškas                                 |
+| :--------------------- | :------------------------------- | :-------------------------------------------- |
+| `omni-auth`            | aut                              | Auth + seanso valdymas                        |
+| `omni-providers`       | teikėjai                         | Teikėjo ryšio valdymas                        |
+| `omni-models`          | modeliai                         | Modelių katalogas ir galimybės                |
+| `omni-combos-routing`  | kombinuotųjų maršrutų parinkimas | Kombinuotos maršruto strategijos              |
+| `omni-api-keys`        | api-raktai                       | API raktų valdymas                            |
+| `omni-usage-logs`      | naudojimo žurnalus               | Naudojimo ir išlaidų žurnalai                 |
+| `omni-budget`          | biudžeto                         | Biudžeto sargai                               |
+| `omni-settings`        | nustatymus                       | Visuotiniai nustatymai                        |
+| `omni-proxies`         | įgaliotieji serveriai            | Proxy telkinio valdymas                       |
+| `omni-cache`           | talpykla                         | Semantinė + raginimo talpykla                 |
+| `omni-compression`     | suspaudimas                      | Konteksto suspaudimo varikliai                |
+| `omni-context-rtk`     | kontekstas-rtk                   | RTK suspaudimas                               |
+| `omni-resilience`      | atsparumas                       | Grandinės pertraukikliai + cooldowns          |
+| `omni-cli-tools`       | kli-priemones                    | CLI įrankiai REST tarpinis serveris           |
+| `omni-tunnels`         | tuneliai                         | Tunelio valdymas                              |
+| `omni-sync-cloud`      | sinchronizavimo debesis          | Debesų sinchronizavimas                       |
+| `omni-db-backups`      | db-atsarginės kopijos            | Duomenų bazės atsarginės kopijos              |
+| `omni-webhooks`        | internetiniai kabliukai          | Webhook įvykių dispečeris                     |
+| `omni-mcp`             | mcp                              | MCP serveris (110 įrankių, 3 transportavimas) |
+| `omni-agents-a2a`      | agents-a2a                       | A2A agento protokolas                         |
+| `omni-version-manager` | versijų tvarkyklė                | Versijų ir naujinimų valdymas                 |
+| `omni-inference`       | išvada                           | Tiesioginės išvados / užbaigimai              |
 
 ### CLI įgūdžiai (21)
 
-| ID                    | Sritis             | CLI komandos šaknis     |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | Plotas               | CLI komandos šaknis     |
+| :-------------------- | :------------------- | :---------------------- |
+| `cli-serve`           | cli-serve            | `omniroute serve`       |
+| `cli-health`          | kli-sveikata         | `omniroute health`      |
+| `cli-providers`       | klip tiekėjai        | `omniroute providers`   |
+| `cli-keys`            | klavišai             | `omniroute keys`        |
+| `cli-models`          | klio modeliai        | `omniroute models`      |
+| `cli-chat`            | Cli-chat             | `omniroute chat`        |
+| `cli-routing`         | Cli-routing          | `omniroute combo`       |
+| `cli-resilience`      | atsparumas kliūtims  | `omniroute resilience`  |
+| `cli-compression`     | klijų suspaudimas    | `omniroute compression` |
+| `cli-contexts`        | klipiniai kontekstai | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-kaina-naudojimas | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp              | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a              | `omniroute a2a`         |
+| `cli-tunnel`          | klintinis tunelis    | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-backup-sync      | `omniroute backup`      |
+| `cli-policy-audit`    | cli-policy-audit     | `omniroute policy`      |
+| `cli-batches`         | klipų partijos       | `omniroute batches`     |
+| `cli-eval`            | Cli-eval             | `omniroute eval`        |
+| `cli-plugins-skills`  | Cli-plugins-skills   | `omniroute plugin`      |
+| `cli-setup`           | Cli-setup            | `omniroute setup`       |
+| `cli-skill-collector` | Cli-setup            | `omniroute skills`      |
 
 ### Konfigūravimo darbo eiga (1)
 
-| ID                 | Sritis           | Pradinis taškas                    |
+| ID                 | Plotas           | Įėjimo taškas                      |
 | :----------------- | :--------------- | :--------------------------------- |
 | `config-codex-cli` | config-codex-cli | Codex CLI konfigūravimo darbo eiga |
 

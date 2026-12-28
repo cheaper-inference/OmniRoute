@@ -58,7 +58,7 @@ REDIS_KEY_PREFIX=omniroute:
 
 ### 1. Միացման լողավազան / Հաճախորդի ընտրանքներ (ioredis `Redis` կոնստրուկտոր)
 
-Ընթացիկ կոդը ստեղծում է մեկ `new Redis(url)` առանց հատուկ ընտրանքների: Արտադրության բազմակի կրկնօրինակների տեղադրման համար փոխանցեք հաճախորդի գործարանը ծածկագրով կամ փաթեթավորեք `getRedisClient()`.
+Ընթացիկ կոդը ստեղծում է մեկ `new Redis(url)` առանց հատուկ ընտրանքների: Արտադրության բազմակի կրկնօրինակների տեղակայման համար փոխանցեք հաճախորդի գործարանը ծածկագրով կամ փաթեթավորեք `getRedisClient()`.
 
 ```typescript
 const redis = new Redis(REDIS_URL, {
@@ -102,15 +102,15 @@ hz 10                                # default; 100 for latency‑sensitive
 activedefrag yes                     # auto‑defragment when fragmentation >10%
 ```
 
-**Փոխանակում `maxmemory-policy allkeys-lru` համար.** Auth քեշի գրառումները կարող են հեռացվել հիշողության ճնշման տակ: Սա անվտանգ է — `setCachedApiKey` միշտ վերաբնակեցվում է բաց թողնելու ժամանակ, իսկ SQLite հետադարձ տարբերակը հեղինակավոր է: Փոխարժեքը սահմանափակող Lua սցենարը ստեղծում է փոքր ստեղներ, որոնք կարճատև են դիզայնով:
+**Փոխանակում `maxmemory-policy allkeys-lru` համար.** Auth քեշի գրառումները կարող են հեռացվել հիշողության ճնշման տակ: Սա անվտանգ է — `setCachedApiKey` միշտ վերաբնակեցվում է բաց թողնելու ժամանակ, իսկ SQLite հետադարձ տարբերակը հեղինակավոր է: Փոխարժեքը սահմանափակող Lua սկրիպտը ստեղծում է փոքր ստեղներ, որոնք կարճատև են դիզայնով:
 
 ### 3. Docker Compose Settings
 
-Prod compose (`docker-compose.prod.yml`) օգտագործում է `redis:8.6.2-alpine`: Ավելացնել:
+Prod compose (`docker-compose.prod.yml`) օգտագործում է `redis:8.8.5-alpine`: Ավելացնել:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -158,9 +158,9 @@ redis:
 
 ### 6. Redis-համատեղելի սերվերներ
 
-Այստեղ օգտագործվող ցանկացած սերվեր պետք է գործարկի Lua սկրիպտները. տոկոսադրույքի սահմանափակիչը մեկ `EVAL` է: Առանց Lua սերվերի վրա, `checkRateLimit()` գրանցում է `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` և հաշվում է յուրաքանչյուր գործընթացի համար, այնպես որ յուրաքանչյուր կրկնօրինակ սահմանում է ինքնուրույն: Համօգտագործվող նստաշրջանի հետ կապված խանութը (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) նաև կարդում և թարմացնում է կապում `EVAL` ով; առանց Lua-ն գրանցում է `[SESSION_AFFINITY] Redis error; falling back to SQLite.` և յուրաքանչյուր կրկնօրինակ պահում է իր կապում: Մյուս աշխատանքային ծանրաբեռնվածություններն օգտագործում են պարզ հրամաններ (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, հեշեր և հավաքածուներ), իսկ իմաստային քեշի Redis հետին մասը ոչ մի `FT.*` հրաման չի ուղարկում:
+Այստեղ օգտագործվող ցանկացած սերվեր պետք է գործարկի Lua սկրիպտները. տոկոսադրույքի սահմանափակիչը մեկ `EVAL` է: Առանց Lua սերվերի վրա, `checkRateLimit()` գրանցում է `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` և հաշվում է յուրաքանչյուր գործընթացի համար, այնպես որ յուրաքանչյուր կրկնօրինակ սահմանում է ինքնուրույն: Համօգտագործվող նստաշրջանի հետ կապված խանութը (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) նաև կարդում և թարմացնում է կապում `EVAL` ով; առանց Lua-ի այն գրանցում է `[SESSION_AFFINITY] Redis error; falling back to SQLite.` և յուրաքանչյուր կրկնօրինակ պահում է իր կապում: Մյուս աշխատանքային ծանրաբեռնվածություններն օգտագործում են պարզ հրամաններ (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, հեշեր և հավաքածուներ), իսկ իմաստային քեշի Redis հետին մասը ոչ մի `FT.*` հրաման չի ուղարկում:
 
-Փորձարկվել է OmniRoute 3.8.52-ով: KiviDB 1.2.0-ն իր Lua պատկերով (`kividb/kividb:v1.2.0-lua`): Փոխարժեքի սահմանափակիչը (ներառյալ երկրորդ պրոցեսը, որը կիսում է հաշվիչները), վավերացման քեշը, քվոտայի պահեստը, տաքացման անջատիչը, իմաստային քեշի պահեստը և `/v1/chat/completions` հարցումը չաթի մշակողի միջոցով փոխանցել են 19 ստուգումներից 18-ը, որոնք անցնում են Redis 8.10.3-ին: Մեկը, որը տարբերվում է. `INCRBYFLOAT` `0.1 + 0.2` պահում է որպես `0.30000000000000004` որտեղ Redis պահպանում է `0.3` ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ): Քվոտաների խանութը վերլուծում է երկուսն էլ `parseFloat` ով, սակայն երկու թվերը տարբերվում են վերջին թվանշաններով, ուստի համեմատությունը, որն ընկնում է հենց քվոտայի սահմանի վրա, կարող է տարբեր կերպ դուրս գալ: Sesion-affinity խանութը այդ վազքի մաս չէր: ( [տեղադրում](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [արդյունքներ](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
+Փորձարկվել է OmniRoute 3.8.52-ով: KiviDB 1.2.0-ն իր Lua պատկերով (`kividb/kividb:v1.2.0-lua`): Փոխարժեքի սահմանափակիչը (ներառյալ երկրորդ պրոցեսը, որը կիսում է հաշվիչները), վավերացման քեշը, քվոտայի պահեստը, տաքացման անջատիչը, իմաստային քեշի պահեստը և `/v1/chat/completions` հարցումը չաթի մշակողի միջոցով փոխանցել են 19 ստուգումներից 18-ը, որոնք անցնում են Redis 8.10.3-ին: Մեկը, որը տարբերվում է. `INCRBYFLOAT` `0.1 + 0.2` պահում է որպես `0.30000000000000004` որտեղ Redis պահպանում է `0.3` ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ): Քվոտաների խանութը վերլուծում է երկուսն էլ `parseFloat` ով, սակայն երկու թվերը տարբերվում են վերջին թվանշաններով, ուստի համեմատությունը, որն ընկնում է հենց քվոտայի սահմանի վրա, կարող է տարբեր կերպ դուրս գալ: Sesion-affinity խանութն այդ վազքի մաս չէր: ( [տեղադրում](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [արդյունքներ](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
 
 ---
 
@@ -189,7 +189,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Auth cache — Redis→SQLite հետադարձ                                                       |
 | `src/lib/quota/redisQuotaStore.ts` | Առանձին Redis հաճախորդ կամընտիր քվոտա խանութի համար                                      |
 | `src/lib/quota/storeFactory.ts`    | Անցում `sqlite` և `redis` քվոտայի դրայվերների միջև                                       |
-| `docker-compose.prod.yml`          | Prod Redis կոնտեյներ (պատկեր `redis:8.6.2-alpine`)                                       |
+| `docker-compose.prod.yml`          | Prod Redis կոնտեյներ (պատկեր `redis:8.8.5-alpine`)                                       |
 | `.env.example`                     | Redis env vars փաստաթղթերը                                                               |
 | `src/app/api/local/redis/`         | API երթուղիներ ծրագրավորող կոնտեյներների կազմակերպման համար                              |
 | `bin/cli/commands/redis.mjs`       | CLI հրամաններ մշակող կոնտեյներների կազմակերպման համար                                    |

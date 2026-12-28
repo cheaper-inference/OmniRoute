@@ -265,6 +265,11 @@ export function isRegisteredImageModel(providerId: string, modelId: string): boo
   return Boolean(findImageModelConfig(providerId, modelId));
 }
 
+/** Whether the provider's image model also answers text on the chat endpoint. */
+export function isChatCapableImageModel(providerId: string, modelId: string): boolean {
+  return findImageModelConfig(providerId, modelId)?.chatCapable === true;
+}
+
 export function getImageModelEntry(modelStr: string | null | undefined): {
   provider: string;
   model: string;
@@ -309,11 +314,12 @@ export function getImageModelEntry(modelStr: string | null | undefined): {
  * /v1/chat/completions cannot serve it (#6457). Dual-purpose models (e.g. Codex GPT-5.5)
  * are in both and stay chat-capable — unless every chat-catalog model of the provider is
  * an image model: Leonardo and Ideogram have no chat API, and their chat rows exist only
- * so the provider page lists the models.
+ * so the provider page lists the models. OpenRouter's chat list names only `auto`, so its
+ * image models that also answer text say so with `chatCapable`.
  */
 export function isImageOnlyModel(modelStr: string): boolean {
   const entry = getImageModelEntry(modelStr);
-  if (!entry) return false;
+  if (!entry || isChatCapableImageModel(entry.provider, entry.model)) return false;
   const chatModels = getModelsByProviderId(entry.provider);
   if (!chatModels.some((model) => model.id === entry.model)) return true;
   const imageModelIds = new Set(

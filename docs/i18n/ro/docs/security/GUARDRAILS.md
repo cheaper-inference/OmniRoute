@@ -58,9 +58,7 @@ Flux:
    (`src/shared/constants/modalityBridgeDefaults.ts`): noile chei de configurare
    `modalityBridge*` au prioritate; cheile moștenite `visionBridge*` rămân un
    **fallback pentru un singur ciclu** (fereastră de rollback). Oprește procesarea înainte de orice parcurgere a media dacă puntea este dezactivată.
-4. Selectorul de mod (`modalityBridgeVisionMode`, consultați tabelul de mai jos) decide
-   între redirecționare și descriere. Redirecționarea returnează `modifiedPayload` cu doar
-   `model` înlocuit, plus metadatele `{ rerouted, fromModel, toModel, imagesKept }`.
+4. Selectorul de mod (`modalityBridgeVisionMode`, vezi tabelul de mai jos) decide redirecționarea versus descrie. Reroute returnează `modifiedPayload` cu doar `model` schimbat, plus meta `{ rerouted, fromModel, toModel, imagesKept }`. Când o solicitare pentru `auto/vision` se rezolvă la `auto/vision` în modul automat sau redirecționare, modelul selectat primește imaginea originală. Routerul necesită suport pentru imagini native pe modelul selectat și pe orice alternativă, inclusiv un model ales printr-o conexiune implicită. Pentru o imagine de la distanță URL, routerul tratează transporturile terță parte în format Claude și codul MiniMax ca fiind doar inline și poate încerca o soluție alternativă capabilă de URL. Propriul API al lui Anthropic poate primi URL direct. Modul de descriere explicită folosește în continuare calea subtitrării.
 5. Calea de descriere: limitează imaginile la `maxImages`, compune promptul adaptat
    sarcinii, consultă memoria cache pentru descrieri, apelează modelul vizual **în paralel**
    (`Promise.allSettled`) și inserează componente text `[Image N]: <description>` în locul lor. O descriere eșuată produce `null`: imaginea brută este păstrată pentru ținte necunoscute/cu suport vizual (#4012), dar o **țintă directă confirmată ca acceptând doar text** sau un combo fără viziune primește un stub text explicit
@@ -148,14 +146,7 @@ valoarea implicită „nesetată”.
 
 #### Cache-ul descrierilor (`modalityBridge/bridgeCache.ts`)
 
-Cache în memorie de tip LRU + TTL pentru rezultatele descrierilor, partajat la
-nivelul întregului proces.
-Cheia = `sha256(imageRef + composedPrompt + configuredBridgeModel)` cu
-încadrare bazată pe prefixul lungimii (fără coliziuni la limitele câmpurilor).
-Componenta modelului este modelul de punte **configurat**, nu modelul care a
-răspuns efectiv — `callVisionModel` poate reveni intern la un model alternativ,
-iar folosirea unei chei pentru fiecare încercare ar fragmenta cache-ul.
-Descrierile eșuate nu sunt niciodată memorate în cache. Setări:
+Cache LRU + TTL în memorie pentru ieșiri descrise, partajată la nivelul întregului proces. Tasta de viziune hashează referința de imagine serializată, promptul de bază și modelul de punte configurat. Nu include promptul care conștientizează sarcinile sau modelul care a răspuns efectiv, care poate diferi după o rezervă, astfel încât o imagine neschimbată pe care un client o retrimite într-o tură ulterioară își reutiliza descrierea. Un nume de model fără un prefix de furnizor care se rezolvă la o destinație concretă utilizează aceeași memorie cache partajată. Descrierile eșuate nu sunt niciodată memorate în cache. Setări:
 
 | Cheie                           | Valoare implicită | Interval |
 | ------------------------------- | ----------------- | -------- |
@@ -620,8 +611,7 @@ Rulează în **ambele** etape.
   `output_text` și `output[].content[].text`). Dacă are loc orice redactare,
   răspunsul modificat îl înlocuiește pe cel original.
 
-Mecanismul de protecție nu blochează niciodată; doar adnotează
-(`meta.detections`, `meta.redacted`) sau rescrie.
+Parapetul nu blochează niciodată o solicitare; doar adnotează (`meta.detections`, `meta.redacted`) sau rescrie. Acesta blochează un răspuns non-streaming, care primește apoi un `400`, când `PII_RESPONSE_SANITIZATION_MODE=block` găsește o potrivire și când răspunsul nu poate fi verificat. În acest mod, un răspuns din memoria cache semantică trece prin cârligele post-apel înainte de a fi reluat. Dacă unul dintre ei îl blochează sau îl modifică, cererea se duce la furnizor.
 
 **Seif reversibil (`PII_REVERSIBLE_VAULT_ENABLED`, implicit `false`).** Atunci când atât
 `PII_REDACTION_ENABLED`, cât și `PII_REVERSIBLE_VAULT_ENABLED` sunt active (suprascriere din DB >
@@ -738,17 +728,7 @@ mediu și de opțiunile constructorului:
 | Mod             | `INJECTION_GUARD_MODE` / `INPUT_SANITIZER_MODE`                                                         | `warn`  | Politica pentru injecții: `block`, `warn` sau `log`. (`redact` este acceptat pentru compatibilitate retroactivă, dar **nu** elimină textul injecției; rescrierea PII din solicitare este controlată de `PII_REDACTION_ENABLED`.) |
 | Prag de blocare | opțiunea `blockThreshold` / `INPUT_SANITIZER_BLOCK_THRESHOLD` (alias `INJECTION_GUARD_BLOCK_THRESHOLD`) | `high`  | Severitatea minimă necesară pentru blocare. La valoarea implicită, severitatea medie este doar observată.                                                                                                                        |
 
-**Prioritatea modului** (`getMode`): `options.mode` al apelantului →
-suprascrierea indicatorului de funcționalitate din DB pentru
-`INJECTION_GUARD_MODE` (Dashboard → Settings → Feature Flags) → variabila de
-mediu `INJECTION_GUARD_MODE` → variabila de mediu `INPUT_SANITIZER_MODE` →
-`warn`. Prin urmare, o suprascriere din dashboard are prioritate față de
-variabilele de mediu, astfel încât interfața Feature Flags controlează
-mecanismul de protecție activ în timp real (fără repornire). Citirea din DB
-este sigură în caz de eroare: dacă eșuează, mecanismul revine la comportamentul
-bazat pe variabilele de mediu, iar când nu este setată nicio suprascriere,
-comportamentul este identic cu rezoluția bazată exclusiv pe variabilele de
-mediu.
+**Precedența modului** (`resolveInjectionMode`): apelant `options.mode` → `INJECTION_GUARD_MODE`** anulare DB caracteristică-steag** (Tabloul de bord → Settings → Feature Flags) → `INJECTION_GUARD_MODE` env → `INPUT_SANITIZER_MODE` env → `warn`. Prin urmare, o înlocuire a tabloului de bord câștigă asupra vars-urilor env, astfel încât Feature Flags UI controlează garda care rulează în direct (fără repornire). Citirea DB este sigură: dacă dă erori, garda revine la comportamentul bazat pe env, iar atunci când nu este setată nicio modificare, comportamentul este identic cu rezoluția doar env.
 
 Surse de detectare:
 
@@ -766,14 +746,7 @@ protecție înregistrează evenimentul, dar permite apelul. Funcția ajutătoare
 comună `evaluatePromptInjection()` este, de asemenea, exportată pentru apelanții
 care trebuie să evalueze prompturi fără a trece prin registru.
 
-**Limită de scanare (v3.8.20):** detectorul inspectează doar **primii 16 KB** din
-textul combinat al promptului — `MAX_INJECTION_SCAN_BYTES = 16 * 1024` (16 384 de octeți) în
-`src/shared/utils/inputSanitizer.ts`. Atât `detectInjection()`, cât și
-`evaluatePromptInjection()` aplică `slice(0, MAX_INJECTION_SCAN_BYTES)` înainte de
-rularea buclei de analiză a tiparelor. Directivele de injecție se află aproape de
-începutul unei intrări, astfel încât această limită reduce consumul de CPU/GC al
-expresiilor regulate pentru payload-uri de câteva sute de KB, fără a slăbi detecția (cf.
-#3932, #4041).
+**Scanare legată (v3.8.20):** detectorul inspectează cel mult** 16 KB** de text prompt alăturat — `MAX_INJECTION_SCAN_BYTES = 16 * 1024` (16 384 de caractere) în `src/shared/utils/inputSanitizer.ts`. Un text mai lung este redus la primele și ultimele 8 KB înainte de bucla de model. Acest lucru limitează regex CPU/GC pe încărcături utile de mai multe sute de KB (cf. #3932, #4041).
 
 ### Masca pentru acreditări (`credentialMasker.ts`)
 
@@ -811,8 +784,7 @@ sau clientului.
   `[REDACTED:secret]`. Valoarea trebuie să aibă cel puțin 12 caractere, astfel încât
   textul obișnuit precum `password: required` să rămână lizibil; o valoare care
   începe cu `$` sau `%` (o referință la o variabilă) este lăsată neschimbată.
-- Protecția nu blochează niciodată; doar rescrie (`modifiedPayload` /
-  `modifiedResponse`) și adaugă adnotări (`meta.credentialsRedacted`, `meta.count`).
+- Parapetul rescrie (`modifiedPayload` / `modifiedResponse`) și adnotează (`meta.credentialsRedacted`, `meta.count`). Se blochează într-un singur caz: o sarcină utilă imbricată mai mult de 64 de niveluri nu poate fi verificată pentru acreditări, deci este refuzată mai degrabă decât redirecționată demascată.
 
 Protecție de regresie: `tests/unit/credential-masker-guardrail.test.ts`.
 
@@ -1022,7 +994,7 @@ Ambele funcții de execuție returnează `{ blocked, payload|response, results, 
 
 `resolveDisabledGuardrails({ apiKeyInfo, body, headers })` agregă o listă deduplicată de nume de guardrail care trebuie omise pentru solicitarea curentă. Există cinci canale, citite în această ordine și îmbinate într-o singură listă (prima apariție este păstrată la deduplicare):
 
-1. `apiKeyInfo.disabledGuardrails`
+1. `apiKeyInfo.disabledGuardrails` (citiți, dar nicio setare nu îl stochează astăzi)
 2. `disabledGuardrails` din corpul solicitării (la nivel superior)
 3. `metadata.disabledGuardrails` din corpul solicitării (doar când `metadata` este un obiect)
 4. Headerul `x-omniroute-disabled-guardrails`
@@ -1037,6 +1009,8 @@ Valorile pot fi array-uri de șiruri sau un șir separat prin virgule; numele su
 spațiile inutile și normalizate la lowercase kebab-case (`pii_masker` → `pii-masker`), iar
 elementele goale sunt eliminate. Rezultatul este transmis prin `context.disabledGuardrails`
 către registry, care omite guardrail-urile corespunzătoare (`skipped: true` în `results`).
+
+În modul `block` alegerea operatorului câștigă: `prompt-injection` este eliminat de la canalele 2 la 5, cele pe care le poate completa o cerere. Deoarece nimic nu stochează canalul 1 astăzi, nu există nicio excepție pentru fiecare cheie API : un server care are nevoie de unul folosește modul `warn` sau `log`. În acele moduri și pentru orice altă balustradă, canalele funcționează așa cum este descris mai sus.
 
 Lista de dezactivare afectează doar **registry-ul**. Modul `block` pentru injecția de prompt este
 o limită obligatorie: middleware-ul de protecție împotriva injecției
@@ -1056,7 +1030,7 @@ Pentru fiecare solicitare care trece prin `src/sse/handlers/chat.ts` și
 `open-sse/handlers/chatCore.ts` (rutele din familia chat enumerate în
 [Acoperire și limite](#coverage-and-limits)):
 
-1. `resolveDisabledGuardrails(...)` construiește lista de ignorare pe baza cheii API, a corpului și a antetelor.
+1. `resolveDisabledGuardrails(...)` construiește lista de ignorare din cheia API, corpul și anteturile (fără `prompt-injection` din corp și antetele în modul `block` ).
 2. `guardrailRegistry.runPreCallHooks(body, ctx)` rulează guardrail-urile în ordinea crescătoare a priorității:
    - Guardrail-urile dezactivate sunt înregistrate ca `skipped`.
    - `preCall` al fiecărui guardrail poate rescrie payload-ul prin `modifiedPayload`.
@@ -1081,7 +1055,7 @@ fixate de `tests/unit/guardrail-pipeline-wiring-characterization.test.ts` și
 | Hook / control                           | Rulează pentru                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `runPreCallHooks`                        | Cereri gestionate de `handleChat` (`src/sse/handlers/chat.ts`): `/v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/v1/responses` (și `/v1/responses/*`), `/v1/relay/chat/completions`, `/v1/providers/{provider}/chat/completions`, `/v1/api/chat`, `/v1/antigravity`, `/v1beta/models/*` și proxy-ul de chat Telegram. Include și endpointul de test al dashboardului `/api/guardrails/test`. Un blocaj pre-call returnează HTTP 400. |
-| `runPostCallHooks`                       | Doar răspunsuri de chat **fără streaming** (`open-sse/handlers/chatCore/nonStreamingResponse.ts`). Răspunsurile transmise în flux nu ajung niciodată aici.                                                                                                                                                                                                                                                                                       |
+| `runPostCallHooks`                       | **Non-streaming** Numai răspunsuri la chat (`open-sse/handlers/chatCore/nonStreamingResponse.ts`) și intrări semantice în cache atunci când filtrul PII este în modul `block` (`postCallGuardrailContext.ts`). Răspunsurile transmise în flux nu ajung niciodată la el.                                                                                                                                                                          |
 | PII în streaming                         | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`), transmis prin `streamingPipeline.ts` atunci când `PII_RESPONSE_SANITIZATION` este activat. Nu este un guardrail, prin urmare canalele de dezactivare nu îl afectează.                                                                                                                                                                                                              |
 | Seiful PII reversibil                    | Cereri gestionate doar de `handleChat`, atunci când `PII_REDACTION_ENABLED` și `PII_REVERSIBLE_VAULT_ENABLED` sunt activate. Tokenurile sunt generate de `pii-masker` în etapa pre-call și restaurate la ieșirea din `handleChat` (`src/lib/pii/requestTokenVaultScope.ts`). Dezactivarea `pii-masker` pentru o cerere înseamnă că nu se generează nimic.                                                                                        |
 | Middleware-ul injection-guard (moștenit) | Fiecare rută `/v1` care conține un prompt, inclusiv familia chat (consultați [acoperirea rutelor](#injection-guard-route-coverage--red-team-phase-8--block-d)). Doar injecția de prompt.                                                                                                                                                                                                                                                         |
@@ -1229,7 +1203,7 @@ care acceptă prompturi de la utilizatori. Respectă `INJECTION_GUARD_MODE` (`wa
 | Generativ       | `/v1/messages`, `/v1/responses`, `/v1/images/generations`, `/v1/images/edits`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/audio/speech` | warn         |
 | Date            | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | warn         |
 
-Extragerea textului (`extractMessageContents`) acoperă `messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system`.
+Extragerea textului (`extractMessageContents`) acoperă `messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system`. Rezultatele instrumentului sunt citite în cele trei formate de solicitare: mesaje `role: "tool"` de chat, blocuri Claude `tool_result` și elemente de răspuns (câmpul `output` al articolelor `*_output`, `mcp_call`, `file_search_call`, `code_interpreter_call`; vezi `src/shared/utils/responsesToolOutput.ts`).
 
 **Red team (nocturn, `nightly-llm-security.yml`):** promptfoo validează faptul că fiecare rută blochează
 corpusul OWASP-LLM cu `INJECTION_GUARD_MODE=block`; garak rulează sonde (omite rularea fără secret).

@@ -27,12 +27,18 @@ function StatusWithAvailability({
   badge: ReactNode;
   connection: ConnectionState;
 }) {
+  // Stored credential/quota availability excludes the live circuit breaker.
+  const { state: availabilityState } = connection.availability;
+  const hideAvailableLabel =
+    connection.connectionStatus === "circuit_open" && availabilityState === "AVAILABLE";
   return (
     <div className="flex flex-col gap-1">
       {badge}
-      <span className="text-xs text-text-muted">
-        {describeProviderAvailability(connection.availability)}
-      </span>
+      {!hideAvailableLabel && (
+        <span className="text-xs text-text-muted">
+          {describeProviderAvailability(connection.availability)}
+        </span>
+      )}
     </div>
   );
 }

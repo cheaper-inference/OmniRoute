@@ -114,14 +114,20 @@ Buni oʻchirish uchun `"geminiSanitization": false` ni belgilang.
 
 ## Muammolarni bartaraf qilish; nosozliklarni TUZATISH
 
-| Alomat                                                           | Sabab                                                                                                                                |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Tanlovchi OmniRoute modelini ko'rsatmaydi                        | Hech qanday kalit hal etilmadi (ishlash bo'yicha ogohlantirishni tekshiring) yoki shlyuzga etib bo'lmaydi                            |
-| Xom model identifikatorlari, kombinatsiyalar yo'q, narxlash yo'q | Boshqaruvning so'nggi nuqtalari — to'plami `managementReadToken` tokenini rad etdi                                                   |
-| Qisqa yoki bo'sh `freeOnly` katalogi                             | Hech qanday boshqaruv tokeni yoki rad etilgan — tokeni xostlar jurnalidagi yangilanish sarhisobini (`unmatched-free` soni) o‘qimaydi |
-| Seans `opencode-<id>/...`-ga biriktirilgan                       | v1 plaginini chop etdi `opencode-<id>`; v2 `<id>` yalang'och nashr etadi, shuning uchun `<id>/...` ostida modelni qayta tanlang      |
+| Alomat                                                           | Sabab                                                                                                                              |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Tanlovchi OmniRoute modelini ko'rsatmaydi                        | Hech qanday kalit hal etilmadi (ishlash bo'yicha ogohlantirishni tekshiring) yoki shlyuzga etib bo'lmaydi                          |
+| Xom model identifikatorlari, kombinatsiyalar yo'q, narxlash yo'q | Boshqaruvning so'nggi nuqtalari — to'plami `managementReadToken` tokenini rad etdi                                                 |
+| Qisqa yoki bo'sh `freeOnly` katalogi                             | Hech qanday boshqaruv tokeni yoki rad etilgan — tokeni xostlar jurnalidagi yangilash sarhisobini (`unmatched-free` soni) o‘qimaydi |
+| Seans `opencode-<id>/...`-ga biriktirilgan                       | v1 plaginini chop etdi `opencode-<id>`; v2 `<id>` yalang'och nashr etadi, shuning uchun `<id>/...` ostida modelni qayta tanlang    |
 
 Atrof-muhit o'zgaruvchilari ochiq kodli server jarayoniga yetib borishi kerak: xost xizmat sifatida ishlaganda, `opencode models` ishlaydigan qobiq va server muhiti boshqacha, shuning uchun kalitni server o'qigan joyga eksport qiling.
+
+### Codex OAuth modellarida PDF qo'shimchalari
+
+OpenCode v2 OmniRoute shlyuzingiz tomonidan e'lon qilingan kiritish usullaridan foydalanadi. To'g'ridan-to'g'ri OpenAI ulanishi o'z katalogiga ega, shuning uchun bir xil model nomi turli imkoniyatlarni ko'rsatishi mumkin. `cx/` prefiksi bevosita OpenAI API emas, balki OmniRoute ning Codex OAuth provayderini tanlaydi.
+
+Agar shlyuzingiz `GET /v1/models` -dagi `cx/` yozuvi `input_modalities` da faqat `text` va `image` ro'yxatini ko'rsatsa, plagin ushbu yozuv uchun PDF kiritishni reklama qilmaydi. Rasm qo'shimchasi bayrog'i PDF qo'llab-quvvatlashini bildirmaydi. Agar shlyuz allaqachon `pdf` ro'yxatini ko'rsatgan bo'lsa, lekin OpenCode ro'yxatda bo'lmasa, plaginga keshlangan katalogini yangilashiga ruxsat bering va agar tanlovchi hali ham eskirgan bo'lsa, OpenCode qayta ishga tushiring. Faqatgina kiritish usullarini o'zgartirish keshlangan katalogni ishlayotgan xostni qayta yuklamasdan yangilashi mumkin. Agar shlyuzda `pdf` ro'yxati bo'lmasa, uni yangilash ham, qayta ishga tushirish ham qo'shilmaydi. PDF qo'shimchalari kerak bo'lganda PDF kiritishni aniq reklama qiladigan marshrutdan foydalaning.
 
 ## Shuningdek qarang
 

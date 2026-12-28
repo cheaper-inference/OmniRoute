@@ -58,7 +58,7 @@ export function filterScope(candidates, scope) {
 }
 
 /** Tracked plus untracked (not ignored) files that exist on disk, relative to root. */
-export function listRepoFiles(root) {
+function listRepoFiles(root) {
   const res = spawnSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
     cwd: root,
     encoding: "utf8",

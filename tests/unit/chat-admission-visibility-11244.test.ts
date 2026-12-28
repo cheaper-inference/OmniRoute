@@ -233,6 +233,9 @@ test("#11244 (c): each shed logs one structured warn with the session fingerprin
   assert.ok(contents.includes('"module":"chat-admission"'), "the log is scoped to the gate");
   assert.ok(contents.includes('"reason":"queue_timeout"'), "the shed reason is structured");
   assert.ok(contents.includes('"activeHeavy":1'), "live state travels with the log line");
+  assert.ok(
+    contents.includes('"activeHealthyHeadroom":0') && contents.includes('"healthyHeadroom":')
+  );
   assert.ok(contents.includes(fingerprint), "the lane fingerprint allows per-key correlation");
   assert.ok(!contents.includes(rawKey), "the raw API key must never reach the shed log");
 });

@@ -76,14 +76,18 @@ describe("#17028 SiliconFlow pay-as-you-go model protection", () => {
     // 2026-12-10: AI Horde swaps koboldcpp/Llama-3.2-3B-Instruct-Q4_K_M for koboldcpp/Llama-3.2-3B-Instruct
     // (7 workers against 2 at https://aihorde.net/api/v2/status/models?type=text): 710 → 710.
     // W15 adds the Nabh Cloud identity and recurring pool: 710 → 711 identities.
+    // W23 adds seven Merkium and three Gonka Broker identities: 711 → 721.
+    // #23022 adds twelve Kilo Code and six NVIDIA identities: 721 → 739.
+    // #23197 removes the four Logfare identities: 739 → 735.
+    // #19940 adds three documented Gemini model IDs: 735 → 738.
     // Pin identities as well as the total so unrelated replacement is visible.
     const identities = FREE_MODEL_BUDGETS.map((row) => `${row.provider}/${row.modelId}`).sort();
-    assert.equal(new Set(identities).size, 711);
+    assert.equal(new Set(identities).size, 738);
     assert.equal(
       createHash("sha256").update(identities.join("\n")).digest("hex"),
-      "657e41e453782c488a2493d671bb2670777087431aca405e7f8f880beb71e9ab"
+      "1163e5d5d8e1a8ca29b44e8e3add026015f3058308cfc0fa6eddcfc708b036b2"
     );
-    assert.equal(totals.modelCount, 711);
+    assert.equal(totals.modelCount, 738);
     // Ungated recurring pools: 33 → 32. The agy rows are rate-limited without a token cap
     // now, so the agy pool no longer counts as a steady monthly pool. W11 and W01 add three pools.
     // 2026-12-10: every ovhcloud-anon row is discontinued, so that pool leaves: 36 → 35.

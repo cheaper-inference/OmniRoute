@@ -106,22 +106,32 @@ function makeCliRepo(baseText = BASE) {
   return { root, baseRef };
 }
 
-function sha256(text) {
+function sha256(text: string) {
   return createHash("sha256").update(text, "utf8").digest("hex");
 }
 
-function writeLedger(root, reconciliations) {
+interface ReconciliationFixture {
+  id: string;
+  reason: string;
+  baseChangelogSha256: string;
+  resultChangelogSha256: string;
+  removedBullets: readonly string[];
+  addedBullets: readonly string[];
+}
+
+function writeLedger(root: string, reconciliations: readonly ReconciliationFixture[]) {
   writeFileSync(
     join(root, LEDGER_PATH),
     `${JSON.stringify({ schemaVersion: 1, reconciliations }, null, 2)}\n`
   );
 }
 
-function runCli(root, baseRef, extraEnv = {}) {
+function runCli(root: string, baseRef: string, extraEnv: Record<string, string> = {}) {
+  const env: NodeJS.ProcessEnv = { ...process.env, CHANGELOG_BASE_REF: baseRef, ...extraEnv };
   return spawnSync(process.execPath, ["scripts/check/check-changelog-integrity.mjs"], {
     cwd: root,
     encoding: "utf8",
-    env: { ...process.env, CHANGELOG_BASE_REF: baseRef, ...extraEnv },
+    env,
   });
 }
 

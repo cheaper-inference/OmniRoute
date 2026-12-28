@@ -13,7 +13,7 @@ Tek bir OpenAI uyumlu uç nokta (`/v1/*`) sağlar ve trafiği çeviri, geri dön
 
 Temel özellikler:
 
-- CLI/araçlar için OpenAI uyumlu API yüzeyi (491 sağlayıcı, 159 yürütücü modülü)
+- CLI/araçlar için OpenAI uyumlu API yüzeyi (541 sağlayıcı, 159 yürütücü modülü)
 - Sağlayıcı biçimleri arasında istek/yanıt çevirisi
 - Model kombinasyonu geri dönüşü (çok modelli sıra)
 - Yapılandırılmış kombinasyon adımları (`provider + model + connection`) ve `compositeTiers` ile çalışma zamanında sıralama
@@ -33,7 +33,7 @@ Temel özellikler:
 - Katı OpenAI SDK uyumluluğu için yanıt temizleme
 - Sağlayıcılar arası uyumluluk için rol normalleştirme (developer→system, system→user)
 - Yapılandırılmış çıktı dönüştürme (json_schema → Gemini responseSchema)
-- Sağlayıcılar, anahtarlar, diğer adlar, kombinasyonlar, ayarlar ve fiyatlandırma için yerel kalıcılık (122 veritabanı modülü)
+- Sağlayıcılar, anahtarlar, diğer adlar, kombinasyonlar, ayarlar ve fiyatlandırma için yerel kalıcılık (213 veritabanı modülü)
 - Kullanım/maliyet takibi ve istek günlüğü
 - Çoklu cihaz/durum senkronizasyonu için isteğe bağlı bulut senkronizasyonu
 - API erişim denetimi için IP izin listesi/engelleme listesi

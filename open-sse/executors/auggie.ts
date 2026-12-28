@@ -686,13 +686,15 @@ export class AuggieExecutor extends BaseExecutor {
           pendingBuffer = "";
         };
 
-        child.stdout?.on("data", (chunk: Buffer) => {
+        // Decode stdout as one stream, so a character split across reads stays whole.
+        child.stdout?.setEncoding("utf8");
+        child.stdout?.on("data", (chunk: string) => {
           if (quotaDetected || finished) return;
           if (bufferFlushed) {
-            emitDelta(chunk.toString("utf8"));
+            emitDelta(chunk);
             return;
           }
-          pendingBuffer += chunk.toString("utf8");
+          pendingBuffer += chunk;
           if (pendingBuffer.length >= QUOTA_DETECTION_BUFFER_BYTES) {
             flushPendingBuffer();
           }
@@ -773,8 +775,9 @@ export class AuggieExecutor extends BaseExecutor {
         });
       }
 
-      child.stdout?.on("data", (chunk: Buffer) => {
-        stdout += chunk.toString("utf8");
+      child.stdout?.setEncoding("utf8");
+      child.stdout?.on("data", (chunk: string) => {
+        stdout += chunk;
       });
       child.stderr?.on("data", (chunk: Buffer) => {
         stderrTail = (stderrTail + chunk.toString("utf8")).slice(-2000);

@@ -1,3 +1,4 @@
+import { canonicalKimiProvider } from "../config/kimiProvider.ts";
 import type { TierAssignment, TierConfig, ProviderTier } from "./tierTypes";
 import { PROVIDER_TIER } from "./tierTypes";
 import { getModelPricing } from "./providerCostData";
@@ -6,6 +7,11 @@ import { mergeTierConfig, DEFAULT_TIER_CONFIG } from "./tierConfig";
 import { createRequire } from "node:module";
 import { PROVIDER_ID_TO_ALIAS } from "../config/providerModels.ts";
 import { getDefaultPricing } from "@/shared/constants/pricing";
+import {
+  getTierCatalogPricing,
+  getTierDbPricingFn,
+  registerTierCacheClearer,
+} from "./tierPricingBridge.ts";
 
 const lazyRequire = createRequire(import.meta.url);
 
@@ -19,6 +25,27 @@ let snapshotWarmed = false;
 
 function snapshotKey(provider: string, model: string): string {
   return `${provider.toLowerCase()}::${model.toLowerCase()}`;
+}
+
+function buildTierPricingSnapshot(
+  merged: Record<string, Record<string, unknown>>
+): Map<string, DbPrice> {
+  const next = new Map<string, DbPrice>();
+  for (const [provider, models] of Object.entries(merged)) {
+    for (const [model, raw] of Object.entries(models)) {
+      const price = raw as { input?: unknown; output?: unknown };
+      const input = Number(price?.input);
+      const output = Number(price?.output);
+      // Output defaults to input, mirroring classifyTierAsync below.
+      if (Number.isFinite(input) && input >= 0) {
+        next.set(snapshotKey(provider, model), {
+          input,
+          output: Number.isFinite(output) && output >= 0 ? output : input,
+        });
+      }
+    }
+  }
+  return next;
 }
 
 function refreshTierPricingSnapshot(): void {
@@ -46,34 +73,30 @@ function refreshTierPricingSnapshot(): void {
     const merged: Record<string, Record<string, unknown>> = {
       ...(getDefaultPricing() as Record<string, Record<string, unknown>>),
     };
-    // Layer order mirrors getPricingLayers: user rows win over synced layers.
+    // Layer order mirrors getPricingLayers: user rows win over the providers' own catalog
+    // prices, and those over the synced layers.
+    const catalog = getTierCatalogPricing();
     for (const ns of ["pricing_synced", "models_dev_pricing", "pricing"]) {
+      if (ns === "pricing") {
+        for (const [provider, models] of Object.entries(catalog)) {
+          merged[provider] = { ...(merged[provider] || {}), ...models };
+        }
+      }
       for (const row of db
         .prepare("SELECT key, value FROM key_value WHERE namespace = ?")
         .all(ns)) {
         try {
           const models = JSON.parse(row.value) as Record<string, unknown>;
-          merged[row.key] = { ...(merged[row.key] || {}), ...models };
+          // Catalog prices are kept by alias; a row saved by provider id belongs to the same table.
+          const alias = PROVIDER_ID_TO_ALIAS[row.key];
+          const key = alias && catalog[alias] ? alias : row.key;
+          merged[key] = { ...(merged[key] || {}), ...models };
         } catch {
           // Corrupted row: skip, lower layers survive.
         }
       }
     }
-    const next = new Map<string, DbPrice>();
-    for (const [provider, models] of Object.entries(merged)) {
-      for (const [model, raw] of Object.entries(models)) {
-        const price = raw as { input?: unknown; output?: unknown };
-        const input = Number(price?.input);
-        const output = Number(price?.output);
-        // Output defaults to input, mirroring classifyTierAsync below.
-        if (Number.isFinite(input) && input >= 0) {
-          next.set(snapshotKey(provider, model), {
-            input,
-            output: Number.isFinite(output) && (output as number) >= 0 ? (output as number) : input,
-          });
-        }
-      }
-    }
+    const next = buildTierPricingSnapshot(merged);
     tierPricingSnapshot.clear();
     for (const [k, v] of next) tierPricingSnapshot.set(k, v);
   } catch {
@@ -152,8 +175,38 @@ export function setTierPricingSnapshot(
   }
 }
 
-function cacheKey(provider: string, model: string): string {
-  return `${provider}::${model}`;
+export type TierModelInputKind = "wire" | "local-qualified";
+
+function cacheKey(provider: string, model: string, kind: TierModelInputKind): string {
+  return JSON.stringify([provider, model, kind]);
+}
+function matchesTierProvider(ruleProvider: string, provider: string): boolean {
+  return (
+    canonicalKimiProvider(ruleProvider.toLowerCase()) ===
+    canonicalKimiProvider(provider.toLowerCase())
+  );
+}
+function isTierProviderFree(provider: string, config: TierConfig): boolean {
+  return (
+    isExplicitlyFree(provider, config) ||
+    (canonicalKimiProvider(provider.toLowerCase()) === "kimi" &&
+      (config.freeProviders.includes("kimi") || config.freeProviders.includes("moonshot")))
+  );
+}
+function matchesTierModel(
+  pattern: string,
+  provider: string,
+  model: string,
+  kind: TierModelInputKind
+): boolean {
+  if (matchGlob(pattern, model)) return true;
+  if (kind !== "local-qualified" || canonicalKimiProvider(provider.toLowerCase()) !== "kimi")
+    return false;
+  const slash = model.indexOf("/");
+  if (slash < 0 || canonicalKimiProvider(model.slice(0, slash).toLowerCase()) !== "kimi")
+    return false;
+  const suffix = model.slice(slash + 1);
+  return matchGlob(pattern, "kimi/" + suffix) || matchGlob(pattern, "moonshot/" + suffix);
 }
 
 function matchGlob(pattern: string, text: string): boolean {
@@ -161,14 +214,18 @@ function matchGlob(pattern: string, text: string): boolean {
   return new RegExp(`^${regexStr}$`, "i").test(text);
 }
 
-export function classifyTier(provider: string, model: string): TierAssignment {
-  const key = cacheKey(provider, model);
+export function classifyTier(
+  provider: string,
+  model: string,
+  kind: TierModelInputKind = "wire"
+): TierAssignment {
+  const key = cacheKey(provider, model, kind);
 
   if (tierCache.has(key)) {
     return tierCache.get(key)!;
   }
 
-  if (isExplicitlyFree(provider, currentConfig)) {
+  if (isTierProviderFree(provider, currentConfig)) {
     const assignment: TierAssignment = {
       provider,
       model,
@@ -182,8 +239,8 @@ export function classifyTier(provider: string, model: string): TierAssignment {
     return assignment;
   }
 
-  const providerOverride = currentConfig.providerOverrides.find(
-    (o) => o.provider.toLowerCase() === provider.toLowerCase()
+  const providerOverride = currentConfig.providerOverrides.find((o) =>
+    matchesTierProvider(o.provider, provider)
   );
   if (providerOverride) {
     const pricing = getModelPricing(provider, model);
@@ -202,7 +259,9 @@ export function classifyTier(provider: string, model: string): TierAssignment {
   }
 
   const modelOverride = currentConfig.modelOverrides.find(
-    (o) => o.provider.toLowerCase() === provider.toLowerCase() && matchGlob(o.modelPattern, model)
+    (o) =>
+      matchesTierProvider(o.provider, provider) &&
+      matchesTierModel(o.modelPattern, provider, model, kind)
   );
   if (modelOverride) {
     const pricing = getModelPricing(provider, model);
@@ -308,25 +367,35 @@ export function getTierStats(): Record<ProviderTier, number> {
 
 export let tierAsyncFallbackTotal = 0; // exported for testability
 
-export async function classifyTierAsync(provider: string, model: string): Promise<TierAssignment> {
+export async function classifyTierAsync(
+  provider: string,
+  model: string,
+  kind: TierModelInputKind = "wire"
+): Promise<TierAssignment> {
   // Explicit routing policy takes precedence over price-derived classification,
   // just as it does in classifyTier. Do not let a DB/catalog lookup overwrite
   // that policy in the shared cache and change a later synchronous estimate.
   if (
-    isExplicitlyFree(provider, currentConfig) ||
-    currentConfig.providerOverrides.some(
-      (override) => override.provider.toLowerCase() === provider.toLowerCase()
+    isTierProviderFree(provider, currentConfig) ||
+    currentConfig.providerOverrides.some((override) =>
+      matchesTierProvider(override.provider, provider)
     ) ||
     currentConfig.modelOverrides.some(
       (override) =>
-        override.provider.toLowerCase() === provider.toLowerCase() &&
-        matchGlob(override.modelPattern, model)
+        matchesTierProvider(override.provider, provider) &&
+        matchesTierModel(override.modelPattern, provider, model, kind)
     )
   ) {
-    return classifyTier(provider, model);
+    return classifyTier(provider, model, kind);
   }
   try {
-    const { getPricingForModel } = await import("@/lib/db/settings");
+    let getPricingForModel = getTierDbPricingFn();
+    if (!getPricingForModel) {
+      // Fallback for module graphs where db/settings/pricing.ts has not loaded
+      // and registered its bridge half yet (base behavior: read directly).
+      const loaded = await import("@/lib/db/settings");
+      getPricingForModel = loaded.getPricingForModel;
+    }
     const db = await getPricingForModel(provider, model);
     const input = Number((db as { input?: unknown } | null)?.input);
     const output = Number((db as { output?: unknown } | null)?.output);
@@ -349,12 +418,14 @@ export async function classifyTierAsync(provider: string, model: string): Promis
         hasFreeTier: input === 0,
         freeQuotaLimit: sync.freeQuotaLimit,
       };
-      tierCache.set(cacheKey(provider, model), assignment);
+      tierCache.set(cacheKey(provider, model, kind), assignment);
       return assignment;
     }
   } catch {
     // fall through to sync
   }
   tierAsyncFallbackTotal++;
-  return classifyTier(provider, model);
+  return classifyTier(provider, model, kind);
 }
+
+registerTierCacheClearer(clearTierCache);

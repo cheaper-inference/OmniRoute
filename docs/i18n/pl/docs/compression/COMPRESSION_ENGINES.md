@@ -39,95 +39,75 @@ Zmierzono w tej bazie kodu: `coding-safe` i `balanced` podnoszą `minCompressCha
 
 Pakiet rozwiązuje swój własny zakres modelu i profil z konfiguracji środowiska. OmniRoute nigdy nie deleguje decyzji: adapter przypina bramkę modelu do najbardziej restrykcyjnego zakresu pakietu, więc ustawienia środowiska hosta mogą jedynie zawęzić listę dozwolonych, nigdy jej nie rozszerzyć poza zmierzone dane OmniRoute.
 
-## Rejestr silników
+## Rejestr silnika
 
-Rejestr znajduje się w `open-sse/services/compression/engines/registry.ts`. Silniki udostępniają wspólny
-kontrakt:
+Rejestr znajduje się w `open-sse/services/compression/engines/registry.ts`. Silniki ujawniają wspólną umowę:
 
 - `id`: stabilny identyfikator silnika, taki jak `caveman` lub `rtk`
-- `apply(text, config)`: starsza ścieżka wykonywania używana przez potoki stosowe
-- `compress(input, config)`: główna ścieżka wykonywania zwracająca tekst i statystyki
-- `getConfigSchema()`: zwraca strukturę podobną do JSON Schema, opisującą prawidłową konfigurację
+- `apply(text, config)`: starsza ścieżka wykonania używana przez potoki skumulowane
+- `compress(input, config)`: podstawowa ścieżka wykonania zwracająca tekst statystyk +
+- `getConfigSchema()`: zwraca kształt prawidłowej konfiguracji podobny do schematu JSON
 - `validateConfig(config)`: zwraca `{ valid, errors[] }`
 
-Rejestracja odbywa się za pomocą `registerCompressionEngine(engine)` (lub `registerEngine` w bardziej zaawansowanych przypadkach),
-co powoduje wywołanie `assertValidEngine()` i `validateConfig(defaultConfig)` przed zaakceptowaniem.
-Użyj `unregisterCompressionEngine(id)`, aby usunąć silnik w czasie działania.
+Rejestracja wykorzystuje `registerCompressionEngine(engine)` (lub `registerEngine` w zaawansowanych przypadkach), które wywołuje `assertValidEngine()` i `validateConfig(defaultConfig)` przed zaakceptowaniem. Użyj `unregisterCompressionEngine(id)`, aby usunąć silnik w czasie wykonywania.
 
-`strategySelector.ts` rejestruje wbudowane silniki przed rozpoczęciem kompresji. Dzięki temu podgląd,
-kompresja w czasie działania, tryb stosowy, testy i przyszłe silniki korzystają z tej samej ścieżki wykonywania.
+`strategySelector.ts` rejestruje wbudowane silniki przed uruchomieniem kompresji. Dzięki temu podgląd, kompresja w czasie wykonywania, tryb stosowy, testy i przyszłe silniki korzystają z tej samej ścieżki wykonania.
 
-### Kompresja opisów MCP (powiązane)
+### MCP opis kompresja (powiązane)
 
-Oddzielny rejestr kompresuje metadane opisów narzędzi MCP na poziomie rejestru — zobacz
-`open-sse/mcp-server/descriptionCompressor.ts` i [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Ponownie wykorzystuje
-reguły Caveman, ale działa na metadanych narzędzi, a nie na ładunkach żądań.
+Oddzielny rejestr kompresuje metadane opisu narzędzia MCP na poziomie rejestru — patrz `open-sse/mcp-server/descriptionCompressor.ts` i [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Wykorzystuje reguły jaskiniowca, ale działa na metadanych narzędzi, a nie na ładunkach żądań.
 
 ### Dodatkowe wbudowane silniki
 
-Poza Caveman, RTK i LLMLingua-2 rejestr zawiera kilka wyspecjalizowanych silników bezstratnych /
-strukturalnych (używanych przez potoki stosowe, środowisko testowe i testy):
+Poza Caveman, RTK i LLMLingua-2 rejestr zawiera kilka wyspecjalizowanych silników bezstratnych/strukturalnych (używanych w ułożonych w stos rurociągach, na placu zabaw i w testach):
 
-| Silnik        | Id              | Działanie                                                                                                                                                                                                   |
-| ------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CCR           | `ccr`           | Content-Compress-Retrieve (H4): zastępuje duże, ciągłe bloki tekstu odwołaniami opartymi na zawartości, dzięki czemu powtarzające się/duże bloki są wysyłane raz, a następnie przywoływane przez odwołania. |
-| headroom      | `headroom`      | SmartCrusher (H3 + N5): bezstratna kompaktacja tabelaryczna jednorodnych ładunków w postaci tablic JSON do kolumnowej postaci `[N rows]`.                                                                   |
-| ionizer       | `ionizer`       | Próbkowanie wierszy z początku/środka/końca bardzo dużych jednorodnych bloków, z przechowywaniem pominiętego środka jako odwołania CCR opartego na zawartości.                                              |
-| session-dedup | `session-dedup` | Deduplikacja między turami oparta na zawartości (inspirowana TokenMizer): pomija tekst widziany już we wcześniejszych turach tej samej sesji.                                                               |
+| Silnik               | Id               | Co to robi                                                                                                                                                                                                                 |
+| -------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CCR                  | `ccr`            | Content-Compress-Retrieve (H4): zastępuje duże, ciągłe bloki tekstu odniesieniami adresowanymi do treści, więc bloki repeated/large są wysyłane raz, a następnie przywoływane.                                             |
+| przestrzeń nad głową | `headroom`       | SmartCrusher (H3 + N5): bezstratne zagęszczenie tabelaryczne jednorodnych ładunków tablicy JSON do postaci kolumnowej `[N rows]`.                                                                                          |
+| jonizator            | `ionizer`        | próbkowanie wierszy Head/middle/tail dla bardzo dużych jednorodnych bloków, przechowując środek z pominięciem jako odniesienie do zawartości CCR.                                                                          |
+| deduplikacja sesji   | `session-dedup`  | Deduplikacja między turami adresowana do treści (inspirowana TokenMizer): usuwa tekst widoczny już we wcześniejszych turach tej samej sesji.                                                                               |
+| cykl życia odczytu   | `read-lifecycle` | Zapisz się, domyślnie wyłączone. Zwija wynik narzędzia Czytaj do krótkiego odcinka, gdy późniejszy Read/Write dotknie tej samej ścieżki. Stratny i semantyczny: przepisuje wiadomość, która została już wysłana wcześniej. |
 
-**Instrukcja protokołu pobierania CCR (#8033):** gdy CCR po raz pierwszy zastąpi ≥1 blok w
-żądaniu, silnik dodaje na początku pojedynczą, idempotentną wiadomość `system` (rozpoczynającą się
-wartością sygnalizacyjną `[CCR protocol]`), która objaśnia wywołującemu kontrakt znacznik → narzędzie: co oznacza
-znacznik `[CCR retrieve hash=<24hex> chars=N]`, że skrót musi zostać skopiowany bez zmian
-(wszystkie 24 znaki szesnastkowe — błędnie skopiowane skróty są prawdopodobną przyczyną
-błędów „block not found”) oraz że znacznik `[dedup:ref sha=...]` oznacza „sprawdź wcześniejszą historię”, a nie „wywołaj
-narzędzie”. Informacja jest dodawana **tylko wtedy, gdy zadeklarowane przez wywołującego `tools[]` potwierdza, że może on
-rzeczywiście uzyskać dostęp do `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` w
-`open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — zwykły klient
-zgodny z OpenAI, który nie ma tego narzędzia, nigdy nie otrzymuje instrukcji wywołania czegoś,
-do czego nie ma dostępu. Idempotencja jest wymuszana przez przeszukanie historii wiadomości pod kątem wartości sygnalizacyjnej
-przed dodaniem instrukcji, dzięki czemu żądania wieloturowe (które ponownie odtwarzają wcześniejsze wiadomości) nie dodają kolejnych
-kopii informacji w każdej turze.
+**Instrukcja protokołu pobierania CCR (#8033):** za pierwszym razem, gdy CCR zastępuje w żądaniu 1 blok ≥, silnik dołącza na początku pojedynczy idempotentny komunikat `system` (na początku `[CCR protocol]` wartownikiem) ucząc wywołującego znacznik → Tool Contract: co oznacza znacznik `[CCR retrieve hash=<24hex> chars=N]`, że skrót musi zostać skopiowany dosłownie (wszystkie 24 znaki szesnastkowe błędnie skopiowane skróty — są prawdopodobną przyczyną chybień „nie znaleziono bloku”) oraz że znacznik `[dedup:ref sha=...]` oznacza „spójrz wstecz na historię”, a nie „wywołaj narzędzie”. Notatka zostaje wstrzyknięta** tylko wtedy, gdy reklamowane `tools[]` dzwoniącego udowodni, że faktycznie może osiągnąć `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — zwykły program wywołujący zgodny z OpenAI bez tego narzędzia nigdy nie otrzyma instrukcji wywołania czegoś, do czego nie może dotrzeć. Idempotencja jest wymuszana poprzez skanowanie historii wiadomości dla wartownika przed wstrzyknięciem, więc żądania wieloturowe (które odtwarzają poprzednie wiadomości) nie kumulują notatki raz na turę.
 
-## Caveman
+### Znaczenie
 
-Tryb Caveman koncentruje się na semantycznej kondensacji zwykłej prozy:
+Ustawienie kroku `compressToolResults` jest domyślnie wyłączone. Ta stratna opcja ocenia wyniki wyłącznie tekstowego czatu OpenAI i narzędzia Anthropic o długości co najmniej 1000 znaków w stosunku do ostatniego zwrotu użytkownika z tekstem. Dzięki temu wyniki są oznaczone jako błędy, a dane wyjściowe wyglądają jak nienaruszony kod źródłowy. Puste linie, nagłówki Markdown, kod wbudowany, chronione bloki kodu i linie z liczbami, ścieżkami, URLs, przedrostkami błędów, ramkami stosu lub parami `key=value` są zachowywane poza budżetem znaków.
 
-- zachowuje bloki kodu, adresy URL, JSON, ścieżki i dane strukturalne
-- usuwa wypełniacze, asekuracyjne sformułowania, powtarzający się kontekst i rozwlekłe zwroty łączące
-- obsługuje zależne od języka zestawy reguł plików w `open-sse/services/compression/rules/`
-- pozostaje dostępny za pośrednictwem starszych trybów `standard`, `aggressive` i `ultra`
+## Jaskiniowiec
 
-Odpowiednia sekcja panelu to `Dashboard -> Context & Cache -> Caveman`.
+Tryb jaskiniowca skupia się na semantycznej kondensacji normalnej prozy:
 
-Projekt źródłowy Caveman deklaruje `~75%` mniej tokenów wyjściowych, średnią oszczędność danych wyjściowych na poziomie `65%` w testach porównawczych
-w zakresie `22-87%` oraz narzędzie kompresji danych wejściowych osiągające `~46%`. OmniRoute wykorzystuje wartość
-Caveman dotyczącą danych wejściowych podczas dokumentowania łącznych oszczędności wynikających z kompresji promptów/kontekstu; tryb wyjściowy Caveman pozostaje oddzielną
-funkcją wpływającą na sposób generowania odpowiedzi.
+- zachowuje chronione bloki kodu, URLs, JSON, ścieżki i dane strukturalne; nieogrodzony kod wieloliniowy jest chroniony tylko wtedy, gdy zdecydowana większość jego linii wygląda jak kod (`caveman.ts:241`)
+- usuwa wypełniacze, zabezpieczenia, powtarzający się kontekst i pełne sformułowania łączące
+- obsługuje pakiety reguł plików uwzględniających język w `open-sse/services/compression/rules/`
+- pozostaje dostępny w starszych trybach `standard`, `aggressive` i `ultra`
+
+Powierzchnia deski rozdzielczej to `Dashboard -> Context & Cache -> Caveman`.
+
+Caveman upstream raportuje mniejszą liczbę tokenów wyjściowych `~75%`, średnie oszczędności wyjściowe `65%` w testach porównawczych z zakresem `22-87%` oraz narzędzie do kompresji danych wejściowych `~46%`. OmniRoute używa numeru wejściowego jaskiniowca podczas dokumentowania skumulowanych oszczędności prompt/context ; Tryb wyjściowy jaskiniowca pozostaje odrębną funkcją odpowiedzi i zachowania.
 
 ## RTK
 
-Tryb RTK koncentruje się na danych wyjściowych poleceń i narzędzi:
+Tryb RTK koncentruje się na wynikach poleceń i narzędzi:
 
-- wykrywa klasy danych wyjściowych, takie jak `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest,
-  testy Cargo/Go, kompilacje TypeScript/Vite/Webpack, ESLint, audyty/instalacje npm, logi Docker,
-  polecenia powłoki `find`/`grep`, ślady stosu i ogólne logi
-- stosuje 49 filtrów JSON z `open-sse/services/compression/engines/rtk/filters/`
-- obsługuje deklaratywny potok w stylu RTK: usuwanie sekwencji ANSI, zastępowanie, skracanie na podstawie dopasowania danych wyjściowych,
-  usuwanie/zachowywanie wierszy, skracanie poszczególnych wierszy, skracanie początku/końca lub do maksymalnej liczby wierszy oraz wartość zastępczą dla pustego wyniku
-- obsługuje wymagające zaufania filtry projektu w `.rtk/filters.json` oraz filtry globalne w
-  `DATA_DIR/rtk/filters.json`
-- usuwa sekwencje ANSI, szum związany z postępem, powtarzające się wiersze i nieprzydatny tekst standardowy
-- zachowuje błędy wymagające działania, ostrzeżenia, podsumowania, zmienione pliki i kontekst końcowy
-- może opcjonalnie zachowywać zredagowane surowe dane wyjściowe na potrzeby odzyskiwania/debugowania za pośrednictwem uwierzytelnionych tras zarządzania
+- wykrywa klasy wyjściowe, takie jak `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, testy Cargo/Go, kompilacje TypeScript/Vite/Webpack, ESLint, npm audit/installs, dzienniki Docker, powłoka `find`/`grep`, ślady stosu i logi ogólne
+- stosuje wbudowane filtry JSON z `open-sse/services/compression/engines/rtk/filters/` (uruchom `ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l` dla licznika)
+- obsługuje deklaratywny potok w stylu RTK: usuwanie ANSI, zamiana, zwarcie na wyjściu dopasowania, linie strip/keep, obcięcie per-line, obcięcie head/tail/max-line i powrót przy pustym
+- obsługuje filtry projektów bramkowanych zaufaniem w `.rtk/filters.json` i filtry globalne w `DATA_DIR/rtk/filters.json`
+- usuwa sekwencje ANSI, szum postępu, powtarzające się linie i nieprzydatny schemat
+- zachowuje możliwe do podjęcia działania awarie, ostrzeżenia, podsumowania, zmienione pliki i kontekst końcowy
+- zachowuje linie wyników przebiegu (`VET_OK`, `exit code 0`, `SUCCESS`, własne znaczniki `[rtk:...]` ) przez etapy linii: wcześniej chroniona była tylko diagnostyka w stylu `error`/`fail`, więc lista dołączanych pasujących do jednej linii `warning:` usunęła jedyny dowód na to, że przebieg przebiegł pomyślnie
+- uruchamia etapy usuwania linii filtra (`includePatterns` / `dropPatterns` / `collapsePatterns`) tylko wtedy, gdy polecenie zostanie potwierdzone (pewność detektora `>= 0.5` lub dopasowany wzorzec poleceń filtra), ponieważ wybór filtra również opiera się na wyrażeniach regularnych treści, a jednym trafieniem w treść jest pewność `0.25`: `cat README.md` wracał, gdy dwie linie `* bullet` pasowały do filtra `git-branch`
+- pomija wynik narzędzia, który łączy kilka plików na plik (`--- path ---`, `=== path ===`, `<file path=...>`), więc pliki w środku zachowują nagłówek i treść zamiast znikać za jednym wycięciem head/tail obejmującym cały obiekt blob
+- może opcjonalnie zachować zredagowane surowe dane wyjściowe dla recovery/debugging poprzez uwierzytelnione ścieżki zarządzania
 
-Odpowiednia sekcja panelu to `Dashboard -> Context & Cache -> RTK`.
+Powierzchnia deski rozdzielczej to `Dashboard -> Context & Cache -> RTK`.
 
-Szczegóły operacyjne dotyczące filtrów niestandardowych, zaufania, weryfikacji i odzyskiwania surowych danych wyjściowych znajdują się w
-[`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
+Szczegóły operacyjne dotyczące niestandardowych filtrów, zaufania, weryfikacji i odzyskiwania nieprzetworzonych danych wyjściowych są dostępne w [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
 
-Projekt źródłowy RTK deklaruje oszczędności na poziomie `60-90%` w przypadku kompresji danych wyjściowych poleceń. Przykład w jego pliku README przedstawia
-30-minutową sesję Claude Code, w której liczba tokenów spadła z `~118,000` do `~23,900`, co oznacza oszczędność `79.7%`.
+RTK upstream raportuje oszczędności `60-90%` w zakresie kompresji danych wyjściowych poleceń. Jego przykład README pokazuje 30-minutową sesję kodu Claude przechodzącą z tokenów `~118,000` do `~23,900` lub zapisanego `79.7%`.
 
 ## LLMLingua-2 (przycinanie semantyczne)
 

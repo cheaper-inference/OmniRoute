@@ -46,6 +46,7 @@ function hasUsableCachedData(
   cache: ProviderLimitsCacheEntry | null | undefined
 ): boolean {
   return Boolean(
+    cache?.resetCreditRedemptionPending ||
     cache?.billing ||
     (cache?.quotas && Object.keys(cache.quotas).length > 0) ||
     (cache?.modelQuotas && Object.keys(cache.modelQuotas).length > 0) ||
@@ -53,14 +54,18 @@ function hasUsableCachedData(
   );
 }
 
+function quotaReadTime(usage: JsonRecord): string {
+  // A fetcher that serves its last known quota (e.g. Claude during a 429 cooldown) flags it
+  // `_stale` with the original read time — keep that time instead of stamping it as fresh.
+  return usage._stale === true && typeof usage._staleSince === "string"
+    ? usage._staleSince
+    : new Date().toISOString();
+}
+
 export function toProviderLimitsCacheEntry(
   usage: JsonRecord,
   source: string,
-  // A fetcher that serves its last known quota (e.g. Claude during a 429 cooldown) flags it
-  // `_stale` with the original read time — keep that time instead of stamping it as fresh.
-  fetchedAt = usage._stale === true && typeof usage._staleSince === "string"
-    ? usage._staleSince
-    : new Date().toISOString()
+  fetchedAt = quotaReadTime(usage)
 ): ProviderLimitsCacheEntry {
   const bankedResetCredits = Number(usage.bankedResetCredits);
   const bankedResetExpirations = normalizeBankedResetExpirations(usage.bankedResetExpirations);
@@ -79,6 +84,9 @@ export function toProviderLimitsCacheEntry(
       ? { rateLimitReachedType: usage.rateLimitReachedType }
       : {}),
     bankedResetCredits: Number.isFinite(bankedResetCredits) ? bankedResetCredits : undefined,
+    ...(typeof usage.resetCreditRedemptionAvailable === "boolean"
+      ? { resetCreditRedemptionAvailable: usage.resetCreditRedemptionAvailable }
+      : {}),
     ...(bankedResetExpirations ? { bankedResetExpirations } : {}),
     paidCredits: parseCodexPaidCredits(usage.paidCredits),
     billing: sanitizeProviderBillingStatus(usage.billing),

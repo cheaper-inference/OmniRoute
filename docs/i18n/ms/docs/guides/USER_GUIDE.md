@@ -603,28 +603,29 @@ post_install() {
 
 ### Pembolehubah Persekitaran
 
-| Pembolehubah                            | Lalai                       | Penerangan                                                                                                                                                                     |
-| --------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `JWT_SECRET`                            | _(dijana secara automatik)_ | JWT menandatangani rahsia — dijana secara automatik pada larian pertama dan berterusan ke `server.env`; tetapkannya secara eksplisit apabila direktori data bersifat sementara |
-| `INITIAL_PASSWORD`                      | _(tidak ditetapkan)_        | Kata laluan log masuk pertama. pemasangan npm/source bermula dengan `CHANGEME`: gantikannya. Tidak ditetapkan: wizard onboarding                                               |
-| `DATA_DIR`                              | `~/.omniroute`              | Direktori data (db, penggunaan, log)                                                                                                                                           |
-| `PORT`                                  | lalai rangka kerja          | Port perkhidmatan (`20128` dalam contoh)                                                                                                                                       |
-| `HOSTNAME`                              | lalai rangka kerja          | Ikat hos (Docker lalai kepada `0.0.0.0`)                                                                                                                                       |
-| `NODE_ENV`                              | lalai masa jalan            | Tetapkan `production` untuk digunakan                                                                                                                                          |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128`    | URL pangkalan awam muncul ke papan pemuka dan terdedah kepada pelayan (menggantikan `BASE_URL` warisan )                                                                       |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`     | URL asas titik akhir penyegerakan awan (menggantikan `CLOUD_URL` lama )                                                                                                        |
-| `API_KEY_SECRET`                        | _(dijana secara automatik)_ | rahsia HMAC untuk kunci API yang dijana — dijana secara automatik pada jalan pertama dan berterusan ke `server.env`                                                            |
-| `REQUIRE_API_KEY`                       | `false`                     | Kuatkuasakan kunci API Pembawa pada `/v1/*`                                                                                                                                    |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                     | Benarkan pengguna papan pemuka yang disahkan untuk mendedahkan nilai kunci API yang disimpan penuh apabila diminta                                                             |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                        | Irama penyegaran sisi pelayan untuk data Had Penyedia yang dicache; butang muat semula UI masih mencetuskan penyegerakan manual                                                |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                     | Lumpuhkan syot kilat SQLite automatik sebelum writes/import/restore; sandaran manual masih berfungsi                                                                           |
-| `APP_LOG_TO_FILE`                       | `true`                      | Mendayakan output log aplikasi dan audit ke cakera                                                                                                                             |
-| `AUTH_COOKIE_SECURE`                    | `false`                     | Paksa kuki pengesahan `Secure` (di belakang proksi terbalik HTTPS )                                                                                                            |
-| `CLOUDFLARED_BIN`                       | tidak ditetapkan            | Gunakan binari `cloudflared` sedia ada dan bukannya muat turun terurus                                                                                                         |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                     | Pengangkutan untuk Terowong Pantas terurus (`http2`, `quic` atau `auto`)                                                                                                       |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                       | had timbunan Node.js dalam MB                                                                                                                                                  |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                        | Kemasukan cache gesaan maksimum                                                                                                                                                |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                       | Entri cache semantik maksimum                                                                                                                                                  |
+| Pembolehubah                                   | Lalai                                            | Penerangan                                                                                                                                                                     |
+| ---------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `JWT_SECRET`                                   | _(dijana secara automatik)_                      | JWT menandatangani rahsia — dijana secara automatik pada larian pertama dan berterusan ke `server.env`; tetapkannya secara eksplisit apabila direktori data bersifat sementara |
+| `INITIAL_PASSWORD`                             | _(tidak ditetapkan)_                             | Kata laluan log masuk pertama. Kosong dalam `.env.example`, jadi pemasangan npm/source bermula tanpa satu dan wizard onboarding memintanya                                     |
+| `DATA_DIR`                                     | `~/.omniroute`                                   | Direktori data (db, penggunaan, log)                                                                                                                                           |
+| `PORT`                                         | lalai rangka kerja                               | Port perkhidmatan (`20128` dalam contoh)                                                                                                                                       |
+| `HOSTNAME`                                     | lalai rangka kerja                               | Ikat hos (Docker lalai kepada `0.0.0.0`)                                                                                                                                       |
+| `NODE_ENV`                                     | lalai masa jalan                                 | Tetapkan `production` untuk digunakan                                                                                                                                          |
+| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                         | URL pangkalan awam muncul ke papan pemuka dan terdedah kepada pelayan (menggantikan `BASE_URL` warisan )                                                                       |
+| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                          | URL asas titik akhir penyegerakan awan (menggantikan `CLOUD_URL` lama )                                                                                                        |
+| `API_KEY_SECRET`                               | _(dijana secara automatik)_                      | rahsia HMAC untuk kunci API yang dijana — dijana secara automatik pada jalan pertama dan berterusan ke `server.env`                                                            |
+| `REQUIRE_API_KEY`                              | `false`                                          | Kuatkuasakan kunci API Pembawa pada `/v1/*`                                                                                                                                    |
+| `ALLOW_API_KEY_REVEAL`                         | `false`                                          | Benarkan pengguna papan pemuka yang disahkan untuk mendedahkan nilai kunci API yang disimpan penuh apabila diminta                                                             |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                             | Irama penyegaran sisi pelayan untuk data Had Penyedia yang dicache; butang muat semula UI masih mencetuskan penyegerakan manual                                                |
+| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _(ikut `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`)_ | Irama penyegaran sisi pelayan untuk data Had Penyedia cache pada sambungan kunci API (bukan OAuth); tidak ditetapkan mengikut selang OAuth                                     |
+| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                          | Lumpuhkan syot kilat SQLite automatik sebelum writes/import/restore; sandaran manual masih berfungsi                                                                           |
+| `APP_LOG_TO_FILE`                              | `true`                                           | Mendayakan output log aplikasi dan audit ke cakera                                                                                                                             |
+| `AUTH_COOKIE_SECURE`                           | `false`                                          | Paksa kuki pengesahan `Secure` (di belakang proksi terbalik HTTPS )                                                                                                            |
+| `CLOUDFLARED_BIN`                              | tidak ditetapkan                                 | Gunakan binari `cloudflared` sedia ada dan bukannya muat turun terurus                                                                                                         |
+| `CLOUDFLARED_PROTOCOL`                         | `http2`                                          | Pengangkutan untuk Terowong Pantas terurus (`http2`, `quic` atau `auto`)                                                                                                       |
+| `OMNIROUTE_MEMORY_MB`                          | `512`                                            | had timbunan Node.js dalam MB                                                                                                                                                  |
+| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                             | Kemasukan cache gesaan maksimum                                                                                                                                                |
+| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                            | Entri cache semantik maksimum                                                                                                                                                  |
 
 Untuk rujukan pembolehubah persekitaran penuh, lihat [README](../README.md).
 
@@ -661,7 +662,7 @@ Untuk rujukan pembolehubah persekitaran penuh, lihat [README](../README.md).
 
 **xAI (`xai/`)** — Grok asli: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — EU-hosted: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral memberhentikan Codestral pada 2026-12-31; OmniRoute menolaknya dengan 410 dari tarikh itu)
+**Mistral (`mistral/`)** — EU-hosted: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (bersara 2027-04-30; gunakan `mistral/mistral-large-4`), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral bersara Codestral pada 2026-12-31; OmniRoute menolaknya dengan 410 dari tarikh itu)
 
 **Kebingungan (`pplx/`)** — Carian-ditambah: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
@@ -692,7 +693,7 @@ gcloud auth application-default login
 export GOOGLE_CLOUD_PROJECT=my-vertex-project
 ```
 
-Mulakan OmniRoute dengan persekitaran itu. Dalam** Pembekal → papan pemuka** , tambah a** Puncak AI** atau** Rakan Kongsi Vertex AI** sambungan. Biarkan medan kelayakan kosong, masukkan projek Awan Google ID jika anda ingin mengatasi projek pelayan dan pilih rantau. Rantau lalai ialah `us-central1`. guna** Semak** untuk mengesahkan pelayan boleh mendapatkan token sebelum menyimpan.
+Mulakan OmniRoute dengan persekitaran itu. Dalam** Pembekal → papan pemuka** , tambah a** Puncak AI** atau** Rakan Kongsi Vertex AI** sambungan. Biarkan medan bukti kelayakan kosong, masukkan Google Cloud project ID jika anda ingin mengatasi projek pelayan dan pilih rantau. Rantau lalai ialah `us-central1`. guna** Semak** untuk mengesahkan pelayan boleh mendapatkan token sebelum menyimpan.
 
 Kunci API yang dibekalkan atau bukti kelayakan akaun perkhidmatan diutamakan. Apabila medan kosong, OmniRoute menyemak `GOOGLE_APPLICATION_CREDENTIALS` untuk akaun perkhidmatan atau fail JSON pengguna yang dibenarkan, kemudian fail ADC setempat dibuat oleh gcloud, kemudian akaun perkhidmatan yang dilampirkan pada Google Cloud. Jalankan gcloud di mana proses OmniRoute boleh membaca fail ADC. Untuk pelayan atau bekas jauh, berikan bukti kelayakan dalam persekitaran itu.
 
@@ -727,7 +728,13 @@ Atau gunakan Papan Pemuka:** Pembekal → [Penyedia] → Model Tersuai** .
 Nota:
 
 - pembekal OpenRouter dan OpenAI/Anthropic-compatible diuruskan daripada** Model Tersedia** sahaja. Tambah, import dan autosegerakkan secara manual semua mendarat dalam senarai model tersedia yang sama, jadi tiada bahagian Model Tersuai yang berasingan untuk pembekal tersebut.
-- The** Model Tersuai** bahagian bertujuan untuk pembekal yang tidak mendedahkan import model tersedia terurus.
+- The** Model Tersuai** seksyen bertujuan untuk pembekal yang tidak mendedahkan import model tersedia terurus.
+
+### Anthropic terbina dalam dengan titik akhir Mesej tersuai
+
+Untuk menghantar terbina dalam**Anthropic** Sambungan kunci API melalui get laluan, edit sambungan, pilih** Lanjutan: mengatasi URL asas** , dan masukkan titik akhir Mesej yang lengkap get laluan, contohnya `https://gateway.example/v1/messages?deployment=blue`. OmniRoute menggunakan URL itu untuk permintaan dan untuk pemeriksaan sambungan. Ia menambah `beta=true` hanya apabila pertanyaan tidak mempunyai parameter `beta` dan meninggalkan pertanyaan yang lain seperti yang ditulis, jadi URL yang ditandatangani terus berfungsi. URL yang tidak menghuraikan, atau yang bukan `http` atau `https`, gagal permintaan dan bukannya kembali ke `api.anthropic.com`.
+
+Titik akhir digunakan untuk kekunci API sahaja. Token OAuth Claude (`sk-ant-oat…`) pada sambungan ini mengekalkan titik akhir Anthropic sendiri. Token persediaan tergolong dalam pembekal Kod Claude, lihat [Kod Claude dengan token `claude setup-token`](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
 
 ### Penyedia Serasi OpenAI Tersuai
 
@@ -758,10 +765,12 @@ Kekunci ini dimasukkan ke dalam `providerSpecificData` sambungan (contohnya mela
 
 - `toolNameMaxLength` (integer, 1–1024) — untuk sambungan serasi format sembang OpenAI yang get laluannya menolak nama alat yang panjang. Nama yang lebih panjang dihantar sebagai alias pendek dan dipulihkan dalam respons. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go dan Muse Code sudah pun menamakan alias lebih daripada 64 aksara tanpa tetapan. Nilai sambungan menggantikan lalai Azure OpenAI / Azure AI Foundry (sambungan Azure di belakang get laluan yang lebih ketat) dan menetapkan had untuk nod serasi tersuai; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go dan Muse Code mengekalkan had pendaftaran mereka dan mengabaikannya.
 - `quotaEndpoint` — titik akhir quota/credits laluan, baca untuk jalur kuota papan pemuka dan penghalaan sedar kuota. Berfungsi pada kedua-dua sambungan serasi OpenAI dan Anthropic; bentuk penuh didokumenkan dalam `open-sse/services/usage/openaiCompatible.ts`.
+- `cache.cacheControlPassthrough`: tetapkannya kepada `"openai-format"` untuk mengekalkan penanda `cache_control` pelanggan dalam permintaan format OpenAI, untuk huluan yang menerimanya seperti proksi yang serasi LiteLLM atau Anthropic. Ia dimatikan secara lalai. Sambungan serasi OpenAI juga mempunyainya dalam papan pemuka, sebagai** Laluan kawalan cache** dalam dialog Tambah dan Edit sambungan. Pilihan itu tidak mencukupi dengan sendirinya. Dengan** Kawalan Cache Pelanggan** pada automatik (lalai), penanda disimpan hanya untuk permintaan Kod Claude, dan hanya apabila sambungan juga menetapkan `cache.supportsPromptCaching` kepada `true`, seperti dalam contoh di bawah. Untuk menyimpannya untuk setiap pelanggan, pilih** Sentiasa Pelihara** sebaliknya. `PUT` menggantikan keseluruhan objek `cache`, jadi hantar kedua-dua kekunci.
 
 ```json
 {
   "toolNameMaxLength": 64,
+  "cache": { "supportsPromptCaching": true, "cacheControlPassthrough": "openai-format" },
   "quotaEndpoint": {
     "url": "https://gateway.example.com/key/info",
     "auth": "bearer",
@@ -792,7 +801,7 @@ OMNIROUTE_PEER_URLS=http://gateway-a:20128/v1
 OMNIROUTE_PEER_MAX_HOPS=4
 ```
 
-Hanya permintaan yang dihantar kepada URL rakan setara yang dibenarkan secara eksplisit menerima pengepala `X-OmniRoute-Peer-Trace`. Gerbang menolak ID contoh berulang atau belanjawan hop yang habis dengan HTTP `508 Loop Detected`; pembekal huluan biasa tidak menerima metadata rakan sebaya.
+Hanya permintaan yang dihantar kepada URL rakan setara yang dibenarkan secara eksplisit menerima pengepala `X-OmniRoute-Peer-Trace`. Gerbang menolak ID instance berulang atau belanjawan hop yang habis dengan HTTP `508 Loop Detected`; pembekal huluan biasa tidak menerima metadata rakan sebaya.
 
 Peer chaining bukanlah replikasi pangkalan data atau failover hos. Setiap gerbang menyimpan keadaan SQLite bebas, cache, kaunter kadar dan sesi. Gunakan proksi terbalik yang disemak kesihatan atau failover klien untuk ketersediaan active/passive atau active/active, dan jangan sekali-kali memasang satu pangkalan data SQLite ke dalam berbilang tika OmniRoute yang sedang berjalan.
 
@@ -1021,7 +1030,6 @@ OmniRoute melaksanakan daya tahan peringkat pembekal dengan lima komponen:
    - **Cooldown Pangkalan** — Tetingkap cooldown lalai untuk kegagalan huluan yang boleh dicuba semula
    - **Gunakan Petua Cuba Semula Hulu** — Menghormati `Retry-After` berwibawa atau menetapkan semula petunjuk apabila disediakan
    - **Langkah Backoff Maks** — Tahap mundur eksponen maksimum untuk kegagalan berulang
-
 3. **Pemutus Litar Pembekal** — Menjejaki kegagalan pembekal hujung ke hujung, menandakan pembekal menurun pada ambang amaran yang dikonfigurasikan dan membuka pemutus apabila ambang kegagalan yang dikonfigurasikan dicapai:
    - **Ambang Degradasi** — Kegagalan pembekal berturut-turut sebelum memasuki `DEGRADED`
    - **Ambang Kegagalan** — Kegagalan pembekal berturut-turut sebelum memasuki `OPEN`
@@ -1035,7 +1043,7 @@ OmniRoute melaksanakan daya tahan peringkat pembekal dengan lima komponen:
 
    Keadaan masa jalan pemutus pembekal ditunjukkan pada** Papan pemuka → Kesihatan** sahaja.
 
-4. **Tunggu Cooldown** — Jika setiap sambungan calon sudah reda, OmniRoute boleh menunggu cooldown terawal dan mencuba semula permintaan pelanggan yang sama secara automatik.
+4. **Tunggu Cooldown** — Jika setiap sambungan calon sudah reda, OmniRoute boleh menunggu tempoh bertenang yang paling awal dan mencuba semula permintaan pelanggan yang sama secara automatik.
 
 5. **Pengesanan Auto Had Kadar** — Apabila penyedia huluan mengembalikan tetingkap tunggu eksplisit, pembayang tersebut mengatasi tempoh akhir sambungan tempatan apabila tetapan didayakan.
 
@@ -1050,7 +1058,7 @@ Uruskan sandaran pangkalan data dalam** Papan pemuka → Tetapan → Sistem & St
 | Tindakan                    | Penerangan                                                                                                                                                 |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Eksport Pangkalan Data**  | Memuat turun pangkalan data SQLite semasa sebagai fail `.sqlite`                                                                                           |
-| **Eksport Semua (.tar.gz)** | Memuat turun arkib sandaran penuh termasuk: pangkalan data, tetapan, kombo, sambungan pembekal (tiada bukti kelayakan), metadata kunci API                 |
+| **Eksport Semua (.tar.gz)** | Memuat turun arkib sandaran penuh termasuk: pangkalan data, tetapan, gabungan, sambungan pembekal (tiada bukti kelayakan), metadata kunci API              |
 | **Import Pangkalan Data**   | Muat naik fail `.sqlite` untuk menggantikan pangkalan data semasa. Sandaran pra-import dibuat secara automatik melainkan `DISABLE_SQLITE_AUTO_BACKUP=true` |
 
 ```bash
@@ -1088,10 +1096,10 @@ Halaman tetapan disusun ke dalam** 7 tab** untuk navigasi mudah:
 | **AI**          | Belanjawan pemikiran (laluan / jalur automatik / — tersuai / adaptif lihat [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), gesaan sistem global, statistik cache segera |
 | **Keselamatan** | tetapan Login/Password, Kawalan Akses IP, pengesahan API untuk `/models`, Penyekatan Penyedia, pengawal suntikan segera                                               |
 | **Penghalaan**  | Strategi penghalaan global (Isi Dahulu / Round Robin / P2C / Rawak / Paling Kurang Digunakan / Kos Dioptimumkan), alias model kad bebas, rantai sandaran, lalai kombo |
-| **Ketahanan**   | Minta baris gilir, penyejukan sambungan, konfigurasi pemutus penyedia dan gelagat tunggu untuk penyejukan                                                             |
+| **Ketahanan**   | Permintaan baris gilir, penyejukan sambungan, konfigurasi pemutus penyedia dan gelagat tunggu untuk penyejukan                                                        |
 | **Maju**        | Konfigurasi proksi global (HTTP/SOCKS5), penggantian proksi setiap pembekal                                                                                           |
 
-Umum tidak lagi menduplikasi pengelogan baca sahaja dan nota cache. Pengekalan pangkalan data dan tetapan pengoptimuman diteruskan melalui `/api/settings/database`; pembersihan cache manual menggunakan `DELETE /api/cache`. Had baris log permintaan dan proksi dikawal oleh `CALL_LOGS_TABLE_MAX_ROWS` dan `PROXY_LOGS_TABLE_MAX_ROWS`.
+Umum tidak lagi menduplikasi pengelogan baca sahaja dan nota cache. Tetapan pengekalan dan pengoptimuman pangkalan data diteruskan melalui `/api/settings/database`; pembersihan cache manual menggunakan `DELETE /api/cache`. Had baris log permintaan dan proksi dikawal oleh `CALL_LOGS_TABLE_MAX_ROWS` dan `PROXY_LOGS_TABLE_MAX_ROWS`.
 
 ---
 
@@ -1099,10 +1107,10 @@ Umum tidak lagi menduplikasi pengelogan baca sahaja dan nota cache. Pengekalan p
 
 Akses melalui** Kos → papan pemuka** .
 
-| Tab                 | Tujuan                                                                                                           |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| **Bajet**           | Tetapkan had perbelanjaan bagi setiap kunci API dengan belanjawan daily/weekly/monthly dan penjejakan masa nyata |
-| **penetapan harga** | Lihat dan edit masukan harga model kos — setiap token input/output 1K setiap pembekal                            |
+| Tab                 | Tujuan                                                                                                      |
+| ------------------- | ----------------------------------------------------------------------------------------------------------- |
+| **Bajet**           | Tetapkan had perbelanjaan setiap kunci API dengan belanjawan daily/weekly/monthly dan penjejakan masa nyata |
+| **penentuan harga** | Lihat dan edit masukan harga model kos — setiap token input/output 1K setiap pembekal                       |
 
 ```bash
 # API: Set a budget
@@ -1148,7 +1156,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 **Teks ke Pertuturan (`POST /v1/audio/speech`)** pembekal:
 
-- `openai/` (tts-1, tts-1-hd)
+- `openai/` (OpenAI menutup model pertuturannya pada 2027-01-06)
 - `hyperbolic/`
 - `deepgram/` (Aura)
 - `nvidia/` (Magpie TTS)
@@ -1205,19 +1213,19 @@ Akses melalui** Papan pemuka → Kesihatan** . Gambaran keseluruhan kesihatan si
 
 ---
 
-## 🤖 Penghalaan Automatik (Konfigurasi sifar)
+## 🤖 Auto-Penghalaan (Sifar-konfigurasi)
 
-OmniRoute disertakan dengan **penghala automatik berasaskan skor** yang memilih model terbaik untuk setiap permintaan merentas semua penyedia yang disambungkan — tiada gabungan yang perlu diselenggarakan. Hanya hantar permintaan menggunakan salah satu awalan `auto/*` dan OmniRoute akan membentuk gabungan maya secara dinamik dengan memberikan skor kepada calon berdasarkan kependaman, kos, kadar kejayaan, kesesuaian konteks, kesesuaian model untuk tugasan, kegagalan terkini, kuota dan keadaan pemutus litar.
+OmniRoute menghantar dengan a** penghala automatik dipacu skor** yang memilih model terbaik untuk setiap permintaan merentas setiap pembekal yang disambungkan — tiada kombo untuk dikekalkan. Hanya hantar permintaan dengan salah satu awalan `auto/*` dan OmniRoute akan memasang kombo maya dengan pantas, menjaringkan calon berdasarkan kependaman, kos, kadar kejayaan, kesesuaian konteks, kesesuaian model untuk tugasan, kegagalan baru-baru ini, kuota dan keadaan pemutus litar.
 
-| Awalan         | Dioptimumkan untuk                                                                                                    |
-| -------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `auto`         | Lalai seimbang (kependaman × kos × kadar kejayaan)                                                                    |
-| `auto/coding`  | Tugas pengekodan: mengutamakan Claude, GPT-5, GLM, Kimi, Qwen Coder, pengekod DeepSeek                                |
-| `auto/cheap`   | $/token terendah, menerima kependaman lebih tinggi                                                                    |
-| `auto/fast`    | Kependaman terendah, mengabaikan kos                                                                                  |
-| `auto/offline` | Penyedia setempat sahaja (Ollama, vLLM, llama.cpp) — berguna untuk persediaan terasing                                |
-| `auto/smart`   | Mengutamakan kualiti penaakulan (Opus, GPT-5 xhigh, R1, penaakulan GLM 5.1)                                           |
-| `auto/lkgp`    | "Penyedia Baik Terakhir Diketahui" — dikunci kepada penyedia terakhir yang berjaya, kemudian kembali kepada peraturan |
+| Awalan         | Mengoptimumkan untuk                                                                                                                                              |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`         | Lalai seimbang (kadar kejayaan × kos kependaman × )                                                                                                               |
+| `auto/coding`  | Tugas pengekodan: lebih suka Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek coders                                                                                |
+| `auto/cheap`   | $/token terendah, menerima kependaman yang lebih tinggi                                                                                                           |
+| `auto/fast`    | Kependaman terendah, mengabaikan kos                                                                                                                              |
+| `auto/offline` | Mengutamakan kuota dan ruang kepala had kadar ( pek `offline-friendly` ). Bukan setempat sahaja: permintaan masih dihantar kepada pembekal anda yang disambungkan |
+| `auto/smart`   | Kualiti penaakulan dahulu (Opus, GPT-5 xhigh, R1, GLM 5.1 penaakulan)                                                                                             |
+| `auto/lkgp`    | "Penyedia Baik Terakhir Diketahui" — pin kepada penyedia terakhir yang berjaya, kemudian kembali kepada peraturan                                                 |
 
 Contoh:
 
@@ -1227,12 +1235,12 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
     "model": "auto/coding",
-    "messages": [{ "role": "user", "content": "Faktorkan semula fungsi Python ini" }],
+    "messages": [{ "role": "user", "content": "Refactor this Python function" }],
     "stream": true
   }'
 ```
 
-Penghala automatik diterangkan sepenuhnya dalam [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — termasuk cara melaraskan pemberat skor, menyenaraihitamkan penyedia dan memeriksa keputusan penghalaan dalam **Papan Pemuka → Gabungan Automatik**.
+Penghala automatik diterangkan sepenuhnya dalam [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — termasuk cara menala pemberat pemarkahan, penyedia senarai hitam dan memeriksa keputusan penghalaan dalam** Papan pemuka → Auto Combo** .
 
 ---
 
@@ -1356,7 +1364,7 @@ Lihat [API_REFERENCE.md](../reference/API_REFERENCE.md) untuk katalog titik akhi
 
 ## 💻 Dalaman CLI
 
-OmniRoute menghantar CLI dalaman (`omniroute …`) untuk persediaan, diagnostik dan kawalan masa jalan. Ini adalah** berasingan daripada halaman "CLI Tools" dalam papan pemuka** , yang mengkonfigurasi CLIs pihak ketiga (Claude Code, Cursor, Codex, Cline, …) supaya mereka boleh bercakap dengan OmniRoute.
+OmniRoute menghantar CLI dalaman (`omniroute …`) untuk persediaan, diagnostik dan kawalan masa jalan. ini adalah** berasingan daripada halaman "CLI Tools" dalam papan pemuka** , yang mengkonfigurasi CLIs pihak ketiga (Claude Code, Cursor, Codex, Cline, …) supaya mereka boleh bercakap dengan OmniRoute.
 
 ```bash
 omniroute setup                    # Interactive wizard (password, providers, combos)

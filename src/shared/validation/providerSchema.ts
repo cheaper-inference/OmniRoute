@@ -44,6 +44,7 @@ export const ProviderSchema = z.object({
   deprecated: z.boolean().optional(),
   deprecationReason: z.string().optional(),
   hiddenFromDashboard: z.boolean().optional(),
+  manualSetupOnly: z.boolean().optional(),
   hasFree: z.boolean().optional(),
   freeNote: z.string().optional(),
   authHint: z.string().optional(),

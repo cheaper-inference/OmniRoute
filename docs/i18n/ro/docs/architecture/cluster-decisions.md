@@ -23,41 +23,41 @@ Cele două profiluri de aici sunt **opțiuni de scalare pentru implementările c
 
 ## Cele două profiluri
 
-### `memory` — serviciu auxiliar Qdrant pentru memoria vectorială
+### `memory` — Qdrant Vector Memory Sidecar
 
-**Când să îl activați:**
+**Când să răsturnați:**
 
-- > 1M de înglobări per implementare (sqlite-vec începe să încetinească la scară mare).
-- Implementare cu mai multe replici, care necesită o stare vectorială partajată între `omniroute-1/2/3`.
-- Aveți deja un cluster Qdrant extern (Qdrant Cloud, local).
-
-**Ce adaugă:**
-
-| Serviciu | Imagine                 | Porturi     | Note                                                 |
-| -------- | ----------------------- | ----------- | ---------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | Index HNSW; volum persistent `omniroute_qdrant_data` |
-
-**Activare:** setați `qdrantEnabled = true` în interfața Setări **sau** setați variabila de mediu `QDRANT_HOST=qdrant`. Consultați [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) pentru regulile de prioritate (tabelul de setări → variabila de mediu → valoarea implicită).
-
-**Variabile de mediu:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (consultați liniile 1672-1683 din `.env.example`).
-
-### `bifrost` — serviciu auxiliar Bifrost pentru routerul Tier-1
-
-**Când să îl activați:**
-
-- Rulați ≥3 replici `omniroute` și doriți ca rotația furnizorilor să fie centralizată într-un singur proces Go.
-- Doriți un singur punct pentru auditarea/jurnalizarea solicitărilor către furnizorii upstream, pentru toate replicile.
-- Doriți scalarea orizontală a nivelului de rutare Tier-1 independent de replicile OmniRoute.
+- > 1M înglobări per implementare (sqlite-vec începe să încetinească la scară).
+- Implementare multi-replica care necesită o stare vectorială partajată în `omniroute-1/2/3`.
+- Aveți deja un cluster Qdrant extern (Qdrant Cloud, on-prem).
 
 **Ce adaugă:**
 
-| Serviciu  | Imagine                           | Porturi | Note                                                                                |
-| --------- | --------------------------------- | ------- | ----------------------------------------------------------------------------------- |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`  | Router Tier-1 bazat pe Go; volum persistent pentru jurnale `omniroute_bifrost_logs` |
+| Serviciu | Imagine                 | Porturi     | Note                                                     |
+| -------- | ----------------------- | ----------- | -------------------------------------------------------- |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | indicele HNSW ; volum persistent `omniroute_qdrant_data` |
 
-**Activare:** setați `BIFROST_BASE_URL=http://bifrost:8080` în `.env.example`. Ruta proxy existentă pentru serviciul auxiliar din [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (adăugată în PR #4381) va prelua automat această valoare.
+**Activare:** flip `qdrantEnabled = true` în Setări UI** sau** set `QDRANT_HOST=qdrant` env. Consultați [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) pentru regulile de precedență (tabelul de setări → env var → implicit).
 
-**Variabile de mediu:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (consultați liniile 1685-1695 din `.env.example`).
+**Env vars:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (vezi rândurile `.env.example` 1672-1683).
+
+### `bifrost` — Bifrost Tier-1 Router Sidecar
+
+**Când să răsturnați:**
+
+- Rulați replici ≥ 3 `omniroute` și doriți ca rotația furnizorilor să fie centralizată într-un singur proces Go.
+- Doriți o singură suprafață audit/logging pentru cererile furnizorilor din amonte pentru toate replicile.
+- Doriți o scalare orizontală a stratului de rutare Tier-1 independent de replicile OmniRoute.
+
+**Ce adaugă:**
+
+| Serviciu  | Imagine                           | Porturi | Note                                                                               |
+| --------- | --------------------------------- | ------- | ---------------------------------------------------------------------------------- |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`  | Router Tier-1 bazat pe Go; volumul jurnalelor persistente `omniroute_bifrost_logs` |
+
+**Activare:** setați `BIFROST_BASE_URL=http://bifrost:8080` în `.env.example`. Ruta proxy sidecar existentă la [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (adăugat în PR #4381) va prelua acest lucru automat.
+
+**Env vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (vezi rândurile `.env.example` 1685-1695).
 
 ## Ce NU face în mod explicit acest PR
 

@@ -90,3 +90,63 @@ test("with a prompt: selected answer, failure reason, and the live-only combo-mo
   );
   assert.deepEqual(missing.test, { status: "skipped", reason: "not_configured" });
 });
+
+test("a single distinct option skips the decider even when the prompt is present", async () => {
+  const s = spy({ ok: false, reason: "timeout" });
+  const result = await buildDecisionPreview(
+    {
+      models: ["openai/gpt-4o", "openai/gpt-4o"],
+      decision: { decider: "systemone" },
+      prompt: "hello",
+    },
+    { getPricing: pricing, isEnabled: () => true, createDecider: s.createDecider }
+  );
+  assert.deepEqual(result.menu, ["gpt-4o"]);
+  assert.deepEqual(result.test, { status: "skipped", reason: "single_option" });
+  assert.equal(s.created(), 0);
+});
+
+test("preview reports a timeout without inventing an HTTP status", async () => {
+  const s = spy({ ok: false, reason: "timeout" });
+  const result = await buildDecisionPreview(
+    { models, decision: { decider: "systemone" }, prompt: "hello" },
+    { getPricing: pricing, isEnabled: () => true, createDecider: s.createDecider }
+  );
+  assert.equal(s.created(), 1);
+  assert.deepEqual(result.test, { status: "failed", reason: "timeout" });
+});
+
+test("preview passes the override to the decider but retains the generated description", async () => {
+  const result = await buildDecisionPreview(
+    {
+      models,
+      decision: { decider: "systemone", descriptions: { "gpt-4o": "Detailed answers" } },
+      prompt: "  hello  ",
+    },
+    {
+      getPricing: pricing,
+      isEnabled: () => true,
+      createDecider:
+        () =>
+        async ({ state, options }) => {
+          assert.equal(state, "hello");
+          assert.equal(options["gpt-4o"], "Detailed answers");
+          return {
+            ok: true,
+            choice: "gpt-4o",
+            confidence: 1,
+            probabilities: { "gpt-4o": 1 },
+            latencyMs: 0,
+          };
+        },
+    }
+  );
+  assert.match(result.generated["gpt-4o"], /cost rank 2 of 2/);
+  assert.deepEqual(result.test, {
+    status: "selected",
+    choice: "gpt-4o",
+    confidence: 1,
+    probabilities: { "gpt-4o": 1 },
+    latencyMs: 0,
+  });
+});

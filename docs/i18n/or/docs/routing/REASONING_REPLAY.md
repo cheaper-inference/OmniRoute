@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,9 +38,9 @@ Turn N+1 (client sends follow-up):
 
 `open-sse/handlers/chatCore.ts` ରେ କ୍ୟାପଚର ହୁଏ (ଦୁଇଟି ସାଇଟ୍, ଦୁଇଟି `cacheReasoningFromAssistantMessage` କଲ୍ ସାଇଟରେ)। ସ୍କିମା ବାଧ୍ୟତାମୂଳକ ପରେ `open-sse/translator/index.ts` ରେ ରିପ୍ଲେ ହୁଏ କିନ୍ତୁ ପଠାଇବା ପୂର୍ବରୁ।
 
-ଟୁଲ୍-କଲ୍ ଏଣ୍ଟ୍ରିଗୁଡିକ `buildToolCallCacheKey()` ଅଧୀନରେ ଗଚ୍ଛିତ ହୋଇଛି, ଅନୁରୋଧ ପରିସରର ଏକ ହଜମ ଏବଂ ଟୁଲ୍ କଲ୍ id, ତେଣୁ ଅନ୍ୟ API କି କିମ୍ବା ଅଧିବେଶନ ଦ୍ୱାରା ବ୍ୟବହୃତ ସମାନ id ପ୍ରବେଶକୁ ଚୟନ କରେ ନାହିଁ। ପରିସର `buildReasoningCacheScope()` ରୁ ଆସିଥାଏ: API କି id, ଏବଂ ଅନୁରୋଧଟି ଥିବାବେଳେ ଅଧିବେଶନ ଚାବି। `tool_call_id` ସ୍ତମ୍ଭ ଏବଂ ଡ୍ୟାସବୋର୍ଡ ତେଣୁ ସେହି ଏଣ୍ଟ୍ରିଗୁଡ଼ିକ ପାଇଁ ଏହି ହଜମକୁ ଦର୍ଶାଏ।
+ଟୁଲ୍-କଲ୍ ଏଣ୍ଟ୍ରିଗୁଡିକ `buildToolCallCacheKey()` ଅଧୀନରେ ଗଚ୍ଛିତ ହୋଇଛି, ଅନୁରୋଧ ପରିସରର ଏକ ହଜମ, ପ୍ରଦାନକାରୀ ଏବଂ ମଡେଲ୍, ଏବଂ ଟୁଲ୍ କଲ୍ id, ତେଣୁ ଅନ୍ୟ API କି, ଅଧିବେଶନ, କିମ୍ବା ଲକ୍ଷ୍ୟ ଦ୍ୱାରା ବ୍ୟବହୃତ ସମାନ id ପ୍ରବେଶକୁ ଚୟନ କିମ୍ବା ନବଲିଖନ କରେ ନାହିଁ। ପରିସର `buildReasoningCacheScope()` ରୁ ଆସିଥାଏ: API କି id, ଏବଂ ଅନୁରୋଧଟି ଥିବାବେଳେ ଅଧିବେଶନ ଚାବି। `tool_call_id` ସ୍ତମ୍ଭ ଏବଂ ଡ୍ୟାସବୋର୍ଡ ତେଣୁ ସେହି ଏଣ୍ଟ୍ରିଗୁଡ଼ିକ ପାଇଁ ଏହି ହଜମକୁ ଦର୍ଶାଏ। ଲାଇଫ୍ ସାଇକେଲ ଛଦ୍ମନାମ କିମ୍ବା ପ୍ରୟାସ-ପ୍ରକାର ସ୍ normal ାଭାବିକତା ଅପଷ୍ଟ୍ରିମ ମଡେଲକୁ ପରିବର୍ତ୍ତନ କରିବା ପୂର୍ବରୁ ଉଭୟ ଅନୁରୋଧ କରାଯାଇଥିବା provider/model ପରିଚୟକୁ କ୍ୟାପଚର ଏବଂ ରିପ୍ଲେ କରନ୍ତୁ, ତେଣୁ ଉଭୟ ପାର୍ଶ୍ୱ ଚାବି ଏବଂ ସମାନ ପ୍ରବେଶକୁ ବ valid ଧ କରନ୍ତୁ।
 
-ସାଧା (ଅଣ-ଟୁଲ୍-କଲ୍) ସହାୟକ ଟର୍ନଗୁଡିକ ଭିନ୍ନ ଭାବରେ ଚାବି ଦିଆଯାଏ: `buildAssistantMessageCacheKey()` ଅଧିବେଶନ ପରିସରକୁ ହଜମ କରେ ଏବଂ ସେହି ଟର୍ନ୍ ପର୍ଯ୍ୟନ୍ତ ସ୍ ized ାଭାବିକ OpenAI- ଫର୍ମାଟ୍ ଟ୍ରାନ୍ସକ୍ରିପ୍ଟ, କାରଣ DeepSeek ଉପସ୍ଥିତ ହେବା ପରେ `tools` _ ପ୍ରତ୍ୟେକ_ ପୂର୍ବ ଟର୍ନର କାରଣ ଆବଶ୍ୟକ କରେ। ରେସପନ୍ସ- API ଟାର୍ଗେଟ୍ ପାଇଁ (ଉଦାହରଣ ସ୍ୱରୂପ `opencode-go/deepseek-v4-flash`, `/responses` ରୁଟ୍) ଅପଷ୍ଟ୍ରିମ୍ ଶରୀର `input` ବହନ କରେ, `messages` ନୁହେଁ, ତେଣୁ `translateRequest()` (`open-sse/translator/index.ts`) ଏକ କଲବ୍ୟାକ୍ ଅପ୍ସନ୍ ମାଧ୍ୟମରେ ହଜମ ହୋଇଥିବା ପିଭଟ୍ ଟ୍ରାନ୍ସକ୍ରିପ୍ଟକୁ ରିପୋର୍ଟ କରେ ଏବଂ କ୍ୟାପଚର ସାଇଟଗୁଡ଼ିକ ସେହି ସମାନ ଟ୍ରାନ୍ସକ୍ରିପ୍ଟକୁ ହଜମ କରେ। ପ୍ରତ୍ୟେକ ଉତ୍ସ ଫର୍ମାଟ୍ ପାଇଁ OpenAI pivot ରେ ରେସପନ୍ସ ରିପ୍ଲେ ପାସ୍ ଚାଲିଥାଏ, ତେଣୁ Anthropic ମେସେଜ୍ କ୍ଲାଏଣ୍ଟ (Claude → OpenAI → Responses) ମଧ୍ୟ ପୁନ play ଚିତ୍ରିତ ହୁଏ।
+ସାଧା (ଅଣ-ଟୁଲ୍-କଲ୍) ସହାୟକ ଟର୍ନଗୁଡିକ ଭିନ୍ନ ଭାବରେ ଚାବି ଦିଆଯାଏ: `buildAssistantMessageCacheKey()` ଅଧିବେଶନ ପରିସର, ପ୍ରଦାନକାରୀ ଏବଂ ମଡେଲକୁ ହଜମ କରେ, ଏବଂ ସେହି ଟର୍ନ ପର୍ଯ୍ୟନ୍ତ ସ୍ ized ାଭାବିକ OpenAI- ଫର୍ମାଟ୍ ଟ୍ରାନ୍ସକ୍ରିପ୍ଟ, କାରଣ DeepSeek ଥରେ `tools` ଉପସ୍ଥିତ ହେବା ପରେ _ ପ୍ରତ୍ୟେକ_ ପୂର୍ବ ଟର୍ନର କାରଣ ଆବଶ୍ୟକ କରେ। ରେସପନ୍ସ- API ଟାର୍ଗେଟ୍ ପାଇଁ (ଉଦାହରଣ ସ୍ୱରୂପ `opencode-go/deepseek-v4-flash`, `/responses` ରୁଟ୍) ଅପଷ୍ଟ୍ରିମ୍ ଶରୀର `input` ବହନ କରେ, `messages` ନୁହେଁ, ତେଣୁ `translateRequest()` (`open-sse/translator/index.ts`) ଏକ କଲବ୍ୟାକ୍ ଅପ୍ସନ୍ ମାଧ୍ୟମରେ ହଜମ ହୋଇଥିବା ପିଭଟ୍ ଟ୍ରାନ୍ସକ୍ରିପ୍ଟକୁ ରିପୋର୍ଟ କରେ ଏବଂ କ୍ୟାପଚର ସାଇଟଗୁଡ଼ିକ ସେହି ସମାନ ଟ୍ରାନ୍ସକ୍ରିପ୍ଟକୁ ହଜମ କରେ। ପ୍ରତ୍ୟେକ ଉତ୍ସ ଫର୍ମାଟ୍ ପାଇଁ OpenAI pivot ରେ ରେସପନ୍ସ ରିପ୍ଲେ ପାସ୍ ଚାଲିଥାଏ, ତେଣୁ Anthropic ମେସେଜ୍ କ୍ଲାଏଣ୍ଟ (Claude → OpenAI → Responses) ମଧ୍ୟ ପୁନ play ଚିତ୍ରିତ ହୁଏ।
 
 ## ଷ୍ଟୋରେଜ୍ — ହାଇବ୍ରିଡ୍ ମେମୋରୀ + SQLite
 
@@ -154,13 +154,14 @@ CREATE TABLE IF NOT EXISTS reasoning_cache (
 }
 ```
 
-## ଅପରେସନ୍ ଟିପ୍ପଣୀ \|
+## ଅପରେସନ୍ ଟିପ୍ପଣୀ।
 
-- **ପରିଷ୍କାର:** `cleanupReasoningCache()` ପୂର୍ଣ୍ଣ ଏଣ୍ଟ୍ରିଗୁଡ଼ିକୁ ଶୁଦ୍ଧ କରେ ଏବଂ `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')` ଚଲାଇଥାଏ \| ସ୍ୱାସ୍ଥ୍ୟ-ଯାଞ୍ଚ କର୍ମଚାରୀମାନେ ଏହାକୁ ପର୍ଯ୍ୟାୟକ୍ରମେ ଡାକନ୍ତି \|
-- **ଦୁର୍ଘଟଣା ପୁନରୁଦ୍ଧାର:** ପୁନ rest ଆରମ୍ଭ ପରେ, ମେମୋରୀ ଖାଲି ଅଛି କିନ୍ତୁ DB ଏପର୍ଯ୍ୟନ୍ତ ଅପ୍ରତ୍ୟାଶିତ ପ୍ରବିଷ୍ଟଗୁଡ଼ିକୁ ଧରିଥାଏ \| ପ୍ରଦତ୍ତ `tool_call_id` ପାଇଁ ପ୍ରଥମ ସନ୍ଧାନ ହେଉଛି DB ହିଟ୍; ପରବର୍ତ୍ତୀ ସନ୍ଧାନଗୁଡ଼ିକ ହେଉଛି ସ୍ମୃତି ହିଟ୍ \|
-- **କ reason ଣସି କାରଣ ନାହିଁ, କ୍ୟାଚ୍ ନାହିଁ:** `cacheReasoningFromAssistantMessage` `0` ଫେରସ୍ତ କରେ ଯେତେବେଳେ ସହାୟକ ସନ୍ଦେଶର କ z ଣସି `reasoning_content` / `reasoning` କ୍ଷେତ୍ର ନଥାଏ, ତେଣୁ ଚିନ୍ତା ନକରି ପ୍ରତିକ୍ରିୟା କିଛି ଖର୍ଚ୍ଚ କରେ ନାହିଁ \|
-- **ଲେଖିବା ମଧ୍ୟ ଗେଟ୍ ହୋଇଛି:** `chatCore.ts` ରେ ଉଭୟ କଲ୍ ସାଇଟ୍ (ଅଣ-ଷ୍ଟ୍ରିମିଂ ଏବଂ ଷ୍ଟ୍ରିମିଂ) କେବଳ `cacheReasoningFromAssistantMessage()` କଲ୍ କରେ ଯେତେବେଳେ `requiresReasoningReplay(provider, model)` `true` — ସମାନ ପ read ଼ୁଥିବା ପାର୍ଶ୍ୱ ଯାଞ୍ଚକୁ ପୂର୍ବାନୁମାନ କରେ \| ସଂସ୍ଥାଗୁଡ଼ିକ ଯାହା କ a ଣସି ରିପ୍ଲେ ପ୍ରଦାନକାରୀଙ୍କୁ ସ୍ପର୍ଶ କରେ ନାହିଁ, ପ୍ରତ୍ୟେକ ଯୁକ୍ତିଯୁକ୍ତ ପ୍ରତିକ୍ରିୟାରେ ଲେଖା, ସୂଚକାଙ୍କ ଅଦ୍ୟତନ, ଏବଂ try/catch ପାଇଁ ଦେୟ ବନ୍ଦ କରିଦିଏ \|
-- **ଅଣ-କଠୋର ପ୍ରଦାନକାରୀ:** ଯେତେବେଳେ `requiresReasoningReplay` ହେଉଛି `false` ଏବଂ ଟାର୍ଗେଟ୍ ଫର୍ମାଟ୍ ହେଉଛି OpenAI, ଅନୁବାଦକ \|** ରେଖା** ବାହାରକୁ ଯାଉଥିବା ସନ୍ଦେଶଗୁଡ଼ିକରୁ ଯେକ z ଣସି `reasoning_content` କ୍ଷେତ୍ର — OpenAI ଚାଟ୍ ସମାପ୍ତି ଏହାକୁ ଗ୍ରହଣ କରେ ନାହିଁ \|
+- **ପରିଷ୍କାର:** `cleanupReasoningCache()` ପୂର୍ଣ୍ଣ ଏଣ୍ଟ୍ରିଗୁଡ଼ିକୁ ଶୁଦ୍ଧ କରେ ଏବଂ `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')` ଚଲାଇଥାଏ। ସ୍ୱାସ୍ଥ୍ୟ-ଯାଞ୍ଚ କର୍ମଚାରୀମାନେ ଏହାକୁ ପର୍ଯ୍ୟାୟକ୍ରମେ ଡାକନ୍ତି।
+- **ଦୁର୍ଘଟଣା ପୁନରୁଦ୍ଧାର:** ପୁନ rest ଆରମ୍ଭ ପରେ, ମେମୋରୀ ଖାଲି ଅଛି କିନ୍ତୁ DB ଏପର୍ଯ୍ୟନ୍ତ ଅପ୍ରତ୍ୟାଶିତ ପ୍ରବିଷ୍ଟଗୁଡ଼ିକୁ ଧରିଥାଏ। ପ୍ରଦତ୍ତ `tool_call_id` ପାଇଁ ପ୍ରଥମ ସନ୍ଧାନ ହେଉଛି DB ହିଟ୍; ପରବର୍ତ୍ତୀ ସନ୍ଧାନଗୁଡ଼ିକ ହେଉଛି ସ୍ମୃତି ହିଟ୍।
+- **ନୋଟ୍ ଅପଗ୍ରେଡ୍ କରନ୍ତୁ:** provider/model ନାମସ୍ପେସ୍ ପରିବର୍ତ୍ତନ ପୂର୍ବ ହଜମକୁ ବ୍ୟବହାର କରିବା ପୂର୍ବରୁ ଏଣ୍ଟ୍ରିଗୁଡିକ ସ୍ଥିର ରହିଲା ଏବଂ ଆଉ ମେଳ ହେଲା ନାହିଁ। ସେମାନଙ୍କର 2 h TTL ପୂର୍ଣ୍ଣ ନହେବା ପର୍ଯ୍ୟନ୍ତ ସେମାନେ SQLite ରେ ରୁହନ୍ତି ଏବଂ ତାପରେ ସଫା ହୋଇଯାଏ।
+- **କ reason ଣସି କାରଣ ନାହିଁ, କ୍ୟାଚ୍ ନାହିଁ:** `cacheReasoningFromAssistantMessage` `0` ଫେରସ୍ତ କରେ ଯେତେବେଳେ ସହାୟକ ସନ୍ଦେଶର କ z ଣସି `reasoning_content` / `reasoning` କ୍ଷେତ୍ର ନଥାଏ, ତେଣୁ ଚିନ୍ତା ନକରି ପ୍ରତିକ୍ରିୟା କିଛି ଖର୍ଚ୍ଚ ହୁଏ ନାହିଁ।
+- **ଲେଖିବା ମଧ୍ୟ ଗେଟ୍ ହୋଇଛି:** `chatCore.ts` ରେ ଉଭୟ କଲ୍ ସାଇଟ୍ (ଅଣ-ଷ୍ଟ୍ରିମିଂ ଏବଂ ଷ୍ଟ୍ରିମିଂ) କେବଳ `cacheReasoningFromAssistantMessage()` କଲ୍ କରେ ଯେତେବେଳେ `requiresReasoningReplay(provider, model)` `true` — ସମାନ ପ read ଼ୁଥିବା ପାର୍ଶ୍ୱ ଯାଞ୍ଚକୁ ପୂର୍ବାନୁମାନ କରେ। ସଂସ୍ଥାଗୁଡ଼ିକ ଯାହା କ a ଣସି ରିପ୍ଲେ ପ୍ରଦାନକାରୀଙ୍କୁ ସ୍ପର୍ଶ କରେ ନାହିଁ, ପ୍ରତ୍ୟେକ ଯୁକ୍ତିଯୁକ୍ତ ପ୍ରତିକ୍ରିୟାରେ ଲେଖା, ସୂଚକାଙ୍କ ଅଦ୍ୟତନ ଏବଂ try/catch ପାଇଁ ଦେୟ ବନ୍ଦ କରିଦିଏ।
+- **ଅଣ-କଠୋର ପ୍ରଦାନକାରୀ:** ଯେତେବେଳେ `requiresReasoningReplay` ହେଉଛି `false` ଏବଂ ଟାର୍ଗେଟ୍ ଫର୍ମାଟ୍ ହେଉଛି OpenAI, ଅନୁବାଦକ।** ରେଖା** ବାହାରକୁ ଯାଉଥିବା ସନ୍ଦେଶଗୁଡ଼ିକରୁ ଯେକ z ଣସି `reasoning_content` କ୍ଷେତ୍ର — OpenAI ଚାଟ୍ ସମାପ୍ତି ଏହାକୁ ଗ୍ରହଣ କରେ ନାହିଁ।
 
 ## ମ୍ୟୁଜ୍ ଅପାକ୍-ଯୁକ୍ତିଯୁକ୍ତ ମାଲିକାନା \|
 

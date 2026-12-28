@@ -184,7 +184,9 @@
     "quota": {
       "description": "Nuna amfani da ƙayyadadden rabon mai samarwa",
       "provider": "Tace ta ID na mai samarwa",
-      "check": "Nuna ko akwai isasshen rabo don sabuwar buƙata"
+      "check": "Nuna ko akwai isasshen rabo don sabuwar buƙata",
+      "subscriptionWindows": "Cached Subscription Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (sake saita {resetAt})"
     },
     "agy": {
       "description": "Nuna keɓaɓɓun keɓaɓɓun asusun Antigravity CLI mai shiga cikin gida",
@@ -1394,5 +1396,14 @@
     "verifyOk": "an tabbatar da duk fakitin da aka shigar",
     "verifyFailed": "fakiti {count} sun gaza tabbatarwa",
     "noneInstalled": "ba a shigar da wani fakitin zaɓi ba"
+  },
+  "uninstall": {
+    "description": "Cire OmniRoute: dakatar da tsarin PM2 kuma cire kunshin npm na duniya",
+    "full": "Har ila yau, share bayanan bayanan, bayan yin kwafin ajiyar bayanan abokin ciniki daga ciki",
+    "yes": "Goge bayanan bayanan da --full ba tare da tambaya ba",
+    "needsYes": "--full yana goge {dataDir}. sake gudanar da umarni tare da --yes don tabbatarwa.",
+    "confirmFull": "Goge bayanan directory {dataDir}? An fara kwafi madaidaitan abokin ciniki.",
+    "cancelled": "An soke cirewa. Ba a canza komai ba.",
+    "failed": "An kasa gudanar da mai cirewa: {reason}"
   }
 }

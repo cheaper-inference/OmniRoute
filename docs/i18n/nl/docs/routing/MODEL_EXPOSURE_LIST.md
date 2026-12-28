@@ -51,7 +51,7 @@ Net als de bovenstaande lijsten verandert het alleen de advertentie:
 
 ## Lean catalogus (`leanCatalog`)
 
-Een derde opt-in boolean, standaard `false`, voor klanten die stikken in een lange `/v1/models` -lijst vol synthetische varianten (#9418, #13562). Er is één wijziging van toepassing, alleen op de openbare vermelding:
+Een opt-in boolean, standaard `false`, voor klanten die stikken in een lange `/v1/models` lijst vol synthetische varianten (#9418, #13562). Er is één wijziging van toepassing, alleen op de openbare vermelding:
 
 - `hideAutoCombos` — de ingebouwde `auto/*` -combo's worden niet geadverteerd;
 - `hideNoThinkVariants` — Er wordt geen reclame gemaakt voor de `no-think/*` spiegels;
@@ -61,3 +61,11 @@ Een derde opt-in boolean, standaard `false`, voor klanten die stikken in een lan
 Je eigen combo's blijven in de lijst staan. Schakel het in** Instellingen → Routing → Modellen API -lijst** , of met `PATCH /api/settings {"leanCatalog": true}`.
 
 Net als de andere lijsten op deze pagina verandert het alleen de advertentie: elke verborgen ID wordt nog steeds gerouteerd wanneer deze expliciet wordt verzonden, en de dashboardcatalogus (`GET /api/models/catalog`) is niet beperkt.
+
+## Aanbieder in modelnamen (`catalogProviderInName`)
+
+Een opt-in boolean, standaard `false`, voor clients die alleen `name` van een model weergeven en dus niet kunnen vertellen naar welke provider een rij wordt geleid (#20369, #4516). Als het `true` is, eindigt `name` van elke providerrij in de openbare lijst met ` · <Provider>`, bijvoorbeeld `Claude Haiku 5.5 · OpenRouter`. Voor dit label moet de `MODEL_CATALOG_INCLUDE_NAMES` vlag zijn ingeschakeld, wat de standaardinstelling is. Wanneer die vlag is uitgeschakeld, verwijdert de lijst `name` uit elke rij, zodat het achtervoegsel niet verschijnt, zelfs niet als `catalogProviderInName` waar is.
+
+Schakel het in** Instellingen → Routing → Modellen API -lijst** , of met `PATCH /api/settings {"catalogProviderInName": true}`.
+
+De instelling verandert de weergavenamen met behoud van model IDs, routing en catalogusfilters. Het kan onafhankelijk van `leanCatalog` worden ingeschakeld.

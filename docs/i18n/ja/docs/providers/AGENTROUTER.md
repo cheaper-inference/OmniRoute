@@ -94,24 +94,23 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 
 ---
 
-## ワイヤーイメージの詳細
+## ワイヤー画像の詳細
 
-参考として、cc-compatible ブリッジは上流への各リクエストで以下を送信します
-（`open-sse/services/claudeCodeCompatible.ts` を参照）。
+参考までに、cc 互換ブリッジは各アップストリーム リクエストで次の内容を送信します ( `open-sse/services/claudeCodeCompatible.ts`参照)。
 
-| ヘッダー                                    | 値                                                                                                     |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `Authorization`                             | `Bearer <api-key>`                                                                                     |
-| `User-Agent`                                | `claude-cli/2.1.280 (external, sdk-cli)`                                                               |
-| `anthropic-version`                         | `2023-06-01`                                                                                           |
-| `anthropic-beta`                            | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                               |
-| 接続単位の redact-thinking ベータ切り替え   | 思考ストリームの編集を明示的に要求する上流に対して `redact-thinking-2026-02-12` を追加します           |
-| 接続単位の要約思考切り替え                  | 表示モードがまだ設定されていない CC Compatible の思考リクエストに `display: "summarized"` を追加します |
-| `anthropic-dangerous-direct-browser-access` | `true`                                                                                                 |
-| `x-app`                                     | `cli`                                                                                                  |
-| `X-Stainless-*`                             | 各種 Stainless SDK ヘッダー（言語、パッケージバージョン、OS、アーキテクチャなど）                      |
+| ヘッダ                                      | 価値                                                                                              |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `Authorization`                             | `Bearer <api-key>`                                                                                |
+| `User-Agent`                                | `claude-cli/2.1.347 (external, sdk-cli)`                                                          |
+| `anthropic-version`                         | `2023-06-01`                                                                                      |
+| `anthropic-beta`                            | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                          |
+| 接続ごとの秘匿化思考ベータ版の切り替え      | 編集された思考の流れを特に必要とする上流向けに`redact-thinking-2026-02-12`追加します              |
+| 接続ごとの要約された思考の切り替え          | `display: "summarized"` CCに追加します 表示モードがまだ設定されていない互換性のある思考リクエスト |
+| `anthropic-dangerous-direct-browser-access` | `true`                                                                                            |
+| `x-app`                                     | `cli`                                                                                             |
+| `X-Stainless-*`                             | さまざまなステンレスSDKヘッダー (lang、パッケージ バージョン、 OS、arch など)                     |
 
-これにより、リクエストが上流の WAF / クライアント許可リストを通過できるようになります。
+これにより、リクエストがアップストリームのWAF /クライアント ホワイトリストを通過できるようになります。
 
 ---
 

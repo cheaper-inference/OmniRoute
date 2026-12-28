@@ -123,9 +123,9 @@ aider, continue.dev, copilot, avante, codecompanion
 
 તૃતીય-પક્ષ Anthropic રિલે માટે કે જે ફક્ત "વાસ્તવિક Claude કોડ" ટ્રાફિકને સ્વીકારે છે:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` મૂળભૂત રીતે
 - પ્રતિ-કનેક્શન "રીડેક્ટ-થિંકિંગ બીટાને સક્ષમ કરો" ટૉગલ `redact-thinking-2026-02-12` ઉમેરે છે જ્યારે CC સુસંગત અપસ્ટ્રીમને ખાસ કરીને રિડેક્ટેડ વિચાર પ્રવાહની જરૂર હોય છે
 - The per-connection "Enable summarized thinking display" toggle stores `providerSpecificData.requestDefaults.summarizeThinking` and adds `display: "summarized"` to CC Compatible thinking requests that did not already set a display mode
@@ -158,11 +158,11 @@ Antigravity વિનંતીઓ કોલર ટેક્સ્ટ બાઇ�
 
 - એક જ Google એકાઉન્ટ પર સતત સ્વચાલિત ખર્ચ ફ્રી-ટાયર હિટ્સ-ક્વોટા-અને-સ્ટોપ્સ કરતાં અલગ રીતે ફ્લેગ કરે છે.
 - ક્રેડિટ ઓવરએજની કોઈ દરની ટોચમર્યાદા હોતી નથી, તેથી ખોટી રીતે ગોઠવેલ ક્લાયંટ મિનિટોમાં કેટલાક સો USD દ્વારા બર્ન કરી શકે છે અને API-કી રિસેલ અથવા બોટ ટ્રાફિક જેવો દેખાય છે.
-- સમાન બાહ્ય IP માંથી સમાંતર ઓવરએજ ક્રેડિટ્સને ફટકારતા બહુવિધ OmniRoute વપરાશકર્તાઓ સિગ્નલને સંયોજન કરે છે.
+- બહુવિધ OmniRoute વપરાશકર્તાઓ સમાન બાહ્ય IP માંથી સમાંતર ઓવરએજ ક્રેડિટને ફટકારતા સિગ્નલને સંયોજન કરે છે.
 
 **ભલામણ કરેલ મુદ્રા:**
 
-1. ડિફૉલ્ટ `ANTIGRAVITY_CREDITS=off` રાખો જ્યાં સુધી ઑપરેટર સ્પષ્ટપણે પેઇડ-ક્રેડિટ અને એકાઉન્ટ-એન્ફોર્સમેન્ટ જોખમ સ્વીકારે નહીં. `retry` પહેલા સામાન્ય વિનંતિ મોકલે છે અને પાત્ર ક્વોટા 429 પછી વધુમાં વધુ એક જ વાર ક્રેડિટ દાખલ કરે છે; `always` પ્રથમ વિનંતી પર ક્રેડિટ દાખલ કરે છે.
+1. ડિફૉલ્ટ `ANTIGRAVITY_CREDITS=off` રાખો જ્યાં સુધી ઑપરેટર સ્પષ્ટપણે પેઇડ-ક્રેડિટ અને એકાઉન્ટ-એન્ફોર્સમેન્ટ જોખમ સ્વીકારે નહીં. `retry` પહેલા સામાન્ય વિનંતી મોકલે છે અને પાત્ર ક્વોટા 429 પછી વધુમાં વધુ એક જ વાર ક્રેડિટ ઇન્જેક્ટ કરે છે; `always` પ્રથમ વિનંતી પર ક્રેડિટ દાખલ કરે છે.
 2. **ઓટો-કોમ્બો દ્વારા પ્રદાતાઓમાં લોડ ફેલાવો** એક Antigravity એકાઉન્ટને સંતૃપ્ત કરવાને બદલે (`model: "auto"` અથવા `kr/glm/etc` -combo)
 3. **પ્રતિ-કનેક્શન RPM મર્યાદા સેટ કરો** Antigravity પ્રદાતાના સંપાદન પૃષ્ઠમાં (ડેશબોર્ડ → પ્રદાતાઓ → Antigravity → કનેક્શન → દર મર્યાદા). 30–60 RPM એ સતત ઉપયોગ માટે સંરક્ષણક્ષમ ઉપલા બાઉન્ડ છે.
 4. **સ્થિર, ઓપરેટર-નિયંત્રિત અપસ્ટ્રીમ નેટવર્કિંગનો ઉપયોગ કરો** અને બિનસંબંધિત વપરાશકર્તાઓ અથવા વર્કલોડ પર એક એકાઉન્ટ શેર કરવાનું ટાળો.
@@ -197,6 +197,30 @@ Please submit an appeal to continue using this product.
 - `open-sse/executors/antigravity.ts` — `process.env.ANTIGRAVITY_CREDITS` વાંચે છે
 - `src/lib/oauth/providers/antigravity.ts` — ઓળખપત્ર પ્લમ્બિંગ
 - મૂળ ઘટના અહેવાલ: ચર્ચા [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### `cli` પ્રોફાઇલ માટે વૈકલ્પિક Go TLS sidecar
+
+`ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` ફીચર ફ્લેગ (ડિફૉલ્ટ `false`) `antigravity` અને `agy` પ્રદાતાઓની `cli` ક્લાયંટ પ્રોફાઇલની આઉટબાઉન્ડ HTTP વિનંતીઓ નાના Go હેલ્પર દ્વારા મોકલે છે, તેથી TLS હેન્ડશેક અને HTTP/1.1 ફ્રેમિંગ Go ની માનક લાઇબ્રેરીમાંથી આવે છે, જેમ કે તેઓ પોતે Antigravity CLI માટે કરે છે. અન્ય ક્લાયંટ પ્રોફાઇલ્સ અને અન્ય પ્રદાતાઓ તેનો ક્યારેય ઉપયોગ કરતા નથી. તે #21477 માં ઑપ્ટ-ઇન ટ્રાન્સપોર્ટ તરીકે મોકલવામાં આવ્યું છે (સહાયક સમીક્ષા: #22565), અને તે ઉપરોક્ત એકાઉન્ટ-રિસ્ક નોંધોને બદલતું નથી.
+
+**સપોર્ટેડ વાતાવરણ**
+
+- હેલ્પર એ એક અલગ બાઈનરી છે જે `open-sse/native/antigravity-go-tls/` થી Go 1.22 અથવા નવા સાથે બનાવવામાં આવે છે, જ્યારે તે x64 અથવા arm64 પર Linux, macOS અથવા Windows હોય ત્યારે બિલ્ડ હોસ્ટના પ્લેટફોર્મ માટે. જ્યારે `go` PATH પર હોય ત્યારે `npm run build` તેને બનાવે છે અને સ્ટેન્ડઅલોન બંડલમાં તેની નકલ કરે છે; ગો વિના, બિલ્ડ `Antigravity Go TLS sidecar skipped` લોગ કરે છે અને આગળ વધે છે. સ્ત્રોત ચેકઆઉટમાં, `npm run build:native:antigravity-go-tls` તેને સ્થાને બનાવે છે.
+- સ્ટાર્ટઅપ વખતે, OmniRoute એપ રુટ હેઠળ `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` ( Windows પર `antigravity-go-tls.exe` ) શોધે છે: `next.config.mjs` માં સેટ કરેલ પ્રોજેક્ટ રુટ અથવા સ્ટેન્ડઅલોન બિલ્ડમાં `server.js` ની ડિરેક્ટરી.
+- રિપોઝીટરી `Dockerfile` માંથી બનેલ ઈમેજીસમાં હેલ્પર નથી, કારણ કે બિલ્ડ સ્ટેજમાં કોઈ Go ટૂલચેન નથી. ત્યાં ધ્વજની કોઈ અસર નથી.
+
+**જાણીતી મર્યાદાઓ**
+
+- જ્યારે સર્વર બુટ થાય ત્યારે જ સહાયક શરૂ થાય છે, તેથી ધ્વજ ચાલુ કરવા માટે પુનઃપ્રારંભની જરૂર છે.
+- જો દ્વિસંગી ખૂટે છે, 5 સેકન્ડની અંદર તૈયાર થવાની જાણ કરતું નથી, અથવા પછીથી બહાર નીકળે છે, તો વિનંતીઓ પ્રમાણભૂત `fetch` પાથનો ઉપયોગ કરે છે. જ્યાં સુધી સર્વર પુનઃપ્રારંભ ન થાય ત્યાં સુધી OmniRoute સહાયકને પુનઃપ્રારંભ કરતું નથી.
+- વિનંતી પ્રમાણભૂત `fetch` પાથનો પણ ઉપયોગ કરે છે જ્યારે તે રિલે પ્રોક્સી અથવા પ્રોક્સીમાંથી પસાર થાય છે જેની સ્કીમ `http`, `https`, `socks5` અથવા `socks5h` નથી, જ્યારે તેનો મુખ્ય ભાગ સ્ટ્રીમ અથવા `FormData` હોય, અથવા જ્યારે તેને કસ્ટમ ડિસ્પેચર અથવા DNS પિનિંગની જરૂર હોય.
+- વિનંતિ પ્રમાણભૂત `fetch` પાથ પર પાછી આવે છે જ્યારે તે ક્યારેય સહાયક સુધી પહોંચી ન હોય, અથવા જ્યારે સહાયક એવી ભૂલની જાણ કરે છે જે બતાવે છે કે અપસ્ટ્રીમ કંઈપણ મોકલવામાં આવ્યું નથી: કનેક્શન નકારવામાં આવ્યું, હોસ્ટ મળ્યું નથી, નકારી કાઢેલ TLS પ્રમાણપત્ર, બિનઉપયોગી પ્રોક્સી સેટિંગ અથવા વિનંતી મેટાડેટા તે વાંચી શકતું નથી. કૉલર દ્વારા રદ કરાયેલ વિનંતી, આઉટબાઉન્ડ ગાર્ડ દ્વારા અવરોધિત ગંતવ્ય, અને વિનંતીને રીડાયરેક્ટ તેના બદલે નિષ્ફળ થવા દેતું નથી. કોઈપણ અન્ય ભૂલ પછી, સમયસમાપ્તિનો સમાવેશ થાય છે, માત્ર `GET`, `HEAD` અને `OPTIONS` વિનંતીઓનો ફરી પ્રયાસ કરવામાં આવે છે; અન્ય કોઈપણ વિનંતી, જેમ કે ચેટ `POST`, બે વાર મોકલવાને બદલે નિષ્ફળ જાય છે.
+- સહાયક ફક્ત `127.0.0.1` પર જ સાંભળે છે, OS દ્વારા સોંપવામાં આવેલ પોર્ટ પર, અને માત્ર તે જ વિનંતીઓ સ્વીકારે છે જે સ્ટાર્ટઅપ સમયે તેને ટોકન OmniRoute પાસ લઈ જાય છે.
+
+ટચ પોઈન્ટ:
+
+- `open-sse/utils/antigravityGoFetch.ts` — જે હેલ્પર અને ફોલબેક નિયમોનો ઉપયોગ કરવાની વિનંતી કરે છે
+- `open-sse/utils/antigravityGoTlsStartup.ts` — બાઈનરી લુકઅપ અને સ્ટાર્ટઅપ
+- `scripts/build/build-antigravity-go-tls.mjs` — વૈકલ્પિક બિલ્ડ
 
 ---
 
@@ -269,14 +293,16 @@ interface CliFingerprint {
 
 | ચલ                  | ડિફૉલ્ટ                                       |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(અનસેટ; નીચે નોંધ જુઓ)_                      |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 ડાયનેમિક લુકઅપ દ્વારા `open-sse/executors/base.ts::buildHeaders()` દ્વારા વપરાશ.** જ્યારે પ્રદાતાઓ નવા CLI સંસ્કરણો રિલીઝ કરે ત્યારે આને બમ્પ કરો** — વાસી UA શબ્દમાળાઓ જૂના ક્લાયન્ટ તરીકે નકારવા માંડે છે.
+
+Kiro તેની ઓળખ `open-sse/shared/kiroIdentity.ts` માં બનાવે છે (`KiroIDE-<version>-<machineId>`, એકાઉન્ટ ઓળખકર્તાનો machineId એ હેશ) અને `open-sse/executors/kiro.ts` માં `KIRO_USER_AGENT` ત્યારે જ લાગુ કરે છે જ્યારે તે પિન કરતા નવા Kiro IDE સંસ્કરણનું નામ આપે છે. Kiro વર્ઝન-ફ્લોર બમ્પને અનુસરવા માટે, તેના બદલે `KIRO_IDE_VERSION` સેટ કરો.
 
 ## CLI સુસંગતતા મોડ ટૉગલ્સ (`.env.example` વિભાગ 13)
 

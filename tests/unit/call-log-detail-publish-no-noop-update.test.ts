@@ -31,7 +31,8 @@ test.afterEach(() => artifacts.setFreeBytesProbeForTest(null));
 function save(id: string) {
   return callLogs.saveCallLog({
     id,
-    timestamp: "2026-03-30T12:34:56.789Z",
+    // Current on purpose: rotation deletes rows older than the 7-day default retention.
+    timestamp: new Date().toISOString(),
     method: "POST",
     path: "/v1/chat/completions",
     status: 200,

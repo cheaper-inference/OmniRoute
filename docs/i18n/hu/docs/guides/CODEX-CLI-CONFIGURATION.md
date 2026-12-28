@@ -503,7 +503,9 @@ Kapcsolódó megbeszélések: [#7126](https://github.com/cheaper-inference/OmniR
 - Műszerfal →** Beállítások → Routing** →** Munkamenet-affinitás** →** Affinitás TTL (másodperc)** (`ComboDefaultsTab`)
 - Vagy PATCH beállítások `sessionAffinityTtlMs` bemenettel** ezredmásodperc** (Zod tartomány `0`–`86_400_000`, azaz akár 24 óra)
 
-> Átnevezve #7274 ra a csak Codexben elérhető `codexSessionAffinityTtlMs` ből. A régi kulcs továbbra is olvasható álnévként; az új konfigurációknak `sessionAffinityTtlMs` kell használniuk. Az affinitás most a következőre vonatkozik** bármilyen** szolgáltató, ha a TTL `0` felett van, nem csak Codex — lásd [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Session affinitást.
+> Átnevezve #7274 ra a csak Codexben elérhető `codexSessionAffinityTtlMs` ből. A régi kulcs továbbra is olvasható álnévként; az új konfigurációknak `sessionAffinityTtlMs` kell használniuk. Az affinitás most erre vonatkozik** bármilyen** szolgáltató, ha a TTL `0` felett van, nem csak Codex — lásd [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Session affinitást.
+
+> **Qoder és más szolgáltatók.** A beállítás globális, és a PIN-kód szolgáltatónként megmarad, így a `0` feletti TTL egy munkamenetre egy Qoder fiókot is megtart. OmniRoute a munkamenet-kulcsot a munkamenet fejlécéből (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), a törzsből (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`) vagy az első felhasználói üzenet hash-éből veszi. Ha a TTL értéke `0` (alapértelmezett), a kombináció minden egyes kört egy másik Qoder fiókba küldhet, és egy másik fiókba költöző kör elveszti az első gyorsítótárát. A PAT átvitelen OmniRoute új `qodercli` folyamatot indít minden egyes kérelemhez, így az affinitás megtartja a fiókot, de nem a Qoder ügyfél-munkamenetet. Lásd [Qoder a Szolgáltatói útmutatóban](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 
 **Mi törik, ha 0 marad**
 
@@ -570,20 +572,20 @@ FETCH_BODY_TIMEOUT_MS=0
 
 | Gomb                     | Szállítás alapértelmezett | Változás ebben az útmutatóban?                                                                   |
 | ------------------------ | ------------------------- | ------------------------------------------------------------------------------------------------ |
-| `sessionAffinityTtlMs`   | `0` (ki)                  | **Nem** — továbbra is választható (terheléselosztás vs folytonosság; lásd #5718 megbeszélést)    |
+| `sessionAffinityTtlMs`   | `0` (ki)                  | **Nem** — továbbra is választható (terheléselosztás vs folytonosság; lásd #5718 vitát)           |
 | `STREAM_IDLE_TIMEOUT_MS` | `600000` (10 perc)        | **Nem** — 10 perc marad az általános forgalomnál; hosszú Codex operátorok emelik vagy tiltják le |
 
 Bármelyik alapértelmezett átfordítása globálisan megváltoztatná a példány minden kliensének viselkedését, nem csak Codex. Dokumentálja a gombokat; hagyja békén az alapértelmezett értékeket, amíg egy kifejezett kezelői döntés mást nem mond.
 
 ### Üresjárati vágások diagnosztizálása
 
-Amikor az üresjárati őrzőkutya tüzel, OmniRoute a következő alakú vonalat rögzíti:
+Amikor a tétlen őrzőkutya tüzel, OmniRoute a következő alakú vonalat rögzíti:
 
 ```text
 [STREAM] Idle timeout: no data from codex for 600000ms (model: cx/gpt-5.5)
 ```
 
-Grep `Idle timeout: no data from` -hoz (vagy a `stream_idle_timeout` kód / hibanév `StreamIdleTimeoutError`). A szolgáltatói szegmens az adott kéréshez használt OmniRoute (`codex`, másik szolgáltató azonosítója vagy `provider`, ha ismeretlen). — ez nem mindig a `codex` karakterlánc.
+Grep for `Idle timeout: no data from` (vagy a `stream_idle_timeout` kód / hibanév `StreamIdleTimeoutError`). A szolgáltatói szegmens az adott kéréshez használt OmniRoute (`codex`, másik szolgáltató azonosítója vagy `provider`, ha ismeretlen). — ez nem mindig a `codex` karakterlánc.
 
 ---
 

@@ -6,9 +6,9 @@
 
 ## ទិដ្ឋភាពទូទៅ
 
-ផ្លូវទាំងអស់នៃ API គ្រប់គ្រង OmniRoute ត្រូវបានចាត់ថ្នាក់ជាកម្រិតការពារ
-មួយក្នុងចំណោមបី។ ការចាត់ថ្នាក់នេះមានលក្ខណៈថេរ ដែលបានកំណត់នៅក្នុង `src/server/authz/routeGuard.ts`
-ហើយត្រូវបានវាយតម្លៃ មុនពេលសាខាផ្ទៀងផ្ទាត់អត្តសញ្ញាណផ្សេងទៀតដំណើរការ។
+ផ្លូវគ្រប់គ្រង OmniRoute ទាំងអស់ត្រូវបានចាត់ថ្នាក់ជាថ្នាក់ API មួយក្នុងចំណោមថ្នាក់ការពារចំនួនបី។ ចំណាត់ថ្នាក់គឺឋិតិវន្ត កំណត់ក្នុង `src/server/authz/routeGuard.ts` និងវាយតម្លៃមុនពេលសាខាផ្ទៀងផ្ទាត់ផ្សេងទៀតដំណើរការ។
+
+នៅក្នុងការបោះពុម្ព Microsoft Store គោលការណ៍គ្រប់គ្រងអនុវត្ត `LOCAL_ONLY` ជាមុនសិន បន្ទាប់មកត្រឡប់ `403 STORE_EDITION_DISABLED` សម្រាប់ផ្លូវដែលបានដាក់កម្រិត។ វារារាំងរាល់វិធីសាស្រ្តនៅឧបករណ៍ដោះស្រាយសេវាដែលបានបង្កប់នៅក្រោម `/api/services` រួមទាំងការអានស្ថានភាព និងគំរូ ហើយនៅ CLIProxyAPI update lookup នៅក្រោម `/api/version-manager/check-update`។ វាក៏ទប់ស្កាត់ការផ្លាស់ប្តូរនៅក្រោម `/api/local` (កម្មវិធីបើកដំណើរការសេវាមូលដ្ឋាន) `/api/vnc-session`, `/api/system/version` (ការធ្វើបច្ចុប្បន្នភាពផ្ទាំងគ្រប់គ្រង) និង `/api/plugins/marketplace/install` រួមជាមួយនឹង MITM ដែលបានរឹតបន្តឹង ការត្រួតពិនិត្យចរាចរណ៍ ផ្លូវរូងក្រោមដីប្រព័ន្ធគោលពីរ និងប្រតិបត្តិការកម្មវិធីគ្រប់គ្រងកំណែ។ បំពង់ការអនុញ្ញាតឆ្លើយតប CORS preflights ដោយផ្ទាល់។ ជំនាញដែលភ្ជាប់មកជាមួយ `eval_code` និង `execute_command` អនុវត្តការរឹតបន្តឹងការបោះពុម្ព មុនពេលហៅអ្នករត់ប្រអប់ខ្សាច់។
 
 ## លំដាប់
 
@@ -22,44 +22,45 @@
 
 **សំណុំ LOCAL_ONLY ពេញលេញ។** ប្រភពអនុញ្ញាតគឺ `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` ក្នុង `src/server/authz/routeGuard.ts`; តារាងខាងក្រោមឆ្លុះបញ្ចាំងពីស្ថានភាពបច្ចុប្បន្ន។ ច្រក `check-route-guard-membership` រាប់បញ្ចូលរាល់ `route.ts` នៅក្រោមបុព្វបទដែលអាចបង្កើតពងបាន ហើយបរាជ័យ CI ប្រសិនបើណាមួយមិនត្រូវបានចាត់ថ្នាក់ក្នុងមូលដ្ឋានតែប៉ុណ្ណោះ។
 
-| បុព្វបទ / លំនាំ                                                                                          | ហេតុអ្វីវាមានតែក្នុងស្រុក                                                                                             |
-| -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `/api/mcp/`                                                                                              | MCP server — spawns stdio Bridges + SSE handlers                                                                      |
-| `/api/cli-tools/runtime/`                                                                                | CLI tool runtime — ប្រតិបត្តិកូដកម្មវិធីជំនួយតាមអំពើចិត្ត                                                             |
-| `/api/cli-tools/{omp,letta,grok-build,forge,jcode,qwen}-settings`                                        | អ្នកសរសេរការកំណត់ឧបករណ៍នីមួយៗដែលអាចប៉ះឧបករណ៍ binaries/config នៅលើម៉ាស៊ីន                                              |
-| `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | ពងកូន `getCliRuntimeStatus()` ដូចគ្នានឹងបងប្អូនប្រាំមួយនាក់ខាងលើ (GHSA-35fw-cv32-2373)                                |
-| `/api/cli-tools/{all-statuses,status,detect}`                                                            | ការស៊ើបអង្កេតសារពើភ័ណ្ឌ CLI — spawn `command -v` / `--version` ក្នុងមួយឧបករណ៍ (GHSA-35fw-cv32-2373)                   |
-| `/api/cli-tools/antigravity-mitm`                                                                        | ការគ្រប់គ្រងប្រូកស៊ីAntigravity MITM (ប្រូកស៊ីប្រព័ន្ធ spawns/points )                                                |
-| `/api/modality-bridge/video/`                                                                            | ការស៊ើបអង្កេតរយៈពេលដំណើរការស្ពានវីដេអូដែលទុកចិត្តបានយ៉ាងតឹងរ៉ឹង និងស្ពានទាញយកខាងក្នុង                                 |
-| `/api/services/`                                                                                         | សេវាកម្មបង្កប់ (9Router / CLIProxy / Bifrost / Mux / Dario) — `npm install` + spawn                                   |
-| `/dashboard/providers/services/`                                                                         | ប្រូកស៊ីបញ្ច្រាសទៅ UIs សេវាកម្មបង្កប់                                                                                 |
-| `/api/tunnels/cloudflared`                                                                               | Installs/spawns ប្រព័ន្ធគោលពីរដែលមានពពក                                                                               |
-| `/api/tunnels/tailscale/{install,enable,disable,login,start-daemon}`                                     | Installs/controls tailscaled លើម្ចាស់ផ្ទះ                                                                             |
-| `/api/copilot/`                                                                                          | កម្មវិធីបញ្ជា LLM ដែលមិនបានផ្ទៀងផ្ទាត់ — CLI-តែតាមលំនាំដើម                                                            |
-| `/api/tools/agent-bridge/`                                                                               | AgentBridge — spawns MITM server + DNS កែសម្រួល                                                                       |
-| `/api/tools/traffic-inspector/`                                                                          | អធិការចរាចរណ៍ — http-proxy listener + system proxy                                                                    |
-| `/api/settings/mitm`                                                                                     | បើកការស្ទាក់ចាប់ MITM (ស្ថានភាពប្រូកស៊ីកម្រិតប្រព័ន្ធ)                                                                |
-| `/api/issue-agent/`                                                                                      | ភ្នាក់ងារបញ្ហា — បង្កើតឧបករណ៍ក្នុងស្រុកប្រឆាំងនឹង repo                                                                |
-| `/api/plugins/`, `/api/plugins`                                                                          | កម្មវិធីជំនួយ — load/execute តាមរយៈ `worker_threads` + `child_process`                                                |
-| `/api/middleware/`                                                                                       | កូដប្រតិបត្តិករ — loads/executes មធ្យមរបស់អ្នកប្រើកំពុងដំណើរការ                                                       |
-| `/api/system/version`                                                                                    | ធ្វើបច្ចុប្បន្នភាពដោយស្វ័យប្រវត្តិ (POST តែប៉ុណ្ណោះ; GET/HEAD/OPTIONS លើកលែង) — spawns `git checkout` + `npm install` |
-| `/api/db-backups/exportAll`                                                                              | បង្កើត `tar` សម្រាប់បណ្ណសារនាំចេញ                                                                                     |
-| `/api/local/`                                                                                            | 1-click local launchers (Redis today) — spawns podman/docker                                                          |
-| `/api/headroom/start`, `/api/headroom/stop`                                                              | Headroom proxy lifecycle — បង្កើត python CLI / signals PID                                                            |
-| `/api/jobs`, `/api/jobs/`                                                                                | ការគ្រប់គ្រងអ្នករត់ការងារ — ប្រតិបត្តិការងារខាងម៉ាស៊ីនដែលបានកំណត់ពេល                                                  |
-| `/api/oauth/cursor/auto-import`                                                                          | `execFile("which", ["cursor"])` មុនពេលនាំចូលក្រេឌីត                                                                   |
-| `/api/oauth/kiro/auto-import`                                                                            | អានឯកសារអត្តសញ្ញាណ Kiro CLI ពីម៉ាស៊ីន                                                                                 |
-| `/api/skills/collect/`                                                                                   | ការប្រមូលជំនាញ — detects/installs ឧបករណ៍មូលដ្ឋាន                                                                      |
-| `/api/skills/install`, `/api/skills/executions`                                                          | ការចុះឈ្មោះអ្នកដោះស្រាយជំនាញ + ការប្រតិបត្តិ — ឈានដល់ពងកូនធុងខ្សាច់ (GHSA-jx89)                                       |
-| `/api/discovery/`                                                                                        | ការស៊ើបអង្កេតការរកឃើញ network/provider ក្នុងស្រុក                                                                     |
-| `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | បង្កើតវគ្គ + VNC របស់កម្មវិធីរុករកតាមអ៊ីនធឺណិតសម្រាប់ការចូលអន្តរកម្ម                                                  |
-| `/api/acp/agents`                                                                                        | ACP — រកឃើញ និងបង្កើតប្រព័ន្ធគោលពីរភ្នាក់ងារ CLI ក្នុងស្រុក                                                           |
-| `/api/resilience/connections`                                                                            | ភាពធន់ក្នុងគណនីនីមួយៗ JSON (ត្រជាក់, បំបែក, ចាក់សោ) ។ ផ្ទាំងគ្រប់គ្រង HTML មិនមែនសម្រាប់តែក្នុងស្រុកទេ។               |
-| `/api/providers/cursor/agent-availability`                                                               | ផ្ទៃតាប្លូដំឡើង - ពិនិត្យមើល — spawns `cursor-agent status --format json`                                             |
-| `/api/providers/{id}/login` (regex)                                                                      | បើកដំណើរការ Playwright Chromium ពេញលេញសម្រាប់ការចូលគេហទំព័រ-ខូគី                                                      |
-| `/api/providers/volcengine-plan/connect` (regex)                                                         | ការចូលដោយស្វ័យប្រវត្តិ + ដែលមានមូលដ្ឋានលើវគ្គ phone/SMS ដោយដៃ (បង្កើត Playwright)                                     |
-| `/api/providers/{id}/refresh-cursor` (regex)                                                             | ការបន្តសម័យ Cursor ដោយដៃ — nudges `cursor-agent`                                                                      |
-| `/api/providers/{id}/chatgpt-web-codex-doctor` (regex)                                                   | ធ្វើរោគវិនិច្ឆ័យការដំឡើង Codex CLI មូលដ្ឋាន (បង្កើតប្រព័ន្ធគោលពីរ)                                                    |
+| បុព្វបទ / លំនាំ                                                                                          | ហេតុអ្វីវាមានតែក្នុងស្រុក                                                                                  |
+| -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `/api/mcp/`                                                                                              | MCP server — spawns stdio Bridges + SSE handlers                                                           |
+| `/api/cli-tools/runtime/`                                                                                | CLI tool runtime — ប្រតិបត្តិកូដកម្មវិធីជំនួយតាមអំពើចិត្ត                                                  |
+| `/api/cli-tools/{omp,letta,grok-build,forge,jcode,qwen}-settings`                                        | អ្នកសរសេរការកំណត់ឧបករណ៍នីមួយៗដែលអាចប៉ះឧបករណ៍ binaries/config នៅលើម៉ាស៊ីន                                   |
+| `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | ពងកូន `getCliRuntimeStatus()` ដូចគ្នានឹងបងប្អូនប្រាំមួយនាក់ខាងលើ (GHSA-35fw-cv32-2373)                     |
+| `/api/cli-tools/{all-statuses,status,detect}`                                                            | ការស៊ើបអង្កេតសារពើភ័ណ្ឌ CLI — spawn `command -v` / `--version` ក្នុងមួយឧបករណ៍ (GHSA-35fw-cv32-2373)        |
+| `/api/cli-tools/antigravity-mitm`                                                                        | ការគ្រប់គ្រងប្រូកស៊ីAntigravity MITM (ប្រូកស៊ីប្រព័ន្ធ spawns/points )                                     |
+| `/api/modality-bridge/video/`                                                                            | ការស៊ើបអង្កេតរយៈពេលដំណើរការស្ពានវីដេអូដែលទុកចិត្តបានយ៉ាងតឹងរ៉ឹង និងស្ពានទាញយកខាងក្នុង                      |
+| `/api/services/`                                                                                         | សេវាកម្មបង្កប់ (9Router / CLIProxy / Bifrost / Mux / Dario) — `npm install` + spawn                        |
+| `/dashboard/providers/services/`                                                                         | ប្រូកស៊ីបញ្ច្រាសទៅ UIs សេវាកម្មបង្កប់                                                                      |
+| `/api/tunnels/cloudflared`                                                                               | Installs/spawns ប្រព័ន្ធគោលពីរដែលមានពពក                                                                    |
+| `/api/tunnels/tailscale/{install,enable,disable,login,start-daemon}`                                     | Installs/controls tailscaled លើម្ចាស់ផ្ទះ                                                                  |
+| `/api/copilot/`                                                                                          | កម្មវិធីបញ្ជា LLM ដែលមិនបានផ្ទៀងផ្ទាត់ — CLI-តែតាមលំនាំដើម                                                 |
+| `/api/tools/agent-bridge/`                                                                               | AgentBridge — spawns MITM server + DNS កែសម្រួល                                                            |
+| `/api/tools/traffic-inspector/`                                                                          | អធិការចរាចរណ៍ — http-proxy listener + system proxy                                                         |
+| `/api/settings/mitm`                                                                                     | បើកការស្ទាក់ចាប់ MITM (ស្ថានភាពប្រូកស៊ីកម្រិតប្រព័ន្ធ)                                                     |
+| `/api/issue-agent/`                                                                                      | ភ្នាក់ងារបញ្ហា — បង្កើតឧបករណ៍ក្នុងស្រុកប្រឆាំងនឹង repo                                                     |
+| `/api/plugins/`, `/api/plugins`                                                                          | កម្មវិធីជំនួយ — load/execute តាមរយៈ `worker_threads` + `child_process`                                     |
+| `/api/middleware/`                                                                                       | កូដប្រតិបត្តិករ — loads/executes មធ្យមរបស់អ្នកប្រើប្រាស់កំពុងដំណើរការ                                      |
+| `/api/system/version`                                                                                    | អាប់ដេតដោយស្វ័យប្រវត្តិ (POST តែប៉ុណ្ណោះ; GET/HEAD/OPTIONS លើកលែង) — spawns `git checkout` + `npm install` |
+| `/api/db-backups/exportAll`                                                                              | បង្កើត `tar` សម្រាប់ប័ណ្ណសារនាំចេញ                                                                         |
+| `/api/local/`                                                                                            | 1-click local launchers (Redis today) — spawns podman/docker                                               |
+| `/api/headroom/start`, `/api/headroom/stop`                                                              | Headroom proxy lifecycle — បង្កើត python CLI / signals PID                                                 |
+| `/api/jobs`, `/api/jobs/`                                                                                | ការគ្រប់គ្រងអ្នករត់ការងារ — ប្រតិបត្តិការងារខាងម៉ាស៊ីនដែលបានកំណត់ពេល                                       |
+| `/api/oauth/cursor/auto-import`                                                                          | `execFile("which", ["cursor"])` មុនពេលនាំចូលក្រេឌីត                                                        |
+| `/api/oauth/kiro/auto-import`                                                                            | អានឯកសារអត្តសញ្ញាណ Kiro CLI ពីម៉ាស៊ីន                                                                      |
+| `/api/oauth/cliproxy-import`                                                                             | អានឯកសារផ្ទៀងផ្ទាត់ CLIProxyAPI ពីម៉ាស៊ីន ហើយនាំចូលពួកវាជាការតភ្ជាប់                                       |
+| `/api/skills/collect/`                                                                                   | ការប្រមូលជំនាញ — detects/installs ឧបករណ៍មូលដ្ឋាន                                                           |
+| `/api/skills/install`, `/api/skills/executions`                                                          | ការចុះឈ្មោះអ្នកដោះស្រាយជំនាញ + ការប្រតិបត្តិ — ឈានដល់ពងកូនធុងខ្សាច់ (GHSA-jx89)                            |
+| `/api/discovery/`                                                                                        | ការស៊ើបអង្កេតការរកឃើញ network/provider ក្នុងស្រុក                                                          |
+| `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | បង្កើតវគ្គ + VNC របស់កម្មវិធីរុករកតាមអ៊ីនធឺណិតសម្រាប់ការចូលអន្តរកម្ម                                       |
+| `/api/acp/agents`                                                                                        | ACP — រកឃើញ និងបង្កើតប្រព័ន្ធគោលពីរភ្នាក់ងារ CLI ក្នុងស្រុក                                                |
+| `/api/resilience/connections`                                                                            | ភាពធន់ក្នុងគណនីនីមួយៗ JSON (ត្រជាក់, បំបែក, ចាក់សោ) ។ ផ្ទាំងគ្រប់គ្រង HTML មិនមែនសម្រាប់តែក្នុងស្រុកទេ។    |
+| `/api/providers/cursor/agent-availability`                                                               | ផ្ទៃតាប្លូដំឡើង - ពិនិត្យមើល — spawns `cursor-agent status --format json`                                  |
+| `/api/providers/{id}/login` (regex)                                                                      | បើកដំណើរការ Playwright Chromium ពេញលេញសម្រាប់ការចូលគេហទំព័រ-ខូគី                                           |
+| `/api/providers/volcengine-plan/connect` (regex)                                                         | ការចូលដោយស្វ័យប្រវត្តិ + ដែលមានមូលដ្ឋានលើវគ្គ phone/SMS ដោយដៃ (បង្កើត Playwright)                          |
+| `/api/providers/{id}/refresh-cursor` (regex)                                                             | ការបន្តសម័យ Cursor ដោយដៃ — nudges `cursor-agent`                                                           |
+| `/api/providers/{id}/chatgpt-web-codex-doctor` (regex)                                                   | ធ្វើរោគវិនិច្ឆ័យការដំឡើង Codex CLI មូលដ្ឋាន (បង្កើតប្រព័ន្ធគោលពីរ)                                         |
 
 **ការឆ្លើយតបចំពោះការរំលោភបំពាន៖** `403 LOCAL_ONLY`
 
@@ -67,30 +68,31 @@
 
 សំណុំរងនៃផ្លូវ LOCAL_ONLY MAY ក៏ត្រូវបានចូលប្រើពី non-loopback ប្រសិនបើសំណើមាន `Authorization: Bearer <api-key>` ដែលទិន្នន័យមេតារួមមានវិសាលភាព `manage` (ឬ `admin`)។ ការឆ្លាក់ចេញត្រូវបានបិទភ្ជាប់យ៉ាងជាក់លាក់ក្នុងមួយផ្លូវតាមរយៈ `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` ដូច្នេះលំនាំដើមសម្រាប់ផ្លូវ LOCAL_ONLY ថ្មីនៅតែជារង្វិលជុំតឹងរ៉ឹង។ សំណើដែលមិនបានផ្ទៀងផ្ទាត់និងសំណើជាមួយនឹងសោមិនគ្រប់គ្រងនៅតែត្រូវបានបដិសេធជាមួយ `403 LOCAL_ONLY`។
 
-បុព្វបទដែលអាចឆ្លងកាត់តាមលំនាំដើមគឺ `/api/mcp/` និង `/api/resilience/connections`។ ទីពីរគឺ JSON បានតែអានដែលពងគ្មានអ្វីសោះ; វាស្ថិតនៅក្នុងបញ្ជី ដូច្នេះ Resilience > Connections ផ្ទុកនៅលើផ្ទាំងគ្រប់គ្រងពីចម្ងាយ (managed instance, tunnel, reverse proxy) សម្រាប់ session dashboard ដែលបានផ្ទៀងផ្ទាត់ ឬ `manage` key ខណៈពេលដែលអ្នកហៅពីចម្ងាយអនាមិកនៅតែទទួលបាន `403 LOCAL_ONLY` — ផងដែរនៅពេលដែល `requireLogin=false`។ ការដំឡើងដែលរក្សាទុកបញ្ជីផ្ទាល់ខ្លួនរបស់វារក្សាបញ្ជីនោះ។ `/api/cli-tools/runtime/` និង `/api/services/` ត្រូវបានដកចេញដោយចេតនា ដោយសារពួកវាអាចបង្កើតដំណើរការរងតាមអំពើចិត្ត (`npm install`, `node`) ដែលជាថ្នាក់ CVE ពិតប្រាកដដែល LOCAL_ONLY tier មានដើម្បីការពារ។
+បុព្វបទដែលអាចឆ្លងកាត់តាមលំនាំដើមគឺ `/api/mcp/` និង `/api/resilience/connections`។ ទីពីរគឺបានតែអាន JSON ដែលមិនបង្កើតអ្វីទាំងអស់។ វាស្ថិតនៅក្នុងបញ្ជី ដូច្នេះ Resilience > Connections ផ្ទុកនៅលើផ្ទាំងគ្រប់គ្រងពីចម្ងាយ (managed instance, tunnel, reverse proxy) សម្រាប់ session dashboard ដែលបានផ្ទៀងផ្ទាត់ ឬ `manage` key ខណៈពេលដែលអ្នកហៅពីចម្ងាយអនាមិកនៅតែទទួលបាន `403 LOCAL_ONLY` — ផងដែរនៅពេលដែល `requireLogin=false`។ ការដំឡើងដែលរក្សាទុកបញ្ជីផ្ទាល់ខ្លួនរបស់វារក្សាបញ្ជីនោះ។ `/api/cli-tools/runtime/` និង `/api/services/` ត្រូវបានដកចេញដោយចេតនា ដោយសារពួកវាអាចបង្កើតដំណើរការរងតាមអំពើចិត្ត (`npm install`, `node`) ដែលជាថ្នាក់ CVE ពិតប្រាកដដែល LOCAL_ONLY tier មានដើម្បីការពារ។
 
 #### ការលើកលែងវិធីសាស្រ្តអាន
 
 A few LOCAL_ONLY paths are exempt for `GET`/`HEAD`/`OPTIONS` only, by exact path (`LOCAL_ONLY_API_GET_EXEMPTIONS`): the read performs no spawn, the write methods do. `GET /api/skills/executions` is one of them — it lists stored execution rows (two SQLite reads) so Skills > Executions loads on a remote dashboard, while `POST /api/skills/executions`, which runs a skill and reaches the sandbox container spawn, stays loopback-only. An exempt read falls to the MANAGEMENT tier.
 
-**#7895 — `mcp:connect` វិសាលភាពតូចចង្អៀត៖** `/api/mcp/` carve-out ALSO ទទួលយកសោ Bearer ដែលកាន់វិសាលភាព `mcp:connect` តូចចង្អៀត (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`) ដែលបានគូសតាមរយៈ `hasMcpConnectOrManageScope()` ក្នុង `src/server/authz/policies/management.ts`។ វាត្រូវបានកំណត់ទៅ `/api/mcp/` ONLY — `mcp:connect` ផ្តល់អ្វីទាំងអស់នៅលើផ្លូវគ្រប់គ្រងផ្សេងទៀតណាមួយ (រួមទាំងបុព្វបទ LOCAL_ONLY ផ្សេងទៀតដែលគួរត្រូវបានបន្ថែម) ហើយវាត្រូវបានដកចេញដោយចេតនាពី `MANAGEMENT_API_KEY_SCOPES`។ គ្រាប់ចុចដែលកាន់ `manage`/`admin` នៅតែឆ្លងកាត់ការឆ្លាក់យ៉ាងពិតប្រាកដដូចពីមុន។ `mcp:connect` គឺជាជម្រើសដែលមានសិទ្ធិទាបជាងសម្រាប់អ្នកហៅទូរស័ព្ទពីចម្ងាយសម្រាប់តែ MCP ដែលមិនគួរត្រូវការសិទ្ធិគ្រប់គ្រងទូលំទូលាយនោះទេ។
+**#7895 — `mcp:connect` វិសាលភាពតូចចង្អៀត៖** `/api/mcp/` carve-out ALSO ទទួលយកសោ Bearer ដែលកាន់វិសាលភាព `mcp:connect` តូចចង្អៀត (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`) ដែលបានគូសតាមរយៈ `hasMcpConnectOrManageScope()` ក្នុង `src/server/authz/policies/management.ts`។ នេះត្រូវបានកំណត់ទៅផ្លូវដឹកជញ្ជូន MCP ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` ក្នុងគោលការណ៍) — រាល់ផ្លូវ `/api/mcp/*` ផ្សេងទៀត `/api/mcp/restart` រួមបញ្ចូល ត្រូវការ `manage`/`admin`។ `mcp:connect` មិនផ្តល់អ្វីលើផ្លូវគ្រប់គ្រងផ្សេងទៀតទេ (រួមទាំងបុព្វបទ LOCAL_ONLY bypass ផ្សេងទៀត ដែលគួរត្រូវបានបន្ថែម) ហើយវាត្រូវបានដកចេញដោយចេតនាពី `MANAGEMENT_API_KEY_SCOPES`។ គ្រាប់ចុចដែលកាន់ `manage`/`admin` នៅតែឆ្លងកាត់ការឆ្លាក់យ៉ាងពិតប្រាកដដូចពីមុន។ `mcp:connect` គឺជាជម្រើសដែលមានសិទ្ធិទាបជាងសម្រាប់អ្នកហៅទូរស័ព្ទពីចម្ងាយសម្រាប់តែ MCP ដែលមិនគួរត្រូវការសិទ្ធិគ្រប់គ្រងទូលំទូលាយទេ។
 
-| ស្នើសុំ                                              | ផ្លូវ                      | លទ្ធផល               |
-| ---------------------------------------------------- | -------------------------- | -------------------- |
-| គ្មានរង្វិលជុំ គ្មានអ្នកទទួល                         | `/api/mcp/*`               | 403 LOCAL_ONLY       |
-| Non-loopback, Bearer ជាមួយនឹងវិសាលភាព `manage`       | `/api/mcp/*`               | អនុញ្ញាត             |
-| Non-loopback, Bearer ជាមួយនឹងវិសាលភាព `mcp:connect`  | `/api/mcp/*`               | អនុញ្ញាត             |
-| Non-loopback, Bearer ដោយគ្មាន `manage`/`mcp:connect` | `/api/mcp/*`               | 403 LOCAL_ONLY       |
-| Non-loopback, Bearer ជាមួយនឹងវិសាលភាព `mcp:connect`  | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY       |
-| Non-loopback, Bearer ជាមួយនឹងវិសាលភាព `manage`       | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY       |
-| Loopback, any/no Bearer                              | LOCAL_ONLY ណាមួយ។          | អនុញ្ញាត (ច្រកទ្វារ) |
+| ស្នើសុំ                                              | ផ្លូវ                                     | លទ្ធផល               |
+| ---------------------------------------------------- | ----------------------------------------- | -------------------- |
+| គ្មានរង្វិលជុំ គ្មានអ្នកកាន់                         | `/api/mcp/*`                              | 403 LOCAL_ONLY       |
+| Non-loopback, Bearer ជាមួយនឹងវិសាលភាព `manage`       | `/api/mcp/*`                              | អនុញ្ញាត             |
+| Non-loopback, Bearer ជាមួយនឹងវិសាលភាព `mcp:connect`  | `/api/mcp/{stream,sse,status,tools}`      | អនុញ្ញាត             |
+| Non-loopback, Bearer ជាមួយនឹងវិសាលភាព `mcp:connect`  | `/api/mcp/*` ផ្សេងទៀត (ឧទាហរណ៍ `restart`) | 403 LOCAL_ONLY       |
+| Non-loopback, Bearer ដោយគ្មាន `manage`/`mcp:connect` | `/api/mcp/*`                              | 403 LOCAL_ONLY       |
+| Non-loopback, Bearer ជាមួយនឹងវិសាលភាព `mcp:connect`  | `/api/cli-tools/runtime/*`                | 403 LOCAL_ONLY       |
+| Non-loopback, Bearer ជាមួយនឹងវិសាលភាព `manage`       | `/api/cli-tools/runtime/*`                | 403 LOCAL_ONLY       |
+| Loopback, any/no Bearer                              | LOCAL_ONLY ណាមួយ។                         | អនុញ្ញាត (ច្រកទ្វារ) |
 
 #### ការណែនាំ និងសវនកម្មរបស់ប្រតិបត្តិករ
 
 ប្រសិនបើអ្នកដំណើរការ OmniRoute នៅពីក្រោយប្រូកស៊ីបញ្ច្រាស ឬផ្លូវរូងក្រោមដី (nginx, Caddy, Cloudflare Tunnel, Tailscale, Ngrok) ការត្រួតពិនិត្យរង្វិលជុំនៅតែការពារផ្លូវដែលអាចបង្កើតពងបាននៅខាងលើ — សំណើដែលអាសយដ្ឋានអតិថិជនរបស់ពួកគេគឺមិនមានរង្វិលជុំត្រូវបានច្រានចោលជាមួយ `403 LOCAL_ONLY`** មុនពេល auth ដំណើរការ** ដូច្នេះ JWT លេចធ្លាយមិនអាចទៅដល់ពងបានទេ។ ទំនួលខុសត្រូវពីររបស់ប្រតិបត្តិករនៅតែមាន៖
 
 - **កុំ "ជួសជុល" a 403 ដោយក្លែងបន្លំម៉ាស៊ីនភ្ញៀវ IP ជារង្វិលជុំវិញ។** ការកំណត់ `X-Forwarded-For: 127.0.0.1` ឬប្រូកស៊ីដែលសរសេរអាសយដ្ឋានប្រភពទៅរង្វិលជុំវិញ បើកឡើងវិញនូវថ្នាក់ RCE ដែលថ្នាក់នេះបិទ។ បង្ហាញ dashboard/API តាមរយៈប្រូកស៊ី — មិនដែលផ្លូវដែលមានសមត្ថភាពពងទេ។
-- **រក្សាវិសាលភាពគ្រប់គ្រងដោយរំលងអប្បបរមា។** តាមលំនាំដើមមានតែ `/api/mcp/` និង `/api/resilience/connections` ដែលអាចអានបានតែអាចឆ្លងកាត់បាន ហើយមានតែជាមួយគ្រាប់ចុច `manage` -scoped API ឬវគ្គផ្ទាំងគ្រប់គ្រងដែលបានផ្ទៀងផ្ទាត់។ `SPAWN_CAPABLE_PREFIXES` មិនអាចត្រូវបានបន្ថែមទៅក្នុងបញ្ជីផ្លូវវាង — គ្រោងការណ៍ zod បដិសេធពួកគេ ហើយ `isLocalOnlyBypassableByManageScope` បដិសេធពួកគេនៅពេលដំណើរការ (ការការពារក្នុងជម្រៅ) ដែលជាអ្វីដែលផ្ទាំងគ្រប់គ្រងមានន័យដោយ "មិនអាចឆ្លងកាត់បានទេ" ។ បញ្ជីបដិសេធដូចគ្នាក៏មានផ្លូវ LOCAL_ONLY មួយចំនួនដែលមិនបង្កកំណើត ប៉ុន្តែមិនត្រូវអាចទៅដល់ពីចម្ងាយបានឡើយ ទាំង — `/api/oauth/kiro/auto-import` (អានឯកសារបញ្ជាក់ Kiro ក្នុងស្រុក) `/api/discovery/` និង `/api/issue-agent/`។ កម្មវិធីផ្ទុករូបថតពេលរត់ក៏ទម្លាក់ធាតុបែបនេះពីជួរដេកការកំណត់ដែលបានរក្សាទុកផងដែរ ហើយការនាំចូល JSON ចាស់ (`/api/settings/import-json`) មិនដែលសរសេរគ្រាប់ចុចផ្លូវវាងទេ។ រាល់ធាតុ `LOCAL_ONLY_API_PREFIXES` ត្រូវតែមាននៅក្នុងបញ្ជីបដិសេធ ឬពិនិត្យថាមានសិទ្ធិឆ្លងកាត់ (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`)។ ផ្នែកថាមវន្ត និងផ្លូវឋិតិវន្តដែលមានសមត្ថភាពបង្កាត់ពូជនៅក្រោម `/api/providers/` (ឧទាហរណ៍ `/login`, `/refresh-cursor`) ត្រូវបានគ្របដណ្ដប់ដោយដៃគូ `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` ដែលមានមូលដ្ឋានលើ regex ក្នុង `src/shared/constants/spawnCapablePrefixes.ts` មិនមែនដោយអារេ `SPAWN_CAPABLE_PREFIXES` ផ្ទះល្វែង — អារេផ្ទះល្វែងនឹងត្រូវគ្របដណ្តប់បុព្វបទ `/api/providers/` ទាំងមូលដើម្បីចាប់ពួកវា ពីចម្ងាយផ្លូវដែលក្រុមហ៊ុនផ្តល់សេវា CRUD.
+- **រក្សាវិសាលភាពគ្រប់គ្រងដោយរំលងអប្បបរមា។** តាមលំនាំដើមមានតែ `/api/mcp/` និង `/api/resilience/connections` ដែលអាចអានបានតែអាចឆ្លងកាត់បាន ហើយមានតែជាមួយគ្រាប់ចុច `manage` -scoped API ឬវគ្គផ្ទាំងគ្រប់គ្រងដែលបានផ្ទៀងផ្ទាត់។ `SPAWN_CAPABLE_PREFIXES` មិនអាចត្រូវបានបន្ថែមទៅក្នុងបញ្ជីផ្លូវវាង — គ្រោងការណ៍ zod បដិសេធពួកគេ ហើយ `isLocalOnlyBypassableByManageScope` បដិសេធពួកគេនៅពេលដំណើរការ (ការការពារក្នុងជម្រៅ) ដែលជាអ្វីដែលផ្ទាំងគ្រប់គ្រងមានន័យដោយ "មិនអាចឆ្លងកាត់បានទេ" ។ បញ្ជីបដិសេធដូចគ្នាក៏មានផ្លូវ LOCAL_ONLY មួយចំនួនដែលមិនបង្កកំណើត ប៉ុន្តែត្រូវតែមិនអាចទៅដល់ពីចម្ងាយបានទាំង — `/api/oauth/kiro/auto-import` (អានឯកសារបញ្ជាក់ Kiro ក្នុងស្រុករបស់ម៉ាស៊ីន) `/api/oauth/cliproxy-import` (អានបញ្ជីផ្ទៀងផ្ទាត់ CLIProxyAPI នៅលើម៉ាស៊ីន) `/api/discovery/` និង `/api/issue-agent/`។ កម្មវិធីផ្ទុករូបថតពេលរត់ក៏ទម្លាក់ធាតុបែបនេះពីជួរដេកការកំណត់ដែលបានរក្សាទុកដែរ ហើយការនាំចូល JSON ចាស់ (`/api/settings/import-json`) មិនដែលសរសេរគ្រាប់ចុចផ្លូវវាងទេ។ រាល់ធាតុ `LOCAL_ONLY_API_PREFIXES` ត្រូវតែមាននៅក្នុងបញ្ជីបដិសេធ ឬពិនិត្យថាមានសិទ្ធិឆ្លងកាត់ (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`)។ ផ្នែកថាមវន្ត និងផ្លូវឋិតិវន្តដែលមានសមត្ថភាពបង្កាត់ពូជនៅក្រោម `/api/providers/` (ឧទាហរណ៍ `/login`, `/refresh-cursor`) ត្រូវបានគ្របដណ្ដប់ដោយដៃគូ `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` ដែលមានមូលដ្ឋានលើ regex នៅក្នុង `src/shared/constants/spawnCapablePrefixes.ts` មិនមែនដោយអារេ `SPAWN_CAPABLE_PREFIXES` ផ្ទះល្វែង — អារេផ្ទះល្វែងនឹងត្រូវគ្របដណ្តប់បុព្វបទ `/api/providers/` ទាំងមូលដើម្បីចាប់វាពីចម្ងាយសម្រាប់ក្រុមហ៊ុនផ្តល់សេវាផ្លូវ។ CRUD។
 
 **ការចូលដំណើរការសវនកម្ម** — ដើម្បីផ្ទៀងផ្ទាត់ថាគ្មានអ្វីក្រៅម៉ាស៊ីនកំពុងទៅដល់ផ្លូវទាំងនេះទេ៖
 
@@ -105,6 +107,8 @@ A few LOCAL_ONLY paths are exempt for `GET`/`HEAD`/`OPTIONS` only, by exact path
 | ផ្លូវ                                                            | បានរំលងការស៊ើបអង្កេតសម្រាប់អ្នកហៅពីចម្ងាយ                           |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------- |
 | `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI runtime probe (`allowLocalRuntimeProbe`) និង CLI-fallback spawn |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | ការរកឃើញកាតាឡុក Rosebud CLI ; អ្នកហៅពីចម្ងាយទទួលបាន 403             |
+| `POST /api/v1/images/generations`                                | ជំនាន់ Rosebud CLI ; អ្នកហៅពីចម្ងាយទទួលបាន 403 មុនពេលធ្វើការណាមួយ។  |
 | `GET /api/headroom/status`                                       | `which headroom` និង python `--version` probes                      |
 | `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`   |
 | `GET /api/tunnels/cloudflared` (ទទួលបានការលើកលែងពី LOCAL_ONLY)   | ការស្វែងរក `which cloudflared` PATH                                 |
@@ -130,7 +134,7 @@ A few LOCAL_ONLY paths are exempt for `GET`/`HEAD`/`OPTIONS` only, by exact path
 | `/api/agent-skills/generate`              | សរសេរ និងកាត់ចេញថតជំនាញនៅលើម៉ាស៊ីន                         |
 | `/api/skills/marketplace/install`         | ដំឡើងជំនាញសកលសម្រាប់រាល់គន្លឹះ                             |
 | `/api/skills/skillssh/install`            | ដំឡើងជំនាញសកលសម្រាប់រាល់គន្លឹះ                             |
-| `/api/cli-tools/apply`                    | សរសេរឡើងវិញនូវ host CLI config                             |
+| `/api/cli-tools/apply`                    | សរសេរឡើងវិញនូវការកំណត់ CLI ម៉ាស៊ីនរបស់ប្រតិបត្តិករ         |
 | `/api/cli-tools/guide-settings`           | សរសេរឯកសារកំណត់រចនាសម្ព័ន្ធ CLI ដែលជំរុញដោយការណែនាំ        |
 | `/api/cli-tools/hermes-agent-settings`    | សរសេរការកំណត់រចនាសម្ព័ន្ធភ្នាក់ងារ Hermes                  |
 | `/api/cli-tools/backups`                  | ស្តារ និងលុបការបម្រុងទុក CLI config                        |
@@ -211,34 +215,32 @@ DB ដែលផុតកំណត់នឹងមិនបន្ទាបស្�
 | `tests/unit/authz/routeGuard.test.ts`        | តេស្តឯកតាសម្រាប់មុខងារជំនួយតាមកម្រិត |
 | `tests/unit/authz/management-policy.test.ts` | តេស្តឯកតាសម្រាប់ evaluate()          |
 
-## ការចងក្រងឯកសារអំពីកម្រិតសុវត្ថិភាពក្នុង OpenAPI
+## ការចងក្រងឯកសារកម្រិតសុវត្ថិភាពនៅក្នុង OpenAPI
 
-នៅពេលបន្ថែម route ថ្មីទៅ `docs/openapi.yaml` សូមអនុវត្ត vendor extension ដែលត្រូវគ្នា
-ប្រសិនបើ route នោះត្រូវបានចាត់ថ្នាក់ដោយ `routeGuard.ts`៖
+នៅពេលបន្ថែមផ្លូវថ្មីទៅ `docs/openapi.yaml` អនុវត្តផ្នែកបន្ថែមអ្នកលក់ដែលត្រូវគ្នា ប្រសិនបើផ្លូវត្រូវបានចាត់ថ្នាក់ដោយ `routeGuard.ts`:
 
-| ការចាត់ថ្នាក់ក្នុង routeGuard.ts | YAML annotation            | ការអនុវត្តការគ្រប់គ្រង                           |
-| -------------------------------- | -------------------------- | ------------------------------------------------ |
-| `LOCAL_ONLY_API_PREFIXES`        | `x-loopback-only: true`    | ទប់ស្កាត់ពី non-loopback ដោយគ្មានលក្ខខណ្ឌ        |
-| `ALWAYS_PROTECTED_API_PATHS`     | `x-always-protected: true` | ទាមទារ auth ទោះបីជា `requireLogin=false` ក៏ដោយ   |
-| route admin/debug ផ្ទៃក្នុង      | `x-internal: true`         | លាក់ពី /dashboard/api-endpoints តាមលំនាំដើម      |
-| គ្មាន (សាធារណៈ / auth ស្តង់ដារ)  | (មិនត្រូវការ annotation)   | ការចូលប្រើស្តង់ដារដែលគ្រប់គ្រងដោយ `requireLogin` |
+| ចំណាត់ថ្នាក់routeGuard.ts                | ចំណារពន្យល់YAML                        | ការអនុវត្ត                                                           |
+| ---------------------------------------- | -------------------------------------- | -------------------------------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`                | `x-loopback-only: true`                | ថ្នាក់តំបន់អនុវត្ត លុះត្រាតែមានការលើកលែង                             |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS`          | មិនមាននៅក្នុងប្រតិបត្តិការលើកលែងនោះទេ។ | វិធីសាស្រ្តសុវត្ថិភាព (GET/HEAD/OPTIONS) អាចទៅដល់បាននៅលើផ្លូវទាំងនោះ |
+| `ALWAYS_PROTECTED_API_PATHS`             | `x-always-protected: true`             | ទាមទារសិទ្ធិសូម្បីតែជាមួយ `requireLogin=false`                       |
+| ផ្លូវ admin/debug ខាងក្នុង               | `x-internal: true`                     | លាក់ពី /dashboard/api-endpoints តាមលំនាំដើម                          |
+| គ្មាន (ការផ្ទៀងផ្ទាត់សាធារណៈ / ស្តង់ដារ) | (មិនត្រូវការចំណារពន្យល់)               | ការចូលប្រើ `requireLogin` -controlled ស្តង់ដារ                       |
 
-### ការផ្ទៀងផ្ទាត់
+### សុពលភាព
 
-script ចំនួនពីរអនុវត្តភាពស៊ីសង្វាក់គ្នារវាង YAML annotation និង `routeGuard.ts`៖
+ស្គ្រីបពីរពង្រឹងភាពស៊ីសង្វាក់គ្នារវាងចំណារពន្យល់ YAML និង `routeGuard.ts`៖
 
 - `scripts/check/check-openapi-coverage.mjs` — បរាជ័យប្រសិនបើការគ្របដណ្តប់ < 99%
-- `scripts/check/check-openapi-security-tiers.mjs` — បរាជ័យប្រសិនបើ annotation `x-loopback-only` ឬ
-  `x-always-protected` ខុសពីថេរនៅពេល compile
+- `scripts/check/check-openapi-security-tiers.mjs` — បរាជ័យ ប្រសិនបើការពន្យល់ `x-loopback-only` ឬ `x-always-protected` ខុសគ្នាពីថេរពេលវេលាចងក្រង
 
-script ទាំងពីរដំណើរការក្នុង pre-commit hook និងក្នុង CI។
+ស្គ្រីបទាំងពីរដំណើរការនៅក្នុងទំពក់មុន និងក្នុង CI។
 
-### ច្បាប់សម្រាប់ False Positive
+### ច្បាប់វិជ្ជមានមិនពិត
 
-ប្រសិនបើ `x-always-protected` ឬ `x-loopback-only` ត្រូវបានដាក់ annotation លើ route ដែលមិនស្ថិតក្នុង
-ថេររបស់ `routeGuard.ts` នោះ coverage script នឹងបរាជ័យ។ ដំណោះស្រាយគឺត្រូវធ្វើឱ្យ
-YAML ស្របតាមអ្វីដែល `routeGuard.ts` អនុវត្តជាក់ស្តែងជានិច្ច — មិនមែនបន្ថែម route ទៅ `routeGuard.ts`
-ដោយមិនអនុវត្តតក្កវិជ្ជានៃការគ្រប់គ្រងនោះផងទេ។
+ផ្លូវដែលបានរាយក្នុង `LOCAL_ONLY_API_GET_EXEMPTIONS` មិនត្រូវអនុវត្ត `x-loopback-only` លើប្រតិបត្តិការដោយសុវត្ថិភាពរបស់វាទេ៖ រយៈពេលដំណើរការធ្វើឱ្យពួកគេអាចទៅដល់បានតាមគោលបំណង (ផ្ទាំងគ្រប់គ្រងដែលបម្រើដោយផ្លូវរូងក្រោមដីស្ទង់មតិពួកគេ) ដូច្នេះចំណារពន្យល់នឹងទាមទារលើស។ អ្នកត្រួតពិនិត្យអនុវត្តទិសដៅនេះផងដែរ។
+
+ប្រសិនបើ `x-always-protected` ឬ `x-loopback-only` ត្រូវបានកត់ចំណាំនៅលើផ្លូវដែល NOT ក្នុង `routeGuard.ts` ថេរ ស្គ្រីបគ្របដណ្តប់នឹងបរាជ័យ។ ការជួសជុលគឺតែងតែតម្រឹម YAML ទៅនឹងអ្វីដែល `routeGuard.ts` ពិតជាបង្ខំ — មិនឱ្យបន្ថែមផ្លូវទៅ `routeGuard.ts` ដោយមិនអនុវត្តតក្កវិជ្ជាអនុវត្តផងដែរ។
 
 ---
 

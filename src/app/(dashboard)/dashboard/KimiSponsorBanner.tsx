@@ -1,6 +1,5 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { Button as KitButton } from "@omniroute/ui-kit/button";
 import Button from "@/shared/components/Button";
@@ -11,6 +10,7 @@ import { APP_CONFIG } from "@/shared/constants/appConfig";
 import { useStoreEdition } from "@/shared/hooks/useStoreEdition";
 import { shouldShowKimiSponsorBanner } from "./kimiSponsorBannerGate";
 import { KIMI_BRAND_COLOR } from "./providers/featuredProviders";
+import { useBannerDismissal } from "./useBannerDismissal";
 
 // Official Kimi partnership tracking link — keep in sync with README.md's
 // Open Source Friends section and the aff links wired in the providers
@@ -29,57 +29,25 @@ const KIMI_PLATFORM_AFF_URL =
 // users who already dismissed the previous version. `-v2` = the 2026-08 CTA
 // retarget to the API platform (new destination + new copy).
 const DISMISS_STORAGE_KEY = "omniroute-kimi-sponsor-banner-dismissed-v2";
-// Same-tab signal for the dismiss button, since writing localStorage doesn't
-// fire a "storage" event in the tab that wrote it.
 const DISMISS_EVENT = "omniroute:kimi-sponsor-banner-dismissed";
-
-function isNotDismissed(): boolean {
-  try {
-    return !localStorage.getItem(DISMISS_STORAGE_KEY);
-  } catch {
-    return true;
-  }
-}
-
-function subscribe(callback: () => void) {
-  window.addEventListener(DISMISS_EVENT, callback);
-  return () => window.removeEventListener(DISMISS_EVENT, callback);
-}
-
-// SSR has no localStorage, so the server assumes the banner was not dismissed;
-// useSyncExternalStore reconciles that against the real client-side value
-// right after hydration (mirroring useTheme's systemPrefersDark pattern),
-// with no hydration mismatch and no setState-in-effect.
-function getServerSnapshot() {
-  return true;
-}
 
 /**
  * Dismissable banner announcing the Kimi (Moonshot AI) official OmniRoute
  * partnership on the dashboard home page. Self-contained: reads the app's own
  * version (APP_CONFIG.version) to decide whether it is still inside the
  * agreed display window (see kimiSponsorBannerGate.ts) and persists dismissal via
- * localStorage. The logomark reuses <ProviderIcon providerId="moonshot" .../>
+ * localStorage. The logomark reuses <ProviderIcon providerId="kimi" .../>
  * so it stays theme-aware for free via the THEMED_SVGS wiring in
  * ProviderIcon.tsx.
  */
 export default function KimiSponsorBanner() {
   const t = useTranslations("kimiSponsorBanner");
   const storeEdition = useStoreEdition();
-  const visible = useSyncExternalStore(subscribe, isNotDismissed, getServerSnapshot);
+  const { visible, dismiss } = useBannerDismissal(DISMISS_STORAGE_KEY, DISMISS_EVENT);
 
   if (storeEdition || !visible || !shouldShowKimiSponsorBanner(APP_CONFIG.version)) {
     return null;
   }
-
-  const dismiss = () => {
-    try {
-      localStorage.setItem(DISMISS_STORAGE_KEY, "true");
-    } catch {
-      // ignore — worst case the banner reappears next visit
-    }
-    window.dispatchEvent(new Event(DISMISS_EVENT));
-  };
 
   // The partner brand is the Card's tint, never the text or the CTA fill: the kit derives an AA
   // ink and border for it in every look. The note under the CTA uses full-strength text-muted at
@@ -94,7 +62,7 @@ export default function KimiSponsorBanner() {
     >
       <div className="flex min-w-0 items-start gap-3">
         <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface">
-          <ProviderIcon providerId="moonshot" size={24} type="color" />
+          <ProviderIcon providerId="kimi" size={24} type="color" />
         </div>
         <div className="min-w-0">
           <p className="text-sm font-semibold text-text-main">{t("foundingFriendTitle")}</p>

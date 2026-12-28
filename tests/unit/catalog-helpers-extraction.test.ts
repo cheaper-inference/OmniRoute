@@ -194,14 +194,20 @@ test("catalogOpenrouter: free-model detection + display name", () => {
   );
   assert.equal(getOpenRouterDisplayName({ id: "z/m", name: "Some Model" }), "Some Model");
   assert.equal(
-    getOpenRouterDisplayName({ id: "z/m:free", name: "Free Model" }),
-    "Free Model (Grátis)"
+    getOpenRouterDisplayName({ id: "z/m:free", name: "Some Model" }),
+    "Some Model (Free)"
   );
   // Already labelled "grátis" is not double-tagged.
   assert.equal(
     getOpenRouterDisplayName({ id: "z/m:free", name: "Modelo Grátis" }),
     "Modelo Grátis"
   );
+});
+
+test("catalogOpenrouter: display name preserves existing English free labels", () => {
+  for (const name of ["Llama (free)", "Llama:FREE", "Free Model"]) {
+    assert.equal(getOpenRouterDisplayName({ id: "z/m:free", name }), name);
+  }
 });
 
 test("catalogVision: re-exports isVisionModelId and derives capability fields", () => {

@@ -166,36 +166,36 @@ Ini membantu OmniRoute mempelajari penyedia yang paling sesuai dengan corak peng
 
 ## Soalan Lazim
 
-### "Adakah ia akan sentiasa memilih model yang paling mahal?"
+### "Adakah ia sentiasa memilih model yang paling mahal?"
 
-**Tidak.** Secara lalai, kos hanya merangkumi 15% daripada skor. Penyedia yang murah, pantas dan sihat boleh mengatasi penyedia yang mahal. Gunakan `auto/cheap` jika anda mahu lebih mengutamakan kos.
+**Tidak.** Kos hanya 15% daripada skor secara lalai. Pembekal yang murah, cepat dan sihat boleh mengalahkan pembekal yang mahal. Guna `auto/cheap` kalau nak lebih utamakan kos.
 
-### "Apakah yang berlaku jika penyedia tidak berfungsi?"
+### "Bagaimana jika pembekal turun?"
 
-OmniRoute akan melangkaunya secara automatik dan mencuba penyedia seterusnya. Jika penyedia terus mengalami kegagalan, penyedia tersebut akan dikecualikan buat sementara waktu (5-30 minit). Anda tidak perlu melakukan apa-apa.
+OmniRoute secara automatik melangkaunya dan mencuba yang seterusnya. Jika pembekal terus gagal, ia dikecualikan buat sementara waktu (5-30 minit). Anda tidak perlu berbuat apa-apa.
 
-### "Bolehkah saya melihat penyedia yang telah digunakan?"
+### "Bolehkah saya melihat penyedia yang digunakan?"
 
-Semak pengepala respons — OmniRoute menyertakan penyedia dan model yang digunakan dalam setiap respons.
+Semak pengepala respons — OmniRoute termasuk pembekal dan model yang digunakan dalam setiap respons.
 
 ### "Adakah ia belajar daripada penggunaan saya?"
 
-Ya! Sistem pemarkahan menggunakan data sejarah (kependaman, kadar ralat, kadar kejayaan) untuk membuat keputusan yang lebih baik dari semasa ke semasa.
+Ya! Sistem pemarkahan menggunakan data sejarah (latensi, kadar ralat, kadar kejayaan) untuk membuat keputusan yang lebih baik dari semasa ke semasa.
 
-### "Apakah perbezaan antara `auto` dengan `auto/smart`?"
+### "Apakah perbezaan antara `auto` dan `auto/smart`?"
 
-- `auto` — Seimbang, penerokaan 5%
-- `auto/smart` — Mengutamakan kualiti (pemberat yang sama seperti `auto/coding`), penerokaan 10%
+- `auto` — Seimbang, 5% penerokaan
+- `auto/smart` — Kualiti-didahulukan (berat yang sama seperti `auto/coding`), 10% penerokaan
 
-Gunakan `auto/smart` apabila anda mahukan kualiti terbaik dan tidak keberatan dengan penerokaan sekali-sekala.
+Gunakan `auto/smart` apabila anda mahukan kualiti terbaik dan tidak mengapa dengan penerokaan sekali-sekala.
 
-### "Bolehkah saya memaksa penggunaan penyedia tertentu?"
+### "Bolehkah saya memaksa penyedia tertentu?"
 
-Ya! Gunakan kombo dengan strategi `priority` dan bukannya `auto`, kemudian hantar **nama tepat** kombo tersebut sebagai medan `model` (contohnya `model: "my-combo"` — bukan `auto`). Lihat [Rujukan Teknikal](../routing/AUTO-COMBO.md) untuk butiran lanjut.
+Ya! Gunakan kombo dengan strategi `priority` dan bukannya `auto`, kemudian hantar kombo itu** nama tepat** sebagai medan `model` (cth `model: "my-combo"` — bukan `auto`). Pesanan yang disimpan ialah titik permulaan; [keserasian permintaan](../routing/AUTO-COMBO.md#priority-order-and-request-compatibility) boleh mengubah sasaran yang dicuba dahulu.
 
-### "Bagaimanakah ini berbeza daripada round-robin?"
+### "Bagaimana ini berbeza dengan round-robin?"
 
-Round-robin menggunakan penyedia secara bergilir mengikut urutan. Auto-combo **memberikan skor kepada setiap penyedia** dan memilih yang terbaik. Ia lebih pintar — ia mempertimbangkan kesihatan, kelajuan, kos dan kualiti.
+Kitaran round-robin melalui pembekal mengikut urutan. Auto-kombo** markah setiap pembekal** dan pilih yang terbaik. Ia lebih bijak — ia menganggap kesihatan, kelajuan, kos dan kualiti.
 
 ---
 

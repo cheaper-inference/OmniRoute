@@ -94,3 +94,27 @@ test("chaos combo keeps the SSE panel broadcast when stream: true", async () => 
   assert.match(text, /answer from prov-b\/model-b/);
   assert.match(text, /data: \[DONE\]/);
 });
+
+test("chaos joins mixed upstream SSE frames in order for a JSON response", async () => {
+  const events = [
+    { choices: [{ delta: { content: "A" }, message: { content: "ignored" } }] },
+    { choices: [{ delta: { content: "" }, message: { content: "B" } }] },
+    { delta: { text: "C", content: "ignored" } },
+    { delta: { text: "" }, content: "ignored" },
+    { delta: { content: "D" } },
+    { content: "E" },
+  ];
+  const stream =
+    events.map((event) => "data: " + JSON.stringify(event) + "\n\n").join("") + "data: [DONE]\n\n";
+  const response = await handleChaosChat({
+    body: { model: "auto/chaos", messages: [{ role: "user", content: "hi" }], stream: false },
+    models: ["prov-a/model-a", "prov-b/model-b"],
+    handleSingleModel: async () =>
+      new Response(stream, { headers: { "content-type": "text/event-stream" } }),
+    comboName: "synthetic-chaos",
+    primaryModel: "prov-a/model-a",
+  });
+  assert.equal(response.status, 200);
+  const completion = await response.json();
+  assert.equal(completion.choices[0].message.content, "ABCDE");
+});

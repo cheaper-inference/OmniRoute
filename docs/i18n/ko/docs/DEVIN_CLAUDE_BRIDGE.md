@@ -4,56 +4,27 @@
 
 ---
 
-`devin-cli-agentic`를 사용하면 실제 Claude Code 런타임이 OmniRoute의 로컬 Anthropic
-Messages 엔드포인트를 사용하는 동시에 공식 Devin CLI가 ACP stdio를 통해 모델 응답을
-제공할 수 있습니다. 기존 Anthropic, Claude OAuth, Claude Web 또는 `devin-cli` 공급자는
-변경하지 않습니다.
+`devin-cli-agentic` 사용하면 실제 Claude 코드 런타임이 OmniRoute 의 로컬 Anthropic 메시지 엔드포인트를 사용할 수 있으며 공식 Devin CLI ACP stdio를 통해 모델 응답을 제공합니다. 기존 Anthropic, Claude OAuth, Claude Web 또는 `devin-cli` 공급자는 수정되지 않습니다.
 
-클라이언트 소유 도구 호출의 경우, Claude 형식의 도구 지원 공급자인
-`devin-cli-agentic`(별칭 `dva`)을 통해 라우팅하십시오. 기존 `devin-cli`(`dv`) ACP
-실행기는 텍스트 전용입니다. 이 실행기는 Devin의 도구 미지원 요약기를 실행하며 도구 호출을
-반환할 수 없습니다. 도구가 필요한 콤보 라우팅에서 이를 피하도록 모델 메타데이터도 이에
-맞게 표시되어 있습니다.
+클라이언트 소유 도구 호출의 경우 Claude 형식 도구 지원 공급자인 `devin-cli-agentic` (별칭 `dva`)를 통해 라우팅합니다. 레거시 `devin-cli` (`dv`) ACP 실행기는 텍스트 전용입니다. Devin 의 도구 없는 요약기를 실행하며 도구 호출을 반환할 수 없습니다. 해당 모델 메타데이터는 그에 따라 표시되므로 도구가 필요한 콤보 라우팅에서는 이를 방지할 수 있습니다.
 
-> **현재 상태: Claude Code `2.1.258`에 고정됨. 오프라인 및 라이브 검증이 마지막으로
-> 기록된 버전은 `2.1.220`입니다.** `2.1.220` 고정 버전은 Devin CLI
-> `3000.2.17` 및 모델 `swe-1-7-lightning`을 통해 격리된 세 가지 시나리오를
-> 완료했습니다. 해당 최종 라이브 실행에서는 클라이언트 소유 `Read`, `Edit`, `Bash`
-> 턴, 성공적인 `npm test` 결과, 프로젝트 명령 및 스킬 검색, Devin 전용 라우팅,
-> 그리고 Claude 외부 송신 0건이 입증되었습니다. 이후 고정 버전은 `2.1.258`로
-> 상향되었습니다. 이 버전은 OmniRoute의 Claude ID가 가장하는 CLI 세대이며 Fable 5.1
-> 티어를 기본으로 제공하는 최초의 릴리스 라인입니다. 새 고정 버전에서는 고정된 기본
-> 이미지에서 설치 계층과 `claude --version`이 검증되었으며, 브리지 단위 테스트 모음,
-> `compose config`, 정적 격리 증명이 모두 통과했습니다. 하지만 오프라인 모의 시나리오와
-> 라이브 세 가지 시나리오 테스트 모음은 아직 다시 실행되지 않았습니다. 이 고정 버전으로
-> 브리지를 사용하기 전에 해당 테스트를 다시 실행하십시오("고정된 도구 업데이트" 참조).
+> **현재 상태: 고정됨 Claude 코드 `2.1.337` 및 Devin CLI `3000.16.16`; 오프라인 및 실시간 검증은 `2.1.220` 에 마지막으로 기록되었습니다.** `2.1.220` 핀은 Devin CLI `3000.2.17` 및 모델 `swe-1-7-lightning` 통해 세 가지 격리된 시나리오를 완료했습니다. 최종 라이브 실행에서는 클라이언트 소유의 `Read`, `Edit` 및 `Bash` 전환, 성공적인 `npm test` 결과, 프로젝트 명령 및 기술 발견, Devin 전용 라우팅 및 제로 Claude 송신이 입증되었습니다. 그런 다음 핀은 Devin CLI `3000.16.16` 및 Node `26.15.1` 를 사용하여 `2.1.258` 로, 나중에 `2.1.337` 로 올려졌습니다. 고정된 기본 이미지(linux/arm64)에 대한 이전 로컬 유효성 검사에서는 도구 설치 레이어, Devin 아카이브 체크섬, `claude --version` / `devin --version` 및 `compose config` 가 포함되었습니다. 노드 `26.15.1` 에 대한 검증이 아직 보류 중입니다. 오프라인 모의 시나리오와 라이브 3개 시나리오 모음은 `2.1.220` 이후 다시 실행되지 않았습니다. 이 핀이 있는 브리지에 의존하기 전에 다시 실행하십시오("고정 도구 업데이트" 참조).
 
-## 아키텍처
+## 건축학
 
 ```text
-Claude Code 2.1.258 (격리된 비루트 Linux 컨테이너)
+Claude Code 2.1.337 (isolated non-root Linux container)
   -> http://omniroute:20128/v1/messages
-  -> devin-cli-agentic (Claude 형식, 인증 불필요 공급자)
-  -> devin acp --agent-type summarizer (공식 ACP stdio, Devin 도구 없음)
-  -> 전용 devin-auth 볼륨의 Devin 계정
+  -> devin-cli-agentic (Claude-format, no-auth provider)
+  -> devin acp --agent-type summarizer (official ACP stdio, no Devin tools)
+  -> Devin account in the dedicated devin-auth volume
 ```
 
-공식 CLI의 기본 ACP 에이전트는 자체 도구를 실행할 수 있으므로 이 브리지는 이를 사용하지
-않습니다. 대신 도구가 없는 공식 CLI 모드인 고정 `summarizer` ACP 에이전트를 시작하고,
-직렬화된 Anthropic 요청을 실행 추적으로 프레이밍합니다. Claude 소유의 다른 작업이 필요한
-경우 응답에는 클라이언트 도구 봉투가 정확히 하나 포함되어야 합니다. 응답을 성공으로
-보고하기 전에 모든 ACP `tool_call` 또는 `tool_call_update`가 거부됩니다.
+공식 CLI 의 기본 ACP 에이전트는 자체 도구를 실행할 수 있으므로 이 브리지에서는 이를 사용하지 않습니다. 공식 CLI 모드에는 도구가 없는 고정된 `summarizer` ACP 에이전트를 시작하고 직렬화된 Anthropic 요청을 실행 추적으로 구성합니다. Claude 소유의 다른 작업이 필요한 경우 응답에는 정확히 하나의 클라이언트 도구 봉투가 포함되어야 합니다. 응답이 성공으로 보고되기 전에 모든 ACP `tool_call` 또는 `tool_call_update` 거부됩니다.
 
-`open-sse/executors/devin-agentic/serializer.ts`의 직렬 변환기는 `system`,
-`text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice`,
-그리고 Claude Code가 제공한 도구를 보존합니다. 이미지와 알 수 없는 블록은 명시적으로
-실패 처리됩니다. 큰 도구 결과에는 눈에 보이는 잘림 마커가 사용됩니다.
+`open-sse/executors/devin-agentic/serializer.ts` 의 직렬 변환기는 `system`, `text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice` 및 Claude 코드에서 제공하는 도구를 유지합니다. 이미지와 알 수 없는 블록은 명시적으로 실패합니다. 큰 도구 결과는 눈에 보이는 잘림 표식을 사용합니다.
 
-파서는 모델 턴당 독립된 `<tool>{...}</tool>` 봉투 하나를 허용합니다. 요청의 도구 목록과
-이름을 대조하고, 해당 도구의 JSON 스키마에 따라 인수를 검증하며, 설명과 작업이 혼합된
-응답을 거부하고, 제한된 한 번의 복구 시도를 허용합니다. 그런 다음 Claude Code는 생성된
-Anthropic `tool_use`를 로컬에서 실행하고 `tool_result`를 OmniRoute를 통해 다시
-전송합니다.
+파서는 모델 회전당 하나의 독립형 `<tool>{...}</tool>` 봉투를 허용합니다. 요청의 도구 목록과 비교하여 이름을 확인하고, 해당 도구의 JSON 스키마에 대한 인수의 유효성을 검사하고, 혼합된 narrative/actions 거부하고, 한 번의 제한된 복구를 허용합니다. 그런 다음 Claude 코드는 결과 Anthropic `tool_use` 로컬로 실행하고 OmniRoute 통해 `tool_result` 다시 보냅니다.
 
 ## 자동 라우팅
 
@@ -187,11 +158,11 @@ ENABLE_LIVE_DEVIN_TESTS=1 ./scripts/devin-bridge/test-live-devin
 ./scripts/devin-bridge/clean --all
 ```
 
-## 제한 사항
+## 제한
 
-- Devin CLI `3000.2.17`은 도구를 사용하지 않는 중립적인 ACP 에이전트를 제공하지 않으므로 브리지는 도구가 없는 고정 `summarizer` 역할에 의존합니다. 어댑터는 요약 형태의 중간 응답을 보정하지만, 범위가 제한된 단 한 번의 복구 시도도 여전히 명시적으로 실패할 수 있습니다.
-- 라이브 ACP 호출은 일시적인 `502`/`504` 응답을 반환할 수 있습니다. 하네스는 시나리오 간에 간격을 두지만, 지속적인 실패가 발생하면 차단된 상태를 유지하며 다른 제공자를 선택하지 않습니다.
-- ACP 컨텍스트는 각 Anthropic 요청으로부터 재구성되며, 프로세스/세션 고정성은 없습니다.
-- 모델 응답당 하나의 도구 호출이 지원되며, 병렬 호출은 거부됩니다.
-- 이미지는 명시적으로 지원되지 않습니다. 비전, 사고 출력, 노력 수준 제어 및 1M 컨텍스트 창은 지원 대상으로 명시되지 않습니다.
-- SSE는 유효한 Anthropic 수명 주기 이벤트를 사용하지만, 범위가 제한된 ACP 턴이 수집된 후에 전송됩니다. ACP 청크는 점진적으로 전달되지 않습니다.
+- Devin CLI ( `3000.2.17` 에서 확인됨)는 중립적인 no-tools ACP 에이전트를 노출하지 않기 때문에 브리지는 고정된 no-tools `summarizer` 역할에 의존합니다. 어댑터는 요약 형태의 중간 응답을 보상하지만 제한된 복구 중 하나는 여전히 명시적으로 실패할 수 있습니다.
+- 실시간 ACP 호출은 일시적인 `502`/`504` 응답을 반환할 수 있습니다. 하네스 공간 시나리오 지속적인 오류는 페일클로즈된 상태로 유지되며 다른 공급자를 선택하지 않습니다.
+- ACP 컨텍스트는 각 Anthropic 요청에서 재구성됩니다. process/session 친화력이 없습니다.
+- 모델 응답당 하나의 도구 호출이 지원됩니다. 병렬 호출이 거부됩니다.
+- 이미지는 명시적으로 지원되지 않습니다. 비전, 사고 결과, 노력 제어 및 1M 컨텍스트 창은 광고되지 않습니다.
+- SSE 유효한 Anthropic 수명주기 이벤트를 사용하지만 제한된 ACP 턴이 수집된 후에 발생합니다. ACP 청크는 증분적으로 전달되지 않습니다.

@@ -131,3 +131,15 @@ test("R5: the catalog filters provider rows through isCatalogModelAllowedForKey"
     "the raw root check must not come back"
   );
 });
+
+test("R6: a saved dotted Anthropic grant still admits the canonical dashed catalog id", async () => {
+  const key = await restrictedKey("anthropic-dotted", ["anthropic/claude-opus-4.8"]);
+
+  assert.equal(
+    await visible(key, {
+      id: "anthropic/claude-opus-4-8",
+      root: "claude-opus-4-8",
+    }),
+    true
+  );
+});

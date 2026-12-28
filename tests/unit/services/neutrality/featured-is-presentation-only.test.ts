@@ -47,6 +47,8 @@ test("the guarded sponsor IDs cover the dashboard's featured entries and aliases
     const entry = getRegistryEntry(id);
     assert.ok(entry, `${id} must resolve in the provider registry`);
     assert.equal(getFeaturedProviderRank(id), id === "cheaperinference" ? 2 : 1, id);
+    // A featured legacy alias can resolve to an entry whose id and alias are both canonical.
+    registeredIds.add(id);
     registeredIds.add(entry.id);
     if (entry.alias) registeredIds.add(entry.alias);
   }

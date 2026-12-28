@@ -91,6 +91,38 @@ test("a file a tool read, sent next to its functionResponse, follows the tool me
   ]);
 });
 
+test("a file nested in functionResponse.parts (Gemini 3 shape) follows the tool message", () => {
+  const messages = convert([
+    { role: "user", parts: [{ text: "Describe logo.png" }] },
+    { role: "model", parts: [{ functionCall: { name: "read_file", args: { path: "logo.png" } } }] },
+    {
+      role: "user",
+      parts: [
+        {
+          functionResponse: {
+            name: "read_file",
+            response: { output: "Binary content provided (1 item(s))." },
+            parts: [{ inlineData: { mimeType: "image/png", data: PNG } }],
+          },
+        },
+      ],
+    },
+  ]);
+  const callId = messages[1].tool_calls?.[0].id;
+  assert.ok(callId);
+  assert.deepEqual(messages.slice(2), [
+    {
+      role: "tool",
+      tool_call_id: callId,
+      content: '{"output":"Binary content provided (1 item(s))."}',
+    },
+    {
+      role: "user",
+      content: [{ type: "image_url", image_url: { url: `data:image/png;base64,${PNG}` } }],
+    },
+  ]);
+});
+
 test("text next to a functionResponse follows the tool message as a user message", () => {
   const messages = convert([
     { role: "model", parts: [{ functionCall: { id: "call_a", name: "get_time", args: {} } }] },

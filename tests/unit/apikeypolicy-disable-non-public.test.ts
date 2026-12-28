@@ -299,7 +299,10 @@ test("disableNonPublicModels=true + existing combo name → not rejected by publ
     comboDb.createCombo({ name: "test-combo-dnp", targets: [] });
     apiKeysDb.clearApiKeyCaches();
 
-    const result2 = await policy.enforceApiKeyPolicy(makeRequest(created.key), "test-combo-dnp");
+    // A chat request (makeRequest) — chat routes combos with comboRouting "full".
+    const result2 = await policy.enforceApiKeyPolicy(makeRequest(created.key), "test-combo-dnp", {
+      comboRouting: "full",
+    });
     if (result2.rejection) {
       const body = (await result2.rejection.clone().json()) as { error: { message: string } };
       assert.ok(

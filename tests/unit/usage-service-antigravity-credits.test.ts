@@ -100,5 +100,6 @@ test("usage service manual refresh does not proactively spend credits in retry m
 
   assert.equal(probeCalls, 0);
   assert.equal(modelCalls, 2);
-  assert.equal(loadCodeAssistCalls, 2);
+  // loadCodeAssist is cached for 24 h per connection, also on a forced refresh.
+  assert.equal(loadCodeAssistCalls, 1);
 });

@@ -74,9 +74,9 @@ test("usage service covers GitHub free-plan parsing, auth denial and unsupported
   assert.equal(calls[0].headers.Authorization, "token gho-free");
   // #10952 re-based the Copilot wire identity on the live-captured CLI 1.0.88
   // (copilot-developer-cli integration id; API version 2026-08-01).
-  assert.equal(calls[0].headers["User-Agent"], "GitHubCopilotChat/1.0.91");
-  assert.equal(calls[0].headers["Editor-Version"], "copilot/1.0.91");
-  assert.equal(calls[0].headers["Editor-Plugin-Version"], "copilot-chat/1.0.91");
+  assert.equal(calls[0].headers["User-Agent"], "GitHubCopilotChat/1.0.126");
+  assert.equal(calls[0].headers["Editor-Version"], "copilot/1.0.126");
+  assert.equal(calls[0].headers["Editor-Plugin-Version"], "copilot-chat/1.0.126");
   assert.equal(calls[0].headers["X-GitHub-Api-Version"], "2026-08-01");
 
   globalThis.fetch = async () => new Response("forbidden", { status: 403 });
@@ -409,7 +409,7 @@ test("usage service retries Antigravity fetchAvailableModels across the shared f
   assert.ok(usage.quotas["gemini-pro-agent"] !== undefined);
 });
 
-test("usage service manual Antigravity refresh bypasses usage TTL caches", async () => {
+test("usage service manual Antigravity refresh bypasses the usage TTL caches except loadCodeAssist", async () => {
   process.env.ANTIGRAVITY_CREDITS = "always";
   let probeCalls = 0;
   let modelCalls = 0;
@@ -461,7 +461,8 @@ test("usage service manual Antigravity refresh bypasses usage TTL caches", async
 
   assert.equal(probeCalls, 2);
   assert.equal(modelCalls, 2);
-  assert.equal(loadCodeAssistCalls, 2);
+  // loadCodeAssist (plan and tier) is cached for 24 h, also on a forced refresh.
+  assert.equal(loadCodeAssistCalls, 1);
 });
 
 test("usage service handles missing Antigravity access tokens without probing upstream", async () => {

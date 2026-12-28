@@ -65,6 +65,8 @@ function sendConnect(proxyPort: number, target: string): Promise<number> {
   return new Promise((resolve, reject) => {
     const socket = net.connect(proxyPort, "127.0.0.1");
     socket.once("error", reject);
+    // a refused tunnel is closed without an answer
+    socket.once("close", () => resolve(0));
     socket.once("connect", () => {
       socket.write(`CONNECT ${target} HTTP/1.1\r\nHost: ${target}\r\n\r\n`);
     });
@@ -76,6 +78,23 @@ function sendConnect(proxyPort: number, target: string): Promise<number> {
     });
   });
 }
+
+test("CONNECT reaches an IPv6 host", async () => {
+  globalTrafficBuffer.clear();
+  const upstream = await withTcpServer();
+  const proxy = await startHttpProxyServer(0);
+  try {
+    // an IPv4-mapped address, so the test also runs where there is no IPv6 loopback
+    const target = `[::ffff:127.0.0.1]:${upstream.port}`;
+    assert.equal(await sendConnect(proxy.port, target), 200);
+    const entry = globalTrafficBuffer.list().at(-1);
+    assert.equal(entry?.host, "[::ffff:127.0.0.1]");
+    assert.equal(entry?.path, `:${upstream.port}`);
+  } finally {
+    await proxy.stop();
+    await upstream.close();
+  }
+});
 
 test("HTTP direct passes through and records buffer entry", async () => {
   globalTrafficBuffer.clear();

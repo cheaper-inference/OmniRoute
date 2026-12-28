@@ -6,6 +6,7 @@ import * as yaml from "js-yaml";
 import { requireCliToolsAuth } from "@/lib/api/requireCliToolsAuth";
 import { getRuntimePorts } from "@/lib/runtime/ports";
 import { getCliPrimaryConfigPath, getOpenCodeConfigPath } from "@/shared/services/cliRuntime";
+import { writeOwnerOnlyFile } from "@/lib/cli-helper/writeOwnerOnlyFile";
 import { mergeOpenCodeConfigText } from "@/shared/services/opencodeConfig";
 import { guideSettingsSaveSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
@@ -77,7 +78,7 @@ export async function POST(request, { params }) {
   if (isValidationFailure(validation)) {
     return NextResponse.json({ error: validation.error }, { status: 400 });
   }
-  const { baseUrl, model, models, modelLabels, catalog } = validation.data;
+  const { baseUrl, model, models, modelLabels, catalog, opencodeVersion } = validation.data;
   // (#523) Extract keyId BEFORE validation — Zod strips unknown fields!
   const apiKeyId = typeof rawBody?.keyId === "string" ? rawBody.keyId.trim() : null;
   // If no keyId provided, auto-create a valid DB-backed key instead of using placeholder
@@ -101,7 +102,15 @@ export async function POST(request, { params }) {
       case "opencode":
         // (#524) OpenCode config was never saved because only 'continue' was handled here.
         // OpenCode reads opencode.jsonc/opencode.json — update the active native config.
-        return await saveOpenCodeConfig({ baseUrl, apiKey, model, models, modelLabels, catalog });
+        return await saveOpenCodeConfig({
+          baseUrl,
+          apiKey,
+          model,
+          models,
+          modelLabels,
+          catalog,
+          opencodeVersion,
+        });
       case "hermes":
         return await saveHermesConfig({ baseUrl, apiKey, model });
       // hermes-agent now uses the dedicated /api/cli-tools/hermes-agent-settings endpoint
@@ -180,7 +189,7 @@ async function saveContinueConfig({ baseUrl, apiKey, model }) {
         normalizeApiBase(m.apiBase).includes("omniroute") ||
         normalizeApiBase(m.apiBase).includes(`localhost:${apiPort}`) ||
         normalizeApiBase(m.apiBase).includes(`127.0.0.1:${apiPort}`) ||
-        // eslint-disable-next-line no-restricted-syntax -- teknik string kontrolü, kullanıcı metni araması değil
+        // eslint-disable-next-line no-restricted-syntax -- technical string check, not a user-text search
         String(m.apiKey || "")
           .toLowerCase()
           .includes("sk_omniroute"))
@@ -195,7 +204,7 @@ async function saveContinueConfig({ baseUrl, apiKey, model }) {
   existingConfig.models = models;
 
   // Write back
-  await fs.writeFile(configPath, JSON.stringify(existingConfig, null, 2), "utf-8");
+  await writeOwnerOnlyFile(configPath, JSON.stringify(existingConfig, null, 2));
 
   return NextResponse.json({
     success: true,
@@ -211,7 +220,15 @@ async function saveContinueConfig({ baseUrl, apiKey, model }) {
  *
  * (#524) OpenCode was silently failing because this handler was missing.
  */
-async function saveOpenCodeConfig({ baseUrl, apiKey, model, models, modelLabels, catalog }) {
+async function saveOpenCodeConfig({
+  baseUrl,
+  apiKey,
+  model,
+  models,
+  modelLabels,
+  catalog,
+  opencodeVersion,
+}) {
   const configPath = getOpenCodeConfigPath();
   const configDir = path.dirname(configPath);
 
@@ -238,9 +255,10 @@ async function saveOpenCodeConfig({ baseUrl, apiKey, model, models, modelLabels,
     models,
     modelLabels,
     catalog,
+    opencodeVersion,
   });
 
-  await fs.writeFile(configPath, nextConfigText, "utf-8");
+  await writeOwnerOnlyFile(configPath, nextConfigText);
 
   return NextResponse.json({
     success: true,
@@ -302,7 +320,7 @@ async function saveHermesConfig({ baseUrl, apiKey, model }) {
     },
   };
 
-  await fs.writeFile(configPath, yaml.dump(nextConfig, { lineWidth: -1 }), "utf-8");
+  await writeOwnerOnlyFile(configPath, yaml.dump(nextConfig, { lineWidth: -1 }));
 
   return NextResponse.json({
     success: true,

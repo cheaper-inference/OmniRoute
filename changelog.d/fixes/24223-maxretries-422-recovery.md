@@ -1,0 +1,1 @@
+- **fix(sse):** When Mistral rejects the top-level `maxRetries` option with HTTP 422, OmniRoute retries the request without that option ([#24223](https://github.com/cheaper-inference/OmniRoute/issues/24223)) (#24228 — thanks @kiqicc)

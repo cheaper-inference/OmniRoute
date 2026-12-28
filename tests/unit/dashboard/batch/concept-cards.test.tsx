@@ -80,6 +80,16 @@ afterEach(() => {
 
 // ── BatchConceptCard tests ────────────────────────────────────────────────────
 
+it("keeps the file explanation and badges visible when only batch details collapse", () => {
+  const batch = renderBatchCard();
+  const files = renderFilesCard();
+  act(() => batch.querySelector<HTMLButtonElement>("button[aria-expanded]")!.click());
+  expect(batch.textContent).toContain("batchConceptSubtitle");
+  expect(files.querySelector("button")?.getAttribute("aria-expanded")).toBe("true");
+  expect(files.textContent).toContain("filesConceptInput");
+  expect(files.textContent).toContain("filesConceptRetention");
+});
+
 describe("BatchConceptCard", () => {
   it("renders title and subtitle keys", () => {
     const el = renderBatchCard();

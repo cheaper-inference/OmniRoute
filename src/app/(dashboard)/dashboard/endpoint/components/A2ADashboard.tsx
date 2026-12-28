@@ -15,6 +15,7 @@ import Select from "@/shared/components/Select";
 import Badge from "@/shared/components/Badge";
 import { useTranslations } from "next-intl";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 
 type A2ATaskState = "submitted" | "working" | "completed" | "failed" | "cancelled";
 
@@ -193,7 +194,7 @@ export default function A2ADashboardPage() {
       });
       if (!response.ok) {
         const json = await response.json().catch(() => ({}));
-        setActionMessage(json?.error || t("cancelTaskFailed"));
+        setActionMessage(extractApiErrorMessage(json, t("cancelTaskFailed")));
         return;
       }
       setActionMessage(t("cancelTaskSuccess", { taskId }));

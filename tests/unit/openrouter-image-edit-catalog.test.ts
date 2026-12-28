@@ -22,6 +22,10 @@ const KREA = "krea/k3-edit";
 const NANO_BANANA = "google/gemini-nano-banana-2.1";
 const COMBO = "reference-image-edit";
 const TARGETS = [`openrouter/${KREA}`, `openrouter/${NANO_BANANA}`];
+const SUNBURST = "openai/gpt-image-2.6-sunburst";
+const NANO_BANANA_3 = "google/gemini-nano-banana-3";
+const DUAL_COMBO = "generate-and-edit";
+const DUAL_TARGETS = [`openrouter/${SUNBURST}`, `openrouter/${NANO_BANANA_3}`];
 const PROMPT = "Make the background blue.";
 const PNG =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a7x0AAAAASUVORK5CYII=";
@@ -40,6 +44,7 @@ test.before(async () => {
     testStatus: "active",
   });
   await combos.createCombo({ name: COMBO, strategy: "priority", models: TARGETS });
+  await combos.createCombo({ name: DUAL_COMBO, strategy: "priority", models: DUAL_TARGETS });
   const created = await keys.createApiKey(
     "synthetic-edit-key",
     "image-edit-tests",
@@ -47,7 +52,7 @@ test.before(async () => {
     {
       modelAccessMode: "restricted",
       allowedModels: [],
-      allowedCombos: [COMBO],
+      allowedCombos: [COMBO, DUAL_COMBO],
     }
   );
   await keys.updateApiKeyPermissions(created.id, {
@@ -83,10 +88,27 @@ function edit(model: string) {
   );
 }
 
-function mockOpenRouter(failKrea = false) {
+function generate(model: string) {
+  return generations.POST(
+    new Request("http://localhost/api/v1/images/generations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+      body: JSON.stringify({ model, prompt: PROMPT, n: 1, size: "1024x1024" }),
+    })
+  );
+}
+
+function mockOpenRouter({
+  failModel,
+  operation = "edit",
+}: {
+  failModel?: string;
+  operation?: "edit" | "generate";
+} = {}) {
   const attempts: unknown[] = [];
   globalThis.fetch = async (url, init) => {
-    assert.equal(String(url), "https://openrouter.ai/api/v1/images");
+    const suffix = operation === "generate" ? "/generations" : "";
+    assert.equal(String(url), `https://openrouter.ai/api/v1/images${suffix}`);
     assert.equal(init?.method, "POST");
     assert.equal(
       new Headers(init?.headers).get("authorization"),
@@ -99,7 +121,7 @@ function mockOpenRouter(failKrea = false) {
       prompt: body.prompt,
       references: body.input_references,
     });
-    if (failKrea && body.model === KREA) {
+    if (body.model === failModel) {
       return Response.json({ error: { message: "Synthetic upstream failure" } }, { status: 502 });
     }
     return Response.json({ data: [{ b64_json: PNG }] });
@@ -138,11 +160,69 @@ test("a multipart image[] request reaches Krea with the exact reference", async 
 });
 
 test("a Krea 502 falls back to Nano Banana 2.1 with the same reference", async () => {
-  const attempts = mockOpenRouter(true);
+  const attempts = mockOpenRouter({ failModel: KREA });
   const response = await edit(COMBO);
   assert.equal(response.status, 200, await response.clone().text());
   assert.equal((await response.json()).data[0].b64_json, PNG);
   assert.deepEqual(attempts, [expectedAttempt(KREA), expectedAttempt(NANO_BANANA)]);
+});
+
+test("the same OpenRouter combo keeps both dual-capability models on both image endpoints", () => {
+  const combo = { name: DUAL_COMBO, strategy: "priority", models: DUAL_TARGETS };
+  for (const endpoint of ["images", "image-edits"] as const) {
+    const projected = projectComboForEndpoint(combo, [combo], endpoint);
+    assert.deepEqual(
+      projected.combo.models.map((step) => step.model),
+      DUAL_TARGETS
+    );
+  }
+});
+
+for (const [operation, requestImage] of [
+  ["generate", generate],
+  ["edit", edit],
+] as const) {
+  test(`one images-only combo key can ${operation} through Sunburst`, async () => {
+    const attempts = mockOpenRouter({ operation });
+    const response = await requestImage(DUAL_COMBO);
+    assert.equal(response.status, 200, await response.clone().text());
+    assert.equal((await response.json()).data[0].b64_json, PNG);
+    assert.deepEqual(attempts, [
+      operation === "edit"
+        ? expectedAttempt(SUNBURST)
+        : {
+            model: SUNBURST,
+            prompt: PROMPT,
+            references: undefined,
+          },
+    ]);
+  });
+
+  test(`an upstream 502 falls back to Nano Banana 3 for ${operation}`, async () => {
+    const attempts = mockOpenRouter({ operation, failModel: SUNBURST });
+    const response = await requestImage(DUAL_COMBO);
+    assert.equal(response.status, 200, await response.clone().text());
+    assert.equal((await response.json()).data[0].b64_json, PNG);
+    assert.deepEqual(
+      attempts,
+      [SUNBURST, NANO_BANANA_3].map((model) =>
+        operation === "edit"
+          ? expectedAttempt(model)
+          : { model, prompt: PROMPT, references: undefined }
+      )
+    );
+  });
+}
+
+test("the key still cannot invoke either new model directly", async () => {
+  const attempts = mockOpenRouter();
+  for (const model of DUAL_TARGETS) {
+    for (const requestImage of [generate, edit]) {
+      const response = await requestImage(model);
+      assert.equal(response.status, 403, await response.clone().text());
+    }
+  }
+  assert.deepEqual(attempts, []);
 });
 
 test("the combo-scoped key cannot edit through either direct model ID", async () => {

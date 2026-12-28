@@ -18,6 +18,7 @@ import type {
   BreakerWithHistory,
   RotationAccountState,
 } from "@/types/resilience";
+import { connectionCircuitBreakerName } from "@omniroute/open-sse/services/connectionCircuitBreaker";
 import { readRotationSnapshot } from "@omniroute/open-sse/services/rotationAttribution";
 import { isRotationAttributionEnabled } from "@/shared/utils/featureFlags";
 
@@ -91,6 +92,28 @@ function toLastClose(
   return null;
 }
 
+const BREAKER_REPORT_PRIORITY = new Map([
+  ["OPEN", 3],
+  ["HALF_OPEN", 2],
+  ["DEGRADED", 1],
+]);
+
+function selectConnectionBreaker(
+  providerBreaker: BreakerWithHistory | undefined,
+  connectionBreaker: BreakerWithHistory | undefined
+): BreakerWithHistory | null {
+  if (!connectionBreaker) return providerBreaker ?? null;
+  if (!providerBreaker) return connectionBreaker;
+
+  const providerPriority = BREAKER_REPORT_PRIORITY.get(providerBreaker.state) ?? 0;
+  const connectionPriority = BREAKER_REPORT_PRIORITY.get(connectionBreaker.state) ?? 0;
+  // Report the more restrictive state. On a non-healthy tie, keep the
+  // provider-wide state; otherwise prefer the account's own recovery history.
+  return providerPriority > 0 && providerPriority >= connectionPriority
+    ? providerBreaker
+    : connectionBreaker;
+}
+
 function toConnectionState(
   row: Record<string, unknown>,
   breakersMap: Map<string, BreakerWithHistory>,
@@ -100,8 +123,12 @@ function toConnectionState(
 ): ConnectionState {
   // getRawProviderConnections returns camelCase keys (via rowToCamel)
   const provider = String(row.provider ?? "");
-  const breaker = breakersMap.get(resolveProviderId(provider)) ?? null;
-  const lockouts = lockoutsMap.get(String(row.id ?? "")) ?? [];
+  const id = String(row.id ?? "");
+  const breaker = selectConnectionBreaker(
+    breakersMap.get(resolveProviderId(provider)),
+    breakersMap.get(connectionCircuitBreakerName(provider, id))
+  );
+  const lockouts = lockoutsMap.get(id) ?? [];
   const testStatus = row.testStatus ? String(row.testStatus).trim().toLowerCase() : null; // normalize to match TERMINAL_CONNECTION_STATUSES
   const rateLimitedUntil = row.rateLimitedUntil ? String(row.rateLimitedUntil) : null;
   // cooldownUntilMs() handles both ISO strings and numeric epoch TEXT (#3954)
@@ -119,7 +146,7 @@ function toConnectionState(
   }
 
   return {
-    id: String(row.id ?? ""),
+    id,
     provider,
     name: row.name != null && row.name !== "" ? String(row.name) : null,
     authType: String(row.authType ?? ""),
@@ -237,9 +264,9 @@ export async function GET(req: NextRequest) {
     }
 
     // Join all sources AFTER all fetches complete (so toConnectionState has full context)
-    // NOTE: If multiple breaker instances resolve to the same canonical provider (e.g., alias + canonical),
-    // the last one wins in the map. This is an accepted limitation -- connections typically have one
-    // active breaker per provider. The top-level breakers[] array preserves all instances.
+    // Canonicalize provider aliases. Scoped names are already canonicalized by
+    // connectionCircuitBreakerName and do not resolve as provider aliases. If a
+    // legacy alias and canonical provider breaker coexist, the last entry still wins.
     const breakersMap = new Map(breakers.map((b) => [resolveProviderId(b.name), b]));
     const lockoutsMap = new Map<string, ModelLockoutInfo[]>();
     for (const l of lockouts) {

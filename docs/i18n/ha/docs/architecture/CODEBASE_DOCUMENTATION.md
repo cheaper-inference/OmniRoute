@@ -341,7 +341,7 @@ Modules na yankuna (kowanne yana mallakar tebur ɗaya ko fiye): `apiKeys.ts`, `b
 `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`,
 `webhooks.ts`.
 
-`migrations/` yana ƙunshe da fayilolin `.sql` guda 168 masu sigar (masu aminci idan aka maimaita su, kuma na transactional), kuma
+`migrations/` yana ƙunshe da fayilolin `.sql` guda 281 masu sigar (masu aminci idan aka maimaita su, kuma na transactional), kuma
 `migrationRunner.ts` ne ke aiwatar da su yayin farawa.
 
 Teburan da aka ƙirƙira a cikin migrations ɗin (jimilla 123):
@@ -491,7 +491,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `devin-desktop`, plus `claudeIdentity.ts` (shared identity helper) and `index.ts` (registry).
 
-> Lura: Masu samar da ba a jera su anan ana yin su ta hanyar `default.ts` ta amfani da babban mai aiwatarwa na OpenAI mai jituwa. Cikakken kundin mai bada (masu samarwa 491) yana zaune a cikin `src/shared/constants/providers.ts`.
+> Lura: Masu samar da ba a jera su anan ana yin su ta hanyar `default.ts` ta amfani da babban mai aiwatarwa na OpenAI mai jituwa. Cikakken kundin mai bada (masu samarwa 541) yana zaune a cikin `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 

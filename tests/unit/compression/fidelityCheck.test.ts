@@ -64,3 +64,44 @@ test("verify route uses the priced judge client so the USD cap is not inert", ()
     "route must not use the cost-blind createExecutorModelClient"
   );
 });
+test("a failed judge call leaves the next item eligible and incurs no reported cost", async () => {
+  let calls = 0;
+  const client: ModelClient = {
+    async complete() {
+      if (++calls === 1) throw new Error("unavailable");
+      return { text: "VERDICT: SAME", usdCost: 0.02 };
+    },
+  };
+  const items = [
+    { id: "failed", original: "alpha", compressed: "a" },
+    { id: "next", original: "beta", compressed: "b" },
+  ];
+  const result = await judgeFidelityBatch(client, "judge", items, 1);
+  assert.deepEqual(result, {
+    results: [
+      { id: "failed", verdict: "unparseable", usdCost: 0, skippedCapped: false },
+      { id: "next", verdict: "same", usdCost: 0.02, skippedCapped: false },
+    ],
+    totalUsd: 0.02,
+    capped: false,
+  });
+});
+
+test("a verdict without pricing counts as judged with zero reported cost", async () => {
+  const client: ModelClient = {
+    async complete() {
+      return { text: "VERDICT: MATERIALLY_DIFFERS" };
+    },
+  };
+  const result = await judgeFidelityBatch(
+    client,
+    "judge",
+    [{ id: "unpriced", original: "one two", compressed: "one" }],
+    1
+  );
+  assert.deepEqual(result, {
+    results: [{ id: "unpriced", verdict: "materially-differs", usdCost: 0, skippedCapped: false }],
+    totalUsd: 0,
+    capped: false,
+  });
+});

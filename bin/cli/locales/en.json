@@ -13,12 +13,31 @@
     "cancelled": "Cancelled.",
     "jsonOpt": "Output as JSON",
     "yesOpt": "Skip confirmation prompt",
-    "positiveIntegerRequired": "Limit must be a positive integer.",
+    "positiveIntegerRequired": "It must be a positive integer.",
     "starHint": "★ OmniRoute is free. If it helped, a star helps others find it: {url}"
+  },
+  "localOnly": {
+    "refused": "omniroute {command} works only on this machine, but the target is {server}. Nothing was changed.",
+    "useThere": "  For that server, run: omniroute {alternative}",
+    "runOnThatMachine": "  For that server, run it on that machine.",
+    "runHere": "  For this machine, use: --base-url {url}",
+    "actsHere": "omniroute {command} acts on this machine, not on {server}.",
+    "needsValue": "--base-url and --context need a value. Nothing was changed."
   },
   "setup": {
     "title": "OmniRoute Setup",
+    "database": "Database: {path}",
+    "askPassword": "Set an admin password now?",
     "passwordPrompt": "Admin password",
+    "confirmPassword": "Confirm password",
+    "passwordMismatch": "Passwords do not match.",
+    "passwordTooShort": "Password must be at least 8 characters.",
+    "passwordSkipped": "Password setup skipped. Dashboard login remains disabled.",
+    "askProvider": "Add your first provider now?",
+    "chooseProvider": "Choose a provider:",
+    "provider": "Provider",
+    "providerApiKey": "{name} API key",
+    "providerApiKeyRequired": "Provider API key is required. Pass --api-key or OMNIROUTE_API_KEY.",
     "providerPrompt": "Default provider (leave blank to skip)",
     "done": "Setup complete",
     "passwordSet": "Admin password configured",
@@ -27,8 +46,10 @@
     "testPassed": "Provider test passed",
     "testFailed": "Provider test failed: {error}",
     "loginEnabled": "Login: enabled (password updated)",
+    "loginUnchanged": "Login: enabled",
     "loginDisabled": "Login: disabled",
     "providerInfo": "Provider: {info}",
+    "providerSkipped": "Provider: skipped",
     "opencode": "Install and configure the bundled @omniroute/opencode-plugin for OpenCode"
   },
   "doctor": {
@@ -176,15 +197,24 @@
     },
     "budget": {
       "description": "Manage cost budgets",
+      "unknownKey": "No API key has the name or ID \"{scope}\". Each budget belongs to one API key.",
+      "ambiguousKey": "Several API keys are named \"{scope}\". Use one of these IDs: {ids}",
       "set": {
-        "scope": "Budget scope (default: global)",
-        "period": "Budget period: daily|weekly|monthly (default: monthly)"
+        "key": "Name or ID of the API key to limit",
+        "period": "Budget period: daily|weekly|monthly (default: monthly)",
+        "invalidAmount": "Invalid amount: {amount}. Use a number above 0, or \"usage budget reset <key>\" to remove the limits.",
+        "limitEnded": "Warning: the {period} limit of ${limit} on \"{name}\" no longer applies. It came from the daily limit. To set it again, run: omniroute usage budget set {limit} --scope {id} --period {period}"
+      },
+      "reset": {
+        "confirm": "Remove every budget limit of \"{name}\"? Its warning threshold and reset time are lost too."
       }
     },
     "quota": {
       "description": "Show provider quota usage",
       "provider": "Filter by provider ID",
-      "check": "Show whether quota is available for a new request"
+      "check": "Show whether quota is available for a new request",
+      "subscriptionWindows": "Cached Subscription Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (reset {resetAt})"
     },
     "agy": {
       "description": "Show quota for the locally signed-in Antigravity CLI account",
@@ -207,8 +237,7 @@
       "api_key": "Filter logs by API key"
     },
     "utilization": {
-      "description": "Show API key utilization metrics",
-      "api_key": "Filter by API key"
+      "description": "Show API key utilization metrics"
     },
     "history": {
       "description": "Show request history",
@@ -293,7 +322,6 @@
     "confirmRestore": "Overwrite current data with backup from {ts}?",
     "createDescription": "Create a backup of OmniRoute data",
     "nameOpt": "Custom backup name",
-    "cloudOpt": "Upload backup to cloud storage",
     "encryptOpt": "Encrypt backup with AES-256-GCM",
     "keyFileOpt": "Path to file containing encryption passphrase",
     "excludeOpt": "Exclude file matching pattern (repeatable)",
@@ -301,8 +329,7 @@
     "passphrasePrompt": "Encryption passphrase: ",
     "noPassphrase": "Passphrase is required for encrypted backup.",
     "restoreDecryptFailed": "Backup {name} could not be decrypted (wrong passphrase or damaged file); nothing was changed.",
-    "cloudFailed": "Warning: cloud upload failed. Local backup was saved.",
-    "cloudUploaded": "Cloud backup uploaded: {url}",
+    "cloudRefused": "--cloud does not work and is now refused. Nothing was done. Without it, the backup is kept on this machine.",
     "auto": {
       "title": "Backup Schedule",
       "enableDescription": "Enable scheduled automatic backups",
@@ -352,9 +379,18 @@
     "saved": "Results saved to {path}",
     "compareTitle": "Model Comparison",
     "compareMinTwo": "At least two models required for --compare (comma-separated)",
-    "noProviders": "No providers configured. Add one with: omniroute keys add"
+    "noProviders": "No providers configured. Add one with: omniroute providers add <provider>"
   },
   "update": {
+    "description": "Check for or apply OmniRoute updates",
+    "title": "OmniRoute Update",
+    "current": "Current version: {version}",
+    "latest": "Latest version:  {version}",
+    "currentUnknown": "Could not determine current version",
+    "latestUnknown": "Could not check latest version. Is npm available?",
+    "applyHint": "Run `omniroute update --apply` to install automatically.",
+    "confirm": "Proceed with update to {latest}?",
+    "backupFailed": "Failed to create backup. Aborting update.",
     "checking": "Checking for updates...",
     "upToDate": "Already up to date ({version}).",
     "available": "Update available: {current} → {latest}",
@@ -518,8 +554,9 @@
     "tailOpt": "Number of log lines to show",
     "typeRequired": "Tunnel type is required.",
     "noLogs": "No logs available.",
-    "notAvailable": "Tunnel info not available.",
-    "noTunnels": "No active tunnels.",
+    "approveFirst": "Tailscale needs your approval first. Open {url} and try again.",
+    "notOpened": "The tunnel did not open.",
+    "stillOpen": "The tunnel is still open.",
     "infoTitle": "Tunnel info: {type}",
     "rotated": "Tunnel URL rotated: {url}",
     "confirmRotate": "Rotate tunnel {type}? (a new URL will be generated)"
@@ -581,8 +618,7 @@
       "description": "List installed skills",
       "type": "Filter by type (sandbox|custom|builtin|hybrid|skillssh)",
       "enabled": "Show only enabled skills",
-      "disabled": "Show only disabled skills",
-      "api_key": "Filter by API key"
+      "disabled": "Show only disabled skills"
     },
     "get": {
       "description": "Get details for a skill by ID"
@@ -1022,19 +1058,16 @@
       "enabled": "Only show enabled nodes"
     },
     "add": {
-      "provider": "Provider name",
+      "provider": "Prefix of the node's models, as in <prefix>/<model>",
       "baseUrl": "Base URL for the node",
-      "name": "Node name",
-      "weight": "Load balancing weight",
-      "region": "Region tag",
+      "name": "Node name (default: the --provider value)",
+      "type": "Which API the node speaks",
+      "apiType": "OpenAI API that the node serves (chat, responses, embeddings, ...)",
       "authHeader": "Custom auth header (key=value)"
     },
     "update": {
       "baseUrl": "New base URL",
-      "name": "New name",
-      "weight": "New weight",
-      "region": "New region",
-      "enabled": "Enable or disable (true|false)"
+      "name": "New name"
     },
     "remove": {
       "yes": "Skip confirmation"
@@ -1154,11 +1187,8 @@
     "noCombos": "No combos configured.",
     "confirmDelete": "Delete combo {name}?",
     "suggest": {
-      "description": "Suggest the best combo for a task using AI scoring",
-      "task": "Task description",
-      "maxCost": "Maximum cost per request in USD",
-      "maxLatencyMs": "Maximum latency in milliseconds",
-      "weights": "JSON scoring weights e.g. {\"latency\":0.7,\"cost\":0.3}",
+      "description": "Suggest the best combo for a type of task",
+      "task": "Type of task: coding, review, planning, analysis, debugging or documentation",
       "top": "Number of top candidates to show (default: 5)",
       "explain": "Print rationale to stderr",
       "switch": "Activate the top-ranked combo"
@@ -1290,9 +1320,7 @@
     "filter": "Filter by level (error,warn,info) — comma-separated",
     "lines": "Number of lines to fetch",
     "timeout": "Connection timeout in ms",
-    "baseUrl": "OmniRoute API base URL",
     "requestId": "Filter by request ID",
-    "apiKey": "Filter by API key",
     "combo": "Filter by combo name",
     "status": "Filter by HTTP status code",
     "durationMin": "Min request duration in ms",
@@ -1394,5 +1422,14 @@
     "verifyOk": "all installed packs verified",
     "verifyFailed": "{count} pack(s) failed verification",
     "noneInstalled": "no optional packs installed"
+  },
+  "uninstall": {
+    "description": "Uninstall OmniRoute: stop the PM2 process and remove the global npm package",
+    "full": "Also erase the data directory, after copying the client configuration backups out of it",
+    "yes": "Erase the data directory with --full without asking",
+    "needsYes": "--full erases {dataDir}. Run the command again with --yes to confirm.",
+    "confirmFull": "Erase the data directory {dataDir}? The client configuration backups are copied out first.",
+    "cancelled": "Uninstall cancelled. Nothing was changed.",
+    "failed": "Could not run the uninstaller: {reason}"
   }
 }

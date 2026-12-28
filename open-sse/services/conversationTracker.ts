@@ -496,7 +496,12 @@ const MAX_STORED_ID_LENGTH = 128;
 
 // Only identifiers known to stay the same for a whole client session. A per-request id
 // here would put every request in its own bucket and mint a conversation each time.
-const CLIENT_SESSION_HEADERS = ["x-claude-code-session-id", "x-opencode-session", "session_id"];
+const CLIENT_SESSION_HEADERS = [
+  "x-claude-code-session-id",
+  "x-opencode-session",
+  "session_id",
+  "x-grok-session-id",
+];
 
 /** Claude Code's `metadata.user_id` is a JSON string carrying the session id. */
 function claudeMetadataSessionId(body: unknown): string | null {

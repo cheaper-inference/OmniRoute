@@ -1,8 +1,11 @@
 import { after } from "next/server";
 
+import { withOmniRouteVersionHeader } from "@/domain/omnirouteResponseMeta";
+
 import { getUnifiedModelsResponse } from "./catalog";
 import { getFilteredCatalogResponse } from "./catalogDiscovery";
 import { hasCatalogDiscoveryParams } from "./catalogFilters";
+import { isCatalogLaunchView, launchSessionForRequest } from "./catalogLaunchView";
 
 /**
  * Handle CORS preflight
@@ -39,19 +42,31 @@ export async function HEAD() {
  */
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
-  const loadCatalog = (catalogRequest: Request) =>
-    getUnifiedModelsResponse(
+  const isDesktopCatalog = params.get("catalog") === "codex";
+  let preserveLaunchViewOrder = false;
+  const loadCatalog = async (catalogRequest: Request) => {
+    const response = await getUnifiedModelsResponse(
       catalogRequest,
       {},
       { scheduleBackgroundRefresh: (task) => after(task) }
     );
-  const catalog = hasCatalogDiscoveryParams(params)
+    // Reuse the exact request's active-session memo from the catalog builder,
+    // including when discovery filters created a separate request.
+    if (response.ok && isDesktopCatalog) {
+      preserveLaunchViewOrder = isCatalogLaunchView(launchSessionForRequest(catalogRequest)?.view);
+    }
+    return response;
+  };
+  const response = await (hasCatalogDiscoveryParams(params)
     ? getFilteredCatalogResponse(request, loadCatalog)
-    : loadCatalog(request);
-  if (params.get("catalog") !== "codex") return catalog;
+    : loadCatalog(request));
+  if (!response.ok || !isDesktopCatalog) {
+    return withOmniRouteVersionHeader(response);
+  }
 
-  const response = await catalog;
-  if (!response.ok) return response;
   const { codexDesktopCatalogResponse } = await import("@/lib/cliTools/codexDesktopCatalog");
-  return codexDesktopCatalogResponse(response);
+  // Launch sessions can carry an explicitly ordered model view. Keep that order.
+  return withOmniRouteVersionHeader(
+    await codexDesktopCatalogResponse(response, !preserveLaunchViewOrder)
+  );
 }

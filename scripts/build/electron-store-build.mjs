@@ -1,5 +1,6 @@
 import { spawnSync as nodeSpawnSync } from "node:child_process";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { realpathSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { resolveLocalBinEntry } from "./buildToolRunner.mjs";
 import { trimStoreBundle } from "./electronStoreBundleTrim.mjs";
 
@@ -73,7 +74,7 @@ export function buildStorePackage(deps = {}) {
   return packaged.status ?? 1;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   try {
     process.exitCode = buildStorePackage();
   } catch (error) {

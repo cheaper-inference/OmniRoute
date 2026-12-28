@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import type { FormatId, TranslateMode, TranslateNarratedResult } from "../types";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
+import type { FormatId, TranslatedRequest, TranslateMode, TranslateNarratedResult } from "../types";
 
 export interface UseTranslateSessionInput {
   source: FormatId;
@@ -35,6 +36,7 @@ const initialResult = (target: FormatId): TranslateNarratedResult => ({
   intermediateJson: null,
   errorMessage: null,
   latencyMs: null,
+  request: null,
 });
 
 export function useTranslateSession(): UseTranslateSessionReturn {
@@ -52,6 +54,8 @@ export function useTranslateSession(): UseTranslateSessionReturn {
         } catch {
           parsed = { messages: [{ role: "user", content: inputText }] };
         }
+        // KEA-10222: kept with the result, so "see translated JSON" shows what this run translated.
+        const request: TranslatedRequest = { source, json: JSON.stringify(parsed, null, 2) };
 
         // 2. Detect format.
         let detected: FormatId | null = null;
@@ -95,7 +99,8 @@ export function useTranslateSession(): UseTranslateSessionReturn {
               result?: Record<string, unknown>;
               error?: string;
             };
-            if (!step1Data.success) throw new Error(step1Data.error ?? "Translate step 1 failed");
+            if (!step1Data.success)
+              throw new Error(extractApiErrorMessage(step1Data, "Translate step 1 failed"));
             intermediateJson = JSON.stringify(step1Data.result, null, 2);
             // Step 2: openai → target
             const step2 = await fetch("/api/translator/translate", {
@@ -113,7 +118,8 @@ export function useTranslateSession(): UseTranslateSessionReturn {
               result?: Record<string, unknown>;
               error?: string;
             };
-            if (!step2Data.success) throw new Error(step2Data.error ?? "Translate step 2 failed");
+            if (!step2Data.success)
+              throw new Error(extractApiErrorMessage(step2Data, "Translate step 2 failed"));
             translatedResult = step2Data.result as Record<string, unknown>;
             translatedJson = JSON.stringify(step2Data.result, null, 2);
             pipelinePath = "hub-and-spoke";
@@ -133,7 +139,8 @@ export function useTranslateSession(): UseTranslateSessionReturn {
               result?: Record<string, unknown>;
               error?: string;
             };
-            if (!stepData.success) throw new Error(stepData.error ?? "Translate failed");
+            if (!stepData.success)
+              throw new Error(extractApiErrorMessage(stepData, "Translate failed"));
             translatedResult = stepData.result as Record<string, unknown>;
             translatedJson = JSON.stringify(stepData.result, null, 2);
             pipelinePath = "direct";
@@ -152,6 +159,7 @@ export function useTranslateSession(): UseTranslateSessionReturn {
             translatedJson,
             intermediateJson,
             pipelinePath,
+            request,
             status: "sending",
           }));
           const sendRes = await fetch("/api/translator/send", {
@@ -163,7 +171,7 @@ export function useTranslateSession(): UseTranslateSessionReturn {
             const errorBody = (await sendRes.json().catch(() => ({
               error: `HTTP ${sendRes.status}`,
             }))) as { error?: unknown };
-            throw new Error(typeof errorBody.error === "string" ? errorBody.error : "Send failed");
+            throw new Error(extractApiErrorMessage(errorBody, "Send failed"));
           }
           const reader = sendRes.body?.getReader();
           if (reader) {
@@ -209,6 +217,7 @@ export function useTranslateSession(): UseTranslateSessionReturn {
           intermediateJson,
           errorMessage: null,
           latencyMs,
+          request,
         });
       } catch (err) {
         const latencyMs = Math.round(performance.now() - start);

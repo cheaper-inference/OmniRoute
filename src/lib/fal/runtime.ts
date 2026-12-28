@@ -13,7 +13,7 @@ import {
   enforceApiKeyPolicyWithScope,
   unusableCredentialsResponse,
 } from "@/app/api/v1/_shared/keyScopedRoute";
-import { isAuthenticated } from "@/shared/utils/apiAuth";
+import { enforceClientApiMutationAuth } from "@/shared/utils/clientApiRouteAuth";
 import { getProviderConnectionById } from "@/lib/db/providers";
 import { errorResponse } from "@omniroute/open-sse/utils/error";
 import { proxyConfigToUrl, isRelayType } from "@omniroute/open-sse/utils/proxyDispatcher";
@@ -25,8 +25,8 @@ export async function falContext(
   pinnedConnectionId?: string,
   existingJob = false
 ) {
-  if (!(await isAuthenticated(request)))
-    return { rejection: errorResponse(401, "Authentication required") };
+  const authRejection = await enforceClientApiMutationAuth(request);
+  if (authRejection) return { rejection: authRejection };
   const scope = await enforceApiKeyPolicyWithScope(
     request,
     endpoint ? `fal-ai/${endpoint}` : null,
@@ -126,7 +126,8 @@ export async function recoverFalReceipt(
   idempotencyKey: string,
   connectionId?: string
 ): Promise<Response | null> {
-  if (!(await isAuthenticated(request))) return errorResponse(401, "Authentication required");
+  const authRejection = await enforceClientApiMutationAuth(request);
+  if (authRejection) return authRejection;
   const scope = await enforceApiKeyPolicyWithScope(request, `fal-ai/${endpoint}`, {
     existingFalJob: true,
   });

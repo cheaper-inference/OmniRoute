@@ -293,3 +293,20 @@ test("stream (e2e): SSE with fragmented tool_calls → Gemini functionCall", asy
   assert.equal(fc!.name, "get_weather");
   assert.deepEqual(fc!.args, { city: "Paris" });
 });
+
+test("request: generationConfig.stopSequences → OpenAI stop", () => {
+  const contents = [{ role: "user", parts: [{ text: "Count to ten" }] }];
+  const out = convertGeminiToInternal(
+    { contents, generationConfig: { stopSequences: ["END", "", null, "STOP"] } },
+    "gemini/gemini-pro",
+    false
+  );
+  assert.deepEqual(out.stop, ["END", "STOP"]);
+
+  const none = convertGeminiToInternal(
+    { contents, generationConfig: { stopSequences: [] } },
+    "gemini/gemini-pro",
+    false
+  );
+  assert.equal(Object.hasOwn(none, "stop"), false);
+});

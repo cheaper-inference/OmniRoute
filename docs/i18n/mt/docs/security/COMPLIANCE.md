@@ -104,28 +104,20 @@ Jinħolqu indiċijiet fuq `timestamp`, `action`, `actor`, `resource_type`,
 
 ## Żamma u Tindif
 
-Jiġu osservati żewġ perjodi separati ta’ żamma:
+Żewġ twieqi separati taż-żamma huma onorati:
 
-| Varjabbli tal-ambjent       | Valur predefinit | Japplika għal                                                     |
-| --------------------------- | ---------------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`              | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`              | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`         | Tnaqqis sal-limitu ta’ ringieli għal `call_logs`                  |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`         | Tnaqqis sal-limitu ta’ ringieli għal `proxy_logs`                 |
+| Env var                     | Default  | Japplika għal                                                     |
+| --------------------------- | -------- | ----------------------------------------------------------------- |
+| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
+| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Row-cap trim for `call_logs`                                      |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Row-cap trim for `proxy_logs`                                     |
 
-`cleanupExpiredLogs()` iwettaq il-proċess taż-żamma. Dan jiġi invokat meta
-jistartja s-server minn `src/instrumentation-node.ts`. Kull eżekuzzjoni
-tirreġistra avveniment ta’ awditjar `compliance.cleanup` bl-għadd ta’ tħassir
-għal kull tabella. It-tnaqqis tar-reġistri tal-proxy/tas-sejħiet isir f’lottijiet
-(`BATCH_SIZE = 5000`) biex jiġu evitati imblukkar fit-tul tal-kitba.
+`cleanupExpiredLogs()` runs retention pass. Huwa skedat wara l-istartjar tas-server minn `src/instrumentation-node.ts` mingħajr ma jkun mistenni, għalhekk l-istartjar ma jistenna li `usage_history` backlog kbir skadut jiġi rrumblat u mħassar. Il-pass jimxi fl-isfond UTC jum għal kull dikjarazzjoni u jrendi bejn il-jiem (ir-rollup u t-tħassir ta 'kull jum għadhom jeżegwixxu b'mod sinkroniku fuq SQLite), u l-pass ta' żamma skedat jisserilizza warajh minflok ma jikkoinċidi. Kull ġirja tirreġistra avveniment ta' verifika `compliance.cleanup` bl-għadd tat-tħassir għal kull tabella, u l-pass tal-istorja tal-użu jirreġistra linja ta' progress għal kull jum imħassra. It-tirqim tal-log tal-prokura huwa miġbur (`BATCH_SIZE = 5000`) biex jiġu evitati serraturi tal-kitba fit-tul. Ringieli `call_logs` skaduti u ringieli fuq il-kappa `call_logs` jitħassru 500 kull darba. Il-pass iwassal għal-linja tal-avvenimenti wara kull wieħed minn dawn il-lottijiet, għalhekk it-talbiet jiġu moqdija bejniethom.
 
-It-tindif manwali tal-istorja tat-talbiet huwa separat miż-żamma. Il-paġna
-Request Logs issejjaħ `POST /api/settings/purge-request-history`, li jħassar
-`call_logs`, ir-`request_detail_logs` antiki, u l-artefatti lokali tat-talbiet
-taħt `${DATA_DIR}/call_logs/`.
+It-tindif manwali tal-istorja tat-talba huwa separat miż-żamma. Il-paġna Request Logs issejjaħ `POST /api/settings/purge-request-history`, li tħassar `call_logs`, legacy `request_detail_logs`, u artifacts ta' rikjesta lokali taħt `${DATA_DIR}/call_logs/`.
 
-Il-valuri predefiniti huma definiti f’`src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Id-defaults huma definiti `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
 ## `noLog` Opt-Out (għal kull ċavetta API )
 

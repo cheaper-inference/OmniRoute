@@ -101,14 +101,42 @@ test("resilience config set --p2c-latency-weight sends { p2cLatency: { weight } 
   assert.deepEqual(patches[0].body, { p2cLatency: { weight: 8 } });
 });
 
+const breakers = (failureThreshold: number) => ({
+  providerBreaker: { oauth: { failureThreshold }, apikey: { failureThreshold } },
+});
+
 test("resilience config set --p2c-latency-weight accepts 0 (off) and keeps other flags", async () => {
   const { calls } = await runConfigSet(["--p2c-latency-weight", "0", "--threshold", "3"]);
   const patches = resiliencePatches(calls);
   assert.equal(patches.length, 1);
-  assert.deepEqual(patches[0].body, { p2cLatency: { weight: 0 }, threshold: 3 });
+  assert.deepEqual(patches[0].body, { p2cLatency: { weight: 0 }, ...breakers(3) });
 });
 
-for (const bad of ["21", "-1", "abc"]) {
+test("resilience config set uses the last --p2c-latency-weight when repeated", async () => {
+  const { calls, exitCode } = await runConfigSet([
+    "--p2c-latency-weight",
+    "8",
+    "--p2c-latency-weight",
+    "10",
+  ]);
+  assert.equal(exitCode, undefined);
+  const patches = resiliencePatches(calls);
+  assert.equal(patches.length, 1);
+  assert.deepEqual(patches[0].body, { p2cLatency: { weight: 10 } });
+});
+
+test("resilience config set rejects an invalid weight even when the flag is repeated", async () => {
+  const { calls, exitCode } = await runConfigSet([
+    "--p2c-latency-weight",
+    "8ms",
+    "--p2c-latency-weight",
+    "10",
+  ]);
+  assert.equal(exitCode, 1);
+  assert.equal(resiliencePatches(calls).length, 0);
+});
+
+for (const bad of ["21", "-1", "abc", "0.9", "20.9", "8ms", " "]) {
   test(`resilience config set --p2c-latency-weight ${bad} exits 1 without a request`, async () => {
     const { calls, exitCode, stderr } = await runConfigSet(["--p2c-latency-weight", bad]);
     assert.equal(exitCode, 1);
@@ -121,5 +149,5 @@ test("resilience config set without --p2c-latency-weight sends no p2cLatency", a
   const { calls } = await runConfigSet(["--threshold", "5"]);
   const patches = resiliencePatches(calls);
   assert.equal(patches.length, 1);
-  assert.deepEqual(patches[0].body, { threshold: 5 });
+  assert.deepEqual(patches[0].body, breakers(5));
 });

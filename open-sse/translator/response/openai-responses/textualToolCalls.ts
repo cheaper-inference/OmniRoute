@@ -1,0 +1,209 @@
+/**
+ * Textual tool calls on the Chat -> Responses stream lane (#23658).
+ *
+ * Some models write their tool calls into `delta.content` as markup
+ * (`<invoke name="…">`, `<atem:invoke …>`, `<invoke …>`, `<minimax:invoke …>`, optionally
+ * wrapped in a `<…:function_calls>` envelope, or `<tool_call>` / `TOOL_CALL name:`) instead
+ * of structured `tool_calls`. The Claude lanes already convert that markup with
+ * extractXmlInvokeBlocks; these helpers do the same for the Responses translator: strip the
+ * markup from the visible text, queue the calls, and decide at the end of the turn which
+ * calls become `function_call` items and which go back to the client as text.
+ */
+import { extractXmlInvokeBlocks } from "../../helpers/xmlToolCalls.ts";
+import { chargeRetained } from "../../../utils/streamRetainedBudget.ts";
+
+type TextualToolCall = ReturnType<typeof extractXmlInvokeBlocks>["toolCalls"][number];
+
+export type TextualToolCallState = {
+  _xmlInvokeBuffer?: string;
+  _xmlEnvelopeOpen?: boolean;
+  _pendingTextualToolCalls?: TextualToolCall[];
+  _textualToolCallSeq?: number;
+  funcNames?: Record<string, unknown>;
+  funcArgsBuf?: Record<string, unknown>;
+};
+
+/** A Chat Completions `tool_calls` delta entry, the shape the translator's emitToolCall reads. */
+export type ChatToolCallDelta = {
+  index: number;
+  id: string;
+  type: "function";
+  function: { name: string; arguments: string };
+};
+
+/** What to do with the queued textual calls at the end of a turn. */
+export type TextualToolCallPlan = {
+  /** Calls to emit as function_call items. */
+  promote: ChatToolCallDelta[];
+  /** Markup of the calls that are not promoted, to deliver as ordinary text. */
+  releaseText: string;
+};
+
+/**
+ * Remove textual tool-call markup from one chunk of visible text and queue the calls it held.
+ * A tag cut by the chunk boundary stays in `state._xmlInvokeBuffer` until the next chunk. Growth
+ * of the held text and of the queue is charged to the stream's retained-state budget; once the
+ * budget refuses it the stream driver aborts the stream.
+ *
+ * @param state - The Responses translator stream state.
+ * @param text - Visible text of this chunk (after reasoning has been split off).
+ * @returns The text with every complete tool call removed.
+ */
+export function extractTextualToolCalls(state: TextualToolCallState, text: string): string {
+  const heldBefore = state._xmlInvokeBuffer?.length ?? 0;
+  const { cleaned, toolCalls } = extractXmlInvokeBlocks(text, state);
+  const queued = toolCalls.reduce((sum, call) => sum + JSON.stringify(call.args ?? {}).length, 0);
+  const growth = Math.max(0, (state._xmlInvokeBuffer?.length ?? 0) - heldBefore) + queued;
+  if (!chargeRetained(state, growth)) {
+    state._xmlInvokeBuffer = "";
+    return cleaned;
+  }
+  if (toolCalls.length > 0) {
+    state._pendingTextualToolCalls = [...(state._pendingTextualToolCalls ?? []), ...toolCalls];
+  }
+  return cleaned;
+}
+
+/**
+ * Take the text still held for a possibly-cut tag. No further chunk can complete it once the
+ * turn ends, so it was prose and must reach the client.
+ *
+ * @param state - The Responses translator stream state.
+ * @returns The held text ("" when nothing is held); the buffer is cleared.
+ */
+export function takeHeldTextualToolCallText(state: TextualToolCallState): string {
+  const held = state._xmlInvokeBuffer ?? "";
+  state._xmlInvokeBuffer = "";
+  return held;
+}
+
+/**
+ * Normalize one argument value for comparison: textual markup carries every scalar as a
+ * string, so `5` and `"5"` compare equal.
+ *
+ * @param value - An argument value.
+ * @returns A comparable string.
+ */
+function comparableArg(value: unknown): string {
+  return value !== null && typeof value === "object" ? JSON.stringify(value) : String(value);
+}
+
+/**
+ * Whether two argument objects carry the same keys and values.
+ *
+ * @param a - Arguments of the textual call.
+ * @param b - Parsed arguments of the structured call.
+ * @returns True when every key and value matches.
+ */
+function sameArgs(a: Record<string, unknown>, b: Record<string, unknown>): boolean {
+  const keys = Object.keys(a);
+  if (keys.length !== Object.keys(b).length) return false;
+  return keys.every((key) => key in b && comparableArg(a[key]) === comparableArg(b[key]));
+}
+
+type StructuredMatch = "copy" | "uncomparable" | "distinct";
+
+/**
+ * Parse the buffered arguments of a structured call.
+ *
+ * @param raw - The buffered argument JSON.
+ * @returns The arguments object, or null when they are not a JSON object.
+ */
+function parseStructuredArgs(raw: unknown): Record<string, unknown> | null {
+  try {
+    const parsed = JSON.parse(String(raw || "{}"));
+    return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Compare a textual call with the structured calls the upstream already sent this turn.
+ * "copy" means a structured call has the same name and arguments. "uncomparable" means a
+ * structured call has the same name but arguments that are not a JSON object, so it cannot be
+ * told apart: such a call is delivered as text, never run a second time and never lost.
+ *
+ * @param state - The Responses translator stream state.
+ * @param call - The textual call.
+ * @returns How the textual call relates to the structured calls.
+ */
+function matchStructuredCall(state: TextualToolCallState, call: TextualToolCall): StructuredMatch {
+  let match: StructuredMatch = "distinct";
+  for (const idx of Object.keys(state.funcNames ?? {})) {
+    if (state.funcNames?.[idx] !== call.name) continue;
+    const args = parseStructuredArgs(state.funcArgsBuf?.[idx]);
+    if (!args) match = "uncomparable";
+    else if (sameArgs(call.args ?? {}, args)) return "copy";
+  }
+  return match;
+}
+
+/**
+ * Write a call back as `<invoke>` markup, for a call that is delivered as text.
+ *
+ * @param call - The textual call.
+ * @returns The markup.
+ */
+function renderTextualToolCall(call: TextualToolCall): string {
+  const params = Object.entries(call.args ?? {}).map(
+    ([key, value]) =>
+      `<parameter name="${key}">${typeof value === "string" ? value : JSON.stringify(value)}</parameter>\n`
+  );
+  return `<invoke name="${call.name}">\n${params.join("")}</invoke>\n`;
+}
+
+/**
+ * The first tool-call index no structured call of this turn uses.
+ *
+ * @param state - The Responses translator stream state.
+ * @returns A free index.
+ */
+function nextFreeToolCallIndex(state: TextualToolCallState): number {
+  const used = Object.keys(state.funcNames ?? {})
+    .map(Number)
+    .filter(Number.isFinite);
+  return used.length > 0 ? Math.max(...used) + 1 : 0;
+}
+
+/**
+ * Decide, at the end of a turn, what happens to each queued textual call:
+ * - a copy of a structured call from the same turn is dropped, so it never runs twice;
+ * - a call is promoted to a function_call only when the turn finished normally, the name is
+ *   one of the request's tools, and it is distinct from every structured call;
+ * - any other call (including one a structured call with unreadable arguments cannot be told
+ *   apart from) goes back to the client as text: a plain `<invoke>` block, re-rendered from the
+ *   parsed call and delivered at the end of the turn.
+ * Promoted calls get a stream-unique id and an unused tool-call index.
+ *
+ * @param state - The Responses translator stream state.
+ * @param completed - True when the upstream ended the turn normally (stop or tool_calls).
+ * @param isDeclared - Whether a tool name belongs to the request's tools.
+ * @returns The calls to promote and the text to release; the queue is cleared.
+ */
+export function planTextualToolCalls(
+  state: TextualToolCallState,
+  completed: boolean,
+  isDeclared: (name: string) => boolean
+): TextualToolCallPlan {
+  const pending = state._pendingTextualToolCalls ?? [];
+  state._pendingTextualToolCalls = [];
+  const plan: TextualToolCallPlan = { promote: [], releaseText: "" };
+  let index = nextFreeToolCallIndex(state);
+  for (const call of pending) {
+    const match = matchStructuredCall(state, call);
+    if (match === "copy") continue;
+    if (match === "uncomparable" || !completed || !isDeclared(call.name)) {
+      plan.releaseText += renderTextualToolCall(call);
+      continue;
+    }
+    state._textualToolCallSeq = (state._textualToolCallSeq ?? 0) + 1;
+    plan.promote.push({
+      index: index++,
+      id: `${call.id}_${state._textualToolCallSeq}`,
+      type: "function",
+      function: { name: call.name, arguments: JSON.stringify(call.args ?? {}) },
+    });
+  }
+  return plan;
+}

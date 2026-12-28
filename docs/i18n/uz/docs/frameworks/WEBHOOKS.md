@@ -14,21 +14,45 @@ Dispetcher har bir yetkazib berishni HMAC-SHA256 bilan imzolaydi, vaqtinchalik n
 
 `WebhookEvent` turi (`src/lib/webhooks/eventDescriptions.ts`) qo'llab-quvvatlanadigan hodisalarni belgilaydi:
 
-| Tadbir                    | Qachon yonadi                                                                                                            |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `request.completed`       | Proksi-so'rov muvaffaqiyatli yakunlandi                                                                                  |
-| `request.failed`          | Proksi-so'rov barcha retries/fallback dan keyin bajarilmaydi                                                             |
-| `quota.exceeded`          | API kaliti budget/quota chegarasini kesib o'tadi                                                                         |
-| `proxy.set_aside`         | Proksi-pul aʼzosi qayta-qayta rad etilgandan soʻng ajratiladi (faqat oʻtish)                                             |
-| `proxy.pool.exhausted`    | Proksi-server doirasining har bir a'zosi ajratilgan                                                                      |
-| `provider.reset_redeemed` | Avtomatik qoʻllash orqali bank oʻrnatilgan asl holatini tiklash krediti yoki Claude haftalik sessiyasi asliga qaytarildi |
-| `provider.exhausted`      | Provayderning har bir hisobi sovib bormoqda (har bir provayder uchun har 10 daqiqada kamida bir marta)                   |
-| `token.refresh_failed`    | Provayder ulanishi uchun OAuth tokeni yangilanmadi (aniq obuna talab qilinadi)                                           |
-| `test.ping`               | Sinovning oxirgi nuqtasi tomonidan ishlatiladigan sintetik hodisa                                                        |
+| Tadbir                    | Qachon yonadi                                                                                                     |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `request.completed`       | Proksi-so'rov muvaffaqiyatli yakunlandi                                                                           |
+| `request.failed`          | Proksi-so'rov barcha retries/fallback dan keyin bajarilmaydi                                                      |
+| `quota.exceeded`          | API kaliti budget/quota chegarasini kesib o'tadi                                                                  |
+| `proxy.set_aside`         | Proksi-pul a'zosi qayta-qayta rad etilgandan so'ng ajratiladi (faqat o'tish)                                      |
+| `proxy.pool.exhausted`    | Proksi-server doirasining har bir a'zosi ajratilgan                                                               |
+| `provider.reset_redeemed` | Avtomatik ravishda bank oʻrnatilgan asl holatini tiklash krediti yoki Claude haftalik sessiyasi asliga qaytarildi |
+| `provider.exhausted`      | Provayderning har bir hisobi sovib bormoqda (har bir provayder uchun har 10 daqiqada kamida bir marta)            |
+| `connection.auth_failed`  | Bitta hisob autentifikatsiya qilinmadi yoki qayta autentifikatsiya qilinishi kerak (aniq obuna talab qilinadi)    |
+| `token.refresh_failed`    | Provayder ulanishi uchun OAuth tokeni yangilanmadi (aniq obuna talab qilinadi)                                    |
+| `test.ping`               | Sinovning oxirgi nuqtasi tomonidan ishlatiladigan sintetik hodisa                                                 |
 
-Obunalar standart tadbirlar uchun `"*"` qabul qiladi. OAuth yangilash ogohlantirishlarini olish uchun, shu jumladan `"*"` bilan obuna bo'lganda, `"token.refresh_failed"` aniq qo'shing. Yangilash ogohlantirishlari provayder, ulanish ID va belgilangan `refresh_failed` tasnifiga ega. Hisob ma'lumotlari va yuqoridagi xato tafsilotlari bundan mustasno.
+Obunalar standart tadbirlar uchun `"*"` qabul qiladi. OAuth yangilash ogohlantirishlarini olish uchun, jumladan, `"*"` bilan obuna bo'lganda, `"token.refresh_failed"` aniq qo'shing. Yangilash ogohlantirishlari provayder, ulanish ID va belgilangan `refresh_failed` tasnifiga ega. Hisob ma'lumotlari va yuqoridagi xato tafsilotlari bundan mustasno.
 
-> Eslatma: dispetcher API simli, lekin `test.ping` bo'lmagan ba'zi hodisalar uchun ishlab chiqarish qo'ng'iroqlari saytlari hali ham qo'nmoqda. Sizning relizingizdagi dispetcherni qaysi yo'llar hozirda chaqirishini ko'rish uchun `grep dispatchEvent` tekshiring.
+> Eslatma: dispetcher API simli, lekin `test.ping` bo'lmagan ba'zi hodisalar uchun ishlab chiqarish qo'ng'iroqlari saytlari hali ham qo'nishda. Sizning relizingizdagi dispetcherni qaysi yo'llar hozirda chaqirishini ko'rish uchun `grep dispatchEvent` tekshiring.
+
+### `connection.auth_failed`
+
+Autentifikatsiya qilinmagan provayder pulining bitta hisobini (ulanish) nomlaydi, shuning uchun yo'riqnoma boshqa hisoblardagi mijozlarga xizmat ko'rsatishda davom etayotganda operator bekor qilingan login haqida bilib oladi. Ikki manba uni yuboradi:
+
+- `stage: "request"`: jonli so‘rov ushbu hisob uchun 401/403 auth hukmiga ega bo‘ldi va router davom etdi. Har 10 daqiqada bir hisob uchun ko'pi bilan bir marta. Tokeni oʻz vaqtida yangilangan va qayta urinishi muvaffaqiyatli boʻlgan soʻrov hech narsa yubormaydi.
+- `needsReauth: true`: hisob holati `expired` ga ko‘chirildi (rad etilgan yangilash tokeni, etishmayotgan yangilash tokeni, bekor qilingan login). Har bir epizodda bir marta yuborilgan, hech qachon hisobdan chiqarilmagan; `stage` jonli so‘rov hisobni to‘xtatganda `"request"` bo‘ladi va fonni yangilash va sog‘lig‘ini tekshirish uchun `"refresh"`. Nafaqaga chiqqan provayder haqida xabar berilmagan.
+
+```json
+{
+  "provider": "codex",
+  "connectionId": "conn-a",
+  "account": "ali*******@*******com",
+  "stage": "refresh",
+  "status": null,
+  "code": "refresh_token_reused",
+  "needsReauth": true
+}
+```
+
+`account` - ulanishning ko'rsatilgan nomi yoki uning niqoblangan elektron pochtasi. `code` - qisqa mashina kodi (yuqoridagi xato kodi yoki OmniRoute ning xato klassi); bepul matn o'chiriladi. Foydali yuk hech qachon tokenlarni, yangilash tokenlarini yoki yuqori oqimdagi javob organlarini olib yurmaydi.
+
+`token.refresh_failed` kabi, bu hodisa `*` obunasi bilan qamrab olinmaydi: vebhuk uni faqat voqealar ro'yxati `connection.auth_failed` deb nomlagandagina qabul qiladi.
 
 ## Arxitektura
 
