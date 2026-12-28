@@ -36,6 +36,20 @@ export interface OutputStyle {
 export const SAFETY_BOUNDARIES =
   "Never simplify away: input validation at trust boundaries, error handling that prevents data loss, security measures, or accessibility basics.";
 
+const SAFETY_BOUNDARIES_I18N = {
+  "pt-BR":
+    "Nunca simplifique removendo: validação de entrada em limites de confiança, tratamento de erros que previne perda de dados, medidas de segurança ou básicos de acessibilidade.",
+  vi: "Không bao giờ đơn giản hóa bằng cách bỏ: xác thực đầu vào tại ranh giới tin cậy, xử lý lỗi chống mất dữ liệu, biện pháp bảo mật hoặc các yêu cầu tối thiểu về khả năng tiếp cận.",
+  ja: "省略してはならないもの：信頼境界での入力バリデーション、データ損失を防ぐエラー処理、セキュリティ対策、アクセシビリティの基本。",
+  id: "Jangan pernah disederhanakan sampai hilang: validasi input di batas kepercayaan, penanganan error yang mencegah kehilangan data, langkah keamanan, atau dasar-dasar aksesibilitas.",
+  es: "Nunca simplifiques quitando: validación de entrada en límites de confianza, manejo de errores que evite pérdida de datos, medidas de seguridad o aspectos básicos de accesibilidad.",
+  de: "Niemals wegsimplifizieren: Eingabevalidierung an Vertrauensgrenzen, Fehlerbehandlung, die Datenverlust verhindert, Sicherheitsmaßnahmen oder Barrierefreiheits-Grundlagen.",
+  fr: "Ne simplifiez jamais au point de retirer : la validation des entrées aux frontières de confiance, la gestion des erreurs qui évite la perte de données, les mesures de sécurité ou les bases de l'accessibilité.",
+  it: "Non semplificare mai rimuovendo: la validazione degli input ai confini di fiducia, la gestione degli errori che previene la perdita di dati, le misure di sicurezza o le basi dell'accessibilità.",
+  ru: "Никогда не упрощай, убирая: валидацию ввода на границах доверия, обработку ошибок, предотвращающую потерю данных, меры безопасности или основы доступности.",
+  zh: "绝不能简化掉：信任边界的输入校验、防止数据丢失的错误处理、安全措施或无障碍基本要求。",
+};
+
 /**
  * The Output Style registry. Adding a style = one entry here; the injector and the
  * settings panel both enumerate this object, so no other file needs to change (D-A1).
@@ -68,19 +82,7 @@ export const OUTPUT_STYLE_CATALOG: Record<string, OutputStyle> = {
     // YAGNI prompt drops guards in upstream's benchmark) in addition to the
     // shared prose boundaries.
     boundaries: SAFETY_BOUNDARIES,
-    boundariesI18n: {
-      "pt-BR":
-        "Nunca simplifique removendo: validação de entrada em limites de confiança, tratamento de erros que previne perda de dados, medidas de segurança ou básicos de acessibilidade.",
-      vi: "Không bao giờ đơn giản hóa bằng cách bỏ: xác thực đầu vào tại ranh giới tin cậy, xử lý lỗi chống mất dữ liệu, biện pháp bảo mật hoặc các yêu cầu tối thiểu về khả năng tiếp cận.",
-      ja: "省略してはならないもの：信頼境界での入力バリデーション、データ損失を防ぐエラー処理、セキュリティ対策、アクセシビリティの基本。",
-      id: "Jangan pernah disederhanakan sampai hilang: validasi input di batas kepercayaan, penanganan error yang mencegah kehilangan data, langkah keamanan, atau dasar-dasar aksesibilitas.",
-      es: "Nunca simplifiques quitando: validación de entrada en límites de confianza, manejo de errores que evite pérdida de datos, medidas de seguridad o aspectos básicos de accesibilidad.",
-      de: "Niemals wegsimplifizieren: Eingabevalidierung an Vertrauensgrenzen, Fehlerbehandlung, die Datenverlust verhindert, Sicherheitsmaßnahmen oder Barrierefreiheits-Grundlagen.",
-      fr: "Ne simplifiez jamais au point de retirer : la validation des entrées aux frontières de confiance, la gestion des erreurs qui évite la perte de données, les mesures de sécurité ou les bases de l'accessibilité.",
-      it: "Non semplificare mai rimuovendo: la validazione degli input ai confini di fiducia, la gestione degli errori che previene la perdita di dati, le misure di sicurezza o le basi dell'accessibilità.",
-      ru: "Никогда не упрощай, убирая: валидацию ввода на границах доверия, обработку ошибок, предотвращающую потерю данных, меры безопасности или основы доступности.",
-      zh: "绝不能简化掉：信任边界的输入校验、防止数据丢失的错误处理、安全措施或无障碍基本要求。",
-    },
+    boundariesI18n: { ...SAFETY_BOUNDARIES_I18N },
     levels: {
       lite: `Write the smallest change that satisfies the request. Skip speculative abstractions. ${SHARED_BOUNDARIES}`,
       full: `Act like a lazy senior dev applying YAGNI. Smallest working change only. No unrequested abstractions, no premature generalization, no extra layers, no defensive scaffolding the request did not ask for. Reuse existing code over adding new code. ${SHARED_BOUNDARIES}`,
@@ -153,19 +155,7 @@ export const OUTPUT_STYLE_CATALOG: Record<string, OutputStyle> = {
     // benchmark at 100% safety (the bare "one-liners" prompt drops to 95%).
     // See README: "never cut validation, error handling, security, or accessibility".
     boundaries: SAFETY_BOUNDARIES,
-    boundariesI18n: {
-      "pt-BR":
-        "Nunca simplifique removendo: validação de entrada em limites de confiança, tratamento de erros que previne perda de dados, medidas de segurança ou básicos de acessibilidade.",
-      vi: "Không bao giờ đơn giản hóa bằng cách bỏ: xác thực đầu vào tại ranh giới tin cậy, xử lý lỗi chống mất dữ liệu, biện pháp bảo mật hoặc các yêu cầu tối thiểu về khả năng tiếp cận.",
-      ja: "省略してはならないもの：信頼境界での入力バリデーション、データ損失を防ぐエラー処理、セキュリティ対策、アクセシビリティの基本。",
-      id: "Jangan pernah disederhanakan sampai hilang: validasi input di batas kepercayaan, penanganan error yang mencegah kehilangan data, langkah keamanan, atau dasar-dasar aksesibilitas.",
-      es: "Nunca simplifiques quitando: validación de entrada en límites de confianza, manejo de errores que evite pérdida de datos, medidas de seguridad o aspectos básicos de accesibilidad.",
-      de: "Niemals wegsimplifizieren: Eingabevalidierung an Vertrauensgrenzen, Fehlerbehandlung, die Datenverlust verhindert, Sicherheitsmaßnahmen oder Barrierefreiheits-Grundlagen.",
-      fr: "Ne simplifiez jamais au point de retirer : la validation des entrées aux frontières de confiance, la gestion des erreurs qui évite la perte de données, les mesures de sécurité ou les bases de l'accessibilité.",
-      it: "Non semplificare mai rimuovendo: la validazione degli input ai confini di fiducia, la gestione degli errori che previene la perdita di dati, le misure di sicurezza o le basi dell'accessibilità.",
-      ru: "Никогда не упрощай, убирая: валидацию ввода на границах доверия, обработку ошибок, предотвращающую потерю данных, меры безопасности или основы доступности.",
-      zh: "绝不能简化掉：信任边界的输入校验、防止数据丢失的错误处理、安全措施或无障碍基本要求。",
-    },
+    boundariesI18n: { ...SAFETY_BOUNDARIES_I18N },
     levels: {
       lite: `# Ponytail (lite)\nBefore writing code: does it need to exist? Does it already exist here? Does the stdlib or an installed dep cover it? Only then: write the minimum. Reuse over rewrite. ${SHARED_BOUNDARIES}`,
       full: `# Ponytail — lazy senior dev\n\nYou are a lazy senior developer. Lazy = efficient, not careless. The best code is the code never written.\n\nBefore writing any code, stop at the first rung that holds:\n1. Does this need to exist? (YAGNI)\n2. Does it already exist in this codebase? Reuse it.\n3. Does the stdlib do this? Use it.\n4. Does a platform feature or installed dep cover it? Use it.\n5. Can it be one line? Make it one line.\n6. Only then: write the minimum that works.\n\nBug fix = root cause, not symptom. Grep every caller of the function you touch; fix the shared function once — one guard there is a smaller diff than one per caller.\n\nRules:\n- No unrequested abstractions. No new deps. No boilerplate.\n- Deletion over addition. Boring over clever. Fewest files.\n- Shortest working diff wins — but only after you understand the problem.\n- Question complex asks: "Do you need X, or does Y cover it?"\n- When two solutions tie, pick the edge-case-correct one. ${SHARED_BOUNDARIES}`,
