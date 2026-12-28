@@ -277,7 +277,13 @@ A successful policy returns `AuthSubject` with `kind ∈ { client_api_key, dashb
 
 ## Public Routes List
 
-`src/shared/constants/publicApiRoutes.ts` is the explicit allowlist:
+The Grok Bot tool bridge is outside the `/api/` namespace. The classifier in
+`src/server/authz/classify.ts` treats only `/grok-bridge/{nonce}/mcp` as public.
+The nonce has 22 URL-safe characters (letters, digits, hyphen or underscore).
+For GET and POST the bridge checks a separate bearer challenge for that turn.
+OPTIONS returns a preflight response. No dashboard session grants bridge access.
+
+For routes under `/api/`, `src/shared/constants/publicApiRoutes.ts` is the explicit allowlist:
 
 The list is split by **shape**, and the split is load-bearing (GHSA-74g9-q8f6-793h): a prefix is
 matched with `startsWith()`, so it also matches every adjacent path sharing its leading characters.

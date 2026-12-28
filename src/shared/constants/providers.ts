@@ -388,6 +388,8 @@ const EXPLICIT_OPTIONAL_APIKEY_PROVIDER_IDS = new Set([
   "huggingchat",
   "gitlawb",
   "gitlawb-gmi",
+  // Grok Bot uses OAuth credentials rather than a generic API key.
+  "grok-bot",
   "vertex",
   "vertex-partner",
 ]);

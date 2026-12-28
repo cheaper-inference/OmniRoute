@@ -35,6 +35,7 @@ const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   github: () => import("./github.ts").then((m) => new m.GithubExecutor()),
   "ghe-copilot": () => import("./ghe-copilot.ts").then((m) => new m.GheCopilotExecutor()),
   qoder: () => import("./qoder.ts").then((m) => new m.QoderExecutor()),
+  "grok-bot": () => import("./grok-bot.ts").then((m) => new m.GrokBotExecutor()),
   qwenwork: () => import("./qwenwork.ts").then((m) => new m.QwenworkExecutor("qwenwork")),
   "qwenwork-enterprise": () =>
     import("./qwenwork.ts").then((m) => new m.QwenworkExecutor("qwenwork-enterprise")),

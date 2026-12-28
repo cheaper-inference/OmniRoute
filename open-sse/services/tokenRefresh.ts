@@ -68,6 +68,7 @@ import { persistDiscoveredAntigravityProjectId } from "./antigravityProjectPersi
 import { refreshCodexToken } from "./tokenRefresh/providers/codex.ts";
 import { refreshChatGptToken } from "./tokenRefresh/providers/chatgpt.ts";
 import { refreshCursorToken } from "./tokenRefresh/providers/cursor.ts";
+import { refreshGrokBotToken } from "./tokenRefresh/providers/grok-bot.ts";
 import { refreshOpenferenceToken } from "./tokenRefresh/providers/openference.ts";
 import { refreshRenderhourToken } from "./tokenRefresh/providers/renderhour.ts";
 import { refreshKiroToken } from "./tokenRefresh/providers/kiro.ts";
@@ -488,6 +489,14 @@ async function _getAccessTokenInternal(provider, credentials, log, proxyConfig: 
       }
       return await refreshCursorToken(credentials.refreshToken, log, proxyConfig);
 
+    case "grok-bot":
+      if (!credentials.refreshToken) {
+        return { error: "unrecoverable_refresh_error", code: "no_refresh_token" };
+      }
+      return await refreshGrokBotToken(credentials.refreshToken, log, proxyConfig, {
+        previousAccessToken: credentials.accessToken ?? null,
+      });
+
     case "openference":
       return await refreshOpenferenceToken(credentials.refreshToken, log, proxyConfig);
     case "renderhour":
@@ -592,6 +601,7 @@ export function supportsTokenRefresh(provider) {
     "codebuddy-intl",
     "workbuddy",
     "cursor",
+    "grok-bot",
     "inf-code",
   ]);
   if (explicitlySupported.has(provider)) return true;
@@ -1073,6 +1083,7 @@ export function formatProviderCredentials(provider, credentials, log) {
 
     case "antigravity":
     case "agy":
+    case "grok-bot":
       return {
         accessToken: credentials.accessToken,
         refreshToken: credentials.refreshToken,

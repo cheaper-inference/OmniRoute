@@ -33,6 +33,13 @@ function isMatchedByProxy(path: string): boolean {
   return compiledMatcherRegexes().some((re) => re.test(path));
 }
 
+test("the proxy covers the public Grok Bot bridge route", () => {
+  const path = `/grok-bridge/${"A".repeat(22)}/mcp`;
+  assert.equal(isMatchedByProxy(path), true);
+  assert.equal(classifyRoute(path, "POST").routeClass, "PUBLIC");
+  assert.equal(classifyRoute("/grok-bridge/other/mcp", "POST").routeClass, "MANAGEMENT");
+});
+
 test("proxy matcher still covers the canonical lowercase client aliases", () => {
   for (const p of [
     "/v1/chat/completions",

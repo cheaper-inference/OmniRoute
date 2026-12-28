@@ -2598,6 +2598,148 @@ paths:
         "200":
           description: Provider deleted
 
+  /grok-bridge/{nonce}/mcp:
+    description: >
+      The Grok Bot tool bridge uses a per-turn bearer challenge, not a dashboard session or inference key.
+      The registry selects the local target. The nonce alone does not authorize a request.
+    parameters:
+      - name: nonce
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: "^[A-Za-z0-9_-]{22}$"
+    get:
+      tags: [Mcp]
+      summary: Open a Grok Bot tool stream
+      security:
+        - GrokBridgeChallenge: []
+      responses:
+        "200":
+          description: Tool stream
+        "404":
+          description: Turn unavailable or challenge invalid
+        "410":
+          description: Turn closed, expired, or out of requests
+    post:
+      tags: [Mcp]
+      summary: Send a tool request for an active Grok Bot turn
+      security:
+        - GrokBridgeChallenge: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Tool response
+        "404":
+          description: Turn unavailable or challenge invalid
+        "410":
+          description: Turn closed, expired, or out of requests
+        "413":
+          description: Request exceeds the bridge limit
+    options:
+      tags: [Mcp]
+      summary: Check permitted bridge methods
+      security: []
+      responses:
+        "204":
+          description: Preflight response only
+  /api/providers/{id}/grok-bot-agent:
+    description: >
+      Agent management requires a management credential even when dashboard login is optional.
+      An exclusive lease prevents access to that connection.
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
+    get:
+      tags: [Providers]
+      summary: Read the Grok Bot agent binding and profile
+      x-always-protected: true
+      security:
+        - ManagementSessionAuth: []
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Current agent binding
+        "401":
+          description: Management authentication required
+        "403":
+          description: Insufficient management access
+        "409":
+          description: Connection leased or provider sign-in required
+    post:
+      tags: [Providers]
+      summary: Create or update a Grok Bot agent
+      x-always-protected: true
+      security:
+        - ManagementSessionAuth: []
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                action:
+                  type: string
+                  default: create
+                  enum:
+                    [
+                      create,
+                      recreate,
+                      put-memory,
+                      add-skill,
+                      update-skill,
+                      remove-skill,
+                      set-routine,
+                      remove-routine,
+                    ]
+                profile:
+                  oneOf:
+                    - type: string
+                    - type: object
+                skill:
+                  type: object
+                routine:
+                  type: object
+      responses:
+        "200":
+          description: Updated binding
+        "400":
+          description: Invalid request or unsuccessful provider operation
+        "401":
+          description: Management authentication required
+        "403":
+          description: Insufficient management access
+        "409":
+          description: Connection leased or provider sign-in required
+    delete:
+      tags: [Providers]
+      summary: Unbind the Grok Bot agent or delete it at the provider
+      x-always-protected: true
+      security:
+        - ManagementSessionAuth: []
+        - BearerAuth: []
+      parameters:
+        - name: mode
+          in: query
+          description: Only delete removes the remote agent. Omit the parameter to unbind locally.
+          schema:
+            type: string
+            enum: [unbind, delete]
+            default: unbind
+      responses:
+        "200":
+          description: Agent unbound or deleted
+        "401":
+          description: Management authentication required
+        "403":
+          description: Insufficient management access
+        "409":
+          description: Connection leased or provider sign-in required
   /api/providers/{id}/test:
     post:
       tags: [Providers]
@@ -19444,6 +19586,10 @@ paths:
 
 components:
   securitySchemes:
+    GrokBridgeChallenge:
+      type: http
+      scheme: bearer
+      description: A challenge for one Grok Bot turn, not a reusable management or inference key.
     BearerAuth:
       type: http
       scheme: bearer

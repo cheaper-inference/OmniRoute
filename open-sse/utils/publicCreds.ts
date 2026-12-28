@@ -164,6 +164,13 @@ const EMBEDDED_DEFAULTS = {
   ],
   // GitHub Copilot CLI — github oauth app id (public, device flow)
   github_copilot_id: [38, 27, 95, 71, 16, 90, 69, 67, 4, 29, 72, 22, 90, 91, 12, 0, 75, 19, 8, 87],
+  // Cursor desktop 3.27.22 — public OAuth client identity, not a user token.
+  // Verified in the official Linux package linked from https://cursor.com/download:
+  // resources/app/molten/dist/engine/engine.cjs, refreshCursorSession clientId.
+  cursor_id: [
+    36, 15, 52, 60, 32, 91, 68, 23, 60, 26, 39, 67, 24, 62, 58, 7, 93, 37, 100, 37, 90, 39, 94, 31,
+    35, 44, 54, 46, 98, 51, 24, 32,
+  ],
   // Radar star verification — public GitHub OAuth app id for device login.
   radar_star_github_id: [
     32, 27, 92, 90, 30, 6, 37, 38, 20, 64, 73, 5, 24, 29, 28, 33, 92, 30, 87, 1,

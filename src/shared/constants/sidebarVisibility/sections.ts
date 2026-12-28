@@ -253,6 +253,15 @@ const TOOLS_GROUP: SidebarItemGroup = {
       icon: "cloud",
     },
     {
+      id: "grok-bot",
+      href: "/dashboard/grok-bot",
+      i18nKey: "grokBot",
+      subtitleKey: "grokBotSubtitle",
+      icon: "forum",
+      labelFallback: "Grok Bot",
+      subtitleFallback: "Chat with signed-in bots and respond to permission requests",
+    },
+    {
       id: "conductor",
       href: "/dashboard/conductor",
       i18nKey: "conductor",

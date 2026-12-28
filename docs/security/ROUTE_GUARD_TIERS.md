@@ -240,6 +240,7 @@ server process.
 | `/api/cli-tools/backups`                  | Restores and deletes CLI config backups        |
 | `/api/log-export`                         | Ships call logs to a configured destination    |
 | `/api/restart`                            | Restarts the server process                    |
+| `/api/providers/{id}/grok-bot-agent`      | Reads, changes, or deletes a remote agent      |
 
 **Response on violation:** `401 Authentication required`
 

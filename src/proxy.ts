@@ -99,5 +99,6 @@ export const config = {
     // Quota-tracker embed (/embed/quota, #4888): framed by allowlisted origins, so it needs the
     // pipeline's session classification, Host/DNS-rebinding defense and local/remote stamp.
     "/embed/:path*",
+    "/grok-bridge/:nonce([A-Za-z0-9_-]{22})/mcp",
   ],
 };

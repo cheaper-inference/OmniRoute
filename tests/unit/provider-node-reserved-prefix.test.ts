@@ -184,6 +184,7 @@ test("shared set excludes manual aliases that never intercept nodes at runtime",
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("xiaomi"), false);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("llamacpp"), false);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("aq"), false);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("gb"), false);
 });
 
 test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen Web prefixes", () => {
@@ -309,7 +310,9 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // the REGISTRY walk (603 → 601) and join RUNTIME_RETIRED_PROVIDER_IDS as tombstones
   // (601 → 603), so the count stays and a stale pin still fails closed.
   // LunaRoute (#19800) reserves its ID and the distinct alias "lr" (603 → 605).
-  assert.equal(RESERVED_PREFIX_COUNT, 605);
+  // Only the registry id is reserved. The manual gb alias does not shadow custom nodes.
+  assert.equal(RESERVED_PREFIX_COUNT, 606);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("grok-bot"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tinycms-web"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tcw"), true);
   assert.equal(isReservedProviderPrefix(" TCW "), true);
@@ -529,7 +532,7 @@ test("createProviderNodeSchema accepts mixed-case 'TokenRouter' (no runtime coll
 });
 
 test("createProviderNodeSchema accepts non-reserved prefixes", () => {
-  for (const prefix of ["my-gateway", "llamacpp", "aq", "xiaomi"]) {
+  for (const prefix of ["my-gateway", "llamacpp", "aq", "xiaomi", "gb"]) {
     const result = createProviderNodeSchema.safeParse({
       name: "Free Prefix",
       prefix,
