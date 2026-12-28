@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 132,
-    "ciRuns": 135,
+    "batchSeq": 133,
+    "ciRuns": 136,
     "landedPrs": 470,
     "landedBatches": 110,
     "redBatches": 21,
@@ -108,16 +108,6 @@
     "culprits": 5
   },
   "history": [
-    {
-      "at": "2026-12-27T11:47:55.092Z",
-      "type": "landed",
-      "batchId": "b80",
-      "prs": [
-        24275
-      ],
-      "sha": "63b6a8df9f88e1d27e68428e1c02a6feb0755087",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52103777348"
-    },
     {
       "at": "2026-12-27T12:23:16.146Z",
       "type": "batch-started",
@@ -3844,9 +3834,55 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52299502903"
+    },
+    {
+      "at": "2026-12-28T13:22:52.992Z",
+      "type": "batch-started",
+      "batchId": "b133",
+      "prs": [
+        24356
+      ],
+      "sha": "45cc3b37c7471448155acb80e257bea2c8fdad94",
+      "detail": "1 PR(s) on 86b6fcbfffc3; window 9; stacked on b132, compared with e81643aab8ab",
+      "labeledAt": {
+        "24356": "2026-12-28T13:21:39Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52303791159"
     }
   ],
-  "updatedAt": "2026-12-28T13:14:22.908Z",
+  "updatedAt": "2026-12-28T13:22:54.623Z",
   "batchWindow": 9,
-  "lastFullReadAt": "2026-12-28T13:14:18.694Z"
+  "lastFullReadAt": "2026-12-28T13:22:20.978Z",
+  "stack": [
+    {
+      "batchId": "b133",
+      "candidateRef": "omni-queue/release-v3.8.57/b133-45cc3b37c747",
+      "candidateSha": "45cc3b37c7471448155acb80e257bea2c8fdad94",
+      "baseSha": "86b6fcbfffc3b8af708463e1db7bb08a87b7dc03",
+      "compareSha": "e81643aab8ab5b344d6bcaca18a9a1b4949dc711",
+      "treeSha": "c4316fcc7abdbff7a9727a11c4b6d3f8342d98db",
+      "prs": [
+        {
+          "n": 24356,
+          "head": "6c61f116c49d353a8da19075ef851a7cf746e8ee",
+          "title": "fix(guardrails): apply the account and cost settings of an auto route to its audio and video",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-28T13:21:39Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 24313,
+          "head": "7890bc8cdf2cbf4ab95bdec873d1fa5ca4223cb9",
+          "title": "feat(providers): remove the RenderHour provider at its operator's request",
+          "author": "sha367",
+          "labeledAt": "2026-12-28T12:56:06Z"
+        }
+      ],
+      "startedAt": "2026-12-28T13:22:49.141Z",
+      "status": "testing"
+    }
+  ]
 }
