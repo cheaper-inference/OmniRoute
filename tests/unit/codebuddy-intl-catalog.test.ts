@@ -148,3 +148,38 @@ test("merging with an empty gateway catalog preserves the curated list", () => {
   );
   assert.deepEqual(merged.added, []);
 });
+
+test("nested catalog envelopes skip malformed rows and respect an empty primary list", () => {
+  const rows = [null, [], "invalid", { model_id: " alpha " }];
+  const expected = [{ id: "alpha", name: "alpha" }];
+  assert.deepEqual(parseCodeBuddyConfig({ data: { items: rows } }), expected);
+  assert.deepEqual(parseCodeBuddyConfig({ data: {}, result: { models: rows } }), expected);
+  assert.deepEqual(parseCodeBuddyConfig({ models: [], result: { models: rows } }), []);
+});
+
+test("valid explicit capabilities win while malformed limits fall back to nested numbers", () => {
+  const entry = {
+    id: "beta",
+    reasoning: false,
+    vision: "false",
+    maxTokens: Infinity,
+    contextWindow: "8192",
+    features: {
+      reasoning: true,
+      image: true,
+      functionCall: false,
+      limits: { max_tokens: 512, context_window: 4096 },
+    },
+  };
+  assert.deepEqual(parseCodeBuddyConfig([entry]), [
+    {
+      id: "beta",
+      name: "beta",
+      reasoning: false,
+      vision: true,
+      toolCall: false,
+      maxTokens: 512,
+      contextWindow: 4096,
+    },
+  ]);
+});

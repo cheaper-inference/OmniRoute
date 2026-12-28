@@ -129,3 +129,36 @@ test("readHarnessMetadata tolerates missing and malformed values", () => {
   assert.equal(readHarnessMetadata({ extra_vars: { harnessMetadata: "{not json" } }), null);
   assert.equal(readHarnessMetadata({ extra_vars: { harnessMetadata: 42 } }), null);
 });
+
+test("CLI copies retain hidden translator properties without serializing them", () => {
+  const marker = Symbol("translator");
+  const source = { stream_options: Object.freeze({ include_usage: false, extra: true }) };
+  const names = new Map([["alias", "original"]]);
+  Object.defineProperty(source, "_toolNameMap", { value: names });
+  Object.defineProperty(source, marker, { get: () => names, configurable: true });
+
+  const copy = applyCliBody(source, { op: op() });
+  for (const key of ["_toolNameMap", marker]) {
+    assert.deepEqual(
+      Object.getOwnPropertyDescriptor(copy, key),
+      Object.getOwnPropertyDescriptor(source, key)
+    );
+    assert.equal(Reflect.get(copy, key), names);
+  }
+  assert.equal(Object.hasOwn(JSON.parse(JSON.stringify(copy)), "_toolNameMap"), false);
+  assert.deepEqual(copy.stream_options, { include_usage: true, extra: true });
+  assert.equal(source.stream_options.include_usage, false);
+});
+
+test("CLI metadata rejects valid JSON scalars and arrays while empty inputs receive defaults", () => {
+  for (const raw of ["null", "false", "[]", "42", ""]) {
+    assert.equal(readHarnessMetadata({ extra_vars: { [HARNESS_METADATA_KEY]: raw } }), null);
+  }
+  for (const input of [null, ["ignored"]]) {
+    assert.equal(readHarnessMetadata(input), null);
+    const copy = applyCliBody(input, { op: op() });
+    assert.equal(Object.hasOwn(copy, "0"), false);
+    assert.deepEqual(copy.stream_options, { include_usage: true });
+    assert.ok(readHarnessMetadata(copy));
+  }
+});
