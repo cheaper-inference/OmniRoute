@@ -28,7 +28,7 @@ export function usePoolUsage(poolId: string, pollIntervalMs = 15_000): UsePoolUs
       if (!mountedRef.current) return;
       setUsage(data?.usage ?? null);
       setError(null);
-    } catch (err) {
+    } catch (err: unknown) {
       if (!mountedRef.current) return;
       setError(err instanceof Error ? err.message : "Failed to load usage");
     } finally {
