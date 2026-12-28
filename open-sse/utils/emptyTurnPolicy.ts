@@ -31,6 +31,10 @@ type EmptyTurnExecution = {
 // Internal response identities only: no header can grant this policy. The
 // execution boundary establishes origin; native bytes establish termination.
 const executions = new WeakMap<Response, EmptyTurnExecution>();
+// Locally synthesized complete replies (CLI bypass) never passed through a provider
+// execution, but OmniRoute itself produced the whole turn. Keep their trust keyed by
+// response identity so wrappers can carry it the same way as execution records.
+const syntheticTurnTrust = new WeakSet<Response>();
 const MAX_FRAME_CHARS = 1_048_576;
 
 // Azure resource endpoints documented by the official Foundry API.
@@ -352,8 +356,15 @@ export function markEmptyTurnExecution(
   return observed;
 }
 
+/** Mark a locally synthesized, intentionally empty reply as a trusted turn. */
+export function markSyntheticEmptyTurnTrusted(response: Response): Response {
+  syntheticTurnTrust.add(response);
+  return response;
+}
+
 /** True only after an executed native protocol supplied its ordinary terminal. */
 export function hasTrustedEmptyTurn(response: Response): boolean {
+  if (syntheticTurnTrust.has(response)) return true;
   const state = executions.get(response);
   return (
     !!state &&
@@ -391,6 +402,7 @@ export function getEmptyTurnDiagnostics(response: Response) {
  * chat.ts wrapper already routes through here, so both travel the same path to the combo.
  */
 export function inheritEmptyTurnPolicy(source: Response, target: Response): Response {
+  if (syntheticTurnTrust.has(source)) syntheticTurnTrust.add(target);
   const execution = executions.get(source);
   if (execution) executions.set(target, execution);
   // The fields the executor dropped before a retry ride the same path to the response headers.
