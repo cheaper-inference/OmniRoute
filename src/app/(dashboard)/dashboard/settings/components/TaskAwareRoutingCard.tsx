@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Button, Card, ModelSelectField, NumberInput, Toggle } from "@/shared/components";
+import { Button, Card, ModelSelectField, Toggle } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
 import { isQuotaModelName } from "@/lib/quota/quotaModelNaming";
+import SavedNumberInput from "./SavedNumberInput";
 
 type TaskType =
   "coding" | "analysis" | "summarization" | "background" | "vision" | "creative" | "chat";
@@ -41,8 +42,22 @@ type TaskRoutingResponse = Partial<
 };
 
 type TaskRoutingUpdate = Partial<
-  Pick<TaskRoutingSettings, "enabled" | "detectionAnchor" | "taskModelMap" | "complexityRouting">
->;
+  Pick<TaskRoutingSettings, "enabled" | "detectionAnchor" | "taskModelMap">
+> & { complexityRouting?: Partial<ComplexityRouting> };
+
+type SaveUpdate = (update: TaskRoutingUpdate) => Promise<void>;
+
+/** PUT replaces both blocks as a whole, so a changed field goes out with the stored others. */
+function toRequestBody(update: TaskRoutingUpdate, stored: TaskRoutingSettings | null) {
+  const { taskModelMap, complexityRouting } = update;
+  return {
+    ...update,
+    ...(taskModelMap && { taskModelMap: { ...stored?.taskModelMap, ...taskModelMap } }),
+    ...(complexityRouting && {
+      complexityRouting: { ...stored?.complexityRouting, ...complexityRouting },
+    }),
+  };
+}
 
 // PUT responds without defaultTaskModelMap, so keep the one GET returned.
 function toSettings(
@@ -66,6 +81,15 @@ function useTaskRoutingSettings() {
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<"idle" | "saved" | "error">("idle");
   const extraTargets = useExtraTargets(settings);
+  // What the server last answered, and the save in progress. Saves run one at a time, each on
+  // top of the stored settings, so an edit made during a save does not undo it.
+  const stored = useRef<TaskRoutingSettings | null>(null);
+  const lastSave = useRef<Promise<void>>(Promise.resolve());
+
+  const accept = (data: TaskRoutingResponse) => {
+    stored.current = toSettings(data, stored.current);
+    setSettings(stored.current);
+  };
 
   useEffect(() => {
     let alive = true;
@@ -74,7 +98,7 @@ function useTaskRoutingSettings() {
         const res = await fetch("/api/settings/task-routing", { cache: "no-store" });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = (await res.json()) as TaskRoutingResponse;
-        if (alive) setSettings(toSettings(data, null));
+        if (alive) accept(data);
       } catch {
         if (alive) setLoadFailed(true);
       }
@@ -84,18 +108,17 @@ function useTaskRoutingSettings() {
     };
   }, []);
 
-  const save = async (update: TaskRoutingUpdate) => {
+  const send = async (update: TaskRoutingUpdate) => {
     setSaving(true);
     setStatus("idle");
     try {
       const res = await fetch("/api/settings/task-routing", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(update),
+        body: JSON.stringify(toRequestBody(update, stored.current)),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = (await res.json()) as TaskRoutingResponse;
-      setSettings((previous) => toSettings(data, previous));
+      accept((await res.json()) as TaskRoutingResponse);
       setStatus("saved");
     } catch {
       setStatus("error");
@@ -103,6 +126,10 @@ function useTaskRoutingSettings() {
       setSaving(false);
     }
   };
+
+  // `send` never rejects, so one failed save does not block the next.
+  const save: SaveUpdate = (update) =>
+    (lastSave.current = lastSave.current.then(() => send(update)));
 
   return { settings, extraTargets, loadFailed, saving, status, save };
 }
@@ -173,7 +200,7 @@ function TaskModelsSection({
   defaults: TaskModelMap;
   extraTargets: string[];
   saving: boolean;
-  save: (update: TaskRoutingUpdate) => void;
+  save: SaveUpdate;
 }) {
   const t = useTranslations("settings");
   return (
@@ -194,7 +221,7 @@ function TaskModelsSection({
             extraIds={extraTargets}
             disabled={saving}
             testId={`task-routing-model-${type}`}
-            onChange={(model) => save({ taskModelMap: { ...taskModelMap, [type]: model } })}
+            onChange={(model) => save({ taskModelMap: { [type]: model } })}
           />
         ))}
       </div>
@@ -212,7 +239,6 @@ function TaskModelsSection({
   );
 }
 
-// complexityRouting is replaced as a whole on update, so every save sends all three fields.
 function EscalationSection({
   complexity,
   extraTargets,
@@ -222,11 +248,10 @@ function EscalationSection({
   complexity: ComplexityRouting;
   extraTargets: string[];
   saving: boolean;
-  save: (update: TaskRoutingUpdate) => void;
+  save: SaveUpdate;
 }) {
   const t = useTranslations("settings");
-  const update = (patch: Partial<ComplexityRouting>) =>
-    save({ complexityRouting: { ...complexity, ...patch } });
+  const update = (complexityRouting: Partial<ComplexityRouting>) => save({ complexityRouting });
   return (
     <div className="pt-4 border-t border-border/50 flex flex-col gap-3">
       <SettingRow title={t("taskRoutingComplexityTitle")} hint={t("taskRoutingComplexityHint")}>
@@ -248,16 +273,14 @@ function EscalationSection({
           onChange={(model) => update({ model })}
         />
         {/* Saved on blur or Enter, never per keystroke: typing "12" must not save 1 first. */}
-        <NumberInput
-          key={complexity.minScore}
+        <SavedNumberInput
           className="w-32"
           label={t("taskRoutingComplexityThreshold")}
           min={0}
           max={100}
-          defaultValue={complexity.minScore}
-          onValueCommit={(minScore) => {
-            if (minScore !== null && minScore !== complexity.minScore) update({ minScore });
-          }}
+          value={complexity.minScore}
+          disabled={saving}
+          onSave={(minScore) => update({ minScore })}
         />
       </div>
       {!complexity.model && (
@@ -292,7 +315,7 @@ export default function TaskAwareRoutingCard() {
           <Icon name="alt_route" size={20} />
         </div>
         <div className="flex-1 min-w-0">
-          <h3 className="text-base sm:text-lg font-semibold">{t("taskRoutingTitle")}</h3>
+          <h3 className="text-base sm:text-lg">{t("taskRoutingTitle")}</h3>
           <p className="text-xs text-text-muted">{t("taskRoutingDesc")}</p>
         </div>
         {status === "saved" && (

@@ -19,7 +19,8 @@ export interface ApiModel {
 
 export interface ModelSelectFieldProps {
   value: string;
-  onChange: (value: string) => void;
+  /** With `commitOnBlur`, return the save's promise: the field shows `value` again once it settles. */
+  onChange: (value: string) => void | Promise<unknown>;
   disabled?: boolean;
   label?: React.ReactNode;
   placeholder?: string;
@@ -157,6 +158,8 @@ export default function ModelSelectField({
 }: ModelSelectFieldProps) {
   const t = useTranslations("common");
   const [state, setState] = useState<FetchState>({ status: "loading", options: [] });
+  // The unsaved text of the `commitOnBlur` fallback; `undefined` follows `value`.
+  const [draft, setDraft] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -185,18 +188,24 @@ export default function ModelSelectField({
     };
   }, [modelFilter, modelSource]);
 
+  const commitDraft = async () => {
+    const next = draft?.trim();
+    try {
+      if (next !== undefined && next !== value) await onChange(next);
+    } finally {
+      setDraft(undefined);
+    }
+  };
+
   if (state.status === "error" && allowCustom) {
     const inputProps = { label, placeholder, disabled, "aria-label": ariaLabel, className };
     if (commitOnBlur) {
       return (
         <Input
-          key={value}
           {...inputProps}
-          defaultValue={value}
-          onBlur={(e) => {
-            const next = e.target.value.trim();
-            if (next !== value) onChange(next);
-          }}
+          value={draft ?? value}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={() => void commitDraft()}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.nativeEvent.isComposing) e.currentTarget.blur();
           }}

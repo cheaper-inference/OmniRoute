@@ -220,6 +220,48 @@ test("first-user anchor only treats images in the anchor message as vision", () 
   assert.equal(detectTaskType(body), "vision");
 });
 
+test("first-user mode strips a harness block split across text parts", () => {
+  resetConfig();
+  setTaskRoutingConfig({ detectionAnchor: "first-user" });
+  const parts = [
+    "<system-reminder>implement features with tests",
+    "</system-reminder>summarize this article",
+  ];
+  const content = parts.map((text) => ({ type: "text", text }));
+  assert.equal(detectTaskType({ messages: [{ role: "user", content }] }), "summarization");
+});
+
+test("first-user anchor keeps an image-only first turn as the anchor", () => {
+  resetConfig();
+  setTaskRoutingConfig({ detectionAnchor: "first-user" });
+  const url = "data:image/png;base64,eA==";
+  const images = [
+    { type: "image_url", image_url: { url } },
+    { type: "image", source: { type: "base64", media_type: "image/png", data: "eA==" } },
+    { type: "input_image", image_url: url },
+  ];
+  for (const image of images) {
+    const first = { role: "user", content: [image] };
+    const later = { role: "user", content: "write a function" };
+    assert.equal(detectTaskType({ messages: [first] }), "vision", image.type);
+    assert.equal(detectTaskType({ messages: [first, later] }), "vision", image.type);
+  }
+});
+
+test("first-user anchor still skips a tool result that carries a screenshot", () => {
+  resetConfig();
+  setTaskRoutingConfig({ detectionAnchor: "first-user" });
+  const image = {
+    type: "image",
+    source: { type: "base64", media_type: "image/png", data: "eA==" },
+  };
+  const messages = [
+    { role: "user", content: [{ type: "tool_result", tool_use_id: "t0", content: [image] }] },
+    { role: "user", content: "summarize this article" },
+  ];
+  assert.equal(detectTaskType({ messages }), "summarization");
+});
+
 const NAME_THIS = "Name this function better and refactor src/auth.ts to use async/await";
 
 test("first-user anchor never pins an agent session to the background model", () => {

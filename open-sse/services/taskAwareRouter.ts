@@ -24,6 +24,8 @@
 
 import { analyzeSpecificity } from "./specificityDetector";
 import { stripHarnessWrappers } from "./specificityRules";
+import { getResolvedModelCapabilities } from "./modelCapabilities.ts";
+import { containsMediaKind } from "../utils/mediaParts.ts";
 
 // ── Types ───────────────────────────────────────────────────────────────────
 
@@ -370,16 +372,17 @@ interface RequestMessage {
  * boilerplate ("implement", code fences, …) would otherwise drive detection.
  */
 function extractRawText(content: unknown, stripHarness: boolean): string {
-  const clean = (text: string) => (stripHarness ? stripHarnessWrappers(text) : text);
-  if (typeof content === "string") return clean(content);
-  if (Array.isArray(content)) {
-    return content
+  let text = "";
+  if (typeof content === "string") text = content;
+  else if (Array.isArray(content)) {
+    text = content
       .map((part: any) =>
-        clean(typeof part === "string" ? part : typeof part?.text === "string" ? part.text : "")
+        typeof part === "string" ? part : typeof part?.text === "string" ? part.text : ""
       )
       .join(" ");
   }
-  return "";
+  // Strip after joining: a block may open in one part and close in another.
+  return stripHarness ? stripHarnessWrappers(text) : text;
 }
 
 function extractText(content: unknown, stripHarness: boolean): string {
@@ -399,9 +402,9 @@ function getDetectionAnchor(): DetectionAnchor {
 }
 
 /**
- * The user message detection reads. "first-user" skips leading user turns that carry no
- * human-written text (only injected blocks or tool results), falling back to the first
- * user message when none has any.
+ * The user message detection reads. "first-user" skips leading user turns with neither
+ * human-written text nor an image (only injected blocks or tool results), falling back to the
+ * first user message when there is no other.
  */
 function selectAnchorMessage(
   messages: RequestMessage[],
@@ -409,17 +412,20 @@ function selectAnchorMessage(
 ): RequestMessage | undefined {
   const userMessages = messages.filter((m) => m.role === "user");
   if (anchor === "first-user") {
-    const typedByUser = (m: RequestMessage) => extractRawText(m.content, true).trim().length > 0;
-    return userMessages.find(typedByUser) ?? userMessages[0];
+    const sentByUser = (m: RequestMessage) =>
+      hasImages([m], anchor) || extractRawText(m.content, true).trim().length > 0;
+    return userMessages.find(sentByUser) ?? userMessages[0];
   }
   return userMessages[userMessages.length - 1];
 }
 
-function hasImages(messages: RequestMessage[]): boolean {
+/** The default mode does not know the Responses API's `input_image`, and must detect as before. */
+function hasImages(messages: RequestMessage[], anchor: DetectionAnchor): boolean {
   for (const msg of messages) {
     if (Array.isArray(msg.content)) {
       for (const part of msg.content as any[]) {
         if (part?.type === "image_url" || part?.type === "image") return true;
+        if (part?.type === "input_image" && anchor === "first-user") return true;
       }
     }
   }
@@ -466,7 +472,7 @@ export function detectTaskType(body: any): TaskType {
   // 1. Vision — check for image_url in any message ("first-user": only in the anchor
   // message, so a screenshot pasted mid-conversation does not flip the decision)
   const imageScope = anchor === "first-user" ? (anchorMsg ? [anchorMsg] : []) : messages;
-  if (hasImages(imageScope)) return "vision";
+  if (hasImages(imageScope, anchor)) return "vision";
 
   // 2. System prompt patterns (background first — most specific). Harness blocks are
   // ignored only in "first-user" mode, so the default mode detects exactly as before.
@@ -532,7 +538,7 @@ function isModelInScope(
 
 // ── Complexity escalation ────────────────────────────────────────────────────
 
-/** Utility traffic stays cheap, and the escalation model may not accept images. */
+/** Utility traffic stays cheap, and image requests keep the vision model. */
 const NEVER_ESCALATE: ReadonlySet<TaskType> = new Set<TaskType>(["background", "vision"]);
 
 /**
@@ -554,8 +560,28 @@ function getActiveComplexityRouting(): ComplexityRoutingConfig | null {
   if (!routing || routing.enabled !== true) return null;
   const model = typeof routing.model === "string" ? routing.model.trim() : "";
   const { minScore } = routing;
-  if (!model || typeof minScore !== "number" || !Number.isFinite(minScore)) return null;
+  // The settings API's own bounds: a hand-edited row reaches this without passing its schema.
+  if (!model || !Number.isInteger(minScore) || minScore < 0 || minScore > 100) return null;
   return { enabled: true, minScore, model };
+}
+
+/** Images anywhere in the request, tool results included. */
+function requestCarriesImages(body: unknown): boolean {
+  const items = getRequestMessages(body) as Array<RequestMessage & { output?: unknown }>;
+  return containsMediaKind(
+    items.map(({ content, output }) => ({ content: content ?? output })),
+    "image"
+  );
+}
+
+/**
+ * Whether the escalation model can take this request's images. The vision bridge ran before
+ * routing, for the model the client asked for, so it does not cover this one. A model not known
+ * to take images counts as text-only; an `auto/*` route picks a target that takes them.
+ */
+function acceptsRequestImages(model: string, body: unknown): boolean {
+  if (model.startsWith("auto/") || !requestCarriesImages(body)) return true;
+  return getResolvedModelCapabilities(model).supportsVision === true;
 }
 
 /**
@@ -564,8 +590,8 @@ function getActiveComplexityRouting(): ComplexityRoutingConfig | null {
  * history — so an agent request carrying dozens of tools and a long transcript is judged by
  * what was asked. Only agent turns escalate: Claude Code's WebFetch summarizer and
  * session-title requests carry no tools and put a fetched page or a transcript in the user
- * turn, which scores as complex without being a hard task. Returns null when
- * complexityRouting is off.
+ * turn, which scores as complex without being a hard task. A request with images escalates
+ * only to a model that takes them. Returns null when complexityRouting is off.
  */
 export function resolveComplexityEscalation(
   taskType: TaskType,
@@ -578,7 +604,10 @@ export function resolveComplexityEscalation(
   const text = anchorMsg ? extractRawText(anchorMsg.content, true).slice(0, MAX_SCORED_CHARS) : "";
   const { score } = analyzeSpecificity({ messages: [{ role: "user", content: text }] });
   const escalates =
-    carriesTools(body) && !NEVER_ESCALATE.has(taskType) && score >= routing.minScore;
+    carriesTools(body) &&
+    !NEVER_ESCALATE.has(taskType) &&
+    score >= routing.minScore &&
+    acceptsRequestImages(routing.model, body);
   return { score, model: escalates ? routing.model : null };
 }
 

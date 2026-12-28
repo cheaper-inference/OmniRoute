@@ -32,6 +32,8 @@ let server: Config;
 let puts: Config[];
 let failPuts: boolean;
 let combos: Config[];
+/** While set, a PUT waits for it before it answers. */
+let putGate: Promise<void> | null;
 
 function stubFetch({
   getStatus = 200,
@@ -50,6 +52,7 @@ function stubFetch({
       if (init.method === "PUT") {
         const update = JSON.parse(String(init.body)) as Config;
         puts.push(update);
+        if (putGate) await putGate;
         if (failPuts) return new Response(JSON.stringify({ error: "invalid" }), { status: 400 });
         server = { ...server, ...update };
         return new Response(JSON.stringify({ success: true, ...server }), { status: 200 });
@@ -89,6 +92,7 @@ describe("TaskAwareRoutingCard", () => {
     };
     puts = [];
     failPuts = false;
+    putGate = null;
     combos = [];
   });
 
@@ -166,6 +170,81 @@ describe("TaskAwareRoutingCard", () => {
     expect(
       (screen.getByLabelText("taskRoutingComplexityThreshold") as HTMLInputElement).value
     ).toBe("12");
+  });
+
+  it("locks the threshold while another save is pending", async () => {
+    const escalation = { enabled: true, minScore: 6, model: OPUS };
+    server = { ...server, enabled: true, complexityRouting: escalation };
+    let release = () => {};
+    putGate = new Promise((resolve) => (release = resolve));
+    stubFetch();
+    render(<TaskAwareRoutingCard />);
+    const threshold = () =>
+      screen.getByLabelText<HTMLInputElement>("taskRoutingComplexityThreshold").disabled;
+
+    await pick("taskRoutingComplexityModel", SONNET);
+    await waitFor(() => expect(puts).toHaveLength(1));
+    expect(threshold()).toBe(true);
+    release();
+    await waitFor(() => expect(threshold()).toBe(false));
+  });
+
+  it("keeps both edits when a model is picked while the threshold is still saving", async () => {
+    const escalation = { enabled: true, minScore: 6, model: OPUS };
+    server = { ...server, enabled: true, complexityRouting: escalation };
+    let release = () => {};
+    putGate = new Promise((resolve) => (release = resolve));
+    stubFetch();
+    render(<TaskAwareRoutingCard />);
+
+    const threshold = await screen.findByLabelText("taskRoutingComplexityThreshold");
+    const picker = await screen.findByRole("combobox", { name: "taskRoutingComplexityModel" });
+    await waitFor(() => expect(picker.hasAttribute("disabled")).toBe(false));
+    fireEvent.change(threshold, { target: { value: "12" } });
+    // The list is already open when the threshold loses focus and starts saving.
+    fireEvent.keyDown(picker, { key: "Enter" });
+    const option = await screen.findByRole("option", { name: SONNET });
+    fireEvent.blur(threshold);
+    await waitFor(() => expect(puts).toHaveLength(1));
+    fireEvent.click(option);
+    release();
+
+    await waitFor(() =>
+      expect(puts).toEqual([
+        { complexityRouting: { ...escalation, minScore: 12 } },
+        { complexityRouting: { ...escalation, minScore: 12, model: SONNET } },
+      ])
+    );
+  });
+
+  it("shows the stored values again after the server rejects them", async () => {
+    server = {
+      ...server,
+      enabled: true,
+      complexityRouting: { enabled: true, minScore: 6, model: OPUS },
+    };
+    failPuts = true;
+    stubFetch({ modelsStatus: 500 });
+    const user = userEvent.setup();
+    render(<TaskAwareRoutingCard />);
+    const coding = await screen.findByRole<HTMLInputElement>("textbox", {
+      name: "taskRoutingTaskCoding",
+    });
+    const threshold = screen.getByLabelText<HTMLInputElement>("taskRoutingComplexityThreshold");
+
+    for (const [field, typed, stored] of [
+      [threshold, "12", "6"],
+      [coding, SONNET, "auto/coding"],
+    ] as const) {
+      const before = puts.length;
+      await user.clear(field);
+      await user.type(field, typed);
+      await user.tab();
+      await waitFor(() => expect(puts).toHaveLength(before + 1));
+      await waitFor(() => expect(field.value).toBe(stored));
+      expect(screen.getByRole("alert").textContent).toBe("taskRoutingSaveFailed");
+      await waitFor(() => expect(coding.disabled).toBe(false));
+    }
   });
 
   it("with the model list down, saves a typed model once, when the edit ends", async () => {

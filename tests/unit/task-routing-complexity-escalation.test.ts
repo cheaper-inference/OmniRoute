@@ -5,8 +5,9 @@
  *
  * Off by default; with routing off, or escalation off, results must be exactly as before.
  */
-import { test } from "node:test";
+import { after, test } from "node:test";
 import assert from "node:assert/strict";
+import { resetDbInstance } from "../../src/lib/db/core.ts";
 import {
   applyTaskAwareRouting,
   getDefaultTaskModelMap,
@@ -29,6 +30,9 @@ const HARD_PROMPT =
 const EASY_PROMPT = "rename getUser to fetchUser in src/api.ts";
 
 const ESCALATE_TO_OPUS = { enabled: true, minScore: DEFAULT_COMPLEXITY_MIN_SCORE, model: OPUS };
+
+// Looking up whether a model takes images opens the database.
+after(() => resetDbInstance());
 
 function resetConfig(): void {
   setTaskRoutingConfig({
@@ -164,6 +168,50 @@ test("background and vision requests never escalate", () => {
   assert.equal(resolveComplexityEscalation("coding", body)?.model, OPUS);
 });
 
+test("with an image anywhere in the request, only a model that takes images is escalated to", () => {
+  const image = {
+    type: "image",
+    source: { type: "base64", media_type: "image/png", data: "eA==" },
+  };
+  const dataUrl = "data:image/png;base64,eA==";
+  const chat = agentConversation(HARD_PROMPT, 1);
+  const input = [{ type: "message", role: "user", content: HARD_PROMPT }];
+  const output = [{ type: "input_image", image_url: dataUrl }];
+  const withImage = {
+    "a later message": {
+      ...chat,
+      messages: [...chat.messages, { role: "user", content: [image] }],
+    },
+    "a tool result": {
+      ...chat,
+      messages: [
+        ...chat.messages,
+        { role: "user", content: [{ type: "tool_result", tool_use_id: "t9", content: [image] }] },
+      ],
+    },
+    "a Responses tool output": {
+      tools: chat.tools,
+      input: [...input, { type: "function_call_output", call_id: "c1", output }],
+    },
+  };
+  const escalatedTo = (model: string, body: unknown) => {
+    resetConfig();
+    setTaskRoutingConfig({
+      detectionAnchor: "first-user",
+      complexityRouting: { ...ESCALATE_TO_OPUS, model },
+    });
+    return resolveComplexityEscalation("coding", body)?.model;
+  };
+  const TEXT_ONLY = "deepseek/deepseek-chat";
+  assert.equal(escalatedTo(TEXT_ONLY, chat), TEXT_ONLY);
+  for (const [where, body] of Object.entries(withImage)) {
+    assert.equal(escalatedTo(TEXT_ONLY, body), null, where);
+    // A model that takes images keeps the conversation: a screenshot must not switch it.
+    assert.equal(escalatedTo(OPUS, body), OPUS, where);
+    assert.equal(escalatedTo("auto/reasoning", body), "auto/reasoning", where);
+  }
+});
+
 test("requests without tools never escalate, however complex their prompt", () => {
   resetConfig();
   setTaskRoutingConfig({ detectionAnchor: "first-user", complexityRouting: ESCALATE_TO_OPUS });
@@ -192,7 +240,7 @@ test("a long first prompt is scored on its first 20,000 characters only", () => 
 
 test("a malformed persisted complexityRouting block is ignored, not thrown on", () => {
   // null / "" / false must not coerce to a threshold of 0 and escalate every agent turn.
-  for (const minScore of ["lots", null, "", false]) {
+  for (const minScore of ["lots", null, "", false, -1, 2.5, 101]) {
     resetConfig();
     assert.equal(
       hydrateTaskRoutingConfig({
