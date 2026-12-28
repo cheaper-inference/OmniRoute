@@ -57,10 +57,12 @@ test("prefixed Cheaper Inference ids resolve to it while bare shared ids keep ex
     model: "seedance-2.5",
   });
   // Registered last in VIDEO_PROVIDERS so existing bare-id owners do not move.
-  assert.equal(parseVideoModel("seedance-2.5").provider, "renderhour");
+  assert.equal(parseVideoModel("seedance-2.0").provider, "uc");
   assert.equal(parseVideoModel("grok-imagine-video").provider, "xai");
   assert.equal(parseVideoModel("veo-3.1-generate-001").provider, "vertex");
   assert.equal(parseVideoModel("cosmos-predict").provider, "uc");
+  // No other provider lists this id, so its bare name reaches Cheaper Inference.
+  assert.equal(parseVideoModel("seedance-2.5").provider, "cheaperinference");
 });
 
 test("every Cheaper Inference video model is advertised under both provider and alias prefixes", () => {

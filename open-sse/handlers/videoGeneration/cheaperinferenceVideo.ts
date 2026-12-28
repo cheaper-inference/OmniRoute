@@ -49,7 +49,11 @@ interface CredentialsLike {
   accessToken?: unknown;
 }
 
-type VideoUsageRecorderFn = (entry: Record<string, unknown>) => Promise<unknown> | unknown;
+type VideoCallRecorderFn = (entry: Record<string, unknown>) => Promise<unknown> | unknown;
+type VideoUsageRecorderFn = (
+  entry: Record<string, unknown>,
+  options?: { deduplicate?: boolean }
+) => Promise<unknown> | unknown;
 
 interface CheaperInferenceVideoArgs {
   model: string;
@@ -60,7 +64,7 @@ interface CheaperInferenceVideoArgs {
   log?: LogLike | null;
   signal?: AbortSignal | null;
   /** Injected by the parent handler to keep open-sse free of new src/ usage imports. */
-  saveCallLog?: VideoUsageRecorderFn;
+  saveCallLog?: VideoCallRecorderFn;
   saveRequestUsage?: VideoUsageRecorderFn;
 }
 
@@ -391,7 +395,7 @@ function prepareCheaperInferenceRequest({
 }
 
 async function recordCheaperInferenceOutcome(
-  record: { saveCallLog?: VideoUsageRecorderFn; saveRequestUsage?: VideoUsageRecorderFn },
+  record: { saveCallLog?: VideoCallRecorderFn; saveRequestUsage?: VideoUsageRecorderFn },
   provider: string,
   model: string,
   startTime: number,
@@ -419,7 +423,7 @@ async function recordCheaperInferenceOutcome(
   };
   await Promise.allSettled([
     record.saveCallLog?.(callLogEntry),
-    record.saveRequestUsage?.(usageEntry),
+    record.saveRequestUsage?.(usageEntry, { deduplicate: false }),
   ]);
   return result;
 }

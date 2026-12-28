@@ -9,7 +9,7 @@
  *
  * Extracted into its own module (same pattern as imageModels.ts) to keep
  * videoRegistry.ts under the file-size cap. Registered LAST in VIDEO_PROVIDERS:
- * shared ids (grok-imagine-video, seedance-2.0, seedance-2.5, cosmos-predict,
+ * shared ids (grok-imagine-video, seedance-2.0, cosmos-predict,
  * veo-3.1-*-generate-001) keep resolving bare to their existing provider; address
  * these models as `cheaperinference/<id>` or `cinf/<id>`.
  */

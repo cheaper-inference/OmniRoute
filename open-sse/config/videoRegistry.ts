@@ -597,7 +597,7 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
     ],
   },
   // Registered LAST so shared bare ids (grok-imagine-video, seedance-2.0,
-  // seedance-2.5, cosmos-predict, veo-3.1-*-generate-001) keep resolving to
+  // cosmos-predict, veo-3.1-*-generate-001) keep resolving to
   // the providers above; `cheaperinference/<id>` and `cinf/<id>` reach these.
   cheaperinference: CHEAPERINFERENCE_VIDEO_PROVIDER,
 };

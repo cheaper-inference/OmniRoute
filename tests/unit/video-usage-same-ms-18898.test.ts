@@ -23,6 +23,7 @@ const { POST } = await import("../../src/app/api/v1/videos/generations/route.ts"
 const NOW = Date.UTC(2026, 5, 15, 12, 0, 0);
 const JOB_MODEL = "wavespeed/alibaba/wan-3.0/text-to-video";
 const COMPATIBLE_MODEL = "custom-video/clip-1";
+const GATEWAY_MODEL = "cheaperinference/seedance-2.5";
 const CLIP = "https://cdn.example.com/clip.mp4";
 
 const originalFetch = globalThis.fetch;
@@ -38,6 +39,7 @@ function jobReady(_input: unknown, init?: RequestInit): Response {
 }
 
 const clipReady = () => Response.json({ data: [{ url: CLIP }] });
+const gatewayClipReady = () => Response.json({ videos: [{ url: CLIP }] });
 
 type UsageRow = { provider: string; status: string; timestamp: string; api_key_id: string | null };
 
@@ -65,6 +67,13 @@ test.before(async () => {
     apiKey: "provider-test-key",
     testStatus: "active",
     providerSpecificData: { baseUrl: "https://video.example.com/v1/videos/generations" },
+  });
+  await createProviderConnection({
+    provider: "cheaperinference",
+    authType: "apikey",
+    name: "cheaperinference",
+    apiKey: "provider-test-key",
+    testStatus: "active",
   });
   await createCombo({
     name: "video-pair",
@@ -124,6 +133,20 @@ const CASES: Array<{
     model: COMPATIBLE_MODEL,
     upstream: refusal,
     attempts: [["custom-video", "400"]],
+    answer: 400,
+  },
+  {
+    name: "a clip from Cheaper Inference",
+    model: GATEWAY_MODEL,
+    upstream: gatewayClipReady,
+    attempts: [["cheaperinference", "200"]],
+    answer: 200,
+  },
+  {
+    name: "a refusal from Cheaper Inference",
+    model: GATEWAY_MODEL,
+    upstream: refusal,
+    attempts: [["cheaperinference", "400"]],
     answer: 400,
   },
   {
