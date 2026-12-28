@@ -22,8 +22,13 @@ export interface AudioPart {
   format?: string;
 }
 
-export interface AudioTranscriptionConfig {
+/** A transcription model, and the account that must serve it. */
+export interface AudioTranscriber {
   model: string;
+  connectionId?: string;
+}
+
+export interface AudioTranscriptionConfig extends AudioTranscriber {
   signal?: AbortSignal;
   timeoutMs: number;
   /**
@@ -31,6 +36,10 @@ export interface AudioTranscriptionConfig {
    * receiving route applies that key's connection/model policy (GHSA-3w2r).
    */
   keyScope?: Pick<VisionBridgeKeyScope, "apiKeyId">;
+  /** The only models and accounts to try, in order, in place of `model`. */
+  transcribers?: AudioTranscriber[];
+  /** Receives the model that answered. */
+  onModelUsed?: (model: string) => void;
 }
 
 export interface AudioTranscriptionSegment {
@@ -159,7 +168,8 @@ export function replaceAudioParts<TBody extends { messages?: AudioMessage[] }>(
   return result;
 }
 
-function listTranscriptionModels(): string[] {
+/** The transcription models a bridge may choose by itself, in the order of the catalog. */
+export function listTranscriptionModels(): string[] {
   const models: string[] = [];
   for (const [providerId, provider] of Object.entries(AUDIO_TRANSCRIPTION_PROVIDERS)) {
     if (provider.autoSelect === false) continue;
@@ -186,11 +196,59 @@ export async function selectAudioBridgeModel(
   return null;
 }
 
+/** Where a bridge finds who transcribes. */
+export interface TranscriberSource {
+  hasUsableCredentials?: AudioCredentialCheck;
+  /** The model in the settings: `"auto"` or a fixed `provider/model`. */
+  model: string;
+  selectModel?: typeof selectAudioBridgeModel;
+  /** Who may transcribe for an `auto` route, in place of `selectModel`. */
+  findTranscribers?: (model: string) => Promise<AudioTranscriber[]>;
+}
+
+export interface ChosenTranscribers {
+  /** The first model to try. Null when nobody may transcribe. */
+  sttModel: string | null;
+  transcribers?: AudioTranscriber[];
+}
+
+export async function chooseTranscribers({
+  findTranscribers,
+  hasUsableCredentials,
+  model,
+  selectModel = selectAudioBridgeModel,
+}: TranscriberSource): Promise<ChosenTranscribers> {
+  const transcribers = await findTranscribers?.(model);
+  if (transcribers) return { sttModel: transcribers[0]?.model ?? null, transcribers };
+  return { sttModel: await selectModel(model, hasUsableCredentials) };
+}
+
+type AttemptDependencies = AudioTranscriptionDependencies &
+  Required<Pick<AudioTranscriptionDependencies, "fetchRemote">>;
+
+/** Downloads a remote audio once, for every attempt to transcribe it. */
+function fetchRemoteOnce(
+  { timeoutMs }: AudioTranscriptionConfig,
+  deps: AudioTranscriptionDependencies
+) {
+  const fetchRemote: AttemptDependencies["fetchRemote"] =
+    deps.fetchRemote ??
+    ((url, { signal }) =>
+      fetchRemoteImage(url, {
+        guard: "public-only",
+        maxBytes: 25 * 1024 * 1024,
+        pinDns: true,
+        signal,
+        timeoutMs,
+      }));
+  let download: ReturnType<typeof fetchRemote> | undefined;
+  return (...request: Parameters<typeof fetchRemote>) => (download ??= fetchRemote(...request));
+}
+
 /** Resolve one audio part's raw bytes + best-guess MIME, decoding/fetching its `ref`. */
 async function resolveAudioBytes(
   part: AudioPart,
-  config: AudioTranscriptionConfig,
-  deps: AudioTranscriptionDependencies,
+  deps: AttemptDependencies,
   signal: AbortSignal
 ): Promise<{ bytes: Buffer; mime?: string }> {
   const dataUri = parseBase64DataUrl(part.ref, { caseInsensitive: true });
@@ -198,17 +256,7 @@ async function resolveAudioBytes(
     return { bytes: Buffer.from(dataUri.data, "base64"), mime: dataUri.mediaType.toLowerCase() };
   }
   if (/^https?:\/\//i.test(part.ref)) {
-    const fetchRemote =
-      deps.fetchRemote ??
-      ((url: string, options: { signal: AbortSignal }) =>
-        fetchRemoteImage(url, {
-          guard: "public-only",
-          maxBytes: 25 * 1024 * 1024,
-          pinDns: true,
-          signal: options.signal,
-          timeoutMs: config.timeoutMs,
-        }));
-    const remote = await fetchRemote(part.ref, { signal });
+    const remote = await deps.fetchRemote(part.ref, { signal });
     return {
       bytes: remote.buffer,
       mime: remote.contentType.split(";", 1)[0]?.trim().toLowerCase(),
@@ -265,7 +313,7 @@ function buildTranscriptionMultipartBody(
 async function sendAudioTranscriptionRequest(
   part: AudioPart,
   config: AudioTranscriptionConfig,
-  deps: AudioTranscriptionDependencies,
+  deps: AttemptDependencies,
   extraFields: Readonly<Record<string, string>>
 ): Promise<Record<string, unknown>> {
   const controller = new AbortController();
@@ -275,7 +323,7 @@ async function sendAudioTranscriptionRequest(
     : controller.signal;
   try {
     signal.throwIfAborted();
-    const { bytes, mime: detectedMime } = await resolveAudioBytes(part, config, deps, signal);
+    const { bytes, mime: detectedMime } = await resolveAudioBytes(part, deps, signal);
     const configuredFormat = part.format?.trim().toLowerCase();
     const format =
       configuredFormat || (detectedMime ? AUDIO_MIME_FORMAT[detectedMime] : undefined) || "wav";
@@ -304,6 +352,7 @@ async function sendAudioTranscriptionRequest(
     // Scope the sub-request to the caller's key: honored only alongside the
     // self-loop bearer, so it can only narrow access (see enforceApiKeyPolicy).
     if (config.keyScope) headers[SELF_LOOP_KEY_ID_HEADER] = config.keyScope.apiKeyId;
+    if (config.connectionId) headers["x-omniroute-connection"] = config.connectionId;
     const response = await (deps.fetchImpl ?? fetch)(
       `http://localhost:${port}/v1/audio/transcriptions`,
       { method: "POST", signal, headers, body: multipartBody }
@@ -326,13 +375,39 @@ async function sendAudioTranscriptionRequest(
   }
 }
 
+/** Tries each transcriber within the time of one call, until one of them answers. */
+async function transcribeInOrder(
+  part: AudioPart,
+  config: AudioTranscriptionConfig,
+  deps: AudioTranscriptionDependencies,
+  extraFields: Readonly<Record<string, string>>
+): Promise<Record<string, unknown>> {
+  const { transcribers = [{ model: config.model }] } = config;
+  const deadline = Date.now() + config.timeoutMs;
+  const attemptDeps = { ...deps, fetchRemote: fetchRemoteOnce(config, deps) };
+  let lastError: unknown = new Error("No transcription model is available");
+  for (const transcriber of transcribers) {
+    const timeoutMs = Math.max(0, deadline - Date.now());
+    try {
+      const attempt = { ...config, ...transcriber, timeoutMs };
+      const data = await sendAudioTranscriptionRequest(part, attempt, attemptDeps, extraFields);
+      config.onModelUsed?.(transcriber.model);
+      return data;
+    } catch (error) {
+      lastError = error;
+      if (config.signal?.aborted || Date.now() >= deadline) break;
+    }
+  }
+  throw lastError;
+}
+
 /** Send one audio part through OmniRoute's existing multipart transcription route. */
 export async function callAudioTranscription(
   part: AudioPart,
   config: AudioTranscriptionConfig,
   deps: AudioTranscriptionDependencies = {}
 ): Promise<string> {
-  const data = await sendAudioTranscriptionRequest(part, config, deps, {});
+  const data = await transcribeInOrder(part, config, deps, {});
   return (data.text as string).trim();
 }
 
@@ -384,7 +459,7 @@ export async function callAudioTranscriptionTimed(
   config: AudioTranscriptionConfig,
   deps: AudioTranscriptionDependencies = {}
 ): Promise<AudioTranscriptionTimedResult> {
-  const data = await sendAudioTranscriptionRequest(part, config, deps, {
+  const data = await transcribeInOrder(part, config, deps, {
     response_format: "verbose_json",
   });
   const text = (data.text as string).trim();

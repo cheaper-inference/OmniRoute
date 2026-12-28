@@ -345,9 +345,11 @@ Flow:
    `source.media_type: "audio/*"`. Nested audio is detected for routing but not
    removed by the splice path. Work is capped by `modalityBridgeAudioMaxClips`;
    later parts stay untouched.
-3. Honor a configured `provider/model`, or let `selectAudioBridgeModel()` walk
-   `AUDIO_TRANSCRIPTION_PROVIDERS` in stable catalog order and select the first
-   model with a usable active provider credential.
+3. For a built-in `auto` route, or an alias of one, the rules of the route decide who
+   transcribes: see [Audio and video on an `auto` route](#audio-and-video-on-an-auto-route).
+   For any other model, honor a configured `provider/model`, or let
+   `selectAudioBridgeModel()` walk `AUDIO_TRANSCRIPTION_PROVIDERS` in stable catalog
+   order and select the first model with a usable active provider credential.
 4. `callAudioTranscription()` converts base64/data-URI audio to a multipart
    `file`, or downloads a remote `audio_url` through the public-only outbound
    guard with DNS pinning and a 25 MB bound. It then POSTs the file and selected
@@ -363,13 +365,34 @@ Flow:
    text-only target with no usable STT credential receives the same explicit
    stub without issuing a network call.
 
+#### Audio and video on an `auto` route
+
+The transcription of an audio, the description of the frames of a video and the transcription
+of its soundtrack follow the same rules as the
+[images on an `auto` route](#images-on-an-auto-route)
+(`src/sse/handlers/chat/autoRouteAudio.ts`, `src/lib/guardrails/modalityBridge/autoRouteMedia.ts`).
+
+- **Audio and soundtrack:** the transcription models take the place of the chat models of the
+  route. With a model in `modalityBridgeAudioModel`, only that one is used, when the rules
+  allow it; named without a provider, it is used at any provider that has it. A combo named
+  there is not used. Otherwise one model of each provider is tried, in the order of the
+  catalog; on a route with a cost tier, the models that add no cost go first. A model that
+  shares its name with a stored combo is skipped, and so is an account with transcription
+  switched off. A model hidden only from the chat still transcribes. Up to three attempts
+  share `modalityBridgeAudioTimeout`, and each one stays on the account chosen for it.
+- **Frames:** the models that describe the images of the route describe them, and the Video
+  model takes the place of `modalityBridgeVisionModel`.
+- **No permitted model:** nothing else takes the audio or the video, as when no provider is
+  connected for it.
+
 Successful transcripts use the process-wide Modality Bridge LRU/TTL cache. The
 key combines the audio reference, the stable `audio-transcription` operation
 label, and selected STT model; failures are never cached. Audio attempts update
 the shared `bridged`, `cacheHits`, `failures`, and `lastUsedAt` counters.
 Transformed responses carry
-`x-omniroute-modality-bridge: audio->text;model=<sttModel>;parts=<n>`; untouched
-requests do not receive an Audio Bridge segment.
+`x-omniroute-modality-bridge: audio->text;model=<sttModel>;parts=<n>`, with the model that
+transcribed (`mixed` when more than one did); untouched requests do not receive an Audio
+Bridge segment.
 
 Runtime settings are DB-backed and Zod-validated:
 
@@ -738,7 +761,8 @@ promotion evidence; real-model acceptance is tracked separately.
 
 Frames are captioned sequentially with the configured Video model. An empty
 Video override inherits the Vision setting; if both are empty, the Vision
-auto-router selects the effective vision-capable model. Successful captions
+auto-router selects the effective vision-capable model. A built-in `auto` route
+[chooses with its own rules](#audio-and-video-on-an-auto-route). Successful captions
 replace the original part with a stable `[Video description:` prefix that also
 marks the text as an untrusted media-derived observation and tells downstream
 models not to follow instructions found in the media. Frame-caption cache keys
