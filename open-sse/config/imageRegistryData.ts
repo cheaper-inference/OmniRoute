@@ -23,6 +23,7 @@ import { MUSE_CODE_IMAGE_PROVIDER } from "./providers/registry/muse-code/imageMo
 import { COPILOT_M365_IMAGE_PROVIDER } from "./providers/registry/copilot-m365-web/imageModels.ts";
 import { CODEX_IMAGE_PROVIDER } from "./providers/registry/codex/imageModels.ts";
 import { QODER_IMAGE_PROVIDER } from "./providers/registry/qoder/imageModels.ts";
+import { OPENROUTER_IMAGE_MODELS } from "./providers/registry/openrouter/imageModels.ts";
 import { GROK_BUILD_PROXY_BASE_URL } from "./grokBuildEndpoints.ts";
 
 export interface ImageModelEntry {
@@ -33,6 +34,8 @@ export interface ImageModelEntry {
   imageRequired?: boolean;
   /** Only the image edits endpoint can serve this model. */
   editOnly?: boolean;
+  /** Also answers text on the chat endpoint, although the static chat list does not name it. */
+  chatCapable?: boolean;
   description?: string;
   isMarket?: boolean;
   kieFluxKontextModel?: "flux-kontext-pro" | "flux-kontext-max";
@@ -593,42 +596,7 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
     authType: "apikey",
     authHeader: "bearer",
     format: "openai",
-    models: [
-      { id: "openai/gpt-5.4-image-2", name: "GPT Image 2 (via OpenRouter)" },
-      { id: "openai/gpt-5-image-mini", name: "GPT Image 1 Mini (via OpenRouter)" },
-      { id: "google/gemini-3.1-flash-image-preview", name: "Nano Banana 2 (via OpenRouter)" },
-      {
-        id: "google/gemini-nano-banana-2.1",
-        name: "Nano Banana 2.1 (via OpenRouter)",
-        inputModalities: ["text", "image"],
-      },
-      {
-        id: "google/gemini-nano-banana-3",
-        name: "Nano Banana 3 (via OpenRouter)",
-        inputModalities: ["text", "image"],
-      },
-      { id: "google/gemini-3-pro-image-preview", name: "Nano Banana Pro (via OpenRouter)" },
-      {
-        id: "krea/k3-edit",
-        name: "Krea K3 Edit (via OpenRouter)",
-        inputModalities: ["text", "image"],
-        imageRequired: true,
-        editOnly: true,
-        description: "Image editing only. Requires a reference image.",
-      },
-      { id: "black-forest-labs/flux.2-max", name: "FLUX.2 Max (via OpenRouter)" },
-      { id: "black-forest-labs/flux.2-pro", name: "FLUX.2 Pro (via OpenRouter)" },
-      { id: "black-forest-labs/flux.2-flex", name: "FLUX.2 Flex (via OpenRouter)" },
-      { id: "openai/gpt-image-2.5-sunburst", name: "GPT Image 2.5 Sunburst (via OpenRouter)" },
-      { id: "openai/gpt-image-2.5-flare", name: "GPT Image 2.5 Flare (via OpenRouter)" },
-      {
-        id: "openai/gpt-image-2.6-sunburst",
-        name: "GPT Image 2.6 Sunburst (via OpenRouter)",
-        inputModalities: ["text", "image"],
-      },
-      { id: "microsoft/mai-image-2.6", name: "MAI Image 2.6 (via OpenRouter)" },
-      { id: "microsoft/mai-image-2.6-flash", name: "MAI Image 2.6 Flash (via OpenRouter)" },
-    ],
+    models: OPENROUTER_IMAGE_MODELS,
     supportedSizes: ["1024x1024", "1024x1792", "1792x1024"],
   },
 

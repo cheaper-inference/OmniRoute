@@ -32,9 +32,7 @@ function writeExecutable(dir: string, name: string, body: string): string {
 
 const okCheck: RunCheck = async () => ({ stdout: "", stderr: "" });
 const koCheck: RunCheck = async () => {
-  const error = new Error("Command failed") as Error & { stderr: string };
-  error.stderr = "invalid configuration";
-  throw error;
+  throw Object.assign(new Error("Command failed"), { stderr: "invalid configuration" });
 };
 
 test.after(() => {});
@@ -186,6 +184,35 @@ test("failing check leaves the adopted file byte-identical and cleans the candid
   assert.deepEqual(leftovers, []);
 });
 
+test("a plain checker failure passes stderr before stdout and preserves the adopted file", async (t) => {
+  const dir = makeDir();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const adoptedPath = path.join(dir, "config.json");
+  fs.writeFileSync(adoptedPath, "old");
+  const observed: string[] = [];
+  const outcome = await applyRendered({
+    adoptedPath,
+    binaryPath: writeExecutable(dir, "sing-box", "#!/bin/sh\nexit 1\n"),
+    renderedText: "new",
+    subscriptionId: "s1",
+    runCheck: () => Promise.reject({ stderr: "diagnostic", stdout: "node 1" }),
+    offending: {
+      table: ["entry"],
+      resolve(raw) {
+        observed.push(raw);
+        return { tag: "entry", token: "node 1" };
+      },
+    },
+  });
+  assert.deepEqual(observed, ["diagnostic\nnode 1"]);
+  assert.deepEqual(outcome, {
+    status: "beside",
+    beside: "check_failed",
+    offending: { tag: "entry", detail: "node 1" },
+  });
+  assert.equal(fs.readFileSync(adoptedPath, "utf8"), "old");
+});
+
 test("detail carries the reason only, never raw checker output", () => {
   const reasons = ["no_binary", "binary_missing", "check_failed", "write_failed", "unchanged_skip"];
   for (const beside of reasons) {
@@ -285,9 +312,7 @@ test("slow check is killed at the injected timeout and the candidate is removed"
       void binPath;
       void args;
       const timer = setTimeout(() => {
-        const error = new Error("killed") as Error & { code: string };
-        error.code = "ETIMEDOUT";
-        reject(error);
+        reject(Object.assign(new Error("killed"), { code: "ETIMEDOUT" }));
       }, opts.timeoutMs);
       void timer;
     });
