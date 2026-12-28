@@ -1,6 +1,6 @@
 import type { CompressionConfig, CompressionPipelineStep } from "./types.ts";
 import type { DerivedPlan } from "./deriveDefaultPlan.ts";
-import { downgradeUnrequestedLossy } from "./lossyRequestPolicy.ts";
+import { applyLossyRequestPolicy } from "./lossyRequestPolicy.ts";
 import { deriveDefaultPlanFromConfig, type DefaultPlanConfig } from "./planResolution.ts";
 
 /** Named-combo map: combo id -> its stacked pipeline (operator-defined profiles). */
@@ -24,29 +24,23 @@ export type NamedCombos = Record<string, CompressionPipelineStep[]>;
  *      via resolveCompressionPlan, otherwise the legacy defaultMode — so the preview
  *      cannot disagree with a live request about the plain default either)
  *
- * The result then passes through downgradeUnrequestedLossy — resolveBasePlan applies the same
+ * The result then passes through applyLossyRequestPolicy — resolveBasePlan applies the same
  * policy to header-less requests. A stacked profile filters its own pipeline; a lossy single mode
  * retains the configured lossless steps and falls back to session-dedup + lite only when none
  * survive. Without this the Settings preview can advertise a pipeline different from the one the
  * runtime resolves (the preview-vs-runtime mismatch #12063 was about).
  */
 export function deriveEffectivePreviewPlan(
-  config: DefaultPlanConfig,
+  config: DefaultPlanConfig & Pick<CompressionConfig, "allowLossyByDefault">,
   combos: NamedCombos = {}
 ): DerivedPlan {
   if (!config.enabled) return { mode: "off", stackedPipeline: [] };
 
-  if (config.activeComboId && combos[config.activeComboId]) {
-    return downgradeUnrequestedLossy({
-      mode: "stacked",
-      stackedPipeline: combos[config.activeComboId],
-    });
-  }
-
-  return downgradeUnrequestedLossy(
-    deriveDefaultPlanFromConfig(config, /* comboId */ null, combos),
-    config.stackedPipeline ?? []
-  );
+  const activePipeline = config.activeComboId ? combos[config.activeComboId] : undefined;
+  const plan: DerivedPlan = activePipeline
+    ? { mode: "stacked", stackedPipeline: activePipeline }
+    : deriveDefaultPlanFromConfig(config, null, combos);
+  return applyLossyRequestPolicy(plan, null, config.stackedPipeline, config.allowLossyByDefault);
 }
 
 /** Derives the conditional auto-trigger plan shown by static dashboard previews. */
@@ -66,5 +60,5 @@ export function deriveEffectiveAutoTriggerPreviewPlan(
     stackedPipeline: mode === "stacked" ? (config.stackedPipeline ?? []) : [],
     source: "auto-trigger",
   };
-  return downgradeUnrequestedLossy(plan, config.stackedPipeline ?? []);
+  return applyLossyRequestPolicy(plan, null, config.stackedPipeline, config.allowLossyByDefault);
 }

@@ -10,6 +10,7 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 
 const core = await import("../../src/lib/db/core.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
+const { updateCompressionSettings } = await import("../../src/lib/db/compression.ts");
 const auth = await import("../../src/sse/services/auth.ts");
 const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
 
@@ -136,6 +137,40 @@ test.after(async () => {
   await waitForAsyncSideEffects();
   await resetStorage();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+});
+
+test("native Codex HTTP sends compressed tool output after the operator opts in", async () => {
+  await updateCompressionSettings({
+    enabled: true,
+    engines: { "codex-responses": { enabled: true } },
+  });
+  const model = "gpt-5.4";
+  const rows = Array.from({ length: 30 }, (_, i) => ({ name: `fixture-${i}`, status: "ok" }));
+  const output = JSON.stringify(rows, null, 2);
+  const body = {
+    model,
+    stream: false,
+    input: [
+      { type: "message", role: "user", content: "Run the command." },
+      { type: "function_call", call_id: "fixture", name: "run_command", arguments: "{}" },
+      { type: "function_call_output", call_id: "fixture", output },
+    ],
+  };
+  async function upstreamOutput() {
+    const { result, calls } = await invokeChatCore({
+      model,
+      body,
+      credentials: { accessToken: "synthetic-access" },
+      responseFactory: () => buildResponsesResponse(),
+    });
+    assert.ok(result.success);
+    const responses = calls.filter((call) => call.url.endsWith("/codex/responses"));
+    assert.equal(responses.length, 1);
+    return responses[0].body.input.find((item) => item.type === "function_call_output")?.output;
+  }
+  assert.equal(await upstreamOutput(), output);
+  await updateCompressionSettings({ allowLossyByDefault: true });
+  assert.equal(await upstreamOutput(), JSON.stringify(rows));
 });
 
 test("chatCore persists child cooldown for each rotated Codex attempt", async () => {

@@ -9810,6 +9810,8 @@
     "compressionStylesTileTitle": "Output styles",
     "compressionSettingsOutputIntensity": "Output intensity",
     "compressionEffectivePipeline": "Effective pipeline:",
+    "compressionAllowLossyByDefault": "Allow lossy compression without a request override",
+    "compressionAllowLossyByDefaultDesc": "Run configured lossy steps on ordinary requests. These steps can rewrite messages or shorten tool output. Requests can still choose safe compression or turn it off.",
     "compressionDerivedOff": "off",
     "compressionDerivedRuns": "runs: {pipeline}",
     "compressionDerivedMode": "mode: {mode}",

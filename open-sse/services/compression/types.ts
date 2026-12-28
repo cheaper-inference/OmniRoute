@@ -210,6 +210,8 @@ export type PreserveSystemPromptMode = "always" | "whenNoCache" | "never";
 
 export interface CompressionConfig {
   enabled: boolean;
+  /** Operator opt-in for configured lossy steps on requests without a safety override. */
+  allowLossyByDefault?: boolean;
   defaultMode: CompressionMode;
   autoTriggerMode?: CompressionMode;
   autoTriggerTokens: number;
@@ -428,6 +430,7 @@ export const DEFAULT_CODEX_RESPONSES_CONFIG: CodexResponsesConfig = {
 
 export const DEFAULT_COMPRESSION_CONFIG: CompressionConfig = {
   enabled: false,
+  allowLossyByDefault: false,
   defaultMode: "off",
   autoTriggerMode: "lite",
   autoTriggerTokens: 0,

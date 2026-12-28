@@ -11,7 +11,10 @@
 import type { CompressionConfig, CompressionEngineId } from "../../services/compression/types.ts";
 import type { DerivedPlan } from "../../services/compression/deriveDefaultPlan.ts";
 import { engineMeta, isSafeDefault } from "../../services/compression/engineCatalog.ts";
-import { applyLossyRequestPolicy } from "../../services/compression/lossyRequestPolicy.ts";
+import {
+  allowsLossyCompression,
+  applyLossyRequestPolicy,
+} from "../../services/compression/lossyRequestPolicy.ts";
 
 type LoggerLike = { warn?: (...args: unknown[]) => void } | null | undefined;
 
@@ -44,7 +47,7 @@ export function resolveKeyCompressionPlan(
     ? directive.slice("engine:".length).trim()
     : null;
   const requested = engines.find((engine) => engine === engineId);
-  const allowLossy = directive === "allow-lossy" || Boolean(requested);
+  const allowLossy = allowsLossyCompression(header, config.allowLossyByDefault, Boolean(requested));
   const stackedPipeline = (requested ? [requested] : engines)
     .filter((engine) => allowLossy || isSafeDefault(engine))
     .sort((a, b) => engineMeta(a).stackPriority - engineMeta(b).stackPriority)
@@ -54,7 +57,7 @@ export function resolveKeyCompressionPlan(
     stackedPipeline,
     source: requested ? "request-header" : "api-key",
   };
-  return applyLossyRequestPolicy(plan, header);
+  return applyLossyRequestPolicy(plan, header, undefined, config.allowLossyByDefault);
 }
 
 export async function resolveCompressionSettings(log?: LoggerLike): Promise<{

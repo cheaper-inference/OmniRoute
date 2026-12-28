@@ -173,7 +173,7 @@ function resolveBasePlan(
     plan = withSource(derived, derived.mode === "off" ? "off" : "default");
   }
 
-  return applyLossyRequestPolicy(plan, header, config.stackedPipeline);
+  return applyLossyRequestPolicy(plan, header, config.stackedPipeline, config.allowLossyByDefault);
 }
 
 /**

@@ -236,14 +236,19 @@ turn it on. Values:
 | ------------- | ------------------------------------------------------------------------------------------------ |
 | `off`         | No compression for this request.                                                                 |
 | `default`     | The panel-derived Default profile (ignores the active profile). Lossy engines are left off.      |
-| `safe`        | Same as omitting the header.                                                                     |
+| `safe`        | Use the configured plan with lossy steps removed.                                                |
 | `allow-lossy` | Keep this request's operator plan, including summaries, relevance filters, and style rewrites.   |
 | `engine:<id>` | A single engine when enabled, e.g. `engine:rtk`. This is the per-request opt-in for that engine. |
 | `<combo>`     | A named combo, matched by name (case-insensitive) first, then by id.                             |
 
-Without `allow-lossy`, `engine:<id>`, or a named combo, lossy engines are not applied. When a
-lossy Default, auto-trigger, or routing override is downgraded, OmniRoute keeps the recognized
-lossless steps from the configured stacked pipeline in configured order. It falls back to
+By default, lossy engines require `allow-lossy`, `engine:<id>`, or a named combo. To opt in for
+ordinary requests without configuring clients, enable **Allow lossy compression without a request
+override** in **Context → Settings**. It applies the configured pipeline, whose lossy steps can
+rewrite messages or shorten tool output. The master switch and per-key disable still apply, and
+`off`, `safe`, and `default` retain their request-level behavior.
+
+When a lossy Default, auto-trigger, or routing override is downgraded, OmniRoute keeps the
+recognized lossless steps from the configured stacked pipeline in order. It falls back to
 `session-dedup → lite` only when no configured lossless step survives.
 
 The Settings panel's **Effective pipeline** preview shows the ordinary at-rest plan. When an

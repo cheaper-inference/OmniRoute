@@ -2147,7 +2147,7 @@ async function handleChatCoreInner({
           stackedPipeline: useResolved
             ? (compressionPlan.stackedPipeline as CompressionConfig["stackedPipeline"])
             : (requestPipeline ??
-              applyStackedLossyRequestPolicy(config.stackedPipeline ?? [], compressionHeader)),
+              applyStackedLossyRequestPolicy(config, compressionHeader)),
         };
       }
       let compressionAnalyticsRecorded = false;

@@ -52,18 +52,21 @@ export function isStackedCompressionCombo(
 
 /** Apply the request's lossy policy to a configured stacked pipeline. */
 export function applyStackedLossyRequestPolicy(
-  pipeline: RuntimeCompressionCombo["pipeline"],
+  config: Pick<CompressionConfig, "allowLossyByDefault" | "stackedPipeline">,
   header: string | null
 ): RuntimeCompressionCombo["pipeline"] {
-  return applyLossyRequestPolicy({ mode: "stacked", stackedPipeline: pipeline }, header)
-    .stackedPipeline as RuntimeCompressionCombo["pipeline"];
+  return applyLossyRequestPolicy(
+    { mode: "stacked", stackedPipeline: config.stackedPipeline ?? [] },
+    header,
+    undefined,
+    config.allowLossyByDefault
+  ).stackedPipeline as RuntimeCompressionCombo["pipeline"];
 }
 
 /**
  * The legacy default combo as this request may run it, or null when it must not apply. A plan
  * the request header chose (a named combo, engine:<id>, default) wins over every operator layer.
- * The default combo is operator configuration, not a request opt-in, so its lossy steps get the
- * same policy resolveBasePlan applies to every other plan.
+ * The default combo's lossy steps follow the same policy as other configured plans.
  */
 export function defaultComboForRequest(
   compressionCombo: RuntimeCompressionCombo | null,
@@ -77,7 +80,10 @@ export function defaultComboForRequest(
   if (request.header && planFromHeader(request.config, request.header, request.combos)) return null;
   return {
     ...compressionCombo,
-    pipeline: applyStackedLossyRequestPolicy(compressionCombo.pipeline, request.header),
+    pipeline: applyStackedLossyRequestPolicy(
+      { ...request.config, stackedPipeline: compressionCombo.pipeline },
+      request.header
+    ),
   };
 }
 

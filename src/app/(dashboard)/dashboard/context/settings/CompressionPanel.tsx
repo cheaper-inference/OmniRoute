@@ -61,6 +61,7 @@ interface CavemanOutputModeConfig {
 
 interface CompressionConfig {
   enabled: boolean;
+  allowLossyByDefault?: boolean;
   defaultMode?: RuntimeCompressionConfig["defaultMode"];
   autoTriggerMode?: RuntimeCompressionConfig["autoTriggerMode"];
   autoTriggerTokens: number;
@@ -109,6 +110,7 @@ const AUTO_TRIGGER_MAX = 100_000;
 
 const DEFAULT_CONFIG: CompressionConfig = {
   enabled: false,
+  allowLossyByDefault: false,
   autoTriggerTokens: 0,
   preserveSystemPrompt: true,
   engines: {},
@@ -324,6 +326,7 @@ function buildPreviewConfig(config: CompressionConfig): RuntimeCompressionConfig
   return {
     ...DEFAULT_COMPRESSION_CONFIG,
     enabled: config.enabled,
+    allowLossyByDefault: config.allowLossyByDefault,
     defaultMode: config.defaultMode ?? DEFAULT_COMPRESSION_CONFIG.defaultMode,
     autoTriggerMode: config.autoTriggerMode,
     autoTriggerTokens: config.autoTriggerTokens,
@@ -680,6 +683,16 @@ export default function CompressionPanel() {
           </div>
         )}
       </Card.Section>
+
+      <Toggle
+        className="mb-4 flex w-full justify-between"
+        side="right"
+        label={t("compressionAllowLossyByDefault")}
+        description={t("compressionAllowLossyByDefaultDesc")}
+        checked={config.allowLossyByDefault === true}
+        onChange={(allowLossyByDefault) => save({ allowLossyByDefault })}
+        disabled={!config.enabled || saving}
+      />
 
       {/* Adaptive context-budget dial — mode/policy persist via PUT contextBudget */}
       <AdaptiveContextBudgetDial

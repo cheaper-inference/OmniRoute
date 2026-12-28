@@ -779,6 +779,9 @@ export async function getCompressionSettings(): Promise<CompressionConfig> {
       case "enabled":
         config.enabled = parsed === true;
         break;
+      case "allowLossyByDefault":
+        config.allowLossyByDefault = parsed === true;
+        break;
       case "defaultMode":
         if (typeof parsed === "string" && COMPRESSION_MODES.has(parsed as CompressionMode)) {
           config.defaultMode = parsed as CompressionMode;
