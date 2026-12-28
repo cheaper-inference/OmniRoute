@@ -206,11 +206,17 @@ test("Twinmind credential parser accepts stsTokenManager JSON shapes and rejects
   );
 });
 
-test("Twinmind validator distinguishes malformed input from expired sessions and accepts a JSON credential", async () => {
+test("Twinmind validator distinguishes malformed input, expired tokens and accepts a JSON credential", async () => {
   const originalFetch = globalThis.fetch;
   const jwt =
     "eyJhbGciOiJub25lIn0." +
     Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 })).toString(
+      "base64url"
+    ) +
+    ".x";
+  const expiredJwt =
+    "eyJhbGciOiJub25lIn0." +
+    Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) - 3600 })).toString(
       "base64url"
     ) +
     ".x";
@@ -224,11 +230,34 @@ test("Twinmind validator distinguishes malformed input from expired sessions and
     assert.equal(wrongShape.valid, false);
     assert.match(wrongShape.error, /Cookie header is not accepted/i);
 
+    let fetchCalled = false;
+    globalThis.fetch = (async () => {
+      fetchCalled = true;
+      throw new Error("validator must not refresh or rotate a stored credential");
+    }) as typeof fetch;
+
+    const expiredWithRefresh = await validateProviderApiKey({
+      provider: "twinmind",
+      apiKey: JSON.stringify({ accessToken: expiredJwt, refreshToken: "AMf-refresh" }),
+    });
+    assert.equal(expiredWithRefresh.valid, true);
+    assert.match(expiredWithRefresh.warning ?? "", /expired or missing/i);
+    assert.equal(fetchCalled, false);
+
+    const expiredWithoutRefresh = await validateProviderApiKey({
+      provider: "twinmind",
+      apiKey: JSON.stringify({ accessToken: expiredJwt }),
+    });
+    assert.equal(expiredWithoutRefresh.valid, false);
+    assert.match(expiredWithoutRefresh.error ?? "", /expired and no refreshToken/i);
+    assert.equal(fetchCalled, false);
+
     const calls: string[] = [];
-    globalThis.fetch = (async (input: RequestInfo | URL) => {
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       calls.push(url);
       assert.match(url, /chat\/models/);
+      assert.equal(new Headers(init?.headers).get("authorization"), `Bearer ${jwt}`);
       return new Response(
         JSON.stringify({
           providers: [{ models: [{ name: "auto" }, { name: "gemini-3.1-pro-thinking" }] }],

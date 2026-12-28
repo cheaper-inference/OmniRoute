@@ -32,12 +32,10 @@ import {
 import {
   isTwinmindAccessTokenFresh,
   parseTwinmindCredentialInput,
-  refreshTwinmindIdToken,
   resolveTwinmindAccessToken,
   resolveTwinmindRefreshToken,
 } from "@omniroute/open-sse/services/twinmindAuth.ts";
 import { buildJulesApiUrl } from "@/lib/cloudAgent/julesApi.ts";
-import { fetchWithTimeout } from "@/shared/utils/fetchTimeout";
 import {
   META_AI_ASBD_ID,
   META_AI_FRIENDLY_NAME,
@@ -115,8 +113,6 @@ const MUSE_SPARK_POOL_DISABLED_ERROR =
 
 const MUSE_SPARK_SESSION_ERROR =
   "Invalid Meta AI session cookie — re-paste ecto_1_sess from meta.ai and include the ecto1: WS auth token from the clippy WebSocket request";
-
-const TWINMIND_VALIDATION_REFRESH_TIMEOUT_MS = 15_000;
 
 // A working session is not enough: with no headless browser the executor cannot refresh the
 // token and every request reuses the stale static one, so report the host problem here too
@@ -255,20 +251,15 @@ export async function validateTwinmindProvider({
           "Twinmind accessToken is expired and no refreshToken was provided — sign in at app.twinmind.com and paste a fresh stsTokenManager JSON.",
       };
     }
-    const refreshed = await refreshTwinmindIdToken(resolvedRefresh, (input, init) =>
-      fetchWithTimeout(String(input), {
-        ...(init ?? {}),
-        timeoutMs: TWINMIND_VALIDATION_REFRESH_TIMEOUT_MS,
-      })
-    ).catch(() => null);
-    if (!refreshed?.idToken) {
-      return {
-        valid: false,
-        error:
-          "Twinmind Firebase refresh failed — the session is expired or invalid. Sign in at app.twinmind.com and paste a fresh stsTokenManager JSON.",
-      };
-    }
-    token = refreshed.idToken;
+    // A live refresh would rotate the Firebase refresh token, but validation has no
+    // persistence hook and the credential health sweep calls this routinely. Accept the
+    // shape and let the executor refresh and persist on the next request instead.
+    return {
+      valid: true,
+      error: null,
+      warning:
+        "Twinmind accessToken is expired or missing; OmniRoute refreshes it with the stored refreshToken when the connection is used. Paste a fresh stsTokenManager JSON if the session was signed out.",
+    };
   }
 
   try {

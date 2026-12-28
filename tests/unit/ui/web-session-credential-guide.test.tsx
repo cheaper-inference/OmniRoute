@@ -101,6 +101,10 @@ describe("WebSessionCredentialGuide cookie acquisition paths", () => {
       expect(text, `${entry.id} guide must not use generic cookie-export copy`).not.toMatch(
         /Cookie Editor|Fast path|Manual path|HAR/i
       );
+      if (entry.id === "adobe-firefly" || entry.id === "muse-spark-web") {
+        expect(text).toMatch(/Required credential:/i);
+        expect(text).not.toMatch(/Required cookie:/i);
+      }
       expect(container?.querySelector('a[href="https://example.ai"]')).not.toBeNull();
 
       act(() => root?.unmount());

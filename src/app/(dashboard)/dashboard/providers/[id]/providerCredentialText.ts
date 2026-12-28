@@ -14,6 +14,13 @@ export type ProviderMessageTranslator = ((
   has?: (key: string) => boolean;
 };
 
+function fillTemplate(template: string, values: Record<string, unknown>): string {
+  return Object.entries(values).reduce(
+    (acc, [name, value]) => acc.replaceAll(`{${name}}`, String(value)),
+    template
+  );
+}
+
 export function providerText(
   t: ProviderMessageTranslator,
   key: string,
@@ -23,13 +30,7 @@ export function providerText(
   if (typeof t.has === "function" && t.has(key)) {
     return t(key, values);
   }
-  if (values) {
-    return Object.entries(values).reduce(
-      (acc, [name, value]) => acc.replaceAll(`{${name}}`, String(value)),
-      fallback
-    );
-  }
-  return fallback;
+  return values ? fillTemplate(fallback, values) : fallback;
 }
 
 export function getWebSessionCredentialLabel(
@@ -59,7 +60,7 @@ export function getWebSessionCredentialHint(
   const values = { provider: providerName, credential: requirement.credentialName };
   if (editing) {
     if (requirement.editHintFallback) {
-      return providerText(t, "webSessionEditHintOverride", requirement.editHintFallback, values);
+      return fillTemplate(requirement.editHintFallback, values);
     }
     return requirement.kind === "token"
       ? providerText(
@@ -128,9 +129,7 @@ export function getAddCredentialModalTitle(
     });
   }
   if (requirement.modalTitle) {
-    return providerText(t, "webSessionModalTitleOverride", requirement.modalTitle, {
-      provider: providerName,
-    });
+    return fillTemplate(requirement.modalTitle, { provider: providerName });
   }
   if (requirement.kind === "token") {
     return providerText(t, "addProviderWebTokenTitle", "Add {provider} web token", {
