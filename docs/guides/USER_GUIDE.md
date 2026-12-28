@@ -827,10 +827,10 @@ These keys go in a connection's `providerSpecificData` (for example via
   Anthropic-compatible proxies. It is off by default. OpenAI-compatible connections also have it in
   the dashboard, as **Cache control passthrough** in the Add and Edit connection dialogs. That
   option is not enough on its own. With **Client Cache Control** on automatic (the default), markers
-  are kept only for Claude Code requests, and only when the connection also sets
-  `cache.supportsPromptCaching` to `true`, as in the example below. To keep them for every client,
-  leave the passthrough on and set **Client Cache Control** to **Always Preserve**. `PUT` replaces the
-  whole `cache` object, so send both keys.
+  are kept only when the connection also sets `cache.supportsPromptCaching` to `true`, as in the
+  example below. To keep them without that key, leave the passthrough on and set
+  **Client Cache Control** to **Always Preserve**. `PUT` replaces the whole `cache` object, so send
+  both keys.
 
 ```json
 {

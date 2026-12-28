@@ -1,6 +1,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  clientSentHonoredCacheControl,
   isClaudeCodeClient,
   providerUsesAutomaticPrefixCaching,
   providerHonorsOpenAIFormatCacheControl,
@@ -366,6 +367,91 @@ describe("Cache Control Policy", () => {
           true
         );
       });
+    });
+  });
+
+  // #24555 - an explicit client marker counts for every upstream that accepts OpenAI-format
+  // cache_control, so auto mode no longer depends on the client looking like Claude Code.
+  describe("client markers from other clients in auto mode", () => {
+    const marker = { cache_control: { type: "ephemeral" } };
+    const plain = { messages: [{ role: "user", content: [{ type: "text", text: "hi" }] }] };
+    const marked = {
+      messages: [{ role: "user", content: [{ type: "text", text: "hi", ...marker }] }],
+    };
+    const markedTool = { ...plain, tools: [{ type: "function", ...marker }] };
+    const nullMarker = {
+      messages: [{ role: "user", content: [{ type: "text", text: "hi", cache_control: null }] }],
+    };
+
+    function preserves(
+      targetProvider: string,
+      body: unknown,
+      {
+        targetFormat = "openai",
+        targetModel = null,
+        connectionCacheOverride = null,
+      }: {
+        targetFormat?: string;
+        targetModel?: string | null;
+        connectionCacheOverride?: Parameters<typeof clientSentHonoredCacheControl>[3];
+      } = {}
+    ) {
+      return shouldPreserveCacheControl({
+        userAgent: "Python-urllib/3.12",
+        isCombo: false,
+        targetProvider,
+        targetFormat,
+        targetModel,
+        connectionCacheOverride,
+        settings: { alwaysPreserveClientCache: "auto" },
+        clientSentCacheControl: clientSentHonoredCacheControl(
+          targetProvider,
+          body,
+          targetFormat,
+          connectionCacheOverride,
+          targetModel
+        ),
+      });
+    }
+
+    test("keeps markers for upstreams that accept them, only when the client sent some", () => {
+      const model = "global.anthropic.claude-fable-5-2";
+      assert.equal(preserves("bedrock", marked, { targetModel: model }), true);
+      assert.equal(preserves("bedrock", plain, { targetModel: model }), false);
+      for (const provider of ["alibaba", "alibaba-cn", "qwen-cloud", "xiaomi-mimo"]) {
+        assert.equal(preserves(provider, marked), true, provider);
+        assert.equal(preserves(provider, markedTool), true, provider);
+        assert.equal(preserves(provider, plain), false, provider);
+        assert.equal(preserves(provider, nullMarker), false, `${provider}: null is not a marker`);
+      }
+    });
+
+    test("OpenRouter keeps them for anthropic/* models only", () => {
+      const send = (targetModel: string) => preserves("openrouter", marked, { targetModel });
+      assert.equal(send("anthropic/claude-sonnet-4.6"), true);
+      assert.equal(send("openai/gpt-4o"), false);
+    });
+
+    test("a connection override can opt in or out", () => {
+      const strip = { cacheControlPassthrough: "strip" } as const;
+      const optIn = {
+        supportsPromptCaching: true,
+        cacheControlPassthrough: "openai-format",
+      } as const;
+      assert.equal(preserves("bedrock", marked, { connectionCacheOverride: strip }), false);
+      const custom = "openai-compatible-chat-custom";
+      assert.equal(preserves(custom, marked, { connectionCacheOverride: optIn }), true);
+      const passthroughOnly = { cacheControlPassthrough: "openai-format" } as const;
+      assert.equal(preserves(custom, marked, { connectionCacheOverride: passthroughOnly }), false);
+      assert.equal(preserves(custom, marked), false);
+    });
+
+    test("providers without marker support and Claude-format targets behave as before", () => {
+      for (const provider of ["openai", "codex", "azure", "deepseek", "mistral"]) {
+        assert.equal(preserves(provider, marked), false, provider);
+      }
+      assert.equal(preserves("claude", marked, { targetFormat: "claude" }), false);
+      assert.equal(preserves("digitalocean", marked, { targetFormat: "claude" }), true);
     });
   });
 
