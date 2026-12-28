@@ -542,9 +542,10 @@ An absolute cap refusal carries neither. The public code stays `quota_share_bloc
 A share refusal does not touch the shared connection. It sets no cooldown, no model lock and no
 provider breaker failure, and the other keys of the pool keep being served. When every target of
 a combo refuses the key for its share, the combo answers 429 without waiting. Its answer carries
-the hint as `Retry-After`. A refusal is not counted in `maxGlobalAttempts`, because no provider was
-called. Unless a model cap refused only that model, the combo skips the other targets pinned to the
-same connection for the rest of the request. The embeddings path ends its refusal with the same sentence and sends
+the hint as `Retry-After`. A refusal is not counted in `maxGlobalAttempts` when no provider was called
+before it. The combo then skips the other targets pinned to the same connection for the rest of the
+request, with two exceptions: a model cap refuses one model only, and a target with
+`fallbackOnlyOnQuotaExhaustion` is still asked, because its own refusal can stop the combo. The embeddings path ends its refusal with the same sentence and sends
 no `Retry-After`.
 
 ### POST hook (record consumption)

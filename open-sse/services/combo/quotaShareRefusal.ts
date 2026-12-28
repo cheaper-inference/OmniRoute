@@ -3,6 +3,7 @@
  * refusal is no attempt: the combo gives it back to the attempt budget, and skips the other
  * models of a connection that is refused as a whole for the rest of the request (#24540).
  */
+import { OMNIROUTE_RESPONSE_HEADERS } from "@/shared/constants/headers";
 import type { ResolvedComboTarget } from "./types.ts";
 
 /** What the key cannot use: the whole connection, or one model of it (a model cap). */
@@ -27,9 +28,15 @@ type RefusedTarget = Pick<ResolvedComboTarget, "provider" | "connectionId">;
 const refusalKey = ({ provider, connectionId }: RefusedTarget) =>
   connectionId ? `${provider}:${connectionId}` : null;
 
+/** The chat handler can call one account of a target, and get the refusal for the next one. */
+const calledAnotherAccount = ({ headers }: Response) =>
+  headers.has(OMNIROUTE_RESPONSE_HEADERS.accountFallbacks) ||
+  headers.has(OMNIROUTE_RESPONSE_HEADERS.sameAccountRetries);
+
 /**
- * Whether Quota Share refused this target, so that its attempt is given back. A refusal of the
- * whole connection is added to `refused`, under the account the chat handler selected.
+ * Whether to give the attempt back: Quota Share refused this target before any provider call.
+ * A refusal of the whole connection is added to `refused`, under the account the chat handler
+ * selected.
  */
 export function noteQuotaShareRefusal(
   response: Response,
@@ -41,7 +48,7 @@ export function noteQuotaShareRefusal(
   const selected = response.headers.get("X-OmniRoute-Selected-Connection-Id");
   const key = refusalKey({ ...target, connectionId: selected || target.connectionId });
   if (scope === "connection" && key) refused.add(key);
-  return true;
+  return !calledAnotherAccount(response);
 }
 
 /** Whether Quota Share already refused the connection of this target in this request. */

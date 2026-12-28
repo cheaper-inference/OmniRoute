@@ -11,6 +11,8 @@ const providers = await import("../../src/lib/db/providers.ts");
 const pools = await import("../../src/lib/db/quotaPools.ts");
 const plans = await import("../../src/lib/db/providerPlans.ts");
 const { setModelCap } = await import("../../src/lib/db/quotaModelCaps.ts");
+const { markQuotaShareRefusal, noteQuotaShareRefusal } =
+  await import("../../open-sse/services/combo/quotaShareRefusal.ts");
 const { getQuotaStore } = await import("../../src/lib/quota/QuotaStore.ts");
 
 const BLOCKED_MODELS = [
@@ -249,3 +251,64 @@ for (const strategy of ["priority", "round-robin"]) {
     assert.equal(dispatched.length, 2);
   });
 }
+
+for (const strategy of ["priority", "round-robin"]) {
+  test(`${strategy}: an account that failed before the refusal still uses up the attempt`, async (t) => {
+    const { blocked, fallback, key } = await fixture(t);
+    const failing = await providers.createProviderConnection({
+      provider: "claude",
+      authType: "oauth",
+      name: `failing-${crypto.randomUUID()}`,
+      accessToken: "synthetic-failing-access-token",
+      refreshToken: "synthetic-failing-refresh-token",
+      expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+      isActive: true,
+      testStatus: "active",
+    });
+    // The failing account is selected first, and Quota Share refuses the one after it.
+    await providers.updateProviderConnection(failing.id, { priority: 1 });
+    await providers.updateProviderConnection(blocked.id, { priority: 2 });
+    await harness.apiKeysDb.updateApiKeyPermissions(key.id, {
+      allowedConnections: [failing.id, blocked.id, fallback.id],
+    });
+    const serve = globalThis.fetch;
+    globalThis.fetch = async (url, init) => {
+      const calls = dispatched.length;
+      const response = await serve(url, init);
+      if (dispatched.length === calls || !String(url).includes("anthropic")) return response;
+      const error = { type: "rate_limit_error", message: "Rate limit reached" };
+      return Response.json({ type: "error", error }, { status: 429 });
+    };
+    const name = `failed-first-${strategy}-${blocked.id}`;
+    await harness.combosDb.createCombo({
+      name,
+      strategy,
+      config: { maxGlobalAttempts: 1, maxRetries: 0 },
+      models: [
+        target("claude", BLOCKED_MODELS[0]),
+        target("groq", "llama-3.3-70b-versatile", fallback.id),
+      ],
+    });
+    const response = await send(key, name);
+    assert.equal(response.status, 503);
+    assert.match(await response.text(), /Maximum combo retry limit reached/);
+    assert.deepEqual(dispatched, [BLOCKED_MODELS[0]]);
+  });
+}
+
+test("a retry on the same account before the refusal also uses up the attempt", () => {
+  const giveBack = (headers: HeadersInit) => {
+    const response = new Response(null, { status: 429, headers });
+    markQuotaShareRefusal(response, "connection");
+    const refused = new Set<string>();
+    const result = noteQuotaShareRefusal(
+      response,
+      { provider: "claude", connectionId: "c1" },
+      refused
+    );
+    assert.deepEqual([...refused], ["claude:c1"], "the connection is skipped in both cases");
+    return result;
+  };
+  assert.equal(giveBack({}), true);
+  assert.equal(giveBack({ "X-OmniRoute-Same-Account-Retries": "1" }), false);
+});

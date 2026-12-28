@@ -401,7 +401,7 @@ export async function executeTargetAttempt(
       modelStr,
       dispatchTarget
     );
-    // Quota Share refused this key before any provider call, so no attempt was made (#24540).
+    // No provider was called when Quota Share refused this key first: not an attempt (#24540).
     if (noteQuotaShareRefusal(result, target, (state.quotaShareRefusals ??= new Set()))) {
       state.globalAttempts--;
     }
