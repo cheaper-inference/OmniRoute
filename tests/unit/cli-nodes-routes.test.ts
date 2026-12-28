@@ -95,6 +95,21 @@ test("nodes add and update print why the server refused the node", async () => {
   await assert.rejects(nodes("update", node.id, "--name", ""), /exit 1: Error: 400 name: /);
 });
 
+test("nodes add is not sent again when the server fails", async () => {
+  const serve = globalThis.fetch;
+  let sent = 0;
+  globalThis.fetch = (async () => (sent++, new Response(null, { status: 503 }))) as typeof fetch;
+  try {
+    await assert.rejects(
+      nodes("add", "--provider", "once", "--endpoint", "http://127.0.0.1:11434/v1"),
+      /Error: 503/
+    );
+  } finally {
+    globalThis.fetch = serve;
+  }
+  assert.equal(sent, 1);
+});
+
 test("nodes add --type creates an Anthropic compatible node", async () => {
   const node = await nodes(
     ...["add", "--provider", "my-claude", "--type", "anthropic-compatible"],

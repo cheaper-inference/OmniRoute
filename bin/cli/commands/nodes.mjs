@@ -145,6 +145,7 @@ export function registerNodes(program) {
         ...apiFetchOpts,
         method: "POST",
         body,
+        retry: false,
       });
       if (!res.ok) await failWithReason(res);
       emitNode((await res.json()).node, apiFetchOpts);
