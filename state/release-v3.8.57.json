@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 117,
-    "ciRuns": 120,
+    "batchSeq": 118,
+    "ciRuns": 121,
     "landedPrs": 439,
     "landedBatches": 98,
     "redBatches": 18,
@@ -108,28 +108,6 @@
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-26T19:18:16.778Z",
-      "type": "batch-started",
-      "batchId": "b66",
-      "prs": [
-        24236,
-        24145,
-        24225,
-        24228
-      ],
-      "sha": "b746570cc79add02175bd5d8ce156feef456aa95",
-      "detail": "4 PR(s) on 971385988af9; window 12; stacked on b65-r1, compared with f0c105c333fd",
-      "labeledAt": {
-        "24145": "2026-12-26T18:43:45Z",
-        "24225": "2026-12-26T18:45:36Z",
-        "24228": "2026-12-26T18:56:21Z",
-        "24236": "2026-12-26T18:07:09Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51995777263"
-    },
     {
       "at": "2026-12-26T19:34:26.818Z",
       "type": "checks-red",
@@ -3752,9 +3730,118 @@
       "kind": "root",
       "window": 10,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52223447519"
+    },
+    {
+      "at": "2026-12-28T04:35:17.641Z",
+      "type": "batch-started",
+      "batchId": "b118",
+      "prs": [
+        24328,
+        24327,
+        24311,
+        24296,
+        24309,
+        24326,
+        24289,
+        24330
+      ],
+      "sha": "9ddf3f46db8627c81d599c3b622c7d030106684a",
+      "detail": "8 PR(s) on 104e5eef29bd; window 10; stacked on b117, compared with fd8afbe7adb7",
+      "labeledAt": {
+        "24289": "2026-12-28T04:34:06Z",
+        "24296": "2026-12-28T04:33:56Z",
+        "24309": "2026-12-28T04:33:59Z",
+        "24311": "2026-12-28T04:33:52Z",
+        "24326": "2026-12-28T04:34:02Z",
+        "24327": "2026-12-28T04:33:48Z",
+        "24328": "2026-12-28T04:33:46Z",
+        "24330": "2026-12-28T04:34:09Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52225059779"
     }
   ],
-  "updatedAt": "2026-12-28T04:29:01.385Z",
+  "updatedAt": "2026-12-28T04:35:19.186Z",
   "batchWindow": 10,
-  "lastFullReadAt": "2026-12-28T04:28:59.741Z"
+  "lastFullReadAt": "2026-12-28T04:34:30.576Z",
+  "stack": [
+    {
+      "batchId": "b118",
+      "candidateRef": "omni-queue/release-v3.8.57/b118-9ddf3f46db86",
+      "candidateSha": "9ddf3f46db8627c81d599c3b622c7d030106684a",
+      "baseSha": "104e5eef29bdd1ad000bb1d440f6191dd6e38b7a",
+      "compareSha": "fd8afbe7adb7be0067c40a736a1cad35166a7d21",
+      "treeSha": "49198e53d658d56452cf239e8474b3ba3629eaad",
+      "prs": [
+        {
+          "n": 24328,
+          "head": "724d7d0fdb6d689b930a804f06e0cba5b651b12b",
+          "title": "fix(api): run stored combos whose names contain \"/\" on every combo endpoint",
+          "author": "insoln",
+          "labeledAt": "2026-12-28T04:33:46Z"
+        },
+        {
+          "n": 24327,
+          "head": "5ba4d620321d833f97ef2976fadad094e1d6048d",
+          "title": "feat(dashboard): let Search Tools pick a saved search/fetch combo",
+          "author": "drewbitt",
+          "labeledAt": "2026-12-28T04:33:48Z"
+        },
+        {
+          "n": 24311,
+          "head": "ddd84a0ee3f0df2349ced14e655ca3dfddc8b6c0",
+          "title": "fix(cli): make omniroute skills enable, disable and get work",
+          "author": "Kelpy2004",
+          "labeledAt": "2026-12-28T04:33:52Z"
+        },
+        {
+          "n": 24296,
+          "head": "41589c6c9facb3be042bdd60cece8b58dcb17bd1",
+          "title": "chore(lint): reconcile stale CLI usage suppression count",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-28T04:33:56Z"
+        },
+        {
+          "n": 24309,
+          "head": "ca5c1a48dcb11411338be281f0f99b386bc98adf",
+          "title": "fix(cli): make omniroute nodes add, get and update work",
+          "author": "Kelpy2004",
+          "labeledAt": "2026-12-28T04:33:59Z"
+        },
+        {
+          "n": 24326,
+          "head": "e3e359489e01b0ae71fa8966acb8025f9cbc82c9",
+          "title": "fix(sse): avoid enforcing 128000 combo-min placeholder for unresolved models",
+          "author": "CavoruBot",
+          "labeledAt": "2026-12-28T04:34:02Z"
+        },
+        {
+          "n": 24289,
+          "head": "7b6606c4b2067df3ccc4deea2deb44b1d8b1900b",
+          "title": "fix(codex): add opt-in plaintext collaboration rewrite for cross-provider sub-agents",
+          "author": "krishna-bairagi",
+          "labeledAt": "2026-12-28T04:34:06Z"
+        },
+        {
+          "n": 24330,
+          "head": "b0ddc37f44f165ab2daa496eb1bc3977efcaec2b",
+          "title": "fix(sse): prevent reasoning truncation quality rejections from triggering model lockouts",
+          "author": "b3nw",
+          "labeledAt": "2026-12-28T04:34:09Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 24340,
+          "head": "be56dd15f1f8a51e9973e7da958a424c95fda3f1",
+          "title": "docs: consolidate hand-maintained Markdown lint cleanup",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-28T04:20:40Z"
+        }
+      ],
+      "startedAt": "2026-12-28T04:35:12.970Z",
+      "status": "testing"
+    }
+  ]
 }
