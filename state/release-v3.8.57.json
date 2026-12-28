@@ -3,13 +3,27 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b113",
+    "batchId": "b114",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b113-049da4e34290",
-    "candidateSha": "049da4e34290c23d475f522d8a87a47a38a2d8ec",
-    "baseSha": "b6f7e8f62c9d66effa17ec7501982f50e3885e20",
-    "treeSha": "91bfa6d40823f033fa908f2f6a8d0697d3688a5f",
+    "candidateRef": "omni-queue/release-v3.8.57/b114-fd8afbe7adb7",
+    "candidateSha": "fd8afbe7adb7be0067c40a736a1cad35166a7d21",
+    "baseSha": "049da4e34290c23d475f522d8a87a47a38a2d8ec",
+    "treeSha": "62770e6931fa4399a479d940da7776fe0fdfa7e1",
     "prs": [
+      {
+        "n": 24333,
+        "head": "896c160f8dbf3eb1c70b5c6961693247206f3af0",
+        "title": "fix(cache): read the saved cache settings before a clear",
+        "author": "Kelpy2004",
+        "labeledAt": "2026-12-28T01:26:22Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-28T01:32:54.363Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "b6f7e8f62c9d66effa17ec7501982f50e3885e20",
+    "chainPrs": [
       {
         "n": 23871,
         "head": "d84e34bd2731871363343065b10f778554f020df",
@@ -73,14 +87,16 @@
         "author": "fabioKoruja00",
         "labeledAt": "2026-12-28T01:10:01Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-28T01:23:27.569Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "049da4e34290c23d475f522d8a87a47a38a2d8ec",
+      "ref": "omni-queue/release-v3.8.57/b113-049da4e34290",
+      "status": "green",
+      "startedAt": "2026-12-28T01:23:27.569Z",
+      "signatures": []
+    },
     {
       "baseSha": "b6f7e8f62c9d66effa17ec7501982f50e3885e20",
       "ref": "omni-queue/release-v3.8.57/b112-b6f7e8f62c9d",
@@ -143,13 +159,6 @@
       "status": "green",
       "startedAt": "2026-12-27T21:40:34.675Z",
       "signatures": []
-    },
-    {
-      "baseSha": "44f95d83facae3ac0cd7b90d856e9de03483bc0e",
-      "ref": "omni-queue/release-v3.8.57/b99-44f95d83faca",
-      "status": "green",
-      "startedAt": "2026-12-27T21:06:16.337Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -158,39 +167,13 @@
   "counters": {
     "batchSeq": 114,
     "ciRuns": 117,
-    "landedPrs": 429,
-    "landedBatches": 96,
+    "landedPrs": 438,
+    "landedBatches": 97,
     "redBatches": 17,
     "bisections": 2,
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-26T17:50:19.612Z",
-      "type": "batch-started",
-      "batchId": "b64",
-      "prs": [
-        24215
-      ],
-      "sha": "e004fe5326f57b9169226208bcd6dfbd97918ad1",
-      "detail": "1 PR(s) on 94eca05842f7; window 12; stacked on b63, compared with f0c105c333fd",
-      "labeledAt": {
-        "24215": "2026-12-26T17:39:50Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51985061319"
-    },
-    {
-      "at": "2026-12-26T18:04:42.962Z",
-      "type": "checks-green",
-      "batchId": "b63",
-      "prs": [
-        24232
-      ],
-      "sha": "94eca05842f715724cdcb1c5606f62ec05448970",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51986949363"
-    },
     {
       "at": "2026-12-26T18:05:07.261Z",
       "type": "land-blessed",
@@ -3818,99 +3801,46 @@
       ],
       "sha": "049da4e34290c23d475f522d8a87a47a38a2d8ec",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52205215011"
-    }
-  ],
-  "updatedAt": "2026-12-28T01:52:43.045Z",
-  "batchWindow": 11,
-  "lastFullReadAt": "2026-12-28T01:32:15.076Z",
-  "stack": [
+    },
     {
-      "batchId": "b114",
-      "candidateRef": "omni-queue/release-v3.8.57/b114-fd8afbe7adb7",
-      "candidateSha": "fd8afbe7adb7be0067c40a736a1cad35166a7d21",
-      "baseSha": "049da4e34290c23d475f522d8a87a47a38a2d8ec",
-      "compareSha": "b6f7e8f62c9d66effa17ec7501982f50e3885e20",
-      "treeSha": "62770e6931fa4399a479d940da7776fe0fdfa7e1",
+      "at": "2026-12-28T01:52:45.742Z",
+      "type": "land-blessed",
+      "batchId": "b113",
       "prs": [
-        {
-          "n": 24333,
-          "head": "896c160f8dbf3eb1c70b5c6961693247206f3af0",
-          "title": "fix(cache): read the saved cache settings before a clear",
-          "author": "Kelpy2004",
-          "labeledAt": "2026-12-28T01:26:22Z"
-        }
+        23871,
+        24319,
+        23430,
+        23431,
+        23438,
+        24085,
+        23990,
+        24317,
+        24332
       ],
-      "chainPrs": [
-        {
-          "n": 23871,
-          "head": "d84e34bd2731871363343065b10f778554f020df",
-          "title": "test(dashboard): narrow render errors in CLI detail page tests",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T22:25:33Z"
-        },
-        {
-          "n": 24319,
-          "head": "30c14fc480e164413aa049c52d421d5b3b60dba2",
-          "title": "fix(api): limit a resilience reset to the provider it names",
-          "author": "Kelpy2004",
-          "labeledAt": "2026-12-27T22:36:57Z"
-        },
-        {
-          "n": 23430,
-          "head": "513dffc46eba8ca07ff2f45e7dc7af1756517ccd",
-          "title": "refactor(sse): simplify first user text extraction",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T22:55:32Z"
-        },
-        {
-          "n": 23431,
-          "head": "b550a41253be3367803d851bdf3b135dca07abab",
-          "title": "refactor: remove unused per-plugin directory watcher",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T22:55:38Z"
-        },
-        {
-          "n": 23438,
-          "head": "9a5563455c3adcad1afa56fff047e3125104708d",
-          "title": "refactor(dashboard): reuse region buttons for Alibaba and Xiaomi",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-27T22:55:45Z"
-        },
-        {
-          "n": 24085,
-          "head": "96d43cc779892cf59daa265d815a96c23d6bc166",
-          "title": "fix(cli): show the days in omniroute cost --group-by day",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-27T23:01:07Z"
-        },
-        {
-          "n": 23990,
-          "head": "b79cb8ccc699a371a27eb682117b76fb7c0e89a7",
-          "title": "feat(providers): add Telnyx Inference as an OpenAI-compatible API-key provider",
-          "author": "a692570",
-          "labeledAt": "2026-12-27T23:01:15Z"
-        },
-        {
-          "n": 24317,
-          "head": "a82e70e8eda2d2cf406d8f58eca1589f792accc9",
-          "title": "fix(cli): list the real breakers and cooldowns in omniroute resilience",
-          "author": "Kelpy2004",
-          "labeledAt": "2026-12-28T00:30:05Z"
-        },
-        {
-          "n": 24332,
-          "head": "c35de755e4eba665cc5230da4e40267ecab7407f",
-          "title": "docs: fix free-tier table column alignment",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-28T01:10:01Z"
-        }
+      "sha": "049da4e34290c23d475f522d8a87a47a38a2d8ec",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52205215011"
+    },
+    {
+      "at": "2026-12-28T01:52:48.866Z",
+      "type": "landed",
+      "batchId": "b113",
+      "prs": [
+        23871,
+        24319,
+        23430,
+        23431,
+        23438,
+        24085,
+        23990,
+        24317,
+        24332
       ],
-      "startedAt": "2026-12-28T01:32:54.363Z",
-      "status": "testing"
+      "sha": "049da4e34290c23d475f522d8a87a47a38a2d8ec",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52205215011"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-28T01:52:43.045Z"
-  }
+  "updatedAt": "2026-12-28T01:53:18.283Z",
+  "batchWindow": 11,
+  "lastFullReadAt": "2026-12-28T01:53:13.805Z"
 }
