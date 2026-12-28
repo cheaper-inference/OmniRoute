@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b131",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.57/b131-e81643aab8ab",
+    "candidateSha": "e81643aab8ab5b344d6bcaca18a9a1b4949dc711",
+    "baseSha": "847d797ff884ba39817bdcba5931d879930c665b",
+    "treeSha": "a2d2a833f34ff423c65ae92d1e0847b39bf8d982",
+    "prs": [
+      {
+        "n": 24271,
+        "head": "d0a5287563c573480a0494cf4b7f4824c319bcaa",
+        "title": "feat(dashboard): sort configured providers first in category grids",
+        "author": "nifengxiaofei",
+        "labeledAt": "2026-12-28T11:17:01Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-28T11:18:19.206Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "847d797ff884ba39817bdcba5931d879930c665b",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 130,
-    "ciRuns": 133,
+    "batchSeq": 131,
+    "ciRuns": 134,
     "landedPrs": 469,
     "landedBatches": 109,
     "redBatches": 21,
@@ -88,17 +108,6 @@
     "culprits": 5
   },
   "history": [
-    {
-      "at": "2026-12-27T00:49:47.449Z",
-      "type": "land-blessed",
-      "batchId": "b79",
-      "prs": [
-        24251
-      ],
-      "sha": "01a96bde58ccc9907b280c2c043110f9c979e627",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52033855212"
-    },
     {
       "at": "2026-12-27T00:49:49.455Z",
       "type": "landed",
@@ -3819,8 +3828,24 @@
       ],
       "sha": "847d797ff884ba39817bdcba5931d879930c665b",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52283040209"
+    },
+    {
+      "at": "2026-12-28T11:18:22.887Z",
+      "type": "batch-started",
+      "batchId": "b131",
+      "prs": [
+        24271
+      ],
+      "sha": "e81643aab8ab5b344d6bcaca18a9a1b4949dc711",
+      "detail": "1 PR(s) on 847d797ff884; window 9",
+      "labeledAt": {
+        "24271": "2026-12-28T11:17:01Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52283664087"
     }
   ],
-  "updatedAt": "2026-12-28T11:14:28.580Z",
+  "updatedAt": "2026-12-28T11:18:24.483Z",
   "batchWindow": 9
 }
