@@ -67,7 +67,7 @@ export function createLogStream(options: LogStreamOptions = {}): LogStream {
         }
 
         controller.close();
-      } catch (err) {
+      } catch (err: unknown) {
         if (signal.aborted) return; // Expected stop
         controller.error(err instanceof Error ? err : new Error(String(err)));
       } finally {
