@@ -131,6 +131,7 @@ expected = "wrong"`,
       .object({ error: z.object({ message: z.string() }) })
       .parse(await response.json());
     assert.equal(response.status, 400);
+    assert.equal(typeof body.error.message, "string");
     assert.ok(!body.error.message.includes(" at "));
     assert.ok(!body.error.message.includes(process.cwd()));
   }
