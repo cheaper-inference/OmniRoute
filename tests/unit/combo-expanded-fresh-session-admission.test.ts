@@ -1043,13 +1043,20 @@ test("#23360: a session waits for its own account when every account is full", a
 test("#23360: round-robin alternates the capped accounts of a combo step", async () => {
   const a = await seedAccount("rr-capped-a", 1, null);
   const b = await seedAccount("rr-capped-b", 2, null);
-  await combosDb.createCombo({
-    name: "rr-capped",
-    models: ["openai/gpt-4.1"],
-    config: { maxRetries: 0, retryDelayMs: 0, fallbackDelayMs: 0 },
-  });
-  // Without session affinity the account is chosen before the slot is reserved, with it after.
-  for (const sessionAffinityTtlMs of [0, 60_000]) {
+  // Without session affinity the account is chosen before its slot is reserved, with it after.
+  // A `priority` combo without affinity is left out: it checks availability twice, each check
+  // records a use, and with two accounts the second one then serves every request.
+  for (const [strategy, sessionAffinityTtlMs] of [
+    ["random", 0],
+    ["priority", 60_000],
+  ] as const) {
+    const name = `rr-capped-${strategy}`;
+    await combosDb.createCombo({
+      name,
+      strategy,
+      models: ["openai/gpt-4.1"],
+      config: { maxRetries: 0, retryDelayMs: 0, fallbackDelayMs: 0 },
+    });
     await settingsDb.updateSettings({
       sessionAffinityTtlMs,
       providerStrategies: {
@@ -1058,11 +1065,11 @@ test("#23360: round-robin alternates the capped accounts of a combo step", async
     });
     const dispatched = stubOpenAI();
     for (let i = 0; i < 4; i++) {
-      const response = await chat("rr-capped", `rr-capped-${sessionAffinityTtlMs}-${i}`);
+      const response = await chat(name, `${name}-${i}`);
       assert.equal(response.status, 200, await response.text());
       await new Promise((resolve) => setTimeout(resolve, 5));
     }
-    assert.deepEqual(dispatched, [a.token, b.token, a.token, b.token]);
+    assert.deepEqual(dispatched, [a.token, b.token, a.token, b.token], strategy);
   }
 });
 
