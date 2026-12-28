@@ -53,6 +53,8 @@ export type AttemptLoopState = {
   durableExhaustedProviders?: Set<string>;
   /** Durable exhaustion carried across set retries, keyed `provider:connectionId`. */
   durableExhaustedConnections?: Set<string>;
+  /** Connections Quota Share refused for this key in this request, as `provider:connectionId`. */
+  quotaShareRefusals?: Set<string>;
   abortControllers: Map<number, AbortController>;
   dispatchedTargets: Set<string>;
   targetFailureTrust: Map<string, { observedFailure: boolean; allObservedFailuresQuota: boolean }>;

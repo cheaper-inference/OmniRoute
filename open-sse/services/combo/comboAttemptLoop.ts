@@ -251,6 +251,7 @@ export async function dispatchWithCooldownRetry(opts: {
     state.lastStatus = null;
     state.skippedForCircuitOpen = false;
     state.earliestCircuitOpenRetryMs = 0;
+    state.quotaShareRefusals = new Set();
   };
   resetForFreshDispatch();
   // #11804: the loop-safety timer is armed per setTry iteration but must be
