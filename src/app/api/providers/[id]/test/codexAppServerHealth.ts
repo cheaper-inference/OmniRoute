@@ -82,6 +82,15 @@ async function checkAppServerTransportAndAuth(
   return null;
 }
 
+/** The part of the "unreachable" message that says why the /readyz request failed. */
+function readyzFailureReason(err: unknown): string {
+  if (err && typeof err === "object") {
+    if ("name" in err && err.name === "AbortError") return "timed out";
+    if ("message" in err && typeof err.message === "string") return err.message;
+  }
+  return "unreachable";
+}
+
 /**
  * A codex "app-server" connection (providerSpecificData.codexTransport ===
  * "app-server") does NOT carry a validatable OpenAI token: it drives the codex
@@ -165,12 +174,7 @@ export async function testCodexAppServerConnection(
     if (notReady) return notReady;
     return { valid: true, refreshed: false, diagnosis: null };
   } catch (err: unknown) {
-    let reason = "unreachable";
-    if (err && typeof err === "object") {
-      if ("name" in err && err.name === "AbortError") reason = "timed out";
-      else if ("message" in err && typeof err.message === "string") reason = err.message;
-    }
-    const error = `Codex app-server unreachable (${readyzUrl}: ${reason})`;
+    const error = `Codex app-server unreachable (${readyzUrl}: ${readyzFailureReason(err)})`;
     return {
       valid: false,
       error,
