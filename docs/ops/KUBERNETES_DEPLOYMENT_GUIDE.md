@@ -376,6 +376,8 @@ helm upgrade omniroute deploy/helm/omniroute -n omniroute --reuse-values \
 > reused ones, so it puts every value it sets back to the chart default, including the Secret,
 > the image tag and the storage.
 
+<!-- -->
+
 > **Note on Kustomize:** `kubectl set image` does not bring the new manifests. Run
 > `kubectl apply -k deploy/kubernetes/overlays/<your-overlay>` for that. It also puts the image
 > from the manifests back, so pin the tag in your overlay first.

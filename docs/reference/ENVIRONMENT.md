@@ -9,6 +9,8 @@ lastUpdated: 2026-10-11
 > Complete reference for every environment variable recognized by OmniRoute.
 > For a quick-start template, see [`.env.example`](../../.env.example).
 
+<!-- -->
+
 > [!IMPORTANT]
 > Every variable documented here must also appear in `.env.example`, and
 > every variable in `.env.example` must appear here. `npm run check:env-doc-sync`
@@ -948,6 +950,8 @@ Recognized pattern: `{PROVIDER_ID}_API_KEY`
 > [!NOTE]
 > With `OMNIROUTE_PROVIDER_ENV_KEYS` set to `true` (off by default), every API-key provider also accepts its canonical `{CANONICAL_ID}_API_KEY` variable when no usable dashboard connection exists. The switch is off by default so keys exported on the host for other tools (for example an OpenAI key) are not used silently; the dedicated Gemini and Jina variables are not affected. The id is uppercased and non-alphanumerics become underscores. Aliases are not names: the DeepSeek alias ds does not read a DS_API_KEY variable. Examples: `GROQ_API_KEY`, `MISTRAL_API_KEY`, `XAI_API_KEY`, `TOGETHER_API_KEY`, `FIREWORKS_API_KEY`, `CEREBRAS_API_KEY`, `COHERE_API_KEY`, `PERPLEXITY_API_KEY`, `NEBIUS_API_KEY`, and `QIANFAN_API_KEY`. The selected connection id is `env:` plus that variable name. A value equal to `OMNIROUTE_API_KEY` or `ROUTER_API_KEY` is ignored. The secret is not written to SQLite or to the auth log line.
 
+<!-- -->
+
 > [!TIP]
 > Keys set via the Dashboard are stored encrypted in SQLite and take precedence over environment variables. A cooling-down or banned dashboard account is not replaced by the environment key. An inactive, non-terminal row still leaves the environment key available.
 >
@@ -1439,7 +1443,7 @@ desktop install.
 
 > **Removed in #9255.** The old CDP-attached Chrome runtime (adobeFireflyChromeRuntime.ts) was
 > replaced by a Playwright browser-login service, and its knobs no longer exist. The
-> ADOBE_FIREFLY_CHROME_ CDP_PORT / VISIBLE / HEADED / PING / FORCE_RESTART variables, plus
+> ADOBE\_FIREFLY\_CHROME\_ prefix with CDP_PORT / VISIBLE / HEADED / PING / FORCE_RESTART variables, plus
 > ADOBE_FIREFLY_LOGIN_WAIT_MS and ADOBE_FIREFLY_FORTER_WAIT_MS, are read nowhere in the
 > codebase — setting them has no effect.
 
