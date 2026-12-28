@@ -156,19 +156,27 @@ export function parseTwinmindCredentialInput(raw: unknown): TwinmindParsedCreden
   return { accessToken: "", refreshToken: text, malformedJson: false };
 }
 
+function extractTwinmindTokenField(raw: unknown, field: "accessToken" | "refreshToken"): string {
+  const text = stripBearerPrefix(toStringOrEmpty(raw));
+  if (!text) return "";
+  if (!text.startsWith("{")) return text;
+  const parsed = parseTwinmindCredentialInput(text);
+  return parsed.malformedJson ? "" : parsed[field];
+}
+
 export function resolveTwinmindRefreshToken(credentials: {
   apiKey?: string;
   accessToken?: string;
   refreshToken?: string;
   providerSpecificData?: unknown;
 }): string {
+  const fromCreds = extractTwinmindTokenField(credentials.refreshToken, "refreshToken");
+  if (fromCreds) return fromCreds;
   const psd = asRecord(credentials.providerSpecificData);
   const fromPsd =
-    toStringOrEmpty(psd.refreshToken) ||
-    toStringOrEmpty(psd.refresh_token) ||
-    toStringOrEmpty(psd.firebaseRefreshToken);
-  const fromCreds = stripBearerPrefix(toStringOrEmpty(credentials.refreshToken));
-  if (fromCreds) return fromCreds;
+    extractTwinmindTokenField(psd.refreshToken, "refreshToken") ||
+    extractTwinmindTokenField(psd.refresh_token, "refreshToken") ||
+    extractTwinmindTokenField(psd.firebaseRefreshToken, "refreshToken");
   if (fromPsd) return fromPsd;
   const parsed = parseTwinmindCredentialInput(credentials.apiKey);
   return parsed.refreshToken;
@@ -179,16 +187,16 @@ export function resolveTwinmindAccessToken(credentials: {
   accessToken?: string;
   providerSpecificData?: unknown;
 }): string {
-  const fromAccess = stripBearerPrefix(toStringOrEmpty(credentials.accessToken));
+  const fromAccess = extractTwinmindTokenField(credentials.accessToken, "accessToken");
   if (fromAccess && looksLikeJwt(fromAccess)) return fromAccess;
-  const fromKey = stripBearerPrefix(toStringOrEmpty(credentials.apiKey));
+  const fromKey = extractTwinmindTokenField(credentials.apiKey, "accessToken");
   if (fromKey && looksLikeJwt(fromKey)) return fromKey;
   const parsed = parseTwinmindCredentialInput(credentials.apiKey);
   if (parsed.accessToken && looksLikeJwt(parsed.accessToken)) return parsed.accessToken;
   const psd = asRecord(credentials.providerSpecificData);
   const fromPsd =
-    stripBearerPrefix(toStringOrEmpty(psd.accessToken)) ||
-    stripBearerPrefix(toStringOrEmpty(psd.access_token));
+    extractTwinmindTokenField(psd.accessToken, "accessToken") ||
+    extractTwinmindTokenField(psd.access_token, "accessToken");
   if (fromPsd && looksLikeJwt(fromPsd)) return fromPsd;
   return "";
 }

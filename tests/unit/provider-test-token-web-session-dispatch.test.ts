@@ -14,6 +14,11 @@ test("token-kind cookie-auth web sessions use the API-key test path", () => {
   assert.equal(shouldUseApiKeyConnectionTest("cookie", "zai-web"), true);
 });
 
+test("token-kind cookie-auth aliases resolve to their token-aware validators", () => {
+  assert.equal(shouldUseApiKeyConnectionTest("cookie", "stx"), true);
+  assert.equal(shouldUseApiKeyConnectionTest("cookie", "tm"), true);
+});
+
 test("cookie-kind web sessions do not use the API-key test path", () => {
   assert.equal(shouldUseApiKeyConnectionTest("cookie", "perplexity-web"), false);
 

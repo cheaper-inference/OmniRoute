@@ -204,6 +204,26 @@ test("Twinmind credential parser accepts stsTokenManager JSON shapes and rejects
     }),
     "AMf-refresh"
   );
+  const jsonCredential = JSON.stringify({ accessToken: jwt, refreshToken: "AMf-inner-refresh" });
+  assert.equal(
+    twinmindAuth.resolveTwinmindRefreshToken({
+      providerSpecificData: { refreshToken: jsonCredential },
+    }),
+    "AMf-inner-refresh"
+  );
+  assert.equal(
+    twinmindAuth.resolveTwinmindRefreshToken({
+      refreshToken: "AMf-rotated",
+      providerSpecificData: { refreshToken: jsonCredential },
+    }),
+    "AMf-rotated"
+  );
+  assert.equal(
+    twinmindAuth.resolveTwinmindAccessToken({
+      providerSpecificData: { accessToken: jsonCredential },
+    }),
+    jwt
+  );
 });
 
 test("Twinmind validator distinguishes malformed input, expired tokens and accepts a JSON credential", async () => {
@@ -284,6 +304,21 @@ test("Twinmind validator distinguishes malformed input, expired tokens and accep
     const expired = await validateProviderApiKey({ provider: "twinmind", apiKey: jsonCredential });
     assert.equal(expired.valid, false);
     assert.match(expired.error ?? "", /session is invalid or expired/i);
+
+    const fallbackCalls: string[] = [];
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      fallbackCalls.push(String(input));
+      if (fallbackCalls.length === 1) throw new Error("network down");
+      return new Response(
+        JSON.stringify({
+          providers: [{ models: [{ name: "auto" }, { name: "gemini-3.1-pro-thinking" }] }],
+        }),
+        { status: 200 }
+      );
+    }) as typeof fetch;
+    const fallback = await validateProviderApiKey({ provider: "twinmind", apiKey: jsonCredential });
+    assert.equal(fallback.valid, true);
+    assert.equal(fallbackCalls.length, 2);
   } finally {
     globalThis.fetch = originalFetch;
   }

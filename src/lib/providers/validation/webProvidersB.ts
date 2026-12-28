@@ -207,36 +207,58 @@ export async function validateMuseSparkWebProvider({ apiKey, providerSpecificDat
  * `Authorization: Bearer` instead of the generic web-cookie `/models` ping, which sent
  * the token as a Cookie header and reported every credential as SESSION_EXPIRED.
  */
+async function interpretTwinmindProbeResponse(response: Response): Promise<{
+  result?: { valid: boolean; error: string | null };
+  error?: string;
+}> {
+  if (response.status === 401 || response.status === 403) {
+    return {
+      result: {
+        valid: false,
+        error:
+          "Twinmind session is invalid or expired — sign in at app.twinmind.com and paste a fresh stsTokenManager JSON.",
+      },
+    };
+  }
+  if (response.ok) {
+    const payload = await response.json().catch(() => null);
+    if (flattenTwinmindModelsCatalog(payload).length > 1) {
+      return { result: { valid: true, error: null } };
+    }
+    return {
+      error:
+        "Twinmind returned an unexpected response instead of its model catalog — verify the session and try again.",
+    };
+  }
+  if (response.status >= 500) {
+    return { error: `Twinmind unavailable (${response.status})` };
+  }
+  return { error: `Twinmind validation failed (${response.status})` };
+}
+
 async function probeTwinmindModels(
   token: string
 ): Promise<{ valid: boolean; error: string | null }> {
   let lastError = "Twinmind validation failed";
+  let lastFailure: unknown = null;
   for (const url of TWINMIND_MODELS_URLS) {
-    const response = await validationRead(url, {
-      method: "GET",
-      headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
-    });
-    if (response.status === 401 || response.status === 403) {
-      return {
-        valid: false,
-        error:
-          "Twinmind session is invalid or expired — sign in at app.twinmind.com and paste a fresh stsTokenManager JSON.",
-      };
-    }
-    if (response.ok) {
-      const payload = await response.json().catch(() => null);
-      if (flattenTwinmindModelsCatalog(payload).length > 1) {
-        return { valid: true, error: null };
-      }
-      lastError =
-        "Twinmind returned an unexpected response instead of its model catalog — verify the session and try again.";
+    let response: Response;
+    try {
+      response = await validationRead(url, {
+        method: "GET",
+        headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
+      });
+      lastFailure = null;
+    } catch (error) {
+      if (isSecurityBlockError(error)) throw error;
+      lastFailure = error;
       continue;
     }
-    if (response.status >= 500) {
-      return { valid: false, error: `Twinmind unavailable (${response.status})` };
-    }
-    lastError = `Twinmind validation failed (${response.status})`;
+    const interpreted = await interpretTwinmindProbeResponse(response);
+    if (interpreted.result) return interpreted.result;
+    if (interpreted.error) lastError = interpreted.error;
   }
+  if (lastFailure) throw lastFailure;
   return { valid: false, error: lastError };
 }
 
