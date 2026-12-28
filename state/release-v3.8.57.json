@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b116",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.57/b116-6ecd29bd7b38",
+    "candidateSha": "6ecd29bd7b388cc9477014a413d1ae28eb5cf0dc",
+    "baseSha": "fd8afbe7adb7be0067c40a736a1cad35166a7d21",
+    "treeSha": "8a37388455a7760c8c3e065c1cd8abd11c82a3cd",
+    "prs": [
+      {
+        "n": 24311,
+        "head": "ddd84a0ee3f0df2349ced14e655ca3dfddc8b6c0",
+        "title": "fix(cli): make omniroute skills enable, disable and get work",
+        "author": "Kelpy2004",
+        "labeledAt": "2026-12-28T02:35:03Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-28T02:36:04.153Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "fd8afbe7adb7be0067c40a736a1cad35166a7d21",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 115,
-    "ciRuns": 118,
+    "batchSeq": 116,
+    "ciRuns": 119,
     "landedPrs": 439,
     "landedBatches": 98,
     "redBatches": 18,
@@ -88,17 +108,6 @@
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-26T19:12:41.059Z",
-      "type": "land-blessed",
-      "batchId": "b64",
-      "prs": [
-        24215
-      ],
-      "sha": "e004fe5326f57b9169226208bcd6dfbd97918ad1",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51995140641"
-    },
     {
       "at": "2026-12-26T19:12:43.381Z",
       "type": "landed",
@@ -3732,8 +3741,24 @@
       "sha": "3a6608e8aeb190623c6727c74973f707fe64e69a",
       "detail": "Candidate Pre-flight (static)",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52210522157"
+    },
+    {
+      "at": "2026-12-28T02:36:07.204Z",
+      "type": "batch-started",
+      "batchId": "b116",
+      "prs": [
+        24311
+      ],
+      "sha": "6ecd29bd7b388cc9477014a413d1ae28eb5cf0dc",
+      "detail": "1 PR(s) on fd8afbe7adb7; window 10",
+      "labeledAt": {
+        "24311": "2026-12-28T02:35:03Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52210553368"
     }
   ],
-  "updatedAt": "2026-12-28T02:35:19.038Z",
+  "updatedAt": "2026-12-28T02:36:08.743Z",
   "batchWindow": 10
 }
