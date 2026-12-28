@@ -180,3 +180,40 @@ describe("compression harness — transcript loader (TV3)", () => {
     assert.equal(corpus[0].task, "a");
   });
 });
+describe("compression evaluation with sparse inputs", () => {
+  it("returns zero totals and averages when replay skips every turn", async () => {
+    const report = await replayTranscripts(
+      [{ id: "empty", turns: [{ role: "user", content: "  " }] }],
+      () => assert.fail("empty turns must not be compressed")
+    );
+    assert.deepEqual(report, {
+      results: [],
+      meanSavingsPercent: 0,
+      meanRetention: 0,
+      totalOriginalTokens: 0,
+      totalCompressedTokens: 0,
+    });
+  });
+  it("keeps cases without a task separate while aggregating explicit groups", async () => {
+    const report = await runCompressionEval(
+      [
+        { id: "a", input: "short" },
+        { id: "b", input: SAMPLE, task: "chat" },
+        { id: "c", input: SAMPLE, task: "chat" },
+      ],
+      (input) => input
+    );
+    assert.deepEqual(
+      report.results.map(({ id, task }) => [id, task]),
+      [
+        ["a", "a"],
+        ["b", "chat"],
+        ["c", "chat"],
+      ]
+    );
+    assert.deepEqual(tokensPerTask(report), {
+      a: report.results[0].compressedTokens,
+      chat: report.results[1].compressedTokens,
+    });
+  });
+});

@@ -167,6 +167,28 @@ export const BENCHMARK_CORPUS: EvalCase[] = [
 
 // ── Core API ──────────────────────────────────────────────────────────────────
 
+function isMessageList(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
+function compressedText(messages: unknown, text: string): string {
+  if (!isMessageList(messages)) return text;
+  // CCR may inject a leading [CCR protocol] system instruction, so the
+  // compressed user text is not necessarily messages[0]. Prefer the LAST
+  // message with string content (the user turn we fed in); fall back to
+  // the first message only if its content is a string.
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const message = messages[i];
+    if (message == null) return text;
+    if (typeof message !== "object" || !("content" in message)) continue;
+    const content = message.content;
+    if (typeof content !== "string") continue;
+    if (i === 0 || !("role" in message) || message.role !== "system") return content;
+  }
+  // Fallback: content was an array of blocks or engine left body unchanged
+  return text;
+}
+
 /**
  * Adapt a registered compression engine into the `CompressFn` interface that
  * `runCompressionEval` expects.
@@ -196,30 +218,13 @@ export function engineToCompressFn(engineId: string): CompressFn {
     };
 
     try {
-      let result;
-      if (typeof engine.applyAsync === "function") {
-        result = await engine.applyAsync(body);
-      } else {
-        result = engine.apply(body);
-      }
+      const result =
+        typeof engine.applyAsync === "function"
+          ? await engine.applyAsync(body)
+          : engine.apply(body);
 
       const messages = result.body["messages"];
-      if (Array.isArray(messages) && messages.length > 0) {
-        // CCR may inject a leading [CCR protocol] system instruction, so the
-        // compressed user text is not necessarily messages[0]. Prefer the LAST
-        // message with string content (the user turn we fed in); fall back to
-        // the first string content otherwise.
-        for (let i = messages.length - 1; i >= 0; i--) {
-          const c = (messages[i] as Record<string, unknown>)["content"];
-          if (typeof c === "string" && (messages[i] as Record<string, unknown>)["role"] !== "system") {
-            return c;
-          }
-        }
-        const content = (messages[0] as Record<string, unknown>)["content"];
-        if (typeof content === "string") return content;
-      }
-      // Fallback: content was an array of blocks or engine left body unchanged
-      return text;
+      return compressedText(messages, text);
     } catch {
       // Fail-open: engine error → return original text unchanged
       return text;

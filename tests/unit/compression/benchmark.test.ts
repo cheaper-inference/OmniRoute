@@ -1,6 +1,7 @@
 import { describe, it, before } from "node:test";
 import assert from "node:assert/strict";
 
+import { getCompressionEngine } from "../../../open-sse/services/compression/engines/registry.ts";
 import {
   BENCHMARK_CORPUS,
   engineToCompressFn,
@@ -12,6 +13,57 @@ import {
 // ── RED/GREEN proof: all assertions here must hold once benchmark.ts exists ──
 
 describe("benchmark — engineToCompressFn adapter", () => {
+  it("prefers the last non-system string over protocol messages and blocks", async (t) => {
+    const engine = getCompressionEngine("ultra");
+    assert.ok(engine?.applyAsync);
+    const original = engine.applyAsync;
+    t.after(() => {
+      engine.applyAsync = original;
+    });
+    engine.applyAsync = async () => ({
+      body: {
+        messages: [
+          { role: "system", content: "protocol" },
+          { role: "user", content: "earlier" },
+          { role: "user", content: "compressed" },
+          { role: "user", content: [] },
+          { role: "system", content: "trailer" },
+        ],
+      },
+      compressed: true,
+      stats: null,
+    });
+    assert.equal(await engineToCompressFn(engine.id)("original"), "compressed");
+  });
+
+  it("falls back to the first message when only system text is available", async (t) => {
+    const engine = getCompressionEngine("rtk");
+    assert.ok(engine);
+    t.mock.method(engine, "apply", () => ({
+      body: {
+        messages: [
+          { role: "system", content: "protocol" },
+          { role: "user", content: [] },
+        ],
+      },
+      compressed: true,
+      stats: null,
+    }));
+    assert.equal(await engineToCompressFn(engine.id)("original"), "protocol");
+  });
+
+  it("keeps the input if a null message interrupts the reverse scan", async (t) => {
+    const engine = getCompressionEngine("rtk");
+    assert.ok(engine);
+    const apply = t.mock.method(engine, "apply", () => ({
+      body: { messages: [{ role: "user", content: "earlier" }, null] },
+      compressed: true,
+      stats: null,
+    }));
+    assert.equal(await engineToCompressFn(engine.id)("original"), "original");
+    assert.equal(apply.mock.callCount(), 1);
+  });
+
   it("returns a function for a known engine id", () => {
     const fn = engineToCompressFn("rtk");
     assert.equal(typeof fn, "function");
