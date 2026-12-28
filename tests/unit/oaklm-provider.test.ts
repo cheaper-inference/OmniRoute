@@ -21,11 +21,11 @@ const CHAT_URL = "https://api.oaklm.com/v1/chat/completions";
 // Source: https://oaklm.com/models, checked 2026-12-27.
 const SEED: Record<string, [number, number, number, number]> = {
   "deepseek-flash-4.1-cyber": [1000000, 0.12, 0.0029, 0.3],
-  "deepseek-v4.1-flash-1214": [1000000, 0.016, 0.0013, 0.09],
-  "deepseek-v4-pro-0813": [1000000, 0.15, 0.006, 0.54],
-  "glm-5.3": [1000000, 0.075, 0.018, 0.58],
-  "qwen3.8-flash": [1000000, 0.031, 0.0059, 0.1],
-  "nemotron-3-super-120b": [262144, 0.011, 0.011, 0.17],
+  "deepseek-v4.1-flash-1214": [1000000, 0.018, 0.0015, 0.09],
+  "deepseek-v4-pro-0813": [1000000, 0.17, 0.0069, 0.62],
+  "glm-5.3": [1000000, 0.075, 0.0215, 0.7],
+  "qwen3.8-flash": [1000000, 0.035, 0.0067, 0.11],
+  "nemotron-3-super-120b": [262144, 0.013, 0.013, 0.2],
 };
 
 test("oaklm is registered as an API-key gateway provider in the UI catalog", () => {

@@ -340,12 +340,12 @@ export const DEFAULT_PRICING_INFERENCE = {
   oaklm: {
     // OakLM's own prepaid USD/1M rates, verified 2026-12-27 at https://oaklm.com/models.
     "deepseek-flash-4.1-cyber": { input: 0.12, output: 0.3, cached: 0.0029 },
-    "deepseek-v4.1-flash-1214": { input: 0.016, output: 0.09, cached: 0.0013 },
-    "deepseek-v4-pro-0813": { input: 0.15, output: 0.54, cached: 0.006 },
-    "glm-5.3": { input: 0.075, output: 0.58, cached: 0.018 },
-    "qwen3.8-flash": { input: 0.031, output: 0.1, cached: 0.0059 },
+    "deepseek-v4.1-flash-1214": { input: 0.018, output: 0.09, cached: 0.0015 },
+    "deepseek-v4-pro-0813": { input: 0.17, output: 0.62, cached: 0.0069 },
+    "glm-5.3": { input: 0.075, output: 0.7, cached: 0.0215 },
+    "qwen3.8-flash": { input: 0.035, output: 0.11, cached: 0.0067 },
     // Cached input costs the same as other input here.
-    "nemotron-3-super-120b": { input: 0.011, output: 0.17, cached: 0.011 },
+    "nemotron-3-super-120b": { input: 0.013, output: 0.2, cached: 0.013 },
   },
 
   synthetic: {
