@@ -69,6 +69,8 @@ test("nodes add creates a node that is reached by its prefix", async () => {
     ...["--auth-header", "X-Team=blue=1"]
   );
   assert.deepEqual(node.customHeaders, ["X-Team"], "the value is not printed");
+  const { nodes: listed } = await nodes("list");
+  assert.deepEqual(listed.find((n: { id: string }) => n.id === node.id).customHeaders, ["X-Team"]);
   const saved = await getProviderNodeById(node.id);
   assert.equal(saved?.type, "openai-compatible");
   assert.equal(saved?.prefix, "my-ollama");
