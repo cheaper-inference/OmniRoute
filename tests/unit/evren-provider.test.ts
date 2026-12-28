@@ -30,6 +30,7 @@ test("evren declares live-verified vision verdicts and passes the rest through",
   assert.deepEqual(vision, {
     "qwen3-vl-30b": true,
     "gemma-4-31b": true,
+    "gemma-4-26b-moe": true,
     "qwen3.8-flash-next": true,
     "deepseek-v4.1-flash": true,
     "glm-5.3": false,
@@ -70,4 +71,19 @@ test("evren claims no provider-wide capability", () => {
   for (const key of ["supportsTools", "supportsVision", "capabilities"]) {
     assert.equal(metadata[key], undefined, `${key} must not be declared unverified`);
   }
+});
+
+test("EVREN supports an explicit native Responses connection without changing default chat", () => {
+  const executor = new DefaultExecutor("evren");
+  assert.equal(
+    executor.buildUrl("deepseek-v4.1-flash", false, 0, { apiKey: "test-key" } as never),
+    CHAT_URL
+  );
+  assert.equal(
+    executor.buildUrl("deepseek-v4.1-flash", false, 0, {
+      apiKey: "test-key",
+      providerSpecificData: { targetFormat: "openai-responses" },
+    } as never),
+    "https://evren-llmapi.ssyz.org.tr/v1/responses"
+  );
 });

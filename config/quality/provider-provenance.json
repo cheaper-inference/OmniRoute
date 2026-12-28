@@ -215,7 +215,6 @@
     "magnific",
     "maritalk",
     "maxai",
-    "megabrain",
     "meganova-ai",
     "meta-llama",
     "minimax",
@@ -13177,6 +13176,173 @@
           "source": "official-doc",
           "sourceUrl": "https://docs.fastrun.si/guides/reasoning",
           "checkedAt": "2026-12-18"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "evren": {
+      "evidence": [
+        {
+          "fact": { "scope": "model", "modelId": "qwen3-vl-30b", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen3-vl-30b", "field": "contextWindow" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen3-vl-30b", "field": "maxOutput" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen3-vl-30b", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen3.8-flash-next", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen3.8-flash-next", "field": "contextWindow" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen3.8-flash-next", "field": "maxOutput" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen3.8-flash-next", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "deepseek-v4.1-flash", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "deepseek-v4.1-flash", "field": "contextWindow" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "deepseek-v4.1-flash", "field": "maxOutput" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "deepseek-v4.1-flash", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "gemma-4-26b-moe", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "gemma-4-26b-moe", "field": "contextWindow" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "gemma-4-26b-moe", "field": "maxOutput" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "gemma-4-26b-moe", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen3-asr-1.7b", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "voxcpm2", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen3-embedding-8b", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen3-reranker-8b", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "qwen3-guard-4b", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "laya", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "laya", "field": "contextWindow" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "laya", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "clef", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "clef", "field": "contextWindow" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "clef", "field": "capabilities" },
+          "source": "official-doc",
+          "sourceUrl": "https://evren.ssyz.org.tr/llm-inference",
+          "checkedAt": "2026-12-27"
         }
       ],
       "historicalGaps": []
