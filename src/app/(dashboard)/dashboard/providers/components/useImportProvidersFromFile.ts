@@ -20,14 +20,14 @@ export function useImportProvidersFromFile(onImported: () => Promise<void>) {
   const [fileName, setFileName] = useState("");
   const [entries, setEntries] = useState<ParsedProviderImportEntry[]>([]);
   const [errors, setErrors] = useState<ProviderImportParseError[]>([]);
-  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [selected, setSelected] = useState(new Set<number>());
   const [importing, setImporting] = useState(false);
   const [result, setResult] = useState<ImportResult | null>(null);
 
   const resetParsed = () => {
     setEntries([]);
     setErrors([]);
-    setSelected(new Set());
+    setSelected(new Set<number>());
     setResult(null);
   };
 
@@ -52,7 +52,7 @@ export function useImportProvidersFromFile(onImported: () => Promise<void>) {
   };
 
   const toggleAll = (checked: boolean) => {
-    setSelected(checked ? new Set(entries.map((_, i) => i)) : new Set());
+    setSelected(checked ? new Set(entries.map((_, i) => i)) : new Set<number>());
   };
 
   const handleClose = (onClose: () => void) => {
@@ -82,7 +82,7 @@ export function useImportProvidersFromFile(onImported: () => Promise<void>) {
           /* refresh failure must not replace the import result */
         }
       }
-    } catch (err) {
+    } catch (err: unknown) {
       setResult(networkImportFailure(err));
     } finally {
       setImporting(false);
