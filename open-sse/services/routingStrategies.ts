@@ -251,10 +251,7 @@ export class DeterministicRoutingEngine {
   }
 
   /** Move the pinned provider (if present) to the front of the ordered list. */
-  private buildCandidateList(
-    ordered: ScoredCandidate[],
-    pinnedId?: string
-  ): RouteCandidate[] {
+  private buildCandidateList(ordered: ScoredCandidate[], pinnedId?: string): RouteCandidate[] {
     if (!pinnedId) return ordered.map((entry) => entry);
     const pinnedEntry = ordered.find((e) => e.provider.id === pinnedId);
     const candidates: RouteCandidate[] = [];
@@ -335,10 +332,7 @@ export class DeterministicRoutingEngine {
   }
 
   /** Explicit `fallbackChain` order; providers outside the chain are appended. */
-  private orderByFallbackChain(
-    allowed: ScoredCandidate[],
-    chain: string[]
-  ): ScoredCandidate[] {
+  private orderByFallbackChain(allowed: ScoredCandidate[], chain: string[]): ScoredCandidate[] {
     const byChain = new Map(allowed.map((e) => [e.provider.id, e]));
     const ordered: ScoredCandidate[] = [];
     const used = new Set<string>();
@@ -408,9 +402,17 @@ export class DeterministicRoutingEngine {
 // (or a separate `OMNIROUTE_SELF_HOSTED_STRATEGY` env). It is pure data —
 // one rule per line — so operators express routing policy without code.
 
+function isMapping(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
 function asStringList(value: unknown, field: string): string[] {
   if (value === undefined || value === null) return [];
-  if (!Array.isArray(value) || !value.every((v) => typeof v === "string")) {
+  if (!isUnknownArray(value) || !value.every((v) => typeof v === "string")) {
     throw new Error(`strategy.${field} must be a list of provider ids`);
   }
   return value.filter((v) => v.trim().length > 0).map((v) => v.trim());
@@ -440,19 +442,17 @@ function asPositiveInt(value: unknown, field: string): number | undefined {
  */
 export function parseStrategyConfig(value: unknown): StrategyConfig {
   if (value === undefined || value === null) return {};
-  if (typeof value !== "object" || Array.isArray(value)) {
+  if (!isMapping(value)) {
     throw new Error("strategy must be a mapping");
   }
-  const raw = value as Record<string, unknown>;
+  const raw = value;
 
   const latencyRaw = raw.latencyAware;
   let latencyAware: LatencyAwareConfig | undefined;
   if (latencyRaw !== undefined && latencyRaw !== null) {
-    if (typeof latencyRaw === "object" && !Array.isArray(latencyRaw)) {
+    if (isMapping(latencyRaw)) {
       latencyAware = {
-        enabled:
-          asBoolean((latencyRaw as Record<string, unknown>).enabled, "latencyAware.enabled") ??
-          true,
+        enabled: asBoolean(latencyRaw.enabled, "latencyAware.enabled") ?? true,
       };
     } else if (typeof latencyRaw === "boolean") {
       latencyAware = { enabled: latencyRaw };
@@ -464,11 +464,13 @@ export function parseStrategyConfig(value: unknown): StrategyConfig {
   const cooldownRaw = raw.cooldown;
   let cooldown: CooldownConfig | undefined;
   if (cooldownRaw !== undefined && cooldownRaw !== null) {
-    if (typeof cooldownRaw === "object" && !Array.isArray(cooldownRaw)) {
-      const cd = cooldownRaw as Record<string, unknown>;
+    if (isMapping(cooldownRaw)) {
       cooldown = {
-        consecutiveFailures: asPositiveInt(cd.consecutiveFailures, "cooldown.consecutiveFailures"),
-        cooldownMs: asPositiveInt(cd.cooldownMs, "cooldown.cooldownMs"),
+        consecutiveFailures: asPositiveInt(
+          cooldownRaw.consecutiveFailures,
+          "cooldown.consecutiveFailures"
+        ),
+        cooldownMs: asPositiveInt(cooldownRaw.cooldownMs, "cooldown.cooldownMs"),
       };
     } else {
       throw new Error("strategy.cooldown must be a mapping");
@@ -540,19 +542,19 @@ export function parseSelfHostedRoutingConfig(source: string): {
   providers: StrategyProviderConfig[];
   strategy: StrategyConfig;
 } {
-  const document = yaml.load(source) as Record<string, unknown> | undefined;
-  if (!document || typeof document !== "object" || Array.isArray(document)) {
+  const document: unknown = yaml.load(source);
+  if (!isMapping(document)) {
     throw new Error("Self-hosted providers config must be a mapping");
   }
   const providers = document.providers;
-  if (!Array.isArray(providers)) {
+  if (!isUnknownArray(providers)) {
     throw new Error("Self-hosted providers config requires a providers list");
   }
   const parsedProviders = providers.map((value, index) => {
-    if (!value || typeof value !== "object" || Array.isArray(value)) {
+    if (!isMapping(value)) {
       throw new Error(`Self-hosted provider ${index} must be a mapping`);
     }
-    return toStrategyProviderConfig(value as Record<string, unknown>);
+    return toStrategyProviderConfig(value);
   });
   return {
     providers: parsedProviders,

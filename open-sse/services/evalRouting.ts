@@ -49,9 +49,9 @@ function pruneEvalRoutingCache(now = Date.now()): void {
   }
 
   while (evalRoutingCache.size > MAX_EVAL_ROUTING_CACHE_ENTRIES) {
-    const oldestKey = evalRoutingCache.keys().next().value;
-    if (!oldestKey) break;
-    evalRoutingCache.delete(oldestKey);
+    const oldest = evalRoutingCache.keys().next();
+    if (oldest.done === true || !oldest.value) break;
+    evalRoutingCache.delete(oldest.value);
   }
 }
 
@@ -61,7 +61,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function toStringList(value: unknown, maxItems: number): string[] {
   if (!Array.isArray(value)) return [];
-  return [...new Set(value.map((entry) => String(entry || "").trim()).filter(Boolean))].slice(
+  const entries: unknown[] = value;
+  return [...new Set(entries.map((entry) => String(entry || "").trim()).filter(Boolean))].slice(
     0,
     maxItems
   );
@@ -200,7 +201,7 @@ export function orderTargetsByEvalScores<T extends EvalRoutingTarget>(
   let runs: PersistedEvalRun[];
   try {
     runs = getEvalRuns(targetIds, config);
-  } catch (error) {
+  } catch (error: unknown) {
     log.warn?.("COMBO", "Eval-driven routing skipped because eval history could not be loaded", {
       error: error instanceof Error ? error.message : String(error),
     });
