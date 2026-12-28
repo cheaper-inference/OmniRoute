@@ -5,15 +5,17 @@ import { resolveAudioBridgeRuntimeSettings } from "@/shared/constants/modalityBr
 import { BaseGuardrail, type GuardrailContext, type GuardrailResult } from "./base";
 import {
   callAudioTranscription as defaultCallAudioTranscription,
+  chooseTranscribers,
   extractAudioParts,
   replaceAudioParts,
-  selectAudioBridgeModel,
   type AudioCredentialCheck,
   type AudioPart,
   type AudioTranscriptionConfig,
 } from "./audioBridgeHelpers";
+import { resolveAutoRouteMedia } from "./modalityBridge/autoRouteMedia";
 import { bridgeCacheKey, getSharedBridgeCacheFor } from "./modalityBridge/bridgeCache";
 import { recordBridgeUse } from "./modalityBridge/bridgeStats";
+import { combineModelIdentities } from "./videoBridgePipeline";
 import {
   resolveVisionBridgeKeyScope,
   scopedCredentialCheck,
@@ -83,10 +85,13 @@ export class AudioBridgeGuardrail extends BaseGuardrail {
     // GHSA-3w2r: the STT model (and connection) is used on behalf of the
     // caller's API key, so it must be one that key could use itself.
     const keyScope = await resolveVisionBridgeKeyScope(context.apiKeyInfo, this.deps.keyScope);
-    const credentialCheck = scopedCredentialCheck(this.deps.hasUsableCredentials, keyScope);
-    const sttModel = this.deps.selectModel
-      ? await this.deps.selectModel(configuredModel, credentialCheck)
-      : await selectAudioBridgeModel(configuredModel, credentialCheck);
+    const autoRoute = await resolveAutoRouteMedia(model, context, keyScope);
+    const { sttModel, transcribers } = await chooseTranscribers({
+      findTranscribers: autoRoute?.findTranscribers,
+      hasUsableCredentials: scopedCredentialCheck(this.deps.hasUsableCredentials, keyScope),
+      model: configuredModel,
+      selectModel: this.deps.selectModel,
+    });
     if (!sttModel && keyScope) {
       // No STT model is permitted for this key: step aside and pass the request
       // through unchanged rather than transcribing outside the key's scope.
@@ -115,6 +120,7 @@ export class AudioBridgeGuardrail extends BaseGuardrail {
 
     const callTranscription = this.deps.callTranscription ?? defaultCallAudioTranscription;
     const cache = runtime.cacheEnabled ? getSharedBridgeCacheFor(runtime) : null;
+    const usedModels = new Set<string>();
     const settled = await Promise.allSettled(
       limitedParts.map(async (part, index) => {
         const key = cache ? bridgeCacheKey(part.ref, "audio-transcription", sttModel) : null;
@@ -124,7 +130,9 @@ export class AudioBridgeGuardrail extends BaseGuardrail {
           (await callTranscription(part, {
             model: sttModel,
             timeoutMs: runtime.timeoutMs,
+            onModelUsed: (used) => usedModels.add(used),
             ...(keyScope ? { keyScope } : {}),
+            ...(transcribers ? { transcribers } : {}),
           }));
         if (cached === undefined && key && cache) cache.set(key, transcript);
         recordBridgeUse("audio", { cacheHit: cached !== undefined });
@@ -157,7 +165,7 @@ export class AudioBridgeGuardrail extends BaseGuardrail {
       meta: {
         clipsProcessed,
         processingTimeMs: Date.now() - startedAt,
-        sttModel,
+        sttModel: combineModelIdentities(usedModels, sttModel),
       },
     };
   }

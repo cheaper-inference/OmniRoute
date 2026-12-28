@@ -640,8 +640,39 @@ export async function readActiveCatalog(
   return catalog;
 }
 
+/** Models by provider that a route picks from in place of the chat models of its accounts. */
+export type PoolModels = ReadonlyMap<string, readonly string[]>;
+
+function listPoolModels(
+  connectionsByProvider: ReadonlyMap<string, VirtualFactoryConn[]>,
+  models: PoolModels,
+  hiddenModelsMap: ReadonlyMap<string, Set<string>>
+): VirtualAutoComboCandidate[] {
+  const candidates: VirtualAutoComboCandidate[] = [];
+  for (const [provider, connections] of connectionsByProvider) {
+    for (const model of models.get(provider) ?? []) {
+      if (hiddenModelsMap.get(provider)?.has(model)) continue;
+      const allowedConnectionIds = connections
+        .filter((conn) => !isModelExcludedByConnection(model, conn.providerSpecificData))
+        .map(({ id }) => id);
+      if (allowedConnectionIds.length === 0) continue;
+      candidates.push({
+        provider,
+        connectionId: null,
+        allowedConnectionIds,
+        model,
+        modelStr: `${provider}/${model}`,
+        costPer1MTokens: resolveVirtualCost(provider, model),
+      });
+    }
+  }
+  return candidates;
+}
+
 export async function prepareVirtualAutoComboInputs(
   options: {
+    /** Without it, the pool is made of chat models. */
+    models?: PoolModels;
     includeResolvedCapabilities?: boolean;
     resolutionSnapshot?: ModelCapabilityResolutionSnapshot;
     traceInvocationId?: string;
@@ -693,7 +724,6 @@ export async function prepareVirtualAutoComboInputs(
     );
   });
 
-  const candidatePool: VirtualAutoComboCandidate[] = [];
   const registry = getProviderRegistry();
   const connectionsByProvider = new Map<string, VirtualFactoryConn[]>();
   for (const conn of validConnections) {
@@ -710,7 +740,11 @@ export async function prepareVirtualAutoComboInputs(
   // Catalog-scale pools can contain hundreds of models. Keep both candidate construction
   // and capability preparation cooperative instead of monopolising one event-loop turn.
   const candidateBuildYield = createCooperativeYieldBudget();
-  for (const [providerId, providerConnections] of connectionsByProvider) {
+  const { models: poolModels } = options;
+  const candidatePool: VirtualAutoComboCandidate[] = poolModels
+    ? listPoolModels(connectionsByProvider, poolModels, hiddenModelsMap)
+    : [];
+  for (const [providerId, providerConnections] of poolModels ? [] : connectionsByProvider) {
     const providerInfo = registry[providerId];
     if (hasNativeAutoComboInventory(providerId)) {
       try {
@@ -854,14 +888,16 @@ export async function prepareVirtualAutoComboInputs(
   const connectedPool = (bypassNoAuthAllowlist: boolean): VirtualAutoComboCandidate[] =>
     [
       ...candidatePool,
-      ...getNoAuthCandidates(
-        connectedProviders,
-        blockedProviders,
-        disabledNoAuthProviders,
-        noAuthProviderSpecificData,
-        hiddenModelsMap,
-        bypassNoAuthAllowlist
-      ),
+      ...(poolModels
+        ? []
+        : getNoAuthCandidates(
+            connectedProviders,
+            blockedProviders,
+            disabledNoAuthProviders,
+            noAuthProviderSpecificData,
+            hiddenModelsMap,
+            bypassNoAuthAllowlist
+          )),
     ].filter(({ provider, model }) => !isKnownToolCallOnlyModel(provider, model));
   const buildPreparedPool = (connected: VirtualAutoComboCandidate[]) => {
     let pool = connected;
@@ -1500,9 +1536,11 @@ export async function createVirtualAutoCombo(
   apiKeyId?: string,
   autoChannel?: string,
   traceInvocationId?: string,
-  includeResolvedCapabilities?: boolean
+  includeResolvedCapabilities?: boolean,
+  models?: PoolModels
 ): Promise<VirtualAutoCombo> {
   const prepared = await prepareVirtualAutoComboInputs({
+    models,
     includeResolvedCapabilities,
     traceInvocationId,
   });
