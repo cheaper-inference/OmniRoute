@@ -5,9 +5,7 @@
 import React, { act, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, it, expect } from "vitest";
-import {
-  useStructuredOutput,
-} from "../../../src/app/(dashboard)/dashboard/playground/hooks/useStructuredOutput";
+import { useStructuredOutput } from "../../../src/app/(dashboard)/dashboard/playground/hooks/useStructuredOutput";
 
 // ─── Minimal hook test harness ────────────────────────────────────────────────
 
@@ -191,6 +189,23 @@ describe("useStructuredOutput", () => {
       expect(res.valid).toBe(false);
       expect(res.error).toBeTruthy();
       unmount();
+    });
+
+    it("reports the first missing key and keeps the validator stable across toggles", () => {
+      const { hookRef: result, unmount } = mountHook(() => useStructuredOutput());
+      try {
+        expect(result.current.validateResponse("{").error).toBe("No schema set");
+        act(() => result.current.setSchema(VALID_SCHEMA));
+        const validate = result.current.validateResponse;
+        act(() => result.current.setEnabled(true));
+        expect(result.current.validateResponse).toBe(validate);
+        expect(validate("{}").error).toBe('Response is missing required field: "temperature"');
+        expect(validate({ temperature: null }).error).toBe(
+          'Response is missing required field: "condition"'
+        );
+      } finally {
+        unmount();
+      }
     });
 
     it("parses JSON string and validates correctly", () => {
