@@ -15,7 +15,7 @@ import type { ImageModelEntry } from "../../../imageRegistryData.ts";
 export const OPENROUTER_IMAGE_MODELS: ImageModelEntry[] = [
   {
     id: "openai/gpt-5.4-image-2",
-    name: "GPT Image 2 (via OpenRouter)",
+    name: "GPT-5.4 Image 2 (via OpenRouter)",
     inputModalities: ["text", "image"],
   },
   {
