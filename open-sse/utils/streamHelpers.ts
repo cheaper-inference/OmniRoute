@@ -156,15 +156,32 @@ function partitionEventLines(eventLines: string[]) {
   return { dataLines, passthroughLines };
 }
 
+/**
+ * One data line is already a whole payload: forward its text and leave parsing to the consumer,
+ * since a parse and stringify here only repeats what the consumer does next. A payload
+ * normalizer (the DeepSeek DSML rewrite) needs the parsed object, so it never takes this path.
+ */
+function forwardsSingleDataLineVerbatim(
+  dataLines: string[],
+  normalizePayload?: (payload: SSEJsonPayload | null) => SSEJsonPayload[]
+): boolean {
+  return !normalizePayload && dataLines.length === 1 && Boolean(dataLines[0].trim());
+}
+
 function emitNormalizedFrame(
   output: string[],
   eventLines: string[],
   passthroughLines: string[],
-  parsed: SSEJsonPayload | null,
+  dataLines: string[],
   normalizePayload: ((payload: SSEJsonPayload | null) => SSEJsonPayload[]) | undefined,
   encode: (payload: SSEJsonPayload) => string
 ) {
   output.push(...passthroughLines);
+  if (forwardsSingleDataLineVerbatim(dataLines, normalizePayload)) {
+    output.push(`data: ${dataLines[0].trim()}`);
+    return;
+  }
+  const parsed = dataLines.length ? parseSSEDataLines(dataLines, { logWarning: false }) : null;
   if (parsed) {
     output.push(...(normalizePayload ? normalizePayload(parsed).map(encode) : [encode(parsed)]));
     return;
@@ -269,12 +286,9 @@ export function createSSEDataLineNormalizer(
     const { dataLines, passthroughLines } = partitionEventLines(eventLines);
     const frame = options.guardClaude
       ? guardFrame(passthroughLines, dataLines)
-      : {
-          lines: passthroughLines,
-          payload: dataLines.length ? parseSSEDataLines(dataLines, { logWarning: false }) : null,
-        };
+      : { lines: passthroughLines, data: dataLines };
     if (frame) {
-      emitNormalizedFrame(output, eventLines, frame.lines, frame.payload, normalizePayload, encode);
+      emitNormalizedFrame(output, eventLines, frame.lines, frame.data, normalizePayload, encode);
       output.push("");
     }
     resetPending();

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createSSEStream } from "../../open-sse/utils/stream.ts";
 import { createStreamController, pipeWithDisconnect } from "../../open-sse/utils/streamHandler.ts";
+import { createSSEDataLineNormalizer } from "../../open-sse/utils/streamHelpers.ts";
 import { FORMATS } from "../../open-sse/translator/formats.ts";
 
 // Which extra frames a Claude upstream may send. A frame that says nothing must not fail a
@@ -315,3 +316,20 @@ for (const [name, wire] of Object.entries(REJECTED)) {
     });
   }
 }
+
+test("an accepted frame keeps the provider's own text, and only a changed one is rewritten", () => {
+  const frame = (...lines: string[]) =>
+    createSSEDataLineNormalizer(undefined, { guardClaude: true }).normalize([...lines, ""]);
+  const usage = 'data: {"usage": {"output_tokens": 2.0}}';
+  const blockStop = 'data: {"type": "content_block_stop", "index": 1.0}';
+  assert.deepEqual(frame(usage), [usage, ""]);
+  assert.deepEqual(frame("event: content_block_stop", blockStop), [
+    "event: content_block_stop",
+    blockStop,
+    "",
+  ]);
+  // The [DONE] line goes, the payload next to it stays as it came.
+  assert.deepEqual(frame(blockStop, "data: [DONE]"), [blockStop, ""]);
+  assert.deepEqual(frame("event: ping", "data: {}"), ["event: ping", 'data: {"type":"ping"}', ""]);
+  assert.deepEqual(frame('data: {"type": "ping", "done": true}'), ['data: {"type":"ping"}', ""]);
+});

@@ -8,11 +8,12 @@
 
 type JsonPayload = Record<string, unknown>;
 
+/** `lines` and `data` are the frame to send: as received, unless its payload had to change. */
 export type ClaudeFrameVerdict =
   | { kind: "invalid" }
   | { kind: "ignore"; text: boolean }
-  | { kind: "pass"; lines: string[]; payload: JsonPayload | null }
-  | { kind: "stop"; lines: string[]; payload: JsonPayload };
+  | { kind: "pass"; lines: string[]; data: string[]; payload: JsonPayload | null }
+  | { kind: "stop"; lines: string[]; data: string[]; payload: JsonPayload };
 
 const CONTROL_LINE_RE = /^(?:event:|id:|retry:|:)/i;
 const EVENT_LINE_RE = /^event:/i;
@@ -70,17 +71,22 @@ function carriesForeignContent({ choices, candidates }: JsonPayload): boolean {
   return [choices, candidates].some((list) => Array.isArray(list) && list.length > 0);
 }
 
+function rewritten(payload: JsonPayload) {
+  return { data: [JSON.stringify(payload)], payload };
+}
+
 /** Give a payload without a `type` the one its frame implies. */
 function untypedVerdict(
   name: string,
   lines: string[],
+  data: string[],
   payload: JsonPayload,
   done: boolean
 ): ClaudeFrameVerdict {
   // The type and one standard `event:` line, so the client reads the frame as it was judged.
   const typed = (type: string, fields: JsonPayload) => ({
     lines: [...lines.filter((line) => !EVENT_LINE_RE.test(line.trim())), `event: ${type}`],
-    payload: { ...fields, type },
+    ...rewritten({ ...fields, type }),
   });
   if (name === "error" || carriesError(payload))
     return { kind: "pass", ...typed("error", payload) };
@@ -91,7 +97,7 @@ function untypedVerdict(
   }
   if (done) return hasLooseLine(lines) ? INVALID : IGNORE;
   // Usage or cost that a gateway adds.
-  return { kind: "pass", lines, payload };
+  return { kind: "pass", lines, data, payload };
 }
 
 /**
@@ -104,28 +110,27 @@ function untypedVerdict(
 export function judgeClaudeFrame(lines: string[], rawDataLines: string[]): ClaudeFrameVerdict {
   const name = lastEventName(lines);
   if (rawDataLines.length === 0) {
-    return name === "message_stop" ? INVALID : { kind: "pass", lines, payload: null };
+    return name === "message_stop" ? INVALID : { kind: "pass", lines, data: [], payload: null };
   }
   // The stream drops a keepalive block without reading its body, so nothing in it can count.
   if (name.toLowerCase() === "keepalive") return IGNORE;
 
-  const data = rawDataLines
-    .filter((line) => line.trim() !== "[DONE]")
-    .join("\n")
-    .trim();
-  const parsed = data ? parseJson(data) : undefined;
+  const data = rawDataLines.filter((line) => line.trim() !== "[DONE]");
+  const text = data.join("\n").trim();
+  const parsed = text ? parseJson(text) : undefined;
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     // Broken JSON is lost content. So is a turn event without a payload, and an error without one
     // is still a failure.
-    if (hasLooseLine(lines) || isTurnEvent(name) || /^[{[]/.test(data)) return INVALID;
-    return { kind: "ignore", text: data !== "" };
+    if (hasLooseLine(lines) || isTurnEvent(name) || /^[{[]/.test(text)) return INVALID;
+    return { kind: "ignore", text: text !== "" };
   }
 
   const payload = parsed as JsonPayload;
   // The object form of `[DONE]`. The stream reads any payload that keeps it as the sentinel.
   const done = payload.done === true;
   if (done) delete payload.done;
-  if (typeof payload.type !== "string") return untypedVerdict(name, lines, payload, done);
+  if (typeof payload.type !== "string") return untypedVerdict(name, lines, data, payload, done);
   if (name !== "" && name !== payload.type) return INVALID;
-  return { kind: payload.type === "message_stop" ? "stop" : "pass", lines, payload };
+  const kind = payload.type === "message_stop" ? "stop" : "pass";
+  return done ? { kind, lines, ...rewritten(payload) } : { kind, lines, data, payload };
 }
