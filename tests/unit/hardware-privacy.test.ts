@@ -661,3 +661,53 @@ test("two disjoint reference groups in one string are both masked and code betwe
     vault.dispose();
   }
 });
+
+test("policy SKUs ending with a hyphen match as whole tokens and mask cleanly", async () => {
+  const { compileHardwareRules } = await import("../../src/lib/guardrails/hardwarePrivacy.ts");
+  const vault = new RequestTokenVault();
+  try {
+    const mask = compileHardwareRules({ skus: ["ZX9000-"], references: [] })({
+      ...context,
+      tokenVault: vault,
+    });
+    const raw = "setup();\nZX9000- REG_MODE 0x1FAB MODE[7:0]\nfinish();";
+    const sent = mask(raw, (t) => t);
+    assert.ok(!sent.includes("ZX9000-"), `raw hyphenated SKU leaked: ${sent}`);
+    assert.ok(sent.includes("PII_HW_SPEC"), "masked line carries a hardware vault token");
+    assert.ok(sent.startsWith("setup();\n") && sent.endsWith("\nfinish();"));
+    assert.equal(vault.replaceTokens(sent), raw);
+  } finally {
+    vault.dispose();
+  }
+});
+
+test("ordinary PII masking evaluates full-string context across hardware line boundaries", async () => {
+  const { compileHardwareRules } = await import("../../src/lib/guardrails/hardwarePrivacy.ts");
+  const vault = new RequestTokenVault();
+  try {
+    const mask = compileHardwareRules(rules)({ ...context, tokenVault: vault });
+    const raw = "CUSTOMER:ALICE\n" + spec + "\ntrailer_ok";
+    const piiAcrossLines = (t: string) =>
+      t.replace(/CUSTOMER:[A-Z]+\nZX9000/g, "[CUSTOM_REDACTED]");
+    const out = mask(raw, piiAcrossLines);
+    const restored = vault.replaceTokens(out);
+    assert.equal(restored, piiAcrossLines(raw), "full-context PII survives hardware restoration");
+    assert.ok(!out.includes("CUSTOMER:ALICE"));
+    assert.ok(!out.includes("REG_MODE"), "remaining hardware stays protected after PII masking");
+    assert.ok(out.endsWith("\ntrailer_ok"), "unaffected trailing line stays visible");
+
+    const piiInLine = (t: string) => t.replace("REG_MODE", "<<PII_CUSTOM_LABEL_1>>");
+    const out2 = mask("before\n" + spec + "\nafter", piiInLine);
+    assert.ok(out2.includes("<<PII_CUSTOM_LABEL_1>>"), "PII token inside hardware line preserved");
+    assert.ok(!out2.includes("ZX9000"), "SKU on line still masked");
+
+    const ordinaryChange = (t: string) => t.replace("ZX9000", "[CUSTOM_REDACTED]");
+    const raw3 = "before\n" + spec + "\nafter";
+    const out3 = mask(raw3, ordinaryChange);
+    assert.ok(!out3.includes("REG_MODE"));
+    assert.ok(out3.startsWith("before\n") && out3.endsWith("\nafter"));
+    assert.equal(vault.replaceTokens(out3), ordinaryChange(raw3));
+  } finally {
+    vault.dispose();
+  }
+});

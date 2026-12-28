@@ -9,7 +9,11 @@ import {
 } from "@omniroute/open-sse/utils/hardwareScope.ts";
 import { getActiveRequestTokenVault } from "@/lib/pii/tokenVault";
 import { hardwareRulesSchema, type HardwareMask } from "./hardwarePrivacy";
-import { cloneAndMaskRequestPayload, PIIMaskerGuardrail } from "./piiMasker";
+import {
+  cloneAndMaskRequestPayload,
+  reversibleVaultPiiTokenize,
+  PIIMaskerGuardrail,
+} from "./piiMasker";
 import { redactCredentials } from "./credentialMasker";
 import { getProcessStore } from "@/shared/utils/processSingleton";
 
@@ -106,18 +110,23 @@ function buildMaskedInit(
   init: RequestInit,
   headers: Headers,
   payload: unknown,
-  modified: boolean
+  modified: boolean,
+  mapOmission?: (value: string, jsonMode: boolean) => string
 ): RequestInit {
-  if (!modified) return { ...init, redirect: "error" };
+  if (!modified && !mapOmission) return { ...init, redirect: "error" };
+  let replaced = false;
+  // The outer serializer escapes restored text exactly once. An arguments string
+  // contains another JSON document, so its replacement also needs inner escaping.
+  // Using a replacer preserves data properties and avoids cloning the whole body.
+  const body = JSON.stringify(payload, (key, value: unknown) => {
+    if (typeof value !== "string" || !mapOmission) return value;
+    const next = mapOmission(value, key === "arguments" || key === "partial_json");
+    replaced ||= next !== value;
+    return next;
+  });
+  if (!modified && !replaced) return { ...init, redirect: "error" };
   headers.delete("content-length");
-  return { ...init, headers, body: JSON.stringify(payload), redirect: "error" };
-}
-
-function withJsonBody(base: RequestInit, body: string): RequestInit {
-  if (base.body === body) return base;
-  const headers = new Headers(base.headers);
-  headers.delete("content-length");
-  return { ...base, headers, body };
+  return { ...init, headers, body, redirect: "error" };
 }
 
 export function requestHardwareGuard() {
@@ -153,8 +162,6 @@ function prepareHardwarePolicy(input: HardwarePolicy) {
     return {
       summary: () => ({ ...counts }),
       recordOmission: ledger.record,
-      restoreOmissionsInJson: ledger.restoreInJson,
-      stripOmissionsInJson: ledger.stripInJson,
       bind(caller, label) {
         if (bound) return;
         bound = true;
@@ -171,15 +178,20 @@ function prepareHardwarePolicy(input: HardwarePolicy) {
           tokenVault: vault,
         });
         const mask = selectHardwareMask(scan, vault, tier, bound, principal);
-        const result = cloneAndMaskRequestPayload(body, vault?.tokenize.bind(vault), mask, true);
+        const result = cloneAndMaskRequestPayload(
+          body,
+          reversibleVaultPiiTokenize(vault),
+          mask,
+          true
+        );
+        const tierZeroRestore = tier === 0 && Boolean(vault) && bound && Boolean(principal);
+        const mapOmission = ledger.hasEntries()
+          ? tierZeroRestore
+            ? ledger.restoreValue
+            : ledger.stripValue
+          : undefined;
         counts[tier === 0 ? "intranet" : tier === 1 ? "official" : "relay"]++;
-        const built = buildMaskedInit(init, headers, result.payload, result.modified);
-        if (typeof built.body !== "string") return built;
-        const finalBody =
-          tier === 0 && vault && bound && principal
-            ? ledger.restoreInJson(built.body)
-            : ledger.stripInJson(built.body);
-        return withJsonBody(built, finalBody);
+        return buildMaskedInit(init, headers, result.payload, result.modified, mapOmission);
       },
     };
   }

@@ -1156,9 +1156,15 @@ export class BaseExecutor {
           const optionsWithSignal = combinedSignal
             ? { ...requestOptions, signal: combinedSignal }
             : requestOptions;
-          if (typeof requestOptions.body === "string") lastSentBody = requestOptions.body;
-
           try {
+            const protectedInit =
+              currentHardwareScope()?.protect(
+                this.provider,
+                requestCredentials.connectionId,
+                requestUrl,
+                optionsWithSignal
+              ) ?? optionsWithSignal;
+            if (typeof protectedInit.body === "string") lastSentBody = protectedInit.body;
             // Strict-validation fence (tip) first, then the connect-time DNS-rebinding guard
             // for operator-supplied base URLs (#13330) as the transport.
             return await validationFetch(
@@ -1188,15 +1194,7 @@ export class BaseExecutor {
                     }
                   )
                 )
-            )(
-              requestUrl,
-              currentHardwareScope()?.protect(
-                this.provider,
-                requestCredentials.connectionId,
-                requestUrl,
-                optionsWithSignal
-              ) ?? optionsWithSignal
-            );
+            )(requestUrl, protectedInit);
           } finally {
             if (timeoutId) clearTimeout(timeoutId);
           }

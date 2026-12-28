@@ -1043,7 +1043,8 @@ export function createSseTextTransform(
                 category,
                 isStopSignal,
                 compositeKey,
-                isSnapshot
+                isSnapshot,
+                category === "content" && field === "text" ? "reply" : undefined
               );
             }
             // Answer text the frame still carries once the buffers took their share.

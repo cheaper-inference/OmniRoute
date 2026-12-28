@@ -156,6 +156,7 @@ export class RequestTokenVault {
   readonly #byValue = new Map<string, string>();
   readonly #hardware = new Map<string, string>();
   #replyTextOnly = false;
+  #piiReversible = true;
   #seq = 0;
   #bytes = 0;
   #disposed = false;
@@ -218,7 +219,8 @@ export class RequestTokenVault {
    * the caller must then write the irreversible placeholder, never the raw value.
    */
   tokenize(type: string, value: string): string | null {
-    if (this.#disposed || typeof value !== "string" || value.length === 0) return null;
+    if (!this.#piiReversible || this.#disposed || typeof value !== "string" || value.length === 0)
+      return null;
     const existing = this.#byValue.get(value);
     if (existing) return existing;
     if (
@@ -235,6 +237,14 @@ export class RequestTokenVault {
     this.#byValue.set(value, token);
     this.#bytes += Buffer.byteLength(value, "utf8");
     return token;
+  }
+
+  disableReversiblePii() {
+    this.#piiReversible = false;
+  }
+
+  get piiReversible() {
+    return this.#piiReversible;
   }
 
   restrictToReplyText() {

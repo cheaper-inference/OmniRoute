@@ -3390,7 +3390,7 @@ export async function markAccountUnavailable(
           rateLimitedUntil: null,
           backoffLevel: 0,
           lastErrorType: "account_restricted",
-          lastError: sanitizeErrorMessage(errorText) || "Provider account restricted (11140)",
+          lastError: sanitizeErrorMessage(diagnostic) || "Provider account restricted (11140)",
           lastErrorAt: new Date().toISOString(),
           errorCode: status,
         });
@@ -4455,7 +4455,8 @@ export async function markAccountUnavailable(
       return { shouldFallback: true, cooldownMs: lockout.cooldownMs };
     }
     const errorMsg =
-      sanitizeErrorMessage(describeUpstreamFailure(diagnostic)) || "Provider request failed";
+      (privateFailure ? diagnostic : sanitizeErrorMessage(describeUpstreamFailure(errorText))) ||
+      "Provider request failed";
 
     // #18221: an explicit upstream Codex capacity 429 is not an exhausted
     // account-wide quota window. Do not persist a virtual-child scope cooldown

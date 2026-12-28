@@ -283,6 +283,56 @@ function touchedLines(text: string, hits: Range[]): Range[] {
   return lines;
 }
 
+// PII is evaluated over the complete string. The masking rules may consume a
+// hardware discriminator, so preserve the original hit lines in the rewritten text.
+// Ordinary PII substitutions do not insert newlines; align lines when their count is
+// unchanged. When a match consumes a newline, protect the ambiguous changed span
+// rather than assume that a disappeared discriminator makes its line safe.
+function projectHitLines(before: string, after: string, lines: Range[]): Range[] {
+  if (!lines.length || !after.length) return [];
+  if (before === after) return lines;
+  const mapped: Range[] = [];
+  let index = 0;
+  let left = 0;
+  let right = 0;
+  let mappedStart = 0;
+  while (true) {
+    const a = before.indexOf("\n", left);
+    const b = after.indexOf("\n", right);
+    if (a < 0 !== b < 0) break;
+    const oldEnd = a < 0 ? before.length : a;
+    const newEnd = b < 0 ? after.length : b;
+    const line = lines[index];
+    if (line?.[0] === left) mappedStart = right;
+    if (line?.[1] === oldEnd) {
+      if (mappedStart < newEnd) mapped.push([mappedStart, newEnd]);
+      index++;
+    }
+    if (a < 0) {
+      if (index === lines.length) return mapped;
+      break;
+    }
+    left = a + 1;
+    right = b + 1;
+  }
+  let prefix = 0;
+  const common = Math.min(before.length, after.length);
+  while (prefix < common && before[prefix] === after[prefix]) prefix++;
+  let oldEnd = before.length;
+  let newEnd = after.length;
+  while (oldEnd > prefix && newEnd > prefix && before[oldEnd - 1] === after[newEnd - 1]) {
+    oldEnd--;
+    newEnd--;
+  }
+  const delta = after.length - before.length;
+  return lines
+    .map(([start, end]): Range => [
+      start <= prefix ? start : start >= oldEnd ? start + delta : prefix,
+      end <= prefix ? end : end >= oldEnd ? end + delta : newEnd,
+    ])
+    .filter(([start, end]) => start < end);
+}
+
 function findHardwareRanges(
   text: string,
   parts: Set<string>,
@@ -293,7 +343,9 @@ function findHardwareRanges(
   if (!parts.size) return hits;
   if (signals.filter((pattern) => text.search(pattern) >= 0).length < 2) return hits;
   let found = false;
-  for (const m of text.matchAll(/\b[A-Z]{2,5}[0-9]{3,5}[A-Z0-9-]{0,5}\b/g)) {
+  for (const m of text.matchAll(
+    /(?<![A-Za-z0-9_-])[A-Z]{2,5}[0-9]{3,5}[A-Z0-9-]{0,5}(?![A-Za-z0-9_-])/g
+  )) {
     if (!parts.has(m[0])) continue;
     found = true;
     hits.push([m.index, m.index + m[0].length]);
@@ -376,17 +428,26 @@ export function compileHardwareRules(
       (mode === "preCall" && currentHardwareScope()?.recordOmission(segment)) || omitted;
     return (raw: string, pii: (text: string) => string) => {
       if (!raw) return raw;
-      const text = redactCredentials(raw).text;
-      const hits = findHardwareRanges(text, parts, detectReferences);
-      if (!hits.length) return pii(text);
+      const clean = redactCredentials(raw).text;
+      const text = pii(clean);
+      const originalHits = findHardwareRanges(clean, parts, detectReferences);
+      const hits =
+        clean === text
+          ? originalHits
+          : [
+              ...projectHitLines(clean, text, touchedLines(clean, originalHits)),
+              ...findHardwareRanges(text, parts, detectReferences),
+            ];
+      if (!hits.length) return text;
       let out = "";
       let cursor = 0;
+      const alreadyMasked = (part: string) => part;
       for (const [start, end] of touchedLines(text, hits)) {
-        out += pii(text.slice(cursor, start));
-        out += sealRangeText(text.slice(start, end), pii, mintBudgeted, omitUnsealed);
+        out += text.slice(cursor, start);
+        out += sealRangeText(text.slice(start, end), alreadyMasked, mintBudgeted, omitUnsealed);
         cursor = end;
       }
-      return out + pii(text.slice(cursor));
+      return out + text.slice(cursor);
     };
   };
 }

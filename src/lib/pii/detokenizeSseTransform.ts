@@ -46,8 +46,12 @@ export function createDetokenizeSseTransform(
     // A held tail is a token prefix that never completed, so this is normally a no-op swap.
     for (const [, entry] of store.takeAll()) {
       for (const field of Object.keys(entry) as BufferedField[]) {
-        if (entry[field] && !vault.replyTextOnly) {
-          entry[field] = vault.replaceTokens(entry[field], modeFor(field), false);
+        if (entry[field]) {
+          entry[field] = vault.replaceTokens(
+            entry[field],
+            modeFor(field),
+            vault.replyTextOnly && field === "content"
+          );
         }
       }
     }

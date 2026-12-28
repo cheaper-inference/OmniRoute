@@ -11,8 +11,6 @@ export interface HardwareScope {
   ) => RequestInit;
   bind: (caller: unknown, session: string | null | undefined) => void;
   recordOmission: (text: string) => string;
-  restoreOmissionsInJson: (jsonText: string) => string;
-  stripOmissionsInJson: (jsonText: string) => string;
 }
 
 const OMISSION_MARKER_RE = /\{\{HW_OMIT_[0-9a-f]{16}_\d+\}\}/g;
@@ -31,17 +29,15 @@ export function createOmissionLedger() {
     entries.set(marker, text);
     return marker;
   };
-  const restoreInJson = (jsonText: string): string =>
-    jsonText.replace(OMISSION_MARKER_RE, (marker) => {
+  const restoreValue = (text: string, jsonMode: boolean): string =>
+    text.replace(OMISSION_MARKER_RE, (marker) => {
       const value = entries.get(marker);
       if (value === undefined) return marker;
-      return JSON.stringify(value).slice(1, -1);
+      return jsonMode ? JSON.stringify(value).slice(1, -1) : value;
     });
-  const stripInJson = (jsonText: string): string =>
-    jsonText.replace(OMISSION_MARKER_RE, (marker) =>
-      entries.has(marker) ? OMITTED_LITERAL : marker
-    );
-  return { record, restoreInJson, stripInJson };
+  const stripValue = (text: string): string =>
+    text.replace(OMISSION_MARKER_RE, (marker) => (entries.has(marker) ? OMITTED_LITERAL : marker));
+  return { record, restoreValue, stripValue, hasEntries: () => entries.size > 0 };
 }
 
 // The same request can cross several separately bundled server modules.

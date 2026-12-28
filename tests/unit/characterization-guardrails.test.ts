@@ -71,6 +71,7 @@ test("guardrails barrel (src/lib/guardrails/index.ts) exports exactly this surfa
     "GuardrailRegistry",
     "PIIMaskerGuardrail",
     "PromptInjectionGuardrail",
+    "configureHardwarePrivacy",
     "detectWithPatterns",
     "evaluatePromptInjection",
     "guardrailRegistry",

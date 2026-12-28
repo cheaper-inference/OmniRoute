@@ -8,8 +8,9 @@
  * single exit below restores them on the winning response only. Nothing inside chatCore
  * detokenizes, so a fusion judge or a combo leg never sees an original value.
  *
- * With the gate closed the request runs exactly as before: no vault, no async context, no
- * wrapper, the very same Response object.
+ * With the gate closed and no hardware policy, the request runs exactly as before: no vault,
+ * no async context, no wrapper, the very same Response object. A hardware-only scope
+ * keeps hardware tokens reversible without enabling ordinary reversible PII.
  *
  * Exit rules:
  * - no token minted: the same Response object is returned;
@@ -82,17 +83,20 @@ export function runWithRequestTokenVault(
 ): Promise<Response> {
   const resolved = { ...DEFAULT_DEPS, ...deps } as RequestTokenVaultScopeDeps;
   return withHardwarePrivacy(() => {
-    if (getActiveRequestTokenVault() || !resolved.isGateOpen()) return handler();
-    return runScoped(handler, resolved);
+    const piiGateOpen = resolved.isGateOpen();
+    if (getActiveRequestTokenVault() || (!piiGateOpen && !currentHardwareScope())) return handler();
+    return runScoped(handler, resolved, piiGateOpen);
   });
 }
 
 async function runScoped(
   handler: () => Promise<Response>,
-  deps: RequestTokenVaultScopeDeps
+  deps: RequestTokenVaultScopeDeps,
+  piiGateOpen: boolean
 ): Promise<Response> {
   const vault = deps.createVault();
   if (currentHardwareScope()) vault.restrictToReplyText();
+  if (!piiGateOpen) vault.disableReversiblePii();
   let response: Response;
   try {
     response = await runWithTokenVault(vault, handler);
@@ -212,6 +216,7 @@ function restoreReply(body: any, vault: RequestTokenVault) {
       if (part?.type === "text" || part?.type === "output_text") restore(part, "text");
     }
   };
+  if (body?.type === "message" && Array.isArray(body?.content)) message(body);
   restore(body, "output_text");
   if (Array.isArray(body?.choices)) {
     for (const choice of body.choices) message(choice?.message);

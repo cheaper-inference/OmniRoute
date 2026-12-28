@@ -960,3 +960,419 @@ test("user-authored marker-like text is preserved on non-exempt wire while ledge
     configureHardwarePrivacy(null);
   }
 });
+
+test("schema property literally named description still has its description masked", async () => {
+  configureHardwarePrivacy(policy);
+  try {
+    await runWithRequestTokenVault(async () => {
+      const vault = getActiveRequestTokenVault()!;
+      const { currentHardwareScope } = await import("../../open-sse/utils/hardwareScope.ts");
+      const scope = currentHardwareScope()!;
+      scope.bind("synthetic", "s");
+      const body = {
+        model: "lab",
+        messages: [{ role: "user", content: "run it" }],
+        tools: [
+          {
+            type: "function",
+            function: {
+              name: "cfg",
+              parameters: {
+                type: "object",
+                properties: { description: { type: "string", description: secretLine } },
+              },
+            },
+          },
+        ],
+      };
+      const pre = await guardrailRegistry.runPreCallHooks(body, { ...context, tokenVault: vault });
+      assert.equal(pre.blocked, false);
+      assert.ok(
+        pre.results.some((r) => r.guardrail === "pii-masker" && r.modified),
+        "preCall actually masked payload"
+      );
+      const payload = pre.payload as typeof body;
+      const init = scope.protect(
+        "openai-compatible-chat-lab",
+        "outside",
+        "https://outside.invalid/v1/chat/completions",
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+        }
+      );
+      const wire = String(init.body);
+      assert.ok(
+        !wire.includes("ZX9000"),
+        `raw SKU inside property named description leaked: ${wire}`
+      );
+      assert.ok(wire.includes("PII_HW_SPEC"));
+      return Response.json({ ok: true });
+    });
+  } finally {
+    configureHardwarePrivacy(null);
+  }
+});
+
+test("ledger markers restore inside tool arguments JSON on tier 0 and strip safely on non-exempt", async () => {
+  configureHardwarePrivacy(policy);
+  try {
+    await runWithRequestTokenVault(async () => {
+      const { currentHardwareScope } = await import("../../open-sse/utils/hardwareScope.ts");
+      const scope = currentHardwareScope()!;
+      scope.bind("synthetic", "ledger-json");
+      const segs = [
+        'ZX9000 REG_MODE 0x1FAB MODE[7:0] "alpha" \\ beta',
+        'ZX9000 VDD = 3.3V "gamma" \\ delta\tTAB',
+        'ZX9000 REG_STATUS 0x2000 [1:0] "omega"',
+      ];
+      const markers = segs.map((seg) => scope.recordOmission(seg));
+      const joinedMarked = markers.join(" | ");
+      const body = {
+        model: "lab",
+        messages: [
+          { role: "user", content: `head_keep ${joinedMarked} tail_keep` },
+          {
+            role: "assistant",
+            tool_calls: [
+              {
+                id: "call_ledger",
+                type: "function",
+                function: {
+                  name: "cfg",
+                  arguments: JSON.stringify({ note: `inner:${markers.join(" + ")}:end`, flag: 1 }),
+                },
+              },
+            ],
+          },
+        ],
+      };
+
+      const insideInit = scope.protect(provider, "inside", endpoint, {
+        method: "POST",
+        body: JSON.stringify(body),
+      });
+      const insideParsed = JSON.parse(String(insideInit.body));
+      assert.equal(
+        insideParsed.messages[0].content,
+        `head_keep ${segs.join(" | ")} tail_keep`,
+        "tier 0 user content restores exact original segment text"
+      );
+      const insideArgsRaw = insideParsed.messages[1].tool_calls[0].function.arguments as string;
+      const insideArgs = JSON.parse(insideArgsRaw) as { note: string; flag: number };
+      assert.equal(
+        insideArgs.note,
+        `inner:${segs.join(" + ")}:end`,
+        "tier 0 inner arguments JSON exact"
+      );
+      assert.equal(insideArgs.flag, 1);
+
+      const outsideInit = scope.protect(
+        "openai-compatible-chat-lab",
+        "outside",
+        "https://outside.invalid/v1/chat/completions",
+        {
+          method: "POST",
+          body: JSON.stringify(body),
+        }
+      );
+      const outsideRaw = String(outsideInit.body);
+      assert.ok(!outsideRaw.includes("ZX9000"), "no raw SKU on non-exempt wire");
+      assert.ok(
+        !outsideRaw.includes("{{HW_OMIT_"),
+        "no leftover ledger markers on non-exempt wire"
+      );
+      const outsideParsed = JSON.parse(outsideRaw);
+      assert.ok(outsideParsed.messages[0].content.includes("[hardware omitted]"));
+      assert.ok(
+        outsideParsed.messages[0].content.includes("head_keep tail_keep") ||
+          outsideParsed.messages[0].content.includes("head_keep")
+      );
+      const outsideArgs = JSON.parse(outsideParsed.messages[1].tool_calls[0].function.arguments);
+      assert.equal(outsideArgs.flag, 1, "inner arguments JSON stays valid after stripping");
+      assert.ok(
+        String(outsideArgs.note).includes("[hardware omitted]"),
+        "arguments marker replaced by omission literal"
+      );
+      return Response.json({ ok: true });
+    });
+  } finally {
+    configureHardwarePrivacy(null);
+  }
+});
+
+test("BaseExecutor result.transformedBody reflects protected body actually sent on non-exempt target", async () => {
+  configureHardwarePrivacy(policy);
+  try {
+    await runWithRequestTokenVault(async () => {
+      const executor = new Capture(provider);
+      const result = await executor.execute({
+        credentials: {
+          connectionId: "outside",
+          providerSpecificData: { baseUrl: "https://outside.invalid/v1" },
+        },
+        model: "lab",
+        stream: false,
+        body: { model: "lab", messages: [{ role: "user", content: secretLine }] },
+      });
+      assert.equal(executor.sent.length, 1);
+      const sentBody = String(executor.sent[0].body);
+      assert.ok(!sentBody.includes("ZX9000"));
+      const returnedBody = JSON.stringify(result.transformedBody);
+      assert.ok(
+        !returnedBody.includes("ZX9000"),
+        `transformedBody still holds pre-protection hardware: ${returnedBody}`
+      );
+      assert.equal(
+        String(
+          (result.transformedBody as { messages: Array<{ content: string }> }).messages[0].content
+        ),
+        JSON.parse(sentBody).messages[0].content
+      );
+      return Response.json({ ok: true });
+    });
+  } finally {
+    configureHardwarePrivacy(null);
+  }
+});
+
+test("the protected final attempt body stays aligned through a recovery retry", async () => {
+  class RetryCapture extends DefaultExecutor {
+    sent: Record<string, unknown>[] = [];
+    protected override async dispatchRequest(_url: string, init: RequestInit) {
+      this.sent.push(JSON.parse(String(init.body)));
+      if (this.sent.length === 1) {
+        return Response.json(
+          {
+            error: {
+              type: "invalid_request_error",
+              message: "context_management is not supported",
+            },
+          },
+          { status: 400 }
+        );
+      }
+      return Response.json({ ok: true });
+    }
+  }
+  configureHardwarePrivacy(policy);
+  try {
+    await runWithRequestTokenVault(async () => {
+      const executor = new RetryCapture("claude");
+      const response = await executor.execute({
+        model: "claude-opus-4-8",
+        stream: false,
+        body: {
+          model: "claude-opus-4-8",
+          messages: [{ role: "user", content: secretLine }],
+          max_tokens: 1,
+        },
+        credentials: { apiKey: "fixture-key" },
+        contextEditing: { enabled: true },
+      });
+      assert.equal(executor.sent.length, 2);
+      assert.ok(executor.sent[0].context_management !== undefined);
+      assert.equal(executor.sent[1].context_management, undefined);
+      for (const sent of executor.sent) assert.ok(!JSON.stringify(sent).includes("ZX9000"));
+      assert.deepEqual(response.transformedBody, executor.sent[1]);
+      return Response.json({ ok: true });
+    });
+  } finally {
+    configureHardwarePrivacy(null);
+  }
+});
+
+test("hardware scope creates vault even when reversible PII gate is closed and keeps ordinary PII irreversible", async () => {
+  configureHardwarePrivacy(policy);
+  try {
+    await runWithRequestTokenVault(
+      async () => {
+        const vault = getActiveRequestTokenVault();
+        assert.ok(vault, "vault created for hardware scope when PII reversible gate closed");
+        assert.equal(vault.tokenize("email", "sample@example.test"), null);
+        const { currentHardwareScope } = await import("../../open-sse/utils/hardwareScope.ts");
+        const scope = currentHardwareScope()!;
+        scope.bind("synthetic", "hw-gate-closed");
+        const email = "person@example.test";
+        const body = {
+          model: "lab",
+          messages: [{ role: "user", content: `${secretLine} contact ${email}` }],
+        };
+        const pre = await guardrailRegistry.runPreCallHooks(body, {
+          ...context,
+          tokenVault: vault,
+        });
+        assert.ok(
+          pre.results.some((r) => r.guardrail === "pii-masker" && r.modified),
+          "preCall actually masked payload"
+        );
+        const payload = pre.payload as typeof body;
+        const content = payload.messages[0].content;
+        assert.ok(!content.includes("ZX9000"), "hardware masked via vault even with gate closed");
+        assert.ok(
+          !content.includes("<<PII_EMAIL_"),
+          "ordinary email does not mint reversible PII tokens when gate closed"
+        );
+        assert.ok(
+          !content.includes(email),
+          "ordinary email still irreversibly masked when PII redaction on"
+        );
+
+        const outsideInit = scope.protect(
+          "openai-compatible-chat-lab",
+          "outside",
+          "https://outside.invalid/v1/chat/completions",
+          {
+            method: "POST",
+            body: JSON.stringify(payload),
+          }
+        );
+        assert.ok(!String(outsideInit.body).includes("ZX9000"));
+
+        const insideInit = scope.protect(provider, "inside", endpoint, {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+        const insideContent = JSON.parse(String(insideInit.body)).messages[0].content as string;
+        assert.ok(
+          insideContent.includes("ZX9000"),
+          "tier 0 hardware restores even with reversible PII gate closed"
+        );
+        assert.ok(
+          !insideContent.includes(email),
+          "ordinary email is not restored on tier 0 when gate closed"
+        );
+        return Response.json({ ok: true });
+      },
+      { isGateOpen: () => false }
+    );
+  } finally {
+    configureHardwarePrivacy(null);
+  }
+});
+
+test("Anthropic root assistant message restores text blocks but not tool input or thinking", async () => {
+  const { RequestTokenVault } = await import("../../src/lib/pii/tokenVault.ts");
+  const { detokenizeResponse } = await import("../../src/lib/pii/requestTokenVaultScope.ts");
+  const vault = new RequestTokenVault();
+  try {
+    vault.restrictToReplyText();
+    const token = vault.tokenizeHardware(secretLine, null)!;
+    const res = new Response(
+      JSON.stringify({
+        type: "message",
+        role: "assistant",
+        content: [
+          { type: "text", text: token },
+          { type: "thinking", thinking: token },
+          { type: "tool_use", id: "tu_1", name: "read", input: { q: token } },
+        ],
+      }),
+      { status: 200, headers: { "content-type": "application/json" } }
+    );
+    const out = await detokenizeResponse(res, vault);
+    const parsed = JSON.parse(await out.text());
+    assert.equal(
+      parsed.content[0].text,
+      secretLine,
+      "Anthropic text block restores hardware token"
+    );
+    assert.equal(parsed.content[1].thinking, token, "thinking block stays literal");
+    assert.equal(parsed.content[2].input.q, token, "tool_use.input stays literal");
+  } finally {
+    vault.dispose();
+  }
+});
+
+test("Claude SSE text deltas restore split hardware tokens across frames while tool json stays literal", async () => {
+  const { RequestTokenVault } = await import("../../src/lib/pii/tokenVault.ts");
+  const { detokenizeResponse } = await import("../../src/lib/pii/requestTokenVaultScope.ts");
+  const vault = new RequestTokenVault();
+  try {
+    vault.restrictToReplyText();
+    const token = vault.tokenizeHardware(secretLine, null)!;
+    const mid = Math.floor(token.length / 2);
+    const a = token.slice(0, mid);
+    const b = token.slice(mid);
+    const sse = [
+      `event: content_block_start\ndata: ${JSON.stringify({ type: "content_block_start", index: 0, content_block: { type: "text", text: "" } })}\n\n`,
+      `event: content_block_delta\ndata: ${JSON.stringify({ type: "content_block_delta", index: 0, delta: { type: "text_delta", text: "Result: " + a } })}\n\n`,
+      `event: content_block_delta\ndata: ${JSON.stringify({ type: "content_block_delta", index: 0, delta: { type: "text_delta", text: b } })}\n\n`,
+      `event: content_block_start\ndata: ${JSON.stringify({ type: "content_block_start", index: 1, content_block: { type: "tool_use", id: "tu_1", name: "read", input: {} } })}\n\n`,
+      `event: content_block_delta\ndata: ${JSON.stringify({ type: "content_block_delta", index: 1, delta: { type: "input_json_delta", partial_json: JSON.stringify({ q: token }) } })}\n\n`,
+      `event: message_stop\ndata: ${JSON.stringify({ type: "message_stop" })}\n\n`,
+    ].join("");
+    const res = new Response(sse, {
+      status: 200,
+      headers: { "content-type": "text/event-stream" },
+    });
+    const out = await detokenizeResponse(res, vault);
+    const text = await out.text();
+    let textOut = "";
+    let jsonOut = "";
+    for (const line of text.split("\n")) {
+      if (!line.startsWith("data:")) continue;
+      const j = JSON.parse(line.slice(5).trim());
+      if (j.type === "content_block_delta" && j.delta?.type === "text_delta")
+        textOut += j.delta.text;
+      if (j.type === "content_block_delta" && j.delta?.type === "input_json_delta")
+        jsonOut += j.delta.partial_json;
+      if (
+        j.type === "content_block_start" &&
+        j.content_block?.type === "text" &&
+        j.content_block?.text
+      ) {
+        textOut += j.content_block.text;
+      }
+    }
+    assert.ok(
+      textOut.includes(secretLine),
+      `Claude SSE text restored expected hardware, got: ${textOut}`
+    );
+    assert.equal(jsonOut, JSON.stringify({ q: token }), "tool input_json stays token literal");
+  } finally {
+    vault.dispose();
+  }
+});
+
+test("CodeBuddy restriction lastError never stores raw hardware diagnostic on protected requests", async () => {
+  const providersDb = await import("../../src/lib/db/providers.ts");
+  const { markAccountUnavailable } = await import("../../src/sse/services/auth.ts");
+  const make = async (tag: string) =>
+    (await providersDb.createProviderConnection({
+      provider: "codebuddy-intl",
+      authType: "apikey",
+      apiKey: `cb-${tag}-synthetic-key`,
+      isActive: true,
+      testStatus: "active",
+    })) as { id: string };
+  const a = await make("hw-private");
+  const b = await make("ordinary");
+  try {
+    const err = `11140 unusual activity ZX9000 REG_MODE 0x1FAB MODE[7:0]`;
+    const body = { code: 11140, msg: err };
+    await markAccountUnavailable(a.id, 403, err, "codebuddy-intl", "deepseek-v4.1-flash", null, {
+      upstreamErrorBody: body,
+      hardwarePrivate: true,
+    });
+    await markAccountUnavailable(b.id, 403, err, "codebuddy-intl", "deepseek-v4.1-flash", null, {
+      upstreamErrorBody: body,
+      hardwarePrivate: false,
+    });
+    const pa = await providersDb.getProviderConnectionById(a.id);
+    const pb = await providersDb.getProviderConnectionById(b.id);
+    assert.equal(pa?.testStatus, "banned", "private branch executed account restriction write");
+    assert.equal(pa?.isActive, false);
+    assert.ok(
+      !String(pa?.lastError || "").includes("ZX9000"),
+      `private lastError leaked hardware: ${pa?.lastError}`
+    );
+    assert.ok(
+      String(pb?.lastError || "").includes("ZX9000"),
+      "non-private diagnostic detail retained as before"
+    );
+  } finally {
+    const db = getDbInstance();
+    db.prepare("DELETE FROM provider_connections WHERE id IN (?, ?)").run(a.id, b.id);
+  }
+});

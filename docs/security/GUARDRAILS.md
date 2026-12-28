@@ -48,8 +48,10 @@ Policy JSON fields:
 - `budgetChars` (default `600000`, range `1024`..`4000000`, counted in UTF-16 code units of
   `String.length`): per-request budget for sealing hardware hit lines into vault tokens (shared
   across the pre-dispatch pass and outbound attempts on the same request vault). Clean
-  (non-matching) text is always inspected and PII-masked in full and is never omitted by budget
-  limits. Hardware hit segments that cannot be sealed once budget or vault capacity is exhausted
+  (non-matching) text is inspected and PII-masked in full. When a PII replacement crosses a
+  hardware line boundary, matching lines are projected into the redacted text and an ambiguous
+  changed span is protected conservatively. Unaffected lines are not omitted by budget limits.
+  Hardware hit segments that cannot be sealed once budget or vault capacity is exhausted
   are replaced in payloads by unguessable per-request markers whose original text stays only in
   request-scope memory: non-exempt destinations never receive raw hardware (on non-exempt sends
   through `protect` unsealed markers become `[hardware omitted]`, while direct-`fetch` executors

@@ -24,6 +24,18 @@ export function isRequestPiiMaskingEnabled() {
   return isFeatureFlagEnabled("PII_REDACTION_ENABLED");
 }
 
+export function reversibleVaultPiiTokenize(
+  vault:
+    | { tokenize(type: string, value: string): string | null; readonly piiReversible?: boolean }
+    | null
+    | undefined
+): Tokenize | undefined {
+  if (!vault || typeof vault.tokenize !== "function" || vault.piiReversible === false) {
+    return undefined;
+  }
+  return (type, value) => vault.tokenize(type, value);
+}
+
 function ruleOptions(redact: boolean, tokenize?: Tokenize) {
   // The operator's per-type selection and custom rules only apply while masking
   // is on; with the flag off detection stays exactly the built-in scan.
@@ -239,7 +251,6 @@ type SchemaSlot = { value: unknown; write: (next: unknown) => void };
 
 function pushSchemaChildren(pending: SchemaSlot[], record: JsonRecord) {
   for (const key of Object.keys(record)) {
-    if (key === "description") continue;
     const child = record[key];
     if (child !== null && typeof child === "object") {
       pending.push({
@@ -499,7 +510,7 @@ export class PIIMaskerGuardrail extends BaseGuardrail {
     const result = this.hardware
       ? cloneAndMaskRequestPayload(
           payload,
-          vault?.tokenize.bind(vault),
+          reversibleVaultPiiTokenize(vault),
           this.forHardwarePreCall(context)
         )
       : maskWithOptionalVault(payload, context);
