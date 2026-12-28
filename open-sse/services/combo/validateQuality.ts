@@ -59,6 +59,74 @@ function isTinyBudgetTruncation(completionTokens: number): boolean {
 }
 
 /**
+ * Issue #3587: Detect reasoning-budget exhaustion on an OpenAI-shape JSON
+ * completion (empty visible `content`, non-empty `reasoning_content`/`reasoning`,
+ * no `tool_calls`, and either `finish_reason: "length"|"max_tokens"` or
+ * `reasoning_tokens >= 90%` of `completion_tokens` when `finish_reason !== "stop"`).
+ * Shared by both the configured `responseValidation` predicate path and the
+ * built-in quality check so tight-budget truncation stays request-scoped either way.
+ */
+function detectReasoningTruncation(
+  json: Record<string, unknown>
+): { kind: "tiny_probe" } | { kind: "truncated"; reason: string } | null {
+  const choices = json.choices;
+  if (!Array.isArray(choices) || choices.length === 0) return null;
+  const firstChoice = choices[0];
+  if (!isRecord(firstChoice)) return null;
+  const message = firstChoice.message || firstChoice.delta;
+  if (!isRecord(message)) return null;
+
+  const content = message.content;
+  const contentIsEmpty = content === null || content === undefined || content === "";
+  if (!contentIsEmpty) return null;
+
+  const reasoningContent = message.reasoning_content ?? message.reasoning;
+  const hasReasoningContent =
+    typeof reasoningContent === "string" && reasoningContent.trim().length > 0;
+  if (!hasReasoningContent) return null;
+
+  const toolCalls = message.tool_calls;
+  const hasToolCalls =
+    (Array.isArray(toolCalls) && toolCalls.length > 0) || isRecord(message.function_call);
+  if (hasToolCalls) return null;
+
+  // The 90%-of-completion-tokens ratio below is a proxy for "the request was
+  // truncated mid-reasoning" for providers that don't report finish_reason
+  // reliably. When finish_reason IS reported as "length" (or the Anthropic-shape
+  // "max_tokens"), that's a direct, unambiguous signal of truncation — trust it
+  // over the ratio instead of requiring reasoning to also clear 90%.
+  const finishReason =
+    typeof firstChoice.finish_reason === "string" ? firstChoice.finish_reason : "";
+  const usage = isRecord(json.usage) ? json.usage : undefined;
+  const completionTokens = usage ? Number(usage.completion_tokens) || 0 : 0;
+  if (finishReason === "length" || finishReason === "max_tokens") {
+    // #12659: a tiny deliberate capability probe (e.g. `max_tokens: 1`
+    // connectivity/`/model` pings) hits this exact shape on a reasoning model --
+    // exempt it instead of a genuine quality failure.
+    if (isTinyBudgetTruncation(completionTokens)) return { kind: "tiny_probe" };
+    return {
+      kind: "truncated",
+      reason: `reasoning truncated at token limit (finish_reason: ${finishReason}) — no content output`,
+    };
+  }
+  if (usage && finishReason !== "stop") {
+    const reasoningTokens = getReasoningTokens(usage);
+    // finish_reason "stop" means the model ended on its own (OpenAI, Anthropic,
+    // Z.ai all document this). A high reasoning ratio on a clean stop is normal
+    // for models that cannot disable thinking (Claude Opus 4.7+, GLM-5.3). The
+    // 90% check stays as the fallback when the provider reports no finish_reason.
+    if (completionTokens > 0 && reasoningTokens >= completionTokens * 0.9) {
+      if (isTinyBudgetTruncation(completionTokens)) return { kind: "tiny_probe" };
+      return {
+        kind: "truncated",
+        reason: `reasoning consumed ${reasoningTokens}/${completionTokens} tokens — no content output`,
+      };
+    }
+  }
+  return null;
+}
+
+/**
  * Detects tool_calls entries within one assistant message that repeat the
  * exact same function name + arguments verbatim -- always a bug (no
  * legitimate use calls one tool twice with identical arguments in the same
@@ -1250,7 +1318,12 @@ export async function validateResponseQuality(
   if (responseValidation) {
     const verdict = evaluateResponseValidation(json, responseValidation);
     if (!verdict.valid) {
-      return { valid: false, reason: verdict.reason };
+      const truncation = isRecord(json) ? detectReasoningTruncation(json) : null;
+      return {
+        valid: false,
+        reason: verdict.reason,
+        ...(truncation?.kind === "truncated" ? { requestScoped: true } : {}),
+      };
     }
   }
 
@@ -1422,50 +1495,14 @@ export async function validateResponseQuality(
   // empty but reasoning_content exists, and usage shows reasoning consumed nearly
   // all completion tokens, treat as invalid so the combo loop retries with more
   // tokens or falls back to a non-reasoning model.
-  const contentIsEmpty = content === null || content === undefined || content === "";
-  if (contentIsEmpty && hasReasoningContent && !hasToolCalls) {
-    // The 90%-of-completion-tokens ratio below is a proxy for "the request was
-    // truncated mid-reasoning" for providers that don't report finish_reason
-    // reliably. When finish_reason IS reported as "length" (or the Anthropic-shape
-    // "max_tokens"), that's a direct, unambiguous signal of truncation — trust it
-    // over the ratio instead of requiring reasoning to also clear 90%. A response
-    // truncated at, say, 60% reasoning still has zero usable content for the
-    // caller. This does not affect the deliberate-tiny-probe case (e.g.
-    // `max_tokens: 1` connectivity pings, see errorClassifier.ts's
-    // LEGIT_EMPTY_OPENAI_FINISH): those produce no reasoning_content at all, so
-    // hasReasoningContent is already false and this branch never runs for them.
-    const finishReason =
-      typeof firstChoice.finish_reason === "string" ? firstChoice.finish_reason : "";
-    const usage = json?.usage as Record<string, unknown> | undefined;
-    const completionTokens = usage ? Number(usage.completion_tokens) || 0 : 0;
-    if (finishReason === "length" || finishReason === "max_tokens") {
-      // #12659: a tiny deliberate capability probe (e.g. `max_tokens: 1`
-      // connectivity/`/model` pings) hits this exact shape on a reasoning
-      // model -- exempt it into the #10281 truncated-200 treatment (pass the
-      // original 200 through unmodified) instead of a genuine quality
-      // failure, so the caller never records a model-lockout for a probe.
-      if (isTinyBudgetTruncation(completionTokens)) return { valid: true };
-      return {
-        valid: false,
-        reason: `reasoning truncated at token limit (finish_reason: ${finishReason}) — no content output`,
-        requestScoped: true,
-      };
-    }
-    if (usage && finishReason !== "stop") {
-      const reasoningTokens = getReasoningTokens(usage);
-      // finish_reason "stop" means the model ended on its own (OpenAI, Anthropic,
-      // Z.ai all document this). A high reasoning ratio on a clean stop is normal
-      // for models that cannot disable thinking (Claude Opus 4.7+, GLM-5.3). The
-      // 90% check stays as the fallback when the provider reports no finish_reason.
-      if (completionTokens > 0 && reasoningTokens >= completionTokens * 0.9) {
-        if (isTinyBudgetTruncation(completionTokens)) return { valid: true };
-        return {
-          valid: false,
-          reason: `reasoning consumed ${reasoningTokens}/${completionTokens} tokens — no content output`,
-          requestScoped: true,
-        };
-      }
-    }
+  const truncation = detectReasoningTruncation(json);
+  if (truncation?.kind === "tiny_probe") return { valid: true };
+  if (truncation?.kind === "truncated") {
+    return {
+      valid: false,
+      reason: truncation.reason,
+      requestScoped: true,
+    };
   }
 
   return {

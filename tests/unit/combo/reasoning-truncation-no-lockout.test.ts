@@ -120,7 +120,12 @@ function healthyResponse(text: string): Response {
 
 async function runCombo(opts: {
   name: string;
-  models?: Array<{ model: string; connectionId: string; weight: number }>;
+  models?: Array<{
+    model: string;
+    connectionId: string;
+    weight: number;
+    fallbackOnlyOnQuotaExhaustion?: boolean;
+  }>;
   body?: Record<string, unknown>;
   config?: Record<string, unknown>;
   settings?: Record<string, unknown> | null;
@@ -330,6 +335,102 @@ test("reasoning truncation preserves same-version effort-tier family fallback", 
     "antigravity/gemini-4-carbon-medium",
   ]);
   assert.equal(isModelLocked("antigravity", "conn-agy", "gemini-4-carbon-high"), false);
+});
+
+test("configured responseValidation predicate still marks reasoning truncation requestScoped and skips lockout", async () => {
+  const predicate = { minContentLength: 1 };
+  const truncatedVerdict = await validateResponseQuality(
+    truncatedReasoningLengthResponse(2500),
+    false,
+    silentLog,
+    predicate
+  );
+  assert.equal(truncatedVerdict.valid, false);
+  assert.equal(truncatedVerdict.requestScoped, true);
+  assert.deepEqual(classifyQualityFailure(truncatedVerdict), {
+    status: 502,
+    kind: "quality",
+    requestScoped: true,
+  });
+
+  const emptyVerdict = await validateResponseQuality(
+    emptyContentResponse(),
+    false,
+    silentLog,
+    predicate
+  );
+  assert.equal(emptyVerdict.valid, false);
+  assert.equal(emptyVerdict.requestScoped, undefined);
+  assert.deepEqual(classifyQualityFailure(emptyVerdict), {
+    status: 502,
+    kind: "quality",
+    requestScoped: false,
+  });
+
+  const { response, calls } = await runCombo({
+    name: "reasoning-predicate-combo",
+    config: { responseValidation: predicate },
+    respond: (model) =>
+      model.startsWith("openrouter/")
+        ? truncatedReasoningLengthResponse(2500)
+        : healthyResponse("fallback ok"),
+  });
+  assert.equal(response.ok, true);
+  assert.deepEqual(calls, ["openrouter/deepseek/deepseek-r1", "openai/gpt-4o-mini"]);
+  assert.equal(
+    isModelLocked("openrouter", "conn-primary", "deepseek/deepseek-r1"),
+    false,
+    "configured predicate rejection on reasoning truncation must not lock out the model"
+  );
+});
+
+test("all targets replay-suppressed with maxSetRetries preserves 502 diagnostics without a no-op set retry", async () => {
+  const { response, calls } = await runCombo({
+    name: "all-truncated-set-retry",
+    config: { maxSetRetries: 1, setRetryDelayMs: 0 },
+    settings: null,
+    respond: () => truncatedReasoningLengthResponse(2500),
+  });
+
+  assert.equal(response.status, 502);
+  assert.deepEqual(calls, ["openrouter/deepseek/deepseek-r1", "openai/gpt-4o-mini"]);
+  const body = (await response.json()) as {
+    error?: { message?: string };
+    diagnostics?: { attempted?: number };
+  };
+  assert.equal(body.diagnostics?.attempted, 2);
+  assert.match(body.error?.message ?? "", /reasoning truncated at token limit/i);
+});
+
+test("earlier unprotected reasoning truncation does not bypass a later protected priority step for the same model", async () => {
+  const { response, calls } = await runCombo({
+    name: "protected-step-barrier",
+    models: [
+      {
+        model: "openrouter/deepseek/deepseek-r1",
+        connectionId: "conn-unprotected",
+        weight: 0,
+      },
+      {
+        model: "openrouter/deepseek/deepseek-r1",
+        connectionId: "conn-protected",
+        weight: 0,
+        fallbackOnlyOnQuotaExhaustion: true,
+      },
+      {
+        model: "openai/gpt-4o-mini",
+        connectionId: "conn-fallback",
+        weight: 0,
+      },
+    ],
+    respond: (model) =>
+      model.startsWith("openrouter/")
+        ? truncatedReasoningLengthResponse(2500)
+        : healthyResponse("should not bypass protected stop"),
+  });
+
+  assert.equal(response.status, 502);
+  assert.deepEqual(calls, ["openrouter/deepseek/deepseek-r1", "openrouter/deepseek/deepseek-r1"]);
 });
 
 test("regression control: genuine empty-content 200 quality failure still records model lockout", async () => {
