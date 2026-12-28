@@ -25,8 +25,16 @@ export const MUSE_CODE_BLOCKED_TOOL_NAMES = new Set([
 // production traffic today), so aliases join that family.
 const MUSE_ALIAS_PREFIX = "omniroute_";
 
+function isRecord(value: unknown): value is JsonRecord {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 function asRecord(value: unknown): JsonRecord | null {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : null;
+  return isRecord(value) ? value : null;
+}
+
+function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
 }
 
 function stringOrEmpty(value: unknown): string {
@@ -55,12 +63,12 @@ function isReplayedCallItem(record: JsonRecord | null): record is JsonRecord {
 function aliasChatMessage(message: unknown, aliasByOriginal: ReadonlyMap<string, string>): void {
   const msg = asRecord(message);
   if (!msg) return;
-  if (Array.isArray(msg.tool_calls)) {
+  if (isUnknownArray(msg.tool_calls)) {
     for (const call of msg.tool_calls) {
       renameInPlace(asRecord(asRecord(call)?.function), aliasByOriginal);
     }
   }
-  if (Array.isArray(msg.content)) {
+  if (isUnknownArray(msg.content)) {
     for (const block of msg.content) {
       const part = asRecord(block);
       if (part?.type === "tool_use") renameInPlace(part, aliasByOriginal);
@@ -77,7 +85,7 @@ export function aliasMuseCodeHistoryItems(
   aliasByOriginal: ReadonlyMap<string, string>
 ): void {
   if (aliasByOriginal.size === 0) return;
-  if (Array.isArray(body.input)) {
+  if (isUnknownArray(body.input)) {
     for (const item of body.input) {
       // A history item's `name` is the leaf, with `namespace` as a sibling
       // field; the alias ledger keys on the leaf either way.
@@ -85,7 +93,7 @@ export function aliasMuseCodeHistoryItems(
       if (isReplayedCallItem(record)) renameInPlace(record, aliasByOriginal);
     }
   }
-  if (Array.isArray(body.messages)) {
+  if (isUnknownArray(body.messages)) {
     for (const message of body.messages) aliasChatMessage(message, aliasByOriginal);
   }
 }
@@ -100,7 +108,7 @@ function collectDeclaredToolNames(tools: unknown[]): Set<string> {
     const entry = asRecord(tool);
     if (!entry) continue;
     add(stringOrEmpty(entry.name) || stringOrEmpty(asRecord(entry.function)?.name));
-    if (!Array.isArray(entry.tools)) continue;
+    if (!isUnknownArray(entry.tools)) continue;
     for (const child of entry.tools) add(stringOrEmpty(asRecord(child)?.name));
   }
   return declared;
@@ -137,7 +145,7 @@ class MuseAliasLedger {
   renameTool(tool: unknown): boolean {
     const entry = asRecord(tool);
     if (!entry) return false;
-    if (entry.type === "namespace" && Array.isArray(entry.tools)) {
+    if (entry.type === "namespace" && isUnknownArray(entry.tools)) {
       let changed = false;
       for (const child of entry.tools) {
         const leaf = asRecord(child);
@@ -159,7 +167,7 @@ class MuseAliasLedger {
  */
 export function sanitizeMuseCodeToolNames(body: unknown): Map<string, string> | null {
   const record = asRecord(body);
-  if (!record || !Array.isArray(record.tools)) return null;
+  if (!record || !isUnknownArray(record.tools)) return null;
 
   const declared = collectDeclaredToolNames(record.tools);
   if (declared.size === 0) return null;
