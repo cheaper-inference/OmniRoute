@@ -3,7 +3,7 @@
  * No React, no side effects. Spec: _tasks/superpowers/specs/2026-08-30-orchestration-canvas-design.md §1/2.4
  *
  * Only `work` nodes are tested against the filter dimensions. `activity` nodes always follow
- * their parent work node (id = `${workId}:activity`) — they survive iff the parent does.
+ * their parent work node (the `owns` edge names it) — they survive iff the parent does.
  * `orchestrator` / `source` / `overflow` nodes are always kept. SourceNode `counts` (and
  * overflow `droppedByState`) are NOT recalculated here — they keep showing the TRUE totals
  * even while the filter hides nodes from the canvas; only visibility is affected.
@@ -67,12 +67,6 @@ function matchesWork(node: OrchNode, f: OrchFilter): boolean {
   return true;
 }
 
-const ACTIVITY_SUFFIX = ":activity";
-
-function activityParentId(id: string): string {
-  return id.endsWith(ACTIVITY_SUFFIX) ? id.slice(0, -ACTIVITY_SUFFIX.length) : id;
-}
-
 /**
  * Filters a snapshot down to the nodes/edges matching `f` (all non-empty dimensions AND
  * together). Returns `snap` itself (same reference) when `f` is empty, so callers can memoize
@@ -85,10 +79,16 @@ export function filterSnapshot(snap: OrchSnapshot, f: OrchFilter): OrchSnapshot 
   for (const n of snap.nodes) {
     if (n.kind === "work" && matchesWork(n, f)) workSurvivors.add(n.id);
   }
+  // The parent comes from the edge, not from the activity id: a Conductor runner owns
+  // `conductor:task:<id>`, which says nothing about the runner.
+  const ownedBySurvivor = new Set<string>();
+  for (const e of snap.edges) {
+    if (e.kind === "owns" && workSurvivors.has(e.from)) ownedBySurvivor.add(e.to);
+  }
 
   const nodes = snap.nodes.filter((n) => {
     if (n.kind === "work") return workSurvivors.has(n.id);
-    if (n.kind === "activity") return workSurvivors.has(activityParentId(n.id));
+    if (n.kind === "activity") return ownedBySurvivor.has(n.id);
     return true; // orchestrator, source, overflow always survive
   });
   const survivingIds = new Set(nodes.map((n) => n.id));

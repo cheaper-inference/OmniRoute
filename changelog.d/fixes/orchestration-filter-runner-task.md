@@ -1,0 +1,1 @@
+- **fix(dashboard):** on the Orchestration page, a search, state or source filter that keeps a Conductor runner also keeps the task it is running. The task used to disappear, with its link to the runner.
