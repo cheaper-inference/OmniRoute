@@ -35,6 +35,7 @@ import { shouldPersistToDisk } from "./migrations";
 import { markRequestPersistedById, updateRequestTokensById } from "./usageHistory";
 import { getCallLogApiKeyContext } from "./callLogApiKeyContext";
 import { getCallLogRequestTypeContext } from "./callLogRequestTypeContext";
+import { currentHardwareScope } from "@omniroute/open-sse/utils/hardwareScope.ts";
 import {
   serializeResilienceActions,
   resetResilienceActions,
@@ -629,7 +630,9 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
   const connectionId = metadataOnly
     ? (entry.connectionId ?? contextConnectionId ?? null)
     : entry.connectionId || contextConnectionId || null;
-  const noLogEnabled = Boolean(entry.noLog) || (apiKeyId ? isNoLog(apiKeyId) : false);
+  const hardwarePrivate = Boolean(currentHardwareScope());
+  const noLogEnabled =
+    hardwarePrivate || Boolean(entry.noLog) || (apiKeyId ? isNoLog(apiKeyId) : false);
 
   const responseStatus = Number(entry.status);
   const failedResponse = Number.isFinite(responseStatus) && responseStatus >= 400;
@@ -639,7 +642,7 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
         entry.pipelinePayloads ?? entry.pipeline ?? null,
         failedResponse ? responseStatus : undefined
       );
-  const protectedError = sanitizeErrorForLog(entry.error);
+  const protectedError = hardwarePrivate ? null : sanitizeErrorForLog(entry.error);
 
   // Bridges the window before this row's own artifact write (queued below,
   // async) lands with detail_state = 'ready': a client that fires its next

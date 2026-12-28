@@ -40,6 +40,7 @@ import {
   isOpenRouterGuardrailRefusalBody,
   isRequestScopedMisalignmentRefusal,
 } from "@omniroute/open-sse/utils/providerSafety.ts";
+import { currentHardwareScope } from "@omniroute/open-sse/utils/hardwareScope.ts";
 import { isMusePolicyRefusal } from "@omniroute/open-sse/services/musePolicyRefusal.ts";
 import { isAntigravityRequestRefusal } from "@omniroute/open-sse/services/antigravity429Guard.ts";
 import {
@@ -3266,6 +3267,7 @@ export async function markAccountUnavailable(
   providerProfile = null,
   options: {
     persistUnavailableState?: boolean;
+    hardwarePrivate?: boolean;
     /** Caller is the combo engine — it records its own model-level lockouts. */
     isCombo?: boolean;
     headers?: Headers | Record<string, string> | null;
@@ -3285,6 +3287,9 @@ export async function markAccountUnavailable(
     spentClaudeAccount?: ClaudeQuotaScopeDecision | null;
   } = {}
 ) {
+  // Keep the upstream message available to classifiers, not to stored diagnostics.
+  const privateFailure = options.hardwarePrivate || Boolean(currentHardwareScope());
+  const diagnostic = privateFailure ? "Provider request failed" : errorText;
   if (provider === "muse-code" && isMusePolicyRefusal(status, errorText)) {
     return { shouldFallback: true, cooldownMs: 0 };
   }
@@ -3345,7 +3350,7 @@ export async function markAccountUnavailable(
     if (isRequestShapeError(status, errorText, provider)) {
       log.info(
         "AUTH",
-        `${connectionId.slice(0, 8)} request-shape ${status} — no cooldown: ${String(errorText).slice(0, 120)}`
+        `${connectionId.slice(0, 8)} request-shape ${status} — no cooldown: ${String(diagnostic).slice(0, 120)}`
       );
       return { shouldFallback: true, cooldownMs: 0 };
     }
@@ -3385,7 +3390,7 @@ export async function markAccountUnavailable(
           rateLimitedUntil: null,
           backoffLevel: 0,
           lastErrorType: "account_restricted",
-          lastError: sanitizeErrorMessage(errorText) || "Provider account restricted (11140)",
+          lastError: sanitizeErrorMessage(diagnostic) || "Provider account restricted (11140)",
           lastErrorAt: new Date().toISOString(),
           errorCode: status,
         });
@@ -3713,7 +3718,7 @@ export async function markAccountUnavailable(
         // auth.ts getProviderCredentials) which wipes lastError back to
         // NULL on the next attempt — silently destroying the probe record.
         // The backoff is also routing state a probe must not touch (#9817).
-        lastError: sanitizeErrorMessage(errorText) || "Provider request failed",
+        lastError: sanitizeErrorMessage(diagnostic) || "Provider request failed",
         lastErrorType: fallbackResult.reason || null,
         errorCode: status,
         lastErrorAt: new Date().toISOString(),
@@ -3895,7 +3900,7 @@ export async function markAccountUnavailable(
       await updateProviderConnection(connectionId, {
         lastErrorType: fallbackResult.reason || RateLimitReason.QUOTA_EXHAUSTED,
         lastError: digitalOceanConnectionFailure
-          ? sanitizeErrorMessage(errorText)
+          ? sanitizeErrorMessage(diagnostic)
           : `Account quota exhausted (${provider})`,
         lastErrorAt: new Date().toISOString(),
         // #16305 (opt-in, COOLDOWN_RETRY_SKIP_REFUSALS_ENABLED): this branch only runs for a
@@ -4450,7 +4455,8 @@ export async function markAccountUnavailable(
       return { shouldFallback: true, cooldownMs: lockout.cooldownMs };
     }
     const errorMsg =
-      sanitizeErrorMessage(describeUpstreamFailure(errorText)) || "Provider request failed";
+      (privateFailure ? diagnostic : sanitizeErrorMessage(describeUpstreamFailure(errorText))) ||
+      "Provider request failed";
 
     // #18221: an explicit upstream Codex capacity 429 is not an exhausted
     // account-wide quota window. Do not persist a virtual-child scope cooldown

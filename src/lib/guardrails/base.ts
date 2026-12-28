@@ -24,7 +24,11 @@ export interface GuardrailContext {
    * when PII_REDACTION_ENABLED and PII_REVERSIBLE_VAULT_ENABLED are on; only the pii-masker
    * mints with it. `tokenize` returns null when the vault refuses a value (limits).
    */
-  tokenVault?: { tokenize: (type: string, value: string) => string | null } | null;
+  tokenVault?: {
+    tokenize: (type: string, value: string) => string | null;
+    tokenizeHardware?: (value: string, scope: string | null) => string | null;
+  } | null;
+  clientSessionId?: string | null;
 }
 
 export interface GuardrailResult<TValue = unknown> {
@@ -55,6 +59,11 @@ export class BaseGuardrail {
     this.name = name;
     this.enabled = options.enabled !== false;
     this.priority = options.priority ?? 100;
+  }
+
+  /** Guardrails that must never pass uninspected payloads on internal failure override this. */
+  getFailureMode(): "open" | "closed" {
+    return "open";
   }
 
   async preCall(

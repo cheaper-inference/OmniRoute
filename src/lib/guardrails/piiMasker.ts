@@ -1,5 +1,6 @@
 import { BaseGuardrail, type GuardrailContext, type GuardrailResult } from "./base";
 import { isPlainJsonRecord, maskToolArguments, maskToolValue } from "./piiRequestValues";
+import { compileHardwareRules, type HardwareMask, type HardwareRules } from "./hardwarePrivacy";
 import { processPII } from "@/shared/utils/inputSanitizer";
 import { isPiiBlockedResponse, sanitizePII, sanitizePIIResponse } from "@/lib/piiSanitizer";
 import { getPiiRuleConfig } from "@/lib/pii/piiRuleConfig";
@@ -23,6 +24,18 @@ export function isRequestPiiMaskingEnabled() {
   return isFeatureFlagEnabled("PII_REDACTION_ENABLED");
 }
 
+export function reversibleVaultPiiTokenize(
+  vault:
+    | { tokenize(type: string, value: string): string | null; readonly piiReversible?: boolean }
+    | null
+    | undefined
+): Tokenize | undefined {
+  if (!vault || typeof vault.tokenize !== "function" || vault.piiReversible === false) {
+    return undefined;
+  }
+  return (type, value) => vault.tokenize(type, value);
+}
+
 function ruleOptions(redact: boolean, tokenize?: Tokenize) {
   // The operator's per-type selection and custom rules only apply while masking
   // is on; with the flag off detection stays exactly the built-in scan.
@@ -40,15 +53,40 @@ function sanitizeStringValue(text: string, redact: boolean, tokenize?: Tokenize)
   };
 }
 
+type PendingContentItem = { value: unknown; write: (next: unknown) => void };
+
+function pushArrayItems(pending: PendingContentItem[], items: unknown[], reverse: boolean) {
+  for (let i = items.length - 1; i >= 0; i--) {
+    const index = reverse ? items.length - 1 - i : i;
+    pending.push({
+      value: items[index],
+      write: (child) => {
+        items[index] = child;
+      },
+    });
+  }
+}
+
+function pushRecordItem(
+  item: PendingContentItem,
+  value: JsonRecord,
+  visit: (record: JsonRecord, key: string) => void,
+  mask: (text: string) => string
+) {
+  const record: JsonRecord = { ...value };
+  item.write(record);
+  if ("content" in record) visit(record, "content");
+  maskRequestFields(record, mask, visit);
+}
+
 function applyToContentValue(
   value: unknown,
-  detections: PiiDetection[],
-  redact: boolean,
-  tokenize?: Tokenize
+  transform: (text: string) => string,
+  newestFirst: boolean
 ): { modified: boolean; value: unknown } {
   let modified = false;
   let nextValue = value;
-  const pending: Array<{ value: unknown; write: (next: unknown) => void }> = [
+  const pending: PendingContentItem[] = [
     {
       value,
       write: (next) => {
@@ -57,12 +95,11 @@ function applyToContentValue(
     },
   ];
   const mask = (text: string) => {
-    const result = sanitizeStringValue(text, redact, tokenize);
-    detections.push(...result.detections);
-    modified ||= result.modified;
-    return result.text;
+    const result = transform(text);
+    modified ||= result !== text;
+    return result;
   };
-  const visit = (record: JsonRecord, key: string) => {
+  const visit = (record: Record<string, unknown>, key: string) => {
     pending.push({
       value: record[key],
       write: (next) => {
@@ -79,20 +116,10 @@ function applyToContentValue(
     } else if (Array.isArray(item.value)) {
       const next = item.value.slice();
       item.write(next);
-      for (let index = next.length - 1; index >= 0; index--) {
-        pending.push({
-          value: next[index],
-          write: (child) => {
-            next[index] = child;
-          },
-        });
-      }
-    } else if (isPlainJsonRecord(item.value)) {
-      if (isOpaqueReasoningContent(item.value)) continue;
-      const record: JsonRecord = { ...item.value };
-      item.write(record);
-      if ("content" in record) visit(record, "content");
-      maskRequestFields(record, mask, visit);
+      // Only the outer history array is chronological. Preserve block order within a turn.
+      pushArrayItems(pending, next, newestFirst && item.value === value);
+    } else if (isPlainJsonRecord(item.value) && !isOpaqueReasoningContent(item.value)) {
+      pushRecordItem(item, item.value, visit, mask);
     }
   }
   return { modified, value: modified ? nextValue : value };
@@ -194,48 +221,186 @@ function maskChatToolCalls(record: JsonRecord, mask: (text: string) => string): 
   }
 }
 
-function cloneAndMaskRequestPayload(payload: unknown, tokenize?: Tokenize) {
+function shouldSanitizeContentValue(value: unknown, key: string, hardware: boolean) {
+  return (
+    (Array.isArray(value) && (hardware || key !== "instructions")) ||
+    (key === "input" && isPlainJsonRecord(value))
+  );
+}
+
+function maskPayloadFields(
+  clonedPayload: JsonRecord,
+  sanitizeText: (text: string) => string,
+  sanitizeContent: (value: unknown) => unknown,
+  hardware: boolean
+) {
+  const fields = hardware
+    ? ["messages", "input", "prompt", "system", "instructions", "developer"]
+    : ["system", "instructions", "messages", "input", "prompt"];
+  for (const key of fields) {
+    const value = clonedPayload[key];
+    if (typeof value === "string" && key !== "messages") {
+      clonedPayload[key] = sanitizeText(value);
+    } else if (shouldSanitizeContentValue(value, key, hardware)) {
+      clonedPayload[key] = sanitizeContent(value);
+    }
+  }
+}
+
+type SchemaSlot = { value: unknown; write: (next: unknown) => void };
+
+function pushSchemaChildren(pending: SchemaSlot[], record: JsonRecord) {
+  for (const key of Object.keys(record)) {
+    const child = record[key];
+    if (child !== null && typeof child === "object") {
+      pending.push({
+        value: child,
+        write: (next) => {
+          record[key] = next;
+        },
+      });
+    }
+  }
+}
+
+function maskSchemaStringProp(
+  record: JsonRecord,
+  key: string,
+  sanitizeText: (text: string) => string
+) {
+  if (typeof record[key] !== "string") return false;
+  const original = record[key] as string;
+  const next = sanitizeText(original);
+  if (next === original) return false;
+  record[key] = next;
+  return true;
+}
+
+function maskSchemaStringArray(value: unknown, sanitizeText: (text: string) => string) {
+  if (!Array.isArray(value)) return { value, changed: false };
+  let changed = false;
+  const next = value.map((item) => {
+    if (typeof item !== "string") return item;
+    const masked = sanitizeText(item);
+    if (masked !== item) changed = true;
+    return masked;
+  });
+  return { value: changed ? next : value, changed };
+}
+
+function visitSchemaNode(
+  item: SchemaSlot,
+  pending: SchemaSlot[],
+  sanitizeText: (text: string) => string
+) {
+  if (Array.isArray(item.value)) {
+    const next = item.value.slice();
+    item.write(next);
+    pushArrayItems(pending, next, false);
+    return false;
+  }
+  if (!isPlainJsonRecord(item.value)) return false;
+  const record: JsonRecord = { ...item.value };
+  item.write(record);
+  let changed = maskSchemaStringProp(record, "description", sanitizeText);
+  changed = maskSchemaStringProp(record, "title", sanitizeText) || changed;
+  for (const listKey of ["enum", "examples"]) {
+    const r = maskSchemaStringArray(record[listKey], sanitizeText);
+    if (r.changed) {
+      record[listKey] = r.value;
+      changed = true;
+    }
+  }
+  pushSchemaChildren(pending, record);
+  return changed;
+}
+
+function maskSchemaDescriptions(value: unknown, sanitizeText: (text: string) => string) {
+  let modified = false;
+  let resultValue = value;
+  const pending: SchemaSlot[] = [
+    {
+      value,
+      write: (next) => {
+        resultValue = next;
+      },
+    },
+  ];
+  while (pending.length > 0) {
+    const item = pending.pop()!;
+    if (visitSchemaNode(item, pending, sanitizeText)) modified = true;
+  }
+  return { value: modified ? resultValue : value, modified };
+}
+
+function maskSchemaField(def: JsonRecord, key: string, sanitizeText: (text: string) => string) {
+  if (!(key in def)) return { present: false, value: undefined, changed: false };
+  const r = maskSchemaDescriptions(def[key], sanitizeText);
+  return { present: true, value: r.value, changed: r.modified };
+}
+
+function maskSingleTool(tool: unknown, sanitizeText: (text: string) => string): unknown {
+  if (!isPlainJsonRecord(tool)) return tool;
+  const nested = isPlainJsonRecord(tool.function);
+  const def = (nested ? tool.function : tool) as JsonRecord;
+  const patch: JsonRecord = {};
+  if (typeof def.description === "string") {
+    const nextDesc = sanitizeText(def.description);
+    if (nextDesc !== def.description) patch.description = nextDesc;
+  }
+  for (const key of ["parameters", "input_schema"]) {
+    const field = maskSchemaField(def, key, sanitizeText);
+    if (field.present && field.changed) patch[key] = field.value;
+  }
+  if (Object.keys(patch).length === 0) return tool;
+  const nextDef = { ...def, ...patch };
+  return nested ? { ...tool, function: nextDef } : nextDef;
+}
+
+function maskToolDefinitions(clonedPayload: JsonRecord, sanitizeText: (text: string) => string) {
+  for (const key of ["tools", "functions"]) {
+    const tools = clonedPayload[key];
+    if (!Array.isArray(tools)) continue;
+    clonedPayload[key] = tools.map((tool) => maskSingleTool(tool, sanitizeText));
+  }
+}
+
+export function cloneAndMaskRequestPayload(
+  payload: unknown,
+  tokenize?: Tokenize,
+  hardware?: HardwareMask,
+  wireOnly = false
+) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     return { detections: [] as PiiDetection[], modified: false, payload };
   }
-
-  // The flag is resolved once per payload rather than once per string leaf: a
-  // large agentic body carries thousands of leaves, and every resolution walked
-  // the DB override chain. The top level is copied shallowly and every branch
-  // below rebuilds the containers it touches, so the caller's body is never
-  // mutated without paying for a JSON round trip of the whole request up front.
   const redact = isRequestPiiMaskingEnabled();
   // Masking off (the default) changes nothing, so do not scan: a scan only fed a debug count.
-  if (!redact) return { detections: [] as PiiDetection[], modified: false, payload };
+  if (!redact && !hardware) return { detections: [] as PiiDetection[], modified: false, payload };
   const clonedPayload: JsonRecord = { ...(payload as JsonRecord) };
   const detections: PiiDetection[] = [];
   let modified = false;
 
-  const sanitizeText = (text: string) => {
+  const pii = (text: string) => {
+    if (!redact) return text;
     const result = sanitizeStringValue(text, redact, tokenize);
     detections.push(...result.detections);
-    modified ||= result.modified;
     return result.text;
   };
+  const sanitizeText = (text: string) => {
+    const next = hardware ? hardware(text, pii) : pii(text);
+    modified ||= next !== text;
+    return next;
+  };
   const sanitizeContent = (value: unknown) => {
-    const result = applyToContentValue(value, detections, redact, tokenize);
+    const result = applyToContentValue(value, sanitizeText, Boolean(hardware));
     modified ||= result.modified;
     return result.value;
   };
 
-  for (const key of ["system", "instructions", "messages", "input", "prompt"]) {
-    const value = clonedPayload[key];
-    if (typeof value === "string" && key !== "messages") {
-      clonedPayload[key] = sanitizeText(value);
-    } else if (
-      (Array.isArray(value) && key !== "instructions") ||
-      (key === "input" && isPlainJsonRecord(value))
-    ) {
-      clonedPayload[key] = sanitizeContent(value);
-    }
-  }
-
-  if (redact) recordPiiDetections("request", detections);
+  maskPayloadFields(clonedPayload, sanitizeText, sanitizeContent, Boolean(hardware));
+  if (hardware) maskToolDefinitions(clonedPayload, sanitizeText);
+  if (redact && !wireOnly) recordPiiDetections("request", detections);
 
   return {
     detections,
@@ -302,15 +467,53 @@ function maskWithOptionalVault(payload: unknown, context: GuardrailContext | und
 }
 
 export class PIIMaskerGuardrail extends BaseGuardrail {
-  constructor(options: { enabled?: boolean; priority?: number } = {}) {
+  private readonly hardware?: ReturnType<typeof compileHardwareRules>;
+  private readonly hardwarePreCall?: ReturnType<typeof compileHardwareRules>;
+
+  constructor(options: { enabled?: boolean; priority?: number; hardware?: HardwareRules } = {}) {
     super("pii-masker", {
       enabled: options.enabled,
       priority: options.priority ?? 10,
     });
+    if (options.hardware) {
+      const budgetByVault = new WeakMap<object, { remaining: number }>();
+      this.hardware = compileHardwareRules(options.hardware, { budgetByVault });
+      this.hardwarePreCall = compileHardwareRules(options.hardware, {
+        mode: "preCall",
+        budgetByVault,
+      });
+    }
+  }
+
+  forHardwareRequest(context: GuardrailContext): HardwareMask {
+    if (!this.hardware) throw new Error("Missing hardware policy");
+    return this.hardware(context);
+  }
+
+  // Pre-dispatch pass replaces unsealable hit segments with request-scoped markers
+  // (never raw text); target-aware restore happens in scope.protect for tier 0.
+  forHardwarePreCall(context: GuardrailContext): HardwareMask {
+    if (!this.hardwarePreCall) throw new Error("Missing hardware policy");
+    return this.hardwarePreCall(context);
+  }
+
+  get requiresHardwareMasking(): boolean {
+    return Boolean(this.hardware);
+  }
+
+  override getFailureMode(): "open" | "closed" {
+    return this.hardware ? "closed" : "open";
   }
 
   async preCall(payload: unknown, context: GuardrailContext): Promise<GuardrailResult<unknown>> {
-    const result = maskWithOptionalVault(payload, context);
+    const vault = context?.tokenVault;
+    const result = this.hardware
+      ? cloneAndMaskRequestPayload(
+          payload,
+          reversibleVaultPiiTokenize(vault),
+          this.forHardwarePreCall(context)
+        )
+      : maskWithOptionalVault(payload, context);
     if (!result.modified) {
       return {
         block: false,

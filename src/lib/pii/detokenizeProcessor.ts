@@ -66,7 +66,7 @@ function createLaneAdmission(store: ChoiceBufferStore, maxChoices: number) {
 }
 
 export function createDetokenizeProcessor(
-  vault: Pick<RequestTokenVault, "replaceTokens">,
+  vault: Pick<RequestTokenVault, "replaceTokens"> & { readonly replyTextOnly?: boolean },
   options: {
     counters?: DetokenizeCounters;
     maxBufferedChoices?: number;
@@ -81,6 +81,9 @@ export function createDetokenizeProcessor(
     ? createLaneAdmission(store, maxChoices)
     : (key: string) => store.buffers.has(key) || store.buffers.size < maxChoices;
 
+  const isReply = (category: FieldCategory, fieldName?: string) =>
+    category === "content" && fieldName === "reply";
+
   const release = (
     text: string,
     category: FieldCategory,
@@ -89,10 +92,12 @@ export function createDetokenizeProcessor(
     fieldName?: string
   ): string => {
     const mode = modeFor(category);
+    const restore = (value: string) =>
+      vault.replaceTokens(value, mode, isReply(category, fieldName));
     const key = String(index);
     if (!canBuffer(key)) {
       counters.unbufferedFields++;
-      return vault.replaceTokens(text, mode);
+      return restore(text);
     }
     const field = bufferField(category, fieldName);
     const existing = store.buffers.get(key);
@@ -111,11 +116,11 @@ export function createDetokenizeProcessor(
       ) {
         store.buffers.delete(key);
       }
-      return vault.replaceTokens(combined, mode);
+      return restore(combined);
     }
     const buffers = existing ?? store.get(key);
     buffers[field] = combined.slice(hold);
-    return vault.replaceTokens(combined.slice(0, hold), mode);
+    return restore(combined.slice(0, hold));
   };
 
   const processor = (
@@ -127,7 +132,10 @@ export function createDetokenizeProcessor(
     fieldName?: string
   ): string => {
     try {
-      if (isSnapshot) return vault.replaceTokens(text, modeFor(category));
+      if (vault.replyTextOnly && !isReply(category, fieldName)) return text;
+      if (isSnapshot) {
+        return vault.replaceTokens(text, modeFor(category), isReply(category, fieldName));
+      }
       return release(text, category, isStopSignal, index, fieldName);
     } catch {
       // Fail-safe: the field goes out as received, tokens literal, never an errored stream.

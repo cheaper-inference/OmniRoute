@@ -6,6 +6,13 @@ import {
 } from "./base";
 import { PIIMaskerGuardrail } from "./piiMasker";
 import { resolveInjectionMode } from "./injectionMode";
+import { currentHardwareScope } from "@omniroute/open-sse/utils/hardwareScope.ts";
+import {
+  installHardwarePolicy,
+  readHardwarePolicy,
+  requestHardwareGuard,
+  type HardwarePolicy,
+} from "./hardwareDispatch";
 import { PromptInjectionGuardrail } from "./promptInjection";
 import { VisionBridgeGuardrail } from "./visionBridge";
 import { AudioBridgeGuardrail } from "./audioBridge";
@@ -123,6 +130,38 @@ export function resolveDisabledGuardrails({
   return [...new Set([...coerceDisabledGuardrails(apiKeyDisabled), ...allowed])];
 }
 
+function hasHardwareMaskingRequirement(guardrail: BaseGuardrail): boolean {
+  return (guardrail as { requiresHardwareMasking?: unknown }).requiresHardwareMasking === true;
+}
+
+function handlePreCallHookError(
+  guardrail: BaseGuardrail,
+  error: unknown,
+  context: GuardrailContext,
+  results: GuardrailExecutionResult[],
+  logger: ReturnType<typeof getGuardrailLogger>
+) {
+  if (context.signal?.aborted) {
+    throw new Error("Guardrail processing aborted");
+  }
+  const message = error instanceof Error ? error.message : String(error);
+  const failedClosed = guardrail.getFailureMode() === "closed";
+  results.push({
+    blocked: failedClosed,
+    error: message,
+    guardrail: guardrail.name,
+    modified: false,
+    skipped: false,
+    stage: "pre",
+  });
+  logger.warn?.(
+    "GUARDRAIL",
+    `${guardrail.name} pre-call ${failedClosed ? "failed closed" : "failed open"}`,
+    { error: message }
+  );
+  return failedClosed;
+}
+
 export class GuardrailRegistry {
   private guardrails: BaseGuardrail[] = [];
 
@@ -157,10 +196,16 @@ export class GuardrailRegistry {
   async runPreCallHooks<TPayload = unknown>(payload: TPayload, context: GuardrailContext = {}) {
     const logger = getGuardrailLogger(context);
     const results: GuardrailExecutionResult[] = [];
+    currentHardwareScope()?.bind(context.apiKeyInfo?.id, context.clientSessionId);
     let currentPayload = payload;
 
-    for (const guardrail of this.guardrails) {
-      if (!guardrail.enabled || this.isDisabled(guardrail, context)) {
+    const pinned = this === guardrailRegistry ? requestHardwareGuard() : undefined;
+    for (const registered of this.guardrails) {
+      const guardrail = pinned && registered.name === "pii-masker" ? pinned : registered;
+      // A caller's PII opt-out does not disable server-required hardware masking.
+      // Structural property check works across duplicated module copies (instanceof does not).
+      const required = hasHardwareMaskingRequirement(guardrail);
+      if (!guardrail.enabled || (!required && this.isDisabled(guardrail, context))) {
         results.push({
           blocked: false,
           guardrail: guardrail.name,
@@ -207,19 +252,14 @@ export class GuardrailRegistry {
           };
         }
       } catch (error) {
-        if (context.signal?.aborted) {
-          throw new Error("Guardrail processing aborted");
-        }
-        const message = error instanceof Error ? error.message : String(error);
-        results.push({
-          blocked: false,
-          error: message,
+        if (!handlePreCallHookError(guardrail, error, context, results, logger)) continue;
+        return {
+          blocked: true,
           guardrail: guardrail.name,
-          modified: false,
-          skipped: false,
-          stage: "pre",
-        });
-        logger.warn?.("GUARDRAIL", `${guardrail.name} pre-call failed open`, { error: message });
+          message: "Hardware privacy guard failed",
+          payload: currentPayload,
+          results,
+        };
       }
     }
 
@@ -309,16 +349,29 @@ export class GuardrailRegistry {
 
 export const guardrailRegistry = new GuardrailRegistry();
 
+/** Install only validated server-owned rules. An invalid replacement leaves the active guard intact. */
+export function configureHardwarePrivacy(hardware: HardwarePolicy | null) {
+  installHardwarePolicy(hardware, (guard) => guardrailRegistry.register(guard));
+}
+
 let defaultGuardrailsRegistered = false;
 
 export function registerDefaultGuardrails() {
   if (defaultGuardrailsRegistered) return guardrailRegistry;
 
+  // Validate and stage hardware guard before mutating the shared registry list, so an
+  // invalid or insecure policy file cannot leave a partially populated default registry.
+  const path = process.env.OMNI_HARDWARE_POLICY_FILE;
+  const staged: { guard: PIIMaskerGuardrail | null } = { guard: null };
+  installHardwarePolicy(path ? readHardwarePolicy(path) : null, (guard) => {
+    staged.guard = guard;
+  });
+
   guardrailRegistry.register(new AgentGuardGuardrail());
   guardrailRegistry.register(new VisionBridgeGuardrail());
   guardrailRegistry.register(new AudioBridgeGuardrail());
   guardrailRegistry.register(new VideoBridgeGuardrail());
-  guardrailRegistry.register(new PIIMaskerGuardrail());
+  guardrailRegistry.register(staged.guard ?? new PIIMaskerGuardrail());
   guardrailRegistry.register(new CredentialMaskerGuardrail());
   guardrailRegistry.register(new PromptInjectionGuardrail());
   defaultGuardrailsRegistered = true;

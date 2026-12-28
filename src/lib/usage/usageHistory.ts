@@ -48,6 +48,7 @@ import {
 } from "./usageWriteRetry";
 import { getCallLogApiKeyContext, type CallLogApiKeyContext } from "./callLogApiKeyContext";
 import { getCallLogRequestTypeContext } from "./callLogRequestTypeContext";
+import { currentHardwareScope } from "@omniroute/open-sse/utils/hardwareScope.ts";
 
 export type PendingRequestMetadata = {
   clientEndpoint?: string | null;
@@ -68,6 +69,8 @@ export type PendingRequestMetadata = {
   apiKeyName?: string | null;
 };
 export type PendingRequestDetail = {
+  /** Owned by the original attempt even when stream finalization runs in another context. */
+  privatePreview?: true;
   tokens?: PendingUsageTokens;
   id: string;
   /** Actual durable ID, assigned only after a successful insert. */
@@ -126,7 +129,10 @@ function protectPendingPreview(payload: unknown): unknown {
   );
 }
 
-function normalizePendingMetadata(metadata?: PendingRequestMetadata): PendingRequestMetadata {
+function normalizePendingMetadata(
+  metadata?: PendingRequestMetadata,
+  privatePreview = false
+): PendingRequestMetadata {
   if (!metadata) return {};
 
   const normalized: PendingRequestMetadata = {};
@@ -154,6 +160,14 @@ function normalizePendingMetadata(metadata?: PendingRequestMetadata): PendingReq
       typeof metadata.stageUpdatedAt === "number" && Number.isFinite(metadata.stageUpdatedAt)
         ? metadata.stageUpdatedAt
         : null;
+  }
+  if (privatePreview) {
+    // Keep payloads and free-form errors out of both pending and completed previews.
+    if (metadata.status != null && Number.isFinite(metadata.status))
+      normalized.status = metadata.status;
+    if (metadata.correlationId) normalized.correlationId = metadata.correlationId;
+    if (metadata.sessionTag) normalized.sessionTag = metadata.sessionTag;
+    return normalized;
   }
   if (metadata.clientRequest !== undefined) {
     normalized.clientRequest = protectPendingPreview(metadata.clientRequest);
@@ -535,7 +549,8 @@ export function trackPendingRequest(
   const legacyRequestId = typeof pendingRequestId === "string" ? pendingRequestId : undefined;
   const modelKey = provider ? `${model} (${provider})` : model;
   if (!isSafeKey(modelKey)) return;
-  const normalizedMetadata = normalizePendingMetadata(metadata);
+  const privatePreview = Boolean(currentHardwareScope());
+  const normalizedMetadata = normalizePendingMetadata(metadata, privatePreview);
   // An id that is no longer listed was already withdrawn (completion and
   // disconnect both end the same request): leave every counter untouched.
   if (!started && legacyRequestId && connectionId) {
@@ -613,6 +628,7 @@ export function trackPendingRequest(
         connectionId,
         startedAt: now,
         requestType: getCallLogRequestTypeContext() ?? null,
+        ...(privatePreview ? { privatePreview: true as const } : {}),
         ...normalizedMetadata,
       };
       pendingRequests.details[connectionId][modelKey].push(newDetail);
@@ -670,7 +686,7 @@ export function updatePendingRequest(
   // already-tracked entry, not on insert. Without re-measuring, the running total
   // undercounts and the byte ceiling silently stops enforcing in production.
   const detail = details[lastIdx];
-  const normalized = normalizePendingMetadata(metadata);
+  const normalized = normalizePendingMetadata(metadata, detail.privatePreview);
   if (!pendingRequests.details[connectionId]?.[modelKey]?.includes(detail)) return;
   const before = pendingDetailBytes(detail);
   Object.assign(detail, normalized);
@@ -684,7 +700,7 @@ export function updatePendingRequestById(
 ) {
   const detail = resolvePendingIdentity(id);
   if (!detail) return false;
-  const normalized = normalizePendingMetadata(metadata);
+  const normalized = normalizePendingMetadata(metadata, detail.privatePreview);
   if (resolvePendingIdentity(id) !== detail) return false;
   const before = pendingDetailBytes(detail);
   Object.assign(detail, normalized);
@@ -777,13 +793,13 @@ function finalizePendingDetailAt(
     const completedAt = Date.now();
     const updated = {
       ...detail,
-      ...normalizePendingMetadata(metadata),
+      ...normalizePendingMetadata(metadata, detail.privatePreview),
       completedAt,
       durationMs: Math.max(0, completedAt - detail.startedAt),
     };
     const storedCompletedDetail = storeCompletedDetail(updated);
     if (storedCompletedDetail) {
-      maybeEnrichCompletedDetail(updated, connectionId);
+      if (!detail.privatePreview) maybeEnrichCompletedDetail(updated, connectionId);
       scheduleCompletedDetailCleanup(updated.id);
     }
     return detail.id;
@@ -843,7 +859,7 @@ export function updatePendingRequestStreamChunksById(
   streamChunks: PendingRequestDetail["streamChunks"]
 ): boolean {
   const entry = pendingById.get(id);
-  if (!entry) return false;
+  if (!entry || entry.privatePreview) return false;
   // Charge only the streamChunks delta instead of re-walking the whole
   // detail before+after every 64 KB sync (was O(stream²) over a long stream).
   const before = entry.streamChunksBytes ?? estimatePendingBytes(entry.streamChunks);

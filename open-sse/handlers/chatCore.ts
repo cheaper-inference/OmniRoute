@@ -146,6 +146,7 @@ import {
 } from "../services/combo/nonStreamFirstOutput.ts";
 import { injectSystemPromptPreTranslation } from "../services/systemPrompt.ts";
 import { takeUpstreamOnlyMarker } from "../services/combo/requestPersistence.ts";
+import { currentHardwareScope } from "../utils/hardwareScope.ts";
 import { applyCustomSystemPrompt } from "./chatCore/customSystemPrompt.ts";
 import { applyProviderSystemTransforms } from "../services/systemTransforms.ts";
 import { translateRequest } from "../translator/index.ts";
@@ -725,7 +726,8 @@ async function handleChatCoreInner({
   await yieldToEventLoop();
   delete (body as Record<string, unknown>)._omniroutePreviousResponseResumed;
   // A combo-forwarded reasoning draft reaches the upstream only: handled like a no-log request.
-  const upstreamOnlyBody = takeUpstreamOnlyMarker(body);
+  const hardwarePrivate = Boolean(currentHardwareScope());
+  const upstreamOnlyBody = takeUpstreamOnlyMarker(body) || hardwarePrivate;
   const {
     model: originModel,
     resolvedThinkingEffort,
@@ -751,7 +753,7 @@ async function handleChatCoreInner({
   // Reversible PII vault: tokens minted for this request resolve only inside it, so memory and
   // the idempotency / semantic cache writes are skipped. Read here, while the request scope is
   // live; the streaming tail runs after it.
-  const piiTokensMinted = hasMintedPiiTokens();
+  const piiTokensMinted = hardwarePrivate || hasMintedPiiTokens();
   // resume flag from chat.ts, noted under the attempt store opened above.
   notePreviousResponseResumed(previousResponseResumed);
   const resilienceSettings = resolveResilienceSettings(cachedSettings);
@@ -1369,6 +1371,7 @@ async function handleChatCoreInner({
       )?.geminiPromptCache;
     }
     return persistAttemptLogsFor(args, {
+      hardwarePrivate,
       traceId,
       httpAttempts: providerRequestCapture.httpAttempts,
       provider,
@@ -1547,6 +1550,7 @@ async function handleChatCoreInner({
     correlationId,
     traceId,
     noLogEnabled: Boolean(noLogEnabled),
+    hardwarePrivate,
     apiKeyInfo: apiKeyInfo ? { id: apiKeyInfo.id, name: apiKeyInfo.name } : null,
     comboName: typeof comboName === "string" ? comboName : null,
     internalRequestType,
@@ -1645,7 +1649,7 @@ async function handleChatCoreInner({
   // Clients that manage their own context send `x-omniroute-no-memory: true`, and Claude
   // Code's classifier turns are excluded (a null owner disables both branches in
   // injectMemoryAndSkills plus extraction). See PRD-2026-06-19-no-memory-header.
-  const memoryOwnerId = resolveRequestMemoryOwnerId({
+  const memoryOwnerId = hardwarePrivate ? null : resolveRequestMemoryOwnerId({
     apiKeyInfo: apiKeyInfo as Record<string, unknown> | null,
     headers: clientRawRequest?.headers ?? null,
     sourceFormat,
@@ -4225,6 +4229,7 @@ async function handleChatCoreInner({
   if (!stream) {
     const nonStreamingOutcome = await runNonStreamingResponse({
       finalizePendingRow,
+      hardwarePrivate,
       agentContext,
       reportSignatureFailure,
       geminiPromptCacheMode,
@@ -4377,6 +4382,7 @@ async function handleChatCoreInner({
     automaticOpenAIResponses,
     getReplayWindowMs: getIdempotencyWindowMs,
     finalizePendingRow,
+    hardwarePrivate,
     agentContext,
     idempotencyKey: responseReplayKey,
     upstreamHttpSelection,

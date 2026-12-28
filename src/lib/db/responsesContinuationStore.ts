@@ -32,6 +32,7 @@
  */
 
 import { isDeepStrictEqual } from "node:util";
+import { currentHardwareScope } from "@omniroute/open-sse/utils/hardwareScope.ts";
 import { getDbInstance } from "./core";
 import { readCallArtifact } from "../usage/callLogArtifacts";
 import { isEncryptedReasoningOmissionMarker } from "../logPayloads";
@@ -235,7 +236,7 @@ export function seedPendingContinuationState(
   pipeline: ContinuationPipeline | null | undefined,
   videoContentRemoved: boolean
 ): void {
-  if (!responseId) return;
+  if (!responseId || currentHardwareScope()) return;
   const state = extractContinuationState(pipeline, videoContentRemoved);
   if (!state) return;
   startPendingContinuationSweep();
@@ -292,7 +293,8 @@ export function resolvePreviousResponseState(
   responseId: string,
   apiKeyId: string | null | undefined
 ): ResponsesContinuationState | null {
-  if (!responseId) return null;
+  // Neither the in-flight bridge nor pre-policy log artifacts are private replay sources.
+  if (!responseId || currentHardwareScope()) return null;
 
   const db = getDbInstance();
   const row = db

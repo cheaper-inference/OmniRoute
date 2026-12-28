@@ -8,7 +8,8 @@
  * into a token (at most `MAX_TOKEN_LENGTH` characters); everything else is released at once,
  * so the first event goes out without waiting and `a < b` or `<<EOF` are never delayed.
  *
- * Escaping follows the layer: `content` / `reasoning` values are plain strings that the
+ * With private reply handling, only assistant text enters the restoration buffers.
+ * Otherwise escaping follows the layer: `content` / `reasoning` values are plain strings that the
  * re-serialization escapes, while `arguments` / `partial_json` are JSON fragments inside a
  * string, so the restored value is JSON-escaped first. Snapshot events (`*.done`,
  * `response.completed`) are restored as standalone strings so their text is not duplicated.
@@ -45,7 +46,13 @@ export function createDetokenizeSseTransform(
     // A held tail is a token prefix that never completed, so this is normally a no-op swap.
     for (const [, entry] of store.takeAll()) {
       for (const field of Object.keys(entry) as BufferedField[]) {
-        if (entry[field]) entry[field] = vault.replaceTokens(entry[field], modeFor(field));
+        if (entry[field]) {
+          entry[field] = vault.replaceTokens(
+            entry[field],
+            modeFor(field),
+            vault.replyTextOnly && field === "content"
+          );
+        }
       }
     }
     if (!lastJson) {
@@ -61,5 +68,6 @@ export function createDetokenizeSseTransform(
   return createSseTextTransform(processor, onFlush, undefined, {
     processToolArgs: true,
     deferChatFinishDrain: true,
+    replyTextOnly: vault.replyTextOnly,
   });
 }

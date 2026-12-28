@@ -153,6 +153,7 @@ import { applyClineProtocolHeaders } from "@/shared/utils/clineAuth";
 import { isProbeContext } from "@/shared/utils/probeOrigin";
 import { assertDispatchUrlAllowed, dispatchGuarded } from "./dispatchPin.ts";
 import { dispatchWithGzipBody } from "./base/gzipRequestBody.ts";
+import { currentHardwareScope } from "../utils/hardwareScope.ts";
 // Header helpers extracted to a pure leaf; re-exported for external importers
 // (executors + tests) that import them from "./base.ts".
 export {
@@ -1155,9 +1156,15 @@ export class BaseExecutor {
           const optionsWithSignal = combinedSignal
             ? { ...requestOptions, signal: combinedSignal }
             : requestOptions;
-          if (typeof requestOptions.body === "string") lastSentBody = requestOptions.body;
-
           try {
+            const protectedInit =
+              currentHardwareScope()?.protect(
+                this.provider,
+                requestCredentials.connectionId,
+                requestUrl,
+                optionsWithSignal
+              ) ?? optionsWithSignal;
+            if (typeof protectedInit.body === "string") lastSentBody = protectedInit.body;
             // Strict-validation fence (tip) first, then the connect-time DNS-rebinding guard
             // for operator-supplied base URLs (#13330) as the transport.
             return await validationFetch(
@@ -1187,7 +1194,7 @@ export class BaseExecutor {
                     }
                   )
                 )
-            )(requestUrl, optionsWithSignal);
+            )(requestUrl, protectedInit);
           } finally {
             if (timeoutId) clearTimeout(timeoutId);
           }

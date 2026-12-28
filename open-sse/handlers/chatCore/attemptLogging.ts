@@ -338,6 +338,8 @@ export type PersistAttemptLogsContext = {
   tokensCompressed: unknown;
   apiKeyInfo: { id?: string | null; name?: string | null } | null | undefined;
   noLogEnabled: unknown;
+  /** Captured at dispatch because completion can outlive the request context. */
+  hardwarePrivate?: boolean;
   correlationId?: string | null;
   modelPinned?: boolean;
   /** #8249: caller-supplied X-OmniRoute-Session-Id header, only set when the header was
@@ -448,6 +450,7 @@ type HttpAttemptLogContext = Pick<
   | "correlationId"
   | "traceId"
   | "noLogEnabled"
+  | "hardwarePrivate"
   | "apiKeyInfo"
   | "comboName"
   | "internalRequestType"
@@ -467,8 +470,9 @@ function toUpstreamHttpAttemptLog(
     provider: send.provider,
     connectionId: send.connectionId,
     duration: send.durationMs ?? 0,
-    error:
-      send.outcome === "transport_error"
+    error: ctx.hardwarePrivate
+      ? null
+      : send.outcome === "transport_error"
         ? TRANSPORT_ERROR_LABEL
         : send.outcome === "no_response_observed"
           ? NO_RESPONSE_LABEL
@@ -596,18 +600,27 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
   const retainedResponse = videoContentRemoved
     ? { _omniroute_omitted: "video-transcript" }
     : (responseBody ?? (status >= 400 ? providerResponse : undefined));
-  const retainedError = videoContentRemoved && error ? "[omitted: video transcript]" : error;
+  const retainedError = ctx.hardwarePrivate
+    ? null
+    : videoContentRemoved && error
+      ? "[omitted: video transcript]"
+      : error;
   // #20520: only the persisted call log gets the upstream provider detail. The client body,
   // the lifecycle event and no-log rows keep the plain error. The local detail keeps the
   // excerpt of the upstream error; the summary column, which every log export carries even
   // without bodies, gets only the provider name (#23272).
-  const keepPlainError = videoContentRemoved || Boolean(noLogEnabled) || status < 400;
-  const callLogError = keepPlainError
-    ? retainedError
-    : appendUpstreamErrorMetadata(retainedError, providerResponse);
-  const callLogErrorSummary = keepPlainError
-    ? retainedError
-    : appendUpstreamProviderName(retainedError, providerResponse);
+  const keepPlainError =
+    ctx.hardwarePrivate || videoContentRemoved || Boolean(noLogEnabled) || status < 400;
+  const callLogError = ctx.hardwarePrivate
+    ? null
+    : keepPlainError
+      ? retainedError
+      : appendUpstreamErrorMetadata(retainedError, providerResponse);
+  const callLogErrorSummary = ctx.hardwarePrivate
+    ? null
+    : keepPlainError
+      ? retainedError
+      : appendUpstreamProviderName(retainedError, providerResponse);
   // Keep reasoning observability even though no-log policy discards all
   // request/response payloads. Only source and character-count scalars survive.
   const noLogReasoningSnapshot = noLogEnabled
@@ -628,9 +641,11 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
         model,
         connectionId: finalConnectionId,
         httpStatus: status,
-        warnings: videoContentRemoved
-          ? providerWarnings.map(() => "[omitted: video transcript]")
-          : providerWarnings,
+        warnings: ctx.hardwarePrivate
+          ? providerWarnings.map(() => "[omitted]")
+          : videoContentRemoved
+            ? providerWarnings.map(() => "[omitted: video transcript]")
+            : providerWarnings,
       },
     });
   }
@@ -644,26 +659,28 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
     connectionId: finalConnectionId,
     httpStatus: status,
     requestId: skillRequestId,
-    redactViolationDetail: videoContentRemoved,
+    redactViolationDetail: ctx.hardwarePrivate || videoContentRemoved,
   });
 
   // The detailed artifact mixes provider/client responses, raw wire chunks
   // and transformed requests. None is safe to persist for observed video.
-  const capturedPipeline = videoContentRemoved
-    ? null
-    : (reqLogger?.getPipelinePayloads?.() ?? null);
-  const pipelinePayloads = videoContentRemoved
-    ? null
-    : detailedLoggingEnabled
-      ? (capturedPipeline ?? {})
-      : capturedPipeline?.routeDecision
-        ? { routeDecision: capturedPipeline.routeDecision }
-        : null;
+  const capturedPipeline =
+    ctx.hardwarePrivate || videoContentRemoved
+      ? null
+      : (reqLogger?.getPipelinePayloads?.() ?? null);
+  const pipelinePayloads =
+    ctx.hardwarePrivate || videoContentRemoved
+      ? null
+      : detailedLoggingEnabled
+        ? (capturedPipeline ?? {})
+        : capturedPipeline?.routeDecision
+          ? { routeDecision: capturedPipeline.routeDecision }
+          : null;
 
   // The external keepalive buffer can contain error frames that quote a
   // transcript. Since this attempt omits the pipeline artifact, drop those
   // buffered bytes now instead of keeping them until the TTL expires.
-  if (videoContentRemoved && correlationId) {
+  if ((ctx.hardwarePrivate || videoContentRemoved) && correlationId) {
     takeEarlyKeepaliveBytes(correlationId);
   }
 

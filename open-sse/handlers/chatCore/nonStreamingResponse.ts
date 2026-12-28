@@ -918,13 +918,15 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         endpoint: endpointPath,
         cpaAuthIndex: readCpaAuthIndex(providerResponse),
         agentContext,
-        sessionTurn: resolveSessionTurn({
-          clientRawRequest,
-          body,
-          responses: [okLeg.response],
-          agentContext,
-          apiKeyInfo,
-        }),
+        sessionTurn: deps.hardwarePrivate
+          ? null
+          : resolveSessionTurn({
+              clientRawRequest,
+              body,
+              responses: [okLeg.response],
+              agentContext,
+              apiKeyInfo,
+            }),
       });
     };
     if (!accountRefusedReplyAsFailure) recordSuccessUsage();

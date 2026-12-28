@@ -638,14 +638,16 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       endpoint: endpointPath,
       cpaAuthIndex: readCpaAuthIndex(providerResponse),
       agentContext,
-      sessionTurn: resolveSessionTurn({
-        clientRawRequest,
-        body,
-        responses: [clientPayload?.summary, streamResponseBody],
-        streamStatus: normalizedStreamStatus,
-        agentContext,
-        apiKeyInfo,
-      }),
+      sessionTurn: deps.hardwarePrivate
+        ? null
+        : resolveSessionTurn({
+            clientRawRequest,
+            body,
+            responses: [clientPayload?.summary, streamResponseBody],
+            streamStatus: normalizedStreamStatus,
+            agentContext,
+            apiKeyInfo,
+          }),
       partialUsage: streamPartialUsage,
       emittedOutput: streamEmittedOutput(transformStream),
     });

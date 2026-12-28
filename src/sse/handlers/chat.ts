@@ -1049,6 +1049,7 @@ async function handleAdmittedChat(
     model: modelStr,
     signal,
     stream: body?.stream === true,
+    clientSessionId: resolveClientSessionId(request.headers, body) || sessionId,
     tokenVault: getActiveRequestTokenVault() ?? null,
   });
   if (preCallGuardrails.blocked) {
