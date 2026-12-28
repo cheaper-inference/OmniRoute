@@ -68,7 +68,7 @@ export function LogExportPageClient() {
       if (!statusRes.ok) throw new Error(errorText(statusData, t("errLoadStatus")));
       setStatus(statusData as LogExportStatus);
       setTypes(Array.isArray(typesData.types) ? typesData.types : []);
-    } catch (err) {
+    } catch (err: unknown) {
       setFeedback({
         type: "error",
         message: err instanceof Error ? err.message : t("errLoadStatus"),
@@ -102,7 +102,7 @@ export function LogExportPageClient() {
       setEditing(null);
       setFeedback({ type: "success", message: t("msgDestinationSaved") });
       await load();
-    } catch (err) {
+    } catch (err: unknown) {
       setFormError(err instanceof Error ? err.message : t("errSaveDestination"));
     } finally {
       setSaving(false);
@@ -121,7 +121,7 @@ export function LogExportPageClient() {
         type: data.ok ? "success" : "error",
         message: data.detail || errorText(data, t("errConnectionTest")),
       });
-    } catch (err) {
+    } catch (err: unknown) {
       setFeedback({
         type: "error",
         message: err instanceof Error ? err.message : t("errConnectionTest"),
@@ -151,7 +151,7 @@ export function LogExportPageClient() {
       }
       setFeedback({ type: result?.success ? "success" : "error", message });
       await load();
-    } catch (err) {
+    } catch (err: unknown) {
       setFeedback({
         type: "error",
         message: err instanceof Error ? err.message : t("errExportRun"),
@@ -172,7 +172,7 @@ export function LogExportPageClient() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(errorText(data, t("errUpdateDestination")));
       await load();
-    } catch (err) {
+    } catch (err: unknown) {
       setFeedback({
         type: "error",
         message: err instanceof Error ? err.message : t("errUpdateDestination"),
@@ -193,7 +193,7 @@ export function LogExportPageClient() {
       if (!res.ok) throw new Error(errorText(data, t("errDeleteDestination")));
       setDeleteTarget(null);
       await load();
-    } catch (err) {
+    } catch (err: unknown) {
       setFeedback({
         type: "error",
         message: err instanceof Error ? err.message : t("errDeleteDestination"),
