@@ -1,5 +1,4 @@
 import type { ProviderLimitsCacheEntry } from "@/lib/db/providerLimits";
-import { retainEvrenTokenWindows } from "@omniroute/open-sse/services/usage/evren.ts";
 import { normalizeBankedResetExpirations } from "@/shared/utils/bankedResetExpirations";
 import { projectClaudeExtraUsageDisplay } from "@/shared/utils/claudeExtraUsageDisplay";
 import { sanitizeProviderBillingStatus } from "@/shared/utils/providerBilling";
@@ -112,9 +111,6 @@ export function mergeProviderLimitsCacheEntry(
     return previous;
   }
 
-  if (provider === "evren" && next.quotas) {
-    return { ...next, quotas: retainEvrenTokenWindows(next.quotas, previous.quotas) };
-  }
   if (provider === CODEX_PROVIDER) return withCarriedCodexResetExpirations(next, previous);
 
   // A GLM quota refresh omits `bankedResetCredits` when the auxiliary reset-card

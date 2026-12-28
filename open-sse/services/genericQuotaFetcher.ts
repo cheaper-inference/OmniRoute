@@ -16,14 +16,11 @@
  * tests) can discover which windows that provider exposes.
  */
 
-import { createHash } from "node:crypto";
 import { toNumberOrNull } from "../utils/numeric.ts";
-import { getRegisteredConnectionStore } from "../utils/registeredConnectionStore.ts";
-import { retainEvrenTokenWindows } from "./usage/evren.ts";
 
 import { hasOllamaPurchasedCredits } from "./ollamaPurchasedCredits.ts";
 import { quotaWindowBase } from "./quotaWindowBase.ts";
-import { isDisplayOnlyQuota, omitDisplayOnlyQuotas } from "./usage/quota.ts";
+import { isDisplayOnlyQuota } from "./usage/quota.ts";
 import type { getUsageForProvider } from "./usage.ts";
 import { USAGE_FETCHER_PROVIDERS } from "./usage/fetcherProviders.ts";
 import {
@@ -81,7 +78,6 @@ export function __agePendingForceRefreshMissForTests(
 /** Test-only: drop all wrapper/flag maps so tests cannot leak across ids. */
 export function __resetGenericQuotaFetcherForTests(): void {
   cache.clear();
-  evrenTokenEvidence.clear();
   pendingForceRefresh.clear();
   pendingForceRefreshMiss.clear();
 }
@@ -89,45 +85,6 @@ export function __resetGenericQuotaFetcherForTests(): void {
 // One entry per (provider, connection); 4096 keeps even very large account pools
 // from ever evicting. An evicted entry only costs one extra upstream quota read.
 const cache = boundedMap<QuotaInfo | null>("quota-fetcher-cache", 4096, "ttl", CACHE_TTL_MS);
-
-// Retain only measured EVREN token windows, scoped to the precise credential,
-// beyond the 60-second polling TTL. Individual reset times control expiry.
-const evrenTokenEvidence = boundedMap<Record<string, unknown>>(
-  "evren-token-evidence",
-  4096,
-  "ttl",
-  24 * 60 * 60_000
-);
-
-function evrenCacheIdentity(connection: ConnectionInputs): string | null {
-  if (connection.provider !== "evren" || !connection.apiKey) return null;
-  // Never store credentials in cache keys or diagnostic messages.
-  return createHash("sha256").update(connection.apiKey).digest("hex");
-}
-
-function mergeEvrenPreflightEvidence(key: string, usage: unknown): unknown {
-  if (!usage || typeof usage !== "object") return usage;
-  const record = usage as Record<string, unknown>;
-  if (!record.quotas || typeof record.quotas !== "object" || Array.isArray(record.quotas))
-    return usage;
-  const current = omitDisplayOnlyQuotas(record.quotas as Record<string, unknown>);
-  const quotas = retainEvrenTokenWindows(current, evrenTokenEvidence.get(key));
-  if (Object.keys(quotas).length > 0) evrenTokenEvidence.set(key, quotas);
-  return { ...record, quotas };
-}
-
-async function evrenCredentialIsCurrent(connectionId: string, identity: string): Promise<boolean> {
-  const store = getRegisteredConnectionStore();
-  if (!store) return true; // Standalone open-sse has no persistent connection store.
-  try {
-    const current = (await store.getProviderConnectionById(
-      connectionId
-    )) as ConnectionInputs | null;
-    return current !== null && evrenCacheIdentity(current) === identity;
-  } catch {
-    return false;
-  }
-}
 
 function connectionKey(provider: string, connectionId: string): string {
   return `${provider.trim()}::${connectionId.trim()}`;
@@ -495,9 +452,7 @@ export const fetchGenericQuota: QuotaFetcher = async (connectionId, connection) 
 
   const requestedModel =
     typeof connection.requestedModel === "string" ? connection.requestedModel : undefined;
-  const baseKey = cacheKey(provider, connectionId, requestedModel);
-  const evrenIdentity = evrenCacheIdentity(conn);
-  const key = evrenIdentity ? `${baseKey}::${evrenIdentity}` : baseKey;
+  const key = cacheKey(provider, connectionId, requestedModel);
   const forceKey = connectionKey(provider, connectionId);
   const now = Date.now();
   const forceRefresh = isPendingForceRefresh(forceKey, now);
@@ -522,12 +477,6 @@ export const fetchGenericQuota: QuotaFetcher = async (connectionId, connection) 
     return null;
   }
 
-  if (evrenIdentity) {
-    // A credential replacement during an upstream fetch must not publish the
-    // previous key's allowance, even to the in-flight caller.
-    if (!(await evrenCredentialIsCurrent(connectionId, evrenIdentity))) return null;
-    usage = mergeEvrenPreflightEvidence(key, usage);
-  }
   const quota = convertUsageToQuotaInfo(usage, { provider, requestedModel });
   if (!quota) {
     recordUnmeasurableQuotaRead(usage, provider, key, forceKey, refreshStamp);
@@ -557,14 +506,6 @@ export const fetchGenericQuota: QuotaFetcher = async (connectionId, connection) 
  * receives an upstream 429 / quota-reset event so the next preflight gets
  * fresh data instead of a 60s stale window.
  */
-export function invalidateEvrenQuotaCredential(connectionId: string): void {
-  const prefix = `${connectionKey("evren", connectionId)}::`;
-  for (const key of evrenTokenEvidence.keys()) {
-    if (key.startsWith(prefix)) evrenTokenEvidence.delete(key);
-  }
-  invalidateGenericQuotaCache("evren", connectionId);
-}
-
 export function invalidateGenericQuotaCache(provider: string, connectionId: string): void {
   const forceKey = connectionKey(provider, connectionId);
   const prefix = `${forceKey}::`;
@@ -625,6 +566,5 @@ export const __testing = {
   },
   clearCache(): void {
     cache.clear();
-    evrenTokenEvidence.clear();
   },
 };

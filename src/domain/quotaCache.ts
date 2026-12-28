@@ -24,7 +24,6 @@ import {
   withCodexConnectionWrite,
 } from "@/lib/db/codexConnectionFences";
 import { hasOllamaPurchasedCredits } from "@omniroute/open-sse/services/ollamaPurchasedCredits.ts";
-import { retainEvrenTokenWindows } from "@omniroute/open-sse/services/usage/evren.ts";
 import { getCachedProviderConnectionById } from "@/lib/db/readCache";
 import { isCompleteUsageReading } from "@/lib/usage/usageReading";
 import { resolveProxyForConnection } from "@/lib/db/settings";
@@ -890,9 +889,7 @@ export function setQuotaCache(
 function priorQuotaEntry(connectionId: string, provider: string): QuotaCacheEntry | null {
   return (
     getQuotaCache(connectionId) ||
-    (provider === "codex" || provider === "evren"
-      ? hydrateQuotaCacheFromSnapshots(connectionId)
-      : null)
+    (provider === "codex" ? hydrateQuotaCacheFromSnapshots(connectionId) : null)
   );
 }
 
@@ -914,17 +911,12 @@ function setQuotaCacheInner(
   const rawQuotas = omitDisplayOnlyQuotas(
     provider === "codex" ? omitCodexDisplayOnlyQuotas(reportedQuotas) : reportedQuotas
   );
-  let quotas = normalizeConnectionQuotas(rawQuotas, provider);
+  const quotas = normalizeConnectionQuotas(rawQuotas, provider);
   const modelQuotas = normalizeQuotas(rawModelQuotas);
   // #4438 — capture the prior entry BEFORE overwriting the cache so we can skip
   // redundant snapshot writes for idle connections whose quota didn't change.
   const prior = priorQuotaEntry(connectionId, provider);
   const observedAt = options.observedAt ?? Date.now();
-  if (provider === "evren" && prior?.provider === "evren" && !options.complete) {
-    // Retained windows are not part of rawQuotas, so the persistence loop
-    // cannot rewrite their evidence as a fresh sample.
-    quotas = retainEvrenTokenWindows(quotas, prior.quotas);
-  }
   // Polls are dated at dispatch, not completion: newer inference evidence wins.
   if (isStaleCodexReading(provider, prior, options.observedAt)) return;
   const retainedCodexWindows =
@@ -1411,11 +1403,6 @@ async function refreshEntry(entry: QuotaCacheEntry) {
     const usage = await runWithProxyContext(proxyInfo?.proxy || null, () => getUsage(connection));
 
     if (usage?.quotas) {
-      if (connection.provider === "evren") {
-        const current = await getCachedProviderConnectionById(entry.connectionId);
-        if (!current || current.provider !== "evren" || current.apiKey !== connection.apiKey)
-          return;
-      }
       runWithCodexConnectionFence(
         fence,
         () =>

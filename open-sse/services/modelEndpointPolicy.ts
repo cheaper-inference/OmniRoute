@@ -110,6 +110,26 @@ function classifyOpenRouterModel(modelId: string): ModelEndpointDecision | null 
     : null;
 }
 
+// An imported EVREN specialty row can carry a synthetic ["chat"] endpoint.
+const EVREN_SPECIALTY_KINDS = new Map<string, ModelEndpointKind>([
+  ["qwen3-embedding-8b", "embedding"],
+  ["qwen3-reranker-8b", "rerank"],
+  ["qwen3-asr-1.7b", "non-chat"],
+  ["voxcpm2", "non-chat"],
+  ["dots-ocr", "non-chat"],
+  ["deepseek-ocr-2", "non-chat"],
+  ["qwen3-guard-4b", "non-chat"],
+]);
+
+function classifyEvrenModel(
+  provider: string | undefined,
+  modelId: string
+): ModelEndpointDecision | null {
+  if (provider !== "evren") return null;
+  const kind = EVREN_SPECIALTY_KINDS.get(modelId);
+  return kind ? { kind, chatSelectable: false, reason: "provider-policy" } : null;
+}
+
 function isMartllmImageModel(provider: string | undefined, modelId: string): boolean {
   const { id, alias, models } = MARTLLM_IMAGE_PROVIDER;
   return (provider === id || provider === alias) && models.some((model) => model.id === modelId);
@@ -150,22 +170,8 @@ export function getModelEndpointDecision(
   if (providerId && isDecisionsOnlyModel(`${providerId}/${modelId}`)) {
     return { kind: "non-chat", chatSelectable: false, reason: "provider-policy" };
   }
-  if (providerId === "evren") {
-    if (modelId === "qwen3-embedding-8b") {
-      return { kind: "embedding", chatSelectable: false, reason: "provider-policy" };
-    }
-    if (modelId === "qwen3-reranker-8b") {
-      return { kind: "rerank", chatSelectable: false, reason: "provider-policy" };
-    }
-    if (
-      modelId === "qwen3-asr-1.7b" ||
-      modelId === "voxcpm2" ||
-      modelId === "dots-ocr" ||
-      modelId === "deepseek-ocr-2"
-    ) {
-      return { kind: "non-chat", chatSelectable: false, reason: "provider-policy" };
-    }
-  }
+  const evrenDecision = classifyEvrenModel(providerId, modelId);
+  if (evrenDecision) return evrenDecision;
   if (isMartllmImageModel(providerId, modelId)) {
     return { kind: "image", chatSelectable: false, reason: "provider-policy" };
   }

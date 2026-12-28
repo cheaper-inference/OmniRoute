@@ -79,12 +79,38 @@ test("EVREN decisions are native and do not become chat targets", () => {
     assert.equal(isDecisionsOnlyModel(`evren/${id}`), true);
     assert.equal(getModelEndpointDecision("evren", id, ["chat"]).chatSelectable, false);
   }
-  for (const id of ["qwen3-embedding-8b", "qwen3-reranker-8b", "qwen3-asr-1.7b", "voxcpm2"]) {
-    assert.equal(getModelEndpointDecision("evren", id, ["chat"]).chatSelectable, false);
-  }
   assert.equal(resolveSystemOneTarget("evren/unknown"), null);
   assert.equal(resolveSystemOneTarget("evren/../clef"), null);
   assert.equal(isDecisionsOnlyModel("evren/deepseek-v4.1-flash"), false);
+});
+
+test("EVREN specialty models stay out of chat even when an imported row defaults to chat", () => {
+  for (const [id, kind] of [
+    ["qwen3-embedding-8b", "embedding"],
+    ["qwen3-reranker-8b", "rerank"],
+    ["qwen3-asr-1.7b", "non-chat"],
+    ["voxcpm2", "non-chat"],
+    ["dots-ocr", "non-chat"],
+    ["deepseek-ocr-2", "non-chat"],
+    ["qwen3-guard-4b", "non-chat"],
+  ] as const) {
+    for (const endpoints of [undefined, ["chat"]]) {
+      assert.deepEqual(
+        getModelEndpointDecision("evren", id, endpoints),
+        {
+          kind,
+          chatSelectable: false,
+          reason: "provider-policy",
+        },
+        id
+      );
+    }
+  }
+  assert.equal(
+    getModelEndpointDecision("evren", "deepseek-v4.1-flash", ["chat"]).chatSelectable,
+    true
+  );
+  assert.equal(getModelEndpointDecision("other", "qwen3-guard-4b", ["chat"]).chatSelectable, true);
 });
 
 test("EVREN System One forwards the selected model, keeps typed answers, never counts CR as USD", async () => {

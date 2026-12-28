@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { TERMINAL_TEST_STATUSES as TERMINAL_STATUSES_FOR_QUOTA_RECOVERY } from "@/shared/utils/parkedStatus";
 import {
   releaseRecoveredAccountGate,
@@ -393,21 +392,6 @@ function isTerminalStatusForQuotaRecovery(testStatus: string | null | undefined)
 function reportedQuotaRemaining(value: JsonRecord): number | null {
   if (typeof value.remaining === "number") return value.remaining;
   return typeof value.remainingPercentage === "number" ? value.remainingPercentage : null;
-}
-
-function evrenReportsBothTokenWindowsOpen(usage: JsonRecord): boolean {
-  if (!isRecord(usage.quotas)) return false;
-  const quotas = usage.quotas;
-  return ["daily", "session"].every((name) => {
-    const quota = quotas[name];
-    return (
-      isRecord(quota) &&
-      quota.displayOnly !== true &&
-      typeof quota.resetAt === "string" &&
-      Date.parse(quota.resetAt) > Date.now() &&
-      (reportedQuotaRemaining(quota) ?? 0) > 0
-    );
-  });
 }
 
 export function hasUsableQuota(usage: JsonRecord): boolean {
@@ -1139,13 +1123,6 @@ export async function getSanitizedCachedProviderLimitsMap(): Promise<
   return sanitized;
 }
 
-function evrenQuotaKeyFingerprint(connection: ProviderConnectionLike): string | undefined {
-  const apiKey = (connection as { apiKey?: string }).apiKey;
-  return connection.provider === "evren" && typeof apiKey === "string"
-    ? createHash("sha256").update(apiKey).digest("hex")
-    : undefined;
-}
-
 async function apiKeyUnchangedSinceRead(connection: ProviderConnectionLike): Promise<boolean> {
   const stored = (await getProviderConnectionById(connection.id)) as { apiKey?: string } | null;
   return stored?.apiKey === (connection as { apiKey?: string }).apiKey;
@@ -1252,9 +1229,6 @@ async function fetchLiveProviderLimitsWithOptions(
     // A key edit during the fetch makes this reading the old key's: it must not refill the quota
     // cache or write a snapshot for the new key. The write follows the check with no I/O between.
     const keyUnchanged = await apiKeyUnchangedSinceRead(connection);
-    if (connection.provider === "evren" && !keyUnchanged) {
-      throw withStatus(new Error("EVREN API key changed while quota was being read"), 409);
-    }
     if (keyUnchanged && isRecord(usage.quotas)) {
       setQuotaCache(
         connectionId,
@@ -1269,11 +1243,7 @@ async function fetchLiveProviderLimitsWithOptions(
     connection = await syncClaudeBootstrapIfNeeded(connection, usage);
     connection = await syncAntigravitySubscriptionIfNeeded(connection, usage);
     connection = await antigravityLocks.clearRecovered(connection, usage);
-    // Concurrency is a momentary gauge, not evidence that a daily/rolling
-    // exhaustion recovered. Nor does one reported token window prove both are open.
-    if (connection.provider !== "evren" || evrenReportsBothTokenWindowsOpen(usage)) {
-      connection = await maybeClearRecoveredQuotaState(connection, usage);
-    }
+    connection = await maybeClearRecoveredQuotaState(connection, usage);
     return { connection, usage };
   }
 
@@ -1499,9 +1469,6 @@ async function persistLiveProviderLimits(
       includeWeeklySummary: opts.includeWeeklySummary,
       readStartedAt,
     });
-  if (connection.provider === "evren" && !(await apiKeyUnchangedSinceRead(connection))) {
-    throw withStatus(new Error("EVREN API key changed before quota was persisted"), 409);
-  }
   return runWithCodexConnectionFence(codexFence ?? null, () => {
     assertCodexOperationCurrent(connectionId);
     return persistMergedProviderLimitsCache(
@@ -1532,40 +1499,24 @@ async function fetchUsageCacheForSync(connection: ProviderConnectionLike, source
   const forceRefresh =
     source === "manual" || shouldRefreshProviderLimitsCache(connection, existingCache || undefined);
   const readStartedAt = new Date().toISOString();
-  const {
-    connection: usedConnection,
-    usage,
-    codexFence,
-    appServerBinding,
-    appServerAccountKey,
-  } = await fetchLiveProviderLimitsWithOptions(connection.id, {
-    forceRefresh,
-    includeWeeklySummary: source === "manual",
-  });
+  const { usage, codexFence, appServerBinding, appServerAccountKey } =
+    await fetchLiveProviderLimitsWithOptions(connection.id, {
+      forceRefresh,
+      includeWeeklySummary: source === "manual",
+    });
   const nextCache = toProviderLimitsCacheEntry(
     usage,
     source,
     cacheReadObservedAt(connection, usage, readStartedAt)
   );
-  // A rotation may precede the actual dispatch. Re-read EVREN's cleared cache
-  // rather than merging the former credential's pre-dispatch value.
-  const latestCache =
-    connection.provider === "evren" ? getProviderLimitsCache(connection.id) : existingCache;
-  const cache = mergeProviderLimitsCacheEntry(connection.provider, nextCache, latestCache);
+  const cache = mergeProviderLimitsCacheEntry(connection.provider, nextCache, existingCache);
   resyncKiroCatalogOnPlanChange(
     connection.provider,
     connection.id,
     existingCache?.plan,
     cache.plan
   );
-  return {
-    connectionId: connection.id,
-    cache,
-    codexFence,
-    appServerBinding,
-    appServerAccountKey,
-    evrenQuotaKey: evrenQuotaKeyFingerprint(usedConnection),
-  };
+  return { connectionId: connection.id, cache, codexFence, appServerBinding, appServerAccountKey };
 }
 
 function filterConnectionsById(
@@ -1621,10 +1572,9 @@ export async function syncAllProviderLimits(
 
   const recordResult = (connectionId: string, result: PromiseSettledResult<FetchedLimitsCache>) => {
     if (result.status === "fulfilled") {
-      const { cache, codexFence, appServerBinding, appServerAccountKey, evrenQuotaKey } =
-        result.value;
+      const { cache, codexFence, appServerBinding, appServerAccountKey } = result.value;
       const previous = getProviderLimitsCache(connectionId);
-      if (cache === previous && evrenQuotaKey === undefined) {
+      if (cache === previous) {
         caches[connectionId] = cache;
         return;
       }
@@ -1634,7 +1584,6 @@ export async function syncAllProviderLimits(
         codexFence,
         appServerBinding,
         appServerAccountKey,
-        evrenQuotaKey,
       });
       caches[connectionId] = cache;
       return;

@@ -202,17 +202,6 @@ export const VERTEX_DEEPSEEK_TRANSFORMATION: OcrTransformation = {
 };
 
 export const OCR_PROVIDERS: Record<string, OcrProvider> = {
-  evren: {
-    id: "evren",
-    baseUrl: "https://evren-llmapi.ssyz.org.tr/v1/ocr",
-    authType: "apikey",
-    authHeader: "bearer",
-    models: [
-      { id: "dots-ocr", name: "Dots OCR" },
-      { id: "deepseek-ocr-2", name: "DeepSeek OCR 2" },
-    ],
-    transformation: EVREN_OCR_TRANSFORMATION,
-  },
   mistral: {
     id: "mistral",
     baseUrl: "https://api.mistral.ai/v1/ocr",
@@ -301,6 +290,17 @@ export const OCR_PROVIDERS: Record<string, OcrProvider> = {
       { id: "3", name: "OCR Engine 3" },
     ],
     transformation: OCR_SPACE_TRANSFORMATION,
+  },
+  evren: {
+    id: "evren",
+    baseUrl: "https://evren-llmapi.ssyz.org.tr/v1/ocr",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [
+      { id: "dots-ocr", name: "Dots OCR" },
+      { id: "deepseek-ocr-2", name: "DeepSeek OCR 2" },
+    ],
+    transformation: EVREN_OCR_TRANSFORMATION,
   },
 };
 

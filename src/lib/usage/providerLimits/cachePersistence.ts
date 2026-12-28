@@ -150,7 +150,6 @@ export function persistMergedProviderLimitsCache(
   const mergedUsage: JsonRecord = {
     ...usage,
     ...(cache.billing ? { billing: cache.billing } : {}),
-    ...(connection.provider === "evren" ? { quotas: cache.quotas } : {}),
   };
   const stored = setProviderLimitsCache(
     connectionId,

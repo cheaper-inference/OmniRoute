@@ -250,6 +250,53 @@ function buildOllamaDecisionRequest(
   };
 }
 
+function acceptsEvrenEmbeddedImages(model: string, images: unknown): boolean {
+  return (
+    model === "clef" &&
+    Array.isArray(images) &&
+    images.length <= 4 &&
+    images.every(
+      (image) =>
+        typeof image === "string" &&
+        /^data:image\/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+/]+={0,2}$/.test(image)
+    )
+  );
+}
+
+function numberInRange(value: unknown, min: number, max: number): value is number {
+  return typeof value === "number" && value >= min && value <= max;
+}
+
+function applyEvrenLayaOptions(
+  request: Record<string, unknown>,
+  body: SystemOneProxyOptions["body"]
+): void {
+  if (typeof body.lang === "string" && body.lang.length <= 16) request.lang = body.lang;
+  if (numberInRange(body.min_confidence, 0, 1)) request.min_confidence = body.min_confidence;
+  if (numberInRange(body.max_len, 1, 8192) && Number.isInteger(body.max_len))
+    request.max_len = body.max_len;
+}
+
+/** Only fields documented by EVREN are forwarded; Clef does not accept remote image URLs. */
+function buildEvrenDecisionRequest({
+  target,
+  body,
+}: SystemOneProxyOptions): DecisionRequest | DecisionRequestError {
+  const request: Record<string, unknown> = {
+    model: target.upstreamModel,
+    state: body.state,
+    questions: body.questions,
+  };
+  if (body.images !== undefined) {
+    if (!acceptsEvrenEmbeddedImages(target.upstreamModel, body.images)) {
+      return { status: 400, message: "EVREN Clef accepts up to four embedded images" };
+    }
+    request.images = body.images;
+  }
+  if (target.upstreamModel === "laya") applyEvrenLayaOptions(request, body);
+  return { url: target.upstreamUrl, body: request };
+}
+
 /** Upstream URL + body for the target backend, or why the request cannot be sent. */
 function buildDecisionRequest(
   options: SystemOneProxyOptions
@@ -270,48 +317,7 @@ function buildDecisionRequest(
   }
   if (target.backend === "ollama-local") return buildOllamaDecisionRequest(options);
   if (target.backend === "gemini") return buildGeminiDecisionRequest(target.upstreamModel, body);
-  if (target.backend === "evren") {
-    const request: Record<string, unknown> = {
-      model: target.upstreamModel,
-      state: body.state,
-      questions: body.questions,
-    };
-    // EVREN-specific, documented inputs. Do not forward arbitrary fields or remote image URLs.
-    if (body.images !== undefined) {
-      if (
-        target.upstreamModel !== "clef" ||
-        !Array.isArray(body.images) ||
-        body.images.length > 4 ||
-        !body.images.every(
-          (image) =>
-            typeof image === "string" &&
-            /^data:image\/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+/]+={0,2}$/.test(image)
-        )
-      ) {
-        return { status: 400, message: "EVREN Clef accepts up to four embedded images" };
-      }
-      request.images = body.images;
-    }
-    if (target.upstreamModel === "laya") {
-      if (typeof body.lang === "string" && body.lang.length <= 16) request.lang = body.lang;
-      if (
-        typeof body.min_confidence === "number" &&
-        body.min_confidence >= 0 &&
-        body.min_confidence <= 1
-      ) {
-        request.min_confidence = body.min_confidence;
-      }
-      if (
-        typeof body.max_len === "number" &&
-        Number.isInteger(body.max_len) &&
-        body.max_len >= 1 &&
-        body.max_len <= 8192
-      ) {
-        request.max_len = body.max_len;
-      }
-    }
-    return { url: target.upstreamUrl, body: request };
-  }
+  if (target.backend === "evren") return buildEvrenDecisionRequest(options);
   // A connection-configured URL (a custom node, the alibaba DashScope host) passes the
   // dispatch URL guard before anything is sent.
   const configuredUrl = target.backend === "custom" || target.backend === "alibaba";
@@ -460,6 +466,20 @@ function normalizeGeminiBackendBody(
   return { status: 502, parsed: { message: "Gemini Decisions returned no usable answers" } };
 }
 
+/** For these passthrough backends, a successful HTTP response must also contain typed answers. */
+function normalizeTypedDecisionBody(
+  backend: "openrouter-eu" | "evren",
+  status: number,
+  parsed: SystemOneUpstreamResponse | null,
+  questions: unknown
+): { status: number; parsed: SystemOneUpstreamResponse | null } {
+  if (status >= 200 && status < 300 && !hasUsableRegionalAnswers(questions, parsed)) {
+    const label = backend === "evren" ? "EVREN" : "Regional provider";
+    return { status: 502, parsed: { message: `${label} returned no valid decision result` } };
+  }
+  return { status, parsed };
+}
+
 function normalizeBackendBody(
   target: SystemOneTarget,
   status: number,
@@ -476,24 +496,8 @@ function normalizeBackendBody(
       expectedQuestionKeys
     );
   }
-  if (
-    target.backend === "openrouter-eu" &&
-    status >= 200 &&
-    status < 300 &&
-    !hasUsableRegionalAnswers(options.body.questions, parsed)
-  ) {
-    return {
-      status: 502,
-      parsed: { message: "Regional provider returned no valid decision result" },
-    };
-  }
-  if (
-    target.backend === "evren" &&
-    status >= 200 &&
-    status < 300 &&
-    !hasUsableRegionalAnswers(options.body.questions, parsed)
-  ) {
-    return { status: 502, parsed: { message: "EVREN returned no valid decision result" } };
+  if (target.backend === "openrouter-eu" || target.backend === "evren") {
+    return normalizeTypedDecisionBody(target.backend, status, parsed, options.body.questions);
   }
   if (target.backend !== "cloudflare") return { status, parsed };
   const message = cloudflareErrorMessage(parsed);

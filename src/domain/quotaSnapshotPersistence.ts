@@ -114,7 +114,6 @@ function quotaWindowSnapshotIsCurrent(
     !snapshotWindowMetadataMatches(priorWindow, normalized)
   )
     return false;
-  if (provider === "evren" && priorWindow?.resetAt !== normalized.resetAt) return false;
   if (provider !== "codex" || !fractionReported) return true;
   codexSnapshots.current ??= getLatestQuotaSnapshotsForConnection(connectionId);
   return savedCodexSnapshotMatches(
