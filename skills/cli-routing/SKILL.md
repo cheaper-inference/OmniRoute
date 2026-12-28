@@ -22,9 +22,10 @@ omniroute --version
 
 **Flags:**
 
-- `--task <type>`
+- `--task <description>`
 - `--max-cost <usd>`
 - `--max-latency-ms <ms>`
+- `--weights <json>`
 - `--top <n>`
 - `--explain`
 - `--switch`
