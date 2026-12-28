@@ -148,8 +148,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 124,
-    "ciRuns": 127,
+    "batchSeq": 125,
+    "ciRuns": 128,
     "landedPrs": 451,
     "landedBatches": 102,
     "redBatches": 20,
@@ -157,17 +157,6 @@
     "culprits": 5
   },
   "history": [
-    {
-      "at": "2026-12-26T21:39:26.855Z",
-      "type": "land-blessed",
-      "batchId": "b72",
-      "prs": [
-        24248
-      ],
-      "sha": "f754dab4c416e2af0087ae184ebec73cec85ecf3",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52012457593"
-    },
     {
       "at": "2026-12-26T21:39:30.718Z",
       "type": "landed",
@@ -3847,9 +3836,104 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52242643644"
+    },
+    {
+      "at": "2026-12-28T07:08:05.422Z",
+      "type": "batch-started",
+      "batchId": "b125",
+      "prs": [
+        19880
+      ],
+      "sha": "107602d9f1ddf9546e410a708981a6a66e33f34b",
+      "detail": "1 PR(s) on 5a88e4cc5cb8; window 9; stacked on b124, compared with c8ed4a7d0a3d",
+      "labeledAt": {
+        "19880": "2026-12-28T07:06:40Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52244989340"
     }
   ],
-  "updatedAt": "2026-12-28T07:01:00.689Z",
+  "updatedAt": "2026-12-28T07:08:07.012Z",
   "batchWindow": 9,
-  "lastFullReadAt": "2026-12-28T07:00:51.011Z"
+  "lastFullReadAt": "2026-12-28T07:07:20.774Z",
+  "stack": [
+    {
+      "batchId": "b125",
+      "candidateRef": "omni-queue/release-v3.8.57/b125-107602d9f1dd",
+      "candidateSha": "107602d9f1ddf9546e410a708981a6a66e33f34b",
+      "baseSha": "5a88e4cc5cb8596235d83b7cadbcdc3a53ba85b4",
+      "compareSha": "c8ed4a7d0a3d1675db4c8af7da9b25cad766ee21",
+      "treeSha": "f2a0887ccb56cf4313161ef4db24428aec6b08b4",
+      "prs": [
+        {
+          "n": 19880,
+          "head": "e57f2c49580aa09b41b7abb43337100855273044",
+          "title": "feat(dashboard): add a Task-Aware Routing card to the Global Routing settings",
+          "author": "AbinMadathil07",
+          "labeledAt": "2026-12-28T07:06:40Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 24238,
+          "head": "907eacc4f467d7efa145df1806736990404df767",
+          "title": "fix(guardrails): describe images with the key of the request",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-28T05:05:23Z"
+        },
+        {
+          "n": 24316,
+          "head": "e9b03615fddf24243917b467105ad5534d52e5cb",
+          "title": "fix(routing): resolve effort suffixes on the canonical kimi provider (ex-moonshot)",
+          "author": "klodr",
+          "labeledAt": "2026-12-28T05:08:41Z"
+        },
+        {
+          "n": 24284,
+          "head": "3608bbe84c681ce8984bb3b78e32b05195d2d19c",
+          "title": "feat(providers): add GMI Cloud video generation to gmi-serving",
+          "author": "sn3hhaa",
+          "labeledAt": "2026-12-28T05:13:10Z"
+        },
+        {
+          "n": 24346,
+          "head": "0ddae4db9fe24c97937cd3205951d44dd01658b7",
+          "title": "fix(ci): raise Vitest job timeout to 25 minutes",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-28T05:19:23Z"
+        },
+        {
+          "n": 24288,
+          "head": "c5ab153a58b18a9f0443d0a244544c407a614dcb",
+          "title": "feat(cli-tools): add AtomCode setup card and install detection",
+          "author": "TheoCui-Saulcy",
+          "labeledAt": "2026-12-28T05:26:14Z"
+        },
+        {
+          "n": 24348,
+          "head": "2280e33a906002ac24c100fbf106b40cd6bcad1c",
+          "title": "chore(lint): reconcile stale CLI test suppression counts",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-28T06:24:30Z"
+        },
+        {
+          "n": 24343,
+          "head": "46a7d39a02f6238b12ecc3ded85bff79a3faee99",
+          "title": "fix(context): correct native Codex encrypted-item and tool-bucket token estimates",
+          "author": "CavoruBot",
+          "labeledAt": "2026-12-28T06:31:13Z"
+        },
+        {
+          "n": 24347,
+          "head": "64b945a0e037186152ca9a025dd515a813d4de37",
+          "title": "chore(deps): bump Playwright to 1.66.1 (Chromium 161)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-28T06:32:23Z"
+        }
+      ],
+      "startedAt": "2026-12-28T07:08:00.786Z",
+      "status": "testing"
+    }
+  ]
 }
