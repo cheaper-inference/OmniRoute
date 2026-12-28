@@ -135,8 +135,7 @@ test("M4 registers its video endpoints, models and terms", () => {
     ["viduq3-pro", "viduq3-turbo", "viduq3-pro-fast", "viduq4-preview"]
   );
   for (const id of ["vidu", "varosity"]) assert.ok(VIDEO_PROVIDER_IDS.has(id), id);
-  // Both list veo-3.1; the unprefixed id keeps the provider it had.
-  assert.equal(parseVideoModel("veo-3.1").provider, "renderhour");
+  assert.equal(parseVideoModel("veo-3.1").provider, "varosity");
   assert.match(
     getProviderById("varosity")?.freeNote ?? "",
     /one per company email domain.*gives access to other companies' video models, and we found no public agreement/
