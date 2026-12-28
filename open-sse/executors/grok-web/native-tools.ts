@@ -1,4 +1,4 @@
-// Grok native-tool selection + native->OpenAI mapping (pure). Verbatim from grok-web.ts.
+// Grok native-tool selection + native->OpenAI mapping (pure).
 import type { GrokStreamResponse } from "./types.ts";
 import {
   type OpenAIToolCall,
@@ -21,6 +21,70 @@ import {
   adaptArgumentsToDeclaredTool,
 } from "./tool-bridge.ts";
 
+interface ToolFeatures {
+  tool: GrokFunctionToolSummary;
+  name: string;
+  propNames: Set<string>;
+  text: string;
+}
+
+function terminalScore({ tool, name, propNames, text }: ToolFeatures): number {
+  let score = 0;
+  if (!isTerminalTool(tool)) score -= 80;
+  if (name === "bash") score += 100;
+  if (["shell", "terminal", "run_command", "execute_command", "exec", "command"].includes(name))
+    score += 80;
+  if (propNames.has("command") || propNames.has("cmd")) score += 60;
+  if (/bash|shell|terminal|command|execute|run/.test(text)) score += 25;
+  if (/read|search|grep|web|http|browser|context|note|memory/.test(name)) score -= 50;
+  return score;
+}
+
+function fileReadScore({ tool, name, propNames, text }: ToolFeatures): number {
+  let score = 0;
+  if (!isFileReadTool(tool)) score -= 60;
+  if (["read", "read_file", "readfile", "file_read"].includes(name)) score += 100;
+  if (propNames.has("filepath") || propNames.has("file_path") || propNames.has("path")) score += 50;
+  if (/read.*file|file.*read|filesystem/.test(text)) score += 25;
+  if (/write|edit|delete|remove|bash|shell|command/.test(text)) score -= 50;
+  return score;
+}
+
+function hasUrlParameter(propNames: Set<string>): boolean {
+  return propNames.has("url") || propNames.has("uri");
+}
+
+function urlFetchScore({ tool, name, propNames, text }: ToolFeatures): number {
+  let score = 0;
+  if (!isUrlFetchTool(tool)) score -= 60;
+  if (/webfetch|web_fetch|fetch|browse|browse_page|read_url|url_fetch|page/.test(name))
+    score += 140;
+  if (hasUrlParameter(propNames)) score += 90;
+  if (/fetch|browse|url|web page|page content|extract.*url|read.*url/.test(text)) score += 55;
+  if (/websearch|web_search|search/.test(name) && !hasUrlParameter(propNames)) score -= 80;
+  return score;
+}
+
+function webScore(features: ToolFeatures, intent: NativeToolIntent, userText: string): number {
+  const { tool, name, propNames, text } = features;
+  const preferUrlFetch = wantsUrlFetch(userText);
+  let score = 0;
+  if (isContextMemoryTool(tool) || isMetaOrInfrastructureTool(tool)) score -= 180;
+  if (intent === "browsePage" || preferUrlFetch) score += urlFetchScore(features);
+  if (intent === "webSearch" && !isWebSearchTool(tool)) score -= 60;
+  if (
+    intent === "browsePage" &&
+    /\b(websearch|web_search|search)\b/.test(name) &&
+    !hasUrlParameter(propNames)
+  )
+    score -= 120;
+  if (["web_search", "websearch", "search"].includes(name)) score += 100;
+  if (propNames.has("query") || propNames.has("search")) score += 50;
+  if (/web.*search|search.*web|internet|browse/.test(text)) score += 25;
+  if (/file|bash|shell|command|write|edit/.test(text)) score -= 50;
+  return score;
+}
+
 export function toolScore(
   tool: GrokFunctionToolSummary,
   intent: NativeToolIntent,
@@ -32,52 +96,18 @@ export function toolScore(
   const propNames = new Set(Object.keys(properties).map((key) => key.toLowerCase()));
   const text = `${name} ${description}`;
   const userText = context.lastUserText.toLowerCase();
-  let score = 0;
-
-  if (intent === "bash") {
-    if (!isTerminalTool(tool)) score -= 80;
-    if (name === "bash") score += 100;
-    if (["shell", "terminal", "run_command", "execute_command", "exec", "command"].includes(name))
-      score += 80;
-    if (propNames.has("command") || propNames.has("cmd")) score += 60;
-    if (/bash|shell|terminal|command|execute|run/.test(text)) score += 25;
-    if (/read|search|grep|web|http|browser|context|note|memory/.test(name)) score -= 50;
-  } else if (intent === "readFile") {
-    if (!isFileReadTool(tool)) score -= 60;
-    if (["read", "read_file", "readfile", "file_read"].includes(name)) score += 100;
-    if (propNames.has("filepath") || propNames.has("file_path") || propNames.has("path"))
-      score += 50;
-    if (/read.*file|file.*read|filesystem/.test(text)) score += 25;
-    if (/write|edit|delete|remove|bash|shell|command/.test(text)) score -= 50;
-  } else if (intent === "webSearch" || intent === "browsePage") {
-    const preferUrlFetch = wantsUrlFetch(userText);
-    if (isContextMemoryTool(tool) || isMetaOrInfrastructureTool(tool)) score -= 180;
-    if (intent === "browsePage" || preferUrlFetch) {
-      if (!isUrlFetchTool(tool)) score -= 60;
-      if (/webfetch|web_fetch|fetch|browse|browse_page|read_url|url_fetch|page/.test(name))
-        score += 140;
-      if (propNames.has("url") || propNames.has("uri")) score += 90;
-      if (/fetch|browse|url|web page|page content|extract.*url|read.*url/.test(text)) score += 55;
-      if (
-        /websearch|web_search|search/.test(name) &&
-        !(propNames.has("url") || propNames.has("uri"))
-      )
-        score -= 80;
-    }
-    if (intent === "webSearch" && !isWebSearchTool(tool)) score -= 60;
-    if (
-      intent === "browsePage" &&
-      /\b(websearch|web_search|search)\b/.test(name) &&
-      !(propNames.has("url") || propNames.has("uri"))
-    )
-      score -= 120;
-    if (["web_search", "websearch", "search"].includes(name)) score += 100;
-    if (propNames.has("query") || propNames.has("search")) score += 50;
-    if (/web.*search|search.*web|internet|browse/.test(text)) score += 25;
-    if (/file|bash|shell|command|write|edit/.test(text)) score -= 50;
+  const features = { tool, name, propNames, text };
+  switch (intent) {
+    case "bash":
+      return terminalScore(features);
+    case "readFile":
+      return fileReadScore(features);
+    case "webSearch":
+    case "browsePage":
+      return webScore(features, intent, userText);
+    default:
+      return 0;
   }
-
-  return score;
 }
 
 export function pickDeclaredToolForIntent(

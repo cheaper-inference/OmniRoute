@@ -3887,7 +3887,7 @@
         "notes": {
           "0": "Oh My Pi đọc các nhà cung cấp tương thích OpenAI tùy chỉnh từ ~/.omp/agent/models.yml. OmniRoute tự thêm mình là nhà cung cấp với các mô hình — tự động phát hiện xuất hiện tự động trong menu /model của omp.",
           "1": "Đường dẫn cấu hình: ~/.omp/agent/models.yml (nhà cung cấp) và ~/.omp/agent/config.yml (vai trò mẫu).",
-          "2": "/bộ chọn mô hình của omp phản ánh từng phần một của OmniRoute/v1/models (bao gồm danh mục combo và image/free-tier ). Thu hẹp nó bằng `omp models find PATTERN` hoặc ghim vai trò bằng `omniroute setup-omp --role ROLE=MODEL_ID`."
+          "2": "Bộ chọn /model của omp phản ánh một-một /v1/models của OmniRoute (bao gồm danh mục combo và image/free-tier ). Thu hẹp nó bằng `omp models find PATTERN` hoặc ghim vai trò bằng `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
       },
       "kiro": {

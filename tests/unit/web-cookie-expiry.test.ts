@@ -8,8 +8,7 @@ import {
 } from "../../src/shared/utils/webCookieExpiry.ts";
 
 function jwt(payload: object): string {
-  const enc = (obj: object) =>
-    Buffer.from(JSON.stringify(obj)).toString("base64url");
+  const enc = (obj: object) => Buffer.from(JSON.stringify(obj)).toString("base64url");
   return `${enc({ alg: "HS256", typ: "JWT" })}.${enc(payload)}.sig`;
 }
 
@@ -39,10 +38,7 @@ describe("web-cookie expiry derivation (#11497)", () => {
 
   it("returns null for opaque cookies (claude sessionKey, grok sso)", () => {
     assert.equal(decodeJwtPayloadExp("sk-ant-sid01-abcdef"), null);
-    assert.equal(
-      deriveCookieExpiryIso("sso=eyJhbGciOiJIUzUxMiJ9.notjson.sig; sso-rw=1"),
-      null
-    );
+    assert.equal(deriveCookieExpiryIso("sso=eyJhbGciOiJIUzUxMiJ9.notjson.sig; sso-rw=1"), null);
   });
 
   it("returns null for malformed or non-positive payloads", () => {
@@ -58,18 +54,20 @@ describe("web-cookie expiry derivation (#11497)", () => {
   });
 
   it("readCookieExpiresAt only accepts non-empty strings", () => {
-    assert.equal(readCookieExpiresAt({ cookieExpiresAt: "2027-01-01T00:00:00.000Z" }), "2027-01-01T00:00:00.000Z");
+    assert.equal(
+      readCookieExpiresAt({ cookieExpiresAt: "2027-01-01T00:00:00.000Z" }),
+      "2027-01-01T00:00:00.000Z"
+    );
     assert.equal(readCookieExpiresAt({ cookieExpiresAt: "" }), null);
     assert.equal(readCookieExpiresAt({}), null);
+    assert.equal(readCookieExpiresAt({ cookieExpiresAt: null }), null);
+    assert.equal(readCookieExpiresAt({ cookieExpiresAt: EXP_AT }), null);
     assert.equal(readCookieExpiresAt(null), null);
     assert.equal(readCookieExpiresAt("str"), null);
   });
 
   it("withDerivedCookieExpiry sets the date and preserves sibling keys", () => {
-    const out = withDerivedCookieExpiry(
-      { spaceId: "s1" },
-      jwt({ exp: EXP_AT / 1000 })
-    );
+    const out = withDerivedCookieExpiry({ spaceId: "s1" }, jwt({ exp: EXP_AT / 1000 }));
     assert.equal(out.cookieExpiresAt, new Date(EXP_AT).toISOString());
     assert.equal(out.spaceId, "s1");
   });

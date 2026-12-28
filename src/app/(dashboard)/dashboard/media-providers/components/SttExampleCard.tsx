@@ -8,6 +8,7 @@ import { FileTrigger, type FileRejection } from "@/shared/components/FileInput";
 import Select from "@/shared/components/Select";
 import { useApiKey } from "../../providers/hooks/useApiKey";
 import { useProviderModels } from "../../providers/hooks/useProviderModels";
+import { extractAudioError } from "./extractAudioError";
 import { PlaygroundCard } from "./PlaygroundCard";
 import { buildCurl } from "../../providers/utils/buildCurl";
 import {
@@ -21,15 +22,6 @@ interface Props {
 
 const ENDPOINT_PATH = "/api/v1/audio/transcriptions";
 const MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024; // 25 MB
-
-function extractError(data: unknown): string | null {
-  if (!data || typeof data !== "object") return null;
-  const d = data as Record<string, unknown>;
-  const err = d.error as Record<string, unknown> | undefined;
-  if (err?.message) return String(err.message);
-  if (typeof d.message === "string") return d.message;
-  return null;
-}
 
 function SttResultRenderer(data: unknown) {
   if (!data || typeof data !== "object") return null;
@@ -127,7 +119,7 @@ export function SttExampleCard({ providerId }: Props) {
       });
       const data: unknown = await res.json();
       const latencyMs = performance.now() - t0;
-      const errMsg = extractError(data);
+      const errMsg = extractAudioError(data);
       if (!res.ok || errMsg) {
         setError(errMsg ?? `HTTP ${res.status}`);
       } else {

@@ -129,7 +129,12 @@ const REPLY = {
   connections: [{ id: "x", provider: "openai" }],
   combos: [{ id: "x", name: "x" }],
   models: [{ id: "x", provider: "x", name: "x" }],
+  keys: [{ id: "x", name: "x" }],
+  budgets: {},
   lockedIdentifiers: [],
+  breakers: [{ name: "x", state: "CLOSED" }],
+  window: { now: 0 },
+  meta: { degraded: [] },
   result: { content: [{ type: "text", text: "{}" }] },
 };
 

@@ -3887,7 +3887,7 @@
         "notes": {
           "0": "Léann Oh My Pi soláthraithe saincheaptha OpenAI-comhoiriúnach ó ~/.omp/agent/models.yml. Cuireann OmniRoute é féin leis mar sholáthraí le huath-fhionnachtain — feictear na samhlacha go huathoibríoch sa roghchlár /model de chuid omp.",
           "1": "Cosáin cumraíochta: ~/.omp/agent/models.yml (soláthraithe) agus ~/.omp/agent/config.yml (róil mhúnla).",
-          "2": "scátháin omp's / roghnóir samhlacha OmniRoute's /v1/ samhlacha duine-le-duine (catalóga combos agus image/free-tier san áireamh). Caolaigh é le `omp models find PATTERN` nó bioráin róil le `omniroute setup-omp --role ROLE=MODEL_ID`."
+          "2": "scátháin roghnóir /model omp /v1/models OmniRoute duine-le-duine (catalóga combos agus image/free-tier san áireamh). Caolaigh é le `omp models find PATTERN` nó bioráin róil le `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
       },
       "kiro": {
@@ -7830,7 +7830,7 @@
       "ant-ling": "Cláraigh agus cruthaigh eochair API ag consól API Ant Ling (https://chat.ant-ling.com/open), ansin greamaigh anseo í. Treoraíonn OmniRoute trácht comhrá chuig https://api.ant-ling.com/v1/chat/completions; tá an soláthraí comhoiriúnach le OpenAI agus cuireann sé comhéadan atá comhoiriúnach le Anthropic ar fáil freisin.",
       "api-airforce": "Faigh d'eochair API ó https://panel.api.airforce — críochphointe comhoiriúnach le OpenAI ag https://api.airforce/v1",
       "arcee-ai": "Faigh eochair API ag arcee.ai",
-      "ashna": "Cruthaigh eochair API ag https://app.ashna.ai ( Cuntas → API), ansin greamaigh anseo é. bealaí OmniRoute ag comhrá le trácht chuig https://api.ashna.ai/v1/api/chat/completions; labhraíonn an t-óstach Teachtaireachtaí Antraipeacha agus Freagraí OpenAI freisin, agus aimsítear an chatalóg beo / samhlacha (~ 88 ids ) ó réamhtheachtacha.",
+      "ashna": "Cruthaigh eochair API ag https://app.ashna.ai ( Cuntas → API), ansin greamaigh anseo é. bealaí OmniRoute ag comhrá le trácht chuig https://api.ashna.ai/v1/api/chat/completions; labhraíonn an t-óstach Teachtaireachtaí Antraipeacha agus Freagraí OpenAI freisin, agus aimsítear an chatalóg beo /models (~ 88 ids ) ó réamhtheachtacha.",
       "gapgpt": "Ceannaigh eochair API ag https://gapgpt.app (éadan siopa Peirsis; eochracha i nóiméid), ansin greamaigh anseo é. bealaí OmniRoute ag comhrá tráchta go https://api.gapgpt.app/v1/chat/completions; aimsítear an chatalóg beo ~ 129-id ó in aghaidh an tsrutha. Leaschraolacháin arna óstáil ag an Iaráin — inúsáidte ón Iaráin áit a bhfuil bac ar rochtain dhíreach OpenAI/Anthropic.",
       "hooshyar": "Geata atá comhoiriúnach le OpenAI arna óstáil ag an Iaráin. Eisíonn an t-oibreoir seirbhíse na heochracha (níl aon chlárú poiblí féinseirbhíse doiciméadaithe ag am scríofa) agus téann comharthaí eisithe in éag, mar sin déan athnuachan nuair a fhilleann glaonna 402. Tá bealaí OmniRoute ag comhrá le trácht go https://wqai.morvism.ir/v1/chat/completions; aimsítear an chatalóg beo 10-id ó réamhtheachtacha.",
       "azure-ai": "Úsáideann Foundry dromchla OpenAI v1 le hainmneacha imlonnaithe mar shamhlacha. Déanann OmniRoute URLanna acmhainní fréimhe a normalú chuig críochphointí comhrá v1 agus /models.",
@@ -16279,7 +16279,7 @@
       },
       "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
         "label": "Ceanntásca Cuntas Antraipeach ar Theachtaireachtaí Neamhshruthaithe",
-        "description": "Chomh maith leis sin cuir na ceannteidil antraipeacha-ráta-teorainn-* agus antraipeach-eagraíocht-id ar aghaidh ar fhreagraí neamhshruthaithe /v1/teachtaireachtaí, faoin mbeartas per-eochair céanna le sruthú (ar aghaidh, uathoibríoch nó stiall). As de réir réamhshocraithe: ní bhíonn aon cheanntásca cuntais Antraipeacha réamhtheachtacha ag freagairtí neamhshruthaithe, mar a bhí roimhe seo."
+        "description": "Chomh maith leis sin cuir na ceannteidil antraipeacha-ráta-teorainn-* agus antraipeach-eagraíocht-id ar aghaidh ar fhreagraí neamhshruthaithe /v1/messages, faoin mbeartas per-eochair céanna le sruthú (ar aghaidh, uathoibríoch nó stiall). As de réir réamhshocraithe: ní bhíonn aon cheanntásca cuntais Antraipeacha réamhtheachtacha ag freagairtí neamhshruthaithe, mar a bhí roimhe seo."
       },
       "APIKEY_QUOTA_REFRESH_ENABLED": {
         "label": "API-Key Quota Refresh agus Kimi Threshold Oidhreacht",

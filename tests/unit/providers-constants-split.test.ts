@@ -106,8 +106,9 @@ const P = await import("../../src/shared/constants/providers.ts");
 // AIGROW (#20851), Dagon Inference (#21602), FlexAI (#22595) and bf16.ai (#22523) (389 → 396).
 // Logfare shut down 2026-12-17 and is removed entirely (396 → 395).
 // LunaRoute (#19800) adds one API-key gateway (395 → 396).
-// Ainestra Cloud adds one apikey/gateways entry (396 → 397).
-const APIKEY_PROVIDER_COUNT = 397;
+// Telnyx Inference adds one API-key inference host (396 → 397).
+// Ainestra Cloud adds one apikey/gateways entry (397 → 398).
+const APIKEY_PROVIDER_COUNT = 398;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [

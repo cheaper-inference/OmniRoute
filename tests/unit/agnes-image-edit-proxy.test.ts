@@ -986,7 +986,7 @@ for (const provider of ["codex", "openai"] as const) {
           body: JSON.stringify({ model, prompt: PRIVATE_PROMPT, images: [REF] }),
         })
       );
-      if (calls.includes(primaryUrl)) await upstreamFinished.promise;
+      if (calls.some((url) => url === primaryUrl)) await upstreamFinished.promise;
       if (mode === "family-refusal") {
         assert.equal(response.status, 200);
         assert.deepEqual(calls, [backupUrl]);
