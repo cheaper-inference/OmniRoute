@@ -155,8 +155,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 141,
-    "ciRuns": 144,
+    "batchSeq": 142,
+    "ciRuns": 145,
     "landedPrs": 505,
     "landedBatches": 119,
     "redBatches": 23,
@@ -164,27 +164,6 @@
     "culprits": 5
   },
   "history": [
-    {
-      "at": "2026-12-27T18:02:23.302Z",
-      "type": "landed",
-      "batchId": "b90",
-      "prs": [
-        23451,
-        23452,
-        23455,
-        23457,
-        23458,
-        23459,
-        23461,
-        23464,
-        23413,
-        23423,
-        24183,
-        22930
-      ],
-      "sha": "dea234e8a2b20b9c11d0722e261597740e54ae7e",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52149112665"
-    },
     {
       "at": "2026-12-27T18:03:29.633Z",
       "type": "checks-green",
@@ -3771,8 +3750,147 @@
       "kind": "root",
       "window": 11,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52354888221"
+    },
+    {
+      "at": "2026-12-28T18:16:51.807Z",
+      "type": "batch-started",
+      "batchId": "b142",
+      "prs": [
+        24446,
+        24350,
+        24380,
+        24381,
+        24382
+      ],
+      "sha": "f064b82bbab62063f715a585f280fe7458261c54",
+      "detail": "5 PR(s) on 4f953cb8b9ec; window 11; stacked on b141, compared with 4e386f9101b9",
+      "labeledAt": {
+        "24350": "2026-12-28T18:14:32Z",
+        "24380": "2026-12-28T18:14:51Z",
+        "24381": "2026-12-28T18:15:10Z",
+        "24382": "2026-12-28T18:15:29Z",
+        "24446": "2026-12-28T18:10:03Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52355843064"
     }
   ],
-  "updatedAt": "2026-12-28T18:10:54.039Z",
-  "batchWindow": 11
+  "updatedAt": "2026-12-28T18:16:53.411Z",
+  "batchWindow": 11,
+  "lastFullReadAt": "2026-12-28T18:15:52.840Z",
+  "stack": [
+    {
+      "batchId": "b142",
+      "candidateRef": "omni-queue/release-v3.8.57/b142-f064b82bbab6",
+      "candidateSha": "f064b82bbab62063f715a585f280fe7458261c54",
+      "baseSha": "4f953cb8b9ecf1a7a1ebb53787e276037ba8639b",
+      "compareSha": "4e386f9101b9cfdc3142cc2e8d91e8ce01373120",
+      "treeSha": "20e6a12809c3acae118a260eaa6d502338dc5c03",
+      "prs": [
+        {
+          "n": 24446,
+          "head": "ad8c27fe987a25c8634d076a1de725837961acba",
+          "title": "refactor: narrow proxy configuration check and reload results",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T18:10:03Z"
+        },
+        {
+          "n": 24350,
+          "head": "20b5e166a0a4923b2f13105dbe26bf2396eaf41d",
+          "title": "fix(providers): register OpenRouter image catalog for image combos",
+          "author": "CavoruBot",
+          "labeledAt": "2026-12-28T18:14:32Z"
+        },
+        {
+          "n": 24380,
+          "head": "1cf4a6009e7b334cd633939adc920159463b1ef2",
+          "title": "test(sse): cover app server event translation and stream classification",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T18:14:51Z"
+        },
+        {
+          "n": 24381,
+          "head": "f1f2c494a25dec12ec264b284f2eaf8009d8208f",
+          "title": "test(sse): cover UC inline media and stream termination",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T18:15:10Z"
+        },
+        {
+          "n": 24382,
+          "head": "b4bcf935e200357ad55e9a30581df824f0304daf",
+          "title": "test(sse): cover fetch deadlines and keepalive buffer expiry",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T18:15:29Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 24414,
+          "head": "f463c626bf0bb94144335a36c48b93968bfb8189",
+          "title": "refactor(api): type the OpenAPI catalog input and reject invalid roots",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T18:07:15Z"
+        },
+        {
+          "n": 24432,
+          "head": "4652ea9ced40a1c7ce28d7c5dd65c160973f3e9e",
+          "title": "refactor(dashboard): narrow service model mappings and list responses",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T18:07:31Z"
+        },
+        {
+          "n": 24433,
+          "head": "03c3b8b2ed4736874aa1f98af77d780e3506c028",
+          "title": "refactor: narrow upstream error records and Vertex details",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T18:07:47Z"
+        },
+        {
+          "n": 24435,
+          "head": "b6597987cbd4209435c9cc013d629bf6a0d66f9d",
+          "title": "refactor: narrow prompt template parameters and chat payloads",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T18:08:05Z"
+        },
+        {
+          "n": 24438,
+          "head": "68539c69532c3bec086a6500da92810e2cf0ee08",
+          "title": "refactor(sse): type stream transitions and generated content choices",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T18:08:24Z"
+        },
+        {
+          "n": 24439,
+          "head": "1f3c3e838820f92cbdff115b199ca980ca9a23d2",
+          "title": "refactor: narrow quota pool report and dashboard errors",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T18:08:45Z"
+        },
+        {
+          "n": 24440,
+          "head": "ef094369bae6a6525557d1887658d70a658b2a16",
+          "title": "refactor: type translation history and validate DSML events",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T18:09:06Z"
+        },
+        {
+          "n": 24441,
+          "head": "c2f1c15470d2dc25b4476b685d15f49c348ad2ae",
+          "title": "refactor(sse): isolate DeepSeek Web prompt assembly and tool history",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T18:09:26Z"
+        },
+        {
+          "n": 24445,
+          "head": "c8a7515cdf5394791efe9d0cb55bf373445e75c2",
+          "title": "refactor(dashboard): type provider statistics and combo metrics",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T18:09:45Z"
+        }
+      ],
+      "startedAt": "2026-12-28T18:16:46.555Z",
+      "status": "testing"
+    }
+  ]
 }
