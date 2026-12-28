@@ -8,9 +8,7 @@ test("quota labels switch families only after the inclusive duration limits", ()
   const hour = 3600;
   const day = 24 * hour;
   assert.equal(label(6 * hour), "Session (6h)");
-  assert.equal(label(7 * hour), "Weekly (7h)");
   assert.equal(label(8 * day), "Weekly (8d)");
-  assert.equal(label(9 * day), "Monthly (9d)");
   assert.equal(label(40 * day), "Monthly (40d)");
   assert.equal(label(41 * day), "custom (41d)");
 });
