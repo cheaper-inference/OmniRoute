@@ -37,7 +37,6 @@ export const HARDCODED_MODELS_CONFIG_IDS: ReadonlySet<string> = new Set([
   "kimi-coding",
   "kimi-coding-apikey",
   "llmtr",
-  "megabrain",
   "mistral",
   "nebius",
   "nvidia",

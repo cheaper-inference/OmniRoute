@@ -136,7 +136,6 @@ import { validateLlmtrProvider } from "./validation/llmtr";
 import { validateParetoProvider } from "./validation/pareto";
 import { validateClineProvider } from "./validation/cline";
 import { validateKilocodeProvider } from "./validation/kilocode";
-import { validateMegabrainProvider } from "./validation/megabrain";
 import { validateCloudgpuProvider } from "./validation/cloudgpu";
 import { validateAdobeFireflyProvider } from "./validation/adobeFirefly";
 import { validateByteplusProvider } from "./validation/byteplus";
@@ -408,9 +407,6 @@ async function dispatchProviderValidation({
     // Kilo Code serves unauthenticated GET /models (open catalog returning 200 for any key).
     // Authenticate against /chat/completions with the required X-KILOCODE-EDITORNAME header.
     kilocode: validateKilocodeProvider,
-    // MegaBrain's /api/openrouter/models is public too; its validator probes the
-    // authenticated /api/profile/limits instead.
-    megabrain: validateMegabrainProvider,
     cloudgpu: validateCloudgpuProvider,
     martllm: validateMartllmProvider,
     deepgram: validateDeepgramProvider,
