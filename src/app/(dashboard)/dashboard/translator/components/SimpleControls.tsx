@@ -3,12 +3,12 @@
 import Icon from "@/shared/components/Icon";
 
 import { useCallback } from "react";
-import { useTranslations } from "next-intl";
 import { Button, Select, SegmentedControl } from "@/shared/components";
 import { InfoTooltip } from "@/shared/components";
 import Textarea from "@/shared/components/Textarea";
 import { FORMAT_OPTIONS, FORMAT_META, getExampleTemplates } from "../exampleTemplates";
 import type { FormatId, TranslateMode } from "../types";
+import { useTranslatorLabels } from "./useTranslatorLabels";
 
 interface SimpleControlsProps {
   source: FormatId;
@@ -45,19 +45,7 @@ export default function SimpleControls({
   providerOptions,
   loading = false,
 }: SimpleControlsProps) {
-  const t = useTranslations("translator");
-
-  const tr = useCallback(
-    (key: string, fallback: string): string => {
-      try {
-        const translated = t(key as Parameters<typeof t>[0]);
-        return translated === key || translated === `translator.${key}` ? fallback : translated;
-      } catch {
-        return fallback;
-      }
-    },
-    [t]
-  );
+  const { t, tr } = useTranslatorLabels();
 
   const examples = getExampleTemplates(t as (key: string) => string);
 

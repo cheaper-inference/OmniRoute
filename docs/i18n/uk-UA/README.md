@@ -72,7 +72,7 @@ OmniRoute об’єднує безкоштовні рівні десятків �
 <div align="center">
   <b>🌐 67 мовами</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Англійська (en)" title="Англійська (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Англійська (en)" title="Англійська (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Португальська — Бразилія (pt-BR)" title="Португальська — Бразилія (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Португальська (pt)" title="Португальська (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Іспанська (es)" title="Іспанська (es)"></a>
@@ -1484,7 +1484,7 @@ podman compose --profile base up -d --build
   <tr><td nowrap><b>Середовище виконання</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x починаючи з 22.22.2 і 24.x–26.x). Bun 1.4.5 зафіксовано лише для запуску кількох скриптів складання та запасного шляху сумісності з найкращими зусиллями; це середовище виконання не підтримується</td></tr>
   <tr><td nowrap><b>Мова</b></td><td>TypeScript 6 для застосунку та рушія потокової передачі (<code>src/</code> і <code>open-sse/</code>); CLI <code>omniroute</code> у <code>bin/</code> є JavaScript з ES-модулями</td></tr>
   <tr><td nowrap><b>Фреймворк</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, із вендорним Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>База даних</b></td><td>SQLite із журналюванням WAL через better-sqlite3, із ланцюжком резервних драйверів — 178 модулів у <code>src/lib/db/</code>, 281 міграція</td></tr>
+  <tr><td nowrap><b>База даних</b></td><td>SQLite із журналюванням WAL через better-sqlite3, із ланцюжком резервних драйверів — 213 модулів у <code>src/lib/db/</code>, 281 міграція</td></tr>
   <tr><td nowrap><b>Пам’ять</b></td><td>Повнотекстовий пошук SQLite FTS5 + векторні ембеддинги з квантуванням int8 і типізованим згасанням; необов’язковий Qdrant</td></tr>
   <tr><td nowrap><b>Схеми</b></td><td>Zod 4 — контракти API та перевірка вхідних і вихідних даних інструментів MCP</td></tr>
   <tr><td nowrap><b>Протоколи</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 інструментів) + A2A v0.3 (JSON-RPC 2.0 + SSE) із сумісністю клієнта A2A v1.0</td></tr>

@@ -1,0 +1,1 @@
+- **fix(docker):** `docker exec -it omniroute node bin/reset-password.mjs`, the self-host guide's command for a lost dashboard password, now works in the published image. The file has been missing from the image since v3.8.51. In v3.8.49 and v3.8.50 it was present but stopped on a missing package. ([#24186](https://github.com/cheaper-inference/OmniRoute/pull/24186))

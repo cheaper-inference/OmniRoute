@@ -11,12 +11,15 @@
  * must support native OpenAI tool-calling (OmniRoute does).
  */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import os from "node:os";
 import { printHeading, printInfo, printSuccess, printError } from "../io.mjs";
+import { writePrivateFileAtomic } from "../private-file.mjs";
 import { contextCredentialFor, resolveActiveContext } from "../contexts.mjs";
+import { withApiKeyFlag } from "../utils/apiKeyFlag.mjs";
 import { guardHostConfigTarget } from "../utils/config-home-guard.mjs";
+import { mergeVscodeSettings, resolveVscodeSettingsPath } from "../utils/vscodeSettings.mjs";
 
 function ensureV1(url) {
   const s = String(url || "").replace(/\/+$/, "");
@@ -66,18 +69,9 @@ export function buildRooImport({ baseUrl, apiKey, model }) {
   };
 }
 
-/** Add the autoImport pointer to a VS Code settings.json object. */
-export function buildRooVscodeAutoImport(existing, importPath) {
-  return { ...(existing || {}), "roo-cline.autoImportSettingsPath": importPath };
-}
-
-function readJson(path) {
-  try {
-    if (existsSync(path)) return JSON.parse(readFileSync(path, "utf8"));
-  } catch {
-    /* corrupt/missing */
-  }
-  return {};
+/** Add the autoImport pointer to the text of VS Code settings.json. */
+export function buildRooVscodeAutoImport(text, importPath) {
+  return mergeVscodeSettings(text, { "roo-cline.autoImportSettingsPath": importPath });
 }
 
 async function fetchModelIds(baseUrl, apiKey) {
@@ -110,10 +104,7 @@ export async function runSetupRooCommand(opts = {}) {
     dryRun,
   });
   if (guard !== 0) return guard;
-  const vscodePath =
-    opts.vscodeSettings ??
-    opts["vscode-settings"] ??
-    join(os.homedir(), ".config", "Code", "User", "settings.json");
+  const vscodePath = opts.vscodeSettings ?? opts["vscode-settings"] ?? resolveVscodeSettingsPath();
 
   printHeading("OmniRoute → Roo Code (OpenAI-compatible)");
   printInfo(`Server: ${baseUrl}`);
@@ -139,6 +130,15 @@ export async function runSetupRooCommand(opts = {}) {
 
   const importDoc = buildRooImport({ baseUrl, apiKey, model });
   const vscodeExists = existsSync(vscodePath);
+  let vscodeSettings = null;
+  try {
+    if (vscodeExists) {
+      vscodeSettings = buildRooVscodeAutoImport(readFileSync(vscodePath, "utf8"), importPath);
+    }
+  } catch (e) {
+    printError(`${e.message} — fix ${vscodePath} first; nothing was written.`);
+    return 1;
+  }
 
   if (dryRun) {
     console.log(`\n── [dry-run] ${importPath} ──`);
@@ -164,12 +164,10 @@ export async function runSetupRooCommand(opts = {}) {
       `\n── [dry-run] ${vscodePath} ── ${vscodeExists ? "(would set roo-cline.autoImportSettingsPath)" : "(skipped — file absent)"}`
     );
   } else {
-    mkdirSync(join(importPath, ".."), { recursive: true });
-    writeFileSync(importPath, JSON.stringify(importDoc, null, 2) + "\n", "utf8");
+    writePrivateFileAtomic(importPath, JSON.stringify(importDoc, null, 2) + "\n");
     printSuccess(`Wrote ${importPath}`);
-    if (vscodeExists) {
-      const merged = buildRooVscodeAutoImport(readJson(vscodePath), importPath);
-      writeFileSync(vscodePath, JSON.stringify(merged, null, 2) + "\n", "utf8");
+    if (vscodeSettings) {
+      writeFileSync(vscodePath, vscodeSettings, "utf8");
       printSuccess(`Set roo-cline.autoImportSettingsPath in ${vscodePath}`);
     }
   }
@@ -198,7 +196,7 @@ export function registerSetupRoo(program) {
     )
     .option(
       "--vscode-settings <path>",
-      "VS Code settings.json (default: ~/.config/Code/User/settings.json)"
+      "VS Code settings.json (default: the user settings file of this OS)"
     )
     .option("--yes", "Non-interactive: do not prompt (requires --model)")
     .option("--dry-run", "Print what would be written without touching the filesystem")
@@ -206,8 +204,8 @@ export function registerSetupRoo(program) {
       "--allow-container-write",
       "Write even when the target is inside a container and not mounted from the host"
     )
-    .action(async (opts) => {
-      const code = await runSetupRooCommand(opts);
+    .action(async (opts, cmd) => {
+      const code = await runSetupRooCommand(withApiKeyFlag(opts, cmd));
       if (code !== 0) process.exit(code);
     });
 }

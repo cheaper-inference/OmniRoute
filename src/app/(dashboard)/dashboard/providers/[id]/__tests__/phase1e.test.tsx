@@ -56,7 +56,7 @@ vi.mock("@/store/notificationStore", () => ({
 vi.mock("@/shared/components", async () => ({
   // KEA-7886: form adapters (Button/Input/Checkbox/Select/FilterPills) as DOM-faithful stubs
   ...(await import("../../../../../../../tests/helpers/sharedComponentStubs")).formStubs,
-  Badge: ({ children }: any) => <span>{children}</span>,
+  Badge: ({ children }: React.PropsWithChildren) => <span>{children}</span>,
 }));
 
 // ---------------------------------------------------------------------------
@@ -71,7 +71,7 @@ describe("providerPageHelpers — model-compat pure functions", () => {
     isHidden: true,
   };
   const customModels = [customRow];
-  const overrideModels: any[] = [];
+  const overrideModels: Parameters<typeof buildCompatMap>[0] = [];
 
   it("buildCompatMap produces a Map keyed by id", () => {
     const map = buildCompatMap(customModels);
@@ -209,6 +209,7 @@ describe("ModelRow — render smoke test", () => {
           model={{ id: "gpt-4o", name: "GPT-4o", source: "system", isHidden: false }}
           fullModel="openai/gpt-4o"
           provider="openai"
+          onCopy={vi.fn()}
           t={(k) => k}
           effectiveModelNormalize={() => false}
           effectiveModelPreserveDeveloper={() => true}
@@ -247,6 +248,7 @@ describe("PassthroughModelRow — render smoke test", () => {
         <PassthroughModelRow
           modelId="some-model"
           fullModel="openrouter/some-model"
+          provider="openrouter"
           t={(k) => k}
           onCopy={vi.fn()}
           effectiveModelNormalize={() => false}
@@ -390,7 +392,7 @@ describe("useModelCompatState — hook unit test via component wrapper", () => {
         isHidden: true,
       },
     ];
-    const modelCompatOverrides: any[] = [];
+    const modelCompatOverrides: Parameters<typeof useModelCompatState>[1] = [];
 
     // Capture results via a data-testid attribute on a span to avoid hook-mutation rules
     function TestWrapper() {

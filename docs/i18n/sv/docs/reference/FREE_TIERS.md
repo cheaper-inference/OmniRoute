@@ -42,6 +42,8 @@ Dessa siffror beskriver separata tredjepartskonton och kvalificeringsvillkor i h
 
 Störst** dokumenterat** bidragsgivare till den verkliga siffran idag: `groq` 24M (4 kepsar per modell), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7,5M. `api-airforce` räknas inte längre: dess listade gratismodeller har tagits bort från katalogen. `longcat` räknas inte längre heller: dess LongCat-2.0-erbjudande är markerat som avslutat.
 
+<a id="correction-november-2026"></a>
+
 ## Rättelse, november 2026
 
 Fram till denna release sa den här sidan och README 1,62 miljarder gratis tokens per månad. Det var fel. Fyra pooler hade 93 % av det, och alla fyra hade bytt hos leverantören medan vår katalog förblev oförändrad. Den verkliga siffran idag är ~ 135M gratis tokens i månaden. Tabellen ställer vad som ändrats hos varje leverantör bredvid vad vi fick fel.
@@ -80,6 +82,8 @@ Vad varje offentlig räkning betyder:
 - **Flaggat med ett gratiserbjudande** (140 + idag): varje leverantör vars registerpost innehåller `hasFree`, inklusive sök-, röst- och medialeverantörer, testversioner och registreringskrediter.
 
 Varje räkning katalogiseras, inte testas per samtal: det står vad katalogen listar, inte att varje rutt svarar just nu.
+
+<a id="how-we-count"></a>
 
 ## Hur vi räknar
 

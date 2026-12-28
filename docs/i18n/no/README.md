@@ -72,7 +72,7 @@ OmniRoute samler gratisnivåene til dusinvis av AI-leverandører bak ett enkelt 
 <div align="center">
   <b>🌐 På 67 språk</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Engelsk (en)" title="Engelsk (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Engelsk (en)" title="Engelsk (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Portugisisk — Brasil (pt-BR)" title="Portugisisk — Brasil (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Portugisisk (pt)" title="Portugisisk (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Spansk (es)" title="Spansk (es)"></a>
@@ -1484,7 +1484,7 @@ Hva OmniRoute er bygget med, slik det er angitt i [`package.json`](../../../pack
   <tr><td nowrap><b>Kjøretid</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x fra 22.22.2, og 24.x til 26.x). Bun 1.4.5 er låst kun for å kjøre noen få byggeskript og en best mulig kompatibilitetsbane; det er ikke en støttet kjøretid</td></tr>
   <tr><td nowrap><b>Språk</b></td><td>TypeScript 6 for appen og strømmingsmotoren (<code>src/</code> og <code>open-sse/</code>); <code>omniroute</code>-CLI-en i <code>bin/</code> er ES-modul-JavaScript</td></tr>
   <tr><td nowrap><b>Rammeverk</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, med det leverandørinkluderte Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>SQLite med WAL-journalføring gjennom better-sqlite3, med en reservekjede for drivere — 178 moduler i <code>src/lib/db/</code>, 281 migreringer</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>SQLite med WAL-journalføring gjennom better-sqlite3, med en reservekjede for drivere — 213 moduler i <code>src/lib/db/</code>, 281 migreringer</td></tr>
   <tr><td nowrap><b>Minne</b></td><td>SQLite FTS5-fulltekstsøk + int8-kvantisert vektorinndeksering med typet henfall; valgfri Qdrant</td></tr>
   <tr><td nowrap><b>Skjemaer</b></td><td>Zod 4 — API-kontrakter og validering av inndata/utdata for MCP-verktøy</td></tr>
   <tr><td nowrap><b>Protokoller</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 verktøy) + A2A v0.3 (JSON-RPC 2.0 + SSE) med klientkompatibilitet for A2A v1.0</td></tr>

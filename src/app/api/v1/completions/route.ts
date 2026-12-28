@@ -36,6 +36,10 @@ export async function OPTIONS() {
   });
 }
 
+function modelForEcho(body: { model?: unknown } | null): string | undefined {
+  return body && typeof body.model === "string" ? body.model : undefined;
+}
+
 /**
  * POST /v1/completions — Legacy OpenAI Completions API
  *
@@ -102,7 +106,7 @@ async function postHandler(request: Request) {
         return withCompressionHeaderEcho(
           await asTextCompletionResponse(
             await handleChat(newRequest, () => buildClientRawRequest(request, body)),
-            typeof body.model === "string" ? body.model : undefined
+            modelForEcho(body)
           ),
           compressionRequestHeader
         );
@@ -121,9 +125,7 @@ async function postHandler(request: Request) {
       .clone()
       .json()
       .catch(() => null);
-    if (bodyForModel && typeof bodyForModel.model === "string") {
-      requestedModel = bodyForModel.model;
-    }
+    requestedModel = modelForEcho(bodyForModel);
   } catch {
     // ignore — asTextCompletionResponse falls back to upstream body.model
   }

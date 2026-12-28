@@ -72,7 +72,7 @@ OmniRoute ഡസൻകണക്കിന് AI പ്രൊവൈഡർമാര
 <div align="center">
   <b>🌐 67 ഭാഷകളിൽ</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="ഇംഗ്ലീഷ് (en)" title="ഇംഗ്ലീഷ് (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="ഇംഗ്ലീഷ് (en)" title="ഇംഗ്ലീഷ് (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="പോർച്ചുഗീസ് — ബ്രസീൽ (pt-BR)" title="പോർച്ചുഗീസ് — ബ്രസീൽ (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="പോർച്ചുഗീസ് (pt)" title="പോർച്ചുഗീസ് (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="സ്പാനിഷ് (es)" title="സ്പാനിഷ് (es)"></a>
@@ -1482,7 +1482,7 @@ port-ൽ ഒരേ process ആണ് നൽകുന്നത്, അതിന�
   <tr><td nowrap><b>റൺടൈം</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.22.2 മുതൽ 22.x, 24.x മുതൽ 26.x വരെ). ഏതാനും ബിൽഡ് സ്ക്രിപ്റ്റുകൾ പ്രവർത്തിപ്പിക്കാനും പരമാവധി ശ്രമിക്കുന്ന അനുയോജ്യതാ പാതയ്ക്കുമായി മാത്രം Bun 1.4.5 പിൻ ചെയ്തിരിക്കുന്നു; ഇത് പിന്തുണയ്ക്കുന്ന റൺടൈമല്ല</td></tr>
   <tr><td nowrap><b>ഭാഷ</b></td><td>ആപ്പിനും സ്ട്രീമിംഗ് എൻജിനും (<code>src/</code>, <code>open-sse/</code>) TypeScript 6; <code>bin/</code>-ലെ <code>omniroute</code> CLI ES-മൊഡ്യൂൾ JavaScript ആണ്</td></tr>
   <tr><td nowrap><b>ഫ്രെയിംവർക്ക്</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, vendored Keak CI UI Kit (<code>packages/ui-kit</code>) സഹിതം</td></tr>
-  <tr><td nowrap><b>ഡാറ്റാബേസ്</b></td><td>better-sqlite3 വഴി WAL journaling ഉള്ള SQLite, driver fallback chain സഹിതം — <code>src/lib/db/</code>-ൽ 178 മൊഡ്യൂളുകൾ, 281 migrations</td></tr>
+  <tr><td nowrap><b>ഡാറ്റാബേസ്</b></td><td>better-sqlite3 വഴി WAL journaling ഉള്ള SQLite, driver fallback chain സഹിതം — <code>src/lib/db/</code>-ൽ 213 മൊഡ്യൂളുകൾ, 281 migrations</td></tr>
   <tr><td nowrap><b>മെമ്മറി</b></td><td>SQLite FTS5 ഫുൾ-ടെക്സ്റ്റ് തിരയൽ + typed decay ഉള്ള int8-quantized vector embeddings; ഐച്ഛികമായി Qdrant</td></tr>
   <tr><td nowrap><b>സ്കീമകൾ</b></td><td>Zod 4 — API കരാറുകളും MCP ടൂൾ ഇൻപുട്ട്/ഔട്ട്പുട്ട് വാലിഡേഷനും</td></tr>
   <tr><td nowrap><b>പ്രോട്ടോക്കോളുകൾ</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 ടൂളുകൾ) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 ക്ലയന്റ് അനുയോജ്യതയോടെ</td></tr>

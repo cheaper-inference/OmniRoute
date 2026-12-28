@@ -424,8 +424,10 @@ function attachAcpChildListeners(
     cleanup();
   });
 
-  child.stdout?.on("data", (chunk: Buffer) => {
-    buffer += chunk.toString("utf8");
+  // a chunk can end inside a multi-byte character, the stream's decoder keeps the rest for later
+  child.stdout?.setEncoding("utf8");
+  child.stdout?.on("data", (chunk: string) => {
+    buffer += chunk;
     let newline: number;
     while ((newline = buffer.indexOf("\n")) !== -1) {
       const line = buffer.slice(0, newline).trim();

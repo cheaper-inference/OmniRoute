@@ -378,7 +378,9 @@ test("provider bundle retires exactly the 77 unresolved assets and keeps the gen
   // inf-code: logomark built from the official Token Infinity InfCode vector
   // logo, with a provenance record (unresolved status, non-blocking) ships
   // in the bundle (#18820) — 151 → 152.
-  assert.equal(distributedAssets.length, 152, "all 152 non-target assets must remain");
+  // bharatcode: contributor-supplied official site icon with a provenance record
+  // (unresolved status, non-blocking) ships in the bundle (#24225) — 152 → 153.
+  assert.equal(distributedAssets.length, 153, "all 153 non-target assets must remain");
   assert.ok(distributedAssets.includes("cli-generic.svg"));
 });
 

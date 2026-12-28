@@ -9,6 +9,7 @@ import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { resolveBackgroundTaskRedirect } from "../../open-sse/handlers/chatCore/backgroundRedirect.ts";
 import { setBackgroundDegradationConfig } from "../../open-sse/services/backgroundTaskDetector.ts";
+import { __setModelLifecycleClockForTests } from "../../open-sse/services/modelLifecycle.ts";
 
 afterEach(() => {
   setBackgroundDegradationConfig({ enabled: false, degradationMap: {} });
@@ -17,7 +18,12 @@ afterEach(() => {
 test("disabled config → no detection, no redirect (even for a clear background task)", () => {
   setBackgroundDegradationConfig({ enabled: false, degradationMap: { "gpt-5": "gpt-5-mini" } });
   assert.deepEqual(
-    resolveBackgroundTaskRedirect({ body: { max_tokens: 10 }, headers: null, model: "gpt-5" }),
+    resolveBackgroundTaskRedirect({
+      body: { max_tokens: 10 },
+      headers: null,
+      model: "gpt-5",
+      provider: "openai",
+    }),
     { backgroundReason: null, redirect: null }
   );
 });
@@ -28,6 +34,7 @@ test("enabled + low-max-tokens background + mapped model → detection + redirec
     body: { max_tokens: 10 },
     headers: null,
     model: "gpt-5",
+    provider: "openai",
   });
   assert.deepEqual(r, {
     backgroundReason: "low_max_tokens",
@@ -41,6 +48,7 @@ test("enabled + x-task-type:background header → reason header_background", () 
     body: { messages: [{ role: "user", content: "hi" }] },
     headers: { "x-task-type": "background" },
     model: "gpt-5",
+    provider: "openai",
   });
   assert.deepEqual(r, {
     backgroundReason: "header_background",
@@ -55,6 +63,7 @@ test("enabled but the request is not a background task → no detection, no redi
       body: { max_tokens: 4096, messages: [{ role: "user", content: "write an essay" }] },
       headers: null,
       model: "gpt-5",
+      provider: "openai",
     }),
     { backgroundReason: null, redirect: null }
   );
@@ -63,7 +72,33 @@ test("enabled but the request is not a background task → no detection, no redi
 test("enabled + background but the model has no degradation mapping → detection but no redirect", () => {
   setBackgroundDegradationConfig({ enabled: true, degradationMap: { "gpt-5": "gpt-5-mini" } });
   assert.deepEqual(
-    resolveBackgroundTaskRedirect({ body: { max_tokens: 10 }, headers: null, model: "claude-opus-4" }),
+    resolveBackgroundTaskRedirect({
+      body: { max_tokens: 10 },
+      headers: null,
+      model: "claude-opus-4",
+      provider: "anthropic",
+    }),
     { backgroundReason: "low_max_tokens", redirect: null }
   );
+});
+
+test("a target the vendor has shut down leaves the request on the model it asked for", (t) => {
+  t.after(() => __setModelLifecycleClockForTests(() => Date.UTC(2026, 8, 1)));
+  setBackgroundDegradationConfig({ enabled: true, degradationMap: { "gpt-5.1": "gpt-5-mini" } });
+  const target = (provider = "openai", baseUrl?: string) =>
+    resolveBackgroundTaskRedirect({
+      body: { max_tokens: 10 },
+      headers: null,
+      model: "gpt-5.1",
+      provider,
+      baseUrl,
+    }).redirect?.degradedModel ?? null;
+
+  __setModelLifecycleClockForTests(() => Date.parse("2026-12-10T23:59:59Z"));
+  assert.equal(target(), "gpt-5-mini", "the target still works");
+
+  __setModelLifecycleClockForTests(() => Date.parse("2026-12-11T00:00:00Z"));
+  assert.equal(target(), null, "OpenAI has turned the target off");
+  assert.equal(target("openai", "https://models.example.com/v1"), "gpt-5-mini", "another server");
+  assert.equal(target("azure-openai"), "gpt-5-mini", "another vendor");
 });

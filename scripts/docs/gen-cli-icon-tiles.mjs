@@ -37,6 +37,7 @@ const CLI_TOOLS = [
   ["omp", "Oh My Pi", "OMP"],
   ["prime-agent", "Prime Agent", "PA"],
   ["openclaude", "OpenClaude", "OCL"],
+  ["atomcode", "AtomCode", "AC"],
   ["agent-deck", "Agent Deck", "AD"],
   ["5dive", "5dive", "5d"],
   ["whycodes", "WhyCodes", "WC"],

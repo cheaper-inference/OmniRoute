@@ -28,6 +28,10 @@ import {
 
 export type { ComboEndpoint } from "../../config/comboEndpoints.ts";
 
+/** The answer when every target of a combo is outside its schedule window. */
+export const COMBO_SCHEDULE_INACTIVE_MESSAGE = "Combo has no active targets at this time";
+export const COMBO_SCHEDULE_INACTIVE_CODE = "combo_schedule_inactive";
+
 type CapabilityRoute = {
   models?: unknown;
   strategy?: unknown;
@@ -237,8 +241,8 @@ export function projectComboChatOptions<
   );
   if (combo.models.length > 0 && projected.combo.models.length === 0) {
     if (projected.hasScheduleExclusions) {
-      return errorResponse(503, "Combo has no active targets at this time", {
-        code: "combo_schedule_inactive",
+      return errorResponse(503, COMBO_SCHEDULE_INACTIVE_MESSAGE, {
+        code: COMBO_SCHEDULE_INACTIVE_CODE,
       });
     }
     return errorResponse(400, `Combo has no compatible targets for ${endpoint}`);

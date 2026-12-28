@@ -101,6 +101,8 @@ Studio sa tri kartice koji objedinjuje veb-pretragu, prikupljanje sadržaja sa v
 
 ## Провидер Цаталог
 
+<a id="deepseek-search-and-fetch"></a>
+
 ### DeepSeek Претрага и преузимање
 
 Тхе**DeepSeek Сеарцх** картица припада под** Сеарцх Провидерс** на `/dashboard/providers`, са могућностима претраживања и преузимања. Користи самосталне DeepSeek алате APIs, независно од DeepSeek модела ћаскања. Додајте DeepSeek API кључ у `deepseek-search` или пустите да претрага и преузимање рута поново користе активну `deepseek` везу за ћаскање. Ограничења везе са АПИ кључем и даље важе за тај резервни.

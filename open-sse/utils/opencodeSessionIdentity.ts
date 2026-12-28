@@ -32,6 +32,7 @@ function identity(value: unknown): string | undefined {
   if (typeof value !== "string" || value.length > 256 || /[\u0000-\u001f\u007f]/.test(value))
     return undefined;
   const id = value.trim();
+  if (/^(?:null|undefined)$/i.test(id)) return undefined;
   // Node's Headers rejects any code point above U+00FF, which would fail the whole request
   // at header build. Hash such an id: one conversation keeps one stable, header-safe value.
   if (/[^\u0000-\u00ff]/.test(id)) {

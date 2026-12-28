@@ -87,6 +87,16 @@ type ProviderWildcardSpec = {
   allowedConnectionIds: string[] | null;
 };
 
+function trimmedString(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function parseAllowedConnectionIds(value: unknown): string[] | null {
+  if (!Array.isArray(value)) return null;
+  const ids = value.map(trimmedString).filter(Boolean);
+  return ids.length ? ids : null;
+}
+
 function parseWildcardEntry(entry: unknown): ProviderWildcardSpec | null {
   if (typeof entry === "string") {
     const trimmed = entry.trim();
@@ -105,35 +115,20 @@ function parseWildcardEntry(entry: unknown): ProviderWildcardSpec | null {
     };
   }
 
-  if (entry && typeof entry === "object" && !Array.isArray(entry)) {
-    const rec = entry as Record<string, unknown>;
-    if (rec.kind !== "provider-wildcard") return null;
-    const providerId = typeof rec.providerId === "string" ? rec.providerId.trim() : "";
-    if (!providerId) return null;
-    const modelPattern =
-      typeof rec.modelPattern === "string" ? rec.modelPattern.trim() : PROVIDER_WILDCARD_SENTINEL;
-    const weight = typeof rec.weight === "number" && Number.isFinite(rec.weight) ? rec.weight : 0;
-    const label = typeof rec.label === "string" && rec.label.trim() ? rec.label.trim() : null;
-    const connectionId =
-      typeof rec.connectionId === "string" && rec.connectionId.trim()
-        ? rec.connectionId.trim()
-        : null;
-    const allowedConnectionIds = Array.isArray(rec.allowedConnectionIds)
-      ? (rec.allowedConnectionIds as unknown[])
-          .map((c) => (typeof c === "string" ? c.trim() : ""))
-          .filter(Boolean)
-      : null;
-    return {
-      providerId,
-      modelPattern,
-      weight,
-      label,
-      connectionId,
-      allowedConnectionIds: allowedConnectionIds?.length ? allowedConnectionIds : null,
-    };
-  }
-
-  return null;
+  if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null;
+  const rec = entry as Record<string, unknown>;
+  if (rec.kind !== "provider-wildcard") return null;
+  const providerId = trimmedString(rec.providerId);
+  if (!providerId) return null;
+  return {
+    providerId,
+    modelPattern:
+      typeof rec.modelPattern === "string" ? rec.modelPattern.trim() : PROVIDER_WILDCARD_SENTINEL,
+    weight: typeof rec.weight === "number" && Number.isFinite(rec.weight) ? rec.weight : 0,
+    label: trimmedString(rec.label) || null,
+    connectionId: trimmedString(rec.connectionId) || null,
+    allowedConnectionIds: parseAllowedConnectionIds(rec.allowedConnectionIds),
+  };
 }
 
 /**

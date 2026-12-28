@@ -21,6 +21,7 @@ import {
   updateCombo,
 } from "@/lib/db/combos";
 import { getCustomModels, getSyncedAvailableModelsForConnection } from "@/lib/db/models";
+import { getQuotaKeyScopeResolver, registerQuotaComboSync } from "./quotaComboBridge";
 import { REGISTRY } from "@omniroute/open-sse/config/providerRegistry";
 import {
   quotaModelName,
@@ -357,7 +358,11 @@ export async function buildQuotaExclusiveModels<TCombo extends { name?: unknown 
   timestamp: number,
   metadataFor: (combo: TCombo) => Record<string, unknown>
 ): Promise<Array<Record<string, unknown>>> {
-  const { resolveQuotaKeyScope } = await import("./quotaKey");
+  let resolveQuotaKeyScope = getQuotaKeyScopeResolver();
+  if (!resolveQuotaKeyScope) {
+    const { resolveQuotaKeyScope: loaded } = await import("./quotaKey");
+    resolveQuotaKeyScope = loaded;
+  }
   const scope = await resolveQuotaKeyScope(allowedQuotas);
   if (scope.poolSlugs.length === 0) return [];
   const slugSet = new Set(scope.poolSlugs);
@@ -461,3 +466,5 @@ export async function removeQuotaCombosForPool(poolId: string): Promise<void> {
     }
   }
 }
+
+registerQuotaComboSync({ syncQuotaCombos, removeQuotaCombosForPool });
