@@ -6,17 +6,11 @@
  *   GET https://console.mistral.ai/api/vibe/whoami (Bearer API key)
  *     → { plan_type: "CHAT"|"API", plan_name: "FREE"|"INDIVIDUAL"|"EDU"|"TEAM", ... }
  *
- *   GET https://api.mistral.ai/v1/billing/subscription   (Bearer API key)
- *     → { plan_name, payg_enabled, vibe_payg_enabled, enterprise }
- *
  * plan_type CHAT enforces `vibe_budget`; API enforces `api_budget`.
  *
  * A `mistral-vibe` connection adds its transport to that rule: a plain API call
  * bills `api_budget` whatever the plan. Only Mistral's own harness (ACP), or an
  * HTTP call stamped as coming from it, spends the Vibe month of a plan key.
- *
- * With pay-as-you-go, Mistral keeps serving after the included budget is used up, for money.
- * A connection that opts in (`allowPaidCredits`) is then not blocked by that budget (#24539).
  */
 
 import {
@@ -51,7 +45,6 @@ function billsApiBudgetOnly(planType: string, billing?: MistralVibeBilling): boo
 }
 
 const MISTRAL_BUDGET_URL = "https://api.mistral.ai/v1/billing/budget";
-const MISTRAL_SUBSCRIPTION_URL = "https://api.mistral.ai/v1/billing/subscription";
 const MISTRAL_WHOAMI_URL = "https://console.mistral.ai/api/vibe/whoami";
 const FETCH_TIMEOUT_MS = 8_000;
 
@@ -81,7 +74,7 @@ export async function fetchJson(
   }
 }
 
-function buildQuota(label: string, raw: unknown, payAsYouGo: boolean): UsageQuota | null {
+function buildQuota(label: string, raw: unknown): UsageQuota | null {
   const budget = toRecord(raw);
   if (!Object.keys(budget).length) return null;
   const pct = Math.min(100, Math.max(0, toNumber(budget.usage_percentage, 0)));
@@ -97,9 +90,7 @@ function buildQuota(label: string, raw: unknown, payAsYouGo: boolean): UsageQuot
     resetAt: parseResetTime(budget.reset_at),
     unlimited: false,
     currency,
-    displayName: `${label}: ${total} ${currency}${payAsYouGo ? " + pay-as-you-go" : ""}`,
-    // Still shown, but the quota cache must not block the connection on it.
-    ...(payAsYouGo ? { fractionReported: false } : {}),
+    displayName: `${label}: ${total} ${currency}`,
   };
 }
 
@@ -111,19 +102,14 @@ function parsePlan(whoami: Record<string, unknown> | null) {
   return { planType, plan };
 }
 
-export async function getMistralUsage(
-  apiKey: string,
-  billing?: MistralVibeBilling,
-  allowPaidUsage = false
-) {
+export async function getMistralUsage(apiKey: string, billing?: MistralVibeBilling) {
   if (!apiKey) {
     return { message: "Mistral API key not available. Add a key to view usage." };
   }
 
-  const [budget, whoami, subscription] = await Promise.all([
+  const [budget, whoami] = await Promise.all([
     fetchJson(MISTRAL_BUDGET_URL, apiKey),
     fetchJson(MISTRAL_WHOAMI_URL, apiKey),
-    allowPaidUsage ? fetchJson(MISTRAL_SUBSCRIPTION_URL, apiKey) : null,
   ]);
 
   if (!budget) {
@@ -138,15 +124,11 @@ export async function getMistralUsage(
 
   const quotas: Record<string, UsageQuota> = {};
   if (showVibe) {
-    const q = buildQuota(
-      "Vibe Budget",
-      budget.vibe_budget,
-      subscription?.vibe_payg_enabled === true
-    );
+    const q = buildQuota("Vibe Budget", budget.vibe_budget);
     if (q) quotas["Vibe Budget"] = q;
   }
   if (showApi) {
-    const q = buildQuota("API Budget", budget.api_budget, subscription?.payg_enabled === true);
+    const q = buildQuota("API Budget", budget.api_budget);
     if (q) quotas["API Budget"] = q;
   }
 

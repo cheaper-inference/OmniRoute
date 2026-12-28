@@ -7,6 +7,7 @@
  * this file instead; the component re-exports it for existing callers.
  */
 
+import { MISTRAL_PROVIDERS } from "@/lib/providers/mistralPayAsYouGo";
 import { getProviderConnectionFamilyIds } from "@/shared/constants/providers";
 
 /** Providers whose quota lives behind the Qwen/Model Studio console gateway (#9603). */
@@ -20,9 +21,6 @@ export const VOLCENGINE_PLAN_PROVIDERS = new Set([
 
 /** Providers whose Token Plan quota lives behind the Xiaomi MiMo console (#15753). */
 export const XIAOMI_MIMO_PROVIDERS = new Set(["xiaomi-mimo", "xiaomi-mimo-token-plan"]);
-
-/** Mistral providers whose included budget can go on as pay-as-you-go (#24539). */
-export const MISTRAL_PROVIDERS = new Set(["mistral", "mistral-vibe"]);
 
 export type QuotaScrapingFieldValues = {
   ollamaCloudUsageCookie: string;

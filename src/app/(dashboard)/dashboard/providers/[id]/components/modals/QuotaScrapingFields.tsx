@@ -2,13 +2,13 @@
 
 import Card from "@/shared/components/Card";
 import { Input, Toggle } from "@/shared/components";
+import { MISTRAL_PROVIDERS } from "@/lib/providers/mistralPayAsYouGo";
 import { getProviderConnectionFamilyIds } from "@/shared/constants/providers";
 import { providerText, type ProviderMessageTranslator } from "../../providerPageHelpers";
 
 import {
   assignQuotaScrapingProviderData,
   EMPTY_QUOTA_SCRAPING_FIELDS,
-  MISTRAL_PROVIDERS,
   QWEN_TOKEN_PLAN_PROVIDERS,
   VOLCENGINE_PLAN_PROVIDERS,
   XIAOMI_MIMO_PROVIDERS,
@@ -82,7 +82,7 @@ function MistralPayAsYouGoField({ values, onChange, t }: QuotaScrapingFieldsProp
         description={providerText(
           t,
           "allowMistralPayAsYouGoDescription",
-          "Costs money. When pay-as-you-go is on in your Mistral account, this connection keeps serving after the included budget is used up. Applies from the next usage refresh."
+          "Costs money. This connection keeps serving after the included budget is used up. Pay-as-you-go must also be on in your Mistral account, or Mistral refuses the requests."
         )}
       />
     </Card.Section>

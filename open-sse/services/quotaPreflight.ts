@@ -22,6 +22,7 @@ import { isCompatibleProviderConnectionId } from "@/shared/utils/compatibleProvi
 import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
 import { quotaWindowBase } from "./quotaWindowBase.ts";
 import { isClaudeExtraUsageAllowed } from "@/lib/providers/claudeExtraUsage";
+import { isMistralPayAsYouGoAllowed } from "@/lib/providers/mistralPayAsYouGo";
 import { isCodexQuotaFilteringDisabled } from "@/lib/providers/codexQuotaFiltering";
 // #14359 — import the leaf, NOT "@/domain/quotaCache": quotaCache → usage.ts → usage/openrouter.ts →
 // openrouterQuotaFetcher.ts → this file, so importing quotaCache here closes an ESM init cycle
@@ -546,6 +547,7 @@ function measuredQuotaCutoffResult(
   // Explicit local quota opt-outs leave billing eligibility to the upstream service.
   if (
     isClaudeExtraUsageAllowed(scope?.provider, scope?.providerSpecificData) ||
+    isMistralPayAsYouGoAllowed(scope?.provider, scope?.providerSpecificData) ||
     isCodexQuotaFilteringDisabled(scope?.provider, scope?.providerSpecificData)
   ) {
     return { proceed: true, quotaPercent: quota.percentUsed };

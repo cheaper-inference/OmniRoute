@@ -97,6 +97,7 @@ import {
   isStaleCodexReading,
 } from "./quotaCacheState";
 import { isCodexPaidCreditsEnabled } from "@/lib/providers/codexPaidCredits";
+import { isMistralPayAsYouGoAllowed } from "@/lib/providers/mistralPayAsYouGo";
 import { updateQuotaBurnMetrics } from "./quotaBurnMetrics";
 import { shouldSkipIdleAntigravityPoll } from "./antigravityQuotaPollGate";
 import { getLastServedRequestAt } from "@/lib/db/connectionLocalUsage";
@@ -756,6 +757,7 @@ function isQuotaFilterBypassed(
   if (isQuotaHealthy(connectionId)) return true;
   if (isCodexQuotaFilteringDisabled(provider, providerSpecificData)) return true;
   if (isClaudeExtraUsageBypassingQuota(connectionId, provider, providerSpecificData)) return true;
+  if (isMistralPayAsYouGoAllowed(provider, providerSpecificData)) return true;
   // Subscription snapshots cannot decide paid-credit eligibility. The mandatory
   // Codex preflight checks the credit balance before dispatch; cooldowns remain separate.
   return isCodexPaidCreditsEnabled(provider, providerSpecificData, requestedModel);
