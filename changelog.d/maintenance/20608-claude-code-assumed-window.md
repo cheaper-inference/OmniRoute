@@ -1,0 +1,1 @@
+- **docs(claude):** the Claude Code guide says that Claude Code assumes a 1M context window for models it does not recognize (200K before v2.1.323), shows how to set the real window with `CLAUDE_CODE_MAX_CONTEXT_TOKENS`, and explains the "isn't recognized" notice. (#20608)

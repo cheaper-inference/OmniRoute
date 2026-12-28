@@ -41,6 +41,7 @@ endpoint with environment variables (it has no `--base-url` flag):
 | `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY` | `1` → the native `/model` picker lists `claude*`/`anthropic*` models from `/v1/models` |
 | `CLAUDE_CODE_MAX_OUTPUT_TOKENS`              | Cap output tokens per response (e.g. `65536`)                                          |
 | `CLAUDE_CODE_AUTO_COMPACT_WINDOW`            | Token threshold for auto-compaction                                                    |
+| `CLAUDE_CODE_MAX_CONTEXT_TOKENS`             | Real context window, in tokens, of a model that Claude Code does not recognize         |
 
 > Env vars are read **once at startup** — restart Claude Code after changing them.
 
@@ -166,12 +167,14 @@ an "active via environment variable" note when it does). Per-provider and
 per-model toggles refine from there — e.g. global off + Kimi provider on exposes
 only Kimi's models.
 
-> ⚠️ **Window mismatch on non-Claude models.** Claude Code assumes a 200K context
-> window for any id it doesn't recognize (it can't read a real window from
-> `/v1/models`). For a model with a larger window (e.g. Kimi K2's 256K), set
-> `CLAUDE_CODE_AUTO_COMPACT_WINDOW` to a value below the model's real window so
-> auto-compaction doesn't fire prematurely. The generated profiles above already
-> do this per model.
+> ⚠️ **Window mismatch on non-Claude models.** Since v2.1.323, Claude Code assumes a
+> 1M context window for any id it doesn't recognize. Older versions assumed 200K. If
+> the model's real window is smaller, the conversation can outgrow it before
+> auto-compaction starts. Set `CLAUDE_CODE_MAX_CONTEXT_TOKENS` to the real window
+> (e.g. `128000`). When OmniRoute knows it, `/v1/models` lists it as
+> `context_length`. For ids that start with `claude-`, this needs v2.1.324 or later.
+> The profiles that `omniroute setup-claude` writes already set it for models under
+> 200K, and compact at 190,000 tokens for the others.
 
 ---
 
@@ -194,12 +197,13 @@ The base URL is the one resolved by the card (including a custom override you ty
 normalized — no `/v1` suffix, no trailing slash. **The key is never rendered**: the block ships a
 placeholder, so a screenshot or a pasted snippet cannot leak one. Paste your key over it.
 
-Add `CLAUDE_CODE_AUTO_COMPACT_WINDOW` under the same `env` block for any model whose real
-context window is not 200K — Claude Code assumes 200K for every id it does not recognize, so
-auto-compaction otherwise fires at the wrong point (see the warning in the previous section).
-To have the block write it for you, fill in **Auto-compact window (tokens, optional)** with a whole
-number above 0; the copied snippet then includes the variable. The field starts empty and only
-takes digits; 0 is flagged and left out of the snippet.
+If the model's real context window is smaller than 1M, add `CLAUDE_CODE_MAX_CONTEXT_TOKENS` with
+that window under the same `env` block. Claude Code assumes 1M for every id it does not recognize
+(see the warning in the previous section). To choose when auto-compaction starts, set
+`CLAUDE_CODE_AUTO_COMPACT_WINDOW`. To have the block write that one for you, fill in
+**Auto-compact window (tokens, optional)** with a whole number above 0; the copied snippet then
+includes the variable. The field starts empty and only takes digits; 0 is flagged and left out of
+the snippet.
 
 Source: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (pure
 builder, unit-tested) rendered by `ClaudeGatewayOnboardingBlock`.
@@ -334,6 +338,11 @@ handles this for you.
 v2.1.219+ and `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Only `claude*` /
 `anthropic*` model IDs appear in the picker; force any other model with
 `ANTHROPIC_MODEL=<id>` (this is what profiles do).
+
+**`⚠ Model "…" isn't recognized · context assumed to be 1m tokens`** — a notice from
+Claude Code, not an error from OmniRoute. It appears for combos and other ids that Claude
+Code does not know, and the request is still sent with that id. If the model's real window
+is smaller than 1M, set `CLAUDE_CODE_MAX_CONTEXT_TOKENS` to it, and the notice goes away.
 
 **`400 Ambiguous model 'claude-…'`** — Claude Code always sends **unprefixed**
 model IDs (e.g. `claude-opus-4-8`), so when both the Claude Code (`cc/…`) and
