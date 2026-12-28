@@ -2,7 +2,90 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b139",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.57/b139-1ed199dcde9e",
+    "candidateSha": "1ed199dcde9ecbd8caa4711ff877f763733e5921",
+    "baseSha": "27773c25b7f46d67f271b555ed5c6e0fda45a82e",
+    "treeSha": "63fc0f63c8019a0475f71b119a8f05c208ac694c",
+    "prs": [
+      {
+        "n": 24368,
+        "head": "ce349112069e28de91e4624f03f663bd2a3c2e51",
+        "title": "test(db): cover telemetry failures and plugin metric cleanup",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T16:21:27Z"
+      },
+      {
+        "n": 24369,
+        "head": "a54666fa6552db30f54eba74f117b9b591be3fbf",
+        "title": "test(db): cover migration ledger repair and extra directory parsing",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T16:21:45Z"
+      },
+      {
+        "n": 24370,
+        "head": "a0725ab1232ea9086252d4f7b8e71eb9c4b7d5ed",
+        "title": "test(api): cover provider model metadata and parser fallbacks",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T16:22:04Z"
+      },
+      {
+        "n": 24371,
+        "head": "b8b94af2405a44106dfa701d2277b38b6bce6051",
+        "title": "test(api): cover model discovery metadata and storage fallbacks",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T16:22:20Z"
+      },
+      {
+        "n": 24373,
+        "head": "3b488ca0cc7f6c667c0289b53285a0e9181f28e7",
+        "title": "test(sse): cover quota header parsing and reset fallbacks",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T16:22:35Z"
+      },
+      {
+        "n": 24374,
+        "head": "202b25ebebf3ca7c389eca743cd20cf321853723",
+        "title": "test(db): cover model health marks, probe expiry and inbox limits",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T16:22:49Z"
+      },
+      {
+        "n": 24375,
+        "head": "f44858d3d99b9abcd83b34457caa486543cb98a3",
+        "title": "test(sse): cover concurrency limits and slot admission",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T16:23:01Z"
+      },
+      {
+        "n": 24376,
+        "head": "1eba6347166e2866c9a457c388a7cbb6bbbc6222",
+        "title": "test(db): cover probe retries and discovery counter recovery",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T16:23:12Z"
+      },
+      {
+        "n": 24377,
+        "head": "510a8fd7e2c349534163c26cd60d9149a7ebd354",
+        "title": "test(sse): cover search provider result and error fallbacks",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T16:23:26Z"
+      },
+      {
+        "n": 24378,
+        "head": "c8ea4ec1734186b9e31ef19ac13dc89f55a990be",
+        "title": "test(api): cover model catalog fallback and filtering rules",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T16:23:36Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-28T16:24:49.922Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "27773c25b7f46d67f271b555ed5c6e0fda45a82e",
@@ -79,8 +162,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 138,
-    "ciRuns": 141,
+    "batchSeq": 139,
+    "ciRuns": 142,
     "landedPrs": 485,
     "landedBatches": 117,
     "redBatches": 22,
@@ -88,26 +171,6 @@
     "culprits": 5
   },
   "history": [
-    {
-      "at": "2026-12-27T16:58:57.361Z",
-      "type": "landed",
-      "batchId": "b87",
-      "prs": [
-        23402,
-        23403,
-        23404,
-        23405,
-        23407,
-        23408,
-        23409,
-        23411,
-        23412,
-        23414,
-        23418
-      ],
-      "sha": "17f6d7bf9063c5249985dfcf3edce00bb2af305b",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52141304746"
-    },
     {
       "at": "2026-12-27T17:00:37.158Z",
       "type": "batch-started",
@@ -3734,8 +3797,42 @@
       ],
       "sha": "27773c25b7f46d67f271b555ed5c6e0fda45a82e",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52334478186"
+    },
+    {
+      "at": "2026-12-28T16:24:54.880Z",
+      "type": "batch-started",
+      "batchId": "b139",
+      "prs": [
+        24368,
+        24369,
+        24370,
+        24371,
+        24373,
+        24374,
+        24375,
+        24376,
+        24377,
+        24378
+      ],
+      "sha": "1ed199dcde9ecbd8caa4711ff877f763733e5921",
+      "detail": "10 PR(s) on 27773c25b7f4; window 10",
+      "labeledAt": {
+        "24368": "2026-12-28T16:21:27Z",
+        "24369": "2026-12-28T16:21:45Z",
+        "24370": "2026-12-28T16:22:04Z",
+        "24371": "2026-12-28T16:22:20Z",
+        "24373": "2026-12-28T16:22:35Z",
+        "24374": "2026-12-28T16:22:49Z",
+        "24375": "2026-12-28T16:23:01Z",
+        "24376": "2026-12-28T16:23:12Z",
+        "24377": "2026-12-28T16:23:26Z",
+        "24378": "2026-12-28T16:23:36Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52336100016"
     }
   ],
-  "updatedAt": "2026-12-28T16:15:46.680Z",
+  "updatedAt": "2026-12-28T16:24:56.931Z",
   "batchWindow": 10
 }
