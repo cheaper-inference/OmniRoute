@@ -182,6 +182,7 @@ describe("Sidebar pinned items shortcut (#pinned-items)", () => {
     const pinnedHeader = Array.from(container.querySelectorAll("button[aria-expanded]")).find(
       (el) => el.textContent?.includes("Pinned")
     );
+    expect(pinnedHeader).toBeDefined();
     if (!pinnedHeader) throw new Error("Missing pinnedHeader");
 
     // Click to collapse
@@ -221,6 +222,7 @@ describe("Sidebar pinned items shortcut (#pinned-items)", () => {
     const pinnedHeader = Array.from(container.querySelectorAll("button[aria-expanded]")).find(
       (el) => el.textContent?.includes("Pinned")
     );
+    expect(pinnedHeader).toBeDefined();
     if (!pinnedHeader) throw new Error("Missing pinnedHeader");
     // Only the trailing chevron: no leading icon before the title.
     const headerPinIcon = pinnedHeader.querySelector("svg:not(:last-child)");
@@ -253,6 +255,7 @@ describe("Sidebar pinned items shortcut (#pinned-items)", () => {
       const unpin = links[0].parentElement?.querySelector<HTMLButtonElement>(
         'button[title="Unpin item"]'
       );
+      expect(unpin).not.toBeNull();
       if (!unpin) throw new Error("Missing unpin");
       await act(async () => {
         unpin.click();
@@ -269,13 +272,16 @@ describe("Sidebar pinned items shortcut (#pinned-items)", () => {
     const settingsHeader = Array.from(
       container.querySelectorAll<HTMLButtonElement>("button[aria-expanded]")
     ).find((el) => el.textContent?.includes("Configuration"));
+    expect(settingsHeader).toBeDefined();
     if (!settingsHeader) throw new Error("Missing settingsHeader");
     await act(async () => {
       settingsHeader.click();
     });
     const link = container.querySelector('a[href="/dashboard/settings/feature-flags"]');
+    expect(link).not.toBeNull();
     if (!link) throw new Error("Missing link");
     const pin = link.parentElement?.querySelector<HTMLButtonElement>('button[title="Pin item"]');
+    expect(pin).not.toBeNull();
     if (!pin) throw new Error("Missing pin");
     const click = new MouseEvent("click", { bubbles: true, cancelable: true });
     await act(async () => {
