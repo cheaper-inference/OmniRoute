@@ -8,6 +8,8 @@ lastUpdated: 2026-11-17
 
 > **For Users**: Looking for a quick start? See the [Auto-Combo User Guide](../getting-started/AUTO-COMBO-GUIDE.md) for simple explanations and examples.
 
+<!-- -->
+
 > Self-managing model chains with adaptive scoring + zero-config auto-routing
 
 ## Zero-Config Auto-Routing (`auto/` prefix)

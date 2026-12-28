@@ -23,7 +23,7 @@ To configure a ChatPlayground connection, you only need **two cookies**, both ob
 
 ### How to Capture Your Cookies
 
-1. Log in to your account at **https://web.chatplayground.ai/**.
+1. Log in to your account at **<https://web.chatplayground.ai/>**.
 2. Open Browser DevTools (**F12** or right-click → **Inspect**).
 3. Use either of the following methods:
 
@@ -40,6 +40,7 @@ To configure a ChatPlayground connection, you only need **two cookies**, both ob
 - In DevTools, go to **Application** (Chrome/Edge) or **Storage** (Firefox) → **Cookies** → `https://web.chatplayground.ai`.
 - Copy the values for `__client` and `__session`.
 - Paste them into OmniRoute formatted as:
+
   ```text
   __client=<value>; __session=<value>
   ```
