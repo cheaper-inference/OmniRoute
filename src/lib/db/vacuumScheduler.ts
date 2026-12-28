@@ -370,13 +370,13 @@ export async function runNow(options: { automatic?: boolean } = {}): Promise<{
         `[DB] Reconciling auto_vacuum drift (configured=${drift.configured}, live=${drift.live}): ` +
           `running one-time conversion VACUUM to apply the configured mode to the database file.`
       );
-      await runVacuum(db, drift.configured);
+      await runVacuum(db, drift.configured, options.automatic);
       // Not just cleared: the mode can have been changed again while this run was waiting.
       refreshAutoVacuumDrift(db);
     } else if (getAutoVacuumModeForDb(db) === "INCREMENTAL") {
       reclaimedPages = runBoundedIncrementalVacuum(db);
     } else {
-      await runVacuum(db, null);
+      await runVacuum(db, null, options.automatic);
     }
 
     const duration = Date.now() - start;
@@ -400,6 +400,7 @@ export async function runNow(options: { automatic?: boolean } = {}): Promise<{
     if (!getExistingDbInstance()) {
       return { success: false, durationMs: currentState.lastDurationMs, error: message };
     }
+    if (options.automatic && isLargeDb(getDbInstance())) requestFullVacuum(message);
     applySchedule(Date.now(), Date.now());
     persistState();
     armTimer();

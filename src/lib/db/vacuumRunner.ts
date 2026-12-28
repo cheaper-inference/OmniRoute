@@ -39,12 +39,17 @@ export async function cancelVacuum(): Promise<void> {
 async function vacuumInChild(
   db: SqliteAdapter,
   autoVacuum: AutoVacuumMode | null,
+  automatic: boolean,
   signal: AbortSignal
 ): Promise<void> {
   // A reader that is still open at commit keeps the rebuilt pages in the WAL.
   const free = await waitForDbFileUsers(DB_WORKER_TIMEOUT_MS, signal);
   if (signal.aborted) throw new Error("VACUUM cancelled");
   if (!free) throw new Error("VACUUM not started: the database file is still in use");
+  // The scheduler checked the size before this wait, and writes went on during it.
+  if (automatic && isLargeDb(db)) {
+    throw new Error(`VACUUM not started: ${formatDbSize(db)} is too large for a scheduled run`);
+  }
   const busyTimeout = Number(db.pragma("busy_timeout", { simple: true }));
   const autoCheckpoint = Number(db.pragma("wal_autocheckpoint", { simple: true }));
   // The child folds the rebuilt file back. Without this, the next commit here could do it instead.
@@ -63,10 +68,14 @@ async function vacuumInChild(
   }
 }
 
-/** Rebuild the database file, converting it to `autoVacuum` unless that is null. */
+/**
+ * Rebuild the database file, converting it to `autoVacuum` unless that is null. An `automatic` run
+ * is refused on a large database.
+ */
 export async function runVacuum(
   db: SqliteAdapter,
-  autoVacuum: AutoVacuumMode | null
+  autoVacuum: AutoVacuumMode | null,
+  automatic = false
 ): Promise<void> {
   if (globalThis.__omnirouteDbVacuum) throw new Error("VACUUM already in progress");
   const startedAt = Date.now();
@@ -79,7 +88,7 @@ export async function runVacuum(
       else db.exec("VACUUM");
     } else {
       const controller = new AbortController();
-      const done = vacuumInChild(db, autoVacuum, controller.signal).finally(() => {
+      const done = vacuumInChild(db, autoVacuum, automatic, controller.signal).finally(() => {
         globalThis.__omnirouteDbVacuum = undefined;
       });
       globalThis.__omnirouteDbVacuum = { controller, done };

@@ -221,6 +221,20 @@ test("the timer never starts a full VACUUM on a large database; the operator can
   assert.deepEqual(onMain, []);
 });
 
+test("the timer checks the size again after waiting for a reader", async () => {
+  const db = makeDriftedDb();
+  let finishRead = () => {};
+  void trackDbFileUser(new Promise<void>((resolve) => (finishRead = resolve)));
+  const run = scheduler.runNow({ automatic: true });
+  makeLarge(db);
+  finishRead();
+  const result = await run;
+  assert.equal(result.success, false);
+  assert.match(result.error ?? "", /too large for a scheduled run/);
+  assert.equal(optimization.getAutoVacuumModeForDb(db), "NONE");
+  assert.equal(typeof scheduler.getState().fullVacuumRequestedAt, "number");
+});
+
 test("the timer still runs a full VACUUM on a small database", async () => {
   const db = makeDriftedDb();
   const result = await scheduler.runNow({ automatic: true });
