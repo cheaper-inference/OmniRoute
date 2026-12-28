@@ -316,3 +316,24 @@ test("concurrent Codex and Spark child cooldown writes retain both scopes", asyn
   });
   assert.deepEqual(persisted.providerSpecificData.unrelated, { retained: true });
 });
+
+test("a 503 observation leaves an existing child cooldown unchanged", async () => {
+  const connection = await seedCodexConnection();
+  const until = new Date(Date.now() + 60_000).toISOString();
+  await codexAccount.persistCodexChildCooldown({
+    connectionId: connection.id,
+    model: "gpt-5.5",
+    rateLimitedUntil: until,
+  });
+  const later = new Date(Date.now() + 600_000).toISOString();
+  const observation = await codexAccount.persistCodexChildQuotaResponse({
+    connectionId: connection.id,
+    model: "gpt-5.5",
+    headers: quotaHeaders(later, later),
+    status: 503,
+    fallbackRateLimitedUntil: later,
+  });
+  assert.ok(observation);
+  const persisted = await readConnection(connection.id);
+  assert.equal(persisted.providerSpecificData.codexScopeRateLimitedUntil.codex, until);
+});
