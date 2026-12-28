@@ -264,8 +264,9 @@ export async function createChatPipelineHarness(prefix) {
   }
 
   async function waitFor(fn, timeoutMs = 1500) {
-    const startedAt = Date.now();
-    while (Date.now() - startedAt < timeoutMs) {
+    // Not Date.now(): a test may replace it, and the wait must still end.
+    const startedAt = performance.now();
+    while (performance.now() - startedAt < timeoutMs) {
       const result = await fn();
       if (result) return result;
       await new Promise((resolve) => setTimeout(resolve, 25));

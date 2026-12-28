@@ -10,6 +10,7 @@ import path from "node:path";
 import { Readable } from "node:stream";
 import test from "node:test";
 import { NextRequest } from "next/server";
+import { waitForConnectionFollowUps } from "../../src/lib/providers/connectionFollowUps.ts";
 import { settleConnectionFollowUpsAfterEachTest } from "../helpers/connectionFollowUps.ts";
 
 const serverDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-other-server-"));
@@ -93,6 +94,8 @@ test("the suggested commands act on the other server", async () => {
   process.env.PROVIDER_KEY = "sk-first";
   await run("providers", "add", "openai", "--name", "mine", "--credential-env", "PROVIDER_KEY");
   assert.deepEqual(await stored(), ["mine: sk-first"]);
+  // A new connection is off until its automatic test passes, after the command has returned.
+  assert.equal(await waitForConnectionFollowUps(10_000), true, "the automatic test ended");
 
   assert.match(await run("providers", "status"), /openai +mine/);
   assert.match(await run("test", "mine"), /Connection successful/);
