@@ -184,7 +184,7 @@ const VOICE_PRESETS: Record<string, { id: string; label: string }[]> = {
   elevenlabs: [
     { id: "21m00Tcm4TlvDq8ikWAM", label: "Rachel (EN)" },
     { id: "AZnzlk1XvdvUeBnXmlld", label: "Domi (EN)" },
-    { id: "EXAVITQu4vr4xnSDxMaL", label: "Bella (EN)" },
+    { id: "OZ0L6eISlOejga3XjDFt", label: "Talia (EN)" },
     { id: "ErXwobaYiN019PkySvjV", label: "Antoni (EN)" },
     { id: "MF3mGyEYCl7XYWbV9V6O", label: "Elli (EN)" },
     { id: "TxGEqnHWrfWFTfGW9XjX", label: "Josh (EN)" },

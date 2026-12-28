@@ -10,14 +10,19 @@
  * See #10589.
  */
 
-// OpenAI TTS stock voice names -> real ElevenLabs voice_id (premade voices, widely
-// available across ElevenLabs accounts/plans).
+// ElevenLabs' Default voices expire on December 31, 2026. These are the replacements it lists for
+// Sarah (once called Bella) and Brian. They are Voice Library voices: over the API they need a paid
+// plan. https://elevenlabs.io/docs/help-center/product/voices/my-voices/what-are-default-voices
+const TALIA = "OZ0L6eISlOejga3XjDFt";
+const SAWYER = "8dEUmyPMdDdK91vboYih";
+
+// OpenAI TTS stock voice names -> real ElevenLabs voice_id.
 const OPENAI_VOICE_TO_ELEVENLABS_ID: Record<string, string> = {
   alloy: "21m00Tcm4TlvDq8ikWAM", // Rachel
   echo: "pNInz6obpgDQGcFmaJgB", // Adam
-  fable: "nPczCjzI2devNBz1zQrb", // Brian
+  fable: SAWYER,
   onyx: "ErXwobaYiN019PkySvjV", // Antoni
-  nova: "EXAVITQu4vr4xnSDxMaL", // Bella
+  nova: TALIA,
   shimmer: "ThT5KcBeYPX3keUQqHPh", // Dorothy
 };
 
@@ -27,9 +32,9 @@ const OPENAI_VOICE_TO_ELEVENLABS_ID: Record<string, string> = {
 const ELEVENLABS_DISPLAY_NAME_TO_ID: Record<string, string> = {
   rachel: "21m00Tcm4TlvDq8ikWAM",
   adam: "pNInz6obpgDQGcFmaJgB",
-  brian: "nPczCjzI2devNBz1zQrb",
+  brian: SAWYER,
   antoni: "ErXwobaYiN019PkySvjV",
-  bella: "EXAVITQu4vr4xnSDxMaL",
+  bella: TALIA,
   dorothy: "ThT5KcBeYPX3keUQqHPh",
 };
 
