@@ -88,7 +88,7 @@
         "labeledAt": "2026-12-28T18:38:56Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-28T18:41:25.740Z",
     "attempts": 0,
     "bisect": null,
@@ -192,7 +192,8 @@
         "author": "JxnLexn",
         "labeledAt": "2026-12-28T18:15:29Z"
       }
-    ]
+    ],
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -279,28 +280,6 @@
     "culprits": 5
   },
   "history": [
-    {
-      "at": "2026-12-27T19:07:53.137Z",
-      "type": "land-blessed",
-      "batchId": "b92",
-      "prs": [
-        23492,
-        23493,
-        23494,
-        23496,
-        23497,
-        23499,
-        23500,
-        23501,
-        23502,
-        23505,
-        23506,
-        23508
-      ],
-      "sha": "adf407f0649c0854e67050856b0b5dd51a5defda",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52157157177"
-    },
     {
       "at": "2026-12-27T19:07:56.250Z",
       "type": "landed",
@@ -3867,9 +3846,29 @@
       "kind": "root",
       "window": 11,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52362163113"
+    },
+    {
+      "at": "2026-12-28T19:09:30.069Z",
+      "type": "checks-green",
+      "batchId": "b143",
+      "prs": [
+        24383,
+        24384,
+        24386,
+        24389,
+        24390,
+        24391,
+        24392,
+        24394,
+        24395,
+        24396,
+        24397
+      ],
+      "sha": "007c9e663f62778613a937117208fd1a15b709d4",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52365380336"
     }
   ],
-  "updatedAt": "2026-12-28T18:52:17.989Z",
+  "updatedAt": "2026-12-28T19:10:16.362Z",
   "batchWindow": 11,
   "lastFullReadAt": "2026-12-28T18:51:14.785Z",
   "stack": [
@@ -4090,5 +4089,9 @@
       "startedAt": "2026-12-28T18:52:09.861Z",
       "status": "testing"
     }
-  ]
+  ],
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-28T19:10:16.362Z"
+  }
 }
