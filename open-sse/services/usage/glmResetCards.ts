@@ -124,13 +124,17 @@ function getExpirySortValue(card: GlmResetCard): number {
   return parseGlmResetCardTimestamp(card.expiresAt) ?? Number.POSITIVE_INFINITY;
 }
 
+function isCardList(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
 export function parseGlmResetCards(payload: unknown): GlmResetCardList {
   const data = toRecord(toRecord(payload).data);
   const parsed: Array<{ card: GlmResetCard; index: number }> = [];
 
   for (const bucket of GLM_RESET_CARD_BUCKETS) {
     const entries = data[bucket.key];
-    if (!Array.isArray(entries)) continue;
+    if (!isCardList(entries)) continue;
     for (const entry of entries) {
       const card = parseResetCard(entry, bucket.resetType);
       if (card) parsed.push({ card, index: parsed.length });
@@ -149,24 +153,27 @@ export function parseGlmResetCards(payload: unknown): GlmResetCardList {
   };
 }
 
+function successfulEnvelope(payload: unknown): JsonRecord | null {
+  const record = toRecord(payload);
+  if (record.success !== true || typeof record.code !== "number" || !Number.isFinite(record.code)) {
+    return null;
+  }
+  return record.code === 0 || record.code === 200 ? record : null;
+}
+
 /** HTTP success alone is insufficient: require z.ai's complete application envelope. */
 export function isGlmResetCardEnvelopeOk(payload: unknown): boolean {
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return false;
-  const record = payload as JsonRecord;
-  if (record.success !== true || typeof record.code !== "number" || !Number.isFinite(record.code)) {
-    return false;
-  }
-  return record.code === 0 || record.code === 200;
+  return successfulEnvelope(payload) !== null;
 }
 
 /** A truncated successful list envelope must not become an authoritative empty card list. */
 export function isGlmResetCardListEnvelopeOk(payload: unknown): boolean {
-  if (!isGlmResetCardEnvelopeOk(payload)) return false;
-  const data = (payload as JsonRecord).data;
-  if (data === null || typeof data !== "object" || Array.isArray(data)) return false;
+  const envelope = successfulEnvelope(payload);
+  if (!envelope) return false;
+  const data = toRecord(envelope.data);
   // Both reset buckets are always present as arrays in a complete list response.
   // A `data: {}` truncation must fail closed instead of parsing as zero cards.
-  return GLM_RESET_CARD_BUCKETS.every((bucket) => Array.isArray((data as JsonRecord)[bucket.key]));
+  return GLM_RESET_CARD_BUCKETS.every((bucket) => isCardList(data[bucket.key]));
 }
 
 export function getGlmResetCardEnvelopeStatus(payload: unknown, httpStatus: number): number {
