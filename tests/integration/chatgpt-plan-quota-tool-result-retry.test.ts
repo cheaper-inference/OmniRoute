@@ -1,7 +1,8 @@
 /**
- * #23854 — A streaming request that carries a tool result, with account A out of plan quota and
- * account B healthy. ChatGPT refuses inside the 200 stream, and the empty-turn retry is on for this
- * request: it has to pause A and send the same turn to B, so that the client gets an answer.
+ * #23854 — A streaming request with account A out of plan quota and account B healthy. ChatGPT
+ * refuses inside the 200 stream, as the first event or after `response.created`. A has to be
+ * paused and the same turn sent to B, with or without a tool result, so that the client gets an
+ * answer.
  */
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -30,10 +31,19 @@ function eventStream(events: Array<Record<string, unknown>>): Response {
 }
 
 const RESPONSE = { id: "resp_1", object: "response", output: [] as unknown[] };
-const refusal = () =>
-  eventStream([
-    { type: "response.failed", response: { ...RESPONSE, status: "failed", error: QUOTA } },
-  ]);
+const FAILED = {
+  type: "response.failed",
+  response: { ...RESPONSE, status: "failed", error: QUOTA },
+};
+const CREATED = { type: "response.created", response: { ...RESPONSE, status: "in_progress" } };
+const refusal = () => eventStream([FAILED]);
+const refusalAfterCreated = () => eventStream([CREATED, FAILED]);
+const REASONING = {
+  type: "response.output_item.added",
+  output_index: 0,
+  item: { id: "rs_1", type: "reasoning", summary: [] },
+};
+const refusalAfterReasoning = () => eventStream([CREATED, REASONING, FAILED]);
 
 function answer(): Response {
   const part = { type: "output_text", text: REPLY, annotations: [] };
@@ -41,7 +51,7 @@ function answer(): Response {
   const at = { item_id: "msg_1", output_index: 0, content_index: 0 };
   const usage = { input_tokens: 5, output_tokens: 5, total_tokens: 10 };
   return eventStream([
-    { type: "response.created", response: { ...RESPONSE, status: "in_progress" } },
+    CREATED,
     { type: "response.output_item.added", output_index: 0, item: { ...item, content: [] } },
     { type: "response.content_part.added", ...at, part: { ...part, text: "" } },
     { type: "response.output_text.delta", ...at, delta: REPLY },
@@ -90,8 +100,32 @@ const TOOL_TURN = [
   { role: "user", content: [{ type: "tool_result", tool_use_id: "call_1", content: "sunny" }] },
 ];
 
-/** Sends one streaming request with a tool result; returns the accounts asked and the answer. */
-async function sendToolResult(model: string, accounts: number) {
+const TOOL_RESULT_REQUEST = {
+  url: "http://localhost/v1/messages",
+  headers: { "anthropic-version": "2023-06-01" },
+  body: {
+    max_tokens: 64,
+    tools: [{ name: "get_weather", input_schema: { type: "object", properties: {} } }],
+    messages: TOOL_TURN,
+  } as Record<string, unknown>,
+};
+const MESSAGES_REQUEST = {
+  ...TOOL_RESULT_REQUEST,
+  body: { max_tokens: 64, messages: [{ role: "user", content: "What is the weather?" }] },
+};
+const RESPONSES_REQUEST = {
+  url: "http://localhost/v1/responses",
+  headers: {},
+  body: { input: [{ role: "user", content: "What is the weather?" }] },
+};
+
+/** Sends one streaming request; returns the accounts asked and the answer. */
+async function sendTurn(
+  model: string,
+  accounts: number,
+  request: typeof TOOL_RESULT_REQUEST = TOOL_RESULT_REQUEST,
+  refuse: () => Response = refusal
+) {
   await harness.resetStorage();
   clearAllModelLockouts();
   harness.BaseExecutor.RETRY_CONFIG.delayMs = 0;
@@ -107,41 +141,63 @@ async function sendToolResult(model: string, accounts: number) {
   globalThis.fetch = (async (_url: RequestInfo | URL, init?: RequestInit) => {
     const spent = new Headers(init?.headers).get("authorization") === "Bearer token-1";
     asked.push(spent ? "spent" : "healthy");
-    return spent ? refusal() : answer();
+    return spent ? refuse() : answer();
   }) as typeof fetch;
   const response: Response = await harness.handleChat(
-    harness.buildRequest({
-      url: "http://localhost/v1/messages",
-      headers: { "anthropic-version": "2023-06-01" },
-      body: {
-        model,
-        max_tokens: 64,
-        stream: true,
-        tools: [{ name: "get_weather", input_schema: { type: "object", properties: {} } }],
-        messages: TOOL_TURN,
-      },
-    })
+    harness.buildRequest({ ...request, body: { ...request.body, model, stream: true } })
   );
   const text = await response.text();
   await new Promise((resolve) => setTimeout(resolve, 200));
   const rows = await Promise.all(ids.map((id) => getProviderConnectionById(id)));
-  return { asked, text, paused: rows.map((row) => Boolean(row?.rateLimitedUntil)) };
+  return {
+    asked,
+    status: response.status,
+    text,
+    paused: rows.map((row) => Boolean(row?.rateLimitedUntil)),
+    reasons: rows.map((row) => row?.lastErrorType ?? null),
+  };
 }
 
 test.after(() => harness.cleanup());
 
 for (const model of [`chatgpt/${MODELS[0]}`, "one-step"]) {
   test(`#23854 ${model}: the other account answers the request that finds the limit`, async () => {
-    const result = await sendToolResult(model, 2);
+    const result = await sendTurn(model, 2);
     assert.deepEqual(result.asked, ["spent", "healthy"]);
     assert.ok(result.text.includes(REPLY), result.text.slice(0, 400));
     assert.deepEqual(result.paused, [true, false]);
   });
+
+  for (const [endpoint, request] of [
+    ["/v1/messages", MESSAGES_REQUEST],
+    ["/v1/responses", RESPONSES_REQUEST],
+  ] as const) {
+    test(`#23854 ${model} on ${endpoint}: a refusal after response.created moves on`, async () => {
+      const result = await sendTurn(model, 2, request, refusalAfterCreated);
+      assert.deepEqual(result.asked, ["spent", "healthy"]);
+      assert.ok(result.text.includes(REPLY), result.text.slice(0, 400));
+      assert.deepEqual(result.paused, [true, false]);
+      assert.equal(result.reasons[0], "quota_exhausted");
+    });
+  }
 }
 
+test("#23854 a refusal after the reasoning opened moves on when there is a tool result", async () => {
+  const result = await sendTurn(
+    `chatgpt/${MODELS[0]}`,
+    2,
+    TOOL_RESULT_REQUEST,
+    refusalAfterReasoning
+  );
+  assert.deepEqual(result.asked, ["spent", "healthy"]);
+  assert.ok(result.text.includes(REPLY), result.text.slice(0, 400));
+  assert.deepEqual(result.paused, [true, false]);
+});
+
 test("#23854 a single spent account is asked once and the client gets the error", async () => {
-  const result = await sendToolResult(`chatgpt/${MODELS[0]}`, 1);
+  const result = await sendTurn(`chatgpt/${MODELS[0]}`, 1);
   assert.deepEqual(result.asked, ["spent"]);
-  assert.match(result.text, /event: error/);
+  assert.equal(result.status, 429);
+  assert.match(result.text, /Subscription Sharing usage limit/);
   assert.deepEqual(result.paused, [true]);
 });
