@@ -8,7 +8,10 @@ const testDataDir = mkdtempSync(join(tmpdir(), "omni-hetzner-qwen38-"));
 process.env.DATA_DIR = testDataDir;
 
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+const providersDb = await import("../../src/lib/db/providers.ts");
+const modelsDb = await import("../../src/lib/db/models.ts");
 const { getProviderModels } = await import("../../open-sse/config/providerModels.ts");
+const { getModelInfoCore } = await import("../../open-sse/services/model.ts");
 const { CloudflareAIExecutor } = await import("../../open-sse/executors/cloudflare-ai.ts");
 const { DefaultExecutor } = await import("../../open-sse/executors/default.ts");
 const { prepareUpstreamBody } = await import("../../open-sse/handlers/chatCore/upstreamBody.ts");
@@ -106,19 +109,150 @@ test("Cloudflare Qwen3.8-27B still sends low for none", async (t) => {
   assert.equal(sent.reasoning_effort, "low");
 });
 
-test("Hetzner keeps high for its Qwen3.6 model", async (t) => {
-  const sent = await captureOutbound(t, "hetzner", "Qwen/Qwen3.6-35B-A3B-FP8", {
-    reasoning_effort: "high",
+// Hetzner answers 400 to a level Qwen4 35B does not list, so every other level has to be mapped.
+for (const [requested, expected] of [
+  ["none", "none"],
+  ["minimal", "low"],
+  ["low", "low"],
+  ["medium", "high"],
+  ["high", "high"],
+  ["xhigh", "xhigh"],
+  ["max", "xhigh"],
+]) {
+  test(`Hetzner Qwen4 35B sends ${expected} for ${requested}`, async (t) => {
+    const sent = await captureOutbound(t, "hetzner", "Qwen/Qwen4-35B-A3B", {
+      reasoning_effort: requested,
+    });
+    assert.equal(sent.reasoning_effort, expected);
   });
-  assert.equal(sent.reasoning_effort, "high");
+}
+
+test("Hetzner Qwen4 35B sends none for the legacy off switch", async (t) => {
+  const sent = await captureOutbound(t, "hetzner", "Qwen/Qwen4-35B-A3B", {
+    enable_thinking: false,
+    thinking_budget: 8192,
+  });
+  assert.equal(sent.reasoning_effort, "none");
+  assert.equal(Object.hasOwn(sent, "enable_thinking"), false);
+  assert.equal(Object.hasOwn(sent, "thinking_budget"), false);
 });
 
-test("Hetzner advertises the Qwen3.8-27B's vision, limits and native reasoning levels", () => {
-  const entry = getProviderModels("hetzner").find(({ id }) => id === MODEL);
-  assert.ok(entry);
-  assert.equal(entry.supportsVision, true);
-  assert.equal(entry.contextLength, 262144);
-  assert.equal(entry.maxOutputTokens, 262144);
-  assert.equal(entry.supportsReasoning, true);
-  assert.deepEqual(entry.supportedThinkingEfforts, ["none", "low", "medium", "xhigh"]);
+test("Hetzner Qwen4 35B keeps an explicit effort over the legacy off switch", async (t) => {
+  const sent = await captureOutbound(t, "hetzner", "Qwen/Qwen4-35B-A3B", {
+    enable_thinking: false,
+    reasoning_effort: "low",
+  });
+  assert.equal(sent.reasoning_effort, "low");
+  assert.equal(Object.hasOwn(sent, "enable_thinking"), false);
+});
+
+for (const effort of ["none", "minimal", "low", "medium", "high", "xhigh", "max"]) {
+  test(`Hetzner Bienenelfe 1 keeps ${effort}`, async (t) => {
+    const sent = await captureOutbound(t, "hetzner", "Aleph-Alpha/Bienenelfe-1", {
+      reasoning_effort: effort,
+    });
+    assert.equal(sent.reasoning_effort, effort);
+  });
+}
+
+for (const [requested, expected] of [
+  ["none", "low"],
+  ["medium", "high"],
+  ["xhigh", "max"],
+]) {
+  test(`Hetzner GLM 5.3 Flash sends ${expected} for ${requested}`, async (t) => {
+    const sent = await captureOutbound(t, "hetzner", "zai-org/GLM-5.3-Flash", {
+      reasoning_effort: requested,
+    });
+    assert.equal(sent.reasoning_effort, expected);
+  });
+}
+
+for (const model of ["Qwen/Qwen4-35B-A3B", "Aleph-Alpha/Bienenelfe-1"]) {
+  test(`Hetzner ${model} never turns auto into no reasoning`, async (t) => {
+    const sent = await captureOutbound(t, "hetzner", model, { reasoning_effort: "auto" });
+    assert.notEqual(sent.reasoning_effort, "none");
+    assert.notEqual(sent.reasoning_effort, "auto");
+  });
+}
+
+// https://docs.hetzner.com/ai/inference-api/models/models-and-licences/ (names, reasoning levels)
+// https://docs.hetzner.com/ai/inference-api/api-usage/limits/ (context window, output tokens)
+// https://docs.hetzner.com/ai/inference-api/api-usage/compatibility/ (image and video input)
+test("Hetzner lists the chat models of its current documentation", () => {
+  const catalog = getProviderModels("hetzner").map((model) => ({
+    id: model.id,
+    contextLength: model.contextLength,
+    maxOutputTokens: model.maxOutputTokens,
+    vision: model.supportsVision,
+    video: model.supportsVideo === true,
+    reasoning: model.supportsReasoning,
+    efforts: model.supportedThinkingEfforts,
+    prefixOnly: model.requiresProviderPrefix,
+  }));
+  const shared = { maxOutputTokens: 65536, reasoning: true, prefixOnly: true };
+  assert.deepEqual(catalog, [
+    {
+      ...shared,
+      id: "zai-org/GLM-5.3",
+      contextLength: 1048576,
+      vision: false,
+      video: false,
+      efforts: ["low", "high", "max"],
+    },
+    {
+      ...shared,
+      id: "zai-org/GLM-5.3-Flash",
+      contextLength: 1048576,
+      vision: true,
+      video: false,
+      efforts: ["low", "high", "max"],
+    },
+    {
+      ...shared,
+      id: "Qwen/Qwen4-35B-A3B",
+      contextLength: 1048576,
+      vision: true,
+      video: true,
+      efforts: ["none", "low", "high", "xhigh"],
+    },
+    {
+      ...shared,
+      id: "Aleph-Alpha/Bienenelfe-1",
+      contextLength: 262144,
+      vision: false,
+      video: false,
+      efforts: ["none", "minimal", "low", "medium", "high", "xhigh", "max"],
+    },
+  ]);
+});
+
+test("a bare id never selects Hetzner, even when its imported list has the model", async () => {
+  const ids = getProviderModels("hetzner").map(({ id }) => id);
+  const connection = await providersDb.createProviderConnection({
+    provider: "hetzner",
+    authType: "apikey",
+    name: "hetzner-routing-test",
+    apiKey: "test-key",
+    isActive: true,
+  });
+  await modelsDb.replaceSyncedAvailableModelsForConnection(
+    "hetzner",
+    String(connection.id),
+    ids.map((id) => ({ id, name: id, supportedEndpoints: ["chat"] }))
+  );
+
+  for (const id of ids) {
+    assert.deepEqual(await modelsDb.getActiveProvidersWithSyncedModel(id), ["hetzner"]);
+    const bare = (await getModelInfoCore(id, null)) as {
+      provider: string | null;
+      failoverTargets?: unknown[];
+    };
+    assert.notEqual(bare.provider, "hetzner", id);
+    assert.doesNotMatch(JSON.stringify(bare.failoverTargets ?? []), /hetzner/, id);
+
+    const prefixed = await getModelInfoCore(`hetzner/${id}`, null);
+    assert.equal(prefixed.provider, "hetzner", id);
+    assert.equal(prefixed.model, id);
+  }
 });

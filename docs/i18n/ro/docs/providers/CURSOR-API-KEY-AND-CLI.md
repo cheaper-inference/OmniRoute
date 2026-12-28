@@ -80,59 +80,55 @@ Aceasta nu modifică normalizarea nivelului de efort pentru rutele Claude
 directe, compatibile cu Claude sau Vertex. Disponibilitatea depinde în continuare
 de catalogul și drepturile contului Cursor selectat.
 
-## Redirecționare transparentă pentru Cursor CLI
+## Utilizarea jetoanelor și jetoanele stocate în cache
 
-Rută: `src/app/api/cursor-cli/[...path]/route.ts` →
-`open-sse/handlers/cursorCliProxy.ts`. Prefixul `/api/cursor-cli/` este
-înregistrat în `src/shared/constants/publicApiRoutes.ts`, deoarece gestionarul
-aplică propria autentificare:
+Cursor raportează numărul exact de simboluri, citirile din cache și scrierile din cache numai în actualizarea `turn_ended` care închide o tură, iar această actualizare totalizează întreaga rulare. Un segment care se întrerupe pe `tool_calls` și se reia pe același flux nu are o astfel de actualizare, așa că OmniRoute estimează utilizarea sa: `usage.estimated` este `true`, promptul este numărat din solicitare și `prompt_tokens_details.cached_tokens` este promptul segmentului anterior, limitat la promptul acestui segment (primul segment nu raportează nicio indicație stocată în cache). Segmentul final al unei viraj reluate este estimat în același mod: ignoră totalul rulării lui Cursor și raportează propriul prompt (`buildCursorUsage` în `open-sse/executors/cursor.ts`). Totalul rulării minus ceea ce au raportat segmentele anterioare este un rest de facturare, nu dimensiunea promptului segmentului respectiv, iar clienții își dimensionează contextul din `prompt_tokens`. Tratați `cached_tokens` pe un segment cu `estimated: true` ca o estimare, nu ca cifra proprie a lui Cursor.
 
-| Cale                                                                                                                        | Autentificare așteptată de la CLI | Ce face OmniRoute                                                                                                                                                                            |
-| --------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /auth/exchange_user_api_key`                                                                                          | `Bearer <cheie API OmniRoute>`    | Validează cheia, emite un JWT HS256 valabil 1 h (semnat cu `JWT_SECRET`) și îl returnează                                                                                                    |
-| orice altă cale (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`, …) | `Bearer <acel JWT>`               | Verifică emitentul/publicul-țintă/expirarea, alege o conexiune `cursor-api` activă, înlocuiește antetul Authorization cu tokenul Cursor obținut prin schimb și retransmite răspunsul în flux |
+## Cursor CLI trecere
 
-CLI-ul decodează `exp` din orice token pe care îl primește, astfel încât furnizarea
-unui token opac îl determină să efectueze din nou schimbul înainte de aproape fiecare
-cerere; JWT-ul emis evită acest lucru. Un răspuns 401 de la OmniRoute determină CLI-ul
-să efectueze din nou schimbul.
+Traseu: `src/app/api/cursor-cli/[...path]/route.ts` → `open-sse/handlers/cursorCliProxy.ts`. Prefixul `/api/cursor-cli/` este înregistrat în `src/shared/constants/publicApiRoutes.ts` deoarece handlerul își impune propria autentificare:
 
-### Configurare
+| Cale                                                                                                                        | Auth așteptat de la CLI      | OmniRoute                                                                                                                                                          |
+| --------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /auth/exchange_user_api_key`                                                                                          | `Bearer <OmniRoute API key>` | Validează cheia, bate un JWT HS256 1 oră (semnat cu `JWT_SECRET`) și o returnează                                                                                  |
+| orice altă cale (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`, …) | `Bearer <that JWT>`          | Verifică issuer/audience/expiry, alege o conexiune `cursor-api` activă, schimbă antetul de autorizare pentru jetonul Cursor schimbat și transmite răspunsul înapoi |
 
-1. Creați o cheie API OmniRoute (Panou de control → Chei API) și o conexiune
-   `cursor-api`.
-2. Configurați CLI-ul să utilizeze HTTP/1.1 pentru fluxul agentului. În
-   `~/.cursor/cli-config.json`:
+Sunt redirecționate numai `/aiserver.v1.*`, `/agent.v1.*` și `/v1/traces`. Orice altă cale răspunde la 404 și nu este niciodată trimisă la Cursor. Conexiunea este selectată din conexiunile `cursor-api` pe care cheia OmniRoute API este permisă să le folosească (lista sa `allowedConnections`, ca pentru chat); o cheie fără acea listă poate folosi oricare dintre ele.
+
+CLI decodifică `exp` din orice simbol pe care îl primește, așa că înmânarea acestuia cu un jeton opac îl face să se schimbe din nou înainte de aproape fiecare solicitare; JWT ul bătut evită asta. Un 401 de la OmniRoute face din nou schimbul CLI.
+
+### Înființat
+
+1. Creați o cheie API OmniRoute Taste de bord → API ) și o conexiune `cursor-api`.
+2. Spune-i lui CLI să folosească HTTP/1.1 pentru fluxul de agent. În `~/.cursor/cli-config.json`:
 
    ```json
    { "network": { "useHttp1ForAgent": true } }
    ```
 
-   Fără această setare, CLI-ul deschide interacțiunea agentului prin HTTP/2 către
-   o gazdă de agent configurată separat și numai apelurile RPC ale planului de
-   control trec prin punctul final.
+   Fără aceasta, CLI deschide turnarea agentului HTTP/2 către o gazdă de agent configurată separat și numai planul de control RPCs trece prin punctul final.
 
-3. Rulați CLI-ul prin OmniRoute:
+3. Rulați CLI împotriva OmniRoute:
 
    ```bash
    export CURSOR_API_ENDPOINT=http://localhost:20128/api/cursor-cli
-   export CURSOR_API_KEY=<cheie-api-omniroute>
-   agent -p --trust "Răspunde exact cu OK"
+   export CURSOR_API_KEY=<omniroute-api-key>
+   agent -p --trust "Reply with exactly OK"
    ```
 
-Fiecare etapă apare în Jurnale cu furnizorul `cursor-api`, tipul cererii
-`cursor-cli`, calea `/api/cursor-cli/<rpc>`, fiind atribuită cheii API OmniRoute
-și conexiunii care a deservit-o.
+Fiecare hop aterizează în Logs ca furnizor `cursor-api`, tip cerere `cursor-cli`, cale `/api/cursor-cli/<rpc>`, atribuită cheii OmniRoute API și conexiunii care a servit-o.
 
 ### Moduri de eșec
 
-| Situație                                              | Răspuns către CLI                                        |
-| ----------------------------------------------------- | -------------------------------------------------------- |
-| Cheie OmniRoute necunoscută și `REQUIRE_API_KEY=true` | 401 `unauthenticated` la efectuarea schimbului           |
-| `REQUIRE_API_KEY=false`                               | sesiune anonimă (reflectă comportamentul `/v1/*`)        |
-| JWT de sesiune expirat / străin / modificat           | 401, CLI-ul efectuează din nou schimbul                  |
-| Cheie API OmniRoute revocată după schimb              | 401 la următorul RPC                                     |
-| Nicio conexiune `cursor-api` activă                   | 503 `unavailable`                                        |
-| Cursor respinge cheia conexiunii                      | 401 `unauthenticated`, sesiunea din cache este eliminată |
-| Serviciul din amonte nu poate fi accesat              | 502 `unavailable` (mesaj igienizat)                      |
-| `JWT_SECRET` nu este setată                           | 503 la efectuarea schimbului                             |
+| Situaţie                                              | Răspuns la CLI                                                     |
+| ----------------------------------------------------- | ------------------------------------------------------------------ |
+| Cheie OmniRoute și `REQUIRE_API_KEY=true` necunoscute | 401 `unauthenticated` la schimb                                    |
+| `REQUIRE_API_KEY=false`                               | sesiune anonimă (oglindește comportamentul `/v1/*` )               |
+| Sesiune expirată / străină / manipulată JWT           | 401, CLI -ul se schimbă                                            |
+| OmniRoute API revocată după schimb                    | 401 pe următorul RPC                                               |
+| Nicio conexiune `cursor-api` activă                   | 503 `unavailable`                                                  |
+| Cheia a permis doar alte conexiuni                    | 403 `permission_denied`                                            |
+| Cale în afara prefixelor redirecționate               | 404 `unimplemented`                                                |
+| Cursor respinge cheia conexiunii                      | 401 `unauthenticated`, sesiunea stocată în cache a fost abandonată |
+| În amonte inaccesibil                                 | 502 `unavailable` (mesaj igienizat)                                |
+| `JWT_SECRET` unset                                    | 503 la schimb                                                      |

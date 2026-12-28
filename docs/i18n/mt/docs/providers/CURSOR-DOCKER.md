@@ -84,16 +84,9 @@ Normalment, it-twieqi jinkludu **Total**, **Auto + Composer**, u **API**. Jekk
 il-limiti jidhru vojta, erġa’ ħaddem **Idħol b’Cursor** jew erġa’ importa t-tokens (l-importazzjoni mill-IDE
 waħedha m’għadhiex meħtieġa).
 
-## Turns vojta / użu eżawrit
+## Dawriet vojta / barra mill-użu
 
-Meta Cursor jaċċetta Run iżda ma jirritorna l-ebda test tal-assistent (ħaġa komuni meta l-użu
-premium ikun eżawrit), OmniRoute juri żball **429** azzjonabbli (indikazzjonijiet dwar il-kwota) jew
-**502** bi gwida — mhux sempliċement “Il-fornitur irritorna kontenut vojt”. Fallimenti tal-istreaming
-bħal `not_found: AI Model Not Found` (tieqa tal-użu eżawrita) jiġu
-kklassifikati bħala **limitu tar-rata ta’ Cursor / użu maqbuż** u jżommu dak il-messaġġ
-tul il-pipeline SSE (il-protezzjoni kondiviża kontra stream vojt ma tissostitwixxix
-żball li jkun diġà ntbagħat). Iċċekkja l-Limiti tal-Fornitur, ipprova l-mudell **`auto`**, jew għolli
-l-limiti tal-pjan ta’ Cursor.
+Meta Cursor jaċċetta Run iżda ma jirritorna l-ebda test ta' assistent (komuni meta l-użu tal-premium ikun eżawrit, jew il-pjan ma jinkludix il-mudell), OmniRoute joħroġ azzjonabbli.** 429** (quota cues) jew a** 404** bi gwida — mhux vojta “Fornitur irritorna kontenut vojt”. L-404 huwa skoped għal dik il-konnessjoni u l-mudell (lockout mudell qasir), sabiex mudelli Cursor oħra jżommu r-rotot u l-circuit breaker tal-fornitur ma jitfixkelx. Il-fallimenti tal-istreaming bħal `not_found: AI Model Not Found` (tieqa tal-użu eżawrita) huma kklassifikati bħala** limitu tar-rata Cursor / użu inqabeż** u żomm dak il-messaġġ permezz tal-pipeline SSE (il-gwardja tal-fluss vojt kondiviż ma tissostitwixxix żball diġà emess). Iċċekkja l-Limiti tal-Fornitur, ipprova mudell**`auto`** , jew jgħollu l-limiti tal-pjan Cursor.
 
 ## Verżjoni tal-klijent (headless)
 

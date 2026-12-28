@@ -33,7 +33,7 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-Na inštaláciu použite pokladňu s vlastným stromom závislostí. Ak chcete zodpovedať verzii npm CI, použite pin v [config/ci/toolchain.json](config/ci/toolchain.json).
+Na inštaláciu použite pokladňu s vlastným stromom závislostí. Ak chcete zodpovedať verzii npm CI, použite pin v [config/ci/toolchain.json](../../../config/ci/toolchain.json).
 
 `setup:dev` pripraví uzamknutý spustiteľný Bun, overí nainštalované natívne runtime, synchronizuje `.env` a nainštaluje Husky hooks. Pred lokálnym spustením integračného balíka pripravte spustiteľný súbor OpenCode.
 
@@ -48,13 +48,13 @@ Spustite `npm run env:sync` a vytvorte `.env` zo šablóny alebo pridajte chýba
 
 Kľúčové premenné pre vývoj:
 
-| Variabilné             | Vývojové predvolené         | Popis                        |
-| ---------------------- | --------------------------- | ---------------------------- |
-| `PORT`                 | `20128`                     | Port servera                 |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`    | Základňa URL pre frontend    |
-| `JWT_SECRET`           | (vygenerované pri spustení) | JWT podpisové tajomstvo      |
-| `INITIAL_PASSWORD`     | `CHANGEME`                  | Prvé prihlasovacie heslo     |
-| `APP_LOG_LEVEL`        | `info`                      | Zaznamenať úroveň výrečnosti |
+| Variabilné             | Vývojové predvolené         | Popis                                                                                                                                           |
+| ---------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                     | Port servera                                                                                                                                    |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`    | Základňa URL pre frontend                                                                                                                       |
+| `JWT_SECRET`           | (vygenerované pri spustení) | JWT podpisové tajomstvo                                                                                                                         |
+| `INITIAL_PASSWORD`     | _(nenastavené)_             | Voliteľné heslo pri prvom spustení; ponechajte nenastavené pre sprievodcu registráciou (jednorazový bootstrap token v protokoloch off-loopback) |
+| `APP_LOG_LEVEL`        | `info`                      | Zaznamenať úroveň výrečnosti                                                                                                                    |
 
 ### Nastavenia ovládacieho panela
 
@@ -192,7 +192,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -216,7 +216,10 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 Poznámky k pokrytiu:
 
 - `npm run test:coverage` vymaže `coverage/` pred spustením `c8`. Meria pokrytie zdroja pre testovaciu sadu hlavnej jednotky, nezahŕňa `tests/**` a zahŕňa `open-sse/**`.
-- Žiadosti o stiahnutie musia mať bránu pokrytia na** 60 %+** statements/lines/functions/branches
+- Jeho príznaky `--check-coverage` presadzujú 60 % statements/lines/functions/branches. To je absolútna spodná hranica tvrdého pravidla 9 v [`AGENTS.md`](../../../AGENTS.md), nie bar, ktorý rozhoduje o žiadosti o stiahnutie.
+- Blokovacia lišta je miera pokrytia: metrika `coverage.*` v [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), posudzovaná podľa CI** Pokrytie** skontrolovať. Čítajte aktuálne hodnoty z tohto súboru, nie z dokumentu: vydanie ich sprísňuje pomocou `npm run quality:ratchet -- --update`. Beh, ktorý prekročí 60% podlahu, môže stále zlyhať račňa.
+- Na typickom vývojovom stroji nemusí monolitický `npm run test:coverage` dokončiť. Celá sada zapisuje desiatky gigabajtov surového pokrytia V8 a `c8` to všetko na konci behu zloží. CI to takto nespustí. Každý zlomok jednotky skladá svoje vlastné pokrytie a úloha Pokrytie kombinuje výsledky zlomku do jedného prehľadu ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), časti "Pokrytie jednotiek: zlúčené na zlomok" a "Pokrytie pokrytie beží v `test-coverage`").
+- Ak si chcete prečítať výsledok, ktorý rozhoduje o žiadosti o stiahnutie, otvorte ju** Pokrytie** skontrolovať. Súhrn úlohy obsahuje správu o pokrytí a výsledok račne a artefakt `coverage-report` obsahuje `coverage-summary.json` a `coverage-report.md`. Úloha sa spustí iba vtedy, keď prebehne a prejde každý zlomok jednotky. Pri požiadavke na stiahnutie konceptu, pri požiadavke na stiahnutie sa CI klasifikuje ako bez zmeny kódu alebo po červenom zlomku,** Pokrytie** zobrazuje sa ako preskočené, bez súhrnu alebo artefaktu. Pri požiadavke na stiahnutie, ktorá nie je konceptom, ktorá mení kód a bola otvorená z pobočky tohto archívu,**PR Coverage Comment** job uverejní správu ako komentár. Keď sa Pokrytie nespustilo, tento komentár hovorí, že artefakt pokrytia nebol k dispozícii.
 - Ak PR zmení produkčný kód na `src/`, `open-sse/`, `electron/` alebo `bin/`, musí pridať alebo aktualizovať automatizované testy v rovnakom PR
 - `npm run coverage:report` vytlačí podrobnú správu po jednotlivých súboroch z posledného cyklu pokrytia
 - `npm run test:coverage:legacy` zachováva staršiu metriku pre historické porovnanie
@@ -224,7 +227,7 @@ Poznámky k pokrytiu:
 
 ### Vytiahnite požiadavky požiadavky
 
-Pred otvorením PR použite [zlatú cestu príspevku](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) na spustenie zameranej slučky na to, čo ste zmenili. Kompletná sada jednotiek (4 úlomky CI ), Vitest, the** 60 %+** brána pokrytia a produkčná zostava sú zodpovednosťou CI— ich lokálne spustenie nepridáva žiadny signál, ktorý vám kontroly PR ešte neposkytnú, a na menších počítačoch môže nasýtiť hostiteľa (#8084):
+Pred otvorením PR použite [zlatú cestu príspevku](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) na spustenie zameranej slučky na to, čo ste zmenili. Kompletný balík jednotiek (zlomený v CI, pozri [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, spodná hranica pokrytia a račňa (pozri „Poznámky k pokrytiu“ vyššie) a produkčná zostava sú zodpovednosťou CI— ich lokálne spustenie nepridáva žiadny signál, ktorý vám už kontroly PR neposkytnú, a na menších počítačoch môže nasýtiť hostiteľa (#8084):
 
 - Spustite testovacie súbory, ktoré pokrývajú vašu zmenu: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - Spustiť `npm run lint`
@@ -235,7 +238,7 @@ Pred otvorením PR použite [zlatú cestu príspevku](docs/ops/CONTRIBUTION_GOLD
 
 Aktuálny stav testu:** 122 testovacích súborov jednotiek** pokrývajúci:
 
-- Poskytovateľ prekladateľov a konverzie formátov
+- Poskytovateľ prekladateľov a konverzie formátu
 - Obmedzenie rýchlosti, istič a odolnosť
 - Sémantická vyrovnávacia pamäť, idempotencia, sledovanie pokroku
 - Databázové operácie a schéma (21 modulov DB )
@@ -425,7 +428,7 @@ Napíšte jednotkové testy v `tests/unit/`, ktoré pokrývajú minimálne:
 - [ ] Smerovanie chybových odpovedí cez `buildErrorBody()` / `sanitizeErrorMessage()` — žiadne nespracované stopy zásobníka v telách odpovedí (pozri [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md) )
 - [ ] Príkazy shellu (`exec` / `spawn`) odovzdávajú hodnoty runtime cez `env`, nie cez reťazcovú interpoláciu
 - [ ] Všetky vstupy overené schémami Zod
-- [ ] Denník zmien** fragment** pridané pod `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` pre zmeny týkajúce sa používateľa (pozri [`changelog.d/README.md`](./changelog.d/README.md) ) — do** nie** upraviť `CHANGELOG.md` priamo; fragmenty sú agregované v čase vydania a nikdy nie sú v konflikte medzi PRs
+- [ ] Denník zmien** fragment** pridané pod `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` pre zmeny týkajúce sa používateľa (pozri [`changelog.d/README.md`](../../../changelog.d/README.md) ) — do** nie** upraviť `CHANGELOG.md` priamo; fragmenty sú agregované v čase vydania a nikdy nie sú v konflikte medzi PRs
 - [ ] Aktualizovaná dokumentácia (ak je k dispozícii)
 - [ ] Neboli otvorené žiadne nové upozornenia CodeQL / Secret-Scanning alebo boli všetky zamietnuté s technickým odôvodnením odkazujúcim na príslušný `docs/security/`
 - [ ] Cesty, ktoré vytvárajú podriadené procesy (`/api/mcp/`, `/api/cli-tools/runtime/`) klasifikované ako `isLocalOnlyPath()` v `src/server/authz/routeGuard.ts` — pozri [tvrdé pravidlo #15](docs/security/ROUTE_GUARD_TIERS.md)

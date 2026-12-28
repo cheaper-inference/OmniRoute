@@ -1,0 +1,1 @@
+- **feat(providers):** GMI Cloud video generation — the `gmi-serving` provider now serves `/v1/videos/generations` with `kling-3.0-turbo-t2v` and `happyhorse-1.1-t2v` through GMI Cloud's request queue

@@ -1,1 +1,0 @@
-- **feat(providers):** add Merkium and Gonka Broker with free-catalog rows (Gonka Broker's phone-gated monthly quota stays out of the real total), and registry support for Moark, Munito, and Experiential Labs.

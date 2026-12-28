@@ -6,7 +6,8 @@
 //   IMAGE                  Docker repository for guard (default cheaperinference/omniroute)
 //   MANIFEST_PATH          Packer manifest file for manifest
 //   DIGITALOCEAN_API_TOKEN team API token for snapshots, smoke and submit
-//   SKIP_EXISTING          "true" skips building a version with an existing snapshot
+//   SKIP_EXISTING          "true" skips building a version whose snapshot was submitted, and fails
+//                          when the version has a snapshot that no run submitted
 //   KEEP                   number of newest snapshots to keep off the review list (default 3)
 //   IMAGE_ID               numeric snapshot ID for smoke and submit
 //   REGION                 smoke Droplet region (default nyc3)
@@ -24,8 +25,14 @@ import fs from "node:fs";
 import { isIPv4 } from "node:net";
 import { setTimeout as sleepFor } from "node:timers/promises";
 
+import { createKeyPair, readCaddyLog } from "./digitalocean-caddy-log.mjs";
+
 const DEFAULT_IMAGE = "cheaperinference/omniroute";
 const DROPLETS_URL = "https://api.digitalocean.com/v2/droplets";
+const KEYS_URL = "https://api.digitalocean.com/v2/account/keys";
+const TAGS_URL = "https://api.digitalocean.com/v2/tags";
+// Set on a snapshot once the Marketplace accepts it. The workflow submits only after the smoke test.
+const SUBMITTED_TAG = "omniroute-submitted";
 const SNAPSHOTS_URL = "https://api.digitalocean.com/v2/snapshots?";
 const SNAPSHOT_PAGE_LIMIT = 10;
 const APPS_URL = "https://api.digitalocean.com/api/v1/vendor-portal/apps";
@@ -195,10 +202,28 @@ export async function snapshots(env, { fetch = globalThis.fetch, log = console.l
     }
 
     teamSnapshots.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
-    const found = teamSnapshots.find(({ name }) => name.startsWith(`omniroute-${version}-`));
+    const sameVersion = teamSnapshots.filter(({ name }) =>
+      name.startsWith(`omniroute-${version}-`)
+    );
+    const skipExisting = env.SKIP_EXISTING === "true" && sameVersion.length > 0;
+    const submitted = sameVersion.find(({ tags }) => tags?.includes(SUBMITTED_TAG));
+    const found = (skipExisting && submitted) || sameVersion[0];
     const existing = shortDetail(found?.name, token);
-    const proceed = !(env.SKIP_EXISTING === "true" && found);
     const older = teamSnapshots.slice(keep);
+    if (skipExisting && !submitted) {
+      // Skipping here would end the run green although nothing was tested or submitted.
+      return report(
+        env,
+        log,
+        "error",
+        `OmniRoute ${version} already has snapshot ${existing} (ID ${shortDetail(found.id, token)}), ` +
+          "but no run marked it as submitted. If the Vendor Portal shows it in review or published, " +
+          `tag it ${SUBMITTED_TAG} instead of submitting again. Otherwise, dispatch the workflow ` +
+          `with version=${version} to build and test again, and set submit=true to send it for review.`,
+        { existing, older_count: older.length }
+      );
+    }
+    const proceed = !skipExisting;
     const overview =
       `Found ${teamSnapshots.length} omniroute-* snapshots. Keeping the ${Math.min(keep, teamSnapshots.length)} newest (KEEP=${keep}). ` +
       "Older snapshots are listed for manual review. This workflow never deletes snapshots.";
@@ -208,7 +233,7 @@ export async function snapshots(env, { fetch = globalThis.fetch, log = console.l
       proceed ? "" : "notice",
       proceed
         ? overview
-        : `OmniRoute ${version} already has snapshot ${existing}. Skipping the build.`,
+        : `OmniRoute ${version} was already submitted with snapshot ${existing}. Skipping the build.`,
       { proceed, existing, older_count: older.length }
     );
     const olderLines = older.map(
@@ -309,6 +334,60 @@ async function deleteDroplet(fetch, token, url, id) {
   }
 }
 
+/**
+ * Register a temporary SSH key so a failed smoke test can read the Caddy journal. Returns nothing
+ * when that is not possible: the smoke test must not depend on it.
+ */
+async function createSmokeKey(fetch, run, token, name, notes) {
+  let pair;
+  try {
+    pair = createKeyPair(run, name);
+    const body = { name, public_key: pair.publicKey };
+    const response = await request(fetch, KEYS_URL, apiOptions(token, "POST", body));
+    if (response.status !== 201) {
+      throw new Error(httpError(response, await response.text(), token));
+    }
+    const id = (await response.json())?.ssh_key?.id;
+    if (!Number.isSafeInteger(id) || id < 1) {
+      throw new Error(
+        `The response has no valid ID. Delete the SSH key named ${name} if it exists.`
+      );
+    }
+    return { ...pair, id };
+  } catch (error) {
+    if (pair) fs.rmSync(pair.dir, { recursive: true, force: true });
+    notes.push([
+      "warning",
+      `Could not create the temporary SSH key, so a failure would have no Caddy log. ${errorDetail(error, token)}`,
+    ]);
+  }
+}
+
+async function deleteSmokeKey(fetch, token, { id, dir }, notes) {
+  try {
+    const response = await request(fetch, `${KEYS_URL}/${id}`, apiOptions(token, "DELETE"));
+    if (response.status !== 204) {
+      throw new Error(httpError(response, await response.text(), token));
+    }
+  } catch (error) {
+    notes.push([
+      "warning",
+      `Could not delete the temporary SSH key ${id}. Delete it in the DigitalOcean team. ${errorDetail(error, token)}`,
+    ]);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+function collectCaddyLog(run, ip, keyPair, token, notes) {
+  const clean = (text) => shortDetail(String(text).replaceAll(ip, "[droplet-ip]"), token);
+  try {
+    for (const line of readCaddyLog({ run, ip, keyPair, clean })) notes.push(["", line]);
+  } catch (error) {
+    notes.push(["warning", `Could not read the Caddy log. ${clean(error.message)}`]);
+  }
+}
+
 async function activePublicIp(fetch, token, url, timeout) {
   const response = await request(fetch, url, apiOptions(token, "GET"), timeout);
   if (response.status !== 200) {
@@ -351,49 +430,113 @@ async function poll(check, deadline, { sleep, now }, timeoutMessage) {
   throw new Error(timeoutMessage());
 }
 
+// Creates the Droplet, waits for HTTPS and always tries to delete the Droplet.
+async function runSmoke({ fetch, token, clock, run, notes }, { body, budget }, key) {
+  const id = await createDroplet(fetch, token, key ? { ...body, ssh_keys: [key.id] } : body);
+  const url = `${DROPLETS_URL}/${id}`;
+  const problems = [];
+  let ip;
+  try {
+    const deadline = clock.now() + budget;
+    ip = await poll(
+      (timeout) => activePublicIp(fetch, token, url, timeout),
+      deadline,
+      clock,
+      () => `Timed out waiting for smoke Droplet ${id} to get an active public IPv4 address.`
+    );
+    let lastFailure = "no attempt finished";
+    await poll(
+      async (timeout) => {
+        lastFailure = await healthFailure(fetch, ip, timeout);
+        return lastFailure === "";
+      },
+      deadline,
+      clock,
+      () =>
+        `Timed out waiting for HTTPS health on smoke Droplet ${id}. Last attempt: ${lastFailure}.`
+    );
+  } catch (error) {
+    problems.push(errorDetail(error, token));
+    if (ip && key) collectCaddyLog(run, ip, key, token, notes);
+  }
+  try {
+    await deleteDroplet(fetch, token, url, id);
+  } catch (error) {
+    // First, because a Droplet left behind keeps costing money.
+    problems.unshift(errorDetail(error, token));
+  }
+  if (problems.length > 0) throw new Error(problems.join(" "));
+  return id;
+}
+
 export async function smoke(
   env,
-  { fetch = globalThis.fetch, sleep = sleepFor, now = Date.now, log = console.log } = {}
+  {
+    fetch = globalThis.fetch,
+    sleep = sleepFor,
+    now = Date.now,
+    log = console.log,
+    run = defaultRun,
+  } = {}
 ) {
   const token = env.DIGITALOCEAN_API_TOKEN;
+  // Printed after the result, so the reason for a failure always comes first.
+  const notes = [];
+  let result;
   try {
-    const { body, budget } = smokeConfiguration(env);
-    const id = await createDroplet(fetch, token, body);
-    const url = `${DROPLETS_URL}/${id}`;
-    const clock = { sleep, now };
+    const configuration = smokeConfiguration(env);
+    const key = await createSmokeKey(fetch, run, token, configuration.body.name, notes);
     try {
-      const deadline = now() + budget;
-      const ip = await poll(
-        (timeout) => activePublicIp(fetch, token, url, timeout),
-        deadline,
-        clock,
-        () => `Timed out waiting for smoke Droplet ${id} to get an active public IPv4 address.`
-      );
-      let lastFailure = "no attempt finished";
-      await poll(
-        async (timeout) => {
-          lastFailure = await healthFailure(fetch, ip, timeout);
-          return lastFailure === "";
-        },
-        deadline,
-        clock,
-        () =>
-          `Timed out waiting for HTTPS health on smoke Droplet ${id}. Last attempt: ${lastFailure}.`
-      );
+      const context = { fetch, token, clock: { sleep, now }, run, notes };
+      const id = await runSmoke(context, configuration, key);
+      result = report(env, log, "", `Smoke Droplet ${id} passed HTTPS health and was deleted.`);
+    } catch (error) {
+      result = report(env, log, "error", redact(error.message, token));
     } finally {
-      await deleteDroplet(fetch, token, url, id);
+      if (key) await deleteSmokeKey(fetch, token, key, notes);
     }
-    return report(env, log, "", `Smoke Droplet ${id} passed HTTPS health and was deleted.`);
   } catch (error) {
-    return report(env, log, "error", errorDetail(error, token));
+    result = report(env, log, "error", errorDetail(error, token));
+  }
+  for (const [level, message] of notes) report(env, log, level, message);
+  return result;
+}
+
+/** Tag the snapshot so a later automatic run can tell it was submitted. */
+async function markSubmitted(env, { fetch, log }) {
+  const token = env.DIGITALOCEAN_API_TOKEN;
+  try {
+    // A tag must exist before it can be assigned. If this fails, the assignment reports why.
+    const created = await request(
+      fetch,
+      TAGS_URL,
+      apiOptions(token, "POST", { name: SUBMITTED_TAG })
+    );
+    await created.body?.cancel();
+    const body = { resources: [{ resource_id: env.IMAGE_ID, resource_type: "image" }] };
+    const url = `${TAGS_URL}/${SUBMITTED_TAG}/resources`;
+    const response = await request(fetch, url, apiOptions(token, "POST", body));
+    if (response.status !== 204) {
+      throw new Error(httpError(response, await response.text(), token));
+    }
+  } catch (error) {
+    report(
+      env,
+      log,
+      "warning",
+      `Could not tag snapshot ${env.IMAGE_ID} as ${SUBMITTED_TAG}. A repeated automatic run for this version will fail. ${errorDetail(error, token)}`
+    );
   }
 }
 
-async function submissionResult(response, env, log, token) {
+async function submissionResult(response, env, { fetch, log }, token) {
   const body = await response.text();
   if (response.status === 200) {
     const status = submissionStatus(body, token);
-    return report(env, log, "", `Marketplace submission accepted. Status: ${status}.`, { status });
+    const message = `Marketplace submission accepted. Status: ${status}.`;
+    const result = report(env, log, "", message, { status });
+    await markSubmitted(env, { fetch, log });
+    return result;
   }
   if (response.status === 400 && REVIEW_BLOCK_PATTERNS.some((pattern) => pattern.test(body))) {
     return report(env, log, "warning", "Marketplace submission blocked by the current review.", {
@@ -438,7 +581,7 @@ export async function submit(env, { fetch = globalThis.fetch, log = console.log 
       });
     }
     const response = await request(fetch, `${APPS_URL}/${appId}`, apiOptions(token, "PATCH", body));
-    return await submissionResult(response, env, log, token);
+    return await submissionResult(response, env, { fetch, log }, token);
   } catch (error) {
     return report(env, log, "error", `Marketplace submission failed. ${errorDetail(error, token)}`);
   }

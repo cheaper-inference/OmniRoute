@@ -1,7 +1,7 @@
 // Combo context-limit resolution. Extracted from contextManager.ts (which is
 // under a frozen file-size ratchet) so the precedence rules below have a single
 // home; contextManager re-exports it for existing importers.
-import { resolveTokenLimit } from "./contextManager.ts";
+import { GENERIC_CONTEXT_FALLBACK_LIMIT, resolveTokenLimit } from "./tokenLimit.ts";
 
 export type ComboContextLimitSource =
   "combo-explicit" | "combo-explicit-capped" | "target" | "combo-min" | "fallback";
@@ -36,10 +36,12 @@ export type ComboContextLimitSource =
  * A non-finite or non-positive `comboContextLength` is ignored, so steps 2-3
  * keep their pre-existing behavior exactly.
  *
- * `placeholder: true` (step 2 only) means the executing target's own window is a passthrough
- * provider's unsourced default (`resolveTokenLimit().placeholder`): the returned number is a guess,
- * so the caller must not enforce or compact against it. It is reported as the target's own limit
- * rather than a sibling's `combo-min`, because a sibling's window is no evidence about this model's.
+ * `placeholder: true` means the returned window is not evidence about the executing model, so the
+ * caller must not enforce or compact against it: either the target's own window is a passthrough
+ * provider's unsourced default (`resolveTokenLimit().placeholder`, step 2, reported as the target's
+ * own limit rather than a sibling's `combo-min`), or the target is unresolved and the sibling
+ * `combo-min` (step 3) is the generic 128000 catch-all default. In both cases a sibling's window is
+ * no evidence about this model's real window (#24310).
  */
 export function resolveComboContextLimit(options: {
   provider: string;
@@ -73,7 +75,10 @@ export function resolveComboContextLimit(options: {
     (value) => Number.isFinite(value) && value > 0
   );
   if (knownTargets.length > 0) {
-    return { limit: Math.min(...knownTargets), source: "combo-min" };
+    const comboMin = Math.min(...knownTargets);
+    return comboMin === GENERIC_CONTEXT_FALLBACK_LIMIT
+      ? { limit: comboMin, source: "combo-min", placeholder: true }
+      : { limit: comboMin, source: "combo-min" };
   }
   return { limit: own.limit, source: "fallback" };
 }

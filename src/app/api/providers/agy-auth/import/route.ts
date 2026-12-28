@@ -11,19 +11,7 @@ import { getProviderAuditTarget } from "@/lib/compliance/providerAudit";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { importAgyAuthSchema } from "@/shared/validation/schemas";
 import { validateBody, isValidationFailure } from "@/shared/validation/helpers";
-import { sanitizeProviderSpecificDataForResponse } from "@/lib/providers/requestDefaults";
-
-function sanitizeConnectionForResponse(connection: Record<string, unknown>) {
-  const safe = { ...connection };
-  delete safe.accessToken;
-  delete safe.refreshToken;
-  delete safe.idToken;
-  delete safe.apiKey;
-  if (safe.providerSpecificData) {
-    safe.providerSpecificData = sanitizeProviderSpecificDataForResponse(safe.providerSpecificData);
-  }
-  return safe;
-}
+import { sanitizeConnectionForResponse } from "../../sanitizeConnectionForResponse";
 
 export async function POST(request: Request) {
   const authError = await requireManagementAuth(request);
@@ -86,7 +74,10 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     if (error instanceof AgyAuthFileError) {
-      return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
+      return NextResponse.json(
+        { error: error.message, code: error.code },
+        { status: error.status }
+      );
     }
     return NextResponse.json(
       { error: sanitizeErrorMessage(error) || "Failed to import Antigravity CLI auth" },

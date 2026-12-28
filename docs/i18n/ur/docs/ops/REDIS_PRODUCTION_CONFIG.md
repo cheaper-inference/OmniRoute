@@ -84,7 +84,7 @@ const redis = new Redis(REDIS_URL, {
 
 **کلیدی تجارت:**
 
-- `maxRetriesPerRequest: null` + `retryStrategy` — پروڈکشن کے لیے ترجیح دی گئی ہے لہذا عارضی Redis دوبارہ شروع ہر درخواست کو فوری طور پر ناکام نہیں کرتا ہے۔ `checkRateLimit()` میں ان میموری فال بیک ناکامی کے راستے کو جذب کر لیتا ہے۔
+- `maxRetriesPerRequest: null` + `retryStrategy` — کو پروڈکشن کے لیے ترجیح دی گئی ہے لہذا عارضی Redis دوبارہ شروع ہونے سے ہر درخواست کو فوری طور پر ناکام نہیں کیا جاتا ہے۔ `checkRateLimit()` میں ان میموری فال بیک ناکامی کے راستے کو جذب کر لیتا ہے۔
 - `lazyConnect: true` — سرور کے کنکشن کو قبول کرنا شروع کرنے سے پہلے Redis کے اوپر ہونے پر ابتدائی انحصار سے گریز کرتا ہے۔
 - `enableAutoPipelining: true` — سمورتی شرح کی حد کی جانچ کے لیے راؤنڈ ٹرپس کو کم کرتا ہے۔ ایک ہی کنکشن پر > 50 RPS پر فائدہ مند۔
 
@@ -114,11 +114,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker کمپوز سیٹنگز
 
-پروڈ کمپوز (`docker-compose.prod.yml`) `redis:8.6.2-alpine` استعمال کرتا ہے۔ شامل کریں:
+پروڈ کمپوز (`docker-compose.prod.yml`) `redis:8.8.5-alpine` استعمال کرتا ہے۔ شامل کریں:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -197,7 +197,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Auth cache — Redis→SQLite فال بیک                            |
 | `src/lib/quota/redisQuotaStore.ts` | اختیاری کوٹہ اسٹور کے لیے علیحدہ Redis کلائنٹ                |
 | `src/lib/quota/storeFactory.ts`    | `sqlite` اور `redis` کوٹہ ڈرائیوروں کے درمیان سوئچ کرتا ہے۔  |
-| `docker-compose.prod.yml`          | Prod Redis کنٹینر (تصویر `redis:8.6.2-alpine`)               |
+| `docker-compose.prod.yml`          | Prod Redis کنٹینر (تصویر `redis:8.8.5-alpine`)               |
 | `.env.example`                     | Redis env vars دستاویزات                                     |
 | `src/app/api/local/redis/`         | دیو کنٹینر آرکیسٹریشن کے لیے API روٹس                        |
 | `bin/cli/commands/redis.mjs`       | CLI ڈیو کنٹینر آرکیسٹریشن کے لیے حکم دیتا ہے۔                |

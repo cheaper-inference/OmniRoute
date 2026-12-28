@@ -100,23 +100,28 @@ export function extractUpscaleSourceImage(body: unknown): string | null {
     if (found) return found;
   }
 
-  if (Array.isArray(b.messages)) {
-    for (const msg of b.messages) {
-      if (!msg || typeof msg !== "object") continue;
-      const content = (msg as Record<string, unknown>).content;
-      if (!Array.isArray(content)) continue;
-      for (const part of content) {
-        if (!part || typeof part !== "object") continue;
-        const p = part as Record<string, unknown>;
-        if (p.type === "image_url" || p.type === "image") {
-          const found = firstImageCandidate(p.image_url ?? p.image ?? p.url);
-          if (found) return found;
-        }
-      }
+  return firstMessageImage(b.messages);
+}
+
+function firstMessageImage(messages: unknown): string | null {
+  if (!Array.isArray(messages)) return null;
+  for (const msg of messages) {
+    if (!msg || typeof msg !== "object") continue;
+    const content = (msg as Record<string, unknown>).content;
+    if (!Array.isArray(content)) continue;
+    for (const part of content) {
+      const found = imageFromPart(part);
+      if (found) return found;
     }
   }
-
   return null;
+}
+
+function imageFromPart(part: unknown): string | null {
+  if (!part || typeof part !== "object") return null;
+  const p = part as Record<string, unknown>;
+  if (p.type !== "image_url" && p.type !== "image") return null;
+  return firstImageCandidate(p.image_url ?? p.image ?? p.url);
 }
 
 function firstImageCandidate(value: unknown): string | null {
@@ -132,16 +137,18 @@ function firstImageCandidate(value: unknown): string | null {
     }
     return null;
   }
-  if (value && typeof value === "object") {
-    const o = value as Record<string, unknown>;
-    if (typeof o.url === "string") return firstImageCandidate(o.url);
-    if (typeof o.image_url === "string") return firstImageCandidate(o.image_url);
-    if (o.image_url && typeof o.image_url === "object") {
-      return firstImageCandidate((o.image_url as Record<string, unknown>).url);
-    }
-    if (typeof o.b64_json === "string") return `data:image/png;base64,${o.b64_json}`;
-    if (typeof o.base64 === "string") return `data:image/png;base64,${o.base64}`;
+  if (!value || typeof value !== "object") return null;
+  return imageFromObject(value as Record<string, unknown>);
+}
+
+function imageFromObject(o: Record<string, unknown>): string | null {
+  if (typeof o.url === "string") return firstImageCandidate(o.url);
+  if (typeof o.image_url === "string") return firstImageCandidate(o.image_url);
+  if (o.image_url && typeof o.image_url === "object") {
+    return firstImageCandidate((o.image_url as Record<string, unknown>).url);
   }
+  if (typeof o.b64_json === "string") return `data:image/png;base64,${o.b64_json}`;
+  if (typeof o.base64 === "string") return `data:image/png;base64,${o.base64}`;
   return null;
 }
 

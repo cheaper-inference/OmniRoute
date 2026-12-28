@@ -8,7 +8,7 @@
 
 OmniRoute egy bővíthető Skills keretrendszert tesz lehetővé, amely lehetővé teszi a nyelvi modellek (és az operátorok) számára, hogy újrafelhasználható — képességeket állítsanak össze a fájlrendszer olvasásaitól és HTTP kérésétől a sandbox kódvégrehajtásig és a kurált piaci készségig.
 
-A készség egy verziózott, séma által meghatározott munkaegység. OmniRoute eszközdefiníciókként képes készségeket beilleszteni a kimenő kérésekbe, elfoghatja a modellből visszaérkező eszközhívásokat, futtathatja a megfelelő kezelőt, és visszaadhatja az eredményt a modellnek, így a beszélgetés folytatódhat. A modell soha nem látja a megvalósítást — csak az eszköz interfészt.
+A készség egy verziózott, séma által meghatározott munkaegység. OmniRoute képességeket eszközdefinícióként illeszthet be a kimenő kérésekbe, elfoghatja a modellből visszaérkező eszközhívásokat, futtathatja a megfelelő kezelőt, és a nem streamelési kérelmek esetén a szerver tulajdonában lévő eszközhurok bekapcsolásával visszacsatolhatja az eredményt a modellbe, hogy a beszélgetés folytatódhasson (lásd: [Streaming és a szerver által birtokolt eszközhurok](#streaming-and-the-server-owned-tool-loop) ). A modell soha nem látja a megvalósítást — csak az eszköz interfészt.
 
 ---
 
@@ -36,41 +36,42 @@ Az Agent Skills katalógusról, a generátorról, MCP eszközökről és A2A ké
 
 ## Fogalmak
 
-### Skillforrások
+### Képességforrások
 
-Három skillforrás létezik egymás mellett ugyanabban a regisztrációs tárban:
+A készségek három forrása létezik ugyanabban a nyilvántartásban:
 
-1. **Beépített skillek** (`src/lib/skills/builtins.ts`) — az OmniRoute részeként érkeznek. A gyakori eseteket fedik le:
-   - `file_read`, `file_write` — API-kulcsonkénti izolált munkaterület a `<DATA_DIR>/skills/workspaces/<hashed-key>/` alatt
-   - `http_request` — kimenő HTTP a `safeOutboundFetch` használatával, `guard: "public-only"` beállítással
-   - `web_search` — cserélhető keresési szolgáltató gyorsítótárazással (`executeWebSearch`)
-   - `eval_code` — Dockerben izolált `node`- vagy `python`-kódfuttatás
-   - `execute_command` — Dockerben izolált shellparancs
-   - `browser` — Playwright-alapú váz, alapértelmezés szerint letiltva (`builtin/browser.ts`)
-2. **SkillsMP** (az OmniRoute piactere) — lekérés a `https://skillsmp.com/api/v1/skills/search` címről. A Settings felületén megadott `skillsmpApiKey` szükséges hozzá.
-3. **SkillsSH** (`skills.sh` közösségi katalógus) — lekérés a `https://skills.sh/api/search` címről. Nincs szükség hitelesítésre; a SKILL.md tartalma közvetlenül a GitHubról érkezik.
+1. **Beépített készségek** (`src/lib/skills/builtins.ts`) — OmniRoute együtt szállítva. Ismertesse a gyakori eseteket:
+   - `file_read`, `file_write` — API-kulcsonkénti sandbox munkaterület a `<DATA_DIR>/skills/workspaces/<hashed-key>/` alatt
+   - `http_request` — kimenő HTTP `safeOutboundFetch` keresztül `guard: "public-only"`
+   - `web_search` — csatlakoztatható keresőszolgáltató gyorsítótárazással (`executeWebSearch`)
+   - `eval_code` — Docker-sandboxos `node` vagy `python` végrehajtás
+   - `execute_command` — Docker-sandbox héjparancs
+2. **SkillsMP** (a OmniRoute piactér) — letöltve `https://skillsmp.com/api/v1/skills/search`-ből. `skillsmpApiKey` szükséges a Beállításokban.
+3. **SkillsSH** (`skills.sh` közösségi katalógus) — letöltve `https://skills.sh/api/search` ből. Nincs szükség hitelesítésre; SKILL.md tartalom GitHub nyersből húzva.
 
-Egyetlen „aktív szolgáltató” szabályozza, hogy az irányítópult melyik katalógusból telepítsen (`src/lib/skills/providerSettings.ts`). A **Settings → Memory & Skills** alatt váltható. Alapértelmezés: `skillsmp`.
+Egyetlen „aktív szolgáltató” szabályozza, hogy melyik katalógusból telepítse a műszerfalat (`src/lib/skills/providerSettings.ts`). Váltsd alá** Beállítások → Memória és készségek** . Alapértelmezés: `skillsmp`.
 
-### Skillazonosító
+### Skill Identity
 
-A skillek kulcsa a memóriában tárolt regisztrációs tárban (`src/lib/skills/registry.ts`) a `name@version`. A verziónak szemantikus verziónak kell lennie (`^\d+\.\d+\.\d+$`). A `resolveVersion()` értelmezi a `^`, `~`, `>`, `>=`, `<`, `<=`, `==` és pontos egyezési megszorításokat.
+A készségeket `name@version` kulcsolja a memórián belüli beállításjegyzékben (`src/lib/skills/registry.ts`). A verziónak semver (`^\d+\.\d+\.\d+$`) kell lennie. `resolveVersion()` megérti `^`, `~`, `>`, `>=`, `<`, `<=`, `==` és a pontos egyezés megszorításait.
 
-### Skillmód
+### Ügyességi mód
 
-Minden skill rendelkezik egy futásidejű móddal, amely szabályozza, hogy mikor történjen meg a beillesztése:
+Minden képességnek van egy futásidejű módja, amely szabályozza, hogy mikor kerül beadásra:
 
-| Mód    | Viselkedés                                                                                                                     |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| `on`   | Mindig beillesztésre kerül eszközdefinícióként                                                                                 |
-| `off`  | Soha nem kerül beillesztésre, és soha nem hajtható végre                                                                       |
-| `auto` | A bejövő kérés alapján pontozódik; csak akkor kerül beillesztésre, ha a pontszám ≥ `AUTO_MIN_SCORE` (alapértelmezés szerint 3) |
+| Mód    | Viselkedés                                                                                       |
+| ------ | ------------------------------------------------------------------------------------------------ |
+| `on`   | Mindig szerszámdefinícióként befecskendezve                                                      |
+| `off`  | Soha nem injektált, soha nem futtatható                                                          |
+| `auto` | Pontozás a bejövő kérésre; csak akkor fecskendezik be, ha ≥ `AUTO_MIN_SCORE` (alapértelmezett 3) |
 
-A piactérről telepített skillek alapértelmezett módja az `auto`. Az `enabled=true` és `mode="off"` együttesen azt jelenti, hogy „regisztrált, de inaktív” — az `enabled` értékének a régi oszlopon keresztüli átváltása a `mode` értékét is módosítja, hogy a régebbi kódútvonalak konzisztensek maradjanak (`src/app/api/skills/[id]/route.ts`).
+`auto` a piactéren telepített készségek alapértelmezett értéke. `enabled=true` és `mode="off"` együtt azt jelenti, hogy "regisztrált, de inaktív" — `enabled` átváltása a legacy oszlopon keresztül, `mode` is ütközik, így a régebbi kódútvonalak konzisztensek maradnak (`src/app/api/skills/[id]/route.ts`).
+
+A készségek csak azokban a kérésekben vannak beillesztve, amelyekben OmniRoute nem adatfolyamot fut, így `"stream": true` vel rendelkező kérések általában nem kapnak semmit, bármilyen mód is legyen. Lásd [: Streaming és a szerver tulajdonában lévő eszközhurok](#streaming-and-the-server-owned-tool-loop).
 
 ### Állapot (végrehajtások)
 
-A skillek végrehajtását a `skill_executions` tábla követi nyomon a következő állapotokkal (`src/lib/skills/types.ts`):
+A készségek végrehajtását a `skill_executions` táblázat követi nyomon a következő állapotokkal (`src/lib/skills/types.ts`):
 
 ```ts
 enum SkillStatus {
@@ -82,46 +83,57 @@ enum SkillStatus {
 }
 ```
 
-### Regisztrációstár-gyorsítótár
+### Registry Cache
 
-A `SkillRegistry` egy singleton, 60 másodperces TTL-gyorsítótárral (`registry.ts:14`). A `loadFromDatabase()` idempotens, és a `pendingLoad` segítségével kiszűri az egyidejű duplikált hívásokat. Minden írás (`register`/`unregister`/`unregisterById`) érvényteleníti a gyorsítótárat. A verziók a `getSkillVersions(name)` használatával kérdezhetők le, a verziómegszorítások pedig a `resolveVersion(name, constraint)` segítségével oldhatók fel.
+`SkillRegistry` egy szingli 60 másodperces TTL gyorsítótárral (`registry.ts:14`). `loadFromDatabase()` idempotens, és `pendingLoad` keresztül megszünteti a párhuzamos hívásokat. Bármilyen írás (`register`/`unregister`/`unregisterById`) érvényteleníti a gyorsítótárat. Keresse meg a verziókat `getSkillVersions(name)` és `resolveVersion(name, constraint)` segítségével.
 
-### Szolgáltatófüggő beillesztés
+### Szolgáltató-tudatos injekció
 
-A `src/lib/skills/injection.ts` fájlban található `injectSkills()` az a belépési pont, amely a regisztrált skilleket szolgáltatóspecifikus eszközdefiníciókká alakítja:
+`injectSkills()` `src/lib/skills/injection.ts` -ben az a belépési pont, amely a regisztrált készségeket szolgáltató-specifikus eszközdefiníciókká alakítja:
 
 - **OpenAI** — `{ type: "function", function: { name, description, parameters } }`
 - **Anthropic** — `{ name, description, input_schema }`
 - **Google (Gemini)** — `{ name, description, parameters }`
 
-Az eszköz neve `name@version` formátumban van kódolva, így a kezelő kiválaszthatja a megfelelő verziót, amikor a modell visszahívja.
+A szerszám neve `name@version` kódolású, így a kezelő kiválaszthatja a megfelelő verziót, amikor a modell visszahívja.
 
-### AUTO pontozás
+### AUTO Pontozás
 
-Ha `mode="auto"`, minden készségjelölt pontozásra kerül a kérés kontextusa alapján (`scoreAutoSkill()` az `injection.ts` fájlban):
+Amikor `mode="auto"`, minden jelölt készséget a kéréskörnyezethez viszonyítva pontoznak (`scoreAutoSkill()` in `injection.ts`):
 
-| Jel                                                                    | Pont           |
-| ---------------------------------------------------------------------- | -------------- |
-| A készség neve szó szerint szerepel a kontextusban                     | +6             |
-| Minden, a kontextus egy tokenjével egyező névtoken                     | +2             |
-| Minden, a kontextusra illeszkedő címkerészlet                          | +3             |
-| Minden, a kontextusra illeszkedő leírástoken                           | +1             |
-| A háttérbeli indok egy névtokenre illeszkedik                          | +2 tokenenként |
-| A háttérbeli indok egy címkére illeszkedik                             | +2 tokenenként |
-| A címkékben lévő szolgáltatói utalás megfelel a kérés szolgáltatójának | +2 / −2        |
+| Jel                                                              | Pontok          |
+| ---------------------------------------------------------------- | --------------- |
+| A készség neve szó szerint megjelenik a szövegkörnyezetben       | +6              |
+| Minden névjogkivonat megegyezik egy kontextusjogkivonattal       | +2              |
+| Minden címke részkarakterlánc megfelel a kontextusnak            | +3              |
+| Minden leírási token megfelel a kontextusnak                     | +1              |
+| A háttér oka megegyezik egy névtokennel                          | + 2 tokenenként |
+| A háttér oka megegyezik egy címkével                             | + 2 tokenenként |
+| A szolgáltatói tipp a címkékben megegyezik a kérésszolgáltatóval | +2 / −2         |
 
-A legjobb `AUTO_MAX_SKILLS = 5` készség kerül beillesztésre, amelynek pontszáma `score >= AUTO_MIN_SCORE = 3`. Holtverseny esetén először az `installCount` szerinti csökkenő sorrend, majd a név szerinti ábécésorrend dönt (`injection.ts:225-235`).
+A legjobb `AUTO_MAX_SKILLS = 5` készségeket `score >= AUTO_MIN_SCORE = 3` vel beadják. A kötelékeket `installCount` (desc), majd az alfabetikus név (`injection.ts:225-235`) szakítja meg.
 
-### Eszközhívások elfogása
+### Eszközhívás elfogása
 
-A csevegéskezelő meghívja a `handleToolCallExecution()` függvényt a `src/lib/skills/interception.ts` fájlban, miután a felsőbb szintű szolgáltató eszközhívást tartalmazó választ ad vissza:
+`src/lib/skills/interception.ts` ben lévő `handleToolCallExecution()` a chatkezelő hívja meg, miután az upstream eszközhívási választ ad vissza:
 
-1. Az `extractToolCalls()` beolvassa a szolgáltatóspecifikus formátumokat (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
-2. Először a beépített eszközálnevek (például `omniroute_web_search` → `web_search`) kerülnek feloldásra. A beépített kezelők közvetlenül futnak.
-3. Minden más a `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })` híváson keresztül fut.
-4. Az eredmények visszakerülnek a válaszba — a megfelelő formátumban `tool_results`, `function_call_output` elemekként vagy Anthropic `tool_result` blokkokként.
+1. `extractToolCalls()` beolvassa a szolgáltató-specifikus alakzatokat (OpenAI `tool_calls` / Válaszok `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
+2. Először a beépített eszközálnevek (pl. `omniroute_web_search` → `web_search`) kerülnek feloldásra. A beépített kezelők sorban futnak.
+3. Bármi más `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })` keresztül vezet.
+4. Az eredmények visszakerülnek a válaszba: egy `tool_results` tömb a csevegés befejezéseinél, `function_call_output` elemek a Válaszok API részen, és egyszerű segédszöveg blokkok Anthropic üzeneteknél, mivel Anthropic csak felhasználói üzenetekben fogadja el `tool_result` blokkokat. A kivétel a `omniroute_web_search`, amely `server_tool_use` + `web_search_tool_result` pár lesz.
 
-A végrehajtási kontextusban a `customSkillExecutionEnabled` értéke `false`-ra állítható, hogy csak a beépített elfogás legyen engedélyezett (azoknál a kérési útvonalaknál használatos, amelyek kifejezetten letiltják a felhasználó által definiált kezelőket).
+`customSkillExecutionEnabled` a végrehajtási környezetben `false` -re állítható, hogy csak a beépített elfogást engedélyezze (ezt olyan kérési útvonalak használják, amelyek kifejezetten letiltják a felhasználó által definiált kezelőket).
+
+### Streaming és a szerver tulajdonában lévő eszközhurok
+
+A készségek és a beépített memóriaeszközök csak olyan kérésekbe kerülnek beillesztésre, amelyeket OmniRoute nem streamel (`open-sse/handlers/chatCore/memorySkillsInjection.ts`) futtat. OmniRoute csak a nem streaming útvonalon fogja el az eszközhívásokat, és a streaming kliens maga futtatja az eszközeit, így `"stream": true` vel rendelkező kérés nem kap beinjektált eszközöket, és soha nem ad át olyan eszközt, amelyet nem deklarált. A kivétel a streaming Responses API kliens, vagy a Cursor irányított Claude kliens, amely egy `web_search` eszközt deklarál, OmniRoute lecseréli a saját tartalékát: OmniRoute lefut, amely nem adatfolyamot kér, és a végső választ SSE ként (`open-sse/handlers/chatCore.ts`) játssza le, tehát követi az alábbi, nem adatfolyam-továbbítási szabályokat. A készségeket vagy memóriát igénylő streaming ügynök ehelyett MCP en keresztül hívhatja őket a `omniroute_skills_*` eszközökkel (lásd [MCP Tools](#mcp-tools) ) és a `omniroute_memory_*` eszközökkel.
+
+Nem streamelési kérés esetén az, hogy mi történik azután, hogy a modell meghív egy beadott képességet, a `SERVER_OWNED_TOOL_LOOP_ENABLED` funkciójelzőtől ( [FEATURE_FLAGS.md](../reference/FEATURE_FLAGS.md) ) függ, amely alapértelmezés szerint ki van kapcsolva:
+
+- **Flag off (default).** OmniRoute lefuttatja a készségeket, és hozzáadja az eredményt a válaszhoz, amint azt [a Tool Call Interception című](#tool-call-interception) részben leírtuk, de nem hívja meg újra a modellt, így a modell soha nem látja az eredményt. A csevegés befejezésekor a válasz továbbra is a modell eszközhívásával (`finish_reason: "tool_calls"`) végződik, és a kimenetet `tool_results`-ben viszi tovább. A folytatáshoz az ügyfélnek magának kell visszaküldenie az eredményt.
+- **Flag on.** A Chat Completions (`/v1/chat/completions`) és Anthropic Messages (`/v1/messages`) esetén OmniRoute visszaküldi a készségek eredményeit a modellnek, és visszaadja a modell következő válaszát (`src/lib/skills/serverOwnedToolLoop.ts`). Legfeljebb 3 utóhívást (`MAX_FOLLOW_UPS`) kezdeményez 120 másodperces költségvetésen belül (`LOOP_BUDGET_MS`). A hurok korán leáll, és a válasz az eddig összegyűjtött készségeredményeket hordozza, amikor a modell a kliens által deklarált eszközt is meghívja, amikor az eszköz kimenete eléri a mérethatárt, vagy ha a követési számlálás vagy az időkeret lejár.
+
+A ciklus csak erre a két APIs fut. Soha nem fut streaming kérésekre vagy a Responses API (`/v1/responses`) esetén, bármit is mond a jelző (`open-sse/handlers/chatCore/serverOwnedToolLoopGate.ts`). A streaming kéréseken való futtatását [#22478](https://github.com/cheaper-inference/OmniRoute/issues/22478) követi.
 
 ---
 
@@ -183,12 +195,6 @@ A `file_read` és a `file_write` minden elérési utat egy API-kulcsonkénti mun
 
 ---
 
-## Hibrid végrehajtó (előzetes)
-
-A `src/lib/skills/hybrid.ts` egy `HybridExecutor` típust definiál, amely hívásonként dönt a `direct` (folyamaton belüli) és a `sandbox` végrehajtás között, továbbá időtúllépési vagy memóriahibák esetén `autoUpgrade` alapú újrapróbálkozási útvonalat biztosít. A beépített `directExecutor` / `sandboxRunner` implementációk csonkok (az `executeDirect`, illetve az `executeInSandbox` helyőrző objektumokat ad vissza) — ezt a modult fejlesztés alatt álló szerződésként kell kezelni. A tényleges végrehajtás továbbra is a `skillExecutor` + `SandboxRunner` használatával történik.
-
----
-
 ## Adattárolás
 
 A séma két migrációban található:
@@ -202,7 +208,7 @@ A `skill_executions.status` értékét adatbázisszintű megszorítás korlátoz
 
 ## REST API
 
-Minden végpont `src/app/api/skills/` alatt él. A felügyeleti végpontok (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) megkövetelik** menedzsment hitelesítés** `requireManagementAuth()` keresztül. A marketplace/install folyamok a világosabb `isAuthenticated()` (munkamenet vagy API billentyű) használják.
+Minden végpont `src/app/api/skills/` alatt él. A felügyeleti végpontok (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) megkövetelik** menedzsment hitelesítés** `requireManagementAuth()` keresztül. A marketplace/install folyamok a könnyebb `isAuthenticated()` (munkamenet vagy API billentyű) használják.
 
 | Végpont | Módszer | Cél |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
@@ -238,7 +244,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-A `handlerCode` karakterlánc a** kezelőnév keresése** — nem futtatható kód. A végrehajtó leképezi `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`) keresztül. A Marketplace-telepítések a SKILL.md szöveget ebben a mezőben tárolják dokumentációként és útvonal-végrehajtásként a modell által generált eszközhívásokon keresztül. A felhasználó által biztosított önkényes forrás nem értékelhető.
+A `handlerCode` karakterlánc a** kezelőnév keresése** — nem futtatható kód. A végrehajtó leképezi `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`) keresztül. A Marketplace-telepítések ehelyett a `SKILL.md` szöveget tárolják ebben a mezőben: amikor a modell egy ilyen eszközt hív meg, OmniRoute ezt a szöveget adja vissza az eszköz eredményeként, legfeljebb 32 000 karakter hosszúságban, és a csonkolásra vonatkozó megjegyzéssel. Az önkényes, felhasználó által biztosított forrás nem kerül értékelésre, és a piactérről származó kód sem kerül végrehajtásra.
 
 ---
 
@@ -257,21 +263,15 @@ Az átviteli beállításokat és a hatókör-hozzárendeléseket lásd az [MCP-
 
 ---
 
-## A2A-integráció
+## Új beépített készség hozzáadása
 
-A `src/lib/skills/a2a.ts` exportálja a `memory_aware_routing` A2A-képességleírót és egy `registerA2ASkill(registry)` segédfüggvényt. Az egyéni A2A-képességek a `src/lib/a2a/skills/` könyvtárban találhatók, és az `A2A_SKILL_HANDLERS` (`src/lib/a2a/taskExecution.ts`) továbbítja őket. A feladat teljes életciklusát lásd az [A2A-SERVER.md](./A2A-SERVER.md) fájlban.
-
----
-
-## Új beépített képesség hozzáadása
-
-1. **Definiálja a kezelőt** a `src/lib/skills/builtins.ts` fájlban (vagy a `src/lib/skills/builtin/` alatti egyik kapcsolódó fájlban). Szignatúra: `(input, { apiKeyId, sessionId }) => Promise<output>`.
-2. **Sandboxolt kódútvonal?** Hívja meg a `sandboxRunner.run(image, command, env, sandboxConfig({...}))` függvényt. Használja a `normalizeImage()` függvényt az engedélyezési lista ellenőrzéséhez.
-3. **Fájlrendszerbeli elérési út?** A lemez elérése előtt mindig vezesse át a `resolveWorkspacePath(input, context)` függvényen.
-4. **Hálózati hívás?** Használja a `safeOutboundFetch` függvényt a `guard: "public-only"` beállítással; tisztítsa meg a fejléceket a `sanitizeHeaders()` használatával.
-5. **Regisztrálja** egy bejegyzés hozzáadásával a `builtinSkills` listához (vagy induláskor egy `registerBrowserSkill(executor)` jellegű függvény meghívásával).
-6. **Kösse be a beépített eszközálneveket** (opcionális) a `BUILTIN_TOOL_ALIASES` objektumban (`interception.ts:23`), ha a felsőbb szintű modell eltérő nevet bocsát ki.
-7. **Tesztek** a `src/lib/skills/__tests__/` könyvtárban (Vitest).
+1. **Határozza meg a kezelőt** `src/lib/skills/builtins.ts`. Aláírás: `(input, { apiKeyId, sessionId }) => Promise<output>`.
+2. **Sandbox kódútvonal?** Hívd `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Használja `normalizeImage()` az engedélyezési lista ellen.
+3. **Fájlrendszer elérési útja?** A lemez megérintése előtt mindig menjen át `resolveWorkspacePath(input, context)`.
+4. **Hálózati hívás?** Használja `safeOutboundFetch` t `guard: "public-only"`; fertőtlenítse a fejléceket `sanitizeHeaders()` segítségével.
+5. **Nyilvántartás** a `builtinSkills` bejegyzés hozzáadásával.
+6. **Vezetékes beépített eszközálnevek** (opcionális) a `BUILTIN_TOOL_ALIASES` (`interception.ts:23`), ha az upstream modell más nevet ad ki.
+7. **Tesztek** `src/lib/skills/__tests__/` (Vitest).
 
 ---
 
@@ -297,93 +297,89 @@ A `src/lib/skills/a2a.ts` exportálja a `memory_aware_routing` A2A-képességle�
 
 ---
 
-## Végrehajtási életciklus (v3.8.16+)
+## Végrehajtási életciklus (v3.8.16 +)
 
-A `SkillExecutor` (`src/lib/skills/executor.ts`) egy **singleton**, amely minden készségmeghívást kezel. Életciklusának megértése elengedhetetlen az időtúllépések, az újrapróbálkozások és a végrehajtási állapot hibakereséséhez.
+A `SkillExecutor` (`src/lib/skills/executor.ts`) a** szingli** amely minden készséghívást kezel. Életciklusának megértése kritikus fontosságú az időtúllépések, az újrapróbálkozások és a végrehajtási állapot hibakeresése szempontjából.
 
-### Az ötlépcsős életciklus
+### Az 5 szakaszos életciklus
 
 ```
-   execute() meghívva
+   execute() called
         │
         ▼
   ┌─────────────┐
-  │  PENDING    │  ← várólistán, még nem indult el (adatbázisrekord létrehozva)
+  │  PENDING    │  ← queued, not yet started (DB row created)
   └──────┬──────┘
-         │ kezelő indítása
+         │ start handler
          ▼
   ┌─────────────┐
-  │  RUNNING    │  ← kezelő meghívva időkorláttal
+  │  RUNNING    │  ← handler invoked with timeout
   └──────┬──────┘
          │
     ┌────┴────┬──────────┬──────────┐
     │         │          │          │
     ▼         ▼          ▼          ▼
-  SUCCESS   ERROR     TIMEOUT   (nincs más útvonal — a szülőfolyamat leállította)
+  SUCCESS   ERROR     TIMEOUT   (no other path — killed by parent)
     │         │          │
     └────┬────┴──────────┘
          │
          ▼
-   Az adatbázisrekord frissítve az állapottal, a kimenettel és a durationMs értékével
+   DB row updated with status, output, durationMs
 ```
 
 ### Alapértelmezett konfiguráció
 
-| Beállítás    | Alapértelmezés  | Konfigurálható ezzel                 |
-| ------------ | --------------- | ------------------------------------ |
-| `timeout`    | `30000` (30 mp) | `skillExecutor.setTimeout(ms)`       |
-| `maxRetries` | `3`             | `skillExecutor.setMaxRetries(count)` |
+| Beállítás | Alapértelmezett | keresztül konfigurálható       |
+| --------- | --------------- | ------------------------------ |
+| `timeout` | `30000` (30s)   | `skillExecutor.setTimeout(ms)` |
 
-> **Fontos**: A végrehajtó singleton — a `setTimeout()` meghívása globálisan befolyásolja az összes ezt követő meghívást. A készségenkénti időkorlátok jelenleg nem támogatottak; ha készségenként eltérő időkorlátokra van szüksége, indítson külön folyamatokat, vagy készítsen elágazást a végrehajtóból.
+> **Fontos** : A végrehajtó egy szimpla —, amely `setTimeout()` hívja az összes későbbi hívásra globálisan. A készségenkénti időtúllépések jelenleg nem támogatottak; ha készségenként különböző időtúllépésekre van szüksége, küldjön be külön folyamatokat, vagy forgassa el a végrehajtót.
 
-### Állapotértékek
+### Állapot értékek
 
-A `src/lib/skills/types.ts` fájlból:
+A `src/lib/skills/types.ts`:
 
 ```ts
 enum SkillStatus {
-  PENDING = "pending", // Várólistán, még nem indult el
-  RUNNING = "running", // A kezelő meghívva
-  SUCCESS = "success", // A kezelő érvényes kimenetet adott vissza
-  ERROR = "error", // A kezelő kivételt dobott
-  TIMEOUT = "timeout", // Túllépte a végrehajtó időkorlátját
+  PENDING = "pending", // Queued, not yet started
+  RUNNING = "running", // Handler invoked
+  SUCCESS = "success", // Handler returned valid output
+  ERROR = "error", // Handler threw an exception
+  TIMEOUT = "timeout", // Exceeded the executor's timeout
 }
 ```
 
-> **Megjegyzés**: A `TIMEOUT` állapot definiálva van az enumban, de a végrehajtó jelenlegi implementációja **valójában nem írja be az adatbázisba** — az időtúllépések `ERROR` állapotként jelennek meg, a következő üzenettel: `"Skill execution timed out"`. Az állapotérték későbbi használatra van fenntartva.
+> **Jegyzet** : A `TIMEOUT` állapot a felsorolásban van meghatározva, de az** valójában nincs a DB írva** az aktuális végrehajtó implementáció által — időtúllépések `ERROR` jelennek meg a `"Skill execution timed out"` üzenettel. Az állapotlistát későbbi használatra fenntartjuk.
 
-### Végrehajtások vizsgálata
+### Kivégzések ellenőrzése
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
 
-// Adott végrehajtás lekérése azonosító alapján
+// Get a specific execution by ID
 const exec = skillExecutor.getExecution("exec-uuid-123");
 if (exec) {
   console.log(`${exec.skillName}: ${exec.status} in ${exec.durationMs}ms`);
 }
 
-// Egy API-kulcshoz tartozó legutóbbi végrehajtások listázása
+// List recent executions for an API key
 const recent = skillExecutor.listExecutions("api-key-id", 50, 0);
 for (const e of recent) {
   console.log(`${e.skillName} → ${e.status} (${e.durationMs}ms)`);
 }
 
-// Végrehajtások teljes számának lekérése
+// Count total executions
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
-### Újrapróbálkozási viselkedés
+### Viselkedés újrapróbálkozása
 
-A `maxRetries` beállítás tárolva van, de a végrehajtó `execute()` metódusa **jelenleg nem használja** — csak egyetlen kísérletet hajt végre. A `maxRetries` érték a későbbi implementáció, valamint az azt kiolvasni kívánó hookok számára van elérhetővé téve.
+A végrehajtó nem próbálkozik újra. `execute()` módszere egyetlen kísérletet tesz. `maxRetries` továbbra is a skill config mezője (`SkillConfigSchema` in `src/lib/skills/schemas.ts`, default `3`), de a végrehajtó nem olvassa be.
 
-Egyelőre az újrapróbálkozásokat magában a készségkezelőben kell megvalósítani. A beépített
-készségek a végrehajtóhoz vannak regisztrálva (például `registerBuiltinSkills(executor)`
-/ `registerBrowserSkill(executor)` a `src/lib/skills/builtin/` könyvtárban); bármelyik regisztrált kezelő
-tartalmazhat saját újrapróbálkozási ciklust:
+Az újrapróbálkozásokat egyelőre magában a készségkezelőben kell megvalósítani. A beépített készségeket a végrehajtóval szemben regisztrálják (pl. `registerBuiltinSkills(executor)`); Bármelyik kezelőt is regisztrálja, becsomagolhatja a saját újrapróbálkozási ciklusát:
 
 ```ts
-// egy készségkezelőn belül
+// inside a skill handler
 async function handler(input, ctx) {
   const maxRetries = 3;
   let lastError: Error | null = null;
@@ -441,38 +437,23 @@ majd a név dönt. A teljes ponttáblázatot lásd a dokumentum korábbi
 
 ---
 
-## Beépített készségek katalógusa
+## Beépített készségkatalógus
 
-Az OmniRoute válogatott beépített készségeket tartalmaz a `src/lib/skills/builtin/` könyvtárban. A leggyakoribbak:
+OmniRoute beépített készségek (`src/lib/skills/builtins.ts`) válogatott készletével szállítja. A leggyakoribbak:
 
-### Böngészőautomatizálási készség
+### Egyéb beépített kategóriák
 
-A böngészőkészség (`src/lib/skills/builtin/browser.ts`) fej nélküli böngészőautomatizálást biztosít Playwright/Puppeteer használatával. **Meg van valósítva, de nem része az alapértelmezett készségkatalógusnak** — a használatához külön telepítse a böngészőbővítmény beépülő modulját.
-
-```ts
-// Engedélyezze a konfigurációban
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // Mindig explicit meghívást igényeljen
-  allowedSkills: ["browser"],
-  timeout: 60000, // 60 másodperc az oldalbetöltésekhez
-  maxRetries: 1,
-};
-```
-
-### További beépített kategóriák
-
-| Kategória   | Készségek                                     | Mód    |
-| ----------- | --------------------------------------------- | ------ |
-| Fájl I/O    | `file_read`, `file_write`                     | AUTO   |
-| HTTP        | `http_request`                                | AUTO   |
-| Keresés     | `web_search`                                  | AUTO   |
-| Kódfuttatás | `eval_code` (elkülönített JavaScript/Python)  | HYBRID |
-| Rendszer    | `execute_command` (elkülönített CLI-futtatás) | MANUAL |
+| Kategória | Készségek                                        | Mód    |
+| --------- | ------------------------------------------------ | ------ |
+| Fájl I/O  | `file_read`, `file_write`                        | AUTO   |
+| HTTP      | `http_request`                                   | AUTO   |
+| Keresés   | `web_search`                                     | AUTO   |
+| Code Exec | `eval_code` (sandboxed JavaScript/Python)        | HYBRID |
+| Rendszer  | `execute_command` (homokdobozos CLI végrehajtás) | MANUAL |
 
 ### Egyéni készség hozzáadása
 
-Az egyéni készségek beépülőmodul-rendszeren keresztüli hozzáadásáról lásd a [Beépülőmodul-SDK és készségintegráció](./PLUGIN_SDK.md) című dokumentumot.
+Tekintse meg a [Plugin SDK & Skills Integration részt](./PLUGIN_SDK.md), hogy hogyan adhat hozzá egyéni készségeket a bővítményrendszeren keresztül.
 
 ---
 

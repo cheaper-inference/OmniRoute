@@ -49,7 +49,7 @@ Mbunye ọ bụla na-enye ụdị nkọwa nke ya na `/openapi.yaml`, nke a na-em
 
 ---
 
-## Mkparịta ụka Chat
+## Mkparịta ụka emecha
 
 ```bash
 POST /v1/chat/completions
@@ -65,40 +65,51 @@ Content-Type: application/json
 }
 ```
 
-Mgbe mkpebi model gosipụtara model a na-amaghị ama, OmniRoute na-eweghachite HTTP `404` nke nwere
-`error.code` edobere na `model_not_found` tupu ya akpọtụrụ onye na-eweta ọrụ upstream.
-Nke a na-emetụtakwa `/v1/messages` na `/v1/responses`.
+Mgbe mkpebi nlereanya na-akọ ụdị amabeghị, OmniRoute ga-eweghachi HTTP `404` yana `error.code` atọrọ na `model_not_found` tupu ịkpọtụrụ onye na-eweta ihe dị elu. Nke a metụtakwara `/v1/messages` na `/v1/responses`.
 
-### Isiokwu Omenala
+### nkụnye eji isi mee
 
-| Header                   | Direction | Description                                                                                                                                                                                                                                                                                                                                   |
-| ------------------------ | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-No-Cache`   | Arịrịọ    | Tọọ ka ọ bụrụ `true` iji gafee cache                                                                                                                                                                                                                                                                                                          |
-| `x-omniroute-no-memory`  | Arịrịọ    | Tọọ ka ọ bụrụ `true` iji wụpụ ntinye memory + skills maka arịrịọ a (ọ na-enyocha no-cache; na-ezere mmefu token/cost nke oku ọ bụla)                                                                                                                                                                                                          |
-| `x-omniroute-no-log`     | Arịrịọ    | Tọọ ka ọ bụrụ `true` iji wepụ payload arịrịọ/nzaghachi na call logs maka arịrịọ inference a (ụzọ niile nke ezinụlọ chat: Chat Completions, Responses, Messages, Completions, Gemini). A ka na-edekọ timestamp, model, ọnọdụ, oge na ọnụ ọgụgụ token. Jikọta ya na `x-omniroute-no-memory` na `x-omniroute-no-cache` maka ịjụ ọdịnaya kpamkpam |
-| `X-OmniRoute-Progress`   | Arịrịọ    | Tọọ ka ọ bụrụ `true` maka mmemme ọganihu                                                                                                                                                                                                                                                                                                      |
-| `X-Session-Id`           | Arịrịọ    | Igodo sticky session maka njikọ session nke mpụga                                                                                                                                                                                                                                                                                             |
-| `x_session_id`           | Arịrịọ    | A na-anabatakwa ụdị underscore (direct HTTP)                                                                                                                                                                                                                                                                                                  |
-| `X-OmniRoute-Session-Id` | Arịrịọ    | Akara session/conversation nke onye kpọrọ nyere (ọ na-enyekwa memory). Mgbe ọ dị, a na-echekwa ya n’enweghị mgbanwe na `call_logs.session_tag` maka ikenye ego kwa-session (#8249) — a naghị emepụta ya mgbe ọ na-adịghị                                                                                                                      |
-| `Idempotency-Key`        | Arịrịọ    | Igodo dedup (oge nkeji 5)                                                                                                                                                                                                                                                                                                                     |
-| `X-Request-Id`           | Arịrịọ    | Igodo dedup ọzọ                                                                                                                                                                                                                                                                                                                               |
-| `x-omniroute-connection` | Arịrịọ    | Kpọchie arịrịọ nke otu model na njikọ provider (account) naanị otu site na id ya — lee [Account pinning per request](#account-pinning-per-request)                                                                                                                                                                                            |
-| `X-OmniRoute-Cache`      | Nzaghachi | `HIT` ma ọ bụ `MISS` (na-abụghị streaming)                                                                                                                                                                                                                                                                                                    |
-| `X-OmniRoute-Idempotent` | Nzaghachi | `true` ma ọ bụrụ na e wepụtaghị arịrịọ ugboro abụọ                                                                                                                                                                                                                                                                                            |
-| `X-OmniRoute-Progress`   | Nzaghachi | `enabled` ma ọ bụrụ na nsochi ọganihu dị ọrụ                                                                                                                                                                                                                                                                                                  |
-| `X-OmniRoute-Session-Id` | Nzaghachi | NJirimara nnọkọ dị irè nke OmniRoute ji                                                                                                                                                                                                                                                                                                       |
-| `X-OmniRoute-Request-Id` | Nzaghachi | NJirimara njikọ arịrịọ (mgbe amara ya)                                                                                                                                                                                                                                                                                                        |
-| `X-OmniRoute-Version`    | Nzaghachi | Ụdị nrụpụta OmniRoute (na-adị mgbe niile)                                                                                                                                                                                                                                                                                                     |
-| `X-OmniRoute-Cost-Saved` | Nzaghachi | USD nke cache zọpụtara na HIT (naanị cache hits)                                                                                                                                                                                                                                                                                              |
-| `X-OmniRoute-Decision`   | Nzaghachi | Ndekọ trace nke ntụgharị ụzọ: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` bụ atụmatụ combo, ma ọ bụ `single` maka arịrịọ na-abụghị combo) — na-adị mgbe niile na nzaghachi mmecha                                                                                                                                           |
+| nkụnye eji isi mee       | Ntuziaka  | Nkọwa                                                                                                                                                                                                                                                                                                                     |
+| ------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-No-Cache`   | Arịrịọ    | Tọọ `true` ka ịgafe cache                                                                                                                                                                                                                                                                                                 |
+| `x-omniroute-no-memory`  | Arịrịọ    | Tọọ `true` ka ịwụpụ ịgba ọgwụ + ikike maka arịrịọ a (mirror no-cache; na-ezere oku token/cost ọ bụla)                                                                                                                                                                                                                     |
+| `x-omniroute-no-log`     | Arịrịọ    | Tọọ `true` ka ịhapụ request/response akwụ ụgwọ na ndekọ oku maka arịrịọ ntinye aka (ụzọ niile nke ezinụlọ nkata: Mmecha nkata, nzaghachi, ozi, mmecha, Gemini). A ka na-edekọ stampụ oge, ụdị, ọkwa, ogologo oge na ọnụọgụ akara. Jikọta na `x-omniroute-no-memory` na `x-omniroute-no-cache` maka nwepu ọdịnaya zuru oke |
+| `X-OmniRoute-Progress`   | Arịrịọ    | Tọọ `true` maka mmemme agamnihu                                                                                                                                                                                                                                                                                           |
+| `X-Session-Id`           | Arịrịọ    | Igodo nnọkọ nnyapade maka mmekọ nnọkọ mpụga                                                                                                                                                                                                                                                                               |
+| `x_session_id`           | Arịrịọ    | A nabatakwara ụdị akara ngosi ( HTTP kpọmkwem)                                                                                                                                                                                                                                                                            |
+| `X-OmniRoute-Session-Id` | Arịrịọ    | mkpado session/conversation nke onye ọkpụkpọ wetara (na-enyekwa ebe nchekwa nri). Mgbe ọ dị ugbu a, nọgidere na-ekwu okwu na `call_logs.session_tag` maka nrụpụta ọnụ ahịa nke otu nnọkọ (#8249) — ewepụtabeghị mgbe ọ na-anọghị ya.                                                                                      |
+| `Idempotency-Key`        | Arịrịọ    | Igodo wepụrụ (mpio 5s)                                                                                                                                                                                                                                                                                                    |
+| `X-Request-Id`           | Arịrịọ    | Igodo mwepu ọzọ                                                                                                                                                                                                                                                                                                           |
+| `x-omniroute-connection` | Arịrịọ    | Tinye arịrịọ otu ụdị n'otu njikọ (akaụntụ) nke ndị na-eweta ya site na id — hụ [ntinye akaụntụ kwa arịrịọ](#account-pinning-per-request)                                                                                                                                                                                  |
+| `x-omniroute-priority`   | Arịrịọ    | Tọọ `background` (ikpe-enweghị mmetụta) maka ọrụ enwere ike ibugharị n'okpuru nrụgide akụrụngwa mpaghara. nkụnye eji isi mee ma ọ bụ uru ọ bụla ọzọ na-eji mkpa mmekọrịta.                                                                                                                                                |
+| `X-OmniRoute-Cache`      | Nzaghachi | `HIT` ma ọ bụ `MISS` (na-abụghị nkwanye)                                                                                                                                                                                                                                                                                  |
+| `X-OmniRoute-Idempotent` | Nzaghachi | `true` ma ọ bụrụ na ewepụtara ya                                                                                                                                                                                                                                                                                          |
+| `X-OmniRoute-Progress`   | Nzaghachi | `enabled` ma ọ bụrụ na ọ na-aga n'ihu na nsochi                                                                                                                                                                                                                                                                           |
+| `X-OmniRoute-Session-Id` | Nzaghachi | Oge ID dị irè nke OmniRoute na-eji                                                                                                                                                                                                                                                                                        |
+| `X-OmniRoute-Request-Id` | Nzaghachi | Rịọ njirimara njikọ (mgbe mara)                                                                                                                                                                                                                                                                                           |
+| `X-OmniRoute-Version`    | Nzaghachi | OmniRoute wuo ụdị, na azịza nye arịrịọ API onye ahịa ọ bụla enyere ikike site na nzere ziri ezi, ma ọ bụ kwenye na ihe atụ na-achọghị igodo API. Arịrịọ jụrụ tupu ya eruo ụzọ ya anaghị enweta ya. Enweghịkwa mbugharị CORS, njikọ WebSocket ma ọ bụ njehie sitere na akwa API n'onwe ya                                  |
+| `X-OmniRoute-Cost-Saved` | Nzaghachi | USD zere cache na HIT (naanị cache kụrụ)                                                                                                                                                                                                                                                                                  |
+| `X-OmniRoute-Decision`   | Nzaghachi | Ntugharị ụzọ: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` bụ atụmatụ ngwakọta, ma ọ bụ `single` maka arịrịọ na-abụghị ngwakọta). Ezitere na nzaghachi mmecha, ọ gwụla ma nzaghachi emeghere tupu azịza nke elu (lee ndetu dị n'okpuru)                                                                  |
 
-> Ndụmọdụ Nginx: ọ bụrụ na ị dabere na headers nwere underscore (dịka `x_session_id`), mee ka `underscores_in_headers on;` rụọ ọrụ.
+> **Mgbe `X-OmniRoute-Decision` na-efu:** arịrịọ gụgharia nke na-enweghị azịza mgbe 1 s (15 s maka ụfọdụ ndị na-enye nwayọ nwayọ, yana maka koodu Claude na `/v1/messages`) na-enweta okpokolo agba `200` na keepalive tupu azịza nke elu, yabụ enweghị ike izipu ndị nkụnye eji isi mee na-akọwa ụzọ ahụ. Otu a na-emetụta arịrịọ anaghị ebugharị na-echere ogologo oge karịa `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`, nke na-apụ na ndabara. ezipu `X-OmniRoute-Version` n'okwu abụọ a.
 
-#### Ịkpọchi akaụntụ maka arịrịọ ọ bụla
+> **Mweghachi mbọ:** mgbe OmniRoute wedata `reasoning_effort` maka ebumnuche Claude (`max` ma ọ bụ `xhigh` na `high` na ihe nlereanya na-enweghị ya, `minimal` na `none`, nke pụtara enweghị echiche), nzaghachi na-ebu `X-OmniRoute-Effort-Applied: requested=<effort>; effective=<effort>`. nkụnye eji isi mee adịghị mgbe a na-edobe mbọ ahụ ka a jụrụ ya.
 
-Mgbe provider nwere njikọ dị iche iche (akaụntụ ma ọ bụ igodo), OmniRoute na-ahọrọkarị otu
-site na atụmatụ ịhọrọ akaụntụ ya. Arịrịọ nwere ike kama ịkpọchi otu njikọ a kapịrị ọnụ
-site na header `x-omniroute-connection`:
+> Nginx ndetu: ọ bụrụ na ị dabere na isi nkụnye eji isi mee (dịka ọmụmaatụ `x_session_id`), mee ka `underscores_in_headers on;`.
+
+N'okpuru nrụgide akụrụngwa dị elu, ọnụ ụzọ ámá na-ewepụ arịrịọ ndabere yana arịrịọ mmekọrịta na-agbaso iwu nnabata a na-emebu. N'okpuru nrụgide siri ike, a na-ajụ arịrịọ ndabere na-echeghị ikike. Nzaghachi nrụgide azụ azụ HTTP `503` nwere `error.code` atọrọ na `resource_pressure`, `error.reason` atọrọ na `background_shed`, yana nkụnye eji isi `Retry-After`.
+
+#### Gemini iyi ozi Weebụ
+
+Maka arịrịọ `POST /v1/messages` enwetara ezigara na webụ Gemini, ziga `Idempotency-Key` doro anya yana `x-claude-code-session-id` kwụsiri ike. Oge Claude Code nnọkọ ID na `metadata.user_id` na-arụkwa ọrụ. Tinyegharịa ihe nchọpụta abụọ ahụ, otu arịrịọ ahụ yana ntuziaka mkpakọ ọ bụla maka ịnwale ọzọ. zipu igodo ọhụrụ maka ụma atụgharị ọhụrụ.
+
+OmniRoute na-echekwa nzaghachi emechara tupu ahapụpụta okpokolo agba mmemme Anthropic ya. Nnwale na mpio idempotency ahaziri nwere ike megharịa otu okpokolo agba, ngwá ọrụ IDs wee kwụsị ihe kpatara ya na `X-OmniRoute-Idempotent: true` na-enweghị ọgbọ ọzọ. A na-ekekọrịta nnata ebe nchekwa na igodo API ziri ezi, nnọkọ, ụdị na arịrịọ, na-ewe sekọnd ise na ndabara (ruo otu nkeji), ma nwee oke 1 MiB kwa nzaghachi. Usoro ọ bụla na-echekwa ihe ruru nzaghachi iri isii na anọ na nso nso a. Mkpokọta mmefu ego nke 8 MiB na-ekpuchikwa ndoputa na nnata nke ndị na-echere dị ugbu a na-enwe mgbe windo gwụchara. Enwere ike ịnwagharị nzaghachi kagburu ma ọ bụ ezughị ezu. Mgbe mmefu ego nnata juru, ntụgharị ka na-aga ma na-asọkarị, mana OmniRoute anaghị echekwa ya, yabụ nnwale ga-ewepụta nzaghachi ọhụrụ. Azịza nke oke oke na-eji mperi mechie tupu ezipu mmepụta ngwa ọ bụla. Ụgbọ njem ahụ nwere ike izipu pings nke ya.
+
+Nkwugharị a na-emetụta iyi Weebụ Gemini tozuru oke. Enweghị ndekọ, enweghị cache, enweghị ụlọ ahịa, nleba anya ọganihu yana arịrịọ nkpuchi na-azaghachi nke ọma gabiga mmeghari a. Onye ahịa na-akpọ oku ka na-ekpebi ngwa ọrụ ọ ga-eme.
+
+#### Ntinye akaụntụ kwa arịrịọ
+
+Mgbe onye na-eweta ya nwere ọtụtụ njikọ (akaụntụ ma ọ bụ igodo), OmniRoute na-ahọrọkarị otu site na atụmatụ nhọrọ akaụntụ ya. Arịrịọ nwere ike tinye otu njikọ na nkụnye eji isi mee `x-omniroute-connection` :
 
 ```bash
 curl http://localhost:20128/v1/chat/completions \
@@ -108,25 +119,13 @@ curl http://localhost:20128/v1/chat/completions \
   -d '{"model": "codex/gpt-5.5", "messages": [{"role": "user", "content": "hi"}]}'
 ```
 
-- **Ebe a ga-ahụ id ahụ.** Mepee ibe provider na dashboard
-  (**Dashboard → Providers → <provider>**) wee pịa akara id `xxxxxxxx…` dị n'ahịrị njikọ
-  — ọ na-edepụta njikọ id zuru ezu.
-- **Arịrịọ ndị na-asọpụrụ ya.** Arịrịọ nke otu model (`provider/model`) na
-  `/v1/chat/completions`, `/v1/messages` na `/v1/responses`. Combos na-eleghara header ahụ anya: kpọchie
-  akaụntụ maka nzọụkwụ combo ọ bụla site na njikọ nke nzọụkwụ ahụ n'onwe ya.
-- **Mkpọchi ahụ siri ike, ọ bụghị mmasị.** A na-eji njikọ a kpọchiri akpọchi naanị. Ọdịda
-  n'ime arịrịọ ahụ na-edekọ oge jụrụ oyi nke akaụntụ ahụ mana ọ **adịghị** atụgharị gaa na
-  akaụntụ ibe nke otu provider.
-- **Oge jụrụ oyi na quota na-ahapụ mkpọchi ahụ.** Mgbe njikọ a kpọchiri akpọchi nọ n'oge jụrụ oyi,
-  quota gwụrụ ma ọ bụ amachibidoro ya site na iwu quota, arịrịọ ndị na-esote na-alaghachi na njikọ
-  ndị ọzọ nke provider ahụ, dịka okporo ụzọ na-enweghị mkpọchi.
-- **Ids amaghị ma ọ bụ ndị agbanyụrụ na-akpata ọdịda.** Id na-adịghị n'ime ọdọ mmiri provider na-arụ ọrụ (ehichapụ,
-  kwụsịrị ịrụ ọrụ, ma ọ bụ nke bụ nke provider ọzọ) anaghị ahapụ akaụntụ tozuru etozu, ya mere arịrịọ ahụ
-  na-ada kama ịtụgharị n'ebe ọzọ n'enweghị ama.
+- **Ebe ịchọta id.** Mepee ibe ndị na-eweta na dashboard (** Dashboard → Ndị na-enye → <provider>** ) wee pịa mgbawa `xxxxxxxx…` id n'ahịrị njikọ — ọ na-eṅomi id njikọ zuru ezu.
+- **Nke arịrịọ na-asọpụrụ ya.** Arịrịọ otu ụdị (`provider/model`) na `/v1/chat/completions`, `/v1/messages` na `/v1/responses`. Combos na-eleghara nkụnye eji isi mee: kpanye akaụntụ n'otu nzọụkwụ site na njikọ nke ya kama.
+- **Ntụtụ siri ike, ọ bụghị mmasị.** A na-eji njikọ pinned naanị. Ọdịda dị n'ime arịrịọ ahụ na-edekọ oyi nke akaụntụ ahụ mana ọ na-eme ya** ọ bụghị** tụgharịa gaa na akaụntụ nwanne nke otu onye na-eweta ya.
+- **Jụụ na oke hapụ pin.** Ọ bụ ezie na njikọ pinned na-ajụ oyi, oke agwụla ma ọ bụ gbochie ya site na amụma oke, arịrịọ emechara na-adaghachi na njikọ ndị ọzọ nke ndị na-eweta ya, dịka okporo ụzọ enweghị atụ.
+- **ID amaghị ama ma ọ bụ enweghị nkwarụ dara.** Ihe id nke na-anọghị na ọdọ mmiri nke onye na-eweta ya (ehichapụ, gbanyụọ, ma ọ bụ bụrụ nke onye na-eweta ọrụ ọzọ) anaghị ahapụ akaụntụ ọ bụla tozuru oke, yabụ arịrịọ a daa kama ịgagharị n'obere ebe ọzọ.
 
-Claude Code na-eziga headers omenala site na `ANTHROPIC_CUSTOM_HEADERS`. Tinye ya na ngọngọ `env`
-nke `~/.claude/settings.json`, ma ọ bụ na `.claude/settings.json` nke ọkwa oru ngo iji kpọchie akaụntụ dị iche
-maka oru ngo ọ bụla:
+Koodu Claude na-eziga nkụnye eji isi mee site na `ANTHROPIC_CUSTOM_HEADERS`. Tinye ya na ngọngọ `env` nke `~/.claude/settings.json`, ma ọ bụ n'ọkwa ngo `.claude/settings.json` iji tinye akaụntụ dị iche n'otu ọrụ:
 
 ```jsonc
 {
@@ -138,12 +137,13 @@ maka oru ngo ọ bụla:
 }
 ```
 
-Isi mmalite: `src/sse/handlers/chat.ts` (ịgụ header), `src/sse/services/auth.ts` na
-`src/sse/services/sessionAffinityPin.ts` (ịhapụ mkpọchi na nlele na-adịghị na ọdọ mmiri).
+Isi mmalite: `src/sse/handlers/chat.ts` (gụọ nkụnye eji isi mee), `src/sse/services/auth.ts` na `src/sse/services/sessionAffinityPin.ts` (ntọhapụ pin na nlele na-efu site na ọdọ mmiri).
 
-> **Cost telemetry headers:** nzaghachi ịga nke ọma na-abụghị streaming na-ebu kwa mkpokọta telemetry ego `X-OmniRoute-*` — `X-OmniRoute-Response-Cost` (USD, ọnụọgụ iri 10 a kwụsiri ike; `0.0000000000` maka n'efu/enweghị ọnụahịa), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, na `X-OmniRoute-Fallback-Attempts` (naanị mgbe > 0), tinyekwara `X-OmniRoute-Request-Id` na `X-OmniRoute-Version`. Chat completions, `/v1/responses`, `/v1/messages`, **na media endpoints** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations`, na `/v1/moderations` — na-emepụta ihe ndị a (na-efu `0` mgbe niile). A na-agbakọ ego media site na modality ọ bụla (kwa onyonyo, kwa sekọnd, kwa agwa, kwa search-unit) mgbe ọnụahịa dị; ma ọ bụghị ya, ọ bụ `0` (fail-open).
+> **Oghere arịrịọ ewepụrụ:** mgbe 400/422 dị elu jụrụ mpaghara arịrịọ wee OmniRoute na-emegharị na-enweghị ha, nzaghachi na-ebu `X-OmniRoute-Dropped-Fields` na aha ubi ewepụrụ, rịkọm-kewapụrụ na hazie (dịka ọmụmaatụ `seed, service_tier`; mpaghara ozi ọ bụla gụọ `messages.*.<name>`). Ọ na-edepụta aha naanị, ọ nweghị uru ọ bụla, ọ dịghịkwa mgbe ọ nweghị ihe ewepụrụ. Nzaghachi gụgharia na nke na-abụghị nkwanye ma na-ebu ya.
 
-> **Ụkpụrụ ego cache-hit:** na semantic-cache HIT (`X-OmniRoute-Cache-Hit: true`) a naghị akpọ upstream, ya mere `X-OmniRoute-Response-Cost` bụ `0.0000000000` (ego **incremental** nke izipu hit ahụ). A na-akọ ego mbụ/ego a gaara eji iche na `X-OmniRoute-Cost-Saved`. Ndị na-eri data ịgba ụgwọ kwesịrị ịchịkọta `X-OmniRoute-Response-Cost` (hits anaghị akwụ ụgwọ); nyocha cache nwere ike ịchịkọta `X-OmniRoute-Cost-Saved`.
+> **nkụnye eji isi mee telemetry ọnụ:** Nzaghachi ihe ịga nke ọma na-abụghị nkwanye na-ebu `X-OmniRoute-*` cost-telemetry set — `X-OmniRoute-Response-Cost` (USD, decimal 10 edozi; `0.0000000000` maka free/unpriced), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, na `X-OmniRoute-Fallback-Attempts` (naanị mgbe > 0), gbakwunyere `X-OmniRoute-Request-Id` na `X-OmniRoute-Version`. A na-ewepụta ihe ndị a site na mmecha nkata, `/v1/responses`, `/v1/messages`,** na njedebe mgbasa ozi** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations`, na `/v1/moderations` (na-eri `0` mgbe niile). A na-agbakọ ọnụ ahịa mgbasa ozi n'otu ụdị (otu-onyinyo, kwa nke abụọ, otu agwa, kwa nkeji ọchụchọ) mgbe ọnụahịa dị, ma ọ bụghị `0` (ọdịda-emeghe).
+
+> **Nkọwapụta ọnụ ahịa cache-kụrụ:** na semantic-cache HIT (`X-OmniRoute-Cache-Hit: true`) ọ dịghị oku elu elu a na-akpọ, ya mere `X-OmniRoute-Response-Cost` bụ `0.0000000000` (nke ahụ.** mmụba** ego nke ijere hit). A na-akọ ọnụ ahịa original/would-have-been iche na `X-OmniRoute-Cost-Saved`. Ndị na-eri ụgwọ ịgba ụgwọ kwesịrị nchikota `X-OmniRoute-Response-Cost` (hits anaghị efu ihe ọ bụla); Nchịkọta cache nwere ike chịkọta `X-OmniRoute-Cost-Saved`.
 
 ## Mgbazinye Oge-Nnọkọ Njikwa Pụrụ Iche
 
@@ -332,7 +332,7 @@ GET /v1/embeddings
 
 ---
 
-## Mmepụta Ihe Oyiyi
+## Ọgbọ onyonyo
 
 ```bash
 POST /v1/images/generations
@@ -346,45 +346,32 @@ Content-Type: application/json
 }
 ```
 
-Ndị na-eweta ọrụ dị gụnyere OpenAI (GPT Image 2), xAI (Grok Image), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana, **OpenRouter**, **ZenMux**, SD WebUI (local), na ComfyUI (local).
+Ndị na-enye ndị dịnụ gụnyere OpenAI (GPT Image 2), xAI (Grok Image), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana,**OpenRouter** ,**ZenMux** , SD WebUI (mpaghara), ComfyUI (mpaghara).
 
-`n` na-eweghachite ihe oyiyi `n` n'ime `data[]`. Ndị na-eweta ọrụ nke API ha dị n’elu na-eweghachite naanị otu ihe oyiyi kwa oku
-(Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik,
-NVIDIA NIM, Cloudflare Workers AI) na-enweta oku `n` dị iche iche gaa n’elu, nke kacha dị 4 na-arụ n’otu oge. A na-agbanwe `seed` a kapịrị ọnụ site na ndeksi oku (`seed`, `seed + 1`, …), ya mere ihe oyiyi ndị ahụ na-adị iche mana ha ka nwere ike ịmegharị n’otu ụzọ. A na-amachi `n` na 10. Arịrịọ ahụ dum na-ada ma ọ bụrụ na oku ọ bụla ada. Ndepụta usoro fan-out dị na `SINGLE_IMAGE_FANOUT_FORMATS` n’ime
-`open-sse/handlers/imageGeneration/fanOut.ts`.
+`n` weghachiri onyonyo `n` na `data[]`. Ndị na-enye ndị API elu na-eweghachite otu onyonyo kwa oku (Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik, NVIDIA NIM, Cloudflare Workers AI) nweta `n` iche iche oku elu, na kacha 4 na ụgbọ elu. A na-ewepụ `seed` a kapịrị ọnụ site na ndeksi oku (`seed`, `seed + 1`,…), yabụ onyonyo ndị a dị iche mana ka enwere ike imepụtagharị ya. `n` bụ capped na 10. Arịrịọ na-ada n'ozuzu ma ọ bụrụ na oku ọ bụla daa. Ndepụta nke usoro fan-out bụ `SINGLE_IMAGE_FANOUT_FORMATS` na `open-sse/handlers/imageGeneration/fanOut.ts`.
 
-Ụdị Codex GPT Image (`codex/gpt-image-*`) na-eweghachite naanị PNG: upstream na-aza `200` na
-bytes PNG ọbụna mgbe a rịọrọ `jpeg` ma ọ bụ `webp`. A na-ajụ arịrịọ nwere `output_format` ọzọ ọ bụla
-(`webp`, `jpeg`, ...) site na HTTP 400 kama ileghara ya anya n’enweghị nkwupụta; hapụ ya ma ọ bụ zipu `png`. A naghị ebufe `output_compression`.
+Ụdị onyonyo Codex GPT (`codex/gpt-image-*`) weghachi naanị PNG : mgbago elu na-aza `200` na PNG bytes ọbụlagodi mgbe achọrọ `jpeg` ma ọ bụ `webp`. Ajụjụ ya na `output_format` ọ bụla ọzọ (`webp`, `jpeg`, ...) na HTTP 400 kama ịbụ onye a na-eleghara anya na nzuzo; hapụ ya ma ọ bụ zipu `png`. anaghi ebupu `output_compression`. Mgbe mgbago elu na-akọ iji akara ngosi maka ngwa onyonyo (`tool_usage.image_gen`), ndenye na ntinye aka na-edekọ na ndekọ oku. A naghị atụkwasị ha na nzaghachi onyonyo ma ọ bụ n'ịgbakọ ọnụ ahịa.
 
-ZenMux na-ejigharị njikọ igodo API dị ugbu a ma na-anabata prefix `zenmux/` ma ọ bụ `zm/`:
+ZenMux jikwa njikọ igodo API dị ugbu a wee nabata `zenmux/` ma ọ bụ `zm/` prefixes:
 
-- `zenmux/openai/gpt-image-2` na-eji ZenMux OpenAI Images API. Nhọrọ gụnyere `size`,
-  `quality`, `n`, `output_format`, `output_compression`, `background`, na `response_format`.
-- Ndị mbipụta ndị ọzọ, dịka `zm/meta/muse-image-1.0`, na-eji endpoint ZenMux Vertex AI `:predict`.
-  `n` na-abụ `sampleCount`, `aspect_ratio` na-abụ `aspectRatio`, ebe `image_size`
-  (`1K`, `2K`, `4K`) na-abụ `sampleImageSize`. `size` pikselụ na-enye naanị oke akụkụ,
-  ọ bụghị nha pikselụ a na-ekwe nkwa. Oke akụkụ, mkpebi, na ọnụọgụ ndị a na-akwado dị iche site n’ụdị.
-- `zm/inclusionai/ming-image-0.1-design` na-ahọrọ nha nke ya. Hapụ `size`,
-  `aspect_ratio`, na `image_size`; ụkpụrụ akọwapụtara nke ọma na-eweghachite HTTP 400. Enwere ike ịrịọ PNG, JPEG, na WebP site na `output_format`.
+- `zenmux/openai/gpt-image-2` na-eji ZenMux's OpenAI Images API. Nhọrọ gụnyere `size`, `quality`, `n`, `output_format`, `output_compression`, `background`, na `response_format`.
+- Ndị mbipụta ọzọ, dị ka `zm/meta/muse-image-1.0`, na-eji ebe njedebe ZenMux's Vertex AI `:predict`. `n` map ka `sampleCount`, `aspect_ratio` ka `aspectRatio`, na `image_size` (`1K`, `2K`, `4K`) ka `sampleImageSize`. Otu pikselụ `size` na-enye naanị otu akụkụ, ọ bụghị akụkụ pixel ekwenyere n'ezie. Oke akwadoro, mkpebi na ọnụ ọgụgụ dị iche iche site na ụdị.
+- `zm/inclusionai/ming-image-0.1-design` na-ahọrọ akụkụ nke ya. Hapụ `size`, `aspect_ratio`, na `image_size`; ụkpụrụ pụtara ìhè weghachi HTTP 400. Enwere ike ịrịọ PNG, JPEG, na WebP na `output_format`.
 
-Njikọ a na-akwado mmepụta ederede-gaa-ihe-oyiyi, ọ bụghị idezi ihe oyiyi ntụaka. A na-ahazi mmepụta Vertex ka ọ bụrụ `data[].b64_json`; `response_format: "url"` na-eweghachite URL HTTPS sitere n’elu ma ọ bụ URL data base64 mgbe naanị bytes ihe oyiyi dị. Nsonaazụ efu/nyochachara na-eweghachite njehie kama ihe ịga nke ọma efu. Ịnweta ụdị na-adabere na akaụntụ ZenMux. Lee [ZenMux's Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) na
-[OpenAI Images API](https://docs.zenmux.ai/api/openai/generate-an-image).
+Mwekota a na-akwado ọgbọ ederede gaa na onyonyo, ọ bụghị ndezi ntụaka. A na-eme ka mmepụta vertex dị ka `data[].b64_json`; `response_format: "url"` na-eweghachi HTTPS URL elu ma ọ bụ base64 data URL mgbe naanị bytes onyonyo dị. nsonaazụ Empty/filtered na-eweghachi mperi kama ịga nke ọma efu. Ịnweta ihe nlereanya dabere na akaụntụ ZenMux. Hụ [ZenMux's Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) na [OpenAI API](https://docs.zenmux.ai/api/openai/generate-an-image).
 
-Njikọ nbanye Microsoft 365 Copilot na-eje ozi `copilot-m365-web/m365-copilot-image`
-site na ngwa ihe oyiyi Copilot arụnyere n’ime ya: otu ntụgharị Copilot kwa ihe oyiyi (`n` 1–4), `size` na-achịkwa naanị nghazi, a na-eweghachikwa ihe oyiyi ahụ n’ime azịza (`b64_json`, ma ọ bụ URL data maka
-`response_format: "url"`). Lee [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation).
+Njikọ nbanye Microsoft 365 Copilot na-eje ozi `copilot-m365-web/m365-copilot-image` na ngwa onyonyo arụnyere n'ime Copilot: otu ntụgharị Copilot kwa onyonyo (`n` 1–4), `size` na-eduzi naanị nghazi, na onyonyo eweghachitere n'ịntanetị (`b64_json`, ma ọ bụ data URL maka `response_format: "url"`). Lee [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation).
 
-Njikọ Qoder PAT na-eje ozi `qoder/imagegen` (`if/imagegen`) site na onye nnọchi anya igwe ojii Qoder, yana ihe oyiyi ntụaka ruru 3 nke nke ọ bụla dị 5 MiB. A na-enyefe prompt onye na-akpọ oku nye onye nnọchi anya ahụ dị ka ntụziaka ya, onye nnọchi anya ahụ na-arụkwa ọrụ site na Qoder PAT nke onye na-arụ ọrụ. Ya mere, onye ọ bụla igodo API ya nwere ike iru ụdị a nwere ike iduzi onye nnọchi anya n’akaụntụ Qoder onye na-arụ ọrụ (prompt injection). Gosipụta ya naanị nye igodo ndị a tụkwasịrị obi: jiri `allowedConnections` machibido igodo ndị ọzọ ka ha ghara iru njikọ Qoder.
+Njikọ Qoder PAT na-eje ozi `qoder/imagegen` (`if/imagegen`) site na onye na-ahụ maka igwe ojii Qoder, yana ihe onyonyo ruru 3 nke 5 MiB nke ọ bụla. A na-ebufe ngwa ngwa onye ọkpụkpọ ahụ n'aka onye ọrụ ahụ dịka ntụziaka ya, onye ọrụ na-ejikwa Qoder PAT onye ọrụ. Onye ọ bụla igodo API nwere ike iru ihe nlereanya a nwere ike iduzi onye nnọchi anya na akaụntụ Qoder onye ọrụ (ntụtụ ntụtụ ozugbo). Wepụ ya naanị na igodo ntụkwasị obi: machie igodo ndị ọzọ na `allowedConnections` ka ha ghara iru njikọ Qoder.
 
 ```bash
-# Depụta ụdị ihe oyiyi niile
+# List all image models
 GET /v1/images/generations
 ```
 
 ---
 
-## OCR Akwụkwọ
+## Akwụkwọ OCR
 
 ```bash
 POST /v1/ocr
@@ -400,18 +387,22 @@ Content-Type: application/json
 }
 ```
 
-`model` na-ahọrọ onye na-enye OCR site na prefix `provider/model`; bare model id (dịka
-`mistral-ocr-latest`) na-eduga na onye na-enye ya e debanyere aha, ebe `model` a hapụrụ na-eji
-Mistral (`mistral-ocr-latest`) dị ka ndabara. Ndị na-enye ọrụ e debanyere aha
-(`open-sse/config/ocrRegistry.ts`):
+`model` na-ahọpụta onye na-eweta OCR site na prefix `provider/model` ; Id ụdị efu (dịka `mistral-ocr-latest`) na-ekpebi ndị na-eweta ya edebanyere aha, yana `model` ewepụrụ na-adabara Mistral (`mistral-ocr-latest`). Ndị na-eweta aha (`open-sse/config/ocrRegistry.ts`):
 
-| Njirimara onye na-enye ọrụ    | Njirimara Model                                 | Uru `model`                                                      | Ihe edeturu                                                                                                                                                                                                      |
-| ----------------------------- | ----------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mistral`                     | `mistral-ocr-latest`                            | `mistral/mistral-ocr-latest` (ma ọ bụ bare `mistral-ocr-latest`) | Synchronous — a na-eweghachi nzaghachi ahụ ozugbo site na oku upstream naanị ya.                                                                                                                                 |
-| `azure-document-intelligence` | `prebuilt-read`                                 | `azure-document-intelligence/prebuilt-read`                      | Asynchronous upstream (`analyze` + poll) — lee n'okpuru.                                                                                                                                                         |
-| `vertex-deepseek-ocr`         | self-deployed (enweghị model arụnyere n'ime ya) | `vertex-deepseek-ocr/<your-deployed-model-id>`                   | Synchronous, site na endpoint DeepSeek-OCR Vertex AI Model Garden nke gị (`openapi/chat/completions` shape); Google kwụsịrị managed `deepseek-ocr-maas` na 2026-10-21 (#20423), ya mere id ahụ na-alaghachi 400. |
+| Id onye na-eweta              | Id nlereanya                                         | `model`                                                         | Ihe ndetu                                                                                                                                                                                               |
+| ----------------------------- | ---------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mistral`                     | `mistral-ocr-latest`                                 | `mistral/mistral-ocr-latest` (ma ọ bụ efu `mistral-ocr-latest`) | Mekọrịta — nzaghachi a na-eweghachite ozugbo site na otu oku elu.                                                                                                                                       |
+| `azure-document-intelligence` | `prebuilt-read`                                      | `azure-document-intelligence/prebuilt-read`                     | Asynchronous elu iyi (`analyze` + poll) — lee n'okpuru.                                                                                                                                                 |
+| `nutrient`                    | `text`, `structure`, `understand`, `agentic`, `auto` | `nutrient/<model>`                                              | Mmekọrịta Na-anabata `data:` URLs naanị.                                                                                                                                                                |
+| `unstructured`                | `balanced`, `best`                                   | `unstructured/<model>`                                          | Mekọrịta, ma ọ bụ nyefee + ntuli aka mgbe elu zara `202`. Na-anabata `data:` URLs naanị.                                                                                                                |
+| `llamaparse`                  | `fast`, `cost_effective`, `agentic`, `agentic_plus`  | `llamaparse/<model>`                                            | Asynchronous elu iyi (nyefere + ntuli aka). Na-anabata `data:` URLs naanị.                                                                                                                              |
+| `datalab`                     | `lite`, `fast`, `balanced`, `accurate`               | `datalab/<model>`                                               | Asynchronous elu iyi (nyefere + ntuli aka). Na-anabata `data:` URLs naanị.                                                                                                                              |
+| `ocr-space`                   | `1`, `2`, `3` ( engine OCR )                         | `ocr-space/<engine>`                                            | Mmekọrịta Nabata `http(s)` na `data:` URLs.                                                                                                                                                             |
+| `vertex-deepseek-ocr`         | nke ejiri onwe ya (enweghị ụdị arụnyere n'ime ya)    | `vertex-deepseek-ocr/<your-deployed-model-id>`                  | Mmekọrịta, site na Vertex AI Model Garden DeepSeek-OCR endpoint (`openapi/chat/completions` udi); Google lara ezumike nka `deepseek-ocr-maas` ejirila na 2026-10-21 (#20423), nke mere id weghachi 400. |
 
-Ndị na-enye ọrụ atọ a niile na-azaghachi n'ime body nwere ọdịdị Mistral:
+Nutrient, Unstructured, LlamaParse, Datalab na OCR.space nke ọ bụla na-eji njikọ igodo API. Ntinye akwụkwọ onye na-eweta anaghị anabata nloghachi 400 tupu oku ọ bụla na-ebuli elu.
+
+Onye ọ bụla na-enye ọrụ na-azaghachi n'otu ahụ ahụ yiri Mistral (`usage_info` dabere na ihe elu na-akọ):
 
 ```json
 {
@@ -421,48 +412,32 @@ Ndị na-enye ọrụ atọ a niile na-azaghachi n'ime body nwere ọdịdị Mi
 }
 ```
 
-### Usoro poll nke Azure Document Intelligence
+### Ntuli aka nghoputa nke Azure Document
 
-API `analyze` nke Azure Document Intelligence bụ asynchronous: arịrịọ mbụ na-eweghachi
-header `Operation-Location` kama body, a ga-ejikwa poll chọpụta nsonaazụ ya. Handler
-(`open-sse/handlers/ocr.ts`) na-enyocha URL ahụ kwa sekọnd maka mbọ ruru 30, na-akwụsị ozugbo
-ọ bụrụ na nzaghachi poll abụghị `ok` ma ọ bụ ọkwa ya bụ `"failed"` (ọ naghị aga n'ihu na poll),
-ma na-eweghachi `504` ma ọ bụrụ na ọrụ ahụ ka na-agba mgbe mmefu mbọ ahụ gwụchara. A na-ahazi
-nzaghachi Azure ikpeazụ ka ọ bụrụ otu ọdịdị `pages`/`markdown` nke Mistral na-eji tupu e
-weghachiri ya onye kpọrọ ya, ya mere koodu onye ahịa adịghị mkpa ime ihe pụrụ iche dabere na
-onye na-enye ọrụ.
+Azure Document Intelligence's `analyze` API bụ asynchronous: arịrịọ mbụ na-eweghachite nkụnye eji isi mee `Operation-Location` kama ịbụ anụ ahụ, yana nsonaazụ ya ga-enwerịrị ntuli aka. Onye njikwa (`open-sse/handlers/ocr.ts`) ntuli aka nke URL kwa sekọnd ruo ihe ruru 30, na-ada ngwa ngwa (anaghị anọgide na-eme ntuli aka) na nzaghachi ntuli aka na-abụghị `ok` ma ọ bụ ọkwa `"failed"`, wee weghachi `504` ma ọ bụrụ na ọrụ ahụ ka na-aga n'ihu mgbe mmefu ego gwụchara. A na-ahazi nzaghachi Azure ikpeazụ ka ọ bụrụ otu ụdị `pages`/`markdown` nke Mistral na-eji tupu eweghachi ya na onye na-akpọ ya, yabụ koodu ndị ahịa adịghị mkpa ka onye na-eweta ya pụrụ iche.
 
-### Nyocha ikike na mkpebi endpoint nke Vertex AI DeepSeek OCR
+### LlamaParse na Datalab ntuli aka
 
-`vertex-deepseek-ocr` na-eji otu ikike Vertex AI ahụ OmniRoute na-akwado maka okporo ụzọ
-chat/image (`open-sse/executors/vertex.ts`): API key nke njikọ ahụ bụ ma credential JSON nke
-Service Account (a na-agbanwe ya ka ọ bụrụ OAuth access token dị mkpirikpi site na usoro
-JWT-bearer) ma ọ bụ OAuth access token e mepụtara tupu oge a nke a na-eji otu ọ dị. A na-ewu
-URL endpoint upstream site na partner endpoint `openapi/chat/completions` zuru ụwa ọnụ nke
-Vertex, site na project na region nke njikọ ahụ — `providerSpecificData.project`/`providerSpecificData.region`
-nke akọwapụtara n'ụzọ doro anya na-emeri mgbe niile; ma ọ bụghị ya, a na-enweta project ahụ
-site na `project_id` nke Service Account JSON, region ahụnụnụ na-abụ `us-central1`. Mkpebi abụọ
-a na-eme na `open-sse/handlers/ocr.ts`
-(`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`), nke
-`src/app/api/v1/ocr/route.ts` na-eji tupu o zigara `handleOcr` ọrụ ahụ.
+LlamaParse na Datalab na-ahazikwa akwụkwọ n'otu n'otu, mana weghachi ọrụ ahụ na ahụ nzaghachi kama ịbụ nkụnye eji isi mee. Onye njikwa ahụ na-eme ntuli aka LlamaParse kwa sekọnd abụọ ọ bụla maka mgbalị 30 yana Datalab kwa sekọnd maka ihe ruru 300 mgbalị. Ọrụ dara ada na-alaghachi `502`, na ọrụ ka na-aga n'ihu mgbe mbọ ikpeazụ ga-alaghachi `504`. N'ihi na ntuli aka na-ebu igodo ndị na-eweta, OmniRoute na-eso naanị ntuli aka wee rụpụta URLs n'otu ebe enwetara akwụkwọ ahụ. Ebe ọ bụla ọzọ na-alaghachi `502`.
+
+### Vertex AI DeepSeek OCR nyocha na mkpebi njedebe
+
+`vertex-deepseek-ocr` na-ejikwa otu Vertex AI nyocha OmniRoute akwadolarị maka okporo ụzọ chat/image (`open-sse/executors/vertex.ts`): igodo API njikọ bụ nzere JSON Akaụntụ Ọrụ (gbanwere maka akara ohere OAuth dị mkpụmkpụ site na ọsọ JWT-ebu) ma ọ bụ akara ohere OAuth etinyegoro nke ejiri dị ka. Ebe njedebe URL dị elu bụ njedebe njedebe onye mmekọ `openapi/chat/completions` nke Vertex, nke e wuru site na ọrụ njikọ yana mpaghara — `providerSpecificData.project`/`providerSpecificData.region` doro anya na-emeri mgbe niile; ma ọ bụghị ya, a na-enweta ọrụ ahụ site na Akaụntụ Ọrụ JSON's `project_id` na mpaghara ahụ dara na `us-central1`. Mkpebi abụọ a na-eme na `open-sse/handlers/ocr.ts` (`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`), nke `src/app/api/v1/ocr/route.ts` na-eri tupu iziga `handleOcr`.
 
 ---
 
-## Depụta Model
+## Ụdị ndepụta
 
 ```bash
 GET /v1/models
 Authorization: Bearer your-api-key
 
-→ Na-eweghachite model nkata, embedding, na onyonyo niile + ngwakọta ha n'ụdị OpenAI
+→ Returns all chat, embedding, and image models + combos in OpenAI format
 ```
 
-### Ọnụahịa model (`pricing`)
+### Ọnụ ahịa ụdị (`pricing`)
 
-Ndenye na-ebu ihe `pricing` mgbe OmniRoute maara ọnụahịa model ahụ. Ọnụahịa ahụ na-abịa
-site na tebụl ọnụahịa nke ndekọ ọnụ ahịa na-eji: ndabara ndị e wuru n'ime ya, ọnụahịa ndị
-e mekọrịtara, na mgbanwe ọnụahịa e setịpụrụ site na `/api/pricing`. Ndị a bụ ọnụahịa ndepụta,
-ya mere ndị na-eweta ndenye aha na-egosikwa ọnụahịa kwa-token.
+Ntinye na-ebu ihe `pricing` mgbe OmniRoute mara ọnụ ahịa ihe nlereanya. Ọnụ ego a na-abịa site na tebụl ọnụahịa nke na-eji ndekọ ego eme ihe: arụnyere arụnyere, ọnụ ahịa synced, na nkwụsị nke edobere site na `/api/pricing`. Ndị a bụ ọnụ ahịa ndepụta, yabụ ndị na-eweta ndenye aha na-egosikwa ọnụahịa otu-token.
 
 ```json
 "pricing": {
@@ -477,83 +452,62 @@ ya mere ndị na-eweta ndenye aha na-egosikwa ọnụahịa kwa-token.
 }
 ```
 
-| Ubi                                                             | Nkeji                        | Ihe e kwesịrị ịma                                                                                                                               |
-| --------------------------------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `prompt`, `completion`, `input_cache_read`, `input_cache_write` | USD kwa token, eriri decimal | Dakọtara na OpenRouter, ọ dịghị mgbe ọ bụla n'ụdị exponent. Ubi cache abụọ ahụ na-apụta naanị mgbe cache nwere ọnụahịa.                         |
-| `input`, `output`, `cached`, `cache_creation`                   | USD kwa token 1M, ọnụọgụ     | Ubi sitere na ụdị katalọgụ ndị gara aga, echekwara maka ndị ahịa dị adị. `reasoning` na `long_context` na-apụtakwa mgbe ahịrị ọnụahịa nwere ha. |
+| Ubi                                                             | Nkeji                        | Ihe ndetu                                                                                                                            |
+| --------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `prompt`, `completion`, `input_cache_read`, `input_cache_write` | USD kwa akara, eriri decimal | OpenRouter dakọtara, ọ dịghị mgbe ọ dị na nkọwapụta. Oghere oghere abụọ a na-apụta naanị mgbe enwere ọnụahịa cache.                  |
+| `input`, `output`, `cached`, `cache_creation`                   | USD kwa 1M token, nọmba      | Ubi sitere na ụdị katalọgụ mbụ, edobere maka ndị ahịa dị adị. `reasoning` na `long_context` na-apụtakwa mgbe ahịrị ọnụahịa nwere ha. |
 
-- **Ngwakọta** na-ebu ọnụahịa nke target mbụ ha a na-ahụ anya. Ngwakọta `auto/*` ndị e wuru
-  n'ime ha na-ahọrọ target n'oge arịrịọ, ya mere ha enweghị `pricing`.
-- **Model efu** na-egosi `"0"` (na `0`) mgbe ọnụahịa ha bụ efu. Model na-enweghị ahịrị
-  ọnụahịa na-egosikwa `"0"` mgbe katalọgụ gosipụtara na ọ bụ efu (`free: true`) ma ọ bụ mgbe
-  katalọgụ model efu nke e wuru n'ime ya depụtara ya.
-- **Ọnụahịa amaghị:** ndenye ahụ enweghị igodo `pricing`.
-- **Ndị na-eweta ọrụ a na-atụ ụgwọ site na kredit** (dịka Kiro) na-akwụ ụgwọ kwa arịrịọ kama
-  kwa token. Ndenye ha na-edobe ubi ọnụọgụ kwa-1M ha nwere na mbụ, ma ha enweghị ubi eriri
-  kwa-token.
-- **Ụdị dị iche iche** (id mbọ reasoning, aha ndị ọzọ na-enweghị thinking, enyo discovery na
-  gateway) na-eṅomi ọnụahịa model ha na-eduga na ya.
-- Ubi ndị a na-ebu naanị ọnụego ntọala. Ọkwa long-context (ubi ọnụọgụ `long_context`) na
-  ọtụtụ ọrụ service-tier (dịka Codex fast ma ọ bụ flex) anaghị agbanwe `prompt` ma ọ bụ
-  `completion`.
-- Ihe a bụ otu ihe ahụ maka ụdị nkwenye niile, gụnyere arịrịọ ụdị Anthropic nwere `x-api-key`
-  na `anthropic-version` (nzaghachi ahụ ka bụ `{ "object": "list",
-"data": [...] }`). Mmejuputa: `src/app/api/v1/models/catalogPricing.ts`.
+- **Ngwakọta** na-ebu price nke mbụ ha anya lekwasịrị anya. Ngwakọta `auto/*` arụnyere n'ime na-ahọrọ ebumnuche n'oge arịrịọ, yabụ na ha enweghị `pricing`.
+- **Ụdị efu** gosi `"0"` (na `0`) mgbe ọnụahịa ha bụ efu. Ihe nlereanya na-enweghị ahịrị ọnụahịa na-egosikwa `"0"` mgbe katalọgụ gosipụtara ya n'efu (`free: true`) ma ọ bụ katalọgụ ihe n'efu na-edepụta ya.
+- **Ọnụ ego amaghị:** ntinye enweghị igodo `pricing`.
+- **Ndị na-eweta kredit-meter** (dị ka Kiro) ụgwọ maka arịrịọ karịa otu token. Ndenye ha na-edobe oghere per-1M ọnụọgụgụ ha nwere na mbụ ma ọ nweghị mpaghara eriri akara ọ bụla.
+- **Ụdị dị iche iche** (Reasoning-ffort ids, no-thinking aliases, discovery and gateway mirrors) detuo ọnụ ahịa nke ihe nlereanya ha na-aga.
+- Ogige ndị ahụ na-ebu naanị ọnụego ntọala. Ogologo ogologo oge (oghere `long_context` ọnụọgụ) na ndị na-ebuwanye ibu ọrụ (dịka ọmụmaatụ Codex ngwa ngwa ma ọ bụ mgbanwe) anaghị agbanwe `prompt` ma ọ bụ `completion`.
+- Ihe ahụ bụ otu maka ụdị nyocha ọ bụla, gụnyere arịrịọ ụdị Anthropic nwere `x-api-key` na `anthropic-version` (nzaghachi na-anọ `{ "object": "list", "data": [...] }`). Mmejuputa: `src/app/api/v1/models/catalogPricing.ts`.
 
-### Prefix id model (`?prefix=`)
+### Mpempe akwụkwọ ihe ngosi (`?prefix=`)
 
-A na-akpọsa ọtụtụ model n'okpuru **prefix onye na-eweta ọrụ**. Ihe na-ekpebi prefix ị ga-enweta
-bụ feature flag `MODELS_CATALOG_PREFIX_MODE`, a pụkwara ịgbanwe ya **kwa arịrịọ** site na
-query parameter — nke a bara uru maka client chọrọ ndepụta dị ọcha na-agbanweghị ntọala
-sava zuru ụwa ọnụ maka onye ọ bụla ọzọ:
+A na-akpọsa ọtụtụ ụdị n'okpuru a** prefix onye na-eweta** . Kedu prefix ị nwetara bụ nke ọkọlọtọ njirimara `MODELS_CATALOG_PREFIX_MODE` na-achịkwa, enwere ike ịkagbu ya** kwa arịrịọ** ya na njuju ajụjụ — bara uru maka onye ahịa chọrọ ndepụta dị ọcha na-agbanweghị ntọala sava maka onye ọ bụla:
 
 ```bash
-GET /v1/models?prefix=alias        # otu id kwa model — prefix alias dị mkpirikpi
-GET /v1/models?prefix=dual         # ụdị abụọ ahụ (ndabara sava)
-GET /v1/models?prefix=canonical    # naanị prefix provider-id zuru ezu
+GET /v1/models?prefix=alias        # one id per model — the short alias prefix
+GET /v1/models?prefix=dual         # both forms (server default)
+GET /v1/models?prefix=canonical    # only the full provider-id prefix
 ```
 
-| Ụdị         | Ihe ọ na-ewepụta                                         | Ihe e kwesịrị ịma                                                                                                                                                                                   |
-| ----------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dual`      | `cc/claude-sonnet-4-6` **na** `claude/claude-sonnet-4-6` | **Ndabara.** Id abụọ ahụ na-eduga n'otu model ahụ; a na-edobe ha ka nhazi client ndị depụtara ụdị nke ọ bụla n'ime ha ike nọrọ na-arụ ọrụ. Ọ na-eme ka katalọgụ dị ihe dịka okpukpu abụọ.           |
-| `alias`     | `cc/claude-sonnet-4-6`                                   | Otu ndenye kwa model. Ndị na-eweta ọrụ na-enweghị alias pụrụ iche ka na-ewepụta ndenye ha, ya mere ọ dịghị ihe na-efu.                                                                              |
-| `canonical` | `claude/claude-sonnet-4-6`                               | Otu ndenye kwa model n'okpuru prefix provider-id zuru ezu. Ndị na-eweta ọrụ na-enweghị alias pụrụ iche (dịka `antigravity/…`, `agy/…`) na-ewepụtakwa naanị id ha ebe a, ya mere ọ dịghị ihe na-efu. |
+| Ụdị         | Na-ebuli                                                 | Ihe ndetu                                                                                                                                                                                    |
+| ----------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dual`      | `cc/claude-sonnet-4-6`** na** `claude/claude-sonnet-4-6` | **Ọdabara.** Ụzọ ids abụọ ahụ gaa n'otu ihe nlereanya; ka ndị ahịa configs na hardcoded ma ụdị na-arụ ọrụ. Ọ fọrọ nke nta ka ọ bụrụ okpukpu abụọ katalọgụ.                                   |
+| `alias`     | `cc/claude-sonnet-4-6`                                   | Otu ntinye kwa ụdị. Ndị na-enye ihe na-enweghị aha dị iche iche ka na-ebupụta ntinye ha, ya mere ọ dịghị ihe na-efunahụ ya.                                                                  |
+| `canonical` | `claude/claude-sonnet-4-6`                               | Otu ntinye kwa ụdị n'okpuru prefix nke onye na-eweta-id. Ndị na-enye ihe na-enweghị utu aha dị iche (dịka `antigravity/…`, `agy/…`) na-ewepụtakwa otu id ha ebe a, yabụ na ọ nweghị ihe efu. |
 
-A pụkwara ịmata mirror nke ụdị `dual` na-enweghị query parameter: ọ na-ebu ubi `parent` nke
-na-atụ aka na id bụ isi.
+A nwekwara ike ịmata enyo `dual` -mode na-enweghị oke ajụjụ: ọ na-ebu oghere `parent` na-atụ aka na id mbụ. metadata akọwapụtara onye ọrụ na ụdị dị (dịka ọmụmaatụ, aha ngosi ya ma ọ bụ oke akara) na-emetụta ahịrị abụọ ahụ mgbe akpọsara ụdị abụọ ahụ. Ọ naghị agbanwe ids ebipụtara ma ọ bụ iwu ọhụhụ katalọgụ. Nzaghachi ka nwere ike prefix aha ngosi oyiri iji kọwa ahịrị ndị ahụ iche.
 
-Client ndị na-egosi onye na-ahọrọ model kwesịrị ịrịọ `?prefix=alias` — nke a bụ ihe
-[OmniCopilot VS Code extension](../guides/VSCODE-COPILOT.md) na-eme.
+Ndị ahịa na-enye ihe nhọpụta ihe nlereanya kwesịrị ịrịọ `?prefix=alias` — nke a bụ ihe [ndọtị Usoro OmniCopilot VS](../guides/VSCODE-COPILOT.md) na-eme.
 
-### Ihe nzacha Discovery (`?capability=`, `?min_context=`, `?kind=`, `?q=`)
+### Ihe nzacha nchọpụta (`?capability=`, `?min_context=`, `?kind=`, `?q=`)
 
-`GET /v1/models` na-anabata ihe nzacha discovery nke a na-ahọrọ iji rụọ ọrụ. Na-enweghị nke
-ọ bụla n'ime ha, nzaghachi anaghị agbanwe. Ha na-eme ka katalọgụ onye na-akpọ oku na-ahụ
-dị warara (ikike API-key na-etinye n'ọrụ mbụ), ha na-agbakwa tupu paging `limit` / `after`
-ụdị OpenAI:
+`GET /v1/models` na-anabata nzacha nchọta Nwepu. Enweghị nke ọ bụla n'ime ha nzaghachi adịghị agbanwe agbanwe. Ha na-ebelata katalọgụ onye na-akpọ oku ahụlarị (ikike API-igodo na-ebute ụzọ), ha na-agba ọsọ tupu ụdị `limit` / `after` OpenAI:
 
 ```bash
-GET /v1/models?capability=vision&capability=tool_calling   # capability ọ bụla e depụtara ga-abụrịrị true
+GET /v1/models?capability=vision&capability=tool_calling   # every listed capability must be true
 GET /v1/models?capability=vision,reasoning&min_context=200000
-GET /v1/models?kind=embedding                              # catalog `type`; ahịrị na-enweghị otu bụ `chat`
-GET /v1/models?q=sonnet&limit=10                           # dakọtara na id ma ọ bụ aha n'agbanyeghị nnukwu/obere mkpụrụedemede
+GET /v1/models?kind=embedding                              # catalog `type`; rows without one are `chat`
+GET /v1/models?q=sonnet&limit=10                           # case-insensitive match on id or name
 ```
 
-| Param         | Values                                                                                              |
+| Param         | Ụkpụrụ                                                                                              |
 | ------------- | --------------------------------------------------------------------------------------------------- |
 | `capability`  | `attachment`, `reasoning`, `structured_output`, `temperature`, `thinking`, `tool_calling`, `vision` |
-| `min_context` | ọnụọgụ zuru ezu na-adịghị ala karịa efu, atụnyere ya na `context_length`                            |
+| `min_context` | ọnụọgụ na-adịghị njọ, ma e jiri ya tụnyere `context_length`                                         |
 | `kind`        | `chat`, `audio`, `embedding`, `image`, `moderation`, `music`, `rerank`, `video`                     |
 | `q`           | mkpụrụedemede 1–200                                                                                 |
 
-Uru a na-amaghị, ma ọ bụ `min_context` na-abụghị ọnụọgụ zuru ezu na-adịghị ala karịa efu (dịka `1.5`),
-na-eweghachite HTTP `400`, ozi ahụ na-edepụtakwa ụkpụrụ ndị ziri ezi. Mmejuputa:
-`src/app/api/v1/models/catalogFilters.ts`.
+Uru amaghi ama, ma ọ bụ `min_context` nke na-abụghị ọnụọgụ na-adịghị mma (dịka ọmụmaatụ `1.5`), weghachi HTTP `400` na ozi depụtara ụkpụrụ ziri ezi. Mmejuputa: `src/app/api/v1/models/catalogFilters.ts`.
 
-### Ndepụta dị mkpirikpi nke ụdị (`POST /v1/models/query`)
+### Ndepụta ụdịdị (`POST /v1/models/query`)
 
-`POST /v1/models/query` na-eweghachite ndepụta dị mkpirikpi, nke na-agbanweghi agbanwe, site n’otu katalọgụ ahụ, yana
-auth na visibiliti kwa-key nke `GET /v1/models`:
+`POST /v1/models/query` weghachite ndepụta dị nkenke, nke ekpebisi ike site n'otu katalọgụ ahụ, yana otu auth na visibiliti ọ bụla dị ka `GET /v1/models`:
 
 ```bash
 POST /v1/models/query
@@ -566,38 +520,23 @@ Content-Type: application/json
 → { "object": "list", "data": [ ...models ] }
 ```
 
-Ubi niile bụ nhọrọ. `capabilities` na `exclude` na-anabata array ma ọ bụ eriri kewara site na rikoma;
-`max_output` na-atụnyere ya na `max_output_tokens`. A na-ahazi nsonaazụ site na `owned_by`, ma emesịa site na `id`.
-`limit` na-abụ `20` na ndabara, a na-egbochikwa ụkpụrụ karịrị `100` na `100`. JSON na-adịghị mma, ubi a na-amaghị
-ma ọ bụ uru na-adịghị mma na-eweghachite HTTP `400`.
+Ogige ọ bụla bụ nhọrọ. `capabilities` na `exclude` were n'usoro ma ọ bụ eriri rikoma-kewapụrụ; `max_output` tụnyere `max_output_tokens`. A na-ahazi nsonaazụ ya site na `owned_by`, wee `id`. `limit` ndabara na `20` na ụkpụrụ dị n'elu `100` ka edobere na `100`. JSON ezighi ezi , ubi amaghi ama ma ọ bụ uru ezighi ezi na-eweghachi HTTP `400`.
 
-### Ụdị chat ndị zoro ezo n’otu n’otu
+### Ụdị nkata zoro ezo n'otu n'otu
 
-A na-ewepụ ụdị a kanyere **Hidden** na ibe onye na-enye ya site na katalọgụ, a na-ajụkwa ya
-na HTTP `404` / `model_not_found` mgbe a rịọrọ ya kpọmkwem. Nlele ahụ na-eji onye na-enye ya na ụdị ahụ e kpebiri,
-gụnyere aha ndị ọzọ nke onye na-enye ya, prefixes nke ọnụ kompatibelị, na ndabara njikọ. Combo na-awụpụ ebe zoro ezo
-ma nwee ike iji nwanne na-ahụ anya; mgbe ebumnuche nwere ike ịrụ fọdụrụghị, ọ na-eweghachite otu koodu njehie ahụ.
-Ime ka ọ pụta ìhè na-arụ ọrụ na arịrịọ na-esote. Mgbanwe visibiliti nke naanị onyonyo anaghị ezobe ụdị chat nwere otu ID ahụ.
+Ihe nlereanya akara** Zoro ezo** na ibe onye na-eweta ya ewepụrụ na katalọgụ wee jụ ya na HTTP `404` / `model_not_found` mgbe achọrọ ya hoo haa. Nlele nlele ahụ na-eji onye na-eweta mkpebi na ihe nlereanya, gụnyere utu aha ndị na-eweta, prefixes node-eweta dakọtara, na ndabara njikọ. Ngwakọta na-awụpụ ebumnuche zoro ezo ma nwee ike iji nwanne a na-ahụ anya; mgbe enweghị ebumnuche executable fọdụrụ, ọ na-eweghachi otu koodu njehie ahụ. Unzobe na-emetụta arịrịọ na-esote. Mkpuchi naanị ihe onyonyo anaghị ezobe ụdị nkata ahụ yana otu ID.
 
-Ntọala ụdị nke otu onye a dị iche na
-[ndepụta ikike/machibido ngosi ụdị](../routing/MODEL_EXPOSURE_LIST.md), nke na-enyocha mgbasa ozi katalọgụ
-na ndị ga-abụ ndị a ga-eji maka auto-routing, ebe ọ na-ejigide dispatch a rịọrọ kpọmkwem. Ikikere ụdị nke API-key na-aga n’ihu
-itinye n’ọrụ n’onwe ya. Ọnọdụ prefix katalọgụ ndabara ka bụ `dual`.
+Ntọala ihe nlere nke ọ bụla dị iche na [listi mkpughe allow/deny ihe nlereanya](../routing/MODEL_EXPOSURE_LIST.md), nke na-enyocha mgbasa ozi katalọgụ na ndị na-achọ ụzọ akpaaka ka ha na-ejigide izipu doro anya. Ikikere ụdị igodo API na-aga n'ihu na-etinye n'onwe ya. Ụdị prefix katalọgụ ndabara na-anọgide `dual`.
 
-### Ụdị dị iche iche nke ụdị na-enweghị thinking
+### Ụdị ụdị enweghị echiche
 
-Maka ụdị Claude ndị nwere ike ime thinking, `/v1/models` na-akpọsakwa ụdị **no-thinking** nke
-id ya na-amalite na `claude-3-omniroute-no-thinking/`:
+Maka ụdị Claude nwere ike iche echiche, `/v1/models` na-akpọsakwa a** enweghị echiche** variant nke edobere id ya na `no-think/`:
 
 ```
-claude-3-omniroute-no-thinking/<provider>/<model>
+no-think/<provider>/<model>
 ```
 
-Ịhọrọ id a (dịka na nhazi Claude Code nke na-etinye ngọngọ `thinking` mgbe niile) na-eme ka ọ laghachi na `<provider>/<model>` n’ezie,
-ebe a na-egbochi reasoning — `thinking:{type:"disabled"}` n’ụzọ `/v1/messages`, ma ọ bụ na-ewepụ ubi
-`reasoning`/`reasoning_effort` n’ụzọ `/v1/chat/completions`. A na-edepụta ụdị a naanị maka ụdị ezinụlọ Claude ndị na-akwado thinking **ma**
-na-asọpụrụ `disabled` (ya mere, dịka ọmụmaatụ, a na-ewepụ ụdị adaptive-only ndị na-ajụ `disabled`). Ndị na-arụ ọrụ nwere ike ịmanye
-ụdị a ka ọ rụọ ọrụ ma ọ bụ kwụsị ya kwa ụdị site na `ModelSpec.noThinkingAlias`.
+Ịhọrọ id a (dịka na nhazi koodu Claude nke na-ejikọta ngọngọ `thinking` mgbe niile) na-ekpebi azụ na ezi `<provider>/<model>` site na echiche emechiri — `thinking:{type:"disabled"}` n'ụzọ `/v1/messages`, ma ọ bụ mpaghara `reasoning`/`reasoning_effort` dara n'ụzọ `/v1/chat/completions`. Edepụtara ụdịdị ahụ naanị maka ụdị ezinụlọ Claude na-akwado iche echiche** na** sọpụrụ `disabled` (dịka ọmụmaatụ na-emegharị naanị ụdị na-ajụ `disabled` ka ewepụrụ). Ndị na-arụ ọrụ nwere ike ịmanye variant ma ọ bụ gbanyụọ kwa ụdị site na `ModelSpec.noThinkingAlias`.
 
 ---
 
@@ -693,114 +632,101 @@ Nkwekọrịta upstream: [mmetụta ụda](https://elevenlabs.io/docs/api-refere
 
 ---
 
-## Ngwụcha Ndakọrịta
+## Ebe njedebe ndakọrịta
 
-| Method | Path                                      | Format                                   |
-| ------ | ----------------------------------------- | ---------------------------------------- |
-| POST   | `/v1/chat/completions`                    | OpenAI                                   |
-| POST   | `/v1/messages`                            | Anthropic                                |
-| POST   | `/v1/responses`                           | OpenAI Responses                         |
-| POST   | `/v1/embeddings`                          | OpenAI                                   |
-| POST   | `/v1/images/generations`                  | OpenAI Images                            |
-| POST   | `/v1/images/edits`                        | OpenAI Images (ndezi/inpaint)            |
-| POST   | `/v1/videos/generations`                  | Mmepụta vidiyo ụdị OpenAI                |
-| POST   | `/v1/music/generations`                   | Mmepụta egwu ụdị OpenAI                  |
-| POST   | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                       |
-| POST   | `/v1/audio/speech`                        | OpenAI TTS (na-eweghachi ahụ ọdịyo)      |
-| POST   | `/v1/rerank`                              | Nhazi ọkwa ọzọ ụdị Cohere/Voyage         |
-| POST   | `/v1/classify`                            | Nhazi ụdị Jina (`api.jina.ai`)           |
-| POST   | `/v1/segment`                             | Onye kewara ụdị Jina (`segment.jina.ai`) |
-| POST   | `/v1/moderations`                         | OpenAI Moderations                       |
-| POST   | `/v1/systemone`                           | Mkpebi ndị e kpụrụ ụdị System One        |
-| POST   | `/v1/decisions`                           | OpenAI Decisions (nke ala ya)            |
-| GET    | `/v1/systemone/models`                    | Katalọgụ ụdị mkpebi                      |
-| GET    | `/v1/models`                              | OpenAI                                   |
-| POST   | `/v1/models/query`                        | Ndepụta dị mkpirikpi nke ụdị a haziri    |
-| POST   | `/v1/messages/count_tokens`               | Anthropic                                |
-| GET    | `/v1beta/models`                          | Gemini                                   |
-| POST   | `/v1beta/models/{...path}`                | Gemini generateContent                   |
-| POST   | `/v1/api/chat`                            | Ollama                                   |
-| GET    | `/api/v1/vscode/{token}/`                 | Aha ọzọ katalọgụ OpenAI                  |
-| GET    | `/api/v1/vscode/{token}/models`           | Aha ọzọ ụdị OpenAI                       |
-| POST   | `/api/v1/vscode/{token}/chat/completions` | Aha ọzọ OpenAI nwere token               |
-| POST   | `/api/v1/vscode/{token}/responses`        | Aha ọzọ OpenAI Responses nwere token     |
-| POST   | `/api/v1/vscode/{token}/api/chat`         | Aha ọzọ Ollama nwere token               |
-| GET    | `/api/v1/vscode/{token}/api/tags`         | Aha ọzọ mkpado Ollama nwere token        |
+| Usoro | Ụzọ                                       | Usoro                               |
+| ----- | ----------------------------------------- | ----------------------------------- |
+| POST  | `/v1/chat/completions`                    | OpenAI                              |
+| POST  | `/v1/messages`                            | Anthropic                           |
+| POST  | `/v1/responses`                           | OpenAI azịza                        |
+| GET   | `/v1/responses/{id}`                      | Ọkwa nzaghachi ndabere              |
+| POST  | `/v1/responses/{id}/cancel`               | Kagbuo nzaghachi ndabere            |
+| POST  | `/v1/responses/{id}/steer`                | Tụgharịa ntụgharị ihe nkesa Codex   |
+| POST  | `/v1/embeddings`                          | OpenAI                              |
+| POST  | `/v1/images/generations`                  | OpenAI Images                       |
+| POST  | `/v1/images/edits`                        | Foto OpenAI (edit/inpaint)          |
+| POST  | `/v1/videos/generations`                  | Ọgbọ vidiyo ụdị mepere emepe        |
+| POST  | `/v1/music/generations`                   | Ọgbọ egwu ụdị OpenAI                |
+| POST  | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                  |
+| POST  | `/v1/audio/speech`                        | OpenAI TTS (na-eweghachi ahụ ọdịyo) |
+| POST  | `/v1/rerank`                              | Cohere/Voyage-style rerank          |
+| POST  | `/v1/classify`                            | Jina classify (`api.jina.ai`)       |
+| POST  | `/v1/segment`                             | Akụkụ Jina (`segment.jina.ai`)      |
+| POST  | `/v1/moderations`                         | OpenAI moderations                  |
+| POST  | `/v1/systemone`                           | Sistemu Otu pịnyere mkpebi          |
+| POST  | `/v1/decisions`                           | Mkpebi OpenAI (nwa afọ)             |
+| GET   | `/v1/systemone/models`                    | Katalọgụ mkpebi-ihe nlereanya       |
+| GET   | `/v1/models`                              | OpenAI                              |
+| POST  | `/v1/models/query`                        | Ndepụta ụdị atụpụtara               |
+| POST  | `/v1/messages/count_tokens`               | Anthropic                           |
+| GET   | `/v1beta/models`                          | Gemini                              |
+| POST  | `/v1beta/models/{...path}`                | Gemini generateContent              |
+| POST  | `/v1/api/chat`                            | Ollama                              |
+| GET   | `/api/v1/vscode/{token}/`                 | OpenAI katalọgụ utu aha             |
+| GET   | `/api/v1/vscode/{token}/models`           | OpenAI ụdị utu aha                  |
+| POST  | `/api/v1/vscode/{token}/chat/completions` | OpenAI tokenized utu aha            |
+| POST  | `/api/v1/vscode/{token}/responses`        | OpenAI azịza tokenized utu aha      |
+| POST  | `/api/v1/vscode/{token}/api/chat`         | Ollama tokenized utu aha            |
+| GET   | `/api/v1/vscode/{token}/api/tags`         | Ollama mkpado tokenized utu aha     |
 
-Ụzọ POST niile na-agbaso otu nhazi: `Bearer your-api-key` + ahụ JSON nke Zod kwadoro (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema`, wdg., lee `src/shared/validation/schemas.ts`). A na-eweghachi 4xx ma schema daa.
+Ụzọ POST niile na-agbaso otu ụdị ahụ: `Bearer your-api-key` + Zod kwadoro JSON ahụ (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema`, wdg, lee `src/shared/validation/schemas.ts`). 4xx eweghachiri na ọdịda schema.
 
-Maka ndị ahịa na-enweghị ike itinye `Authorization: Bearer ...`, OmniRoute na-anabatakwa igodo API n’ime URL site na ndakọrịta query-string (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) ma ọ bụ site na ngwụcha `/api/v1/vscode/{token}/...` ndị e depụtara n’okpuru.
+Maka ndị ahịa na-enweghị ike itinye `Authorization: Bearer ...`, OmniRoute na-anabatakwa igodo API na URL site na ndakọrịta ajụjụ-string (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) ma ọ bụ `/api/v1/vscode/{token}/...` nke raara onwe ya nye edepụtara n'okpuru.
 
 ```bash
-# Nhazi ọkwa ọzọ (onye na-eweta ọrụ sitere na ndekọ igwe ojii, ma ọ bụ ọnụ ọrụ onye na-eweta ọrụ dakọtara na OpenAI dị ka "<prefix>/<model>")
+# Rerank (cloud registry provider, or an OpenAI-compatible provider node as "<prefix>/<model>")
 POST /v1/rerank      { "model": "jina-ai/jina-reranker-v3.5", "query": "...", "documents": ["..."] }
 
-# Nhazi ụdị Jina (nzere Foundation API)
+# Jina classify (Foundation API credentials)
 POST /v1/classify    { "model": "jina-embeddings-v5-text-small", "input": ["..."], "labels": ["a", "b"] }
 
-# Onye kewara Jina
+# Jina segmenter
 POST /v1/segment     { "content": "...", "return_chunks": true }
 
-# Nchọ Jina (s.jina.ai; aha ndị na-eweta ọrụ ọzọ: jina-search, jina-ai, jina)
+# Jina search (s.jina.ai; provider aliases: jina-search, jina-ai, jina)
 POST /v1/search      { "query": "...", "provider": "jina-search" }
 
-# Nyocha mmebi iwu
+# Moderations
 POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 
-# TTS — na-eweghachi ahụ audio/mpeg (ma ọ bụ usoro a rịọrọ)
-POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
+# TTS — returns audio/mpeg (or requested format) body
+POST /v1/audio/speech { "model": "<provider>/<tts-model>", "input": "Hello", "voice": "alloy" }
 
-# Soniox TTS chọrọ asụsụ na olu: `language` na-adị na "en" na ndabara; `voice` na-efu
-# ma ọ bụ aha olu ngwaahịa OpenAI (alloy, nova, …) na-aghọ "Adrian"
+# Soniox TTS requires a language and a voice: `language` defaults to "en"; a missing
+# voice or an OpenAI stock voice name (alloy, nova, …) becomes "Adrian"
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
-# Ndezi onyonyo (multipart)
+# Vercel AI Gateway TTS: "vercel-ai-gateway/<creator>/<model>" or "vag/<creator>/<model>", on the same
+# API key connection as chat; response_format is mp3 (default), wav, opus, aac, flac or pcm
+POST /v1/audio/speech { "model": "vag/spacexai/grok-tts", "input": "Hello" }
+
+# Local Ollama TTS (Ollama 0.40.9 or newer, no key). The address is fixed at localhost:11434, so
+# OmniRoute in a container needs host networking to reach an Ollama on the host. Returns wav by default;
+# response_format "pcm" returns raw audio/L16, and formats other than wav, pcm and mp3 return 400
+# ("mp3" is accepted, but the audio comes back as wav)
+POST /v1/audio/speech { "model": "ollama-local/phonon", "input": "Hello" }
+
+# Image edit (multipart)
 POST /v1/images/edits  -F image=@input.png -F prompt="..." -F mask=@mask.png
 
-# Mmepụta vidiyo / egwu (ID ụdị nke nwere prefix onye na-eweta ọrụ)
+# Video / music generation (provider-prefixed model id)
 POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **Ọnụ ndị na-eweta Rerank:** `POST /v1/rerank` na-ebugakwa arịrịọ gaa n’ọnụ ndị na-eweta dakọtara na OpenAI
-> (oMLX, vLLM, Infinity, TEI nọ n’azụ gateway, …) nke a na-akpọ `<node-prefix>/<model>`. A na-anabata
-> ọnụ loopback (`localhost`, `127.0.0.1`, `172.16.0.0/12`) mgbe niile, a na-anabatakwa aha ndị ọbịa
-> onye na-ahụ maka sistemụ depụtara na `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (dịka aha ọrụ Docker/Compose
-> dịka `http://reranker:8080/v1`; a na-akpọ ndị a ozugbo, ọ bụghị site na `HTTP(S)_PROXY` ma ọ bụ
-> proxy a kpọgidere na njikọ). A na-anabata ọnụ ndị dị n’ọbịa ọ bụla ọzọ — kọmputa LAN ma ọ bụ onye ibe
-> Tailscale — naanị mgbe onye na-ahụ maka sistemụ gbanyere ọkọlọtọ atụmatụ
-> `RERANK_REMOTE_PROVIDER_NODES` **ma** URL ntọala ọnụ ahụ gafere iwu URL ọpụpụ nke onye na-eweta
-> (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`).
-> Ngwa nchekwa ebe nchekwa na-akpọ ụzọ a site na loopback, ya mere otu iwu ahụ na-achịkwa
-> `rerankProviderModel` n’ime ntọala Memory.
+> **Nyegharịa ọnụ ndị na-eweta ọkwa:** `POST /v1/rerank` na-agakwa oghere ndị na-eweta OpenAI dakọtara (oMLX, vLLM, Infinity, TEI n'azụ ọnụ ụzọ ámá,…) akpọrọ `<node-prefix>/<model>`. Nodes loopback (`localhost`, `127.0.0.1`, `172.16.0.0/12`) na-eru eru mgbe niile, ya mere aha nnabata ndị ọrụ depụtara na `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (dịka aha ọrụ Docker/Compose dị ka `http://reranker:8080/v1`; a na-akpọ ndị a ozugbo, ọ bụghị site na `HTTP(S)_PROXY` ma ọ bụ proxy njikọ njikọ). Nodes na onye ọ bụla ọbịa — igbe LAN ma ọ bụ Tailscale ọgbọ — tozuru oke naanị mgbe onye ọrụ nyere ọkọlọtọ njirimara `RERANK_REMOTE_PROVIDER_NODES`** na** Ntọala ọnụ URL na-agafe amụma URL na-apụ apụ (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`). Nzọụkwụ rerank engine ebe nchekwa na-akpọ ụzọ a n'elu loopback, yabụ otu iwu ahụ na-achịkwa `rerankProviderModel` na ntọala ebe nchekwa.
 >
-> **Ụdị sava mpaghara:** a na-akpọ ọnụ ahụ na `<base>/v1/rerank`, ma ọ bụrụ na ọ laghachi 404, a na-akpọ ya na `<base>/rerank`
-> (Infinity, TEI). Ahụ arịrịọ upstream na-ebu ụdị aha Cohere/OpenAI abụọ ahụ (`documents`,
-> `return_documents`) yana ụdị aha TEI (`texts`, `return_text`), a na-ahazikwa nzaghachi upstream
-> ka ọ bụrụ envelopu Cohere: TEI nke bụ `[{index, score, text}]`, `{results: [{index, score}]}`
-> sitere na gateway dị mfe, na `{data: [...]}` nke ụdị Voyage niile na-alaghachikwute onye ahịa dịka
-> `{results: [{index, relevance_score, document?}]}`, hazie ya site na akara ma belata ya na `top_n`.
+> **Ụdị ihe nkesa mpaghara:** A na-akpọ ọnụ ọnụ na `<base>/v1/rerank` na, na 404, na `<base>/rerank` (Infinity, TEI). Ahụ dị n'elu na-ebu ma nsụpe Cohere/OpenAI (`documents`, `return_documents`) na TEI (`texts`, `return_text`), na nzaghachi elu na-emekarị ka ọ bụrụ envelopu Cohere : TEI's bare `[{index, score, text}]`, `{results: [{index, score}]}` site na ọnụ ụzọ ámá dị gịrịgịrị, na ụdị ụgbọ `{results: [{index, relevance_score, document?}]}` `{data: [...]}` niile na-alọghachikwute onye ahịa dịka akara zq na `top_n`.
 
-> **Nchọpụta ọnụ ndị na-eweta:** ụdị dị na ọnụ onye na-eweta dakọtara na OpenAI na-apụta na `GET /v1/models`
-> n’okpuru prefix ọnụ ahụ. Ahịrị ndị na-enweghị metadata endpoint (nke a na-ahụkarị na ndepụta `/v1/models`
-> mpaghara) na-eketa `apiType` nke ọnụ ahụ, ya mere ụdị nke ọnụ `embeddings` na-abụ `type: "embedding"`,
-> ebe ụdị nke ọnụ `rerank` na-abụ `type: "rerank"` kama ịdaba na chat dịka ndabara; `supportedEndpoints`
-> doro anya dị n’ahịrị e mekọrịtara ma ọ bụ nke ejiri aka tinye ka na-ebute ụzọ.
+> **Nchọpụta ọnụ onye na-eweta:** ụdị dị na oghere ndị na-eweta OpenAI dakọtara pụtara na `GET /v1/models` n'okpuru nganiihu ọnụ. Ahịrị ndị na-ebughị metadata njedebe (nke a na-ahụkarị maka ndepụta `/v1/models` mpaghara) na-eketa `apiType` ọnụ, yabụ ụdị `embeddings` node bụ `type: "embedding"` na ụdị ọnụ `rerank` bụ `type: "rerank"` kama ịghara ịkpa nkata; `supportedEndpoints` doro anya na ahịrị emekọrịtara ma ọ bụ ejiri aka tinye aka ka na-ebute ụzọ.
 
-### Mkpebi nwere Ụdị
+### Ụdị Mkpebi
 
-Ụdị mkpebi na-aza ajụjụ nwere ụdị site na iji ohere ndị e haziri nke ọma kama ịmepụta
-ederede. Ha abụghị ụdị chat mgbe ọ bụla, a naghị atụgharịkwa usoro waya abụọ ahụ
-n’otu n’ime ibe ha:
+Ụdị mkpebi ahụ na-aza ajụjụ ndị ederede na-enwe n'ụzọ ziri ezi kama imepụta ederede. Ọ dịghị mgbe ha abụghị ụdị nkata, na usoro waya abụọ a atụgharịghịkwa n'ime ibe ha:
 
-- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev,
-  Mkpebi OpenRouter, Cloudflare Workers AI, Ollama mpaghara).
-- `POST /v1/decisions` — Mkpebi OpenAI nke ala `{ model, input, questions: [...] }`, nke
-  njikọ `openai` na-eje ozi. Ụdị ahụ bụ `openai/gpt-6-luna` (bare `gpt-6-luna` na-arụkwa ọrụ).
-  Azịza na-alọghachi n’usoro ajụjụ, na-enweghị mgbanwe.
-- `GET /v1/systemone/models` — otu katalọgụ nke ụdị abụọ ahụ; ahịrị ọ bụla na-akpọ `api_format`
-  ya (`systemone` ma ọ bụ `decisions`). `limit` / `after` na-ekewa ndepụta ikpeazụ gaa na ibe. Isi
-  `X-OmniRoute-Catalog-Status` na-agụ `complete`, `partial` ma ọ bụ `unavailable` (503).
+- `POST /v1/systemone` — System Otu `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, OpenRouter mkpebi, Cloudflare Ndị ọrụ AI, local Ollama, Nace, Liquid AI, LunaRoute). Nace na-ejere `nace/drex-max-v1.2` na `nace/drex-max-finance`. Ụdị mkpebi AI mmiri mmiri na-eji prefix `liquid/` (dịka ọmụmaatụ `liquid/d1.2`), na LunaRoute na-eje ozi `lunaroute/clef-flash` na `lunaroute/djev` (`lr/` na-arụkwa ọrụ). Onye ọ bụla na-eji igodo API nke njikọ nke ya.
+- `POST /v1/decisions` — nwa afọ OpenAI Mkpebi `{ model, input, questions: [...] }`, nke njikọ `openai` na-eje ozi. Ihe nlere a bu `openai/gpt-6-luna` ( `gpt-6-luna` efu na-arụkwa ọrụ). Azịza ya na-alọghachi n'usoro ajụjụ, emetụghị ya aka.
+- `GET /v1/systemone/models` — otu katalọgụ nke ụdị abụọ ahụ; Ahiri nke ọ bụla na-akpọ aha `api_format` ya (`systemone` ma ọ bụ `decisions`). `limit` / `after` ibe ndepụta ikpeazụ. Isi `X-OmniRoute-Catalog-Status` na-agụ `complete`, `partial` ma ọ bụ `unavailable` (503).
 
 ```bash
 POST /v1/decisions {
@@ -814,17 +740,32 @@ POST /v1/decisions {
 }
 ```
 
-Na `/v1/decisions`, a na-enyocha ndepụta ụdị ndị igodo API ahụ kwere, ụdị endpoint
-`decisions`, mmefu ego na oke njikọ tupu agụọ nzere ọ bụla. Nzere ahụ bụ njikọ
-`openai` echekwara n’ime oke igodo ahụ (ọ bụghị igodo gburugburu ebe obibi); a na-asọpụrụ URL ntọala njikọ
-naanị mgbe ọ bụ URL `http(s)` na-enweghị nzere, query ma ọ bụ fragment, nke na-atụghị aka na OmniRoute a.
-Oku ahụ na-apụ site n’otu njem nchedo ahụ `decision` auto-router na-eji
-([AUTO-COMBO](../routing/AUTO-COMBO.md)): nchedo ọpụpụ nke onye na-eweta, enweghị retries, enweghị
-redirects, oge nkwụsị sekọnd 5 na oke azịza 64 KB (azịza buru ibu na-abụ 502). A na-amachi ahụ arịrịọ
-na 4 MiB. Oku ọ bụla na-eziga `Idempotency-Key` ọhụrụ. Njehie na-ebu naanị ọnọdụ upstream,
-ọ dịghị mgbe ha na-ebu ahụ ya, URL, igodo ma ọ bụ prompt.
+Na `/v1/decisions` ndetu ihe nlere nke igodo API, a na-enyocha ụdị njedebe `decisions`, mmefu ego na oke njikọ tupu agụọ nzere ọ bụla. Nkwenye bụ njikọ `openai` echekwara n'ime oghere igodo (ọ nweghị igodo gburugburu); A na-asọpụrụ ntọala njikọ URL naanị mgbe ọ bụ `http(s)` URL na-enweghị nzere, ajụjụ ma ọ bụ iberibe nke na-egosighi na OmniRoute a. Oku a na-esi n'otu ụgbọ njem echedoro dị ka `decision` auto-router ( [AUTO-COMBO](../routing/AUTO-COMBO.md) ): onye na-eche nche na-apụ apụ, ọ dịghị emegharịghachi, ọ dịghị redirects, oge 5 s na okpu azịza 64 KB (azịza ka ukwuu bụ 502). Ozu arịrịọ nwere oke na 4 MiB. Oku ọ bụla na-eziga `Idempotency-Key` ọhụrụ. Njehie na-ebu ọkwa elu naanị, ọ bụghị ahụ ya, URL, igodo ma ọ bụ ngwa ngwa.
 
-### Ụzọ Ndị Na-eweta A Raara Nye
+### Nzaghachi na ndabere na-adịgide adịgide
+
+Ụdị na-adịgide adịgide na-eme ka ihe nlereanya akwadoro nọgide na-atụgharị uche n'otu arịrịọ nzaghachi ruo awa 24. Ọ gbanyụrụ ọ gwụla ma arịrịọ a jụrụ ya, ọ nwekwara ike ibuli ojiji. Ọ na-arụ ọrụ na njikọ `openai` yana na [Codex ngwa-ihe nkesa](../guides/CODEX-APP-SERVER-PROVIDER.md#persistent-mode).
+
+```bash
+POST /v1/responses {
+  "model": "openai/<model>",
+  "input": "...",
+  "persistent_mode": true,
+  "background": true
+}
+```
+
+Maka njikọ OpenAI, OmniRoute na-atụgharị `persistent_mode: true` ka ọ bụrụ `reasoning.experimental.persistent.deadline: "24h"` wee gbakwunye ngwa `clock` mgbe ọ na-efu. Ị nwekwara ike izipu `reasoning.experimental.persistent` n'onwe gị. `"24h"` bụ naanị oge ngwụcha anabatara. `reasoning.effort: "persistent"` na-arụ ọrụ naanị na Codex ngwa-sava. `reasoning.effort`, `truncation` ma ọ bụ `conversation` edoziri n'otu arịrịọ ahụ na-alaghachi 400, otu ahụ ka onye na-eweta na-akwadoghị ọnọdụ ahụ.
+
+Iji soro nzaghachi site na id ya, jiri `background: true` mepụta ya na-enweghị nkwanye. Na Codex ngwa-sava nke a na-achọkwa ọnọdụ na-adịgide adịgide. A naghị enyocha nzaghachi ndị na-asọ asọ, yabụ ụzọ ndị a weghachiri ha 404. Na OpenAI, jiri njikọ na ndabere URL ndabara yana ụdị katalọgụ na-akwado azịza API: arịrịọ OmniRoute ga-eziga site na Nkata Chat tụfuru `background` wee mezue na oku mbụ.
+
+- `GET /v1/responses/{id}` weghachiri ọkwa ya ugbu a. Mpụta nke ntụgharị ngwa-sava Codex dị naanị mgbe usoro OmniRoute malitere ya ka na-ejide oge ahụ, ruo awa 24 ka ọ kwụsịrị; ka ịmalitegharịa ọnọdụ ahụ na-eji mmepụta efu na-alọghachi. Ọ bụrụ na agbanyụrụ ndekọ ndekọ arịrịọ maka igodo API, `output` na-abụ ihe efu mgbe niile.
+- `POST /v1/responses/{id}/cancel` kagbuo ya.
+- `POST /v1/responses/{id}/steer` nwere `{ "input": "..." }` na-eziga ntuziaka ọhụrụ na ntụgharị Codex ngwa-sava na-agba ọsọ. njikọ OpenAI laghachi 400 (`persistent_steering_unsupported`).
+
+Naanị igodo API nwere ike ịgụ, kagbuo ma ọ bụ duzie nzaghachi ndị o kere; id ọ bụla ọzọ na-alaghachi 404. Oku na-aga na njikọ nke mepụtara nzaghachi ma ghara ịdaba na akaụntụ ọzọ. OmniRoute na-echekwa metadata ntụgharị maka nzaghachi ndị a, ọ bụghị ngwa ngwa, mmepụta ma ọ bụ nzere.
+
+### Ụzọ ndị na-enye ihe raara onwe ya nye
 
 ```bash
 POST /v1/providers/{provider}/chat/completions
@@ -832,7 +773,7 @@ POST /v1/providers/{provider}/embeddings
 POST /v1/providers/{provider}/images/generations
 ```
 
-A na-agbakwunye prefix onye na-eweta na-akpaghị aka ma ọ bụrụ na ọ na-efu. Ụdị ndị na-adabaghị na onye na-eweta na-alaghachi `400`.
+A na-agbakwunye prefix nke ndị na-eweta ya ma ọ bụrụ na ọ na-efu. Ụdị adabaghị adaba na-alaghachi `400`.
 
 ---
 
@@ -868,38 +809,32 @@ Nhazi batch dakọtara na OpenAI.
 
 ---
 
-## API ọchụchọ
+## Chọọ API
 
-Nchịkọta ndị na-eweta web/ọchụchọ (Tavily, Brave, Exa, Serper, wdg.).
+onye na-eweta Web/search abstraction (Tavily, Brave, Exa, Serper, wdg).
 
-| Method | Path                   | Description                                                                        |
-| ------ | ---------------------- | ---------------------------------------------------------------------------------- |
-| GET    | `/v1/search`           | Depụta ndị na-eweta ọchụchọ ahaziri + ikike ha                                     |
-| POST   | `/v1/search`           | Mee ajụjụ ọchụchọ — `v1SearchSchema` na-enyocha body, na-akwado caching/coalescing |
-| GET    | `/v1/search/analytics` | Ọnụọgụ hit/latency/cache kwa onye na-eweta                                         |
+| Usoro | Ụzọ                    | Nkọwa                                                                               |
+| ----- | ---------------------- | ----------------------------------------------------------------------------------- |
+| GET   | `/v1/search`           | Ndepụta ahaziri ndị na-eweta ọchụchọ + ike                                          |
+| POST  | `/v1/search`           | Gbaa ajụjụ ọchụchọ — ahụ nke `v1SearchSchema` kwadoro, na-akwado caching/coalescing |
+| GET   | `/v1/search/analytics` | Onye na-eweta hit/latency/cache stats                                               |
 
-**Nyocha ikike:** Igodo API Bearer (`extractApiKey` + `isValidApiKey`). A na-amanye iwu ọchụchọ site na `enforceApiKeyPolicy`.
+**Nyocha:** Igodo API onye na-ebu (`extractApiKey` + `isValidApiKey`). Amụma ọchụchọ kwadoro site na `enforceApiKeyPolicy`.
 
-### Ngwakọta ọchụchọ/fetch ndị a kpọrọ aha
+### Ngwakọta search/fetch akpọrọ
 
-Ma `POST /v1/search` ma `POST /v1/web/fetch` na-anabata `model` dị ka aha combo echekwara.
-Jiri `model` ma ọ bụ `provider` akọwapụtara nke ọma; izipu ha abụọ na-alaghachi `400`.
-Ọ bụrụ na enweghị ubi ọ bụla n’ime ha, nhọrọ onye na-eweta akpaka dị ugbu a na-aga n’ihu n’enweghị mgbanwe.
+Ma `POST /v1/search` na `POST /v1/web/fetch` na-anabata `model` dị ka aha mkpokọta echekwara. Jiri `model` ma ọ bụ `provider` doro anya; izipu ma nloghachi `400`. Enweghị mpaghara ọ bụla, nhọrọ onye na-eweta akpaka dị adị agaghị agbanwe agbanwe.
 
-Ma Combo Builder ma katalọgụ Add Model ya na-egosipụta ntinye ọrụ web nke obodo
-maka ndị na-eweta ejikọrọ, ọbụna mgbe ha enweghị ndepụta ụdị LLM. Serper na-egosi
-**Ọchụchọ web**; Tavily na-egosi **Ọchụchọ web / Mwepụta ibe**, ebe ndị na-eweta naanị fetch na-egosi **Mwepụta ibe**.
-Họrọ ntinye ahụ na akaụntụ ahụ dịka ọ na-adị. Otu ntinye Tavily na-eje ozi maka endpoints web abụọ ahụ;
-a naghị etinye ntinye ọrụ ndị a na ndị na-ahọrọ ndị ahịa chat-only ma ọ bụ nyocha ụdị chat.
+Ma Combo Nrụpụta na katalọgụ Tinye Model ya na-ekpughe ndenye ọrụ webụ ala maka ndị na-eweta njikọ, ọbụlagodi mgbe ha enweghị ndepụta ụdị LLM. Serper na-egosi** Ọchụchọ webụ** ; Ihe ngosi ngosi** Ọchụchọ Weebụ / mmịpụta ibe** , na ndị na-eweta naanị ihe na-egosi** Mwepụta ibe** . Họrọ ntinye na akaụntụ dị ka ọ dị na mbụ. Otu ntinye Tavily na-eje ozi ma njedebe webụ; A naghị atụkwasị ndenye ọrụ ndị a na ndị na-ahọpụta ndị ahịa naanị nkata ma ọ bụ nyocha ụdị nkata.
 
-Dịka ọmụmaatụ, mepụta combo **priority** aha ya bụ `shared-free` nke nwere ebumnuche ndị a n’usoro:
+Dịka ọmụmaatụ, mepụta a** mkpa** combo aha ya bụ `shared-free` nwere ebumnuche ndị a enyere iwu:
 
 1. `openai/gpt-4o`
 2. `tavily-search/web`
 3. `serper-search/web`
 4. `jina-reader/fetch`
 
-Jiri otu aha ahụ n’elu ihu ọrụ ọ bụla:
+Wee were otu aha ahụ n'elu elu ọ bụla:
 
 ```json
 { "model": "shared-free", "query": "Open source speech recognition", "max_results": 5 }
@@ -909,102 +844,46 @@ Jiri otu aha ahụ n’elu ihu ọrụ ọ bụla:
 { "model": "shared-free", "url": "https://example.com", "format": "markdown" }
 ```
 
-Ọchụchọ na-atụle Tavily, emesịa Serper; fetch na-atụle Tavily, emesịa Jina Reader;
-chat na-amafe ndị na-eweta ọchụchọ/fetch raara nye ma na-atụle OpenAI. Ndakọrịta
-na-esite na ndekọ ndị na-eme ọchụchọ/fetch, ọ bụghị n’okwu ndị dị n’aha model.
-Nzacha na-ebute ụzọ tupu ịhọrọ nzere na dispatch, ọ dịghịkwa agbanwe combo echekwara.
+Chọọ na-atụle Tavily wee Serper; fetch tụlee Tavily wee Jina Reader; nkata na-amapụ ndị na-eweta search/fetch raara onwe ya nye ma na-atụle OpenAI. Ndakọrịta na-abịa site na ndebanye aha search/fetch executor, ọ bụghị site na okwu dị na aha nlereanya. Nzacha na-ebute nhọpụta na izipu nzere, ọ naghịkwa edezi ngwakọta echekwara.
 
-Ụzọ ikike ndị na-abụghị chat na-akwado `priority`, `fill-first`, `round-robin`, `weighted`,
-`random`, `strict-random`, `least-used`, na `p2c`. Atụmatụ synthesis nke chat-only dịka
-`fusion`, `pipeline`, na `context-relay` na-ajụ na ụzọ ndị na-abụghị chat kama itinye ha
-n’ezoghị ọnụ na ọchụchọ ma ọ bụ media emepụtara.
-Igwe combo dị ugbu a na-ejikwa fallback ahaziri, gụnyere ọdịda quota sitere n’aka upstream,
-ma na-echekwa step IDs, account pins, allowlist akaụntụ kwa step, references ndị dị n’ime,
-scopes njikọ/quota nke onye kpọrọ ya na iwu ohere combo. Nsonaazụ na-echekwa
-schema ọchụchọ/fetch obodo ha, gụnyere ezigbo onye na-eweta ya; `X-OmniRoute-Combo-Trace` na-egosi
-mkpebi routing ahụ. Combo ndị a na-amaghị na-alaghachi `404`; combo ndị na-adịghị arụ ọrụ na ngwakọta
-na-enweghị ebumnuche dakọtara na-alaghachi `400`.
+Ụzọ ikike enweghị nkata na-akwado `priority`, `fill-first`, `round-robin`, `weighted`, `random`, `strict-random`, `least-used`, na `p2c`. Ajụjụ usoro nhazi naanị nkata dị ka `fusion`, `pipeline`, na `context-relay` n'okporo ụzọ anaghị akparịta ụka kama ịbụ nke a na-etinye n'ime nzuzo na ọchụchọ ma ọ bụ mepụta mgbasa ozi. Ngwa igwe combo dị adị na-ejikwa iwu ọdịda, gụnyere ọdịda oke oke, ma na-ejigide IDs nzọụkwụ, ntụtụ akaụntụ, ndepụta nnabata akaụntụ ọ bụla, ntụnyere akwụghị ụgwọ, oghere connection/quota onye na-akpọ oku na iwu nnweta combo. Nsonaazụ jigidere atụmatụ search/fetch ala ha, gụnyere onye na-eweta ya; `X-OmniRoute-Combo-Trace` na-achọpụta mkpebi ụzọ. Combos amaghị ama laghachi `404`; Combos na-adịghị arụ ọrụ na ngwakọta na-enweghị ebumnuche dakọtara na-alaghachi `400`.
 
-Mgbalị combo ọ bụla na-eji otu onye na-eweta akọwapụtara nke ọma.
-Ọ nweghị ike ịkpọ pool onye na-eweta akpaka obodo dị n’azụ combo ahụ n’amaghị ya. Arịrịọ nwere onye na-eweta akọwapụtara
-na-echekwa omume onye na-eweta otu ahụ ha nwere na mbụ. Arịrịọ chat kpọmkwem nke na-elekwasị anya na ndị na-eweta ọchụchọ/fetch raara nye
-na-alaghachi JSON `400` nwere nkọwa bara uru kama ịdaba n’aka executor ụdị OpenAI.
+Mgbalị combo ọ bụla na-eji otu onye na-eweta ihe doro anya. Ọ nweghị ike ịkpọ ọdọ mmiri na-eweta akpaaka n'azụ combo. Arịrịọ ndị na-eweta ihe doro anya na-ejigide omume otu onye na-eweta ha dị adị. Arịrịọ nkata nkata na-ezubere iche maka ndị na-eweta search/fetch raara onwe ya nye na-eweghachi JSON `400` nke nwere ike ime kama ịdaba na onye mmebe ụdị OpenAI.
 
-### Ụzọ combo ndị akọwapụtara site n’ikike
+### Ụzọ combo nwere ikike-kpọmkwem
 
-Combo ndị echekwara nwere ike inwe ihe `routes` nke igodo ya bụ ikike API. Route ọ bụla nwere
-ndepụta ebumnuche ya, strategy ya, na nhazi runtime ya. `models`, `strategy`, na `config` dị n’elu
-ka bụ atụmatụ Chat dakọtara na legacy; combo ochie ndị na-enweghị `routes` na-aga n’ihu n’enweghị mgbanwe.
+Ngwakọta echekwara nwere ike ịnwe ihe `routes` nke igodo ya bụ ikike API. Ụzọ ọ bụla nwere ndepụta ebumnuche ya, atụmatụ ya na nhazi oge ọ na-agba ọsọ. `models` dị elu, `strategy` na `config` ka bụ atụmatụ nkata dabara adaba; combos ochie na-enweghị `routes` na-aga n'ihu na-arụ ọrụ na-agbanweghị agbanwe.
 
-Igodo route ndị akwadoro bụ `chat`, `search`, `web-fetch`, `embeddings`, `rerank`, `images`,
-`image-edits`, `videos`, `music`, `ocr`, `audio-speech`, `audio-transcriptions`,
-`audio-translations`, na `audio-generation`. Projection endpoint na-eme tupu ịhọrọ nzere, ịtụ akara,
-ma ọ bụ dispatch. References combo ndị dị n’ime na-ahọrọ route nke combo nwa maka otu ikike ahụ.
+Igodo ụzọ akwadoro bụ `chat`, `search`, `web-fetch`, `embeddings`, `rerank`, `images`, `image-edits`, `videos`, `music`, `ocr`, `audio-speech`, `audio-transcriptions`, `audio-translations`, na `audio-generation`. Ntụle njedebe na-eme tupu nhọpụta nzere, akara ma ọ bụ izipu. Ntụtụ aka nchikota akwu na-ahọrọ ụzọ nwa ahụ combo maka otu ike ahụ.
 
-`POST /v1/music/generations` na `POST /v1/ocr` na-anabata aha combo n’ime `model`. Native
-ElevenLabs-compatible `POST /v1/music` na-anabatakwa aha combo n’ime `model_id`, mana ebumnuche ọ bụla a pụrụ iji
-na endpoint obodo ahụ ga-abụrịrị ụdị music ElevenLabs ka e wee chekwaa nkwekọrịta nzaghachi binary ya.
-`POST /v1/sound-generation` na-anabata combo `audio-generation` n’ime `model_id` n’okpuru otu mmachi native-binary ahụ.
-Jiri `/v1/music/generations` maka ndị na-eweta egwu dị iche iche.
+`POST /v1/music/generations` na `POST /v1/ocr` nabata aha ngwakọta na `model`. Nwa amaala ElevenLabs-dakọtara `POST /v1/music` na-anabatakwa aha combo na `model_id`, mana ebumnuche ọ bụla enwere ike na njedebe obodo ahụ ga-abụrịrị ụdị egwu ElevenLabs ka e wee chekwaa nkwekọrịta nzaghachi ọnụọgụ abụọ ya. `POST /v1/sound-generation` na-anabata ngwakọta `audio-generation` na `model_id` n'okpuru otu mmachi nke ọnụọgụ abụọ. Jiri `/v1/music/generations` maka ndị na-eweta egwu dị iche iche.
 
-**Nhọrọ akpaka:** na-enweghị `provider`, onye na-eweta kachasị ọnụ ala nwere njikọ ahaziri na-agba ọsọ
-mbụ, onye na-esote ya kachasị ọnụ ala bụ failover. A na-eji ndị na-eweta nnapụta ikpeazụ efu (`duckduckgo-free`)
-naanị mgbe ahazighị ihe ọzọ. SearXNG nke a na-akwado n’onwe ya na-agụta dị ka ahaziri ozugbo njikọ ya
-chekwaara `baseUrl` dị adị (ọ bụghị catalog default `http://localhost:8888/search`): mgbe ahụ ọ na-ahọpụta onwe ya dịka onye na-eweta $0
-n’ihu ndị nwere igodo, ebe onye na-eweta nwere igodo nke kachasị ọnụ ala bụ failover,
-gụnyere mgbe SearXNG zara 400, 401, 403 ma ọ bụ 404. `baseUrl` nke na-abụghị URL `http(s)` ziri ezi
-ma ọ bụ nke na-atụ aka na adreesị cloud-metadata anaghị agụta. Njikọ SearXNG nke chekwara token
-na-ahọpụta otu a naanị n’elu `https://` ma ọ bụ loopback `http://`. N’elu remote plain `http://`, ọ naghị abụ failover
-ma ọ na-anọgide bụrụ nnapụta ikpeazụ, a na-ejikwa ya naanị mgbe ahazighị onye na-eweta ọzọ ma ọ bụ mgbe
-a kpọrọ ya site n’aha; ya mere ọ na-eziga token ahụ n’enweghị izo ya ezo n’ọnọdụ abụọ ahụ.
+**Họrọ akpaaka:** enweghị `provider`, onye na-eweta dị ọnụ ala nke nwere njikọ ahaziri na-ebu ụzọ na nke ọzọ dị ọnụ ala bụ ọdịda. A na-eji ndị na-eweta ebe ezumike ikpeazụ n'efu (`duckduckgo-free`) naanị mgbe ahazighị ihe ọzọ. SearXNG na-akwado onwe ya na-agụta dị ka ahaziri ozugbo njikọ ya na-echekwa ezigbo `baseUrl` (ọ bụghị katalọgụ ndabara `http://localhost:8888/search`): ọ ga-abụkwa ọkwa dị ka onye na-eweta $0 n'ihu ndị keyed, yana onye na URL eweta `baseUrl` `http(s)` ọnụ ala dị ka ọdịda, gụnyere mgbe SearXNG zara 400, 401, 403 ma ọ bụ 404. gụọ. Njikọ SearXNG nke na-echekwa akara ngosi na-adabere otu a naanị `https://` ma ọ bụ loopback `http://`. N'ime `http://` dịpụrụ adịpụ, ọ dịghị mgbe ọ ga-adaba ma na-anọ ebe ikpeazụ, a na-eji ya naanị mgbe ahazighị onye na-eweta ọrụ ọzọ ma ọ bụ mgbe a rịọrọ ya aha, yabụ ọ na-eziga akara ngosi na ederede doro anya n'okwu abụọ ahụ.
 
-### `provider_options` Exa na Tavily
+### Exa na Tavily `provider_options`
 
-Exa na Tavily na-agụ ubi ndị metụtara onye na-eweta ọrụ site na akpa nwere namespace:
-`provider_options.exa` (ma ọ bụ `provider_options["exa-search"]`) na `provider_options.tavily`
-(ma ọ bụ `provider_options["tavily-search"]`). Ọ bụ naanị igodo ndị dị n’okpuru ka a na-ebufe. A na-enyocha nke ọ bụla
-megide atụmatụ Zod nke ya dị na `open-sse/handlers/search/providerOptionsPassthrough.ts`,
-ma ọ bụrụ na ụdị igodo adịghị mma, a na-atụfu ya. A na-eleghara igodo ọ bụla ọzọ anya, gụnyere auth, base URL,
-`stream` na `outputSchema`. Igodo dị larịị ndị ndị na-eweta ọrụ ndị ọzọ na-eji (`cx`, `depth`, ...) na-arụ ọrụ
-dị ka ọ dị na mbụ.
+Exa na Tavily na-agụ mpaghara ndị na-eweta-kpọmkwem site na akpa nwere aha: `provider_options.exa` (ma ọ bụ `provider_options["exa-search"]`) na `provider_options.tavily` (ma ọ bụ `provider_options["tavily-search"]`). Naanị igodo dị n'okpuru ka a na-ebugharị. A na-enyocha nke ọ bụla megide atụmatụ Zod nke ya na `open-sse/handlers/search/providerOptionsPassthrough.ts`, na-atụfu igodo nwere ụdị na-ezighi ezi. A na-eleghara igodo ọ bụla ọzọ anya, gụnyere auth, base URL, `stream` na `outputSchema`. Igodo dị larịị nke ndị na-enye ndị ọzọ na-eji (`cx`, `depth`, ...) na-arụ ọrụ dịka ọ dị na mbụ.
 
-| Provider | Top-level fields                                                                                                                                                                                                                                                                                                                                                          | Nested                                                                                                                                         |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Exa      | `type`, `category`, `userLocation`, `moderation`, `additionalQueries`, `objective`, `systemPrompt`, `compliance` (ụkpụrụ dị larịị), `startPublishedDate`, `endPublishedDate`                                                                                                                                                                                              | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` a na-ejikọta ya n’elu ndabara `{ text: true, highlights: true }` |
-| Tavily   | `search_depth`, `chunks_per_source`, `time_range`, `start_date`, `end_date`, `include_published_date`, `filter_by_published_date`, `include_answer`, `include_raw_content`, `include_images`, `include_image_descriptions`, `include_favicon`, `include_domains_mode`, `language`, `filter_by_language`, `auto_parameters`, `exact_match`, `include_usage`, `safe_search` | —                                                                                                                                              |
+| Onye na-enye | Ogige dị elu                                                                                                                                                                                                                                                                                                                                                              | Akwu                                                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Exa          | `type`, `category`, `userLocation`, `moderation`, `additionalQueries`, `objective`, `systemPrompt`, `compliance` (flat primitives), `startPublishedDate`, `endPublishedDate`                                                                                                                                                                                              | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` merged n'elu ndabara `{ text: true, highlights: true }` |
+| Tavily       | `search_depth`, `chunks_per_source`, `time_range`, `start_date`, `end_date`, `include_published_date`, `filter_by_published_date`, `include_answer`, `include_raw_content`, `include_images`, `include_image_descriptions`, `include_favicon`, `include_domains_mode`, `language`, `filter_by_language`, `auto_parameters`, `exact_match`, `include_usage`, `safe_search` | —                                                                                                                                     |
 
-Ubi izugbe na-emeri mgbe niile: `query`, `max_results`, `filters` (domains), `country` na isiokwu e nwetara site na
-`search_type`. Na Exa, `search_type: "news"` na-edobe `category: "news"`.
-Tavily na-anabatakwa `search_type: "finance"` (`topic: "finance"`).
+Oghere ọnụọgụgụ mgbe niile na-emeri: `query`, `max_results`, `filters` (ngalaba), `country` na isiokwu sitere na `search_type`. Na Exa, `search_type: "news"` na-edobe `category: "news"`. Tavily na-anabatakwa `search_type: "finance"` (`topic: "finance"`).
 
-A na-edekọ ụgwọ ọchụchọ Firecrawl kwa blọk 10 nke nsonaazụ eweghachiri malitere, na $0.002 (kredit 2) kwa
-blọk, yana opekata mpe otu blọk kwa oku
-([Ịkwụ ụgwọ Firecrawl](https://docs.firecrawl.dev/billing)): nsonaazụ 11 na-efu $0.004.
+A na-edekọ ọnụ ahịa ọchụchọ Firecrawl n'otu ngọngọ mmalite nke nsonaazụ iri eweghachiri, na $0.002 (kredit 2) ngọngọ yana opekata mpe otu ngọngọ kwa oku ( [ịgba ụgwọ Firecrawl](https://docs.firecrawl.dev/billing) ): rịzọlt 11 na-efu $0.004.
 
-`time_range` izugbe na-eru ndị na-eweta ọrụ abụọ ahụ ugbu a: Exa na-enweta `startPublishedDate` (timestamp ISO)
-ma Tavily na-enweta `start_date` (`YYYY-MM-DD`). Ụbọchị doro anya dị na `provider_options`
-na-emeri nke e mapụtara.
+Ngụkọta `time_range` ugbu a erutela ndị na-enye ha abụọ: Exa na-enweta `startPublishedDate` (ISO timestamp) na Tavily na-enweta `start_date` (`YYYY-MM-DD`). Ụbọchị doro anya na `provider_options` na-akagbu nke e sere ese.
 
-Nsonaazụ Exa na-edobe `id`, `highlights` (highlight niile, ọ bụghị naanị nke mbụ e ji mee ihe dị ka
-`snippet`), `highlight_scores`, `summary`, `subpages`, `entities` na `extras` n’ime `provider_raw`.
-Nsonaazụ Tavily na-edobe `images` na `favicon`.
+Nsonaazụ nyocha na-edobe `id`, `highlights` (ihe ngosi ọ bụla, ọ bụghị naanị nke mbụ ejiri dị ka `snippet`), `highlight_scores`, `summary`, `subpages`, `entities` na `extras` na `provider_raw`. Nsonaazụ tavily dowe `images` na `favicon`.
 
-A na-edekọ ụgwọ ọchụchọ Linkup dị ka $0.005 maka `depth` `fast` na `standard`, yana $0.05 maka
-`deep` ([Ọnụahịa Linkup](https://docs.linkup.so/pages/documentation/development/pricing)),
-ma `depth` si na `provider_options` ma ọ bụ na ntọala njikọ ahụ.
+A na-edekọ ọnụ ahịa ọchụchọ Linkup na $0.005 maka `depth` `fast` na `standard` na $0.05 maka `deep` ( [ọnụahịa Linkup](https://docs.linkup.so/pages/documentation/development/pricing) ), ma `depth` sitere na `provider_options` ma ọ bụ ntọala njikọ.
 
-Exa `type: "lite"` (Exa 3.0) na-anabata obere nchịkọta ubi ma na-ajụ arịrịọ niile
-mgbe e debere ubi ọ bụla ọzọ. Maka lite, a na-atụfu `additionalQueries`, `systemPrompt` na igodo
-`contents` niile ewezuga `text` na `highlights` tupu oku ahụ. `subpages`, `subpageTarget`,
-`highlights.numSentences` na `highlights.highlightsPerUrl` ndị ochie adịkwaghị ebufe.
+Exa `type: "lite"` (Exa 3.0) na-anabata obere ogige ma jụ arịrịọ niile mgbe edobere ubi ọ bụla ọzọ. Maka lite, `additionalQueries`, `systemPrompt` na igodo `contents` ọ bụla ma e wezụga `text` na `highlights` a na-atụba tupu oku a. Agakwaghị ebugharị `subpages`, `subpageTarget`, `highlights.numSentences` na `highlights.highlightsPerUrl`.
 
-Nchịkọta ụgwọ bụ ndekọ dị larịị `costPerQuery`, ewezuga Exa, nke na-agbaso ọnụahịa nke Exa:
-$0.007 kwa oku maka `auto` (na `fast` ochie) ma ọ bụ $0.004 maka `lite` (na `instant` ochie),
-nke na-ekpuchi nsonaazụ 10; $0.001 maka nsonaazụ ọ bụla ọzọ; yana $0.001 kwa nsonaazụ eweghachiri
-mgbe edobere `contents.summary`. A na-edekọ Tavily dị ka kredit 1 ($0.008) maka `search_depth` `basic`,
-`fast` na `ultra-fast`, yana kredit 2 ($0.016) maka `advanced`
-([Kredit Tavily API](https://docs.tavily.com/documentation/api-credits)). A ka na-edekọ oku nwere
-`auto_parameters: true` nke Tavily kwalitere gaa na advanced dị ka kredit 1.
+Keenable na-agụ otu mpaghara nhọrọ, `objective`, sitere na `provider_options.keenable` ma ọ bụ `provider_options["keenable-search"]`. A na-akpụcha ya, ma tụfuo ya mgbe ọ tọgbọ chakoo ma ọ bụ karịa mkpụrụedemede 1,000; mgbe ubi na-anọghị, ahụ arịrịọ adịghị agbanwe agbanwe. Hụ [Keenable Chọọ API docs](https://docs.keenable.ai/api-reference/search) maka otu esi ede ya.
+
+Ọnụ ego ndekọ ego bụ ewepụghị ndekọ `costPerQuery`, ma e wezụga Exa, nke na-esote ọnụahịa nke Exa: $ 0.007 kwa oku maka `auto` (na ihe nketa `fast`) ma ọ bụ $ 0.004 maka `lite` (na ihe nketa `instant`), na-ekpuchi 10 nsonaazụ; $0.001 maka nsonaazụ ọ bụla ọzọ; yana $0.001 kwa rịzọlt weghachi mgbe edobere `contents.summary`. A na-edekọ Tavily na 1 kredit ($0.008) maka `search_depth` `basic`, `fast` na `ultra-fast`, yana kredit 2 ($0.016) maka `advanced` ( [Tavily API credits](https://docs.tavily.com/documentation/api-credits) ). A ka na-edekọ oku nwere `auto_parameters: true` nke Tavily kwalitere na kredit 1.
 
 ---
 
@@ -1295,44 +1174,42 @@ OmniRoute na-aza endpoints nlekọta atọ nke [CLIProxyAPI](https://github.com/
 
 ---
 
-## Dashboard & Njikwa
+## Dashboard & njikwa
 
-Management routes (`/api/*` except public auth/login) **anaghị enweta ikike** site na igodo API inference nkịtị. Ezinụlọ nzere, scopes, na ihe atụ curl:
-[Nyocha Njikwa](../guides/MANAGEMENT-AUTH.md).
+Ụzọ nchịkwa (`/api/*` ma e wezụga auth/login ọha) bụ** ọ bụghị** nyere ikike site na igodo ntụnye nkịtị API. Ezinụlọ nzere, obosara, na ihe atụ curl: [Nyocha njikwa](../guides/MANAGEMENT-AUTH.md).
 
-### Nyocha Njirimara
+### Nyocha
 
-| Endpoint                      | Method   | Nkọwa                                                                                                                                                                                                                                                                                        |
-| ----------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/auth/login`             | POST     | Nbanye                                                                                                                                                                                                                                                                                       |
-| `/api/auth/logout`            | POST     | Ọpụpụ                                                                                                                                                                                                                                                                                        |
-| `/api/settings/require-login` | GET/POST | Ọnọdụ nbanye (GET, ọha). POST na-edobe paswọọdụ / na-agbanwe nbanye: naanị onye ọrụ nwere ikike ozugbo paswọọdụ dị (nnọkọ dashboard, CLI mpaghara, ma ọ bụ mgbe nbanye kwụsịrị — igodo API na tokens `oma_` na-enweta `403`); nnọkọ dashboard na-eziga `currentPassword` iji dochie paswọọdụ |
+| Ebe njedebe                   | Usoro    | Nkọwa                                                                                                                                                                                                                                                                             |
+| ----------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/auth/login`             | POST     | Banye                                                                                                                                                                                                                                                                             |
+| `/api/auth/logout`            | POST     | Wepụ                                                                                                                                                                                                                                                                              |
+| `/api/settings/require-login` | GET/POST | Ọkwa nbanye (GET, ọha). POST na-edobe okwuntughe/ nbanye nbanye: onye ọrụ-naanị otu ugboro paswọọdụ dị (nnọkọ dashboard, mpaghara CLI, ma ọ bụ nbanye nwere nkwarụ — API igodo na akara `oma_` ga-enweta `403`); nnọkọ dashboard na-eziga `currentPassword` iji dochie okwuntughe |
 
-### Njikwa Ndị Na-enye Ọrụ
+### Njikwa Onye na-enye
 
-| Endpoint                                | Method                    | Nkọwa                                                                                                                             |
-| --------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/providers`                        | GET/POST                  | Depụta / mepụta ndị na-enye ọrụ                                                                                                   |
-| `/api/providers/[id]`                   | GET/PUT/DELETE            | Jikwaa onye na-enye ọrụ                                                                                                           |
-| `/api/providers/[id]/test`              | POST                      | Nwalee njikọ onye na-enye ọrụ                                                                                                     |
-| `/api/providers/[id]/models`            | GET                       | Depụta ụdị nke onye na-enye ọrụ                                                                                                   |
-| `/api/providers/validate`               | POST                      | Nyochaa nhazi onye na-enye ọrụ                                                                                                    |
-| `/api/providers/bulk`                   | POST                      | Tinye ọtụtụ igodo API maka otu onye na-enye ọrụ                                                                                   |
-| `/api/providers/import`                 | POST                      | Bubata ndepụta ndị na-enye ọrụ dị iche iche site na faịlụ CSV/JSON a nyochara (#6836); nsonaazụ ọdịda akụkụ n’ahịrị nke ọ bụla    |
-| `/api/provider-nodes*`                  | Various                   | Njikwa ọnụ ndị na-enye ọrụ                                                                                                        |
-| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Ụdị omenala na mgbanwe maka ụdị ọ bụla (tinye, melite, zoo/gosi, hichapụ)                                                         |
-| `/api/provider-models/validate-and-add` | POST                      | Nyocha njikọ siri ike nke chọrọ nkwenye njikwa, yana ndebanye ụdị omenala atomic; lee [Nyocha ụdị](../guides/MODEL-VALIDATION.md) |
+| Ebe njedebe                             | Usoro                     | Nkọwa                                                                                                                                |
+| --------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `/api/providers`                        | GET/POST                  | Ndepụta / mepụta ndị na-eweta ya                                                                                                     |
+| `/api/providers/[id]`                   | GET/PUT/DELETE            | Jikwaa onye na-eweta ya                                                                                                              |
+| `/api/providers/[id]/test`              | POST                      | Nwalee njikọ onye na-eweta ya                                                                                                        |
+| `/api/providers/[id]/models`            | GET                       | Ndepụta ụdị ndị na-eweta                                                                                                             |
+| `/api/providers/validate`               | POST                      | Kwado nhazi onye na-eweta ya                                                                                                         |
+| `/api/providers/bulk`                   | POST                      | Otutu igodo API maka ndị na-eweta ONE                                                                                                |
+| `/api/providers/import`                 | POST                      | Bubata LIST dị iche iche na-eweta ihe sitere na faịlụ CSV/JSON tụgharịrị (#6836); nsonaazụ ọdịda akụkụ nke otu n'usoro               |
+| `/api/provider-nodes*`                  | Dị iche iche              | Njikwa ọnụ onye na-eweta                                                                                                             |
+| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Ụdị omenala na ihe ngbanwe nke ụdị ọ bụla (gbakwunye, melite, hide/show, hichapụ)                                                    |
+| `/api/provider-models/validate-and-add` | POST                      | Nyochaa-nke njikwa, Nwepu nnabata siri ike-njikọ yana ndebanye aha ụdị atọmịka; hụ [nkwado nlereanya](../guides/MODEL-VALIDATION.md) |
 
-Maka Google AI Studio (`gemini`), aha ụdị omenala ejiri aka tinye na-agbanwe akara ngosi dị na ụdị dakọtara na `GET /v1/models` naanị mgbe katalọgụ nchọpụta nọ n’ọrụ na-akpọsa ya ugbua. Ịtinye akara ngosi anaghị ebipụta ụdị na-adịghị adị ma ọ bụ gbanwee endpoints dị ya ma ọ bụ oke token ya.
+Maka Google AI Studio (`gemini`), aha ụdị akwụkwọ ntuziaka na-agbanwe akara ngosi n'ụdị dabara na `GET /v1/models` naanị mgbe katalọgụ nchọta na-arụ ọrụ kpọsaalarị ya. Ịtinye akara anaghị ebipụta ụdị efu ma ọ bụ gbanwee njedebe njedebe ma ọ bụ oke akara dịnụ.
 
-Maka ụdị emekọrịtara / bubatara, `PUT /api/provider-models` na-anabata `provider`, `modelId`, na `maxOutputTokenOverride`: integer dị mma na-edobe oke token mmepụta nke aka, ebe `null` na-ehichapụ ya iji weghachi nke ndabara. `GET /api/provider-models?provider=<provider>` na-eweghachi ụkpụrụ ndị a na `modelOutputOverrides`, gụnyere ụdị ndị na-enweghị ahịrị ụdị omenala. Mgbanwe a na-eji ikike runtime `max_output_tokens` ma na-adịgide mgbe e megharịrị mmekọrịta ụdị. Peeji onye na-enye ọrụ dakọtara na OpenAI na-enyekwa njikwa ndezi/nhichapụ ndị a ma na-akara ụdị ndị nwere nkwado vision doro anya.
+Maka ụdị synced/imported, `PUT /api/provider-models` na-anabata `provider`, `modelId`, na `maxOutputTokenOverride`: integer ziri ezi na-edobe okpu mmepụta akwụkwọ ntuziaka, `null` na-ehichapụ ya iji weghachi ndabara. `GET /api/provider-models?provider=<provider>` na-eweghachi ụkpụrụ ndị a na `modelOutputOverrides`, gụnyere ụdị na-enweghị ahịrị ụdị omenala. Ntufe ahụ na-eji ike oge `max_output_tokens` ọ na-agba ọsọ ma na-adị ndụ na-mmekọrịta ihe nlereanya. Ibe ndị na-eweta OpenAI dakọtara na-enye otu njikwa edit/clear na akara ụdị nwere nkwado ọhụụ doro anya.
 
-N’ọnụ onye na-enye ọrụ dakọtara, ụzọ ide ihe (`POST`, `PUT`, `PATCH`, `DELETE` na
-`/api/provider-models/validate-and-add`) na-echekwa id ụdị ahụ dịka id upstream na-enweghị prefix: id e si na ndepụta nwere prefix mado nwere nchịkọta prefix niile na-ebute ụzọ nke ọnụ ahụ belatara, azịza ndị ahụ na-egosikwa id echekwara. A na-echekwa id ndị provider canonical nwere slash (dịka `nvidia/nemotron-…`) otu ha dị. `/v1/models` anaghị ewepụta id ụdị `<prefix>/<prefix>/<model>` nwere prefix a chịkọtara.
+Na ọnụ onye na-eweta dakọtara, ụzọ ederede (`POST`, `PUT`, `PATCH`, `DELETE` na `/api/provider-models/validate-and-add`) na-echekwa id nlereanya ahụ dị ka id dị n'elu elu: id nke e depụtara site na ndepụta ahaziri ahazi nwere nchịkọta ọ bụla na-eduga n'ime prefix nke ọnụ ya daa, na nzaghachi na-ekwupụta id echekwara. A na-echekwa ids ndị na-eweta akwụkwọ ikike (dịka `nvidia/nemotron-…`) ngwa ngwa. `/v1/models` anaghị ewepụta akara `<prefix>/<prefix>/<model>` ekpokọtara.
 
-Ọnụ ndị Custom Chat Completions na-emegharị nhọrọ ịjụ echiche doro anya ka ha kwekọọ na backend dị n’elu. Nnwale njikọ gara nke ọma na-ahọrọ njikwa chat-template na-akpaghị aka maka model ID nke ọ bụla kpọmkwem nke ntinye `/models` ya gosipụtara uru `owned_by` a ghọtara: `vllm`, `sglang`, ma ọ bụ `llamacpp`. Ndị mkpuchi OpenAI-compatible na-apụta ìhè nwere ike idobe ntinye model mbụ n’ime ihe `openai` dị n’ime; nchọpụta na-eso envelopu ndị dị otu a ruo atọ. Model ndị enweghị ownership, ndị a na-amaghị, ma ọ bụ ndị ownership ha na-emegiderịta onwe ha na-eji omume OpenAI nkịtị. Nchọpụta na-eji arịrịọ catalog dị adị ọzọ, anaghị emepụta completion tokens, a na-emekwa ka ọ ghara ịdị irè mgbe endpoint njikọ gbanwere.
+Ọnụ ụzọ mmecha nkata omenala na-emegharị nhọpụta echiche doro anya na azụ azụ elu. Nnwale njikọ na-aga nke ọma na-ahọpụta njikwa nkata-akpaghị aka maka ụdị ID ọ bụla nke ntinye `/models` na-egosi uru `owned_by` amatara: `vllm`, `sglang`, ma ọ bụ `llamacpp`. Ihe mkpuchi dakọtara na OpenAI nwere ike ichekwa ntinye ihe nlereanya mbụ n'ime ihe `openai` akwụ akwụ; nchọpụta na-esote envelopu atọ dị otú ahụ. Ụdị nwere efu, amaghị, ma ọ bụ na-emegiderịta onwe ya na-edobe omume OpenAI nkịtị. Nchọpụta na-ejigharị arịrịọ katalọgụ dị ugbu a, ewepụtaghị akara mmecha, ma gharakwa ire mgbe njedebe njikọ gbanwere.
 
-Iji kpọchie omume a maka backend na-adịghị egosipụta metadata ahụ, jiri API mmelite provider nke akụkụ dị adị:
+Iji pinye omume maka azụ azụ nke na-adịghị ekpughe metadata ahụ, jiri nwelite onye na-eweta akụkụ dị ugbu a API:
 
 ```json
 {
@@ -1342,92 +1219,91 @@ Iji kpọchie omume a maka backend na-adịghị egosipụta metadata ahụ, jir
 }
 ```
 
-Ziga body ahụ na `PUT /api/providers/<connection-id>`. Na njikọ ahụ, a na-eziga reasoning effort doro anya nke `none` dịka `chat_template_kwargs.thinking=false` na `chat_template_kwargs.enable_thinking=false`. Ụkpụrụ template nke obodo doro anya ka na-achịkwa, belụsọ ma iwu reasoning dị n’akụkụ sava manye effort. Ntọala a na-arụ ọrụ naanị mgbe njikọ OpenAI-compatible omenala na-ezipụ Chat Completions body; arịrịọ Responses na ndị provider nkịtị na-edobe ọdịdị arịrịọ obodo ha. Tọọ `reasoningControl` ka ọ bụrụ `openai` iji manye ntufe OpenAI `reasoning_effort` nkịtị, ma ọ bụ hapụ ya/tọọ ya ka ọ bụrụ `null` iji jiri nchọpụta akpaghị aka.
+Ziga ahụ ahụ na `PUT /api/providers/<connection-id>`. Na njikọ ahụ, a na-eziga mgbalị echiche doro anya nke `none` dị ka `chat_template_kwargs.thinking=false` na `chat_template_kwargs.enable_thinking=false`. Ụkpụrụ ndebiri doro anya na-anọgide na-enwe ikike ma ọ bụrụ na usoro echiche n'akụkụ nkesa na-amanye mbọ. Ntọala a na-emetụta naanị mgbe njikọ dakọtara na OpenAI na-eziga ahụ mmecha nkata; Arịrịọ nzaghachi na ndị na-enye ndị nkịtị na-edobe arịrịọ ala nna ha. Tọọ `reasoningControl` na `openai` ịmanye OpenAI `reasoning_effort` nkịtị ngafe, ma ọ bụ hapụ it/set ya na `null` ka iji nchọpụta akpaka.
 
-Arịrịọ classifier nke Claude Code auto-mode na-eji native thinking agbanyụrụ na ndabara mgbe ha enweghị njikwa reasoning doro anya. Nchọpụta na-eji akara sistemụ classifier dị na arịrịọ nke usoro Claude, ọ bụghị aha model ma ọ bụ oke completion. Njikwa body doro anya, headers effort/thinking ndị akwadoro, iwu routing, na model effort a kpebiri na-edobe mkpa ha dịbu. Usoro classifier abụọ ahụ na-edobe prompts ha, oke completion, stop sequences, na mkpebi ikike sitere n’ezie n’aka upstream; usoro nke abụọ ka nwere ike iwepụta reasoning a chọrọ n’ụdị ederede nkịtị.
+Claude Code auto-mode classifier na-arịọ ka ewepụ echiche ala ala mgbe ha enweghị njikwa echiche doro anya. Nchọpụta na-eji akara sistemụ classifier na arịrịọ Claude-format, ọ bụghị aha ihe atụ ma ọ bụ oke mmecha. Njikwa ahụ doro anya, ndị nkụnye eji isi mee effort/thinking akwadoro, iwu ngagharị na mbọ ụdị edoziziri na-edobe mkpa ha dị ugbu a. Nkeji nkewa nke abụọ na-ejigide mkpali ha, oke mmecha, usoro nkwụsị, yana ezigbo mkpebi ikike elu; Nkeji nke abụọ ka nwere ike iwepụta echiche a na-ahụ anya dị ka ederede nkịtị.
 
-### Usoro OAuth
+### OAuth Na-asọ asọ
 
-| Endpoint                         | Method  | Description             |
-| -------------------------------- | ------- | ----------------------- |
-| `/api/oauth/[provider]/[action]` | Various | Provider-specific OAuth |
+| Ebe njedebe                      | Usoro        | Nkọwa                                  |
+| -------------------------------- | ------------ | -------------------------------------- |
+| `/api/oauth/[provider]/[action]` | Dị iche iche | OAuth akọwapụtara nke onye na-eweta ya |
 
-### Routing & Nhazi
+### Nhazi & nhazi
 
-| Endpoint              | Method   | Description                        |
-| --------------------- | -------- | ---------------------------------- |
-| `/api/models`         | GET/PUT  | Ndepụta model / mmelite alias      |
-| `/api/models/alias`   | GET/POST | Aliases model                      |
-| `/api/models/catalog` | GET      | Model niile site na provider + ụdị |
-| `/api/combos*`        | Various  | Njikwa combo                       |
-| `/api/keys*`          | Various  | Njikwa igodo API                   |
-| `/api/pricing`        | GET      | Ọnụ ahịa model                     |
+| Ebe njedebe           | Usoro        | Nkọwa                                    |
+| --------------------- | ------------ | ---------------------------------------- |
+| `/api/models`         | GET/PUT      | Ndepụta ụdị / mmelite utu aha            |
+| `/api/models/alias`   | GET/POST     | Aha aha nlereanya                        |
+| `/api/models/catalog` | GET          | Ụdị niile site n'aka onye na-eweta + ụdị |
+| `/api/combos*`        | Dị iche iche | Njikwa ngwakọta                          |
+| `/api/keys*`          | Dị iche iche | njikwa igodo API                         |
+| `/api/pricing`        | GET          | Ọnụ ego nlereanya                        |
 
-#### Isi mmalite oke model
+#### Mkpebi oke ụdị
 
-`GET /api/models?withLimits=1` (nakwa `true`; `0`/`false` ma ọ bụ ịhapụ ya na-eme ka payload ndabara ghara ịgbanwe) na-agbakwunye `contextWindow`, `maxInputTokens`, `maxOutputTokens` na ihe `capsSource` n’ahịrị model ọ bụla. `capsSource` na-akọwa iwu nyere oke ọ bụla, ya mere enwere ike ịchọpụta ebe oke na-atụghị anya ya (dịka 128k na model 1M) si malite. Uru ndị a kpebiri bụ otu ndị routing na-eji; ọkọlọtọ a na-agbakwunye naanị mpaghara, ọ naghị agbanwe uru ọ bụla. A na-ajụ uru `withLimits` ọ bụla ọzọ na `400`.
+`GET /api/models?withLimits=1` (nakwa `true`; `0`/`false` ma ọ bụ ịhapụ ya na-edobe ụgwọ ọrụ ndabara adịghị agbanwe agbanwe) na-agbakwunye `contextWindow`, `maxInputTokens`, `maxOutputTokens` na `capsSource` ihe n'ahịrị ụdị ọ bụla. `capsSource` na-aha iwu nke wetara oke ọ bụla, yabụ oke ịtụnanya (dịka ọmụmaatụ 128k na ụdị 1M) nwere ike ịdepụta na mmalite ya. Ụkpụrụ ndị edoziziri bụ otu ihe eji eme ihe; Ọkọlọtọ na-agbakwụnye naanị ubi ma ọ dịghị agbanwe uru. Ajuru `withLimits` ọ bụla ọzọ na `400`.
 
-| `capsSource` value                           | Origin                                                           |
-| -------------------------------------------- | ---------------------------------------------------------------- |
-| `override:context`                           | Nnọchi context-window echekwara (`model_context_overrides`)      |
-| `override:max_input` / `override:max_output` | Nnọchi ikike `max_input_tokens` / `max_output_tokens` echekwara  |
-| `static-authoritative:<provider>/<model>`    | Tebụl context-window static authoritative                        |
-| `synced:<provider>/<model>`                  | Ahịrị ikike models.dev synchronized                              |
-| `registry:<provider>/<model>`                | Ntinye provider registry                                         |
-| `spec:<model>`                               | Nkọwa model static                                               |
-| `effort-base:` prefix                        | Ahịrị e si na base model nke variant nwere suffix effort gbaziri |
-| `none`                                       | Ọ dịghị isi mmalite kwupụtara oke ahụ (uru bụ `null`)            |
+| `capsSource`                                 | Mmalite                                                                  |
+| -------------------------------------------- | ------------------------------------------------------------------------ |
+| `override:context`                           | Ntugharị gburugburu na-aga n'ihu - windo (`model_context_overrides`)     |
+| `override:max_input` / `override:max_output` | Ikike `max_input_tokens` / `max_output_tokens` na-adịgide adịgide        |
+| `static-authoritative:<provider>/<model>`    | Okpokoro okirikiri nwere ikike kwụ ọtọ-okpokoro windo                    |
+| `synced:<provider>/<model>`                  | model.dev synced ikike ahịrị                                             |
+| `registry:<provider>/<model>`                | Ntinye ndekọ onye na-eweta                                               |
+| `spec:<model>`                               | Ụdị static spec                                                          |
+| `effort-base:` prefix                        | Ahịrị gbaziri site na ihe nlere ntọala nke ụdị dị iche iche nwere nkwado |
+| `none`                                       | Ọ nweghị ebe na-ekwupụta oke (uru bụ `null`)                             |
 
-Mmejuputa: `getResolvedModelCapabilitiesWithLimitSources()` dị na `src/lib/modelCapabilities.ts`
-na usoro mkpa ndị dị na `src/lib/modelCapabilityLimits.ts`.
+Mmejuputa: `getResolvedModelCapabilitiesWithLimitSources()` na `src/lib/modelCapabilities.ts` na ụdọ ụzọ na `src/lib/modelCapabilityLimits.ts`.
 
-### Ojiji & Nyochaọrụ
+### Ojiji & Nyocha
 
-| Endpoint                         | Method          | Description                                                                                                                                                                                                                                                                           |
-| -------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/usage/history`             | GET             | Akụkọ ojiji                                                                                                                                                                                                                                                                           |
-| `/api/usage/logs`                | GET             | Ndekọ ojiji                                                                                                                                                                                                                                                                           |
-| `/api/usage/request-logs`        | GET             | Ndekọ ọkwa arịrịọ                                                                                                                                                                                                                                                                     |
-| `/api/usage/[connectionId]`      | GET             | Ojiji kwa njikọ                                                                                                                                                                                                                                                                       |
-| `/api/usage/token-limits`        | GET/POST/DELETE | Mmefu oke token kwa igodo API                                                                                                                                                                                                                                                         |
-| `/api/usage/model-latency-stats` | GET             | Nchịkọta rolling nke latency kwa onye na-eweta/modelụ (nkezi/p50/p95/p99, ọnụọgụ ihe ịga nke ọma); nzacha: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                            |
-| `/api/usage/cache-health`        | GET             | Nchịkọta ahụike prompt-cache n'elu `call_logs` — oke ide/agụ, nkesa nha ide p50/p90/p99, mkpokọta ide dị arọ, nkewa kwa modelụ, na mkpebi `healthy`/`degraded`/`thrash`/`no-data`; parameters ajụjụ `range` (`1h`\|`24h`\|`7d`\|`30d`, nke ndabara bụ `24h`) na `model` nhọrọ (#8827) |
+| Ebe njedebe                      | Usoro           | Nkọwa                                                                                                                                                                                                                                                                                               |
+| -------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/usage/history`             | GET             | Akụkọ ojiji                                                                                                                                                                                                                                                                                         |
+| `/api/usage/logs`                | GET             | Ndekọ ojiji                                                                                                                                                                                                                                                                                         |
+| `/api/usage/request-logs`        | GET             | Ndekọ ọkwa arịrịọ                                                                                                                                                                                                                                                                                   |
+| `/api/usage/[connectionId]`      | GET             | Ojiji otu-njikọ                                                                                                                                                                                                                                                                                     |
+| `/api/usage/token-limits`        | GET/POST/DELETE | Mpempe mmefu ego oke-igodo kwa API                                                                                                                                                                                                                                                                  |
+| `/api/usage/model-latency-stats` | GET             | Mkpokọta latency Rolling per-provider/model (avg/p50/p95/p99, ọnụego ịga nke ọma); ihe nzacha: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                      |
+| `/api/usage/cache-health`        | GET             | Nchịkọta ahụike ngwa ngwa cache gbasara oke `call_logs` — write/read, p50/p90/p99 nkesa nha ederede, itinye uche dị ukwuu dee, nkewa n'ụdị ọ bụla, yana mkpebi `healthy`/`degraded`/`thrash`/`no-data` ; ajụjụ params `range` (`1h`\| `24h`\| `7d`\| `30d`, ndabara `24h`) na nhọrọ `model` (#8827) |
 
-### Ikikere igodo API
+### ikike igodo API
 
-`PATCH /api/keys/{id}` na-emelite ikikere igodo dị adị. Dị ka ụzọ `/api/keys*` niile, ọ chọrọ ikike nchịkwa (lee [Nkwenye njikwa](../guides/MANAGEMENT-AUTH.md)), ọ bụghị igodo inference. Zipu naanị ubi ndị ịchọrọ ịgbanwe; a ga-ajụ arịrịọ na-enweghị nke ọ bụla n'ime ha site na `No valid fields to update`. A kọwara ubi ndị a nabatara site na `updateKeyPermissionsSchema` dị na `src/shared/validation/schemas/keys.ts`.
+`PATCH /api/keys/{id}` na-emelite ikike igodo dị adị. Dịka ụzọ `/api/keys*` ọ bụla ọ chọrọ ikike njikwa (lee [njikwa njikwa](../guides/MANAGEMENT-AUTH.md) ), ọ bụghị igodo ntinye. Ziga naanị mpaghara ịchọrọ ịgbanwe; Arịrịọ na-enweghị nke ọ bụla n'ime ha ka a jụrụ ya na `No valid fields to update`. Akọwapụtara mpaghara anabatara site na `updateKeyPermissionsSchema` na `src/shared/validation/schemas/keys.ts`.
 
-| Ubi                                         | Ụdị                                                                       | Ihe edeturu                                                                                                                                                                                                                                                                                  |
-| ------------------------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`                                      | string, mkpụrụedemede 1-200                                               |                                                                                                                                                                                                                                                                                              |
-| `isActive`                                  | boolean                                                                   |                                                                                                                                                                                                                                                                                              |
-| `isBanned`                                  | boolean                                                                   |                                                                                                                                                                                                                                                                                              |
-| `expiresAt`                                 | ISO 8601 datetime ma ọ bụ `null`                                          | `null` na-ewepụ oge ngafe                                                                                                                                                                                                                                                                    |
-| `modelAccessMode`                           | `all` \| `restricted`                                                     | `allowedModels` ga-abụrịrị efu mgbe mode bụ `all`                                                                                                                                                                                                                                            |
-| `allowedModels`, `blockedModels`            | array nke strings, ruo 1000                                               |                                                                                                                                                                                                                                                                                              |
-| `allowedCombos`                             | array nke strings, ruo 500                                                | Ọ na-ekpebi combos ndị igodo ahụ nwere ike ịkpọ; `modelAccessMode` / `allowedModels` na-achịkwa models kpọmkwem                                                                                                                                                                              |
-| `connectionAccessMode`                      | `all` \| `restricted`                                                     | `allowedConnections` ga-enwerịrị ihe mgbe ọ bụ `restricted`, ma ọ ga-abụrịrị efu mgbe ọ bụ `all`                                                                                                                                                                                             |
-| `allowedConnections`                        | array nke UUIDs, ruo 100                                                  |                                                                                                                                                                                                                                                                                              |
-| `allowAutoCombos`                           | boolean                                                                   | `false` na-ajụ arịrịọ maka models `auto/*` ji igodo a; a na-ahapụ igodo ndị na-edobeghị ya                                                                                                                                                                                                   |
-| `catalogScope`                              | `all` \| `combos` \| `models`                                             | Ihe `GET /v1/models` na-edepụta maka igodo a (naanị combos, naanị models, ma ọ bụ ha abụọ); ọ naghị agbanwe ihe igodo ahụ nwere ike ịkpọ                                                                                                                                                     |
-| `forcedModel`                               | string ruo mkpụrụedemede 300, ma ọ bụ `null`                              | Ọ na-eduzi arịrịọ nkata gaa na model/combo a, karịa `X-Route-Model` na `body.model`; oke igodo ahụ ka na-emetụta ya                                                                                                                                                                          |
-| `noLog`, `autoResolve`                      | boolean                                                                   |                                                                                                                                                                                                                                                                                              |
-| `throttleDelayMs`                           | integer, 0-300000                                                         |                                                                                                                                                                                                                                                                                              |
-| `maxSessions`                               | integer, 0-10000                                                          |                                                                                                                                                                                                                                                                                              |
-| `rateLimits`                                | array nke `{ limit, window }` (positive integers, ruru 50) ma ọ bụ `null` | `null` na-ewepụ oke ndị ahụ                                                                                                                                                                                                                                                                  |
-| `accessSchedule`                            | schedule object ma ọ bụ `null`                                            | `null` na-ewepụ nhazi oge ahụ                                                                                                                                                                                                                                                                |
-| `scopes`                                    | array nke strings, ruru 32                                                |                                                                                                                                                                                                                                                                                              |
-| `allowedEndpoints`                          | array nke strings, ruru 20                                                |                                                                                                                                                                                                                                                                                              |
-| `streamDefaultMode`                         | `legacy` \| `json`                                                        |                                                                                                                                                                                                                                                                                              |
-| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                      | Lee [Per-key cache bypass](#per-key-cache-bypass)                                                                                                                                                                                                                                            |
-| `compressionEnabled`                        | boolean                                                                   |                                                                                                                                                                                                                                                                                              |
-| `codexServiceMode`                          | otu n’ime Codex service modes                                             |                                                                                                                                                                                                                                                                                              |
-| `disableNonPublicModels`                    | boolean                                                                   |                                                                                                                                                                                                                                                                                              |
-| `allowUsageCommand`                         | boolean                                                                   |                                                                                                                                                                                                                                                                                              |
-| `usageLimitEnabled`                         | boolean                                                                   |                                                                                                                                                                                                                                                                                              |
-| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | number >= 0 ma ọ bụ `null`                                                |                                                                                                                                                                                                                                                                                              |
-| `fiveHourUsageLimitUsd`                     | number >= 0 ma ọ bụ `null`                                                | Mmefu USD na-agbakọgharị kwa awa 5, a na-amanye ya dịka oke kwa ụbọchị na kwa izu (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). `retry-after` bụ mgbe mmefu kacha ochie n’ime windo ahụ ga-apụ, nke nwere ike ime ka igodo ka gafere oke ya nke ukwuu ma ka bụrụ nke a machibidoro. |
-| `chaosModeEnabled`                          | boolean                                                                   |                                                                                                                                                                                                                                                                                              |
+| Ubi                                         | Ụdị                                                                   | Ihe ndetu                                                                                                                                                                                                                                               |
+| ------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                      | eriri, 1-200 chars                                                    |                                                                                                                                                                                                                                                         |
+| `isActive`                                  | boolean                                                               |                                                                                                                                                                                                                                                         |
+| `isBanned`                                  | boolean                                                               |                                                                                                                                                                                                                                                         |
+| `expiresAt`                                 | ISO 8601 oge ma ọ bụ `null`                                           | `null` na-ekpochapụ mmebi ahụ                                                                                                                                                                                                                           |
+| `modelAccessMode`                           | `all` \| `restricted`                                                 | `allowedModels` ga-abụ ihe efu mgbe ọnọdụ bụ `all`                                                                                                                                                                                                      |
+| `allowedModels`, `blockedModels`            | ọtụtụ eriri, ruo 1000                                                 |                                                                                                                                                                                                                                                         |
+| `allowedCombos`                             | ọtụtụ eriri, ruo 500                                                  | Ọnụ ụzọ ámá nke combos igodo nwere ike ịkpọ; `modelAccessMode` / `allowedModels` na-achị ụdịdị kpọmkwem. Na mpụga ebe ngwụcha nkata, eserese ihe nlere-na-ngwakọta anaghị ewepụ ihe nlereanya na `allowedModels`                                        |
+| `connectionAccessMode`                      | `all` \| `restricted`                                                 | `allowedConnections` aghaghị ịbụ ihe efu mgbe `restricted` na ihe efu mgbe `all`                                                                                                                                                                        |
+| `allowedConnections`                        | n'usoro UUIDs, ruo 100                                                |                                                                                                                                                                                                                                                         |
+| `allowAutoCombos`                           | boolean                                                               | `false` ji igodo a jụ arịrịọ maka ụdị `auto/*` ; A na-anabata igodo ndị na-edobeghi ya                                                                                                                                                                  |
+| `catalogScope`                              | `all` \| `combos` \| `models`                                         | Kedu ihe `GET /v1/models` depụtara maka igodo a (naanị combos, naanị ụdị, ma ọ bụ abụọ); ọ naghị agbanwe ihe igodo nwere ike ịkpọ                                                                                                                       |
+| `forcedModel`                               | eriri ruo chars 300, ma ọ bụ `null`                                   | Ụzọ nkata arịrịọ model/combo a, karịa `X-Route-Model` na `body.model`; oke igodo ka dị                                                                                                                                                                  |
+| `noLog`, `autoResolve`                      | boolean                                                               |                                                                                                                                                                                                                                                         |
+| `throttleDelayMs`                           | ọnụọgụ, 0-300000                                                      |                                                                                                                                                                                                                                                         |
+| `maxSessions`                               | ọnụọgụ, 0-10000                                                       |                                                                                                                                                                                                                                                         |
+| `rateLimits`                                | n'usoro `{ limit, window }` (ntigers ziri ezi, ruo 50) ma ọ bụ `null` | `null` na-ekpochapụ oke                                                                                                                                                                                                                                 |
+| `accessSchedule`                            | hazie ihe ma ọ bụ `null`                                              | `null` na-ehichapụ oge                                                                                                                                                                                                                                  |
+| `scopes`                                    | ọtụtụ eriri, ruo 32                                                   |                                                                                                                                                                                                                                                         |
+| `allowedEndpoints`                          | ọtụtụ eriri, ruo 20                                                   |                                                                                                                                                                                                                                                         |
+| `streamDefaultMode`                         | `legacy` \| `json`                                                    |                                                                                                                                                                                                                                                         |
+| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                  | Hụ [oghere cache-igodo](#per-key-cache-bypass)                                                                                                                                                                                                          |
+| `compressionEnabled`                        | boolean                                                               |                                                                                                                                                                                                                                                         |
+| `codexServiceMode`                          | otu ụdị ọrụ Codex                                                     |                                                                                                                                                                                                                                                         |
+| `disableNonPublicModels`                    | boolean                                                               |                                                                                                                                                                                                                                                         |
+| `allowUsageCommand`                         | boolean                                                               |                                                                                                                                                                                                                                                         |
+| `usageLimitEnabled`                         | boolean                                                               |                                                                                                                                                                                                                                                         |
+| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | nọmba >= 0 ma ọ bụ `null`                                             |                                                                                                                                                                                                                                                         |
+| `fiveHourUsageLimitUsd`                     | nọmba >= 0 ma ọ bụ `null`                                             | Mwepụta mmefu ego USD nke awa 5, etinyere dị ka oke kwa ụbọchị na kwa izu (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). `retry-after` bụ mgbe ego kacha ochie na mpio ga-apụ, nke nwere ike ịhapụ igodo tere aka karịa oke ya ka egbochiri ya. |
+| `chaosModeEnabled`                          | boolean                                                               |                                                                                                                                                                                                                                                         |
 
 ```bash
 curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
@@ -1438,191 +1314,169 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 
 ### Ntọala
 
-| Endpoint                              | Method        | Description                                                                                                                                                                                                                                                       |
-| ------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/settings`                       | GET/PUT/PATCH | Ntọala izugbe. Igodo amụma nchekwa (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) chọrọ `currentPassword` na nzere onye na-arụ ọrụ — igodo API na token `oma_` na-enweta `403`; mgbanwe ọ bụla chọrọ oghere access-token `admin` |
-| `/api/settings/proxy`                 | GET/PUT       | Nhazi proxy netwọkụ                                                                                                                                                                                                                                               |
-| `/api/settings/proxy/test`            | POST          | Nwalee njikọ proxy                                                                                                                                                                                                                                                |
-| `/api/settings/ip-filter`             | GET/PUT       | Ndepụta IP ndị anabatara/egbochiri                                                                                                                                                                                                                                |
-| `/api/settings/thinking-budget`       | GET/PUT       | Ụdị idegharị **arịrịọ** echiche/ịtụgharị uche (passthrough / auto-strip / custom / adaptive). Ọ nọọrọ onwe ya na mkpakọ. Hụ [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md).                                                                                   |
-| `/api/settings/system-prompt`         | GET/PUT       | Ntuziaka sistemụ zuru ụwa ọnụ                                                                                                                                                                                                                                     |
-| `/api/settings/compression`           | GET/PUT       | Nhazi mkpakọ zuru ụwa ọnụ                                                                                                                                                                                                                                         |
-| `/api/settings/purge-request-history` | POST          | Kpochapụ ahịrị ndekọ arịrịọ na faịlụ ndekọ oku dị na mpaghara                                                                                                                                                                                                     |
+| Ebe njedebe                           | Usoro         | Nkọwa                                                                                                                                                                                                                                             |
+| ------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/settings`                       | GET/PUT/PATCH | Ntọala izugbe. Igodo nchekwa-atumatu (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) chọrọ `currentPassword` na onye ọrụ nzere — API igodo na `oma_` tokens nweta `403`; ngbanwe ọ bụla chọrọ ohere-token `admin` |
+| `/api/settings/proxy`                 | GET/PUT       | Nhazi proxy netwọk                                                                                                                                                                                                                                |
+| `/api/settings/proxy/test`            | POST          | Nwalee njikọ proxy                                                                                                                                                                                                                                |
+| `/api/settings/ip-filter`             | GET/PUT       | IP allowlist/blocklist                                                                                                                                                                                                                            |
+| `/api/settings/thinking-budget`       | GET/PUT       | Thinking/reasoning** arịrịọ** rewrite mode (passthrough / auto-strip / custom / adaptive). N'adabereghị na mkpakọ. Lee [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md).                                                                        |
+| `/api/settings/system-prompt`         | GET/PUT       | Sistemu zuru ụwa ọnụ                                                                                                                                                                                                                              |
+| `/api/settings/compression`           | GET/PUT       | Nhazi mkpakọ zuru ụwa ọnụ                                                                                                                                                                                                                         |
+| `/api/settings/purge-request-history` | POST          | Kpochapụ ahịrị ndekọ ndekọ arịrịọ yana arịa ndekọ ndekọ oku mpaghara                                                                                                                                                                              |
 
-### Ọnọdụ & Mkpakọ
+### Okwu & Mkpakọ
 
-| Endpoint                               | Method         | Description                                                         |
-| -------------------------------------- | -------------- | ------------------------------------------------------------------- |
-| `/api/compression/preview`             | POST           | Nlele mbụ nke mkpakọ off/lite/standard/aggressive/ultra/RTK/stacked |
-| `/api/compression/language-packs`      | GET            | Depụta ngwugwu asụsụ Caveman dị                                     |
-| `/api/compression/rules`               | GET            | Depụta metadata iwu Caveman                                         |
-| `/api/context/caveman/config`          | GET/PUT        | Aha ọzọ maka ntọala ndị metụtara Caveman                            |
-| `/api/context/rtk/config`              | GET/PUT        | Ntọala ndị metụtara RTK, gụnyere nzacha omenala na idobe raw-output |
-| `/api/context/rtk/filters`             | GET            | Katalọgụ nzacha RTK na nyocha nchọpụta nzacha omenala               |
-| `/api/context/rtk/test`                | POST           | Mee nlele/nnwale RTK megide payload ederede                         |
-| `/api/context/rtk/raw-output/[id]`     | GET            | Gụọ raw-output e kpuchiri ma debe ya site na pointer id             |
-| `/api/context/combos`                  | GET/POST       | Ndepụta/mepụta ngwakọta mkpakọ                                      |
-| `/api/context/combos/[id]`             | GET/PUT/DELETE | Nkọwa/melite/hichapụ ngwakọta mkpakọ                                |
-| `/api/context/combos/[id]/assignments` | GET/PUT        | Kenye ngwakọta mkpakọ na ngwakọta ntụgharị ụzọ                      |
-| `/api/context/analytics`               | GET            | Aha ọzọ maka nyocha mkpakọ                                          |
+| Ebe njedebe                            | Usoro          | Nkọwa                                                                       |
+| -------------------------------------- | -------------- | --------------------------------------------------------------------------- |
+| `/api/compression/preview`             | POST           | Hụchalụ mkpakọ off/lite/standard/aggressive/ultra/RTK/stacked               |
+| `/api/compression/language-packs`      | GET            | Depụta ngwugwu asụsụ Caveman dị                                             |
+| `/api/compression/rules`               | GET            | Depụta metadata iwu Caveman                                                 |
+| `/api/context/caveman/config`          | GET/PUT        | Aha aha ntọala Caveman akọwapụtara                                          |
+| `/api/context/rtk/config`              | GET/PUT        | Ntọala RTK akọwapụtara, gụnyere ihe nzacha omenala yana njigide ihe nrụpụta |
+| `/api/context/rtk/filters`             | GET            | RTK nzacha katalọgụ na nyocha nyocha nkeonwe                                |
+| `/api/context/rtk/test`                | POST           | Gbaa RTK preview/test megide ibu ederede                                    |
+| `/api/context/rtk/raw-output/[id]`     | GET            | Gụọ mmepụta raw edịrị ahazi site na id pointer                              |
+| `/api/context/combos`                  | GET/POST       | Mkpakọ combo list/create                                                    |
+| `/api/context/combos/[id]`             | GET/PUT/DELETE | Mkpakọ combo detail/update/delete                                           |
+| `/api/context/combos/[id]/assignments` | GET/PUT        | Kenye combos mkpakọ ka ị na-ebugharị combos                                 |
+| `/api/context/analytics`               | GET            | Mkpakọ analytics utu aha                                                    |
 
-### Nlekotaọrụ
+### nlekota oru
 
-| Endpoint                             | Method     | Description                                                                                                                                                                                                                                                                                                                                                                                            |
-| ------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/api/sessions`                      | GET        | Nchịkwa nnọkọ ndị na-arụ ọrụ                                                                                                                                                                                                                                                                                                                                                                           |
-| `/api/rate-limits`                   | GET        | Oke arịrịọ maka akaụntụ ọ bụla                                                                                                                                                                                                                                                                                                                                                                         |
-| `/api/monitoring/health`             | GET        | Nlele ahụike + nchịkọta ndị na-enye ọrụ (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). Nlele njikwa gụnyere `credentialHealth`: scalar probe-cache, `failedConnections` mgbe `failed>0`, na `staleDbNonOkCount` (SQLite `test_status` nke na-adịgide, ọ bụghị gauge). Lee [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
-| `/api/cache/stats`                   | GET/DELETE | Ọnụọgụ cache / ihichapụ ya                                                                                                                                                                                                                                                                                                                                                                             |
-| `/api/modality-bridge/stats`         | GET        | `attempts` dị na ebe nchekwa, ihe ịga nke ọma/`bridged`, ọdịda, cache hits, `totalLatencyMs`, `latencySamples`, `averageLatencyMs` nke a tụrụ n’ọnụọgụ sample, na oge ejiri ya ikpeazụ (a na-amaliteghachi mgbe a malitegharịrị; njirimara njikwa)                                                                                                                                                     |
-| `/api/modality-bridge/video/runtime` | GET        | Nlele trusted-loopback siri ike tupu njirimara njikwa/probe; nnweta na ụdị FFmpeg/ffprobe e sachara (no-store)                                                                                                                                                                                                                                                                                         |
-| `/api/modality-bridge/video/extract` | POST       | Onye na-ebufe bytes n’ime nke chọrọ njirimara ma bụrụ trusted-loopback; ntinye 50 MiB, queue nwere oke/ntinye 32 MiB, ikike `503`, nkwụsị njikọ `499`, oge ngwụcha `504`; ọ bụghị API mbulite ọha                                                                                                                                                                                                      |
+| Ebe njedebe                          | Usoro      | Nkọwa                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------------------------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/sessions`                      | GET        | Nleba anya nnọkọ                                                                                                                                                                                                                                                                                                                                                                              |
+| `/api/rate-limits`                   | GET        | Oke ọnụego akaụntụ ọ bụla                                                                                                                                                                                                                                                                                                                                                                     |
+| `/api/monitoring/health`             | GET        | Nchịkọta ndị na-eweta + nlele ahụike (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). Nlele njikwa gụnyere `credentialHealth`: nyocha-cache scalars, `failedConnections` mgbe `failed>0`, na `staleDbNonOkCount` (SQLite sticky `test_status`, ọ bụghị nlele). Lee [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
+| `/api/cache/stats`                   | GET/DELETE | Cache stats / kpochapụ                                                                                                                                                                                                                                                                                                                                                                        |
+| `/api/modality-bridge/stats`         | GET        | N'ime ebe nchekwa `attempts`, ihe ịga nke ọma/`bridged`, ọdịda, cache hits, `totalLatencyMs`, `latencySamples`, sample-denominated `averageLatencyMs`, na ikpeazụ ojiji oge (tọgharịa na Malitegharịa ekwentị; njikwa auth)                                                                                                                                                                   |
+| `/api/modality-bridge/video/runtime` | GET        | Nyocha ntụkwasị obi siri ike-loopback tupu njikwa auth/probe; nnweta na ụdị FFmpeg/ffprobe ọcha (enweghị ụlọ ahịa)                                                                                                                                                                                                                                                                            |
+| `/api/modality-bridge/video/extract` | POST       | Onye na-ere ahịa byte tụkwasịrị obi-loopback nke dị n'ime; Ntinye 50 MiB, mmepụta queue/32 MiB nwere oke, ikike `503`, nkwụsị `499`, njedebe `504` ; ọ bụghị bulite API ọha                                                                                                                                                                                                                   |
 
-### Nkọwa miri emi nke fremụ vidiyo
+Nzaghachi ahụike njikwa gụnyere `resourcePressure` nwere ịdị njọ na ihe kpatara onye nche, oke ebe nchekwa ihe atụ kachasị ọhụrụ yana ụkpụrụ PSI `avg10`, ọnụ ọgụgụ nlere akwadoro, yana ọnụ ụzọ dị irè.
 
-`GET /api/v1/video-bridge/drilldown` na-agụ handle opaque jikọtara na tenant nke e weghachiri na
-`x-omniroute-video-drilldown` mgbe arịrịọ Video Bridge nwere nkwenye doro anya gasịrị.
-Ma ọgụgụ na `DELETE` chọrọ API key ziri ezi mgbe niile yana ikike `modalityBridgeVideoDrilldownRemoteEnabled` nke onye na-arụ ọrụ nyere n’onwe ya.
-Nchekwa production chọrọkwa `modalityBridgeVideoDrilldownEnabled` na `drilldown: true` siri ike n’akụkụ ọ bụla.
-Ọ bụrụ na key nwere endpoint allowlist na-adịghị efu, ọ ga-etinyerịrị `video` maka ma GET ma DELETE, ma onye na-akpọ ya jiri `/v1` ma ọ bụ `/api/v1`.
+### Igwe onyonyo vidiyo gbatuo ala
 
-GET query: `handle` dị mkpa; `variant` nhọrọ (`preview`, `standard`, `detail`),
-`limit` (1–8; a na-anabata `frames` ochie mana enweghị ike ijikọta ya na `limit`),
-`page` nke na-amalite na efu, yana sekọnd `start`/`end`. Mgbe enyere oke focus abụọ ahụ,
-`end` ga-akarị `start`. A na-ajụ igodo query ndị ugboro ugboro ma ọ bụ ndị a na-amaghị. Nzaghachi na-aga nke ọma nwere `derivation`, `durationSeconds`, `frames`,
-`hasMore`, `page`, `variant`, na `focusWindow` nhọrọ; JSON no-store nwere oke 32 MiB tinyere Base64. Nsonaazụ karịrị oke na-alaghachi 413; rịọ fremụ ole na ole.
+`GET /api/v1/video-bridge/drilldown` na-agụ aka opaque na-ejide onye nwe ụlọ eweghachiri na `x-omniroute-video-drilldown` ka ekwenyechara nke ọma Video Bridge arịrịọ. Abụọ agụ na `DELETE` na-achọ igodo API ziri ezi yana ikike `modalityBridgeVideoDrilldownRemoteEnabled` nọọrọ onye ọrụ. Ndowe mmepụta na-achọkwa `modalityBridgeVideoDrilldownEnabled` na `drilldown: true` siri ike kwa akụkụ. Ọ bụrụ na igodo ahụ nwere ndepụta nkwụsị njedebe na-adịghị efu, ọ ghaghị ịgụnye `video` maka ma GET na DELETE, ma onye na-akpọ oku na-eji `/v1` ma ọ bụ `/api/v1`.
 
-`DELETE /api/v1/video-bridge/drilldown?handle=...` na-alaghachi `{ "removed": 0|1 }`.
-Nzaghachi GET ndị a na-apụghị ịmata ọdịiche ha maka ndị a na-amaghị, ndị kubiri, na ndị sitere na key ọzọ bụ 404; DELETE sitere na key ọzọ enweghị ike iwepụ ntinye onye nwe ya. Nnweta agbanyụrụ na-alaghachi 403, njirimara authentication na-efu ma ọ bụ na-ezighi ezi 401, query na-ezighi ezi 400, ịkagbu 499, na njehie nwa oge 503.
-Handles bụ nke usoro a na-arụ ugbu a, ha na-agwụ mgbe nkeji iri gachara, ha anaghị adịgide mgbe a malitegharịrị usoro ahụ.
-Handles ọhụrụ na-eji `v1.` tinyere token Base64URL random nke dị byte 32; naanị hash token ka a na-echekwa.
-A ka nwere ike ịgụ token ochie nwere hex 64 n’usoro maka ndakọrịta.
-Lee [Ntuziaka nchekwa Video Bridge](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets)
-maka nkọwa gbasara nkwenye, oke ojiji na mmepụta variant.
+ajụjụ GET : achọrọ `handle`; nhọrọ `variant` (`preview`, `standard`, `detail`), `limit` (1–8; anabatara `frames` nketa mana enweghị ike ijikọ ya na `limit`), `page` dabere na efu, na nkeji `start`/`end`. Mgbe ewepụtara oke nlebara anya abụọ ahụ, `end` ga-adịrịrị karịa `start`. Ajụjụ igodo ajụjụ Duplicate/unknown. Ọzịza ndị gara nke ọma nwere `derivation`, `durationSeconds`, `frames`, `hasMore`, `page`, `variant`, na nhọrọ `focusWindow`; JSON enweghị ụlọ ahịa na-echekwa na 32 MiB gụnyere Base64. Nnukwu ihe nrụpụta na-alaghachi 413; Rịọ okpokolo agba ole na ole.
 
-### Nchekwa ndabere & Mbupụ/Mbubata
+`DELETE /api/v1/video-bridge/drilldown?handle=...` laghachi `{ "removed": 0|1 }`. GETs 404 amaghị ama, kubie ume yana cross-key bụ enweghị ike iiche; cross-key DELETE enweghị ike iwepu ntinye onye nwe ya. Nnweta nkwarụ weghachiri 403, nyocha missing/invalid 401, ajụjụ 400 na-ezighi ezi, kagbuo 499 na mperi nwa oge 503. Aka bụ usoro-mgbe, na-ekubi ume mgbe nkeji iri gachara, ma ghara ịlanarị ma malitegharịa. Aka ọhụrụ na-eji `v1.` gbakwunyere akara Base64URL random 32-byte; Naanị hashes token ka edobere. Token 64-hex Legacy ka nwere ike ịgụta ọnụ maka ndakọrịta. Hụ [ihe nche okporo ụzọ vidiyo](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets) maka nkwenye, oke na nkọwa mpụta dị iche iche.
 
-| Endpoint                    | Method | Description                                                                    |
-| --------------------------- | ------ | ------------------------------------------------------------------------------ |
-| `/api/db-backups`           | GET    | Depụta nkwado ndị dị                                                           |
-| `/api/db-backups`           | PUT    | Mepụta nkwado aka                                                              |
-| `/api/db-backups`           | POST   | Weghachite site na nkwado akọwapụtara                                          |
-| `/api/db-backups`           | PATCH  | Chekwaa ntọala njigide nkwado (naanị onye ọrụ)                                 |
-| `/api/db-backups`           | DELETE | Wepụ nkwado echekwara ka ọ dabaa na ntọala njigide (naanị onye ọrụ)            |
-| `/api/db-backups/export`    | GET    | Budata nchekwa data dị ka faịlụ .sqlite                                        |
-| `/api/db-backups/import`    | POST   | Bulite faịlụ .sqlite iji dochie nchekwa data (`?dryRun=true` na-enyocha naanị) |
-| `/api/db-backups/exportAll` | GET    | Budata nkwado zuru ezu dị ka ebe nchekwa .tar.gz                               |
+### Ndabere & Export/Import
 
-`/api/db-backups/export`, `/api/db-backups/exportAll` na `/api/settings/export-json` na-enye
-nzere niile echekwara, ya mere ha chọrọ nnọkọ dashboard ma ọ bụ CLI mpaghara (ma ọ bụ mgbe
-agbanyụrụ nbanye). Igodo API nke oke ọ bụla na akara nnweta `oma_` na-enweta `403`. Mweghachi
-nwere oke nchedo otu ahụ: `POST /api/db-backups/import` (`dryRun=true` gụnyere), `POST /api/db-backups`
-(weghachi site na id) na `POST /api/settings/import-json` na-edochi nchekwa data ma ọ bụ ntọala dị ndụ,
-ya mere nzere igwe na-enwetakwa `403` ebe ahụ; `omniroute sync import` na-eziga nzere CLI mpaghara.
-Otú ahụ kwa `DELETE /api/db-backups` (wepụ nkwado echekwara) na `PATCH /api/db-backups` (ntọala njigide:
-ụkpụrụ echekwara na-achịkwa iwepụ akpaghị aka mgbe nkwado ọ bụla gasịrị). Ndepụta (`GET`) na imepụta
-nkwado aka (`PUT`) na-eji nyocha njikwa nkịtị.
+| Ebe njedebe                 | Usoro  | Nkọwa                                                                       |
+| --------------------------- | ------ | --------------------------------------------------------------------------- |
+| `/api/db-backups`           | GET    | Depụta nkwado ndabere na mpaghara                                           |
+| `/api/db-backups`           | PUT    | Mepụta ndabere akwụkwọ ntuziaka                                             |
+| `/api/db-backups`           | POST   | Weghachite site na otu nkwado ndabere na mpaghara                           |
+| `/api/db-backups`           | PATCH  | Chekwaa ntọala ndabere (naanị onye na-arụ ọrụ)                              |
+| `/api/db-backups`           | DELETE | Kpochapụ ihe ndabere echekwara na ntọala njide (naanị onye ọrụ)             |
+| `/api/db-backups/export`    | GET    | Budata nchekwa data dị ka faịlụ .sqlite                                     |
+| `/api/db-backups/import`    | POST   | Bulite faịlụ .sqlite iji dochie nchekwa data (`?dryRun=true` kwadoro naanị) |
+| `/api/db-backups/exportAll` | GET    | Budata ndabere zuru oke dị ka ebe nchekwa .tar.gz                           |
 
-Nanị ihe dị iche na "nzere niile echekwara" bụ nzuzo nke igodo API nke sistemụ nwe
-(`source = "system"`): nbudata nchekwa data abụọ ahụ na-eji akara na-abụghị nzuzo dochie ya,
-ebe mbupụ JSON ntọala na-ewepụ igodo ahụ. Ya mere, iweghachi faịlụ ebudatara na-eme ka igodo sistemụ
-ghara iji ya; iweghachi nkwado sava site na id (`POST /api/db-backups`) na-edobe ha.
+`/api/db-backups/export`, `/api/db-backups/exportAll` na `/api/settings/export-json` na-enyefe nzere ọ bụla echekwara, yabụ ha chọrọ nnọkọ dashboard ma ọ bụ CLI mpaghara (ma ọ bụ nbanye nwere nkwarụ). igodo API nke oke ọ bụla yana akara ohere `oma_` ga-enweta `403`. Mweghachi ahụ nwere otu oke: `POST /api/db-backups/import` (`dryRun=true` gụnyere), `POST /api/db-backups` (weghachi site na id) na `POST /api/settings/import-json` dochie nchekwa data dị ndụ ma ọ bụ ntọala, yabụ nzere igwe na-enweta `403` ebe ahụ; `omniroute sync import` na-eziga nzere CLI mpaghara. Ya mere, mee `DELETE /api/db-backups` (prune echekwabara ndabere) na `PATCH /api/db-backups` (ntọala njide: ụkpụrụ ndị na-adịgide adịgide na-eme ka ịkwachaa akpaka mgbe ndabere ọ bụla gasịrị). Ndepụta (`GET`) na ịmepụta nkwado ndabere na mpaghara (`PUT`) na-echekwa njikwa njikwa nkịtị.
 
-### Mmekọrịta Ígwé ojii
+Ihe nkesa na-akwado otu mbupụ nchekwa data n'otu oge. Mgbe a na-akwado otu oyiri maka `/api/db-backups/export` ma ọ bụ `/api/db-backups/exportAll`, arịrịọ onye ọ bụla na-enweta `429` na `Retry-After: 60` na ahụ `{ "error": "Another database export is already running" }`. Oke na-akwụsị mgbe faịlụ dị njikere izipu, ọ bụghị mgbe nbudata nbudata. `/api/settings/export-json` enweghị oke dị otú ahụ.
 
-| Endpoint               | Method  | Description             |
-| ---------------------- | ------- | ----------------------- |
-| `/api/sync/cloud`      | Various | Ọrụ mmekọrịta ígwé ojii |
-| `/api/sync/initialize` | POST    | Malite mmekọrịta        |
-| `/api/cloud/*`         | Various | Njikwa ígwé ojii        |
+Ihe dị iche na " nzere ọ bụla echekwara" bụ ihe nzuzo nke igodo API nwere sistemụ (`source = "system"`): nbudata nchekwa data abụọ na-eji akara na-abụghị nke nzuzo dochie ya, na ntọala JSON mbupụ na-ahapụ igodo ahụ. Iweghachi faịlụ ebudatara ya mere na-ahapụ igodo sistemụ enweghị ike iji ya; Iweghachi nkwado ndabere nke ihe nkesa site na id (`POST /api/db-backups`) na-edobe ha.
+
+### Mmekọrịta igwe ojii
+
+| Ebe njedebe            | Usoro        | Nkọwa                   |
+| ---------------------- | ------------ | ----------------------- |
+| `/api/sync/cloud`      | Dị iche iche | Ọrụ mmekọrịta igwe ojii |
+| `/api/sync/initialize` | POST         | Bido mmekọrịta          |
+| `/api/cloud/*`         | Dị iche iche | Njikwa igwe ojii        |
 
 ### Ọwara
 
-| Endpoint                   | Method | Description                                                                       |
-| -------------------------- | ------ | --------------------------------------------------------------------------------- |
-| `/api/tunnels/cloudflared` | GET    | Gụọ ọnọdụ nrụnye/oge ọsọ Cloudflare Quick Tunnel maka dashboard                   |
-| `/api/tunnels/cloudflared` | POST   | Mee ka Cloudflare Quick Tunnel rụọ ọrụ ma ọ bụ kwụsị ya (`action=enable/disable`) |
-| `/api/tunnels/ngrok`       | GET    | Gụọ ọnọdụ oge ọsọ ngrok Tunnel maka dashboard                                     |
-| `/api/tunnels/ngrok`       | POST   | Mee ka ngrok Tunnel rụọ ọrụ ma ọ bụ kwụsị ya (`action=enable/disable`)            |
+| Ebe njedebe                | Usoro | Nkọwa                                                                      |
+| -------------------------- | ----- | -------------------------------------------------------------------------- |
+| `/api/tunnels/cloudflared` | GET   | Gụọ Cloudflare Ọwara ọwara install/runtime ọkwa maka dashboard             |
+| `/api/tunnels/cloudflared` | POST  | Kwado ma ọ bụ gbanyụọ ọwara ngwa ngwa Cloudflare (`action=enable/disable`) |
+| `/api/tunnels/ngrok`       | GET   | Gụọ ọkwa ngrok Tunnel maka dashboard                                       |
+| `/api/tunnels/ngrok`       | POST  | Kwado ma ọ bụ gbanyụọ ọwara ngrok (`action=enable/disable`)                |
 
-### Ngwaọrụ CLI
+### CLI Ngwa
 
-| Endpoint                           | Method | Description        |
-| ---------------------------------- | ------ | ------------------ |
-| `/api/cli-tools/claude-settings`   | GET    | Ọnọdụ Claude CLI   |
-| `/api/cli-tools/codex-settings`    | GET    | Ọnọdụ Codex CLI    |
-| `/api/cli-tools/droid-settings`    | GET    | Ọnọdụ Droid CLI    |
-| `/api/cli-tools/openclaw-settings` | GET    | Ọnọdụ OpenClaw CLI |
-| `/api/cli-tools/runtime/[toolId]`  | GET    | Oge ọsọ CLI izugbe |
+| Ebe njedebe                        | Usoro | Nkọwa                     |
+| ---------------------------------- | ----- | ------------------------- |
+| `/api/cli-tools/claude-settings`   | GET   | Claude CLI okwa           |
+| `/api/cli-tools/codex-settings`    | GET   | Codex CLI okwa            |
+| `/api/cli-tools/droid-settings`    | GET   | Droid CLI ọkwa            |
+| `/api/cli-tools/openclaw-settings` | GET   | OpenClaw CLI okwa         |
+| `/api/cli-tools/runtime/[toolId]`  | GET   | Generic CLI oge ojiri gaa |
 
-Azịza CLI gụnyere: `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason`.
+nzaghachi CLI gụnyere: `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason`.
 
-### Ndị ọrụ ACP
+### ACP Agents
 
-| Endpoint          | Method | Description                                                           |
-| ----------------- | ------ | --------------------------------------------------------------------- |
-| `/api/acp/agents` | GET    | Depụta ndị ọrụ niile achọpụtara (ndị etinyere + ndị omenala) na ọnọdụ |
-| `/api/acp/agents` | POST   | Tinye onye ọrụ omenala ma ọ bụ mee ka cache nchọpụta dị ọhụrụ         |
-| `/api/acp/agents` | DELETE | Wepụ onye ọrụ omenala site na query param `id`                        |
+| Ebe njedebe       | Usoro  | Nkọwa                                                                |
+| ----------------- | ------ | -------------------------------------------------------------------- |
+| `/api/acp/agents` | GET    | Depụta aha niile achọpụtara (ọdịnala + arụnyere arụnyere) nwere ọkwa |
+| `/api/acp/agents` | POST   | Tinye onye nnọchi anya ma ọ bụ weghachi cache nchọpụta ume ọhụrụ     |
+| `/api/acp/agents` | DELETE | Wepu onye nnọchi anya site na param ajụjụ `id`                       |
 
-Azịza GET gụnyere `agents[]` (id, name, binary, version, installed, protocol, isCustom) na
-`summary` (total, installed, notFound, builtIn, custom).
+nzaghachi GET gụnyere `agents[]` (id, aha, ọnụọgụ abụọ, ụdị, arụnyere, protocol, isCustom) na `summary` (ngụkọta, arụnyere, notFound, builtIn, omenala).
 
-### Nkwụsi Ike & Oke Ọnụego
+### Resilience & Oke oke
 
-| Endpoint                          | Method    | Description                                                                                                                                                                                                                                                                                                                                                                                                   |
-| --------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/resilience`                 | GET/PATCH | Nweta/melite ahịrị kwụ n’ahịrị arịrịọ, oge izu ike njikọ, breaker onye na-eweta ọrụ, na ntọala nchere                                                                                                                                                                                                                                                                                                         |
-| `/api/resilience/reset`           | POST      | Tọgharịa circuit breaker ndị na-eweta ọrụ                                                                                                                                                                                                                                                                                                                                                                     |
-| `/api/resilience/model-cooldowns` | GET       | Depụta mgbochi nọ n’ọrụ nke otu-(onye na-eweta ọrụ, njikọ, ụdị), hazie ha site n’oge fọdụrụ                                                                                                                                                                                                                                                                                                                   |
-| `/api/resilience/model-cooldowns` | DELETE    | Kpochapụ mgbochi ụdị — body `{provider, model}` ma ọ bụ `{all: true}` iji kpochapụ ihe niile                                                                                                                                                                                                                                                                                                                  |
-| `/api/rate-limits`                | GET/POST  | Ọnọdụ oke ọnụego maka akaụntụ ọ bụla (GET) ma ọ bụ gbanwee nchedo oke ọnụego maka njikọ (POST `{connectionId, enabled}`). Ụzọ ide akwadoro maka `rateLimitProtection` (a naghị agbanwe ya site na `PUT /api/providers/[id]`). Rịba ama: `enabled: false` na-akwụsị nchedo akọwapụtara, mana ọ naghị ewepụ njikọ API-key nọ n’ọrụ na netwọk nchekwa global nke ịgbalite onwe ya (`autoEnableApiKeyProviders`). |
-| `/api/rate-limit`                 | GET       | Nhazi oke ọnụego zuru ụwa ọnụ (anaghịzi akwado; aha ọzọ maka `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                              |
+| Ebe njedebe                       | Usoro     | Nkọwa                                                                                                                                                                                                                                                                                                                                                                                              |
+| --------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/resilience`                 | GET/PATCH | Get/update arịrịọ kwụ n'ahịrị, njikọ jụrụ oyi, onye na-emebi ihe na-eweta, yana ntọala chere                                                                                                                                                                                                                                                                                                       |
+| `/api/resilience/reset`           | POST      | Tọgharịa sekit ndị na-eweta sekit                                                                                                                                                                                                                                                                                                                                                                  |
+| `/api/resilience/model-cooldowns` | GET       | Depụta ihe na-arụ ọrụ kwa-(onye na-eweta, njikọ, ihe nlereanya) mkpọchi, hazie site na oge fọdụrụ                                                                                                                                                                                                                                                                                                  |
+| `/api/resilience/model-cooldowns` | DELETE    | Kpochapụ ihe nlereanya mkpọchi — body `{provider, model}` ma ọ bụ `{all: true}` ka ihichapụ ihe niile                                                                                                                                                                                                                                                                                              |
+| `/api/rate-limits`                | GET/POST  | Ọkwa oke ọnụego akaụntụ ọ bụla (GET) ma ọ bụ ịgbanwuo nchebe oke oke maka njikọ (POST `{connectionId, enabled}`). Ụzọ ederede akwadoro maka `rateLimitProtection` (anaghị agbanwe ya site na `PUT /api/providers/[id]`). Mara: `enabled: false` na-ewepụ nchedo doro anya mana ọ naghị ahọrọ njikọ igodo API na-arụ ọrụ site na netwọk nchekwa akpaaka zuru ụwa ọnụ (`autoEnableApiKeyProviders`). |
+| `/api/rate-limit`                 | GET       | Nhazi oke ọnụ ahịa zuru ụwa ọnụ (kwụpụrụ; utu aha na `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                           |
 
-> Ụzọ `/api/resilience/*` anọ niile chọrọ **nnyocha njikwa** (`requireManagementAuth`). Lee [Resilience (agbatịkwuru)](#resilience-extended) maka nkọwa zuru ezu banyere breaker onye na-eweta ọrụ, oge izu ike njikọ, na mgbochi ụdị.
+> Ụzọ `/api/resilience/*` anọ niile chọrọ** njikwa aut** (`requireManagementAuth`). Hụ [Resilience (gbatịpụrụ)](#resilience-extended) maka ndakpọ zuru oke nke onye na-eweta ihe ndabara vs njikọ cooldown vs mkpọchi ụdị.
 
-### Nyocha
+### Evals
 
-| Endpoint     | Method   | Description                         |
+| Ebe njedebe  | Usoro    | Nkọwa                               |
 | ------------ | -------- | ----------------------------------- |
-| `/api/evals` | GET/POST | Depụta nchịkọta nyocha / mee nyocha |
+| `/api/evals` | GET/POST | Ndepụta eval suites / nyocha nyocha |
 
-### Iwu
+### Atumatu
 
-| Endpoint        | Method          | Description          |
-| --------------- | --------------- | -------------------- |
-| `/api/policies` | GET/POST/DELETE | Jikwaa iwu nhazi ụzọ |
+| Ebe njedebe     | Usoro           | Nkọwa                  |
+| --------------- | --------------- | ---------------------- |
+| `/api/policies` | GET/POST/DELETE | Jikwaa atumatu ụzọ ụzọ |
 
-### Nkwado ụkpụrụ
+### nnabata
 
-| Endpoint                    | Method | Description                            |
-| --------------------------- | ------ | -------------------------------------- |
-| `/api/compliance/audit-log` | GET    | Ndekọ nyocha nkwado ụkpụrụ (N ikpeazụ) |
+| Ebe njedebe                 | Usoro | Nkọwa                            |
+| --------------------------- | ----- | -------------------------------- |
+| `/api/compliance/audit-log` | GET   | Ndekọ nyocha nnabata (N ikpeazụ) |
 
-### v1beta (Dakọtara na Gemini)
+### v1beta (Gemini dakọtara)
 
-| Endpoint                   | Method | Description                          |
-| -------------------------- | ------ | ------------------------------------ |
-| `/v1beta/models`           | GET    | Depụta ụdị n’usoro Gemini            |
-| `/v1beta/models/{...path}` | POST   | Ebe njedebe Gemini `generateContent` |
+| Ebe njedebe                | Usoro | Nkọwa                            |
+| -------------------------- | ----- | -------------------------------- |
+| `/v1beta/models`           | GET   | Depụta ụdị n'ụdị Gemini          |
+| `/v1beta/models/{...path}` | POST  | Gemini `generateContent` njedebe |
 
-Ụzọ ndị a na-eme ka usoro API Gemini yie, maka ndị ahịa na-atụ anya ndakọrịta SDK Gemini nke ala nna.
+Ebe njedebe ndị a na-egosipụta usoro Gemini's API maka ndị ahịa na-atụ anya ndakọrịta Gemini SDK nwa afọ.
 
-### API dị n’ime / Sistemụ
+### Ime / Sistem APIs
 
-| Endpoint                 | Method | Description                                            |
-| ------------------------ | ------ | ------------------------------------------------------ |
-| `/api/init`              | GET    | Malite ọrụ mmekọrịta ndabere (nnyocha njikwa)          |
-| `/api/tags`              | GET    | Mkpado ụdị dakọtara na Ollama (maka ndị ahịa Ollama)   |
-| `/api/restart`           | POST   | Kpalite ịmalitegharị sava n’ụzọ dị nro                 |
-| `/api/shutdown`          | POST   | Kpalite imechi sava n’ụzọ dị nro                       |
-| `/api/system/env/repair` | POST   | Dozie mgbanwe gburugburu OAuth nke ndị na-eweta ọrụ    |
-| `/api/system/version`    | GET    | Ụdị dị ugbu a/kacha ọhụrụ, ọnọdụ mmelite, ọwa mwepụta  |
-| `/api/system/version`    | POST   | Malite mmelite maara maka ibunye gaa n’ụdị kacha ọhụrụ |
+| Ebe njedebe              | Usoro | Nkọwa                                                         |
+| ------------------------ | ----- | ------------------------------------------------------------- |
+| `/api/init`              | GET   | Malite ọrụ mmekọrịta n'okirikiri (auth njikwa)                |
+| `/api/tags`              | GET   | Ihe nketa edobere ndepụta mkpado Ollama ; jiri `/v1/api/tags` |
+| `/api/restart`           | POST  | Malitegharịa ekwentị nkesa mara mma                           |
+| `/api/shutdown`          | POST  | kpalite mmechi nkesa mara mma                                 |
+| `/api/system/env/repair` | POST  | Dozie ndị na-eweta OAuth mgbanwe gburugburu ebe obibi         |
+| `/api/system/version`    | GET   | ụdị Current/latest, ọkwa melite, ọwa mwepụta                  |
+| `/api/system/version`    | POST  | Bido nwelite-maara nke ọma na ụdị kachasị ọhụrụ               |
 
-> **Rịba ama:** Sistemụ na-eji ụzọ ndị a n’ime ya ma ọ bụ maka ndakọrịta ndị ahịa Ollama. Ndị ọrụ ikpeazụ anaghị akpọkarị ha.
+> **Mara:** A na-eji ihe njedebe ndị a eme ihe n'ime sistemụ ma ọ bụ maka ndakọrịta ndị ahịa Ollama. Ọ bụghị ndị ọrụ njedebe na-akpọkarị ha.
 
-### Mmezi G gburugburu OAuth _(v3.6.1+)_
+### Ndozi gburugburu OAuth _(v3.6.1 +)_
 
 ```bash
 POST /api/system/env/repair
@@ -1633,7 +1487,7 @@ Content-Type: application/json
 }
 ```
 
-Na-arụzi mgbanwe gburugburu OAuth ndị na-efu ma ọ bụ mebiri emebi maka onye na-eweta ọrụ akọwapụtara. Ọ na-eweghachi:
+Na-edozi mgbanwe gburugburu OAuth na-efu ma ọ bụ mebie maka otu onye na-eweta ya. na-alaghachi:
 
 ```json
 {
@@ -1643,13 +1497,13 @@ Na-arụzi mgbanwe gburugburu OAuth ndị na-efu ma ọ bụ mebiri emebi maka o
 }
 ```
 
-### Ụdị na Ọwa Mwepụta
+### Ụdị na ọwa mwepụta
 
 ```bash
 GET /api/system/version
 ```
 
-Ụzọ njikwa naanị loopback (nkwenye nchịkwa). Ọ na-eweghachi ụdị na-agba ọsọ, ụdị kacha ọhụrụ e bipụtara na ọnọdụ mmelite akpaaka. `releaseChannel` na `channels` bụ ubi agbakwunyere (rail 3.8.54); `channel` ka nwere ihe ọ pụtara — ụdị mbugharị onye melite dashboard na-eji (`npm`, `source` ma ọ bụ `docker-compose`).
+Ụzọ nlekọta loopback naanị (auth admin). Weghachite ụdị na-agba ọsọ, ụdị ebipụtara ọhụrụ yana ọkwa mmelite akpaaka. `releaseChannel` na `channels` bụ ogige mgbakwunye (ụgbọ okporo ígwè 3.8.54); `channel` na-edobe ihe ọ pụtara — ụdị ntinye nke ihe mmelite dashboard na-eji (`npm`, `source` ma ọ bụ `docker-compose`).
 
 ```json
 {
@@ -1665,12 +1519,12 @@ GET /api/system/version
 }
 ```
 
-- `releaseChannel` — ọwa npm nke build na-agba ọsọ si na ya: `nightly` maka ụdị `-nightly.*`, `next` maka pre-release ndị ọzọ (`-rc.*`, `-beta.*`, `-alpha.*`), `lts` maka ụdị kwụsiri ike nke major ochie karịa `channels.latest`, ma ọ bụghị ya `latest`. Otu iwu ndị ahụ dị na `scripts/release/dist-tag.mjs`, nke na-ahọrọ npm dist-tag n’oge mbipụta.
-- `channels` — isi e bipụtara nke dist-tag ọ bụla, sitere na `npm view omniroute dist-tags` (ndabere HTTP nke registry), a na-echekwa ya site na TTL nkeji 10 ahụ `latest` na-eji. `latest` na-adị mgbe niile (ọ bụrụ na ọ daa, ọ na-eji ubi `latest`, ma emesịa `"unavailable"`); `next`, `nightly` na `lts` na-apụta naanị mgbe dist-tag ahụ dị. Arịrịọ `Cache-Control: no-cache` na-eme ka nyocha abụọ ahụ dị ọhụrụ.
+- `releaseChannel` — npm ọwa nke na-agba ọsọ na-ewuli: `nightly` maka ụdị `-nightly.*`, `next` maka mbipụta ndị ọzọ (`-rc.*`, `-beta.*`, `-alpha.*`), `lts` maka ụdị kwụsiri ike nke okenye isi karịa `channels.latest`, ma ọ bụghị `latest`. Otu iwu dị ka `scripts/release/dist-tag.mjs`, nke na-ahọrọ npm dist-tag n'oge mbipụta.
+- `channels` — ebipụtara isi nke mkpado dist ọ bụla, site na `npm view omniroute dist-tags` (ndebanye aha HTTP fallback), echekwara ya na otu nkeji TTL dị ka `latest`. `latest` na-adị mgbe niile (daghachi azụ n'ubi `latest`, wee `"unavailable"`); `next`, `nightly` na `lts` na-apụta naanị mgbe mkpado dist ahụ dị. Arịrịọ `Cache-Control: no-cache` na-enye ume nleba anya abụọ ahụ.
 
-Mgbe `MANAGED_UPDATE_ROLLBACK_ENABLED` dị, `GET /api/system/version?operationId=<uuid>` na-eweghachi mkpebi na-adịgide adịgide nke mmelite a na-achịkwa kama (nkwenye njikwa, `Cache-Control: no-store`; 400 maka id na-adịghị mma, 404 maka nke a na-amaghị). `status` bụ `running`, `updated`, `rolled-back`, `manual-recovery` ma ọ bụ `unsupported`, tinyere `phase`, ụdị abụọ ahụ, `runningVersion`, yana, maka `manual-recovery`, `snapshotPath` na `recovery.steps`. `POST` kwekọrọ na ya na-aza `202` tinyere `operationId` ahụ mgbe host dị n’ókè a (ntinye npm zuru ụwa ọnụ na Linux n’okpuru ọrụ CLI na-achịkwa); ma ọ bụghị ya, ọ na-eme otu ọ na-emebu. Lee `docs/guides/CLI-INTEGRATIONS.md` maka usoro ahụ na oke ya.
+Na `MANAGED_UPDATE_ROLLBACK_ENABLED` na-aga n'ihu, `GET /api/system/version?operationId=<uuid>` na-eweghachite mkpebi na-adịgide adịgide nke nwelite jisiri ike kama (management auth, `Cache-Control: no-store`; 400 maka id na-adịghị mma, 404 maka onye amaghị). `status` bụ `running`, `updated`, `rolled-back`, `manual-recovery` ma ọ bụ `unsupported`, ya na `phase`, nsụgharị abụọ ahụ, `runningVersion`, na, maka `manual-recovery`, `snapshotPath` na `recovery.steps`. `POST` dakọtara na-aza `202` na `operationId` ahụ mgbe onye ọbịa nọ n'ogo (nwụnye npm zuru ụwa ọnụ na Linux n'okpuru ọrụ ejiri CLI); ma ọ bụghị ya, ọ na-eme ka ọ dị na mbụ. Hụ `docs/guides/CLI-INTEGRATIONS.md` maka mgbaba na oke ya.
 
-A kọwara ụdị ọwa ahụ (`latest` = v3 ruo mgbe 4.0 GA gasịrị, `next` = rc, `nightly` = build `develop`, `lts` = patches v3 mgbe 4.0 GA gasịrị) na `docs/ops/RELEASE_STRATEGY.md`.
+Ụdị ọwa (`latest` = v3 ruo mgbe 4.0 GA, `next` = rc, `nightly` = `develop` na-ewuli, `lts` = v3 patches mgbe 4.0 GA) kọwara na `docs/ops/RELEASE_STRATEGY.md`.
 
 ---
 
@@ -1740,39 +1594,46 @@ naanị na nkụnye `x-goog-api-key`, ọ dịghị mgbe a na-etinye ya na URL W
 
 ---
 
-## Ndakọrịta Ollama
+## Ollama
 
-Maka ndị ahịa na-eji usoro API Ollama:
+Maka ndị ahịa na-eji usoro Ollama's API :
 
 ```bash
-# Njedebe nkata (usoro Ollama)
+# Chat endpoint (Ollama format)
 POST /v1/api/chat
 
-# Ndepụta ụdị (usoro Ollama)
+# Model listing for Ollama clients using an API key, including OmniRoute Cloud
+GET /v1/api/tags
+
+# Legacy model listing (Ollama format): deprecated, use /v1/api/tags
 GET /api/tags
 ```
 
-A na-atụgharị arịrịọ na-akpaghị aka n’etiti usoro Ollama na usoro dị n’ime.
+`GET /api/tags` na mgbọrọgwụ bụ ihe nketa. Ọ na-eweghachi ndepụta nlele edobere (`open-sse/config/ollamaModels.ts`), ọ bụghị katalọgụ ihe atụ, ọ na-anọdụkwa n'usoro ụzọ njikwa, yabụ igodo API anaghị enye ya ikike. Ollama ahịa kwesịrị iji `/v1/api/tags`.
 
-## VS Code nwere Token / Aha Ndị ọzọ na-enweghị Header
+Tọọ ntọala Ollama URL na `https://your-host.example/v1` wee ziga `Authorization: Bearer YOUR_API_KEY` ka ọ depụta ụdị si n'otu katalọgụ dị ka `/v1/models`.
 
-Jiri aha ndị ọzọ ndị a mgbe njikọta enweghị ike itinye `Authorization` header ma chọọ ka etinye igodo API n’ime URL ntọala.
+A na-atụgharị asụsụ arịrịọ na-akpaghị aka n'etiti Ollama na usoro ime.
+
+## Koodu VS Tokenized / aha enweghị isi
+
+Jiri utu aha ndị a mgbe njikọta enweghị ike ịgbanye nkụnye eji isi `Authorization` wee chọọ igodo API agbakwunyere na isi URL.
 
 ```bash
-# Aha ọzọ katalọgụ nke ụdị OpenAI
+# OpenAI-style catalog alias
 GET /api/v1/vscode/{token}/
 GET /api/v1/vscode/{token}/models
 
-# Aha ndị ọzọ nkata nke ụdị OpenAI
+# OpenAI-style chat aliases
 POST /api/v1/vscode/{token}/chat/completions
 POST /api/v1/vscode/{token}/responses
 
-# Aha ndị ọzọ nke ụdị Ollama
+# Ollama-style aliases
 POST /api/v1/vscode/{token}/api/chat
 GET /api/v1/vscode/{token}/api/tags
 ```
 
-Ihe atụ:
+Ọmụmaatụ:
 
 ```bash
 curl https://your-host.example/api/v1/vscode/YOUR_API_KEY/models
@@ -1781,11 +1642,11 @@ curl -X POST https://your-host.example/api/v1/vscode/YOUR_API_KEY/chat/completio
   -d '{"model":"auto","messages":[{"role":"user","content":"hello"}]}'
 ```
 
-Ihe ndị e kwesịrị ịma:
+ndetu:
 
-- Aha ndị ọzọ nwere token na-eji ndị na-ahụ maka arịrịọ ndị ahụ dị ka `/v1/*` na `/api/tags`; ụdị nzaghachi anaghị agbanwe.
-- Họrọ `Authorization: Bearer ...` mgbe ọ bụla onye ahịa na-akwado headers omenala.
-- Token ndị dị na URL nwere ike ịpụta na ndekọ reverse-proxy, akụkọ ihe nchọgharị, na telemetry dị na mpụga OmniRoute. Were ha dị ka nhọrọ ndakọrịta, ọ bụghị usoro nyocha ndabara.
+- Ihe akara mkpado Ollama akara utu aha na `/v1/api/tags` na-eji otu katalọgụ ụdị.
+- Na-ahọrọ `Authorization: Bearer ...` mgbe ọ bụla onye ahịa na-akwado nkụnye eji isi mee omenala.
+- Ihe nrịbama dabere na URL nwere ike ịpụta na ndekọ proxy, akụkọ ihe nchọgharị, na telemetry na mpụga OmniRoute. Na-emeso ha dị ka nhọrọ ndakọrịta, ọ bụghị ụdị njirimara nke ndabara.
 
 ---
 
@@ -1809,13 +1670,13 @@ GET /api/telemetry/summary
 
 ---
 
-## Mmefu Ego
+## mmefu ego
 
 ```bash
-# Nweta ọnọdụ mmefu ego maka igodo API niile
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# Tọọ ma ọ bụ melite mmefu ego
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1829,7 +1690,9 @@ Content-Type: application/json
 }
 ```
 
-> **Ihe ndị metụtara schema** (`setBudgetSchema`): `apiKeyId` bụ ihe a chọrọ; opekata mpe otu n’ime `dailyLimitUsd`, `weeklyLimitUsd`, ma ọ bụ `monthlyLimitUsd` ga-abụrịrị karịa efu. Ubi nhọrọ: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Ụdị legacy `{keyId, limit, period}` na-eweghachite `400 Bad Request`.
+> **ndetu atụmatụ** (`setBudgetSchema`): a chọrọ `apiKeyId` ; opekata mpe otu n'ime `dailyLimitUsd`, `weeklyLimitUsd`, ma ọ bụ `monthlyLimitUsd` ga-abụrịrị ihe karịrị efu. Mpaghara nhọrọ: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Ụdị `{keyId, limit, period}` nke nketa na-alaghachi `400 Bad Request`.
+
+> A na-amanye oke ọ bụla n'elu efu karịa oge nke ya (ụbọchị, izu na-amalite Mọnde, ọnwa kalenda; UTC, nke `resetTime` gbanwere). `resetInterval` na-ahọrọ oge nchịkọta na akụkọ ịdọ aka ná ntị na ya. Otu iwu ochie ka na-emetụta n'elu: mgbe `resetInterval` bụ `weekly` ma ọ bụ `monthly` na njedebe oge ahụ bụ efu, a na-enyocha `dailyLimitUsd` megide mmefu oge niile. Arịrịọ `Retry-After` jụrụ bụ ntọgharị oke nke jụrụ ya; mgbe ọtụtụ na-eme, ndị ọhụrụ.
 
 ## Oke Token
 
@@ -2431,18 +2294,18 @@ Ntụnyere ndị na-enye ọrụ Shadow / A-B **abụghị REST surface kwụụ
 
 ---
 
-## Guardrails
+## okporo ụzọ nche
 
-Nyochaa guardrails oge ịrụ ọrụ (ịchọpụta PII, ịchọpụta prompt injection, ijikọ ọhụụ). Guardrails na-arụ ọrụ na arịrịọ ọ bụla; ịkwụsị ha maka oku ọ bụla bụ site na request header `x-omniroute-disabled-guardrails` — ọ dịghị surface echekwara maka ịgbanye/ịkwụsị ha.
+Nyochaa ụzọ nchekwa oge ọ na-agba ọsọ (nchọpụta PII, nchọpụta injection ngwa ngwa, njigide ọhụụ). Guardrails na-agba ọsọ na arịrịọ ọ bụla; Nwepu oku ọ bụla bụ site na nkụnye eji isi mee `x-omniroute-disabled-guardrails` (ọ naghị agbanyụ `prompt-injection` na ọnọdụ `block` ) — enweghị elu enable/disable na-adịgide adịgide.
 
-| Method | Path                   | Description                                                                                 |
-| ------ | ---------------------- | ------------------------------------------------------------------------------------------- |
-| GET    | `/api/guardrails`      | Depụta guardrails ndị edebanyere aha na ọnọdụ ha (aha / enabled / priority)                 |
-| POST   | `/api/guardrails/test` | Mee dry-run nke pipeline tupu oku n’elu sample input — body: `{input, disabledGuardrails?}` |
+| Usoro | Ụzọ                    | Nkọwa                                                                                     |
+| ----- | ---------------------- | ----------------------------------------------------------------------------------------- |
+| GET   | `/api/guardrails`      | Depụta ụzọ nchekwa ndị edebanyere aha na ọkwa ha (aha / enyere / mkpa)                    |
+| POST  | `/api/guardrails/test` | Ghichaa pipeline tupu akpọọ ya n'elu ihe atụ ntinye — ahu: `{input, disabledGuardrails?}` |
 
-**Nkwenye:** Ọ chọrọ nnọkọ njikwa.
+**Nyocha:** Na-achọ nnọkọ njikwa.
 
-Lee [Nchekwa > Guardrails](../security/GUARDRAILS.md) maka nkọwa zuru ezu.
+Hụ [Nchekwa > Guardrails](../security/GUARDRAILS.md) maka nkọwa zuru ezu.
 
 ---
 

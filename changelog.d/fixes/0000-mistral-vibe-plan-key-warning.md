@@ -1,1 +1,0 @@
-- **fix(providers):** validating a Mistral Vibe plan key under the Mistral (Studio) provider now returns a warning that names Mistral Vibe CLI and the budget the key spends, the connection dialogs show it, and a bulk add lists it per entry instead of dropping it

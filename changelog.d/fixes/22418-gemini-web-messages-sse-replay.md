@@ -1,1 +1,0 @@
-- Restore the same Gemini Web Messages stream and tool-call IDs when an authenticated client retries a completed turn with the same idempotency key and session. If replay storage is unavailable, complete the request normally without storing a replay.

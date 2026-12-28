@@ -21,43 +21,43 @@ OmniRoute의 기존 배포 구성은 이미 간결하고 검증되었습니다:
 
 여기서 제공하는 두 프로필은 **SQLite의 한계에 도달한 배포를 위한 확장 옵션**이며, 마이그레이션이 아닙니다. 둘 다 기본적으로 비활성화되어 있습니다.
 
-## 두 프로필
+## 두 개의 프로필
 
 ### `memory` — Qdrant 벡터 메모리 사이드카
 
-**활성화해야 하는 경우:**
+**언제 켜야 할까요:**
 
-- 배포당 임베딩이 1백만 개를 초과하는 경우(sqlite-vec은 규모가 커지면 속도가 느려지기 시작함).
-- `omniroute-1/2/3` 간에 공유 벡터 상태가 필요한 다중 복제본 배포.
-- 이미 외부 Qdrant 클러스터(Qdrant Cloud, 온프레미스)를 사용 중인 경우.
+- 배포당 > 1M 임베딩(sqlite-vec는 규모가 커지면서 느려지기 시작함)
+- `omniroute-1/2/3` 전체에 공유 벡터 상태가 필요한 다중 복제본 배포.
+- 이미 외부 Qdrant 클러스터(Qdrant Cloud, 온프레미스)가 있습니다.
 
-**추가되는 항목:**
+**추가 내용:**
 
-| 서비스   | 이미지                  | 포트        | 참고 사항                                      |
-| -------- | ----------------------- | ----------- | ---------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | HNSW 인덱스; 영구 볼륨 `omniroute_qdrant_data` |
+| 서비스   | 영상                    | 포트        | 메모                                         |
+| -------- | ----------------------- | ----------- | -------------------------------------------- |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW 지수; 영구 볼륨 `omniroute_qdrant_data` |
 
-**활성화:** Settings UI에서 `qdrantEnabled = true`로 전환하거나 `QDRANT_HOST=qdrant` 환경 변수를 설정합니다. 우선순위 규칙(설정 테이블 → 환경 변수 → 기본값)은 [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts)을 참조하세요.
+**활성화:** 설정 UI 에서 `qdrantEnabled = true` 뒤집기** 또는** `QDRANT_HOST=qdrant` 환경을 설정하십시오. 우선순위 규칙은 [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) 참조하세요(설정 테이블 → env var → 기본값).
 
-**환경 변수:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (`.env.example`의 1672-1683행 참조).
+**환경 변수:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` ( `.env.example` 라인 1672-1683 참조).
 
-### `bifrost` — Bifrost 1계층 라우터 사이드카
+### `bifrost` — Bifrost Tier-1 라우터 사이드카
 
-**활성화해야 하는 경우:**
+**언제 켜야 할까요:**
 
-- 3개 이상의 `omniroute` 복제본을 실행하며 단일 Go 프로세스에서 공급자 로테이션을 중앙 집중화하려는 경우.
-- 모든 복제본의 업스트림 공급자 요청에 대해 단일 감사/로깅 인터페이스를 사용하려는 경우.
-- OmniRoute 복제본과 독립적으로 1계층 라우팅 계층을 수평 확장하려는 경우.
+- ≥ 3 `omniroute` 복제본을 실행하고 단일 Go 프로세스에서 공급자 순환을 중앙 집중화하려고 합니다.
+- 모든 복제본에 대한 업스트림 공급자 요청을 위한 단일 audit/logging 표면이 필요합니다.
+- OmniRoute 복제본과 독립적으로 Tier-1 라우팅 계층의 수평 확장을 원합니다.
 
-**추가되는 항목:**
+**추가 내용:**
 
-| 서비스    | 이미지                            | 포트   | 참고 사항                                                     |
-| --------- | --------------------------------- | ------ | ------------------------------------------------------------- |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Go 기반 1계층 라우터; 영구 로그 볼륨 `omniroute_bifrost_logs` |
+| 서비스    | 영상                              | 포트   | 메모                                                           |
+| --------- | --------------------------------- | ------ | -------------------------------------------------------------- |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Go 기반 Tier-1 라우터; 영구 로그 볼륨 `omniroute_bifrost_logs` |
 
-**활성화:** `.env.example`에서 `BIFROST_BASE_URL=http://bifrost:8080`을 설정합니다. [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts)의 기존 사이드카 프록시 경로(PR #4381에서 추가됨)가 이를 자동으로 인식합니다.
+**활성화:** `.env.example` 에 `BIFROST_BASE_URL=http://bifrost:8080` 설정합니다. [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) 의 기존 사이드카 프록시 경로( PR #4381 에 추가됨)가 이를 자동으로 선택합니다.
 
-**환경 변수:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (`.env.example`의 1685-1695행 참조).
+**환경 변수:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` ( `.env.example` 라인 1685-1695 참조).
 
 ## 이 PR에서 명시적으로 수행하지 않는 작업
 

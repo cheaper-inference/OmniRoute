@@ -8,7 +8,7 @@
 
 يكشف OmniRoute عن إطار مهارات قابل للتوسيع يسمح لنماذج اللغة (والمشغلين) بتكوين قدرات قابلة لإعادة الاستخدام — بدءًا من قراءات نظام الملفات وطلبات HTTP وحتى تنفيذ التعليمات البرمجية في وضع الحماية ومهارات السوق المنسقة.
 
-المهارة هي وحدة عمل محددة الإصدار ومحددة بالمخطط. يمكن لـ OmniRoute إدخال المهارات كتعريفات أداة في الطلبات الصادرة، واعتراض استدعاءات الأداة القادمة من النموذج، وتشغيل معالج المطابقة، وإرسال النتيجة مرة أخرى إلى النموذج حتى تتمكن المحادثة من الاستمرار. لا يرى النموذج أبدًا تنفيذ — إلا في واجهة الأداة.
+المهارة هي وحدة عمل محددة الإصدار ومحددة بالمخطط. يمكن لـ OmniRoute إدخال المهارات كتعريفات أداة في الطلبات الصادرة، واعتراض استدعاءات الأداة القادمة من النموذج، وتشغيل معالج المطابقة، وفي الطلبات غير المتدفقة مع تشغيل حلقة الأداة المملوكة للخادم، تغذية النتيجة مرة أخرى إلى النموذج حتى تتمكن المحادثة من الاستمرار (راجع [البث وحلقة الأدوات المملوكة للخادم](#streaming-and-the-server-owned-tool-loop) ). لا يرى النموذج أبدًا تنفيذ — إلا في واجهة الأداة.
 
 ---
 
@@ -36,41 +36,42 @@
 
 ## المفاهيم
 
-### مصادر المهارات
+### مصادر المهارة
 
-تتعايش ثلاثة مصادر للمهارات في السجل نفسه:
+تتواجد ثلاثة مصادر للمهارات في نفس السجل:
 
-1. **المهارات المضمّنة** (`src/lib/skills/builtins.ts`) — تأتي مع OmniRoute. وتغطي حالات الاستخدام الشائعة:
-   - `file_read`، و`file_write` — مساحة عمل معزولة لكل مفتاح API ضمن `<DATA_DIR>/skills/workspaces/<hashed-key>/`
-   - `http_request` — طلبات HTTP صادرة عبر `safeOutboundFetch` مع `guard: "public-only"`
-   - `web_search` — مزوّد بحث قابل للاستبدال مع التخزين المؤقت (`executeWebSearch`)
-   - `eval_code` — تنفيذ `node` أو `python` داخل بيئة Docker معزولة
-   - `execute_command` — أمر shell يُنفّذ داخل بيئة Docker معزولة
-   - `browser` — بنية أساسية مدعومة بـ Playwright، ومعطلة افتراضيًا (`builtin/browser.ts`)
-2. **SkillsMP** (سوق OmniRoute) — تُجلب من `https://skillsmp.com/api/v1/skills/search`. تتطلب `skillsmpApiKey` ضمن الإعدادات.
-3. **SkillsSH** (كتالوج مجتمع `skills.sh`) — تُجلب من `https://skills.sh/api/search`. لا تتطلب مصادقة؛ ويُجلب محتوى SKILL.md الخام من GitHub.
+1. **المهارات المضمنة** (`src/lib/skills/builtins.ts`) — يتم شحنها مع OmniRoute. تغطية الحالات الشائعة:
+   - `file_read` و `file_write` — لمساحة عمل Sandbox لكل مفتاح API ضمن `<DATA_DIR>/skills/workspaces/<hashed-key>/`
+   - `http_request` — الصادرة HTTP من خلال `safeOutboundFetch` مع `guard: "public-only"`
+   - `web_search` — مزود البحث القابل للتوصيل مع التخزين المؤقت (`executeWebSearch`)
+   - تنفيذ `eval_code` — Docker-sandboxed `node` أو `python`
+   - أمر shell `execute_command` — Docker-sandboxed
+2. **SkillsMP** (سوق OmniRoute ) تم جلب — من `https://skillsmp.com/api/v1/skills/search`. يتطلب `skillsmpApiKey` في الإعدادات.
+3. **SkillsSH** (كتالوج مجتمع `skills.sh` ) تم جلب — من `https://skills.sh/api/search`. لا حاجة للمصادقة؛ تم سحب محتوى SKILL.md من GitHub الخام.
 
-يتحكم «مزوّد نشط» واحد في الكتالوج الذي تثبّت منه لوحة المعلومات (`src/lib/skills/providerSettings.ts`). بدّله ضمن **الإعدادات ← الذاكرة والمهارات**. القيمة الافتراضية: `skillsmp`.
+يتحكم "موفر نشط" واحد في الكتالوج الذي يتم تثبيت لوحة المعلومات منه (`src/lib/skills/providerSettings.ts`). تبديله تحت** إعدادات → الذاكرة والمهارات** . الافتراضي: `skillsmp`.
 
 ### هوية المهارة
 
-تُفهرس المهارات بواسطة `name@version` في السجل الموجود في الذاكرة (`src/lib/skills/registry.ts`). يجب أن يكون الإصدار بتنسيق semver (`^\d+\.\d+\.\d+$`). تفهم `resolveVersion()` القيود `^`، و`~`، و`>`، و`>=`، و`<`، و`<=`، و`==`، وقيود المطابقة التامة.
+يتم مفتاح المهارات بواسطة `name@version` في سجل الذاكرة (`src/lib/skills/registry.ts`). يجب أن يكون الإصدار سيمفر (`^\d+\.\d+\.\d+$`). يفهم `resolveVersion()` قيود `^` و `~` و `>` و `>=` و `<` و `<=` و `==` وقيود المطابقة التامة.
 
 ### وضع المهارة
 
-لكل مهارة وضع وقت تشغيل يتحكم في توقيت حقنها:
+تحتوي كل مهارة على وضع تشغيل يتحكم في وقت إدخالها:
 
-| الوضع  | السلوك                                                                                                |
-| ------ | ----------------------------------------------------------------------------------------------------- |
-| `on`   | تُحقن دائمًا كتعريف أداة                                                                              |
-| `off`  | لا تُحقن مطلقًا ولا يمكن تنفيذها                                                                      |
-| `auto` | تُقيّم مقارنةً بالطلب الوارد؛ ولا تُحقن إلا إذا كانت النتيجة ≥ `AUTO_MIN_SCORE` (القيمة الافتراضية 3) |
+| وضع    | سلوك                                                                                |
+| ------ | ----------------------------------------------------------------------------------- |
+| `on`   | يتم حقنه دائمًا كتعريف للأداة                                                       |
+| `off`  | لم يتم حقنه أبدًا، ولا يمكن تنفيذه أبدًا                                            |
+| `auto` | سجل ضد الطلب الوارد؛ يتم حقنه فقط إذا كانت النتيجة ≥ `AUTO_MIN_SCORE` (الافتراضي 3) |
 
-`auto` هو الوضع الافتراضي للمهارات المثبّتة من السوق. يعني اجتماع `enabled=true` و`mode="off"` أنها «مسجّلة لكنها غير نشطة» — كما يؤدي تبديل `enabled` عبر العمود القديم إلى تحديث `mode` حتى تظل مسارات التعليمات البرمجية القديمة متسقة (`src/app/api/skills/[id]/route.ts`).
+`auto` هو الإعداد الافتراضي للمهارات المثبتة في السوق. يعني `enabled=true` و `mode="off"` معًا أن تبديل — `enabled` عبر العمود القديم "مسجل ولكنه غير نشط" يؤدي أيضًا إلى زيادة `mode` بحيث تظل مسارات التعليمات البرمجية الأقدم متسقة (`src/app/api/skills/[id]/route.ts`).
 
-### الحالة (عمليات التنفيذ)
+يتم حقن المهارات فقط في الطلبات التي يتم تشغيلها بواسطة OmniRoute بدون بث، لذا عادةً لا يحصل الطلب الذي يحتوي على `"stream": true` على أي طلب، مهما كان الوضع. راجع [البث وحلقة الأدوات المملوكة للخادم](#streaming-and-the-server-owned-tool-loop).
 
-يُتتبّع تنفيذ المهارات في جدول `skill_executions` باستخدام الحالات التالية (`src/lib/skills/types.ts`):
+### الحالة (الإعدامات)
+
+يتم تتبع عمليات تنفيذ المهارات في جدول `skill_executions` بالحالات التالية (`src/lib/skills/types.ts`):
 
 ```ts
 enum SkillStatus {
@@ -82,46 +83,57 @@ enum SkillStatus {
 }
 ```
 
-### ذاكرة السجل المؤقتة
+### ذاكرة التخزين المؤقت للتسجيل
 
-`SkillRegistry` هو مثيل مفرد بذاكرة مؤقتة ذات مدة صلاحية تبلغ 60 ثانية (`registry.ts:14`). الدالة `loadFromDatabase()` متكررة آمنة وتزيل تكرار الاستدعاءات المتزامنة عبر `pendingLoad`. تؤدي أي عملية كتابة (`register`/`unregister`/`unregisterById`) إلى إبطال الذاكرة المؤقتة. ابحث عن الإصدارات عبر `getSkillVersions(name)` و`resolveVersion(name, constraint)`.
+`SkillRegistry` عبارة عن مفردة تحتوي على ذاكرة تخزين مؤقت TTL مدتها 60 ثانية (`registry.ts:14`). `loadFromDatabase()` غير فعال ويتخلص من المكالمات المتزامنة عبر `pendingLoad`. أي كتابة (`register`/`unregister`/`unregisterById`) تؤدي إلى إبطال ذاكرة التخزين المؤقت. ابحث عن الإصدارات عبر `getSkillVersions(name)` و `resolveVersion(name, constraint)`.
 
-### الحقن المدرك للمزوّد
+### الحقن المدرك للموفر
 
-الدالة `injectSkills()` في `src/lib/skills/injection.ts` هي نقطة الدخول التي تحوّل المهارات المسجّلة إلى تعريفات أدوات خاصة بكل مزوّد:
+`injectSkills()` في `src/lib/skills/injection.ts` هي نقطة الدخول التي تحول المهارات المسجلة إلى تعريفات أداة خاصة بالموفر:
 
 - **OpenAI** — `{ type: "function", function: { name, description, parameters } }`
 - **Anthropic** — `{ name, description, input_schema }`
 - **Google (Gemini)** — `{ name, description, parameters }`
 
-يُرمَّز اسم الأداة بصيغة `name@version` حتى يتمكن المعالج من اختيار الإصدار الصحيح عندما يستدعيه النموذج.
+يتم ترميز اسم الأداة كـ `name@version` حتى يتمكن المعالج من اختيار الإصدار الصحيح عندما يستدعيه النموذج مرة أخرى.
 
-### احتساب نقاط AUTO
+### تسجيل AUTO
 
-عندما تكون `mode="auto"`، تُقيَّم كل مهارة مرشحة مقارنةً بسياق الطلب (`scoreAutoSkill()` في `injection.ts`):
+عند `mode="auto"`، يتم تسجيل كل مهارة مرشحة وفقًا لسياق الطلب (`scoreAutoSkill()` في `injection.ts`):
 
-| الإشارة                                      | النقاط     |
-| -------------------------------------------- | ---------- |
-| ظهور اسم المهارة حرفيًا في السياق            | +6         |
-| تطابق كل رمز من الاسم مع رمز في السياق       | +2         |
-| تطابق كل سلسلة فرعية من الوسوم مع السياق     | +3         |
-| تطابق كل رمز من الوصف مع السياق              | +1         |
-| تطابق سبب الخلفية مع رمز من الاسم            | +2 لكل رمز |
-| تطابق سبب الخلفية مع وسم                     | +2 لكل رمز |
-| تطابق تلميح المزوّد في الوسوم مع مزوّد الطلب | +2 / −2    |
+| إشارة                                         | نقاط        |
+| --------------------------------------------- | ----------- |
+| يظهر اسم المهارة حرفيًا في السياق             | +6          |
+| يطابق كل رمز مميز رمزًا مميزًا للسياق         | +2          |
+| كل سلسلة فرعية من العلامات تتطابق مع السياق   | +3          |
+| يتطابق كل رمز وصف مع السياق                   | +1          |
+| سبب الخلفية يتطابق مع رمز الاسم               | + 2 لكل رمز |
+| سبب الخلفية يتطابق مع علامة                   | + 2 لكل رمز |
+| يتطابق تلميح الموفر في العلامات مع موفر الطلب | +2 / −2     |
 
-تُحقن أفضل `AUTO_MAX_SKILLS = 5` مهارات التي تحقق `score >= AUTO_MIN_SCORE = 3`. ويُفصل في حالات التعادل باستخدام `installCount` (تنازليًا)، ثم اسم المهارة بالترتيب الأبجدي (`injection.ts:225-235`).
+يتم حقن أعلى مهارات `AUTO_MAX_SKILLS = 5` مع `score >= AUTO_MIN_SCORE = 3`. يتم قطع الروابط بواسطة `installCount` (تنازلي)، ثم الاسم الأبجدي (`injection.ts:225-235`).
 
-### اعتراض استدعاءات الأدوات
+### أداة اعتراض المكالمات
 
-تُستدعى `handleToolCallExecution()` في `src/lib/skills/interception.ts` بواسطة معالج المحادثة بعد أن تُرجع الخدمة المصدر استجابةً تستدعي أداة:
+يتم استدعاء `handleToolCallExecution()` في `src/lib/skills/interception.ts` بواسطة معالج الدردشة بعد أن يقوم المنبع بإرجاع استجابة استدعاء الأداة:
 
-1. تقرأ `extractToolCalls()` التنسيقات الخاصة بكل مزوّد (OpenAI ‏`tool_calls` / ‏Responses ‏`function_call`، وAnthropic ‏`tool_use`، وGemini ‏`functionCalls`).
-2. تُحل أولًا الأسماء البديلة للأدوات المضمّنة (مثلًا `omniroute_web_search` → `web_search`). وتُشغَّل المعالجات المضمّنة مباشرةً.
-3. يُوجَّه أي شيء آخر عبر `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
-4. تُدمج النتائج مجددًا في الاستجابة — كعناصر `tool_results` أو `function_call_output` أو كتل `tool_result` الخاصة بـAnthropic، حسب الاقتضاء.
+1. يقرأ `extractToolCalls()` الأشكال الخاصة بالموفر (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
+2. يتم حل الأسماء المستعارة للأداة المضمنة (مثل `omniroute_web_search` → `web_search`) أولاً. تعمل المعالجات المضمنة بشكل مضمن.
+3. أي شيء آخر يمر عبر `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
+4. يتم دمج النتائج مرة أخرى في الاستجابة: مصفوفة `tool_results` في إكمالات الدردشة، وعناصر `function_call_output` في الردود API، وكتل نصية مساعدة عادية في رسائل Anthropic ، لأن Anthropic يقبل كتل `tool_result` فقط في رسائل المستخدم. الاستثناء هو `omniroute_web_search`، الذي يصبح زوجًا `server_tool_use` + `web_search_tool_result`.
 
-يمكن تعيين `customSkillExecutionEnabled` في سياق التنفيذ إلى `false` للسماح باعتراض الأدوات المضمّنة فقط (ويُستخدم ذلك في مسارات الطلبات التي تُعطّل صراحةً المعالجات التي يعرّفها المستخدم).
+يمكن تعيين `customSkillExecutionEnabled` في سياق التنفيذ على `false` للسماح بالاعتراض المضمن فقط (المستخدم بواسطة مسارات الطلب التي تعطل المعالجات المحددة من قبل المستخدم بشكل صريح).
+
+### البث وحلقة الأدوات المملوكة للخادم
+
+يتم حقن المهارات وأدوات الذاكرة المدمجة فقط في الطلبات التي يقوم فيها OmniRoute بتشغيل غير متدفق (`open-sse/handlers/chatCore/memorySkillsInjection.ts`). تقوم أداة اعتراض OmniRoute باستدعاءات الأداة فقط على المسار غير المتدفق، ويقوم عميل البث بتشغيل أدواته بنفسه، لذلك لا يحصل الطلب الذي يحتوي على `"stream": true` على أدوات محقونة ولا يتم تسليمه أبدًا أداة لم يعلن عنها. الاستثناء هو عميل API للاستجابات المتدفقة، أو عميل Claude الذي تم توجيهه إلى Cursor، والذي يعلن عن أداة `web_search` التي يستبدلها OmniRoute ببديلها الاحتياطي: يقوم OmniRoute بتشغيل الطلب غير المتدفق ويعيد تشغيل الإجابة النهائية كـ SSE (`open-sse/handlers/chatCore.ts`)، لذلك فهو يتبع القواعد غير المتدفقة أدناه. يمكن لوكيل البث الذي يحتاج إلى مهارات أو ذاكرة أن يستدعيها عبر MCP بدلاً من ذلك، باستخدام أدوات `omniroute_skills_*` (انظر [أدوات MCP](#mcp-tools) ) وأدوات `omniroute_memory_*`.
+
+في طلب غير متدفق، ما يحدث بعد أن يستدعي النموذج مهارة محقونة يعتمد على علامة ميزة `SERVER_OWNED_TOOL_LOOP_ENABLED` ( [FEATURE_FLAGS.md](../reference/FEATURE_FLAGS.md) )، والتي تكون معطلة افتراضيًا:
+
+- **تم إيقاف العلم (افتراضي).** يقوم OmniRoute بتشغيل المهارة وإضافة النتيجة إلى الاستجابة، كما هو موضح في [أداة اعتراض المكالمة](#tool-call-interception) ، لكنه لا يستدعي النموذج مرة أخرى، لذلك لا يرى النموذج النتيجة أبدًا. في إكمالات الدردشة، تستمر الاستجابة في إنهاء استدعاء أداة النموذج (`finish_reason: "tool_calls"`) وتحمل الإخراج في `tool_results`. للمتابعة، يجب على العميل إرسال النتيجة مرة أخرى بنفسه.
+- **وضع العلم على.** بالنسبة لاستكمالات الدردشة (`/v1/chat/completions`) ورسائل Anthropic (`/v1/messages`)، يرسل OmniRoute نتائج المهارة مرة أخرى إلى النموذج ويعيد الإجابة التالية للنموذج (`src/lib/skills/serverOwnedToolLoop.ts`). يقوم بإجراء 3 مكالمات متابعة على الأكثر (`MAX_FOLLOW_UPS`) ضمن ميزانية مدتها 120 ثانية (`LOOP_BUDGET_MS`). تتوقف الحلقة مبكرًا، وتحمل الاستجابة نتائج المهارة التي تم جمعها حتى الآن، عندما يستدعي النموذج أيضًا أداة أعلنها العميل، أو عندما يصل مخرج الأداة إلى الحد الأقصى لحجمه، أو عندما ينفد عدد المتابعة أو الميزانية الزمنية.
+
+تعمل الحلقة فقط لهذين APIs. لا يتم تشغيله مطلقًا لطلبات البث أو للاستجابات API (`/v1/responses`)، مهما كان ما يقوله العلم (`open-sse/handlers/chatCore/serverOwnedToolLoopGate.ts`). يتم تعقب تشغيله عند طلبات البث في [#22478](https://github.com/cheaper-inference/OmniRoute/issues/22478).
 
 ---
 
@@ -183,12 +195,6 @@ enum SkillStatus {
 
 ---
 
-## المنفّذ الهجين (معاينة)
-
-يعرّف `src/lib/skills/hybrid.ts` منفّذًا باسم `HybridExecutor` يختار لكل استدعاء بين التنفيذ `direct` (داخل العملية) والتنفيذ `sandbox`، مع مسار لإعادة المحاولة عبر `autoUpgrade` عند حدوث أخطاء انتهاء المهلة أو الذاكرة. تُعدّ تطبيقات `directExecutor` / `sandboxRunner` المضمّنة حاليًا مجرد هياكل أولية (`executeDirect` و`executeInSandbox` يعيدان كائنات نائبة) — لذا تعامل مع هذه الوحدة على أنها عقد قيد الإنشاء. لا يزال التنفيذ الفعلي يمر عبر `skillExecutor` و`SandboxRunner`.
-
----
-
 ## التخزين
 
 يوجد المخطط في عمليتي ترحيل:
@@ -238,7 +244,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-سلسلة `handlerCode` هي أ** البحث عن اسم المعالج** — رمز غير قابل للتنفيذ. يقوم المنفذ بتعيينه عبر `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). تقوم عمليات تثبيت Marketplace بتخزين نص SKILL.md في هذا الحقل كوثائق وتوجيه التنفيذ من خلال استدعاءات الأدوات التي تم إنشاؤها بواسطة النموذج. لم يتم تقييم المصدر التعسفي الذي يوفره المستخدم.
+سلسلة `handlerCode` هي أ** البحث عن اسم المعالج** — رمز غير قابل للتنفيذ. يقوم المنفذ بتعيينه عبر `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`). تقوم عمليات تثبيت Marketplace بتخزين نص `SKILL.md` في هذا الحقل بدلاً من ذلك: عندما يستدعي النموذج مثل هذه الأداة، يقوم OmniRoute بإرجاع هذا النص كنتيجة للأداة، بما يصل إلى 32000 حرف مع إشعار عند اقتطاعه. لا يتم تقييم المصدر العشوائي الذي يقدمه المستخدم، ولا يتم تنفيذ أي تعليمات برمجية من السوق.
 
 ---
 
@@ -257,20 +263,14 @@ curl -X POST http://localhost:20128/api/skills/install \
 
 ---
 
-## تكامل A2A
+## إضافة مهارة مدمجة جديدة
 
-يُصدّر `src/lib/skills/a2a.ts` واصف مهارة A2A المسمى `memory_aware_routing` ودالة المساعدة `registerA2ASkill(registry)`. توجد مهارات A2A المخصصة في `src/lib/a2a/skills/`، ويجري توجيهها عبر `A2A_SKILL_HANDLERS` (`src/lib/a2a/taskExecution.ts`). راجع [A2A-SERVER.md](./A2A-SERVER.md) للاطلاع على دورة حياة المهمة كاملةً.
-
----
-
-## إضافة مهارة مضمّنة جديدة
-
-1. **عرّف المعالج** في `src/lib/skills/builtins.ts` (أو في ملف مجاور ضمن `src/lib/skills/builtin/`). التوقيع: `(input, { apiKeyId, sessionId }) => Promise<output>`.
-2. **هل مسار الشيفرة معزول؟** استدعِ `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. استخدم `normalizeImage()` للتحقق وفق قائمة السماح.
-3. **هل يوجد مسار لنظام الملفات؟** مرّره دائمًا عبر `resolveWorkspacePath(input, context)` قبل التعامل مع القرص.
-4. **هل توجد مكالمة شبكة؟** استخدم `safeOutboundFetch` مع `guard: "public-only"`، ونقِّ الترويسات عبر `sanitizeHeaders()`.
-5. **سجّل المهارة** بإضافة الإدخال إلى `builtinSkills` (أو باستدعاء دالة على غرار `registerBrowserSkill(executor)` عند بدء التشغيل).
-6. **اربط الأسماء البديلة للأدوات المضمّنة** (اختياري) في `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) إذا كان النموذج المصدر يُنتج اسمًا مختلفًا.
+1. **تحديد المعالج** في `src/lib/skills/builtins.ts`. التوقيع : `(input, { apiKeyId, sessionId }) => Promise<output>`.
+2. **مسار رمز وضع الحماية؟** اتصل `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. استخدم `normalizeImage()` مقابل القائمة المسموح بها.
+3. **مسار نظام الملفات؟** قم دائمًا بالمرور عبر `resolveWorkspacePath(input, context)` قبل لمس القرص.
+4. **مكالمة شبكة؟** استخدم `safeOutboundFetch` مع `guard: "public-only"`; تطهير الرؤوس عبر `sanitizeHeaders()`.
+5. **يسجل** عن طريق إضافة الإدخال إلى `builtinSkills`.
+6. **الأسماء المستعارة للأداة المضمنة في السلك** (اختياري) في `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) إذا كان النموذج الأولي يصدر اسمًا مختلفًا.
 7. **الاختبارات** في `src/lib/skills/__tests__/` (Vitest).
 
 ---
@@ -297,44 +297,43 @@ curl -X POST http://localhost:20128/api/skills/install \
 
 ---
 
-## دورة حياة التنفيذ (v3.8.16+)
+## دورة حياة التنفيذ (الإصدار 3.8.16 +)
 
-يُعد `SkillExecutor` (`src/lib/skills/executor.ts`) كائنًا **فرديًا** يدير كل استدعاء لمهارة. ويُعد فهم دورة حياته أمرًا بالغ الأهمية لتصحيح مشكلات انتهاء المهلة وإعادة المحاولات وحالة التنفيذ.
+`SkillExecutor` (`src/lib/skills/executor.ts`) هو أ** مفرد** التي تدير كل استدعاء المهارات. يعد فهم دورة حياتها أمرًا بالغ الأهمية لتصحيح المهلات وإعادة المحاولة وحالة التنفيذ.
 
-### دورة الحياة ذات المراحل الخمس
+### دورة الحياة المكونة من 5 مراحل
 
 ```
-   استدعاء execute()
+   execute() called
         │
         ▼
   ┌─────────────┐
-  │  PENDING    │  ← في قائمة الانتظار، لم يبدأ بعد (تم إنشاء صف في قاعدة البيانات)
+  │  PENDING    │  ← queued, not yet started (DB row created)
   └──────┬──────┘
-         │ بدء المعالج
+         │ start handler
          ▼
   ┌─────────────┐
-  │  RUNNING    │  ← تم استدعاء المعالج مع مهلة زمنية
+  │  RUNNING    │  ← handler invoked with timeout
   └──────┬──────┘
          │
     ┌────┴────┬──────────┬──────────┐
     │         │          │          │
     ▼         ▼          ▼          ▼
-  SUCCESS   ERROR     TIMEOUT   (لا يوجد مسار آخر — تم إنهاؤه بواسطة العملية الأصلية)
+  SUCCESS   ERROR     TIMEOUT   (no other path — killed by parent)
     │         │          │
     └────┬────┴──────────┘
          │
          ▼
-   تم تحديث صف قاعدة البيانات بالحالة والمخرجات وdurationMs
+   DB row updated with status, output, durationMs
 ```
 
-### الإعدادات الافتراضية
+### التكوين الافتراضي
 
-| الإعداد      | القيمة الافتراضية  | قابل للتهيئة عبر                     |
-| ------------ | ------------------ | ------------------------------------ |
-| `timeout`    | `30000` (30 ثانية) | `skillExecutor.setTimeout(ms)`       |
-| `maxRetries` | `3`                | `skillExecutor.setMaxRetries(count)` |
+| جلسة      | تقصير              | قابل للتكوين عبر               |
+| --------- | ------------------ | ------------------------------ |
+| `timeout` | `30000` (30 ثانية) | `skillExecutor.setTimeout(ms)` |
 
-> **مهم**: المنفّذ كائن فردي — يؤثر استدعاء `setTimeout()` في جميع الاستدعاءات اللاحقة على مستوى التطبيق بأكمله. لا تتوفر حاليًا مهل زمنية خاصة بكل مهارة؛ إذا كنت تحتاج إلى مهل زمنية مختلفة لكل مهارة، فأرسل عمليات منفصلة أو أنشئ نسخة متفرعة من المنفّذ.
+> **مهم** : المنفذ عبارة عن — مفرد يستدعي `setTimeout()` ويؤثر على جميع الدعوات اللاحقة على مستوى العالم. المهلات لكل مهارة غير مدعومة حاليًا؛ إذا كنت بحاجة إلى فترات زمنية مختلفة لكل مهارة، فأرسل عمليات منفصلة أو افصل المنفذ.
 
 ### قيم الحالة
 
@@ -342,48 +341,45 @@ curl -X POST http://localhost:20128/api/skills/install \
 
 ```ts
 enum SkillStatus {
-  PENDING = "pending", // في قائمة الانتظار، لم يبدأ بعد
-  RUNNING = "running", // تم استدعاء المعالج
-  SUCCESS = "success", // أعاد المعالج مخرجات صالحة
-  ERROR = "error", // طرح المعالج استثناءً
-  TIMEOUT = "timeout", // تجاوز المهلة الزمنية للمنفّذ
+  PENDING = "pending", // Queued, not yet started
+  RUNNING = "running", // Handler invoked
+  SUCCESS = "success", // Handler returned valid output
+  ERROR = "error", // Handler threw an exception
+  TIMEOUT = "timeout", // Exceeded the executor's timeout
 }
 ```
 
-> **ملاحظة**: حالة `TIMEOUT` معرّفة في التعداد، لكنها **لا تُكتب فعليًا في قاعدة البيانات** بواسطة التنفيذ الحالي للمنفّذ — تظهر حالات انتهاء المهلة على هيئة `ERROR` مع الرسالة `"Skill execution timed out"`. حالة التعداد محجوزة للاستخدام مستقبلًا.
+> **ملحوظة** : تم تعريف حالة `TIMEOUT` في التعداد ولكنها كذلك** لم يكتب في الواقع إلى DB** بواسطة المنفذ الحالي، تظهر مهلات — كـ `ERROR` مع الرسالة `"Skill execution timed out"`. تعداد الحالة محجوز للاستخدام المستقبلي.
 
-### فحص عمليات التنفيذ
+### فحص عمليات الإعدام
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
 
-// الحصول على عملية تنفيذ محددة بواسطة المعرّف
+// Get a specific execution by ID
 const exec = skillExecutor.getExecution("exec-uuid-123");
 if (exec) {
   console.log(`${exec.skillName}: ${exec.status} in ${exec.durationMs}ms`);
 }
 
-// عرض عمليات التنفيذ الأخيرة لمفتاح API
+// List recent executions for an API key
 const recent = skillExecutor.listExecutions("api-key-id", 50, 0);
 for (const e of recent) {
   console.log(`${e.skillName} → ${e.status} (${e.durationMs}ms)`);
 }
 
-// حساب إجمالي عمليات التنفيذ
+// Count total executions
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
-### سلوك إعادة المحاولة
+### إعادة محاولة السلوك
 
-يُخزَّن إعداد `maxRetries`، لكنه **غير مستخدم حاليًا** بواسطة الدالة `execute()` التابعة للمنفّذ — فهي لا تُجري سوى محاولة واحدة. قيمة `maxRetries` متاحة للتنفيذ مستقبلًا وللخطافات التي تريد قراءتها.
+المنفذ لا يعيد المحاولة. تقوم طريقة `execute()` بمحاولة واحدة. لا يزال `maxRetries` حقلًا لتكوين المهارة (`SkillConfigSchema` في `src/lib/skills/schemas.ts`، الافتراضي `3`)، لكن المنفذ لا يقرأه.
 
-في الوقت الحالي، يجب تنفيذ إعادة المحاولات داخل معالج المهارة نفسه. تُسجَّل
-المهارات المضمّنة لدى المنفّذ (مثل `registerBuiltinSkills(executor)`
-/ `registerBrowserSkill(executor)` في `src/lib/skills/builtin/`)؛ ويمكن لأي معالج
-تسجّله تضمين حلقة إعادة المحاولة الخاصة به:
+في الوقت الحالي، يجب تنفيذ عمليات إعادة المحاولة داخل معالج المهارات نفسه. يتم تسجيل المهارات المضمنة ضد المنفذ (على سبيل المثال `registerBuiltinSkills(executor)`)؛ يمكن لأي معالج تقوم بتسجيله أن يلف حلقة إعادة المحاولة الخاصة به:
 
 ```ts
-// داخل معالج مهارة
+// inside a skill handler
 async function handler(input, ctx) {
   const maxRetries = 3;
   let lastError: Error | null = null;
@@ -439,38 +435,23 @@ enum SkillMode {
 
 ---
 
-## دليل المهارات المضمّنة
+## كتالوج المهارات المدمج
 
-يأتي OmniRoute مع مجموعة منتقاة من المهارات المضمّنة في `src/lib/skills/builtin/`. وأكثرها شيوعًا:
+تأتي OmniRoute مع مجموعة منسقة من المهارات المضمنة (`src/lib/skills/builtins.ts`). الأكثر شيوعا:
 
-### مهارة أتمتة المتصفح
+### فئات أخرى مدمجة
 
-توفر مهارة المتصفح (`src/lib/skills/builtin/browser.ts`) أتمتةً لمتصفح يعمل دون واجهة رسومية عبر Playwright/Puppeteer. **وهي منفّذة، لكنها غير مضمنة في دليل المهارات الافتراضي** — لاستخدامها، ثبّت إضافة المتصفح بشكل منفصل.
-
-```ts
-// فعّلها في إعداداتك
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // اطلب دائمًا استدعاءً صريحًا
-  allowedSkills: ["browser"],
-  timeout: 60000, // 60 ثانية لتحميل الصفحات
-  maxRetries: 1,
-};
-```
-
-### فئات مضمّنة أخرى
-
-| الفئة               | المهارات                                         | الوضع  |
-| ------------------- | ------------------------------------------------ | ------ |
-| إدخال/إخراج الملفات | `file_read`, `file_write`                        | AUTO   |
-| HTTP                | `http_request`                                   | AUTO   |
-| البحث               | `web_search`                                     | AUTO   |
-| تنفيذ الشيفرة       | `eval_code` ‏(JavaScript/Python ضمن بيئة معزولة) | HYBRID |
-| النظام              | `execute_command` (تنفيذ CLI ضمن بيئة معزولة)    | MANUAL |
+| فئة       | مهارات                                      | وضع    |
+| --------- | ------------------------------------------- | ------ |
+| ملف I/O   | `file_read`, `file_write`                   | AUTO   |
+| HTTP      | `http_request`                              | AUTO   |
+| يبحث      | `web_search`                                | AUTO   |
+| كود إكسيك | `eval_code` (وضع الحماية JavaScript/Python) | HYBRID |
+| نظام      | `execute_command` (تنفيذ وضع الحماية CLI )  | MANUAL |
 
 ### إضافة مهارة مخصصة
 
-راجع [حزمة SDK للإضافات وتكامل المهارات](./PLUGIN_SDK.md) لمعرفة كيفية إضافة مهارة مخصصة عبر نظام الإضافات.
+راجع [البرنامج المساعد SDK وتكامل المهارات](./PLUGIN_SDK.md) لمعرفة كيفية إضافة مهارة مخصصة عبر نظام البرنامج المساعد.
 
 ---
 

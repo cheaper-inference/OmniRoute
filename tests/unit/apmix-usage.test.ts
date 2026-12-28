@@ -114,3 +114,17 @@ test("getApmixUsage omits absent caps and reports the bare monthly allowance", a
     globalThis.fetch = originalFetch;
   }
 });
+
+test("an overdrawn weekly cap reports actual usage without a disabled daily cap", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ limits: { daily: 0, daily_used: 20, weekly: 100, weekly_used: 125 } })
+  );
+  const { quotas } = await A.getApmixUsage("test-key");
+  assert.ok(quotas);
+  assert.deepEqual(Object.keys(quotas), ["weekly"]);
+  assert.equal(quotas.weekly.used, 125);
+  assert.equal(quotas.weekly.remaining, 0);
+  assert.equal(quotas.weekly.displayName, "Weekly (self-set)");
+  assert.ok(quotas.weekly.resetAt);
+  assert.equal(new Date(quotas.weekly.resetAt).getUTCDay(), 1);
+});

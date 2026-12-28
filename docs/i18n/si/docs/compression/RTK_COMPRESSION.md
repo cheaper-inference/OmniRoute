@@ -409,61 +409,71 @@ node --import tsx/esm --test \
 
 ---
 
-## තීව්රතා මට්ටම් (v3.8.16+)
+## තීව්රතා මට්ටම් (v3.8.16 +)
 
-RTK **සම්පීඩන ආක්රමණශීලීත්වය** සහ **ආරක්ෂාව** අතර trade-off කරන **තීව්රතා මට්ටම් 3ක්** සඳහා සහාය දක්වයි. මට්ටම engine config එකේ `config.intensity` හරහා සකසනු ලැබේ.
+RTK සහාය දක්වයි** 3 තීව්රතා මට්ටම්** අතර වෙළඳාම් කරන බව** සම්පීඩන ආක්රමණශීලී බව** සහ** ආරක්ෂාව** . එන්ජිම වින්‍යාසය තුළ මට්ටම `config.intensity` හරහා සකසා ඇත.
 
 ### මට්ටම් 3
 
-| මට්ටම                 | කප්පාදු සීමාව  | Token ඉතිරිකිරීම් | අවදානම  | වඩාත් සුදුසු                    |
-| --------------------- | -------------- | ----------------- | ------- | ------------------------------- |
-| `minimal`             | කොටසකට පේළි 24 | ~20-40%           | ඉතා අඩු | වැදගත් සන්දර්භය සහිත production |
-| `standard` (පෙරනිමිය) | කොටසකට පේළි 24 | ~50-70%           | අඩු     | දෛනික coding සැසි               |
-| `aggressive`          | කොටසකට පේළි 16 | ~70-90%           | මධ්යම   | දිගු සැසි, උපරිම ඉතිරිකිරීම්    |
+| මට්ටම                | රේඛීය අයවැය (`maxLinesPerResult` x) | හිස / වලිගය තබා ඇත | සංකේත ඉතුරුම් | අවදානම    | සඳහා හොඳම                          |
+| -------------------- | ----------------------------------- | ------------------ | ------------- | --------- | ---------------------------------- |
+| `minimal`            | x1.5 (පෙරනිමියෙන් පේළි 180 120)     | 24 / 24            | ~20-40%       | ඉතා අඩුයි | විවේචනාත්මක සන්දර්භය සමඟ නිෂ්පාදනය |
+| `standard` (පෙරනිමි) | x1 (පේළි 120)                       | 24 / 24            | ~50-70%       | අඩුයි     | දෛනික කේතීකරණ සැසි                 |
+| `aggressive`         | x0.5 (පේළි 60)                      | 16 / 16            | ~70-90%       | මධ්යම     | දිගු සැසි, උපරිම ඉතුරුම්           |
 
-### කප්පාදුව සිදුවන ස්ථානය
+තීව්‍රතාවය පරිමාණය පමණි**line/char අයවැය** . එය ආරක්ෂිත ස්විචයක් නොවේ: සෑම පෙරහන අදියරක්ම සෑම මට්ටමකින්ම ක්‍රියාත්මක වේ, එබැවින් `minimal` තවමත් පෙරහනක `dropPatterns` ගැලපුම් රේඛා පහත හෙළන අතර තවමත් එහි `includePatterns` යොදයි.
 
-කප්පාදු සීමාව `lineFilter.ts` වලට බලපායි:
+### කප්පාදුව සිදු වන තැන
+
+අයවැය `open-sse/services/compression/engines/rtk/index.ts:573` (`effectiveMaxLines`) වලින් ගණනය කෙරේ, ඇමතුම් අඩවියේ (`index.ts:369-374`) `maxLinesPerResult` / `maxCharsPerResult` වෙත පරිමාණය කර, `smartTruncate()` (`engines/rtk/smartTruncate.ts`) මගින් බලාත්මක කරයි:
 
 ```ts
-// open-sse/services/compression/engines/rtk/index.ts:329-330 වලින්
-config.intensity === "aggressive" ? 16 : 24,
-config.intensity === "aggressive" ? 16 : 24,
+// index.ts:372-374
+maxLines: effectiveMaxLines(config.maxLinesPerResult, config.intensity),
+maxChars: config.maxCharsPerResult,
+preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
-සෑම කොටසකම **ආරම්භය** සහ **අවසානය** යන දෙකම ආරක්ෂා කරනු ලැබේ; කප්පාදුව ක්රියාත්මක වන විට මැද අන්තර්ගතය ඉවත ලනු ලැබේ.
+දෙකම** හිස** සහ** වලිගය** එක් එක් කොටස සංරක්ෂණය කර ඇත; කප්පාදු කිරීම ආරම්භ වූ විට මැද අන්තර්ගතය පහත වැටේ. පෙරහනක `preserve.*Patterns` ට ගැළපෙන බරපතල රේඛා සහ රේඛා එම පෙතිවලට පිටතින් තබා ඇති අතර, `[rtk:truncated N lines]` මාකර් එක අකුරු සම්මත කිරීමෙන් පසුව නැවත ගණන් කරනු ලැබේ, එබැවින් පෙළෙහි අංකය සැමවිටම නැතිවූ දේට ගැලපේ.
 
-### පවතින දේ සහ කපා දැමෙන දේ
+### රැඳී සිටින දේ එදිරිව කපා හැරෙන දේ
 
-| අන්තර්ගතය                     | minimal      | standard     | aggressive   |
-| ----------------------------- | ------------ | ------------ | ------------ |
-| දෝෂ / stack traces            | ✅ ආරක්ෂා කළ | ✅ ආරක්ෂා කළ | ✅ ආරක්ෂා කළ |
-| පරීක්ෂණ අසාර්ථකවීම්           | ✅ ආරක්ෂා කළ | ✅ ආරක්ෂා කළ | ✅ ආරක්ෂා කළ |
-| Build දෝෂ                     | ✅ ආරක්ෂා කළ | ✅ ආරක්ෂා කළ | ✅ ආරක්ෂා කළ |
-| පරීක්ෂණ සමත්වීම් (verbose)    | ✅ ආරක්ෂා කළ | 🟡 හැකුලූ    | 🟡 හැකුලූ    |
-| සාමාන්ය ප්රතිදානය (info logs) | 🟡 හැකුලූ    | 🟡 හැකුලූ    | ❌ ඉවතලූ     |
-| ප්රගති තීරු                   | 🟡 හැකුලූ    | ❌ ඉවතලූ     | ❌ ඉවතලූ     |
-| බැනර / ASCII art              | 🟡 හැකුලූ    | ❌ ඉවතලූ     | ❌ ඉවතලූ     |
+| අන්තර්ගතය                         | අවම               | සම්මතය            | ආක්රමණශීලී        |
+| --------------------------------- | ----------------- | ----------------- | ----------------- |
+| දෝෂ / අට්ටි හෝඩුවාවන්             | ✅ සංරක්ෂණය කර ඇත | ✅ සංරක්ෂණය කර ඇත | ✅ සංරක්ෂණය කර ඇත |
+| පරීක්ෂණ අසාර්ථක වීම               | ✅ සංරක්ෂණය කර ඇත | ✅ සංරක්ෂණය කර ඇත | ✅ සංරක්ෂණය කර ඇත |
+| දෝෂ ගොඩනැගීම                      | ✅ සංරක්ෂණය කර ඇත | ✅ සංරක්ෂණය කර ඇත | ✅ සංරක්ෂණය කර ඇත |
+| පරීක්ෂණ සමත් (වාචික)              | ✅ සංරක්ෂණය කර ඇත | 🟡 කඩා වැටුණි     | 🟡 කඩා වැටුණි     |
+| සාමාන්‍ය ප්‍රතිදානය (තොරතුරු ලොග) | 🟡 කඩා වැටුණි     | 🟡 කඩා වැටුණි     | ❌ පහත වැටුණි     |
+| ප්‍රගති තීරු                      | 🟡 කඩා වැටුණි     | ❌ පහත වැටුණි     | ❌ පහත වැටුණි     |
+| බැනරය / ASCII කලාව                | 🟡 කඩා වැටුණි     | ❌ පහත වැටුණි     | ❌ පහත වැටුණි     |
 
-### නිවැරදි තීව්රතාව තේරීම
+### රේඛීය අදියරවල සහතික
+
+- **ප්රතිඵල රේඛා නොනැසී පවතී.** පිටවීමේ-තත්ත්ව රේඛාවක් (`exit code 0` / `exit code 1`), විශාල අකුරු තත්ත්‍ව ටෝකනයක්, එනම් සම්මත වන චෙක්පතක මුද්‍රණය කරන ස්ක්‍රිප්ට්, සහ නල මාර්ගයේම `[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]` සලකුණු `dropPatterns` වෙතින් නිදහස් කර ඇත, සෑම විටම `includePatterns` මගින් තබා ඇති අතර, කිසි විටෙකත් කඩා වැටෙන්නේ නැත, (`severityVocabulary.ts:isOutcomeLine` `lineFilter.ts` හැඳින්වේ). Verbose per-test lines ( `ok` වලින් අවසන් වන per-test රේඛාවක් හෝ පරීක්ෂණ ගොනුවක් නම් කරන `PASS` රේඛාවක්) තවමත් හැලහැරිය හැකිය: jest/cargo ඇතුළත් ලැයිස්තු සඳහා වන්නේ එයයි.
+- **පෙරහනකට රේඛා මකා දැමිය හැක්කේ එහි විධානය තහවුරු වූ විට පමණි.** පෙරහන් තේරීම ද පෙරහනගේම `match.patterns` වෙත ආපසු වැටෙන අතර, එක් අන්තර්ගත පහරක් විශ්වාසය `0.25` වේ. රේඛා-මැකීමේ අදියර (`includePatterns` / `dropPatterns` / `collapsePatterns`) එබැවින් අනාවරක විශ්වාසය `>= 0.5` හෝ පෙරහන `commands` රටාව අනාවරණය කරගත් විධානයට ගැලපෙන (`index.ts:258`, `filterLoader.ts:filterMatchesCommand`) අවශ්‍ය වේ. දුර්වල සාක්ෂි මත පෙරහන තවමත් එහි preserve/priority රටාවන්ට දායක වේ, එයට කිසිවක් මකා දැමිය නොහැක.
+- **බහු ගොනු ප්‍රතිඵල ගොනුවකට ඉවත් කර ඇත.** ගොනු කිහිපයක් (`--- path ---` `smartTruncate.ts:splitFileSegments` `=== path ===`, `<file path=...>`) ඒකාබද්ධ කරන මෙවලම් ප්‍රතිඵලයක් කොටස් වලට බෙදී ඇති අතර සෑම එකක්ම තමන්ගේම ශීර්ෂකය සහ තමන්ගේම අන්තර්ගතයේ පෙත්තක් තබා ගනී. ශීර්ෂ දෙකකට වඩා අඩු යන්නෙන් අදහස් වන්නේ භේදයක් නැත, එබැවින් තනි ගොනු කියවීමක් කිසි විටෙක නැවත හැඩගැසී නැත.
+- **ෂෙල් නොවන කියවීමක් එක් අන්තර්ගත-අනාවරක පහරක් මත සීමා නොවේ.** `read`/`glob`/`grep` විලාස මෙවලම් සඳහා සාමාන්‍ය line/char කැප් (`index.ts:isDocumentLikeRead`) යෙදීමට පෙර වර්ගීකරණයකට පෙළගැස්වූ අන්තර්ගත රටා දෙකක් අවශ්‍ය වේ.
+
+### නිවැරදි තීව්රතාවය තෝරා ගැනීම
 
 ```
-                  සන්දර්භය නැතිවීම විපාකදායකද?
+                  Is losing context catastrophic?
                   │
       ┌───────────┼───────────┐
       │           │           │
-    ඔව්         නැහැ        අවිනිශ්චිතයි
+    YES          NO          NOT SURE
       │           │           │
       ▼           │           │
    minimal        │           │
       │           │           │
       │           ▼           ▼
-      │      throughput      මුලින් `standard`
-      │      කෙතරම් වැදගත්ද?  උත්සාහ කරන්න
-      │           │           (අවස්ථා 80%කට සාර්ථකයි)
+      │      How critical    Try `standard` first
+      │      is throughput?  (works for 80% of
+      │           │          cases)
       │      ┌────┴────┐
       │      │         │
-      │     අඩු       ඉහළ
+      │     LOW       HIGH
       │      │         │
       │      ▼         ▼
       │   standard   aggressive
@@ -471,9 +481,9 @@ config.intensity === "aggressive" ? 16 : 24,
       └──────┴─────────┘
 ```
 
-### තීව්රතාව වින්යාස කිරීම
+### තීව්‍රතාවය වින්‍යාස කිරීම
 
-**Combo එකකට** (combo config එකේ):
+**එක්-කොම්බෝ** (combo වින්‍යාසය තුළ):
 
 ```json
 {
@@ -486,11 +496,9 @@ config.intensity === "aggressive" ? 16 : 24,
 }
 ```
 
-**ක්රමලේඛනාත්මකව**:
+**වැඩසටහන්මය වශයෙන්** :
 
-`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) යනු
-`CompressionEngine` එකක් වන අතර එයට `updateConfig` method එකක් නොමැත. ඒ වෙනුවට
-registry helper එක හරහා engine එකක config එක යාවත්කාලීන කරන්න:
+`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) යනු `CompressionEngine` වන අතර `updateConfig` ක්‍රමයක් නොමැත. ඒ වෙනුවට රෙජිස්ට්‍රි සහායකයා හරහා එන්ජිමක වින්‍යාසය යාවත්කාලීන කරන්න:
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -498,9 +506,9 @@ import { updateEngineConfig } from "@omniroute/open-sse/services/compression/eng
 updateEngineConfig("rtk", { intensity: "aggressive" });
 ```
 
-### බලපෑම සත්යාපනය කිරීම
+### බලපෑම තහවුරු කිරීම
 
-ඔබ තෝරාගත් තීව්රතාවයේදී ඔබේ filter එක ආරක්ෂිත බව තහවුරු කර ගැනීමට **Verify Gate** (පහත බලන්න) භාවිත කරන්න:
+භාවිතා කරන්න** ගේට්ටුව තහවුරු කරන්න** (පහත බලන්න) ඔබ තෝරාගත් තීව්‍රතාවයෙන් ඔබේ පෙරහන ආරක්ෂිත බව තහවුරු කිරීමට:
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
@@ -513,63 +521,63 @@ if (!result.passed) {
 
 ---
 
-## අභිරුචි පෙරහන් සංවර්ධනය (v3.8.16+)
+## අභිරුචි පෙරහන් සංවර්ධනය (v3.8.16 +)
 
-`engines/rtk/filters/` නාමාවලිය තුළ **ගොඩනඟා ඇති පෙරහන් JSON ගොනු 49කට වැඩි ප්රමාණයක්** අඩංගු වේ. පෙරනිමි මඟින් ආවරණය නොවන අභිරුචි මෙවලම්වල ප්රතිදානය සම්පීඩනය කිරීමට ඔබට ඔබේම පෙරහන් එක් කළ හැක.
+`engines/rtk/filters/` නාමාවලියෙහි අඩංගු වේ** 49 + බිල්ට් පෙරහන් JSON ගොනු** . පෙරනිමියෙන් ආවරණය නොවන අභිරුචි මෙවලම් වලින් ප්‍රතිදානය සම්පීඩනය කිරීමට ඔබට ඔබේම දෑ එකතු කළ හැක.
 
-### පෙරහන් යෝජනා ක්රමය (Zod)
+### පෙරහන් ක්‍රමය (Zod)
 
 ```ts
 {
-  "id": "string",                      // අවශ්යයි. පෙරහන් හඳුනාගැනීමේ නාමය (kebab-case, උදා., "python-traceback")
-  "label": "string",                   // අවශ්යයි. මිනිසුන්ට කියවිය හැකි පෙරහන් නාමය
-  "description": "string",             // විකල්පයි (පෙරනිමිය: ""). පෙරහන සිදු කරන දෙය පිළිබඳ කෙටි විස්තරයක්
+  "id": "string",                      // Required. Filter identifier (kebab-case, e.g., "python-traceback")
+  "label": "string",                   // Required. Human-readable filter name
+  "description": "string",             // Optional (default: ""). Short description of what filter does
   "category": "git|test|build|shell|docker|package|infra|cloud|generic",
-  "priority": number,                  // විකල්පයි (0-100, පෙරනිමිය: 50). ක්රියාත්මක කිරීමේ අනුපිළිවෙළ (වැඩි අගය = පළමුව)
+  "priority": number,                  // Optional (0-100, default: 50). Execution order (higher = first)
   "match": {
-    "commands": ["string"],            // ගැළපිය යුතු විධාන නාම (උදා., "python", "pytest")
-    "patterns": ["string"],            // ප්රතිදානය සමඟ ගැළපිය යුතු Regex රටා
-    "outputTypes": ["string"]          // හඳුනාගත් ප්රතිදාන පන්ති (උදා., "test-failure")
+    "commands": ["string"],            // Command names to match (e.g., "python", "pytest")
+    "patterns": ["string"],            // Regex patterns to match output
+    "outputTypes": ["string"]          // Detected output classes (e.g., "test-failure")
   },
   "rules": {
-    "stripAnsi": boolean,              // විකල්පයි (පෙරනිමිය: false). ANSI වර්ණ කේත ඉවත් කරන්න
-    "replace": [                       // සොයා-ප්රතිස්ථාපනය කිරීමේ රීති (පෙරනිමිය: [])
+    "stripAnsi": boolean,              // Optional (default: false). Strip ANSI color codes
+    "replace": [                       // Find-and-replace rules (default: [])
       { "pattern": "regex", "replacement": "..." }
     ],
-    "matchOutput": [                   // රටාවක් ගැළපුණු විට කෙටි මඟින් නවත්වන්න (පෙරනිමිය: [])
+    "matchOutput": [                   // Short-circuit on pattern match (default: [])
       {
         "pattern": "regex",
         "message": "short summary",
-        "unless": "regex"              // මෙම රටාව ගැළපෙන්නේ නම් මඟ හරින්න
+        "unless": "regex"              // Skip if this pattern matches
       }
     ],
-    "includePatterns": ["string"],     // තබාගත යුතු පේළි (Regex රටා, පෙරනිමිය: [])
-    "dropPatterns": ["string"],        // ඉවත් කළ යුතු පේළි (Regex රටා, පෙරනිමිය: [])
-    "collapsePatterns": ["string"],    // එක් සිදුවීමක් දක්වා හකුළා දැමිය යුතු පේළි (පෙරනිමිය: [])
-    "deduplicate": boolean,            // විකල්පයි (පෙරනිමිය: false). අනුපිටපත් පේළි ඉවත් කරන්න
-    "truncateLineAt": number,          // විකල්පයි (පෙරනිමිය: 0). පේළි උපරිම අක්ෂර ගණනකට කප්පාදු කරන්න
-    "maxLines": number,                // විකල්පයි (පෙරනිමිය: 0). මුළු පේළි ගණනට දැඩි සීමාවක්
-    "headLines": number,               // විකල්පයි (පෙරනිමිය: 20). ගැළපුණු ප්රතිදානයේ පළමු පේළි N තබාගන්න
-    "tailLines": number,               // විකල්පයි (පෙරනිමිය: 20). ගැළපුණු ප්රතිදානයේ අවසන් පේළි N තබාගන්න
-    "onEmpty": "string",               // විකල්පයි (පෙරනිමිය: ""). සියලු පේළි පෙරා ඉවත් වූ විට භාවිත කරන විකල්ප පණිවිඩය
-    "filterStderr": boolean            // විකල්පයි (පෙරනිමිය: false). stderr ප්රතිදානයද පෙරන්න
+    "includePatterns": ["string"],     // Lines to keep (regex patterns, default: [])
+    "dropPatterns": ["string"],        // Lines to drop (regex patterns, default: [])
+    "collapsePatterns": ["string"],    // Lines to collapse to single occurrence (default: [])
+    "deduplicate": boolean,            // Optional (default: false). Remove duplicate lines
+    "truncateLineAt": number,          // Optional (default: 0). Truncate lines to max chars
+    "maxLines": number,                // Optional (default: 0). Hard cap on total lines
+    "headLines": number,               // Optional (default: 20). Keep first N lines of matched output
+    "tailLines": number,               // Optional (default: 20). Keep last N lines of matched output
+    "onEmpty": "string",               // Optional (default: ""). Fallback message if all lines filtered
+    "filterStderr": boolean            // Optional (default: false). Also filter stderr output
   },
   "preserve": {
-    "errorPatterns": ["string"],       // සැමවිටම සුරැකිය යුතු රටා (පෙරනිමිය: [])
-    "summaryPatterns": ["string"]      // අවසාන සාරාංශ පේළිය සඳහා රටා (පෙරනිමිය: [])
+    "errorPatterns": ["string"],       // Patterns that must always be preserved (default: [])
+    "summaryPatterns": ["string"]      // Patterns for final summary line (default: [])
   },
-  "tests": [                           // සත්යාපනය සඳහා පේළිය තුළම ඇති පරීක්ෂණ (පෙරනිමිය: [])
+  "tests": [                           // Inline tests for verification (default: [])
     {
-      "name": "string",               // අවශ්යයි. පරීක්ෂණ නාමය
-      "input": "sample output",        // අවශ්යයි. නියැදි ආදාන පෙළ
-      "expected": "expected output",   // අවශ්යයි. අපේක්ෂිත සම්පීඩිත ප්රතිදානය
-      "command": "optional command"    // විකල්පයි. විධාන සන්දර්භය
+      "name": "string",               // Required. Test name
+      "input": "sample output",        // Required. Sample input text
+      "expected": "expected output",   // Required. Expected compressed output
+      "command": "optional command"    // Optional. Command context
     }
   ]
 }
 ```
 
-### උදාහරණය: Python Traceback පෙරහන
+### උදාහරණය: Python Traceback Filter
 
 ```json
 {
@@ -612,34 +620,34 @@ if (!result.passed) {
 }
 ```
 
-### අභිරුචි පෙරහන් පූරණය කිරීම
+### අභිරුචි පෙරහන් පූරණය කරමින්
 
-ගොනුව හඳුනාගත් ස්ථානයක තබන්න:
+ගොනුව පිළිගත් ස්ථානයක තබන්න:
 
 ```
-~/.omniroute/rtk/filters/my-filter.json     # පරිශීලක මට්ටම
-<project>/.rtk/filters/my-filter.json      # ව්යාපෘති මට්ටම
+~/.omniroute/rtk/filters/my-filter.json     # User-level
+<project>/.rtk/filters/my-filter.json      # Project-level
 ```
 
-ආරම්භයේදී `open-sse/services/compression/engines/rtk/filterLoader.ts` තුළ ඇති `loadRtkFilters()` හරහා පෙරහන් ස්වයංක්රීයව පූරණය වේ. පූරකය පහත ස්ථානවලින් පෙරහන් සොයාගනී:
+`open-sse/services/compression/engines/rtk/filterLoader.ts` හි `loadRtkFilters()` හරහා ආරම්භයේදී පෙරහන් ස්වයංක්‍රීයව පූරණය වේ. පූරකය මෙයින් පෙරහන් සොයා ගනී:
 
-- ගොඩනඟා ඇති නාමාවලිය: `open-sse/services/compression/engines/rtk/filters/`
+- බිල්ට් නාමාවලිය: `open-sse/services/compression/engines/rtk/filters/`
 - පරිශීලක නාමාවලිය: `~/.omniroute/rtk/filters/`
 - ව්යාපෘති නාමාවලිය: `<project>/.rtk/filters/`
 
-ක්රමලේඛනමය ලෙස පෙරහන් පූරණය කිරීමට:
+පෙරහන් ක්‍රමලේඛනගතව පූරණය කිරීමට:
 
 ```ts
 import { loadRtkFilters } from "@omniroute/open-sse/services/compression/engines/rtk/filterLoader";
 
-// විකල්ප: customFiltersEnabled (පරිශීලක/ව්යාපෘති පෙරහන් පූරණය කිරීම, පෙරනිමියෙන් සක්රියයි),
+// Options: customFiltersEnabled (load user/project filters, default on),
 // trustProjectFilters, refresh.
 const filters = loadRtkFilters({ customFiltersEnabled: true });
 ```
 
 ### වලංගුකරණය
 
-පෙරහන් පූරණය වන විට Zod යෝජනා ක්රමයට එරෙහිව වලංගුකරණය කරනු ලැබේ. වැරදි ව්යුහයක් ඇති පෙරහනක් පූරණය වීමට අසමත් වී දෝෂයක් ලොග් කරයි:
+පැටවීමේදී Zod යෝජනා ක්‍රමයට එරෙහිව පෙරහන් වලංගු වේ. නරක ව්‍යුහයක් සහිත පෙරහනක් පූරණය කිරීමට සහ දෝෂයක් ලොග් කිරීමට අසමත් වනු ඇත:
 
 ```
 RTK_FILTER_LOADER: filter "my-filter" failed validation:
@@ -647,39 +655,39 @@ RTK_FILTER_LOADER: filter "my-filter" failed validation:
   - match.commands: must not be empty
 ```
 
-ස්ථාපනය කර ඇති සියලු පෙරහන් වලංගුකරණය කිරීමට, `open-sse/services/compression/engines/rtk/verify.ts` වෙතින් අපනයනය කරන `runRtkFilterTests()` අමතන්න.
+ස්ථාපිත සියලුම පෙරහන් වලංගු කිරීමට, `open-sse/services/compression/engines/rtk/verify.ts` වෙතින් අපනයනය කරන `runRtkFilterTests()` අමතන්න.
 
 ### හොඳම භාවිතයන්
 
-1. **සෑම විටම `tests[]` ඇතුළත් කරන්න** — ඒවා ඔබගේ පෙරහන ක්රියා කරන බව සනාථ කරන අතර ප්රතිගමන වළක්වයි
-2. **කෙටි පරිපථ සඳහා `matchOutput` භාවිත කරන්න** — එක් පේළියකින් සම්පූර්ණ අදහස පැහැදිලි වේ නම්, මුළු කොටසම ප්රතිස්ථාපනය කරන්න
-3. **`strip` වෙනුවට `keep` වඩාත් සුදුසුය** — පැහැදිලි "සෑම විටම සුරකින්න" නීති, "සෑම විටම ඉවත් කරන්න" නීතිවලට වඩා ආරක්ෂිතය
-4. **තීව්රතා මට්ටම් 3 හිම පරීක්ෂා කරන්න** — `minimal` කිසිදු වෙනසක් නොකරන එකක් විය යුතු අතර, `aggressive` තවමත් දෝෂ සුරැකිය යුතුය
-5. **`unless` ක්ෂේත්රය භාවිත කරන්න** — "X තිබේ නම් ක්රියාත්මක නොකරන්න" යන කොන්දේසියෙන් කෙටි පරිපථ ආරක්ෂා කරන්න
+1. **සෑම විටම `tests[]` ඇතුළත් කරන්න** — ඔවුන් ඔබේ පෙරහන ක්‍රියා කරන බව ඔප්පු කරන අතර ප්‍රතිගාමී වීම වළක්වයි
+2. **කෙටි පරිපථ සඳහා `matchOutput` භාවිතා කරන්න** — එක පේළියකින් කතාව කියනවා නම්, සම්පූර්ණ බ්ලොක් එක ආදේශ කරන්න
+3. **`strip` ට වඩා `keep` වැඩි කැමැත්තක් දක්වන්න** — පැහැදිලි "සැමවිටම ආරක්ෂා කරන්න" නීති "සෑම විටම ඉවත් කරන්න" වඩා ආරක්ෂිතයි
+4. **තීව්‍රතා මට්ටම් 3කදීම පරීක්ෂා කරන්න** — `minimal` රේඛා අයවැය පුළුල් කරයි, එබැවින් ඕනෑවට වඩා මකන පෙරහනක් එහි සමානව දෘශ්‍යමාන වේ; `aggressive` තවමත් දෝෂ ආරක්ෂා කළ යුතුය
+5. **`unless` ක්ෂේත්‍රය භාවිතා කරන්න** — ආරක්ෂක කෙටි පරිපථ "X තිබේ නම් අවුලුවන්න එපා"
 
 ---
 
-## අමු ප්රතිදානය ප්රතිසාධනය කිරීම සහ සත්යාපන ද්වාරය
+## Raw Output Recovery සහ Verify Gate
 
-RTK විසින් ප්රතිදානය දැඩි ලෙස සම්පීඩනය කරන විට, දෝෂහරණය, විගණනය හෝ නැවත ධාවනය සඳහා ඔබට **මුල් පෙළ ප්රතිසාධනය කළ හැක**.
+RTK ප්‍රතිදානය ආක්‍රමණශීලී ලෙස සම්පීඩනය කරන විට, ඔබට හැකිය** මුල් පෙළ නැවත ලබා ගන්න** නිදොස් කිරීම, විගණනය, හෝ නැවත ධාවනය සඳහා.
 
-### අමු ප්රතිදානය ප්රතිසාධනය ක්රියා කරන ආකාරය
+### Raw Output Recovery ක්‍රියා කරන ආකාරය
 
 ```
-මුල් ප්රතිදානය (ටෝකන 10K)
+Original output (10K tokens)
         │
         ▼
-RTK සම්පීඩනය (rawOutput.enabled=true සමඟ)
+RTK compress (with rawOutput.enabled=true)
         │
-        ├─▶ සම්පීඩිත ප්රතිදානය (ටෝකන 2K)  ──▶ LLM වෙත
+        ├─▶ Compressed output (2K tokens)  ──▶ to LLM
         │
-        └─▶ මුල් ප්රතිදානය (ටෝකන 10K)   ──▶ DB තුළ ගබඩා කෙරේ
-                                                  (request_id මඟින් සම්බන්ධ කර ඇත)
+        └─▶ Original output (10K tokens)   ──▶ stored in DB
+                                                  (linked by request_id)
 ```
 
-### අමු ප්රතිදාන ගබඩා කිරීම සක්රීය කිරීම
+### අමු නිමැවුම් ආචයනය සබල කිරීම
 
-**එක් එක් ඉල්ලීම සඳහා** (combo වින්යාසය තුළ):
+**ඉල්ලීමකට අනුව** (combo වින්‍යාසය තුළ):
 
 ```json
 {
@@ -694,19 +702,19 @@ RTK සම්පීඩනය (rawOutput.enabled=true සමඟ)
 }
 ```
 
-**පෙරනිමිය**: `rawOutput.enabled: false` (ගබඩා ඉඩ ඉතිරි කරයි).
+**පෙරනිමිය** : `rawOutput.enabled: false` (ගබඩාව ඉතිරි කරයි).
 
 ### ගබඩා පිරිවැය
 
-| එක් ඉල්ලීමකට               | 1MB සීමාව    | 10MB සීමාව    |
-| -------------------------- | ------------ | ------------- |
-| සාමාන්ය සම්පීඩිත ප්රතිදානය | ~5KB         | ~5KB          |
-| ගබඩා කළ අමු ප්රතිදානය      | ~50-500KB    | ~500KB-5MB    |
-| දිනකට ඉල්ලීම් 1000ක් සමඟ   | 50-500MB/දින | 500MB-5GB/දින |
+| ඉල්ලීමකට අනුව                | 1MB සීමාව    | 10MB සීමාව    |
+| ---------------------------- | ------------ | ------------- |
+| සාමාන්‍ය සම්පීඩිත ප්‍රතිදානය | ~ 5KB        | ~ 5KB         |
+| අමු ප්රතිදානය ගබඩා කර ඇත     | ~ 50-500KB   | ~ 500KB-5MB   |
+| 1000 requests/day සමඟ        | 50-500MB/day | 500MB-5GB/day |
 
-> **නිර්දේශය**: අමු ප්රතිදානය සැමවිටම සක්රීයව තැබීම වෙනුවට, **දෝෂහරණ සැසි** හෝ **නියැදි විගණනය** සඳහා පමණක් සක්රීය කරන්න.
+> **නිර්දේශය** : සඳහා පමණක් raw output සබල කරන්න** නිදොස් කිරීමේ සැසි** හෝ** නියැදි විගණනය** , සැමවිටම ක්‍රියාත්මක නොවේ.
 
-### මුල් ප්රතිදානය ප්රතිසාධනය කිරීම
+### මුල් පිටපත නැවත ලබා ගැනීම
 
 ```ts
 import { readRtkRawOutput } from "omniroute/compression/engines/rtk/rawOutput";
@@ -717,14 +725,13 @@ if (raw) {
 }
 ```
 
-සම්පීඩනයෙන් පසු `CompressionStats.rtkRawOutputPointers[]` තුළ `pointerId` ආපසු ලබා දෙයි.
-ශ්රිත අත්සන සඳහා `open-sse/services/compression/engines/rtk/rawOutput.ts:102` බලන්න.
+සම්පීඩනය කිරීමෙන් පසු `pointerId` නැවත `CompressionStats.rtkRawOutputPointers[]` වලින් ලැබේ. ශ්‍රිත අත්සන සඳහා `open-sse/services/compression/engines/rtk/rawOutput.ts:102` බලන්න.
 
-### සත්යාපන ද්වාරය
+### සත්‍යාපන දොරටුව
 
-**RTK පෙරහන් සත්යාපනය** (`open-sse/services/compression/engines/rtk/verify.ts`) සියලු පෙරහන් ඒවායේ `tests[]` සමඟ සත්යාපනය කර, තීව්රතා මට්ටම් 3දීම හැසිරීම නිවැරදි බව තහවුරු කරයි.
+ද**RTK පෙරහන් සත්‍යාපනය** (`open-sse/services/compression/engines/rtk/verify.ts`) සියළුම පෙරහන් ඒවායේ `tests[]` වලට එරෙහිව වලංගු කරන අතර තීව්‍රතා මට්ටම් 3 කදීම හැසිරීම නිවැරදි බව සහතික කරයි.
 
-සත්යාපනය ධාවනය කිරීමට **`runRtkFilterTests()` අමතන්න**:
+**`runRtkFilterTests()` අමතන්න** සත්‍යාපනය ක්‍රියාත්මක කිරීමට:
 
 ```ts
 import { runRtkFilterTests } from "open-sse/services/compression/engines/rtk/verify";
@@ -744,26 +751,26 @@ if (!result.passed) {
 }
 ```
 
-**එය සත්යාපනය කරන දෑ**:
+**එය වලංගු කරන දේ** :
 
-1. සෑම පෙරහනක්ම පූරණය වී schema සත්යාපනය සමත් වේ
-2. සෑම `tests[]` ප්රවේශයක්ම අපේක්ෂිත ප්රතිදානය නිපදවයි
-3. `minimal` තීව්රතාව කිසිදු මෙහෙයුමක් සිදු නොකරයි (මුල් අගය රැකගෙන ව්යුහාත්මක පෙරහන් පමණක් යොදයි)
-4. `aggressive` තීව්රතාව දෝෂ, පරීක්ෂණ අසමත්වීම් සහ stack traces රැකගනී
-5. සම්පීඩිත ප්රතිදානය කිසිවිටෙකත් මුල් ආදානයට වඩා විශාල නොවේ
+1. සෑම පෙරහනක්ම පූරණය කර ක්‍රමානුකූල වලංගුකරණය සමත් කරයි
+2. සෑම `tests[]` ප්‍රවේශයක්ම අපේක්ෂිත ප්‍රතිදානය නිපදවයි
+3. `minimal` තීව්‍රතාවය රේඛා අයවැය (x1.5) පුළුල් කරන නමුත් තවමත් සෑම පෙරහන අදියරකටම අදාළ වේ
+4. `aggressive` තීව්‍රතාවය දෝෂ, පරීක්ෂණ අසාර්ථකවීම් සහ ස්ටැක් ට්‍රේස් ආරක්ෂා කරයි
+5. සම්පීඩිත ප්‍රතිදානය කිසි විටෙක මුල් ආදානයට වඩා විශාල නොවේ
 
-- මූලාශ්රය: `open-sse/services/compression/engines/rtk/` (ගොනු 63ක්, ~70KB)
+- මූලාශ්රය: `open-sse/services/compression/engines/rtk/` (එන්ජින් මොඩියුල සහ `filters/`)
 
-- **පෙරහනක වෙනසක් ඒකාබද්ධ කිරීමට පෙර** — සෑම විටම පරීක්ෂණ සමත් වන බව තහවුරු කරන්න
-- **RTK engine උත්ශ්රේණිගත කිරීමෙන් පසු** — schema වෙනස් වී තිබිය හැක
-- **අධීක්ෂණයේදී වරින් වර** — පරීක්ෂණ fixturesවල අපගමනයෙන් ආරක්ෂා කරයි
-- **නව tool/command පවුලක් එක් කරන විට** — නව පෙරහන ක්රියා කරන බව සනාථ කරයි
+- **පෙරහන් වෙනසක් ඒකාබද්ධ කිරීමට පෙර** — සෑම විටම පරීක්ෂණ සමත් වීම සහතික කරයි
+- **RTK එන්ජිම වැඩිදියුණු කිරීමෙන් පසුව** — යෝජනා ක්‍රමය වෙනස් වී තිබිය හැක
+- **කාලානුරූපව නිරීක්ෂණය කිරීම** — පරීක්ෂණ සවිකිරීම්වල ප්ලාවනයෙන් ආරක්ෂා කරයි
+- **නව tool/command පවුලක් එකතු කරන විට** — නව පෙරහන ක්‍රියා කරන බව ඔප්පු කරයි
 
 ---
 
-## මෙයද බලන්න
+## එසේම බලන්න
 
-- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — සම්පූර්ණ සම්පීඩන නළ මාර්ගය පිළිබඳ දළ විශ්ලේෂණය
-- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — එන්ජින් ලේඛනය සහ අන්තර්ගත එන්ජින්
-- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — අභිරුචි එන්ජින්, භාෂා ඇසුරුම්, ස්තරගත නළ මාර්ග
-- මූලාශ්රය: `open-sse/services/compression/engines/rtk/` (ගොනු 63ක්, ~70KB)
+- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — සම්පූර්ණ සම්පීඩන නල මාර්ග දළ විශ්ලේෂණය
+- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — එන්ජින් රෙජිස්ට්රි සහ බිල්ට් එන්ජින්
+- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — අභිරුචි එන්ජින්, භාෂා ඇසුරුම්, ගොඩගැසූ නල මාර්ග
+- මූලාශ්රය: `open-sse/services/compression/engines/rtk/` (එන්ජින් මොඩියුල සහ `filters/`)

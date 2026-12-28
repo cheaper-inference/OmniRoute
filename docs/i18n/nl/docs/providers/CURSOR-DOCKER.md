@@ -84,16 +84,9 @@ Vensters bevatten doorgaans **Totaal**, **Auto + Composer** en **API**. Als
 de limieten leeg lijken, voert u **Inloggen met Cursor** opnieuw uit of importeert u de tokens opnieuw (alleen importeren uit de IDE
 is niet langer vereist).
 
-## Lege beurten / gebruik uitgeput
+## Lege beurten / buiten gebruik
 
-Wanneer Cursor een Run accepteert maar geen assistenttekst retourneert (wat vaak voorkomt wanneer het gebruik van
-premiumfuncties is uitgeput), toont OmniRoute een bruikbare **429** (quotumaanwijzingen) of
-**502** met instructies — niet alleen “Provider returned empty content”. Streamingfouten
-zoals `not_found: AI Model Not Found` (gebruiksvenster uitgeput) worden
-geclassificeerd als **Cursor-snelheidslimiet / gebruik overschreden** en behouden die melding
-in de volledige SSE-pijplijn (de gedeelde beveiliging tegen lege streams overschrijft een
-reeds verzonden fout niet). Controleer Providerlimieten, probeer model **`auto`** of verhoog
-de limieten van het Cursor-abonnement.
+Wanneer Cursor een Run accepteert maar geen assistent-tekst retourneert (vaak wanneer het premiumgebruik is uitgeput of het plan het model niet bevat), komt OmniRoute met een bruikbare actie naar voren** 429** (quotumsignalen) of a** 404** met begeleiding — niet een kale “Provider heeft lege inhoud geretourneerd”. De 404 is afgestemd op die verbinding en dat model (een korte modelvergrendeling), dus andere Cursor modellen blijven routeren en de stroomonderbreker van de provider wordt niet geactiveerd. Streamingfouten zoals `not_found: AI Model Not Found` (gebruiksvenster uitgeput) worden geclassificeerd als**Cursor snelheidslimiet / gebruik overschreden** en bewaar dat bericht via de SSE pijplijn (de gedeelde lege-stroomwachter overschrijft een reeds uitgezonden fout niet). Controleer providerlimieten, probeer het model**`auto`** , of verhoog de limieten Cursor -plan.
 
 ## Clientversie (headless)
 

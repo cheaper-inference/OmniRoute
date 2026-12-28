@@ -3,6 +3,11 @@ import assert from "node:assert/strict";
 
 const usageService = await import("../../open-sse/services/usage.ts");
 
+test.after(async () => {
+  const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+  resetDbInstance();
+});
+
 const CURSOR_PERIOD_URL =
   "https://api2.cursor.sh/aiserver.v1.DashboardService/GetCurrentPeriodUsage";
 const CURSOR_SUMMARY_URL = "https://api2.cursor.sh/api/usage/summary";
@@ -593,6 +598,30 @@ test("cursor usage: aggregated usage is not requested on the fallback paths", as
     assert.ok(usage.quotas?.Total);
     assert.equal(usage.modelUsage, undefined);
     assert.ok(!mock.calls.some((c) => c.url === CURSOR_AGGREGATED_URL));
+  } finally {
+    mock.restore();
+  }
+});
+
+test("cursor usage: picks the first valid model bucket when the preferred limit is zero", async () => {
+  const mock = installFetchMock(async (url) => {
+    if (url !== CURSOR_AUTH_USAGE_URL) return new Response(null, { status: 503 });
+    return Response.json({
+      "gpt-4": { numRequests: 9, maxRequestUsage: 0 },
+      billingCycleStart: { used: 1, limit: 2 },
+      invalid: { used: "n/a", limit: 1 },
+      first: { used: 0, maxRequests: 40 },
+      second: { used: 5, limit: 10 },
+    });
+  });
+  try {
+    const usage = await usageService.getUsageForProvider({
+      provider: "cursor",
+      accessToken: "fixture",
+    });
+    assert.equal(usage.quotas?.Total.used, 0);
+    assert.equal(usage.quotas?.Total.total, 40);
+    assert.equal(usage.quotas?.Total.remainingPercentage, 100);
   } finally {
     mock.restore();
   }

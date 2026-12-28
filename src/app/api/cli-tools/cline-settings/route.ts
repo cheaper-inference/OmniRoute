@@ -155,6 +155,7 @@ export async function POST(request: Request) {
     globalState.planModeApiProvider = "openai";
     globalState.openAiBaseUrl = normalizedBaseUrl;
     globalState.openAiModelId = model;
+    globalState.actModeOpenAiModelId = model;
     globalState.planModeOpenAiModelId = model;
 
     // Write globalState
@@ -216,6 +217,7 @@ export async function DELETE(request: Request) {
     if (globalState.actModeApiProvider === "openai") {
       delete globalState.openAiBaseUrl;
       delete globalState.openAiModelId;
+      delete globalState.actModeOpenAiModelId;
       delete globalState.planModeOpenAiModelId;
       // Reset provider to default (cline)
       globalState.actModeApiProvider = "cline";

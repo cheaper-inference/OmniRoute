@@ -84,16 +84,9 @@ Az ablakok jellemzően tartalmazzák az **Összesen**, az **Auto + Composer** é
 a korlátok üresnek tűnnek, futtassa újra a **Bejelentkezés a Cursorral** műveletet, vagy importálja újra a tokeneket (önmagában az IDE-importálás
 már nem szükséges).
 
-## Üres fordulók / elfogyott használati keret
+## Üres fordulatok / használaton kívül
 
-Amikor a Cursor elfogad egy futtatást, de nem ad vissza asszisztensi szöveget (ami gyakori, amikor a prémium
-használati keret elfogyott), az OmniRoute egy cselekvésre ösztönző **429**-es (kvótára utaló) vagy
-útmutatást tartalmazó **502**-es hibát jelenít meg — nem pusztán a „A szolgáltató üres tartalmat adott vissza” üzenetet. Az olyan streamelési
-hibák, mint a `not_found: AI Model Not Found` (a használati időszak kerete elfogyott),
-**Cursor-sebességkorlátozás / használati keret túllépve** hibaként lesznek besorolva, és ez az üzenet
-az SSE-folyamaton keresztül is megmarad (a megosztott üresstream-védelem nem írja felül a
-már kibocsátott hibát). Ellenőrizze a Szolgáltatói korlátokat, próbálja ki az **`auto`** modellt, vagy növelje
-a Cursor-előfizetés korlátait.
+Amikor Cursor elfogad egy Futtatást, de nem ad vissza segédszöveget (gyakori, ha a prémium használat kimerült, vagy a terv nem tartalmazza a modellt), OmniRoute egy végrehajtható** 429** (kvóta jelzések) vagy a** 404** — útmutatással nem egy csupasz „Üres tartalmat adott vissza a szolgáltató”. A 404 ehhez a kapcsolathoz és modellhez van rendelve (rövid modellzár), így a többi Cursor modell folyamatosan továbbítja az útvonalat, és a szolgáltató megszakítója nem kapcsol ki. A streamelési hibák, például `not_found: AI Model Not Found` (használati ablak kimerült), a következő kategóriába sorolhatók**Cursor sebességkorlát/használat túllépve** és megtartja ezt az üzenetet a SSE folyamaton keresztül (a megosztott üres adatfolyam őr nem írja felül a már kibocsátott hibát). Ellenőrizze a szolgáltatói korlátokat, próbálja ki a modellt**`auto`** , vagy emelje fel Cursor terv határait.
 
 ## Kliensverzió (grafikus felület nélkül)
 

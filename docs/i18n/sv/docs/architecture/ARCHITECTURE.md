@@ -33,7 +33,7 @@ Huvudfunktioner:
 - Sanering av svar för strikt kompatibilitet med OpenAI SDK
 - Normalisering av roller (developer→system, system→user) för kompatibilitet mellan leverantörer
 - Konvertering av strukturerade utdata (json_schema → Gemini responseSchema)
-- Lokal beständig lagring av leverantörer, nycklar, alias, kombinationer, inställningar och prissättning (122 DB-moduler)
+- Lokal beständig lagring av leverantörer, nycklar, alias, kombinationer, inställningar och prissättning (213 DB-moduler)
 - Spårning av användning/kostnad och loggning av förfrågningar
 - Valfri molnsynkronisering för synkronisering av flera enheter/tillstånd
 - IP-allowlist/blocklist för åtkomstkontroll av API:et

@@ -6,125 +6,111 @@
 
 ## `claude-web`
 
-`claude-web` သည် အထောက်အထားစိစစ်ပြီးသော `claude.ai` ဘရောက်ဇာ session မှတစ်ဆင့် OpenAI-format chat request များကို ပေးပို့သည်။ executor သည် ပေးထားသော cookie ကို ပုံမှန်ပုံစံဖြစ်အောင် ပြုလုပ်ပြီး၊ အထောက်အထားစိစစ်ပြီးသော organization တစ်ခုကို ရှာဖွေသတ်မှတ်ကာ၊ conversation state ကို ပြင်ဆင်ပြီး၊ direct သို့မဟုတ် browser transport ကို ရွေးချယ်ကာ upstream SSE response ကို တင်းကျပ်စွာ ဘာသာပြန်ပြောင်းလဲသည်။ orchestration ကို `open-sse/executors/claude-web.ts:320` တွင် ထည့်သွင်းထားသည်။
+`claude-web` စစ်မှန်ကြောင်းသက်သေပြထားသော `claude.ai` ဘရောက်ဆာစက်ရှင်မှတဆင့် OpenAI-ဖော်မက်ချတ်တောင်းဆိုမှုများကို ပေးပို့သည်။ executor သည် ပံ့ပိုးပေးထားသော cookie ကို ပုံမှန်ဖြစ်အောင်၊ စစ်မှန်ကြောင်း အတည်ပြုထားသော အဖွဲ့အစည်းတစ်ခုအား ဖြေရှင်းပေးသည်၊ စကားဝိုင်းအခြေအနေကို ပြင်ဆင်ပေးသည်၊ တိုက်ရိုက် သို့မဟုတ် ဘရောက်ဆာ သယ်ယူပို့ဆောင်ရေးကို ရွေးချယ်ကာ၊ upstream SSE တုံ့ပြန်မှုကို တင်းကြပ်စွာ ဘာသာပြန်ပါသည်။ တီးမှုတ်ခြင်းသည် `open-sse/executors/claude-web.ts:320` တွင်ဖြစ်သည်။
 
-> **Web Cookie provider များကို စတင်အသုံးပြုနေပါသလား?**
+> **Web Cookie ဝန်ဆောင်မှုပေးသူများထံ အသစ်လား။**
 >
-> ဤ provider အတွက် သီးခြားလမ်းညွှန်ချက်ကို မလိုက်နာမီ အထွေထွေ setup လုပ်ငန်းစဉ်၊ authentication လမ်းညွှန်ချက်၊ ကန့်သတ်ချက်များနှင့် ပြဿနာဖြေရှင်းနည်းများအတွက် **`docs/getting-started/WEB-COOKIE-GUIDE.md`** ကို ဖတ်ပါ။
+> ဖတ်ပါ။**`docs/getting-started/WEB-COOKIE-GUIDE.md`** ဤဝန်ဆောင်မှုပေးသူ၏ သီးခြားလမ်းညွှန်ချက်ကို မလိုက်နာမီ ယေဘူယျအားဖြင့် စနစ်ထည့်သွင်းမှုလုပ်ငန်းစဉ်အတွက်၊ အထောက်အထားစိစစ်ခြင်း လမ်းညွှန်မှု၊ ကန့်သတ်ချက်များနှင့် ပြဿနာဖြေရှင်းခြင်း
 
-### Model စာရင်း
+### မော်ဒယ်ကက်တလောက်
 
-provider registry သည် လက်ရှိတွင် အောက်ပါ static model ID ခုနစ်ခုကိုသာ အတိအကျ ဖော်ပြပေးထားသည်
-(`open-sse/config/providers/registry/claude/web/index.ts:11`):
+ဝန်ဆောင်မှုပေးသူ မှတ်ပုံတင်ခြင်းတွင် ဤအငြိမ်မော်ဒယ်လေးခုကို IDs (`open-sse/config/providers/registry/claude/web/index.ts:17`) အတိအကျ ထုတ်ဖော်ပြသသည် ။
 
-| Model ID                    | ပြသမည့်အမည်             |
-| --------------------------- | ----------------------- |
-| `claude-fable-5`            | Claude Fable 5 (web)    |
-| `claude-opus-4-8`           | Claude Opus 4.8 (web)   |
-| `claude-sonnet-5`           | Claude Sonnet 5 (web)   |
-| `claude-haiku-4-5-20251001` | Claude Haiku 4.5 (web)  |
-| `claude-opus-4-7`           | Claude Opus 4.7 (web)   |
-| `claude-opus-4-6`           | Claude Opus 4.6 (web)   |
-| `claude-sonnet-4-6`         | Claude Sonnet 4.6 (web) |
+| မော်ဒယ် ID               | ဖော်ပြမည့်အမည်          |
+| ------------------------ | ----------------------- |
+| `claude-sonnet-5-5`      | Claude Sonnet 5.5 (ဝဘ်) |
+| `claude-haiku-5-5`       | Claude Haiku 5.5 (ဝဘ်)  |
+| `claude-sonnet-5`        | Claude Sonnet 5 (ဝဘ်)   |
+| `claude-3-opus-20240229` | Claude Opus 3 (ဝဘ်)     |
 
-ဤ provider အတွက် dynamic model ရှာဖွေဖော်ထုတ်မှုကို အကောင်အထည်ဖော်ထားခြင်း မရှိပါ။ အထက်ပါစာရင်းသည် runtime catalog ဖြစ်သည်။
+အခြားမည်သည့်မော်ဒယ်မ ID `claude.ai` သို့မပို့မီ 400 ဖြင့်ငြင်းဆိုထားသည်။
 
-### အထောက်အထားများနှင့် organization ရှာဖွေသတ်မှတ်ခြင်း
+> **အငြိမ်းစားမော်ဒယ်-** `claude-sonnet-4-6` အခမဲ့ claude.ai ရွေးသူမှ မပေးတော့ပါ (၎င်းကို 2026-12-07 တွင် အငြိမ်းစားယူပြီး 2026-12-15 တွင် ဖယ်ရှားခဲ့သည်)၊ ထို့ကြောင့် ၎င်းသည် registry တွင် မရှိပါ။ `cw/claude-sonnet-4-6` တွင် ပင်ထိုးထားသော တောင်းဆိုချက်များသည် ယခု 400 ကို ပြန်ပေးသည်။ ယင်းအစား စာရင်းသွင်းထားသော မော်ဒယ်ကို အသုံးပြုပါ (`claude-haiku-5-5` သည် မူရင်းဖြစ်သည်)။
 
-`claude.ai` Cookie header အပြည့်အစုံ သို့မဟုတ် session value သီးသန့်ကို ပေးပါ။ value သီးသန့်များကို `sessionKey` အဖြစ် ပုံမှန်ပုံစံဖြစ်အောင် ပြုလုပ်သည်။ အခြား cookie များကို ပေးထားပါက မူလအတိုင်း ထိန်းသိမ်းထားသည်။ executor သည် cookie ကို `cookie` သို့မဟုတ် `apiKey` မှတစ်ဆင့် လက်ခံပြီး connection data မှ ရွေးချယ်နိုင်သော `deviceId` နှင့် `orgId` value များကို ဖတ်သည်
-(`open-sse/executors/claude-web.ts:72`)။
+ဒိုင်းနမစ် မော်ဒယ် ရှာဖွေတွေ့ရှိမှုကို ဤဝန်ဆောင်မှုပေးသူအတွက် အကောင်အထည်မဖော်ပါ။ အထက်ပါစာရင်းသည် runtime catalog ဖြစ်သည်။
 
-`orgId` မရှိပါက executor သည် `GET https://claude.ai/api/organizations` ကို ခေါ်ဆိုပြီး အထောက်အထားစိစစ်ပြီးသော Claude Web session မှ ပြန်ပေးသည့် ပထမဆုံး organization ကို အသုံးပြုသည်
-(`open-sse/executors/claude-web.ts:141`)။ တရားဝင် organization တစ်ခုမျှ ပြန်မရပါက လုံခြုံသောနည်းလမ်းဖြင့် မအောင်မြင်စေသည်၊ ငြင်းပယ်ခံရသော session authorization ကို 401 အဖြစ် အစီရင်ခံပြီး Cloudflare challenge နှင့် authentication မအောင်မြင်မှုကို ခွဲခြားသတ်မှတ်သည်။
+> [!WARNING]
+> **Claude Web သည် အခမဲ့ claude.ai အသုံးပြုသူများအတွက် Claude သို့ရောက်ရှိရန် နည်းလမ်းဖြစ်ပြီး အခပေးအသုံးပြုသူများအတွက် နည်းလမ်းမဟုတ်ပါ။** ၎င်းကိုအသုံးပြုသည့် အခပေးအကောင့်တစ်ခုသည် ဝန်ဆောင်မှုစည်းမျဥ်းစည်းကမ်းများကို ချိုးဖောက်သည့်အတွက် အပြီးတိုင်ပိတ်ပင်ခံရဖွယ်ရှိသည်။ ထို့အတွက်ကြောင့် ဤဝန်ဆောင်မှုပေးသူ၏ မော်ဒယ်စာရင်းတွင် အခမဲ့အကောင့်သုံးနိုင်သော မော်ဒယ်များသာ ရှိပြီး Claude Code မပါသော Opus 3 ၊** အခပေးအသုံးပြုသူများသည် Claude ကုဒ် သို့မဟုတ် Anthropic API အသုံးပြုရန် ပြင်းပြင်းထန်ထန် အကြံပြုထားသည်။** Opus 3 လိုအပ်သည်မဟုတ်လျှင်။
 
-### Conversation လုပ်ဆောင်ချက်များ
+### အထောက်အထားများနှင့် အဖွဲ့အစည်း၏ဆုံးဖြတ်ချက်
 
-ရွေးချယ်နိုင်သော top-level `claude_web` object သည် တင်းကျပ်သော စည်းမျဉ်းများကို လိုက်နာသည်။ မသိရှိသော field များကို ငြင်းပယ်သည်။ ၎င်းလက်ခံသည့် field များကို `open-sse/executors/claude-web/session.ts:50` တွင် သတ်မှတ်ထားသည်-
+`claude.ai` Cookie ခေါင်းစီး အပြည့်အစုံ သို့မဟုတ် စက်ရှင်တန်ဖိုးကို ပေးဆောင်ပါ။ ဗလာတန်ဖိုးများကို `sessionKey` သို့ ပုံမှန်ဖြစ်အောင် ပြုလုပ်ထားသည်။ အခြား cookies များကို ပေးဆောင်ပါက ထိန်းသိမ်းထားသည်။ executor သည် `cookie` သို့မဟုတ် `apiKey` မှတဆင့် cookie ကိုလက်ခံပြီး ချိတ်ဆက်ဒေတာ (`open-sse/executors/claude-web.ts:72`) မှ ရွေးချယ်နိုင်သော `deviceId` နှင့် `orgId` တန်ဖိုးများကို ဖတ်သည်။
 
-| Field                 | အဓိပ္ပာယ်                                                                          |
-| --------------------- | ---------------------------------------------------------------------------------- |
-| `operation`           | မူလသတ်မှတ်ချက်အရ `completion`; ထပ်မံကြိုးစားသည့် turn အတွက် `retry` ကို အသုံးပြုပါ |
-| `conversation_id`     | ရှိပြီးသား conversation အတွက် တိကျစွာ သတ်မှတ်ထားသော UUID                           |
-| `parent_message_uuid` | parent assistant message အတွက် တိကျစွာ သတ်မှတ်ထားသော UUID                          |
-| `timezone`            | တရားဝင် IANA time-zone အမည်                                                        |
-| `locale`              | ဖွဲ့စည်းပုံအရ တရားဝင်သော locale                                                    |
-| `tool_states`         | ရွေးချယ်နိုင်သော account tool-state array၊ entry 128 ခုအထိ ကန့်သတ်ထားသည်           |
+`orgId` မရှိပါက၊ executor သည် `GET https://claude.ai/api/organizations` ခေါ်ဆိုပြီး စစ်မှန်သော Claude ဝဘ်စက်ရှင် (`open-sse/executors/claude-web.ts:141`) မှ ပြန်ပေးသော ပထမဆုံးအဖွဲ့အစည်းကို အသုံးပြုသည်။ တရားဝင်အဖွဲ့အစည်းကို ပြန်မပေးသည့်အခါ၊ ၎င်းသည် ငြင်းပယ်ခံရသော စက်ရှင်ခွင့်ပြုချက်ကို 401 အဖြစ် အစီရင်ခံပြီး အထောက်အထားစိစစ်ခြင်း မအောင်မြင်ခြင်းမှ Cloudflare စိန်ခေါ်မှုကို ခွဲခြားသတ်မှတ်ပေးပါသည်။
 
-ပြင်ဆင်ထားသော request များသည် upstream endpoint နှစ်ခုအနက် တစ်ခုကို အသုံးပြုသည်
-(`open-sse/executors/claude-web.ts:203`):
+### စကားပြောခြင်းလုပ်ငန်းများ
 
-- turn အသစ် သို့မဟုတ် ဆက်လက်လုပ်ဆောင်သည့် turn သည်
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion` သို့ post လုပ်သည်။
-- ထပ်မံကြိုးစားမှုသည်
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion` သို့ post လုပ်သည်။
+ရွေးချယ်နိုင်သော ထိပ်တန်းအဆင့် `claude_web` အရာဝတ္ထုသည် တင်းကျပ်သည်။ အမည်မသိနယ်ပယ်များကို ပယ်ချပါသည်။ ၎င်း၏လက်ခံထားသောအကွက်များကို `open-sse/executors/claude-web/session.ts:50` တွင်သတ်မှတ်ထားသည်။
 
-turn အသစ်တွင် `create_conversation_params` ပါဝင်သည်။ cache လုပ်ထားသော သို့မဟုတ် အတိအလင်း ချိတ်ဆက်ထားသော follow-up တွင် `parent_message_uuid` ပါဝင်ပြီး `create_conversation_params` ကို ချန်လှပ်ထားသည်။ Retry အတွက် conversation state နှင့် parent-message state နှစ်ခုစလုံး လိုအပ်ပြီး prompt မပို့ပါ
-(`open-sse/executors/claude-web/session.ts:254`)။ conversation အသစ်များသည် အထောက်အထားစိစစ်ပြီးသော UI ကို `/new` တွင် ဖွင့်သည်။ cache လုပ်ထားသော သို့မဟုတ် အတိအလင်း ချိတ်ဆက်ထားသော follow-up များသည် သက်ဆိုင်ရာ conversation page အတိအကျကို ဖွင့်သည်
-(`open-sse/executors/claude-web/session.ts:324`)။
+| လယ်ကွင်း              | အဓိပ္ပါယ်                                                                              |
+| --------------------- | -------------------------------------------------------------------------------------- |
+| `operation`           | မူရင်းအားဖြင့်`completion` ; ထပ်စမ်းအလှည့်အတွက် `retry` သုံးပါ။                        |
+| `conversation_id`     | ရှိပြီးသား စကားဝိုင်းအတွက် ပြတ်သားစွာ UUID                                             |
+| `parent_message_uuid` | မိဘလက်ထောက်မက်ဆေ့ဂျ်အတွက် တိကျပြတ်သားသော UUID                                          |
+| `timezone`            | အကျုံးဝင်သော IANA အချိန်ဇုန်အမည်                                                       |
+| `locale`              | ဖွဲ့စည်းပုံအရ တရားဝင်သော ဒေသ                                                           |
+| `tool_states`         | ရွေးချယ်နိုင်သော အကောင့်တူးလ်-ပြည်နယ် ခင်းကျင်း၊ ထည့်သွင်းမှု 128 ခုအထိ ကန့်သတ်ထားသည်။ |
 
-Conversation state သည် SHA-256 account scope နှင့် caller ၏ canonical transcript ကို key အဖြစ် အသုံးပြုထားသော in-memory cache ဖြစ်သည်။ entry များသည် မိနစ် 30 ကြာပြီးနောက် သက်တမ်းကုန်ဆုံးကာ cache ကို entry 5,000 အထိ ကန့်သတ်ထားသည်
-(`open-sse/executors/claude-web/session.ts:12`)။ တင်းကျပ်သော stream parser က `message_stop` ကို တွေ့ရှိပြီးမှသာ state ကို commit လုပ်သည်။ process ပြန်လည်စတင်ခြင်းက ၎င်းကို စွန့်ပစ်သည်။ cache miss ဖြစ်ပါက ယခင် message များကို အသိပေးခြင်းမရှိဘဲ စွန့်ပစ်မည့်အစား multi-message request ကို recovery prompt တစ်ခုတည်းအဖြစ် serialize လုပ်သည်။
+ပြင်ဆင်ထားသော တောင်းဆိုချက်များသည် အထက်ရေစီးကြောင်း အဆုံးမှတ် (`open-sse/executors/claude-web.ts:203`) နှစ်ခုထဲမှ တစ်ခုကို အသုံးပြုပါသည်။
 
-Locale နှင့် time zone သည် အောက်ပါ ဦးစားပေးအစီအစဉ်ကို အသုံးပြုသည်- request `claude_web` value၊ connection value၊ runtime value၊ ထို့နောက် locale အတွက် `en-US` သို့မဟုတ် time zone အတွက် `UTC`
-(`open-sse/executors/claude-web/session.ts:218`)။
+- `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion` သို့ အသစ် သို့မဟုတ် နောက်ဆက်တွဲ အလှည့်ပို့စ်များ။
+- `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion` သို့ ပြန်ကြိုးစားရန် ပို့စ်များ။
 
-### Tool များနှင့် request payload များ
+အလှည့်အသစ်တွင် `create_conversation_params` ပါဝင်သည်။ ကက်ရှ် သို့မဟုတ် ပြတ်သားစွာ လင့်ခ်ချိတ်ထားသော နောက်ဆက်တွဲတွင် `parent_message_uuid` ပါဝင်ပြီး `create_conversation_params` ကို ချန်လှပ်ထားသည်။ ထပ်စမ်းကြည့်ပါက စကားဝိုင်းနှင့် မိဘ-မက်ဆေ့ဂျ် အခြေအနေနှစ်ခုစလုံး လိုအပ်ပြီး အမှာစာမပို့ပါ (`open-sse/executors/claude-web/session.ts:254`)။ စကားဝိုင်းအသစ်များသည် စစ်မှန်သော UI `/new` တွင် ဖွင့်သည်။ ကက်ရှ် သို့မဟုတ် ပြတ်သားစွာ လင့်ခ်ချိတ်ထားသော နောက်ဆက်တွဲများသည် အတိအကျ စကားဝိုင်းစာမျက်နှာ (`open-sse/executors/claude-web/session.ts:324`) ကိုဖွင့်ပါ။
 
-Direct request များသည် caller ပေးထားသော ဖွဲ့စည်းပုံအရ တရားဝင်သည့် OpenAI function tool များကိုသာ ပြောင်းလဲသည်။ လုပ်ကြံဖန်တီးထားသော static default tool စာရင်း မရှိပါ
-(`open-sse/executors/claude-web/payload.ts:102`)။
+စကားဝိုင်းအခြေအနေသည် SHA-256 အကောင့်နယ်ပယ်နှင့် ပုံသေခေါ်ဆိုသူ စာသားမှတ်တမ်းများဖြင့် သော့ခတ်ထားသော မမ်မိုရီအတွင်းကက်ရှ်တစ်ခုဖြစ်သည်။ ထည့်သွင်းမှုများသည် မိနစ် 30 အကြာတွင် သက်တမ်းကုန်ဆုံးပြီး ကက်ရှ်ကို ထည့်သွင်းမှု 5,000 (`open-sse/executors/claude-web/session.ts:12`) တွင် ကန့်သတ်ထားသည်။ `message_stop` တင်းကျပ်သော စီစဥ်ခွဲခြမ်းစိတ်ဖြာမှု စောင့်ကြည့်လေ့လာပြီးမှသာ နိုင်ငံတော်ကို ကတိပြုပါသည်။ process restart လုပ်မှာလား။ ကက်ရှ်လွတ်သွားသည့်အခါ၊ အစောပိုင်းမက်ဆေ့ချ်များကို တိတ်တဆိတ်ချပေးမည့်အစား ပြန်လည်ရယူရေးအမှာစာတစ်ခုတည်းသို့ မက်ဆေ့ချ်ပေါင်းများစွာ တောင်းဆိုချက်တစ်ခုကို အမှတ်အသားပြုပါသည်။
 
-Browser request များသည် ထိုသို့လုပ်ဆောင်မည့်အစား အထောက်အထားစိစစ်ပြီးသော UI request ကို ဖမ်းယူပြီး ၎င်း၏ account tool များ၊ tool state များနှင့် စိတ်ကြိုက်ပြင်ဆင်ထားသော style များကို ထိန်းသိမ်းထားသည်။ ပြင်ဆင်ထားသော conversation၊ model၊ reasoning၊ prompt နှင့် message UUID field များသည် ဖမ်းယူထားသော request ကို ဆက်လက်၍ override လုပ်သည်
-(`open-sse/executors/claude-web/browserTransport.ts:175`)။ Browser template များကို account၊ organization၊ cookie၊ locale နှင့် time zone တို့၏ hash ဖြင့် scope သတ်မှတ်ထားပြီး မိနစ် 30 ကြာပြီးနောက် သက်တမ်းကုန်ဆုံးသည်
-(`open-sse/executors/claude-web/browserTransport.ts:11`,
-`open-sse/executors/claude-web/browserTransport.ts:158`)။ direct request တစ်ခုတွင် caller tool များ မပါရှိပါက ထို scope သတ်မှတ်ထားသော template ကို ပြန်လည်အသုံးပြုနိုင်သည်။ အတိအလင်းပေးထားသော caller tool များကို ဦးစားပေးသည်
-(`open-sse/executors/claude-web/browserTransport.ts:214`)။
+နေရာဒေသနှင့် အချိန်ဇုန်သည် ဤဦးစားပေးကို အသုံးပြုသည်- တောင်းဆိုချက် `claude_web` တန်ဖိုး၊ ချိတ်ဆက်မှုတန်ဖိုး၊ အလုပ်လုပ်ချိန်တန်ဖိုး၊ ထို့နောက် ဒေသအတွက် `en-US` သို့မဟုတ် အချိန်ဇုန်အတွက် `UTC` (`open-sse/executors/claude-web/session.ts:218`)။
 
-### Transport ရွေးချယ်ခြင်း
+### ကိရိယာများနှင့် ဝန်ဆောင်ခများ တောင်းဆိုခြင်း။
 
-မူလသတ်မှတ်ထားသော လမ်းကြောင်းမှာ `sendClaudeWebDirect()` ဖြစ်ပြီး ၎င်းသည် ပြင်ဆင်သတ်မှတ်ထားသော Chrome 146 profile နှင့် ပေးထားသော cookie ကို အသုံးပြု၍ `tlsFetchClaude()` ကို ခေါ်ဆိုသည် (`open-sse/services/claudeTlsClient.ts:23`)။ ၎င်းသည် solver ကို စတင်ခြင်း သို့မဟုတ် အစားထိုး cookie တစ်ခုကို ဖန်တီးခြင်း မပြုလုပ်ပါ။
+တိုက်ရိုက်တောင်းဆိုမှုများသည် ခေါ်ဆိုသူမှပံ့ပိုးပေးသော ဖွဲ့စည်းတည်ဆောက်ပုံအရ အကျုံးဝင်သော OpenAI လုပ်ဆောင်ချက်တူရိယာများသာအသွင်ပြောင်းသည်။ ဖန်တီးထားသော ပုံသေ ပုံသေ တူးလ်စာရင်း (`open-sse/executors/claude-web/payload.ts:102`) မရှိပါ။
 
-အကောင့်အလိုက် သတ်မှတ်ထားသော browser adapter ကို အဓိက transport အဖြစ် အသုံးပြုရန် `WEB_COOKIE_USE_BROWSER` ကို `1`, `true` သို့မဟုတ် `on` ဟု သတ်မှတ်ပါ။ သိရှိပြီးဖြစ်သော Cloudflare 403 challenge တစ်ခု ကြုံတွေ့သည့်အခါ direct transport မှ browser adapter သို့ fallback လုပ်ခွင့်ပြုရန် `OMNIROUTE_BROWSER_POOL` ကိုလည်း အလားတူတန်ဖိုးများထဲမှ တစ်ခုအဖြစ် သတ်မှတ်ပါ (`open-sse/executors/claude-web.ts:195`)။ အခြား HTTP ချို့ယွင်းမှုများသည် ထို fallback ကို မဖြစ်ပေါ်စေပါ။
+ဘရောက်ဆာ တောင်းဆိုချက်များသည် စစ်မှန်သော UI တောင်းဆိုမှုကို ဖမ်းယူပြီး ၎င်း၏ အကောင့်တူးလ်များ၊ တူးလ်အခြေအနေများနှင့် စိတ်ကြိုက်ပြင်ဆင်ထားသော ပုံစံများကို ဆက်လက်ထိန်းသိမ်းထားသည်။ ပြင်ဆင်ထားသော စကားဝိုင်း၊ မော်ဒယ်၊ ကျိုးကြောင်းဆီလျော်မှု၊ အမှာစာနှင့် UUID အကွက်များသည် ရိုက်ကူးထားသော တောင်းဆိုချက် (`open-sse/executors/claude-web/browserTransport.ts:175`) ကို အစားထိုးနေဆဲဖြစ်သည်။ ဘရောက်ဆာ တမ်းပလိတ်များကို အကောင့်၊ အဖွဲ့အစည်း၊ ကွက်ကီး၊ ဒေသန္တရနှင့် အချိန်ဇုန်၏ hash တစ်ခုဖြင့် သတ်မှတ်ပြီး မိနစ် 30 ကြာပြီးနောက် (`open-sse/executors/claude-web/browserTransport.ts:11`, `open-sse/executors/claude-web/browserTransport.ts:158`) ကုန်ဆုံးသွားပါသည်။ တိုက်ရိုက်တောင်းဆိုမှုတစ်ခုတွင် ခေါ်ဆိုသူကိရိယာများမရှိသည့်အခါ၊ ၎င်းသည် အတိုင်းအတာရှိသော ပုံစံပလိတ်ကို ပြန်လည်အသုံးပြုနိုင်ပါသည်။ တိကျပြတ်သားသော ခေါ်ဆိုသူကိရိယာများသည် ရှေ့တန်းမှ (`open-sse/executors/claude-web/browserTransport.ts:214`)။
 
-Browser adapter သည် cookies များကို တူညီသော pooled Playwright context အတွင်း ထိန်းသိမ်းထားပြီး၊ အထက်တွင် ဖော်ပြထားသော အကန့်အသတ်သတ်မှတ်ထားသည့် hashed key ကို အသုံးပြုကာ ထို context မှ completion ကို ပေးပို့သည် (`open-sse/executors/claude-web/browserTransport.ts:444`)။ ၎င်းသည် browser ဖြင့် ဖြေရှင်းရရှိထားသော cookie ကို direct TLS client ထဲသို့ မည်သည့်အခါမျှ export မလုပ်ပါ။ Browser retry များအတွက် တူညီသော အမှန်တကယ် Playwright context နှင့် ချိတ်ဆက်ထားသည့် သက်တမ်းမကုန်သေးသော UI template တစ်ခု လိုအပ်သည် (`open-sse/executors/claude-web/browserTransport.ts:467`)။ Browser response ဖတ်ရှုမှုများကို authenticated page အတွင်း တစ်ဆင့်ချင်း လုပ်ဆောင်ပြီး request cancellation ကို လိုက်နာကာ 16 MiB ကျော်လွန်သည်နှင့် upstream body ကို ချက်ချင်း cancel လုပ်သည် (`open-sse/executors/claude-web/browserTransport.ts:259`)။
+### သယ်ယူပို့ဆောင်ရေးရွေးချယ်မှု
 
-Executor သည် shared request logger သို့ အရေးကြီးဒေတာများ ဖယ်ရှားထားသော audit projection တစ်ခု ပြန်ပေးသည်။ organization၊ conversation နှင့် message UUID များ၊ prompt စာသား၊ tool definition များ၊ cookies များနှင့် device identifier များကို ချန်လှပ်ထားသည် (`open-sse/executors/claude-web.ts:237`,
-`open-sse/executors/claude-web.ts:252`)။ Transport exception များသည်လည်း throw လုပ်ထားသော message အစား ယေဘုယျ connection error တစ်ခုကို ပြန်ပေးသည်။
+ပုံသေလမ်းကြောင်းသည် `sendClaudeWebDirect()` ဖြစ်ပြီး၊ ဖွဲ့စည်းထားသည့် Chrome 146 ပရိုဖိုင်နှင့် ပံ့ပိုးပေးထားသည့် ကွတ်ကီး (`open-sse/services/claudeTlsClient.ts:23`) ဖြင့် `tlsFetchClaude()` ကို ခေါ်သည်။ ၎င်းသည် ဖြေရှင်းသူအား စတင်ခြင်း သို့မဟုတ် အစားထိုး ကွတ်ကီးတစ်ခု မထုတ်လုပ်ပါ။
 
-### SSE လုပ်ဆောင်ပုံ
+အကောင့်သတ်မှတ်ထားသောဘရောက်ဆာအဒက်တာကို အဓိကသယ်ယူပို့ဆောင်ရေးအဖြစ် ပြုလုပ်ရန် `WEB_COOKIE_USE_BROWSER` `1`၊ `true` သို့မဟုတ် `on` သို့ သတ်မှတ်ပါ။ အသိအမှတ်ပြု Cloudflare 403 စိန်ခေါ်မှုကို ဘရောက်ဆာ အဒက်တာ (`open-sse/executors/claude-web.ts:195`) သို့ တိုက်ရိုက် ပို့ဆောင်ခြင်းမှ နောက်ပြန်ဆုတ်သွားစေရန် `OMNIROUTE_BROWSER_POOL` ကို တူညီသောတန်ဖိုးတစ်ခုအဖြစ် သတ်မှတ်ပါ။ အခြား HTTP ကျရှုံးမှုများသည် အဆိုပါ ဆုတ်ယုတ်မှုကို မဖြစ်ပေါ်စေပါ။
 
-`createClaudeWebResponse()` သည် LF သို့မဟုတ် CRLF framing နှင့် စာကြောင်းများစွာပါသော `data:` field များကို ကိုင်တွယ်သည်။ ၎င်းသည် text delta များကို `content` သို့၊ thinking delta များကို `reasoning_content` သို့၊ သိရှိပြီးသား metadata event များကို `claude_web` response extension သို့ map လုပ်သည်။ Metadata event တစ်ခုချင်းစီကို ၎င်း၏ကိုယ်ပိုင် field allowlist မှတစ်ဆင့် projection လုပ်သည် (`open-sse/executors/claude-web/stream.ts:37`)။ Conversation၊ parent-message၊ assistant-message နှင့် operation metadata များကိုလည်း `X-OmniRoute-Claude-Web-*` header များတွင် ပြန်ပေးသည် (`open-sse/executors/claude-web/stream.ts:364`)။
+ဘရောက်ဆာ အဒက်တာသည် တူညီသောပေါင်းစပ် Playwright ဆက်စပ်မှုအတွင်း ကွတ်ကီးများကို သိမ်းဆည်းထားပြီး အထက်တွင်ဖော်ပြထားသော ကန့်သတ်ထားသော hashed သော့ကို အသုံးပြုကာ ထိုအကြောင်းအရာ (`open-sse/executors/claude-web/browserTransport.ts:444`) မှ ပြီးဆုံးမှုကို ပေးပို့သည်။ ၎င်းသည် တိုက်ရိုက် TLS ကလိုင်းယင့်သို့ ဘရောက်ဆာဖြေရှင်းထားသော ကွတ်ကီးကို ဘယ်သောအခါမှ တင်ပို့မည်မဟုတ်ပါ။ ဘရောက်ဆာ ပြန်လည်ကြိုးစားခြင်းသည် သက်တမ်းမကုန်သေးသော UI နမူနာပုံစံနှင့် တူညီသော Playwright အကြောင်းအရာ (`open-sse/executors/claude-web/browserTransport.ts:467`) နှင့် ချိတ်ဆက်ရန် လိုအပ်သည်။ ဘရောက်ဆာ တုံ့ပြန်မှုသည် စစ်မှန်ကြောင်း အတည်ပြုထားသော စာမျက်နှာတွင် တိုး၍ဖတ်ခြင်း၊ ဂုဏ်ပြုတောင်းဆိုချက် ပယ်ဖျက်ခြင်းနှင့် 16 MiB (`open-sse/executors/claude-web/browserTransport.ts:259`) ကျော်လွန်သည်နှင့် အထက်စီးကြောင်းစာကိုယ်အား ပယ်ဖျက်သည်။
 
-Parser သည် ပျက်ယွင်းနေသော JSON၊ upstream `error` event များ၊ မသိရှိသော event type များ၊ မမှန်ကန်သော အစီအစဉ်၊ content-block ကိုက်ညီမှုမရှိခြင်း သို့မဟုတ် `message_stop` မရောက်မီ EOF ဖြစ်ခြင်းတို့တွင် fail closed လုပ်သည်။ Streaming output သည် finish chunk တစ်ခုနှင့် `[DONE]` တစ်ခုကို ထုတ်ပေးပြီး buffered output သည် တူညီသော parser ကို အသုံးပြုသည်။ Parser သည် `message_stop` ကို ချက်ချင်း အဆုံးသတ်အခြေအနေအဖြစ် သတ်မှတ်ပြီး၊ နောက်ဆက်တွဲ upstream data များကို cancel လုပ်ကာ downstream cancellation ကို upstream reader ထံ ဆက်လက်ဖြန့်ပို့သည် (`open-sse/executors/claude-web/stream.ts:461`,
-`open-sse/executors/claude-web/stream.ts:563`)။ အဆုံးသတ်မထားသော SSE စာကြောင်းများနှင့် စုစည်းထားသော event များကို 1 MiB အထိ ကန့်သတ်ထားသည် (`open-sse/executors/claude-web/stream.ts:17`,
-`open-sse/executors/claude-web/stream.ts:62`)။
+executor သည် မျှဝေထားသော တောင်းဆိုမှု logger သို့ ပြန်လည်ပြင်ဆင်ထားသော စာရင်းစစ် ပရောဂျက်ကို ပြန်ပို့ပေးသည်- အဖွဲ့အစည်း၊ စကားဝိုင်းနှင့် မက်ဆေ့ချ် UUIDs၊ အမှာစာ၊ ကိရိယာ အဓိပ္ပါယ်ဖွင့်ဆိုချက်များ၊ ကွတ်ကီးများနှင့် စက်ပစ္စည်း ခွဲခြားသတ်မှတ်မှုများကို ဖယ်ထုတ်ထားသည် (`open-sse/executors/claude-web.ts:237`, `open-sse/executors/claude-web.ts:252`)။ ပို့ဆောင်ရေး ခြွင်းချက် များသည် ပေးပို့ထားသော မက်ဆေ့ချ်ထက် ယေဘုယျ ချိတ်ဆက်မှု အမှားကို ပြန်ပေးသည်။
 
-### ဖိုင်များ
+### SSE အပြုအမူ
 
-| ဖိုင်                                                    | ရည်ရွယ်ချက်                                 |
-| -------------------------------------------------------- | ------------------------------------------- |
-| `open-sse/config/providers/registry/claude/web/index.ts` | Static provider model registry              |
-| `open-sse/executors/claude-web.ts`                       | Executor အစီအစဉ်ညှိနှိုင်းမှု               |
-| `open-sse/executors/claude-web/payload.ts`               | Payload နှင့် tool ပြောင်းလဲမှု             |
-| `open-sse/executors/claude-web/session.ts`               | Turn state နှင့် transcript cache           |
-| `open-sse/executors/claude-web/transport.ts`             | Direct transport adapter                    |
-| `open-sse/executors/claude-web/browserTransport.ts`      | အကောင့်အလိုက် သတ်မှတ်ထားသော browser adapter |
-| `open-sse/executors/claude-web/stream.ts`                | တင်းကျပ်သော SSE ဘာသာပြန်ပြောင်းလဲမှု        |
-| `open-sse/services/claudeTlsClient.ts`                   | Native TLS transport                        |
-| `open-sse/services/browserPool.ts`                       | Pooled Playwright context များ              |
+`createClaudeWebResponse()` LF သို့မဟုတ် CRLF ဘောင်နှင့် multiline `data:` အကွက်များကို ကိုင်တွယ်သည်။ ၎င်းသည် စာသား deltas ကို `content` သို့ မြေပုံဆွဲပြီး၊ deltas သို့ `reasoning_content` ဟု တွေးကာ၊ သိထားသော မက်တာဒေတာ ဖြစ်ရပ်များကို `claude_web` တုံ့ပြန်မှု တိုးချဲ့မှုသို့ ပုံဖော်ပေးသည်။ မက်တာဒေတာဖြစ်ရပ်တစ်ခုစီကို ၎င်း၏ကိုယ်ပိုင်အကွက်ခွင့်ပြုစာရင်း (`open-sse/executors/claude-web/stream.ts:37`) ဖြင့် ခန့်မှန်းထားသည်။ စကားဝိုင်း၊ မိဘ-စာ၊ လက်ထောက်-စာတိုနှင့် လုပ်ဆောင်ချက် မက်တာဒေတာတို့ကို `X-OmniRoute-Claude-Web-*` ခေါင်းစီးများ (`open-sse/executors/claude-web/stream.ts:364`) တွင်လည်း ပြန်ပေးပါသည်။
 
-### စမ်းသပ်ခြင်း
+ပုံသဏ္ဍာန်မမှန်သော JSON၊ ရေစီးကြောင်း `error` ဖြစ်ရပ်များ၊ အမည်မသိဖြစ်ရပ်အမျိုးအစားများ၊ မမှန်ကန်သော မှာယူမှု၊ အကြောင်းအရာ-ပိတ်ဆို့ခြင်း မကိုက်ညီမှုများ သို့မဟုတ် EOF မတိုင်မီ `message_stop` တွင် ခွဲခြမ်းစိတ်ဖြာမှု မအောင်မြင်ပါ။ ထုတ်လွှင့်မှုအထွက်သည် အပြီးသတ်အပိုင်းတစ်ခုနှင့် `[DONE]` တစ်ခုတို့ကို ထုတ်လွှတ်သည်။ buffered output သည် တူညီသော parser ကိုအသုံးပြုသည်။ parser သည် `message_stop` terminal အဖြစ် ချက်ချင်းမှတ်ယူပြီး၊ နောက်တွင်လိုက်နေသော upstream data များကို ပယ်ဖျက်ကာ downstream cancellation ကို upstream reader (`open-sse/executors/claude-web/stream.ts:461`, `open-sse/executors/claude-web/stream.ts:563`) သို့ ဖြန့်ဝေသည်။ အဆုံးမရှိသော SSE လိုင်းများနှင့် စုဆောင်းထားသော အဖြစ်အပျက်များကို 1 MiB (`open-sse/executors/claude-web/stream.ts:17`, `open-sse/executors/claude-web/stream.ts:62`) တွင် ကန့်သတ်ထားသည်။
 
-အမှန်တကယ် credential များမပါဘဲ deterministic Claude Web suite ကို run ပါ။
+### ဖို
+
+| ဖို                                                      | ရည်ရွယ်ချက်                                   |
+| -------------------------------------------------------- | --------------------------------------------- |
+| `open-sse/config/providers/registry/claude/web/index.ts` | Static provider model registry                |
+| `open-sse/executors/claude-web.ts`                       | စီရင်ထုံးဖွဲ့မှု                              |
+| `open-sse/executors/claude-web/payload.ts`               | Payload နှင့် tool အသွင်ပြောင်းခြင်း။         |
+| `open-sse/executors/claude-web/session.ts`               | အခြေအနေနှင့် စာသားမှတ်တမ်း ကက်ရှ်ကို ဖွင့်ပါ။ |
+| `open-sse/executors/claude-web/transport.ts`             | တိုက်ရိုက်သယ်ယူပို့ဆောင်ရေးဒက်တာ              |
+| `open-sse/executors/claude-web/browserTransport.ts`      | အကောင့်သတ်မှတ်ထားသော ဘရောက်ဆာ အဒက်တာ          |
+| `open-sse/executors/claude-web/stream.ts`                | တင်းကျပ်သော SSE ဘာသာပြန်                      |
+| `open-sse/services/claudeTlsClient.ts`                   | ဇာတိ TLS သယ်ယူပို့ဆောင်ရေး                    |
+| `open-sse/services/browserPool.ts`                       | ပေါင်းစပ်ထားသော Playwright အကြောင်းအရာများ    |
+
+### စမ်းသပ်ခြင်း။
+
+စစ်မှန်သောအထောက်အထားများမပါဘဲ အဆုံးအဖြတ်ပေးသော Claude ဝဘ် suite ကို ဖွင့်ပါ-
 
 ```powershell
 node --import tsx/esm --test tests/unit/claude-web-auto-refresh.test.ts tests/unit/claude-web-browser-transport.test.ts tests/unit/claude-web-executor-split.test.ts tests/unit/claude-web-live-alignment.test.ts tests/unit/claude-web-payload-runtime.test.ts tests/unit/claude-web-session.test.ts tests/unit/claude-web-sonnet5-registry-6209.test.ts tests/unit/claude-web-stream.test.ts tests/unit/claude-web-transport.test.ts tests/unit/claude-web.test.ts tests/unit/issue-6662-repro.test.ts
 ```
 
-`tests/unit/claude-web-auto-refresh.test.ts` ရှိ Playwright ကို မှီခိုသော case များကို အတိအလင်း skip လုပ်ထားသည်။ ဤ repository တွင် လက်ရှိ credential ပါဝင်သော Claude Web live-test script ကို သတ်မှတ်ထားခြင်းမရှိသောကြောင့် ထို skip လုပ်ထားသည့် case များသည် runtime အထောက်အထား မဟုတ်ပါ။
+`tests/unit/claude-web-auto-refresh.test.ts` ရှိ Playwright-မှီခိုကိစ္စများကို ပြတ်သားစွာ ကျော်သွားသည် ။ ဤသိုလှောင်မှုတွင် လက်ရှိတွင် ယုံကြည်စိတ်ချရသော Claude Web တိုက်ရိုက်စမ်းသပ်မှု script ကို မသတ်မှတ်ထားသောကြောင့် အဆိုပါ ကျော်သွားသည့်ကိစ္စများသည် runtime သက်သေမဟုတ်ပါ။
 
-### စနစ်ထည့်သွင်းခြင်း
+### တည်ဆောက်သည်
 
-1. OmniRoute ကို `npm run dev` ဖြင့် သို့မဟုတ် build လုပ်ထားသော installation မှ စတင်ပါ။
-2. Dashboard → Providers → Add Provider ကို ဖွင့်ပါ။
-3. Web Cookie category နှင့် Claude Web ကို ရွေးချယ်ပါ။
-4. Authenticated `claude.ai` request တစ်ခုမှ ကူးယူထားသော Cookie header အပြည့်အစုံကို paste လုပ်ပါ။
+1. OmniRoute `npm run dev` သို့မဟုတ် တည်ဆောက်ထားသော ထည့်သွင်းမှုဖြင့် စတင်ပါ။
+2. Dashboard → ဝန်ဆောင်မှုပေးသူများ → Add Provider ကိုဖွင့်ပါ။
+3. ဝဘ် Cookie အမျိုးအစားနှင့် Claude ဝဘ်ကို ရွေးပါ။
+4. စစ်မှန်ကြောင်း အတည်ပြုထားသော `claude.ai` တောင်းဆိုချက်မှ ကူးယူထားသော Cookie ခေါင်းစီးအပြည့်အစုံကို ကူးထည့်ပါ။

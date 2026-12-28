@@ -15,6 +15,7 @@ import {
   PLAYGROUND_KEY_ID_HEADER,
   resolvePlaygroundKeyId,
 } from "../../providers/utils/playgroundAuth";
+import { extractAudioError } from "./extractAudioError";
 import { PlaygroundCard } from "./PlaygroundCard";
 import { TtsCustomModels } from "./TtsCustomModels";
 
@@ -32,7 +33,7 @@ function getSpeechModels(
   registered?: Array<{ id: string }>
 ): Pick<ProviderModel, "id" | "qualifiedId">[] {
   const discovered = models.filter((model) => model.subtype === "speech");
-  return [discovered, registered, models].find((options) => options?.length) ?? [{ id: "tts-1" }];
+  return [discovered, registered, models].find((options) => options?.length) ?? [];
 }
 
 type SpeechProvider = ReturnType<typeof getSpeechProvider>;
@@ -50,9 +51,11 @@ function resolveSpeechModel(
   const effectiveModel =
     modelOptions.find((option) => option.value === selected)?.value ?? modelOptions[0]?.value ?? "";
   const modelPrefix = speechProvider ? `${speechProvider.id}/` : "";
-  const requestModel = effectiveModel.startsWith(modelPrefix)
-    ? effectiveModel
-    : `${modelPrefix}${effectiveModel}`;
+  // With no model to offer, the cURL shows a placeholder and Run asks for a model.
+  const shownModel = effectiveModel || "<tts-model>";
+  const requestModel = shownModel.startsWith(modelPrefix)
+    ? shownModel
+    : `${modelPrefix}${shownModel}`;
   return { modelOptions, effectiveModel, requestModel };
 }
 
@@ -70,15 +73,6 @@ function resolveSpeechVoice(
       ? selected
       : (defaultVoice ?? "");
   return { voices, effectiveVoice };
-}
-
-function extractError(data: unknown): string | null {
-  if (!data || typeof data !== "object") return null;
-  const d = data as Record<string, unknown>;
-  const err = d.error as Record<string, unknown> | undefined;
-  if (err?.message) return String(err.message);
-  if (typeof d.message === "string") return d.message;
-  return null;
 }
 
 async function requestSpeech(headers: HeadersInit, body: string) {
@@ -165,7 +159,7 @@ export function TtsExampleCard({ providerId }: Props) {
 
       if (!res.ok) {
         const data: unknown = await res.json().catch(() => null);
-        setError(extractError(data) ?? `HTTP ${res.status}`);
+        setError(extractAudioError(data) ?? `HTTP ${res.status}`);
         return;
       }
 

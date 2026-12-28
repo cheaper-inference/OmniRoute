@@ -39,6 +39,7 @@ const IGNORE_FROM_CODE = new Set([
   "PATH",
   "HOME",
   "USER",
+  "USERNAME",
   "LOGNAME",
   "XDG_CURRENT_DESKTOP",
   "PWD",

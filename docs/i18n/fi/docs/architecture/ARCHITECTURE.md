@@ -33,7 +33,7 @@ Keskeiset ominaisuudet:
 - Vastausten puhdistus tiukan OpenAI SDK -yhteensopivuuden varmistamiseksi
 - Roolien normalisointi (developer→system, system→user) palveluntarjoajien välisen yhteensopivuuden varmistamiseksi
 - Rakenteisen tulosteen muunnos (json_schema → Gemini responseSchema)
-- Palveluntarjoajien, avainten, aliasten, yhdistelmien, asetusten ja hinnoittelun paikallinen tallennus (122 tietokantamoduulia)
+- Palveluntarjoajien, avainten, aliasten, yhdistelmien, asetusten ja hinnoittelun paikallinen tallennus (213 tietokantamoduulia)
 - Käytön ja kustannusten seuranta sekä pyyntöjen kirjaus
 - Valinnainen pilvisynkronointi useiden laitteiden ja tilan synkronointia varten
 - IP-sallittujen ja -estettyjen luettelo API-käytön hallintaa varten

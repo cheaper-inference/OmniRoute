@@ -12,7 +12,7 @@
 | **Telepítés (Nyissa meg a VSX)** | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — requires compatible language-model provider and chat APIs |
 | **Forrás / problémák**           | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                              |
 | **Megköveteli**                  | VS Code 1.104 + (1.122 +, ha GitHub bejelentkezés vagy Copilot terv nélkül használhatod)                                        |
-| **Jelenlegi kiadás**             | OmniCopilot v1.5.3 mindkét boltban (megjelenés: 2026-11-29)                                                                     |
+| **Jelenlegi kiadás**             | OmniCopilot v1.5.5 mindkét boltban (megjelenés: 2026-12-13)                                                                     |
 
 Pillanatkép tárolása bekapcsolva** 2026-12-02 (13:25 UTC)** , jelenlegi kiadás:** 54 469 Marketplace-telepítés** és** 23 856 nyílt VSX letöltés** . Ezek különböző bolti mutatók, nem pedig kombinált felhasználók száma. Források: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) és [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 

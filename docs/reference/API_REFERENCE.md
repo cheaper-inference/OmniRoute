@@ -97,7 +97,11 @@ This also applies to `/v1/messages` and `/v1/responses`.
 
 > **When `X-OmniRoute-Decision` is missing:** a streaming request that has no answer after 1 s (15 s for some slower providers, and for Claude Code on `/v1/messages`) gets its `200` and keepalive frames before the upstream answers, so the headers that describe the route can no longer be sent. The same applies to a non-streaming request that waits longer than `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`, which is off by default. `X-OmniRoute-Version` is sent in both cases.
 
+<!-- -->
+
 > **Effort remap:** when OmniRoute lowers a `reasoning_effort` for a Claude target (`max` or `xhigh` to `high` on a model without it, `minimal` to `none`, meaning no thinking), the response carries `X-OmniRoute-Effort-Applied: requested=<effort>; effective=<effort>`. The header is absent when the effort is kept as asked.
+
+<!-- -->
 
 > Nginx note: if you rely on underscore headers (for example `x_session_id`), enable `underscores_in_headers on;`.
 
@@ -178,7 +182,11 @@ Source: `src/sse/handlers/chat.ts` (header read), `src/sse/services/auth.ts` and
 
 > **Dropped request fields:** when an upstream 400/422 rejects request fields and OmniRoute retries without them, the response carries `X-OmniRoute-Dropped-Fields` with the dropped field names, comma-separated and sorted (for example `seed, service_tier`; per-message fields read `messages.*.<name>`). It lists names only, never values, and is absent when nothing was dropped. Streaming and non-streaming responses both carry it.
 
+<!-- -->
+
 > **Cost telemetry headers:** non-streaming success responses also carry the `X-OmniRoute-*` cost-telemetry set — `X-OmniRoute-Response-Cost` (USD, fixed 10 decimals; `0.0000000000` for free/unpriced), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, and `X-OmniRoute-Fallback-Attempts` (only when > 0), plus `X-OmniRoute-Request-Id` and `X-OmniRoute-Version`. These are emitted by chat completions, `/v1/responses`, `/v1/messages`, **and the media endpoints** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations`, and `/v1/moderations` (always cost `0`). Media cost is computed per modality (per-image, per-second, per-character, per search-unit) when pricing is available, otherwise `0` (fail-open).
+
+<!-- -->
 
 > **Cache-hit cost semantics:** on a semantic-cache HIT (`X-OmniRoute-Cache-Hit: true`) no upstream call is made, so `X-OmniRoute-Response-Cost` is `0.0000000000` (the **incremental** cost of serving the hit). The original/would-have-been cost is reported separately in `X-OmniRoute-Cost-Saved`. Billing consumers should sum `X-OmniRoute-Response-Cost` (hits cost nothing); cache analytics can aggregate `X-OmniRoute-Cost-Saved`.
 
@@ -428,7 +436,9 @@ of fan-out formats is `SINGLE_IMAGE_FANOUT_FORMATS` in
 Codex GPT Image models (`codex/gpt-image-*`) return PNG only: the upstream answers `200` with
 PNG bytes even when `jpeg` or `webp` is requested. A request with any other `output_format`
 (`webp`, `jpeg`, ...) is rejected with HTTP 400 instead of being silently ignored; omit it or
-send `png`. `output_compression` is not forwarded.
+send `png`. `output_compression` is not forwarded. When the upstream reports token usage for the
+image tool (`tool_usage.image_gen`), the input and output tokens are recorded in the call
+log. They are not added to the image response or to usage accounting.
 
 ZenMux reuses the existing API-key connection and accepts `zenmux/` or `zm/` prefixes:
 
@@ -488,13 +498,22 @@ Content-Type: application/json
 `mistral-ocr-latest`) resolves to its registered provider, and an omitted `model` defaults to
 Mistral (`mistral-ocr-latest`). Registered providers (`open-sse/config/ocrRegistry.ts`):
 
-| Provider id                   | Model id                          | `model` value                                               | Notes                                                                                                                                                                                                     |
-| ----------------------------- | --------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mistral`                     | `mistral-ocr-latest`              | `mistral/mistral-ocr-latest` (or bare `mistral-ocr-latest`) | Synchronous — the response is returned directly from the single upstream call.                                                                                                                            |
-| `azure-document-intelligence` | `prebuilt-read`                   | `azure-document-intelligence/prebuilt-read`                 | Asynchronous upstream (`analyze` + poll) — see below.                                                                                                                                                     |
-| `vertex-deepseek-ocr`         | self-deployed (no built-in model) | `vertex-deepseek-ocr/<your-deployed-model-id>`              | Synchronous, via your own Vertex AI Model Garden DeepSeek-OCR endpoint (`openapi/chat/completions` shape); Google retired the managed `deepseek-ocr-maas` on 2026-10-21 (#20423), so that id returns 400. |
+| Provider id                   | Model id                                             | `model` value                                               | Notes                                                                                                                                                                                                     |
+| ----------------------------- | ---------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mistral`                     | `mistral-ocr-latest`                                 | `mistral/mistral-ocr-latest` (or bare `mistral-ocr-latest`) | Synchronous — the response is returned directly from the single upstream call.                                                                                                                            |
+| `azure-document-intelligence` | `prebuilt-read`                                      | `azure-document-intelligence/prebuilt-read`                 | Asynchronous upstream (`analyze` + poll) — see below.                                                                                                                                                     |
+| `nutrient`                    | `text`, `structure`, `understand`, `agentic`, `auto` | `nutrient/<model>`                                          | Synchronous. Accepts `data:` URLs only.                                                                                                                                                                   |
+| `unstructured`                | `balanced`, `best`                                   | `unstructured/<model>`                                      | Synchronous, or submit + poll when the upstream answers `202`. Accepts `data:` URLs only.                                                                                                                 |
+| `llamaparse`                  | `fast`, `cost_effective`, `agentic`, `agentic_plus`  | `llamaparse/<model>`                                        | Asynchronous upstream (submit + poll). Accepts `data:` URLs only.                                                                                                                                         |
+| `datalab`                     | `lite`, `fast`, `balanced`, `accurate`               | `datalab/<model>`                                           | Asynchronous upstream (submit + poll). Accepts `data:` URLs only.                                                                                                                                         |
+| `ocr-space`                   | `1`, `2`, `3` (OCR engine)                           | `ocr-space/<engine>`                                        | Synchronous. Accepts `http(s)` and `data:` URLs.                                                                                                                                                          |
+| `vertex-deepseek-ocr`         | self-deployed (no built-in model)                    | `vertex-deepseek-ocr/<your-deployed-model-id>`              | Synchronous, via your own Vertex AI Model Garden DeepSeek-OCR endpoint (`openapi/chat/completions` shape); Google retired the managed `deepseek-ocr-maas` on 2026-10-21 (#20423), so that id returns 400. |
 
-All three providers respond in the same Mistral-shaped body:
+Nutrient, Unstructured, LlamaParse, Datalab and OCR.space each use an API key connection. A
+document input the provider does not accept returns 400 before any upstream call.
+
+Every provider responds in the same Mistral-shaped body (`usage_info` depends on what the upstream
+reports):
 
 ```json
 {
@@ -513,6 +532,15 @@ not keep polling) on a non-`ok` poll response or a `"failed"` status, and return
 operation is still running after the attempt budget is exhausted. The final Azure response is
 normalized into the same `pages`/`markdown` shape used by Mistral before being returned to the
 caller, so client code does not need to special-case the provider.
+
+### LlamaParse and Datalab poll flow
+
+LlamaParse and Datalab also process documents asynchronously, but return the job in the response
+body instead of a header. The handler polls LlamaParse every 2 seconds for up to 30 attempts and
+Datalab every second for up to 300 attempts. A failed job returns `502`, and a job still running
+after the last attempt returns `504`. Because polling carries the provider key, OmniRoute only
+follows poll and result URLs on the same origin that received the document. Any other origin
+returns `502`.
 
 ### Vertex AI DeepSeek OCR auth and endpoint resolution
 
@@ -577,8 +605,7 @@ show a per-token price.
   service-tier multipliers (for example Codex fast or flex) do not change `prompt` or
   `completion`.
 - The object is the same for every authentication style, including an Anthropic-style
-  request with `x-api-key` and `anthropic-version` (the response stays `{ "object": "list",
-"data": [...] }`). Implementation: `src/app/api/v1/models/catalogPricing.ts`.
+  request with `x-api-key` and `anthropic-version` (the response stays `{ "object": "list", "data": [...] }`). Implementation: `src/app/api/v1/models/catalogPricing.ts`.
 
 ### Model id prefixes (`?prefix=`)
 
@@ -778,6 +805,9 @@ Upstream contracts: [sound effects](https://elevenlabs.io/docs/api-reference/tex
 | POST   | `/v1/chat/completions`                    | OpenAI                             |
 | POST   | `/v1/messages`                            | Anthropic                          |
 | POST   | `/v1/responses`                           | OpenAI Responses                   |
+| GET    | `/v1/responses/{id}`                      | Background response status         |
+| POST   | `/v1/responses/{id}/cancel`               | Cancel a background response       |
+| POST   | `/v1/responses/{id}/steer`                | Steer a Codex app-server turn      |
 | POST   | `/v1/embeddings`                          | OpenAI                             |
 | POST   | `/v1/images/generations`                  | OpenAI Images                      |
 | POST   | `/v1/images/edits`                        | OpenAI Images (edit/inpaint)       |
@@ -826,11 +856,21 @@ POST /v1/search      { "query": "...", "provider": "jina-search" }
 POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 
 # TTS — returns audio/mpeg (or requested format) body
-POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
+POST /v1/audio/speech { "model": "<provider>/<tts-model>", "input": "Hello", "voice": "alloy" }
 
 # Soniox TTS requires a language and a voice: `language` defaults to "en"; a missing
 # voice or an OpenAI stock voice name (alloy, nova, …) becomes "Adrian"
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
+
+# Vercel AI Gateway TTS: "vercel-ai-gateway/<creator>/<model>" or "vag/<creator>/<model>", on the same
+# API key connection as chat; response_format is mp3 (default), wav, opus, aac, flac or pcm
+POST /v1/audio/speech { "model": "vag/spacexai/grok-tts", "input": "Hello" }
+
+# Local Ollama TTS (Ollama 0.40.9 or newer, no key). The address is fixed at localhost:11434, so
+# OmniRoute in a container needs host networking to reach an Ollama on the host. Returns wav by default;
+# response_format "pcm" returns raw audio/L16, and formats other than wav, pcm and mp3 return 400
+# ("mp3" is accepted, but the audio comes back as wav)
+POST /v1/audio/speech { "model": "ollama-local/phonon", "input": "Hello" }
 
 # Image edit (multipart)
 POST /v1/images/edits  -F image=@input.png -F prompt="..." -F mask=@mask.png
@@ -853,11 +893,15 @@ POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 > loopback, so the same rule governs `rerankProviderModel` in the Memory settings.
 >
 > **Local server shapes:** the node is called at `<base>/v1/rerank` and, on 404, at `<base>/rerank`
-> (Infinity, TEI). The upstream body carries both the Cohere/OpenAI spelling (`documents`,
+> (Infinity, TEI). A base URL whose path already ends in `/rerank` or `/reranks` is called as-is —
+> appending `/v1/rerank` there would produce a doubled path (`…/v1/reranks/v1/rerank`) that 404s.
+> The upstream body carries both the Cohere/OpenAI spelling (`documents`,
 > `return_documents`) and the TEI spelling (`texts`, `return_text`), and the upstream response is
 > normalized to the Cohere envelope: TEI's bare `[{index, score, text}]`, `{results: [{index, score}]}`
 > from thin gateways, and Voyage-style `{data: [...]}` all come back to the client as
 > `{results: [{index, relevance_score, document?}]}`, sorted by score and capped at `top_n`.
+
+<!-- -->
 
 > **Provider-node discovery:** models on an OpenAI-compatible provider node appear in `GET /v1/models`
 > under the node prefix. Rows that carry no endpoint metadata (typical for local `/v1/models` listings)
@@ -872,7 +916,10 @@ text. They are never chat models, and the two wire formats are never translated 
 other:
 
 - `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev,
-  OpenRouter decisions, Cloudflare Workers AI, local Ollama).
+  OpenRouter decisions, Cloudflare Workers AI, local Ollama, Nace, Liquid AI, LunaRoute). Nace
+  serves `nace/drex-max-v1.2` and `nace/drex-max-finance`. Liquid AI decision models use the
+  `liquid/` prefix (for example `liquid/d1.2`), and LunaRoute serves `lunaroute/clef-flash` and
+  `lunaroute/djev` (`lr/` also works). Each uses the API key of its own connection.
 - `POST /v1/decisions` — native OpenAI Decisions `{ model, input, questions: [...] }`, served by
   an `openai` connection. The model is `openai/gpt-6-luna` (the bare `gpt-6-luna` also works).
   Answers come back in question order, untouched.
@@ -901,6 +948,46 @@ auto-router ([AUTO-COMBO](../routing/AUTO-COMBO.md)): provider outbound guard, n
 redirects, a 5 s timeout and a 64 KB answer cap (a larger answer is a 502). Request bodies are
 limited to 4 MiB. Each call sends a fresh `Idempotency-Key`. Errors carry the upstream status
 only, never its body, the URL, the key or the prompt.
+
+### Background and Persistent responses
+
+Persistent mode lets a supported model keep reasoning on one Responses request for up to 24 hours.
+It is off unless the request asks for it, and it can raise usage. It works on `openai` connections
+and on the [Codex app-server provider](../guides/CODEX-APP-SERVER-PROVIDER.md#persistent-mode).
+
+```bash
+POST /v1/responses {
+  "model": "openai/<model>",
+  "input": "...",
+  "persistent_mode": true,
+  "background": true
+}
+```
+
+For an OpenAI connection, OmniRoute turns `persistent_mode: true` into
+`reasoning.experimental.persistent.deadline: "24h"` and adds the `clock` tool when it is missing.
+You can also send `reasoning.experimental.persistent` yourself. `"24h"` is the only accepted
+deadline. `reasoning.effort: "persistent"` works only on the Codex app-server. A fixed
+`reasoning.effort`, `truncation` or `conversation` in the same request returns 400, and so does a
+provider that does not support the mode.
+
+To follow a response by its id, create it with `background: true` and without streaming. On the Codex
+app-server this also requires Persistent mode. Streamed responses are not tracked, so these routes
+return 404 for them. On OpenAI, use a connection with the default base URL and a catalog model that
+supports the Responses API: a request that OmniRoute has to send through Chat Completions loses
+`background` and completes in the original call.
+
+- `GET /v1/responses/{id}` returns its current status. The output of a Codex app-server turn is
+  available only while the OmniRoute process that started it still holds the turn, for up to 24 hours
+  after it ends; after a restart the status comes back with an empty output. If request logging is
+  turned off for the API key, `output` is always empty.
+- `POST /v1/responses/{id}/cancel` cancels it.
+- `POST /v1/responses/{id}/steer` with `{ "input": "..." }` sends new instructions to a running
+  Codex app-server turn. OpenAI connections return 400 (`persistent_steering_unsupported`).
+
+An API key can only read, cancel or steer the responses it created; any other id returns 404. Calls
+go to the connection that created the response and never fall over to another account. OmniRoute
+stores routing metadata for these responses, not the prompt, the output or credentials.
 
 ### Dedicated Provider Routes
 
@@ -1932,7 +2019,7 @@ Without FFmpeg the request fails with 503.
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@recording.mp3" \
-  -F "model=openai/whisper-1"
+  -F "model=openai/gpt-transcribe"
 ```
 
 **Response:**
@@ -1940,18 +2027,23 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 ```json
 {
   "text": "Hello, this is the transcribed audio content.",
-  "task": "transcribe",
-  "language": "en",
-  "duration": 12.5
+  "languages": [{ "code": "en" }]
 }
 ```
 
-**Example model ids:** `openai/whisper-1` (requires an OpenAI key),
-`openrouter/deepgram/nova-3` (requires an OpenRouter key),
-`deepgram/nova-3` (requires a native Deepgram key). A bare
-`deepgram/nova-3` request does **not** use OpenRouter.
+**Example model ids:** `openai/gpt-transcribe`, `deepgram/nova-3`,
+`openrouter/deepgram/nova-3`. The prefix picks the provider. When that provider
+has no key, the request goes to the first connected provider that lists the same
+model and that your API key does not block, so `deepgram/nova-3` goes through
+OpenRouter if only OpenRouter has a key. Audio for a custom provider stays with that
+provider.
 
 **Supported formats:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
+
+**OpenAI (`openai/gpt-transcribe`, `openai/whisper-1`):** use the `json` format with `gpt-transcribe`.
+It takes repeated `languages[]` and `keywords[]` form fields; a single `language` is forwarded as
+`languages[]`. For timestamps, `verbose_json`, `srt` or `vtt`, use `whisper-1`, which OpenAI
+shuts down on 2027-02-26 together with `/v1/audio/translations`.
 
 **Gemini Live (`gemini/gemini-3.5-transcribe-live`):** file-mode transcription over the Gemini Live
 WebSocket (requires a Gemini API key). The upload is converted to 16 kHz mono PCM with `ffmpeg`
@@ -2061,6 +2153,8 @@ Content-Type: application/json
 ```
 
 > **Schema notes** (`setBudgetSchema`): `apiKeyId` is required; at least one of `dailyLimitUsd`, `weeklyLimitUsd`, or `monthlyLimitUsd` must be greater than zero. Optional fields: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). The legacy `{keyId, limit, period}` shape returns `400 Bad Request`.
+
+<!-- -->
 
 > Each limit above zero is enforced over its own period (day, week starting Monday, calendar month; UTC, shifted by `resetTime`). `resetInterval` selects the period that the summary and the warning report on. One older rule still applies on top: when `resetInterval` is `weekly` or `monthly` and that period's limit is zero, `dailyLimitUsd` is also checked against the whole period's spend. A refused request's `Retry-After` is the reset of the limit that refuses it; when several do, the latest.
 
@@ -2602,7 +2696,9 @@ Manage persistent memory (FTS5 + vector embeddings).
 
 ---
 
-## Webhooks
+<a id="webhooks-1"></a>
+
+## Webhook subscriptions and deliveries
 
 Manage webhook subscriptions for events.
 

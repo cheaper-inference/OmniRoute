@@ -53,7 +53,8 @@ test("fluence checks a key on its authenticated route, not on the public model l
   for (const apiKey of ["wrong-key", "restricted-key"]) {
     const refused = await check(apiKey);
     assert.equal(refused.valid, false);
-    assert.equal(refused.error, "Invalid API key");
+    // A 401 reads "Invalid API key"; a bare 403 adds the status and likely causes.
+    assert.match(refused.error, /^Invalid API key/);
   }
   assert.equal((await check("good-key")).valid, true);
   assert.deepEqual(calls, [keyRoute, keyRoute, keyRoute]);

@@ -129,4 +129,4 @@ re-import when chat returns authentication errors.
 
 - Zed Docker guidance: [`docs/providers/ZED-DOCKER.md`](./ZED-DOCKER.md)
 - OpenCodex Cursor login reference (external):
-  https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts
+  <https://github.com/lidge-jun/opencodex/blob/main/src/oauth/cursor.ts>

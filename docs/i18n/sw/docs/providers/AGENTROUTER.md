@@ -119,24 +119,23 @@ Au kiongeze kwenye combo kwa ajili ya uelekezaji, mbadala endapo kutatokea hitil
 
 ---
 
-## Maelezo ya taswira ya mawasiliano
+## Maelezo ya picha ya waya
 
-Kwa marejeleo, daraja linalooana na cc hutuma yafuatayo katika kila ombi la upstream
-(tazama `open-sse/services/claudeCodeCompatible.ts`):
+Kwa marejeleo, daraja linaloendana na cc hutuma yafuatayo kwa kila ombi la mkondo wa juu (ona `open-sse/services/claudeCodeCompatible.ts`):
 
-| Header                                                  | Thamani                                                                                                                     |
-| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `Authorization`                                         | `Bearer <api-key>`                                                                                                          |
-| `User-Agent`                                            | `claude-cli/2.1.280 (external, sdk-cli)`                                                                                    |
-| `anthropic-version`                                     | `2023-06-01`                                                                                                                |
-| `anthropic-beta`                                        | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                                    |
-| Kigeuzi cha beta cha kuficha fikra kwa kila muunganisho | Huongeza `redact-thinking-2026-02-12` kwa upstream zinazohitaji mahususi mitiririko ya fikra iliyofichwa                    |
-| Kigeuzi cha fikra zilizofupishwa kwa kila muunganisho   | Huongeza `display: "summarized"` kwenye maombi ya fikra ya CC Compatible ambayo hayakuwa tayari yameweka hali ya uonyeshaji |
-| `anthropic-dangerous-direct-browser-access`             | `true`                                                                                                                      |
-| `x-app`                                                 | `cli`                                                                                                                       |
-| `X-Stainless-*`                                         | Header mbalimbali za Stainless SDK (lugha, toleo la kifurushi, OS, usanifu, n.k.)                                           |
+| Kijajuu                                           | Thamani                                                                                                          |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `Authorization`                                   | `Bearer <api-key>`                                                                                               |
+| `User-Agent`                                      | `claude-cli/2.1.347 (external, sdk-cli)`                                                                         |
+| `anthropic-version`                               | `2023-06-01`                                                                                                     |
+| `anthropic-beta`                                  | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                         |
+| Kugeuza beta ya kufikiria upya kwa muunganisho    | Huongeza `redact-thinking-2026-02-12` kwa mikondo ya juu ambayo inahitaji mitiririko ya kufikiri iliyorekebishwa |
+| Kugeuza kwa muhtasari wa muunganisho wa kufikiria | Inaongeza `display: "summarized"` kwa CC Maombi ya fikra Sambamba ambayo hayajaweka hali ya kuonyesha            |
+| `anthropic-dangerous-direct-browser-access`       | `true`                                                                                                           |
+| `x-app`                                           | `cli`                                                                                                            |
+| `X-Stainless-*`                                   | Vichwa mbalimbali vya Stainless SDK (lang, toleo la kifurushi, OS, arch, n.k.)                                   |
 
-Hiki ndicho kinachowezesha maombi kupita kwenye WAF / orodha ya wateja wanaoruhusiwa ya upstream.
+Hili ndilo linaloruhusu maombi kupitisha orodha ya juu WAF / mteja aliyeidhinishwa.
 
 ---
 

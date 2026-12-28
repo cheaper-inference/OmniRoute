@@ -124,47 +124,46 @@ Nó tríd an deais: **Socruithe → Tolláin → Cloudflare**.
 
 ## 2. ngrok
 
-Úsáideann `src/lib/ngrokTunnel.ts` an **SDK `@ngrok/ngrok`** (sa phróiseas, gan aon fhophróiseas CLI). Iompórtáiltear an modúl dúchasach go mall ar an gcéad tosú ionas nach gcliseann an aip ag am tosaithe ar ardáin nach bhfuil dénártha réamhthógtha acu.
+úsáideann `src/lib/ngrokTunnel.ts` an**`@ngrok/ngrok` SDK** (i bpróiseas, gan aon fhophróiseas CLI ). Allmhairítear an modúl dúchais go leisciúil ar an gcéad thosú ionas nach bhriseann ardáin gan dénártha réamhthógtha an aip ag tosaithe.
 
 ### Réamhriachtanais
 
 1. Cláraigh ag <https://ngrok.com>.
-2. Cóipeáil d’uathchomhartha ó dheais ngrok.
-3. Cuir ar fáil é trí cheann amháin díobh seo:
+2. Cóipeáil do chomhartha údaraithe ón deais ngrok.
+3. Cuir ar fáil é trí:
    - `.env`: `NGROK_AUTHTOKEN=<token>`, nó
-   - Deais: **Socruithe → Tolláin → ngrok**, nó
-   - Corp REST (aonuaire): `{"action":"enable","authToken":"<token>"}`.
+   - Painéal na nIonstraimí:** Socruithe → Tolláin → ngrok** , nó
+   - comhlacht REST (aon-lámhaigh): `{"action":"enable","authToken":"<token>"}`, a ghlactar ón meaisín seo nó óna líonra áitiúil amháin ( loopback nó príobháideach LAN, riamh trí sheachvótálaí droim ar ais). Cumasaíonn painéal cianda an tollán le `NGROK_AUTHTOKEN`.
 
 Mura bhfuil ceachtar acu cumraithe, filleann an stádas `phase: "needs_auth"`.
 
 ### Cumasaigh / díchumasaigh trí REST
 
 ```bash
-# Cumasaigh (úsáideann sé NGROK_AUTHTOKEN ón timpeallacht)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# Cumasaigh le comhartha inlíne
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable","authToken":"2abc..."}'
 
-# Stádas
+# Status
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# Díchumasaigh
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-Áirítear sa fhreagra an `publicUrl` sannta (m.sh.
-`https://abcd-1234.ngrok-free.app`). Ní mór fearainn shaincheaptha, réigiúin agus rialacha beartais a chumrú i ndeais ngrok — ní dhéanann OmniRoute féin ach URL na sprice áitiúla a chur ar aghaidh chuig an SDK.
+Áiríonn an freagra an `publicUrl` sannta (m.sh. `https://abcd-1234.ngrok-free.app`). Ní mór fearainn saincheaptha, réigiúin, agus rialacha beartais a chumrú sa phainéal ngrok — Ní chuireann OmniRoute féin ach an sprioc áitiúil URL ar aghaidh chuig an SDK.
 
 ## 3. Tailscale Funnel
 
@@ -215,24 +214,25 @@ Mura bhfuil Funnel cumasaithe sa chonsól riaracháin, áirítear sa fhreagra `f
 | --------------- | ---------------------------------------- |
 | `TAILSCALE_BIN` | Sáraigh cosán an dénárthaigh `tailscale` |
 
-## Achoimre ar na críochphointí
+## Achoimre críochphointe
 
-| Críochphointe                         | Modh   | Corp                                | Fíordheimhniú |
+| Críochphointe                         | Modh   | Corp                                | Údar          |
 | ------------------------------------- | ------ | ----------------------------------- | ------------- |
-| `/api/tunnels/cloudflared`            | `GET`  | —                                   | bainistíocht  |
-| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | bainistíocht  |
-| `/api/tunnels/ngrok`                  | `GET`  | —                                   | bainistíocht  |
-| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | bainistíocht  |
-| `/api/tunnels/tailscale`              | `GET`  | —                                   | bainistíocht  |
-| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | bainistíocht  |
-| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | bainistíocht  |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | bainistíocht  |
-| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | bainistíocht  |
-| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | bainistíocht  |
-| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | bainistíocht  |
+| `/api/tunnels/cloudflared`            | `GET`  | —                                   | bainistíochta |
+| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | bainistíochta |
+| `/api/tunnels/ngrok`                  | `GET`  | —                                   | bainistíochta |
+| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | bainistíochta |
+| `/api/tunnels/tailscale`              | `GET`  | —                                   | bainistíochta |
+| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | bainistíochta |
+| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | bainistíochta |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | bainistíochta |
+| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | bainistíochta |
+| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | bainistíochta |
+| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | bainistíochta |
 
-Níl aon chríochphointe lárnach `/api/settings/tunnels` ann — tá gach inneall
-neamhspleách.
+Níl aon chríochphointe lárnach `/api/settings/tunnels` — ann tá gach inneall neamhspleách.
+
+Ní ghlacann an ngrok `POST` le `authToken` sa chorp ach amháin ó loopback nó ón LAN príobháideach; faigheann glaoiteoir cianda `403` agus cuireann sé ar chumas an tollán le `NGROK_AUTHTOKEN` an fhreastalaí .
 
 ## Breithnithe maidir le haisghlaonna OAuth
 
@@ -272,35 +272,27 @@ go neamhspleách.
 
 ## Fabhtcheartú
 
-### "níor aimsíodh an dénártha cloudflared"
+### "dénártha cloudflared gan aimsiú"
 
-Déanann OmniRoute iarracht é a uathshuiteáil ar an gcéad úsáid. Má chuirtear bac ar an tsuiteáil
-(líonra srianta, gan rochtain ar GitHub), íoslódáil `cloudflared` de láimh ó
-<https://github.com/cloudflare/cloudflared/releases> agus socraigh
+Déanann OmniRoute iarracht uathshuiteáil a dhéanamh ar an gcéad úsáid. Má tá an suiteáil bactha (líonra srianta, gan rochtain GitHub ), íoslódáil `cloudflared` de láimh ó
+<https://github.com/cloudflare/cloudflared/releases> agus a leagtar
 `CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### "ngrok: authtoken de dhíth"
+### "ngrok: authtoken ag teastáil"
 
-Ciallaíonn `phase: "needs_auth"` nár aimsíodh aon authtoken. Socraigh `NGROK_AUTHTOKEN` in
-`.env`, cumraigh é tríd an deais, nó cuir `authToken` ar aghaidh i gcorp an iarratais POST
-cumasúcháin.
+Ciallaíonn `phase: "needs_auth"` nach bhfuarthas aon údar. Socraigh `NGROK_AUTHTOKEN` i `.env`, cumraigh tríd an deais é, nó, ón meaisín seo nó óna líonra áitiúil, pas `authToken` sa chorp enable POST.
 
-### "tailscale: níl funnel cumasaithe"
+### "tailscale: tonnadóir gan chumas"
 
-Nuair a chuimsíonn an freagra cumasúcháin `funnelNotEnabled: true`, tá Funnel díchumasaithe
-do do tailnet. Oscail an `enableUrl` a cuireadh ar ais (nó leathanach na gné i gconsól an riarthóra)
-agus cuir Funnel ar siúl.
+Nuair a chuimsíonn an freagra cumasaithe `funnelNotEnabled: true`, tá Tonnadóir díchumasaithe do do tailnet. Oscail an `enableUrl` ar ais (nó leathanach gné an chonsóil riaracháin) agus scoránaigh Tonnadóir air.
 
-### Briseann athruithe ar URL an tolláin OAuth
+### Briseadh URL athruithe tollán OAuth
 
-Úsáid ngrok le fearann forchoimeádta nó Tailscale Funnel (tá an dá cheann cobhsaí in aghaidh an nóid).
-Tá Cloudflare Quick Tunnels sealadach de réir dearaidh agus ní mholtar iad le haghaidh
-aisghlaonna OAuth fadtéarmacha.
+Úsáid ngrok le fearann forchoimeádta nó Tonnadóir Tailscale (an dá cheann cobhsaí in aghaidh an nód). Tá Tolláin Thapa Cloudflare gearrshaolach ó thaobh dearaidh agus ní mholtar iad le haghaidh aisghlaonna fadsaoil OAuth.
 
-### Cead diúltaithe ar Linux/macOS le haghaidh Tailscale
+### Diúltaíodh cead ar Linux/macOS le haghaidh Tailscale
 
-Teastaíonn pribhléidí fréimhe ó `tailscaled`. Cuir `sudoPassword` ar fáil don chríochphointe POST ábhartha,
-nó rith an deamhan tú féin (`sudo systemctl start tailscaled`).
+Tá fréamh de dhíth ar `tailscaled`. Cuir `sudoPassword` ar fáil don chríochphointe POST ábhartha, nó rith an deamhan tú féin (`sudo systemctl start tailscaled`).
 
 ## Féach freisin
 

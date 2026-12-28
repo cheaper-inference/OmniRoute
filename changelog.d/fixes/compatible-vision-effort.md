@@ -1,1 +1,0 @@
-- Keep image-bearing combo requests on native vision targets when an OpenAI-compatible node advertises an effort variant. Respect exact model IDs and explicit vision overrides.

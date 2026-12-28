@@ -48,7 +48,7 @@
 - `default` 명시적인 추론 신호가 없는 경우에만 `targetEffort` 설정합니다.
 - `force` 개별 노력을 `targetEffort` 로 대체합니다.
 
-독립적으로 `budgetAction` `preserve`, `remove` 또는 `set` 일 수 있습니다. `force` 와 `none` 는 인식된 모든 노력 및 예산 필드를 제거한 다음 `reasoning_effort: "none"` 설정합니다. 일부 공급자는 해당 필드가 없을 때 생각을 켜기 때문입니다. 리터럴 `none` 거부하는 공급자는 `open-sse/executors/base/reasoningEffort.ts` 에서 발송 시 조정됩니다. 명령 코드는 `none` 유지하는 응답 형식 요청( `messages` 없는 `input` )을 제외하고 이를 `low` 에 매핑합니다. Cloudflare 작업자 AI (`cloudflare-ai`)에서 `none` (gpt-oss, qwen3.8, nemotron-3, glm-4.7-flash)를 거부하는 모델은 `low` 얻습니다. 다른 작업자 AI 모델은 `none` 유지합니다. 노력이 없으면 모델의 기본 계층이 실행되므로 필드를 삭제하는 것은 옵션이 아닙니다. `none` 와 `set` 는 유효하지 않습니다.
+독립적으로 `budgetAction` `preserve`, `remove` 또는 `set` 일 수 있습니다. `force` 와 `none` 는 인식된 모든 노력 및 예산 필드를 제거한 다음 `reasoning_effort: "none"` 설정합니다. 일부 공급자는 해당 필드가 없을 때 생각을 켜기 때문입니다. 리터럴 `none` 거부하는 공급자는 `open-sse/executors/base/reasoningEffort.ts` 에서 발송 시 조정됩니다. 명령 코드는 이를 생각을 끌 수 있는 모델(`xiaomi/mimo-v2.6-flash`, `tencent/hy4-flash`)의 `off` 에 매핑하고 `low` `none` 유지하는 응답 형식 요청( `messages` 없는 `input` )을 제외하고 나머지 모델의 zqd에 매핑합니다. Cloudflare 작업자 AI (`cloudflare-ai`)에서 `none` (gpt-oss, qwen3.8, nemotron-3, glm-4.7-flash)를 거부하는 모델은 `low` 얻습니다. 다른 작업자 AI 모델은 `none` 유지합니다. 노력이 없으면 모델의 기본 계층이 실행되므로 필드를 삭제하는 것은 옵션이 아닙니다. `none` 와 `set` 는 유효하지 않습니다.
 
 알려진 호환되지 않는 모델을 대상으로 하는 요청은 업스트림 호출 전에 거부됩니다. 콤보 대상의 경우 호환되지 않는 항목이 제거됩니다. 아무것도 남아 있지 않으면 요청은 상태 `400` 반환합니다. 알 수 없는 기능 데이터는 경고를 생성하고 규칙을 활성 상태로 유지합니다.
 

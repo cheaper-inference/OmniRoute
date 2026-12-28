@@ -14,6 +14,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import Database from "better-sqlite3";
+import { connectionRefused } from "./_helpers/connectionRefused.ts";
 
 const ORIGINAL_DATA_DIR = process.env.DATA_DIR;
 const ORIGINAL_FETCH = globalThis.fetch;
@@ -74,9 +75,9 @@ test("providers rotate --from-env reads key from process.env and writes DB", asy
     const conn = await createConnection(dataDir);
     process.env.TEST_ROTATION_KEY = "sk-new-rotated-key";
 
-    // Mock fetch so isServerUp() returns false → direct DB path
+    // The server is off → direct DB path
     globalThis.fetch = async () => {
-      throw new Error("offline");
+      throw connectionRefused();
     };
 
     const { runProvidersRotateCommand } = await import("../../bin/cli/commands/providers.mjs");

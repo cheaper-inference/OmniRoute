@@ -1,1 +1,0 @@
-- **fix(translator):** tool parameter schemas now have uppercase JSON Schema `type` values (including array-form entries like `["OBJECT", "NULL"]`) lowercased on both the OpenAI Chat (`filterToOpenAIFormat`) and Responses (`normalizeOpenAIResponsesRequest`) lanes, preventing strict OpenAI-compatible validators from rejecting the request

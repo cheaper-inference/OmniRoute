@@ -113,9 +113,11 @@ npm run status
 ### Step 4: Pair and Map Connections
 
 1. In your terminal, generate an owner pairing code:
+
    ```bash
    npm run pair
    ```
+
 2. Click the extension icon in Chrome, paste the code into the popup, and click **Connect**.
 3. For each provider, select your OmniRoute connection from the dropdown and click **Apply**.
 4. Sign in to the provider website in Chrome, then click **Sync** and **Test**.

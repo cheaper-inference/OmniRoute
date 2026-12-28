@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Criptografia em Repouso
+## Criptografia em repouso
 
-Campos confidenciais (chaves de API, tokens OAuth e strings de conexão) são criptografados em repouso usando **AES-256-GCM**.
+Campos confidenciais (chaves API, tokens OAuth, cadeias de conexão) são criptografados em repouso usando**AES-256-GCM** .
 
-### Como Funciona
+### Como funciona
 
 ```ts
-// src/lib/db/encryption.ts (simplificado)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,33 +340,36 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### Onde É Usada
+### Onde é usado
 
-- `provider_connections.api_key` — criptografado no nível da aplicação
-- `provider_connections.access_token`, `refresh_token`, `id_token` — criptografados no nível da aplicação
-- Entradas de `key_value` com `namespace = "secrets"` — criptografadas no nível da aplicação
-- `proxy_registry.auth` — criptografado no nível da aplicação (se estiver presente)
+- `provider_connections.api_key` — criptografado no nível do aplicativo
+- `provider_connections.access_token`, `refresh_token`, `id_token` — criptografado no nível do aplicativo
+- entradas `key_value` com `namespace = "secrets"` — criptografadas no nível do aplicativo
+- `proxy_registry.password` — criptografado no nível do aplicativo
+- `webhooks.secret` — criptografado no nível do aplicativo (a chave com a qual a assinatura do webhook é feita)
 
-### Chave de Criptografia
+Senhas de proxy e segredos de webhook são criptografados quando salvos com `STORAGE_ENCRYPTION_KEY` set. As linhas salvas antes da chave ser definida não são reescritas na inicialização: elas permanecem em texto simples até serem editadas e salvas novamente, e continuam funcionando enquanto isso. Para criptografar uma linha antiga, abra o proxy ou webhook no painel e salve-o novamente.
 
-A chave de criptografia é derivada de uma **frase secreta** (definida por meio da variável de ambiente `STORAGE_ENCRYPTION_KEY`) e de um **salt** (armazenado no banco de dados). Ambos são necessários para descriptografar os dados.
+### Chave de criptografia
+
+A chave de criptografia é derivada de um** senha** (definido via `STORAGE_ENCRYPTION_KEY` env var) e um** sal** (armazenado no DB). Ambos são necessários para descriptografar dados.
 
 ```bash
-# Gere uma frase secreta segura
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Defina em .env
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Crítico**: perder a chave de criptografia significa perder o acesso a todos os dados criptografados. **Faça backup da chave separadamente do banco de dados**.
+> **Crítico** : Perder a chave de criptografia significa perder o acesso a todos os dados criptografados.** Faça backup da chave separadamente do banco de dados** .
 
-### O Que NÃO É Criptografado
+### O que é NOT criptografado
 
-Por motivos de desempenho, os seguintes dados são armazenados em texto simples:
+Por motivos de desempenho, o seguinte é armazenado em texto simples:
 
-- Nomes de exibição dos provedores
-- Definições de modelos (já são públicas)
+- Nomes de exibição do provedor
+- Definições de modelo (já públicas)
 - Regras de roteamento
 - Registros de uso (sem PII)
 

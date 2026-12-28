@@ -18,6 +18,8 @@
 
 ---
 
+<a id="install-methods"></a>
+
 ## Diegimo metodai
 
 ### npm (rekomenduojama)

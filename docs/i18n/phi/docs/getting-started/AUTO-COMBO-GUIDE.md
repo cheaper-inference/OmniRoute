@@ -166,36 +166,36 @@ Nakakatulong ito sa OmniRoute na matutuhan kung aling mga provider ang pinakamah
 
 ## Mga Karaniwang Tanong
 
-### "Palagi ba nitong pipiliin ang pinakamahal na model?"
+### "Palagi bang pipiliin nito ang pinakamahal na modelo?"
 
-**Hindi.** Bilang default, 15% lamang ng score ang nakabatay sa gastos. Maaaring higitan ng isang mura, mabilis, at maayos na provider ang isang mahal na provider. Gamitin ang `auto/cheap` kung gusto mong higit pang bigyang-priyoridad ang gastos.
+**Hindi.** Ang gastos ay 15% lamang ng marka bilang default. Ang isang mura, mabilis, malusog na provider ay maaaring talunin ang isang mahal. Gamitin `auto/cheap` kung gusto mong mas unahin ang gastos.
 
-### "Paano kung tumigil sa paggana ang isang provider?"
+### "Paano kung bumaba ang isang provider?"
 
-Awtomatikong lalaktawan ito ng OmniRoute at susubukan ang susunod. Kung patuloy na mabibigo ang isang provider, pansamantala itong hindi isasama (5-30 minuto). Wala kang kailangang gawin.
+Awtomatikong nilalaktawan ito OmniRoute at susubukan ang susunod. Kung ang isang provider ay patuloy na nabigo, ito ay pansamantalang hindi kasama (5-30 minuto). Wala kang kailangang gawin.
 
-### "Makikita ko ba kung aling provider ang ginamit?"
+### "Maaari ko bang makita kung aling provider ang ginamit?"
 
-Tingnan ang mga response header — isinasama ng OmniRoute sa bawat response ang provider at model na ginamit.
+Suriin ang mga header ng tugon — OmniRoute kasama ang provider at modelong ginamit sa bawat tugon.
 
-### "Natututo ba ito mula sa paggamit ko?"
+### "Natututo ba ito sa aking paggamit?"
 
-Oo! Gumagamit ang scoring system ng makasaysayang data (latency, error rate, at success rate) upang makagawa ng mas mahuhusay na desisyon sa paglipas ng panahon.
+Oo! Ang sistema ng pagmamarka ay gumagamit ng makasaysayang data (latency, mga rate ng error, mga rate ng tagumpay) upang gumawa ng mas mahusay na mga desisyon sa paglipas ng panahon.
 
 ### "Ano ang pagkakaiba ng `auto` at `auto/smart`?"
 
-- `auto` — Balanseng opsyon, 5% exploration
-- `auto/smart` — Inuuna ang kalidad (kaparehong mga weight ng `auto/coding`), 10% exploration
+- `auto` — Balanseng, 5% na paggalugad
+- `auto/smart` — Quality-first (parehong timbang ng `auto/coding`), 10% exploration
 
-Gamitin ang `auto/smart` kapag gusto mo ang pinakamahusay na kalidad at ayos lang sa iyo ang paminsan-minsang exploration.
+Gamitin `auto/smart` kapag gusto mo ang pinakamahusay na kalidad at okay sa paminsan-minsang paggalugad.
 
-### "Maaari ko bang piliting gumamit ng partikular na provider?"
+### "Maaari ko bang pilitin ang isang partikular na provider?"
 
-Oo! Gumamit ng combo na may `priority` strategy sa halip na `auto`, pagkatapos ay ipadala ang **eksaktong pangalan** ng combo bilang `model` field (hal. `model: "my-combo"` — hindi `auto`). Tingnan ang [Teknikal na Sanggunian](../routing/AUTO-COMBO.md) para sa mga detalye.
+Oo! Gumamit ng combo na may `priority` na diskarte sa halip na `auto`, pagkatapos ay ipadala ang combo's** eksaktong pangalan** bilang ang patlang ng `model` (hal. `model: "my-combo"` — hindi `auto`). Ang naka-save na order ay ang panimulang punto; maaaring baguhin ng [compatibility ng kahilingan](../routing/AUTO-COMBO.md#priority-order-and-request-compatibility) kung aling target ang unang sinubukan.
 
 ### "Paano ito naiiba sa round-robin?"
 
-Salit-salitang ginagamit ng round-robin ang mga provider ayon sa pagkakasunod-sunod. **Binibigyan ng score ng auto-combo ang bawat provider** at pinipili ang pinakamahusay. Mas matalino ito — isinasaalang-alang nito ang kalagayan, bilis, gastos, at kalidad.
+Ang round-robin ay umiikot sa mga provider sa pagkakasunud-sunod. Auto-combo** score sa bawat provider** at pumili ng pinakamahusay. Ito ay mas matalinong — isinasaalang-alang nito ang kalusugan, bilis, gastos, at kalidad.
 
 ---
 

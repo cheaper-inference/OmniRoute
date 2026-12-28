@@ -63,7 +63,11 @@ export const webRuntimeEnvSchema = z.object({
   INITIAL_PASSWORD: optionalTrimmedString,
   AUTH_COOKIE_SECURE: optionalBooleanEnv,
   PRICING_SYNC_ENABLED: optionalBooleanEnv,
-  OMNIROUTE_DISABLE_BACKGROUND_SERVICES: optionalBooleanEnv,
+  // The words isBackgroundServicesDisabled() reads, plus their "off" forms.
+  OMNIROUTE_DISABLE_BACKGROUND_SERVICES: z.preprocess(
+    (value) => normalizeOptionalString(value)?.toLowerCase(),
+    z.enum(["true", "false", "1", "0", "yes", "no", "on", "off"]).optional()
+  ),
   CLOUD_URL: optionalHttpUrl,
   NEXT_PUBLIC_CLOUD_URL: optionalHttpUrl,
   OMNIROUTE_PUBLIC_BASE_URL: optionalHttpUrl,

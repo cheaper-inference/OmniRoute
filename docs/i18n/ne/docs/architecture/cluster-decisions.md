@@ -21,43 +21,43 @@ OmniRoute को विद्यमान परिनियोजन संर�
 
 यहाँका दुई profiles **SQLite को सीमा पुग्ने परिनियोजनहरूका लागि scale-out विकल्पहरू हुन्** — migrations होइनन्। दुवै पूर्वनिर्धारित रूपमा बन्द हुन्छन्।
 
-## दुई profiles
+## दुई प्रोफाइल
 
-### `memory` — Qdrant Vector Memory Sidecar
+### `memory` — Qdrant भेक्टर मेमोरी साइडकार
 
-**कहिले सक्षम गर्ने:**
+**कहिले फ्लिप गर्ने:**
 
-- प्रति परिनियोजन > 1M embeddings हुँदा (ठूलो परिमाणमा sqlite-vec सुस्त हुन थाल्छ)।
-- `omniroute-1/2/3` बीच साझा vector state आवश्यक पर्ने multi-replica परिनियोजनमा।
-- तपाईंसँग पहिले नै बाह्य Qdrant cluster (Qdrant Cloud, on-prem) हुँदा।
-
-**यसले के थप्छ:**
-
-| Service  | Image                   | Ports       | टिप्पणीहरू                                            |
-| -------- | ----------------------- | ----------- | ----------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | HNSW index; persistent volume `omniroute_qdrant_data` |
-
-**सक्रियता:** Settings UI मा `qdrantEnabled = true` गर्नुहोस् **वा** `QDRANT_HOST=qdrant` env सेट गर्नुहोस्। प्राथमिकताका नियमहरूका लागि [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) हेर्नुहोस् (settings table → env var → default)।
-
-**Env vars:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (`.env.example` का 1672-1683 लाइनहरू हेर्नुहोस्)।
-
-### `bifrost` — Bifrost Tier-1 Router Sidecar
-
-**कहिले सक्षम गर्ने:**
-
-- तपाईं ≥3 `omniroute` replicas चलाउनुहुन्छ र provider rotation लाई एउटै Go process मा केन्द्रीकृत गर्न चाहनुहुन्छ।
-- तपाईं सबै replicas बाट upstream-provider requests का लागि एउटै audit/logging surface चाहनुहुन्छ।
-- तपाईं OmniRoute replicas बाट स्वतन्त्र रूपमा Tier-1 routing layer को horizontal scaling गर्न चाहनुहुन्छ।
+- > 1M इम्बेडिङहरू प्रति तैनाती (sqlite-vec मापनमा ढिलो हुन थाल्छ)।
+- बहु-प्रतिकृति परिनियोजन जसलाई `omniroute-1/2/3` मा साझा भेक्टर अवस्था चाहिन्छ।
+- तपाईंसँग पहिले नै बाह्य Qdrant क्लस्टर (Qdrant क्लाउड, अन-प्रेम) छ।
 
 **यसले के थप्छ:**
 
-| Service   | Image                             | Ports  | टिप्पणीहरू                                                               |
-| --------- | --------------------------------- | ------ | ------------------------------------------------------------------------ |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Go-आधारित Tier-1 router; persistent logs volume `omniroute_bifrost_logs` |
+| सेवा     | छवि                     | पोर्टहरू    | नोटहरू                                               |
+| -------- | ----------------------- | ----------- | ---------------------------------------------------- |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW सूचकांक; लगातार भोल्युम `omniroute_qdrant_data` |
 
-**सक्रियता:** `.env.example` मा `BIFROST_BASE_URL=http://bifrost:8080` सेट गर्नुहोस्। [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) मा रहेको विद्यमान sidecar proxy route (PR #4381 मा थपिएको) ले यसलाई स्वचालित रूपमा प्रयोग गर्नेछ।
+**सक्रियता:** सेटिङ UI मा `qdrantEnabled = true` फ्लिप गर्नुहोस्** वा** सेट `QDRANT_HOST=qdrant` env। प्राथमिकता नियमहरूको लागि [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) हेर्नुहोस् (सेटिङ तालिका → env var → पूर्वनिर्धारित)।
 
-**Env vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (`.env.example` का 1685-1695 लाइनहरू हेर्नुहोस्)।
+**Env vars:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` ( `.env.example` लाइनहरू 1672-1683 हेर्नुहोस्)।
+
+### `bifrost` — Bifrost Tier-1 राउटर साइडकार
+
+**कहिले फ्लिप गर्ने:**
+
+- तपाइँ ≥ 3 `omniroute` प्रतिकृतिहरू चलाउनुहुन्छ र एकल Go प्रक्रियामा प्रदायक रोटेशन केन्द्रीकृत चाहनुहुन्छ।
+- तपाईं सबै प्रतिकृतिहरूमा अपस्ट्रिम-प्रदायक अनुरोधहरूको लागि एकल audit/logging सतह चाहनुहुन्छ।
+- तपाइँ Tier-1 राउटिङ तहको तेर्सो मापन OmniRoute प्रतिकृतिहरूबाट स्वतन्त्र चाहनुहुन्छ।
+
+**यसले के थप्छ:**
+
+| सेवा      | छवि                               | पोर्टहरू | नोटहरू                                                             |
+| --------- | --------------------------------- | -------- | ------------------------------------------------------------------ |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`   | गो-आधारित Tier-1 राउटर; लगातार लग भोल्युम `omniroute_bifrost_logs` |
+
+**सक्रियता:** `.env.example` मा `BIFROST_BASE_URL=http://bifrost:8080` सेट गर्नुहोस्। [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) ( PR #4381 मा थपिएको) मा अवस्थित साइडकार प्रोक्सी मार्गले यसलाई स्वचालित रूपमा उठाउनेछ।
+
+**Env vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` ( `.env.example` लाइनहरू 1685-1695 हेर्नुहोस्)।
 
 ## यो PR ले स्पष्ट रूपमा नगर्ने कामहरू
 

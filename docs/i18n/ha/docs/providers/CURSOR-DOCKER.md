@@ -84,16 +84,9 @@ Windows yawanci suna haɗa da **Total**, **Auto + Composer**, da **API**. Idan
 limits sun bayyana babu komai, sake gudanar da **Shiga da Cursor** ko sake shigo da tokens (ba a
 ƙara buƙatar shigo daga IDE shi kaɗai).
 
-## Saƙonni marasa komai / ƙarewar amfani
+## Babu komai ya juya / baya amfani
 
-Lokacin da Cursor ya karɓi Run amma bai dawo da rubutun assistant ba (abin da aka fi gani idan
-an ƙare premium usage), OmniRoute yana nuna **429** mai bayanin abin da za a yi (alamun quota) ko
-**502** tare da jagora — ba kawai “Provider ya dawo da abun ciki mara komai” ba. Gazawar streaming
-kamar `not_found: AI Model Not Found` (lokacin da usage window ya ƙare) ana
-rarraba su a matsayin **an kai iyakar Cursor / amfani ya wuce iyaka**, kuma saƙon yana nan
-ta cikin SSE pipeline (shared empty-stream guard ba ya maye gurbin kuskuren da aka
-riga aka fitar). Duba Provider Limits, gwada samfurin **`auto`**, ko ƙara
-iyakokin tsarin Cursor.
+Lokacin da Cursor ya karɓi Gudu amma ya dawo ba wani rubutu na taimakawa ba (na kowa lokacin da babban amfani ya ƙare, ko shirin bai haɗa da abin ƙira ba), OmniRoute yana shimfida abin aiki.** 429** (ciwon kai) ko a** 404** tare da shiriya — ba tsirara "Mai bayarwa ya dawo da abun ciki mara komai". An keɓance 404 zuwa waccan haɗin da ƙirar (ƙulle gajeriyar ƙirar ƙira), don haka sauran ƙirar Cursor suna ci gaba da zirga-zirga kuma mai ba da wutar lantarki ba ya tauye. An kasa kasawar yawo kamar `not_found: AI Model Not Found` (tagar amfani ta ƙare) azaman** Ƙimar Cursor iyaka / amfani ya wuce** kuma adana wannan saƙon ta bututun SSE (Mai tsaron rafi da aka raba ba ya sake rubuta kuskuren da aka rigaya ya fito). Bincika Iyakokin Mai bayarwa, gwada samfuri**`auto`** , ko tada iyakokin shirin Cursor.
 
 ## Sigar client (headless)
 

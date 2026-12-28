@@ -27,6 +27,7 @@ import { translateNonStreamingClientResponse } from "./nonStreamingClientTransla
 import { parseNonStreamingResponseBody, isJsonRecord } from "./nonStreamingResponseParse.ts";
 import { NonStreamingResponseTooLargeError } from "./nonStreamingResponseBody.ts";
 import { restoreNonStreamingToolNames } from "./passthroughToolNames.ts";
+import { inheritApiKeyFailureFence } from "./apiKeyFailureFence.ts";
 import { inheritCodexResponseFence } from "../../services/codexAccount/fences.ts";
 import { extractUsageFromResponse } from "../usageExtractor.ts";
 import { readDigitalOceanError } from "../../utils/digitaloceanError.ts";
@@ -129,6 +130,7 @@ export interface ProviderLegInput {
   translatedBody?: Record<string, unknown>;
   toolNameMap?: Map<string, string> | null;
   customToolNames?: ReadonlySet<string>;
+  toolSearchToolNames?: ReadonlySet<string>;
   requestToolIdentityMap?: Map<string, { namespace?: string; name: string }> | null;
   reasoningCacheScope?: string | null;
   /** Canonical requested model used by the read-side translation; defaults to `model`. */
@@ -402,6 +404,7 @@ function finishOk(
       null,
     responseToolNameMap,
     customToolNames: input.customToolNames,
+    toolSearchToolNames: input.toolSearchToolNames,
     requestToolIdentityMap: input.requestToolIdentityMap ?? null,
     reasoningCacheScope: input.reasoningCacheScope ?? null,
     reasoningCacheModel: input.reasoningCacheModel ?? inputModel ?? paramsModel,
@@ -580,6 +583,7 @@ export async function runNonStreamingProviderLeg(
         // keyed on it must use that attempt's fence, not the invocation's original one.
         if (outcome.result.response && sanitized.response) {
           inheritCodexResponseFence(outcome.result.response, sanitized.response);
+          inheritApiKeyFailureFence(outcome.result.response, sanitized.response);
         }
         return {
           kind: "error",

@@ -102,20 +102,20 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 ## Saklama ve Temizleme
 
-İki ayrı saklama süresine uyulur:
+İki ayrı saklama aralığına uyulur:
 
-| Ortam değişkeni             | Varsayılan | Uygulandığı yerler                                                |
+| Ortam değişkeni             | Varsayılan | Şunlar için geçerlidir:                                           |
 | --------------------------- | ---------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`        | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`        | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`   | `call_logs` için satır sınırı budaması                            |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`   | `proxy_logs` için satır sınırı budaması                           |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`   | `call_logs` için sıra kapağı trimi                                |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`   | `proxy_logs` için sıra kapağı trimi                               |
 
-`cleanupExpiredLogs()` saklama işlemini çalıştırır. Sunucu başlatılırken `src/instrumentation-node.ts` üzerinden çağrılır. Her çalıştırma, tablo başına silme sayılarını içeren bir `compliance.cleanup` denetim olayı kaydeder. Uzun süreli yazma kilitlerinden kaçınmak için proxy/çağrı günlüğü budama işlemi gruplar hâlinde (`BATCH_SIZE = 5000`) gerçekleştirilir.
+`cleanupExpiredLogs()` saklama geçişini çalıştırır. `src/instrumentation-node.ts` sunucunun başlatılmasından sonra beklenmeden planlanır, bu nedenle başlangıç, süresi dolmuş büyük bir `usage_history` biriktirme günlüğünün toplanıp silinmesini beklemez. Geçiş, ifade başına bir UTC günü arka planda çalışır ve günler arasında sonuç verir (her günün toplama ve silme işlemleri hala SQLite üzerinde eşzamanlı olarak yürütülür) ve zamanlanmış saklama geçişi, çakışmak yerine arkasında serileştirilir. Her çalıştırma, tablo başına silme sayımlarıyla birlikte bir `compliance.cleanup` denetim olayını günlüğe kaydeder ve kullanım geçmişi geçişi, silinen gün başına bir ilerleme satırını günlüğe kaydeder. Uzun yazma kilitlerini önlemek için proxy günlüğü kırpma işlemi toplu olarak yapılır (`BATCH_SIZE = 5000`). Süresi dolmuş `call_logs` satırları ve `call_logs` sınırının üzerindeki satırlar bir seferde 500 adet silinir. Geçiş, bu grupların her birinden sonra olay döngüsüne geçer, böylece istekler arada sunulur.
 
-Manuel istek geçmişi temizleme işlemi, saklama işleminden ayrıdır. Request Logs sayfası, `call_logs`, eski `request_detail_logs` kayıtlarını ve `${DATA_DIR}/call_logs/` altındaki yerel istek eserlerini silen `POST /api/settings/purge-request-history` uç noktasını çağırır.
+Manuel istek geçmişi temizleme, saklamadan farklıdır. İstek Günlükleri sayfası, `call_logs`, eski `request_detail_logs` ve `${DATA_DIR}/call_logs/` altındaki yerel istek yapıtlarını silen `POST /api/settings/purge-request-history` çağırır.
 
-Varsayılanlar `src/lib/logEnv.ts` içinde tanımlanmıştır (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Varsayılanlar `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`) cinsinden tanımlanır.
 
 ## `noLog` Devre Dışı Kalma ( API anahtarı başına)
 

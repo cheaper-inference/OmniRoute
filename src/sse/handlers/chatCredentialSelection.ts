@@ -50,6 +50,7 @@ export function selectChatCredentials({
   });
   return getProviderCredentialsWithQuotaPreflight(provider, null, allowedConnections, model, {
     ...options,
+    reportUnavailableModel: true,
     excludeConnectionIds: Array.from(excluded),
     ...(ownerConnectionId ||
     effectiveForcedId ||

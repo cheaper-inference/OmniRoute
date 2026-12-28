@@ -1,3 +1,4 @@
+import { runWithApiKeyFailureFence } from "./apiKeyFailureFence.ts";
 import type { HttpAttemptSelection } from "../../utils/providerHttpAttempts.ts";
 /**
  * Non-streaming response path, lifted out of handleChatCore.
@@ -227,6 +228,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     effectiveEffortMeta,
     contextEditingEnabled,
     customToolNames,
+    toolSearchToolNames,
     fallbackAttempts,
     isClaudeCodeCompatible,
     isResponsesEndpoint,
@@ -433,6 +435,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       translatedBody: translatedBody as Record<string, unknown>,
       toolNameMap,
       customToolNames,
+      toolSearchToolNames,
       requestToolIdentityMap,
       reasoningCacheScope,
       reasoningCacheModel: model,
@@ -454,18 +457,20 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       const errUpstreamBody = err?.upstreamErrorBody;
       if (err) {
         await runWithCodexResponseFence(err.response, () =>
-          applyProviderFailureClassification({
-            statusCode: err.status,
-            message: errMessage,
-            headers: errHeaders,
-            upstreamErrorBody: errUpstreamBody,
-            // B12: an internal wait that is null (header discarded under a ceiling) stays null.
-            retryAfterMs:
-              err.internalRetryAfterMs !== undefined
-                ? err.internalRetryAfterMs
-                : (err.retryAfterMs ?? null),
-            targetModel: currentModel,
-          })
+          runWithApiKeyFailureFence(err.response, () =>
+            applyProviderFailureClassification({
+              statusCode: err.status,
+              message: errMessage,
+              headers: errHeaders,
+              upstreamErrorBody: errUpstreamBody,
+              // B12: an internal wait that is null (header discarded under a ceiling) stays null.
+              retryAfterMs:
+                err.internalRetryAfterMs !== undefined
+                  ? err.internalRetryAfterMs
+                  : (err.retryAfterMs ?? null),
+              targetModel: currentModel,
+            })
+          )
         );
       }
 
@@ -716,6 +721,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
               translatedBody: translatedBody as Record<string, unknown>,
               toolNameMap: followUpFinalized.toolNameMap,
               customToolNames,
+              toolSearchToolNames,
               requestToolIdentityMap: followUpFinalized.requestToolIdentityMap,
               reasoningCacheScope,
               reasoningCacheModel: model,

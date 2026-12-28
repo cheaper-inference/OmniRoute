@@ -26,22 +26,19 @@ Overvågning      ← OMORGANISERET (Gruppe B, plan 16)
 
 ---
 
-## Sektionen Omkostninger (ny, niveau 1)
+## Omkostningsafsnit (nyt, niveau 1)
 
 Stipræfiks: `/dashboard/costs/`
 
-| Element           | URL                                  | Beskrivelse                                       |
-| ----------------- | ------------------------------------ | ------------------------------------------------- |
-| Oversigt          | `/dashboard/costs`                   | Samlet omkostningsdashboard (flyttet fra Analyse) |
-| Priser            | `/dashboard/costs/pricing`           | Pristabel pr. model                               |
-| Budget            | `/dashboard/costs/budget`            | Budgetgrænser + advarsler                         |
-| Kvotedeling       | `/dashboard/costs/quota-share`       | Kvotedelingspuljer + forbrug                      |
-| Plankonfiguration | `/dashboard/costs/quota-share/plans` | Plantilpasninger pr. udbyder                      |
+| Punkt       | URL                                  | Beskrivelse                                                    |
+| ----------- | ------------------------------------ | -------------------------------------------------------------- |
+| Oversigt    | `/dashboard/costs`                   | Dashboard for aggregerede omkostninger (flyttet fra Analytics) |
+| Prissætning | `/dashboard/costs/pricing`           | Pristabel pr. model                                            |
+| Budget      | `/dashboard/costs/budget`            | Budgettærskler + advarsler                                     |
+| Kvotedeling | `/dashboard/costs/quota-share`       | Quota Share puljer + brug                                      |
+| Plan Config | `/dashboard/costs/quota-share/plans` | Per-udbyder plan tilsidesætter                                 |
 
-**Begrundelse**: Priser, Budget og Kvotedeling lå tidligere under
-`Overvågning > Omkostningsparametre`. Ved at flytte dem til en dedikeret sektion
-på øverste niveau bliver de nemmere at finde uden at skulle navigere gennem
-observerbarhedsværktøjer.
+**Begrundelse** : Prissætning, budget og kvotedeling var tidligere under `Monitoring > Costs Parameters`. Flytning af dem til en dedikeret sektion på øverste niveau gør dem synlige uden at navigere gennem observerbarhedsværktøjer.
 
 ---
 
@@ -75,44 +72,38 @@ Overvågning
 
 ---
 
-## Aktivitet kontra Revisionslog
+## Aktivitet vs revisionslog
 
-Disse to er nu adskilte:
+Disse to er nu forskellige:
 
-| Dimension           | Aktivitet (`/dashboard/activity`)                       | Revisionslog (`/dashboard/audit`)          |
-| ------------------- | ------------------------------------------------------- | ------------------------------------------ |
-| **Formål**          | Brugervendt hændelsesfeed ("hvad skete der for nylig")  | Compliance-/sikkerhedslog                  |
-| **Datakilde**       | `GET /api/compliance/audit-log?level=high`              | `GET /api/compliance/audit-log?level=all`  |
-| **Format**          | Tidslinje, grupperet efter dag, læsbare verber + ikoner | Kompakt sideinddelt tabel, 50/side         |
-| **Filtre**          | Hændelsestypekategori                                   | Handling, alvorlighed, aktør, datointerval |
-| **Eksport**         | Ikke tilgængelig                                        | JSON-eksport                               |
-| **Aktørfilter**     | Ikke relevant                                           | Kan filtreres efter aktør                  |
-| **Viste hændelser** | Kun handlinger på højt niveau (tilladelsesliste)        | Alle revisionshændelser                    |
+| Dimension              | Aktivitet (`/dashboard/activity`)                                | Revisionslog (`/dashboard/audit`)                 |
+| ---------------------- | ---------------------------------------------------------------- | ------------------------------------------------- |
+| **Formål**             | Brugervendt hændelsesfeed ("hvad skete der for nylig")           | Overholdelses-/sikkerhedslog                      |
+| **Datakilde**          | `GET /api/compliance/audit-log?level=high`                       | `GET /api/compliance/audit-log?level=all`         |
+| **Format**             | Tidslinje, grupperet efter dag, menneskelæselige verber + ikoner | Tæt pagineret bord, 50/page                       |
+| **Filtre**             | Begivenhedstypekategori                                          | Handling, sværhedsgrad, skuespiller, datointerval |
+| **Eksportere**         | Ikke tilgængelig                                                 | JSON eksport                                      |
+| **Skuespiller filter** | Ikke relevant                                                    | Filtreret efter skuespiller                       |
+| **Begivenheder vist**  | Kun handlinger på højt niveau (tilladelsesliste)                 | Alle revisionsbegivenheder                        |
 
 ### Tilladelsesliste for handlinger på højt niveau
 
-Defineret i `src/lib/audit/highLevelActions.ts`. Styrer, hvilke hændelser der vises i
-Aktivitetsfeedet. Tilladelseslisten omfatter:
+Defineret i `src/lib/audit/highLevelActions.ts`. Styrer, hvilke begivenheder der vises i aktivitetsfeedet. Tilladelseslisten inkluderer:
 
-- Hændelser for tilføjelse/fjernelse/test af udbydere
-- Oprettelse/opdatering/sletning af kombinationer
-- API-nøglers livscyklus (oprettelse, tilbagekaldelse, rotation)
-- Budgetgrænse nået
-- Login/logout for godkendelse
-- Oprettelse af cloudagentsession
-- Registrering af MCP-værktøj
-- Oprettelse/sletning af webhook
-- Ændringer af kvotepuljer/-planer (`quota.*`-handlinger, Gruppe B)
-- Platformshændelser (opdatering, udrulning)
-- Installation/fjernelse af færdighed
+- Udbyderlegitimationsoplysninger oprettet, anvendt, opdateret, tilbagekaldt, importeret eller eksporteret og blokeret SSRF forsøg
+- API -nøgler oprettet, gendannet, slettet, forbudt, ophævet, aktiveret eller deaktiveret, og omfangsændringer
+- Kombinationer, der mistede eller stadig bruger en model, der forlod udbyderens katalog, fundet af modelsynkroniseringen. Oprettelse, redigering og sletning af en kombination registrerer ingen begivenhed
+- Adgangskodelogon, de fleste mislykkede forsøg og logout. Hændelserne `auth.passkey.*`, `auth.mfa.*` og `cli.connect.*` er kun i revisionsloggen
+- Opdateringer af indstillinger, inklusive dem, der mislykkedes
+- Webhook create/update/delete
+- Kvotepulje, planlæg og gem ændringer (`quota.*` -handlinger, gruppe B)
+- Synkroniseringstokens oprettet eller tilbagekaldt og afslører en service API nøgle
 
-Hændelser, der ikke er på denne liste, vises kun i Revisionsloggen.
+Hændelser, der ikke er på denne liste, vises kun i revisionsloggen.
 
 ### Tilføjelse af en ny handling på højt niveau
 
-Rediger `src/lib/audit/highLevelActions.ts`, og føj handlingsstrengen til
-`HIGH_LEVEL_ACTIONS`. Dette kræver en PR (listen er kode og kan ikke konfigureres
-via databasen). Det tilsvarende ikon kan føjes til `src/lib/audit/activityIcons.ts`.
+Rediger `src/lib/audit/highLevelActions.ts` og tilføj handlingsstrengen til `HIGH_LEVEL_ACTIONS`. Dette kræver en PR (listen er kode, ikke DB-konfigurerbar). Det tilsvarende ikon kan føjes til `src/lib/audit/activityIcons.ts`.
 
 ---
 
