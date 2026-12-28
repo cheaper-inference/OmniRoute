@@ -3,85 +3,90 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b112",
+    "batchId": "b113",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b112-b6f7e8f62c9d",
-    "candidateSha": "b6f7e8f62c9d66effa17ec7501982f50e3885e20",
-    "baseSha": "c6b32536017ef066fa4c447b5bd598bd67677098",
-    "treeSha": "b7c4d1d9180c7f5d910cd9e4b2d103389cb8994a",
+    "candidateRef": "omni-queue/release-v3.8.57/b113-049da4e34290",
+    "candidateSha": "049da4e34290c23d475f522d8a87a47a38a2d8ec",
+    "baseSha": "b6f7e8f62c9d66effa17ec7501982f50e3885e20",
+    "treeSha": "91bfa6d40823f033fa908f2f6a8d0697d3688a5f",
     "prs": [
       {
-        "n": 24307,
-        "head": "9d00ca2490f4ceee83ae863e665603c783288db1",
-        "title": "fix(cli): make omniroute cache clear and cache status work",
-        "author": "Kelpy2004",
-        "labeledAt": "2026-12-27T22:19:04Z"
-      },
-      {
-        "n": 24308,
-        "head": "3df9b9ceb0cd6a8082f3aaf34795e2dec81edad8",
-        "title": "fix(cli): read the quota of each account in omniroute quota",
-        "author": "Kelpy2004",
-        "labeledAt": "2026-12-27T22:19:11Z"
-      },
-      {
-        "n": 23869,
-        "head": "cbee3373dd9de1c249746dcd1e1334be96584842",
-        "title": "test(dashboard): derive provider toggle fixtures from component types",
+        "n": 23871,
+        "head": "d84e34bd2731871363343065b10f778554f020df",
+        "title": "test(dashboard): narrow render errors in CLI detail page tests",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-27T22:25:26Z"
+        "labeledAt": "2026-12-27T22:25:33Z"
+      },
+      {
+        "n": 24319,
+        "head": "30c14fc480e164413aa049c52d421d5b3b60dba2",
+        "title": "fix(api): limit a resilience reset to the provider it names",
+        "author": "Kelpy2004",
+        "labeledAt": "2026-12-27T22:36:57Z"
+      },
+      {
+        "n": 23430,
+        "head": "513dffc46eba8ca07ff2f45e7dc7af1756517ccd",
+        "title": "refactor(sse): simplify first user text extraction",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T22:55:32Z"
+      },
+      {
+        "n": 23431,
+        "head": "b550a41253be3367803d851bdf3b135dca07abab",
+        "title": "refactor: remove unused per-plugin directory watcher",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T22:55:38Z"
+      },
+      {
+        "n": 23438,
+        "head": "9a5563455c3adcad1afa56fff047e3125104708d",
+        "title": "refactor(dashboard): reuse region buttons for Alibaba and Xiaomi",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-27T22:55:45Z"
+      },
+      {
+        "n": 24085,
+        "head": "96d43cc779892cf59daa265d815a96c23d6bc166",
+        "title": "fix(cli): show the days in omniroute cost --group-by day",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-27T23:01:07Z"
+      },
+      {
+        "n": 23990,
+        "head": "b79cb8ccc699a371a27eb682117b76fb7c0e89a7",
+        "title": "feat(providers): add Telnyx Inference as an OpenAI-compatible API-key provider",
+        "author": "a692570",
+        "labeledAt": "2026-12-27T23:01:15Z"
+      },
+      {
+        "n": 24317,
+        "head": "a82e70e8eda2d2cf406d8f58eca1589f792accc9",
+        "title": "fix(cli): list the real breakers and cooldowns in omniroute resilience",
+        "author": "Kelpy2004",
+        "labeledAt": "2026-12-28T00:30:05Z"
+      },
+      {
+        "n": 24332,
+        "head": "c35de755e4eba665cc5230da4e40267ecab7407f",
+        "title": "docs: fix free-tier table column alignment",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-28T01:10:01Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-28T00:50:35.276Z",
+    "stage": "testing",
+    "startedAt": "2026-12-28T01:23:27.569Z",
     "attempts": 0,
-    "bisect": {
-      "rootBatchId": "b106",
-      "segments": [
-        [
-          {
-            "n": 24307,
-            "head": "9d00ca2490f4ceee83ae863e665603c783288db1",
-            "title": "fix(cli): make omniroute cache clear and cache status work",
-            "author": "Kelpy2004",
-            "labeledAt": "2026-12-27T22:19:04Z"
-          },
-          {
-            "n": 24308,
-            "head": "3df9b9ceb0cd6a8082f3aaf34795e2dec81edad8",
-            "title": "fix(cli): read the quota of each account in omniroute quota",
-            "author": "Kelpy2004",
-            "labeledAt": "2026-12-27T22:19:11Z"
-          },
-          {
-            "n": 23869,
-            "head": "cbee3373dd9de1c249746dcd1e1334be96584842",
-            "title": "test(dashboard): derive provider toggle fixtures from component types",
-            "author": "JxnLexn",
-            "labeledAt": "2026-12-27T22:25:26Z"
-          }
-        ]
-      ],
-      "culprits": [],
-      "landed": [
-        24305,
-        24306,
-        24318,
-        24320,
-        24304,
-        24322,
-        24315,
-        24314
-      ],
-      "steps": 7,
-      "hang": false,
-      "rootRedChecks": [
-        "Unit Tests (11/16)"
-      ]
-    },
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "b6f7e8f62c9d66effa17ec7501982f50e3885e20",
+      "ref": "omni-queue/release-v3.8.57/b112-b6f7e8f62c9d",
+      "status": "green",
+      "startedAt": "2026-12-28T00:50:35.276Z",
+      "signatures": []
+    },
     {
       "baseSha": "c6b32536017ef066fa4c447b5bd598bd67677098",
       "ref": "omni-queue/release-v3.8.57/b111-c6b32536017e",
@@ -144,69 +149,21 @@
       "status": "green",
       "startedAt": "2026-12-27T21:06:16.337Z",
       "signatures": []
-    },
-    {
-      "baseSha": "6f8d6e99787f0454a341ffdd8086a7d07a3d0802",
-      "ref": "omni-queue/release-v3.8.57/b97-6f8d6e99787f",
-      "status": "green",
-      "startedAt": "2026-12-27T20:35:11.965Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 112,
-    "ciRuns": 115,
-    "landedPrs": 426,
-    "landedBatches": 95,
+    "batchSeq": 113,
+    "ciRuns": 116,
+    "landedPrs": 429,
+    "landedBatches": 96,
     "redBatches": 17,
     "bisections": 2,
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-26T17:28:23.027Z",
-      "type": "landed",
-      "batchId": "b61",
-      "prs": [
-        24124,
-        24221,
-        24209,
-        24217,
-        22665,
-        24218
-      ],
-      "sha": "e4c07c2a7bb9fcf97457b51fcad48bd1eb909c75",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51982522927"
-    },
-    {
-      "at": "2026-12-26T17:37:29.091Z",
-      "type": "batch-started",
-      "batchId": "b63",
-      "prs": [
-        24232
-      ],
-      "sha": "94eca05842f715724cdcb1c5606f62ec05448970",
-      "detail": "1 PR(s) on 2a71ad61aeb8; window 12; stacked on b62, compared with f0c105c333fd",
-      "labeledAt": {
-        "24232": "2026-12-26T17:36:07Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51983568745"
-    },
-    {
-      "at": "2026-12-26T17:49:01.021Z",
-      "type": "checks-green",
-      "batchId": "b62",
-      "prs": [
-        24181
-      ],
-      "sha": "2a71ad61aeb806bf858ff77abfad24dbef77696a",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51985061319"
-    },
     {
       "at": "2026-12-26T17:49:24.749Z",
       "type": "land-blessed",
@@ -3790,12 +3747,65 @@
       ],
       "sha": "b6f7e8f62c9d66effa17ec7501982f50e3885e20",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52201714317"
+    },
+    {
+      "at": "2026-12-28T01:22:49.657Z",
+      "type": "land-blessed",
+      "batchId": "b112",
+      "prs": [
+        24307,
+        24308,
+        23869
+      ],
+      "sha": "b6f7e8f62c9d66effa17ec7501982f50e3885e20",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52201714317"
+    },
+    {
+      "at": "2026-12-28T01:22:52.767Z",
+      "type": "landed",
+      "batchId": "b112",
+      "prs": [
+        24307,
+        24308,
+        23869
+      ],
+      "sha": "b6f7e8f62c9d66effa17ec7501982f50e3885e20",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52201714317"
+    },
+    {
+      "at": "2026-12-28T01:23:32.431Z",
+      "type": "batch-started",
+      "batchId": "b113",
+      "prs": [
+        23871,
+        24319,
+        23430,
+        23431,
+        23438,
+        24085,
+        23990,
+        24317,
+        24332
+      ],
+      "sha": "049da4e34290c23d475f522d8a87a47a38a2d8ec",
+      "detail": "9 PR(s) on b6f7e8f62c9d; window 11",
+      "labeledAt": {
+        "23430": "2026-12-27T22:55:32Z",
+        "23431": "2026-12-27T22:55:38Z",
+        "23438": "2026-12-27T22:55:45Z",
+        "23871": "2026-12-27T22:25:33Z",
+        "23990": "2026-12-27T23:01:15Z",
+        "24085": "2026-12-27T23:01:07Z",
+        "24317": "2026-12-28T00:30:05Z",
+        "24319": "2026-12-27T22:36:57Z",
+        "24332": "2026-12-28T01:10:01Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52201714317"
     }
   ],
-  "updatedAt": "2026-12-28T01:22:47.665Z",
-  "batchWindow": 11,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-28T01:22:47.664Z"
-  }
+  "updatedAt": "2026-12-28T01:23:33.812Z",
+  "batchWindow": 11
 }
