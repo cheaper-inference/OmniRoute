@@ -172,6 +172,8 @@ export async function runSkillsExecute(id, opts, cmd) {
   }
   const { execution } = await res.json();
   emit(execution, globalOpts);
+  // the route answers 200 for a skill that throws or times out too
+  if (execution.status !== "success") process.exitCode = 1;
 }
 
 export async function runSkillsExecutions(opts, cmd) {

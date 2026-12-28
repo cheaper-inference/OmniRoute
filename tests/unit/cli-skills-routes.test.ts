@@ -124,6 +124,30 @@ test("skills execute runs the skill of any owner and prints the result", async (
   }
 });
 
+test("skills execute prints a failed run and exits with 1", async () => {
+  const { id } = await addSkill("broken");
+  const failures = {
+    error: async () => {
+      throw new Error("no such file");
+    },
+    timeout: () => new Promise<never>(() => {}),
+  };
+  skillExecutor.setTimeout(50);
+  try {
+    for (const [status, handler] of Object.entries(failures)) {
+      skillExecutor.registerHandler("echo", handler);
+      const out = JSON.parse(await run(() => runSkillsExecute(id, {}, cmd)));
+      assert.equal(out.status, status);
+      assert.ok(out.errorMessage);
+      assert.equal(process.exitCode, 1);
+      process.exitCode = undefined;
+    }
+  } finally {
+    skillExecutor.setTimeout(30000);
+    process.exitCode = undefined;
+  }
+});
+
 test("skills execute reports a skill that is off or missing", async () => {
   const { id } = await addSkill("switched-off");
   await run(() => runSkillsDisable(id, { yes: true }, cmd));
