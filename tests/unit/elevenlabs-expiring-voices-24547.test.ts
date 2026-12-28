@@ -1,5 +1,5 @@
 /**
- * #24547: ElevenLabs' Default voices expire on December 31, 2026. The IDs and the replacements
+ * #24547: ElevenLabs' Default voices expire on December 31, 2026. The expiring IDs
  * come from https://elevenlabs.io/docs/help-center/product/voices/my-voices/what-are-default-voices
  */
 import assert from "node:assert/strict";
@@ -22,10 +22,10 @@ const EXPIRING_VOICE_IDS = `
   .split(/\s+/);
 
 for (const [voice, id] of [
-  ["nova", "OZ0L6eISlOejga3XjDFt"],
-  ["Bella", "OZ0L6eISlOejga3XjDFt"],
-  ["fable", "8dEUmyPMdDdK91vboYih"],
-  ["Brian", "8dEUmyPMdDdK91vboYih"],
+  ["nova", "ThT5KcBeYPX3keUQqHPh"], // Dorothy
+  ["Bella", "ThT5KcBeYPX3keUQqHPh"],
+  ["fable", "ErXwobaYiN019PkySvjV"], // Antoni
+  ["Brian", "ErXwobaYiN019PkySvjV"],
 ]) {
   test(`ElevenLabs speech with the voice ${voice} uses a voice that does not expire`, async (t) => {
     const urls: string[] = [];
