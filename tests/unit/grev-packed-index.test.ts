@@ -180,7 +180,10 @@ test("automatic lookups use only authorized visible blocks, leave the prefix int
       const items = wire.messages as typeof messages;
       const results = items.filter((x) => x.role === "tool");
       assert.equal(results.length, expected);
-      if (expected) assert.match(results[0].content, /Birch retention is 21 days/);
+      if (expected) {
+        assert.match(items.at(-2)!.content, /^Context rollover/);
+        assert.match(results[0].content, /Birch retention is 21 days/);
+      }
       return {
         response: Response.json({
           choices: [{ message: { role: "assistant", content: "done" } }],

@@ -28,6 +28,10 @@ At a 90% trigger, a rollover that would still fill at least 85% of the input bud
 
 Use `excludedModelKeys` to skip specific `provider/model` targets. The optional `currentPromptPipeline` processes only the newest user prompt.
 
+## Prefix reuse with `llama-cpp`
+
+For eligible OpenAI chat requests with a stable session ID, OmniRoute reuses the memory and skill instructions and tools it injected at the start of the session. This keeps the prompt prefix stable for KV cache reuse. Changes to the opening messages, client tools, memory settings or skill list can rebuild the prefix. Editing or deleting a saved memory alone does not refresh that snapshot. Start a new session to pick up those changes immediately. The snapshot expires after one hour of inactivity.
+
 ## Retrieval and limits
 
 For a short recall question, the gateway can match keywords or identifiers and include relevant archived passages before the first call. The model can also request passages through the private `context_archive_retrieve` tool. Both paths use only references authorized for the request.

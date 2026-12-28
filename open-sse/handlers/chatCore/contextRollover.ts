@@ -11,7 +11,7 @@
  *
  * Everything else that would rewrite the prefix (prompt-compression engines, output styles,
  * provider context editing and the proactive 70% compaction pass) is skipped for the request.
- * For eligible requests with a known budget, only GrevCaching may shorten history.
+ * For eligible requests with a known budget, only context rollover may shorten history.
  * The final gateway budget check still rejects a request that cannot fit safely.
  *
  * Authenticated OpenAI chat requests can
@@ -229,7 +229,7 @@ export async function prepareGatewayRollover(
             );
       if (tokens >= ceiling) {
         stopped =
-          "GrevCaching context full after rollover (" +
+          "Context rollover reached the input limit (" +
           tokens +
           " input tokens, stop at " +
           ceiling +

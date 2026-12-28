@@ -2,8 +2,29 @@ import { it } from "node:test";
 import assert from "node:assert/strict";
 import {
   indexReference,
+  keywords,
   selectReferences,
 } from "../../../open-sse/services/compression/engines/appendPreservingCcr/keywordIndex.ts";
+it("scans a 32,000-character unbroken section without quadratic backtracking", () => {
+  const section = "x".repeat(32_000);
+  const start = performance.now();
+  assert.equal(keywords(section), "");
+  indexReference("long-section", "one", section, section);
+  assert.ok(performance.now() - start < 1000, "a single section took a second or longer");
+});
+
+it("excludes entire addresses, URLs and credentials while retaining nearby words", () => {
+  const long = "x".repeat(32_000);
+  assert.equal(
+    keywords(
+      `Birchwood alice@example.org ${long}@hidden.dev https://example.org/${long}/hidden sk-${long}-secret password : privateValue token=secretValue`
+    ),
+    "Birchwood"
+  );
+  indexReference("address", "two", "", "alice@private.example");
+  assert.deepEqual(selectReferences("address", new Set(["two"]), "Recall private.example"), []);
+});
+
 const docs = [
   "Reading 7, chapter 7, part 1/2. A blue house",
   "Reading 7, chapter 7, part 2/2. A second house",

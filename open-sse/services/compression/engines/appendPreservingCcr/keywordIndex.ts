@@ -42,13 +42,47 @@ function formatTerms(top: { raw: string }[]) {
     if (out.length + raw.length + (out ? 2 : 0) <= 96) out += (out ? ", " : "") + raw;
   return out;
 }
+function skipSpace(text: string, offset: number) {
+  while (offset < text.length && /\s/u.test(text[offset])) offset++;
+  return offset;
+}
+
+function sensitiveSpan(text: string, match: RegExpExecArray): [number, number] | null {
+  let start = match.index;
+  let end = start + match[0].length;
+  if (match[1]) {
+    const separator = skipSpace(text, end);
+    if (text[separator] !== ":" && text[separator] !== "=") return null;
+    end = skipSpace(text, separator + 1);
+  } else if (match[0] === "@") {
+    while (start > 0 && !/\s/u.test(text[start - 1])) start--;
+  }
+  while (end < text.length && !/\s/u.test(text[end])) end++;
+  return [start, end];
+}
+
+// Match only fixed markers. Skip the rest of each sensitive token once so a
+// long, unbroken section never triggers a search for @ from every position.
+function searchableText(text: string) {
+  const marker = /https?:\/\/|www\.|@|(?:sk|ghp|gcp|gc-books)[-_]|(password|secret|token|key)/gi;
+  const parts: string[] = [];
+  let cursor = 0;
+  let match: RegExpExecArray | null;
+  while ((match = marker.exec(text))) {
+    const span = sensitiveSpan(text, match);
+    if (!span) continue;
+    const [start, end] = span;
+    parts.push(text.slice(cursor, start), " ");
+    cursor = end;
+    marker.lastIndex = end;
+  }
+  return parts.length ? parts.join("") + text.slice(cursor) : text;
+}
+
 export function keywords(text: string, preview = "") {
   const seen = new Set(preview.toLowerCase().match(/[\p{L}\p{N}_-]+/gu) || []);
   const stats = new Map<string, { raw: string; n: number; weight: number }>();
-  const clean = text.replace(
-    /(?:https?:\/\/|www\.)\S+|\S+@\S+|(?:sk|ghp|gcp|gc-books)[-_]\S+|(?:password|secret|token|key)\s*[:=]\s*\S+/gi,
-    " "
-  );
+  const clean = searchableText(text);
   for (const m of clean.matchAll(/[\p{L}\p{N}_-]+/gu)) {
     const raw = m[0],
       k = raw.toLowerCase();
@@ -112,7 +146,7 @@ const key = (owner: string, hash: string) => JSON.stringify([owner, hash]);
 // Index the existing preview only. No additional text goes into the prompt.
 function identifiers(text: string) {
   const ids = new Set<string>();
-  const clean = text.toLowerCase().replace(/https?:\/\/\S+|\S+@\S+/g, " ");
+  const clean = searchableText(text).toLowerCase();
   for (const m of clean.matchAll(
     /\b(reading|page|chapter|section|part|volume|book|issue|ticket|build|version|revision|line|step|turn|release|episode|item|row|figure|table|task|pr)\s*[:#-]?\s*(\d{1,9}(?:[./]\d{1,9})*)\b/g
   )) {
