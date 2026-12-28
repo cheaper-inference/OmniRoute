@@ -1,4 +1,4 @@
-import { checkedLen, decodeVarint, WT_LEN, WT_VARINT, type Field } from "./wire.ts";
+import { checkedLen, decodeTag, decodeVarint, WT_LEN, WT_VARINT, type Field } from "./wire.ts";
 
 const ASM_TTFT_BREAKDOWN = 8; // AgentServerMessage.ttft_breakdown (beside the oneof)
 
@@ -27,10 +27,8 @@ function decodeTtftBreakdown(buf: Buffer): CursorTtftBreakdown {
   const ms = [0, 0, 0, 0, 0, 0];
   let pos = 0;
   while (pos < buf.length) {
-    const [tag, np] = decodeVarint(buf, pos);
-    pos = np;
-    const fieldNumber = Number(tag >> 3n);
-    const wireType = Number(tag & 0x7n);
+    const { fieldNumber, wireType, nextOffset } = decodeTag(buf, pos);
+    pos = nextOffset;
     if (wireType === 1) {
       if (pos + 8 > buf.length) break;
       if (fieldNumber >= 1 && fieldNumber <= 5) ms[fieldNumber] = buf.readDoubleLE(pos);

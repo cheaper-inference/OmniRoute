@@ -71,6 +71,11 @@ export function decodeVarint(buf: Buffer, offset: number): [bigint, number] {
   throw new Error("varint truncated");
 }
 
+export function decodeTag(buf: Buffer, offset: number) {
+  const [tag, nextOffset] = decodeVarint(buf, offset);
+  return { fieldNumber: Number(tag >> 3n), wireType: Number(tag & 0x7n), nextOffset };
+}
+
 export type Field =
   | { fieldNumber: number; wireType: 0; varint: bigint }
   | { fieldNumber: number; wireType: 2; bytes: Buffer };
@@ -99,10 +104,8 @@ export function decodeFields(buf: Buffer): Field[] {
   const fields: Field[] = [];
   let pos = 0;
   while (pos < buf.length) {
-    const [tag, np] = decodeVarint(buf, pos);
-    pos = np;
-    const fieldNumber = Number(tag >> 3n);
-    const wireType = Number(tag & 0x7n);
+    const { fieldNumber, wireType, nextOffset } = decodeTag(buf, pos);
+    pos = nextOffset;
     if (wireType === WT_VARINT) {
       const [v, np2] = decodeVarint(buf, pos);
       pos = np2;
