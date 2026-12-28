@@ -137,6 +137,7 @@ const REPLY = {
   nodes: [{ id: "x", name: "x", prefix: "x" }],
   lockedIdentifiers: [],
   skills: [{ id: "x", name: "x" }],
+  execution: { id: "x", status: "success" },
   breakers: [{ name: "x", state: "CLOSED" }],
   window: { now: 0 },
   meta: { degraded: [] },
@@ -177,7 +178,7 @@ function argsFor(name: string, command: Command) {
   const required = command.registeredArguments.filter((argument) => argument.required);
   const mandatory = command.options.filter((o) => o.mandatory && o.defaultValue === undefined);
   const generated = [
-    ...required.map((argument) => valueFor(argument.name())),
+    ...required.map((argument) => argument.argChoices?.[0] ?? valueFor(argument.name())),
     ...mandatory.flatMap((o) => [o.long ?? "", o.argChoices?.[0] ?? valueFor(o.attributeName())]),
   ];
   const has = (option: string) => command.options.some((o) => o.long === option);

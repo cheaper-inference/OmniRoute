@@ -2342,14 +2342,6 @@
       "count": 6
     }
   },
-  "tests/unit/cli-combo-suggest-commands.test.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 14
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "tests/unit/cli-completion-dynamic.test.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 11
@@ -2547,7 +2539,7 @@
   },
   "tests/unit/cli-skills-commands.test.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 16
+      "count": 14
     }
   },
   "tests/unit/cli-stop-supervisor-respawn-9455.test.ts": {
