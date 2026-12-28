@@ -51,6 +51,15 @@ const REASONING_REPLAY_PROVIDERS = new Set([
   "command-code",
 ]);
 
+// Qwen4 defaults to preserve_thinking: it emits reasoning_content and accepts
+// the field echoed back on follow-up tool turns, so keep real captured or
+// translated reasoning instead of stripping it. These models accept an absent
+// field on a cache miss (guest hosts such as NVIDIA/Inferway do not require a
+// placeholder), so they are preservation-only rather than placeholder contracts.
+const PRESERVE_ONLY_REASONING_REPLAY_MODEL_PATTERNS = [
+  /(?:^|\/)qwen[-/]?4(?=$|[-./])(?!.*nothink)/i,
+];
+
 const REASONING_REPLAY_MODEL_PATTERNS = [
   /deepseek-r1/i,
   /deepseek-reasoner/i,
@@ -61,7 +70,9 @@ const REASONING_REPLAY_MODEL_PATTERNS = [
   // generic aliases such as kimi-latest as strict thinking models.
   /kimi[-/]k\d/i,
   /qwq/i,
-  /qwen.*think/i,
+  // `nothink` contains `think`, so exclude the opt-out variants explicitly.
+  /qwen(?!.*nothink).*think/i,
+  ...PRESERVE_ONLY_REASONING_REPLAY_MODEL_PATTERNS,
   /glm.*think/i,
   // MiMo (Xiaomi) thinking models — defensive match if a wildcard route
   // assigns a non-`xiaomi-mimo` provider ID to a mimo-* model alias.
@@ -89,6 +100,17 @@ function normalizeProviderForCache(provider: string | null | undefined): string 
 
 function normalizeModelForCache(model: string | null | undefined): string {
   return String(model ?? "").trim();
+}
+
+/**
+ * Check if a model is preservation-only: keep/replay real reasoning supplied by
+ * the client or cache, but do not synthesize a placeholder on a cache miss.
+ */
+export function isPreserveOnlyReasoningReplayModel(model: string | null | undefined): boolean {
+  const normalizedModel = normalizeModelForCache(model);
+  return PRESERVE_ONLY_REASONING_REPLAY_MODEL_PATTERNS.some((pattern) =>
+    pattern.test(normalizedModel)
+  );
 }
 
 /**
