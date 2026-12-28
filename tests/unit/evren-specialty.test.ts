@@ -8,6 +8,7 @@ import { getRerankProvider, parseRerankModel } from "../../open-sse/config/reran
 import {
   getSpeechProvider,
   getTranscriptionProvider,
+  parseTranscriptionModel,
 } from "../../open-sse/config/audioRegistry.ts";
 import {
   getModerationProvider,
@@ -25,6 +26,18 @@ import { handleAudioSpeech } from "../../open-sse/handlers/audioSpeech.ts";
 import { evrenProvider } from "../../open-sse/config/providers/registry/evren/index.ts";
 
 const BASE = "https://evren-llmapi.ssyz.org.tr/v1";
+
+test.after(async () => {
+  const { waitForCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
+  const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+  assert.equal(await waitForCallLogSaves(10_000), true);
+  resetDbInstance();
+});
+
+test("EVREN transcription preserves the existing bare-model route", () => {
+  assert.equal(parseTranscriptionModel("qwen3-asr-1.7b").provider, "cheaperinference");
+  assert.equal(parseTranscriptionModel("evren/qwen3-asr-1.7b").provider, "evren");
+});
 
 test("EVREN specialty services use fixed native endpoints and Bearer auth", () => {
   const configs = [
@@ -104,6 +117,56 @@ test("EVREN System One forwards the selected model, keeps typed answers, never c
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), answer);
   assert.equal(cost, undefined);
+  assert.equal(response.headers.has("x-omniroute-response-cost"), false);
+});
+
+test("EVREN rejects malformed successful decisions without recording usage", async () => {
+  for (const payload of [
+    null,
+    "not-json",
+    { error: "temporarily unavailable" },
+    { model: "laya", answers: {} },
+    { model: "laya", answers: { q: { type: "choice", choice: "" } } },
+    { model: "laya", answers: { q: { type: "noul", noul: 2 } } },
+  ]) {
+    const response = await handleSystemOneProxy({
+      path: "/v1/systemone",
+      target: resolveSystemOneTarget("evren/laya")!,
+      body: { state: "s", questions: { q: { type: "choice", choices: ["x", "y"] } } },
+      credentials: { apiKey: "test-key" },
+      fetchImpl: async () => Response.json(payload),
+      recordUsage: async () => assert.fail("Invalid decisions must not record successful usage"),
+    });
+    assert.equal(response.status, 502);
+    assert.match(await response.text(), /EVREN returned no valid decision result/);
+  }
+});
+
+test("EVREN preserves native calibration fields for every supported answer type", async () => {
+  const answer = {
+    model: "clef",
+    answers: {
+      q: { type: "choice", choice: "x", probabilities: { x: 0.8, y: 0.2 } },
+      n: { type: "noul", noul: 0.97 },
+      s: { type: "score", score: 1.4 },
+    },
+  };
+  const response = await handleSystemOneProxy({
+    path: "/v1/systemone",
+    target: resolveSystemOneTarget("evren/clef")!,
+    body: {
+      state: "s",
+      questions: {
+        q: { type: "choice", choices: ["x", "y"] },
+        n: { type: "noul" },
+        s: { type: "score" },
+      },
+    },
+    credentials: { apiKey: "test-key" },
+    fetchImpl: async () => Response.json(answer),
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), answer);
 });
 
 test("EVREN speech sends its supported default voice rather than alloy", async () => {
@@ -191,6 +254,16 @@ test("EVREN quota preserves account-wide daily and rolling token counters, no in
   );
 });
 
+test("EVREN concurrency-only quota remains visible but cannot affect routing", async () => {
+  const { formatEvrenUsage } = await import("../../open-sse/services/usage/evren.ts");
+  const { convertUsageToQuotaInfo } =
+    await import("../../open-sse/services/genericQuotaFetcher.ts");
+  const usage = formatEvrenUsage({ concurrency_limit: 8, concurrent_requests: 8 });
+  assert.equal(usage.quotas?.concurrency.displayOnly, true);
+  assert.equal(usage.quotas?.concurrency.used, 8);
+  assert.equal(convertUsageToQuotaInfo(usage, { provider: "evren" }), null);
+});
+
 test("EVREN read-only quota fetch is registered and uses Bearer auth, no inference", async () => {
   const { getEvrenUsage } = await import("../../open-sse/services/usage/evren.ts");
   const { USAGE_FETCHER_PROVIDERS } =
@@ -222,16 +295,16 @@ test("EVREN System One handles documented Laya options and Clef images", async (
     const response = await handleSystemOneProxy({
       path: "/v1/systemone",
       target: resolveSystemOneTarget(`evren/${id}`)!,
-      body: { state: "s", questions: { q: {} }, ...fields, unexpected: "omit" },
+      body: { state: "s", questions: { q: { type: "choice" } }, ...fields, unexpected: "omit" },
       credentials: { apiKey: "test-key" },
       fetchImpl: async (_url, init) => {
         assert.deepEqual(JSON.parse(String(init?.body)), {
           model: id,
           state: "s",
-          questions: { q: {} },
+          questions: { q: { type: "choice" } },
           ...fields,
         });
-        return Response.json({ model: id, answers: {} });
+        return Response.json({ model: id, answers: { q: { type: "choice", choice: "a" } } });
       },
     });
     assert.equal(response.status, 200);

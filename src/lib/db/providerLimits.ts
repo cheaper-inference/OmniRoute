@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   sanitizeProviderBillingStatus,
   type ProviderBillingStatus,
@@ -404,6 +405,20 @@ function keepBeforeMarkingPending(
   );
 }
 
+function matchesEvrenQuotaKey(db: DbLike, connectionId: string, expected?: string): boolean {
+  if (expected === undefined) return true;
+  const row = db
+    .prepare<{ api_key: string }>(
+      "SELECT api_key FROM provider_connections WHERE id = ? AND provider = 'evren'"
+    )
+    .get(connectionId);
+  if (!row) return false;
+  const { apiKey } = decryptConnectionFields({ apiKey: row.api_key });
+  return (
+    typeof apiKey === "string" && createHash("sha256").update(apiKey).digest("hex") === expected
+  );
+}
+
 export function setProviderLimitsCacheBatch(
   entries: Array<{
     connectionId: string;
@@ -411,6 +426,7 @@ export function setProviderLimitsCacheBatch(
     codexFence?: CodexConnectionFence | null;
     appServerBinding?: string;
     appServerAccountKey?: string;
+    evrenQuotaKey?: string;
   }>,
   published?: Record<string, ProviderLimitsCacheEntry>
 ): number {
@@ -422,6 +438,7 @@ export function setProviderLimitsCacheBatch(
       // credential revisions still fence out a replaced connection.
       if (
         (item.codexFence && !isCodexConnectionFenceCurrent(item.codexFence)) ||
+        !matchesEvrenQuotaKey(db, item.connectionId, item.evrenQuotaKey) ||
         !matchesAppServerBinding(db, item.connectionId, item.appServerBinding)
       ) {
         if (published) delete published[item.connectionId];

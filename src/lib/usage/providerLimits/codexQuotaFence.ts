@@ -35,6 +35,8 @@ export type FetchedLimitsCache = {
   codexFence?: CodexConnectionFence | null;
   appServerBinding?: string;
   appServerAccountKey?: string;
+  /** Ephemeral EVREN owner check; never serialized to the limits cache. */
+  evrenQuotaKey?: string;
 };
 export type PendingLimitsCacheEntry = {
   connectionId: string;
@@ -42,6 +44,8 @@ export type PendingLimitsCacheEntry = {
   codexFence?: CodexConnectionFence | null;
   appServerBinding?: string;
   appServerAccountKey?: string;
+  /** Ephemeral EVREN owner check; never serialized to the limits cache. */
+  evrenQuotaKey?: string;
 };
 
 /** Drop batch entries whose Codex owner changed; record why instead of persisting them. */

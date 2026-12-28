@@ -18,6 +18,7 @@ import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
 import { CORS_HEADERS } from "../utils/cors.ts";
 import { errorResponse, sanitizeErrorMessage } from "../utils/error.ts";
 import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
+import { OMNIROUTE_RESPONSE_HEADERS } from "@/shared/constants/headers";
 import { generateRequestId } from "@/shared/utils/requestId";
 import { saveCallLog } from "@/lib/usageDb";
 import type { SystemOneTarget } from "../config/systemOneRegistry.ts";
@@ -101,7 +102,7 @@ function upstreamErrorMessage(parsed: SystemOneUpstreamResponse | null): string 
 
 function buildSuccessResponse(
   parsed: SystemOneUpstreamResponse | null,
-  meta: { provider: string; model: string; cost: unknown; startTime: number }
+  meta: { provider: string; model: string; cost: unknown; startTime: number; omitUsdCost?: boolean }
 ): Response {
   const headers = new Headers({ ...CORS_HEADERS, "Content-Type": "application/json" });
   attachOmniRouteMetaHeaders(headers, {
@@ -111,6 +112,8 @@ function buildSuccessResponse(
     latencyMs: Date.now() - meta.startTime,
     requestId: generateRequestId(),
   });
+  // Native EVREN usage is denominated in CR, not USD. Unknown is not zero.
+  if (meta.omitUsdCost) headers.delete(OMNIROUTE_RESPONSE_HEADERS.responseCost);
   return new Response(JSON.stringify(parsed), { status: 200, headers });
 }
 
@@ -484,6 +487,14 @@ function normalizeBackendBody(
       parsed: { message: "Regional provider returned no valid decision result" },
     };
   }
+  if (
+    target.backend === "evren" &&
+    status >= 200 &&
+    status < 300 &&
+    !hasUsableRegionalAnswers(options.body.questions, parsed)
+  ) {
+    return { status: 502, parsed: { message: "EVREN returned no valid decision result" } };
+  }
   if (target.backend !== "cloudflare") return { status, parsed };
   const message = cloudflareErrorMessage(parsed);
   if (status < 200 || status >= 300) return { status, parsed: message ? { message } : parsed };
@@ -694,6 +705,7 @@ export async function handleSystemOneProxy(options: SystemOneProxyOptions): Prom
       provider,
       model: answeredModel,
       cost: options.target.backend === "evren" ? undefined : usage?.cost,
+      omitUsdCost: options.target.backend === "evren",
       startTime,
     });
   } catch (err) {

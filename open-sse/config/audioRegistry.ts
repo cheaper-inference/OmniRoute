@@ -371,7 +371,8 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
     authType: "apikey",
     authHeader: "bearer",
     format: "openai",
-    models: [{ id: "qwen3-asr-1.7b", name: "Qwen3 ASR 1.7B" }],
+    // Keep the established bare model ID routed to CheaperInference.
+    models: [{ id: "qwen3-asr-1.7b", name: "Qwen3 ASR 1.7B", requireProviderPrefix: true }],
   },
   lunaroute: {
     id: "lunaroute",

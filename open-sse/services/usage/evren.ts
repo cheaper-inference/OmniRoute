@@ -34,6 +34,33 @@ function quota(
   };
 }
 
+/** EVREN sometimes omits one token window. Omission alone is not recovery.
+ * Keep the last measured, unexpired missing window; never carry concurrency.
+ * The caller must supply observations only for the same credential.
+ */
+export function retainEvrenTokenWindows<T>(
+  current: Record<string, T>,
+  previous: Record<string, T> | null | undefined,
+  now = Date.now()
+): Record<string, T> {
+  const next = { ...current };
+  for (const name of ["daily", "session"]) {
+    const old = previous?.[name];
+    if (!old || typeof old !== "object") continue;
+    const row = old as { resetAt?: unknown; displayOnly?: unknown; fractionReported?: unknown };
+    if (
+      !Object.hasOwn(next, name) &&
+      row.displayOnly !== true &&
+      row.fractionReported !== false &&
+      typeof row.resetAt === "string" &&
+      Date.parse(row.resetAt) > now
+    ) {
+      next[name] = old;
+    }
+  }
+  return next;
+}
+
 export function formatEvrenUsage(report: unknown) {
   if (!report || typeof report !== "object" || Array.isArray(report)) {
     return { plan: PLAN, message: UNAVAILABLE };
@@ -68,7 +95,7 @@ export function formatEvrenUsage(report: unknown) {
       displayOnly: true,
     };
   }
-  if (!daily && !rolling) return { plan: PLAN, message: UNAVAILABLE };
+  if (Object.keys(quotas).length === 0) return { plan: PLAN, message: UNAVAILABLE };
   // CR is not USD; omit balances rather than invent a conversion or total.
   return { plan: PLAN, quotas };
 }

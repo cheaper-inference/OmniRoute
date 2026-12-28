@@ -166,3 +166,229 @@ test("a usage fetch started under the old key cannot restore its pause after a k
   quotaCache.__clearForTests(); // a cold cache, as after a server start
   assert.equal(quotaCache.isAccountQuotaExhausted(id), false, "no snapshot of the old key remains");
 });
+
+const evrenGeneric = await import("../../open-sse/services/genericQuotaFetcher.ts");
+const dbLimits = await import("../../src/lib/db/providerLimits.ts");
+const { formatEvrenUsage, retainEvrenTokenWindows } =
+  await import("../../open-sse/services/usage/evren.ts");
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
+const future = "2099-01-01T00:00:00Z";
+const exhaustedDaily = {
+  daily_limit_tokens: 100,
+  daily_remaining_tokens: 0,
+  daily_reset_at: future,
+};
+const healthyRolling = { cap: 40, used_tokens: 2, reset_at: future };
+
+async function evrenConnection(tag: string) {
+  return createProviderConnection({
+    provider: "evren",
+    authType: "apikey",
+    name: "evren-" + tag,
+    apiKey: "unit-evren-" + tag,
+    isActive: true,
+    testStatus: "active",
+  });
+}
+
+test("EVREN partial token evidence stays consistent across dashboard, warm and cold cache, and preflight", async () => {
+  const connection = await evrenConnection("partial");
+  const id = String(connection.id);
+  let report: Record<string, unknown> = { ...exhaustedDaily, ...healthyRolling };
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    assert.match(String(url), /evren-llmapi\.ssyz\.org\.tr\/v1\/quota$/);
+    return Response.json(report);
+  };
+  try {
+    await providerLimits.fetchAndPersistProviderLimits(id);
+    const first = await evrenGeneric.fetchGenericQuota(id, connection);
+    assert.equal(first?.windows?.daily.percentUsed, 1);
+    const deferredResponse = deferred<Response>();
+    const started = deferred<void>();
+    globalThis.fetch = async () => {
+      started.resolve();
+      return deferredResponse.promise;
+    };
+    evrenGeneric.invalidateGenericQuotaCache("evren", id);
+    const inflight = evrenGeneric.fetchGenericQuota(id, connection);
+    await started.promise;
+    assert.equal(quotaCache.getQuotaWindowStatus(id, "daily", 100)?.reachedThreshold, true);
+    deferredResponse.resolve(Response.json(healthyRolling));
+    const partial = await inflight;
+    assert.equal(partial?.windows?.daily.percentUsed, 1);
+    assert.equal(partial?.limitReached, true);
+
+    report = healthyRolling;
+    globalThis.fetch = async () => Response.json(report);
+    const result = await providerLimits.fetchAndPersistProviderLimits(id);
+    assert.ok((result.usage.quotas as Record<string, unknown>)?.daily);
+    assert.equal(quotaCache.getQuotaWindowStatus(id, "daily", 100)?.reachedThreshold, true);
+    quotaCache.__clearForTests();
+    assert.equal(quotaCache.getQuotaWindowStatus(id, "daily", 100)?.reachedThreshold, true);
+
+    report = { ...exhaustedDaily, daily_remaining_tokens: 90, ...healthyRolling };
+    evrenGeneric.invalidateGenericQuotaCache("evren", id);
+    const recovered = await evrenGeneric.fetchGenericQuota(id, connection);
+    assert.equal(recovered?.limitReached, false);
+    await providerLimits.fetchAndPersistProviderLimits(id);
+    assert.equal(quotaCache.getQuotaWindowStatus(id, "daily", 100)?.reachedThreshold, false);
+    assert.deepEqual(
+      retainEvrenTokenWindows({}, formatEvrenUsage(exhaustedDaily).quotas, Date.parse(future) + 1),
+      {}
+    );
+  } finally {
+    globalThis.fetch = original;
+    evrenGeneric.__resetGenericQuotaFetcherForTests();
+  }
+});
+
+test("EVREN manual quota fetch under the old key cannot restore the cache, recovery or snapshot after rotation", async () => {
+  const connection = await evrenConnection("manual-old");
+  const id = String(connection.id);
+  const original = globalThis.fetch;
+  const started = deferred<void>();
+  const release = deferred<Response>();
+  globalThis.fetch = async () => {
+    started.resolve();
+    return release.promise;
+  };
+  try {
+    const operation = providerLimits.fetchAndPersistProviderLimits(id);
+    const rejected = assert.rejects(operation, /EVREN API key changed/);
+    await started.promise;
+    await put(id, { apiKey: "unit-evren-manual-new" });
+    release.resolve(Response.json(exhaustedDaily));
+    await rejected;
+    assert.equal(quotaCache.getQuotaCache(id), null);
+    assert.equal(dbLimits.getProviderLimitsCache(id), null);
+    quotaCache.__clearForTests();
+    assert.equal(quotaCache.getQuotaWindowStatus(id, "daily", 100), null);
+  } finally {
+    release.resolve(Response.json(exhaustedDaily));
+    globalThis.fetch = original;
+    evrenGeneric.__resetGenericQuotaFetcherForTests();
+  }
+});
+
+test("EVREN preflight rejects an in-flight old-key result and does not inherit its quota after rotation", async () => {
+  const connection = await evrenConnection("generic-old");
+  const id = String(connection.id);
+  const original = globalThis.fetch;
+  const started = deferred<void>();
+  const release = deferred<Response>();
+  globalThis.fetch = async () => {
+    started.resolve();
+    return release.promise;
+  };
+  try {
+    const operation = evrenGeneric.fetchGenericQuota(id, connection);
+    await started.promise;
+    await put(id, { apiKey: "unit-evren-generic-new" });
+    release.resolve(Response.json(exhaustedDaily));
+    assert.equal(await operation, null);
+    globalThis.fetch = async (_url, init) => {
+      assert.equal(
+        new Headers(init?.headers).get("authorization"),
+        "Bearer unit-evren-generic-new"
+      );
+      return Response.json(healthyRolling);
+    };
+    const fresh = await evrenGeneric.fetchGenericQuota(id, {
+      ...connection,
+      apiKey: "unit-evren-generic-new",
+    });
+    assert.equal(fresh?.windows?.daily, undefined);
+    assert.equal(fresh?.limitReached, false);
+  } finally {
+    release.resolve(Response.json(exhaustedDaily));
+    globalThis.fetch = original;
+    evrenGeneric.__resetGenericQuotaFetcherForTests();
+  }
+});
+
+test("EVREN background refresh cannot resurrect an old key's snapshot", async () => {
+  const connection = await evrenConnection("background-old");
+  const id = String(connection.id);
+  quotaCache.setQuotaCache(id, "evren", formatEvrenUsage(healthyRolling).quotas!);
+  const originalFlag = process.env.APIKEY_QUOTA_REFRESH_ENABLED;
+  process.env.APIKEY_QUOTA_REFRESH_ENABLED = "true";
+  const original = globalThis.fetch;
+  const started = deferred<void>();
+  const release = deferred<Response>();
+  globalThis.fetch = async () => {
+    started.resolve();
+    return release.promise;
+  };
+  try {
+    const operation = quotaCache.__refreshEntryForTests(id);
+    await Promise.race([
+      started.promise,
+      operation.then(() => assert.fail("Expected a quota read")),
+    ]);
+    await put(id, { apiKey: "unit-evren-background-new" });
+    release.resolve(Response.json(exhaustedDaily));
+    await operation;
+    assert.equal(quotaCache.getQuotaCache(id), null);
+    quotaCache.__clearForTests();
+    assert.equal(quotaCache.getQuotaWindowStatus(id, "daily", 100), null);
+  } finally {
+    globalThis.fetch = original;
+    release.resolve(Response.json(exhaustedDaily));
+    if (originalFlag === undefined) delete process.env.APIKEY_QUOTA_REFRESH_ENABLED;
+    else process.env.APIKEY_QUOTA_REFRESH_ENABLED = originalFlag;
+  }
+});
+
+test("EVREN batch drops a completed read if its key changes before deferred batch persistence", async () => {
+  const first = await evrenConnection("batch-old");
+  const second = await evrenConnection("batch-hold");
+  const firstId = String(first.id);
+  const secondId = String(second.id);
+  const original = globalThis.fetch;
+  const started = deferred<void>();
+  const release = deferred<Response>();
+  globalThis.fetch = async (_url, init) => {
+    const auth = new Headers(init?.headers).get("authorization");
+    if (auth === "Bearer unit-evren-batch-old") return Response.json(exhaustedDaily);
+    assert.equal(auth, "Bearer unit-evren-batch-hold");
+    started.resolve();
+    return release.promise;
+  };
+  try {
+    const operation = providerLimits.syncAllProviderLimits({
+      source: "manual",
+      concurrency: 2,
+      connectionIds: [firstId, secondId],
+    });
+    await Promise.race([
+      started.promise,
+      operation.then(() => assert.fail("Expected deferred read")),
+    ]);
+    // Both requests are in flight; wait for first's authoritative cache write.
+    for (let i = 0; i < 100 && !quotaCache.getQuotaWindowStatus(firstId, "daily", 100); i++) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    assert.equal(quotaCache.getQuotaWindowStatus(firstId, "daily", 100)?.reachedThreshold, true);
+    await put(firstId, { apiKey: "unit-evren-batch-new" });
+    release.resolve(Response.json(healthyRolling));
+    const result = await operation;
+    assert.equal(dbLimits.getProviderLimitsCache(firstId), null);
+    assert.equal(result.caches[firstId], undefined);
+    assert.match(result.errors[firstId], /changed/);
+    assert.ok(result.caches[secondId]);
+    quotaCache.__clearForTests();
+    assert.equal(quotaCache.getQuotaWindowStatus(firstId, "daily", 100), null);
+  } finally {
+    globalThis.fetch = original;
+    release.resolve(Response.json(healthyRolling));
+  }
+});

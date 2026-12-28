@@ -51,6 +51,9 @@ import { parseM365RefreshToken } from "@/lib/providers/m365RefreshToken";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 import { getQuotaCacheState } from "@/domain/quotaCacheState";
 import { retireUnreportedQuotaWindows } from "@/domain/quotaSnapshotPersistence";
+import { deleteProviderLimitsCache } from "@/lib/db/providerLimits";
+import { invalidateEvrenQuotaCredential } from "@omniroute/open-sse/services/genericQuotaFetcher.ts";
+import { unmarkQuotaHealthy } from "@/domain/quotaCacheState";
 
 // providerSpecificData keys only server-side writers set (key rotation health, Antigravity
 // verification state, Alibaba free-tier quota state, custom header origins). A form loaded earlier carries
@@ -546,6 +549,11 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       const { cache } = getQuotaCacheState();
       retireUnreportedQuotaWindows(id, existing.provider, {}, cache.get(id) ?? null);
       cache.delete(id);
+      if (existing.provider === "evren") {
+        deleteProviderLimitsCache(id);
+        invalidateEvrenQuotaCredential(id);
+        unmarkQuotaHealthy(id);
+      }
     }
 
     if (isActive === true && existing.provider === "codex") {
