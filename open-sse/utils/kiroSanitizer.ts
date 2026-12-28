@@ -50,6 +50,15 @@ const NAME_MAP_KEYS = new Set<string>(["properties", "patternProperties"]);
 const ROOT_UNION_KEYS = ["allOf", "oneOf", "anyOf"] as const;
 
 type SchemaObject = Record<string, unknown>;
+type FlattenedSchema<Name = unknown> = SchemaObject & {
+  type: "object";
+  properties: SchemaObject;
+  required: Name[];
+};
+
+function isSchemaArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
 
 function isPlainObject(value: unknown): value is SchemaObject {
   return !!value && typeof value === "object" && !Array.isArray(value);
@@ -62,11 +71,13 @@ function isPlainObject(value: unknown): value is SchemaObject {
  * sub-schemas are cleaned. Non-object/array values are returned untouched.
  */
 function stripKeys(value: unknown): unknown {
-  if (!value || typeof value !== "object") return value;
-  if (Array.isArray(value)) return value.map(stripKeys);
+  if (isSchemaArray(value)) return value.map(stripKeys);
+  return isPlainObject(value) ? stripObjectKeys(value) : value;
+}
 
+function stripObjectKeys(value: SchemaObject): SchemaObject {
   const cleaned: SchemaObject = {};
-  for (const [key, val] of Object.entries(value as SchemaObject)) {
+  for (const [key, val] of Object.entries(value)) {
     if (NAME_MAP_KEYS.has(key) && isPlainObject(val)) {
       const entries: SchemaObject = {};
       for (const [name, subSchema] of Object.entries(val)) {
@@ -76,7 +87,7 @@ function stripKeys(value: unknown): unknown {
       continue;
     }
     if (STRIP_KEYS.has(key)) continue;
-    if (key === "required" && Array.isArray(val) && val.length === 0) continue;
+    if (key === "required" && isSchemaArray(val) && val.length === 0) continue;
     cleaned[key] = stripKeys(val);
   }
   return cleaned;
@@ -93,13 +104,13 @@ function stripKeys(value: unknown): unknown {
  * `required` only names declared properties (deduplicated). Nested unions below
  * the root are stripped by `stripKeys`, not flattened.
  */
-function normalizeRootSchema(schema: SchemaObject): SchemaObject {
+function normalizeRootSchema(schema: SchemaObject): FlattenedSchema<string> {
   const cleaned = flattenRootSchema(schema);
-  const properties = cleaned.properties as SchemaObject;
-  cleaned.required = [...new Set(cleaned.required as unknown[])].filter(
+  const { properties } = cleaned;
+  const required = cleaned.required.filter(
     (name): name is string => typeof name === "string" && Object.hasOwn(properties, name)
   );
-  return cleaned;
+  return Object.assign(cleaned, { required });
 }
 
 /**
@@ -108,23 +119,18 @@ function normalizeRootSchema(schema: SchemaObject): SchemaObject {
  * sibling branch (`{ properties: { a }, allOf: [{ required: ["a"] }] }`), so
  * filtering happens once, on the fully merged schema, in normalizeRootSchema.
  */
-function flattenRootSchema(schema: SchemaObject): SchemaObject {
+function flattenRootSchema(schema: SchemaObject): FlattenedSchema {
   const source: SchemaObject = { ...schema };
   const rootBranches = new Map<string, unknown[]>();
   for (const keyword of ROOT_UNION_KEYS) {
     const branches = source[keyword];
-    rootBranches.set(keyword, Array.isArray(branches) ? branches : []);
+    rootBranches.set(keyword, isSchemaArray(branches) ? branches : []);
     delete source[keyword];
   }
 
-  const cleaned = stripKeys(source) as SchemaObject;
-  cleaned.type = "object";
-  if (!isPlainObject(cleaned.properties)) {
-    cleaned.properties = {};
-  }
-  const properties = cleaned.properties as SchemaObject;
-
-  const required = new Set<unknown>(Array.isArray(cleaned.required) ? cleaned.required : []);
+  const cleaned = stripObjectKeys(source);
+  const properties = isPlainObject(cleaned.properties) ? cleaned.properties : {};
+  const required = new Set<unknown>(isSchemaArray(cleaned.required) ? cleaned.required : []);
   for (const keyword of ROOT_UNION_KEYS) {
     const branches = (rootBranches.get(keyword) ?? []).map((branch) =>
       flattenRootSchema(isPlainObject(branch) ? branch : {})
@@ -132,14 +138,12 @@ function flattenRootSchema(schema: SchemaObject): SchemaObject {
     if (branches.length === 0) continue;
 
     for (const branch of branches) {
-      for (const [name, property] of Object.entries(branch.properties as SchemaObject)) {
+      for (const [name, property] of Object.entries(branch.properties)) {
         if (!Object.hasOwn(properties, name)) properties[name] = property;
       }
     }
 
-    const branchRequired = branches.map(
-      (branch) => (Array.isArray(branch.required) ? branch.required : []) as unknown[]
-    );
+    const branchRequired = branches.map((branch) => branch.required);
     if (keyword === "allOf") {
       for (const names of branchRequired) names.forEach((name) => required.add(name));
     } else {
@@ -150,8 +154,7 @@ function flattenRootSchema(schema: SchemaObject): SchemaObject {
     }
   }
 
-  cleaned.required = [...required];
-  return cleaned;
+  return Object.assign(cleaned, { type: "object" as const, properties, required: [...required] });
 }
 
 /** A single Kiro tool entry (loose shape — upstream payloads vary). */
@@ -204,10 +207,10 @@ export function sanitizeKiroTools<T>(tools: T): SanitizeKiroToolsResult<T> {
     }
 
     const schema = spec.inputSchema?.json;
-    if (schema && typeof schema === "object" && !Array.isArray(schema)) {
+    if (isPlainObject(schema)) {
       // normalizeRootSchema always emits a (possibly empty) top-level
       // `required` array — Kiro requires the key at the root.
-      const cleaned = normalizeRootSchema(schema as SchemaObject);
+      const cleaned = normalizeRootSchema(schema);
       return {
         ...tool,
         toolSpecification: {
