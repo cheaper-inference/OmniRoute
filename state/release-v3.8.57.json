@@ -88,7 +88,7 @@
         "labeledAt": "2026-12-28T18:56:01Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-28T19:11:43.313Z",
     "attempts": 0,
     "bisect": null,
@@ -297,7 +297,8 @@
         "author": "xiaoyaner0201",
         "labeledAt": "2026-12-28T18:48:18Z"
       }
-    ]
+    ],
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -384,28 +385,6 @@
     "culprits": 5
   },
   "history": [
-    {
-      "at": "2026-12-27T19:37:06.192Z",
-      "type": "land-blessed",
-      "batchId": "b94",
-      "prs": [
-        23466,
-        23468,
-        23469,
-        23471,
-        23474,
-        23477,
-        23478,
-        23480,
-        23481,
-        23482,
-        23490,
-        23491
-      ],
-      "sha": "6f70d3adc2a420bbdde64d28c72122fd82731b13",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52160689236"
-    },
     {
       "at": "2026-12-27T19:37:09.739Z",
       "type": "landed",
@@ -3973,9 +3952,29 @@
       "kind": "root",
       "window": 12,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52367442919"
+    },
+    {
+      "at": "2026-12-28T19:40:04.206Z",
+      "type": "checks-green",
+      "batchId": "b145",
+      "prs": [
+        24398,
+        24399,
+        24400,
+        24401,
+        24402,
+        24403,
+        24404,
+        24405,
+        24406,
+        24407,
+        24409
+      ],
+      "sha": "6e1d01b3dd8cb794ef20c83b8d990dfb7268efd0",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52370710107"
     }
   ],
-  "updatedAt": "2026-12-28T19:23:07.906Z",
+  "updatedAt": "2026-12-28T19:40:57.118Z",
   "batchWindow": 12,
   "lastFullReadAt": "2026-12-28T19:22:02.719Z",
   "stack": [
@@ -4301,5 +4300,9 @@
       "startedAt": "2026-12-28T19:23:00.899Z",
       "status": "testing"
     }
-  ]
+  ],
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-28T19:40:57.118Z"
+  }
 }
