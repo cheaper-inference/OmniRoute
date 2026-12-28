@@ -314,6 +314,7 @@ const SAFE_PUBLIC_ERROR_IDENTIFIERS = new Set([
   "structured_output",
   "structured_output_validation_failed",
   "subscription_required",
+  "subscription_sharing_usage_limit_exceeded",
   "system_key_policy_invalid",
   "thread_unsupported_request",
   "timeout",

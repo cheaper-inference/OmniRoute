@@ -562,7 +562,7 @@ export async function executeTargetAttempt(
           latencyMs: Date.now() - deps.startTime,
           ...(effectiveConnectionId ? { connectionId: effectiveConnectionId } : {}),
         });
-        state.observeFailure(false, target.executionKey);
+        state.observeFailure(chatGptQuotaFailure, target.executionKey);
         // #17049: an in-stream provider safety stop is terminal — no same-target retry,
         // family sibling, or next target may replace it.
         if (isProviderSafetyStreamFailure(quality)) return qualityValidationFailure(quality);
@@ -606,7 +606,11 @@ export async function executeTargetAttempt(
           retry--;
           continue;
         }
-        return protectedPriorityTarget ? qualityValidationFailure(quality) : null;
+        // A step that yields only on quota moves on when quota is all it met.
+        const metOnlyQuota = state.targetFailureTrust.get(
+          target.executionKey
+        )?.allObservedFailuresQuota;
+        return protectedPriorityTarget && !metOnlyQuota ? qualityValidationFailure(quality) : null;
       }
 
       // #13954 (opt-in): a quality-valid 200 that narrates instead of calling the next tool.

@@ -373,6 +373,7 @@ import {
 } from "../services/rateLimitManager.ts";
 import { isKimiCapacityObservation, isKimiCoding } from "../services/kimiConcurrency.ts";
 import { markBlocked as markAccountSemaphoreBlocked } from "../services/accountSemaphore.ts";
+import { isChatGPTSubscriptionSharingQuota } from "../services/accountFallback/chatgptSubscriptionQuota.ts";
 import { isFreeQuotaExhausted403 } from "../services/accountFallback/creditExhaustionSignals.ts";
 import {
   isAnthropicCreditProvider,
@@ -3839,6 +3840,11 @@ async function handleChatCoreInner({
               provider,
               true
             );
+            // #23854: the caller pauses the ChatGPT account. A model lock set here would keep the
+            // account out after the operator clears that pause.
+            const callerPausesChatGptAccount =
+              typeof onStreamFailure === "function" &&
+              isChatGPTSubscriptionSharingQuota(provider, statusCode, message, upstreamErrorBody);
             let coreOwnedAntigravityLockout: {
               cooldownMs: number;
               failureCount: number;
@@ -3867,11 +3873,13 @@ async function handleChatCoreInner({
               credentials,
             });
             // #2997: an opted-out connection is never blocked on the account semaphore.
-            const semaphoreBlockAllowed = !isConnectionCoolingDisabled(errorConnectionId);
+            const semaphoreBlockAllowed =
+              !callerPausesChatGptAccount && !isConnectionCoolingDisabled(errorConnectionId);
             if (accountSemaphoreKey && !deferAntigravityQuotaStateToCaller && semaphoreBlockAllowed) {
               markAccountSemaphoreBlocked(accountSemaphoreKey, quotaCooldownMs);
             }
             if (deferAntigravityQuotaStateToCaller) {
+            } else if (callerPausesChatGptAccount) {
             } else if (coreOwnedAntigravityLockout) {
               console.warn(
                 `[provider] Node ${errorConnectionId} Antigravity model quota exhausted (${statusCode}) for ${model} - ${Math.ceil(coreOwnedAntigravityLockout.cooldownMs / 1000)}s (failureCount=${coreOwnedAntigravityLockout.failureCount}, owner=core)`

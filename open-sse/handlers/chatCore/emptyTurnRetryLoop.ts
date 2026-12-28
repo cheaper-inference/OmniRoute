@@ -96,7 +96,7 @@ export async function runEmptyTurnRetryLoop(
   let upstreamHttpSelection = deps.upstreamHttpSelection ?? null;
   let finalBody: unknown = deps.finalBody;
   let adopted = false;
-  const spentAccounts = new Set<unknown>();
+  const spentAccounts = new Set<string>();
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     const read = await readBoundedResponseOutcome(
@@ -156,9 +156,9 @@ function isSpentAccount(verdict: Verdict): boolean {
 async function pauseSpentAccount(
   deps: EmptyTurnRetryDeps,
   refused: Response,
-  spentAccounts: Set<unknown>
+  spentAccounts: Set<string>
 ): Promise<void> {
-  spentAccounts.add(deps.credentials.connectionId);
+  spentAccounts.add(String(deps.credentials.connectionId));
   try {
     await deps.onAccountSpent?.(refused);
   } catch {
@@ -198,7 +198,7 @@ async function attemptRetry(
   getProviderCredentials: typeof defaultGetProviderCredentials,
   note: typeof noteBufferedVerdictOutcome,
   verdict: Verdict,
-  spentAccounts: Set<unknown>
+  spentAccounts: Set<string>
 ): Promise<AdoptedRetry | null> {
   deps.log?.warn?.(
     "FLUSH_EMPTY_RETRY",
@@ -231,7 +231,8 @@ async function attemptRetry(
     provider: deps.provider,
     model: deps.currentModel,
     current: deps.credentials,
-    usedConnectionIds: deps.usedConnectionIds,
+    // The pause of a spent account may not be stored, so the selection is told to skip it.
+    usedConnectionIds: [...(deps.usedConnectionIds ?? []), ...spentAccounts],
   })) as { connectionId?: string; providerSpecificData?: unknown } | null;
   // A spent account is never asked again: one account, a pinned one or a lease ends here.
   if (!nextCreds?.connectionId || spentAccounts.has(nextCreds.connectionId)) return null;

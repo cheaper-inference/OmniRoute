@@ -1,3 +1,4 @@
+import { isChatGPTSubscriptionSharingQuota } from "../services/accountFallback/chatgptSubscriptionQuota.ts";
 import { parseDetailedRetryHintFromJsonBody } from "../services/retryAfterJson.ts";
 import { readErrorBodyText } from "../utils/error.ts";
 
@@ -42,11 +43,21 @@ export async function readRateLimitRetryHintMs(response: Response): Promise<numb
 /**
  * True when a 429 tells us to wait longer than the intra-URL retry window, so
  * the same-account retry should be skipped and the response handed back to the
- * caller (account rotation / model lockout honors the hint from there).
+ * caller (account rotation / model lockout honors the hint from there). The plan
+ * limit of a ChatGPT account carries no hint and lasts for hours (#23854).
  */
-export async function shouldSkipIntraRetryFor429(response: Response): Promise<boolean> {
+export async function shouldSkipIntraRetryFor429(
+  response: Response,
+  provider?: string
+): Promise<boolean> {
+  if (provider === "chatgpt" && (await isSpentPlan(response, provider))) return true;
   const hintMs = await readRateLimitRetryHintMs(response);
   return hintMs !== null && hintMs > INTRA_RETRY_MAX_HINT_MS;
+}
+
+async function isSpentPlan(response: Response, provider: string): Promise<boolean> {
+  const text = await readErrorBodyText(response.clone()).catch(() => "");
+  return isChatGPTSubscriptionSharingQuota(provider, response.status, text);
 }
 
 /**

@@ -9,7 +9,8 @@ import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.t
 
 process.env.STORAGE_ENCRYPTION_KEY ||= "test-chatgpt-plan-limit-rr-key-0123456789";
 const harness = await createChatPipelineHarness("chatgpt-plan-limit-round-robin");
-const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
+const { createProviderConnection, getProviderConnectionById, updateProviderConnection } =
+  await import("../../src/lib/db/providers.ts");
 const { replaceSyncedAvailableModelsForConnection } = await import("../../src/lib/db/models.ts");
 const { clearConnectionCooldowns } = await import("../../src/lib/resilience/cooldownManager.ts");
 const { CHATGPT_ISSUER, CHATGPT_PLAN_SCOPE } = await import("../../open-sse/config/chatgpt.ts");
@@ -123,11 +124,11 @@ function simulate(answers: Record<string, () => Response>): string[] {
   return calls;
 }
 
-async function ask(content: string) {
+async function ask(content: string, model = "plan-rr") {
   const startedAt = Date.now();
   const response: Response = await harness.handleChat(
     harness.buildRequest({
-      body: { model: "plan-rr", stream: false, messages: [{ role: "user", content }] },
+      body: { model, stream: false, messages: [{ role: "user", content }] },
     })
   );
   return { status: response.status, text: await response.text(), ms: Date.now() - startedAt };
@@ -180,6 +181,38 @@ for (const [form, refusal] of [
     assert.deepEqual(calls, ["limited"]);
   });
 }
+
+test("#23854 a request with no combo asks the spent account once before the next one answers", async () => {
+  const [spentId, healthyId] = await seed(["spent", "healthy"]);
+  // An old refusal whose pause is over does not keep the account out.
+  await updateProviderConnection(healthyId, { lastErrorType: "quota_exhausted", errorCode: 429 });
+  const calls = simulate({ spent: () => http429(QUOTA), healthy: served });
+
+  const answer = await ask("first question", `chatgpt/${MODEL}`);
+
+  assert.equal(answer.status, 200, answer.text);
+  assert.deepEqual(calls, ["spent", "healthy"]);
+  const spent = await getProviderConnectionById(spentId);
+  assert.ok(spent?.rateLimitedUntil, "the spent account is paused");
+  assert.equal(spent.lastErrorType, "quota_exhausted");
+  assert.equal((await getProviderConnectionById(healthyId))?.rateLimitedUntil ?? null, null);
+});
+
+test("#23854 an account that answered HTTP 429 serves again as soon as its pause is cleared", async () => {
+  const [spentId] = await seed(["spent"]);
+  const answers = { spent: () => http429(QUOTA) };
+  const calls = simulate(answers);
+  assert.equal((await ask("first question", `chatgpt/${MODEL}`)).status, 429);
+
+  // What the "Clear cooldown" button of the account saves.
+  await updateProviderConnection(spentId, { rateLimitedUntil: null });
+  answers.spent = served;
+  calls.length = 0;
+  const answer = await ask("second question", `chatgpt/${MODEL}`);
+
+  assert.equal(answer.status, 200, answer.text);
+  assert.deepEqual(calls, ["spent"]);
+});
 
 test("#23854 a single account with a spent plan serves again as soon as its pause is cleared", async () => {
   await seed(["spent"]);
