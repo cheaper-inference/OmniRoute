@@ -1,7 +1,7 @@
 import type { CircuitBreakerStore } from "./circuitBreakerStore";
 import type { WarmupResult } from "./core";
 
-type RedisCtor = new (url: string, opts?: Record<string, unknown>) => any;
+type RedisCtor = typeof import("ioredis").default;
 
 let storeInstance: CircuitBreakerStore | null = null;
 let storeIsRedis = false;
