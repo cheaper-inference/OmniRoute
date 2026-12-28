@@ -3,332 +3,111 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b146",
+    "batchId": "b147",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b146-6937745d2833",
-    "candidateSha": "6937745d28336d788d32e81145737fefad5036a0",
-    "baseSha": "6e1d01b3dd8cb794ef20c83b8d990dfb7268efd0",
-    "treeSha": "6c86830de8841d5a9e28d545f2d85987f7bac24b",
+    "candidateRef": "omni-queue/release-v3.8.57/b147-9a1bd1dee368",
+    "candidateSha": "9a1bd1dee368a7e14b6c83e7f4fc975f30e3bea1",
+    "baseSha": "6937745d28336d788d32e81145737fefad5036a0",
+    "treeSha": "286ac1f660087984d9218faf110b7c515bf6a744",
     "prs": [
       {
-        "n": 21024,
-        "head": "cf7194ebd215d05fbe4eecc512cec9f608f1c1a7",
-        "title": "refactor(db): move provider nodes and provider plans behind repositories",
-        "author": "xiaoyaner0201",
-        "labeledAt": "2026-12-28T19:13:37Z"
+        "n": 24551,
+        "head": "3d7ad0da56497740d816828861dc4fd4b121d7fb",
+        "title": "fix(ci): keep \"queue ready\" from starting Git maintenance",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-28T19:30:40Z"
       },
       {
-        "n": 21025,
-        "head": "d48749469027aa905aa20e33a28addd6a21b1987",
-        "title": "refactor(db): extract repositories for free proxies, 1proxy and subscription pool appends",
-        "author": "xiaoyaner0201",
-        "labeledAt": "2026-12-28T19:13:52Z"
+        "n": 24410,
+        "head": "e74e85faab1f203c2eb35b9b40d1a44f11190afc",
+        "title": "test(cli): cover model search filters and combo model inputs",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T19:31:16Z"
       },
       {
-        "n": 21044,
-        "head": "ae38e94359aa540e5e815c28ee4edbe0407cc614",
-        "title": "refactor(db): move CLI access tokens behind a repository",
-        "author": "xiaoyaner0201",
-        "labeledAt": "2026-12-28T19:14:17Z"
+        "n": 24411,
+        "head": "b71846b5e8af065530482c48d3bd875bd8701f3e",
+        "title": "test(dashboard): cover system theme changes and fallback meta tags",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T19:31:33Z"
       },
       {
-        "n": 21047,
-        "head": "c8757abb906355ee9cfae12734cb0382496e18b8",
-        "title": "refactor(db): move version manager and embedded service state behind a repository",
-        "author": "xiaoyaner0201",
-        "labeledAt": "2026-12-28T19:14:43Z"
+        "n": 24412,
+        "head": "cb24ffc7de30d239ccae3ca912acd35cf7aa48d5",
+        "title": "test(dashboard): cover traffic inspector panel, filter and list state",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T19:31:48Z"
+      },
+      {
+        "n": 24413,
+        "head": "0fe25e03b9772025b2f19ed764927d148866a089",
+        "title": "test(dashboard): cover traffic row formatting and recorder state changes",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T19:32:04Z"
+      },
+      {
+        "n": 24416,
+        "head": "fd7b1d72707d156ae84054269f013aeab77aaa02",
+        "title": "test(dashboard): cover cache totals and media provider ordering",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T19:32:24Z"
+      },
+      {
+        "n": 24418,
+        "head": "f345600bb594468c37234eeefb97539a2d1e0e67",
+        "title": "test(dashboard): cover combo member labels and catalog result details",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T19:32:40Z"
+      },
+      {
+        "n": 24419,
+        "head": "b11dbffa8e558d91d7bc1b9de4e611418434f450",
+        "title": "test(sse): cover model cooldown eligibility and provider health recovery",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T19:32:59Z"
+      },
+      {
+        "n": 24420,
+        "head": "0eaba27592ea2ae8993582bc60726b54be405b0a",
+        "title": "test(dashboard): cover cooldown polling and error rule recovery",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T19:33:20Z"
+      },
+      {
+        "n": 24421,
+        "head": "5c544220011378a51ba8d327d1c68faff15e4461",
+        "title": "test(dashboard): cover combo navigation, sticky limits and early outcomes",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T19:33:40Z"
+      },
+      {
+        "n": 24422,
+        "head": "3526b13eb11d00d89e76097877c29ea900eb9eca",
+        "title": "test: cover combo decision drafts and preview fallbacks",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T19:33:59Z"
+      },
+      {
+        "n": 24424,
+        "head": "f54be3714130d4c854104054d34508c96a1cd05a",
+        "title": "test: cover analytics model and request count sorting",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T19:34:18Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-28T19:23:00.899Z",
+    "stage": "testing",
+    "startedAt": "2026-12-28T19:52:44.811Z",
     "attempts": 0,
-    "bisect": null,
-    "stackBase": "4e386f9101b9cfdc3142cc2e8d91e8ce01373120",
-    "chainPrs": [
-      {
-        "n": 24414,
-        "head": "f463c626bf0bb94144335a36c48b93968bfb8189",
-        "title": "refactor(api): type the OpenAPI catalog input and reject invalid roots",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T18:07:15Z"
-      },
-      {
-        "n": 24432,
-        "head": "4652ea9ced40a1c7ce28d7c5dd65c160973f3e9e",
-        "title": "refactor(dashboard): narrow service model mappings and list responses",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T18:07:31Z"
-      },
-      {
-        "n": 24433,
-        "head": "03c3b8b2ed4736874aa1f98af77d780e3506c028",
-        "title": "refactor: narrow upstream error records and Vertex details",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T18:07:47Z"
-      },
-      {
-        "n": 24435,
-        "head": "b6597987cbd4209435c9cc013d629bf6a0d66f9d",
-        "title": "refactor: narrow prompt template parameters and chat payloads",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T18:08:05Z"
-      },
-      {
-        "n": 24438,
-        "head": "68539c69532c3bec086a6500da92810e2cf0ee08",
-        "title": "refactor(sse): type stream transitions and generated content choices",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T18:08:24Z"
-      },
-      {
-        "n": 24439,
-        "head": "1f3c3e838820f92cbdff115b199ca980ca9a23d2",
-        "title": "refactor: narrow quota pool report and dashboard errors",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T18:08:45Z"
-      },
-      {
-        "n": 24440,
-        "head": "ef094369bae6a6525557d1887658d70a658b2a16",
-        "title": "refactor: type translation history and validate DSML events",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T18:09:06Z"
-      },
-      {
-        "n": 24441,
-        "head": "c2f1c15470d2dc25b4476b685d15f49c348ad2ae",
-        "title": "refactor(sse): isolate DeepSeek Web prompt assembly and tool history",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T18:09:26Z"
-      },
-      {
-        "n": 24445,
-        "head": "c8a7515cdf5394791efe9d0cb55bf373445e75c2",
-        "title": "refactor(dashboard): type provider statistics and combo metrics",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T18:09:45Z"
-      },
-      {
-        "n": 24446,
-        "head": "ad8c27fe987a25c8634d076a1de725837961acba",
-        "title": "refactor: narrow proxy configuration check and reload results",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T18:10:03Z"
-      },
-      {
-        "n": 24350,
-        "head": "20b5e166a0a4923b2f13105dbe26bf2396eaf41d",
-        "title": "fix(providers): register OpenRouter image catalog for image combos",
-        "author": "CavoruBot",
-        "labeledAt": "2026-12-28T18:14:32Z"
-      },
-      {
-        "n": 24380,
-        "head": "1cf4a6009e7b334cd633939adc920159463b1ef2",
-        "title": "test(sse): cover app server event translation and stream classification",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T18:14:51Z"
-      },
-      {
-        "n": 24381,
-        "head": "f1f2c494a25dec12ec264b284f2eaf8009d8208f",
-        "title": "test(sse): cover UC inline media and stream termination",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T18:15:10Z"
-      },
-      {
-        "n": 24382,
-        "head": "b4bcf935e200357ad55e9a30581df824f0304daf",
-        "title": "test(sse): cover fetch deadlines and keepalive buffer expiry",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T18:15:29Z"
-      },
-      {
-        "n": 24383,
-        "head": "0fed96c31eb0d0fda4b70f99d81d25d830681553",
-        "title": "test(sse): cover notrack message formatting and stream boundaries",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T18:15:46Z"
-      },
-      {
-        "n": 24384,
-        "head": "5b77503ad2fbef769e693e3a4c29761cf2542159",
-        "title": "test(sse): cover auto combo candidate filtering and cooldown recovery",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T18:16:01Z"
-      },
-      {
-        "n": 24386,
-        "head": "a8cb2f3012eb2b724517f72189445a72a499ce11",
-        "title": "test: cover browser locale fallbacks and unavailable aliases",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T18:16:17Z"
-      },
-      {
-        "n": 24389,
-        "head": "59078bc0072150bfa0d08dd8d4f1c7268c1c61f5",
-        "title": "test: cover stored usage evidence and request log parsing",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T18:16:33Z"
-      },
-      {
-        "n": 24390,
-        "head": "51a1fd54e65b4765feb6458779ac2fab542773d2",
-        "title": "test: cover stream cancellation failure and request body fallbacks",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T18:16:49Z"
-      },
-      {
-        "n": 24391,
-        "head": "2f60b0f70b3b5496d155edde628e2e02fc6fa86f",
-        "title": "test: cover reasoning effort override errors and variant mappings",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T18:17:06Z"
-      },
-      {
-        "n": 24392,
-        "head": "25114a30668935861210eda3d48e75fb11978679",
-        "title": "test: cover compression judge failures and control verdicts",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T18:17:23Z"
-      },
-      {
-        "n": 24394,
-        "head": "db56f263d60fd04303dfca9e732777ed61e0eefb",
-        "title": "test: cover quota reset history and availability windows",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T18:38:11Z"
-      },
-      {
-        "n": 24395,
-        "head": "39548a291180095f58dcc26192008fbad8ce1dda",
-        "title": "test: cover RTK command inference and output formatting options",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T18:38:27Z"
-      },
-      {
-        "n": 24396,
-        "head": "e6c629a71e5515e6fe775e9ab870ee0d6d85a71c",
-        "title": "test: cover compression evaluation costs and incomplete results",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T18:38:41Z"
-      },
-      {
-        "n": 24397,
-        "head": "dba2c65d981e1d5c9b1d011d40649a967ad5c646",
-        "title": "test: cover research report fallbacks and UTF-8 response limits",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T18:38:56Z"
-      },
-      {
-        "n": 21470,
-        "head": "02ffa421f6ef8d34949927f2f68c96da2d033174",
-        "title": "refactor(db): move usage_history statistics reads behind a repository",
-        "author": "xiaoyaner0201",
-        "labeledAt": "2026-12-28T18:46:47Z"
-      },
-      {
-        "n": 20944,
-        "head": "ef557f9c025f2f541a004ee866d0a759ddd19ea2",
-        "title": "refactor(db): move interception rules, param filters and MITM aliases behind repositories",
-        "author": "xiaoyaner0201",
-        "labeledAt": "2026-12-28T18:47:03Z"
-      },
-      {
-        "n": 20997,
-        "head": "fdc93764b1dd4167c08c0f91659ee474075ecf2b",
-        "title": "refactor(db): move feature flags and PII settings behind repositories",
-        "author": "xiaoyaner0201",
-        "labeledAt": "2026-12-28T18:47:20Z"
-      },
-      {
-        "n": 21466,
-        "head": "2adae1621c562fa1b6526b529dc761f25606baf8",
-        "title": "refactor(db): move the reasoning replay cache behind a cache store",
-        "author": "xiaoyaner0201",
-        "labeledAt": "2026-12-28T18:48:18Z"
-      },
-      {
-        "n": 24398,
-        "head": "b9e1e0fa636c1824e971aa1d32d2abb4df1b1acf",
-        "title": "test: cover Git and file listing parser boundaries in RTK",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T18:53:45Z"
-      },
-      {
-        "n": 24399,
-        "head": "2380ee898997d55e34edc1afca7bb867495ac603",
-        "title": "test: cover combo quota error precedence and reset time fallbacks",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T18:53:56Z"
-      },
-      {
-        "n": 24400,
-        "head": "961310c3f4fae1f947ef6ffbfa99bad4071e63db",
-        "title": "test: cover launch list formatting and usage exit codes",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T18:54:09Z"
-      },
-      {
-        "n": 24401,
-        "head": "930e85799b30993a973e6791c58343677604fead",
-        "title": "test: cover cache write pricing thresholds and partial totals",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T18:54:21Z"
-      },
-      {
-        "n": 24402,
-        "head": "98c6435174af441b6b96ae7a6eb5c3ad770a3f1a",
-        "title": "test: cover provider credit readings and quota preset defaults",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T18:54:33Z"
-      },
-      {
-        "n": 24403,
-        "head": "eb9d834410e6bbf7a706d049bb024ac5a8b0c576",
-        "title": "test: cover deployment and provider base path handling",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T18:54:46Z"
-      },
-      {
-        "n": 24404,
-        "head": "3acad28fea0f73e782eb7872890d8ea9463df57f",
-        "title": "test(cli): cover log tail cutoffs and token rate display",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T18:55:03Z"
-      },
-      {
-        "n": 24405,
-        "head": "bc8dbb57fece6863fc7897174b21a60d99c4b347",
-        "title": "test(dashboard): cover request log grouping and account filter options",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T18:55:16Z"
-      },
-      {
-        "n": 24406,
-        "head": "563a3c71955952b83ddc18cbd4b8d578a78bd1cd",
-        "title": "test(cli): cover Node version parsing and runtime support thresholds",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T18:55:30Z"
-      },
-      {
-        "n": 24407,
-        "head": "43aa2624f088da975333bf5b9bea136aca9ce02b",
-        "title": "test(cli): cover launch adapter validation and configuration serialization",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T18:55:45Z"
-      },
-      {
-        "n": 24409,
-        "head": "b49507285165242599d6d256ff509899a45cded1",
-        "title": "test(cli): cover launch diagnostics, warning order and failure summaries",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T18:56:01Z"
-      }
-    ],
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "6937745d28336d788d32e81145737fefad5036a0",
+      "ref": "omni-queue/release-v3.8.57/b146-6937745d2833",
+      "status": "green",
+      "startedAt": "2026-12-28T19:23:00.899Z",
+      "signatures": []
+    },
     {
       "baseSha": "6e1d01b3dd8cb794ef20c83b8d990dfb7268efd0",
       "ref": "omni-queue/release-v3.8.57/b145-6e1d01b3dd8c",
@@ -391,80 +170,21 @@
       "status": "green",
       "startedAt": "2026-12-28T15:38:53.139Z",
       "signatures": []
-    },
-    {
-      "baseSha": "082ab12f89c9e82c742124fac2a679780344f362",
-      "ref": "omni-queue/release-v3.8.57/b136-082ab12f89c9",
-      "status": "green",
-      "startedAt": "2026-12-28T15:02:17.356Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 146,
-    "ciRuns": 149,
-    "landedPrs": 545,
-    "landedBatches": 124,
+    "batchSeq": 148,
+    "ciRuns": 151,
+    "landedPrs": 549,
+    "landedBatches": 125,
     "redBatches": 23,
     "bisections": 3,
     "culprits": 5
   },
   "history": [
-    {
-      "at": "2026-12-27T19:40:38.620Z",
-      "type": "land-blessed",
-      "batchId": "b95",
-      "prs": [
-        23465,
-        23472,
-        23503,
-        23479
-      ],
-      "sha": "f47d69a2df73f08ed35e2364d39ff3f18b6c0464",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52161145449"
-    },
-    {
-      "at": "2026-12-27T19:40:41.516Z",
-      "type": "landed",
-      "batchId": "b95",
-      "prs": [
-        23465,
-        23472,
-        23503,
-        23479
-      ],
-      "sha": "f47d69a2df73f08ed35e2364d39ff3f18b6c0464",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52161145449"
-    },
-    {
-      "at": "2026-12-27T20:05:06.086Z",
-      "type": "checks-green",
-      "batchId": "b96",
-      "prs": [
-        24294,
-        24262,
-        24249
-      ],
-      "sha": "b3a495d36d7e8f84233f385ecba80d81ab33bde5",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52164108991"
-    },
-    {
-      "at": "2026-12-27T20:05:37.388Z",
-      "type": "land-blessed",
-      "batchId": "b96",
-      "prs": [
-        24294,
-        24262,
-        24249
-      ],
-      "sha": "b3a495d36d7e8f84233f385ecba80d81ab33bde5",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52164108991"
-    },
     {
       "at": "2026-12-27T20:05:40.355Z",
       "type": "landed",
@@ -4000,13 +3720,214 @@
       ],
       "sha": "6937745d28336d788d32e81145737fefad5036a0",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52372663532"
+    },
+    {
+      "at": "2026-12-28T19:51:56.860Z",
+      "type": "land-blessed",
+      "batchId": "b146",
+      "prs": [
+        21024,
+        21025,
+        21044,
+        21047
+      ],
+      "sha": "6937745d28336d788d32e81145737fefad5036a0",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52372663532"
+    },
+    {
+      "at": "2026-12-28T19:52:00.067Z",
+      "type": "landed",
+      "batchId": "b146",
+      "prs": [
+        21024,
+        21025,
+        21044,
+        21047
+      ],
+      "sha": "6937745d28336d788d32e81145737fefad5036a0",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52372663532"
+    },
+    {
+      "at": "2026-12-28T19:52:48.890Z",
+      "type": "batch-started",
+      "batchId": "b147",
+      "prs": [
+        24551,
+        24410,
+        24411,
+        24412,
+        24413,
+        24416,
+        24418,
+        24419,
+        24420,
+        24421,
+        24422,
+        24424
+      ],
+      "sha": "9a1bd1dee368a7e14b6c83e7f4fc975f30e3bea1",
+      "detail": "12 PR(s) on 6937745d2833; window 12",
+      "labeledAt": {
+        "24410": "2026-12-28T19:31:16Z",
+        "24411": "2026-12-28T19:31:33Z",
+        "24412": "2026-12-28T19:31:48Z",
+        "24413": "2026-12-28T19:32:04Z",
+        "24416": "2026-12-28T19:32:24Z",
+        "24418": "2026-12-28T19:32:40Z",
+        "24419": "2026-12-28T19:32:59Z",
+        "24420": "2026-12-28T19:33:20Z",
+        "24421": "2026-12-28T19:33:40Z",
+        "24422": "2026-12-28T19:33:59Z",
+        "24424": "2026-12-28T19:34:18Z",
+        "24551": "2026-12-28T19:30:40Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52372663532"
+    },
+    {
+      "at": "2026-12-28T19:52:55.201Z",
+      "type": "batch-started",
+      "batchId": "b148",
+      "prs": [
+        24546,
+        23328,
+        24554
+      ],
+      "sha": "1a70ad1fe9aad5651221d4755333265f34c21d15",
+      "detail": "3 PR(s) on 9a1bd1dee368; window 12; stacked on b147, compared with 6937745d2833",
+      "labeledAt": {
+        "23328": "2026-12-28T19:36:38Z",
+        "24546": "2026-12-28T19:34:35Z",
+        "24554": "2026-12-28T19:49:38Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52372663532"
     }
   ],
-  "updatedAt": "2026-12-28T19:51:54.694Z",
+  "updatedAt": "2026-12-28T19:52:56.647Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-28T19:50:29.022Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-28T19:51:54.694Z"
-  }
+  "stack": [
+    {
+      "batchId": "b148",
+      "candidateRef": "omni-queue/release-v3.8.57/b148-1a70ad1fe9aa",
+      "candidateSha": "1a70ad1fe9aad5651221d4755333265f34c21d15",
+      "baseSha": "9a1bd1dee368a7e14b6c83e7f4fc975f30e3bea1",
+      "compareSha": "6937745d28336d788d32e81145737fefad5036a0",
+      "treeSha": "9bd654fab49da80c18133d8778a5c9b9d8f673d7",
+      "prs": [
+        {
+          "n": 24546,
+          "head": "8130fa8ae4770f60d3274da1c1a1cb21e3d83c7c",
+          "title": "fix(mcp): read streamed body in omniroute_perplexity_research",
+          "author": "Gauravchaudhary76",
+          "labeledAt": "2026-12-28T19:34:35Z"
+        },
+        {
+          "n": 23328,
+          "head": "b69cfd9468557d41b71b653b1a6bfcd1bbfb7042",
+          "title": "fix(sse): budget the client-facing stream queue in bytes",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-28T19:36:38Z"
+        },
+        {
+          "n": 24554,
+          "head": "356f5f3f7116dd5ff04c2cf30c5fe3fdd64105a7",
+          "title": "fix(usage): keep both rows when two Responses WebSocket requests start in the same millisecond",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-28T19:49:38Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 24551,
+          "head": "3d7ad0da56497740d816828861dc4fd4b121d7fb",
+          "title": "fix(ci): keep \"queue ready\" from starting Git maintenance",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-28T19:30:40Z"
+        },
+        {
+          "n": 24410,
+          "head": "e74e85faab1f203c2eb35b9b40d1a44f11190afc",
+          "title": "test(cli): cover model search filters and combo model inputs",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T19:31:16Z"
+        },
+        {
+          "n": 24411,
+          "head": "b71846b5e8af065530482c48d3bd875bd8701f3e",
+          "title": "test(dashboard): cover system theme changes and fallback meta tags",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T19:31:33Z"
+        },
+        {
+          "n": 24412,
+          "head": "cb24ffc7de30d239ccae3ca912acd35cf7aa48d5",
+          "title": "test(dashboard): cover traffic inspector panel, filter and list state",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T19:31:48Z"
+        },
+        {
+          "n": 24413,
+          "head": "0fe25e03b9772025b2f19ed764927d148866a089",
+          "title": "test(dashboard): cover traffic row formatting and recorder state changes",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T19:32:04Z"
+        },
+        {
+          "n": 24416,
+          "head": "fd7b1d72707d156ae84054269f013aeab77aaa02",
+          "title": "test(dashboard): cover cache totals and media provider ordering",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T19:32:24Z"
+        },
+        {
+          "n": 24418,
+          "head": "f345600bb594468c37234eeefb97539a2d1e0e67",
+          "title": "test(dashboard): cover combo member labels and catalog result details",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T19:32:40Z"
+        },
+        {
+          "n": 24419,
+          "head": "b11dbffa8e558d91d7bc1b9de4e611418434f450",
+          "title": "test(sse): cover model cooldown eligibility and provider health recovery",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T19:32:59Z"
+        },
+        {
+          "n": 24420,
+          "head": "0eaba27592ea2ae8993582bc60726b54be405b0a",
+          "title": "test(dashboard): cover cooldown polling and error rule recovery",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T19:33:20Z"
+        },
+        {
+          "n": 24421,
+          "head": "5c544220011378a51ba8d327d1c68faff15e4461",
+          "title": "test(dashboard): cover combo navigation, sticky limits and early outcomes",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T19:33:40Z"
+        },
+        {
+          "n": 24422,
+          "head": "3526b13eb11d00d89e76097877c29ea900eb9eca",
+          "title": "test: cover combo decision drafts and preview fallbacks",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T19:33:59Z"
+        },
+        {
+          "n": 24424,
+          "head": "f54be3714130d4c854104054d34508c96a1cd05a",
+          "title": "test: cover analytics model and request count sorting",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T19:34:18Z"
+        }
+      ],
+      "startedAt": "2026-12-28T19:52:51.520Z",
+      "status": "testing"
+    }
+  ]
 }
