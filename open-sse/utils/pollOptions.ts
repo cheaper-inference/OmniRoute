@@ -6,8 +6,7 @@
 // each dispatcher entry.
 const MIN_INTERVAL_MS = 500;
 export const MAX_POLL_TIMEOUT_MS = 600_000;
-// Video jobs run longer; this matches the ceiling the xAI video handler already enforces and
-// stays above the 900 s RenderHour video window that pollBounds.ts keeps reachable.
+// Video jobs run longer; this matches the ceiling the xAI video handler already enforces.
 export const MAX_VIDEO_POLL_TIMEOUT_MS = 1_800_000;
 
 function wholeMs(value: unknown): number | null {

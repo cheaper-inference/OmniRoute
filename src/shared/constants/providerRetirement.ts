@@ -14,6 +14,9 @@ export const RUNTIME_RETIRED_PROVIDER_IDS: ReadonlySet<string> = new Set([
   "tasw",
   "tinycms-web",
   "tcw",
+  "megabrain",
+  "mb",
+  "renderhour",
 ]);
 export const RUNTIME_PROVIDER_RETIRED_ERROR_CODE = "PROVIDER_RETIRED";
 export const RUNTIME_PROVIDER_RETIRED_MESSAGE = "Provider is retired and unavailable.";

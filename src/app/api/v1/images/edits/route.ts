@@ -77,6 +77,7 @@ import {
   MAX_CODEX_IMAGE_EDIT_REFERENCES,
   MAX_CODEX_GPT_IMAGE_EDIT_REFERENCES,
 } from "@/lib/images/imageRouteModel";
+import { retiredProviderResponse } from "@/app/api/v1/_shared/retiredProvider";
 import { isMicrosoftDesignerWebProviderRetiredError } from "@/shared/constants/designerWebRetirement";
 import { resolveProxyForConnection } from "@/lib/db/settings";
 import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
@@ -103,10 +104,6 @@ import {
   readBuiltinOpenAIEditMask,
   runDirectBuiltinOpenAIEdit,
 } from "./openAIEdit.ts";
-import {
-  CHATGPT_WEB_RETIRED_ERROR_CODE,
-  isCommonChatGptWebRetirementError,
-} from "@/shared/constants/chatgptWebRetirement";
 /**
  * /v1/images/edits — OpenAI-compatible image-edit endpoint.
  *
@@ -1005,43 +1002,43 @@ async function postHandler(request: Request, _context?: unknown) {
 
   const fullModel = model;
 
-  // #12547: a bare combo/alias name iterates the combo's edit-capable targets
+  // #12547: a stored combo name iterates the combo's edit-capable targets
   // (mirrors generations' #9239 diversion, which runs before resolveImageRouteModel).
   // Without this, resolveImageRouteModel flattens the combo to its first target, so a
   // combo whose first target isn't edit-capable hard-errors even when a later target is.
-  if (!fullModel.includes("/")) {
-    let combo: unknown = null;
-    try {
-      combo = await getComboByName(fullModel);
-    } catch {
-      combo = null;
-    }
-    if (combo) {
-      const comboPolicy = await enforceApiKeyPolicy(request, fullModel, {
-        comboRouting: "exact-bare",
-      });
-      if (comboPolicy.rejection) return comboPolicy.rejection;
-      const scope = await resolveKeyConnectionScope(comboPolicy.apiKeyInfo);
-      if (scope.rejection) return scope.rejection;
-      return executeImageEditCombo(fullModel, {
-        options: input.options,
-        controls: input.controls,
-        prompt,
-        size,
-        responseFormat,
-        images,
-        imageBytes,
-        imageMime,
-        imageInputCount,
-        hasMask,
-        keyScope: {
-          allowedConnections: scope.allowedConnections,
-          isTargetAllowed: createComboTargetKeyGate(comboPolicy, fullModel),
-        },
-        request,
-        accounting: { apiKeyInfo: comboPolicy.apiKeyInfo, startTime },
-      });
-    }
+  let combo: unknown = null;
+  try {
+    combo = await getComboByName(fullModel);
+  } catch (err) {
+    // The name may belong to a combo, so never dispatch it as a plain model.
+    log.error("IMAGE", `Combo resolution failed for ${fullModel}: ${err}`);
+    return errorResponse(HTTP_STATUS.SERVER_ERROR, "Failed to resolve combo");
+  }
+  if (combo) {
+    const comboPolicy = await enforceApiKeyPolicy(request, fullModel, {
+      comboRouting: "exact",
+    });
+    if (comboPolicy.rejection) return comboPolicy.rejection;
+    const scope = await resolveKeyConnectionScope(comboPolicy.apiKeyInfo);
+    if (scope.rejection) return scope.rejection;
+    return executeImageEditCombo(fullModel, {
+      options: input.options,
+      controls: input.controls,
+      prompt,
+      size,
+      responseFormat,
+      images,
+      imageBytes,
+      imageMime,
+      imageInputCount,
+      hasMask,
+      keyScope: {
+        allowedConnections: scope.allowedConnections,
+        isTargetAllowed: createComboTargetKeyGate(comboPolicy, fullModel),
+      },
+      request,
+      accounting: { apiKeyInfo: comboPolicy.apiKeyInfo, startTime },
+    });
   }
 
   // Resolve combo/alias, custom-provider prefix, and built-in ids consistently with
@@ -1051,12 +1048,8 @@ async function postHandler(request: Request, _context?: unknown) {
   try {
     resolvedModel = await resolveImageRouteModel(fullModel);
   } catch (error) {
-    if (isCommonChatGptWebRetirementError(error)) {
-      return errorResponse(error.status, error.message, {
-        type: "provider_error",
-        code: CHATGPT_WEB_RETIRED_ERROR_CODE,
-      });
-    }
+    const retired = retiredProviderResponse(error);
+    if (retired) return retired;
     if (isMicrosoftDesignerWebProviderRetiredError(error)) {
       return errorResponse(HTTP_STATUS.GONE, error.message);
     }

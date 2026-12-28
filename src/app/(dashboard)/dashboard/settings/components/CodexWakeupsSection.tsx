@@ -20,7 +20,7 @@ type WakeupTask = {
 
 type WakeupRun = { id: string; taskId: string; status: string; startedAt: string };
 
-export type WakeupAccount = { id: string; label: string };
+export type WakeupAccount = { id: string; label: string; inactive?: boolean };
 
 type Notice = { tone: "ok" | "error"; text: string } | null;
 
@@ -72,7 +72,9 @@ function useCodexWakeups() {
     };
   }, []);
 
+  const [pending, setPending] = useState(false);
   const send = useCallback(async (body: Record<string, unknown>): Promise<boolean> => {
+    setPending(true);
     let ok = false;
     try {
       const res = await fetch(API, {
@@ -86,10 +88,11 @@ function useCodexWakeups() {
     }
     const next = await loadWakeups();
     if (next) setState(next);
+    setPending(false);
     return ok;
   }, []);
 
-  return { tasks: state.tasks, runs: state.runs, send };
+  return { tasks: state.tasks, runs: state.runs, pending, send };
 }
 
 function scheduleLabel(
@@ -162,12 +165,13 @@ function AccountPicker({
   onChange: (next: string[]) => void;
 }) {
   const t = useTranslations("settings");
+  const common = useTranslations("common");
   return (
     <CheckboxGroup label={t("codexWakeups.accounts")}>
       {accounts.map((account) => (
         <Checkbox
           key={account.id}
-          label={account.label}
+          label={account.inactive ? `${account.label} (${common("inactive")})` : account.label}
           checked={selected.includes(account.id)}
           onChange={() => onChange(toggleIn(selected, account.id))}
         />
@@ -176,32 +180,49 @@ function AccountPicker({
   );
 }
 
-function WakeupForm({
-  accounts,
-  onCreate,
-}: {
+function useWakeupSchedule(initial?: Schedule) {
+  const [kind, setKind] = useState<"daily" | "interval">(initial?.kind ?? "daily");
+  const [daily, setDaily] = useState<DailyDraft>(() =>
+    initial?.kind === "daily"
+      ? initial
+      : { time: "08:00", timezone: browserTimeZone(), days: [1, 2, 3, 4, 5] }
+  );
+  const [minutes, setMinutes] = useState(initial?.kind === "interval" ? initial.minutes : 300);
+  const schedule: Schedule =
+    kind === "interval"
+      ? { kind, minutes }
+      : { kind, time: daily.time, timezone: daily.timezone.trim(), days: daily.days };
+  return { kind, setKind, daily, setDaily, minutes, setMinutes, schedule };
+}
+
+type WakeupFormProps = {
   accounts: WakeupAccount[];
-  onCreate: (task: Record<string, unknown>) => Promise<boolean>;
-}) {
+  task?: WakeupTask;
+  onSave: (task: Omit<WakeupTask, "id" | "nextRunAt">) => Promise<boolean>;
+  onCancel?: () => void;
+};
+
+function WakeupForm({ accounts, task, onSave, onCancel }: WakeupFormProps) {
   const t = useTranslations("settings");
-  const [name, setName] = useState("");
-  const [selected, setSelected] = useState<string[]>([]);
-  const [kind, setKind] = useState<"daily" | "interval">("daily");
-  const [daily, setDaily] = useState<DailyDraft>(() => ({
-    time: "08:00",
-    timezone: browserTimeZone(),
-    days: [1, 2, 3, 4, 5],
-  }));
-  const [minutes, setMinutes] = useState(300);
+  const common = useTranslations("common");
+  const [name, setName] = useState(task?.name ?? "");
+  const [selected, setSelected] = useState<string[]>(task?.connectionIds ?? []);
+  const { kind, setKind, daily, setDaily, minutes, setMinutes, schedule } = useWakeupSchedule(
+    task?.schedule
+  );
   const [saving, setSaving] = useState(false);
+  const availableIds = new Set(accounts.map(({ id }) => id));
+  const missing = selected.filter((id) => !availableIds.has(id));
+  const accountOptions = [...accounts, ...missing.map((id) => ({ id, label: id, inactive: true }))];
 
   const submit = async () => {
     setSaving(true);
-    const schedule =
-      kind === "interval"
-        ? { kind, minutes }
-        : { kind, time: daily.time, timezone: daily.timezone.trim(), days: daily.days };
-    const ok = await onCreate({ name, connectionIds: selected, enabled: true, schedule });
+    const ok = await onSave({
+      name,
+      connectionIds: selected,
+      enabled: task?.enabled ?? true,
+      schedule,
+    });
     setSaving(false);
     if (ok) {
       setName("");
@@ -217,7 +238,7 @@ function WakeupForm({
         maxLength={80}
         onChange={(e) => setName(e.target.value)}
       />
-      <AccountPicker accounts={accounts} selected={selected} onChange={setSelected} />
+      <AccountPicker accounts={accountOptions} selected={selected} onChange={setSelected} />
       <Select
         label={t("codexWakeups.scheduleKind")}
         value={kind}
@@ -238,16 +259,21 @@ function WakeupForm({
           onValueChange={(value) => setMinutes(value ?? 0)}
         />
       )}
-      <div>
+      <div className="flex gap-2">
         <Button
           size="sm"
-          icon="alarm_add"
+          icon={task ? undefined : "alarm_add"}
           loading={saving}
-          disabled={saving || !name.trim() || selected.length === 0}
+          disabled={saving || !name.trim() || selected.length === 0 || missing.length > 0}
           onClick={submit}
         >
-          {t("codexWakeups.add")}
+          {task ? common("save") : t("codexWakeups.add")}
         </Button>
+        {onCancel && (
+          <Button size="sm" variant="ghost" disabled={saving} onClick={onCancel}>
+            {common("cancel")}
+          </Button>
+        )}
       </div>
     </Card.Section>
   );
@@ -255,23 +281,37 @@ function WakeupForm({
 
 function WakeupRow({
   task,
+  accounts,
   lastRun,
+  onEdit,
   onSend,
 }: {
   task: WakeupTask;
+  accounts: ReadonlyMap<string, WakeupAccount>;
+  onEdit: () => void;
   lastRun: WakeupRun | undefined;
   onSend: (body: Record<string, unknown>) => Promise<boolean>;
 }) {
   const t = useTranslations("settings");
+  const common = useTranslations("common");
   const locale = useLocale();
   const dayNames = weekdayNames(locale);
   const { id, name, connectionIds, schedule } = task;
+  const accountLabels = connectionIds.map((connectionId) => {
+    const account = accounts.get(connectionId);
+    return !account || account.inactive
+      ? `${account?.label ?? connectionId} (${common("inactive")})`
+      : account.label;
+  });
   const status = lastRun && RUN_STATUSES.includes(lastRun.status) ? lastRun.status : null;
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 py-1">
       <div className="min-w-0">
         <p className="text-sm font-medium truncate">{task.name}</p>
+        <p className="text-xs text-text-muted break-words">
+          {t("codexWakeups.accounts")} · {accountLabels.join(", ")}
+        </p>
         <p className="text-xs text-text-muted">
           {scheduleLabel(task.schedule, t, dayNames)}
           {task.nextRunAt &&
@@ -292,6 +332,9 @@ function WakeupRow({
           }
           ariaLabel={t("codexWakeups.toggleAria", { name: task.name })}
         />
+        <Button size="sm" variant="ghost" icon="edit" onClick={onEdit}>
+          {common("edit")}
+        </Button>
         <Button
           size="sm"
           variant="ghost"
@@ -320,8 +363,10 @@ function WakeupRow({
  */
 export default function CodexWakeupsSection({ accounts }: { accounts: WakeupAccount[] }) {
   const t = useTranslations("settings");
-  const { tasks, runs, send } = useCodexWakeups();
+  const { tasks, runs, pending, send } = useCodexWakeups();
   const [notice, setNotice] = useState<Notice>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const accountsById = new Map(accounts.map((account) => [account.id, account]));
 
   const lastRunByTask = useMemo(() => {
     const map = new Map<string, WakeupRun>();
@@ -350,17 +395,42 @@ export default function CodexWakeupsSection({ accounts }: { accounts: WakeupAcco
         </h4>
         <p className="text-xs text-text-muted">{t("codexWakeups.desc")}</p>
       </div>
-      {tasks.map((task) => (
-        <WakeupRow
-          key={task.id}
-          task={task}
-          lastRun={lastRunByTask.get(task.id)}
-          onSend={(body) =>
-            act(body, body.action === "run" ? t("codexWakeups.runStarted") : undefined)
-          }
-        />
-      ))}
-      <WakeupForm accounts={accounts} onCreate={(task) => act({ action: "create", task })} />
+      <fieldset disabled={pending} className="flex min-w-0 flex-col gap-3">
+        {tasks.map((task) => (
+          <div key={task.id} className="flex flex-col gap-2">
+            <WakeupRow
+              task={task}
+              accounts={accountsById}
+              lastRun={lastRunByTask.get(task.id)}
+              onEdit={() => {
+                setNotice(null);
+                setEditingId(task.id);
+              }}
+              onSend={(body) =>
+                act(body, body.action === "run" ? t("codexWakeups.runStarted") : undefined)
+              }
+            />
+            {editingId === task.id && (
+              <WakeupForm
+                accounts={accounts}
+                task={task}
+                onCancel={() => {
+                  setNotice(null);
+                  setEditingId(null);
+                }}
+                onSave={async (updated) => {
+                  const ok = await act({ action: "update", id: task.id, task: updated });
+                  if (ok) setEditingId(null);
+                  return ok;
+                }}
+              />
+            )}
+          </div>
+        ))}
+        {!tasks.some(({ id }) => id === editingId) && (
+          <WakeupForm accounts={accounts} onSave={(task) => act({ action: "create", task })} />
+        )}
+      </fieldset>
       {notice && (
         <p
           role={notice.tone === "ok" ? "status" : "alert"}

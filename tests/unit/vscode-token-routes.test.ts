@@ -1259,3 +1259,15 @@ test("vscode tokenized v1 chat route is exposed under the tokenized base path", 
   assert.equal(response.status, 204);
   assert.match(response.headers.get("Access-Control-Allow-Methods") || "", /POST/);
 });
+
+test("standard and raw show routes reject invalid JSON and missing model names consistently", async () => {
+  for (const route of [vscodeShowRoute, vscodeRawShowRoute]) {
+    for (const body of ["{", "{}"]) {
+      const response = await route.POST(
+        new Request("http://localhost/api/show", { method: "POST", body })
+      );
+      assert.equal(response.status, 400);
+      assert.deepEqual(await response.json(), { error: "Model name is required" });
+    }
+  }
+});

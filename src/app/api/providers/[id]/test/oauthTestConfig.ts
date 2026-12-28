@@ -501,22 +501,6 @@ export const OAUTH_TEST_CONFIG: Record<string, OAuthTestConfigEntry> = {
     authPrefix: "Bearer ",
     refreshable: true,
   },
-  // RenderHour: the account's balance is a free authenticated read (credits and dollars).
-  renderhour: {
-    url: "https://renderhour.com/v1/balance",
-    method: "GET",
-    authHeader: "Authorization",
-    authPrefix: "Bearer ",
-    refreshable: true,
-  },
-  // MegaBrain: the plan's usage limits are a free authenticated read that accepts both the
-  // device-code token and an mb-v1 API key (its public /models route needs no auth).
-  megabrain: {
-    url: "https://api.getmegabrain.com/api/profile/limits",
-    method: "GET",
-    authHeader: "Authorization",
-    authPrefix: "Bearer ",
-  },
   // Mistral Vibe CLI: a Vibe plan key answers api.mistral.ai/v1/models with the
   // plan's model catalog without consuming inference quota.
   "mistral-vibe": {
