@@ -32,8 +32,16 @@ export type CopilotAutoDecision = {
 
 type JsonRecord = Record<string, unknown>;
 
+function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
+function isRecord(value: unknown): value is JsonRecord {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 function asRecord(value: unknown): JsonRecord | null {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : null;
+  return isRecord(value) ? value : null;
 }
 
 export function isCopilotAutoModel(model: unknown): boolean {
@@ -42,7 +50,7 @@ export function isCopilotAutoModel(model: unknown): boolean {
 
 function textFromContent(content: unknown): string {
   if (typeof content === "string") return content.trim();
-  if (!Array.isArray(content)) return "";
+  if (!isUnknownArray(content)) return "";
   return content
     .map((part) => {
       const record = asRecord(part);
@@ -75,12 +83,12 @@ function latestUserText(items: unknown[]): string {
 export function extractAutoPrompt(body: unknown): string {
   const record = asRecord(body);
   if (!record) return "";
-  if (Array.isArray(record.messages)) {
+  if (isUnknownArray(record.messages)) {
     const text = latestUserText(record.messages);
     if (text) return text;
   }
   if (typeof record.input === "string") return record.input.trim();
-  if (Array.isArray(record.input)) return latestUserText(record.input);
+  if (isUnknownArray(record.input)) return latestUserText(record.input);
   return "";
 }
 
@@ -175,9 +183,9 @@ export class CopilotAutoSessionCache {
     }
     this.entries.delete(key);
     while (this.entries.size >= this.maxEntries) {
-      const oldest = this.entries.keys().next().value;
-      if (oldest === undefined) break;
-      this.entries.delete(oldest);
+      const oldest = this.entries.keys().next();
+      if (oldest.done === true) break;
+      this.entries.delete(oldest.value);
     }
     this.entries.set(key, decision);
   }
