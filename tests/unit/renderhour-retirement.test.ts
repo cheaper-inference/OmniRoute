@@ -99,3 +99,78 @@ test("media routes answer 410 even when a custom node carries the retired prefix
     globalThis.fetch = originalFetch;
   }
 });
+
+test("transcription and translation routes answer 410 for a retired prefix", async () => {
+  await providersDb.createProviderNode({
+    id: "openai-compatible-stt-renderhour-node",
+    type: "openai-compatible",
+    name: "Local STT node with the old prefix",
+    prefix: "renderhour",
+    apiType: "chat",
+    baseUrl: "http://127.0.0.1:9/v1",
+  });
+  const originalFetch = globalThis.fetch;
+  const calls: string[] = [];
+  globalThis.fetch = (async (input: string | URL | Request) => {
+    calls.push(String(input instanceof Request ? input.url : input));
+    return Response.json({ text: "ok" });
+  }) as typeof fetch;
+  try {
+    for (const route of ["transcriptions", "translations"]) {
+      const { POST } = await import(`../../src/app/api/v1/audio/${route}/route.ts`);
+      const form = new FormData();
+      form.set("model", "renderhour/whisper-1");
+      form.set("file", new Blob([new Uint8Array([1, 2, 3])], { type: "audio/mpeg" }), "a.mp3");
+      const response: Response = await POST(
+        new Request(`http://localhost/v1/audio/${route}`, { method: "POST", body: form })
+      );
+      assert.equal(response.status, 410, route);
+      const payload = (await response.json()) as { error?: { code?: string } };
+      assert.equal(payload.error?.code, "PROVIDER_RETIRED", route);
+    }
+    assert.deepEqual(calls, [], "no upstream request");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("a speech combo target pinned to renderhour skips a legacy node with its prefix", async () => {
+  await providersDb.createProviderNode({
+    id: "openai-compatible-combo-renderhour-node",
+    type: "openai-compatible",
+    name: "Combo node with the old prefix",
+    prefix: "renderhour",
+    apiType: "chat",
+    baseUrl: "http://127.0.0.1:9/v1",
+  });
+  const comboName = "renderhour-speech-combo";
+  await combosDb.createCombo({
+    name: comboName,
+    strategy: "priority",
+    models: ["renderhour/eleven-v4"],
+  });
+  const originalFetch = globalThis.fetch;
+  const calls: string[] = [];
+  globalThis.fetch = (async (input: string | URL | Request) => {
+    calls.push(String(input instanceof Request ? input.url : input));
+    return new Response(new Uint8Array([1, 2, 3]), {
+      status: 200,
+      headers: { "Content-Type": "audio/mpeg" },
+    });
+  }) as typeof fetch;
+  try {
+    const { POST } = await import("../../src/app/api/v1/audio/speech/route.ts");
+    const response: Response = await POST(
+      new Request("http://localhost/v1/audio/speech", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model: comboName, input: "hello" }),
+      })
+    );
+    assert.equal(response.status, 400, "the retired target leaves no speech-capable target");
+    assert.deepEqual(calls, [], "no upstream request");
+  } finally {
+    globalThis.fetch = originalFetch;
+    await combosDb.deleteComboByName(comboName);
+  }
+});

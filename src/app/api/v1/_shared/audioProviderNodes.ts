@@ -22,6 +22,7 @@
  */
 
 import { getCachedProviderNodes } from "@/lib/db/readCache";
+import { isRuntimeRetiredProviderId } from "@/shared/constants/providerRetirement";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import { isLocalProviderNodeHost } from "@/shared/network/localNodeHosts";
 import {
@@ -57,6 +58,11 @@ export function selectAudioProviderNodes(
   }: { audioPath: string; nodeApiType: string; allowRemote: boolean }
 ): AudioProvider[] {
   const eligible = nodes.filter((node) => {
+    // A retired provider prefix stays fail-closed even when a legacy node row still
+    // carries it: honoring the node would route the caller's retired pin to it.
+    if (isRuntimeRetiredProviderId(node.prefix) || isRuntimeRetiredProviderId(node.id)) {
+      return false;
+    }
     // A node qualifies on its own audio type, or as a general chat/responses
     // gateway that also serves audio on the same base URL.
     if (node.apiType !== nodeApiType && node.apiType !== "chat" && node.apiType !== "responses") {
