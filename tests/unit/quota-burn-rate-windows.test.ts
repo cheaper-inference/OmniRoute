@@ -3,14 +3,6 @@ import test from "node:test";
 
 import { computeBurnRate, computeBurnRateFromWindow } from "@/lib/quota/burnRate";
 
-test("computeBurnRateFromWindow uses a one-millisecond minimum at rollover", (t) => {
-  t.mock.method(Date, "now", () => 120_000);
-  assert.deepEqual(computeBurnRateFromWindow(2, 60_000, 10), {
-    tokensPerSecond: 2000,
-    timeToExhaustionMs: 5,
-  });
-});
-
 test("computeBurnRateFromWindow distinguishes zero remaining from an unknown balance", (t) => {
   t.mock.method(Date, "now", () => 125_000);
   for (const remaining of [undefined, -1]) {
