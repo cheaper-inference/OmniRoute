@@ -39,12 +39,18 @@ const LOCKOUT_SETTINGS = {
   },
 };
 
-type ModelStep = { model: string; connectionId: string; weight: number };
+type ModelStep = {
+  model: string;
+  connectionId: string;
+  weight: number;
+  fallbackOnlyOnQuotaExhaustion?: boolean;
+};
 
-const step = (model: string, connectionId: string): ModelStep => ({
+const step = (model: string, connectionId: string, extra?: Partial<ModelStep>): ModelStep => ({
   model,
   connectionId,
   weight: 0,
+  ...extra,
 });
 const DEFAULT_MODELS = [step(PRIMARY, "conn-primary"), step(FALLBACK, "conn-fallback")];
 
@@ -243,6 +249,70 @@ test("reasoning truncation preserves same-version effort-tier family fallback", 
     "antigravity/gemini-4-carbon-medium",
   ]);
   assert.equal(isModelLocked("antigravity", "conn-agy", "gemini-4-carbon-high"), false);
+});
+
+test("reasoning truncation does not advance past a protected priority stop barrier", async () => {
+  const barrier = await runCombo({
+    name: "protected-barrier",
+    models: [
+      step(PRIMARY, "conn-unprotected"),
+      step(PRIMARY, "conn-protected", { fallbackOnlyOnQuotaExhaustion: true }),
+      step(FALLBACK, "conn-fallback"),
+    ],
+    respond: (m) => (m === PRIMARY ? truncatedLength() : healthy("bypassed")),
+  });
+  assert.equal(barrier.response.status, 502);
+  assert.deepEqual(barrier.calls, [PRIMARY, PRIMARY]);
+  const barrierBody = (await barrier.response.json()) as { error?: { message?: string } };
+  assert.equal(barrierBody.error?.message, "Upstream response failed quality validation");
+  assert.equal(isModelLocked("openrouter", "conn-protected", "deepseek/deepseek-r1"), false);
+});
+
+test("runtime-unit dispatch does not advance past a protected priority stop barrier", async () => {
+  const child = {
+    name: "protected-barrier-child",
+    strategy: "priority",
+    models: [{ kind: "model", model: FALLBACK, providerId: "openai", connectionId: "conn-child" }],
+    config: { maxRetries: 0, retryDelayMs: 0 },
+  };
+  const combo = {
+    name: "protected-barrier-runtime-units",
+    strategy: "priority",
+    models: [
+      {
+        kind: "model",
+        model: PRIMARY,
+        providerId: "openrouter",
+        connectionId: "conn-unprotected",
+      },
+      {
+        kind: "model",
+        model: PRIMARY,
+        providerId: "openrouter",
+        connectionId: "conn-protected",
+        fallbackOnlyOnQuotaExhaustion: true,
+      },
+      { kind: "model", model: FALLBACK, providerId: "openai", connectionId: "conn-fallback" },
+      { kind: "combo-ref", comboName: child.name },
+    ],
+    config: { maxRetries: 0, retryDelayMs: 0, nestedComboMode: "execute" },
+  };
+  const calls: string[] = [];
+  const response = await handleComboChat({
+    body: { stream: false, max_tokens: 2500, messages: [{ role: "user", content: "hi" }] },
+    combo,
+    handleSingleModel: async (_body: unknown, model: string) => {
+      calls.push(model);
+      return model === PRIMARY ? truncatedLength() : healthy("bypassed");
+    },
+    isModelAvailable: async () => true,
+    log: silentLog,
+    settings: LOCKOUT_SETTINGS,
+    allCombos: [combo, child],
+    relayOptions: null as never,
+  });
+  assert.equal(response.status, 502);
+  assert.deepEqual(calls, [PRIMARY, PRIMARY]);
 });
 
 test("regression control: genuine empty-content 200 quality failure still records model lockout", async () => {
