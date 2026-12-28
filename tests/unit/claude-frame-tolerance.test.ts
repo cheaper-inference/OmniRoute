@@ -150,9 +150,9 @@ const TOLERATED: Record<string, string> = {
     complete + 'data: {"usage":{"input_tokens":10,"output_tokens":2}}\n\n',
   "an unknown event without a type": complete + 'event: cost\ndata: {"cost":0.01}\n\n',
   "events typed only by their name": untyped(complete),
-  "message_stop named by an uppercase Event line": body + "Event: message_stop\ndata: {}\n\n",
   "message_stop with an empty object": body + "event: message_stop\ndata: {}\n\n",
   "pings and text before the turn": "event: ping\ndata: {}\n\ndata: keep-alive\n\n" + complete,
+  "an empty keepalive block": midStream("event: keepalive\ndata: {}\n\n"),
   "a keepalive block with text": midStream("event: keepalive\ndata: waiting\n\n"),
   "text in a frame with another name": midStream("event: heartbeat\ndata: alive\n\n"),
   "text in a frame named message": complete + "event: message\ndata: keep-alive\n\n",
@@ -161,6 +161,14 @@ const TOLERATED: Record<string, string> = {
   "the object form of [DONE]": body + 'data: {"done":true}\n\n' + stop,
   "a usage chunk without choices after the stop":
     complete + 'data: {"choices":[],"usage":{"prompt_tokens":10},"error":null}\n\n',
+  "an OpenAI usage chunk with every known field": midStream(
+    'data: {"id":"c1","object":"chat.completion.chunk","created":1,"model":"m","provider":"p",' +
+      '"service_tier":"auto","system_fingerprint":"f","choices":[],"error":null,"cost":{"total":0.01},' +
+      '"usage":{"completion_tokens":2}}\n\n'
+  ),
+  "ping named twice": midStream("event: ping\nevent: ping\ndata: {}\n\n"),
+  "a typed message_stop after an empty event line (control)":
+    body + 'event: message_stop\nevent:\ndata: {"type":"message_stop"}\n\n',
 };
 for (const [name, wire] of Object.entries(TOLERATED)) {
   for (const client of CLIENT_NAMES) {
@@ -187,7 +195,7 @@ test("claude client: a ping always leaves with its type (#8744)", async () => {
 // These frames say nothing about a Claude turn, so they cannot change what a cut stream becomes.
 const SILENT: Record<string, string> = {
   "a [DONE]": done,
-  "a stop inside a keepalive block": 'event: keepalive\ndata: {"type":"message_stop"}\n\n',
+  "an empty keepalive block": "event: keepalive\ndata: {}\n\n",
 };
 const CUTS: Record<string, string> = {
   "before the message_delta": start + text,
@@ -232,6 +240,7 @@ const UNTYPED_ERRORS: Record<string, string> = {
   "a bare error followed by [DONE]": `${overloaded}\n\n` + done,
   "a bare error followed by plain text": `${overloaded}\n\ndata: keep-alive\n\n`,
   "an error that also carries done": `data: ${overloaded.replace(/}$/, ',"done":true}')}\n\n`,
+  "an error inside a keepalive block": `event: keepalive\ndata: ${overloaded}\n\n`,
   "an error inside a content event": `event: content_block_delta\ndata: ${overloaded}\n\n`,
   "a named error with only a message": 'event: error\ndata: {"message":"Overloaded"}\n\n',
 };
@@ -296,6 +305,29 @@ const REJECTED: Record<string, string> = {
     text +
     endTurn +
     stop,
+  "a stop whose name an empty event line clears":
+    body + "event: message_stop\nevent:\ndata: {}\n\n",
+  "a cut closed by a stop whose name an empty event line clears":
+    start + text + "event: message_stop\nevent:\ndata: {}\n\n",
+  "an untyped frame with two names": body + "event: ping\nevent: message_stop\ndata: {}\n\n",
+  "a stop named by an uppercase Event line": body + "Event: message_stop\ndata: {}\n\n",
+  "a stop named by an indented event line": body + " event: message_stop\ndata: {}\n\n",
+  "a stop whose name an event line without a colon clears":
+    body + "event: message_stop\nevent\ndata: {}\n\n",
+  "a cut closed by a stop with an error beside it":
+    start + text + "event: message_stop\nupstream error: overloaded\ndata: {}\n\n",
+  "a cut closed by a stop with an error message inside it":
+    start + text + 'event: message_stop\ndata: {"status":529,"message":"Overloaded"}\n\n',
+  "a cut closed by a stop with an error flag":
+    start + text + 'event: message_stop\ndata: {"error":true}\n\n',
+  "a cut closed by a stop with an error number":
+    start + text + 'event: message_stop\ndata: {"error":529}\n\n',
+  "a cut closed by a stop inside a keepalive block":
+    start + text + 'event: keepalive\ndata: {"type":"message_stop"}\n\n',
+  "a stop that carries text": body + 'event: message_stop\ndata: {"text":"lost"}\n\n',
+  "a stop that carries a message":
+    body + 'event: message_stop\ndata: {"message":{"content":[{"type":"text","text":"lost"}]}}\n\n',
+  "an event named like an object member": midStream('event: constructor\ndata: {"a":"lost"}\n\n'),
   "a content event without data":
     start + text + "event: content_block_delta\ndata:\n\n" + endTurn + stop,
   "OpenAI content on the Claude wire":
@@ -305,6 +337,40 @@ const REJECTED: Record<string, string> = {
     endTurn +
     stop,
 };
+// Content in a frame without a `type`: Responses, Gemini, Ollama, Cloudflare, older Claude, Bedrock
+// Converse, wrapped chunks, and turn events with the wrong field. No client would see it.
+const LOST_CONTENT = [
+  'event: response.output_text.delta\ndata: {"delta":"lost"}',
+  'data: {"output_index":0,"item":{"type":"message","content":[{"text":"lost"}]}}',
+  'data: {"part":{"type":"output_text","text":"lost"}}',
+  'data: {"response":{"output":[{"content":[{"text":"lost"}]}]}}',
+  'data: {"response":{"candidates":[{"content":{"parts":[{"text":"lost"}]}}]}}',
+  'data: {"model":"m","response":"lost","done":false}',
+  'data: {"model":"m","response":"lost","done":true}',
+  'event: ping\ndata: {"response":"lost"}',
+  'event: keepalive\ndata: {"choices":[{"delta":{"content":"lost"}}]}',
+  'event: keepalive\ndata: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"lost"}}',
+  'data: {"message":{"role":"assistant","content":"","tool_calls":[{"function":{"name":"lost"}}]}}',
+  'event: completion\ndata: {"completion":"lost","stop_reason":null}',
+  'data: {"contentBlockDelta":{"delta":{"text":"lost"},"contentBlockIndex":0}}',
+  'data: {"result":{"choices":[{"delta":{"content":"lost"}}]}}',
+  'data: {"token":{"text":"lost"},"generated_text":null}',
+  'data: {"reasoning_content":"lost"}',
+  'data: {"tool_calls":[{"function":{"name":"lost"}}]}',
+  'data: keep-alive\ndata: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"lost"}}',
+  'data: data: {"choices":[{"delta":{"content":"lost"}}]}',
+  'data: {"index":0,"delta":{"type":"text_delta","text":"lost"}}',
+  'event: content_block_delta\ndata: {"index":0,"text":"lost"}',
+  'event: content_block_delta\ndata: {"index":0,"delta":"lost"}',
+  'event: content_block_delta\ndata: {"index":0,"delta":{"text":"lost"}}',
+  "event: content_block_delta\ndata: {}",
+  "event: content_block_start\ndata: {}",
+  'event: content_block_stop\ndata: {"index":0,"delta":{"type":"text_delta","text":"lost"}}',
+  'event: message_delta\ndata: {"text":"lost"}',
+  'loose line\ndata: {"usage":{"output_tokens":2}}',
+];
+for (const frame of LOST_CONTENT) REJECTED[frame.replace("\n", " / ")] = midStream(`${frame}\n\n`);
+
 for (const [name, wire] of Object.entries(REJECTED)) {
   for (const client of CLIENT_NAMES) {
     test(`${client} client: ${name} still fails`, async () => {

@@ -14,7 +14,7 @@
 import { FORMATS } from "../translator/formats.ts";
 import { hasAnyReasoningSignal } from "./reasoningFields.ts";
 import { getRegistryEntry } from "../config/providerRegistry.ts";
-import { createClaudeTurnGuard, lastEventName } from "./claudeFrameGuard.ts";
+import { createClaudeTurnGuard } from "./claudeFrameGuard.ts";
 
 type SSEPayloadOptions = {
   eventType?: string;
@@ -80,6 +80,7 @@ const ANSI_ESCAPE_RE =
 // Pre-compiled regex constants for hot-path SSE processing (avoid per-call compilation)
 const CR_STRIP_RE = /\r$/;
 const SSE_FIELD_RE = /^(?:event:|id:|retry:|:)/i;
+const SSE_EVENT_RE = /^event:\s*(.+)$/i;
 const SSE_ID_RETRY_RE = /^(?::|id:|retry:)/i;
 const SSE_EVENT_ONLY_RE = /^event:/i;
 
@@ -314,7 +315,13 @@ export function createSSEEventPrefixBuffer(options?: {
       lines = [];
       emitted = false;
     },
-    eventType: () => lastEventName(lines),
+    eventType() {
+      for (let i = lines.length - 1; i >= 0; i--) {
+        const match = lines[i].trim().match(SSE_EVENT_RE);
+        if (match) return match[1].trim();
+      }
+      return "";
+    },
     flush() {
       return hasUnemitted() ? prefix("\n") : "";
     },

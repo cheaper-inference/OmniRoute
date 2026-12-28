@@ -15,9 +15,7 @@ type ClaudeFrameVerdict =
   | { kind: "pass"; lines: string[]; data: string[]; payload: JsonPayload | null }
   | { kind: "stop"; lines: string[]; data: string[]; payload: JsonPayload };
 
-const CONTROL_LINE_RE = /^(?:event:|id:|retry:|:)/i;
-const EVENT_LINE_RE = /^event:/i;
-const EVENT_NAME_RE = /^event:\s*(.+)$/i;
+const CONTROL_LINE_RE = /^(?::|id:|retry:)/i;
 const TURN_EVENTS = new Set([
   "message_start",
   "content_block_start",
@@ -27,16 +25,38 @@ const TURN_EVENTS = new Set([
   "message_stop",
 ]);
 
+/** The field a turn event cannot be without, and whether its value has a `type` of its own. */
+const OWN_FIELD = new Map([
+  ["message_start", { field: "message", typed: false }],
+  ["content_block_start", { field: "content_block", typed: true }],
+  ["content_block_delta", { field: "delta", typed: true }],
+  ["message_delta", { field: "delta", typed: false }],
+]);
+
+/** What a gateway may add about the request. Any other text, list or object can be the answer. */
+const METADATA_FIELDS = new Set([
+  "usage",
+  "cost",
+  "id",
+  "object",
+  "created",
+  "model",
+  "provider",
+  "request_id",
+  "service_tier",
+  "system_fingerprint",
+]);
+
 const INVALID: ClaudeFrameVerdict = { kind: "invalid" };
 const IGNORE: ClaudeFrameVerdict = { kind: "ignore", text: false };
 
-/** The event name a frame carries: the last `event:` line that has one, or "". */
-export function lastEventName(lines: string[]): string {
-  for (let i = lines.length - 1; i >= 0; i--) {
-    const match = lines[i].trim().match(EVENT_NAME_RE);
-    if (match) return match[1].trim();
-  }
-  return "";
+function isEventLine(line: string): boolean {
+  return line.startsWith("event:");
+}
+
+/** The values of the `event:` lines. The last one names the frame, and an empty one clears it. */
+function eventNames(lines: string[]): string[] {
+  return lines.filter(isEventLine).map((line) => line.slice("event:".length).trim());
 }
 
 /** True for the name of an event of the turn itself, or of an error that ends it. */
@@ -50,14 +70,17 @@ function isClaudeTurnPayload(payload: JsonPayload | null): boolean {
 
 /** A line outside the SSE fields. It can be a bare provider error (#23768). */
 function hasLooseLine(lines: string[]): boolean {
-  return lines.some((line) => !CONTROL_LINE_RE.test(line.trim()));
+  return lines.some((line) => !isEventLine(line) && !CONTROL_LINE_RE.test(line));
+}
+
+function isRecord(value: unknown): value is JsonPayload {
+  return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
 function parseObject(text: string): JsonPayload | null {
   try {
     const parsed = JSON.parse(text) as unknown;
-    const isObject = !!parsed && typeof parsed === "object" && !Array.isArray(parsed);
-    return isObject ? (parsed as JsonPayload) : null;
+    return isRecord(parsed) ? parsed : null;
   } catch {
     return null;
   }
@@ -68,9 +91,26 @@ function carriesError({ error }: JsonPayload): boolean {
   return !!error && typeof error === "object" && Object.keys(error).length > 0;
 }
 
-/** Answer content of another wire format. Claude clients cannot read it, so it is lost content. */
-function carriesForeignContent({ choices, candidates }: JsonPayload): boolean {
-  return [choices, candidates].some((list) => Array.isArray(list) && list.length > 0);
+/** A string, list or object that is not empty. */
+function isFilled(value: unknown): boolean {
+  if (typeof value === "string") return value !== "";
+  return !!value && typeof value === "object" && Object.keys(value).length > 0;
+}
+
+/** True when the payload has the field its event is made of. */
+function hasOwnField(name: string, payload: JsonPayload): boolean {
+  const own = OWN_FIELD.get(name);
+  if (!own) return true;
+  const value = payload[own.field];
+  return isRecord(value) && (!own.typed || typeof value.type === "string");
+}
+
+/** True when an untyped payload, read under this event name, would lose something it carries. */
+function losesContent(name: string, payload: JsonPayload): boolean {
+  const own = OWN_FIELD.get(name)?.field;
+  return Object.entries(payload).some(
+    ([field, value]) => field !== own && !METADATA_FIELDS.has(field) && isFilled(value)
+  );
 }
 
 function rewritten(payload: JsonPayload) {
@@ -87,18 +127,21 @@ function untypedVerdict(
 ): ClaudeFrameVerdict {
   // The type and one standard `event:` line, so the client reads the frame as it was judged.
   const typed = (type: string, fields: JsonPayload) => ({
-    lines: [...lines.filter((line) => !EVENT_LINE_RE.test(line.trim())), `event: ${type}`],
+    lines: [...lines.filter((line) => !isEventLine(line)), `event: ${type}`],
     ...rewritten({ ...fields, type }),
   });
+  // The name stands in for the type here, so it has to be the only one.
+  if (new Set(eventNames(lines)).size > 1) return INVALID;
   if (name === "error" || carriesError(payload))
     return { kind: "pass", ...typed("error", payload) };
-  if (carriesForeignContent(payload)) return INVALID;
+  // An error that is only a flag or a number gives no cause, but it is not metadata either.
+  if (payload.error || hasLooseLine(lines)) return INVALID;
+  if (!hasOwnField(name, payload) || losesContent(name, payload)) return INVALID;
   if (name === "ping") return { kind: "pass", ...typed(name, {}) };
   if (TURN_EVENTS.has(name)) {
     return { kind: name === "message_stop" ? "stop" : "pass", ...typed(name, payload) };
   }
-  if (done) return hasLooseLine(lines) ? INVALID : IGNORE;
-  // Usage or cost that a gateway adds.
+  if (done) return IGNORE;
   return { kind: "pass", lines, data, payload };
 }
 
@@ -125,20 +168,17 @@ function payloadVerdict(
  * text is reported as `text`, because right before a cut it is often the reason.
  */
 function judgeClaudeFrame(lines: string[], rawDataLines: string[]): ClaudeFrameVerdict {
-  const name = lastEventName(lines);
+  const name = eventNames(lines).at(-1) ?? "";
   if (rawDataLines.length === 0) {
     return name === "message_stop" ? INVALID : { kind: "pass", lines, data: [], payload: null };
   }
-  // The stream drops a keepalive block without reading its body, so nothing in it can count.
-  if (name.toLowerCase() === "keepalive") return IGNORE;
-
   const data = rawDataLines.filter((line) => line.trim() !== "[DONE]");
   const text = data.join("\n").trim();
   const payload = parseObject(text);
   if (payload) return payloadVerdict(name, lines, data, payload);
-  // Broken JSON is lost content. So is a turn event without a payload, and an error without one
-  // is still a failure.
-  if (hasLooseLine(lines) || isTurnEvent(name) || /^[{[]/.test(text)) return INVALID;
+  // Text with JSON in it, broken or not, is lost content. So is a turn event without a payload,
+  // and an error without one is still a failure.
+  if (hasLooseLine(lines) || isTurnEvent(name) || /[{[]/.test(text)) return INVALID;
   return { kind: "ignore", text: text !== "" };
 }
 
