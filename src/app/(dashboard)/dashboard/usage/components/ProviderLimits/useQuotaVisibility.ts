@@ -2,12 +2,15 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import type { HealthQuota } from "./healthOverview";
 import {
   buildNextQuotaVisibility,
   getQuotaVisibilityKey,
   type QuotaVisibilityMap,
   type QuotaVisibilityScope,
 } from "./utils";
+
+type QuotaVisibilityRow = Partial<Pick<HealthQuota, "name" | "modelKey">>;
 
 type Translate = (key: string, fallback: string) => string;
 
@@ -62,7 +65,7 @@ export function useQuotaVisibility(tr: Translate, notify: NotifyLike) {
   );
 
   const toggleQuotaKey = useCallback(
-    (scope: QuotaVisibilityScope, quotaRow: any, hide: boolean) => {
+    (scope: QuotaVisibilityScope, quotaRow: QuotaVisibilityRow, hide: boolean) => {
       const key = getQuotaVisibilityKey(quotaRow);
       if (!key) return;
       const previous = quotaVisibility;
@@ -74,12 +77,14 @@ export function useQuotaVisibility(tr: Translate, notify: NotifyLike) {
   );
 
   const handleHideQuota = useCallback(
-    (scope: QuotaVisibilityScope, quotaRow: any) => toggleQuotaKey(scope, quotaRow, true),
+    (scope: QuotaVisibilityScope, quotaRow: QuotaVisibilityRow) =>
+      toggleQuotaKey(scope, quotaRow, true),
     [toggleQuotaKey]
   );
 
   const handleShowQuota = useCallback(
-    (scope: QuotaVisibilityScope, quotaRow: any) => toggleQuotaKey(scope, quotaRow, false),
+    (scope: QuotaVisibilityScope, quotaRow: QuotaVisibilityRow) =>
+      toggleQuotaKey(scope, quotaRow, false),
     [toggleQuotaKey]
   );
 
