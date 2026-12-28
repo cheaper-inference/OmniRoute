@@ -9,7 +9,7 @@
 type JsonPayload = Record<string, unknown>;
 
 /** `lines` and `data` are the frame to send: as received, unless its payload had to change. */
-export type ClaudeFrameVerdict =
+type ClaudeFrameVerdict =
   | { kind: "invalid" }
   | { kind: "ignore"; text: boolean }
   | { kind: "pass"; lines: string[]; data: string[]; payload: JsonPayload | null }
@@ -44,7 +44,7 @@ function isTurnEvent(name: string): boolean {
   return name === "error" || TURN_EVENTS.has(name);
 }
 
-export function isClaudeTurnPayload(payload: JsonPayload | null): boolean {
+function isClaudeTurnPayload(payload: JsonPayload | null): boolean {
   return typeof payload?.type === "string" && isTurnEvent(payload.type);
 }
 
@@ -53,11 +53,13 @@ function hasLooseLine(lines: string[]): boolean {
   return lines.some((line) => !CONTROL_LINE_RE.test(line.trim()));
 }
 
-function parseJson(text: string): unknown {
+function parseObject(text: string): JsonPayload | null {
   try {
-    return JSON.parse(text) as unknown;
+    const parsed = JSON.parse(text) as unknown;
+    const isObject = !!parsed && typeof parsed === "object" && !Array.isArray(parsed);
+    return isObject ? (parsed as JsonPayload) : null;
   } catch {
-    return undefined;
+    return null;
   }
 }
 
@@ -100,6 +102,21 @@ function untypedVerdict(
   return { kind: "pass", lines, data, payload };
 }
 
+function payloadVerdict(
+  name: string,
+  lines: string[],
+  data: string[],
+  payload: JsonPayload
+): ClaudeFrameVerdict {
+  // The object form of `[DONE]`. The stream reads any payload that keeps it as the sentinel.
+  const done = payload.done === true;
+  if (done) delete payload.done;
+  if (typeof payload.type !== "string") return untypedVerdict(name, lines, data, payload, done);
+  if (name !== "" && name !== payload.type) return INVALID;
+  const kind = payload.type === "message_stop" ? "stop" : "pass";
+  return done ? { kind, lines, ...rewritten(payload) } : { kind, lines, data, payload };
+}
+
 /**
  * Judge one frame, split into its `data:` values and its other lines.
  *
@@ -107,7 +124,7 @@ function untypedVerdict(
  * wherever it appears. The end of the connection decides whether the stream was cut. Ignored plain
  * text is reported as `text`, because right before a cut it is often the reason.
  */
-export function judgeClaudeFrame(lines: string[], rawDataLines: string[]): ClaudeFrameVerdict {
+function judgeClaudeFrame(lines: string[], rawDataLines: string[]): ClaudeFrameVerdict {
   const name = lastEventName(lines);
   if (rawDataLines.length === 0) {
     return name === "message_stop" ? INVALID : { kind: "pass", lines, data: [], payload: null };
@@ -117,20 +134,64 @@ export function judgeClaudeFrame(lines: string[], rawDataLines: string[]): Claud
 
   const data = rawDataLines.filter((line) => line.trim() !== "[DONE]");
   const text = data.join("\n").trim();
-  const parsed = text ? parseJson(text) : undefined;
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    // Broken JSON is lost content. So is a turn event without a payload, and an error without one
-    // is still a failure.
-    if (hasLooseLine(lines) || isTurnEvent(name) || /^[{[]/.test(text)) return INVALID;
-    return { kind: "ignore", text: text !== "" };
-  }
+  const payload = parseObject(text);
+  if (payload) return payloadVerdict(name, lines, data, payload);
+  // Broken JSON is lost content. So is a turn event without a payload, and an error without one
+  // is still a failure.
+  if (hasLooseLine(lines) || isTurnEvent(name) || /^[{[]/.test(text)) return INVALID;
+  return { kind: "ignore", text: text !== "" };
+}
 
-  const payload = parsed as JsonPayload;
-  // The object form of `[DONE]`. The stream reads any payload that keeps it as the sentinel.
-  const done = payload.done === true;
-  if (done) delete payload.done;
-  if (typeof payload.type !== "string") return untypedVerdict(name, lines, data, payload, done);
-  if (name !== "" && name !== payload.type) return INVALID;
-  const kind = payload.type === "message_stop" ? "stop" : "pass";
-  return done ? { kind, lines, ...rewritten(payload) } : { kind, lines, data, payload };
+/** Follow the turn of one Claude stream, frame by frame, until the connection ends. */
+export function createClaudeTurnGuard(holdStop = false) {
+  let invalid = false;
+  let stopped = false;
+  let heldStop: string[] | null = null;
+  let sawTurn = false;
+  let sawNoise = false;
+  let textLast = false;
+  /** Only extra frames arrived, or the turn was cut right after plain text. */
+  const endsInNoise = () => (sawNoise && !sawTurn) || (textLast && !stopped);
+
+  return {
+    fail() {
+      invalid = true;
+    },
+    invalid: (ended = false) => invalid || (ended && endsInNoise()),
+    stopped: () => stopped,
+    hasHeldStop: () => heldStop !== null,
+    endsInNoise,
+    /** The held terminal, once. Empty when there is none. */
+    takeHeldStop(): string[] {
+      const lines = heldStop ?? [];
+      heldStop = null;
+      return lines;
+    },
+    /** The frame to send. Null when nothing of it goes out now. */
+    accept(lines: string[], dataLines: string[]) {
+      const verdict = judgeClaudeFrame(lines, dataLines);
+      if (verdict.kind === "invalid") {
+        invalid = true;
+        return null;
+      }
+      if (verdict.kind === "ignore") {
+        sawNoise = true;
+        textLast ||= verdict.text;
+        return null;
+      }
+      if (isClaudeTurnPayload(verdict.payload)) {
+        sawTurn = true;
+        textLast = false;
+      } else if (verdict.payload && typeof verdict.payload.type !== "string") {
+        sawNoise = true;
+      }
+      if (verdict.kind === "pass") return verdict;
+      stopped = true;
+      if (!holdStop) return verdict;
+      // Claude-format clients require a clean EOF before the success terminal
+      // is released; translated clients keep the provider's original timing.
+      heldStop = [...verdict.lines, `data: ${JSON.stringify(verdict.payload)}`, ""];
+      return null;
+    },
+  };
 }

@@ -14,7 +14,7 @@
 import { FORMATS } from "../translator/formats.ts";
 import { hasAnyReasoningSignal } from "./reasoningFields.ts";
 import { getRegistryEntry } from "../config/providerRegistry.ts";
-import { isClaudeTurnPayload, judgeClaudeFrame, lastEventName } from "./claudeFrameGuard.ts";
+import { createClaudeTurnGuard, lastEventName } from "./claudeFrameGuard.ts";
 
 type SSEPayloadOptions = {
   eventType?: string;
@@ -224,14 +224,7 @@ export function createSSEDataLineNormalizer(
 ): SSEDataLineNormalizer {
   let pendingEventLines: string[] = [];
   let pendingBytes = 0;
-  let invalid = false;
-  let stopped = false;
-  let heldStop: string[] | null = null;
-  let sawTurn = false;
-  let sawNoise = false;
-  let textLast = false;
-  /** Only extra frames arrived, or the turn was cut right after plain text. */
-  const endsInNoise = () => (sawNoise && !sawTurn) || (textLast && !stopped);
+  const turn = createClaudeTurnGuard(options.holdClaudeStop);
   const encode = (payload: SSEJsonPayload) =>
     payload.done === true ? "data: [DONE]" : `data: ${JSON.stringify(payload)}`;
   const resetPending = () => {
@@ -243,41 +236,11 @@ export function createSSEDataLineNormalizer(
     pendingBytes +=
       Buffer.byteLength(normalizedLine, "utf8") + (normalizedLine && pendingBytes ? 1 : 0);
     if (options.guardClaude && pendingBytes > MAX_FRAME_BYTES) {
-      invalid = true;
+      turn.fail();
       return true;
     }
     pendingEventLines.push(normalizedLine);
     return false;
-  };
-
-  /** Judge the pending Claude frame. Null when nothing of it goes out now. */
-  const guardFrame = (lines: string[], dataLines: string[]) => {
-    const verdict = judgeClaudeFrame(lines, dataLines);
-    if (verdict.kind === "invalid") {
-      invalid = true;
-      return null;
-    }
-    if (verdict.kind === "ignore") {
-      sawNoise = true;
-      textLast ||= verdict.text;
-      return null;
-    }
-    if (isClaudeTurnPayload(verdict.payload)) {
-      sawTurn = true;
-      textLast = false;
-    } else if (verdict.payload && typeof verdict.payload.type !== "string") {
-      sawNoise = true;
-    }
-    if (verdict.kind === "stop") {
-      stopped = true;
-      // Claude-format clients require a clean EOF before the success terminal
-      // is released; translated clients keep the provider's original timing.
-      if (options.holdClaudeStop) {
-        heldStop = [...verdict.lines, encode(verdict.payload), ""];
-        return null;
-      }
-    }
-    return verdict;
   };
 
   const flush = (output: string[]) => {
@@ -285,7 +248,7 @@ export function createSSEDataLineNormalizer(
     const eventLines = pendingEventLines.filter((line) => line.trim().length > 0);
     const { dataLines, passthroughLines } = partitionEventLines(eventLines);
     const frame = options.guardClaude
-      ? guardFrame(passthroughLines, dataLines)
+      ? turn.accept(passthroughLines, dataLines)
       : { lines: passthroughLines, data: dataLines };
     if (frame) {
       emitNormalizedFrame(output, eventLines, frame.lines, frame.data, normalizePayload, encode);
@@ -298,11 +261,11 @@ export function createSSEDataLineNormalizer(
     shouldFlushBeforeFieldLine(pendingEventLines, trimmed, Boolean(options.guardClaude));
 
   return {
-    invalid: (ended = false) => invalid || (ended && endsInNoise()),
-    stopped: () => stopped,
-    hasHeldStop: () => heldStop !== null,
+    invalid: turn.invalid,
+    stopped: turn.stopped,
+    hasHeldStop: turn.hasHeldStop,
     hasPending() {
-      return pendingEventLines.length > 0 || endsInNoise();
+      return pendingEventLines.length > 0 || turn.endsInNoise();
     },
     normalize(lines: string[], final = false) {
       const output: string[] = [];
@@ -317,12 +280,11 @@ export function createSSEDataLineNormalizer(
         // named-event/type check.
         if (normalizedLine === "") {
           flush(output);
-          if (invalid) break;
+          if (turn.invalid()) break;
         }
       }
-      if (final && options.guardClaude && heldStop && !invalid && !pendingEventLines.length) {
-        output.push(...heldStop);
-        heldStop = null;
+      if (final && !turn.invalid() && !pendingEventLines.length) {
+        output.push(...turn.takeHeldStop());
       }
       if (final && normalizePayload) output.push(...normalizePayload(null).map(encode), "");
       return output;
