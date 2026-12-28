@@ -57,13 +57,8 @@ interface AnswerSegment {
 const ESCAPE_OPEN = "<escape>";
 const ESCAPE_CLOSE = "</escape>";
 
-/** End of the code region opened by the marker run at `start`, or -1 when it is plain text. */
-function codeRegionEnd(text: string, start: number, run: string, unclosed: Set<string>): number {
-  // A fence starts its line, indented by at most three spaces.
-  const before = start < 4 ? `\n${text.slice(0, start)}` : text.slice(start - 4, start);
-  const isFence = run.length >= 3 && /\n {0,3}$/.test(before);
-  if (!isFence && run[0] === "~") return -1;
-  if (unclosed.has(run)) return isFence ? text.length : -1;
+/** End of the marker run that closes the region opened at `start`, or -1 when none does. */
+function closingRunEnd(text: string, start: number, run: string, isFence: boolean): number {
   let at = text.indexOf(run, start + run.length);
   while (at >= 0) {
     let end = at + run.length;
@@ -72,9 +67,29 @@ function codeRegionEnd(text: string, start: number, run: string, unclosed: Set<s
     if (end - at === run.length || (isFence && text[at - 1] === "\n")) return end;
     at = text.indexOf(run, end);
   }
+  return -1;
+}
+
+/** End of the code region opened by the marker run at `start`, or -1 when it is plain text. */
+function codeRegionEnd(text: string, start: number, run: string, unclosed: Set<string>): number {
+  // A fence starts its line, indented by at most three spaces.
+  const before = start < 4 ? `\n${text.slice(0, start)}` : text.slice(start - 4, start);
+  const isFence = run.length >= 3 && /\n {0,3}$/.test(before);
+  if (!isFence && run[0] === "~") return -1;
+  if (unclosed.has(run)) return isFence ? text.length : -1;
+  const end = closingRunEnd(text, start, run, isFence);
+  if (end >= 0) return end;
   // Remembered so that each marker length searches the rest of the text at most once.
   unclosed.add(run);
   return isFence ? text.length : -1;
+}
+
+/** End of the `<escape>` literal whose content starts at `from`, or -1 when it is never closed. */
+function escapeRegionEnd(text: string, from: number, unclosed: Set<string>): number {
+  const close = unclosed.has(ESCAPE_OPEN) ? -1 : text.indexOf(ESCAPE_CLOSE, from);
+  if (close >= 0) return close + ESCAPE_CLOSE.length;
+  unclosed.add(ESCAPE_OPEN);
+  return -1;
 }
 
 /** Split an answer into prose, code and `<escape>` literals in one pass. */
@@ -86,14 +101,9 @@ function splitAnswer(text: string): AnswerSegment[] {
   for (let match = marker.exec(text); match; match = marker.exec(text)) {
     const start = match.index;
     const isEscape = match[0] === ESCAPE_OPEN;
-    let end: number;
-    if (isEscape) {
-      const close = unclosed.has(ESCAPE_OPEN) ? -1 : text.indexOf(ESCAPE_CLOSE, marker.lastIndex);
-      if (close < 0) unclosed.add(ESCAPE_OPEN);
-      end = close < 0 ? -1 : close + ESCAPE_CLOSE.length;
-    } else {
-      end = codeRegionEnd(text, start, match[0], unclosed);
-    }
+    const end = isEscape
+      ? escapeRegionEnd(text, marker.lastIndex, unclosed)
+      : codeRegionEnd(text, start, match[0], unclosed);
     if (end < 0) continue;
     segments.push({ kind: "prose", text: text.slice(proseStart, start) });
     segments.push(

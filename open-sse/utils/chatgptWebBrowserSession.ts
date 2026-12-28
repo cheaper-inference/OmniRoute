@@ -989,6 +989,16 @@ export class PlaywrightChatGptWebBrowserSession implements ChatGptWebBrowserSess
     }, args);
   }
 
+  /** The answer from the stream once it has one; throws when the page cannot stand in for it. */
+  private streamedAnswer(): string | null {
+    const answer = this.answerStream?.answer();
+    if (answer) return answer;
+    const lost = this.answerStream?.lostAnswer();
+    // The page still holds text, but nothing shows that it is all of it.
+    if (lost) throw new Error(`ChatGPT Web answer ${lost}`);
+    return null;
+  }
+
   async awaitRenderedAssistantText(timeoutMs: number): Promise<string | null> {
     const deadline = Date.now() + timeoutMs;
     // Baseline must be captured atomically with the text it corresponds to. Counting alone raced
@@ -1008,15 +1018,11 @@ export class PlaywrightChatGptWebBrowserSession implements ChatGptWebBrowserSess
     let nextDiagAt = startedAt + 10_000;
     while (Date.now() < deadline) {
       await this.page.waitForTimeout(RENDERED_POLL_MS);
-      const streamed = this.answerStream?.answer();
+      const streamed = this.streamedAnswer();
       if (streamed) return streamed;
-      const lost = this.answerStream?.lostAnswer();
-      // The page still holds text, but nothing shows that it is all of it.
-      if (lost) throw new Error(`ChatGPT Web answer ${lost}`);
       const state = await this.readAssistantState();
       // While the answer is still arriving, a pause in the rendered text is not its end.
       if (this.answerStream?.isOpen()) {
-        if (state.text !== initialText) last = state.text;
         startedAt = Date.now();
         continue;
       }
