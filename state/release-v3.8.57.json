@@ -3,37 +3,100 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b148",
+    "batchId": "b149",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b148-1a70ad1fe9aa",
-    "candidateSha": "1a70ad1fe9aad5651221d4755333265f34c21d15",
-    "baseSha": "9a1bd1dee368a7e14b6c83e7f4fc975f30e3bea1",
-    "treeSha": "9bd654fab49da80c18133d8778a5c9b9d8f673d7",
+    "candidateRef": "omni-queue/release-v3.8.57/b149-90ccc26bfc48",
+    "candidateSha": "90ccc26bfc482e07b655c44a662a528570789ee3",
+    "baseSha": "1a70ad1fe9aad5651221d4755333265f34c21d15",
+    "treeSha": "e37706715b768736e13e609428bba83913c6f235",
     "prs": [
       {
-        "n": 24546,
-        "head": "8130fa8ae4770f60d3274da1c1a1cb21e3d83c7c",
-        "title": "fix(mcp): read streamed body in omniroute_perplexity_research",
-        "author": "Gauravchaudhary76",
-        "labeledAt": "2026-12-28T19:34:35Z"
+        "n": 21143,
+        "head": "501ca9e54a4658fb8765fadf430fbd314216658e",
+        "title": "refactor(db): move quota counters behind repositories",
+        "author": "xiaoyaner0201",
+        "labeledAt": "2026-12-28T19:56:11Z"
       },
       {
-        "n": 23328,
-        "head": "b69cfd9468557d41b71b653b1a6bfcd1bbfb7042",
-        "title": "fix(sse): budget the client-facing stream queue in bytes",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-28T19:36:38Z"
+        "n": 21449,
+        "head": "0078c0ff7b712eeb17bd19e89c740e773e3b3741",
+        "title": "refactor(db): move the plugin registry behind repositories",
+        "author": "xiaoyaner0201",
+        "labeledAt": "2026-12-28T19:56:27Z"
       },
       {
-        "n": 24554,
-        "head": "356f5f3f7116dd5ff04c2cf30c5fe3fdd64105a7",
-        "title": "fix(usage): keep both rows when two Responses WebSocket requests start in the same millisecond",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-28T19:49:38Z"
+        "n": 21461,
+        "head": "70c297b59c9a9450853f6f6490f1130570d69292",
+        "title": "refactor(db): move exclusive connection leases behind a repository",
+        "author": "xiaoyaner0201",
+        "labeledAt": "2026-12-28T19:56:44Z"
+      },
+      {
+        "n": 21464,
+        "head": "ad60ef28b03eb1615437c1f5fd86c8365eda4361",
+        "title": "refactor(db): move uploaded file storage behind a repository",
+        "author": "xiaoyaner0201",
+        "labeledAt": "2026-12-28T19:57:02Z"
+      },
+      {
+        "n": 24425,
+        "head": "c53c8bbb6ee8e15caad4bcd81c5d1e56d6ef9a4b",
+        "title": "test: cover combo recovery and web provider target selection",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T19:59:29Z"
+      },
+      {
+        "n": 24426,
+        "head": "a02323b3441e5485213b979ee97a748fd14f196c",
+        "title": "test(dashboard): cover connection model changes and cooldown expiry",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T19:59:42Z"
+      },
+      {
+        "n": 24427,
+        "head": "d7039f3192a9b69711de3205aa1651113ceac400",
+        "title": "test(dashboard): cover sidebar route exclusions and collapse behavior",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T20:00:03Z"
+      },
+      {
+        "n": 24428,
+        "head": "f734b38b16605c0aaddf4182a6e032be93ed4687",
+        "title": "test(cli): cover manifest validation, target resolution and companion status",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T20:00:17Z"
+      },
+      {
+        "n": 24429,
+        "head": "4758120488e9c73f77674dfa4db2465efda57c69",
+        "title": "test(cli): cover model defaults and overrides across launch adapters",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T20:00:31Z"
+      },
+      {
+        "n": 24430,
+        "head": "ccb60d6e18bbbd9a835d4c50206c14f90b351468",
+        "title": "test(cli): cover DeepSeek and Hermes model context limits",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T20:00:45Z"
+      },
+      {
+        "n": 24431,
+        "head": "5fa84a6515b0935350a6450122d1a6c672da45bb",
+        "title": "test(cli): cover dotted version comparisons and OpenCode format selection",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T20:01:03Z"
+      },
+      {
+        "n": 24459,
+        "head": "a472be9921f67c85852cd3af28ddd9cf27918d22",
+        "title": "test: validate release check results and changelog fixtures",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T20:01:16Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-28T19:52:51.520Z",
+    "stage": "testing",
+    "startedAt": "2026-12-28T20:24:23.078Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "6937745d28336d788d32e81145737fefad5036a0",
@@ -121,11 +184,38 @@
         "title": "test: cover analytics model and request count sorting",
         "author": "JxnLexn",
         "labeledAt": "2026-12-28T19:34:18Z"
+      },
+      {
+        "n": 24546,
+        "head": "8130fa8ae4770f60d3274da1c1a1cb21e3d83c7c",
+        "title": "fix(mcp): read streamed body in omniroute_perplexity_research",
+        "author": "Gauravchaudhary76",
+        "labeledAt": "2026-12-28T19:34:35Z"
+      },
+      {
+        "n": 23328,
+        "head": "b69cfd9468557d41b71b653b1a6bfcd1bbfb7042",
+        "title": "fix(sse): budget the client-facing stream queue in bytes",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-28T19:36:38Z"
+      },
+      {
+        "n": 24554,
+        "head": "356f5f3f7116dd5ff04c2cf30c5fe3fdd64105a7",
+        "title": "fix(usage): keep both rows when two Responses WebSocket requests start in the same millisecond",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-28T19:49:38Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "1a70ad1fe9aad5651221d4755333265f34c21d15",
+      "ref": "omni-queue/release-v3.8.57/b148-1a70ad1fe9aa",
+      "status": "green",
+      "startedAt": "2026-12-28T19:52:51.520Z",
+      "signatures": []
+    },
     {
       "baseSha": "9a1bd1dee368a7e14b6c83e7f4fc975f30e3bea1",
       "ref": "omni-queue/release-v3.8.57/b147-9a1bd1dee368",
@@ -188,111 +278,21 @@
       "status": "green",
       "startedAt": "2026-12-28T16:24:49.922Z",
       "signatures": []
-    },
-    {
-      "baseSha": "27773c25b7f46d67f271b555ed5c6e0fda45a82e",
-      "ref": "omni-queue/release-v3.8.57/b138-27773c25b7f4",
-      "status": "green",
-      "startedAt": "2026-12-28T15:47:29.687Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 149,
-    "ciRuns": 152,
-    "landedPrs": 561,
-    "landedBatches": 126,
+    "batchSeq": 150,
+    "ciRuns": 153,
+    "landedPrs": 564,
+    "landedBatches": 127,
     "redBatches": 23,
     "bisections": 3,
     "culprits": 5
   },
   "history": [
-    {
-      "at": "2026-12-27T21:04:33.535Z",
-      "type": "landed",
-      "batchId": "b97",
-      "prs": [
-        24043,
-        24045,
-        24044
-      ],
-      "sha": "6f8d6e99787f0454a341ffdd8086a7d07a3d0802",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52171157430"
-    },
-    {
-      "at": "2026-12-27T21:06:21.439Z",
-      "type": "batch-started",
-      "batchId": "b99",
-      "prs": [
-        23530,
-        23534,
-        23537,
-        23538,
-        23539,
-        23542,
-        23543,
-        23545,
-        23554,
-        23555,
-        23557,
-        23559
-      ],
-      "sha": "44f95d83facae3ac0cd7b90d856e9de03483bc0e",
-      "detail": "12 PR(s) on 48f4e92bf99c; window 12; stacked on b98, compared with b3a495d36d7e",
-      "labeledAt": {
-        "23530": "2026-12-27T20:47:56Z",
-        "23534": "2026-12-27T20:48:03Z",
-        "23537": "2026-12-27T20:48:13Z",
-        "23538": "2026-12-27T20:48:22Z",
-        "23539": "2026-12-27T20:48:30Z",
-        "23542": "2026-12-27T20:48:39Z",
-        "23543": "2026-12-27T20:48:45Z",
-        "23545": "2026-12-27T20:48:52Z",
-        "23554": "2026-12-27T20:49:03Z",
-        "23555": "2026-12-27T20:49:10Z",
-        "23557": "2026-12-27T20:49:19Z",
-        "23559": "2026-12-27T20:49:28Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52171157430"
-    },
-    {
-      "at": "2026-12-27T21:38:44.548Z",
-      "type": "checks-red",
-      "batchId": "b98",
-      "prs": [
-        23512,
-        23513,
-        23514,
-        23517,
-        23518,
-        23520,
-        23521,
-        23522,
-        23524,
-        23525,
-        23526,
-        23527
-      ],
-      "sha": "48f4e92bf99c8d1aefdba06e348b55d2944e0dfb",
-      "detail": "Gate / Quality, Fast Quality Gates",
-      "failedChecks": [
-        {
-          "name": "Gate / Quality",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Fast Quality Gates",
-          "conclusion": "cancelled"
-        }
-      ],
-      "rerun": "none",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52175344096"
-    },
     {
       "at": "2026-12-27T21:40:39.105Z",
       "type": "batch-started",
@@ -3849,103 +3849,166 @@
       ],
       "sha": "1a70ad1fe9aad5651221d4755333265f34c21d15",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52378866220"
+    },
+    {
+      "at": "2026-12-28T20:27:47.336Z",
+      "type": "land-blessed",
+      "batchId": "b148",
+      "prs": [
+        24546,
+        23328,
+        24554
+      ],
+      "sha": "1a70ad1fe9aad5651221d4755333265f34c21d15",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52378866220"
+    },
+    {
+      "at": "2026-12-28T20:27:49.867Z",
+      "type": "landed",
+      "batchId": "b148",
+      "prs": [
+        24546,
+        23328,
+        24554
+      ],
+      "sha": "1a70ad1fe9aad5651221d4755333265f34c21d15",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52378866220"
+    },
+    {
+      "at": "2026-12-28T20:29:27.690Z",
+      "type": "batch-started",
+      "batchId": "b150",
+      "prs": [
+        20349,
+        19720,
+        24447,
+        24448,
+        24449,
+        24450,
+        24451,
+        24452,
+        24453,
+        24458,
+        24460,
+        24461
+      ],
+      "sha": "7825a70efbe180a4307f863c3b015ea6b3270d3f",
+      "detail": "12 PR(s) on 90ccc26bfc48; window 12; stacked on b149, compared with 6937745d2833",
+      "labeledAt": {
+        "19720": "2026-12-28T20:06:19Z",
+        "20349": "2026-12-28T20:05:58Z",
+        "24447": "2026-12-28T20:09:01Z",
+        "24448": "2026-12-28T20:09:16Z",
+        "24449": "2026-12-28T20:09:29Z",
+        "24450": "2026-12-28T20:09:43Z",
+        "24451": "2026-12-28T20:09:52Z",
+        "24452": "2026-12-28T20:10:02Z",
+        "24453": "2026-12-28T20:10:16Z",
+        "24458": "2026-12-28T20:10:27Z",
+        "24460": "2026-12-28T20:24:41Z",
+        "24461": "2026-12-28T20:24:53Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52378866220"
     }
   ],
-  "updatedAt": "2026-12-28T20:27:44.794Z",
+  "updatedAt": "2026-12-28T20:29:29.450Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-28T20:23:28.409Z",
+  "lastFullReadAt": "2026-12-28T20:28:02.650Z",
   "stack": [
     {
-      "batchId": "b149",
-      "candidateRef": "omni-queue/release-v3.8.57/b149-90ccc26bfc48",
-      "candidateSha": "90ccc26bfc482e07b655c44a662a528570789ee3",
-      "baseSha": "1a70ad1fe9aad5651221d4755333265f34c21d15",
+      "batchId": "b150",
+      "candidateRef": "omni-queue/release-v3.8.57/b150-7825a70efbe1",
+      "candidateSha": "7825a70efbe180a4307f863c3b015ea6b3270d3f",
+      "baseSha": "90ccc26bfc482e07b655c44a662a528570789ee3",
       "compareSha": "6937745d28336d788d32e81145737fefad5036a0",
-      "treeSha": "e37706715b768736e13e609428bba83913c6f235",
+      "treeSha": "90438ecbef62275d65b1a551f06b62900408f7ed",
       "prs": [
         {
-          "n": 21143,
-          "head": "501ca9e54a4658fb8765fadf430fbd314216658e",
-          "title": "refactor(db): move quota counters behind repositories",
-          "author": "xiaoyaner0201",
-          "labeledAt": "2026-12-28T19:56:11Z"
+          "n": 20349,
+          "head": "5062f6481f2049ab48bdd7120a360aceb8481db5",
+          "title": "feat(rate-limit): opt-in Groq token-window tracking via x-ratelimit headers",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-28T20:05:58Z"
         },
         {
-          "n": 21449,
-          "head": "0078c0ff7b712eeb17bd19e89c740e773e3b3741",
-          "title": "refactor(db): move the plugin registry behind repositories",
-          "author": "xiaoyaner0201",
-          "labeledAt": "2026-12-28T19:56:27Z"
+          "n": 19720,
+          "head": "8c26f8888c0f907cdd80fdd02b67ec4be938d4ad",
+          "title": "v4: usage and call logs: look up the call-log account label by id and skip the pending-byte recount",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-28T20:06:19Z"
         },
         {
-          "n": 21461,
-          "head": "70c297b59c9a9450853f6f6490f1130570d69292",
-          "title": "refactor(db): move exclusive connection leases behind a repository",
-          "author": "xiaoyaner0201",
-          "labeledAt": "2026-12-28T19:56:44Z"
-        },
-        {
-          "n": 21464,
-          "head": "ad60ef28b03eb1615437c1f5fd86c8365eda4361",
-          "title": "refactor(db): move uploaded file storage behind a repository",
-          "author": "xiaoyaner0201",
-          "labeledAt": "2026-12-28T19:57:02Z"
-        },
-        {
-          "n": 24425,
-          "head": "c53c8bbb6ee8e15caad4bcd81c5d1e56d6ef9a4b",
-          "title": "test: cover combo recovery and web provider target selection",
+          "n": 24447,
+          "head": "748800fe005efb710879078c4c1a14241bd6899f",
+          "title": "refactor(dashboard): type team budget and detail display states",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-28T19:59:29Z"
+          "labeledAt": "2026-12-28T20:09:01Z"
         },
         {
-          "n": 24426,
-          "head": "a02323b3441e5485213b979ee97a748fd14f196c",
-          "title": "test(dashboard): cover connection model changes and cooldown expiry",
+          "n": 24448,
+          "head": "b7c8e813dc57293ec3e6cd7995f63c70c28c3c76",
+          "title": "refactor(api): type service status and model refresh failures",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-28T19:59:42Z"
+          "labeledAt": "2026-12-28T20:09:16Z"
         },
         {
-          "n": 24427,
-          "head": "d7039f3192a9b69711de3205aa1651113ceac400",
-          "title": "test(dashboard): cover sidebar route exclusions and collapse behavior",
+          "n": 24449,
+          "head": "4828af5a7053c63ebaee15366da79eb276d59fc3",
+          "title": "refactor(api): type proxy assignment and traffic failures",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-28T20:00:03Z"
+          "labeledAt": "2026-12-28T20:09:29Z"
         },
         {
-          "n": 24428,
-          "head": "f734b38b16605c0aaddf4182a6e032be93ed4687",
-          "title": "test(cli): cover manifest validation, target resolution and companion status",
+          "n": 24450,
+          "head": "8996cbcd573e5f670ef6c35246179c0851e10597",
+          "title": "refactor(api): type translator detection and history inputs",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-28T20:00:17Z"
+          "labeledAt": "2026-12-28T20:09:43Z"
         },
         {
-          "n": 24429,
-          "head": "4758120488e9c73f77674dfa4db2465efda57c69",
-          "title": "test(cli): cover model defaults and overrides across launch adapters",
+          "n": 24451,
+          "head": "237e13a8552168b954cccc321779732831cf40fc",
+          "title": "refactor: narrow request decoding and response read errors",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-28T20:00:31Z"
+          "labeledAt": "2026-12-28T20:09:52Z"
         },
         {
-          "n": 24430,
-          "head": "ccb60d6e18bbbd9a835d4c50206c14f90b351468",
-          "title": "test(cli): cover DeepSeek and Hermes model context limits",
+          "n": 24452,
+          "head": "f19ffa31f6329981c5ed814ec1a09a86f33c3668",
+          "title": "refactor(quality): trim unused exports from quality scripts",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-28T20:00:45Z"
+          "labeledAt": "2026-12-28T20:10:02Z"
         },
         {
-          "n": 24431,
-          "head": "5fa84a6515b0935350a6450122d1a6c672da45bb",
-          "title": "test(cli): cover dotted version comparisons and OpenCode format selection",
+          "n": 24453,
+          "head": "c9b712d16157de6cbd8ac18764a5c86b68985cff",
+          "title": "refactor(sse): narrow NoTrack sampling hints and tool call payloads",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-28T20:01:03Z"
+          "labeledAt": "2026-12-28T20:10:16Z"
         },
         {
-          "n": 24459,
-          "head": "a472be9921f67c85852cd3af28ddd9cf27918d22",
-          "title": "test: validate release check results and changelog fixtures",
+          "n": 24458,
+          "head": "a1bc36e271ee43d12c801763fc12fc6b71d2e3e8",
+          "title": "refactor(sse): type proxy cancellation and listener failures as unknown",
           "author": "JxnLexn",
-          "labeledAt": "2026-12-28T20:01:16Z"
+          "labeledAt": "2026-12-28T20:10:27Z"
+        },
+        {
+          "n": 24460,
+          "head": "395becad5d234a2118af13e4dd0ad576abb4a5c9",
+          "title": "refactor(sse): narrow the search cache iterator before eviction",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T20:24:41Z"
+        },
+        {
+          "n": 24461,
+          "head": "b3490b4e9640555393664ac171e504936379990e",
+          "title": "refactor(sse): simplify Claude passthrough message normalization",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T20:24:53Z"
         }
       ],
       "chainPrs": [
@@ -4053,14 +4116,94 @@
           "title": "fix(usage): keep both rows when two Responses WebSocket requests start in the same millisecond",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-28T19:49:38Z"
+        },
+        {
+          "n": 21143,
+          "head": "501ca9e54a4658fb8765fadf430fbd314216658e",
+          "title": "refactor(db): move quota counters behind repositories",
+          "author": "xiaoyaner0201",
+          "labeledAt": "2026-12-28T19:56:11Z"
+        },
+        {
+          "n": 21449,
+          "head": "0078c0ff7b712eeb17bd19e89c740e773e3b3741",
+          "title": "refactor(db): move the plugin registry behind repositories",
+          "author": "xiaoyaner0201",
+          "labeledAt": "2026-12-28T19:56:27Z"
+        },
+        {
+          "n": 21461,
+          "head": "70c297b59c9a9450853f6f6490f1130570d69292",
+          "title": "refactor(db): move exclusive connection leases behind a repository",
+          "author": "xiaoyaner0201",
+          "labeledAt": "2026-12-28T19:56:44Z"
+        },
+        {
+          "n": 21464,
+          "head": "ad60ef28b03eb1615437c1f5fd86c8365eda4361",
+          "title": "refactor(db): move uploaded file storage behind a repository",
+          "author": "xiaoyaner0201",
+          "labeledAt": "2026-12-28T19:57:02Z"
+        },
+        {
+          "n": 24425,
+          "head": "c53c8bbb6ee8e15caad4bcd81c5d1e56d6ef9a4b",
+          "title": "test: cover combo recovery and web provider target selection",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T19:59:29Z"
+        },
+        {
+          "n": 24426,
+          "head": "a02323b3441e5485213b979ee97a748fd14f196c",
+          "title": "test(dashboard): cover connection model changes and cooldown expiry",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T19:59:42Z"
+        },
+        {
+          "n": 24427,
+          "head": "d7039f3192a9b69711de3205aa1651113ceac400",
+          "title": "test(dashboard): cover sidebar route exclusions and collapse behavior",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T20:00:03Z"
+        },
+        {
+          "n": 24428,
+          "head": "f734b38b16605c0aaddf4182a6e032be93ed4687",
+          "title": "test(cli): cover manifest validation, target resolution and companion status",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T20:00:17Z"
+        },
+        {
+          "n": 24429,
+          "head": "4758120488e9c73f77674dfa4db2465efda57c69",
+          "title": "test(cli): cover model defaults and overrides across launch adapters",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T20:00:31Z"
+        },
+        {
+          "n": 24430,
+          "head": "ccb60d6e18bbbd9a835d4c50206c14f90b351468",
+          "title": "test(cli): cover DeepSeek and Hermes model context limits",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T20:00:45Z"
+        },
+        {
+          "n": 24431,
+          "head": "5fa84a6515b0935350a6450122d1a6c672da45bb",
+          "title": "test(cli): cover dotted version comparisons and OpenCode format selection",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T20:01:03Z"
+        },
+        {
+          "n": 24459,
+          "head": "a472be9921f67c85852cd3af28ddd9cf27918d22",
+          "title": "test: validate release check results and changelog fixtures",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T20:01:16Z"
         }
       ],
-      "startedAt": "2026-12-28T20:24:23.078Z",
+      "startedAt": "2026-12-28T20:29:21.940Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-28T20:27:44.794Z"
-  }
+  ]
 }
