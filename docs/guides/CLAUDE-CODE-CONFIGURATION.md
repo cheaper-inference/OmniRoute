@@ -173,6 +173,8 @@ only Kimi's models.
 > auto-compaction starts. Set `CLAUDE_CODE_MAX_CONTEXT_TOKENS` to the real window
 > (e.g. `128000`). When OmniRoute knows it, `/v1/models` lists it as
 > `context_length`. For ids that start with `claude-`, this needs v2.1.324 or later.
+> For ids that contain `[1m]`, this variable alone is not enough: see
+> [which ids it applies to](https://code.claude.com/docs/en/model-config#which-ids-claude_code_max_context_tokens-applies-to).
 > The profiles that `omniroute setup-claude` writes already set it for models under
 > 200K, and compact at 190,000 tokens for the others.
 

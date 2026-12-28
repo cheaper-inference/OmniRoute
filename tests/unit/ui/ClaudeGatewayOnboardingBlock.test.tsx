@@ -18,6 +18,7 @@ vi.mock("@/shared/utils/clipboard", () => ({
   copyToClipboard: (text: string) => copyToClipboard(text),
 }));
 
+const { default: en } = await import("@/i18n/messages/en.json");
 const { default: ClaudeGatewayOnboardingBlock } =
   await import("@/app/(dashboard)/dashboard/cli-code/components/ClaudeGatewayOnboardingBlock");
 
@@ -78,6 +79,16 @@ async function clickCopy(container: HTMLElement) {
     copyButton(container).click();
   });
 }
+
+describe("ClaudeGatewayOnboardingBlock — window note", () => {
+  it("shows the note, which gives the 1M default and the variable for a smaller window", async () => {
+    const container = await renderBlock();
+
+    expect(container.textContent).toContain("ccOnboardingWindowNote");
+    expect(en.cliTools.ccOnboardingWindowNote).toContain("assumes a 1M context window");
+    expect(en.cliTools.ccOnboardingWindowNote).toContain("CLAUDE_CODE_MAX_CONTEXT_TOKENS");
+  });
+});
 
 describe("ClaudeGatewayOnboardingBlock — opt-in CLAUDE_CODE_AUTO_COMPACT_WINDOW", () => {
   it("adds CLAUDE_CODE_AUTO_COMPACT_WINDOW to the snippet when a window is entered", async () => {

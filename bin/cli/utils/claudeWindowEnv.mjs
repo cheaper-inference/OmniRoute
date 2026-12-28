@@ -2,8 +2,8 @@
 // is reached from an API route (sync-models), so it must not import launch.mjs (spawn-capable).
 
 /**
- * Claude Code assumes 200K for a gateway model id it does not know, so 190000 is right for
- * windows of 200k or more. A smaller real window would overflow first: compact at 85% of it,
+ * Claude Code assumes 1M (200K before v2.1.323) for a gateway model id it does not know, so
+ * compact at 190000, which fits real windows of 200k or more. A smaller one: compact at 85% of it,
  * and declare the window itself because Claude Code accepts no compact window below 100000.
  * shortcut: no 1M marking for larger windows, a wrong 1M claim puts the safety net behind the
  * API limit; add it once the catalog windows are trusted.
