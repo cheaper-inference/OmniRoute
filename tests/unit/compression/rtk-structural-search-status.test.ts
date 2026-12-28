@@ -4,6 +4,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { getEncoding } from "js-tiktoken";
 import { applyRtkCompression } from "../../../open-sse/services/compression/engines/rtk/index.ts";
+import {
+  gitStatusCommandKind,
+  renderGitStatus,
+  startsLikePorcelainV1,
+} from "../../../open-sse/services/compression/engines/rtk/renderers/gitStatus.ts";
 import { loadRtkFilters } from "../../../open-sse/services/compression/engines/rtk/filterLoader.ts";
 import { closeCompressionWorkerPoolForTests } from "../../../open-sse/services/compression/compressionWorkerPool.ts";
 
@@ -432,5 +437,57 @@ describe("structural git status", () => {
     const second = run(first.text, statusCommand);
     assert.equal(second.text, first.text);
     assert.ok(!second.techniques.includes(STATUS_TECHNIQUE));
+  });
+});
+
+describe("porcelain status parser boundaries", () => {
+  const detection: Parameters<typeof renderGitStatus>[1] = {
+    type: "git-status",
+    command: "git status -s",
+    category: "git",
+    confidence: 1,
+    matchedPatterns: [],
+  };
+
+  it("only interprets format flags before a path separator or pipeline", () => {
+    assert.equal(gitStatusCommandKind("git diff -s"), null);
+    assert.equal(gitStatusCommandKind("git status docs/readme"), null);
+    assert.equal(gitStatusCommandKind("git status -- -s"), null);
+    assert.equal(gitStatusCommandKind("git status -sb | head -z"), "v1");
+    assert.equal(gitStatusCommandKind("git status --short -- --porcelain=v2"), "v1");
+    assert.equal(gitStatusCommandKind("git status -bsz"), "integral");
+    assert.equal(gitStatusCommandKind("git status --porcelain=2"), "integral");
+    assert.equal(gitStatusCommandKind("git status --branch -b"), null);
+  });
+
+  it("preserves a branch header without any file entries", () => {
+    for (const text of ["## main\n", "## \n", ""]) {
+      assert.deepEqual(renderGitStatus(text, detection), { changed: false, renderer: "", text });
+    }
+  });
+
+  it("rejects malformed copies or renames without losing surrounding entries", () => {
+    for (const bad of ["R  old -> ", " C  -> new", "R  a -> b -> c", "C  missing"]) {
+      const text = " M kept.txt\n" + bad + "\n";
+      assert.deepEqual(renderGitStatus(text, detection), { changed: false, renderer: "", text });
+    }
+    assert.equal(startsLikePorcelainV1("R  old -> new"), true);
+    assert.equal(startsLikePorcelainV1("R  old -> "), false);
+  });
+
+  it("keeps quoted paths intact and lists small directories in full with CRLF input", () => {
+    const text = ["?? docs/a", "?? docs/b", "?? docs/c", '?? "docs/a b"', "!! local"].join("\r\n");
+    assert.equal(
+      renderGitStatus(text, detection).text,
+      [
+        "untracked: 4",
+        "  docs/a",
+        "  docs/b",
+        "  docs/c",
+        '  "docs/a b"',
+        "ignored: 1",
+        "  local",
+      ].join("\n")
+    );
   });
 });
