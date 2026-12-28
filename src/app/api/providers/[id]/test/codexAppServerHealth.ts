@@ -64,10 +64,9 @@ async function checkAppServerTransportAndAuth(
       };
     }
     authStatus = await probeCodexAppServerAuth(config, websocketTransport, 8000);
-  } catch (probeErr: any) {
-    // If the auth probe itself fails to load/run, don't fail the whole health
-    // check — the server IS reachable. Treat as unknown-but-reachable (valid).
-    authStatus = { state: "unknown", reason: probeErr?.message ?? "auth probe failed" } as const;
+  } catch {
+    // A failed auth probe is inconclusive once the readiness check has passed.
+    return null;
   }
 
   if (authStatus.state === "logged_out") {
@@ -165,8 +164,12 @@ export async function testCodexAppServerConnection(
     const notReady = await checkAppServerTransportAndAuth(config);
     if (notReady) return notReady;
     return { valid: true, refreshed: false, diagnosis: null };
-  } catch (err: any) {
-    const reason = err?.name === "AbortError" ? "timed out" : (err?.message ?? "unreachable");
+  } catch (err: unknown) {
+    let reason = "unreachable";
+    if (err && typeof err === "object") {
+      if ("name" in err && err.name === "AbortError") reason = "timed out";
+      else if ("message" in err && typeof err.message === "string") reason = err.message;
+    }
     const error = `Codex app-server unreachable (${readyzUrl}: ${reason})`;
     return {
       valid: false,
