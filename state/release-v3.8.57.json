@@ -2,27 +2,7 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": {
-    "batchId": "b115",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b115-3a6608e8aeb1",
-    "candidateSha": "3a6608e8aeb190623c6727c74973f707fe64e69a",
-    "baseSha": "fd8afbe7adb7be0067c40a736a1cad35166a7d21",
-    "treeSha": "e0b65c98585975641548e32e6a463f44f2f07da8",
-    "prs": [
-      {
-        "n": 24167,
-        "head": "3b24bfa7a230c65fced294bca90c1b04c1fd0372",
-        "title": "chore(docs): refresh derived numbers on release/v3.8.57",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-28T02:27:44Z"
-      }
-    ],
-    "stage": "testing",
-    "startedAt": "2026-12-28T02:28:45.044Z",
-    "attempts": 0,
-    "bisect": null
-  },
+  "inFlight": null,
   "baseChecks": [
     {
       "baseSha": "fd8afbe7adb7be0067c40a736a1cad35166a7d21",
@@ -103,40 +83,11 @@
     "ciRuns": 118,
     "landedPrs": 439,
     "landedBatches": 98,
-    "redBatches": 17,
+    "redBatches": 18,
     "bisections": 2,
-    "culprits": 3
+    "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-26T18:58:47.852Z",
-      "type": "flaky-rerun",
-      "batchId": "b64",
-      "prs": [
-        24215
-      ],
-      "sha": "e004fe5326f57b9169226208bcd6dfbd97918ad1",
-      "detail": "re-running the failed jobs of b64 once (Quality Ratchet, CI Dashboard, Gate / CI, Lint) before dequeuing #24215",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51993504650"
-    },
-    {
-      "at": "2026-12-26T19:12:13.671Z",
-      "type": "checks-green",
-      "batchId": "b64",
-      "prs": [
-        24215
-      ],
-      "sha": "e004fe5326f57b9169226208bcd6dfbd97918ad1",
-      "detail": "green after re-running Quality Ratchet, CI Dashboard, Gate / CI, Lint (flaky)",
-      "afterRerun": true,
-      "rerunChecks": [
-        "Quality Ratchet",
-        "CI Dashboard",
-        "Gate / CI",
-        "Lint"
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51995140641"
-    },
     {
       "at": "2026-12-26T19:12:41.059Z",
       "type": "land-blessed",
@@ -3752,8 +3703,37 @@
       "kind": "root",
       "window": 11,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52209642258"
+    },
+    {
+      "at": "2026-12-28T02:35:09.981Z",
+      "type": "checks-red",
+      "batchId": "b115",
+      "prs": [
+        24167
+      ],
+      "sha": "3a6608e8aeb190623c6727c74973f707fe64e69a",
+      "detail": "Candidate Pre-flight (static); re-run skipped: deterministic failure in Candidate Pre-flight (static)",
+      "failedChecks": [
+        {
+          "name": "Candidate Pre-flight (static)",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "skipped-deterministic",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52210522157"
+    },
+    {
+      "at": "2026-12-28T02:35:12.615Z",
+      "type": "culprit-found",
+      "batchId": "b115",
+      "prs": [
+        24167
+      ],
+      "sha": "3a6608e8aeb190623c6727c74973f707fe64e69a",
+      "detail": "Candidate Pre-flight (static)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52210522157"
     }
   ],
-  "updatedAt": "2026-12-28T02:28:50.180Z",
-  "batchWindow": 11
+  "updatedAt": "2026-12-28T02:35:19.038Z",
+  "batchWindow": 10
 }
