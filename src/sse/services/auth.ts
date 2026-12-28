@@ -1239,8 +1239,23 @@ function findReservedAccount(
 }
 
 /**
+ * Move the slot this request holds to the account the strategy chose. False when another request
+ * took that account's last slot meanwhile; the held account is then still there to choose.
+ */
+async function moveReservedSlotTo(
+  provider: string,
+  chosen: ProviderConnectionView,
+  connections: ProviderConnectionView[]
+): Promise<boolean> {
+  const reserved = findReservedAccount(provider, connections);
+  if (!reserved || reserved.id === chosen.id) return true;
+  return (await getActiveAccountQueueTurn()?.moveTo(chosen.id)) ?? true;
+}
+
+/**
  * Skip accounts at their effective execution cap, including provider defaults and adaptive
- * limits. Keep the original order when every account is full (or there is no cap).
+ * limits. Keep the original order when every account is full (or there is no cap). A request that
+ * holds a slot chooses among its own account and the ones that slot can move to.
  */
 function skipFullAccounts(
   provider: string,
@@ -1248,8 +1263,10 @@ function skipFullAccounts(
   providerDefault: number | null | undefined
 ): ProviderConnectionView[] {
   const reserved = findReservedAccount(provider, connections);
-  if (reserved) return [reserved];
+  const heldTurn = reserved && getActiveAccountQueueTurn();
   const open = connections.filter((connection) => {
+    if (connection === reserved) return true;
+    if (heldTurn && !heldTurn.canMoveTo(connection.id)) return false;
     const fields = buildConnectionConcurrencyFields(connection);
     if (hasAccountQueue(provider)) {
       fields.maxConcurrent = configuredQueuedAccountCap(
@@ -2551,11 +2568,16 @@ export async function getProviderCredentials(
       strategy === "expiry-first" && isExpiryFirstDeadlineOrder(expiryFirstSettings);
     // A session without a live pin starts where this strategy routes unpinned requests
     // (fill-first: the first eligible account by priority); spreading strategies keep LRU.
-    const pickNewSessionPin = (pool: ProviderConnectionView[]) => {
+    const pickNewSessionAccount = (pool: ProviderConnectionView[]) => {
       const open = skipFullAccounts(provider, pool, providerDefaultConcurrency);
       if (keepDeadlinePick) return pickExpiryFirst(open);
       if (startsNewSessionsOnLru(strategy)) return [...open].sort(compareLruConnections)[0];
       return strategy === "cost-optimized" ? pickLowestPriority(open) : open[0];
+    };
+    let newSessionPin: ProviderConnectionView | undefined;
+    const pickNewSessionPin = (pool: ProviderConnectionView[]) => {
+      newSessionPin = pickNewSessionAccount(pool);
+      return newSessionPin;
     };
     // Redis lease planning can use a pin evicted after prefetch (accepted synchronous window).
     // After claim, rejected CAS keeps the claimed account; it never overwrites the shared winner.
@@ -2609,6 +2631,7 @@ export async function getProviderCredentials(
       providerDefaultConcurrency
     );
 
+    const chosenByStrategy = !connection || connection === newSessionPin;
     if (connection) {
       // Active lease, API-key preference, or session affinity selected before global routing.
     } else if (strategy === "round-robin") {
@@ -2783,6 +2806,19 @@ export async function getProviderCredentials(
             getOAuthSessionAvailability(candidate.id, options.sessionKey) > selectedAvailability
         );
       if (moreAvailablePeer) connection = moreAvailablePeer;
+    }
+
+    // Only the strategy's choice moves the slot. A lease, key preference or live session pin
+    // keeps its account whatever the load, and waits for it.
+    if (
+      chosenByStrategy &&
+      !(await moveReservedSlotTo(provider, connection, allOrderedConnections))
+    ) {
+      return await getProviderCredentials(provider, null, allowedConnections, requestedModel, {
+        ...options,
+        excludeConnectionIds: [...excludedConnectionIds, connection.id],
+        _leaseRetryWithLockHeld: true,
+      });
     }
 
     let exclusiveLease: ExclusiveConnectionLease | undefined;

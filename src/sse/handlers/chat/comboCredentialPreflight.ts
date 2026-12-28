@@ -40,7 +40,8 @@ export function createComboCredentialPreflight(
         parseModel(modelString).provider || credentials.provider || "",
         credentials.connectionId,
         credentials.provider
-      )
+      ) &&
+      !activeTurn.canMoveTo(credentials.connectionId)
     ) {
       return undefined;
     }

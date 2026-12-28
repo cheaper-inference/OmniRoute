@@ -85,7 +85,7 @@ export interface CredentialSelectionOptions {
   lease?: CredentialLeaseSelectionContext;
   materializeCredentials?: boolean;
   deferLeaseClaim?: boolean;
-  /** Internal: a same-call UNIQUE retry already holds the provider/owner selection lock. */
+  /** Internal: a retry inside the same call already holds the provider/owner selection lock. */
   _leaseRetryWithLockHeld?: boolean;
   /** Internal: freeze the original policy-valid candidate set across lease race/preflight retry. */
   _leaseCandidateIds?: string[];

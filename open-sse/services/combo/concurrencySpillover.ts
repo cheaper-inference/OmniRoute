@@ -27,6 +27,8 @@ export interface ConcurrencyCandidate {
   provider: string;
   key: string;
   cap: number;
+  /** This account already serves the conversation, so a slot on it stays on it. */
+  serving?: boolean;
 }
 export type TargetConcurrencyPool =
   { gated: false } | { gated: true; candidates: ConcurrencyCandidate[] };
@@ -139,9 +141,10 @@ async function resolveDynamicCandidates(
   if (caps.some((cap) => !cap)) return { gated: false };
   return {
     gated: true,
-    candidates: eligible.map((c, i) =>
-      toCandidate(String(c.id).trim(), candidateProvider(c, ctx.provider), caps[i]!)
-    ),
+    candidates: eligible.map((c, i) => ({
+      ...toCandidate(String(c.id).trim(), candidateProvider(c, ctx.provider), caps[i]!),
+      serving: c.id === preferredConnectionId,
+    })),
   };
 }
 
@@ -207,6 +210,15 @@ export function combineAbortSignals(
   return a && b ? AbortSignal.any([a, b]) : (a ?? b ?? null);
 }
 
+/**
+ * Accounts credential selection may move the reservation to. The pool is in priority order, so
+ * without this the first free account would win and the provider's account strategy never ran.
+ */
+const movableSiblings = (
+  reserved: ConcurrencyCandidate,
+  pool: readonly ConcurrencyCandidate[]
+): readonly ConcurrencyCandidate[] => (reserved.serving || pool.length < 2 ? [] : pool);
+
 async function tryFastAcquire(
   targetExecutionKey: string,
   candidates: readonly ConcurrencyCandidate[],
@@ -223,7 +235,13 @@ async function tryFastAcquire(
       }
       return {
         kind: "acquired",
-        turn: createAccountQueueTurn(targetExecutionKey, c.key, turnDeadline, release),
+        turn: createAccountQueueTurn(
+          targetExecutionKey,
+          c.key,
+          turnDeadline,
+          release,
+          movableSiblings(c, candidates)
+        ),
         connectionId: c.connectionId,
       };
     } catch (error) {
@@ -260,7 +278,13 @@ async function waitBoundedTurn(
       cancelSiblings.abort();
       return {
         kind: "acquired" as const,
-        turn: createAccountQueueTurn(targetExecutionKey, c.key, turnDeadline, release),
+        turn: createAccountQueueTurn(
+          targetExecutionKey,
+          c.key,
+          turnDeadline,
+          release,
+          movableSiblings(c, queueable)
+        ),
         connectionId: c.connectionId,
       };
     })

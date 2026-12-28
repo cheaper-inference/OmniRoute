@@ -574,7 +574,8 @@ Leave it empty for no limit. This is the single knob that drives the serializati
 layer below — set it to the account's real concurrency (e.g. GLM ~1, MiniMax ~2).
 
 In a combo with an ordered strategy, a target whose connections are all at their cap is
-passed over while another target can serve the request. When none can, or when the combo has
+passed over while another target can serve the request. When a step names no connection, the
+provider's account strategy chooses among the connections that still have a slot. When none can, or when the combo has
 a single target, a step that names no connection waits for a slot. A step that names its
 connection, or that the strategy expands into one target per connection, does not wait
 unless its provider has its own account queue: when every step is skipped this way, the

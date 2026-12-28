@@ -64,7 +64,7 @@ export function selectChatCredentials({
   });
 }
 
-export function canReusePreselectedChatCredentials(
+export async function canReusePreselectedChatCredentials(
   credentials:
     | (Parameters<typeof isPreselectedModelAvailabilityCurrent>[0] & {
         connectionId?: string | null;
@@ -84,7 +84,9 @@ export function canReusePreselectedChatCredentials(
       credentials.provider || "",
       credentials.connectionId,
       credentials.provider
-    )
+    ) &&
+    // The account strategy chose this account before the slot was reserved.
+    !(await activeTurn.moveTo(credentials.connectionId))
   ) {
     return false;
   }
