@@ -1,0 +1,1 @@
+- fix(mcp): `omniroute_perplexity_research` now also reads an answer whose lines end with a carriage return, instead of ending with `research_failed`

@@ -1,0 +1,1 @@
+- fix(mcp): `omniroute_perplexity_research` now reads the streamed answer, so it returns the report instead of always ending with `incomplete_result` (#24546 — thanks @Gauravchaudhary76)
