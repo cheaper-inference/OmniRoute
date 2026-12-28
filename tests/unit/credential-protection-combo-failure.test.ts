@@ -205,6 +205,39 @@ test("chaos panel protection failure blocks survivor output in stream and non-st
   }
 });
 
+test("fusion discards a lone survivor's response if protection fails during dispatch", async () => {
+  const { handleFusionChat } = await import("@omniroute/open-sse/services/fusion.ts");
+  const failure = new CredentialProtectionFailure();
+  let failPanel!: (reason: Error) => void;
+  const pending = new Promise<Response>((_, reject) => {
+    failPanel = reject;
+  });
+  let calls = 0;
+  let discarded = false;
+  const result = handleFusionChat({
+    body: { messages: [{ role: "user", content: "hi" }] },
+    models: ["test/ready", "test/pending"],
+    tuning: { minPanel: 1, stragglerGraceMs: 0, panelHardTimeoutMs: 5000 },
+    log: { info: noop, warn: noop, error: noop, debug: noop },
+    handleSingleModel: async (_body, model) => {
+      if (model === "test/pending") return pending;
+      if (++calls === 1) return okText("panel answer");
+      failPanel(failure);
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      return new Response(
+        new ReadableStream({
+          cancel() {
+            discarded = true;
+          },
+        })
+      );
+    },
+  });
+  await assert.rejects(result, (err) => err === failure);
+  assert.equal(calls, 2);
+  assert.ok(discarded);
+});
+
 test("fusion straggler failing closed after quorum vetoes the judge answer", async () => {
   let releaseStraggler!: () => void;
   const gate = new Promise<void>((resolve) => {

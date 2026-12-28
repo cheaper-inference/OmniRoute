@@ -54,10 +54,10 @@ export class AcpManager extends EventEmitter {
     this.sessions.set(session.id, session);
     this.observeProcess(session);
     if (session.backendMode === "acp") this.initializeNative(session, cwd);
-    else
-      child.stdout?.on("data", (chunk: Buffer) =>
-        this.collectOutput(session, "stdout", chunk.toString())
-      );
+    else {
+      child.stdout?.setEncoding("utf8");
+      child.stdout?.on("data", (chunk: string) => this.collectOutput(session, "stdout", chunk));
+    }
     return session;
   }
 
@@ -76,9 +76,8 @@ export class AcpManager extends EventEmitter {
 
   private observeProcess(session: AcpSession): void {
     const child = session.process;
-    child.stderr?.on("data", (chunk: Buffer) =>
-      this.collectOutput(session, "stderr", chunk.toString())
-    );
+    child.stderr?.setEncoding("utf8");
+    child.stderr?.on("data", (chunk: string) => this.collectOutput(session, "stderr", chunk));
     child.on("exit", (code, signal) => {
       session.alive = false;
       session.nativeRuntime?.close();

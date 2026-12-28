@@ -39,6 +39,11 @@ Generate a JSON object with this exact structure:
 
 Important: Return ONLY the JSON object, no markdown, no explanation.`;
 
+function buildSummaryPrompt(historyText: string): string {
+  // a function, because a replacement string would expand $$ and $& from the conversation
+  return HANDOFF_PROMPT_TEMPLATE.replace("{HISTORY}", () => historyText);
+}
+
 export type MessageLike = {
   role?: string;
   content?: unknown;
@@ -417,7 +422,7 @@ async function generateHandoffAsync(options: {
     return;
   }
 
-  const summaryPrompt = HANDOFF_PROMPT_TEMPLATE.replace("{HISTORY}", historyText);
+  const summaryPrompt = buildSummaryPrompt(historyText);
   const summaryBody = {
     model: summaryModel,
     messages: [{ role: "user", content: summaryPrompt }],
@@ -798,7 +803,7 @@ async function generateUniversalHandoffAsync(options: {
     return "unavailable";
   }
 
-  const summaryPrompt = HANDOFF_PROMPT_TEMPLATE.replace("{HISTORY}", historyText);
+  const summaryPrompt = buildSummaryPrompt(historyText);
   const summaryModel = options.handoffModel || options.currModel;
 
   if (options.providerAllowlist.length > 0) {
