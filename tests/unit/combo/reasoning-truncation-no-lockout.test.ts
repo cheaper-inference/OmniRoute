@@ -39,18 +39,12 @@ const LOCKOUT_SETTINGS = {
   },
 };
 
-type ModelStep = {
-  model: string;
-  connectionId: string;
-  weight: number;
-  fallbackOnlyOnQuotaExhaustion?: boolean;
-};
+type ModelStep = { model: string; connectionId: string; weight: number };
 
-const step = (model: string, connectionId: string, extra?: Partial<ModelStep>): ModelStep => ({
+const step = (model: string, connectionId: string): ModelStep => ({
   model,
   connectionId,
   weight: 0,
-  ...extra,
 });
 const DEFAULT_MODELS = [step(PRIMARY, "conn-primary"), step(FALLBACK, "conn-fallback")];
 
@@ -237,7 +231,7 @@ test("reasoning truncation preserves sibling maxSetRetries and avoids no-op retr
   assert.equal(mixedBody.diagnostics?.attempted, 2);
 });
 
-test("reasoning truncation preserves effort-tier family fallback and protected priority stop barriers", async () => {
+test("reasoning truncation preserves same-version effort-tier family fallback", async () => {
   const family = await runCombo({
     name: "effort-tier-fallback",
     models: [step("antigravity/gemini-4-carbon-high", "conn-agy")],
@@ -249,18 +243,6 @@ test("reasoning truncation preserves effort-tier family fallback and protected p
     "antigravity/gemini-4-carbon-medium",
   ]);
   assert.equal(isModelLocked("antigravity", "conn-agy", "gemini-4-carbon-high"), false);
-
-  const barrier = await runCombo({
-    name: "protected-barrier",
-    models: [
-      step(PRIMARY, "conn-unprotected"),
-      step(PRIMARY, "conn-protected", { fallbackOnlyOnQuotaExhaustion: true }),
-      step(FALLBACK, "conn-fallback"),
-    ],
-    respond: (m) => (m === PRIMARY ? truncatedLength() : healthy("bypassed")),
-  });
-  assert.equal(barrier.response.status, 502);
-  assert.deepEqual(barrier.calls, [PRIMARY, PRIMARY]);
 });
 
 test("regression control: genuine empty-content 200 quality failure still records model lockout", async () => {

@@ -478,16 +478,8 @@ export async function dispatchWithCooldownRetry(opts: {
         if (recovery && (state.cachedQuotaFallbackUsed || state.globalAttempts > 0)) break;
         if (anySuccess || state.comboExpired || comboRequestMalformed) break;
         // Another connection of the SAME model rejects the request identically:
-        // a request-scoped refusal is not fixable by another account. Keep a
-        // later protected priority target eligible so an earlier unprotected
-        // step cannot bypass its quota-only stop barrier.
-        const targetIsProtectedPriority =
-          hasProtectedPriorityTarget &&
-          state.orderedTargets[i].fallbackOnlyOnQuotaExhaustion === true;
-        if (
-          !targetIsProtectedPriority &&
-          rejectedModelKeys.has(requestScopedReplayKey(state.orderedTargets[i].modelStr))
-        ) {
+        // a request-scoped refusal is not fixable by another account.
+        if (rejectedModelKeys.has(requestScopedReplayKey(state.orderedTargets[i].modelStr))) {
           deps.log.info(
             "COMBO",
             `Skipping ${state.orderedTargets[i].modelStr} — same request already refused as request-scoped`

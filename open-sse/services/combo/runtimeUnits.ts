@@ -302,11 +302,7 @@ export async function executeRuntimeUnitCombo(args: {
   for (const unit of orderedUnits) {
     const protectedPriorityUnit =
       honorsFallbackOnlyTargets && unit.fallbackOnlyOnQuotaExhaustion === true;
-    if (
-      !protectedPriorityUnit &&
-      unit.kind === "model" &&
-      rejectedModelKeys.has(requestScopedReplayKey(unit.modelStr))
-    ) {
+    if (unit.kind === "model" && rejectedModelKeys.has(requestScopedReplayKey(unit.modelStr))) {
       args.log.info(
         "COMBO",
         `Skipping model ${unit.modelStr} — same request already refused as request-scoped`
