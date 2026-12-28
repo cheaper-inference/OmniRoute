@@ -6,7 +6,6 @@ import { isBuiltInAutoRoute } from "@omniroute/open-sse/services/autoCombo/built
 
 import type { AudioTranscriber } from "../audioBridgeHelpers";
 import type { GuardrailContext } from "../base";
-import { resolveBareModelVisionTarget } from "../visionBridgeDescribePool";
 import type { VisionDescriber } from "../visionBridgeHelpers";
 import type { VisionBridgeKeyScope } from "../visionBridgeKeyScope";
 
@@ -20,8 +19,15 @@ export interface AutoRouteMedia {
 /** The route that serves `model`, asked for by its name or by an alias. */
 async function findAutoRoute(model: string): Promise<string | null> {
   if (isBuiltInAutoRoute(model)) return model;
-  const { resolvedModel } = await resolveBareModelVisionTarget(model);
-  return resolvedModel && isBuiltInAutoRoute(resolvedModel) ? resolvedModel : null;
+  try {
+    const { getModelInfo } = await import("@/sse/services/model");
+    const target = await getModelInfo(model);
+    const route = `${target.provider}/${target.model}`;
+    return isBuiltInAutoRoute(route) ? route : null;
+  } catch {
+    // A model that cannot be resolved is refused later, with its own message.
+    return null;
+  }
 }
 
 /** Null for a model that is not a built-in `auto` route. */

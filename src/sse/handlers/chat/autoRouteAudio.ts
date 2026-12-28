@@ -24,7 +24,7 @@ export type AutoRouteAudioQuery = AutoRouteCaller & {
   configuredModel?: string;
 };
 
-function groupByProvider(models: string[]): PoolModels {
+function groupByProvider(models: string[]): PoolModels["byProvider"] {
   const groups = new Map<string, string[]>();
   for (const model of models) {
     const slash = model.indexOf("/");
@@ -33,6 +33,14 @@ function groupByProvider(models: string[]): PoolModels {
     groups.set(provider, [...(groups.get(provider) ?? []), model.slice(slash + 1)]);
   }
   return groups;
+}
+
+/** The model in the settings. Named without a provider, it is any provider's model of that name. */
+function listConfiguredModels(configured: string): string[] {
+  if (configured.includes("/")) return [routeModelName(configured)];
+  return listTranscriptionModels().filter(
+    (model) => model.slice(model.indexOf("/") + 1) === configured
+  );
 }
 
 /** The transcription endpoint runs a combo in place of the model that has its name. */
@@ -68,13 +76,19 @@ export async function planAutoRouteAudio(
     const configured = query.configuredModel?.trim();
     const catalog =
       configured && configured !== "auto"
-        ? [routeModelName(configured)]
+        ? listConfiguredModels(configured)
         : listTranscriptionModels();
     const tier = costTierOf(state);
     const { models } = await buildAutoRoute(
       { ...state, variant: undefined, spec: tier && { tier } },
       query.key,
-      { models: groupByProvider(catalog) }
+      {
+        models: {
+          byProvider: groupByProvider(catalog),
+          endpoint: "audio-transcriptions",
+          serviceKind: "stt",
+        },
+      }
     );
     const ordered = await orderTranscribers(
       await withoutComboNames(models),

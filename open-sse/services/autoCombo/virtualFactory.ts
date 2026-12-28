@@ -20,6 +20,7 @@ import { isRuntimeRetiredProviderId } from "@/shared/constants/providerRetiremen
 import { isCommonChatGptWebRetiredProviderId } from "@/shared/constants/chatgptWebRetirement";
 import { hasUsableWebSessionCredential } from "@/shared/providers/webSessionCredentials";
 import { isCompatibleProviderConnectionId } from "@/shared/utils/compatibleProviderId";
+import { isMediaServiceEnabled, type ConnectionMediaKind } from "@/shared/constants/serviceKinds";
 import { defaultLogger as log } from "@omniroute/open-sse/utils/logger";
 import { getTokenLimit } from "../contextManager";
 import {
@@ -640,20 +641,30 @@ export async function readActiveCatalog(
   return catalog;
 }
 
-/** Models by provider that a route picks from in place of the chat models of its accounts. */
-export type PoolModels = ReadonlyMap<string, readonly string[]>;
+/** Models that a route picks from in place of the chat models of its accounts. */
+export interface PoolModels {
+  byProvider: ReadonlyMap<string, readonly string[]>;
+  /** The endpoint they serve: a model may be hidden from the chat alone. */
+  endpoint: string;
+  /** The service they are for: an account may have it switched off. */
+  serviceKind: ConnectionMediaKind;
+}
 
 function listPoolModels(
   connectionsByProvider: ReadonlyMap<string, VirtualFactoryConn[]>,
-  models: PoolModels,
+  { byProvider, serviceKind }: PoolModels,
   hiddenModelsMap: ReadonlyMap<string, Set<string>>
 ): VirtualAutoComboCandidate[] {
   const candidates: VirtualAutoComboCandidate[] = [];
   for (const [provider, connections] of connectionsByProvider) {
-    for (const model of models.get(provider) ?? []) {
+    for (const model of byProvider.get(provider) ?? []) {
       if (hiddenModelsMap.get(provider)?.has(model)) continue;
       const allowedConnectionIds = connections
-        .filter((conn) => !isModelExcludedByConnection(model, conn.providerSpecificData))
+        .filter(
+          ({ providerSpecificData }) =>
+            isMediaServiceEnabled(providerSpecificData, serviceKind) &&
+            !isModelExcludedByConnection(model, providerSpecificData)
+        )
         .map(({ id }) => id);
       if (allowedConnectionIds.length === 0) continue;
       candidates.push({
@@ -703,7 +714,7 @@ export async function prepareVirtualAutoComboInputs(
       !isMicrosoftDesignerWebRetiredProviderId(connection.provider) &&
       !isRuntimeRetiredProviderId(connection.provider)
   );
-  const hiddenModelsMap = getHiddenModelsByProvider();
+  const hiddenModelsMap = getHiddenModelsByProvider(options.models?.endpoint);
   // #7622: a no-auth provider's own provider_connections row (#6557) can carry
   // `providerSpecificData.excludedModels` regardless of its isActive state (the
   // dispatch-time enforcement in auth.ts does not gate on isActive either), so

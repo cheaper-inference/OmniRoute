@@ -374,10 +374,12 @@ of its soundtrack follow the same rules as the
 
 - **Audio and soundtrack:** the transcription models take the place of the chat models of the
   route. With a model in `modalityBridgeAudioModel`, only that one is used, when the rules
-  allow it; a combo named there is not used. Otherwise one model of each provider is tried, in
-  the order of the catalog; on a route with a cost tier, the models that add no cost go first.
-  A model that shares its name with a stored combo is skipped. Up to three attempts share
-  `modalityBridgeAudioTimeout`, and each one stays on the account chosen for it.
+  allow it; named without a provider, it is used at any provider that has it. A combo named
+  there is not used. Otherwise one model of each provider is tried, in the order of the
+  catalog; on a route with a cost tier, the models that add no cost go first. A model that
+  shares its name with a stored combo is skipped, and so is an account with transcription
+  switched off. A model hidden only from the chat still transcribes. Up to three attempts
+  share `modalityBridgeAudioTimeout`, and each one stays on the account chosen for it.
 - **Frames:** the models that describe the images of the route describe them, and the Video
   model takes the place of `modalityBridgeVisionModel`.
 - **No permitted model:** nothing else takes the audio or the video, as when no provider is

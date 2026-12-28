@@ -117,7 +117,7 @@ const settings = (extra: Record<string, unknown>) =>
 
 type Ask = { route?: string; key?: string; fails?: Fails };
 
-/** Sends an audio clip through the chat endpoint. */
+/** Sends an audio clip through the chat endpoint. `bridge` is what the answer says of the bridges. */
 async function sendAudio({ route = ROUTE, key, fails = () => false }: Ask = {}) {
   recordCalls(fails);
   const content = [
@@ -127,7 +127,8 @@ async function sendAudio({ route = ROUTE, key, fails = () => false }: Ask = {}) 
   const body = { model: route, messages: [{ role: "user", content }] };
   const url = "http://localhost/api/v1/chat/completions";
   const response = await (chatRoute.POST as Handler)(h.buildRequest({ url, body, authKey: key }));
-  return { status: response.status, text: await response.text() };
+  const bridge = response.headers.get("x-omniroute-modality-bridge");
+  return { status: response.status, text: await response.text(), bridge };
 }
 
 /** Sends a video to the bridge. FFmpeg is not here: its two outputs are given. */
@@ -271,6 +272,17 @@ for (const { medium, kind, send, next, model } of MEDIA) {
     assert.ok(calls.some((call) => call.kind === kind && call.account === next));
   });
 
+  test(`${medium}: an alias under the prefix of a client follows the same rules`, async () => {
+    await connect("groq", "openai", "gemini");
+    await settings({ stripModelPrefix: true, modelAliases: { "my-qwen": ROUTE } });
+    const key = await keyWithout(ROUTE, "openai");
+
+    await send({ route: "team/my-qwen", key });
+
+    assert.ok(!calls.some(({ account }) => account === "openai"));
+    assert.ok(calls.some((call) => call.kind === kind && call.account === next));
+  });
+
   test(`${medium}: a combo with the name of who reads it does not change who does`, async () => {
     await connect("groq", "openai", "gemini");
     const key = await keyWithout(ROUTE, "openai");
@@ -390,6 +402,53 @@ test("a transcription model the operator hid is not used", async () => {
   modelsDb.mergeModelCompatOverride("openai", "whisper-1", { isHidden: true });
   await sendAudio();
   assert.deepEqual(accountsOf("transcription"), []);
+});
+
+test("a transcription model hidden from the chat still transcribes", async () => {
+  await connect("groq", "openai");
+  await settings({ modalityBridgeAudioModel: "openai/whisper-1" });
+  modelsDb.setModelIsHidden("openai", "whisper-1", true, "chat");
+  await sendAudio();
+  assert.deepEqual(accountsOf("transcription"), ["openai"]);
+
+  modelsDb.setModelIsHidden("openai", "whisper-1", true, "audio-transcriptions");
+  await sendAudio();
+  assert.deepEqual(accountsOf("transcription"), []);
+});
+
+test("the accounts with transcription switched off do not take the attempts", async () => {
+  await connect("groq", "openai-1", "openai-2", "openai-3", "openai-4");
+  for (const name of ["openai-1", "openai-2", "openai-3"]) {
+    const mediaServiceChange = { kind: "stt", enabled: false } as const;
+    await providersDb.updateProviderConnection(accounts[name].id, {}, { mediaServiceChange });
+  }
+
+  await sendAudio({ key: await keyWithout(ROUTE, "groq") });
+
+  assert.deepEqual(accountsOf("transcription"), ["openai-4"]);
+});
+
+test("a transcription model named without a provider is used at any provider that has it", async () => {
+  await connect("groq", "openai", "nanogpt");
+  await settings({ modalityBridgeAudioModel: "whisper-1" });
+
+  await sendAudio();
+  assert.deepEqual(accountsOf("transcription"), ["openai"]);
+
+  await sendAudio({ key: await keyWithout(ROUTE, "openai") });
+  assert.deepEqual(accountsOf("transcription"), ["nanogpt"]);
+});
+
+test("a transcript from the cache names the model that wrote it", async () => {
+  await connect("groq", "openai");
+  await settings({ modalityBridgeCacheEnabled: true });
+
+  const first = await sendAudio({ fails: ({ account }) => account === "openai" });
+  assert.match(first.bridge ?? "", /model=groq\/whisper-large-v3;/);
+
+  const second = await sendAudio();
+  assert.deepEqual(accountsOf("transcription"), []);
+  assert.equal(second.bridge, first.bridge);
 });
 
 test("an alias of the route still transcribes while auto routing is switched off", async () => {

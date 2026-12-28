@@ -124,17 +124,19 @@ export class AudioBridgeGuardrail extends BaseGuardrail {
     const settled = await Promise.allSettled(
       limitedParts.map(async (part, index) => {
         const key = cache ? bridgeCacheKey(part.ref, "audio-transcription", sttModel) : null;
-        const cached = key && cache ? cache.get(key) : undefined;
+        const cached = key && cache ? cache.getEntry(key) : undefined;
+        let producerModel = cached?.producerModel ?? sttModel;
         const transcript =
-          cached ??
+          cached?.value ??
           (await callTranscription(part, {
             model: sttModel,
             timeoutMs: runtime.timeoutMs,
-            onModelUsed: (used) => usedModels.add(used),
+            onModelUsed: (used) => (producerModel = used),
             ...(keyScope ? { keyScope } : {}),
             ...(transcribers ? { transcribers } : {}),
           }));
-        if (cached === undefined && key && cache) cache.set(key, transcript);
+        usedModels.add(producerModel);
+        if (!cached && key && cache) cache.setEntry(key, { value: transcript, producerModel });
         recordBridgeUse("audio", { cacheHit: cached !== undefined });
         return `[Audio ${index + 1}]: ${transcript}`;
       })
