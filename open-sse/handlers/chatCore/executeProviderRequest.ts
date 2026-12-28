@@ -242,7 +242,7 @@ type PrepareAttemptDeps = Pick<
   | "toolDisclosure"
 >;
 
-export function prepareProviderAttemptBody(deps: PrepareAttemptDeps, modelToCall: string) {
+function prepareProviderAttemptBody(deps: PrepareAttemptDeps, modelToCall: string) {
   return prepareUpstreamBody({
     translatedBody: deps.translatedBody,
     modelToCall,
@@ -258,6 +258,19 @@ export function prepareProviderAttemptBody(deps: PrepareAttemptDeps, modelToCall
     cachePrincipalId: deps.cachePrincipalId,
     toolDisclosure: deps.toolDisclosure,
   });
+}
+
+/** Prepare the first attempt ahead of its dispatch, with credentials that skip the attempt hook. */
+export async function prepareFirstAttempt(
+  deps: PrepareAttemptDeps,
+  modelToCall: string,
+  getExecutionCredentials: PrepareAttemptDeps["getExecutionCredentials"]
+) {
+  return {
+    model: modelToCall,
+    translatedBody: deps.translatedBody,
+    body: await prepareProviderAttemptBody({ ...deps, getExecutionCredentials }, modelToCall),
+  };
 }
 
 // Resolve early (the loop's own signal checks then end the request) when the client leaves.

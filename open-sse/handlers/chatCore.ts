@@ -188,7 +188,7 @@ import { checkToolCallingRequiredButUnsupported } from "./chatCore/toolCallingRe
 import { buildExecutorClientHeaders } from "./chatCore/executorClientHeaders.ts";
 import {
   executeProviderRequest as executeProviderRequestLeaf,
-  prepareProviderAttemptBody,
+  prepareFirstAttempt,
 } from "./chatCore/executeProviderRequest.ts";
 import {
   captureGeminiWebEffortIntent,
@@ -3287,14 +3287,7 @@ async function handleChatCoreInner({
     toolDisclosure: resolveToolDisclosureConfig(settings),
   };
   const preparedAttempt = deferGeminiWebCache
-    ? {
-        model: effectiveModel,
-        translatedBody,
-        body: await prepareProviderAttemptBody(
-          { ...attemptPreparation, getExecutionCredentials: buildExecutionCredentials },
-          effectiveModel
-        ),
-      }
+    ? await prepareFirstAttempt(attemptPreparation, effectiveModel, buildExecutionCredentials)
     : undefined;
   if (preparedAttempt) {
     // Finish preparing the Gemini Web body before checking for a reusable response.
