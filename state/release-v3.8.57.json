@@ -2,39 +2,15 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": {
-    "batchId": "b133",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b133-45cc3b37c747",
-    "candidateSha": "45cc3b37c7471448155acb80e257bea2c8fdad94",
-    "baseSha": "86b6fcbfffc3b8af708463e1db7bb08a87b7dc03",
-    "treeSha": "c4316fcc7abdbff7a9727a11c4b6d3f8342d98db",
-    "prs": [
-      {
-        "n": 24356,
-        "head": "6c61f116c49d353a8da19075ef851a7cf746e8ee",
-        "title": "fix(guardrails): apply the account and cost settings of an auto route to its audio and video",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-28T13:21:39Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-28T13:22:49.141Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "e81643aab8ab5b344d6bcaca18a9a1b4949dc711",
-    "chainPrs": [
-      {
-        "n": 24313,
-        "head": "7890bc8cdf2cbf4ab95bdec873d1fa5ca4223cb9",
-        "title": "feat(providers): remove the RenderHour provider at its operator's request",
-        "author": "sha367",
-        "labeledAt": "2026-12-28T12:56:06Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "45cc3b37c7471448155acb80e257bea2c8fdad94",
+      "ref": "omni-queue/release-v3.8.57/b133-45cc3b37c747",
+      "status": "green",
+      "startedAt": "2026-12-28T13:22:49.141Z",
+      "signatures": []
+    },
     {
       "baseSha": "86b6fcbfffc3b8af708463e1db7bb08a87b7dc03",
       "ref": "omni-queue/release-v3.8.57/b132-86b6fcbfffc3",
@@ -97,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-28T06:51:18.636Z",
       "signatures": []
-    },
-    {
-      "baseSha": "c8ed4a7d0a3d1675db4c8af7da9b25cad766ee21",
-      "ref": "omni-queue/release-v3.8.57/b123-c8ed4a7d0a3d",
-      "status": "green",
-      "startedAt": "2026-12-28T06:22:27.186Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -112,51 +81,13 @@
   "counters": {
     "batchSeq": 133,
     "ciRuns": 136,
-    "landedPrs": 471,
-    "landedBatches": 111,
+    "landedPrs": 472,
+    "landedBatches": 112,
     "redBatches": 21,
     "bisections": 3,
     "culprits": 5
   },
   "history": [
-    {
-      "at": "2026-12-27T14:07:01.048Z",
-      "type": "batch-started",
-      "batchId": "b82",
-      "prs": [
-        24279,
-        24258,
-        24250,
-        24274,
-        24280
-      ],
-      "sha": "0f4f2e2c7518e28d96e37f331553912ca409651f",
-      "detail": "5 PR(s) on 63e4ddf8de46; window 11",
-      "labeledAt": {
-        "24250": "2026-12-27T14:01:42Z",
-        "24258": "2026-12-27T14:01:38Z",
-        "24274": "2026-12-27T14:01:45Z",
-        "24279": "2026-12-27T14:01:35Z",
-        "24280": "2026-12-27T14:05:52Z"
-      },
-      "kind": "root",
-      "window": 11,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52120089380"
-    },
-    {
-      "at": "2026-12-27T14:33:45.369Z",
-      "type": "checks-green",
-      "batchId": "b82",
-      "prs": [
-        24279,
-        24258,
-        24250,
-        24274,
-        24280
-      ],
-      "sha": "0f4f2e2c7518e28d96e37f331553912ca409651f",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52123454734"
-    },
     {
       "at": "2026-12-27T14:34:13.055Z",
       "type": "land-blessed",
@@ -3855,13 +3786,29 @@
       ],
       "sha": "45cc3b37c7471448155acb80e257bea2c8fdad94",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52308645901"
+    },
+    {
+      "at": "2026-12-28T13:51:01.992Z",
+      "type": "land-blessed",
+      "batchId": "b133",
+      "prs": [
+        24356
+      ],
+      "sha": "45cc3b37c7471448155acb80e257bea2c8fdad94",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52308645901"
+    },
+    {
+      "at": "2026-12-28T13:51:05.616Z",
+      "type": "landed",
+      "batchId": "b133",
+      "prs": [
+        24356
+      ],
+      "sha": "45cc3b37c7471448155acb80e257bea2c8fdad94",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52308645901"
     }
   ],
-  "updatedAt": "2026-12-28T13:50:59.552Z",
-  "batchWindow": 9,
-  "lastFullReadAt": "2026-12-28T13:42:44.036Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-28T13:50:59.552Z"
-  }
+  "updatedAt": "2026-12-28T13:51:12.778Z",
+  "batchWindow": 9
 }
