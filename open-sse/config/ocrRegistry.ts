@@ -4,6 +4,7 @@ import { UNSTRUCTURED_TRANSFORMATION } from "./ocrTransformations/unstructured.t
 import { DATALAB_TRANSFORMATION } from "./ocrTransformations/datalab.ts";
 import { LLAMAPARSE_TRANSFORMATION } from "./ocrTransformations/llamaparse.ts";
 import { OCR_SPACE_TRANSFORMATION } from "./ocrTransformations/ocrSpace.ts";
+import { EVREN_OCR_TRANSFORMATION } from "./ocrTransformations/evren.ts";
 
 /**
  * OCR Provider Registry
@@ -51,6 +52,7 @@ export interface OcrTransformation {
   pollState?(body: unknown): "succeeded" | "failed" | "running";
   resultUrl?(pollBody: unknown, pollUrl: string): string | null;
   documentInputs?: ReadonlyArray<"url" | "data-url">;
+  validateDocument?(document: unknown): boolean;
   pollMaxAttempts?: number;
   pollIntervalMs?: number;
 }
@@ -288,6 +290,17 @@ export const OCR_PROVIDERS: Record<string, OcrProvider> = {
       { id: "3", name: "OCR Engine 3" },
     ],
     transformation: OCR_SPACE_TRANSFORMATION,
+  },
+  evren: {
+    id: "evren",
+    baseUrl: "https://evren-llmapi.ssyz.org.tr/v1/ocr",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [
+      { id: "dots-ocr", name: "Dots OCR" },
+      { id: "deepseek-ocr-2", name: "DeepSeek OCR 2" },
+    ],
+    transformation: EVREN_OCR_TRANSFORMATION,
   },
 };
 

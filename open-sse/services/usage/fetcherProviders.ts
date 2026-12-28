@@ -57,6 +57,8 @@ export const USAGE_FETCHER_PROVIDERS = [
   "nanogpt",
   // NaN.Builders per-model token counters (GET cloud-api.nan.builders/api/usage/quota)
   "nan",
+  // EVREN account-wide token windows (GET /v1/quota).
+  "evren",
   "apmix",
   "deepseek",
   "moonshot",
