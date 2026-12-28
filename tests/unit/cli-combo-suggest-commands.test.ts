@@ -49,15 +49,19 @@ async function suggest(...args: string[]) {
 }
 
 test("combo suggest sends what the MCP tool takes", async () => {
-  const { sent } = await suggest(
-    ...["--task", "coding", "--max-cost", "0.01", "--max-latency-ms", "500"]
-  );
+  const { sent } = await suggest("--task", "coding");
   assert.equal(sent?.name, "omniroute_best_combo_for_task");
   assert.deepEqual(bestComboForTaskInput.strict().parse(sent?.arguments), {
     taskType: "coding",
-    budgetConstraint: 0.01,
-    latencyConstraint: 500,
   });
+});
+
+test("combo suggest takes no limit that the tool ignores", async () => {
+  for (const flag of ["--max-cost", "--max-latency-ms"]) {
+    await assert.rejects(suggest("--task", "coding", flag, "1"), {
+      code: "commander.unknownOption",
+    });
+  }
 });
 
 test("combo suggest lists the recommended combo first, then the alternatives", async () => {

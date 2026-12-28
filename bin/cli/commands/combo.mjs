@@ -45,19 +45,13 @@ export function extendComboSuggest(combo) {
     .command("suggest")
     .description(t("combo.suggest.description"))
     .requiredOption("--task <type>", t("combo.suggest.task"))
-    .option("--max-cost <usd>", t("combo.suggest.maxCost"), parseFloat)
-    .option("--max-latency-ms <ms>", t("combo.suggest.maxLatencyMs"), parseInt)
     .option("--top <n>", t("combo.suggest.top"), (n) => parseInt(n, 10), 5)
     .option("--explain", t("combo.suggest.explain"))
     .option("--switch", t("combo.suggest.switch"))
     .action(async (opts, cmd) => {
       const { recommendedCombo, alternatives } = await mcpCallToolJson(
         "omniroute_best_combo_for_task",
-        {
-          taskType: opts.task,
-          budgetConstraint: opts.maxCost,
-          latencyConstraint: opts.maxLatencyMs,
-        }
+        { taskType: opts.task }
       );
       const rows = [recommendedCombo, ...alternatives]
         .slice(0, opts.top)

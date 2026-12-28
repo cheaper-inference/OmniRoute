@@ -1191,8 +1191,6 @@
     "suggest": {
       "description": "Suggest the best combo for a type of task",
       "task": "Type of task: coding, review, planning, analysis, debugging or documentation",
-      "maxCost": "Maximum cost per request in USD",
-      "maxLatencyMs": "Maximum latency in milliseconds",
       "top": "Number of top candidates to show (default: 5)",
       "explain": "Print rationale to stderr",
       "switch": "Activate the top-ranked combo"
