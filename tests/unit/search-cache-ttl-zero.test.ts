@@ -125,9 +125,9 @@ describe("cacheTTLMs ?? default (route.ts fix)", () => {
     const DEFAULT_TTL = 5 * 60 * 1000;
 
     // Old behaviour: `cacheTTLMs || DEFAULT_TTL` treats 0 as falsy → returns DEFAULT_TTL (WRONG)
-    const oldBehaviour = (cacheTTLMs) => cacheTTLMs || DEFAULT_TTL;
+    const oldBehaviour = (cacheTTLMs: number | null | undefined) => cacheTTLMs || DEFAULT_TTL;
     // New behaviour: `cacheTTLMs ?? DEFAULT_TTL` only falls back for null/undefined (CORRECT)
-    const newBehaviour = (cacheTTLMs) => cacheTTLMs ?? DEFAULT_TTL;
+    const newBehaviour = (cacheTTLMs: number | null | undefined) => cacheTTLMs ?? DEFAULT_TTL;
 
     // With cacheTTLMs=0, old behaviour incorrectly returns DEFAULT_TTL
     assert.equal(oldBehaviour(0), DEFAULT_TTL, "Sanity: old || behaviour treats 0 as falsy");

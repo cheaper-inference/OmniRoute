@@ -232,3 +232,17 @@ for (const isClaudeCodeSemanticPassthrough of [false, true]) {
     assert.equal(shared.messages[1].content[0].cache_control, undefined, "caller's block mutated");
   });
 }
+
+test("an existing output_config.format takes priority over legacy output_format", () => {
+  const format = { type: "json_schema", schema: { type: "object" } };
+  const shared = {
+    messages: [{ role: "user", content: "hi" }],
+    output_config: Object.freeze({ format, effort: "high" }),
+    output_format: { type: "text" },
+  };
+  const out = build(shared, "anthropic", () => {});
+  assert.equal(Object.hasOwn(out, "output_format"), false);
+  assert.notEqual(out.output_config, shared.output_config);
+  assert.deepEqual(out.output_config, { format, effort: "high" });
+  assert.deepEqual(shared.output_format, { type: "text" });
+});

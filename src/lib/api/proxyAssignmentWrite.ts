@@ -36,7 +36,7 @@ export async function handleProxyAssignmentPut(request: Request, failureMessage:
     clearDispatcherCache();
 
     return Response.json({ success: true, assignment });
-  } catch (error) {
+  } catch (error: unknown) {
     return createErrorResponseFromUnknown(error, failureMessage);
   }
 }

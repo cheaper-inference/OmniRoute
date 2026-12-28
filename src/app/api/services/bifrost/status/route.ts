@@ -36,7 +36,7 @@ export async function GET(): Promise<Response> {
       adopted: liveStatus?.adopted ?? false,
       autoRestartAdopted: row?.autoRestartAdopted ?? false,
     });
-  } catch (err) {
+  } catch (err: unknown) {
     const msg = sanitizeErrorMessage(err instanceof Error ? err.message : String(err));
     return createErrorResponse({ status: 500, message: msg });
   }

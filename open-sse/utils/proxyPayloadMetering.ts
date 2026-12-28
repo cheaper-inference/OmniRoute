@@ -50,7 +50,7 @@ export async function meterPayloadAttempt(
     const raw = await send();
     response = adapt ? await adapt(raw) : raw;
     if (response !== raw) preservePayloadResponseIdentity(response, raw);
-  } catch (error) {
+  } catch (error: unknown) {
     note({ failedAttempts: 1 });
     throw error;
   }
@@ -98,14 +98,14 @@ function trackPayloadResponse(
             note({ downloadBytes: result.value.byteLength });
             controller.enqueue(result.value);
           }
-        } catch (error) {
+        } catch (error: unknown) {
           if (cancelled) return;
           finish({ erroredDownloads: 1 });
           reader.releaseLock();
           controller.error(error);
         }
       },
-      async cancel(reason) {
+      async cancel(reason: unknown) {
         cancelled = true;
         finish({ cancelledDownloads: 1 });
         try {
