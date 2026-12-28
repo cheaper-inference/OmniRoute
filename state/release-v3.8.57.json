@@ -2,95 +2,15 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": {
-    "batchId": "b138",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b138-27773c25b7f4",
-    "candidateSha": "27773c25b7f46d67f271b555ed5c6e0fda45a82e",
-    "baseSha": "22ea6204d987a7400cc934c701eb4728a3840dfc",
-    "treeSha": "af2ad112a4ceef91f3b667c9187d43cfa822d1da",
-    "prs": [
-      {
-        "n": 24367,
-        "head": "96978315d7269f8d697ac2b0fd812d6d9c95f876",
-        "title": "test(sse): cover stream pricing and fallback failure events",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T15:38:32Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-28T15:47:29.687Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "082ab12f89c9e82c742124fac2a679780344f362",
-    "chainPrs": [
-      {
-        "n": 24358,
-        "head": "5937ab8b1b7c6ac4ca379a14ae7b71a9e75a48ae",
-        "title": "test(sse): cover tool result ordering and pending call IDs",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T15:35:48Z"
-      },
-      {
-        "n": 24359,
-        "head": "531367b81c867be1c2a488cceab6eea2900099b1",
-        "title": "test(sse): cover alias collisions and model name resolution",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T15:36:05Z"
-      },
-      {
-        "n": 24360,
-        "head": "c36bb0d1df6040d00f2f22ec9b033df69858b7aa",
-        "title": "test(sse): cover combo transport retries and failure diagnostics",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T15:36:23Z"
-      },
-      {
-        "n": 24361,
-        "head": "b0de8e50331ac08e9b0d04572e5da64beea6085e",
-        "title": "test(sse): cover combo compression defaults and reasoning handoff",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T15:36:40Z"
-      },
-      {
-        "n": 24362,
-        "head": "0973d34dad0f5db51857a9c5226301bdaa942f50",
-        "title": "test(sse): cover provider token limits and request defaults",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T15:36:58Z"
-      },
-      {
-        "n": 24363,
-        "head": "9666c166d2ab08999533830d86731105f581d7a0",
-        "title": "test(sse): cover interrupted Terraform plans and search option parsing",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T15:37:16Z"
-      },
-      {
-        "n": 24364,
-        "head": "f5256dbe57712492b9560c10324c8a31b0450337",
-        "title": "test(cli): cover runtime defaults and invalid option handling",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T15:37:32Z"
-      },
-      {
-        "n": 24365,
-        "head": "ba5e75422ebdb93d850cc168607070175846843d",
-        "title": "test(sse): cover reasoning option precedence and competing abort signals",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T15:37:46Z"
-      },
-      {
-        "n": 24366,
-        "head": "e2dcaa4953b4bf601c33f2d03141dd4d0040f933",
-        "title": "test(sse): cover telemetry windows and quota plan weights",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T15:38:10Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "27773c25b7f46d67f271b555ed5c6e0fda45a82e",
+      "ref": "omni-queue/release-v3.8.57/b138-27773c25b7f4",
+      "status": "green",
+      "startedAt": "2026-12-28T15:47:29.687Z",
+      "signatures": []
+    },
     {
       "baseSha": "22ea6204d987a7400cc934c701eb4728a3840dfc",
       "ref": "omni-queue/release-v3.8.57/b137-22ea6204d987",
@@ -153,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-28T10:42:03.816Z",
       "signatures": []
-    },
-    {
-      "baseSha": "a158754891d625e9e2d75974a8c2ef7604f36c02",
-      "ref": "omni-queue/release-v3.8.57/b128-a158754891d6",
-      "status": "green",
-      "startedAt": "2026-12-28T10:16:38.458Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -168,54 +81,13 @@
   "counters": {
     "batchSeq": 138,
     "ciRuns": 141,
-    "landedPrs": 484,
-    "landedBatches": 116,
+    "landedPrs": 485,
+    "landedBatches": 117,
     "redBatches": 22,
     "bisections": 3,
     "culprits": 5
   },
   "history": [
-    {
-      "at": "2026-12-27T16:58:10.379Z",
-      "type": "checks-green",
-      "batchId": "b87",
-      "prs": [
-        23402,
-        23403,
-        23404,
-        23405,
-        23407,
-        23408,
-        23409,
-        23411,
-        23412,
-        23414,
-        23418
-      ],
-      "sha": "17f6d7bf9063c5249985dfcf3edce00bb2af305b",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52141304746"
-    },
-    {
-      "at": "2026-12-27T16:58:54.260Z",
-      "type": "land-blessed",
-      "batchId": "b87",
-      "prs": [
-        23402,
-        23403,
-        23404,
-        23405,
-        23407,
-        23408,
-        23409,
-        23411,
-        23412,
-        23414,
-        23418
-      ],
-      "sha": "17f6d7bf9063c5249985dfcf3edce00bb2af305b",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52141304746"
-    },
     {
       "at": "2026-12-27T16:58:57.361Z",
       "type": "landed",
@@ -3841,13 +3713,29 @@
       ],
       "sha": "27773c25b7f46d67f271b555ed5c6e0fda45a82e",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52334478186"
+    },
+    {
+      "at": "2026-12-28T16:15:36.176Z",
+      "type": "land-blessed",
+      "batchId": "b138",
+      "prs": [
+        24367
+      ],
+      "sha": "27773c25b7f46d67f271b555ed5c6e0fda45a82e",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52334478186"
+    },
+    {
+      "at": "2026-12-28T16:15:39.421Z",
+      "type": "landed",
+      "batchId": "b138",
+      "prs": [
+        24367
+      ],
+      "sha": "27773c25b7f46d67f271b555ed5c6e0fda45a82e",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52334478186"
     }
   ],
-  "updatedAt": "2026-12-28T16:15:34.099Z",
-  "batchWindow": 10,
-  "lastFullReadAt": "2026-12-28T16:07:46.146Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-28T16:15:34.099Z"
-  }
+  "updatedAt": "2026-12-28T16:15:46.680Z",
+  "batchWindow": 10
 }
