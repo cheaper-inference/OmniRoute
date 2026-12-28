@@ -72,7 +72,7 @@ OmniRoute pune nivelurile gratuite ale zecilor de furnizori AI în spatele unui 
 <div align="center">
   <b>🌐 În 67 de limbi</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Engleză (en)" title="Engleză (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Engleză (en)" title="Engleză (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Portugheză — Brazilia (pt-BR)" title="Portugheză — Brazilia (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Portugheză (pt)" title="Portugheză (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Spaniolă (es)" title="Spaniolă (es)"></a>
@@ -868,8 +868,8 @@ Colectat la 2026-12-23.
 | descărcări npm, ultimele 30 de zile              |   249,000+ | `omniroute`, cele 30 de zile anterioare datei colectării                                                                 |
 | extrageri Docker, ambele imagini                 | 2,688,000+ | `diegosouzapw/omniroute` și `cheaperinference/omniroute`, din februarie 2026                                             |
 | toate descărcările resurselor versiunilor GitHub |   775,000+ | instalatoare plus manifeste de actualizare, arhive sursă, SBOM-uri și pachete opționale                                  |
-| Membri Discord                                   |      2,572 | Membrii serverului Discord al proiectului                                                                                |
-| Membri Telegram                                  |      2,410 | Membrii grupului Telegram al proiectului                                                                                 |
+| Membri Discord                                   |      2,578 | Membrii serverului Discord al proiectului                                                                                |
+| Membri Telegram                                  |      2,414 | Membrii grupului Telegram al proiectului                                                                                 |
 | Urmăritori WhatsApp                              |        379 | Urmăritorii canalului WhatsApp al proiectului                                                                            |
 | descărcări npm de la prima publicare             | 1,450,000+ | `omniroute`, 14 februarie – 15 noiembrie 2026                                                                            |
 | extrageri Docker, imagine istorică               |  2,167,893 | `diegosouzapw/omniroute`, februarie – 29 noiembrie 2026                                                                  |
@@ -1428,12 +1428,12 @@ Titlurile și descrierile creatorilor le aparțin. Unele promit mai mult decât 
 
 | <img width="2000" height="0" alt=""> Platformă | Videoclipuri | Vizualizări cunoscute |
 | ---------------------------------------------- | -----------: | --------------------: |
-| YouTube                                        |        2,528 |            17,527,377 |
-| Instagram                                      |          675 |            18,210,203 |
-| TikTok                                         |          825 |            13,668,846 |
-| **Total**                                      |    **4,028** |        **49,406,426** |
+| YouTube                                        |        2,547 |            17,527,377 |
+| Instagram                                      |          680 |            18,210,203 |
+| TikTok                                         |          838 |            13,668,846 |
+| **Total**                                      |    **4,065** |        **49,406,426** |
 
-Instantaneu din 2026-12-23: **4,028 de videoclipuri unice** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 de vizualizări cunoscute**, **2,481 de canale și profiluri**. Duplicatele sunt reunite după URL-ul canonic, păstrând cel mai mare număr; videoclipurile fără un număr de vizualizări nu sunt încă numărate. Momentele colectării variază în funcție de platformă.
+Instantaneu din 2026-12-23: **4,065 de videoclipuri unice** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 de vizualizări cunoscute**, **2,505 de canale și profiluri**. Duplicatele sunt reunite după URL-ul canonic, păstrând cel mai mare număr; videoclipurile fără un număr de vizualizări nu sunt încă numărate. Momentele colectării variază în funcție de platformă.
 
 ### Dacă ați realizat un videoclip
 
@@ -1484,7 +1484,7 @@ Cu ce este construit OmniRoute, conform declarațiilor din [`package.json`](../.
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x de la 22.22.2 și 24.x până la 26.x). Bun 1.4.5 este fixat doar pentru rularea câtorva scripturi de compilare și a unei căi de compatibilitate cu eforturi rezonabile; nu este un runtime acceptat</td></tr>
   <tr><td nowrap><b>Limbaj</b></td><td>TypeScript 6 pentru aplicație și motorul de streaming (<code>src/</code> și <code>open-sse/</code>); CLI-ul <code>omniroute</code> din <code>bin/</code> este JavaScript în module ES</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, împreună cu Keak CI UI Kit inclus în proiect (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Bază de date</b></td><td>SQLite cu jurnalizare WAL prin better-sqlite3, cu un lanț de rezervă pentru drivere — 178 de module în <code>src/lib/db/</code>, 281 de migrări</td></tr>
+  <tr><td nowrap><b>Bază de date</b></td><td>SQLite cu jurnalizare WAL prin better-sqlite3, cu un lanț de rezervă pentru drivere — 213 de module în <code>src/lib/db/</code>, 281 de migrări</td></tr>
   <tr><td nowrap><b>Memorie</b></td><td>Căutare full-text SQLite FTS5 + reprezentări vectoriale cu cuantizare int8 și degradare tipizată; Qdrant opțional</td></tr>
   <tr><td nowrap><b>Schematizări</b></td><td>Zod 4 — contracte API și validarea intrărilor/ieșirilor instrumentelor MCP</td></tr>
   <tr><td nowrap><b>Protocoale</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 instrumente) + A2A v0.3 (JSON-RPC 2.0 + SSE), cu compatibilitate pentru clienții A2A v1.0</td></tr>

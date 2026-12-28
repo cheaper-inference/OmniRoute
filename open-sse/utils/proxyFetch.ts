@@ -40,6 +40,8 @@ type TlsFingerprintStore = { used: boolean; provider?: string | null; sessionSco
 type PatchState = {
   originalFetch: typeof globalThis.fetch;
   proxyContext: AsyncLocalStorage<unknown>;
+  requiredProxyContext?: AsyncLocalStorage<boolean>;
+  scopedProxyContext?: AsyncLocalStorage<boolean>;
   tlsFingerprintContext?: AsyncLocalStorage<TlsFingerprintStore>;
   isPatched: boolean;
 };
@@ -64,11 +66,27 @@ function getPatchState(): PatchState {
 }
 
 const patchState = getPatchState();
+patchState.requiredProxyContext ??= new AsyncLocalStorage<boolean>();
+const requiredProxyContext = patchState.requiredProxyContext;
+patchState.scopedProxyContext ??= new AsyncLocalStorage<boolean>();
+const scopedProxyContext = patchState.scopedProxyContext;
 patchState.tlsFingerprintContext ??= new AsyncLocalStorage<TlsFingerprintStore>();
 const originalFetch = patchState.originalFetch;
 const originalFetchWithDispatcher = originalFetch as FetchWithDispatcher;
 const proxyContext = patchState.proxyContext;
 const tlsFingerprintContext = patchState.tlsFingerprintContext;
+
+/** Honor the same direct-only exclusions as ordinary provider requests. */
+function resolveRequiredProxyRoute(
+  targetUrl: string,
+  localTarget: boolean | null,
+  contextProxy: unknown
+) {
+  if (localTarget || noProxyMatch(targetUrl)) return { source: "direct", proxyUrl: null };
+  const proxyUrl = proxyConfigToUrl(contextProxy);
+  if (!proxyUrl) throw new Error("Required proxy context unavailable");
+  return { source: "context", proxyUrl };
+}
 
 export function resolveProxyForRequest(targetUrl) {
   let target;
@@ -78,12 +96,16 @@ export function resolveProxyForRequest(targetUrl) {
     target = null;
   }
 
-  // Always bypass proxy for local/LAN addresses and operator-listed provider-node hosts
-  if (target && isDirectBypassHost(target.hostname)) {
+  const contextProxy = proxyContext.getStore();
+  const localTarget = target && isDirectBypassHost(target.hostname);
+  if (requiredProxyContext.getStore()) {
+    return resolveRequiredProxyRoute(targetUrl, localTarget, contextProxy);
+  }
+  // Legacy contexts bypass proxy for local/LAN and operator-listed provider-node hosts.
+  if (localTarget) {
     return { source: "direct", proxyUrl: null };
   }
 
-  const contextProxy = proxyContext.getStore();
   if (contextProxy === DIRECT_PROXY_CONTEXT) {
     return { source: "direct", proxyUrl: null };
   }
@@ -106,7 +128,13 @@ export function resolveProxyForRequest(targetUrl) {
 export async function runWithProxyContext(
   proxyConfig,
   fn,
-  opts?: { directFallbackOnUnreachable?: boolean; noFastFail?: boolean }
+  opts?: {
+    directFallbackOnUnreachable?: boolean;
+    noFastFail?: boolean;
+    requireAssignedProxy?: boolean;
+    /** Ignore unrelated ambient proxies and disable automatic discovery for scoped edits. */
+    scopedProxyOnly?: boolean;
+  }
 ) {
   if (typeof fn !== "function") {
     throw new TypeError("runWithProxyContext requires a callback function");
@@ -115,15 +143,27 @@ export async function runWithProxyContext(
   // Inherit existing context if no specific proxyConfig is provided. A direct
   // sentinel must remain direct without being mistaken for a proxy config.
   const currentContext = proxyContext.getStore();
-  const inheritsDirect = currentContext === DIRECT_PROXY_CONTEXT && !proxyConfig;
-  const effectiveProxyConfig = proxyConfig || (inheritsDirect ? null : currentContext) || null;
+  const scopedOnly = opts?.scopedProxyOnly === true;
+  const inheritsDirect = !scopedOnly && currentContext === DIRECT_PROXY_CONTEXT && !proxyConfig;
+  const effectiveProxyConfig =
+    proxyConfig || (inheritsDirect || scopedOnly ? null : currentContext) || null;
   const contextValue = inheritsDirect ? DIRECT_PROXY_CONTEXT : effectiveProxyConfig;
 
   const resolvedProxyUrl = effectiveProxyConfig ? proxyConfigToUrl(effectiveProxyConfig) : null;
 
+  const requireAssignedProxy =
+    opts?.requireAssignedProxy === true || requiredProxyContext.getStore() === true;
+  if (requireAssignedProxy && !resolvedProxyUrl)
+    throw new Error("Required proxy context unavailable");
+  // A context alone cannot enforce egress when the runtime skipped the fetch patch.
+  // Reject before entering a strict edit callback rather than exposing its inputs.
+  if (requireAssignedProxy && !patchState.isPatched)
+    throw new Error("Required proxy transport unavailable");
+
   // The caller must opt in, and the runtime feature flag must also be enabled.
   // This fallback changes egress IP, so upgrades must not silently turn it on.
   const directFallbackOnUnreachable =
+    !requireAssignedProxy &&
     opts?.directFallbackOnUnreachable === true &&
     isRegisteredFeatureFlagEnabled("OMNIROUTE_CONTROL_PLANE_PROXY_DIRECT_FALLBACK");
   // Keep an explicit direct sentinel so resolveProxyForRequest cannot re-read
@@ -216,7 +256,11 @@ export async function runWithProxyContext(
       if (sink) sink.proxy = effectiveProxyConfig;
     }
 
-    const requestPromise = Promise.resolve().then(() => fn());
+    const requestPromise = Promise.resolve().then(() =>
+      scopedProxyContext.run(scopedOnly || scopedProxyContext.getStore() === true, () =>
+        requiredProxyContext.run(requireAssignedProxy, () => fn())
+      )
+    );
     if (!unreachableProbe) return requestPromise;
 
     // #9100: non-blocking fast-fail — race the background probe against the
@@ -267,6 +311,7 @@ export function runCommittedWithProxyContext(proxyConfig, fn) {
 
 /** Run a request with an explicit direct-egress sentinel, bypassing proxy env/context lookup. */
 export function runWithDirectFetchContext<T>(fn: () => T): T {
+  if (requiredProxyContext.getStore()) throw new Error("Required proxy cannot use direct context");
   return proxyContext.run(DIRECT_PROXY_CONTEXT, fn);
 }
 
@@ -280,6 +325,9 @@ export function hasAmbientProxyContext(): boolean {
   return Boolean(store) && store !== DIRECT_PROXY_CONTEXT;
 }
 export const isDirectFetchContext = () => proxyContext.getStore() === DIRECT_PROXY_CONTEXT;
+
+/** Required request egress cannot be inherited by a spawned browser process. */
+export const hasRequiredProxyContext = () => requiredProxyContext.getStore() === true;
 
 /** Read the current proxy context store (internal transport helper). */
 export function getActiveProxyContext(): unknown {
@@ -307,6 +355,15 @@ function patchedFetchUnrecorded(
   options: FetchWithDispatcherOptions = {},
   deps: ProxyFetchDeps = {}
 ) {
+  if (
+    requiredProxyContext.getStore() &&
+    (proxyContext.getStore() === DIRECT_PROXY_CONTEXT || options?.dispatcher)
+  ) {
+    throw new Error("Required proxy cannot use an alternate dispatcher");
+  }
+  if (scopedProxyContext.getStore()) {
+    deps = { ...deps, findWorkingProxy: async () => null };
+  }
   // Preserve upstream header cleanup before every extracted transport path.
   const cleanHeaders = options?.headers ? sanitizeHeaderValues(options.headers) : undefined;
   if (cleanHeaders !== options?.headers) options = { ...options, headers: cleanHeaders };

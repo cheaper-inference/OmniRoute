@@ -10,6 +10,7 @@ import Icon from "@/shared/components/Icon";
 import type { SkillsProvider } from "@/lib/skills/providerSettings";
 import IconChip from "@/shared/components/IconChip";
 import { useResetTimeout } from "@/shared/hooks/useResetTimeout";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 
 interface MemoryConfig {
   enabled: boolean;
@@ -221,8 +222,8 @@ export default function MemorySkillsTab() {
           })
         );
       } else {
-        const err = data?.error || t("qdrantCleanupFailed");
-        setQdrantCleanupMsg(t("qdrantCleanupError", { error: String(err) }));
+        const err = extractApiErrorMessage(data, t("qdrantCleanupFailed"));
+        setQdrantCleanupMsg(t("qdrantCleanupError", { error: err }));
       }
     } catch (e) {
       setQdrantCleanupMsg(

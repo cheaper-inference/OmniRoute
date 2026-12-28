@@ -197,6 +197,8 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 
 請參閱 [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) 和 [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111)，瞭解本文件所記錄之原始混淆情況。
 
+<a id="how-it-works-persisted-auto-combos"></a>
+
 ## 運作方式（持久化 Auto-Combo）
 
 Auto-Combo Engine 會使用 **16 個已宣告的因素**，動態評分 provider/model 候選項目（定義於 `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`）。預設權重總和為
@@ -559,6 +561,8 @@ curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
+
+<a id="auto-router-strategies"></a>
 
 ### 自動佈線策略
 

@@ -86,6 +86,8 @@ v3 датотека мора да задржи исте идентификато
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## Sinhronizacija podataka je ODVOJENA opcija pristanka — obećanje privatnosti
 
 Opcija pristanka za sinhronizaciju čuva se u `radar_settings.opt_in` (`src/lib/db/radar.ts`,

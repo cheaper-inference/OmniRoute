@@ -75,6 +75,8 @@ För att höja gränsen, spara ett högre värde vid `/dashboard/settings/advanc
 
 ---
 
+<a id="npm-install-warnings-eresolve--peer--deprecated"></a>
+
 ## Varningar vid npm install (ERESOLVE / peer / deprecated)
 
 När du kör `npm install -g omniroute` kan du få en mängd varningar som `npm warn ERESOLVE`, meddelanden om peer-beroenden och `deprecated`. **Dessa är förväntade och ofarliga.** Installationen lyckades om du ser `added <N> packages` i utdata.
@@ -141,6 +143,8 @@ npm run setup:dev
 Kassan blockerar livscykelhakar som standard. `setup:dev` förbereder de granskade dev-verktygen, validerar inbyggda beroenden, synkroniserar `.env` från `.env.example` och installerar Git-hooks.
 
 ---
+
+<a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web och Playwright Chromium
 

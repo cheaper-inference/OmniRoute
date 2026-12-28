@@ -84,6 +84,8 @@
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## የውሂብ ማመሳሰል በተለየ ሁኔታ መርጦ የሚነቃ ነው — የግላዊነት ቃል ኪዳኑ
 
 የማመሳሰል መርጦ ማንቃት ቅንብሩ በ`radar_settings.opt_in` (`src/lib/db/radar.ts`፣

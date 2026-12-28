@@ -86,11 +86,9 @@ test("selectability can include deprecated models without reviving shutdown mode
   );
 });
 
-test("the conflicted gpt-4-1106-preview date is not guessed", () => {
-  assert.equal(
-    MODEL_LIFECYCLE_RECORDS.some((record) => record.model === "gpt-4-1106-preview"),
-    false
-  );
+test("gpt-4-1106-preview has the single date the deprecations page now gives", () => {
+  const record = MODEL_LIFECYCLE_RECORDS.find((entry) => entry.model === "gpt-4-1106-preview");
+  assert.equal(record?.shutdownAt, "2026-10-23");
 });
 
 test("a non-lowercase spelling of a shut-down model gets the dated record verdict", () => {

@@ -105,6 +105,8 @@ Oznaka funkcije `RADAR_ENABLED` podrazumijevano prikazuje ekrane Radara
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## Sinhronizacija podataka je ZASEBNA opcija uključivanja — obećanje privatnosti
 
 Opcija uključivanja sinhronizacije pohranjuje se u `radar_settings.opt_in` (`src/lib/db/radar.ts`,

@@ -2,8 +2,9 @@
 
 import type { SyncedAvailableModelRepository } from "@/domain/persistence/syncedAvailableModelRepository";
 import { backupDbFile } from "../backup";
-import { invalidateModelCatalogCache } from "../readCache";
+import { invalidateModelCatalogCache } from "../cacheInvalidation";
 import { syncedAvailableModelRepositories } from "../repositories/syncedAvailableModelRepositories";
+import { getContextWindowReconcile } from "@/lib/contextWindowBridge";
 
 // Connection catalogs persist behind SyncedAvailableModelRepository. These helpers keep
 // their original sync/async shape over the SQLite-only legacy access, so every write,
@@ -43,11 +44,16 @@ function flushPostSyncReconcile(): void {
   const providers = Array.from(pendingReconcileProviders);
   pendingReconcileProviders.clear();
   if (providers.length === 0) return;
-  void import("../../contextWindowResolver")
-    .then((m) => m.runContextWindowReconcile({ providers }))
-    .catch(() => {
-      // Swallow — the periodic reconcile still runs; sync must never fail on it.
-    });
+  void (async () => {
+    let run = getContextWindowReconcile();
+    if (!run) {
+      const m = await import("../../contextWindowResolver");
+      run = m.runContextWindowReconcile;
+    }
+    await run({ providers });
+  })().catch(() => {
+    // Swallow — the periodic reconcile still runs; sync must never fail on it.
+  });
 }
 
 export function scheduleReconcileAfterSyncWrite(

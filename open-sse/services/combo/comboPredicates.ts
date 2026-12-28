@@ -452,6 +452,15 @@ const REQUEST_SCOPED_UPSTREAM_ERROR_CODES: Record<string, true> = {
   // earlier in the same request. The blocked account was never dialed, so it is not a
   // connection, model or provider health signal; in a combo it only skips this target.
   revoked_credential_failover_blocked: true,
+  // The caller key's connection scope emptied the provider's pool
+  // (getProviderCredentials sentinel → handleNoCredentials /
+  // keyScopeBlockedResponse 403). Decided locally before any upstream call, so
+  // it is not upstream evidence at all: a bare 403 is in
+  // modelLockoutSettings.errorCodes and used to ratchet the process-global
+  // (provider, connection, model) lockout plus the provider cooldown — one
+  // restricted key then parked the lane for every unrestricted key during a
+  // quota-wall window. Request-scoped: the combo only skips this one target.
+  blocked_by_key_policy: true,
   // #18019: missing/unsafe local executor config (see LOCAL_CONFIGURATION_ERROR_CODES).
   ...Object.fromEntries([...LOCAL_CONFIGURATION_ERROR_CODES].map((code) => [code, true])),
 };
@@ -662,6 +671,21 @@ function isProviderWideUnsupported400(
 }
 
 /**
+ * A provider circuit-breaker-open refusal (providerCircuitOpenResponse: 503 + the
+ * X-OmniRoute-Provider-Breaker header) is the breaker
+ * speaking about itself — no upstream was dialled, so it is not account or provider
+ * evidence. The breaker feed already exempts it (shouldTripProviderBreakerForResult,
+ * shouldRecordProviderBreakerFailure and the executeTargetAttempt / roundRobinCombo
+ * intercepts); the account-cooldown / model-lock gate must stay symmetric, so the
+ * refusal cannot reach markAccountUnavailable and lock the exact model for up to
+ * maxCooldownMs while the breaker itself self-heals in 30-60s. Only the header counts:
+ * the error text can come from a provider, and its failures must keep cooling the account.
+ */
+function isBreakerOpenRefusalResult(result: { response?: Response }): boolean {
+  return result.response ? isProviderCircuitOpenResult(result.response, "") : false;
+}
+
+/**
  * #7177: whether handleSingleModelChat should skip the connection-level cooldown
  * (markAccountUnavailable) for a failed attempt — client disconnects, a 401 when the
  * connection has extra keys to rotate through, a known request-scoped upstream failure
@@ -720,6 +744,8 @@ export function shouldSkipConnDisable(
     // Local turn deduplication is not an account or provider failure.
     (result.status === 409 &&
       (result.errorCode === "turn_in_progress" || result.errorType === "turn_in_progress")) ||
+    // A breaker-open refusal is the breaker's own voice — never account evidence.
+    isBreakerOpenRefusalResult(result) ||
     result.status === 499 ||
     result.errorCode === "client_disconnected" ||
     result.errorType === "client_disconnected" ||

@@ -72,7 +72,7 @@ OmniRoute udostępnia bezpłatne pule dziesiątek dostawców AI za pośrednictwe
 <div align="center">
   <b>🌐 W 67 językach</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="English (en)" title="English (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="English (en)" title="English (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Português — Brasil (pt-BR)" title="Português — Brasil (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Português (pt)" title="Português (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Español (es)" title="Español (es)"></a>
@@ -868,8 +868,8 @@ Zebrano 2026-12-23.
 | Pobrania npm, ostatnie 30 dni           |   249,000+ | `omniroute`, 30 dni przed datą zebrania danych                                                              |
 | Pobrania obrazów Dockera, oba obrazy    | 2,688,000+ | `diegosouzapw/omniroute` i `cheaperinference/omniroute`, od lutego 2026                                     |
 | Wszystkie pobrania zasobów wydań GitHub |   775,000+ | Instalatory oraz manifesty aktualizacji, archiwa źródłowe, SBOM-y i opcjonalne pakiety                      |
-| Członkowie Discorda                     |      2,572 | Członkowie serwera Discord projektu                                                                         |
-| Członkowie Telegrama                    |      2,410 | Członkowie grupy Telegram projektu                                                                          |
+| Członkowie Discorda                     |      2,578 | Członkowie serwera Discord projektu                                                                         |
+| Członkowie Telegrama                    |      2,414 | Członkowie grupy Telegram projektu                                                                          |
 | Obserwujący WhatsApp                    |        379 | Obserwujący kanał WhatsApp projektu                                                                         |
 | Pobrania npm od pierwszej publikacji    | 1,450,000+ | `omniroute`, 14 lutego – 15 listopada 2026                                                                  |
 | Pobrania historycznego obrazu Dockera   |  2,167,893 | `diegosouzapw/omniroute`, luty – 29 listopada 2026                                                          |
@@ -1427,12 +1427,12 @@ Tytuły i opisy twórców należą do nich. Niektóre obiecują więcej, niż gw
 
 | <img width="2000" height="0" alt=""> Platforma |     Filmy | Znane wyświetlenia |
 | ---------------------------------------------- | --------: | -----------------: |
-| YouTube                                        |     2,528 |         17,527,377 |
-| Instagram                                      |       675 |         18,210,203 |
-| TikTok                                         |       825 |         13,668,846 |
-| **Razem**                                      | **4,028** |     **49,406,426** |
+| YouTube                                        |     2,547 |         17,527,377 |
+| Instagram                                      |       680 |         18,210,203 |
+| TikTok                                         |       838 |         13,668,846 |
+| **Razem**                                      | **4,065** |     **49,406,426** |
 
-Stan na dzień 2026-12-23: **4,028 unikalnych filmów** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 znanych wyświetleń**, **2,481 kanałów i profili**. Duplikaty są scalane według kanonicznego adresu URL, z zachowaniem najwyższej liczby; filmy, dla których nie ma jeszcze liczby wyświetleń, nie są uwzględniane. Czasy zbierania danych różnią się w zależności od platformy.
+Stan na dzień 2026-12-23: **4,065 unikalnych filmów** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 znanych wyświetleń**, **2,505 kanałów i profili**. Duplikaty są scalane według kanonicznego adresu URL, z zachowaniem najwyższej liczby; filmy, dla których nie ma jeszcze liczby wyświetleń, nie są uwzględniane. Czasy zbierania danych różnią się w zależności od platformy.
 
 ### Jeśli nagrałeś film
 
@@ -1483,7 +1483,7 @@ Informacje o tym, z czego zbudowano OmniRoute, zgodnie z deklaracją w [`package
   <tr><td nowrap><b>Środowisko uruchomieniowe</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x od 22.22.2 oraz 24.x do 26.x). Bun 1.4.5 jest przypięty wyłącznie do uruchamiania kilku skryptów kompilacji oraz ścieżki zgodności działającej w trybie best effort; nie jest obsługiwanym środowiskiem uruchomieniowym</td></tr>
   <tr><td nowrap><b>Język</b></td><td>TypeScript 6 dla aplikacji i silnika strumieniowania (<code>src/</code> oraz <code>open-sse/</code>); interfejs wiersza poleceń <code>omniroute</code> w <code>bin/</code> to JavaScript w modułach ES</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, wraz z dołączonym zestawem interfejsu użytkownika Keak CI (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Baza danych</b></td><td>SQLite z rejestrowaniem WAL przez better-sqlite3, z łańcuchem awaryjnego przełączania sterowników — 178 modułów w <code>src/lib/db/</code>, 281 migracji</td></tr>
+  <tr><td nowrap><b>Baza danych</b></td><td>SQLite z rejestrowaniem WAL przez better-sqlite3, z łańcuchem awaryjnego przełączania sterowników — 213 modułów w <code>src/lib/db/</code>, 281 migracji</td></tr>
   <tr><td nowrap><b>Pamięć</b></td><td>Wyszukiwanie pełnotekstowe SQLite FTS5 + wektory osadzeń kwantyzowane do int8 z typowanym wygaszaniem; opcjonalnie Qdrant</td></tr>
   <tr><td nowrap><b>Schematy</b></td><td>Zod 4 — kontrakty API oraz walidacja danych wejściowych/wyjściowych narzędzi MCP</td></tr>
   <tr><td nowrap><b>Protokoły</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 narzędzi) + A2A v0.3 (JSON-RPC 2.0 + SSE) ze zgodnością klienta A2A v1.0</td></tr>
