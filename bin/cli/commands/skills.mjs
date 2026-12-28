@@ -117,6 +117,7 @@ async function setSkillEnabled(id, enabled) {
   const res = await apiFetch(`/api/skills/${encodeURIComponent(id)}`, {
     method: "PUT",
     body: { enabled },
+    retry: false,
   });
   if (!res.ok) {
     process.stderr.write(`Error: ${res.status}\n`);

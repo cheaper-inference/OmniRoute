@@ -80,6 +80,21 @@ async function savedSkill(id: string) {
   return skillRegistry.list().find((skill) => skill.id === id);
 }
 
+test("a toggle is not sent again when the server fails", async () => {
+  const serve = globalThis.fetch;
+  let sent = 0;
+  globalThis.fetch = (async () => (sent++, new Response(null, { status: 503 }))) as typeof fetch;
+  try {
+    await assert.rejects(
+      run(() => runSkillsEnable("some-skill", {}, cmd)),
+      /exit 1/
+    );
+  } finally {
+    globalThis.fetch = serve;
+  }
+  assert.equal(sent, 1);
+});
+
 test("skills disable and enable change the skill on the server", async () => {
   const { id } = await addSkill("toggled");
 
