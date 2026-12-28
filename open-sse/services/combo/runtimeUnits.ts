@@ -482,10 +482,10 @@ export async function executeRuntimeUnitCombo(args: {
           return { response: qualityValidationFailure(quality).response, unit };
         }
         qualityRetryable = quality.upstreamFailure?.retryable ?? false;
-        if (quality.upstreamFailure?.requestScoped)
+        const qualityFailure = classifyQualityFailure(quality);
+        if (qualityFailure.requestScoped)
           rejectedModelKeys.add(requestScopedReplayKey(unit.modelStr));
         lastResponse = qualityValidationFailure(quality).response;
-        const qualityFailure = classifyQualityFailure(quality);
         qualityOutcome = {
           model: unitDisplayName(unit),
           status: qualityFailure.status,

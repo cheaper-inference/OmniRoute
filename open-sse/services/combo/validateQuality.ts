@@ -561,6 +561,13 @@ export interface ResponseQualityResult {
   reason?: string;
   clonedResponse?: Response;
   upstreamFailure?: StreamingUpstreamFailure;
+  /**
+   * True when the rejection is caused by the caller's request shape/budget
+   * (e.g. tight `max_tokens` exhausted by reasoning) rather than upstream
+   * model or connection health. Combos still fail over for this request, but
+   * must not record a model lockout or replay the same provider/model.
+   */
+  requestScoped?: boolean;
 }
 
 function classifyStreamingUpstreamFailure(parsed: unknown): StreamingUpstreamFailure | null {
@@ -1441,6 +1448,7 @@ export async function validateResponseQuality(
       return {
         valid: false,
         reason: `reasoning truncated at token limit (finish_reason: ${finishReason}) — no content output`,
+        requestScoped: true,
       };
     }
     if (usage && finishReason !== "stop") {
@@ -1454,6 +1462,7 @@ export async function validateResponseQuality(
         return {
           valid: false,
           reason: `reasoning consumed ${reasoningTokens}/${completionTokens} tokens — no content output`,
+          requestScoped: true,
         };
       }
     }
