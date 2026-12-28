@@ -1,1 +1,0 @@
-- Add Anubis Router as an OpenAI-compatible provider with prefix-required manual routing.

@@ -13,6 +13,7 @@ test.after(() => resetDbInstance());
 
 const ANUBIS_CHAT_URL = "https://api.anubisrouter.com/v1/chat/completions";
 const ANUBIS_MODELS_URL = "https://api.anubisrouter.com/v1/models";
+const ANUBIS_TEST_KEY = "anubis-test-key";
 const SEED_IDS = [
   "anthropic/claude-sonnet-5.5",
   "anthropic/claude-haiku-5.5",
@@ -66,6 +67,60 @@ test("anubis-router default executor targets the Anubis Router chat completions 
     new DefaultExecutor("anubis-router").buildUrl("anthropic/claude-sonnet-5.5", true),
     ANUBIS_CHAT_URL
   );
+});
+
+test("anubis-router sends Chat Completions requests with Bearer auth and returns the upstream answer", async (t) => {
+  const model = "deepseek/deepseek-v4.1-flash";
+  const answer = {
+    id: "chatcmpl-anubis",
+    object: "chat.completion",
+    model,
+    choices: [
+      { index: 0, message: { role: "assistant", content: "Hello" }, finish_reason: "stop" },
+    ],
+  };
+  const fetchMock = t.mock.method(globalThis, "fetch", async (..._args: Parameters<typeof fetch>) =>
+    Response.json(answer)
+  );
+  const executor = await getExecutor("anubis-router");
+
+  const { response } = await executor.execute({
+    model,
+    body: { model, messages: [{ role: "user", content: "Hi" }] },
+    stream: false,
+    credentials: { apiKey: ANUBIS_TEST_KEY },
+  });
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), answer);
+  assert.equal(fetchMock.mock.callCount(), 1);
+  const [url, init] = fetchMock.mock.calls[0].arguments;
+  assert.equal(String(url), ANUBIS_CHAT_URL);
+  assert.equal(init?.method, "POST");
+  assert.equal(new Headers(init?.headers).get("authorization"), `Bearer ${ANUBIS_TEST_KEY}`);
+  const sent = JSON.parse(String(init?.body));
+  assert.equal(sent.model, model);
+  assert.deepEqual(sent.messages, [{ role: "user", content: "Hi" }]);
+});
+
+test("anubis-router preserves an upstream authentication error and its response body", async (t) => {
+  const model = "deepseek/deepseek-v4.1-flash";
+  const error = { error: { message: "Invalid API key", type: "authentication_error" } };
+  const fetchMock = t.mock.method(globalThis, "fetch", async () =>
+    Response.json(error, { status: 401 })
+  );
+  const executor = await getExecutor("anubis-router");
+
+  const { response } = await executor.execute({
+    model,
+    body: { model, messages: [{ role: "user", content: "Hi" }] },
+    stream: false,
+    credentials: { apiKey: ANUBIS_TEST_KEY },
+  });
+
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), error);
+  assert.equal(fetchMock.mock.callCount(), 1);
 });
 
 test("anubis-router is reached only by explicit prefix", () => {
