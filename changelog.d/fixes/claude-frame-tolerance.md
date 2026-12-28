@@ -1,1 +1,0 @@
-- **fix(sse):** complete answers from Claude-format providers no longer end with 502 `Invalid Claude SSE frame` when the provider adds a harmless frame, such as an empty ping, plain text, usage without a type, or a `[DONE]` before the end. When the provider sends an error without a type, clients now see its message.
