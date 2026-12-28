@@ -84,6 +84,39 @@ export function parseInlineDataUrl(dataUrl: unknown): { mimeType: string; bytes:
   }
 }
 
+function parseDocumentPart(part: Record<string, unknown>): InlineDoc | null {
+  if (!part.source || typeof part.source !== "object") return null;
+  const source = part.source as Record<string, unknown>;
+  if (source.type !== "base64" || typeof source.data !== "string") return null;
+  const mimeType =
+    typeof source.media_type === "string" ? source.media_type : "application/octet-stream";
+  try {
+    const bytes = Buffer.from(source.data, "base64");
+    if (!bytes.length) return null;
+    const filename =
+      typeof part.title === "string" && part.title ? part.title : `document.${mimeExt(mimeType)}`;
+    return { filename, mimeType, bytes };
+  } catch {
+    // Skip malformed base64.
+    return null;
+  }
+}
+
+function inlineDocFromPart(value: unknown): InlineDoc | null {
+  if (!value || typeof value !== "object") return null;
+  const part = value as Record<string, unknown>;
+  if (part.type === "document") return parseDocumentPart(part);
+  if (part.type !== "file" && part.type !== "input_file") return null;
+
+  const input = part.type === "file" ? part.file : part;
+  if (!input || typeof input !== "object") return null;
+  const file = input as Record<string, unknown>;
+  const filename = typeof file.filename === "string" ? file.filename : "upload.bin";
+  const raw = part.type === "file" ? (file.file_data ?? file.data) : file.file_data;
+  const parsed = parseInlineDataUrl(raw);
+  return parsed ? { filename, ...parsed } : null;
+}
+
 /**
  * Extract inline documents from the CURRENT (last user) turn of an OpenAI
  * messages[] array. Recognizes the three OmniRoute-delivered shapes:
@@ -105,37 +138,8 @@ export function extractCurrentTurnDocs(
   if (!Array.isArray(content)) return [];
   const docs: InlineDoc[] = [];
   for (const part of content) {
-    if (!part || typeof part !== "object") continue;
-    const p = part as Record<string, unknown>;
-    const type = p.type;
-
-    if (type === "file" && p.file && typeof p.file === "object") {
-      const file = p.file as Record<string, unknown>;
-      const filename = typeof file.filename === "string" ? file.filename : "upload.bin";
-      const raw = (file.file_data ?? file.data) as unknown;
-      const parsed = parseInlineDataUrl(raw);
-      if (parsed) docs.push({ filename, mimeType: parsed.mimeType, bytes: parsed.bytes });
-    } else if (type === "input_file") {
-      const filename = typeof p.filename === "string" ? p.filename : "upload.bin";
-      const parsed = parseInlineDataUrl(p.file_data);
-      if (parsed) docs.push({ filename, mimeType: parsed.mimeType, bytes: parsed.bytes });
-    } else if (type === "document" && p.source && typeof p.source === "object") {
-      const source = p.source as Record<string, unknown>;
-      if (source.type === "base64" && typeof source.data === "string") {
-        const mimeType =
-          typeof source.media_type === "string" ? source.media_type : "application/octet-stream";
-        try {
-          const bytes = Buffer.from(source.data, "base64");
-          if (bytes.length > 0) {
-            const filename =
-              typeof p.title === "string" && p.title ? p.title : `document.${mimeExt(mimeType)}`;
-            docs.push({ filename, mimeType, bytes });
-          }
-        } catch {
-          /* skip malformed base64 */
-        }
-      }
-    }
+    const doc = inlineDocFromPart(part);
+    if (doc) docs.push(doc);
   }
   return docs;
 }

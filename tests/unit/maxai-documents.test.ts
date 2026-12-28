@@ -96,6 +96,35 @@ test("extractCurrentTurnDocs handles OpenAI file, Responses input_file, Claude d
   assert.equal(docs[2].mimeType, "application/pdf");
 });
 
+test("extractCurrentTurnDocs preserves filename defaults and skips empty document parts", () => {
+  const docs = extractCurrentTurnDocs([
+    { role: "user", content: [{ type: "input_file", file_data: "data:,old" }] },
+    {
+      role: "user",
+      content: [
+        null,
+        { type: "file", file: { data: "data:,first" } },
+        { type: "file", file: { file_data: "", data: "data:,ignored" } },
+        { type: "input_file", filename: "", file_data: "data:,second" },
+        { type: "document", source: { type: "base64", data: "" } },
+        {
+          type: "document",
+          title: "",
+          source: { type: "base64", media_type: "text/plain", data: "Qw==" },
+        },
+      ],
+    },
+  ]);
+  assert.deepEqual(
+    docs.map(({ filename, bytes }) => [filename, bytes.toString()]),
+    [
+      ["upload.bin", "first"],
+      ["", "second"],
+      ["document.txt", "C"],
+    ]
+  );
+});
+
 test("extractCurrentTurnDocs returns [] for a plain-text turn", () => {
   assert.deepEqual(extractCurrentTurnDocs([{ role: "user", content: "just text" }]), []);
 });
@@ -173,7 +202,13 @@ test("uploadMaxaiDocument returns a doc_list entry on upload_done", async () => 
 
 test("uploadMaxaiDocument returns null on a non-200 (best-effort)", async () => {
   const fetchImpl = (async () =>
-    ({ ok: false, status: 400, async text() { return "bad"; } }) as unknown as Response) as unknown as typeof fetch;
+    ({
+      ok: false,
+      status: 400,
+      async text() {
+        return "bad";
+      },
+    }) as unknown as Response) as unknown as typeof fetch;
   const entry = await uploadMaxaiDocument(
     { filename: "a.txt", mimeType: "text/plain", bytes: Buffer.from("hi") },
     AUTH,
@@ -188,9 +223,21 @@ test("resolveMaxaiDocList uploads all current-turn docs, skips failures", async 
     call += 1;
     // first upload succeeds, second fails
     if (call === 1) {
-      return { ok: true, status: 200, async text() { return '{"event":"upload_done"}'; } } as unknown as Response;
+      return {
+        ok: true,
+        status: 200,
+        async text() {
+          return '{"event":"upload_done"}';
+        },
+      } as unknown as Response;
     }
-    return { ok: false, status: 500, async text() { return ""; } } as unknown as Response;
+    return {
+      ok: false,
+      status: 500,
+      async text() {
+        return "";
+      },
+    } as unknown as Response;
   }) as unknown as typeof fetch;
 
   const list = await resolveMaxaiDocList(
@@ -212,7 +259,14 @@ test("resolveMaxaiDocList uploads all current-turn docs, skips failures", async 
 
 test("resolveMaxaiDocList returns [] when there are no inline docs", async () => {
   const list = await resolveMaxaiDocList([{ role: "user", content: "hi" }], AUTH, {
-    fetchImpl: (async () => ({ ok: true, status: 200, async text() { return ""; } }) as unknown as Response) as unknown as typeof fetch,
+    fetchImpl: (async () =>
+      ({
+        ok: true,
+        status: 200,
+        async text() {
+          return "";
+        },
+      }) as unknown as Response) as unknown as typeof fetch,
   });
   assert.deepEqual(list, []);
 });

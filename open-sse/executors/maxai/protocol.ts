@@ -149,6 +149,13 @@ export function contentToText(content: unknown): string {
   return "";
 }
 
+function lastUserIndex(messages: OpenAiMessage[]): number {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    if (messages[i]?.role === "user") return i;
+  }
+  return -1;
+}
+
 /**
  * Extract image_url URLs from the CURRENT (last user) turn of an OpenAI
  * messages[] array. MaxAI is stateless-full-history, so we attach only the
@@ -156,30 +163,19 @@ export function contentToText(content: unknown): string {
  * bloat the body). Returns raw url strings (data: or http(s):) in order.
  */
 export function extractCurrentTurnImages(messages: OpenAiMessage[]): string[] {
-  for (let i = messages.length - 1; i >= 0; i--) {
-    if (messages[i]?.role === "user") {
-      const content = messages[i]?.content;
-      if (!Array.isArray(content)) return [];
-      const urls: string[] = [];
-      for (const part of content) {
-        if (part && typeof part === "object" && (part as { type?: unknown }).type === "image_url") {
-          const imageUrl = (part as { image_url?: unknown }).image_url;
-          if (typeof imageUrl === "string" && imageUrl) {
-            urls.push(imageUrl);
-          } else if (
-            imageUrl &&
-            typeof imageUrl === "object" &&
-            typeof (imageUrl as { url?: unknown }).url === "string" &&
-            (imageUrl as { url: string }).url
-          ) {
-            urls.push((imageUrl as { url: string }).url);
-          }
-        }
-      }
-      return urls;
-    }
+  const index = lastUserIndex(messages);
+  if (index < 0) return [];
+  const content = messages[index]?.content;
+  if (!Array.isArray(content)) return [];
+
+  const urls: string[] = [];
+  for (const part of content) {
+    if (!part || typeof part !== "object" || part.type !== "image_url") continue;
+    const image = part.image_url;
+    const url = image && typeof image === "object" ? image.url : image;
+    if (typeof url === "string" && url) urls.push(url);
   }
-  return [];
+  return urls;
 }
 
 /** Render OpenAI tool_calls[] as the prompted `<tool_call>` text MaxAI understands. */
@@ -221,23 +217,7 @@ function renderTurn(message: OpenAiMessage): string | null {
   return `${label}: ${text}`;
 }
 
-/**
- * Assemble the full structured context into one text block: system text leads,
- * prior turns render as a labeled transcript, and the LAST user turn is fenced
- * under a CURRENT header so a weak model answers THIS turn. Mirrors MaxAI v3
- * translation/openai_in.py::assemble_context.
- */
-export function assembleMaxaiContext(messages: OpenAiMessage[]): string {
-  // Find the last user turn (the current request).
-  let curIdx = -1;
-  let current = "";
-  for (let i = messages.length - 1; i >= 0; i--) {
-    if (messages[i]?.role === "user") {
-      curIdx = i;
-      current = contentToText(messages[i].content).trim();
-      break;
-    }
-  }
+function collectContextParts(messages: OpenAiMessage[], curIdx: number) {
   const systemParts: string[] = [];
   const historyParts: string[] = [];
   for (let i = 0; i < messages.length; i++) {
@@ -251,6 +231,19 @@ export function assembleMaxaiContext(messages: OpenAiMessage[]): string {
     const block = renderTurn(m);
     if (block) historyParts.push(block);
   }
+  return { systemParts, historyParts };
+}
+
+/**
+ * Assemble the full structured context into one text block: system text leads,
+ * prior turns render as a labeled transcript, and the LAST user turn is fenced
+ * under a CURRENT header so a weak model answers THIS turn. Mirrors MaxAI v3
+ * translation/openai_in.py::assemble_context.
+ */
+export function assembleMaxaiContext(messages: OpenAiMessage[]): string {
+  const curIdx = lastUserIndex(messages);
+  const current = curIdx < 0 ? "" : contentToText(messages[curIdx].content).trim();
+  const { systemParts, historyParts } = collectContextParts(messages, curIdx);
   const out: string[] = [...systemParts];
   if (historyParts.length && current) {
     out.push(HISTORY_HEADER + "\n\n" + historyParts.join("\n\n"));
