@@ -2,204 +2,7 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": {
-    "batchId": "b159",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b159-94a79a896b36",
-    "candidateSha": "94a79a896b3652c0132d0e02e7d2dd3123aa10da",
-    "baseSha": "7825a70efbe180a4307f863c3b015ea6b3270d3f",
-    "treeSha": "88933a7d76a32c18815b3e8e69ca6075acde2829",
-    "prs": [
-      {
-        "n": 24463,
-        "head": "01d3dbb6e7ebfa62c818847f320c51a23e850856",
-        "title": "refactor(sse): type DotHoosh format lists and model resolver registration",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T20:25:14Z"
-      },
-      {
-        "n": 24464,
-        "head": "04cd056416824f3dcd938c2d7c01c06c838dbc73",
-        "title": "refactor(dashboard): narrow sidebar visibility and search inputs",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T20:25:25Z"
-      },
-      {
-        "n": 24465,
-        "head": "30d2eda83752c0f05867104bbc6b5f61f5f8fcdb",
-        "title": "refactor(i18n): remove unused bindings from translation generators and audits",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T20:25:33Z"
-      },
-      {
-        "n": 24529,
-        "head": "1002b4d98e6e05dc0b70937421ab01659e23a978",
-        "title": "refactor: type structured logger transports and JSON output",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T20:25:43Z"
-      },
-      {
-        "n": 22925,
-        "head": "103976eb1c92d07bda008efba7c6d8789e36eef2",
-        "title": "pii/vault: opt-in deterministic surrogates restore prompt caching",
-        "author": "HouMinXi",
-        "labeledAt": "2026-12-28T20:27:39Z"
-      },
-      {
-        "n": 22532,
-        "head": "ce795afc9dbca8a92d072a9b601357f655f8aabe",
-        "title": "feat(discovery): explain live model exclusions and generated variants",
-        "author": "fabioKoruja00",
-        "labeledAt": "2026-12-28T20:27:47Z"
-      },
-      {
-        "n": 24442,
-        "head": "f9b3253c54298e2a51afa4ad71a041ba98b8ef20",
-        "title": "refactor(dashboard): type combo controls and verify response shapes",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T20:35:51Z"
-      },
-      {
-        "n": 24443,
-        "head": "bde4146d48ae911cc56b02eb8e666f92f1884de3",
-        "title": "refactor(shared): type request timeouts and fetch failure details",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T20:36:01Z"
-      },
-      {
-        "n": 24444,
-        "head": "e1a1f17815652378f350b5ab6e06f59eb08ca3f6",
-        "title": "refactor(usage): type provider aggregates and cover reliability fallbacks",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T20:36:13Z"
-      },
-      {
-        "n": 24455,
-        "head": "9fa40059e268331f39b901b57a9f7fe9c7138e47",
-        "title": "refactor(api): narrow provider validation responses and errors",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T20:36:26Z"
-      },
-      {
-        "n": 24457,
-        "head": "2f2d2f318aad2458e9511473a1eb943e773ea77d",
-        "title": "refactor(sse): narrow connection constraints and failover settings",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T20:36:40Z"
-      }
-    ],
-    "stage": "testing",
-    "startedAt": "2026-12-28T22:42:47.914Z",
-    "attempts": 0,
-    "bisect": {
-      "rootBatchId": "b151",
-      "segments": [
-        [
-          {
-            "n": 24463,
-            "head": "01d3dbb6e7ebfa62c818847f320c51a23e850856",
-            "title": "refactor(sse): type DotHoosh format lists and model resolver registration",
-            "author": "JxnLexn",
-            "labeledAt": "2026-12-28T20:25:14Z"
-          },
-          {
-            "n": 24464,
-            "head": "04cd056416824f3dcd938c2d7c01c06c838dbc73",
-            "title": "refactor(dashboard): narrow sidebar visibility and search inputs",
-            "author": "JxnLexn",
-            "labeledAt": "2026-12-28T20:25:25Z"
-          },
-          {
-            "n": 24465,
-            "head": "30d2eda83752c0f05867104bbc6b5f61f5f8fcdb",
-            "title": "refactor(i18n): remove unused bindings from translation generators and audits",
-            "author": "JxnLexn",
-            "labeledAt": "2026-12-28T20:25:33Z"
-          },
-          {
-            "n": 24529,
-            "head": "1002b4d98e6e05dc0b70937421ab01659e23a978",
-            "title": "refactor: type structured logger transports and JSON output",
-            "author": "JxnLexn",
-            "labeledAt": "2026-12-28T20:25:43Z"
-          },
-          {
-            "n": 22925,
-            "head": "103976eb1c92d07bda008efba7c6d8789e36eef2",
-            "title": "pii/vault: opt-in deterministic surrogates restore prompt caching",
-            "author": "HouMinXi",
-            "labeledAt": "2026-12-28T20:27:39Z"
-          },
-          {
-            "n": 22532,
-            "head": "ce795afc9dbca8a92d072a9b601357f655f8aabe",
-            "title": "feat(discovery): explain live model exclusions and generated variants",
-            "author": "fabioKoruja00",
-            "labeledAt": "2026-12-28T20:27:47Z"
-          },
-          {
-            "n": 24442,
-            "head": "f9b3253c54298e2a51afa4ad71a041ba98b8ef20",
-            "title": "refactor(dashboard): type combo controls and verify response shapes",
-            "author": "JxnLexn",
-            "labeledAt": "2026-12-28T20:35:51Z"
-          },
-          {
-            "n": 24443,
-            "head": "bde4146d48ae911cc56b02eb8e666f92f1884de3",
-            "title": "refactor(shared): type request timeouts and fetch failure details",
-            "author": "JxnLexn",
-            "labeledAt": "2026-12-28T20:36:01Z"
-          },
-          {
-            "n": 24444,
-            "head": "e1a1f17815652378f350b5ab6e06f59eb08ca3f6",
-            "title": "refactor(usage): type provider aggregates and cover reliability fallbacks",
-            "author": "JxnLexn",
-            "labeledAt": "2026-12-28T20:36:13Z"
-          },
-          {
-            "n": 24455,
-            "head": "9fa40059e268331f39b901b57a9f7fe9c7138e47",
-            "title": "refactor(api): narrow provider validation responses and errors",
-            "author": "JxnLexn",
-            "labeledAt": "2026-12-28T20:36:26Z"
-          },
-          {
-            "n": 24457,
-            "head": "2f2d2f318aad2458e9511473a1eb943e773ea77d",
-            "title": "refactor(sse): narrow connection constraints and failover settings",
-            "author": "JxnLexn",
-            "labeledAt": "2026-12-28T20:36:40Z"
-          }
-        ]
-      ],
-      "culprits": [
-        {
-          "n": 24462,
-          "head": "43b2c26098aeced054cc49c02a9afb0f6591e46b",
-          "title": "refactor(api): type webhook route failures and metadata updates",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-28T20:25:05Z"
-        }
-      ],
-      "landed": [],
-      "steps": 6,
-      "hang": false
-    },
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.57/b159-94a79a896b36",
-      "requestedAt": "2026-12-28T23:10:43.549Z",
-      "afterMs": 1798499418000,
-      "runIds": [
-        52401494810
-      ],
-      "jobs": [
-        "Gate / Quality",
-        "Fast Quality Gates"
-      ]
-    }
-  },
+  "inFlight": null,
   "baseChecks": [
     {
       "baseSha": "7825a70efbe180a4307f863c3b015ea6b3270d3f",
@@ -276,8 +79,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 159,
-    "ciRuns": 162,
+    "batchSeq": 162,
+    "ciRuns": 165,
     "landedPrs": 588,
     "landedBatches": 129,
     "redBatches": 26,
@@ -285,134 +88,6 @@
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-12-27T23:52:02.708Z",
-      "type": "batch-started",
-      "batchId": "b108",
-      "prs": [
-        24305,
-        24306,
-        24318,
-        24320,
-        24304,
-        24322
-      ],
-      "sha": "9f488bc10e57f1c77c84e6fe36dd67862b14dd40",
-      "detail": "bisect of b106: 6 PR(s) on b42f71e04c21; prefix 6 of 12 (parallel round)",
-      "labeledAt": {
-        "24304": "2026-12-27T22:18:34Z",
-        "24305": "2026-12-27T22:10:04Z",
-        "24306": "2026-12-27T22:10:09Z",
-        "24318": "2026-12-27T22:10:33Z",
-        "24320": "2026-12-27T22:10:39Z",
-        "24322": "2026-12-27T22:18:39Z"
-      },
-      "kind": "segment",
-      "root": "b106",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52190596221"
-    },
-    {
-      "at": "2026-12-27T23:52:27.742Z",
-      "type": "batch-started",
-      "batchId": "b109",
-      "prs": [
-        24305,
-        24306,
-        24318,
-        24320,
-        24304,
-        24322,
-        24315,
-        24314,
-        24311
-      ],
-      "sha": "8fa7d337f218aaad5478a1128c7f0d056ba7cc12",
-      "detail": "bisect of b106: 9 PR(s) on b42f71e04c21; prefix 9 of 12 (parallel round)",
-      "labeledAt": {
-        "24304": "2026-12-27T22:18:34Z",
-        "24305": "2026-12-27T22:10:04Z",
-        "24306": "2026-12-27T22:10:09Z",
-        "24311": "2026-12-27T22:18:58Z",
-        "24314": "2026-12-27T22:18:51Z",
-        "24315": "2026-12-27T22:18:45Z",
-        "24318": "2026-12-27T22:10:33Z",
-        "24320": "2026-12-27T22:10:39Z",
-        "24322": "2026-12-27T22:18:39Z"
-      },
-      "kind": "segment",
-      "root": "b106",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52190596221"
-    },
-    {
-      "at": "2026-12-27T23:52:27.742Z",
-      "type": "bisect-split",
-      "batchId": "b107",
-      "prs": [
-        24305,
-        24306,
-        24318,
-        24320,
-        24304,
-        24322,
-        24315,
-        24314,
-        24311,
-        24307,
-        24308,
-        23869
-      ],
-      "sha": "b42f71e04c21df47b97dff45851333bfb6ffa8b1",
-      "detail": "round of 3 prefixes of 12 PRs (3, 6, 9), all on b42f71e04c21",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52190596221"
-    },
-    {
-      "at": "2026-12-28T00:18:26.543Z",
-      "type": "checks-red",
-      "batchId": "b109",
-      "prs": [
-        24305,
-        24306,
-        24318,
-        24320,
-        24304,
-        24322,
-        24315,
-        24314,
-        24311
-      ],
-      "sha": "8fa7d337f218aaad5478a1128c7f0d056ba7cc12",
-      "detail": "prefix 9 of 12 (parallel round); failed: Gate / CI,Unit Tests",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52193843393"
-    },
-    {
-      "at": "2026-12-28T00:19:33.800Z",
-      "type": "checks-green",
-      "batchId": "b107",
-      "prs": [
-        24305,
-        24306,
-        24318
-      ],
-      "sha": "28e9797179973fd12fb94406fe7ce17ceff9594f",
-      "detail": "prefix 3 of 12 (parallel round)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52194008794"
-    },
-    {
-      "at": "2026-12-28T00:20:21.466Z",
-      "type": "checks-green",
-      "batchId": "b108",
-      "prs": [
-        24305,
-        24306,
-        24318,
-        24320,
-        24304,
-        24322
-      ],
-      "sha": "9f488bc10e57f1c77c84e6fe36dd67862b14dd40",
-      "detail": "prefix 6 of 12 (parallel round)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52194054326"
-    },
     {
       "at": "2026-12-28T00:20:21.466Z",
       "type": "bisect-split",
@@ -3770,8 +3445,514 @@
       "sha": "94a79a896b3652c0132d0e02e7d2dd3123aa10da",
       "detail": "re-running the failed jobs of b159 once (Gate / Quality, Fast Quality Gates) before bisecting",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52405740304"
+    },
+    {
+      "at": "2026-12-28T23:22:38.105Z",
+      "type": "checks-red",
+      "batchId": "b159",
+      "prs": [
+        24463,
+        24464,
+        24465,
+        24529,
+        22925,
+        22532,
+        24442,
+        24443,
+        24444,
+        24455,
+        24457
+      ],
+      "sha": "94a79a896b3652c0132d0e02e7d2dd3123aa10da",
+      "detail": "Gate / Quality, Fast Quality Gates",
+      "failedChecks": [
+        {
+          "name": "Gate / Quality",
+          "conclusion": "cancelled"
+        },
+        {
+          "name": "Fast Quality Gates",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "none",
+      "afterRerun": true,
+      "rerunChecks": [
+        "Gate / Quality",
+        "Fast Quality Gates"
+      ],
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52407560680",
+      "suspects": []
+    },
+    {
+      "at": "2026-12-28T23:22:38.106Z",
+      "type": "bisect-split",
+      "batchId": "b159",
+      "prs": [
+        24463,
+        24464,
+        24465,
+        24529,
+        22925,
+        22532,
+        24442,
+        24443,
+        24444,
+        24455,
+        24457
+      ],
+      "sha": "94a79a896b3652c0132d0e02e7d2dd3123aa10da",
+      "detail": "segment of 11 red: a round of its prefixes next",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52407560680"
+    },
+    {
+      "at": "2026-12-28T23:23:30.692Z",
+      "type": "batch-started",
+      "batchId": "b160",
+      "prs": [
+        24463,
+        24464,
+        24465
+      ],
+      "sha": "19e2d1512f3cf6c91d89e77132d408de72e01350",
+      "detail": "bisect of b151: 3 PR(s) on 7825a70efbe1; prefix 3 of 11 (parallel round)",
+      "labeledAt": {
+        "24463": "2026-12-28T20:25:14Z",
+        "24464": "2026-12-28T20:25:25Z",
+        "24465": "2026-12-28T20:25:33Z"
+      },
+      "kind": "segment",
+      "root": "b151",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52407560680"
+    },
+    {
+      "at": "2026-12-28T23:24:05.626Z",
+      "type": "batch-started",
+      "batchId": "b161",
+      "prs": [
+        24463,
+        24464,
+        24465,
+        24529,
+        22925,
+        22532
+      ],
+      "sha": "7ee8616d0aee639491668a46d43301eccf142910",
+      "detail": "bisect of b151: 6 PR(s) on 7825a70efbe1; prefix 6 of 11 (parallel round)",
+      "labeledAt": {
+        "22532": "2026-12-28T20:27:47Z",
+        "22925": "2026-12-28T20:27:39Z",
+        "24463": "2026-12-28T20:25:14Z",
+        "24464": "2026-12-28T20:25:25Z",
+        "24465": "2026-12-28T20:25:33Z",
+        "24529": "2026-12-28T20:25:43Z"
+      },
+      "kind": "segment",
+      "root": "b151",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52407560680"
+    },
+    {
+      "at": "2026-12-28T23:24:40.289Z",
+      "type": "batch-started",
+      "batchId": "b162",
+      "prs": [
+        24463,
+        24464,
+        24465,
+        24529,
+        22925,
+        22532,
+        24442,
+        24443
+      ],
+      "sha": "eb2eb2de4db5dd4e0e2d4a3795fd31570368c99d",
+      "detail": "bisect of b151: 8 PR(s) on 7825a70efbe1; prefix 8 of 11 (parallel round)",
+      "labeledAt": {
+        "22532": "2026-12-28T20:27:47Z",
+        "22925": "2026-12-28T20:27:39Z",
+        "24442": "2026-12-28T20:35:51Z",
+        "24443": "2026-12-28T20:36:01Z",
+        "24463": "2026-12-28T20:25:14Z",
+        "24464": "2026-12-28T20:25:25Z",
+        "24465": "2026-12-28T20:25:33Z",
+        "24529": "2026-12-28T20:25:43Z"
+      },
+      "kind": "segment",
+      "root": "b151",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52407560680"
+    },
+    {
+      "at": "2026-12-28T23:24:40.289Z",
+      "type": "bisect-split",
+      "batchId": "b160",
+      "prs": [
+        24463,
+        24464,
+        24465,
+        24529,
+        22925,
+        22532,
+        24442,
+        24443,
+        24444,
+        24455,
+        24457
+      ],
+      "sha": "7825a70efbe180a4307f863c3b015ea6b3270d3f",
+      "detail": "round of 3 prefixes of 11 PRs (3, 6, 8), all on 7825a70efbe1",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52407560680"
     }
   ],
-  "updatedAt": "2026-12-28T23:10:58.278Z",
-  "batchWindow": 11
+  "updatedAt": "2026-12-28T23:25:24.012Z",
+  "batchWindow": 11,
+  "round": {
+    "rootBatchId": "b151",
+    "segment": [
+      {
+        "n": 24463,
+        "head": "01d3dbb6e7ebfa62c818847f320c51a23e850856",
+        "title": "refactor(sse): type DotHoosh format lists and model resolver registration",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T20:25:14Z"
+      },
+      {
+        "n": 24464,
+        "head": "04cd056416824f3dcd938c2d7c01c06c838dbc73",
+        "title": "refactor(dashboard): narrow sidebar visibility and search inputs",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T20:25:25Z"
+      },
+      {
+        "n": 24465,
+        "head": "30d2eda83752c0f05867104bbc6b5f61f5f8fcdb",
+        "title": "refactor(i18n): remove unused bindings from translation generators and audits",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T20:25:33Z"
+      },
+      {
+        "n": 24529,
+        "head": "1002b4d98e6e05dc0b70937421ab01659e23a978",
+        "title": "refactor: type structured logger transports and JSON output",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T20:25:43Z"
+      },
+      {
+        "n": 22925,
+        "head": "103976eb1c92d07bda008efba7c6d8789e36eef2",
+        "title": "pii/vault: opt-in deterministic surrogates restore prompt caching",
+        "author": "HouMinXi",
+        "labeledAt": "2026-12-28T20:27:39Z"
+      },
+      {
+        "n": 22532,
+        "head": "ce795afc9dbca8a92d072a9b601357f655f8aabe",
+        "title": "feat(discovery): explain live model exclusions and generated variants",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-28T20:27:47Z"
+      },
+      {
+        "n": 24442,
+        "head": "f9b3253c54298e2a51afa4ad71a041ba98b8ef20",
+        "title": "refactor(dashboard): type combo controls and verify response shapes",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T20:35:51Z"
+      },
+      {
+        "n": 24443,
+        "head": "bde4146d48ae911cc56b02eb8e666f92f1884de3",
+        "title": "refactor(shared): type request timeouts and fetch failure details",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T20:36:01Z"
+      },
+      {
+        "n": 24444,
+        "head": "e1a1f17815652378f350b5ab6e06f59eb08ca3f6",
+        "title": "refactor(usage): type provider aggregates and cover reliability fallbacks",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T20:36:13Z"
+      },
+      {
+        "n": 24455,
+        "head": "9fa40059e268331f39b901b57a9f7fe9c7138e47",
+        "title": "refactor(api): narrow provider validation responses and errors",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T20:36:26Z"
+      },
+      {
+        "n": 24457,
+        "head": "2f2d2f318aad2458e9511473a1eb943e773ea77d",
+        "title": "refactor(sse): narrow connection constraints and failover settings",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T20:36:40Z"
+      }
+    ],
+    "bisect": {
+      "rootBatchId": "b151",
+      "segments": [
+        [
+          {
+            "n": 24463,
+            "head": "01d3dbb6e7ebfa62c818847f320c51a23e850856",
+            "title": "refactor(sse): type DotHoosh format lists and model resolver registration",
+            "author": "JxnLexn",
+            "labeledAt": "2026-12-28T20:25:14Z"
+          },
+          {
+            "n": 24464,
+            "head": "04cd056416824f3dcd938c2d7c01c06c838dbc73",
+            "title": "refactor(dashboard): narrow sidebar visibility and search inputs",
+            "author": "JxnLexn",
+            "labeledAt": "2026-12-28T20:25:25Z"
+          },
+          {
+            "n": 24465,
+            "head": "30d2eda83752c0f05867104bbc6b5f61f5f8fcdb",
+            "title": "refactor(i18n): remove unused bindings from translation generators and audits",
+            "author": "JxnLexn",
+            "labeledAt": "2026-12-28T20:25:33Z"
+          },
+          {
+            "n": 24529,
+            "head": "1002b4d98e6e05dc0b70937421ab01659e23a978",
+            "title": "refactor: type structured logger transports and JSON output",
+            "author": "JxnLexn",
+            "labeledAt": "2026-12-28T20:25:43Z"
+          },
+          {
+            "n": 22925,
+            "head": "103976eb1c92d07bda008efba7c6d8789e36eef2",
+            "title": "pii/vault: opt-in deterministic surrogates restore prompt caching",
+            "author": "HouMinXi",
+            "labeledAt": "2026-12-28T20:27:39Z"
+          },
+          {
+            "n": 22532,
+            "head": "ce795afc9dbca8a92d072a9b601357f655f8aabe",
+            "title": "feat(discovery): explain live model exclusions and generated variants",
+            "author": "fabioKoruja00",
+            "labeledAt": "2026-12-28T20:27:47Z"
+          },
+          {
+            "n": 24442,
+            "head": "f9b3253c54298e2a51afa4ad71a041ba98b8ef20",
+            "title": "refactor(dashboard): type combo controls and verify response shapes",
+            "author": "JxnLexn",
+            "labeledAt": "2026-12-28T20:35:51Z"
+          },
+          {
+            "n": 24443,
+            "head": "bde4146d48ae911cc56b02eb8e666f92f1884de3",
+            "title": "refactor(shared): type request timeouts and fetch failure details",
+            "author": "JxnLexn",
+            "labeledAt": "2026-12-28T20:36:01Z"
+          },
+          {
+            "n": 24444,
+            "head": "e1a1f17815652378f350b5ab6e06f59eb08ca3f6",
+            "title": "refactor(usage): type provider aggregates and cover reliability fallbacks",
+            "author": "JxnLexn",
+            "labeledAt": "2026-12-28T20:36:13Z"
+          },
+          {
+            "n": 24455,
+            "head": "9fa40059e268331f39b901b57a9f7fe9c7138e47",
+            "title": "refactor(api): narrow provider validation responses and errors",
+            "author": "JxnLexn",
+            "labeledAt": "2026-12-28T20:36:26Z"
+          },
+          {
+            "n": 24457,
+            "head": "2f2d2f318aad2458e9511473a1eb943e773ea77d",
+            "title": "refactor(sse): narrow connection constraints and failover settings",
+            "author": "JxnLexn",
+            "labeledAt": "2026-12-28T20:36:40Z"
+          }
+        ]
+      ],
+      "culprits": [
+        {
+          "n": 24462,
+          "head": "43b2c26098aeced054cc49c02a9afb0f6591e46b",
+          "title": "refactor(api): type webhook route failures and metadata updates",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T20:25:05Z"
+        }
+      ],
+      "landed": [],
+      "steps": 7,
+      "hang": false,
+      "knownRed": [
+        24463,
+        24464,
+        24465,
+        24529,
+        22925,
+        22532,
+        24442,
+        24443,
+        24444,
+        24455,
+        24457
+      ]
+    },
+    "onto": null,
+    "startedAt": "2026-12-28T23:24:40.289Z",
+    "probes": [
+      {
+        "batchId": "b160",
+        "candidateRef": "omni-queue/release-v3.8.57/b160-19e2d1512f3c",
+        "candidateSha": "19e2d1512f3cf6c91d89e77132d408de72e01350",
+        "baseSha": "7825a70efbe180a4307f863c3b015ea6b3270d3f",
+        "treeSha": "054465cd96d3c98f7b00c2c5c5ecc72b2665b19c",
+        "prs": [
+          {
+            "n": 24463,
+            "head": "01d3dbb6e7ebfa62c818847f320c51a23e850856",
+            "title": "refactor(sse): type DotHoosh format lists and model resolver registration",
+            "author": "JxnLexn",
+            "labeledAt": "2026-12-28T20:25:14Z"
+          },
+          {
+            "n": 24464,
+            "head": "04cd056416824f3dcd938c2d7c01c06c838dbc73",
+            "title": "refactor(dashboard): narrow sidebar visibility and search inputs",
+            "author": "JxnLexn",
+            "labeledAt": "2026-12-28T20:25:25Z"
+          },
+          {
+            "n": 24465,
+            "head": "30d2eda83752c0f05867104bbc6b5f61f5f8fcdb",
+            "title": "refactor(i18n): remove unused bindings from translation generators and audits",
+            "author": "JxnLexn",
+            "labeledAt": "2026-12-28T20:25:33Z"
+          }
+        ],
+        "size": 3,
+        "startedAt": "2026-12-28T23:23:25.739Z",
+        "status": "testing"
+      },
+      {
+        "batchId": "b161",
+        "candidateRef": "omni-queue/release-v3.8.57/b161-7ee8616d0aee",
+        "candidateSha": "7ee8616d0aee639491668a46d43301eccf142910",
+        "baseSha": "7825a70efbe180a4307f863c3b015ea6b3270d3f",
+        "treeSha": "6043b3d2716e85bb6ce73f409a9f346225cf9a9c",
+        "prs": [
+          {
+            "n": 24463,
+            "head": "01d3dbb6e7ebfa62c818847f320c51a23e850856",
+            "title": "refactor(sse): type DotHoosh format lists and model resolver registration",
+            "author": "JxnLexn",
+            "labeledAt": "2026-12-28T20:25:14Z"
+          },
+          {
+            "n": 24464,
+            "head": "04cd056416824f3dcd938c2d7c01c06c838dbc73",
+            "title": "refactor(dashboard): narrow sidebar visibility and search inputs",
+            "author": "JxnLexn",
+            "labeledAt": "2026-12-28T20:25:25Z"
+          },
+          {
+            "n": 24465,
+            "head": "30d2eda83752c0f05867104bbc6b5f61f5f8fcdb",
+            "title": "refactor(i18n): remove unused bindings from translation generators and audits",
+            "author": "JxnLexn",
+            "labeledAt": "2026-12-28T20:25:33Z"
+          },
+          {
+            "n": 24529,
+            "head": "1002b4d98e6e05dc0b70937421ab01659e23a978",
+            "title": "refactor: type structured logger transports and JSON output",
+            "author": "JxnLexn",
+            "labeledAt": "2026-12-28T20:25:43Z"
+          },
+          {
+            "n": 22925,
+            "head": "103976eb1c92d07bda008efba7c6d8789e36eef2",
+            "title": "pii/vault: opt-in deterministic surrogates restore prompt caching",
+            "author": "HouMinXi",
+            "labeledAt": "2026-12-28T20:27:39Z"
+          },
+          {
+            "n": 22532,
+            "head": "ce795afc9dbca8a92d072a9b601357f655f8aabe",
+            "title": "feat(discovery): explain live model exclusions and generated variants",
+            "author": "fabioKoruja00",
+            "labeledAt": "2026-12-28T20:27:47Z"
+          }
+        ],
+        "size": 6,
+        "startedAt": "2026-12-28T23:23:58.338Z",
+        "status": "testing"
+      },
+      {
+        "batchId": "b162",
+        "candidateRef": "omni-queue/release-v3.8.57/b162-eb2eb2de4db5",
+        "candidateSha": "eb2eb2de4db5dd4e0e2d4a3795fd31570368c99d",
+        "baseSha": "7825a70efbe180a4307f863c3b015ea6b3270d3f",
+        "treeSha": "ceb8270fd82c4686e40c1a582047d69d3fa3724a",
+        "prs": [
+          {
+            "n": 24463,
+            "head": "01d3dbb6e7ebfa62c818847f320c51a23e850856",
+            "title": "refactor(sse): type DotHoosh format lists and model resolver registration",
+            "author": "JxnLexn",
+            "labeledAt": "2026-12-28T20:25:14Z"
+          },
+          {
+            "n": 24464,
+            "head": "04cd056416824f3dcd938c2d7c01c06c838dbc73",
+            "title": "refactor(dashboard): narrow sidebar visibility and search inputs",
+            "author": "JxnLexn",
+            "labeledAt": "2026-12-28T20:25:25Z"
+          },
+          {
+            "n": 24465,
+            "head": "30d2eda83752c0f05867104bbc6b5f61f5f8fcdb",
+            "title": "refactor(i18n): remove unused bindings from translation generators and audits",
+            "author": "JxnLexn",
+            "labeledAt": "2026-12-28T20:25:33Z"
+          },
+          {
+            "n": 24529,
+            "head": "1002b4d98e6e05dc0b70937421ab01659e23a978",
+            "title": "refactor: type structured logger transports and JSON output",
+            "author": "JxnLexn",
+            "labeledAt": "2026-12-28T20:25:43Z"
+          },
+          {
+            "n": 22925,
+            "head": "103976eb1c92d07bda008efba7c6d8789e36eef2",
+            "title": "pii/vault: opt-in deterministic surrogates restore prompt caching",
+            "author": "HouMinXi",
+            "labeledAt": "2026-12-28T20:27:39Z"
+          },
+          {
+            "n": 22532,
+            "head": "ce795afc9dbca8a92d072a9b601357f655f8aabe",
+            "title": "feat(discovery): explain live model exclusions and generated variants",
+            "author": "fabioKoruja00",
+            "labeledAt": "2026-12-28T20:27:47Z"
+          },
+          {
+            "n": 24442,
+            "head": "f9b3253c54298e2a51afa4ad71a041ba98b8ef20",
+            "title": "refactor(dashboard): type combo controls and verify response shapes",
+            "author": "JxnLexn",
+            "labeledAt": "2026-12-28T20:35:51Z"
+          },
+          {
+            "n": 24443,
+            "head": "bde4146d48ae911cc56b02eb8e666f92f1884de3",
+            "title": "refactor(shared): type request timeouts and fetch failure details",
+            "author": "JxnLexn",
+            "labeledAt": "2026-12-28T20:36:01Z"
+          }
+        ],
+        "size": 8,
+        "startedAt": "2026-12-28T23:24:33.937Z",
+        "status": "testing"
+      }
+    ]
+  }
 }
