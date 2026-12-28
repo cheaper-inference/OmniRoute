@@ -291,6 +291,28 @@ function EscalationSection({
   );
 }
 
+function CardHeader({ saved }: { saved: boolean }) {
+  const t = useTranslations("settings");
+  return (
+    <div className="flex items-center gap-3 mb-4">
+      <IconChip className="shrink-0">
+        <Icon name="alt_route" size={20} />
+      </IconChip>
+      <div className="flex-1 min-w-0">
+        <h3 className="ci-heading" data-size="lg">
+          {t("taskRoutingTitle")}
+        </h3>
+        <p className="text-xs text-text-muted">{t("taskRoutingDesc")}</p>
+      </div>
+      {saved && (
+        <span className="text-xs font-medium text-success flex items-center gap-1 shrink-0">
+          <Icon name="check_circle" size={14} /> {t("saved")}
+        </span>
+      )}
+    </div>
+  );
+}
+
 /**
  * Task-Aware Routing card (Settings → Global Routing). Edits the same config as
  * PUT /api/settings/task-routing: the on/off switch, the conversation anchor, the
@@ -311,22 +333,7 @@ export default function TaskAwareRoutingCard() {
 
   return (
     <Card>
-      <div className="flex items-center gap-3 mb-4">
-        <IconChip className="shrink-0">
-          <Icon name="alt_route" size={20} />
-        </IconChip>
-        <div className="flex-1 min-w-0">
-          <h3 className="ci-heading" data-size="lg">
-            {t("taskRoutingTitle")}
-          </h3>
-          <p className="text-xs text-text-muted">{t("taskRoutingDesc")}</p>
-        </div>
-        {status === "saved" && (
-          <span className="text-xs font-medium text-success flex items-center gap-1 shrink-0">
-            <Icon name="check_circle" size={14} /> {t("saved")}
-          </span>
-        )}
-      </div>
+      <CardHeader saved={status === "saved"} />
 
       <div className="flex flex-col gap-4">
         <SettingRow title={t("taskRoutingEnable")} hint={t("taskRoutingEnableHint")}>
