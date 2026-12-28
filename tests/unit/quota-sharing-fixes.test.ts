@@ -75,22 +75,15 @@ test("computeBurnRateFromWindow: returns zero for zero consumption", async () =>
   assert.equal(result.timeToExhaustionMs, null);
 });
 
-test("computeBurnRateFromWindow: rate is consumption / elapsed (not / full window)", async () => {
+test("computeBurnRateFromWindow: rate is consumption / full window", async () => {
   const { computeBurnRateFromWindow } = await import("../../src/lib/quota/burnRate.ts");
 
-  // 1000 tokens consumed. The rate should be based on elapsed time within the
-  // current bucket, not the full window duration. We can't control time, but
-  // we can verify the rate is at least as fast as consumed/windowMs (lower bound).
+  // 7200 tokens consumed in the last hour: 2 a second, so 1800 more last 15 minutes.
   const windowMs = 60 * 60 * 1000; // 1h
-  const consumed = 1000;
-  const result = computeBurnRateFromWindow(consumed, windowMs, 1000);
-
-  // Lower bound: if we're at the very end of the window, rate = consumed/window
-  const lowerBound = consumed / (windowMs / 1000);
-  assert.ok(
-    result.tokensPerSecond >= lowerBound * 0.9, // allow 10% margin
-    `rate ${result.tokensPerSecond} should be >= lower bound ${lowerBound * 0.9}`
-  );
+  assert.deepEqual(computeBurnRateFromWindow(7200, windowMs, 1800), {
+    tokensPerSecond: 2,
+    timeToExhaustionMs: 15 * 60 * 1000,
+  });
 });
 
 // ─── Fix 3: Weight normalization ──────────────────────────────────────────────

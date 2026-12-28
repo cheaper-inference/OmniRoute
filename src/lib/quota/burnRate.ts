@@ -28,13 +28,18 @@ export interface BurnRateResult {
  * Compute burn rate from a single snapshot using the sliding window context.
  *
  * When only one sample is available (the common case for on-demand pool usage
- * queries), we derive the rate from the consumption within the current window:
- *   rate = consumedTotal / elapsedInWindow
+ * queries), we derive the rate from the consumption within the sliding window:
+ *   rate = consumedTotal / windowMs
+ *
+ * The total always covers one whole window: the stores add the part of the
+ * previous bucket that is still inside it. Dividing by the time since the last
+ * rollover would make the rate jump at every rollover.
  *
  * This assumes consumption is roughly uniform within the window — a reasonable
  * approximation for token/request budgets over hourly/daily/weekly periods.
+ * A pool used for less than one window gets a rate below the real one.
  *
- * @param consumedTotal  Cumulative consumption in the current sliding window.
+ * @param consumedTotal  Consumption in the sliding window that ends now.
  * @param windowMs       The window duration in milliseconds (e.g. 5h = 18_000_000).
  * @param remaining      Optional remaining quota (same unit as consumedTotal).
  */
@@ -47,12 +52,7 @@ export function computeBurnRateFromWindow(
     return { tokensPerSecond: 0, timeToExhaustionMs: null };
   }
 
-  const nowMs = Date.now();
-  const currentBucketIndex = Math.floor(nowMs / windowMs);
-  const windowStartMs = currentBucketIndex * windowMs;
-  const elapsedMs = Math.max(1, nowMs - windowStartMs); // avoid division by zero
-
-  const safeRate = consumedTotal / (elapsedMs / 1000); // per second
+  const safeRate = consumedTotal / (windowMs / 1000); // per second
   const timeToExhaustionMs =
     safeRate > 0 && remaining !== undefined && remaining >= 0
       ? (remaining / safeRate) * 1000
@@ -69,10 +69,7 @@ export function computeBurnRateFromWindow(
  * @param remaining Optional remaining quota (same unit as consumed).
  *                  When provided, `timeToExhaustionMs` is calculated.
  */
-export function computeBurnRate(
-  history: BurnRateSample[],
-  remaining?: number
-): BurnRateResult {
+export function computeBurnRate(history: BurnRateSample[], remaining?: number): BurnRateResult {
   if (history.length < 2) {
     return { tokensPerSecond: 0, timeToExhaustionMs: null };
   }

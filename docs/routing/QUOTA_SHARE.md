@@ -1136,8 +1136,10 @@ accordingly.
 
 ### Pool shows "no data" for burn rate
 
-`computeBurnRate` requires at least 2 historical samples. New pools without prior
-`consume` calls will show `tokensPerSecond: 0` and `timeToExhaustionMs: null`.
+The burn rate is the token consumption of the sliding window divided by the length of that
+window (`computeBurnRateFromWindow` in `src/lib/quota/burnRate.ts`). It needs a `tokens`
+dimension in the plan and a `consume` call in the last window. Until a pool has been in use for
+one full window, the rate is lower than the real one.
 
 ---
 
