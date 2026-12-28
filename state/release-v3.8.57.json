@@ -3,56 +3,83 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b123",
+    "batchId": "b124",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b123-c8ed4a7d0a3d",
-    "candidateSha": "c8ed4a7d0a3d1675db4c8af7da9b25cad766ee21",
-    "baseSha": "9e383c01daae6222bd823582bffb000a53bac785",
-    "treeSha": "f06e0a12339c71e0238e33537989e9bba91af26c",
+    "candidateRef": "omni-queue/release-v3.8.57/b124-5a88e4cc5cb8",
+    "candidateSha": "5a88e4cc5cb8596235d83b7cadbcdc3a53ba85b4",
+    "baseSha": "c8ed4a7d0a3d1675db4c8af7da9b25cad766ee21",
+    "treeSha": "c7a22966ec8718b9f509c8a1f590ac640144ab72",
     "prs": [
       {
-        "n": 23292,
-        "head": "d5affc797eff18e0e7d8d022109061aca58e9b10",
-        "title": "feat(providers): add fastrun OpenAI-compatible API-key provider",
-        "author": "yoshimotoakihiro",
-        "labeledAt": "2026-12-28T05:03:34Z"
+        "n": 24238,
+        "head": "907eacc4f467d7efa145df1806736990404df767",
+        "title": "fix(guardrails): describe images with the key of the request",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-28T05:05:23Z"
+      },
+      {
+        "n": 24316,
+        "head": "e9b03615fddf24243917b467105ad5534d52e5cb",
+        "title": "fix(routing): resolve effort suffixes on the canonical kimi provider (ex-moonshot)",
+        "author": "klodr",
+        "labeledAt": "2026-12-28T05:08:41Z"
+      },
+      {
+        "n": 24284,
+        "head": "3608bbe84c681ce8984bb3b78e32b05195d2d19c",
+        "title": "feat(providers): add GMI Cloud video generation to gmi-serving",
+        "author": "sn3hhaa",
+        "labeledAt": "2026-12-28T05:13:10Z"
+      },
+      {
+        "n": 24346,
+        "head": "0ddae4db9fe24c97937cd3205951d44dd01658b7",
+        "title": "fix(ci): raise Vitest job timeout to 25 minutes",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-28T05:19:23Z"
+      },
+      {
+        "n": 24288,
+        "head": "c5ab153a58b18a9f0443d0a244544c407a614dcb",
+        "title": "feat(cli-tools): add AtomCode setup card and install detection",
+        "author": "TheoCui-Saulcy",
+        "labeledAt": "2026-12-28T05:26:14Z"
+      },
+      {
+        "n": 24348,
+        "head": "2280e33a906002ac24c100fbf106b40cd6bcad1c",
+        "title": "chore(lint): reconcile stale CLI test suppression counts",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-28T06:24:30Z"
+      },
+      {
+        "n": 24343,
+        "head": "46a7d39a02f6238b12ecc3ded85bff79a3faee99",
+        "title": "fix(context): correct native Codex encrypted-item and tool-bucket token estimates",
+        "author": "CavoruBot",
+        "labeledAt": "2026-12-28T06:31:13Z"
+      },
+      {
+        "n": 24347,
+        "head": "64b945a0e037186152ca9a025dd515a813d4de37",
+        "title": "chore(deps): bump Playwright to 1.66.1 (Chromium 161)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-28T06:32:23Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-28T06:22:27.186Z",
+    "stage": "testing",
+    "startedAt": "2026-12-28T06:51:18.636Z",
     "attempts": 0,
-    "bisect": {
-      "rootBatchId": "b120",
-      "segments": [
-        [
-          {
-            "n": 23292,
-            "head": "d5affc797eff18e0e7d8d022109061aca58e9b10",
-            "title": "feat(providers): add fastrun OpenAI-compatible API-key provider",
-            "author": "yoshimotoakihiro",
-            "labeledAt": "2026-12-28T05:03:34Z"
-          }
-        ]
-      ],
-      "culprits": [
-        {
-          "n": 24116,
-          "head": "2777fbeceb09556bc39d84870c22e5f90f1e2073",
-          "title": "fix(cli): make omniroute tunnel list, create, stop, status and info work",
-          "author": "adityabrabb",
-          "labeledAt": "2026-12-28T04:55:53Z"
-        }
-      ],
-      "landed": [],
-      "steps": 1,
-      "hang": false,
-      "rootRedChecks": [
-        "Unit Tests (6/16)"
-      ]
-    },
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "c8ed4a7d0a3d1675db4c8af7da9b25cad766ee21",
+      "ref": "omni-queue/release-v3.8.57/b123-c8ed4a7d0a3d",
+      "status": "green",
+      "startedAt": "2026-12-28T06:22:27.186Z",
+      "signatures": []
+    },
     {
       "baseSha": "9e383c01daae6222bd823582bffb000a53bac785",
       "ref": "omni-queue/release-v3.8.57/b119-9e383c01daae",
@@ -115,64 +142,21 @@
       "status": "green",
       "startedAt": "2026-12-27T23:21:36.092Z",
       "signatures": []
-    },
-    {
-      "baseSha": "d0a55ebde8e2b28f076fd9481c25cbe0e578e743",
-      "ref": "omni-queue/release-v3.8.57/b104-d0a55ebde8e2",
-      "status": "green",
-      "startedAt": "2026-12-27T22:45:40.191Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 123,
-    "ciRuns": 126,
-    "landedPrs": 450,
-    "landedBatches": 101,
+    "batchSeq": 124,
+    "ciRuns": 127,
+    "landedPrs": 451,
+    "landedBatches": 102,
     "redBatches": 20,
     "bisections": 3,
     "culprits": 5
   },
   "history": [
-    {
-      "at": "2026-12-26T21:13:02.908Z",
-      "type": "landed",
-      "batchId": "b71",
-      "prs": [
-        24242
-      ],
-      "sha": "fac64691973db51d391e667753942a66537161a3",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52009374885"
-    },
-    {
-      "at": "2026-12-26T21:13:49.603Z",
-      "type": "batch-started",
-      "batchId": "b73",
-      "prs": [
-        23993
-      ],
-      "sha": "95d38e65a7bfc93b332e06b19b7df79afa14304c",
-      "detail": "1 PR(s) on f754dab4c416; window 11; stacked on b72, compared with 8445a09aef6e",
-      "labeledAt": {
-        "23993": "2026-12-26T21:11:01Z"
-      },
-      "kind": "root",
-      "window": 11,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52009374885"
-    },
-    {
-      "at": "2026-12-26T21:39:10.679Z",
-      "type": "checks-green",
-      "batchId": "b72",
-      "prs": [
-        24248
-      ],
-      "sha": "f754dab4c416e2af0087ae184ebec73cec85ecf3",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52012457593"
-    },
     {
       "at": "2026-12-26T21:39:26.855Z",
       "type": "land-blessed",
@@ -3812,13 +3796,59 @@
       ],
       "sha": "c8ed4a7d0a3d1675db4c8af7da9b25cad766ee21",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52242643644"
+    },
+    {
+      "at": "2026-12-28T06:50:43.056Z",
+      "type": "land-blessed",
+      "batchId": "b123",
+      "prs": [
+        23292
+      ],
+      "sha": "c8ed4a7d0a3d1675db4c8af7da9b25cad766ee21",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52242643644"
+    },
+    {
+      "at": "2026-12-28T06:50:46.459Z",
+      "type": "landed",
+      "batchId": "b123",
+      "prs": [
+        23292
+      ],
+      "sha": "c8ed4a7d0a3d1675db4c8af7da9b25cad766ee21",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52242643644"
+    },
+    {
+      "at": "2026-12-28T06:51:23.683Z",
+      "type": "batch-started",
+      "batchId": "b124",
+      "prs": [
+        24238,
+        24316,
+        24284,
+        24346,
+        24288,
+        24348,
+        24343,
+        24347
+      ],
+      "sha": "5a88e4cc5cb8596235d83b7cadbcdc3a53ba85b4",
+      "detail": "8 PR(s) on c8ed4a7d0a3d; window 9",
+      "labeledAt": {
+        "24238": "2026-12-28T05:05:23Z",
+        "24284": "2026-12-28T05:13:10Z",
+        "24288": "2026-12-28T05:26:14Z",
+        "24316": "2026-12-28T05:08:41Z",
+        "24343": "2026-12-28T06:31:13Z",
+        "24346": "2026-12-28T05:19:23Z",
+        "24347": "2026-12-28T06:32:23Z",
+        "24348": "2026-12-28T06:24:30Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52242643644"
     }
   ],
-  "updatedAt": "2026-12-28T06:50:40.731Z",
-  "batchWindow": 9,
-  "lastFullReadAt": "2026-12-28T05:20:18.706Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-28T06:50:40.731Z"
-  }
+  "updatedAt": "2026-12-28T06:51:25.113Z",
+  "batchWindow": 9
 }
