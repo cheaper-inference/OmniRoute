@@ -71,12 +71,9 @@ function evictIfNeeded(): void {
 
   // FIFO eviction if still over limit
   while (cache.size >= MAX_CACHE_ENTRIES) {
-    const firstKey = cache.keys().next().value;
-    if (firstKey !== undefined) {
-      cache.delete(firstKey);
-    } else {
-      break;
-    }
+    const first = cache.keys().next();
+    if (first.done === true) break;
+    cache.delete(first.value);
   }
 }
 
