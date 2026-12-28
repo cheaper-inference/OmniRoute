@@ -1189,11 +1189,10 @@
     "noCombos": "No combos configured.",
     "confirmDelete": "Delete combo {name}?",
     "suggest": {
-      "description": "Suggest the best combo for a task using AI scoring",
-      "task": "Task description",
+      "description": "Suggest the best combo for a type of task",
+      "task": "Type of task: coding, review, planning, analysis, debugging or documentation",
       "maxCost": "Maximum cost per request in USD",
       "maxLatencyMs": "Maximum latency in milliseconds",
-      "weights": "JSON scoring weights e.g. {\"latency\":0.7,\"cost\":0.3}",
       "top": "Number of top candidates to show (default: 5)",
       "explain": "Print rationale to stderr",
       "switch": "Activate the top-ranked combo"

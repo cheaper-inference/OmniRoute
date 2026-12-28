@@ -1,0 +1,1 @@
+- **fix(cli):** `omniroute combo suggest` works. It sent arguments that the `omniroute_best_combo_for_task` tool does not have, so every call was refused, and `--switch` posted to a route that does not exist. `--task` takes one of the task types of the tool, `--top` limits the list, and `--weights`, which the tool has no use for, is gone.

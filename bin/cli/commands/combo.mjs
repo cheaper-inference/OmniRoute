@@ -3,7 +3,7 @@ import { printHeading } from "../io.mjs";
 import { withRuntime } from "../runtime.mjs";
 import { t } from "../i18n.mjs";
 import { apiFetch } from "../api.mjs";
-import { mcpCallTool } from "../mcpClient.mjs";
+import { mcpCallToolJson } from "../mcpClient.mjs";
 import { emit } from "../output.mjs";
 import { resolveComboModels, collectModel } from "./comboModels.mjs";
 
@@ -28,10 +28,6 @@ const VALID_STRATEGIES = [
 const suggestSchema = [
   { key: "rank", header: "#" },
   { key: "name", header: "Combo", width: 24 },
-  { key: "strategy", header: "Strategy", width: 16 },
-  { key: "score", header: "Score", formatter: (v) => (v != null ? v.toFixed(3) : "-") },
-  { key: "latencyP50Ms", header: "Latency P50", formatter: (v) => (v != null ? `${v}ms` : "-") },
-  { key: "costPer1k", header: "Cost/1k", formatter: (v) => (v != null ? `$${v.toFixed(5)}` : "-") },
   {
     key: "rationale",
     header: "Rationale",
@@ -48,38 +44,38 @@ export function extendComboSuggest(combo) {
   combo
     .command("suggest")
     .description(t("combo.suggest.description"))
-    .requiredOption("--task <description>", t("combo.suggest.task"))
+    .requiredOption("--task <type>", t("combo.suggest.task"))
     .option("--max-cost <usd>", t("combo.suggest.maxCost"), parseFloat)
     .option("--max-latency-ms <ms>", t("combo.suggest.maxLatencyMs"), parseInt)
-    .option("--weights <json>", t("combo.suggest.weights"))
-    .option("--top <n>", t("combo.suggest.top"), parseInt, 5)
+    .option("--top <n>", t("combo.suggest.top"), (n) => parseInt(n, 10), 5)
     .option("--explain", t("combo.suggest.explain"))
     .option("--switch", t("combo.suggest.switch"))
     .action(async (opts, cmd) => {
-      const body = {
-        task: opts.task,
-        constraints: {
-          maxCostUsd: opts.maxCost,
-          maxLatencyMs: opts.maxLatencyMs,
-        },
-        weights: opts.weights ? JSON.parse(opts.weights) : undefined,
-        top: opts.top,
-      };
-      const data = await mcpCallTool("omniroute_best_combo_for_task", body);
-      const candidates = data.candidates ?? data;
-      const rows = (Array.isArray(candidates) ? candidates : []).map((c, i) => ({
-        rank: i + 1,
-        ...c,
-      }));
+      const { recommendedCombo, alternatives } = await mcpCallToolJson(
+        "omniroute_best_combo_for_task",
+        {
+          taskType: opts.task,
+          budgetConstraint: opts.maxCost,
+          latencyConstraint: opts.maxLatencyMs,
+        }
+      );
+      const rows = [recommendedCombo, ...alternatives]
+        .slice(0, opts.top)
+        .map(({ id, name, reason, tradeoff }, i) => ({
+          rank: i + 1,
+          id,
+          name,
+          rationale: reason ?? tradeoff,
+        }));
       emit(rows, cmd.optsWithGlobals(), suggestSchema);
       if (opts.explain && !cmd.optsWithGlobals().quiet) {
-        process.stderr.write(`\nRationale:\n${data.rationale ?? "(no rationale)"}\n`);
+        process.stderr.write(`\nRationale:\n${recommendedCombo.reason}\n`);
       }
-      if (opts.switch && rows[0]) {
-        const best = rows[0].name;
-        const switchRes = await apiFetch("/api/combos/switch", {
-          method: "POST",
-          body: { name: best },
+      if (opts.switch) {
+        const best = recommendedCombo.name;
+        const switchRes = await apiFetch("/api/settings", {
+          method: "PATCH",
+          body: { activeCombo: best },
         });
         if (!switchRes.ok) {
           process.stderr.write(`Switch failed: ${switchRes.status}\n`);
