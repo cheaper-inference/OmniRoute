@@ -290,6 +290,64 @@ describe("ChatGPT Web rendered wait", () => {
     await assert.rejects(session.awaitRenderedAssistantText(60), /did not finish in time/);
   });
 
+  // A page that shows `text()` from the first poll on, as a finished or a growing answer would.
+  const sessionShowing = async (cdp: FakeCdp, text: () => string, streaming = false) => {
+    let polls = 0;
+    const page = pageWith(cdp, {
+      url: () => "https://chatgpt.com/?temporary-chat=true",
+      async waitForTimeout() {
+        polls += 1;
+        await new Promise((resolve) => setTimeout(resolve, 1));
+      },
+      evaluate: async () => ({
+        count: polls ? 1 : 0,
+        text: polls ? text() : "",
+        streaming,
+        emptyNode: false,
+      }),
+    });
+    const session = new PlaywrightChatGptWebBrowserSession(page);
+    (session as unknown as { answerStream: unknown }).answerStream =
+      await ChatGptWebAnswerStream.attach(page);
+    return session;
+  };
+
+  test("an answer that outgrows the stream limit fails instead of becoming page text", async () => {
+    const cdp = new FakeCdp();
+    const session = await sessionShowing(cdp, () => "Half an answer");
+    cdp.respond();
+    await settle();
+    cdp.data(Buffer.alloc(64 * 1024 * 1024 + 1, " "));
+    await assert.rejects(session.awaitRenderedAssistantText(60_000), /outgrew the stream limit/);
+  });
+
+  test("a stream that ends before the answer is finished fails", async () => {
+    const cdp = new FakeCdp(
+      START + delta({ p: "", o: "add", v: assistant("Half an answer") }) + DONE
+    );
+    const session = await sessionShowing(cdp, () => "Half an answer");
+    cdp.respond();
+    await settle();
+    await assert.rejects(
+      session.awaitRenderedAssistantText(60_000),
+      /ended before ChatGPT finished it/
+    );
+  });
+
+  test("a stream that holds no answer leaves the page to give it", async () => {
+    const cdp = new FakeCdp(START + DONE);
+    const session = await sessionShowing(cdp, () => "From the page");
+    cdp.respond();
+    await settle();
+    assert.equal(await session.awaitRenderedAssistantText(60_000), "From the page");
+  });
+
+  test("page text still changing at the deadline is not returned", async () => {
+    let written = "";
+    const session = await sessionShowing(new FakeCdp(), () => (written += "more "), true);
+    await assert.rejects(session.awaitRenderedAssistantText(40), /did not finish in time/);
+  });
+
   test("recognises a stop button that has a label but no test id", async () => {
     let asked = "";
     const page = {

@@ -1010,6 +1010,9 @@ export class PlaywrightChatGptWebBrowserSession implements ChatGptWebBrowserSess
       await this.page.waitForTimeout(RENDERED_POLL_MS);
       const streamed = this.answerStream?.answer();
       if (streamed) return streamed;
+      const lost = this.answerStream?.lostAnswer();
+      // The page still holds text, but nothing shows that it is all of it.
+      if (lost) throw new Error(`ChatGPT Web answer ${lost}`);
       const state = await this.readAssistantState();
       // While the answer is still arriving, a pause in the rendered text is not its end.
       if (this.answerStream?.isOpen()) {
@@ -1049,10 +1052,7 @@ export class PlaywrightChatGptWebBrowserSession implements ChatGptWebBrowserSess
         `deep=${JSON.stringify(deep)}`
     );
     // Part of an answer must not be returned as if it were all of it.
-    if (this.answerStream?.isOpen()) {
-      throw new Error("ChatGPT Web answer stream did not finish in time");
-    }
-    return last.trim() ? last.trim() : null;
+    throw new Error("ChatGPT Web answer did not finish in time");
   }
 
   /** Page snapshot logged when a rendered read gives up. Never returned to clients. */

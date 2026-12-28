@@ -19,21 +19,34 @@ function record(value: unknown): JsonRecord {
   return isRecord(value) ? value : {};
 }
 
-/** Raw text of a visible, finished, turn-ending assistant message; null for anything else. */
-function finalAnswerText(message: JsonRecord): string | null {
+/** Text of an assistant message meant for the reader; null for drafts, reasoning and tool calls. */
+function visibleText(message: JsonRecord): string | null {
   const content = record(message.content);
-  const isAnswer =
+  const isVisible =
     record(message.author).role === "assistant" &&
     content.content_type === "text" &&
     (message.recipient === undefined || message.recipient === "all") &&
-    message.status === "finished_successfully" &&
-    message.end_turn === true;
-  // ChatGPT keeps hidden drafts whose text is repeated in the visible answer.
-  if (!isAnswer || record(message.metadata).is_visually_hidden_from_conversation === true) {
-    return null;
-  }
+    // ChatGPT keeps hidden drafts whose text is repeated in the visible answer.
+    record(message.metadata).is_visually_hidden_from_conversation !== true;
+  if (!isVisible) return null;
   const parts = Array.isArray(content.parts) ? content.parts : [];
   return parts.filter((part): part is string => typeof part === "string").join("");
+}
+
+/** Raw text of a visible, finished, turn-ending assistant message; null for anything else. */
+function finalAnswerText(message: JsonRecord): string | null {
+  if (message.status !== "finished_successfully" || message.end_turn !== true) return null;
+  return visibleText(message);
+}
+
+/** True when the stream holds an answer that ChatGPT started and did not finish. */
+export function hasUnfinishedChatGptWebAnswer(sseText: string): boolean {
+  const decoder = new ChatGptWebDeltaV1Decoder();
+  decoder.ingest(sseText);
+  return decoder.snapshots().some((document) => {
+    const message = record(record(document).message);
+    return message.status !== "finished_successfully" && Boolean(visibleText(message)?.trim());
+  });
 }
 
 interface AnswerSegment {
@@ -174,6 +187,7 @@ export class ChatGptWebAnswerStream {
   private byteLength = 0;
   private ended = false;
   private failed = false;
+  private lost: string | null = null;
 
   private constructor(private readonly cdp: CDPSession) {}
 
@@ -195,13 +209,22 @@ export class ChatGptWebAnswerStream {
     return this.requestId !== null && !this.ended && !this.failed;
   }
 
+  /** Why the text on the page is not the whole answer, or null when reading the page is safe. */
+  lostAnswer(): string | null {
+    return this.lost;
+  }
+
   /** The complete answer once the stream has ended; null while open or when it holds none. */
   answer(): string | null {
     if (!this.ended || this.failed) return null;
     try {
-      const answer = readChatGptWebAnswerMarkdown(Buffer.concat(this.chunks).toString("utf8"));
+      const sseText = Buffer.concat(this.chunks).toString("utf8");
+      const answer = readChatGptWebAnswerMarkdown(sseText);
       if (answer) return answer;
       this.failed = true;
+      if (hasUnfinishedChatGptWebAnswer(sseText)) {
+        this.lost = "ended before ChatGPT finished it";
+      }
       console.warn(
         `[chatgpt-web] answer stream ended without an answer (${this.byteLength} bytes), reading the page`
       );
@@ -250,6 +273,8 @@ export class ChatGptWebAnswerStream {
     if (this.byteLength > MAX_ANSWER_STREAM_BYTES) {
       this.failed = true;
       this.chunks = [];
+      this.lost = "outgrew the stream limit";
+      console.warn(`[chatgpt-web] answer ${this.lost}`);
       return;
     }
     if (first) this.chunks.unshift(chunk);
