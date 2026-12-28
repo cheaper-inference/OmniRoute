@@ -8,7 +8,10 @@ type EmptyTurnExecution = {
   protocol: NativeProtocol;
   normalStop: boolean;
   messageStop: boolean;
+  /** Any content block was opened, thinking blocks included. */
   openedBlock: boolean;
+  /** A content block that is not a thinking block was opened. */
+  openedNonThinkingBlock: boolean;
   failed: boolean;
   eventCount: number;
   terminalType: string | null;
@@ -98,13 +101,29 @@ function isThinkingClaudeBlock(block: unknown): boolean {
   return type === "thinking" || type === "redacted_thinking";
 }
 
+function isThinkingClaudeDelta(data: Record<string, unknown>): boolean {
+  const delta = data.delta as Record<string, unknown> | undefined;
+  const type = delta?.type;
+  return type === "thinking_delta" || type === "signature_delta";
+}
+
 function observeClaudePayload(state: EmptyTurnExecution, data: Record<string, unknown>) {
+  const openedStreamBlock = data.type === "content_block_start";
   const openedNonThinkingStreamBlock =
-    data.type === "content_block_start" && !isThinkingClaudeBlock(data.content_block);
+    openedStreamBlock && !isThinkingClaudeBlock(data.content_block);
+  // A non-thinking delta proves a non-thinking block is streaming even when its
+  // payload is empty (e.g. an empty text_delta after a thinking block start),
+  // matching validateQuality.ts's content_block_delta tracking.
+  const openedNonThinkingDelta =
+    data.type === "content_block_delta" && !isThinkingClaudeDelta(data);
+  const openedMessageBlock = Array.isArray(data.content) && data.content.length > 0;
   const openedNonThinkingMessageBlock =
     Array.isArray(data.content) && data.content.some((block) => !isThinkingClaudeBlock(block));
-  if (openedNonThinkingStreamBlock || openedNonThinkingMessageBlock) {
+  if (openedStreamBlock || openedNonThinkingDelta || openedMessageBlock) {
     state.openedBlock = true;
+  }
+  if (openedNonThinkingStreamBlock || openedNonThinkingDelta || openedNonThinkingMessageBlock) {
+    state.openedNonThinkingBlock = true;
   }
   const delta = data.delta as Record<string, unknown> | undefined;
   const reason = data.stop_reason ?? delta?.stop_reason;
@@ -300,6 +319,7 @@ export function markEmptyTurnExecution(
     normalStop: false,
     messageStop: false,
     openedBlock: false,
+    openedNonThinkingBlock: false,
     failed: false,
     eventCount: 0,
     terminalType: null,
@@ -362,6 +382,23 @@ export function markEmptyTurnExecution(
 
 /** True only after an executed native protocol supplied its ordinary terminal. */
 export function hasTrustedEmptyTurn(response: Response): boolean {
+  const state = executions.get(response);
+  return (
+    !!state &&
+    !state.failed &&
+    state.normalStop &&
+    (state.protocol !== "claude" || (state.messageStop && !state.openedNonThinkingBlock))
+  );
+}
+
+/**
+ * Stricter than {@link hasTrustedEmptyTurn}: a native Claude turn may not have
+ * opened any content block, thinking blocks included. The stream readiness
+ * content probe uses this check so an opaque, text-less thinking block stays
+ * an empty_content failure (#16438) even while combo validation accepts an
+ * omitted thinking block that ends the turn normally (#24257).
+ */
+export function hasTrustedEmptyTurnWithoutBlocks(response: Response): boolean {
   const state = executions.get(response);
   return (
     !!state &&
