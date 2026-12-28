@@ -12,6 +12,7 @@ import {
   historyRangeFromPreset,
   type HistoryItem,
 } from "../../../src/app/(dashboard)/dashboard/orchestration/model/historyModel.ts";
+import { fromCloudAgent } from "../../../src/app/(dashboard)/dashboard/orchestration/model/fromCloudAgent.ts";
 import type { CloudAgentTask } from "../../../src/lib/cloudAgent/types.ts";
 
 function ts(ms: number): string {
@@ -96,11 +97,22 @@ describe("historyItemFromCloudAgent", () => {
     assert.equal(item.durationMs, 1000);
   });
 
-  it("truncates a long prompt for the label", () => {
-    const longPrompt = "x".repeat(80);
-    const item = historyItemFromCloudAgent(task({ prompt: longPrompt }));
-    assert.ok(item.label.length <= 60);
-    assert.ok(item.label.endsWith("…"));
+  it("keeps live and history labels identical at the 60-character boundary", () => {
+    for (const [prompt, expected] of [
+      ["x".repeat(60), "x".repeat(60)],
+      ["x".repeat(61), "x".repeat(59) + "…"],
+    ]) {
+      const row = task({
+        prompt,
+        status: "running",
+        completedAt: undefined,
+        activities: [{ id: "step", type: "message", content: prompt, timestamp: ts(500) }],
+      });
+      const { nodes } = fromCloudAgent([row]);
+      assert.equal(nodes.find((node) => node.kind === "work")?.label, expected);
+      assert.equal(nodes.find((node) => node.kind === "activity")?.label, expected);
+      assert.equal(historyItemFromCloudAgent(row).label, expected);
+    }
   });
 
   it("durationMs is null without completedAt; cost reads result.cost when present", () => {

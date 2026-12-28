@@ -15,6 +15,7 @@
  */
 import type { OrchState } from "./orchestrationTypes";
 import type { CloudAgentTask } from "@/lib/cloudAgent/types";
+import { truncateLabel } from "./truncateLabel";
 
 export interface HistoryItem {
   id: string; // "a2a:<id>" | "cloud-agent:<id>"
@@ -37,7 +38,7 @@ const A2A_STATE_MAP: Record<string, OrchState> = {
   cancelled: "cancelled",
 };
 
-// Mirrors model/fromCloudAgent.ts:5 (STATE_MAP) — not exported there, repeated here on purpose.
+// Mirrors model/fromCloudAgent.ts (STATE_MAP) — not exported there, repeated here on purpose.
 const CLOUD_AGENT_STATE_MAP: Record<string, OrchState> = {
   queued: "queued",
   running: "running",
@@ -46,10 +47,6 @@ const CLOUD_AGENT_STATE_MAP: Record<string, OrchState> = {
   failed: "failed",
   cancelled: "cancelled",
 };
-
-function truncate(s: string, n = 60): string {
-  return s.length > n ? `${s.slice(0, n - 1)}…` : s;
-}
 
 function durationBetween(createdAt: string, completedAt: string | null): number | null {
   if (!completedAt) return null;
@@ -90,7 +87,7 @@ export function historyItemFromCloudAgent(t: CloudAgentTask): HistoryItem {
     source: "cloud-agent",
     identity: t.providerId,
     state,
-    label: truncate(t.prompt),
+    label: truncateLabel(t.prompt),
     createdAt: t.createdAt,
     completedAt,
     durationMs: durationBetween(t.createdAt, completedAt),

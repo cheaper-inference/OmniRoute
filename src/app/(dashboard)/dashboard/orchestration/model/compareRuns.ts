@@ -52,6 +52,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function historyEntries(value: unknown): readonly unknown[] {
+  return Array.isArray(value) ? value : [];
+}
+
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === "string" && value.length > 0;
 }
@@ -74,10 +78,8 @@ function a2aEventFrom(raw: unknown): RunEvent | null {
 
 /** `{ timestamp: string; state: string; message?: string }` — reconstituteHistoricalTask's shape. */
 function a2aEventsFrom(detail: Record<string, unknown>): RunEvent[] {
-  const events = detail.events;
-  if (!Array.isArray(events)) return [];
   const out: RunEvent[] = [];
-  for (const raw of events) {
+  for (const raw of historyEntries(detail.events)) {
     const event = a2aEventFrom(raw);
     if (event) out.push(event);
   }
@@ -86,10 +88,8 @@ function a2aEventsFrom(detail: Record<string, unknown>): RunEvent[] {
 
 /** `CloudAgentActivity[]` (`src/lib/cloudAgent/types.ts`) — each item has `type` and `content`. */
 function cloudAgentEventsFrom(detail: Record<string, unknown>): RunEvent[] {
-  const activities = detail.activities;
-  if (!Array.isArray(activities)) return [];
   const out: RunEvent[] = [];
-  for (const raw of activities) {
+  for (const raw of historyEntries(detail.activities)) {
     if (!isRecord(raw)) continue;
     const { content, timestamp } = raw;
     if (!isNonEmptyString(content)) continue;
@@ -105,10 +105,8 @@ function cloudAgentEventsFrom(detail: Record<string, unknown>): RunEvent[] {
 function memoryHitsFrom(detail: Record<string, unknown>): RunMemoryHit[] {
   const metadata = detail.metadata;
   if (!isRecord(metadata)) return [];
-  const hits = metadata.memoryHits;
-  if (!Array.isArray(hits)) return [];
   const out: RunMemoryHit[] = [];
-  for (const raw of hits) {
+  for (const raw of historyEntries(metadata.memoryHits)) {
     if (!isRecord(raw)) continue;
     const { id, key, type, snippet } = raw;
     if (
@@ -138,8 +136,9 @@ export function normalizeRunSide(item: HistoryItem, detail: unknown): RunSide {
 }
 
 function signedDelta(left: number | null, right: number | null): number | null {
-  if (!Number.isFinite(left) || !Number.isFinite(right)) return null;
-  return (right as number) - (left as number);
+  if (left === null || right === null || !Number.isFinite(left) || !Number.isFinite(right))
+    return null;
+  return right - left;
 }
 
 /** Combines two normalized sides into a comparison with signed `right - left` deltas. */
