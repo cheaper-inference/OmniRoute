@@ -1,0 +1,1 @@
+- **fix(compression):** Add a dashboard opt-in to run configured lossy compression on ordinary requests without client headers. Existing installs keep the safe default. ([#24558](https://github.com/cheaper-inference/OmniRoute/pull/24558)) — thanks @thomasmaerz
