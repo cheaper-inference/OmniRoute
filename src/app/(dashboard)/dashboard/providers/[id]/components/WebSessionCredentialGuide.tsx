@@ -59,10 +59,16 @@ export default function WebSessionCredentialGuide({
     );
   }
 
-  const requiredCredentialKey =
-    requirement.kind === "token" ? "webTokenRequiredCredential" : "webCookieRequiredCredential";
+  const requiredCredentialKey = requirement.requiredCredentialLabel
+    ? "webSessionRequiredCredentialOverride"
+    : requirement.kind === "token"
+      ? "webTokenRequiredCredential"
+      : "webCookieRequiredCredential";
   const requiredCredentialFallback =
-    requirement.kind === "token" ? "Required token: {credential}" : "Required cookie: {credential}";
+    requirement.requiredCredentialLabel ??
+    (requirement.kind === "token"
+      ? "Required token: {credential}"
+      : "Required cookie: {credential}");
   const guideSteps = requirement.guideSteps;
 
   return (

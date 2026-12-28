@@ -21,6 +21,8 @@ const TOKEN_AWARE_VALIDATED_WEB_SESSION_PROVIDERS = new Set([
   "kimi-web",
   "copilot-m365-web",
   "copilot-web",
+  "syntx",
+  "twinmind",
   "zai-web",
 ]);
 

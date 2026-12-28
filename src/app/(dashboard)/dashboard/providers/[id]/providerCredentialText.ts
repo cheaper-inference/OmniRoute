@@ -41,9 +41,10 @@ export function getWebSessionCredentialLabel(
     return providerText(t, "webNoAuthCredentialLabel", "No credential required");
   }
   const baseLabel =
-    requirement.kind === "token"
+    requirement.credentialLabel ??
+    (requirement.kind === "token"
       ? providerText(t, "webTokenCredentialLabel", "Web session token")
-      : t("sessionCookieLabel");
+      : t("sessionCookieLabel"));
   return optional ? `${baseLabel} (${t("optional").toLowerCase()})` : baseLabel;
 }
 
@@ -57,6 +58,9 @@ export function getWebSessionCredentialHint(
 
   const values = { provider: providerName, credential: requirement.credentialName };
   if (editing) {
+    if (requirement.editHintFallback) {
+      return providerText(t, "webSessionEditHintOverride", requirement.editHintFallback, values);
+    }
     return requirement.kind === "token"
       ? providerText(
           t,
@@ -106,6 +110,8 @@ export function getWebSessionCredentialCheckLabel(
   t: ProviderMessageTranslator,
   requirement: WebSessionCredentialRequirement
 ): string {
+  if (requirement.kind === "none") return providerText(t, "checkCookie", "Check cookie");
+  if (requirement.credentialCheckLabel) return requirement.credentialCheckLabel;
   if (requirement.kind === "token") return providerText(t, "checkWebToken", "Check token");
   return providerText(t, "checkCookie", "Check cookie");
 }
@@ -118,6 +124,11 @@ export function getAddCredentialModalTitle(
   if (!requirement) return t("addProviderApiKeyTitle", { provider: providerName });
   if (requirement.kind === "none") {
     return providerText(t, "addProviderConnectionTitle", "Add {provider} connection", {
+      provider: providerName,
+    });
+  }
+  if (requirement.modalTitle) {
+    return providerText(t, "webSessionModalTitleOverride", requirement.modalTitle, {
       provider: providerName,
     });
   }

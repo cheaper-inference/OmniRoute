@@ -41,6 +41,8 @@ test("every token-kind web session with a real token-aware validator uses the AP
     "kimi-web",
     "copilot-m365-web",
     "copilot-web",
+    "syntx",
+    "twinmind",
     "zai-web",
   ]) {
     assert.equal(shouldUseApiKeyConnectionTest("cookie", providerId), true, providerId);
