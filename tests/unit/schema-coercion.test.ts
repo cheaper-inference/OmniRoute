@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert";
 import {
   coerceSchemaNumericFields,
+  normalizeClaudeToolInputSchema,
+  stripInvalidSchemaConstructs,
   coerceToolSchemas,
   injectEmptyReasoningContentForToolCalls,
   injectOptionalEnumOmissionForTools,
@@ -264,8 +266,47 @@ test("injectOptionalEnumOmissionForTools: Chat Completions {function:{parameters
   }>;
   // Chat Completions shape (nested under `.function`) is out of scope for this
   // Responses-API-only injector — assert it is not mutated.
+  assert.deepStrictEqual(result[0].function.parameters.properties.isolation.enum, [
+    "worktree",
+    "remote",
+  ]);
+});
+
+test("numeric coercion reaches nested schema maps and conditional lists without mutating input", () => {
+  const leaf = { minimum: "3" };
+  const schema = { dependentSchemas: { x: { if: { anyOf: [leaf] }, else: { not: leaf } } } };
+  assert.deepStrictEqual(coerceSchemaNumericFields(schema), {
+    dependentSchemas: { x: { if: { anyOf: [{ minimum: 3 }] }, else: { not: { minimum: 3 } } } },
+  });
+  assert.equal(leaf.minimum, "3");
+});
+
+test("schema slots and property maps preserve booleans but replace placeholders", () => {
+  const fields = { items: false, required: "[MaxDepth]", type: { minimum: "2" } };
   assert.deepStrictEqual(
-    result[0].function.parameters.properties.isolation.enum,
-    ["worktree", "remote"]
+    stripInvalidSchemaConstructs({
+      properties: fields,
+      $defs: fields,
+      items: false,
+      contains: "[MaxDepth]",
+      description: "[MaxDepth]",
+    }),
+    {
+      properties: { items: false, required: {}, type: { minimum: 2 } },
+      $defs: { items: false, required: {}, type: { minimum: 2 } },
+      items: false,
+      contains: {},
+      description: "[MaxDepth]",
+    }
+  );
+});
+
+test("root unions keep earlier properties and merge required names only from allOf", () => {
+  assert.deepStrictEqual(
+    normalizeClaudeToolInputSchema({
+      anyOf: [{ properties: { x: false }, required: ["x"] }],
+      allOf: [{ properties: { x: true, y: {} }, required: ["y", "y"] }],
+    }),
+    { type: "object", properties: { x: false, y: {} }, required: ["y"] }
   );
 });
