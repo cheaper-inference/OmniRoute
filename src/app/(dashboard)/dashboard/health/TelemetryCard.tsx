@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import Button from "@/shared/components/Button";
 import Icon from "@/shared/components/Icon";
 import Card from "@/shared/components/Card";
+
+import { useHealthPolling } from "./useHealthPolling";
 
 type TelemetryPayload = {
   count?: number;
@@ -177,13 +179,7 @@ export default function TelemetryCard() {
     }
   }, [t]);
 
-  useEffect(() => {
-    void (async () => {
-      await loadTelemetry();
-    })();
-    const interval = setInterval(() => void loadTelemetry(), REFRESH_MS);
-    return () => clearInterval(interval);
-  }, [loadTelemetry]);
+  useHealthPolling(loadTelemetry, REFRESH_MS);
 
   const values = useMemo(() => {
     const totalRequests = telemetry?.totalRequests ?? telemetry?.count ?? 0;
