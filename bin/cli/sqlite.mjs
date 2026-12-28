@@ -3,6 +3,21 @@ import { resolveDataDir, resolveStoragePath } from "./data-dir.mjs";
 import { ensureProviderSchema } from "./provider-store.mjs";
 import { ensureSettingsSchema, hashManagementPassword, updateSettings } from "./settings-store.mjs";
 
+// PRAGMA names are internal constants only — reject anything that is not a bare
+// pragma invocation (optional identifier/integer argument list or assignment of an
+// identifier/integer/hex integer). Mirrors src/lib/db/adapters/bunSqliteAdapter.ts:
+// no separators, quotes, comments, strings, or expressions.
+const PRAGMA_STATEMENT_RE =
+  /^[A-Za-z_][A-Za-z0-9_]*(?:\s*(?:\([A-Za-z0-9_]+(?:\s*,\s*[A-Za-z0-9_]+)*\)|=\s*(?:[A-Za-z_][A-Za-z0-9_]*|-?(?:0[xX][0-9A-Fa-f]+|\d+))))?$/;
+
+export function normalizePragmaStatement(pragmaStr) {
+  const normalized = String(pragmaStr).trim();
+  if (!PRAGMA_STATEMENT_RE.test(normalized)) {
+    throw new Error(`Invalid PRAGMA: ${pragmaStr}`);
+  }
+  return normalized;
+}
+
 async function loadSqlite() {
   if (process.versions.bun) {
     try {
@@ -55,7 +70,8 @@ function openBunSqlite(Database, dbPath, options) {
     close: () => raw.close(),
     serialize: () => raw.serialize(),
     pragma: (pragmaStr, pragmaOptions) => {
-      const statement = raw.query(`PRAGMA ${pragmaStr}`);
+      const normalized = normalizePragmaStatement(pragmaStr);
+      const statement = raw.query(`PRAGMA ${normalized}`);
       if (pragmaOptions?.simple) {
         const row = statement.get();
         return row ? (Object.values(row)[0] ?? null) : null;

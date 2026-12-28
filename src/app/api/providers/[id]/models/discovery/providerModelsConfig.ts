@@ -142,6 +142,33 @@ export function parsePerplexitySonarModels(data: any): any[] {
 // limit and image input, which the synced catalog would otherwise lack.
 const EMPIRIOLABS_CHAT_ENDPOINT = "POST /v1/chat/completions";
 
+// Telnyx lists third-party models that need the caller's own vendor key next to
+// the ones it hosts. Keep the hosted text models and their limits.
+const TELNYX_TEXT_TASKS = new Set(["text-generation", "text-to-text"]);
+
+export function parseTelnyxChatModels(data: any): any[] {
+  const models = Array.isArray(data?.data) ? data.data : [];
+  return models
+    .filter(
+      (model: any) =>
+        typeof model?.id === "string" &&
+        model.id.length > 0 &&
+        model.owned_by === "Telnyx" &&
+        TELNYX_TEXT_TASKS.has(model.task)
+    )
+    .map((model: any) => ({
+      id: model.id,
+      name: model.id,
+      ...(typeof model.context_length === "number" && model.context_length > 0
+        ? { contextLength: model.context_length }
+        : {}),
+      ...(typeof model.max_completion_tokens === "number" && model.max_completion_tokens > 0
+        ? { outputTokenLimit: model.max_completion_tokens }
+        : {}),
+      ...(model.is_vision_supported === true ? { supportsVision: true } : {}),
+    }));
+}
+
 export function parseEmpirioLabsChatModels(data: any): any[] {
   const models = Array.isArray(data?.data) ? data.data : [];
   return models
@@ -1106,6 +1133,14 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     authPrefix: "Bearer ",
     parseResponse: parseEmpirioLabsChatModels,
   },
+  telnyx: {
+    url: "https://api.telnyx.com/v2/ai/openai/models",
+    method: "GET",
+    headers: { "Content-Type": "application/json" },
+    authHeader: "Authorization",
+    authPrefix: "Bearer ",
+    parseResponse: parseTelnyxChatModels,
+  },
   trustedrouter: {
     url: "https://api.trustedrouter.com/v1/models",
     method: "GET",
@@ -1205,14 +1240,6 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
   },
   kilocode: {
     url: "https://api.kilo.ai/api/openrouter/models",
-    method: "GET",
-    headers: { "Content-Type": "application/json" },
-    authHeader: "Authorization",
-    authPrefix: "Bearer ",
-    parseResponse: (data) => data.data || data.models || [],
-  },
-  megabrain: {
-    url: "https://api.getmegabrain.com/api/openrouter/models",
     method: "GET",
     headers: { "Content-Type": "application/json" },
     authHeader: "Authorization",

@@ -1,0 +1,1 @@
+- **chore(lint):** reconcile obsolete CLI skills and combo-suggest ESLint suppression counts after their test cleanups ([#24348](https://github.com/cheaper-inference/OmniRoute/pull/24348)) — thanks @fabioKoruja00

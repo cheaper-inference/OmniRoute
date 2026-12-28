@@ -119,3 +119,16 @@ test("a pinned target takes authType from its own account", () => {
   assert.equal(expanded[0].connectionId, "b");
   assert.equal(expanded[0].authType, "oauth");
 });
+
+test("expansion intersects both scopes in provider order", () => {
+  const connections = new Map([["codex", ["c", "a", "b", "d"].map((id) => ({ id }))]]);
+  const targets = expandPromptCacheAffinityTargetsFromConnections(
+    [unbound("step", { allowedConnectionIds: ["b", "a", "c"] })],
+    connections,
+    ["d", "b", "c"]
+  );
+  assert.deepEqual(
+    targets.map((target) => target.executionKey),
+    ["step@c", "step@b"]
+  );
+});

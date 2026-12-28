@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 
-import { extractChatMessage } from "../../src/lib/telegram/botApi";
+import { extractChatMessage, sendTelegramMessage } from "../../src/lib/telegram/botApi";
 import { verifyInitData } from "../../src/lib/telegram/initData";
 
 const BOT_TOKEN = "1234567890:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghij";
@@ -80,4 +80,23 @@ test("Mini App initData fails when user field is swapped after signing", () => {
     "&"
   );
   assert.equal(verifyInitData(tampered, BOT_TOKEN), false);
+});
+
+test("chat replies use sendMessage and preserve the original message ID", async (t) => {
+  const previous = process.env.TELEGRAM_BOT_TOKEN;
+  t.after(() => {
+    if (previous === undefined) delete process.env.TELEGRAM_BOT_TOKEN;
+    else process.env.TELEGRAM_BOT_TOKEN = previous;
+  });
+  process.env.TELEGRAM_BOT_TOKEN = "test-token";
+  const request = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ ok: true, result: { message_id: 43 } })
+  );
+  const reply = { chat_id: 123, text: "Hello", reply_to_message_id: 42 };
+  const sent = await sendTelegramMessage(reply);
+  assert.equal(sent.message_id, 43);
+  assert.equal(request.mock.callCount(), 1);
+  const [url, options] = request.mock.calls[0].arguments;
+  assert.ok(String(url).endsWith("/sendMessage"));
+  assert.equal(options?.body, JSON.stringify(reply));
 });

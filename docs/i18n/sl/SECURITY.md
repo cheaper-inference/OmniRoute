@@ -29,6 +29,8 @@
 | 3.7.x     | ✅ Varnostna                                          |
 | < 3.7.0   | ❌ Nepodprta                                          |
 
+<a id="lts-support-window-v39x"></a>
+
 ## podporno okno LTS (v3.9.x)
 
 Po 3.8.59 je naslednja različica** 3.9.0** , ki odpre linijo dolgoročne podpore na veji `stable/v3` (glejte [`ROADMAP.md`](../../../ROADMAP.md) → "3. faza — v3.9.0 LTS").

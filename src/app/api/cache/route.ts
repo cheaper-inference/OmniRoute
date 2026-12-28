@@ -20,6 +20,8 @@ import { isTrustedLoopbackInternalServiceRequest } from "@/lib/api/internalServi
 import { isAuthenticated, isCacheScopedKey } from "@/shared/utils/apiAuth";
 import { CACHE_READ_SCOPE, CACHE_WRITE_SCOPE } from "@/shared/constants/managementScopes";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
+import { getSemanticCacheManager } from "@omniroute/open-sse/services/cache/semanticCacheManager";
+import { ensureSemanticCacheDbBridge } from "@/lib/cache/semanticCacheDbBridge";
 
 /** Key prefix of the opt-in history entries in the shared analytics response cache. */
 const CACHE_METRICS_KEY_PREFIX = "cache-metrics?";
@@ -86,6 +88,8 @@ export async function DELETE(req: NextRequest) {
   }
 
   try {
+    ensureSemanticCacheDbBridge();
+    const manager = getSemanticCacheManager();
     const { searchParams } = new URL(req.url);
     const model = searchParams.get("model");
     const signature = searchParams.get("signature");
@@ -105,6 +109,7 @@ export async function DELETE(req: NextRequest) {
 
     if (model) {
       const removed = invalidateByModel(model);
+      if (manager.getConfig().enabled) await manager.invalidateByModel(model);
       invalidateAnalyticsCachePrefix(CACHE_METRICS_KEY_PREFIX);
       return NextResponse.json({ ok: true, invalidated: removed, scope: "model", model });
     }
@@ -129,6 +134,7 @@ export async function DELETE(req: NextRequest) {
     }
 
     // Full clear
+    if (manager.getConfig().enabled) await manager.clear();
     const cleared = clearCache();
     invalidateAnalyticsCachePrefix(CACHE_METRICS_KEY_PREFIX);
     return NextResponse.json({ ok: true, cleared, scope: "all" });

@@ -318,6 +318,8 @@ Comportement de la mémoire dans Docker:
 - Node utilise la dernière valeur `--max-old-space-size` répétée, donc la définition `OMNIROUTE_MEMORY_MB` contrôle la limite effective du tas Docker.
 - Étant donné que l'image le définit toujours, le repli calibré par la RAM du lanceur ne s'applique jamais sous Docker. Augmentez-le explicitement pour la charge de travail (tableau ci-dessous). `2048` est encore trop petit pour l'agent de codage `/v1/responses`.
 
+<a id="runtime-ram-for-coding-agents"></a>
+
 ### Runtime RAM pour les agents de codage
 
 La valeur par défaut de 1 GiB Docker est un plancher dashboard/light-chat, pas une taille de production. Les corps `POST /v1/responses` longs (des centaines de messages, des dizaines d'outils) conservent plusieurs graphiques en mémoire pendant la compression. Deux demandes de jetons ~ 3 MiB / ~ 750k qui se chevauchent ont interrompu le V8 à un moment donné.** 12 GiB** old-space (`FATAL ERROR: Reached heap limit`) et a également atteint un groupe de contrôle 16 GiB OOM. Voir [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
@@ -467,6 +469,8 @@ Les panneaux de tunnel des points de terminaison (Cloudflare, Tailscale, ngrok) 
 Les mêmes images sont publiées dans trois référentiels, avec les mêmes résumés par architecture : `cheaperinference/omniroute` (Docker Hub, l'organisation Cheaper Inference, à partir de la version 3.8.53), `ghcr.io/cheaper-inference/omniroute` et l'ancien `diegosouzapw/omniroute`, qui conserve son historique d'extraction et reçoit toujours chaque version. Les déploiements `diegosouzapw/omniroute` existants continuent de se mettre à jour ; changer le nom de l’image est facultatif. La version préliminaire `:next` / `:next-web` ci-dessous est publiée uniquement sur `diegosouzapw/omniroute` et GHCR.
 
 Manifeste multiplateforme : `linux/amd64` + `linux/arm64` natif (Apple Silicon, AWS Graviton, Raspberry Pi). Docker sélectionne automatiquement l'architecture correspondante ; transmettez `--platform linux/amd64` si vous devez forcer l'émulation AMD64 sur les hôtes ARM.
+
+<a id="release-channels"></a>
 
 ### Canaux de diffusion
 

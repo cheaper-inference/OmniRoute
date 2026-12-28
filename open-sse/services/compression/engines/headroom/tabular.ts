@@ -95,44 +95,40 @@ function encodeCell(raw: string): string {
   return '"' + raw.replace(/"/g, '""') + '"';
 }
 
+function readQuotedCell(line: string, start: number): { value: string; next: number } {
+  let value = "";
+  let i = start + 1;
+  while (i < line.length) {
+    const char = line[i++];
+    if (char !== '"') {
+      value += char;
+      continue;
+    }
+    if (line[i] !== '"') break;
+    value += '"';
+    i++;
+  }
+  return { value, next: i };
+}
+
 export function parseCsvRow(line: string): string[] {
   const cells: string[] = [];
   let i = 0;
-  const len = line.length;
-
-  while (i < len) {
+  while (i < line.length) {
     if (line[i] === '"') {
-      let cell = "";
-      i++;
-      while (i < len) {
-        if (line[i] === '"') {
-          if (i + 1 < len && line[i + 1] === '"') {
-            cell += '"';
-            i += 2;
-          } else {
-            i++;
-            break;
-          }
-        } else {
-          cell += line[i++];
-        }
-      }
-      cells.push(cell);
-      if (i < len && line[i] === ",") {
-        i++;
-        if (i === len) cells.push("");
-      }
+      const cell = readQuotedCell(line, i);
+      cells.push(cell.value);
+      i = cell.next;
     } else {
       const start = i;
-      while (i < len && line[i] !== ",") i++;
+      while (i < line.length && line[i] !== ",") i++;
       cells.push(line.slice(start, i));
-      if (i < len) {
-        i++;
-        if (i === len) cells.push("");
-      }
+    }
+    if (line[i] === ",") {
+      i++;
+      if (i === line.length) cells.push("");
     }
   }
-
   return cells;
 }
 

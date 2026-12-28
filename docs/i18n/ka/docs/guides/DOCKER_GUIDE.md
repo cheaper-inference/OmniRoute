@@ -319,6 +319,8 @@ docker build --target runner-base \
 - Node იყენებს ბოლო განმეორებით `--max-old-space-size` მნიშვნელობას, ამიტომ `OMNIROUTE_MEMORY_MB` დაყენება აკონტროლებს Docker გროვის ეფექტურ ლიმიტს.
 - იმის გამო, რომ გამოსახულება ყოველთვის ადგენს მას, გამშვების RAM-ით დაკალიბრებული სარეზერვო საშუალება არასოდეს გამოიყენება Docker ში. ცალსახად გაზარდეთ სამუშაო დატვირთვისთვის (ცხრილი ქვემოთ). `2048` ჯერ კიდევ ძალიან მცირეა კოდირების აგენტისთვის `/v1/responses`.
 
+<a id="runtime-ram-for-coding-agents"></a>
+
 ### Runtime RAM კოდირების აგენტებისთვის
 
 1 GiB Docker ნაგულისხმევი არის dashboard/light-chat სართული და არა წარმოების ზომა. გრძელი `POST /v1/responses` სხეულები (ასობით შეტყობინება, ათობით ხელსაწყო) შეკუმშვის დროს ინარჩუნებს მეხსიერების მრავალ გრაფიკს. ორი გადაფარვითი ~ 3 MiB / ~ 750k-token მოთხოვნა შეწყდა V8-ზე** 12 GiB** old-space (`FATAL ERROR: Reached heap limit`) და ასევე მოხვდა 16 GiB cgroup OOM. იხილეთ [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
@@ -468,6 +470,8 @@ Docker-ის განთავსებებისთვის მართ�
 იგივე სურათები გამოქვეყნებულია სამ საცავში, ერთნაირი არქიტექტურული შეჯამებით: `cheaperinference/omniroute` (Docker Hub, უფრო იაფი დასკვნის ორგანიზაცია, 3.8.53-დან), `ghcr.io/cheaper-inference/omniroute` და მემკვიდრეობითი `diegosouzapw/omniroute`, რომელიც ინარჩუნებს თავის მოზიდვის ისტორიას და კვლავ იღებს ყოველ გამოშვებას. არსებული `diegosouzapw/omniroute` განლაგება განახლდება; სურათის სახელის შეცვლა არჩევითია. `:next` / `:next-web` წინასწარი გამოშვების არხი ქვემოთ გამოქვეყნებულია მხოლოდ `diegosouzapw/omniroute` და GHCR ზე.
 
 მრავალპლატფორმიანი მანიფესტი: `linux/amd64` + `linux/arm64` მშობლიური (Apple Silicon, AWS Graviton, Raspberry Pi). Docker ავტომატურად ირჩევს შესაბამის არქიტექტურას; გაიარეთ `--platform linux/amd64` თუ გჭირდებათ AMD64 ემულაციის იძულება ARM ჰოსტებზე.
+
+<a id="release-channels"></a>
 
 ### არხების გამოშვება
 

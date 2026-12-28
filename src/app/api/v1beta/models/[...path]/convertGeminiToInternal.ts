@@ -37,6 +37,7 @@ import type {
 import {
   createGeminiToolCallIdPairing,
   createStableGeminiCallIdFactory,
+  geminiCallIdFromReference,
 } from "@omniroute/open-sse/translator/helpers/geminiToolCallIds.ts";
 import {
   geminiFunctionParameters,
@@ -90,6 +91,7 @@ interface GeminiGenerateBody extends Pick<
   contents?: GeminiContent[];
   tools?: GeminiTool[];
   cachedContent?: string;
+  safetySettings?: unknown;
 }
 
 interface GeminiThinkingConfig {
@@ -135,6 +137,7 @@ export interface InternalChatBody {
     | { type: "json_schema"; json_schema: { name: string; schema: Record<string, unknown> } };
   tools?: InternalTool[];
   cachedContent?: string;
+  _omnirouteSafetySettings?: unknown[];
   tool_choice?: "none" | "auto" | "required" | { type: "function"; function: { name: string } };
   reasoning_effort?: string;
 }
@@ -240,7 +243,10 @@ function convertContent(
     if (fileUrl) contentParts.push({ type: "image_url", image_url: { url: fileUrl } });
     if (part.functionCall) {
       toolCalls.push({
-        id: toolCallIds.callId(part.functionCall),
+        id: toolCallIds.callId(
+          part.functionCall,
+          geminiCallIdFromReference(part.thoughtSignature ?? part.thought_signature)
+        ),
         type: "function",
         function: {
           name: part.functionCall.name || "",
@@ -450,6 +456,10 @@ export function convertGeminiToInternal(
   // An explicit Gemini cache handle; the Gemini request translator forwards it upstream.
   if (typeof geminiBody.cachedContent === "string" && geminiBody.cachedContent) {
     result.cachedContent = geminiBody.cachedContent;
+  }
+  // Internal field: the Gemini translator reads it, and it is stripped before any other upstream.
+  if (Array.isArray(geminiBody.safetySettings)) {
+    result._omnirouteSafetySettings = geminiBody.safetySettings;
   }
 
   // Convert tool declarations → OpenAI tools.

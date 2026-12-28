@@ -105,44 +105,38 @@ function newCallId(): string {
 // fn("a","b") or fn(key="v", k2="v2") on its own line — captures name + raw arg string.
 const CODECALL_RE = /(?:^|\n)\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\(([^\n]*?)\)\s*(?=\n|$)/g;
 
+function splitArguments(text: string): string[] {
+  const parts: string[] = [];
+  let start = 0;
+  let depth = 0;
+  let quote: string | null = null;
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if (quote) {
+      if (char === quote && text[i - 1] !== "\\") quote = null;
+      continue;
+    }
+    if (char === '"' || char === "'") quote = char;
+    else if ("([{".includes(char)) depth++;
+    else if (")]}".includes(char)) depth--;
+    else if (char === "," && depth === 0) {
+      parts.push(text.slice(start, i));
+      start = i + 1;
+    }
+  }
+  const last = text.slice(start);
+  if (last.trim()) parts.push(last);
+  return parts;
+}
+
 /** Best-effort parse of a JS/py-ish argument list into a plain object. */
 function parseArgList(argStr: string, params: string[]): Record<string, unknown> {
   const args: Record<string, unknown> = {};
   const trimmed = argStr.trim();
   if (!trimmed) return args;
 
-  // Split top-level commas (naive but robust for the flat scalar args these calls use).
-  const parts: string[] = [];
-  let depth = 0;
-  let cur = "";
-  let inStr: string | null = null;
-  for (let i = 0; i < trimmed.length; i++) {
-    const c = trimmed[i];
-    if (inStr) {
-      cur += c;
-      if (c === inStr && trimmed[i - 1] !== "\\") inStr = null;
-      continue;
-    }
-    if (c === '"' || c === "'") {
-      inStr = c;
-      cur += c;
-    } else if (c === "(" || c === "[" || c === "{") {
-      depth++;
-      cur += c;
-    } else if (c === ")" || c === "]" || c === "}") {
-      depth--;
-      cur += c;
-    } else if (c === "," && depth === 0) {
-      parts.push(cur);
-      cur = "";
-    } else {
-      cur += c;
-    }
-  }
-  if (cur.trim()) parts.push(cur);
-
   let positional = 0;
-  for (const raw of parts) {
+  for (const raw of splitArguments(trimmed)) {
     const kw = raw.match(/^\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*([\s\S]+)$/);
     if (kw) {
       args[kw[1]] = coerceScalar(kw[2]);

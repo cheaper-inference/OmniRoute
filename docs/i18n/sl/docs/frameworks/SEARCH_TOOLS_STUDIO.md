@@ -100,6 +100,8 @@ Izvaja isti query/URL do** 4 ponudniki vzporedno** (D22):
 
 ## Katalog ponudnika
 
+<a id="deepseek-search-and-fetch"></a>
+
 ### DeepSeek Iskanje in pridobivanje
 
 The** Iskanje DeepSeek** karta spada pod** Ponudniki iskanja** na `/dashboard/providers`, z zmožnostmi iskanja in pridobivanja. Uporablja samostojna orodja DeepSeek APIs, neodvisno od modela klepeta DeepSeek. Dodajte ključ DeepSeek API v `deepseek-search` ali pustite, da poti iskanja in pridobivanja znova uporabijo aktivno povezavo klepeta `deepseek`. Za to nadomestno možnost še vedno veljajo omejitve povezav s ključem API.

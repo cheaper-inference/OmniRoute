@@ -5,32 +5,7 @@ import { useTranslations } from "next-intl";
 import { Button, Card, ConfirmModal } from "@/shared/components";
 import { useNotificationStore } from "@/store/notificationStore";
 import type { DeprecatedProviderLeftoverGroup } from "@/lib/providers/deprecatedProviderCleanup";
-
-type ProviderMessageTranslator = ((
-  key: string,
-  values?: Record<string, unknown>
-) => string) & {
-  has?: (key: string) => boolean;
-};
-
-function providerText(
-  t: ProviderMessageTranslator,
-  key: string,
-  fallback: string,
-  values?: Record<string, unknown>
-): string {
-  if (typeof t.has === "function" && t.has(key)) {
-    return t(key, values);
-  }
-  if (values) {
-    return Object.entries(values).reduce(
-      (acc, [name, value]) => acc.replaceAll(`{${name}}`, String(value)),
-      fallback
-    );
-  }
-  return fallback;
-}
-
+import { providerText, type ProviderMessageTranslator } from "../[id]/providerCredentialText";
 
 export default function DeprecatedProviderBanner() {
   const t = useTranslations("providers") as ProviderMessageTranslator;
@@ -70,9 +45,7 @@ export default function DeprecatedProviderBanner() {
       });
       if (res.ok) {
         setLeftovers((prev) => prev.filter((row) => row.provider !== provider));
-        notify.success(
-          providerText(t, "purgeLeftoversSuccess", "Leftover connections removed.")
-        );
+        notify.success(providerText(t, "purgeLeftoversSuccess", "Leftover connections removed."));
       } else {
         notify.error(
           providerText(t, "purgeLeftoversFailed", "Failed to purge leftover connections.")
@@ -109,9 +82,7 @@ export default function DeprecatedProviderBanner() {
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() =>
-                  setDismissed((prev) => ({ ...prev, [row.provider]: true }))
-                }
+                onClick={() => setDismissed((prev) => ({ ...prev, [row.provider]: true }))}
               >
                 {providerText(t, "dismissForSession", "Dismiss for this session")}
               </Button>

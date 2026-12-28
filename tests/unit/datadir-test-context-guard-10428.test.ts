@@ -9,7 +9,7 @@ import fs from "node:fs";
  * #10428 — a script or test that opens the DB without setting DATA_DIR resolves to the
  * operator's REAL database (`~/.omniroute/storage.sqlite`, credentials included).
  * `tests/_setup/isolateDataDir.ts` protects the npm test scripts, but it is opt-in per
- * invocation: the AGENTS.md-documented single-file command
+ * invocation: the short single-file command
  * (`node --import tsx/esm --test tests/unit/x.test.ts`) does NOT load it, and neither does
  * an ad-hoc `node --import tsx probe.ts`.
  *

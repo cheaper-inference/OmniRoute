@@ -105,6 +105,8 @@ Cờ tính năng `RADAR_ENABLED` hiển thị các màn hình Radar theo mặc �
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## Đồng bộ dữ liệu là tùy chọn riêng — cam kết về quyền riêng tư
 
 Tùy chọn tham gia đồng bộ được lưu trong `radar_settings.opt_in` (`src/lib/db/radar.ts`,

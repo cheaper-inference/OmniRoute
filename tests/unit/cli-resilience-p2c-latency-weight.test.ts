@@ -101,11 +101,15 @@ test("resilience config set --p2c-latency-weight sends { p2cLatency: { weight } 
   assert.deepEqual(patches[0].body, { p2cLatency: { weight: 8 } });
 });
 
+const breakers = (failureThreshold: number) => ({
+  providerBreaker: { oauth: { failureThreshold }, apikey: { failureThreshold } },
+});
+
 test("resilience config set --p2c-latency-weight accepts 0 (off) and keeps other flags", async () => {
   const { calls } = await runConfigSet(["--p2c-latency-weight", "0", "--threshold", "3"]);
   const patches = resiliencePatches(calls);
   assert.equal(patches.length, 1);
-  assert.deepEqual(patches[0].body, { p2cLatency: { weight: 0 }, threshold: 3 });
+  assert.deepEqual(patches[0].body, { p2cLatency: { weight: 0 }, ...breakers(3) });
 });
 
 test("resilience config set uses the last --p2c-latency-weight when repeated", async () => {
@@ -145,5 +149,5 @@ test("resilience config set without --p2c-latency-weight sends no p2cLatency", a
   const { calls } = await runConfigSet(["--threshold", "5"]);
   const patches = resiliencePatches(calls);
   assert.equal(patches.length, 1);
-  assert.deepEqual(patches[0].body, { threshold: 5 });
+  assert.deepEqual(patches[0].body, breakers(5));
 });

@@ -1,0 +1,1 @@
+- Configured providers now appear before unconfigured ones in each category grid on the providers dashboard.

@@ -300,6 +300,40 @@ export function parseNotionInferenceStream(raw: string): string {
   return candidates[0] || "";
 }
 
+function* errorCandidates(raw: string): Generator<Record<string, unknown>> {
+  const tryParse = (s: string): Record<string, unknown> | null => {
+    try {
+      const o = JSON.parse(s) as Record<string, unknown>;
+      return o && typeof o === "object" ? o : null;
+    } catch {
+      return null;
+    }
+  };
+
+  // Prefer a complete JSON document, then inspect individual NDJSON records.
+  const whole = tryParse(raw.trim());
+  if (whole) yield* recordAndSteps(whole);
+  if (!raw.includes("\n")) return;
+
+  for (const line of raw.split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    const record = tryParse(trimmed);
+    if (record) yield* recordAndSteps(record);
+  }
+}
+
+function* recordAndSteps(record: Record<string, unknown>): Generator<Record<string, unknown>> {
+  yield record;
+  const data = isRecord(record.data) ? record.data : null;
+  for (const steps of [data?.s, record.s]) {
+    if (!Array.isArray(steps)) continue;
+    for (const step of steps) {
+      if (isRecord(step)) yield step;
+    }
+  }
+}
+
 /**
  * Detect Notion in-band errors (often HTTP 200 with NDJSON/JSON error objects),
  * e.g. `{ type:"error", subType:"temporarily-unavailable", message:"…" }`.
@@ -310,54 +344,7 @@ export function extractNotionUpstreamError(raw: string): {
   isRetryable: boolean;
 } | null {
   if (!raw || !raw.trim()) return null;
-  const tryParse = (s: string): Record<string, unknown> | null => {
-    try {
-      const o = JSON.parse(s) as Record<string, unknown>;
-      return o && typeof o === "object" ? o : null;
-    } catch {
-      return null;
-    }
-  };
-
-  const candidates: Record<string, unknown>[] = [];
-  const whole = tryParse(raw.trim());
-  if (whole) candidates.push(whole);
-  for (const line of raw.split("\n")) {
-    const t = line.trim();
-    if (!t) continue;
-    const o = tryParse(t);
-    if (o) candidates.push(o);
-  }
-
-  // Flatten nested error objects: live Notion streams often nest the error inside
-  // `patch-start.data.s[]` (HTTP 200 NDJSON) instead of a top-level `{type:"error"}`.
-  // Missing that shape used to surface as the misleading "No response from Notion AI".
-  const flat: Record<string, unknown>[] = [];
-  const pushNested = (o: Record<string, unknown>) => {
-    flat.push(o);
-    const data = o.data;
-    if (data && typeof data === "object" && !Array.isArray(data)) {
-      const s = (data as Record<string, unknown>).s;
-      if (Array.isArray(s)) {
-        for (const item of s) {
-          if (item && typeof item === "object" && !Array.isArray(item)) {
-            flat.push(item as Record<string, unknown>);
-          }
-        }
-      }
-    }
-    // Also walk a top-level `s` array if present on the record.
-    if (Array.isArray(o.s)) {
-      for (const item of o.s) {
-        if (item && typeof item === "object" && !Array.isArray(item)) {
-          flat.push(item as Record<string, unknown>);
-        }
-      }
-    }
-  };
-  for (const o of candidates) pushNested(o);
-
-  for (const o of flat) {
+  for (const o of errorCandidates(raw)) {
     const type = typeof o.type === "string" ? o.type.toLowerCase() : "";
     const subType = typeof o.subType === "string" ? o.subType : undefined;
     const message =

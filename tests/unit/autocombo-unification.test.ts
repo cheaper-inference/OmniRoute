@@ -93,6 +93,17 @@ test("combo strategies stay aligned between UI metadata and schema validation", 
   assert.equal(normalizeRoutingStrategy("context"), "context-optimized");
   assert.equal(normalizeRoutingStrategy("unknown"), "priority");
 
+  const legacyCombo = {
+    name: "legacy-combo",
+    model: "openai/gpt-4o-mini",
+    nodes: [{ connectionId: crypto.randomUUID() }],
+  };
+  assert.equal(comboSchema.parse(legacyCombo).strategy, "priority");
+  assert.equal(
+    comboSchema.safeParse({ ...legacyCombo, strategy: "not-a-strategy" }).success,
+    false
+  );
+
   const invalidParse = createComboSchema.safeParse({
     name: "combo-invalid",
     models: ["openai/gpt-4o-mini"],

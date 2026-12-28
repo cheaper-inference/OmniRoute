@@ -20,6 +20,7 @@ export const PROXY_FETCH_NO_REPLAY = Symbol.for("omniroute.proxyFetch.noReplay")
  * caller-owned deadline; requests without it keep the shared defaults.
  */
 export const PROXY_FETCH_RESPONSE_TIMEOUT_MS = Symbol.for("omniroute.proxyFetch.responseTimeoutMs");
+
 export type FetchWithDispatcherOptions = RequestInit & {
   dispatcher?: unknown;
   connectGuard?: ConnectGuardMode;

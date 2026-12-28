@@ -3,7 +3,8 @@
 import { getModelLockoutInfo } from "../accountFallback.ts";
 import { getRemainingCooldownMs } from "../providerCooldownTracker.ts";
 import { errorResponseWithComboDiagnostics } from "../../utils/error.ts";
-import { getCachedProviderPoolConnections } from "../providerConnectionPool.ts";
+import { canApplySessionStickiness } from "./sessionStickiness.ts";
+import { expandStickyConnectionTargets } from "./sessionStickyExpansion.ts";
 import { parseModel } from "../model.ts";
 import { findOpenCircuitBreaker } from "./executeTargetGates.ts";
 import {
@@ -19,6 +20,7 @@ import {
   normalizeStickinessMessages,
   peekSessionStickinessBinding,
   resolveDisableSessionStickiness,
+  stepKeyOf,
   type ApplyStickinessResult,
 } from "./sessionStickiness.ts";
 import { extractPromptForJevState, orderJevComboTargets } from "./jevOrdering.ts";
@@ -343,6 +345,33 @@ function buildJevAllTargetsBlockedResponse(
   );
 }
 
+/** Expand the pinned account into concrete targets, unless the pin may not use it. */
+async function expandForPinnedAccount(
+  deps: JevPipelineDeps,
+  targets: ResolvedComboTarget[],
+  binding: ReturnType<typeof peekSessionStickinessBinding>
+): Promise<ResolvedComboTarget[] | null> {
+  // A single provider-level step is expanded to a concrete account, which the stickiness gate then
+  // rejects as a sole concrete target — the preview would return the unmodified target and the pin
+  // would never be used. Leave that shape alone: stickiness expresses it as an account preference.
+  if (targets.length === 1 && !targets[0]?.connectionId) return null;
+  if (!binding.connectionId) return null;
+  if (targets.some((target) => target.connectionId === binding.connectionId)) return null;
+  if (
+    deps.apiKeyAllowedConnections?.length &&
+    !deps.apiKeyAllowedConnections.includes(binding.connectionId)
+  ) {
+    return null;
+  }
+  return expandStickyConnectionTargets(targets, {
+    connectionId: binding.connectionId,
+    modelStr: binding.modelStr,
+    stepKey: binding.stepKey,
+    allowedConnectionIds: deps.apiKeyAllowedConnections,
+    log: deps.log,
+  });
+}
+
 async function previewJevSessionStickiness(
   deps: JevPipelineDeps,
   targets: ResolvedComboTarget[]
@@ -355,7 +384,13 @@ async function previewJevSessionStickiness(
   const messages = normalizeStickinessMessages(
     deps.body as { messages?: unknown; input?: unknown }
   );
-  const binding = peekSessionStickinessBinding(messages, deps.combo.name);
+  const sessionKey = deps.relayOptions?.occupancySessionKey ?? null;
+  const binding = peekSessionStickinessBinding(
+    messages,
+    deps.combo.name,
+    sessionKey,
+    deps.relayOptions?.apiKeyId ?? null
+  );
   const noPin: ApplyStickinessResult = {
     targets,
     messageHash: binding.messageHash,
@@ -364,101 +399,27 @@ async function previewJevSessionStickiness(
   if (disableSessionStickiness) {
     return { targets, sticky: { targets, messageHash: null, stuck: false } };
   }
-  if (targets.length <= 1 && targets[0]?.pinnedSessionAdmission !== true)
-    return { targets, sticky: noPin };
+  if (!canApplySessionStickiness(targets)) return { targets, sticky: noPin };
 
-  let previewTargets = targets;
-  if (
-    binding.connectionId &&
-    !targets.some((target) => target.connectionId === binding.connectionId)
-  ) {
-    if (
-      deps.apiKeyAllowedConnections?.length &&
-      !deps.apiKeyAllowedConnections.includes(binding.connectionId)
-    ) {
-      return { targets, sticky: noPin };
-    }
-    const expanded = await expandJevStickyConnectionTarget(
-      targets,
-      binding.connectionId,
-      binding.modelStr,
-      deps.apiKeyAllowedConnections,
-      deps.log
-    );
-    if (!expanded) return { targets, sticky: noPin };
-    previewTargets = expanded;
-  }
-
-  const stickyPreview = await applySessionStickiness(previewTargets, messages, deps.combo.name);
+  const previewTargets = (await expandForPinnedAccount(deps, targets, binding)) ?? targets;
+  const stickyPreview = await applySessionStickiness(previewTargets, messages, deps.combo.name, {
+    sessionKey,
+    callerScope: deps.relayOptions?.apiKeyId ?? null,
+  });
   const sticky = {
     ...stickyPreview,
     messageHash: stickyPreview.messageHash ?? binding.messageHash,
   };
-  return { targets: sticky.stuck ? stickyPreview.targets : targets, sticky };
-}
-
-/** Provider of a provider-level target the pinned connection can be bound to, else null. */
-function jevStickyExpansionProvider(
-  target: ResolvedComboTarget,
-  connectionId: string,
-  modelStr: string | null
-): string | null {
-  if (modelStr && target.modelStr !== modelStr) return null;
-  if (target.connectionId) return null;
-  if (target.allowedConnectionIds && !target.allowedConnectionIds.includes(connectionId)) {
-    return null;
-  }
-  const parsed = parseModel(target.modelStr);
-  return target.provider || parsed.provider || parsed.providerAlias || null;
-}
-
-async function getJevProviderPool(
-  providerPools: Map<string, Array<Record<string, unknown>>>,
-  provider: string,
-  log: ComboLogger
-): Promise<Array<Record<string, unknown>>> {
-  let pool = providerPools.get(provider);
-  if (pool) return pool;
-  try {
-    pool = (await getCachedProviderPoolConnections({ provider, isActive: true })) as Array<
-      Record<string, unknown>
-    >;
-  } catch {
-    log.warn("COMBO", "[jev] Couldn't resolve the pinned account for the session preview");
-    pool = [];
-  }
-  providerPools.set(provider, pool);
-  return pool;
-}
-
-async function expandJevStickyConnectionTarget(
-  targets: ResolvedComboTarget[],
-  connectionId: string,
-  modelStr: string | null,
-  apiKeyAllowedConnections: string[] | null,
-  log: ComboLogger
-): Promise<ResolvedComboTarget[] | null> {
-  const providerPools = new Map<string, Array<Record<string, unknown>>>();
-  let found = false;
-  const expanded: ResolvedComboTarget[] = [];
-  for (const target of targets) {
-    const provider = jevStickyExpansionProvider(target, connectionId, modelStr);
-    const pool = provider ? await getJevProviderPool(providerPools, provider, log) : [];
-    const connection = pool.find((candidate) => String(candidate.id) === connectionId);
-    if (!connection) {
-      expanded.push(target);
-      continue;
-    }
-    found = true;
-    expanded.push({
-      ...target,
-      connectionId,
-      authType: typeof connection.authType === "string" ? connection.authType : null,
-      executionKey: `${target.executionKey}@${connectionId}`,
-      allowedConnectionIds: apiKeyAllowedConnections ?? target.allowedConnectionIds,
-    });
-  }
-  return found ? expanded : null;
+  if (!sticky.stuck) return { targets, sticky };
+  const [head, ...tail] = stickyPreview.targets;
+  const step = stepKeyOf(head.executionKey, head.connectionId);
+  // Preview may have manufactured a concrete pin from a provider-level step. Try
+  // its remaining account pool before moving on to unrelated Jev steps.
+  const sameStep = (target: ResolvedComboTarget) =>
+    target.modelStr === head.modelStr &&
+    stepKeyOf(target.executionKey, target.connectionId) === step;
+  const ordered = [head, ...tail.filter(sameStep), ...tail.filter((target) => !sameStep(target))];
+  return { targets: ordered, sticky: { ...sticky, targets: ordered } };
 }
 
 function isNativeJevTargetPinned(

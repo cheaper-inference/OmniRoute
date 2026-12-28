@@ -9,7 +9,6 @@ import { parseModelFromRegistry } from "./registryUtils.ts";
 import { GROK_BUILD_PROXY_BASE_URL } from "./grokBuild.ts";
 import { RUNWAYML_SUPPORTED_VIDEO_MODELS } from "./runway.ts";
 import { SEGMIND_VIDEO_MODELS } from "./providers/registry/segmind/videoModels.ts";
-import { RENDERHOUR_VIDEO_PROVIDER } from "./providers/registry/renderhour/mediaModels.ts";
 import { CHEAPERINFERENCE_VIDEO_PROVIDER } from "./providers/registry/cheaperinference/videoModels.ts";
 import { toRegistryVideoModels } from "../services/adobeFireflyModels.ts";
 import { toRegistryVideoModels as toSyntxVideoModels } from "../services/syntxMediaCatalog.ts";
@@ -113,6 +112,18 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
       { id: "veo-3.0-generate-001", name: "Veo 3.0 (Vertex)" },
       { id: "veo-3.0-fast-generate-001", name: "Veo 3.0 Fast (Vertex)" },
       { id: "veo-2.0-generate-001", name: "Veo 2.0 (Vertex)" },
+    ],
+  },
+
+  "gmi-serving": {
+    id: "gmi-serving",
+    baseUrl: "https://console.gmicloud.ai/api/v1/ie/requestqueue/apikey",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "gmi-video-job",
+    models: [
+      { id: "kling-3.0-turbo-t2v", name: "Kling 3.0 Turbo T2V" },
+      { id: "happyhorse-1.1-t2v", name: "HappyHorse 1.1 T2V" },
     ],
   },
 
@@ -585,9 +596,6 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
       { id: "runway/gen-4.5", name: "Runway Gen-4.5" },
     ],
   },
-  // Kept after the built-in catalogs above, as in the image registry:
-  // renderhour/<model> addresses these.
-  renderhour: RENDERHOUR_VIDEO_PROVIDER,
   // Registered LAST so shared bare ids (grok-imagine-video, seedance-2.0,
   // seedance-2.5, cosmos-predict, veo-3.1-*-generate-001) keep resolving to
   // the providers above; `cheaperinference/<id>` and `cinf/<id>` reach these.
