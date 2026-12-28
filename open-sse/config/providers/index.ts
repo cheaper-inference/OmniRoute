@@ -251,6 +251,7 @@ import { arceeAiProvider } from "./registry/arcee-ai/index.ts";
 import { deepinfraProvider } from "./registry/deepinfra/index.ts";
 import { flexaiProvider } from "./registry/flexai/index.ts";
 import { fastrunProvider } from "./registry/fastrun/index.ts";
+import { flatkeyProvider } from "./registry/flatkey/index.ts";
 import { agyProvider } from "./registry/agy/index.ts";
 import { agnesProvider } from "./registry/agnes/index.ts";
 import { aihordeProvider } from "./registry/aihorde/index.ts";
@@ -587,6 +588,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   deepinfra: deepinfraProvider,
   flexai: flexaiProvider,
   fastrun: fastrunProvider,
+  flatkey: flatkeyProvider,
   agy: agyProvider,
   agnes: agnesProvider,
   "agnes-cn": agnes_cnProvider,

@@ -108,7 +108,8 @@ const P = await import("../../src/shared/constants/providers.ts");
 // LunaRoute (#19800) adds one API-key gateway (395 → 396).
 // Telnyx Inference adds one API-key inference host (396 → 397).
 // fastrun adds its own apikey/fastrun.ts (397 → 398).
-const APIKEY_PROVIDER_COUNT = 398;
+// Flatkey adds its own apikey/flatkey.ts (398 → 399).
+const APIKEY_PROVIDER_COUNT = 399;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
@@ -149,6 +150,7 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
     ["trustedrouter", "APIKEY_PROVIDERS_TRUSTEDROUTER"],
     ["flexai", "APIKEY_PROVIDERS_FLEXAI"],
     ["fastrun", "APIKEY_PROVIDERS_FASTRUN"],
+    ["flatkey", "APIKEY_PROVIDERS_FLATKEY"],
     ["frontier-labs", "APIKEY_PROVIDERS_FRONTIER"],
     ["inference-hosts", "APIKEY_PROVIDERS_INFERENCE"],
     ["enterprise-cloud", "APIKEY_PROVIDERS_ENTERPRISE"],
