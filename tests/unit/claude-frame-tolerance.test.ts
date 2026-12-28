@@ -228,6 +228,8 @@ const UNTYPED_ERRORS: Record<string, string> = {
   "an unnamed error": `data: ${overloaded}\n\n`,
   "a named error": `event: error\ndata: ${overloaded}\n\n`,
   "an unnamed error followed by [DONE]": `data: ${overloaded}\n\n` + done,
+  "a bare error followed by [DONE]": `${overloaded}\n\n` + done,
+  "a bare error followed by plain text": `${overloaded}\n\ndata: keep-alive\n\n`,
   "an error that also carries done": `data: ${overloaded.replace(/}$/, ',"done":true}')}\n\n`,
   "an error inside a content event": `event: content_block_delta\ndata: ${overloaded}\n\n`,
   "a named error with only a message": 'event: error\ndata: {"message":"Overloaded"}\n\n',
