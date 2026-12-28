@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b136",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.57/b136-082ab12f89c9",
+    "candidateSha": "082ab12f89c9e82c742124fac2a679780344f362",
+    "baseSha": "6f37d517e8604004c71b1b953c8f4b76cc6c6282",
+    "treeSha": "22ace39a1caff656856e175daacfb2f42532e396",
+    "prs": [
+      {
+        "n": 23937,
+        "head": "3c8ed5fe8fe57021539cfcd26184947bcb2d77bd",
+        "title": "fix(sse): fail translate-mode streams on bare upstream error JSON (#23797)",
+        "author": "gaurav0107",
+        "labeledAt": "2026-12-28T15:01:37Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-28T15:02:17.356Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "6f37d517e8604004c71b1b953c8f4b76cc6c6282",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 135,
-    "ciRuns": 138,
+    "batchSeq": 136,
+    "ciRuns": 139,
     "landedPrs": 474,
     "landedBatches": 114,
     "redBatches": 22,
@@ -88,16 +108,6 @@
     "culprits": 5
   },
   "history": [
-    {
-      "at": "2026-12-27T16:13:33.937Z",
-      "type": "landed",
-      "batchId": "b84",
-      "prs": [
-        24283
-      ],
-      "sha": "a1d9635a013fee857758dd33e4e66c43f7afbd79",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52135704312"
-    },
     {
       "at": "2026-12-27T16:14:45.155Z",
       "type": "batch-started",
@@ -3806,8 +3816,24 @@
       ],
       "sha": "6f37d517e8604004c71b1b953c8f4b76cc6c6282",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52319534431"
+    },
+    {
+      "at": "2026-12-28T15:02:21.153Z",
+      "type": "batch-started",
+      "batchId": "b136",
+      "prs": [
+        23937
+      ],
+      "sha": "082ab12f89c9e82c742124fac2a679780344f362",
+      "detail": "1 PR(s) on 6f37d517e860; window 9",
+      "labeledAt": {
+        "23937": "2026-12-28T15:01:37Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52321224857"
     }
   ],
-  "updatedAt": "2026-12-28T14:53:16.528Z",
+  "updatedAt": "2026-12-28T15:02:22.789Z",
   "batchWindow": 9
 }
