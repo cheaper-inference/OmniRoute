@@ -1,0 +1,1 @@
+- **feat(cli):** a `code_mode` model override lets one model, combo or auto route offer Code Mode and multi-agent in the Codex model catalog. Without it, models outside the `codex` provider keep plain shell tools as before ([#24563](https://github.com/cheaper-inference/OmniRoute/pull/24563))
