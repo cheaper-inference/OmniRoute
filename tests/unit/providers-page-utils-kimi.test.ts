@@ -113,7 +113,7 @@ test("sortProviderEntriesFeaturedFirst keeps featured rank order even when a low
   });
 
   const entries = [
-    entry("cheaper-inference", "Cheaper Inference", 5),
+    entry("cheaperinference", "Cheaper Inference", 5),
     entry("kimi", "Kimi", 0),
     entry("kimi-coding", "Kimi Code CLI", 0),
     entry("acme", "Acme", 0),
@@ -123,12 +123,12 @@ test("sortProviderEntriesFeaturedFirst keeps featured rank order even when a low
   const ids = sorted.map((e) => e.providerId);
 
   assert.ok(
-    ids.indexOf("kimi") < ids.indexOf("cheaper-inference"),
+    ids.indexOf("kimi") < ids.indexOf("cheaperinference"),
     "unconfigured Kimi must stay above configured Cheaper Inference (featured rank takes precedence)"
   );
   assert.deepEqual(
     ids,
-    ["kimi", "kimi-coding", "cheaper-inference", "acme"],
+    ["kimi", "kimi-coding", "cheaperinference", "acme"],
     "featured group keeps fixed rank; configured-first only applies to the rest group"
   );
 });
