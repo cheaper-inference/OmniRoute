@@ -52,11 +52,14 @@ test.before(async () => {
   await settings.updateSettings({ requireLogin: true, cloudEnabled: true });
 });
 test.after(async () => {
-  assert.equal(await waitForConnectionFollowUps(1000), true);
-  assert.equal(networkCalls, 0, "imports must not validate, discover, infer, or sync");
-  globalThis.fetch = originalFetch;
-  core.resetDbInstance();
-  fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 5 });
+  try {
+    assert.equal(await waitForConnectionFollowUps(1000), true);
+    assert.equal(networkCalls, 0, "imports must not validate, discover, infer, or sync");
+  } finally {
+    globalThis.fetch = originalFetch;
+    core.resetDbInstance();
+    fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 5 });
+  }
 });
 
 test("capabilities require authentication even with login disabled", async () => {

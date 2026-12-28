@@ -34,7 +34,7 @@ import { getProxyForLevel } from "@/lib/db/settings";
 import { resolveProxyForProvider } from "@/lib/db/proxies";
 import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
 import { rejectRetiredCommonChatGptWebProvider } from "@/lib/providers/chatgptWebRetirementResponse";
-import { supportsAtomicProviderCreation } from "@/lib/db/providers";
+import { isProviderAlreadyExistsError, supportsAtomicProviderCreation } from "@/lib/db/providers";
 
 type ImportEntry = {
   provider: string;
@@ -42,6 +42,14 @@ type ImportEntry = {
   apiKey: string;
   baseUrl?: string;
   priority?: number;
+};
+
+type ImportErrorEntry = {
+  index: number;
+  name: string;
+  provider: string;
+  message: string;
+  code?: string;
 };
 
 /**
@@ -200,6 +208,101 @@ async function resolveImportNameCollisions(entries: ImportEntry[]): Promise<Impo
   return resolved;
 }
 
+function retiredProviderResponse(entries: ImportEntry[]): Response | null {
+  for (const entry of entries) {
+    const retirementResponse = rejectRetiredCommonChatGptWebProvider(entry.provider);
+    if (retirementResponse) return retirementResponse;
+  }
+  return null;
+}
+
+async function resolveImportEntries(
+  entries: ImportEntry[],
+  createIfProviderAbsent: boolean
+): Promise<ImportEntry[]> {
+  if (!createIfProviderAbsent) return resolveImportNameCollisions(entries);
+  return entries.map((entry) => ({
+    ...entry,
+    provider: resolveProviderId(entry.provider),
+  }));
+}
+
+function pushImportError(
+  errors: ImportErrorEntry[],
+  index: number,
+  entry: ImportEntry,
+  message: string,
+  code?: string
+) {
+  errors.push({
+    index,
+    name: entry.name,
+    provider: entry.provider,
+    message,
+    ...(code ? { code } : {}),
+  });
+}
+
+function pushThrownImportError(
+  errors: ImportErrorEntry[],
+  index: number,
+  entry: ImportEntry,
+  err: unknown
+) {
+  pushImportError(
+    errors,
+    index,
+    entry,
+    sanitizeErrorMessage(err) || "Failed to create connection",
+    isProviderAlreadyExistsError(err) ? "PROVIDER_ALREADY_EXISTS" : undefined
+  );
+}
+
+function recordImportedConnection(
+  created: Array<Record<string, unknown>>,
+  connection: Record<string, unknown>,
+  entry: ImportEntry,
+  auditContext: ReturnType<typeof getAuditRequestContext>
+) {
+  created.push(connection);
+  logAuditEvent({
+    action: "provider.credentials.created",
+    actor: "admin",
+    target: getProviderAuditTarget(connection),
+    resourceType: "provider_credentials",
+    status: "success",
+    ipAddress: auditContext.ipAddress || undefined,
+    requestId: auditContext.requestId,
+    metadata: {
+      provider: entry.provider,
+      via: "import",
+      connection: summarizeProviderConnectionForAudit(connection),
+    },
+  });
+}
+
+function logImportSummaryAudit(
+  total: number,
+  success: number,
+  failed: number,
+  auditContext: ReturnType<typeof getAuditRequestContext>
+) {
+  logAuditEvent({
+    action: "provider.credentials.bulk_created",
+    actor: "admin",
+    resourceType: "provider_credentials",
+    status: failed === total ? "failure" : "success",
+    ipAddress: auditContext.ipAddress || undefined,
+    requestId: auditContext.requestId,
+    metadata: {
+      via: "import",
+      total,
+      success,
+      failed,
+    },
+  });
+}
+
 async function syncToCloudIfEnabled() {
   try {
     const cloudEnabled = await isCloudEnabled();
@@ -244,26 +347,14 @@ export async function POST(request: Request) {
   }
 
   const { entries, validateKeys, createIfProviderAbsent = false } = validation.data;
-  for (const entry of entries) {
-    const retirementResponse = rejectRetiredCommonChatGptWebProvider(entry.provider);
-    if (retirementResponse) return retirementResponse;
-  }
-  const canonicalEntries = entries.map((entry) => ({
-    ...entry,
-    provider: createIfProviderAbsent ? resolveProviderId(entry.provider) : entry.provider,
-  }));
-  const resolvedEntries = createIfProviderAbsent
-    ? canonicalEntries
-    : await resolveImportNameCollisions(canonicalEntries);
+  const retirementResponse = retiredProviderResponse(entries);
+  if (retirementResponse) return retirementResponse;
 
+  const resolvedEntries = await resolveImportEntries(entries, createIfProviderAbsent);
   const created: Array<Record<string, unknown>> = [];
-  const errors: Array<{
-    index: number;
-    name: string;
-    provider: string;
-    message: string;
-    code?: string;
-  }> = [];
+  const errors: ImportErrorEntry[] = [];
+  // S-01 (#15159, #15766 shape): devin CLI-spawn fallback is loopback/LAN-only.
+  const allowLocalSpawn = getRequestPeerLocality(request) !== "remote";
 
   for (let i = 0; i < resolvedEntries.length; i++) {
     const entry = resolvedEntries[i];
@@ -271,47 +362,16 @@ export async function POST(request: Request) {
       const result = await importOneEntry(
         entry,
         !!validateKeys,
-        // S-01 (#15159, #15766 shape): devin CLI-spawn fallback is loopback/LAN-only.
-        getRequestPeerLocality(request) !== "remote",
+        allowLocalSpawn,
         createIfProviderAbsent
       );
       if ("error" in result) {
-        errors.push({
-          index: i,
-          name: entry.name,
-          provider: entry.provider,
-          message: result.error,
-        });
+        pushImportError(errors, i, entry, result.error);
         continue;
       }
-      created.push(result.created);
-      logAuditEvent({
-        action: "provider.credentials.created",
-        actor: "admin",
-        target: getProviderAuditTarget(result.created),
-        resourceType: "provider_credentials",
-        status: "success",
-        ipAddress: auditContext.ipAddress || undefined,
-        requestId: auditContext.requestId,
-        metadata: {
-          provider: entry.provider,
-          via: "import",
-          connection: summarizeProviderConnectionForAudit(result.created),
-        },
-      });
+      recordImportedConnection(created, result.created, entry, auditContext);
     } catch (err) {
-      errors.push({
-        index: i,
-        name: entry.name,
-        provider: entry.provider,
-        message: sanitizeErrorMessage(err) || "Failed to create connection",
-        ...(err &&
-        typeof err === "object" &&
-        "code" in err &&
-        err.code === "PROVIDER_ALREADY_EXISTS"
-          ? { code: "PROVIDER_ALREADY_EXISTS" }
-          : {}),
-      });
+      pushThrownImportError(errors, i, entry, err);
     }
   }
 
@@ -319,20 +379,7 @@ export async function POST(request: Request) {
     await syncToCloudIfEnabled();
   }
 
-  logAuditEvent({
-    action: "provider.credentials.bulk_created",
-    actor: "admin",
-    resourceType: "provider_credentials",
-    status: errors.length === entries.length ? "failure" : "success",
-    ipAddress: auditContext.ipAddress || undefined,
-    requestId: auditContext.requestId,
-    metadata: {
-      via: "import",
-      total: entries.length,
-      success: created.length,
-      failed: errors.length,
-    },
-  });
+  logImportSummaryAudit(entries.length, created.length, errors.length, auditContext);
 
   return NextResponse.json(
     {

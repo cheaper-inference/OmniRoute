@@ -559,6 +559,15 @@ export function supportsAtomicProviderCreation(): boolean {
   return driver === "better-sqlite3" || driver === "node:sqlite" || driver === "bun:sqlite";
 }
 
+export function isProviderAlreadyExistsError(error: unknown): boolean {
+  return (
+    !!error &&
+    typeof error === "object" &&
+    "code" in error &&
+    (error as { code?: unknown }).code === "PROVIDER_ALREADY_EXISTS"
+  );
+}
+
 export async function createProviderConnection(data: JsonRecord) {
   const { createIfProviderAbsent, ...connectionData } = data;
   if (createIfProviderAbsent !== undefined && typeof createIfProviderAbsent !== "boolean") {
