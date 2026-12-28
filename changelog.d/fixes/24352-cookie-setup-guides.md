@@ -1,1 +1,0 @@
-- **fix(providers):** align Kimi Web, Adobe Firefly, Twinmind, SYNTX and Muse Spark Web setup guides with the credential formats their validators accept, and validate Twinmind Firebase stsTokenManager JSON with Bearer probes instead of a generic cookie ping ([#24352](https://github.com/cheaper-inference/OmniRoute/issues/24352))
