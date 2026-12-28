@@ -108,3 +108,51 @@ test("matchesCustomToolDeclaration: no custom declarations never classifies as c
     false
   );
 });
+
+test("flat names from a Set block only bare aliases", () => {
+  const declarations = {
+    customToolNames: new Set(["files__read"]),
+    declaredFunctionSchemas: new Set(["read"]),
+  };
+  assert.equal(matchesCustomToolDeclaration({ ...declarations, toolName: "read" }), false);
+  assert.equal(matchesCustomToolDeclaration({ ...declarations, toolName: "files.read" }), true);
+});
+
+test("schema keys can come from a one-shot iterator with a non-name return value", () => {
+  const schemas = {
+    *keys() {
+      yield "write";
+      return "read";
+    },
+  };
+  assert.equal(
+    matchesCustomToolDeclaration({
+      customToolNames: ["files__read"],
+      declaredFunctionSchemas: schemas,
+      toolName: "read",
+    }),
+    true
+  );
+  assert.equal(
+    matchesCustomToolDeclaration({
+      customToolNames: ["files__write"],
+      declaredFunctionSchemas: schemas,
+      toolName: "write",
+    }),
+    false
+  );
+});
+
+test("a Map with a shadowed keys method still surfaces the invalid declaration", () => {
+  const schemas = new Map<string, unknown>();
+  Object.defineProperty(schemas, "keys", { value: null });
+  assert.throws(
+    () =>
+      matchesCustomToolDeclaration({
+        customToolNames: ["files__read"],
+        declaredFunctionSchemas: schemas,
+        toolName: "read",
+      }),
+    TypeError
+  );
+});

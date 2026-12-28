@@ -73,3 +73,16 @@ test("parseDsmlToolCalls: partial opening marker at the tail is held back (strea
     "partial opener returned as holdback"
   );
 });
+
+test("DSML keeps nested markup inside named values while collecting bare siblings", () => {
+  const result = parseDsmlToolCalls(
+    '<|DSML|:Write><parameter name="body"> <title>Hi</title> </parameter>' +
+      '<parameter name="format"> html </parameter><path> index.html </path></|DSML|:Write>'
+  );
+  assert.equal(result.toolCalls.length, 1);
+  assert.deepEqual(JSON.parse(result.toolCalls[0].function.arguments), {
+    body: "<title>Hi</title>",
+    format: "html",
+    path: "index.html",
+  });
+});
