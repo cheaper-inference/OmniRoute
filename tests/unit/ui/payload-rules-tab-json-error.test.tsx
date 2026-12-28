@@ -5,9 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import PayloadRulesTab from "@/app/(dashboard)/dashboard/settings/components/PayloadRulesTab";
 
-vi.mock("next-intl", () => ({
-  useTranslations: () => (key: string) => key,
-}));
+vi.mock("next-intl", () => {
+  const translate = (key: string) => key;
+  return { useTranslations: () => translate };
+});
 
 const roots: Array<{ root: Root; el: HTMLDivElement }> = [];
 
@@ -94,5 +95,32 @@ describe("PayloadRulesTab JSON editor (KEA-7886, lote 5b)", () => {
       node.textContent?.includes("payloadJsonParseError")
     );
     expect(alerts).toHaveLength(1);
+  });
+
+  it("shows a nested validation detail and keeps edits after a failed save", async () => {
+    const el = await mount();
+    const editor = el.querySelector("textarea");
+    if (!editor) throw new Error("Missing editor");
+    const draft = '{"filter":[{}]}';
+    typeInto(editor, draft);
+    vi.mocked(fetch).mockResolvedValueOnce(
+      Response.json({ error: { details: [{ message: "Missing rule name" }] } }, { status: 400 })
+    );
+    const save = Array.from(el.querySelectorAll("button")).find((button) =>
+      button.textContent?.includes("savePayloadRules")
+    );
+    if (!save) throw new Error("Missing save button");
+    await act(async () => save.click());
+    expect(el.textContent).toContain("Missing rule name");
+    expect(editor.value).toBe(draft);
+    expect(save.disabled).toBe(false);
+  });
+
+  it("uses the load fallback for malformed details and non-Error rejections", async () => {
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(Response.json({ error: { details: [null] } }, { status: 400 }))
+      .mockRejectedValueOnce("offline");
+    expect((await mount()).textContent).toContain("failedToLoad");
+    expect((await mount()).textContent).toContain("failedToLoad");
   });
 });
