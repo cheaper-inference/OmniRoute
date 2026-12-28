@@ -81,7 +81,7 @@
         "labeledAt": "2026-12-28T17:07:20Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-28T17:08:24.902Z",
     "attempts": 0,
     "bisect": null,
@@ -96,7 +96,8 @@
         "Gate / CI",
         "Package Artifact"
       ]
-    }
+    },
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -183,44 +184,6 @@
     "culprits": 5
   },
   "history": [
-    {
-      "at": "2026-12-27T17:33:09.762Z",
-      "type": "batch-started",
-      "batchId": "b90",
-      "prs": [
-        23451,
-        23452,
-        23455,
-        23457,
-        23458,
-        23459,
-        23461,
-        23464,
-        23413,
-        23423,
-        24183,
-        22930
-      ],
-      "sha": "dea234e8a2b20b9c11d0722e261597740e54ae7e",
-      "detail": "12 PR(s) on 24c7dcf44ce6; window 12",
-      "labeledAt": {
-        "22930": "2026-12-27T17:07:15Z",
-        "23413": "2026-12-27T16:28:49Z",
-        "23423": "2026-12-27T16:28:54Z",
-        "23451": "2026-12-27T16:28:00Z",
-        "23452": "2026-12-27T16:28:06Z",
-        "23455": "2026-12-27T16:28:13Z",
-        "23457": "2026-12-27T16:28:21Z",
-        "23458": "2026-12-27T16:28:27Z",
-        "23459": "2026-12-27T16:28:32Z",
-        "23461": "2026-12-27T16:28:37Z",
-        "23464": "2026-12-27T16:28:43Z",
-        "24183": "2026-12-27T16:41:54Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52145264374"
-    },
     {
       "at": "2026-12-27T17:33:18.397Z",
       "type": "batch-started",
@@ -3797,9 +3760,38 @@
       "sha": "4e386f9101b9cfdc3142cc2e8d91e8ce01373120",
       "detail": "re-running the failed jobs of b140 once (Gate / CI, Package Artifact) before bisecting",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52349263967"
+    },
+    {
+      "at": "2026-12-28T17:44:06.618Z",
+      "type": "checks-green",
+      "batchId": "b140",
+      "prs": [
+        19703,
+        19762,
+        20365,
+        21288,
+        23170,
+        24286,
+        21019,
+        21045,
+        21455,
+        21457
+      ],
+      "sha": "4e386f9101b9cfdc3142cc2e8d91e8ce01373120",
+      "detail": "green after re-running Gate / CI, Package Artifact (flaky)",
+      "afterRerun": true,
+      "rerunChecks": [
+        "Gate / CI",
+        "Package Artifact"
+      ],
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52350357938"
     }
   ],
-  "updatedAt": "2026-12-28T17:37:56.412Z",
+  "updatedAt": "2026-12-28T17:44:53.956Z",
   "batchWindow": 11,
-  "lastFullReadAt": "2026-12-28T17:37:43.544Z"
+  "lastFullReadAt": "2026-12-28T17:37:43.544Z",
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-28T17:44:53.956Z"
+  }
 }
