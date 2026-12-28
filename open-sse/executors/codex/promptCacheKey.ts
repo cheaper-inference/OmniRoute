@@ -4,6 +4,7 @@ import {
   deriveStableUUIDv4,
   getCodexClientSessionId,
   getCodexFingerprintSeed,
+  isCodexIdentityWithheld,
   resolveCodexThreadScopedPromptCacheKey,
 } from "../../config/codexIdentity.ts";
 import { CODEX_CHAT_DEFAULT_INSTRUCTIONS } from "../../config/codexInstructions.ts";
@@ -362,17 +363,17 @@ function readExplicitBodySessionCandidate(body: Record<string, unknown> | null):
   );
 }
 
-/** The candidate, or the converged thread id when the opt-in `thread` scope replaces it. */
-export function applyThreadScopedCacheKey(
+function applyThreadScopedCacheKey(
   candidate: string,
-  credentials: CodexCacheKeyCredentials | null | undefined
+  identity: CodexClientIdentity | null | undefined,
+  psd: Record<string, unknown> | null,
+  connectionId: string | null
 ): string {
-  const psd = credentials?.providerSpecificData ?? null;
   const threadScoped = resolveCodexThreadScopedPromptCacheKey(
     candidate,
-    psd?.codexClientIdentity as CodexClientIdentity | null | undefined,
+    identity,
     psd,
-    credentials?.connectionId ?? null
+    connectionId
   );
   return threadScoped || candidate;
 }
@@ -407,7 +408,12 @@ export function resolveCodexPromptCacheKey(
     extractClaudeMetadataSessionId(body);
 
   if (explicitOrSessionCandidate) {
-    return applyThreadScopedCacheKey(explicitOrSessionCandidate, credentials);
+    return applyThreadScopedCacheKey(
+      explicitOrSessionCandidate,
+      identity,
+      psd,
+      credentials?.connectionId ?? null
+    );
   }
 
   return (
@@ -415,6 +421,25 @@ export function resolveCodexPromptCacheKey(
     normalizeCodexSessionId(psd?.workspaceId) ||
     null
   );
+}
+
+/**
+ * In session and full modes a client that is not Codex gets no envelope, so its own session id may
+ * leave only as the `prompt_cache_key` it already is. When the body carries another key (one the
+ * caller picked, OmniRoute's synthesized one, or the `thread` scope's), send the id derived for
+ * this account in its place.
+ */
+function convergeForeignSessionHeader(
+  headers: Record<string, string>,
+  cacheKey: string | null,
+  psd: Record<string, unknown> | null | undefined
+): void {
+  if (!isCodexIdentityWithheld(psd)) return;
+  const { clientSessionId, threadId } = psd?.codexClientIdentity as CodexClientIdentity;
+  if (!clientSessionId || clientSessionId === cacheKey) return;
+  for (const name of ["session_id", "session-id"]) {
+    if (headers[name] === clientSessionId) headers[name] = threadId;
+  }
 }
 
 /**
@@ -429,8 +454,11 @@ export function applyCodexCacheSessionHeader(
   transformedBody: unknown,
   credentials: CodexCacheKeyCredentials | null | undefined
 ): void {
-  if (headers["session_id"]) return;
   const key = normalizeCodexSessionId(asRecord(transformedBody)?.prompt_cache_key);
+  if (headers["session_id"]) {
+    convergeForeignSessionHeader(headers, key, credentials?.providerSpecificData);
+    return;
+  }
   if (!key || isSynthesizedSessionPromptCacheKey(key)) return;
   if (key === normalizeCodexSessionId(credentials?.providerSpecificData?.workspaceId)) return;
   headers["session_id"] = key;

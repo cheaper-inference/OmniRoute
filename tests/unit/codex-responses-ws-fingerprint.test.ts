@@ -130,6 +130,23 @@ for (const mode of ["session", "full"]) {
     assert.equal(bySessionId.identity["session_id"], SESSION);
     assert.equal(bySessionId.identity["thread-id"], undefined);
     assert.equal(bySessionId.response.prompt_cache_key, SESSION);
+
+    resetDb();
+    const otherKey = await prepareTurn(
+      mode,
+      { "x-session-id": SESSION },
+      { prompt_cache_key: "caller-cache-key" }
+    );
+    const converged =
+      mode === "full"
+        ? getCodexConvergedSessionId(otherKey.psd, otherKey.connectionId)
+        : getCodexConvergedThreadId(SESSION, otherKey.psd, otherKey.connectionId);
+    assert.deepEqual(otherKey.identity, {
+      "session-id": converged,
+      session_id: converged,
+      "x-codex-installation-id": getCodexInstallationId(otherKey.psd, otherKey.connectionId),
+    });
+    assert.equal(otherKey.response.prompt_cache_key, "caller-cache-key");
   });
 }
 

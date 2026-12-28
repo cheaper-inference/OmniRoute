@@ -16,6 +16,10 @@ import {
   getCodexConvergedThreadId,
   getCodexInstallationId,
 } from "../../open-sse/config/codexIdentity.ts";
+import {
+  applySessionPromptCacheKey,
+  SESSION_PROMPT_CACHE_KEY_PREFIX,
+} from "../../open-sse/handlers/chatCore/sessionPromptCacheKey.ts";
 
 const MODEL = "gpt-6.2-sol";
 const SESSION = "ses_0123456789abcdef0123456789";
@@ -174,6 +178,57 @@ for (const transport of TRANSPORTS) {
     for (const name of ENVELOPE_HEADERS) assert.equal(headers[name], undefined, name);
     assert.equal(JSON.stringify({ headers, body }).includes(SESSION), false);
   });
+}
+
+/** Requests whose `prompt_cache_key` is not the client's session id. */
+const CLAUDE_CODE_HEADERS = { "x-claude-code-session-id": SESSION };
+const OTHER_CACHE_KEYS: Array<{ name: string; cacheKey: RegExp } & Request> = [
+  {
+    name: "an API key principal gets a synthesized cache key",
+    cacheKey: new RegExp(`^${SESSION_PROMPT_CACHE_KEY_PREFIX}`),
+    clientHeaders: CLAUDE_CODE_HEADERS,
+    body: applySessionPromptCacheKey(
+      {},
+      { headers: CLAUDE_CODE_HEADERS, principalId: "key-22910", provider: "codex", model: MODEL }
+    ),
+  },
+  {
+    name: "the client picks another prompt_cache_key",
+    cacheKey: /^caller-cache-key$/,
+    clientHeaders: { "x-session-id": SESSION },
+    body: { prompt_cache_key: "caller-cache-key" },
+  },
+];
+
+for (const transport of TRANSPORTS) {
+  for (const { name, cacheKey, ...client } of OTHER_CACHE_KEYS) {
+    test(`${transport}: ${name}, so its session id does not leave`, async () => {
+      const perAccount = {
+        session: getCodexConvergedThreadId(SESSION, PSD, CONNECTION),
+        full: getCodexConvergedSessionId(PSD, CONNECTION),
+      };
+      for (const mode of [undefined, "session", "full"]) {
+        const { headers, body } = await send({ ...client, transport, mode });
+        const converged = mode === "full" ? perAccount.full : perAccount.session;
+        const label = `mode=${mode}`;
+        assert.deepEqual(
+          identityHeaders(headers),
+          {
+            "session-id": converged,
+            session_id: converged,
+            "x-codex-installation-id": INSTALLATION,
+          },
+          label
+        );
+        assert.match(String(body.prompt_cache_key), cacheKey, label);
+        assert.equal(JSON.stringify({ headers, body }).includes(SESSION), false, label);
+      }
+      for (const mode of ["device", "off"]) {
+        const { headers } = await send({ ...client, transport, mode });
+        assert.equal(headers["session_id"], SESSION, `mode=${mode}`);
+      }
+    });
+  }
 }
 
 // The Codex CLI itself: these cases pass with and without the #22910 change.

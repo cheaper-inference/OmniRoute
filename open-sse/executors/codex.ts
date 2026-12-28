@@ -34,7 +34,6 @@ import { stripCodexPassthroughRejectedParams } from "./codex/stripPassthroughRej
 import { isSynthesizedSessionPromptCacheKey } from "../handlers/chatCore/sessionPromptCacheKey.ts";
 import {
   applyCodexCacheSessionHeader,
-  applyThreadScopedCacheKey,
   CODEX_TRANSIENT_CACHE_SESSION_KEY,
   readCodexCacheSessionHeader,
   resolveCodexPromptCacheKey,
@@ -1392,11 +1391,9 @@ export class CodexExecutor extends BaseExecutor {
     // conversation on an account to the backend as one session. Converged identity below
     // still owns this header when fingerprint convergence is enabled.
     // Without a client session, applyCodexCacheSessionHeader() fills it after the transform.
-    const clientSessionId = this.getClientRequestSessionId(credentials, clientHeaders, body);
-    if (clientSessionId) {
-      // Under the opt-in `thread` scope the cache key is the converged thread id: repeat that
-      // value here, so a client without an envelope does not send its own id to the account.
-      const requestSessionId = applyThreadScopedCacheKey(clientSessionId, credentials);
+    // It also replaces a session id that a client without an envelope must not send.
+    const requestSessionId = this.getClientRequestSessionId(credentials, clientHeaders, body);
+    if (requestSessionId) {
       headers["session_id"] = requestSessionId;
       // The ChatGPT backend routes its prompt cache on the dashed `session-id` (codex-rs
       // codex-api headers.rs); without convergence only the underscore spelling went out.

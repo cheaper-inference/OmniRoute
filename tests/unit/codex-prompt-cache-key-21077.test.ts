@@ -436,8 +436,13 @@ test("#21317: an explicit client session header still emits session headers, but
   });
 
   assert.match(String(body.prompt_cache_key ?? ""), /^omni-session-[A-Za-z0-9_-]{43}$/);
-  assert.equal(headers.get("session_id"), sessionId);
-  assert.equal(headers.get("session-id"), sessionId);
+  const perAccount = getCodexConvergedThreadId(
+    sessionId,
+    credentials.providerSpecificData,
+    credentials.connectionId
+  );
+  assert.equal(headers.get("session_id"), perAccount);
+  assert.equal(headers.get("session-id"), perAccount);
   assert.equal(headers.get("thread-id"), null);
 });
 

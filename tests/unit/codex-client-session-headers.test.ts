@@ -300,6 +300,8 @@ for (const name of ALIASES) {
 
 test("alias-backed executor headers and body carry only the cache session, without mutating caller inputs", async () => {
   const { CodexExecutor } = await import("../../open-sse/executors/codex.ts");
+  const { applyCodexCacheSessionHeader } =
+    await import("../../open-sse/executors/codex/promptCacheKey.ts");
   const executor = new CodexExecutor();
   for (const name of ALIASES) {
     for (const scope of ["client", "thread"]) {
@@ -319,6 +321,7 @@ test("alias-backed executor headers and body carry only the cache session, witho
       const identity = wrapped.providerSpecificData.codexClientIdentity as CodexClientIdentity;
       const headers = executor.buildHeaders(wrapped, true, clientHeaders);
       const transformed = executor.transformRequest("gpt-5.5", body, true, wrapped);
+      applyCodexCacheSessionHeader(headers, transformed, wrapped);
       const metadata = transformed.client_metadata as Record<string, unknown>;
       assert.equal(identity.clientPresentedIdentity, false);
       assert.equal(headers["thread-id"], undefined);
