@@ -107,7 +107,8 @@ function isThinkingClaudeDelta(data: Record<string, unknown>): boolean {
   return type === "thinking_delta" || type === "signature_delta";
 }
 
-function observeClaudePayload(state: EmptyTurnExecution, data: Record<string, unknown>) {
+/** Record which kinds of content block a Claude payload opened. */
+function observeClaudeBlocks(state: EmptyTurnExecution, data: Record<string, unknown>) {
   const openedStreamBlock = data.type === "content_block_start";
   const openedNonThinkingStreamBlock =
     openedStreamBlock && !isThinkingClaudeBlock(data.content_block);
@@ -125,6 +126,10 @@ function observeClaudePayload(state: EmptyTurnExecution, data: Record<string, un
   if (openedNonThinkingStreamBlock || openedNonThinkingDelta || openedNonThinkingMessageBlock) {
     state.openedNonThinkingBlock = true;
   }
+}
+
+function observeClaudePayload(state: EmptyTurnExecution, data: Record<string, unknown>) {
+  observeClaudeBlocks(state, data);
   const delta = data.delta as Record<string, unknown> | undefined;
   const reason = data.stop_reason ?? delta?.stop_reason;
   if (NORMAL_CLAUDE_STOP_REASONS.has(reason as string)) state.normalStop = true;
