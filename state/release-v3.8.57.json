@@ -89,17 +89,6 @@
   },
   "history": [
     {
-      "at": "2026-12-26T16:59:15.455Z",
-      "type": "flaky-rerun",
-      "batchId": "b60",
-      "prs": [
-        24211
-      ],
-      "sha": "e9bcb56683a17aba7c80b63597e85633e5918760",
-      "detail": "re-running the failed jobs of b60 once (Gate / CI, Unit Tests (2/16)) before dequeuing #24211",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51979038049"
-    },
-    {
       "at": "2026-12-26T17:00:04.576Z",
       "type": "batch-started",
       "batchId": "b61",
@@ -3732,9 +3721,21 @@
       "sha": "9f488bc10e57f1c77c84e6fe36dd67862b14dd40",
       "detail": "round of 2 prefixes of 3 PRs (1, 2), all on 9f488bc10e57",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52194054326"
+    },
+    {
+      "at": "2026-12-28T00:48:39.612Z",
+      "type": "checks-green",
+      "batchId": "b111",
+      "prs": [
+        24315,
+        24314
+      ],
+      "sha": "c6b32536017ef066fa4c447b5bd598bd67677098",
+      "detail": "prefix 2 of 3 (parallel round)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52197558823"
     }
   ],
-  "updatedAt": "2026-12-28T00:22:17.991Z",
+  "updatedAt": "2026-12-28T00:48:57.103Z",
   "batchWindow": 11,
   "round": {
     "rootBatchId": "b106",
@@ -3877,7 +3878,7 @@
         ],
         "size": 2,
         "startedAt": "2026-12-28T00:21:56.077Z",
-        "status": "testing"
+        "status": "green"
       }
     ]
   }
