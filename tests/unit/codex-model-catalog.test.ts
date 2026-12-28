@@ -452,7 +452,7 @@ describe("Desktop chat catalog input ordering", () => {
     ];
     const prioritized = readCatalogChatModels({ data }, true);
     assert.deepEqual(prioritized.slice(0, 4), [
-      { id: "combo/ordinary", context_length: undefined },
+      { id: "combo/ordinary", context_length: undefined, owned_by: "combo" },
       { id: "openai/manual", context_length: undefined },
       { id: "fixture/imported", context_length: 12345 },
       { id: "openai/fixture-0", context_length: undefined },

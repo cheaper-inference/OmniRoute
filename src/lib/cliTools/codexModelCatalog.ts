@@ -21,6 +21,10 @@ const CODE_MODE_OVERRIDES = {
   experimental_supported_tools: [],
 };
 
+/** A combo name can contain a slash, so only the listing tells it from a provider's model. */
+const isComboRow = (model: CatalogModelInput) =>
+  !!model && typeof model === "object" && model.owned_by === "combo";
+
 /** Code Mode and multi-agent as Codex's own models have them; `use_responses_lite` stays off. */
 function codeModeFields(entries: CodexCatalogEntry[]) {
   const model = entries
@@ -265,7 +269,7 @@ export function buildCodexModelCatalog(
   bundledCatalog: unknown,
   models: CatalogModelInput[],
   contextWindowOverride?: CodexContextWindowOverride,
-  isCodeModeModel: (id: string) => boolean = () => false
+  isCodeModeModel: (id: string, isCombo: boolean) => boolean = () => false
 ): CodexModelCatalog {
   const rawBundled = (bundledCatalog as { models?: unknown } | null)?.models;
   const bundled = (Array.isArray(rawBundled) ? rawBundled : []).filter(isValidEntry);
@@ -299,7 +303,7 @@ export function buildCodexModelCatalog(
     entry.availability_nux = null;
 
     applyCatalogProfile(choice, model, raw, contextWindowOverride);
-    if (!isCodexProviderModel(model.id) && isCodeModeModel(model.id)) {
+    if (!isCodexProviderModel(model.id) && isCodeModeModel(model.id, isComboRow(raw))) {
       Object.assign(entry, codeMode);
     }
 
@@ -409,6 +413,7 @@ export function readCatalogChatModels(
       return m;
     }
     const base: CatalogListEntry = { id: m.id, context_length: m.context_length };
+    if (isComboRow(m)) base.owned_by = m.owned_by;
     if (Array.isArray(m.capabilities?.effort_tiers)) {
       base.capabilities = { effort_tiers: m.capabilities.effort_tiers };
     }

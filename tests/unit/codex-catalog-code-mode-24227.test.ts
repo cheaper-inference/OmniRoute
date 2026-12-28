@@ -18,6 +18,7 @@ const nodes = await import("../../src/lib/db/providers/nodes.ts");
 const route = await import("../../src/app/api/model-capability-overrides/route.ts");
 const { codexDesktopCatalogResponse, getCodexDesktopTemplatePath } =
   await import("../../src/lib/cliTools/codexDesktopCatalog.ts");
+const { readCatalogChatModels } = await import("../../src/lib/cliTools/codexModelCatalog.ts");
 const { getCodexCatalogPath, writeCodexModelCatalog } =
   await import("../../src/lib/cliTools/codexModelCatalogWriter.ts");
 
@@ -60,6 +61,7 @@ const IDS = [
   "auto/cheap",
   "auto",
   "my-combo",
+  "team/cheap",
   "other/gpt-5.6-sol",
 ];
 
@@ -67,12 +69,14 @@ async function desktopCatalog(models: { models: Entry[] } | object = bundled): P
   const template = getCodexDesktopTemplatePath(path.join(HOME, ".codex"));
   fs.mkdirSync(path.dirname(template), { recursive: true });
   fs.writeFileSync(template, JSON.stringify(models));
-  const response = await codexDesktopCatalogResponse(
-    Response.json({ data: IDS.map((id) => ({ id })) })
-  );
+  const response = await codexDesktopCatalogResponse(Response.json({ data: rows() }));
   assert.equal(response.status, 200);
   return ((await response.json()) as { models: Entry[] }).models;
 }
+
+/** A combo name can contain a slash; the listing marks combos and auto routes by their owner. */
+const COMBOS = ["auto", "auto/cheap", "my-combo", "team/cheap"];
+const rows = () => IDS.map((id) => ({ id, ...(COMBOS.includes(id) ? { owned_by: "combo" } : {}) }));
 
 /** The catalog file that OmniRoute writes for the Codex CLI. */
 async function writtenCatalog(): Promise<Entry[]> {
@@ -81,7 +85,7 @@ async function writtenCatalog(): Promise<Entry[]> {
   await writeCodexModelCatalog({
     codexDir,
     selectedModels: [],
-    listModels: async () => IDS.map((id) => ({ id })),
+    listModels: async () => readCatalogChatModels({ data: rows() }),
     loadBundled: async () => bundled as never,
   });
   return JSON.parse(fs.readFileSync(getCodexCatalogPath(codexDir), "utf8")).models;
@@ -131,6 +135,7 @@ test("an opted-in entry gets Code Mode and multi-agent like Codex's first model"
     "auto/cheap",
     "combo/auto",
     "combo/my-combo",
+    "combo/team/cheap",
   ];
   for (const target of targets) await patch(target);
 
@@ -141,6 +146,7 @@ test("an opted-in entry gets Code Mode and multi-agent like Codex's first model"
     "claude/claude-sonnet-5-6",
     "my-combo",
     "mynode/kimi",
+    "team/cheap",
   ];
   for (const entries of [await desktopCatalog(), await writtenCatalog()]) {
     assert.deepEqual(optedIn(entries).sort(), expected);
@@ -169,4 +175,10 @@ test("an override for a codex model does not change its entry", async () => {
   await patch("codex/gpt-5.5");
   assert.deepEqual(await desktopCatalog(), before);
   await remove("codex/gpt-5.5");
+});
+
+test("an override for a provider's model does not reach a combo with the same name", async () => {
+  await patch("team/cheap");
+  assert.deepEqual(optedIn(await desktopCatalog()), []);
+  await remove("team/cheap");
 });
