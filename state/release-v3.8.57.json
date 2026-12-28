@@ -2,7 +2,41 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b128",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.57/b128-a158754891d6",
+    "candidateSha": "a158754891d625e9e2d75974a8c2ef7604f36c02",
+    "baseSha": "198b9e6bd73905d2d9b5b52db433b5aa1cce716f",
+    "treeSha": "431cd556a4a22d2e369a15798615bb896e4acc23",
+    "prs": [
+      {
+        "n": 24349,
+        "head": "fe9ea16df2a0242fd60e700bd10b94c8c4a5a685",
+        "title": "fix(cli): make omniroute skills execute run the skill",
+        "author": "Kelpy2004",
+        "labeledAt": "2026-12-28T10:05:42Z"
+      },
+      {
+        "n": 24323,
+        "head": "45d8a248dc6ada30681c0c2d5cb8ee945cb31076",
+        "title": "fix(oauth): derive Google loopback hint from resolved callback",
+        "author": "CavoruBot",
+        "labeledAt": "2026-12-28T10:05:45Z"
+      },
+      {
+        "n": 24342,
+        "head": "1bce9e54ef862a1aa2315bcfa285cd0cb4110e1c",
+        "title": "fix(combo): accept local empty suggestion replies in quality validation",
+        "author": "CavoruBot",
+        "labeledAt": "2026-12-28T10:05:49Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-28T10:16:38.458Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "198b9e6bd73905d2d9b5b52db433b5aa1cce716f",
@@ -79,8 +113,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 127,
-    "ciRuns": 130,
+    "batchSeq": 128,
+    "ciRuns": 131,
     "landedPrs": 462,
     "landedBatches": 106,
     "redBatches": 21,
@@ -88,22 +122,6 @@
     "culprits": 5
   },
   "history": [
-    {
-      "at": "2026-12-26T23:06:20.396Z",
-      "type": "batch-started",
-      "batchId": "b77",
-      "prs": [
-        24245
-      ],
-      "sha": "829c52276182b284f6a95f33cc6140c9d2c1be9d",
-      "detail": "1 PR(s) on 6cf6325a7eea; window 11",
-      "labeledAt": {
-        "24245": "2026-12-26T23:05:14Z"
-      },
-      "kind": "root",
-      "window": 11,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52022342359"
-    },
     {
       "at": "2026-12-26T23:33:41.808Z",
       "type": "checks-green",
@@ -3817,8 +3835,28 @@
       ],
       "sha": "198b9e6bd73905d2d9b5b52db433b5aa1cce716f",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52272289514"
+    },
+    {
+      "at": "2026-12-28T10:16:42.150Z",
+      "type": "batch-started",
+      "batchId": "b128",
+      "prs": [
+        24349,
+        24323,
+        24342
+      ],
+      "sha": "a158754891d625e9e2d75974a8c2ef7604f36c02",
+      "detail": "3 PR(s) on 198b9e6bd739; window 9",
+      "labeledAt": {
+        "24323": "2026-12-28T10:05:45Z",
+        "24342": "2026-12-28T10:05:49Z",
+        "24349": "2026-12-28T10:05:42Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52273948211"
     }
   ],
-  "updatedAt": "2026-12-28T10:07:00.073Z",
+  "updatedAt": "2026-12-28T10:16:43.691Z",
   "batchWindow": 9
 }
