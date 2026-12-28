@@ -52,21 +52,7 @@ function frameErrorStatus(err: unknown): number | undefined {
  * when it has one, so a 429 inside an error frame keeps its class for fallback and client retry.
  */
 export function extractSSEErrorFrame(rawSSE: unknown): { message: string; status?: number } | null {
-  const lines = String(rawSSE || "").split("\n");
-
-  for (const line of lines) {
-    const trimmed = line.trim();
-    if (!trimmed.startsWith("data:")) continue;
-    const payload = trimmed.slice(5).trim();
-    if (!payload || payload === "[DONE]") continue;
-
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(payload);
-    } catch {
-      continue; // Ignore malformed lines and keep scanning.
-    }
-
+  for (const { event, data: parsed } of readSSEEvents(rawSSE, true)) {
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) continue;
     const record = parsed as Record<string, unknown>;
 
@@ -77,7 +63,9 @@ export function extractSSEErrorFrame(rawSSE: unknown): { message: string; status
     const err = record.error;
     if (err == null) {
       // Gateways also fail without an `error` key: `{"statusCode":429,...}` on HTTP 200.
-      const frame = classifyChoicelessErrorFrame(record);
+      const frame = classifyChoicelessErrorFrame(
+        event === "error" ? { ...record, object: "error" } : record
+      );
       const text = frame && sanitizeErrorMessage(frame.message);
       if (frame && text) return { message: text, status: frame.status };
       continue;
@@ -104,53 +92,50 @@ export function extractSSEErrorFrame(rawSSE: unknown): { message: string; status
   return null;
 }
 
-/**
- * Convert OpenAI-style SSE chunks into a single non-streaming JSON response.
- * Used as a fallback when upstream returns text/event-stream for stream=false.
- */
-function readSSEEvents(rawSSE) {
+/** Read whole JSON events. Some compatible relays omit blank lines between records. */
+function readSSEEvents(rawSSE, allowAdjacentRecords = false) {
   const lines = String(rawSSE || "").split("\n");
   const events = [];
   let currentEvent = "";
   let currentData = [];
 
-  const flush = () => {
-    if (currentData.length === 0) {
-      currentEvent = "";
-      return;
-    }
-
-    const payload = currentData.join("\n").trim();
-    currentData = [];
-    if (!payload || payload === "[DONE]") {
-      currentEvent = "";
-      return;
-    }
-
+  const append = (payload: string) => {
+    let data;
     try {
-      const data = JSON.parse(payload);
-      if (
-        currentEvent &&
-        data &&
-        typeof data === "object" &&
-        !Array.isArray(data) &&
-        typeof data.type !== "string"
-      ) {
-        data.type = currentEvent;
-      }
-      events.push({
-        event: currentEvent || undefined,
-        data,
-      });
+      data = JSON.parse(payload);
     } catch {
-      // Ignore malformed SSE events and continue best-effort parsing.
+      if (currentEvent !== "error") return false;
+      data = payload;
     }
+    // Keep the error signal but never forward unstructured provider text.
+    if (currentEvent === "error" && typeof data === "string" && data.trim()) {
+      data = { type: "error" };
+    }
+    if (
+      currentEvent &&
+      data &&
+      typeof data === "object" &&
+      !Array.isArray(data) &&
+      typeof data.type !== "string"
+    ) {
+      data.type = currentEvent;
+    }
+    events.push({ event: currentEvent || undefined, data });
+    return true;
+  };
 
+  const flush = () => {
+    const payload = currentData.join("\n").trim();
+    if (payload && !append(payload) && allowAdjacentRecords && currentData.length > 1) {
+      // Only fall back to individual lines when the combined event is not JSON.
+      for (const line of currentData) append(line);
+    }
+    currentData = [];
     currentEvent = "";
   };
 
   for (const rawLine of lines) {
-    const line = rawLine.replace(/\r$/, "");
+    const line = allowAdjacentRecords ? rawLine.trim() : rawLine.replace(/\r$/, "");
     if (line.trim() === "") {
       flush();
       continue;
@@ -740,9 +725,25 @@ function cloneResponseItem(item) {
   };
 }
 
+// Single-message relays may omit output_index, even when a tool precedes the message.
+function unindexedTextTarget(
+  items: Map<number, { type?: string; id?: string }>,
+  itemId: string
+): number | null {
+  if (!items.size) return 0;
+  let match: number | null = null;
+  for (const [index, item] of items) {
+    if (item.type !== "message" || (itemId && item.id !== itemId)) continue;
+    if (match !== null) return null;
+    match = index;
+  }
+  return match;
+}
+
 function ensureResponsesMessageItem(outputItems, outputIndex, itemId) {
   const existing = outputItems.get(outputIndex);
   if (existing?.type === "message") return existing;
+  if (existing?.type) return null;
 
   const next = {
     ...(existing && typeof existing === "object" ? existing : {}),
@@ -926,25 +927,9 @@ function withholdCutResponsesFunctionCalls(streamCut: boolean, items: unknown[])
 }
 
 export function parseSSEToResponsesOutput(rawSSE, fallbackModel) {
-  const lines = String(rawSSE || "").split("\n");
-  const events = [];
-
-  for (const line of lines) {
-    const trimmed = line.trim();
-    if (!trimmed.startsWith("data:")) continue;
-    const payload = trimmed.slice(5).trim();
-    if (!payload || payload === "[DONE]") continue;
-    try {
-      const parsed = JSON.parse(payload);
-      const record = toRecord(parsed);
-      if (Object.keys(record).length > 0) {
-        events.push(record);
-      }
-    } catch {
-      // Ignore malformed lines and continue best-effort parsing.
-    }
-  }
-
+  const events = readSSEEvents(rawSSE, true)
+    .map((event) => toRecord(event.data))
+    .filter((record) => Object.keys(record).length > 0);
   if (events.length === 0) return null;
 
   let terminalResponse = null;
@@ -954,10 +939,9 @@ export function parseSSEToResponsesOutput(rawSSE, fallbackModel) {
 
   for (const evt of events) {
     const eventType = toString(evt?.type);
-    // Single-message Responses relays can omit the index on text deltas.
     const outputIndex =
       eventType === "response.output_text.delta" && evt.output_index === undefined
-        ? 0
+        ? unindexedTextTarget(outputItems, toIdString(evt.item_id))
         : toOutputIndex(evt.output_index);
     const item = toRecord(evt?.item);
 
@@ -980,6 +964,7 @@ export function parseSSEToResponsesOutput(rawSSE, fallbackModel) {
       // Untrusted sparse indices must not allocate enormous reconstructed arrays.
       if (contentIndex < 0 || contentIndex >= 4096) continue;
       const messageItem = ensureResponsesMessageItem(outputItems, outputIndex, evt.item_id);
+      if (!messageItem) continue;
       const content = Array.isArray(messageItem.content) ? messageItem.content : [];
       const firstPart = { ...toRecord(content[contentIndex]) };
       firstPart.type = refusal ? "refusal" : "output_text";
@@ -1000,6 +985,7 @@ export function parseSSEToResponsesOutput(rawSSE, fallbackModel) {
       const contentIndex = toOutputIndex(evt.content_index) ?? 0;
       if (contentIndex < 0 || contentIndex >= 4096) continue;
       const messageItem = ensureResponsesMessageItem(outputItems, outputIndex, evt.item_id);
+      if (!messageItem) continue;
       const content = Array.isArray(messageItem.content) ? messageItem.content : [];
       const firstPart = { ...toRecord(content[contentIndex]) };
       firstPart.type = refusal ? "refusal" : "output_text";
@@ -1103,24 +1089,16 @@ export function parseSSEToResponsesOutput(rawSSE, fallbackModel) {
         return recoverEmptyMessageSnapshot(existing, record);
       })
     : [];
-  // #3948 — A Responses-API terminal snapshot (`response.completed`) can carry a
-  // non-empty `output` that LACKS the assistant message item (e.g. only a
-  // `reasoning` item) even though the streamed `output_text` deltas reconstructed
-  // a full message. Preferring such a textless terminal output drops the
-  // assistant text → empty content on `stream:false` (n8n combo). When the
-  // terminal output has no message item but the reconstructed delta output does,
-  // use the reconstructed output (a superset carrying the message). The terminal
-  // snapshot still wins whenever it already contains the message item.
-  const outputHasMessage = (items: unknown[]) =>
-    items.some((item) => toRecord(item).type === "message");
+  // #3948 — Recover streamed text for reasoning-only snapshots. A terminal
+  // message or function call already carries the authoritative output.
+  const hasMessageOrCall = pickedOutput.some(
+    (item) => item.type === "message" || item.type === "function_call"
+  );
   const chosenOutput =
-    pickedOutput.length > 0 &&
-    !outputHasMessage(pickedOutput) &&
-    outputHasMessage(reconstructedOutput)
+    pickedOutput.length === 0 ||
+    (!hasMessageOrCall && reconstructedOutput.some((item) => item.type === "message"))
       ? reconstructedOutput
-      : pickedOutput.length > 0
-        ? pickedOutput
-        : reconstructedOutput;
+      : pickedOutput;
   const statusFallback =
     terminalEventType === "response.cancelled"
       ? "cancelled"

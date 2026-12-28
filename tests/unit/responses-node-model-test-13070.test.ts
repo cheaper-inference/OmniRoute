@@ -208,6 +208,13 @@ for (const failure of [
     response: { status: "failed", error: { message: "Generation failed" } },
   },
   { type: "error", message: "Generation failed" },
+  { type: "named error", raw: 'event: error\ndata: {"message":"Generation failed"}\n\n' },
+  { type: "plaintext error", raw: "event: error\ndata: untrusted\ndata: details\n\n" },
+  { type: "string error", raw: 'event: error\ndata: "untrusted details"\n\n' },
+  {
+    type: "multi-line error",
+    raw: 'data: {"type":"error",\ndata: "message":"Generation failed"}\n\n',
+  },
 ]) {
   test(`a stream-only Responses probe rejects partial text followed by ${failure.type}`, async () => {
     const { result, streams } = await runProbe(failure.type + "-model", (stream) => {
@@ -217,10 +224,11 @@ for (const failure of [
       const frames = [
         { type: "response.created", response: { id: "resp_test", status: "in_progress" } },
         { type: "response.output_text.delta", output_index: 0, delta: "partial" },
-        failure,
       ];
+      const errorEvent =
+        "raw" in failure ? failure.raw : "data: " + JSON.stringify(failure) + "\n\n";
       return new Response(
-        frames.map((frame) => "data: " + JSON.stringify(frame) + "\n\n").join(""),
+        frames.map((frame) => "data: " + JSON.stringify(frame) + "\n\n").join("") + errorEvent,
         {
           headers: { "content-type": "text/event-stream" },
         }
@@ -229,5 +237,6 @@ for (const failure of [
     assert.deepEqual(streams, [false, true]);
     assert.equal(result.status, "error");
     assert.equal(result.responseText, undefined);
+    assert.doesNotMatch(JSON.stringify(result), /untrusted/);
   });
 }

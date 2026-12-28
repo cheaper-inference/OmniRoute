@@ -1,8 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const { parseSSEToOpenAIResponse, parseSSEToClaudeResponse, parseSSEToResponsesOutput } =
-  await import("../../open-sse/handlers/sseParser.ts");
+const {
+  extractSSEErrorFrame,
+  parseSSEToOpenAIResponse,
+  parseSSEToClaudeResponse,
+  parseSSEToResponsesOutput,
+} = await import("../../open-sse/handlers/sseParser.ts");
 const { parseSSEToGeminiResponse } =
   await import("../../open-sse/handlers/sseParser/geminiResponse.ts");
 
@@ -674,3 +678,93 @@ for (const wrapped of [false, true]) {
     });
   }
 }
+
+function parseTextDeltas(items: unknown[], deltas: unknown[], output: unknown[] = []) {
+  const frames = [
+    ...items.map((item, output_index) => ({
+      type: "response.output_item.added",
+      output_index,
+      item,
+    })),
+    ...deltas,
+    { type: "response.completed", response: { status: "completed", output } },
+  ];
+  return parseSSEToResponsesOutput(
+    frames.map((frame) => "data: " + JSON.stringify(frame) + "\n\n").join(""),
+    "m"
+  ).output;
+}
+
+test("unindexed Responses text follows its item_id without replacing a function call", () => {
+  const call = { type: "function_call", id: "fc", call_id: "c", name: "lookup", arguments: "{}" };
+  const message = { type: "message", id: "msg", role: "assistant", content: [] };
+  const output = parseTextDeltas(
+    [call, message],
+    [
+      { type: "response.output_text.delta", item_id: "msg", delta: "Hello" },
+      { type: "response.output_text.delta", delta: "!" },
+      { type: "response.output_text.delta", item_id: "fc", delta: "wrong" },
+      { type: "response.output_text.delta", output_index: 0, delta: "wrong" },
+    ]
+  );
+  assert.deepEqual(output[0], call);
+  assert.equal(output[1].id, "msg");
+  assert.equal(output[1].content[0].text, "Hello!");
+});
+
+test("unindexed text yields to terminal function calls with or without an announcement", () => {
+  const call = {
+    type: "function_call",
+    id: "fc",
+    call_id: "c",
+    name: "lookup",
+    arguments: '{"q":"x"}',
+  };
+  const delta = { type: "response.output_text.delta", delta: "draft" };
+  const message = { type: "message", id: "msg", role: "assistant", content: [] };
+  for (const items of [[{ ...call, arguments: "" }, message], []]) {
+    assert.deepEqual(parseTextDeltas(items, [delta], [call]), [call]);
+  }
+});
+
+test("unindexed text never guesses between messages or replaces a complete snapshot", () => {
+  const messages = ["a", "b"].map((id) => ({ type: "message", id, content: [] }));
+  const delta = { type: "response.output_text.delta", delta: "draft" };
+  const deltas = [delta, { ...delta, item_id: "unknown" }, { ...delta, item_id: "b" }];
+  const output = parseTextDeltas(messages, deltas);
+  assert.deepEqual(output[0].content, []);
+  assert.equal(output[1].content[0].text, "draft");
+  const final = { ...messages[1], content: [{ type: "output_text", text: "final" }] };
+  assert.equal(parseTextDeltas(messages, deltas, [final])[0].content[0].text, "final");
+});
+
+test("named text errors use the generic server error without exposing the payload", () => {
+  for (const data of ["data: untrusted\ndata: details", 'data: "untrusted details"']) {
+    assert.equal(
+      extractSSEErrorFrame("event: error\n" + data + "\n\n")?.message,
+      "Unknown server error"
+    );
+  }
+});
+
+test("buffered errors respect event boundaries and tolerate adjacent relay records", () => {
+  assert.equal(extractSSEErrorFrame('data: ordinary\ndata: text\n\ndata: "ordinary"\n\n'), null);
+  assert.equal(
+    extractSSEErrorFrame('event: error\ndata: {"status":429,"message":"slow down"}\n\n')?.status,
+    429
+  );
+  assert.equal(
+    extractSSEErrorFrame('data: {"metadata":\ndata: {"error":"not a failure"}\ndata: }\n\n'),
+    null
+  );
+  assert.equal(
+    extractSSEErrorFrame('event: error\ndata: {"type":"server_error","message":"failed"}\n\n')
+      ?.message,
+    "failed"
+  );
+  assert.equal(
+    extractSSEErrorFrame('data: {"choices":[]}\n data: {"error":"relay failed"}\ndata: [DONE]')
+      ?.message,
+    "relay failed"
+  );
+});

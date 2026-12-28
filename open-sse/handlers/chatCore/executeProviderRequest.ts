@@ -712,6 +712,8 @@ export async function executeProviderRequest(
                 ?.trim()
                 .toLowerCase() === "stream must be set to true"
             ) {
+              // Classification consumed the clone. Discard the original without waiting for
+              // stream cancellation, so cleanup cannot hold the account slot or stall retry.
               void res.response.body?.cancel().catch(() => {});
               releaseAccountSemaphore();
               requestStream = true;
