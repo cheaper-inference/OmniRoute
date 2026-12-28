@@ -47,7 +47,8 @@ export function resolveKeyCompressionPlan(
     ? directive.slice("engine:".length).trim()
     : null;
   const requested = engines.find((engine) => engine === engineId);
-  const allowLossy = allowsLossyCompression(header, config.allowLossyByDefault, Boolean(requested));
+  const requireHeader = config.requireLossyCompressionHeader === true;
+  const allowLossy = allowsLossyCompression(header, requireHeader, Boolean(requested));
   const stackedPipeline = (requested ? [requested] : engines)
     .filter((engine) => allowLossy || isSafeDefault(engine))
     .sort((a, b) => engineMeta(a).stackPriority - engineMeta(b).stackPriority)
@@ -57,7 +58,7 @@ export function resolveKeyCompressionPlan(
     stackedPipeline,
     source: requested ? "request-header" : "api-key",
   };
-  return applyLossyRequestPolicy(plan, header, undefined, config.allowLossyByDefault);
+  return applyLossyRequestPolicy(plan, header, undefined, requireHeader);
 }
 
 export async function resolveCompressionSettings(log?: LoggerLike): Promise<{

@@ -139,7 +139,7 @@ test.after(async () => {
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
-test("native Codex HTTP sends compressed tool output after the operator opts in", async () => {
+test("native Codex HTTP compresses with no header unless the operator requires one", async () => {
   await updateCompressionSettings({
     enabled: true,
     engines: { "codex-responses": { enabled: true } },
@@ -168,9 +168,9 @@ test("native Codex HTTP sends compressed tool output after the operator opts in"
     assert.equal(responses.length, 1);
     return responses[0].body.input.find((item) => item.type === "function_call_output")?.output;
   }
-  assert.equal(await upstreamOutput(), output);
-  await updateCompressionSettings({ allowLossyByDefault: true });
   assert.equal(await upstreamOutput(), JSON.stringify(rows));
+  await updateCompressionSettings({ requireLossyCompressionHeader: true });
+  assert.equal(await upstreamOutput(), output);
 });
 
 test("chatCore persists child cooldown for each rotated Codex attempt", async () => {

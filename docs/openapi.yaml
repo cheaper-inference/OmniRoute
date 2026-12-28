@@ -3819,10 +3819,10 @@ paths:
               properties:
                 enabled:
                   type: boolean
-                allowLossyByDefault:
+                requireLossyCompressionHeader:
                   type: boolean
                   default: false
-                  description: Allow configured lossy compression on ordinary requests without a client opt-in.
+                  description: Require a client opt-in header to run configured lossy compression.
                 defaultMode:
                   type: string
                   enum: [off, lite, standard, aggressive, ultra, rtk, stacked]

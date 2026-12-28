@@ -55,6 +55,7 @@ test.after(async () => {
 async function storeLegacyStackedSettings() {
   await compressionDb.updateCompressionSettings({
     enabled: true,
+    requireLossyCompressionHeader: true,
     defaultMode: "stacked",
     autoTriggerTokens: 0,
     cavemanOutputMode: { enabled: false, intensity: "full", autoClarity: true },
@@ -154,21 +155,22 @@ test("allow-lossy still runs the lossy steps of an edited default combo", async 
   assert.match(toolContent, RTK_MARKER);
 });
 
-test("the saved operator opt-in runs configured RTK without request headers", async () => {
-  await storeLegacyStackedSettings();
+test("configured RTK needs no header unless the operator requires one", async () => {
+  await compressionDb.updateCompressionSettings({ enabled: true, defaultMode: "stacked" });
   compressionCombosDb.setEngineInDefaultCombo("rtk", true);
-  assert.doesNotMatch((await sendRepeatedToolOutput()).toolContent, RTK_MARKER);
-
-  const optIn = compressionSettingsUpdateSchema.parse({ allowLossyByDefault: true });
-  await compressionDb.updateCompressionSettings(optIn);
-  assert.equal((await compressionDb.getCompressionSettings()).allowLossyByDefault, true);
+  assert.equal((await compressionDb.getCompressionSettings()).requireLossyCompressionHeader, false);
   assert.match((await sendRepeatedToolOutput()).toolContent, RTK_MARKER);
   for (const directive of ["safe", "default", "off"]) {
     assert.doesNotMatch((await sendRepeatedToolOutput(directive)).toolContent, RTK_MARKER);
   }
 
-  await compressionDb.updateCompressionSettings({ allowLossyByDefault: false });
+  const optIn = compressionSettingsUpdateSchema.parse({ requireLossyCompressionHeader: true });
+  await compressionDb.updateCompressionSettings(optIn);
+  assert.equal((await compressionDb.getCompressionSettings()).requireLossyCompressionHeader, true);
   assert.doesNotMatch((await sendRepeatedToolOutput()).toolContent, RTK_MARKER);
+  assert.match((await sendRepeatedToolOutput("allow-lossy")).toolContent, RTK_MARKER);
+  await compressionDb.updateCompressionSettings({ enabled: false });
+  assert.doesNotMatch((await sendRepeatedToolOutput("allow-lossy")).toolContent, RTK_MARKER);
 });
 
 test("a named combo chosen by the compression header is not replaced by the default combo", async () => {
@@ -379,6 +381,7 @@ const PRODUCTION_CONTEXT_BUDGET = {
 async function storeEnginesMapSettings() {
   await compressionDb.updateCompressionSettings({
     enabled: true,
+    requireLossyCompressionHeader: true,
     defaultMode: "stacked",
     autoTriggerTokens: 0,
     enginesExplicit: true,

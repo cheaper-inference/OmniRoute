@@ -1,7 +1,11 @@
 import type { CompressionConfig, CompressionPipelineStep } from "./types.ts";
 import type { DerivedPlan } from "./deriveDefaultPlan.ts";
 import { applyLossyRequestPolicy } from "./lossyRequestPolicy.ts";
-import { deriveDefaultPlanFromConfig, type DefaultPlanConfig } from "./planResolution.ts";
+import {
+  deriveDefaultPlanFromConfig,
+  isBuiltinStackedPipeline,
+  type DefaultPlanConfig,
+} from "./planResolution.ts";
 
 /** Named-combo map: combo id -> its stacked pipeline (operator-defined profiles). */
 export type NamedCombos = Record<string, CompressionPipelineStep[]>;
@@ -27,12 +31,14 @@ export type NamedCombos = Record<string, CompressionPipelineStep[]>;
  * The result then passes through applyLossyRequestPolicy — resolveBasePlan applies the same
  * policy to header-less requests. A stacked profile filters its own pipeline; a lossy single mode
  * retains the configured lossless steps and falls back to session-dedup + lite only when none
- * survive. Without this the Settings preview can advertise a pipeline different from the one the
- * runtime resolves (the preview-vs-runtime mismatch #12063 was about).
+ * survive. Legacy stacked settings may substitute the stored default combo, which uses the
+ * same policy as the rest of the preview.
  */
 export function deriveEffectivePreviewPlan(
-  config: DefaultPlanConfig & Pick<CompressionConfig, "allowLossyByDefault">,
-  combos: NamedCombos = {}
+  config: DefaultPlanConfig &
+    Pick<CompressionConfig, "requireLossyCompressionHeader" | "compressionComboId">,
+  combos: NamedCombos = {},
+  legacyDefaultPipeline?: CompressionPipelineStep[]
 ): DerivedPlan {
   if (!config.enabled) return { mode: "off", stackedPipeline: [] };
 
@@ -40,7 +46,28 @@ export function deriveEffectivePreviewPlan(
   const plan: DerivedPlan = activePipeline
     ? { mode: "stacked", stackedPipeline: activePipeline }
     : deriveDefaultPlanFromConfig(config, null, combos);
-  return applyLossyRequestPolicy(plan, null, config.stackedPipeline, config.allowLossyByDefault);
+  const effectivePlan = applyLossyRequestPolicy(
+    plan,
+    null,
+    config.stackedPipeline,
+    config.requireLossyCompressionHeader === true
+  );
+  if (
+    legacyDefaultPipeline?.length &&
+    effectivePlan.mode === "stacked" &&
+    !activePipeline &&
+    !config.enginesExplicit &&
+    !config.compressionComboId &&
+    isBuiltinStackedPipeline(config.stackedPipeline)
+  ) {
+    return applyLossyRequestPolicy(
+      { mode: "stacked", stackedPipeline: legacyDefaultPipeline },
+      null,
+      undefined,
+      config.requireLossyCompressionHeader === true
+    );
+  }
+  return effectivePlan;
 }
 
 /** Derives the conditional auto-trigger plan shown by static dashboard previews. */
@@ -60,5 +87,10 @@ export function deriveEffectiveAutoTriggerPreviewPlan(
     stackedPipeline: mode === "stacked" ? (config.stackedPipeline ?? []) : [],
     source: "auto-trigger",
   };
-  return applyLossyRequestPolicy(plan, null, config.stackedPipeline, config.allowLossyByDefault);
+  return applyLossyRequestPolicy(
+    plan,
+    null,
+    config.stackedPipeline,
+    config.requireLossyCompressionHeader === true
+  );
 }

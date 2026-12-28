@@ -16,6 +16,7 @@ import type {
 import type { CompressionSource } from "../../services/compression/deriveDefaultPlan.ts";
 import { applyLossyRequestPolicy } from "../../services/compression/lossyRequestPolicy.ts";
 import { planFromHeader } from "../../services/compression/planResolution.ts";
+export { isBuiltinStackedPipeline } from "../../services/compression/planResolution.ts";
 
 export type RuntimeCompressionCombo = {
   id: string;
@@ -27,21 +28,6 @@ export type RuntimeCompressionCombo = {
   outputStyles?: CompressionConfig["outputStyles"];
 };
 
-export function isBuiltinStackedPipeline(
-  pipeline: CompressionConfig["stackedPipeline"] | undefined
-): boolean {
-  if (!Array.isArray(pipeline) || pipeline.length !== 2) return false;
-  const [first, second] = pipeline;
-  return (
-    first?.engine === "rtk" &&
-    (first.intensity === undefined || first.intensity === "standard") &&
-    !first.config &&
-    second?.engine === "caveman" &&
-    (second.intensity === undefined || second.intensity === "full") &&
-    !second.config
-  );
-}
-
 export function isStackedCompressionCombo(
   compressionCombo: RuntimeCompressionCombo | null
 ): compressionCombo is RuntimeCompressionCombo {
@@ -52,14 +38,14 @@ export function isStackedCompressionCombo(
 
 /** Apply the request's lossy policy to a configured stacked pipeline. */
 export function applyStackedLossyRequestPolicy(
-  config: Pick<CompressionConfig, "allowLossyByDefault" | "stackedPipeline">,
+  config: Pick<CompressionConfig, "requireLossyCompressionHeader" | "stackedPipeline">,
   header: string | null
 ): RuntimeCompressionCombo["pipeline"] {
   return applyLossyRequestPolicy(
     { mode: "stacked", stackedPipeline: config.stackedPipeline ?? [] },
     header,
     undefined,
-    config.allowLossyByDefault
+    config.requireLossyCompressionHeader === true
   ).stackedPipeline as RuntimeCompressionCombo["pipeline"];
 }
 

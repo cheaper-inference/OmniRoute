@@ -61,11 +61,12 @@ interface CavemanOutputModeConfig {
 
 interface CompressionConfig {
   enabled: boolean;
-  allowLossyByDefault?: boolean;
+  requireLossyCompressionHeader?: boolean;
   defaultMode?: RuntimeCompressionConfig["defaultMode"];
   autoTriggerMode?: RuntimeCompressionConfig["autoTriggerMode"];
   autoTriggerTokens: number;
   comboOverrides?: RuntimeCompressionConfig["comboOverrides"];
+  compressionComboId?: string | null;
   stackedPipeline?: RuntimeCompressionConfig["stackedPipeline"];
   enginesExplicit?: boolean;
   preserveSystemPrompt: boolean;
@@ -110,7 +111,7 @@ const AUTO_TRIGGER_MAX = 100_000;
 
 const DEFAULT_CONFIG: CompressionConfig = {
   enabled: false,
-  allowLossyByDefault: false,
+  requireLossyCompressionHeader: false,
   autoTriggerTokens: 0,
   preserveSystemPrompt: true,
   engines: {},
@@ -326,13 +327,14 @@ function buildPreviewConfig(config: CompressionConfig): RuntimeCompressionConfig
   return {
     ...DEFAULT_COMPRESSION_CONFIG,
     enabled: config.enabled,
-    allowLossyByDefault: config.allowLossyByDefault,
+    requireLossyCompressionHeader: config.requireLossyCompressionHeader,
     defaultMode: config.defaultMode ?? DEFAULT_COMPRESSION_CONFIG.defaultMode,
     autoTriggerMode: config.autoTriggerMode,
     autoTriggerTokens: config.autoTriggerTokens,
     preserveSystemPrompt: config.preserveSystemPrompt,
     preserveSystemPromptMode: config.preserveSystemPromptMode,
     comboOverrides: config.comboOverrides ?? {},
+    compressionComboId: config.compressionComboId,
     stackedPipeline: config.stackedPipeline,
     engines: config.engines,
     enginesExplicit: config.enginesExplicit,
@@ -352,6 +354,7 @@ export default function CompressionPanel() {
   // Named-combo pipelines (id -> steps), so the "Effective pipeline" preview below can match
   // what a live request actually runs when an active profile is selected (#12063).
   const [namedCombos, setNamedCombos] = useState<NamedCombos>({});
+  const [legacyDefaultPipeline, setLegacyDefaultPipeline] = useState<NamedCombos[string]>();
   // #7530 — per-engine expandable guidance (tradeoffs/lossy/cache-impact); collapsed by
   // default so the grid stays scannable.
   const [expandedGuidance, setExpandedGuidance] = useState<Record<string, boolean>>({});
@@ -471,13 +474,20 @@ export default function CompressionPanel() {
 
     fetch("/api/context/combos")
       .then((r) => (r.ok ? r.json() : null))
-      .then((data: { combos?: Array<{ id: string; pipeline: NamedCombos[string] }> } | null) => {
-        if (ignore) return;
-        const combos = Array.isArray(data?.combos) ? data.combos : [];
-        const map: NamedCombos = {};
-        for (const combo of combos) map[combo.id] = combo.pipeline;
-        setNamedCombos(map);
-      })
+      .then(
+        (
+          data: {
+            combos?: Array<{ id: string; pipeline: NamedCombos[string]; isDefault?: boolean }>;
+          } | null
+        ) => {
+          if (ignore) return;
+          const combos = Array.isArray(data?.combos) ? data.combos : [];
+          const map: NamedCombos = {};
+          for (const combo of combos) map[combo.id] = combo.pipeline;
+          setNamedCombos(map);
+          setLegacyDefaultPipeline(combos.find((combo) => combo.isDefault)?.pipeline);
+        }
+      )
       .catch(() => {});
     return () => {
       ignore = true;
@@ -585,7 +595,7 @@ export default function CompressionPanel() {
   };
 
   const previewConfig = buildPreviewConfig(config);
-  const derived = deriveEffectivePreviewPlan(previewConfig, namedCombos);
+  const derived = deriveEffectivePreviewPlan(previewConfig, namedCombos, legacyDefaultPipeline);
   const autoTriggerDerived = deriveEffectiveAutoTriggerPreviewPlan(previewConfig, namedCombos);
   const derivedText = derivedPreviewText(derived, t);
   if (loading) {
@@ -687,10 +697,10 @@ export default function CompressionPanel() {
       <Toggle
         className="mb-4 flex w-full justify-between"
         side="right"
-        label={t("compressionAllowLossyByDefault")}
-        description={t("compressionAllowLossyByDefaultDesc")}
-        checked={config.allowLossyByDefault === true}
-        onChange={(allowLossyByDefault) => save({ allowLossyByDefault })}
+        label={t("compressionRequireLossyHeader")}
+        description={t("compressionRequireLossyHeaderDesc")}
+        checked={config.requireLossyCompressionHeader === true}
+        onChange={(requireLossyCompressionHeader) => save({ requireLossyCompressionHeader })}
         disabled={!config.enabled || saving}
       />
 

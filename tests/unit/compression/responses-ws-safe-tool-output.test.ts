@@ -27,6 +27,7 @@ test.after(async () => {
 test("Responses WS uses the scoped safe Lite plan instead of the stored clipping step", async () => {
   await compressionDb.updateCompressionSettings({
     enabled: true,
+    requireLossyCompressionHeader: true,
     defaultMode: "lite",
     autoTriggerTokens: 0,
     activeComboId: null,
@@ -70,9 +71,10 @@ test("Responses WS uses the scoped safe Lite plan instead of the stored clipping
   assert.equal(stored.stackedPipeline?.[0].config?.compressToolResults, true);
 });
 
-test("Responses WS applies the operator opt-in to the turn and honors request overrides", async () => {
+test("Responses WS runs configured engines by default and can require client opt-in", async () => {
   await compressionDb.updateCompressionSettings({
     enabled: true,
+    requireLossyCompressionHeader: false,
     engines: { lite: { enabled: false }, "codex-responses": { enabled: true } },
     stackedPipeline: [{ engine: "codex-responses" }],
   });
@@ -85,9 +87,6 @@ test("Responses WS applies the operator opt-in to the turn and honors request ov
     ],
   };
   const ctx = { provider: "codex", model: "gpt-5.4", requestId: "ws-operator-opt-in" };
-  assert.deepEqual(await applyResponsesWsCompression(body, ctx), body);
-
-  await compressionDb.updateCompressionSettings({ allowLossyByDefault: true });
   const result = await applyResponsesWsCompression(body, ctx);
   const expected = [body.input[0], { ...body.input[1], output: JSON.stringify(rows) }];
   assert.deepEqual(result.input, expected);
@@ -102,5 +101,11 @@ test("Responses WS applies the operator opt-in to the turn and honors request ov
   assert.deepEqual(
     await applyResponsesWsCompression(body, { ...ctx, compressionEnabled: false }),
     body
+  );
+  await compressionDb.updateCompressionSettings({ requireLossyCompressionHeader: true });
+  assert.deepEqual(await applyResponsesWsCompression(body, ctx), body);
+  assert.deepEqual(
+    (await applyResponsesWsCompression(body, { ...ctx, compressionHeader: "allow-lossy" })).input,
+    expected
   );
 });

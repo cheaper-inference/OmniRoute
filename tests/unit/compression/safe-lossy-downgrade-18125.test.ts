@@ -21,6 +21,7 @@ test("headerless lossy auto-trigger executes the configured safe headroom engine
   const config = {
     ...DEFAULT_COMPRESSION_CONFIG,
     enabled: true,
+    requireLossyCompressionHeader: true,
     autoTriggerTokens: 1,
     autoTriggerMode: "aggressive" as const,
     stackedPipeline: [
@@ -60,6 +61,7 @@ test("all-lossy auto-trigger configuration keeps the historical safe fallback", 
     {
       ...DEFAULT_COMPRESSION_CONFIG,
       enabled: true,
+      requireLossyCompressionHeader: true,
       autoTriggerTokens: 1,
       autoTriggerMode: "aggressive",
       stackedPipeline: [

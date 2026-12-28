@@ -41,6 +41,7 @@ describe("compression derived-pipeline integration (Task 12)", () => {
     return {
       ...DEFAULT_COMPRESSION_CONFIG,
       enabled: true,
+      requireLossyCompressionHeader: true,
       // Clear the seeded default stackedPipeline so the derived plan is the only source.
       stackedPipeline: [],
       // Panel-configured: the engines map drives dispatch (a stored engines row exists).

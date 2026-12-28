@@ -99,7 +99,7 @@ function setupFetchMock(overrides: Record<string, unknown> = {}) {
 // ── Tests ─────────────────────────────────────────────────────────────────
 
 describe("CompressionSettingsPage", () => {
-  it("saves the operator opt-in and updates the effective pipeline", async () => {
+  it("saves the client-header requirement and updates the effective pipeline", async () => {
     const fetch = setupFetchMock({
       enabled: true,
       enginesExplicit: true,
@@ -113,20 +113,20 @@ describe("CompressionSettingsPage", () => {
     });
 
     const toggle = container.querySelector<HTMLInputElement>(
-      '[role="switch"][aria-label="compressionAllowLossyByDefault"]'
+      '[role="switch"][aria-label="compressionRequireLossyHeader"]'
     );
     const preview = container.querySelector('[data-testid="derived-pipeline-preview"]');
     expect(toggle?.getAttribute("aria-checked")).toBe("false");
-    expect(preview?.textContent).toContain("compressionDerivedRuns");
+    expect(preview?.textContent).toContain("compressionDerivedMode");
 
     await act(async () => toggle?.click());
 
     const put = fetch.mock.calls.find(
       ([url, init]) => url === "/api/settings/compression" && init?.method === "PUT"
     );
-    expect(JSON.parse(String(put?.[1]?.body))).toEqual({ allowLossyByDefault: true });
+    expect(JSON.parse(String(put?.[1]?.body))).toEqual({ requireLossyCompressionHeader: true });
     expect(toggle?.getAttribute("aria-checked")).toBe("true");
-    expect(preview?.textContent).toContain("compressionDerivedMode");
+    expect(preview?.textContent).toContain("compressionDerivedRuns");
   });
 
   it("mounts without throwing and renders content", { timeout: 15000 }, async () => {

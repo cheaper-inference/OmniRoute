@@ -178,6 +178,7 @@ describe("Integration: strategySelector → aggressive pipeline", () => {
   it("full pipeline: strategySelector selects aggressive mode from config", () => {
     const config: CompressionConfig = {
       enabled: true,
+      requireLossyCompressionHeader: true,
       defaultMode: "aggressive",
       autoTriggerTokens: 0,
       cacheMinutes: 5,

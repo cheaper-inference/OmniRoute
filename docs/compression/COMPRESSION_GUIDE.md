@@ -241,11 +241,11 @@ turn it on. Values:
 | `engine:<id>` | A single engine when enabled, e.g. `engine:rtk`. This is the per-request opt-in for that engine. |
 | `<combo>`     | A named combo, matched by name (case-insensitive) first, then by id.                             |
 
-By default, lossy engines require `allow-lossy`, `engine:<id>`, or a named combo. To opt in for
-ordinary requests without configuring clients, enable **Allow lossy compression without a request
-override** in **Context → Settings**. It applies the configured pipeline, whose lossy steps can
-rewrite messages or shorten tool output. The master switch and per-key disable still apply, and
-`off`, `safe`, and `default` retain their request-level behavior.
+Prompt compression ships off. After you enable it, OmniRoute uses the configured engines on
+ordinary requests. Lossy steps can rewrite messages or shorten tool output. If clients should have
+to opt into those steps, enable **Require a client header for lossy compression** in
+**Context → Settings**. It requires `allow-lossy`, `engine:<id>`, or a named combo. The master switch
+and per-key disable still apply, and `off`, `safe`, and `default` remain request-level overrides.
 
 When a lossy Default, auto-trigger, or routing override is downgraded, OmniRoute keeps the
 recognized lossless steps from the configured stacked pipeline in order. It falls back to
