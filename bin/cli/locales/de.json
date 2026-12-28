@@ -184,7 +184,9 @@
     "quota": {
       "description": "Nutzung des Anbieterkontingents anzeigen",
       "provider": "Nach Anbieter-ID filtern",
-      "check": "Anzeigen, ob Kontingent für eine neue Anfrage verfügbar ist"
+      "check": "Anzeigen, ob Kontingent für eine neue Anfrage verfügbar ist",
+      "subscriptionWindows": "Zwischengespeichertes Abonnement Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% ( {resetAt} zurücksetzen)"
     },
     "agy": {
       "description": "Kontingent für das lokal angemeldete Antigravity- CLI Konto anzeigen",

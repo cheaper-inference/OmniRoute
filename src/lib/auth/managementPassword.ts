@@ -1,12 +1,12 @@
 import bcrypt from "bcryptjs";
 import { getSettings, updateSettings } from "@/lib/db/settings";
+// The well-known default password (CHANGEME): bootstrapping with it leaves the dashboard open
+// to anyone, so we warn loudly on boot (Seg2 hardening).
+import { INSECURE_DEFAULT_PASSWORDS } from "@/shared/constants/insecureDefaultPasswords";
+import { MAX_MANAGEMENT_PASSWORD_LENGTH } from "@/shared/constants/managementPassword.mjs";
 
 const BCRYPT_HASH_PATTERN = /^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/;
 const MANAGEMENT_PASSWORD_SALT_ROUNDS = 12;
-
-// Well-known placeholder shipped in `.env.example` (INITIAL_PASSWORD=CHANGEME). Bootstrapping
-// with it leaves the dashboard open to anyone, so we warn loudly on boot (Seg2 hardening).
-const INSECURE_DEFAULT_PASSWORDS = new Set(["CHANGEME"]);
 
 type JsonRecord = Record<string, unknown>;
 
@@ -109,12 +109,23 @@ export async function ensurePersistentManagementPasswordHash(
     };
   }
 
+  // isBcryptHash() leaves a plain-text password typed as never.
   const bootstrapPassword =
-    storedPassword ||
+    (storedPassword as string) ||
     getInitialPasswordValue(options.initialPassword ?? process.env.INITIAL_PASSWORD);
 
+  const warn = options.logger?.warn?.bind(options.logger) ?? console.warn;
+
+  if (bootstrapPassword && bootstrapPassword.length > MAX_MANAGEMENT_PASSWORD_LENGTH) {
+    warn(
+      `[AUTH] The management password is longer than ${MAX_MANAGEMENT_PASSWORD_LENGTH} characters, ` +
+        "the most the dashboard login accepts, so the login page will refuse it. Set a shorter one with " +
+        "`omniroute reset-password` (inside a container, `node bin/reset-password.mjs`). " +
+        "Changing INITIAL_PASSWORD has no effect once a password is saved."
+    );
+  }
+
   if (bootstrapPassword && INSECURE_DEFAULT_PASSWORDS.has(bootstrapPassword)) {
-    const warn = options.logger?.warn?.bind(options.logger) ?? console.warn;
     warn(
       '[AUTH][SECURITY] Management password is set to the well-known default "CHANGEME" ' +
         "(INITIAL_PASSWORD in .env.example). Anyone can sign in to the dashboard with it — " +
@@ -134,7 +145,8 @@ export async function ensurePersistentManagementPasswordHash(
   const passwordHash = await hashManagementPassword(bootstrapPassword);
   const updates: JsonRecord = { password: passwordHash };
 
-  if (settings.setupComplete !== true) {
+  // A placeholder password is not a finished setup: the first-run wizard still has to replace it.
+  if (settings.setupComplete !== true && !INSECURE_DEFAULT_PASSWORDS.has(bootstrapPassword)) {
     updates.setupComplete = true;
   }
   if (!storedPassword) {

@@ -41,17 +41,27 @@ test("Responses route builds one keepalive frame per request from the request mo
 
 test("Responses route retains opt-in quota recovery outside the streaming branch", () => {
   const streamingStart = routeSource.indexOf("if (wantsStreaming) {");
-  const nonStreamingStart = routeSource.indexOf(
-    "const handlerResponse = await handleChat(resolved, null, resolvedBody, correlationId);"
-  );
-  assert.ok(streamingStart >= 0 && nonStreamingStart > streamingStart);
+  const nonStreamingCall = routeSource.indexOf("return await respondWithoutTransportStream({");
+  assert.ok(streamingStart >= 0 && nonStreamingCall > streamingStart);
   assert.doesNotMatch(
-    routeSource.slice(streamingStart, nonStreamingStart),
+    routeSource.slice(streamingStart, nonStreamingCall),
     /maybeQueueQuotaSessionRecovery/
   );
+  assert.match(routeSource.slice(nonStreamingCall), /lease: admission\.lease,\s*finishAdmission,/);
+
+  const helperStart = routeSource.indexOf("async function respondWithoutTransportStream(");
+  const helperEnd = routeSource.indexOf("async function postHandler(");
+  assert.ok(helperStart >= 0 && helperEnd > helperStart);
+  const helper = routeSource.slice(helperStart, helperEnd);
   assert.match(
-    routeSource.slice(nonStreamingStart),
-    /const recoveryResponse = await maybeQueueQuotaSessionRecovery\(\{\s*request: resolved,\s*body: resolvedBody,\s*response: handlerResponse,\s*endpoint: "responses",\s*\}\);\s*return finishAdmission\(recoveryResponse\);/
+    helper,
+    /\.then\(\(handlerResponse\) =>\s*maybeQueueQuotaSessionRecovery\(\{\s*request: resolved,\s*body,\s*response: handlerResponse,\s*endpoint: "responses",\s*\}\)\s*\);/
+  );
+  // Both outcomes (SSE-to-client and JSON with keepalive) still release admission.
+  assert.match(helper, /return ctx\.finishAdmission\(await answer\);/);
+  assert.match(
+    helper,
+    /withEarlyJsonKeepalive\(\s*releaseChatAdmissionAfterHandler\(answer, ctx\.lease,/
   );
 });
 

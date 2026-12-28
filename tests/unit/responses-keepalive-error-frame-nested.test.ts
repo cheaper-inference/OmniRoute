@@ -50,16 +50,18 @@ test("a delayed Responses error retains top-level metadata and supplies a nested
     )
   );
   const frame = await readFrame(body, 400);
-  assert.equal(frame.type, "error");
-  assert.equal(frame.code, "bad_request");
-  assert.equal(frame.status_code, 400);
-  assert.equal(frame.error_type, "invalid_request_error");
+  assert.equal(frame.type, "response.failed");
+  assert.equal(frame.response.error.code, "bad_request");
+  assert.equal(frame.response.error.status_code, 400);
+  assert.equal(frame.response.error.error_type, "invalid_request_error");
   assert.equal(frame.sequence_number, SYNTHETIC_RESPONSES_SEQUENCE_NUMBER);
-  assert.deepEqual(frame.error, {
+  assert.deepEqual(frame.response.error, {
     type: "invalid_request_error",
     code: "bad_request",
-    message: frame.message,
+    message: frame.response.error.message,
     param: null,
+    status_code: 400,
+    error_type: "invalid_request_error",
   });
 });
 
@@ -68,8 +70,8 @@ test("a delayed error carries sanitized upstream detail in its display message",
     buildErrorBody(400, "Upstream error: 400", { detail: upstreamDetail })
   );
   const frame = await readFrame(body, 400);
-  assert.equal(frame.message, `Upstream error: 400 (${upstreamDetail})`);
-  assert.equal(frame.error.message, frame.message);
+  assert.equal(frame.response.error.message, `Upstream error: 400 (${upstreamDetail})`);
+  assert.equal(frame.message, undefined);
 });
 
 test("the static Responses error frame supplies string-typed nested error fields", () => {
@@ -79,12 +81,12 @@ test("the static Responses error frame supplies string-typed nested error fields
       .replace(/^data: /, "")
       .trim()
   );
-  assert.equal(payload.type, "error");
-  assert.equal(payload.code, null);
-  assert.deepEqual(payload.error, {
+  assert.equal(payload.type, "response.failed");
+  assert.equal(payload.response.error.code, "stream_error");
+  assert.deepEqual(payload.response.error, {
     type: "stream_error",
     code: "stream_error",
-    message: payload.message,
+    message: payload.response.error.message,
     param: null,
   });
 });
@@ -100,9 +102,9 @@ test("a delayed 429 preserves its status and retry hint", async () => {
     429,
     { "Retry-After": "27" }
   );
-  assert.equal(frame.status_code, 429);
-  assert.equal(frame.retry_after_seconds, 27);
-  assert.equal(frame.error.type, "rate_limit_error");
+  assert.equal(frame.response.error.status_code, 429);
+  assert.equal(frame.response.error.retry_after_seconds, 27);
+  assert.equal(frame.response.error.type, "rate_limit_error");
 });
 
 test("an error resolved before keepalive retains its original HTTP response", async () => {

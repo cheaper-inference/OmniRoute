@@ -74,6 +74,15 @@ export const ORCH_STATES = [
   "cancelled",
 ] as const satisfies readonly OrchState[];
 
+export const ORCH_STATE_KEY = {
+  queued: "stateQueued",
+  running: "stateRunning",
+  waiting_approval: "stateWaitingApproval",
+  succeeded: "stateSucceeded",
+  failed: "stateFailed",
+  cancelled: "stateCancelled",
+} as const satisfies Record<OrchState, string>;
+
 // Theme-aware CSS custom properties (light values in `:root`, dark values in `.dark`
 // of src/app/globals.css) — replaces the previous fixed STATUS_HEX lookup so the
 // canvas status colors adapt to the active theme instead of always rendering dark-mode hex.
@@ -90,7 +99,7 @@ export function orchStateColor(state: OrchState): string {
   return STATE_VAR[state];
 }
 
-/** Fundo de badge com alpha — hex+"20" não funciona com var(); color-mix sim. */
+/** Badge background with alpha — hex+"20" does not work with var(); color-mix does. */
 export function orchStateBadgeBg(state: OrchState): string {
   return `color-mix(in srgb, ${STATE_VAR[state]} 13%, transparent)`;
 }

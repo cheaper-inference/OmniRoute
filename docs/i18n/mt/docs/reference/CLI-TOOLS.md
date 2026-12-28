@@ -50,19 +50,19 @@ omniroute setup-codex        omniroute setup-claude       omniroute setup-openco
 omniroute setup-cline        omniroute setup-kilo         omniroute setup-continue
 omniroute setup-cursor       omniroute setup-roo          omniroute setup-crush
 omniroute setup-goose        omniroute setup-qwen         omniroute setup-aider
-omniroute setup-5dive        omniroute setup-zed
-omniroute setup-whycodes
+omniroute setup-5dive        omniroute setup-zed          omniroute setup-whycodes
+omniroute setup-omp
 ```
 
-Kull wieħed jaċċetta `--remote <url> --api-key <key>` (ikkonfigura għodda lokali kontra OmniRoute remot ), `--dry-run` (previżjoni mingħajr kitba), u `--port`. Għodod mingħajr mudell awto-iskoperta (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) jieħdu `--model <id>` (u `--yes` għal ġirjiet mhux interattivi). `setup-5dive` hija r-riċetta waħda li ma tiktebx taħt `$HOME`: tikkonfigura flotta ta' aġent 5dive billi tikteb profil ta' awtentikazzjoni ta' root-owned fuq l-ospitant tal-flotta, u għalhekk jerġa' jesegwixxi permezz `sudo` u m'għandu l-ebda mod remot tiegħu stess. Biex tniedi CLI bl-env it-tajjeb injettat u bl-ebda konfigurazzjoni miktuba, uża l-lanċjar `omniroute run <target>` ġeneriku (claude, codex, aider, goose, opencode, qwen, gemini, whycodes — miri u psewdonimi ġejjin minn `bin/cli/cli-manifest.mjs`); il-legati għal kull għodda launchers `omniroute launch` (Claude Code) u `omniroute launch-codex` (Codex) jibqgħu disponibbli. Gemini CLI huwa tnedija biss: hija mira `omniroute run` iżda m'għandha l-ebda riċetta `setup-*`/`configure`.
+Kull wieħed jaċċetta `--remote <url> --api-key <key>` (ikkonfigura għodda lokali kontra OmniRoute remot ), `--dry-run` (previżjoni mingħajr kitba), u `--port`. Għodod mingħajr mudell awto-iskoperta (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) jieħdu `--model <id>` (u `--yes` għal ġirjiet mhux interattivi). `setup-5dive` hija r-riċetta waħda li ma tiktebx taħt `$HOME`: tikkonfigura flotta ta' aġent 5dive billi tikteb profil ta' awtentikazzjoni ta' root-owned fuq l-ospitant tal-flotta, u għalhekk jerġa' jesegwixxi permezz `sudo` u m'għandu l-ebda mod remot tiegħu stess. Biex tniedi CLI bl-env it-tajjeb injettat u l-ebda konfigurazzjoni miktuba, uża l-lanċjar `omniroute run <target>` ġeneriku (claude, codex, aider, goose, opencode, qwen, gemini, whycodes, omp — targets and aliases ġejjin minn `bin/cli/cli-manifest.mjs`); il-legati għal kull għodda launchers `omniroute launch` (Claude Code) u `omniroute launch-codex` (Codex) jibqgħu disponibbli. Gemini CLI huwa tnedija biss: hija mira `omniroute run` iżda m'għandha l-ebda riċetta `setup-*`/`configure`.
 
-> **Referenza sħiħa:** it-tabella prinċipali — dak li jikteb kull kmand, kull bandiera, lokali vs remota, u liema għodod iridu suffiss `/v1` — tgħix fiha** [CLI Integrazzjonijiet](../guides/CLI-INTEGRATIONS.md)** .
+> **Referenza sħiħa:** it-tabella kaptan — x'jikteb kull kmand, kull bandiera, lokali vs remota, u liema għodod iridu jgħix fih suffiss `/v1` —** [CLI Integrazzjonijiet](../guides/CLI-INTEGRATIONS.md)** .
 
 ### Tmexxi dawn ġewwa kontenitur
 
-Kmand `setup-*` esegwit ġewwa l-kontenitur OmniRoute jikteb fid-dar tal-kontejner stess, li l-ebda CLI ospitanti ma jaqra u li jisparixxi mal-kontenitur. OmniRoute jiskopri dak u joħroġ minn `2` b'istruzzjonijiet aktar milli bil-miktub. Żewġ modi appoġġjati 'l quddiem — installa l- CLI fuq il-host u `omniroute connect` mal-kontenitur, jew torbot il-konfigurazzjoni dirs u ssettja `CLI_CONFIG_HOME` (il-profil `host` kompost). Kull kmand `setup-*`, flimkien `omniroute configure` u `omniroute config set`, jaċċetta `--allow-container-write` meta tikkonfigura CLIs tal-kontenitur stess huwa dak li fil-fatt riedet; `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` jagħmel l-istess għas-server. Ara [Docker Guide → Konfigurazzjoni ta' għodod CLI host](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
+Kmand `setup-*` esegwit ġewwa l-kontenitur OmniRoute jikteb fid-dar tal-kontejner stess, li l-ebda CLI ospitanti ma jaqra u li jisparixxi mal-kontenitur. OmniRoute jiskopri dak u joħroġ minn `2` b'istruzzjonijiet aktar milli bil-miktub. Żewġ modi appoġġjati 'l quddiem — jinstallaw l- CLI fuq il-host u `omniroute connect` għall-kontenitur, jew torbot-immonta l-konfigurazzjoni dirs u ssettja `CLI_CONFIG_HOME` (il-profil compose `host` ). Kull kmand `setup-*`, flimkien `omniroute configure` u `omniroute config set`, jaċċetta `--allow-container-write` meta tikkonfigura CLIs tal-kontenitur stess huwa dak li fil-fatt riedet; `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` jagħmel l-istess għas-server. Ara [Docker Gwida → Konfigurazzjoni tal-għodod CLI tal-host](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
 
-Id-dashboard** japplikaw endpoint** (`POST /api/cli-tools/apply`) jinforza l-istess gwardja: f’kontenitur, kitba li l-mira tagħha mhix bind-mounted mill-host tweġibiet.**`422`** bi `containerEphemeralTarget: true`, it-test tal-iżball sikur u — għall-għodod b'riċetta ospitanti (claude, codex, opencode, cline, kilo, continue) — `hostSetupCommand` (eż. `omniroute setup-opencode`) biex taħdem fuq il-host minflok; xejn mhu miktub. `dryRun: true` jibqa' jaħdem fil-modalità tal-kontejner u jirritorna mogħdija fil-mira + ta' preview redatta mingħajr ma tmiss id-disk. Il-kontenut tal-preview mhuwiex konfigurazzjoni li ġġorr il-kredenzjali biex tikkopja jew timporta. Applika bl-inputs oriġinali tool/base URL/API key/model fuq l-ospitant, jew uża l-kmand tas-setup indikat min-naħa tal-host. Ara [s-sigurtà tal-konfigurazzjoni CLI](../security/CLI-CONFIGURATION.md) għall-header tal-preview u talba kuntratt. Din l-imġieba hija intenzjonata u mħarsa mir-rigressjoni minn `tests/unit/api/cli-tools/apply-container-guard.test.ts` — qatt ma "tiffissa" 422 billi tneħħi l-ilqugħ.
+Id-dashboard** japplikaw endpoint** (`POST /api/cli-tools/apply`) jinforza l-istess gwardja: f’kontenitur, kitba li l-mira tagħha mhix bind-mounted mill-host tweġibiet.**`422`** bi `containerEphemeralTarget: true`, it-test tal-iżball sikur u — għall-għodod b'riċetta ospitanti (claude, codex, opencode, cline, kilo, continue) — a `hostSetupCommand` (eż. `omniroute setup-opencode`) biex taħdem fuq l-ospitant minflok; xejn mhu miktub. `dryRun: true` ikompli jaħdem fil-modalità tal-kontenitur u jirritorna mogħdija tal-mira + ta' preview redatta mingħajr ma tmiss id-disk. Il-kontenut tal-preview mhuwiex konfigurazzjoni li ġġorr il-kredenzjali biex tikkopja jew timporta. Applika bl-inputs oriġinali tool/base URL/API key/model fuq il-host, jew uża l-kmand tas-setup indikat min-naħa tal-host. Ara [s-sigurtà tal-konfigurazzjoni CLI](../security/CLI-CONFIGURATION.md) għall-header tal-preview u talba kuntratt. Din l-imġieba hija intenzjonata u mħarsa lura minn `tests/unit/api/cli-tools/apply-container-guard.test.ts` — qatt "jiffissa" a 422 billi tneħħi l-gwardja.
 
 ---
 
@@ -337,6 +337,9 @@ cargo install smelt  # Rust-based
 # Pi coding agent
 npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 
+# Oh My Pi (omp)
+npm install -g @oh-my-pi/pi-coding-agent
+
 # jcode
 # see https://github.com/1jehuang/jcode for install
 ```
@@ -386,7 +389,7 @@ mkdir -p ~/.claude && cat > ~/.claude/settings.json << EOF
 EOF
 ```
 
-Uża l-għerq tal-gateway Anthropic unifikat għall-Kodiċi Claude. Twaħħalx `/v1` hawn.
+Uża l-għerq tal-gateway Anthropic unifikat għall-Kodiċi Claude. Tehmeżx `/v1` hawn.
 
 **Test:** `claude "say hello"`
 
@@ -443,6 +446,64 @@ EOF
 **Test:** `opencode`
 
 > Uża `opencode run "your prompt" --model omniroute/claude-sonnet-4-5-thinking --variant high` biex tibgħat varjanti tal-ħsieb.
+
+---
+
+#### Oh My Pi (omp)
+
+[Oh My Pi](https://github.com/can1357/oh-my-pi) huwa aġent ta 'kodifikazzjoni tat-terminal li jaqra fornituri tad-dwana kompatibbli ma' OpenAI minn `~/.omp/agent/models.yml`. Ir-riċetta awtomatizzata hija `omniroute setup-omp` (li tista' tintlaħaq ukoll bħala `omniroute configure omp`, li żżid l-ewwel mudell għal kull rwol). Jikteb żewġ fajls taħt `~/.omp/agent/`:
+
+- `models.yml` — a `providers.omniroute` block with `api: openai-completions`, `baseUrl` inkluż `/v1`, `authHeader: true`, `apiKey: OMNIROUTE_API_KEY` (l-ambjent varjabbli NAME — il-valur ewlieni qatt ma jinżel fuq disk) u konfigurazzjoni ta 'skoperta strutturata, sabiex mudelli ta' katalgu jidhru awtomatikament. Fornituri eżistenti huma ppreservati, `models.json` wirt jiġi emigrat għal `models.yml` (qatt imqatta'), u `models.yml` li ma jistax jiġi analizzat jiġi rrifjutat aktar milli miktub fuqu.
+- `config.yml` — optional `modelRoles` merge. Ir-rwoli li tagħżel biss huma miktuba; rwoli mhux magħżula u ċwievet tas-settings mhux relatati jibqgħu mhux mittiefsa.
+
+**Installa** (agħżel waħda; metodi uffiċjali minn [oh-my-pi](https://github.com/can1357/oh-my-pi) ):
+
+```bash
+# macOS / Linux
+curl -fsSL https://omp.sh/install | sh
+
+# Homebrew
+brew install can1357/tap/omp
+
+# bun (recommended) or npm
+bun install -g @oh-my-pi/pi-coding-agent
+npm install -g @oh-my-pi/pi-coding-agent
+
+# Windows (PowerShell)
+irm https://omp.sh/install.ps1 | iex
+```
+
+L-għaxar rwoli u kif jiġu pins kull wieħed (il-valuri huma `omniroute/<id>` b'suffiss `:thinking` mhux obbligatorju; ir-referenzi `@alias` huma aċċettati u kkwotati fiż YAML):
+
+| Rwol      | Pin it ma                               |
+| --------- | --------------------------------------- |
+| `default` | `--model <id>` (jew `--role default=…`) |
+| `smol`    | `--role smol=<id>`                      |
+| `slow`    | `--role slow=<id>`                      |
+| `vision`  | `--role vision=<id>`                    |
+| `plan`    | `--role plan=<id>`                      |
+| `memory`  | `--role memory=<id>`                    |
+| `commit`  | `--role commit=<id>`                    |
+| `tiny`    | `--role tiny=<id>`                      |
+| `task`    | `--role task=<id>`                      |
+| `advisor` | `--role advisor=<id>`                   |
+
+`--roles-all` jassenja l-għażla `--model` għal kull rwol f'pass wieħed. `--dry-run` jipprevedi ż-żewġ fajls mingħajr kitba; backup b'marka taż-żmien ta `models.yml` (u ta' `config.yml` meta r-rwoli jingħaqdu fih) jinkiteb qabel kull overwrite (`--no-backup` opts out).
+
+**Ivverifika:**
+
+```bash
+omniroute setup-omp --dry-run --model <id>          # preview, writes nothing
+omp models omniroute                                # list discovered OmniRoute models
+```
+
+**Test:** `omp -p "reply with the single word OK"` (jew `omniroute run omp --model glm/glm-5.2 -- -p "reply OK"` għal tnedija mingħajr kitba kontra dar OMP iżolata li tintrema).
+
+**Issolvi l-problemi:**
+
+- **Fallback siekta:** jekk `models.yml` huwa invalidu, omp iżomm il-fornituri built-in tiegħu mingħajr żball — run `omp models omniroute`; lista vojta tfisser li l-fornitur OmniRoute ma kienx mgħobbi. Erġa mexxi `omniroute setup-omp` biex isewwi.
+- `omniroute run omp` ma jikteb xejn durabbli: jimmaterjalizza dar OMP iżolata temporanja (imneħħija mal-ħruġ) u Scrubs konfliġġenti `OPENAI_*` / `ANTHROPIC_*` varjabbli mill-ambjent tat-tfal.
+- **Dak li jara omp:** l-iskoperta tirrifletti OmniRoute one-to-one ta' `/v1/models`, għalhekk il-picker `/model` jelenka kull mudell li s-server jelenka — inklużi katalgi image/no-auth u psewdonimi combo. Combos u fornituri li l-katalgu tagħhom iħalli barra `max_output_tokens` (per eżempju `grok-cli`) juru d-defaults ta' omp għal max-out u saffi ta' ħsieb. Dejjaq il-lista b'rwoli `omp models find <pattern>` u pin b'mod espliċitu; override `models:` kkurat għal kull fornitur għadu onorat jekk iżżid waħda bl-idejn.
 
 ---
 
@@ -505,7 +566,7 @@ Jew uża l- OmniRoute dashboard →**CLI Għodda → Cline → Applika Konfigura
 kilocode --api-base http://localhost:20128/v1 --api-key sk-your-omniroute-key
 ```
 
-**Settings tal-kodiċi VS :**
+**Issettjar tal-kodiċi VS :**
 
 ```json
 {
@@ -518,7 +579,7 @@ Jew uża l- OmniRoute dashboard →**CLI Għodda → KiloCode → Applika Konfig
 
 ---
 
-#### Kompli (VS Code Extension)
+#### Kompli (VS Code Estensjoni)
 
 Edit `~/.continue/config.yaml`:
 
@@ -538,7 +599,7 @@ Erġa ibda VS Code wara l-editjar.
 
 #### VS Code Insiders (`chatLanguageModels.json`)
 
-Uża dan meta VS Code Insiders ikun ikkonfigurat għal mudelli ta' endpoint personalizzati u trid li OmniRoute jaħdem mingħajr kamp ta' header personalizzat.
+Uża dan meta VS Code Insiders ikun ikkonfigurat għal mudelli ta' endpoint personalizzati u trid li OmniRoute jaħdem mingħajr qasam ta' header personalizzat.
 
 **Post rakkomandat:**
 
@@ -592,196 +653,178 @@ Għall-**Kiro IDE** app desktop, uża l-endpoint MITM espost minn OmniRoute taħ
 
 ---
 
-## 10. CLI Interna ta’ OmniRoute
+## 10. Intern OmniRoute CLI
 
-Il-binarju `omniroute` jipprovdi kmandi għaċ-ċiklu tal-ħajja tas-server, il-konfigurazzjoni, id-dijanjostika, u l-ġestjoni tal-fornituri. Punt tad-dħul: `bin/omniroute.mjs`.
+Il-binarju `omniroute` jipprovdi kmandi għaċ-ċiklu tal-ħajja tas-server, is-setup, id-dijanjostika, u l-ġestjoni tal-fornitur. Punt tad-dħul: `bin/omniroute.mjs`.
 
 ```bash
-omniroute                              # Ibda s-server (port predefinit 20128)
-omniroute setup                        # Assistent interattiv tal-konfigurazzjoni
-omniroute doctor                       # Iċċekkja l-konfigurazzjoni, id-DB, il-ports, u r-runtime
-omniroute providers list               # Konnessjonijiet tal-fornituri kkonfigurati
-omniroute providers test-all           # Ittestja kull konnessjoni attiva
-omniroute reset-password               # Irrisettja l-password tal-amministratur
-omniroute logs                         # Uri r-reġistri tat-talbiet kontinwament
-omniroute health                       # Stat tas-saħħa dettaljat (breakers, cache, memorja)
-omniroute --version                    # Uri l-verżjoni
-omniroute --help                       # Uri l-kmandi kollha
+omniroute                              # Start server (default port 20128)
+omniroute setup                        # Interactive setup wizard
+omniroute doctor                       # Check config, DB, ports, runtime
+omniroute providers list               # Configured provider connections
+omniroute providers test-all           # Test every active connection
+omniroute reset-password               # Reset the admin password
+omniroute logs                         # Stream request logs
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute --version                    # Print version
+omniroute --help                       # Show all commands
 ```
 
-### Konfigurazzjoni u Inizjalizzazzjoni
+### Setup & Inizjalizzazzjoni
 
 ```bash
-omniroute setup                        # Assistent interattiv tal-konfigurazzjoni
-omniroute setup --non-interactive      # Modalità CI/awtomatizzazzjoni (taqra varjabbli tal-ambjent + flags)
-omniroute setup --password '<value>'   # Issettja l-password tal-amministratur direttament
+omniroute setup                        # Interactive setup wizard
+omniroute setup --non-interactive      # CI/automation mode (reads env vars + flags)
+omniroute setup --password '<value>'   # Set admin password directly
 omniroute setup --add-provider \
   --provider openai \
   --api-key '<value>' \
-  --test-provider                      # Żid u ttestja fornitur f’pass wieħed
+  --test-provider                      # Add and test a provider in one shot
 ```
 
-Varjabbli tal-ambjent rikonoxxuti għall-konfigurazzjoni mhux interattiva:
+Varjabbli ambjentali rikonoxxuti għal setup mhux interattiv:
 
-| Var                 | Għan                                                                              |
-| ------------------- | --------------------------------------------------------------------------------- |
-| `OMNIROUTE_API_KEY` | Ċavetta API tal-fornitur (marbuta ma’ `--api-key` permezz ta’ Commander `.env()`) |
-| `DATA_DIR`          | Tissostitwixxi d-direttorju tad-data ta’ OmniRoute                                |
+| Var                 | Għan                                                                             |
+| ------------------- | -------------------------------------------------------------------------------- |
+| `OMNIROUTE_API_KEY` | Ċavetta API tal-fornitur (marbuta ma' `--api-key` permezz tal-Kmandant `.env()`) |
+| `DATA_DIR`          | Ibdel id-direttorju tad-dejta OmniRoute                                          |
 
-L-inputs mhux interattivi l-oħra kollha jiġu mgħoddija bħala flags, mhux bħala varjabbli tal-ambjent:
-`--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model`
-(ara l-għażliet ta’ `omniroute setup` hawn fuq).
+L-inputs mhux interattivi l-oħra kollha jiġu mgħoddija bħala bnadar, mhux varjabbli ambjentali: `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (ara l-għażliet `omniroute setup` hawn fuq).
 
-### Dijanjostika
+### Dijanjostiċi
 
 ```bash
-omniroute doctor                       # Iċċekkja l-konfigurazzjoni, id-DB, il-ports, ir-runtime, il-memorja, u jekk is-server huwiex attiv
-omniroute doctor --json                # JSON li jista’ jinqara minn magna
-omniroute doctor --no-liveness         # Aqbeż is-sonda HTTP tal-istat tas-saħħa
-omniroute doctor --host 0.0.0.0        # Issostitwixxi l-host tal-verifika tal-attività
-omniroute doctor --liveness-url <url>  # Issostitwixxi l-URL sħiħ tal-endpoint tal-istat tas-saħħa
+omniroute doctor                       # Check config, DB, ports, runtime, memory, liveness
+omniroute doctor --json                # Machine-readable JSON
+omniroute doctor --no-liveness         # Skip the HTTP health probe
+omniroute doctor --host 0.0.0.0        # Override liveness host
+omniroute doctor --liveness-url <url>  # Full health endpoint URL override
 ```
 
-Id-doctor iwettaq dawn il-kontrolli: `Config`, `Database`, `Storage/encryption`,
-`Port availability`, `Node runtime`, `Native binary` (better-sqlite3),
-`Memory`, u `Server liveness`. Jintemm b’kodiċi mhux żero jekk xi kontroll ikun `fail`.
+It-tabib jagħmel dawn il-kontrolli: `Config`, `Database`, `Storage/encryption`, `Port availability`, `Node runtime`, `Native binary` (better-sqlite3), `Memory`, and `Server liveness`. Joħroġ mhux żero jekk xi kontroll huwa `fail`.
 
-### Ġestjoni tal-Fornituri
+### Ġestjoni tal-Fornitur
 
 ```bash
-omniroute providers available                       # Katalgu tal-fornituri ta’ OmniRoute
-omniroute providers available --search openai       # Iffiltra l-katalgu skont l-id/isem/alias/kategorija
-omniroute providers available --category api-key    # Iffiltra skont il-kategorija (api-key, oauth, free, ...)
-omniroute providers available --json                # JSON li jista’ jinqara minn magna
+omniroute providers available                       # OmniRoute provider catalog
+omniroute providers available --search openai       # Filter catalog by id/name/alias/category
+omniroute providers available --category api-key    # Filter by category (api-key, oauth, free, ...)
+omniroute providers available --json                # Machine-readable JSON
 
-omniroute providers list                            # Konnessjonijiet tal-fornituri kkonfigurati
+omniroute providers list                            # Configured provider connections
 omniroute providers list --json
 
-omniroute providers test <id|name>                  # Ittestja konnessjoni kkonfigurata waħda
-omniroute providers test-all                        # Ittestja kull konnessjoni attiva
-omniroute providers validate                        # Validazzjoni strutturali lokali biss
+omniroute providers test <id|name>                  # Test one configured connection
+omniroute providers test-all                        # Test every active connection
+omniroute providers validate                        # Local-only structural validation
 omniroute providers add <provider> --credential-env PROVIDER_KEY
 omniroute providers import ./providers.json --dry-run --json
-omniroute providers auth <provider>                 # Fluss OAuth eżistenti
+omniroute providers auth <provider>                 # Existing OAuth flow
 omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` jużaw l-API bħala l-ewwel għażla u għalhekk jaħdmu mal-kuntest
-lokali jew remot attiv. Għall-input tal-kredenzjali għandhom jintużaw
-`--credential-stdin` jew `--credential-env`; `--dry-run --json` jirrapporta biss
-il-preżenza/forma b’informazzjoni sensittiva moħbija. `providers available` jaqra l-katalgu ta’ OmniRoute;
-`providers list/test/test-all/validate` iżommu l-imġiba SQLite lokali tagħhom u
-ma jeħtiġux li s-server ikun qed jaħdem.
+`providers add/import/auth/edit/remove` huma l-ewwel API u għalhekk jaħdmu kontra l-kuntest lokali jew remot attiv. Id-dħul tal-kredenzjali għandu juża `--credential-stdin` jew `--credential-env`; `--dry-run --json` jirrapporta biss redat presence/shape. `providers available` jaqra l-katalgu OmniRoute ; `providers list/test/test-all/validate` iżommu l-imġieba SQLite lokali tagħhom u ma jeħtiġux li s-server ikun qed jaħdem.
 
-Għal node personalizzat kompatibbli ma’ OpenAI jew Anthropic, ehmeż il-kredenzjali mal-
-ID tan-node rritornat minn `omniroute nodes add`, billi tuża `omniroute keys add "$NODE_ID" --stdin`.
-Dan jeħtieġ server li jkun qed jaħdem u awtentikazzjoni ta’ ġestjoni għall-kuntest attiv.
-Is-CLI juża `POST /api/providers`, li jivvalida n-node u jikkopja s-settings tal-endpoint tiegħu
-fil-konnessjoni. Node nieqes, falliment fl-awtorizzazzjoni, jew server mhux disponibbli
-jirritorna żball mingħajr ma joħloq kredenzjali lokali alternattivi.
+Għal node tad-dwana kompatibbli mal-OpenAI jew kompatibbli mal-Antropiku, waħħal il-kredenzjali man-node ID mibgħut lura minn `omniroute nodes add`, billi tuża `omniroute keys add "$NODE_ID" --stdin`. Dan jeħtieġ server li jaħdem u awtentikazzjoni tal-ġestjoni għall-kuntest attiv. L- CLI juża `POST /api/providers`, li jivvalida n-nodu u jikkopja s-settings tal-endpoint tiegħu fil-konnessjoni. Nodu nieqes, nuqqas ta' awtorizzazzjoni, jew server mhux disponibbli jirritorna żball mingħajr ma toħloq kredenzjali ta' riżerva lokali.
 
-`nodes add --base-url` jistabbilixxi l-endpoint tan-node; dan huwa distint mill-indirizz tas-server
-f’`OMNIROUTE_BASE_URL`. Għal fajls OpenAPI, uża
-`omniroute openapi dump --format json --out ./openapi.json`; l-għażla globali `--output`
-tagħżel il-format tal-wiri tas-CLI, mhux isem tal-fajl tad-destinazzjoni.
+`nodes add --base-url` jistabbilixxi l-endpoint tan-node; huwa distint mill-indirizz tas-server `OMNIROUTE_BASE_URL`. Għal fajls OpenAPI, uża `omniroute openapi dump --format json --out ./openapi.json`; iż- `--output` globali jagħżel l-ifformattjar tal-wiri CLI, mhux isem tal-fajl tad-destinazzjoni.
 
-### Irkupru u Risettjar
+### Irkupru & Irrisettja
 
 ```bash
-omniroute reset-password                # Irrisettja l-password tal-amministratur (ukoll: omniroute-reset-password)
-omniroute reset-encrypted-columns       # Uri twissija + prova mingħajr tibdil għar-risettjar tal-kredenzjali kriptati
-omniroute reset-encrypted-columns --force  # Fil-fatt issettja l-kredenzjali kriptati għal null f’SQLite
+omniroute reset-password                # Reset the admin password (also: omniroute-reset-password)
+omniroute reset-encrypted-columns       # Show warning + dry-run for encrypted credential reset
+omniroute reset-encrypted-columns --force  # Actually null out encrypted credentials in SQLite
 ```
 
-### Esportazzjoni tal-Kredenzjali (⚠ uża b’attenzjoni)
+### Esportazzjoni tal-Kredenzjali (⚠ jimmaniġġja b'attenzjoni)
 
 ```bash
-omniroute auth export                                 # Uri twissija + pass ta’ konferma — ebda aċċess għad-DB
-omniroute auth export --force                          # Esporta l-kredenzjali DEKRIPTATI tal-konnessjonijiet KOLLHA lejn stdout bħala JSON
-omniroute auth export --force --id <id>                 # Esporta biss il-konnessjoni li taqbel
-omniroute auth export --force --format env               # Oħroġ linji OMNIROUTE_<PROVIDER>_<FIELD>=<value>
-omniroute auth export --force --out creds.json           # Ikteb f’fajl (maħluq b’permessi 0600)
+omniroute auth export                                 # Show warning + confirmation gate — no DB access
+omniroute auth export --force                          # Export ALL connections' DECRYPTED credentials to stdout as JSON
+omniroute auth export --force --id <id>                 # Export only the matching connection
+omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVIDER>_<FIELD>=<value> lines
+omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` huwa **lokali biss** (qari dirett minn SQLite, mingħajr rotta HTTP) u intenzjonalment jistampa/jikteb
-il-valuri **f’test sempliċi** ta’ `apiKey`/`accessToken`/`refreshToken`/`idToken` — din hija l-funzjonalità, mhux
-bug. Ma jinqara xejn mid-database, u ma jiġi deċifrat xejn, mingħajr `--force`. Banner ta’ twissija fuq stderr
-dejjem jiġi stampat qabel ma jinħareġ kwalunkwe test sempliċi. Jeħtieġ li `STORAGE_ENCRYPTION_KEY`
-ikun issettjat. Field li ma jirnexxilux jiġi deċifrat (ċavetta skaduta, ciphertext korrott) jiġi rrappurtat bħala
-`<field>DecryptFailed: true` minflok ma tiġi abortita l-esportazzjoni kollha jew jiġi żvelat l-iżball sottostanti.
+`auth export` is** lokali biss** (diret SQLite jinqara, l-ebda rotta HTTP ) u intenzjonalment prints/writes** test sempliċi** `apiKey`/`accessToken`/`refreshToken`/`idToken` valuri — li hija l-karatteristika, mhux bug. Xejn ma jinqara mid-database, u xejn ma huwa decrypted, mingħajr `--force`. Banner ta' twissija stderr dejjem jistampa qabel ma joħroġ kwalunkwe test ċar. Jeħtieġ li `STORAGE_ENCRYPTION_KEY` jiġi stabbilit. Qasam li jonqos milli jiddekofra (ċavetta stale, ċifrat korrott) huwa rrapportat bħala `<field>DecryptFailed: true` minflok ma twaqqaf l-esportazzjoni kollha jew tnixxi l-iżball sottostanti.
 
 ### Sottokmandi oħra
 
-Dawn jassumu li server OmniRoute qed jaħdem, sakemm ma jkunx indikat mod ieħor:
+Dawn jassumu server OmniRoute li jaħdem, sakemm ma jkunx innutat mod ieħor:
 
 ```bash
-omniroute status                       # Status komprensiv waqt it-tħaddim
-omniroute logs                         # Uri r-reġistri tat-talbiet kontinwament (--json, --search, --follow)
-omniroute config list                  # Uri l-għodod CLI kkonfigurati
+omniroute status                       # Comprehensive runtime status
+omniroute logs                         # Stream request logs (--json, --search, --follow)
+omniroute config list                  # Display configured CLI tools
+omniroute config disconnect claude     # Point Claude Code back to its own provider; works with OmniRoute stopped
+omniroute config disconnect codex      # Same for Codex
+omniroute config reconnect claude      # Point Claude Code back to OmniRoute from the saved settings; works with OmniRoute stopped
+omniroute config reconnect codex       # Same for Codex
 
-omniroute provider list                # Elenka l-fornituri disponibbli (alias ta’ providers list)
-omniroute provider add                 # Irreġistra OmniRoute bħala fornitur fuq għodda
-omniroute keys add | list | remove     # Immaniġġja ċ-ċwievet tal-API
-omniroute models [provider]            # Elenka l-mudelli (--json, --search)
+omniroute provider list                # List available providers (alias of providers list)
+omniroute provider add                 # Register OmniRoute as a provider on a tool
+omniroute keys add | list | remove     # Manage API keys
+omniroute models [provider]            # List models (--json, --search)
 omniroute combo list | switch | create | delete
 
-omniroute backup                       # Oħloq snapshot tal-konfigurazzjoni + DB
-omniroute restore                      # Irrestawra minn snapshot preċedenti
+omniroute backup                       # Snapshot config + DB
+omniroute restore                      # Restore from a previous snapshot
 
-omniroute health                       # Stat dettaljat tas-saħħa (breakers, cache, memorja)
-omniroute quota                        # Użu tal-kwota tal-fornitur
-omniroute cache                        # Status tal-cache
-omniroute cache clear                  # Żvojta l-caches semantiċi u tal-firem
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute quota                        # Provider quota usage
+omniroute cache                        # Cache status
+omniroute cache clear                  # Clear semantic + signature caches
 
-omniroute mcp status | restart         # Status / startjar mill-ġdid tas-server MCP
-omniroute a2a status | card            # Status tas-server A2A / kard tal-aġent
+omniroute mcp status | restart         # MCP server status / restart
+omniroute a2a status | card            # A2A server status / agent card
 
-omniroute tunnel list | create | stop  # Immaniġġja t-tunnels (cloudflare/tailscale/ngrok)
-omniroute env show | get <k> | set <k> <v>  # Eżamina / issettja l-varjabbli tal-ambjent (temporanji)
+omniroute tunnel list | create | stop  # Manage tunnels (cloudflare/tailscale/ngrok)
+omniroute env show | get <k> | set <k> <v>  # Inspect / set env vars (temporary)
 
-omniroute test                         # Test rapidu tal-konnettività tal-fornitur
-omniroute update                       # Iċċekkja għal aġġornamenti
-omniroute completion                   # Iġġenera l-awtokompletament tax-shell
+omniroute test                         # Provider connectivity smoke test
+omniroute update                       # Check for updates
+omniroute completion                   # Generate shell completion
 ```
 
-### Flags komuni
+### Bnadar komuni
 
-| Flag                | Deskrizzjoni                                                |
-| ------------------- | ----------------------------------------------------------- |
-| `--no-open`         | Tiftaħx il-browser awtomatikament mal-istartjar             |
-| `--port <n>`        | Ibdel il-port tal-API (default 20128)                       |
-| `--mcp`             | Ħaddem bħala server MCP permezz ta’ stdio (għall-IDEs)      |
-| `--non-interactive` | Modalità CI (mingħajr prompts; taqra mill-env/flags)        |
-| `--json`            | Output JSON li jinqara mill-magni (doctor, providers, eċċ.) |
-| `--help`, `-h`      | Uri għajnuna speċifika għall-kmand                          |
-| `--version`, `-v`   | Stampa l-verżjoni installata                                |
+| Bandiera            | Deskrizzjoni                                               |
+| ------------------- | ---------------------------------------------------------- |
+| `--no-open`         | Tiftaħx il-browser awtomatikament mal-bidu                 |
+| `--port <n>`        | Ikkalkola l-port API (default 20128)                       |
+| `--mcp`             | Mexxi bħala server MCP fuq stdio (għal IDEs)               |
+| `--non-interactive` | Modalità CI (l-ebda prompts; jaqra minn env/flags)         |
+| `--json`            | Output JSON li jinqara mill-magna (tabib, fornituri, eċċ.) |
+| `--help`, `-h`      | Uri għajnuna speċifika għall-kmand                         |
+| `--version`, `-v`   | Stampa l-verżjoni installata                               |
 
 ---
 
-## Punti tat-Tmiem tal-API Disponibbli
+## Disponibbli API Endpoints
 
-| Punt tat-tmiem             | Deskrizzjoni                         | Uża Għal                          |
-| -------------------------- | ------------------------------------ | --------------------------------- |
-| `/v1/chat/completions`     | Chat standard (il-fornituri kollha)  | L-għodod moderni kollha           |
-| `/v1/responses`            | API tat-tweġibiet (format OpenAI)    | Codex, flussi tax-xogħol aġentiċi |
-| `/v1/completions`          | Kompletamenti tat-test tradizzjonali | Għodod eqdem li jużaw `prompt:`   |
-| `/v1/embeddings`           | Embeddings tat-test                  | RAG, tiftix                       |
-| `/v1/images/generations`   | Ġenerazzjoni tal-immaġnijiet         | GPT-Image, Flux, eċċ.             |
-| `/v1/audio/speech`         | Minn test għal diskors               | ElevenLabs, OpenAI TTS            |
-| `/v1/audio/transcriptions` | Minn diskors għal test               | Deepgram, AssemblyAI              |
+| Endpoint                   | Deskrizzjoni                        | Użu Għal                          |
+| -------------------------- | ----------------------------------- | --------------------------------- |
+| `/v1/chat/completions`     | Chat standard (il-fornituri kollha) | L-għodod moderni kollha           |
+| `/v1/responses`            | Risposti API ( format OpenAI )      | Codex, flussi tax-xogħol aġenti   |
+| `/v1/completions`          | Tlestimenti tat-test tal-wirt       | Għodod anzjani li jużaw `prompt:` |
+| `/v1/embeddings`           | Inkorporazzjonijiet tat-test        | RAG, search                       |
+| `/v1/images/generations`   | Ġenerazzjoni tal-immaġni            | GPT-Immaġini, Fluss, eċċ.         |
+| `/v1/audio/speech`         | Test-to-speech                      | ElevenLabs, OpenAI TTS            |
+| `/v1/audio/transcriptions` | Diskors għal test                   | Deepgram, AssemblyAI              |
 
-Eżempji lesti biex jitwaħħlu b’URL tokenizzat ta’ OmniRoute:
+Eżempji lesti biex tippejstjaw URLOmniRoute tokenizzat :
 
 ```txt
-Eżempju ta’ token: sk-a3ab3c080beaee3a-69f4a4-070d71af
+Token example: sk-your-omniroute-api-key
 
-Bażi standard ta’ OpenAI: http://localhost:20128/v1
-Mudelli ta’ VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/models
-Chat ta’ VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/chat/completions
-Tweġibiet ta’ VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/responses
-Tags ta’ Ollama: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/tags
-Chat ta’ Ollama: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/chat
+Standard OpenAI base: http://localhost:20128/v1
+VS Code models: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/models
+VS Code chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/chat/completions
+VS Code responses: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/responses
+Ollama tags: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/tags
+Ollama chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/chat
 ```
 
 ---

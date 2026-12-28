@@ -14,6 +14,12 @@ import { generateRequestId } from "@/shared/utils/requestId";
 import { saveCallLog } from "@/lib/usageDb";
 import { resolveProxyForConnection } from "@/lib/db/settings";
 import { runWithProxyContext } from "../utils/proxyFetch.ts";
+import {
+  CORTECS_RERANK_USD_HEADERS,
+  isCortecsRerankUrl,
+  markUnknownCortecsCost,
+  readCortecsRerankUsd,
+} from "../utils/cortecsRerankUsd.ts";
 import * as log from "@/sse/utils/logger";
 
 /** A document as the Cohere-compatible rerank API accepts it: a bare string or `{ text }`. */
@@ -33,6 +39,29 @@ interface RerankResponseOptions {
   documents?: RerankDocument[];
   return_documents?: boolean;
   top_n?: number;
+}
+
+/**
+ * Extract the upstream token usage from a rerank response body. Aggregation
+ * endpoints report a flat `usage.total_tokens` (qwen3-rerank-style rerank
+ * endpoints, Voyage) while Cohere-shaped bodies carry no `usage` at all — null
+ * there. Callers map the count into call_logs.tokens_in with the embeddings
+ * handler's fallback chain (`prompt_tokens || total_tokens`), so rerank
+ * traffic can be priced.
+ */
+/* @testonly */ export function extractRerankUsage(
+  data: unknown
+): { prompt_tokens?: number; total_tokens?: number } | null {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+  const usage = (data as Record<string, unknown>).usage;
+  if (!usage || typeof usage !== "object" || Array.isArray(usage)) return null;
+  const record = usage as Record<string, unknown>;
+  const pick = (value: unknown) =>
+    typeof value === "number" && Number.isFinite(value) ? value : undefined;
+  return {
+    prompt_tokens: pick(record.prompt_tokens),
+    total_tokens: pick(record.total_tokens),
+  };
 }
 
 /**
@@ -219,6 +248,35 @@ function rankingDocumentText(options: RerankResponseOptions, ranking): string {
   return data;
 }
 
+function cortecsRerankFetchOptions(useUsd: boolean) {
+  return useUsd ? { redirect: "error" as const, headers: CORTECS_RERANK_USD_HEADERS } : {};
+}
+
+async function resolveRerankProxy(connectionId: string | null | undefined) {
+  if (!connectionId) return null;
+  try {
+    return await resolveProxyForConnection(connectionId);
+  } catch (err) {
+    log.error("RERANK", `Proxy resolution failed for connection ${connectionId}: ${err}`);
+    return null;
+  }
+}
+
+async function resolveRerankBilling(
+  useUsd: boolean,
+  data: Parameters<typeof readCortecsRerankUsd>[0],
+  provider: string,
+  model: string,
+  searchUnits: number
+) {
+  if (useUsd) {
+    const reported = readCortecsRerankUsd(data);
+    return { reported, costUsd: reported.costUsd ?? 0 };
+  }
+  const costUsd = await calculateModalCost("rerank", provider, model, { searchUnits });
+  return { reported: null, costUsd };
+}
+
 /**
  * Handle a rerank request
  *
@@ -293,25 +351,22 @@ export async function handleRerank({
     providerConfig.format === "deepinfra"
       ? `${providerConfig.baseUrl}/${modelId}`
       : providerConfig.baseUrl;
+  const cortecsUsd = isCortecsRerankUrl(rerankUrl);
 
   // Resolve per-connection proxy so rerank honors the same proxy pinning as chat
   // and embeddings (#7350). Without this, rerank requests egress directly and fail
   // when the provider blocks certain IP ranges (e.g. Voyage AI from Russian IPs).
-  let proxyInfo: Awaited<ReturnType<typeof resolveProxyForConnection>> | null = null;
-  if (connectionId) {
-    try {
-      proxyInfo = await resolveProxyForConnection(connectionId);
-    } catch (err) {
-      log.error("RERANK", `Proxy resolution failed for connection ${connectionId}: ${err}`);
-    }
-  }
+  const proxyInfo = await resolveRerankProxy(connectionId);
 
+  const cortecsFetch = cortecsRerankFetchOptions(cortecsUsd);
   const doFetch = () =>
     fetch(rerankUrl, {
+      ...cortecsFetch,
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         ...buildAuthHeader(providerConfig, token),
+        ...cortecsFetch.headers,
       },
       body: JSON.stringify(requestBody),
     });
@@ -328,6 +383,7 @@ export async function handleRerank({
       saveCallLog({
         method: "POST",
         path: "/v1/rerank",
+        requestType: "rerank",
         status: res.status,
         model: `${effectiveProviderId}/${modelId}`,
         provider: effectiveProviderId,
@@ -352,21 +408,43 @@ export async function handleRerank({
     });
 
     const searchUnits = Number(result?.meta?.billed_units?.search_units) || 0;
-    const costUsd = await calculateModalCost("rerank", effectiveProviderId, modelId, {
-      searchUnits,
-    });
+    const requestId = generateRequestId();
+    const { reported, costUsd } = await resolveRerankBilling(
+      cortecsUsd,
+      data,
+      effectiveProviderId,
+      modelId,
+      searchUnits
+    );
+    // The rerank response parsing dropped the upstream usage object: Voyage and
+    // qwen3-rerank-style aggregation endpoints report usage.total_tokens, so the
+    // call log stayed at tokens 0 and rerank traffic could not be priced. Same
+    // treatment as the embeddings handler.
+    const usage = extractRerankUsage(data);
     // The caller charges the priced call to the key's budget (injected: no open-sse → src edge).
-    await onPricedCall?.({ provider: effectiveProviderId, model: modelId, costUsd, searchUnits });
+    await onPricedCall?.({
+      provider: effectiveProviderId,
+      model: modelId,
+      costUsd,
+      searchUnits,
+      reported,
+      requestId,
+    });
 
     saveCallLog({
       method: "POST",
       path: "/v1/rerank",
+      requestType: "rerank",
       status: 200,
       model: `${effectiveProviderId}/${modelId}`,
       provider: effectiveProviderId,
       connectionId: connectionId || undefined,
       duration: Date.now() - startTime,
-      tokens: { prompt_tokens: 0, completion_tokens: 0 },
+      tokens: {
+        prompt_tokens: usage?.prompt_tokens || usage?.total_tokens || 0,
+        completion_tokens: 0,
+        ...reported?.tokens,
+      },
       requestBody,
       responseBody: result,
       apiKeyId: apiKeyId || undefined,
@@ -381,13 +459,16 @@ export async function handleRerank({
       model: modelId,
       costUsd,
       latencyMs: Date.now() - startTime,
-      requestId: generateRequestId(),
+      usage: reported?.tokens,
+      requestId,
     });
+    if (reported?.costUsd === null) markUnknownCortecsCost(headers);
     return new Response(JSON.stringify(result), { status: 200, headers });
   } catch (err) {
     saveCallLog({
       method: "POST",
       path: "/v1/rerank",
+      requestType: "rerank",
       status: 500,
       model: `${effectiveProviderId}/${modelId}`,
       provider: effectiveProviderId,

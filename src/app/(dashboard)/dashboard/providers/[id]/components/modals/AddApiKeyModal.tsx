@@ -20,6 +20,7 @@ import {
   Notice,
 } from "@/shared/components";
 import { CHATGPT_WEB_CODEX_CONNECTOR_NAME } from "@/shared/constants/chatgptWebCodex";
+import { surfacesValidationWarning } from "@/shared/providers/validationWarnings";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { useNotificationStore } from "@/store/notificationStore";
 import {
@@ -46,6 +47,7 @@ import {
   combineModalCredential,
   providerText,
   validationBadgeProps,
+  validationResultState,
   validationErrorMessage,
   type CommandCodeAuthFlowState,
 } from "../../providerPageHelpers";
@@ -267,7 +269,7 @@ export default function AddApiKeyModal({
           : isWebSessionCredential
             ? getWebSessionCredentialHint(t, webSessionCredential, providerDisplayName, false)
             : isLocalSelfHostedProvider
-              ? t("localProviderApiKeyOptionalHint", {
+              ? t("localServerApiKeyOptionalHint", {
                   provider: localProviderMetadata?.name || providerName || provider || "",
                 })
               : apiKeyOptional
@@ -317,8 +319,9 @@ export default function AddApiKeyModal({
       if (!isCurrent()) return;
       const ok = !!data.valid;
       const unsupported = !!data.unsupported;
-      setValidationResult(ok ? "success" : unsupported ? "unsupported" : "failed");
-      if (provider === "byteplus") setValidationWarning(validationErrorMessage(data.warning));
+      setValidationResult(validationResultState(data));
+      if (surfacesValidationWarning(provider))
+        setValidationWarning(validationErrorMessage(data.warning));
       setValidationCapabilities(
         ok && data.capabilities && typeof data.capabilities === "object" ? data.capabilities : null
       );
@@ -386,7 +389,9 @@ export default function AddApiKeyModal({
           if (!isCurrent()) return;
           isValid = !!data.valid;
           isUnsupported = !!data.unsupported;
-          warning = provider === "byteplus" ? validationErrorMessage(data.warning) : null;
+          warning = surfacesValidationWarning(provider)
+            ? validationErrorMessage(data.warning)
+            : null;
           const submitReason = validationErrorMessage(data.error);
           if (!isValid && submitReason) {
             validationError = submitReason;
@@ -398,7 +403,7 @@ export default function AddApiKeyModal({
           ) {
             validatedProviderSpecificData = data.providerSpecificData;
           }
-          setValidationResult(isValid ? "success" : isUnsupported ? "unsupported" : "failed");
+          setValidationResult(validationResultState(data));
         } catch {
           if (!isCurrent()) return;
           setValidationResult("failed");
@@ -521,7 +526,12 @@ export default function AddApiKeyModal({
       );
       finishSave?.(result.success ? created : undefined);
       if (!isCurrent()) return;
-      if (result.success === parsed.entries.length && !result.failed && !parsed.warnings.length) {
+      if (
+        result.success === parsed.entries.length &&
+        !result.failed &&
+        !parsed.warnings.length &&
+        !result.warnings.length
+      ) {
         onClose();
         return;
       }
@@ -673,6 +683,18 @@ export default function AddApiKeyModal({
                     ))}
                     {bulkResult.errors.length > 10 && (
                       <li>… {bulkResult.errors.length - 10} more</li>
+                    )}
+                  </ul>
+                )}
+                {bulkResult.warnings.length > 0 && (
+                  <ul className="mt-2 list-disc pl-5 text-xs text-warning font-normal space-y-0.5">
+                    {bulkResult.warnings.slice(0, 10).map((note, i) => (
+                      <li key={i}>
+                        {note.name}: {note.message}
+                      </li>
+                    ))}
+                    {bulkResult.warnings.length > 10 && (
+                      <li>… {bulkResult.warnings.length - 10} more</li>
                     )}
                   </ul>
                 )}
@@ -910,19 +932,19 @@ export default function AddApiKeyModal({
                 />
                 {validationCapabilities && (
                   <div className="grid grid-cols-2 gap-2 text-xs text-text-muted">
-                    <div>Browser: bereit</div>
-                    <div>Storage-State: geprüft</div>
-                    <div>ChatGPT-Anmeldung: bestätigt</div>
-                    <div>Temporary Chat: bereit</div>
+                    <div>Browser: ready</div>
+                    <div>Storage-State: checked</div>
+                    <div>ChatGPT login: confirmed</div>
+                    <div>Temporary Chat: ready</div>
                     <div>
                       Pro:{" "}
-                      {validationCapabilities.proAvailable === true ? "verfügbar" : "nicht erkannt"}
+                      {validationCapabilities.proAvailable === true ? "available" : "not detected"}
                     </div>
                     <div>
-                      Toolmodus:{" "}
+                      Tool mode:{" "}
                       {formData.tunnelId.trim() && formData.runtimeKey.trim()
-                        ? "konfiguriert"
-                        : "global oder read-only"}
+                        ? "configured"
+                        : "global or read-only"}
                     </div>
                   </div>
                 )}
@@ -1053,7 +1075,7 @@ export default function AddApiKeyModal({
                 label={t("compatibleDefaultModelLabel")}
                 value={formData.defaultModel}
                 onChange={(e) => setFormData({ ...formData, defaultModel: e.target.value })}
-                placeholder={isAnthropic ? "claude-3-5-sonnet-latest" : "gpt-4o-mini"}
+                placeholder={isAnthropic ? "claude-3-5-sonnet-latest" : "gpt-6-luna"}
                 hint={t("compatibleDefaultModelHint")}
                 data-testid="compat-default-model-input"
               />

@@ -8,6 +8,7 @@ import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { NextIntlClientProvider } from "next-intl";
+import type { PipelineStep } from "../../../src/shared/components/compression/compressionPipelineModel";
 import messages from "../../../src/i18n/messages/en.json";
 
 const { CompressionPipelineEditor } =
@@ -32,7 +33,7 @@ afterEach(() => {
   container.remove();
 });
 
-function render(steps: { engine: string; intensity?: string }[], onChange: (s: unknown) => void) {
+function render(steps: PipelineStep[], onChange: (s: unknown) => void) {
   act(() => {
     root.render(
       <NextIntlClientProvider locale="en" messages={{ contextCombos: messages.contextCombos }}>
@@ -101,6 +102,23 @@ describe("CompressionPipelineEditor (T06)", () => {
       '[data-testid="pipeline-remove-0"]'
     ) as HTMLButtonElement;
     expect(onlyRemove.disabled).toBe(true);
+  });
+
+  it("reports an intensity edit without changing the input step", () => {
+    const steps: PipelineStep[] = [{ engine: "rtk", intensity: "standard" }];
+    let received: unknown;
+    render(steps, (next) => {
+      received = next;
+    });
+    const intensity = container.querySelector<HTMLSelectElement>(
+      '[data-testid="pipeline-row-0"] select[aria-label="Intensity"]'
+    )!;
+    act(() => {
+      intensity.value = "aggressive";
+      intensity.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(received).toEqual([{ engine: "rtk", intensity: "aggressive" }]);
+    expect(steps[0].intensity).toBe("standard");
   });
 
   it("changing the engine re-normalizes the intensity through onChange", () => {

@@ -24,6 +24,11 @@ function deferredResponse() {
   });
   return { promise, finish: (data: unknown) => resolve(new Response(JSON.stringify(data))) };
 }
+/** PUT /api/providers/:id answers with the saved row, as the real route does. */
+function putReceipt(url: string, init: RequestInit) {
+  const id = url.slice("/api/providers/".length);
+  return Response.json({ connection: { id, ...JSON.parse(String(init.body)) } });
+}
 function requests() {
   const a = {
     connections: deferredResponse(),
@@ -39,11 +44,12 @@ function requests() {
   let proxyCall = 0;
   vi.stubGlobal(
     "fetch",
-    vi.fn((url: string) => {
+    vi.fn((url: string, init?: RequestInit) => {
       if (url === "/api/providers?provider=test-a") return a.connections.promise;
       if (url === "/api/providers?provider=test-b") return b.connections.promise;
       if (url === "/api/provider-nodes") return (nodeCall++ === 0 ? a : b).nodes.promise;
       if (url === "/api/settings/proxy") return (proxyCall++ === 0 ? a : b).proxy.promise;
+      if (init?.method === "PUT") return Promise.resolve(putReceipt(url, init));
       return Promise.resolve(new Response("{}"));
     })
   );
@@ -244,7 +250,10 @@ it.each(["saved", "existing", "neither"])(
     vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
       if (url.startsWith("/api/providers?")) return Response.json({ connections });
       if (url === "/api/provider-nodes") return nodes.promise;
-      if (init?.method === "PUT") puts.push([url, init.body]);
+      if (init?.method === "PUT") {
+        puts.push([url, init.body]);
+        return putReceipt(url, init);
+      }
       return Response.json({});
     });
     let pending: Promise<void>;
@@ -378,7 +387,8 @@ it("isolates overlapping submissions and retires failed or already settled saves
   const existing = { id: "shared", provider: "test-a", isActive: true };
   await finish(a, existing.provider, [existing]);
   const reads: string[] = [];
-  vi.stubGlobal("fetch", async (url: string) => {
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    if (init?.method === "PUT") return putReceipt(url, init);
     if (!url.startsWith("/api/providers?")) return Response.json({});
     reads.push(url);
     return Response.json({ connections: [] });
@@ -478,8 +488,10 @@ it("recovers a missing save response without undoing an acknowledged edit", asyn
     complete = result.current.beginConnectionSave();
   });
   const server = [{ ...existing, priority: 4 }, recovered];
-  vi.stubGlobal("fetch", async (url: string) =>
-    Response.json(url.startsWith("/api/providers?") ? { connections: server } : {})
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) =>
+    init?.method === "PUT"
+      ? putReceipt(url, init)
+      : Response.json(url.startsWith("/api/providers?") ? { connections: server } : {})
   );
   await act(() => result.current.handleUpdateConnectionStatus(existing.id, false));
   await act(async () => complete([]));
@@ -511,7 +523,8 @@ it("keeps acknowledged edits when another save supersedes a pending list read", 
   };
   const slow = deferredResponse();
   let reads = 0;
-  vi.stubGlobal("fetch", async (url: string) => {
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    if (init?.method === "PUT") return putReceipt(url, init);
     if (!url.startsWith("/api/providers?")) return Response.json({});
     return reads++ === 0 ? slow.promise : Response.json({ connections: [stale, second] });
   });

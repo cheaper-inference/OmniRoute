@@ -1,19 +1,40 @@
 import { createInterface } from "node:readline";
 import { Argument } from "commander";
+import { z } from "zod";
 import { apiFetch } from "../api.mjs";
 import { mcpCallTool } from "../mcpClient.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
 
 function fmtTs(v) {
-  if (!v) return "-";
-  return new Date(typeof v === "number" ? v * 1000 : v).toLocaleString();
+  return v ? new Date(v).toLocaleString() : "-";
 }
 
-function fmtBreaker(v) {
-  if (v === "closed") return "● closed";
-  if (v === "open") return "✗ open";
-  return "○ half-open";
+function fmtWait(ms) {
+  return ms ? `${Math.ceil(ms / 1000)}s` : "-";
+}
+
+const BREAKER_STATES = {
+  CLOSED: "● closed",
+  DEGRADED: "◐ degraded",
+  HALF_OPEN: "○ half-open",
+  OPEN: "✗ open",
+};
+
+const p2cLatencyWeightSchema = z
+  .string()
+  .trim()
+  .regex(/^[+-]?\d+$/)
+  .transform(Number)
+  .pipe(z.number().int().min(0).max(20));
+
+function parseP2cLatencyWeight(value) {
+  const result = p2cLatencyWeightSchema.safeParse(value);
+  if (!result.success) {
+    process.stderr.write("Error: --p2c-latency-weight must be an integer from 0 to 20\n");
+    process.exit(1);
+  }
+  return result.data;
 }
 
 async function confirm(q) {
@@ -28,11 +49,11 @@ async function confirm(q) {
 
 const breakerSchema = [
   { key: "provider", header: "Provider", width: 20 },
-  { key: "state", header: "State", formatter: fmtBreaker },
-  { key: "failures", header: "Failures" },
-  { key: "successesProbe", header: "Probes ✓" },
-  { key: "lastFailure", header: "Last Failure", formatter: fmtTs },
-  { key: "resetAt", header: "Reset At", formatter: fmtTs },
+  { key: "connectionId", header: "Connection", width: 28 },
+  { key: "state", header: "State", formatter: (v) => BREAKER_STATES[v] },
+  { key: "failureCount", header: "Failures" },
+  { key: "lastFailureKind", header: "Last Failure" },
+  { key: "retryAfterMs", header: "Retry In", formatter: fmtWait },
 ];
 
 const cooldownSchema = [
@@ -49,8 +70,23 @@ const lockoutSchema = [
   { key: "connectionId", header: "Connection", width: 24 },
   { key: "model", header: "Model", width: 30 },
   { key: "reason", header: "Reason" },
-  { key: "expiresAt", header: "Expires", formatter: fmtTs },
+  { key: "remainingMs", header: "Expires In", formatter: fmtWait },
 ];
+
+/** Breakers and connections as they are now. Exits when the server could not read `source`. */
+async function fetchLiveState(source) {
+  const res = await apiFetch("/api/resilience/connections");
+  if (!res.ok) {
+    process.stderr.write(`Error: ${res.status}\n`);
+    process.exit(1);
+  }
+  const state = await res.json();
+  if (state.meta.degraded.includes(source)) {
+    process.stderr.write(`Error: the server could not read its ${source} state\n`);
+    process.exit(1);
+  }
+  return state;
+}
 
 export function registerResilience(program) {
   const r = program.command("resilience").description(t("resilience.description"));
@@ -71,13 +107,12 @@ export function registerResilience(program) {
   r.command("breakers")
     .option("--provider <p>", t("resilience.breakers.provider"))
     .action(async (opts, cmd) => {
-      const res = await apiFetch("/api/resilience?include=breakers");
-      if (!res.ok) {
-        process.stderr.write(`Error: ${res.status}\n`);
-        process.exit(1);
-      }
-      const data = await res.json();
-      let rows = data.breakers ?? [];
+      const { breakers } = await fetchLiveState("circuitBreaker");
+      let rows = breakers.map(({ name, state, failureCount, lastFailureKind, retryAfterMs }) => {
+        // a breaker of one connection is named "<provider>::conn::<connection ID>"
+        const [provider, connectionId] = name.split("::conn::");
+        return { provider, connectionId, state, failureCount, lastFailureKind, retryAfterMs };
+      });
       if (opts.provider) rows = rows.filter((x) => x.provider === opts.provider);
       emit(rows, cmd.optsWithGlobals(), breakerSchema);
     });
@@ -86,13 +121,17 @@ export function registerResilience(program) {
     .option("--provider <p>", t("resilience.cooldowns.provider"))
     .option("--connection-id <id>", t("resilience.cooldowns.connectionId"))
     .action(async (opts, cmd) => {
-      const res = await apiFetch("/api/resilience?include=cooldowns");
-      if (!res.ok) {
-        process.stderr.write(`Error: ${res.status}\n`);
-        process.exit(1);
-      }
-      const data = await res.json();
-      let rows = data.cooldowns ?? [];
+      const { connections, window } = await fetchLiveState("database");
+      let rows = connections
+        .filter((conn) => conn.isCoolingDown)
+        .map((conn) => ({
+          provider: conn.provider,
+          connectionId: conn.id,
+          testStatus: conn.testStatus,
+          rateLimitedUntil: new Date(window.now + conn.cooldownRemainingMs).toISOString(),
+          backoffLevel: conn.backoffLevel,
+          lastErrorType: conn.lastErrorType,
+        }));
       if (opts.provider) rows = rows.filter((x) => x.provider === opts.provider);
       if (opts.connectionId) rows = rows.filter((x) => x.connectionId === opts.connectionId);
       emit(rows, cmd.optsWithGlobals(), cooldownSchema);
@@ -187,20 +226,24 @@ export function registerResilience(program) {
     .option("--threshold <n>", t("resilience.config.threshold"), parseInt)
     .option("--reset-timeout <ms>", t("resilience.config.resetTimeout"), parseInt)
     .option("--base-cooldown <ms>", t("resilience.config.baseCooldown"), parseInt)
-    .option("--p2c-latency-weight <0-20>", t("resilience.config.p2cLatencyWeight"), parseInt)
+    .option(
+      "--p2c-latency-weight <0-20>",
+      t("resilience.config.p2cLatencyWeight"),
+      parseP2cLatencyWeight
+    )
     .action(async (opts, cmd) => {
       const body = {};
       if (opts.p2cLatencyWeight != null) {
-        const w = opts.p2cLatencyWeight;
-        if (!Number.isInteger(w) || w < 0 || w > 20) {
-          process.stderr.write("Error: --p2c-latency-weight must be an integer from 0 to 20\n");
-          process.exit(1);
-        }
-        body.p2cLatency = { weight: w };
+        body.p2cLatency = { weight: opts.p2cLatencyWeight };
       }
-      if (opts.threshold != null) body.threshold = opts.threshold;
-      if (opts.resetTimeout != null) body.resetTimeoutMs = opts.resetTimeout;
-      if (opts.baseCooldown != null) body.baseCooldownMs = opts.baseCooldown;
+      if (opts.threshold != null || opts.resetTimeout != null) {
+        const breaker = { failureThreshold: opts.threshold, resetTimeoutMs: opts.resetTimeout };
+        body.providerBreaker = { oauth: breaker, apikey: breaker };
+      }
+      if (opts.baseCooldown != null) {
+        const cooldown = { baseCooldownMs: opts.baseCooldown };
+        body.connectionCooldown = { oauth: cooldown, apikey: cooldown };
+      }
       const res = await apiFetch("/api/resilience", { method: "PATCH", body });
       if (!res.ok) {
         process.stderr.write(`Error: ${res.status}\n`);

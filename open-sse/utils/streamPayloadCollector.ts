@@ -943,6 +943,12 @@ export function createStructuredSSECollector(options: CollectorOptions = {}) {
       // _tasks/research/2026-08-31_performance-resource-audit.md, Quick Win #2).
       reducer?.ingest(unwrapEventEnvelope(payload));
 
+      // Cap already hit: count the drop without the O(payload) jsonLength walk.
+      if (storedEvents >= maxEvents || usedBytes >= maxBytes) {
+        droppedEvents += 1;
+        return;
+      }
+
       const event: StructuredSSEEvent = {
         index: storedEvents + droppedEvents,
         timestamp: new Date().toISOString(),
@@ -955,7 +961,7 @@ export function createStructuredSSECollector(options: CollectorOptions = {}) {
       }
 
       const serializedSize = jsonLength(event);
-      if (storedEvents >= maxEvents || usedBytes + serializedSize > maxBytes) {
+      if (usedBytes + serializedSize > maxBytes) {
         droppedEvents += 1;
         return;
       }

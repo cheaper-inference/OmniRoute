@@ -10,7 +10,7 @@ const ACCOUNT_REFUSAL = "NONSTREAM_REFUSED_REPLY_FAILURE_ACCOUNTING_ENABLED";
 const REQUESTED = "claude-opus-4-6-thinking";
 const SERVED = "claude-opus-4-6";
 const METERED_REQUESTED = "claude-opus-4-8";
-const METERED_SERVED = "claude-opus-4.7";
+const METERED_SERVED = "claude-opus-4-7";
 const REQUESTED_COST = 0.0014;
 const SERVED_COST = 0.000014;
 

@@ -198,6 +198,22 @@ describe("collectCatalog combo source", () => {
     assert.equal(collected.entries.get("omniroute/My Combo")?.name, "combo - My Combo");
   });
 
+  it("models: a combo row uses display_name when present", async () => {
+    const collected = await quiet(() =>
+      collectCatalog({ ...baseOpts, combosSource: "models" }, {
+        models: async () => [
+          { id: "m1" },
+          {
+            id: "My Combo",
+            owned_by: "combo",
+            display_name: "DS V4.1 Flash Fast",
+          },
+        ],
+      } as never)
+    );
+    assert.equal(collected.entries.get("omniroute/My Combo")?.name, "DS V4.1 Flash Fast");
+  });
+
   // CodeRabbit R2 (#19191): an /api/combos overlay entry with pricing but no name
   // must not blank the combo name to `combo - `.
   it("default: a combo overlay entry without a name keeps the combo name", async () => {

@@ -10,19 +10,8 @@ import { getProviderAuditTarget } from "@/lib/compliance/providerAudit";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { importCodexAuthSchema } from "@/shared/validation/schemas";
 import { validateBody, isValidationFailure } from "@/shared/validation/helpers";
-import { sanitizeProviderSpecificDataForResponse } from "@/lib/providers/requestDefaults";
-
-function sanitizeConnectionForResponse(connection: Record<string, unknown>) {
-  const safe = { ...connection };
-  delete safe.accessToken;
-  delete safe.refreshToken;
-  delete safe.idToken;
-  delete safe.apiKey;
-  if (safe.providerSpecificData) {
-    safe.providerSpecificData = sanitizeProviderSpecificDataForResponse(safe.providerSpecificData);
-  }
-  return safe;
-}
+import { sanitizeConnectionForResponse } from "../../sanitizeConnectionForResponse";
+import { startConnectionModelSync } from "@/shared/services/modelSyncScheduler";
 
 export async function POST(request: Request) {
   const authError = await requireManagementAuth(request);
@@ -42,7 +31,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: parsedBody.error }, { status: 400 });
   }
 
-  const { source, name, email, overwriteExisting } = parsedBody.data;
+  const { source, name, email, overwriteExisting, autoSync } = parsedBody.data;
 
   let rawJson: unknown;
   try {
@@ -60,7 +49,10 @@ export async function POST(request: Request) {
       name,
       email,
       overwriteExisting,
+      autoSync,
     });
+    // Fill the account's model inventory now instead of at the next sync cycle.
+    startConnectionModelSync(connection);
 
     logAuditEvent({
       action: "provider.credentials.imported",

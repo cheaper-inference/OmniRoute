@@ -1,14 +1,9 @@
 import { readFileSync } from "node:fs";
 import { apiFetch } from "../api.mjs";
-import { mcpCallTool } from "../mcpClient.mjs";
+import { mcpCallTool, mcpCallToolJson } from "../mcpClient.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
-
-function truncate(v, len = 40) {
-  if (v == null) return "-";
-  const s = String(v);
-  return s.length > len ? s.slice(0, len - 1) + "…" : s;
-}
+import { parseTimeoutMs } from "../utils/positiveInteger.mjs";
 
 function fmtTs(v) {
   if (!v) return "-";
@@ -30,31 +25,34 @@ async function confirm(question) {
 }
 
 const skillSchema = [
-  { key: "id", header: "ID", width: 22 },
+  { key: "id", header: "ID" },
   { key: "name", header: "Name", width: 28 },
-  { key: "type", header: "Type", width: 12 },
+  { key: "sourceProvider", header: "Source", width: 12 },
   { key: "version", header: "Ver", width: 8 },
   { key: "enabled", header: "Enabled", formatter: (v) => (v ? "✓" : "✗") },
-  { key: "lastRun", header: "Last Run", formatter: fmtTs },
 ];
 
 const executionSchema = [
-  { key: "id", header: "Exec ID", width: 22 },
-  { key: "skillId", header: "Skill", width: 22 },
+  { key: "id", header: "Exec ID" },
+  { key: "skillId", header: "Skill" },
   { key: "status", header: "Status", width: 12 },
-  { key: "startedAt", header: "Started", formatter: fmtTs },
-  { key: "duration", header: "Duration", formatter: (v) => (v != null ? `${v}ms` : "-") },
-  { key: "error", header: "Error", formatter: truncate },
+  { key: "createdAt", header: "Started", formatter: fmtTs },
+  { key: "durationMs", header: "Duration", formatter: (v) => (v != null ? `${v}ms` : "-") },
+  { key: "errorMessage", header: "Error", width: 40 },
 ];
 
 const marketplaceSchema = [
-  { key: "id", header: "Package ID", width: 22 },
+  { key: "id", header: "Package ID" },
   { key: "name", header: "Name", width: 28 },
-  { key: "category", header: "Category", width: 14 },
-  { key: "version", header: "Latest", width: 10 },
-  { key: "downloads", header: "DLs", formatter: (v) => (v != null ? v.toLocaleString() : "0") },
-  { key: "rating", header: "★", formatter: (v) => (v ? "★".repeat(Math.round(v)) : "-") },
   { key: "author", header: "Author", width: 18 },
+  { key: "stars", header: "Stars" },
+  { key: "description", header: "Description", width: 60 },
+];
+
+/** Without a search term the server answers its popular list, which has nothing else to show. */
+const popularSchema = [
+  { key: "name", header: "Name", width: 28 },
+  { key: "description", header: "Description", width: 60 },
 ];
 
 export async function runSkillsList(opts, cmd) {
@@ -63,25 +61,34 @@ export async function runSkillsList(opts, cmd) {
   if (opts.type) params.set("type", opts.type);
   if (opts.enabled) params.set("enabled", "true");
   if (opts.disabled) params.set("enabled", "false");
-  if (opts.apiKey) params.set("apiKey", opts.apiKey);
   const res = await apiFetch(`/api/skills?${params}`);
   if (!res.ok) {
     process.stderr.write(`Error: ${res.status}\n`);
     process.exit(1);
   }
   const data = await res.json();
-  emit(data.items ?? data, globalOpts, skillSchema);
+  emit(data.items ?? data, globalOpts, skillSchema, data.data);
 }
 
 export async function runSkillsGet(id, opts, cmd) {
   const globalOpts = cmd.optsWithGlobals();
-  const res = await apiFetch(`/api/skills/${id}`);
-  if (!res.ok) {
-    process.stderr.write(`Not found: ${id}\n`);
-    process.exit(1);
+  // the server has no route that reads one skill, only the paged list
+  for (let page = 1, totalPages = 1; page <= totalPages; page++) {
+    const res = await apiFetch(`/api/skills?limit=200&page=${page}`);
+    if (!res.ok) {
+      process.stderr.write(`Error: ${res.status}\n`);
+      process.exit(1);
+    }
+    const data = await res.json();
+    const skill = data.skills.find((s) => s.id === id);
+    if (skill) {
+      emit(skill, globalOpts, skillSchema);
+      return;
+    }
+    totalPages = data.totalPages;
   }
-  const data = await res.json();
-  emit(data, globalOpts, skillSchema);
+  process.stderr.write(`Not found: ${id}\n`);
+  process.exit(1);
 }
 
 export async function runSkillsInstall(opts, cmd) {
@@ -106,8 +113,20 @@ export async function runSkillsInstall(opts, cmd) {
   emit(data, globalOpts, skillSchema);
 }
 
+async function setSkillEnabled(id, enabled) {
+  const res = await apiFetch(`/api/skills/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    body: { enabled },
+    retry: false,
+  });
+  if (!res.ok) {
+    process.stderr.write(`Error: ${res.status}\n`);
+    process.exit(1);
+  }
+}
+
 export async function runSkillsEnable(id, opts, cmd) {
-  await mcpCallTool("omniroute_skills_enable", { skillId: id, enabled: true });
+  await setSkillEnabled(id, true);
   process.stdout.write(`Enabled: ${id}\n`);
 }
 
@@ -116,7 +135,7 @@ export async function runSkillsDisable(id, opts, cmd) {
     const ok = await confirm(`Disable ${id}?`);
     if (!ok) return;
   }
-  await mcpCallTool("omniroute_skills_enable", { skillId: id, enabled: false });
+  await setSkillEnabled(id, false);
   process.stdout.write(`Disabled: ${id}\n`);
 }
 
@@ -140,7 +159,7 @@ export async function runSkillsExecute(id, opts, cmd) {
     : opts.inputFile
       ? JSON.parse(readFileSync(opts.inputFile, "utf8"))
       : {};
-  const data = await mcpCallTool(
+  const data = await mcpCallToolJson(
     "omniroute_skills_execute",
     { skillId: id, input },
     { timeout: opts.timeout ?? 30000 }
@@ -159,7 +178,7 @@ export async function runSkillsExecutions(opts, cmd) {
     process.exit(1);
   }
   const data = await res.json();
-  emit(data.items ?? data, globalOpts, executionSchema);
+  emit(data.items ?? data, globalOpts, executionSchema, data.data);
 }
 
 const skillsshSchema = [
@@ -259,7 +278,8 @@ export async function runMarketplaceSearch(query, opts, cmd) {
     process.exit(1);
   }
   const data = await res.json();
-  emit(data.items ?? data, globalOpts, marketplaceSchema);
+  const schema = query?.trim() ? marketplaceSchema : popularSchema;
+  emit(data.items ?? data, globalOpts, schema, data.skills);
 }
 
 export async function runMarketplaceInfo(packageId, opts, cmd) {
@@ -291,7 +311,7 @@ export async function runMarketplaceInstall(packageId, opts, cmd) {
   }
   const res = await apiFetch("/api/skills/marketplace/install", {
     method: "POST",
-    body: { packageId, version: opts.version ?? "latest", enable: !!opts.enable },
+    body: { packageId, version: opts.packageVersion ?? "latest", enable: !!opts.enable },
   });
   if (!res.ok) {
     process.stderr.write(`Error: ${res.status}\n`);
@@ -320,7 +340,7 @@ export async function runMarketplaceFeatured(opts, cmd) {
     process.exit(1);
   }
   const data = await res.json();
-  emit(data.items ?? data, globalOpts, marketplaceSchema);
+  emit(data.items ?? data, globalOpts, popularSchema, data.skills);
 }
 
 function registerSkillsMarketplace(skills) {
@@ -340,7 +360,7 @@ function registerSkillsMarketplace(skills) {
 
   mp.command("install <packageId>")
     .description(t("skills.mp.install.description"))
-    .option("--version <v>", t("skills.mp.install.version"), "latest")
+    .option("--package-version <v>", t("skills.mp.install.version"), "latest")
     .option("--enable", t("skills.mp.install.enable"))
     .option("--yes", t("skills.mp.install.yes"))
     .action(runMarketplaceInstall);
@@ -363,7 +383,6 @@ export function registerSkills(program) {
     .option("--type <type>", t("skills.list.type"))
     .option("--enabled", t("skills.list.enabled"))
     .option("--disabled", t("skills.list.disabled"))
-    .option("--api-key <key>", t("skills.list.api_key"))
     .action(runSkillsList);
 
   skills.command("get <id>").description(t("skills.get.description")).action(runSkillsGet);
@@ -396,7 +415,7 @@ export function registerSkills(program) {
     .description(t("skills.execute.description"))
     .option("--input <json>", t("skills.execute.input"))
     .option("--input-file <path>", t("skills.execute.input_file"))
-    .option("--timeout <ms>", t("skills.execute.timeout"), parseInt, 30000)
+    .option("--timeout <ms>", t("skills.execute.timeout"), parseTimeoutMs, 30000)
     .action(runSkillsExecute);
 
   skills

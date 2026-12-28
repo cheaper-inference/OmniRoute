@@ -253,6 +253,10 @@ const CONSTANTS_HEX_ALLOWED: Allow = {
     max: 1,
     reason: `CLI tool brand colour (catalog identity data) — ${TRACKED}`,
   },
+  "src/shared/constants/cliToolsMistralVibe.ts": {
+    max: 1,
+    reason: `CLI tool brand colour (catalog identity data) — ${TRACKED}`,
+  },
   "src/shared/constants/pwaThemeColors.ts": {
     max: 2,
     reason:

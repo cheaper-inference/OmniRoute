@@ -134,12 +134,9 @@ test("setup-claude sends Bearer header when --api-key is passed after the subcom
 });
 
 test("setup-claude sends Bearer header when --api-key is passed before the subcommand (#20356)", async () => {
-  const result = await runSetupClaudeCli(
-    ["--api-key", "sk-global-20356", "setup-claude"],
-    "sk-global-20356"
-  );
+  const result = await runSetupClaudeCli(["--api-key", "key-global", "setup-claude"], "key-global");
   assert.equal(result.exitCode, 0);
-  assert.deepEqual(result.seenAuth, ["Bearer sk-global-20356"]);
+  assert.deepEqual(result.seenAuth, ["Bearer key-global"]);
 });
 
 test("setup-claude explicit --api-key overrides ambient OMNIROUTE_API_KEY", async () => {
@@ -159,15 +156,15 @@ test("setup-claude falls back to OMNIROUTE_API_KEY when --api-key is omitted", a
 });
 
 test("runSetupClaudeCommand accepts direct apiKey option", async () => {
-  await withMockCatalogServer("sk-direct-20356", async (baseUrl, claudeHome, seenAuth) => {
+  await withMockCatalogServer("key-direct", async (baseUrl, claudeHome, seenAuth) => {
     const code = await runSetupClaudeCommand({
       remote: baseUrl,
-      apiKey: "sk-direct-20356",
+      apiKey: "key-direct",
       claudeHome,
       dryRun: true,
       allowContainerWrite: true,
     });
     assert.equal(code, 0);
-    assert.deepEqual(seenAuth, ["Bearer sk-direct-20356"]);
+    assert.deepEqual(seenAuth, ["Bearer key-direct"]);
   });
 });

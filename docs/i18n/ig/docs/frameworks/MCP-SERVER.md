@@ -4,9 +4,9 @@
 
 ---
 
-> Sava Model Context Protocol nwere ngwaọrụ 110 maka ọrụ ntụgharị ụzọ, cache, mkpakọ, ebe nchekwa, nka, proxy, pool, Radar, na isi mmalite context.
+> Sava Model Context Protocol nwere ngwaọrụ 129 maka ọrụ ntụgharị ụzọ, cache, mkpakọ, ebe nchekwa, nka, proxy, pool, Radar, na isi mmalite context.
 >
-> Isi iyi nke eziokwu: `open-sse/mcp-server/server.ts` na-eji `countUniqueMcpTools()` gbakọọ **ngwaọrụ pụrụ iche 110**: nkọwa canonical 45 (gụnyere ngwaọrụ isii maka usoro ndụ CCR, ngwaọrụ atọ nke agent-skills, `omniroute_radar_catalog`, na `omniroute_x_search`), tinyere ebe nchekwa (3), nka (4), nka GitHub (3), pool (6), gamification (8), plugins (8), Notion (6), Obsidian (22), corpus mpaghara (3), na ngwaọrụ mkpakọ abụọ nke bụ naanị maka RTK.
+> Isi mmalite nke eziokwu: `open-sse/mcp-server/server.ts` ji `countUniqueMcpTools()` gụta aha ngwá ọrụ dị iche iche. Ọ na-esonye na nkọwa nke canonical na `schemas/tools.ts` na ebe nchekwa, nka, nka onye nnọchi anya, nka GitHub, ọdọ mmiri, gamification, ngwa mgbakwunye, Notion, Obsidian, corpus mpaghara, mkpakọ na modul Rosebud. Ngwa akọwapụtara n'ihe karịrị otu modul na-agụta otu ugboro. Maka ọnụọgụgụ ugbu a, gbaa `npm run facts -- --key=code.mcpTools` site na ndenye ọpụpụ isi mmalite.
 
 ## Nwụnye
 
@@ -50,6 +50,8 @@ Ihe nkesa MCP na-ekpughe ụgbọ njem atọ, nke otu ụlọ ọrụ `createMcp
 A na-ahọpụta njem HTTP na-arụ ọrụ (`sse` ma ọ bụ `streamable-http`) site na ntọala `mcpTransport`. Ụgbọ njem na-agbanwe agbanwe na-emechi nnọkọ ndị dị na njem nke ọzọ.
 
 ### Nnweta dịpụrụ adịpụ (jikwaa-njefe ụzọ)
+
+[Akụrụngwa Rosebud na ngwa egwuregwu](../providers/ROSEBUD.md) chọrọ nzere njikwa yana onye na-akpọ mpaghara ma ọ bụ LAN. Amachibidoro igodo igodo API emetụtakwara.
 
 `/api/mcp/*` dị na ọkwa LOCAL_ONLY (`src/server/authz/routeGuard.ts`). Onye nche ụzọ na-amata loopback na ndị ọgbọ nzuzo-LAN ntụkwasị obi. Ndị ahịa ndị ọzọ nwere ike iru ụgbọ njem ahụ mgbe akwadoro ụzọ `/api/mcp/` ahazi ma ha weta `Authorization: Bearer <api-key>` nwere `mcp:connect`, `manage` ma ọ bụ `admin`. Nnọkọ dashboard akwadoro nwekwara ike imeju ngafe a.
 
@@ -238,9 +240,7 @@ Lee [AGENT-SKILLS.md](./AGENT-SKILLS.md) maka katalọgụ zuru ezu na otu agent
 
 ## Framework Ndị Metụtara Ya (v3.8.0)
 
-Ndepụta ngwa MCP dị n'elu (ngwa pụrụ iche 110, nke `countUniqueMcpTools()` gbakọrọ) bụ nke e kpachapụrụ anya
-maka ọrụ routing/cache/compression/memory/skills/proxy/context-source n'oge runtime. Framework abụọ dị ya nso
-na-eso sava MCP abịa na v3.8.0 ma nwee dọkụmentị nke ha iche:
+Ngwa ngwa MCP dị n'elu (nke `countUniqueMcpTools()` gụrụ) bụ nke a kpachapụrụ anya maka ịrụ ọrụ routing/cache/compression/memory/skills/proxy/context-source oge ojiri gaa. Ụgbọ mmiri abụọ dị n'akụkụ n'akụkụ sava MCP na v3.8.0 ma dekọọ ya iche:
 
 ### Cloud Agents
 
@@ -434,7 +434,7 @@ Ndebanye ngwaọrụ, prompt, na akụ MCP nwere ike ịchịkọta nkọwa n'og
 
 Mkpakọ nkọwa na-ebelata metadata nke ngwaọrụ ọ bụla; **mbelata ọnụọgụ ngwaọrụ** na-aga otu nzọụkwụ n'ihu site n'ibelata _ọnụọgụ_ ngwaọrụ a na-akpọsa kpamkpam. Ịkpọsa ngwaọrụ ole na ole na manifest `tools/list` na-ebelata ọnụ ahịa token kwa arịrịọ nke model nke klayenti na-akwụ maka katalọgụ ngwaọrụ (mkpakọ “layer 5”). Mmejuputa ya bụ nzacha dị ọcha, nke na-enweghị state na `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), nke etinyere n'ime loop ndebanye aha dị na `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**A ga-ahọrọrịrị iji ya, agbanyụrụ ya na ndabara.** Nzacha ahụ na-arụ ọrụ naanị mgbe edobere opekata mpe otu n'ime environment variables abụọ ahụ; mgbe edoghị nke ọ bụla, a na-akpọsa ngwaọrụ 110 niile n'enweghị mgbanwe.
+**A ga-ahọrọrịrị iji ya, agbanyụrụ ya na ndabara.** Nzacha ahụ na-arụ ọrụ naanị mgbe edobere opekata mpe otu n'ime environment variables abụọ ahụ; mgbe edoghị nke ọ bụla, a na-akpọsa ngwaọrụ 129 niile n'enweghị mgbanwe.
 
 | Variable         | Ụdị ọrụ                                                                                             |
 | :--------------- | :-------------------------------------------------------------------------------------------------- |

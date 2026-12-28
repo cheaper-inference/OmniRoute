@@ -143,66 +143,66 @@ Se [A2A-SERVER.md](./A2A-SERVER.md) för protokollinformation.
 
 ---
 
-## Katalog — 45 färdighets-ID:n
+## Katalog — 45 Skill IDs
 
-### API-färdigheter (23)
+### API färdigheter (23)
 
-| ID                     | Område          | Startpunkt                              |
-| :--------------------- | :-------------- | :-------------------------------------- |
-| `omni-auth`            | auth            | Autentisering + sessionshantering       |
-| `omni-providers`       | providers       | Hantering av leverantörsanslutningar    |
-| `omni-models`          | models          | Modellkatalog och funktioner            |
-| `omni-combos-routing`  | combos-routing  | Strategier för kombinerad routning      |
-| `omni-api-keys`        | api-keys        | Hantering av API-nycklar                |
-| `omni-usage-logs`      | usage-logs      | Användnings- och kostnadsloggar         |
-| `omni-budget`          | budget          | Budgetspärrar                           |
-| `omni-settings`        | settings        | Globala inställningar                   |
-| `omni-proxies`         | proxies         | Hantering av proxypooler                |
-| `omni-cache`           | cache           | Semantisk cache + promptcache           |
-| `omni-compression`     | compression     | Motorer för kontextkomprimering         |
-| `omni-context-rtk`     | context-rtk     | RTK-komprimering                        |
-| `omni-resilience`      | resilience      | Kretsbrytare + nedkylningsperioder      |
-| `omni-cli-tools`       | cli-tools       | REST-proxy för CLI-verktyg              |
-| `omni-tunnels`         | tunnels         | Tunnelhantering                         |
-| `omni-sync-cloud`      | sync-cloud      | Molnsynkronisering                      |
-| `omni-db-backups`      | db-backups      | Databassäkerhetskopior                  |
-| `omni-webhooks`        | webhooks        | Händelsedispatcher för webhooks         |
-| `omni-mcp`             | mcp             | MCP-server (110 verktyg, 3 transporter) |
-| `omni-agents-a2a`      | agents-a2a      | A2A-agentprotokoll                      |
-| `omni-version-manager` | version-manager | Versions- och uppdateringshantering     |
-| `omni-inference`       | inference       | Direkt inferens/slutföranden            |
+| ID                     | Område             | Ingångspunkt                            |
+| :--------------------- | :----------------- | :-------------------------------------- |
+| `omni-auth`            | auth               | Auth + sessionshantering                |
+| `omni-providers`       | leverantörer       | Hantering av leverantörsanslutningar    |
+| `omni-models`          | modeller           | Modellkatalog och kapacitet             |
+| `omni-combos-routing`  | combos-routing     | Kombinerade routingstrategier           |
+| `omni-api-keys`        | api-nycklar        | API nyckelhantering                     |
+| `omni-usage-logs`      | användningsloggar  | Användnings- och kostnadsloggar         |
+| `omni-budget`          | budget             | Budgetvakter                            |
+| `omni-settings`        | inställningar      | Globala inställningar                   |
+| `omni-proxies`         | fullmakter         | Proxypoolhantering                      |
+| `omni-cache`           | cache              | Semantisk + prompt cache                |
+| `omni-compression`     | kompression        | Kontextkompressionsmotorer              |
+| `omni-context-rtk`     | sammanhang-rtk     | RTK komprimering                        |
+| `omni-resilience`      | elasticitet        | Strömbrytare + nedkylningar             |
+| `omni-cli-tools`       | cli-verktyg        | CLI verktyg REST proxy                  |
+| `omni-tunnels`         | tunnlar            | Tunnelhantering                         |
+| `omni-sync-cloud`      | sync-moln          | Molnsynkronisering                      |
+| `omni-db-backups`      | db-säkerhetskopior | Säkerhetskopiering av databas           |
+| `omni-webhooks`        | webhooks           | Webhook-händelseledare                  |
+| `omni-mcp`             | mcp                | MCP server (110 verktyg, 3 transporter) |
+| `omni-agents-a2a`      | agents-a2a         | A2A agent protokoll                     |
+| `omni-version-manager` | versionshanterare  | Versions- och uppdateringshantering     |
+| `omni-inference`       | slutledning        | Direkt slutledning / kompletteringar    |
 
-### CLI-färdigheter (21)
+### CLI färdigheter (21)
 
-| ID                    | Område             | Rotkommando för CLI     |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | Område                 | CLI Kommandorot         |
+| :-------------------- | :--------------------- | :---------------------- |
+| `cli-serve`           | cli-serva              | `omniroute serve`       |
+| `cli-health`          | cli-hälsa              | `omniroute health`      |
+| `cli-providers`       | cli-leverantörer       | `omniroute providers`   |
+| `cli-keys`            | kli-tangenter          | `omniroute keys`        |
+| `cli-models`          | cli-modeller           | `omniroute models`      |
+| `cli-chat`            | kli-chatta             | `omniroute chat`        |
+| `cli-routing`         | cli-routing            | `omniroute combo`       |
+| `cli-resilience`      | kli-resiliens          | `omniroute resilience`  |
+| `cli-compression`     | cli-komprimering       | `omniroute compression` |
+| `cli-contexts`        | cli-kontexter          | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-kostnadsanvändning | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp                | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a                | `omniroute a2a`         |
+| `cli-tunnel`          | cli-tunnel             | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-backup-sync        | `omniroute backup`      |
+| `cli-policy-audit`    | cli-policy-revision    | `omniroute policy`      |
+| `cli-batches`         | cli-satser             | `omniroute batches`     |
+| `cli-eval`            | cli-eval               | `omniroute eval`        |
+| `cli-plugins-skills`  | cli-plugins-skills     | `omniroute plugin`      |
+| `cli-setup`           | cli-inställning        | `omniroute setup`       |
+| `cli-skill-collector` | cli-inställning        | `omniroute skills`      |
 
-### Konfigurationsarbetsflöde (1)
+### Arbetsflöde för konfiguration (1)
 
-| ID                 | Område           | Startpunkt                              |
-| :----------------- | :--------------- | :-------------------------------------- |
-| `config-codex-cli` | config-codex-cli | Konfigurationsarbetsflöde för Codex CLI |
+| ID                 | Område           | Ingångspunkt                         |
+| :----------------- | :--------------- | :----------------------------------- |
+| `config-codex-cli` | config-codex-cli | Codex CLI konfigurations arbetsflöde |
 
 ---
 

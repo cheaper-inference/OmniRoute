@@ -244,15 +244,13 @@ File: `open-sse/services/routing/otel.ts`
   `OTEL_EXPORTER_OTLP_ENDPOINT`) harus ditetapkan; jika tidak, sink tidak
   didaftarkan dan tidak ada kode OTel yang dijalankan.
 
-## 5. Keterjelasan keputusan
+## 5. Penjelasan
 
-- `GET /v1/explain/routing` mengembalikan `RoutingEvent` terbaru (keputusan
-  sebenarnya, yang paling baru terlebih dahulu) dan snapshot kualitas per penyedia/model.
-- Autentikasi mengikuti `/v1/combos` (Bearer API key atau sesi dasbor; anonim pada
-  deployment lokal pengguna tunggal dengan `REQUIRE_API_KEY=false`).
-- Jejak per pemanggilan pada tingkat combo tetap tersedia melalui
-  `decisionTrace.ts` yang sudah ada (header `X-OmniRoute-Combo-Trace`).
-- Keamanan: event hanya memuat metadata perutean, tidak pernah memuat prompt/body/kredensial.
+- `GET /v1/explain/routing` mengembalikan `RoutingEvent` s terbaru (keputusan sebenarnya, yang terbaru terlebih dahulu) dan snapshot kualitas per-provider/model.
+- Auth mencerminkan `/v1/combos` (Kunci API atau sesi dasbor pembawa; anonim pada penerapan lokal pengguna tunggal dengan `REQUIRE_API_KEY=false`).
+- Suatu peristiwa termasuk dalam kunci API permintaannya. Kunci biasa hanya membaca kejadiannya sendiri. Kunci `manage` -scope dan sesi dasbor tanpa kunci membaca semua peristiwa. Kunci yang tidak dikenal atau dicabut mendapat 401. Dengan `REQUIRE_API_KEY=false`, pembacaan anonim mendapatkan semua kejadian, jadi cakupan ini melindungi kejadian hanya ketika kunci API diperlukan.
+- Jejak per pemanggilan tingkat kombo tetap tersedia melalui `decisionTrace.ts` (header `X-OmniRoute-Combo-Trace`) yang ada.
+- Keamanan: peristiwa hanya membawa metadata perutean, tidak pernah prompts/bodies/credentials.
 
 ## 6. Integrasi bidang evaluasi (kesiapan Future AGI)
 
@@ -315,11 +313,13 @@ beroperasi sepenuhnya tanpa kehadiran evaluator.
 
 ## 8. Referensi konfigurasi
 
-| Variabel                      | Default      | Efek                                                                                     |
-| ----------------------------- | ------------ | ---------------------------------------------------------------------------------------- |
-| `OMNIROUTE_OTEL_ENDPOINT`     | tidak diatur | Jika diatur, mengaktifkan pengekspor jejak OTLP/HTTP (misalnya `http://collector:4318`). |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | tidak diatur | Alias cadangan untuk endpoint OTLP.                                                      |
-| `OTEL_SERVICE_NAME`           | `omniroute`  | Atribut sumber daya `service.name`.                                                      |
+| Variabel                            | Bawaan        | Memengaruhi                                                                                                                                                     |
+| ----------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_OTEL_ENDPOINT`           | tidak disetel | Jika disetel, aktifkan pengekspor jejak OTLP/HTTP (misalnya `http://collector:4318`). Pengalihan tidak diikuti.                                                 |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`       | tidak disetel | Alias cadangan untuk titik akhir OTLP.                                                                                                                          |
+| `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | tidak disetel | Header untuk pengekspor jejak, sebagai `name=value` berpasangan dengan nilai yang dikodekan dalam persen.                                                       |
+| `OTEL_EXPORTER_OTLP_HEADERS`        | tidak disetel | Penggantian untuk header jejak. Ketika `OMNIROUTE_OTEL_ENDPOINT` disetel, dikirim hanya jika `OTEL_EXPORTER_OTLP_ENDPOINT` menyebutkan nama kolektor yang sama. |
+| `OTEL_SERVICE_NAME`                 | `omniroute`   | atribut sumber daya `service.name`.                                                                                                                             |
 
 ## 9. Pengujian
 

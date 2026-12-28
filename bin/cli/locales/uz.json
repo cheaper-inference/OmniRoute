@@ -184,7 +184,9 @@
     "quota": {
       "description": "Provayder kvotasidan foydalanishni koʻrsatish",
       "provider": "Provayder identifikatori boʻyicha filtrlash",
-      "check": "Yangi soʻrov uchun kvota mavjudligini koʻrsatish"
+      "check": "Yangi soʻrov uchun kvota mavjudligini koʻrsatish",
+      "subscriptionWindows": "Keshlangan obuna Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% ( {resetAt} ni tiklash)"
     },
     "agy": {
       "description": "Mahalliy tizimga kirgan Antigravity CLI hisobi uchun kvotani ko'rsatish",

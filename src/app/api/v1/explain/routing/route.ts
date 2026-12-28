@@ -12,12 +12,17 @@
  * Auth mirrors /v1/combos: valid Bearer API key or dashboard session. With
  * REQUIRE_API_KEY=false (single-user local deployments) anonymous read is
  * allowed, matching /v1/models behavior.
+ *
+ * Events belong to the key that sent the request. The scope is the one of the
+ * owned-list routes (resolveListScope): an ordinary key reads only its own
+ * events; a manage-scope key and a dashboard session without a key read all of
+ * them; an unknown or revoked key gets 401. The quality snapshot has no owner
+ * and is returned to every reader.
  */
 import { NextResponse } from "next/server";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
-import { extractApiKey, isValidApiKey } from "@/sse/services/auth";
-import { isDashboardSessionAuthenticated } from "@/shared/utils/apiAuth";
+import { getApiKeyRequestScope, resolveListScope } from "@/app/api/v1/_helpers/apiKeyScope";
 import { isRequireApiKeyEnabled } from "@/shared/utils/featureFlags";
 import {
   recentRoutingEvents,
@@ -36,14 +41,21 @@ export async function OPTIONS() {
   });
 }
 
-export async function GET(request: Request) {
-  const apiKeyRaw = extractApiKey(request);
-  const apiKeyOk = apiKeyRaw ? await isValidApiKey(apiKeyRaw) : false;
-  const dashboardOk = !apiKeyOk ? await isDashboardSessionAuthenticated(request) : false;
+/** The key whose events the caller may read, null for all events, or the rejection. */
+async function resolveEventOwner(request: Request): Promise<string | null | Response> {
+  const scope = await getApiKeyRequestScope(request);
+  if (scope.rejection) return scope.rejection;
+  const listScope = resolveListScope(scope, undefined, request);
+  if (listScope.mode === "api_key") return listScope.apiKeyId;
+  if (listScope.mode === "instance") return null;
+  // Single-user local deployments (REQUIRE_API_KEY=false) keep the anonymous read.
+  if (!scope.apiKey && !isRequireApiKeyEnabled()) return null;
+  return listScope.response;
+}
 
-  if (!apiKeyOk && !dashboardOk && isRequireApiKeyEnabled()) {
-    return errorResponse(HTTP_STATUS.UNAUTHORIZED, "Authentication required");
-  }
+export async function GET(request: Request) {
+  const owner = await resolveEventOwner(request);
+  if (owner instanceof Response) return owner;
 
   try {
     const limit = Math.min(
@@ -60,7 +72,11 @@ export async function GET(request: Request) {
         object: "routing_explain",
         sinks,
         otelEnabled,
-        events: recentRoutingEvents(limit),
+        events: owner
+          ? recentRoutingEvents(Number.MAX_SAFE_INTEGER)
+              .filter((event) => event.apiKeyId === owner)
+              .slice(0, limit)
+          : recentRoutingEvents(limit),
         quality,
         otel: routingOtelStats(),
       },

@@ -83,10 +83,11 @@ describe("GithubExecutor — Gemini/Claude must never hit /responses (port 9rout
     const exec = new GithubExecutor();
     for (const id of [
       "gpt-6-astra",
+      "gpt-6-luna",
       "gpt-5.6-sol",
       "gpt-5.6-terra",
       "gpt-5.6-luna",
-      "mai-code-1.1-flash",
+      "mai-code-2-flash",
       "grok-4.6",
     ]) {
       assert.equal(exec.buildUrl(id, false), RESPONSES_URL, `${id} must route to /responses`);

@@ -26,21 +26,19 @@ Surveillance   ← RÉORGANISÉ (groupe B, plan 16)
 
 ---
 
-## Section Coûts (nouvelle, niveau 1)
+## Section Coûts (nouveau, niveau 1)
 
-Préfixe du chemin : `/dashboard/costs/`
+Préfixe du chemin : `/dashboard/costs/`
 
-| Élément                 | URL                                  | Description                                             |
-| ----------------------- | ------------------------------------ | ------------------------------------------------------- |
-| Vue d’ensemble          | `/dashboard/costs`                   | Tableau de bord agrégé des coûts (déplacé d’Analytique) |
-| Tarification            | `/dashboard/costs/pricing`           | Tableau des tarifs par modèle                           |
-| Budget                  | `/dashboard/costs/budget`            | Seuils budgétaires + alertes                            |
-| Partage de quotas       | `/dashboard/costs/quota-share`       | Pools de partage de quotas + utilisation                |
-| Configuration des plans | `/dashboard/costs/quota-share/plans` | Remplacements de plans propres à chaque fournisseur     |
+| Article               | URL                                  | Description                                             |
+| --------------------- | ------------------------------------ | ------------------------------------------------------- |
+| Aperçu                | `/dashboard/costs`                   | Tableau de bord des coûts agrégés (déplacé d'Analytics) |
+| Tarifs                | `/dashboard/costs/pricing`           | Tableau de prix par modèle                              |
+| Budget                | `/dashboard/costs/budget`            | Seuils budgétaires alertes +                            |
+| Partage de quotas     | `/dashboard/costs/quota-share`       | Utilisation + dans les pools de partage de quotas       |
+| Configuration du plan | `/dashboard/costs/quota-share/plans` | Remplacements de forfait par fournisseur                |
 
-**Justification** : la tarification, le budget et le partage de quotas se trouvaient auparavant sous
-`Surveillance > Paramètres de coûts`. Leur déplacement vers une section dédiée de premier niveau
-permet de les trouver sans avoir à parcourir les outils d’observabilité.
+**Raisonnement** : La tarification, le budget et le partage de quotas étaient auparavant sous `Monitoring > Costs Parameters`. Les déplacer vers une section dédiée de niveau supérieur les rend détectables sans naviguer dans les outils d'observabilité.
 
 ---
 
@@ -74,45 +72,38 @@ Surveillance
 
 ---
 
-## Activité et Journal d’audit
+## Journal d'activité et d'audit
 
-Ces deux éléments sont désormais distincts :
+Ces deux éléments sont désormais distincts :
 
-| Dimension               | Activité (`/dashboard/activity`)                                              | Journal d’audit (`/dashboard/audit`)      |
+| Dimension               | Activité (`/dashboard/activity`)                                              | Journal d'audit (`/dashboard/audit`)      |
 | ----------------------- | ----------------------------------------------------------------------------- | ----------------------------------------- |
-| **Objectif**            | Flux d’événements destiné aux utilisateurs (« ce qui s’est passé récemment ») | Journal de conformité / sécurité          |
+| **But**                 | Flux d'événements destiné aux utilisateurs (« ce qui s'est passé récemment ») | Journal de conformité/sécurité            |
 | **Source de données**   | `GET /api/compliance/audit-log?level=high`                                    | `GET /api/compliance/audit-log?level=all` |
-| **Format**              | Chronologie regroupée par jour, verbes lisibles + icônes                      | Tableau paginé dense, 50/page             |
-| **Filtres**             | Catégorie de type d’événement                                                 | Action, gravité, acteur, plage de dates   |
-| **Exportation**         | Non disponible                                                                | Exportation JSON                          |
-| **Filtre d’acteur**     | Non applicable                                                                | Filtrable par acteur                      |
-| **Événements affichés** | Actions de haut niveau uniquement (liste d’autorisation)                      | Tous les événements d’audit               |
+| **Format**              | Chronologie, regroupée par jour, verbes lisibles par l'homme, icônes +        | Tableau paginé dense, 50/page             |
+| **Filtres**             | Catégorie de type d'événement                                                 | Action, gravité, acteur, plage de dates   |
+| **Exporter**            | Pas disponible                                                                | exportation JSON                          |
+| **Filtre d'acteur**     | Sans objet                                                                    | Filtrable par acteur                      |
+| **Événements affichés** | Actions de haut niveau uniquement (liste verte)                               | Tous les événements d'audit               |
 
-### Liste d’autorisation des actions de haut niveau
+### Liste autorisée d'actions de haut niveau
 
-Définie dans `src/lib/audit/highLevelActions.ts`. Elle détermine quels événements apparaissent dans
-le flux Activité. La liste d’autorisation comprend :
+Défini dans `src/lib/audit/highLevelActions.ts`. Contrôle les événements qui apparaissent dans le flux d'activité. La liste verte comprend :
 
-- Événements d’ajout, de suppression et de test de fournisseurs
-- Création, mise à jour et suppression de combinaisons
-- Cycle de vie des clés API (création, révocation, rotation)
-- Seuil budgétaire atteint
-- Connexion/déconnexion d’authentification
-- Création de sessions d’agent cloud
-- Enregistrement d’outils MCP
-- Création/suppression de webhooks
-- Modifications des pools/plans de quotas (actions `quota.*`, groupe B)
-- Événements de plateforme (mise à jour, déploiement)
-- Installation/suppression de compétences
+- Identifiants du fournisseur créés, appliqués, mis à jour, révoqués, importés ou exportés et tentatives SSRF bloquées
+- clés API créées, régénérées, supprimées, interdites, non bannies, activées ou désactivées, et modifications de la portée
+- Combos qui ont perdu ou utilisent encore un modèle ayant quitté le catalogue du fournisseur, trouvés par la synchronisation des modèles. La création, la modification et la suppression d'un combo n'enregistre aucun événement
+- Connexions par mot de passe, tentatives les plus échouées et déconnexion. Les événements `auth.passkey.*`, `auth.mfa.*` et `cli.connect.*` se trouvent uniquement dans le journal d'audit
+- Mises à jour des paramètres, y compris celles qui ont échoué
+- Webhook create/update/delete
+- Pool de quotas, planification et stockage des modifications (actions `quota.*`, groupe B)
+- Jetons de synchronisation créés ou révoqués et révélation d'une clé de service API
 
-Les événements qui ne figurent pas dans cette liste apparaissent uniquement dans le Journal d’audit.
+Les événements ne figurant pas dans cette liste apparaissent uniquement dans le journal d'audit.
 
-### Ajout d’une nouvelle action de haut niveau
+### Ajout d'une nouvelle action de haut niveau
 
-Modifiez `src/lib/audit/highLevelActions.ts` et ajoutez la chaîne d’action à
-`HIGH_LEVEL_ACTIONS`. Cela nécessite une PR (la liste se trouve dans le code et n’est pas configurable
-dans la base de données). L’icône correspondante peut être ajoutée à
-`src/lib/audit/activityIcons.ts`.
+Modifiez `src/lib/audit/highLevelActions.ts` et ajoutez la chaîne d'action à `HIGH_LEVEL_ACTIONS`. Cela nécessite un PR (la liste est du code, non configurable par la base de données). L'icône correspondante peut être ajoutée à `src/lib/audit/activityIcons.ts`.
 
 ---
 

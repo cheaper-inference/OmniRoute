@@ -58,7 +58,7 @@ export function SetupWizard({
 
   // Fetch detected models when we reach the mappings step
   useEffect(() => {
-    if (step === "mappings") {
+    if (step === "mappings" && !target.captureOnly) {
       void (async () => {
         await Promise.resolve();
         setLoadingModels(true);
@@ -75,7 +75,7 @@ export function SetupWizard({
           });
       })();
     }
-  }, [step, target.id]);
+  }, [step, target.id, target.captureOnly]);
 
   // Fix #8656 Issue A: Use server-level cert trust as fallback
   const certTrusted = agentState?.cert_trusted ?? serverState.certTrusted ?? false;
@@ -305,7 +305,11 @@ export function SetupWizard({
               <p className="text-sm font-medium">{t("wizardStep3Success")}</p>
             </div>
 
-            {loadingModels ? (
+            {target.captureOnly ? (
+              <Card.Section>
+                <p className="text-sm text-text-muted">{t("captureOnlyNotice")}</p>
+              </Card.Section>
+            ) : loadingModels ? (
               <div role="status" className="flex items-center gap-2 text-sm text-text-muted">
                 <Spinner decorative size="sm" />
                 {t("wizardDetectingModels")}

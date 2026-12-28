@@ -6,9 +6,9 @@
 
 ## Oversigt
 
-Alle OmniRoute-management-API-ruter er klassificeret i ét af tre
-beskyttelsesniveauer. Klassificeringen er statisk, defineret i `src/server/authz/routeGuard.ts`,
-og evalueres, før nogen anden godkendelsesgren køres.
+Alle OmniRoute management API ruter er klassificeret i et af tre beskyttelsesniveauer. Klassificering er statisk, defineret i `src/server/authz/routeGuard.ts` og evalueret, før enhver anden godkendelsesgren kører.
+
+I Microsoft Store-udgaven anvender administrationspolitikken `LOCAL_ONLY` først og returnerer derefter `403 STORE_EDITION_DISABLED` for begrænsede ruter. Det blokerer enhver metode hos indlejrede servicehandlere under `/api/services`, inklusive status- og modellæsninger, og ved CLIProxyAPI -opdateringsopslag under `/api/version-manager/check-update`. Det blokerer også mutationer under `/api/local` (lokale servicestartere), `/api/vnc-session`, `/api/system/version` (dashboardopdateringer) og `/api/plugins/marketplace/install` sammen med begrænsede MITM, trafikinspektioner, tunnelbinære og versionshåndteringsoperationer. Autorisationspipelinen besvarer CORS preflights direkte. De indbyggede færdigheder `eval_code` og `execute_command` håndhæver udgavebegrænsningen, før sandkasseløberen påkaldes.
 
 ## Etager
 
@@ -18,7 +18,7 @@ og evalueres, før nogen anden godkendelsesgren køres.
 
 Disse ruter afføder underordnede processer eller udfører runtime-kode. At udsætte dem for ikke-loopback-trafik vil gøre det muligt for en angriber, der har opnået en gyldig JWT (f.eks. via en Cloudflared/Ngrok tunnel), at udløse proces-spawning — en kendt CVE klasse ( [GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj) ).
 
-**Hvad GHSA-fhh6-4qxv-rpqj er (angrebsklassen):** en management/agent server afslører et slutpunkt, der starter en underproces (`npm install`, `node`, en browser, en proxy, `git`, `tar`, …). Hvis dette endepunkt er tilgængeligt fra off-host —, fordi operatøren satte OmniRoute bag en nginx/Cloudflare/Tailscale tunnel og en JWT lækket, eller auth var forkert konfigureret — ændrer angriberen "kald en API" til "kør en kommando på værten" (ekstern kodeudførelse). OmniRoute lukker dette ved at håndhæve en** loopback værtstjek ubetinget før enhver godkendelseskontrol** , på hver spawn-kapabel rute: et lækket token over en tunnel kan stadig ikke nå spawnen.
+**Hvad er GHSA-fhh6-4qxv-rpqj (angrebsklassen):** en management/agent server afslører et slutpunkt, der starter en underproces (`npm install`, `node`, en browser, en proxy, `git`, `tar`, …). Hvis dette endepunkt er tilgængeligt fra off-host —, fordi operatøren satte OmniRoute bag en nginx/Cloudflare/Tailscale tunnel og en JWT lækket, eller auth var forkert konfigureret — ændrer angriberen "kald en API" til "kør en kommando på værten" (ekstern kodeudførelse). OmniRoute lukker dette ved at håndhæve en** loopback værtstjek ubetinget før enhver godkendelseskontrol** , på hver spawn-kapabel rute: et lækket token over en tunnel kan stadig ikke nå spawnen.
 
 **Det fulde LOCAL_ONLY sæt.** Den autoritative kilde er `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` i `src/server/authz/routeGuard.ts`; tabellen nedenfor afspejler den aktuelle tilstand. `check-route-guard-membership` porten opregner hver `route.ts` under de spawn-kompatible præfikser og fejler CI hvis nogen ikke er klassificeret kun lokalt.
 
@@ -49,6 +49,7 @@ Disse ruter afføder underordnede processer eller udfører runtime-kode. At uds�
 | `/api/jobs`, `/api/jobs/`                                                                                | Job runner control — udfører planlagt arbejde på værtssiden                                           |
 | `/api/oauth/cursor/auto-import`                                                                          | `execFile("which", ["cursor"])` før import af creds                                                   |
 | `/api/oauth/kiro/auto-import`                                                                            | Læser Kiro CLI legitimationsfiler fra værten                                                          |
+| `/api/oauth/cliproxy-import`                                                                             | Læser CLIProxyAPI auth-filer fra værten og importerer dem som forbindelser                            |
 | `/api/skills/collect/`                                                                                   | Færdighedsindsamling — detects/installs lokalt værktøj                                                |
 | `/api/skills/install`, `/api/skills/executions`                                                          | Registrering af færdighedshandler + udførelse — nå sandkassebeholderen spawn (GHSA-jx89)              |
 | `/api/discovery/`                                                                                        | Lokale network/provider opdagelsesonder                                                               |
@@ -73,24 +74,25 @@ De standardpræfikser, der kan omgås, er `/api/mcp/` og `/api/resilience/connec
 
 Nogle få LOCAL_ONLY stier er kun undtaget for `GET`/`HEAD`/`OPTIONS`, ved nøjagtig sti (`LOCAL_ONLY_API_GET_EXEMPTIONS`): læsningen udfører ingen spawn, det gør skrivemetoderne. `GET /api/skills/executions` er en af dem — den viser lagrede udførelsesrækker (to SQLite læsninger), så Skills > Executions indlæses på et eksternt dashboard, mens `POST /api/skills/executions`, som kører en færdighed og når sandkassebeholderens spawn, forbliver kun loopback. En fritaget læsning falder til MANAGEMENT niveauet.
 
-**#7895 — `mcp:connect` smalt omfang:** `/api/mcp/` -udskæringen ALSO accepterer en bærernøgle, der holder det smalle `mcp:connect` omfang (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), markeret via `hasMcpConnectOrManageScope()` i `src/server/authz/policies/management.ts`. Dette er beregnet til at `/api/mcp/` ONLY — `mcp:connect` giver intet på nogen anden administrationsrute (inklusive hvert andet LOCAL_ONLY bypass-præfiks, hvis et nogensinde skulle tilføjes), og det er bevidst udelukket fra `MANAGEMENT_API_KEY_SCOPES`. En nøgle, der holder `manage`/`admin` passerer stadig udskæringen nøjagtigt som før; `mcp:connect` er et alternativ med lavere privilegier til fjernopkaldere, der kun har MCP, og som ikke burde have brug for bred administrationsadgang.
+**#7895 — `mcp:connect` smalt omfang:** `/api/mcp/` -udskæringen ALSO accepterer en bærernøgle, der holder det smalle `mcp:connect` omfang (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), markeret via `hasMcpConnectOrManageScope()` i `src/server/authz/policies/management.ts`. Dette er beregnet til MCP -transportruterne ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` i politikken) — hver anden `/api/mcp/*` rute, `/api/mcp/restart` inkluderet, skal `manage`/`admin`. `mcp:connect` giver intet på nogen anden administrationsrute (inklusive hvert andet LOCAL_ONLY bypass-præfiks, hvis et nogensinde skulle tilføjes), og det er bevidst udelukket fra `MANAGEMENT_API_KEY_SCOPES`. En nøgle, der holder `manage`/`admin` passerer stadig udskæringen nøjagtigt som før; `mcp:connect` er et alternativ med lavere privilegier for eksterne MCP-opkaldere, som ikke burde have brug for bred administrationsadgang.
 
-| Anmodning                                        | Sti                        | Resultat               |
-| ------------------------------------------------ | -------------------------- | ---------------------- |
-| Ikke-loopback, ingen bærer                       | `/api/mcp/*`               | 403 LOCAL_ONLY         |
-| Non-loopback, bærer med `manage` scope           | `/api/mcp/*`               | Tillade                |
-| Non-loopback, bærer med `mcp:connect` scope      | `/api/mcp/*`               | Tillade                |
-| Ikke-loopback, bærer uden `manage`/`mcp:connect` | `/api/mcp/*`               | 403 LOCAL_ONLY         |
-| Non-loopback, bærer med `mcp:connect` scope      | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY         |
-| Non-loopback, bærer med `manage` scope           | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY         |
-| Loopback, any/no Bearer                          | enhver LOCAL_ONLY          | Tillad (gate passerer) |
+| Anmodning                                        | Sti                                   | Resultat               |
+| ------------------------------------------------ | ------------------------------------- | ---------------------- |
+| Ikke-loopback, ingen bærer                       | `/api/mcp/*`                          | 403 LOCAL_ONLY         |
+| Non-loopback, bærer med `manage` scope           | `/api/mcp/*`                          | Tillade                |
+| Non-loopback, bærer med `mcp:connect` scope      | `/api/mcp/{stream,sse,status,tools}`  | Tillade                |
+| Non-loopback, bærer med `mcp:connect` scope      | anden `/api/mcp/*` (f.eks. `restart`) | 403 LOCAL_ONLY         |
+| Ikke-loopback, bærer uden `manage`/`mcp:connect` | `/api/mcp/*`                          | 403 LOCAL_ONLY         |
+| Non-loopback, bærer med `mcp:connect` scope      | `/api/cli-tools/runtime/*`            | 403 LOCAL_ONLY         |
+| Non-loopback, bærer med `manage` scope           | `/api/cli-tools/runtime/*`            | 403 LOCAL_ONLY         |
+| Loopback, any/no Bearer                          | enhver LOCAL_ONLY                     | Tillad (gate passerer) |
 
 #### Operatørvejledning og revision
 
 Hvis du kører OmniRoute bag en omvendt proxy eller tunnel (nginx, Caddy, Cloudflare Tunnel, Tailscale, Ngrok), beskytter loopback-kontrollen stadig de spawn-kompatible ruter over — en anmodning, hvis klientadresse er non-loopback, afvises med `403 LOCAL_ONLY`** før godkendelsen kører** , så en lækket JWT kan ikke nå en spawn. To operatøransvar er tilbage:
 
 - **"Reparer" ikke en 403 ved at forfalske klientens IP som loopback.** Indstilling af `X-Forwarded-For: 127.0.0.1`, eller en proxy, der omskriver kildeadressen til loopback, genåbner præcis den RCE klasse, som denne tier lukker. Udsæt dashboard/API gennem proxyen — aldrig de spawn-kompatible ruter.
-- **Hold administrationsomfanget minimalt.** Som standard kan kun `/api/mcp/` og skrivebeskyttet `/api/resilience/connections` omgås, og kun med en `manage` -scoped API nøgle eller en autentificeret dashboard-session. `SPAWN_CAPABLE_PREFIXES` kan aldrig tilføjes til bypass-listen — zod-skemaet afviser dem og `isLocalOnlyBypassableByManageScope` nægter dem under kørsel (defence-in-depth), hvilket er hvad dashboardet mener med "kan ikke gøres omgåelig". Den samme afvisningsliste indeholder også et par LOCAL_ONLY ruter, der ikke gyder, men som aldrig må kunne nås eksternt, hverken — `/api/oauth/kiro/auto-import` (læser værtslokale Kiro -legitimationsfiler), `/api/discovery/` og `/api/issue-agent/`. Runtime-snapshot-indlæseren taber også sådanne indtastninger fra en lagret indstillingsrække, og den ældre JSON import (`/api/settings/import-json`) skriver aldrig bypass-nøglerne. Hver `LOCAL_ONLY_API_PREFIXES` post skal enten være på afvisningslisten eller gennemgås som bypass-berettiget (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Dynamic-segment og static-path spawn-kompatible ruter under `/api/providers/` (f.eks. `/login`, `/refresh-cursor`) er dækket af den regex-baserede `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` companion i `src/shared/constants/spawnCapablePrefixes.ts`, ikke af den flade `SPAWN_CAPABLE_PREFIXES` array — den flade array skulle dække hele `/api/providers/` præfikset for at fange dem, overdreven brug af træer til at bruge CRUD til en legitim rute.
+- **Hold administrationsomfanget minimalt.** Som standard kan kun `/api/mcp/` og skrivebeskyttet `/api/resilience/connections` omgås, og kun med en `manage` -scoped API nøgle eller en autentificeret dashboard-session. `SPAWN_CAPABLE_PREFIXES` kan aldrig tilføjes til bypass-listen — zod-skemaet afviser dem og `isLocalOnlyBypassableByManageScope` nægter dem under kørsel (defence-in-depth), hvilket er hvad dashboardet mener med "kan ikke gøres omgåelig". Den samme afvisningsliste indeholder også et par LOCAL_ONLY ruter, der ikke gyder, men som aldrig må kunne nås eksternt, enten — `/api/oauth/kiro/auto-import` (læser værtslokale Kiro -legitimationsfiler), `/api/oauth/cliproxy-import` (læser CLIProxyAPI authenticitetsmappen på værten), `/api/discovery/` og `/api/issue-agent/`. Runtime snapshot-indlæseren taber også sådanne indtastninger fra en lagret indstillingsrække, og den gamle JSON import (`/api/settings/import-json`) skriver aldrig bypass-nøglerne. Hver `LOCAL_ONLY_API_PREFIXES` post skal enten være på afvisningslisten eller gennemgås som bypass-berettiget (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Dynamic-segment og static-path spawn-kompatible ruter under `/api/providers/` (f.eks. `/login`, `/refresh-cursor`) er dækket af den regex-baserede `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` companion i `src/shared/constants/spawnCapablePrefixes.ts`, ikke af den flade `SPAWN_CAPABLE_PREFIXES` array — den flade array skal dække hele `/api/providers/` -præfikset for at fange dem, over-udbredelse af en fjernbetjening af en CRUD rute.
 
 **Revisionsadgang** — for at bekræfte, at intet uden for værten når disse ruter:
 
@@ -102,12 +104,14 @@ Hvis du kører OmniRoute bag en omvendt proxy eller tunnel (nginx, Caddy, Cloudf
 
 Nogle ruter skal forblive tilgængelige fra et fjernbetjeningspanel, men køre en sonde på værtssiden (`which <binary>`, `<binary> --version`, `tailscale status --json`) for lokale opkaldere. De er ikke LOCAL_ONLY for `GET`; i stedet læser handleren den betroede peer-dom med `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) og kører kun sonden for `loopback` / `lan` -kaldere. En `remote` opkalder får den samme svarform bygget fra ikke-spawning-kilder (vedvarende tilstand, indstillinger, fs-tjek), markeret `probed: false`.
 
-| Rute                                                             | Sonde sprunget over for fjernopkaldere                             |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI runtime probe (`allowLocalRuntimeProbe`) og CLI-fallback spawn |
-| `GET /api/headroom/status`                                       | `which headroom` og python `--version` proberne                    |
-| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`  |
-| `GET /api/tunnels/cloudflared` (GET-fritaget fra LOCAL_ONLY)     | `which cloudflared` PATH opslag                                    |
+| Rute                                                             | Probe sprunget over for fjernopkaldere                               |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI runtime probe (`allowLocalRuntimeProbe`) og CLI-fallback spawn   |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Rosebud CLI katalog opdagelse; en fjernopkalder får 403              |
+| `POST /api/v1/images/generations`                                | Rosebud CLI generation; en fjernopkalder får 403 før ethvert arbejde |
+| `GET /api/headroom/status`                                       | `which headroom` og python `--version` proberne                      |
+| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`    |
+| `GET /api/tunnels/cloudflared` (GET-fritaget fra LOCAL_ONLY)     | `which cloudflared` PATH opslag                                      |
 
 En ny læserute, der sonderer værten, følger det samme mønster eller er klassificeret LOCAL_ONLY direkte.
 
@@ -209,32 +213,30 @@ udløbet database ikke ubemærket nedgraderes til "afvis".
 
 ## Dokumentation af sikkerhedsniveauer i OpenAPI
 
-Når du føjer en ny rute til `docs/openapi.yaml`, skal du anvende den tilsvarende
-leverandørudvidelse, hvis ruten er klassificeret af `routeGuard.ts`:
+Når du tilføjer en ny rute til `docs/openapi.yaml`, skal du anvende den tilsvarende leverandørudvidelse, hvis ruten er klassificeret efter `routeGuard.ts`:
 
-| routeGuard.ts-klassifikation          | YAML-annotering              | Håndhævelse                                       |
-| ------------------------------------- | ---------------------------- | ------------------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`             | `x-loopback-only: true`      | Blokeres ubetinget fra ikke-loopback              |
-| `ALWAYS_PROTECTED_API_PATHS`          | `x-always-protected: true`   | Godkendelse kræves selv med `requireLogin=false`  |
-| Intern admin-/debugrute               | `x-internal: true`           | Skjules som standard fra /dashboard/api-endpoints |
-| Ingen (offentlig/standardgodkendelse) | (ingen annotering nødvendig) | Standardadgang styret af `requireLogin`           |
+| routeGuard.ts klassificering          | YAML annotation                 | Håndhævelse                                                            |
+| ------------------------------------- | ------------------------------- | ---------------------------------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`             | `x-loopback-only: true`         | Lokalitetstrin gælder, medmindre det er undtaget                       |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS`       | ingen på den fritagne operation | Sikre metoder (GET/HEAD/OPTIONS) forbliver tilgængelige på disse stier |
+| `ALWAYS_PROTECTED_API_PATHS`          | `x-always-protected: true`      | Godkendelse påkrævet selv med `requireLogin=false`                     |
+| Intern admin/debug rute               | `x-internal: true`              | Skjult fra /dashboard/api-endpoints som standard                       |
+| Ingen (offentlig/standardgodkendelse) | (ingen anmærkning nødvendig)    | Standard `requireLogin` -controlled adgang                             |
 
 ### Validering
 
-To scripts sikrer overensstemmelse mellem YAML-annoteringerne og `routeGuard.ts`:
+To scripts håndhæver overensstemmelse mellem YAML -annoteringer og `routeGuard.ts`:
 
-- `scripts/check/check-openapi-coverage.mjs` — fejler, hvis dækningen er < 99%
-- `scripts/check/check-openapi-security-tiers.mjs` — fejler, hvis annoteringerne
-  `x-loopback-only` eller `x-always-protected` afviger fra kompileringstidskonstanterne
+- `scripts/check/check-openapi-coverage.mjs` — fejler, hvis dækning < 99 %
+- `scripts/check/check-openapi-security-tiers.mjs` — mislykkes, hvis `x-loopback-only` eller `x-always-protected` annoteringer afviger fra kompileringstidskonstanterne
 
-Begge scripts køres i pre-commit-hooket og i CI.
+Begge scripts kører i pre-commit hook og i CI.
 
-### Regel for falske positiver
+### Falsk positiv regel
 
-Hvis `x-always-protected` eller `x-loopback-only` er annoteret på en rute, der IKKE
-findes i `routeGuard.ts`-konstanten, fejler dækningsscriptet. Løsningen er altid at
-tilpasse YAML-filen til det, som `routeGuard.ts` faktisk håndhæver — ikke at føje ruter
-til `routeGuard.ts` uden også at implementere håndhævelseslogikken.
+En sti, der er opført i `LOCAL_ONLY_API_GET_EXEMPTIONS` må ikke bære `x-loopback-only` på dens sikker-metode-operationer: Kørselstiden holder dem tilgængelige med vilje (et tunnelbetjent dashboard spørger dem), så annoteringen ville overkræve dem. Checkeren håndhæver også denne retning.
+
+Hvis `x-always-protected` eller `x-loopback-only` er annoteret på en rute, der er NOT i `routeGuard.ts` konstanten, fejler dækningsscriptet. Rettelsen er altid at justere YAML til det, som `routeGuard.ts` faktisk håndhæver — for ikke at tilføje ruter til `routeGuard.ts` uden også at implementere håndhævelseslogikken.
 
 ---
 

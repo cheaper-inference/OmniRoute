@@ -4,13 +4,13 @@
 
 ---
 
-foilsíonn OmniRoute npm + Docker artifacts. Soláthraíonn na geataí seo bunáitíocht, fardal (SBOM) agus scanadh CVE, gach OSS, plugáilte isteach i sreafaí oibre scaoilte.** Comhairleach - ar dtús** posture — tuairiscíonn siad anois, a chur chun cinn go blocáil tar éis an scaoileadh glas 1.
+foilsíonn OmniRoute npm + Docker artifacts. Soláthraíonn na geataí seo bunáitíocht, fardal (SBOM) agus scanadh CVE, gach OSS, plugáilte isteach i sreafaí oibre scaoilte.** Comhairleach - ar dtús** posture — tuairiscíonn siad anois, chun cinn go dtí blocáil tar éis an scaoileadh glas 1.
 
 | Geata                   | Uirlis                                                                                | Cá                                             | Bloic?                               | Aschur                                                 |
 | ----------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------ | ------------------------------------------------------ |
 | foinse SLSA (npm)       | `npm --provenance` (OIDC)                                                             | `npm-publish.yml`                              | ach amháin má theipeann ar fhoilsiú  | suaitheantas npmjs / `npm audit signatures`            |
 | SBOM npm                | `@cyclonedx/cyclonedx-npm`                                                            | `npm-publish.yml`                              | ach amháin má theipeann ar ghiniúint | Sócmhainn a scaoileadh + déantán                       |
-| íomhá SBOM              | `anchore/sbom-action` (syft)                                                          | `docker-publish.yml` (cumasc)                  | comhairleach                         | déantán CycloneDX                                      |
+| íomhá SBOM              | `anchore/sbom-action` (syft)                                                          | `docker-publish.yml` (cumasc)                  | comhairleach                         | Déantán rith sreabhadh oibre CycloneDX                 |
 | deimhniú íomhá SBOM     | BuildKit trí `docker/build-push-action` (`sbom: generator=…`, scanóir syft pinnáilte) | `docker-publish.yml` (tóg, na 4 leagan ar fad) | ach amháin má theipeann ar thógáil   | SPDX SBOM ceangailte leis an innéacs íomhánna sa chlár |
 | Fianú íomhá tionscnaimh | BuildKit trí `docker/build-push-action` (`provenance: mode=max`)                      | `docker-publish.yml` (tóg, na 4 leagan ar fad) | ach amháin má theipeann ar thógáil   | SLSA foinse ceangailte leis an innéacs íomhá sa chlár  |
 | trivy CVE (SARIF)       | `aquasecurity/trivy-action`                                                           | `docker-publish.yml` (cumasc)                  | comhairleach                         | SARIF (HIGH+CRITICAL) → cluaisín slándála              |
@@ -20,11 +20,11 @@ foilsíonn OmniRoute npm + Docker artifacts. Soláthraíonn na geataí seo buná
 
 Déanann `audit:deps` agus `check:vuln-ratchet` an dá chomhairle a chumhdaítear le hiontráil athbhreithnithe a dhul in éag, ag dul in éag iontráil i `config/quality/dependency-audit-exceptions.json` (cosáin dev-amháin, comhairleoirí liostaithe agus neamhchriticiúil amháin). Féach `docs/architecture/QUALITY_GATES.md` → "Eisceachtaí comhairleacha spleáchais".
 
-Úsáideann an íomhá CVE ratchet** dhá chéim** i `docker-publish.yml`: coinníonn an chéim SARIF (`HIGH,CRITICAL`, `exit-code: 0`) HIGH+CRITICAL le feiceáil sa chluaisín Slándála gan bac; teipeann an chéim geata _CRITICIÚIL (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) an scaoileadh ar CRITICAL CVE** le deisiú ar fáil** . Cuireann `ignore-unfixed` bac ar scaoileadh le haghaidh CVE bonn-íomhá gan paiste in aghaidh an tsrutha.
+Úsáideann an íomhá CVE ratchet** dhá chéim** i `docker-publish.yml`: coinníonn an chéim SARIF (`HIGH,CRITICAL`, `exit-code: 0`) HIGH+CRITICAL le feiceáil sa chluaisín Slándála gan bac; teipeann an chéim geata _CRITICIÚIL (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) an scaoileadh ar CRITICAL CVE** le deisiú ar fáil** . Cuireann `ignore-unfixed` cosc ar scaoileadh le haghaidh CVE bonn-íomhá gan paiste in aghaidh an tsrutha.
 
 ## Fianuithe íomhá á bhfíorú
 
-Clúdaíonn an SPDX SBOM deimhnithe céim na híomhá deiridh, arb é an réamhshocraithe BuildKit. Úsáideann an post `merge` fós `anchore/sbom-action` chun CycloneDX SBOM comhlántach a fhoilsiú mar dhéantán sreafa oibre le haghaidh leaganacha seachas `main`.
+Clúdaíonn an SPDX SBOM deimhnithe céim na híomhá deiridh, arb é an réamhshocraithe BuildKit. Úsáideann an post `merge` fós `anchore/sbom-action` chun CycloneDX SBOM comhlántach a fhoilsiú mar dhéantán sreafa oibre le haghaidh leaganacha seachas `main`. Níl sé ceangailte leis an GitHub Release: níl ach `contents: read` ag an bpost, mar sin tá uaslódáil scaoileadh an ghnímh múchta.
 
 Cuir leagan foilsithe in ionad `<version>` a chuimsíonn fianuithe agus rith na horduithe seo.
 

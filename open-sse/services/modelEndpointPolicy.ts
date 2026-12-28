@@ -7,8 +7,9 @@
  * provider knowledge here so discovery, import, and catalog projection agree.
  */
 
-import { isDecisionsOnlyProvider } from "../config/decisionsProviders.ts";
+import { isDecisionsOnlyModel, isDecisionsOnlyProvider } from "../config/decisionsProviders.ts";
 import { MARTLLM_IMAGE_PROVIDER } from "../config/providers/registry/martllm/imageModels.ts";
+import { GEMINI_SYSTEMONE_PROVIDER_ID } from "../config/systemOneRegistry.ts";
 
 export type ModelEndpointKind =
   "chat" | "image" | "video" | "embedding" | "rerank" | "non-chat" | "unknown";
@@ -115,6 +116,26 @@ function isMartllmImageModel(provider: string | undefined, modelId: string): boo
   return (provider === id || provider === alias) && models.some((model) => model.id === modelId);
 }
 
+function classifyOpenAiModelDecision(
+  modelId: string,
+  supportedEndpoints: readonly string[] | undefined,
+  explicit: ModelEndpointDecision | null
+): ModelEndpointDecision | null {
+  const openAiDecision = classifyOpenAiModel(modelId);
+  if (!openAiDecision) return null;
+  // Old imported rows were persisted with `["chat"]` as a synthetic default
+  // even when upstream `/models` supplied no endpoint metadata. Do not let
+  // that default reclassify a known specialty model. A genuinely
+  // multi-endpoint model can opt in by explicitly naming both its specialty
+  // endpoint and a chat/Responses endpoint.
+  const normalizedEndpoints = supportedEndpoints?.map(normalizeEndpoint) ?? [];
+  const hasSpecialtyEndpoint =
+    openAiDecision.kind === "image"
+      ? normalizedEndpoints.some((endpoint) => IMAGE_ENDPOINTS.has(endpoint))
+      : normalizedEndpoints.some((endpoint) => VIDEO_ENDPOINTS.has(endpoint));
+  return explicit?.chatSelectable && hasSpecialtyEndpoint ? explicit : openAiDecision;
+}
+
 export function getModelEndpointDecision(
   provider: string | null | undefined,
   modelId: string,
@@ -125,6 +146,12 @@ export function getModelEndpointDecision(
   // Decisions-only providers (TypeSafe Jev, #14498) are never chat models, even
   // when a stored row carries the synthetic `["chat"]` default.
   if (isDecisionsOnlyProvider(provider)) {
+    return { kind: "non-chat", chatSelectable: false, reason: "provider-policy" };
+  }
+  if (
+    providerId === GEMINI_SYSTEMONE_PROVIDER_ID &&
+    isDecisionsOnlyModel(`${GEMINI_SYSTEMONE_PROVIDER_ID}/${modelId}`)
+  ) {
     return { kind: "non-chat", chatSelectable: false, reason: "provider-policy" };
   }
   if (isMartllmImageModel(providerId, modelId)) {
@@ -139,21 +166,8 @@ export function getModelEndpointDecision(
     if (openRouterDecision) return openRouterDecision;
   }
   if (providerId === "openai") {
-    const openAiDecision = classifyOpenAiModel(modelId);
-    if (openAiDecision) {
-      // Old imported rows were persisted with `["chat"]` as a synthetic default
-      // even when upstream `/models` supplied no endpoint metadata. Do not let
-      // that default reclassify a known specialty model. A genuinely
-      // multi-endpoint model can opt in by explicitly naming both its specialty
-      // endpoint and a chat/Responses endpoint.
-      const normalizedEndpoints = supportedEndpoints?.map(normalizeEndpoint) ?? [];
-      const hasSpecialtyEndpoint =
-        openAiDecision.kind === "image"
-          ? normalizedEndpoints.some((endpoint) => IMAGE_ENDPOINTS.has(endpoint))
-          : normalizedEndpoints.some((endpoint) => VIDEO_ENDPOINTS.has(endpoint));
-      if (explicit?.chatSelectable && hasSpecialtyEndpoint) return explicit;
-      return openAiDecision;
-    }
+    const openAiDecision = classifyOpenAiModelDecision(modelId, supportedEndpoints, explicit);
+    if (openAiDecision) return openAiDecision;
   }
 
   return explicit ?? { kind: "unknown", chatSelectable: true, reason: "unclassified" };

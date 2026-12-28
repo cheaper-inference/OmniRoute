@@ -158,8 +158,11 @@ function buildFallbackTool(tool: JsonRecord, targetFormat?: string | null): Json
 // bypass below must NOT apply: forwarding the native server tool makes the upstream 400
 // (MiniMax returns `invalid params, function name or parameters is empty (2013)`), so the
 // built-in web-search tool has to be converted to the omniroute_web_search function
-// fallback — which these models accept as a normal function tool (#4481).
-const CLAUDE_FORMAT_PROVIDERS_WITHOUT_SERVER_TOOLS = new Set(["minimax"]);
+// fallback — which these models accept as a normal function tool (#4481). GitHub
+// Copilot serves its claude-* models through an Anthropic-format /v1/messages endpoint,
+// which litellm's Copilot transformation marks as not running web_search natively (#20121).
+// GitHub Copilot Enterprise (ghe-copilot) routes them to the same endpoint on its own host.
+const CLAUDE_FORMAT_PROVIDERS_WITHOUT_SERVER_TOOLS = new Set(["minimax", "github", "ghe-copilot"]);
 
 export function supportsNativeWebSearchFallbackBypass({
   provider,

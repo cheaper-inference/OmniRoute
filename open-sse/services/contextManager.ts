@@ -5,53 +5,20 @@
  * 3 layers: trim tool messages, compress structured thinking, aggressive purification.
  */
 
-import { REGISTRY } from "../config/providerRegistry.ts";
-import {
-  getModelContextLimit,
-  type ModelCapabilityResolutionSnapshot,
-} from "../../src/lib/modelCapabilities.ts";
+import type { ModelCapabilityResolutionSnapshot } from "../../src/lib/modelCapabilities.ts";
 import { parseModel } from "./model.ts";
-import { isRegistryPassthroughProvider } from "./passthroughRegistry.ts";
+import { claudeModelRejectsAssistantPrefill } from "./assistantPrefillError.ts";
+import { resolveTokenLimit } from "./tokenLimit.ts";
 import { encodedStringLength, jsonLength } from "../utils/jsonSize.ts";
+import { isReasoningOnlyTurn } from "../utils/reasoningOnlyTurn.ts";
 
-// Default token limits per provider (fallbacks when not in registry)
-const DEFAULT_LIMITS: Record<string, number> = {
-  claude: 200000,
-  openai: 128000,
-  gemini: 1000000,
-  codex: 400000,
-  // HyperAgent Claude-family agents (fable/opus/sonnet) — 1M default; was falling
-  // through to 128k and blocking normal agentic tool loops with huge catalogs.
-  hyperagent: 1_000_000,
-  ha: 1_000_000,
-  default: 128000,
-};
-
-// Environment variable overrides (highest priority)
-function getEnvOverride(provider: string): number | null {
-  const envKey = `CONTEXT_LENGTH_${provider.toUpperCase().replace(/[^A-Z0-9]/g, "_")}`;
-  const envValue = process.env[envKey];
-  if (envValue) {
-    const parsed = parseInt(envValue, 10);
-    if (!isNaN(parsed) && parsed > 0) return parsed;
-  }
-  // Global override
-  const globalValue = process.env.CONTEXT_LENGTH_DEFAULT;
-  if (globalValue) {
-    const parsed = parseInt(globalValue, 10);
-    if (!isNaN(parsed) && parsed > 0) return parsed;
-  }
-  return null;
-}
-
-/**
- * True when the operator set a positive `CONTEXT_LENGTH_<PROVIDER>` /
- * `CONTEXT_LENGTH_DEFAULT` override. `resolveTokenLimit` treats it as a sourced
- * limit, so callers that gate on "has limit evidence" (combo catalog, #18609) must too.
- */
-export function hasContextLengthEnvOverride(provider: string): boolean {
-  return getEnvOverride(provider) !== null;
-}
+// Token-limit resolution lives in ./tokenLimit.ts (shared with
+// comboContextLimit.ts). Re-exported here so existing importers keep working.
+export {
+  hasContextLengthEnvOverride,
+  resolveTokenLimit,
+  type TokenLimitResolution,
+} from "./tokenLimit.ts";
 
 // Reserve tokens override from environment variable
 function getReserveTokensOverride(): number | null {
@@ -84,19 +51,41 @@ const CHARS_PER_TOKEN = 4;
 // ranges as the usage tracker's estimator (open-sse/utils/usageTracking.ts).
 const CJK_EXTRA_CHARS = CHARS_PER_TOKEN - 1;
 
+function isBmpCjkUnit(unit: number): boolean {
+  return (
+    (unit >= 0x3000 && unit <= 0x9fff) ||
+    (unit >= 0xac00 && unit <= 0xd7af) ||
+    (unit >= 0xf900 && unit <= 0xfaff)
+  );
+}
+
+/**
+ * Code point of the surrogate pair that starts at `index`, or -1 when the unit there is not a
+ * high surrogate followed by a low one. A lone surrogate then counts as itself, as it does when
+ * iterating by code point.
+ */
+function surrogatePairCodePointAt(value: string, index: number): number {
+  const high = value.charCodeAt(index);
+  if (high < 0xd800 || high > 0xdbff || index + 1 >= value.length) return -1;
+  const low = value.charCodeAt(index + 1);
+  if (low < 0xdc00 || low > 0xdfff) return -1;
+  return ((high - 0xd800) << 10) + (low - 0xdc00) + 0x10000;
+}
+
 function cjkExtraChars(value: string): number {
   let count = 0;
-  // Iterate by code point: a supplementary Han character is two UTF-16 units.
-  for (const char of value) {
-    const code = char.codePointAt(0) as number;
-    if (
-      (code >= 0x3000 && code <= 0x9fff) ||
-      (code >= 0xac00 && code <= 0xd7af) ||
-      (code >= 0xf900 && code <= 0xfaff) ||
-      (code >= 0x20000 && code <= 0x2fa1f)
-    ) {
-      count++;
+  // Walk UTF-16 units: everything below U+3000 is skipped at once, and a surrogate pair is
+  // decoded only where one starts, so a supplementary Han character (two units) counts once.
+  for (let i = 0; i < value.length; i++) {
+    const unit = value.charCodeAt(i);
+    if (unit < 0x3000) continue;
+    const codePoint = surrogatePairCodePointAt(value, i);
+    if (codePoint === -1) {
+      if (isBmpCjkUnit(unit)) count++;
+      continue;
     }
+    i++;
+    if (codePoint >= 0x20000 && codePoint <= 0x2fa1f) count++;
   }
   return count * CJK_EXTRA_CHARS;
 }
@@ -561,99 +550,170 @@ export function getComboTargetTokenLimit(options: {
   return getSourcedTokenLimit(provider, parsedModel ?? null);
 }
 
-export type TokenLimitResolution = {
-  limit: number;
-  specific: boolean;
-  /**
-   * True only when `limit` is a passthrough provider's provider-wide default applied to a model
-   * it has no data for. The upstream may serve a far larger window, so a caller must not reject
-   * or rewrite a request on this number alone. Absent otherwise.
-   */
-  placeholder?: boolean;
-};
-
-/**
- * A passthrough provider forwards models its catalog never listed. For such a model the
- * provider-wide `defaultContextLength` is a placeholder; a model the registry entry lists
- * itself (by id or alias) keeps the default as its curated window, as does a provider that marks
- * its default `defaultContextLengthAuthoritative` (one backend, one real window for every model).
- */
-function isUncatalogedPassthroughModel(
-  provider: string,
-  entry: {
-    models?: ReadonlyArray<{ id: string; aliases?: readonly string[] }>;
-    defaultContextLengthAuthoritative?: boolean;
-  },
-  model: string | null
-): boolean {
-  if (!model || entry.defaultContextLengthAuthoritative) return false;
-  if (!isRegistryPassthroughProvider(provider)) return false;
-  return !entry.models?.some((m) => m.id === model || m.aliases?.includes(model));
-}
-
-/** Step 3: provider registry default; a placeholder for uncataloged passthrough models. */
-function resolveRegistryDefaultLimit(
-  provider: string,
-  model: string | null
-): TokenLimitResolution | null {
-  const registryEntry = REGISTRY[provider];
-  const limit = registryEntry?.defaultContextLength;
-  if (!limit) return null;
-  return isUncatalogedPassthroughModel(provider, registryEntry, model)
-    ? { limit, specific: false, placeholder: true }
-    : { limit, specific: true };
-}
-
-/**
- * Same chain as getTokenLimit, but also reports whether the limit came from
- * a provider/model-specific source (env override, synced DB, registry,
- * name heuristic, curated per-provider default) or only from the generic
- * catch-all default, and whether it is a passthrough placeholder.
- */
-export function resolveTokenLimit(
-  provider: string,
-  model: string | null = null,
-  snapshot?: ModelCapabilityResolutionSnapshot | null
-): TokenLimitResolution {
-  // 1. Check environment variable override first
-  const envOverride = getEnvOverride(provider);
-  if (envOverride) return { limit: envOverride, specific: true };
-
-  const lowerModel = (model || "").toLowerCase();
-
-  // 2. Check models.dev synced DB for per-model context limit
-  if (model) {
-    const dbLimit = getModelContextLimit(provider, model, snapshot);
-    if (dbLimit && dbLimit > 0) return { limit: dbLimit, specific: true };
-  }
-
-  // 3. Check registry for provider default
-  const registryDefault = resolveRegistryDefaultLimit(provider, model);
-  if (registryDefault) return registryDefault;
-
-  // 4. Check if model name hints at a known limit
-  if (model) {
-    if (lowerModel.includes("claude")) return { limit: DEFAULT_LIMITS.claude, specific: true };
-    if (lowerModel.includes("gemini")) return { limit: DEFAULT_LIMITS.gemini, specific: true };
-    if (
-      lowerModel.includes("gpt") ||
-      lowerModel.includes("o1") ||
-      lowerModel.includes("o3") ||
-      lowerModel.includes("o4") ||
-      lowerModel.includes("codex")
-    )
-      return { limit: DEFAULT_LIMITS.codex, specific: true };
-  }
-
-  // 5. Fallback to DEFAULT_LIMITS or default
-  if (DEFAULT_LIMITS[provider]) return { limit: DEFAULT_LIMITS[provider], specific: true };
-  return { limit: DEFAULT_LIMITS.default, specific: false };
-}
-
 // Combo context-limit resolution lives in ./comboContextLimit.ts; re-exported
 // here so existing importers keep working.
 export { resolveComboContextLimit } from "./comboContextLimit.ts";
 export type { ComboContextLimitSource } from "./comboContextLimit.ts";
+
+type CachedMessage = Record<string, unknown>;
+type CachedUnit = { start: number; end: number };
+
+function isCachedToolCall(message: CachedMessage): boolean {
+  return (
+    message.role === "assistant" &&
+    ((Array.isArray(message.tool_calls) && message.tool_calls.length > 0) ||
+      (Array.isArray(message.content) &&
+        message.content.some((block: CachedMessage) => block?.type === "tool_use")))
+  );
+}
+
+function isCachedToolResult(message: CachedMessage): boolean {
+  return (
+    message.role === "tool" ||
+    (message.role === "user" &&
+      Array.isArray(message.content) &&
+      message.content.some((block: CachedMessage) => block?.type === "tool_result"))
+  );
+}
+
+function cachedPrefixEnd(messages: CachedMessage[], maxTokens: number): number {
+  // Leading instructions are mandatory, not optional history. Keep them even
+  // when a single instruction exceeds the optional cache-prefix budget.
+  let end = 0;
+  while (end < messages.length && ["system", "developer"].includes(String(messages[end].role))) {
+    end++;
+  }
+  const prefixBudget = Math.min(8192, Math.floor(maxTokens * 0.15));
+  let tokens = 0;
+  while (end < messages.length) {
+    const next = estimateTokens(messages[end]);
+    if (tokens + next > prefixBudget) break;
+    tokens += next;
+    end++;
+  }
+  // Never divide a call from any of its consecutive results.
+  if (end < messages.length && isCachedToolResult(messages[end])) {
+    let start = end - 1;
+    while (start >= 0 && isCachedToolResult(messages[start])) start--;
+    if (start >= 0 && isCachedToolCall(messages[start])) end = start;
+  }
+  // A trailing assistant call may receive results on the next request.
+  if (end === messages.length && end > 0 && isCachedToolCall(messages[end - 1])) end--;
+  return end;
+}
+
+function cachedHistoryUnits(messages: CachedMessage[], start: number): CachedUnit[] {
+  const units: CachedUnit[] = [];
+  for (let i = start; i < messages.length;) {
+    let end = i + 1;
+    if (isCachedToolCall(messages[i])) {
+      while (end < messages.length && isCachedToolResult(messages[end])) end++;
+    }
+    units.push({ start: i, end });
+    i = end;
+  }
+  return units;
+}
+
+function latestCachedUserRequest(messages: CachedMessage[]): number {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const message = messages[i];
+    if (message.role !== "user") continue;
+    if (
+      Array.isArray(message.content) &&
+      !message.content.some((block: CachedMessage) => block?.type !== "tool_result")
+    ) {
+      continue;
+    }
+    return i;
+  }
+  return -1;
+}
+
+/**
+ * Emergency compaction for cacheable requests. Unlike the general compressor,
+ * this never edits a retained message (including tool IDs, thinking signatures,
+ * and cache markers), and never inserts a notice ahead of the cacheable prefix.
+ * The leading prefix is chosen by a fixed forward token budget, so appending
+ * history cannot move its boundary. Only whole units in the middle are omitted.
+ */
+export function compactCachedContext(
+  body: Record<string, unknown>,
+  options: { maxTokens: number; fits: (candidate: Record<string, unknown>) => boolean }
+): {
+  body: Record<string, unknown>;
+  compressed: boolean;
+  stats: { original: number; final: number; prefix: number; omitted: number };
+} {
+  const messages = Array.isArray(body.messages) ? (body.messages as Record<string, unknown>[]) : [];
+  const original = estimateTokens(messages);
+  const unchanged = {
+    body,
+    compressed: false,
+    stats: { original, final: original, prefix: 0, omitted: 0 },
+  };
+  if (!messages.length || options.fits(body)) return unchanged;
+
+  const prefixEnd = cachedPrefixEnd(messages, options.maxTokens);
+  // A Claude user carrier can contain several parallel tool_result blocks, while
+  // OpenAI puts each result in a separate tool message.
+  const units = cachedHistoryUnits(messages, prefixEnd);
+  const anchor = latestCachedUserRequest(messages);
+  // When the current request is already pinned, its entire subsequent interaction
+  // is mandatory. It cannot be reduced to the final assistant/tool unit. A prefix
+  // that covers every message leaves no unit to drop — fail closed.
+  if (!units.length) return unchanged;
+  const mandatoryUnit =
+    anchor < prefixEnd ? 0 : units.findIndex((unit) => unit.start <= anchor && anchor < unit.end);
+  if (mandatoryUnit < 0) return unchanged;
+  // Instruction updates outside the leading run must survive every middle omission.
+  // Keep each at its original position relative to the retained suffix, so the
+  // latest policy is never silently replaced by an older conversation turn.
+  const mandatoryInstructions: number[] = [];
+  for (let i = prefixEnd; i < units[mandatoryUnit].start; i++) {
+    if (messages[i].role === "system" || messages[i].role === "developer") {
+      mandatoryInstructions.push(i);
+    }
+  }
+  const candidate = (from: number): Record<string, unknown> => ({
+    ...body,
+    messages: [
+      ...messages.slice(0, prefixEnd),
+      ...mandatoryInstructions
+        .filter((index) => index < units[from].start)
+        .map((index) => messages[index]),
+      ...messages.slice(units[from].start),
+    ],
+  });
+  if (!options.fits(candidate(mandatoryUnit))) return unchanged;
+
+  // Retaining a longer suffix cannot reduce its token cost. Binary search avoids
+  // a synchronous full-payload scan for every old turn in a long conversation.
+  let low = 0;
+  let high = mandatoryUnit;
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2);
+    if (options.fits(candidate(mid))) high = mid;
+    else low = mid + 1;
+  }
+  const keepFrom = low;
+  const compacted = candidate(keepFrom);
+  const omitted = messages.length - (compacted.messages as CachedMessage[]).length;
+  if (omitted <= 0) return unchanged;
+  const final = estimateTokens(compacted.messages);
+  return {
+    body: compacted,
+    compressed: true,
+    stats: { original, final, prefix: prefixEnd, omitted },
+  };
+}
+
+/** Tokens the request spends outside of `messages`. */
+function estimateOverheadTokens(body: Record<string, unknown>): number {
+  return (
+    estimateTokens(body.system) + estimateTokens(body.tools) + estimateTokens(body.instructions)
+  );
+}
 
 /**
  * Apply context compression to request body.
@@ -669,7 +729,8 @@ export type { ComboContextLimitSource } from "./comboContextLimit.ts";
  * is message-centric by design.
  *
  * @param {object} body - Request body with messages[]
- * @param {object} options - { provider?, model?, maxTokens?, reserveTokens?, keepLatestImages? }
+ * @param {object} options - { provider?, model?, maxTokens?, reserveTokens?, keepLatestImages?, countOverhead? }
+ *   countOverhead: false when maxTokens is a budget for the messages alone.
  * @returns {{ body: object, compressed: boolean, stats: object }}
  */
 export function compressContext(
@@ -680,6 +741,7 @@ export function compressContext(
     maxTokens?: number;
     reserveTokens?: number;
     keepLatestImages?: number;
+    countOverhead?: boolean;
   } = {}
 ) {
   if (!body || !body.messages || !Array.isArray(body.messages)) {
@@ -697,11 +759,18 @@ export function compressContext(
   const targetTokens = Math.max(0, maxTokens - reserveTokens);
 
   let messages = [...(body.messages as Record<string, unknown>[])];
+  // Claude bills `system` and `tools` outside messages[]. A messages-only check
+  // reports "fits" and the upstream answers 400 prompt-too-long.
+  const overheadTokens = options.countOverhead === false ? 0 : estimateOverheadTokens(body);
+  // The image and history steps measure messages only.
+  const messageTarget = Math.max(0, targetTokens - overheadTokens);
   // #8594: pass the structured messages array directly — estimateTokens walks it for
   // inline base64 image blocks (#8368) and substitutes a bounded per-image estimate.
   // JSON.stringify()-ing first forces the char/4 text path and mis-measures a ~500KB
   // image as ~125k tokens, triggering needless compression / context loss.
-  let currentTokens = estimateTokens(messages);
+  const billedTokens = (candidate: Record<string, unknown>[]) =>
+    estimateTokens(candidate) + overheadTokens;
+  let currentTokens = billedTokens(messages);
   const stats = { original: currentTokens, layers: [] as { name: string; tokens: number }[] };
 
   // Already fits
@@ -711,7 +780,7 @@ export function compressContext(
 
   // Layer 1: Trim tool_result/tool messages
   messages = trimToolMessages(messages, 2000); // Max 2000 chars per tool result
-  currentTokens = estimateTokens(messages); // #8594: object-path keeps the #8368 image estimate
+  currentTokens = billedTokens(messages); // #8594: object-path keeps the #8368 image estimate
   stats.layers.push({ name: "trim_tools", tokens: currentTokens });
 
   if (currentTokens <= targetTokens) {
@@ -725,11 +794,11 @@ export function compressContext(
   // Layer 1.5: Drop oldest inline images while keeping the newest ones (#8560).
   const imagePrune = pruneOlderInlineImages(messages, {
     keepLatest: options.keepLatestImages,
-    targetTokens,
+    targetTokens: messageTarget,
   });
   if (imagePrune.pruned > 0) {
     messages = imagePrune.messages;
-    currentTokens = estimateTokens(messages);
+    currentTokens = billedTokens(messages);
     stats.layers.push({ name: "prune_images", tokens: currentTokens });
     if (currentTokens <= targetTokens) {
       return {
@@ -742,7 +811,7 @@ export function compressContext(
 
   // Layer 2: Compress structured thinking blocks (remove from non-last assistant messages)
   messages = compressThinking(messages);
-  currentTokens = estimateTokens(messages); // #8594: object-path keeps the #8368 image estimate
+  currentTokens = billedTokens(messages); // #8594: object-path keeps the #8368 image estimate
   stats.layers.push({ name: "compress_thinking", tokens: currentTokens });
 
   if (currentTokens <= targetTokens) {
@@ -753,9 +822,9 @@ export function compressContext(
     };
   }
 
-  // Layer 3: Aggressive purification — drop oldest messages keeping system + last N pairs
-  messages = purifyHistory(messages, targetTokens);
-  currentTokens = estimateTokens(messages); // #8594: object-path keeps the #8368 image estimate
+  // Layer 3: Aggressive purification — drop oldest messages keeping system + last N pairs.
+  messages = purifyHistory(messages, messageTarget);
+  currentTokens = billedTokens(messages); // #8594: object-path keeps the #8368 image estimate
   stats.layers.push({ name: "purify_history", tokens: currentTokens });
 
   return {
@@ -973,8 +1042,14 @@ export function purifyHistory(
  *   - Claude: "tool_result message must be preceded by a tool_use message"
  *   - OpenAI: "Invalid message format"
  *   - Gemini: "Function response without function call"
+ *
+ * Assistant turns left without content and tool calls are dropped. With
+ * `keepReasoningOnlyTurns`, one that holds real reasoning stays, unless it ends the history.
  */
-export function fixToolPairs(messages: Record<string, unknown>[]) {
+export function fixToolPairs(
+  messages: Record<string, unknown>[],
+  options: { keepReasoningOnlyTurns?: boolean } = {}
+) {
   // Pass 1: Collect all tool_result IDs from user/tool messages
   const toolResultIds = new Set();
   for (const msg of messages) {
@@ -1043,8 +1118,11 @@ export function fixToolPairs(messages: Record<string, unknown>[]) {
     }
   }
 
+  const isKeptReasoningOnlyTurn = (msg: Record<string, unknown>) =>
+    options.keepReasoningOnlyTurns === true && isReasoningOnlyTurn(msg);
+
   // Pass 4: Filter user/tool messages to remove tool_result without tool_use
-  return filteredMessages
+  const repaired = filteredMessages
     .map((msg) => {
       if (msg.role === "tool" && msg.tool_call_id) {
         if (!toolCallIds.has(msg.tool_call_id)) return null;
@@ -1068,7 +1146,7 @@ export function fixToolPairs(messages: Record<string, unknown>[]) {
             ? msg.content.trim().length > 0
             : Array.isArray(msg.content) && msg.content.length > 0;
         const hasToolCalls = Array.isArray(msg.tool_calls) && msg.tool_calls.length > 0;
-        if (!hasContent && !hasToolCalls) {
+        if (!hasContent && !hasToolCalls && !isKeptReasoningOnlyTurn(msg)) {
           return null;
         }
       }
@@ -1076,6 +1154,14 @@ export function fixToolPairs(messages: Record<string, unknown>[]) {
       return msg;
     })
     .filter(Boolean) as Record<string, unknown>[];
+  return options.keepReasoningOnlyTurns ? withoutTrailingReasoningOnlyTurns(repaired) : repaired;
+}
+
+/** Runs after the repair, which can leave a kept turn at the end of the history. */
+function withoutTrailingReasoningOnlyTurns(messages: Record<string, unknown>[]) {
+  let end = messages.length;
+  while (end > 0 && isReasoningOnlyTurn(messages[end - 1])) end--;
+  return messages.slice(0, end);
 }
 
 /**
@@ -1231,6 +1317,9 @@ export function stripTrailingAssistantOrphanToolUse(
  * on claude/claude-opus-5).
  */
 const PROVIDERS_REQUIRING_USER_LAST_MESSAGE = new Set(["mistral", "claude"]);
+// Vertex AI and Bedrock serve Claude too. They get the same strip, but only for the Claude ids
+// that reject prefill; their other models keep a trailing assistant turn.
+const HOSTS_OF_PREFILL_REJECTING_CLAUDE = new Set(["vertex", "bedrock"]);
 
 /**
  * Strip a trailing `assistant` message that contains ONLY plain text (no
@@ -1241,10 +1330,18 @@ const PROVIDERS_REQUIRING_USER_LAST_MESSAGE = new Set(["mistral", "claude"]);
  */
 export function stripTrailingAssistantForProvider(
   messages: Record<string, unknown>[],
-  provider: string
+  provider: string,
+  model?: string | null
 ): Record<string, unknown>[] {
-  if (!PROVIDERS_REQUIRING_USER_LAST_MESSAGE.has(provider)) return messages;
+  if (
+    !PROVIDERS_REQUIRING_USER_LAST_MESSAGE.has(provider) &&
+    !(HOSTS_OF_PREFILL_REJECTING_CLAUDE.has(provider) && claudeModelRejectsAssistantPrefill(model))
+  ) {
+    return messages;
+  }
   if (!Array.isArray(messages) || messages.length === 0) return messages;
+  // Vertex and Bedrock keep a lone turn: stripping it would send `messages: []`.
+  if (messages.length === 1 && HOSTS_OF_PREFILL_REJECTING_CLAUDE.has(provider)) return messages;
 
   const last = messages[messages.length - 1];
   if (!last || last.role !== "assistant") return messages;

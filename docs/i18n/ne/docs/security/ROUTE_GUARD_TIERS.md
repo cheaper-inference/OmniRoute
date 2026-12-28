@@ -4,9 +4,11 @@
 
 ---
 
-## सिंहावलोकन
+## अवलोकन
 
-सबै OmniRoute व्यवस्थापन API रुटहरूलाई सुरक्षाका तीन तहहरूमध्ये एउटामा वर्गीकृत गरिएको छ। वर्गीकरण स्थिर छ, `src/server/authz/routeGuard.ts` मा परिभाषित गरिएको छ, र अन्य कुनै पनि प्रमाणीकरण शाखा चल्नुअघि मूल्याङ्कन गरिन्छ।
+सबै OmniRoute व्यवस्थापन API मार्गहरूलाई तीन सुरक्षा तहहरू मध्ये एकमा वर्गीकृत गरिएको छ। वर्गीकरण स्थिर छ, `src/server/authz/routeGuard.ts` मा परिभाषित गरिएको छ, र कुनै अन्य प्रमाणीकरण शाखा चल्नु अघि मूल्याङ्कन गरिएको छ।
+
+Microsoft स्टोर संस्करणमा, व्यवस्थापन नीतिले पहिले `LOCAL_ONLY` लागू गर्छ, त्यसपछि प्रतिबन्धित मार्गहरूको लागि `403 STORE_EDITION_DISABLED` फर्काउँछ। यसले `/api/services` अन्तर्गत इम्बेडेड सेवा ह्यान्डलरहरूमा स्थिति र मोडेल रिडहरू सहित, र `/api/version-manager/check-update` अन्तर्गत CLIProxyAPI अपडेट लुकअपमा प्रत्येक विधिलाई रोक्छ। यसले `/api/local` (स्थानीय सेवा लन्चरहरू), `/api/vnc-session`, `/api/system/version` (ड्यासबोर्ड अपडेटहरू), र `/api/plugins/marketplace/install` अन्तर्गत म्युटेसनहरू पनि रोक्छ, प्रतिबन्धित MITM, ट्राफिक निरीक्षण, टनेल बाइनरी, र संस्करण प्रबन्धक सञ्चालनहरूसँगै। प्राधिकरण पाइपलाइनले CORS preflights लाई सीधा जवाफ दिन्छ। निर्मित कौशल `eval_code` र `execute_command` स्यान्डबक्स धावक बोलाउनु अघि संस्करण प्रतिबन्ध लागू गर्दछ।
 
 ## तहहरू
 
@@ -37,7 +39,7 @@
 | `/api/tools/agent-bridge/`                                                                               | AgentBridge — DNS MITM +                                                                     |
 | `/api/tools/traffic-inspector/`                                                                          | ट्राफिक इन्स्पेक्टर — http-प्रोक्सी श्रोता + प्रणाली प्रोक्सी                                |
 | `/api/settings/mitm`                                                                                     | MITM अवरोध सक्षम गर्दछ (प्रणाली-स्तर प्रोक्सी अवस्था)                                        |
-| `/api/issue-agent/`                                                                                      | इश्यू एजेन्ट — रेपोको विरुद्धमा स्थानीय उपकरणहरू उत्पन्न गर्दछ                               |
+| `/api/issue-agent/`                                                                                      | इश्यू एजेन्ट — रेपोको विरुद्धमा स्थानीय औजार बनाउँछ                                          |
 | `/api/plugins/`, `/api/plugins`                                                                          | प्लगइनहरू — load/execute मार्फत `worker_threads` + `child_process`                           |
 | `/api/middleware/`                                                                                       | प्रयोगकर्ता मिडलवेयर — loads/executes अपरेटर कोड इन-प्रक्रिया                                |
 | `/api/system/version`                                                                                    | स्वत: अद्यावधिक (POST मात्र; GET/HEAD/OPTIONS छुट) — spawns `git checkout` + `npm install`   |
@@ -47,8 +49,9 @@
 | `/api/jobs`, `/api/jobs/`                                                                                | कार्य धावक नियन्त्रण — निर्धारित होस्ट-साइड कार्य कार्यान्वयन गर्दछ                          |
 | `/api/oauth/cursor/auto-import`                                                                          | क्रेडिट आयात गर्नु अघि`execFile("which", ["cursor"])`                                        |
 | `/api/oauth/kiro/auto-import`                                                                            | होस्टबाट Kiro CLI क्रेडेन्सियल फाइलहरू पढ्छ                                                  |
+| `/api/oauth/cliproxy-import`                                                                             | होस्टबाट CLIProxyAPI auth फाइलहरू पढ्छ र तिनीहरूलाई जडानको रूपमा आयात गर्दछ                  |
 | `/api/skills/collect/`                                                                                   | सीप संग्रह — detects/installs स्थानीय उपकरण                                                  |
-| `/api/skills/install`, `/api/skills/executions`                                                          | सीप ह्यान्डलर दर्ता + कार्यान्वयन — स्यान्डबक्स कन्टेनर स्पोनमा पुग्ने (GHSA-jx89)           |
+| `/api/skills/install`, `/api/skills/executions`                                                          | सीप ह्यान्डलर दर्ता + कार्यान्वयन — स्यान्डबक्स कन्टेनर स्पोन (GHSA-jx89) पुग्ने             |
 | `/api/discovery/`                                                                                        | स्थानीय network/provider खोज अनुसन्धान                                                       |
 | `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | अन्तरक्रियात्मक लगइनहरूको लागि हेडफुल ब्राउजर + VNC सत्र स्प्यान गर्दछ                       |
 | `/api/acp/agents`                                                                                        | ACP — ले स्थानीय CLI एजेन्ट बाइनरीहरू पत्ता लगाउँछ र उत्पन्न गर्छ                            |
@@ -71,24 +74,25 @@ LOCAL_ONLY मार्गहरू MAY को एक उपसमूह गै�
 
 केही LOCAL_ONLY मार्गहरू `GET`/`HEAD`/`OPTIONS` को लागि मात्र, सही मार्ग (`LOCAL_ONLY_API_GET_EXEMPTIONS`) को लागि छुट छन्: पढाइले कुनै स्पोन प्रदर्शन गर्दैन, लेखन विधिहरूले गर्छ। `GET /api/skills/executions` ती मध्ये एक — हो यसले भण्डार गरिएको कार्यान्वयन पङ्क्तिहरू (दुई SQLite पढ्छ) सूचीबद्ध गर्दछ त्यसैले स्किल्स > कार्यान्वयनहरू टाढाको ड्यासबोर्डमा लोड हुन्छ, जबकि `POST /api/skills/executions`, जसले सीप चलाउँछ र स्यान्डबक्स कन्टेनर स्पोनमा पुग्छ, लुपब्याक मात्र रहन्छ। एक छुट पढाइ MANAGEMENT टियरमा पर्छ।
 
-**#7895 — `mcp:connect` संकीर्ण दायरा:** `/api/mcp/` carve-out ALSO साँघुरो `mcp:connect` स्कोप (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`) समातेर `src/server/authz/policies/management.ts` मा `hasMcpConnectOrManageScope()` मार्फत जाँच गरिएको बेयरर कुञ्जी स्वीकार गर्दछ। यो `/api/mcp/` ONLY — `mcp:connect` लाई कुनै पनि अन्य व्यवस्थापन मार्गमा केही पनि अनुदान दिँदैन (हरेक अन्य LOCAL_ONLY बाइपास उपसर्ग सहित, कुनै पनि थपिनु पर्छ), र यो जानाजानी `MANAGEMENT_API_KEY_SCOPES` बाट बहिष्कृत गरिएको छ। `manage`/`admin` होल्डिङ कुञ्जीले अझै पनि पहिले जस्तै नक्काशी-आउट पास गर्दछ; `mcp:connect` रिमोट MCP-मात्र कल गर्नेहरूका लागि कम-विशेषाधिकार विकल्प हो जसलाई व्यापक व्यवस्थापन पहुँच आवश्यक पर्दैन।
+**#7895 — `mcp:connect` संकीर्ण दायरा:** `/api/mcp/` carve-out ALSO साँघुरो `mcp:connect` स्कोप (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`) समातेर `src/server/authz/policies/management.ts` मा `hasMcpConnectOrManageScope()` मार्फत जाँच गरिएको बेयरर कुञ्जी स्वीकार गर्दछ। यो MCP यातायात मार्गहरू ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; नीतिमा `MCP_CONNECT_PATHS` ) — सबै अन्य `/api/mcp/*` मार्गहरू, `/api/mcp/restart` समावेश गरिएको, `manage`/`admin` आवश्यक छ। `mcp:connect` कुनै पनि अन्य व्यवस्थापन मार्गमा कुनै पनि अनुदान दिँदैन (हरेक अन्य LOCAL_ONLY बाइपास उपसर्ग सहित, कुनै पनि थपिनु पर्छ), र यो जानाजानी `MANAGEMENT_API_KEY_SCOPES` बाट बहिष्कृत गरिएको छ। `manage`/`admin` होल्डिङ कुञ्जीले अझै पनि पहिले जस्तै नक्काशी-आउट पास गर्दछ; `mcp:connect` रिमोट MCP-मात्र कल गर्नेहरूका लागि कम-विशेषाधिकार विकल्प हो जसलाई व्यापक व्यवस्थापन पहुँच आवश्यक पर्दैन।
 
-| अनुरोध गर्नुहोस्                               | बाटो                       | नतिजा                        |
-| ---------------------------------------------- | -------------------------- | ---------------------------- |
-| गैर-लूपब्याक, कुनै वाहक                        | `/api/mcp/*`               | 403 LOCAL_ONLY               |
-| गैर-लूपब्याक, `manage` स्कोपको साथ बेयरर       | `/api/mcp/*`               | अनुमति दिनुहोस्              |
-| गैर-लूपब्याक, `mcp:connect` स्कोपको साथ बेयरर  | `/api/mcp/*`               | अनुमति दिनुहोस्              |
-| गैर-लूपब्याक, `manage`/`mcp:connect` बिना वाहक | `/api/mcp/*`               | 403 LOCAL_ONLY               |
-| गैर-लूपब्याक, `mcp:connect` स्कोपको साथ बेयरर  | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY               |
-| गैर-लूपब्याक, `manage` स्कोपको साथ बेयरर       | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY               |
-| लूपब्याक, any/no वाहक                          | कुनै पनि LOCAL_ONLY        | अनुमति दिनुहोस् (गेट पासहरू) |
+| अनुरोध गर्नुहोस्                               | बाटो                                 | नतिजा                        |
+| ---------------------------------------------- | ------------------------------------ | ---------------------------- |
+| गैर-लूपब्याक, कुनै वाहक                        | `/api/mcp/*`                         | 403 LOCAL_ONLY               |
+| गैर-लूपब्याक, `manage` स्कोपको साथ बेयरर       | `/api/mcp/*`                         | अनुमति दिनुहोस्              |
+| गैर-लूपब्याक, `mcp:connect` स्कोपको साथ बेयरर  | `/api/mcp/{stream,sse,status,tools}` | अनुमति दिनुहोस्              |
+| गैर-लूपब्याक, `mcp:connect` स्कोपको साथ बेयरर  | अन्य `/api/mcp/*` (जस्तै `restart`)  | 403 LOCAL_ONLY               |
+| गैर-लूपब्याक, `manage`/`mcp:connect` बिना वाहक | `/api/mcp/*`                         | 403 LOCAL_ONLY               |
+| गैर-लूपब्याक, `mcp:connect` स्कोपको साथ बेयरर  | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY               |
+| गैर-लूपब्याक, `manage` स्कोपको साथ बेयरर       | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY               |
+| लूपब्याक, any/no वाहक                          | कुनै पनि LOCAL_ONLY                  | अनुमति दिनुहोस् (गेट पासहरू) |
 
 #### अपरेटर निर्देशन र लेखा परीक्षण
 
 यदि तपाइँ उल्टो प्रोक्सी वा टनेल (nginx, Caddy, Cloudflare Tunnel, Tailscale, Ngrok) को पछाडि OmniRoute चलाउनुहुन्छ भने, लुपब्याक जाँचले अझै पनि — माथि स्प्यान-सक्षम मार्गहरूलाई सुरक्षित गर्दछ जसको ग्राहक ठेगाना गैर-लूपब्याक हो `403 LOCAL_ONLY` सँग अस्वीकार गरिएको छ।** auth रन अघि** , त्यसैले लीक गरिएको JWT स्पोनमा पुग्न सक्दैन। दुई अपरेटर जिम्मेवारीहरू बाँकी छन्:
 
 - **ग्राहक IP लुपब्याकको रूपमा फोर्ज गरेर 403 लाई "फिक्स" नगर्नुहोस्।** `X-Forwarded-For: 127.0.0.1` सेट गर्दै, वा एक प्रोक्सी जसले स्रोत ठेगानालाई लुपब्याकमा पुन: लेख्छ, ठ्याक्कै यो टियर बन्द हुने RCE वर्ग पुन: खोल्छ। प्रोक्सी — मार्फत dashboard/API लाई कहिले पनि स्पोन-सक्षम मार्गहरू नदेखाउनुहोस्।
-- **व्यवस्थापन-क्षेत्र बाइपास न्यूनतम राख्नुहोस्।** पूर्वनिर्धारित रूपमा `/api/mcp/` र पढ्ने-मात्र `/api/resilience/connections` बाइपास गर्न मिल्छ, र केवल एक `manage` -scoped API कुञ्जी वा एक प्रमाणीकृत ड्यासबोर्ड सत्रको साथ। `SPAWN_CAPABLE_PREFIXES` बाइपास सूचीमा कहिल्यै थप्न सकिँदैन — zod स्कीमाले तिनीहरूलाई अस्वीकार गर्दछ र `isLocalOnlyBypassableByManageScope` तिनीहरूलाई रनटाइम (defence-in-depth) मा अस्वीकार गर्दछ, जुन ड्यासबोर्डको अर्थ "बाइपास गर्न मिल्दैन" भन्ने हो। उही अस्वीकार-सूचीले केही LOCAL_ONLY मार्गहरू पनि राख्छ जुन स्प्यान हुँदैन तर — `/api/oauth/kiro/auto-import` (होस्ट-स्थानीय Kiro क्रेडेन्सियल फाइलहरू पढ्छ), `/api/discovery/` र `/api/issue-agent/` कहिल्यै टाढाबाट पहुँचयोग्य हुनु हुँदैन। रनटाइम स्न्यापसट लोडरले पनि भण्डार गरिएको सेटिङ पङ्क्तिबाट त्यस्ता प्रविष्टिहरू ड्रप गर्दछ, र लिगेसी JSON आयात (`/api/settings/import-json`) ले बाइपास कुञ्जीहरू कहिल्यै लेख्दैन। प्रत्येक `LOCAL_ONLY_API_PREFIXES` प्रविष्टि या त अस्वीकार-सूचीमा हुनुपर्छ वा बाइपास-योग्य (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`) को रूपमा समीक्षा गरिएको हुनुपर्छ। `/api/providers/` (जस्तै `/login`, `/refresh-cursor`) अन्तर्गत गतिशील-खण्ड र स्थिर-पथ स्पोन-सक्षम मार्गहरू `src/shared/constants/spawnCapablePrefixes.ts` मा regex-आधारित `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` साथीद्वारा कभर गरिएको छ, फ्ल्याट `SPAWN_CAPABLE_PREFIXES` array — द्वारा होइन, फ्ल्याट एरेले तिनीहरूलाई पूरै `/api/providers/` -बरो-कटफिक्स मार्ग कभर गर्नुपर्दछ। ड्यासबोर्डहरू वैध रूपमा प्रदायक CRUD को लागि प्रयोग गर्दछ।
+- **व्यवस्थापन-क्षेत्र बाइपास न्यूनतम राख्नुहोस्।** पूर्वनिर्धारित रूपमा `/api/mcp/` र पढ्ने-मात्र `/api/resilience/connections` बाइपास गर्न मिल्छ, र केवल एक `manage` -scoped API कुञ्जी वा एक प्रमाणीकृत ड्यासबोर्ड सत्रको साथ। `SPAWN_CAPABLE_PREFIXES` बाइपास सूचीमा कहिल्यै थप्न सकिँदैन — zod स्कीमाले तिनीहरूलाई अस्वीकार गर्दछ र `isLocalOnlyBypassableByManageScope` तिनीहरूलाई रनटाइम (defence-in-depth) मा अस्वीकार गर्दछ, जुन ड्यासबोर्डको अर्थ "बाइपास गर्न मिल्दैन" भन्ने हो। एउटै अस्वीकार-सूचीले केही LOCAL_ONLY मार्गहरू पनि राख्छ जुन स्प्यान हुँदैन तर — `/api/oauth/kiro/auto-import` (होस्ट-स्थानीय Kiro क्रेडेन्सियल फाइलहरू पढ्छ), `/api/oauth/cliproxy-import` (होस्टमा CLIProxyAPI प्रमाणीकरण निर्देशिका पढ्छ), `/api/discovery/` र `/api/issue-agent/`। रनटाइम स्न्यापसट लोडरले पनि भण्डार गरिएको सेटिङ पङ्क्तिबाट त्यस्ता प्रविष्टिहरू ड्रप गर्दछ, र लिगेसी JSON आयात (`/api/settings/import-json`) ले बाइपास कुञ्जीहरू कहिल्यै लेख्दैन। प्रत्येक `LOCAL_ONLY_API_PREFIXES` प्रविष्टि या त अस्वीकार-सूचीमा हुनुपर्छ वा बाइपास-योग्य (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`) को रूपमा समीक्षा गरिएको हुनुपर्छ। `/api/providers/` (जस्तै `/login`, `/refresh-cursor`) अन्तर्गत गतिशील-खण्ड र स्थिर-पथ स्पोन-सक्षम मार्गहरू `src/shared/constants/spawnCapablePrefixes.ts` मा regex-आधारित `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` साथीद्वारा कभर गरिएको छ, फ्ल्याट `SPAWN_CAPABLE_PREFIXES` एरे — द्वारा होइन, फ्ल्याट एरेले तिनीहरूलाई प्रि-फिक्स ट्री ओभर- `/api/providers/` कभर गर्नुपर्दछ। रिमोट ड्यासबोर्डहरू वैध रूपमा प्रदायक CRUD को लागि प्रयोग गर्दछ।
 
 **अडिटिङ पहुँच** — कुनै पनि अफ-होस्ट यी मार्गहरूमा पुगिरहेको छैन भनी प्रमाणित गर्न:
 
@@ -103,6 +107,8 @@ LOCAL_ONLY मार्गहरू MAY को एक उपसमूह गै�
 | रुट                                                                    | रिमोट कलरहरूको लागि जाँच छोडियो                                   |
 | ---------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | `POST /api/providers/{id}/test`, `/api/providers/test-batch`           | CLI रनटाइम प्रोब (`allowLocalRuntimeProbe`) र CLI-फलब्याक स्पोन   |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`               | रोजबड CLI सूची खोज; रिमोट कलरले 403 पाउँछ                         |
+| `POST /api/v1/images/generations`                                      | रोजबड CLI पुस्ता; कुनै पनि काम अघि रिमोट कलरले 403 प्राप्त गर्दछ  |
 | `GET /api/headroom/status`                                             | `which headroom` र python `--version` प्रोबहरू                    |
 | `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check`       | `which tailscale`, `tailscale status/funnel --json`, `which brew` |
 | `GET /api/tunnels/cloudflared` ( LOCAL_ONLY बाट छुट प्राप्त गर्नुहोस्) | `which cloudflared` PATH लुकअप                                    |
@@ -137,11 +143,11 @@ LOCAL_ONLY मार्गहरू MAY को एक उपसमूह गै�
 
 **उल्लङ्घनमा प्रतिक्रिया:** `401 Authentication required`
 
-`/api/settings/obsidian` यसको `/webdav` बच्चालाई कभर गर्दछ: `POST` Next.js भन्दा पहिले कस्टम नोड लेयरद्वारा सेवा गरिएको WebDAV फाइल सेवा — पोइन्ट गर्दछ, यो पाइपलाइन — बाहिर एक कलर-चयनित रूटमा र ताजा मिन्ट गरिएको आधारभूत प्रमाणहरू प्रतिध्वनि गर्दछ, `DELETE` तिनीहरूलाई घुमाउँछ, र `POST` Obsidian REST API स्टोर गर्दछ। GHSA-62vw ले मात्र `GET` पासवर्ड खुलासा मास्क; जारी गर्ने प्रक्रिया अझै पनि फेल-ओपन टियर (GHSA-7pq4-8pvv-rx7r) मा थियो। `enableObsidianVaultSync()` थप रूपमा एक भल्ट अस्वीकार गर्दछ जुन भित्र बस्छ, वा डाटा डाइरेक्टरी समावेश गर्दछ।
+`/api/settings/obsidian` यसको `/webdav` बच्चालाई कभर गर्दछ: `POST` Next.js भन्दा पहिले कस्टम नोड लेयरद्वारा सेवा गरिएको WebDAV फाइल सेवा — पोइन्ट गर्दछ, यो पाइपलाइन — बाहिर एक कलर-चयनित रूटमा र ताजा मिन्ट गरिएको आधारभूत प्रमाणहरू प्रतिध्वनि गर्दछ, `DELETE` तिनीहरूलाई घुमाउँछ, र `POST` Obsidian REST API स्टोर गर्दछ। GHSA-62vw ले मात्र `GET` पासवर्ड खुलासा मास्क; जारी गर्न अझै असफल-खुला टियर (GHSA-7pq4-8pvv-rx7r) मा थियो। `enableObsidianVaultSync()` थप रूपमा एक भल्ट अस्वीकार गर्दछ जुन भित्र बस्छ, वा डाटा डाइरेक्टरी समावेश गर्दछ।
 
 #### प्रमाण निर्यात र पुनर्स्थापना अपरेटर मात्र हो
 
-माथिको तहले _some_ प्रमाण आवश्यक छ कि छैन भनेर मात्र निर्णय गर्छ। भण्डारण गरिएका प्रमाणहरू डाउनलोड गर्ने मार्गहरूले ह्यान्डलरमा दोस्रो जाँच थप्छन्: `GET /api/settings/export-json` (डिक्रिप्टेड प्रदायक जडानहरू र कच्चा API कुञ्जीहरू), `GET /api/db-backups/export` ( SQLite फाइल) र `GET /api/db-backups/exportAll` (पूर्ण अभिलेख) कल `requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`)। यसले ड्यासबोर्ड सत्र, स्थानीय CLI विषय, वा लगइन असक्षम भएको उदाहरण स्वीकार गर्दछ, र कुनै पनि दायरा ( `manage` र `admin` सहित) र `oma_` पहुँच टोकनहरूमा `403` लाई API कुञ्जीहरूलाई जवाफ दिन्छ। विनाशकारी समकक्षहरूले एउटै सीमा राख्छन्: `POST /api/db-backups/import` (अपलोड गरिएको `.sqlite`, `dryRun=true` समावेश), `POST /api/db-backups` (id द्वारा भण्डारण गरिएको ब्याकअप पुनर्स्थापना गर्नुहोस्) र `POST /api/settings/import-json` (लेगेसी JSON पुनर्स्थापना) लाइभ डाटाबेस वा सम्पूर्ण settings/connections/API-key सेट बदल्नुहोस्, त्यसैले मेसिन प्रमाणहरूले तिनीहरूलाई ट्रिगर गर्न सक्दैन। पुनर्स्थापना बिन्दुहरू नष्ट गर्दा एउटै सीमा हो: `DELETE /api/db-backups` (क्लिनअप — नवीनतम N / ड्रप D दिन भन्दा पुरानो राख्नुहोस्) र `PATCH /api/db-backups` (रिटेन्सन सेटिङ्हरू), किनकि निरन्तर रिटेन्सन प्रत्येक स्वचालित ब्याकअप (`src/lib/db/backup.ts`) पछि `cleanupDbBackups()` लागू हुन्छ, त्यसैले `keepLatest: 1` पछिल्ला सबै कुरा बचत गर्न सक्ने मेसिन प्रमाणहरू। सूचीकरण र ब्याकअपहरू सिर्जना गर्नुहोस् (`GET`/`PUT /api/db-backups`) सामान्य व्यवस्थापन प्रमाणीकरण राख्नुहोस्। सिंक टोकन जारी (`POST /api/sync/tokens`) ले उही सहायक, साथै विश्वसनीय लुपब्याक आन्तरिक-सेवा टोकन प्रयोग गर्दछ।
+माथिको तहले _some_ प्रमाण आवश्यक छ कि छैन भनेर मात्र निर्णय गर्छ। भण्डारण गरिएका प्रमाणहरू डाउनलोड गर्ने मार्गहरूले ह्यान्डलरमा दोस्रो जाँच थप्छन्: `GET /api/settings/export-json` (डिक्रिप्टेड प्रदायक जडानहरू र कच्चा API कुञ्जीहरू), `GET /api/db-backups/export` ( SQLite फाइल) र `GET /api/db-backups/exportAll` (पूर्ण अभिलेख) कल `requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`)। यसले ड्यासबोर्ड सत्र, स्थानीय CLI विषय, वा लगइन असक्षम भएको उदाहरण स्वीकार गर्दछ, र कुनै पनि दायरा ( `manage` र `admin` सहित) र `oma_` पहुँच टोकनहरूमा `403` लाई API कुञ्जीहरूलाई जवाफ दिन्छ। विनाशकारी समकक्षहरूले एउटै सीमा राख्छन्: `POST /api/db-backups/import` (अपलोड गरिएको `.sqlite`, `dryRun=true` समावेश), `POST /api/db-backups` (id द्वारा भण्डारण गरिएको ब्याकअप पुनर्स्थापना गर्नुहोस्) र `POST /api/settings/import-json` (लेगेसी JSON पुनर्स्थापना) लाइभ डाटाबेस वा सम्पूर्ण settings/connections/API-key सेट बदल्नुहोस्, त्यसैले मेसिन प्रमाणहरूले तिनीहरूलाई ट्रिगर गर्न सक्दैन। पुनर्स्थापना बिन्दुहरू नष्ट गर्दा एउटै सीमा हो: `DELETE /api/db-backups` (क्लिनअप — नवीनतम N / ड्रप D दिन भन्दा पुरानो राख्नुहोस्) र `PATCH /api/db-backups` (रिटेन्सन सेटिङ्हरू), किनकि निरन्तर रिटेन्सन प्रत्येक स्वचालित ब्याकअप (`src/lib/db/backup.ts`) पछि `cleanupDbBackups()` लागू हुन्छ, त्यसैले `keepLatest: 1` पछिल्ला सबै कुरा बचत गर्न सक्ने मेसिन प्रमाणहरू। सूचीकरण र ब्याकअपहरू सिर्जना गर्नुहोस् (`GET`/`PUT /api/db-backups`) साधारण व्यवस्थापन प्रमाणीकरण राख्नुहोस्। सिंक टोकन जारी (`POST /api/sync/tokens`) ले उही सहायक, साथै विश्वसनीय लुपब्याक आन्तरिक-सेवा टोकन प्रयोग गर्दछ।
 
 ### ताजा-स्थापना बुटस्ट्र्याप वास्तविक साथी द्वारा लुपब्याक-मात्र — हो, `Host` होइन
 
@@ -206,34 +212,32 @@ managementPolicy.evaluate(ctx)
 | `tests/unit/authz/routeGuard.test.ts`        | tier helpers का unit tests   |
 | `tests/unit/authz/management-policy.test.ts` | evaluate() का unit tests     |
 
-## OpenAPI मा सुरक्षा tiers अभिलेखीकरण गर्ने
+## OpenAPI मा सुरक्षा स्तरहरू दस्तावेजीकरण
 
-`docs/openapi.yaml` मा नयाँ रुट थप्दा, यदि रुटलाई `routeGuard.ts` ले वर्गीकृत गरेको छ भने सम्बन्धित
-vendor extension लागू गर्नुहोस्:
+`docs/openapi.yaml` मा नयाँ मार्ग थप्दा, यदि मार्ग `routeGuard.ts` द्वारा वर्गीकृत छ भने सम्बन्धित विक्रेता विस्तार लागू गर्नुहोस्:
 
-| routeGuard.ts वर्गीकरण                 | YAML annotation            | प्रवर्तन                                                   |
-| -------------------------------------- | -------------------------- | ---------------------------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`              | `x-loopback-only: true`    | non-loopback बाट निःसर्त रूपमा अवरुद्ध                     |
-| `ALWAYS_PROTECTED_API_PATHS`           | `x-always-protected: true` | `requireLogin=false` हुँदा पनि auth आवश्यक                 |
-| आन्तरिक admin/debug रुट                | `x-internal: true`         | पूर्वनिर्धारित रूपमा /dashboard/api-endpoints बाट लुकाइएको |
-| कुनै पनि होइन (public / standard auth) | (annotation आवश्यक छैन)    | मानक `requireLogin`-नियन्त्रित पहुँच                       |
+| routeGuard.ts वर्गीकरण                     | YAML एनोटेशन               | प्रवर्तन                                                             |
+| ------------------------------------------ | -------------------------- | -------------------------------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`                  | `x-loopback-only: true`    | छुट नभएसम्म स्थानीय तह लागू हुन्छ                                    |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS`            | कुनै पनि छूट अपरेशन मा     | सुरक्षित विधिहरू (GET/HEAD/OPTIONS) ती मार्गहरूमा पहुँचयोग्य रहन्छन् |
+| `ALWAYS_PROTECTED_API_PATHS`               | `x-always-protected: true` | `requireLogin=false` सँग पनि प्रमाणीकरण आवश्यक छ                     |
+| आन्तरिक admin/debug मार्ग                  | `x-internal: true`         | पूर्वनिर्धारित रूपमा /ड्यासबोर्ड/एपीआई-अन्तबिन्दुहरूबाट लुकेको       |
+| कुनै पनि छैन (सार्वजनिक / मानक प्रमाणीकरण) | (कुनै एनोटेसन आवश्यक छैन)  | मानक `requireLogin` -controlled पहुँच                                |
 
 ### प्रमाणीकरण
 
-दुई scripts ले YAML annotations र `routeGuard.ts` बीचको एकरूपता लागू गर्छन्:
+दुई स्क्रिप्टहरूले YAML एनोटेसनहरू र `routeGuard.ts` बीच स्थिरता लागू गर्दछ:
 
-- `scripts/check/check-openapi-coverage.mjs` — coverage < 99% भएमा असफल हुन्छ
-- `scripts/check/check-openapi-security-tiers.mjs` — `x-loopback-only` वा
-  `x-always-protected` annotations compile-time constants सँग नमिलेमा असफल हुन्छ
+- `scripts/check/check-openapi-coverage.mjs` — असफल हुन्छ यदि कवरेज < 99%
+- `scripts/check/check-openapi-security-tiers.mjs` — असफल हुन्छ यदि `x-loopback-only` वा `x-always-protected` एनोटेसनहरू कम्पाइल-समय स्थिरांकबाट भिन्न हुन्छन्
 
-दुवै scripts pre-commit hook र CI मा चल्छन्।
+दुबै लिपिहरू प्रि-कमिट हुक र CI मा चल्छन्।
 
-### False Positive नियम
+### गलत सकारात्मक नियम
 
-यदि `routeGuard.ts` constant मा नभएको रुटमा `x-always-protected` वा `x-loopback-only`
-annotation गरिएको छ भने coverage script असफल हुन्छ। समाधान भनेको YAML लाई
-`routeGuard.ts` ले वास्तवमै लागू गर्ने कुरासँग मिलाउनु हो — enforcement logic पनि कार्यान्वयन नगरी
-`routeGuard.ts` मा रुटहरू थप्नु होइन।
+`LOCAL_ONLY_API_GET_EXEMPTIONS` मा सूचीबद्ध मार्गले `x-loopback-only` यसको सुरक्षित-विधि अपरेसनहरूमा बोक्न हुँदैन: रनटाइमले तिनीहरूलाई उद्देश्यमा पहुँचयोग्य राख्छ (सुरंग-सेवा गरिएको ड्यासबोर्डले उनीहरूलाई पोल गर्छ), त्यसैले एनोटेसनले ओभरक्लेम गर्नेछ। चेकरले यो दिशालाई पनि लागू गर्दछ।
+
+If `x-always-protected` or `x-loopback-only` is annotated on a route that is NOT in the `routeGuard.ts` constant, the coverage script fails. The fix is always to align the YAML to what `routeGuard.ts` actually enforces — not to add routes to `routeGuard.ts` without also implementing the enforcement logic.
 
 ---
 

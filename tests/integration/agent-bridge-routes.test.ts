@@ -159,16 +159,12 @@ test("GET /agents/[id]: returns 404 for unknown id", async () => {
 
 test("GET /agents/[id]: returns agent detail for 'copilot'", async () => {
   const res = await agentIdRoute.GET(new Request("http://localhost/"), {
-    params: { id: "copilot" },
+    params: Promise.resolve({ id: "copilot" }),
   });
-  // resolveTarget searches by hostname, not agent id directly; 'copilot' may return 404
-  // if resolveTarget doesn't match by id. In current implementation resolveTarget checks hosts.
-  // Acceptable: either 200 with agent or 404 — but NOT a 500.
-  assert.ok(res.status === 200 || res.status === 404, `Unexpected status: ${res.status}`);
-  if (res.status === 200) {
-    const body = (await res.json()) as Record<string, unknown>;
-    assert.ok("detection" in body);
-  }
+  assert.equal(res.status, 200);
+  const body = (await res.json()) as Record<string, unknown>;
+  assert.equal((body.agent as Record<string, unknown>).id, "copilot");
+  assert.ok("detection" in body);
 });
 
 // ── PATCH /agents/[id] ────────────────────────────────────────────────────

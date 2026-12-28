@@ -15,7 +15,7 @@ Developers authenticate to `/v1/*` with a short-lived Microsoft Entra ID token
 instead of a static OmniRoute API key. Their Entra security groups map onto
 OmniRoute key groups, and usage is attributed per person in the call log.
 
-### What group mapping does and does not carry
+## What group mapping does and does not carry
 
 Key groups carry **model allow/deny rules only** (`group_model_permissions`).
 Budgets, rate limits, usage caps, access schedules and combo permissions are

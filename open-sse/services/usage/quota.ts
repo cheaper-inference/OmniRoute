@@ -38,6 +38,8 @@ export type UsageQuota = {
   displayName?: string;
   unit?: "neurons";
   isPercentageOnly?: boolean;
+  /** Shown on the dashboard but excluded from routing exhaustion and preflight cutoffs. */
+  displayOnly?: boolean;
   details?: Array<{
     name: string;
     used: number;
@@ -49,6 +51,22 @@ export type UsageQuota = {
   toppedUpBalance?: number;
   claudeQuota?: ClaudeQuotaMetadata;
 };
+
+/** True when a quota row is display-only and must never gate routing. */
+export function isDisplayOnlyQuota(entry: unknown): boolean {
+  return (
+    !!entry &&
+    typeof entry === "object" &&
+    (entry as { displayOnly?: unknown }).displayOnly === true
+  );
+}
+
+/** Drop display-only rows before quota cache normalization or snapshot persistence. */
+export function omitDisplayOnlyQuotas<T>(quotas: Record<string, T>): Record<string, T> {
+  const entries = Object.entries(quotas);
+  if (!entries.some(([, quota]) => isDisplayOnlyQuota(quota))) return quotas;
+  return Object.fromEntries(entries.filter(([, quota]) => !isDisplayOnlyQuota(quota)));
+}
 
 export function parseResetTime(resetValue: unknown): string | null {
   if (!resetValue) return null;

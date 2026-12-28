@@ -4,13 +4,13 @@
 
 ---
 
-OmniRoute xuất bản các tạo phẩm npm + Docker. Các cổng này cung cấp chức năng quét xuất xứ, kiểm kê (SBOM) và CVE, tất cả OSS, được cắm vào quy trình phát hành.** Tư vấn đầu tiên** tư thế — họ báo cáo ngay bây giờ, thúc đẩy chặn sau lần phát hành xanh đầu tiên.
+OmniRoute xuất bản các tạo phẩm npm + Docker. Các cổng này cung cấp khả năng quét xuất xứ, kiểm kê (SBOM) và CVE, tất cả OSS, được cắm vào quy trình phát hành.** Tư vấn đầu tiên** tư thế — họ báo cáo ngay bây giờ, thúc đẩy chặn sau lần phát hành xanh đầu tiên.
 
 | Cổng                        | Dụng cụ                                                                                | Ở đâu                                          | Khối?                               | đầu ra                                                           |
 | --------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------- |
 | xuất xứ SLSA (npm)          | `npm --provenance` (OIDC)                                                              | `npm-publish.yml`                              | chỉ khi xuất bản thất bại           | huy hiệu npmjs / `npm audit signatures`                          |
 | SBOM npm                    | `@cyclonedx/cyclonedx-npm`                                                             | `npm-publish.yml`                              | chỉ khi thế hệ thất bại             | Phát hành tạo phẩm + nội dung                                    |
-| hình ảnh SBOM               | `anchore/sbom-action` (syft)                                                           | `docker-publish.yml` (hợp nhất)                | tư vấn                              | hiện vật CycloneDX                                               |
+| hình ảnh SBOM               | `anchore/sbom-action` (syft)                                                           | `docker-publish.yml` (hợp nhất)                | tư vấn                              | tạo tác chạy quy trình công việc CycloneDX                       |
 | chứng thực hình ảnh SBOM    | BuildKit qua `docker/build-push-action` (`sbom: generator=…`, máy quét syft được ghim) | `docker-publish.yml` (bản dựng, cả 4 biến thể) | chỉ khi quá trình xây dựng thất bại | SPDX SBOM được đính kèm vào chỉ mục hình ảnh trong sổ đăng ký    |
 | Chứng thực hình ảnh xuất xứ | BuildKit qua `docker/build-push-action` (`provenance: mode=max`)                       | `docker-publish.yml` (bản dựng, cả 4 biến thể) | chỉ khi quá trình xây dựng thất bại | xuất xứ SLSA được đính kèm với chỉ mục hình ảnh trong sổ đăng ký |
 | Trivy CVE (SARIF)           | `aquasecurity/trivy-action`                                                            | `docker-publish.yml` (hợp nhất)                | tư vấn                              | SARIF (HIGH+CRITICAL) → Tab bảo mật                              |
@@ -18,13 +18,13 @@ OmniRoute xuất bản các tạo phẩm npm + Docker. Các cổng này cung c�
 | osv vulnCount               | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                         | `ci.yml` (`quality-extended`)                  | **chặn**                            | bánh cóc `metrics.vulnCount` (hướng:xuống)                       |
 | Thẻ điểm OpenSSF            | `ossf/scorecard-action`                                                                | `scorecard.yml` (cron)                         | tư vấn                              | SARIF → Huy hiệu + bảo mật                                       |
 
-Cả `audit:deps` và `check:vuln-ratchet` đều bỏ qua các tư vấn được đề cập trong mục nhập đã hết hạn được xem xét trong `config/quality/dependency-audit-exceptions.json` (các đường dẫn chỉ dành cho nhà phát triển, chỉ các tư vấn được liệt kê và không quan trọng). Xem `docs/architecture/QUALITY_GATES.md` → "Ngoại lệ tư vấn phụ thuộc".
+Cả `audit:deps` và `check:vuln-ratchet` đều bỏ qua các tư vấn được đề cập trong mục nhập đã hết hạn đã được xem xét trong `config/quality/dependency-audit-exceptions.json` (các đường dẫn chỉ dành cho nhà phát triển, chỉ các tư vấn được liệt kê và không quan trọng). Xem `docs/architecture/QUALITY_GATES.md` → "Ngoại lệ tư vấn phụ thuộc".
 
 Hình ảnh CVE ratchet sử dụng** hai bước** trong `docker-publish.yml`: bước SARIF (`HIGH,CRITICAL`, `exit-code: 0`) giữ cho HIGH+CRITICAL hiển thị trong tab Bảo mật mà không bị chặn; bước _CRITICAL Gate_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) không phát hành được trên CRITICAL CVE** với bản sửa lỗi có sẵn** . `ignore-unfixed` ngăn chặn việc phát hành CVE hình ảnh cơ sở mà không có bản vá ngược dòng.
 
 ## Xác minh chứng thực hình ảnh
 
-SPDX SBOM được chứng thực bao gồm giai đoạn hình ảnh cuối cùng, là mặc định của BuildKit. Công việc `merge` vẫn sử dụng `anchore/sbom-action` để xuất bản CycloneDX SBOM bổ sung dưới dạng tạo phẩm chạy quy trình làm việc cho các phiên bản khác ngoài `main`.
+SPDX SBOM được chứng thực bao gồm giai đoạn hình ảnh cuối cùng, là mặc định của BuildKit. Công việc `merge` vẫn sử dụng `anchore/sbom-action` để xuất bản CycloneDX SBOM bổ sung dưới dạng tạo phẩm chạy quy trình làm việc cho các phiên bản khác ngoài `main`. Nó không được đính kèm với bản phát hành GitHub : công việc chỉ có `contents: read`, do đó tính năng tải lên bản phát hành của hành động bị tắt.
 
 Thay thế `<version>` bằng phiên bản đã xuất bản bao gồm chứng thực và chạy các lệnh này.
 

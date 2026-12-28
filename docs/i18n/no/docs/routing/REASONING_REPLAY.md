@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,9 +38,9 @@ Turn N+1 (client sends follow-up):
 
 Opptak skjer i `open-sse/handlers/chatCore.ts` (to steder, på de to `cacheReasoningFromAssistantMessage` -anropsstedene). Replay skjer i `open-sse/translator/index.ts` etter skjematvang, men før utsendelse.
 
-Verktøyanropsoppføringer lagres under `buildToolCallCacheKey()`, en sammendrag av forespørselsomfanget og verktøykallings-IDen, så den samme id-en som brukes av en annen API nøkkel eller sesjon velger ikke oppføringen. Omfanget kommer fra `buildReasoningCacheScope()`: API nøkkel-IDen, pluss øktnøkkelen når forespørselen har en. `tool_call_id` kolonnen og dashbordet viser derfor denne sammendraget for disse oppføringene.
+Verktøyanropsoppføringer lagres under `buildToolCallCacheKey()`, en sammendrag av forespørselsomfanget, leverandøren og modellen og verktøykallings-IDen, så den samme id-en som brukes av en annen API nøkkel, -sesjon eller -mål velger eller overskriver oppføringen. Omfanget kommer fra `buildReasoningCacheScope()`: API nøkkel-IDen, pluss øktnøkkelen når forespørselen har en. `tool_call_id` kolonnen og dashbordet viser derfor denne sammendraget for disse oppføringene. Capture og replay bruker begge den forespurte provider/model identiteten, før livssyklusaliaser eller normalisering av innsatsvarianter endrer oppstrømsmodellen, slik at begge sider nøkler og validerer den samme oppføringen.
 
-Vanlige (ikke-verktøy-anrop) assistentsvinger tastes annerledes: `buildAssistantMessageCacheKey()` fordøyer sesjonsomfanget pluss det normaliserte OpenAI-formattranskripsjonen frem til den svingen, fordi DeepSeek krever resonnementet fra _hver_ forrige sving når `tools` er til stede. For Responses-API-mål (for eksempel `opencode-go/deepseek-v4-flash`, rutet til `/responses`) bærer oppstrømskroppen `input`, ikke `messages`, så `translateRequest()` (`open-sse/translator/index.ts`) rapporterer pivot-transkriptet den fordøyde gjennom et tilbakeringingsalternativ og fangststedene fordøyer det samme transkripsjonen. Responses-replay-passet kjører på OpenAI pivoten for hvert kildeformat, så Anthropic Messages-klienter (Claude → OpenAI → Responses) spilles også på nytt.
+Vanlige (ikke-verktøy-anrop) assistentsvinger tastes annerledes: `buildAssistantMessageCacheKey()` fordøyer øktomfanget, leverandøren og modellen, pluss det normaliserte OpenAI-formattranskripsjonen frem til den svingen, fordi DeepSeek krever resonnementet fra _hver_ forrige sving når `tools` er til stede. For Responses-API-mål (for eksempel `opencode-go/deepseek-v4-flash`, rutet til `/responses`) bærer oppstrømskroppen `input`, ikke `messages`, så `translateRequest()` (`open-sse/translator/index.ts`) rapporterer pivot-transkriptet den fordøyde gjennom et tilbakeringingsalternativ og fangststedene fordøyer det samme transkripsjonen. Responses-replay-passet kjører på OpenAI pivoten for hvert kildeformat, så Anthropic Messages-klienter (Claude → OpenAI → Responses) spilles også på nytt.
 
 ## Lagring — Hybrid Minne + SQLite
 
@@ -158,6 +158,7 @@ Cachen viser to endepunkter under `src/app/api/cache/reasoning/route.ts`. Begge 
 
 - **Opprydding:** `cleanupReasoningCache()` renser utløpte minneoppføringer og kjører `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')`. Helsesjekkarbeidere ringer dette med jevne mellomrom.
 - **Krasjgjenoppretting:** Etter en omstart er minnet tomt, men DB har fortsatt uutløpte oppføringer. Det første oppslaget for en gitt `tool_call_id` er et DB -treff; påfølgende oppslag er minnetreff.
+- **Oppgraderingsmerknad:** oppføringer vedvarte før provider/model navneområdet endret bruker forrige sammendrag og samsvarer ikke lenger; de forblir i SQLite til deres 2 h TTL utløper og blir deretter ryddet opp.
 - **Ingen resonnement, ingen cache:** `cacheReasoningFromAssistantMessage` returnerer `0` når assistentmeldingen ikke har noe `reasoning_content` / `reasoning` felt, så ikke-tenkende svar koster ingenting.
 - **Skriv er også inngjerdet:** begge kallestedene i `chatCore.ts` (ikke-streaming og streaming) kaller bare `cacheReasoningFromAssistantMessage()` når `requiresReasoningReplay(provider, model)` er `true` — det samme predikatet som lesesiden sjekker. Installasjoner som aldri berører en replay-leverandør slutter å betale for skrivingen, indeksoppdateringen og try/catch for hvert resonnementbærende svar.
 - **Ikke-strenge leverandører:** Når `requiresReasoningReplay` er `false` og målformatet er OpenAI, oversetteren** strimler** ethvert `reasoning_content` felt fra utgående meldinger — OpenAI Chatfullføringer godtar det ikke.

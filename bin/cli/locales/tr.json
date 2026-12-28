@@ -184,7 +184,9 @@
     "quota": {
       "description": "Sağlayıcı kota kullanımını göster",
       "provider": "Sağlayıcı ID'sine göre filtrele",
-      "check": "Yeni bir istek için kota olup olmadığını göster"
+      "check": "Yeni bir istek için kota olup olmadığını göster",
+      "subscriptionWindows": "Önbelleğe Alınmış Abonelik Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% ( {resetAt} sıfırla)"
     },
     "agy": {
       "description": "Yerel olarak oturum açmış Antigravity CLI hesabı için kotayı göster",

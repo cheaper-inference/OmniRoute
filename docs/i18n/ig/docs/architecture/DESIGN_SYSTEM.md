@@ -9,24 +9,14 @@
 > `packages/ui-kit/UPSTREAM.md`, ebe `npm run check:ui-kit-snapshot` na-echekwa ya). Light bụ theme
 > ntụaka; mmasị ndabara bụ `system`. Palette ndabara bụ ọdịdị **Editions** nke kit ahụ
 > (agba akwụkwọ na-anọpụ iche ndị na-ekpo ọkụ na agba mgbakwunye ọla kọpa `#e5ac82`, `packages/ui-kit/src/ci-editions.css`); Settings →
-> Appearance → Color palette na-enye **Classic**, ya bụ token ndị bụ isi nke kit ahụ nwere agba mgbakwunye lime. Switzer bụ
-> naanị font family maka UI, ederede ngosi na ederede code (`--ci-font-ui`; `--ci-font-display` na
-> `--ci-font-mono` na-arụtụ aka na ya), kit ahụ n'onwe ya na-akwado ya (`packages/ui-kit/src/ci-fonts.css`,
-> nke `ci-tokens.css` na-ebubata). Script ndị Switzer na-enweghị na-eji font ndị ọzọ glyph n'otu n'otu (`src/app/globals.css`):
-> Inter maka Cyrillic, Greek na Vietnamese, ma naanị n'okpuru `html[dir="rtl"]`, Vazirmatn maka script Arabic.
-> Akara ngosi ọ bụla bụ glyph Lucide.
+> Ọdịdị → Agba palette na-enye** Omuma** , akara ntọala ngwa ngwa nwere ụda lime.
+> UI na ederede ngosi na-eji Inter nke nwere onwe ya, gụnyere mpaghara Cyrillic, Greek na Vietnamese.
+> Ndaghachi azụ nke Arabic-script bụ Vazirmatn n'okpuru `html[dir="rtl"]` na `src/app/globals.css`.
+> Koodu na-eji ngwugwu monospace `--ci-font-code`. Akara ngosi ọ bụla bụ Lucide glyph.
 
 ## 1. Ebe ihe dị
 
-- **Ngwá ọrụ.** `packages/ui-kit/src` bụ mbipụta byte-for-byte nke upstream `src/` na commit e debere na
-  `packages/ui-kit/UPSTREAM.md` (nke na-edekwa ikike ikikere); `PATCHES.md` depụtara patches mpaghara
-  (ọ dịghị nke ọ bụla). A na-eji ya eme ihe dịka source, na-enweghị build: `next.config.mjs` na-eme transpile ya, ebe
-  `tsconfig.json` na-edepụta `@omniroute/ui-kit` → `packages/ui-kit/src` na `@omniroute/ui-kit/*` →
-  `packages/ui-kit/src/*` (`vitest.config.ts` na `vitest.mcp.config.ts` nwekwara alias ahụ). Bubata
-  component kit site na subpath ya (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`…), emela ya
-  site na barrel nke `@omniroute/ui-kit`: barrel ahụ na-adọta component niile (gụnyere date picker)
-  n’ime importer ọ bụla. Stylesheet kit na-abata site na `src/app/globals.css`
-  (`@import "../../packages/ui-kit/src/ci-styles.css"`, sheet zuru ezu: isi `ci-ui.css` tinyere ezinụlọ pattern niile).
+- **Kit.** A na-ere `packages/ui-kit/src` site na itinye aka na `packages/ui-kit/UPSTREAM.md`, nke na-edekọ ikike ikike yana mgbanwe ederede etinyere n'oge mmekọrịta. A na-eri ngwa ahụ dị ka isi iyi, na-enweghị ihe owuwu: `next.config.mjs` na-atụgharị ya, na maapụ `tsconfig.json` `@omniroute/ui-kit` → `packages/ui-kit/src` na `@omniroute/ui-kit/*` → `packages/ui-kit/src/*` (`vitest.config.ts` na `vitest.mcp.config.ts` na-ebu otu utu aha). Bubata ngwa ngwa site na ụzọ ụgbọ ala ya (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`…), ọ dịghị mgbe ọ bụla site na `@omniroute/ui-kit` barel: gbọmgbọm ahụ na-adọta akụrụngwa ọ bụla (gụnyere onye na-ahọrọ ụbọchị) n'ime onye mbubata ọ bụla. Ụdị ụdị ngwa ahụ na-abanye site na `src/app/globals.css` (`@import "../../packages/ui-kit/src/ci-styles.css"`, mpempe akwụkwọ zuru ezu: isi `ci-ui.css` tinyere ezinụlọ ọ bụla ụkpụrụ).
 - **Tokens.** `packages/ui-kit/src/ci-tokens.css` na-ekwupụta tokens `--ci-*`; `src/app/globals.css`
   na-ejikọta ha na aha OmniRoute ochie (`--color-*`, `--radius-*`, `--font-sans`/`--font-mono`,
   `--table-*`, `--orch-status-*`, `--color-fd-*`), ka reads `var(--color-*)` ndị dị adị na
@@ -143,8 +133,7 @@
      n’ime `@layer utilities.ci-type-roles`, n’okpuru host utilities. Dashboard anaghị edobe ya:
      ịtọ ya na-eme ka utility weight, tracking na leading niile dị n’okpuru ya rụọ ọrụ
      ozugbo, ya mere a chọrọ ka a nyochaa rule a na guard n’otu mgbanwe ahụ (guard na-ada mgbe attribute ahụ pụtara n’okpuru `src/`).
-5. Headings: `.ci-heading` maka aha peeji na ngalaba; `.ci-dashboard-display` naanị maka nnukwu ederede display
-   na-enweghị ọtụtụ ihe gbara ya gburugburu, dịka status code nke error-page. Ha abụọ na-eji Switzer.
+5. Isi okwu: `.ci-heading` maka aha ibe na ngalaba; `.ci-dashboard-display` naanị maka nnukwu ederede ngosi dị obere dị ka koodu ọnọdụ ibe mperi. Ha abụọ na-eji Inter.
 6. `tests/unit/dashboard-kit-sweep.test.ts` na-echekwa nnabata kit: enweghị Material ligature span n’okpuru
    `src/app` ma ọ bụ `src/shared/components`; n’ime osisi dashboard (`src/app/(dashboard)` na
    `src/shared/components`) enweghị raw `<select>`, `<textarea>` ma ọ bụ `<table>` na enweghị hand-rolled
@@ -224,24 +213,8 @@ onyonyo kwụ ọtọ, a naghị ese ha n’aka: faịlụ generator iri na at�
 `tests/unit/docs/readme-*-svg.test.ts`, otu maka ihe osise ọ bụla, nke ọ bụla na-atụnyere faịlụ e tinyere na
 ntọala byte site na byte na mmepụta generator ya (ọrụ `test-unit`).
 
-- **Tokens.** `scripts/docs/readme-diagram-theme.mjs` na-ebufe palette Editions (ọdịdị ndabara) site na
-  `packages/ui-kit/src/ci-editions.css` (nke `tests/unit/docs/readme-diagram-theme.test.ts` na-ejikọta ya na
-  faịlụ ahụ, ma na-enyochakwa WCAG AA maka agba ederede ọ bụla n’elu elu ọ bụla n’usoro abụọ ahụ; naanị ihe dị iche,
-  `warn` nke ìhè, bụ ngwa ịdọ aka ná ntị nke kit mere ka ọ gbaa ọchịchịrị 10% n’ihi na uru kit ahụ bụ 4.46:1
-  n’elu canvas) ma kọwaa ọrụ ederede n’ogo ụdị nke kit (`ci-tokens.css`): Switzer n’arọ kit ya (400/500/600,
-  display na 500) na tracking maka ihe niile, ewezuga ọrụ koodu (`.cmd`, `.term`, `.term-lg`, `.mono`, `.mono-sm`, `.mono-xs`),
-  ndị bụ IBM Plex Mono ma bụrụ naanị maka iwu, URL, identifiers na ihuenyo terminal.
-  Uru ìhè na-adị na `:root`, ebe uru ọchịchịrị dị n’azụ `prefers-color-scheme: dark`, n’ime faịlụ ahụ, ka ihe
-  onyonyo ọ bụla soro atụmatụ onye na-ele ya na GitHub.
-- **Fonts.** GitHub Markdown anaghị ebu CSS, camo proxy ahụ na-egbochikwa arịrịọ mpụga niile, ya mere ụdị kit
-  ga-eso faịlụ ahụ n’onwe ya. `scripts/docs/readme-outline.mjs`, nke bụ nzọụkwụ ikpeazụ nke generator ọ bụla,
-  na-eji HarfBuzz hazie ọrụ Switzer ma see ha dịka vector outlines (`<defs>` paths na `<use>`), ebe a na-eji
-  metrics nke ya ese akụ na akara geometric ndị Switzer enweghị. Outlines, ọ bụghị font etinyere n’ime faịlụ:
-  ikike Switzer (`packages/ui-kit/src/fonts/FFL.txt`) machibidoro ime subsetting na mgbanwe usoro na-enweghị
-  nkwenye ederede ma na-ekwe ka e see vector, ya mere etinyekwala Switzer `@font-face` ma ọ bụ `data:` URI ọzọ.
-  Font naanị fọdụrụ n’ime faịlụ bụ OFL IBM Plex Mono subset maka ihe ka bụ ederede koodu n’ezie
-  (`scripts/docs/readme-fonts.mjs`), nke e wuru site na mkpụrụedemede ndị ahụ; glyph ọ bụla ọ na-enweghị ike itinye
-  na-eme ka njehie pụta.
+- **Token.** `scripts/docs/readme-diagram-theme.mjs` na-ebipụta palette mbipụta (nleba anya nke ndabara) site na `packages/ui-kit/src/ci-editions.css` (nke na-ejikọta ya na faịlụ ahụ site na `tests/unit/docs/readme-diagram-theme.test.ts`, nke na-enyochakwa WCAG AA maka agba ederede ọ bụla n'elu n'elu atụmatụ abụọ ahụ; otu ihe dị iche, ìhè `warn`, bụ ịdọ aka ná ntị kit gbara ọchịchịrị 10% n'ihi na uru kit bụ 4.46: 1 na kwaaji) wee kọwaa ihe ederede (`ci-tokens.css`). Inter na-eji ihe dị arọ nke kit (400/500/600, ngosi na 500) na nsochi maka ihe ọ bụla, ma e wezụga ọrụ koodu (`.cmd`, `.term`, `.term-lg`, `.mono`, `.mono-sm`, `.mono-xs`), nke bụ IBM Plex Mono na naanị maka iwu, URLs, ihe nchọpụta na ihuenyo njedebe. Ụkpụrụ ọkụ na-anọdụ na `:root`, ụkpụrụ gbara ọchịchịrị n'azụ `prefers-color-scheme: dark`, n'ime faịlụ ahụ, ya mere onyonyo ọ bụla na-agbaso atụmatụ onye na-ekiri na GitHub.
+- **Ụdị mkpụrụedemede.** Ihe onyonyo GitHub na-egbochi arịrịọ mkpụrụedemede mpụga. Onye ọ bụla na-ere ọkụ na-eji `scripts/docs/readme-outline.mjs` kpụzie Inter na HarfBuzz wee see ya dịka nkọwapụta vector (ụzọ `<defs>` na `<use>`). Onye nrụpụta ahụ na-esepụta akụ na akara na-efu na mpaghara Latin nke Inter. Koodu na-anọ dị ka ederede site na iji ntinye OFL IBM Plex Mono agbakwunyere arụnyere site na mkpụrụedemede eserese (`scripts/docs/readme-fonts.mjs`). Igwe ọkụ na-ada ma ọ bụrụ na ọ nweghị ike itinye glyph koodu.
 - **Mepụta ọzọ.** `npm run docs:readme-diagrams` na-edegharị ihe osise iri na abụọ niile n’usoro README ma bipụta otu ahịrị
   maka faịlụ ọ bụla tinyere nha ya. Enwere ike ịgba otu generator naanị ya (`node scripts/docs/gen-readme-<name>.mjs`;
   `free-tier-budget` chọrọ `node --import tsx/esm` n’ihi na figures ya na-abịa site na live catalog loader dị na
@@ -265,7 +238,8 @@ ntọala byte site na byte na mmepụta generator ya (ọrụ `test-unit`).
 ## 7. Ndepụta ntụaka
 
 - `src/app/globals.css` — njikọ token, mgbanwe `.dark`, ndọtị OmniRoute `@layer components`
-- `packages/ui-kit/UPSTREAM.md` — commit upstream a kpọgidere na ikike ikike ojiji; `packages/ui-kit/PATCHES.md`
+- `packages/ui-kit/UPSTREAM.md` — pinned n'elu iyi, ikike ikike na mgbanwe mmekọrịta
+- `packages/ui-kit/PATCHES.md` — pụrụiche mpaghara patches
 - `packages/ui-kit/src/ci-tokens.css`, `packages/ui-kit/src/ci-editions.css`, `packages/ui-kit/src/ci-ui.css`,
   `packages/ui-kit/src/keak-brand.tsx`
 - `src/shared/components/index.tsx` na adapters ndị dị n'akụkụ ya; `src/shared/components/layouts/DashboardShell.tsx`,

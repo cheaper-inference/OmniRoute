@@ -1,4 +1,4 @@
-import { execFile, spawn } from "node:child_process";
+import { execFile, execFileSync, spawn } from "node:child_process";
 import { closeSync, mkdirSync, openSync, existsSync, readFileSync } from "node:fs";
 import { access } from "node:fs/promises";
 import path from "node:path";
@@ -15,6 +15,16 @@ import {
 
 const execFileAsync = promisify(execFile);
 
+function readProjectPackageName(dir: string): string | null {
+  try {
+    const content = readFileSync(path.join(dir, "package.json"), "utf-8");
+    const pkg = JSON.parse(content);
+    return typeof pkg.name === "string" && pkg.name.length > 0 ? pkg.name : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Check whether a directory's package.json is a valid project-root marker by
  * requiring a non-empty `name` field.  The Next.js standalone build writes a
@@ -27,13 +37,7 @@ const execFileAsync = promisify(execFile);
  * @internal — exported for testability.
  */
 export function isValidPackageMarker(dir: string): boolean {
-  try {
-    const content = readFileSync(path.join(dir, "package.json"), "utf-8");
-    const pkg = JSON.parse(content);
-    return typeof pkg.name === "string" && pkg.name.length > 0;
-  } catch {
-    return false;
-  }
+  return readProjectPackageName(dir) !== null;
 }
 
 /** @internal — exported for testability. */
@@ -52,8 +56,41 @@ export function resolveProjectRoot(
   return fallback;
 }
 
+function hasUsableGitMetadata(root: string): boolean {
+  const marker = path.join(root, ".git");
+  if (!existsSync(marker)) return false;
+  try {
+    // Git validates both its metadata directory and a linked-worktree gitfile.
+    execFileSync("git", ["rev-parse", "--resolve-git-dir", marker], {
+      cwd: root,
+      stdio: "ignore",
+      timeout: 2_000,
+      windowsHide: true,
+    });
+    return true;
+  } catch {
+    // Invalid Git metadata or unavailable Git cannot provide a usable source checkout.
+    return false;
+  }
+}
+
+function resolveEntryCheckoutRoot(): string {
+  for (const entry of [process.argv[1], process.env.pm_exec_path]) {
+    if (!entry || !path.isAbsolute(entry) || !existsSync(entry)) continue;
+    const root = resolveProjectRoot("", path.dirname(entry));
+    if (root && readProjectPackageName(root) === "omniroute" && hasUsableGitMetadata(root)) {
+      return root;
+    }
+  }
+  return "";
+}
+
 const FALLBACK_CWD = process.env.HOME || homedir() || "/tmp";
-export const PROJECT_ROOT: string = resolveProjectRoot(FALLBACK_CWD);
+// Bundled source runs (npm start) still have a real entry script inside the checkout.
+// Stop at its nearest project marker so an installed package cannot borrow Git metadata
+// from a parent project. HOME is only a working-directory fallback, not Git evidence.
+const DISCOVERED_PROJECT_ROOT = resolveProjectRoot("") || resolveEntryCheckoutRoot();
+export const PROJECT_ROOT: string = DISCOVERED_PROJECT_ROOT || FALLBACK_CWD;
 
 type ComposeCommand = "docker compose" | "docker-compose";
 /**
@@ -236,7 +273,8 @@ export function getAutoUpdateConfig(
   let mode = normalizeMode(env.AUTO_UPDATE_MODE);
   if (mode === "npm") {
     const exists = runtime.exists ?? existsSync;
-    const isGitRepo = exists(path.join(PROJECT_ROOT, ".git"));
+    const isGitRepo =
+      DISCOVERED_PROJECT_ROOT !== "" && exists(path.join(DISCOVERED_PROJECT_ROOT, ".git"));
     const currentDir = resolveRuntimeModuleDir(runtime.compiledDir, runtime.entryScripts, exists);
     const isContainer = runtime.isContainer
       ? runtime.isContainer()
@@ -294,8 +332,10 @@ export async function validateAutoUpdateRuntime(
   existsImpl: (targetPath: string) => Promise<boolean> = pathExists
 ): Promise<AutoUpdateValidation> {
   if (config.mode === "source") {
-    const gitDir = path.join(PROJECT_ROOT, ".git");
-    if (!(await existsImpl(gitDir))) {
+    if (
+      !DISCOVERED_PROJECT_ROOT ||
+      !(await existsImpl(path.join(DISCOVERED_PROJECT_ROOT, ".git")))
+    ) {
       return {
         supported: false,
         reason: "Not a git repository. Download source or use npm install -g.",

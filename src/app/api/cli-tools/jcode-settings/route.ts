@@ -11,10 +11,12 @@ import {
   getCliRuntimeStatus,
 } from "@/shared/services/cliRuntime";
 import { createBackup } from "@/shared/services/backupService";
+import { writeOwnerOnlyFile } from "@/lib/cli-helper/writeOwnerOnlyFile";
 import { saveCliToolLastConfigured, deleteCliToolLastConfigured } from "@/lib/db/cliToolState";
 import { cliMultiModelConfigSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { resolveApiKey } from "@/shared/services/apiKeyResolver";
+import { getResolvedModelCapabilities } from "@/lib/modelCapabilities";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 import { readExistingConfig } from "../_lib/readExistingConfig";
 import { maskCliConfigText } from "../_lib/maskCliConfig";
@@ -68,6 +70,9 @@ function renderManagedBlock(baseUrl: string, apiKey: string, models: string[]): 
   lines.push(`default_model = ${tomlString(models[0])}`, "requires_api_key = false");
   for (const model of models) {
     lines.push("", "[[providers.omniroute.models]]", `id = ${tomlString(model)}`);
+    // The catalog window keeps jcode from compacting at its default budget; unknown models stay id-only.
+    const contextWindow = getResolvedModelCapabilities(model).contextWindow;
+    if (contextWindow) lines.push(`context_window = ${contextWindow}`);
   }
   lines.push(MANAGED_END);
   return lines.join("\n");
@@ -216,7 +221,7 @@ export async function POST(request: Request) {
     const block = renderManagedBlock(baseUrl, apiKey, models);
     const updated = base ? `${base}\n\n${block}\n` : `${block}\n`;
 
-    await fs.writeFile(configPath, updated, "utf-8");
+    await writeOwnerOnlyFile(configPath, updated);
 
     // Persist last-configured timestamp
     try {
@@ -267,7 +272,7 @@ export async function DELETE(request: Request) {
     if (!remaining.trim()) {
       await fs.rm(configPath, { force: true });
     } else {
-      await fs.writeFile(configPath, remaining, "utf-8");
+      await writeOwnerOnlyFile(configPath, remaining);
     }
 
     // Clear last-configured timestamp

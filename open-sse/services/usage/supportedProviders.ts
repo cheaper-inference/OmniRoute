@@ -23,6 +23,7 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   "agy",
   "kiro",
   "amazon-q",
+  "rosebud",
   "github",
   "codex",
   "codex-app-server",
@@ -44,6 +45,7 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   "minimax-cn",
   "crof",
   "mistral",
+  "mistral-vibe",
   "clinepass",
   "nanogpt",
   "nan",
@@ -54,6 +56,8 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   // StepFun account balance (GET /v1/accounts; see usage/stepfun.ts — the
   // base-URL override selects China vs international platform)
   "stepfun",
+  // InfCode seat/shared-pool credits (Token Infinity user center; see usage/infcode.ts)
+  "inf-code",
   "moonshot",
   "kimi",
   "xiaomi-mimo",
@@ -94,6 +98,8 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   "conol-web",
   "cnl",
   "synthetic",
+  // OpenAdapter 5h/7d/30d plan windows (GET /v1/usage)
+  "openadapter",
   "syntx",
   "stx",
   // Alibaba Coding Plan triple-window quota (#9603 UI gap — fetcher existed, list entry missing)

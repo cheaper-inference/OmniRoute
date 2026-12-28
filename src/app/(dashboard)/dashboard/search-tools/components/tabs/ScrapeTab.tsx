@@ -12,6 +12,7 @@ import ScrapeResult from "../ScrapeResult";
 import type { ConfigState } from "../SearchToolsConfigPane";
 import type { SearchProviderCatalogItem } from "@/shared/schemas/searchTools";
 import { WEB_FETCH_URL_MAX_LENGTH } from "@/shared/constants/formLimits";
+import { resolveRoutingSelection } from "../../comboRoutingOptions";
 
 interface ScrapeTabProps {
   configState: ConfigState;
@@ -40,8 +41,10 @@ export function hasConnectedFetchProvider(providers: SearchProviderCatalogItem[]
 
 function getFetchProviderBlockReason(
   providers: ScrapeTabProps["catalogProviders"],
-  translateReason: () => string
+  translateReason: () => string,
+  hasCombo = false
 ): string | null {
+  if (hasCombo) return null;
   // Only a loaded catalog can say "none connected"; while it is unknown the route decides.
   return Array.isArray(providers) && !hasConnectedFetchProvider(providers)
     ? translateReason()
@@ -53,8 +56,11 @@ export default function ScrapeTab({ configState, catalogProviders, onMetrics }: 
   const [url, setUrl] = useState("");
   const [urlError, setUrlError] = useState<string | null>(null);
   const { result, loading, error, latencyMs, fetch: doFetch, reset } = useScrapeFetch();
-  const fetchProviderBlockReason = getFetchProviderBlockReason(catalogProviders, () =>
-    t("scrapeNoFetchProvider")
+  const routing = resolveRoutingSelection(configState.provider);
+  const fetchProviderBlockReason = getFetchProviderBlockReason(
+    catalogProviders,
+    () => t("scrapeNoFetchProvider"),
+    Boolean(routing.model)
   );
   const noFetchProvider = fetchProviderBlockReason !== null;
 
@@ -74,8 +80,7 @@ export default function ScrapeTab({ configState, catalogProviders, onMetrics }: 
       url: url.trim(),
       format: configState.fetchFormat,
       full_page: configState.fullPage,
-      provider:
-        configState.provider && configState.provider !== "auto" ? configState.provider : undefined,
+      ...routing,
     });
   };
 
@@ -144,9 +149,9 @@ export default function ScrapeTab({ configState, catalogProviders, onMetrics }: 
           <span>
             Provider:{" "}
             <span className="text-text-main font-medium">
-              {configState.provider === "auto" || !configState.provider
-                ? "auto"
-                : configState.provider}
+              {routing.model
+                ? t("comboOption", { name: routing.model })
+                : (routing.provider ?? "auto")}
             </span>
           </span>
         </div>

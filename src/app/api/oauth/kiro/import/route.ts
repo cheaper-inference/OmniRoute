@@ -57,7 +57,7 @@ async function upsertImportedKiroConnection(
     provider: targetProvider,
     authType: "oauth",
     ...record,
-  } as any);
+  });
 }
 
 /**
@@ -136,7 +136,7 @@ export async function POST(request: Request) {
         testStatus: "active",
         isActive: true,
       };
-      const connection: any = await upsertImportedKiroConnection(targetProvider, record, {
+      const connection = await upsertImportedKiroConnection(targetProvider, record, {
         profileArn,
         clientId,
         email,
@@ -173,7 +173,7 @@ export async function POST(request: Request) {
         authMethod: "idc",
         clientId,
         clientSecret,
-      } as any;
+      };
     } else {
       // Validate and refresh token (through proxy if configured).
       // validateImportToken also calls registerClient() to obtain a per-connection OIDC
@@ -189,8 +189,8 @@ export async function POST(request: Request) {
     // Extract email from JWT if available
     const email = kiroService.extractEmailFromJWT(tokenData.accessToken);
 
-    const resolvedAuthMethod = isIdc ? "idc" : (tokenData as any).authMethod || "imported";
-    const resolvedProfileArn = (tokenData as any).profileArn || null;
+    const resolvedAuthMethod = isIdc ? "idc" : tokenData.authMethod || "imported";
+    const resolvedProfileArn = tokenData.profileArn || null;
 
     // Save to database
     const providerSpecificData = {
@@ -225,7 +225,7 @@ export async function POST(request: Request) {
     // matching falls through to the email field, which correctly distinguishes imports.
     const identity: Record<string, unknown> = { profileArn: resolvedProfileArn, email };
     if (isIdc) identity.clientId = providerSpecificData.clientId;
-    const connection: any = await upsertImportedKiroConnection(targetProvider, record, identity);
+    const connection = await upsertImportedKiroConnection(targetProvider, record, identity);
 
     // Auto sync to Cloud if enabled
     await syncToCloudIfEnabled();
@@ -238,7 +238,7 @@ export async function POST(request: Request) {
         email: connection.email,
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Kiro-compatible import token error:", error);
     return NextResponse.json({ error: buildKiroImportError(error) }, { status: 500 });
   }

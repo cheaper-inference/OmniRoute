@@ -51,22 +51,43 @@ secara manual diperlukan.
 
 1. Dalam papan pemuka, tambahkan sambungan untuk**OpenAI Codex (Pelayan Apl)** . Tiada kunci atau token API diperlukan (ia adalah pembekal tanpa pengesahan — kereta sisi memiliki pengesahan).
 2. Jika Codex CLI sidecar adalah** belum log masuk** , pemeriksaan kesihatan sambungan melaporkan _"berjalan tetapi tidak dilog masuk"_ (bukan ralat pengesahan merah). guna** Log masuk dengan ChatGPT** : ini menjalankan peranti Codex standard-OAuth dalam penyemak imbas anda dan kemudian menulis `~/.codex/auth.json` ke dalam volum yang dikongsi melalui** Gunakan pengesahan** (log masuk yang sama melayani kedua-dua pembekal `codex` dan `codex-app-server` ).
-3. Setelah log masuk, pemeriksaan kesihatan menjadi hijau (ia mengesahkan kedua-dua `/readyz`** dan** `account/read` — iaitu _dan_ disahkan) dan bertukar berfungsi.
+3. Jalankan ujian sambungan selepas log masuk. Ia memerlukan `/readyz` untuk mengembalikan HTTP 200 dan pengangkutan WebSocket OmniRoute untuk tersedia. Ia menyiasat `account/read` dan melaporkan keperluan log masuk jika CLI diketahui telah dilog keluar. Siasatan akaun yang tidak meyakinkan masih boleh meninggalkan ujian hijau.
 
 Papan pemuka tidak pernah merosakkan `~/.codex/auth.json` — sedia ada yang ia tulis hanya apabila fail tiada atau tokennya lapuk (sandaran sentiasa diambil).
 
-## 4. Senario pelaksanaan
+### Penggunaan akaun dan kredit
 
-- **Pengendali dengan Codex CLI yang telah disahkan** — lekapkan
-  `~/.codex` hos anda ke dalam sidecar (`codex-appserver-home`) dan langkau
-  langkah log masuk.
-- **Pengguna awam, tiada codex dipasang secara setempat** — tidak berkaitan:
-  sidecar mempunyai CLI tersebut. Pengguna hanya membuat pengesahan melalui
-  papan pemuka.
-- **OmniRoute bare-metal (tanpa sidecar, codex hos)** — halakan
-  `OMNIROUTE_CODEX_APPSERVER_WS` kepada `codex app-server` anda sendiri dan
-  pastikan codex hos telah dilog masuk; petunjuk "codex tidak dipasang" muncul
-  jika binari tiada.
+Buka** Had Penyedia → penggunaan** untuk melihat tetingkap penggunaan akaun Pelayan Aplikasi Codex yang dilog masuk, baki kredit berbayar dan kredit tetapan semula yang dibankkan apabila disediakan oleh Codex. Ini juga berfungsi untuk sambungan Codex yang dikonfigurasikan secara eksplisit untuk menggunakan pengangkutan Pelayan Apl. Log masuk ke papan pemuka, kemudian pilih dan sahkan kredit yang dibankkan dalam pemilih kredit untuk menetapkan semula had penggunaan akaun Pelayan Apl. Pelanggan API memerlukan kelayakan pengurusan untuk menyenaraikan atau menebus kredit yang dibankkan. Versi Pelayan Apl atau akaun yang meninggalkan butiran kredit set semula mungkin menunjukkan kiraan tanpa menawarkan tetapan semula.
+
+Tetapan semula yang disahkan tidak mengosongkan kuota tempatan OmniRoute bertenang untuk sambungan secara lalai: tempoh bertenang berlangsung hingga tamat. Hidupkan bendera ciri `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` untuk mengosongkannya, dan kunci model keluarga kuota Codex sambungan, sebaik sahaja bacaan baharu daripada daemon dan akaun yang sama melaporkan bahawa penggunaan biasa dibenarkan semula.
+
+### Mod berterusan
+
+Hantar `persistent_mode: true` (atau `reasoning.effort: "persistent"`) ke `POST /v1/responses` untuk membiarkan giliran berjalan sehingga 24 jam. Pelayan apl mesti menjalankan Codex CLI 0.178.0 atau lebih baharu, dilog masuk dan menyenaraikan `persistent` antara usaha yang disokong model. Jika tidak, permintaan gagal dengan kod ralat `persistent_*` sebelum giliran bermula.
+
+Atas permintaan bukan penstriman, tambah `background: true` untuk mendapatkan kembali id balasan sementara giliran terus berjalan. Gunakan id itu untuk membaca status, membatalkan belokan atau mengemudinya. Lihat [Latar Belakang dan respons berterusan](../reference/API_REFERENCE.md#background-and-persistent-responses).
+
+## 4. Senario penggunaan
+
+- **Operator dengan Codex CLI yang telah disahkan** — lekapkan `~/.codex` hos anda ke dalam kereta sampingan (`codex-appserver-home`) dan langkau langkah log masuk.
+- **Pengguna awam, tiada codex dipasang secara tempatan** — tidak relevan: sidecar ada CLI. Pengguna hanya mengesahkan melalui papan pemuka.
+- **OmniRoute logam kosong (tiada kereta sampingan, codex hos)** — titik `OMNIROUTE_CODEX_APPSERVER_WS` pada `codex app-server` anda sendiri dan pastikan codex hos dilog masuk; pembayang "codex not installation" muncul jika binari tiada.
+
+### Pulih apabila model yang lebih baharu gagal
+
+Mula-mula kenal pasti pengangkutan pada sambungan yang terjejas. Codex CLI tempatan yang dikonfigurasikan untuk menghantar permintaan kepada OmniRoute ialah a** pelanggan** ; semak versinya pada mesin tempat anda melancarkannya. Pembekal `codex-app-server` (atau sambungan `codex` menggunakan pengangkutan pelayan aplikasi) sebaliknya menggunakan CLI di belakang pelayan aplikasi yang dikonfigurasikan URL. Semak masa jalan itu, bukan `codex` yang berbeza pada stesen kerja anda atau dalam bekas aplikasi OmniRoute. Sambungan `codex` biasa menggunakan HTTP atau Respons WebSocket tidak menggunakan CLI hos untuk permintaan huluan.
+
+- **Kereta sisi Karang yang dihantar:** daripada direktori projek Karang, semak CLI yang dipasang dalam kereta sampingan:
+
+  ```bash
+  docker compose --profile base --profile codex-app-server exec -T codex-app-server codex --version
+  ```
+
+- **Pelayan apl anda sendiri:** jalankan `codex --version` pada hosnya di bawah pengguna dan persekitaran yang sama yang melancarkan perkhidmatan. Jika arahan pelancarannya menggunakan laluan boleh laku eksplisit, jalankan boleh laku itu dengan `--version` sebaliknya.
+
+Jika anda mengesahkan masa jalan sudah lapuk, kemas kini melalui kaedah pemasangan sedia ada. Kereta sisi yang dihantar mewarisi pin `@openai/codex` yang tepat daripada [Dockerfile](../../Dockerfile), jadi membina semula sumber yang sama mengekalkan versi CLI yang sama. Cipta semula kereta sampingan daripada imej serasi yang sudah mengandungi CLI yang lebih baharu atau bina semula daripada sumber dengan pin yang lebih baharu sebelum menciptanya semula. Untuk pemasangan hos, mulakan semula perkhidmatan pelayan aplikasi selepas mengemas kini boleh laku. Semak semula versi, uji sambungan OmniRoute yang sama dan cuba semula model yang sama.
+
+Ujian sambungan hijau mengesahkan kesediaan, tidak semestinya log masuk atau akses model. Jika model yang sama masih gagal, sahkan bahawa CLI dilog masuk dan model itu tersedia untuk sambungan dan akaun itu sebelum menganggap CLI sudah lapuk.
 
 ## 5. Egres kediaman / UDP (tambahan untuk pengendali, tidak disertakan)
 

@@ -150,30 +150,68 @@ export function getConnectionLatencyStats(
  * min-max scale would score a 110ms account as maximally slow next to a 100ms one and let
  * trivial gaps outweigh real failures. An account twice as slow takes the full latency
  * share. The rolling error rate is the other half, so a fast account that fails often does
- * not win on speed alone. Returns [0, 0] when the weight is 0 or either candidate has
- * fewer than LATENCY_MIN_SAMPLES samples, so new accounts are not penalized.
+ * not win on speed alone.
+ *
+ * Returns [0, 0] when the weight is 0 or neither candidate has LATENCY_MIN_SAMPLES samples.
+ * When only one candidate has them, the result is [0, 0] too unless `oneSidedFloorMs` is
+ * above 0 (opt-in, #20445). Then the unproven candidate is still never penalized, and the
+ * proven one is penalized when its average TTFB is above the floor, measured against it.
+ * Without that, a proven slow connection never loses a tie to one that has not been tried,
+ * so the untried one never collects the samples a two-sided comparison needs.
+ *
+ * @param aConnectionId - First candidate of the p2c pair.
+ * @param bConnectionId - Second candidate of the p2c pair.
+ * @param model - Requested model, for the model-scoped window; null uses the connection window.
+ * @param weight - `resilienceSettings.p2cLatency.weight`; 0 turns the term off.
+ * @param oneSidedFloorMs - `resilienceSettings.p2cLatency.oneSidedFloorMs`; 0 (default) keeps
+ *   the term off while either candidate is unproven.
+ * @returns Penalty points for `[a, b]`, each between 0 and `weight`.
  */
 export function getP2CLatencyPenalties(
   aConnectionId: string,
   bConnectionId: string,
   model: string | null,
-  weight: number
+  weight: number,
+  oneSidedFloorMs = 0
 ): [number, number] {
   try {
     if (!(weight > 0)) return [0, 0];
     const a = getConnectionLatencyStats(aConnectionId, model);
     const b = getConnectionLatencyStats(bConnectionId, model);
-    if (a.samples < LATENCY_MIN_SAMPLES || b.samples < LATENCY_MIN_SAMPLES) return [0, 0];
-    const positive = [a.avgTtfbMs, b.avgTtfbMs].filter((ms) => ms > 0);
-    const fastest = positive.length > 0 ? Math.min(...positive) : 0;
-    const penalty = (stats: ConnectionLatencyStats) => {
-      const ratio = fastest > 0 && stats.avgTtfbMs > fastest ? stats.avgTtfbMs / fastest : 1;
-      return (weight * (Math.min(1, ratio - 1) + stats.errorRate)) / 2;
-    };
-    return [penalty(a), penalty(b)];
+    const aProven = a.samples >= LATENCY_MIN_SAMPLES;
+    const bProven = b.samples >= LATENCY_MIN_SAMPLES;
+    if (aProven && bProven) {
+      const positive = [a.avgTtfbMs, b.avgTtfbMs].filter((ms) => ms > 0);
+      const fastest = positive.length > 0 ? Math.min(...positive) : 0;
+      return [latencyPenalty(a, fastest, weight), latencyPenalty(b, fastest, weight)];
+    }
+    if ((!aProven && !bProven) || !(oneSidedFloorMs > 0)) return [0, 0];
+    const proven = aProven ? a : b;
+    const provenPenalty =
+      proven.avgTtfbMs > oneSidedFloorMs ? latencyPenalty(proven, oneSidedFloorMs, weight) : 0;
+    return aProven ? [provenPenalty, 0] : [0, provenPenalty];
   } catch {
     return [0, 0];
   }
+}
+
+/**
+ * Penalty for one candidate: half of `weight` from latency as a ratio to `referenceMs`
+ * (twice the reference takes the full half), half from the rolling error rate.
+ *
+ * @param stats - Rolling stats of the candidate.
+ * @param referenceMs - Latency that counts as "not slow"; 0 or less means no latency share.
+ * @param weight - Upper bound of the penalty.
+ * @returns Penalty points between 0 and `weight`.
+ */
+function latencyPenalty(
+  stats: ConnectionLatencyStats,
+  referenceMs: number,
+  weight: number
+): number {
+  const ratio =
+    referenceMs > 0 && stats.avgTtfbMs > referenceMs ? stats.avgTtfbMs / referenceMs : 1;
+  return (weight * (Math.min(1, ratio - 1) + stats.errorRate)) / 2;
 }
 
 /** Clear every window (tests and operator resets). */

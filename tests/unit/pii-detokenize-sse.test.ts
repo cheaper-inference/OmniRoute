@@ -31,7 +31,8 @@ const sse = (frames: Array<{ event?: string; data: unknown }>) =>
 async function run(
   vault: RequestTokenVault,
   input: string | Uint8Array[],
-  counters = createDetokenizeCounters()
+  counters = createDetokenizeCounters(),
+  maxBufferedChoices?: number
 ): Promise<string> {
   const chunks = typeof input === "string" ? [enc.encode(input)] : input;
   const source = new ReadableStream<Uint8Array>({
@@ -40,7 +41,9 @@ async function run(
       controller.close();
     },
   });
-  const out = source.pipeThrough(createDetokenizeSseTransform(vault, { counters }));
+  const out = source.pipeThrough(
+    createDetokenizeSseTransform(vault, { counters, maxBufferedChoices })
+  );
   let text = "";
   const reader = out.getReader();
   for (;;) {
@@ -89,6 +92,32 @@ test("OpenAI chat: a token split one character per event is restored", async () 
   assert.equal(restored, "Mail jane@example.com today.");
   assert.ok(out.trimEnd().endsWith("data: [DONE]"));
   assert.doesNotMatch(out, /<<PII_/);
+});
+
+test("indexed reasoning summaries do not consume the answer's detokenizer buffer", async () => {
+  const replacement = "fixture@example.invalid";
+  const { vault, token } = vaultWith(replacement);
+  const counters = createDetokenizeCounters();
+  const chunk = (delta: Record<string, unknown>) => ({
+    data: { choices: [{ index: 0, delta }] },
+  });
+  const frames = [
+    chunk({
+      reasoning_details: [
+        { type: "reasoning.summary", index: 0, summary: "First summary." },
+        { type: "reasoning.summary", index: 1, summary: "Second summary." },
+      ],
+    }),
+    chunk({ content: token.slice(0, 9) }),
+    chunk({ content: token.slice(9) + " confirmed." }),
+    { data: "[DONE]" },
+  ];
+  const output = await run(vault, sse(frames), counters, 1);
+  const answer = dataFrames(output)
+    .map((frame) => str(at(frame, "choices", 0, "delta", "content")))
+    .join("");
+  assert.equal(answer, replacement + " confirmed.");
+  assert.equal(counters.unbufferedFields, 0);
 });
 
 test("Claude messages: a token split per text_delta event is restored, event lines kept", async () => {
@@ -377,4 +406,127 @@ test("Ollama NDJSON (converted after handleChat) carries the restored text", asy
     .map((l) => JSON.parse(l));
   const text = lines.map((l) => str(at(l, "message", "content"))).join("");
   assert.equal(text, "ok jane@example.com");
+});
+
+/** Joins the streamed Chat Completions `delta.content` of choice 0 across every data frame. */
+const chatContent = (out: string) =>
+  dataFrames(out)
+    .map((f) => str(at(f, "choices", 0, "delta", "content")))
+    .join("");
+
+// #23281: a Chat Completions finish_reason ends one choice, not the stream. A surrogate whose
+// prefix arrives on (or before) the finish frame must still join the suffix sent before [DONE].
+test("restores a split surrogate when finish_reason arrives early", async () => {
+  const original = "synthetic-value";
+  const { vault, token } = vaultWith(original);
+  const out = await run(
+    vault,
+    sse([
+      {
+        data: {
+          choices: [{ index: 0, delta: { content: token.slice(0, 12) }, finish_reason: "stop" }],
+        },
+      },
+      { data: { choices: [{ index: 0, delta: { content: token.slice(12) } }] } },
+      { data: "[DONE]" },
+    ])
+  );
+  assert.equal(chatContent(out), original);
+});
+
+test("restores a split surrogate when an empty finish frame sits between the pieces", async () => {
+  const original = "synthetic-value";
+  const { vault, token } = vaultWith(original);
+  const out = await run(
+    vault,
+    sse([
+      { data: { choices: [{ index: 0, delta: { content: token.slice(0, 9) } }] } },
+      { data: { choices: [{ index: 0, delta: {}, finish_reason: "stop" }] } },
+      { data: { choices: [{ index: 0, delta: { content: token.slice(9) } }] } },
+      { data: "[DONE]" },
+    ])
+  );
+  assert.equal(chatContent(out), original);
+  assert.equal(dataFrames(out).filter((f) => at(f, "choices", 0, "finish_reason")).length, 1);
+});
+
+test("an early finish_reason restores the surrogate at every split point", async () => {
+  const original = "synthetic-value";
+  const { vault, token } = vaultWith(original);
+  for (let cut = 1; cut < token.length; cut++) {
+    const out = await run(
+      vault,
+      sse([
+        {
+          data: {
+            choices: [{ index: 0, delta: { content: token.slice(0, cut) }, finish_reason: "stop" }],
+          },
+        },
+        { data: { choices: [{ index: 0, delta: { content: token.slice(cut) } }] } },
+        { data: "[DONE]" },
+      ])
+    );
+    assert.equal(chatContent(out), original, `split at ${cut}`);
+  }
+});
+
+test("a prefix that never completes after an early finish_reason is still released at the end", async () => {
+  const { vault } = vaultWith("jane@example.com");
+  const frames = [
+    { data: { choices: [{ index: 0, delta: { content: "tail <<PI" }, finish_reason: "stop" }] } },
+  ];
+  const withDone = await run(vault, sse(frames) + "data: [DONE]\n\n");
+  assert.equal(chatContent(withDone), "tail <<PI");
+  assert.ok(withDone.trimEnd().endsWith("data: [DONE]"));
+  const withoutDone = await run(vault, sse(frames));
+  assert.equal(chatContent(withoutDone), "tail <<PI");
+});
+
+/** Pipes SSE frames through the detokenizer and the Ollama converter, returning NDJSON lines. */
+async function runOllama(vault: RequestTokenVault, body: string) {
+  const stream = new ReadableStream<Uint8Array>({
+    start(c) {
+      c.enqueue(enc.encode(body));
+      c.close();
+    },
+  }).pipeThrough(createDetokenizeSseTransform(vault));
+  const ollama = await transformToOllama(
+    new Response(stream, { headers: { "Content-Type": "text/event-stream" } }),
+    "llama3.2"
+  );
+  return (await ollama.text())
+    .trim()
+    .split("\n")
+    .map((l) => JSON.parse(l));
+}
+
+test("Ollama: a surrogate completed after an early finish_reason is restored before done", async () => {
+  const { vault, token } = vaultWith("jane@example.com");
+  const lines = await runOllama(
+    vault,
+    sse([
+      { data: { choices: [{ index: 0, delta: { content: `ok ${token.slice(0, 10)}` } }] } },
+      { data: { choices: [{ index: 0, delta: {}, finish_reason: "stop" }] } },
+      { data: { choices: [{ index: 0, delta: { content: token.slice(10) } }] } },
+      { data: "[DONE]" },
+    ])
+  );
+  assert.equal(lines.map((l) => str(at(l, "message", "content"))).join(""), "ok jane@example.com");
+  assert.equal(lines.filter((l) => l.done).length, 1);
+  assert.equal(lines.at(-1).done, true);
+});
+
+test("Ollama: a prefix still held at finish_reason is delivered before done", async () => {
+  const { vault } = vaultWith("jane@example.com");
+  const lines = await runOllama(
+    vault,
+    sse([
+      { data: { choices: [{ index: 0, delta: { content: "tail <<PI" } }] } },
+      { data: { choices: [{ index: 0, delta: {}, finish_reason: "stop" }] } },
+      { data: "[DONE]" },
+    ])
+  );
+  assert.equal(lines.map((l) => str(at(l, "message", "content"))).join(""), "tail <<PI");
+  assert.equal(lines.filter((l) => l.done).length, 1);
+  assert.equal(lines.at(-1).done, true);
 });

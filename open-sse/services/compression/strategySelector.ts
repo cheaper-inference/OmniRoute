@@ -392,18 +392,6 @@ function runCompression(
       rtkStructuralRenderersEnabled: options?.rtkStructuralRenderersEnabled,
     });
   }
-  if (mode === "codex-responses") {
-    const adapter = adaptBodyForCompression(
-      body,
-      options?.config?.codexResponsesConfig?.preserveToolNames
-    );
-    const result = codexResponsesEngine.apply(adapter.body, {
-      ...options,
-      config: options?.config,
-      stepConfig: { enabled: true },
-    });
-    return adapter.adapted ? { ...result, body: adapter.restore(result.body) } : result;
-  }
   if (mode === "omniglyph") {
     // omniglyph is async-only — use applyCompressionAsync. Safe no-op here.
     return { body, compressed: false, stats: null };
@@ -413,58 +401,23 @@ function runCompression(
     options?.config?.codexResponsesConfig?.preserveToolNames
   );
   const compressionBody = adapter.body;
-  if (mode === "lite") {
-    const result = applyLiteCompression(compressionBody, {
-      ...options,
-      preserveSystemPrompt: options?.config?.preserveSystemPrompt !== false,
-      ...options?.config?.lite,
-    });
+  if (mode === "codex-responses" || mode === "lite" || mode === "stacked" || mode === "standard") {
+    const result = runAdaptedCompression(compressionBody, mode, options);
     return adapter.adapted ? { ...result, body: adapter.restore(result.body) } : result;
   }
-  if (mode === "stacked") {
-    const result = applyStackedCompression(
-      compressionBody,
-      options?.config?.stackedPipeline,
-      options
-    );
-    return adapter.adapted ? { ...result, body: adapter.restore(result.body) } : result;
+  if (mode !== "aggressive" && mode !== "ultra") {
+    return { body, compressed: false, stats: null };
   }
-  if (mode === "standard") {
-    const cavemanConfig = {
-      ...(options?.config?.cavemanConfig ?? {}),
-      ...(options?.config?.languageConfig?.enabled
-        ? {
-            language: options.config.languageConfig.defaultLanguage,
-            autoDetectLanguage: options.config.languageConfig.autoDetect,
-            enabledLanguagePacks: options.config.languageConfig.enabledPacks,
-          }
-        : {}),
-      ...(options?.config?.preserveSystemPrompt !== false
-        ? {
-            compressRoles: (options?.config?.cavemanConfig?.compressRoles ?? ["user"]).filter(
-              (role) => role !== "system"
-            ),
-          }
-        : {}),
-      // Selecting the "standard" mode runs caveman regardless of the per-engine
-      // cavemanConfig.enabled flag (that flag gates stacked steps). (B-MODE-ENGINE-DECOUPLE)
-      enabled: true,
-    };
-    const result = cavemanCompress(
-      compressionBody as Parameters<typeof cavemanCompress>[0],
-      cavemanConfig
-    );
-    return adapter.adapted ? { ...result, body: adapter.restore(result.body) } : result;
+  const rawMessages = compressionBody.messages;
+  if (!Array.isArray(rawMessages) || rawMessages.length === 0) {
+    return { body, compressed: false, stats: null };
   }
   if (mode === "aggressive") {
-    const messages = (compressionBody.messages ?? []) as Array<{
+    const messages = rawMessages as Array<{
       role: string;
       content?: string | Array<{ type: string; text?: string }>;
       [key: string]: unknown;
     }>;
-    if (!Array.isArray(messages) || messages.length === 0) {
-      return { body, compressed: false, stats: null };
-    }
     const aggressiveConfig = {
       ...(options?.config?.aggressive ?? {}),
       preserveSystemPrompt: options?.config?.preserveSystemPrompt !== false,
@@ -484,38 +437,85 @@ function runCompression(
       ),
     };
   }
-  if (mode === "ultra") {
-    const messages = (compressionBody.messages ?? []) as Array<{
-      role: string;
-      content?: string | unknown[];
-      [key: string]: unknown;
-    }>;
-    if (!Array.isArray(messages) || messages.length === 0) {
-      return { body, compressed: false, stats: null };
-    }
-    const ultraConfig = {
-      ...(options?.config?.ultra ?? {}),
-      preserveSystemPrompt: options?.config?.preserveSystemPrompt !== false,
-    };
-    const result = ultraCompressHeuristic(messages, ultraConfig);
-    const compressedBody = { ...compressionBody, messages: result.messages };
-    return {
-      body: adapter.restore(compressedBody),
-      compressed: result.stats.savingsPercent > 0,
-      stats: {
-        ...createCompressionStats(
-          compressionBody,
-          compressedBody,
-          mode,
-          ["ultra"],
-          result.stats.rulesApplied,
-          result.stats.durationMs
-        ),
-        ultraTier: result.stats.ultraTier,
-      },
-    };
+  const messages = rawMessages as Array<{
+    role: string;
+    content?: string | unknown[];
+    [key: string]: unknown;
+  }>;
+  const ultraConfig = {
+    ...(options?.config?.ultra ?? {}),
+    preserveSystemPrompt: options?.config?.preserveSystemPrompt !== false,
+  };
+  const result = ultraCompressHeuristic(messages, ultraConfig);
+  const compressedBody = { ...compressionBody, messages: result.messages };
+  return {
+    body: adapter.restore(compressedBody),
+    compressed: result.stats.savingsPercent > 0,
+    stats: {
+      ...createCompressionStats(
+        compressionBody,
+        compressedBody,
+        mode,
+        ["ultra"],
+        result.stats.rulesApplied,
+        result.stats.durationMs
+      ),
+      ultraTier: result.stats.ultraTier,
+    },
+  };
+}
+
+function runAdaptedCompression(
+  compressionBody: Record<string, unknown>,
+  mode: "codex-responses" | "lite" | "stacked" | "standard",
+  options: Parameters<typeof runCompression>[2]
+): CompressionResult {
+  if (mode === "codex-responses") {
+    return codexResponsesEngine.apply(compressionBody, {
+      ...options,
+      config: options?.config,
+      stepConfig: { enabled: true },
+    });
   }
-  return { body, compressed: false, stats: null };
+  if (mode === "lite") {
+    return applyLiteCompression(compressionBody, {
+      ...options,
+      preserveSystemPrompt: options?.config?.preserveSystemPrompt !== false,
+      ...options?.config?.lite,
+    });
+  }
+  if (mode === "stacked") {
+    return applyStackedCompression(compressionBody, options?.config?.stackedPipeline, options);
+  }
+
+  return runStandardCompression(compressionBody, options?.config);
+}
+
+function runStandardCompression(
+  compressionBody: Record<string, unknown>,
+  config?: CompressionConfig
+): CompressionResult {
+  const cavemanConfig = {
+    ...(config?.cavemanConfig ?? {}),
+    ...(config?.languageConfig?.enabled
+      ? {
+          language: config.languageConfig.defaultLanguage,
+          autoDetectLanguage: config.languageConfig.autoDetect,
+          enabledLanguagePacks: config.languageConfig.enabledPacks,
+        }
+      : {}),
+    ...(config?.preserveSystemPrompt !== false
+      ? {
+          compressRoles: (config?.cavemanConfig?.compressRoles ?? ["user"]).filter(
+            (role) => role !== "system"
+          ),
+        }
+      : {}),
+    // Selecting the "standard" mode runs caveman regardless of the per-engine
+    // cavemanConfig.enabled flag (that flag gates stacked steps). (B-MODE-ENGINE-DECOUPLE)
+    enabled: true,
+  };
+  return cavemanCompress(compressionBody as Parameters<typeof cavemanCompress>[0], cavemanConfig);
 }
 
 /**
@@ -560,6 +560,13 @@ export async function applyCompressionAsync(
   return { ...result, body: projected.restore(result.body) };
 }
 
+/**
+ * Results a worker handed back uncompressed after a timeout or an out-of-memory exit (the
+ * catch below). The result memo must not store them: every later identical request would get
+ * the uncompressed body from the cache instead of a new compression attempt.
+ */
+const workerGiveUpResults = new WeakSet<CompressionResult>();
+
 async function runCompressionAsync(
   body: Record<string, unknown>,
   mode: CompressionMode,
@@ -582,47 +589,6 @@ async function runCompressionAsync(
     cachingContext?: CachingDetectionContext;
   }
 ): Promise<CompressionResult> {
-  const workerOptions = options
-    ? {
-        model: options.model,
-        supportsVision: options.supportsVision,
-        providerTransport: options.providerTransport,
-        provider: options.provider,
-        imageTransportFidelity: options.imageTransportFidelity,
-        sourceFormat: options.sourceFormat,
-        targetFormat: options.targetFormat,
-        compressionStage: options.compressionStage,
-        config: options.config,
-        ...(options.rtkStructuralRenderersEnabled === undefined
-          ? {}
-          : { rtkStructuralRenderersEnabled: options.rtkStructuralRenderersEnabled }),
-      }
-    : undefined;
-  const { isCompressionWorkerEligible } = await import("./compressionWorkerProtocol.ts");
-  if (isCompressionWorkerEligible(body, mode, workerOptions)) {
-    try {
-      const { runCompressionInWorker } = await import("./compressionWorkerPool.ts");
-      return await runCompressionInWorker(body, mode, workerOptions, options?.onEngineStep);
-    } catch (workerError) {
-      // #13145: a worker failure must NOT silently disable compression. Returning the
-      // uncompressed body here made every eligible request bypass the pipeline while the
-      // response header still announced the selected plan ("stacked"), and
-      // compression_analytics stayed empty because nothing ever reported a compressed
-      // result — the failure was invisible at every log level.
-      //
-      // How far to recover depends on WHY the worker failed. A thread error, an exit or an
-      // engine throw fails fast without doing the work, so the in-process path costs the
-      // same as the worker would have and restores compression. A dispatch timeout is the
-      // opposite: the worker already burned its full budget on this body, so re-running the
-      // same CPU-bound pipeline on the main event loop would stall every other in-flight
-      // request. Those keep the old degrade-to-uncompressed behaviour — but are now
-      // reported instead of swallowed, which was the actual defect.
-      const { shouldRetryCompressionInProcess } = await import("./workerFailureRecovery.ts");
-      if (!shouldRetryCompressionInProcess(workerError)) {
-        return { body, compressed: false, stats: null };
-      }
-    }
-  }
   if (
     options?.config?.memoizeCompressionResults === true &&
     // Only memoize for an explicit principal — a missing principalId would collapse
@@ -649,8 +615,52 @@ async function runCompressionAsync(
     });
     // Same contract as the sync path: store the internal clone; return the caller's own
     // object so later caller mutations cannot corrupt the cache (#11727 semantics).
-    memoStore(key, result);
+    if (!workerGiveUpResults.has(result)) memoStore(key, result);
     return result;
+  }
+  const workerOptions = options
+    ? {
+        model: options.model,
+        supportsVision: options.supportsVision,
+        providerTransport: options.providerTransport,
+        provider: options.provider,
+        imageTransportFidelity: options.imageTransportFidelity,
+        sourceFormat: options.sourceFormat,
+        targetFormat: options.targetFormat,
+        compressionStage: options.compressionStage,
+        config: options.config,
+        ...(options.rtkStructuralRenderersEnabled === undefined
+          ? {}
+          : { rtkStructuralRenderersEnabled: options.rtkStructuralRenderersEnabled }),
+        ...(options.cachingContext === undefined ? {} : { cachingContext: options.cachingContext }),
+      }
+    : undefined;
+  const { isCompressionWorkerEligible } = await import("./compressionWorkerProtocol.ts");
+  if (isCompressionWorkerEligible(body, mode, workerOptions)) {
+    try {
+      const { runCompressionInWorker } = await import("./compressionWorkerPool.ts");
+      return await runCompressionInWorker(body, mode, workerOptions, options?.onEngineStep);
+    } catch (workerError) {
+      // #13145: a worker failure must NOT silently disable compression. Returning the
+      // uncompressed body here made every eligible request bypass the pipeline while the
+      // response header still announced the selected plan ("stacked"), and
+      // compression_analytics stayed empty because nothing ever reported a compressed
+      // result — the failure was invisible at every log level.
+      //
+      // How far to recover depends on WHY the worker failed. A thread error, an exit or an
+      // engine throw fails fast without doing the work, so the in-process path costs the
+      // same as the worker would have and restores compression. A dispatch timeout is the
+      // opposite: the worker already burned its full budget on this body, so re-running the
+      // same CPU-bound pipeline on the main event loop would stall every other in-flight
+      // request. Those keep the old degrade-to-uncompressed behaviour — but are now
+      // reported instead of swallowed, which was the actual defect.
+      const { shouldRetryCompressionInProcess } = await import("./workerFailureRecovery.ts");
+      if (!shouldRetryCompressionInProcess(workerError)) {
+        const uncompressed: CompressionResult = { body, compressed: false, stats: null };
+        workerGiveUpResults.add(uncompressed);
+        return uncompressed;
+      }
+    }
   }
   // Single-mode omniglyph (async-only) — resolution lives in engines/omniglyphSingleMode.ts.
   if (mode === "omniglyph") return applyOmniglyphSingleMode(body, options);

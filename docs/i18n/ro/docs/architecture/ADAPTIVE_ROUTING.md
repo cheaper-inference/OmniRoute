@@ -251,13 +251,11 @@ Fișiere: `open-sse/services/routing/otel.ts`
 
 ## 5. Explicabilitate
 
-- `GET /v1/explain/routing` returnează evenimentele `RoutingEvent` recente (deciziile
-  reale, cele mai noi primele) și instantaneul calității pentru fiecare furnizor/model.
-- Autentificarea o reflectă pe cea pentru `/v1/combos` (cheie API Bearer sau sesiune de panou; acces anonim în
-  implementările locale cu un singur utilizator și `REQUIRE_API_KEY=false`).
-- Urmele per invocare la nivel de combinație rămân disponibile prin
-  `decisionTrace.ts` existent (antetul `X-OmniRoute-Combo-Trace`).
-- Siguranță: evenimentele conțin doar metadate de rutare, niciodată prompturi/corpuri de cerere/credențiale.
+- `GET /v1/explain/routing` returnează `RoutingEvent`-urile recente (deciziile reale, mai întâi cele mai noi) și instantaneul de calitate per-provider/model.
+- Autentificare reflectă `/v1/combos` (sesiune de cheie API purtător sau de tablou de bord; anonim în implementările locale cu un singur utilizator cu `REQUIRE_API_KEY=false`).
+- Un eveniment aparține cheii API a solicitării sale. O cheie obișnuită citește doar propriile evenimente. O cheie `manage` -scope și o sesiune de tablou de bord fără cheie citesc toate evenimentele. O cheie necunoscută sau revocată devine 401. Cu `REQUIRE_API_KEY=false`, o citire anonimă primește toate evenimentele, astfel încât acest domeniu protejează evenimentele numai atunci când sunt necesare cheile API.
+- Urmele per invocare la nivel combo rămân disponibile prin intermediul `decisionTrace.ts` existent (antetul `X-OmniRoute-Combo-Trace`).
+- Siguranță: evenimentele transportă doar metadate de rutare, niciodată prompts/bodies/credentials.
 
 ## 6. Integrarea planului de evaluare (pregătire pentru Future AGI)
 
@@ -315,11 +313,13 @@ complet în absența evaluatorului.
 
 ## 8. Referință de configurare
 
-| Variabilă                     | Valoare implicită | Efect                                                                                        |
-| ----------------------------- | ----------------- | -------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_OTEL_ENDPOINT`     | nesetat           | Când este setată, activează exportatorul de urme OTLP/HTTP (de ex. `http://collector:4318`). |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | nesetat           | Alias de rezervă pentru endpoint-ul OTLP.                                                    |
-| `OTEL_SERVICE_NAME`           | `omniroute`       | Atributul de resursă `service.name`.                                                         |
+| Variabilă                           | Implicit    | Efect                                                                                                                                                      |
+| ----------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_OTEL_ENDPOINT`           | dezinstalat | Când este setat, activează exportatorul de urme OTLP/HTTP (de exemplu, `http://collector:4318`). Redirecționările nu sunt urmate.                          |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`       | dezinstalat | Alias de rezervă pentru punctul final OTLP.                                                                                                                |
+| `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | dezinstalat | Anteturi pentru exportatorul de urme, ca perechi `name=value` cu valori codificate procentual.                                                             |
+| `OTEL_EXPORTER_OTLP_HEADERS`        | dezinstalat | De rezervă pentru anteturile de urme. Când `OMNIROUTE_OTEL_ENDPOINT` este setat, trimis numai dacă `OTEL_EXPORTER_OTLP_ENDPOINT` numește același colector. |
+| `OTEL_SERVICE_NAME`                 | `omniroute` | atributul de resursă `service.name`.                                                                                                                       |
 
 ## 9. Teste
 

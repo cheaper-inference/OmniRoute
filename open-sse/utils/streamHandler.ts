@@ -6,6 +6,7 @@ import type { StreamControllerOptions } from "./streamControllerTypes.ts";
 import { trackPendingRequest } from "@/lib/usageDb";
 import { STREAM_ACTIVE_TIMEOUT_MS, STREAM_IDLE_TIMEOUT_MS } from "../config/constants.ts";
 import { FORMATS } from "../translator/formats.ts";
+import { antigravityStreamError } from "./antigravityStreamError.ts";
 import { buildErrorBody } from "./error.ts";
 import { PENDING_REQUEST_CLEARED_MARKER } from "./stream.ts";
 import { createCompletedResponsesToolHandoffWatcher } from "./responsesToolHandoff.ts";
@@ -249,6 +250,7 @@ export function createStreamController({
   model,
   connectionId,
   pendingRequestId = null,
+  finalizePendingRow,
   clientResponseFormat,
   clientAbortSignal,
   allowCompletedToolHandoffGrace = false,
@@ -274,6 +276,8 @@ export function createStreamController({
     );
   };
 
+  // With the caller's once-only release (finalizePendingRow), a release by the caller and this one
+  // never lower the counter twice for the same row.
   const clearPendingRequest = (error?: unknown) => {
     if (pendingRequestCleared) return;
     if (
@@ -288,14 +292,16 @@ export function createStreamController({
     pendingRequestCleared = true;
     if (!model && !provider && !connectionId) return;
     try {
-      trackPendingRequest(
-        model || "",
-        provider || "",
-        connectionId ?? null,
-        false,
-        undefined,
-        pendingRequestId ?? undefined
-      );
+      if (finalizePendingRow) finalizePendingRow();
+      else
+        trackPendingRequest(
+          model || "",
+          provider || "",
+          connectionId ?? null,
+          false,
+          undefined,
+          pendingRequestId ?? undefined
+        );
     } catch (e) {
       console.error(
         `[${getTimeString()}] [streamHandler] trackPendingRequest decrement failed — counter may drift`,
@@ -550,6 +556,15 @@ export function buildStreamErrorChunks(
       ...encodeSseEvent(errorEvent, { event: "error" }),
       ...encodeSseEvent({ type: "message_stop" }, { event: "message_stop" }),
     ];
+  }
+
+  // A Cloud Code client parses each `data:` payload as protobuf-JSON and ends
+  // the turn on its own last candidate. The OpenAI fallback below is
+  // unparseable for it and its trailing `data: [DONE]` is fatal (proto: syntax
+  // error (line 1:1): unexpected token [), so the IDE drops the turn instead of
+  // surfacing the real error. Frame it the way Google's own SSE does.
+  if (clientResponseFormat === FORMATS.ANTIGRAVITY) {
+    return encodeSseEvent(antigravityStreamError(statusCode, publicErrorMessage));
   }
 
   const errorEvent = {

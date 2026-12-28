@@ -76,36 +76,33 @@ kết quả khớp, trình phân giải mô hình hiện có của nó sẽ xử
 tương thích với Claude hoặc Vertex. Tính khả dụng vẫn phụ thuộc vào danh mục và quyền hạn
 của tài khoản Cursor được chọn.
 
-## Chuyển tiếp Cursor CLI
+## Việc sử dụng mã thông báo và mã thông báo được lưu trong bộ nhớ đệm
 
-Tuyến: `src/app/api/cursor-cli/[...path]/route.ts` →
-`open-sse/handlers/cursorCliProxy.ts`. Tiền tố `/api/cursor-cli/` được
-đăng ký trong `src/shared/constants/publicApiRoutes.ts` vì trình xử lý
-tự thực thi cơ chế xác thực:
+Cursor báo cáo số lượng mã thông báo chính xác, số lần đọc bộ đệm và ghi bộ đệm chỉ trong bản cập nhật `turn_ended` kết thúc một lượt và bản cập nhật đó tính tổng toàn bộ quá trình chạy. Một phân đoạn tạm dừng trên `tool_calls` và tiếp tục trên cùng một luồng không có bản cập nhật như vậy, vì vậy OmniRoute ước tính mức sử dụng của nó: `usage.estimated` là `true`, lời nhắc được tính từ yêu cầu và `prompt_tokens_details.cached_tokens` là lời nhắc của phân đoạn trước đó, được giới hạn ở lời nhắc của phân đoạn này (phân đoạn đầu tiên báo cáo không có mã thông báo được lưu trong bộ nhớ đệm). Phân đoạn cuối cùng của một lượt được tiếp tục được ước tính theo cùng một cách: nó bỏ qua tổng lượt chạy của Cursor và báo cáo lời nhắc của chính nó (`buildCursorUsage` trong `open-sse/executors/cursor.ts`). Tổng số lần chạy trừ đi những gì các phân đoạn trước đó đã báo cáo là phần thanh toán còn lại, không phải kích thước của lời nhắc của phân đoạn đó và khách hàng sẽ xác định kích thước bối cảnh của họ từ `prompt_tokens`. Hãy coi `cached_tokens` trên một phân đoạn có `estimated: true` là ước tính chứ không phải là con số của chính Cursor.
 
-| Đường dẫn                                                                                                                      | Xác thực mà CLI yêu cầu      | OmniRoute thực hiện                                                                                                                                                                  |
-| ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `POST /auth/exchange_user_api_key`                                                                                             | `Bearer <OmniRoute API key>` | Xác thực khóa, tạo JWT HS256 có thời hạn 1 giờ (được ký bằng `JWT_SECRET`) và trả về JWT đó                                                                                          |
-| mọi đường dẫn khác (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`, …) | `Bearer <that JWT>`          | Xác minh tổ chức phát hành/đối tượng/thời hạn, chọn một kết nối `cursor-api` đang hoạt động, thay header Authorization bằng token Cursor đã trao đổi và truyền trực tiếp phản hồi về |
+## Cursor CLI
 
-CLI giải mã `exp` từ bất kỳ token nào nhận được, vì vậy việc cung cấp một token
-không trong suốt khiến CLI thực hiện trao đổi lại trước hầu hết mọi yêu cầu; JWT
-được tạo sẽ tránh điều đó. Phản hồi 401 từ OmniRoute khiến CLI trao đổi lại.
+Lộ trình: `src/app/api/cursor-cli/[...path]/route.ts` → `open-sse/handlers/cursorCliProxy.ts`. Tiền tố `/api/cursor-cli/` được đăng ký trong `src/shared/constants/publicApiRoutes.ts` vì trình xử lý thực thi xác thực của chính nó:
 
-### Thiết lập
+| Con đường                                                                                                                      | Auth mong đợi từ CLI         | OmniRoute làm gì                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /auth/exchange_user_api_key`                                                                                             | `Bearer <OmniRoute API key>` | Xác thực khóa, tạo ra 1h HS256 JWT (được ký bằng `JWT_SECRET`) và trả về nó                                                                                    |
+| mọi đường dẫn khác (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`, …) | `Bearer <that JWT>`          | Xác minh issuer/audience/expiry, chọn kết nối `cursor-api` đang hoạt động, hoán đổi tiêu đề Ủy quyền cho mã thông báo Cursor đã trao đổi và truyền trả lời lại |
 
-1. Tạo một khóa API OmniRoute (Dashboard → API keys) và một kết nối
-   `cursor-api`.
-2. Yêu cầu CLI sử dụng HTTP/1.1 cho luồng agent. Trong
-   `~/.cursor/cli-config.json`:
+Chỉ `/aiserver.v1.*`, `/agent.v1.*` và `/v1/traces` được chuyển tiếp. Bất kỳ đường dẫn nào khác đều trả lời 404 và không bao giờ được gửi tới Cursor. Kết nối được chọn từ các kết nối `cursor-api` mà khóa OmniRoute API được phép sử dụng (danh sách `allowedConnections` của nó, như đối với trò chuyện); một khóa không có danh sách đó có thể sử dụng bất kỳ khóa nào trong số đó.
+
+CLI giải mã `exp` từ bất kỳ mã thông báo nào nó nhận được, do đó, việc trao cho nó một mã thông báo không rõ ràng sẽ khiến nó trao đổi lại trước hầu hết mọi yêu cầu; JWT đúc sẽ tránh được điều đó. Một 401 từ OmniRoute khiến CLI trao đổi trở lại.
+
+### Cài đặt
+
+1. Tạo khóa API OmniRoute (Phím → API trên Bảng điều khiển) và kết nối `cursor-api`.
+2. Yêu cầu CLI sử dụng HTTP/1.1 cho luồng tác nhân. Trong `~/.cursor/cli-config.json`:
 
    ```json
    { "network": { "useHttp1ForAgent": true } }
    ```
 
-   Nếu không có cấu hình này, CLI sẽ mở lượt agent qua HTTP/2 đến một máy chủ
-   agent được cấu hình riêng và chỉ các RPC của mặt phẳng điều khiển mới đi qua
-   endpoint.
+   Nếu không có điều này, CLI sẽ mở tác nhân chuyển HTTP/2 sang máy chủ tác nhân được cấu hình riêng và chỉ RPCs mặt phẳng điều khiển đi qua điểm cuối.
 
 3. Chạy CLI với OmniRoute:
 
@@ -115,19 +112,19 @@ không trong suốt khiến CLI thực hiện trao đổi lại trước hầu h
    agent -p --trust "Reply with exactly OK"
    ```
 
-Mỗi lượt chuyển tiếp đều xuất hiện trong Logs với provider là `cursor-api`, loại
-yêu cầu là `cursor-cli`, đường dẫn `/api/cursor-cli/<rpc>`, được quy cho khóa API
-OmniRoute và kết nối đã phục vụ yêu cầu đó.
+Mọi bước nhảy đều xuất hiện trong Nhật ký với tư cách là nhà cung cấp `cursor-api`, loại yêu cầu `cursor-cli`, đường dẫn `/api/cursor-cli/<rpc>`, được quy cho khóa OmniRoute API và kết nối phục vụ nó.
 
-### Các trường hợp lỗi
+### Chế độ lỗi
 
-| Tình huống                                              | Phản hồi cho CLI                                 |
-| ------------------------------------------------------- | ------------------------------------------------ |
-| Khóa OmniRoute không xác định và `REQUIRE_API_KEY=true` | 401 `unauthenticated` khi trao đổi               |
-| `REQUIRE_API_KEY=false`                                 | phiên ẩn danh (tương tự hành vi của `/v1/*`)     |
-| JWT phiên hết hạn / từ bên ngoài / bị giả mạo           | 401, CLI thực hiện trao đổi lại                  |
-| Khóa API OmniRoute bị thu hồi sau khi trao đổi          | 401 ở RPC tiếp theo                              |
-| Không có kết nối `cursor-api` nào đang hoạt động        | 503 `unavailable`                                |
-| Cursor từ chối khóa của kết nối                         | 401 `unauthenticated`, phiên được lưu đệm bị xóa |
-| Không thể kết nối đến upstream                          | 502 `unavailable` (thông báo đã được làm sạch)   |
-| Chưa thiết lập `JWT_SECRET`                             | 503 khi trao đổi                                 |
+| Tình huống                                              | Phản hồi với CLI                                          |
+| ------------------------------------------------------- | --------------------------------------------------------- |
+| Khóa OmniRoute và `REQUIRE_API_KEY=true` không xác định | 401 `unauthenticated` khi trao đổi                        |
+| `REQUIRE_API_KEY=false`                                 | phiên ẩn danh (phản chiếu hành vi `/v1/*` )               |
+| Phiên hết hạn / nước ngoài / giả mạo JWT                | 401, CLI trao đổi lại                                     |
+| Khóa OmniRoute API bị thu hồi sau khi trao đổi          | 401 trên RPC tiếp theo                                    |
+| Không có kết nối `cursor-api` hoạt động                 | 503 `unavailable`                                         |
+| Khóa chỉ cho phép các kết nối khác                      | 403 `permission_denied`                                   |
+| Đường dẫn bên ngoài tiền tố được chuyển tiếp            | 404 `unimplemented`                                       |
+| Cursor từ chối khóa của kết nối                         | 401 `unauthenticated`, phiên đã lưu vào bộ nhớ đệm bị hủy |
+| Không thể truy cập ngược dòng                           | 502 `unavailable` (tin nhắn đã được vệ sinh)              |
+| `JWT_SECRET` chưa được đặt                              | 503 trao đổi                                              |

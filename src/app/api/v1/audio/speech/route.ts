@@ -59,7 +59,7 @@ async function postHandler(request, context) {
   const startTime = Date.now();
 
   // Enforce API key policies (model restrictions + budget limits)
-  const policy = await enforceApiKeyPolicy(request, body.model);
+  const policy = await enforceApiKeyPolicy(request, body.model, { comboRouting: "exact" });
   if (policy.rejection) return policy.rejection;
   // GHSA-3w2r: credential selection (direct and per combo target) stays inside
   // the key's connection scope, the same scope chat applies.
@@ -74,7 +74,7 @@ async function postHandler(request, context) {
   // the images route. Checks before parseSpeechModel so a combo name is never
   // rejected as an invalid `provider/model` id — /v1/models advertises these
   // names, so refusing them here made the catalogue dishonest.
-  if (body.model && typeof body.model === "string" && !body.model.includes("/")) {
+  if (body.model && typeof body.model === "string") {
     const { getComboByName } = await import("@/lib/db/combos");
     const combo = await getComboByName(body.model);
     if (combo) {

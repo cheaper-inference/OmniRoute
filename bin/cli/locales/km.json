@@ -184,7 +184,9 @@
     "quota": {
       "description": "បង្ហាញការប្រើប្រាស់កូតារបស់ provider",
       "provider": "ត្រងតាមលេខសម្គាល់ provider",
-      "check": "បង្ហាញថាតើមានកូតាសម្រាប់សំណើថ្មីឬអត់"
+      "check": "បង្ហាញថាតើមានកូតាសម្រាប់សំណើថ្មីឬអត់",
+      "subscriptionWindows": "ការជាវប្រចាំឃ្លាំងសម្ងាត់ Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (កំណត់ {resetAt} ឡើងវិញ)"
     },
     "agy": {
       "description": "បង្ហាញកូតាសម្រាប់គណនី Antigravity CLI ដែលបានចូលក្នុងតំបន់",

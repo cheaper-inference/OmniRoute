@@ -115,13 +115,13 @@ test("Claude -> Gemini keeps trailing text with an image-bearing tool result", (
 
   assert.equal(turn.role, "user");
   assert.equal(turn.parts.length, 2);
-  assert.equal(
-    getFunctionResponse(turn.parts[0]).response.result,
-    "[tool returned an image; see attached]\nattachment note"
-  );
-  assert.deepEqual(turn.parts[1], {
+  assert.deepEqual(turn.parts[0], {
     inlineData: { mimeType: "image/png", data: "aW1hZ2U=" },
   });
+  assert.equal(
+    getFunctionResponse(turn.parts[1]).response.result,
+    "[tool returned an image; see attached]\nattachment note"
+  );
 });
 
 test("Claude -> Gemini attaches text between parallel tool results to the preceding response", () => {

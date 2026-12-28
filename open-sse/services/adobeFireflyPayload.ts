@@ -15,39 +15,29 @@ import {
   PIXEL_SIZE_TO_RATIO,
 } from "./adobeFireflyCatalog.ts";
 
+import { AdobeFireflyError } from "./adobeFireflyCredentials.ts";
+
 export function normalizeAdobeAspectRatio(sizeOrRatio: unknown, fallback = "1:1"): string {
   if (typeof sizeOrRatio !== "string" || !sizeOrRatio.trim()) return fallback;
-  let raw = sizeOrRatio.trim().replace(/_/g, ":");
+  const raw = sizeOrRatio.trim().replace(/_/g, ":");
   if (raw.toLowerCase() === "auto") return fallback;
 
   if (/^\d+:\d+$/.test(raw)) return raw;
 
-  // Short ratio forms like 16x9 / 9x16
-  const short = raw.match(/^(\d+)x(\d+)$/i);
-  if (short) {
-    const a = Number(short[1]);
-    const b = Number(short[2]);
-    if (a > 0 && b > 0 && a < 100 && b < 100) return `${a}:${b}`;
-  }
-
   const lower = raw.toLowerCase();
+  const dimensions = lower.match(/^(\d+)x(\d+)$/);
+  const width = Number(dimensions?.[1]);
+  const height = Number(dimensions?.[2]);
+  if (width > 0 && height > 0 && width < 100 && height < 100) return `${width}:${height}`;
   if (PIXEL_SIZE_TO_RATIO[lower]) return PIXEL_SIZE_TO_RATIO[lower];
+  return width > 0 && height > 0 ? closestPixelRatio(width, height) : fallback;
+}
 
-  // Generic WxH pixel sizes → closest common ratio
-  const pixel = lower.match(/^(\d+)x(\d+)$/);
-  if (pixel) {
-    const w = Number(pixel[1]);
-    const h = Number(pixel[2]);
-    if (w > 0 && h > 0) {
-      if (Math.abs(w - h) / Math.max(w, h) < 0.08) return "1:1";
-      if (w > h * 1.5) return "16:9";
-      if (h > w * 1.5) return "9:16";
-      if (w > h) return "4:3";
-      return "3:4";
-    }
-  }
-
-  return fallback;
+function closestPixelRatio(width: number, height: number): string {
+  if (Math.abs(width - height) / Math.max(width, height) < 0.08) return "1:1";
+  if (width > height * 1.5) return "16:9";
+  if (height > width * 1.5) return "9:16";
+  return width > height ? "4:3" : "3:4";
 }
 
 export function normalizeAdobeOutputResolution(
@@ -165,47 +155,48 @@ export function resolveAdobeImageModel(model: string): {
   };
 }
 
-export function resolveAdobeVideoModel(model: string): {
+const VIDEO_MODEL_ALIASES: Readonly<Record<string, AdobeFireflyVideoModelId>> = {
+  sora: "sora-2",
+  sora2: "sora-2",
+  "sora2-pro": "sora-2-pro",
+  sora2_pro: "sora-2-pro",
+  "sora-sora-2": "sora-2",
+  "sora-sora-2-pro": "sora-2-pro",
+  veo: "veo-3.1",
+  veo31: "veo-3.1",
+  "veo31-ref": "veo-3.1-ref",
+  veo31_ref: "veo-3.1-ref",
+  "veo31-fast": "veo-3.1-fast",
+  veo31_fast: "veo-3.1-fast",
+  "veo-3.1-generate": "veo-3.1",
+  "veo-3.1-fast-generate": "veo-3.1-fast",
+  kling: "kling-3",
+  "kling-kling-v3-standard-i2v": "kling-3",
+};
+
+export function resolveAdobeVideoModel(model?: string): {
   id: AdobeFireflyVideoModelId;
   spec: AdobeFireflyVideoModelSpec;
 } {
-  const raw = String(model || "")
+  const raw = (model ?? "")
     .trim()
     .toLowerCase()
-    .replace(/^adobe-firefly\//, "")
-    .replace(/^firefly\//, "");
-
-  if (raw.includes("sora2-pro") || raw.includes("sora-2-pro") || raw.includes("sora2_pro")) {
-    return { id: "sora-2-pro", spec: ADOBE_FIREFLY_VIDEO_MODELS["sora-2-pro"] };
+    .replace(/^(?:adobe-firefly|firefly)\//, "");
+  // Preserve historical decorated aliases, e.g. firefly-sora2-pro-8s-16x9.
+  const decorated = raw.match(/^firefly-(.+?)(?:-\d+s)?(?:-\d+x\d+)?$/)?.[1];
+  const key = decorated ?? raw;
+  const id =
+    !key && !(model ?? "").trim()
+      ? "sora-2"
+      : Object.hasOwn(ADOBE_FIREFLY_VIDEO_MODELS, key)
+        ? (key as AdobeFireflyVideoModelId)
+        : Object.hasOwn(VIDEO_MODEL_ALIASES, key)
+          ? VIDEO_MODEL_ALIASES[key]
+          : undefined;
+  if (!id) {
+    throw new AdobeFireflyError("Unsupported Adobe Firefly video model", 404, "model_not_found");
   }
-  if (raw.includes("sora2") || raw.includes("sora-2") || raw.includes("sora")) {
-    return { id: "sora-2", spec: ADOBE_FIREFLY_VIDEO_MODELS["sora-2"] };
-  }
-  if (raw.includes("veo31-ref") || raw.includes("veo-3.1-ref") || raw.includes("veo31_ref")) {
-    return {
-      id: "veo-3.1-ref",
-      spec: ADOBE_FIREFLY_VIDEO_MODELS["veo-3.1-ref"],
-    };
-  }
-  if (raw.includes("veo31-fast") || raw.includes("veo-3.1-fast") || raw.includes("veo31_fast")) {
-    return {
-      id: "veo-3.1-fast",
-      spec: ADOBE_FIREFLY_VIDEO_MODELS["veo-3.1-fast"],
-    };
-  }
-  if (raw.includes("veo31") || raw.includes("veo-3.1") || raw.includes("veo")) {
-    return { id: "veo-3.1", spec: ADOBE_FIREFLY_VIDEO_MODELS["veo-3.1"] };
-  }
-  if (raw.includes("kling")) {
-    return { id: "kling-3", spec: ADOBE_FIREFLY_VIDEO_MODELS["kling-3"] };
-  }
-
-  if (raw in ADOBE_FIREFLY_VIDEO_MODELS) {
-    const id = raw as AdobeFireflyVideoModelId;
-    return { id, spec: ADOBE_FIREFLY_VIDEO_MODELS[id] };
-  }
-
-  return { id: "sora-2", spec: ADOBE_FIREFLY_VIDEO_MODELS["sora-2"] };
+  return { id, spec: ADOBE_FIREFLY_VIDEO_MODELS[id] };
 }
 
 /**
@@ -230,6 +221,7 @@ export function buildAdobeImagePayload(opts: {
   aspectRatio: string;
   outputResolution: "1K" | "2K" | "4K";
   modelSpec: AdobeFireflyImageModelSpec;
+  size?: { width: number; height: number };
   quality?: unknown;
   seed?: number;
   sourceImageIds?: string[];
@@ -284,7 +276,7 @@ export function buildAdobeImagePayload(opts: {
   // Live capture (web_providers/adobe_atach_images.txt): referenceBlobs with usage "general"
   // keep module "text2image" (not image2image) for nano multi-ref composition.
   const sizeMap = NANO_SIZE_MAP[opts.outputResolution] || NANO_SIZE_MAP["2K"];
-  const pixel = sizeMap[ratio] || sizeMap["1:1"];
+  const pixel = opts.size ?? sizeMap[ratio] ?? sizeMap["1:1"];
   const payload: Record<string, unknown> = {
     modelId: opts.modelSpec.upstreamModelId,
     modelVersion: opts.modelSpec.upstreamModelVersion,

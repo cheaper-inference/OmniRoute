@@ -49,7 +49,10 @@ test("chatCore catch block decrements pending requests for all error types", () 
     "open-sse/handlers/chatCore/streamingResponse.ts",
   ]) {
     const content = fs.readFileSync(leaf, "utf8");
-    const catchBlockPattern = /catch\s*\(error\)\s*\{[^}]*trackPendingRequest\([^)]*,\s*false\b/;
+    // The catch releases the row through the once-only release (handleChatCore passes it down)
+    // or, for a caller that passes none, with a direct trackPendingRequest(..., false).
+    const catchBlockPattern =
+      /catch\s*\(error\)\s*\{[^}]*(?:releasePendingRow\(\)|trackPendingRequest\([^)]*,\s*false\b)/;
     assert.ok(
       catchBlockPattern.test(content),
       `${leaf} catch block should decrement pending requests`

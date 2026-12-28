@@ -184,7 +184,9 @@
     "quota": {
       "description": "Prikaži iskorištenost kvote pružatelja usluge",
       "provider": "Filtriraj prema ID-u pružatelja usluge",
-      "check": "Prikaži je li kvota dostupna za novi zahtjev"
+      "check": "Prikaži je li kvota dostupna za novi zahtjev",
+      "subscriptionWindows": "Predmemorirana pretplata Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (poništi {resetAt})"
     },
     "agy": {
       "description": "Prikaži kvotu za lokalno prijavljeni Antigravity CLI račun",

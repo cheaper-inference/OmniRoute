@@ -33,7 +33,7 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-Bain úsáid as Seiceáil Amach lena crann spleáchais féin le haghaidh suiteáil. Chun leagan npm CI a mheaitseáil, úsáid an bioráin i [config/ci/toolchain.json](config/ci/toolchain.json).
+Bain úsáid as Seiceáil Amach lena crann spleáchais féin le haghaidh suiteáil. Chun leagan npm CI a mheaitseáil, úsáid an bioráin i [config/ci/toolchain.json](../../../config/ci/toolchain.json).
 
 ullmhaíonn `setup:dev` an Bun inrite faoi ghlas, fíoraíonn sé na hamanna rite dúchasacha suiteáilte, sioncronaíonn `.env`, agus suiteálann crúcaí Husky. Ullmhaigh an OpenCode inrite sula ritheann tú an tsraith chomhtháthaithe go háitiúil.
 
@@ -48,13 +48,13 @@ Rith `npm run env:sync` chun `.env` a chruthú ón teimpléad nó cuir iontrála
 
 Príomh-athróga le haghaidh forbartha:
 
-| Athróg                 | Réamhshocrú Forbartha    | Cur síos                           |
-| ---------------------- | ------------------------ | ---------------------------------- |
-| `PORT`                 | `20128`                  | Port freastalaí                    |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Bonn URL don aghaidh               |
-| `JWT_SECRET`           | (gineadh ag am tosaithe) | JWT síniú rúnda                    |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | An chéad phasfhocal logáil isteach |
-| `APP_LOG_LEVEL`        | `info`                   | Loga leibhéal briathra             |
+| Athróg                 | Réamhshocrú Forbartha    | Cur síos                                                                                                        |
+| ---------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                  | Port freastalaí                                                                                                 |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Bonn URL don aghaidh                                                                                            |
+| `JWT_SECRET`           | (gineadh ag am tosaithe) | JWT síniú rúnda                                                                                                 |
+| `INITIAL_PASSWORD`     | _(díshuiteáil)_          | Pasfhocal céad-tosaithe roghnach; fág gan socrú don draoi bordála (comhartha bootstrap aonuaire i logaí as-lúb) |
+| `APP_LOG_LEVEL`        | `info`                   | Loga leibhéal briathra                                                                                          |
 
 ### Socruithe Painéal
 
@@ -108,7 +108,7 @@ npm run build
 
 Glanann `npm run build:release` freisin an dá eolaire ar dtús agus scríobhann `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) mar fheighlí sláine imlonnaithe.
 
-Úsáideann `npm run build:contributor` próifíl tógála an inneall amháin. Stúnálann sé comhaid UI ar an deais go sealadach agus iad ag tógáil, coinníonn sé láimhseálaithe bealaigh API, agus athchóiríonn sé na comhaid bhunaidh tar éis an tógáil. Úsáid `npm run build` le haghaidh athruithe a théann i bhfeidhm ar an painéal UI nó le haghaidh bailíochtú scaoilte iomlán; níl próifíl an ranníocóra in ionad an leagan scaoilte.
+Úsáideann `npm run build:contributor` próifíl tógála an inneall amháin. Stúnálann sé comhaid UI ar an deais go sealadach agus é ag tógáil, coinníonn sé láimhseálaithe bealaigh API, agus athchóiríonn sé na comhaid bhunaidh tar éis an tógáil. Úsáid `npm run build` le haghaidh athruithe a théann i bhfeidhm ar an painéal UI nó le haghaidh bailíochtú scaoilte iomlán; níl próifíl an ranníocóra in ionad an leagan scaoilte.
 
 > **nóta imscaradh VPS :** níl aon athrú ar an gcianeolaire íomhá `/usr/lib/node_modules/omniroute/app/`. Déanann na scileanna imscaradh inneachar `dist/` a shioncronú isteach ann. Níor athraíodh ach an cosán aschuir tógála in-repo (`app/` → `dist/`).
 
@@ -192,7 +192,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -216,7 +216,10 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 Nótaí clúdaigh:
 
 - glanann `npm run test:coverage` `coverage/` sula ritheann sé `c8`. Tomhaiseann sé clúdach foinse na sraithe tástála príomh-aonad, ní áirítear `tests/**`, agus folaíonn sé `open-sse/**`.
-- Caithfidh iarratais tarraingt an geata clúdaigh a choinneáil ag** 60%+** statements/lines/functions/branches
+- Forfheidhmíonn a bhratacha `--check-coverage` 60% statements/lines/functions/branches. Is é sin an t-urlár iomlán de Riail Crua 9 i [`AGENTS.md`](../../../AGENTS.md), ní an barra a chinneann iarratas tarraingt.
+- Is é an barra blocála an ratchet clúdaigh: an mhéadracht `coverage.*` i [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), arna mheas ag an CI** Clúdach** seiceáil. Léigh na luachanna reatha ón gcomhad sin, ní ó dhoiciméad: teannann an scaoileadh iad le `npm run quality:ratchet -- --update`. Is féidir go dteipeann ar rith a théann thar an urlár 60% an ratchet fós.
+- Ar mheaisín forbartha tipiciúil ní fhéadfaidh an `npm run test:coverage` monolithic críochnú. Scríobhann an tsraith iomlán na deich ghigibheart de chlúdach amh V8, agus fillteann `c8` é go léir ag deireadh an rith. ní ritheann CI ar an mbealach sin é. Filleann gach aonad shard a chlúdach féin, agus comhcheanglaíonn an post Clúdach na torthaí shard isteach i dtuarascáil amháin ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), ailt "Clúdach an aonaid: chumasc in aghaidh an shard" agus "Ritheann an ratchet clúdach i `test-coverage`").
+- Chun an toradh a chinneann iarratas tarraingt a léamh, oscail a chuid** Clúdach** seiceáil. Tá an tuairisc chlúdaigh agus an toradh ratchet ag gabháil leis an achoimre poist, agus tá `coverage-summary.json` agus `coverage-report.md` ag an déantúsán `coverage-report`. Ní ritheann an post ach amháin nuair a rith agus a rith gach aonad shard. Ar dhréachtiarratas tarraingte, ar iarratas tarraingte rangaítear an CI mar nach bhfuil aon athrú ar an gcód, nó tar éis shard dearg,** Clúdach** seónna mar a rinneadh scipeáil, gan aon achoimre nó déantán. Ar iarratas tarraingthe neamhdhréachta a athraíonn an cód agus a osclaíodh ó bhrainse den stór seo, tá an**PR Trácht Clúdach** poist poist an tuarascáil mar thuairim. Nuair nach raibh Clúdach ar siúl, deir an trácht sin nach raibh an déantán clúdaigh ar fáil.
 - Má athraíonn PR cód táirgthe i `src/`, `open-sse/`, `electron/`, nó `bin/`, caithfidh sé tástálacha uathoibrithe a shuimiú nó a nuashonrú sa PR céanna
 - priontaí `npm run coverage:report` an tuairisc mhionsonraithe comhad-ar-chomhad ón rith clúdaigh is déanaí
 - caomhnaíonn `npm run test:coverage:legacy` an mhéadracht níos sine chun comparáid stairiúil a dhéanamh
@@ -224,7 +227,7 @@ Nótaí clúdaigh:
 
 ### Tarraingt Riachtanais Iarratas
 
-Sula n-osclaíonn tú PR, bain úsáid as [Conair Órga na Ranníocaíochta](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) chun an lúb dírithe a rith don rud a d'athraigh tú. Tá an tsraith aonad iomlán (4 shards CI ), Vitest, an** 60%+** geata clúdach, agus tá an táirgeadh táirgeadh freagracht CI ar — iad a reáchtáil go háitiúil cuireann sé aon chomhartha nach mbeidh na seiceálacha PR thabhairt duit cheana féin, agus ar mheaisíní níos lú is féidir leis an ósta a sháithiú (#8084):
+Sula n-osclaíonn tú PR, bain úsáid as [Conair Órga na Ranníocaíochta](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) chun an lúb dírithe a rith don rud a d'athraigh tú. Cuireann an tsraith aonad iomlán (sharded i CI, féach [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, an t-urlár clúdach agus an ratchet (féach "Nótaí clúdaigh" thuas), agus an tógáil táirgeachta freagracht CI— iad a rith go háitiúil ní chuireann sé aon chomhartha nach dtabharfaidh na seiceálacha PR duit cheana féin, agus ar mheaisíní níos lú is féidir leis an ósta a sháithiú (#8084):
 
 - Rith na comhaid tástála a chlúdaíonn d'athrú: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - Rith `npm run lint`
@@ -235,13 +238,13 @@ Sula n-osclaíonn tú PR, bain úsáid as [Conair Órga na Ranníocaíochta](doc
 
 Stádas tástála reatha:** Comhaid tástála 122 aonad** ag clúdach:
 
-- Aistritheoirí Soláthraí agus comhshó formáid
+- Aistritheoirí Soláthraí agus comhshó formáide
 - Teorainn rátaí, scoradán ciorcaid, agus athléimneacht
 - Taisce shéimeantach, díspeagadh, rianú dul chun cinn
 - Oibríochtaí bunachar sonraí agus scéimre (21 modúil DB )
 - sreafaí OAuth agus fíordheimhniú
 - bailíochtú críochphointe API (Zod v4)
-- uirlisí freastalaí MCP agus forfheidhmiú raon feidhme
+- uirlisí freastalaí MCP agus forfheidhmiú scóip
 - Córais Cuimhne agus Scileanna
 
 ---
@@ -425,7 +428,7 @@ Scríobh tástálacha aonaid in `tests/unit/` a chlúdaíonn, ar a laghad:
 - [ ] Freagraí earráide seolta trí `buildErrorBody()` / `sanitizeErrorMessage()` — gan aon rianta amhchruaiche i gcorp na bhfreagraí (féach [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md))
 - [ ] Orduithe blaoisce (`exec` / `spawn`) a chuireann luachanna ama rite ar aghaidh trí `env`, ní trí idirshuíomh teaghrán
 - [ ] Gach ionchur bailíochtaithe le scéimeanna Zod
-- [ ] **Blúire** den loga athruithe curtha leis faoi `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` le haghaidh athruithe atá infheicthe ag úsáideoirí (féach [`changelog.d/README.md`](./changelog.d/README.md)) — ná cuir `CHANGELOG.md` in eagar go díreach; déantar na blúirí a chomhiomlánú tráth an eisiúna agus ní bhíonn coinbhleacht eatarthu riamh i measc PRanna
+- [ ] **Blúire** den loga athruithe curtha leis faoi `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` le haghaidh athruithe atá infheicthe ag úsáideoirí (féach [`changelog.d/README.md`](../../../changelog.d/README.md)) — ná cuir `CHANGELOG.md` in eagar go díreach; déantar na blúirí a chomhiomlánú tráth an eisiúna agus ní bhíonn coinbhleacht eatarthu riamh i measc PRanna
 - [ ] Doiciméadacht nuashonraithe (más infheidhme)
 - [ ] Gan aon fholáirimh nua CodeQL / Secret-Scanning oscailte, nó gach ceann acu diúltaithe le bonn cirt teicniúil a thagraíonn don doiciméad ábhartha in `docs/security/`
 - [ ] Bealaí a sceitheann próisis mhac (`/api/mcp/`, `/api/cli-tools/runtime/`) aicmithe mar `isLocalOnlyPath()` in `src/server/authz/routeGuard.ts` — féach [Riail Dhocht #15](docs/security/ROUTE_GUARD_TIERS.md)

@@ -1,7 +1,7 @@
 /**
  * GET /api/cli-tools/keys must only hand plaintext API keys (`rawKey`) to the instance
- * operator (dashboard session, machine-bound local CLI credential, or an instance with
- * login disabled). Machine credentials — API keys of any scope and `oma_` access tokens,
+ * operator (dashboard session, machine-bound local CLI credential, or, for client keys, an
+ * instance with login disabled). Machine credentials — API keys of any scope and `oma_` access tokens,
  * including read-scoped ones — still get the listing, but only with the masked `key`.
  * If the operator check itself fails, the route fails closed with a 503.
  */
@@ -39,6 +39,7 @@ const manageKey = await apiKeysDb.createApiKey("manage-automation", "machine-key
   "manage",
 ]);
 const victimKey = await apiKeysDb.createApiKey("victim-admin", "machine-keys-rawkey", ["admin"]);
+const clientKey = await apiKeysDb.createApiKey("client", "machine-keys-rawkey");
 
 test.after(() => {
   try {
@@ -56,9 +57,9 @@ test.after(() => {
 
 const URL_KEYS = "http://localhost:20128/api/cli-tools/keys";
 
-function entryFor(payload: { keys: Array<Record<string, unknown>> }) {
-  const entry = payload.keys.find((k) => k.id === victimKey.id);
-  assert.ok(entry, "victim key is listed");
+function entryFor(payload: { keys: Array<Record<string, unknown>> }, id = victimKey.id) {
+  const entry = payload.keys.find((k) => k.id === id);
+  assert.ok(entry, "the key is listed");
   return entry;
 }
 
@@ -106,12 +107,12 @@ test("the machine-bound local CLI credential still receives rawKey", async () =>
   assert.equal(entryFor(await res.json()).rawKey, victimKey.key);
 });
 
-test("an instance with login disabled still receives rawKey", async () => {
+test("an instance with login disabled still receives a client key's rawKey", async () => {
   await updateSettings({ requireLogin: false });
   try {
     const res = await keysRoute.GET(new Request(URL_KEYS));
     assert.equal(res.status, 200);
-    assert.equal(entryFor(await res.json()).rawKey, victimKey.key);
+    assert.equal(entryFor(await res.json(), clientKey.id).rawKey, clientKey.key);
   } finally {
     await updateSettings({ requireLogin: true });
   }

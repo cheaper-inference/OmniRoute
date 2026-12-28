@@ -1,6 +1,13 @@
 import type { RegistryEntry } from "../../shared.ts";
 import { GPT_5_6_API_CAPABILITIES, REASONING_UNSUPPORTED } from "../../shared.ts";
 
+// GPT-5.6 and GPT-6 Sol and Luna also accept `none`. The other GPT-6 models here refuse it,
+// except GPT-6.1 Terra, which lists its own efforts.
+const ACCEPTS_NO_REASONING = {
+  ...GPT_5_6_API_CAPABILITIES,
+  supportedThinkingEfforts: ["none", ...GPT_5_6_API_CAPABILITIES.supportedThinkingEfforts],
+};
+
 export const openaiProvider: RegistryEntry = {
   id: "openai",
   alias: "openai",
@@ -23,6 +30,13 @@ export const openaiProvider: RegistryEntry = {
     {
       id: "gpt-6.2-astra",
       name: "GPT-6.2 Astra",
+      ...GPT_5_6_API_CAPABILITIES,
+      unsupportedParams: ["temperature", "top_p", "top_logprobs", "logprobs"],
+    },
+    // #22705: 1.05M context, 128K output, efforts low..max (no none/minimal).
+    {
+      id: "gpt-6.3-astra",
+      name: "GPT-6.3 Astra",
       ...GPT_5_6_API_CAPABILITIES,
       unsupportedParams: ["temperature", "top_p", "top_logprobs", "logprobs"],
     },
@@ -56,16 +70,16 @@ export const openaiProvider: RegistryEntry = {
     // #15023: Sol and Luna are GPT-6 siblings with the same public API context window as
     // Astra (1,050,000). They were missing from this registry, causing the importer to
     // fall back to defaultContextLength (128k) and corrupting combo context advertising.
-    { id: "gpt-6-sol", name: "GPT-6 Sol", ...GPT_5_6_API_CAPABILITIES },
-    { id: "gpt-6-luna", name: "GPT-6 Luna", ...GPT_5_6_API_CAPABILITIES },
+    { id: "gpt-6-sol", name: "GPT-6 Sol", ...ACCEPTS_NO_REASONING },
+    { id: "gpt-6-luna", name: "GPT-6 Luna", ...ACCEPTS_NO_REASONING },
     // #11489: per OpenAI's model reference `gpt-5.6` is an ALIAS of `gpt-5.6-sol`,
     // not a distinct model — quality scores point forward, which no suffix
     // stripper can express. Siblings `-terra`/`-luna` are their own models.
-    { id: "gpt-5.6", name: "GPT-5.6", scoresAs: "gpt-5.6-sol", ...GPT_5_6_API_CAPABILITIES },
-    { id: "gpt-5.6-sol", name: "GPT-5.6 Sol", ...GPT_5_6_API_CAPABILITIES },
-    { id: "gpt-5.6-terra", name: "GPT-5.6 Terra", ...GPT_5_6_API_CAPABILITIES },
-    { id: "gpt-5.6-luna", name: "GPT-5.6 Luna", ...GPT_5_6_API_CAPABILITIES },
-    { id: "gpt-5.5", name: "GPT-5.5", contextLength: 1050000 },
+    { id: "gpt-5.6", name: "GPT-5.6", scoresAs: "gpt-5.6-sol", ...ACCEPTS_NO_REASONING },
+    { id: "gpt-5.6-sol", name: "GPT-5.6 Sol", ...ACCEPTS_NO_REASONING },
+    { id: "gpt-5.6-terra", name: "GPT-5.6 Terra", ...ACCEPTS_NO_REASONING },
+    { id: "gpt-5.6-luna", name: "GPT-5.6 Luna", ...ACCEPTS_NO_REASONING },
+    { id: "gpt-5.5", name: "GPT-5.5", contextLength: 1050000, supportsResponses: true },
     // #5842: *-pro reasoning models are responses-only upstream — /v1/chat/completions
     // 404s ("only supported in v1/responses"). targetFormat routes them natively.
     {
@@ -74,32 +88,45 @@ export const openaiProvider: RegistryEntry = {
       contextLength: 1050000,
       targetFormat: "openai-responses",
     },
-    { id: "gpt-5.4", name: "GPT-5.4", contextLength: 1050000 },
+    { id: "gpt-5.4", name: "GPT-5.4", contextLength: 1050000, supportsResponses: true },
     {
       id: "gpt-5.4-pro",
       name: "GPT-5.4 Pro",
       contextLength: 1050000,
       targetFormat: "openai-responses",
     },
-    { id: "gpt-5.4-mini", name: "GPT-5.4 Mini", contextLength: 400000 },
-    { id: "gpt-5.4-nano", name: "GPT-5.4 Nano", contextLength: 400000 },
-    { id: "gpt-4.1", name: "GPT-4.1", contextLength: 1047576 },
-    { id: "gpt-4.1-mini", name: "GPT-4.1 Mini", contextLength: 1047576 },
-    { id: "gpt-4.1-nano", name: "GPT-4.1 Nano", contextLength: 1047576 },
-    { id: "gpt-4o", name: "GPT-4o", contextLength: 128000 },
-    { id: "gpt-4o-2024-11-20", name: "GPT-4o (Nov 2024)", contextLength: 128000 },
-    { id: "gpt-4o", name: "GPT-4o", contextLength: 128000 },
-    { id: "gpt-4o-mini", name: "GPT-4o Mini", contextLength: 128000 },
-    { id: "o3", name: "O3", contextLength: 200000, unsupportedParams: REASONING_UNSUPPORTED },
+    { id: "gpt-5.4-mini", name: "GPT-5.4 Mini", contextLength: 400000, supportsResponses: true },
+    { id: "gpt-5.4-nano", name: "GPT-5.4 Nano", contextLength: 400000, supportsResponses: true },
+    { id: "gpt-4.1", name: "GPT-4.1", contextLength: 1047576, supportsResponses: true },
+    { id: "gpt-4.1-mini", name: "GPT-4.1 Mini", contextLength: 1047576, supportsResponses: true },
+    { id: "gpt-4.1-nano", name: "GPT-4.1 Nano", contextLength: 1047576, supportsResponses: true },
+    { id: "gpt-4o", name: "GPT-4o", contextLength: 128000, supportsResponses: true },
+    {
+      id: "gpt-4o-2024-11-20",
+      name: "GPT-4o (Nov 2024)",
+      contextLength: 128000,
+      supportsResponses: true,
+    },
+    { id: "gpt-4o", name: "GPT-4o", contextLength: 128000, supportsResponses: true },
+    { id: "gpt-4o-mini", name: "GPT-4o Mini", contextLength: 128000, supportsResponses: true },
+    {
+      id: "o3",
+      name: "O3",
+      contextLength: 200000,
+      unsupportedParams: REASONING_UNSUPPORTED,
+      supportsResponses: true,
+    },
     {
       id: "o3-mini",
       name: "O3 Mini",
+      supportsResponses: true,
       contextLength: 200000,
       unsupportedParams: REASONING_UNSUPPORTED,
     },
     {
       id: "o4-mini",
       name: "O4 Mini",
+      supportsResponses: true,
       contextLength: 200000,
       unsupportedParams: REASONING_UNSUPPORTED,
     },

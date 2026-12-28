@@ -94,16 +94,21 @@ function isWindowsRootRelativePathAt(value: string, start: number): boolean {
     return false;
   }
 
-  const tokenEnd = findTokenEnd(value, start);
-  let firstSeparator = start + 1;
-  while (firstSeparator < tokenEnd && value.charCodeAt(firstSeparator) !== 0x5c) {
-    firstSeparator++;
+  // Reads only the first folder: this runs at every separator of a token.
+  let folderEnd = start + 1;
+  while (
+    folderEnd < value.length &&
+    value.charCodeAt(folderEnd) !== 0x5c &&
+    !isWhitespace(value[folderEnd])
+  ) {
+    folderEnd++;
   }
-  const root = value.slice(start + 1, firstSeparator).toLowerCase();
+  const root = value.slice(start + 1, folderEnd).toLowerCase();
   if (WINDOWS_ROOT_RELATIVE_ROOTS.has(root)) return true;
-  return (
-    firstSeparator < tokenEnd - 1 || tokenContainsPathExtensionEvidence(value, start + 1, tokenEnd)
-  );
+  const tokenEnd = value.charCodeAt(folderEnd) === 0x5c ? folderEnd + 1 : folderEnd;
+  // The token goes on after the folder and its separator.
+  if (tokenEnd < value.length && !isWhitespace(value[tokenEnd])) return true;
+  return tokenContainsPathExtensionEvidence(value, start + 1, tokenEnd);
 }
 
 function hasAbsoluteFileUriAt(value: string, start: number): boolean {
@@ -397,12 +402,13 @@ function tokenContainsPathSeparator(value: string, start: number, end: number): 
   return false;
 }
 
-function remainderContainsFilesystemSeparator(value: string, start: number): boolean {
+/** Start of the next token with a filesystem separator, or the text length without one. */
+function findFilesystemSeparatorToken(value: string, start: number): number {
   let tokenStart = start;
   let previousToken = "";
   while (tokenStart < value.length) {
     while (tokenStart < value.length && isWhitespace(value[tokenStart])) tokenStart++;
-    if (tokenStart >= value.length) return false;
+    if (tokenStart >= value.length) return value.length;
 
     const tokenEnd = findTokenEnd(value, tokenStart);
     const token = value.slice(tokenStart, tokenEnd).toLowerCase();
@@ -428,11 +434,24 @@ function remainderContainsFilesystemSeparator(value: string, start: number): boo
       value.charCodeAt(separatorIndex) === 0x2f &&
       !isWindowsAbsolutePathAt(value, separatorIndex) &&
       (isRouteContextToken(previousToken) || hasRouteContextBefore(value, contextIndex));
-    if (!isHttpUrl && separatorIndex < tokenEnd && !isShieldedRoute) return true;
+    if (!isHttpUrl && separatorIndex < tokenEnd && !isShieldedRoute) return tokenStart;
     previousToken = value.slice(tokenStart, tokenEnd);
     tokenStart = tokenEnd;
   }
-  return false;
+  return value.length;
+}
+
+/**
+ * Keeps the token it found, and searches again only when that token is behind. Each search starts
+ * after a CLEAR_PROSE_BOUNDARIES word. None of those words is a route word, so the kept token is
+ * the one a new search would find.
+ */
+function createFilesystemSeparatorSearch(value: string): (start: number) => boolean {
+  let found = -1;
+  return (start) => {
+    if (found < start) found = findFilesystemSeparatorToken(value, start);
+    return found < value.length;
+  };
 }
 
 function trimPathSpanEnd(value: string, start: number, end: number): number {
@@ -451,6 +470,7 @@ function isClearProseBoundaryToken(value: string, start: number, end: number): b
 function findUnquotedPathEnd(
   value: string,
   start: number,
+  hasFilesystemSeparatorAfter: (start: number) => boolean,
   acceptFirstTokenPunctuation: boolean,
   acceptEndpointBeforeAnotherAbsolute: boolean,
   failClosedAmbiguity: boolean
@@ -507,8 +527,7 @@ function findUnquotedPathEnd(
       // otherwise keep scanning so a filesystem suffix cannot survive.
     } else if (
       isClearProseBoundaryToken(value, tokenStart, tokenEnd) &&
-      (!remainderContainsFilesystemSeparator(value, tokenEnd) ||
-        (!failClosedAmbiguity && !hasFilesystemEvidence))
+      (!hasFilesystemSeparatorAfter(tokenEnd) || (!failClosedAmbiguity && !hasFilesystemEvidence))
     ) {
       return resolveEndpoint();
     }
@@ -584,6 +603,7 @@ function isUnquotedPosixSpanCandidateAt(value: string, start: number): boolean {
 }
 
 function redactUnquotedAbsolutePathSpans(value: string): string {
+  const hasFilesystemSeparatorAfter = createFilesystemSeparatorSearch(value);
   const parts: string[] = [];
   let copyStart = 0;
   let index = 0;
@@ -602,6 +622,11 @@ function redactUnquotedAbsolutePathSpans(value: string): string {
       previous === "." ||
       previous === ">" ||
       previous === "|";
+    // First, because the checks below read the rest of the token.
+    if (!hasCommonBoundary) {
+      index++;
+      continue;
+    }
     const startsForwardSlashUnc =
       value.charCodeAt(index) === 0x2f && value.charCodeAt(index + 1) === 0x2f;
     const startsHttpUrl =
@@ -617,8 +642,7 @@ function redactUnquotedAbsolutePathSpans(value: string): string {
       value.charCodeAt(index + 1) !== 0x2f &&
       !hasRouteContextBefore(value, index) &&
       isUnquotedPosixSpanCandidateAt(value, index);
-    const hasBoundary = hasCommonBoundary || (isWindowsPath && previous === ":");
-    if (!hasBoundary || (!isWindowsPath && !isFileUriPath && !isPosixPath)) {
+    if (!isWindowsPath && !isFileUriPath && !isPosixPath) {
       index++;
       continue;
     }
@@ -632,6 +656,7 @@ function redactUnquotedAbsolutePathSpans(value: string): string {
     const pathEnd = findUnquotedPathEnd(
       value,
       index,
+      hasFilesystemSeparatorAfter,
       isWindowsPath || isFileUriPath || isKnownPosixPath,
       isWindowsPath || isFileUriPath || isKnownPosixPath,
       isWindowsPath || isFileUriPath || isKnownPosixPath
@@ -758,9 +783,16 @@ function looksLikeEvalStackLocation(token: string): boolean {
   return token.length <= 64 && token.startsWith("[eval]") && hasNumericLineColumnSuffix(token, 6);
 }
 
-function isRecognizedStackPathAt(value: string, start: number): boolean {
+function findTrimmedTokenEnd(value: string, start: number): number {
+  return trimPathSpanEnd(value, start, findTokenEnd(value, start));
+}
+
+function isRecognizedStackPathAt(
+  value: string,
+  start: number,
+  tokenEnd = findTrimmedTokenEnd(value, start)
+): boolean {
   if (hasAbsoluteFileUriAt(value, start)) return true;
-  const tokenEnd = trimPathSpanEnd(value, start, findTokenEnd(value, start));
   const token = value.slice(start, tokenEnd);
   return (
     looksLikeAbsolutePath(token) ||
@@ -815,14 +847,21 @@ function looksLikeStackFrameAt(value: string, atIndex: number, allowDirectPath: 
   );
 }
 
-function looksLikeAtSignStackFrameAt(value: string, frameStart: number): boolean {
-  const tokenEnd = trimPathSpanEnd(value, frameStart, findTokenEnd(value, frameStart));
+function looksLikeAtSignStackFrameAt(
+  value: string,
+  frameStart: number,
+  tokenEnd = findTrimmedTokenEnd(value, frameStart)
+): boolean {
   const atSign = value.indexOf("@", frameStart);
   if (atSign <= frameStart || atSign >= tokenEnd || atSign - frameStart > 256) return false;
-  return isStackFrameLabel(value, frameStart, atSign) && isRecognizedStackPathAt(value, atSign + 1);
+  return (
+    isStackFrameLabel(value, frameStart, atSign) &&
+    isRecognizedStackPathAt(value, atSign + 1, tokenEnd)
+  );
 }
 
 function findSerializedStackFrameStart(value: string): number {
+  let tokenEnd = -1;
   for (let index = 0; index < value.length; index++) {
     const separatorLength = serializedLineSeparatorLengthAt(value, index);
     if (separatorLength === 0) continue;
@@ -833,9 +872,11 @@ function findSerializedStackFrameStart(value: string): number {
       if (adjacentSeparatorLength === 0) break;
       frameStart += adjacentSeparatorLength;
     }
+    // One token can hold many separators.
+    if (frameStart >= tokenEnd) tokenEnd = findTrimmedTokenEnd(value, frameStart);
     if (
       looksLikeStackFrameAt(value, frameStart, true) ||
-      looksLikeAtSignStackFrameAt(value, frameStart)
+      looksLikeAtSignStackFrameAt(value, frameStart, tokenEnd)
     ) {
       let separatorStart = index;
       while (separatorStart > 0 && value.charCodeAt(separatorStart - 1) === 0x5c) {
@@ -843,6 +884,8 @@ function findSerializedStackFrameStart(value: string): number {
       }
       return separatorStart;
     }
+    // The other separators of this run lead to the same frame.
+    index = frameStart - 1;
   }
   return -1;
 }
@@ -887,7 +930,8 @@ function findPhysicalStackFrameStart(value: string): number {
     ) {
       return index;
     }
-    index += separatorLength - 1;
+    // The other separators of this run lead to the same frame.
+    index = frameStart - 1;
   }
   return -1;
 }

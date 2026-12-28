@@ -28,7 +28,7 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-Utilizați o casă cu propriul arbore de dependență pentru instalare. Pentru a potrivi versiunea npm a lui CI, utilizați pinul din [config/ci/toolchain.json](config/ci/toolchain.json).
+Utilizați o casă cu propriul arbore de dependență pentru instalare. Pentru a potrivi versiunea npm a lui CI, utilizați pinul din [config/ci/toolchain.json](../../../config/ci/toolchain.json).
 
 `setup:dev` pregătește executabilul Bun blocat, verifică runtimele native instalate, sincronizează `.env` și instalează cârlige Husky. Pregătiți executabilul OpenCode înainte de a rula suita de integrare local.
 
@@ -43,13 +43,13 @@ Rulați `npm run env:sync` pentru a crea `.env` din șablon sau adăugați intr�
 
 Variabile cheie pentru dezvoltare:
 
-| Variabilă              | Implicit de dezvoltare   | Descriere                        |
-| ---------------------- | ------------------------ | -------------------------------- |
-| `PORT`                 | `20128`                  | Port server                      |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Baza URL pentru frontend         |
-| `JWT_SECRET`           | (generat la pornire)     | secret de semnare JWT            |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | Prima parolă de conectare        |
-| `APP_LOG_LEVEL`        | `info`                   | Nivelul de verbozitate în jurnal |
+| Variabilă              | Implicit de dezvoltare   | Descriere                                                                                                                             |
+| ---------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                  | Port server                                                                                                                           |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Baza URL pentru frontend                                                                                                              |
+| `JWT_SECRET`           | (generat la pornire)     | secret de semnare JWT                                                                                                                 |
+| `INITIAL_PASSWORD`     | _(dezactivat)_           | Parolă opțională de prima pornire; lăsați nesetat pentru vrăjitorul de onboarding (jeton de bootstrap unic în jurnalele off-loopback) |
+| `APP_LOG_LEVEL`        | `info`                   | Nivelul de verbozitate în jurnal                                                                                                      |
 
 ### Setări tablou de bord
 
@@ -82,7 +82,7 @@ npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-Compilarea contribuitorului efectuează validare numai prin compilare: nu asamblează distribuția autonomă și nu construiește active de ambalare native opționale. Utilizați versiunea obișnuită de producție atunci când trebuie să validați pachetul care poate fi expediat.
+Compilarea contribuitorului efectuează validare doar prin compilare: nu asamblează distribuția autonomă și nu construiește active de ambalare native opționale. Utilizați versiunea obișnuită de producție atunci când trebuie să validați pachetul care poate fi expediat.
 
 ### Creați aspectul de ieșire
 
@@ -187,7 +187,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -211,7 +211,10 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 Note de acoperire:
 
 - `npm run test:coverage` șterge `coverage/` înainte de a rula `c8`. Măsoară acoperirea sursei pentru suita principală de teste unitare, exclude `tests/**` și include `open-sse/**`.
-- Solicitările de tragere trebuie să mențină poarta de acoperire la** 60%+** statements/lines/functions/branches
+- Steagul său `--check-coverage` impune 60% statements/lines/functions/branches. Acesta este pragul absolut al regulii Hard 9 în [`AGENTS.md`](../../../AGENTS.md), nu bara care decide o cerere de extragere.
+- Bara de blocare este clichetul de acoperire: valorile `coverage.*` în [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), judecate după CI** Acoperire** verifica. Citiți valorile curente din acel fișier, nu dintr-un document: eliberarea le strânge cu `npm run quality:ratchet -- --update`. O alergare care trece de podeaua de 60% poate eșua totuși clichetul.
+- Pe o mașină de dezvoltare tipică, `npm run test:coverage` monolitic poate să nu se termine. Întreaga suită scrie zeci de gigaocteți de acoperire brută V8, iar `c8` o pliază pe toate la sfârșitul rulării. CI nu rulează așa. Fiecare fragment de unitate își pliază propria acoperire, iar lucrarea Acoperire combină rezultatele fragmentului într-un singur raport ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), secțiunile „Acoperire unitară: îmbinat pe fragment” și „Clichet de acoperire rulează în `test-coverage`”).
+- Pentru a citi rezultatul care decide o cerere de extragere, deschideți-o** Acoperire** verifica. Rezumatul postului conține raportul de acoperire și rezultatul clichetului, iar artefactul `coverage-report` conține `coverage-summary.json` și `coverage-report.md`. Lucrarea rulează numai când fiecare fragment de unitate a fugit și a trecut. La o cerere de extragere nefinalizată, la o solicitare de extragere, CI clasifică ca neavând modificări de cod sau după o ciob roșu,** Acoperire** se afișează ca omis, fără rezumat sau artefact. La o cerere de extragere non-schiță care modifică codul și a fost deschisă dintr-o ramură a acestui depozit, the**PR Acoperire Comentariu** job postează raportul ca comentariu. Când Acoperirea nu a rulat, acel comentariu spune că artefactul de acoperire nu era disponibil.
 - Dacă un PR modifică codul de producție în `src/`, `open-sse/`, `electron/` sau `bin/`, trebuie să adauge sau să actualizeze teste automate în același PR
 - `npm run coverage:report` tipărește raportul detaliat fișier cu fișier de la cea mai recentă rulare de acoperire
 - `npm run test:coverage:legacy` păstrează valoarea mai veche pentru comparație istorică
@@ -219,7 +222,7 @@ Note de acoperire:
 
 ### Cerințe pentru cererea de tragere
 
-Înainte de a deschide un PR, utilizați [Calea de Aur Contribuție](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) pentru a rula bucla concentrată pentru ceea ce ați schimbat. Suita completă de unități (4 CI shards), Vitest, the** 60%+** poarta de acoperire și construcția de producție sunt responsabilitatea lui CI rularea lor local — nu adaugă niciun semnal pe care verificările PR nu vi le vor da deja, iar pe mașinile mai mici poate satura gazda (#8084):
+Înainte de a deschide un PR, utilizați [Calea de Aur Contribuție](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) pentru a rula bucla concentrată pentru ceea ce ați schimbat. Suita completă de unități (sharded în CI, vezi [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, podeaua de acoperire și clichetul (vezi „Notele de acoperire” de mai sus) și construcția de producție sunt responsabilitatea lui CI— rularea lor local nu adaugă niciun semnal pe care verificările PR nu vă vor da deja, iar pe mașinile mai mici poate satura gazda: (#8084)
 
 - Rulați fișierele de testare care acoperă modificarea dvs.: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - Rulați `npm run lint`
@@ -233,7 +236,7 @@ Starea actuală a testului:** 122 de fișiere de test unitar** acoperire:
 - Furnizor de traducători și conversie de format
 - Limitarea ratei, întrerupătorul de circuit și rezistența
 - Cache semantic, idempotenta, urmarirea progresului
-- Operații și schemă cu baze de date (21 module DB )
+- Operații cu baze de date și schemă (21 module DB )
 - OAuth fluxuri și autentificare
 - validarea punctului final API (Zod v4)
 - instrumentele serverului MCP și aplicarea domeniului de aplicare
@@ -420,7 +423,7 @@ Scrieți teste unitare în `tests/unit/` care să acopere cel puțin:
 - [ ] Răspunsurile de eroare sunt direcționate prin `buildErrorBody()` / `sanitizeErrorMessage()` — fără urme brute de stivă în corpurile de răspuns (a se vedea [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md) )
 - [ ] Comenzile Shell (`exec` / `spawn`) trec valorile de rulare prin `env`, nu prin interpolare de șiruri
 - [ ] Toate intrările validate cu scheme Zod
-- [ ] Jurnalul modificărilor** fragment** adăugat sub `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` pentru modificări adresate utilizatorului (vezi [`changelog.d/README.md`](./changelog.d/README.md) ) — do** nu** editați `CHANGELOG.md` direct; fragmentele sunt agregate la momentul lansării și nu intră niciodată în conflict între PRs
+- [ ] Jurnalul modificărilor** fragment** adăugat sub `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` pentru modificări adresate utilizatorului (vezi [`changelog.d/README.md`](../../../changelog.d/README.md) ) — do** nu** editați `CHANGELOG.md` direct; fragmentele sunt agregate la momentul lansării și nu intră niciodată în conflict între PRs
 - [ ] Documentația actualizată (dacă este cazul)
 - [ ] Nu s-au deschis alerte noi CodeQL /Scanare secretă sau fiecare a fost respinsă cu o justificare tehnică care face referire la documentul `docs/security/` relevant
 - [ ] Rute care generează procese secundare (`/api/mcp/`, `/api/cli-tools/runtime/`) clasificate ca `isLocalOnlyPath()` în `src/server/authz/routeGuard.ts` — vezi [Hard Rule #15](docs/security/ROUTE_GUARD_TIERS.md)

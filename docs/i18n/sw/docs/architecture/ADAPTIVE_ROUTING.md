@@ -243,15 +243,13 @@ Faili: `open-sse/services/routing/otel.ts`
   `OTEL_EXPORTER_OTLP_ENDPOINT`) lazima iwekwe; vinginevyo sinki haisajiliwi
   na hakuna msimbo wa OTel unaoendeshwa.
 
-## 5. Uwezo wa kueleza
+## 5. Ufafanuzi
 
-- `GET /v1/explain/routing` hurudisha `RoutingEvent` za hivi karibuni (maamuzi halisi,
-  mapya zaidi kwanza) na muhtasari wa ubora kwa kila mtoa huduma/modeli.
-- Uthibitishaji unafanana na `/v1/combos` (ufunguo wa API wa Bearer au kipindi cha dashibodi; bila utambulisho kwenye
-  usakinishaji wa ndani wa mtumiaji mmoja wenye `REQUIRE_API_KEY=false`).
-- Ufuatiliaji wa kila mwito katika kiwango cha mchanganyiko bado unapatikana kupitia
-  `decisionTrace.ts` iliyopo (kichwa `X-OmniRoute-Combo-Trace`).
-- Usalama: matukio hubeba metadata ya uelekezaji pekee, kamwe si vidokezo/miili/vitambulisho vya siri.
+- `GET /v1/explain/routing` hurejesha `RoutingEvent` s za hivi majuzi (maamuzi halisi, mapya zaidi kwanza) na muhtasari wa ubora wa per-provider/model.
+- Auth huakisi `/v1/combos` (Kipindi cha ufunguo wa API au dashibodi ya Mbebaji; bila jina kwenye uwekaji wa ndani wa mtumiaji mmoja na `REQUIRE_API_KEY=false`).
+- Tukio ni la ufunguo wa API wa ombi lake. Kitufe cha kawaida husoma matukio yake tu. Kitufe cha `manage` -scope na kipindi cha dashibodi bila ufunguo soma matukio yote. Ufunguo usiojulikana au uliobatilishwa hupata 401. Ukiwa na `REQUIRE_API_KEY=false`, usomaji usiojulikana hupata matukio yote, kwa hivyo upeo huu hulinda matukio wakati tu vitufe vya API vinavyohitajika.
+- Ufuatiliaji wa kila ombi la kiwango cha mseto unaendelea kupatikana kupitia `decisionTrace.ts` iliyopo (kichwa `X-OmniRoute-Combo-Trace`).
+- Usalama: matukio hubeba metadata ya uelekezaji pekee, kamwe prompts/bodies/credentials.
 
 ## 6. Ujumuishaji wa safu ya tathmini (utayari kwa Future AGI)
 
@@ -306,13 +304,15 @@ kikamilifu bila kuwepo kwa mtathmini.
     - Muundo wa Rust wa `RoutingEvent` — safu ya data ni TypeScript; aina ya TS
       ndiyo toleo sawia lililorekebishwa.
 
-## 8. Marejeleo ya usanidi
+## 8. Rejea ya usanidi
 
-| Kigezo                        | Chaguo-msingi | Athari                                                                                           |
-| ----------------------------- | ------------- | ------------------------------------------------------------------------------------------------ |
-| `OMNIROUTE_OTEL_ENDPOINT`     | hakijawekwa   | Kikiwekwa, huwezesha kisafirishaji cha ufuatiliaji cha OTLP/HTTP (k.m. `http://collector:4318`). |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | hakijawekwa   | Lakabu mbadala ya endpoint ya OTLP.                                                              |
-| `OTEL_SERVICE_NAME`           | `omniroute`   | Sifa ya rasilimali ya `service.name`.                                                            |
+| Inaweza kubadilika                  | Chaguomsingi | Athari                                                                                                                                                      |
+| ----------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_OTEL_ENDPOINT`           | haijawekwa   | Inapowekwa, huwezesha kisafirishaji OTLP/HTTP (km `http://collector:4318`). Uelekezaji kwingine haufuatwi.                                                  |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`       | haijawekwa   | Lakabu mbadala kwa sehemu ya mwisho OTLP.                                                                                                                   |
+| `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | haijawekwa   | Vichwa vya msafirishaji wa ufuatiliaji, kama `name=value` inavyooanisha na thamani zilizosimbwa kwa asilimia.                                               |
+| `OTEL_EXPORTER_OTLP_HEADERS`        | haijawekwa   | Njia mbadala kwa vichwa vya ufuatiliaji. Wakati `OMNIROUTE_OTEL_ENDPOINT` imewekwa, hutumwa tu ikiwa `OTEL_EXPORTER_OTLP_ENDPOINT` itataja mkusanyaji sawa. |
+| `OTEL_SERVICE_NAME`                 | `omniroute`  | `service.name` sifa ya rasilimali.                                                                                                                          |
 
 ## 9. Majaribio
 

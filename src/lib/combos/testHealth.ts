@@ -135,7 +135,7 @@ export function buildComboTestRequestBody(
     messages: { role: string; content: string }[];
     max_tokens: number;
     stream: boolean;
-    reasoning_effort?: "none";
+    reasoning_effort?: "none" | "minimal";
   } = {
     model: modelStr,
     messages: [{ role: "user", content: buildComboTestPrompt() }],
@@ -151,6 +151,15 @@ export function buildComboTestRequestBody(
   // OpenAI-compatible endpoints 400 unknown parameters.
   if (isGeminiComboProbe(modelStr)) {
     body.reasoning_effort = "none";
+  }
+
+  // Muse Ember legs spend the 64-token probe cap on hidden reasoning and
+  // surface no content unless reasoning is requested at the lowest supported
+  // effort with headroom. Verified per provider 2026-12-14: minimal+1024
+  // returns text on every Ember leg; none/low/64 do not.
+  if (/(?:^|\/)muse-ember/i.test(modelStr)) {
+    body.reasoning_effort = "minimal";
+    body.max_tokens = Math.max(body.max_tokens, 1024);
   }
   return body;
 }

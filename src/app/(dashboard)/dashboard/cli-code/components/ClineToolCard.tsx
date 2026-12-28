@@ -8,6 +8,7 @@ import { InlineCode } from "@omniroute/ui-kit/inline-code";
 import Input from "@/shared/components/Input";
 import Select from "@/shared/components/Select";
 import ProviderIcon from "@/shared/components/ProviderIcon";
+import ToolBackups from "./ToolBackups";
 import CliStatusBadge from "./CliStatusBadge";
 import { useTranslations } from "next-intl";
 import { Field } from "@omniroute/ui-kit/field";
@@ -15,6 +16,7 @@ import { DEFAULT_DISPLAY_BASE_URL } from "@/shared/hooks";
 import { cn } from "@/shared/utils/cn";
 import { CARD_TOGGLE_CLASS, cardToggleProps } from "./cardToggle";
 import Notice from "@/shared/components/Notice";
+import CodePreview from "@/shared/components/CodePreview";
 import { CardSection } from "@/shared/components/Card";
 
 const CLOUD_URL = process.env.NEXT_PUBLIC_CLOUD_URL;
@@ -418,53 +420,35 @@ export default function ClineToolCard({
                     </Notice>
                   )}
 
-                  {/* Backups section */}
-                  <div className="border-t border-border pt-3 mt-1">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      tone="muted"
-                      aria-expanded={showBackups}
-                      onClick={() => setShowBackups(!showBackups)}
-                      className="gap-2 px-0 text-sm"
-                    >
-                      <Icon
-                        name="chevron_right"
-                        size={16}
-                        className={cn("transition-transform", showBackups && "rotate-90")}
+                  {/* Cline CLI 3.x reads its own providers.json: show its own command. */}
+                  {tool.guideSteps?.map((item) => (
+                    <CardSection key={item.step} className="flex flex-col gap-1">
+                      <p className="text-sm font-medium">
+                        {t(`guides.cline.steps.${item.step}.title`)}
+                      </p>
+                      <p className="text-xs text-text-muted">
+                        {t(`guides.cline.steps.${item.step}.desc`)}
+                      </p>
+                      <CodePreview
+                        showHeader={false}
+                        variant="surface"
+                        code={
+                          item.value?.replace(
+                            /\{\{baseUrl\}\}/g,
+                            getEffectiveBaseUrl().replace(/\/v1$/, "") + "/v1"
+                          ) ?? ""
+                        }
                       />
-                      <Icon name="backup" size={16} />
-                      {t("backups")} {backups.length > 0 && `(${backups.length})`}
-                    </Button>
-                    {showBackups && backups.length > 0 && (
-                      <div className="mt-2 flex flex-col gap-1.5 pl-6">
-                        {backups.map((b) => (
-                          <div
-                            key={b.id}
-                            className="flex items-center justify-between gap-2 p-2 rounded bg-bg-subtle/50 text-xs"
-                          >
-                            <div className="flex flex-col">
-                              <span className="font-medium">{b.originalFile}</span>
-                              <span className="text-text-muted">
-                                {new Date(b.createdAt).toLocaleString()}
-                              </span>
-                            </div>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleRestoreBackup(b.id)}
-                              loading={restoringBackup === b.id}
-                            >
-                              {t("restore")}
-                            </Button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                    {showBackups && backups.length === 0 && (
-                      <p className="mt-2 pl-6 text-xs text-text-muted">{t("noBackupsAvailable")}</p>
-                    )}
-                  </div>
+                    </CardSection>
+                  ))}
+
+                  <ToolBackups
+                    backups={backups}
+                    expanded={showBackups}
+                    onToggle={() => setShowBackups(!showBackups)}
+                    restoringBackup={restoringBackup}
+                    onRestore={handleRestoreBackup}
+                  />
                 </>
               )}
             </div>
