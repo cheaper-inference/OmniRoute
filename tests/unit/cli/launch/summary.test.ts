@@ -288,3 +288,34 @@ test("summary: json mode does not print the summary text on stderr", async () =>
   assert.equal(JSON.parse(r.stdout.text).summary.requests, 4);
   assert.equal(r.stderr.text.includes(TOKEN) || r.stdout.text.includes(TOKEN), false);
 });
+
+test("summary: absent counters omit token details, empty models and zero fallbacks", async () => {
+  const r = await run({ usage: async () => ({ models: [], fallbacks: 0 }) });
+  assert.deepEqual(
+    r.stderr.text.split("\n").filter((line) => line.includes("session:")),
+    ["omniroute: fake session: 0 requests"]
+  );
+});
+
+test("summary: input-only usage keeps zero cost and defaults output tokens to zero", async () => {
+  const r = await run({ usage: async () => ({ requests: 2, inputTokens: 7, costUsd: 0 }) });
+  assert.deepEqual(
+    r.stderr.text.split("\n").filter((line) => line.includes("session:")),
+    ["omniroute: fake session: 2 requests, 7 in / 0 out tokens, $0.0000"]
+  );
+});
+
+test("summary: output-only usage defaults input tokens without inventing a cost", async () => {
+  const r = await run({ usage: async () => ({ requests: 3, outputTokens: 5 }) });
+  assert.deepEqual(
+    r.stderr.text.split("\n").filter((line) => line.includes("session:")),
+    ["omniroute: fake session: 3 requests, 0 in / 5 out tokens"]
+  );
+});
+
+test("summary: a non-object response does not print fabricated usage or change the exit code", async () => {
+  const r = await run({ exitCode: 7, usage: async () => "unavailable" });
+  assert.equal(r.outcome.exitCode, 7);
+  assert.doesNotMatch(r.stderr.text, /session:|0 requests/);
+  assert.equal(r.stdout.text, "");
+});

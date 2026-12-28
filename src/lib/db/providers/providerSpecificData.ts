@@ -75,6 +75,11 @@ const RELOGIN_KEPT_SETTING_KEYS = [
   "tags",
   "excludedModels",
   "excluded_models",
+  // Mistral Vibe: the transport decides which Mistral budget pays.
+  "transportMode",
+  "httpCallSourceAttribution",
+  "acpBinary",
+  "vibeHome",
 ] as const;
 
 export type ConnectionProviderSpecificDataOptions = {

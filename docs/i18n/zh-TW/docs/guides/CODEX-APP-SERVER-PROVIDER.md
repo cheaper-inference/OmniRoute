@@ -50,20 +50,44 @@ sidecar 會在首次啟動時建立其 WS 能力權杖（存入共用的
 ## 3.連接+登入
 
 1. 在儀表板中，新增一個連接**OpenAI Codex （應用程式伺服器）** 。不需要API金鑰或令牌（它是一個無身份驗證提供者— sidecar 擁有身份驗證）。
-2. 如果 sidecar 的Codex CLI是**尚未登入**，連線運行狀況檢查報告_“正在運行但未登入”_（不是紅色驗證錯誤）。使用**使用ChatGPT登入**：這會在瀏覽器中執行標準Codex裝置-OAuth，然後透過以下方式將`~/.codex/auth.json`寫入共用磁碟區**申請授權**（同一個登入同時服務`codex`和`codex-app-server`提供者）。
-3. 登入後，運行狀況檢查將變為綠色（它驗證`/readyz`**和**`account/read` —即已通過身份驗證）並開始工作。
+2. 如果 sidecar 的Codex CLI是**尚未登入**，連線運行狀況檢查報告_“正在運行但未登入”_（不是紅色驗證錯誤）。使用**使用ChatGPT登入**：這會在瀏覽器中執行標準Codex裝置-OAuth，然後透過以下方式將`~/.codex/auth.json`寫入共用卷**申請授權**（同一個登入同時服務`codex`和`codex-app-server`提供者）。
+3. 登入後執行連線測試。它需要`/readyz`返回HTTP 200 且OmniRoute的WebSocket傳輸可用。如果已知CLI已登出，它會偵測`account/read`並報告登入要求。不確定的帳戶探測仍然可以使測試保持綠色。
 
 儀表板永遠不會破壞健康的現有`~/.codex/auth.json` — ，它僅在文件不存在或其代幣過時時才寫入（始終進行備份）。
 
-## 4. 部署情境
+### 帳戶使用和積分
 
-- **已有完成驗證之 Codex CLI 的操作人員** — 將主機上的
-  `~/.codex` 掛載至 sidecar（`codex-appserver-home`），並略過登入步驟。
-- **未在本機安裝 codex 的一般使用者** — 不受影響：sidecar 已包含
-  CLI。使用者只需透過儀表板進行驗證。
-- **裸機 OmniRoute（無 sidecar，使用主機上的 codex）** — 將
-  `OMNIROUTE_CODEX_APPSERVER_WS` 指向您自己的 `codex app-server`，並確保
-  主機上的 codex 已登入；若缺少該執行檔，則會顯示「尚未安裝 codex」提示。
+打開**使用→提供者限制**查看已登入Codex應用程式伺服器帳戶的使用視窗、已支付信用餘額以及Codex提供的銀行重置信用。這也適用於明確配置為使用應用程式伺服器傳輸的Codex連線。登入儀表板，然後在信用選擇器中選擇並確認銀行信用以重設應用程式伺服器帳戶的使用限制。 API客戶需要管理憑證才能列出或兌換銀行信用。忽略重置信用詳細資料的應用程式伺服器版本或帳戶可能會顯示計數而不提供重置。
+
+預設情況下，確認的重置不會清除OmniRoute連接的本地配額冷卻時間：冷卻時間將持續到結束。一旦來自相同守護程序的新讀取和帳戶報告再次允許普通使用，請開啟`CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN`功能標誌以清除它，以及連接的Codex配額系列模型鎖定。
+
+### 持久模式
+
+將`persistent_mode: true` （或`reasoning.effort: "persistent"`）發送到`POST /v1/responses`以使輪次運行長達 24 小時。應用程式伺服器必須執行Codex CLI 0.178.0 或更高版本，登入並在模型支援的工作中列出`persistent` 。否則，請求會在回合開始前失敗並顯示`persistent_*`錯誤代碼。
+
+對於非串流請求，請新增`background: true`以在回合繼續運行時取得回應 ID。使用該 ID 讀取狀態、取消轉彎或轉向。請參閱[背景和持續回應](../reference/API_REFERENCE.md#background-and-persistent-responses)。
+
+## 4. 部署場景
+
+- **具有已驗證Codex CLI操作員**—將您的主機`~/.codex`安裝到 sidecar (`codex-appserver-home`) 並跳過登入步驟。
+- **公共用戶，本地未安裝 codex** —不相關： sidecar 有CLI。使用者僅透過儀表板進行身份驗證。
+- **裸機OmniRoute （無 sidecar，主機 codex）** —將`OMNIROUTE_CODEX_APPSERVER_WS`指向您自己的`codex app-server`並確保主機 codex 已登入；如果二進位檔案遺失，則會出現「codex notinstalled」提示。
+
+### 當新模型故障時恢復
+
+首先確定受影響連線上的傳輸。配置為向OmniRoute發送請求的本地Codex CLI是**客戶**;在啟動它的電腦上檢查其版本。 `codex-app-server`提供者（或使用應用程式伺服器傳輸的`codex`連線）改為使用設定的應用程式伺服器URL後面的CLI 。檢查該運行時，而不是工作站或OmniRoute應用程式容器中的不同`codex` 。使用HTTP或回應WebSocket普通`codex`連線不使用主機CLI進行上游請求。
+
+- **已發布的 Compose sidecar：**從 Compose 專案目錄中，檢查 sidecar 中安裝的CLI ：
+
+  ```bash
+  docker compose --profile base --profile codex-app-server exec -T codex-app-server codex --version
+  ```
+
+- **您自己的應用程式伺服器：**在啟動服務的相同使用者和環境下在其主機上執行`codex --version` 。如果其啟動指令使用明確可執行路徑，請改為使用`--version`執行該執行檔。
+
+如果您確認運行時已過時，請透過其現有安裝方法進行更新。附帶的 sidecar 從[Dockerfile](../../Dockerfile)繼承了確切的`@openai/codex` pin，因此重建相同的來源會保留相同的CLI版本。從已包含較新CLI相容映像重新建立 sidecar，或在重新建立之前使用較新 pin 從來源重建。對於主機安裝，請在更新執行檔後重新啟動應用程式伺服器服務。重新檢查版本，測試相同的OmniRoute連接，並重試相同的模型。
+
+綠色連線測試確認準備就緒，而不一定是登入或模型存取。如果相同模型仍然失敗，請在假設CLI已過時之前驗證CLI是否已登入以及該模型可用於該連線和帳戶。
 
 ## 5. 住宅網路／UDP 輸出流量（操作人員額外設定，未隨附）
 

@@ -60,7 +60,7 @@ export const updatePricingSchema = z.record(
   z.record(z.string().trim().min(1), pricingFieldsSchema)
 );
 
-export const pricingSyncSourceSchema = z.enum(["litellm"]);
+export const pricingSyncSourceSchema = z.enum(["litellm", "freetheai"]);
 
 export const pricingSyncRequestSchema = z
   .object({

@@ -128,35 +128,35 @@ Az `EXPOSE_CC_DISCOVERY_ALIASES` környezeti változó kikényszeríti a globál
 
 > ⚠️ **Ablakeltérés nem Claude modelleknél.** A Claude Code minden általa nem felismert azonosítóhoz 200K-s kontextusablakot feltételez (a `/v1/models` végpontról nem tudja kiolvasni a valódi ablakméretet). Nagyobb ablakú modellnél (pl. a Kimi K2 256K-jánál) állítsa a `CLAUDE_CODE_AUTO_COMPACT_WINDOW` értéket a modell valódi ablakmérete alá, hogy az automatikus tömörítés ne induljon be idő előtt. A fenti generált profilok ezt már modellenként megteszik.
 
-## Bevezetési blokk az irányítópulton
+## Beépítési blokk a műszerfalon
 
-A Claude eszközkártya (**Irányítópult → CLI Code**) megjeleníti az adott példányhoz tartozó pontos `settings.json`-részletet a felderítési alias információs gombja mellett, egy másolás gombbal:
+A Claude szerszámkártya (** Irányítópult → CLI kód** ) a példány pontos `settings.json` töredékét jeleníti meg a Discovery-alias info gomb mellett, egy másolás gombbal:
 
 ```jsonc
 {
   "env": {
-    "ANTHROPIC_BASE_URL": "http://<az Ön OmniRoute-példánya>:20128",
-    "ANTHROPIC_AUTH_TOKEN": "<az Ön OmniRoute API-kulcsa>",
+    "ANTHROPIC_BASE_URL": "http://<your OmniRoute>:20128",
+    "ANTHROPIC_AUTH_TOKEN": "<your OmniRoute API key>",
     "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY": "1",
   },
 }
 ```
 
-Az alap-URL a kártya által feloldott cím (beleértve az Ön által megadott egyéni felülbírálást is), már normalizálva — `/v1` utótag és záró perjel nélkül. **A kulcs soha nem jelenik meg**: a blokk helyőrzőt tartalmaz, így sem képernyőkép, sem beillesztett kódrészlet nem szivárogtathatja ki. Írja felül a helyőrzőt a saját kulcsával.
+Az alap URL a kártya által megoldott (beleértve a beírt egyéni felülírást is), már normalizált — nincs `/v1` utótag, nincs perjel.** A kulcs soha nem jelenik meg** : a blokk helyőrzőt tartalmaz, így egy képernyőkép vagy egy beillesztett részlet nem szivároghat ki. Illessze rá a kulcsát.
 
-Adja hozzá a `CLAUDE_CODE_AUTO_COMPACT_WINDOW` változót ugyanahhoz az `env` blokkhoz minden olyan modellnél, amelynek tényleges kontextusablaka nem 200K — a Claude Code minden általa nem felismert azonosító esetén 200K méretet feltételez, ezért az automatikus tömörítés enélkül rossz ponton aktiválódik (lásd az előző szakasz figyelmeztetését). A kódrészlet-generátor ezt az értéket is elfogadja, így a célmodell ablakméretét ismerő hívó közvetlenül kiírhatja azt.
+Adja hozzá `CLAUDE_CODE_AUTO_COMPACT_WINDOW` ugyanahhoz `env` blokkhoz minden olyan modellhez, amelynek valós környezeti ablaka nem 200K. — Claude kód 200K-t feltételez minden olyan azonosító esetén, amelyet nem ismer fel, így az automatikus tömörítés egyébként rossz ponton indul el (lásd az előző szakasz figyelmeztetését). Ha azt szeretné, hogy a blokk megírja helyette, töltse ki** Automatikus ablaktömörítés (tokenek, opcionális)** 0 feletti egész számmal; a másolt kódrészlet ezután tartalmazza a változót. A mező üresen kezdődik, és csak számjegyeket tartalmaz; A 0 meg van jelölve és kimarad a kódrészletből.
 
-Forrás: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (tiszta, egységtesztekkel lefedett generátor), amelyet a `ClaudeGatewayOnboardingBlock` jelenít meg.
+Forrás: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (pure builder, unit-tested) renderelte a `ClaudeGatewayOnboardingBlock`.
 
-### Egy fiók rögzítése (opcionális)
+### Egy fiók rögzítése (nem kötelező)
 
-Ha minden Claude Code-kérést egy adott szolgáltatói fiókon keresztül szeretne küldeni, adja hozzá az `x-omniroute-connection` fejlécet az `ANTHROPIC_CUSTOM_HEADERS` használatával ugyanabban az `env` blokkban:
+Ha minden Claude kód kérést egy adott szolgáltatói fiókon keresztül szeretne elküldeni, adja hozzá a `x-omniroute-connection` fejlécet `ANTHROPIC_CUSTOM_HEADERS` keresztül ugyanabban a `env` blokkban:
 
 ```jsonc
 "ANTHROPIC_CUSTOM_HEADERS": "x-omniroute-connection: <connection id>"
 ```
 
-Másolja ki az azonosítót a szolgáltatói oldal kapcsolatának sorában található `xxxxxxxx…` címkéről. A rögzítés csak egyetlen modellhez tartozó azonosítókra (`provider/model`) vonatkozik, kombinációkra nem. A pontos tartalék viselkedést lásd a [Fiók rögzítése kérésenként](../reference/API_REFERENCE.md#account-pinning-per-request) szakaszban.
+Másolja ki az azonosítót a szolgáltató oldal csatlakozási sorában lévő `xxxxxxxx…` chipről. A pin csak egymodell azonosítókra (`provider/model`) vonatkozik, kombókra nem. A pontos tartalék viselkedésért lásd [: Fiókrögzítés kérésenként](../reference/API_REFERENCE.md#account-pinning-per-request).
 
 ---
 
@@ -249,11 +249,17 @@ további kapcsolókra. Felülbírálás futtatásonként: `--remote` / `--api-ke
 
 ## Hibaelhárítás
 
+### A késleltetett szerszámdefiníciókat a Anthropic elutasította
+
+A teljes eszközdefiníciót hordozó beszélgetés közbeni `tool_addition` -hoz Anthropic `inline-tools-2026-09-15` béta verziója szükséges. Amikor OmniRoute elküldi a blokkot a hivatalos Anthropic Messages végpontnak, akkor is megtartja a szükséges bétaverziót a végső kérésben, még akkor is, ha egy operátor más béta tokeneket konfigurál. Ez vonatkozik azokra a kompatibilis kapcsolatokra is, amelyek közvetlenül Anthropic hivatalos végpontjára mutatnak. A kérelemben már deklarált eszközre való hivatkozás megtarthatja az ügyfél által egyeztetett `mid-conversation-tool-changes-2026-07-01` bétaverziót, amelyet OmniRoute csak a hivatalos Anthropic Messages végponthoz továbbít.
+
+Harmadik féltől származó Anthropic-kompatibilis végpontok esetén OmniRoute továbbítja az ügyfél által egyeztetett bétaverziókat, kivéve `mid-conversation-tool-changes-2026-07-01`, és nem következtet a beépített eszközök támogatására a kérelemből. Az elérhetőségről és a támogatott formátumokról lásd [Anthropic beszélgetés közbeni eszköz módosítási útmutatóját](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages).
+
 **Claude kód figyelmen kívül hagyja az átjárót** — megerősítése, `ANTHROPIC_BASE_URL` rendelkezik** nincs `/v1`** és indítsa újra `claude` (az env-t indításkor egyszer olvassa el). `omniroute launch` intézi ezt helyetted.
 
 **`/model` picker üres / hiányzik az átjárómodellek** — szüksége van Claude Code v2.1.219 + és `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Csak `claude*` / `anthropic*` modell IDs jelenik meg a pickerben; minden más modellt erőltessen `ANTHROPIC_MODEL=<id>` vel (a profilok ezt teszik).
 
-**`400 Ambiguous model 'claude-…'`** — Claude A kód mindig elküldi** előtag nélküli** modell IDs (pl. `claude-opus-4-8`), így amikor a Claude Code (`cc/…`) és Claude (`claude/…`) szolgáltatók is összekapcsolódnak, a puszta azonosító két útvonalat egyezik, és OmniRoute nem hajlandó kitalálni. Javítsa meg mindkét módon: rögzítse az előtaggal ellátott azonosítót `ANTHROPIC_MODEL=cc/claude-opus-4-8`-val, vagy engedélyezze** Claude kód előnyben részesítése előtag nélküli Claude modelleknél** — a kapcsoló a Claude szolgáltató oldalán, vagy `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (alapértelmezett kikapcsolva; lásd: [Környezet](../reference/ENVIRONMENT.md) ) — amely a csupasz `claude-*` IDs Claude kódba irányítja. Az explicit szolgáltatói előtagok mindig nyernek.
+**`400 Ambiguous model 'claude-…'`** — Claude A kód mindig elküldi** előtag nélküli** modell IDs (pl. `claude-opus-4-8`), így amikor a Claude Code (`cc/…`) és Claude (`claude/…`) szolgáltatók is összekapcsolódnak, a puszta azonosító két útvonalat egyezik, és OmniRoute nem hajlandó kitalálni. Bármelyik módon javítsa meg: rögzítse `ANTHROPIC_MODEL=cc/claude-opus-4-8` előtaggal ellátott azonosítót, vagy kapcsolja be**Claude kód alapértelmezett** — a kapcsoló a Claude kódszolgáltató oldalon, vagy `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (alapértelmezett ki; lásd: [Környezet](../reference/ENVIRONMENT.md) ) — amely a csupasz `claude-*` IDs Claude kódba irányítja. Az explicit szolgáltatói előtagok mindig nyernek. Ha egyik sem csatlakozik, akkor egy kötőjeles azonosító, például `claude-sonnet-4-6` megegyezik az egyéb szolgáltatók listájának (`claude-sonnet-4.6`) pontozott alakjával is: az egyik aktív szolgáltató kapja meg a kérést. Ha többen is megteszik, akkor Anthropic megkapja, ha az egyikük, egyébként pedig az elsőként csatlakoztatott szolgáltató kapja meg, a többi pedig feladatátvételi célként ( [hogyan választja ki a puszta modellazonosító a szolgáltatóját](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider) ). Az ugyanabban az ezredmásodpercben létrehozott kapcsolatok megtartják a katalógus sorrendjét.
 
 **„automatikus mód… ez a munkamenet nem alkalmas” (az osztályozó kéréseket számlázzuk)** — automatikus módban Claude Code arra kéri a szervert, hogy vizsgálja felül a saját modellkérésein belüli műveleteket ( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ). Ehhez szükség van a `anthropic-beta` `dangerous-tool-use-2026-09-03` értékre és a `safeguards` testmezőre, hogy elérje Anthropic párként, és `safeguard_results` plusz az upstream tool-use IDs változatlan formában térjen vissza. OmniRoute ezt akkor teszi meg, ha a kérést a natív `claude` szolgáltatóhoz vagy egy `anthropic-compatible-*` csomóponthoz irányítják, akár streamelve, akár nem (regressziós védelem: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). Más célpontok nem tudják visszaadni a felülvizsgálatot, ezért Claude Code visszaáll a saját osztályozói kéréseihez, és megjeleníti a figyelmeztetést:
 

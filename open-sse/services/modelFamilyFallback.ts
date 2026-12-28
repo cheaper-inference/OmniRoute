@@ -15,8 +15,8 @@ import { getModelContextLimit } from "../../src/lib/modelCapabilities";
 import { parseModel } from "./model.ts";
 import { resolveProviderModelAlias } from "./modelCanonicalization.ts";
 import {
-  CONTEXT_OVERFLOW_REGEX,
   containsModelUnavailableMessage,
+  isContextOverflow,
   isResourceNotFoundResponse,
 } from "./errorClassifier.ts";
 import { resolveAntigravityModelId } from "../config/antigravityModelAliases.ts";
@@ -171,6 +171,7 @@ const FAMILY_FALLBACK_TEMPLATES: Record<string, readonly string[]> = {
   "claude-fable-5": ["claude-opus-4-8", "claude-opus-4-7", "claude-sonnet-5"],
 
   // Claude Opus family
+  "claude-opus-5-6": ["claude-opus-5-5", "claude-opus-5", "claude-opus-4-8", "claude-sonnet-5"],
   "claude-opus-5-5": ["claude-opus-5", "claude-opus-4-8", "claude-sonnet-5"],
   "claude-opus-5": ["claude-opus-4-8", "claude-opus-4-7", "claude-sonnet-5"],
   "claude-opus-4-8": ["claude-opus-4-7", "claude-opus-4-6", "claude-sonnet-5"],
@@ -178,7 +179,8 @@ const FAMILY_FALLBACK_TEMPLATES: Record<string, readonly string[]> = {
   "claude-opus-4-6": ["claude-opus-4-6-thinking", "claude-opus-4-5-20251101", "claude-sonnet-5"],
   "claude-opus-4-6-thinking": ["claude-opus-4-6", "claude-opus-4-5-20251101"],
 
-  // Claude Sonnet family — Sonnet 5 is the newest tier; degrade to 4.6 → 4.5 → 4.
+  // Claude Sonnet family — each version degrades to the ones before it, down to 4.
+  "claude-sonnet-5-6": ["claude-sonnet-5-5", "claude-sonnet-5", "claude-sonnet-4-6"],
   "claude-sonnet-5-5": ["claude-sonnet-5", "claude-sonnet-4-6", "claude-sonnet-4-5-20250929"],
   "claude-sonnet-5": [
     "claude-sonnet-4-6",
@@ -233,7 +235,7 @@ export function isModelUnavailableError(
 
 export function isContextOverflowError(status: number, errorMessage: string): boolean {
   if (status !== 400) return false;
-  return CONTEXT_OVERFLOW_REGEX.test(errorMessage);
+  return isContextOverflow(errorMessage);
 }
 
 // ── Fallback Resolution ──────────────────────────────────────────────────────

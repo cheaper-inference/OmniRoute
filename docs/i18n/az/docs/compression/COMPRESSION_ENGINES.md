@@ -51,94 +51,73 @@ daralda bilər, onu heç vaxt OmniRoute-un ölçülmüş nəticələrindən kən
 
 ## Mühərrik reyestri
 
-Reyestr `open-sse/services/compression/engines/registry.ts` faylında yerləşir. Mühərriklər ortaq
-bir müqavilə təqdim edir:
+Reyestr `open-sse/services/compression/engines/registry.ts` yaşayır. Mühərriklər ortaq müqaviləni ifşa edir:
 
-- `id`: `caveman` və ya `rtk` kimi sabit mühərrik identifikatoru
-- `apply(text, config)`: yığılmış konveyerlər tərəfindən istifadə edilən köhnə icra yolu
-- `compress(input, config)`: mətn + statistika qaytaran əsas icra yolu
-- `getConfigSchema()`: etibarlı konfiqurasiyanın JSON-Schema-ya bənzər strukturunu qaytarır
+- `id`: `caveman` və ya `rtk` kimi sabit mühərrik id
+- `apply(text, config)`: yığılmış boru kəmərləri tərəfindən istifadə edilən köhnə icra yolu
+- `compress(input, config)`: mətn + statistikasını qaytaran əsas icra yolu
+- `getConfigSchema()`: etibarlı konfiqurasiyanın JSON-Sxema kimi formasını qaytarır
 - `validateConfig(config)`: `{ valid, errors[] }` qaytarır
 
-Qeydiyyat üçün `registerCompressionEngine(engine)` (və ya mürəkkəb hallar üçün `registerEngine`)
-istifadə olunur və qəbul etməzdən əvvəl `assertValidEngine()` və `validateConfig(defaultConfig)` çağırılır.
-İcra zamanı mühərriki silmək üçün `unregisterCompressionEngine(id)` istifadə edin.
+Qeydiyyat qəbul etməzdən əvvəl `assertValidEngine()` və `validateConfig(defaultConfig)` çağıran `registerCompressionEngine(engine)` (və ya qabaqcıl hallar üçün `registerEngine` ) istifadə edir. Mühərriki iş vaxtında çıxarmaq üçün `unregisterCompressionEngine(id)` istifadə edin.
 
-`strategySelector.ts` sıxılma işə salınmazdan əvvəl daxili mühərrikləri qeydiyyata alır. Bu, önizləmə,
-icra zamanı sıxılma, yığılmış rejim, testlər və gələcək mühərriklər üçün eyni icra yolundan istifadə etməyə imkan verir.
+`strategySelector.ts` sıxılmadan əvvəl quraşdırılmış mühərrikləri qeyd edir. Bu, önizləmə, iş vaxtının sıxılması, yığılmış rejim, testlər və gələcək mühərriklərə eyni icra yolundan istifadə etməyə imkan verir.
 
-### MCP təsvirinin sıxılması (əlaqəli)
+### MCP təsviri sıxılma (əlaqəli)
 
-Ayrı bir reyestr MCP alət təsvirlərinin metadatasını reyestr səviyyəsində sıxır — baxın:
-`open-sse/mcp-server/descriptionCompressor.ts` və [MCP-SERVER.md](../frameworks/MCP-SERVER.md). O, Caveman
-qaydalarından təkrar istifadə edir, lakin sorğu faydalı yükü deyil, alət metadatası üzərində işləyir.
+Ayrı bir reyestr MCP alətinin təsviri metadatasını reyestr səviyyəsində — sıxışdırır, bax `open-sse/mcp-server/descriptionCompressor.ts` və [MCP-SERVER.md](../frameworks/MCP-SERVER.md). O, Caveman qaydalarını təkrar istifadə edir, lakin faydalı yükləri tələb etmir, alət metadatasında işləyir.
 
-### Əlavə daxili mühərriklər
+### Əlavə quraşdırılmış mühərriklər
 
-Caveman, RTK və LLMLingua-2 ilə yanaşı, reyestr bir neçə ixtisaslaşmış itkisiz /
-struktur mühərriklə təchiz olunur (yığılmış konveyerlər, sınaq mühiti və testlər tərəfindən istifadə edilir):
+Caveman, RTK və LLMLingua-2 dan başqa, reyestr bir neçə ixtisaslaşdırılmış itkisiz/struktur mühərrikləri (yığılmış boru kəmərləri, oyun meydançası və sınaqlar tərəfindən istifadə olunur) göndərir:
 
-| Mühərrik      | Id              | Nə edir                                                                                                                                                                                               |
-| ------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CCR           | `ccr`           | Content-Compress-Retrieve (H4): böyük bitişik mətn bloklarını məzmuna görə ünvanlanan istinadlarla əvəz edir, beləliklə təkrarlanan/böyük bloklar bir dəfə göndərilir və sonra onlara istinad edilir. |
-| headroom      | `headroom`      | SmartCrusher (H3 + N5): homogen JSON massivi faydalı yüklərinin sütunşəkilli `[N rows]` formasına itkisiz cədvəl sıxlaşdırılması.                                                                     |
-| ionizer       | `ionizer`       | Çox böyük homogen bloklar üçün başlanğıc/orta/son sətir nümunələməsi; buraxılan orta hissəni CCR məzmuna görə ünvanlanan istinad kimi saxlayır.                                                       |
-| session-dedup | `session-dedup` | Məzmun ünvanlı, dialoqlar arası dublikatların aradan qaldırılması (TokenMizer-dən ilhamlanıb): eyni sessiyanın əvvəlki dialoqlarında artıq görülmüş mətni ixtisar edir.                               |
+| Mühərrik        | İd               | Nə edir                                                                                                                                                                              |
+| --------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| CCR             | `ccr`            | Content-Compress-Retrieve (H4): böyük bitişik mətn bloklarını məzmun ünvanlı istinadlarla əvəz edir, beləliklə, repeated/large blokları bir dəfə göndərilir və sonra istinad edilir. |
+| baş boşluğu     | `headroom`       | SmartCrusher (H3 + N5): homojen JSON massivinin faydalı yüklərinin sütunlu `[N rows]` formasına itkisiz cədvəl şəklində sıxlaşdırılması.                                             |
+| ionlaşdırıcı    | `ionizer`        | çox böyük homojen bloklar üçün Head/middle/tail sıra seçmə, CCR məzmun ünvanlı arayış kimi örtülmüş ortanı saxlayır.                                                                 |
+| sessiya-deup    | `session-dedup`  | Məzmun ünvanlı çarpaz növbəli təkmilləşdirmə (TokenMizer-dən ilhamlanmış): eyni sessiyanın əvvəlki növbələrində artıq görünən mətni silir.                                           |
+| oxu həyat dövrü | `read-lifecycle` | Daxil olun, defolt deaktiv. Daha sonra Read/Write eyni yola toxunduqda Oxu aləti-nəticəsini qısa stuba yığır. İtkili və semantik: daha əvvəl göndərilmiş bir mesajı yenidən yazır.   |
 
-**CCR əldəetmə protokolu təlimatı (#8033):** CCR sorğuda ilk dəfə ≥1 bloku əvəz etdikdə,
-mühərrik marker → alət müqaviləsini çağırana öyrədən, bir dəfə əlavə olunan və idempotent
-`system` mesajını (`[CCR protocol]` sentinel-i ilə başlayan) əvvələ əlavə edir:
-`[CCR retrieve hash=<24hex> chars=N]` markerinin nə demək olduğunu, heşin olduğu kimi
-(kopyalanmalı olduğunu (bütün 24 onaltılıq simvol — səhv kopyalanmış heşlər "blok tapılmadı"
-hallarının ehtimal olunan səbəbidir) və `[dedup:ref sha=...]` markerinin "tarixçəyə geri bax"
-mənasını verdiyini, "aləti çağır" demək olmadığını bildirir. Qeyd **yalnız çağıranın elan etdiyi `tools[]`
-onun həqiqətən `omniroute_ccr_retrieve`-ə çata bildiyini təsdiqlədikdə** əlavə edilir
-(`open-sse/services/compression/engines/ccr/protocolInstruction.ts` daxilindəki
-`callerSupportsCcrRetrieve()`) — bu aləti olmayan adi OpenAI-uyğun çağıran heç vaxt çata bilmədiyi
-bir şeyi çağırmaq üçün təlimat almır. İdempotentlik əlavə etməzdən əvvəl mesaj tarixçəsində sentinel-in
-axtarılması ilə təmin olunur, buna görə çoxgedişli sorğular (əvvəlki mesajları yenidən təqdim edənlər)
-qeydi hər gedişdə təkrar-təkrar əlavə etmir.
+**CCR retrieve-protocol təlimatı (#8033):** CCR sorğuda ilk dəfə ≥ 1 blokunu əvəz etdikdə, mühərrik zəng edənə marker → alət müqaviləsini öyrədən tək, idempotent `system` mesajını ( `[CCR protocol]` sentinel ilə aparır) əvvəldən hazırlayır: `[CCR retrieve hash=<24hex> chars=N]` markeri nə deməkdir, heş sözbəsöz kopyalanmalıdır (bütün 24 hexlock simvolu səhv səbəb ola bilər" tapılmadı" səhvləri) və — markerinin `[dedup:ref sha=...]` alətə zəng etmək" deyil, "tarixə nəzər salmaq" mənasını verir. Qeyd enjekte edilir** yalnız zəng edənin elan etdiyi `tools[]` həqiqətən `omniroute_ccr_retrieve` çata biləcəyini sübut etdikdə** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — sadə OpenAI-a uyğun gələn zəng edən, bu aləti olmayan heç vaxt çata bilmədiyi bir şeyə zəng etmək üçün göstəriş almır. Idempotency inyeksiyadan əvvəl gözətçi üçün mesaj tarixçəsini skan etməklə tətbiq edilir, beləliklə, çoxdövrəli sorğular (əvvəlki mesajları təkrarlayan) qeydi hər növbəyə bir dəfə yığmaz.
 
-## Caveman
+### Uyğunluq
 
-Caveman rejimi adi mətnin semantik sıxlaşdırılmasına yönəlib:
+`compressToolResults` addım parametri defolt olaraq deaktivdir. Bu itkili seçim yalnız mətndən ibarət olan OpenAI söhbəti və Anthropic alətinin mətnlə ən son istifadəçi növbəsinə qarşı ən azı 1000 simvoldan ibarət nəticələrini qiymətləndirir. O, səhvlər kimi qeyd edilmiş nəticələri və mənbə kodu kimi görünən çıxışı saxlayır. Boş sətirlər, Markdown başlıqları, daxili kod, hasarlanmış kod blokları və nömrələr, yollar, URLs, xəta prefiksləri, yığın çərçivələri və ya `key=value` cütləri olan sətirlər simvol büdcəsindən kənarda saxlanılır.
 
-- kod bloklarını, URL-ləri, JSON-u, yolları və strukturlaşdırılmış verilənləri qoruyur
-- artıq sözləri, qeyri-müəyyən ifadələri, təkrarlanan konteksti və həddindən artıq uzun bağlayıcı ifadələri silir
-- `open-sse/services/compression/rules/` daxilində dilə uyğun fayl qaydaları paketlərini dəstəkləyir
-- köhnə `standard`, `aggressive` və `ultra` rejimləri vasitəsilə əlçatan qalır
+## Mağara adamı
 
-İdarəetmə panelindəki bölmə `Dashboard -> Context & Cache -> Caveman` yolundadır.
+Caveman rejimi normal nəsrin semantik kondensasiyasına diqqət yetirir:
 
-Caveman-in yuxarı axın layihəsi çıxış tokenlərinin `~75%` azalmasını, müqayisəli testlərdə
-`22-87%` diapazonu ilə orta hesabla `65%` çıxış qənaətini və `~46%` giriş sıxlaşdırmasını bildirir.
-OmniRoute birləşdirilmiş sorğu/kontekst qənaətini sənədləşdirərkən Caveman-in giriş tərəfi üçün
-göstəricidən istifadə edir; Caveman çıxış rejimi isə ayrıca cavab davranışı funksiyası olaraq qalır.
+- hasarlanmış kod bloklarını, URLs, JSON, yolları və strukturlaşdırılmış məlumatları qoruyur; hasarsız çoxsətirli kod yalnız sətirlərinin böyük əksəriyyəti koda bənzədikdə qorunur (`caveman.ts:241`)
+- doldurucu, hedcinq, təkrar kontekst və ətraflı birləşdirici ifadələri silir
+- `open-sse/services/compression/rules/` da dildən xəbərdar olan fayl qaydaları paketlərini dəstəkləyir
+- köhnə `standard`, `aggressive` və `ultra` rejimləri vasitəsilə əlçatan olaraq qalır
+
+Tablosunun səthi `Dashboard -> Context & Cache -> Caveman`.
+
+Caveman upstream `~75%` daha az çıxış tokeni, `22-87%` diapazonu olan etalonlarda `65%` orta çıxış qənaəti və `~46%` giriş-sıxılma aləti haqqında məlumat verir. OmniRoute yığılmış prompt/context qənaətlərini sənədləşdirərkən Caveman giriş tərəfindəki nömrədən istifadə edir; Caveman çıxış rejimi ayrıca cavab-davranış xüsusiyyəti olaraq qalır.
 
 ## RTK
 
-RTK rejimi əmr və alət çıxışına yönəlib:
+RTK rejimi əmr və alət çıxışına diqqət yetirir:
 
-- `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, Cargo/Go testləri,
-  TypeScript/Vite/Webpack yığımları, ESLint, npm audit/quraşdırmaları, Docker jurnalları,
-  shell `find`/`grep`, çağırış stekləri və ümumi jurnallar kimi çıxış siniflərini aşkarlayır
-- `open-sse/services/compression/engines/rtk/filters/` daxilindəki 49 JSON filtrini tətbiq edir
-- RTK üslublu deklarativ emal zəncirini dəstəkləyir: ANSI kodlarının silinməsi, əvəzləmə, çıxış uyğunlaşdıqda qısa qapanma,
-  sətirlərin silinməsi/saxlanması, hər sətir üzrə qısaltma, başlanğıc/son/maksimum sətir üzrə qısaltma və boş nəticə üçün ehtiyat variant
-- `.rtk/filters.json` daxilində etibar yoxlamasından keçən layihə filtrlərini və
-  `DATA_DIR/rtk/filters.json` daxilindəki qlobal filtrləri dəstəkləyir
-- ANSI ardıcıllıqlarını, gedişatla bağlı səs-küyü, təkrarlanan sətirləri və faydasız standart mətnləri silir
-- tədbir görülə bilən xətaları, xəbərdarlıqları, xülasələri, dəyişdirilmiş faylları və son hissədəki konteksti qoruyur
-- bərpa/sazlama üçün redaktə edilmiş xam çıxışı autentifikasiya olunmuş idarəetmə
-  marşrutları vasitəsilə istəyə bağlı olaraq saxlaya bilər
+- `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, Cargo/Go testləri, TypeScript/Vite/Webpack qurmaları, ESLint, npm audit/installs, Docker logs, shell `find`/`grep`, stack traces və generic logs kimi çıxış siniflərini aşkar edir
+- `open-sse/services/compression/engines/rtk/filters/` -dən daxili JSON filtrlərini tətbiq edir (hesab üçün `ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l` işə salın)
+- RTK tipli deklarativ boru kəmərini dəstəkləyir: ANSI soyulması, dəyişdirilməsi, uyğun çıxış qısaqapanması, strip/keep xətləri, hər sətirdə kəsilmə, head/tail/max-line kəsilməsi və boş geri qaytarma
+- `.rtk/filters.json` -da güvən qapalı layihə filtrlərini və `DATA_DIR/rtk/filters.json`-də qlobal filtrləri dəstəkləyir
+- zolaqlar ANSI ardıcıllığı, irəliləyiş səs-küyü, təkrarlanan xətlər və faydasız qazan lövhəsi
+- təsirli uğursuzluqları, xəbərdarlıqları, xülasələri, dəyişdirilmiş faylları və quyruq kontekstini qoruyur
+- xətt mərhələləri vasitəsilə nəticə xətlərini (`VET_OK`, `exit code 0`, `SUCCESS`, öz `[rtk:...]` markerlərini) qoruyur: əvvəllər yalnız `error`/`fail` stil diaqnostikası qorunurdu, ona görə də bir `warning:` xəttinə uyğun gələn daxiletmə siyahısı qaçışın keçdiyini göstərən yeganə sübutu sildi.
+- filtrin sətir silmə mərhələlərini (`includePatterns` / `dropPatterns` / `collapsePatterns`) yalnız əmr təsdiq edildikdə (detektorun etimadı `>= 0.5` və ya filtrin öz əmr nümunəsi uyğun gəlir) icra edir, çünki filtr seçimi də məzmun regexlərinə qayıdır və bir məzmun hiti `0.25` etimaddır: iki uyğun `git-branch` `* bullet` `cat README.md` geri qayıdırzqzq
+- hər bir fayl üçün bir neçə faylı birləşdirən alət nəticəsini (`--- path ---`, `=== path ===`, `<file path=...>`) elides edir, beləliklə ortadakı fayllar bir bütöv head/tail kəsilməsinin arxasında yox olmaq əvəzinə başlıqlarını və məzmununu saxlayır
+- isteğe bağlı olaraq təsdiqlənmiş idarəetmə marşrutları vasitəsilə recovery/debugging üçün redaktə edilmiş xam məhsulu saxlaya bilər
 
-İdarəetmə panelindəki bölmə `Dashboard -> Context & Cache -> RTK` yolundadır.
+Tablosunun səthi `Dashboard -> Context & Cache -> RTK`.
 
-Fərdi filtrlər, etibar, yoxlama və xam çıxışın bərpası ilə bağlı əməliyyat təfərrüatları
-[`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md) faylında verilib.
+Fərdi filtrlər üçün əməliyyat təfərrüatları, etibar, doğrulama və xammalın bərpası [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md) -da canlıdır.
 
-RTK-nin yuxarı axın layihəsi əmr çıxışının sıxlaşdırılması üçün `60-90%` qənaət bildirir. Onun README nümunəsində
-30 dəqiqəlik Claude Code sessiyasının `~118,000` tokendən `~23,900` tokenə endiyi, yəni `79.7%` qənaət edildiyi göstərilir.
+RTK upstream, əmr-çıxış sıxışdırması üçün `60-90%` qənaətini bildirir. Onun README nümunəsi `~118,000` tokenlərindən `~23,900` və ya `79.7%` saxlanmasına gedən 30 dəqiqəlik Claude Kod sessiyasını göstərir.
 
 ## LLMLingua-2 (Semantik Budama)
 

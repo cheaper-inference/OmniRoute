@@ -16,12 +16,16 @@ const { __setTlsFetchOverrideForTesting: __setPplxTlsFetchOverride } =
 const { __setTlsFetchOverrideForTesting: __setGrokTlsFetchOverride } =
   await import("../../open-sse/services/grokTlsClient.ts");
 
+const { __setMuseSparkBrowserProbeForTesting } =
+  await import("../../src/lib/providers/validation/webProvidersB.ts");
+
 const originalFetch = globalThis.fetch;
 
 test.afterEach(() => {
   globalThis.fetch = originalFetch;
   __setPplxTlsFetchOverride(null);
   __setGrokTlsFetchOverride(null);
+  __setMuseSparkBrowserProbeForTesting(undefined);
 });
 
 function toPlainHeaders(headers: HeadersInit | undefined) {
@@ -311,6 +315,9 @@ test("gitlab specialty validator treats 401 as invalid PAT", async () => {
 
 test("web-cookie provider validators accept valid Grok, Perplexity, Blackbox and Muse Spark session cookies", async () => {
   const calls = [];
+  // Muse Spark also needs Playwright Chromium on the host (#22524); pin it so the result
+  // does not depend on the machine running the suite.
+  __setMuseSparkBrowserProbeForTesting(async () => "available");
 
   // Grok now uses tlsFetchGrok (TLS-impersonating client) to bypass Cloudflare Enterprise.
   let grokTlsCall: { url: string; options: Record<string, unknown> } | null = null;

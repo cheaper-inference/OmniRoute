@@ -48,6 +48,12 @@ const CC_TEXT_ONLY: [string, string][] = [
   ["MiniMax M2.7 (CC)", "command-code/MiniMaxAI/MiniMax-M2.7"],
   ["MiniMax M2.5 (CC)", "command-code/MiniMaxAI/MiniMax-M2.5"],
   ["Qwen 3.6 Max Preview (CC)", "command-code/Qwen/Qwen3.6-Max-Preview"],
+  // Listed as text-only in Command Code's matrix and the live
+  // `/provider/v1/models?view=client` `inputModalities` (checked 2026-12-18);
+  // a live CLI probe on 2026-12-19 saw no image (Qwen3.7-Max returned
+  // NOVISION; Qwen3.6-Max-Preview and Step-3.5-Flash returned 404 upstream).
+  ["Qwen 3.7 Max (CC)", "command-code/Qwen/Qwen3.7-Max"],
+  ["Step 3.5 Flash (CC)", "command-code/stepfun/Step-3.5-Flash"],
 ];
 
 for (const [name, modelId] of CC_VISION) {

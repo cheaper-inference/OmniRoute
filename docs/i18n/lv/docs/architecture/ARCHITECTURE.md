@@ -13,7 +13,7 @@ Tas nodrošina vienu ar OpenAI saderīgu galapunktu (`/v1/*`) un maršrutē datp
 
 Galvenās iespējas:
 
-- Ar OpenAI saderīga API virsma CLI/rīkiem (516 pakalpojumu sniedzēji, 159 izpildītāja moduļi)
+- Ar OpenAI saderīga API virsma CLI/rīkiem (541 pakalpojumu sniedzēji, 159 izpildītāja moduļi)
 - Pieprasījumu/atbilžu tulkošana starp pakalpojumu sniedzēju formātiem
 - Modeļu kombinācijas atkāpšanās (vairāku modeļu secība)
 - Strukturēti kombinācijas soļi (`provider + model + connection`) ar izpildlaika secības noteikšanu, izmantojot `compositeTiers`
@@ -33,7 +33,7 @@ Galvenās iespējas:
 - Atbilžu sanitizēšana stingrai saderībai ar OpenAI SDK
 - Lomu normalizēšana (developer→system, system→user) starppakalpojumu sniedzēju saderībai
 - Strukturētās izvades konvertēšana (json_schema → Gemini responseSchema)
-- Lokālā pakalpojumu sniedzēju, atslēgu, aizstājvārdu, kombināciju, iestatījumu un cenu saglabāšana (122 DB moduļi)
+- Lokālā pakalpojumu sniedzēju, atslēgu, aizstājvārdu, kombināciju, iestatījumu un cenu saglabāšana (213 DB moduļi)
 - Lietojuma un izmaksu uzskaite, kā arī pieprasījumu reģistrēšana
 - Neobligāta mākoņa sinhronizācija vairāku ierīču/stāvokļa sinhronizācijai
 - IP atļauto/aizliegto saraksts API piekļuves kontrolei

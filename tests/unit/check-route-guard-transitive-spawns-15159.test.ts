@@ -274,3 +274,13 @@ test("G-09: every infra/frozen-sink entry is a code path with a justification an
   );
   assert.deepEqual(overlap, []);
 });
+
+test("G-09: the release extractors moved out of binaryManager.ts keep its frozen-sink entry (#23705)", () => {
+  const rel = "src/lib/versionManager/archiveSafety.ts";
+  assert.ok(rel in KNOWN_TRANSITIVE_SPAWN_SINKS, `${rel} must stay frozen G-09 debt`);
+  assert.match(KNOWN_TRANSITIVE_SPAWN_SINKS[rel], /^G-09 baseline 2026-10-18 \(#15965\)/);
+  assert.ok(
+    !(rel in TRANSITIVE_SPAWN_INFRA_MODULES),
+    `${rel} must not be reclassified as approved infrastructure without the owner`
+  );
+});

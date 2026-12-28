@@ -473,10 +473,10 @@ Dentro de una sesión interactiva:
 
 Dos valores predeterminados OmniRoute pueden sabotear silenciosamente sesiones Codex CLI de varias horas. Tampoco un Codex CLI configurando — ambos viven en el lado OmniRoute. Los usuarios que migran una configuración desde servidores proxy ascendentes que fijan cuentas y desactivan los cortes inactivos a menudo acceden a ambos y concluyen que OmniRoute "no puede mantener una sesión larga".
 
-| Síntoma                                                                                        | causa probable                                                                                               | Perilla                  |
-| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------ |
-| La sesión sigue cambiando de cuentas/la continuidad del caché de avisos se pierde entre turnos | La afinidad de sesión TTL es `0` (deshabilitada)                                                             | `sessionAffinityTtlMs`   |
-| La conexión muere a mitad del razonamiento sin ningún mensaje de cara al cliente               | El perro guardián de la transmisión inactiva se activa después de 10 minutos sin ningún fragmento ascendente | `STREAM_IDLE_TIMEOUT_MS` |
+| Síntoma                                                                                       | causa probable                                                                                               | Perilla                  |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------ |
+| La sesión sigue cambiando de cuenta/la continuidad del caché de avisos se pierde entre turnos | La afinidad de sesión TTL es `0` (deshabilitada)                                                             | `sessionAffinityTtlMs`   |
+| La conexión muere a mitad del razonamiento sin ningún mensaje de cara al cliente              | El perro guardián de la transmisión inactiva se activa después de 10 minutos sin ningún fragmento ascendente | `STREAM_IDLE_TIMEOUT_MS` |
 
 Discusiones relacionadas: [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (descargos de tareas largas), [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) (por qué la afinidad está desactivada por defecto). Seguimiento: [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287).
 
@@ -490,6 +490,8 @@ Discusiones relacionadas: [#7126](https://github.com/cheaper-inference/OmniRoute
 - O configuración PATCH con `sessionAffinityTtlMs` en** milisegundos** (rango Zod `0`–`86_400_000`, es decir, hasta 24 horas)
 
 > Renombrado en #7274 desde `codexSessionAffinityTtlMs` exclusivo del Codex. La clave heredada todavía se acepta como alias de sólo lectura; Las nuevas configuraciones deberían usar `sessionAffinityTtlMs`. La afinidad ahora se aplica a** cualquier** proveedor una vez que TTL está por encima de `0`, no solo Codex — consulte [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Afinidad de sesión.
+
+> **Qoder y otros proveedores.** La configuración es global y el pin se mantiene por proveedor, por lo que un TTL por encima `0` también mantiene una cuenta Qoder para una sesión. OmniRoute toma la clave de sesión del encabezado de una sesión (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), del cuerpo (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`) o de un hash del primer mensaje de usuario. Con TTL en `0` (el valor predeterminado), un combo puede enviar cada turno a una cuenta Qoder diferente, y un turno que se mueve a otra cuenta pierde el caché de avisos del primero. En el transporte PAT OmniRoute inicia un nuevo proceso `qodercli` para cada solicitud, por lo que afinidad mantiene la cuenta pero no una sesión de cliente Qoder. Consulte [Qoder en la Guía de proveedores](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 
 **¿Qué se rompe cuando se queda en 0?**
 

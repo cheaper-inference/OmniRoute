@@ -67,6 +67,28 @@ function textParts(text: string): Array<{ type: "text"; text: string }> {
   return [{ type: "text", text }];
 }
 
+function buildUcHistory(head: OpenAiMessage[]) {
+  const systems: string[] = [];
+  const history: UcHistoryEntry[] = [];
+
+  for (const m of head) {
+    const role = m.role;
+    if (role === "system") {
+      systems.push(ucContentToText(m.content));
+    } else if (role === "user") {
+      history.push({ role: "human", content: textParts(ucContentToText(m.content)) });
+    } else if (role === "assistant") {
+      history.push({ role: "assistant", content: textParts(ucContentToText(m.content)) });
+    } else if (role === "tool") {
+      history.push({
+        role: "human",
+        content: textParts(`[tool result] ${ucContentToText(m.content)}`),
+      });
+    }
+  }
+  return { systems, history };
+}
+
 /**
  * Assemble the persona `{ text, history }` from an OpenAI messages[] array.
  *
@@ -86,9 +108,6 @@ export function assembleUcTurn(
   opts: { identitySteer?: boolean } = {}
 ): { text: string; history: UcHistoryEntry[] } {
   const identitySteer = opts.identitySteer !== false;
-  const systems: string[] = [];
-  const history: UcHistoryEntry[] = [];
-
   let lastAssistant = -1;
   for (let i = 0; i < messages.length; i++) {
     if (messages[i]?.role === "assistant") lastAssistant = i;
@@ -96,22 +115,7 @@ export function assembleUcTurn(
   const head = lastAssistant >= 0 ? messages.slice(0, lastAssistant + 1) : [];
   const tail = lastAssistant >= 0 ? messages.slice(lastAssistant + 1) : messages;
 
-  for (const m of head) {
-    const role = m.role;
-    if (role === "system") {
-      systems.push(ucContentToText(m.content));
-    } else if (role === "user") {
-      history.push({ role: "human", content: textParts(ucContentToText(m.content)) });
-    } else if (role === "assistant") {
-      history.push({ role: "assistant", content: textParts(ucContentToText(m.content)) });
-    } else if (role === "tool") {
-      history.push({
-        role: "human",
-        content: textParts(`[tool result] ${ucContentToText(m.content)}`),
-      });
-    }
-  }
-
+  const { systems, history } = buildUcHistory(head);
   const activeParts: string[] = [];
   for (const m of tail) {
     const role = m.role;

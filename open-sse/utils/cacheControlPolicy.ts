@@ -106,7 +106,10 @@ const CACHING_PROVIDERS = new Set([
   // `prompt_cache_key` cache-routing hint for OpenAI in chatCore.
   "openai",
   "codex",
+  "chatgpt",
   "azure",
+  // `azure` is only the alias; the Azure OpenAI provider id (and its model prefix) is `azure-openai`.
+  "azure-openai",
   // Mistral caches the longest matching prefix automatically (64-token blocks, cached
   // tokens billed at 10%) and `prompt_cache_key` raises the hit chance. It rejects
   // explicit cache_control markers, so it stays out of OPENAI_FORMAT_CACHE_CONTROL_PROVIDERS.
@@ -155,7 +158,9 @@ const OPENAI_FORMAT_CACHE_CONTROL_PROVIDERS = new Set([
 const AUTOMATIC_PREFIX_CACHING_PROVIDERS = new Set([
   "openai",
   "codex",
+  "chatgpt",
   "azure",
+  "azure-openai",
   "mistral",
   "deepseek",
 ]);

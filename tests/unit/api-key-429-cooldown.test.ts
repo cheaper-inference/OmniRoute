@@ -273,11 +273,11 @@ describe("chatCore wiring (source-locked)", () => {
   );
 
   it("streaming executor site records 429 into key health (not only 2xx/401/403)", () => {
-    const i = executeSrc.indexOf("recordResponseKeyHealth(res.response,");
+    const i = executeSrc.search(/recordResponseKeyHealth\(\s*res\.response,/);
     assert.notEqual(i, -1, "streaming recordResponseKeyHealth call site must exist");
     assert.match(
       executeSrc,
-      /runWithCodexResponseFence\(\s*response,\s*\(\) =>\s*recordKeyHealthStatus\(\s*response\.status,/,
+      /runWithCodexResponseFence\(\s*response,\s*\(\) => \{[\s\S]*?recordDispatchedKeyHealth\([\s\S]*?recordKeyHealthStatus\([\s\S]*?response\.ok/,
       "the shared health recorder must preserve the response owner fence"
     );
     // Only the condition head counts — comments inside the block must not satisfy this.

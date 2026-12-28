@@ -12,7 +12,7 @@ OmniRoute je lokalni usmerjevalni prehod AI in nadzorna plošča, zgrajena na Ne
 
 Osnovne zmogljivosti:
 
-- Površina API združljiva z OpenAI, za CLI/tools (516 ponudnikov, 159 izvajalskih modulov)
+- Površina API združljiva z OpenAI, za CLI/tools (541 ponudnikov, 159 izvajalskih modulov)
 - prevod Request/response med formati ponudnika
 - Nadomestni kombinirani model (zaporedje več modelov)
 - Strukturirani kombinirani koraki (`provider + model + connection`) z vrstnim redom med izvajanjem `compositeTiers`
@@ -32,7 +32,7 @@ Osnovne zmogljivosti:
 - Odzivna sanacija za strogo združljivost OpenAI SDK
 - Normalizacija vloge (sistem razvijalec →, uporabnik sistema →) za združljivost med ponudniki
 - Strukturirana izhodna pretvorba (json_schema → Gemini responseSchema)
-- Lokalna obstojnost za ponudnike, ključe, vzdevke, kombinacije, nastavitve, cene (122 modulov DB )
+- Lokalna obstojnost za ponudnike, ključe, vzdevke, kombinacije, nastavitve, cene (213 modulov DB )
 - Usage/cost sledenje in beleženje zahtev
 - Izbirna sinhronizacija v oblaku za sinhronizacijo multi-device/state
 - IP allowlist/blocklist za nadzor dostopa API

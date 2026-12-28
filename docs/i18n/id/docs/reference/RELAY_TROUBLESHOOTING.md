@@ -4,11 +4,21 @@
 
 ---
 
-Relay (Vercel, Deno, Cloudflare) mengakhiri koneksi upstream pada backend
-serverless sehingga OmniRoute dapat mengirimkan lalu lintas keluar dari wilayah yang stabil sambil menjaga
-kunci API penyedia tetap berada di sisi server. Dokumen ini membahas dua mode kegagalan
-yang ditemui operator dalam produksi serta jalur pemulihan yang disediakan OmniRoute
-untuk masing-masing mode.
+Relai (Vercel, Deno, Cloudflare) mengakhiri koneksi upstream pada backend tanpa server sehingga OmniRoute dapat keluar dari wilayah stabil sambil menjaga kunci API penyedia di sisi server. Dokumen ini mencakup verifikasi kredensial lokal, diagnosis tantangan Cloudflare langsung, dan jalur pemulihan.
+
+## Periksa baris yang dipilih terlebih dahulu
+
+Di dalam** Pengaturan → Kumpulan Proksi** , temukan titik akhir yang digunakan oleh tugas Anda dan klik** Tes** (`POST /api/settings/proxy/test` dengan `proxyId`). Ketika `proxyId` disediakan, pemeriksaan menyelesaikan host yang disimpan, jenis, dan kredensial sisi server bersama-sama dari database alih-alih membiarkan bidang yang disediakan penelepon mengambil alih tujuan.
+
+| Temuan                                 | Artinya / `authStatus`                                                                                                                         |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Autentikasi hilang atau ditutupi       | Nilai — `authStatus: "missing"` dikosongkan atau disunting (`***`) sebelum menghubungi relai.                                                  |
+| Tidak dapat mendekripsi secara lokal   | `relayAuthEnc` yang disimpan tidak dapat didekripsi dengan `STORAGE_ENCRYPTION_KEY` — `authStatus: "undecryptable"` sebelum menghubungi relai. |
+| Relay menolak kredensialnya            | Cloudflare Pekerja menolak tantangan langsung, bebas target (`x-omniroute-relay-check`) dengan `401` — `authStatus: "rejected"`.               |
+| Relay menerima kredensialnya           | Cloudflare Pekerja melewati tantangan langsung (`204`) — `authStatus: "accepted"` (401/403 berasal dari kebijakan hosting atau upstream).      |
+| Asal usul 401 atau 403 tidak diketahui | Tidak ada bukti tantangan yang dikembalikan (misalnya Pekerja yang lebih tua, Deno, Vercel) — `authStatus: "unknown"`.                         |
+
+Pekerja Cloudflare yang diperbarui mengikat rahasia relai melalui pengikatan `secret_text` Pekerja `OMNIROUTE_RELAY_AUTH` alih-alih menyematkan token di dalam badan skrip yang diunggah, dan menjawab penyelidikan `GET` bebas target langsung yang membawa `x-omniroute-relay-check`.
 
 ## Cara autentikasi relay disimpan
 
@@ -24,28 +34,17 @@ sehingga relay tetap berfungsi setelah dimulai ulang.
 
 ## Mode kegagalan 1 — token tidak dapat didekripsi setelah rotasi kunci
 
-**Gejala:** relay yang sebelumnya berfungsi kini mengembalikan kesalahan upstream `401`/autentikasi
-setelah rotasi `STORAGE_ENCRYPTION_KEY` di lingkungan atau pengelola rahasia.
-Blob `relayAuthEnc` yang tersimpan tidak lagi dapat didekripsi, sehingga
-`extractRelayAuth` mengembalikan string kosong dan relay tidak mengirimkan
-autentikasi.
+**Gejala:** relai yang sebelumnya berfungsi sekarang mengembalikan kesalahan `401`/auth upstream setelah rotasi lingkungan atau manajer rahasia `STORAGE_ENCRYPTION_KEY`. Blob `relayAuthEnc` yang disimpan tidak dapat lagi didekripsi, sehingga `extractRelayAuth` mengembalikan string kosong dan relai tidak mengirimkan autentikasi.
 
-**Pemulihan — perbaiki langsung (tanpa penerapan ulang):**
+**Pemulihan perbaikan — di tempat (tidak ada penempatan ulang):**
 
-1. Buka **Settings → Proxy Pool**.
-2. Baris relay yang autentikasinya tidak tersedia menampilkan lencana kuning `auth missing` dan tombol
-   **Repair**.
-3. Klik **Repair**. OmniRoute memanggil
-   `POST /api/settings/proxies/[id]/repair-relay`, yang:
-   - mendekripsi `relayAuthEnc` dengan kunci **saat ini**,
-   - menulis kembali `relayAuth` dalam bentuk teks biasa ke `notes`,
-   - mengembalikan `{ repaired: true, mode: "recovered" }`.
+1. Membuka** Pengaturan → Kumpulan Proksi** .
+2. Baris relai yang autentikasinya hilang menunjukkan lencana `auth missing` kuning dan a** Memperbaiki** tombol.
+3. Klik** Memperbaiki** . OmniRoute memanggil `POST /api/settings/proxies/[id]/repair-relay` untuk memeriksa keterbacaan lokal:
+   - jika ada teks biasa yang dapat dibaca atau kredensial terenkripsi, ia mengembalikan `200 { repaired: false, mode: "noop" }` tanpa mengubah catatan yang disimpan;
+   - jika kredensial hilang atau tidak dapat didekripsi (`STORAGE_ENCRYPTION_KEY` tidak cocok atau hilang), ia mengembalikan `409` dengan `error.details.mode: "redeploy"` dan `error.details.authState` sehingga pemulihan dapat diterapkan ulang secara eksplisit.
 
-Relay kembali melayani tanpa perlu memasukkan ulang kredensial penerapan apa pun.
-
-Cara ini hanya berfungsi jika `STORAGE_ENCRYPTION_KEY` saat ini masih dapat mendekripsi
-blob tersebut. Jika Anda merotasi kunci **tanpa** migrasi, blob tersebut tidak dapat
-dipulihkan.
+Ini hanya berfungsi jika `STORAGE_ENCRYPTION_KEY` saat ini masih dapat mendekripsi blob. Jika Anda memutar kuncinya** tanpa** migrasi, gumpalan tidak dapat dipulihkan.
 
 ## Mode kegagalan 2 — token tidak dapat dipulihkan (kunci lama tidak lagi tersedia)
 
@@ -80,12 +79,10 @@ Tingkat `x-relay-fallback` yang tinggi dengan `relayAlive` yang rendah berarti b
 sidecar tidak sehat dan Anda harus memperbaikinya atau mengganti strategi backend relay
 ke `ts` (lihat `RELAY_BACKEND_STRATEGY.md`).
 
-## Referensi API
+## referensi API
 
-| Metode | Jalur                                     | Isi                     | Berhasil                                                                                                                                      | Gagal                                                                                             |
-| ------ | ----------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: true, mode: "recovered" }` ketika diturunkan ulang; `200 { repaired: false, mode: "noop" }` ketika teks biasa sudah tersedia | `409 { mode: "redeploy" }` tidak dapat dipulihkan; `400` bukan jenis relay; `404` tidak ditemukan |
+| Metode | Jalur                                     | Tubuh                   | Kesuksesan                                                                                                       | Kegagalan                                                                                                                |
+| ------ | ----------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: false, mode: "noop" }` ketika teks biasa atau autentikasi terenkripsi dapat dibaca secara lokal | `409 { mode: "redeploy", details: { authState } }` tidak dapat dipulihkan; `400` bukan tipe relai; `404` tidak ditemukan |
 
-Rute daftar `GET /api/settings/proxies` menambahkan
-`relayInfo: { isRelay, authMissing, repairMode }` yang bebas rahasia ke setiap item agar dasbor
-dapat merender opsi perbaikan tanpa pernah mengekspos token.
+Rute daftar `GET /api/settings/proxies` melampirkan `relayInfo: { isRelay, authMissing, repairMode, authState, userNotes }` bebas rahasia ke setiap item sehingga dasbor dapat memberikan kemampuan perbaikan dan mengedit catatan pengguna tanpa pernah mengekspos token.

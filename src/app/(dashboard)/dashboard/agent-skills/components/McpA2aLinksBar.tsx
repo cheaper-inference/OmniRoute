@@ -67,5 +67,3 @@ export function McpA2aLinksBar(): JSX.Element {
     </div>
   );
 }
-
-export default McpA2aLinksBar;

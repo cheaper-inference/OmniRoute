@@ -89,7 +89,35 @@ function supportedEffort(requestedEffort: string, model: string): string {
   return requestedEffort;
 }
 
+/**
+ * The effort OmniRoute really sends when it differs from the one the client asked for
+ * (max/xhigh lowered to high on a model without them, minimal sent as no thinking), or null
+ * when the request keeps its effort. An explicit `thinking` object wins over `reasoning_effort`,
+ * so it reports nothing. Lets the response header show the client what was applied.
+ */
+export function claudeEffortRemap(
+  body: Record<string, unknown> | null | undefined,
+  model: string
+): { requested: string; effective: string } | null {
+  if (!body?.reasoning_effort || (body.thinking && typeof body.thinking === "object")) return null;
+  const requested = String(body.reasoning_effort).toLowerCase();
+  const effective = supportedEffort(requested, model);
+  if (effective !== requested) return { requested, effective };
+  if (requested === "minimal" && !isAdaptiveThinkingOnly(model)) {
+    return { requested, effective: "none" };
+  }
+  return null;
+}
+
+// Explicit reasoning opt-outs. Omitting `thinking` is NOT "off" for a thinks-by-default
+// model, so the opt-out is sent as `thinking: disabled`; normalizeThinkingForModel()
+// drops it later for models that reject `disabled`.
+const THINKING_OPT_OUT_EFFORTS = new Set(["none", "off"]);
+
 function effortThinkingConfig(requestedEffort: string, model: string): ClaudeThinkingConfig {
+  if (THINKING_OPT_OUT_EFFORTS.has(requestedEffort.trim())) {
+    return { thinking: { type: "disabled" } };
+  }
   const effort = supportedEffort(requestedEffort, model);
   if (isAdaptiveThinkingOnly(model)) {
     // Opus 4.7+/Fable 5 removed manual extended thinking: a fixed `budget_tokens`

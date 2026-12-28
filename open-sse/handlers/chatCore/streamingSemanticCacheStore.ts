@@ -12,10 +12,12 @@
 import {
   generateSignature as defaultGenerateSignature,
   outputContractOf,
+  signatureScopeOf,
   setCachedResponse as defaultSetCachedResponse,
   isCacheableForWrite as defaultIsCacheableForWrite,
   isTruncatedStreamBody as defaultIsTruncatedStreamBody,
   isRefusalOrUnavailableCompletion as defaultIsRefusalOrUnavailableCompletion,
+  isUnreplayableChatCompletion,
   responseCarriesToolCalls,
 } from "@/lib/semanticCache";
 import { isSmallEnoughForSemanticCache as defaultIsSmallEnough } from "../../utils/estimateSize.ts";
@@ -103,6 +105,7 @@ function writeStreamingCacheEntry(
       // #22632: provider-scoped like the manager's direct hash, so a streamed
       // temperature-0 answer cached for one provider is not replayed to another.
       {
+        ...signatureScopeOf(args.headers),
         provider: args.provider,
         cacheByProvider: resolveSemanticCacheConfig().cacheByProvider,
       }
@@ -155,7 +158,10 @@ function isStorableStream(
     (deps.isRefusalOrUnavailableCompletion ?? defaultIsRefusalOrUnavailableCompletion)(
       args.streamResponseBody
     ) ||
-    responseCarriesToolCalls(args.streamResponseBody)
+    responseCarriesToolCalls(args.streamResponseBody) ||
+    // BL-011: the summary is recorded before the empty-content verdict, so an empty stream
+    // (or a tool-call stream summarised without its call) would be replayed as a 200.
+    isUnreplayableChatCompletion(args.streamResponseBody)
   );
 }
 

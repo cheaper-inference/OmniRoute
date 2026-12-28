@@ -6,7 +6,7 @@
 
 > **진실의 출처:** `electron/` 작업 공간
 
-OmniRoute 는 다음을 기반으로 하는 크로스 플랫폼 데스크탑 앱(Windows / macOS / Linux)을 제공합니다.**Electron** +** 전자 빌더 26.10** . 데스크탑 앱은 Next.js 독립형 서버를 하위 프로세스로 생성하고 `BrowserWindow` 를 가리키며 시스템 트레이, 자동 업데이트, IPC 브리지 및 제로 구성 비밀 부트스트랩을 추가합니다.
+OmniRoute 는 다음을 기반으로 하는 크로스 플랫폼 데스크탑 앱(Windows / macOS / Linux)을 제공합니다.**Electron** +** 전자 빌더 26.18** . 데스크탑 앱은 Next.js 독립형 서버를 하위 프로세스로 생성하고 `BrowserWindow` 를 가리키며 시스템 트레이, 자동 업데이트, IPC 브리지 및 제로 구성 비밀 부트스트랩을 추가합니다.
 
 ## 건축학
 
@@ -35,11 +35,11 @@ OmniRoute 는 다음을 기반으로 하는 크로스 플랫폼 데스크탑 앱
 
 | 패키지             | 버전                                                                    |
 | ------------------ | ----------------------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                               |
-| `electron-builder` | `^26.15.3`                                                              |
-| `electron-updater` | `^6.8.9`                                                                |
-| `better-sqlite3`   | 루트 `^13.0.2` (Node-API는 — 사전 빌드하고 Electron 다시 빌드하지 않음) |
-| 앱 버전            | `3.8.0`                                                                 |
+| `electron`         | `^45.8.2`                                                               |
+| `electron-builder` | `^26.18.0`                                                              |
+| `electron-updater` | `^6.8.11`                                                               |
+| `better-sqlite3`   | 루트 `^13.0.3` (Node-API는 — 사전 빌드하고 Electron 다시 빌드하지 않음) |
+| 앱 버전            | `3.8.56`                                                                |
 | 앱 ID              | `online.omniroute.desktop`                                              |
 | 제품명             | `OmniRoute`                                                             |
 
@@ -223,7 +223,7 @@ GitHub 공급자(`cheaper-inference/OmniRoute`)와 함께 `electron-updater` 사
 
 ### 수명주기 스크립트를 비활성화한 상태로 설치
 
-`electron/` 에서 `npm ci --ignore-scripts` 실행합니다. 데스크탑 잠금 파일에는 승인된 설치 후크가 없습니다. 릴리스 워크플로는 공유 독립 실행형 및 실행자별 폴백에 대해 동일한 스크립트 없는 루트 설치를 사용한 다음 패키징하기 전에 플랫폼 옵션을 수화합니다.
+`electron/` 에서 `npm ci --ignore-scripts` 실행합니다. 데스크탑 잠금 파일에는 승인된 설치 후크가 없습니다. 릴리스 워크플로는 공유 독립형 및 실행자별 폴백에 대해 동일한 스크립트 없는 루트 설치를 사용한 다음 패키징하기 전에 플랫폼 옵션을 수화합니다.
 
 `prepare:bundle` 단계적 `better-sqlite3` 패키지와 호스트용 Node-API 사전 빌드가 필요합니다. 교차 패키징의 경우 설치 프로그램 대상과 일치하도록 `ELECTRON_TARGET_PLATFORM` 및 `ELECTRON_TARGET_ARCHS` 설정하십시오. Linux 릴리스에서는 `linux` 및 `x64,arm64` 사용하여 두 glibc 사전 빌드를 모두 확인합니다.
 
@@ -236,6 +236,44 @@ GitHub 공급자(`cheaper-inference/OmniRoute`)와 함께 `electron-updater` 사
 | Linux   | AppImage + DEB (x64 + arm64)                 |
 
 NSIS 설정: `oneClick: false`, 사용자가 설치 디렉터리를 선택하고 바탕 화면 및 시작 메뉴 바로 가기를 만들 수 있습니다.
+
+### Microsoft 스토어 에디션
+
+Windows 에 x64 MSIX 빌드합니다. 파트너 센터에서 앱을 예약한 후 앱의 ID 세부 정보에서 패키지 ID 이름, 게시자 고유 이름 및 게시자 표시 이름을 복사합니다. 루트 및 Electron 종속성이 설치된 상태에서 PowerShell 의 repo 루트에서 다음 명령을 실행합니다.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Store 빌드는 독립형 번들을 준비하고 `.msix` 를 `.build/electron-store/` 에 씁니다. 서명 인증서가 제공되지 않은 경우 저장소는 제출된 패키지에 서명합니다. `node scripts/build/generate-appx-tiles.mjs` 사용하여 앱 아이콘을 변경한 후 타일 이미지를 다시 생성합니다.
+
+스토어 패키지는 이 버전을 자동으로 활성화합니다. 일반 데스크탑 빌드에서 스토어 제한을 적용하려면 시작하기 전에 Electron 기본 프로세스 환경에서 `OMNIROUTE_STORE_EDITION=1` 또는 `true` 설정하십시오. 기본 프로세스는 임베디드 서버의 버전을 설정합니다. 서버를 자체적으로 실행할 때만 이 플래그에 `.env` 또는 `server.env` 사용하십시오.
+
+Store 에디션은 데스크톱 자동 시작, MITM 및 트래픽 차단 제어, 관리형 cloudflared 터널(바이너리 다운로드 및 실행), Tailscale 설치 프로그램을 비활성화합니다. 이미 설치된 ngrok 및 Tailscale 클라이언트는 계속 사용할 수 있습니다. `/api/services` 아래의 임베디드 서비스 핸들러에 대한 모든 요청을 차단하고, 임베디드 서비스 자동 시작을 건너뛰고, 저장된 모델을 사용할 수 없도록 표시합니다. 또한 `/api/local` (로컬 서비스 실행 프로그램), `/api/vnc-session` 및 `/api/system/version` 아래의 변형을 차단합니다.
+
+Store 에디션은 `POST /api/plugins/marketplace/install` 통한 플러그인 마켓플레이스 설치를 차단하고 `GET` 포함하여 관리 정책에 의해 처리되는 모든 HTTP 메소드에 대해 `/api/version-manager/check-update` 에서 CLIProxyAPI 업데이트 조회를 차단합니다. 설치된 플러그인과 로컬 폴더의 플러그인은 계속 사용할 수 있습니다. cloudflared 및 AgentBridge 에 대한 로컬 상태 읽기는 계속 사용 가능합니다. 내장 기술 `eval_code` 및 `execute_command` 샌드박스 컨테이너를 시작하기 전에 요청을 거부합니다.
+
+컨트롤이 비활성화된 경우 대시보드에 " Microsoft Store 에디션에서는 사용할 수 없음"이 표시됩니다. 작업이 실패하도록 두는 대신. 알림은 Antigravity MITM 카드, Cloudflare 터널 및 Tailscale 설치 작업, 에이전트 브리지, 트래픽 검사기 및 내장 서비스 페이지, 기술 샌드박스에 표시됩니다.
+
+Microsoft Store는 앱 업데이트를 제공합니다. 대시보드는 릴리스 조회를 건너뛰고 업데이트 배너와 다운로드 링크를 숨깁니다. [Microsoft 스토어 정책](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
+
+또한 대시보드는 홈 페이지의 파트너 카드(Kimi, Cheaper Inference 및 OmniCopilot)와 콤보 페이지의 Kimi Coding 사전 설정을 숨깁니다.
+
+Store 에디션에서 Claude Code, GitHub Copilot CLI 및 Codex CLI 에 대한 자동 버전 조회에는 해당 공급자에 대한 활성 연결이 필요합니다. OpenRouter 공급자 통계는 요청 시 새로 고쳐지고 시작 모델-카탈로그 준비는 실시간 AI Horde 새로 고침을 건너뜁니다. 대시보드 및 문서 언어 선택기는 패키지된 플래그를 사용하며 npm 전역 접두사 감지는 npm의 업데이트 알리미를 비활성화합니다.
+
+#### .msix 빌드
+
+워크플로가 저장소의 기본 분기에 있으면 다음을 엽니다.** 작업 → 빌드 Microsoft 저장 MSIX → 워크플로 실행** . 앱의 값을 복사하세요.** 제품 관리 → 제품 아이덴티티** 파트너 센터의 페이지입니다.
+
+- `msstore_identity_name` — `Package/Identity/Name`
+- `msstore_publisher` — `Package/Identity/Publisher`
+- `msstore_publisher_display_name` — `Package/Properties/PublisherDisplayName`
+
+실행이 성공하면 다음에서 `omniroute-store-msix` 다운로드합니다.** 아티팩트** . 여기에는 서명되지 않은 x64 `.msix` 포함되어 있으며 3일 동안 보관됩니다.
 
 ## 연기 테스트 패키지 빌드
 

@@ -72,9 +72,12 @@ test("control: plain rate-limit 429 still climbs the backoff ladder", () => {
 test("control: quota 429 that also mentions concurrency stays a quota verdict", () => {
   const quotaOnly = "You exceeded your current quota, please check your plan and billing details.";
   const mixed = `${quotaOnly} Too many concurrent requests.`;
+  // OpenAI's quota 429 carries code/type insufficient_quota beside the message; the
+  // message alone no longer counts as a credit verdict outside 402.
+  const quotaCode = { code: "insufficient_quota", type: "insufficient_quota" };
   for (const provider of ["openai", "claude"]) {
-    const baseline = checkFallbackError(429, quotaOnly, 0, null, provider);
-    const out = checkFallbackError(429, mixed, 0, null, provider);
+    const baseline = checkFallbackError(429, quotaOnly, 0, null, provider, null, null, quotaCode);
+    const out = checkFallbackError(429, mixed, 0, null, provider, null, null, quotaCode);
     assert.notEqual(out.reason, "concurrency_limited");
     assert.equal(out.reason, baseline.reason);
     assert.equal(out.reason, RateLimitReason.QUOTA_EXHAUSTED);

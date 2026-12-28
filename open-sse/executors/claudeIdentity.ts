@@ -369,6 +369,7 @@ const MID_CONVERSATION_SYSTEM_MODEL_PREFIXES = [
   "claude-opus",
   "claude-fable",
   "claude-sonnet-5-5",
+  "claude-sonnet-5-6",
   "claude-haiku-5-5",
 ];
 

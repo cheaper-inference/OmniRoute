@@ -201,7 +201,7 @@ describe("Radar guided setup provider action", () => {
       try {
         if (outcome === "compatible") {
           fireEvent.click(screen.getAllByRole("button", { name: "Add" })[0]);
-          fireEvent.change(screen.getByPlaceholderText("gpt-4o-mini"), {
+          fireEvent.change(screen.getByPlaceholderText("gpt-6-luna"), {
             target: { value: "test-model" },
           });
         }
@@ -349,8 +349,9 @@ describe("Radar guided setup provider action", () => {
           return save.promise;
         }
         if (url === `/api/providers/${existing.id}` && init?.method === "PUT") {
-          updates.push(JSON.parse(String(init.body)));
-          return response();
+          const update = JSON.parse(String(init.body));
+          updates.push(update);
+          return response({ connection: { ...existing, ...update } });
         }
         if (url.startsWith("/api/providers?")) {
           if (!submitted) return response({ connections: [existing] });

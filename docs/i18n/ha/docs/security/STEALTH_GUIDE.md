@@ -94,7 +94,7 @@ Mutuncin gefen uwar garken duba lambar Claude hukuma OmniRoute CLI Bun/Zig. `xxh
 1. Serialize jiki tare da wurin `cch=00000;`
 2. Gina ra'ayin hash tare da maye gurbin rubutu a sarari guda biyu, a cikin wannan tsari (`hashView()`):
    - kowane wasa na `/"model":"[^"]*"/g` ya zama `"model":""` — wasan yana tsayawa a farkon `"`, don haka ƙimar da aka tserewa (`"model":"a\"b"`) ana zubar da ita kawai har zuwa waccan magana, kamar yadda abokin ciniki ya yi.
-   - kowane matches na `/"max_tokens":\d+,|,?"max_tokens":\d+/g` ana cire — ƙimar lambobi kawai, a kowane zurfin
+   - kowane matches na `/"max_tokens":\d+,|,?"max_tokens":\d+/g` an cire — ƙididdiga kawai, a kowane zurfin
 3. `xxhash64(view_bytes, seed) & 0xFFFFF`
 4. Babban hex mai sifili 5 mai sifili
 5. Maye gurbin `cch=00000;` tare da alamar lissafi
@@ -113,17 +113,17 @@ opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-Aiwatar zuwa: tubalan `system`, duk `messages[].content`, da `tools[].description` / `tools[].function.description`. Mai aiki-masu wuce gona da iri ta hanyar `setSensitiveWords()`.
+Aiwatar da: tubalan `system`, duk `messages[].content`, da `tools[].description` / `tools[].function.description`. Mai aiki-masu wuce gona da iri ta hanyar `setSensitiveWords()`.
 
 ### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` bayarwa
 
 Don relays Anthropic na ɓangare na uku waɗanda kawai ke karɓar zirga-zirgar "lambar Claude na gaske":
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` by default
-- Haɗin kai "Enable redact-thinking beta" jujjuya yana ƙara `redact-thinking-2026-02-12` lokacin da CC Mai jituwa na sama yana buƙatar gyara rafukan tunani.
+- Haɗin kai "Enable redact-thinking beta" toggle yana ƙara `redact-thinking-2026-02-12` lokacin da CC Mai jituwa na sama yana buƙatar gyara rafukan tunani.
 - Haɗin haɗin kai "Ku kunna taƙaitaccen nunin tunani" kunna ajiyar `providerSpecificData.requestDefaults.summarizeThinking` kuma yana ƙara `display: "summarized"` zuwa CC Buƙatun tunani masu jituwa waɗanda basu riga sun saita yanayin nuni ba.
 - `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` ( iyali Opus/Sonnet 4.x)
 - Hanyar da aka saba: `/v1/messages?beta=true`
@@ -160,7 +160,7 @@ Ana ci gaba da aiwatar da aikin** gefe Google** , ba wani abu da OmniRoute zai i
 
 1. Ajiye `ANTIGRAVITY_CREDITS=off` tsoho sai dai idan mai aiki ya karɓi kiredit da aka biya a sarari da haɗarin tilasta aiwatar da asusu. `retry` yana aika buƙatu na al'ada da farko kuma yana allura ƙididdigewa sau ɗaya bayan adadin da ya cancanta 429; `always` yayi alluran ƙididdiga akan buƙatun farko.
 2. **Yada kaya a kan masu samarwa ta hanyar Auto-Combo** (`model: "auto"` ko `kr/glm/etc` -combo) maimakon a cika asusun Antigravity guda ɗaya.
-3. **Saita iyakoki RPM kowane-haɗi** a cikin shafin gyara na mai bada Antigravity (Dashboard → Masu bayarwa → Antigravity → haɗin → iyakar ƙimar ƙima). 30-60 RPM shine babban abin kariya don amfani mai dorewa.
+3. **Saita iyakoki RPM kowane-haɗi** a cikin shafin gyara na mai bada Antigravity (Dashboard → Masu bayarwa → Antigravity → haɗin → iyakar ƙimar). 30-60 RPM shine babban abin kariya don amfani mai dorewa.
 4. **Yi amfani da tsayayye, hanyar sadarwar sama mai sarrafa afareta** kuma a guji raba asusu ɗaya a tsakanin masu amfani ko nauyin aiki marasa alaƙa.
 5. **Idan an hana** : roko ta hanyar `support.google.com` → "Mayar da shiga Workspace/Account " tare da ainihin `quota_exceeded` / `service disabled` amsa da Google aiko. Ba a da garantin maidowa.
 
@@ -193,6 +193,30 @@ Abubuwan taɓawa:
 - `open-sse/executors/antigravity.ts` — karanta `process.env.ANTIGRAVITY_CREDITS`
 - `src/lib/oauth/providers/antigravity.ts` — shaidar aikin famfo
 - Rahoton abin da ya faru na asali: Tattaunawa [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### Na zaɓi Go TLS sidecar don bayanin martabar `cli`
+
+Tutar fasalin `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` (tsohuwar `false`) tana aika buƙatun HTTP mai fita na bayanin martabar abokin ciniki na `cli` na `antigravity` da masu samarwa `agy` ta ƙaramin mataimaki na Go, don haka musafaha TLS da tsararrun HTTP/1.1 sun fito daga daidaitaccen ɗakin karatu na Go, kamar yadda suke yi wa Antigravity CLI kanta. Sauran bayanan martaba na abokin ciniki da sauran masu samarwa ba sa amfani da shi. An aika shi cikin #21477 azaman jigilar kaya (bita na goyan baya: #22565), kuma baya canza bayanan-hadarin asusun da ke sama.
+
+**Wuraren tallafi**
+
+- Mataimaki wani keɓantaccen binary ne da aka gina daga `open-sse/native/antigravity-go-tls/` tare da Go 1.22 ko sabo, don dandalin ginin mai watsa shiri lokacin da yake Linux, macOS ko Windows akan x64 ko arm64. `npm run build` yana gina shi lokacin da `go` ke kan PATH kuma ya kwafa shi cikin gunkin da ya keɓe; ba tare da Tafi ba, ginin ya rubuta `Antigravity Go TLS sidecar skipped` ya ci gaba. A cikin wurin duba tushen, `npm run build:native:antigravity-go-tls` ya gina shi a wuri.
+- A lokacin farawa, OmniRoute yana neman `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` akan Windows) a ƙarƙashin tushen app: tushen aikin da aka saita a cikin `next.config.mjs`, ko directory na `server.js` a cikin ginin kaɗaici.
+- Hotunan da aka gina daga wurin ajiyar `Dockerfile` ba su ƙunshi mataimaki ba, saboda matakin ginin ba shi da Go kayan aiki. A can tuta ba ta da wani tasiri.
+
+**Iyakokin da aka sani**
+
+- Mai taimako yana farawa ne kawai lokacin da uwar garken ya yi takalma, don haka kunna tuta yana buƙatar sake farawa.
+- Idan binary ya ɓace, baya bayar da rahoto a shirye a cikin daƙiƙa 5, ko fita daga baya, buƙatun suna amfani da daidaitaccen hanyar `fetch`. OmniRoute baya sake kunna mataimaki har sai uwar garken ya sake farawa.
+- Har ila yau, buqatar tana amfani da madaidaicin hanyar `fetch` idan ta bi ta hanyar relay proxy ko wakili wanda tsarinsa ba `http` ba , `https`, `socks5` ko `socks5h`, lokacin da jikinsa ya kasance rafi ko `FormData`, ko kuma lokacin da yake buƙatar mai aikawa na al'ada ko DNS pinning .
+- Buƙatar tana komawa zuwa daidaitaccen hanyar `fetch` lokacin da bai kai ga mataimaki ba, ko lokacin da mataimaki ya ba da rahoton kuskuren da ke nuna babu abin da aka aika sama: haɗin ya ƙi, ba a sami mai watsa shiri ba, takardar shedar TLS da aka ƙi, saitin wakili mara amfani, ko buƙatar metadata ba zai iya karantawa ba. Buƙatun da mai kiran ya soke, mai gadin waje ya katange wurin da ake nufi, da tura buƙatun baya barin gazawa a maimakon haka. Bayan kowane kuskure, an haɗa lokacin ƙarewa, kawai `GET`, `HEAD` da `OPTIONS` buƙatun ana sake gwadawa; duk wata bukata, kamar taɗi `POST`, ta gaza maimakon a aika sau biyu.
+- Mai taimako yana sauraron `127.0.0.1` kawai, a tashar tashar jiragen ruwa da OS ke ba da izini, kuma yana karɓar buƙatun kawai waɗanda ke ɗauke da alamar OmniRoute ta wuce zuwa gare ta yayin farawa.
+
+Abubuwan taɓawa:
+
+- `open-sse/utils/antigravityGoFetch.ts` — wanda buƙatun yana amfani da mataimaki, da ƙa'idodin faɗuwa
+- `open-sse/utils/antigravityGoTlsStartup.ts` — binary lookup da farawa
+- `scripts/build/build-antigravity-go-tls.mjs` — gini na zaɓi
 
 ---
 
@@ -263,14 +287,16 @@ Duk MITM endpoints suna buƙatar management auth (`requireCliToolsAuth`). Ana ca
 
 | Mai canzawa         | Tsohuwar                                      |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(Ba a saita ba; duba bayanin kula a ƙasa)_   |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Wanda `open-sse/executors/base.ts::buildHeaders()` ke cinyewa ta hanyar bincike mai ƙarfi.** Kashe waɗannan lokacin da masu samarwa suka fito da sabbin nau'ikan CLI** — stale UA kirtani sun fara ƙi kamar abokan ciniki da suka wuce.
+
+Kiro tana gina asalinta a cikin `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId a hash na mai gano asusun) kuma yana amfani da `KIRO_USER_AGENT` a cikin `open-sse/executors/kiro.ts` kawai lokacin da ya sanya sunan Kiro IDE sigar sabo da fil. Don bin bugun bene mai sigar Kiro, saita `KIRO_IDE_VERSION` maimakon.
 
 ## Maɓallan Kunna/Kashe Yanayin Dacewar CLI (`.env.example` sashe na 13)
 

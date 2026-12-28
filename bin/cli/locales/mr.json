@@ -184,7 +184,9 @@
     "quota": {
       "description": "प्रोव्हायडर कोटाचा वापर दाखवा",
       "provider": "प्रोव्हायडर ID नुसार फिल्टर करा",
-      "check": "नवीन विनंतीसाठी कोटा उपलब्ध आहे का ते दाखवा"
+      "check": "नवीन विनंतीसाठी कोटा उपलब्ध आहे का ते दाखवा",
+      "subscriptionWindows": "कॅश्ड सबस्क्रिप्शन Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% ( {resetAt} रीसेट करा)"
     },
     "agy": {
       "description": "स्थानिक पातळीवर साइन इन केलेल्या Antigravity CLI खात्यासाठी कोटा दाखवा",

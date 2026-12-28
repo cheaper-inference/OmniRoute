@@ -21,7 +21,6 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 const SUITES = ["unit", "vitest", "integration"];
 const NODE_SUITES = [
@@ -288,8 +287,7 @@ function main() {
   );
 }
 
-const isMain =
-  process.argv[1] && path.resolve(fileURLToPath(import.meta.url)) === path.resolve(process.argv[1]);
+const isMain = process.argv[1] && fs.realpathSync(process.argv[1]) === import.meta.filename;
 
 if (isMain) {
   try {

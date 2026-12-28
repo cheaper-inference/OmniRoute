@@ -27,6 +27,7 @@ const providersDb = await import("../../src/lib/db/providers.ts");
 const settingsDb = await import("../../src/lib/db/settings.ts");
 const auth = await import("../../src/sse/services/auth.ts");
 const quotaCache = await import("../../src/domain/quotaCache.ts");
+const affinityDb = await import("../../src/lib/db/sessionAccountAffinity.ts");
 const oauthOccupancy = await import("../../open-sse/services/oauthSessionOccupancy.ts");
 
 const HOUR = 60 * 60 * 1000;
@@ -89,6 +90,54 @@ test("deadline order keeps a second concurrent session on the nearest-deadline a
 
   first.releaseOAuthSession?.();
   second.releaseOAuthSession?.();
+});
+
+test("deadline order pins a new session on the nearest deadline, not on the LRU account", async () => {
+  await settingsDb.updateSettings({
+    fallbackStrategy: "fill-first",
+    sessionAffinityTtlMs: HOUR,
+    providerStrategies: {
+      claude: { fallbackStrategy: "expiry-first", expiryFirstOrder: "deadline" },
+    },
+  });
+  // Accounts left by the previous test share max's deadline and would tie with it.
+  for (const { id } of await providersDb.getProviderConnections())
+    await providersDb.deleteProviderConnection(id as string);
+  const { team, max } = await seedPool();
+  // LRU would start on team: max served the latest request.
+  await providersDb.updateProviderConnection(team.id, {
+    lastUsedAt: new Date(Date.now() - HOUR).toISOString(),
+  });
+  await providersDb.updateProviderConnection(max.id, { lastUsedAt: new Date().toISOString() });
+  const select = async (sessionKey: string, options = {}) => {
+    const creds = await auth.getProviderCredentials("claude", null, null, null, {
+      sessionKey,
+      reserveOAuthSession: true,
+      ...options,
+    });
+    creds.releaseOAuthSession?.();
+    return creds.connectionId;
+  };
+  const pinOf = (sessionKey: string) =>
+    affinityDb.getSessionAccountAffinity(sessionKey, "claude", HOUR)?.connectionId;
+
+  assert.equal(await select("pinned-probe", { affinityReadOnly: true }), max.id);
+  assert.equal(pinOf("pinned-probe"), undefined, "a read-only selection writes no pin");
+
+  assert.equal(await select("pinned-a"), max.id);
+  assert.equal(await select("pinned-b"), max.id);
+  assert.equal(pinOf("pinned-a"), max.id);
+
+  // Failover re-pins on the next deadline, and the session stays there after the recovery.
+  await providersDb.updateProviderConnection(max.id, {
+    rateLimitedUntil: new Date(Date.now() + HOUR).toISOString(),
+  });
+  assert.equal(await select("pinned-a"), team.id);
+  await providersDb.updateProviderConnection(max.id, { rateLimitedUntil: null });
+  assert.equal(await select("pinned-a"), team.id);
+  assert.equal(await select("pinned-c"), max.id);
+
+  await settingsDb.updateSettings({ sessionAffinityTtlMs: 0 });
 });
 
 test("rate order still spreads a concurrent session to the free peer", async () => {

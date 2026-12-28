@@ -6,6 +6,7 @@ import {
   normalizeUsage,
   type UsageLike,
 } from "../../open-sse/utils/usageTracking.ts";
+import { withoutInvalidCacheCounters } from "../../open-sse/utils/usageEvidence.ts";
 import { resetDbInstance } from "../../src/lib/db/core.ts";
 import { getPromptCacheReadTokensOrNull } from "../../src/lib/usage/tokenAccounting.ts";
 
@@ -34,11 +35,16 @@ for (const [label, usage] of [
   ["omitted", counts],
   ["negative", { ...counts, prompt_cache_hit_tokens: -1 }],
   ["nonfinite", { ...counts, prompt_cache_hit_tokens: Infinity }],
-  ["string", { ...counts, prompt_cache_hit_tokens: "0" }],
+  ["string zero", { ...counts, prompt_cache_hit_tokens: "0" }],
+  ["positive string", { ...counts, prompt_cache_hit_tokens: "3584" }],
   ["boolean", { ...counts, prompt_cache_hit_tokens: false }],
 ] as const) {
   test(`${label} DeepSeek cache-hit values remain unknown`, () => {
     const reported = usage as UsageLike;
+    const cleaned = withoutInvalidCacheCounters(reported);
+    assert.equal(cleaned.prompt_cache_hit_tokens, undefined);
+    assert.equal(getPromptCacheReadTokensOrNull(cleaned), null);
+
     const normalized = normalizeUsage(reported);
     assert.equal(normalized?.cached_tokens, undefined);
     assert.equal(normalized?.usage_evidence?.cacheRead.source, "unknown");

@@ -1,1 +1,0 @@
-- **test(cli):** The managed updater end-to-end test waits for the coordinator to release the lock after reading the terminal state.

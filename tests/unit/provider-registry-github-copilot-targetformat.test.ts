@@ -57,10 +57,11 @@ test("#2911 github/claude-sonnet-5 stays on the native Messages format", () => {
 // Regression guard: models with `/responses` in the curated Copilot catalog keep the Responses API.
 for (const id of [
   "gpt-6-astra",
+  "gpt-6-luna",
   "gpt-5.6-sol",
   "gpt-5.6-terra",
   "gpt-5.6-luna",
-  "mai-code-1.1-flash",
+  "mai-code-2-flash",
   "grok-4.6",
 ]) {
   test(`#2911 github/${id} still uses openai-responses`, () => {

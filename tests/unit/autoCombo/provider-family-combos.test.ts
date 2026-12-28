@@ -22,11 +22,8 @@ import {
   MODEL_FAMILIES,
 } from "../../../open-sse/services/autoCombo/modelFamily";
 
-// First-touch DB migrations run once per worker and can exceed vitest's 5s
-// default in a cold thread. auto/glm then materializes a ~50-candidate cartesian
-// pool across connected GLM backends plus always-on no-auth catalogs (auggie,
-// cloudflare-playground, zcode); that step measured ~35s on
-// a loaded runner and blew the previous 20s budget (base-red #15306).
+// Every DB case below starts from an empty DATA_DIR and re-runs all migrations,
+// which exceeds vitest's 5s default on a loaded runner (base-red #15306).
 vi.setConfig({ testTimeout: 90_000 });
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-family-combo-"));
@@ -38,6 +35,10 @@ const providersDb = await import("../../../src/lib/db/providers.ts");
 const builtinCatalog = await import("../../../open-sse/services/autoCombo/builtinCatalog.ts");
 const { registerNoAuthReadiness } =
   await import("../../../open-sse/services/autoCombo/noAuthReadiness.ts");
+// createBuiltinAutoCombo() imports this module on first use. Loading its module graph is
+// the slow part of a cold run, so load it here: otherwise the first case that materializes
+// a combo (auto/glm) pays for it inside its own timeout.
+await import("../../../open-sse/services/autoCombo/virtualFactory.ts");
 
 registerNoAuthReadiness("cloudflare-playground", () => true);
 

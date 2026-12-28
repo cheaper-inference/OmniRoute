@@ -543,7 +543,7 @@ export class InnerAiExecutor extends BaseExecutor {
     if (!rawToken) {
       return makeErrorResult(
         401,
-        "Missing Inner.ai token — paste your token cookie from DevTools → Application → Cookies → .innerai.com",
+        "Missing Inner.ai token — paste your session token from the request headers in DevTools → Network (Authorization: Bearer eyJ… or USER-TOKEN)",
         body
       );
     }
@@ -572,7 +572,7 @@ export class InnerAiExecutor extends BaseExecutor {
       if (err instanceof InnerAiModelsError && (err.status === 401 || err.status === 403)) {
         return makeErrorResult(
           err.status,
-          "Inner.ai /ai-models authentication failed — re-paste your token cookie",
+          "Inner.ai /ai-models authentication failed — re-paste your session token from the request headers",
           body
         );
       }
@@ -649,7 +649,7 @@ export class InnerAiExecutor extends BaseExecutor {
       credentialCache.delete(tokenCacheKey(token));
       return makeErrorResult(
         upstream.status,
-        "Inner.ai authentication failed — re-paste your token cookie",
+        "Inner.ai authentication failed — re-paste your session token from the request headers",
         body
       );
     }

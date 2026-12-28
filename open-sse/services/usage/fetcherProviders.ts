@@ -48,6 +48,8 @@ export const USAGE_FETCHER_PROVIDERS = [
   "crof",
   // Mistral vibe/API budgets (GET api.mistral.ai/v1/billing/budget) + plan (console whoami)
   "mistral",
+  // Mistral Vibe CLI plan keys read the same two endpoints (vibe_budget/api_budget).
+  "mistral-vibe",
   // ClinePass 5-hour / weekly / monthly limits (GET /api/v1/users/me/plan/usage-limits)
   "clinepass",
   "bailian-coding-plan",
@@ -55,6 +57,8 @@ export const USAGE_FETCHER_PROVIDERS = [
   "nanogpt",
   // NaN.Builders per-model token counters (GET cloud-api.nan.builders/api/usage/quota)
   "nan",
+  // EVREN account-wide token windows (GET /v1/quota).
+  "evren",
   "apmix",
   "deepseek",
   "moonshot",
@@ -111,6 +115,8 @@ export const USAGE_FETCHER_PROVIDERS = [
   "conol-web",
   "cnl",
   "synthetic",
+  // OpenAdapter 5h/7d/30d plan windows (GET /v1/usage)
+  "openadapter",
   "syntx",
   "stx",
   // AgentRouter (New-API) console balance (GET /api/user/self)
@@ -121,9 +127,9 @@ export const USAGE_FETCHER_PROVIDERS = [
   // StepFun account balance (GET /v1/accounts; base URL override selects
   // China vs international platform, mirroring the chat path)
   "stepfun",
-  // MegaBrain plan session + weekly limits (GET /api/profile/limits)
-  "megabrain",
-  "mb",
+  // InfCode (Token Infinity) seat credit balance
+  // (GET {userCenter}/api/user_center/v1/dashboard/personal/quotas, bearer OAuth token)
+  "inf-code",
   // Devin CLI agentic quota (Codeium seat-management GetUserStatus, protobuf)
   "devin-cli",
   // ChatPlayground subscription and daily credits (GET /api/user)

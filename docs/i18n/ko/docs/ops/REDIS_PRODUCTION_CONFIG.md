@@ -106,11 +106,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker 작성 설정
 
-prod compose(`docker-compose.prod.yml`)는 `redis:8.6.2-alpine` 사용합니다. 추가하다:
+prod compose(`docker-compose.prod.yml`)는 `redis:8.8.5-alpine` 사용합니다. 추가하다:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -189,7 +189,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | 인증 캐시 — Redis→SQLite 대체                                |
 | `src/lib/quota/redisQuotaStore.ts` | 선택적 할당량 저장소를 위한 별도의 Redis 클라이언트          |
 | `src/lib/quota/storeFactory.ts`    | `sqlite` 와 `redis` 할당량 드라이버 간 전환                  |
-| `docker-compose.prod.yml`          | Prod Redis 컨테이너(이미지 `redis:8.6.2-alpine`)             |
+| `docker-compose.prod.yml`          | Prod Redis 컨테이너(이미지 `redis:8.8.5-alpine`)             |
 | `.env.example`                     | Redis env vars 문서                                          |
 | `src/app/api/local/redis/`         | 개발 컨테이너 오케스트레이션을 위한 API 경로                 |
 | `bin/cli/commands/redis.mjs`       | 개발 컨테이너 오케스트레이션을 위한 CLI 명령                 |

@@ -132,34 +132,34 @@ Použije se první shoda. To znamená, že můžete nastavit globální proxy ja
 
 ---
 
-## Registr proxy (CRUD)
+## Proxy registr (CRUD)
 
-Registr proxy je tabulka SQLite (`proxy_registry`), která ukládá všechny vaše proxy. Každá proxy obsahuje:
+Registr proxy je tabulka SQLite (`proxy_registry`), která ukládá všechny vaše proxy. Každý proxy má:
 
-| Pole       | Typ        | Popis                                                 |
-| ---------- | ---------- | ----------------------------------------------------- |
-| `id`       | UUID       | Jedinečný identifikátor                               |
-| `name`     | Řetězec    | Popisek srozumitelný pro člověka                      |
-| `type`     | Řetězec    | Protokol: `http`, `https`, `socks5`                   |
-| `host`     | Řetězec    | Název hostitele nebo IP adresa proxy                  |
-| `port`     | Celé číslo | Číslo portu                                           |
-| `username` | Řetězec    | Uživatelské jméno pro ověření (šifrované při uložení) |
-| `password` | Řetězec    | Heslo pro ověření (šifrované při uložení)             |
-| `region`   | Řetězec    | Označení geografické oblasti                          |
-| `notes`    | Řetězec    | Volné textové poznámky                                |
-| `status`   | Řetězec    | `active` nebo `inactive`                              |
-| `source`   | Řetězec    | `manual` nebo `oneproxy`                              |
+| Pole       | Typ        | Popis                                        |
+| ---------- | ---------- | -------------------------------------------- |
+| `id`       | UUID       | Jedinečný identifikátor                      |
+| `name`     | Řetězec    | Lidsky čitelný štítek                        |
+| `type`     | Řetězec    | Protokol: `http`, `https`, `socks5`          |
+| `host`     | Řetězec    | Proxy název hostitele nebo IP                |
+| `port`     | Celé číslo | Číslo portu                                  |
+| `username` | Řetězec    | Auth uživatelské jméno (zašifrováno v klidu) |
+| `password` | Řetězec    | Ověřovací heslo (zašifrováno v klidu)        |
+| `region`   | Řetězec    | Štítek zeměpisné oblasti                     |
+| `notes`    | Řetězec    | Poznámky s volným textem                     |
+| `status`   | Řetězec    | `active` nebo `inactive`                     |
+| `source`   | Řetězec    | `manual` nebo `oneproxy`                     |
 
 ### Vytvoření proxy
 
 **Prostřednictvím řídicího panelu:**
 
-1. Přejděte do **Settings → Proxy**
-2. Klikněte na **Add Proxy**
-3. Vyplňte typ, hostitele, port a případné přihlašovací údaje
-4. Uložte změny
+1. Přejít na** Nastavení → Proxy**
+2. Klikněte** Přidat proxy**
+3. Vyplňte typ, hostitele, port a volitelné autentizační údaje
+4. Uložit
 
-**Prostřednictvím API:**
+**Přes API:**
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies \
@@ -187,15 +187,19 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **Poznámka:** Přihlašovací údaje zůstanou zachovány, pokud výslovně neodešlete neprázdné náhrady. Odesláním prázdných řetězců pro `username`/`password` zůstanou uložené hodnoty zachovány.
+Pro HTTP, HTTPS a SOCKS5 vynechejte `username` a `password`, abyste zachovali uložené přihlašovací údaje. Explicitní prázdný řetězec toto pole vymaže.
+
+### Úprava relé
+
+Pro Cloudflare, Vercel a Deno změňte hostitele pouze na důvěryhodný koncový bod pro stejný přenos. OmniRoute odešle pověření tohoto přenosu do nakonfigurovaného hostitele. Běžné úpravy jej zachovávají, včetně jeho šifrované reprezentace. Řídicí panel upravuje poznámky operátora samostatně. Prázdné nebo nulové poznámky vyčistí pouze tento text. Limit 1 000 znaků zahrnuje veškerá soukromá metadata. Chcete-li přepnout backendy, vytvořte samostatnou položku.
 
 ### Odstranění proxy
 
 ```bash
-# Selže, pokud je proxy přiřazena k libovolné úrovni
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# Vynucené odstranění (odstraní také přiřazení)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
@@ -205,38 +209,38 @@ curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&f
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ```
 
-### Přiřazení proxy k úrovním
+### Přiřazení proxy k oborům
 
 ```bash
-# Přiřazení ke globální úrovni
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# Přiřazení ke konkrétnímu poskytovateli
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# Přiřazení ke konkrétnímu připojení/klíči
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### Určení výsledné proxy
+### Řešení efektivního proxy
 
-Zjistěte, která proxy by byla použita pro dané připojení:
+Zkontrolujte, který proxy by byl použit pro dané připojení:
 
 ```bash
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-Vrátí vyhodnocenou proxy spolu s její úrovní (`account`, `provider` nebo `global`) a zdrojem.
+Vrátí vyřešený proxy s jeho úrovní (`account`, `provider` nebo `global`) a zdrojem.
 
 ### Hromadné přiřazení
 
-Přiřaďte jednu proxy více poskytovatelům nebo připojením najednou:
+Přiřazení jednoho proxy více poskytovatelům nebo připojením najednou:
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
@@ -248,25 +252,25 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### Import/export
+### Import/Export
 
-Proxy jsou součástí systému **zálohování/obnovení**. Při exportu konfigurace OmniRoute:
+Proxy jsou zahrnuty v**Backup/Restore** systém. Když exportujete konfiguraci OmniRoute :
 
-1. Přejděte do **Dashboard → Settings → Backup**
-2. Klikněte na **Export** — registr proxy a přiřazení jsou zahrnuty
-3. Pro obnovení klikněte na **Import** a nahrajte soubor zálohy
+1. Přejít na** Dashboard → Settings → Backup**
+2. Klikněte** Vývozní** — proxy registr a přiřazení jsou zahrnuty
+3. Pro obnovení klikněte** Importovat** a nahrajte záložní soubor
 
-Registr proxy podporuje také **upsert podle hostitele a portu** — pokud importujete proxy, která již existuje (stejný hostitel a port), aktualizuje se namísto vytvoření duplikátu.
+Registr proxy také podporuje** upsert by host + port** — pokud importujete proxy, která již existuje (stejný hostitel a port), aktualizuje se namísto vytvoření duplikátu.
 
-### Migrace ze starší verze
+### Legacy Migration
 
-Pokud jste nakonfigurovali proxy v dřívější verzi (před zavedením registru), OmniRoute je automaticky migruje:
+Pokud jste nakonfigurovali proxy ve starší verzi (předběžný registr), OmniRoute je automaticky migruje:
 
 ```
-Starší úložiště key_value → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-K tomu dojde jednou při prvním spuštění po upgradu. Pro opětovné spuštění použijte `migrateLegacyProxyConfigToRegistry({ force: true })`.
+To se stane jednou při prvním spuštění po upgradu. Pro opětovné spuštění použijte `migrateLegacyProxyConfigToRegistry({ force: true })`.
 
 ---
 

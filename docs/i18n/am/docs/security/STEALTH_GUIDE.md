@@ -124,9 +124,9 @@ aider, continue.dev, copilot, avante, codecompanion
 
 "እውነተኛ Claude ኮድ" ትራፊክን ብቻ ለሚቀበሉ የሶስተኛ ወገን Anthropic ቅብብሎሽ፡-
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` በነባሪ
 - የየአንድ-ግንኙነት "ዳግም-አስተሳሰብ ቤታ አንቃ" መቀያየር `redact-thinking-2026-02-12` ይጨምራል CC ተኳሃኝ የሆነ የላይኛው ዥረት በተለይ የተቀየረ የአስተሳሰብ ዥረቶችን ሲፈልግ
 - "የተጠቃለለ የአስተሳሰብ ማሳያን አንቃ" የሚለው ግንኙነት `providerSpecificData.requestDefaults.summarizeThinking` ያከማቻል እና `display: "summarized"` ወደ CC ያክላል የማሳያ ሁነታን ያላዘጋጁ ተኳሃኝ የአስተሳሰብ ጥያቄዎች
@@ -143,7 +143,7 @@ aider, continue.dev, copilot, avante, codecompanion
 
 ## Antigravity Stealth
 
-Antigravity ጠይቋል የደዋይ ጽሑፍ ባይት-ባይት እንዲቆይ። OmniRoute የ IDE ደንበኛን ለመምሰል ዜሮ-ስፋት ቁምፊዎችን ወደ ጥያቄዎች ወይም rename/inject መሳሪያዎች ውስጥ አያስገባውም።
+Antigravity ጠይቋል የደዋይ ጽሑፍ ባይት-ባይት እንዲቆይ። OmniRoute የ IDE ደንበኛን ለመምሰል ዜሮ-ወርድ ቁምፊዎችን ወደ ጥያቄዎች ወይም rename/inject መሳሪያዎች ውስጥ አያስገባውም።
 
 ### `antigravityHeaderScrub.ts`
 
@@ -151,9 +151,9 @@ Antigravity ጠይቋል የደዋይ ጽሑፍ ባይት-ባይት እንዲቆ
 
 ### ⚠️ ስጋት `ANTIGRAVITY_CREDITS=always` (የመለያ የተከለከለ ትኩስ ቦታ)
 
-`ANTIGRAVITY_CREDITS=always` (በ `open-sse/executors/antigravity.ts` የሚበላ) መንገዶች** እያንዳንዱ** የ Google ነፃ ደረጃ የኮታ በር ነገሮችን ከመፍቀድ ይልቅ በ Antigravity AI ክሬዲት Overages (የተከፈለ Google ክሬዲት) ይጠይቁ። ይህ እንደ ባህሪ ተመዝግቧል፣ ግን ነው።** የምናየው ብቸኛው በጣም የተለመደው የ ToS ጥሰት ሪፖርት** — multiple Google Ultra መለያዎች በ `403 / "service disabled for ToS violation" / insufficient_quota` ለጥቂት ሰዓታት ከሮጡ በኋላ በ `=always` ታግደዋል።
+`ANTIGRAVITY_CREDITS=always` (በ `open-sse/executors/antigravity.ts` የሚበላ) መንገዶች** እያንዳንዱ** የ Google ነፃ ደረጃ ኮታ በር ነገሮችን ከመፍቀድ ይልቅ በ Antigravity AI ክሬዲት Overages (የተከፈለ Google ክሬዲት) ይጠይቁ። ይህ እንደ ባህሪ ተመዝግቧል፣ ግን ነው።** የምናየው ብቸኛው በጣም የተለመደው የ ToS ጥሰት ሪፖርት** — multiple Google Ultra መለያዎች በ `403 / "service disabled for ToS violation" / insufficient_quota` ለጥቂት ሰዓታት ከሄዱ በኋላ በ `=always` ታግደዋል።
 
-ወደላይ ያለው ማስፈጸሚያ በርቷል።**Google ጎን** , OmniRoute ምንም ነገር መከላከል አይችልም. የ env var ስም እና አሁን ያሉት ሰነዶች ለመገልበጥ ደህንነቱ የተጠበቀ ኖብ እንዲመስል ያደርጉታል; አይደለም.
+ወደላይ ያለው ማስፈጸሚያ በርቷል።**Google ጎን** , OmniRoute የሚከላከል ምንም ነገር አይደለም. የ env var ስም እና አሁን ያሉት ሰነዶች ለመገልበጥ አስተማማኝ ኖብ እንዲመስል ያደርጉታል; አይደለም.
 
 **ይህ ለምንድነው ከነጻ-ደረጃ-ብቻ አጠቃቀም ይልቅ አላግባብ መጠቀምን ፈልጎ ማግኘትን ይበልጥ ጨካኝ ያደርገዋል፡**
 
@@ -167,7 +167,7 @@ Antigravity ጠይቋል የደዋይ ጽሑፍ ባይት-ባይት እንዲቆ
 2. **በራስ-ኮምቦ በኩል ጭነት በአቅራቢዎች ላይ ያሰራጩ** (`model: "auto"` ወይም `kr/glm/etc` -combo) ነጠላ Antigravity መለያ ከማሟላት ይልቅ።
 3. **በግንኙነት RPM ገደቦችን ያቀናብሩ** በ Antigravity አቅራቢው አርትዕ ገጽ (ዳሽቦርድ → አቅራቢዎች → Antigravity → ግንኙነት → ተመን ገደብ)። 30–60 RPM ለዘለቄታው ጥቅም ላይ ሊውል የሚችል ከፍተኛ ገደብ ነው።
 4. **የተረጋጋ፣ በዋኝ ቁጥጥር የሚደረግበት የላይኛው አውታረ መረብ ተጠቀም** እና በማይዛመዱ ተጠቃሚዎች ወይም የስራ ጫናዎች ላይ አንድ መለያ ከማጋራት ይቆጠቡ።
-5. **ከተከለከለ** ይግባኝ በ `support.google.com` → " Workspace/Account መዳረሻን እነበረበት መልስ" በትክክለኛው `quota_exceeded` / `service disabled` ምላሽ አካል Google ተልኳል። መልሶ ማቋቋም ዋስትና የለውም።
+5. **ከታገደ** ይግባኝ በ `support.google.com` → " Workspace/Account መዳረሻን እነበረበት መልስ" በትክክለኛው `quota_exceeded` / `service disabled` ምላሽ አካል Google ተልኳል። መልሶ ማቋቋም ዋስትና የለውም።
 
 የአካባቢ ማመሳከሪያ ሂሳቡን ይመዘግባል እና የእያንዳንዱን የክሬዲት ሁነታ አንድምታ ያሳልፋል።
 
@@ -182,7 +182,7 @@ Please submit an appeal to continue using this product.
 
 ሁለቱም አቅራቢዎች በ Antigravity ምርት OAuth ክፍለ ጊዜ ያረጋግጣሉ፣ይህም የዳሽቦርዱ ስጋት ማስታወቂያ ("ይህ አቅራቢ የእርስዎን ይፋዊ ምርት session/OAuth ይጠቀማል፣ ለ proxy/router አጠቃቀም ያልተፈቀደ) ግንኙነት ከመጨመሩ በፊት ያስጠነቅቃል። ከላይ ከተጠቀሱት ምክሮች ውስጥ የትኛውም ቢሆን ያንን አጠቃቀም አይፈቀድም; አንድ መለያ ምን ያህል ትራፊክ እንደሚቀንስ ብቻ ይቀንሳሉ.
 
-**ለ Gemini ሞዴሎች የተፈቀደ API በይነገጾች** Google እንደ ተራ የኤፒአይ ቁልፍ አቅራቢዎች በሚደግፈው APIs በኩል OmniRoute Gemini ፕሮግራማዊ መዳረሻን ይሰጣል
+**ለ Gemini ሞዴሎች የተፈቀደ API በይነገጽ።** Google እንደ ተራ የኤፒአይ ቁልፍ አቅራቢዎች በሚደግፈው APIs በኩል OmniRoute Gemini ፕሮግራማዊ መዳረሻን ይሰጣል
 
 | የአቅራቢ መታወቂያ | ዳሽቦርድ ስም                | ምስክርነት                                                                 |
 | ----------- | ----------------------- | ---------------------------------------------------------------------- |
@@ -198,6 +198,30 @@ Please submit an appeal to continue using this product.
 - `open-sse/executors/antigravity.ts` — `process.env.ANTIGRAVITY_CREDITS`
 - `src/lib/oauth/providers/antigravity.ts` — ምስክርነት የቧንቧ
 - ዋናው የክስተት ዘገባ፡ የውይይት [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### ለ `cli` መገለጫ አማራጭ Go TLS sidecar
+
+`ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` ባህሪ ባንዲራ (ነባሪ `false`) የ `cli` ደንበኛ መገለጫ የ `antigravity` እና `agy` አቅራቢዎችን በትንሽ Go አጋዥ በኩል ወደ ውጪ HTTP ጥያቄዎችን ይልካል፣ ስለዚህ የ TLS መጨባበጥ እና HTTP/1.1 ፍሬም ለ Antigravity CLI እራሱ እንደሚያደርጉት ከGo መደበኛ ቤተ-መጽሐፍት ይመጣሉ። ሌሎች የደንበኛ መገለጫዎች እና ሌሎች አቅራቢዎች በጭራሽ አይጠቀሙበትም። በ #21477 ተልኳል እንደ መርጦ መግቢያ ትራንስፖርት (የድጋፍ ግምገማ #22565)፣ እና ከላይ ያሉትን የመለያ አደጋ ማስታወሻዎች አይለውጥም።
+
+**የሚደገፉ አካባቢዎች**
+
+- ረዳቱ Linux, macOS ወይም Windows በ x64 ወይም arm64 ላይ ሲሆን ለግንባታ አስተናጋጅ መድረክ በ Go 1.22 ወይም ከዚያ በላይ ከ `open-sse/native/antigravity-go-tls/` የተሰራ የተለየ ሁለትዮሽ ነው። `npm run build` PATH `go` በሚሆንበት ጊዜ ይገነባዋል እና ወደ ገለልተኛ ጥቅል ይገለበጣል; ያለ Go፣ ግንባታው መዝገቦች `Antigravity Go TLS sidecar skipped` እና ይቀጥላል። በምንጭ ፍተሻ ውስጥ፣ `npm run build:native:antigravity-go-tls` በቦታው ይገነባል።
+- በሚነሳበት ጊዜ OmniRoute በመተግበሪያ ስር ስር `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` on Windows) ይፈልጋል፡ የፕሮጀክት ስር የተቀመጠው በ `next.config.mjs`, ወይም የ `server.js` ማውጫ ለብቻው ግንባታ።
+- ከማከማቻው `Dockerfile` የተገነቡ ምስሎች ረዳቱን አልያዙም, ምክንያቱም የግንባታ ደረጃ የ Go toolchain የለውም. እዚያ ባንዲራ ምንም ውጤት የለውም.
+
+**የታወቁ ገደቦች**
+
+- ረዳቱ የሚጀምረው አገልጋዩ ሲነሳ ብቻ ነው፣ ስለዚህ ባንዲራውን ማብራት እንደገና መጀመር ያስፈልገዋል።
+- ሁለትዮሽው ከጠፋ፣ በ5 ሰከንድ ውስጥ ዝግጁ ሆኖ ሪፖርት ካላደረገ ወይም በኋላ ከወጣ፣ ጥያቄዎች መደበኛውን `fetch` መንገድን ይጠቀማሉ። OmniRoute አገልጋዩ እንደገና እስኪጀምር ድረስ ረዳቱን እንደገና አያስጀምርም።
+- አንድ ጥያቄ በሪሌይ ፕሮክሲ ወይም ፕሮክሲ ውስጥ ያልፋል `http`፣ `https`፣ `socks5` ወይም `socks5h` ባልሆነ፣ ሰውነቱ ዥረት ወይም `FormData` ሲሆን ወይም ብጁ ላኪ ወይም DNS ሲሰካ መደበኛውን `fetch` መንገድ ይጠቀማል።
+- ጥያቄው ወደ መደበኛው `fetch` ዱካ የሚመለሰው ረዳቱ ላይ ሳይደርስ ሲቀር ወይም ረዳቱ ምንም ነገር ወደላይ እንዳልተላከ የሚያሳይ ስህተት ሲዘግብ፡ግንኙነቱ ተቀባይነት አላገኘም፣ አስተናጋጅ አልተገኘም፣ ውድቅ የተደረገ TLS ሰርተፍኬት፣ ጥቅም ላይ የማይውል ተኪ መቼት ወይም ሊነበብ የማይችል ዲበ ውሂብ ሲጠይቅ። ጠሪው የተሰረዘበት ጥያቄ፣ መድረሻው በወጪ ጠባቂው ታግዷል፣ እና አቅጣጫውን ለመቀየር ጥያቄው በምትኩ ውድቀትን አይፈቅድም። ከማንኛውም ሌላ ስህተት በኋላ፣ የጊዜ ማብቂያዎች ተካትተዋል፣ `GET`፣ `HEAD` እና `OPTIONS` ጥያቄዎች ብቻ እንደገና ይሞከራሉ፤ እንደ ውይይት `POST` ያለ ሌላ ማንኛውም ጥያቄ ሁለት ጊዜ ከመላኩ ይልቅ አይሳካም።
+- ረዳቱ የሚያዳምጠው `127.0.0.1` ላይ ብቻ ነው፣ OS በሚመድበው ወደብ ላይ፣ እና በሚነሳበት ጊዜ OmniRoute ወደ እሱ የሚያልፍባቸውን ጥያቄዎች ብቻ ይቀበላል።
+
+የንክኪ ነጥቦች፡-
+
+- `open-sse/utils/antigravityGoFetch.ts` — የሚጠይቀው ረዳትን ይጠቀሙ፣ እና የመውደቅ ህጎች
+- `open-sse/utils/antigravityGoTlsStartup.ts` — ሁለትዮሽ ፍለጋ እና ጅምር
+- `scripts/build/build-antigravity-go-tls.mjs` — የአማራጭ ግንባታ
 
 ---
 
@@ -270,14 +294,16 @@ interface CliFingerprint {
 
 | ተለዋዋጭ               | ነባሪ                                           |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(ያልተቀናበረ፤ ማስታወሻ ከዚህ በታች ይመልከቱ)_              |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 በተለዋዋጭ ፍለጋ በ `open-sse/executors/base.ts::buildHeaders()` የተበላ።** አቅራቢዎች አዲስ CLI ስሪቶችን ሲለቁ እነዚህን ያጥፉ** — የቆዩ UA ሕብረቁምፊዎች ጊዜ ያለፈባቸው ደንበኞች ውድቅ መደረግ ይጀምራሉ።
+
+Kiro ማንነቱን በ `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`፣ የመለያ መለያው machineId ሀሽ) ይገነባል እና `KIRO_USER_AGENT` በ `open-sse/executors/kiro.ts` የሚተገበረው ከፒን የበለጠ የ Kiro IDE ስሪት ሲሰይም ብቻ ነው። የ Kiro ስሪት-ፎቅ እብጠትን ለመከተል በምትኩ `KIRO_IDE_VERSION` ያዘጋጁ።
 
 ## የCLI ተኳኋኝነት ሁነታ መቀያየሪያዎች (`.env.example` ክፍል 13)
 

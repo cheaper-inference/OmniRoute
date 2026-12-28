@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   classifyProviderSafetyError,
+  isOpenRouterGuardrailRefusalBody,
+  isProviderSafetyRefusalBody,
   isPublicProviderSafetyCode,
 } from "../../open-sse/utils/providerSafety.ts";
 import { extractJsonErrorFields } from "../../open-sse/utils/tencentEnvelope.ts";
@@ -71,6 +73,26 @@ test("unknown, malformed, permission and ordinary validation errors stay unclass
     { code: "context_length_exceeded", status: 400 },
   ]) {
     assert.equal(classifyProviderSafetyError(input), null);
+  }
+});
+
+test("require the documented OpenRouter 403 envelope and do not infer a guardrail from prose", () => {
+  const error = {
+    code: 403,
+    message: "Request blocked: prompt injection patterns detected",
+    metadata: { patterns: ["synthetic-provider-only-detail"] },
+  };
+  assert.equal(isProviderSafetyRefusalBody(403, JSON.stringify({ error })), true);
+  for (const [status, body] of [
+    [429, { error }],
+    [403, error],
+    [403, { error: { ...error, code: "403" } }],
+    [403, { error: { ...error, message: "Permission denied" } }],
+    [403, { error: { ...error, metadata: { patterns: [] } } }],
+    [403, { error: { ...error, metadata: { patterns: 1 } } }],
+    [403, { error: { ...error, metadata: undefined } }],
+  ] as const) {
+    assert.equal(isOpenRouterGuardrailRefusalBody(status, body), false);
   }
 });
 

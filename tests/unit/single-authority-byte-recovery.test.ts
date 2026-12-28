@@ -3,11 +3,13 @@ import assert from "node:assert/strict";
 import { createSSEStream } from "../../open-sse/utils/stream.ts";
 import { FORMATS } from "../../open-sse/translator/formats.ts";
 
-// The shared normalizer reserializes `data:` payloads; it does not promise
-// byte-identical passthrough of `event:`/`id:`/comment lines (that is
-// inherited behaviour at the base commit too). What must never happen is
+// A one-data-line event is forwarded with the provider's own text; the shared
+// normalizer reserializes `data:` payloads only for multi-line events. It does
+// not promise byte-identical passthrough of `event:`/`id:`/comment lines (that
+// is inherited behaviour at the base commit too). What must never happen is
 // silent loss of the provider's nonterminal payload content or reordering of
-// the terminal.
+// the terminal. The check reads each `data:` line as JSON, so it does not
+// depend on how the provider spaces its JSON.
 test("Claude passthrough preserves nonterminal payload content and order", async () => {
   const start =
     'event: message_start\ndata: {"type":"message_start","message":{"id":"m","model":"m"}}\n\n';
@@ -37,9 +39,17 @@ test("Claude passthrough preserves nonterminal payload content and order", async
     chunks.push(r.value);
   }
   const wire = Buffer.concat(chunks.map((x) => Buffer.from(x))).toString("utf8");
-  const deltaAt = wire.indexOf('"text":"éX"');
-  const startAt = wire.indexOf('"type":"message_start"');
-  const stopAt = wire.indexOf('"type":"message_stop"');
+  const events = wire
+    .split("\n")
+    .filter((line) => line.startsWith("data:") && !line.includes("[DONE]"))
+    .map(
+      (line) =>
+        JSON.parse(line.slice("data:".length)) as { type?: string; delta?: { text?: string } }
+    );
+  const types = events.map((event) => event.type);
+  const startAt = types.indexOf("message_start");
+  const deltaAt = events.findIndex((event) => event.delta?.text === "éX");
+  const stopAt = types.indexOf("message_stop");
   assert.notEqual(deltaAt, -1, wire);
   assert.notEqual(startAt, -1, wire);
   assert.notEqual(stopAt, -1, wire);

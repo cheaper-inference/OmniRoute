@@ -4,14 +4,9 @@
 
 ---
 
-> **Edini vir resnice:** vsa projektna pravila za pomočnike AI so v datoteki
-> [`AGENTS.md`](AGENTS.md). Pred kakršno koli spremembo jo preberite v celoti — vsebuje 23 strogih pravil,
-> merila kakovosti, dogovore glede kode, pravila za umeščanje datotek / urejenost korena repozitorija, zemljevid repozitorija
-> in opombe za dostop do lokalnega razvojnega okolja, ki so bile prej v tej datoteki.
+> Preberite [AGENTS.md](../../../AGENTS.md) preden naredite spremembe. Vsebuje pravila, ki si jih delijo vsi sodelujoči: 23 trdih pravil, vrata kakovosti, pravila kode, kam gre vsaka datoteka, zemljevid repozitorija in kako dostopati do lokalnega razvojnega okolja.
 
-Opombe, specifične za Gemini:
+Opombe, ki veljajo samo za Gemini:
 
-- Veščine se aktivirajo z orodjem `activate_skill` (metapodatki veščin se naložijo ob začetku seje,
-  celotna vsebina pa se aktivira na zahtevo).
-- Trenutno ni drugih pravil, ki bi veljala samo za Gemini. Projektnih pravil ne dodajajte znova sem — namesto tega uredite
-  `AGENTS.md`, da bodo vsi pomočniki videli ista navodila.
+- Spretnosti se aktivirajo z orodjem `activate_skill` (metapodatki veščin se naložijo, ko se seja začne, celotna vsebina pa se aktivira na zahtevo).
+- Danes ni drugih pravil, ki veljajo samo za Gemini. V to datoteko ne dodajajte več projektnih pravil. Namesto tega uredite datoteko `AGENTS.md`, tako da bo vsak pomočnik videl enaka navodila.

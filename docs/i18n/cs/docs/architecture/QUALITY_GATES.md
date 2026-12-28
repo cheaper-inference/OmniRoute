@@ -15,300 +15,156 @@ stejného systému nezávislý na konkrétních nástrojích naleznete v dokumen
 
 ---
 
-## Inventář bran a profily spuštění
+## Inventář brány a profily provádění
 
 ### Přijetí kandidáta
 
-Workflowy CI a Quality Gates vydávají každý stabilní verdikt: `Gate / CI` a
-`Gate / Quality`. Jejich verzovaná zásada přijetí uvádí každou nadřazenou úlohu jako
-povinnou nebo poradní. Použitelná povinná úloha musí uspět: chybějící,
-zrušené, přeskočené, čekající a neznámé výsledky nemohou potvrdit PASS. Platná
-klasifikace pouze dokumentačních nebo pouze katalogových změn může způsobit, že se
-kódová větev nepoužije; PR bez kódu pak místo toho vyžaduje úlohu
-`test-doc-pinned` (podmínka `pr-without-code`); draft PR není přijatým kandidátem.
-Štítek `hotfix` nepromíjí chybějící důkazy.
+Pracovní postupy CI a Quality Gates vydávají stabilní verdikt: `Gate / CI` a `Gate / Quality`. Jejich verzovaná politika přijímání vyjmenovává každou upstreamovou práci podle požadavků nebo doporučení. Příslušná požadovaná úloha musí být úspěšná: chybějící, zrušené, přeskočené, čekající a neznámé výsledky nemohou stanovit PASS. Platná klasifikace pouze pro dokumenty nebo pouze pro katalog může způsobit, že kódový pruh nebude použitelný; PR bez kódu pak místo toho dluží úlohu `test-doc-pinned` (podmínka `pr-without-code`); návrh PR není přijatým kandidátem. Označení `hotfix` se nezříká důkazů.
 
-Oba workflowy pokrývají PR do větví main/release, push do `main`, ruční spuštění
-a události merge-group. Push, dispatch a merge-group spouštějí úplný výběr.
-Push do `release/**` je nespouští (2026-10-18): každá změna již prošla maticí ve
-svém PR a sloučená kombinace je úkolem Release-Green (`docs/ops/RUNNER_BOX.md` → Hostovaná
-větev). Forky a merge groups používají hostované runnery pro úlohy, které by jinak
-vybíraly self-hosted runnery; před uvedením do provozu je nutné ověřit dostatečnou
-kapacitu hostovaných runnerů.
+Oba pracovní postupy pokrývají PRs do větví main/release, push to `main`, ruční odesílání a události slučovací skupiny. Push, dispatch a merge-group spustí celý výběr. Zatlačení na `release/**` je nespustí (2026-10-18): každá změna již spustila matici na svém PR a sloučená kombinace je úkolem Release-Green (`docs/ops/RUNNER_BOX.md` → Hosted lane). Rozvětvení a slučovací skupiny používají hostované běžce pro úlohy, které jinak vybírají samoobslužné běžce; před zavedením je nutné ověřit dostatečnou hostovanou kapacitu.
 
-Běžné PR spouští rychlý výběr. Větve `full-code` zásady přijetí (balíček artefaktu,
-smoke test Electronu, Bun SQLite, ekosystém a protokoloví klienti) se spouštějí pouze
-na draftu fronty Mergify nebo při úplném spuštění:
-`gh workflow run ci.yml --ref <branch>`. Integrační sada (`test-integration`, dvě
-části) tyto větve opustila 2026-11-28 a spouští se při každém připraveném PR s kódem:
-zatímco běžela pouze v dávce omni-queue, PR, které rozbilo integrační test, bylo
-samostatně zelené a v dávce červené.
+Rychlý výběr spustí běžná PR. Pruhy `full-code` politiky přístupu (artefakt balíčku, kouř Electron, Bun SQLite, klienti ekosystému a protokolu) běží pouze na konceptu fronty Mergify nebo na úplném spuštění: `gh workflow run ci.yml --ref <branch>`. Integrační sada (`test-integration`, dva fragmenty) opustila tyto pruhy dne 28. 11. 2026 a běží na každém připraveném kódu PR: zatímco běžela pouze v dávce vše fronty, PR, která prolomila test integrace, byla sama o sobě zelená a v dávce červená.
 
-Browser E2E (`test-e2e`, devět částí, podmínka `e2e-surface`) je opustilo 2026-11-29 ze
-stejného důvodu: #21442 změnilo modální okno dashboardu, jeho vlastní CI E2E přeskočilo
-a v dávce omni-queue selhala specifikace. Úplné spuštění je stále spouští pro každý
-diff s kódem, který není pouze testovací. Připravené PR je spouští a
-`Gate / CI` je vyžaduje, pokud se diff dotýká povrchu E2E; ostatní PR je přeskočí.
-Povrch je jediným výstupem klasifikátoru, `e2eSurface`
-(`touchesE2eSurface()` v `scripts/quality/classify-pr-changes.mjs`), který čtou jak
-`if` dané úlohy, tak podmínka přijetí. Čte, co PR mění nad tipem základní větve:
-soubory merge commitu, který run kontroluje, vůči jeho prvnímu rodiči
-(`scripts/quality/pr-merge-files.mjs`, předanému s `--e2e-surface-from`). Ostatní příznaky
-čtou `base.sha..head.sha` a na PR zaostávajícím za základní větví tento diff také uvádí,
-obráceně, co základní větev změnila od bodu rozvětvení (#21344, 103 commitů pozadu:
-333 souborů oproti 8). Pokud seznam merge commitu nelze načíst, `e2eSurface` je `true`.
-Povrch:
+Prohlížeč E2E (`test-e2e`, devět fragmentů, podmínka `e2e-surface`) je opustil 29. 11. 2026 ze stejného důvodu: #21442 změnil modal řídicího panelu, přeskočil E2E na vlastním CI a selhal specifikaci v dávce vše fronty. Úplný běh stále běží pro každý rozdíl s kódem, který není pouze pro testy. Připravený PR to spustí a `Gate / CI` to vyžaduje, když se rozdíl dotkne povrchu E2E ; ostatní PRs přeskočte. Povrch je jeden výstup klasifikátoru, `e2eSurface` (`touchesE2eSurface()` v `scripts/quality/classify-pr-changes.mjs`), čtený jak `if` úlohy, tak podmínkou přijetí. Přečte, co se změní PR nad základním tipem: soubory slučovacího odevzdání, které běh zkontroluje, proti svému prvnímu rodiči (`scripts/quality/pr-merge-files.mjs`, předáno s `--e2e-surface-from`). Ostatní příznaky čtou `base.sha..head.sha`, a na PR za jeho bází, která diff také uvádí, obráceně, co se báze změnila od bodu větvení (#21344, 103 potvrzení za: 333 souborů proti 8). Když nelze přečíst seznam sloučení, `e2eSurface` je `true`. povrch:
 
-- rozhraní: doména změn `ui` (`src/app/(dashboard)/**` a
-  `src/shared/components/**`), zbytek `src/app/**` bez `src/app/api/**` a bez
-  obsluh rout (stránky mimo dashboard, layouty, `globals.css`, chybové stránky) a
-  dodávaný kit `packages/ui-kit/**`, v každém případě bez jejich testů a
-  dokumentů;
-- vstupy, kterými prochází každá stránka: `src/proxy.ts` a `src/server/authz/**` (pipeline
-  authz rozhoduje o přístupu ke každé stránce, včetně cesty na `/login`), `next.config.*`,
-  `postcss.config.*`, `package-lock.json` (aktualizace `next`, `react` nebo
-  `@playwright/test` mění aplikaci nebo vlastní runner sady), `src/i18n/request.ts` a
-  `src/i18n/routeNamespaces.generated.json`, bez jejich testů a dokumentů;
-- vlastní soubory sady: `tests/e2e/**` bez souborů `*.test.*` v této cestě (`ecosystem`,
-  `protocol-clients` a `system-failover` patří jiným úlohám; `testMatch` Playwrightu je
-  `**/*.spec.ts`, takže se započítávají specifikace a moduly vedle nich, které importují),
-  `playwright.config.*`, `scripts/quality/balance-e2e-shards.mjs`,
-  `config/quality/e2e-timings.json` a `scripts/dev/run-next-playwright.mjs` (server,
-  který Playwright spouští).
+- rozhraní: doména změny `ui` (`src/app/(dashboard)/**` a `src/shared/components/**`), zbytek `src/app/**` bez `src/app/api/**` a bez obslužných rutin tras (stránky mimo řídicí panel, rozvržení, `globals.css`, chybové stránky) a dodávaná sada `packages/ui-kit/**`, v každém případě bez jejich testů a dokumentů;
+- záznamy, kterými prochází každá stránka: `src/proxy.ts` a `src/server/authz/**` (potrubí autorizace rozhoduje o přístupu ke každé stránce, včetně cesty k `/login` ), `next.config.*`, `postcss.config.*`, `package-lock.json` (náraz `next`, `react` nebo `@playwright/test` změní aplikaci nebo vlastní běžec sady), `src/i18n/request.ts` a `src/i18n/routeNamespaces.generated.json`, bez jejich testů a dokumentů;
+- vlastní soubory sady: `tests/e2e/**` bez souborů `*.test.*` (`ecosystem`, `protocol-clients` a `system-failover` patří k jiným úlohám; Playwright `testMatch` je `**/*.spec.ts`, takže důležité jsou specifikace a moduly vedle nich, které importují), `playwright.config.*`, `scripts/quality/balance-e2e-shards.mjs`, `config/quality/e2e-timings.json` a `scripts/dev/run-next-playwright.mjs` (spustí se server Playwright ).
 
-Záměrně vynecháno, aby takové PR stále splnilo specifikace E2E nejprve v dávce
-omni-queue:
+Záměrně vynecháno, takže takový PR stále splňuje specifikace E2E jako první v dávce omni-queue:
 
-- samotný `package.json`: jeho skripty se často mění a nemění aplikaci (aktualizace
-  závislosti mění také `package-lock.json`, který se započítává);
-- `public/**`: statické soubory, které server poskytuje beze změny;
-- `src/i18n/messages/**`: diff pouze katalogu není kód, takže se pro něj nespouští
-  sestavení potřebné úlohou E2E a překladová vlna patří do vydání;
-- sdílené hooky a stores mimo tyto cesty: bez grafu importů žádný prefix cesty
-  nevymezuje jejich rozsah;
-- backendový kód: `src/app/api/**` a každý handler Next rout
-  (`route.ts`, `.tsx`, `.js`, `.mjs`) kdekoli jinde pod `src/app/**`, například
-  `src/app/a2a/route.ts` a `src/app/healthz/route.ts`. Handler pod
-  `src/app/(dashboard)/**` zůstává v doméně `ui`.
+- samotný `package.json` : jeho skripty se často mění a nemění aplikaci (náraz závislosti také mění `package-lock.json`, což se počítá);
+- `public/**`: statické soubory, které server slouží tak, jak jsou;
+- `src/i18n/messages/**`: rozdíl pouze v katalogu není kód, takže sestavení, které potřebuje úloha E2E pro něj neběží a vlna překladu patří k vydání;
+- sdílené háčky a úložiště mimo tyto cesty: žádná předpona cesty je nevymezuje bez grafu importu;
+- backendový kód: `src/app/api/**` a každý obslužný program další cesty (`route.ts`, `.tsx`, `.js`, `.mjs`) jinde pod `src/app/**`, jako jsou `src/app/a2a/route.ts` a `src/app/healthz/route.ts`. Obslužná rutina pod `src/app/(dashboard)/**` zůstává v doméně `ui`.
 
-PR, která od této podmínky před `Gate / CI` vyžadují devět částí, kromě feature PR na
-daném povrchu:
+PRs, které dluží devět úlomků před `Gate / CI` od tohoto stavu, kromě rysu PRs na povrchu:
 
-- release PR do `main`, jakmile přestane být draftem: jeho merge commit obsahuje celý
-  cyklus;
-- synchronizační PR (`main` do následující `release/vX.Y.Z`), jejichž merge přináší
-  soubor rozhraní nebo jeden z výše uvedených vstupů;
-- robotické PR z `chore/derived-refresh`, pokud mění `config/quality/e2e-timings.json`.
+- vydání PR na `main`, jakmile opustí koncept: jeho slučovací commit nese celý cyklus;
+- zpětná synchronizace PRs (`main` do dalšího `release/vX.Y.Z`), jejíž sloučení přináší soubor rozhraní nebo jednu z výše uvedených položek;
+- robot PR z `chore/derived-refresh`, když se změní `config/quality/e2e-timings.json`.
 
-Každé potvrzení JSON identifikuje kontrolovaný SHA, běh workflow a pokus.
-CLI odmítne nesoulad SHA checkoutu a události. Testy workflow vážou členství v zásadě
-na seznam `needs` úlohy s verdiktem, takže nová nebo odstraněná větev nemůže
-tiše zmizet. Potvrzení pokrývají vlastní workflow, nikoli publikování, nasazení ani
-interní fungování existujícího poradního skeneru. Aktivace obou názvů kontrol ve
-větvových pravidlech je samostatná administrativní změna; přidání těchto úloh samo o
-sobě větev nechrání.
+Každá účtenka JSON identifikuje odhlášenou SHA, běh pracovního postupu a pokus. CLI odmítne nesoulad checkout/event SHA. Testy pracovního postupu vážou členství v zásadách k seznamu `needs` úlohy verdiktu, takže nový nebo odstraněný pruh nemůže tiše zmizet. Potvrzení pokrývá jejich vlastní pracovní postup, nikoli publikaci, nasazení nebo vnitřní části stávajícího poradenského skeneru. Aktivace obou kontrolních jmen v pravidlech pobočky je samostatnou administrativní změnou; přidání těchto úloh samo o sobě nechrání pobočku.
 
-### Fronta sloučení
+### Sloučit frontu
 
-> **2026-11-19: fronta Mergify merge queue byla vyřazena** (rozhodnutí vlastníka). `.mergify.yml` již
-> nedefinuje frontu a odmítá příkazy Mergify, které slučují nebo přepisují pull request.
-> Release PR se slučují ručně podle rulesetu repozitáře „Require green gates on the active
-> release“ (`Gate / CI` + `Gate / Quality`), dokud omni-queue nepoběží v živém režimu, a poté
-> prostřednictvím omni-queue ([OMNI_QUEUE.md](../ops/OMNI_QUEUE.md)). Zpracování konceptů Mergify
-> ve workflow popsané níže je stále v `ci.yml` a `quality.yml`, ale žádný koncept Mergify se již
-> neotevírá.
+> **2026-11-19: fronta sloučení Mergify je vyřazena** (rozhodnutí vlastníka). `.mergify.yml` již nedefinuje frontu a odmítá příkazy Mergify, které slučují nebo přepisují požadavek na stažení. Vydání PRs jsou sloučena ručně pod sadou pravidel úložiště "Vyžadovat zelené brány u aktivního vydání" (`Gate / CI` + `Gate / Quality`), dokud omni-queue běží v živém režimu, a poté prostřednictvím omni-queue ( [OMNI_QUEUE.md](../ops/OMNI_QUEUE.md) ). Pracovní postup zpracování konceptů Mergify popsané níže je stále v `ci.yml` a `quality.yml`, ale žádný koncept Mergify již není otevřen.
 
-Štítek `queue` odešle PR do fronty Mergify (`.mergify.yml`). Mergify otevře koncept PR na
-větvi `mergify/merge-queue/`, CI na ní spustí úplný výběr a původní PR se sloučí,
-když projdou `Gate / CI`, `Gate / Quality` a `Merge integrity (changelog + generated skills)`.
+Štítek `queue` odešle PR do fronty Mergify (`.mergify.yml`). Mergify otevře koncept PR ve větvi `mergify/merge-queue/`, CI tam spustí úplný výběr a původní PR se sloučí, když projdou `Gate / CI`, `Gate / Quality` a `Merge integrity (changelog + generated skills)`.
 
-Po odebrání z fronty opětovné odeslání PR po pushi neproběhne vždy. Napište k němu komentář
-`@mergifyio queue`.
+Po vyřazení z fronty ne vždy push znovu zařadí PR. Komentář `@mergifyio queue` k tomu.
 
-### Úpravy názvu/těla PR a změny cíle
+### PR title/body úpravy a retargets
 
-`ci.yml`, `quality.yml` a `api-route-typecheck.yml` naslouchají události `pull_request` `edited`,
-kterou GitHub odesílá pro dvě různé věci:
+`ci.yml`, `quality.yml` a `api-route-typecheck.yml` poslouchají událost `pull_request` `edited`, kterou GitHub posílá pro dvě různé věci:
 
-- **Změna base** (změna cíle, jako při každém zmrazení release). Událost obsahuje
-  `changes.base`. Spuštění ověří head na jeho novém base přesně jako při `synchronize`,
-  ve sdílené souběžné skupině, takže zruší zastaralé spuštění na starém base.
-- **Úprava názvu nebo těla** (`changes.title` nebo `changes.body`, bez `changes.base`). Boti provádějí
-  několik takových úprav na jeden pull request: Mergify zapisuje souhrn fronty do svých konceptů,
-  CodeRabbit svůj souhrn a aplikace Blacksmith svou patičku. Takové spuštění používá vlastní
-  souběžnou skupinu (`-metadata-edit-<run_id>`), takže nemůže zrušit skutečné spuštění na stejném
-  head a každá úloha se přeskočí, včetně `Merge integrity`. Spuštění skončí stavem
-  `skipped`.
+- **Změna základny** (retarget, jako při každém uvolnění-zmrazení). Akce nese `changes.base`. Běh ověřuje hlavu na své nové základně přesně jako `synchronize` ve skupině sdílené souběžnosti, takže ruší zastaralý běh na staré základně.
+- **Úprava názvu nebo těla** (`changes.title` nebo `changes.body`, žádné `changes.base`). Boti jich udělají několik na žádost o stažení: Mergify zapíše svůj souhrn fronty do svých konceptů, CodeRabbit své shrnutí, aplikace Blacksmith do zápatí. Takový běh má svou vlastní skupinu souběžnosti (`-metadata-edit-<run_id>`), takže nemůže zrušit skutečný běh na stejné hlavě a každá úloha je přeskočena, včetně `Merge integrity`. Běh končí `skipped`.
 
-Událost `edited`, která neuvádí žádnou z těchto změn, spustí vše.
+Událost `edited`, která nepojmenuje ani změnu, spustí vše.
 
-Přeskočená úloha je pojmenována nevyhodnoceným výrazem `name:`, takže každá úloha, jejíž kontrolu
-spotřebitel čte podle názvu (`Gate / CI`, `Gate / Quality`, `Merge integrity (changelog + generated
-skills)`, `API Route Typecheck`), má výrazový název. Přeskočená úloha spuštění po úpravě pak nikdy
-nepřevezme požadovaný název a kontrola skutečného spuštění zůstane pro pravidla větve, Mergify
-a omni-queue nejnovější s tímto názvem. Přeskočená kontrola s požadovaným názvem by se pro
-pravidla větve četla jako úspěšná a pro Mergify jako neúspěšná, což v jednom případě odebralo
-z fronty #18961 (2026-11-04). omni-queue nedovolí, aby spuštění, které skončilo stavem `skipped`,
-nahradilo skutečná spuštění na tomto head
-([`docs/ops/OMNI_QUEUE.md`](../ops/OMNI_QUEUE.md#the-prs-own-gates-prchecksrequired)).
-Tento kontrakt je ukotven v `tests/unit/ci-mergify-candidate.test.mjs` a
-`tests/unit/merge-queue/workflows.test.mjs`.
+Vynechaná úloha je pojmenována podle svého nevyhodnoceného výrazu `name:`, takže každá úloha, jejíž kontrolu spotřebitel čte jménem (`Gate / CI`, `Gate / Quality`, `Merge integrity (changelog + generated skills)`, `API Route Typecheck`), má název výrazu. Vynechaná úloha běhu úprav pak nikdy nezíská požadovaný název a kontrola skutečného běhu zůstane nejnovější z tohoto názvu pro pravidla větvení, Mergify a omni-queue. Přeskočená kontrola s požadovaným názvem by se četla jako předaná pravidlům větve a jako neúspěšná při Mergify, což vyřadilo #18961 z fronty na jednom (2026-11-04). omni-queue nedovolí, aby běh, který uzavřel `skipped` nahradil skutečný běh na této hlavě ( [`docs/ops/OMNI_QUEUE.md`](../ops/OMNI_QUEUE.md#the-prs-own-gates-prchecksrequired) ). Smlouva je připnuta pomocí `tests/unit/ci-mergify-candidate.test.mjs` a `tests/unit/merge-queue/workflows.test.mjs`.
 
-### Uchované důkazy v reduktoru akceptace
+### Uchovaný důkaz v akceptačním reduktoru
 
-`scripts/quality/validate-release-acceptance.mjs` redukuje dodaný plán a jeho manifesty;
-nezjišťuje, zda plán pokrývá kompletní release pipeline.
-Jeho reporty výslovně nastavují `releaseAcceptance: false`, i když je daný plán
-`VERIFIED`. Workflow `release-acceptance.yml` stále používá stínové fixture, nikoli skutečné
-účtenky sestavení, balíčku, spuštění nebo propagace.
+`scripts/quality/validate-release-acceptance.mjs` redukuje dodaný plán a jeho manifesty; nestanoví, že plán pokrývá celý proces uvolňování. Jeho zprávy explicitně nastavují `releaseAcceptance: false`, i když je tento plán `VERIFIED`. Pracovní postup `release-acceptance.yml` stále používá stínová zařízení, nikoli skutečné potvrzení o sestavení, balíčku, zavedení nebo propagaci.
 
-CLI vyžaduje `--evidence-root` k ověření uchovaných důkazů. Soubory se vyhodnocují jako
-`<evidence-root>/<artifact_id>/<member>` a hashují pomocí SHA-256. Záznam PASS bez důkazu,
-chybějící nebo změněný soubor, nebezpečná cesta nebo symbolický odkaz zabrání ověření.
-Chybějící soubory nejsou ekvivalentem prázdných úspěšných logů. Stávající kontroly SHA/run/attempt
-zůstávají nezávislé: shodné bajty nemohou zachránit zastaralou účtenku. Integrita souboru není
-důkazem autenticity provedení ani propagace artefaktu.
+CLI vyžaduje `--evidence-root` k ověření uchovávaných důkazů. Soubory jsou řešeny jako `<evidence-root>/<artifact_id>/<member>` a hashovány jako SHA-256. Ověření brání záznam PASS bez důkazů, chybějící nebo změněný soubor, nebezpečná cesta nebo symbolický odkaz. Chybějící soubory nejsou ekvivalentní prázdným úspěšným protokolům. Stávající kontroly SHA/run/attempt zůstávají nezávislé: odpovídající bajty nemohou zachránit zastaralou účtenku. Integrita souboru není důkazem pravosti provedení nebo propagace artefaktu.
 
-### Inventář statické kontroly
+### Statické skenování inventáře
 
-Verzovaný inventář npm aliasů a členství ve statické kontrole se nachází v
-`config/quality/gate-manifest.json`. Spuštěním `npm run check:gate-manifest` ověříte názvy
-skriptů a přesné příkazy oproti `package.json`; přidání, odebrání i odchylka příkazu způsobí
-selhání lokálního hooku i úloh klasifikace změn v CI.
-Alias není úloha workflow, instance matice ani testovací případ: tyto počty
-nesmějí být prezentovány jako vzájemně zaměnitelné.
+Verzovaný inventář npm-alias a členství ve statickém skenování fungují v `config/quality/gate-manifest.json`. Spusťte `npm run check:gate-manifest` pro ověření názvů skriptů a přesných příkazů proti `package.json`; přidání, odebrání a posun příkazů selžou jak u lokálního zavěšení, tak u úloh klasifikace změn v CI. Alias není úloha pracovního postupu, instance matice nebo testovací případ: tyto počty nesmí být prezentovány jako zaměnitelné.
 
-Pomocí `npm run quality:scan -- --list` nebo `npm run quality:scan:fast -- --list`
-si můžete prohlédnout vybrané aliasy bez jejich spuštění. Runner vyvolává npm entrypoint,
-takže jeho runtime (včetně Bun, pokud je nakonfigurován) zůstává zachován.
-Manifest zaznamenává aliasy mimo tyto profily jako samostatně vyvolávané
-a údržbové příkazy jsou v profilech skenování pouze pro čtení zakázány.
+Použijte `npm run quality:scan -- --list` nebo `npm run quality:scan:fast -- --list` ke kontrole vybraných aliasů bez jejich provedení. Runtime vyvolá vstupní bod npm, takže jeho runtime (včetně Bun pokud je nakonfigurováno) je zachováno. Manifest zaznamenává aliasy mimo tyto profily, které jsou vyvolány samostatně, a příkazy údržby jsou v profilech skenování pouze pro čtení zakázány.
 
-Tyto profily pokrývají pouze statickou kontrolu. Nepotvrzují produktové testy,
-pokrytí, balení, externí kontroly ani úplnou release akceptaci kandidáta.
-Přijetí workflow používá propojené `config/quality/admission-policy.json` a
-`scripts/quality/admission-verdict.mjs`. Profily release-observer zůstávají oddělené;
-příslušné kontroly a účtenky zkoumejte samostatně. Úplné statické příkazy observeru jsou
-deklarovány v `config/quality/release-green-static-profile.json`, včetně
-`audit:deps`, výběru mutation testů a kontrol překladů. Loader ověřuje npm příkazy vůči package.json
-a modelovaným deklaracím CI/Quality; odmítá odchylky, místo aby spouštěl tokeny shellu jako
-argumenty. Požadovaný výstup SKIP/INCOMPLETE skeneru nemůže potvrdit PASS. Profil zaznamenává
-svá externí vyloučení a nenahrazuje hostované pokrytí, testovací matice, důkazy o balíčku
-ani o nasazení. Níže uvedený textový inventář je reference, nikoli důkaz, že se gate skutečně
-spustil.
+Tyto profily pokrývají pouze statické skenování. Necertifikují testy produktů, pokrytí, balení, externí kontroly ani úplné přijetí kandidáta na vydání. Přijetí pracovního postupu používá propojené `config/quality/admission-policy.json` a `scripts/quality/admission-verdict.mjs`. Profily pozorovatele uvolnění zůstávají oddělené; nezávisle kontrolovat jejich příslušné šeky a účtenky. Úplné statické příkazy pozorovatele jsou deklarovány v `config/quality/release-green-static-profile.json`, včetně `audit:deps`, výběru testu mutace a kontroly překladu. Zavaděč ověřuje příkazy npm proti package.json a modelovaným deklaracím CI/Quality ; odmítá drift místo provádění tokenů shellu jako argumentů. Požadovaný výstup SKIP/INCOMPLETE skeneru nemůže navázat PASS. Profil zaznamenává svá externí vyloučení a nenahrazuje hostované pokrytí, testovací matrice, balíčky nebo důkazy o nasazení. Níže uvedený inventář prózy je odkazem, nikoli důkazem, že brána skutečně běžela.
 
-Skripty se nacházejí pod `scripts/check/` (policy gates) a `scripts/quality/` (ratchet engine).
-Zdroj pravdy CI je `.github/workflows/ci.yml`.
+Skripty fungují pod `scripts/check/` (brány zásad) a `scripts/quality/` (řehtací motor). Zdrojem pravdy CI je `.github/workflows/ci.yml`.
 
-### Zrychlená cesta release PR (`quality.yml`)
+### Uvolněte rychlou cestu PR (`quality.yml`)
 
-`.github/workflows/quality.yml` doplňuje CI pro PR do větví main/release, push do `main`,
-ruční spuštění a skupiny slučování. PR používají rychlé kontroly filtrované podle cest. Trvale
-zakázané duplicitní sestavení bylo odstraněno; skutečné kontroly sestavení/balení/spuštění zůstávají
-v CI. Sada jednotkových testů a vitest se spouštějí pouze v CI (`Unit Tests (N/16)` a `Vitest`).
+`.github/workflows/quality.yml` doplňuje CI na main/release PRs, vkládá do `main`, odesílá a spojuje skupiny. PRs používá rychlé kontroly filtrované cestou. Trvale deaktivované duplicitní sestavení bylo odstraněno; skutečné kontroly build/package/boot zůstávají v CI. Jednotková sada a vitest běží pouze v CI (`Unit Tests (N/16)` a `Vitest`).
 
-| Úloha                                            | Rozsah                                                                                                                                         | Blokující         |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| `Docs Gates (fast-path)`                         | PR s dokumentací/kódem; odkazy na API dokumentaci a docs-all                                                                                   | Ano               |
-| `Fast Quality Gates`                             | PR s kódem; statické kontroly, které nespouští žádná úloha ci.yml, nové ratchety kódu, ratchet TS7, zapomenuté testy sourozenců (informativní) | Ano               |
-| `Impacted unit tests (TIA shadow)`               | PR s kódem; jednotkové testy ovlivněné změnou jako podklad pro #8084 (mimo `Gate / Quality`)                                                   | Ne                |
-| `Merge integrity (changelog + generated skills)` | PR, která nejsou koncepty; changelog a synchronizace generovaných dovedností                                                                   | Ano, včetně forků |
+| Práce                                            | Rozsah                                                                                                             | Blokování          |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ | ------------------ |
+| `Docs Gates (fast-path)`                         | Docs/code PRs; API dokumenty refs a docs-all                                                                       | Ano                |
+| `Fast Quality Gates`                             | Code PRs; the static checks no ci.yml job runs, new-code ratchets, TS7 ratchet, forgotten sibling tests (advisory) | Ano                |
+| `Impacted unit tests (TIA shadow)`               | Kód PRs; jednotka testuje dopady změny jako důkaz pro #8084 (mimo `Gate / Quality`)                                | Žádný              |
+| `Merge integrity (changelog + generated skills)` | Nenávrh PRs; changelog a generovaná synchronizace dovedností                                                       | Ano, včetně vidlic |
 
-#### Report zapomenutých testů sourozenců
+#### Zpráva o testech zapomenutého sourozence
 
-`npm run check:forgotten-sibling-tests` se spouští jako informativní krok úlohy `Fast Quality Gates` a znovu
-používá resolver importů, který stojí za mapou dopadu testů.
-Pro každý změněný produkční modul hlásí deterministické řetězce
-`changed module/symbol -> static consumer -> candidate sibling test`, pokud kandidátní
-test chybí v diffu pull requestu. Souhrn Markdownu a výsledek JSON se uchovávají jako
-artefakt workflow `forgotten-sibling-tests` pro kalibraci před případným zavedením blokování.
+`npm run check:forgotten-sibling-tests` běží jako poradní krok `Fast Quality Gates` a znovu používá překladač importu za mapou dopadu testu. Pro každý změněný produkční modul hlásí deterministické řetězce `changed module/symbol -> static consumer -> candidate sibling test` když kandidátský test chybí v rozdílu požadavku na stažení. Souhrn Markdown a výsledek JSON jsou zachovány jako artefakt pracovního postupu `forgotten-sibling-tests` pro kalibraci před zavedením blokování.
 
-Sudé re-exporty a dynamické importy slouží pouze jako diagnostika rozlišení; nikdy nevytvářejí
-blokující nález. Zkontrolované výjimky jsou uvedeny v
-`config/quality/forgotten-sibling-allowlist.json`. Každá položka musí uvádět konzumenta a kandidátní
-test, obsahovat konkrétní odůvodnění a odkazovat na issue nebo pull request na GitHubu. Chybně
-formátované položky způsobí bezpečné selhání. Výjimky nemohou potlačit smazaný kandidátní test ani diff,
-který přidává `.skip`/`.todo`; oslabování asercí a další maskování nadále řeší samostatně blokující
-brána `check:test-masking`.
+Reexporty sudů a dynamické importy jsou pouze diagnostikou rozlišení; nikdy nevytvářejí blokující nález. Zkontrolované výjimky jsou k dispozici v `config/quality/forgotten-sibling-allowlist.json`. Každý záznam musí pojmenovat test spotřebitele a kandidáta, uvést konkrétní zdůvodnění a propojit problém GitHub nebo požadavek na stažení. Poškozené položky se nepodařilo uzavřít. Výjimky nemohou potlačit smazaný test kandidáta nebo rozdíl, který přidává `.skip`/`.todo`; oslabení asercí a další maskování zůstávají ve vlastnictví nezávisle blokující brány `check:test-masking`.
 
-### Úloha: `lint`
+### Práce: `lint`
 
-Spouští se při změnách kódu v přijatých PR do `main` nebo `release/**`. Při selhání blokuje sloučení.
+Spustí změny kódu v přijatých PRs na `main` nebo `release/**`. Bloky se při selhání spojí.
 
-| Skript (`npm run ...`)            | Ověřuje                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Blokující                                  |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `check:node-runtime`              | Verze Node.js je v podporovaném rozsahu                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Ano                                        |
-| `check:cycles`                    | Cyklické importy napříč celými `src/` + `open-sse/` (založené na AST, cesty `paths` v tsconfig jsou vyřešeny). Samostatné spuštění skončí kódem 1, kdykoli existuje jakýkoli cyklus (fail-closed od #15281), a vypíše SCC. `check:cycles:ratchet` (spouští CI) zablokuje běh, pokud počet překročí limit `metrics.cycles` v `quality-baseline.json` — aktuálně 14, `direction: down`, takže může pouze klesat (#15159 G-01/G-02)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Ano (ratchet)                              |
-| `check:boundary`                  | Vazba `open-sse → src`: jedinečné importy mezi soubory z enginu do aplikace (`scripts/quality/measure-boundary.mjs`; seznam hran představuje backlog nápravných opatření pro rozdělení jádra/modulů v4). Samostatné spuštění = poradenský report (stejně jako `quality:boundary`). `check:boundary:ratchet` (spouští CI, také ve smyčce ratchetu rychlých bran `quality.yml`) zablokuje běh, pokud počet překročí limit `metrics.boundaryOpenSseToSrc` v `quality-baseline.json` — nastavený na naměřenou hodnotu 771, `direction: down`; `--update` jej pouze snižuje; na PR je relativní vůči základní revizi (`--base-ref`, viz níže)                                                                                                                                                                                                                                                                                                                                                                                                                                           | Ano (ratchet)                              |
-| `check:route-validation:t06`      | Schémata Zod jsou přítomna na všech routách (zásady úrovně 6)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Ano                                        |
-| `check:any-budget:t11`            | Počet `@ts-expect-error // any` nepřekračuje rozpočet (Tier 11 catraca)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Ano                                        |
-| `check:provider-consistency`      | Každý provider v `providers.ts` má odpovídající položku v `providerRegistry.ts` (a naopak, v rámci seznamu povolených položek)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Ano                                        |
-| `check:model-lifecycle`           | Tři ručně udržované směrovací tabulky zůstávají konzistentní s kontrolním snímkem životního cyklu (#11503): `FITNESS_TABLE` (`taskFitness.ts`) nepřiděluje skóre žádnému vyřazenému id, které může `REGISTRY` směrovat; každý cíl v `BUILT_IN_ALIASES` je přítomen v `REGISTRY` a chybí ve snímku vyřazených id; každé vyřazené id, které je stále v `REGISTRY`, je přesměrováno nebo uvedeno v `allowedRetiredInCatalog`; a žádný zdroj ani cíl v `DEFAULT_DEGRADATION_MAP` se v tomto snímku neobjevuje jako vyřazený. To nedokazuje, že je model aktuálně obsluhován aktivním upstreamem. Offline — porovnává s `config/quality/model-lifecycle.json`, který se ručně aktualizuje pomocí `npm run quality:refresh-model-lifecycle` (síť; není zapojeno do CI). `allowedRetiredInCatalog` je postupně zpřísňovaný seznam: položku přidejte pouze s evidovaným issue.                                                                                                                                                                                                             | Ano                                        |
-| `check:fetch-targets`             | Každé `fetch("/api/...")` v klientské části `src/` odkazuje na skutečný `route.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Ano                                        |
-| `check:deps`                      | Všechny závislosti, které lze nainstalovat pomocí `npm install`, napříč všemi soubory `package.json` v repozitáři jsou uvedeny v `dependency-allowlist.json`; nové nepřipnuté nebo slopsquattingové balíčky jsou označeny                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Ano                                        |
-| `audit:deps`                      | Audit npm všech pěti nezávislých lockfile (kořenový, Electron, pluginy OpenCode v1/v2 a provider). Upozornění s vysokou a kritickou závažností zablokují pull request, který mění soubor `package.json` nebo `package-lock.json` některého z těchto kořenů, a každý běh mimo pull request (noční Release-Green otevře base-red); ostatní pull requesty obdrží varování. Kontrolované výjimky s expirací v `config/quality/dependency-audit-exceptions.json` (sdílené s `check:vuln-ratchet`) mohou pokrýt uvedená nekritická upozornění balíčku používaného pouze pro vývoj; viz níže „Výjimky pro upozornění závislostí“. Chybějící nebo neúspěšné audity mají stav INCOMPLETE a blokují. Haše lockfile a reporty pro jednotlivé rozsahy jsou uchovávány.                                                                                                                                                                                                                                                                                                                         | Ano                                        |
-| `check:lockfile`                  | Integrita souboru `package-lock.json` — registr HTTPS, hashy integrity, žádná přepsání hostitele                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Ano                                        |
-| `check:licenses`                  | Seznam povolených licencí SPDX pro produkční závislosti                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Ano                                        |
-| `check:tracked-artifacts`         | Žádné artefakty sestavení / zapsané symbolické odkazy `node_modules` (spouští se také v husky pre-commit; pre-push je záměrně odlehčený — #6716)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Ano                                        |
-| `check:ai-attribution`            | Žádný dovětek `Co-Authored-By` od AI/bota ani zápatí o generování AI v commitech PR, názvu nebo těle — pevné pravidlo #16 (ve smyčce rychlých kontrol v `quality.yml` pro PR→`release/**` — čte datovou část události, mimo PR se neprovádí — a jako krok pouze pro PR v lintování `ci.yml` pro PR→`main`; také v hooku husky `commit-msg`; lidští spoluautoři jsou povoleni; #14436)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `check:vitest-exclusions`         | Každé vyloučení Vitest uvádí sledovací issue a objevuje se v `config/quality/vitest-exclusions.json` (#13204)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Ano                                        |
-| `check:file-size`                 | Zdrojové soubory (`.ts`/`.tsx` v `src/`, `open-sse/`, `electron/`, `bin/`) zůstávají v mezích `cap` a testovací soubory (`*.test.ts(x)`) v mezích `testCap`; soubory zmrazené v `file-size-baseline.json` (`frozen` / `testFrozen`) se nesmějí zvětšit nad zaznamenanou velikost                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Ano                                        |
-| `check:error-helper`              | Chybové odpovědi v exekutorech/obslužných rutinách používají `buildErrorBody()` / `sanitizeErrorMessage()` (Pevné pravidlo #12)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Ano                                        |
-| `check:migration-numbering`       | Názvy migračních souborů: stará řada `001`–`241` je zmrazená a nové soubory mají formát `YYYYMMDDHHMMSS_<description>.sql`. Vůči základu PR odmítá odstraněnou migraci, přejmenovanou migraci bez záznamu kompatibility a migraci mimo pořadí nebo upravenou migraci, jejíž výsledné schéma není komutativní. Spouští se také v háku husky pre-commit, pokud commit přidává do stagingu soubor pod `src/lib/db/migrations/` (kontrolují se pouze názvy, duplicity a zmrazená řada; porovnání se základem zůstává v CI — #20578)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `check:public-creds`              | Žádné literálové OAuth `client_id`/`client_secret` ani webové klíče Firebase mimo `publicCreds.ts` (Pevné pravidlo #11)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Ano                                        |
-| `check:db-rules`                  | Žádný surový SQL kód mimo moduly v `src/lib/db/`; žádné barrel-importy z `localDb.ts` (Pevná pravidla #2/#5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Ano                                        |
-| `check:known-symbols`             | Exekutory poskytovatelů, strategie směrování a překladače registrované v jejich dispečerských tabulkách odpovídají souborům na disku — žádné osiřelé ani nedeclarované symboly                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Ano                                        |
-| `check:route-guard-membership`    | Každá trasa, která spouští podřízený proces, je klasifikována pomocí `isLocalOnlyPath()` (Pevná pravidla #15/#17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Ano                                        |
-| `check:test-discovery`            | Každý soubor `*.test.ts` / `*.spec.ts` v repozitáři je shromážděn alespoň jedním testovacím runnerem (ratchet: seznam osiřelých souborů v `test-discovery-baseline.json` se může pouze zkracovat)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Ano                                        |
-| `check:test-tla-order`            | Žádný soubor `node:test` v adresáři `tests/unit` nezaregistruje test, nenarazí na `await` nejvyšší úrovně a poté nezaregistruje další testy (#18045; ratchet: `test-tla-order-allowlist.json` se může pouze zkracovat)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Ano                                        |
-| `check:agent-skills-sync`         | Generované artefakty agent-skills odpovídají zdrojovému katalogu (bez odchylek). Režim vydání kontroluje každou dovednost; PR s funkcí (režim `pr`) kontroluje pouze dovednosti, jejichž generovaný text upravuje — viz [Generované soubory a odvozené baseline](#generated-files-and-derived-baselines-written-at-release)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `check:provider-asset-provenance` | Loga a assety poskytovatelů mají zaznamenaný původ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `lint:json`                       | Konfigurační soubory JSON lze analyzovat a splňují pravidla lintování repozitáře                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `typecheck:core`                  | Kompilace TypeScriptu bez chyb (upozornění jsou pouze informativní)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Ano                                        |
-| `typecheck:noimplicit:core`       | Striktní `noImplicitAny` — výhledově zaměřené; mnoho již existujících míst volání stále potřebuje anotace                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | **Informační** (`continue-on-error: true`) |
-| `check:dashboard-typecheck`       | `tsc` omezené na `src/app/(dashboard)/**` (#7033) — kurátorovaný seznam povolených 27 souborů v `typecheck:core` neobsahuje žádné dashboardové TSX soubory a `next build` jejich typy také nikdy nekontroluje (`next.config.mjs` nastavuje `ignoreBuildErrors: true`), takže regrese osiřelých identifikátorů (#6625/#6909) zůstávaly v CI neodhaleny. Porovnává rozdíly oproti zmrazené základní hodnotě počtů podle jednotlivých souborů a TS kódů (`config/quality/dashboard-typecheck-baseline.json`, stejný vzor vynucování zastaralosti jako u `check:known-symbols`) — kontrolu selžou pouze NOVÉ chyby nad počet uvedený v základní hodnotě; při opravě již existující chyby snižte základní hodnotu pomocí `--update`.                                                                                                                                                                                                                                                                                                                                                    | Ano                                        |
-| `check:build-typecheck`           | Kontrola typů celé aplikace v produkčním režimu nad `tsconfig.build.json` (`src`, `open-sse`, `packages`, `bin`, `scripts`, `electron/**/*.d.ts`), kterou nepokrývá povrch seznamu povolených 27 souborů v `typecheck:core` ani kontrola dashboardu. Porovnává rozdíly oproti `config/quality/build-typecheck-baseline.json`; nový nebo zvýšený počet podle dvojice (soubor, kód) způsobí selhání, nižší počet vás vyzve ke snížení základní hodnoty. `--update` odmítne pokračovat, pokud běh obsahuje novou nebo zvýšenou dvojici, dokud není předán `--force-regressions`, a odmítne nově umlčený soubor, dokud není předán `--force-nocheck`, takže rozšíření základní hodnoty za účelem dosažení úspěšného výsledku a udělení trvalého umlčení jsou dvě samostatné záměrné akce. Samostatný `--force` je odmítnut. Kontrola také prohledává rozsah sestavení kvůli `@ts-nocheck` oproti `config/quality/ts-nocheck-baseline.json`, protože soubor, který jej používá, nevykazuje vůbec žádné diagnostické zprávy a jinak by byl pro všechny kontrolní mechanismy neviditelný. | Ano                                        |
+| skript (`npm run ...`)            | Ověřuje                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Blokování                               |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| `check:node-runtime`              | verze Node.js je v podporovaném rozsahu                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Ano                                     |
+| `check:cycles`                    | Kruhové importy napříč všemi `src/` + `open-sse/` (založené na AST, vyřešeno pomocí tsconfig `paths` ). Bare ukončí 1 vždy, když existuje jakýkoli cyklus (selhání uzavřeno od #15281) a vypíše SCCs. `check:cycles:ratchet` (co běží CI ) blokuje, když počet překročí strop `metrics.cycles` v `quality-baseline.json` — aktuálně 14, `direction: down`, takže může pouze klesnout (#15159 G-01/G-02)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Ano (ráčna)                             |
+| `check:boundary`                  | spojení `open-sse → src` : jedinečné importy mezi soubory z enginu do aplikace (`scripts/quality/measure-boundary.mjs`; seznam okrajů je nevyřízená náprava v4 core/module-split ). Holá poradní zpráva = (stejná jako `quality:boundary`). `check:boundary:ratchet` (co běží CI, také v rohatkové smyčce `quality.yml` rychlých bran) blokuje, když počet překročí strop `metrics.boundaryOpenSseToSrc` v `quality-baseline.json` — nasazeno na naměřených 771, `direction: down`; `--update` jej pouze snižuje; základně relativní na PRs (`--base-ref`, viz níže)                                                                                                                                                                                                                                                                                                                                                      | Ano (ráčna)                             |
+| `check:route-validation:t06`      | schémata Zod přítomná na všech trasách (zásady úrovně 6)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Ano                                     |
+| `check:any-budget:t11`            | počet `@ts-expect-error // any` nepřesahuje rozpočet (Tier 11 catraca)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Ano                                     |
+| `check:provider-consistency`      | Každý poskytovatel v `providers.ts` má odpovídající záznam v `providerRegistry.ts` (a naopak v seznamu povolených)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Ano                                     |
+| `check:model-lifecycle`           | Tři ručně spravované směrovací tabulky zůstávají konzistentní se zaznamenaným snímkem životního cyklu (#11503): `FITNESS_TABLE` (`taskFitness.ts`) nemá žádné vyřazené id, které může `REGISTRY` směrovat; každý cíl `BUILT_IN_ALIASES` je přítomen v `REGISTRY` a chybí ve snímku vyřazeného id; každé vyřazené ID stále v `REGISTRY` je předáno nebo uvedeno v `allowedRetiredInCatalog`; a žádný zdroj nebo cíl `DEFAULT_DEGRADATION_MAP` se v tomto snímku neobjeví jako vyřazený. To nedokazuje, že model je v současné době obsluhován živě proti proudu. Offline — se porovnává se `config/quality/model-lifecycle.json`, ručně obnovený pomocí `npm run quality:refresh-model-lifecycle` (síť; není zapojeno do CI). `allowedRetiredInCatalog` je spálená ráčna: přidejte položku pouze s problémem se sledováním.                                                                                                | Ano                                     |
+| `check:fetch-targets`             | Každé `fetch("/api/...")` v `src/` na straně klienta se převede na skutečné `route.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Ano                                     |
+| `check:deps`                      | Všechna deps `npm install` -able napříč každým `package.json` v repo jsou v `dependency-allowlist.json`; nové nepřipnuté nebo squatované balíčky označené příznakem                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Ano                                     |
+| `audit:deps`                      | npm audit všech pěti nezávislých lockfiles (root, Electron, OpenCode pluginy v1/v2 a poskytovatel). Vysoká a kritická upozornění blokují požadavek na stažení, který změní `package.json` nebo `package-lock.json` těchto kořenů, a každé spuštění bez PR (noční Release-Green se otevře základní červenou); ostatní žádosti o stažení obdrží varování. Zkontrolované výjimky v `config/quality/dependency-audit-exceptions.json`, jejichž platnost končí, (sdílené s `check:vuln-ratchet`) mohou pokrýt uvedená, nekritická upozornění balíčku pouze pro vývojáře; viz „Výjimky pro poradenství v oblasti závislostí“ níže. Chybějící nebo neúspěšné audity jsou INCOMPLETE a block. Hodnoty hash a sestavy uzamčení podle rozsahu jsou zachovány.                                                                                                                                                                       | Ano                                     |
+| `check:lockfile`                  | Integrita každého sledovaného `package-lock.json` (root, Electron a OpenCode balíčků) — https registr, integrita hash, žádná přepsání hostitele                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Ano                                     |
+| `check:licenses`                  | SPDX licenční seznam povolených pro produkční závislosti                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Ano                                     |
+| `check:tracked-artifacts`         | Žádné artefakty sestavení / potvrzené symbolické odkazy `node_modules` (také běží v husky pre-commit; pre-push je záměrně lehký — #6716)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Ano                                     |
+| `check:ai-attribution`            | Žádná upoutávka AI/bot `Co-Authored-By` nebo zápatí generace AI v commitech PR, názvu nebo těle — Hard Rule #16 (ve smyčce rychlých bran `quality.yml` pro PR→ `release/**` — čte datovou část události, no-op off PRs — a krok pouze PR v `ci.yml` lint pro PR→ `main` také `commit-msg` co; #14436 povoleno;                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `check:vitest-exclusions`         | Každé vyloučení Vitest pojmenuje problém se sledováním a zobrazí se v `config/quality/vitest-exclusions.json` (#13204)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Ano                                     |
+| `check:file-size`                 | Zdrojové soubory (`.ts`/`.tsx` v `src/`, `open-sse/`, `electron/`, `bin/`) zůstávají v `cap` a testovací soubory (`*.test.ts(x)`) v `testCap`; soubory zmrazené v `file-size-baseline.json` (`frozen` / `testFrozen`) nesmí přesáhnout svou zaznamenanou velikost                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Ano                                     |
+| `check:error-helper`              | Chybové reakce v executors/handlers používají `buildErrorBody()` / `sanitizeErrorMessage()` (pevné pravidlo #12)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Ano                                     |
+| `check:migration-numbering`       | Názvy migračních souborů: stará řada `001`–`241` je zmrazena a nové soubory jsou `YYYYMMDDHHMMSS_<description>.sql`. Oproti základu PR odmítá odstraněnou migraci, přejmenovanou migraci bez záznamu o kompatibilitě a mimo provoz nebo upravenou migraci, jejíž konečné schéma nedochází. Spouští se také v husky pre-commit hook, když odevzdání uvádí soubor pod `src/lib/db/migrations/` (pouze jména, duplikáty a zmrazené série; porovnání se základnou zůstává v CI — #20578)                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `check:public-creds`              | Žádné doslovné OAuth `client_id`/`client_secret` nebo webové klíče Firebase mimo `publicCreds.ts` (pevné pravidlo #11)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Ano                                     |
+| `check:db-rules`                  | Žádné surové SQL mimo `src/lib/db/` moduly; žádné importy sudů z `localDb.ts` (tvrdá pravidla #2/#5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Ano                                     |
+| `check:known-symbols`             | Exekutoři poskytovatelů, strategie směrování a překladatelé registrovaní v jejich dispečerských tabulkách odpovídají souborům na disku — žádné osiřelé nebo nedeklarované symboly                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Ano                                     |
+| `check:route-guard-membership`    | Každá cesta, která vytvoří podřízený proces, je klasifikována pomocí `isLocalOnlyPath()` (tvrdá pravidla #15/#17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Ano                                     |
+| `check:test-discovery`            | Každý soubor `*.test.ts` / `*.spec.ts` v úložišti shromažďuje alespoň jeden testovací běžec (ratchet: seznam sirotků v `test-discovery-baseline.json` se může pouze zmenšit)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Ano                                     |
+| `check:test-tla-order`            | Žádný soubor `node:test` pod `tests/unit` nezaregistruje test, zasáhne `await` nejvyšší úrovně a poté zaregistruje další (#18045; ratchet: `test-tla-order-allowlist.json` se může pouze zmenšit)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Ano                                     |
+| `check:agent-skills-sync`         | Generované artefakty schopností agentů odpovídají jejich zdrojovému katalogu (žádný posun). Režim uvolnění prověří každou dovednost; funkce PR (režim `pr` ) kontroluje pouze dovednosti, jejichž vygenerovaný text upravuje — viz [Generované soubory a odvozené základní linie](#generated-files-and-derived-baselines-written-at-release)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `check:provider-asset-provenance` | Poskytovatel logos/assets nese zaznamenaný záznam o původu                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `lint:json`                       | Konfigurační soubory JSON analyzují a splňují pravidla repo lint                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `typecheck:core`                  | kompilace TypeScript bez chyb (pouze informativní upozornění)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Ano                                     |
+| `typecheck:noimplicit:core`       | Přísné `noImplicitAny` — hledící do budoucnosti; mnoho již existujících stránek pro volání stále potřebuje poznámky                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | **Poradní** (`continue-on-error: true`) |
+| `check:dashboard-typecheck`       | `tsc` v rozsahu `src/app/(dashboard)/**` (#7033) — Seznam povolených 27 souborů spravovaný `typecheck:core` neobsahuje žádný řídicí panel TSX a `next build` jej také nikdy nekontroluje typu (`next.config.mjs` nastavuje `ignoreBuildErrors: true`), takže regrese osiřelých identifikátorů tam (#6625/#6909) byly pro CI neviditelné. Rozdíly proti zamrzlé základní linii počtu per-file/per-TS-code (`config/quality/dashboard-typecheck-baseline.json`, stejný vzor zastaralého vynucení jako `check:known-symbols`) — pouze chyby NEW za základní linií selžou; ráčnou dolů pomocí `--update`, když je opravena již existující chyba.                                                                                                                                                                                                                                                                              | Ano                                     |
+| `check:build-typecheck`           | Kontrola produkčního typu celé aplikace přes `tsconfig.build.json` (`src`, `open-sse`, `packages`, `bin`, `scripts`, `electron/**/*.d.ts`), seznam povolených souborů `typecheck:core` s 27 soubory a brána palubní desky nepokrývají. Rozdíly proti `config/quality/build-typecheck-baseline.json`; nový nebo zvýšený počet za (soubor, kód) selže, nižší počet vás požádá o ratchetování. `--update` odmítne, když běh obsahuje nový nebo zvýšený pár, pokud není předán `--force-regressions`, a odmítne nově umlčený soubor, pokud není předán `--force-nocheck`, takže rozšíření základní linie na zelenou a udělení trvalého ticha jsou dva samostatné záměrné činy. Holý `--force` je odmítnut. Také prohledá rozsah sestavení pro `@ts-nocheck` proti `config/quality/ts-nocheck-baseline.json`, protože soubor, který jej používá, nehlásí vůbec žádnou diagnostiku a jinak by byl pro každou bránu neviditelný. | Ano                                     |
 
-#### Dva programy kontroly typů poskytují odlišné výsledky
+#### Dva programy pro kontrolu typu odpovídají odlišně
 
-`typecheck:core` a `check:build-typecheck` kompilují odlišné programy s odlišnými
-možnostmi a stejný soubor může být v jednom bez chyb a v druhém jich může obsahovat
-mnoho.
+`typecheck:core` a `check:build-typecheck` kompilují různé programy pod různými možnostmi a stejný soubor může být v jednom čistý a v druhém plný chyb.
 
-`tsconfig.build.json` nastavuje `"strict": false`, takže `noImplicitAny` je vypnuté.
-Konfigurace core kompiluje kurátorovaný seznam povolených 27 souborů s přísnějšími
-možnostmi a sleduje graf importů každé položky, takže soubory, které se v programu
-sestavení nikdy neobjeví, jsou tam přesto kontrolovány.
+`tsconfig.build.json` nastavuje `"strict": false`, takže `noImplicitAny` je vypnuto. Základní konfigurace zkompiluje upravený seznam povolených souborů s 27 soubory s přísnějšími možnostmi a sleduje graf importu každé položky, takže soubory, které se nikdy neobjeví v sestavení programu, jsou tam stále kontrolovány.
 
-Důsledek je důležitý při posuzování, zda je soubor typovaný: **nula diagnostických zpráv
-pod `check:build-typecheck` neznamená nulu**. Odstranění `@ts-nocheck` z 26
-souborů ukázalo, že 23 z nich je v programu sestavení bez chyb; šestnáct z nich však
-v přísnějším programu odhalilo přibližně 120 chyb implicitního typu any. Než soubor
-označíte za bezchybný, zkontrolujte oba.
+Důsledek je důležitý při posuzování, zda je soubor napsán:** nulová diagnostika pod `check:build-typecheck` neznamená nulu** . Odstranění `@ts-nocheck` z 26 souborů ukázalo, že 23 z nich je v sestavení programu čisté; šestnáct z nich se objevilo kolem 120 implicitních – jakékoli chyby v tom přísném. Před voláním souboru clean zkontrolujte obojí.
 
-### Úloha: `quality-gate`
+### Práce: `quality-gate`
 
-Spouští se po `lint` (čte report ESLintu z úlohy lint), paralelně s dílčími úlohami unit testů a
-`test-coverage`: na pokrytí nečeká. Při selhání blokuje sloučení.
+Spouští se po `lint` (čte zprávu ESLint úlohy lint), paralelně se shardy jednotky a `test-coverage`: nečeká na pokrytí. Bloky se při selhání spojí.
 
-| Script                       | Ověřuje                                                                                                                                                                             | Blokující                |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| `quality:collect`            | Vydává `quality-metrics.json` (počty varování/chyb ESLintu ze sestavy lintovací úlohy, pokrytí OpenAPI a i18n UI; v této úloze se nevytváří report pokrytí)                         | Ano (předchází ratchetu) |
-| `quality:ratchet`            | Žádná metrika v `quality-baseline.json` kromě `coverage.*` se nezhoršila (`--allow-missing --except coverage.`; počet varování ESLintu ≤ baseline)                                  | Ano                      |
-| `check:duplication`          | Duplicitní kód (jscpd@4) nepřekračuje baseline v `quality-baseline.json`                                                                                                            | Ano                      |
-| `check:complexity`           | Cyklická složitost na úrovni souboru nepřekračuje limit (základní ESLint `complexity` + `max-lines-per-function`)                                                                   | Ano                      |
-| `check:cognitive-complexity` | Ratchet kognitivní složitosti (`eslint-plugin-sonarjs`) — samostatný průchod ESLintem; CI spouští oba sloučené jako jediný krok `check:complexity-ratchets`                         | Ano                      |
-| `check:dead-code`            | Ratchet nepoužitých exportů / souborů (knip) se oproti baseline nezhoršil                                                                                                           | Ano                      |
-| `check:compression-budget`   | Rozpočet benchmarku komprese — minimální úspory tokenů pro jednotlivé enginy se nesmí zhoršit                                                                                       | Ano                      |
-| `check:type-coverage`        | Ratchet procentuálního pokrytí typy (`type-coverage`) se nezhoršil; do značné míry zahrnuje `typecheck:noimplicit:core`                                                             | Ano                      |
-| `check:codeql-ratchet`       | Počet otevřených upozornění CodeQL se nezhoršil (čte přes `gh api`; bez tokenu se korektně přeskočí) — frekvenci aktualizací a ruční spuštění najdete níže v části „CodeQL ratchet“ | Ano                      |
-| `check:type-scale-ratchet`   | Typová škála Kitu: velikosti pod 12 px a `font-bold` pouze v `src/` se mohou jen zmenšovat (`typeScaleSubFloorSizes`, `typeScaleFontBold`); také v pre-commit hooku                 | Ano                      |
+| Skript                       | Ověřuje                                                                                                                                                       | Blokování         |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| `quality:collect`            | Vysílá `quality-metrics.json` (ESLint warning/error se počítá ze zprávy úlohy lint, pokrytí OpenAPI a i18n UI ; žádná zpráva o pokrytí v této úloze)          | Ano (před ráčnou) |
+| `quality:ratchet`            | Každá metrika v `quality-baseline.json` kromě `coverage.*` se nevrátila (`--allow-missing --except coverage.`; varování ESLint ≤ základní linie)              | Ano               |
+| `check:duplication`          | Duplikace kódu (jscpd@4) nepřesahuje základní hodnotu v `quality-baseline.json`                                                                               | Ano               |
+| `check:complexity`           | Cyklomatická složitost na úrovni souboru nepřesahuje limit (core ESLint `complexity` + `max-lines-per-function`)                                              | Ano               |
+| `check:cognitive-complexity` | Kognitivní složitost ráčna (`eslint-plugin-sonarjs`) — samostatný ESLint průchod; CI spouští oba sloučené jako jediný krok `check:complexity-ratchets`        | Ano               |
+| `check:dead-code`            | Nepoužité exporty/soubory ráčna (knip) neregresuje oproti základní linii                                                                                      | Ano               |
+| `check:compression-budget`   | Srovnávací limit komprese rozpočet — na tokeny pro úsporu tokenů nesmí klesnout                                                                               | Ano               |
+| `check:type-coverage`        | Ráčna s procentuálním typem (`type-coverage`) se nevrací; z velké části zahrnuje `typecheck:noimplicit:core`                                                  | Ano               |
+| `check:codeql-ratchet`       | Počet otevřených výstrah CodeQL se nevrací (čte se přes `gh api`; graceful-skip bez tokenu) kadence obnovování — a ruční spouštění: viz „CodeQL ratchet“ níže | Ano               |
+| `check:type-scale-ratchet`   | Měřítko typu sady: velikosti pod 12 px a `font-bold` v `src/` jdou pouze dolů (`typeScaleSubFloorSizes`, `typeScaleFontBold`); také v háku před závazkem      | Ano               |
 
-#### Ratchet pokrytí se spouští v `test-coverage`
+#### Ráčna pokrytí běží v `test-coverage`
 
-Metriky `coverage.*` v `quality-baseline.json` se v `quality-gate` neposuzují. Úloha
-`test-coverage` („Coverage“) je posuzuje sama, hned po kroku, který sestaví sloučený
-report (`coverage/coverage-summary.json`):
+Metriky `coverage.*` `quality-baseline.json` nejsou posuzovány v `quality-gate`. Úloha `test-coverage` („Pokrytí“) je posuzuje sama, hned po kroku, který vytváří sloučenou sestavu (`coverage/coverage-summary.json`):
 
 ```bash
 node scripts/quality/collect-metrics.mjs --only coverage.
@@ -316,481 +172,236 @@ node scripts/quality/check-quality-ratchet.mjs --only coverage. --summary covera
 node scripts/quality/check-quality-ratchet.mjs --only coverage. --require-tighten
 ```
 
-- `--only <prefix>` ponechá metriky, jejichž název začíná danou předponou, `--except <prefix>`
-  ponechá všechny ostatní metriky (`scripts/quality/lib/metric-filter.mjs`). S `--only coverage.`
-  kolektor čte souhrn pokrytí a nic dalšího: žádný průchod ESLintem ani lintovací artefakt, takže
-  `test-coverage` nezávisí na `lint`.
-- Spuštění v `test-coverage` je striktní: nemá `--allow-missing`, takže pokud report neobsahuje
-  metriku `coverage.*` z baseline, úloha selže. Filtr, který nevybere žádnou metriku baseline
-  (překlep v předponě), skončí s kódem 2 namísto úspěšného průchodu s nulovým počtem metrik.
-- Každá metrika baseline se posuzuje přesně v jedné ze dvou úloh;
-  `tests/unit/build/quality-ratchet-coverage-split.test.mjs` načte baseline a `ci.yml` a
-  selže, pokud se oba výřezy překrývají nebo některou metriku vynechávají.
+- `--only <prefix>` uchovává metriky, jejichž název začíná prefixem, `--except <prefix>` uchovává všechny ostatní metriky (`scripts/quality/lib/metric-filter.mjs`). Se `--only coverage.` sběratel čte souhrn pokrytí a nic jiného: žádný ESLint walk a žádný lint artefakt, takže `test-coverage` nezávisí na `lint`.
+- Spuštění v `test-coverage` je striktní: nemá žádné `--allow-missing`, takže metrika `coverage.*` základní linie, kterou sestava neobsahuje, selže. Filtr, který nevybere žádnou základní metriku (překlep v předponě), ukončí 2 namísto předání s nulovými metrikami.
+- Každá metrika základní linie je posuzována přesně podle jedné ze dvou úloh; `tests/unit/build/quality-ratchet-coverage-split.test.mjs` přečte základní linii a `ci.yml` a selže, když se dva řezy překrývají nebo vynechají metriku.
 
-Proč je rozdělení nutné: `quality-gate` dříve čekala na `test-coverage` pouze kvůli načtení
-souhrnu pokrytí, což celou úlohu umístilo na konec kritické cesty CI, a její `--allow-missing`
-změnilo chybějící report pokrytí na přeskočený ratchet pokrytí. Deterministické ratchety se
-nyní spouštějí bez ohledu na to, co se stane v jednotkových shardech nebo v úloze pokrytí.
-Regrese pokrytí způsobí selhání úlohy `test-coverage` (kontrola „Coverage“), nikoli už
-„Quality Ratchet“.
+Proč došlo k rozdělení: `quality-gate` dříve čekala na `test-coverage`, jen aby si přečetla souhrn pokrytí, čímž se celá úloha dostala na konec kritické cesty CI a její `--allow-missing` změnilo chybějící zprávu o pokrytí na vynechanou západku pokrytí. Deterministické ráčny nyní spouštějí vše, co se stane s úlomky jednotky nebo s úlohou pokrytí. Regrese pokrytí selže v `test-coverage` (zkontrolujte "Pokrytí"), již ne "Quality Ratchet".
 
-#### Pokrytí jednotek: sloučené podle shardu
+#### Pokrytí jednotky: sloučené na střep
 
-Každý shard `test-unit` zpracuje vlastní nezpracované pokrytí V8 a `test-coverage` sloučí všech
-16 výsledků do reportu, podle kterého se rozhoduje. Při každé události (pull request, push,
-kandidát omni-queue, `merge_group`, dispatch):
+Každý úlomek `test-unit` složí své vlastní hrubé pokrytí V8 a `test-coverage` složí 16 výsledků do zprávy, která rozhoduje. Při každé události (žádost o stažení, odeslání, kandidát na omni-queue, `merge_group`, odeslání):
 
-- každý shard spustí sadu s nezpracovaným pokrytím V8, uzavře je (`prepare-v8-coverage.mjs pack`),
-  sloučí uzavřený artefakt do jednoho dílčího agregátu (`prepare-v8-coverage.mjs merge-shard`,
-  s přijetím, ověřením a sloučením, které používá `prepare`) a nahraje jej jako
-  `coverage-partial-<attempt>-<shard>`. Dílčí artefakt obsahuje uzavřený nezpracovaný manifest,
-  ze kterého byl vytvořen (`pack-manifest.json`, bajt po bajtu). Úspěšný shard nenahraje nic
-  dalšího; neúspěšný shard přesto nahraje své nezpracované soubory jako
-  `failed-unit-coverage-<attempt>-<shard>`;
-- `test-coverage` vybere producenta každého shardu pomocí `select-v8-coverage.mjs <receipt> 16
-partial` (nejnovější pokus daného shardu, úspěšný, s dokončenými kroky zabalení, sloučení
-  a nahrání: pravidlo, podle kterého se řídily nezpracované artefakty, v rámci vlastní zásady
-  evidence `v8-shard-partial-provenance-v1`), stáhne těchto 16 dílčích artefaktů podle ID
-  artefaktu, sloučí je (`prepare-v8-coverage.mjs combine`) a vykreslí report c8 s prahy
-  a výše uvedeným ratchetem pokrytí.
+- každý úlomek spouští sadu s nezpracovaným pokrytím V8, zapečetí ji (`prepare-v8-coverage.mjs pack`), složí zapečetěný artefakt do jednoho dílčího agregátu (`prepare-v8-coverage.mjs merge-shard`, s přijetím, ověřením a přeložením, `prepare` používá) a nahraje ho jako `coverage-partial-<attempt>-<shard>`. Část nese zapečetěný nezpracovaný manifest, ze kterého byla složena (`pack-manifest.json`, byte za byte). Zelený úlomek nenahrává nic jiného; červený úlomek stále nahrává své nezpracované soubory jako `failed-unit-coverage-<attempt>-<shard>`;
+- `test-coverage` vybere výrobce každého úlomku pomocí `select-v8-coverage.mjs <receipt> 16 partial` (poslední pokus o úlomek, úspěšný, s jeho zabalením, sloučením a nahráním: pravidlo, kterým se řídily nezpracované artefakty, podle vlastní zásady příjmu `v8-shard-partial-provenance-v1`), stáhne těchto 16 dílčích částí podle id artefaktu, složí je (`prepare-v8-coverage.mjs combine`) a vykreslí zprávu c8 s prahovými hodnotami a pokrytím.
 
-Selhává bezpečně. `combine` zastaví úlohu před spuštěním c8, když některá partial chybí, pochází z jiného
-pokusu, běhu nebo kandidáta, byla změněna (její zabalený nebo surový hash), jde o surový artefakt pod
-názvem partial, není jednou z těch, které vybral receipt, byla sloučena pod jiným kořenem checkoutu než
-ostatní nebo uvádí surové vstupy, bajty či zdroje kandidáta jiné než zapečetěný manifest, který nese.
-`prepare` a `merge-shard` odmítají partial pod názvem surového artefaktu a každý očekávaný shard musí
-přinést instrumentované pokrytí. Kontrola vůči zapečetěnému manifestu je deklarativní: dokazuje, že partial
-a manifest, který nese, se shodují, nikoli že partial vznikla složením z těchto surových souborů, takže
-partial zfalšovaná a znovu zapečetěná s odpovídajícím manifestem projde stejně, jako dříve prošel
-zfalšovaný surový artefakt. `tests/unit/build/v8-shard-partials.test.mjs` a
-`tests/unit/build/v8-partial-selection.test.mjs` zachycují tato odmítnutí;
-`tests/unit/build/ci-coverage-per-shard.test.mjs` zachycuje workflow a spouští jeho kroky od začátku do konce.
+Nedaří se zavřít. `combine` zastaví úlohu před spuštěním c8, když část chybí, je z jiného pokusu, běhu nebo kandidáta, byla změněna (její sbalený nebo nezpracovaný hash), je nezpracovaným artefaktem pod názvem části, není to ten, který si vybrala účtenka, byla sloučena pod jiný kořen pokladny než ostatní nebo uvádí nezpracované vstupy, bajty nebo kandidátské zdroje jiné než zapečetěný manifest, který nese. `prepare` a `merge-shard` odmítají částečné pod jménem surového artefaktu a každý očekávaný úlomek musí přinést instrumentální pokrytí. Kontrola proti zapečetěnému manifestu je deklarativní: dokazuje, že částečný a manifest, který nese, souhlasí, nikoli že částečný byl složen z těchto nezpracovaných souborů, takže částečný padělek a znovu zapečetěný s odpovídajícím manifestem projde, jako předtím prošel padělaný surový artefakt. `tests/unit/build/v8-shard-partials.test.mjs` a `tests/unit/build/v8-partial-selection.test.mjs` připojí odmítnutí; `tests/unit/build/ci-coverage-per-shard.test.mjs` připíná pracovní postup a provádí jeho kroky od začátku do konce.
 
-Naměřeno při skutečných bězích (46251359087 a 46277472990): partial má 25–29 MB, zatímco surový
-artefakt shardu měl 2,6–2,8 GB. Shard běží o 40–70 s déle: `merge-shard` trvá
-55–90 s a nahrání surových dat, které nahrazuje, trvalo 15–26 s. Nejpomalejší shard naměřený
-se sloučením uvnitř trval 27,8 minuty, tedy přibližně o 7 méně než limit 35 minut pro `test-unit`
-(při každé události). Krok sloučení má dva limity, takže zavěšené sloučení způsobí selhání kroku
-a shard si přesto ponechá své surové soubory: příkaz běží pod `timeout --kill-after=30s 300`
-uvnitř shellu úlohy a 6minutový `timeout-minutes` tohoto kroku zůstává záložní pojistkou agenta
-runneru. Samotný limit agenta se neuplatnil, když se shard 3 kandidáta b156 zavěsil (úloha
-142010779551, zrušená o 30 minut později při dosažení limitu úlohy). Jeho halda má 2048 MB na
-každý izolát V8: hlavní vlákno a až 4 ověřovací vlákna zůstávají uvnitř 16 GB runneru, zatímco
-8192 MB pro každý z nich by vyžadovalo 40 GB. Čas se vrací v `test-coverage`: už nestahuje surové artefakty
-(126–259 s; 211 MB partials namísto 21,8 GB), už nejprve neuvolňuje místo na disku runneru (52–147 s;
-hostovaný runner měl před spuštěním tohoto kroku 87 GB volného místa) a už nespouští surové
-sloučení, kvůli kterému sloučení + report + brána trvaly 711–764 s; `combine` trvalo 26–29 s.
+Měřeno na skutečných úsecích (46251359087 a 46277472990): část váží 25–29 MB, kdežto surový artefakt střepu vážil 2,6–2,8 GB. Shard běží o 40–70 s déle: `merge-shard` trvá 55–90 s a nezpracované nahrávání, které nahrazuje, trvalo 15–26 s. Nejpomalejší úlomek měřený se sloučením uvnitř trval 27,8 minut, přibližně 7 pod limitem `test-unit` 35 (u každé události). Krok sloučení má dva stropy, takže zavěšené sloučení krok selže a fragment si stále uchovává své nezpracované soubory: příkaz běží pod `timeout --kill-after=30s 300` uvnitř shellu úlohy a 6minutový `timeout-minutes` kroku zůstává jako backstop agenta runner. Samotný strop agenta se nespustil, když visel úlomek 3 kandidáta b156 (úloha 142010779551, zrušena při limitu úlohy o 30 minut později). Jeho halda je 2048 MB na izolát V8: hlavní vlákno a až 4 ověřovací vlákna zůstávají uvnitř runnerových 16 GB, kde 8192 MB každé umožnilo 40 GB. Čas se vrací v `test-coverage`: již nestahuje surové artefakty (126–259 s; 211 MB částečných částí místo 21,8 GB), již neuvolňuje disk běžce jako první (52–147 s; hostovaný běžec měl před spuštěním tohoto kroku hlášení volných + GB ) a již nespouští bránu + fold, 711–764 s; `combine` trvalo 26–29 s.
 
-**Jedna změna v číslech.** Sloučení po shardech souhlasí s úplným sloučením všech surových vstupů
-v počtu provedení na každém offsetu každé funkce (v tomto běhu bylo porovnáno 87 079 funkcí,
-žádná neměla jiný počet), a stejně tak u příkazů, řádků a funkcí, které byly totožné.
-Neshoduje se však v tom, jak jsou vnořeny sousední rozsahy: knihovna pro sloučení spojuje sousední
-rozsahy se stejným počtem v každém kroku, takže vnoření závisí na pořadí, v němž se vzorky setkají,
-a c8 započítává jednu větev na rozsah. V tomto běhu sloučení po shardech napočítalo o 1 360 více
-pokrytých větví a celkem o 1 359 více větví: 84,86 % se změnilo na 84,93 % (+0,07 bodu). Jde
-o jednorázový posun metody, nikoli o šum: změna pořadí stejných vstupů úplného sloučení změnila
-počet větví nejvýše o 5 z 10 838 na vzorku 159 surových souborů. Coverage ratchet se kvůli tomu
-neposouvá: `coverage.branches` (základ 65,08, směr nahoru) selže pouze při poklesu a
-`--require-tighten` je pouze informativní, zatímco `_policy.requireTighten` je `false` (fáze
-velocity). Základ se znovu měří při vydání, nikdy ne touto změnou.
+**Jedna změna v číslech.** Složení na fragment souhlasí s úplným složením každého nezpracovaného vstupu na počtu provedení při každém posunu každé funkce (87 079 funkcí ve srovnání v tomto běhu, žádná s jiným počtem) a tak na příkazech, řádcích a funkcích, které byly identické. Nesouhlasí s tím, jak jsou sousední rozsahy vnořeny: slučovací knihovna spojuje sousední rozsahy stejného počtu v každém kroku, takže vnoření závisí na pořadí, ve kterém se vzorky setkávají, a c8 počítá jednu větev na rozsah. V tomto běhu fold na střep počítal o 1 360 více krytých větví a 1 359 dalších větví celkem: 84,86 % se stalo 84,93 % (+ 0,07 bodu). Jde o jednorázový posun metody, nikoli o šum: přeuspořádání stejných vstupů úplného skládání posunulo počet větví nejvýše o 5 z 10 838 na vzorku 159 nezpracovaných souborů. Rohatka pokrytí se kvůli tomu nepohybuje: `coverage.branches` (základní čára 65,08, směr nahoru) selže pouze při poklesu a `--require-tighten` je poradní, zatímco `_policy.requireTighten` je `false` (fáze rychlosti). Základní čára se přeměřuje uvolněním, nikdy touto změnou.
 
-**Jak bylo o přepnutí rozhodnuto.** Do přepnutí běželo sloučení po shardech ve stínovém režimu
-na pull requestech vedle úplného sloučení a `scripts/ci/compare-v8-coverage-shadow.mjs` je
-porovnával (artefakt `coverage-shadow-compare`, uchovávaný 14 dní). Jeho `acceptable` také
-vyžadovalo, aby celkové počty větví zůstaly v rámci naměřeného šumu pořadí (0,05 % referenční
-hodnoty), což výše uvedený rozdíl ve vnoření z principu překračuje, takže kritériem přepnutí je
-`equivalent`: stejné vstupy, skripty, funkce a zdrojové mapy, stejný počet na každém offsetu
-a totožné příkazy, řádky a funkce. Úplné sloučení
-(`prepare`, které `select-v8-coverage.mjs` stále poskytuje, pokud není pojmenován žádný druh)
-a porovnání zůstávají pro místní použití: sloučit stejné zapečetěné surové artefakty oběma způsoby
-a porovnat je.
+**Jak bylo rozhodnuto o výměně.** Dokud nedošlo k přepnutí, sloučení podle fragmentů probíhalo ve stínu na žádostech o stažení vedle úplného záhybu a `scripts/ci/compare-v8-coverage-shadow.mjs` tyto dva porovnával (artefakt `coverage-shadow-compare`, uchovávaný 14 dní). Jeho `acceptable` také vyžadovalo, aby součty větví zůstaly v mezích šumu naměřeného řádu (0,05 % reference), který výše uvedený rozdíl vnoření konstrukcí překračuje, takže kritériem přepínače je `equivalent`: stejné vstupy, skripty, funkce a zdrojové mapy, stejný počet při každém offsetu a příkazy, řádky a funkce identické. Úplné složení (`prepare`, které `select-v8-coverage.mjs` stále slouží, když není pojmenován žádný druh) a srovnání zůstávají pro místní použití: složte stejné zapečetěné surové artefakty oběma způsoby a porovnejte.
 
-**Známé omezení.** Partial nenese žádné informace o transformaci, takže `combine` nemůže promítnout
-uspořádání zdroje z jednoho shardu do jiného: partialy sloučené pod různými kořeny checkoutu odmítne
-hned na začátku (`partial-checkout-roots-differ`). Hostované runnery provádějí checkout pod jednou
-cestou, takže se shardy v jejich případě nikdy neliší. Proměnná repozitáře, která posílá testovací
-shardy pull requestu na sloty self-hosted (vypnutá od 2026-10-28), je spouští pod různými cestami:
-po zapnutí selže úloha Coverage každého takového pull requestu s tímto odmítnutím, dokud partialy
-neponesou tyto informace (`docs/ops/RUNNER_BOX.md`).
+**Známý limit.** Částečná část nenese žádné důkazy o transformaci, takže `combine` nemůže promítnout rozvržení jednoho útržku zdroje na jiné: odmítá částice sloučené vpředu pod různými kořeny pokladny (`partial-checkout-roots-differ`). Hostovaní běžci se odhlašují pod jednou cestou, takže úlomky se tam nikdy neliší. Proměnná úložiště, která odesílá testovací fragmenty požadavku na stažení do slotů s vlastním hostitelem (vypnuto od 28. 10. 2026), je spouští pod různými cestami: zapnutá, úloha Pokrytí každého takového požadavku na stažení selže s tímto odmítnutím, dokud částečky nenesou tento důkaz (`docs/ops/RUNNER_BOX.md`).
 
-Je znám jeden případ, který mění počty provedení: vzorek na úrovni funkce (bez podrobností bloků),
-který nese počet. V8 uvádí funkce bez podrobností bloků pouze tehdy, když se nikdy nespustily,
-a v 171 tisících skutečných vzorků funkcí se neobjevil žádný vzorek s počtem; inkrementální
-sloučení by zachovalo počet prvních dvou takových vzorků, takže výsledek by závisel na tom,
-které vzorky se setkají jako první.
+Je znám jeden případ, který mění počty provedení: vzorek na úrovni funkce (bez podrobností o bloku), který nese počet. V8 hlásí funkce bez detailů bloku pouze tehdy, když se nikdy nespustily, a žádná s počtem se neobjevila ve 171 tisících reálných vzorků funkcí; inkrementální sloučení by zachovalo počet prvních dvou takových vzorků, takže výsledek by závisel na tom, které vzorky se setkají jako první.
 
-### Úloha: `quality-extended`
+### Práce: `quality-extended`
 
-Smíšená úloha bez `continue-on-error` na úrovni úlohy: krok, který předává `--ratchet`, selže
-s úlohou při naměřené regresi vůči `quality-baseline.json`. Pouze `check:circular-deps` a krok
-instalace scanneru jsou informativní (`continue-on-error: true` na úrovni kroku). Externí scannery
-se instalují pomocí `gh release download`; `check:secrets` se samo přeskočí (exit 0), když
-gitleaks chybí, zatímco `check:vuln-ratchet`, `check:workflows` a `check:openapi-breaking` selžou
-bezpečným způsobem, pokud jejich měření chybí.
+Smíšená úloha bez `continue-on-error` na úrovni úlohy: krok, který projde `--ratchet` selže při měřené regresi vs `quality-baseline.json`. Pouze `check:circular-deps` a krok instalace skeneru jsou poradní (kroková úroveň `continue-on-error: true`). Externí skenery se instalují přes `gh release download`; `check:secrets` samočinně přeskakuje (výstup 0), když chybí gitleak, zatímco `check:vuln-ratchet`, `check:workflows` a `check:openapi-breaking` selžou, když chybí jejich měření.
 
-| Skript                   | Ověřuje                                                                                                                                                                                                                | Blokování                                        |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| `check:circular-deps`    | Žádné cyklické závislosti (dpdm)                                                                                                                                                                                       | **Pouze informativní**                           |
-| `check:bundle-size`      | Velikost bundlu nepřekračuje limit; selže také neměřitelná velikost                                                                                                                                                    | **Blokování s --ratchet**                        |
-| `check:secrets`          | Skenování tajných údajů (gitleaks) — přeskočí se, pokud binární soubor chybí                                                                                                                                           | **Blokování s --ratchet**                        |
-| `check:vuln-ratchet`     | Zranitelnosti závislostí (osv-scanner se nezhoršují — `--ratchet` selže se stavem INCOMPLETE (kód ukončení 2), pokud nebyly změřeny                                                                                    | **Blokování s --ratchet**                        |
-| `check:workflows`        | Lint workflow (actionlint + zizmor); chybějící nebo nefunkční skenery, neplatné reporty či chybějící výchozí stav ratchetu selžou se stavem INCOMPLETE. Platné nálezy se řídí vybranou zásadou strict/advisory/ratchet | Vyžadováno spuštění; ratchet zizmor blokuje v CI |
-| `check:openapi-breaking` | Veřejný kontrakt API vůči připnutým revizím událostí (merge-base PR, předchozí stav při pushi, základ merge-group; při plánovaném/manuálním checkoutu první rodič); povinné měření při chybě selže                     | **Blokování s --ratchet**                        |
+| Skript                   | Ověřuje                                                                                                                                                                                                    | Blokování                                         |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `check:circular-deps`    | Žádné kruhové závislosti (dpdm)                                                                                                                                                                            | **Poradní**                                       |
+| `check:bundle-size`      | Velikost svazku nepřesahuje čepici; selže i neměřitelná velikost                                                                                                                                           | **Blokování pomocí --ratchet**                    |
+| `check:secrets`          | Tajné skenování (gitleaks) — přeskočí, pokud binární chybí                                                                                                                                                 | **Blokování pomocí --ratchet**                    |
+| `check:vuln-ratchet`     | Chyby zabezpečení (osv-scanner) neregresují — `--ratchet` selže jako INCOMPLETE (výstup 2), pokud nejsou změřeny                                                                                           | **Blokování pomocí --ratchet**                    |
+| `check:workflows`        | Workflow lint (actionlint + zizmor); skenery missing/broken, neplatná hlášení nebo chybějící základní linie ráčny selžou jako INCOMPLETE. Platná zjištění se řídí vybranou zásadou strict/advisory/ratchet | Vyžadováno provedení; blokování ráčny zizmor v CI |
+| `check:openapi-breaking` | Veřejná smlouva API proti potvrzením připnutých událostí (PR merge-base, push before, merge-group base; scheduled/manual checkout first parent); požadované měření se nezdaří uzavřeno                     | **Blokování pomocí --ratchet**                    |
 
-### Úloha: `docs-sync-strict`
+### Práce: `docs-sync-strict`
 
-Spouští se pro změny dokumentace nebo kódu v přijatých PR do `main` nebo `release/**`. Při selhání blokuje sloučení.
-Úloha `docs-gates` v `quality.yml` pro tyto změny také spouští `check:docs-all`.
+Spustí pro změny dokumentů nebo kódu v přijatých PRs na `main` nebo `release/**`. Bloky se při selhání spojí. Úloha `docs-gates` v `quality.yml` také spustí `check:docs-all` pro tyto změny.
 
-| Skript                         | Ověřuje                                                                                                                                                                                        | Blokování                   |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| `check:docs-all`               | Meta-brána, která sekvenčně spouští níže uvedených 6 dílčích bran                                                                                                                              | Ano                         |
-| ↳ `check:docs-sync`            | Konzistenci verzí CHANGELOG a OpenAPI, striktní zrcadla `llm.txt`, pokud PR upravuje kořenový soubor, a úplné kontroly zrcadel v režimu release                                                | Ano                         |
-| ↳ `check:docs-counts`          | Počty v textu (počet poskytovatelů, počet migrací atd.). Dva režimy: `pr` ve feature PR a `release` jinde — viz níže „Odvozené hodnoty“                                                        | Ano                         |
-| ↳ `check:env-doc-sync`         | Každá proměnná prostředí v `.env.example` je zdokumentována v tabulce dokumentace a naopak                                                                                                     | Ano                         |
-| ↳ `check:deprecated-versions`  | Označuje verze explicitně přiřazené k OmniRoute (3.6.x a starší). Ignoruje data.                                                                                                               | Pouze s `--strict`          |
-| ↳ `check:doc-links`            | Interní odkazy na Markdown v dokumentaci vedou na skutečné soubory (ve formátu `[text]`/`(path)`)                                                                                              | Ano                         |
-| ↳ `check:fabricated-docs`      | Cesty, proměnné prostředí, příkazy CLI, názvy hooků a cesty k souborům uvedené v dokumentaci existují v kódové základně. S `--strict` jde o tvrdou bránu; bez příznaku selhání pouze upozorní. | Ano (přes `--strict` v CI)  |
-| `check:cli-i18n`               | Klíče `t()` v CLI existují v `bin/cli/locales/en.json` (v obou režimech); shoda pt-BR / zh-CN / zh-TW s `en.json` pouze v režimu release                                                       | Ano                         |
-| `check:openapi-coverage`       | Specifikace OpenAPI pokrývá alespoň ratchetem stanovenou minimální úroveň skutečných tras                                                                                                      | Ano                         |
-| `check:openapi-security-tiers` | Anotace bezpečnostních úrovní v `openapi.yaml` jsou konzistentní s klasifikacemi v `routeGuard.ts`                                                                                             | **Pouze informativní**      |
-| `check:openapi-routes`         | Každá cesta v `openapi.yaml` odkazuje na skutečný `route.ts` (ochrana proti halucinacím)                                                                                                       | Ano                         |
-| `check:docs-symbols`           | Každý odkaz `/api/...` v `docs/**/*.md` odkazuje na skutečný `route.ts` (ochrana proti halucinacím)                                                                                            | Ano                         |
-| `i18n translation drift`       | Zrcadla `docs/i18n/**` oproti `.i18n-state.json` — v PR pouze informativní (zrcadla se aktualizují překladovou vlnou), striktní při pushi a v nočním běhu                                      | **Pouze informativní** v PR |
+| Skript                         | Ověřuje                                                                                                                                                            | Blokování                  |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
+| `check:docs-all`               | Metabrána, která postupně spouští 6 dílčích bran níže                                                                                                              | Ano                        |
+| ↳ `check:docs-sync`            | Konzistence verzí CHANGELOG a OpenAPI, přísné zrcadlení `llm.txt`, když PR upravuje kořen, a úplné kontroly zrcadlení v režimu vydání                              | Ano                        |
+| ↳ `check:docs-counts`          | Počty v próze (počet poskytovatelů, počet migrací atd.). Dva režimy: `pr` na funkci PRs, `release` jinde — viz „Odvozené hodnoty“ níže                             | Ano                        |
+| ↳ `check:env-doc-sync`         | Každý env var v `.env.example` je dokumentován v tabulce dokumentů a naopak                                                                                        | Ano                        |
+| ↳ `check:deprecated-versions`  | Verze příznaků výslovně přiřazené OmniRoute (3.6.xa starší). Ignoruje data.                                                                                        | Pouze se `--strict`        |
+| ↳ `check:doc-links`            | Interní odkazy na snížení v dokumentech se přenesou na skutečné soubory (forma `[text]`/`(path)` )                                                                 | Ano                        |
+| ↳ `check:fabricated-docs`      | V kódové základně existují trasy, env vars, příkazy CLI, názvy háčků a cesty k souborům citované v dokumentech. Tvrdá brána přes `--strict`; soft-fail bez vlajky. | Ano (přes `--strict` v CI) |
+| `check:cli-i18n`               | Klávesy CLI `t()` existují v `bin/cli/locales/en.json` (oba režimy); Parita pt-BR / zh-CN / zh-TW s `en.json` pouze v režimu uvolnění                              | Ano                        |
+| `check:openapi-coverage`       | Specifikace OpenAPI pokrývá alespoň ratchetovou podlahu skutečných cest                                                                                            | Ano                        |
+| `check:openapi-security-tiers` | Anotace úrovně zabezpečení v `openapi.yaml` jsou konzistentní s klasifikacemi `routeGuard.ts`                                                                      | **Blokování (jeden směr)** |
+| `check:openapi-routes`         | Každá cesta v `openapi.yaml` se mění na skutečný `route.ts` (anti-halucinace)                                                                                      | Ano                        |
+| `check:docs-symbols`           | Každý odkaz `/api/...` v `docs/**/*.md` se převede na skutečný `route.ts` (anti-halucinace)                                                                        | Ano                        |
+| `i18n translation drift`       | `docs/i18n/**` mirrors vs `.i18n-state.json` — poradenství na PRs (zrcadla jsou osvěžena vlnou překladu), přísné na push a nightly                                 | **Poradní** na PRs         |
 
-#### Překladová zrcadla jsou odvozené soubory (režim PR vs. režim release)
+#### Překladová zrcadla jsou odvozené soubory (režim PR vs režim uvolnění)
 
-Překladová vlna (`docs/i18n-*` / `chore/i18n-*`, včetně plánovaného
-`i18n-mirror-refresh.yml`) a obnovení vydání přepisují přeložená zrcadla a `.i18n-state.json`.
-PR s funkcemi, které mění kořenový `llm.txt`, také potvrzují jeho mechanické kopie. Brány zrcadel
-určují svůj režim prostřednictvím `scripts/check/lib/gateMode.mjs` v tomto pořadí:
-`--mode=pr|release`, `OMNIROUTE_GATE_MODE` a poté událost Actions. Lokální spuštění ve výchozím
-nastavení používá `release`.
+Vlna překladu (`docs/i18n-*` / `chore/i18n-*`, včetně plánovaného `i18n-mirror-refresh.yml`) a obnova vydání přepisují přeložená zrcadla a `.i18n-state.json`. Funkce PRs, která mění kořen `llm.txt` také odevzdává své mechanické kopie. Zrcadlové brány vyhodnotí svůj režim prostřednictvím `scripts/check/lib/gateMode.mjs` v tomto pořadí, `--mode=pr|release`, `OMNIROUTE_GATE_MODE`, poté události Actions. Místní běhy jsou výchozí na `release`.
 
-- `check:docs-sync` spouští všechny kontroly v režimu vydání. Režim PR kontroluje verze v package.json/OpenAPI,
-  nadpisy kořenového CHANGELOGu a nahrazenou dokumentaci. Větev HEAD deklarovaná jako překladatelský
-  zapisovatel v `config/quality/derived-paths/*.json` spouští obě kontroly zrcadel striktně. PR,
-  které upravuje `llm.txt` nebo jeho kopie, spouští striktní kontrolu `llm.txt`; PR, které upravuje přeložená
-  zrcadla CHANGELOGu, spouští striktní kontrolu CHANGELOGu. Obě úlohy dokumentace používají jako základ
-  rozdílu prvního rodiče slučovacího commitu PR v Actions. Když PR mění kořenový `llm.txt`, spusťte
-  `node scripts/i18n/sync-llm-mirrors.mjs` a jeho výstup potvrďte společně se změnou kořene. U ostatních
-  PR kontrola konzistence toleruje zděděný nesoulad `llm.txt`, pokud existuje každé zrcadlo,
-  zachovává svůj oddělovač `---` a obsahuje buď tělo z kořene, nebo tělo společné většině zrcadel.
-- `check:pr-derived-paths` povoluje tyto mechanické kopie společně se změnou kořenového `llm.txt`,
-  pokud potvrzené kopie odpovídají výstupu kopírovače ze základních verzí včetně jejich locale
-  hlaviček. Ostatní překlady se řídí stávajícími pravidly odvozených skupin.
-- Hook před potvrzením spouští `check-docs-sync.mjs --mode=pr`, protože běžné lokální spuštění
-  ve výchozím nastavení používá režim vydání, v němž by zastaralé zrcadlo zděděné ze základu zablokovalo
-  každý další commit, dokud neproběhne překladová vlna. Stejné pravidlo platí pro jakoukoli bránu
-  zohledňující režim, kterou spouští hook Husky; hook předává `--mode=pr` a spuštění v režimu vydání
-  poskytuje striktní výsledek.
-- Jednotkové testy obsahu zrcadel (`tests/_helpers/mirrorFreshness.ts`: `cycle-docs-mirror-contract`,
-  `resilience-pre-dispatch-docs-mirrors`, `cli-env-quality-docs-mirrors`,
-  `docs/*-locales`) — režim vydání ověřuje každé locale. Režim PR ověřuje pouze zrcadla, která jsou
-  aktuální vůči anglickému zdroji podle `.i18n-state.json` (hash celého souboru nebo zaznamenaný
-  hash oddílu, na který test odkazuje), a zastaralá zrcadla přeskočí s uvedením důvodu. Kontroly
-  původu `target_hash` se v obou režimech spouštějí pro každé locale. Aktuálnost se určuje pro každý
-  oddíl `## `; jednotka `run-translation.mjs` provádí hashování. Dlouhý oddíl (inventář bran v tomto
-  souboru tvoří přibližně jeho polovinu) znamená, že jakákoli jeho úprava zanechá tato zrcadla
-  zastaralá a jejich tvrzení v režimu PR se přeskočí až do další vlny. Pokud zdrojový anglický text
-  již kotvu neobsahuje, použije se porovnání celého souboru.
-- `i18n translation drift` — v PR má pouze informativní charakter, při pushi, v nočním běhu
-  a při odříznutí vydání je striktní, takže zastaralé zrcadlo nemůže být zahrnuto do vydání.
+- `check:docs-sync` spustí každou kontrolu v režimu uvolnění. Režim PR kontroluje verze package.json/OpenAPI, kořenová záhlaví CHANGELOG a nahrazené dokumenty. Hlavní větev deklarovaná jako autor překladu v `config/quality/derived-paths/*.json` spouští obě kontroly zrcadlení přísně. PR, který upravuje `llm.txt` nebo jeho kopie, spouští přísnou kontrolu `llm.txt` a PR, který upravuje přeložená zrcadla CHANGELOG spouští přísnou kontrolu CHANGELOG. Obě úlohy dokumentů používají prvního rodiče sloučení Actions PR jako základ rozdílů. Když PR změní kořenový `llm.txt`, spusťte `node scripts/i18n/sync-llm-mirrors.mjs` a potvrďte jeho výstup se změnou kořenového adresáře. Pro ostatní PRs kontrola konzistence toleruje zděděný drift `llm.txt`, když existuje každé zrcadlo, zachovává svůj oddělovač `---` a nese buď kořenové tělo, nebo tělo, které sdílí většina zrcadel.
+- `check:pr-derived-paths` povoluje tyto mechanické kopie spolu s kořenovou změnou `llm.txt`, když potvrzené kopie odpovídají výstupu kopírky ze základních verzí, včetně jejich záhlaví národního prostředí. Ostatní překlady se řídí stávajícími pravidly odvozené rodiny.
+- Hák před potvrzením spouští `check-docs-sync.mjs --mode=pr` protože prosté místní spuštění je ve výchozím nastavení v režimu uvolnění, kde by zastaralé zrcadlo zděděné ze základny zablokovalo každé následující potvrzení, dokud neproběhne vlna překladu. Stejné pravidlo platí pro jakoukoli bránu s ohledem na režim spuštěnou hákem Husky, přičemž hák prochází `--mode=pr` a běhy v režimu uvolnění poskytují přísný verdikt.
+- Testy zrcadlených jednotek obsahu (`tests/_helpers/mirrorFreshness.ts`: `cycle-docs-mirror-contract`, `resilience-pre-dispatch-docs-mirrors`, `cli-env-quality-docs-mirrors`, `docs/*-locales`) režim vydání — potvrzuje každé národní prostředí. Režim PR uplatňuje pouze zrcadla, která jsou aktuální s anglickým zdrojem podle `.i18n-state.json` (celý soubor nebo hash zaznamenané sekce testovacích kolíků) a zastaralá s uvedením důvodu přeskakuje. Kontroly původu `target_hash` se spouští pro každé národní prostředí v obou režimech. Čerstvost je na sekci `## `, jednotka `run-translation.mjs` hash; dlouhá sekce (soubor brány tohoto souboru je přibližně poloviční) znamená, že jakákoliv úprava v něm zanechá tato zrcadla zastaralá a jejich tvrzení v režimu PR přeskakují do další vlny. Kotva, kterou anglický zdroj již neobsahuje, se vrací zpět k porovnání celého souboru.
+- `i18n translation drift` — upozornění na PRs, přísné na push, nightly a release cut, takže zastaralé zrcadlo nemůže být odesláno ve verzi.
 
-`scripts/i18n/sync-llm-mirrors.mjs` (exportovaný také jako `syncLlmMirrors()`, s volbou `--dry-run`)
-přepisuje zrcadla `llm.txt` v PR, které mění jejich zdroj. Obnovení vydání, překladová vlna
-a plánované `i18n-mirror-refresh.yml` jej také spouštějí. Plánované obnovení pomocí zkušebního
-spuštění odhaluje zděděný nesoulad a synchronizuje kopie před `check:docs-all`.
+`scripts/i18n/sync-llm-mirrors.mjs` (také exportované jako `syncLlmMirrors()`, se `--dry-run`) přepisuje zrcadla `llm.txt` v PR, která mění jejich zdroj. Aktualizace vydání, vlna překladu a naplánované `i18n-mirror-refresh.yml` jej také spustí. Naplánované obnovení detekuje zděděný posun pomocí suchého běhu a synchronizuje kopie před `check:docs-all`.
 
-Dvanáct README SVG souborů v `docs/diagrams/` je generováno (`scripts/docs/gen-readme-<name>.mjs`;
-`npm run docs:readme-diagrams` je všechny znovu vygeneruje). Každý má jednotkový test porovnávající
-bajty (`tests/unit/docs/readme-*-svg.test.ts`, úloha `test-unit`), který v režimu vydání selže,
-když je potvrzený soubor zastaralý; v PR posuzuje `check:generated-artifacts` SVG, které PR upravuje,
-zatímco nesoulad v základu se ponechává obnovení vydání (viz [Generované soubory a odvozené základy zapsané při vydání](#generated-files-and-derived-baselines-written-at-release)) — a `check:docs-counts` čte kanonická čísla z jejich uzlů `<text>` — proto krok obrysů ponechává každý obrysovaný řetězec v souboru jako neviditelný `<text>`. Kontrola kanonických čísel SVG čte soubory uvedené v
-`SVG_DIAGRAM_FILES` (`scripts/check/check-docs-counts-sync.mjs`): `docs/diagrams/readme-hero.svg`,
-`free-tier-budget.svg`, `promise-pillars.svg`, `comparison-table.svg`, `cli-terminal.svg`,
-`tier-cascade.svg`, dále `public/images/tier-flow-dark.svg` a `tier-flow-light.svg`;
-tvrzení free-forever, catalog-entry, recurring-pool a scoring-factors také čtou
-`promise-pillars.svg`, `free-tier-budget.svg` a `strategies-grid.svg`. Počty, které tyto
-generátory vykreslují (celkový počet poskytovatelů, nástroje MCP, strategie směrování, poskytovatelé
-free-forever, …), pocházejí ze snapshotu faktů `docs/reference/derived-facts.json` prostřednictvím
-`scripts/docs/readmeFacts.mjs`, nikoli z literálů, takže opětovné vygenerování diagramu na libovolné
-větvi reprodukuje potvrzený soubor. `free-tier-budget.svg` vykresluje své řádky ze stejného snapshotu
-(`code.freeTierBudget`, souhrn katalogu zaznamenaný sondou faktů), takže změna `FREE_MODEL_BUDGETS`
-se do karty promítne při příštím obnovení, místo aby způsobila červený CI.
+Vygeneruje se dvanáct README SVGs pod `docs/diagrams/` (`scripts/docs/gen-readme-<name>.mjs`; `npm run docs:readme-diagrams` je všechny regeneruje). Každý z nich má test jednotky porovnáním bajtů (`tests/unit/docs/readme-*-svg.test.ts`, úloha `test-unit`), který selže, když je potvrzený soubor zastaralý v režimu uvolnění; v PR, `check:generated-artifacts` posuzuje a SVG úpravy PR a posun základny je ponechán na aktualizaci vydání (viz [Generované soubory a odvozené základní linie](#generated-files-and-derived-baselines-written-at-release) ) — a `check:docs-counts` čte kanonická čísla z jejich uzlů `<text>` — což je důvod, proč krok obrysu udržuje každý načrtnutý řetězec v souboru jako neviditelný `<text>`. Kontrola kanonických čísel SVG čte soubory uvedené v `SVG_DIAGRAM_FILES` (`scripts/check/check-docs-counts-sync.mjs`): `docs/diagrams/readme-hero.svg`, `free-tier-budget.svg`, `promise-pillars.svg`, `comparison-table.svg`, `cli-terminal.svg`, `tier-cascade.svg`, plus `public/images/tier-flow-dark.svg` a `tier-flow-light.svg`; tvrzení o volném navždy, o vstupu do katalogu, o opakujícím se fondu a o faktorech bodování také zní `promise-pillars.svg`, `free-tier-budget.svg` a `strategies-grid.svg`. Počty, které tyto generátory čerpají (celkový počet poskytovatelů, nástroje MCP, strategie směrování, poskytovatelé navěky zdarma, …) pocházejí ze snímku faktů `docs/reference/derived-facts.json` až po `scripts/docs/readmeFacts.mjs`, nikoli z literálů, takže při regeneraci diagramu na libovolné větvi se reprodukuje potvrzený soubor. `free-tier-budget.svg` kreslí své řádky ze stejného snímku (`code.freeTierBudget`, katalogový souhrn záznamů sondy faktů), takže změna na `FREE_MODEL_BUDGETS` se dostane na kartu při příštím obnovení, místo aby CI zčervenala.
 
-### Odvozené hodnoty: režimy bran `pr` a `release`
+### Odvozené hodnoty: režimy brány `pr` a `release`
 
-PR s funkcí nikdy nezapisuje hodnotu závislou na stavu svého základu: počty poskytovatelů, migrací,
-nástrojů MCP a strategií, čísla README SVG ani snapshot faktů. Jeden krok všechny znovu vypočítá,
-`npm run release:refresh-derived`; tento krok spouští vydání a noční PR s obnovením odvozených hodnot.
-Proto **základ je mezi vydáními záměrně pozadu za živým kódem** a brána nebo test, který by porovnával
-strom se živým kódem, by byl po přidání poskytovatele sesterskou větví červený v každém PR. Brány,
-které posuzují odvozené hodnoty, proto běží v jednom ze dvou režimů určených pomocí
-`scripts/check/lib/gateMode.mjs` (vyhrává první shoda):
+Funkce PR nikdy nezapisuje hodnotu, která závisí na stavu její základny: poskytovatel, migrace, počet nástrojů MCP a strategie, čísla README SVG, snímek faktů. Jeden krok přepočítá všechny z nich, `npm run release:refresh-derived`, spuštěné vydáním a nočním odvozeným-refresh PR. Tak** mezi vydáními je základna za živým kódem podle návrhu** a brána nebo test, který porovnával strom s živým kódem, by byl červený na každém PR poté, co sourozenec přidal poskytovatele. Brány, které posuzují odvozené hodnoty, proto běží v jednom ze dvou režimů, vyřešených pomocí `scripts/check/lib/gateMode.mjs` (první zápas vyhrává):
 
 1. `--mode=pr|release` na příkazovém řádku;
 2. proměnná prostředí `OMNIROUTE_GATE_MODE` (`pr` nebo `release`);
-3. automaticky podle události GitHub Actions: `pull_request`, jehož větev head není `release/v*`,
-   `merge_group` nebo push do `omni-queue/**` → `pr`; vše ostatní (push, schedule,
-   dispatch, release PR `release/v* → main`, jakékoli místní spuštění) → `release`.
+3. automaticky z události GitHub Actions: `pull_request`, jehož hlava není `release/v*`, `merge_group`, nebo push to `omni-queue/**` → `pr`; vše ostatní (push, plán, odeslání, vydání PR `release/v* → main`, jakékoli místní spuštění) → `release`.
 
-Při čem `check:docs-counts` (`scripts/check/check-docs-counts-sync.mjs`) v jednotlivých režimech selže:
+Co `check:docs-counts` (`scripts/check/check-docs-counts-sync.mjs`) selže v každém režimu:
 
-| Režim     | Selhává                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Vyžaduje aktuální fakta |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| `release` | Každá kontrola, s přesnou shodou oproti faktům shromážděným ze stromu (chování, které tento gate vždy měl): zastaralý počet, verze, minimální pokrytí nebo číslo v SVG představují STRICT odchylku                                                                                                                                                                                                                                                                     | Ano                     |
-| `pr`      | Pouze to, co změna provedla, porovnané se základnou PR pomocí stejných extraktorů tvrzení: (1) spravovaná hodnota, která v základně pro danou kontrolu a soubor neexistovala („PR upravil spravované číslo — obnovte řádek na text ze základny“); (2) povinné tvrzení, které základna obsahovala a head odstranil. Obsahové invarianty, které nepotřebují žádná fakta, se spouštějí stejně jako v režimu release; kontroly pouze pro release jsou uvedeny a přeskočeny | Ne                      |
+| Režim     | Selže                                                                                                                                                                                                                                                                                                                                                                                                                                          | Potřebuje živá fakta |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| `release` | Každá kontrola, přísná rovnost s fakty shromážděnými ze stromu (chování brány vždy): zastaralý počet, verze, hranice pokrytí nebo číslo SVG je posun STRICT                                                                                                                                                                                                                                                                                    | Ano                  |
+| `pr`      | Pouze to, co změna provedla, se porovnalo se základem PR se stejnými extraktory nároků: (1) spravovaná hodnota, která v základu pro tuto kontrolu a soubor neexistovala („PR upravilo spravované číslo — obnoví řádek na základní text“); (2) požadovaná reklamace, kterou základna nesla a hlavu ztratila. Invarianty obsahu, které nepotřebují žádná fakta, běží jako v režimu vydání; kontroly pouze pro uvolnění jsou uvedeny a přeskočeny | Žádný                |
 
-Soubory s pokyny pro agenty neobsahují žádné odvozené počty: `AGENTS.md`, `llm.txt` (a jeho
-kopie `docs/i18n/*/llm.txt`), odvozená větev `AGENTS.md` pro bs, `open-sse/services/AGENTS.md`,
-`src/shared/constants/agentSkills.ts`, `skills/README.md` a každý soubor `skills/*/SKILL.md`
-odkazují místo toho na zdroj (například `ROUTING_STRATEGY_VALUES` v
-`src/shared/constants/routingStrategies.ts`) a na `npm run facts`. Invariant „Žádné odvozené počty (soubor s pokyny pro agenta …)“ selže při výskytu počtu
-(poskytovatelů, migrací, nástrojů a oborů MCP, směrovacích strategií, faktorů hodnocení,
-balíčků režimů) v obou režimech, takže aktualizace pro release nikdy nemusí přepisovat soubor s pokyny.
+Soubory s instrukcemi agenta nesou** žádný** odvozený počet vůbec: `AGENTS.md`, `llm.txt` (a jeho kopie `docs/i18n/*/llm.txt` ), větve bs `AGENTS.md`, `open-sse/services/AGENTS.md`, `src/shared/constants/agentSkills.ts`, `skills/README.md` a každé `skills/*/SKILL.md` ukazují na zdroj (například `ROUTING_STRATEGY_VALUES` v `src/shared/constants/routingStrategies.ts`) a místo toho na `npm run facts`. Invariant „Žádné odvozené počty (soubor instrukcí agenta …)“ selže v počítání (poskytovatelé, migrace, nástroje a rozsahy MCP, strategie směrování, faktory skórování, balíčky režimů), takže aktualizace vydání nikdy nemusí přepisovat soubor instrukce.
 
-V režimu `pr` mohou větve zapisující hodnoty upravovat spravované hodnoty: `chore/derived-*`
-(noční PR s aktualizací), `release/v*` a překladové vlny `docs/i18n-*` a `chore/i18n-*`
-(`scripts/check/lib/derivedClaimsDiff.mjs`). Dávky fronty (`merge_group`, koncepty Mergify,
-`omni-queue/**`) se znovu neposuzují: sčítají PR, která gate již posoudil jednotlivě.
+V režimu `pr` mohou větve zapisovače upravovat spravované hodnoty: `chore/derived-*` (noční obnovování PR), `release/v*` a vlny překladu `docs/i18n-*` a `chore/i18n-*` (`scripts/check/lib/derivedClaimsDiff.mjs`). Dávky fronty (`merge_group`, Mergify drafts, `omni-queue/**`) se znovu neposuzují: sčítají PRs již vyhodnocenou bránu jednu po druhé.
 
-Návratové kódy: `0` bez problémů · `1` STRICT odchylka (nebo měkká odchylka s `--strict`) či
-porušení spravované hodnoty · `2` infrastruktura — fakta kódu se nepodařilo shromáždit (sonda
-tsx selhala nebo vypršel její časový limit; časový limit je `OMNIROUTE_FACTS_TIMEOUT_MS`, výchozí
-hodnota 600000 ms) nebo v CI nelze vyřešit základnu rozdílu PR. Návratový kód 2 nikdy neznamená
-odchylku dokumentace: spusťte úlohu znovu nebo opravte prostředí.
+Výstupní kódy: `0` clean · `1` STRICT drift (nebo měkký drift s `--strict`) nebo porušení spravované hodnoty · `2` infrastruktura — fakta o kódu nemohla být shromážděna (sonda tsx selhala nebo vypršel časový limit; časový limit je `OMNIROUTE_FACTS_TIMEOUT_MS`, výchozí 600 000 ms nelze vyřešit) nebo, v CI, rozdíl PR. Ukončení 2 nikdy není odchylkou v dokumentaci: spusťte úlohu znovu nebo opravte prostředí.
 
-Kde se jednotlivé režimy spouštějí:
+Kde běží každý režim:
 
-| Kde                                                                                                  | Režim                                                                                                                                                                                                         |
-| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Feature PR — `ci.yml` job `docs-sync-strict`, krok `quality.yml` „Docs accuracy“                     | `pr` (automaticky); úloha předává základ jako `BASE_SHA` a provádí checkout s `fetch-depth: 2`                                                                                                                |
-| `merge_group`, kandidáti `omni-queue/**`, úplný seznam bran merge trainu                             | `pr`                                                                                                                                                                                                          |
-| Release PR (`release/v* → main`), pushnutí, plánovaná a ruční spuštění                               | `release`                                                                                                                                                                                                     |
-| Release-Green (`scripts/quality/validate-release-green.mjs`)                                         | Položky HARD se spouštějí s `OMNIROUTE_GATE_MODE=pr` („rozbil základ?“); položka DRIFT `derived-refresh` spouští `npm run release:refresh-derived -- --check` (striktní pohled, nikdy neotevře stav base-red) |
-| Release (`/generate-release`, fáze 0a a 1; zapojení skillu je samostatná změna schválená vlastníkem) | `npm run release:refresh-derived` zapisuje odvozené soubory; vlastní kontroly release PR se poté spouštějí v režimu `release`                                                                                 |
-| `nightly-derived-refresh.yml` (denně, nejvyšší `release/vX.Y.Z`, přeskočeno během release-freeze)    | `npm run release:refresh-derived -- --profile=nightly`; při rozdílu ponechá otevřený JEDEN PR z `chore/derived-refresh`; nikdy jej nesloučí                                                                   |
+| Kde                                                                                                      | Režim                                                                                                                                                                                                         |
+| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Funkce PR — `ci.yml` úloha `docs-sync-strict`, `quality.yml` krok "Přesnost dokumentů"                   | `pr` (automatické); úloha předá základ jako `BASE_SHA` a odhlásí se pomocí `fetch-depth: 2`                                                                                                                   |
+| `merge_group`, `omni-queue/**` kandidáti, úplný seznam bran sloučeného vlaku                             | `pr`                                                                                                                                                                                                          |
+| Uvolněte PR (`release/v* → main`), push, plánované a manuální spuštění                                   | `release`                                                                                                                                                                                                     |
+| Release-Green (`scripts/quality/validate-release-green.mjs`)                                             | položky HARD běží s `OMNIROUTE_GATE_MODE=pr` ("rozbil se základ?"); položka DRIFT `derived-refresh` spouští `npm run release:refresh-derived -- --check` (přísné zobrazení, nikdy neotevře základní červenou) |
+| Uvolnění (`/generate-release` fáze 0a a 1; zapojení dovedností je samostatná změna schválená vlastníkem) | `npm run release:refresh-derived` zapisuje odvozené soubory; vlastní kontroly vydání PR pak běží v režimu `release`                                                                                           |
+| `nightly-derived-refresh.yml` (denní, nejvyšší `release/vX.Y.Z`, přeskočeno při zmrazení vydání)         | `npm run release:refresh-derived -- --profile=nightly`; na rozdílu udržuje ONE PR otevřené od `chore/derived-refresh`; nikdy nesloučí                                                                         |
 
-Příkazy, které se za tím skrývají:
+Příkazy za tím:
 
-- `npm run facts` vypíše každé odvozené číslo jako JSON (`scripts/release/facts.mjs`).
-  `--key=code.mcpTools` vypíše jednu hodnotu, `--snapshot` načte zapsaný snapshot namísto
-  aktuálního stromu. Vrací kód 2, pokud fakta nelze shromáždit.
-- `npm run release:refresh-derived` (`scripts/release/refresh-derived.mjs`) přepočítá odvozené
-  soubory v jednom průchodu, v tomto pořadí (ID kroků pro `--only=`): `provider-reference`
-  (`docs/reference/PROVIDER_REFERENCE.md`), `facts` (snapshot), `docker-pulls`, `numbers`
-  (plán přepisu brány počtů aplikovaný na dokumentaci a následně přenesený do jejích zrcadel
-  v `docs/i18n/`), `readme-diagrams`, `skills` (vygenerovaný `SKILL.md`), `e2e-timings` (přeskočeno,
-  dokud strom nebude obsahovat `syncE2eTimings`), `ui-keys` (odstraňuje klíče odstraněné z `en.json`
-  a s `--rewritten-since=<ref>` — výchozí hodnota `origin/main` — znovu zařazuje anglické hodnoty
-  přepsané od posledního vydání; hodnoty jsou přeloženy ve stejném průchodu backendem nastaveným
-  v prostředí nebo v `.env` (`OMNIROUTE_TRANSLATION_*`, čtou se pouze tyto klíče), případně
-  enginem Google. Bez backendu nikdy nezapisuje značky `__MISSING__`: profil release selže,
-  nightly klíče přeskočí a `--allow-untranslated` je zapíše záměrně), `llm-mirrors` a
-  `verify-generated` (po zápisu musí v režimu release projít `check:generated-artifacts`
-  a `check:agent-skills-sync`; v `--check` a pokud je `--only` vynechá, se přeskočí;
-  při selhání se vrací kód 2). Krok `changelog` je volitelný (`--with-changelog`, pouze profil
-  release). `--profile=nightly` se nikdy nedotkne údaje o verzi. S `-- --check` se nic nezapisuje
-  a příkaz vrací kód 1, pokud by se změnil některý soubor nebo pokud hodnota spravovaná nástrojem
-  vyžaduje ruční úpravu (uvede obojí); při selhání infrastruktury vrací kód 2. `--json` vypíše
-  výsledek jako JSON. Krok `docker-pulls` sečte počty stažení `diegosouzapw/omniroute` a
-  `cheaperinference/omniroute` na Docker Hubu a zapíše naformátovaný odznak do
-  `docs/badges/docker-pulls.json`. Krok se v `--check` přeskočí a při selhání požadavku na
-  Docker Hub bude aktualizace pokračovat s nedotčeným existujícím souborem odznaku.
-- `docs/reference/derived-facts.json` je snapshot faktů použitých při poslední aktualizaci.
-  Zapisuje do něj pouze aktualizace. Generátory SVG pro README jej čtou a jednotkové testy
-  při PR porovnávají zapsanou dokumentaci a vygenerované soubory s ním — nikdy s aktuálním kódem.
-  Jediné živé porovnání sady je „aktualizace release uzavírá cyklus“ v
-  `tests/unit/check-docs-counts-sync.test.ts`: s aktuálními fakty plán přepisu aktualizace
-  aplikovaný v paměti nezanechá žádný STRICT nesoulad, který by neoznámil, a při novém plánování
-  se nic nezmění.
+- `npm run facts` vypíše každé odvozené číslo jako JSON (`scripts/release/facts.mjs`). `--key=code.mcpTools` vypíše jednu hodnotu, `--snapshot` čte potvrzený snímek místo živého stromu. Ukončete 2, když nelze shromáždit fakta.
+- `npm run release:refresh-derived` (`scripts/release/refresh-derived.mjs`) recomputes the derived files in one pass, in this order (step ids for `--only=`): `provider-reference` (`docs/reference/PROVIDER_REFERENCE.md`), `facts` (the snapshot), `docker-pulls`, `numbers` (the counts gate's rewrite plan applied to the docs, then carried to their `docs/i18n/` mirrors), `readme-diagrams`, `skills` (generated `SKILL.md`), `e2e-timings` (skipped until the tree ships `syncE2eTimings`), `ui-keys` (prunes keys `en.json` dropped and, with `--rewritten-since=<ref>` — default `origin/main` — re-queues English values rewritten since the last release; the values are translated in the same run by the backend configured in the environment or in `.env` (`OMNIROUTE_TRANSLATION_*`, only those keys are read) or by the Google engine. Without a backend it never writes `__MISSING__` markers: the release profile fails, the nightly skips the keys, and `--allow-untranslated` writes them on purpose), `llm-mirrors` and `verify-generated` (after a write, `check:generated-artifacts` and `check:agent-skills-sync` in release mode must pass; skipped in `--check` and when `--only` leaves it out; a failure is exit 2). The `changelog` step is opt-in (`--with-changelog`, release profile only). `--profile=nightly` never touches a version claim. With `-- --check` it writes nothing and exits 1 when any file would change or a managed value needs a manual edit (listing both); exit 2 on an infrastructure failure. `--json` prints the result as JSON. The `docker-pulls` step sums the pull counts of `diegosouzapw/omniroute` and `cheaperinference/omniroute` on Docker Hub and writes the formatted badge to `docs/badges/docker-pulls.json`. The step is skipped in `--check`, and the refresh continues with any existing badge file intact if a Docker Hub request fails.
+- `docs/reference/derived-facts.json` je snímek faktů, které bylo použito při posledním obnovení. Zapisuje to pouze refresh. Generátory README SVG to čtou a testy jednotek PR-time porovnávají potvrzené dokumenty a vygenerované soubory s tím — nikdy s živým kódem. Jediným živým srovnáním sady je "aktualizace vydání uzavírá cyklus" v `tests/unit/check-docs-counts-sync.test.ts`: s aktuálními fakty nezanechává plán přepisu aktualizace použitý v paměti žádný posun STRICT, který nehlásí, a přeplánování nic nemění.
 
-Pro lokální reprodukci (lokální spuštění ve výchozím nastavení používá `release`):
+Chcete-li reprodukovat lokálně (výchozí místní spuštění je `release`):
 
 ```bash
-npm run check:docs-counts                                       # release: striktní kontrola, aktuální fakta
-node scripts/check/check-docs-counts-sync.mjs --mode=pr          # podle čeho se posuzuje feature PR
+npm run check:docs-counts                                       # release: strict, live facts
+node scripts/check/check-docs-counts-sync.mjs --mode=pr          # what a feature PR is judged on
 OMNIROUTE_GATE_MODE=pr BASE_REF="origin/release/v$(node -p "require('./package.json').version")" npm run check:docs-counts
-npm run release:refresh-derived -- --check                       # co by release přepsal
+npm run release:refresh-derived -- --check                       # what the release would rewrite
 ```
 
-Bez rozlišitelného základu (bez `BASE_SHA`/`BASE_REF` a bez lokálního
-`origin/release/v<version>`) lokální spuštění `pr` vypíše varování a přeskočí rozdíl
-namísto toho, aby selhalo.
+Bez rozlišitelné báze (žádné `BASE_SHA`/`BASE_REF`, žádné místní `origin/release/v<version>`) místní běh `pr` vypíše varování a přeskočí rozdíl místo selhání.
 
-### Úloha: `i18n-ui-coverage`
+### Práce: `i18n-ui-coverage`
 
-| Skript                            | Ověřuje                                                                                                                                                                                                        | Blokuje                   |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| `check-ui-keys-coverage` (inline) | Pokrytí klíčů UI i18n je ≥ 65 %                                                                                                                                                                                | Ano (oba režimy)          |
-| `check:ui-icu`                    | Každá zpráva každého katalogu UI se zkompiluje pomocí `IntlMessageFormat`                                                                                                                                      | Ano (oba režimy)          |
-| `check-ui-value-drift` (inline)   | Po přepsání anglické **hodnoty** nezůstane žádný zastaralý překlad                                                                                                                                             | Ano (pouze release režim) |
-| `check-new-key-coverage` (inline) | **Nový** anglický klíč je přeložen v každém locale — značka `__MISSING__:` je odmítnuta                                                                                                                        | Ano (pouze release režim) |
-| `check-key-completeness` (inline) | Každý katalog UI (a s `--catalog=cli` každý katalog CLI) obsahuje přesně sadu klíčů svého `en.json`; v režimu `pr` každý katalog, který PR změnil, se porovnává se stavem na merge base                        | Ano (oba režimy)          |
-| `check-translation-ratio`         | Poměr skutečných překladů pro jednotlivá locale (identické s angličtinou / placeholder / chybějící položky mimo seznam povolených) nesmí překročit `config/quality/i18n-translation-baseline.json` + toleranci | Ano (pouze release režim) |
+| Skript                            | Ověřuje                                                                                                                                                                                                               | Blokování                  |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| `check-ui-keys-coverage` (inline) | Klíčové pokrytí UI i18n je ≥ 65 %                                                                                                                                                                                     | Ano (oba režimy)           |
+| `check:ui-icu`                    | Každá zpráva každého katalogu UI se zkompiluje pomocí `IntlMessageFormat`                                                                                                                                             | Ano (oba režimy)           |
+| `check-ui-value-drift` (inline)   | Přepsaná angličtina** hodnota** nezanechá za sebou žádný zastaralý překlad                                                                                                                                            | Ano (pouze režim uvolnění) |
+| `check-new-key-coverage` (inline) | A** nový** Anglický klíč je přeložen v každém národním prostředí — a značka `__MISSING__:` je odmítnuta                                                                                                               | Ano (pouze režim uvolnění) |
+| `check-key-completeness` (inline) | Každý katalog UI (a u `--catalog=cli` každý katalog CLI ) nese přesně klíčovou sadu svého `en.json`; v režimu `pr` se každý katalog PR měnil proti sobě na základně sloučení                                          | Ano (oba režimy)           |
+| `check-translation-ratio`         | Poměr skutečného překladu na národní prostředí (identický s angličtinou / zástupný symbol / chybějící listy mimo seznam povolených) nesmí překročit `config/quality/i18n-translation-baseline.json` + volnou kapacitu | Ano (pouze režim uvolnění) |
 
-Vyžaduje `fetch-depth: 0` — kontrola rozdílu hodnot porovnává `en.json` s merge base.
+Potřebuje `fetch-depth: 0` — brána posunu hodnoty se liší `en.json` proti slučovací základně.
 
-**Dva režimy (od 2026-11-13).** Feature PR přidává nebo přepisuje klíče v `en.json` (a
-`bin/cli/locales/en.json`) a neupravuje žádné jiné locale; `check:pr-derived-paths` (job
-`pr-test-policy`, rodina `config/quality/derived-paths/translation.json`) selže, pokud to feature PR
-udělá. Ostatní locale se doplní jednou za release pomocí `release:refresh-derived`, který volá
-`syncUiKeys()` v `scripts/i18n/sync-ui-keys.mjs` (přidá chybějící klíče, odstraní vypuštěné,
-označí překlady přepsané angličtiny pomocí `rewrittenSinceRef`, přeloží), nebo pomocí překladatelské
-vlny. Kontroly načítají režim ze souboru `scripts/check/lib/gateMode.mjs`: v režimu `pr` (feature PR,
-`merge_group`, `omni-queue/**`) výše uvedené kontroly pro release režim vypíšou `SKIP reason=pr-mode` a
-skončí s kódem 0; v režimu `release` (release PR, push do `main`, `workflow_dispatch`, lokální běhy)
-jsou stejně přísné jako dříve a v release PR dostávají kontroly zohledňující rozdíly
-`BASE_REF=origin/main`, takže posuzují každý klíč, který cyklus přidal nebo přepsal. Verdikt feature PR
-si můžete lokálně zobrazit pomocí `--mode=pr`.
+**Dva režimy (od 2026-11-13).** Funkce PR přidává nebo přepisuje klíče v `en.json` (a `bin/cli/locales/en.json`) a nedotýká se žádné jiné lokality; `check:pr-derived-paths` (job `pr-test-policy`, rodina `config/quality/derived-paths/translation.json`) selhává u funkce PR která ano. Ostatní lokality jsou dokončeny jednou za vydání pomocí `release:refresh-derived`, které volá `syncUiKeys()` v `scripts/i18n/sync-ui-keys.mjs` (přidání chybějících klíčů, odstranění vynechaných klíčů, označení překladů přepsané angličtiny pomocí `rewrittenSinceRef`, přeložení) nebo vlny překladu. Brány přečtou režim z `scripts/check/lib/gateMode.mjs`: v režimu `pr` (funkce PRs, `merge_group`, `omni-queue/**`) brány režimu uvolnění nad tisknou `SKIP reason=pr-mode` a ukončí 0; v režimu `release` (vydání PR, tlačí na `main`, `workflow_dispatch`, místní běhy) jsou přísní jako dříve a při vydání PR ti, kteří si uvědomují rozdíl, dostanou `BASE_REF=origin/main`, takže posuzují každou klávesu, kterou cyklus přidal nebo přepsal. Prohlédněte si verdikt feature-PR lokálně pomocí `--mode=pr`.
 
-PR, které v režimu `pr` stále mění katalogy locale (překladatelská vlna, obnovení release,
-oprava pouze překladu), se nepřeskočí: `check-key-completeness` posuzuje každý změněný katalog
-vůči stejnému katalogu na merge base (`scripts/i18n/lib/touched-catalogs.mjs`) a selže, pokud katalog
-ztratil klíč, který `en.json` neobsahuje, skutečný překlad se změnil na značku `__MISSING__:`
-nebo na anglický text, případně hodnota již neinterpoluje placeholdery či tagy anglického řetězce,
-který PR nezměnilo. Nový katalog v PR musí obsahovat celou sadu klíčů z `en.json`. Tím je pro
-katalogy, kterých se PR dotkne, pokryto to, co by kontrolovaly kontroly poměru a shody CLI.
+PR, která stále mění katalogy národního prostředí v režimu `pr` (vlna překladu, aktualizace vydání, oprava pouze překladu), není přeskočena: `check-key-completeness` posuzuje každý katalog, který se změnil, se stejným katalogem na slučovací bázi (`scripts/i18n/lib/touched-catalogs.mjs` PR a selže na klíči, který katalog ztratil, klíč `en.json` chybí, skutečný překlad se změnil na značku `__MISSING__:` nebo do anglického textu, který již neinterpoluje hodnotu placeholders/tags, nebo se nezdaří dotknout se. Nový katalog v PR musí obsahovat celou sadu klíčů `en.json`. To pokrývá, pro katalogy, kterých se PR dotkne, to, co uvidí brány poměru a parity CLI.
 
-Jednotkové testy shody locale (`cli-i18n-catalog`, `i18n-pt-br`, `i18n-vi-completeness`,
-`i18n-placeholder-parity`) používají stejné režimy prostřednictvím
-`tests/_helpers/localeParityMode.ts`: v režimu `pr` přeskočí ověřování shody klíčů a ponechají
-na obnovení release kontrolu shody placeholderů u klíčů, jejichž angličtina se od merge base změnila
-(u všech klíčů, pokud mělký checkout úlohy jednotkových testů k merge base nemá přístup). Tento
-helper je **jediné** schválené podmíněné přeskočení podle režimu:
-`check:test-masking` počítá `.skip(` a `{ skip: true }`, nikoli však vypočtenou hodnotu
-`{ skip: "<reason>" }`, kterou vrací, takže `tests/unit/locale-parity-mode.test.ts` pevně určuje seznam
-testů, které jej smějí používat — přidání dalšího testu je upravením tohoto seznamu, které podléhá
-revizi.
+Testy jednotek národní parity (`cli-i18n-catalog`, `i18n-pt-br`, `i18n-vi-completeness`, `i18n-placeholder-parity`) se řídí stejnými režimy až do `tests/_helpers/localeParityMode.ts`: v režimu `pr` přeskakují výrazy parity klíčů a ponechávají aktualizaci zástupného symbolu parity klíčů, jejichž angličtina se od základny sloučení změnila (každý klíč, když ho nemůže přečíst mělká pokladna úlohy testu jednotek). Tím pomocníkem je** pouze** podmíněné přeskočení schváleného režimu: `check:test-masking` počítá `.skip(` a `{ skip: true }`, ale ne vypočtené `{ skip: "<reason>" }` které vrací, takže `tests/unit/locale-parity-mode.test.ts` připíná seznam testů, které jej mohou používat — přidání jednoho je zkontrolovanou úpravou tohoto seznamu.
 
-#### `check-ui-value-drift` — kontrola zastaralých překladů
+#### `check-ui-value-drift` — zatuchlá-překladová brána
 
-Odhaluje jedinou regresi i18n, kterou ostatní kontroly strukturálně nedokážou zachytit: anglická
-hodnota se přepíše, ale překlady odvozené z _předchozí_ angličtiny zůstanou beze změny, takže
-uživatelé v jiných jazycích dál čtou přesvědčivě formulovaný, nyní nesprávný text.
+Zachycuje jednu regresi i18n, kterou ostatní brány strukturálně nevidí: anglická hodnota je přepsána a překlady odvozené z _předchozí_ angličtiny zůstávají pozadu, takže neangličtí uživatelé stále čtou sebevědomě formulovanou, nyní chybnou kopii.
 
-Tato kontrola byla skutečně nasazena. `oauthModal.googleOAuthWarning` byl přepsán při zavedení
-pomocníka pro přihlášení Antigravity (#5203); **39 ze 43 locale** ponechalo text, který operátorům
-říkal, aby „zkopírovali celou URL a vložili ji níže“ — postup, který u tohoto poskytovatele nelze
-dokončit. Zůstalo to bez povšimnutí až do #8463, protože:
+Toto bylo skutečně odesláno. `oauthModal.googleOAuthWarning` bylo přepsáno, když přistál pomocník pro přihlášení Antigravity (#5203);** 39 ze 43 lokalit** stále text, který operátorům říká, aby „zkopírovali celý URL a vložili jej níže“ — tok, který pro daného poskytovatele nelze dokončit. Až do #8463 to zůstalo bez povšimnutí, protože:
 
-- `sync-ui-keys` doplňuje pouze klíče, které **chybí**, nikdy klíče, které jsou **zastaralé**;
-- `check-ui-keys-coverage` počítá přítomnost klíče, takže zastaralý překlad považuje za pokrytý;
-- `check-translation-drift` sleduje dokumentační zrcadla `docs/i18n/<locale>/**.md` —
-  nikdy nečte `src/i18n/messages/*.json`. Spouští se v jobu `docs-sync-strict`: na PR je pouze
-  informativní, při pushi a v nočních bězích je přísná; překladatelská vlna aktualizuje zrcadla,
-  nikoli feature PR.
+- `sync-ui-keys` vyplní pouze klíče, které jsou** nepřítomný** , nikdy ty, které jsou** zatuchlý** ;
+- `check-ui-keys-coverage` počítá klíč _prezence_, takže zastaralý překlad je hodnocen jako pokrytý;
+- `check-translation-drift` sleduje dokumentaci `docs/i18n/<locale>/**.md` zrcadlí — nikdy nečte `src/i18n/messages/*.json`. Běží v jobu `docs-sync-strict`: poradní na PRs, striktní na push a noční; vlna překladu obnovuje zrcadla, nikoli prvek PR.
 
-**Sleduje rozdíly, nikoli baseline.** Porovnává `en.json` na merge base s
-pracovním stromem; u každého klíče, jehož anglická hodnota se změnila, je překlad v každém
-locale, který zůstal nedotčený, zastaralý. Tím se záměrně **zmrazuje předchozí dluh** —
-z rozdílu nelze zjistit, ze které staré angličtiny dlouhodobý překlad pocházel, takže kontrola
-posuzuje pouze to, čeho se dotýká aktuální změna. Alternativa (baseline s hashem pro každý klíč)
-by stála přibližně 600 KB generovaného souboru, tedy 3× více než největší existující baseline,
-a měnila by se při každém i18n PR.
+**Rozlišující, nepodporované základní linií.** Porovnává `en.json` na slučovací bázi s pracovním stromem; pro každý klíč, jehož anglická hodnota se změnila, je jakékoli národní prostředí, které stále obsahuje nedotčený překlad, zastaralé. Tohle schválně** zmrazí již existující dluh** — a diff nemůže odhalit, ze které staré angličtiny pochází dlouholetý překlad, takže brána posuzuje pouze to, čeho se aktuální změna dotýká. Alternativa (základní hodnota hash na klíč) by stála soubor vygenerovaný ~ 600 KB, což je 3 × největší existující základna, která by se střídala s každým i18n PR.
 
-Lze to splnit dvěma způsoby:
+Dva způsoby, jak to uspokojit:
 
-1. aktualizovat dotčené překlady, nebo
-2. nastavit je na `__MISSING__:<new english>` — runtime pak poskytne opravenou angličtinu
-   (`src/i18n/request.ts::deepMergeFallback`, #7258) a klíč zařadí do fronty k překladu.
+1. aktualizovat dotčené překlady, popř
+2. nastavte je na `__MISSING__:<new english>` — runtime pak slouží k překladu opravené angličtině (`src/i18n/request.ts::deepMergeFallback`, #7258) a frontám klíčů.
 
-Pokud se změnil **význam** řetězce, upřednostněte **přejmenování klíče**: nový klíč nemůže
-převzít zastaralý překlad. Tento postup použil #8463.
+Pokud je řetězec** význam** změněno, preferovat** přejmenování klíče** : nový klíč nemůže zdědit zastaralý překlad. To je použitý vzor #8463.
 
 ```bash
-npm run i18n:check-value-drift          # přísná kontrola (spouští ji CI)
-npm run i18n:check-value-drift:warn     # pouze výpis
+npm run i18n:check-value-drift          # strict (what CI runs)
+npm run i18n:check-value-drift:warn     # report only
 BASE_REF=origin/release/vX.Y.Z npm run i18n:check-value-drift
 ```
 
-Při nemožnosti načíst základní katalog (mělký klon bez base ref) končí s kódem 0 a
-`SKIP reason=base-unresolved`, stejně jako `check-openapi-breaking`. Pouze v release režimu:
-feature PR přepíše angličtinu a tím skončí; obnovení v rámci release označí překlady, které po
-sobě zanechalo
-(`node scripts/i18n/sync-ui-keys.mjs --rewritten-since=<ref>`, stejná funkce
-`findStaleTranslations`).
+Ukončí 0 s `SKIP reason=base-unresolved`, když nelze přečíst základní katalog (mělký klon bez základního ref), zrcadlení `check-openapi-breaking`. Pouze režim uvolnění: funkce PR přepíše angličtinu a zastaví se tam; aktualizace vydání označí překlady, které po sobě zanechala (`node scripts/i18n/sync-ui-keys.mjs --rewritten-since=<ref>`, same `findStaleTranslations`).
 
-### Úloha: `i18n`
+### Práce: `i18n`
 
-Kompletní matice validace i18n (jedna úloha pro každé locale). Celá úloha je pouze informativní.
+Plná ověřovací matice i18n (jedna úloha na národní prostředí). Celá práce je poradenská.
 
-| Skript                          | Ověřuje                           | Blokující                                                          |
-| ------------------------------- | --------------------------------- | ------------------------------------------------------------------ |
-| `validate_translation.py quick` | Úplnost překladu pro každé locale | **Pouze informativní** (`continue-on-error: true` pro celou úlohu) |
+| Skript                          | Ověřuje                                    | Blokování                                              |
+| ------------------------------- | ------------------------------------------ | ------------------------------------------------------ |
+| `validate_translation.py quick` | Úplnost překladu podle národního prostředí | **Poradní** (`continue-on-error: true` na celou práci) |
 
-### Úloha: `pr-test-policy`
+### Práce: `pr-test-policy`
 
-Spouští se pouze pro pull requesty.
+Spouští se pouze na žádostech o stažení.
 
-| Skript                 | Ověřuje                                                                                                                                       | Blokující |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| `check:pr-test-policy` | PR, které mění produkční kód v `src/`, `open-sse/`, `electron/` nebo `bin/`, musí obsahovat nové nebo aktualizované testy (tvrdé pravidlo #8) | Ano       |
-| `check:test-masking`   | Změněné testovací soubory nesnižují celkový počet asercí ani nepřidávají tautologie `assert.ok(true)`                                         | Ano       |
-| `check:pr-evidence`    | Tělo PR uvádí důkazy z testů/VPS pro danou změnu (mechanizuje tvrdé pravidlo #18 vyhledáváním v textu PR — křehké, viz backlog)               | Ano       |
+| Skript                 | Ověřuje                                                                                                                                 | Blokování |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| `check:pr-test-policy` | PRs, které mění produkční kód v `src/`, `open-sse/`, `electron/` nebo `bin/` musí zahrnovat nebo aktualizovat testy (Tvrdé pravidlo #8) | Ano       |
+| `check:test-masking`   | Změněné testovací soubory nesnižují počet čistých aktiv ani nepřidávají tautologie `assert.ok(true)`                                    | Ano       |
+| `check:pr-evidence`    | PR body cituje test/VPS důkazy pro změnu (mechanizuje Hard Rule #18 greppingem PR prose — fragile, viz Backlog)                         | Ano       |
 
-### Úloha: `test-vitest`
+### Práce: `test-vitest`
 
-Spouští se po `build`. Při selhání blokuje sloučení.
+Běží po `build`. Bloky se při selhání spojí.
 
-| Sada             | Ověřuje                                                     | Blokující                                                                                                        |
-| ---------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `test:vitest`    | MCP server (110 nástrojů), autoCombo, cache — runner vitest | Ano                                                                                                              |
-| `test:vitest:ui` | Testy komponent UI — runner vitest                          | **Blokující** — předchozí selhání jsou výslovně vyloučena v `vitest.config.ts`; nová selhání úlohu ukončí chybou |
+| Suite            | Ověřuje                                                     | Blokování                                                                                                   |
+| ---------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `test:vitest`    | MCP server (110 nástrojů), autoCombo, cache — vitest runner | Ano                                                                                                         |
+| `test:vitest:ui` | UI komponenty testy — vitest runner                         | **Blokování** — již existující selhání jsou v `vitest.config.ts` výslovně vyloučena; nová selhání selhávají |
 
-### Úloha: `test-doc-pinned`
+### Práce: `test-doc-pinned`
 
-Spouští se pro pull request bez kódu, který mění dokumenty nebo katalogy zpráv
-(`code != 'true'` a `docs == 'true'` nebo `i18n == 'true'`). Při selhání blokuje sloučení
-(vstupní podmínka `pr-without-code`, která odpovídá podmínce `if` této úlohy).
+Spouští se na vyžádání bez kódu, který mění dokumenty nebo katalogy zpráv (`code != 'true'` a `docs == 'true'` nebo `i18n == 'true'`). Bloky se při selhání sloučí (podmínka přijetí `pr-without-code`, která zrcadlí `if` úlohy).
 
-Takový PR přeskočí unit, Vitest a integrační úlohy, ale některé testy čtou dokument nebo
-katalog jako soubor (`AGENTS.md`, `docs/ops/OMNI_QUEUE.md`, `docs/openapi.yaml`,
-`src/i18n/messages/en.json`). Do 28. 11. 2026 se spouštěly pouze v dávce omni-queue, kde PR
-s dokumentací, který jeden z nich rozbil, způsobil označení celé dávky jako neúspěšné.
+Takový PR přeskočí jednotky, Vitest a integrační úlohy, ale některé testy čtou dokument nebo katalog jako soubor (`AGENTS.md`, `docs/ops/OMNI_QUEUE.md`, `docs/openapi.yaml`, `src/i18n/messages/en.json`). Do 2026-11-28 běžely pouze v dávce omni-queue, kde dokument PR, který zlomil jednu, zbarvil celou dávku do červena.
 
-| Skript                                        | Funkce                                                                                                                                         |
-| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `scripts/quality/select-doc-pinned-tests.mjs` | Vypíše sledované testovací soubory, které uvádějí změněný dokument nebo katalog, případně adresář, který jej obsahuje                          |
-| `scripts/quality/run-doc-pinned-tests.mjs`    | Spustí tento seznam pomocí příkazů z `test:unit:ci:shard`, `test:integration:ci`, `test:vitest` a `test:vitest:ui`, načtených z `package.json` |
+| Skript                                        | ano                                                                                                                                     |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `scripts/quality/select-doc-pinned-tests.mjs` | Zobrazí seznam sledovaných testovacích souborů, které pojmenovávají změněný dokument nebo katalog nebo adresář, který je obsahuje       |
+| `scripts/quality/run-doc-pinned-tests.mjs`    | Spustí tento seznam pomocí příkazů `test:unit:ci:shard`, `test:integration:ci`, `test:vitest` a `test:vitest:ui`, číst z `package.json` |
 
-Změněné soubory se načítají z merge commitu pull requestu: první rodič proti merge
-(`git diff --name-only --no-renames HEAD^1 HEAD`), tedy to, co PR mění nad tipem základní
-větve, včetně obou cest při přejmenování. Úloha nepojmenovává žádný event SHA ani nic
-nestahuje a selže, pokud checkout není merge se dvěma rodiči.
+Změněné soubory jsou čteny ze sloučení žádosti o stažení, první rodič proti sloučení (`git diff --name-only --no-renames HEAD^1 HEAD`): co změní PR nad základním tipem, s oběma cestami přejmenování. Úloha nepojmenuje žádnou událost SHA a nenačte nic a selže, pokud checkout není sloučení se dvěma rodiči.
 
-Test pojmenuje soubor pomocí literálu cesty, importu (relativního nebo přes aliasy `@/` a
-`@omniroute/open-sse/`) nebo šablony s interpolací, u níž se započítává statický adresář
-(`docs/i18n/${locale}/...` tedy označuje `docs/i18n`). Sleduje se jedna úroveň pomocných
-modulů: netestovací modul pod `tests/` nebo `scripts/`, který pojmenuje změněný soubor,
-připne každý test, který jej importuje nebo uvádí jeho cestu. Výběr raději spustí test navíc.
-Soubor, který neshromáždí žádná sada této úlohy (e2e specifikace nebo test podsouboru), se
-uvede v souhrnu úlohy, ale nespustí se.
+Test pojmenuje soubor podle literálu cesty, podle importu (relativního nebo prostřednictvím aliasů `@/` a `@omniroute/open-sse/` ) nebo podle šablony s interpolací, jejíž statický adresář se počítá (`docs/i18n/${locale}/...` names `docs/i18n`). Následuje jedna úroveň pomocníků: netestovací modul pod `tests/` nebo `scripts/`, který pojmenuje změněný soubor, připojí každý test, který jej importuje, nebo pojmenuje jeho cestu. Výběr chybuje na straně spuštění testu. Soubor, který žádná sada této úlohy neshromažďuje (specifikace e2e, test dílčího balíčku), je uveden v souhrnu úlohy a nespustí se.
 
-Prázdný výběr ukončí úlohu před jakoukoli instalací. Pokud jsou v diffu změny kódu, úloha se přeskočí:  
-jednotkové, Vitest a integrační úlohy spouštějí každý test.
+Prázdný výběr ukončí úlohu před jakoukoli instalací. S kódem v rozdílu úloha přeskočí: úlohy jednotky, Vitest a integrace provedou každý test.
 
-Co výběr stále nedokáže rozpoznat, a proto se stále spouští pouze v dávce:
+Co výběr stále nevidí, a proto stále běží pouze v dávce:
 
-- dokument dosažený přes dva nebo více pomocných modulů (pomocník pomocníka);
-- dokument načtený skriptem, který test spouští bez uvedení cesty ke skriptu jako literálu,
-  nebo modulem v `src/` či `open-sse/`, který test importuje.
+- dokument získaný přes dva nebo více pomocných modulů (pomocník pomocníka);
+- dokument čtený skriptem, který test vytvoří, aniž by pojmenoval cestu skriptu jako literál, nebo modulem pod `src/` nebo `open-sse/`, který test importuje.
 
-### Noční workflow (plánované, nezávazné)
+### Noční pracovní postupy (plánované, poradenské)
 
-Tyto workflow se spouštějí podle plánu cron (a pomocí `workflow_dispatch`), nikdy ne při PR. Všechna jsou nezávazná.
+Ty běží podle plánu cron (a `workflow_dispatch`), nikdy ne na PRs. Všechny jsou poradní.
 
-| Workflow               | Ověřuje                                                                                                                                                           | Blokování     |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| `nightly-property`     | testy vlastností fast-check s náhodným seedem + vysokým počtem spuštění                                                                                           | **Nezávazné** |
-| `nightly-resilience`   | kontrolu růstu haldy, chaos injekci chyb, zátěžové testy a testy dlouhodobé zátěže pomocí k6                                                                      | **Nezávazné** |
-| `nightly-llm-security` | ochranu před injekcí promptfoo (blokovací režim) + sondy garak (přeskočeno bez tajného klíče poskytovatele)                                                       | **Nezávazné** |
-| `nightly-schemathesis` | fuzzování kontraktu OpenAPI (schemathesis) vůči běžícímu OmniRoute pomocí `docs/openapi.yaml` — odhaluje porušení specifikace / neošetřené chyby 500 (Fáze 8 B.4) | **Nezávazné** |
-| `nightly-mutation`     | skóre mutačního testování v rychlé jednotkové větvi — přeživší mutanti odhalují slabá tvrzení                                                                     | **Nezávazné** |
-| `nightly-compat`       | matici kompatibility enginu Node napříč podporovanými rozsahy `engines.node`                                                                                      | **Nezávazné** |
+| Pracovní postup        | Ověřuje                                                                                                                                                 | Blokování   |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| `nightly-property`     | rychlé testy vlastností s náhodným počátečním počtem + vysokým počtem běhů                                                                              | **Poradní** |
+| `nightly-resilience`   | halda-growth gate, chaos fault-injection, k6 load/soak                                                                                                  | **Poradní** |
+| `nightly-llm-security` | promptfoo ochrana vstřikování (režim blokování) sondy + garak (přeskočeno bez tajemství poskytovatele)                                                  | **Poradní** |
+| `nightly-schemathesis` | OpenAPI kontrakt fuzzing (schemathesis) proti živému OmniRoute pomocí `docs/openapi.yaml` — povrchů porušení specifikace / neošetřené 500s (fáze 8 B.4) | **Poradní** |
+| `nightly-mutation`     | Skóre testování strykerových mutací na rychlé jednotkové dráze — přežívajících mutantů povrch slabá tvrzení                                             | **Poradní** |
+| `nightly-compat`       | Matice kompatibility uzlového modulu napříč podporovanými rozsahy `engines.node`                                                                        | **Poradní** |
 
-Výkonnostní základní hodnoty (halda, TTFB, doba sestavení) se zaznamenávají, ale nejsou blokující: viz [`PERF_BASELINE.md`](../ops/PERF_BASELINE.md) (`npm run perf:lts-baseline`).
+Základní linie výkonu (hromada, TTFB, doba sestavení) se zaznamenávají, nejsou hradlovány: viz [`PERF_BASELINE.md`](../ops/PERF_BASELINE.md) (`npm run perf:lts-baseline`).
 
 ---
 
@@ -829,7 +440,7 @@ Při událostech `pull_request` `quality.yml` přechází `--base-ref <PR base S
 
 `check:file-size` používá základní referenci na základě svých vlastních podmínek (`scripts/check/check-file-size.mjs`, #8522): kontroluje každý zdrojový a testovací soubor ve stromu, přečte počet řádků každého z nich na základně PR pomocí `git show` a soubor selže pouze tehdy, když překročí větší ze svého základního stropu (`frozen` / `testFrozen` nebo `cap` / `testCap` ) a jeho velikost je mimo základní linii. Soubor, který se již unesl na základně, proto nikdy nezčervená nevinné PR.
 
-`check:boundary:ratchet` aplikuje stejné pravidlo na své jediné číslo (`scripts/quality/measure-boundary.mjs --ratchet --base-ref <sha>`): u událostí PR jak rychlá brána `quality.yml`, tak úloha `ci.yml` lint předají PR base SHA, základní potvrzení je měřeno z exportu `git archive` a PR selže pouze tehdy, když počet jeho hran `open-sse → src` překročí větší z `metrics.boundaryOpenSseToSrc` a počet na základně. Posun základny nad stropem je hlášen (`base drift herdado`), ale nikdy nezčervená nevinný PR; push → main udržuje absolutní strop a neřešitelný základní SHA se k němu vrátí s varováním.
+`check:boundary:ratchet` aplikuje stejné pravidlo na své jediné číslo (`scripts/quality/measure-boundary.mjs --ratchet --base-ref <sha>`): u událostí PR jak rychlá brána `quality.yml`, tak úloha `ci.yml` lint předají PR base SHA, základní potvrzení je měřeno z exportu `git archive` a PR selže pouze tehdy, když počet jeho hran `open-sse → src` překročí větší z `metrics.boundaryOpenSseToSrc` a počet na základně. Posun základny nad stropem je hlášen (`base drift herdado`), ale nikdy nezčervená nevinný PR; push → main udržuje absolutní strop a neřešitelný základní SHA se k němu vrátí s varováním. Při relativním selhání brána vypíše až deset hran importu, které v základu chybí, jako `[boundary] new edge: <from> → <to>` před verdiktem a oznámí, kolik jich vynechala. V akcích GitHub každá uvedená hrana také vytváří chybovou anotaci spojenou s importovaným souborem, když se jeho cesta vejde do limitu zobrazení 200 znaků a neobsahuje žádnou starší značku příkazu pracovního postupu `##[`.
 
 Kandidát na omni-queue (posunutí do `omni-queue/**`, viz [OMNI_QUEUE.md](../ops/OMNI_QUEUE.md) ) má stejné zacházení jako požadavek na stažení: oba pracovní postupy předají kandidátskou základnu (`needs.changes.outputs.candidateBase`) jako `--base-ref` a `check:ts7-diagnostics-ratchet` běží také proti němu. Pro dvě brány nového kódu je základem porovnání samotný SHA, nikoli první rodič nejvyššího začlenění, takže je posuzován každý požadavek na stažení dávky.
 

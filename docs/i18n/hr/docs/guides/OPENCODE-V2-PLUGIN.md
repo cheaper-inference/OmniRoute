@@ -126,6 +126,12 @@ Postavite `"geminiSanitization": false` da biste to isključili.
 
 Varijable okruženja moraju doći do procesa poslužitelja otvorenog koda: kada se host izvodi kao usluga, ljuska koja pokreće `opencode models` i okruženje poslužitelja su različiti, stoga izvezite ključ tamo gdje ga poslužitelj čita.
 
+### PDF priključci na Codex OAuth modelima
+
+OpenCode v2 koristi modalitete unosa koje oglašava vaš OmniRoute pristupnik. Izravna OpenAI veza ima vlastiti katalog, tako da isti naziv modela može pokazati različite mogućnosti. Prefiks `cx/` odabire OmniRouteCodex OAuth providera, a ne izravni OpenAI API.
+
+Ako `cx/` unos u `GET /v1/models` vašeg pristupnika navodi samo `text` i `image` u `input_modalities`, dodatak ne oglašava PDF unos za taj unos. Oznaka privitka slike ne podrazumijeva podršku PDF. Ako gateway već navodi `pdf` ali OpenCode ne, dopustite dodatku da osvježi svoj predmemorirani katalog i zatim ponovno pokrenite OpenCode ako je birač još uvijek zastario. Sama promjena modaliteta unosa može ažurirati predmemorirani katalog bez pokretanja ponovnog učitavanja u operativnom hostu. Ako gateway ne navodi `pdf`, neće ga dodati ni osvježavanje ni ponovno pokretanje. Koristite rutu koja izričito oglašava PDF unos kada trebate PDF privitke.
+
 ## Pogledajte također
 
 - [CLI-INTEGRATIONS.md](CLI-INTEGRATIONS.md) — svaka `setup-*` CLI integracija, uključujući

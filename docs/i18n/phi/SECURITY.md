@@ -31,12 +31,12 @@ Kung matuklasan mo ang isang kahinaan sa seguridad sa OmniRoute, mangyaring iula
 
 ## LTS support window (v3.9.x)
 
-Pagkatapos ng 3.8.59 ang susunod na bersyon ay** 3.9.0** , na nagbubukas ng pangmatagalang linya ng suporta sa `stable/v3` branch (tingnan [`ROADMAP.md`](ROADMAP.md) → "Phase 3 — v3.9.0 LTS").
+Pagkatapos ng 3.8.59 ang susunod na bersyon ay** 3.9.0** , na nagbubukas ng pangmatagalang linya ng suporta sa `stable/v3` branch (tingnan [`ROADMAP.md`](../../../ROADMAP.md) → "Phase 3 — v3.9.0 LTS").
 
 - **Ano ang natatanggap ng `stable/v3` :** mga pag-aayos ng bug, mga patch ng seguridad at mga update ng provider. Ang mga bagong feature ay napupunta sa v4 channel; ang linya LTS ay stability-first. `npm install omniroute` (ang `latest` dist-tag) ay nananatili sa v3 sa buong v4 cycle.
-- **Tagal ng window:** natatanggap ni `stable/v3`** mga pag-aayos sa seguridad at kritikal na regression sa loob ng 12 buwan pagkatapos ng 3.9.0 cut, o hanggang 90 araw pagkatapos ma-publish ang v4.0.0 bilang `latest` — alinman ang mas huli** . Ang resultang petsa ng pagtatapos ay naitala sa 3.9.0 na mga tala sa paglabas at sa [`ROADMAP.md`](ROADMAP.md) kapag nangyari ang pagputol.
+- **Tagal ng window:** natatanggap ni `stable/v3`** mga pag-aayos sa seguridad at kritikal na regression sa loob ng 12 buwan pagkatapos ng 3.9.0 cut, o hanggang 90 araw pagkatapos ma-publish ang v4.0.0 bilang `latest` — alinman ang mas huli** . Ang resultang petsa ng pagtatapos ay naitala sa 3.9.0 na mga tala sa paglabas at sa [`ROADMAP.md`](../../../ROADMAP.md) kapag nangyari ang pagputol.
 - **Pag-uulat ng kahinaan sa linya LTS :** parehong channel tulad ng anumang iba pang bersyon — isang pribadong [GitHub Security Advisory](https://github.com/cheaper-inference/OmniRoute/security/advisories/new), hindi kailanman isang pampublikong isyu. Sabihin kung aling bersyon ang iyong sinubukan (halimbawa `3.9.2`); inaayos ang lupa sa `stable/v3` at ini-forward-port sa v4.
-- **Baseline ng seguridad sa LTS cut:** Ang sinusukat na estado ng scanner, ang mga patunay ng ruta-guard at pampublikong kredensyal ay naitala sa [`docs/security/LTS_SECURITY_BASELINE.md`](docs/security/LTS_SECURITY_BASELINE.md).
+- **Baseline ng seguridad sa LTS cut:** Ang sinusukat na estado ng scanner, ang mga patunay ng ruta-guard at pampublikong kredensyal ay naitala sa [`docs/security/LTS_SECURITY_BASELINE.md`](../../security/LTS_SECURITY_BASELINE.md).
 
 ---
 
@@ -240,7 +240,7 @@ feature (MITM, Zed import, Cloud Sync, embedded service supervisor) — ay napup
 sa mga minified chunk na `.next/server/*.js`. Madalas na itinutugma ng mga heuristic
 supply-chain scanner ang mga chunk na iyon sa mga malware signature.
 
-Ang configuration ng scanner na ginagamit namin ay nasa [`socket.yml`](socket.yml) sa
+Ang configuration ng scanner na ginagamit namin ay nasa [`socket.yml`](../../../socket.yml) sa
 root ng repo (Socket.dev GitHub App format v2 — tingnan ang
 <https://docs.socket.dev/docs/socket-yml>). Tahasan nitong ibinubukod ang
 mga directory na hindi ipinapadala (`tests/`, `_tasks/`, `_references/`, `_ideia/`,

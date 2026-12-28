@@ -1,1 +1,0 @@
-- **feat(providers):** HyperAgent's OpenAI models (GPT-6.3 Astra, GPT-6.2 Sol, GPT-6.1 Terra, GPT-6 Luna, plus their `*-latest` series names) now run on HyperAgent's `pi-durable` runtime with no subagent, instead of being sent with the Claude runtime. Claude models are unchanged ([#22876](https://github.com/cheaper-inference/OmniRoute/pull/22876), refs #22417)

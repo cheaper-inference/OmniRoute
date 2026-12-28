@@ -9,9 +9,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCachedSettings } from "@/lib/db/settings";
 import { handleMcpSSE } from "../../../../../open-sse/mcp-server/httpTransport";
-import { markMcpPeerLocality } from "../../../../../open-sse/mcp-server/httpAuthContext";
-import { getRequestPeerLocality } from "@/shared/utils/apiAuth";
+import {
+  markMcpPeerLocality,
+  setMcpDashboardSessionVerifier,
+} from "../../../../../open-sse/mcp-server/httpAuthContext";
+import { getRequestPeerLocality, isDashboardSessionAuthenticated } from "@/shared/utils/apiAuth";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
+
+// The engine labels a verified cookie-only call `dashboard-session` on the audit path; it
+// gets the verifier from here so open-sse never imports src/.
+setMcpDashboardSessionVerifier(isDashboardSessionAuthenticated);
 
 async function guardEnabled(): Promise<NextResponse | null> {
   const settings = await getCachedSettings();

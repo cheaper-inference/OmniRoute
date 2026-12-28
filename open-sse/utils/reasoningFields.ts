@@ -74,8 +74,13 @@ export function hasUnsupportedReasoningSignal(value: unknown): boolean {
   return extractReasoningFields(value).hasUnsupportedSignal;
 }
 
+/** GitHub Copilot's opaque reasoning state: not readable text, but it must reach the client. */
+function hasOpaqueReasoning(value: unknown): boolean {
+  return nonEmptyString(asReasoningRecord(value).reasoning_opaque) !== "";
+}
+
 export function hasAnyReasoningSignal(value: unknown): boolean {
-  return extractReasoningFields(value).hasAnySignal;
+  return extractReasoningFields(value).hasAnySignal || hasOpaqueReasoning(value);
 }
 
 const STRIPPABLE_REASONING_FIELDS = [
@@ -125,6 +130,7 @@ export function copyOpenAICompatibleReasoningFields(source: JsonRecord, target: 
   if (source.reasoning_content !== undefined) target.reasoning_content = source.reasoning_content;
   if (source.reasoning !== undefined) target.reasoning = source.reasoning;
   if (source.reasoning_text !== undefined) target.reasoning_text = source.reasoning_text;
+  if (hasOpaqueReasoning(source)) target.reasoning_opaque = source.reasoning_opaque;
   if (source.thinking !== undefined) target.thinking = source.thinking;
   if (source.thought !== undefined) target.thought = source.thought;
   if (Array.isArray(source.reasoning_details)) target.reasoning_details = source.reasoning_details;

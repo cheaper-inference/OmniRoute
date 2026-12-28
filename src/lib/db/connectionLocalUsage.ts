@@ -33,3 +33,14 @@ export function getConnectionLocalUsage(
   >;
   return { source: "retained_local_history", from, to, ...totals };
 }
+
+/** Time of the last request a connection served, from the usage history (null when none). */
+export function getLastServedRequestAt(
+  connectionId: string,
+  db: SqliteAdapter = getDbInstance()
+): string | null {
+  const row = db
+    .prepare("SELECT MAX(timestamp) AS servedAt FROM usage_history WHERE connection_id = ?")
+    .get(connectionId) as { servedAt: string | null } | undefined;
+  return row?.servedAt ?? null;
+}

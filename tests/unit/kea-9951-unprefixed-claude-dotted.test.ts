@@ -2,7 +2,8 @@
  * KEA-9951: Claude Code sends bare, hyphenated Claude ids (claude-opus-5-5). With neither
  * anthropic nor cc connected, the two static candidates made the id "ambiguous" (400), even
  * when exactly one active connection serves the same model under its dotted id
- * (claude-opus-5.5). One active dotted server resolves; zero or several stay ambiguous.
+ * (claude-opus-5.5). One active dotted server resolves; with several, the one connected first
+ * keeps it (KEA-6305); with none, the id stays ambiguous.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -67,9 +68,13 @@ test("an explicit provider prefix is never rewritten", async () => {
   assert.equal(info.model, "claude-opus-5-5");
 });
 
-test("two active connections serving the dotted id keep the bare id ambiguous", async () => {
-  await connectWithModels("zenmux", ["claude-opus-5.5"]);
+test("two active connections serving the dotted id: the one connected first keeps the bare id", async () => {
+  await connectWithModels("openrouter", ["claude-opus-5.5"]);
   const info = await getModelInfoCore("claude-opus-5-5", null);
-  assert.equal(info.provider, null);
-  assert.equal(errorType(info), "ambiguous_model");
+  assert.equal(errorType(info), undefined);
+  assert.equal(info.provider, "cheaperinference");
+  assert.equal(info.model, "claude-opus-5.5");
+  assert.deepEqual((info as Record<string, unknown>).failoverTargets, [
+    "openrouter/claude-opus-5.5",
+  ]);
 });

@@ -13,7 +13,7 @@
  * Cycle-safe: imports only from leaf modules.
  */
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { useNotificationStore } from "@/store/notificationStore";
 import { readLiveCatalogGate, type LiveCatalogGate } from "@/lib/providers/liveCatalogAdmission";
@@ -64,6 +64,9 @@ export function useProviderModels(
   const liveCatalog =
     syncedCatalog.providerId === providerId ? syncedCatalog.liveCatalog : undefined;
   const [modelAliases, setModelAliases] = useState<Record<string, string>>({});
+  // Only the latest metadata read may land: a read started before a save can
+  // resolve after the post-save refresh and must not bring back stale rows.
+  const metaReadRef = useRef(0);
 
   const fetchAliases = useCallback(async () => {
     try {
@@ -79,11 +82,9 @@ export function useProviderModels(
 
   const handleSetAlias = useCallback(
     async (modelId: string, alias: string, providerAlias?: string) => {
-      const qualifiedModel = providerAlias
-        ? modelId.includes("/")
-          ? `${providerAlias}/${modelId.split("/").slice(1).join("/")}`
-          : `${providerAlias}/${modelId}`
-        : modelId;
+      // The id is the upstream one: its first segment can be a vendor (`vendor/model`),
+      // not a provider prefix, so it must stay in the alias target.
+      const qualifiedModel = providerAlias ? `${providerAlias}/${modelId}` : modelId;
       try {
         const res = await fetch("/api/models/alias", {
           method: "PUT",
@@ -132,12 +133,14 @@ export function useProviderModels(
 
   const fetchProviderModelMeta = useCallback(async () => {
     if (isSearchProvider) return;
+    const read = ++metaReadRef.current;
     try {
       const res = await fetch(`/api/provider-models?provider=${encodeURIComponent(providerId)}`, {
         cache: "no-store",
       });
       if (!res.ok) return;
       const data = await res.json();
+      if (read !== metaReadRef.current) return;
       setModelMeta({
         customModels: data.models || [],
         modelCompatOverrides: data.modelCompatOverrides || [],

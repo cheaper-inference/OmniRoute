@@ -34,18 +34,19 @@ export function paginateModels(
   return models.slice(start, start + pageSize);
 }
 
+type ModelListResult = { ok: true; data: ServiceModel[] } | { ok: false; message: string | null };
+
 // Fetch + parse extracted from the component so errors surface as a return
 // value instead of state mutations inside catch/finally blocks.
-async function fetchServiceModels(
-  refresh: boolean
-): Promise<{ ok: boolean; data?: ServiceModel[]; message?: string | null }> {
+async function fetchServiceModels(refresh: boolean): Promise<ModelListResult> {
   try {
     const url = `/api/services/${NAME}/models${refresh ? "?refresh=true" : ""}`;
     const res = await fetch(url);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const body = await res.json();
-    return { ok: true, data: Array.isArray(body?.data) ? body.data : [] };
-  } catch (err) {
+    const body: unknown = await res.json();
+    const data = body && typeof body === "object" && "data" in body ? body.data : undefined;
+    return { ok: true, data: Array.isArray(data) ? data : [] };
+  } catch (err: unknown) {
     return { ok: false, message: err instanceof Error ? err.message : null };
   }
 }
@@ -66,7 +67,7 @@ export function NinerouterModelList() {
       // call this loader without a synchronous setState inside the effect; the
       // refresh button sets its spinner flags in its own handler instead.
       const outcome = await fetchServiceModels(refresh);
-      if (outcome.ok) {
+      if (outcome.ok === true) {
         setModels(outcome.data);
         setPage(1);
         setError(null);
@@ -85,7 +86,7 @@ export function NinerouterModelList() {
   useEffect(() => {
     const run = async () => {
       const outcome = await fetchServiceModels(false);
-      if (outcome.ok) {
+      if (outcome.ok === true) {
         setModels(outcome.data);
         setPage(1);
         setError(null);

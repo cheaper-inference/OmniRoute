@@ -122,6 +122,12 @@ Définissez `"geminiSanitization": false` pour désactiver ce comportement.
 
 Les variables d'environnement doivent atteindre le processus du serveur opencode : lorsque l'hôte s'exécute en tant que service, le shell qui exécute `opencode models` et l'environnement du serveur sont différents, exportez donc la clé là où le serveur la lit.
 
+### pièces jointes PDF sur les modèles Codex OAuth
+
+OpenCode v2 utilise les modalités d'entrée annoncées par votre passerelle OmniRoute. Une connexion directe OpenAI possède son propre catalogue, de sorte que le même nom de modèle peut afficher différentes capacités. Le préfixe `cx/` sélectionne le fournisseur OmniRouteCodex de OAuth, et non le APIOpenAI direct.
+
+Si une entrée `cx/` dans `GET /v1/models` de votre passerelle répertorie uniquement `text` et `image` dans `input_modalities`, le plugin n'annonce pas l'entrée PDF pour cette entrée. Un indicateur de pièce jointe d'image n'implique pas la prise en charge PDF. Si la passerelle répertorie déjà `pdf` mais pas OpenCode, autorisez le plugin à actualiser son catalogue mis en cache, puis redémarrez OpenCode si le sélecteur est toujours obsolète. Une modification des modalités de saisie peut à elle seule mettre à jour le catalogue mis en cache sans déclencher un rechargement sur l'hôte en cours d'exécution. Si la passerelle ne répertorie pas `pdf`, ni une actualisation ni un redémarrage ne l'ajouteront. Utilisez une route qui annonce explicitement l'entrée PDF lorsque vous avez besoin de pièces jointes PDF.
+
 ## Voir aussi
 
 - [CLI-INTEGRATIONS.md](CLI-INTEGRATIONS.md) — toutes les intégrations CLI `setup-*`, y compris la

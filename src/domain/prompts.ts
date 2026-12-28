@@ -79,7 +79,7 @@ export const STAGE_PROMPTS: Record<StageName, StagePrompt> = {
  * @returns Interpolated string
  */
 export function interpolate(template: string, variables: Record<string, string>): string {
-  return template.replace(/\{(\w+)\}/g, (match, key) => {
+  return template.replace(/\{(\w+)\}/g, (match, key: string) => {
     return key in variables ? variables[key] : match;
   });
 }

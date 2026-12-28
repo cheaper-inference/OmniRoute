@@ -6,9 +6,9 @@
  * reuses it on every turn; a fresh id per request makes each turn look like a new conversation
  * and forces a full prefix re-cache. So the id is derived, not randomized:
  *
- *   1. an explicit client session (`prompt_cache_key`, then the shared header/body session
- *      fields incl. Claude Code `metadata.user_id`) — reused as-is when it is already a UUID,
- *      hashed into UUID shape otherwise;
+ *   1. an explicit client session (`prompt_cache_key`, then the native `CommandCode-Session-Id`
+ *      header, then the shared header/body session fields incl. Claude Code `metadata.user_id`)
+ *      — reused as-is when it is already a UUID, hashed into UUID shape otherwise;
  *   2. otherwise the conversation-stable prefix (system text + first user turn), which does not
  *      change while later turns are appended;
  *   3. a random UUID only when there is nothing to key on.
@@ -25,6 +25,7 @@ import { resolveOpencodeSessionIdentity } from "../../utils/opencodeSessionIdent
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const HASH_NAMESPACE = "omniroute:commandcode:";
 const MAX_CLIENT_SESSION_LENGTH = 256;
+const NATIVE_SESSION_HEADER = "commandcode-session-id";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -64,30 +65,131 @@ function hashedId(kind: string, tenantKey: string, value: string): string {
   );
 }
 
+function isClientSessionValue(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > MAX_CLIENT_SESSION_LENGTH) return false;
+  if (/[\u0000-\u001f\u007f]/.test(trimmed)) return false;
+  return !/^(?:null|undefined)$/i.test(trimmed);
+}
+
+/** Client-supplied native `CommandCode-Session-Id` header, any casing. */
+function nativeSessionHeader(
+  clientHeaders: Record<string, string> | null | undefined
+): string | undefined {
+  for (const [key, value] of Object.entries(clientHeaders ?? {})) {
+    if (key.toLowerCase() !== NATIVE_SESSION_HEADER) continue;
+    if (isClientSessionValue(value)) return value.trim();
+  }
+  return undefined;
+}
+
 function explicitClientSession(
   body: unknown,
   clientHeaders: Record<string, string> | null | undefined
 ): string | undefined {
   const input = body && typeof body === "object" ? (body as JsonRecord) : undefined;
   const cacheKey = input?.prompt_cache_key;
-  if (typeof cacheKey === "string" && cacheKey.length <= MAX_CLIENT_SESSION_LENGTH) {
-    const trimmed = cacheKey.trim();
-    if (trimmed) return trimmed;
-  }
-  return resolveOpencodeSessionIdentity(clientHeaders, body);
+  if (isClientSessionValue(cacheKey)) return cacheKey.trim();
+  const native = nativeSessionHeader(clientHeaders);
+  if (native) return native;
+  const resolved = resolveOpencodeSessionIdentity(clientHeaders, body);
+  return isClientSessionValue(resolved) ? resolved.trim() : undefined;
 }
 
-/** System text + first user turn of the CLI params; null when both are empty. */
+function isJsonRecord(value: unknown): value is JsonRecord {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+function isTextPart(part: unknown): part is JsonRecord & { text: string } {
+  if (!isJsonRecord(part) || typeof part.text !== "string") return false;
+  return part.type === "text" || part.type === "input_text" || part.type === "output_text";
+}
+
+/** Text of a string or `text` / `input_text` / `output_text` content parts; "" otherwise. */
+function contentText(content: unknown): string {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+  return content
+    .filter(isTextPart)
+    .map((part) => part.text)
+    .filter(Boolean)
+    .join("\n");
+}
+
+/**
+ * Content as it counts for the id. Text-only content is its plain text, because clients may send
+ * the same opening as a string on one turn and as blocks on another. Other content keeps its parts
+ * without `cache_control`, a marker Claude-format clients move to the newest turns.
+ */
+function identityContent(content: unknown): unknown {
+  if (!Array.isArray(content)) return content;
+  if (content.length === 0) return "";
+  if (content.every(isTextPart)) return contentText(content);
+  return content.map((part) => {
+    if (!isJsonRecord(part) || !("cache_control" in part)) return part;
+    const { cache_control: _marker, ...rest } = part;
+    return rest;
+  });
+}
+
+/** System text + first user turn of the CLI/provider params; null when both are empty. */
 function conversationPrefix(params: CommandCodeSessionInput["params"]): string | null {
-  const system = typeof params.system === "string" ? params.system : "";
+  const system = contentText(params.system);
   const messages = Array.isArray(params.messages) ? params.messages : [];
   const firstUser = messages.find(
     (message): message is JsonRecord =>
       !!message && typeof message === "object" && (message as JsonRecord).role === "user"
   );
-  const firstUserContent = firstUser ? JSON.stringify(firstUser.content ?? "") : "";
+  const firstUserContent = firstUser
+    ? JSON.stringify(identityContent(firstUser.content) ?? "")
+    : "";
   if (!system && !firstUserContent) return null;
   return `${system}\0${firstUserContent}`;
+}
+
+function withSystem(
+  system: string,
+  messages: JsonRecord[]
+): { system?: string; messages: JsonRecord[] } {
+  return system ? { system, messages } : { messages };
+}
+
+/**
+ * Normalize a provider-path request body (Chat, Messages, or Responses) into
+ * the `{ system, messages }` shape consumed by `commandCodeSessionId()`.
+ *
+ * Only system/developer text before the first user turn is folded into `system`: a system note
+ * added later must not change the id of a conversation already under way.
+ */
+export function providerConversationParams(body: unknown): {
+  system?: string;
+  messages: JsonRecord[];
+} {
+  if (!isJsonRecord(body)) return { messages: [] };
+  const rawMessages = Array.isArray(body.messages) ? body.messages : null;
+  const turns: unknown[] =
+    rawMessages ??
+    (typeof body.input === "string"
+      ? [{ role: "user", content: body.input }]
+      : Array.isArray(body.input)
+        ? body.input
+        : []);
+  const messages = turns.filter(isJsonRecord).map((turn) => ({
+    role: turn.role,
+    content: identityContent(turn.content),
+  }));
+  const firstUser = messages.findIndex((turn) => turn.role === "user");
+  const leading = firstUser === -1 ? messages : messages.slice(0, firstUser);
+  const leadingSystem = leading
+    .filter((turn) => turn.role === "system" || turn.role === "developer")
+    .map((turn) => contentText(turn.content));
+  // Keep each body shape's previous system order so plain-text openings keep their derived id.
+  const systemParts = rawMessages
+    ? [...leadingSystem, contentText(body.system)]
+    : [contentText(body.instructions), ...leadingSystem];
+  const system = systemParts.filter(Boolean).join("\n\n");
+  return withSystem(system, messages);
 }
 
 /**

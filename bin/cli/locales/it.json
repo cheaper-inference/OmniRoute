@@ -184,7 +184,9 @@
     "quota": {
       "description": "Mostra l'utilizzo della quota del provider",
       "provider": "Filtra per ID provider",
-      "check": "Mostra se la quota è disponibile per una nuova richiesta"
+      "check": "Mostra se la quota è disponibile per una nuova richiesta",
+      "subscriptionWindows": "Abbonamento memorizzato nella cache Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (reimposta {resetAt})"
     },
     "agy": {
       "description": "Mostra la quota per l'account Antigravity CLI con accesso locale",

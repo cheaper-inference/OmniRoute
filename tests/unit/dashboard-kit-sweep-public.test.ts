@@ -246,10 +246,14 @@ const CONSTANTS_HEX_ALLOWED: Allow = {
     reason: `parallel hex palette of the log/status badges (block 1: kit tones) — ${TRACKED}`,
   },
   "src/shared/constants/cliTools.ts": {
-    max: 38,
+    max: 39,
     reason: `CLI tool brand colours (catalog identity data), drawn as a tint, never as text — ${TRACKED}`,
   },
   "src/shared/constants/cliToolsGrokBuild.ts": {
+    max: 1,
+    reason: `CLI tool brand colour (catalog identity data) — ${TRACKED}`,
+  },
+  "src/shared/constants/cliToolsMistralVibe.ts": {
     max: 1,
     reason: `CLI tool brand colour (catalog identity data) — ${TRACKED}`,
   },

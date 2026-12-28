@@ -120,24 +120,23 @@ proveedor.
 
 ---
 
-## Detalles de la imagen de conexión
+## Detalles de la imagen del cable
 
-Como referencia, el puente compatible con cc envía lo siguiente en cada solicitud
-ascendente (consulta `open-sse/services/claudeCodeCompatible.ts`):
+Como referencia, el puente compatible con cc envía lo siguiente en cada solicitud ascendente (consulte `open-sse/services/claudeCodeCompatible.ts`):
 
-| Encabezado                                            | Valor                                                                                                                                  |
-| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `Authorization`                                       | `Bearer <api-key>`                                                                                                                     |
-| `User-Agent`                                          | `claude-cli/2.1.280 (external, sdk-cli)`                                                                                               |
-| `anthropic-version`                                   | `2023-06-01`                                                                                                                           |
-| `anthropic-beta`                                      | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                                               |
-| Opción beta por conexión para ocultar el razonamiento | Añade `redact-thinking-2026-02-12` para los servicios ascendentes que requieren específicamente flujos de razonamiento ocultos         |
-| Opción por conexión para resumir el razonamiento      | Añade `display: "summarized"` a las solicitudes de razonamiento de CC Compatible que aún no hayan establecido un modo de visualización |
-| `anthropic-dangerous-direct-browser-access`           | `true`                                                                                                                                 |
-| `x-app`                                               | `cli`                                                                                                                                  |
-| `X-Stainless-*`                                       | Diversos encabezados del SDK de Stainless (lenguaje, versión del paquete, SO, arquitectura, etc.)                                      |
+| Encabezamiento                                            | Valor                                                                                                                        |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `Authorization`                                           | `Bearer <api-key>`                                                                                                           |
+| `User-Agent`                                              | `claude-cli/2.1.347 (external, sdk-cli)`                                                                                     |
+| `anthropic-version`                                       | `2023-06-01`                                                                                                                 |
+| `anthropic-beta`                                          | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                                     |
+| Alternancia beta de pensamiento de redacción por conexión | Agrega `redact-thinking-2026-02-12` para flujos ascendentes que requieren específicamente flujos de pensamiento redactados   |
+| Alternar pensamiento resumido por conexión                | Agrega `display: "summarized"` a CC Solicitudes de pensamiento compatibles que aún no establecieron un modo de visualización |
+| `anthropic-dangerous-direct-browser-access`               | `true`                                                                                                                       |
+| `x-app`                                                   | `cli`                                                                                                                        |
+| `X-Stainless-*`                                           | Varios encabezados SDK de acero inoxidable (lang, versión del paquete, OS, arch, etc.)                                       |
 
-Esto es lo que permite que las solicitudes superen el WAF ascendente y la lista de clientes permitidos.
+Esto es lo que permite que las solicitudes pasen la lista blanca ascendente WAF /cliente.
 
 ---
 

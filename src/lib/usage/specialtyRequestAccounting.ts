@@ -19,7 +19,7 @@ type Identity = {
   serviceTier?: string | null;
 };
 
-function recordBill(input: Identity, costUsd: number | null, tokens?: unknown): void {
+export function recordBill(input: Identity, costUsd: number | null, tokens?: unknown): void {
   if (!input.apiKeyId || isFlatRateProvider(input.provider)) return;
   try {
     if (costUsd === null) {

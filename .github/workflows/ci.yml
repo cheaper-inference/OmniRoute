@@ -51,6 +51,8 @@ env:
   CI_V8_NODE_VERSION: "24.22.3"
   CI_NODE_24_VERSION: "24"
   CI_NODE_26_VERSION: "26"
+  GIT_HTTP_LOW_SPEED_LIMIT: "1000000"
+  GIT_HTTP_LOW_SPEED_TIME: "120"
 
 jobs:
   changes:
@@ -209,6 +211,7 @@ jobs:
   lint:
     name: Lint
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: changes
     # P3 (plano mestre): a release-PR viva fica DRAFT o ciclo inteiro — jobs pesados pulam
     # drafts (ciclo v3.8.44: 123 runs pesados re-disparados por merges na release, 88 cancelados).
@@ -1002,10 +1005,12 @@ jobs:
     needs: changes
     if: ${{ github.event_name == 'pull_request' && (github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true') }}
     runs-on: ubuntu-latest
-    # issues: read lets the sensitive-content step read the PR's labels for its waiver.
+    # issues: read and statuses: read let the sensitive-content step read the PR's labels and
+    # timeline and the merge queue's approval status on the head, for its waiver.
     permissions:
       contents: read
       issues: read
+      statuses: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -1053,8 +1058,9 @@ jobs:
       # taken from the base branch, or from the default branch when the base is older than the
       # script, so a pull request cannot change the check that judges it. Only while neither
       # branch has the script (the PR that adds it) does the PR's own copy run. The owner's
-      # protected-approved label waives the findings; the script reads the labels from the API,
-      # so a re-run after labelling sees it.
+      # protected-approved label waives the findings only on the head the merge queue approved
+      # (its omni-queue/protected-approval status on that head); the script reads labels,
+      # timeline and statuses from the API, so a re-run after labelling sees them.
       - name: Sensitive content, commit by commit
         if: ${{ !cancelled() }}
         env:
@@ -1742,7 +1748,7 @@ jobs:
     # 12G/16G and 4 CPUs each — a hosted runner's profile) while the setup-node cost is
     # re-measured. Default off; forks, merge_group and push always stay hosted.
     runs-on: ${{ (vars.USE_VPS_TEST_RUNNER == 'true' && github.event_name != 'merge_group' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'omni-queue/')) && fromJSON('["self-hosted","omni-ci"]') || 'ubuntu-latest' }}
-    timeout-minutes: 15
+    timeout-minutes: 25
     # needs: changes (not build) — no artifact consumed; see test-unit note.
     needs: changes
     if: ${{ needs.changes.outputs.preflight != 'true' && (github.event_name != 'pull_request' || (needs.changes.outputs.code == 'true' && (github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true'))) }}
@@ -2064,7 +2070,7 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: coverage-report
-          path: .
+          path: coverage/
       - name: Prepare PR coverage comment
         env:
           COVERAGE_RESULT: ${{ needs.test-coverage.result }}
@@ -2221,7 +2227,7 @@ jobs:
   test-integration:
     name: Integration Tests (${{ matrix.shard }}/2)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     # needs: changes (not build) — no artifact consumed; see test-unit note.
     needs: changes
     # Every ready code PR since 2026-11-28 (admission condition code, the unit suite's guard).

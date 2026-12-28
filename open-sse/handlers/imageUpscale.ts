@@ -22,6 +22,7 @@ import { handleAdobeFireflyImageUpscale } from "./imageUpscale/adobeFirefly.ts";
 import { handleStabilityImageUpscale } from "./imageUpscale/stability.ts";
 import { handleTopazImageUpscale } from "./imageUpscale/topaz.ts";
 import { handleSyntxImageUpscale } from "./imageUpscale/syntx.ts";
+import { clampPollBody } from "../utils/pollOptions.ts";
 import type {
   UpscaleCredentials,
   UpscaleHandlerResult,
@@ -43,6 +44,7 @@ export async function handleImageUpscale({
   fetchImpl?: typeof fetch;
   signal?: AbortSignal | null;
 }): Promise<UpscaleHandlerResult> {
+  body = clampPollBody(body);
   const requestedModel = typeof body.model === "string" ? body.model : "";
   const { provider, model } = parseUpscaleModel(requestedModel);
 

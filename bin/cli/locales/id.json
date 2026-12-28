@@ -184,7 +184,9 @@
     "quota": {
       "description": "Tampilkan penggunaan kuota provider",
       "provider": "Filter berdasarkan ID provider",
-      "check": "Tampilkan apakah kuota tersedia untuk permintaan baru"
+      "check": "Tampilkan apakah kuota tersedia untuk permintaan baru",
+      "subscriptionWindows": "Langganan cache Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (setel ulang {resetAt})"
     },
     "agy": {
       "description": "Tampilkan kuota untuk akun CLI Antigravitasi yang masuk secara lokal",

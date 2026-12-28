@@ -77,10 +77,20 @@ function isOpenRouterCatalogUrl(input: RequestInfo | URL): boolean {
   return url.includes("openrouter.ai");
 }
 
+/**
+ * The catalog refresh also asks OpenRouter for the decisions list
+ * (`output_modalities=decisions`). Only the base catalog request proves the warmed cache is reused.
+ */
+function isBaseOpenRouterCatalogUrl(input: RequestInfo | URL): boolean {
+  if (!isOpenRouterCatalogUrl(input)) return false;
+  const url = new URL(String(input instanceof Request ? input.url : input));
+  return !url.searchParams.has("output_modalities");
+}
+
 function installFakeOpenRouterFetch(): void {
   fetchCallCount = 0;
   globalThis.fetch = (async (input: RequestInfo | URL) => {
-    if (isOpenRouterCatalogUrl(input)) fetchCallCount++;
+    if (isBaseOpenRouterCatalogUrl(input)) fetchCallCount++;
     return new Response(JSON.stringify({ data: [{ id: "test/fake-model", architecture: {} }] }), {
       status: 200,
       headers: { "content-type": "application/json" },
@@ -113,7 +123,7 @@ test("warmModelCatalogCache warms the OpenRouter catalog once, and a real reques
     });
 
     await warmModelCatalogCache();
-    assert.equal(fetchCallCount, 1, "warmup should fetch the OpenRouter catalog exactly once");
+    assert.equal(fetchCallCount, 1, "warmup should fetch the base OpenRouter catalog exactly once");
 
     const key = await apiKeys.createApiKey("OpenRouter warmup client", "warm-catalog-test");
     const realReq = new Request("http://127.0.0.1/v1/models", {

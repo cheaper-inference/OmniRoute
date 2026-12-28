@@ -68,21 +68,22 @@ function findUnanimousBareVisionVerdict(
 
 async function resolveRoutedVisionTarget(model: string): Promise<BareModelVisionResolution | null> {
   try {
-    const { getModelInfo } = await import("@/sse/services/model");
+    const { getCombinedModelAliases, getModelInfo } = await import("@/sse/services/model");
     const resolved = await getModelInfo(model);
-    const provider =
-      typeof resolved?.provider === "string" && resolved.provider.trim()
-        ? resolved.provider.trim()
-        : null;
+    const provider = typeof resolved?.provider === "string" ? resolved.provider.trim() : null;
     const resolvedModel =
       typeof resolved?.model === "string" && resolved.model.trim() ? resolved.model.trim() : model;
     if (provider && provider !== "unknown") {
       const caps = getResolvedModelCapabilities({ provider, model: resolvedModel });
-      if (typeof caps?.supportsVision === "boolean") {
-        return {
-          supportsVision: caps.supportsVision,
-          resolvedModel: `${provider}/${resolvedModel}`,
-        };
+      const supportsVision = caps?.supportsVision ?? null;
+      // An explicit alias's destination can be known even if its capability is
+      // not. Keep that unknown verdict instead of applying the alias-name hint.
+      if (
+        supportsVision !== null ||
+        typeof resolved?.wildcardPattern === "string" ||
+        Object.hasOwn(await getCombinedModelAliases(), model)
+      ) {
+        return { supportsVision, resolvedModel: `${provider}/${resolvedModel}` };
       }
     }
   } catch {
@@ -93,10 +94,10 @@ async function resolveRoutedVisionTarget(model: string): Promise<BareModelVision
 
 /**
  * Resolve vision capability (and resolved `provider/model` target when known) for a
- * bare model ID (`!model.includes("/")`) whose unprefixed lookup returned `null`:
- * 1. Follow `getModelInfo(bareModel)` (aliases, wildcard aliases, unique catalog provider)
- *    and evaluate `getResolvedModelCapabilities({ provider, model })`.
- * 2. If still unknown, consult unanimous exact-ID matches in `customModels` and
+ * bare model ID (`!model.includes("/")`):
+ * 1. Follow `getModelInfo(bareModel)` and evaluate the route's capability. Keep
+ *    an explicit alias's resolved destination even when its capability is unknown.
+ * 2. For unresolved hints, consult unanimous exact-ID matches in `customModels` and
  *    `syncedAvailableModels` (positive-only so an ambiguous cross-provider row never
  *    downgrades a bare model into whole-request rerouting — #14003). A conflicting
  *    `customModels` declaration stops immediately without falling through to synced rows.

@@ -673,7 +673,7 @@ curl -X POST http://localhost:20128/api/v1/music/plan \
 
 Routing explainability snapshot
 
-Returns the most recent routing events (bounded in-memory ring buffer) plus the per-provider/model quality snapshot from `open-sse/services/routing`. Routing metadata only — never prompts, bodies, headers or credentials. Auth mirrors `/api/v1/combos`: a valid Bearer API key or a dashboard session; with `REQUIRE_API_KEY=false` anonymous reads are allowed.
+Returns the most recent routing events (bounded in-memory ring buffer) plus the per-provider/model quality snapshot from `open-sse/services/routing`. Routing metadata only — never prompts, bodies, headers or credentials. Auth mirrors `/api/v1/combos`: a valid Bearer API key or a dashboard session; with `REQUIRE_API_KEY=false` anonymous reads are allowed. An ordinary API key gets only the events of its own requests. A `manage`-scope key and a dashboard session without a key get all events. An unknown or revoked key gets 401.
 
 ```bash
 curl http://localhost:20128/api/v1/explain/routing \

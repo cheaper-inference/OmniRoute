@@ -12,12 +12,16 @@ test("#17017 ref-parser receives js-yaml 5, not an incompatible nested 4", () =>
   const parser = lock.packages["node_modules/@apidevtools/json-schema-ref-parser"];
   assert.ok(parser, "ref-parser must remain installed");
   assert.match(parser.dependencies["js-yaml"], /^\^5\./);
-  assert.equal(pkg.overrides["@apidevtools/json-schema-ref-parser"]["js-yaml"], "^5.4.2");
-  assert.equal(pkg.dependencies["js-yaml"], "^5.4.2");
+  assert.equal(pkg.overrides["@apidevtools/json-schema-ref-parser"]["js-yaml"], "^5.6.0");
+  assert.equal(pkg.dependencies["js-yaml"], "^5.6.0");
   assert.equal(lock.packages[""].dependencies["js-yaml"], pkg.dependencies["js-yaml"]);
-  // markdownlint-cli2 0.24.2 (#20998) pins js-yaml 5.5.0 exactly, so npm hoists 5.5.0 to the
-  // root; it still satisfies the ^5.4.2 ranges that the root and ref-parser declare.
-  assert.equal(lock.packages["node_modules/js-yaml"].version, "5.5.0");
+  // markdownlint-cli2 0.24.2 (#20998) pins js-yaml 5.5.0 exactly, so it keeps its own 5.5.0
+  // while the root and ref-parser use the newer 5.6.0 range.
+  assert.equal(lock.packages["node_modules/js-yaml"].version, "5.6.0");
+  assert.equal(
+    lock.packages["node_modules/markdownlint-cli2/node_modules/js-yaml"].version,
+    "5.5.0"
+  );
   assert.equal(
     lock.packages["node_modules/@apidevtools/json-schema-ref-parser/node_modules/js-yaml"],
     undefined,

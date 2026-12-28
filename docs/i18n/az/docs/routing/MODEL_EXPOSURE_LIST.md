@@ -51,7 +51,7 @@ Yuxarıdakı siyahılar kimi, yalnız reklamı dəyişir:
 
 ## Arıq kataloq (`leanCatalog`)
 
-Sintetik variantlarla (#9418, #13562) dolu uzun `/v1/models` siyahısında boğulan müştərilər üçün üçüncü boolean, defolt olaraq `false`. Bir keçid yalnız ictimai siyahıya aiddir:
+Sintetik variantlarla dolu uzun `/v1/models` siyahısında (#9418, #13562) boğulan müştərilər üçün defolt olaraq `false` olan bir boolean. Bir keçid yalnız ictimai siyahıya aiddir:
 
 - `hideAutoCombos` — daxili `auto/*` kombinləri reklam edilmir;
 - `hideNoThinkVariants` — `no-think/*` güzgüləri reklam olunmur;
@@ -61,3 +61,11 @@ Sintetik variantlarla (#9418, #13562) dolu uzun `/v1/models` siyahısında boğu
 Öz kombinləriniz siyahıda qalır. Onu daxil edin** Parametrlər → Routing → Modellər API siyahısı** və ya `PATCH /api/settings {"leanCatalog": true}` ilə.
 
 Bu səhifədəki digər siyahılar kimi, o, yalnız reklamı dəyişir: hər bir gizli id açıq şəkildə göndərildikdə yenə də marşrutlar gedir və tablosunun kataloqu (`GET /api/models/catalog`) daralmır.
+
+## Model adlarında provayder (`catalogProviderInName`)
+
+Yalnız bir modelin `name` göstərən və buna görə də sıranın hansı provayderə istiqamətləndiyini deyə bilməyən müştərilər üçün, defolt olaraq `false` -ya qoşulma mantiqidir (#20369, #4516). `true` olduqda, ictimai siyahıda hər bir provayder sırasının `name` ` · <Provider>` ilə bitir, məsələn `Claude Haiku 5.5 · OpenRouter`. Bu etiketin aktiv olması üçün `MODEL_CATALOG_INCLUDE_NAMES` bayrağı lazımdır, bu onun defoltudur. Bu bayraq deaktiv edildikdə, siyahı hər cərgədən `name` silir, beləliklə, `catalogProviderInName` doğru olduqda belə şəkilçi görünmür.
+
+Onu daxil edin** Parametrlər → Routing → Modellər API siyahısı** və ya `PATCH /api/settings {"catalogProviderInName": true}` ilə.
+
+Parametr IDs modelini, marşrutlaşdırma və kataloq filtrlərini qoruyarkən ekran adlarını dəyişir. O `leanCatalog` dən asılı olmayaraq aktivləşdirilə bilər.

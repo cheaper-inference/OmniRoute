@@ -59,7 +59,7 @@ const DECIDER_FALLBACK_LABELS: Record<DecisionDecider, string> = {
 const MODEL_PLACEHOLDERS: Record<DecisionDecider, string> = {
   systemone: "jev-latest",
   http: "decision-model",
-  "combo-model": "openai/gpt-4o-mini",
+  "combo-model": "openai/gpt-6-luna",
 };
 
 function TestResult({ t, result }: { t: any; result: DecisionPreviewTest }) {

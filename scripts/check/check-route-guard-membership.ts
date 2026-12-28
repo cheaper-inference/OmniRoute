@@ -75,7 +75,9 @@ export const SPAWN_CAPABLE_ROUTE_ROOTS: ReadonlyArray<string> = [
   "src/app/api/cli-tools/pi-settings", // GET calls getCliRuntimeStatus() to detect the `pi` CLI install (Hard Rules #15 + #17, GHSA-35fw-cv32-2373)
   "src/app/api/cli-tools/smelt-settings", // GET calls getCliRuntimeStatus() to detect the `smelt` CLI install (Hard Rules #15 + #17, GHSA-35fw-cv32-2373)
   "src/app/api/cli-tools/status", // GET calls getCliRuntimeStatus() per CLI_TOOL_IDS entry (Hard Rules #15 + #17, GHSA-35fw-cv32-2373)
+  "src/app/api/cli-tools/vibe-settings", // GET calls getCliRuntimeStatus("mistral-vibe") and writes $VIBE_HOME config files (Hard Rules #15 + #17)
   "src/app/api/cli-tools/whycodes-settings", // GET calls getCliRuntimeStatus() to detect the `whycodes` CLI install (Hard Rules #15 + #17, #14107)
+  "src/app/api/providers/mistral-vibe/runtime-status", // GET calls getCliRuntimeStatus("mistral-vibe") (Hard Rules #15 + #17)
   // GHSA-jx89-f37j-pq89: skills install + execute reach childProcess.spawn transitively
   // (executor.ts -> builtins.ts -> sandbox.ts) — invisible to the source-scan subcheck.
   "src/app/api/skills/install", // POST stores handlerCode verbatim; a built-in name aliases execute_command / eval_code (Hard Rules #15 + #17, GHSA-jx89-f37j-pq89)
@@ -208,8 +210,8 @@ export const KNOWN_UNCLASSIFIED_SOURCE_SPAWN: Record<string, string> = {
     "G-09 #15965: detected through the import graph (route -> src/lib/providerModels/cursorAgent.ts), not a comment match.",
   // RESOLVED (6A.8 P1, 2026-06-13): /api/system/version and /api/db-backups/exportAll
   // are now classified in LOCAL_ONLY_API_PREFIXES (loopback-enforced before auth).
-  // The stale-enforcement guard requires this set to stay empty until a NEW
-  // unclassified spawn-capable route appears.
+  // The stale-enforcement guard removes an entry once its route is classified, so
+  // this ledger stays limited to routes that cannot be path-classified.
   // NOTE: cli-tools/antigravity-mitm/route.ts triggers child_process INDIRECTLY via
   // dynamic import to @/mitm/manager.runtime, but does NOT directly import child_process.
   // The source-scan gate covers DIRECT imports/calls only; this route is NOT in the
@@ -217,6 +219,12 @@ export const KNOWN_UNCLASSIFIED_SOURCE_SPAWN: Record<string, string> = {
   // NOT in the allowlist (stale-enforcement would flag it). The route has requireCliToolsAuth()
   // for auth gating; the underlying spawn happens in mitm/manager.runtime.
   // If /api/cli-tools/ is ever added to LOCAL_ONLY_API_PREFIXES, revisit this note.
+  // `/api/db-backups/export` forks the fixed in-repo export worker once per request.
+  // The worker scrubs a server-created staging file (no caller input); the route
+  // requires an operator credential and fails closed. Frozen here instead of the
+  // module-level infra list so a future route that calls the scrub is still flagged.
+  "src/app/api/db-backups/export/route.ts":
+    "Fixed in-repo export worker; no caller input; operator credential; fail-closed.",
 };
 
 // --- G-09 (#15159, #15965): transitive spawn detection through the import graph ---
@@ -242,16 +250,22 @@ export const TRANSITIVE_SPAWN_INFRA_MODULES: Record<string, string> = {
     "spawnSync(process.execPath, ['-e', require('better-sqlite3')]) native-driver probe when the DB opens; fixed argv.",
   "src/lib/db/healthCheckRunner.ts":
     "fork()s the in-repo src/lib/db/healthCheckWorker for the DB health check; fixed script.",
+  "src/lib/db/cleanup/backupPrune.ts":
+    "fork()s the in-repo src/lib/db/cleanup/vacuumSnapshotWorker for VACUUM INTO snapshot hashing; fixed script.",
   "src/shared/utils/machineId.ts":
     "execFileSync of fixed OS commands to read the machine id; no request input.",
   "open-sse/utils/kimiDevice.ts":
     "execFileSync('/usr/bin/sw_vers', ['-productVersion']) for the device fingerprint; fixed argv.",
   "open-sse/executors/geminiLiveTranscribe.ts":
     "spawn('ffmpeg', FFMPEG_PCM16K_ARGS) module-constant argv (pipe:0 -> pipe:1, -protocol_whitelist pipe), no shell; upload only on stdin; timeout/abort SIGKILL.",
+  "open-sse/executors/mistral-vibe/acpTransport.ts":
+    "spawn(vibe-acp, [], { shell: false }) fixed empty argv JSON-RPC 2.0 stdio transport (binary basename constrained to vibe-acp[.exe] outside test seam, no shell, isolated VIBE_HOME, prompt on stdin only, timeout/abort SIGKILL).",
   "open-sse/utils/setupPolyfill.ts":
     "imports worker_threads only to polyfill markAsUncloneable; starts no worker.",
   "src/lib/usage/callLogArtifactWriter.ts":
     "worker_threads Worker running the in-repo call-log artifact writer; fixed script.",
+  "src/lib/db/readQueryOffThread.ts":
+    "worker_threads Worker running the in-repo read-only query worker; fixed script, allowlisted query names.",
   "open-sse/services/compression/compressionWorkerPool.ts":
     "worker_threads pool for the in-repo compression worker; fixed script.",
   "open-sse/services/compression/engines/llmlingua/worker.ts":
@@ -299,7 +313,9 @@ export const KNOWN_TRANSITIVE_SPAWN_SINKS: Record<string, string> = {
   "src/lib/skills/containerProvider.ts": `${G09_BASELINE} (child_process)`,
   "src/lib/skills/sandbox.ts": `${G09_BASELINE} (child_process)`,
   "src/lib/tailscaleTunnel.ts": `${G09_BASELINE} (child_process)`,
-  "src/lib/versionManager/binaryManager.ts": `${G09_BASELINE} (child_process)`,
+  // #23705 moved the release extractors' execFile() calls here from binaryManager.ts,
+  // so this entry carries binaryManager.ts's frozen G-09 debt; it is not an approval.
+  "src/lib/versionManager/archiveSafety.ts": `${G09_BASELINE} (child_process)`,
   "src/lib/vncSession/service.ts": `${G09_BASELINE} (child_process)`,
   "src/mitm/cert/install.ts": `${G09_BASELINE} (child_process)`,
   "src/mitm/dns/dnsConfig.ts": `${G09_BASELINE} (child_process)`,

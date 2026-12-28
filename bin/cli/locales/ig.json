@@ -184,7 +184,9 @@
     "quota": {
       "description": "Gosi ojiji oke provider",
       "provider": "Jiri NJ provider nyochaa",
-      "check": "Gosi ma oke dị maka arịrịọ ọhụrụ"
+      "check": "Gosi ma oke dị maka arịrịọ ọhụrụ",
+      "subscriptionWindows": "Ndebanye aha nke echekwara Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (tọgharịa {resetAt})"
     },
     "agy": {
       "description": "Gosi oke maka akaụntụ Antigravity CLI abanyela na mpaghara",

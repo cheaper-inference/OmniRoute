@@ -9,9 +9,21 @@
  *   (period `clamp(stallTimeoutMs / 4, 1s, 5s)`) compares the stamp against the budget. That
  *   removes a timer allocation per chunk on long, chatty streams; the stall then fires within
  *   `stallTimeoutMs + period` of the last chunk instead of exactly at `stallTimeoutMs`.
+ *
+ * While the client is not reading, nothing is asked of the upstream, so its silence means
+ * nothing: `pause()` stops the count and `resume()` starts a full budget. undici does the same
+ * with its body timeout while a response is paused.
  */
 
-export type StallWatchdog = { arm: () => void; clear: () => void };
+export type StallWatchdog = {
+  arm: () => void;
+  /** End the watchdog. A later `resume()` does not bring it back; only `arm()` does. */
+  clear: () => void;
+  /** Stop counting. An `arm()` while paused takes effect on `resume()`. */
+  pause: () => void;
+  /** Count again, from zero, if the watchdog is armed. No-op unless paused. */
+  resume: () => void;
+};
 
 export function readStallWatchdogMode(): "timer" | "interval" {
   return process.env.SSE_STALL_WATCHDOG?.trim().toLowerCase() === "interval" ? "interval" : "timer";
@@ -31,37 +43,58 @@ export function createStallWatchdog(
   let timer: ReturnType<typeof setTimeout> | null = null;
   let interval: ReturnType<typeof setInterval> | null = null;
   let lastChunkAt = 0;
+  let armed = false;
+  let paused = false;
 
-  const clear = () => {
+  const clearTimer = () => {
     if (timer) clearTimeout(timer);
     timer = null;
+  };
+
+  const clear = () => {
+    armed = false;
+    clearTimer();
     if (interval) clearInterval(interval);
     interval = null;
   };
 
-  if (mode === "timer") {
-    return {
-      arm: () => {
-        if (!enabled) return;
-        if (timer) clearTimeout(timer);
-        timer = setTimeout(onStall, stallTimeoutMs);
-      },
-      clear,
-    };
-  }
+  const fire = () => {
+    clear();
+    onStall();
+  };
+
+  const startTimer = () => {
+    clearTimer();
+    timer = setTimeout(fire, stallTimeoutMs);
+  };
+
+  const stampInterval = () => {
+    lastChunkAt = Date.now();
+    if (interval) return;
+    interval = setInterval(() => {
+      if (!paused && Date.now() - lastChunkAt >= stallTimeoutMs) fire();
+    }, stallWatchdogPeriodMs(stallTimeoutMs));
+    (interval as { unref?: () => void }).unref?.();
+  };
+
+  const start = mode === "timer" ? startTimer : stampInterval;
 
   return {
     arm: () => {
       if (!enabled) return;
-      lastChunkAt = Date.now();
-      if (interval) return;
-      interval = setInterval(() => {
-        if (Date.now() - lastChunkAt < stallTimeoutMs) return;
-        clear();
-        onStall();
-      }, stallWatchdogPeriodMs(stallTimeoutMs));
-      (interval as { unref?: () => void }).unref?.();
+      armed = true;
+      if (!paused) start();
     },
     clear,
+    // The interval keeps ticking while paused, so a slow client costs no timer per pause.
+    pause: () => {
+      paused = true;
+      clearTimer();
+    },
+    resume: () => {
+      if (!paused) return;
+      paused = false;
+      if (armed) start();
+    },
   };
 }

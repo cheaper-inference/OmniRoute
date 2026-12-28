@@ -323,7 +323,7 @@ test("Chat→Responses: image_url detail preserved as input_image", () => {
   assert.equal(imgPart.detail, "low");
 });
 
-test("Chat→Responses: image_url without detail omits detail", () => {
+test("Chat→Responses: image_url without detail defaults detail to auto", () => {
   const body = {
     model: "gpt-4",
     messages: [
@@ -337,7 +337,7 @@ test("Chat→Responses: image_url without detail omits detail", () => {
   const userItem = (result as any).input.find((i) => i.type === "message" && i.role === "user");
   const imgPart = userItem.content.find((c) => c.type === "input_image");
   assert.ok(imgPart);
-  assert.equal(imgPart.detail, undefined);
+  assert.equal(imgPart.detail, "auto");
 });
 
 test("Responses→Chat: input_file converted to file content part", () => {
