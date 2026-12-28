@@ -9,7 +9,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { Command } from "commander";
+import { z } from "zod";
 
+import type { LaunchAdapter } from "../../../../bin/cli/launch/contract.d.ts";
 import {
   createPlan,
   defineAdapter,
@@ -26,6 +28,22 @@ test.after(() => {
   for (const dir of roots) rmSync(dir, { recursive: true, force: true });
 });
 
+function parseDoctorOutput(stdout: string) {
+  const output: unknown = JSON.parse(stdout);
+  return z
+    .object({
+      tool: z.string(),
+      checks: z.array(
+        z.object({
+          name: z.string(),
+          status: z.enum(["pass", "warn", "fail"]),
+          message: z.string(),
+        })
+      ),
+    })
+    .parse(output);
+}
+
 function sink() {
   let text = "";
   return {
@@ -36,8 +54,8 @@ function sink() {
   };
 }
 
-function doctorAdapter(diagnose?: () => object[]) {
-  return defineAdapter({
+function doctorAdapter(diagnose?: LaunchAdapter["diagnose"]) {
+  const adapter: LaunchAdapter & { displayName: string } = {
     contract: { major: 1, minor: 1 },
     id: "fake",
     displayName: "Fake",
@@ -52,7 +70,7 @@ function doctorAdapter(diagnose?: () => object[]) {
       tier: "core",
       versionGate: { args: ["--version"], pattern: "(\\d+\\.\\d+\\.\\d+)", min: "1.0.0" },
     },
-    plan(ctx: { model?: { id: string }; view: { hash: string; rows: unknown[] } }) {
+    plan(ctx) {
       const base = createPlan("fake", {
         argv: ["--model", ctx.model?.id ?? ""],
         env: { set: { FAKE_KEY: "${TOKEN}" }, unset: [] },
@@ -64,19 +82,25 @@ function doctorAdapter(diagnose?: () => object[]) {
       return { ...base, secretSites: findTokenSites(base) };
     },
     ...(diagnose ? { diagnose } : {}),
-  });
+  };
+  return defineAdapter(adapter);
 }
 
 async function doctor(
   argv: string[],
-  options: { adapter?: object; registry?: object; env?: Record<string, string>; deps?: object }
+  options: {
+    adapter?: LaunchAdapter;
+    registry?: object;
+    env?: Record<string, string>;
+    deps?: object;
+  }
 ) {
   const root = mkdtempSync(join(tmpdir(), "olx-doctor-"));
   roots.push(root);
   const stdout = sink();
   const stderr = sink();
   let code: number | undefined;
-  const adapter = options.adapter as { id: string } | undefined;
+  const adapter = options.adapter;
   const registry = options.registry ?? {
     get: (id: string) => (adapter && id === adapter.id ? adapter : undefined),
     list: () => (adapter ? [adapter] : []),
@@ -149,17 +173,13 @@ test("--json: {tool, checks[]} and a failing preflight gives exit 69", async () 
       { adapter: doctorAdapter(), env: { FAKE_CONFLICT: "1" } }
     );
     assert.equal(res.code, 69);
-    const doc = JSON.parse(res.stdout);
+    const doc = parseDoctorOutput(res.stdout);
     assert.equal(doc.tool, "fake");
-    const failed = doc.checks.filter((c: { status: string }) => c.status === "fail");
+    const failed = doc.checks.filter((c) => c.status === "fail");
     assert.deepEqual(
-      failed.map((c: { name: string }) => c.name),
+      failed.map((c) => c.name),
       ["env-absent"]
     );
-    for (const c of doc.checks) {
-      assert.ok(["pass", "warn", "fail"].includes(c.status));
-      assert.equal(typeof c.message, "string");
-    }
   } finally {
     await stub.close();
   }
@@ -180,7 +200,8 @@ test("missing binary is a fail check (exit 69), not a ToolNotFound abort", async
       }
     );
     assert.equal(res.code, 69);
-    const binary = JSON.parse(res.stdout).checks.find((c: { name: string }) => c.name === "binary");
+    const binary = parseDoctorOutput(res.stdout).checks.find((c) => c.name === "binary");
+    assert.ok(binary, "binary check present");
     assert.equal(binary.status, "fail");
     assert.match(binary.message, /binary not found/);
   } finally {
@@ -197,7 +218,8 @@ test("unreachable remote gateway fails the gateway check", async () => {
     deps: { probeHealth: async () => false },
   });
   assert.equal(res.code, 69);
-  const gateway = JSON.parse(res.stdout).checks.find((c: { name: string }) => c.name === "gateway");
+  const gateway = parseDoctorOutput(res.stdout).checks.find((c) => c.name === "gateway");
+  assert.ok(gateway, "gateway check present");
   assert.equal(gateway.status, "fail");
 });
 
@@ -213,8 +235,8 @@ test("adapter.diagnose checks are evaluated with the rest", async () => {
         env: { FAKE_MODE: "off" },
       }
     );
-    const doc = JSON.parse(res.stdout);
-    const check = doc.checks.find((c: { name: string }) => c.name === "env-equals");
+    const doc = parseDoctorOutput(res.stdout);
+    const check = doc.checks.find((c) => c.name === "env-equals");
     assert.ok(check, "diagnose check present");
     assert.notEqual(check.status, "pass");
   } finally {
@@ -232,14 +254,12 @@ test("real claude adapter: --doctor against the stub gateway runs without spawni
         deps: { probeTool: async () => ({ version: "2.1.300", features: {}, warnings: [] }) },
       }
     );
-    const doc = JSON.parse(res.stdout);
+    const doc = parseDoctorOutput(res.stdout);
     assert.equal(doc.tool, "claude");
-    const byName = Object.fromEntries(
-      doc.checks.map((c: { name: string; status: string }) => [c.name, c.status])
-    );
-    assert.equal(byName.gateway, "pass");
-    assert.equal(byName.binary, "pass");
-    assert.equal(byName.plan, "pass");
+    const byName = new Map(doc.checks.map((c) => [c.name, c.status] as const));
+    assert.equal(byName.get("gateway"), "pass");
+    assert.equal(byName.get("binary"), "pass");
+    assert.equal(byName.get("plan"), "pass");
     assert.ok(!res.stdout.includes(PARENT_KEY));
   } finally {
     await stub.close();

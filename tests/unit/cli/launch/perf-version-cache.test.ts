@@ -14,10 +14,10 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { z } from "zod";
 
-const CORE = join(process.cwd(), "bin", "cli", "launch", "core");
-const { probeTool } = await import(pathToFileURL(join(CORE, "resolve-bin.mjs")).href);
+import type { LaunchAdapter, VersionGate } from "../../../../bin/cli/launch/contract.d.ts";
+import { probeTool } from "../../../../bin/cli/launch/core/resolve-bin.mjs";
 
 const dirs: string[] = [];
 function tmp(): string {
@@ -29,22 +29,35 @@ after(() => {
   for (const dir of dirs) rmSync(dir, { recursive: true, force: true });
 });
 
-interface FakeAdapter {
-  id: string;
-  binaries: string[];
-  capabilities: { versionGate: Record<string, unknown> };
+function readCache(file: string) {
+  const raw: unknown = JSON.parse(readFileSync(file, "utf8"));
+  const entry = z.strictObject({
+    at: z.number(),
+    path: z.string(),
+    version: z.string().nullable(),
+  });
+  return z.object({ entries: z.record(z.string(), entry) }).parse(raw);
 }
 
-interface VersionCacheEntry {
-  at: number;
-  path: string;
-  version: string | null;
-}
-
-function adapter(
-  gate: Record<string, unknown> = { args: ["--version"], min: "1.0.0" }
-): FakeAdapter {
-  return { id: "fake", binaries: ["fake"], capabilities: { versionGate: gate } };
+function adapter(gate: VersionGate = { args: ["--version"], min: "1.0.0" }): LaunchAdapter {
+  return {
+    contract: { major: 1, minor: 1 },
+    id: "fake",
+    binaries: ["fake"],
+    capabilities: {
+      versionGate: gate,
+      protocol: "openai-chat",
+      modelList: { strategy: "inject", view: { name: "fake", filter: {}, order: "catalog" } },
+      model: "none",
+      install: { commands: {} },
+      supportsProfile: false,
+      platforms: ["linux", "darwin", "win32"],
+      tier: "core",
+    },
+    plan() {
+      assert.fail("Version probes must not create launch plans");
+    },
+  };
 }
 
 function makeBin(dir: string, name: string, body: string): string {
@@ -83,9 +96,7 @@ test("cache file has no secrets and is mode 0600", async () => {
   await probeTool(adapter(), bin, { cacheDir, runVersion: counter("2.0.0").runVersion });
   const file = join(cacheDir, "version-cache.json");
   assert.equal(statSync(file).mode & 0o777, 0o600);
-  const data = JSON.parse(readFileSync(file, "utf8")) as {
-    entries: Record<string, VersionCacheEntry>;
-  };
+  const data = readCache(file);
   const [entry] = Object.values(data.entries);
   assert.deepEqual(Object.keys(entry).sort(), ["at", "path", "version"]);
 });
@@ -243,6 +254,6 @@ test("the cache keeps at most 64 entries", async () => {
       now: () => t,
     });
   }
-  const data = JSON.parse(readFileSync(join(cacheDir, "version-cache.json"), "utf8"));
+  const data = readCache(join(cacheDir, "version-cache.json"));
   assert.equal(Object.keys(data.entries).length, 64);
 });
