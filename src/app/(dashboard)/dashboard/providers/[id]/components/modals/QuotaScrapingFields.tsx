@@ -1,13 +1,14 @@
 "use client";
 
 import Card from "@/shared/components/Card";
-import { Input } from "@/shared/components";
+import { Input, Toggle } from "@/shared/components";
 import { getProviderConnectionFamilyIds } from "@/shared/constants/providers";
 import { providerText, type ProviderMessageTranslator } from "../../providerPageHelpers";
 
 import {
   assignQuotaScrapingProviderData,
   EMPTY_QUOTA_SCRAPING_FIELDS,
+  MISTRAL_PROVIDERS,
   QWEN_TOKEN_PLAN_PROVIDERS,
   VOLCENGINE_PLAN_PROVIDERS,
   XIAOMI_MIMO_PROVIDERS,
@@ -28,6 +29,7 @@ type QuotaScrapingFieldsProps = {
 
 export default function QuotaScrapingFields(props: QuotaScrapingFieldsProps) {
   if (props.provider === "zed-hosted") return <ZedHostedBillingPortalField {...props} />;
+  if (MISTRAL_PROVIDERS.has(props.provider ?? "")) return <MistralPayAsYouGoField {...props} />;
   return <ConsoleSessionQuotaFields {...props} />;
 }
 
@@ -61,6 +63,27 @@ function ZedHostedBillingPortalField({
         autoComplete="off"
         spellCheck={false}
         autoCapitalize="off"
+      />
+    </Card.Section>
+  );
+}
+
+function MistralPayAsYouGoField({ values, onChange, t }: QuotaScrapingFieldsProps) {
+  return (
+    <Card.Section>
+      <Toggle
+        checked={values.allowPaidCredits === true}
+        onChange={(checked) => onChange({ allowPaidCredits: checked })}
+        label={providerText(
+          t,
+          "allowMistralPayAsYouGoLabel",
+          "Use pay-as-you-go after the included budget"
+        )}
+        description={providerText(
+          t,
+          "allowMistralPayAsYouGoDescription",
+          "Costs money. When pay-as-you-go is on in your Mistral account, this connection keeps serving after the included budget is used up. Applies from the next usage refresh."
+        )}
       />
     </Card.Section>
   );

@@ -250,7 +250,11 @@ export async function getUsageForProvider(
     case "crof":
       return await getCrofUsage(apiKey || "");
     case "mistral":
-      return await getMistralUsage(apiKey || accessToken || "");
+      return await getMistralUsage(
+        apiKey || accessToken || "",
+        undefined,
+        providerSpecificData?.allowPaidCredits === true
+      );
     // A Vibe plan key reads the same two endpoints. `mistral-vibe` connections
     // store their Vibe API key in `accessToken` (authType "oauth"), whereas
     // `mistral` stores it in `apiKey`. Which budget they spend also depends on
@@ -258,7 +262,8 @@ export async function getUsageForProvider(
     case "mistral-vibe":
       return await getMistralUsage(
         apiKey || accessToken || "",
-        readMistralVibeBilling(providerSpecificData)
+        readMistralVibeBilling(providerSpecificData),
+        providerSpecificData?.allowPaidCredits === true
       );
     case "clinepass":
       // Dual-auth: OAuth WorkOS token in `accessToken`, or a BYOK key in `apiKey`.

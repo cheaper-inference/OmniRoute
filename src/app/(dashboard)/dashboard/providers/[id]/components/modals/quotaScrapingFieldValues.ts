@@ -21,6 +21,9 @@ export const VOLCENGINE_PLAN_PROVIDERS = new Set([
 /** Providers whose Token Plan quota lives behind the Xiaomi MiMo console (#15753). */
 export const XIAOMI_MIMO_PROVIDERS = new Set(["xiaomi-mimo", "xiaomi-mimo-token-plan"]);
 
+/** Mistral providers whose included budget can go on as pay-as-you-go (#24539). */
+export const MISTRAL_PROVIDERS = new Set(["mistral", "mistral-vibe"]);
+
 export type QuotaScrapingFieldValues = {
   ollamaCloudUsageCookie: string;
   alibabaConsoleCookie: string;
@@ -30,6 +33,7 @@ export type QuotaScrapingFieldValues = {
   volcConsoleCookie: string;
   xiaomiMimoConsoleCookie: string;
   billingPortalUrl: string;
+  allowPaidCredits?: boolean;
 };
 
 export const EMPTY_QUOTA_SCRAPING_FIELDS: QuotaScrapingFieldValues = {
@@ -41,6 +45,7 @@ export const EMPTY_QUOTA_SCRAPING_FIELDS: QuotaScrapingFieldValues = {
   volcConsoleCookie: "",
   xiaomiMimoConsoleCookie: "",
   billingPortalUrl: "",
+  allowPaidCredits: false,
 };
 
 export function assignQuotaScrapingProviderData(
@@ -50,6 +55,10 @@ export function assignQuotaScrapingProviderData(
 ) {
   if (provider === "zed-hosted") {
     assignZedHostedBillingPortalUrl(values, target);
+    return;
+  }
+  if (MISTRAL_PROVIDERS.has(provider ?? "")) {
+    target.allowPaidCredits = values.allowPaidCredits === true;
     return;
   }
   assignConsoleSessionProviderData(provider, values, target);
