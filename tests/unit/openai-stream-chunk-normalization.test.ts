@@ -60,3 +60,22 @@ test("name restoration alone reports a change, including message tool calls", ()
   assert.equal(call.id, 42);
   assert.equal(call.function.name, "Bash");
 });
+
+test("mixed choices preserve the first slot and normalize later tool calls in place", () => {
+  const call = { id: 17 };
+  const calls = [false, "fragment", [], call];
+  const parsed = {
+    choices: [0, { delta: "partial" }, { delta: { tool_calls: calls }, finish_reason: "stop" }],
+  };
+
+  assert.deepEqual(normalizeFinalOpenAIStreamChunk(parsed, null), {
+    changed: true,
+    hasFinishReason: false,
+  });
+  assert.equal(calls[3], call);
+  assert.deepEqual(calls, [false, "fragment", [], { id: "17" }]);
+  assert.deepEqual(normalizeFinalOpenAIStreamChunk(parsed, null), {
+    changed: false,
+    hasFinishReason: false,
+  });
+});
