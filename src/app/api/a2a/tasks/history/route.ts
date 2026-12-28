@@ -90,7 +90,7 @@ export async function GET(request: Request) {
     }));
 
     return NextResponse.json({ tasks, total, limit, offset });
-  } catch (error) {
+  } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Failed to list A2A task history";
     return NextResponse.json(buildErrorBody(500, message), { status: 500 });
   }

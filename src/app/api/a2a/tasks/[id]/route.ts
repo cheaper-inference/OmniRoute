@@ -31,6 +31,10 @@ interface MemoryHit {
   snippet: string;
 }
 
+function isHitRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object";
+}
+
 /**
  * Parse a persisted `memory_hits` event's `data_json` into the hits the drawer renders.
  * Mirrors `DrawerMemory`'s validation in
@@ -45,13 +49,10 @@ interface MemoryHit {
 function parseMemoryHits(dataJson: string | null | undefined): MemoryHit[] {
   const raw = safeJsonParse<unknown>(dataJson, null);
   if (!Array.isArray(raw)) return [];
-  return raw.filter(
+  const entries: readonly unknown[] = raw;
+  return entries.filter(
     (hit): hit is MemoryHit =>
-      !!hit &&
-      typeof hit === "object" &&
-      MEMORY_HIT_FIELDS.every(
-        (field) => typeof (hit as Record<string, unknown>)[field] === "string"
-      )
+      isHitRecord(hit) && MEMORY_HIT_FIELDS.every((field) => typeof hit[field] === "string")
   );
 }
 
@@ -132,7 +133,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     }
 
     return NextResponse.json({ error: `Task not found: ${id}` }, { status: 404 });
-  } catch (error) {
+  } catch (error: unknown) {
     return NextResponse.json(
       {
         error: sanitizeErrorMessage(
