@@ -309,12 +309,19 @@ function OAuthRemoteAccessNotices({
   if (isTrueLocalhost) return null;
 
   // `remoteAccessInfo` promises an error page whose URL you copy and paste. That is true
-  // for ordinary providers but false for the Google family when the resolved callback is a
-  // loopback address (no redirect ever happens), so the structured notice REPLACES it
-  // rather than stacking a contradiction on top of it. A configured public callback needs
-  // no loopback remedy and falls through to the ordinary remote note.
-  if (isGoogleOAuth && googleHint?.isLoopbackCallback) {
-    return <OAuthGoogleLoopbackNotice hint={googleHint} />;
+  // for ordinary providers but false for the Google family: a loopback callback never
+  // redirects, and a configured public callback lands on OmniRoute's own callback route.
+  // Each case gets accurate copy instead of the localhost-error wording.
+  if (isGoogleOAuth && googleHint) {
+    if (googleHint.isLoopbackCallback) {
+      return <OAuthGoogleLoopbackNotice hint={googleHint} />;
+    }
+    return (
+      <div className="rounded-lg border border-info/30 bg-info/10 p-3 text-xs text-info">
+        <Icon name="info" size={14} className="align-middle mr-1" />
+        {t("googlePublicCallbackNotice", { redirectUri: googleHint.redirectUri })}
+      </div>
+    );
   }
 
   return (

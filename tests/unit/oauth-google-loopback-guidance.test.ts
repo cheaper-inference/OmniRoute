@@ -21,7 +21,7 @@ const { resolvePublicCred } = await import("../../open-sse/utils/publicCreds.ts"
 // That makes the manual panel's advice actively wrong: it told the operator to wait for
 // a redirect and paste the callback URL, but no redirect ever arrives and there is
 // nothing to paste. The remedy is the local login helper (which emits a credential blob
-// the Step 2 field DOES accept) or an SSH forward of the dashboard port.
+// the Step 2 field DOES accept) or an SSH forward of the callback port.
 
 const here = dirname(fileURLToPath(import.meta.url));
 const readSrc = (rel: string) => readFileSync(resolve(here, "../../src", rel), "utf8");
@@ -29,6 +29,8 @@ const readCatalog = (locale: string) =>
   JSON.parse(readFileSync(resolve(here, `../../src/i18n/messages/${locale}.json`), "utf8"));
 
 const LAN = { hostname: "192.168.0.15", port: "20128", protocol: "http:" };
+const FAKE_GOOGLE_CLIENT_ID = ["fake", "custom", "client", "id"].join("-");
+const FAKE_GOOGLE_CLIENT_SECRET = ["fake", "custom", "client", "secret"].join("-");
 
 test("the callback rides the DASHBOARD port, not a fixed provider port", () => {
   const hint = buildGoogleLoopbackHint("antigravity", LAN);
@@ -160,8 +162,8 @@ test("configured public callback replaces loopback guidance", () => {
     }),
     {
       NEXT_PUBLIC_BASE_URL: "https://omniroute.example.com",
-      ANTIGRAVITY_OAUTH_CLIENT_ID: "custom-id.apps.googleusercontent.com",
-      ANTIGRAVITY_OAUTH_CLIENT_SECRET: "custom-secret",
+      ANTIGRAVITY_OAUTH_CLIENT_ID: FAKE_GOOGLE_CLIENT_ID,
+      ANTIGRAVITY_OAUTH_CLIENT_SECRET: FAKE_GOOGLE_CLIENT_SECRET,
     }
   );
   assert.equal(resolved, "https://omniroute.example.com/callback");
@@ -191,7 +193,7 @@ test("default credentials + public base URL still resolve to the loopback callba
     {
       NEXT_PUBLIC_BASE_URL: "https://omniroute.example.com",
       ANTIGRAVITY_OAUTH_CLIENT_ID: resolvePublicCred("antigravity_id"),
-      ANTIGRAVITY_OAUTH_CLIENT_SECRET: "GOCSPX-default",
+      ANTIGRAVITY_OAUTH_CLIENT_SECRET: FAKE_GOOGLE_CLIENT_SECRET,
     }
   );
   assert.equal(resolved, "http://127.0.0.1:20128/callback");
@@ -203,6 +205,19 @@ test("default credentials + public base URL still resolve to the loopback callba
   );
 
   assert.equal(hint.redirectUri, resolved);
+  assert.equal(hint.isLoopbackCallback, true);
+  assert.equal(hint.callbackPort, "20128");
+  assert.equal(hint.localDashboardUrl, "http://localhost:20128");
+});
+
+test("non-HTTP resolved callbacks are ignored in favor of the loopback fallback", () => {
+  const hint = buildGoogleLoopbackHint(
+    "antigravity",
+    { hostname: "omni.example.com", port: "", protocol: "https:" },
+    { resolvedRedirectUri: "ftp://localhost/callback" }
+  );
+
+  assert.equal(hint.redirectUri, "http://127.0.0.1:20128/callback");
   assert.equal(hint.isLoopbackCallback, true);
   assert.equal(hint.callbackPort, "20128");
   assert.equal(hint.localDashboardUrl, "http://localhost:20128");
@@ -239,6 +254,11 @@ test("the notice replaces the stale paste-the-URL advice with the two remedies",
   );
   assert.match(panels, /helperCommand/, "the helper command must be rendered when available");
   assert.match(panels, /tunnelCommand/, "the tunnel command must be rendered");
+  assert.match(
+    panels,
+    /googlePublicCallbackNotice/,
+    "configured public callbacks must not fall through to the localhost-error remote copy"
+  );
 });
 
 const LOCALES = readdirSync(resolve(here, "../../src/i18n/messages"))

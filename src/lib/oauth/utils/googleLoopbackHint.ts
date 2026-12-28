@@ -58,6 +58,7 @@ function isLoopbackHostname(hostname: string): boolean {
 function parseCallbackUri(redirectUri: string): ParsedCallback | null {
   try {
     const url = new URL(redirectUri);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
     const isHttps = url.protocol === "https:";
     return {
       protocol: isHttps ? "https:" : "http:",
