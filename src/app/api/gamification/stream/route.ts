@@ -12,13 +12,13 @@ import { type LeaderboardScope, getTopN } from "@/lib/gamification/leaderboard";
 import { CORS_HEADERS } from "@/shared/utils/cors";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 
-const VALID_SCOPES: ReadonlySet<string> = new Set([
+const VALID_SCOPES: readonly LeaderboardScope[] = [
   "global",
   "weekly",
   "monthly",
   "tokens_shared",
   "contributions",
-]);
+];
 
 /**
  * GET /api/gamification/stream — SSE leaderboard updates
@@ -31,10 +31,8 @@ export async function GET(request: NextRequest) {
   if (authErr) return authErr;
 
   const url = new URL(request.url);
-  const rawScope = url.searchParams.get("scope") || "global";
-  const scope: LeaderboardScope = VALID_SCOPES.has(rawScope)
-    ? (rawScope as LeaderboardScope)
-    : "global";
+  const rawScope = url.searchParams.get("scope");
+  const scope = VALID_SCOPES.find((candidate) => candidate === rawScope) ?? "global";
 
   const stream = createBoundedEventStream(request.signal, (sink) => {
     const encoder = new TextEncoder();
@@ -47,7 +45,7 @@ export async function GET(request: NextRequest) {
         if (sink.isClosed()) return;
         const data = JSON.stringify({ type: "leaderboard", scope, entries });
         sink.send(encoder.encode(`data: ${data}\n\n`));
-      } catch (error) {
+      } catch (error: unknown) {
         sink.send(
           encoder.encode(
             `event: error\ndata: ${JSON.stringify({ error: sanitizeErrorMessage(error) })}\n\n`
