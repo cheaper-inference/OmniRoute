@@ -290,24 +290,25 @@ health, and other ordinary eligibility failures retain their existing OmniRoute 
 
 ### `x-omniroute-compression`
 
-Per-request override of the compression plan. Highest precedence — beats the routing-combo
-override, the active profile, auto-trigger, and the panel Default. Values:
+Per-request override of the compression plan. Omit the header to use the configured plan. If the
+operator enabled **Require a client header for lossy compression** (`requireLossyCompressionHeader`),
+requests without an opt-in use the safe plan. Values:
 
 | Value         | Effect                                                                                      |
 | ------------- | ------------------------------------------------------------------------------------------- |
 | `off`         | No compression for this request.                                                            |
 | `default`     | The panel-derived Default profile (ignores the active profile). Lossy engines are left off. |
-| `safe`        | Dedup and whitespace folding only.                                                          |
+| `safe`        | Use the configured plan with lossy steps removed.                                           |
 | `allow-lossy` | Keep the operator plan for this request, including summaries and style rewrites.            |
 | `engine:<id>` | A single engine when enabled, e.g. `engine:rtk`. Per-request opt-in for that engine.        |
 | `<combo>`     | A named combo, matched by name (case-insensitive) first, then by id.                        |
 
 Notes:
 
-- Unknown values are ignored (the request is never rejected); resolution falls through to the normal operator precedence.
+- Unknown values are ignored. For example, `standard` is not a selector unless a saved compression profile has that name.
 - If multiple combos share a name, pass the combo **id** for a deterministic match.
 - A combo whose name is `off` or `default` cannot be selected by name (those keywords are interpreted first); reference such a combo by its id.
-- The master compression switch is a hard gate: when compression is disabled globally, this header cannot enable it.
+- Global and per-key disable switches take precedence. An explicit per-key engine selection also limits available overrides.
 
 The applied plan is echoed back in the response header:
 
@@ -315,7 +316,7 @@ The applied plan is echoed back in the response header:
 X-OmniRoute-Compression: <mode>; source=<source>
 ```
 
-where `<source>` is one of `request-header`, `routing-override`, `active-profile`, `auto-trigger`, `default`, or `off`.
+where `<source>` is one of `request-header`, `api-key`, `routing-override`, `active-profile`, `auto-trigger`, `default`, or `off`.
 
 ---
 

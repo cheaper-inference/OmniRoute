@@ -997,11 +997,16 @@ claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream 
 
 ## Save 15–95% Tokens — Automatically
 
+Prompt compression ships off. To use it, open **Dashboard → Context → Settings**, enable
+compression, select the engines you want, and check **Effective pipeline**. No client header is
+needed unless you turn on **Require a client header for lossy compression**. The savings below
+apply to eligible content, not to every request. See [Enable and verify compression](docs/compression/COMPRESSION_GUIDE.md#enable-and-verify-compression) for setup and upgrade behavior.
+
 ### How it works — pipeline, architecture & savings math
 
 <img src="./docs/diagrams/compression-pipeline.svg" width="100%" alt="OmniRoute compression pipeline: an illustrative 10,000-token client request passes through 13 composable engines — Session-Dedup, CCR, Lite, RTK, Responses Tool Output, Headroom, Relevance, Caveman, Aggressive, LLMLingua-2, Ultra and OmniGlyph — and can reach the provider at about 1,080 tokens in the documented stacked example. Structured content is protected by preservation guards and per-step fidelity gates; explicit lossy or experimental modes may transform eligible content."/>
 
-Default stacked combo runs `RTK → Caveman`. When both act on the same tool/context payload, savings compound:
+An example stack runs `RTK → Caveman`. When both act on the same eligible payload, savings compound:
 
 ```txt
 combined = 1 − (1 − RTK) × (1 − Caveman_input)
@@ -1009,9 +1014,10 @@ average  = 1 − (1 − 0.80) × (1 − 0.46) = 89.2%
 range    = 78.4 – 94.6%
 ```
 
-Code blocks, URLs, JSON and structured data are **always protected** by the preservation engine.
-
-> **Why use many tokens when few tokens do the trick?** Every request passes through OmniRoute's compression pipeline **transparently** — no client changes. It's now a **stack of 13 composable engines** that run in order and mix & match per routing combo — building on ideas from [RTK](https://github.com/rtk-ai/rtk), [Caveman](https://github.com/JuliusBrussee/caveman) (⭐ 90K+), [LLMLingua-2](https://github.com/microsoft/LLMLingua), and [Troglodita](https://github.com/leninejunior/troglodita) (PT-BR).
+Engine-specific safeguards preserve important content. Lossy engines can still rewrite messages
+or shorten tool output. The stack builds on ideas from [RTK](https://github.com/rtk-ai/rtk),
+[Caveman](https://github.com/JuliusBrussee/caveman), [LLMLingua-2](https://github.com/microsoft/LLMLingua),
+and [Troglodita](https://github.com/leninejunior/troglodita).
 
 <a id="engine-stack"></a>
 
