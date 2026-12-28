@@ -18,7 +18,7 @@
         "labeledAt": "2026-12-28T13:57:31Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-28T13:58:29.904Z",
     "attempts": 0,
     "bisect": null,
@@ -33,7 +33,8 @@
         "Gate / CI",
         "Candidate Pre-flight (static)"
       ]
-    }
+    },
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -120,18 +121,6 @@
     "culprits": 5
   },
   "history": [
-    {
-      "at": "2026-12-27T15:28:26.480Z",
-      "type": "land-blessed",
-      "batchId": "b83",
-      "prs": [
-        24276,
-        24281
-      ],
-      "sha": "cff96651e3c0d4e18b9980c574d0a8f285a6ce3f",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52130133357"
-    },
     {
       "at": "2026-12-27T15:28:28.501Z",
       "type": "landed",
@@ -3846,9 +3835,25 @@
       "sha": "f01e1469b8061c75d2ae633133411d0cf5150787",
       "detail": "re-running the failed jobs of b134 once (Gate / CI, Candidate Pre-flight (static)) before dequeuing #24536",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52314916643"
+    },
+    {
+      "at": "2026-12-28T14:29:43.298Z",
+      "type": "checks-green",
+      "batchId": "b134",
+      "prs": [
+        24536
+      ],
+      "sha": "f01e1469b8061c75d2ae633133411d0cf5150787",
+      "detail": "green after re-running Gate / CI, Candidate Pre-flight (static) (flaky)",
+      "afterRerun": true,
+      "rerunChecks": [
+        "Gate / CI",
+        "Candidate Pre-flight (static)"
+      ],
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52315496001"
     }
   ],
-  "updatedAt": "2026-12-28T14:26:33.979Z",
+  "updatedAt": "2026-12-28T14:30:01.286Z",
   "batchWindow": 9,
   "lastFullReadAt": "2026-12-28T14:25:05.785Z",
   "stack": [
@@ -3880,5 +3885,9 @@
       "startedAt": "2026-12-28T14:25:49.394Z",
       "status": "testing"
     }
-  ]
+  ],
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-28T14:30:01.286Z"
+  }
 }
