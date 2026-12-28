@@ -301,8 +301,12 @@ for (const ending of ["client cancel", "turn timeout", "agent error"] as const) 
         { text() {}, reasoning() {}, usage() {}, fail() {} }
       );
       const outcome = turn.promise.catch((error: Error) => error.message);
-      assert.ok(await waitFor(() => readRecord() !== null, 10_000), "the agent must start");
-      pid = readRecord()?.pid ?? 0;
+      const started = await waitFor(() => {
+        // Keep the pid of this read: a second one can meet the agent rewriting the file.
+        pid = readRecord()?.pid ?? 0;
+        return pid > 0;
+      }, 10_000);
+      assert.ok(started, "the agent must start");
       assert.ok(pid > 0 && isAlive(pid));
 
       if (ending === "client cancel") turn.cancel();
