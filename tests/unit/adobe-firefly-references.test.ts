@@ -6,6 +6,9 @@ import {
   normalizeAdobeReferenceBlobs,
 } from "../../open-sse/services/adobeFireflyClient.ts";
 import { getAdobeModels } from "../../src/app/api/providers/[id]/models/adobeFireflyDiscovery.ts";
+import { resetDbInstance } from "../../src/lib/db/core.ts";
+
+test.after(() => resetDbInstance());
 
 function userImsJwt(): string {
   const payload = Buffer.from(
@@ -87,4 +90,26 @@ test("provider discovery adapter returns live capabilities and verified fallback
   assert.equal(fallback.source, "local_catalog");
   assert.equal(fallback.models.length, 52);
   assert.match(fallback.warning || "", /discovery unavailable/);
+});
+
+test("structured references apply the limit after source validation and preserve input order", () => {
+  const references = extractAdobeSourceImageReferences(
+    {
+      adobe_reference_inputs: [
+        { source: " ", image_url: "https://example.test/ignored" },
+        {
+          image_url: { url: " https://example.test/first " },
+          url: "https://example.test/fallback",
+          order: 2,
+        },
+        { url: "https://example.test/second", order: 1.5, usage: "  " },
+        { source: "https://example.test/third" },
+      ],
+    },
+    2
+  );
+  assert.deepStrictEqual(references, [
+    { source: "https://example.test/first", order: 2 },
+    { source: "https://example.test/second" },
+  ]);
 });

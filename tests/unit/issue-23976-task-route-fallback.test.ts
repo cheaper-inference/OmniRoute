@@ -5,12 +5,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createComboRoutingHarness } from "../integration/_comboRoutingHarness.ts";
-import {
-  getDefaultTaskModelMap,
-  setTaskRoutingConfig,
-} from "../../open-sse/services/taskAwareRouter.ts";
 
 const h = await createComboRoutingHarness("task-route-fallback");
+// After the harness: the router loads the database module, which reads DATA_DIR on import.
+const { getDefaultTaskModelMap, setTaskRoutingConfig } =
+  await import("../../open-sse/services/taskAwareRouter.ts");
 const { NOAUTH_PROVIDERS } = await import("../../src/shared/constants/providers.ts");
 const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
 const { getComboTrace } = await import("../../open-sse/services/combo/decisionTrace.ts");

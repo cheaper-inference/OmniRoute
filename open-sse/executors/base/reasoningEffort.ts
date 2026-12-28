@@ -1,5 +1,6 @@
 // Provider-aware reasoning_effort sanitation (xhigh/max normalization + reject strip).
 // Extracted verbatim from base.ts. Deps are config/services only (no host import → no cycle).
+import { GPT_6_3_ASTRA } from "../../config/gpt62Models.ts";
 import { PROVIDER_CLAUDE } from "../../services/systemTransforms.ts";
 import { isClaudeCodeCompatible } from "../../services/provider.ts";
 import {
@@ -985,6 +986,21 @@ export function sanitizeReasoningEffortForProvider(
       );
       return writeEffortValue(working, clamped, c);
     }
+  }
+
+  // Codex CLI's Persistent wire value is not a ranked tier. Keep it intact
+  // before and after the executor checks the selected account in astraPolicy.
+  if (
+    provider === "codex" &&
+    modelStr === GPT_6_3_ASTRA &&
+    working.model === modelStr &&
+    c.reasoning?.effort === "disabled" &&
+    c.reasoning.context === "all_turns" &&
+    !c.hasTopLevelReasoningEffort &&
+    working.stream === true &&
+    Array.isArray(working.input)
+  ) {
+    return working;
   }
 
   // ── explicit per-model capability clamp ──────────────────────────────────

@@ -48,6 +48,7 @@ export const APIKEY_PROVIDERS_COVERAGE_C3 = {
   }),
   "gmi-serving": llmApiKeyProvider("gmi-serving", {
     name: "GMI Cloud Inference Engine",
+    serviceKinds: ["llm", "video"] as const,
     icon: "api",
     color: "#0369A1",
     textIcon: "GM",

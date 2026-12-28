@@ -190,10 +190,12 @@ Google rejects redirect URIs that:
 
 - Set `ANTIGRAVITY_OAUTH_CLIENT_TYPE=web` in your environment
 - Provide your own Google OAuth credentials:
+
   ```
   GOOGLE_OAUTH_CLIENT_ID=your-client-id
   GOOGLE_OAUTH_CLIENT_SECRET=your-client-secret
   ```
+
 - Register `https://your-domain.com/callback` as an authorized redirect URI in Google Cloud Console
 
 **Option C: Use agy CLI for initial login**

@@ -35,7 +35,7 @@ export async function GET(request: Request) {
       maxCallLogRowId: getMaxCallLogRowId(),
       destinations,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     return NextResponse.json(
       { error: sanitizeErrorMessage(error) || "Failed to read log export status" },
       { status: 500 }

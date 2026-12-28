@@ -37,7 +37,7 @@ function makeCmd(output = "json") {
 test("compression status chama omniroute_compression_status via mcp", async () => {
   const calls: unknown[] = [];
   const origFetch = globalThis.fetch;
-  globalThis.fetch = makeMcpStreamFetch({ toolResult: { engine: "caveman", enabled: true } });
+  globalThis.fetch = makeMcpStreamFetch({ toolJson: { engine: "caveman", enabled: true } });
   const inner = globalThis.fetch;
   globalThis.fetch = ((url: unknown, init: unknown) => {
     calls.push({ url: String(url), init });
@@ -58,7 +58,7 @@ test("compression status chama omniroute_compression_status via mcp", async () =
 test("compression configure envia configuração via mcp", async () => {
   const calls: unknown[] = [];
   const origFetch = globalThis.fetch;
-  globalThis.fetch = makeMcpStreamFetch({ toolResult: { success: true } });
+  globalThis.fetch = makeMcpStreamFetch({ toolJson: { success: true } });
   const inner = globalThis.fetch;
   globalThis.fetch = ((url: unknown, init: unknown) => {
     calls.push({ url: String(url), init });
@@ -81,10 +81,65 @@ test("compression configure envia configuração via mcp", async () => {
   assert.ok(body.params.arguments.caveman?.aggressiveness === 0.8);
 });
 
+test("compression commands print the JSON of the tool, not the MCP envelope", async () => {
+  const { Command } = await import("commander");
+  const { registerCompression } = await import("../../bin/cli/commands/compression.mjs");
+  const calls: McpFetchCall[] = [];
+  const run = async (toolJson: unknown, ...args: string[]) => {
+    const program = new Command().option("--output <format>").option("--quiet");
+    registerCompression(program);
+    globalThis.fetch = makeMcpStreamFetch({ toolJson, calls });
+    const argv = ["--output", "json", "compression", ...args];
+    return captureStdout(async () => void (await program.parseAsync(argv, { from: "user" })));
+  };
+
+  const origFetch = globalThis.fetch;
+  try {
+    const status = { enabled: true, strategy: "rtk" };
+    assert.deepEqual(JSON.parse(await run(status, "status")), status);
+    assert.equal(await run(status, "engine", "get"), "rtk\n");
+
+    const combos = [{ id: "c1", name: "default" }];
+    assert.deepEqual(JSON.parse(await run({ combos }, "combos", "list")), combos);
+
+    const stats = { totalRequests: 3 };
+    assert.deepEqual(JSON.parse(await run(stats, "combos", "stats", "--period", "30d")), stats);
+    const sent = calls.findLast((call) => call.body?.method === "tools/call")?.body?.params;
+    assert.deepEqual(sent?.arguments, { since: "30d" });
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
+
+test("compression combos stats keeps the period without an MCP server", async () => {
+  const { Command } = await import("commander");
+  const { registerCompression } = await import("../../bin/cli/commands/compression.mjs");
+  const program = new Command().option("--output <format>").option("--quiet");
+  registerCompression(program);
+  const argv = ["--output", "json", "compression", "combos", "stats", "--period", "30d"];
+  const stats = { totalRequests: 3 };
+  const urls: string[] = [];
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = (async (url: string | URL) => {
+    urls.push(String(url));
+    if (String(url).includes("/api/mcp/")) return new Response("missing", { status: 404 });
+    return Response.json(stats);
+  }) as typeof fetch;
+  try {
+    const out = await captureStdout(async () => {
+      await program.parseAsync(argv, { from: "user" });
+    });
+    assert.deepEqual(JSON.parse(out), stats);
+    assert.match(urls[urls.length - 1], /\/api\/context\/analytics\?since=30d$/);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
+
 test("compression engine set chama omniroute_set_compression_engine", async () => {
   const calls: unknown[] = [];
   const origFetch = globalThis.fetch;
-  globalThis.fetch = makeMcpStreamFetch({ toolResult: {} });
+  globalThis.fetch = makeMcpStreamFetch({ toolJson: {} });
   const inner = globalThis.fetch;
   globalThis.fetch = ((url: unknown, init: unknown) => {
     calls.push({ url: String(url), init });
@@ -128,7 +183,7 @@ test("compression engine set rejeita engine inválido", async () => {
 test("compression engine set normaliza hybrid → stacked alias", async () => {
   const calls: unknown[] = [];
   const origFetch = globalThis.fetch;
-  globalThis.fetch = makeMcpStreamFetch({ toolResult: {} });
+  globalThis.fetch = makeMcpStreamFetch({ toolJson: {} });
   const inner = globalThis.fetch;
   globalThis.fetch = ((url: unknown, init: unknown) => {
     calls.push({ url: String(url), init });
@@ -292,7 +347,7 @@ test("compression status works against a sessionless MCP stream", async () => {
   const calls: McpFetchCall[] = [];
   const origFetch = globalThis.fetch;
   globalThis.fetch = makeMcpStreamFetch({
-    toolResult: { engine: "caveman", enabled: true },
+    toolJson: { engine: "caveman", enabled: true },
     sessionMode: "stateless",
     calls,
   });

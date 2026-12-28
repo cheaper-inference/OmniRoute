@@ -279,6 +279,68 @@ async function getKimiProfilePlanName(usageUrl: string, credential?: string): Pr
   }
 }
 
+function addKimiCountWindows(quotas: Record<string, UsageQuota>, limits: unknown): void {
+  // Each limits[] item is an independent rolling window. Preserve all of
+  // them with deterministic window-derived keys instead of overwriting one
+  // generic `Ratelimit` row.
+  const limitsArray = Array.isArray(limits) ? limits : [];
+  for (let i = 0; i < limitsArray.length; i++) {
+    const limitItem = toRecord(limitsArray[i]);
+    const quota = createKimiCountQuota(limitItem.detail);
+    if (!quota) continue;
+
+    const normalized = normalizeKimiWindow(limitItem.window, i + 1);
+    const baseKey = `code_${normalized.key}`;
+    let key = baseKey;
+    let suffix = 2;
+    while (key in quotas) key = `${baseKey}_${suffix++}`;
+    const reportedName =
+      typeof limitItem.name === "string" && limitItem.name.trim() ? limitItem.name.trim() : null;
+    const displayName = reportedName
+      ? /^code\b/i.test(reportedName)
+        ? reportedName
+        : `Code · ${reportedName}`
+      : normalized.displayName;
+    quotas[key] = { ...quota, displayName };
+  }
+}
+
+function addKimiUtilizationWindows(quotas: Record<string, UsageQuota>, dataObj: JsonRecord): void {
+  // Check for quota windows (Claude-like format with utilization) as fallback
+  const hasUtilization = (window: JsonRecord) =>
+    window && typeof window === "object" && safePercentage(window.utilization) !== undefined;
+
+  const createQuotaObject = (window: JsonRecord) => {
+    const remaining = safePercentage(window.utilization) as number;
+    const used = 100 - remaining;
+    return {
+      used,
+      total: 100,
+      remaining,
+      resetAt: parseResetTime(window.resets_at),
+      remainingPercentage: remaining,
+      unlimited: false,
+    };
+  };
+
+  if (hasUtilization(toRecord(dataObj.five_hour))) {
+    quotas["session (5h)"] = createQuotaObject(toRecord(dataObj.five_hour));
+  }
+
+  if (hasUtilization(toRecord(dataObj.seven_day))) {
+    quotas["weekly (7d)"] = createQuotaObject(toRecord(dataObj.seven_day));
+  }
+
+  // Check for model-specific quotas
+  for (const [key, value] of Object.entries(dataObj)) {
+    const valueRecord = toRecord(value);
+    if (key.startsWith("seven_day_") && key !== "seven_day" && hasUtilization(valueRecord)) {
+      const modelName = key.replace("seven_day_", "");
+      quotas[`weekly ${modelName} (7d)`] = createQuotaObject(valueRecord);
+    }
+  }
+}
+
 /**
  * Kimi Coding Usage - Fetch quota from Kimi API
  * Uses the official /v1/usages endpoint with custom X-Msh-* headers
@@ -343,65 +405,9 @@ export async function getKimiUsage(
       quotas.code_7d = { ...weeklyQuota, displayName: "Code · 7d" };
     }
 
-    // Each limits[] item is an independent rolling window. Preserve all of
-    // them with deterministic window-derived keys instead of overwriting one
-    // generic `Ratelimit` row.
-    const limitsArray = Array.isArray(dataObj.limits) ? dataObj.limits : [];
-    for (let i = 0; i < limitsArray.length; i++) {
-      const limitItem = toRecord(limitsArray[i]);
-      const quota = createKimiCountQuota(limitItem.detail);
-      if (!quota) continue;
-
-      const normalized = normalizeKimiWindow(limitItem.window, i + 1);
-      const baseKey = `code_${normalized.key}`;
-      let key = baseKey;
-      let suffix = 2;
-      while (key in quotas) key = `${baseKey}_${suffix++}`;
-      const reportedName =
-        typeof limitItem.name === "string" && limitItem.name.trim() ? limitItem.name.trim() : null;
-      const displayName = reportedName
-        ? /^code\b/i.test(reportedName)
-          ? reportedName
-          : `Code · ${reportedName}`
-        : normalized.displayName;
-      quotas[key] = { ...quota, displayName };
-    }
-
+    addKimiCountWindows(quotas, dataObj.limits);
     applyKimiMembershipRatios(quotas, dataObj.usages);
-
-    // Check for quota windows (Claude-like format with utilization) as fallback
-    const hasUtilization = (window: JsonRecord) =>
-      window && typeof window === "object" && safePercentage(window.utilization) !== undefined;
-
-    const createQuotaObject = (window: JsonRecord) => {
-      const remaining = safePercentage(window.utilization) as number;
-      const used = 100 - remaining;
-      return {
-        used,
-        total: 100,
-        remaining,
-        resetAt: parseResetTime(window.resets_at),
-        remainingPercentage: remaining,
-        unlimited: false,
-      };
-    };
-
-    if (hasUtilization(toRecord(dataObj.five_hour))) {
-      quotas["session (5h)"] = createQuotaObject(toRecord(dataObj.five_hour));
-    }
-
-    if (hasUtilization(toRecord(dataObj.seven_day))) {
-      quotas["weekly (7d)"] = createQuotaObject(toRecord(dataObj.seven_day));
-    }
-
-    // Check for model-specific quotas
-    for (const [key, value] of Object.entries(dataObj)) {
-      const valueRecord = toRecord(value);
-      if (key.startsWith("seven_day_") && key !== "seven_day" && hasUtilization(valueRecord)) {
-        const modelName = key.replace("seven_day_", "");
-        quotas[`weekly ${modelName} (7d)`] = createQuotaObject(valueRecord);
-      }
-    }
+    addKimiUtilizationWindows(quotas, dataObj);
 
     const userRecord = toRecord(dataObj.user);
     const membershipLevel = toRecord(userRecord.membership).level;
