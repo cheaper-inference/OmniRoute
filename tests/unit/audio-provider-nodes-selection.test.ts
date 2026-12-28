@@ -96,14 +96,15 @@ test("unrelated node types are never eligible", () => {
   assert.equal(select([LOCAL_EMBEDDINGS_NODE]).length, 0);
 });
 
-test("retired provider prefixes and ids are never eligible, even on legacy nodes", () => {
-  assert.deepEqual(select([LEGACY_RETIRED_PREFIX_NODE]), []);
+test("a legacy node loses a retired prefix but keeps its row id; a retired row id drops it", () => {
+  // Combos and /v1/models store the row id, which never named the retired provider.
+  assert.deepEqual(idsOf(select([LEGACY_RETIRED_PREFIX_NODE])), [LEGACY_RETIRED_PREFIX_NODE.id]);
   assert.deepEqual(select([LEGACY_RETIRED_ID_NODE]), []);
   // A control node alongside them still resolves, so the filter is not swallowing all nodes.
   const mixed = idsOf(
     select([LEGACY_RETIRED_PREFIX_NODE, LEGACY_RETIRED_ID_NODE, LOCAL_CHAT_NODE])
   );
-  assert.deepEqual(mixed, ["localchat", LOCAL_CHAT_NODE.id].sort());
+  assert.deepEqual(mixed, ["localchat", LOCAL_CHAT_NODE.id, LEGACY_RETIRED_PREFIX_NODE.id].sort());
 });
 
 test("remote nodes are excluded by default (fail-closed egress)", () => {
