@@ -1501,11 +1501,13 @@ export function getDbInstance(): SqliteDatabase {
   }
 
   if (shouldRunStartupDbHealthCheck()) {
-    if (isDbHealthcheckStartupDeferredEnabled() || isLargeDb(db)) {
+    const isLargeFile = db.driver !== "sql.js" && isLargeDb(db);
+    if (isDbHealthcheckStartupDeferredEnabled() || isLargeFile) {
       // Defer the check past startup via the child-process-isolated managed health
       // check: always for a large database, whose scan can block the event loop for
-      // minutes, and by opt-in (#13717) for a small one. The synchronous branch below
-      // blocks startup until the check completes.
+      // minutes, and by opt-in (#13717) for a small one. Not for sql.js: it has no child
+      // process, so the scan would only freeze the server later. The synchronous branch
+      // below blocks startup until the check completes.
       setImmediate(() => {
         if (!db.open || getDb() !== db) return;
         void runManagedDbHealthCheck({ autoRepair: true }).catch((error: unknown) => {
