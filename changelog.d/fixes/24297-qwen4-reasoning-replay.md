@@ -1,0 +1,1 @@
+- **fix(sse):** preserve real `reasoning_content` on Qwen4 multi-turn OpenAI-format tool requests instead of stripping it, while keeping `-nothink` variants excluded and non-strict hosts free of synthetic placeholders ([#24293](https://github.com/cheaper-inference/OmniRoute/issues/24293))

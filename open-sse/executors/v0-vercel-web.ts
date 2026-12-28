@@ -15,6 +15,35 @@ const CHAT_URL = `${BASE_URL}/api/chat`;
 const USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36";
 
+function emitStreamLine(line: string, modelId: string, emit: (frame: string) => void): void {
+  if (!line.startsWith("data:")) return;
+  const data = line.slice(5).trim();
+  if (data === "[DONE]") {
+    emit("data: [DONE]\n\n");
+    return;
+  }
+  try {
+    const parsed = JSON.parse(data);
+    const delta = parsed.choices?.[0]?.delta || {};
+    const text = delta.content || "";
+    const reasoningText = delta.reasoning_content || "";
+    if (!text && !reasoningText) return;
+    const outDelta: Record<string, string> = {};
+    if (reasoningText) outDelta.reasoning_content = reasoningText;
+    if (text) outDelta.content = text;
+    const chunk = {
+      id: `chatcmpl-v0-${Date.now()}`,
+      object: "chat.completion.chunk",
+      created: Math.floor(Date.now() / 1000),
+      model: modelId,
+      choices: [{ index: 0, delta: outDelta, finish_reason: null }],
+    };
+    emit(`data: ${JSON.stringify(chunk)}\n\n`);
+  } catch {
+    // Skip unparseable chunks
+  }
+}
+
 export class V0VercelWebExecutor extends BaseExecutor {
   constructor() {
     super("v0-vercel-web", { id: "v0-vercel-web", baseUrl: "https://v0.dev" });
@@ -67,8 +96,7 @@ export class V0VercelWebExecutor extends BaseExecutor {
 
     if (!wantStream) {
       const data = (await upstream.json()) as Record<string, unknown>;
-      const message = (data?.choices as Array<{ message?: Record<string, unknown> }>)?.[0]
-        ?.message;
+      const message = (data?.choices as Array<{ message?: Record<string, unknown> }>)?.[0]?.message;
       const content = (message?.content as string) || (data?.content as string) || "";
       const reasoningContent =
         (message?.reasoning_content as string) || (data?.reasoning_content as string) || "";
@@ -108,6 +136,7 @@ export class V0VercelWebExecutor extends BaseExecutor {
           return;
         }
 
+        const emit = (frame: string) => controller.enqueue(encoder.encode(frame));
         let buffer = "";
         try {
           while (true) {
@@ -118,33 +147,7 @@ export class V0VercelWebExecutor extends BaseExecutor {
             buffer = lines.pop() || "";
 
             for (const line of lines) {
-              if (!line.startsWith("data:")) continue;
-              const data = line.slice(5).trim();
-              if (data === "[DONE]") {
-                controller.enqueue(encoder.encode("data: [DONE]\n\n"));
-                continue;
-              }
-              try {
-                const parsed = JSON.parse(data);
-                const delta = parsed.choices?.[0]?.delta || {};
-                const text = delta.content || "";
-                const reasoningText = delta.reasoning_content || "";
-                if (text || reasoningText) {
-                  const outDelta: Record<string, string> = {};
-                  if (reasoningText) outDelta.reasoning_content = reasoningText;
-                  if (text) outDelta.content = text;
-                  const chunk = {
-                    id: `chatcmpl-v0-${Date.now()}`,
-                    object: "chat.completion.chunk",
-                    created: Math.floor(Date.now() / 1000),
-                    model: modelId,
-                    choices: [{ index: 0, delta: outDelta, finish_reason: null }],
-                  };
-                  controller.enqueue(encoder.encode(`data: ${JSON.stringify(chunk)}\n\n`));
-                }
-              } catch {
-                // Skip unparseable chunks
-              }
+              emitStreamLine(line, modelId, emit);
             }
           }
         } catch (err) {

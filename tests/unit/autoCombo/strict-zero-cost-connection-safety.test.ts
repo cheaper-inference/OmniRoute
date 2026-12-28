@@ -19,6 +19,7 @@ import { test } from "vitest";
 import assert from "node:assert/strict";
 
 import {
+  classifyStrictZeroCostCandidate,
   evaluateCandidateConnections,
   filterStrictZeroCostCandidates,
   type FreeAccessState,
@@ -300,4 +301,23 @@ test("single-connection candidate that fails is dropped, never returned with an 
     ...OPTIONS,
   });
   assert.deepEqual(result, []);
+});
+
+test("exhaustion outranks missing readings regardless of connection order", () => {
+  const resolve = (_provider: string, id: string) =>
+    id === "empty" ? safeState({ status: "EXHAUSTED", remainingFreeAllowance: 0 }) : undefined;
+  for (const allowedConnectionIds of [
+    ["empty", "unknown"],
+    ["unknown", "empty"],
+  ]) {
+    const candidate = {
+      provider: "qp",
+      model: "qp-model",
+      connectionId: null,
+      allowedConnectionIds,
+    };
+    assert.deepEqual(classifyStrictZeroCostCandidate(candidate, quotaEntry(), resolve, OPTIONS), {
+      outcome: "exhausted",
+    });
+  }
 });
