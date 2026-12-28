@@ -18,6 +18,10 @@ export function getUploadedFileName(file: Blob & { name?: unknown }): string {
     : "audio.wav";
 }
 
+function isRepeatedField(value: string | readonly string[]): value is readonly string[] {
+  return Array.isArray(value);
+}
+
 /**
  * `body` is `Uint8Array<ArrayBuffer>`, not bare `Uint8Array`: `new Uint8Array(n)`
  * is always ArrayBuffer-backed, and only that narrower form satisfies `BodyInit`
@@ -33,7 +37,7 @@ export async function buildMultipartBody(
   const encoder = new TextEncoder();
 
   for (const [name, value] of Object.entries(fields)) {
-    const values = Array.isArray(value) ? value : [value];
+    const values = isRepeatedField(value) ? value : [value];
     for (const item of values) {
       parts.push(
         encoder.encode(
