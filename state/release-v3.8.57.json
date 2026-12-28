@@ -2,7 +2,104 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b111",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.57/b111-c6b32536017e",
+    "candidateSha": "c6b32536017ef066fa4c447b5bd598bd67677098",
+    "baseSha": "9f488bc10e57f1c77c84e6fe36dd67862b14dd40",
+    "treeSha": "731a1c02fae2f8f8a4ad2f32a54dfd156d73da0b",
+    "prs": [
+      {
+        "n": 24315,
+        "head": "9e2b382953a97e3f58328078975024144c8071aa",
+        "title": "fix(cli): keep the combo that omniroute combo switch picks",
+        "author": "Kelpy2004",
+        "labeledAt": "2026-12-27T22:18:45Z"
+      },
+      {
+        "n": 24314,
+        "head": "2f772633c396bbdf4c3b04fdc19bb9e3d88fb1e1",
+        "title": "fix(cli): read the JSON that MCP tools answer with",
+        "author": "Kelpy2004",
+        "labeledAt": "2026-12-27T22:18:51Z"
+      }
+    ],
+    "stage": "landing",
+    "startedAt": "2026-12-28T00:21:56.077Z",
+    "attempts": 0,
+    "bisect": {
+      "rootBatchId": "b106",
+      "segments": [
+        [
+          {
+            "n": 24315,
+            "head": "9e2b382953a97e3f58328078975024144c8071aa",
+            "title": "fix(cli): keep the combo that omniroute combo switch picks",
+            "author": "Kelpy2004",
+            "labeledAt": "2026-12-27T22:18:45Z"
+          },
+          {
+            "n": 24314,
+            "head": "2f772633c396bbdf4c3b04fdc19bb9e3d88fb1e1",
+            "title": "fix(cli): read the JSON that MCP tools answer with",
+            "author": "Kelpy2004",
+            "labeledAt": "2026-12-27T22:18:51Z"
+          }
+        ],
+        [
+          {
+            "n": 24311,
+            "head": "3de48c3fc3b7781bd57b354af8b595461677ef8c",
+            "title": "fix(cli): make omniroute skills enable, disable and get work",
+            "author": "Kelpy2004",
+            "labeledAt": "2026-12-27T22:18:58Z"
+          }
+        ],
+        [
+          {
+            "n": 24307,
+            "head": "9d00ca2490f4ceee83ae863e665603c783288db1",
+            "title": "fix(cli): make omniroute cache clear and cache status work",
+            "author": "Kelpy2004",
+            "labeledAt": "2026-12-27T22:19:04Z"
+          },
+          {
+            "n": 24308,
+            "head": "3df9b9ceb0cd6a8082f3aaf34795e2dec81edad8",
+            "title": "fix(cli): read the quota of each account in omniroute quota",
+            "author": "Kelpy2004",
+            "labeledAt": "2026-12-27T22:19:11Z"
+          },
+          {
+            "n": 23869,
+            "head": "cbee3373dd9de1c249746dcd1e1334be96584842",
+            "title": "test(dashboard): derive provider toggle fixtures from component types",
+            "author": "JxnLexn",
+            "labeledAt": "2026-12-27T22:25:26Z"
+          }
+        ]
+      ],
+      "culprits": [],
+      "landed": [
+        24305,
+        24306,
+        24318,
+        24320,
+        24304,
+        24322
+      ],
+      "steps": 6,
+      "hang": false,
+      "knownRed": [
+        24311
+      ],
+      "rootRedChecks": [
+        "Unit Tests (11/16)"
+      ]
+    },
+    "landAttempts": 1
+  },
   "baseChecks": [
     {
       "baseSha": "9f488bc10e57f1c77c84e6fe36dd67862b14dd40",
@@ -88,48 +185,6 @@
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-26T17:00:04.576Z",
-      "type": "batch-started",
-      "batchId": "b61",
-      "prs": [
-        24124,
-        24221,
-        24209,
-        24217,
-        22665,
-        24218
-      ],
-      "sha": "e4c07c2a7bb9fcf97457b51fcad48bd1eb909c75",
-      "detail": "6 PR(s) on e9bcb56683a1; window 12; stacked on b60, compared with f0c105c333fd",
-      "labeledAt": {
-        "22665": "2026-12-26T16:54:46Z",
-        "24124": "2026-12-26T16:54:13Z",
-        "24209": "2026-12-26T16:54:31Z",
-        "24217": "2026-12-26T16:54:38Z",
-        "24218": "2026-12-26T16:54:54Z",
-        "24221": "2026-12-26T16:54:22Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51979038049"
-    },
-    {
-      "at": "2026-12-26T17:19:34.745Z",
-      "type": "checks-green",
-      "batchId": "b60",
-      "prs": [
-        24211
-      ],
-      "sha": "e9bcb56683a17aba7c80b63597e85633e5918760",
-      "detail": "green after re-running Gate / CI, Unit Tests (2/16) (flaky)",
-      "afterRerun": true,
-      "rerunChecks": [
-        "Gate / CI",
-        "Unit Tests"
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51981517814"
-    },
     {
       "at": "2026-12-26T17:19:56.288Z",
       "type": "land-blessed",
@@ -3733,153 +3788,36 @@
       "sha": "c6b32536017ef066fa4c447b5bd598bd67677098",
       "detail": "prefix 2 of 3 (parallel round)",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52197558823"
-    }
-  ],
-  "updatedAt": "2026-12-28T00:48:57.103Z",
-  "batchWindow": 11,
-  "round": {
-    "rootBatchId": "b106",
-    "segment": [
-      {
-        "n": 24315,
-        "head": "9e2b382953a97e3f58328078975024144c8071aa",
-        "title": "fix(cli): keep the combo that omniroute combo switch picks",
-        "author": "Kelpy2004",
-        "labeledAt": "2026-12-27T22:18:45Z"
-      },
-      {
-        "n": 24314,
-        "head": "2f772633c396bbdf4c3b04fdc19bb9e3d88fb1e1",
-        "title": "fix(cli): read the JSON that MCP tools answer with",
-        "author": "Kelpy2004",
-        "labeledAt": "2026-12-27T22:18:51Z"
-      },
-      {
-        "n": 24311,
-        "head": "3de48c3fc3b7781bd57b354af8b595461677ef8c",
-        "title": "fix(cli): make omniroute skills enable, disable and get work",
-        "author": "Kelpy2004",
-        "labeledAt": "2026-12-27T22:18:58Z"
-      }
-    ],
-    "bisect": {
-      "rootBatchId": "b106",
-      "segments": [
-        [
-          {
-            "n": 24315,
-            "head": "9e2b382953a97e3f58328078975024144c8071aa",
-            "title": "fix(cli): keep the combo that omniroute combo switch picks",
-            "author": "Kelpy2004",
-            "labeledAt": "2026-12-27T22:18:45Z"
-          },
-          {
-            "n": 24314,
-            "head": "2f772633c396bbdf4c3b04fdc19bb9e3d88fb1e1",
-            "title": "fix(cli): read the JSON that MCP tools answer with",
-            "author": "Kelpy2004",
-            "labeledAt": "2026-12-27T22:18:51Z"
-          },
-          {
-            "n": 24311,
-            "head": "3de48c3fc3b7781bd57b354af8b595461677ef8c",
-            "title": "fix(cli): make omniroute skills enable, disable and get work",
-            "author": "Kelpy2004",
-            "labeledAt": "2026-12-27T22:18:58Z"
-          }
-        ],
-        [
-          {
-            "n": 24307,
-            "head": "9d00ca2490f4ceee83ae863e665603c783288db1",
-            "title": "fix(cli): make omniroute cache clear and cache status work",
-            "author": "Kelpy2004",
-            "labeledAt": "2026-12-27T22:19:04Z"
-          },
-          {
-            "n": 24308,
-            "head": "3df9b9ceb0cd6a8082f3aaf34795e2dec81edad8",
-            "title": "fix(cli): read the quota of each account in omniroute quota",
-            "author": "Kelpy2004",
-            "labeledAt": "2026-12-27T22:19:11Z"
-          },
-          {
-            "n": 23869,
-            "head": "cbee3373dd9de1c249746dcd1e1334be96584842",
-            "title": "test(dashboard): derive provider toggle fixtures from component types",
-            "author": "JxnLexn",
-            "labeledAt": "2026-12-27T22:25:26Z"
-          }
-        ]
+    },
+    {
+      "at": "2026-12-28T00:49:46.685Z",
+      "type": "checks-green",
+      "batchId": "b110",
+      "prs": [
+        24315
       ],
-      "culprits": [],
-      "landed": [
-        24305,
-        24306,
-        24318,
-        24320,
-        24304,
-        24322
-      ],
-      "steps": 4,
-      "hang": false,
-      "knownRed": [
+      "sha": "fed95f4f4d37249254d4a3382f19090a0a087d5b",
+      "detail": "prefix 1 of 3 (parallel round)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52197690381"
+    },
+    {
+      "at": "2026-12-28T00:49:46.685Z",
+      "type": "bisect-split",
+      "batchId": "b111",
+      "prs": [
         24315,
         24314,
         24311
       ],
-      "rootRedChecks": [
-        "Unit Tests (11/16)"
-      ]
-    },
-    "onto": null,
-    "startedAt": "2026-12-28T00:22:00.309Z",
-    "probes": [
-      {
-        "batchId": "b110",
-        "candidateRef": "omni-queue/release-v3.8.57/b110-fed95f4f4d37",
-        "candidateSha": "fed95f4f4d37249254d4a3382f19090a0a087d5b",
-        "baseSha": "9f488bc10e57f1c77c84e6fe36dd67862b14dd40",
-        "treeSha": "aad935475452439472c5c16e318da2dfdee9d93e",
-        "prs": [
-          {
-            "n": 24315,
-            "head": "9e2b382953a97e3f58328078975024144c8071aa",
-            "title": "fix(cli): keep the combo that omniroute combo switch picks",
-            "author": "Kelpy2004",
-            "labeledAt": "2026-12-27T22:18:45Z"
-          }
-        ],
-        "size": 1,
-        "startedAt": "2026-12-28T00:21:34.598Z",
-        "status": "testing"
-      },
-      {
-        "batchId": "b111",
-        "candidateRef": "omni-queue/release-v3.8.57/b111-c6b32536017e",
-        "candidateSha": "c6b32536017ef066fa4c447b5bd598bd67677098",
-        "baseSha": "9f488bc10e57f1c77c84e6fe36dd67862b14dd40",
-        "treeSha": "731a1c02fae2f8f8a4ad2f32a54dfd156d73da0b",
-        "prs": [
-          {
-            "n": 24315,
-            "head": "9e2b382953a97e3f58328078975024144c8071aa",
-            "title": "fix(cli): keep the combo that omniroute combo switch picks",
-            "author": "Kelpy2004",
-            "labeledAt": "2026-12-27T22:18:45Z"
-          },
-          {
-            "n": 24314,
-            "head": "2f772633c396bbdf4c3b04fdc19bb9e3d88fb1e1",
-            "title": "fix(cli): read the JSON that MCP tools answer with",
-            "author": "Kelpy2004",
-            "labeledAt": "2026-12-27T22:18:51Z"
-          }
-        ],
-        "size": 2,
-        "startedAt": "2026-12-28T00:21:56.077Z",
-        "status": "green"
-      }
-    ]
+      "sha": "c6b32536017ef066fa4c447b5bd598bd67677098",
+      "detail": "prefix of 2 green, lands first; the culprit is within #24311",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52197690381"
+    }
+  ],
+  "updatedAt": "2026-12-28T00:50:03.353Z",
+  "batchWindow": 11,
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-28T00:50:03.353Z"
   }
 }
