@@ -1,1 +1,1 @@
-- Stream `chatgpt-web` answers paragraph by paragraph while ChatGPT writes them, and end a turn on silence instead of a fixed total time.
+- Stream `chatgpt-web` answers paragraph by paragraph while ChatGPT writes them, and end a turn on silence instead of a fixed total time. Long answers are no longer rejected once their stream passes 64 MiB.
