@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import {
+  type CatalogSearchProps,
   FilterNumberInput,
   FilterSearchRow,
   FilterSelect,
@@ -146,37 +147,26 @@ function ModelCatalogFixedFilters({
 export default function ModelCatalogFiltersComponent({
   filters,
   onChange,
-  onClear,
   providerOptions,
   typeOptions,
   subtypeOptions,
   capabilityOptions,
-  hasActiveFilters,
-  totalCount,
-}: {
+  ...searchProps
+}: CatalogSearchProps & {
   filters: CatalogFilters;
   onChange: (patch: Partial<CatalogFilters>) => void;
-  onClear: () => void;
   providerOptions: Array<[string, string]>;
   typeOptions: string[];
   subtypeOptions: string[];
   capabilityOptions: string[];
-  hasActiveFilters: boolean;
-  totalCount: number;
 }) {
-  const t = useTranslations("modelCatalog");
-
   return (
     <div className="flex flex-col gap-4 border-b border-border p-4">
       <FilterSearchRow
-        label={t("searchModels")}
-        placeholder={t("searchModelsPlaceholder")}
+        {...searchProps}
+        catalog="model"
         query={filters.query}
         onQueryChange={(query) => onChange({ query })}
-        totalCount={totalCount}
-        countLabel={totalCount === 1 ? t("modelCountSingle") : t("modelCountPlural")}
-        hasActiveFilters={hasActiveFilters}
-        onClear={onClear}
       />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
