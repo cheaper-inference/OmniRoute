@@ -14,7 +14,8 @@ import assert from "node:assert/strict";
 const core = await import("../../src/lib/db/core.ts");
 const { createStreamController, pipeWithDisconnect } =
   await import("../../open-sse/utils/streamHandler.ts");
-const { createPassthroughStreamWithLogger } = await import("../../open-sse/utils/stream.ts");
+const { createPassthroughStreamWithLogger, createSSETransformStreamWithLogger } =
+  await import("../../open-sse/utils/stream.ts");
 const { createByteLengthQueueStrategies } =
   await import("../../open-sse/utils/byteQueueStrategy.ts");
 const { STREAM_IDLE_TIMEOUT_MS } = await import("../../open-sse/config/constants.ts");
@@ -459,4 +460,142 @@ test("the transform's idle check still ends a silent provider after a hold", asy
   await settle();
   assert.deepEqual(failures, ["stream_idle_timeout"]);
   assert.equal(result.done, true);
+});
+
+test("a pause at any point of the response does not cost a Responses client its usage", async (t) => {
+  useFakeClock(t);
+  const chunk = (fields: object) =>
+    `data: ${JSON.stringify({ id: "c1", object: "chat.completion.chunk", model: "m", ...fields })}\n\n`;
+  const frames = [
+    ...FRAMES.slice(0, 20),
+    chunk({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] }),
+    chunk({
+      choices: [],
+      usage: { prompt_tokens: 1234, completion_tokens: 567, total_tokens: 1801 },
+    }),
+    DONE,
+  ];
+  const lost: number[] = [];
+  let pausedAt = 1;
+  for (let finished = false; !finished; pausedAt++) {
+    const transform = createSSETransformStreamWithLogger(
+      FORMATS.OPENAI,
+      FORMATS.OPENAI_RESPONSES,
+      "openai",
+      null,
+      null,
+      "m",
+      null,
+      { model: "m", input: "hi" }
+    );
+    const reader = pipeWithDisconnect(
+      provider(frames, "close").response,
+      transform,
+      controllerWithLog({ clientResponseFormat: FORMATS.OPENAI_RESPONSES }).controller,
+      { stallTimeoutMs: STALL_MS, activeTimeoutMs: 0 }
+    ).getReader();
+    const decoder = new TextDecoder();
+    let text = "";
+    for (let reads = 1; ; reads++) {
+      const { done, value } = await reader.read();
+      if (done) {
+        finished = reads <= pausedAt;
+        break;
+      }
+      text += decoder.decode(value, { stream: true });
+      if (reads !== pausedAt) continue;
+      await settle();
+      t.mock.timers.tick(5_000);
+      await settle();
+    }
+    const completed = text
+      .split("\n")
+      .filter((line) => line.startsWith("data:") && line.includes('"type":"response.completed"'))
+      .map((line) => JSON.parse(line.slice(5)));
+    assert.equal(completed.length, 1);
+    if (completed[0].response.usage?.input_tokens !== 1234) lost.push(pausedAt);
+  }
+  assert.ok(pausedAt > 10, "the pause was tried at many points");
+  assert.deepEqual(lost, [], "reads after which a 5 s pause lost the usage");
+});
+
+/** A Responses client on a Chat provider that ends its output, then sends no usage and stays open. */
+function openWithoutUsage(log: ReturnType<typeof controllerWithLog>, activeTimeoutMs: number) {
+  const finish = `data: ${JSON.stringify({
+    id: "c1",
+    object: "chat.completion.chunk",
+    model: "m",
+    choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
+  })}\n\n`;
+  const upstream = provider([...FRAMES.slice(0, 20), finish], "silent");
+  const transform = createSSETransformStreamWithLogger(
+    FORMATS.OPENAI,
+    FORMATS.OPENAI_RESPONSES,
+    "openai",
+    null,
+    null,
+    "m",
+    null,
+    { model: "m", input: "hi" }
+  );
+  const stream = pipeWithDisconnect(upstream.response, transform, log.controller, {
+    stallTimeoutMs: STALL_MS,
+    activeTimeoutMs,
+  });
+  return { upstream, reader: stream.getReader() };
+}
+
+test("a client that never reads again is still ended by the lifetime cap while usage is awaited", async (t) => {
+  useFakeClock(t);
+  const log = controllerWithLog();
+  const capMs = 1_260_000;
+  const { upstream, reader } = openWithoutUsage(log, capMs);
+  await reader.read();
+  await settle();
+  for (let elapsed = 3_000; elapsed < capMs; elapsed += 3_000) t.mock.timers.tick(3_000);
+  await settle();
+  assert.deepEqual(log.errors, [], "nothing ends it before the cap");
+  t.mock.timers.tick(3_000);
+  await settle();
+  assert.equal(log.errors.length, 1);
+  assert.match(log.errors[0], /stream active timeout/);
+  assert.equal(upstream.state.cancelled, true);
+
+  let started = 0;
+  const mockedSetTimeout = globalThis.setTimeout;
+  globalThis.setTimeout = ((...args: Parameters<typeof setTimeout>) => {
+    started++;
+    return mockedSetTimeout(...args);
+  }) as typeof setTimeout;
+  try {
+    t.mock.timers.tick(60_000);
+    await settle();
+  } finally {
+    globalThis.setTimeout = mockedSetTimeout;
+  }
+  assert.equal(started, 0, "no wait keeps starting over after the cap ended the stream");
+});
+
+test("a client that keeps stopping and reading still gets its completion when no usage comes", async (t) => {
+  useFakeClock(t);
+  const log = controllerWithLog();
+  const { reader } = openWithoutUsage(log, 1_260_000);
+  const decoder = new TextDecoder();
+  let text = "";
+  let reads = 0;
+  let pending: Promise<void> | null = null;
+  // One read, then two seconds without reading, over and over.
+  for (let turn = 0; turn < 100 && !text.includes('"type":"response.completed"'); turn++) {
+    pending ??= reader.read().then(({ value }) => {
+      if (value) text += decoder.decode(value, { stream: true });
+      reads++;
+      pending = null;
+    });
+    await settle();
+    t.mock.timers.tick(2_000);
+  }
+  await settle();
+  assert.ok(reads > 5, "the queue filled and emptied several times");
+  assert.equal(text.match(/^event: response\.completed$/gm)?.length, 1);
+  assert.deepEqual(log.errors, [], "it completed by itself, before any timeout");
 });
