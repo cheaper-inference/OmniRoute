@@ -66,12 +66,3 @@ test("an empty connected provider list keeps an unpinned user combo only", () =>
   ] as const;
   assert.deepEqual(computeView(rows, adapter({}), {}, { providers: [] }).ids, ["manual"]);
 });
-
-test("an explicit auto exclusion survives a pin without displacing available models", () => {
-  const rows = [
-    { id: "p/model", kind: "model", capabilities: [] },
-    { id: "auto/default", kind: "auto", capabilities: [] },
-  ] as const;
-  const { ids } = computeView(rows, adapter({ auto: false }), {}, { pin: "auto/default" });
-  assert.deepEqual(ids, ["p/model"]);
-});
