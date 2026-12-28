@@ -1015,6 +1015,16 @@ export class PlaywrightChatGptWebBrowserSession implements ChatGptWebBrowserSess
     }
   }
 
+  /** The answer from the stream once it has one; throws when the page cannot stand in for it. */
+  private streamedAnswer(): string | null {
+    const answer = this.answerStream?.answer();
+    if (answer) return answer;
+    const lost = this.answerStream?.lostAnswer();
+    // The page still holds text, but nothing shows that it is all of it.
+    if (lost) throw new Error(`ChatGPT Web answer ${lost}`);
+    return null;
+  }
+
   /**
    * Follow an open answer stream to its end. Each arrival restarts the budget, so only silence
    * ends the turn. Returns null when the stream ended without a usable answer.
@@ -1038,7 +1048,24 @@ export class PlaywrightChatGptWebBrowserSession implements ChatGptWebBrowserSess
       await this.page.waitForTimeout(STREAM_POLL_MS);
     }
     onProgress?.(stream.partial());
-    return stream.answer();
+    return this.streamedAnswer();
+  }
+
+  /**
+   * The answer from the stream, followed to its end while it is open. `restart` runs when an open
+   * stream ended without one, so that reading the page starts with a full budget.
+   */
+  private async readStream(
+    timeoutMs: number,
+    onProgress: ChatGptWebProgressHandler | undefined,
+    restart: () => void
+  ): Promise<string | null> {
+    if (this.answerStream?.isOpen()) {
+      const followed = await this.followAnswerStream(this.answerStream, timeoutMs, onProgress);
+      if (followed) return followed;
+      restart();
+    }
+    return this.streamedAnswer();
   }
 
   async awaitRenderedAssistantText(
@@ -1054,6 +1081,7 @@ export class PlaywrightChatGptWebBrowserSession implements ChatGptWebBrowserSess
     const initial = baseline.count;
     const initialText = baseline.text;
     let last = "";
+    let longest = 0;
     let stableTicks = 0;
     // Diagnostics: remember what the page looked like when we gave up, so a stalled turn can be
     // attributed instead of guessed. Never returned to clients.
@@ -1063,14 +1091,10 @@ export class PlaywrightChatGptWebBrowserSession implements ChatGptWebBrowserSess
     let nextDiagAt = startedAt + 10_000;
     while (Date.now() < deadline) {
       await this.waitForPoll();
-      if (this.answerStream?.isOpen()) {
-        const streamed = await this.followAnswerStream(this.answerStream, timeoutMs, onProgress);
-        if (streamed) return streamed;
-        // The page still shows what the stream could not give us.
+      const streamed = await this.readStream(timeoutMs, onProgress, () => {
         startedAt = Date.now();
         deadline = startedAt + timeoutMs;
-      }
-      const streamed = this.answerStream?.answer();
+      });
       if (streamed) return streamed;
       const state = await this.readAssistantState();
       // A newly mounted node may still be empty; keep polling rather than treating the
@@ -1097,18 +1121,21 @@ export class PlaywrightChatGptWebBrowserSession implements ChatGptWebBrowserSess
         stableTicks = 0;
       }
       last = state.text;
+      // The budget limits silence here too: an answer whose text is still growing is not stuck.
+      if (last.length > longest) {
+        longest = last.length;
+        deadline = Date.now() + timeoutMs;
+        onProgress?.(null);
+      }
     }
     const deep = await this.readRenderedDiagnostics();
     console.warn(
       `[chatgpt-web] rendered read gave up after ${timeoutMs}ms: ` +
-        `last=${JSON.stringify(lastState)} returnedLen=${last.trim().length} ` +
+        `last=${JSON.stringify(lastState)} textLen=${last.length} ` +
         `deep=${JSON.stringify(deep)}`
     );
     // Part of an answer must not be returned as if it were all of it.
-    if (this.answerStream?.isOpen()) {
-      throw new Error("ChatGPT Web answer stream did not finish in time");
-    }
-    return last.trim() ? last.trim() : null;
+    throw new Error("ChatGPT Web answer did not finish in time");
   }
 
   /** Page snapshot logged when a rendered read gives up. Never returned to clients. */
