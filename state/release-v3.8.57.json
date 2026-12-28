@@ -3,13 +3,76 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b117",
+    "batchId": "b118",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b117-104e5eef29bd",
-    "candidateSha": "104e5eef29bdd1ad000bb1d440f6191dd6e38b7a",
-    "baseSha": "fd8afbe7adb7be0067c40a736a1cad35166a7d21",
-    "treeSha": "f63dfe2277346df25a921c532bca9e0f7977fabd",
+    "candidateRef": "omni-queue/release-v3.8.57/b118-9ddf3f46db86",
+    "candidateSha": "9ddf3f46db8627c81d599c3b622c7d030106684a",
+    "baseSha": "104e5eef29bdd1ad000bb1d440f6191dd6e38b7a",
+    "treeSha": "49198e53d658d56452cf239e8474b3ba3629eaad",
     "prs": [
+      {
+        "n": 24328,
+        "head": "724d7d0fdb6d689b930a804f06e0cba5b651b12b",
+        "title": "fix(api): run stored combos whose names contain \"/\" on every combo endpoint",
+        "author": "insoln",
+        "labeledAt": "2026-12-28T04:33:46Z"
+      },
+      {
+        "n": 24327,
+        "head": "5ba4d620321d833f97ef2976fadad094e1d6048d",
+        "title": "feat(dashboard): let Search Tools pick a saved search/fetch combo",
+        "author": "drewbitt",
+        "labeledAt": "2026-12-28T04:33:48Z"
+      },
+      {
+        "n": 24311,
+        "head": "ddd84a0ee3f0df2349ced14e655ca3dfddc8b6c0",
+        "title": "fix(cli): make omniroute skills enable, disable and get work",
+        "author": "Kelpy2004",
+        "labeledAt": "2026-12-28T04:33:52Z"
+      },
+      {
+        "n": 24296,
+        "head": "41589c6c9facb3be042bdd60cece8b58dcb17bd1",
+        "title": "chore(lint): reconcile stale CLI usage suppression count",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-28T04:33:56Z"
+      },
+      {
+        "n": 24309,
+        "head": "ca5c1a48dcb11411338be281f0f99b386bc98adf",
+        "title": "fix(cli): make omniroute nodes add, get and update work",
+        "author": "Kelpy2004",
+        "labeledAt": "2026-12-28T04:33:59Z"
+      },
+      {
+        "n": 24326,
+        "head": "e3e359489e01b0ae71fa8966acb8025f9cbc82c9",
+        "title": "fix(sse): avoid enforcing 128000 combo-min placeholder for unresolved models",
+        "author": "CavoruBot",
+        "labeledAt": "2026-12-28T04:34:02Z"
+      },
+      {
+        "n": 24289,
+        "head": "7b6606c4b2067df3ccc4deea2deb44b1d8b1900b",
+        "title": "fix(codex): add opt-in plaintext collaboration rewrite for cross-provider sub-agents",
+        "author": "krishna-bairagi",
+        "labeledAt": "2026-12-28T04:34:06Z"
+      },
+      {
+        "n": 24330,
+        "head": "b0ddc37f44f165ab2daa496eb1bc3977efcaec2b",
+        "title": "fix(sse): prevent reasoning truncation quality rejections from triggering model lockouts",
+        "author": "b3nw",
+        "labeledAt": "2026-12-28T04:34:09Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-28T04:35:12.970Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "fd8afbe7adb7be0067c40a736a1cad35166a7d21",
+    "chainPrs": [
       {
         "n": 24340,
         "head": "be56dd15f1f8a51e9973e7da958a424c95fda3f1",
@@ -17,14 +80,16 @@
         "author": "fabioKoruja00",
         "labeledAt": "2026-12-28T04:20:40Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-28T04:21:41.541Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "104e5eef29bdd1ad000bb1d440f6191dd6e38b7a",
+      "ref": "omni-queue/release-v3.8.57/b117-104e5eef29bd",
+      "status": "green",
+      "startedAt": "2026-12-28T04:21:41.541Z",
+      "signatures": []
+    },
     {
       "baseSha": "fd8afbe7adb7be0067c40a736a1cad35166a7d21",
       "ref": "omni-queue/release-v3.8.57/b114-fd8afbe7adb7",
@@ -87,79 +152,21 @@
       "status": "green",
       "startedAt": "2026-12-27T22:11:58.823Z",
       "signatures": []
-    },
-    {
-      "baseSha": "d174edbb743f907bcfad01c93d82d1dff9d6a62c",
-      "ref": "omni-queue/release-v3.8.57/b101-d174edbb743f",
-      "status": "green",
-      "startedAt": "2026-12-27T22:11:41.318Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 118,
-    "ciRuns": 121,
-    "landedPrs": 439,
-    "landedBatches": 98,
+    "batchSeq": 119,
+    "ciRuns": 122,
+    "landedPrs": 440,
+    "landedBatches": 99,
     "redBatches": 18,
     "bisections": 2,
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-26T19:34:29.577Z",
-      "type": "culprit-found",
-      "batchId": "b65-r1",
-      "prs": [
-        24086
-      ],
-      "sha": "971385988af961b950b81b69b9a7f358c6da4a93",
-      "detail": "Unit Tests (3/16)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51997817327"
-    },
-    {
-      "at": "2026-12-26T19:35:03.486Z",
-      "type": "batch-started",
-      "batchId": "b67",
-      "prs": [
-        24236,
-        24145,
-        24225,
-        24228,
-        24168
-      ],
-      "sha": "8445a09aef6eb94525c2ed7e56d070495967e971",
-      "detail": "5 PR(s) on e004fe5326f5; window 11",
-      "labeledAt": {
-        "24145": "2026-12-26T18:43:45Z",
-        "24168": "2026-12-26T19:26:52Z",
-        "24225": "2026-12-26T18:45:36Z",
-        "24228": "2026-12-26T18:56:21Z",
-        "24236": "2026-12-26T18:07:09Z"
-      },
-      "kind": "root",
-      "window": 11,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51997817327"
-    },
-    {
-      "at": "2026-12-26T19:51:50.475Z",
-      "type": "batch-started",
-      "batchId": "b68",
-      "prs": [
-        24125
-      ],
-      "sha": "75b783057b191e34fcd7590524240e3f5e40f53b",
-      "detail": "1 PR(s) on 8445a09aef6e; window 11; stacked on b67, compared with e004fe5326f5",
-      "labeledAt": {
-        "24125": "2026-12-26T19:45:02Z"
-      },
-      "kind": "root",
-      "window": 11,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51999770268"
-    },
     {
       "at": "2026-12-26T20:02:07.323Z",
       "type": "checks-green",
@@ -3753,20 +3760,82 @@
       ],
       "sha": "104e5eef29bdd1ad000bb1d440f6191dd6e38b7a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52226923617"
+    },
+    {
+      "at": "2026-12-28T04:49:56.317Z",
+      "type": "land-blessed",
+      "batchId": "b117",
+      "prs": [
+        24340
+      ],
+      "sha": "104e5eef29bdd1ad000bb1d440f6191dd6e38b7a",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52226923617"
+    },
+    {
+      "at": "2026-12-28T04:49:58.227Z",
+      "type": "landed",
+      "batchId": "b117",
+      "prs": [
+        24340
+      ],
+      "sha": "104e5eef29bdd1ad000bb1d440f6191dd6e38b7a",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52226923617"
+    },
+    {
+      "at": "2026-12-28T04:50:53.638Z",
+      "type": "batch-started",
+      "batchId": "b119",
+      "prs": [
+        24337,
+        20779
+      ],
+      "sha": "9e383c01daae6222bd823582bffb000a53bac785",
+      "detail": "2 PR(s) on 9ddf3f46db86; window 10; stacked on b118, compared with fd8afbe7adb7",
+      "labeledAt": {
+        "20779": "2026-12-28T04:42:08Z",
+        "24337": "2026-12-28T04:34:12Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52226923617"
     }
   ],
-  "updatedAt": "2026-12-28T04:49:54.253Z",
+  "updatedAt": "2026-12-28T04:50:55.002Z",
   "batchWindow": 10,
-  "lastFullReadAt": "2026-12-28T04:34:30.576Z",
+  "lastFullReadAt": "2026-12-28T04:50:03.440Z",
   "stack": [
     {
-      "batchId": "b118",
-      "candidateRef": "omni-queue/release-v3.8.57/b118-9ddf3f46db86",
-      "candidateSha": "9ddf3f46db8627c81d599c3b622c7d030106684a",
-      "baseSha": "104e5eef29bdd1ad000bb1d440f6191dd6e38b7a",
+      "batchId": "b119",
+      "candidateRef": "omni-queue/release-v3.8.57/b119-9e383c01daae",
+      "candidateSha": "9e383c01daae6222bd823582bffb000a53bac785",
+      "baseSha": "9ddf3f46db8627c81d599c3b622c7d030106684a",
       "compareSha": "fd8afbe7adb7be0067c40a736a1cad35166a7d21",
-      "treeSha": "49198e53d658d56452cf239e8474b3ba3629eaad",
+      "treeSha": "8aca5cd8714de647e9531f14a55a7d0a2eec79bd",
       "prs": [
+        {
+          "n": 24337,
+          "head": "013b5221ade9cdb62dbaa274c24318af1763111b",
+          "title": "fix(cli): make omniroute combo suggest work",
+          "author": "Kelpy2004",
+          "labeledAt": "2026-12-28T04:34:12Z"
+        },
+        {
+          "n": 20779,
+          "head": "5e516a77da9b535e32715fbc31a4aa834122a4c1",
+          "title": "fix(settings): show and edit Codex wakeup accounts",
+          "author": "JxnLexn",
+          "labeledAt": "2026-12-28T04:42:08Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 24340,
+          "head": "be56dd15f1f8a51e9973e7da958a424c95fda3f1",
+          "title": "docs: consolidate hand-maintained Markdown lint cleanup",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-28T04:20:40Z"
+        },
         {
           "n": 24328,
           "head": "724d7d0fdb6d689b930a804f06e0cba5b651b12b",
@@ -3824,21 +3893,8 @@
           "labeledAt": "2026-12-28T04:34:09Z"
         }
       ],
-      "chainPrs": [
-        {
-          "n": 24340,
-          "head": "be56dd15f1f8a51e9973e7da958a424c95fda3f1",
-          "title": "docs: consolidate hand-maintained Markdown lint cleanup",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-28T04:20:40Z"
-        }
-      ],
-      "startedAt": "2026-12-28T04:35:12.970Z",
+      "startedAt": "2026-12-28T04:50:49.847Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-28T04:49:54.253Z"
-  }
+  ]
 }
