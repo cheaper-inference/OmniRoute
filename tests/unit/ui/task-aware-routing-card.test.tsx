@@ -245,6 +245,15 @@ describe("TaskAwareRoutingCard", () => {
       expect(screen.getByRole("alert").textContent).toBe("taskRoutingSaveFailed");
       await waitFor(() => expect(coding.disabled).toBe(false));
     }
+
+    // A later save that works clears the error, and must not bring a rejected value back.
+    failPuts = false;
+    fireEvent.click(screen.getByRole("switch", { name: "taskRoutingAnchorTitle" }));
+    expect(await screen.findByText("saved")).toBeTruthy();
+    expect(puts.at(-1)).toEqual({ detectionAnchor: "first-user" });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(threshold.value).toBe("6");
+    expect(coding.value).toBe("auto/coding");
   });
 
   it("with the model list down, saves a typed model once, when the edit ends", async () => {
