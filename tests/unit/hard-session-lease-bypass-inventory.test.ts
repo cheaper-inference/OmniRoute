@@ -143,7 +143,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // The chat dispatch credential selection moved out of chat.ts into this helper (model
     // availability evidence, opt-in): same class-A site, same allowlist and quota preflight.
     "src/sse/handlers/chatCredentialSelection.ts": 1,
-    "src/sse/services/auth.ts": 4,
+    // #23360: the fifth site chooses again when another request takes the last slot of the account
+    // the strategy chose. It keeps the caller's allowlist and lease options, so the lease policy
+    // and the claim run on the new account. Under a lease the first choice records nothing (class A).
+    "src/sse/services/auth.ts": 5,
     "src/sse/services/imageCredentialRetry.ts": 1,
   },
   executor: {

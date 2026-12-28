@@ -18,7 +18,10 @@ process.env.DISABLE_SQLITE_AUTO_BACKUP = "true";
 process.env.API_KEY_SECRET = process.env.API_KEY_SECRET || "spillover-strategy-test-secret";
 
 const core = await import("../../../src/lib/db/core.ts");
-const { createProviderConnection } = await import("../../../src/lib/db/providers.ts");
+const { createProviderConnection, getProviderConnectionById, updateProviderConnection } =
+  await import("../../../src/lib/db/providers.ts");
+const { createApiKey } = await import("../../../src/lib/db/apiKeys.ts");
+const leaseDb = await import("../../../src/lib/db/exclusiveConnectionLeases.ts");
 const { updateSettings } = await import("../../../src/lib/db/settings.ts");
 const { getSessionAccountAffinity } = await import("../../../src/lib/db/sessionAccountAffinity.ts");
 const { invalidateDbCache } = await import("../../../src/lib/db/readCache.ts");
@@ -131,7 +134,12 @@ async function send(
 
 /** Reserve a slot like the combo loop does, then run `fn` as the dispatched request. */
 async function withReservation<T>(
-  args: { provider: string; model?: string; preferredConnectionId?: string },
+  args: {
+    provider: string;
+    model?: string;
+    preferredConnectionId?: string;
+    apiKeyAllowedConnections?: string[];
+  },
   fn: (reservedId: string) => Promise<T>
 ): Promise<T> {
   const acquired = await resolveAndAcquireConcurrencyTurn({
@@ -332,6 +340,76 @@ test("a request that loses the chosen slot chooses again among the free accounts
     assert.equal(await send(provider), c);
     assert.equal(running(provider, b), 1);
   });
+});
+
+test("a managed lease keeps its fence and its allowed accounts when it has to choose again", async () => {
+  const provider = "strategy-lease";
+  const [outside, a, leased, b, c] = await seedAccounts(provider, [2, 2, 2, 2, 2]);
+  await useStrategy(provider, roundRobin);
+  const allowed = [a, leased, b, c];
+  const key = await createApiKey("managed-key", "test", ["lease:exclusive"], {
+    allowedConnections: allowed,
+  });
+  const leaseOwnerId = `vlo_${"A".repeat(43)}`;
+  const acquired = leaseDb.acquireExclusiveConnectionLease({
+    leaseOwnerId,
+    apiKeyId: key.id,
+    provider,
+    connectionId: leased,
+  });
+  if (acquired.kind !== "ACQUIRED") assert.fail(`expected a lease, got ${acquired.kind}`);
+  // The leased account cools down, so the lease moves to the account the strategy chooses. a was
+  // used last, so that is b.
+  await updateProviderConnection(leased, {
+    testStatus: "unavailable",
+    rateLimitedUntil: new Date(Date.now() + 60_000).toISOString(),
+  });
+  await updateProviderConnection(a, {
+    lastUsedAt: new Date().toISOString(),
+    consecutiveUseCount: 1,
+  });
+  invalidateDbCache();
+
+  const choose = (generation: number) =>
+    auth.getProviderCredentials(provider, null, allowed, "m1", {
+      lease: {
+        apiKeyId: key.id,
+        context: {
+          leaseOwnerId,
+          leaseOwnerHash: leaseDb.hashLeaseOwnerId(leaseOwnerId),
+          ownerDiagnostic: "test-owner",
+          generation,
+        },
+        mode: "request",
+      },
+    });
+
+  // As above, b's slot is refused only when the request tries to take it.
+  await occupy(provider, b, 1, () =>
+    withReservation({ provider, apiKeyAllowedConnections: allowed }, async (reserved) => {
+      assert.equal(reserved, a);
+      const stale = await choose(acquired.lease.generation + 1);
+      assert.equal(stale?.leaseFenceStale, true);
+      assert.equal(running(provider, a), 1, "a stale lease moves no slot");
+
+      const picked = await choose(acquired.lease.generation);
+      assert.equal(picked?.connectionId, c);
+      assert.deepEqual(
+        [a, b, c].map((id) => running(provider, id)),
+        [0, 1, 1]
+      );
+    })
+  );
+
+  const current = leaseDb.getActiveExclusiveConnectionLease(leaseOwnerId);
+  assert.equal(current?.connectionId, c);
+  assert.equal(current?.generation, acquired.lease.generation);
+  const wasUsed = async (id: string) => Boolean((await getProviderConnectionById(id))?.lastUsedAt);
+  assert.deepEqual(
+    await Promise.all([outside, b, c].map(wasUsed)),
+    [false, false, true],
+    "only the account the lease moved to records a use"
+  );
 });
 
 test("a conversation stays on its account, and the strategy chooses when that one is full", async () => {
