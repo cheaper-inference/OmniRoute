@@ -3343,6 +3343,7 @@
     "safeSearchStrict": "Strict",
     "queryPlaceholder": "Enter search query...",
     "providerAuto": "auto (cheapest)",
+    "comboOption": "Combo: {name}",
     "searchTypeWeb": "web",
     "searchTypeNews": "news",
     "optionAny": "any",
