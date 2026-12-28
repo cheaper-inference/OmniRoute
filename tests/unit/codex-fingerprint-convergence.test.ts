@@ -353,6 +353,7 @@ test("Codex websocket headers and payload share one fingerprint identity", async
         input: [{ role: "user", content: "hello" }],
       },
       stream: true,
+      clientHeaders: { "session-id": "client-ws" },
       credentials: {
         accessToken: "codex-token",
         connectionId: "conn-ws",

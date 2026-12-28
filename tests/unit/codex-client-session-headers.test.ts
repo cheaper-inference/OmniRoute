@@ -43,13 +43,13 @@ function identityFor(
 
 for (const name of ALIASES) {
   for (const kind of ["record", "Headers"]) {
-    test(`${name} in ${kind} preserves normalized session lineage through credentials and carriers`, () => {
+    test(`${name} in ${kind} preserves normalized session lineage without presenting an identity`, () => {
       const record = { [name.toUpperCase()]: `  ${SESSION}  ` };
       const headers = kind === "Headers" ? new Headers(record) : record;
       assert.equal(getCodexClientSessionId(headers), SESSION);
-      assert.equal(hasCodexIdentityHeaders(headers), true);
+      assert.equal(hasCodexIdentityHeaders(headers), false);
       const identity = identityFor(headers);
-      assert.equal(identity.clientPresentedIdentity, true);
+      assert.equal(identity.clientPresentedIdentity, false);
       assert.equal(
         identity.threadId,
         getCodexConvergedThreadId(
@@ -68,26 +68,43 @@ for (const name of ALIASES) {
       };
       applyCodexClientIdentityHeaders(outbound, identity);
       applyCodexClientMetadata(body, identity);
-      const metadata = body.client_metadata as Record<string, unknown>;
-      const turn = JSON.parse(outbound["x-codex-turn-metadata"]);
-      const bodyTurn = JSON.parse(metadata["x-codex-turn-metadata"] as string);
-      assert.equal(outbound["session-id"], identity.sessionId);
-      assert.equal(outbound.session_id, metadata.session_id);
-      assert.equal(outbound["thread-id"], identity.threadId);
-      assert.equal(outbound["thread-id"], metadata.thread_id);
-      assert.equal(outbound["x-client-request-id"], identity.threadId);
-      assert.equal(outbound["x-codex-window-id"], identity.windowId);
-      assert.equal(turn.thread_id, identity.threadId);
-      assert.equal(turn.turn_id, metadata.turn_id);
-      assert.equal(bodyTurn.turn_id, turn.turn_id);
-      assert.equal(bodyTurn.custom, "kept");
-      assert.equal(turn.sandbox, undefined);
-      assert.equal(turn.thread_source, undefined);
-      assert.equal(bodyTurn.sandbox, undefined);
-      assert.equal(bodyTurn.thread_source, undefined);
+      const installation = identity.installationId;
+      assert.deepEqual(outbound, { "x-codex-installation-id": installation });
+      assert.deepEqual(body.client_metadata, {
+        "x-codex-installation-id": installation,
+        "x-codex-turn-metadata": JSON.stringify({ custom: "kept", installation_id: installation }),
+      });
     });
   }
 }
+
+test("a native session header puts one converged identity on every carrier", () => {
+  const identity = identityFor({ "session-id": SESSION });
+  assert.equal(identity.clientPresentedIdentity, true);
+  const outbound: Record<string, string> = {};
+  const body: Record<string, unknown> = {
+    client_metadata: { "x-codex-turn-metadata": '{"custom":"kept"}' },
+  };
+  applyCodexClientIdentityHeaders(outbound, identity);
+  applyCodexClientMetadata(body, identity);
+  const metadata = body.client_metadata as Record<string, unknown>;
+  const turn = JSON.parse(outbound["x-codex-turn-metadata"]);
+  const bodyTurn = JSON.parse(metadata["x-codex-turn-metadata"] as string);
+  assert.equal(outbound["session-id"], identity.sessionId);
+  assert.equal(outbound.session_id, metadata.session_id);
+  assert.equal(outbound["thread-id"], identity.threadId);
+  assert.equal(outbound["thread-id"], metadata.thread_id);
+  assert.equal(outbound["x-client-request-id"], identity.threadId);
+  assert.equal(outbound["x-codex-window-id"], identity.windowId);
+  assert.equal(turn.thread_id, identity.threadId);
+  assert.equal(turn.turn_id, metadata.turn_id);
+  assert.equal(bodyTurn.turn_id, turn.turn_id);
+  assert.equal(bodyTurn.custom, "kept");
+  assert.equal(turn.sandbox, undefined);
+  assert.equal(turn.thread_source, undefined);
+  assert.equal(bodyTurn.sandbox, undefined);
+  assert.equal(bodyTurn.thread_source, undefined);
+});
 
 test("native session headers retain priority over conflicting aliases", () => {
   const aliases = Object.fromEntries(ALIASES.map((name) => [name, SESSION]));
@@ -281,7 +298,7 @@ for (const name of ALIASES) {
   });
 }
 
-test("alias-backed executor headers and body agree without mutating caller inputs or cache policy", async () => {
+test("alias-backed executor headers and body carry only the cache session, without mutating caller inputs", async () => {
   const { CodexExecutor } = await import("../../open-sse/executors/codex.ts");
   const executor = new CodexExecutor();
   for (const name of ALIASES) {
@@ -303,11 +320,13 @@ test("alias-backed executor headers and body agree without mutating caller input
       const headers = executor.buildHeaders(wrapped, true, clientHeaders);
       const transformed = executor.transformRequest("gpt-5.5", body, true, wrapped);
       const metadata = transformed.client_metadata as Record<string, unknown>;
-      assert.equal(identity.clientPresentedIdentity, true);
-      assert.equal(headers["thread-id"], identity.threadId);
-      assert.equal(metadata.thread_id, headers["thread-id"]);
-      assert.equal(metadata.session_id, headers["session-id"]);
+      assert.equal(identity.clientPresentedIdentity, false);
+      assert.equal(headers["thread-id"], undefined);
+      assert.equal(metadata.thread_id, undefined);
+      assert.equal(metadata.session_id, undefined);
       assert.equal(transformed.prompt_cache_key, scope === "thread" ? identity.threadId : SESSION);
+      assert.equal(headers["session-id"], transformed.prompt_cache_key);
+      assert.equal(headers.session_id, transformed.prompt_cache_key);
       assert.deepEqual({ credentials, clientHeaders, body }, before);
     }
   }

@@ -100,7 +100,7 @@ test("native dashed headers from the client keep priority over the mirror", asyn
 });
 
 test("converged identity still owns session-id, session_id and thread-id", async () => {
-  const { headers } = await send({ clientHeaders: { "x-session-id": SESSION }, mode: "session" });
+  const { headers } = await send({ clientHeaders: { "session-id": SESSION }, mode: "session" });
   const sessionId = headers.get("session-id");
   assert.ok(sessionId);
   assert.notEqual(sessionId, SESSION);

@@ -1369,6 +1369,7 @@ test("CodexExecutor.execute adds CLI-like session identity headers without chang
         input: [{ role: "user", content: "hello" }],
       },
       stream: true,
+      clientHeaders: { "session-id": "conversation-1" },
       credentials: {
         accessToken: "codex-token",
         providerSpecificData: { workspaceId: "workspace-1" },

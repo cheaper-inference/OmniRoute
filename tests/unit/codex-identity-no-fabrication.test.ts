@@ -105,19 +105,18 @@ test("client-supplied turn metadata fields survive convergence", () => {
   assert.equal(metadata.turn_id, identity.turnId);
 });
 
-test("a body-only session without identity headers still counts as presented", () => {
+test("a body-only session without identity headers is not a presented identity (#22910)", () => {
   const identity = resolveCodexFingerprintIdentity({
     credentials: oauthCredentials,
     clientHeaders: { "content-type": "application/json" },
     body: { session_id: "client-body-session" },
   });
   assert.ok(identity);
-  assert.equal(identity.clientPresentedIdentity, true);
+  assert.equal(identity.clientPresentedIdentity, false);
 
   const headers: Record<string, string> = {};
   applyCodexClientIdentityHeaders(headers, identity);
-  assert.equal(headers["session-id"], identity.sessionId);
-  assert.equal(headers["thread-id"], identity.threadId);
+  assert.deepEqual(headers, { "x-codex-installation-id": identity.installationId });
 });
 
 test("device mode stays installation-scoped regardless of presented identity", () => {

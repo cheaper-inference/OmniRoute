@@ -362,17 +362,17 @@ function readExplicitBodySessionCandidate(body: Record<string, unknown> | null):
   );
 }
 
-function applyThreadScopedCacheKey(
+/** The candidate, or the converged thread id when the opt-in `thread` scope replaces it. */
+export function applyThreadScopedCacheKey(
   candidate: string,
-  identity: CodexClientIdentity | null | undefined,
-  psd: Record<string, unknown> | null,
-  connectionId: string | null
+  credentials: CodexCacheKeyCredentials | null | undefined
 ): string {
+  const psd = credentials?.providerSpecificData ?? null;
   const threadScoped = resolveCodexThreadScopedPromptCacheKey(
     candidate,
-    identity,
+    psd?.codexClientIdentity as CodexClientIdentity | null | undefined,
     psd,
-    connectionId
+    credentials?.connectionId ?? null
   );
   return threadScoped || candidate;
 }
@@ -407,12 +407,7 @@ export function resolveCodexPromptCacheKey(
     extractClaudeMetadataSessionId(body);
 
   if (explicitOrSessionCandidate) {
-    return applyThreadScopedCacheKey(
-      explicitOrSessionCandidate,
-      identity,
-      psd,
-      credentials?.connectionId ?? null
-    );
+    return applyThreadScopedCacheKey(explicitOrSessionCandidate, credentials);
   }
 
   return (
