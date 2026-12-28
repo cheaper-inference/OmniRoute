@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Button, Card, ModelSelectField, Toggle } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
+import IconChip from "@/shared/components/IconChip";
 import { isQuotaModelName } from "@/lib/quota/quotaModelNaming";
 import SavedNumberInput from "./SavedNumberInput";
 
@@ -311,11 +312,13 @@ export default function TaskAwareRoutingCard() {
   return (
     <Card>
       <div className="flex items-center gap-3 mb-4">
-        <div className="p-2 rounded-lg bg-bg-subtle text-text-muted shrink-0">
+        <IconChip className="shrink-0">
           <Icon name="alt_route" size={20} />
-        </div>
+        </IconChip>
         <div className="flex-1 min-w-0">
-          <h3 className="text-base sm:text-lg">{t("taskRoutingTitle")}</h3>
+          <h3 className="ci-heading" data-size="lg">
+            {t("taskRoutingTitle")}
+          </h3>
           <p className="text-xs text-text-muted">{t("taskRoutingDesc")}</p>
         </div>
         {status === "saved" && (
