@@ -49,7 +49,7 @@ export async function GET(request: Request, { params }: RouteParams): Promise<Re
     const provider = await resolveConnectionProvider(connectionId);
     const plan = resolvePlan(connectionId, provider);
     return NextResponse.json({ plan });
-  } catch (err) {
+  } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Failed to get plan";
     return NextResponse.json(buildErrorBody(500, message), { status: 500 });
   }
@@ -61,7 +61,7 @@ export async function PUT(request: Request, { params }: RouteParams): Promise<Re
 
   try {
     const { connectionId } = await params;
-    const body = await request.json().catch(() => null);
+    const body: unknown = await request.json().catch(() => null);
     const parsed = PlanUpsertSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(buildErrorBody(400, parsed.error.message), { status: 400 });
@@ -84,7 +84,7 @@ export async function PUT(request: Request, { params }: RouteParams): Promise<Re
     // Return the stored plan
     const plan = getProviderPlan(connectionId);
     return NextResponse.json({ plan });
-  } catch (err) {
+  } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Failed to upsert plan";
     return NextResponse.json(buildErrorBody(500, message), { status: 500 });
   }
@@ -112,7 +112,7 @@ export async function DELETE(request: Request, { params }: RouteParams): Promise
     });
 
     return new Response(null, { status: 204 });
-  } catch (err) {
+  } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Failed to delete plan";
     return NextResponse.json(buildErrorBody(500, message), { status: 500 });
   }
