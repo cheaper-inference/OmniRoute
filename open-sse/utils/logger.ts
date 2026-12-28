@@ -107,6 +107,26 @@ function formatMeta(meta?: LogMetadata | null): string {
   return Object.keys(cleaned).length > 0 ? ` ${JSON.stringify(cleaned)}` : "";
 }
 
+function formatJsonLog(
+  level: LogLevel,
+  tag: string,
+  message: string,
+  data?: LogMetadata | null,
+  requestId?: string | null
+): string {
+  const entry: Record<string, unknown> = {
+    ts: new Date().toISOString(),
+    level,
+    tag,
+    msg: message,
+  };
+  if (requestId) entry.reqId = requestId;
+  if (data && typeof data === "object" && Object.keys(data).length > 0) {
+    entry.data = data;
+  }
+  return JSON.stringify(entry);
+}
+
 /**
  * Create a tagged logger instance (simple API for services and utilities).
  * @param {string} tag - Log category tag (e.g. "CHAT", "AUTH", "STREAM")
@@ -118,16 +138,7 @@ export function logger(tag: string): TaggedLogger {
     const consoleFn = getConsoleFn(level);
 
     if (jsonFormat) {
-      const entry: Record<string, unknown> = {
-        ts: new Date().toISOString(),
-        level,
-        tag,
-        msg: message,
-      };
-      if (meta && typeof meta === "object" && Object.keys(meta).length > 0) {
-        entry.data = meta;
-      }
-      consoleFn(JSON.stringify(entry));
+      consoleFn(formatJsonLog(level, tag, message, meta));
     } else {
       consoleFn(`[${level.toUpperCase()}] [${tag}] ${message}${formatMeta(meta)}`);
     }
@@ -154,17 +165,7 @@ export function createLogger(requestId: string | null = null): RequestScopedLogg
     const consoleFn = getConsoleFn(level);
 
     if (jsonFormat) {
-      const entry: Record<string, unknown> = {
-        ts: new Date().toISOString(),
-        level,
-        tag,
-        msg: message,
-      };
-      if (requestId) entry.reqId = requestId;
-      if (data && typeof data === "object" && Object.keys(data).length > 0) {
-        entry.data = data;
-      }
-      consoleFn(JSON.stringify(entry));
+      consoleFn(formatJsonLog(level, tag, message, data, requestId));
     } else {
       const ts = new Date().toISOString().slice(11, 23); // HH:MM:SS.mmm
       const prefix = requestId ? `[${requestId}]` : "";

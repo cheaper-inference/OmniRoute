@@ -277,59 +277,34 @@ function buildLoggerResource(): SharedLoggerResource {
       // Resolve to absolute path for pino worker threads
       const absLogPath = resolve(logConfig.logFilePath);
 
-      if (isDev) {
-        // Dev: pino-pretty → stdout, JSON → file
-        const stream = new ReopenableTransportStream(() =>
-          buildTransportStream([
-            {
-              target: "pino-pretty",
-              options: {
-                colorize: true,
-                translateTime: "HH:MM:ss.l",
-                ignore: "pid,hostname,service",
-                messageFormat: "[{module}] {msg}",
-                destination: 1,
-              },
-              level: logLevel,
-            },
-            {
-              target: "pino/file",
-              options: { destination: absLogPath, mkdir: true },
-              level: logLevel,
-            },
-          ])
-        );
-        return createRotationAwareLoggerResource(
-          pino(transportConfig, stream),
-          stream,
-          absLogPath,
-          () => stream.reopen()
-        );
-      }
-
-      // Production: JSON → stdout + JSON → file
-      {
-        const stream = new ReopenableTransportStream(() =>
-          buildTransportStream([
-            {
-              target: "pino/file",
-              options: { destination: 1 }, // stdout
-              level: logLevel,
-            },
-            {
-              target: "pino/file",
-              options: { destination: absLogPath, mkdir: true },
-              level: logLevel,
-            },
-          ])
-        );
-        return createRotationAwareLoggerResource(
-          pino(transportConfig, stream),
-          stream,
-          absLogPath,
-          () => stream.reopen()
-        );
-      }
+      const stream = new ReopenableTransportStream(() =>
+        buildTransportStream([
+          isDev
+            ? {
+                target: "pino-pretty",
+                options: {
+                  colorize: true,
+                  translateTime: "HH:MM:ss.l",
+                  ignore: "pid,hostname,service",
+                  messageFormat: "[{module}] {msg}",
+                  destination: 1,
+                },
+                level: logLevel,
+              }
+            : { target: "pino/file", options: { destination: 1 }, level: logLevel },
+          {
+            target: "pino/file",
+            options: { destination: absLogPath, mkdir: true },
+            level: logLevel,
+          },
+        ])
+      );
+      return createRotationAwareLoggerResource(
+        pino(transportConfig, stream),
+        stream,
+        absLogPath,
+        () => stream.reopen()
+      );
     } catch (err) {
       // Log the actual error for diagnostics (issue #165)
       try {
