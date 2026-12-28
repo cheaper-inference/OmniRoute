@@ -46,7 +46,7 @@
         "labeledAt": "2026-12-28T18:15:29Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-28T18:16:46.555Z",
     "attempts": 0,
     "bisect": null,
@@ -115,7 +115,8 @@
         "author": "JxnLexn",
         "labeledAt": "2026-12-28T18:09:45Z"
       }
-    ]
+    ],
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -202,24 +203,6 @@
     "culprits": 5
   },
   "history": [
-    {
-      "at": "2026-12-27T18:23:21.151Z",
-      "type": "batch-started",
-      "batchId": "b93",
-      "prs": [
-        23509,
-        23510
-      ],
-      "sha": "09fa6212557890b542c66153725993f5d65611cd",
-      "detail": "2 PR(s) on adf407f0649c; window 12; stacked on b92, compared with 9fb15cc9e97b",
-      "labeledAt": {
-        "23509": "2026-12-27T18:14:04Z",
-        "23510": "2026-12-27T18:14:14Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52151744328"
-    },
     {
       "at": "2026-12-27T18:40:20.709Z",
       "type": "checks-red",
@@ -3825,9 +3808,23 @@
       "kind": "root",
       "window": 11,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52359976856"
+    },
+    {
+      "at": "2026-12-28T18:44:19.647Z",
+      "type": "checks-green",
+      "batchId": "b142",
+      "prs": [
+        24446,
+        24350,
+        24380,
+        24381,
+        24382
+      ],
+      "sha": "f064b82bbab62063f715a585f280fe7458261c54",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52360965753"
     }
   ],
-  "updatedAt": "2026-12-28T18:41:33.254Z",
+  "updatedAt": "2026-12-28T18:44:49.505Z",
   "batchWindow": 11,
   "lastFullReadAt": "2026-12-28T18:40:23.115Z",
   "stack": [
@@ -4020,5 +4017,9 @@
       "startedAt": "2026-12-28T18:41:25.740Z",
       "status": "testing"
     }
-  ]
+  ],
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-28T18:44:49.505Z"
+  }
 }
