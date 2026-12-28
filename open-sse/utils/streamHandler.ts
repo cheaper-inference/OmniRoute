@@ -746,6 +746,8 @@ export function createDisconnectAwareStream(
     highWaterMark?: number;
     permitsEmptyTurn?: () => boolean;
     emptyTurnDiagnostics?: () => ReturnType<typeof getEmptyTurnDiagnostics>;
+    /** `true` when the client queue fills up, so reading stops; `false` when it goes on. */
+    onClientHold?: (held: boolean) => void;
   } = {}
 ) {
   const reader = transformStream.readable.getReader();
@@ -877,6 +879,7 @@ export function createDisconnectAwareStream(
   return new ReadableStream(
     {
       async pull(controller) {
+        options.onClientHold?.(false);
         if (!streamController.isConnected()) {
           // Closing our side alone leaves the upstream body being pulled by the
           // transform pipe. Cancel it so the provider stops generating for a
@@ -995,6 +998,9 @@ export function createDisconnectAwareStream(
             }
             return;
           }
+          // Full, and with chunks the client has not read. A zero-size queue is always "full".
+          const room = controller.desiredSize ?? highWaterMark;
+          if (room <= 0 && room < highWaterMark) options.onClientHold?.(true);
         } catch (error) {
           if (!streamController.isConnected()) {
             // A pending pull can lose enqueue to cancellation after the drain takes ownership.
@@ -1082,7 +1088,8 @@ export function createDisconnectAwareStream(
  * output for long stretches while partial EventStream frames keep arriving;
  * measuring stall on the transform output caused false stalls. Any upstream
  * chunk resets the timer. If no bytes arrive for `stallTimeoutMs`, the
- * stream surfaces a "stream stall timeout" error and aborts. A separate
+ * stream surfaces a "stream stall timeout" error and aborts. The time a client
+ * holds the stream by not reading does not count as upstream silence. A separate
  * active lifetime budget never resets on bytes and surfaces
  * "stream active timeout" when exceeded.
  *
@@ -1210,7 +1217,6 @@ export function pipeWithDisconnect(
   // first time real content is observed -- reuses the exact classifier
   // (createStreamContentWatcher) createDisconnectAwareStream already trusts
   // for its own end-of-stream #8649 empty-content check.
-  let contentStallTimer: ReturnType<typeof setTimeout> | null = null;
   let contentStallFired = false;
   const upstreamContentWatcher = createStreamContentWatcher();
   const upstreamContentDecoder = new TextDecoder();
@@ -1286,16 +1292,9 @@ export function pipeWithDisconnect(
     return `bytes=${stallBytes} events=${stallEvents} top=${top} reasoning_open=${hasOpenReasoning(stallTail) ? "yes" : "no"}`;
   };
 
-  const clearContentStall = () => {
-    if (contentStallTimer) {
-      clearTimeout(contentStallTimer);
-      contentStallTimer = null;
-    }
-  };
-  const armContentStall = () => {
-    if (contentStallTimeoutMs <= 0 || contentStallFired) return;
-    contentStallTimer = setTimeout(() => {
-      contentStallTimer = null;
+  const contentStallWatchdog = createStallWatchdog(
+    contentStallTimeoutMs,
+    () => {
       contentStallFired = true;
       const stallSummary = formatStallSummary();
       const stallError = new StreamStallError(
@@ -1317,7 +1316,23 @@ export function pipeWithDisconnect(
       } catch (e) {
         console.debug(`[STREAM-HANDLER] content stall watchdog abort failed:`, e);
       }
-    }, contentStallTimeoutMs);
+    },
+    "timer"
+  );
+  const clearContentStall = contentStallWatchdog.clear;
+  const armContentStall = () => {
+    if (!contentStallFired) contentStallWatchdog.arm();
+  };
+  // A full client queue stops the reads from the provider, so neither silence clock may count.
+  // The active cap keeps running: it bounds how long a client can hold the provider open.
+  const onClientHold = (held: boolean) => {
+    if (held) {
+      stallWatchdog.pause();
+      contentStallWatchdog.pause();
+    } else {
+      stallWatchdog.resume();
+      contentStallWatchdog.resume();
+    }
   };
 
   // A request-signal abort calls the inner controller directly (bound in
@@ -1425,6 +1440,7 @@ export function pipeWithDisconnect(
       highWaterMark: opts.highWaterMark,
       permitsEmptyTurn: () => hasTrustedEmptyTurn(providerResponse),
       emptyTurnDiagnostics: () => getEmptyTurnDiagnostics(providerResponse),
+      onClientHold,
     }
   );
 }

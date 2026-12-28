@@ -6,6 +6,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+const core = await import("../../src/lib/db/core.ts");
 const {
   createDisconnectAwareStream,
   createNoopAbortWritable,
@@ -14,6 +15,9 @@ const {
 } = await import("../../open-sse/utils/streamHandler.ts");
 const { createByteLengthQueueStrategies } =
   await import("../../open-sse/utils/byteQueueStrategy.ts");
+
+// Importing streamHandler.ts opens the database.
+test.after(() => core.resetDbInstance());
 
 const FRAME_BYTES = 1024;
 const SOURCE_FRAMES = 20_000;

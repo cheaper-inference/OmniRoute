@@ -60,7 +60,7 @@ import {
   HTTP_STATUS,
   RESPONSES_DEFERRED_COMPLETION_GRACE_MS,
 } from "../config/constants.ts";
-import { resolveStreamIdleTimeoutMs } from "./streamIdleTimeout.ts";
+import { createIdleClock, resolveStreamIdleTimeoutMs } from "./streamIdleTimeout.ts";
 import {
   OMIT_STREAMING_CHUNK_MARKER,
   isResponsesCommentaryMessageItem,
@@ -1433,7 +1433,7 @@ export function createSSEStream(options: StreamOptions = {}) {
 
   // Idle timeout state — closes stream if provider stops sending data
   const streamIdleTimeoutMs = resolveStreamIdleTimeoutMs(provider);
-  let lastChunkTime = Date.now();
+  const idleClock = createIdleClock(streamIdleTimeoutMs);
   let idleTimer: ReturnType<typeof setInterval> | null = null;
   // Responses client: finish_reason arrived but no usage trailer or [DONE] yet.
   let deferredCompletionTimer: ReturnType<typeof setTimeout> | null = null;
@@ -2091,7 +2091,7 @@ export function createSSEStream(options: StreamOptions = {}) {
         // Start idle watchdog — checks every 10s if provider has stopped sending
         if (streamIdleTimeoutMs > 0) {
           idleTimer = setInterval(() => {
-            if (!streamTimedOut && Date.now() - lastChunkTime > streamIdleTimeoutMs) {
+            if (!streamTimedOut && idleClock.expired(controller)) {
               streamTimedOut = true;
               clearIdleTimer();
               const timeoutMsg = `[STREAM] Idle timeout: no data from ${provider || "provider"} for ${streamIdleTimeoutMs}ms (model: ${model || "unknown"})`;
@@ -2134,7 +2134,7 @@ export function createSSEStream(options: StreamOptions = {}) {
         const now = Date.now();
         if (!final) {
           timing.markByte();
-          lastChunkTime = now;
+          idleClock.touch(now);
         }
         const nextPendingLineBytes = advancePendingLineBytes(pendingLineBytes, chunk);
         if (nextPendingLineBytes === null) return abortOversizePendingLine(controller);

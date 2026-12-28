@@ -24,3 +24,22 @@ export function resolveStreamIdleTimeoutMs(
   if (!provider || !DEEPSEEK_PROVIDERS.has(provider) || !(globalMs > 0)) return globalMs;
   return Math.max(globalMs, DEEPSEEK_STREAM_IDLE_TIMEOUT_MS);
 }
+
+/**
+ * Silence clock for the idle check of `createSSEStream`. A full output queue
+ * (`desiredSize <= 0`) means the client is not reading, so nothing is asked of the provider:
+ * that wait is not provider silence, and the count starts over.
+ */
+export function createIdleClock(limitMs: number) {
+  let lastChunkAt = Date.now();
+  return {
+    touch(now: number): void {
+      lastChunkAt = now;
+    },
+    expired(output: { desiredSize: number | null }): boolean {
+      const now = Date.now();
+      if (output.desiredSize !== null && output.desiredSize <= 0) lastChunkAt = now;
+      return now - lastChunkAt > limitMs;
+    },
+  };
+}
