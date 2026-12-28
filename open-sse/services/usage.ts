@@ -69,6 +69,7 @@ import { getMistralUsage, readMistralVibeBilling } from "./usage/mistral.ts";
 import { getClinepassUsage } from "./usage/clinepass.ts";
 import { getNanoGptUsage } from "./usage/nanogpt.ts";
 import { getNanUsage } from "./usage/nan.ts";
+import { getEvrenUsage } from "./usage/evren.ts";
 import { getApmixUsage } from "./usage/apmix.ts";
 import { getQwenworkUsage } from "./usage/qwenwork.ts";
 import { getQoderUsage, parseQoderUserStatusUsage } from "./usage/qoder.ts";
@@ -269,6 +270,8 @@ export async function getUsageForProvider(
       return await getQwenTokenPlanUsage(id || "", apiKey || "", providerSpecificData);
     case "nanogpt":
       return await getNanoGptUsage(apiKey || "");
+    case "evren":
+      return await getEvrenUsage(apiKey || "");
     case "nan":
       return await getNanUsage(apiKey || "");
     case "apmix":

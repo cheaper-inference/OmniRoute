@@ -160,6 +160,14 @@ export const RERANK_PROVIDERS = {
     models: [{ id: "rerank", name: "NaN Rerank" }],
   },
 
+  evren: {
+    id: "evren",
+    baseUrl: "https://evren-llmapi.ssyz.org.tr/v1/rerank",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [{ id: "qwen3-reranker-8b", name: "Qwen3 Reranker 8B" }],
+  },
+
   // LunaRoute exposes a Cohere v2-compatible rerank surface. The model id is
   // corroborated by LunaRoute's current Pi extension catalog fixtures; the
   // dedicated /v1/rerank/models listing remains the runtime authority.
