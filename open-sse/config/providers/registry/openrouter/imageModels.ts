@@ -6,16 +6,28 @@
  * mirror OpenRouter's public `GET https://openrouter.ai/api/v1/images/models`
  * catalog (captured 2026-12-28). Missing entries made `/v1/images/generations`
  * and `/v1/images/edits` combo projection drop valid OpenRouter targets before
- * dispatch. Krea K3 Edit stays edit-only; Recraft V4 Styles models require a
- * reference image. Entries without inputModalities are text-only in OpenRouter's
- * catalog (the registry default).
+ * dispatch. Krea K3 Edit, Recraft V4 Styles, and Recraft Remove Background are
+ * edit-only (they require a reference image). Entries without inputModalities are
+ * text-only in OpenRouter's catalog (the registry default).
  */
 import type { ImageModelEntry } from "../../../imageRegistryData.ts";
 
 export const OPENROUTER_IMAGE_MODELS: ImageModelEntry[] = [
-  { id: "openai/gpt-5.4-image-2", name: "GPT Image 2 (via OpenRouter)" },
-  { id: "openai/gpt-5-image-mini", name: "GPT Image 1 Mini (via OpenRouter)" },
-  { id: "google/gemini-3.1-flash-image-preview", name: "Nano Banana 2 (via OpenRouter)" },
+  {
+    id: "openai/gpt-5.4-image-2",
+    name: "GPT Image 2 (via OpenRouter)",
+    inputModalities: ["text", "image"],
+  },
+  {
+    id: "openai/gpt-5-image-mini",
+    name: "GPT Image 1 Mini (via OpenRouter)",
+    inputModalities: ["text", "image"],
+  },
+  {
+    id: "google/gemini-3.1-flash-image-preview",
+    name: "Nano Banana 2 (via OpenRouter)",
+    inputModalities: ["text", "image"],
+  },
   {
     id: "google/gemini-nano-banana-2.1",
     name: "Nano Banana 2.1 (via OpenRouter)",
@@ -26,7 +38,11 @@ export const OPENROUTER_IMAGE_MODELS: ImageModelEntry[] = [
     name: "Nano Banana 3 (via OpenRouter)",
     inputModalities: ["text", "image"],
   },
-  { id: "google/gemini-3-pro-image-preview", name: "Nano Banana Pro (via OpenRouter)" },
+  {
+    id: "google/gemini-3-pro-image-preview",
+    name: "Nano Banana Pro (via OpenRouter)",
+    inputModalities: ["text", "image"],
+  },
   {
     id: "krea/k3-edit",
     name: "Krea K3 Edit (via OpenRouter)",
@@ -35,18 +51,46 @@ export const OPENROUTER_IMAGE_MODELS: ImageModelEntry[] = [
     editOnly: true,
     description: "Image editing only. Requires a reference image.",
   },
-  { id: "black-forest-labs/flux.2-max", name: "FLUX.2 Max (via OpenRouter)" },
-  { id: "black-forest-labs/flux.2-pro", name: "FLUX.2 Pro (via OpenRouter)" },
-  { id: "black-forest-labs/flux.2-flex", name: "FLUX.2 Flex (via OpenRouter)" },
-  { id: "openai/gpt-image-2.5-sunburst", name: "GPT Image 2.5 Sunburst (via OpenRouter)" },
-  { id: "openai/gpt-image-2.5-flare", name: "GPT Image 2.5 Flare (via OpenRouter)" },
+  {
+    id: "black-forest-labs/flux.2-max",
+    name: "FLUX.2 Max (via OpenRouter)",
+    inputModalities: ["text", "image"],
+  },
+  {
+    id: "black-forest-labs/flux.2-pro",
+    name: "FLUX.2 Pro (via OpenRouter)",
+    inputModalities: ["text", "image"],
+  },
+  {
+    id: "black-forest-labs/flux.2-flex",
+    name: "FLUX.2 Flex (via OpenRouter)",
+    inputModalities: ["text", "image"],
+  },
+  {
+    id: "openai/gpt-image-2.5-sunburst",
+    name: "GPT Image 2.5 Sunburst (via OpenRouter)",
+    inputModalities: ["text", "image"],
+  },
+  {
+    id: "openai/gpt-image-2.5-flare",
+    name: "GPT Image 2.5 Flare (via OpenRouter)",
+    inputModalities: ["text", "image"],
+  },
   {
     id: "openai/gpt-image-2.6-sunburst",
     name: "GPT Image 2.6 Sunburst (via OpenRouter)",
     inputModalities: ["text", "image"],
   },
-  { id: "microsoft/mai-image-2.6", name: "MAI Image 2.6 (via OpenRouter)" },
-  { id: "microsoft/mai-image-2.6-flash", name: "MAI Image 2.6 Flash (via OpenRouter)" },
+  {
+    id: "microsoft/mai-image-2.6",
+    name: "MAI Image 2.6 (via OpenRouter)",
+    inputModalities: ["text", "image"],
+  },
+  {
+    id: "microsoft/mai-image-2.6-flash",
+    name: "MAI Image 2.6 Flash (via OpenRouter)",
+    inputModalities: ["text", "image"],
+  },
 
   // Additional OpenRouter image models from the public image catalog.
   {
@@ -215,24 +259,28 @@ export const OPENROUTER_IMAGE_MODELS: ImageModelEntry[] = [
     name: "Recraft V4 Styles (via OpenRouter)",
     inputModalities: ["text", "image"],
     imageRequired: true,
+    editOnly: true,
   },
   {
     id: "recraft/recraft-v4-styles-pro",
     name: "Recraft V4 Styles Pro (via OpenRouter)",
     inputModalities: ["text", "image"],
     imageRequired: true,
+    editOnly: true,
   },
   {
     id: "recraft/recraft-v4-styles-pro-vector",
     name: "Recraft V4 Styles Pro Vector (via OpenRouter)",
     inputModalities: ["text", "image"],
     imageRequired: true,
+    editOnly: true,
   },
   {
     id: "recraft/recraft-v4-styles-vector",
     name: "Recraft V4 Styles Vector (via OpenRouter)",
     inputModalities: ["text", "image"],
     imageRequired: true,
+    editOnly: true,
   },
   {
     id: "recraft/recraft-v4-vector",
@@ -275,6 +323,7 @@ export const OPENROUTER_IMAGE_MODELS: ImageModelEntry[] = [
     id: "recraft/remove-background",
     name: "Remove Background (via OpenRouter)",
     inputModalities: ["image"],
+    editOnly: true,
   },
   {
     id: "sourceful/riverflow-v2-fast",

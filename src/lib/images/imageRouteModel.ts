@@ -14,7 +14,7 @@
  * Anything that does not match falls through unchanged, so existing built-in and
  * already-internal ids keep working.
  */
-import { parseImageModel } from "@omniroute/open-sse/config/imageRegistry.ts";
+import { getImageProvider, parseImageModel } from "@omniroute/open-sse/config/imageRegistry.ts";
 import { resolveComboTargets } from "@omniroute/open-sse/services/combo.ts";
 
 import { getComboByName, getCombos } from "@/lib/db/combos";
@@ -86,8 +86,8 @@ export async function resolveImageRouteModel(modelStr: string): Promise<string> 
   assertCommonChatGptWebModelAvailable(modelStr);
   const slash = modelStr.indexOf("/");
   assertMicrosoftDesignerWebProviderAvailable(slash > 0 ? modelStr.slice(0, slash) : modelStr);
+  const hasSlash = slash > 0;
   const parsedModel = parseImageModel(modelStr);
-  const hasSlash = modelStr.includes("/");
 
   // 1. Bare model name: resolve to its single combo target when safe.
   //    Codex bare models are reserved to avoid shadowing `gpt-5.5`-style aliases used
@@ -99,13 +99,19 @@ export async function resolveImageRouteModel(modelStr: string): Promise<string> 
     if (target && target !== modelStr) return resolveImageModelPrefix(target);
   }
 
-  // 2. Built-in image model (alias or provider/model) — leave untouched.
-  if (parsedModel.provider) return modelStr;
+  // 2. Built-in image provider/alias prefix wins (even when a custom node reuses it).
+  if (hasSlash && getImageProvider(modelStr.slice(0, slash))) return modelStr;
 
-  if (!modelStr.includes("/")) return modelStr;
+  // 3. Custom provider prefix form — rewrite before the bare OpenRouter-model scan can
+  //    claim an operator's configured `<prefix>/<model>` id as a vendor-namespaced model.
+  if (hasSlash) {
+    const customPrefixed = await resolveImageModelPrefix(modelStr);
+    if (customPrefixed !== modelStr) return customPrefixed;
+  }
 
-  // 3. Custom provider prefix form — rewrite to internal `<nodeId>/<model>`.
-  return resolveImageModelPrefix(modelStr);
+  // 4. Built-in image model id without a built-in prefix (e.g. OpenRouter's catalog id)
+  //    and unmatched ids both pass through unchanged.
+  return modelStr;
 }
 
 interface ParsedImageEditInput {

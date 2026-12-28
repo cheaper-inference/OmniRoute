@@ -326,11 +326,11 @@ function isSupportedBuiltinEditFormat(
   parsed: ReturnType<typeof parseImageModel>,
   providerConfig: NonNullable<ReturnType<typeof getImageProvider>>
 ): boolean {
-  if (
-    DIRECT_EDIT_FORMATS.has(providerConfig.format) ||
-    providerConfig.id === "openrouter" ||
-    providerConfig.id === "lunaroute"
-  ) {
+  if (providerConfig.id === "openrouter") {
+    const entry = getImageModelEntry(`${providerConfig.id}/${parsed.model}`);
+    return entry !== null && entry.inputModalities.includes("image");
+  }
+  if (DIRECT_EDIT_FORMATS.has(providerConfig.format) || providerConfig.id === "lunaroute") {
     return true;
   }
   if (isGeminiImageEditTarget(parsed, providerConfig)) {
@@ -1274,6 +1274,13 @@ async function postHandler(request: Request, _context?: unknown) {
   // provider-specific adapter (#10197), rather than the multipart
   // /images/edits path used by custom OpenAI-compatible nodes.
   if (providerConfig?.id === "openrouter") {
+    const editModelEntry = getImageModelEntry(resolvedModel);
+    if (editModelEntry && !editModelEntry.inputModalities.includes("image")) {
+      return errorResponse(
+        HTTP_STATUS.BAD_REQUEST,
+        `Model ${resolvedModel} does not support image edits`
+      );
+    }
     const credentials = await getProviderCredentialsWithQuotaPreflight(
       parsed.provider,
       null,
