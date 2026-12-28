@@ -3720,15 +3720,6 @@
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52410221212"
     }
   ],
-  "updatedAt": "2026-12-28T23:42:08.073Z",
-  "batchWindow": 11,
-  "abandoned": [
-    {
-      "batchId": "b164",
-      "candidateRef": "omni-queue/release-v3.8.57/b164-6770c86ac165",
-      "candidateSha": "6770c86ac165d3f467c1920ab09b4fc327b163c7",
-      "at": "2026-12-28T23:41:05.493Z",
-      "why": "round decided at prefix 1"
-    }
-  ]
+  "updatedAt": "2026-12-28T23:42:39.362Z",
+  "batchWindow": 11
 }
