@@ -64,9 +64,8 @@ describe("SetupWizard", { timeout: 30000 }, () => {
   });
 
   it("renders step 1 (verify) on open", async () => {
-    const { SetupWizard } = await import(
-      "../../../src/app/(dashboard)/dashboard/tools/agent-bridge/components/SetupWizard"
-    );
+    const { SetupWizard } =
+      await import("../../../src/app/(dashboard)/dashboard/tools/agent-bridge/components/SetupWizard");
 
     const container = makeContainer();
     await act(async () => {
@@ -91,9 +90,8 @@ describe("SetupWizard", { timeout: 30000 }, () => {
   }, 30000);
 
   it("navigates to step 2 when Next clicked", async () => {
-    const { SetupWizard } = await import(
-      "../../../src/app/(dashboard)/dashboard/tools/agent-bridge/components/SetupWizard"
-    );
+    const { SetupWizard } =
+      await import("../../../src/app/(dashboard)/dashboard/tools/agent-bridge/components/SetupWizard");
 
     const container = makeContainer();
     await act(async () => {
@@ -125,9 +123,8 @@ describe("SetupWizard", { timeout: 30000 }, () => {
   }, 30000);
 
   it("calls onDnsToggle when enabling DNS in step 2", async () => {
-    const { SetupWizard } = await import(
-      "../../../src/app/(dashboard)/dashboard/tools/agent-bridge/components/SetupWizard"
-    );
+    const { SetupWizard } =
+      await import("../../../src/app/(dashboard)/dashboard/tools/agent-bridge/components/SetupWizard");
 
     const onDnsToggle = vi.fn().mockResolvedValue(undefined);
     const container = makeContainer();
@@ -174,10 +171,51 @@ describe("SetupWizard", { timeout: 30000 }, () => {
     expect(onDnsToggle).toHaveBeenCalledWith("kiro", true);
   }, 30000);
 
+  it("tells the user of a capture-only agent that mappings do not apply", async () => {
+    const { SetupWizard } =
+      await import("../../../src/app/(dashboard)/dashboard/tools/agent-bridge/components/SetupWizard");
+
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const container = makeContainer();
+    await act(async () => {
+      createRoot(container).render(
+        React.createElement(SetupWizard, {
+          target: { ...mockTarget, captureOnly: true },
+          agentState: {
+            agent_id: "kiro",
+            dns_enabled: true,
+            cert_trusted: true,
+            setup_completed: false,
+            last_started_at: null,
+            last_error: null,
+          },
+          serverRunning: true,
+          serverState: mockServerState,
+          currentMappings: [],
+          onClose: vi.fn(),
+          onDnsToggle: vi.fn(),
+          onMappingsSave: vi.fn(),
+        })
+      );
+    });
+    for (let step = 0; step < 2; step++) {
+      await act(async () => {
+        Array.from(document.querySelectorAll("button"))
+          .find((b) => b.textContent?.includes("next"))
+          ?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      });
+    }
+
+    expect(document.body.innerHTML).toContain("captureOnlyNotice");
+    expect(document.body.innerHTML).not.toContain("wizardNoModelsHint");
+    expect(fetchMock).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  }, 30000);
+
   it("calls onClose when Cancel clicked on step 1", async () => {
-    const { SetupWizard } = await import(
-      "../../../src/app/(dashboard)/dashboard/tools/agent-bridge/components/SetupWizard"
-    );
+    const { SetupWizard } =
+      await import("../../../src/app/(dashboard)/dashboard/tools/agent-bridge/components/SetupWizard");
 
     const onClose = vi.fn();
     const container = makeContainer();

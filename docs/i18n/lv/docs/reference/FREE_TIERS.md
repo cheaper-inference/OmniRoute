@@ -42,6 +42,8 @@
 
 Lielākais** dokumentēts** šodienas reālā skaitļa veicinātāji: `groq` 24M (4 katram modelim vāciņi), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7.5M. `api-airforce` vairs netiek ņemts vērā: tā uzskaitītie bezmaksas modeļi tika izņemti no kataloga. Arī `longcat` vairs netiek ņemts vērā: tā LongCat-2.0 piedāvājums ir atzīmēts kā pārtraukts.
 
+<a id="correction-november-2026"></a>
+
 ## Labojums, 2026. gada novembris
 
 Līdz šim izlaišanai šajā lapā un README bija norādīti 1,62 miljardi bezmaksas marķieru mēnesī. Tas bija nepareizi. Četros baseinos bija 93% no tā, un visi četri bija mainījušies pie pakalpojumu sniedzēja, kamēr mūsu katalogs palika nemainīgs. Patiesais skaitlis šodien ir ~ 135 miljoni bezmaksas žetonu mēnesī. Tabulā ir norādīts, kas mainījās katrā pakalpojumu sniedzējā, blakus tam, ko mēs kļūdījāmies.
@@ -80,6 +82,8 @@ Ko nozīmē katrs publiskais skaits:
 - **Atzīmēts ar bezmaksas piedāvājumu** (šodien 140 + ): katrs pakalpojumu sniedzējs, kura reģistra ierakstā ir `hasFree`, tostarp meklēšanas, balss un multivides pakalpojumu sniedzēji, izmēģinājumi un reģistrēšanās kredīti.
 
 Katrs skaits tiek kataloģizēts, nevis pārbaudīts katram zvanam: tajā ir norādīts katalogā norādītais, nevis tas, ka katrs maršruts atbild tieši tagad.
+
+<a id="how-we-count"></a>
 
 ## Kā mēs skaitām
 

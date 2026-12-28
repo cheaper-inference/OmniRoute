@@ -6,7 +6,7 @@ import Icon from "@/shared/components/Icon";
 // Phase 1t.6 extraction — Issue #3501
 import { Button } from "@/shared/components";
 import ChatGptSignInButton from "@/shared/components/ChatGptSignInButton";
-import type { ProviderMessageTranslator } from "../providerPageHelpers";
+import { providerText, type ProviderMessageTranslator } from "../providerPageHelpers";
 
 interface CommandCodeAuthState {
   phase: string;
@@ -50,7 +50,7 @@ function PrimaryAddButton({
   if (providerId === "chatgpt") return <ChatGptSignInButton opensDialog onClick={onClick} />;
   return (
     <Button icon="add" onClick={onClick}>
-      {providerSupportsPat ? "Add PAT" : t("addConnection")}
+      {providerSupportsPat ? providerText(t, "addPat", "Add PAT") : t("addConnection")}
     </Button>
   );
 }
@@ -113,14 +113,14 @@ function EmptyConnectionsActions({
               gateConnectionFlow(isCommandCode ? handleOpenCommandCodeConnect : openPrimaryAddFlow)
             }
           >
-            Connect
+            {providerText(t, "connect", "Connect")}
           </Button>
           <Button
             variant="secondary"
             icon="add"
             onClick={() => gateConnectionFlow(openApiKeyAddFlow)}
           >
-            Manual API key
+            {providerText(t, "manualApiKey", "Manual API key")}
           </Button>
         </>
       ) : (
@@ -133,7 +133,7 @@ function EmptyConnectionsActions({
           />
           {providerId === "qoder" && (
             <Button variant="secondary" onClick={() => gateConnectionFlow(onOpenOAuthModal)}>
-              Experimental OAuth
+              {providerText(t, "experimentalOauth", "Experimental OAuth")}
             </Button>
           )}
           {providerId === "codex" && (
@@ -164,7 +164,7 @@ function EmptyConnectionsActions({
               icon="upload_file"
               onClick={() => gateConnectionFlow(onOpenImportGrokCli)}
             >
-              Import auth
+              {providerText(t, "importGrokAuth", "Import auth")}
             </Button>
           )}
           {providerId === "agy" && onOpenImportAgy && (

@@ -13,14 +13,14 @@ const rtkFilterCategorySchema = z.enum([
   "generic",
 ]);
 
-const rtkReplaceRuleSchema = z
+export const rtkReplaceRuleSchema = z
   .object({
     pattern: z.string().min(1),
     replacement: z.string(),
   })
   .strict();
 
-const rtkMatchOutputRuleSchema = z
+export const rtkMatchOutputRuleSchema = z
   .object({
     pattern: z.string().min(1),
     message: z.string(),

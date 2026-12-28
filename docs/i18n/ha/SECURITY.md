@@ -29,6 +29,8 @@ Idan kun gano raunin tsaro a cikin OmniRoute, da fatan za a ba da rahoto cikin k
 | 3.7.x   | ✅ Tsaro                                         |
 | < 3.7.0 | ❌ Ba a tallafawa                                |
 
+<a id="lts-support-window-v39x"></a>
+
 ## taga goyon bayan LTS (v3.9.x)
 
 Bayan 3.8.59 na gaba sigar ita ce** 3.9.0** , wanda ke buɗe layin tallafi na dogon lokaci akan reshen `stable/v3` (duba [`ROADMAP.md`](../../../ROADMAP.md) → "Mataki na 3 — v3.9.0 LTS").

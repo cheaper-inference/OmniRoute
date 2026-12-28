@@ -568,6 +568,8 @@ Ak chcete odpojiť klienta od OmniRoute, postupujte podľa [Revert client config
 
 Smerovanie preskočí potvrdené ciele a stále môže vybrať iné pripojenie alebo kombinovaný cieľ. Ak žiadny cieľ nezostane vhodný z dôvodu potvrdenej neprítomnosti, priamy chat vráti `404 model_not_found`. Uplynutie nikdy neposkytuje klientsky orientovaný `Retry-After`. Viditeľnosť katalógu a bežné cooldowny sa spravujú oddelene.
 
+<a id="runtime-state--agent-quick-reference"></a>
+
 ## Rýchla referencia agenta — stavu behu
 
 > Doslovne presunuté zo `AGENTS.md` → "Resilience Runtime State" (PR #12743), takže sprievodca agentom zostáva pod kontextovým rozpočtom 40 000. Je to zhustený pohľad na vyššie uvedené časti z pohľadu agenta; očíslované časti zostávajú úplným odkazom.

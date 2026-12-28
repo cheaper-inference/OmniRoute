@@ -265,11 +265,11 @@ Bilmeye değer üst düzey modüller:
 | Yol                   | Amaç                                                                                                                               |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL günlük kaydı)                                                                                     |
-| `db/migrations/`      | Numaralandırılmış, bağımsız `.sql` geçişleri (yazma sırasında 236 dosya; `check-migration-numbering.mjs` numaralandırmayı korur)   |
+| `db/migrations/`      | Numaralandırılmış, bağımsız `.sql` geçişleri (yazma sırasında 281 dosya; `check-migration-numbering.mjs` numaralandırmayı korur)   |
 | `db/migrationRunner/` | Taşıma koşucusu                                                                                                                    |
 | `db/adapters/`        | SQLite sürücü adaptörleri (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                        |
 | `db/repositories/`    | SQLite deposu uygulamaları (kombinasyonlar, oyun alanı ön ayarları, yönlendirme yapılandırması)                                    |
-| `db/<domain>.ts`      | Yaklaşık 175 alan adı modülü (sağlayıcılar, kombinasyonlar, apiKeys, ayarlar, kullanım,…) — bunları her zaman doğrudan içe aktarır |
+| `db/<domain>.ts`      | Yaklaşık 213 alan adı modülü (sağlayıcılar, kombinasyonlar, apiKeys, ayarlar, kullanım,…) — bunları her zaman doğrudan içe aktarır |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 

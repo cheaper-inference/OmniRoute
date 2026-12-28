@@ -1,14 +1,14 @@
 ---
 title: "Provider Reference"
-version: 3.8.56
-lastUpdated: 2026-12-23
+version: 3.8.57
+lastUpdated: 2026-12-25
 ---
 
 # Provider Reference
 
 > **Auto-generated** from `src/shared/constants/providers.ts` — do not edit by hand.
 > Regenerate with: `npm run gen:provider-reference`
-> **Last generated:** 2026-12-23
+> **Last generated:** 2026-12-25
 
 Total providers: **541**. See category breakdown below.
 

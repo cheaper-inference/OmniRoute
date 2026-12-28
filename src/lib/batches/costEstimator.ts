@@ -65,7 +65,7 @@ const CHARS_PER_TOKEN = 4; // heuristic: ~4 UTF-8 chars per token
  * Estimate the cost of submitting a JSONL batch.
  *
  * - Input tokens: heuristic `Math.ceil(bodyStr.length / 4)` per request.
- * - Output tokens: `min(max_tokens || 256, 1024)` per request.
+ * - Output tokens: `min(output limit || 256, 1024)` per request, 0 for embeddings.
  * - Batch discount: -50% on both input and output (OpenAI / Anthropic batch APIs).
  * - Prices from `DEFAULT_PRICING` in `src/shared/constants/pricing.ts`.
  * - If model is not in the table, costs are 0 and a warning is added.
@@ -89,7 +89,10 @@ export function estimateBatchCost(input: {
       const bodyStr = JSON.stringify(bodyObj);
       inputTokens += Math.ceil(bodyStr.length / CHARS_PER_TOKEN);
 
-      const rawMaxTokens = (bodyObj as Record<string, unknown>).max_tokens;
+      if (input.endpoint === "/v1/embeddings") continue;
+
+      const rawMaxTokens =
+        bodyObj.max_tokens ?? bodyObj.max_completion_tokens ?? bodyObj.max_output_tokens;
       const maxTokens =
         typeof rawMaxTokens === "number" && rawMaxTokens > 0 ? rawMaxTokens : DEFAULT_OUTPUT_TOKENS;
       outputTokens += Math.min(maxTokens, 1024);
@@ -109,7 +112,9 @@ export function estimateBatchCost(input: {
     outputRate = price.output;
     pricingSource = price.src;
   } else {
-    warnings.push(`model "${input.model}" not found in pricing table — cost shown as $0 (fallback)`);
+    warnings.push(
+      `model "${input.model}" not found in pricing table — cost shown as $0 (fallback)`
+    );
   }
 
   // Rates are per 1 million tokens

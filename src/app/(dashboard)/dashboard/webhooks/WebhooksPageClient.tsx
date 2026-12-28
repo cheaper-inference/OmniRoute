@@ -9,18 +9,14 @@ import Card from "@/shared/components/Card";
 import Icon from "@/shared/components/Icon";
 import { Spinner } from "@/shared/components/Loading";
 import { ConfirmModal } from "@/shared/components/Modal";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { AddWebhookWizard } from "./components/AddWebhookWizard";
 import { HowItWorksSidebar } from "./components/HowItWorksSidebar";
 import { WebhooksList } from "./components/WebhooksList";
 import type { WebhookItem } from "./components/WebhookCard";
+import { webhookDisplayStatus } from "./webhookDisplayStatus";
 
 type FeedbackState = { type: "success" | "error"; message: string } | null;
-
-function getStatus(wh: WebhookItem): "active" | "inactive" | "errored" {
-  if (!wh.enabled) return "inactive";
-  if (wh.failure_count > 0 || (wh.last_status !== null && wh.last_status >= 400)) return "errored";
-  return "active";
-}
 
 export function WebhooksPageClient() {
   const t = useTranslations("webhooks");
@@ -40,7 +36,7 @@ export function WebhooksPageClient() {
     try {
       const res = await fetch("/api/webhooks");
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || t("loadFailed"));
+      if (!res.ok) throw new Error(extractApiErrorMessage(data, t("loadFailed")));
       setWebhooks(Array.isArray(data.webhooks) ? data.webhooks : []);
     } catch (err) {
       setFeedback({
@@ -63,7 +59,7 @@ export function WebhooksPageClient() {
       webhooks.reduce(
         (acc, wh) => {
           acc.total += 1;
-          acc[getStatus(wh)] += 1;
+          acc[webhookDisplayStatus(wh)] += 1;
           return acc;
         },
         { total: 0, active: 0, inactive: 0, errored: 0 }
@@ -77,7 +73,8 @@ export function WebhooksPageClient() {
     try {
       const res = await fetch(`/api/webhooks/${wh.id}/test`, { method: "POST" });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || data.delivered === false) throw new Error(data.error || t("testFailed"));
+      if (!res.ok || data.delivered === false)
+        throw new Error(extractApiErrorMessage(data, t("testFailed")));
       setFeedback({ type: "success", message: t("testSuccess") });
       await load();
     } catch (err) {
@@ -99,7 +96,7 @@ export function WebhooksPageClient() {
         body: JSON.stringify({ enabled: !wh.enabled }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || t("saveFailed"));
+      if (!res.ok) throw new Error(extractApiErrorMessage(data, t("saveFailed")));
       setWebhooks((prev) =>
         prev.map((item) => (item.id === wh.id ? { ...item, enabled: !wh.enabled } : item))
       );
@@ -133,7 +130,7 @@ export function WebhooksPageClient() {
     try {
       const res = await fetch(`/api/webhooks/${deleteTarget.id}`, { method: "DELETE" });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || t("deleteFailed"));
+      if (!res.ok) throw new Error(extractApiErrorMessage(data, t("deleteFailed")));
       setWebhooks((prev) => prev.filter((w) => w.id !== deleteTarget.id));
       setDeleteTarget(null);
       setFeedback({ type: "success", message: t("deleteSuccess") });

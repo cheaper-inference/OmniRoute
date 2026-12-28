@@ -72,7 +72,7 @@ OmniRoute درجنوں AI فراہم کنندگان کے مفت tiers کو ای�
 <div align="center">
   <b>🌐 67 زبانوں میں</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="انگریزی (en)" title="انگریزی (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="انگریزی (en)" title="انگریزی (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="پرتگالی — برازیل (pt-BR)" title="پرتگالی — برازیل (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="پرتگالی (pt)" title="پرتگالی (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="ہسپانوی (es)" title="ہسپانوی (es)"></a>
@@ -868,8 +868,8 @@ deyin.ai اور Zoo Code کیٹلاگ یا CLI manifest میں شامل نہیں
 | npm ڈاؤن لوڈز، گزشتہ 30 دن            |   249,000+ | `omniroute`، جمع کرنے کی تاریخ سے پہلے کے 30 دن                                                  |
 | Docker پلز، دونوں امیجز               | 2,688,000+ | `diegosouzapw/omniroute` اور `cheaperinference/omniroute`، فروری 2026 سے                         |
 | تمام GitHub ریلیز اثاثوں کے ڈاؤن لوڈز |   775,000+ | انسٹالرز کے علاوہ اپ ڈیٹ مینی فیسٹس، سورس آرکائیوز، SBOMs اور اختیاری پیکجز                      |
-| Discord ممبران                        |      2,572 | پروجیکٹ کے Discord server کے ممبران                                                              |
-| Telegram ممبران                       |      2,410 | پروجیکٹ کے Telegram group کے ممبران                                                              |
+| Discord ممبران                        |      2,578 | پروجیکٹ کے Discord server کے ممبران                                                              |
+| Telegram ممبران                       |      2,414 | پروجیکٹ کے Telegram group کے ممبران                                                              |
 | WhatsApp followers                    |        379 | پروجیکٹ کے WhatsApp channel کے followers                                                         |
 | پہلی اشاعت سے npm ڈاؤن لوڈز           | 1,450,000+ | `omniroute`، 14 فروری – 15 نومبر 2026                                                            |
 | Docker پلز، تاریخی امیج               |  2,167,893 | `diegosouzapw/omniroute`، فروری – 29 نومبر 2026                                                  |
@@ -1421,12 +1421,12 @@ macOS یا Windows پر Podman ایک remote Podman Machine استعمال کر�
 
 | <img width="2000" height="0" alt=""> پلیٹ فارم |    ویڈیوز |     معلوم ویوز |
 | ---------------------------------------------- | --------: | -------------: |
-| YouTube                                        |     2,528 |     17,527,377 |
-| Instagram                                      |       675 |     18,210,203 |
-| TikTok                                         |       825 |     13,668,846 |
-| **کل**                                         | **4,028** | **49,406,426** |
+| YouTube                                        |     2,547 |     17,527,377 |
+| Instagram                                      |       680 |     18,210,203 |
+| TikTok                                         |       838 |     13,668,846 |
+| **کل**                                         | **4,065** | **49,406,426** |
 
-2026-12-23 کا اسنیپ شاٹ: **4,028 منفرد ویڈیوز** (YouTube 2,528 · TikTok 825 · Instagram 675)، **49,406,426 معلوم ویوز**، **2,481 چینلز اور پروفائلز**۔ ڈپلیکیٹس کو کینونیکل URL کے ذریعے ضم کیا گیا ہے اور سب سے زیادہ تعداد برقرار رکھی گئی ہے؛ جن ویڈیوز کے ویوز کی تعداد ابھی دستیاب نہیں، انہیں شمار نہیں کیا گیا۔ جمع کرنے کے اوقات پلیٹ فارم کے لحاظ سے مختلف ہوتے ہیں۔
+2026-12-23 کا اسنیپ شاٹ: **4,065 منفرد ویڈیوز** (YouTube 2,547 · TikTok 838 · Instagram 680)، **49,406,426 معلوم ویوز**، **2,505 چینلز اور پروفائلز**۔ ڈپلیکیٹس کو کینونیکل URL کے ذریعے ضم کیا گیا ہے اور سب سے زیادہ تعداد برقرار رکھی گئی ہے؛ جن ویڈیوز کے ویوز کی تعداد ابھی دستیاب نہیں، انہیں شمار نہیں کیا گیا۔ جمع کرنے کے اوقات پلیٹ فارم کے لحاظ سے مختلف ہوتے ہیں۔
 
 ### اگر آپ نے ویڈیو بنائی ہے
 
@@ -1477,7 +1477,7 @@ OmniRoute کن ٹیکنالوجیز کے ساتھ بنایا گیا ہے، جی�
   <tr><td nowrap><b>رن ٹائم</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x، 22.22.2 سے، اور 24.x سے 26.x تک)۔ Bun 1.4.5 صرف چند build scripts چلانے اور بہترین کوشش پر مبنی مطابقت کے راستے کے لیے پن کیا گیا ہے؛ یہ معاونت یافتہ رن ٹائم نہیں ہے</td></tr>
   <tr><td nowrap><b>زبان</b></td><td>ایپ اور اسٹریمنگ انجن کے لیے TypeScript 6 (<code>src/</code> اور <code>open-sse/</code>)؛ <code>bin/</code> میں موجود <code>omniroute</code> CLI، ES-module JavaScript ہے</td></tr>
   <tr><td nowrap><b>فریم ورک</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4، جس میں vendored Keak CI UI Kit (<code>packages/ui-kit</code>) شامل ہے</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>better-sqlite3 کے ذریعے WAL journaling کے ساتھ SQLite، اور driver fallback chain — <code>src/lib/db/</code> میں 178 modules، 281 migrations</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>better-sqlite3 کے ذریعے WAL journaling کے ساتھ SQLite، اور driver fallback chain — <code>src/lib/db/</code> میں 213 modules، 281 migrations</td></tr>
   <tr><td nowrap><b>میموری</b></td><td>SQLite FTS5 فل ٹیکسٹ سرچ + typed decay کے ساتھ int8-quantized ویکٹر embeddings؛ اختیاری Qdrant</td></tr>
   <tr><td nowrap><b>اسکیماز</b></td><td>Zod 4 — API contracts اور MCP ٹول کے input/output کی توثیق</td></tr>
   <tr><td nowrap><b>پروٹوکولز</b></td><td>MCP (stdio / SSE / Streamable HTTP، 129 ٹولز) + A2A v0.3 (JSON-RPC 2.0 + SSE)، A2A v1.0 کلائنٹ مطابقت کے ساتھ</td></tr>

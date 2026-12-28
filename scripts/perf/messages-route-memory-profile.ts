@@ -385,6 +385,9 @@ async function runWorker(): Promise<void> {
   try {
     const { createChatPipelineHarness } =
       await import("../../tests/integration/_chatPipelineHarness.ts");
+    // This worker runs without the suite's preloads. Without the clock, the route answers 410 for
+    // gpt-4.1 from the day OpenAI retires it.
+    await import("../../tests/_setup/modelLifecycleClock.ts");
     harness = await createChatPipelineHarness(`JON-562-${tokenEquivalent}`);
     const messagesRoute = await import("../../src/app/api/v1/messages/route.ts");
     const { perConnectionAdmissionController } =

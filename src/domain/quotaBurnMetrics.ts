@@ -39,6 +39,57 @@ function sameReset(a: string | null | undefined, b: string | null | undefined): 
   return aMs !== null && bMs !== null && Math.abs(aMs - bMs) <= 60_000;
 }
 
+function readObservation(current: QuotaBurnWindow, nowMs: number): QuotaBurnObservation | null {
+  const remaining = current.remainingPercentage;
+  const resetAt = current.resetAt;
+  if (
+    current.fractionReported === false ||
+    typeof remaining !== "number" ||
+    !Number.isFinite(remaining) ||
+    parseReset(resetAt) === null
+  ) {
+    return null;
+  }
+
+  return { remainingPercentage: remaining, resetAt: resetAt!, observedAt: nowMs };
+}
+
+function resolveBaseline(
+  priorMetric: QuotaBurnObservation | undefined,
+  previousWindow: QuotaBurnWindow | undefined,
+  previousFetchedAt: number | null | undefined,
+  resetAt: string
+): QuotaBurnObservation | null {
+  if (priorMetric) return priorMetric;
+  if (!previousWindow || previousWindow.fractionReported === false) return null;
+  if (typeof previousWindow.remainingPercentage !== "number" || !previousFetchedAt) return null;
+  if (!sameReset(previousWindow.resetAt, resetAt)) return null;
+
+  return {
+    remainingPercentage: previousWindow.remainingPercentage,
+    resetAt,
+    observedAt: previousFetchedAt,
+  };
+}
+
+function sampleBurnRate(
+  drop: number,
+  elapsedMs: number,
+  priorRate: QuotaBurnRate | undefined,
+  resetAt: string,
+  nowMs: number
+): QuotaBurnRate {
+  const sampleRate = Math.min(MAX_BURN_FRACTION_PER_HOUR, drop / 100 / (elapsedMs / 3_600_000));
+  const priorRateMatchesReset = priorRate && sameReset(priorRate.resetAt, resetAt);
+  return {
+    fractionPerHour: priorRateMatchesReset
+      ? priorRate.fractionPerHour * 0.5 + sampleRate * 0.5
+      : sampleRate,
+    resetAt,
+    observedAt: nowMs,
+  };
+}
+
 /**
  * Update the observed burn rate for each quota window without database reads.
  * A reset change or quota increase starts a new baseline; tiny changes are
@@ -55,58 +106,33 @@ export function updateQuotaBurnMetrics(
   const rates: QuotaBurnMetrics["rates"] = {};
 
   for (const [key, current] of Object.entries(currentQuotas)) {
-    const remaining = current.remainingPercentage;
-    const resetAt = current.resetAt;
-    if (
-      current.fractionReported === false ||
-      typeof remaining !== "number" ||
-      !Number.isFinite(remaining) ||
-      parseReset(resetAt) === null
-    ) {
-      continue;
-    }
-
-    const priorMetric = previousMetrics?.observations[key];
-    const previousWindow = previousQuotas?.[key];
-    const baseline: QuotaBurnObservation | null = priorMetric
-      ? priorMetric
-      : previousWindow &&
-          previousWindow.fractionReported !== false &&
-          typeof previousWindow.remainingPercentage === "number" &&
-          previousFetchedAt &&
-          sameReset(previousWindow.resetAt, resetAt)
-        ? {
-            remainingPercentage: previousWindow.remainingPercentage,
-            resetAt: resetAt!,
-            observedAt: previousFetchedAt,
-          }
-        : null;
+    const observation = readObservation(current, nowMs);
+    if (!observation) continue;
+    const { remainingPercentage: remaining, resetAt } = observation;
+    const baseline = resolveBaseline(
+      previousMetrics?.observations[key],
+      previousQuotas?.[key],
+      previousFetchedAt,
+      resetAt
+    );
 
     if (!baseline || !sameReset(baseline.resetAt, resetAt)) {
-      observations[key] = { remainingPercentage: remaining, resetAt: resetAt!, observedAt: nowMs };
+      observations[key] = observation;
       continue;
     }
 
     const priorRate = previousMetrics?.rates[key];
     if (remaining > baseline.remainingPercentage + MIN_REMAINING_DROP_PERCENT) {
       // A same-window quota increase is a correction/refill, not negative burn.
-      observations[key] = { remainingPercentage: remaining, resetAt: resetAt!, observedAt: nowMs };
+      observations[key] = observation;
       continue;
     }
 
     const elapsedMs = nowMs - baseline.observedAt;
     const drop = baseline.remainingPercentage - remaining;
     if (elapsedMs >= MIN_SAMPLE_AGE_MS && drop >= MIN_REMAINING_DROP_PERCENT) {
-      const sampleRate = Math.min(MAX_BURN_FRACTION_PER_HOUR, drop / 100 / (elapsedMs / 3_600_000));
-      const priorRateMatchesReset = priorRate && sameReset(priorRate.resetAt, resetAt);
-      rates[key] = {
-        fractionPerHour: priorRateMatchesReset
-          ? priorRate.fractionPerHour * 0.5 + sampleRate * 0.5
-          : sampleRate,
-        resetAt: resetAt!,
-        observedAt: nowMs,
-      };
-      observations[key] = { remainingPercentage: remaining, resetAt: resetAt!, observedAt: nowMs };
+      rates[key] = sampleBurnRate(drop, elapsedMs, priorRate, resetAt, nowMs);
+      observations[key] = observation;
       continue;
     }
 

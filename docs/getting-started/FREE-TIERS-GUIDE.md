@@ -50,8 +50,8 @@ These providers offer signup grants or promotional credits, subject to their eli
 
 These providers have **free tiers** with specific limits:
 
-| Provider                   | Free Limit                                                                              | Models                              | Best For |
-| -------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------- | -------- |
+| Provider                   | Free Limit                                                                              | Best For                            |
+| -------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------- |
 | **GitHub Models**          | Audited shared pool estimates ~18M tokens/month                                         | Broad model evaluation              |
 | **Hugging Face**           | Small recurring monthly pool                                                            | Experiments and model variety       |
 | **OpenRouter free models** | Shared request-limited pool; optional one-time top-up increases the recurring allowance | Broad fallback catalog              |

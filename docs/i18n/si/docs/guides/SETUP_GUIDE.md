@@ -18,6 +18,8 @@
 
 ---
 
+<a id="install-methods"></a>
+
 ## ස්ථාපන ක්රම
 
 ### npm (නිර්දේශිත)
@@ -92,21 +94,21 @@ env vars (`INITIAL_PASSWORD`, `OMNIROUTE_WS_BRIDGE_SECRET`, ආදිය) සම
 
 ### CLI විකල්ප
 
-| විධානය                  | විස්තරය                                                                                                       |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `omniroute`             | සේවාදායකය අරඹන්න (`PORT=20128`, API සහ උපකරණ පුවරුව එකම වරායේ)                                                |
-| `omniroute setup`       | මුරපදය සහ පළමු සපයන්නා සඳහා මාර්ගෝපදේශක CLI ඇතුල්වීම                                                          |
-| `omniroute doctor`      | සේවාදායකය ආරම්භ නොකර දේශීය සෞඛ්‍ය පරීක්‍ෂණ ක්‍රියාත්මක කරන්න                                                  |
-| `omniroute providers`   | CLI වෙතින් සපයන්නන් සොයා ගන්න, ලැයිස්තුගත කරන්න, වලංගු කරන්න, සහ පරීක්ෂා කරන්න                                |
-| `omniroute config`      | CLI මෙවලම් වින්‍යාස — ලැයිස්තුව, ලබා ගන්න, සකසන්න, වින්‍යාසය වලංගු කරන්න                                      |
-| `omniroute status`      | නොබැඳි තත්ව උපකරණ පුවරුව — අනුවාදය, DB, මෙවලම්, වින්‍යාසය                                                     |
-| `omniroute logs`        | API වෙතින් භාවිත ලොග ප්‍රවාහ කරන්න ( `--follow` සඳහා සහය දක්වයි)                                              |
-| `omniroute update`      | OmniRoute යාවත්කාලීන සඳහා පරීක්ෂා කරන්න හෝ අයදුම් කරන්න                                                       |
+| විධානය                   | විස්තරය                                                                                     |
+| ----------------------- | ----------------------------------------------------------------------------------------- |
+| `omniroute`             | සේවාදායකය අරඹන්න (`PORT=20128`, API සහ උපකරණ පුවරුව එකම වරායේ)                               |
+| `omniroute setup`       | මුරපදය සහ පළමු සපයන්නා සඳහා මාර්ගෝපදේශක CLI ඇතුල්වීම                                             |
+| `omniroute doctor`      | සේවාදායකය ආරම්භ නොකර දේශීය සෞඛ්‍ය පරීක්‍ෂණ ක්‍රියාත්මක කරන්න                                       |
+| `omniroute providers`   | CLI වෙතින් සපයන්නන් සොයා ගන්න, ලැයිස්තුගත කරන්න, වලංගු කරන්න, සහ පරීක්ෂා කරන්න                          |
+| `omniroute config`      | CLI මෙවලම් වින්‍යාස — ලැයිස්තුව, ලබා ගන්න, සකසන්න, වින්‍යාසය වලංගු කරන්න                              |
+| `omniroute status`      | නොබැඳි තත්ව උපකරණ පුවරුව — අනුවාදය, DB, මෙවලම්, වින්‍යාසය                                         |
+| `omniroute logs`        | API වෙතින් භාවිත ලොග ප්‍රවාහ කරන්න ( `--follow` සඳහා සහය දක්වයි)                                 |
+| `omniroute update`      | OmniRoute යාවත්කාලීන සඳහා පරීක්ෂා කරන්න හෝ අයදුම් කරන්න                                           |
 | `omniroute provider`    | සැපයුම්කරු සම්බන්ධතා කළමනාකරණය කරන්න — එකතු කරන්න, ලැයිස්තුගත කරන්න, ඉවත් කරන්න, පරීක්ෂා කරන්න, පෙරනිමි කරන්න |
-| `omniroute --port 3000` | canonical/API port 3000 ට සකසන්න                                                                              |
-| `omniroute --mcp`       | MCP සේවාදායකය ආරම්භ කරන්න (stdio ප්‍රවාහනය)                                                                   |
-| `omniroute --no-open`   | බ්‍රවුසරය ස්වයංක්‍රීයව විවෘත නොකරන්න                                                                          |
-| `omniroute --help`      | උදව් පෙන්වන්න                                                                                                 |
+| `omniroute --port 3000` | canonical/API port 3000 ට සකසන්න                                                           |
+| `omniroute --mcp`       | MCP සේවාදායකය ආරම්භ කරන්න (stdio ප්‍රවාහනය)                                                  |
+| `omniroute --no-open`   | බ්‍රවුසරය ස්වයංක්‍රීයව විවෘත නොකරන්න                                                             |
+| `omniroute --help`      | උදව් පෙන්වන්න                                                                                |
 
 හිස රහිත සැකසුම කොඩි හෝ පරිසර විචල්‍යයන් සමඟ ස්ක්‍රිප්ට් කළ හැක:
 
@@ -286,10 +288,10 @@ curl -X POST http://localhost:20128/a2a \
 
 බොහෝ යෙදවීම් සඳහා, ඔබට අවශ්ය වන්නේ මෙම විචල්ය දෙක පමණි:
 
-| විචල්යය                  | පෙරනිමිය                            | අරමුණ                                                                                                                                                            |
-| ------------------------ | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `REQUEST_TIMEOUT_MS`     | `600000`                            | upstream ප්රතිචාරය ආරම්භ වීමේ කල් ඉකුත්වීම, සැඟවුණු Undici කල් ඉකුත්වීම්, TLS fingerprint ඉල්ලීම් සහ API bridge ඉල්ලීම්/proxy කල් ඉකුත්වීම් සඳහා හවුල් මූලික අගය |
-| `STREAM_IDLE_TIMEOUT_MS` | `REQUEST_TIMEOUT_MS` වෙතින් උරුම වේ | OmniRoute විසින් SSE stream එක නවතා දැමීමට පෙර streaming chunk අතර උපරිම කාල පරතරය                                                                               |
+| විචල්යය                    | පෙරනිමිය                           | අරමුණ                                                                                                                               |
+| ------------------------ | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `REQUEST_TIMEOUT_MS`     | `600000`                         | upstream ප්රතිචාරය ආරම්භ වීමේ කල් ඉකුත්වීම, සැඟවුණු Undici කල් ඉකුත්වීම්, TLS fingerprint ඉල්ලීම් සහ API bridge ඉල්ලීම්/proxy කල් ඉකුත්වීම් සඳහා හවුල් මූලික අගය |
+| `STREAM_IDLE_TIMEOUT_MS` | `REQUEST_TIMEOUT_MS` වෙතින් උරුම වේ | OmniRoute විසින් SSE stream එක නවතා දැමීමට පෙර streaming chunk අතර උපරිම කාල පරතරය                                                      |
 
 පසුගාමී අනුකූලතාව සුරැකේ: පවතින `FETCH_TIMEOUT_MS`, `API_BRIDGE_PROXY_TIMEOUT_MS` සහ අනෙකුත් එක් එක් ස්තරයට අදාළ කල් ඉකුත්වීමේ විචල්ය තවමත් ක්රියා කරන අතර හවුල් මූලික අගය අභිබවා යයි.
 
@@ -301,19 +303,19 @@ Claude Code-අනුකූල upstream (`anthropic-compatible-cc-*`) සඳහ�
 
 ### උසස් කල් ඉකුත්වීම් අතික්රමණ
 
-| විචල්යය                                  | පෙරනිමිය                                        | අරමුණ                                                                           |
-| ---------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------- |
-| `FETCH_TIMEOUT_MS`                       | `REQUEST_TIMEOUT_MS` වෙතින් උරුම වේ             | ප්රතිචාර header ලැබෙන තෙක් භාවිත කරන upstream ප්රතිචාරය ආරම්භ වීමේ කල් ඉකුත්වීම |
-| `FETCH_HEADERS_TIMEOUT_MS`               | `FETCH_TIMEOUT_MS` වෙතින් උරුම වේ               | upstream ප්රතිචාර header ලැබීම සඳහා වන Undici කාල සීමාව                         |
-| `FETCH_BODY_TIMEOUT_MS`                  | `FETCH_TIMEOUT_MS` වෙතින් උරුම වේ               | upstream body chunk අතර Undici කාල සීමාව (`0` එය අක්රීය කරයි)                   |
-| `FETCH_CONNECT_TIMEOUT_MS`               | `30000`                                         | Undici TCP සම්බන්ධතා කල් ඉකුත්වීම                                               |
-| `FETCH_KEEPALIVE_TIMEOUT_MS`             | `4000`                                          | Undici අක්රීය keep-alive socket කල් ඉකුත්වීම                                    |
-| `TLS_CLIENT_TIMEOUT_MS`                  | `FETCH_TIMEOUT_MS` වෙතින් උරුම වේ               | `wreq-js` හරහා සිදු කරන TLS fingerprint ඉල්ලීම් සඳහා කල් ඉකුත්වීම               |
-| `API_BRIDGE_PROXY_TIMEOUT_MS`            | `REQUEST_TIMEOUT_MS` හෝ `600000` වෙතින් උරුම වේ | API port එකෙන් dashboard port එකට `/v1` proxy ඉදිරියට යැවීම සඳහා කල් ඉකුත්වීම   |
-| `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS`   | `max(API_BRIDGE_PROXY_TIMEOUT_MS, 300000)`      | API bridge server එකේ පැමිණෙන ඉල්ලීම් සඳහා කල් ඉකුත්වීම                         |
-| `API_BRIDGE_SERVER_HEADERS_TIMEOUT_MS`   | `60000`                                         | API bridge server එකේ පැමිණෙන header සඳහා කල් ඉකුත්වීම                          |
-| `API_BRIDGE_SERVER_KEEPALIVE_TIMEOUT_MS` | `5000`                                          | API bridge server එකේ keep-alive කල් ඉකුත්වීම                                   |
-| `API_BRIDGE_SERVER_SOCKET_TIMEOUT_MS`    | `0`                                             | API bridge server එකේ socket අක්රීයතා කල් ඉකුත්වීම (`0` එය අක්රීය කරයි)         |
+| විචල්යය                                    | පෙරනිමිය                                       | අරමුණ                                                                  |
+| ---------------------------------------- | -------------------------------------------- | --------------------------------------------------------------------- |
+| `FETCH_TIMEOUT_MS`                       | `REQUEST_TIMEOUT_MS` වෙතින් උරුම වේ             | ප්රතිචාර header ලැබෙන තෙක් භාවිත කරන upstream ප්රතිචාරය ආරම්භ වීමේ කල් ඉකුත්වීම   |
+| `FETCH_HEADERS_TIMEOUT_MS`               | `FETCH_TIMEOUT_MS` වෙතින් උරුම වේ               | upstream ප්රතිචාර header ලැබීම සඳහා වන Undici කාල සීමාව                   |
+| `FETCH_BODY_TIMEOUT_MS`                  | `FETCH_TIMEOUT_MS` වෙතින් උරුම වේ               | upstream body chunk අතර Undici කාල සීමාව (`0` එය අක්රීය කරයි)             |
+| `FETCH_CONNECT_TIMEOUT_MS`               | `30000`                                      | Undici TCP සම්බන්ධතා කල් ඉකුත්වීම                                           |
+| `FETCH_KEEPALIVE_TIMEOUT_MS`             | `4000`                                       | Undici අක්රීය keep-alive socket කල් ඉකුත්වීම                                |
+| `TLS_CLIENT_TIMEOUT_MS`                  | `FETCH_TIMEOUT_MS` වෙතින් උරුම වේ               | `wreq-js` හරහා සිදු කරන TLS fingerprint ඉල්ලීම් සඳහා කල් ඉකුත්වීම              |
+| `API_BRIDGE_PROXY_TIMEOUT_MS`            | `REQUEST_TIMEOUT_MS` හෝ `600000` වෙතින් උරුම වේ | API port එකෙන් dashboard port එකට `/v1` proxy ඉදිරියට යැවීම සඳහා කල් ඉකුත්වීම |
+| `API_BRIDGE_SERVER_REQUEST_TIMEOUT_MS`   | `max(API_BRIDGE_PROXY_TIMEOUT_MS, 300000)`   | API bridge server එකේ පැමිණෙන ඉල්ලීම් සඳහා කල් ඉකුත්වීම                       |
+| `API_BRIDGE_SERVER_HEADERS_TIMEOUT_MS`   | `60000`                                      | API bridge server එකේ පැමිණෙන header සඳහා කල් ඉකුත්වීම                     |
+| `API_BRIDGE_SERVER_KEEPALIVE_TIMEOUT_MS` | `5000`                                       | API bridge server එකේ keep-alive කල් ඉකුත්වීම                             |
+| `API_BRIDGE_SERVER_SOCKET_TIMEOUT_MS`    | `0`                                          | API bridge server එකේ socket අක්රීයතා කල් ඉකුත්වීම (`0` එය අක්රීය කරයි)        |
 
 > **සටහන:** streaming ඉල්ලීම් සඳහා, `FETCH_TIMEOUT_MS` ආවරණය කරන්නේ සම්බන්ධතාව පිහිටුවීම / පළමු upstream ප්රතිචාරය සඳහා රැඳී සිටීම පමණි. stream එක සක්රීය වූ පසු, OmniRoute එය නවතා දමන්නේ සැබෑ අවහිරතාවක් (`STREAM_IDLE_TIMEOUT_MS`) හෝ Undici body අක්රීයතාවක් (`FETCH_BODY_TIMEOUT_MS`) ඇති වූ විට පමණි.
 
@@ -425,9 +427,9 @@ post_install() {
 
 ## අස්ථාපනය කිරීම
 
-| විධානය                   | ක්රියාව                                                                                        |
-| ------------------------ | ---------------------------------------------------------------------------------------------- |
+| විධානය                    | ක්රියාව                                                                            |
+| ------------------------ | -------------------------------------------------------------------------------- |
 | `npm run uninstall`      | පද්ධති යෙදුම ඉවත් කරන නමුත් `~/.omniroute` තුළ ඇති **ඔබගේ දත්ත සමුදාය සහ වින්යාසයන් තබා ගනී**. |
-| `npm run uninstall:full` | යෙදුම ඉවත් කරන අතරම **සියලුම වින්යාසයන්, යතුරු සහ දත්ත සමුදායන් ස්ථිරව මකා දමයි**.             |
+| `npm run uninstall:full` | යෙදුම ඉවත් කරන අතරම **සියලුම වින්යාසයන්, යතුරු සහ දත්ත සමුදායන් ස්ථිරව මකා දමයි**.              |
 
 > සියලු ක්රම සඳහා සවිස්තරාත්මක අස්ථාපන උපදෙස් බැලීමට, [UNINSTALL.md](./UNINSTALL.md) බලන්න.

@@ -22,6 +22,7 @@ import Select from "@/shared/components/Select";
 import { matchesSearch } from "@/shared/utils/turkishText";
 import FileDetailModal from "./FileDetailModal";
 import ExpirationBadge from "./components/ExpirationBadge";
+import { batchesForFile, formatBytes, type FileRecord, type BatchRecord } from "./batchFiles";
 
 function relativeTime(ts: number, locale: string): string {
   // ts is in seconds (Unix timestamp)
@@ -35,25 +36,6 @@ function relativeTime(ts: number, locale: string): string {
   if (diffHr < 24) return formatter.format(-diffHr, "hour");
   const diffDays = Math.round(diffHr / 24);
   return formatter.format(-diffDays, "day");
-}
-
-interface FileRecord {
-  id: string;
-  filename: string;
-  bytes: number;
-  purpose: string;
-  createdAt: number;
-  expiresAt?: number | null;
-}
-
-interface BatchRecord {
-  id: string;
-  endpoint: string;
-  status: string;
-  inputFileId: string;
-  outputFileId?: string | null;
-  errorFileId?: string | null;
-  model?: string | null;
 }
 
 interface FilesListTabProps {
@@ -80,12 +62,6 @@ function PurposeBadge({ value }: Readonly<{ value: string }>) {
       {value}
     </Badge>
   );
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
 }
 
 export default function FilesListTab({
@@ -228,12 +204,7 @@ export default function FilesListTab({
                 const fileExpiresAt = file.expiresAt;
 
                 // D12 — derive "Used by" from batches prop
-                const related = (batches ?? []).filter(
-                  (b) =>
-                    b.inputFileId === file.id ||
-                    b.outputFileId === file.id ||
-                    b.errorFileId === file.id
-                );
+                const related = batchesForFile(file.id, batches);
                 const allTerminal = related.every((b) => TERMINAL_STATUSES.has(b.status));
                 const canDelete = related.length === 0 || allTerminal;
 

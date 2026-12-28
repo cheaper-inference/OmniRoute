@@ -795,9 +795,14 @@ export function isClaudeCodeOriginatedHeaders(
     return "";
   };
 
-  // Claude Code identifies itself via the user-agent header
+  // Claude Code identifies itself via the user-agent header. Model requests (CLI and Agent SDK)
+  // send `claude-cli/<version> (...)`; `claude-code/<version>` is used on its OAuth/settings calls.
   const userAgent = getHeader("user-agent");
-  if (userAgent.includes("claude-code") || userAgent.includes("anthropic-ai/claude-code")) {
+  if (
+    userAgent.includes("claude-code") ||
+    userAgent.includes("anthropic-ai/claude-code") ||
+    userAgent.includes("claude-cli/")
+  ) {
     return true;
   }
   // Also check originator if present

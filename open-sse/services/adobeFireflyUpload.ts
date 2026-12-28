@@ -17,6 +17,34 @@ import {
 import { ADOBE_FIREFLY_IMAGE_UPLOAD_URL } from "./adobeFireflyCatalog.ts";
 import { AdobeFireflyError, extractAdobeCookieHeader } from "./adobeFireflyCredentials.ts";
 
+function imageSourceFromObject(o: Record<string, unknown>): string | undefined {
+  if (typeof o.url === "string") return o.url;
+  if (typeof o.image_url === "string") return o.image_url;
+  if (o.image_url && typeof o.image_url === "object") {
+    const inner = (o.image_url as Record<string, unknown>).url;
+    return typeof inner === "string" ? inner : undefined;
+  }
+  if (typeof o.b64_json === "string") return `data:image/png;base64,${o.b64_json}`;
+  if (typeof o.base64 === "string") return `data:image/png;base64,${o.base64}`;
+  return undefined;
+}
+
+function collectChatImages(messages: unknown, push: (value: unknown) => void): void {
+  if (!Array.isArray(messages)) return;
+  for (const msg of messages) {
+    if (!msg || typeof msg !== "object") continue;
+    const content = (msg as Record<string, unknown>).content;
+    if (!Array.isArray(content)) continue;
+    for (const part of content) {
+      if (!part || typeof part !== "object") continue;
+      const p = part as Record<string, unknown>;
+      if (p.type === "image_url" || p.type === "image") {
+        push(p.image_url ?? p.image ?? p.url);
+      }
+    }
+  }
+}
+
 export function extractAdobeSourceImageSources(body: unknown, max = 4): string[] {
   if (!body || typeof body !== "object") return [];
   const b = body as Record<string, unknown>;
@@ -48,17 +76,8 @@ export function extractAdobeSourceImageSources(body: unknown, max = 4): string[]
       return;
     }
     if (v && typeof v === "object") {
-      const o = v as Record<string, unknown>;
-      if (typeof o.url === "string") push(o.url);
-      else if (typeof o.image_url === "string") push(o.image_url);
-      else if (o.image_url && typeof o.image_url === "object") {
-        const inner = (o.image_url as Record<string, unknown>).url;
-        if (typeof inner === "string") push(inner);
-      } else if (typeof o.b64_json === "string") {
-        push(`data:image/png;base64,${o.b64_json}`);
-      } else if (typeof o.base64 === "string") {
-        push(`data:image/png;base64,${o.base64}`);
-      }
+      const source = imageSourceFromObject(v as Record<string, unknown>);
+      push(source);
     }
   };
 
@@ -84,22 +103,7 @@ export function extractAdobeSourceImageSources(body: unknown, max = 4): string[]
     push(po[k]);
   }
 
-  // OpenAI chat-style content parts (rare on /v1/images but harmless).
-  if (Array.isArray(b.messages)) {
-    for (const msg of b.messages) {
-      if (!msg || typeof msg !== "object") continue;
-      const content = (msg as Record<string, unknown>).content;
-      if (!Array.isArray(content)) continue;
-      for (const part of content) {
-        if (!part || typeof part !== "object") continue;
-        const p = part as Record<string, unknown>;
-        if (p.type === "image_url" || p.type === "image") {
-          push(p.image_url ?? p.image ?? p.url);
-        }
-      }
-    }
-  }
-
+  collectChatImages(b.messages, push);
   return out.slice(0, max);
 }
 

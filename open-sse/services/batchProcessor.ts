@@ -430,6 +430,20 @@ let prevHeaders: Headers | null = null;
 let prevHeadersTimestamp: number = 0;
 const HEADERS_CACHE_TTL_MS = 60_000;
 
+async function wrapBatchResponse(item: BatchRequestItem, response: Response) {
+  let body: unknown;
+  try {
+    body = await response.clone().json();
+  } catch {
+    body = await response.text();
+  }
+  return {
+    id: `req_${uuidv4().replaceAll("-", "")}`,
+    custom_id: item.customId ?? null,
+    response: { status_code: response.status, body },
+  };
+}
+
 async function processBatchItems(batch: BatchRecord, items: BatchRequestItem[]): Promise<void> {
   const state = createBatchState(batch);
   const checkpoints = new Map<number, BatchItemCheckpoint>(
@@ -451,39 +465,17 @@ async function processBatchItems(batch: BatchRecord, items: BatchRequestItem[]):
 
     const cachedHeaders =
       prevHeaders && Date.now() - prevHeadersTimestamp < HEADERS_CACHE_TTL_MS ? prevHeaders : null;
-    if (cachedHeaders) {
-      const delay = maybeThrottle(cachedHeaders);
-      if (delay) {
-        await sleep(delay);
-      }
-    }
+    const delay = cachedHeaders ? maybeThrottle(cachedHeaders) : null;
+    if (delay) await sleep(delay);
 
     markBatchItemProcessing(batch.id, item);
 
     try {
       const response = await processSingleItemWithRetry(item, apiKey);
-      let responseBody: unknown;
-      try {
-        responseBody = await response.clone().json();
-      } catch {
-        responseBody = await response.text();
-      }
-
-      // Record the item's result so finalization can emit output/error files.
-      // The output file format expects entries like:
-      // { id, custom_id, response: { status_code, body } }
-      const wrapped = {
-        id: `req_${uuidv4().replaceAll("-", "")}`,
-        custom_id: item.customId ?? null,
-        response: {
-          status_code: response.status,
-          body: responseBody,
-        },
-      };
-
+      const wrapped = await wrapBatchResponse(item, response);
       markBatchItemResult(batch.id, item, wrapped);
       state.results.push(wrapped);
-      applyItemResult(state, response.status, responseBody);
+      applyItemResult(state, response.status, wrapped.response.body);
       prevHeaders = response.headers;
       prevHeadersTimestamp = Date.now();
     } catch (exception) {

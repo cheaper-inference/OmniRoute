@@ -75,6 +75,8 @@ Biex tgħolli l-limitu, ħlief valur ogħla `/dashboard/settings/advanced`, jew 
 
 ---
 
+<a id="npm-install-warnings-eresolve--peer--deprecated"></a>
+
 ## Twissijiet ta' npm install (ERESOLVE / peer / deprecated)
 
 Meta tħaddem `npm install -g omniroute`, tista' tara għadd kbir ta' twissijiet bħal `npm warn ERESOLVE`, avviżi dwar dipendenzi peer, u messaġġi `deprecated`. **Dawn huma mistennija u ma jagħmlux ħsara.** L-installazzjoni tkun irnexxiet jekk tara `added <N> packages` fl-output.
@@ -141,6 +143,8 @@ npm run setup:dev
 Il-checkout jimblokka l-ganċijiet taċ-ċiklu tal-ħajja awtomatikament. `setup:dev` jipprepara l-għodda dev riveduti, jivvalida dipendenzi indiġeni, jissinkronizza `.env` minn `.env.example`, u jinstalla l-ganċijiet Git.
 
 ---
+
+<a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web u Playwright Chromium
 

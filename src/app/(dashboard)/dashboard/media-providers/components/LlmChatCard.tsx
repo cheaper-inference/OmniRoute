@@ -327,6 +327,18 @@ export function LlmChatCard({
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let acc = "";
+      const appendDelta = (line: string) => {
+        const delta = extractDeltaContent(line, nativeCodex);
+        if (delta) {
+          acc += delta;
+          setMessages((prev) => {
+            const next = [...prev];
+            const last = next[next.length - 1];
+            next[next.length - 1] = { ...last, role: "assistant", content: acc };
+            return next;
+          });
+        }
+      };
       let tokenUsage: { tokensIn: number; tokensOut: number } = { tokensIn: 0, tokensOut: 0 };
       let buffer = "";
 
@@ -341,16 +353,7 @@ export function LlmChatCard({
         for (const line of lines) {
           const trimmedLine = line.trim();
           if (!trimmedLine) continue;
-          const delta = extractDeltaContent(trimmedLine, nativeCodex);
-          if (delta) {
-            acc += delta;
-            setMessages((prev) => {
-              const next = [...prev];
-              const last = next[next.length - 1];
-              next[next.length - 1] = { ...last, role: "assistant", content: acc };
-              return next;
-            });
-          }
+          appendDelta(trimmedLine);
           const usage = extractUsage(trimmedLine, nativeCodex);
           if (usage) {
             tokenUsage = {
@@ -363,16 +366,7 @@ export function LlmChatCard({
 
       // Flush remaining buffer
       if (buffer.trim()) {
-        const delta = extractDeltaContent(buffer.trim(), nativeCodex);
-        if (delta) {
-          acc += delta;
-          setMessages((prev) => {
-            const next = [...prev];
-            const last = next[next.length - 1];
-            next[next.length - 1] = { ...last, role: "assistant", content: acc };
-            return next;
-          });
-        }
+        appendDelta(buffer.trim());
       }
 
       setStats({

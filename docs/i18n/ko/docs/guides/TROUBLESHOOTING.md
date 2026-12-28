@@ -75,6 +75,8 @@ OmniRoute 프로세스 환경(예: LaunchAgent plist 또는 `systemctl edit` 통
 
 ---
 
+<a id="npm-install-warnings-eresolve--peer--deprecated"></a>
+
 ## npm install 경고(ERESOLVE / peer / deprecated)
 
 `npm install -g omniroute`를 실행하면 `npm warn ERESOLVE`, 피어 종속성 알림, `deprecated` 메시지 등 수많은 경고가 표시될 수 있습니다. **이러한 경고는 예상된 것이며 문제가 없습니다.** 출력에 `added <N> packages`가 표시되면 설치가 성공한 것입니다.
@@ -140,6 +142,8 @@ npm run setup:dev
 체크아웃은 기본적으로 수명 주기 후크를 차단합니다. `setup:dev` 검토된 개발 도구를 준비하고, 기본 종속성을 검증하고, `.env.example` 에서 `.env` 동기화하고, Git 후크를 설치합니다.
 
 ---
+
+<a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web 및 Playwright Chromium
 

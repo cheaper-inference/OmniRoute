@@ -100,6 +100,8 @@ Executa o mesmo query/URL até** 4 fornecedores em paralelo** (D22):
 
 ## Catálogo de Fornecedores
 
+<a id="deepseek-search-and-fetch"></a>
+
 ### Pesquisa e pesquisa DeepSeek
 
 O** Pesquisa DeepSeek** cartão pertence a** Fornecedores de pesquisa** em `/dashboard/providers`, com recursos de pesquisa e pesquisa. Utiliza as ferramentas DeepSeek independentes APIs, independentemente do modelo de chat DeepSeek. Adicione uma chave DeepSeek API a `deepseek-search` ou deixe que as rotas de pesquisa e pesquisa reutilizem uma ligação de chat `deepseek` ativa. As restrições de ligação da chave API ainda se aplicam a este substituto.
