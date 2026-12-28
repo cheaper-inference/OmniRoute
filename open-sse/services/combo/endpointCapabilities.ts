@@ -112,6 +112,23 @@ export type EndpointCapabilityOptions = {
   hasImageInput?: boolean;
 };
 
+function imageTargetSupportsEndpoint(
+  modelStr: string,
+  endpoint: "images" | "image-edits",
+  options: EndpointCapabilityOptions
+): boolean {
+  const entry = getImageModelEntry(modelStr);
+  if (entry === null) return false;
+  if (endpoint === "image-edits") {
+    // OpenRouter exposes text-only image models in the same catalog; they cannot accept
+    // the reference image that every edit dispatch sends.
+    return entry.provider !== "openrouter" || entry.inputModalities.includes("image");
+  }
+  if (entry.editOnly === true) return false;
+  if (options.hasImageInput === true) return true;
+  return !entry.imageRequired && !modalitiesRequireImageInput(entry.inputModalities);
+}
+
 /** Check whether a provider/model target can serve the requested endpoint. */
 export function targetSupportsEndpoint(
   modelStr: string,
@@ -123,16 +140,7 @@ export function targetSupportsEndpoint(
   const webSupport = webEndpointSupport(provider, endpoint);
   if (webSupport !== null) return webSupport;
   if (endpoint === "images" || endpoint === "image-edits") {
-    const entry = getImageModelEntry(modelStr);
-    if (entry === null) return false;
-    if (endpoint === "image-edits") {
-      // OpenRouter exposes text-only image models in the same catalog; they cannot accept
-      // the reference image that every edit dispatch sends.
-      return entry.provider !== "openrouter" || entry.inputModalities.includes("image");
-    }
-    if (entry.editOnly === true) return false;
-    if (options.hasImageInput === true) return true;
-    return !entry.imageRequired && !modalitiesRequireImageInput(entry.inputModalities);
+    return imageTargetSupportsEndpoint(modelStr, endpoint, options);
   }
   const modelId = modelStr.includes("/") ? modelStr.slice(modelStr.indexOf("/") + 1) : modelStr;
   const mediaCatalog = MEDIA_ENDPOINT_CATALOGS[endpoint];

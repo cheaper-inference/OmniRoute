@@ -243,7 +243,7 @@ function resolveImageTargetCredentials(
 async function resolveImageComboTargets(
   comboName: string,
   keyScope: ComboKeyScope | undefined,
-  hasImageInput = false
+  body: Record<string, unknown> = {}
 ) {
   const combo = await getComboByName(comboName);
   if (!combo) {
@@ -252,14 +252,13 @@ async function resolveImageComboTargets(
   }
 
   const allCombos = await getCombos();
+  const hasImageInput = Boolean(extractImageInputs(body).imageUrl);
   const projected = projectComboForEndpoint(
     combo as never,
     allCombos as never,
     "images",
     Date.now(),
-    {
-      hasImageInput,
-    }
+    { hasImageInput }
   );
   const targets = resolveComboTargets(projected.combo as never, projected.allCombos as never);
   if (!targets || targets.length === 0) {
@@ -324,8 +323,7 @@ export async function executeImageCombo(
   log: typeof logger
 ): Promise<Response> {
   // 1–2. Resolve combo targets, filtered to images-capable ones the key may use
-  const hasImageInput = Boolean(extractImageInputs(body).imageUrl);
-  const resolved = await resolveImageComboTargets(comboName, auth.keyScope, hasImageInput);
+  const resolved = await resolveImageComboTargets(comboName, auth.keyScope, body);
   if ("response" in resolved) return resolved.response;
   const { targets: imageTargets, allowedConnections, strategy } = resolved;
 
