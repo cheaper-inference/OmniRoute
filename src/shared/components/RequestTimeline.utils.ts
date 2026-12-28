@@ -343,35 +343,18 @@ export function allocateLanes(
     const { startMs, endMs } = computeBarRange(item, nowMs);
     const conversationId = item.sessionTag || null;
 
-    let placed = false;
+    let index = conversationId
+      ? lanes.findIndex(
+          (lane, i) =>
+            laneConversation[i] === conversationId && startMs - lane.endMs <= reuseWindowMs
+        )
+      : -1;
+    if (index === -1) index = lanes.findIndex((lane) => lane.endMs < startMs);
+    if (index === -1) index = lanes.length;
 
-    if (conversationId) {
-      for (let i = 0; i < lanes.length; i++) {
-        if (laneConversation[i] === conversationId && startMs - lanes[i].endMs <= reuseWindowMs) {
-          lanes[i] = { startMs, endMs };
-          laneMap.set(item.id, i);
-          placed = true;
-          break;
-        }
-      }
-    }
-
-    if (!placed) {
-      for (let i = 0; i < lanes.length; i++) {
-        if (lanes[i].endMs < startMs) {
-          lanes[i] = { startMs, endMs };
-          laneConversation[i] = conversationId;
-          laneMap.set(item.id, i);
-          placed = true;
-          break;
-        }
-      }
-    }
-    if (!placed) {
-      laneMap.set(item.id, lanes.length);
-      laneConversation.push(conversationId);
-      lanes.push({ startMs, endMs });
-    }
+    lanes[index] = { startMs, endMs };
+    laneConversation[index] = conversationId;
+    laneMap.set(item.id, index);
   }
 
   return laneMap;
