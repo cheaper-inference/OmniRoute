@@ -121,6 +121,8 @@ test("Gemini Web chat and legitimate Gemini image providers remain available", a
     REGISTRY["gemini-web"]?.models.map(({ id }) => id),
     [
       "gemini-3.1-pro",
+      "gemini-auto",
+      "gemini-4-helium",
       "gemini-4-hydrogen",
       "gemini-4-hydrogen-thinking",
       "gemini-4-neon",

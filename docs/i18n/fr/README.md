@@ -72,7 +72,7 @@ OmniRoute regroupe les offres gratuites de dizaines de fournisseurs d’IA derri
 <div align="center">
   <b>🌐 En 67 langues</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Anglais (en)" title="Anglais (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Anglais (en)" title="Anglais (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Português — Brasil (pt-BR)" title="Português — Brasil (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Português (pt)" title="Português (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Español (es)" title="Español (es)"></a>
@@ -868,8 +868,8 @@ Collecté le 2026-12-23.
 | Téléchargements npm, 30 derniers jours                       |   249,000+ | `omniroute`, les 30 jours précédant la date de collecte                                                         |
 | Téléchargements Docker, les deux images                      | 2,688,000+ | `diegosouzapw/omniroute` et `cheaperinference/omniroute`, depuis février 2026                                   |
 | Téléchargements de toutes les ressources des releases GitHub |   775,000+ | Installateurs, manifestes de mise à jour, archives des sources, SBOM et packs facultatifs                       |
-| Membres Discord                                              |      2,572 | Membres du serveur Discord du projet                                                                            |
-| Membres Telegram                                             |      2,410 | Membres du groupe Telegram du projet                                                                            |
+| Membres Discord                                              |      2,578 | Membres du serveur Discord du projet                                                                            |
+| Membres Telegram                                             |      2,414 | Membres du groupe Telegram du projet                                                                            |
 | Abonnés WhatsApp                                             |        379 | Abonnés à la chaîne WhatsApp du projet                                                                          |
 | Téléchargements npm depuis la première publication           | 1,450,000+ | `omniroute`, du 14 février au 15 novembre 2026                                                                  |
 | Téléchargements Docker, image historique                     |  2,167,893 | `diegosouzapw/omniroute`, de février au 29 novembre 2026                                                        |
@@ -1427,12 +1427,12 @@ Les titres et légendes des créateurs leur appartiennent. Certains promettent d
 
 | <img width="2000" height="0" alt=""> Plateforme |    Vidéos |   Vues connues |
 | ----------------------------------------------- | --------: | -------------: |
-| YouTube                                         |     2,528 |     17,527,377 |
-| Instagram                                       |       675 |     18,210,203 |
-| TikTok                                          |       825 |     13,668,846 |
-| **Total**                                       | **4,028** | **49,406,426** |
+| YouTube                                         |     2,547 |     17,527,377 |
+| Instagram                                       |       680 |     18,210,203 |
+| TikTok                                          |       838 |     13,668,846 |
+| **Total**                                       | **4,065** | **49,406,426** |
 
-Instantané du 2026-12-23 : **4,028 vidéos uniques** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 vues connues**, **2,481 chaînes et profils**. Les doublons sont fusionnés par URL canonique, en conservant le nombre le plus élevé ; les vidéos dont le nombre de vues n’est pas encore disponible ne sont pas comptabilisées. Les heures de collecte varient selon la plateforme.
+Instantané du 2026-12-23 : **4,065 vidéos uniques** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 vues connues**, **2,505 chaînes et profils**. Les doublons sont fusionnés par URL canonique, en conservant le nombre le plus élevé ; les vidéos dont le nombre de vues n’est pas encore disponible ne sont pas comptabilisées. Les heures de collecte varient selon la plateforme.
 
 ### Si vous avez créé une vidéo
 
@@ -1483,7 +1483,7 @@ Technologies utilisées pour construire OmniRoute, telles qu’elles sont décla
   <tr><td nowrap><b>Environnement d’exécution</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x à partir de 22.22.2, et 24.x à 26.x). Bun 1.4.5 est épinglé uniquement pour exécuter quelques scripts de build et un chemin de compatibilité avec fonctionnement optimal possible ; ce n’est pas un environnement d’exécution pris en charge</td></tr>
   <tr><td nowrap><b>Langage</b></td><td>TypeScript 6 pour l’application et le moteur de streaming (<code>src/</code> et <code>open-sse/</code>) ; la CLI <code>omniroute</code> dans <code>bin/</code> est en JavaScript ES module</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, avec le kit d’interface utilisateur Keak CI intégré au dépôt (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Base de données</b></td><td>SQLite avec journalisation WAL via better-sqlite3, avec une chaîne de repli de pilotes — 178 modules dans <code>src/lib/db/</code>, 281 migrations</td></tr>
+  <tr><td nowrap><b>Base de données</b></td><td>SQLite avec journalisation WAL via better-sqlite3, avec une chaîne de repli de pilotes — 213 modules dans <code>src/lib/db/</code>, 281 migrations</td></tr>
   <tr><td nowrap><b>Mémoire</b></td><td>Recherche en texte intégral SQLite FTS5 + plongements vectoriels quantifiés en int8 avec décroissance typée ; Qdrant en option</td></tr>
   <tr><td nowrap><b>Schémas</b></td><td>Zod 4 — contrats d’API et validation des entrées/sorties des outils MCP</td></tr>
   <tr><td nowrap><b>Protocoles</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 outils) + A2A v0.3 (JSON-RPC 2.0 + SSE), avec compatibilité client A2A v1.0</td></tr>
@@ -2413,7 +2413,7 @@ Licence MIT - consultez [LICENSE](../../../LICENSE) pour plus de détails.
 
 **[⬆ Retour en haut](#omniroute--the-free-ai-gateway)** · Créé avec ❤️ pour la communauté de l’IA open source.
 
-<sub>Créé par <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · Licence MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Créé par <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.57 · Node ≥22.22.2 · Licence MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- Discussions GitHub activées pour les questions-réponses de la communauté -->

@@ -88,6 +88,8 @@ Funktsioonilipp `RADAR_ENABLED` näitab Radari ekraane vaikimisi
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## Andmete sünkroonimine on ERALDI lubatav — privaatsuslubadus
 
 Sünkroonimise lubamise olek salvestatakse asukohta `radar_settings.opt_in` (`src/lib/db/radar.ts`,

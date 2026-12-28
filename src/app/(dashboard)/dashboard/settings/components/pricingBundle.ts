@@ -1,6 +1,6 @@
 import { collectConnectedProviderIds } from "./pricingTabFilters";
 
-export type PricingSource = "default" | "litellm" | "modelsDev" | "user";
+export type PricingSource = "default" | "litellm" | "modelsDev" | "catalog" | "user";
 
 export interface SyncStatus {
   enabled: boolean;

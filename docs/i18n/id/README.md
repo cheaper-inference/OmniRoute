@@ -72,7 +72,7 @@ OmniRoute menempatkan tier gratis dari lusinan penyedia AI di balik satu API `/v
 <div align="center">
   <b>🌐 Dalam 67 bahasa</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Bahasa Inggris (en)" title="Bahasa Inggris (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Bahasa Inggris (en)" title="Bahasa Inggris (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Bahasa Portugis — Brasil (pt-BR)" title="Bahasa Portugis — Brasil (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Bahasa Portugis (pt)" title="Bahasa Portugis (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Bahasa Spanyol (es)" title="Bahasa Spanyol (es)"></a>
@@ -1428,12 +1428,12 @@ Judul dan keterangan creator adalah milik mereka sendiri. Beberapa menjanjikan l
 
 | <img width="2000" height="0" alt=""> Platform |     Video | Tayangan yang diketahui |
 | --------------------------------------------- | --------: | ----------------------: |
-| YouTube                                       |     2,528 |              17,527,377 |
-| Instagram                                     |       675 |              18,210,203 |
-| TikTok                                        |       825 |              13,668,846 |
-| **Total**                                     | **4,028** |          **49,406,426** |
+| YouTube                                       |     2,547 |              17,527,377 |
+| Instagram                                     |       680 |              18,210,203 |
+| TikTok                                        |       838 |              13,668,846 |
+| **Total**                                     | **4,065** |          **49,406,426** |
 
-Cuplikan per 2026-12-23: **4,028 video unik** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 tayangan yang diketahui**, **2,481 kanal dan profil**. Duplikat digabung berdasarkan URL kanonis, dengan mempertahankan jumlah tertinggi; video yang belum memiliki jumlah tayangan tidak dihitung. Waktu pengumpulan berbeda-beda menurut platform.
+Cuplikan per 2026-12-23: **4,065 video unik** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 tayangan yang diketahui**, **2,505 kanal dan profil**. Duplikat digabung berdasarkan URL kanonis, dengan mempertahankan jumlah tertinggi; video yang belum memiliki jumlah tayangan tidak dihitung. Waktu pengumpulan berbeda-beda menurut platform.
 
 ### Jika Anda membuat video
 
@@ -1484,7 +1484,7 @@ Teknologi yang digunakan untuk membangun OmniRoute, sebagaimana dideklarasikan d
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x mulai dari 22.22.2, dan 24.x hingga 26.x). Bun 1.4.5 dikunci versinya hanya untuk menjalankan beberapa skrip build dan jalur kompatibilitas dengan upaya terbaik; bukan runtime yang didukung</td></tr>
   <tr><td nowrap><b>Bahasa</b></td><td>TypeScript 6 untuk aplikasi dan mesin streaming (<code>src/</code> dan <code>open-sse/</code>); CLI <code>omniroute</code> di <code>bin/</code> adalah JavaScript modul ES</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, dengan Keak CI UI Kit yang disertakan vendornya (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>SQLite dengan journaling WAL melalui better-sqlite3, dengan rantai fallback driver — 178 modul di <code>src/lib/db/</code>, 281 migrasi</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>SQLite dengan journaling WAL melalui better-sqlite3, dengan rantai fallback driver — 213 modul di <code>src/lib/db/</code>, 281 migrasi</td></tr>
   <tr><td nowrap><b>Memori</b></td><td>Pencarian teks lengkap SQLite FTS5 + embedding vektor terkuantisasi int8 dengan peluruhan bertipe; Qdrant opsional</td></tr>
   <tr><td nowrap><b>Skema</b></td><td>Zod 4 — kontrak API dan validasi input/output alat MCP</td></tr>
   <tr><td nowrap><b>Protokol</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 alat) + A2A v0.3 (JSON-RPC 2.0 + SSE) dengan kompatibilitas klien A2A v1.0</td></tr>
@@ -2418,7 +2418,7 @@ Lisensi MIT - lihat [LISENSI](../../../LICENSE) untuk detail.
 
 **[⬆ Kembali ke atas](#omniroute--the-free-ai-gateway)** · Dibuat dengan ❤️ untuk komunitas AI sumber terbuka.
 
-<sub>Dibuat oleh <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · Lisensi MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Dibuat oleh <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.57 · Node ≥22.22.2 · Lisensi MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- GitHub Discussions diaktifkan untuk Tanya Jawab komunitas -->

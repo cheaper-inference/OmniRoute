@@ -1,0 +1,1 @@
+- **fix(dashboard):** The page summary, reorder switch and pager of the Combos page can now be translated; they stayed in English in every language ([#24026](https://github.com/cheaper-inference/OmniRoute/pull/24026))

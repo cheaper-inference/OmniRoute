@@ -11,6 +11,7 @@ import { GROK_BUILD_RUNTIME_ENTRY, AMP_RUNTIME_ENTRY } from "./cliRuntimeGrokBui
 import { MISTRAL_VIBE_RUNTIME_ENTRY } from "./cliRuntimeMistralVibe";
 import { resolveMistralVibeConfigPath } from "./mistralVibeConfig";
 import { WHYCODES_RUNTIME_ENTRY } from "./cliRuntimeWhyCodes";
+import { ATOMCODE_RUNTIME_ENTRY } from "./cliRuntimeAtomCode";
 import { isLocationTrusted, findKnownPathMatch } from "./cliRuntimeKnownPath";
 import { buildHealthcheckPath } from "./cliRuntimeHealthcheckPath";
 import { appendWindowsKnownBinPaths, mergeWindowsLookupPath } from "./cliRuntimeWindowsNode";
@@ -362,6 +363,7 @@ const CLI_TOOLS: Record<string, any> = {
   },
   "mistral-vibe": MISTRAL_VIBE_RUNTIME_ENTRY,
   whycodes: WHYCODES_RUNTIME_ENTRY,
+  atomcode: ATOMCODE_RUNTIME_ENTRY,
 };
 
 /**

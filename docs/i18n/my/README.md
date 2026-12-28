@@ -72,7 +72,7 @@ OmniRoute သည် AI provider ဒါဇင်များစွာ၏ အခ�
 <div align="center">
   <b>🌐 ဘာသာစကား ၆၇ မျိုးဖြင့်</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="အင်္ဂလိပ် (en)" title="အင်္ဂလိပ် (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="အင်္ဂလိပ် (en)" title="အင်္ဂလိပ် (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="ပေါ်တူဂီ — ဘရာဇီး (pt-BR)" title="ပေါ်တူဂီ — ဘရာဇီး (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="ပေါ်တူဂီ (pt)" title="ပေါ်တူဂီ (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="စပိန် (es)" title="စပိန် (es)"></a>
@@ -868,8 +868,8 @@ deyin.ai နှင့် Zoo Code တို့သည် ကတ်တလောက
 | npm downloads, last 30 days       |   249,000+ | `omniroute`, စုဆောင်းသည့်ရက်စွဲမတိုင်မီ 30 ရက်အတွင်း                                                               |
 | Docker pulls, both images         | 2,688,000+ | `diegosouzapw/omniroute` နှင့် `cheaperinference/omniroute`၊ February 2026 မှစ၍                          |
 | GitHub release asset ဒေါင်းလုဒ်အားလုံး |   775,000+ | Installer များနှင့် update manifest များ၊ source archive များ၊ SBOM များနှင့် ရွေးချယ်နိုင်သော pack များ        |
-| Discord members                   |      2,572 | ပရောဂျက်၏ Discord server အဖွဲ့ဝင်များ                                                                     |
-| Telegram members                  |      2,410 | ပရောဂျက်၏ Telegram group အဖွဲ့ဝင်များ                                                                     |
+| Discord members                   |      2,578 | ပရောဂျက်၏ Discord server အဖွဲ့ဝင်များ                                                                     |
+| Telegram members                  |      2,414 | ပရောဂျက်၏ Telegram group အဖွဲ့ဝင်များ                                                                     |
 | WhatsApp followers                |        379 | ပရောဂျက်၏ WhatsApp channel ကို follow လုပ်သူများ                                                           |
 | ပထမဆုံး ထုတ်ဝေချိန်မှစ၍ npm ဒေါင်းလုဒ်များ  | 1,450,000+ | `omniroute`၊ ၂၀၂၆ ဖေဖော်ဝါရီ ၁၄ – နိုဝင်ဘာ ၁၅                                                             |
 | Docker pull များ၊ သမိုင်းဝင် image    |  2,167,893 | `diegosouzapw/omniroute`၊ ၂၀၂၆ ဖေဖော်ဝါရီ – နိုဝင်ဘာ ၂၉                                                   |
@@ -1424,12 +1424,12 @@ Community ဖန်တီးသူများက OmniRoute အကြောင�
 
 | <img width="2000" height="0" alt=""> ပလက်ဖောင်း |   ဗီဒီယိုများ | သိရှိထားသောကြည့်ရှုမှုများ |
 | --------------------------------------------- | --------: | ----------------: |
-| YouTube                                       |     2,528 |        17,527,377 |
-| Instagram                                     |       675 |        18,210,203 |
-| TikTok                                        |       825 |        13,668,846 |
-| **စုစုပေါင်း**                                   | **4,028** |    **49,406,426** |
+| YouTube                                       |     2,547 |        17,527,377 |
+| Instagram                                     |       680 |        18,210,203 |
+| TikTok                                        |       838 |        13,668,846 |
+| **စုစုပေါင်း**                                   | **4,065** |    **49,406,426** |
 
-2026-12-23 ရက်စွဲအခြေအနေ: **ထူးခြားသောဗီဒီယို 4,028 ခု** (YouTube 2,528 · TikTok 825 · Instagram 675)၊ **သိရှိထားသောကြည့်ရှုမှု 49,406,426 ကြိမ်**၊ **ချန်နယ်နှင့် ပရိုဖိုင် 2,481 ခု**။ ထပ်နေသောအရာများကို canonical URL အလိုက် ပေါင်းစည်းပြီး အမြင့်ဆုံးအရေအတွက်ကို ထိန်းသိမ်းထားသည်။ ကြည့်ရှုမှုအရေအတွက် မရရှိသေးသောဗီဒီယိုများကို ထည့်သွင်းတွက်ချက်ထားခြင်းမရှိပါ။ စုဆောင်းသည့်အချိန်များသည် ပလက်ဖောင်းအလိုက် ကွဲပြားနိုင်သည်။
+2026-12-23 ရက်စွဲအခြေအနေ: **ထူးခြားသောဗီဒီယို 4,065 ခု** (YouTube 2,547 · TikTok 838 · Instagram 680)၊ **သိရှိထားသောကြည့်ရှုမှု 49,406,426 ကြိမ်**၊ **ချန်နယ်နှင့် ပရိုဖိုင် 2,505 ခု**။ ထပ်နေသောအရာများကို canonical URL အလိုက် ပေါင်းစည်းပြီး အမြင့်ဆုံးအရေအတွက်ကို ထိန်းသိမ်းထားသည်။ ကြည့်ရှုမှုအရေအတွက် မရရှိသေးသောဗီဒီယိုများကို ထည့်သွင်းတွက်ချက်ထားခြင်းမရှိပါ။ စုဆောင်းသည့်အချိန်များသည် ပလက်ဖောင်းအလိုက် ကွဲပြားနိုင်သည်။
 
 ### သင်က ဗီဒီယိုတစ်ခု ဖန်တီးထားပါက
 
@@ -1480,7 +1480,7 @@ Community ဖန်တီးသူများက OmniRoute အကြောင�
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x သည် 22.22.2 မှစ၍၊ 24.x သည် 26.x အထိ)။ Bun 1.4.5 ကို build script အချို့နှင့် အကောင်းဆုံးကြိုးစားထားသည့် compatibility path ကိုသာ လုပ်ဆောင်ရန် သတ်မှတ်ထားပြီး၊ ပံ့ပိုးပေးထားသည့် runtime မဟုတ်ပါ</td></tr>
   <tr><td nowrap><b>Language</b></td><td>အက်ပ်နှင့် streaming engine အတွက် TypeScript 6 (<code>src/</code> နှင့် <code>open-sse/</code>)၊ <code>bin/</code> ရှိ <code>omniroute</code> CLI သည် ES-module JavaScript ဖြစ်သည်</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 နှင့် vendored Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>better-sqlite3 မှတစ်ဆင့် WAL journaling အသုံးပြုသည့် SQLite ဖြစ်ပြီး driver fallback chain ပါဝင်သည် — <code>src/lib/db/</code> တွင် module 178 ခု၊ migration 281 ခု</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>better-sqlite3 မှတစ်ဆင့် WAL journaling အသုံးပြုသည့် SQLite ဖြစ်ပြီး driver fallback chain ပါဝင်သည် — <code>src/lib/db/</code> တွင် module 213 ခု၊ migration 281 ခု</td></tr>
   <tr><td nowrap><b>Memory</b></td><td>SQLite FTS5 full-text search + int8-quantized vector embeddings နှင့် type အလိုက် လျော့ကျမှု၊ ရွေးချယ်နိုင်သော Qdrant</td></tr>
   <tr><td nowrap><b>Schemas</b></td><td>Zod 4 — API contract များနှင့် MCP tool input/output validation</td></tr>
   <tr><td nowrap><b>Protocols</b></td><td>MCP (stdio / SSE / Streamable HTTP၊ tool 129 ခု) + A2A v0.3 (JSON-RPC 2.0 + SSE) နှင့် A2A v1.0 client compatibility</td></tr>
@@ -2412,7 +2412,7 @@ MIT လိုင်စင် - အသေးစိတ်အချက်အလက�
 
 **[⬆ အပေါ်သို့ ပြန်သွားရန်](#omniroute--the-free-ai-gateway)** · အခမဲ့နှင့် open-source AI အသိုင်းအဝိုင်းအတွက် ❤️ ဖြင့် ဖန်တီးထားသည်။
 
-<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> မှ ဖန်တီးသည် · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT License · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> မှ ဖန်တီးသည် · OmniRoute v3.8.57 · Node ≥22.22.2 · MIT License · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- အသိုင်းအဝိုင်း၏ အမေးအဖြေများအတွက် GitHub Discussions ကို ဖွင့်ထားသည် -->

@@ -4,25 +4,15 @@ import path from "node:path";
 import os from "node:os";
 import { parse as parseToml } from "smol-toml";
 import { z } from "zod";
-import { isReDoSProne, type RtkFilterDefinition } from "./filterSchema.ts";
+import {
+  isReDoSProne,
+  rtkMatchOutputRuleSchema,
+  rtkReplaceRuleSchema,
+  type RtkFilterDefinition,
+} from "./filterSchema.ts";
 import { applyLineFilter } from "./lineFilter.ts";
 
 const MAX_TOML_BYTES = 1024 * 1024;
-
-const replaceRuleSchema = z
-  .object({
-    pattern: z.string().min(1),
-    replacement: z.string(),
-  })
-  .strict();
-
-const matchOutputRuleSchema = z
-  .object({
-    pattern: z.string().min(1),
-    message: z.string(),
-    unless: z.string().min(1).optional(),
-  })
-  .strict();
 
 const filterSchema = z
   .object({
@@ -32,8 +22,8 @@ const filterSchema = z
     filter_stderr: z.boolean().optional(),
     strip_lines_matching: z.array(z.string()).optional(),
     keep_lines_matching: z.array(z.string()).optional(),
-    replace: z.array(replaceRuleSchema).optional(),
-    match_output: z.array(matchOutputRuleSchema).optional(),
+    replace: z.array(rtkReplaceRuleSchema).optional(),
+    match_output: z.array(rtkMatchOutputRuleSchema).optional(),
     truncate_lines_at: z.number().int().min(0).optional(),
     head_lines: z.number().int().min(0).optional(),
     tail_lines: z.number().int().min(0).optional(),

@@ -500,11 +500,10 @@ type PolicyValidationStage =
  * - `"full"`: the chat router — exact name, `combo/<name>`, built-in auto routes and the
  *   model-to-combo glob mappings — followed by the resolved-model check after routing.
  * - `"exact"`: the route runs any stored combo looked up by its exact name.
- * - `"exact-bare"`: the route runs a stored combo only for an exact name with no `/`.
- * - `"exact-or-prefixed"`: like `"exact-bare"`, plus `combo/<name>` (embeddings).
+ * - `"exact-or-prefixed"`: like `"exact"`, plus `combo/<name>` (embeddings).
  * - `"none"` (the default): the route never runs a combo; the model list always applies.
  */
-export type ApiKeyComboRouting = "full" | "exact" | "exact-bare" | "exact-or-prefixed" | "none";
+export type ApiKeyComboRouting = "full" | "exact" | "exact-or-prefixed" | "none";
 
 export interface EnforceApiKeyPolicyOptions {
   /** See {@link ApiKeyComboRouting}. Omitted means `"none"`. */
@@ -904,14 +903,9 @@ async function routeRunsRequestedCombo(
       return true;
     case "exact":
       return isStoredComboName(modelStr);
-    case "exact-bare":
-      return !modelStr.includes("/") && isStoredComboName(modelStr);
-    case "exact-or-prefixed": {
-      const prefixed = modelStr.startsWith("combo/");
-      if (modelStr.includes("/") && !prefixed) return false;
+    case "exact-or-prefixed":
       if (await isStoredComboName(modelStr)) return true;
-      return prefixed && isStoredComboName(modelStr.slice("combo/".length));
-    }
+      return modelStr.startsWith("combo/") && isStoredComboName(modelStr.slice("combo/".length));
     default:
       return false;
   }

@@ -216,6 +216,8 @@ Du dažni keblumai:
 
 Žr. [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) ir [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111), kuriuose aprašyta pradinė painiava, kurią šis dokumentas paaiškina.
 
+<a id="how-it-works-persisted-auto-combos"></a>
+
 ## Kaip tai veikia (išsaugomi automatiniai deriniai)
 
 „Auto-Combo“ modulis dinamiškai įvertina teikėjo / modelio kandidatus pagal **16 deklaruotų
@@ -606,6 +608,8 @@ curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
+
+<a id="auto-router-strategies"></a>
 
 ### Automatinio maršrutizatoriaus strategijos
 

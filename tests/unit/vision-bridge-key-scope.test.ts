@@ -172,7 +172,7 @@ test("an unrestricted key keeps the configured bridge model and no key scope (un
   await guardrail.preCall(imagePayload(), { model: TEXT_MODEL, apiKeyInfo });
 
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].config.model, "openai/gpt-4o-mini");
+  assert.equal(calls[0].config.model, "openai/gpt-6-luna");
   assert.equal(calls[0].config.keyScope, undefined);
   assert.equal(calls[0].config.routeThroughOmniRoute, undefined);
 });
@@ -227,7 +227,7 @@ test("a request without an API key keeps the configured bridge model (unchanged)
   await guardrail.preCall(imagePayload(), { model: TEXT_MODEL });
 
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].config.model, "openai/gpt-4o-mini");
+  assert.equal(calls[0].config.model, "openai/gpt-6-luna");
   assert.equal(calls[0].config.keyScope, undefined);
 });
 

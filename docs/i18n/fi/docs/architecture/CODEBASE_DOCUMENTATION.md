@@ -316,7 +316,7 @@ Yksittäinen SQLite tietokanta (`getDbInstance()` in `core.ts`, WAL päiväkirja
 
 Domain-moduulit (kukin omistaa yhden tai useamman taulukon): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `creditBalance.ts` `core.ts` `databaseSettings.ts` `domainState.ts` `detailedLogs.ts` `encryption.ts`, `evals.ts`, `files.ts`, `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts`, `models.ts`, `oneproxy.ts`, `prompts.ts`, `providers.ts`, `providerLimits.ts` `readCache.ts` `proxies.ts` `reasoningCache.ts` `quotaSnapshots.ts` `registeredKeys.ts`, `secrets.ts`, `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`, `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts` `webhooks.ts`
 
-`migrations/` sisältää 168 versioitua `.sql` -tiedostoa (idempotenttia, transaktiota) ja `migrationRunner.ts` suorittaa sen käynnistyksen yhteydessä.
+`migrations/` sisältää 281 versioitua `.sql` -tiedostoa (idempotenttia, transaktiota) ja `migrationRunner.ts` suorittaa sen käynnistyksen yhteydessä.
 
 Siirtojen aikana luodut taulukot (yhteensä 123):
 

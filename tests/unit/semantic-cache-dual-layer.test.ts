@@ -1,4 +1,4 @@
-import { describe, it, beforeEach } from "node:test";
+import { describe, it, beforeEach, after } from "node:test";
 import assert from "node:assert/strict";
 import {
   SemanticCacheManager,
@@ -20,6 +20,11 @@ import {
   generateEmbeddingWithTimeout,
 } from "../../open-sse/services/cache/embeddingClient.ts";
 import { resolveSemanticCacheConfig } from "../../open-sse/config/semanticCacheConfig.ts";
+
+after(async () => {
+  const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+  resetDbInstance();
+});
 
 describe("Semantic Cache — Dual-Layer Architecture", () => {
   beforeEach(() => {
@@ -81,6 +86,18 @@ describe("Semantic Cache — Dual-Layer Architecture", () => {
         historyDepth: 3,
       });
       assert.ok(!textNoSystem.includes("system:"));
+    });
+
+    it("keeps empty text parts while skipping unsupported content", () => {
+      const content = [
+        "start",
+        { type: "image", content: "ignored" },
+        null,
+        { type: "text", text: "", content: "fallback" },
+        { type: "text", content: "middle" },
+        { text: "end", content: "ignored" },
+      ];
+      assert.equal(normalizeConversationForEmbedding([{ content }]), "user: start  middle end");
     });
 
     it("handles multipart content objects", () => {

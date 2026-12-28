@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { Field } from "@omniroute/ui-kit/field";
@@ -21,6 +20,7 @@ import {
 } from "@/shared/constants/modalityBridgeDefaults";
 import { VISION_BRIDGE_DEFAULTS } from "@/shared/constants/visionBridgeDefaults";
 
+import { clampNumber, useBridgeSettings } from "./useBridgeSettings";
 import ModalityBridgeStatsRow from "./ModalityBridgeStatsRow";
 import ModalityBridgeTestButton from "./ModalityBridgeTestButton";
 
@@ -57,52 +57,14 @@ function fromApi(data: Record<string, unknown>): VisionState {
   };
 }
 
-// The field already brings an edited value into min/max when the edit ends; an empty field
-// (`null`) falls back to the default. The clamp stays as the last guard before the PATCH.
-function clampNumber(value: number | null, min: number, max: number, fallback: number): number {
-  return Math.min(max, Math.max(min, Math.trunc(value ?? fallback)));
-}
-
 export default function ModalityBridgeVisionTab() {
   const t = useTranslations("settings");
-  const [settings, setSettings] = useState<VisionState | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/settings")
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data: unknown) => {
-        if (cancelled) return;
-        setSettings(fromApi(asSettingsRecord(data)));
-      })
-      .catch(() => {
-        if (!cancelled) setSettings(fromApi({}));
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const update = async (patch: Partial<VisionState>) => {
-    try {
-      const response = await fetch("/api/settings", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(patch),
-      });
-      if (response.ok) {
-        setSettings((previous) => (previous ? { ...previous, ...patch } : previous));
-      }
-    } catch (error) {
-      console.error("Failed to update Modality Bridge settings:", error);
-    }
-  };
+  const { settings, setLocal, update } = useBridgeSettings(
+    fromApi,
+    "Failed to update Modality Bridge settings:"
+  );
 
   if (!settings) return null;
-
-  const setLocal = (patch: Partial<VisionState>) => {
-    setSettings((previous) => (previous ? { ...previous, ...patch } : previous));
-  };
 
   const commitNumber = (
     key:
@@ -139,6 +101,8 @@ export default function ModalityBridgeVisionTab() {
     >
       <div className="space-y-4">
         <Toggle
+          side="right"
+          className="w-full"
           checked={settings.modalityBridgeVisionEnabled}
           onChange={(checked) => void update({ modalityBridgeVisionEnabled: checked })}
           label={t("visionBridgeEnabledLabel")}
@@ -146,6 +110,8 @@ export default function ModalityBridgeVisionTab() {
         />
 
         <Toggle
+          side="right"
+          className="w-full"
           checked={settings.visionBridgeRerouteTextOnly}
           onChange={(checked) => void update({ visionBridgeRerouteTextOnly: checked })}
           label={t("visionBridgeRerouteTextOnlyLabel")}
@@ -195,6 +161,8 @@ export default function ModalityBridgeVisionTab() {
         />
 
         <Toggle
+          side="right"
+          className="w-full"
           checked={settings.modalityBridgeVisionTaskAware}
           onChange={(checked) => void update({ modalityBridgeVisionTaskAware: checked })}
           label={t("modalityBridgeTaskAware")}
@@ -266,6 +234,8 @@ export default function ModalityBridgeVisionTab() {
             />
             <div className="md:col-span-2">
               <Toggle
+                side="right"
+                className="w-full"
                 checked={settings.modalityBridgeCacheEnabled}
                 onChange={(checked) => void update({ modalityBridgeCacheEnabled: checked })}
                 label={t("modalityBridgeCacheEnabled")}
@@ -314,8 +284,4 @@ export default function ModalityBridgeVisionTab() {
       </div>
     </Card>
   );
-}
-
-function asSettingsRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" ? (value as Record<string, unknown>) : {};
 }

@@ -237,6 +237,9 @@ const GENERATION_PARAM_KEYS = [
   "web_search_options",
   "search_parameters",
   "service_tier",
+  // Content filter levels: the client field, and the one /v1beta carries them in.
+  "safetySettings",
+  "_omnirouteSafetySettings",
 ] as const;
 
 type GenerationParamKey = (typeof GENERATION_PARAM_KEYS)[number];
@@ -582,21 +585,16 @@ export function invalidateStale(maxAgeMs: number): number {
 }
 
 /**
- * Clear all cache entries.
+ * Clear all cache entries. Throws when the stored entries cannot be deleted, because they would
+ * be served again.
  */
 export function clearCache(): number {
   getMemoryCache().clear();
   discardSemanticCacheMetrics();
-  let removed = 0;
-  try {
-    const db = getDbInstance();
-    const result = db.prepare("DELETE FROM semantic_cache").run();
-    removed = result.changes || 0;
-    db.prepare("UPDATE cache_metrics SET value = 0").run();
-  } catch {
-    // DB not available
-  }
-  return removed;
+  const db = getDbInstance();
+  const result = db.prepare("DELETE FROM semantic_cache").run();
+  db.prepare("UPDATE cache_metrics SET value = 0").run();
+  return result.changes || 0;
 }
 
 export function getCacheStats() {
@@ -754,7 +752,10 @@ export function responseCarriesToolCalls(response: unknown): boolean {
   });
   const fromBlocks = list(r.content).some((block) => block.type === "tool_use");
   const fromOutput = list(r.output).some(
-    (item) => item.type === "function_call" || item.type === "custom_tool_call"
+    (item) =>
+      item.type === "function_call" ||
+      item.type === "custom_tool_call" ||
+      item.type === "tool_search_call"
   );
   const fromCandidates = list(r.candidates).some((candidate) =>
     list(asRecord(candidate.content).parts).some((part) => !!part.functionCall)

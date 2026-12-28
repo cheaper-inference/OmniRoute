@@ -225,3 +225,52 @@ describe("restrictComboFiltersToOptions", () => {
     ).toBe("all");
   });
 });
+
+describe("shared catalog links", () => {
+  it("separates legacy combo overrides from the model query and writes only the selected tab", () => {
+    const params = new URLSearchParams("query=alpha&testResult=error&cQuery=beta&cTestResult=ok");
+    const models = parseModelFilters(params);
+    const combos = parseComboFilters(params);
+    expect(models).toMatchObject({ query: "alpha", testResult: "error" });
+    expect(combos).toMatchObject({ query: "beta", testResult: "ok" });
+    params.set("tab", "combos");
+    expect(parseComboFilters(params)).toEqual(combos);
+    expect(Object.fromEntries(buildCatalogSearchParams("combos", models, combos))).toEqual({
+      tab: "combos",
+      query: "beta",
+      testResult: "ok",
+    });
+  });
+
+  it("recognizes each standalone model filter after a link round trip", () => {
+    for (const query of [
+      "provider=alpha",
+      "type=text",
+      "subtype=dense",
+      "capability=tools",
+      "pricing=paid",
+      "health=down",
+      "testResult=slow",
+      "visibility=hidden",
+      "minContext=0",
+    ]) {
+      const models = parseModelFilters(new URLSearchParams(query));
+      expect(hasActiveModelFilters(models), query).toBe(true);
+      expect(buildCatalogSearchParams("models", models, DEFAULT_COMBO_FILTERS).toString()).toBe(
+        query
+      );
+    }
+  });
+
+  it("preserves zero member bounds and omits non-finite limits", () => {
+    const params = buildCatalogSearchParams("combos", DEFAULT_MODEL_FILTERS, {
+      ...DEFAULT_COMBO_FILTERS,
+      minMembers: 0,
+      maxMembers: Infinity,
+    });
+    expect(params.has("maxMembers")).toBe(false);
+    const combos = parseComboFilters(params);
+    expect(combos.minMembers).toBe(0);
+    expect(hasActiveComboFilters(combos)).toBe(true);
+  });
+});

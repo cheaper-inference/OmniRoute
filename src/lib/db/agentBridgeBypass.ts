@@ -45,7 +45,7 @@ export function replaceUserBypassPatterns(patterns: string[]): void {
 
   const deleteUserStmt = db.prepare("DELETE FROM agent_bridge_bypass WHERE source = 'user'");
   const insertStmt = db.prepare(
-    `INSERT INTO agent_bridge_bypass (pattern, source, created_at) VALUES (?, 'user', ?)`
+    `INSERT OR IGNORE INTO agent_bridge_bypass (pattern, source, created_at) VALUES (?, 'user', ?)`
   );
 
   const runTransaction = db.transaction(() => {

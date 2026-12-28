@@ -74,6 +74,15 @@ export const ORCH_STATES = [
   "cancelled",
 ] as const satisfies readonly OrchState[];
 
+export const ORCH_STATE_KEY = {
+  queued: "stateQueued",
+  running: "stateRunning",
+  waiting_approval: "stateWaitingApproval",
+  succeeded: "stateSucceeded",
+  failed: "stateFailed",
+  cancelled: "stateCancelled",
+} as const satisfies Record<OrchState, string>;
+
 // Theme-aware CSS custom properties (light values in `:root`, dark values in `.dark`
 // of src/app/globals.css) — replaces the previous fixed STATUS_HEX lookup so the
 // canvas status colors adapt to the active theme instead of always rendering dark-mode hex.

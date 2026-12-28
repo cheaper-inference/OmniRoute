@@ -72,7 +72,7 @@ OmniRoute ഡസൻകണക്കിന് AI പ്രൊവൈഡർമാര
 <div align="center">
   <b>🌐 67 ഭാഷകളിൽ</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="ഇംഗ്ലീഷ് (en)" title="ഇംഗ്ലീഷ് (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="ഇംഗ്ലീഷ് (en)" title="ഇംഗ്ലീഷ് (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="പോർച്ചുഗീസ് — ബ്രസീൽ (pt-BR)" title="പോർച്ചുഗീസ് — ബ്രസീൽ (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="പോർച്ചുഗീസ് (pt)" title="പോർച്ചുഗീസ് (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="സ്പാനിഷ് (es)" title="സ്പാനിഷ് (es)"></a>
@@ -868,8 +868,8 @@ deyin.ai, Zoo Code എന്നിവ കാറ്റലോഗിലോ CLI മ�
 | കഴിഞ്ഞ 30 ദിവസത്തെ npm ഡൗൺലോഡുകൾ    |   249,000+ | `omniroute`, ശേഖരണ തീയതിക്ക് മുമ്പുള്ള 30 ദിവസം                                                                     |
 | രണ്ട് ഇമേജുകളുടെയും Docker പുൾകൾ       | 2,688,000+ | `diegosouzapw/omniroute`, `cheaperinference/omniroute`, 2026 ഫെബ്രുവരി മുതൽ                                      |
 | എല്ലാ GitHub റിലീസ് അസറ്റ് ഡൗൺലോഡുകളും |   775,000+ | ഇൻസ്റ്റാളറുകൾ കൂടാതെ അപ്ഡേറ്റ് മാനിഫെസ്റ്റുകൾ, സോഴ്സ് ആർക്കൈവുകൾ, SBOM-കൾ, ഐച്ഛിക പാക്കുകൾ                                     |
-| Discord അംഗങ്ങൾ                   |      2,572 | പ്രോജക്റ്റിന്റെ Discord സെർവറിലെ അംഗങ്ങൾ                                                                           |
-| Telegram അംഗങ്ങൾ                  |      2,410 | പ്രോജക്റ്റിന്റെ Telegram ഗ്രൂപ്പിലെ അംഗങ്ങൾ                                                                           |
+| Discord അംഗങ്ങൾ                   |      2,578 | പ്രോജക്റ്റിന്റെ Discord സെർവറിലെ അംഗങ്ങൾ                                                                           |
+| Telegram അംഗങ്ങൾ                  |      2,414 | പ്രോജക്റ്റിന്റെ Telegram ഗ്രൂപ്പിലെ അംഗങ്ങൾ                                                                           |
 | WhatsApp പിന്തുടരുന്നവർ              |        379 | പ്രോജക്റ്റിന്റെ WhatsApp ചാനലിനെ പിന്തുടരുന്നവർ                                                                       |
 | ആദ്യ പ്രസിദ്ധീകരണം മുതൽ npm ഡൗൺലോഡുകൾ | 1,450,000+ | `omniroute`, 2026 ഫെബ്രുവരി 14 – നവംബർ 15                                                                       |
 | ചരിത്രപരമായ Docker ഇമേജ് പുൾകൾ      |  2,167,893 | `diegosouzapw/omniroute`, 2026 ഫെബ്രുവരി – നവംബർ 29                                                             |
@@ -1426,12 +1426,12 @@ port-ൽ ഒരേ process ആണ് നൽകുന്നത്, അതിന�
 
 | <img width="2000" height="0" alt=""> പ്ലാറ്റ്ഫോം |  വീഡിയോകൾ | അറിയപ്പെടുന്ന കാഴ്ചകൾ |
 | --------------------------------------------- | --------: | ----------------: |
-| YouTube                                       |     2,528 |        17,527,377 |
-| Instagram                                     |       675 |        18,210,203 |
-| TikTok                                        |       825 |        13,668,846 |
-| **ആകെ**                                       | **4,028** |    **49,406,426** |
+| YouTube                                       |     2,547 |        17,527,377 |
+| Instagram                                     |       680 |        18,210,203 |
+| TikTok                                        |       838 |        13,668,846 |
+| **ആകെ**                                       | **4,065** |    **49,406,426** |
 
-2026-12-23-ലെ സ്നാപ്ഷോട്ട്: **4,028 സവിശേഷ വീഡിയോകൾ** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 അറിയപ്പെടുന്ന കാഴ്ചകൾ**, **2,481 ചാനലുകളും പ്രൊഫൈലുകളും**. കാനോണിക്കൽ URL പ്രകാരം ഡ്യൂപ്ലിക്കേറ്റുകൾ ലയിപ്പിച്ച്, ഏറ്റവും ഉയർന്ന എണ്ണം നിലനിർത്തുന്നു; ഇതുവരെ കാഴ്ചകളുടെ എണ്ണം ലഭ്യമല്ലാത്ത വീഡിയോകൾ എണ്ണത്തിൽ ഉൾപ്പെടുത്തിയിട്ടില്ല. ശേഖരണ സമയങ്ങൾ പ്ലാറ്റ്ഫോം അനുസരിച്ച് വ്യത്യാസപ്പെടുന്നു.
+2026-12-23-ലെ സ്നാപ്ഷോട്ട്: **4,065 സവിശേഷ വീഡിയോകൾ** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 അറിയപ്പെടുന്ന കാഴ്ചകൾ**, **2,505 ചാനലുകളും പ്രൊഫൈലുകളും**. കാനോണിക്കൽ URL പ്രകാരം ഡ്യൂപ്ലിക്കേറ്റുകൾ ലയിപ്പിച്ച്, ഏറ്റവും ഉയർന്ന എണ്ണം നിലനിർത്തുന്നു; ഇതുവരെ കാഴ്ചകളുടെ എണ്ണം ലഭ്യമല്ലാത്ത വീഡിയോകൾ എണ്ണത്തിൽ ഉൾപ്പെടുത്തിയിട്ടില്ല. ശേഖരണ സമയങ്ങൾ പ്ലാറ്റ്ഫോം അനുസരിച്ച് വ്യത്യാസപ്പെടുന്നു.
 
 ### നിങ്ങൾ ഒരു വീഡിയോ നിർമ്മിച്ചെങ്കിൽ
 
@@ -1482,7 +1482,7 @@ port-ൽ ഒരേ process ആണ് നൽകുന്നത്, അതിന�
   <tr><td nowrap><b>റൺടൈം</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.22.2 മുതൽ 22.x, 24.x മുതൽ 26.x വരെ). ഏതാനും ബിൽഡ് സ്ക്രിപ്റ്റുകൾ പ്രവർത്തിപ്പിക്കാനും പരമാവധി ശ്രമിക്കുന്ന അനുയോജ്യതാ പാതയ്ക്കുമായി മാത്രം Bun 1.4.5 പിൻ ചെയ്തിരിക്കുന്നു; ഇത് പിന്തുണയ്ക്കുന്ന റൺടൈമല്ല</td></tr>
   <tr><td nowrap><b>ഭാഷ</b></td><td>ആപ്പിനും സ്ട്രീമിംഗ് എൻജിനും (<code>src/</code>, <code>open-sse/</code>) TypeScript 6; <code>bin/</code>-ലെ <code>omniroute</code> CLI ES-മൊഡ്യൂൾ JavaScript ആണ്</td></tr>
   <tr><td nowrap><b>ഫ്രെയിംവർക്ക്</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, vendored Keak CI UI Kit (<code>packages/ui-kit</code>) സഹിതം</td></tr>
-  <tr><td nowrap><b>ഡാറ്റാബേസ്</b></td><td>better-sqlite3 വഴി WAL journaling ഉള്ള SQLite, driver fallback chain സഹിതം — <code>src/lib/db/</code>-ൽ 178 മൊഡ്യൂളുകൾ, 281 migrations</td></tr>
+  <tr><td nowrap><b>ഡാറ്റാബേസ്</b></td><td>better-sqlite3 വഴി WAL journaling ഉള്ള SQLite, driver fallback chain സഹിതം — <code>src/lib/db/</code>-ൽ 213 മൊഡ്യൂളുകൾ, 281 migrations</td></tr>
   <tr><td nowrap><b>മെമ്മറി</b></td><td>SQLite FTS5 ഫുൾ-ടെക്സ്റ്റ് തിരയൽ + typed decay ഉള്ള int8-quantized vector embeddings; ഐച്ഛികമായി Qdrant</td></tr>
   <tr><td nowrap><b>സ്കീമകൾ</b></td><td>Zod 4 — API കരാറുകളും MCP ടൂൾ ഇൻപുട്ട്/ഔട്ട്പുട്ട് വാലിഡേഷനും</td></tr>
   <tr><td nowrap><b>പ്രോട്ടോക്കോളുകൾ</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 ടൂളുകൾ) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 ക്ലയന്റ് അനുയോജ്യതയോടെ</td></tr>
@@ -2414,7 +2414,7 @@ MIT ലൈസൻസ് - വിശദാംശങ്ങൾക്ക് [LICENSE]
 
 **[⬆ മുകളിലേക്ക് മടങ്ങുക](#omniroute--the-free-ai-gateway)** · ഓപ്പൺ-സോഴ്സ് AI സമൂഹത്തിനായി ❤️ സഹിതം നിർമ്മിച്ചത്.
 
-<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> സൃഷ്ടിച്ചത് · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT ലൈസൻസ് · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> സൃഷ്ടിച്ചത് · OmniRoute v3.8.57 · Node ≥22.22.2 · MIT ലൈസൻസ് · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- സമൂഹത്തിന്റെ ചോദ്യോത്തരങ്ങൾക്കായി GitHub Discussions പ്രവർത്തനക്ഷമമാക്കി -->

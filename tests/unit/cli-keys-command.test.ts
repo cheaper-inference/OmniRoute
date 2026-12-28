@@ -14,6 +14,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import Database from "better-sqlite3";
+import { connectionRefused } from "./_helpers/connectionRefused.ts";
 
 const ORIGINAL_DATA_DIR = process.env.DATA_DIR;
 const ORIGINAL_STORAGE_ENCRYPTION_KEY = process.env.STORAGE_ENCRYPTION_KEY;
@@ -43,7 +44,7 @@ async function withCliKeysEnv(fn: (dataDir: string, dbPath: string) => Promise<v
   process.env.DATA_DIR = dataDir;
   delete process.env.STORAGE_ENCRYPTION_KEY;
   globalThis.fetch = (async () => {
-    throw new Error("server offline");
+    throw connectionRefused();
   }) as typeof fetch;
 
   const originalLog = console.log;
