@@ -95,7 +95,7 @@
         "labeledAt": "2026-12-28T20:24:53Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-28T20:29:21.940Z",
     "attempts": 0,
     "bisect": null,
@@ -290,7 +290,8 @@
         "author": "JxnLexn",
         "labeledAt": "2026-12-28T20:01:16Z"
       }
-    ]
+    ],
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -377,39 +378,6 @@
     "culprits": 5
   },
   "history": [
-    {
-      "at": "2026-12-27T21:47:15.664Z",
-      "type": "landed",
-      "batchId": "b99",
-      "prs": [
-        23512,
-        23513,
-        23514,
-        23517,
-        23518,
-        23520,
-        23521,
-        23522,
-        23524,
-        23525,
-        23526,
-        23527,
-        23530,
-        23534,
-        23537,
-        23538,
-        23539,
-        23542,
-        23543,
-        23545,
-        23554,
-        23555,
-        23557,
-        23559
-      ],
-      "sha": "44f95d83facae3ac0cd7b90d856e9de03483bc0e",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52176163748"
-    },
     {
       "at": "2026-12-27T22:08:58.476Z",
       "type": "checks-green",
@@ -3955,9 +3923,34 @@
       ],
       "sha": "90ccc26bfc482e07b655c44a662a528570789ee3",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52383380372"
+    },
+    {
+      "at": "2026-12-28T21:04:24.981Z",
+      "type": "checks-green",
+      "batchId": "b150",
+      "prs": [
+        20349,
+        19720,
+        24447,
+        24448,
+        24449,
+        24450,
+        24451,
+        24452,
+        24453,
+        24458,
+        24460,
+        24461
+      ],
+      "sha": "7825a70efbe180a4307f863c3b015ea6b3270d3f",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52385117565"
     }
   ],
-  "updatedAt": "2026-12-28T21:03:41.043Z",
+  "updatedAt": "2026-12-28T21:05:25.221Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-28T21:03:04.714Z"
+  "lastFullReadAt": "2026-12-28T21:03:04.714Z",
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-28T21:05:25.221Z"
+  }
 }
