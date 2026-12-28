@@ -738,3 +738,20 @@ test("Chat stream state without client tools retains the finalized provider body
   const finalBody = { input: "hello" };
   assert.strictEqual(resolveStreamStateBody(FORMATS.OPENAI, clientBody, finalBody), finalBody);
 });
+
+test("Claude stream state copies client fields and preserves the tool schema without a final body", () => {
+  const clientBody = {
+    model: "client-model",
+    tools: [{ name: "read_file", input_schema: TOOL_SCHEMA }],
+  };
+  const result = record(resolveStreamStateBody(FORMATS.CLAUDE, clientBody, null));
+  assert.notStrictEqual(result, clientBody);
+  assert.deepEqual(result, clientBody);
+  assert.strictEqual(result.tools, clientBody.tools);
+});
+
+test("Chat stream state falls back to the original request when tools and final body are absent", () => {
+  const clientBody = { messages: [{ role: "user", content: "hello" }] };
+  assert.strictEqual(resolveStreamStateBody(FORMATS.OPENAI, clientBody, undefined), clientBody);
+  assert.equal(resolveStreamStateBody(FORMATS.OPENAI, undefined, undefined), undefined);
+});
