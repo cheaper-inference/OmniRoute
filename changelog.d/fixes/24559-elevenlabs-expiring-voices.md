@@ -1,0 +1,1 @@
+- **fix(providers):** the ElevenLabs voices behind `nova`, `bella`, `fable` and `brian` expire on December 31, 2026. These names now use Talia and Sawyer, the replacements ElevenLabs lists. The new voices need a paid ElevenLabs plan over the API ([#24559](https://github.com/cheaper-inference/OmniRoute/pull/24559))
