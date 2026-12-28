@@ -29,6 +29,8 @@
 | 3.7.x   | ✅ Nchekwa                                         |
 | < 3.7.0 | ❌ Anaghị akwado ya                                |
 
+<a id="lts-support-window-v39x"></a>
+
 ## windo nkwado LTS (v3.9.x)
 
 Mgbe 3.8.59 ọzọ version bụ** 3.9.0** , nke na-emepe ahịrị nkwado ogologo oge na ngalaba `stable/v3` (lee [`ROADMAP.md`](../../../ROADMAP.md) → "Phase 3 — v3.9.0 LTS").

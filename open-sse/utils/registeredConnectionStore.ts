@@ -17,6 +17,7 @@ export type RegisteredConnectionStore = {
   ) => DispatchHealthMerge;
   codexFences?: CodexFenceStore;
   getProviderConnectionById: (id: string) => Promise<unknown>;
+  updateProviderConnection?: (id: string, data: Record<string, unknown>) => Promise<unknown>;
   mergeConnectionProviderSpecificData: (
     id: string,
     patch: Record<string, unknown> | MetadataPatch

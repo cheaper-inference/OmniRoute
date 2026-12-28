@@ -265,11 +265,11 @@ Modules op het hoogste niveau die de moeite waard zijn om te weten:
 | Pad                   | Doel                                                                                                                                    |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                                            |
-| `db/migrations/`      | Genummerde, idempotente `.sql` migraties (236 bestanden op het moment van schrijven; `check-migration-numbering.mjs` bewaakt nummering) |
+| `db/migrations/`      | Genummerde, idempotente `.sql` migraties (281 bestanden op het moment van schrijven; `check-migration-numbering.mjs` bewaakt nummering) |
 | `db/migrationRunner/` | Migratie loper                                                                                                                          |
 | `db/adapters/`        | SQLite stuurprogramma-adapters (better-sqlite3, knooppunt:sqlite, bun:sqlite, sql.js)                                                   |
 | `db/repositories/`    | SQLite repository-implementaties (combo's, voorinstellingen voor speeltuinen, routeringsconfiguratie)                                   |
-| `db/<domain>.ts`      | Ongeveer 175 domeinmodules (providers, combo's, apiKeys, instellingen, gebruik, …) — importeert deze altijd rechtstreeks                |
+| `db/<domain>.ts`      | Ongeveer 213 domeinmodules (providers, combo's, apiKeys, instellingen, gebruik, …) — importeert deze altijd rechtstreeks                |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 

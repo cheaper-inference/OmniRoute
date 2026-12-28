@@ -21,25 +21,16 @@ type AntigravityUsageMetadata = {
   cachedContentTokenCount?: number;
 };
 
-// Convert OpenAI SSE chunk to Antigravity SSE format
-// Real Antigravity format:
-//   data: {"response":{"candidates":[{"content":{"role":"model","parts":[...]}, "finishReason":"STOP"}], "usageMetadata":{...}, "modelVersion":"...", "responseId":"..."}}
-// Tool calls: OpenAI sends incremental args across chunks → accumulate and emit ONCE at finish
-export function openaiToAntigravityResponse(chunk, state) {
-  if (!chunk) return null;
+type ToolCall = { id?: string; index?: number; function?: { name?: string; arguments?: string } };
+type ToolCallState = {
+  _toolCallAccum: Record<string, { id: string; name: string; arguments: string }>;
+};
 
-  const choice = chunk.choices?.[0];
-  if (!choice) return chunk.usage ? usageOnlyChunkResponse(chunk.usage, state) : null;
-
-  const delta = choice.delta || {};
-  const finishReason = choice.finish_reason;
-
-  // Init state
-  if (!state._toolCallAccum) state._toolCallAccum = {};
-  if (!state._responseId) state._responseId = chunk.id || `resp_${Date.now()}`;
-  if (!state._modelVersion) state._modelVersion = chunk.model || "";
-
-  const parts = [];
+function collectDeltaParts(
+  delta: { content?: string; tool_calls?: ToolCall[] },
+  state: ToolCallState
+) {
+  const parts: AntigravityCandidate["content"]["parts"] = [];
 
   // Thinking/reasoning → thought part. OpenRouter and Groq name the field `reasoning`;
   // reasoning_content wins, and a value that is not a string is not a thought.
@@ -64,38 +55,55 @@ export function openaiToAntigravityResponse(chunk, state) {
       if (tc.id) accum.id = tc.id;
       appendToolCallFragment(state, accum, tc);
     }
-    // Skip emit — wait for finish_reason
-    if (parts.length === 0 && !finishReason) return null;
   }
+  return parts;
+}
 
-  // On finish, emit accumulated tool calls as complete functionCall parts
-  if (finishReason) {
-    const indices = Object.keys(state._toolCallAccum);
-    for (const idx of indices) {
-      const accum = state._toolCallAccum[idx];
-      let args = {};
-      try {
-        args = JSON.parse(accum.arguments);
-      } catch {
-        /* empty */
-      }
-      parts.push({
-        functionCall: {
-          name: accum.name,
-          args,
-        },
-      });
+function flushToolCalls(state: ToolCallState, parts: AntigravityCandidate["content"]["parts"]) {
+  const indices = Object.keys(state._toolCallAccum);
+  for (const idx of indices) {
+    const accum = state._toolCallAccum[idx];
+    let args = {};
+    try {
+      args = JSON.parse(accum.arguments);
+    } catch {
+      // Preserve the existing empty argument object for incomplete JSON.
     }
-    // A repeated finish chunk must not emit the same calls again.
-    state._toolCallAccum = {};
+    parts.push({
+      functionCall: {
+        name: accum.name,
+        args,
+      },
+    });
   }
+  // A repeated finish chunk must not emit the same calls again.
+  state._toolCallAccum = {};
+}
 
-  // Skip empty non-finish chunks
-  if (parts.length === 0 && !finishReason) return null;
+// Convert OpenAI SSE chunk to Antigravity SSE format
+// Real Antigravity format:
+//   data: {"response":{"candidates":[{"content":{"role":"model","parts":[...]}, "finishReason":"STOP"}], "usageMetadata":{...}, "modelVersion":"...", "responseId":"..."}}
+// Tool calls: OpenAI sends incremental args across chunks → accumulate and emit ONCE at finish
+export function openaiToAntigravityResponse(chunk, state) {
+  if (!chunk) return null;
 
-  // Ensure at least empty text part on finish with no content
-  if (parts.length === 0 && finishReason) {
-    parts.push({ text: "" });
+  const choice = chunk.choices?.[0];
+  if (!choice) return chunk.usage ? usageOnlyChunkResponse(chunk.usage, state) : null;
+
+  const delta = choice.delta || {};
+  const finishReason = choice.finish_reason;
+
+  // Init state
+  if (!state._toolCallAccum) state._toolCallAccum = {};
+  if (!state._responseId) state._responseId = chunk.id || `resp_${Date.now()}`;
+  if (!state._modelVersion) state._modelVersion = chunk.model || "";
+
+  const parts = collectDeltaParts(delta, state);
+  if (finishReason) {
+    flushToolCalls(state, parts);
+    if (parts.length === 0) parts.push({ text: "" });
+  } else if (parts.length === 0) {
+    return null;
   }
 
   // Build candidate

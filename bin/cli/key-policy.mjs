@@ -1,4 +1,5 @@
 import { apiFetch, isServerUp } from "./api.mjs";
+import { UnknownContextError } from "./contexts.mjs";
 import { t } from "./i18n.mjs";
 
 class PolicyCommandError extends Error {}
@@ -83,7 +84,7 @@ function reportError(error) {
   console.error(
     t("common.error", {
       message:
-        error instanceof PolicyCommandError
+        error instanceof PolicyCommandError || error instanceof UnknownContextError
           ? error.message
           : "Unable to read or update key policy; check the active context and server connection",
     })

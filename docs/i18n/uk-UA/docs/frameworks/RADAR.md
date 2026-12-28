@@ -87,6 +87,8 @@
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## Синхронізація даних — це ОКРЕМА функція, яку потрібно ввімкнути — обіцянка конфіденційності
 
 Згода на синхронізацію зберігається в `radar_settings.opt_in` (`src/lib/db/radar.ts`,

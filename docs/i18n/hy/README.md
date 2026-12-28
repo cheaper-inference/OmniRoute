@@ -72,7 +72,7 @@ OmniRoute-ը տասնյակ AI մատակարարների անվճար մակա�
 <div align="center">
   <b>🌐 67 լեզվով</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Անգլերեն (en)" title="Անգլերեն (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Անգլերեն (en)" title="Անգլերեն (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Պորտուգալերեն — Բրազիլիա (pt-BR)" title="Պորտուգալերեն — Բրազիլիա (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Պորտուգալերեն (pt)" title="Պորտուգալերեն (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Իսպաներեն (es)" title="Իսպաներեն (es)"></a>
@@ -868,8 +868,8 @@ deyin.ai-ն և Zoo Code-ը ներառված չեն կատալոգում կամ C
 | npm ներբեռնումներ, վերջին 30 օրը                       |   249,000+ | `omniroute`, հավաքագրման ամսաթվին նախորդող 30 օրը                                                                          |
 | Docker pull-ներ, երկու image-ները                      | 2,688,000+ | `diegosouzapw/omniroute` և `cheaperinference/omniroute`, 2026 թվականի փետրվարից                                            |
 | GitHub-ի թողարկումների բոլոր asset-ների ներբեռնումները |   775,000+ | Տեղադրիչներ, թարմացման մանիֆեստներ, source արխիվներ, SBOM-ներ և կամընտիր փաթեթներ                                          |
-| Discord-ի անդամներ                                     |      2,572 | Նախագծի Discord սերվերի անդամներ                                                                                           |
-| Telegram-ի անդամներ                                    |      2,410 | Նախագծի Telegram խմբի անդամներ                                                                                             |
+| Discord-ի անդամներ                                     |      2,578 | Նախագծի Discord սերվերի անդամներ                                                                                           |
+| Telegram-ի անդամներ                                    |      2,414 | Նախագծի Telegram խմբի անդամներ                                                                                             |
 | WhatsApp-ի հետևորդներ                                  |        379 | Նախագծի WhatsApp ալիքի հետևորդներ                                                                                          |
 | npm ներբեռնումներ առաջին հրապարակումից ի վեր           | 1,450,000+ | `omniroute`, 2026 թվականի փետրվարի 14 – նոյեմբերի 15                                                                       |
 | Docker pull-ներ, պատմական image-ը                      |  2,167,893 | `diegosouzapw/omniroute`, 2026 թվականի փետրվար – նոյեմբերի 29                                                              |
@@ -1428,12 +1428,12 @@ Linux/systemd Quadlet-ի կարգավորում։
 
 | <img width="2000" height="0" alt=""> Հարթակ | Տեսանյութեր | Հայտնի դիտումներ |
 | ------------------------------------------- | ----------: | ---------------: |
-| YouTube                                     |       2,528 |       17,527,377 |
-| Instagram                                   |         675 |       18,210,203 |
-| TikTok                                      |         825 |       13,668,846 |
-| **Ընդամենը**                                |   **4,028** |   **49,406,426** |
+| YouTube                                     |       2,547 |       17,527,377 |
+| Instagram                                   |         680 |       18,210,203 |
+| TikTok                                      |         838 |       13,668,846 |
+| **Ընդամենը**                                |   **4,065** |   **49,406,426** |
 
-2026-12-23-ի դրությամբ՝ **4,028 եզակի տեսանյութ** (YouTube՝ 2,528 · TikTok՝ 825 · Instagram՝ 675), **49,406,426 հայտնի դիտում**, **2,481 ալիք և պրոֆիլ**։ Կրկնօրինակները միավորվում են կանոնական URL-ով՝ պահպանելով ամենաբարձր հաշվիչը․ դիտումների քանակ դեռ չունեցող տեսանյութերը չեն հաշվարկվում։ Հավաքագրման ժամերը տարբեր են՝ կախված հարթակից։
+2026-12-23-ի դրությամբ՝ **4,065 եզակի տեսանյութ** (YouTube՝ 2,547 · TikTok՝ 838 · Instagram՝ 680), **49,406,426 հայտնի դիտում**, **2,505 ալիք և պրոֆիլ**։ Կրկնօրինակները միավորվում են կանոնական URL-ով՝ պահպանելով ամենաբարձր հաշվիչը․ դիտումների քանակ դեռ չունեցող տեսանյութերը չեն հաշվարկվում։ Հավաքագրման ժամերը տարբեր են՝ կախված հարթակից։
 
 ### Եթե տեսանյութ եք ստեղծել
 
@@ -1484,7 +1484,7 @@ Linux/systemd Quadlet-ի կարգավորում։
   <tr><td nowrap><b>Կատարման միջավայր</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x՝ 22.22.2-ից սկսած, իսկ 24.x-ից մինչև 26.x)։ Bun 1.4.5-ը ամրագրված է միայն մի քանի build-սկրիպտներ և հնարավորինս համատեղելիության ուղի գործարկելու համար․ այն աջակցվող կատարման միջավայր չէ</td></tr>
   <tr><td nowrap><b>Լեզու</b></td><td>TypeScript 6՝ հավելվածի և հոսքային շարժիչի համար (<code>src/</code> և <code>open-sse/</code>)․ <code>omniroute</code> CLI-ը <code>bin/</code>-ում ES մոդուլային JavaScript է</td></tr>
   <tr><td nowrap><b>Ֆրեյմվորք</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4՝ vendored Keak CI UI Kit-ով (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Տվյալների բազա</b></td><td>SQLite՝ WAL journaling-ով, better-sqlite3-ի միջոցով, driver fallback chain-ով — <code>src/lib/db/</code>-ում 178 մոդուլ, 281 միգրացիա</td></tr>
+  <tr><td nowrap><b>Տվյալների բազա</b></td><td>SQLite՝ WAL journaling-ով, better-sqlite3-ի միջոցով, driver fallback chain-ով — <code>src/lib/db/</code>-ում 213 մոդուլ, 281 միգրացիա</td></tr>
   <tr><td nowrap><b>Հիշողություն</b></td><td>SQLite FTS5 ամբողջատեքստային որոնում + int8-քվանտավորված վեկտորային ներկառուցումներ՝ տիպավորված նվազումով․ ընտրովի Qdrant</td></tr>
   <tr><td nowrap><b>Սխեմաներ</b></td><td>Zod 4 — API պայմանագրեր և MCP գործիքների մուտքի/ելքի վավերացում</td></tr>
   <tr><td nowrap><b>Արձանագրություններ</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 գործիք) + A2A v0.3 (JSON-RPC 2.0 + SSE)՝ A2A v1.0 հաճախորդի համատեղելիությամբ</td></tr>
@@ -2418,7 +2418,7 @@ MIT լիցենզիա — մանրամասների համար տես [LICENSE](..
 
 **[⬆ Վերադառնալ վերև](#omniroute--the-free-ai-gateway)** · Ստեղծված է ❤️-ով՝ բաց կոդով AI համայնքի համար։
 
-<sub>Ստեղծել է <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT License · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Ստեղծել է <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.57 · Node ≥22.22.2 · MIT License · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- GitHub Discussions-ը միացված է համայնքի հարցերի և պատասխանների համար -->

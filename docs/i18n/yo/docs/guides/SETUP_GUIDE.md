@@ -18,6 +18,8 @@
 
 ---
 
+<a id="install-methods"></a>
+
 ## Awọn ọna Fi sori ẹrọ
 
 ### npm (a ṣe iṣeduro)

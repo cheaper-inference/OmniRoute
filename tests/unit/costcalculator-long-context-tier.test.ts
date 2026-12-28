@@ -99,7 +99,9 @@ test("OpenAI default rows carry the documented >272K tier (2x input/cache, 1.5x 
     "gpt-5.6-terra",
     "gpt-5.6-luna",
     "gpt-5.5",
+    "gpt-5.5-pro",
     "gpt-5.4",
+    "gpt-5.4-pro",
   ]) {
     const row = openai[model];
     const tier = row.long_context;
@@ -114,6 +116,25 @@ test("OpenAI default rows carry the documented >272K tier (2x input/cache, 1.5x 
   }
   // Short-context models without a long-context price stay flat.
   assert.equal(openai["gpt-5.4-mini"].long_context, undefined);
+});
+
+test("OpenAI rows match the published standard rates", () => {
+  // https://developers.openai.com/api/docs/pricing. The -pro models have no cached-input
+  // discount, so a cached token costs the same as an uncached one.
+  const published = {
+    "gpt-5.6-terra": { input: 2, cached: 0.2, cache_creation: 2.5, output: 12 },
+    "gpt-5.6-luna": { input: 0.2, cached: 0.02, cache_creation: 0.25, output: 1.2 },
+    "gpt-5.5-pro": { input: 30, cached: 30, cache_creation: 30, output: 180 },
+    "gpt-5.4-pro": { input: 30, cached: 30, cache_creation: 30, output: 180 },
+    "gpt-5.4-mini": { input: 0.75, cached: 0.075, cache_creation: 0.75, output: 4.5 },
+    "gpt-5.4-nano": { input: 0.2, cached: 0.02, cache_creation: 0.2, output: 1.25 },
+  };
+  const openai = getDefaultPricing().openai;
+  for (const [model, rates] of Object.entries(published)) {
+    const { long_context: _longContext, ...row } = openai[model];
+    // OpenAI bills reasoning tokens as output tokens.
+    assert.deepEqual(row, { ...rates, reasoning: rates.output }, model);
+  }
 });
 
 test("openai/gpt-5.4 matches the published standard rates", () => {

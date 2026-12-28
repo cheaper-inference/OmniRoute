@@ -29,6 +29,8 @@ Nếu bạn phát hiện lỗ hổng bảo mật trong OmniRoute, vui lòng báo
 | 3.7.x     | ✅ Bảo mật                                                 |
 | < 3.7.0   | ❌ Không được hỗ trợ                                       |
 
+<a id="lts-support-window-v39x"></a>
+
 ## cửa sổ hỗ trợ LTS (v3.9.x)
 
 Sau 3.8.59 phiên bản tiếp theo là** 3.9.0** , mở ra đường hỗ trợ dài hạn trên nhánh `stable/v3` (xem [`ROADMAP.md`](../../../ROADMAP.md) → "Giai đoạn 3 — v3.9.0 LTS").

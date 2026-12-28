@@ -364,3 +364,27 @@ test("quota monitor exposes runtime snapshot and restarts when the session accou
     assert.equal(calls, 1);
   });
 });
+
+test("a successful poll clears stale measurements when the new values are invalid", async () => {
+  const provider = "quota-invalid-snapshot";
+  const sessionId = "quota-invalid-session";
+  let calls = 0;
+  registerMonitorFetcher(provider, async () =>
+    ++calls === 1
+      ? { used: 10, total: 100, percentUsed: 0.1, resetAt: "2026-04-12T15:00:00.000Z" }
+      : { used: Infinity, total: -Infinity, percentUsed: Number.NaN, resetAt: "   " }
+  );
+  await withFakeTimers(async ({ runNextTimer }) => {
+    startQuotaMonitor(sessionId, provider, "conn", createConnection({ quotaMonitorEnabled: true }));
+    await runNextTimer();
+    assert.equal(getQuotaMonitorSnapshot(sessionId)?.lastQuotaUsed, 10);
+    await runNextTimer();
+    const snapshot = getQuotaMonitorSnapshot(sessionId);
+    assert.equal(snapshot?.status, "idle");
+    assert.equal(snapshot?.lastQuotaUsed, null);
+    assert.equal(snapshot?.lastQuotaTotal, null);
+    assert.equal(snapshot?.lastQuotaPercent, null);
+    assert.equal(snapshot?.lastResetAt, null);
+    assert.equal(snapshot?.totalPolls, 2);
+  });
+});

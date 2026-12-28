@@ -322,7 +322,7 @@ Hifadhidata ya Singleton SQLite (`getDbInstance()` katika `core.ts`, uandishi wa
 
 Moduli za kikoa (kila moja inamiliki jedwali moja au zaidi): `apiKeys.ts`, `backup.ts`, `batches.ts` `evals.ts` `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts`, `creditBalance.ts`, `databaseSettings.ts`, `detailedLogs.ts`, `domainState.ts`, `encryption.ts`, `files.ts`, `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts`, `models.ts`, `oneproxy.ts`, `prompts.ts`, `providers.ts`, `providerLimits.ts`, `proxies.ts` `readCache.ts` `quotaSnapshots.ts` `reasoningCache.ts`, `registeredKeys.ts`, `secrets.ts` `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`, `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`, `webhooks.ts`.
 
-`migrations/` inashikilia faili 168 za `.sql` (zisizo na uwezo, shughuli) na inatekelezwa na `migrationRunner.ts` kwenye buti.
+`migrations/` inashikilia faili 281 za `.sql` (zisizo na uwezo, shughuli) na inatekelezwa na `migrationRunner.ts` kwenye buti.
 
 Majedwali yaliyoundwa kote katika uhamaji (jumla ya 123):
 

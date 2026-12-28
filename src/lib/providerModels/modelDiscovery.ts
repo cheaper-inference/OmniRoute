@@ -13,6 +13,11 @@ import { isObsoleteKiroModelAlias } from "@omniroute/open-sse/services/kiroModel
 import { filterSelectableModels } from "@omniroute/open-sse/services/modelLifecycle.ts";
 import { getEmbeddingProvider } from "@omniroute/open-sse/config/embeddingRegistry.ts";
 import { isCompatibleFreeImportProvider } from "@/shared/utils/freeModels";
+import { usesCatalogPricing } from "@/lib/db/models/syncedCatalogPricing";
+import {
+  readStoredCatalogPricing,
+  readUsdPerTokenPricing,
+} from "@/shared/utils/catalogModelPricing";
 import { hasPayloadFreeEvidence, hasPayloadPaidEvidence } from "@/shared/utils/payloadFreeEvidence";
 import { isOpenAICompatibleProvider } from "@/shared/constants/providers";
 
@@ -806,6 +811,9 @@ export function normalizeDiscoveredModels(
         typeof record.tier === "string" &&
         record.tier.trim().toLowerCase() === "paid");
     const isFree = !explicitlyPaid && hasPayloadFreeEvidence({ ...record, id });
+    const catalogPricing = usesCatalogPricing(providerId)
+      ? (readUsdPerTokenPricing(record.pricing) ?? readStoredCatalogPricing(record.catalogPricing))
+      : undefined;
 
     deduped.set(id, {
       id,
@@ -865,6 +873,7 @@ export function normalizeDiscoveredModels(
       // Keep a paid verdict through the cache round trip: dropping false would
       // let a :free suffix or a prior optimistic flag grant access again.
       ...(explicitlyPaid ? { isFree: false } : isFree ? { isFree: true } : {}),
+      ...(catalogPricing ? { catalogPricing } : {}),
       ...(supportsVision !== undefined ? { supportsVision } : {}),
       ...(typeof modality.dimensions === "number" && modality.dimensions > 0
         ? { dimensions: modality.dimensions }

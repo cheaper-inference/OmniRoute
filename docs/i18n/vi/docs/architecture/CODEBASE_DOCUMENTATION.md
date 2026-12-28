@@ -346,7 +346,7 @@ Các module miền (mỗi module sở hữu một hoặc nhiều bảng): `apiKe
 `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`,
 `webhooks.ts`.
 
-`migrations/` chứa 168 tệp `.sql` được đánh phiên bản (idempotent, có tính giao dịch) và được
+`migrations/` chứa 281 tệp `.sql` được đánh phiên bản (idempotent, có tính giao dịch) và được
 `migrationRunner.ts` thực thi khi khởi động.
 
 Các bảng được tạo trong toàn bộ các migration (tổng cộng 123 bảng):

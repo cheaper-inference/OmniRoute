@@ -100,6 +100,8 @@ Na-agba otu query/URL gafee ruo** Ndị na-enye 4 n'otu n'otu** (D22):
 
 ## Katalọgụ onye na-eweta
 
+<a id="deepseek-search-and-fetch"></a>
+
 ### DeepSeek ma weta
 
 Nke**DeepSeek Chọọ** kaadị bụ n'okpuru** Chọọ ndị na-eweta** na `/dashboard/providers`, nwere ma Chọọ na ike weta. Ọ na-eji ngwaọrụ DeepSeek kwụ ọtọ APIs, na-adabereghị na ụdị nkata DeepSeek. Tinye igodo API DeepSeek na `deepseek-search`, ma ọ bụ hapụ ụzọ ọchụchọ wee nwetaghachi njikọ nkata `deepseek` na-arụ ọrụ. Mmachibido njikọ igodo API ka na-emetụta ọdịda ahụ.

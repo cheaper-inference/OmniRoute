@@ -727,6 +727,8 @@ Upang idiskonekta ang isang client mula sa OmniRoute, sundin [ang Revert client 
 
 Nilalaktawan ng pagruruta ang mga nakumpirmang target at maaari pa ring pumili ng isa pang koneksyon o combo target. Kung walang target na nananatiling karapat-dapat dahil sa kumpirmadong kawalan, direktang chat ang magbabalik `404 model_not_found`. Ang pag-expire ay hindi kailanman nagbibigay ng `Retry-After` na nakaharap sa kliyente. Hiwalay na pinamamahalaan ang visibility ng catalog at mga ordinaryong cooldown.
 
+<a id="runtime-state--agent-quick-reference"></a>
+
 ## Mabilis na sanggunian ng ahente — ng estado ng runtime
 
 > Inilipat ang verbatim mula `AGENTS.md` → "Resilience Runtime State" (PR #12743) upang ang gabay ng ahente ay mananatili sa ilalim ng 40k na badyet ng konteksto. Ito ay ang condensed, agent-facing view ng mga seksyon sa itaas; ang mga may bilang na seksyon ay nananatiling buong sanggunian.

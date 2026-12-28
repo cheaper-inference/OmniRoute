@@ -107,6 +107,8 @@ forblir `active: false`); `tests/unit/news-feed-contract.test.ts` fastslår dett
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## Datasynkronisering er et SEPARAT aktivt valg — personvernløftet
 
 Valget om å aktivere synkronisering lagres i `radar_settings.opt_in` (`src/lib/db/radar.ts`,

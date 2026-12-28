@@ -1117,7 +1117,7 @@ X-OmniRoute-No-Cache: true
 ## CLIProxyAPI කළමනාකරණ අනුකූලතාව
 
 භාවිත උපකරණ පුවරු Claude සහ Codex දායකත්ව සීමා කියවීමට අමතන
-CLIProxyAPI කළමනාකරණ endpoint තුනට OmniRoute ප්රතිචාර දක්වයි
+[CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI) කළමනාකරණ endpoint තුනට OmniRoute ප්රතිචාර දක්වයි
 (උදාහරණයක් ලෙස T3 Code හි `cliproxy` භාවිත-සීමා මූලාශ්රය). සේවාදායකයාගේ මූලික URL එක
 OmniRoute වෙත යොමු කර, කළමනාකරණ යතුර ලෙස `manage` scope එක සහිත API යතුරක් භාවිත කරන්න. මාර්ග
 `/v0/management/*` සහ `/api/v0/management/*` යන ස්ථානවල සපයනු ලැබේ.
