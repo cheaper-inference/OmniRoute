@@ -7,9 +7,21 @@ import NoAuthProvidersSection from "../NoAuthProvidersSection";
 vi.mock("next-intl", () => ({
   useTranslations: () => (k: string) => k,
 }));
-vi.mock("@/shared/components/ProviderTestSlideOver", () => ({ default: () => null }));
-vi.mock("@/shared/components/ProviderIcon", () => ({ default: () => null }));
+vi.mock("@/shared/components/ProviderTestSlideOver", () => ({ default: (): null => null }));
+vi.mock("@/shared/components/ProviderIcon", () => ({ default: (): null => null }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
+
+type NoAuthEntry = React.ComponentProps<typeof NoAuthProvidersSection>["visibleEntries"][number];
+
+function noAuthEntry(providerId: string, provider: NoAuthEntry["provider"]): NoAuthEntry {
+  return {
+    providerId,
+    provider,
+    stats: { total: 0 },
+    displayAuthType: "no-auth",
+    toggleAuthType: "no-auth",
+  };
+}
 
 describe("NoAuth Providers — inline toggle & bulk disable/enable", () => {
   let container: HTMLDivElement | null = null;
@@ -96,14 +108,7 @@ describe("NoAuth Providers — inline toggle & bulk disable/enable", () => {
     act(() => {
       root.render(
         <NoAuthProvidersSection
-          visibleEntries={[
-            {
-              providerId: "auggie",
-              provider: { name: "Auggie", alias: "aug" },
-              stats: { total: 0 },
-              toggleAuthType: "no-auth",
-            } as any,
-          ]}
+          visibleEntries={[noAuthEntry("auggie", { name: "Auggie", alias: "aug" })]}
           count={{ configured: 0, total: 1 }}
           blockedEntries={[]}
           blockedProviders={[]}
@@ -152,14 +157,7 @@ describe("NoAuth Providers — inline toggle & bulk disable/enable", () => {
         <NoAuthProvidersSection
           visibleEntries={[]}
           count={{ configured: 0, total: 1 }}
-          blockedEntries={[
-            {
-              providerId: "auggie",
-              provider: { name: "Auggie", alias: "aug" },
-              stats: { total: 0 },
-              toggleAuthType: "no-auth",
-            } as any,
-          ]}
+          blockedEntries={[noAuthEntry("auggie", { name: "Auggie", alias: "aug" })]}
           blockedProviders={["auggie", "aug"]}
           onBlockedChange={onBlockedChange}
           onError={onError}
@@ -188,12 +186,7 @@ describe("NoAuth Providers — inline toggle & bulk disable/enable", () => {
     expect(onBlockedChange).toHaveBeenCalledWith([]);
   });
 
-  const auggieEntry = {
-    providerId: "auggie",
-    provider: { name: "Auggie", alias: "aug" },
-    stats: { total: 0 },
-    toggleAuthType: "no-auth",
-  } as any;
+  const auggieEntry = noAuthEntry("auggie", { name: "Auggie", alias: "aug" });
 
   const mockSettingsPatch = (blockedProviders: string[]) => {
     const fetchMock = vi.fn().mockResolvedValue(
@@ -255,14 +248,7 @@ describe("NoAuth Providers — inline toggle & bulk disable/enable", () => {
         <NoAuthProvidersSection
           visibleEntries={[auggieEntry]}
           count={{ configured: 0, total: 2 }}
-          blockedEntries={[
-            {
-              providerId: "duckduckgo-web",
-              provider: { name: "DuckDuckGo", alias: "ddgw" },
-              stats: { total: 0 },
-              toggleAuthType: "no-auth",
-            } as any,
-          ]}
+          blockedEntries={[noAuthEntry("duckduckgo-web", { name: "DuckDuckGo", alias: "ddgw" })]}
           blockedProviders={["duckduckgo-web"]}
           onBlockedChange={() => {}}
           onError={() => {}}
