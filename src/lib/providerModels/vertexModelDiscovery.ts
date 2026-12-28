@@ -58,10 +58,16 @@ interface DiscoveryAuth {
   headers: Record<string, string>;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 function asObject(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
+  return isRecord(value) ? value : null;
+}
+
+function isList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
 }
 
 function mergeDiscoveryModelsById(models: unknown[]): unknown[] {
@@ -102,7 +108,7 @@ function readConsumerProjectId(consumer: unknown): string | null {
 
 function readApiKeyConsumerProjectId(data: unknown): string | null {
   const details = asObject(asObject(data)?.error)?.details;
-  if (!Array.isArray(details)) return null;
+  if (!isList(details)) return null;
   for (const detail of details) {
     const projectId = readConsumerProjectId(asObject(asObject(detail)?.metadata)?.consumer);
     if (projectId) return projectId;
@@ -133,7 +139,7 @@ async function discoverVertexModels(options: {
         break;
       }
 
-      const data = await response.json();
+      const data: unknown = await response.json();
       models.push(...parseGeminiModelsList(data));
       const nextPageToken = readNextPageToken(data);
       if (!nextPageToken || seenTokens.has(nextPageToken)) break;
@@ -164,7 +170,7 @@ async function discoverVertexModels(options: {
             break;
           }
 
-          const data = await response.json();
+          const data: unknown = await response.json();
           publisherModels.push(...parseVertexPublisherModels(data, publisher));
           const nextPageToken = readNextPageToken(data);
           if (!nextPageToken || seenTokens.has(nextPageToken)) break;
@@ -237,7 +243,7 @@ export async function discoverVertexModelsWithApiKey(options: {
       headers,
     });
     if (!response.ok) {
-      const data = await response.json().catch(() => null);
+      const data: unknown = await response.json().catch(() => null);
       const projectId = readApiKeyConsumerProjectId(data);
       return {
         models: [],
