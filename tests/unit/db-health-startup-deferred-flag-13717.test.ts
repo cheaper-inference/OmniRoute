@@ -127,6 +127,31 @@ try {
 }
 `;
 
+// sql.js has no child process to move the scan to, so deferring it would only make the server
+// freeze later, while it is already taking requests.
+const LARGE_SQLJS_SCRIPT = `
+import assert from 'node:assert/strict';
+const core = await import(process.env.OMNI_CORE_TS_PATH);
+try {
+  const seed = core.getDbInstance();
+  seed.prepare(
+    "INSERT INTO quota_snapshots (provider, connection_id, window_key, remaining_percentage, is_exhausted, created_at) VALUES (?, ?, ?, ?, ?, ?)"
+  ).run('openai', 'missing-connection-id', 'monthly', 75, 0, new Date().toISOString());
+  seed.exec('CREATE TABLE filler (data BLOB); INSERT INTO filler VALUES (zeroblob(128 * 1024 * 1024))');
+  core.resetDbInstance();
+
+  process.env.OMNIROUTE_PACK_BOOT_SMOKE = '1';
+  process.env.OMNIROUTE_PACK_BOOT_FORCE_SQLJS = '1';
+  await core.ensureDbInitialized();
+  const db = core.getDbInstance();
+  assert.equal(db.driver, 'sql.js');
+  const countNow = db.prepare('SELECT COUNT(*) AS n FROM quota_snapshots').get().n;
+  assert.equal(countNow, 0, 'a sql.js database must be checked before the first request');
+} finally {
+  await core.shutdownDbInstance();
+}
+`;
+
 function runCase(deferred: "0" | "1", env: NodeJS.ProcessEnv = {}, script = SCRIPT) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "db-health-startup-deferred-"));
   // The probe script needs to `import 'better-sqlite3'` — a bare specifier
@@ -180,6 +205,10 @@ test("startup health check is deferred past getDbInstance() when DB_HEALTHCHECK_
 
 test("startup health check of a large database is deferred with the flag off", () => {
   runCase("0", { OMNIROUTE_TEST_LARGE: "1" });
+});
+
+test("startup health check of a large sql.js database still blocks getDbInstance()", () => {
+  runCase("0", {}, LARGE_SQLJS_SCRIPT);
 });
 
 test("OMNIROUTE_SKIP_DB_HEALTHCHECK still leaves a small database's logical repair at startup", () => {
