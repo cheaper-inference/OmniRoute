@@ -105,6 +105,8 @@ Das Feature-Flag `RADAR_ENABLED` zeigt die Radar-Bildschirme standardmäßig an
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## Datensynchronisierung ist eine SEPARATE Opt-in-Option – das Datenschutzversprechen
 
 Die Opt-in-Option für die Synchronisierung wird in `radar_settings.opt_in` (`src/lib/db/radar.ts`,

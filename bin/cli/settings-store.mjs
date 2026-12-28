@@ -1,8 +1,13 @@
 import bcrypt from "bcryptjs";
+import { MAX_MANAGEMENT_PASSWORD_LENGTH } from "../../src/shared/constants/managementPassword.mjs";
 
 const MANAGEMENT_PASSWORD_SALT_ROUNDS = 12;
 
 export async function hashManagementPassword(password) {
+  // The login refuses anything longer, so whoever saved it could not sign in.
+  if (password.length > MAX_MANAGEMENT_PASSWORD_LENGTH) {
+    throw new Error(`Password must be at most ${MAX_MANAGEMENT_PASSWORD_LENGTH} characters.`);
+  }
   return bcrypt.hash(password, MANAGEMENT_PASSWORD_SALT_ROUNDS);
 }
 

@@ -1,0 +1,1 @@
+- **fix(api):** `GET /api/batches/{id}` returns the caller's batch again, and the Agent Bridge agent routes (`GET`, `PATCH` and `detect`) act on the agent in the URL. They ignored the id, so reads answered 404 and `PATCH` saved the setup flag on no agent.

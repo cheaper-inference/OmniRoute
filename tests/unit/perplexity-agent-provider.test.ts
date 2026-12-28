@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { defaultPerplexityAgentMaxOutputTokens } from "../../open-sse/executors/default/perplexityAgentDefaults.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-perplexity-agent-"));
 const ORIGINAL_DATA_DIR = process.env.DATA_DIR;
@@ -282,4 +283,17 @@ test("existing Perplexity Sonar provider remains unchanged", () => {
   assert.equal(entry.format, "openai");
   assert.equal(entry.baseUrl, "https://api.perplexity.ai/chat/completions");
   assert.equal(entry.testKeyModelsUrl, AGENT_MODELS_URL);
+});
+
+test("Perplexity Agent preserves alternate token limits without adding a competing default", () => {
+  for (const limit of [{ max_completion_tokens: 64 }, { max_tokens: 32 }]) {
+    const body = Object.freeze({ input: "hi", ...limit });
+    assert.deepEqual(defaultPerplexityAgentMaxOutputTokens(body), { input: "hi", ...limit });
+  }
+});
+
+test("Perplexity Agent leaves non-record request bodies unchanged", () => {
+  for (const body of [null, undefined, "hi", 42, [{ input: "hi" }]]) {
+    assert.equal(defaultPerplexityAgentMaxOutputTokens(body), body);
+  }
 });

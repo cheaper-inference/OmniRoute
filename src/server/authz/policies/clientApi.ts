@@ -4,6 +4,7 @@ import { recordApiKeyAuthTouch } from "@/lib/compliance/index";
 import { classifyIpScope, getClientIpFromRequest } from "@/lib/ipUtils";
 import { isFeatureFlagEnabled, isRequireApiKeyEnabled } from "@/shared/utils/featureFlags";
 import { extractApiKeyCandidates } from "@/sse/services/clientApiKeyResolver.ts";
+import { redactPathKey } from "@/lib/vscode/pathKey.ts";
 import { decodeJwt } from "jose";
 import { getEntraConfig, isEntraSsoEnabled, entraIssuer } from "../entra/config";
 import { evaluateSsoAuth, looksLikeEntraJwt } from "../entra/evaluate";
@@ -139,6 +140,14 @@ function redactCredentials(
   return sanitized;
 }
 
+/**
+ * The request path as warnings and audit rows show it: without the key of a path-token endpoint,
+ * found by its position, and without any credential the client sent.
+ */
+function printablePath(ctx: PolicyContext, credentials: string[]): string {
+  return redactCredentials(redactPathKey(ctx.classification.normalizedPath), credentials) || "/";
+}
+
 function getAuthTouchClientIp(ctx: PolicyContext): string {
   const peerAddress = requestPeerAddress(ctx);
   const peerScope = classifyIpScope(peerAddress);
@@ -184,7 +193,7 @@ async function recordClientApiAuthTouch(
     recordApiKeyAuthTouch({
       apiKeyId: metadata.id,
       method,
-      normalizedPath: redactCredentials(ctx.classification.normalizedPath, credentials) || "/",
+      normalizedPath: printablePath(ctx, credentials),
       ipAddress: withClientDetails ? getAuthTouchClientIp(ctx) : null,
       userAgent: withClientDetails
         ? redactCredentials(ctx.request.headers.get("user-agent"), [
@@ -274,7 +283,7 @@ export const clientApiPolicy: RoutePolicy = {
     // still observable in the request log.
     if (canFallbackToAnonymous(ctx)) {
       console.warn(
-        `[clientApiPolicy] invalid bearer presented to ${ctx.classification.normalizedPath} ` +
+        `[clientApiPolicy] invalid bearer presented to ${printablePath(ctx, credentials)} ` +
           `but REQUIRE_API_KEY=false — falling through to anonymous (key_id=${maskKeyId(credentials[0])})`
       );
       return allow({ kind: "anonymous", id: "local" });

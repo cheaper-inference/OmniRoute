@@ -2,16 +2,19 @@
 /**
  * Repairs translated mirrors already on disk: rebases the relative links and images copied
  * verbatim from the English source (see lib/mirror-paths.mjs) and pins the source's heading
- * anchors the mirror links to (see lib/mirror-anchors.mjs, #23743). New mirrors get both when
- * run-translation.mjs writes them; this repairs the ones it has not rewritten since.
+ * anchors the mirror, or a root-level source, links to (see lib/mirror-anchors.mjs, #23743). New
+ * mirrors get both when run-translation.mjs writes them; this repairs the ones it has not
+ * rewritten since.
  *
  *   node scripts/i18n/rebase-mirror-paths.mjs docs/i18n/ja/README.md [...]
  *   node scripts/i18n/rebase-mirror-paths.mjs --dry-run docs/i18n/{ja,ko}/README.md
  *   node scripts/i18n/rebase-mirror-paths.mjs --record-state --all
  *
- * `--all` takes every mirror of a root-level source. Existence is checked against the files git
- * tracks (plus their directories), so the result is the same in a sparse checkout. Only mirrors
- * of root-level sources are repaired; mirrors of `docs/**` pages are skipped (see rebasesMirrorOf).
+ * `--all` takes every mirror of a root-level source, and of the pages those sources link to with
+ * an anchor. Existence is checked against the files git tracks (plus their directories), so paths
+ * are rebased the same way in a sparse checkout; the anchors come from the root-level sources
+ * that have a mirror on disk. A linked `docs/**` page only gets its anchors: its paths keep the
+ * source form (see rebasesMirrorOf). Mirrors of other `docs/**` pages are skipped.
  *
  * `--record-state` keeps `.i18n-state.json` honest: a mirror in sync with its source and record
  * is repaired and re-hashed, one already reported as hand-edited is repaired and stays reported,
@@ -21,12 +24,12 @@
  */
 import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
-import { existsSync, promises as fs, readdirSync, realpathSync } from "node:fs";
+import { existsSync, promises as fs, realpathSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { pinMirrorAnchors } from "./lib/mirror-anchors.mjs";
-import { rebaseMirrorPaths, rebasesMirrorOf } from "./lib/mirror-paths.mjs";
+import { fragmentsToPin, pinMirrorAnchors, readInboundFragments } from "./lib/mirror-anchors.mjs";
+import { rebaseMirrorPaths, rebasesMirrorOf, rootLevelMirrors } from "./lib/mirror-paths.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const MIRROR = /^docs\/i18n\/([^/]+)\/(.+)$/;
@@ -49,18 +52,15 @@ export function trackedPaths(root = ROOT) {
   return all;
 }
 
-/** Every `docs/i18n/<locale>/<file>.md` on disk: the mirrors of root-level markdown sources. */
-export function rootLevelMirrors(root = ROOT) {
-  const base = path.join(root, "docs", "i18n");
-  if (!existsSync(base)) return [];
-  return readdirSync(base, { withFileTypes: true })
-    .filter((d) => d.isDirectory())
-    .flatMap((d) =>
-      readdirSync(path.join(base, d.name), { withFileTypes: true })
-        .filter((f) => f.isFile() && f.name.endsWith(".md"))
-        .map((f) => `docs/i18n/${d.name}/${f.name}`)
-    )
-    .sort();
+/** Every mirror `--all` takes: the root-level ones, then the pages they link to with an anchor. */
+export function repairableMirrors(root = ROOT) {
+  const mirrors = rootLevelMirrors(root);
+  const locales = [...new Set(mirrors.map((rel) => MIRROR.exec(rel)[1]))];
+  const linked = [...readInboundFragments(root).keys()]
+    .filter((page) => !rebasesMirrorOf(page))
+    .flatMap((page) => locales.map((locale) => `docs/i18n/${locale}/${page}`))
+    .filter((rel) => existsSync(path.join(root, rel)));
+  return [...mirrors, ...linked.sort()];
 }
 
 /**
@@ -109,12 +109,14 @@ export async function rebaseMirrors(
       (set) => (p) =>
         set.has(p)
     )(trackedPaths(root));
+  const inbound = readInboundFragments(root);
   const changed = [];
   for (const mirrorRel of mirrorRels) {
     const match = MIRROR.exec(mirrorRel);
     if (!match) throw new Error(`not a mirror under docs/i18n/<locale>/: ${mirrorRel}`);
     const [, locale, sourceRel] = match;
-    if (!rebasesMirrorOf(sourceRel)) continue;
+    const rootLevel = rebasesMirrorOf(sourceRel);
+    if (!rootLevel && !inbound.has(sourceRel)) continue;
     const abs = path.join(root, ...mirrorRel.split("/"));
     const bytes = await fs.readFile(abs);
     const sourceAbs = path.join(root, sourceRel);
@@ -122,12 +124,16 @@ export async function rebaseMirrors(
     const mode = state ? repairMode(state, sourceRel, locale, sourceBytes, bytes) : "keep";
     if (mode === "skip") continue;
     const text = bytes.toString("utf8");
-    const rebased = rebaseMirrorPaths(text, { sourceRel, mirrorRel, exists: has });
+    const rebased = rootLevel
+      ? rebaseMirrorPaths(text, { sourceRel, mirrorRel, exists: has })
+      : text;
     // Only an in-sync mirror is known to share its source's structure; any other one may be
     // behind it, so its headings are paired on content evidence alone (lib/mirror-anchors.mjs).
     const anchors = {
       mirrorDir: path.posix.dirname(mirrorRel),
+      sourceDir: path.posix.dirname(sourceRel),
       requireEvidence: mode !== "record",
+      fragments: fragmentsToPin(rebased, sourceRel, inbound),
     };
     let next =
       sourceBytes === null
@@ -186,7 +192,7 @@ if (isDirectRun) {
   const listed = args
     .filter((a) => !flags.has(a))
     .map((f) => path.relative(ROOT, path.resolve(f)).split(path.sep).join("/"));
-  const files = args.includes("--all") ? [...new Set([...rootLevelMirrors(), ...listed])] : listed;
+  const files = args.includes("--all") ? [...new Set([...repairableMirrors(), ...listed])] : listed;
   if (!files.length) {
     console.error(
       "Usage: node scripts/i18n/rebase-mirror-paths.mjs [--dry-run] [--record-state] (--all | <mirror.md>...)"

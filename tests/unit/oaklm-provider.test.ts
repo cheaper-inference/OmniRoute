@@ -17,16 +17,28 @@ test.after(() => resetDbInstance());
 
 const CHAT_URL = "https://api.oaklm.com/v1/chat/completions";
 
-// id -> [context window, input, cached input, output] in USD per 1M tokens.
-// Source: https://oaklm.com/models, checked 2026-12-27.
-const SEED: Record<string, [number, number, number, number]> = {
-  "deepseek-flash-4.1-cyber": [1000000, 0.12, 0.0029, 0.3],
-  "deepseek-v4.1-flash-1214": [1000000, 0.018, 0.0015, 0.09],
-  "deepseek-v4-pro-0813": [1000000, 0.17, 0.0069, 0.62],
-  "glm-5.3": [1000000, 0.075, 0.0215, 0.7],
-  "qwen3.8-flash": [1000000, 0.035, 0.0067, 0.11],
-  "nemotron-3-super-120b": [262144, 0.013, 0.013, 0.2],
+// id -> [context window, longest reply, input, cached input, output], prices in USD per 1M tokens.
+// Source: https://oaklm.com/prices.json, checked 2026-12-28.
+const SEED: Record<string, [number, number, number, number, number]> = {
+  "deepseek-flash-4.1-cyber": [1000000, 16384, 0.12, 0.0029, 0.3],
+  "kimi-k3.1-pro-cyber": [1000000, 8192, 1.8, 0.18, 8.55],
+  "glm-5.4": [1000000, 8192, 0.57, 0.105, 1.89],
+  "kimi-k3.2-flash": [1000000, 8192, 0.2, 0.004, 0.78],
+  "deepseek-v4.1-flash-1214": [1000000, 16384, 0.018, 0.0015, 0.09],
+  "deepseek-v4-pro-0813": [1000000, 8192, 0.17, 0.0069, 0.62],
+  "glm-5.3": [1000000, 8192, 0.075, 0.0215, 0.7],
+  "glm-5.3-flash": [1000000, 16384, 0.02, 0.0041, 0.1],
+  "qwen3.8-max": [1000000, 8192, 0.13, 0.029, 0.45],
+  "qwen3.8-flash": [1000000, 8192, 0.035, 0.0067, 0.11],
+  "mimo-v2.6-pro": [1000000, 8192, 0.25, 0.0021, 0.52],
+  "mimo-v2.6-flash": [700000, 16384, 0.1, 0.002, 0.2],
+  "nemotron-3-super-120b": [262144, 16384, 0.013, 0.013, 0.2],
+  "oak-flash": [240000, 8192, 0.018, 0.0026, 0.09],
+  "gpt-6.2-sol": [922000, 6144, 0.21, 0.012, 0.8],
+  "gpt-6.1-terra": [922000, 6144, 0.1, 0.006, 0.41],
 };
+// These take no reasoning effort.
+const NO_EFFORT = ["nemotron-3-super-120b", "gpt-6.2-sol", "gpt-6.1-terra"];
 
 test("oaklm is registered as an API-key gateway provider in the UI catalog", () => {
   const entry = APIKEY_PROVIDERS.oaklm;
@@ -66,14 +78,10 @@ test("oaklm seeds text-only chat models with their own windows and accepts other
   );
   for (const model of models) {
     assert.equal(model.contextLength, SEED[model.id][0], model.id);
-    const long =
-      /^(deepseek-flash-4\.1-cyber|deepseek-v4\.1-flash-1214|nemotron-3-super-120b)$/.test(
-        model.id
-      );
-    assert.equal(model.maxOutputTokens, long ? 16384 : 8192, model.id);
+    assert.equal(model.maxOutputTokens, SEED[model.id][1], model.id);
     assert.equal(model.toolCalling, true, model.id);
     assert.equal(model.supportsVision, false, model.id);
-    assert.equal(model.supportsReasoning, model.id !== "nemotron-3-super-120b", model.id);
+    assert.equal(model.supportsReasoning, !NO_EFFORT.includes(model.id), model.id);
   }
   assert.equal(isValidModel("oaklm", "deepseek-flash-4.1-cyber"), true);
   assert.equal(isValidModel("oaklm", "a-model-added-later"), true);
@@ -120,7 +128,7 @@ test("oaklm is reached only by explicit prefix", async () => {
 });
 
 test("oaklm models are priced at their published rates, cached input included", async () => {
-  for (const [id, [, input, cached, output]] of Object.entries(SEED)) {
+  for (const [id, [, , input, cached, output]] of Object.entries(SEED)) {
     const result = await calculateCostDetailed("oaklm", id, {
       input: 100000,
       cacheRead: 50000,

@@ -16,7 +16,6 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import type { HeadroomSaturation } from "../../open-sse/services/combo/headroomRanking.ts";
 import type { StickyConnectionHealth } from "../../open-sse/services/combo/sessionStickiness.ts";
 
 const stickinessMod = await import("../../open-sse/services/combo/sessionStickiness.ts");
@@ -25,7 +24,6 @@ const {
   applySessionStickiness,
   recordStickyBinding,
   clearAllStickyBindings,
-  __setStickinessHeadroomFetcherForTests,
   __setStickinessConnectionFetcherForTests,
 } = stickinessMod;
 
@@ -46,10 +44,6 @@ function makeTarget(connectionId: string) {
   };
 }
 
-function injectSat(sat: HeadroomSaturation | undefined) {
-  __setStickinessHeadroomFetcherForTests(async (_id: string) => sat);
-}
-
 function injectConnectionHealth(byId: Record<string, StickyConnectionHealth | undefined>) {
   __setStickinessConnectionFetcherForTests(async (connectionId: string) => byId[connectionId]);
 }
@@ -60,13 +54,11 @@ test.beforeEach(() => {
 });
 
 test.after(() => {
-  __setStickinessHeadroomFetcherForTests(null);
   __setStickinessConnectionFetcherForTests(null);
   __clearForTests();
 });
 
 test("#7387: sticky pin releases a QUOTA-EXHAUSTED account whose testStatus/rateLimitedUntil are still healthy", async () => {
-  injectSat({ util5h: 0.05, util7d: 0.05 }); // headroom well above threshold
   injectConnectionHealth({
     "conn-codex-exhausted": { testStatus: "active", rateLimitedUntil: null },
   });
@@ -90,7 +82,6 @@ test("#7387: sticky pin releases a QUOTA-EXHAUSTED account whose testStatus/rate
 });
 
 test("#7387: sticky pin stays bound when the connection is healthy and NOT quota-exhausted", async () => {
-  injectSat({ util5h: 0.05, util7d: 0.05 });
   injectConnectionHealth({
     "conn-codex-ok": { testStatus: "active", rateLimitedUntil: null },
   });

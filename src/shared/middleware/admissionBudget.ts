@@ -109,8 +109,3 @@ export function resolveIngestByteBudget(
   });
   return cachedBudget;
 }
-
-/** Test seam: force the next `resolveIngestByteBudget()` call to recompute. */
-export function reloadIngestBudgetForTests(): void {
-  cachedBudget = null;
-}

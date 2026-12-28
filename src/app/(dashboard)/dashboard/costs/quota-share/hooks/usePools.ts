@@ -32,7 +32,7 @@ export function usePools(): UsePoolsResult {
           ? (data as { pools: QuotaPool[] }).pools
           : [];
       setPools(list);
-    } catch (err) {
+    } catch (err: unknown) {
       if (!mountedRef.current) return;
       setError(err instanceof Error ? err.message : "Failed to load pools");
     } finally {

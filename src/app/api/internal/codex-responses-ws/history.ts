@@ -249,7 +249,9 @@ export async function persistResponsesWsCallHistory(body: JsonRecord) {
   ]);
   const context = await buildHistoryContext(body);
   await saveCallLog(buildCallLogEntry(body, context));
-  await saveRequestUsage(buildUsageEntry(context));
+  // The proxy sends each turn once. The timestamp is the turn's start, so two requests can share
+  // every field the repeat check compares.
+  await saveRequestUsage(buildUsageEntry(context), { deduplicate: false });
   logProxyEvent({
     status: context.success ? "success" : "error",
     level: "direct",

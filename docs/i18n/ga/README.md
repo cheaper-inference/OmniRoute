@@ -72,7 +72,7 @@ Cuireann OmniRoute sraitheanna saor in aisce na ndeicheanna soláthraithe AI tao
 <div align="center">
   <b>🌐 I 67 teanga</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Béarla (en)" title="Béarla (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Béarla (en)" title="Béarla (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Portaingéilis — an Bhrasaíl (pt-BR)" title="Portaingéilis — an Bhrasaíl (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Portaingéilis (pt)" title="Portaingéilis (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Spáinnis (es)" title="Spáinnis (es)"></a>
@@ -868,8 +868,8 @@ Bailithe ar 2026-12-23.
 | Íoslódálacha npm, na 30 lá seo caite     |   249,000+ | `omniroute`, na 30 lá roimh dháta an bhailiúcháin                                                                    |
 | Tarraingtí Docker, an dá íomhá           | 2,688,000+ | `diegosouzapw/omniroute` agus `cheaperinference/omniroute`, ó mhí Feabhra 2026                                       |
 | Gach íoslódáil sócmhainne eisiúna GitHub |   775,000+ | Suiteálaithe móide forléargais nuashonraithe, cartlanna foinseachóid, SBOManna agus pacáistí roghnacha               |
-| Baill Discord                            |      2,572 | Baill de fhreastalaí Discord an tionscadail                                                                          |
-| Baill Telegram                           |      2,410 | Baill de ghrúpa Telegram an tionscadail                                                                              |
+| Baill Discord                            |      2,578 | Baill de fhreastalaí Discord an tionscadail                                                                          |
+| Baill Telegram                           |      2,414 | Baill de ghrúpa Telegram an tionscadail                                                                              |
 | Leantóirí WhatsApp                       |        379 | Leantóirí chainéal WhatsApp an tionscadail                                                                           |
 | Íoslódálacha npm ón gcéad fhoilsiú       | 1,450,000+ | `omniroute`, 14 Feabhra – 15 Samhain 2026                                                                            |
 | Tarraingtí Docker, íomhá stairiúil       |  2,167,893 | `diegosouzapw/omniroute`, Feabhra – 29 Samhain 2026                                                                  |
@@ -1427,12 +1427,12 @@ Is leo féin teidil agus fotheidil na gcruthaitheoirí. Geallann cuid acu níos 
 
 | <img width="2000" height="0" alt=""> Ardán |   Físeáin | Amhairc aitheanta |
 | ------------------------------------------ | --------: | ----------------: |
-| YouTube                                    |     2,528 |        17,527,377 |
-| Instagram                                  |       675 |        18,210,203 |
-| TikTok                                     |       825 |        13,668,846 |
-| **Iomlán**                                 | **4,028** |    **49,406,426** |
+| YouTube                                    |     2,547 |        17,527,377 |
+| Instagram                                  |       680 |        18,210,203 |
+| TikTok                                     |       838 |        13,668,846 |
+| **Iomlán**                                 | **4,065** |    **49,406,426** |
 
-Pictiúr den 2026-12-23: **4,028 físeán uathúil** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 amharc aitheanta**, **2,481 cainéal agus próifíl**. Cuirtear dúblaigh le chéile de réir URL canónach, agus coinnítear an líon is airde; ní áirítear físeáin nach bhfuil líon amharc acu fós. Athraíonn amanna bailithe de réir an ardáin.
+Pictiúr den 2026-12-23: **4,065 físeán uathúil** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 amharc aitheanta**, **2,505 cainéal agus próifíl**. Cuirtear dúblaigh le chéile de réir URL canónach, agus coinnítear an líon is airde; ní áirítear físeáin nach bhfuil líon amharc acu fós. Athraíonn amanna bailithe de réir an ardáin.
 
 ### Más tusa a rinne físeán
 
@@ -1483,7 +1483,7 @@ An méid a tógadh OmniRoute leis, mar atá dearbhaithe in [`package.json`](../.
   <tr><td nowrap><b>Amrite</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x ó 22.22.2, agus 24.x go 26.x). Tá Bun 1.4.5 pionnáilte chun cúpla script tógála a rith agus cosán comhoiriúnachta ar an iarracht is fearr amháin; ní amrite tacaithe é</td></tr>
   <tr><td nowrap><b>Teanga</b></td><td>TypeScript 6 don aip agus don inneall sruthaithe (<code>src/</code> agus <code>open-sse/</code>); is JavaScript modúl ES é an CLI <code>omniroute</code> in <code>bin/</code></td></tr>
   <tr><td nowrap><b>Creat</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, le Keak CI UI Kit a cuireadh isteach sa stór (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Bunachar sonraí</b></td><td>SQLite le dialannú WAL trí better-sqlite3, le slabhra cúltaca tiománaithe — 178 modúl in <code>src/lib/db/</code>, 281 imirce</td></tr>
+  <tr><td nowrap><b>Bunachar sonraí</b></td><td>SQLite le dialannú WAL trí better-sqlite3, le slabhra cúltaca tiománaithe — 213 modúl in <code>src/lib/db/</code>, 281 imirce</td></tr>
   <tr><td nowrap><b>Cuimhne</b></td><td>Cuardach téacs iomlán SQLite FTS5 + leabuithe veicteora cainníochtaithe int8 le meath clóscríofa; Qdrant roghnach</td></tr>
   <tr><td nowrap><b>Scéimeanna</b></td><td>Zod 4 — conarthaí API agus bailíochtú ionchuir/aschuir uirlisí MCP</td></tr>
   <tr><td nowrap><b>Prótacail</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 uirlis) + A2A v0.3 (JSON-RPC 2.0 + SSE) le comhoiriúnacht cliaint A2A v1.0</td></tr>

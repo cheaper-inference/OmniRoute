@@ -242,16 +242,16 @@ export function registerDeploy(program) {
     .description("Print the commands for standing up a k3s cluster (never runs them)")
     // No --target here on purpose: the parent `k8s` command already declares it,
     // and commander binds the flag to the parent, leaving a duplicate on the
-    // subcommand permanently stuck at its own default. optsWithGlobals() reads
-    // the inherited value instead, and accepts the flag on either side of
-    // `provision`.
+    // subcommand permanently stuck at its own default. The parent's opts() has
+    // the value from either side of `provision`. optsWithGlobals() would add the
+    // program's --context, which names a server and not a cluster.
     .option("--server <address>", "public address of the VPS (with --target vps)")
     .option("--k3s-version <version>", "pin a k3s version, e.g. v1.31.2+k3s1")
     .option("--ssh-user <user>", "SSH user rendered into the commands", "root")
     .option("--context <name>", "kubeconfig context name for the cluster")
     .option("--json", "print the plan as JSON")
     .action(async (opts, cmd) => {
-      const code = await runProvisionCommand({ ...cmd.optsWithGlobals(), ...opts });
+      const code = await runProvisionCommand({ ...cmd.parent.opts(), ...opts });
       if (code !== 0) process.exit(code);
     });
 }

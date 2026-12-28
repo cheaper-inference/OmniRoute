@@ -116,6 +116,7 @@ export const PROVIDER_ENDPOINTS = {
   beatapi: "https://api.beatapi.io/v1/chat/completions",
   bharatcode: "https://bharatcode.ai/api/model/v1/chat/completions",
   bf16: "https://api.bf16.ai/v1/chat/completions",
+  fastrun: "https://api.fastrun.si/v1/chat/completions",
   electronhub: "https://api.electronhub.ai/v1/chat/completions",
   llmgateway: "https://api.llmgateway.io/v1/chat/completions",
   lyceum: "https://api.lyceum.technology/openai/v1/chat/completions",

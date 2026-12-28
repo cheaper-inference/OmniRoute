@@ -90,6 +90,33 @@ test("control characters and oversize ids are still rejected", () => {
   assert.equal(resolveOpencodeSessionIdentity({}, { session_id: "   " }), undefined);
 });
 
+test("literal null and undefined candidates are skipped before lower-priority ids win", () => {
+  for (const value of ["null", "undefined", " NULL ", "Undefined"]) {
+    assert.equal(resolveOpencodeSessionIdentity({}, { session_id: value }), undefined);
+    assert.equal(
+      resolveOpencodeSessionIdentity({
+        "x-opencode-session": value,
+        "x-session-id": "valid-header",
+      }),
+      "valid-header"
+    );
+    assert.equal(
+      resolveOpencodeSessionIdentity(
+        {},
+        { metadata: { session_id: value }, session_id: "valid-body" }
+      ),
+      "valid-body"
+    );
+    assert.equal(
+      resolveOpencodeSessionIdentity(
+        {},
+        { metadata: { user_id: JSON.stringify({ session_id: value }) }, thread_id: "valid-thread" }
+      ),
+      "valid-thread"
+    );
+  }
+});
+
 test("distinct lone-surrogate ids keep distinct hashed session values", () => {
   const high = resolveOpencodeSessionIdentity({}, { session_id: "conv-\ud800" });
   const low = resolveOpencodeSessionIdentity({}, { session_id: "conv-\udc00" });

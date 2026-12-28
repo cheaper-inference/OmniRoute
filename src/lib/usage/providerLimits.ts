@@ -207,9 +207,11 @@ const DEFAULT_PROVIDER_LIMITS_POST_USAGE_REFRESH_DELAY_MS = 5_000;
 const pendingPostUsageRefreshes = new Set<string>();
 
 function getProviderLimitsPostUsageRefreshDelayMs(): number {
-  const raw = Number(process.env.PROVIDER_LIMITS_POST_USAGE_REFRESH_DELAY_MS ?? "");
-  return Number.isFinite(raw) && raw >= 0
-    ? raw
+  const setting = process.env.PROVIDER_LIMITS_POST_USAGE_REFRESH_DELAY_MS?.trim();
+  // Number("") is 0, so an unset variable must not reach the conversion.
+  const delayMs = setting ? Number(setting) : NaN;
+  return Number.isFinite(delayMs) && delayMs >= 0
+    ? delayMs
     : DEFAULT_PROVIDER_LIMITS_POST_USAGE_REFRESH_DELAY_MS;
 }
 

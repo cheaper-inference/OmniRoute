@@ -75,6 +75,8 @@ Limiidi tõstmiseks salvestage `/dashboard/settings/advanced` suurem väärtus v
 
 ---
 
+<a id="npm-install-warnings-eresolve--peer--deprecated"></a>
+
 ## `npm install` hoiatused (ERESOLVE / partner / aegunud)
 
 Kui käivitate käsu `npm install -g omniroute`, võite näha suurt hulka hoiatusi, nagu `npm warn ERESOLVE`, partner-sõltuvuste teateid ja `deprecated` sõnumeid. **Need on ootuspärased ja kahjutud.** Installimine õnnestus, kui väljundis kuvatakse `added <N> packages`.
@@ -141,6 +143,8 @@ npm run setup:dev
 Kassa blokeerib vaikimisi elutsükli konksud. `setup:dev` valmistab ette ülevaadatud arendustööriistad, kinnitab loomulikud sõltuvused, sünkroonib `.env` -d `.env.example` ja installib Giti konksud.
 
 ---
+
+<a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web ja Playwright Chromium
 

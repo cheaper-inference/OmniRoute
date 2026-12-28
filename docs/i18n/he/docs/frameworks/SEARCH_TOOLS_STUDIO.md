@@ -100,6 +100,8 @@ Search Tools Studio הופך את `/dashboard/search-tools` מסביבת ניס�
 
 ## קטלוג ספקים
 
+<a id="deepseek-search-and-fetch"></a>
+
 ### DeepSeek חיפוש ואחזר
 
 ה**DeepSeek חיפוש** כרטיס שייך מתחת** ספקי חיפוש** ב- `/dashboard/providers`, עם יכולות חיפוש וגם אחזור. הוא משתמש בכלי DeepSeek העצמאיים APIs, ללא תלות במודל הצ'אט DeepSeek. הוסף מפתח DeepSeek API ל- `deepseek-search`, או תן לנתיבי החיפוש והאחזור לעשות שימוש חוזר בחיבור צ'אט פעיל `deepseek`. הגבלות חיבור מפתחות API עדיין חלות על החזרה זו.

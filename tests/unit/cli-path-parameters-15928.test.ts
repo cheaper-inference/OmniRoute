@@ -53,6 +53,21 @@ async function fixture(
 export async function apiFetch(url, options) {
   calls.push({url, method: options.method, body: options.body});
   return new Response("{}", {headers: {"content-type": "application/json"}});
+}
+export function parseJsonBodyArg(value, readFileSyncFn) {
+  if (!value) return undefined;
+  const raw = value.startsWith("@") ? readFileSyncFn(value.slice(1), "utf8") : value;
+  return JSON.parse(raw);
+}
+export async function runApiCommand(url, opts, gOpts, emitFn) {
+  const res = await apiFetch(url, {
+    method: opts.method,
+    ...(opts.body !== undefined ? { body: opts.body } : {}),
+    baseUrl: gOpts.baseUrl,
+    apiKey: gOpts.apiKey,
+  });
+  const data = res.ok ? await res.json() : await res.text();
+  emitFn(data, gOpts);
 }`
     );
     writeFileSync(join(dir, "output.mjs"), "export function emit() {}\n");

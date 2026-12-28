@@ -4,16 +4,17 @@ import Icon from "@/shared/components/Icon";
 import { Alert } from "@omniroute/ui-kit/alert";
 
 import { useState, useEffect, useMemo } from "react";
-import { useTranslations } from "next-intl";
 import { Progress } from "@omniroute/ui-kit/progress";
 import Collapsible from "@/shared/components/Collapsible";
 import { Card, Button, Select, Badge } from "@/shared/components";
 import Input from "@/shared/components/Input";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { getExampleTemplates, FORMAT_META, FORMAT_OPTIONS } from "../../exampleTemplates";
 import { exampleBodyForModel } from "../../exampleBody";
 import { useProviderOptions } from "../../hooks/useProviderOptions";
 import { useAvailableModels } from "../../hooks/useAvailableModels";
 import type { AdvancedAccordionProps } from "../../types";
+import { useTranslatorLabels } from "../useTranslatorLabels";
 
 /**
  * TestBenchAccordion — Refactor of TestBenchMode wrapped in Collapsible.
@@ -70,16 +71,7 @@ interface TestBenchAccordionProps extends Omit<AdvancedAccordionProps, "slug"> {
 }
 
 function TestBenchContent() {
-  const t = useTranslations("translator");
-
-  const translateOrFallback = (key: string, fallback: string): string => {
-    try {
-      const translated = t(key);
-      return translated === key || translated === `translator.${key}` ? fallback : translated;
-    } catch {
-      return fallback;
-    }
-  };
+  const { t, tr: translateOrFallback } = useTranslatorLabels();
 
   const scenarioLabels: Record<string, string> = {
     "simple-chat": t("scenarioSimpleChat"),
@@ -149,7 +141,7 @@ function TestBenchContent() {
           ...prev,
           [scenario.id]: {
             status: "error",
-            error: t("translationFailed", { error: translateData.error ?? "" }),
+            error: t("translationFailed", { error: extractApiErrorMessage(translateData, "") }),
             latency: Date.now() - start,
           },
         }));
@@ -171,7 +163,10 @@ function TestBenchContent() {
           ...prev,
           [scenario.id]: {
             status: "error",
-            error: errData.error || t("errorMessage", { message: `HTTP ${sendRes.status}` }),
+            error: extractApiErrorMessage(
+              errData,
+              t("errorMessage", { message: `HTTP ${sendRes.status}` })
+            ),
             latency,
             httpStatus: sendRes.status,
           },
@@ -426,16 +421,7 @@ function TestBenchContent() {
 }
 
 export default function TestBenchAccordion({ forceOpen, onOpenChange }: TestBenchAccordionProps) {
-  const t = useTranslations("translator");
-
-  const translateOrFallback = (key: string, fallback: string): string => {
-    try {
-      const translated = t(key);
-      return translated === key || translated === `translator.${key}` ? fallback : translated;
-    } catch {
-      return fallback;
-    }
-  };
+  const { tr: translateOrFallback } = useTranslatorLabels();
 
   /**
    * Lazy-render guard (D7): Collapsible already gates children behind `open && ...`

@@ -633,6 +633,8 @@ Om de verbinding tussen een client en OmniRoute te verbreken, volgt u [Clientcon
 
 Routing slaat bevestigde doelen over en kan nog steeds een ander verbindings- of combodoel selecteren. Als er geen doel in aanmerking komt vanwege bevestigde afwezigheid, retourneert directe chat `404 model_not_found`. Het verstrijken levert nooit een klantgerichte `Retry-After` op. Cataloguszichtbaarheid en gewone cooldowns worden afzonderlijk beheerd.
 
+<a id="runtime-state--agent-quick-reference"></a>
+
 ## Snelle referentie van — agent voor runtimestatus
 
 > Letterlijk verplaatst van `AGENTS.md` → "Resilience Runtime State" (PR #12743) zodat de agentgids onder het contextbudget van 40k blijft. Het is het verkorte, naar de agent gerichte beeld van de bovenstaande secties; de genummerde secties blijven de volledige referentie.

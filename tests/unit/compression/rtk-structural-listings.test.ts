@@ -479,3 +479,38 @@ describe("structural file listings (dispatch gates)", () => {
     assert.equal(out.text, flat);
   });
 });
+
+describe("listing command and ownership boundaries", () => {
+  it("distinguishes escaped pipes and logical OR from a transforming pipeline", async () => {
+    const { listingDialectForCommand } =
+      await import("../../../open-sse/services/compression/engines/rtk/renderers/fileListing.ts");
+    assert.equal(listingDialectForCommand("ls -l a\\|b | head"), "ls");
+    assert.equal(listingDialectForCommand('find "a\\"|b" -type f | sort'), "find");
+    assert.equal(listingDialectForCommand("ls -l || true"), "ls");
+    assert.equal(listingDialectForCommand("ls -l a\\|b | cut -c1"), null);
+  });
+
+  it("retains mixed ownership and leaves incomplete listings intact", async () => {
+    const { renderFileListing } =
+      await import("../../../open-sse/services/compression/engines/rtk/renderers/fileListing.ts");
+    const detection: Parameters<typeof renderFileListing>[1] = {
+      type: "ls",
+      command: "ls -l",
+      confidence: 1,
+      category: "shell",
+      matchedPatterns: [],
+    };
+    const input = [
+      "-rw-r--r-- 1 alice dev 42 Nov 26 10:15 first file",
+      "-rw-r--r-- 1 bob ops 81 Nov 26 10:20 second file",
+    ].join("\n");
+    assert.deepEqual(renderFileListing(input, detection), {
+      renderer: "ls-long",
+      changed: true,
+      text: "-rw-r--r-- alice:dev 42 first file\n-rw-r--r-- bob:ops 81 second file",
+    });
+    for (const text of ["total 0\n", input + "\ninvalid"]) {
+      assert.deepEqual(renderFileListing(text, detection), { text, changed: false, renderer: "" });
+    }
+  });
+});

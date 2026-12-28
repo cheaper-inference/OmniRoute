@@ -75,6 +75,8 @@ Ili kuongeza kikomo, hifadhi thamani ya juu zaidi kwa `/dashboard/settings/advan
 
 ---
 
+<a id="npm-install-warnings-eresolve--peer--deprecated"></a>
+
 ## Maonyo ya npm install (ERESOLVE / peer / deprecated)
 
 Unapoendesha `npm install -g omniroute`, unaweza kuona maonyo mengi kama `npm warn ERESOLVE`, arifa za utegemezi-rika, na ujumbe wa `deprecated`. **Haya yanatarajiwa na hayana madhara.** Usakinishaji wako umefaulu ikiwa unaona `added <N> packages` katika matokeo.
@@ -141,6 +143,8 @@ npm run setup:dev
 Malipo huzuia ndoano za mzunguko wa maisha kwa chaguo-msingi. `setup:dev` huandaa zana za dev zilizokaguliwa, huthibitisha utegemezi asilia, husawazisha `.env` kutoka `.env.example`, na kusakinisha kulabu za Git.
 
 ---
+
+<a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web na Playwright Chromium
 

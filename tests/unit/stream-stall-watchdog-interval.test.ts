@@ -131,6 +131,59 @@ test("a disabled budget never arms, and clear() stops a pending check", (t) => {
   assert.equal(fired, 0);
 });
 
+for (const mode of ["timer", "interval"] as const) {
+  test(`${mode} mode does not count while paused and starts a full budget on resume`, (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"] });
+    let fired = 0;
+    const watchdog = createStallWatchdog(8_000, () => (fired += 1), mode);
+    watchdog.arm();
+    t.mock.timers.tick(7_000);
+    watchdog.pause();
+    // A chunk that was already on its way must not restart the count.
+    watchdog.arm();
+    t.mock.timers.tick(60_000);
+    assert.equal(fired, 0, "paused");
+    watchdog.resume();
+    t.mock.timers.tick(7_999);
+    assert.equal(fired, 0, "a full budget after the pause");
+    t.mock.timers.tick(stallWatchdogPeriodMs(8_000));
+    assert.equal(fired, 1);
+    watchdog.pause();
+    watchdog.resume();
+    t.mock.timers.tick(60_000);
+    assert.equal(fired, 1, "resume() does not bring back a watchdog that already fired");
+  });
+
+  test(`${mode} mode: resume() leaves a cleared or never armed watchdog off`, (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"] });
+    let fired = 0;
+    const cleared = createStallWatchdog(8_000, () => (fired += 1), mode);
+    cleared.arm();
+    cleared.pause();
+    cleared.clear();
+    cleared.resume();
+    const neverArmed = createStallWatchdog(8_000, () => (fired += 1), mode);
+    neverArmed.pause();
+    neverArmed.resume();
+    t.mock.timers.tick(60_000);
+    assert.equal(fired, 0);
+  });
+}
+
+test("interval mode does not allocate a timer per pause", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"] });
+  const counts = countTimers(() => {
+    const watchdog = createStallWatchdog(8_000, () => {}, "interval");
+    watchdog.arm();
+    for (let i = 0; i < 1000; i += 1) {
+      watchdog.pause();
+      watchdog.resume();
+    }
+    watchdog.clear();
+  });
+  assert.deepEqual(counts, { setTimeout: 0, setInterval: 1 });
+});
+
 // Wall-clock bounds are pinned with mocked timers above; this only checks the wiring.
 test("pipeWithDisconnect still reports a stalled upstream with SSE_STALL_WATCHDOG=interval", async () => {
   const source = new ReadableStream({

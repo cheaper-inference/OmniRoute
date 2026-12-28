@@ -191,11 +191,6 @@ export const OAUTH_ENDPOINTS = {
     ),
     clientId: process.env.INF_CODE_OAUTH_CLIENT_ID || resolvePublicCred("infcode_id"),
   },
-  renderhour: {
-    token: "https://renderhour.com/api/oauth/token",
-    auth: "https://renderhour.com/oauth/authorize",
-    clientId: resolvePublicCred("renderhour_id"),
-  },
 };
 
 // Cache TTLs (seconds)
@@ -216,7 +211,7 @@ export const PROVIDER_MAX_TOKENS: Record<string, number> = {
   anthropic: 65536, // Claude models
   gemini: 65536, // Gemini Studio
   sensenova: 65536, // SenseNova Token Plan rejects MaxTokens outside [1, 65536]
-  oaklm: 16384, // The longest reply of any OakLM model. The API lowers it for models that stop at 8192
+  oaklm: 16384, // The longest reply of any OakLM model. The API lowers it for models that stop earlier
 };
 
 export const DEFAULT_PROVIDER_MAX_TOKENS = 32000;
