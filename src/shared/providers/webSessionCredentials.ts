@@ -279,7 +279,7 @@ export const WEB_SESSION_CREDENTIAL_REQUIREMENTS = {
     storageKeys: ["token", "access_token", "accessToken", "cookie", "kimi-auth"],
     hintKey: "kimiWebCredentialHint",
     hintFallback:
-      'Copy the "access_token" value from www.kimi.ai Local Storage (raw token, access_token=… / kimi-auth=… pair, or a JSON object containing access_token). Do not copy a generic page-cookie export — it does not contain the access_token.',
+      'Copy the "access_token" value from www.kimi.ai Local Storage (raw token, access_token=… pair, or a JSON object containing access_token). The legacy kimi-auth cookie value is also accepted; a generic page-cookie export without it does not contain the access_token.',
     guideSteps: [
       "Sign in at https://www.kimi.ai.",
       "Open DevTools → Application → Local Storage → https://www.kimi.ai.",

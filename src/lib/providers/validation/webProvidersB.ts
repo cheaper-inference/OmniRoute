@@ -25,7 +25,10 @@ import {
   syntxAuthHeaders,
 } from "@omniroute/open-sse/services/syntxAuth.ts";
 import { SYNTX_MODELS_URL } from "@omniroute/open-sse/services/syntxModels.ts";
-import { TWINMIND_MODELS_URLS } from "@omniroute/open-sse/services/twinmindModels.ts";
+import {
+  flattenTwinmindModelsCatalog,
+  TWINMIND_MODELS_URLS,
+} from "@omniroute/open-sse/services/twinmindModels.ts";
 import {
   isTwinmindAccessTokenFresh,
   parseTwinmindCredentialInput,
@@ -34,6 +37,7 @@ import {
   resolveTwinmindRefreshToken,
 } from "@omniroute/open-sse/services/twinmindAuth.ts";
 import { buildJulesApiUrl } from "@/lib/cloudAgent/julesApi.ts";
+import { fetchWithTimeout } from "@/shared/utils/fetchTimeout";
 import {
   META_AI_ASBD_ID,
   META_AI_FRIENDLY_NAME,
@@ -111,6 +115,8 @@ const MUSE_SPARK_POOL_DISABLED_ERROR =
 
 const MUSE_SPARK_SESSION_ERROR =
   "Invalid Meta AI session cookie — re-paste ecto_1_sess from meta.ai and include the ecto1: WS auth token from the clippy WebSocket request";
+
+const TWINMIND_VALIDATION_REFRESH_TIMEOUT_MS = 15_000;
 
 // A working session is not enough: with no headless browser the executor cannot refresh the
 // token and every request reuses the stale static one, so report the host problem here too
@@ -249,7 +255,12 @@ export async function validateTwinmindProvider({
           "Twinmind accessToken is expired and no refreshToken was provided — sign in at app.twinmind.com and paste a fresh stsTokenManager JSON.",
       };
     }
-    const refreshed = await refreshTwinmindIdToken(resolvedRefresh).catch(() => null);
+    const refreshed = await refreshTwinmindIdToken(resolvedRefresh, (input, init) =>
+      fetchWithTimeout(String(input), {
+        ...(init ?? {}),
+        timeoutMs: TWINMIND_VALIDATION_REFRESH_TIMEOUT_MS,
+      })
+    ).catch(() => null);
     if (!refreshed?.idToken) {
       return {
         valid: false,
@@ -261,13 +272,12 @@ export async function validateTwinmindProvider({
   }
 
   try {
-    let lastStatus = 0;
+    let lastError = "Twinmind validation failed";
     for (const url of TWINMIND_MODELS_URLS) {
       const response = await validationRead(url, {
         method: "GET",
         headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
       });
-      lastStatus = response.status;
       if (response.status === 401 || response.status === 403) {
         return {
           valid: false,
@@ -275,12 +285,21 @@ export async function validateTwinmindProvider({
             "Twinmind session is invalid or expired — sign in at app.twinmind.com and paste a fresh stsTokenManager JSON.",
         };
       }
-      if (response.ok) return { valid: true, error: null };
+      if (response.ok) {
+        const payload = await response.json().catch(() => null);
+        if (flattenTwinmindModelsCatalog(payload).length > 1) {
+          return { valid: true, error: null };
+        }
+        lastError =
+          "Twinmind returned an unexpected response instead of its model catalog — verify the session and try again.";
+        continue;
+      }
       if (response.status >= 500) {
         return { valid: false, error: `Twinmind unavailable (${response.status})` };
       }
+      lastError = `Twinmind validation failed (${response.status})`;
     }
-    return { valid: false, error: `Twinmind validation failed (${lastStatus})` };
+    return { valid: false, error: lastError };
   } catch (error: any) {
     return toValidationErrorResult(error);
   }

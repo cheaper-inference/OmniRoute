@@ -229,13 +229,27 @@ test("Twinmind validator distinguishes malformed input from expired sessions and
       const url = String(input);
       calls.push(url);
       assert.match(url, /chat\/models/);
-      return new Response(JSON.stringify({ providers: [] }), { status: 200 });
+      return new Response(
+        JSON.stringify({
+          providers: [{ models: [{ name: "auto" }, { name: "gemini-3.1-pro-thinking" }] }],
+        }),
+        { status: 200 }
+      );
     }) as typeof fetch;
 
     const jsonCredential = JSON.stringify({ accessToken: jwt, refreshToken: "AMf-refresh" });
     const valid = await validateProviderApiKey({ provider: "twinmind", apiKey: jsonCredential });
     assert.equal(valid.valid, true);
     assert.ok(calls.length >= 1);
+
+    globalThis.fetch = (async () =>
+      new Response("<html>SPA fallback</html>", { status: 200 })) as typeof fetch;
+    const unexpected = await validateProviderApiKey({
+      provider: "twinmind",
+      apiKey: jsonCredential,
+    });
+    assert.equal(unexpected.valid, false);
+    assert.match(unexpected.error ?? "", /unexpected response/i);
 
     globalThis.fetch = (async () => new Response("unauthorized", { status: 401 })) as typeof fetch;
     const expired = await validateProviderApiKey({ provider: "twinmind", apiKey: jsonCredential });
