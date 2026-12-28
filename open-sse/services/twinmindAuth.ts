@@ -58,6 +58,23 @@ function readStringField(record: JsonRecord, keys: readonly string[]): string {
   return "";
 }
 
+function parseNestedTwinmindRecord(
+  nested: unknown,
+  depth: number
+): { accessToken: string; refreshToken: string } | null {
+  if (typeof nested === "string" && nested.trim().startsWith("{")) {
+    try {
+      return extractTwinmindTokenPair(JSON.parse(nested) as JsonRecord, depth + 1);
+    } catch {
+      return null;
+    }
+  }
+  if (nested && typeof nested === "object" && !Array.isArray(nested)) {
+    return extractTwinmindTokenPair(nested as JsonRecord, depth + 1);
+  }
+  return null;
+}
+
 function extractTwinmindTokenPair(
   record: JsonRecord,
   depth = 0
@@ -80,19 +97,42 @@ function extractTwinmindTokenPair(
     };
   }
   for (const nested of [record.stsTokenManager, record.value]) {
-    if (typeof nested === "string" && nested.trim().startsWith("{")) {
-      try {
-        const fromString = extractTwinmindTokenPair(JSON.parse(nested) as JsonRecord, depth + 1);
-        if (fromString) return fromString;
-      } catch {
-        // Fall through to the remaining containers.
-      }
-    } else if (nested && typeof nested === "object" && !Array.isArray(nested)) {
-      const fromObject = extractTwinmindTokenPair(nested as JsonRecord, depth + 1);
-      if (fromObject) return fromObject;
-    }
+    const pair = parseNestedTwinmindRecord(nested, depth);
+    if (pair) return pair;
   }
   return null;
+}
+
+const malformedTwinmindJson = (): TwinmindParsedCredential => ({
+  accessToken: "",
+  refreshToken: "",
+  malformedJson: true,
+});
+
+function parseTwinmindJsonCredential(text: string): TwinmindParsedCredential {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return malformedTwinmindJson();
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return malformedTwinmindJson();
+  }
+  const pair = extractTwinmindTokenPair(parsed as JsonRecord);
+  if (!pair) return malformedTwinmindJson();
+  return { ...pair, malformedJson: false };
+}
+
+function parseTwinmindKeyValueCredential(text: string): TwinmindParsedCredential | null {
+  const accessMatch = text.match(/(?:^|[;\s&])accessToken=([^;\s&]+)/i);
+  const refreshMatch = text.match(/(?:^|[;\s&])refreshToken=([^;\s&]+)/i);
+  if (!accessMatch && !refreshMatch) return null;
+  return {
+    accessToken: stripBearerPrefix(accessMatch?.[1] || ""),
+    refreshToken: stripBearerPrefix(refreshMatch?.[1] || ""),
+    malformedJson: false,
+  };
 }
 
 /**
@@ -105,29 +145,10 @@ function extractTwinmindTokenPair(
 export function parseTwinmindCredentialInput(raw: unknown): TwinmindParsedCredential {
   const text = stripBearerPrefix(toStringOrEmpty(raw));
   if (!text) return { accessToken: "", refreshToken: "", malformedJson: false };
-  if (text.startsWith("{")) {
-    try {
-      const parsed = JSON.parse(text) as unknown;
-      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-        return { accessToken: "", refreshToken: "", malformedJson: true };
-      }
-      const pair = extractTwinmindTokenPair(parsed as JsonRecord);
-      if (!pair) return { accessToken: "", refreshToken: "", malformedJson: true };
-      return { ...pair, malformedJson: false };
-    } catch {
-      return { accessToken: "", refreshToken: "", malformedJson: true };
-    }
-  }
+  if (text.startsWith("{")) return parseTwinmindJsonCredential(text);
   if (looksLikeJwt(text)) return { accessToken: text, refreshToken: "", malformedJson: false };
-  const accessMatch = text.match(/(?:^|[;\s&])accessToken=([^;\s&]+)/i);
-  const refreshMatch = text.match(/(?:^|[;\s&])refreshToken=([^;\s&]+)/i);
-  if (accessMatch || refreshMatch) {
-    return {
-      accessToken: stripBearerPrefix(accessMatch?.[1] || ""),
-      refreshToken: stripBearerPrefix(refreshMatch?.[1] || ""),
-      malformedJson: false,
-    };
-  }
+  const pairs = parseTwinmindKeyValueCredential(text);
+  if (pairs) return pairs;
   if (text.includes("=") || text.includes(";")) {
     // Cookie headers and other key=value blobs are not Twinmind tokens.
     return { accessToken: "", refreshToken: "", malformedJson: false };

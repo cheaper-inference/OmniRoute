@@ -207,6 +207,39 @@ export async function validateMuseSparkWebProvider({ apiKey, providerSpecificDat
  * `Authorization: Bearer` instead of the generic web-cookie `/models` ping, which sent
  * the token as a Cookie header and reported every credential as SESSION_EXPIRED.
  */
+async function probeTwinmindModels(
+  token: string
+): Promise<{ valid: boolean; error: string | null }> {
+  let lastError = "Twinmind validation failed";
+  for (const url of TWINMIND_MODELS_URLS) {
+    const response = await validationRead(url, {
+      method: "GET",
+      headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
+    });
+    if (response.status === 401 || response.status === 403) {
+      return {
+        valid: false,
+        error:
+          "Twinmind session is invalid or expired — sign in at app.twinmind.com and paste a fresh stsTokenManager JSON.",
+      };
+    }
+    if (response.ok) {
+      const payload = await response.json().catch(() => null);
+      if (flattenTwinmindModelsCatalog(payload).length > 1) {
+        return { valid: true, error: null };
+      }
+      lastError =
+        "Twinmind returned an unexpected response instead of its model catalog — verify the session and try again.";
+      continue;
+    }
+    if (response.status >= 500) {
+      return { valid: false, error: `Twinmind unavailable (${response.status})` };
+    }
+    lastError = `Twinmind validation failed (${response.status})`;
+  }
+  return { valid: false, error: lastError };
+}
+
 export async function validateTwinmindProvider({
   apiKey,
   providerSpecificData = {},
@@ -241,9 +274,7 @@ export async function validateTwinmindProvider({
         "Paste the Firebase stsTokenManager JSON from app.twinmind.com IndexedDB (accessToken + refreshToken) or a current Bearer JWT. A Cookie header is not accepted.",
     };
   }
-
-  let token = resolvedAccess;
-  if (!token || !isTwinmindAccessTokenFresh(token)) {
+  if (!resolvedAccess || !isTwinmindAccessTokenFresh(resolvedAccess)) {
     if (!resolvedRefresh) {
       return {
         valid: false,
@@ -261,36 +292,8 @@ export async function validateTwinmindProvider({
         "Twinmind accessToken is expired or missing; OmniRoute refreshes it with the stored refreshToken when the connection is used. Paste a fresh stsTokenManager JSON if the session was signed out.",
     };
   }
-
   try {
-    let lastError = "Twinmind validation failed";
-    for (const url of TWINMIND_MODELS_URLS) {
-      const response = await validationRead(url, {
-        method: "GET",
-        headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
-      });
-      if (response.status === 401 || response.status === 403) {
-        return {
-          valid: false,
-          error:
-            "Twinmind session is invalid or expired — sign in at app.twinmind.com and paste a fresh stsTokenManager JSON.",
-        };
-      }
-      if (response.ok) {
-        const payload = await response.json().catch(() => null);
-        if (flattenTwinmindModelsCatalog(payload).length > 1) {
-          return { valid: true, error: null };
-        }
-        lastError =
-          "Twinmind returned an unexpected response instead of its model catalog — verify the session and try again.";
-        continue;
-      }
-      if (response.status >= 500) {
-        return { valid: false, error: `Twinmind unavailable (${response.status})` };
-      }
-      lastError = `Twinmind validation failed (${response.status})`;
-    }
-    return { valid: false, error: lastError };
+    return await probeTwinmindModels(resolvedAccess);
   } catch (error: any) {
     return toValidationErrorResult(error);
   }
