@@ -3,12 +3,12 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b120",
+    "batchId": "b122",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b120-a0c2fe8c59f6",
-    "candidateSha": "a0c2fe8c59f69f8dc1246b4c5342f0a46c3099c3",
+    "candidateRef": "omni-queue/release-v3.8.57/b122-41c5ab2c7ca6",
+    "candidateSha": "41c5ab2c7ca6c1ff770a3f0b284428cf4b16d3d6",
     "baseSha": "9e383c01daae6222bd823582bffb000a53bac785",
-    "treeSha": "601c05882ce29c2802944abb2866191b57179922",
+    "treeSha": "4b15da2ab53801e8e0334b035c49a9dcd59a3f0e",
     "prs": [
       {
         "n": 24116,
@@ -16,99 +16,41 @@
         "title": "fix(cli): make omniroute tunnel list, create, stop, status and info work",
         "author": "adityabrabb",
         "labeledAt": "2026-12-28T04:55:53Z"
-      },
-      {
-        "n": 23292,
-        "head": "d5affc797eff18e0e7d8d022109061aca58e9b10",
-        "title": "feat(providers): add fastrun OpenAI-compatible API-key provider",
-        "author": "yoshimotoakihiro",
-        "labeledAt": "2026-12-28T05:03:34Z"
       }
     ],
     "stage": "testing",
-    "startedAt": "2026-12-28T05:05:03.101Z",
+    "startedAt": "2026-12-28T05:30:08.238Z",
     "attempts": 0,
-    "bisect": null,
-    "stackBase": "fd8afbe7adb7be0067c40a736a1cad35166a7d21",
-    "chainPrs": [
-      {
-        "n": 24340,
-        "head": "be56dd15f1f8a51e9973e7da958a424c95fda3f1",
-        "title": "docs: consolidate hand-maintained Markdown lint cleanup",
-        "author": "fabioKoruja00",
-        "labeledAt": "2026-12-28T04:20:40Z"
-      },
-      {
-        "n": 24328,
-        "head": "724d7d0fdb6d689b930a804f06e0cba5b651b12b",
-        "title": "fix(api): run stored combos whose names contain \"/\" on every combo endpoint",
-        "author": "insoln",
-        "labeledAt": "2026-12-28T04:33:46Z"
-      },
-      {
-        "n": 24327,
-        "head": "5ba4d620321d833f97ef2976fadad094e1d6048d",
-        "title": "feat(dashboard): let Search Tools pick a saved search/fetch combo",
-        "author": "drewbitt",
-        "labeledAt": "2026-12-28T04:33:48Z"
-      },
-      {
-        "n": 24311,
-        "head": "ddd84a0ee3f0df2349ced14e655ca3dfddc8b6c0",
-        "title": "fix(cli): make omniroute skills enable, disable and get work",
-        "author": "Kelpy2004",
-        "labeledAt": "2026-12-28T04:33:52Z"
-      },
-      {
-        "n": 24296,
-        "head": "41589c6c9facb3be042bdd60cece8b58dcb17bd1",
-        "title": "chore(lint): reconcile stale CLI usage suppression count",
-        "author": "fabioKoruja00",
-        "labeledAt": "2026-12-28T04:33:56Z"
-      },
-      {
-        "n": 24309,
-        "head": "ca5c1a48dcb11411338be281f0f99b386bc98adf",
-        "title": "fix(cli): make omniroute nodes add, get and update work",
-        "author": "Kelpy2004",
-        "labeledAt": "2026-12-28T04:33:59Z"
-      },
-      {
-        "n": 24326,
-        "head": "e3e359489e01b0ae71fa8966acb8025f9cbc82c9",
-        "title": "fix(sse): avoid enforcing 128000 combo-min placeholder for unresolved models",
-        "author": "CavoruBot",
-        "labeledAt": "2026-12-28T04:34:02Z"
-      },
-      {
-        "n": 24289,
-        "head": "7b6606c4b2067df3ccc4deea2deb44b1d8b1900b",
-        "title": "fix(codex): add opt-in plaintext collaboration rewrite for cross-provider sub-agents",
-        "author": "krishna-bairagi",
-        "labeledAt": "2026-12-28T04:34:06Z"
-      },
-      {
-        "n": 24330,
-        "head": "b0ddc37f44f165ab2daa496eb1bc3977efcaec2b",
-        "title": "fix(sse): prevent reasoning truncation quality rejections from triggering model lockouts",
-        "author": "b3nw",
-        "labeledAt": "2026-12-28T04:34:09Z"
-      },
-      {
-        "n": 24337,
-        "head": "013b5221ade9cdb62dbaa274c24318af1763111b",
-        "title": "fix(cli): make omniroute combo suggest work",
-        "author": "Kelpy2004",
-        "labeledAt": "2026-12-28T04:34:12Z"
-      },
-      {
-        "n": 20779,
-        "head": "5e516a77da9b535e32715fbc31a4aa834122a4c1",
-        "title": "fix(settings): show and edit Codex wakeup accounts",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T04:42:08Z"
-      }
-    ]
+    "bisect": {
+      "rootBatchId": "b120",
+      "segments": [
+        [
+          {
+            "n": 24116,
+            "head": "2777fbeceb09556bc39d84870c22e5f90f1e2073",
+            "title": "fix(cli): make omniroute tunnel list, create, stop, status and info work",
+            "author": "adityabrabb",
+            "labeledAt": "2026-12-28T04:55:53Z"
+          }
+        ],
+        [
+          {
+            "n": 23292,
+            "head": "d5affc797eff18e0e7d8d022109061aca58e9b10",
+            "title": "feat(providers): add fastrun OpenAI-compatible API-key provider",
+            "author": "yoshimotoakihiro",
+            "labeledAt": "2026-12-28T05:03:34Z"
+          }
+        ]
+      ],
+      "culprits": [],
+      "landed": [],
+      "steps": 0,
+      "hang": false,
+      "rootRedChecks": [
+        "Unit Tests (6/16)"
+      ]
+    }
   },
   "baseChecks": [
     {
@@ -186,58 +128,15 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 121,
-    "ciRuns": 124,
+    "batchSeq": 122,
+    "ciRuns": 125,
     "landedPrs": 450,
     "landedBatches": 101,
-    "redBatches": 18,
-    "bisections": 2,
+    "redBatches": 19,
+    "bisections": 3,
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-26T20:28:23.239Z",
-      "type": "culprit-found",
-      "batchId": "b68-r1",
-      "prs": [
-        24125
-      ],
-      "sha": "75b783057b191e34fcd7590524240e3f5e40f53b",
-      "detail": "Integration Tests (2/2)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52004187965"
-    },
-    {
-      "at": "2026-12-26T20:28:46.718Z",
-      "type": "batch-started",
-      "batchId": "b70",
-      "prs": [
-        24239
-      ],
-      "sha": "25862ffc44ae88f534e58a16b1d8e902e8a0cfa8",
-      "detail": "1 PR(s) on 8445a09aef6e; window 11",
-      "labeledAt": {
-        "24239": "2026-12-26T20:06:36Z"
-      },
-      "kind": "root",
-      "window": 11,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52004187965"
-    },
-    {
-      "at": "2026-12-26T20:35:43.619Z",
-      "type": "batch-started",
-      "batchId": "b71",
-      "prs": [
-        24242
-      ],
-      "sha": "fac64691973db51d391e667753942a66537161a3",
-      "detail": "1 PR(s) on 25862ffc44ae; window 11; stacked on b70, compared with 8445a09aef6e",
-      "labeledAt": {
-        "24242": "2026-12-26T20:31:39Z"
-      },
-      "kind": "root",
-      "window": 11,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52004986546"
-    },
     {
       "at": "2026-12-26T20:55:12.967Z",
       "type": "checks-green",
@@ -3836,144 +3735,66 @@
       "kind": "root",
       "window": 10,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52230620559"
+    },
+    {
+      "at": "2026-12-28T05:29:50.350Z",
+      "type": "checks-red",
+      "batchId": "b120",
+      "prs": [
+        24116,
+        23292
+      ],
+      "sha": "a0c2fe8c59f69f8dc1246b4c5342f0a46c3099c3",
+      "detail": "Unit Tests (6/16); re-run skipped: deterministic failure in Unit Tests",
+      "failedChecks": [
+        {
+          "name": "Unit Tests",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "skipped-deterministic",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52231933384",
+      "suspects": []
+    },
+    {
+      "at": "2026-12-28T05:29:55.273Z",
+      "type": "bisect-split",
+      "batchId": "b120",
+      "prs": [
+        24116,
+        23292
+      ],
+      "sha": "a0c2fe8c59f69f8dc1246b4c5342f0a46c3099c3",
+      "detail": "batch of 2 red: testing #24116 first",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52231933384"
+    },
+    {
+      "at": "2026-12-28T05:30:12.852Z",
+      "type": "batch-started",
+      "batchId": "b122",
+      "prs": [
+        24116
+      ],
+      "sha": "41c5ab2c7ca6c1ff770a3f0b284428cf4b16d3d6",
+      "detail": "bisect of b120: 1 PR(s) on 9e383c01daae",
+      "labeledAt": {
+        "24116": "2026-12-28T04:55:53Z"
+      },
+      "kind": "segment",
+      "root": "b120",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52231933384"
     }
   ],
-  "updatedAt": "2026-12-28T05:20:59.216Z",
-  "batchWindow": 10,
+  "updatedAt": "2026-12-28T05:30:22.059Z",
+  "batchWindow": 9,
   "lastFullReadAt": "2026-12-28T05:20:18.706Z",
-  "stack": [
+  "abandoned": [
     {
       "batchId": "b121",
       "candidateRef": "omni-queue/release-v3.8.57/b121-e6611e02b09c",
       "candidateSha": "e6611e02b09cae6c0e160230d44ffb4ad54450d7",
-      "baseSha": "a0c2fe8c59f69f8dc1246b4c5342f0a46c3099c3",
-      "compareSha": "fd8afbe7adb7be0067c40a736a1cad35166a7d21",
-      "treeSha": "9a8970d8f56ab7f979ec6094931923b57fca827d",
-      "prs": [
-        {
-          "n": 24238,
-          "head": "907eacc4f467d7efa145df1806736990404df767",
-          "title": "fix(guardrails): describe images with the key of the request",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-28T05:05:23Z"
-        },
-        {
-          "n": 24316,
-          "head": "e9b03615fddf24243917b467105ad5534d52e5cb",
-          "title": "fix(routing): resolve effort suffixes on the canonical kimi provider (ex-moonshot)",
-          "author": "klodr",
-          "labeledAt": "2026-12-28T05:08:41Z"
-        },
-        {
-          "n": 24284,
-          "head": "3608bbe84c681ce8984bb3b78e32b05195d2d19c",
-          "title": "feat(providers): add GMI Cloud video generation to gmi-serving",
-          "author": "sn3hhaa",
-          "labeledAt": "2026-12-28T05:13:10Z"
-        },
-        {
-          "n": 24346,
-          "head": "0ddae4db9fe24c97937cd3205951d44dd01658b7",
-          "title": "fix(ci): raise Vitest job timeout to 25 minutes",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-28T05:19:23Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 24340,
-          "head": "be56dd15f1f8a51e9973e7da958a424c95fda3f1",
-          "title": "docs: consolidate hand-maintained Markdown lint cleanup",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-28T04:20:40Z"
-        },
-        {
-          "n": 24328,
-          "head": "724d7d0fdb6d689b930a804f06e0cba5b651b12b",
-          "title": "fix(api): run stored combos whose names contain \"/\" on every combo endpoint",
-          "author": "insoln",
-          "labeledAt": "2026-12-28T04:33:46Z"
-        },
-        {
-          "n": 24327,
-          "head": "5ba4d620321d833f97ef2976fadad094e1d6048d",
-          "title": "feat(dashboard): let Search Tools pick a saved search/fetch combo",
-          "author": "drewbitt",
-          "labeledAt": "2026-12-28T04:33:48Z"
-        },
-        {
-          "n": 24311,
-          "head": "ddd84a0ee3f0df2349ced14e655ca3dfddc8b6c0",
-          "title": "fix(cli): make omniroute skills enable, disable and get work",
-          "author": "Kelpy2004",
-          "labeledAt": "2026-12-28T04:33:52Z"
-        },
-        {
-          "n": 24296,
-          "head": "41589c6c9facb3be042bdd60cece8b58dcb17bd1",
-          "title": "chore(lint): reconcile stale CLI usage suppression count",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-28T04:33:56Z"
-        },
-        {
-          "n": 24309,
-          "head": "ca5c1a48dcb11411338be281f0f99b386bc98adf",
-          "title": "fix(cli): make omniroute nodes add, get and update work",
-          "author": "Kelpy2004",
-          "labeledAt": "2026-12-28T04:33:59Z"
-        },
-        {
-          "n": 24326,
-          "head": "e3e359489e01b0ae71fa8966acb8025f9cbc82c9",
-          "title": "fix(sse): avoid enforcing 128000 combo-min placeholder for unresolved models",
-          "author": "CavoruBot",
-          "labeledAt": "2026-12-28T04:34:02Z"
-        },
-        {
-          "n": 24289,
-          "head": "7b6606c4b2067df3ccc4deea2deb44b1d8b1900b",
-          "title": "fix(codex): add opt-in plaintext collaboration rewrite for cross-provider sub-agents",
-          "author": "krishna-bairagi",
-          "labeledAt": "2026-12-28T04:34:06Z"
-        },
-        {
-          "n": 24330,
-          "head": "b0ddc37f44f165ab2daa496eb1bc3977efcaec2b",
-          "title": "fix(sse): prevent reasoning truncation quality rejections from triggering model lockouts",
-          "author": "b3nw",
-          "labeledAt": "2026-12-28T04:34:09Z"
-        },
-        {
-          "n": 24337,
-          "head": "013b5221ade9cdb62dbaa274c24318af1763111b",
-          "title": "fix(cli): make omniroute combo suggest work",
-          "author": "Kelpy2004",
-          "labeledAt": "2026-12-28T04:34:12Z"
-        },
-        {
-          "n": 20779,
-          "head": "5e516a77da9b535e32715fbc31a4aa834122a4c1",
-          "title": "fix(settings): show and edit Codex wakeup accounts",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-28T04:42:08Z"
-        },
-        {
-          "n": 24116,
-          "head": "2777fbeceb09556bc39d84870c22e5f90f1e2073",
-          "title": "fix(cli): make omniroute tunnel list, create, stop, status and info work",
-          "author": "adityabrabb",
-          "labeledAt": "2026-12-28T04:55:53Z"
-        },
-        {
-          "n": 23292,
-          "head": "d5affc797eff18e0e7d8d022109061aca58e9b10",
-          "title": "feat(providers): add fastrun OpenAI-compatible API-key provider",
-          "author": "yoshimotoakihiro",
-          "labeledAt": "2026-12-28T05:03:34Z"
-        }
-      ],
-      "startedAt": "2026-12-28T05:20:52.943Z",
-      "status": "testing"
+      "at": "2026-12-28T05:30:12.853Z",
+      "why": "the link below is now b122 (41c5ab2c7ca6)"
     }
   ]
 }
