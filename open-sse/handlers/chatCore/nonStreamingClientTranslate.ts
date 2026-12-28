@@ -333,7 +333,8 @@ export function translateNonStreamingClientResponse(
             ? explicitToolSearch.has(item.name)
             : item.name === "tool_search";
         if (!isToolSearch) continue;
-        const callId = typeof item.call_id === "string" && item.call_id ? item.call_id : `call_${idx}`;
+        const callId =
+          typeof item.call_id === "string" && item.call_id ? item.call_id : `call_${idx}`;
         sanitizedOutput[idx] = buildCompletedResponsesToolSearchCallItem({
           callId,
           rawArgs: item.arguments,
