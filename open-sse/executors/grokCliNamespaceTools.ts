@@ -12,6 +12,7 @@
  * scheme as the Chat translator, then restore the codex `{namespace, name}`
  * identity on the function calls Grok returns so Codex can dispatch them.
  */
+import { restoreGrokToolResponse } from "./grokCliToolResponse.ts";
 import { flattenNamespaceToolName } from "../translator/request/openai-responses/namespaceFlatten.ts";
 import { applyFunctionCallIdentity } from "../translator/response/openai-responses/functionCallIdentity.ts";
 
@@ -128,8 +129,6 @@ function restorePayload(payload: unknown, identityMap: NamespaceToolIdentityMap)
   return changed;
 }
 
-const SSE_BLOCK_SEP_RE = /\r?\n\r?\n/;
-
 function restoreSseBlock(block: string, identityMap: NamespaceToolIdentityMap): string {
   // `[^\r\n]` rather than `.`: raw U+2028/U+2029 are valid inside JSON strings.
   return block.replace(/^data:[ \t]?([^\r\n]*)$/m, (line, data: string) => {
@@ -148,54 +147,14 @@ function restoreSseBlock(block: string, identityMap: NamespaceToolIdentityMap): 
  * come back with their original `{namespace, name}` identity. Handles both
  * SSE streams and non-streaming JSON bodies; error responses pass through.
  */
-export async function restoreGrokBuildNamespaceToolCalls(
+export function restoreGrokBuildNamespaceToolCalls(
   response: Response,
   identityMap: NamespaceToolIdentityMap
 ): Promise<Response> {
-  if (!response.ok || !response.body || identityMap.size === 0) return response;
-  const contentType = response.headers.get("content-type") || "";
-  const init = { status: response.status, statusText: response.statusText };
-
-  if (contentType.includes("text/event-stream")) {
-    const decoder = new TextDecoder();
-    const encoder = new TextEncoder();
-    let buffer = "";
-    const transform = new TransformStream<Uint8Array, Uint8Array>({
-      transform(chunk, controller) {
-        buffer += decoder.decode(chunk, { stream: true });
-        while (true) {
-          const separator = SSE_BLOCK_SEP_RE.exec(buffer);
-          if (!separator) break;
-          const blockEnd = separator.index + separator[0].length;
-          const block = buffer.slice(0, blockEnd);
-          buffer = buffer.slice(blockEnd);
-          controller.enqueue(encoder.encode(restoreSseBlock(block, identityMap)));
-        }
-      },
-      flush(controller) {
-        buffer += decoder.decode();
-        if (buffer) controller.enqueue(encoder.encode(restoreSseBlock(buffer, identityMap)));
-      },
-    });
-    return new Response(response.body.pipeThrough(transform), {
-      ...init,
-      headers: response.headers,
-    });
-  }
-
-  if (contentType.includes("application/json")) {
-    const text = await response.text();
-    let body = text;
-    try {
-      const parsed = JSON.parse(text);
-      if (restorePayload(parsed, identityMap)) body = JSON.stringify(parsed);
-    } catch {
-      // Not JSON after all — forward the upstream bytes unchanged.
-    }
-    const headers = new Headers(response.headers);
-    headers.delete("content-length");
-    return new Response(body, { ...init, headers });
-  }
-
-  return response;
+  return restoreGrokToolResponse(
+    response,
+    identityMap,
+    restorePayload,
+    (tools) => (block) => restoreSseBlock(block, tools)
+  );
 }

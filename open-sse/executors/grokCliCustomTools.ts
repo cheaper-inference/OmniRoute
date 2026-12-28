@@ -17,6 +17,7 @@
  * the same progress as for a plain function call.
  */
 
+import { restoreGrokToolResponse } from "./grokCliToolResponse.ts";
 type JsonRecord = Record<string, unknown>;
 
 /** Converted custom tools by customToolKey(), with the client's original definition. */
@@ -346,7 +347,6 @@ type CustomCallState = {
   done: boolean;
 };
 
-const SSE_BLOCK_SEP_RE = /\r?\n\r?\n/;
 // `[^\r\n]` rather than `.`: raw U+2028/U+2029 are valid inside JSON strings.
 const SSE_DATA_LINE_RE = /^data:[ \t]?([^\r\n]*)$/m;
 const SSE_EVENT_LINE_RE = /^event:[ \t]?.*$/m;
@@ -497,56 +497,14 @@ function createSseBlockRewriter(customTools: GrokBuildCustomTools) {
  * back as `custom_tool_call` items. Handles SSE streams and non-streaming JSON;
  * error responses pass through untouched.
  */
-export async function restoreGrokBuildCustomToolCalls(
+export function restoreGrokBuildCustomToolCalls(
   response: Response,
   customTools: GrokBuildCustomTools
 ): Promise<Response> {
-  if (!response.ok || !response.body || customTools.size === 0) return response;
-  const contentType = response.headers.get("content-type") || "";
-  const init = { status: response.status, statusText: response.statusText };
-
-  if (contentType.includes("text/event-stream")) {
-    const rewrite = createSseBlockRewriter(customTools);
-    const decoder = new TextDecoder();
-    const encoder = new TextEncoder();
-    let buffer = "";
-    const transform = new TransformStream<Uint8Array, Uint8Array>({
-      transform(chunk, controller) {
-        buffer += decoder.decode(chunk, { stream: true });
-        while (true) {
-          const separator = SSE_BLOCK_SEP_RE.exec(buffer);
-          if (!separator) break;
-          const blockEnd = separator.index + separator[0].length;
-          const block = rewrite(buffer.slice(0, blockEnd));
-          buffer = buffer.slice(blockEnd);
-          if (block) controller.enqueue(encoder.encode(block));
-        }
-      },
-      flush(controller) {
-        buffer += decoder.decode();
-        const block = buffer ? rewrite(buffer) : "";
-        if (block) controller.enqueue(encoder.encode(block));
-      },
-    });
-    return new Response(response.body.pipeThrough(transform), {
-      ...init,
-      headers: response.headers,
-    });
-  }
-
-  if (contentType.includes("application/json")) {
-    const text = await response.text();
-    let body = text;
-    try {
-      const parsed = JSON.parse(text);
-      if (isRecord(parsed) && restorePayload(parsed, customTools)) body = JSON.stringify(parsed);
-    } catch {
-      // Not JSON after all — forward the upstream bytes unchanged.
-    }
-    const headers = new Headers(response.headers);
-    headers.delete("content-length");
-    return new Response(body, { ...init, headers });
-  }
-
-  return response;
+  return restoreGrokToolResponse(
+    response,
+    customTools,
+    (payload, tools) => isRecord(payload) && restorePayload(payload, tools),
+    createSseBlockRewriter
+  );
 }
