@@ -2,104 +2,15 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": {
-    "batchId": "b140",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b140-4e386f9101b9",
-    "candidateSha": "4e386f9101b9cfdc3142cc2e8d91e8ce01373120",
-    "baseSha": "1ed199dcde9ecbd8caa4711ff877f763733e5921",
-    "treeSha": "a94324169b2bff2b52d9259eb500b4cfea861503",
-    "prs": [
-      {
-        "n": 19703,
-        "head": "79655b8ec2b4287e2fedab62552959e05246aabe",
-        "title": "v4: stream utils: forward a one-data-line SSE event without a JSON round trip",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-28T17:04:29Z"
-      },
-      {
-        "n": 19762,
-        "head": "d5de937abd95b92a27e44ee0615cbf3887c94416",
-        "title": "feat(executors): add per-connection opt-out for the json_schema fallback",
-        "author": "sbaerlocher",
-        "labeledAt": "2026-12-28T17:04:45Z"
-      },
-      {
-        "n": 20365,
-        "head": "07720a292351b38301d05837e3861bf078593760",
-        "title": "feat(plugin-v2): publish computed capability fields in the stable catalog",
-        "author": "maxmad64bis",
-        "labeledAt": "2026-12-28T17:05:01Z"
-      },
-      {
-        "n": 21288,
-        "head": "15c2403d2bdbc4c63e73841c85783f5a4d5e6214",
-        "title": "feat(devin): add current SWE-2.x family to curated catalog",
-        "author": "kunkun-c",
-        "labeledAt": "2026-12-28T17:05:22Z"
-      },
-      {
-        "n": 23170,
-        "head": "56ce29a65dfa973d5f253acf234786e22d9df6f6",
-        "title": "feat(logs): opt-in TAG_WARM_REQUESTS tags prompt-cache warm replays in the call log",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-28T17:05:40Z"
-      },
-      {
-        "n": 24286,
-        "head": "087413d5535bcdb6b432994268b6b243c7e62926",
-        "title": "feat(api): add FreeTheAi as a pricing sync source",
-        "author": "Rahulsharma0810",
-        "labeledAt": "2026-12-28T17:05:58Z"
-      },
-      {
-        "n": 21019,
-        "head": "8e3c911703738a795d2fefa9638c594a214726a4",
-        "title": "refactor(db): move discovery state and CC discovery-alias overrides behind repositories (#17952 R07 slice 2)",
-        "author": "xiaoyaner0201",
-        "labeledAt": "2026-12-28T17:06:15Z"
-      },
-      {
-        "n": 21045,
-        "head": "a13f67fd4d9fd3e48f97013f75ee0bff4fe0743f",
-        "title": "refactor(db): move CLI tool state, conductor cursor and local corpus root behind repositories",
-        "author": "xiaoyaner0201",
-        "labeledAt": "2026-12-28T17:06:32Z"
-      },
-      {
-        "n": 21455,
-        "head": "cd8acaad27cedc9d45551009002939f4ce9afe0c",
-        "title": "refactor(db): move eval suites, cases and run history behind repositories (#17952 R24)",
-        "author": "xiaoyaner0201",
-        "labeledAt": "2026-12-28T17:06:54Z"
-      },
-      {
-        "n": 21457,
-        "head": "cc84e49b937268799ed4c17caa3776ed10948fc0",
-        "title": "refactor(db): move job registry storage behind a repository",
-        "author": "xiaoyaner0201",
-        "labeledAt": "2026-12-28T17:07:20Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-28T17:08:24.902Z",
-    "attempts": 0,
-    "bisect": null,
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.57/b140-4e386f9101b9",
-      "requestedAt": "2026-12-28T17:37:40.180Z",
-      "afterMs": 1798479430000,
-      "runIds": [
-        52344155179
-      ],
-      "jobs": [
-        "Gate / CI",
-        "Package Artifact"
-      ]
-    },
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "4e386f9101b9cfdc3142cc2e8d91e8ce01373120",
+      "ref": "omni-queue/release-v3.8.57/b140-4e386f9101b9",
+      "status": "green",
+      "startedAt": "2026-12-28T17:08:24.902Z",
+      "signatures": []
+    },
     {
       "baseSha": "1ed199dcde9ecbd8caa4711ff877f763733e5921",
       "ref": "omni-queue/release-v3.8.57/b139-1ed199dcde9e",
@@ -162,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-28T11:18:19.206Z",
       "signatures": []
-    },
-    {
-      "baseSha": "847d797ff884ba39817bdcba5931d879930c665b",
-      "ref": "omni-queue/release-v3.8.57/b130-847d797ff884",
-      "status": "green",
-      "startedAt": "2026-12-28T10:44:47.602Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -177,56 +81,13 @@
   "counters": {
     "batchSeq": 140,
     "ciRuns": 143,
-    "landedPrs": 495,
-    "landedBatches": 118,
+    "landedPrs": 505,
+    "landedBatches": 119,
     "redBatches": 23,
     "bisections": 3,
     "culprits": 5
   },
   "history": [
-    {
-      "at": "2026-12-27T17:33:18.397Z",
-      "type": "batch-started",
-      "batchId": "b91",
-      "prs": [
-        24160,
-        21039,
-        21038,
-        24290
-      ],
-      "sha": "9fb15cc9e97bc5fd4864892d166823b3d71f54ce",
-      "detail": "4 PR(s) on dea234e8a2b2; window 12; stacked on b90, compared with 24c7dcf44ce6",
-      "labeledAt": {
-        "21038": "2026-12-27T17:07:29Z",
-        "21039": "2026-12-27T17:07:23Z",
-        "24160": "2026-12-27T17:07:19Z",
-        "24290": "2026-12-27T17:21:28Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52145264374"
-    },
-    {
-      "at": "2026-12-27T18:01:34.865Z",
-      "type": "checks-green",
-      "batchId": "b90",
-      "prs": [
-        23451,
-        23452,
-        23455,
-        23457,
-        23458,
-        23459,
-        23461,
-        23464,
-        23413,
-        23423,
-        24183,
-        22930
-      ],
-      "sha": "dea234e8a2b20b9c11d0722e261597740e54ae7e",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52149112665"
-    },
     {
       "at": "2026-12-27T18:02:19.785Z",
       "type": "land-blessed",
@@ -3785,13 +3646,47 @@
         "Package Artifact"
       ],
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52350357938"
+    },
+    {
+      "at": "2026-12-28T17:44:57.001Z",
+      "type": "land-blessed",
+      "batchId": "b140",
+      "prs": [
+        19703,
+        19762,
+        20365,
+        21288,
+        23170,
+        24286,
+        21019,
+        21045,
+        21455,
+        21457
+      ],
+      "sha": "4e386f9101b9cfdc3142cc2e8d91e8ce01373120",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52350357938"
+    },
+    {
+      "at": "2026-12-28T17:44:59.628Z",
+      "type": "landed",
+      "batchId": "b140",
+      "prs": [
+        19703,
+        19762,
+        20365,
+        21288,
+        23170,
+        24286,
+        21019,
+        21045,
+        21455,
+        21457
+      ],
+      "sha": "4e386f9101b9cfdc3142cc2e8d91e8ce01373120",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52350357938"
     }
   ],
-  "updatedAt": "2026-12-28T17:44:53.956Z",
-  "batchWindow": 11,
-  "lastFullReadAt": "2026-12-28T17:37:43.544Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-28T17:44:53.956Z"
-  }
+  "updatedAt": "2026-12-28T17:45:35.477Z",
+  "batchWindow": 11
 }
