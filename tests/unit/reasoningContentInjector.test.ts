@@ -113,3 +113,16 @@ describe("reasoningContentInjector — idempotent across reasoning carriers", ()
     assert.equal(assistant.reasoning_content, " ");
   });
 });
+
+it("preserves malformed entries when adding a placeholder to a mixed history", () => {
+  const malformed = [null, 42, "assistant", Object.assign([], { role: "assistant" })];
+  const unchanged = { messages: malformed };
+  assert.equal(injectReasoningContentForThinkingModel(unchanged), unchanged);
+
+  const assistant = Object.freeze({ role: "assistant", content: "ok" });
+  const body = { messages: [...malformed, assistant] };
+  assert.deepEqual(injectReasoningContentForThinkingModel(body), {
+    messages: [...malformed, { ...assistant, reasoning_content: " " }],
+  });
+  assert.equal(body.messages.at(-1), assistant);
+});

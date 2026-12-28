@@ -18,6 +18,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   NON_ANTHROPIC_THINKING_PLACEHOLDER,
+  isInternalReasoningPlaceholder,
+  requiresReasoningContentPresence,
   stripInternalReasoningPlaceholder,
 } from "../../open-sse/utils/reasoningPlaceholder.ts";
 
@@ -62,4 +64,26 @@ test("standalone whitespace-only chunks pass through byte-for-byte when no place
 
 test("an empty string stays empty", () => {
   assert.equal(stripInternalReasoningPlaceholder(""), "");
+});
+
+test("only a standalone sentinel counts as an internal reasoning placeholder", () => {
+  const marker = NON_ANTHROPIC_THINKING_PLACEHOLDER;
+  assert.equal(isInternalReasoningPlaceholder(` \n${marker}\t`), true);
+  assert.equal(isInternalReasoningPlaceholder(`explanation ${marker}`), false);
+  assert.equal(isInternalReasoningPlaceholder([marker]), false);
+  assert.equal(isInternalReasoningPlaceholder(null), false);
+});
+
+test("reasoning replay recognizes providers after trimming and case normalization", () => {
+  for (const provider of [" Xiaomi-MiMo ", "OPENCODE-GO", "opencode-zen"]) {
+    assert.equal(requiresReasoningContentPresence(provider, undefined), true, provider);
+  }
+  assert.equal(requiresReasoningContentPresence("opencode-zenith", "other"), false);
+  assert.equal(requiresReasoningContentPresence(null, undefined), false);
+});
+
+test("MiMo replay matches model prefixes at path boundaries only", () => {
+  assert.equal(requiresReasoningContentPresence(undefined, " MiMo-v2 "), true);
+  assert.equal(requiresReasoningContentPresence("gateway", "xiaomi/mimo-v2"), true);
+  assert.equal(requiresReasoningContentPresence("gateway", "xiaomi/not-mimo-v2"), false);
 });

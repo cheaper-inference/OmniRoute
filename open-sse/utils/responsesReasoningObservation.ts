@@ -117,7 +117,7 @@ function reasoningItemOf(record: JsonRecord): JsonRecord | null {
 }
 
 function hasReadableSummaryText(item: JsonRecord): boolean {
-  const summary = Array.isArray(item.summary) ? item.summary : [];
+  const summary: unknown[] = Array.isArray(item.summary) ? item.summary : [];
   return summary.some((part) => {
     const text = asRecord(part)?.text;
     return typeof text === "string" && text.length > 0;
