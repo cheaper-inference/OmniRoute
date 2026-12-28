@@ -113,8 +113,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 128,
-    "ciRuns": 131,
+    "batchSeq": 129,
+    "ciRuns": 132,
     "landedPrs": 462,
     "landedBatches": 106,
     "redBatches": 21,
@@ -122,16 +122,6 @@
     "culprits": 5
   },
   "history": [
-    {
-      "at": "2026-12-26T23:33:41.808Z",
-      "type": "checks-green",
-      "batchId": "b77",
-      "prs": [
-        24245
-      ],
-      "sha": "829c52276182b284f6a95f33cc6140c9d2c1be9d",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52025523368"
-    },
     {
       "at": "2026-12-26T23:33:59.166Z",
       "type": "land-blessed",
@@ -3855,9 +3845,87 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52273948211"
+    },
+    {
+      "at": "2026-12-28T10:42:10.277Z",
+      "type": "batch-started",
+      "batchId": "b129",
+      "prs": [
+        24266,
+        24345,
+        24329
+      ],
+      "sha": "05d092aa7df793bd7e94bd538aef21e930fb1df4",
+      "detail": "3 PR(s) on a158754891d6; window 9; stacked on b128, compared with 198b9e6bd739",
+      "labeledAt": {
+        "24266": "2026-12-28T10:38:01Z",
+        "24329": "2026-12-28T10:40:20Z",
+        "24345": "2026-12-28T10:38:07Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52277839578"
     }
   ],
-  "updatedAt": "2026-12-28T10:34:22.888Z",
+  "updatedAt": "2026-12-28T10:42:12.025Z",
   "batchWindow": 9,
-  "lastFullReadAt": "2026-12-28T10:34:18.810Z"
+  "lastFullReadAt": "2026-12-28T10:41:11.253Z",
+  "stack": [
+    {
+      "batchId": "b129",
+      "candidateRef": "omni-queue/release-v3.8.57/b129-05d092aa7df7",
+      "candidateSha": "05d092aa7df793bd7e94bd538aef21e930fb1df4",
+      "baseSha": "a158754891d625e9e2d75974a8c2ef7604f36c02",
+      "compareSha": "198b9e6bd73905d2d9b5b52db433b5aa1cce716f",
+      "treeSha": "c73b142f8ceaf9e2335407687f85a1ecf366928f",
+      "prs": [
+        {
+          "n": 24266,
+          "head": "f6846e7f2d8d62db8fc751583b2adc8f1e9ce251",
+          "title": "fix(combo): allow streaming Claude end_turn with omitted thinking block",
+          "author": "Gauravchaudhary76",
+          "labeledAt": "2026-12-28T10:38:01Z"
+        },
+        {
+          "n": 24345,
+          "head": "80a7319b5348548b351b787e669994cd2e23cb9c",
+          "title": "fix(providers): list the models Wafer currently serves",
+          "author": "technoabsurdist",
+          "labeledAt": "2026-12-28T10:38:07Z"
+        },
+        {
+          "n": 24329,
+          "head": "e686bc0296874fc39e5d5666aa1830a7f14a09ee",
+          "title": "feat(providers): extend native EVREN integration and quota reporting",
+          "author": "emreozudogru",
+          "labeledAt": "2026-12-28T10:40:20Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 24349,
+          "head": "fe9ea16df2a0242fd60e700bd10b94c8c4a5a685",
+          "title": "fix(cli): make omniroute skills execute run the skill",
+          "author": "Kelpy2004",
+          "labeledAt": "2026-12-28T10:05:42Z"
+        },
+        {
+          "n": 24323,
+          "head": "45d8a248dc6ada30681c0c2d5cb8ee945cb31076",
+          "title": "fix(oauth): derive Google loopback hint from resolved callback",
+          "author": "CavoruBot",
+          "labeledAt": "2026-12-28T10:05:45Z"
+        },
+        {
+          "n": 24342,
+          "head": "1bce9e54ef862a1aa2315bcfa285cd0cb4110e1c",
+          "title": "fix(combo): accept local empty suggestion replies in quality validation",
+          "author": "CavoruBot",
+          "labeledAt": "2026-12-28T10:05:49Z"
+        }
+      ],
+      "startedAt": "2026-12-28T10:42:03.816Z",
+      "status": "testing"
+    }
+  ]
 }
