@@ -34,7 +34,10 @@ import CopilotPolicyStep from "@/shared/components/oauthModal/CopilotPolicyStep"
 import { getPasteTokenCopyKeys } from "@/shared/components/oauthModal/pasteTokenCopy";
 import { isCodexPersonalAccessToken } from "@omniroute/open-sse/services/codexAccountHeaders.ts";
 import { parseGrokCliPasteToken } from "@/lib/oauth/utils/grokCliAuthJson";
-import { buildGoogleLoopbackHint } from "@/lib/oauth/utils/googleLoopbackHint";
+import {
+  buildGoogleLoopbackHint,
+  resolveGoogleLoopbackRedirectUri,
+} from "@/lib/oauth/utils/googleLoopbackHint";
 import { errorMessageFromBody } from "@/shared/utils/fetchError";
 import {
   OAUTH_CALLBACK_STORAGE_KEY,
@@ -690,8 +693,7 @@ function LegacyOAuthModal({
         } else if (GOOGLE_OAUTH_PROVIDERS.has(provider)) {
           // Google OAuth built-in credentials only accept loopback redirect URIs.
           // Even in remote deployments we use loopback — user copies the callback URL manually.
-          const port = window.location.port || "20128";
-          redirectUri = `http://127.0.0.1:${port}/callback`;
+          redirectUri = resolveGoogleLoopbackRedirectUri(loopbackLocation);
         } else if (!isLocalhost) {
           // Behind reverse proxy: use actual origin (e.g., https://omniroute.example.com/callback)
           // Supports PUBLIC_URL env var override, or falls back to window.location.origin.
@@ -1293,7 +1295,10 @@ function LegacyOAuthModal({
                 isTrueLocalhost={isTrueLocalhost}
                 googleHint={
                   GOOGLE_OAUTH_PROVIDERS.has(provider)
-                    ? buildGoogleLoopbackHint(provider, loopbackLocation)
+                    ? buildGoogleLoopbackHint(provider, loopbackLocation, {
+                        resolvedRedirectUri:
+                          typeof authData?.redirectUri === "string" ? authData.redirectUri : null,
+                      })
                     : null
                 }
                 authUrl={typeof authData?.authUrl === "string" ? authData.authUrl : ""}
