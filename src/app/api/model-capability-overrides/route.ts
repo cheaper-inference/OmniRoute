@@ -26,6 +26,7 @@ const overrideKeySchema = z.enum([
   "vision",
   "attachment",
   "temperature",
+  "code_mode",
 ]);
 type PublicOverrideKey = z.infer<typeof overrideKeySchema>;
 type PublicOverride = {
@@ -118,7 +119,14 @@ const upsertOverrideSchema = z.discriminatedUnion("key", [
   }),
   z.object({
     target: z.string().min(3),
-    key: z.enum(["structured_output", "tool_calling", "vision", "attachment", "temperature"]),
+    key: z.enum([
+      "structured_output",
+      "tool_calling",
+      "vision",
+      "attachment",
+      "temperature",
+      "code_mode",
+    ]),
     value: z.union([z.boolean(), z.enum(["true", "false"]).transform((v) => v === "true")]),
   }),
 ]);

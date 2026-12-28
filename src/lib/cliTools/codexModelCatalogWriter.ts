@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import fs from "fs/promises";
 import path from "path";
+import { loadCodeModeModels } from "./codexCodeModeModels";
 import {
   buildCodexModelCatalog,
   readCatalogChatModels,
@@ -131,7 +132,12 @@ export async function writeCodexModelCatalog({
     return { warning: "No OmniRoute models available; the /model picker was not updated" };
   }
 
-  const catalog = buildCodexModelCatalog(bundled, models, contextWindowOverride);
+  const catalog = buildCodexModelCatalog(
+    bundled,
+    models,
+    contextWindowOverride,
+    await loadCodeModeModels()
+  );
   const count = catalog.models.filter((m) => m.visibility === "list").length;
   if (count === 0) {
     return {
