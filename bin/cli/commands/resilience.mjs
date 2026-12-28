@@ -214,9 +214,14 @@ export function registerResilience(program) {
       if (opts.p2cLatencyWeight != null) {
         body.p2cLatency = { weight: opts.p2cLatencyWeight };
       }
-      if (opts.threshold != null) body.threshold = opts.threshold;
-      if (opts.resetTimeout != null) body.resetTimeoutMs = opts.resetTimeout;
-      if (opts.baseCooldown != null) body.baseCooldownMs = opts.baseCooldown;
+      if (opts.threshold != null || opts.resetTimeout != null) {
+        const breaker = { failureThreshold: opts.threshold, resetTimeoutMs: opts.resetTimeout };
+        body.providerBreaker = { oauth: breaker, apikey: breaker };
+      }
+      if (opts.baseCooldown != null) {
+        const cooldown = { baseCooldownMs: opts.baseCooldown };
+        body.connectionCooldown = { oauth: cooldown, apikey: cooldown };
+      }
       const res = await apiFetch("/api/resilience", { method: "PATCH", body });
       if (!res.ok) {
         process.stderr.write(`Error: ${res.status}\n`);

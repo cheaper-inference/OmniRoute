@@ -158,3 +158,25 @@ test("persistPriorityUpdates sends PUTs sequentially and throws on the first non
     { url: "/api/providers/b", body: { priority: 2 } },
   ]);
 });
+
+test("swapping invalid priorities rebuilds integer positions without changing the source list", () => {
+  for (const invalid of [0, 0.5]) {
+    const current = rows([10, invalid, 30]);
+    const updates = buildSwapPriorityUpdates(current, current[1], current[0]);
+    assert.deepEqual(updates, [
+      { id: "c0", priority: 1 },
+      { id: "c1", priority: 2 },
+      { id: "c2", priority: 3 },
+    ]);
+    assertSchemaAccepts(updates);
+    assert.deepEqual(serverOrder(current, updates), ["c0", "c1", "c2"]);
+    assert.deepEqual(current, rows([10, invalid, 30]));
+  }
+});
+
+test("a tied swap emits no writes when either selected row has disappeared", () => {
+  const current = rows([5, 5, 5]);
+  const missing = { id: "removed", priority: 5 };
+  assert.deepEqual(buildSwapPriorityUpdates(current, missing, current[1]), []);
+  assert.deepEqual(buildSwapPriorityUpdates(current, current[1], missing), []);
+});
