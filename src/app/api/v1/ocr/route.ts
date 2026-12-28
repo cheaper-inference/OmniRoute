@@ -146,31 +146,29 @@ async function postHandler(request, _context) {
   if (endpointMismatch) return errorResponse(HTTP_STATUS.BAD_REQUEST, endpointMismatch);
 
   // Enforce API key policies (model restrictions + budget limits)
-  const policy = await enforceApiKeyPolicy(request, model, { comboRouting: "exact-bare" });
+  const policy = await enforceApiKeyPolicy(request, model, { comboRouting: "exact" });
   if (policy.rejection) return policy.rejection;
   // GHSA-3w2r: credential selection stays inside the key's connection scope,
   // the same scope chat applies.
   const scope = await resolveKeyConnectionScope(policy.apiKeyInfo);
   if (scope.rejection) return scope.rejection;
   const routedBody = { ...body, model };
-  if (!model.includes("/")) {
-    const combo = await getComboByName(model);
-    if (combo) {
-      return runModelEndpointCombo({
-        name: model,
-        endpoint: "ocr",
-        request,
-        body: routedBody,
-        policy,
-        allowedConnections: scope.allowedConnections,
-        dispatch: (targetBody, allowedConnections) =>
-          dispatchOcrModel(
-            targetBody as Record<string, unknown> & { model: string },
-            allowedConnections,
-            { apiKeyInfo: policy.apiKeyInfo, startTime }
-          ),
-      });
-    }
+  const combo = await getComboByName(model);
+  if (combo) {
+    return runModelEndpointCombo({
+      name: model,
+      endpoint: "ocr",
+      request,
+      body: routedBody,
+      policy,
+      allowedConnections: scope.allowedConnections,
+      dispatch: (targetBody, allowedConnections) =>
+        dispatchOcrModel(
+          targetBody as Record<string, unknown> & { model: string },
+          allowedConnections,
+          { apiKeyInfo: policy.apiKeyInfo, startTime }
+        ),
+    });
   }
   return dispatchOcrModel(routedBody, scope.allowedConnections, {
     apiKeyInfo: policy.apiKeyInfo,

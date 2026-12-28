@@ -35,6 +35,7 @@ import { createVideoSttAdapter, type VideoSttAdapterDependencies } from "./video
 import { createVideoDrilldownAdapter } from "./videoBridgeDrilldownAdapter";
 import { isVideoDrilldownRequestEnabled } from "./videoBridgeDrilldownStore";
 import {
+  resolveDescribeCaller,
   resolveVisionBridgeKeyScope,
   scopedCredentialCheck,
   type VisionBridgeKeyScope,
@@ -265,6 +266,7 @@ export class VideoBridgeGuardrail extends BaseGuardrail {
       selectVideoModel,
       overrideDescribePart: this.deps.describePart,
       callVisionModel: this.deps.callVisionModel,
+      visionCaller: await resolveDescribeCaller(context),
       ...(keyScope ? { visionKeyScope: keyScope } : {}),
     };
 

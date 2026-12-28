@@ -70,7 +70,7 @@ async function postHandler(request, context) {
   const startTime = Date.now();
 
   // Enforce API key policies (model restrictions + budget limits)
-  const policy = await enforceApiKeyPolicy(request, body.model, { comboRouting: "exact-bare" });
+  const policy = await enforceApiKeyPolicy(request, body.model, { comboRouting: "exact" });
   if (policy.rejection) return policy.rejection;
   // GHSA-3w2r: credential selection (direct and per combo target) stays inside
   // the key's connection scope, the same scope chat applies.
@@ -105,7 +105,7 @@ async function postHandler(request, context) {
   // invalid `provider/model` id or against the wrong model's prompt rules:
   // /v1/models advertises these names, and prompt requirements depend on the
   // resolved target, which for a combo is only known after expansion.
-  if (body.model && typeof body.model === "string" && !body.model.includes("/")) {
+  if (body.model && typeof body.model === "string") {
     const { getComboByName } = await import("@/lib/db/combos");
     const combo = await getComboByName(body.model);
     if (combo) {

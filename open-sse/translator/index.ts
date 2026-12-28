@@ -57,6 +57,7 @@ import { isStrictResponsesToolHistoryEnabled } from "./helpers/responsesToolHist
 import {
   buildAssistantMessageCacheKey,
   buildToolCallCacheKey,
+  isPreserveOnlyReasoningReplayModel,
   lookupReasoning,
   recordReplay,
   requiresReasoningReplay,
@@ -1070,6 +1071,14 @@ export function translateRequest(
           continue;
         }
         if (requiresExplicitReasoningReplay) continue;
+        // Preservation-only models (Qwen4 preserve_thinking) accept real
+        // reasoning but do not require a synthetic thinking block on a miss.
+        if (
+          isPreserveOnlyReasoningReplayModel(normalizedModel) &&
+          !requiresReasoningContentPresence(normalizedProvider, normalizedModel)
+        ) {
+          continue;
+        }
         msg.content.splice(firstToolUseIdx, 0, {
           type: "thinking",
           thinking: NON_ANTHROPIC_THINKING_PLACEHOLDER,

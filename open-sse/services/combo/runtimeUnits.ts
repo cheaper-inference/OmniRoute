@@ -302,7 +302,11 @@ export async function executeRuntimeUnitCombo(args: {
   for (const unit of orderedUnits) {
     const protectedPriorityUnit =
       honorsFallbackOnlyTargets && unit.fallbackOnlyOnQuotaExhaustion === true;
-    if (unit.kind === "model" && rejectedModelKeys.has(requestScopedReplayKey(unit.modelStr))) {
+    if (
+      !protectedPriorityUnit &&
+      unit.kind === "model" &&
+      rejectedModelKeys.has(requestScopedReplayKey(unit.modelStr))
+    ) {
       args.log.info(
         "COMBO",
         `Skipping model ${unit.modelStr} — same request already refused as request-scoped`
@@ -482,10 +486,10 @@ export async function executeRuntimeUnitCombo(args: {
           return { response: qualityValidationFailure(quality).response, unit };
         }
         qualityRetryable = quality.upstreamFailure?.retryable ?? false;
-        if (quality.upstreamFailure?.requestScoped)
+        const qualityFailure = classifyQualityFailure(quality);
+        if (qualityFailure.requestScoped)
           rejectedModelKeys.add(requestScopedReplayKey(unit.modelStr));
         lastResponse = qualityValidationFailure(quality).response;
-        const qualityFailure = classifyQualityFailure(quality);
         qualityOutcome = {
           model: unitDisplayName(unit),
           status: qualityFailure.status,

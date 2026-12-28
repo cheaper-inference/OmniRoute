@@ -280,9 +280,11 @@ See [MCP-SERVER.md](./MCP-SERVER.md) for transport setup and scope assignments.
 ## Adding a Custom (Non-Builtin) Skill
 
 1. Register the handler at process startup:
+
    ```ts
    skillExecutor.registerHandler("my-handler", async (input, ctx) => { ... });
    ```
+
 2. Insert the skill via `POST /api/skills/install` (the `handlerCode` field must match the registered handler name).
 3. Toggle `mode` to `on` or `auto` via `PUT /api/skills/[id]`.
 
