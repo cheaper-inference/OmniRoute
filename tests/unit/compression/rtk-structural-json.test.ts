@@ -9,6 +9,7 @@ import { STRUCTURAL_REGISTRY } from "../../../open-sse/services/compression/engi
 import {
   jsonCommandType,
   renderJsonOutput,
+  startsLikeJsonContainer,
 } from "../../../open-sse/services/compression/engines/rtk/renderers/jsonOutput.ts";
 import { detectCommandType } from "../../../open-sse/services/compression/engines/rtk/commandDetector.ts";
 
@@ -321,4 +322,13 @@ describe("structural JSON analysis budget", () => {
     run(INDENTED, "jq .");
     assert.equal(counter.calls(), 1);
   });
+});
+
+it("recognizes container prefixes after JSON whitespace only", () => {
+  const whitespace = " \t\r\n";
+  assert.equal(startsLikeJsonContainer(whitespace + "[]"), true);
+  assert.equal(startsLikeJsonContainer(whitespace + "{}"), true);
+  assert.equal(startsLikeJsonContainer(whitespace), false);
+  assert.equal(startsLikeJsonContainer(whitespace + "\u00a0[]"), false);
+  assert.equal(startsLikeJsonContainer(whitespace + '"[]"'), false);
 });

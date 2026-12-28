@@ -5,7 +5,10 @@ import path from "node:path";
 import { getEncoding } from "js-tiktoken";
 import { applyRtkCompression } from "../../../open-sse/services/compression/engines/rtk/index.ts";
 import { loadRtkFilters } from "../../../open-sse/services/compression/engines/rtk/filterLoader.ts";
-import { renderTestSummary } from "../../../open-sse/services/compression/engines/rtk/renderers/testGreen.ts";
+import {
+  renderTestGreen,
+  renderTestSummary,
+} from "../../../open-sse/services/compression/engines/rtk/renderers/testGreen.ts";
 import { closeCompressionWorkerPoolForTests } from "../../../open-sse/services/compression/compressionWorkerPool.ts";
 
 const FIXTURES = path.join(import.meta.dirname, "fixtures", "rtk", "structural");
@@ -547,5 +550,58 @@ describe("portões do despacho para saída de testes", () => {
     assert.deepEqual(blocks[0], failedBlock);
     assert.ok((blocks[1].content as string).includes("19 passed | 1 skipped (20)"));
     assert.ok((blocks[1].content as string).length < VITEST_GREEN.length);
+  });
+});
+
+describe("verbose pytest outcome accounting", () => {
+  const detection: Parameters<typeof renderTestSummary>[1] = {
+    type: "test-pytest",
+    command: "pytest -v",
+    confidence: 1,
+    category: "test",
+    matchedPatterns: [],
+  };
+  const progress = [
+    "collected 3 items",
+    "test_app.py::test_a PASSED [ 33%]",
+    "test_app.py::test_b SKIPPED (optional) [ 66%]",
+    "test_app.py::test_c PASSED [100%]",
+  ];
+
+  it("summarizes verbose rows only when each outcome agrees with the final counts", () => {
+    const summary = "2 passed, 1 skipped in 0.12s";
+    assert.deepEqual(renderTestSummary([...progress, summary].join("\r\n"), detection), {
+      text: "[3 progress lines omitted]\ncollected 3 items\n" + summary,
+      renderer: "test-summary",
+      changed: true,
+    });
+    const text = [...progress, "3 passed in 0.12s"].join("\n");
+    assert.deepEqual(renderTestSummary(text, detection), { text, changed: false, renderer: "" });
+  });
+
+  it("preserves conflicting selection counts even when the verbose outcomes agree", () => {
+    for (const [collected, summary] of [
+      ["collected 4 items / 1 deselected / 2 selected", "2 passed, 1 skipped in 0.12s"],
+      [
+        "collected 4 items / 1 deselected / 3 selected",
+        "2 passed, 1 skipped, 2 deselected in 0.12s",
+      ],
+    ]) {
+      const text = [collected, ...progress.slice(1), summary].join("\n");
+      assert.deepEqual(renderTestSummary(text, detection), { text, changed: false, renderer: "" });
+    }
+  });
+
+  it("keeps a blank pytest run intact while the legacy lint renderer reports a clean run", () => {
+    const text = " \t\n";
+    assert.deepEqual(renderTestSummary(text, detection), { text, changed: false, renderer: "" });
+    assert.deepEqual(
+      renderTestGreen(text, { ...detection, type: "build-eslint", command: "eslint" }),
+      {
+        text: "ESLint: 0 problems found",
+        changed: true,
+        renderer: "test-green",
+      }
+    );
   });
 });
