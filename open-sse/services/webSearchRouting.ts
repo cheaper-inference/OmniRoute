@@ -19,6 +19,14 @@ interface WebSearchRouteResult {
   model: string;
 }
 
+function isObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object";
+}
+
+function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
 function asString(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
@@ -34,14 +42,12 @@ function asString(value: unknown): string {
  * the exact-set check in `webSearchFallback.ts` only sees after normalization.
  */
 export function hasNativeWebSearchTool(body: unknown): boolean {
-  if (!body || typeof body !== "object") return false;
-  const tools = (body as { tools?: unknown }).tools;
-  if (!Array.isArray(tools)) return false;
+  if (!isObject(body)) return false;
+  const tools = body.tools;
+  if (!isUnknownArray(tools)) return false;
   return tools.some((tool) => {
-    if (!tool || typeof tool !== "object") return false;
-    const record = tool as { type?: unknown; function?: unknown };
-    if (record.function) return false; // a custom function tool, not the server tool
-    return asString(record.type).startsWith("web_search");
+    if (!isObject(tool) || tool.function) return false;
+    return asString(tool.type).startsWith("web_search");
   });
 }
 
