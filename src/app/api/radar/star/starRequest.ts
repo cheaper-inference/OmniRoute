@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { buildErrorBody } from "@omniroute/open-sse/utils/error";
 
+import { getRadarStarGateState } from "@/lib/db/radar";
 import { isAuthenticated } from "@/shared/utils/apiAuth";
 import { CORS_HEADERS } from "@/shared/utils/cors";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
@@ -14,7 +15,7 @@ export function starJson(body: object, status = 200) {
   });
 }
 
-type StarErrorCode = "star_not_configured" | "star_login_required";
+type StarErrorCode = "star_not_configured" | "star_login_required" | "star_not_required";
 
 export function starError(status: number, message: string, code?: StarErrorCode) {
   // Only the locally defined Radar API codes can replace the default code.
@@ -30,6 +31,13 @@ export async function handleStarRequest(request: Request, action: () => Promise<
   } catch {
     return starError(500, "Radar star request failed");
   }
+}
+
+/** Radar has no star check to answer while its last reported gate mode is `off`. */
+export function starNotRequiredError() {
+  return getRadarStarGateState().mode === "off"
+    ? starError(409, "Radar does not require a repository star", "star_not_required")
+    : null;
 }
 
 export async function emptyStarBodyError(request: Request) {

@@ -92,6 +92,34 @@ it("shows the device code, waits for GitHub, and rechecks the star without a new
   expect(onUnlocked).toHaveBeenCalledTimes(1);
 });
 
+it("refreshes the page instead of reporting a failure when the star is no longer required", async () => {
+  vi.useFakeTimers();
+  const notRequired = () =>
+    Response.json({ error: { code: "star_not_required" } }, { status: 409 });
+  const fetcher = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(notRequired())
+    .mockResolvedValueOnce(Response.json(device))
+    .mockResolvedValueOnce(Response.json({ state: "not_starred" }))
+    .mockResolvedValueOnce(notRequired());
+  vi.stubGlobal("fetch", fetcher);
+  const onUnlocked = vi.fn();
+  mount({ state: "locked", onUnlocked });
+  const failure = "GitHub did not answer. Try again in a few minutes.";
+
+  await click("Unlock with GitHub");
+  expect(onUnlocked).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText(failure)).toBeNull();
+  await advance(60000);
+  expect(fetcher).toHaveBeenCalledTimes(1);
+
+  await click("Unlock with GitHub");
+  await advance(5000);
+  await click("Check again");
+  expect(onUnlocked).toHaveBeenCalledTimes(2);
+  expect(screen.queryByText(failure)).toBeNull();
+});
+
 it("slows polling when requested and stops it on unmount", async () => {
   vi.useFakeTimers();
   const fetcher = vi

@@ -300,6 +300,7 @@ const SAFE_PUBLIC_ERROR_IDENTIFIERS = new Set([
   "spawn_failed",
   "star_login_required",
   "star_not_configured",
+  "star_not_required",
   "storage_encryption_stale",
   "stream_content_stall",
   "stream_disconnected",

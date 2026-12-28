@@ -58,7 +58,11 @@ const StarCheckResponse = z.discriminatedUnion("state", [
   }),
 ]);
 
-type StarCheck = z.infer<typeof StarCheckResponse>;
+const NotRequiredError = z.object({
+  error: z.object({ code: z.literal("star_not_required") }),
+});
+
+type StarCheck = z.infer<typeof StarCheckResponse> | typeof NOT_REQUIRED;
 type DeviceFlow = z.infer<typeof DeviceFlowResponse>;
 type Failure = "expired" | "denied" | "unavailable";
 
@@ -70,6 +74,7 @@ type UnlockFlow =
   | { phase: "unlocked"; login: string };
 
 const UNAVAILABLE = { state: "unavailable" } as const;
+const NOT_REQUIRED = { state: "not_required" } as const;
 
 async function postStar(
   action: "start" | "poll" | "recheck",
@@ -86,10 +91,15 @@ async function postStar(
   });
 }
 
+async function isStarNotRequired(response: Response) {
+  return response.status === 409 && NotRequiredError.safeParse(await response.json()).success;
+}
+
 async function checkStar(signal: AbortSignal, flowId?: string): Promise<StarCheck> {
   try {
     const response = await postStar(flowId ? "poll" : "recheck", signal, flowId);
     if (flowId && response.status === 404) return { state: "expired" };
+    if (await isStarNotRequired(response)) return NOT_REQUIRED;
     if (!response.ok) return UNAVAILABLE;
     return StarCheckResponse.safeParse(await response.json()).data ?? UNAVAILABLE;
   } catch {
@@ -148,6 +158,11 @@ function useStarUnlockFlow(onUnlocked?: () => void) {
         setFlow({ phase: "unlocked", login: result.login });
         onUnlocked?.();
         break;
+      case "not_required":
+        // The page's star status is out of date: refreshing it removes this card.
+        setFlow({ phase: "ready" });
+        onUnlocked?.();
+        break;
       case "not_starred":
         setFlow({ phase: "not_starred", checking: false });
         break;
@@ -170,6 +185,10 @@ function useStarUnlockFlow(onUnlocked?: () => void) {
     setFlow({ phase: "starting" });
     try {
       const response = await postStar("start", controller.signal);
+      if (await isStarNotRequired(response)) {
+        if (!controller.signal.aborted) finishCheck(NOT_REQUIRED);
+        return;
+      }
       const parsed = response.ok
         ? DeviceFlowResponse.safeParse(await response.json()).data
         : undefined;
