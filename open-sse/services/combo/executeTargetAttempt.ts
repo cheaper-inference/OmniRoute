@@ -86,6 +86,7 @@ import {
   applyComboTargetExhaustion,
   markChatGPTSubscriptionSharingQuotaExhaustion,
 } from "./targetExhaustion.ts";
+import { isChatGPTSubscriptionSharingQuota } from "../accountFallback/chatgptSubscriptionQuota.ts";
 import { recordTargetModelLockout } from "./timeoutModelLockout.ts";
 import { buildBudgetExhaustedResponse } from "./budgetExhaustion.ts";
 import { advanceNativeCodexTurnGeneration, pinNativeCodexTurn } from "./nativeCodexTurnPin.ts";
@@ -1541,6 +1542,8 @@ export async function executeTargetAttempt(
       rawModel &&
       shouldRecordModelLockoutForComboFailure(scopedFailure, structuredError) &&
       !isConnectionScopedClaudeQuota &&
+      // #23854: the spent account is paused. A model lock would outlive "Clear cooldown".
+      !isChatGPTSubscriptionSharingQuota(provider, result.status, errorText, errorBody) &&
       !vertexSharedCapacity
     ) {
       const mlSettings = resolveModelLockoutSettings(deps.settings);

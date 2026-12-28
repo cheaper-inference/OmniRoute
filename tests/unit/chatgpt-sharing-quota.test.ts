@@ -468,13 +468,17 @@ test("#23854 combo treats the ChatGPT subscription sharing failure as connection
   );
 });
 
-for (const [strategy, fallbackOnlyOnQuotaExhaustion] of [
-  ["priority", false],
-  ["priority", true],
-  ["round-robin", false],
+for (const [strategy, fallbackOnlyOnQuotaExhaustion, refusal] of [
+  ["priority", false, "in the stream"],
+  ["priority", false, "as HTTP 429"],
+  ["priority", true, "in the stream"],
+  ["priority", true, "as HTTP 429"],
+  ["round-robin", false, "in the stream"],
+  ["round-robin", false, "as HTTP 429"],
 ] as const) {
   const step = fallbackOnlyOnQuotaExhaustion ? "a step that yields only on quota" : "a step";
-  test(`#23854 ${strategy} combo: ${step} moves on from the spent ChatGPT connection`, async () => {
+  test(`#23854 ${strategy} combo: ${step} moves on from the ChatGPT connection refused ${refusal}`, async () => {
+    const error = { type: "invalid_request_error", code: CODE, message: MESSAGE };
     const calls: string[] = [];
     const healthy = `event: response.output_text.delta\ndata: ${JSON.stringify({
       type: "response.output_text.delta",
@@ -483,7 +487,7 @@ for (const [strategy, fallbackOnlyOnQuotaExhaustion] of [
     const response = await handleComboChat({
       body: { stream: true, messages: [{ role: "user", content: "hello" }] },
       combo: {
-        name: `chatgpt-sharing-quota-${strategy}`,
+        name: `chatgpt-sharing-quota-${strategy}-${refusal}`,
         strategy,
         models: [
           {
@@ -498,15 +502,10 @@ for (const [strategy, fallbackOnlyOnQuotaExhaustion] of [
       },
       handleSingleModel: async (_body: unknown, model: string) => {
         calls.push(model);
-        return model.startsWith("chatgpt/")
-          ? sseResponse(
-              responsesFailedFrame({
-                type: "invalid_request_error",
-                code: CODE,
-                message: MESSAGE,
-              })
-            )
-          : sseResponse(healthy);
+        if (!model.startsWith("chatgpt/")) return sseResponse(healthy);
+        return refusal === "as HTTP 429"
+          ? Response.json({ error }, { status: 429 })
+          : sseResponse(responsesFailedFrame(error));
       },
       isModelAvailable: async () => true,
       log: { info() {}, warn() {}, error() {}, debug() {} },
@@ -527,6 +526,8 @@ for (const [strategy, fallbackOnlyOnQuotaExhaustion] of [
     assert.deepEqual(calls, ["chatgpt/gpt-5", "codex/gpt-5.6-sol"]);
     assert.equal(response.status, 200);
     await response.text();
+    // Only the pause of the account keeps it out, so "Clear cooldown" brings it back at once.
+    assert.equal(isModelLocked("chatgpt", "conn-chatgpt-quota", "gpt-5"), false);
   });
 }
 
