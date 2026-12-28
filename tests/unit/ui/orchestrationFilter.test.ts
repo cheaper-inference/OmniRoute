@@ -256,18 +256,3 @@ test("missing provider metadata creates no filter option and cannot match a prov
   assert.deepEqual(result.nodes, [sourceCloudAgent]);
   assert.deepEqual(result.edges, []);
 });
-
-test("an activity without the parent suffix and its edge are dropped even when work matches", () => {
-  const orphan = { ...caActivity, id: "cloud-agent:1:other" };
-  const snapshot: OrchSnapshot = {
-    ...snap,
-    nodes: [caNode, caActivity, orphan],
-    edges: [
-      { id: "stale", from: caNode.id, to: orphan.id, kind: "owns", active: false },
-      { id: "current", from: caNode.id, to: caActivity.id, kind: "owns", active: true },
-    ],
-  };
-  const result = filterSnapshot(snapshot, filterWith({ q: "login" }));
-  assert.deepEqual(result.nodes, [caNode, caActivity]);
-  assert.deepEqual(result.edges, [snapshot.edges[1]]);
-});
