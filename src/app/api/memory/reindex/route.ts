@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { validateBody, isValidationFailure } from "@/shared/validation/helpers";
 import { MemoryReindexSchema } from "@/shared/schemas/memory";
 import { runReindexBatch, getReindexPending } from "@/lib/memory/reindex";
 import { createReindexDrainController } from "@/lib/memory/reindexDrain";
 import { markAllMemoriesNeedReindex, isMemoryVecIndexMissing } from "@/lib/db/memoryVec";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 import { logger } from "@omniroute/open-sse/utils/logger.ts";
+import { readMemoryBody } from "../readMemoryBody";
 
 const log = logger("MEMORY_REINDEX_ROUTE");
 
@@ -31,20 +31,8 @@ export async function POST(request: Request) {
   const authError = await requireManagementAuth(request);
   if (authError) return authError;
 
-  let rawBody: unknown;
-  try {
-    rawBody = await request.json();
-  } catch {
-    return NextResponse.json(
-      { error: { message: "Invalid JSON body", details: [] } },
-      { status: 400 }
-    );
-  }
-
-  const validation = validateBody(MemoryReindexSchema, rawBody);
-  if (isValidationFailure(validation)) {
-    return NextResponse.json(validation.error, { status: 400 });
-  }
+  const validation = await readMemoryBody(request, MemoryReindexSchema);
+  if (validation instanceof NextResponse) return validation;
 
   const { force } = validation.data;
 

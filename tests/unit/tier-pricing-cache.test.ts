@@ -90,3 +90,20 @@ test("sync tier reflects a DB price write without restart", async () => {
     await resetPricing("openai", "gpt-9-never-existed");
   }
 });
+
+test("sync snapshot substitutes the input price only for invalid output prices", async () => {
+  const provider = "snapshot-test";
+  try {
+    await updatePricing({
+      [provider]: {
+        invalid: { input: 3, output: -1 },
+        zero: { input: 3, output: 0 },
+      },
+    });
+    assert.equal(classifyTier(provider, "invalid").costPer1MOutput, 3);
+    assert.equal(classifyTier(provider, "zero").costPer1MOutput, 0);
+  } finally {
+    await resetPricing(provider, "invalid");
+    await resetPricing(provider, "zero");
+  }
+});

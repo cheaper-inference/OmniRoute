@@ -143,7 +143,7 @@ test("runSkillsEnable usa JSON-RPC tools/call", async () => {
 test("runSkillsExecute usa JSON-RPC tools/call", async () => {
   const calls: unknown[] = [];
   const origFetch = globalThis.fetch;
-  globalThis.fetch = makeMcpStreamFetch({ toolResult: { result: "ok", output: "parsed" } });
+  globalThis.fetch = makeMcpStreamFetch({ toolJson: { status: "success", output: "parsed" } });
   const inner = globalThis.fetch;
   globalThis.fetch = ((url: unknown, init: unknown) => {
     calls.push({ url: String(url), init });
@@ -151,7 +151,7 @@ test("runSkillsExecute usa JSON-RPC tools/call", async () => {
   }) as any;
 
   const { runSkillsExecute } = await import("../../bin/cli/commands/skills.mjs");
-  await captureStdout(() =>
+  const out = await captureStdout(() =>
     runSkillsExecute("sk_pdf", { input: '{"file":"doc.pdf"}' }, makeCmd() as any)
   );
 
@@ -163,6 +163,7 @@ test("runSkillsExecute usa JSON-RPC tools/call", async () => {
   assert.equal(callBody.params.name, "omniroute_skills_execute");
   assert.equal(callBody.params.arguments.skillId, "sk_pdf");
   assert.deepEqual(callBody.params.arguments.input, { file: "doc.pdf" });
+  assert.deepEqual(JSON.parse(out), { status: "success", output: "parsed" });
 });
 
 test("runSkillsExecutions filtra por skill e status", async () => {

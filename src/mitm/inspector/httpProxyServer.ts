@@ -262,7 +262,8 @@ function handleHttp(req: http.IncomingMessage, res: http.ServerResponse): void {
 
 function handleConnect(req: http.IncomingMessage, clientSocket: net.Socket, head: Buffer): void {
   const target = req.url ?? "";
-  const [host, rawPort] = target.split(":");
+  // the last colon, because an IPv6 host has colons of its own: [::1]:443
+  const [, host, rawPort] = /^(.*?)(?::(\d*))?$/.exec(target) ?? ["", target];
   const port = Number(rawPort) || 443;
 
   const intercepted: InterceptedRequest = {
@@ -284,7 +285,7 @@ function handleConnect(req: http.IncomingMessage, clientSocket: net.Socket, head
 
   globalTrafficBuffer.push(intercepted);
 
-  const targetSocket = net.connect(port, host);
+  const targetSocket = net.connect(port, host.replace(/^\[|\]$/g, ""));
 
   const finalize = (status: number | "error", err?: unknown): void => {
     intercepted.status = status;
