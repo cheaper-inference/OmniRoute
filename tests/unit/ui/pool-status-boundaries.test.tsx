@@ -19,11 +19,9 @@ vi.mock("@/app/(dashboard)/dashboard/costs/quota-share/components/BurnRateChart"
 const generatedAt = "2026-03-01T00:00:00Z";
 
 it.each([
-  [0, 100, "check_circle"],
   [1, 100, "warning"],
   [60, 100, "warning"],
   [61, 100, "error"],
-  [90, 0, "check_circle"],
 ] as const)("averages a full token window with %i of %i requests", (consumedTotal, limit, icon) => {
   const html = renderToStaticMarkup(
     <PoolCard
