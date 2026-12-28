@@ -23,6 +23,49 @@ function getTargetContextWindow(target: ResolvedComboTarget): number | null {
   return typeof limit === "number" && limit > 0 ? limit : null;
 }
 
+function filterMinimumContext(
+  targets: ResolvedComboTarget[],
+  minContextWindow: number,
+  contextFilterMode: "strict" | "lenient",
+  log: ComboLogger
+): ResolvedComboTarget[] {
+  const classified = targets.map((target) => ({
+    target,
+    contextWindow: getTargetContextWindow(target),
+  }));
+
+  const filtered = classified
+    .filter(({ contextWindow }) => {
+      // Unknown context limit handling
+      if (contextWindow === null) {
+        return contextFilterMode === "lenient";
+      }
+
+      // Known context limit - check threshold
+      return contextWindow >= minContextWindow;
+    })
+    .map(({ target }) => target);
+
+  // #8786: strict must not turn an otherwise-executable combo into an empty
+  // pool solely because the capability catalog lacks context metadata. When
+  // no known-good target survives, fail open to the unknown-context set
+  // (same spirit as the request-compat context fail-open path).
+  if (filtered.length === 0 && targets.length > 0 && contextFilterMode === "strict") {
+    const unknowns = classified
+      .filter(({ contextWindow }) => contextWindow === null)
+      .map(({ target }) => target);
+    if (unknowns.length > 0) {
+      log.warn(
+        "COMBO",
+        `Context requirements: strict mode would empty the pool (${targets.length} targets, none known >= ${minContextWindow}); failing open to ${unknowns.length} unknown-context target(s)`
+      );
+      return unknowns;
+    }
+  }
+
+  return filtered;
+}
+
 /**
  * Apply context requirements filtering and sorting to combo targets.
  *
@@ -62,56 +105,31 @@ export function applyContextRequirements(
   // No requirements specified
   if (!minContextWindow && !maxContextWindow && !preferLargeContext) return targets;
 
+  function logFilteredTargets(
+    before: number,
+    kept: ResolvedComboTarget[],
+    bound: "minContextWindow" | "maxContextWindow",
+    limit: number
+  ): void {
+    if (kept.length >= before) return;
+    log.info(
+      "COMBO",
+      `Context requirements: filtered ${before} → ${kept.length} targets (${bound}: ${limit}, mode: ${contextFilterMode})`
+    );
+    log.debug?.(
+      "COMBO",
+      `Context requirements: kept models ${kept.map((target) => target.modelStr).join(", ")}`
+    );
+  }
+
   let filtered = targets;
 
   // Apply minContextWindow filtering
   if (minContextWindow && minContextWindow > 0) {
     const beforeFilterCount = filtered.length;
 
-    const classified = filtered.map((target) => ({
-      target,
-      contextWindow: getTargetContextWindow(target),
-    }));
-
-    filtered = classified
-      .filter(({ contextWindow }) => {
-        // Unknown context limit handling
-        if (contextWindow === null) {
-          return contextFilterMode === "lenient";
-        }
-
-        // Known context limit - check threshold
-        return contextWindow >= minContextWindow;
-      })
-      .map(({ target }) => target);
-
-    // #8786: strict must not turn an otherwise-executable combo into an empty
-    // pool solely because the capability catalog lacks context metadata. When
-    // no known-good target survives, fail open to the unknown-context set
-    // (same spirit as the request-compat context fail-open path).
-    if (filtered.length === 0 && beforeFilterCount > 0 && contextFilterMode === "strict") {
-      const unknowns = classified
-        .filter(({ contextWindow }) => contextWindow === null)
-        .map(({ target }) => target);
-      if (unknowns.length > 0) {
-        log.warn(
-          "COMBO",
-          `Context requirements: strict mode would empty the pool (${beforeFilterCount} targets, none known >= ${minContextWindow}); failing open to ${unknowns.length} unknown-context target(s)`
-        );
-        filtered = unknowns;
-      }
-    }
-
-    if (filtered.length < beforeFilterCount) {
-      log.info(
-        "COMBO",
-        `Context requirements: filtered ${beforeFilterCount} → ${filtered.length} targets (minContextWindow: ${minContextWindow}, mode: ${contextFilterMode})`
-      );
-      log.debug?.(
-        "COMBO",
-        `Context requirements: kept models ${filtered.map((t) => t.modelStr).join(", ")}`
-      );
-    }
+    filtered = filterMinimumContext(filtered, minContextWindow, contextFilterMode, log);
+    logFilteredTargets(beforeFilterCount, filtered, "minContextWindow", minContextWindow);
   }
 
   // Apply maxContextWindow filtering
@@ -130,16 +148,7 @@ export function applyContextRequirements(
       return contextWindow <= maxContextWindow;
     });
 
-    if (filtered.length < beforeFilterCount) {
-      log.info(
-        "COMBO",
-        `Context requirements: filtered ${beforeFilterCount} → ${filtered.length} targets (maxContextWindow: ${maxContextWindow}, mode: ${contextFilterMode})`
-      );
-      log.debug?.(
-        "COMBO",
-        `Context requirements: kept models ${filtered.map((t) => t.modelStr).join(", ")}`
-      );
-    }
+    logFilteredTargets(beforeFilterCount, filtered, "maxContextWindow", maxContextWindow);
   }
 
   // Apply preferLargeContext sorting

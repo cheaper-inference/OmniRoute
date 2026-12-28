@@ -10,6 +10,7 @@ import Badge from "@/shared/components/Badge";
 import Modal from "@/shared/components/Modal";
 import Card from "@/shared/components/Card";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
+import { batchesForFile, formatBytes, type FileRecord, type BatchRecord } from "./batchFiles";
 
 type FileTranslator = ReturnType<typeof useTranslations>;
 
@@ -37,31 +38,6 @@ function relativeExpiration(ts: number | null, t: FileTranslator): string {
   if (diffHr < 24) return `${diffHr}h`;
   const diffDays = Math.round(diffHr / 24);
   return `${diffDays}d`;
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
-}
-
-interface FileRecord {
-  id: string;
-  filename: string;
-  bytes: number;
-  purpose: string;
-  createdAt: number;
-  expiresAt?: number | null;
-}
-
-interface BatchRecord {
-  id: string;
-  endpoint: string;
-  status: string;
-  inputFileId: string;
-  outputFileId?: string | null;
-  errorFileId?: string | null;
-  model?: string | null;
 }
 
 const BATCH_STATUS_TRANSLATION_KEYS: Record<string, string> = {
@@ -98,9 +74,7 @@ export default function FileDetailModal({
   const t = useTranslations("common");
   const { copied, copy } = useCopyToClipboard();
 
-  const relatedBatches = (batches ?? []).filter(
-    (b) => b.inputFileId === file.id || b.outputFileId === file.id || b.errorFileId === file.id
-  );
+  const relatedBatches = batchesForFile(file.id, batches);
 
   // Escape, the overlay click and the focus trap come from the Modal adapter (kit Dialog).
 

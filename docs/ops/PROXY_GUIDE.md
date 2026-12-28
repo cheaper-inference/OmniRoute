@@ -19,7 +19,7 @@ OmniRoute includes a full-featured proxy management system that lets you route u
 - [4-Level Proxy System](#4-level-proxy-system)
 - [Proxy Registry (CRUD)](#proxy-registry-crud)
 - [1proxy Free Marketplace](#1proxy-free-proxy-marketplace)
-- [Proxy Rotation](#proxy-rotation)
+- [Proxy Rotation](#rotation-strategies)
 - [Anti-Detection & Stealth](#anti-detection--stealth)
 - [Upstream Proxy Modes](#upstream-proxy-modes)
 - [Dashboard UI](#dashboard-ui)

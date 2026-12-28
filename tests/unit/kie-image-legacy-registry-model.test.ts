@@ -66,6 +66,10 @@ test("kie/gpt4o-image keeps its legacy endpoint", async () => {
 
 test.after(async () => {
   const coreDb = await import("../../src/lib/db/core.ts");
+  const { closeCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
+  // The handler saves its call logs without awaiting them, and a save still in flight writes
+  // call_logs/ into tmpDir while it is being removed (ENOTEMPTY).
+  await closeCallLogSaves(5000);
   coreDb.resetDbInstance();
-  rmSync(tmpDir, { recursive: true, force: true });
+  rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });

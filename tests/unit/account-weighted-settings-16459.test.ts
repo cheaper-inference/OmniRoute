@@ -60,3 +60,10 @@ test("#16459 weighted is a combo strategy, not an offered account strategy", () 
   );
   assert.ok(ROUTING_STRATEGY_VALUES.includes("weighted"));
 });
+
+test("settings preserve each supported account fallback strategy", () => {
+  for (const fallbackStrategy of ACCOUNT_FALLBACK_STRATEGY_VALUES) {
+    const parsed = updateSettingsSchema.parse({ fallbackStrategy });
+    assert.equal(parsed.fallbackStrategy, fallbackStrategy);
+  }
+});

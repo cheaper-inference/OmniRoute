@@ -1,0 +1,1 @@
+- **fix(cli):** `omniroute nodes add`, `nodes update` and `nodes get` work. The first two sent fields that the server does not have and were always refused, and `get` asked for a route that does not exist. `nodes add` takes `--type` and `--api-type`, and the options that had no effect (`--weight`, `--region`, `--enabled`) are gone.

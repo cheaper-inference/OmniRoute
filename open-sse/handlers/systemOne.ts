@@ -18,6 +18,7 @@ import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
 import { CORS_HEADERS } from "../utils/cors.ts";
 import { errorResponse, sanitizeErrorMessage } from "../utils/error.ts";
 import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
+import { OMNIROUTE_RESPONSE_HEADERS } from "@/shared/constants/headers";
 import { generateRequestId } from "@/shared/utils/requestId";
 import { saveCallLog } from "@/lib/usageDb";
 import type { SystemOneTarget } from "../config/systemOneRegistry.ts";
@@ -101,7 +102,7 @@ function upstreamErrorMessage(parsed: SystemOneUpstreamResponse | null): string 
 
 function buildSuccessResponse(
   parsed: SystemOneUpstreamResponse | null,
-  meta: { provider: string; model: string; cost: unknown; startTime: number }
+  meta: { provider: string; model: string; cost: unknown; startTime: number; omitUsdCost?: boolean }
 ): Response {
   const headers = new Headers({ ...CORS_HEADERS, "Content-Type": "application/json" });
   attachOmniRouteMetaHeaders(headers, {
@@ -111,6 +112,8 @@ function buildSuccessResponse(
     latencyMs: Date.now() - meta.startTime,
     requestId: generateRequestId(),
   });
+  // Native EVREN usage is denominated in CR, not USD. Unknown is not zero.
+  if (meta.omitUsdCost) headers.delete(OMNIROUTE_RESPONSE_HEADERS.responseCost);
   return new Response(JSON.stringify(parsed), { status: 200, headers });
 }
 
@@ -122,7 +125,8 @@ function shouldRedactConnectionSecrets(target: SystemOneTarget): boolean {
     target.backend === "cloudflare" ||
     target.backend === "custom" ||
     target.backend === "gemini" ||
-    target.backend === "openrouter-eu"
+    target.backend === "openrouter-eu" ||
+    target.backend === "evren"
   );
 }
 
@@ -246,6 +250,53 @@ function buildOllamaDecisionRequest(
   };
 }
 
+function acceptsEvrenEmbeddedImages(model: string, images: unknown): boolean {
+  return (
+    model === "clef" &&
+    Array.isArray(images) &&
+    images.length <= 4 &&
+    images.every(
+      (image) =>
+        typeof image === "string" &&
+        /^data:image\/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+/]+={0,2}$/.test(image)
+    )
+  );
+}
+
+function numberInRange(value: unknown, min: number, max: number): value is number {
+  return typeof value === "number" && value >= min && value <= max;
+}
+
+function applyEvrenLayaOptions(
+  request: Record<string, unknown>,
+  body: SystemOneProxyOptions["body"]
+): void {
+  if (typeof body.lang === "string" && body.lang.length <= 16) request.lang = body.lang;
+  if (numberInRange(body.min_confidence, 0, 1)) request.min_confidence = body.min_confidence;
+  if (numberInRange(body.max_len, 1, 8192) && Number.isInteger(body.max_len))
+    request.max_len = body.max_len;
+}
+
+/** Only fields documented by EVREN are forwarded; Clef does not accept remote image URLs. */
+function buildEvrenDecisionRequest({
+  target,
+  body,
+}: SystemOneProxyOptions): DecisionRequest | DecisionRequestError {
+  const request: Record<string, unknown> = {
+    model: target.upstreamModel,
+    state: body.state,
+    questions: body.questions,
+  };
+  if (body.images !== undefined) {
+    if (!acceptsEvrenEmbeddedImages(target.upstreamModel, body.images)) {
+      return { status: 400, message: "EVREN Clef accepts up to four embedded images" };
+    }
+    request.images = body.images;
+  }
+  if (target.upstreamModel === "laya") applyEvrenLayaOptions(request, body);
+  return { url: target.upstreamUrl, body: request };
+}
+
 /** Upstream URL + body for the target backend, or why the request cannot be sent. */
 function buildDecisionRequest(
   options: SystemOneProxyOptions
@@ -266,6 +317,7 @@ function buildDecisionRequest(
   }
   if (target.backend === "ollama-local") return buildOllamaDecisionRequest(options);
   if (target.backend === "gemini") return buildGeminiDecisionRequest(target.upstreamModel, body);
+  if (target.backend === "evren") return buildEvrenDecisionRequest(options);
   // A connection-configured URL (a custom node, the alibaba DashScope host) passes the
   // dispatch URL guard before anything is sent.
   const configuredUrl = target.backend === "custom" || target.backend === "alibaba";
@@ -414,6 +466,20 @@ function normalizeGeminiBackendBody(
   return { status: 502, parsed: { message: "Gemini Decisions returned no usable answers" } };
 }
 
+/** For these passthrough backends, a successful HTTP response must also contain typed answers. */
+function normalizeTypedDecisionBody(
+  backend: "openrouter-eu" | "evren",
+  status: number,
+  parsed: SystemOneUpstreamResponse | null,
+  questions: unknown
+): { status: number; parsed: SystemOneUpstreamResponse | null } {
+  if (status >= 200 && status < 300 && !hasUsableRegionalAnswers(questions, parsed)) {
+    const label = backend === "evren" ? "EVREN" : "Regional provider";
+    return { status: 502, parsed: { message: `${label} returned no valid decision result` } };
+  }
+  return { status, parsed };
+}
+
 function normalizeBackendBody(
   target: SystemOneTarget,
   status: number,
@@ -430,16 +496,8 @@ function normalizeBackendBody(
       expectedQuestionKeys
     );
   }
-  if (
-    target.backend === "openrouter-eu" &&
-    status >= 200 &&
-    status < 300 &&
-    !hasUsableRegionalAnswers(options.body.questions, parsed)
-  ) {
-    return {
-      status: 502,
-      parsed: { message: "Regional provider returned no valid decision result" },
-    };
+  if (target.backend === "openrouter-eu" || target.backend === "evren") {
+    return normalizeTypedDecisionBody(target.backend, status, parsed, options.body.questions);
   }
   if (target.backend !== "cloudflare") return { status, parsed };
   const message = cloudflareErrorMessage(parsed);
@@ -549,7 +607,8 @@ async function recordDecisionUsage(
     tokens: {
       input_tokens: usage?.input_tokens,
       output_tokens: usage?.output_tokens,
-      cost_usd: usage?.cost,
+      // EVREN bills in CR credits; never account for CR as USD.
+      cost_usd: options.target.backend === "evren" ? undefined : usage?.cost,
     },
   });
 }
@@ -649,7 +708,8 @@ export async function handleSystemOneProxy(options: SystemOneProxyOptions): Prom
     return buildSuccessResponse(parsed, {
       provider,
       model: answeredModel,
-      cost: usage?.cost,
+      cost: options.target.backend === "evren" ? undefined : usage?.cost,
+      omitUsdCost: options.target.backend === "evren",
       startTime,
     });
   } catch (err) {
