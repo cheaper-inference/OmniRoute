@@ -31,7 +31,13 @@ import {
   normalizeCredentialHealthCheckSettings,
   pruneResilienceSettingsToProvided,
 } from "./settings/normalize";
-import { applyComboCooldownWaitEnv, applyWaitForCooldownEnv } from "./settings/cooldownWaitEnv";
+import {
+  applyComboCooldownWaitEnv,
+  applyWaitForCooldownEnv,
+  BUILT_IN_COMBO_COOLDOWN_WAIT,
+  BUILT_IN_WAIT_FOR_COOLDOWN,
+  resolveUnsavedBudgets,
+} from "./settings/cooldownWaitEnv";
 
 export { pruneResilienceSettingsToProvided };
 
@@ -142,25 +148,14 @@ export const DEFAULT_RESILIENCE_SETTINGS: ResilienceSettings = {
   // synthetic keep-alive, eliminating the client-side first-byte-timeout risk
   // a long wait used to carry). Applies to direct (non-combo) model requests.
   // WAIT_FOR_COOLDOWN_* env vars replace these defaults.
-  waitForCooldown: applyWaitForCooldownEnv({
-    enabled: true,
-    maxRetries: 5,
-    maxRetryWaitSec: 90,
-    maxRetryWaitMs: 90000,
-    budgetMs: 300000,
-  }),
+  waitForCooldown: applyWaitForCooldownEnv(BUILT_IN_WAIT_FOR_COOLDOWN),
   // Wait at most 90s for a single short transient cooldown (covers Gemini-class
   // TPM/RPM windows, which report ~60s retry-after live — #7360), at most 5
   // redispatch cycles, never more than 300s (5 min) total. Active for every
   // combo strategy when enabled, and only for transient (non quota_exhausted)
   // reasons.
   // COMBO_COOLDOWN_WAIT_* env vars replace these defaults.
-  comboCooldownWait: applyComboCooldownWaitEnv({
-    enabled: true,
-    maxWaitMs: 90000,
-    maxAttempts: 5,
-    budgetMs: 300000,
-  }),
+  comboCooldownWait: applyComboCooldownWaitEnv(BUILT_IN_COMBO_COOLDOWN_WAIT),
   // FASE 2.1: serialize concurrent quota-share requests per connection when the
   // connection sets a max_concurrent cap, so a subscription account is not
   // flooded past its concurrency ceiling. Kill-switch only (default on); the cap
@@ -275,6 +270,7 @@ function buildLegacyFallback(settings: JsonRecord): ResilienceSettings {
   const profiles = asRecord(settings.providerProfiles);
   const defaults = asRecord(settings.rateLimitDefaults);
   const streamRecoveryDefaults = resolveStreamRecoveryDefaults();
+  const unsavedBudgets = resolveUnsavedBudgets();
 
   const oauthLegacy = asRecord(profiles.oauth);
   const apikeyLegacy = asRecord(profiles.apikey);
@@ -361,12 +357,12 @@ function buildLegacyFallback(settings: JsonRecord): ResilienceSettings {
       maxRetries: waitMaxRetries,
       maxRetryWaitSec: waitMaxRetrySec,
       maxRetryWaitMs: waitMaxRetrySec * 1000,
-      budgetMs: Math.max(
-        waitMaxRetrySec * 1000,
-        DEFAULT_RESILIENCE_SETTINGS.waitForCooldown.budgetMs
-      ),
+      budgetMs: Math.max(waitMaxRetrySec * 1000, unsavedBudgets.waitForCooldown),
     },
-    comboCooldownWait: DEFAULT_RESILIENCE_SETTINGS.comboCooldownWait,
+    comboCooldownWait: {
+      ...DEFAULT_RESILIENCE_SETTINGS.comboCooldownWait,
+      budgetMs: unsavedBudgets.comboCooldownWait,
+    },
     quotaShareConcurrencyLimit: DEFAULT_RESILIENCE_SETTINGS.quotaShareConcurrencyLimit,
     streamStallCooldown: DEFAULT_RESILIENCE_SETTINGS.streamStallCooldown,
     p2cLatency: DEFAULT_RESILIENCE_SETTINGS.p2cLatency,

@@ -9,6 +9,7 @@ import {
   type ResilienceSettings,
   type ResilienceSettingsPatch,
 } from "@/lib/resilience/settings";
+import { cooldownWaitDefaultsForSave } from "@/lib/resilience/settings/cooldownWaitEnv";
 import { updateResilienceSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { resetAllCircuitBreakers } from "@/shared/utils/circuitBreaker";
@@ -296,7 +297,7 @@ export async function PATCH(request) {
     });
     const nextSparse = pruneResilienceSettingsToProvided(
       mergedFull,
-      resolveResilienceSettings(null)
+      cooldownWaitDefaultsForSave(resolveResilienceSettings(null), mergedFull, storedResilience)
     );
     const nextResilience = resolveResilienceSettings({
       ...currentSettings,

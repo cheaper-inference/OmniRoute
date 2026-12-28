@@ -46,6 +46,7 @@ const { mergeResilienceSettings, resolveResilienceSettings } =
   await import("../../src/lib/resilience/settings.ts");
 const { applyComboCooldownWaitEnv, applyWaitForCooldownEnv } =
   await import("../../src/lib/resilience/settings/cooldownWaitEnv.ts");
+const { PATCH } = await import("../../src/app/api/resilience/route.ts");
 const { handleComboChat } = await import("../../open-sse/services/combo.ts");
 const { clearAllModelLockouts, recordModelLockoutFailure } =
   await import("../../open-sse/services/accountFallback.ts");
@@ -181,6 +182,81 @@ test("a saved wait raises an env budget that is smaller than one wait", () => {
   });
   assert.equal(merged.waitForCooldown.budgetMs, 40_000);
   assert.equal(merged.comboCooldownWait.budgetMs, 40_000);
+});
+
+/** The waits of an install that starts with only these env values. */
+async function resolveAtBoot(env: EnvValues, resilienceSettings: Record<string, unknown> = {}) {
+  setEnv(env);
+  const settings = await settingsDb.getSettings();
+  const freshModule: typeof import("../../src/lib/resilience/settings.ts") = await import(
+    `../../src/lib/resilience/settings.ts?env=${encodeURIComponent(JSON.stringify(env))}`
+  );
+  return freshModule.resolveResilienceSettings({ ...settings, resilienceSettings });
+}
+
+test("a budget set on its own is held to the 30 s wait of a new install, not to 90 s", async () => {
+  const { waitForCooldown } = await resolveAtBoot({ WAIT_FOR_COOLDOWN_BUDGET_MS: "30000" });
+  assert.equal(waitForCooldown.maxRetryWaitMs, 30_000);
+  assert.equal(waitForCooldown.budgetMs, 30_000);
+
+  const tooSmall = await resolveAtBoot({ WAIT_FOR_COOLDOWN_BUDGET_MS: "1000" });
+  assert.equal(tooSmall.waitForCooldown.budgetMs, 30_000, "never below one wait");
+});
+
+test("a combo budget set on its own is held to the saved combo wait", async () => {
+  const env = { COMBO_COOLDOWN_WAIT_BUDGET_MS: "30000" };
+  const saved = await resolveAtBoot(env, { comboCooldownWait: { maxWaitMs: 20_000 } });
+  assert.equal(saved.comboCooldownWait.budgetMs, 30_000);
+
+  const unsaved = await resolveAtBoot(env);
+  assert.equal(unsaved.comboCooldownWait.budgetMs, 90_000, "never below one wait");
+});
+
+/** Saves a card of Settings → Resilience and returns what the database then holds. */
+async function saveCard(body: Record<string, unknown>) {
+  const response = await PATCH(
+    new Request("http://localhost/api/resilience", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    })
+  );
+  assert.equal(response.status, 200, await response.text());
+  const { resilienceSettings } = await settingsDb.getSettings();
+  return resilienceSettings as Record<string, Record<string, unknown> | undefined>;
+}
+
+const OTHER_CARD = { requestQueue: { requestsPerMinute: 77 } };
+
+test("a saved value that becomes equal to the env value stays saved", async () => {
+  await saveCard({
+    waitForCooldown: { budgetMs: 100_000 },
+    comboCooldownWait: { maxWaitMs: 20_000, budgetMs: 100_000 },
+  });
+  await saveCard({
+    waitForCooldown: { budgetMs: 12_000 },
+    comboCooldownWait: { maxWaitMs: 12_000, budgetMs: 12_000 },
+  });
+
+  const stored = await saveCard(OTHER_CARD);
+  assert.equal(stored.requestQueue?.requestsPerMinute, 77);
+  assert.equal(stored.waitForCooldown?.budgetMs, 12_000);
+  assert.deepEqual(stored.comboCooldownWait, { maxWaitMs: 12_000, budgetMs: 12_000 });
+});
+
+test("saving a card does not store the waits that only the env set", async () => {
+  const stored = await saveCard(OTHER_CARD);
+  assert.equal(stored.waitForCooldown, undefined);
+  assert.equal(stored.comboCooldownWait, undefined);
+});
+
+test("saving a longer wait does not store the env budget it raises", async () => {
+  const stored = await saveCard({ waitForCooldown: { maxRetryWaitSec: 45 } });
+  assert.equal(stored.waitForCooldown?.maxRetryWaitSec, 45);
+  assert.equal(stored.waitForCooldown?.budgetMs, undefined);
+
+  const inUse = resolveResilienceSettings(await settingsDb.getSettings()).waitForCooldown;
+  assert.equal(inUse.budgetMs, 45_000);
 });
 
 test("a direct request returns the 20 s cooldown at once under a 12 s cap", async () => {
