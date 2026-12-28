@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b117",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.57/b117-104e5eef29bd",
+    "candidateSha": "104e5eef29bdd1ad000bb1d440f6191dd6e38b7a",
+    "baseSha": "fd8afbe7adb7be0067c40a736a1cad35166a7d21",
+    "treeSha": "f63dfe2277346df25a921c532bca9e0f7977fabd",
+    "prs": [
+      {
+        "n": 24340,
+        "head": "be56dd15f1f8a51e9973e7da958a424c95fda3f1",
+        "title": "docs: consolidate hand-maintained Markdown lint cleanup",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-28T04:20:40Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-28T04:21:41.541Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "fd8afbe7adb7be0067c40a736a1cad35166a7d21",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 116,
-    "ciRuns": 119,
+    "batchSeq": 117,
+    "ciRuns": 120,
     "landedPrs": 439,
     "landedBatches": 98,
     "redBatches": 18,
@@ -88,17 +108,6 @@
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-26T19:17:45.142Z",
-      "type": "infra-retry",
-      "batchId": "b65-r1",
-      "prs": [
-        24086
-      ],
-      "sha": "971385988af961b950b81b69b9a7f358c6da4a93",
-      "detail": "retry 1/1: all 1 failure(s) are infrastructure (1 aggregate gate failure(s) ignored)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51995777263"
-    },
     {
       "at": "2026-12-26T19:18:16.778Z",
       "type": "batch-started",
@@ -3727,8 +3736,24 @@
       "detail": "batch changed before landing: #24311 queue label removed",
       "held": false,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52214055205"
+    },
+    {
+      "at": "2026-12-28T04:21:45.554Z",
+      "type": "batch-started",
+      "batchId": "b117",
+      "prs": [
+        24340
+      ],
+      "sha": "104e5eef29bdd1ad000bb1d440f6191dd6e38b7a",
+      "detail": "1 PR(s) on fd8afbe7adb7; window 10",
+      "labeledAt": {
+        "24340": "2026-12-28T04:20:40Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52223447519"
     }
   ],
-  "updatedAt": "2026-12-28T03:04:38.331Z",
+  "updatedAt": "2026-12-28T04:21:47.072Z",
   "batchWindow": 10
 }
