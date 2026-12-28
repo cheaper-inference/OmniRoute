@@ -3,30 +3,30 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b119",
+    "batchId": "b120",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b119-9e383c01daae",
-    "candidateSha": "9e383c01daae6222bd823582bffb000a53bac785",
-    "baseSha": "9ddf3f46db8627c81d599c3b622c7d030106684a",
-    "treeSha": "8aca5cd8714de647e9531f14a55a7d0a2eec79bd",
+    "candidateRef": "omni-queue/release-v3.8.57/b120-a0c2fe8c59f6",
+    "candidateSha": "a0c2fe8c59f69f8dc1246b4c5342f0a46c3099c3",
+    "baseSha": "9e383c01daae6222bd823582bffb000a53bac785",
+    "treeSha": "601c05882ce29c2802944abb2866191b57179922",
     "prs": [
       {
-        "n": 24337,
-        "head": "013b5221ade9cdb62dbaa274c24318af1763111b",
-        "title": "fix(cli): make omniroute combo suggest work",
-        "author": "Kelpy2004",
-        "labeledAt": "2026-12-28T04:34:12Z"
+        "n": 24116,
+        "head": "2777fbeceb09556bc39d84870c22e5f90f1e2073",
+        "title": "fix(cli): make omniroute tunnel list, create, stop, status and info work",
+        "author": "adityabrabb",
+        "labeledAt": "2026-12-28T04:55:53Z"
       },
       {
-        "n": 20779,
-        "head": "5e516a77da9b535e32715fbc31a4aa834122a4c1",
-        "title": "fix(settings): show and edit Codex wakeup accounts",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-28T04:42:08Z"
+        "n": 23292,
+        "head": "d5affc797eff18e0e7d8d022109061aca58e9b10",
+        "title": "feat(providers): add fastrun OpenAI-compatible API-key provider",
+        "author": "yoshimotoakihiro",
+        "labeledAt": "2026-12-28T05:03:34Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-28T04:50:49.847Z",
+    "stage": "testing",
+    "startedAt": "2026-12-28T05:05:03.101Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "fd8afbe7adb7be0067c40a736a1cad35166a7d21",
@@ -93,11 +93,31 @@
         "title": "fix(sse): prevent reasoning truncation quality rejections from triggering model lockouts",
         "author": "b3nw",
         "labeledAt": "2026-12-28T04:34:09Z"
+      },
+      {
+        "n": 24337,
+        "head": "013b5221ade9cdb62dbaa274c24318af1763111b",
+        "title": "fix(cli): make omniroute combo suggest work",
+        "author": "Kelpy2004",
+        "labeledAt": "2026-12-28T04:34:12Z"
+      },
+      {
+        "n": 20779,
+        "head": "5e516a77da9b535e32715fbc31a4aa834122a4c1",
+        "title": "fix(settings): show and edit Codex wakeup accounts",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T04:42:08Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "9e383c01daae6222bd823582bffb000a53bac785",
+      "ref": "omni-queue/release-v3.8.57/b119-9e383c01daae",
+      "status": "green",
+      "startedAt": "2026-12-28T04:50:49.847Z",
+      "signatures": []
+    },
     {
       "baseSha": "9ddf3f46db8627c81d599c3b622c7d030106684a",
       "ref": "omni-queue/release-v3.8.57/b118-9ddf3f46db86",
@@ -160,73 +180,21 @@
       "status": "green",
       "startedAt": "2026-12-27T22:45:40.191Z",
       "signatures": []
-    },
-    {
-      "baseSha": "32060ee066e16532d497a7e09aa2316d7a22d9f0",
-      "ref": "omni-queue/release-v3.8.57/b103-32060ee066e1",
-      "status": "green",
-      "startedAt": "2026-12-27T22:42:29.009Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 120,
-    "ciRuns": 123,
-    "landedPrs": 448,
-    "landedBatches": 100,
+    "batchSeq": 121,
+    "ciRuns": 124,
+    "landedPrs": 450,
+    "landedBatches": 101,
     "redBatches": 18,
     "bisections": 2,
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-26T20:12:22.795Z",
-      "type": "batch-started",
-      "batchId": "b69",
-      "prs": [
-        24239
-      ],
-      "sha": "0e7e0f2e946d1cfe3381a8b7225862552a81d560",
-      "detail": "1 PR(s) on 75b783057b19; window 11; stacked on b68-r1, compared with e004fe5326f5",
-      "labeledAt": {
-        "24239": "2026-12-26T20:06:36Z"
-      },
-      "kind": "root",
-      "window": 11,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52002169101"
-    },
-    {
-      "at": "2026-12-26T20:28:20.249Z",
-      "type": "checks-red",
-      "batchId": "b68-r1",
-      "prs": [
-        24125
-      ],
-      "sha": "75b783057b191e34fcd7590524240e3f5e40f53b",
-      "detail": "Integration Tests (2/2)",
-      "failedChecks": [
-        {
-          "name": "Integration Tests",
-          "conclusion": "cancelled"
-        }
-      ],
-      "rerun": "none",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52004187965"
-    },
-    {
-      "at": "2026-12-26T20:28:20.433Z",
-      "type": "hang-suspected",
-      "batchId": "b68-r1",
-      "prs": [
-        24125
-      ],
-      "sha": "75b783057b191e34fcd7590524240e3f5e40f53b",
-      "detail": "Integration Tests (2/2) timed out on 2 run(s) of this candidate: suspected hanging test",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52004187965"
-    },
     {
       "at": "2026-12-26T20:28:23.239Z",
       "type": "culprit-found",
@@ -3823,33 +3791,92 @@
       ],
       "sha": "9e383c01daae6222bd823582bffb000a53bac785",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52230620559"
+    },
+    {
+      "at": "2026-12-28T05:20:05.582Z",
+      "type": "land-blessed",
+      "batchId": "b119",
+      "prs": [
+        24337,
+        20779
+      ],
+      "sha": "9e383c01daae6222bd823582bffb000a53bac785",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52230620559"
+    },
+    {
+      "at": "2026-12-28T05:20:09.965Z",
+      "type": "landed",
+      "batchId": "b119",
+      "prs": [
+        24337,
+        20779
+      ],
+      "sha": "9e383c01daae6222bd823582bffb000a53bac785",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52230620559"
+    },
+    {
+      "at": "2026-12-28T05:20:57.759Z",
+      "type": "batch-started",
+      "batchId": "b121",
+      "prs": [
+        24238,
+        24316,
+        24284,
+        24346
+      ],
+      "sha": "e6611e02b09cae6c0e160230d44ffb4ad54450d7",
+      "detail": "4 PR(s) on a0c2fe8c59f6; window 10; stacked on b120, compared with fd8afbe7adb7",
+      "labeledAt": {
+        "24238": "2026-12-28T05:05:23Z",
+        "24284": "2026-12-28T05:13:10Z",
+        "24316": "2026-12-28T05:08:41Z",
+        "24346": "2026-12-28T05:19:23Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52230620559"
     }
   ],
-  "updatedAt": "2026-12-28T05:20:03.179Z",
+  "updatedAt": "2026-12-28T05:20:59.216Z",
   "batchWindow": 10,
-  "lastFullReadAt": "2026-12-28T05:04:16.644Z",
+  "lastFullReadAt": "2026-12-28T05:20:18.706Z",
   "stack": [
     {
-      "batchId": "b120",
-      "candidateRef": "omni-queue/release-v3.8.57/b120-a0c2fe8c59f6",
-      "candidateSha": "a0c2fe8c59f69f8dc1246b4c5342f0a46c3099c3",
-      "baseSha": "9e383c01daae6222bd823582bffb000a53bac785",
+      "batchId": "b121",
+      "candidateRef": "omni-queue/release-v3.8.57/b121-e6611e02b09c",
+      "candidateSha": "e6611e02b09cae6c0e160230d44ffb4ad54450d7",
+      "baseSha": "a0c2fe8c59f69f8dc1246b4c5342f0a46c3099c3",
       "compareSha": "fd8afbe7adb7be0067c40a736a1cad35166a7d21",
-      "treeSha": "601c05882ce29c2802944abb2866191b57179922",
+      "treeSha": "9a8970d8f56ab7f979ec6094931923b57fca827d",
       "prs": [
         {
-          "n": 24116,
-          "head": "2777fbeceb09556bc39d84870c22e5f90f1e2073",
-          "title": "fix(cli): make omniroute tunnel list, create, stop, status and info work",
-          "author": "adityabrabb",
-          "labeledAt": "2026-12-28T04:55:53Z"
+          "n": 24238,
+          "head": "907eacc4f467d7efa145df1806736990404df767",
+          "title": "fix(guardrails): describe images with the key of the request",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-28T05:05:23Z"
         },
         {
-          "n": 23292,
-          "head": "d5affc797eff18e0e7d8d022109061aca58e9b10",
-          "title": "feat(providers): add fastrun OpenAI-compatible API-key provider",
-          "author": "yoshimotoakihiro",
-          "labeledAt": "2026-12-28T05:03:34Z"
+          "n": 24316,
+          "head": "e9b03615fddf24243917b467105ad5534d52e5cb",
+          "title": "fix(routing): resolve effort suffixes on the canonical kimi provider (ex-moonshot)",
+          "author": "klodr",
+          "labeledAt": "2026-12-28T05:08:41Z"
+        },
+        {
+          "n": 24284,
+          "head": "3608bbe84c681ce8984bb3b78e32b05195d2d19c",
+          "title": "feat(providers): add GMI Cloud video generation to gmi-serving",
+          "author": "sn3hhaa",
+          "labeledAt": "2026-12-28T05:13:10Z"
+        },
+        {
+          "n": 24346,
+          "head": "0ddae4db9fe24c97937cd3205951d44dd01658b7",
+          "title": "fix(ci): raise Vitest job timeout to 25 minutes",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-28T05:19:23Z"
         }
       ],
       "chainPrs": [
@@ -3929,14 +3956,24 @@
           "title": "fix(settings): show and edit Codex wakeup accounts",
           "author": "JxnLexn",
           "labeledAt": "2026-12-28T04:42:08Z"
+        },
+        {
+          "n": 24116,
+          "head": "2777fbeceb09556bc39d84870c22e5f90f1e2073",
+          "title": "fix(cli): make omniroute tunnel list, create, stop, status and info work",
+          "author": "adityabrabb",
+          "labeledAt": "2026-12-28T04:55:53Z"
+        },
+        {
+          "n": 23292,
+          "head": "d5affc797eff18e0e7d8d022109061aca58e9b10",
+          "title": "feat(providers): add fastrun OpenAI-compatible API-key provider",
+          "author": "yoshimotoakihiro",
+          "labeledAt": "2026-12-28T05:03:34Z"
         }
       ],
-      "startedAt": "2026-12-28T05:05:03.101Z",
+      "startedAt": "2026-12-28T05:20:52.943Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-28T05:20:03.179Z"
-  }
+  ]
 }
