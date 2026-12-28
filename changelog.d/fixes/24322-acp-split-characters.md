@@ -1,0 +1,1 @@
+- **fix(sse):** Mistral Vibe ACP answers and the output of ACP agents keep accents, CJK characters and emoji that arrive split over two chunks. They used to turn into `�`.

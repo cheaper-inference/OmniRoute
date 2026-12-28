@@ -18,7 +18,7 @@ export function startSemanticCachePruneJob(prune = pruneSemanticCache) {
       if (expiredDeleted + capDeleted > 0) {
         console.log(`[SemanticCache] pruned expired=${expiredDeleted} cap=${capDeleted}`);
       }
-    } catch (error) {
+    } catch (error: unknown) {
       console.error("[SemanticCache] Prune job failed:", error);
     } finally {
       running = false;

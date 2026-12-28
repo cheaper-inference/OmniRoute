@@ -42,17 +42,20 @@ export interface InspectTargetResilienceOptions {
   now?: number;
 }
 
+function isRecord(value: unknown): value is JsonRecord {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 function asRecord(value: unknown): JsonRecord {
-  if (value && typeof value === "object" && !Array.isArray(value)) return value as JsonRecord;
-  if (typeof value !== "string") return {};
-  try {
-    const parsed = JSON.parse(value);
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-      ? (parsed as JsonRecord)
-      : {};
-  } catch {
-    return {};
+  let candidate: unknown = value;
+  if (typeof value === "string") {
+    try {
+      candidate = JSON.parse(value);
+    } catch {
+      return {};
+    }
   }
+  return isRecord(candidate) ? candidate : {};
 }
 
 function toStringOrNull(value: unknown): string | null {
@@ -138,7 +141,7 @@ function buildProviderExplanation(provider: string): {
     }
 
     return { provider: explanation, skipReason: null };
-  } catch (error) {
+  } catch (error: unknown) {
     logger.warn(
       { err: error, provider },
       "Provider circuit breaker state could not be inspected for resilience explanation"
@@ -441,7 +444,7 @@ export async function inspectTargetResilience(
       ...explanation,
       summary: summarize(explanation),
     };
-  } catch (error) {
+  } catch (error: unknown) {
     logger.warn(
       { err: error, provider: options.provider, model: options.model },
       "Provider connections could not be inspected for resilience explanation"
@@ -452,12 +455,12 @@ export async function inspectTargetResilience(
       message: `Connections for provider ${options.provider} could not be inspected.`,
       evidence: { error: error instanceof Error ? error.name : typeof error },
     });
-    const explanation = {
+    const explanation: Omit<ResilienceExplanation, "summary"> = {
       provider: providerInspection.provider,
       accounts: [],
       models: [],
       skipReasons,
-      targetState: "unknown" as ResilienceExplainState,
+      targetState: "unknown",
     };
     return {
       ...explanation,

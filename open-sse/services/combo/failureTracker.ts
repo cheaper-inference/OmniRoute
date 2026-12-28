@@ -27,7 +27,7 @@
  * No barrel import — consistent with the other combo/* leaves.
  */
 
-import { deleteSessionModelHistory } from "@/lib/db/contextHandoffs";
+import { clearSessionModelPinBestEffort } from "./sessionModelPin.ts";
 
 /** Default threshold — after this many consecutive failures the pin is cleared. */
 export const COMBO_FAILURE_THRESHOLD = 3 as const;
@@ -85,10 +85,8 @@ function evict(now: number): void {
  * the stale one. Returns the new count + a flag indicating whether we just
  * auto-cleared the pin.
  *
- * Pure read with side-effect: NEVER throws — a thrown deleteSessionModelHistory
- * must not propagate into the combo terminal-failure response path. Catches
- * and returns pinClearedNow=false so the caller can log the failure without
- * pretending the cleanup succeeded.
+ * The clear is best effort. pinClearedNow reports the threshold crossing even if
+ * the database write fails, so a failed clear never resets the streak.
  */
 export function recordComboFailure(
   sessionId: string | null | undefined,
@@ -108,17 +106,7 @@ export function recordComboFailure(
       lastFailureAt: now,
       pinClearedThisStreak: shouldClearNow || pinClearedBefore,
     });
-    if (shouldClearNow) {
-      try {
-        // Session-scoped: clears ONLY this session's pin on this combo. Other
-        // sessions sharing the same combo keep their own pin (see
-        // deleteSessionModelHistory's docstring in contextHandoffs.ts).
-        deleteSessionModelHistory(sessionId, comboName);
-      } catch {
-        // Best effort — the counter still records the streak, future clears will
-        // retry on the next threshold-cross.
-      }
-    }
+    if (shouldClearNow) clearSessionModelPinBestEffort(sessionId, comboName);
     return { count, pinClearedNow: shouldClearNow };
   } catch {
     return { count: 0, pinClearedNow: false };

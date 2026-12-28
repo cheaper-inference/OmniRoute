@@ -383,6 +383,32 @@ test("adobeFireflyUpscaleImage rejects a non-upscale model and a missing blob", 
 
 // ── Shared helpers ─────────────────────────────────────────────────────────
 
+test("upscale image selection checks each alias in the body and provider options before messages", () => {
+  const messages = [
+    null,
+    { content: "skip" },
+    {
+      content: [
+        null,
+        { type: "text", url: "ignored" },
+        { type: "image", image: { base64: "ABC" } },
+      ],
+    },
+  ];
+  const body = { messages, image: "direct", provider_options: { image_url: "provider" } };
+  assert.equal(extractUpscaleSourceImage({ ...body, image_url: "first" }), "first");
+  assert.equal(extractUpscaleSourceImage(body), "provider");
+  assert.equal(extractUpscaleSourceImage({ messages }), "data:image/png;base64,ABC");
+});
+
+test("upscale arrays skip invalid URL objects before selecting nested base64 data", () => {
+  const images = [
+    { url: " null ", base64: "ignored" },
+    [undefined, { b64_json: "ABC", base64: "other" }],
+  ];
+  assert.equal(extractUpscaleSourceImage({ images }), "data:image/png;base64,ABC");
+});
+
 test("extractUpscaleSourceImage finds the first image across every alias", () => {
   assert.equal(
     extractUpscaleSourceImage({ image: "data:image/png;base64,AAA" }),
