@@ -2,27 +2,7 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": {
-    "batchId": "b116",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b116-6ecd29bd7b38",
-    "candidateSha": "6ecd29bd7b388cc9477014a413d1ae28eb5cf0dc",
-    "baseSha": "fd8afbe7adb7be0067c40a736a1cad35166a7d21",
-    "treeSha": "8a37388455a7760c8c3e065c1cd8abd11c82a3cd",
-    "prs": [
-      {
-        "n": 24311,
-        "head": "ddd84a0ee3f0df2349ced14e655ca3dfddc8b6c0",
-        "title": "fix(cli): make omniroute skills enable, disable and get work",
-        "author": "Kelpy2004",
-        "labeledAt": "2026-12-28T02:35:03Z"
-      }
-    ],
-    "stage": "testing",
-    "startedAt": "2026-12-28T02:36:04.153Z",
-    "attempts": 0,
-    "bisect": null
-  },
+  "inFlight": null,
   "baseChecks": [
     {
       "baseSha": "fd8afbe7adb7be0067c40a736a1cad35166a7d21",
@@ -108,38 +88,6 @@
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-12-26T19:12:43.381Z",
-      "type": "landed",
-      "batchId": "b64",
-      "prs": [
-        24215
-      ],
-      "sha": "e004fe5326f57b9169226208bcd6dfbd97918ad1",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51995140641"
-    },
-    {
-      "at": "2026-12-26T19:17:26.945Z",
-      "type": "checks-red",
-      "batchId": "b65",
-      "prs": [
-        24086
-      ],
-      "sha": "971385988af961b950b81b69b9a7f358c6da4a93",
-      "detail": "Gate / CI, Unit Tests (13/16)",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Unit Tests",
-          "conclusion": "cancelled"
-        }
-      ],
-      "rerun": "none",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51995777263"
-    },
     {
       "at": "2026-12-26T19:17:45.142Z",
       "type": "infra-retry",
@@ -3757,9 +3705,30 @@
       "kind": "root",
       "window": 10,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52210553368"
+    },
+    {
+      "at": "2026-12-28T03:04:32.154Z",
+      "type": "checks-green",
+      "batchId": "b116",
+      "prs": [
+        24311
+      ],
+      "sha": "6ecd29bd7b388cc9477014a413d1ae28eb5cf0dc",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52214055205"
+    },
+    {
+      "at": "2026-12-28T03:04:34.548Z",
+      "type": "land-rejected",
+      "batchId": "b116",
+      "prs": [
+        24311
+      ],
+      "sha": "6ecd29bd7b388cc9477014a413d1ae28eb5cf0dc",
+      "detail": "batch changed before landing: #24311 queue label removed",
+      "held": false,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52214055205"
     }
   ],
-  "updatedAt": "2026-12-28T02:55:25.801Z",
-  "batchWindow": 10,
-  "lastFullReadAt": "2026-12-28T02:55:25.200Z"
+  "updatedAt": "2026-12-28T03:04:38.331Z",
+  "batchWindow": 10
 }
