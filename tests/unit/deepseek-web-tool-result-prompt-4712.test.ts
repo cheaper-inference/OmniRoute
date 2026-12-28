@@ -72,3 +72,22 @@ test("messagesToPrompt ignores malformed assistant tool calls", () => {
   ]);
   assert.match(prompt, /continue/);
 });
+
+test("the prompt window retains tool names from earlier calls and preserves system order", () => {
+  const messages = [
+    { role: "system", content: " first " },
+    { role: "user", content: "old question" },
+    {
+      role: "assistant",
+      content: "old answer",
+      tool_calls: [{ id: "c1", function: { name: "lookup" } }],
+    },
+    { role: "system", content: "second" },
+    { role: "tool", tool_call_id: "c1", name: "fallback", content: " found " },
+    { role: "user", content: "next" },
+  ];
+  assert.equal(
+    messagesToPrompt(messages, 2),
+    "first\n\nsecond\n\nTool result (lookup) found\n\nUser: next"
+  );
+});
