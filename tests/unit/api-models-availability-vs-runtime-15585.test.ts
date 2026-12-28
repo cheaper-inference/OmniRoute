@@ -78,3 +78,37 @@ test("#15585: /api/models available matches the authoritative live-catalog gate"
     "inverse: /api/models hides a model the live catalog (and routing) accepts"
   );
 });
+
+test("/api/models agrees with dispatch on Cursor variants listed under their family id", async () => {
+  // Cursor lists the family ("claude-opus-5"); the registry declares which ids it stands for.
+  const now = new Date().toISOString();
+  core
+    .getDbInstance()
+    .prepare(
+      `INSERT OR REPLACE INTO provider_connections (id, provider, is_active, created_at, updated_at)
+       VALUES (?, ?, 1, ?, ?)`
+    )
+    .run("cursor-conn-live-ids", "cursor", now, now);
+  await replaceSyncedAvailableModelsForConnection("cursor", "cursor-conn-live-ids", [
+    { id: "claude-opus-5", name: "Claude Opus 5", source: "imported" as const },
+    { id: "grok-4.7", name: "Grok 4.7", source: "imported" as const },
+  ]);
+
+  const response = await modelsRoute.GET(new Request("http://localhost/api/models"));
+  const { models } = (await response.json()) as {
+    models: Array<{ model: string; fullModel: string; available: boolean }>;
+  };
+  const available = new Map(
+    models.filter((m) => m.fullModel.startsWith("cu/")).map((m) => [m.model, m.available])
+  );
+  for (const [model, listed] of available) {
+    const { errorType } = (await getModelInfo(`cu/${model}`)) as { errorType?: string };
+    assert.equal(listed, errorType === undefined, `cu/${model}: listed as ${listed}`);
+  }
+
+  assert.equal(available.get("claude-opus-5-high"), true);
+  assert.equal(available.get("claude-opus-5-high-1m"), true);
+  assert.equal(available.get("claude-opus-5-high-fast"), true);
+  assert.equal(available.get("cursor-grok-4.7-low-256k"), true);
+  assert.equal(available.get("claude-sonnet-5-high-1m"), false, "its family is not listed");
+});

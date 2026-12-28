@@ -1,5 +1,6 @@
 import { getActiveSyncedCatalog } from "@/lib/db/models/activeSyncedCatalog";
 import { providerUsesAuthoritativeLiveCatalog } from "@omniroute/open-sse/config/providerRegistry";
+import { getProviderModels } from "@omniroute/open-sse/config/providerModels.ts";
 import { getRegisteredProviderEffortBaseModelId } from "@omniroute/open-sse/utils/registeredEffortVariants.ts";
 
 /**
@@ -37,13 +38,18 @@ export async function loadAuthoritativeLiveCatalogs(
   return result;
 }
 
-/** Mirror of the runtime gate: live id match or a live-backed registered effort variant. */
+/**
+ * Mirror of the runtime gate: live id match, a live id declared by the model's registry entry
+ * (Cursor lists one id per family), or a live-backed registered effort variant.
+ */
 export function isModelInLiveCatalog(
   provider: string,
   modelId: string,
   liveIds: Set<string>
 ): boolean {
   if (liveIds.has(modelId)) return true;
+  const registryModel = getProviderModels(provider).find((model) => model.id === modelId);
+  if (registryModel?.liveCatalogIds?.some((liveId) => liveIds.has(liveId))) return true;
   const effortBase = getRegisteredProviderEffortBaseModelId(provider, modelId);
   return effortBase !== null && liveIds.has(effortBase);
 }
