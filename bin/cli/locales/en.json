@@ -1057,19 +1057,16 @@
       "enabled": "Only show enabled nodes"
     },
     "add": {
-      "provider": "Provider name",
+      "provider": "Prefix of the node's models, as in <prefix>/<model>",
       "baseUrl": "Base URL for the node",
-      "name": "Node name",
-      "weight": "Load balancing weight",
-      "region": "Region tag",
+      "name": "Node name (default: the --provider value)",
+      "type": "Which API the node speaks",
+      "apiType": "OpenAI API that the node serves (chat, responses, embeddings, ...)",
       "authHeader": "Custom auth header (key=value)"
     },
     "update": {
       "baseUrl": "New base URL",
-      "name": "New name",
-      "weight": "New weight",
-      "region": "New region",
-      "enabled": "Enable or disable (true|false)"
+      "name": "New name"
     },
     "remove": {
       "yes": "Skip confirmation"

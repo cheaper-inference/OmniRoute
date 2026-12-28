@@ -131,6 +131,8 @@ const REPLY = {
   models: [{ id: "x", provider: "x", name: "x" }],
   keys: [{ id: "x", name: "x" }],
   budgets: {},
+  node: { id: "x" },
+  nodes: [{ id: "x", name: "x", prefix: "x" }],
   lockedIdentifiers: [],
   skills: [{ id: "x", name: "x" }],
   breakers: [{ name: "x", state: "CLOSED" }],
