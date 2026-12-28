@@ -310,7 +310,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // (601 → 603), so the count stays and a stale pin still fails closed.
   // LunaRoute (#19800) reserves its ID and the distinct alias "lr" (603 → 605).
   // Telnyx reserves its ID, which is also its alias (605 → 606).
-  assert.equal(RESERVED_PREFIX_COUNT, 606);
+  // fastrun registers id == alias "fastrun" (+1: 606 → 607).
+  assert.equal(RESERVED_PREFIX_COUNT, 607);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tinycms-web"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tcw"), true);
   assert.equal(isReservedProviderPrefix(" TCW "), true);
@@ -325,6 +326,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("evren"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("fal-openrouter"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("bf16"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("fastrun"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("obscurify"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("pareto"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("infomaniak"), true);
