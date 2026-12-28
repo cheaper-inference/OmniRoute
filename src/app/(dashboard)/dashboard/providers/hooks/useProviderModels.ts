@@ -25,6 +25,55 @@ interface UseProviderModelsResult {
   retry: () => void;
 }
 
+interface ModelConnection {
+  id: string;
+  provider: string;
+  isActive?: boolean;
+  providerSpecificData?: { autoFetchModels?: boolean };
+}
+
+function selectSyncConnection(connections: ModelConnection[] | undefined, providerId: string) {
+  const active = connections?.filter(
+    (c) => (c.provider === providerId || c.id === providerId) && c.isActive !== false
+  );
+  const first = active?.[0];
+  if (
+    !first ||
+    !active.every((connection) => connection.providerSpecificData?.autoFetchModels === true)
+  )
+    return null;
+  return first;
+}
+
+async function syncEmptyCatalog(
+  providerId: string,
+  catalogUrl: string,
+  isCancelled: () => boolean,
+  setModels: (models: ProviderModel[]) => void
+) {
+  try {
+    if (isCancelled()) return;
+    const connRes = await fetch("/api/providers");
+    if (!connRes.ok || isCancelled()) return;
+    const connData = (await connRes.json()) as { connections?: ModelConnection[] };
+    if (isCancelled()) return;
+    const providerConn = selectSyncConnection(connData.connections, providerId);
+    if (!providerConn || isCancelled()) return;
+    const syncRes = await fetch(
+      `/api/providers/${encodeURIComponent(providerConn.id)}/sync-models?mode=sync`,
+      { method: "POST" }
+    );
+
+    if (!syncRes.ok || isCancelled()) return;
+    const refetchRes = await fetch(catalogUrl);
+    if (!refetchRes.ok || isCancelled()) return;
+    const refetchData = (await refetchRes.json()) as { data?: ProviderModel[] };
+    if (!isCancelled()) setModels(refetchData.data ?? []);
+  } catch (syncErr) {
+    if (!isCancelled()) console.log("Auto-fetch models failed:", syncErr);
+  }
+}
+
 /**
  * useProviderModels — fetch models for a specific provider via
  * GET /api/v1/providers/{providerId}/models.
@@ -66,53 +115,7 @@ export function useProviderModels(providerId: string, subtype?: "speech"): UsePr
 
         // Auto-sync from upstream if local catalog is empty
         if (!subtype && list.length === 0) {
-          setTimeout(async () => {
-            try {
-              if (cancelled) return;
-              const connRes = await fetch("/api/providers");
-              if (!connRes.ok || cancelled) return;
-              const connData = (await connRes.json()) as {
-                connections?: Array<{
-                  id: string;
-                  provider: string;
-                  isActive?: boolean;
-                  providerSpecificData?: { autoFetchModels?: boolean };
-                }>;
-              };
-              if (cancelled) return;
-              const providerConnections = connData.connections?.filter(
-                (c) => (c.provider === providerId || c.id === providerId) && c.isActive !== false
-              );
-              const providerConn = providerConnections?.[0];
-
-              if (
-                providerConn &&
-                providerConnections.every(
-                  (connection) => connection.providerSpecificData?.autoFetchModels === true
-                ) &&
-                !cancelled
-              ) {
-                const syncRes = await fetch(
-                  `/api/providers/${encodeURIComponent(providerConn.id)}/sync-models?mode=sync`,
-                  { method: "POST" }
-                );
-
-                if (syncRes.ok && !cancelled) {
-                  const refetchRes = await fetch(catalogUrl);
-                  if (refetchRes.ok && !cancelled) {
-                    const refetchData = (await refetchRes.json()) as { data?: ProviderModel[] };
-                    if (!cancelled) {
-                      setModels(refetchData.data ?? []);
-                    }
-                  }
-                }
-              }
-            } catch (syncErr) {
-              if (!cancelled) {
-                console.log("Auto-fetch models failed:", syncErr);
-              }
-            }
-          }, 0);
+          setTimeout(() => syncEmptyCatalog(providerId, catalogUrl, () => cancelled, setModels), 0);
         }
 
         if (cancelled) return;
