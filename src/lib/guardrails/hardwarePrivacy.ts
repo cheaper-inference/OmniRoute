@@ -288,33 +288,36 @@ function touchedLines(text: string, hits: Range[]): Range[] {
 // Ordinary PII substitutions do not insert newlines; align lines when their count is
 // unchanged. When a match consumes a newline, protect the ambiguous changed span
 // rather than assume that a disappeared discriminator makes its line safe.
-function projectHitLines(before: string, after: string, lines: Range[]): Range[] {
-  if (!lines.length || !after.length) return [];
-  if (before === after) return lines;
+function nextLineEnd(text: string, start: number): number {
+  const end = text.indexOf("\n", start);
+  return end < 0 ? text.length : end;
+}
+
+function projectAlignedHitLines(before: string, after: string, lines: Range[]): Range[] | null {
   const mapped: Range[] = [];
   let index = 0;
   let left = 0;
   let right = 0;
   let mappedStart = 0;
   while (true) {
-    const a = before.indexOf("\n", left);
-    const b = after.indexOf("\n", right);
-    if (a < 0 !== b < 0) break;
-    const oldEnd = a < 0 ? before.length : a;
-    const newEnd = b < 0 ? after.length : b;
+    const oldEnd = nextLineEnd(before, left);
+    const newEnd = nextLineEnd(after, right);
+    const atEnd = oldEnd === before.length;
+    if (atEnd !== (newEnd === after.length)) return null;
     const line = lines[index];
     if (line?.[0] === left) mappedStart = right;
     if (line?.[1] === oldEnd) {
-      if (mappedStart < newEnd) mapped.push([mappedStart, newEnd]);
+      mapped.push([mappedStart, newEnd]);
       index++;
     }
-    if (a < 0) {
-      if (index === lines.length) return mapped;
-      break;
-    }
-    left = a + 1;
-    right = b + 1;
+    if (atEnd) break;
+    left = oldEnd + 1;
+    right = newEnd + 1;
   }
+  return index === lines.length ? mapped.filter(([start, end]) => start < end) : null;
+}
+
+function projectChangedHitLines(before: string, after: string, lines: Range[]): Range[] {
   let prefix = 0;
   const common = Math.min(before.length, after.length);
   while (prefix < common && before[prefix] === after[prefix]) prefix++;
@@ -331,6 +334,14 @@ function projectHitLines(before: string, after: string, lines: Range[]): Range[]
       end <= prefix ? end : end >= oldEnd ? end + delta : newEnd,
     ])
     .filter(([start, end]) => start < end);
+}
+
+function projectHitLines(before: string, after: string, lines: Range[]): Range[] {
+  if (!lines.length || !after.length) return [];
+  if (before === after) return lines;
+  return (
+    projectAlignedHitLines(before, after, lines) ?? projectChangedHitLines(before, after, lines)
+  );
 }
 
 function findHardwareRanges(
