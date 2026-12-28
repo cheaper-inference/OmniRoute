@@ -3,13 +3,27 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b132",
+    "batchId": "b133",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b132-86b6fcbfffc3",
-    "candidateSha": "86b6fcbfffc3b8af708463e1db7bb08a87b7dc03",
-    "baseSha": "e81643aab8ab5b344d6bcaca18a9a1b4949dc711",
-    "treeSha": "92e3c9960c36d116bdab4fad3f6720f1fd649092",
+    "candidateRef": "omni-queue/release-v3.8.57/b133-45cc3b37c747",
+    "candidateSha": "45cc3b37c7471448155acb80e257bea2c8fdad94",
+    "baseSha": "86b6fcbfffc3b8af708463e1db7bb08a87b7dc03",
+    "treeSha": "c4316fcc7abdbff7a9727a11c4b6d3f8342d98db",
     "prs": [
+      {
+        "n": 24356,
+        "head": "6c61f116c49d353a8da19075ef851a7cf746e8ee",
+        "title": "fix(guardrails): apply the account and cost settings of an auto route to its audio and video",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-28T13:21:39Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-28T13:22:49.141Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "e81643aab8ab5b344d6bcaca18a9a1b4949dc711",
+    "chainPrs": [
       {
         "n": 24313,
         "head": "7890bc8cdf2cbf4ab95bdec873d1fa5ca4223cb9",
@@ -17,14 +31,16 @@
         "author": "sha367",
         "labeledAt": "2026-12-28T12:56:06Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-28T12:57:14.686Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "86b6fcbfffc3b8af708463e1db7bb08a87b7dc03",
+      "ref": "omni-queue/release-v3.8.57/b132-86b6fcbfffc3",
+      "status": "green",
+      "startedAt": "2026-12-28T12:57:14.686Z",
+      "signatures": []
+    },
     {
       "baseSha": "e81643aab8ab5b344d6bcaca18a9a1b4949dc711",
       "ref": "omni-queue/release-v3.8.57/b131-e81643aab8ab",
@@ -87,13 +103,6 @@
       "status": "green",
       "startedAt": "2026-12-28T06:22:27.186Z",
       "signatures": []
-    },
-    {
-      "baseSha": "9e383c01daae6222bd823582bffb000a53bac785",
-      "ref": "omni-queue/release-v3.8.57/b119-9e383c01daae",
-      "status": "green",
-      "startedAt": "2026-12-28T04:50:49.847Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -102,34 +111,13 @@
   "counters": {
     "batchSeq": 133,
     "ciRuns": 136,
-    "landedPrs": 470,
-    "landedBatches": 110,
+    "landedPrs": 471,
+    "landedBatches": 111,
     "redBatches": 21,
     "bisections": 3,
     "culprits": 5
   },
   "history": [
-    {
-      "at": "2026-12-27T12:50:57.166Z",
-      "type": "checks-green",
-      "batchId": "b81",
-      "prs": [
-        24277
-      ],
-      "sha": "63e4ddf8de46469ab769b74ef1c09aa3f3d7c979",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52111139412"
-    },
-    {
-      "at": "2026-12-27T12:51:17.890Z",
-      "type": "land-blessed",
-      "batchId": "b81",
-      "prs": [
-        24277
-      ],
-      "sha": "63e4ddf8de46469ab769b74ef1c09aa3f3d7c979",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52111139412"
-    },
     {
       "at": "2026-12-27T12:51:21.008Z",
       "type": "landed",
@@ -3845,43 +3833,30 @@
       ],
       "sha": "86b6fcbfffc3b8af708463e1db7bb08a87b7dc03",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52304372162"
-    }
-  ],
-  "updatedAt": "2026-12-28T13:25:50.474Z",
-  "batchWindow": 9,
-  "lastFullReadAt": "2026-12-28T13:22:20.978Z",
-  "stack": [
+    },
     {
-      "batchId": "b133",
-      "candidateRef": "omni-queue/release-v3.8.57/b133-45cc3b37c747",
-      "candidateSha": "45cc3b37c7471448155acb80e257bea2c8fdad94",
-      "baseSha": "86b6fcbfffc3b8af708463e1db7bb08a87b7dc03",
-      "compareSha": "e81643aab8ab5b344d6bcaca18a9a1b4949dc711",
-      "treeSha": "c4316fcc7abdbff7a9727a11c4b6d3f8342d98db",
+      "at": "2026-12-28T13:25:52.896Z",
+      "type": "land-blessed",
+      "batchId": "b132",
       "prs": [
-        {
-          "n": 24356,
-          "head": "6c61f116c49d353a8da19075ef851a7cf746e8ee",
-          "title": "fix(guardrails): apply the account and cost settings of an auto route to its audio and video",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-28T13:21:39Z"
-        }
+        24313
       ],
-      "chainPrs": [
-        {
-          "n": 24313,
-          "head": "7890bc8cdf2cbf4ab95bdec873d1fa5ca4223cb9",
-          "title": "feat(providers): remove the RenderHour provider at its operator's request",
-          "author": "sha367",
-          "labeledAt": "2026-12-28T12:56:06Z"
-        }
+      "sha": "86b6fcbfffc3b8af708463e1db7bb08a87b7dc03",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52304372162"
+    },
+    {
+      "at": "2026-12-28T13:25:56.313Z",
+      "type": "landed",
+      "batchId": "b132",
+      "prs": [
+        24313
       ],
-      "startedAt": "2026-12-28T13:22:49.141Z",
-      "status": "testing"
+      "sha": "86b6fcbfffc3b8af708463e1db7bb08a87b7dc03",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52304372162"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-28T13:25:50.474Z"
-  }
+  "updatedAt": "2026-12-28T13:26:06.272Z",
+  "batchWindow": 9,
+  "lastFullReadAt": "2026-12-28T13:26:02.002Z"
 }
