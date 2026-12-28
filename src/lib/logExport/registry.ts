@@ -44,10 +44,6 @@ export function __resetLogExportDestinationTypesForTest(): void {
   testDestinations.clear();
 }
 
-export function isKnownLogExportDestinationType(id: string): boolean {
-  return getLogExportDestinationType(id) !== undefined;
-}
-
 export interface LogExportDestinationTypeDescriptor {
   id: string;
   label: string;

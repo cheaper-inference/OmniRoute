@@ -56,6 +56,18 @@ export function findLastNSiblingStart(
   return positions.length >= n ? positions[positions.length - n] : end;
 }
 
+function siblingRunEnd(lines: string[], start: number, indent: string, role: string): number {
+  for (let i = start + 1; i < lines.length; i++) {
+    const line = lines[i];
+    const sibling = line.match(SIBLING_PATTERN);
+    if (sibling && sibling[1] === indent && sibling[2] === role) continue;
+    if (line.startsWith(`${indent} `) || line.startsWith(`${indent}\t`)) continue;
+    // Noise removal can leave blank lines between siblings.
+    if (line.trim() !== "") return i;
+  }
+  return lines.length;
+}
+
 export function collapseRepeated(
   text: string,
   threshold: number,
@@ -64,6 +76,10 @@ export function collapseRepeated(
 ): string {
   const lines = text.split("\n");
   const out: string[] = [];
+  function appendLines(start: number, end: number): void {
+    for (let k = start; k < end; k++) out.push(lines[k]);
+  }
+
   let i = 0;
   while (i < lines.length) {
     const line = lines[i];
@@ -75,30 +91,12 @@ export function collapseRepeated(
     }
     const indent = m[1];
     const role = m[2];
-    let j = i;
-    while (j < lines.length) {
-      const ln = lines[j];
-      const mm = ln.match(SIBLING_PATTERN);
-      if (mm && mm[1] === indent && mm[2] === role) {
-        j++;
-        continue;
-      }
-      if (ln.startsWith(`${indent} `) || ln.startsWith(`${indent}\t`)) {
-        j++;
-        continue;
-      }
-      // A blank line (noise removal can leave these) must not break a sibling run.
-      if (ln.trim() === "") {
-        j++;
-        continue;
-      }
-      break;
-    }
+    const j = siblingRunEnd(lines, i, indent, role);
     const groupLen = j - i;
     if (groupLen >= threshold) {
       const headEnd = findNthSiblingEnd(lines, i, indent, role, keepHead);
-      const tailStart = findLastNSiblingStart(lines.slice(0, j), j, indent, role, keepTail);
-      for (let k = i; k < headEnd; k++) out.push(lines[k]);
+      const tailStart = findLastNSiblingStart(lines, j, indent, role, keepTail);
+      appendLines(i, headEnd);
       out.push(
         `${indent}... [${groupLen - keepHead - keepTail} similar "${role}" items omitted by OmniRoute MCP filter]`
       );
@@ -111,9 +109,9 @@ export function collapseRepeated(
           `${indent}  [refs of omitted "${role}" items (clickable): ${omittedRefs.join(" ")}]`
         );
       }
-      for (let k = tailStart; k < j; k++) out.push(lines[k]);
+      appendLines(tailStart, j);
     } else {
-      for (let k = i; k < j; k++) out.push(lines[k]);
+      appendLines(i, j);
     }
     i = j;
   }

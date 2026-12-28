@@ -6,6 +6,8 @@ export type ComboTestResultLike = {
   status?: string;
   statusCode?: number;
   isTimeout?: boolean;
+  /** Capability-route probes (search, web-fetch) name their endpoint; chat probes do not. */
+  endpoint?: string;
 };
 
 type ComboLike = { name?: string; models?: unknown[] };
@@ -30,7 +32,8 @@ export function collectRemovableFailedStepIds(
   const allFailed = new Map<string, boolean>();
   for (const result of results ?? []) {
     const stepId = typeof result?.stepId === "string" ? result.stepId : "";
-    if (!stepId) continue;
+    // Only chat steps can be removed here; a route step's id never names a chat model.
+    if (!stepId || result.endpoint) continue;
     allFailed.set(stepId, (allFailed.get(stepId) ?? true) && isRemovableComboTestFailure(result));
   }
   return [...allFailed].filter(([, failed]) => failed).map(([stepId]) => stepId);

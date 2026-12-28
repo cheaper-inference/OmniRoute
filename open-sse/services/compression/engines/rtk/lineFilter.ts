@@ -112,17 +112,11 @@ function truncateUnicodeSafe(line: string, maxChars: number): string {
   return `${chars.slice(0, maxChars - 3).join("")}...`;
 }
 
-export function applyLineFilter(text: string, filter: RtkFilterDefinition): LineFilterResult {
-  const stripPatterns = compilePatterns(filter.stripPatterns);
-  const keepPatterns = compilePatterns(filter.keepPatterns);
-  const collapsePatterns = compilePatterns(filter.collapsePatterns);
-  const priorityPatterns = compilePatterns(filter.priorityPatterns);
-  const appliedRules: string[] = [];
-
-  let lines = text.split(/\r?\n/);
-  if (filter.sourceFormat === "rtk-toml-v1" && lines.at(-1) === "") lines.pop();
-  const originalLineCount = lines.length;
-
+function normalizeFilterLines(
+  lines: string[],
+  filter: RtkFilterDefinition,
+  appliedRules: string[]
+): string[] {
   if (filter.stripAnsi) {
     const stripped = lines.map(stripAnsi);
     if (stripped.join("\n") !== lines.join("\n")) {
@@ -148,7 +142,15 @@ export function applyLineFilter(text: string, filter: RtkFilterDefinition): Line
     }
     lines = replaced;
   }
+  return lines;
+}
 
+function matchFilterOutput(
+  lines: string[],
+  filter: RtkFilterDefinition,
+  appliedRules: string[],
+  originalLineCount: number
+): LineFilterResult | null {
   if (filter.matchOutput.length > 0) {
     const blob = lines.join("\n");
     for (const rule of filter.matchOutput) {
@@ -165,7 +167,17 @@ export function applyLineFilter(text: string, filter: RtkFilterDefinition): Line
       };
     }
   }
+  return null;
+}
 
+function selectFilterLines(
+  lines: string[],
+  filter: RtkFilterDefinition,
+  appliedRules: string[],
+  stripPatterns: RegExp[],
+  keepPatterns: RegExp[],
+  originalLineCount: number
+): string[] {
   if (stripPatterns.length > 0) {
     // Outcome lines are exempt from an explicit drop list too: a filter that strips "noise" also
     // matched `PASS`/`exit code 0`/its own `[rtk:…]` markers, and losing those turns a green run
@@ -196,7 +208,15 @@ export function applyLineFilter(text: string, filter: RtkFilterDefinition): Line
       appliedRules.push(`${filter.id}:keep`);
     }
   }
+  return lines;
+}
 
+function compactFilterLines(
+  lines: string[],
+  filter: RtkFilterDefinition,
+  appliedRules: string[],
+  collapsePatterns: RegExp[]
+): string[] {
   if (collapsePatterns.length > 0) {
     const seen = new Set<string>();
     lines = lines.filter((line) => {
@@ -228,6 +248,33 @@ export function applyLineFilter(text: string, filter: RtkFilterDefinition): Line
       appliedRules.push(`${filter.id}:deduplicate`);
     }
   }
+  return lines;
+}
+
+export function applyLineFilter(text: string, filter: RtkFilterDefinition): LineFilterResult {
+  const stripPatterns = compilePatterns(filter.stripPatterns);
+  const keepPatterns = compilePatterns(filter.keepPatterns);
+  const collapsePatterns = compilePatterns(filter.collapsePatterns);
+  const priorityPatterns = compilePatterns(filter.priorityPatterns);
+  const appliedRules: string[] = [];
+
+  let lines = text.split(/\r?\n/);
+  if (filter.sourceFormat === "rtk-toml-v1" && lines.at(-1) === "") lines.pop();
+  const originalLineCount = lines.length;
+
+  lines = normalizeFilterLines(lines, filter, appliedRules);
+  const match = matchFilterOutput(lines, filter, appliedRules, originalLineCount);
+  if (match) return match;
+
+  lines = selectFilterLines(
+    lines,
+    filter,
+    appliedRules,
+    stripPatterns,
+    keepPatterns,
+    originalLineCount
+  );
+  lines = compactFilterLines(lines, filter, appliedRules, collapsePatterns);
 
   if (filter.sourceFormat === "rtk-toml-v1") {
     lines = applyRtkTomlLineLimits(lines, filter, appliedRules);

@@ -8608,10 +8608,29 @@ paths:
   /api/resilience/reset:
     post:
       tags: [System]
-      summary: Reset circuit breakers
+      summary: Reset circuit breakers and model lockouts
+      requestBody:
+        description: Limits the reset. Without a body, everything is reset.
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                provider:
+                  type: string
+                  description: Reset only this provider and its connections
+                connectionId:
+                  type: string
+                  description: Reset only this connection of the provider
+                model:
+                  type: string
+                  description: Clear only the lockouts of this model of the provider
       responses:
         "200":
           description: Circuit breakers reset
+        "400":
+          description: The body is not valid JSON, or it names no provider
 
   /api/health:
     get:

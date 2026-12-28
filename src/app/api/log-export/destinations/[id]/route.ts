@@ -35,7 +35,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       return NextResponse.json({ error: "Log export destination not found" }, { status: 404 });
     }
     return NextResponse.json({ destination: toDestinationView(destination) });
-  } catch (error: any) {
+  } catch (error: unknown) {
     return NextResponse.json(
       { error: sanitizeErrorMessage(error) || "Failed to read log export destination" },
       { status: 500 }
@@ -122,7 +122,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       return NextResponse.json({ error: "Log export destination not found" }, { status: 404 });
     }
     return NextResponse.json({ destination: toDestinationView(updated) });
-  } catch (error: any) {
+  } catch (error: unknown) {
     return NextResponse.json(
       { error: sanitizeErrorMessage(error) || "Failed to update log export destination" },
       { status: 500 }
@@ -140,7 +140,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
       return NextResponse.json({ error: "Log export destination not found" }, { status: 404 });
     }
     return NextResponse.json({ deleted: true });
-  } catch (error: any) {
+  } catch (error: unknown) {
     return NextResponse.json(
       { error: sanitizeErrorMessage(error) || "Failed to delete log export destination" },
       { status: 500 }

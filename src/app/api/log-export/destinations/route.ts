@@ -43,7 +43,7 @@ export async function GET(request: Request) {
     return NextResponse.json({
       destinations: getLogExportDestinations().map(toDestinationView),
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     return NextResponse.json(
       { error: sanitizeErrorMessage(error) || "Failed to list log export destinations" },
       { status: 500 }
@@ -116,7 +116,7 @@ export async function POST(request: Request) {
     if (data.startFromCurrentPosition) resetLogExportCursor(created.id, getMaxCallLogRowId());
     const view = data.startFromCurrentPosition ? getLogExportDestination(created.id)! : created;
     return NextResponse.json({ destination: toDestinationView(view) }, { status: 201 });
-  } catch (error: any) {
+  } catch (error: unknown) {
     return NextResponse.json(
       { error: sanitizeErrorMessage(error) || "Failed to create log export destination" },
       { status: 500 }

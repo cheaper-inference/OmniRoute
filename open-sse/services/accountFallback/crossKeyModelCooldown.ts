@@ -312,6 +312,14 @@ export function clearCrossKeyModelCooldown(
   return state.entries.delete(buildKey(canonicalProviderId(providerText), modelText));
 }
 
+/** Clear the tracked failures/cooldowns of every model of one provider. */
+export function clearProviderCrossKeyModelCooldowns(provider: string): void {
+  const prefix = buildKey(canonicalProviderId(provider), "");
+  for (const key of state.entries.keys()) {
+    if (key.startsWith(prefix)) state.entries.delete(key);
+  }
+}
+
 /** Test / global reset helper: drop all tracked cross-key cooldown state. */
 export function resetCrossKeyModelCooldowns(): void {
   state.entries.clear();

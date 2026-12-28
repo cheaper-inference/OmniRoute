@@ -190,16 +190,19 @@ export async function recordVideoJobCall({
       duration: durationMs,
       ...(error ? { error } : {}),
     }),
-    saveRequestUsage({
-      provider,
-      model,
-      endpoint: "video",
-      status: String(status),
-      success: result.success,
-      latencyMs: durationMs,
-      ...(result.costUsd !== undefined && { tokens: { cost_usd: result.costUsd } }),
-      ...(error ? { errorCode: error.slice(0, 200) } : {}),
-    }),
+    saveRequestUsage(
+      {
+        provider,
+        model,
+        endpoint: "video",
+        status: String(status),
+        success: result.success,
+        latencyMs: durationMs,
+        ...(result.costUsd !== undefined && { tokens: { cost_usd: result.costUsd } }),
+        ...(error ? { errorCode: error.slice(0, 200) } : {}),
+      },
+      { deduplicate: false }
+    ),
   ]);
 }
 

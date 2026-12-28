@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { createSyncServerClient, getSyncToken } from "../../../src/lib/obsidian/api.ts";
-import { getObsidianConfigForApiKey } from "../../../src/lib/db/obsidian.ts";
-import { getObsidianCallerClient } from "./obsidianCallerClient.ts";
+import { getObsidianCallerClient, requireObsidianConfig } from "./obsidianCallerClient.ts";
 
 type McpExtra = {
   authInfo?: { clientId?: string; scopes?: string[] };
@@ -13,18 +12,6 @@ function extractApiKeyId(extra?: McpExtra): string | undefined {
   return typeof id === "string" && id.length > 0 && id !== "anonymous" && id !== "env-key"
     ? id
     : undefined;
-}
-
-function requireToken(apiKeyId?: string): string {
-  const config = getObsidianConfigForApiKey(apiKeyId);
-  if (!config.token) {
-    throw new Error(
-      "Obsidian API token not configured. Set it in Settings > Context Sources" +
-        (apiKeyId ? " or in your API key's context source settings" : "") +
-        "."
-    );
-  }
-  return config.token;
 }
 
 export const obsidianTools = [
@@ -346,7 +333,7 @@ export const obsidianTools = [
     scopes: ["read:obsidian"],
     inputSchema: z.object({}),
     handler: async (_args: unknown, extra?: McpExtra) => {
-      const token = getSyncToken() || requireToken(extractApiKeyId(extra));
+      const token = getSyncToken() || requireObsidianConfig(extractApiKeyId(extra)).token;
       const syncClient = createSyncServerClient(token);
       return syncClient.getStatus();
     },
@@ -358,7 +345,7 @@ export const obsidianTools = [
     scopes: ["write:obsidian"],
     inputSchema: z.object({}),
     handler: async (_args: unknown, extra?: McpExtra) => {
-      const token = getSyncToken() || requireToken(extractApiKeyId(extra));
+      const token = getSyncToken() || requireObsidianConfig(extractApiKeyId(extra)).token;
       const syncClient = createSyncServerClient(token);
       const result = await syncClient.triggerSync();
       return { success: true, ...result };
@@ -371,7 +358,7 @@ export const obsidianTools = [
     scopes: ["read:obsidian"],
     inputSchema: z.object({}),
     handler: async (_args: unknown, extra?: McpExtra) => {
-      const token = getSyncToken() || requireToken(extractApiKeyId(extra));
+      const token = getSyncToken() || requireObsidianConfig(extractApiKeyId(extra)).token;
       const syncClient = createSyncServerClient(token);
       return syncClient.getConflicts();
     },
@@ -394,7 +381,7 @@ export const obsidianTools = [
       args: { path: string; resolution: "local" | "remote" | "keep-both" },
       extra?: McpExtra
     ) => {
-      const token = getSyncToken() || requireToken(extractApiKeyId(extra));
+      const token = getSyncToken() || requireObsidianConfig(extractApiKeyId(extra)).token;
       const syncClient = createSyncServerClient(token);
       const result = await syncClient.resolveConflict(args.path, args.resolution);
       return { success: true, result };

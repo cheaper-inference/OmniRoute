@@ -12,10 +12,7 @@ import type { PrepareFalInput } from "../handlers/fal/compatibility.ts";
 import { getComboByName, getCombos } from "@/lib/db/combos";
 import { resolveComboTargets } from "@omniroute/open-sse/services/combo.ts";
 import { getImageModelEntry, parseImageModel } from "@omniroute/open-sse/config/imageRegistry.ts";
-import {
-  getProviderCredentialsWithQuotaPreflight,
-  clearRecoveredProviderState,
-} from "@/sse/services/auth";
+import { getProviderCredentialsWithQuotaPreflight } from "@/sse/services/auth";
 import { isAllRateLimitedCredentials } from "@/app/api/v1/_shared/rateLimit";
 import { imageQuotaPreflightOptions } from "@/sse/services/imageQuotaSelectionPolicy";
 import {
@@ -43,6 +40,7 @@ import {
 } from "./mediaComboFallback.ts";
 import { projectComboForEndpoint } from "./combo/endpointCapabilities.ts";
 import { orderCapabilityTargets } from "./combo/capabilityTargetOrder.ts";
+import { clearErrorAfterMediaSuccess } from "./mediaRecovery.ts";
 
 /**
  * Caller-facing shape of handleImageGeneration(). The handler is untyped and
@@ -463,7 +461,7 @@ export async function executeImageCombo(
           })
       )) as ImageGenerationResult,
     onSuccess: async (credentials) => {
-      await clearRecoveredProviderState(credentials as never);
+      await clearErrorAfterMediaSuccess(credentials, "IMAGE", log);
     },
     failureLabel: "Image generation failed",
   });

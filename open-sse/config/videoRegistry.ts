@@ -115,6 +115,18 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
     ],
   },
 
+  "gmi-serving": {
+    id: "gmi-serving",
+    baseUrl: "https://console.gmicloud.ai/api/v1/ie/requestqueue/apikey",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "gmi-video-job",
+    models: [
+      { id: "kling-3.0-turbo-t2v", name: "Kling 3.0 Turbo T2V" },
+      { id: "happyhorse-1.1-t2v", name: "HappyHorse 1.1 T2V" },
+    ],
+  },
+
   "fal-ai": {
     id: "fal-ai",
     baseUrl: "https://queue.fal.run",

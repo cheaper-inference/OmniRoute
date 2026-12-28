@@ -41,6 +41,22 @@ function nextMondayUtc(now = new Date()): string {
   return next.toISOString();
 }
 
+function addSelfSetCaps(quotas: Record<string, UsageQuota>, limits: Record<string, unknown>): void {
+  for (const period of ["daily", "weekly"] as const) {
+    const total = toNumber(limits[period], 0);
+    if (total <= 0) continue;
+    const used = toNumber(limits[`${period}_used`], 0);
+    quotas[period] = {
+      used,
+      total,
+      remaining: Math.max(0, total - used),
+      unlimited: false,
+      resetAt: period === "daily" ? nextMidnightUtc() : nextMondayUtc(),
+      displayName: period === "daily" ? "Daily (self-set)" : "Weekly (self-set)",
+    };
+  }
+}
+
 /**
  * Apmix Usage
  * Fetches the monthly weighted-token allowance plus any self-imposed
@@ -64,7 +80,7 @@ export async function getApmixUsage(apiKey: string) {
 
     const data = toRecord(await res.json());
     const quotas: Record<string, UsageQuota> = {};
-    const plan = typeof data.plan === "string" && data.plan ? data.plan : null;
+    const plan = typeof data.plan === "string" ? data.plan || null : null;
 
     // Monthly weighted-token allowance — the primary quota every plan has.
     const allowance = toNumber(data.allowance, 0);
@@ -83,30 +99,7 @@ export async function getApmixUsage(apiKey: string) {
       };
     }
 
-    // Self-imposed caps — only present as windows when the operator set them.
-    const limits = toRecord(data.limits);
-    const dailyCap = toNumber(limits.daily, 0);
-    if (dailyCap > 0) {
-      quotas["daily"] = {
-        used: toNumber(limits.daily_used, 0),
-        total: dailyCap,
-        remaining: Math.max(0, dailyCap - toNumber(limits.daily_used, 0)),
-        unlimited: false,
-        resetAt: nextMidnightUtc(),
-        displayName: "Daily (self-set)",
-      };
-    }
-    const weeklyCap = toNumber(limits.weekly, 0);
-    if (weeklyCap > 0) {
-      quotas["weekly"] = {
-        used: toNumber(limits.weekly_used, 0),
-        total: weeklyCap,
-        remaining: Math.max(0, weeklyCap - toNumber(limits.weekly_used, 0)),
-        unlimited: false,
-        resetAt: nextMondayUtc(),
-        displayName: "Weekly (self-set)",
-      };
-    }
+    addSelfSetCaps(quotas, toRecord(data.limits));
 
     // One-time top-up balance — extra weighted tokens beyond the allowance.
     const topup = toNumber(data.topup_remaining, 0);

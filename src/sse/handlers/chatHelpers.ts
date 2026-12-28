@@ -1056,6 +1056,15 @@ export function handleNoCredentials(
   correlationId?: string | null,
   lastErrorCode?: string | null
 ) {
+  if (credentials?.clientVersionRefusal) {
+    log.warn("AUTH", credentials.clientVersionRefusal);
+    // Combos keep the 404: a 400 is a hard stop there, and another target may accept the client.
+    return errorResponse(
+      isCombo ? HTTP_STATUS.NOT_FOUND : HTTP_STATUS.BAD_REQUEST,
+      credentials.clientVersionRefusal,
+      { code: "client_version_unsupported" }
+    );
+  }
   if (credentials?.modelUnavailable) {
     return errorResponse(404, "Model is unavailable for the selected upstream endpoint", {
       code: "model_not_found",

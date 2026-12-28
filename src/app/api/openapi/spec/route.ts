@@ -9,7 +9,64 @@ import path from "path";
 import * as yaml from "js-yaml";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 
-let cachedSpec: { data: any; mtime: number } | null = null;
+interface ExampleSchema {
+  [key: string]: unknown;
+  type?: string;
+  example?: unknown;
+  default?: unknown;
+  oneOf?: ExampleSchema[];
+  anyOf?: ExampleSchema[];
+  allOf?: ExampleSchema[];
+  $ref?: string;
+  enum?: unknown[];
+  format?: string;
+  minimum?: number;
+  items?: ExampleSchema;
+  properties?: Record<string, ExampleSchema>;
+  required?: string[];
+}
+
+interface Operation {
+  tags?: string[];
+  summary?: string;
+  description?: string;
+  security?: unknown;
+  parameters?: unknown[];
+  requestBody?: {
+    content?: Record<
+      string,
+      { example?: unknown; examples?: Record<string, { value?: unknown }>; schema?: ExampleSchema }
+    >;
+  };
+  responses?: Record<string, unknown>;
+  "x-loopback-only"?: boolean;
+  "x-always-protected"?: boolean;
+  "x-internal"?: boolean;
+}
+
+interface Catalog {
+  info: unknown;
+  servers: unknown[];
+  tags: unknown[];
+  schemas: string[];
+  endpoints: {
+    method: string;
+    path: string;
+    tags: string[];
+    summary: string;
+    description: string;
+    security: boolean;
+    parameters: unknown[];
+    requestBody: boolean;
+    exampleBody: unknown;
+    responses: string[];
+    loopbackOnly: boolean;
+    alwaysProtected: boolean;
+    internal: boolean;
+  }[];
+}
+
+let cachedSpec: { data: Catalog; mtime: number } | null = null;
 const OPENAPI_SPEC_CANDIDATES = [
   path.join(/* turbopackIgnore: true */ process.cwd(), "docs", "openapi.yaml"),
   path.join(/* turbopackIgnore: true */ process.cwd(), "app", "docs", "openapi.yaml"),
@@ -27,11 +84,11 @@ const OPENAPI_SPEC_CANDIDATES = [
  * self-referential `$ref` schemas.
  */
 export function generateExampleFromSchema(
-  schema: any,
-  components: any,
+  schema: ExampleSchema,
+  components: Record<string, ExampleSchema>,
   depth = 0,
   propertyName = ""
-): any {
+): unknown {
   if (!schema || depth > 3) return null; // Prevent infinite recursion
 
   // Use example if provided
@@ -44,7 +101,7 @@ export function generateExampleFromSchema(
     return generateExampleFromSchema(schema.anyOf[0], components, depth + 1, propertyName);
   }
   if (Array.isArray(schema.allOf) && schema.allOf.length > 0) {
-    return schema.allOf.reduce((acc: any, item: any) => {
+    return schema.allOf.reduce<Record<string, unknown>>((acc, item) => {
       const value = generateExampleFromSchema(item, components, depth + 1, propertyName);
       return value && typeof value === "object" && !Array.isArray(value)
         ? { ...acc, ...value }
@@ -89,7 +146,7 @@ export function generateExampleFromSchema(
       return [];
 
     case "object":
-      const obj: any = {};
+      const obj: Record<string, unknown> = {};
       if (schema.properties) {
         const required = schema.required || [];
         // Include required fields + first 3 optional fields
@@ -141,27 +198,27 @@ export async function GET() {
     const raw: any = yaml.load(content);
 
     // Build a structured catalog
-    const catalog: any = {
+    const catalog: Catalog = {
       info: raw.info || {},
       servers: raw.servers || [],
       tags: Array.isArray(raw.tags) ? raw.tags : [],
-      endpoints: [] as any[],
+      endpoints: [],
       schemas: Object.keys(raw.components?.schemas || {}),
     };
 
     // Parse paths into flat endpoint list
-    const paths = raw.paths || {};
-    for (const [pathStr, methods] of Object.entries(paths as Record<string, any>)) {
+    const paths: Record<string, Record<string, Operation>> = raw.paths || {};
+    for (const [pathStr, methods] of Object.entries(paths)) {
       if (!methods || typeof methods !== "object") continue;
-      for (const [method, spec] of Object.entries(methods as Record<string, any>)) {
+      for (const [method, spec] of Object.entries(methods)) {
         if (["get", "post", "put", "patch", "delete"].includes(method) && spec) {
           // Extract example from request body schema if available
-          let exampleBody: any = null;
+          let exampleBody: unknown = null;
           const jsonBody = spec.requestBody?.content?.["application/json"];
           if (jsonBody?.example !== undefined) {
             exampleBody = jsonBody.example;
           } else if (jsonBody?.examples && typeof jsonBody.examples === "object") {
-            const firstExample = Object.values(jsonBody.examples)[0] as any;
+            const firstExample = Object.values(jsonBody.examples)[0];
             exampleBody = firstExample?.value ?? firstExample;
           } else if (jsonBody?.schema) {
             exampleBody = generateExampleFromSchema(jsonBody.schema, raw.components?.schemas || {});
@@ -189,7 +246,7 @@ export async function GET() {
     cachedSpec = { data: catalog, mtime };
 
     return NextResponse.json(catalog);
-  } catch (error: any) {
+  } catch (error: unknown) {
     return NextResponse.json(
       { error: sanitizeErrorMessage(error) || "Failed to parse OpenAPI spec" },
       { status: 500 }

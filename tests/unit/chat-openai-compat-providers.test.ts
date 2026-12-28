@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import { REGISTRY } from "../../open-sse/config/providerRegistry.ts";
-import { getModelsByProviderId } from "../../src/shared/constants/models.ts";
+import { getModelsByProviderId, isValidModel } from "../../src/shared/constants/models.ts";
 import { APIKEY_PROVIDERS } from "../../src/shared/constants/providers.ts";
 
 const CHAT_OPENAI_COMPAT_PROVIDER_IDS = [
@@ -86,6 +86,8 @@ test("orcarouter models keep the orcarouter/ namespace prefix and enable passthr
 
   // The 150+ catalog beyond the curated flagship list is reachable via passthrough.
   assert.equal(APIKEY_PROVIDERS.orcarouter.passthroughModels, true);
+  assert.equal(isValidModel("orcarouter", "vendor/unlisted-model"), true);
+  assert.equal(isValidModel("unknown-provider", "vendor/unlisted-model"), false);
 });
 
 test("upstage chat catalog does not include non-chat specialty models", () => {

@@ -1,5 +1,9 @@
 import { shouldAbortFallbackOnCodeBuddyRestriction } from "@omniroute/open-sse/config/providerErrorRules.ts";
-import { selectedAstraCatalog, refreshAstraCatalog } from "./astraInventory.ts";
+import {
+  astraClientVersionRefusal,
+  selectedAstraCatalog,
+  refreshAstraCatalog,
+} from "./astraInventory.ts";
 import {
   MODEL_UNAVAILABLE_SELECTION,
   type CredentialSelectionOptions,
@@ -1963,6 +1967,19 @@ export async function getProviderCredentials(
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([reason, count]) => `${reason}=${count}`)
         .join(", ");
+      // Before the cooldown hint: waiting does not help a client version that every account refuses.
+      if (options.reportUnavailableModel && excludedConnectionIds.size === 0) {
+        const clientVersionRefusal = await astraClientVersionRefusal(
+          connections,
+          inventoryPoolConnections,
+          requestedModel,
+          options.codexClientVersion
+        );
+        if (clientVersionRefusal) {
+          invalidateManagedLease(options, "CONNECTION_INELIGIBLE");
+          return { ...MODEL_UNAVAILABLE_SELECTION, clientVersionRefusal };
+        }
+      }
       // Only plan-eligible accounts may contribute to this model's retry/cooldown hint.
       const planEligible = filterCodexPlanEligible(provider, connections, requestedModel);
       const cooldownStates: CooldownInspectionState[] = planEligible.map((connection) => {
@@ -2497,10 +2514,23 @@ export async function getProviderCredentials(
     const providerDefaultConcurrency =
       resolveResilienceSettings(settings).providerQuotaOverrides[resolvedId]
         ?.defaultConnectionConcurrency;
+    // Provider overrides (e.g. `expiryFirstOrder`) win over the global settings.
+    const expiryFirstSettings = { ...settings, ...providerOverride };
+    const pickExpiryFirst = (pool: ProviderConnectionView[]) =>
+      pickExpiryFirstConnection(pool, expiryFirstSettings, {
+        provider: resolvedId,
+        requestedModel,
+        planWeights: providerOverride.planWeights,
+      });
+    // In deadline order the account to spend is chosen on purpose, and OAuth spreading below
+    // leaves it alone, so a new session is pinned to that account too.
+    const keepDeadlinePick =
+      strategy === "expiry-first" && isExpiryFirstDeadlineOrder(expiryFirstSettings);
     // A session without a live pin starts where this strategy routes unpinned requests
     // (fill-first: the first eligible account by priority); spreading strategies keep LRU.
     const pickNewSessionPin = (pool: ProviderConnectionView[]) => {
       const open = skipFullAccounts(provider, pool, providerDefaultConcurrency);
+      if (keepDeadlinePick) return pickExpiryFirst(open);
       if (startsNewSessionsOnLru(strategy)) return [...open].sort(compareLruConnections)[0];
       return strategy === "cost-optimized" ? pickLowestPriority(open) : open[0];
     };
@@ -2669,17 +2699,7 @@ export async function getProviderCredentials(
       // for one request before the next call settled on a healthy account.
       connection = pickByLastUsed(orderedConnections);
       // expiry-first (#14533) ranks by the quota closest to being lost; see its leaf module.
-      if (strategy === "expiry-first")
-        // Provider overrides (e.g. `expiryFirstOrder`) win over the global settings.
-        connection = pickExpiryFirstConnection(
-          orderedConnections,
-          { ...settings, ...providerOverride },
-          {
-            provider: resolvedId,
-            requestedModel,
-            planWeights: providerOverride.planWeights,
-          }
-        );
+      if (strategy === "expiry-first") connection = pickExpiryFirst(orderedConnections);
       // Record the use (#10945). This strategy sorts on the very field it was
       // not writing, so on a pool where every lastUsedAt is null the tie-break
       // fell through to `priority` and returned the SAME connection on every
@@ -2713,9 +2733,6 @@ export async function getProviderCredentials(
     // Spread concurrent OAuth sessions over peer accounts — except when expiry-first runs in
     // deadline order: there the account to spend is chosen on purpose, and spreading moved
     // every parallel conversation onto the account with the later deadline.
-    const keepDeadlinePick =
-      strategy === "expiry-first" &&
-      isExpiryFirstDeadlineOrder({ ...(settings as object), ...providerOverride });
     if (
       options.reserveOAuthSession === true &&
       connection?.authType === "oauth" &&

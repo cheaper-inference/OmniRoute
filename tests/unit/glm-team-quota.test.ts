@@ -516,3 +516,39 @@ describe("getGlmUsage CREDIT_LIMIT (coding-plan subscription keys)", () => {
     }
   });
 });
+
+it("keeps monthly usage details in absolute units alongside percentage windows", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () =>
+    Response.json({
+      code: 200,
+      success: true,
+      data: {
+        limits: [
+          {
+            type: "TIME_LIMIT",
+            total: 200,
+            remaining: 150,
+            usageDetails: [{ name: "search", usage: 50 }],
+          },
+          {
+            type: "TOKENS_LIMIT",
+            unit: 3,
+            number: 5,
+            percentage: 35,
+            models: [{ model: "glm", percentage: 12 }],
+          },
+        ],
+      },
+    });
+  try {
+    const { quotas } = await getGlmUsage("test-key");
+    assert.equal(quotas.mcp_monthly.used, 50);
+    assert.equal(quotas.mcp_monthly.remainingPercentage, 75);
+    assert.deepEqual(quotas.mcp_monthly.details, [{ name: "search", used: 50 }]);
+    assert.equal(quotas.session.remainingPercentage, 65);
+    assert.deepEqual(quotas.session.details, [{ name: "glm", used: 12 }]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

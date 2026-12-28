@@ -77,6 +77,7 @@ const SAFE_PUBLIC_ERROR_IDENTIFIERS = new Set([
   "client_closed_request",
   "client_disconnected",
   "client_id_mismatch",
+  "client_version_unsupported",
   "cloudflare_challenge",
   "cloudflare_or_bot",
   "codex_app_server_turn_failed",
