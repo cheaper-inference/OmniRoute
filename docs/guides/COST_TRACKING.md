@@ -70,11 +70,11 @@ jobs run at the same time. `GET /api/pricing?includeSources=1` returns
 **LiteLLM sync** is opt-in, disabled by default. Its environment variables
 (see [`.env.example`](../../.env.example)) are:
 
-| Env var                 | Default   | Purpose                                                                     |
-| ----------------------- | --------- | --------------------------------------------------------------------------- |
-| `PRICING_SYNC_ENABLED`  | `false`   | Enable background LiteLLM pricing sync.                                     |
-| `PRICING_SYNC_INTERVAL` | `86400`   | Sync interval in seconds (daily).                                           |
-| `PRICING_SYNC_SOURCES`  | `litellm` | Source selection for this sync only; currently only `litellm` is supported. |
+| Env var                 | Default   | Purpose                                                                       |
+| ----------------------- | --------- | ----------------------------------------------------------------------------- |
+| `PRICING_SYNC_ENABLED`  | `false`   | Enable background LiteLLM pricing sync.                                       |
+| `PRICING_SYNC_INTERVAL` | `86400`   | Sync interval in seconds (daily).                                             |
+| `PRICING_SYNC_SOURCES`  | `litellm` | Source selection for this sync only; `litellm` and `freetheai` are supported. |
 
 **models.dev sync** is separate from the LiteLLM sync and is also disabled
 by default. Enable it in Settings (models.dev sync) or use these variables:

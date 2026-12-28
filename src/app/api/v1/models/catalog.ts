@@ -20,6 +20,7 @@ import { buildSyncedCapabilities, mergeSyncedCapabilities } from "./syncedCapabi
 import { getAllEmbeddingModels } from "@omniroute/open-sse/config/embeddingRegistry";
 import {
   getAllImageModels,
+  isChatCapableImageModel,
   isRegisteredImageModel,
   parseImageModel,
 } from "@omniroute/open-sse/config/imageRegistry";
@@ -1917,6 +1918,8 @@ async function prepareCatalogBuild(
     )
       continue;
     if (isModelHiddenBulk(imgModel.provider, rawModelId, null, "images")) continue;
+    // One row per id: the image row also names the chat endpoint when the model answers there.
+    const alsoChat = isChatCapableImageModel(imgModel.provider, rawModelId);
     models.push({
       id: imgModel.id,
       object: "model",
@@ -1925,7 +1928,8 @@ async function prepareCatalogBuild(
       type: "image",
       supported_sizes: imgModel.supportedSizes,
       input_modalities: imgModel.inputModalities || ["text"],
-      output_modalities: ["image"],
+      output_modalities: alsoChat ? ["text", "image"] : ["image"],
+      ...(alsoChat ? { supported_endpoints: ["chat", "images"] } : {}),
       ...(imgModel.description ? { description: imgModel.description } : {}),
       ...(imgModel.mediaCapabilities ? { media_capabilities: imgModel.mediaCapabilities } : {}),
     });

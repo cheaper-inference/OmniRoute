@@ -346,10 +346,13 @@ function isSupportedBuiltinEditFormat(
   parsed: ReturnType<typeof parseImageModel>,
   providerConfig: NonNullable<ReturnType<typeof getImageProvider>>
 ): boolean {
+  if (providerConfig.id === "openrouter") {
+    const entry = getImageModelEntry(`${providerConfig.id}/${parsed.model}`);
+    return entry !== null && entry.inputModalities.includes("image");
+  }
   if (
     DIRECT_EDIT_FORMATS.has(providerConfig.format) ||
     isAgnesEditTarget(parsed, providerConfig) ||
-    providerConfig.id === "openrouter" ||
     providerConfig.id === "lunaroute"
   ) {
     return true;
@@ -1384,34 +1387,16 @@ async function postHandler(request: Request, _context?: unknown) {
   // provider-specific adapter (#10197), rather than the multipart
   // /images/edits path used by custom OpenAI-compatible nodes.
   if (providerConfig?.id === "openrouter") {
-    const credentials = await getProviderCredentialsWithQuotaPreflight(
-      parsed.provider,
-      null,
-      allowedConnections,
-      resolvedModel,
-      { serviceKind: "image" }
-    );
-    if (!credentials) {
+    const editModelEntry = getImageModelEntry(resolvedModel);
+    if (editModelEntry && !editModelEntry.inputModalities.includes("image")) {
       return errorResponse(
-        HTTP_STATUS.UNAUTHORIZED,
-        `No credentials for provider: ${parsed.provider}`
+        HTTP_STATUS.BAD_REQUEST,
+        `Model ${resolvedModel} does not support image edits`
       );
     }
-    // The credential resolver returns a union of fifteen shapes; only the
-    // rate-limited one carries these fields. Same narrowing the call sites above use.
-    const rateLimitInfo = credentials as {
-      allRateLimited?: boolean;
-      retryAfter?: string | number | Date | null;
-      retryAfterHuman?: string;
-    };
-    if (rateLimitInfo.allRateLimited) {
-      return unavailableResponse(
-        HTTP_STATUS.RATE_LIMITED,
-        `[${parsed.provider}] All accounts rate limited`,
-        rateLimitInfo.retryAfter,
-        rateLimitInfo.retryAfterHuman
-      );
-    }
+    const preflight = await imageEditPreflight(parsed.provider, allowedConnections, resolvedModel);
+    if (preflight instanceof Response) return preflight;
+    const { credentials } = preflight;
 
     const result = await runImageRequestWithAccounting(
       editAccounting(accounting, parsed.provider, parsed.model, credentials),

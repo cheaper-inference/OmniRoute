@@ -173,3 +173,19 @@ describe("parseMappingJson — round-trip", () => {
     if (result.ok) assert.deepEqual(result.value, original);
   });
 });
+
+describe("parseMappingJson model names", () => {
+  it("preserves own keys that overlap object properties", () => {
+    const raw = '{"__proto__":"alpha","constructor":"beta","toString":"gamma"}';
+    const result = parseMappingJson(raw);
+    assert.ok(result.ok);
+    assert.equal(JSON.stringify(result.value), raw);
+  });
+
+  it("reports the first invalid value even when its key overlaps an object property", () => {
+    const result = parseMappingJson('{"ok":"alpha","__proto__":[],"later":1}');
+    assert.ok("messageKey" in result);
+    assert.equal(result.messageKey, "mappingValueMustBeString");
+    assert.deepEqual(result.messageValues, { key: "__proto__" });
+  });
+});

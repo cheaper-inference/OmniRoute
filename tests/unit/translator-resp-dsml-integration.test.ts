@@ -1,3 +1,4 @@
+import { z } from "zod";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -12,22 +13,49 @@ const { openaiToClaudeResponse } =
 
 const FW = "\u{FF5C}"; // full-width vertical line ｜
 
+test.after(async () => {
+  const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+  resetDbInstance();
+});
+
 function createState() {
   return {
-    toolCalls: new Map(),
+    toolCalls: new Map<number, unknown>(),
     _pendingXmlToolCalls: [],
     _xmlInvokeBuffer: "",
   };
 }
 
-function flatten(items) {
-  return items.flatMap((item) => item || []);
+const eventSchema = z.object({
+  type: z.string(),
+  delta: z.object({ type: z.string().optional(), text: z.string().optional() }).optional(),
+  content_block: z.object({ type: z.string(), name: z.string().optional() }).optional(),
+});
+
+const batchSchema = z.array(eventSchema).nullable();
+
+interface TestChunk {
+  id: string;
+  model: string;
+  choices: {
+    index: number;
+    delta: { content?: string };
+    finish_reason: "stop" | "tool_calls" | null;
+  }[];
+  usage?: { prompt_tokens: number; completion_tokens: number; total_tokens: number };
 }
 
-function allText(result) {
+function translate(chunk: TestChunk, state: ReturnType<typeof createState>) {
+  return batchSchema.parse(openaiToClaudeResponse(chunk, state)) ?? [];
+}
+
+function allText(result: readonly z.infer<typeof eventSchema>[]) {
   return result
-    .filter((e) => e?.delta?.type === "text_delta")
-    .map((e) => e.delta.text)
+    .map(({ delta }) => {
+      if (delta?.type !== "text_delta") return "";
+      assert.ok(typeof delta.text === "string");
+      return delta.text;
+    })
     .join("");
 }
 
@@ -37,7 +65,7 @@ test("translator strips stray DSML closing markers from content delta", () => {
   // receive the markers as visible text.
   const state = createState();
   const markers = `</${FW}DSML${FW}parameter>\n</${FW}DSML${FW}invoke>\n</${FW}DSML${FW}tool_calls>`;
-  const first = openaiToClaudeResponse(
+  const first = translate(
     {
       id: "chatcmpl-dsml-stray",
       model: "deepseek-v4-flash",
@@ -45,7 +73,7 @@ test("translator strips stray DSML closing markers from content delta", () => {
     },
     state
   );
-  const final = openaiToClaudeResponse(
+  const final = translate(
     {
       id: "chatcmpl-dsml-stray",
       model: "deepseek-v4-flash",
@@ -54,7 +82,7 @@ test("translator strips stray DSML closing markers from content delta", () => {
     },
     state
   );
-  const result = flatten([first, final]);
+  const result = [...first, ...final];
   const text = allText(result);
 
   assert.ok(
@@ -73,7 +101,7 @@ test("translator keeps echoed preamble and strips only trailing DSML closers", (
   const state = createState();
   const echo = "# Harness CWD note\n\nsome echoed text.\n";
   const markers = `</${FW}DSML${FW}parameter>\n</${FW}DSML${FW}invoke>\n</${FW}DSML${FW}tool_calls>`;
-  const first = openaiToClaudeResponse(
+  const first = translate(
     {
       id: "chatcmpl-dsml-echo",
       model: "deepseek-v4-flash",
@@ -81,7 +109,7 @@ test("translator keeps echoed preamble and strips only trailing DSML closers", (
     },
     state
   );
-  const final = openaiToClaudeResponse(
+  const final = translate(
     {
       id: "chatcmpl-dsml-echo",
       model: "deepseek-v4-flash",
@@ -90,7 +118,7 @@ test("translator keeps echoed preamble and strips only trailing DSML closers", (
     },
     state
   );
-  const result = flatten([first, final]);
+  const result = [...first, ...final];
   const text = allText(result);
 
   assert.ok(
@@ -105,7 +133,7 @@ test("translator parses a complete DSML block into a tool_use block", () => {
   // should become a tool_use block, not visible text.
   const state = createState();
   const block = `<${FW}DSML${FW}:Read>\n<path>images/omniroute.png</path>\n</${FW}DSML${FW}:Read>`;
-  const first = openaiToClaudeResponse(
+  const first = translate(
     {
       id: "chatcmpl-dsml-complete",
       model: "deepseek-v4-flash",
@@ -113,7 +141,7 @@ test("translator parses a complete DSML block into a tool_use block", () => {
     },
     state
   );
-  const final = openaiToClaudeResponse(
+  const final = translate(
     {
       id: "chatcmpl-dsml-complete",
       model: "deepseek-v4-flash",
@@ -122,7 +150,7 @@ test("translator parses a complete DSML block into a tool_use block", () => {
     },
     state
   );
-  const result = flatten([first, final]);
+  const result = [...first, ...final];
   const text = allText(result);
   const toolUseStarts = result.filter((e) => e?.content_block?.type === "tool_use");
 
@@ -134,5 +162,5 @@ test("translator parses a complete DSML block into a tool_use block", () => {
     toolUseStarts.length >= 1,
     `complete DSML block should produce a tool_use block, got ${JSON.stringify(result.map((e) => e?.type))}`
   );
-  assert.equal(toolUseStarts[0].content_block.name, "Read");
+  assert.equal(toolUseStarts[0].content_block?.name, "Read");
 });

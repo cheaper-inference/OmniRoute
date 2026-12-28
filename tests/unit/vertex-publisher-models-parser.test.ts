@@ -173,3 +173,36 @@ test("Vertex API-key discovery extracts its consumer project without probing Mod
   assert.ok(!urls[0].includes("publisherModels"));
   assert.ok(!urls[0].includes("pageSize"));
 });
+
+test("Vertex publisher lists fall back only when the preferred collection is not an array", () => {
+  const models = [{ id: "grok-4.6" }];
+  assert.deepEqual(
+    parseVertexPublisherModels({ publisherModels: {}, models: "invalid" }, "xai"),
+    []
+  );
+  assert.deepEqual(parseVertexPublisherModels({ publisherModels: [], models }, "xai"), []);
+  assert.deepEqual(
+    parseVertexPublisherModels({ publisherModels: null, models }, "xai").map((row) => row.id),
+    ["xai/grok-4.6"]
+  );
+});
+
+test("malformed publisher rows do not discard valid model metadata", () => {
+  const publisherModels = [
+    [],
+    "invalid",
+    { name: 42, id: false },
+    { name: "", id: "grok-4.6", displayName: 42, description: "Chat model" },
+    null,
+  ];
+  assert.deepEqual(parseVertexPublisherModels({ publisherModels }, "xai"), [
+    {
+      id: "xai/grok-4.6",
+      name: "xai/grok-4.6",
+      description: "Chat model",
+      supportedEndpoints: ["chat"],
+      targetFormat: "openai",
+      owned_by: "xai",
+    },
+  ]);
+});

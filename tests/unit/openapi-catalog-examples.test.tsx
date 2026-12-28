@@ -46,3 +46,15 @@ it("preserves falsy examples, resolves schema references and refreshes the catal
   files.stat.mockResolvedValue({ mtimeMs: 2 });
   expect((await (await GET()).json()).endpoints).toEqual([]);
 });
+
+it("does not cache an empty document when the file is rewritten", async () => {
+  files.stat.mockResolvedValue({ mtimeMs: 3 });
+  files.readFile.mockResolvedValueOnce("").mockResolvedValueOnce("info: { title: Restored }");
+  expect((await GET()).status).toBe(500);
+  expect(await (await GET()).json()).toMatchObject({
+    info: { title: "Restored" },
+    servers: [],
+    schemas: [],
+    endpoints: [],
+  });
+});
