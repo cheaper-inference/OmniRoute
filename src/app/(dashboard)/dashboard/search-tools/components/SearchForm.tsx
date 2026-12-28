@@ -13,6 +13,12 @@ import Input from "@/shared/components/Input";
 import NumberInput from "@/shared/components/NumberInput";
 import Textarea from "@/shared/components/Textarea";
 import type { SearchProviderCatalogItem } from "@/shared/schemas/searchTools";
+import {
+  comboSelectValue,
+  combosForCapabilityRoute,
+  resolveRoutingSelection,
+  type SearchToolsCombo,
+} from "../comboRoutingOptions";
 
 interface SearchProvider {
   id: string;
@@ -30,6 +36,7 @@ interface SearchFormExtendedProps {
 export interface SearchFormData {
   query: string;
   provider: string;
+  model?: string;
   search_type: string;
   max_results: number;
   country?: string;
@@ -45,6 +52,7 @@ interface SearchFormProps extends SearchFormExtendedProps {
   loading: boolean;
   onCancel: () => void;
   providers: SearchProvider[];
+  combos?: SearchToolsCombo[];
 }
 
 export default function SearchForm({
@@ -53,6 +61,7 @@ export default function SearchForm({
   onCancel,
   providers,
   catalogProviders,
+  combos,
 }: SearchFormProps) {
   const t = useTranslations("search");
   const tc = useTranslations("common");
@@ -73,17 +82,23 @@ export default function SearchForm({
 
   const activeProviders = providers.filter((p) => p.status === "active");
   const noProviders = activeProviders.length === 0;
+  const searchCombos = combosForCapabilityRoute(combos, "search");
+  const routing = resolveRoutingSelection(provider);
+  const submitDisabled = !query.trim() || (noProviders && !routing.model);
 
   // Look up catalog metadata for the currently selected provider
-  const catalogInfo = catalogProviders?.find((cp) => cp.id === provider) ?? null;
+  const catalogInfo = routing.provider
+    ? (catalogProviders?.find((cp) => cp.id === routing.provider) ?? null)
+    : null;
 
   const handleSubmit = () => {
     const data: SearchFormData = {
       query,
-      provider: provider === "auto" ? "" : provider,
+      provider: routing.provider ?? "",
       search_type: searchType,
       max_results: maxResults,
     };
+    if (routing.model) data.model = routing.model;
     if (country) data.country = country;
     if (language) data.language = language;
     if (timeRange) data.time_range = timeRange;
@@ -93,14 +108,41 @@ export default function SearchForm({
     onSearch(data);
   };
 
-  const addDomain = (type: "include" | "exclude") => {
-    const input = type === "include" ? domainInput : excludeDomainInput;
-    const setter = type === "include" ? setIncludeDomains : setExcludeDomains;
-    const list = type === "include" ? includeDomains : excludeDomains;
-    if (input.trim() && !list.includes(input.trim())) {
-      setter([...list, input.trim()]);
-    }
-    type === "include" ? setDomainInput("") : setExcludeDomainInput("");
+  const renderDomainInput = (type: "include" | "exclude") => {
+    const include = type === "include";
+    const label = include ? t("includeDomains") : t("excludeDomains");
+    const addLabel = `${tc("add")}: ${label}`;
+    const input = include ? domainInput : excludeDomainInput;
+    const setInput = include ? setDomainInput : setExcludeDomainInput;
+    const domains = include ? includeDomains : excludeDomains;
+    const setDomains = include ? setIncludeDomains : setExcludeDomains;
+
+    const add = () => {
+      const domain = input.trim();
+      if (domain && !domains.includes(domain)) setDomains([...domains, domain]);
+      setInput("");
+    };
+
+    return (
+      <div className="flex items-end gap-1">
+        <Input
+          className="flex-1"
+          label={label}
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder={t("domainPlaceholder")}
+          onKeyDown={(e) => e.key === "Enter" && add()}
+        />
+        <Button
+          variant="ghost"
+          size="icon"
+          icon="add"
+          aria-label={addLabel}
+          title={addLabel}
+          onClick={add}
+        />
+      </div>
+    );
   };
 
   const removeDomain = (domain: string, type: "include" | "exclude") => {
@@ -123,7 +165,7 @@ export default function SearchForm({
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
-                if (!noProviders && query.trim()) handleSubmit();
+                if (!submitDisabled) handleSubmit();
               }
             }}
           />
@@ -143,6 +185,10 @@ export default function SearchForm({
                 ...activeProviders.map((p) => ({
                   value: p.id,
                   label: p.name,
+                })),
+                ...searchCombos.map((c) => ({
+                  value: comboSelectValue(c.name),
+                  label: t("comboOption", { name: c.name }),
                 })),
               ]}
               className="w-full"
@@ -258,24 +304,7 @@ export default function SearchForm({
               />
             </div>
             <div>
-              <div className="flex items-end gap-1">
-                <Input
-                  className="flex-1"
-                  label={t("includeDomains")}
-                  value={domainInput}
-                  onChange={(e) => setDomainInput(e.target.value)}
-                  placeholder={t("domainPlaceholder")}
-                  onKeyDown={(e) => e.key === "Enter" && addDomain("include")}
-                />
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  icon="add"
-                  aria-label={`${tc("add")}: ${t("includeDomains")}`}
-                  title={`${tc("add")}: ${t("includeDomains")}`}
-                  onClick={() => addDomain("include")}
-                />
-              </div>
+              {renderDomainInput("include")}
               {includeDomains.length > 0 && (
                 <div className="flex flex-wrap gap-1 mt-1">
                   {includeDomains.map((d) => (
@@ -292,24 +321,7 @@ export default function SearchForm({
               )}
             </div>
             <div>
-              <div className="flex items-end gap-1">
-                <Input
-                  className="flex-1"
-                  label={t("excludeDomains")}
-                  value={excludeDomainInput}
-                  onChange={(e) => setExcludeDomainInput(e.target.value)}
-                  placeholder={t("domainPlaceholder")}
-                  onKeyDown={(e) => e.key === "Enter" && addDomain("exclude")}
-                />
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  icon="add"
-                  aria-label={`${tc("add")}: ${t("excludeDomains")}`}
-                  title={`${tc("add")}: ${t("excludeDomains")}`}
-                  onClick={() => addDomain("exclude")}
-                />
-              </div>
+              {renderDomainInput("exclude")}
               {excludeDomains.length > 0 && (
                 <div className="flex flex-wrap gap-1 mt-1">
                   {excludeDomains.map((d) => (
@@ -352,13 +364,15 @@ export default function SearchForm({
           <Button
             variant="primary"
             onClick={handleSubmit}
-            disabled={noProviders || !query.trim()}
+            disabled={submitDisabled}
             className="w-full"
           >
             {tc("search")}
           </Button>
         )}
-        {noProviders && <p className="text-xs text-text-muted mt-2">{t("noSearchProviders")}</p>}
+        {noProviders && !routing.model && (
+          <p className="text-xs text-text-muted mt-2">{t("noSearchProviders")}</p>
+        )}
       </div>
     </div>
   );

@@ -186,7 +186,10 @@ import { decideHidePaid } from "./catalogPaidFilter";
 import { findCatalogRegistryModel } from "./catalogRegistryLookup";
 import { isHiddenUnderAnyKey, specialtyRelativeIdResolver } from "./catalogSpecialtyVisibility";
 import { isModelExposureAllowed } from "@/shared/utils/modelExposureList";
-import { resolveProviderNodePrefix } from "@/shared/utils/modelIdPrefix";
+import {
+  isForeignProviderNodePrefix,
+  resolveProviderNodePrefix,
+} from "@/shared/utils/modelIdPrefix";
 import { stripStoredModelPrefix } from "@/lib/providerModels/modelIdNormalization";
 import { isCodexDiscoveryModelExcluded } from "@/shared/services/codexDiscoveryPolicy";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error";
@@ -1469,6 +1472,11 @@ async function prepareCatalogBuild(
   // Operator labels may decorate Gemini discovery rows, never create them.
   const advertisedGeminiRows = new Map<string, { name?: string }>();
   try {
+    const ownerModels = new Map<string, Set<string>>();
+    for (const owner of Object.values(providerNodeIdByPrefix)) {
+      const rows = syncedModelsByProvider[owner];
+      if (rows) ownerModels.set(owner, new Set(rows.map(({ id }) => id)));
+    }
     for (const [providerId, syncedModels] of Object.entries(syncedModelsByProvider)) {
       await maybeYieldCatalogBuild();
       if (providerUsesCuratedModelsOnly(providerId)) continue;
@@ -1529,6 +1537,27 @@ async function prepareCatalogBuild(
           providerId,
           canonicalProviderId,
         });
+        // A node can sit in front of another router, whose own names may match a node here.
+        if (
+          !parentProviderType &&
+          (isForeignProviderNodePrefix(
+            sm.id,
+            providerId,
+            providerNodeIdByPrefix,
+            ownerModels,
+            prefix
+          ) ||
+            (bareModelId !== sm.id &&
+              isForeignProviderNodePrefix(
+                bareModelId,
+                providerId,
+                providerNodeIdByPrefix,
+                ownerModels,
+                prefix
+              )))
+        ) {
+          continue;
+        }
         if (
           isModelHiddenBulk(providerId, sm.id, canonicalProviderId) ||
           (bareModelId !== sm.id && isModelHiddenBulk(providerId, bareModelId, canonicalProviderId))

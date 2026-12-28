@@ -21,21 +21,13 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import Button from "@/shared/components/Button";
-import { orchStateColor, type OrchState } from "../model/orchestrationTypes";
+import { orchStateColor, ORCH_STATE_KEY } from "../model/orchestrationTypes";
 import { normalizeRunSide, buildComparison } from "../model/compareRuns";
 import type { RunComparison, RunEvent, RunMemoryHit } from "../model/compareRuns";
 import type { HistoryItem } from "../model/historyModel";
 
 type Translate = ReturnType<typeof useTranslations>;
 
-const STATE_KEY: Record<OrchState, string> = {
-  queued: "stateQueued",
-  running: "stateRunning",
-  waiting_approval: "stateWaitingApproval",
-  succeeded: "stateSucceeded",
-  failed: "stateFailed",
-  cancelled: "stateCancelled",
-};
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
 // Client-safe stand-in for sanitizeErrorMessage (server-only, breaks the client bundle — same
@@ -206,7 +198,7 @@ function RunHeader({ item, t, testId }: { item: HistoryItem; t: Translate; testI
         <span className="text-xs font-semibold truncate">{item.identity}</span>
       </div>
       <div className="text-3xs text-text-muted">
-        {t(sourceKey)} · {t(STATE_KEY[item.state])}
+        {t(sourceKey)} · {t(ORCH_STATE_KEY[item.state])}
       </div>
       <div className="text-3xs text-text-muted">{formatDateTime(item.createdAt, "date")}</div>
     </div>

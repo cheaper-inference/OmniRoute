@@ -85,7 +85,8 @@ test("POST /api/memory/retrieve-preview — 400 invalid query (empty string)", a
 
   assert.strictEqual(res.status, 400);
   const body = await res.json();
-  assert.ok(body.message || body.error || body.details, "should return error");
+  assert.equal(body.message, "Invalid request");
+  assert.ok(body.details.some((detail: { field: string }) => detail.field === "query"));
 });
 
 test("POST /api/memory/retrieve-preview — 401 without auth when requireLogin=true", async () => {
@@ -113,9 +114,10 @@ test("POST /api/memory/retrieve-preview — error path: no stack trace (invalid 
   });
 
   const res = await POST(req);
-  assert.ok(res.status >= 400, "should return error status for malformed JSON");
+  assert.equal(res.status, 400);
 
   const body = await res.json();
+  assert.deepEqual(body, { error: { message: "Invalid JSON body", details: [] } });
   const bodyStr = JSON.stringify(body);
   // Hard Rule #12: no stack trace in response body
   assert.ok(!bodyStr.match(/\sat\s\//), "response must not contain stack trace");

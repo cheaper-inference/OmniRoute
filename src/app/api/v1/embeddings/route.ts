@@ -71,7 +71,7 @@ async function postHandler(request, _context) {
   if (authError) return authError;
 
   // Enforce API key policies (model restrictions + budget limits)
-  // createEmbeddingResponse runs a combo for a bare stored name or `combo/<name>`.
+  // createEmbeddingResponse runs a combo for any stored name or `combo/<name>`.
   const policy = await enforceApiKeyPolicy(request, body.model, {
     comboRouting: "exact-or-prefixed",
   });
@@ -101,6 +101,7 @@ async function postHandler(request, _context) {
     connectionId: null,
     allowedConnections: scope.allowedConnections,
     isComboTargetAllowed: createComboTargetKeyGate(policy, body.model),
+    slashedComboNames: true,
   });
 }
 

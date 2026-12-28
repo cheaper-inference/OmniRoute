@@ -78,6 +78,12 @@ export type FreeAccessStatus = "SAFE" | "EXHAUSTED" | "UNKNOWN";
  */
 export type FreeAccessOverage = "hard-stop" | "meters-to-paid" | "unknown";
 
+/** One quota window: what is left of it, and when it resets. */
+export interface QuotaWindow {
+  percentLeft: number;
+  resetAt: string | null;
+}
+
 /** Live-checked allowance state for one (provider, connection) pair. Resolved
  * and cached by `freeAccessQuota.ts`; passed in here as plain data so this
  * module stays free of DB/network dependencies. */
@@ -89,6 +95,8 @@ export interface FreeAccessState {
   remainingFreeAllowance: number | null;
   /** When the allowance next resets, if the provider reports it. */
   resetAt: string | null;
+  /** The windows behind the allowance. Absent when the provider names one date for the account. */
+  windows?: readonly QuotaWindow[];
   /** When this state was fetched (ISO 8601) — used to detect staleness. */
   checkedAt: string;
   /** Live overage proof, when the provider payload can answer it. Absent = unknown. */
@@ -277,6 +285,14 @@ export function classifyStrictZeroCostCandidate(
   // trust regardless of its answer.
   if (budgetEntry.hardStopGuaranteed !== true) return { outcome: "no-hard-stop" };
 
+  return classifyQuotaConnections(candidate, resolveFreeAccessState, options);
+}
+
+function classifyQuotaConnections(
+  candidate: StrictZeroCostCandidate,
+  resolveFreeAccessState: StrictZeroCostOptions["resolveFreeAccessState"],
+  options: Pick<StrictZeroCostOptions, "minRemainingAllowance" | "maxStateAgeMs" | "now">
+): StrictZeroCostVerdict {
   const candidateConnectionIds = candidate.connectionId
     ? [candidate.connectionId]
     : (candidate.allowedConnectionIds ?? []);

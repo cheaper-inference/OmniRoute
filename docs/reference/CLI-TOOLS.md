@@ -182,6 +182,7 @@ All tools that appear in `/dashboard/cli-code`. Those with `baseUrlSupport: none
 | custom       | Custom CLI              | —                   | full           | custom-builder | false        |
 
 Tools with `baseUrlSupport: "partial"` show a badge "⚠ Base URL parcial" in the dashboard card.
+
 ---
 
 ## 2. CLI Agents Catalog (11 tools)

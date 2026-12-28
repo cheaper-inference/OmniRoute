@@ -8988,6 +8988,29 @@
       "stream": "https://api.teamorouter.com/v1/chat/completions"
     }
   },
+  "telnyx": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.telnyx.com/v2/ai/openai/chat/completions",
+      "stream": "https://api.telnyx.com/v2/ai/openai/chat/completions"
+    }
+  },
   "tencent": {
     "format": "openai",
     "headers": {

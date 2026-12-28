@@ -8,6 +8,8 @@ lastUpdated: 2026-11-17
 
 > **For Users**: Looking for a quick start? See the [Auto-Combo User Guide](../getting-started/AUTO-COMBO-GUIDE.md) for simple explanations and examples.
 
+<!-- -->
+
 > Self-managing model chains with adaptive scoring + zero-config auto-routing
 
 ## Zero-Config Auto-Routing (`auto/` prefix)
@@ -34,6 +36,15 @@ than guaranteeing the lowest latency or price on every request. `auto/chaos` mak
 upstream calls. `auto/thrifty` may use paid capacity; returning to plan quota depends on
 renewed eligibility and the connection cooldown, not just the reset time. See
 [Subscription-first routing](./SUBSCRIPTION_LADDER.md).
+
+Claude Code has its own order on plain `auto`: Claude Sonnet gets up to two tries, the second on
+another account if there is one, and then the request goes on in the usual order, starting with
+another provider if one fits the request. A Sonnet model that is too small for the request, or not
+known to read its images, does not go first. A conversation keeps the same Sonnet model while it
+answers. Picking a **Default Auto Variant** other than "Last Known Good Provider" (Settings →
+Routing) turns this off, but that default applies to plain `auto` from every client. Other clients
+and the `auto/…` routes keep their order. When the Vision Bridge moves an image request to a vision
+model, that still comes first.
 
 ### Category × Tier Composition (`auto/<category>:<tier>`)
 
@@ -87,6 +98,10 @@ model: "auto/cheap"           # favor lower catalog cost
 4. Builds logical provider/model candidates from available models, keeping eligible account allowlists for dispatch
 5. Builds a **virtual combo** in-memory (not stored in DB)
 6. Routes using the selected variant's weight profile + LKGP strategy
+
+Known OpenRouter tool-call-only models (ScaleDown Toolcall and Toolcall Fast) are excluded from
+automatically discovered candidates, including catalog fallback: they cannot produce a final text
+answer. Direct model requests and explicitly configured combo targets remain available.
 
 **Key properties:**
 
@@ -145,8 +160,8 @@ excluded accounts. It may be refused at once where the route itself would wait f
 
 A step of a stored combo is not refused: when its route is empty the next step answers, and if no
 step can, the global fallback model still may. A plain `auto` step waits for the quota first; an
-`auto/…` step does not. The key's excluded accounts are not read for the steps of a stored combo,
-for a global fallback model set to `auto`, or for an alias used while auto routing is switched off.
+`auto/…` step does not. The accounts the key excluded from a route stay out of it also as a step,
+and as the global fallback model.
 
 ### Per-key candidate control (#7819, Level 1+2)
 
@@ -800,6 +815,8 @@ The candidate builder reuses decoded synced and custom catalog rows only when th
 
 5% of requests (configurable) are routed to random providers for exploration. Disabled in incident mode.
 
+A conversation that already has a usable account takes no part in random draws: neither exploration nor the rotation between close scores moves it, because a move costs the upstream prompt cache. It changes model when another candidate's score is at least 0.1 higher, or when its account is paused, out of quota or outside the API key's list. New conversations still take part, and so does every request when `disableSessionStickiness` is on. This applies to the `rules` and `score` routers.
+
 ## API
 
 There is **no dedicated `POST /api/combos/auto` endpoint** — Auto-Combo is consumed in two ways:
@@ -830,7 +847,8 @@ Persisted `strategy: "auto"` combos can set `config.routerStrategy` (or legacy
 
 - `rules` — default weighted scoring
 - `score` — selects the highest configured weighted score. Exact ties preserve configured
-  candidate order; the existing `explorationRate` samples from the full ranked pool.
+  candidate order; the existing `explorationRate` samples from the full ranked pool. A
+  conversation in progress stays on its model unless another scores at least 0.1 higher.
 - `cost` / `eco` — cheapest healthy provider
 - `latency` / `fast` — lowest p95 latency with reliability penalty
 - `sla-aware` / `sla` — prefer candidates that satisfy p95 latency, error-rate, and optional
