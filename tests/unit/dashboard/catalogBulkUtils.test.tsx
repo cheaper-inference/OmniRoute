@@ -156,3 +156,44 @@ describe("runWithConcurrency", () => {
     expect(started).toEqual([0]);
   });
 });
+
+describe("catalog batch failures", () => {
+  const targets = [
+    { providerId: "alpha", modelId: "first" },
+    { providerId: "alpha", modelId: "second" },
+  ];
+
+  it("falls back to one model per batch for invalid limits", () => {
+    for (const limit of [0, -1, 1.5, NaN]) {
+      expect(buildModelBatches(targets, limit)).toEqual([
+        { providerId: "alpha", modelIds: ["first"] },
+        { providerId: "alpha", modelIds: ["second"] },
+      ]);
+    }
+  });
+
+  it("checks cancellation between batches of an already scheduled provider", async () => {
+    const controller = new AbortController();
+    const seen: string[] = [];
+    await runModelBatches(buildModelBatches(targets, 1), controller.signal, async (batch) => {
+      seen.push(...batch.modelIds);
+      controller.abort();
+    });
+    expect(seen).toEqual(["first"]);
+  });
+
+  it("propagates the worker failure and skips later batches for that provider", async () => {
+    const failure = new Error("batch unavailable");
+    const seen: string[] = [];
+    const run = runModelBatches(
+      buildModelBatches(targets, 1),
+      new AbortController().signal,
+      async (batch) => {
+        seen.push(...batch.modelIds);
+        throw failure;
+      }
+    );
+    await expect(run).rejects.toBe(failure);
+    expect(seen).toEqual(["first"]);
+  });
+});
