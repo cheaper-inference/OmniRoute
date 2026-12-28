@@ -1,4 +1,4 @@
-/** `omniroute skills get|enable|disable` against the real /api/skills routes on a temp SQLite DB. */
+/** `omniroute skills get|enable|disable|execute` against the real /api/skills routes on a temp SQLite DB. */
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -8,12 +8,16 @@ import path from "node:path";
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-cli-skills-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
 process.env.DISABLE_SQLITE_AUTO_BACKUP = "true";
+// the server logs to the stdout that these tests read
+process.env.APP_LOG_LEVEL = "warn";
 
 const core = await import("../../src/lib/db/core.ts");
 const { skillRegistry } = await import("../../src/lib/skills/registry.ts");
 const skillsRoute = await import("../../src/app/api/skills/route.ts");
 const skillRoute = await import("../../src/app/api/skills/[id]/route.ts");
-const { runSkillsGet, runSkillsEnable, runSkillsDisable } =
+const executionsRoute = await import("../../src/app/api/skills/executions/route.ts");
+const { skillExecutor } = await import("../../src/lib/skills/executor.ts");
+const { runSkillsGet, runSkillsEnable, runSkillsDisable, runSkillsExecute } =
   await import("../../bin/cli/commands/skills.mjs");
 
 const originalFetch = globalThis.fetch;
@@ -22,6 +26,7 @@ globalThis.fetch = (async (url: string | URL, init: RequestInit = {}) => {
   const request = new Request(url, { method, headers, body });
   const { pathname } = new URL(url);
   if (pathname === "/api/skills") return skillsRoute.GET(request);
+  if (pathname === "/api/skills/executions") return executionsRoute.POST(request);
   const id = pathname.split("/api/skills/")[1];
   if (!id) return new Response(null, { status: 404 });
   if (method !== "PUT") return new Response(null, { status: 405 });
@@ -62,9 +67,9 @@ async function run(command: () => Promise<void>) {
   }
 }
 
-function addSkill(name: string) {
+function addSkill(name: string, apiKeyId = "local") {
   return skillRegistry.register({
-    apiKeyId: "local",
+    apiKeyId,
     name,
     version: "1.0.0",
     description: "a skill",
@@ -103,6 +108,53 @@ test("skills disable and enable change the skill on the server", async () => {
 
   assert.equal(await run(() => runSkillsEnable(id, {}, cmd)), `Enabled: ${id}\n`);
   assert.equal((await savedSkill(id))?.enabled, true);
+});
+
+test("skills execute runs the skill of any owner and prints the result", async () => {
+  skillExecutor.registerHandler("echo", async (input, context) => ({
+    input,
+    as: context.apiKeyId,
+  }));
+  for (const owner of ["local", "key-1"]) {
+    const { id } = await addSkill("runner", owner);
+    const out = JSON.parse(await run(() => runSkillsExecute(id, { input: '{"n":1}' }, cmd)));
+    assert.equal(out.skillId, id);
+    assert.equal(out.status, "success");
+    assert.deepEqual(out.output, { input: { n: 1 }, as: owner });
+  }
+});
+
+test("skills execute reports a skill that is off or missing", async () => {
+  const { id } = await addSkill("switched-off");
+  await run(() => runSkillsDisable(id, { yes: true }, cmd));
+  await assert.rejects(
+    run(() => runSkillsExecute(id, {}, cmd)),
+    /exit 1: Error: 503 Skill is disabled/
+  );
+  await assert.rejects(
+    run(() => runSkillsExecute("missing", {}, cmd)),
+    /exit 1: Not found: missing/
+  );
+});
+
+test("a skill does not run again when the reply is lost", async () => {
+  const { id } = await addSkill("once");
+  const serve = globalThis.fetch;
+  let sent = 0;
+  globalThis.fetch = (async (url: string | URL, init?: RequestInit) => {
+    if (init?.method !== "POST") return serve(url, init);
+    sent++;
+    return new Response(null, { status: 502 });
+  }) as typeof fetch;
+  try {
+    await assert.rejects(
+      run(() => runSkillsExecute(id, {}, cmd)),
+      /exit 1: Error: 502/
+    );
+  } finally {
+    globalThis.fetch = serve;
+  }
+  assert.equal(sent, 1);
 });
 
 test("skills get prints the skill, also when it is past the first page", async () => {
