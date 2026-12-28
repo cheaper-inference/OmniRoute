@@ -191,11 +191,6 @@ export const OAUTH_ENDPOINTS = {
     ),
     clientId: process.env.INF_CODE_OAUTH_CLIENT_ID || resolvePublicCred("infcode_id"),
   },
-  renderhour: {
-    token: "https://renderhour.com/api/oauth/token",
-    auth: "https://renderhour.com/oauth/authorize",
-    clientId: resolvePublicCred("renderhour_id"),
-  },
 };
 
 // Cache TTLs (seconds)
