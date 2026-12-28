@@ -1,0 +1,1 @@
+- **fix(providers):** Dola Web now returns the error Dola reports when it refuses a request, instead of the generic "Stream failed before producing a non-ping SSE event". Non-streaming requests return that error too, where they used to return an empty answer ([#24334](https://github.com/cheaper-inference/OmniRoute/issues/24334)) — thanks @pika68267-cloud
