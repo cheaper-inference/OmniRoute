@@ -1108,7 +1108,8 @@ test("routes encrypt/redact headers and generated salt; updates retain salt and 
   const responseSchema = z.object({
     destination: z.object({ id: z.string(), config: z.record(z.string(), z.unknown()) }),
   });
-  const body = responseSchema.parse(await res.json());
+  const raw: unknown = await res.json();
+  const body = responseSchema.parse(raw);
   assert.equal(body.destination.config.headers, "__stored__");
   assert.equal(body.destination.config.identitySalt, "__stored__");
   const stored = storedDestination(body.destination.id);
@@ -1122,7 +1123,8 @@ test("routes encrypt/redact headers and generated salt; updates retain salt and 
   const getText = await get.text();
   const listed = await route.GET(authed("http://localhost/api/log-export/destinations"));
   const listText = await listed.text();
-  for (const text of [JSON.stringify(body), getText, listText]) {
+  // The schema drops unlisted fields, so scan the response as it was sent.
+  for (const text of [JSON.stringify(raw), getText, listText]) {
     assert.equal(text.includes("synthetic-route-value"), false);
     assert.equal(text.includes(String(plain.identitySalt)), false);
     assert.equal(text.includes(String(stored.config.headers)), false);
