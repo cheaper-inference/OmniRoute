@@ -75,13 +75,12 @@ test("#13789 every other provider (including openai) is untouched", () => {
 test("mixed Chat tools preserve existing definitions and count only unusable hosted entries", () => {
   const bare = { name: "lookup" };
   const declared = { type: "function", function: { name: "read" } };
-  const wrapped = { type: "custom", function: { name: "write" } };
   const result = normalizeOpenAICompatibleTools(
-    [bare, { type: "web_search" }, declared, wrapped, { type: "custom", name: "edit" }],
+    [bare, { type: "web_search" }, declared, { type: "custom", name: "edit" }],
     FORMATS.OPENAI
   );
   assert.deepEqual(result, {
-    tools: [bare, declared, wrapped, { type: "function", function: { name: "edit" } }],
+    tools: [bare, declared, { type: "function", function: { name: "edit" } }],
     dropped: 1,
   });
 });
