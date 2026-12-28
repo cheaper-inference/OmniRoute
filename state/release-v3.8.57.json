@@ -3,13 +3,27 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b134",
+    "batchId": "b135",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b134-f01e1469b806",
-    "candidateSha": "f01e1469b8061c75d2ae633133411d0cf5150787",
-    "baseSha": "45cc3b37c7471448155acb80e257bea2c8fdad94",
-    "treeSha": "a962f578a93f8a33deebd26e7319c48b5653da61",
+    "candidateRef": "omni-queue/release-v3.8.57/b135-6f37d517e860",
+    "candidateSha": "6f37d517e8604004c71b1b953c8f4b76cc6c6282",
+    "baseSha": "f01e1469b8061c75d2ae633133411d0cf5150787",
+    "treeSha": "40337048fed56c8cd63c7739b216abd7994d8199",
     "prs": [
+      {
+        "n": 23060,
+        "head": "a5a9671ee528803f0485ff99931b1038013b0ad5",
+        "title": "fix(combo): attribute local target timeouts to the active connection",
+        "author": "lepkov",
+        "labeledAt": "2026-12-28T14:17:20Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-28T14:25:49.394Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "45cc3b37c7471448155acb80e257bea2c8fdad94",
+    "chainPrs": [
       {
         "n": 24536,
         "head": "309283da0fe6dded223f1c9464f0590d63955d7e",
@@ -17,26 +31,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-28T13:57:31Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-28T13:58:29.904Z",
-    "attempts": 0,
-    "bisect": null,
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.57/b134-f01e1469b806",
-      "requestedAt": "2026-12-28T14:26:23.552Z",
-      "afterMs": 1798467955000,
-      "runIds": [
-        52310011799
-      ],
-      "jobs": [
-        "Gate / CI",
-        "Candidate Pre-flight (static)"
-      ]
-    },
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "f01e1469b8061c75d2ae633133411d0cf5150787",
+      "ref": "omni-queue/release-v3.8.57/b134-f01e1469b806",
+      "status": "green",
+      "startedAt": "2026-12-28T13:58:29.904Z",
+      "signatures": []
+    },
     {
       "baseSha": "45cc3b37c7471448155acb80e257bea2c8fdad94",
       "ref": "omni-queue/release-v3.8.57/b133-45cc3b37c747",
@@ -99,13 +103,6 @@
       "status": "green",
       "startedAt": "2026-12-28T07:08:00.786Z",
       "signatures": []
-    },
-    {
-      "baseSha": "5a88e4cc5cb8596235d83b7cadbcdc3a53ba85b4",
-      "ref": "omni-queue/release-v3.8.57/b124-5a88e4cc5cb8",
-      "status": "green",
-      "startedAt": "2026-12-28T06:51:18.636Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -114,40 +111,13 @@
   "counters": {
     "batchSeq": 135,
     "ciRuns": 138,
-    "landedPrs": 472,
-    "landedBatches": 112,
+    "landedPrs": 473,
+    "landedBatches": 113,
     "redBatches": 22,
     "bisections": 3,
     "culprits": 5
   },
   "history": [
-    {
-      "at": "2026-12-27T15:28:28.501Z",
-      "type": "landed",
-      "batchId": "b83",
-      "prs": [
-        24276,
-        24281
-      ],
-      "sha": "cff96651e3c0d4e18b9980c574d0a8f285a6ce3f",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52130133357"
-    },
-    {
-      "at": "2026-12-27T15:45:35.414Z",
-      "type": "batch-started",
-      "batchId": "b84",
-      "prs": [
-        24283
-      ],
-      "sha": "a1d9635a013fee857758dd33e4e66c43f7afbd79",
-      "detail": "1 PR(s) on cff96651e3c0; window 11",
-      "labeledAt": {
-        "24283": "2026-12-27T15:44:38Z"
-      },
-      "kind": "root",
-      "window": 11,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52132269965"
-    },
     {
       "at": "2026-12-27T16:00:04.874Z",
       "type": "batch-started",
@@ -3851,43 +3821,30 @@
         "Candidate Pre-flight (static)"
       ],
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52315496001"
-    }
-  ],
-  "updatedAt": "2026-12-28T14:30:01.286Z",
-  "batchWindow": 9,
-  "lastFullReadAt": "2026-12-28T14:25:05.785Z",
-  "stack": [
+    },
     {
-      "batchId": "b135",
-      "candidateRef": "omni-queue/release-v3.8.57/b135-6f37d517e860",
-      "candidateSha": "6f37d517e8604004c71b1b953c8f4b76cc6c6282",
-      "baseSha": "f01e1469b8061c75d2ae633133411d0cf5150787",
-      "compareSha": "45cc3b37c7471448155acb80e257bea2c8fdad94",
-      "treeSha": "40337048fed56c8cd63c7739b216abd7994d8199",
+      "at": "2026-12-28T14:30:03.327Z",
+      "type": "land-blessed",
+      "batchId": "b134",
       "prs": [
-        {
-          "n": 23060,
-          "head": "a5a9671ee528803f0485ff99931b1038013b0ad5",
-          "title": "fix(combo): attribute local target timeouts to the active connection",
-          "author": "lepkov",
-          "labeledAt": "2026-12-28T14:17:20Z"
-        }
+        24536
       ],
-      "chainPrs": [
-        {
-          "n": 24536,
-          "head": "309283da0fe6dded223f1c9464f0590d63955d7e",
-          "title": "docs(changelog): use a RenderHour-only model as the example",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-28T13:57:31Z"
-        }
+      "sha": "f01e1469b8061c75d2ae633133411d0cf5150787",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52315496001"
+    },
+    {
+      "at": "2026-12-28T14:30:06.972Z",
+      "type": "landed",
+      "batchId": "b134",
+      "prs": [
+        24536
       ],
-      "startedAt": "2026-12-28T14:25:49.394Z",
-      "status": "testing"
+      "sha": "f01e1469b8061c75d2ae633133411d0cf5150787",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52315496001"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-28T14:30:01.286Z"
-  }
+  "updatedAt": "2026-12-28T14:30:16.671Z",
+  "batchWindow": 9,
+  "lastFullReadAt": "2026-12-28T14:30:12.326Z"
 }
