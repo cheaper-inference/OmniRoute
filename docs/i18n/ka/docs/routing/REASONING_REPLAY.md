@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,9 +38,9 @@ Turn N+1 (client sends follow-up):
 
 გადაღება ხდება `open-sse/handlers/chatCore.ts` ში (ორი საიტი, `cacheReasoningFromAssistantMessage` ზარის ორ საიტზე). გამეორება ხდება `open-sse/translator/index.ts` ში სქემის იძულების შემდეგ, მაგრამ გაგზავნამდე.
 
-ინსტრუმენტზე გამოძახების ჩანაწერები ინახება `buildToolCallCacheKey()` ში, მოთხოვნის ფარგლების შეჯამებით და ხელსაწყოს გამოძახების id-ში, ასე რომ, იგივე id, რომელიც გამოიყენება სხვა API კლავიშის ან სესიის მიერ, არ ირჩევს ჩანაწერს. ფარგლები მოდის `buildReasoningCacheScope()` დან: API კლავიშის ID, პლუს სესიის გასაღები, როდესაც მოთხოვნას აქვს ერთი. აქედან გამომდინარე, `tool_call_id` სვეტი და დაფა აჩვენებს ამ ჩანაწერებს.
+ინსტრუმენტზე გამოძახების ჩანაწერები ინახება `buildToolCallCacheKey()` ში, მოთხოვნის ფარგლების, პროვაიდერის და მოდელის და ხელსაწყოს გამოძახების ID-ში, ასე რომ, იგივე ID, რომელიც გამოიყენება სხვა API კლავიშის, სესიის ან სამიზნის მიერ, არ ირჩევს ან გადაწერს ჩანაწერს. ფარგლები მოდის `buildReasoningCacheScope()` დან: API კლავიშის ID, პლუს სესიის გასაღები, როდესაც მოთხოვნას აქვს ერთი. აქედან გამომდინარე, `tool_call_id` სვეტი და დაფა აჩვენებს ამ ჩანაწერებს. გადაღება და გამეორება ორივე იყენებს მოთხოვნილ provider/model იდენტურობას, სანამ სასიცოცხლო ციკლის მეტსახელები ან ძალისხმევის ვარიანტის ნორმალიზება შეცვლიან ზედა დინების მოდელს, ასე რომ ორივე მხარე ჩასვით და დაადასტუროს ერთი და იგივე ჩანაწერი.
 
-ასისტენტის უბრალო (არაინსტრუმენტული გამოძახების) მონაცვლეობები განსხვავებულად იწერება: `buildAssistantMessageCacheKey()` ანაწილებს სესიის ფარგლებს, პლუს ნორმალიზებული OpenAI ფორმატის ტრანსკრიპტს ამ მომენტამდე, რადგან DeepSeek მოითხოვს _ყოველი_ წინა შემობრუნების მსჯელობას, როდესაც `tools` იქნება. Responses-API სამიზნეებისთვის (მაგალითად, `opencode-go/deepseek-v4-flash`, გადაყვანილია `/responses` მდე) ზედა ნაკადის სხეული ატარებს `input` და არა `messages`, ამიტომ `translateRequest()` (`open-sse/translator/index.ts`) აცნობებს კრებსით ტრანსკრიპტს, რომელიც დაიჯესტია გამოძახების ვარიანტის მეშვეობით და დაჭერის საიტები იჭრება იმავე ტრანსკრიპტს. Responses replay pass გადის OpenAI pivot-ზე ყველა წყაროს ფორმატისთვის, ამიტომ Anthropic Messages კლიენტებიც (Claude → OpenAI → Responses) ხელახლა ითამაშებენ.
+ასისტენტის უბრალო (არაინსტრუმენტული გამოძახების) მორიგეობები განსხვავებულად იწერება: `buildAssistantMessageCacheKey()` ანაწილებს სესიის ფარგლებს, პროვაიდერს და მოდელს, პლუს ნორმალიზებული OpenAI ფორმატის ტრანსკრიპტს ამ მხრივ, რადგან DeepSeek მოითხოვს _ყოველი_ წინა ტრიალის მსჯელობას, როგორც კი `tools` იქნება. Responses-API სამიზნეებისთვის (მაგალითად, `opencode-go/deepseek-v4-flash`, გადაყვანილია `/responses` მდე) ზედა ნაკადის სხეული ატარებს `input` და არა `messages`, ამიტომ `translateRequest()` (`open-sse/translator/index.ts`) აცნობებს კრებსით ტრანსკრიპტს, რომელიც დაიჯესტია გამოძახების ვარიანტის მეშვეობით და დაჭერის საიტები იჭრება იმავე ტრანსკრიპტს. Responses replay pass გადის OpenAI pivot-ზე ყველა წყაროს ფორმატისთვის, ამიტომ Anthropic Messages კლიენტებიც (Claude → OpenAI → Responses) ხელახლა ითამაშებენ.
 
 ## შენახვა — ჰიბრიდული მეხსიერება + SQLite
 
@@ -157,7 +157,8 @@ CREATE TABLE IF NOT EXISTS reasoning_cache (
 ## ოპერატიული შენიშვნები
 
 - **გასუფთავება:** `cleanupReasoningCache()` ასუფთავებს ვადაგასული მეხსიერების ჩანაწერებს და აწარმოებს `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')`. ამას პერიოდულად ეძახიან ჯანდაცვის მუშაკები.
-- **ავარიის აღდგენა:** გადატვირთვის შემდეგ მეხსიერება ცარიელია, მაგრამ DB მაინც ინახავს ვადაგასული ჩანაწერებს. პირველი ძიება მოცემულ `tool_call_id` სთვის არის DB დარტყმა; შემდგომი ძიება არის მეხსიერების ჰიტები.
+- **ავარიის აღდგენა:** გადატვირთვის შემდეგ მეხსიერება ცარიელია, მაგრამ DB მაინც ინახავს ვადაგასული ჩანაწერებს. პირველი საძიებელი მოცემული `tool_call_id` არის DB დარტყმა; შემდგომი ძიება არის მეხსიერების ჰიტები.
+- **განახლების შენიშვნა:** ჩანაწერები შენარჩუნებული იყო provider/model სახელთა სივრცის შეცვლამდე გამოიყენებს წინა დაიჯესტს და აღარ ემთხვევა; ისინი რჩებიან SQLite ში, სანამ მათი 2 სთ TTL ვადა არ ამოიწურება და შემდეგ გაიწმინდება.
 - **მსჯელობის გარეშე, ქეშის გარეშე:** `cacheReasoningFromAssistantMessage` აბრუნებს `0` როდესაც ასისტენტის შეტყობინებას არ აქვს `reasoning_content` / `reasoning` ველი, ასე რომ, დაუფიქრებელი პასუხები არ ღირს.
 - **წერაც დახურულია:** ორივე ზარის საიტი `chatCore.ts` ში (არასტრიმინგზე და სტრიმინგში) იძახებს `cacheReasoningFromAssistantMessage()` მხოლოდ მაშინ, როდესაც `requiresReasoningReplay(provider, model)` არის `true` — იგივე პრედიკატი წაკითხული გვერდითი ამოწმებს. ინსტალაციები, რომლებიც არასოდეს ეხება გამეორების პროვაიდერს, წყვეტს გადახდას ჩაწერისთვის, ინდექსის განახლებისთვის და try/catch ისთვის ყოველი დასაბუთებული პასუხის შემთხვევაში.
 - **არა მკაცრი პროვაიდერები:** როდესაც `requiresReasoningReplay` არის `false` და სამიზნე ფორმატი არის OpenAI, მთარგმნელი** ზოლები** ნებისმიერი `reasoning_content` ველი გამავალი შეტყობინებებიდან — OpenAI ჩატის დასრულებები არ იღებს მას.

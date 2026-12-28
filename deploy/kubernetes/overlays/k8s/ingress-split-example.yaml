@@ -3,7 +3,8 @@
 # The default single Ingress exposes the dashboard on the same host, with the
 # same authentication, as `/v1`. That is fine on a private cluster. On a
 # reachable one it means the dashboard is only as protected as whatever you set
-# `INITIAL_PASSWORD` to — and the published image defaults it to `CHANGEME`.
+# `INITIAL_PASSWORD` to. The published image sets no default for it, so put a
+# strong value in the Secret.
 #
 # Splitting the API from the dashboard cannot be expressed in one Ingress
 # resource, because the two need different authentication. Reported from a

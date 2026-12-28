@@ -4,9 +4,9 @@
 
 ---
 
-> 110 eszközt biztosító Model Context Protocol-szerver útválasztási, gyorsítótárazási, tömörítési, memória-, készség-, proxy-, pool-, Radar- és kontextusforrás-műveletekhez.
+> 129 eszközt biztosító Model Context Protocol-szerver útválasztási, gyorsítótárazási, tömörítési, memória-, készség-, proxy-, pool-, Radar- és kontextusforrás-műveletekhez.
 >
-> A hiteles forrás: az `open-sse/mcp-server/server.ts` a `countUniqueMcpTools()` használatával **110 egyedi eszközt** számol: 45 kanonikus definíciót (beleértve a hat CCR-életciklus-eszközt, az agent-skills hármast, az `omniroute_radar_catalog` és az `omniroute_x_search` eszközöket), továbbá a memória (3), a készségek (4), a GitHub-készségek (3), a pool (6), a gamifikáció (8), a bővítmények (8), a Notion (6), az Obsidian (22), a helyi korpusz (3), valamint két, kizárólag RTK-hoz tartozó tömörítési eszközt.
+> Az igazság forrása: `open-sse/mcp-server/server.ts` különböző szerszámneveket számol `countUniqueMcpTools()`-vel. A `schemas/tools.ts` kanonikus definícióit egyesíti a memória-, képesség-, ügynök-, GitHub készségekkel, pool-, gamification-, bővítmény-, Notion, Obsidian, helyi korpusz-, tömörítés- és Rosebud modulokkal. Egynél több modulban meghatározott eszköz egyszer számít. Az aktuális számhoz futtassa `npm run facts -- --key=code.mcpTools` a forráspénztárból.
 
 ## Telepítés
 
@@ -50,6 +50,8 @@ Az MCP-kiszolgáló három transzportot tesz elérhetővé, amelyek mind ugyanaz
 Az aktív HTTP-transzportot (`sse` vagy `streamable-http`) az `mcpTransport` beállítás választja ki. A transzportok közötti váltás lezárja a másik transzport meglévő munkameneteit.
 
 ### Távoli hozzáférés (manage-hatókör megkerülése)
+
+A [Rosebud eszköz- és játékeszközök](../providers/ROSEBUD.md) kezelési hitelesítő adatot és helyi vagy LAN hívót igényelnek. API kulcs csatlakozási korlátozásai is érvényesek.
 
 Az `/api/mcp/*` az LOCAL_ONLY szinthez tartozik (`src/server/authz/routeGuard.ts`). Az útvonalvédő felismeri a loopback- és a megbízható privát LAN-címekről érkező kapcsolatokat. Más kliensek akkor érhetik el a transzportokat, ha a konfigurált `/api/mcp/` megkerülés engedélyezve van, és `mcp:connect`, `manage` vagy `admin` hatókörrel rendelkező `Authorization: Bearer <api-key>` fejlécet küldenek. Egy hitelesített irányítópult-munkamenet szintén teljesítheti ezt a megkerülést.
 
@@ -238,7 +240,7 @@ A teljes katalógust és azt, hogy a külső ügynökök hogyan használhatják,
 
 ## Kapcsolódó keretrendszerek (v3.8.0)
 
-A fenti MCP-eszközleltár (110 egyedi eszköz, a `countUniqueMcpTools()` által kiszámítva) szándékosan a futásidejű útválasztási/gyorsítótárazási/tömörítési/memória-/skill-/proxy-/környezeti forrásműveletekre korlátozódik. Két kapcsolódó keretrendszer érkezik az MCP-szerverrel együtt a v3.8.0-s verzióban, és külön dokumentációban szerepelnek:
+A fenti MCP eszközkészlet ( `countUniqueMcpTools()` által számolva) szándékosan a futásidejű routing/cache/compression/memory/skills/proxy/context-source műveletekre van beállítva. Két szomszédos keretrendszer érkezik a MCP szerver mellett a 3.8.0-s verzióban, és külön dokumentálják:
 
 ### Felhőügynökök
 
@@ -505,7 +507,7 @@ Az MCP-eszközök, -promptok és -erőforrások regisztrációkor/listázáskor 
 
 A leírások tömörítése az egyes eszközök metaadatait zsugorítja; az **eszközök számának csökkentése** ennél is tovább megy azzal, hogy magát a bejelentett eszközök számát is csökkenti. Kevesebb eszköz hirdetése a `tools/list` manifestben csökkenti a kérésenkénti tokenköltséget, amelyet a kliens modellje az eszközkatalógusért fizet („5. rétegű” tömörítés). A megvalósítás egy tisztán állapot nélküli szűrő az `open-sse/mcp-server/toolCardinality.ts` fájlban (`reduceToolManifest`), amelyet a `createMcpServer()` regisztrációs ciklusa használ az `open-sse/mcp-server/server.ts` fájlban.
 
-**Opt-in, alapértelmezés szerint kikapcsolva.** A szűrő csak akkor fut le, ha a két környezeti változó közül legalább az egyik be van állítva; ha egyik sincs beállítva, mind a 110 eszköz változatlanul kerül bejelentésre.
+**Opt-in, alapértelmezés szerint kikapcsolva.** A szűrő csak akkor fut le, ha a két környezeti változó közül legalább az egyik be van állítva; ha egyik sincs beállítva, mind a 129 eszköz változatlanul kerül bejelentésre.
 
 | Változó          | Mód                                                                                                  |
 | :--------------- | :--------------------------------------------------------------------------------------------------- |

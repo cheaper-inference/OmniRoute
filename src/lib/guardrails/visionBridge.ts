@@ -13,18 +13,17 @@ import { isReservedComboName } from "@/lib/combos/autoNames";
 import { resolveStoredAutoCombo } from "@/lib/combos/storedAutoCombo";
 import { isBuiltInAutoRoute } from "@omniroute/open-sse/services/autoCombo/builtinCatalog";
 import { getSettings as defaultGetSettings } from "@/lib/db/settings";
-import { getResolvedModelCapabilities } from "@/lib/modelCapabilities";
-import { getProviderNodePrefixSync } from "@/lib/db/providers/nodePrefix";
+import { getCompatibleModelVision, getResolvedModelCapabilities } from "@/lib/modelCapabilities";
+// Installs the native-vision rule the combo engine reads (auto/vision target filter).
+import "@/lib/providerModels/nativeVision";
 import { isCompatibleProviderConnectionId } from "@/shared/utils/compatibleProviderId";
-import { getExactCustomModelVisionOverride } from "@/lib/db/models/customVisionOverride";
-import { getModelCompatVisionOverride } from "@/lib/db/models/compat";
-import { getSyncedAvailableModelVision } from "@/lib/db/models/syncedAvailableModelVision";
 import {
   extractImageParts,
   callVisionModel as defaultCallVisionModel,
   composeVisionPrompt,
   replaceImageParts,
   ensureBase64ImagesForClaudeWire,
+  type VisionDescriber,
 } from "./visionBridgeHelpers";
 import { fetch as undiciFetch } from "undici";
 import { detectMediaParts } from "@omniroute/open-sse/utils/mediaParts";
@@ -41,7 +40,17 @@ import {
   hasUsableCredentialsForModel,
 } from "./visionBridgeCredentials";
 import { MAX_COMBO_DEPTH } from "@omniroute/open-sse/services/combo/comboPredicates.ts";
-import { combineCredentialChecks, resolveVisionBridgeKeyScope } from "./visionBridgeKeyScope";
+import {
+  combineCredentialChecks,
+  resolveDescribeCaller,
+  resolveVisionBridgeKeyScope,
+} from "./visionBridgeKeyScope";
+import {
+  DEFAULT_VISION_DESCRIBE_CONCURRENCY,
+  resolveBareModelVisionTarget,
+  runBoundedVisionDescriptions,
+  type BareModelVisionResolution,
+} from "./visionBridgeDescribePool";
 
 export { isProviderConnectionUsable, hasUsableCredentialsForModel };
 
@@ -66,35 +75,10 @@ function evaluateModelStepCapability(s: Record<string, unknown>): "vision" | "no
   // model name in a completely different provider's customModels rows.
   const internalProvider = provider && isCompatibleProviderConnectionId(provider) ? provider : null;
   if (internalProvider) {
-    const slash = targetModel.indexOf("/");
-    const prefix = slash > 0 ? targetModel.slice(0, slash) : null;
-    const ownPrefix = getProviderNodePrefixSync(internalProvider);
-    const hasOwnPrefix = Boolean(
-      prefix &&
-      (prefix === internalProvider ||
-        (ownPrefix && prefix.toLowerCase() === ownPrefix.toLowerCase()))
-    );
-    const candidates = hasOwnPrefix ? [targetModel.slice(slash + 1), targetModel] : [targetModel];
-
-    // Preserve source precedence: an explicit false from this node must win
-    // before positive discoveries and must not be overridden by a foreign
-    // public-model verdict. Slash-shaped upstream IDs stay unmodified.
-    for (const id of candidates) {
-      const custom = getExactCustomModelVisionOverride(internalProvider, id);
-      if (custom !== null) return custom ? "vision" : "non-vision";
-    }
-    for (const id of candidates) {
-      const compat = getModelCompatVisionOverride(internalProvider, [id]);
-      if (compat !== null) return compat ? "vision" : "non-vision";
-    }
-    for (const id of candidates) {
-      if (getSyncedAvailableModelVision(internalProvider, id) === true) return "vision";
-    }
-    // No exact source owned by this node confirmed vision support. Do not
-    // treat an unrelated provider's row or a name heuristic as a pass.
-    return "non-vision";
+    return getCompatibleModelVision(internalProvider, targetModel) === true
+      ? "vision"
+      : "non-vision";
   }
-
   const caps = getResolvedModelCapabilities({ provider, model: targetModel });
   return caps.supportsVision === true ? "vision" : "non-vision";
 }
@@ -302,6 +286,62 @@ function extractLastUserText(messages: unknown[]): string | undefined {
   return undefined;
 }
 
+type PlanAutoRouteImages = typeof import("@/sse/handlers/chat/autoRouteImages").planAutoRouteImages;
+
+async function defaultPlanAutoRouteImages(...args: Parameters<PlanAutoRouteImages>) {
+  const { planAutoRouteImages } = await import("@/sse/handlers/chat/autoRouteImages");
+  return planAutoRouteImages(...args);
+}
+
+/** What the bridge does with the images of an `auto` route: an answer, or who describes them. */
+function decideAutoRouteImages(
+  plan: Awaited<ReturnType<PlanAutoRouteImages>>,
+  request: {
+    model: string;
+    mode: "auto" | "describe" | "reroute";
+    /** The operator, or an image that no description can replace, asks for a vision model. */
+    prefersReroute: boolean;
+    imageCount: number;
+  }
+): { result: GuardrailResult<unknown> } | { describers: VisionDescriber[] } {
+  const { model, mode, prefersReroute, imageCount } = request;
+  if (plan.reader === "unknown") return { result: { block: false } };
+  if (plan.reader === "route") {
+    return { result: { block: false, meta: { requireNativeVision: true } } };
+  }
+
+  const { describers } = plan;
+  if (describers.length === 0) {
+    if (mode === "reroute") return { result: noVisionModelForReroute(model, imageCount) };
+    const meta = { skipped: true, reason: "no_permitted_vision_model", requestedModel: model };
+    return { result: { block: false, meta } };
+  }
+  if (mode === "describe" || (mode === "auto" && !prefersReroute)) return { describers };
+  // The route keeps its name, so the key keeps its rules there.
+  const meta = {
+    rerouted: true,
+    fromModel: model,
+    toModel: model,
+    imagesKept: imageCount,
+    requireNativeVision: true,
+    useVisionModels: true,
+  };
+  return { result: { block: false, meta } };
+}
+
+/**
+ * Reroute mode is a lossless policy: a request with an image must reach a usable vision-capable
+ * model. Describing it instead would violate that contract, especially for nested tool-output
+ * images, which description mode cannot splice back into the Responses payload.
+ */
+function noVisionModelForReroute(model: string, imageCount: number): GuardrailResult<unknown> {
+  return {
+    block: true,
+    message: "No usable vision-capable model is available for this image request",
+    meta: { imagesDetected: imageCount, rerouteFailed: true, requestedModel: model },
+  };
+}
+
 export interface VisionBridgeDependencies {
   getSettings?: () => Promise<Record<string, unknown>>;
   callVisionModel?: (
@@ -318,6 +358,15 @@ export interface VisionBridgeDependencies {
    * Return `null` when indeterminate (no DB / error) so callers can fail-open.
    */
   hasUsableCredentials?: (model: string) => Promise<boolean | null>;
+  /**
+   * Optional override for resolving a bare direct model's target vision capability.
+   * A resolved provider/model takes precedence over the bare ID's static hint.
+   */
+  resolveBareModelVision?: (model: string) => Promise<boolean | null | BareModelVisionResolution>;
+  /** Cap concurrent uncached image describe calls per turn (default 2). */
+  describeConcurrency?: number;
+  /** Who may read or describe the images of a request to an `auto` route. */
+  planAutoRouteImages?: PlanAutoRouteImages;
 }
 
 export class VisionBridgeGuardrail extends BaseGuardrail {
@@ -329,6 +378,15 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
   constructor(options?: { enabled?: boolean; deps?: VisionBridgeDependencies }) {
     super("vision-bridge", { priority: 5, enabled: options?.enabled });
     this.deps = options?.deps ?? {};
+  }
+
+  private async resolveBareVision(model: string): Promise<BareModelVisionResolution> {
+    const resolved = this.deps.resolveBareModelVision
+      ? await this.deps.resolveBareModelVision(model)
+      : await resolveBareModelVisionTarget(model);
+    return typeof resolved === "boolean"
+      ? { supportsVision: resolved, resolvedModel: null }
+      : (resolved ?? { supportsVision: null, resolvedModel: null });
   }
 
   /** Apply the configured vision bridge while preserving ordinary non-image content. */
@@ -350,23 +408,22 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
       return { block: false };
     }
 
-    // 3b. Auto/ prefix — don't skip guardrail entirely. Images still need to be
-    // described or rerouted to a vision-capable model. The auto-combo resolver
-    // does NOT currently filter models by vision capability, so without the
-    // guardrail an image-bearing request assigned to a text-only model will
-    // fail upstream with "does not support images".
-    const isAuto = isBuiltInAutoRoute(model);
+    // The `auto` route that serves the request, asked for by its name or by an alias.
+    // Its images stay with the models and accounts the route may use.
+    let autoRoute = isBuiltInAutoRoute(model) ? model : null;
 
     // Declare before the conditional so they're available to the rest of preCall
     let forceVisionBridge = false;
     let comboVisionBridgeDecision: ComboVisionBridgeDecision | undefined;
     // #14003: the requested model's resolved vision capability, hoisted out of
-    // the `!isAuto` block so the reroute gate below can reason about it.
+    // the `!autoRoute` block so the reroute gate below can reason about it.
     // `null` means UNKNOWN (no spec / registry / synced verdict), which is a
     // different fact from `false` (proven text-only) and must not be conflated.
     let requestedModelVision: boolean | null = null;
+    let bareResolvedTargetModel: string | null = null;
+    let resolveBareTarget = false;
 
-    if (!isAuto) {
+    if (!autoRoute) {
       forceVisionBridge = isVisionBridgeForcedModel(model);
 
       // 4. Check if model supports vision
@@ -393,7 +450,12 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
         return { block: false };
       }
 
-      if (capabilities?.supportsVision === true && !forceVisionBridge) {
+      // A bare alias can look like a known model but route elsewhere. Resolve its
+      // target on the image path, so text-only requests need no extra lookup.
+      resolveBareTarget =
+        !model.includes("/") && !forceVisionBridge && comboVisionBridgeDecision === "not-combo";
+
+      if (requestedModelVision === true && !forceVisionBridge && !resolveBareTarget) {
         // The request model supports vision natively, but check if a
         // model-combo mapping routes this model through a combo where
         // some targets may NOT support vision. In that case, the vision
@@ -405,9 +467,6 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
         // Combo mapping found — fall through to process images
       }
     }
-    // For auto models (isAuto=true), force remains false and combo decision
-    // remains undefined, which makes the reroute check on line ~189 treat it
-    // like a non-combo model — exactly what we want: reroute to a vision model.
 
     // 5. Get body and normalize Chat Completions `messages` vs Responses `input`.
     // Both containers carry role/content items and are supported by the shared
@@ -419,13 +478,6 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
         ? body.input
         : null;
     if (!messages || messages.length === 0) {
-      return { block: false };
-    }
-
-    // The image-only router cannot qualify a destination for other attachments.
-    // Auto's compatibility pass checks every required modality (including after
-    // catalog expansion); let it keep the complete mixed request intact.
-    if (isAuto && detectMediaParts(messages).some((part) => part.kind !== "image")) {
       return { block: false };
     }
 
@@ -457,6 +509,32 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
       return { block: false };
     }
 
+    if (resolveBareTarget) {
+      const bareResolution = await this.resolveBareVision(model);
+      bareResolvedTargetModel = bareResolution.resolvedModel;
+      if (bareResolvedTargetModel || requestedModelVision === null) {
+        requestedModelVision = bareResolution.supportsVision;
+      }
+      if (isVisionBridgeForcedModel(bareResolvedTargetModel)) {
+        forceVisionBridge = true;
+        comboVisionBridgeDecision = "process";
+      }
+      if (bareResolvedTargetModel && isBuiltInAutoRoute(bareResolvedTargetModel)) {
+        autoRoute = bareResolvedTargetModel;
+      }
+      if (requestedModelVision === true && !forceVisionBridge && !autoRoute) {
+        context.log?.debug?.("VISION_BRIDGE", "Skipping: target model supports vision natively");
+        return { block: false };
+      }
+    }
+
+    // The image-only router cannot qualify a destination for other attachments.
+    // Auto's compatibility pass checks every required modality (including after
+    // catalog expansion); let it keep the complete mixed request intact.
+    if (autoRoute && detectMediaParts(messages).some((part) => part.kind !== "image")) {
+      return { block: false };
+    }
+
     // 8b. Caller API-key scope. A key restricted by connections, quota pools or
     // model lists may only have its image described/rerouted by a vision model
     // it is allowed to use, on a connection it is allowed to use. `null` (no
@@ -469,6 +547,34 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
         ? combineCredentialChecks(this.deps.hasUsableCredentials, keyScope)
         : keyScope.hasUsableCredentials;
     const scopedRouterConfig = keyScope ? { cacheScope: keyScope.cacheScope } : {};
+    const rerouteTextOnly = settings.visionBridgeRerouteTextOnly === true;
+
+    // 8c. An `auto` route has its own rules on accounts and cost. Its images follow them.
+    let describers: VisionDescriber[] | null = null;
+    if (autoRoute) {
+      const planImages = this.deps.planAutoRouteImages ?? defaultPlanAutoRouteImages;
+      const plan = await planImages(autoRoute, {
+        key: context.apiKeyInfo,
+        mayUseModel: keyScope?.hasUsableCredentials,
+        preferredModel: runtime.model,
+        alwaysDescribe: runtime.mode === "describe",
+      });
+      const decision = decideAutoRouteImages(plan, {
+        model,
+        mode: runtime.mode,
+        prefersReroute: rerouteTextOnly || nestedToolImageCount > 0,
+        imageCount: detectedImageCount,
+      });
+      if ("result" in decision) {
+        const { meta } = decision.result;
+        if (meta?.rerouted || meta?.skipped) {
+          const outcome = meta.rerouted ? "go to its vision models" : "have nobody to read them";
+          context.log?.warn?.("VISION_BRIDGE", `Images for ${model} ${outcome}`, meta);
+        }
+        return decision.result;
+      }
+      describers = decision.describers;
+    }
 
     // 9. Individual non-combo model with images → optionally REROUTE to best vision-capable model
     // instead of describing images through an intermediate vision call.
@@ -481,12 +587,6 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
     // "Missing API key" while the combo UI still showed body=zai. Fall through to
     // the image-describe path so the user's chosen model still answers.
     //
-    // Reroute also fires for the auto/ prefix (isAuto): the auto-combo resolver
-    // does not filter candidates for vision capability, so an image-bearing
-    // request with model=auto would land on a text-only model (#7871). Keeping
-    // "auto" is never the answer there, so the keep-credentialed-model skip
-    // below does not apply to auto — only the reroute-target credential guard.
-    const rerouteTextOnly = settings.visionBridgeRerouteTextOnly === true;
     // Reroute when the operator opted in to direct VLM routing for every text-only
     // route (keeps image bytes instead of a lossy bridge description), or when the
     // auto heuristic deems the request eligible. A named combo with ZERO
@@ -522,25 +622,25 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
     // excluded as well: a zero-vision combo is deliberately reroute-eligible
     // (#10415) and its capability is resolved from its targets, not its name.
     const bareIdUnknownVision =
-      !isAuto &&
+      !autoRoute &&
       !forceVisionBridge &&
       !model.includes("/") &&
       requestedModelVision === null &&
       comboVisionBridgeDecision === "not-combo";
-    if (bareIdUnknownVision) {
+    if (bareIdUnknownVision && runtime.mode !== "reroute") {
       context.log?.warn?.(
         "VISION_BRIDGE",
         `Vision capability unknown for bare model ${model}; not whole-request rerouting - describing images and keeping the requested model`
       );
     }
     const rerouteEligible =
-      runtime.mode === "reroute" ||
-      rerouteTextOnly ||
-      (!bareIdUnknownVision &&
-        (comboVisionBridgeDecision === "not-combo" ||
-          comboVisionBridgeDecision === "no-vision" ||
-          isAuto) &&
-        !forceVisionBridge);
+      !autoRoute &&
+      (runtime.mode === "reroute" ||
+        (!bareIdUnknownVision &&
+          (rerouteTextOnly ||
+            ((comboVisionBridgeDecision === "not-combo" ||
+              comboVisionBridgeDecision === "no-vision") &&
+              !forceVisionBridge))));
     // Forced modes short-circuit BEFORE the auto heuristic (#6640/#7204 untouched):
     // - "describe" skips the whole reroute block → straight to the describe path.
     // - "reroute" skips only the keep-credentialed-model guard; the reroute-target
@@ -548,9 +648,11 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
     //   blocked below instead of described (raw images must never reach a
     //   text-only backend — #8430).
     if (rerouteEligible && runtime.mode !== "describe") {
-      const originalUsable = runtime.mode === "reroute" ? false : await checkCreds(model);
+      const originalCredentialTarget = bareResolvedTargetModel ?? model;
+      const originalUsable =
+        runtime.mode === "reroute" ? false : await checkCreds(originalCredentialTarget);
 
-      if (originalUsable === true && !isAuto && !rerouteTextOnly) {
+      if (originalUsable === true && !rerouteTextOnly) {
         // Keep the credentialed model; describe images below if needed.
         context.log?.debug?.(
           "VISION_BRIDGE",
@@ -627,21 +729,7 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
       // Fall through: describe images as text (or no-op if describe path can't run)
     }
 
-    // Reroute mode is a lossless policy: a request with an image must reach a
-    // usable vision-capable model. Falling through to description would violate
-    // that contract, especially for nested tool-output images that description
-    // mode cannot splice back into the Responses payload.
-    if (runtime.mode === "reroute") {
-      return {
-        block: true,
-        message: "No usable vision-capable model is available for this image request",
-        meta: {
-          imagesDetected: detectedImageCount,
-          rerouteFailed: true,
-          requestedModel: model,
-        },
-      };
-    }
+    if (runtime.mode === "reroute") return noVisionModelForReroute(model, detectedImageCount);
 
     // 10. Get configuration — fed from the resolved runtime values so the new
     // modalityBridge* keys are honored; getVisionBridgeConfig keeps producing
@@ -658,10 +746,10 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
     // use. With none permitted, step aside and pass the request through
     // unchanged — the documented fail-open guardrail behavior, as if the bridge
     // were disabled — rather than sending the image outside the key's scope.
-    let describeModel = config.model;
-    if (keyScope) {
+    let describeModel = describers?.[0].model ?? config.model;
+    if (keyScope && !describers) {
       const scopedModel = await getBestVisionModel(
-        { fixedModel: config.model, ...scopedRouterConfig },
+        { fixedModel: config.model, purpose: "describe", ...scopedRouterConfig },
         { hasUsableCredentials: scopedCheckCreds }
       );
       if (!scopedModel) {
@@ -669,7 +757,7 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
         // API-key scope forbids all available captioning routes. An explicit
         // local rejection is safer than a guaranteed opaque upstream 400 and
         // does not spend a provider's credit outside the caller's key policy.
-        if (!isAuto && (requestedModelVision === false || forceVisionBridge)) {
+        if (requestedModelVision === false || forceVisionBridge) {
           return {
             block: true,
             message: "No permitted vision model can describe images for this text-only target",
@@ -709,7 +797,9 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
       signal: context.signal,
       prompt: composedPrompt,
       fetchImpl: undiciFetch as unknown as typeof fetch,
+      caller: await resolveDescribeCaller(context),
       ...(keyScope ? { keyScope } : {}),
+      ...(describers ? { describers, routeThroughOmniRoute: true } : {}),
     };
 
     // Shared describe cache (sha256 of contentRef+prompt+model): the same image
@@ -735,21 +825,30 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
     // on the first describe, so no description quality is lost.
     const cache = runtime.cacheEnabled ? getSharedBridgeCacheFor(runtime) : null;
 
-    // Process all images in parallel using Promise.allSettled for fail-partial behavior
-    const results = await Promise.allSettled(
-      limitedParts.map(async (imagePart, i) => {
-        const key = cache ? bridgeCacheKey(imagePart.imageUrl, config.prompt, config.model) : null;
-        const cached = key && cache ? cache.get(key) : undefined;
-        const description = cached ?? (await callVision(imagePart.imageUrl, describeConfig));
-        if (cached === undefined && key && cache) cache.set(key, description);
-        recordBridgeUse("vision", { cacheHit: cached !== undefined });
+    // Process images with bounded concurrency and fast-fail short-circuit on
+    // provider-wide 429/503/circuit-breaker failures (#21995), while preserving
+    // exact image ordering and fail-partial behavior for single-image errors.
+    const describeItems = limitedParts.map((imagePart, index) => {
+      const key = cache ? bridgeCacheKey(imagePart.imageUrl, config.prompt, config.model) : null;
+      const cached = key && cache ? cache.get(key) : undefined;
+      return { index, imagePart, key, cached };
+    });
+    const results = await runBoundedVisionDescriptions(describeItems, {
+      concurrency: this.deps.describeConcurrency ?? DEFAULT_VISION_DESCRIBE_CONCURRENCY,
+      describeUncached: async ({ imagePart, key }) => {
+        const description = await callVision(imagePart.imageUrl, describeConfig);
+        if (key && cache) cache.set(key, description);
+        return description;
+      },
+      formatResult: ({ index }, description, cacheHit) => {
+        recordBridgeUse("vision", { cacheHit });
         const capped =
           runtime.maxChars > 0 && description.length > runtime.maxChars
             ? description.slice(0, runtime.maxChars) + "…"
             : description;
-        return `[Image ${i + 1}]: ${capped}`;
-      })
-    );
+        return `[Image ${index + 1}]: ${capped}`;
+      },
+    });
 
     // Collect descriptions maintaining original order. A failed describe yields
     // `null` so the original image is preserved downstream (#4012) — replacing it
@@ -781,18 +880,20 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
     // when only ONE description fails, or the history contains more images than
     // maxImages. Keep the original fail-open rule for UNKNOWN/vision-capable
     // targets: they may still be able to consume the unmodified image bytes.
-    const confirmedTextOnlyDirectTarget =
-      !isAuto &&
-      (requestedModelVision === false || forceVisionBridge) &&
-      comboVisionBridgeDecision !== "skip";
+    // An `auto` route that describes has no model that reads images, unless the
+    // mode asks for descriptions. With nothing described, it refuses the image.
+    const confirmedTextOnlyTarget = autoRoute
+      ? runtime.mode !== "describe" && !allNull
+      : (requestedModelVision === false || forceVisionBridge) &&
+        comboVisionBridgeDecision !== "skip";
     const noVisionCombo = comboVisionBridgeDecision === "no-vision";
     if (
-      confirmedTextOnlyDirectTarget ||
+      confirmedTextOnlyTarget ||
       noVisionCombo ||
       (allNull && comboVisionBridgeDecision === "process")
     ) {
       const totalImagesToReplace =
-        confirmedTextOnlyDirectTarget || noVisionCombo ? imageParts.length : descriptions.length;
+        confirmedTextOnlyTarget || noVisionCombo ? imageParts.length : descriptions.length;
       for (let i = 0; i < totalImagesToReplace; i++) {
         if (descriptions[i] == null) {
           descriptions[i] =

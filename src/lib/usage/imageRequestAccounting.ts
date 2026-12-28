@@ -97,6 +97,9 @@ export async function runImageRequestWithAccounting<T>(
   const identity = { ...accounting, apiKeyId, apiKeyName, connectionId };
   const { result, mediaWrites } = await trackMediaWrites(identity, accounting.endpoint, attempt);
 
+  // Rosebud records native subscription credits in its own ledger.
+  if (accounting.provider === "rosebud") return result;
+
   const usage = upstreamUsageOf(result);
   if ((result as { success?: unknown } | null)?.success === true) {
     const localModel = toProviderLocalModel(accounting.provider, accounting.model);

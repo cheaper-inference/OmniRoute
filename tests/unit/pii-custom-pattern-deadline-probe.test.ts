@@ -20,6 +20,7 @@ for (const [label, pattern] of [
     assert.deepEqual(compilePiiCustomPattern({ type: "regex", pattern }), {
       ok: false,
       reason: "unsafe",
+      timedOut: true,
     });
     assert.ok(Date.now() - started < 1500, "the probe must stop at its deadline");
   });

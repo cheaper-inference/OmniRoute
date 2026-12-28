@@ -75,6 +75,42 @@ describe("2026 discontinued free tiers — providers.ts hasFree reconciliation",
     assert.ok(!("phind" in WEB_COOKIE_PROVIDERS), "phind must not be in WEB_COOKIE_PROVIDERS");
   });
 
+  it("logfare is fully removed (service shut down 2026-12-17) from every catalog", async () => {
+    // https://logfare.ai/ (2026-12-17): "Logfare has shut down... on 17 December
+    // 2026 the site and the API went dark" and /v1/models answers a single
+    // "logfare/shut-down" tombstone model. Like phind, the whole service is gone,
+    // so the provider is removed entirely — not merely hasFree:false. This is the
+    // dead-service track, not an operator takedown, so logfare is not added to
+    // docs/reference/REMOVED_PROVIDERS.md (which stays in FREE_TIERS.md's
+    // "Removed / no free tier" list and could return if the service relaunches).
+    const { APIKEY_PROVIDERS } = await import("../../src/shared/constants/providers.ts");
+    const { REGISTRY } = await import("../../open-sse/config/providerRegistry.ts");
+    const { FREE_MODEL_BUDGETS } = await import("../../open-sse/config/freeModelCatalog.data.ts");
+    const { NAMED_OPENAI_STYLE_PROVIDERS } =
+      await import("../../src/app/api/providers/[id]/models/discovery/providerSets.ts");
+    assert.ok(!("logfare" in APIKEY_PROVIDERS), "logfare must not be in APIKEY_PROVIDERS");
+    assert.equal(REGISTRY.logfare, undefined, "logfare must not be in the provider REGISTRY");
+    assert.deepEqual(
+      FREE_MODEL_BUDGETS.filter((b) => b.provider === "logfare"),
+      [],
+      "logfare must not appear in FREE_MODEL_BUDGETS"
+    );
+    assert.equal(
+      NAMED_OPENAI_STYLE_PROVIDERS.has("logfare"),
+      false,
+      "logfare must not be classified for live /v1/models discovery"
+    );
+    // The prefix stays reserved as a runtime-retired tombstone: stale
+    // "logfare/…" pins fail closed (410) instead of falling back to a combo
+    // by suffix or being claimed by a replacement custom node.
+    const { isRuntimeRetiredProviderId } =
+      await import("../../src/shared/constants/providerRetirement.ts");
+    const { isReservedProviderPrefix } =
+      await import("../../src/shared/constants/reservedProviderPrefixes.ts");
+    assert.equal(isRuntimeRetiredProviderId("logfare"), true, "logfare must stay runtime-retired");
+    assert.equal(isReservedProviderPrefix("logfare"), true, "logfare prefix must stay reserved");
+  });
+
   it("intentionally-kept providers still advertise free (genuinely free / ToS-flagged, not flipped)", async () => {
     const { APIKEY_PROVIDERS } = await import("../../src/shared/constants/providers.ts");
     // https://static.xfyun.cn/doc/policy/SparkInterfacePolicy.html (2026-12-04), §2.4(3),

@@ -66,23 +66,45 @@ export function isHealthyOutcome(entry: ProbeOutcome): boolean {
 /** Stop a scheduled pass after this many consecutive same-class connection-level failures. */
 export const CONSECUTIVE_CONNECTION_FAILURE_STOP_THRESHOLD = 3;
 
-export type ConnectionFailureClass = "auth" | "server";
+export type ConnectionFailureClass = "auth" | "server" | "configuration";
+
+/**
+ * Map an upstream status code to the connection-level failure class it implies.
+ * Kept separate so the classifier below stays small as provider-specific
+ * configuration rejections are added.
+ */
+function classifyStatusFailure(code: number): ConnectionFailureClass | null {
+  if (code === 401 || code === 402 || code === 403) return "auth";
+  if (code === 408 || (code >= 500 && code <= 599)) return "server";
+  return null;
+}
 
 /**
  * Failures that say something about the connection or the provider, not about one
- * model: auth/billing rejections (401/402/403) and 5xx. A thrown runner error carries
- * no upstream status but an `httpStatus` of 500, so it lands here too. Rate limits,
- * timeouts and skipped probes have their own handling and are never classified here.
+ * model: auth/billing rejections (401/402/403), 5xx, and provider-specific
+ * configuration rejections such as a Codex `400 Store must be set to false`. A
+ * thrown runner error carries no upstream status but an `httpStatus` of 500, so it
+ * lands here too. Rate limits, timeouts and skipped probes have their own handling
+ * and are never classified here.
  */
-export function classifyConnectionFailure(entry: ProbeOutcome): ConnectionFailureClass | null {
+export function classifyConnectionFailure(
+  entry: ProbeOutcome,
+  provider?: string
+): ConnectionFailureClass | null {
   if (entry.status !== "error" || entry.rateLimited || entry.isTimeout || entry.skipped) {
     return null;
   }
   const code = entry.statusCode ?? entry.httpStatus;
   if (code === undefined) return null;
-  if (code === 401 || code === 402 || code === 403) return "auth";
-  if (code === 408 || (code >= 500 && code <= 599)) return "server";
-  return null;
+  // This Codex request-setting rejection says nothing about model availability.
+  if (
+    provider === "codex" &&
+    code === 400 &&
+    /\bstore must be set to false\b/i.test(entry.error ?? "")
+  ) {
+    return "configuration";
+  }
+  return classifyStatusFailure(code);
 }
 
 /**
@@ -90,8 +112,8 @@ export function classifyConnectionFailure(entry: ProbeOutcome): ConnectionFailur
  * A connection-level failure (expired key, provider outage) must never hide a model,
  * because the next healthy pass would have to flip the whole catalog back.
  */
-export function isSchedulerHideWorthyFailure(entry: ProbeOutcome): boolean {
-  return isHideWorthyFailure(entry) && classifyConnectionFailure(entry) === null;
+export function isSchedulerHideWorthyFailure(entry: ProbeOutcome, provider?: string): boolean {
+  return isHideWorthyFailure(entry) && classifyConnectionFailure(entry, provider) === null;
 }
 
 export interface ConnectionFailureStreak {
@@ -102,9 +124,10 @@ export interface ConnectionFailureStreak {
 /** Fold one probe outcome into the running run of same-class connection-level failures. */
 export function advanceConnectionFailureStreak(
   streak: ConnectionFailureStreak,
-  entry: ProbeOutcome
+  entry: ProbeOutcome,
+  provider?: string
 ): ConnectionFailureStreak {
-  const failureClass = classifyConnectionFailure(entry);
+  const failureClass = classifyConnectionFailure(entry, provider);
   if (failureClass === null) return { failureClass: null, count: 0 };
   return {
     failureClass,

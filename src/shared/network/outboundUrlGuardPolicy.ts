@@ -71,16 +71,39 @@ export function arePrivateProviderUrlsAllowed() {
 }
 
 /**
+ * Checks whether `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` is explicitly enabled via a DB override
+ * or environment variable (default OFF), preserving DB > env precedence.
+ */
+function isLocalProviderUrlsExplicitlyAllowed(): boolean {
+  try {
+    const dbValue = getFeatureFlagOverride(LOCAL_PROVIDER_URLS_ENV);
+    if (dbValue !== undefined && dbValue !== "") return isTrueValue(dbValue);
+  } catch {
+    // DB not initialized yet — fall through to env-only check.
+  }
+  const envValue = process.env[LOCAL_PROVIDER_URLS_ENV];
+  if (typeof envValue === "string" && envValue !== "") return isTrueValue(envValue);
+  return false;
+}
+
+/**
  * Guard mode for the provider OUTBOUND path (search-provider connection validation, image
  * generation, remote image fetch, model discovery — anything that does not go through the
  * chat validation path). Precedence — mirrors `getProviderValidationGuard()` (#9123):
  *  1. explicit full opt-in (`arePrivateProviderUrlsAllowed`) → "none" (no checks; power users).
- *  2. local-first default (`areLocalProviderUrlsAllowed`) → "block-metadata" (allow LAN, block IMDS).
+ *  2. local-first default (`areLocalProviderUrlsAllowed`), or explicit local opt-in when
+ *     `allowLocalByDefault` is false → "block-metadata" (allow LAN, block IMDS).
  *  3. otherwise → "public-only" (strict).
  */
-export function getProviderOutboundGuard(): OutboundUrlGuardMode {
+export function getProviderOutboundGuard({
+  allowLocalByDefault = true,
+}: { allowLocalByDefault?: boolean } = {}): OutboundUrlGuardMode {
   if (arePrivateProviderUrlsAllowed()) return "none";
-  if (areLocalProviderUrlsAllowed()) return "block-metadata";
+  if (
+    allowLocalByDefault ? areLocalProviderUrlsAllowed() : isLocalProviderUrlsExplicitlyAllowed()
+  ) {
+    return "block-metadata";
+  }
   return "public-only";
 }
 

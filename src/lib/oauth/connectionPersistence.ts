@@ -212,6 +212,13 @@ export function buildOAuthTokenUpdate(
   };
 }
 
+/**
+ * A sign-in that matched an existing connection is a re-login of that account: its fresh
+ * providerSpecificData must not drop the operator settings it never carries
+ * (customUserAgent, Codex fingerprint / prompt-cache scope, request defaults, routing tags).
+ */
+export const OAUTH_RELOGIN_UPDATE_OPTS = { relogin: true } as const;
+
 /** Preserve the selected M365 row's label while replacing legacy credentials and metadata. */
 function m365ConnectionUpdate(
   provider: string,
@@ -269,12 +276,16 @@ export async function persistOAuthConnection(
     const match = findExistingOAuthConnectionMatch(existing, provider, tokenData, connectionId);
     const matchId = typeof match?.id === "string" ? match.id : null;
     if (matchId) {
-      connection = await updateProviderConnection(matchId, {
-        ...buildOAuthTokenUpdate(tokenData, expiresAt, match),
-        ...m365ConnectionUpdate(provider, match, tokenData),
-        ...(degradedProject ? antigravityPersistStatus(degradedProject) : {}),
-        isActive: true,
-      });
+      connection = await updateProviderConnection(
+        matchId,
+        {
+          ...buildOAuthTokenUpdate(tokenData, expiresAt, match),
+          ...m365ConnectionUpdate(provider, match, tokenData),
+          ...(degradedProject ? antigravityPersistStatus(degradedProject) : {}),
+          isActive: true,
+        },
+        OAUTH_RELOGIN_UPDATE_OPTS
+      );
     }
   }
   if (!connection) {

@@ -1,1 +1,0 @@
-- **fix(reach-facts):** The daily reach refresh skips stale optional metrics and requires the Discord, Telegram, and WhatsApp counts shown in the README.

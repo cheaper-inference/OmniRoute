@@ -205,39 +205,41 @@ OmniRoute ଟୋକନ୍ ସଂଖ୍ୟାକୁ ଏକ ମଡେଲ୍ର ମ
 
 ## CLI
 
-OmniRouteର CLI ଖର୍ଚ୍ଚ, ବ୍ୟବହାର ଏବଂ ମୂଲ୍ୟ ନିର୍ଦ୍ଧାରଣ କମାଣ୍ଡଗୁଡ଼ିକୁ ଉପଲବ୍ଧ କରାଏ ([`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)ରେ ପଞ୍ଜୀକୃତ)।
+OmniRoute ର CLI ମୂଲ୍ୟ, ବ୍ୟବହାର, ଏବଂ ମୂଲ୍ୟ ନିର୍ଦେଶ ( [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ରେ ପଞ୍ଜିକୃତ) ପ୍ରକାଶ କରେ।
 
 ### `omniroute cost`
 
-`/api/usage/analytics`ରୁ ସଂଗୃହୀତ ଏକ ଖର୍ଚ୍ଚ ରିପୋର୍ଟ।
+`/api/usage/analytics` ରୁ ଏକ ମୂଲ୍ୟ ରିପୋର୍ଟ ଏକତ୍ରିତ।
 
 ```bash
-omniroute cost                          # ଗତ 30d, provider ଅନୁଯାୟୀ ଗୋଷ୍ଠୀଭୁକ୍ତ
-omniroute cost --period 7d              # ଗତ 7 ଦିନ
-omniroute cost --group-by model         # provider | model | combo | api-key | day ଅନୁଯାୟୀ ଗୋଷ୍ଠୀଭୁକ୍ତ କରନ୍ତୁ
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-ସ୍ତମ୍ଭଗୁଡ଼ିକ: ଗୋଷ୍ଠୀ, ଅନୁରୋଧ, ଇନପୁଟ୍/ଆଉଟପୁଟ୍ ଟୋକେନ୍, ଖର୍ଚ୍ଚ (USD), ଏବଂ ମୋଟର ପ୍ରତିଶତ। ଶେଷରେ ଏକ ସର୍ବମୋଟ ପଙ୍କ୍ତି
-ମୁଦ୍ରିତ ହୁଏ (`--quiet` କିମ୍ବା `--output json` ଦ୍ୱାରା ଏହାକୁ ଲୁଚାଯାଏ)।
+ସ୍ତମ୍ଭ: ଗୋଷ୍ଠୀ, ଅନୁରୋଧ, ଟୋକେନ୍ in/out, ମୂଲ୍ୟ (USD), ଏବଂ ସମୁଦାୟର%। ଶେଷରେ ଏକ ଗ୍ରାଣ୍ଡ୍ ମୋଟ ଲାଇନ୍ ପ୍ରିଣ୍ଟ୍ ହୋଇଛି ( `--quiet` କିମ୍ବା `--output json` ସହିତ ଦମନ କରାଯାଇଛି)।
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # ପ୍ରତି-provider ଖର୍ଚ୍ଚ ସାରାଂଶ
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# ବଜେଟ୍ଗୁଡ଼ିକ
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+ମେସିନରେ `omniroute usage agy` ଚଲାନ୍ତୁ ଯେଉଁଠାରେ ଆପଣ Antigravity CLI କୁ ସାଇନ୍ ଇନ୍ କରନ୍ତି। ଏହା `agy usage` ରୁ [ଦେଶୀ କୋଟା ରିପୋର୍ଟକୁ](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) ଅଗ୍ରଗାମୀ କରେ। ଉଭୟ `--json` ଏବଂ `--output json` ଦେଶୀ JSON ପ୍ରତିକ୍ରିୟା ଫେରସ୍ତ କରନ୍ତି। ରିପୋର୍ଟ ସେହି ସ୍ଥାନୀୟ CLI ରେ ସାଇନ୍ ହୋଇଥିବା ଆକାଉଣ୍ଟ୍ ଅଟେ। କିଣାଯାଇଥିବା କ୍ରେଡିଟ୍ ବାଲାନ୍ସ ପାଇଁ, ଦେଶୀ [`/credits` ପ୍ୟାନେଲ୍](https://antigravity.google/docs/cli/commands/credits/) ଖୋଲନ୍ତୁ। କ୍ରେଡିଟ୍ ବ୍ୟବହାର ହେଉଛି ଅପ୍ଟ-ଇନ୍। ଆପଣଙ୍କର ଯୋଜନା କୋଟା ସରିବା ପରେ କ୍ରେଡିଟ୍ ଖର୍ଚ୍ଚ କରିବାକୁ ଏକ ଯୋଗ୍ୟ ବ୍ୟକ୍ତିଗତ ଆକାଉଣ୍ଟ୍ ପାଇଁ Antigravity CLI ସେଟିଂସମୂହରେ [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) ସକ୍ଷମ କରନ୍ତୁ।
 
 ### `omniroute pricing`
 
@@ -250,8 +252,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show`, `GET /api/pricing/defaults`ରୁ ପଢ଼େ। ଏହା ପରିବର୍ତ୍ତେ ପୃଥକ୍ model
-> ମୂଲ୍ୟଗୁଡ଼ିକ ସମ୍ପାଦନ କରିବା ପାଇଁ, **Pricing** ଡ୍ୟାସ୍ବୋର୍ଡ ପୃଷ୍ଠା କିମ୍ବା `PATCH /api/pricing` ବ୍ୟବହାର କରନ୍ତୁ।
+> `pricing defaults show` `GET /api/pricing/defaults` ପ read େ। ଏହା ପରିବର୍ତ୍ତେ ବ୍ୟକ୍ତିଗତ ମଡେଲ ମୂଲ୍ୟ ସଂପାଦନ କରିବାକୁ, ବ୍ୟବହାର କରନ୍ତୁ।** ମୂଲ୍ୟ** ଡ୍ୟାସବୋର୍ଡ ପୃଷ୍ଠା କିମ୍ବା `PATCH /api/pricing`।
 
 ---
 

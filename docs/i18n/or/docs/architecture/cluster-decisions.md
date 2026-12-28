@@ -21,43 +21,43 @@ OmniRouteର ବର୍ତ୍ତମାନର ଡିପ୍ଲୟମେଣ୍ଟ �
 
 ଏଠାରେ ଥିବା ପ୍ରୋଫାଇଲ୍ ଦୁଇଟି **SQLiteର ସୀମାକୁ ଛୁଇଁଥିବା ଡିପ୍ଲୟମେଣ୍ଟଗୁଡ଼ିକ ପାଇଁ ସ୍କେଲ୍-ଆଉଟ୍ ବିକଳ୍ପ** — ମାଇଗ୍ରେସନ୍ ନୁହେଁ। ଉଭୟ ଡିଫଲ୍ଟ ଭାବେ ବନ୍ଦ ରହେ।
 
-## ପ୍ରୋଫାଇଲ୍ ଦୁଇଟି
+## ଦୁଇଟି ପ୍ରୋଫାଇଲ୍।
 
-### `memory` — Qdrant ଭେକ୍ଟର୍ ମେମୋରି Sidecar
+### `memory` — Qdrant ଭେକ୍ଟର ସ୍ମୃତି ସାଇଡେକାର୍।
 
-**କେତେବେଳେ ସକ୍ରିୟ କରିବେ:**
+**କେତେବେଳେ ଫ୍ଲିପ୍ କରିବେ:**
 
-- ପ୍ରତି ଡିପ୍ଲୟମେଣ୍ଟରେ > 1M ଏମ୍ବେଡିଂ (ବଡ଼ ସ୍କେଲ୍ରେ sqlite-vec ଧୀର ହେବା ଆରମ୍ଭ କରେ)।
-- `omniroute-1/2/3` ମଧ୍ୟରେ ସେୟାର୍କୃତ ଭେକ୍ଟର୍ ଷ୍ଟେଟ୍ ଆବଶ୍ୟକ କରୁଥିବା ମଲ୍ଟି-ରେପ୍ଲିକା ଡିପ୍ଲୟମେଣ୍ଟ।
-- ଆପଣଙ୍କ ପାଖରେ ପୂର୍ବରୁ ଏକ ବାହ୍ୟ Qdrant କ୍ଲଷ୍ଟର୍ ଅଛି (Qdrant Cloud, on-prem)।
+- ନିୟୋଜନ ପ୍ରତି> 1M ଏମ୍ବେଡିଂ (sqlite-vec ସ୍କେଲରେ ଧୀର ହେବାକୁ ଲାଗେ)।
+- ମଲ୍ଟି-ପ୍ରତିକୃତି ନିୟୋଜନ ଯାହାକି `omniroute-1/2/3` ରେ ଅଂଶୀଦାର ଭେକ୍ଟର ସ୍ଥିତି ଆବଶ୍ୟକ କରେ।
+- ଆପଣଙ୍କର ପୂର୍ବରୁ ଏକ ବାହ୍ୟ Qdrant କ୍ଲଷ୍ଟର ଅଛି (Qdrant Cloud, on-prem)।
 
-**ଏହା କ’ଣ ଯୋଡ଼େ:**
+**ଏହା କ’ଣ ଯୋଗ କରେ:**
 
-| ସେବା     | ଇମେଜ୍                   | ପୋର୍ଟଗୁଡ଼ିକ | ଟିପ୍ପଣୀ                                               |
+| ସେବା     | ପ୍ରତିଛବି।               | ବନ୍ଦରଗୁଡିକ  | ଟିପ୍ପଣୀ।                                              |
 | -------- | ----------------------- | ----------- | ----------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | HNSW ଇଣ୍ଡେକ୍ସ; ସ୍ଥାୟୀ ଭଲ୍ୟୁମ୍ `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW ସୂଚକାଙ୍କ; ସ୍ଥାୟୀ ଭଲ୍ୟୁମ୍ `omniroute_qdrant_data` |
 
-**ସକ୍ରିୟକରଣ:** Settings UIରେ `qdrantEnabled = true` କରନ୍ତୁ **କିମ୍ବା** `QDRANT_HOST=qdrant` env ସେଟ୍ କରନ୍ତୁ। ପ୍ରାଧାନ୍ୟ ନିୟମଗୁଡ଼ିକ ପାଇଁ [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) ଦେଖନ୍ତୁ (ସେଟିଂସ୍ ଟେବୁଲ୍ → env var → ଡିଫଲ୍ଟ)।
+**ସକ୍ରିୟତା:** ସେଟିଂସମୂହରେ `qdrantEnabled = true` ଫ୍ଲିପ୍ କରନ୍ତୁ UI** କିମ୍ବା** `QDRANT_HOST=qdrant` env ସେଟ୍ କରନ୍ତୁ। ପ୍ରାଥମିକତା ନିୟମ ପାଇଁ [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) ଦେଖନ୍ତୁ (ସେଟିଙ୍ଗ୍ ଟେବୁଲ୍ → env var → ଡିଫଲ୍ଟ)।
 
-**Env vars:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (`.env.example`ର 1672-1683 ଧାଡ଼ି ଦେଖନ୍ତୁ)।
+**Env vars:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` ( `.env.example` ରେଖା 1672-1683 ଦେଖନ୍ତୁ)।
 
-### `bifrost` — Bifrost Tier-1 ରାଉଟର୍ Sidecar
+### `bifrost` — Bifrost Tier-1 ରାଉଟର ସାଇଡେକାର୍।
 
-**କେତେବେଳେ ସକ୍ରିୟ କରିବେ:**
+**କେତେବେଳେ ଫ୍ଲିପ୍ କରିବେ:**
 
-- ଆପଣ ≥3ଟି `omniroute` ରେପ୍ଲିକା ଚଲାଉଛନ୍ତି ଏବଂ ଗୋଟିଏ Go ପ୍ରୋସେସ୍ରେ ପ୍ରଦାନକାରୀ ରୋଟେସନ୍କୁ କେନ୍ଦ୍ରୀକୃତ କରିବାକୁ ଚାହୁଁଛନ୍ତି।
-- ସମସ୍ତ ରେପ୍ଲିକାର ଅପ୍ଷ୍ଟ୍ରିମ୍-ପ୍ରଦାନକାରୀ ଅନୁରୋଧଗୁଡ଼ିକ ପାଇଁ ଆପଣ ଗୋଟିଏ ଏକୀକୃତ ଅଡିଟ୍/ଲଗିଂ ପୃଷ୍ଠ ଚାହୁଁଛନ୍ତି।
-- OmniRoute ରେପ୍ଲିକାଗୁଡ଼ିକଠାରୁ ସ୍ୱାଧୀନ ଭାବେ Tier-1 ରାଉଟିଂ ସ୍ତରର ହରିଜଣ୍ଟାଲ୍ ସ୍କେଲିଂ ଚାହୁଁଛନ୍ତି।
+- ଆପଣ ≥ 3 `omniroute` ପ୍ରତିକୃତି ଚଲାନ୍ତି ଏବଂ ଗୋଟିଏ ଗୋ ପ୍ରକ୍ରିୟାରେ ପ୍ରଦାନକାରୀ ଘୂର୍ଣ୍ଣନକୁ କେନ୍ଦ୍ରୀଭୂତ କରିବାକୁ ଚାହାଁନ୍ତି।
+- ସମସ୍ତ ପ୍ରତିକୃତି ମଧ୍ୟରେ ଅପଷ୍ଟ୍ରିମ୍-ପ୍ରଦାନକାରୀ ଅନୁରୋଧ ପାଇଁ ଆପଣ ଗୋଟିଏ audit/logging ପୃଷ୍ଠ ଚାହୁଁଛନ୍ତି।
+- ଆପଣ OmniRoute ପ୍ରତିକୃତିରୁ ନିରପେକ୍ଷ Tier-1 ରାଉଟିଙ୍ଗ୍ ସ୍ତରର ଭୂସମାନ୍ତର ସ୍କେଲିଂ ଚାହୁଁଛନ୍ତି।
 
-**ଏହା କ’ଣ ଯୋଡ଼େ:**
+**ଏହା କ’ଣ ଯୋଗ କରେ:**
 
-| ସେବା      | ଇମେଜ୍                             | ପୋର୍ଟଗୁଡ଼ିକ | ଟିପ୍ପଣୀ                                                              |
-| --------- | --------------------------------- | ----------- | -------------------------------------------------------------------- |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`      | Go-ଆଧାରିତ Tier-1 ରାଉଟର୍; ସ୍ଥାୟୀ ଲଗ୍ ଭଲ୍ୟୁମ୍ `omniroute_bifrost_logs` |
+| ସେବା      | ପ୍ରତିଛବି।                         | ବନ୍ଦରଗୁଡିକ | ଟିପ୍ପଣୀ।                                                          |
+| --------- | --------------------------------- | ---------- | ----------------------------------------------------------------- |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`     | ଗୋ-ଆଧାରିତ Tier-1 ରାଉଟର; ସ୍ଥାୟୀ ଲଗ ଭଲ୍ୟୁମ `omniroute_bifrost_logs` |
 
-**ସକ୍ରିୟକରଣ:** `.env.example`ରେ `BIFROST_BASE_URL=http://bifrost:8080` ସେଟ୍ କରନ୍ତୁ। [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts)ରେ ଥିବା ବର୍ତ୍ତମାନର sidecar proxy ରୁଟ୍ (PR #4381ରେ ଯୋଡ଼ାଯାଇଛି) ଏହାକୁ ସ୍ୱୟଂଚାଳିତ ଭାବେ ଗ୍ରହଣ କରିବ।
+**ସକ୍ରିୟତା:** `.env.example` ରେ `BIFROST_BASE_URL=http://bifrost:8080` ସେଟ୍ କରନ୍ତୁ। [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) ରେ ବିଦ୍ୟମାନ ସାଇଡେକାର୍ ପ୍ରକ୍ସି ମାର୍ଗ ( PR #4381 ରେ ଯୋଡା ଯାଇଛି) ଏହାକୁ ସ୍ୱୟଂଚାଳିତ ଭାବରେ ଉଠାଇବ।
 
-**Env vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (`.env.example`ର 1685-1695 ଧାଡ଼ି ଦେଖନ୍ତୁ)।
+**Env vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` ( `.env.example` ରେଖା 1685-1695 ଦେଖନ୍ତୁ)।
 
 ## ଏହି PR ସ୍ପଷ୍ଟ ଭାବେ କ’ଣ କରେ ନାହିଁ
 

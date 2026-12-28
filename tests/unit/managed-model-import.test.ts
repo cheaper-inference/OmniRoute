@@ -405,3 +405,31 @@ test("#11824: syncing account A's model catalog must not route account B's gemin
   );
   assert.equal(mitmMappings["gemini-3.7-flash-high"], "antigravity/gemini-3.7-flash-tiered");
 });
+
+test("ultra import prunes manual rows the Hermes catalog no longer lists", async () => {
+  const connection = await providersDb.createProviderConnection({
+    provider: "google-ai-ultra-hermes",
+    name: "ultra-prune",
+    authType: "oauth",
+    isActive: true,
+  });
+  await modelsDb.replaceCustomModels("google-ai-ultra-hermes", [
+    { id: "gemini-2.5-pro", name: "Gemini 2.5 Pro", source: "manual", supportsVision: true },
+    { id: "gemini-4-hydrogen", name: "Gemini 4 Hydrogen", source: "manual", supportsVision: true },
+  ]);
+
+  await importManagedModels({
+    providerId: "google-ai-ultra-hermes",
+    connectionId: connection.id,
+    mode: "merge",
+    fetchedModels: [
+      { id: "gemini-4-hydrogen", name: "Gemini 4 Hydrogen" },
+      { id: "gemini-4-carbon", name: "Gemini 4 Carbon" },
+    ],
+  });
+
+  const stored = (await modelsDb.getCustomModels("google-ai-ultra-hermes")) as { id: string }[];
+  const ids = stored.map((model) => model.id);
+  assert.ok(ids.includes("gemini-4-hydrogen"), "a catalog row survives");
+  assert.ok(!ids.includes("gemini-2.5-pro"), "a row the provider cannot serve is pruned");
+});

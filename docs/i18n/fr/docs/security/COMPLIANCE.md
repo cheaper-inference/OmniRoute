@@ -104,29 +104,22 @@ Des index sont créés sur `timestamp`, `action`, `actor`, `resource_type`,
 `status` et `request_id`. Les colonnes manquantes dans les anciennes bases de données sont ajoutées via
 `ALTER TABLE` à la demande.
 
-## Conservation et nettoyage
+## Rétention et nettoyage
 
-Deux périodes de conservation distinctes sont appliquées :
+Deux fenêtres de rétention distinctes sont honorées :
 
-| Variable d'environnement    | Valeur par défaut | S'applique à                                                      |
-| --------------------------- | ----------------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`               | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`               | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`          | Réduction au nombre maximal de lignes pour `call_logs`            |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`          | Réduction au nombre maximal de lignes pour `proxy_logs`           |
+| Variable d'environnement    | Défaut   | S'applique à                                                      |
+| --------------------------- | -------- | ----------------------------------------------------------------- |
+| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
+| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Garniture de capuchon de rangée pour `call_logs`                  |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Garniture de capuchon de rangée pour `proxy_logs`                 |
 
-`cleanupExpiredLogs()` exécute le processus de conservation. Elle est appelée au démarrage du serveur
-depuis `src/instrumentation-node.ts`. Chaque exécution journalise un
-événement d'audit `compliance.cleanup` avec le nombre de suppressions par table. La réduction des journaux
-de proxy et d'appels est effectuée par lots (`BATCH_SIZE = 5000`) afin d'éviter les verrouillages prolongés en écriture.
+`cleanupExpiredLogs()` exécute la passe de rétention. Il est planifié après le démarrage du serveur à partir de `src/instrumentation-node.ts` sans être attendu, de sorte que le démarrage n'attend pas qu'un important retard `usage_history` expiré soit cumulé et supprimé. La passe s'exécute en arrière-plan un jour UTC par instruction et produit entre les jours (le cumul et la suppression de chaque jour s'exécutent toujours de manière synchrone sur SQLite), et la passe de rétention planifiée est sérialisée derrière elle au lieu de se chevaucher. Chaque exécution enregistre un événement d'audit `compliance.cleanup` avec le nombre de suppressions par table, et la passe de l'historique d'utilisation enregistre une ligne de progression par jour supprimé. La suppression du journal proxy est effectuée par lots (`BATCH_SIZE = 5000`) pour éviter les longs verrous en écriture. Les lignes `call_logs` expirées et les lignes dépassant le plafond `call_logs` sont supprimées 500 à la fois. La passe cède la place à la boucle d'événements après chacun de ces lots, les requêtes sont donc traitées entre les deux.
 
-Le nettoyage manuel de l'historique des requêtes est distinct de la conservation. La page des journaux de requêtes
-appelle `POST /api/settings/purge-request-history`, qui supprime `call_logs`,
-l'ancienne table `request_detail_logs` et les artefacts locaux des requêtes sous
-`${DATA_DIR}/call_logs/`.
+Le nettoyage manuel de l’historique des demandes est distinct de la conservation. La page Journaux de requête appelle `POST /api/settings/purge-request-history`, qui supprime `call_logs`, `request_detail_logs` hérité et les artefacts de requête locale sous `${DATA_DIR}/call_logs/`.
 
-Les valeurs par défaut sont définies dans `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Les valeurs par défaut sont définies dans `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
 ## Désactivation de `noLog` (par clé API )
 

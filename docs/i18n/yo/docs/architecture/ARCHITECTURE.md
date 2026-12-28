@@ -13,7 +13,7 @@ OmniRoute jẹ ẹnu-ọ̀nà ìdarí AI àti dashboard agbegbe tí a kọ́ ló
 
 Àwọn agbára pàtàkì:
 
-- Ojú API tí ó bá OpenAI mu fún CLI/àwọn irinṣẹ́ (olupese 491, modules executor 159)
+- Ojú API tí ó bá OpenAI mu fún CLI/àwọn irinṣẹ́ (olupese 541, modules executor 159)
 - Ìtumọ̀ ìbéèrè/ìdáhùn láàárín àwọn ọna kika olupese
 - Fallback combo model (ọ̀wọ́ àwọn model púpọ̀)
 - Àwọn ìgbésẹ̀ combo tí a ṣètò (`provider + model + connection`) pẹ̀lú títò lẹ́sẹẹsẹ ní àsìkò ṣiṣe nípasẹ̀ `compositeTiers`
@@ -33,7 +33,7 @@ OmniRoute jẹ ẹnu-ọ̀nà ìdarí AI àti dashboard agbegbe tí a kọ́ ló
 - Ìmótótó ìdáhùn fún ìbámu pípé pẹ̀lú OpenAI SDK
 - Ìṣọ̀kan ipa (developer→system, system→user) fún ìbámu láàárín àwọn olupese
 - Ìyípadà àbájáde tí a ṣètò (json_schema → Gemini responseSchema)
-- Ìpamọ́ agbegbe fún àwọn olupese, kọ́kọ́rọ́, aliases, combos, settings, pricing (modules DB 122)
+- Ìpamọ́ agbegbe fún àwọn olupese, kọ́kọ́rọ́, aliases, combos, settings, pricing (modules DB 213)
 - Títọ́pa lílo/ìnáwó àti ìkọ̀wé àwọn ìbéèrè
 - Àmíṣiṣẹ́ cloud yíyan fún ìmúṣiṣẹ́pọ̀ ẹ̀rọ púpọ̀/ìpínlẹ̀
 - Àtòjọ IP tí a fàyè gba/tí a dí fún ìṣàkóso ìwọlé API

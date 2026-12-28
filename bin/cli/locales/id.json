@@ -184,7 +184,9 @@
     "quota": {
       "description": "Tampilkan penggunaan kuota provider",
       "provider": "Filter berdasarkan ID provider",
-      "check": "Tampilkan apakah kuota tersedia untuk permintaan baru"
+      "check": "Tampilkan apakah kuota tersedia untuk permintaan baru",
+      "subscriptionWindows": "Langganan cache Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (setel ulang {resetAt})"
     },
     "agy": {
       "description": "Tampilkan kuota untuk akun CLI Antigravitasi yang masuk secara lokal",
@@ -1394,5 +1396,14 @@
     "verifyOk": "semua paket yang diinstal telah diverifikasi",
     "verifyFailed": "{count} paket gagal diverifikasi",
     "noneInstalled": "tidak ada paket opsional yang diinstal"
+  },
+  "uninstall": {
+    "description": "Copot pemasangan OmniRoute: hentikan proses PM2 dan hapus paket npm global",
+    "full": "Hapus juga direktori data, setelah menyalin cadangan konfigurasi klien darinya",
+    "yes": "Hapus direktori data dengan --full tanpa bertanya",
+    "needsYes": "--full menghapus {dataDir}. Jalankan kembali perintah dengan --yes untuk mengonfirmasi.",
+    "confirmFull": "Hapus direktori data {dataDir}? Cadangan konfigurasi klien disalin terlebih dahulu.",
+    "cancelled": "Pencopotan pemasangan dibatalkan. Tidak ada yang berubah.",
+    "failed": "Tidak dapat menjalankan uninstaller: {reason}"
   }
 }

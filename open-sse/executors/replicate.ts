@@ -345,7 +345,8 @@ async function* readSseEvents(
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
-      buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
+      // Normalise the whole buffer: a CRLF pair can be split across two chunks.
+      buffer = (buffer + decoder.decode(value, { stream: true })).replace(/\r\n/g, "\n");
       let index = buffer.indexOf("\n\n");
       while (index !== -1) {
         const parsed = parse(buffer.slice(0, index));

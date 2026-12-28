@@ -199,10 +199,10 @@ test("the marker survives the response wrapping done in chat.ts", () => {
 
 test("chat.ts returns a no-replay failure before any account cooldown / fallback", () => {
   const src = fs.readFileSync(new URL("../../src/sse/handlers/chat.ts", import.meta.url), "utf8");
-  const mark = src.indexOf("markCustomJsonNoReplay(result.response");
+  const mark = src.indexOf("markCustomNodeResponsePolicies(provider, result");
   const guard = src.indexOf("if (isNoReplayResponse(result.response))");
   const firstCooldown = src.indexOf("await markAccountUnavailable(", guard);
-  assert.ok(mark > 0, "chat.ts must mark custom JSON responses right after dispatch");
+  assert.ok(mark > 0, "chat.ts must mark custom node responses right after dispatch");
   assert.ok(guard > mark, "chat.ts must check the no-replay marker after marking");
   assert.ok(firstCooldown > guard, "the no-replay return must precede account fallback");
   assert.equal(

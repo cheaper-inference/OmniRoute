@@ -127,3 +127,22 @@ test(
     }
   }
 );
+
+test("legacy user-info lines keep an at sign in the credentials", { timeout: 1_000 }, () => {
+  const result = parseBulkImportText(
+    [
+      "socks5://user:p@ss@gateway.example.invalid:1080",
+      "user:p@ss@gateway.example.invalid:1080",
+      "user@example.invalid:p@ss@gateway.example.invalid:1080",
+    ].join("\n")
+  );
+  assert.deepEqual(result.errors, []);
+  assert.deepEqual(
+    result.entries.map(({ host, port, username, password }) => [host, port, username, password]),
+    [
+      ["gateway.example.invalid", 1080, "user", "p@ss"],
+      ["gateway.example.invalid", 1080, "user", "p@ss"],
+      ["gateway.example.invalid", 1080, "user@example.invalid", "p@ss"],
+    ]
+  );
+});

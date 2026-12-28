@@ -12,7 +12,7 @@
  */
 
 import { recordMissingUsageMetrics, saveRequestUsage } from "@/lib/usageDb";
-import { recordKeyQuotaUsage } from "@/domain/keyQuota";
+import { boundKeyQuotaReservation, recordKeyQuotaUsage } from "@/domain/keyQuota";
 import { recordTokenUsage } from "../../services/tokenLimitCounter.ts";
 import { computeBillableTokens } from "./upstreamTimeouts.ts";
 import { type EffectiveServiceTier } from "./serviceTier.ts";
@@ -49,25 +49,28 @@ function streamingUsageAgentFields(ctx: RecordStreamingUsageStatsContext) {
 
 function persistStreamingUsageRow(usage: object, ctx: RecordStreamingUsageStatsContext): void {
   const { provider, model, streamStatus, startTime, ttft, streamErrorCode } = ctx;
-  saveRequestUsage({
-    provider: provider || "unknown",
-    model: model || "unknown",
-    tokens: usage,
-    status: String(streamStatus),
-    success: streamStatus === 200,
-    latencyMs: Date.now() - startTime,
-    timeToFirstTokenMs: ttft,
-    errorCode: streamStatus === 200 ? null : streamErrorCode || String(streamStatus),
-    timestamp: new Date().toISOString(),
-    connectionId: ctx.connectionId || undefined,
-    apiKeyId: ctx.apiKeyInfo?.id || undefined,
-    apiKeyName: ctx.apiKeyInfo?.name || undefined,
-    serviceTier: ctx.effectiveServiceTier,
-    comboStrategy: ctx.isCombo ? ctx.comboStrategy || undefined : undefined,
-    endpoint: ctx.endpoint || undefined,
-    cpaAuthIndex: ctx.cpaAuthIndex || undefined,
-    ...streamingUsageAgentFields(ctx),
-  }).catch((err) => {
+  saveRequestUsage(
+    {
+      provider: provider || "unknown",
+      model: model || "unknown",
+      tokens: usage,
+      status: String(streamStatus),
+      success: streamStatus === 200,
+      latencyMs: Date.now() - startTime,
+      timeToFirstTokenMs: ttft,
+      errorCode: streamStatus === 200 ? null : streamErrorCode || String(streamStatus),
+      timestamp: new Date().toISOString(),
+      connectionId: ctx.connectionId || undefined,
+      apiKeyId: ctx.apiKeyInfo?.id || undefined,
+      apiKeyName: ctx.apiKeyInfo?.name || undefined,
+      serviceTier: ctx.effectiveServiceTier,
+      comboStrategy: ctx.isCombo ? ctx.comboStrategy || undefined : undefined,
+      endpoint: ctx.endpoint || undefined,
+      cpaAuthIndex: ctx.cpaAuthIndex || undefined,
+      ...streamingUsageAgentFields(ctx),
+    },
+    { deduplicate: false }
+  ).catch((err) => {
     console.error("Failed to save usage stats:", err.message);
   });
 }
@@ -82,7 +85,9 @@ function recordStreamingBillableTokens(
     // Key-quota rpm/tpm advance on every stream, aborted or failed ones too: the
     // provider already generated the partial tokens, and the apiKeyPolicy gate
     // must see the request, or a key that aborts after the first token is never counted.
-    recordKeyQuotaUsage(ctx.apiKeyInfo.id, billable);
+    recordKeyQuotaUsage(ctx.apiKeyInfo.id, billable, {
+      reservation: boundKeyQuotaReservation(ctx.apiKeyInfo),
+    });
     if ((ctx.streamStatus === 200 || ctx.billFailedModelUsage) && billable > 0)
       recordTokenUsage(
         ctx.apiKeyInfo.id,

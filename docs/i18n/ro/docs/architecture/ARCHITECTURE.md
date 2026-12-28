@@ -13,7 +13,7 @@ Oferă un singur endpoint compatibil cu OpenAI (`/v1/*`) și rutează traficul �
 
 Capabilități principale:
 
-- Suprafață API compatibilă cu OpenAI pentru CLI/instrumente (491 furnizori, 159 module de execuție)
+- Suprafață API compatibilă cu OpenAI pentru CLI/instrumente (541 furnizori, 159 module de execuție)
 - Traducerea cererilor/răspunsurilor între formatele furnizorilor
 - Fallback pentru combinații de modele (secvență cu mai multe modele)
 - Pași structurați ai combinațiilor (`provider + model + connection`) cu ordonare în timpul rulării prin `compositeTiers`
@@ -33,7 +33,7 @@ Capabilități principale:
 - Igienizarea răspunsurilor pentru compatibilitate strictă cu SDK-ul OpenAI
 - Normalizarea rolurilor (developer→system, system→user) pentru compatibilitate între furnizori
 - Conversia ieșirilor structurate (json_schema → Gemini responseSchema)
-- Persistență locală pentru furnizori, chei, aliasuri, combinații, setări și prețuri (122 de module DB)
+- Persistență locală pentru furnizori, chei, aliasuri, combinații, setări și prețuri (213 de module DB)
 - Urmărirea utilizării/costurilor și jurnalizarea cererilor
 - Sincronizare opțională în cloud pentru sincronizarea între dispozitive/stări
 - Listă de permitere/blocare IP pentru controlul accesului la API

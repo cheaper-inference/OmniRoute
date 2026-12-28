@@ -11,7 +11,7 @@
  */
 
 import { recordMissingUsageMetrics, saveRequestUsage } from "@/lib/usageDb";
-import { recordKeyQuotaUsage } from "@/domain/keyQuota";
+import { boundKeyQuotaReservation, recordKeyQuotaUsage } from "@/domain/keyQuota";
 import { formatUsageLog } from "@/lib/usage/tokenAccounting";
 import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
 import { COLORS } from "../../utils/stream.ts";
@@ -48,28 +48,31 @@ function logUsageTrace(
 
 function persistUsageRow(usage: object, ctx: RecordNonStreamingUsageStatsContext): void {
   const { provider, connectionId, model, startTime, apiKeyInfo, effectiveServiceTier } = ctx;
-  saveRequestUsage({
-    provider: provider || "unknown",
-    model: model || "unknown",
-    tokens: usage,
-    status: "200",
-    success: true,
-    latencyMs: Date.now() - startTime,
-    timeToFirstTokenMs: isRegisteredFeatureFlagEnabled("NONSTREAM_USAGE_NULL_TTFT_ENABLED")
-      ? null
-      : Date.now() - startTime,
-    errorCode: null,
-    timestamp: new Date().toISOString(),
-    connectionId: connectionId || undefined,
-    apiKeyId: apiKeyInfo?.id || undefined,
-    apiKeyName: apiKeyInfo?.name || undefined,
-    serviceTier: effectiveServiceTier,
-    comboStrategy: ctx.isCombo ? ctx.comboStrategy || undefined : undefined,
-    endpoint: ctx.endpoint || undefined,
-    cpaAuthIndex: ctx.cpaAuthIndex || undefined,
-    agentContext: ctx.agentContext ?? null,
-    sessionTurn: ctx.sessionTurn ?? null,
-  }).catch((err) => {
+  saveRequestUsage(
+    {
+      provider: provider || "unknown",
+      model: model || "unknown",
+      tokens: usage,
+      status: "200",
+      success: true,
+      latencyMs: Date.now() - startTime,
+      timeToFirstTokenMs: isRegisteredFeatureFlagEnabled("NONSTREAM_USAGE_NULL_TTFT_ENABLED")
+        ? null
+        : Date.now() - startTime,
+      errorCode: null,
+      timestamp: new Date().toISOString(),
+      connectionId: connectionId || undefined,
+      apiKeyId: apiKeyInfo?.id || undefined,
+      apiKeyName: apiKeyInfo?.name || undefined,
+      serviceTier: effectiveServiceTier,
+      comboStrategy: ctx.isCombo ? ctx.comboStrategy || undefined : undefined,
+      endpoint: ctx.endpoint || undefined,
+      cpaAuthIndex: ctx.cpaAuthIndex || undefined,
+      agentContext: ctx.agentContext ?? null,
+      sessionTurn: ctx.sessionTurn ?? null,
+    },
+    { deduplicate: false }
+  ).catch((err) => {
     console.error("Failed to save usage stats:", err.message);
   });
 }
@@ -87,7 +90,9 @@ export function recordNonStreamingKeyUsage(
   try {
     const billable = computeBillableTokens(usage);
     // Count the request even when the provider did not report tokens.
-    recordKeyQuotaUsage(apiKeyInfo.id, billable);
+    recordKeyQuotaUsage(apiKeyInfo.id, billable, {
+      reservation: boundKeyQuotaReservation(apiKeyInfo),
+    });
     if (billable > 0)
       recordTokenUsage(
         apiKeyInfo.id,

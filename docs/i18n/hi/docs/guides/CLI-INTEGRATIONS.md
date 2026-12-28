@@ -10,16 +10,17 @@ OmniRoute `setup-*` कमांड के एक परिवार को श�
 
 कैटलॉग और ऑटोमेशन कमांड टूल के विभिन्न सेटों को कवर करते हैं:
 
-| सतह                            | गिनती करना | इसका क्या मतलब है                                                                      |
-| ------------------------------ | ---------- | -------------------------------------------------------------------------------------- |
-| उपकरण सूची                     | 39         | मैनुअल और IDE एकीकरण सहित प्रलेखित कोडिंग उपकरण और एजेंट                               |
-| `omniroute run <target>`       | 8          | एडेप्टर लॉन्च करें जो लक्ष्य के समापन बिंदु, क्रेडेंशियल्स और मॉडल की आपूर्ति करते हैं |
-| `omniroute configure <target>` | 12         | `setup-*` कमांड द्वारा समर्थित इंटरएक्टिव कॉन्फ़िगरेशन रेसिपी                          |
-| `setup-*` आदेश                 | 16         | पंजीकृत सेटअप कमांड, जिसमें guided/manual संपादक सेटअप भी शामिल है                     |
+| सतह                            | गिनती करना         | इसका क्या मतलब है                                                                                                                             |
+| ------------------------------ | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| उपकरण सूची                     | 39                 | मैनुअल और IDE एकीकरण सहित प्रलेखित कोडिंग उपकरण और एजेंट                                                                                      |
+| `omniroute setup-omp`          | ओह माई पाई (`omp`) | `~/.omp/agent/models.yml` (`providers.omniroute`, env-var NAME के माध्यम से कुंजी) + वैकल्पिक `modelRoles` `~/.omp/agent/config.yml` में विलय | `--remote` `--api-key` `--model` `--role` `--roles-all` `--yes` `--dry-run` `--port` `--config-path` `--settings-path` `--backup` | दोनों |
+| `omniroute run <target>`       | 8                  | एडेप्टर लॉन्च करें जो लक्ष्य के समापन बिंदु, क्रेडेंशियल्स और मॉडल की आपूर्ति करते हैं                                                        |
+| `omniroute configure <target>` | 12                 | `setup-*` कमांड द्वारा समर्थित इंटरएक्टिव कॉन्फ़िगरेशन रेसिपी                                                                                 |
+| `setup-*` आदेश                 | 16                 | पंजीकृत सेटअप कमांड, जिसमें guided/manual संपादक सेटअप भी शामिल है                                                                            |
 
 गणना 2026-11-17 को [टूल मेनिफेस्ट](../../config/cli-tools-manifest.json) और [कमांड रजिस्ट्री को](../../bin/cli/commands/registry.mjs) दर्शाती है। कैटलॉग प्रविष्टि का तात्पर्य लॉन्च एडॉप्टर से नहीं है। संपूर्ण सूची के लिए [CLI टूल कैटलॉग](../reference/CLI-TOOLS.md) देखें।
 
-एक जेनेरिक लॉन्चर — `omniroute run <target>` — भी है जो `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` या `whycodes` को सही एनवी इंजेक्ट के साथ उत्पन्न करता है, बिना कोई कॉन्फिगरेशन लिखे। लक्ष्य और उनके उपनाम विहित प्रकट `bin/cli/cli-manifest.mjs` (`claude-code|cc|anthropic`, `codex-cli|openai-codex|openai`, `goose-cli`, `open-code`, `qwen-code`, `gemini-cli`, `why-codes|why`) से आते हैं, और `omniroute completion` समान प्रकट-व्युत्पन्न लक्ष्य शब्द प्रदान करता है। `omniroute launch <tool>` एक समर्थित कोडिंग टूल को प्रति-लॉन्च सत्र टोकन और आपके द्वारा कनेक्ट किए गए प्रदाताओं से निर्मित एक मॉडल सूची के साथ शुरू करता है, और जब कोई भी नहीं चलता है तो एक स्थानीय गेटवे को ऑटो-स्टार्ट करता है (देखें [LAUNCH.md](./LAUNCH.md) )। बिना टूल नाम (Claude Code) और `omniroute launch-codex` (Codex) — लीगेसी प्रति-टूल लॉन्चर — `omniroute launch` उपलब्ध रहते हैं।
+एक सामान्य लॉन्चर — `omniroute run <target>` — भी है जो `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini`, `whycodes` या `omp` को सही एनवी इंजेक्ट के साथ उत्पन्न करता है, बिना कोई कॉन्फ़िगरेशन लिखे। लक्ष्य और उनके उपनाम विहित प्रकट `bin/cli/cli-manifest.mjs` (`claude-code|cc|anthropic`, `codex-cli|openai-codex|openai`, `goose-cli`, `open-code`, `qwen-code`, `gemini-cli`, `why-codes|why`, `oh-my-pi|ohmypi`) से आते हैं, और `omniroute completion` समान प्रकट-व्युत्पन्न लक्ष्य शब्द प्रदान करता है। `omniroute launch <tool>` एक समर्थित कोडिंग टूल को प्रति-लॉन्च सत्र टोकन और आपके द्वारा कनेक्ट किए गए प्रदाताओं से निर्मित एक मॉडल सूची के साथ शुरू करता है, और जब कोई भी नहीं चलता है तो एक स्थानीय गेटवे को ऑटो-स्टार्ट करता है (देखें [LAUNCH.md](./LAUNCH.md) )। बिना टूल नाम (Claude Code) और `omniroute launch-codex` (Codex) — लीगेसी प्रति-टूल लॉन्चर — `omniroute launch` उपलब्ध रहते हैं।
 
 प्रदाता ऑनबोर्डिंग उसी local/remote संदर्भ से उपलब्ध है। नीचे दिए गए एपीआई-प्रथम आदेश प्रबंधन प्रमाणीकरण को प्रदाता क्रेडेंशियल से अलग रखते हैं और कभी भी संरचित आउटपुट में क्रेडेंशियल प्रिंट नहीं करते हैं:
 
@@ -35,7 +36,7 @@ omniroute providers remove <connection-id> --yes
 
 प्रदाता चयनकर्ता अस्पष्ट ID उपसर्गों, नामों या प्रदाता नामों को अस्वीकार करते हैं; जब कई कनेक्शन मेल खाते हों तो पूर्ण कनेक्शन ID का उपयोग करें। कमांड बनाएं और संपादित करें, सहेजे गए कनेक्शन को वापस पढ़ें, और हटाने से यह सत्यापित होता है कि यह अब पढ़ने योग्य नहीं है। एक आयात मौजूदा provider/name जोड़ी को छोड़ देता है। आयातित प्रविष्टियाँ CLI को आपूर्ति किए गए प्रबंधन समापन बिंदु, संदर्भ या प्रबंधन क्रेडेंशियल्स को ओवरराइड नहीं कर सकती हैं।
 
-दो सबसे समृद्ध एकीकरणों के एकमुश्त, हस्तलिखित आधार सेटअप के लिए, प्रति-टूल गहन जानकारी देखें:
+दो सबसे समृद्ध एकीकरणों के एक बार के हस्तलिखित आधार सेटअप के लिए, प्रति-टूल गहराई से जानकारी देखें:
 
 - [Claude कोड कॉन्फ़िगरेशन](./CLAUDE-CODE-CONFIGURATION.md)
 - [Codex CLI विन्यास](./CODEX-CLI-CONFIGURATION.md)
@@ -69,15 +70,15 @@ omniroute providers remove <connection-id> --yes
 | `omniroute run <target>`   | रनटाइम लॉन्च (सामान्य)        | कुछ भी नहीं — सही env और args के साथ `claude`/`codex` `aider` `goose`/`opencode`/`qwen`/`gemini`/`whycodes` को जन्म देता है; Qwen और Gemini एक अस्थायी पृथक घर का उपयोग करते हैं        | `--remote` `--base-url` `--context` `--provider` `--model` `--api-key` `--api-key-env` `--dry-run` `--json` `--port` `--profile` `--token` | दोनों               |
 | `omniroute launch`         | Claude कोड                    | कुछ भी नहीं — `ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN` इंजेक्शन के साथ `claude` जन्म देता है                                                                                         | `--remote` `--api-key` `--token` `--profile` `--port`                                                                                      | दोनों               |
 | `omniroute launch <tool>`  | कोई भी लॉन्च करने योग्य उपकरण | आपकी अपनी कॉन्फ़िगरेशन में कुछ भी नहीं: एक निजी अस्थायी डीआईआर में प्रति-लॉन्च कॉन्फ़िगरेशन, एक सत्र टोकन                                                                               | `--model` `--all-models` `--list` `--remote` `--port` `--api-key` `--profile` `--dry-run` `--json`                                         | दोनों               |
-| `omniroute launch-codex`   | OpenAI Codex CLI              | कुछ भी नहीं — `codex` को `omniroute` प्रदाता के साथ `-c` झंडे के माध्यम से उत्पन्न करता है                                                                                              | `--remote` `--api-key` `--profile` (`-p`) `--port`                                                                                         | दोनों               |
+| `omniroute launch-codex`   | OpenAI Codex CLI              | कुछ भी नहीं — `codex` को `omniroute` प्रदाता के साथ `-c` झंडे के माध्यम से इंजेक्ट करता है                                                                                              | `--remote` `--api-key` `--profile` (`-p`) `--port`                                                                                         | दोनों               |
 
 झंडे पर नोट्स (कमांड स्रोत में सत्यापित):
 
 - `--remote <url>` — एक दूरस्थ OmniRoute उपयोग करता है ( `--port` और सक्रिय संदर्भ को ओवरराइड करता है)। `--api-key <key>` उस सर्वर के लिए क्रेडेंशियल प्रदान करता है ( `OMNIROUTE_API_KEY` env var, या सक्रिय संदर्भ के टोकन पर डिफ़ॉल्ट)।
 - `--only <patterns>` — अल्पविराम से अलग किए गए सबस्ट्रिंग्स; केवल वही मॉडल IDs रखें जो मेल खाता हो (जैसे `--only glm,kimi`)। `setup-codex`, `setup-claude`, `setup-opencode`, `setup-continue`, `setup-cursor`, `setup-crush`, `setup-zed` पर उपलब्ध है।
 - `--dry-run` — फ़ाइल सिस्टम को छुए बिना बिल्कुल वही प्रिंट करें जो लिखा जाएगा। प्रत्येक `setup-*` कमांड पर उपलब्ध है** के अलावा** `setup-cursor` (जो कभी फ़ाइल नहीं लिखता)।
-- `--model <id>` — उन टूल के लिए आवश्यक है (या इंटरैक्टिव रूप से चुना गया है) जिनमें कोई मॉडल ऑटो-डिस्कवरी नहीं है: Cline, Kilo, Roo, Goose, Qwen, Gemini, Aider, 5dive, WhyCodes। वे उपकरण गैर-इंटरैक्टिव रन के लिए `--yes` भी स्वीकार करते हैं (जिसके लिए `--model` की आवश्यकता होती है)। `setup-opencode` डिफ़ॉल्ट शीर्ष-स्तरीय मॉडल सेट करने के लिए `--model` लेता है।
-- `omniroute run` पर `--model <id>` मेनिफेस्ट की प्रति-लक्ष्य वायरिंग (`bin/cli/cli-manifest.mjs`) का अनुसरण करता है:** सहायक** `--model openai/<id>` और प्राप्त करता है** opencode** `--model omniroute/<id>` (उपसर्ग केवल तभी जोड़ा जाता है जब आईडी में यह पहले से न हो);** क्वेन** और** मिथुन** आईडी शब्दशः प्राप्त करें;** क्लाउड** इसे `ANTHROPIC_MODEL` के माध्यम से प्राप्त करता है,** बत्तख** `GOOSE_MODEL` के माध्यम से,** क्योंकोड** `-P omniroute -m <id>` के माध्यम से, और** कोडेक्स** `-c model_providers.omniroute.*` args के माध्यम से।**Qwen एकमात्र रन लक्ष्य है जिसके लिए `--model` सख्त आवश्यकता होती है** इसके बिना — `omniroute run qwen` एक स्पष्ट त्रुटि के साथ `2` बाहर निकलता है।
+- `--model <id>` — उन टूल के लिए आवश्यक है (या इंटरैक्टिव रूप से चुना गया है) जिनमें कोई मॉडल ऑटो-डिस्कवरी नहीं है: Cline, Kilo, Roo, Goose, Qwen, Gemini, Aider, 5dive, WhyCodes। वे उपकरण गैर-इंटरैक्टिव रन के लिए `--yes` भी स्वीकार करते हैं (जिसके लिए `--model` की आवश्यकता होती है)। `setup-opencode` डिफ़ॉल्ट शीर्ष-स्तरीय मॉडल सेट करने के लिए `--model` लेता है। `setup-omp` में मॉडल ऑटो-डिस्कवरी है, इसलिए किसी ध्वज की आवश्यकता नहीं है: `--model` `default` भूमिका को पिन करता है और `--role <name>=<id[:thinking]>` (दोहराने योग्य, या `--roles-all`) प्रति-भूमिका पिन को `modelRoles` में विलय करता है; `@alias` मान लिखित YAML में उद्धृत किए गए हैं।
+- `omniroute run` पर `--model <id>` मेनिफेस्ट की प्रति-लक्ष्य वायरिंग (`bin/cli/cli-manifest.mjs`) का अनुसरण करता है:** सहायक** `--model openai/<id>` प्राप्त करता है, और** opencode** और** omp** `--model omniroute/<id>` प्राप्त करें (उपसर्ग केवल तभी जोड़ा जाता है जब आईडी पहले से ही इसे नहीं रखती है);** क्वेन** और** मिथुन** आईडी शब्दशः प्राप्त करें;** क्लाउड** इसे `ANTHROPIC_MODEL` के माध्यम से प्राप्त करता है,** बत्तख** `GOOSE_MODEL` के माध्यम से,** क्योंकोड** `-P omniroute -m <id>` के माध्यम से, और** कोडेक्स** `-c model_providers.omniroute.*` args के माध्यम से।**Qwen एकमात्र रन लक्ष्य है जिसके लिए `--model` सख्त आवश्यकता होती है** इसके बिना — `omniroute run qwen` एक स्पष्ट त्रुटि के साथ `2` बाहर निकलता है।
 - `--port <port>` — स्थानीय OmniRoute पोर्ट (डिफ़ॉल्ट `20128`, `--remote` सेट होने पर अनदेखा कर दिया जाता है)। सभी `setup-*` और दोनों लॉन्चरों पर मौजूद।
 - `omniroute run` निकास कोड: बच्चे CLI का अपना निकास कोड शब्दशः प्रचारित किया जाता है; `2` = अमान्य तर्क (असमर्थित लक्ष्य, आवश्यक `--model` गायब, कंटेनर गार्ड); `127` = लक्ष्य बाइनरी `PATH` में नहीं है; `130`/`143`/`129` जब लॉन्च `SIGINT`/`SIGTERM`/`SIGHUP` द्वारा समाप्त हो जाता है; `1` = अन्य रनटाइम लॉन्च विफलता।
 - दो लॉन्चर (`launch`, `launch-codex`) `setup-claude` / `setup-codex` द्वारा लिखी गई प्रोफ़ाइल का चयन करने के लिए `--profile <name>` स्वीकार करते हैं, साथ ही अंतर्निहित `claude` / `codex` बाइनरी के लिए पास-थ्रू तर्क भी स्वीकार करते हैं।
@@ -91,9 +92,10 @@ omniroute configure opencode --provider glm
 omniroute configure qwen --model qwen/qwen3.8-max-preview --yes
 omniroute configure gemini
 omniroute configure whycodes
+omniroute configure omp          # per-role model picker, then delegates to setup-omp
 ```
 
-`configure` वर्तमान में `codex`, `claude`, `opencode`, `qwen`, `gemini`, `aider`, `goose`, `cline`, `continue`, `kilo`, `5dive`, और `whycodes` के लिए परीक्षण किए गए व्यंजनों को सौंपता है। केवल-आईडीई, MITM और गाइड-केवल कैटलॉग प्रविष्टियाँ स्पष्ट `setup-*`/मैन्युअल प्रवाह बनी रहती हैं और लॉन्च करने योग्य लक्ष्य के रूप में प्रस्तुत नहीं की जाती हैं।
+`configure` वर्तमान में `codex`, `claude`, `opencode`, `qwen`, `gemini`, `aider`, `goose`, `cline`, `continue`, `kilo`, `5dive`, `whycodes`, और `omp` के लिए परीक्षण किए गए व्यंजनों को सौंपता है। केवल-आईडीई, MITM और गाइड-केवल कैटलॉग प्रविष्टियाँ स्पष्ट `setup-*`/मैन्युअल प्रवाह बनी रहती हैं और इन्हें लॉन्च करने योग्य लक्ष्य के रूप में प्रस्तुत नहीं किया जाता है।
 
 > `setup-opencode` है** हल्का ओपनई-संगत** OpenCode एकीकरण। एक समृद्ध प्लगइन एकीकरण — `omniroute setup opencode` — भी है जो `@omniroute/opencode-plugin` स्थापित करता है। वे अलग-अलग आदेश हैं; दस्तावेज़ों के ऊपर दी गई तालिका `setup-opencode`.
 >
@@ -101,37 +103,81 @@ omniroute configure whycodes
 
 ---
 
+## OpenCode 2.x: मॉडल संगतता सेटिंग्स
+
+OpenCode 2.x (2.4.5 पर जांचा गया) प्रत्येक मॉडल पर एक वैकल्पिक `compatibility` ब्लॉक पढ़ता है। यह OpenCode उस मॉडल के पीछे API की विचित्रताओं के बारे में बताता है। `setup-opencode` कोई नहीं लिखता. ब्लॉक केवल 2.x `providers` मानचित्र में मौजूद है। `setup-opencode` जो `provider` प्रविष्टि लिखता है, उसके मॉडल पर कोई `compatibility` फ़ील्ड नहीं है, इसलिए एक नई आईडी के तहत दूसरा प्रदाता जोड़ें, जैसे `omniroute-compat`।
+
+| सेटिंग                                | इसके लिए सेट करें                                                               | OmniRoute इसके साथ क्या करता है                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reasoningField: "reasoning_content"` | ऐसे विचारशील मॉडल जिन्हें अपने तर्क की आवश्यकता होती है, जैसे कि DeepSeek, Kimi | OpenCode प्रत्येक पूर्व सहायक संदेश पर रीज़निंग फ़ील्ड भेजता है। यह `requireReasoning` को भी चालू करता है, जिसे OpenCode पहले से ही DeepSeek मॉडल आईडी के लिए चालू करता है। OmniRoute उन प्रदाताओं के लिए `reasoning_content` पहले के टूल-कॉल टर्न पर रखता है जिन्हें इसकी आवश्यकता है।                                                                                            |
+| `supportsPromptCacheKey: true`        | मॉडल जिनका अपस्ट्रीम `prompt_cache_key` स्वीकार करता है                         | OpenCode फिर एक स्थिर `prompt_cache_key` भेजता है। OmniRoute क्लाइंट द्वारा भेजी गई कुंजी को अपनी बनाने के बजाय रखता है, जब कॉम्बो कैश हिट के लिए लक्ष्य का आदेश देता है तो इसे एफ़िनिटी कुंजी के रूप में उपयोग करता है, और इसे OpenAI-प्रारूप बॉडी में रखता है। यह NVIDIA NIM के लिए कुंजी छोड़ देता है। जब अपस्ट्रीम अज्ञात बॉडी फ़ील्ड को अस्वीकार कर दे तो इसे अनसेट छोड़ दें। |
+
+डिफ़ॉल्ट मोड में OmniRoute द्वारा प्रदत्त Claude मॉडल के लिए `cacheFormat` कोई प्रभाव नहीं पड़ता है। OmniRoute Claude अनुरोधों पर अपना स्वयं का कैश ब्रेकप्वाइंट रखता है और OpenCode द्वारा जोड़े गए `cache_control` मार्करों को हटा देता है, क्योंकि यह क्लाइंट मार्करों को केवल Claude कोड (और DigitalOcean लक्ष्यों पर स्पष्ट मार्करों के लिए) के लिए रखता है। `Always Preserve Client Cache` सेटिंग उन प्रदाताओं के लिए परिवर्तन करती है जो OpenAI-प्रारूप मार्कर स्वीकार करते हैं।
+
+```json
+{
+  "providers": {
+    "omniroute-compat": {
+      "name": "OmniRoute",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://localhost:20128/v1",
+        "apiKey": "{env:OMNIROUTE_API_KEY}"
+      },
+      "models": {
+        "<deepseek or kimi model id>": {
+          "compatibility": { "reasoningField": "reasoning_content" }
+        },
+        "<model id whose upstream accepts prompt_cache_key>": {
+          "compatibility": { "supportsPromptCacheKey": true }
+        }
+      }
+    }
+  }
+}
+```
+
+`/v1/models` से मॉडल आईडी का उपयोग करें। `opencode -m omniroute-compat/<model id>` के साथ एक का चयन करें। OmniRoute क्लाइंट द्वारा ड्रॉप किए गए रीजनिंग को कैसे पुनर्स्थापित करता है, इसके लिए [रीज़निंग रीप्ले कैश](../routing/REASONING_REPLAY.md) देखें।
+
+---
+
 ## स्थानीय उपयोग
 
-`localhost:20128` पर OmniRoute के चलने के दौरान, बस अपने टूल के लिए सेटअप कमांड चलाएँ। कैटलॉग स्थानीय सर्वर से प्राप्त किया जाता है।
+OmniRoute `localhost:20128` पर चलाने के साथ, बस अपने टूल के लिए सेटअप कमांड चलाएँ। कैटलॉग स्थानीय सर्वर से प्राप्त किया जाता है।
 
 ```bash
-# Codex: प्रत्येक मेल खाने वाले मॉडल के लिए ~/.codex/ में एक प्रोफ़ाइल लिखें
+# Codex: write a profile per matched model into ~/.codex/
 omniroute setup-codex
-codex --profile glm52            # जनरेट की गई प्रोफ़ाइल का उपयोग करें
+codex --profile glm52            # use a generated profile
 
-# Claude Code: प्रत्येक मॉडल के लिए प्रोफ़ाइल लिखें, फिर किसी एक को लॉन्च करें
+# Claude Code: write per-model profiles, then launch one
 omniroute setup-claude
 omniroute launch --profile glm52
 
-# OpenCode: सभी कैटलॉग मॉडलों के साथ openai-संगत प्रोवाइडर लिखें
+# OpenCode: write the openai-compatible provider with all catalog models
 omniroute setup-opencode
-export OMNIROUTE_API_KEY=sk-...  # {env:OMNIROUTE_API_KEY} के माध्यम से संदर्भित, डिस्क पर कभी नहीं
+export OMNIROUTE_API_KEY=sk-...  # referenced via {env:OMNIROUTE_API_KEY}, never on disk
 opencode -m omniroute/glm/glm-5.2 "..."
 
-# स्वतः खोज की सुविधा के बिना टूल्स के लिए स्पष्ट मॉडल आवश्यक है:
+# Oh My Pi: write providers.omniroute into ~/.omp/agent/models.yml (+ optional role pins)
+omniroute setup-omp --model glm/glm-5.2
+omp -p "..."                   # key read from $OMNIROUTE_API_KEY, never on disk
+# omp's /model picker mirrors /v1/models one-to-one (combos, image and free-tier
+# catalogs included) — narrow with `omp models find <pattern>` or pin roles.
+
+# Tools without auto-discovery need an explicit model:
 omniroute setup-aider --model glm/glm-5.2
 omniroute setup-qwen --model qwen/qwen3.8-max-preview
 
-# कुछ भी लिखे बिना पूर्वावलोकन करें:
+# Preview without writing anything:
 omniroute setup-continue --dry-run
 ```
 
-कोई भी कॉन्फ़िगरेशन लिखे बिना लॉन्च करें (केवल एनवायरनमेंट इंजेक्शन):
+बिना कोई कॉन्फिगरेशन लिखे लॉन्च करें (केवल एनवी-इंजेक्शन):
 
 ```bash
-omniroute launch                 # Claude Code → स्थानीय OmniRoute
-omniroute launch-codex           # Codex CLI → स्थानीय OmniRoute
+omniroute launch                 # Claude Code → local OmniRoute
+omniroute launch-codex           # Codex CLI → local OmniRoute
 omniroute launch-codex --profile glm52
 omniroute run claude --model openai/gpt-5.4
 omniroute run codex --model openai/gpt-5.4 --dry-run --json
@@ -140,8 +186,9 @@ omniroute run goose --model glm/glm-5.2
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 omniroute run qwen --model glm/glm-5.2 -- -p "reply OK"
 omniroute run gemini --model glm/glm-5.2 -- --skip-trust -p "reply OK"
+omniroute run omp --model glm/glm-5.2 -- -p "reply OK"
 
-# स्पष्ट कमांड पथ: -- के बाद आने वाली हर चीज़ को ज्यों का त्यों पास करें
+# Explicit command path: pass through whatever comes after --
 omniroute run claude -- --print-system-prompt "review this diff"
 ```
 
@@ -199,23 +246,122 @@ API कुंजी 5dive को सौंपी जाती है** stdin** (
 
 ---
 
+## एक कस्टम प्रदाता के रूप मेंQoder CLI (हाथ से)
+
+Qoder CLI (`qodercli`) अपने अनुरोधों को OpenAI-संगत एंडपॉइंट पर भेज सकता है जिसे आप एक कस्टम प्रदाता के रूप में घोषित करते हैं। इसके लिए कोई `setup-*` कमांड और कोई डैशबोर्ड कार्ड नहीं है, इसलिए आप सेटिंग्स फ़ाइल को स्वयं संपादित करें। यह अनुभाग OmniRoute के ग्राहक के रूप में Qoder CLI के बारे में है। Qoder प्रदाता जिसे OmniRoute कॉल करता है, [प्रदाता गाइड](../getting-started/PROVIDERS-GUIDE.md) में वर्णित है।
+
+प्रदाता को `~/.qoder/settings.json` में जोड़ें और पहले से मौजूद कुंजियाँ रखें:
+
+```json
+{
+  "providers": {
+    "omniroute": {
+      "protocol": "openai",
+      "authType": "bearer",
+      "baseUrl": "http://localhost:20128/v1",
+      "apiKey": "$OMNIROUTE_API_KEY",
+      "model": "<OmniRoute model id>",
+      "models": [{ "model": "<OmniRoute model id>", "contextWindow": 200000 }]
+    }
+  }
+}
+```
+
+फिर कुंजी निर्यात करें और `-m <provider id>/<model id>` के साथ मॉडल चुनें। एक-शॉट रन के लिए `-p` जोड़ें:
+
+```bash
+export OMNIROUTE_API_KEY=<your OmniRoute key>
+qodercli -m omniroute/<OmniRoute model id> -p "Reply with exactly OK"
+```
+
+- **आधार URL.** ऊपर दिए अनुसार, `/v1` के साथ OpenAI फॉर्म का उपयोग करें। Qoder `baseUrl` के पथ में `/chat/completions` जोड़ता है। मान क्रेडेंशियल, क्वेरी या खंड के बिना एक HTTP(S) URL होना चाहिए।
+- **चाबी।** `apiKey` आवश्यक है, और क्लाइंट `$OMNIROUTE_API_KEY` जैसे पर्यावरण संदर्भ की अनुशंसा करता है ताकि कुंजी फ़ाइल से बाहर रहे। इसे बियरर टोकन (`authType: "bearer"`, डिफ़ॉल्ट) के रूप में भेजें।
+- **प्रदाता आईडी और मॉडल कुंजी।** आईडी (ऊपर `omniroute` ) एक अक्षर या अंक से शुरू होती है और इसमें केवल अक्षर, अंक, बिंदु, अंडरस्कोर और डैश होता है। `qoder` और `qwen-subscription` आरक्षित हैं। Qoder पहले `/` पर `-m` मान को विभाजित करता है: बायां भाग प्रदाता को चुनता है और दायां भाग मॉडल आईडी है, इसलिए `-m omniroute/glm/glm-5.2` मॉडल `glm/glm-5.2` चयन करता है।
+- **प्रसंग विंडो.** `models` प्रविष्टि के बिना एक मॉडल को क्लाइंट के रूढ़िवादी डिफ़ॉल्ट मिलते हैं। आपके द्वारा उपयोग किए जाने वाले प्रत्येक मॉडल को सूचीबद्ध करें और `contextWindow` `GET /v1/models` से उसके `context_length` पर सेट करें।
+- **खाते की आवश्यकता.** Qoder एक कस्टम प्रदाता मॉडल को केवल उस लॉग-इन खाते के लिए चलने देता है जिसमें `allow_byok` सुविधा स्विच स्तर 2 या उच्चतर पर है। किसी भी अनुरोध के OmniRoute तक पहुंचने से पहले अन्य खातों और सेवा खातों को अस्वीकार कर दिया जाता है। कस्टम प्रदाता भी `--bare` रन में बंद हैं। इसे क्लाइंट स्रोत से पढ़ा जाता है और लाइव खाते से इसका परीक्षण नहीं किया जाता है।
+
+---
+
 ## बेस URL कन्वेंशन (कौन से उपकरण `/v1` चाहते हैं)
 
 OmniRoute `/v1` पर OpenAI सतह, जड़ पर Anthropic सतह और `/v1beta` पर एक मूल Gemini सतह को उजागर करता है। प्रत्येक एकीकरण को उसके उपकरण द्वारा अपेक्षित रूप में जोड़ा जाता है (कमांड स्रोत में सत्यापित):
 
-| एकीकरण                                                                     | आधार URL लिखा है | `/v1`?                                             |
-| -------------------------------------------------------------------------- | ---------------- | -------------------------------------------------- |
-| `setup-cline` (`openAiBaseUrl`)                                            | जड़              | नहीं - Cline `/v1/chat/completions` को जोड़ता है   |
-| `setup-goose` (`OPENAI_HOST`)                                              | जड़              | नहीं - हंस पथ जोड़ता है                            |
-| `setup-aider` (`OPENAI_API_BASE`)                                          | जड़              | नहीं - LiteLLM `/v1/chat/completions` को जोड़ता है |
-| `setup-kilo`, `setup-roo`, `setup-continue`, `setup-crush`, `setup-cursor` | `/v1` के साथ     | हाँ                                                |
-| `setup-zed` (`language_models.openai_compatible.omniroute.api_url`)        | `/v1` के साथ     | हाँ                                                |
-| `setup-claude` (`ANTHROPIC_BASE_URL`), `launch`                            | जड़              | नहीं - Claude कोड `/v1/messages` जोड़ता है         |
-| `setup-codex`, `launch-codex` (`model_providers.omniroute.base_url`)       | `/v1` के साथ     | हाँ                                                |
-| `setup-qwen` (`modelProviders.openai[].baseUrl`)                           | `/v1` के साथ     | हाँ                                                |
-| `run gemini` (`GOOGLE_GEMINI_BASE_URL`)                                    | जड़              | नहीं - SDK `/v1beta/models/…` जोड़ता है            |
-| `setup-5dive` (auth प्रोफ़ाइल में`ANTHROPIC_BASE_URL` )                    | जड़              | नहीं - Claude कोड `/v1/messages` जोड़ता है         |
-| `setup-whycodes` (`[providers.omniroute].base_url`)                        | `/v1` के साथ     | हाँ - WhyCodes पोस्ट `/chat/completions`           |
+| एकीकरण                                                                     | आधार URL लिखा है | `/v1`?                                              |
+| -------------------------------------------------------------------------- | ---------------- | --------------------------------------------------- |
+| `setup-cline` (`openAiBaseUrl`)                                            | जड़              | कोई — Cline `/v1/chat/completions` जोड़ता नहीं है   |
+| `setup-goose` (`OPENAI_HOST`)                                              | जड़              | कोई — गूज़ पथ नहीं जोड़ता है                        |
+| `setup-aider` (`OPENAI_API_BASE`)                                          | जड़              | कोई — LiteLLM `/v1/chat/completions` जोड़ता नहीं है |
+| `setup-kilo`, `setup-roo`, `setup-continue`, `setup-crush`, `setup-cursor` | `/v1` के साथ     | हाँ                                                 |
+| क्रश, हाथ से बना `anthropic` प्रदाता (`base_url`)                          | जड़              | कोई — क्रश `/v1/messages` नहीं जोड़ता है            |
+| `setup-zed` (`language_models.openai_compatible.omniroute.api_url`)        | `/v1` के साथ     | हाँ                                                 |
+| `setup-claude` (`ANTHROPIC_BASE_URL`), `launch`                            | जड़              | कोई — Claude कोड `/v1/messages` नहीं जोड़ता है      |
+| `setup-codex`, `launch-codex` (`model_providers.omniroute.base_url`)       | `/v1` के साथ     | हाँ                                                 |
+| `setup-qwen` (`modelProviders.openai[].baseUrl`)                           | `/v1` के साथ     | हाँ                                                 |
+| `setup-omp` (`providers.omniroute.baseUrl` in `~/.omp/agent/models.yml`)   | `/v1` के साथ     | हाँ                                                 |
+| `run gemini` (`GOOGLE_GEMINI_BASE_URL`)                                    | जड़              | कोई — नहीं SDK `/v1beta/models/…` जोड़ता है         |
+| `setup-5dive` (auth प्रोफ़ाइल में`ANTHROPIC_BASE_URL` )                    | जड़              | कोई — Claude कोड `/v1/messages` नहीं जोड़ता है      |
+| `setup-whycodes` (`[providers.omniroute].base_url`)                        | `/v1` के साथ     | हाँ — WhyCodes पोस्ट `/chat/completions`            |
+
+क्रश नोट: `anthropic` (या `messages`) प्रकार का क्रश प्रदाता `/v1` उसके `base_url` से अलग नहीं करता है, इसलिए एक आधार URL जो `/v1` में समाप्त होता है वह क्रश पोस्ट `/v1/v1/messages` बनाता है। OmniRoute उस दोहरे पथ पर भी कार्य करता है (इसे `/v1/messages` पर फिर से लिखा गया है), लेकिन मूल URL स्वच्छ रूप है। `openai-compat` प्रदाता जो `setup-crush` लिखता है वह एक अलग प्रकार का है और `/v1` रखता है।
+
+---
+
+## कस्टम प्रदाताओं के लिए Anthropic संदेश प्रारूप
+
+Cline, jcode और OpenCode Anthropic संदेश प्रारूप में OmniRoute से भी बात कर सकते हैं। कोई भी `setup-*` कमांड इस फॉर्म को नहीं लिखता है, इसलिए आप इसे हाथ से सेट करते हैं। दो नियम उन सभी को कवर करते हैं:
+
+- **आधार URL `/v1` में समाप्त होना चाहिए।** ये क्लाइंट `/messages` आधार URL से जोड़ते हैं, और OmniRoute केवल `/v1/messages` परोसता है। इसमें कोई खाली `/messages` मार्ग या पुनर्लेखन नहीं है, इसलिए `/v1` के बिना `http://localhost:20128` काम नहीं करता है।
+- **OmniRoute कुंजी को `x-api-key` के रूप में भेजें** `anthropic-version` हेडर के साथ। तीनों ग्राहक दोनों भेजते हैं। `Authorization: Bearer` भी स्वीकार किया जाता है.
+
+| ग्राहक           | इसे कहां सेट करें                                                                                   |
+| ---------------- | --------------------------------------------------------------------------------------------------- |
+| Cline CLI 3.0.76 | `settings/providers.json`: `anthropic` प्रदाता का `baseUrl` (नीचे देखें)                            |
+| jcode            | `ANTHROPIC_BASE_URL=http://localhost:20128/v1`, एपीआई-कुंजी मोड (एक OAuth लॉगिन इसे अनदेखा करता है) |
+| OpenCode 2.4.5   | एक प्रदाता का`options.baseURL` जो `@ai-sdk/anthropic` उपयोग करता है (नीचे देखें)                    |
+
+**Cline.** `cline auth` `anthropic` प्रदाता के लिए `--baseurl` अस्वीकार करता है, इसलिए Cline डेटा निर्देशिका में `settings/providers.json` फ़ाइल में आधार URL लिखें। किसी अन्य प्रदाता को फ़ाइल में पहले से ही रखें:
+
+```json
+{
+  "version": 1,
+  "providers": {
+    "anthropic": {
+      "settings": {
+        "provider": "anthropic",
+        "apiKey": "<your OmniRoute key>",
+        "baseUrl": "http://localhost:20128/v1",
+        "model": "<OmniRoute model id or combo>"
+      },
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "tokenSource": "manual"
+    }
+  }
+}
+```
+
+Cline के लिए `setup-cline` द्वारा लिखा गया OpenAI-संगत पथ डिफ़ॉल्ट रहता है। उपरोक्त फ़ॉर्म का उपयोग केवल तभी करें जब आप संदेश प्रारूप चाहते हों।
+
+**jcode.** एपीआई-कुंजी मोड में jcode `x-api-key` और `anthropic-version` के साथ `$ANTHROPIC_BASE_URL/messages` पर पोस्ट करता है। कुंजी को उसी तरह सेट करें जिस तरह jcode एक Anthropic API कुंजी ( `ANTHROPIC_API_KEY` वैरिएबल) के लिए अपेक्षा करता है और वहां OmniRoute कुंजी डालें। यदि `ANTHROPIC_AUTH_TOKEN` सेट है, तो jcode उस मान का उपयोग करता है और इसे `Authorization: Bearer` के रूप में भेजता है।
+
+**OpenCode.** एक `setup-opencode` लिखने के आगे एक दूसरा प्रदाता जोड़ें। `{env:OMNIROUTE_API_KEY}` संदर्भ रखें ताकि कुंजी फ़ाइल से बाहर रहे:
+
+```json
+{
+  "provider": {
+    "omniroute-anthropic": {
+      "npm": "@ai-sdk/anthropic",
+      "name": "OmniRoute (Anthropic format)",
+      "options": {
+        "baseURL": "http://localhost:20128/v1",
+        "apiKey": "{env:OMNIROUTE_API_KEY}"
+      },
+      "models": { "<OmniRoute model id or combo>": { "name": "<OmniRoute model id or combo>" } }
+    }
+  }
+}
+```
+
+OpenCode आधार URL से एक अनुगामी `/` हटाता है और `/messages` जोड़ता है। इसमें कोई `/v1` नहीं जोड़ा गया है, इसलिए इसे स्वयं लिखें। `opencode -m omniroute-anthropic/<model>` वाले मॉडल का चयन करें।
 
 ---
 
@@ -288,16 +434,57 @@ Gemini का वर्कस्पेस-ट्रस्ट गार्ड ह
 
 ---
 
-## वास्तविक स्मोक स्वीप (ऑप्ट-इन)
+## स्थापित Antigravity CLI को अद्यतन करें
 
-निर्धारित लॉन्च-प्लान रिग्रेशन CI में चलता है (`tests/unit/cli/run-command.test.ts`,
-`tests/unit/cli/run-execution.test.ts`)। वास्तविक OmniRoute सर्वर के विरुद्ध वास्तविक
-बाइनरी को सत्यापित करने के लिए, एक ऑप्ट-इन हार्नेस
-`tests/integration/upstream-cli-smoke.int.test.ts` पर उपलब्ध है। यह कभी भी स्वचालित रूप से नहीं चलता
-(जब तक `RUN_CLI_SMOKE=1` न हो, प्रत्येक उप-परीक्षण छोड़ दिया जाता है), क्रेडेंशियल को env-var
-नाम के माध्यम से पास करता है (मान के माध्यम से कभी नहीं), किसी भी रिकॉर्ड किए गए आउटपुट से कुंजी-जैसी स्ट्रिंग को छिपाता है, ऐसे
-लक्ष्यों को छोड़ देता है जिनकी बाइनरी इंस्टॉल नहीं है, और विफलताओं को केवल बूलियन के बजाय
-auth / upstream / config के रूप में वर्गीकृत करता है:
+जिस मशीन पर आप Antigravity CLI चलाते हैं, उसका उपयोग करें:
+
+```bash
+omniroute runtime update-agy
+agy --version
+```
+
+कमांड आपके टर्मिनल के PATH (`agy.exe` पर Windows) पर `agy` ढूंढता है और Google के [मूल अपडेटर को](https://antigravity.google/docs/cli/reference#command-line-subcommands) चलाता है। अद्यतनकर्ता नवीनतम रिलीज़ का चयन करता है और आपके टर्मिनल में परिणाम की रिपोर्ट करता है। इसे Google तक नेटवर्क एक्सेस और इंस्टॉलेशन के लिए लिखने की अनुमति की आवश्यकता है। यदि आपके नेटवर्क को प्रॉक्सी की आवश्यकता है तो कमांड चलाने से पहले अपने टर्मिनल में `HTTPS_PROXY` सेट करें। अद्यतन पूरा होने के बाद किसी भी चल रहे Antigravity सत्र को पुनरारंभ करें।
+
+---
+
+## DeepSeek हार्नेस (`dsh`) हाथ से
+
+`omniroute launch deepseek` आपकी फ़ाइलों को छुए बिना एक सत्र के लिए DeepSeek हार्नेस को कॉन्फ़िगर करता है (देखें [LAUNCH.md](./LAUNCH.md) )। इसके बजाय लगातार सेटअप का उपयोग करने के लिए, हार्नेस को स्वयं OmniRoute पर इंगित करें। इसके लिए कोई `setup-*` कमांड और कोई डैशबोर्ड कार्ड नहीं है।
+
+DeepSeek हार्नेस DeepSeek संदेश API ( Anthropic संदेश प्रारूप) से बात करता है और `<base>/v1/messages` पर पोस्ट करता है। OmniRoute उस मार्ग पर कार्य करता है।
+
+```bash
+export DEEPSEEK_BASE_URL=http://127.0.0.1:20128   # the OmniRoute root
+export DEEPSEEK_API_KEY=<your OmniRoute key>
+dsh web
+```
+
+- **आधार URL.** जैसा कि ऊपर बताया गया है, `/v1` के बिना OmniRoute रूट का उपयोग करें। हार्नेस `/v1/messages` जोड़ता है। यह सटीक अंतिम `/v1` खंड का पुन: उपयोग करता है, इसलिए `http://127.0.0.1:20128/v1` वही URL देता है। कोई अन्य पथ उपसर्ग `/v1/messages` के सामने रहता है: `http://host/api` `/api/v1/messages` पर पोस्ट करता है। मान क्रेडेंशियल, क्वेरी या खंड के बिना एक HTTP(S) URL होना चाहिए।
+- **जहां इसे पढ़ा जाता है.** हार्नेस उस चर को पर्यावरण से पढ़ता है जो `dsh` या `$DSH_HOME/.env` से शुरू होता है। प्रोजेक्ट निर्देशिका में एक `.env` जानबूझकर अनदेखा किया जाता है।
+- **चाबी।** `DEEPSEEK_API_KEY` `anthropic-version` के साथ `x-api-key` के रूप में भेजा जाता है। OmniRoute उस जोड़ी को API कुंजी के रूप में स्वीकार करता है, इसलिए वहां एक OmniRoute कुंजी रखें।
+- **मॉडल सूची.** हार्नेस केवल आधिकारिक DeepSeek मूल पर `/models` मांगता है। OmniRoute के माध्यम से यह मॉडलों को सूचीबद्ध नहीं करता है, इसलिए जिन्हें आप चाहते हैं उन्हें `$DSH_HOME/profiles/<profile>/cordis.patch.yml` की `llm-deepseek` प्रविष्टि में घोषित करें और आपके द्वारा रखे गए फ़ील्ड को पुनर्स्थापित करें:
+
+  ```yaml
+  - id: llm-deepseek
+    name: "@deepseek-ai/dsh-llm-deepseek-api-key"
+    config:
+      baseURL: http://127.0.0.1:20128
+      apiKeyEnv: DEEPSEEK_API_KEY
+      models:
+        - id: <OmniRoute model id>
+          name: <label>
+          contextWindow: <tokens>
+  ```
+
+  `models` को बदलने से पूरी सूची बदल जाती है। मॉडल आईडी अपरिवर्तित OmniRoute पर जाती है।
+
+- **सत्र आईडी।** हार्नेस अपनी सत्र आईडी `x-deepseek-harness-session-id` में भेजता है। OmniRoute उस हेडर को नहीं पढ़ता है, इसलिए सत्र के अनुसार खाता पिन करना वार्तालाप के पहले संदेश पर वापस आ जाता है।
+
+---
+
+## रियल स्मोक स्वीप (ऑप्ट-इन)
+
+नियतात्मक प्रक्षेपण-योजना प्रतिगमन CI (`tests/unit/cli/run-command.test.ts`, `tests/unit/cli/run-execution.test.ts`) में चलता है। REAL OmniRoute सर्वर के विरुद्ध REAL बायनेरिज़ को मान्य करने के लिए, `tests/integration/upstream-cli-smoke.int.test.ts` पर एक ऑप्ट-इन हार्नेस मौजूद है। यह कभी भी स्वचालित रूप से नहीं चलता है (प्रत्येक उप-परीक्षण तब तक रुक जाता है जब तक कि `RUN_CLI_SMOKE=1` न हो), क्रेडेंशियल को env-var NAME (मूल्य के आधार पर कभी नहीं) द्वारा पास करता है, किसी भी रिकॉर्ड किए गए आउटपुट से कुंजी-आकार की स्ट्रिंग को संशोधित करता है, उन लक्ष्यों को छोड़ देता है जिनकी बाइनरी स्थापित नहीं है, और विफलताओं को नंगे बूलियन के बजाय ऑथ / अपस्ट्रीम / कॉन्फ़िगरेशन के रूप में वर्गीकृत करता है:
 
 ```bash
 RUN_CLI_SMOKE=1 \
@@ -307,15 +494,24 @@ OMNIROUTE_SMOKE_API_KEY_ENV="OMNIROUTE_API_KEY" \
 node --import tsx/esm --test tests/integration/upstream-cli-smoke.int.test.ts
 ```
 
-वैकल्पिक: `OMNIROUTE_SMOKE_TARGETS="codex,opencode,qwen"` स्वीप को सीमित करता है;
-`OMNIROUTE_SMOKE_TIMEOUT_MS` प्रत्येक लक्ष्य के लिए 120s टाइमआउट को ओवरराइड करता है।
+वैकल्पिक: `OMNIROUTE_SMOKE_TARGETS="codex,opencode,qwen,omp"` स्वीप को प्रतिबंधित करता है; `OMNIROUTE_SMOKE_TIMEOUT_MS` 120s प्रति-लक्ष्य टाइमआउट को ओवरराइड करता है।
 
 ---
 
+## डिस्कनेक्ट करें, पुनः कनेक्ट करें या अनइंस्टॉल करें
+
+`omniroute config disconnect <tool>` OmniRoute Claude कोड (`claude`) या Codex (`codex`) से बाहर निकालता है। जब OmniRoute से पहले का बैकअप मौजूद होता है, तो यह उन सेटिंग्स के मानों को वापस रख देता है। `~/.codex/auth.json` में Codex `OPENAI_API_KEY` अपवाद है: इसे केवल हटाया जाता है, कभी बहाल नहीं किया जाता है, इसलिए यदि आपके पास अपनी चाबी है तो उसे स्वयं वापस रख लें। `omniroute config reconnect <tool>` टूल कनेक्ट होने के दौरान लिए गए नवीनतम बैकअप से OmniRoute सेटिंग्स को वापस कॉपी करता है। दोनों ने OmniRoute के साथ काम करना बंद कर दिया: वे टूल की अपनी फ़ाइलों को संपादित करते हैं और `<DATA_DIR>/backups/<tool>/` में बैकअप का पुन: उपयोग करते हैं। देखें [जब OmniRoute स्वयं पहुंच योग्य नहीं है](../architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) ।
+
+Claude कोड को OmniRoute से कनेक्टेड माना जाता है जब उसका `env.ANTHROPIC_BASE_URL` OmniRoute के पोर्ट पर एक लोकलहोस्ट एड्रेस होता है, या URL OmniRoute वहीं लिखा होता है: डैशबोर्ड अप्लाई और `omniroute config set claude` प्रत्येक URL रिकॉर्ड करता है जो वे `<DATA_DIR>/cli-tools/claude-gateway-urls.json` में लिखते हैं। कोई भी अन्य URL आपका अपना प्रदाता है, जिसे `disconnect` पुनर्स्थापित करता है और `reconnect` प्रतिस्थापित करता है। डैशबोर्ड कार्ड उसी परीक्षण का उपयोग करता है। एक रिमोट या टनल URL जिसे आपने हाथ से `settings.json` में टाइप किया है, उसे OmniRoute से लागू करने के बाद गिना जाता है।
+
+`omniroute uninstall` वैश्विक npm पैकेज को हटा देता है और डेटा निर्देशिका रखता है। क्लाइंट कॉन्फ़िगरेशन बैकअप को कॉपी करने के बाद, `omniroute uninstall --full` डेटा निर्देशिका को भी मिटा देता है। [अनइंस्टॉल गाइड](./UNINSTALL.md) देखें.
+
 ## यह भी देखें
 
-- [Claude Code कॉन्फ़िगरेशन](./CLAUDE-CODE-CONFIGURATION.md) — Claude Code की अधिक विस्तृत मार्गदर्शिका
-- [Codex CLI कॉन्फ़िगरेशन](./CODEX-CLI-CONFIGURATION.md) — एक बार किया जाने वाला `[model_providers.omniroute]` बेस सेटअप
-- [रिमोट मोड](./REMOTE-MODE.md) — कॉन्टेक्स्ट, सीमित-स्कोप वाले एक्सेस टोकन और रिमोट सर्वर का संचालन
-- [CLI टूल्स संदर्भ](../reference/CLI-TOOLS.md) — समर्थित टूल्स और डैशबोर्ड पेजों की पूरी सूची
-- [सेटअप गाइड](./SETUP_GUIDE.md) — इंस्टॉल करने के तरीके और पहली बार चलाने पर ऑनबोर्डिंग
+- [Claude कोड कॉन्फ़िगरेशन](./CLAUDE-CODE-CONFIGURATION.md) — गहन Claude कोड गाइड
+- [Codex CLI कॉन्फ़िगरेशन](./CODEX-CLI-CONFIGURATION.md) — एक बार का `[model_providers.omniroute]` आधार सेटअप
+- [रिमोट मोड](./REMOTE-MODE.md) — संदर्भ, स्कोप्ड एक्सेस टोकन, रिमोट सर्वर चलाना
+- [CLI टूल्स संदर्भ](../reference/CLI-TOOLS.md) — समर्थित टूल + डैशबोर्ड पृष्ठों की पूरी सूची
+- [सेटअप गाइड](./SETUP_GUIDE.md) — इंस्टाल विधियाँ और प्रथम-रन ऑनबोर्डिंग
+- [सत्र एफ़िनिटी](./CODEX-CLI-CONFIGURATION.md#1-session-affinity--pin-one-conversation-to-one-account) — `sessionAffinityTtlMs`, Qoder सहित किसी भी प्रदाता के लिए प्रति सत्र एक खाता रखता है; डिफ़ॉल्ट `0` इसे बंद कर देता है
+- [अनइंस्टॉल करें गाइड](./UNINSTALL.md) — क्लाइंट कॉन्फ़िगरेशन को वापस लाएं और OmniRoute को हटा दें

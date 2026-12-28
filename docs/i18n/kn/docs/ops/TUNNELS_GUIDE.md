@@ -125,51 +125,46 @@ curl -X POST http://localhost:20128/api/tunnels/cloudflared \
 
 ## 2. ngrok
 
-`src/lib/ngrokTunnel.ts` **`@ngrok/ngrok` SDK** ಅನ್ನು ಬಳಸುತ್ತದೆ (ಪ್ರಕ್ರಿಯೆಯೊಳಗೆಯೇ, CLI
-ಉಪಪ್ರಕ್ರಿಯೆ ಇಲ್ಲದೆ). ಪೂರ್ವನಿರ್ಮಿತ ಬೈನರಿಗಳಿಲ್ಲದ ಪ್ಲಾಟ್ಫಾರ್ಮ್ಗಳಲ್ಲಿ ಆ್ಯಪ್ ಬೂಟ್ ಆಗುವಾಗ
-ವಿಫಲವಾಗದಂತೆ, ಮೊದಲ ಪ್ರಾರಂಭದ ವೇಳೆ ಮಾತ್ರ ಸ್ಥಳೀಯ ಮಾಡ್ಯೂಲ್ ಅನ್ನು ಆಮದು ಮಾಡಲಾಗುತ್ತದೆ.
+`src/lib/ngrokTunnel.ts` ಬಳಸುತ್ತದೆ**`@ngrok/ngrok` SDK** (ಪ್ರಕ್ರಿಯೆಯಲ್ಲಿ, ಯಾವುದೇ CLI ಉಪಪ್ರಕ್ರಿಯೆ ಇಲ್ಲ). ಸ್ಥಳೀಯ ಮಾಡ್ಯೂಲ್ ಅನ್ನು ಮೊದಲ ಪ್ರಾರಂಭದಲ್ಲಿ ಸೋಮಾರಿಯಾಗಿ ಆಮದು ಮಾಡಿಕೊಳ್ಳಲಾಗುತ್ತದೆ ಆದ್ದರಿಂದ ಪೂರ್ವನಿರ್ಮಿತ ಬೈನರಿಗಳಿಲ್ಲದ ಪ್ಲಾಟ್ಫಾರ್ಮ್ಗಳು ಬೂಟ್ನಲ್ಲಿ ಅಪ್ಲಿಕೇಶನ್ ಅನ್ನು ಮುರಿಯುವುದಿಲ್ಲ.
 
 ### ಪೂರ್ವಾಪೇಕ್ಷಿತಗಳು
 
-1. <https://ngrok.com> ನಲ್ಲಿ ನೋಂದಾಯಿಸಿ.
-2. ngrok ಡ್ಯಾಶ್ಬೋರ್ಡ್ನಿಂದ ನಿಮ್ಮ authtoken ಅನ್ನು ನಕಲಿಸಿ.
-3. ಅದನ್ನು ಈ ಕೆಳಗಿನ ಯಾವುದಾದರೂ ವಿಧಾನದ ಮೂಲಕ ಒದಗಿಸಿ:
+1. <https://ngrok.com> ನಲ್ಲಿ ಸೈನ್ ಅಪ್ ಮಾಡಿ.
+2. ngrok ಡ್ಯಾಶ್ಬೋರ್ಡ್ನಿಂದ ನಿಮ್ಮ ಆಥೋಕನ್ ಅನ್ನು ನಕಲಿಸಿ.
+3. ಇದನ್ನು ಈ ಮೂಲಕ ಒದಗಿಸಿ:
    - `.env`: `NGROK_AUTHTOKEN=<token>`, ಅಥವಾ
-   - ಡ್ಯಾಶ್ಬೋರ್ಡ್: **Settings → Tunnels → ngrok**, ಅಥವಾ
-   - REST ಬಾಡಿ (ಒಂದು ಬಾರಿ): `{"action":"enable","authToken":"<token>"}`.
+   - ಡ್ಯಾಶ್ಬೋರ್ಡ್:** ಸೆಟ್ಟಿಂಗ್ಗಳು → ಸುರಂಗಗಳು → ngrok** , ಅಥವಾ
+   - REST ದೇಹ (ಒಂದು-ಶಾಟ್): `{"action":"enable","authToken":"<token>"}`, ಈ ಯಂತ್ರ ಅಥವಾ ಅದರ ಸ್ಥಳೀಯ ನೆಟ್ವರ್ಕ್ನಿಂದ ಮಾತ್ರ ಸ್ವೀಕರಿಸಲಾಗಿದೆ (ಲೂಪ್ಬ್ಯಾಕ್ ಅಥವಾ ಖಾಸಗಿ LAN, ರಿವರ್ಸ್ ಪ್ರಾಕ್ಸಿ ಮೂಲಕ ಎಂದಿಗೂ). ರಿಮೋಟ್ ಡ್ಯಾಶ್ಬೋರ್ಡ್ ಸರ್ವರ್ನ `NGROK_AUTHTOKEN` ನೊಂದಿಗೆ ಸುರಂಗವನ್ನು ಸಕ್ರಿಯಗೊಳಿಸುತ್ತದೆ.
 
-ಯಾವುದನ್ನೂ ಕಾನ್ಫಿಗರ್ ಮಾಡದಿದ್ದರೆ, ಸ್ಥಿತಿಯು `phase: "needs_auth"` ಅನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ.
+ಎರಡನ್ನೂ ಕಾನ್ಫಿಗರ್ ಮಾಡದಿದ್ದರೆ, ಸ್ಥಿತಿಯು `phase: "needs_auth"` ಹಿಂತಿರುಗಿಸುತ್ತದೆ.
 
-### REST ಮೂಲಕ ಸಕ್ರಿಯಗೊಳಿಸುವುದು / ನಿಷ್ಕ್ರಿಯಗೊಳಿಸುವುದು
+### REST ಮೂಲಕ ಸಕ್ರಿಯಗೊಳಿಸಿ / ನಿಷ್ಕ್ರಿಯಗೊಳಿಸಿ
 
 ```bash
-# ಸಕ್ರಿಯಗೊಳಿಸಿ (env ನಿಂದ NGROK_AUTHTOKEN ಅನ್ನು ಬಳಸುತ್ತದೆ)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# ಇನ್ಲೈನ್ ಟೋಕನ್ನೊಂದಿಗೆ ಸಕ್ರಿಯಗೊಳಿಸಿ
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable","authToken":"2abc..."}'
 
-# ಸ್ಥಿತಿ
+# Status
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# ನಿಷ್ಕ್ರಿಯಗೊಳಿಸಿ
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-ಪ್ರತಿಕ್ರಿಯೆಯು ನಿಯೋಜಿಸಲಾದ `publicUrl` ಅನ್ನು ಒಳಗೊಂಡಿರುತ್ತದೆ (ಉದಾ.
-`https://abcd-1234.ngrok-free.app`). ಕಸ್ಟಮ್ ಡೊಮೇನ್ಗಳು, ಪ್ರದೇಶಗಳು ಮತ್ತು ನೀತಿ ನಿಯಮಗಳನ್ನು
-ngrok ಡ್ಯಾಶ್ಬೋರ್ಡ್ನಲ್ಲಿ ಕಾನ್ಫಿಗರ್ ಮಾಡಬೇಕು — OmniRoute ಸ್ವತಃ ಸ್ಥಳೀಯ ಗುರಿ URL ಅನ್ನು
-SDK ಗೆ ಫಾರ್ವರ್ಡ್ ಮಾಡುವುದಷ್ಟೇ ಮಾಡುತ್ತದೆ.
+ಪ್ರತಿಕ್ರಿಯೆಯು ನಿಯೋಜಿಸಲಾದ `publicUrl` ಅನ್ನು ಒಳಗೊಂಡಿದೆ (ಉದಾ `https://abcd-1234.ngrok-free.app`). ಕಸ್ಟಮ್ ಡೊಮೇನ್ಗಳು, ಪ್ರದೇಶಗಳು ಮತ್ತು ನೀತಿ ನಿಯಮಗಳನ್ನು ngrok ಡ್ಯಾಶ್ಬೋರ್ಡ್ನಲ್ಲಿ ಕಾನ್ಫಿಗರ್ ಮಾಡಬೇಕು — OmniRoute ಸ್ವತಃ ಸ್ಥಳೀಯ ಗುರಿ URL SDK ಗೆ ಫಾರ್ವರ್ಡ್ ಮಾಡುತ್ತದೆ.
 
 ## 3. Tailscale Funnel
 
@@ -230,9 +225,9 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
 | --------------- | ------------------------------------ |
 | `TAILSCALE_BIN` | `tailscale` ಬೈನರಿ ಪಥವನ್ನು ಅತಿಕ್ರಮಿಸಿ |
 
-## ಎಂಡ್ಪಾಯಿಂಟ್ ಸಾರಾಂಶ
+## ಅಂತ್ಯಬಿಂದು ಸಾರಾಂಶ
 
-| ಎಂಡ್ಪಾಯಿಂಟ್                           | ವಿಧಾನ  | ಬಾಡಿ                                | ದೃಢೀಕರಣ  |
+| ಅಂತ್ಯಬಿಂದು                            | ವಿಧಾನ  | ದೇಹ                                 | ದೃಢೀಕರಣ  |
 | ------------------------------------- | ------ | ----------------------------------- | -------- |
 | `/api/tunnels/cloudflared`            | `GET`  | —                                   | ನಿರ್ವಹಣೆ |
 | `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | ನಿರ್ವಹಣೆ |
@@ -246,8 +241,9 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
 | `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | ನಿರ್ವಹಣೆ |
 | `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | ನಿರ್ವಹಣೆ |
 
-ಯಾವುದೇ ಕೇಂದ್ರೀಯ `/api/settings/tunnels` ಎಂಡ್ಪಾಯಿಂಟ್ ಇಲ್ಲ — ಪ್ರತಿಯೊಂದು ಬ್ಯಾಕೆಂಡ್
-ಸ್ವತಂತ್ರವಾಗಿದೆ.
+ಕೇಂದ್ರೀಯ `/api/settings/tunnels` ಅಂತ್ಯಬಿಂದು — ಇಲ್ಲ ಪ್ರತಿ ಬ್ಯಾಕೆಂಡ್ ಸ್ವತಂತ್ರವಾಗಿರುತ್ತದೆ.
+
+ngrok `POST` ಲೂಪ್ಬ್ಯಾಕ್ ಅಥವಾ ಖಾಸಗಿ LAN ನಿಂದ ಮಾತ್ರ ದೇಹದಲ್ಲಿ `authToken` ಅನ್ನು ಸ್ವೀಕರಿಸುತ್ತದೆ; ರಿಮೋಟ್ ಕಾಲರ್ `403` ಪಡೆಯುತ್ತಾನೆ ಮತ್ತು ಸರ್ವರ್ನ `NGROK_AUTHTOKEN` ನೊಂದಿಗೆ ಸುರಂಗವನ್ನು ಸಕ್ರಿಯಗೊಳಿಸುತ್ತಾನೆ.
 
 ## OAuth ಕಾಲ್ಬ್ಯಾಕ್ ಪರಿಗಣನೆಗಳು
 
@@ -286,37 +282,29 @@ Tunnels ಗಳಲ್ಲಿ ಪ್ರತಿ ಮರುಪ್ರಾರಂಭದ ನ
 ನಿಯಮಿತವಾಗಿ ಪೋಲ್ ಮಾಡಿ. ಒಂದೇ ಸಮಯದಲ್ಲಿ ಒಂದಕ್ಕಿಂತ ಹೆಚ್ಚು ಬ್ಯಾಕೆಂಡ್ಗಳನ್ನು ಚಲಾಯಿಸಲು
 ಅನುಮತಿ ಇದೆ; OmniRoute ಪ್ರತಿಯೊಂದನ್ನೂ ಸ್ವತಂತ್ರವಾಗಿ ಟ್ರ್ಯಾಕ್ ಮಾಡುತ್ತದೆ.
 
-## ಸಮಸ್ಯೆ ನಿವಾರಣೆ
+## ದೋಷನಿವಾರಣೆ
 
-### "cloudflared ಬೈನರಿ ಕಂಡುಬಂದಿಲ್ಲ"
+### "ಕ್ಲೌಡ್ಫ್ಲೇರ್ಡ್ ಬೈನರಿ ಕಂಡುಬಂದಿಲ್ಲ"
 
-ಮೊದಲ ಬಳಕೆಯಲ್ಲಿ OmniRoute ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಸ್ಥಾಪಿಸಲು ಪ್ರಯತ್ನಿಸುತ್ತದೆ. ಸ್ಥಾಪನೆಯನ್ನು
-ನಿರ್ಬಂಧಿಸಿದ್ದರೆ (ನಿರ್ಬಂಧಿತ ನೆಟ್ವರ್ಕ್, GitHub ಪ್ರವೇಶವಿಲ್ಲ), `cloudflared` ಅನ್ನು
-<https://github.com/cloudflare/cloudflared/releases> ನಿಂದ ಕೈಯಾರೆ ಡೌನ್ಲೋಡ್ ಮಾಡಿ
-ಮತ್ತು `CLOUDFLARED_BIN=/path/to/cloudflared` ಹೊಂದಿಸಿ.
+OmniRoute ಮೊದಲ ಬಳಕೆಯಲ್ಲಿ ಸ್ವಯಂ-ಸ್ಥಾಪಿಸಲು ಪ್ರಯತ್ನಿಸುತ್ತದೆ. ಅನುಸ್ಥಾಪನೆಯನ್ನು ನಿರ್ಬಂಧಿಸಿದರೆ (ನಿರ್ಬಂಧಿತ ನೆಟ್ವರ್ಕ್, GitHub ಪ್ರವೇಶವಿಲ್ಲ), `cloudflared` ಹಸ್ತಚಾಲಿತವಾಗಿ ಡೌನ್ಲೋಡ್ ಮಾಡಿ
+<https://github.com/cloudflare/cloudflared/releases> ಮತ್ತು ಸೆಟ್
+`CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### "ngrok: authtoken ಅಗತ್ಯವಿದೆ"
+### "ngrok: ಅಧಿಕೃತ ಅಗತ್ಯವಿದೆ"
 
-`phase: "needs_auth"` ಎಂದರೆ ಯಾವುದೇ authtoken ಕಂಡುಬಂದಿಲ್ಲ. `.env` ನಲ್ಲಿ
-`NGROK_AUTHTOKEN` ಹೊಂದಿಸಿ, ಡ್ಯಾಶ್ಬೋರ್ಡ್ ಮೂಲಕ ಅದನ್ನು ಕಾನ್ಫಿಗರ್ ಮಾಡಿ ಅಥವಾ ಸಕ್ರಿಯಗೊಳಿಸುವ
-POST ಬಾಡಿಯಲ್ಲಿ `authToken` ಅನ್ನು ರವಾನಿಸಿ.
+`phase: "needs_auth"` ಎಂದರೆ ಯಾವುದೇ ಅಧಿಕೃತ ಪತ್ತೆಯಾಗಿಲ್ಲ. `NGROK_AUTHTOKEN` `.env` ನಲ್ಲಿ ಹೊಂದಿಸಿ, ಅದನ್ನು ಡ್ಯಾಶ್ಬೋರ್ಡ್ ಮೂಲಕ ಕಾನ್ಫಿಗರ್ ಮಾಡಿ ಅಥವಾ, ಈ ಯಂತ್ರ ಅಥವಾ ಅದರ ಸ್ಥಳೀಯ ನೆಟ್ವರ್ಕ್ನಿಂದ, POST ಬಾಡಿಯನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಿ `authToken` ರವಾನಿಸಿ.
 
-### "tailscale: funnel ಸಕ್ರಿಯಗೊಂಡಿಲ್ಲ"
+### "ಟೈಲ್ಸ್ಕೇಲ್: ಫನಲ್ ಅನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಲಾಗಿಲ್ಲ"
 
-ಸಕ್ರಿಯಗೊಳಿಸುವಿಕೆಯ ಪ್ರತಿಕ್ರಿಯೆಯಲ್ಲಿ `funnelNotEnabled: true` ಇದ್ದಾಗ, ನಿಮ್ಮ tailnet ಗಾಗಿ
-Funnel ನಿಷ್ಕ್ರಿಯಗೊಂಡಿರುತ್ತದೆ. ಹಿಂತಿರುಗಿಸಲಾದ `enableUrl` ಅನ್ನು (ಅಥವಾ ನಿರ್ವಾಹಕ
-ಕನ್ಸೋಲ್ನ ವೈಶಿಷ್ಟ್ಯ ಪುಟವನ್ನು) ತೆರೆಯಿರಿ ಮತ್ತು Funnel ಅನ್ನು ಆನ್ ಮಾಡಿ.
+ಸಕ್ರಿಯಗೊಳಿಸುವ ಪ್ರತಿಕ್ರಿಯೆಯು `funnelNotEnabled: true` ಒಳಗೊಂಡಿರುವಾಗ, ನಿಮ್ಮ ಟೈಲ್ನೆಟ್ಗಾಗಿ ಫನಲ್ ಅನ್ನು ನಿಷ್ಕ್ರಿಯಗೊಳಿಸಲಾಗುತ್ತದೆ. ಹಿಂತಿರುಗಿದ `enableUrl` (ಅಥವಾ ನಿರ್ವಾಹಕ ಕನ್ಸೋಲ್ ವೈಶಿಷ್ಟ್ಯದ ಪುಟ) ತೆರೆಯಿರಿ ಮತ್ತು ಫನಲ್ ಅನ್ನು ಟಾಗಲ್ ಆನ್ ಮಾಡಿ.
 
-### ಟನಲ್ URL ಬದಲಾವಣೆಗಳು OAuth ಅನ್ನು ಹಾಳುಮಾಡುತ್ತವೆ
+### ಸುರಂಗ URL ಬದಲಾವಣೆಗಳು ಬ್ರೇಕ್ OAuth
 
-ಕಾಯ್ದಿರಿಸಿದ ಡೊಮೇನ್ನೊಂದಿಗೆ ngrok ಅಥವಾ Tailscale Funnel ಅನ್ನು ಬಳಸಿ (ಎರಡೂ ಪ್ರತಿ
-ನೋಡ್ಗೆ ಸ್ಥಿರವಾಗಿರುತ್ತವೆ). Cloudflare Quick Tunnels ವಿನ್ಯಾಸತಃ ಕ್ಷಣಿಕವಾಗಿದ್ದು,
-ದೀರ್ಘಾವಧಿಯ OAuth ಕಾಲ್ಬ್ಯಾಕ್ಗಳಿಗೆ ಶಿಫಾರಸು ಮಾಡಲಾಗುವುದಿಲ್ಲ.
+ಕಾಯ್ದಿರಿಸಿದ ಡೊಮೇನ್ ಅಥವಾ Tailscale ಫನಲ್ನೊಂದಿಗೆ ngrok ಬಳಸಿ (ಎರಡೂ ಪ್ರತಿ ನೋಡ್ಗೆ ಸ್ಥಿರವಾಗಿರುತ್ತದೆ). Cloudflare ಕ್ವಿಕ್ ಟನಲ್ಗಳು ವಿನ್ಯಾಸದಿಂದ ಅಲ್ಪಕಾಲಿಕವಾಗಿವೆ ಮತ್ತು ದೀರ್ಘಾವಧಿಯ OAuth ಕಾಲ್ಬ್ಯಾಕ್ಗಳಿಗೆ ಶಿಫಾರಸು ಮಾಡುವುದಿಲ್ಲ.
 
-### Tailscale ಗಾಗಿ Linux/macOS ನಲ್ಲಿ ಅನುಮತಿ ನಿರಾಕರಿಸಲಾಗಿದೆ
+### Tailscale ಗೆ Linux/macOS ನಲ್ಲಿ ಅನುಮತಿ ನಿರಾಕರಿಸಲಾಗಿದೆ
 
-`tailscaled` ಗೆ root ಅಗತ್ಯವಿದೆ. ಸಂಬಂಧಿತ POST ಎಂಡ್ಪಾಯಿಂಟ್ಗೆ `sudoPassword` ಒದಗಿಸಿ
-ಅಥವಾ ಡೀಮನ್ ಅನ್ನು ನೀವೇ ಚಲಾಯಿಸಿ (`sudo systemctl start tailscaled`).
+`tailscaled` ರೂಟ್ ಅಗತ್ಯವಿದೆ. ಸಂಬಂಧಿತ POST ಅಂತಿಮ ಬಿಂದುವಿಗೆ `sudoPassword` ಒದಗಿಸಿ, ಅಥವಾ ಡೀಮನ್ ಅನ್ನು ನೀವೇ ಚಲಾಯಿಸಿ (`sudo systemctl start tailscaled`).
 
 ## ಇದನ್ನೂ ನೋಡಿ
 

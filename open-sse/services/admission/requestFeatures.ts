@@ -50,6 +50,12 @@ function saturateCount(n: number): number {
   return n;
 }
 
+function countToolEntry(entry: unknown): number {
+  if (!isPlainObject(entry)) return 1;
+  const declarations = asArray(entry.functionDeclarations);
+  return declarations ? saturateCount(declarations.length) : 1;
+}
+
 /**
  * Count all recognized tool aliases/layers under one shared entry budget.
  * If their combined length cannot be inspected completely, saturate before indexed access
@@ -78,15 +84,7 @@ function countTools(layers: Array<Record<string, unknown>>): number {
   let total = 0;
   for (const source of sources) {
     for (let i = 0; i < source.length; i++) {
-      const entry = source[i];
-      if (isPlainObject(entry)) {
-        const declarations = asArray(entry.functionDeclarations);
-        if (declarations) {
-          total = Math.min(Number.MAX_SAFE_INTEGER, total + saturateCount(declarations.length));
-          continue;
-        }
-      }
-      total = Math.min(Number.MAX_SAFE_INTEGER, total + 1);
+      total = Math.min(Number.MAX_SAFE_INTEGER, total + countToolEntry(source[i]));
     }
   }
   return total;

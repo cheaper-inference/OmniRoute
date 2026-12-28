@@ -82,6 +82,27 @@ test("import-json keeps the legacy boolean codexServiceTier that the Codex resol
   }
 });
 
+test("import-json still validates ACP custom agents, which PATCH does not accept", async () => {
+  const agent = {
+    id: "local-agent",
+    name: "Local agent",
+    binary: "my-agent",
+    versionCommand: "my-agent --version",
+    providerAlias: "local-agent",
+    spawnArgs: [],
+    protocol: "stdio",
+  };
+  const valid = await importSettings({ customAgents: [agent] });
+  assert.equal("ignoredKeys" in valid, false);
+  let stored = (await settingsDb.getSettings()) as Record<string, unknown>;
+  assert.deepEqual(stored.customAgents, [agent]);
+
+  const invalid = await importSettings({ customAgents: [{ ...agent, protocol: "ftp" }] });
+  assert.deepEqual(invalid.ignoredKeys, ["customAgents"]);
+  stored = (await settingsDb.getSettings()) as Record<string, unknown>;
+  assert.deepEqual(stored.customAgents, [agent], "the invalid list is not stored");
+});
+
 test("import-json stores the value the PATCH schema parsed, not the raw input", async () => {
   const body = await importSettings({
     connectionAwareExpansionMaxPerTarget: "8", // schema: z.coerce.number()

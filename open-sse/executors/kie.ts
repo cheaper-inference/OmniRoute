@@ -22,12 +22,35 @@ type KiePollInput = {
   token: string;
   timeoutMs: number;
   pollIntervalMs: number;
+  signal?: AbortSignal | null;
 };
 
 export type KieTaskRecord = {
   data: JsonObject;
   state: KieTaskState;
 };
+
+/**
+ * One KIE status read. A fetch that fails because the client left becomes `aborted()` (the
+ * 499 the poll loop throws between reads) instead of an error without a status (a 502).
+ */
+async function fetchKieTaskStatus(
+  url: string,
+  token: string,
+  signal: AbortSignal | null | undefined,
+  aborted: () => Error
+): Promise<Response> {
+  try {
+    return await fetch(url, {
+      ...(signal ? { signal } : {}),
+      method: "GET",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  } catch (error) {
+    if (signal?.aborted) throw aborted();
+    throw error;
+  }
+}
 
 function normalizeBaseUrl(baseUrl: string): string {
   return baseUrl.replace(/\/$/, "");
@@ -73,17 +96,18 @@ export class KieExecutor extends BaseExecutor {
     token,
     timeoutMs,
     pollIntervalMs,
+    signal,
   }: KiePollInput): Promise<KieTaskRecord> {
     const deadline = Date.now() + timeoutMs;
+    // A client disconnect ends the wait (the provider job keeps running upstream).
+    const aborted = () => Object.assign(new Error("Request aborted"), { status: 499 });
 
     while (Date.now() < deadline) {
+      if (signal?.aborted) throw aborted();
       const pollUrl = new URL(statusUrl);
       pollUrl.searchParams.set("taskId", String(taskId));
 
-      const res = await fetch(pollUrl.toString(), {
-        method: "GET",
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetchKieTaskStatus(pollUrl.toString(), token, signal, aborted);
 
       if (!res.ok) {
         const error = await res.text();
@@ -99,9 +123,10 @@ export class KieExecutor extends BaseExecutor {
         return { data: recordData, state };
       }
 
-      await sleep(pollIntervalMs);
+      await sleep(pollIntervalMs, signal);
     }
 
+    if (signal?.aborted) throw aborted();
     throw Object.assign(new Error("Kie task timed out"), { status: 504 });
   }
 }

@@ -270,6 +270,26 @@ describe("RequestCountByProviderDateTable", () => {
     expect(String(fetchMock.mock.calls.at(-1)?.[0])).toContain("date=2026-10-20");
   });
 
+  it("reuses shared rows and fetches only an independent date selection", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ rows: [ROWS[0]] })));
+    vi.stubGlobal("fetch", fetchMock);
+    wrap(<RequestCountByProviderDateTable range="7d" sharedRows={ROWS} />);
+    expect(screen.getByText("openai")).toBeTruthy();
+    expect(screen.getByText("anthropic")).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText("Date"), { target: { value: "2026-10-20" } });
+    await act(async () => {});
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0][0])).toContain("date=2026-10-20");
+    expect(screen.queryByText("anthropic")).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("Date"), { target: { value: "" } });
+    await act(async () => {});
+    expect(screen.getByText("anthropic")).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("shows the empty and error states", async () => {
     vi.stubGlobal(
       "fetch",

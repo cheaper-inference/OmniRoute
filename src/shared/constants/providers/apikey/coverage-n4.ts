@@ -1,0 +1,82 @@
+export const APIKEY_PROVIDERS_COVERAGE_N4 = {
+  merkium: {
+    id: "merkium",
+    alias: "merkium",
+    name: "Merkium",
+    icon: "api",
+    color: "#6D28D9",
+    textIcon: "MK",
+    website: "https://www.merkium.nl",
+    serviceKinds: ["llm"],
+    passthroughModels: true,
+    hasFree: true,
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
+    freeNote:
+      "Seven documented models are free with no card. Each key allows 30 requests per minute, and no daily cap is published. The service is run by an individual without a registered company (checked 2026-12-13)",
+    apiHint:
+      "Use https://chat.merkium.nl/api/v1 with a key from the Merkium console. GET /api/v1/models needs the key.",
+  },
+  "gonka-broker": {
+    id: "gonka-broker",
+    alias: "gonka-broker",
+    name: "Gonka Broker",
+    icon: "api",
+    color: "#047857",
+    textIcon: "GB",
+    website: "https://gonkabroker.com",
+    serviceKinds: ["llm"],
+    passthroughModels: true,
+    hasFree: true,
+    freeNote:
+      "Verify a mobile number by SMS (no VoIP or landline). Each account then gets at least 1M tokens a month across the catalog, with no card (checked 2026-12-13)",
+    apiHint:
+      "Use https://proxy.gonkabroker.com/v1 with a Gonka Broker API key. The model list at /v1/models is public.",
+  },
+  moark: {
+    id: "moark",
+    alias: "moark",
+    name: "Moark",
+    icon: "api",
+    color: "#9A3412",
+    textIcon: "MO",
+    website: "https://moark.com",
+    serviceKinds: ["llm"],
+    passthroughModels: true,
+    hasFree: false,
+    freeNote:
+      "Models are billed from purchased packages. A trial token gives 100 calls a day on selected models, and real-name verification is required (checked 2026-12-13)",
+    apiHint: "Use https://api.moark.com/v1 with a Moark access token.",
+  },
+  munito: {
+    id: "munito",
+    alias: "munito",
+    name: "Munito",
+    icon: "api",
+    color: "#1E40AF",
+    textIcon: "MU",
+    website: "https://munito.ai",
+    serviceKinds: ["llm"],
+    passthroughModels: true,
+    hasFree: false,
+    freeNote:
+      "A verified phone number unlocks daily token limits per chat model on spare capacity. OmniRoute does not count this offer yet. The operator, Munito AI France SAS, was founded in October 2026 (checked 2026-12-13)",
+    apiHint:
+      "Use https://api.munito.ai/inference/v1 with a Munito API key. The model list is public.",
+  },
+  "experiential-labs": {
+    id: "experiential-labs",
+    alias: "experiential-labs",
+    name: "Experiential Labs",
+    icon: "api",
+    color: "#9D174D",
+    textIcon: "XL",
+    website: "https://www.experientiallabs.ai",
+    serviceKinds: ["llm"],
+    passthroughModels: true,
+    hasFree: false,
+    freeNote:
+      "A $1 card verification unlocks 1M tokens a day on core models. OmniRoute does not count this offer yet. Free-plan prompts may be used for training or licensing (checked 2026-12-13)",
+    apiHint: "Use https://api.experientiallabs.ai/v1 with an Experiential Labs API key.",
+  },
+};

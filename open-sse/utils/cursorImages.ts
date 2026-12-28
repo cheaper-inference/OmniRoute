@@ -29,6 +29,8 @@ import {
   OutboundUrlGuardError,
 } from "@/shared/network/outboundUrlGuard";
 import type { EncodedImage } from "./cursorAgentProtobuf.ts";
+import { resolveProxyForRequest } from "./proxyFetch.ts";
+import { createPinnedFetch } from "./remoteMediaFetch.ts";
 
 type SharpFactory = (typeof import("sharp"))["default"];
 
@@ -213,27 +215,55 @@ export function assertResolvedAddressesPublic(addresses: string[]): void {
   }
 }
 
+type PinnedAddresses = Array<{ address: string; family: number }>;
+
 /**
- * Defence-in-depth against DNS-rebinding SSRF: `parseAndValidatePublicUrl`
- * only checks the hostname *string*, so a public-looking host that resolves to
- * a private/metadata IP would otherwise be fetched. Resolve the host and
- * reject if ANY answer is private. IP literals are skipped (already validated
- * by the guard above). This narrows — but doesn't fully eliminate — the
- * TOCTOU window between our resolution and fetch's own; a connection-time IP
- * filter (e.g. ssrf-req-filter) on the shared outbound guard would close it
- * for every caller.
+ * Resolve the host and reject if ANY answer is private: `parseAndValidatePublicUrl` only checks
+ * the hostname *string*, so a public-looking host that resolves to a private/metadata IP would
+ * otherwise be fetched. Returns the checked answers, which the hop then connects to directly
+ * (see imageHopFetch), so the connection never resolves the name a second time. An IP literal
+ * is its own answer (already validated by the guard above).
  */
-async function assertHostnameResolvesPublic(hostname: string): Promise<void> {
+async function assertHostnameResolvesPublic(hostname: string): Promise<PinnedAddresses> {
   const bare =
     hostname.startsWith("[") && hostname.endsWith("]") ? hostname.slice(1, -1) : hostname;
-  if (isIP(bare)) return; // IP literal — already checked by the URL guard.
-  let resolved: Array<{ address: string }>;
+  const literalFamily = isIP(bare);
+  if (literalFamily) return [{ address: bare, family: literalFamily }];
+  let resolved: PinnedAddresses;
   try {
     resolved = await dns.promises.lookup(bare, { all: true });
   } catch {
     throw new CursorImageError("Image URL host could not be resolved.");
   }
+  if (resolved.length === 0) {
+    throw new CursorImageError("Image URL host could not be resolved.");
+  }
   assertResolvedAddressesPublic(resolved.map((r) => r.address));
+  return resolved;
+}
+
+const openPinnedConnection = (addresses: PinnedAddresses): typeof fetch =>
+  createPinnedFetch(addresses);
+let pinnedFetchFactory = openPinnedConnection;
+
+/**
+ * Test-only: replace how a connection pinned to the checked addresses is opened. A real pinned
+ * connection does not go through a mocked `globalThis.fetch`, so tests pass a factory that
+ * records the addresses and returns their mock. Production never calls this.
+ */
+export function setCursorImagePinnedFetchFactoryForTest(
+  factory?: (addresses: PinnedAddresses) => typeof fetch
+): void {
+  pinnedFetchFactory = factory ?? openPinnedConnection;
+}
+
+/**
+ * The fetch for one hop. A direct request connects only to the addresses that were just checked.
+ * A proxied request keeps the patched global fetch: the proxy resolves the name itself.
+ */
+function imageHopFetch(url: URL, addresses: PinnedAddresses): typeof fetch {
+  if (resolveProxyForRequest(url.toString()).proxyUrl) return fetch;
+  return pinnedFetchFactory(addresses);
 }
 
 async function fetchImageBytes(url: string): Promise<{ data: Buffer; mimeType: string }> {
@@ -244,14 +274,15 @@ async function fetchImageBytes(url: string): Promise<{ data: Buffer; mimeType: s
   let currentUrl = url;
   for (let hop = 0; hop <= MAX_IMAGE_REDIRECTS; hop++) {
     const parsed = validatePublicImageUrl(currentUrl);
-    // Resolve + IP-check the host (DNS-rebinding defence) before connecting.
-    await assertHostnameResolvesPublic(parsed.hostname);
+    // Resolve + IP-check the host, then connect only to the checked addresses.
+    const addresses = await assertHostnameResolvesPublic(parsed.hostname);
+    const hopFetch = imageHopFetch(parsed, addresses);
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), IMAGE_FETCH_TIMEOUT_MS);
     let response: Response;
     try {
-      response = await fetch(parsed.toString(), {
+      response = await hopFetch(parsed.toString(), {
         method: "GET",
         signal: controller.signal,
         redirect: "manual",

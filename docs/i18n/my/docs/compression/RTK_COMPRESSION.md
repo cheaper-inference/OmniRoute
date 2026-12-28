@@ -400,61 +400,71 @@ node --import tsx/esm --test \
 
 ---
 
-## Intensity အဆင့်များ (v3.8.16+)
+## ပြင်းထန်မှုအဆင့်များ (v3.8.16 +)
 
-RTK သည် **compression ပြင်းထန်မှု** နှင့် **လုံခြုံမှု** ကြား အချိုးကျ ရွေးချယ်နိုင်စေရန် **intensity အဆင့် ၃ ခု** ကို ပံ့ပိုးပေးသည်။ ထိုအဆင့်ကို engine config ရှိ `config.intensity` ဖြင့် သတ်မှတ်နိုင်သည်။
+RTK ထောက်ခံသည်။** ပြင်းထန်မှု အဆင့် ၃** အဲဒီကြားထဲမှာ အပေးအယူရှိတယ်။** compression ရန်လိုမှု** နှင့်** ဘေးကင်းရေး** . အဆင့်ကို engine config တွင် `config.intensity` မှတဆင့်သတ်မှတ်ထားသည်။
 
-### အဆင့် ၃ ခု
+### အဆင့် ၃
 
-| အဆင့်                | Truncation threshold            | Token သက်သာမှု | အန္တရာယ်   | သင့်လျော်သော အသုံးပြုမှု                    |
-| -------------------- | ------------------------------- | -------------- | ---------- | ------------------------------------------- |
-| `minimal`            | section တစ်ခုလျှင် စာကြောင်း ၂၄ | ~20-40%        | အလွန်နိမ့် | အရေးကြီး context ပါဝင်သော Production        |
-| `standard` (default) | section တစ်ခုလျှင် စာကြောင်း ၂၄ | ~50-70%        | နိမ့်      | နေ့စဉ် coding session များ                  |
-| `aggressive`         | section တစ်ခုလျှင် စာကြောင်း ၁၆ | ~70-90%        | အလယ်အလတ်   | ကြာရှည်သော session များ၊ အများဆုံး သက်သာမှု |
+| အဆင့်               | လိုင်းဘတ်ဂျက် (`maxLinesPerResult` x) | ခေါင်း/အမြီး မပါဘူးလား | တိုကင်ငွေစု | အန္တရာယ်      | အကောင်းဆုံး                                             |
+| ------------------- | ------------------------------------- | ---------------------- | ----------- | ------------- | ------------------------------------------------------- |
+| `minimal`           | x1.5 (ပုံမှန် 120 တွင် 180 လိုင်း)    | 24 / 24                | ~20-40%     | အရမ်းနည်းတယ်။ | ဝေဖန်ပိုင်းခြားနိုင်သော အကြောင်းအရာဖြင့် ထုတ်လုပ်ခြင်း။ |
+| `standard` (မူရင်း) | x1 (လိုင်း ၁၂၀)                       | 24 / 24                | ~50-70%     | နိမ့်သည်။     | နေ့စဉ် coding sessions များ                             |
+| `aggressive`        | x0.5 (လိုင်း 60)                      | 16 / 16                | ~70-90%     | လတ်           | ကြာရှည်စွာဆက်ရှင်များ၊ အများဆုံးငွေစုသည်။               |
 
-### Truncation ဖြစ်ပေါ်ရာ နေရာ
+Intensity သည် အတိုင်းအတာကိုသာ တိုင်းတာသည်။**line/char ဘတ်ဂျက်** . ၎င်းသည် ဘေးကင်းသောခလုတ်တစ်ခုမဟုတ်ပါ- စစ်ထုတ်သည့်အဆင့်တိုင်းသည် အဆင့်တိုင်းတွင်အလုပ်လုပ်သည်၊ ထို့ကြောင့် `minimal` filter ၏ `dropPatterns` ကိုက်ညီသည့်လိုင်းများကို လွှတ်ချလိုက်ပြီး ၎င်း၏ `includePatterns` ဆက်လက်အသုံးပြုနေဆဲဖြစ်သည်။
 
-Truncation threshold သည် `lineFilter.ts` ကို သက်ရောက်စေသည်-
+### ဖြတ်တောက်မှု ဖြစ်ပွားသည့်နေရာ
+
+ဘတ်ဂျက်ကို `open-sse/services/compression/engines/rtk/index.ts:573` (`effectiveMaxLines`) ဖြင့် ခေါ်ဆိုသောဆိုက် (`index.ts:369-374`) တွင် `maxLinesPerResult` / `maxCharsPerResult` တွင် အတိုင်းအတာဖြင့် တွက်ချက်ပြီး `smartTruncate()` (`engines/rtk/smartTruncate.ts`)
 
 ```ts
-// open-sse/services/compression/engines/rtk/index.ts:329-330 မှ
-config.intensity === "aggressive" ? 16 : 24,
-config.intensity === "aggressive" ? 16 : 24,
+// index.ts:372-374
+maxLines: effectiveMaxLines(config.maxLinesPerResult, config.intensity),
+maxChars: config.maxCharsPerResult,
+preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
-Section တစ်ခုချင်းစီ၏ **head** နှင့် **tail** ကို ထိန်းသိမ်းထားပြီး၊ truncation အစပြုသောအခါ အလယ်ပိုင်း အကြောင်းအရာများကို ဖျက်လိုက်ပါသည်။
+နှစ်ခုလုံး** ခေါင်း** နှင့်** အမြီး** အပိုင်းတစ်ခုစီကို ထိန်းသိမ်းထားသည်။ ဖြတ်ပိုင်းစတင်သည့်အခါ အလယ်အလတ်အကြောင်းအရာကို ကျဆင်းသွားစေသည်။ ဇကာတစ်ခု၏ `preserve.*Patterns` နှင့်ကိုက်ညီသော ပြင်းထန်မှုမျဥ်းကြောင်းများနှင့် မျဉ်းကြောင်းများသည် အဆိုပါအချပ်များအပြင်ဘက်တွင် သိမ်းဆည်းထားပြီး `[rtk:truncated N lines]` အမှတ်အသားကို char pass ပြီးနောက် ပြန်ရေတွက်ထားသောကြောင့် စာသားပါရှိသည့်နံပါတ်သည် ပျောက်ဆုံးနေသည့်အရာနှင့် အမြဲကိုက်ညီနေပါသည်။
 
-### ကျန်ရှိမည့်အရာများ နှင့် ဖြတ်တောက်ခံရမည့်အရာများ
+### ဘယ်အရာနဲ့ ဖြတ်မလဲ
 
-| အကြောင်းအရာ                         | minimal             | standard            | aggressive          |
-| ----------------------------------- | ------------------- | ------------------- | ------------------- |
-| Error များ / stack trace များ       | ✅ ထိန်းသိမ်းထားသည် | ✅ ထိန်းသိမ်းထားသည် | ✅ ထိန်းသိမ်းထားသည် |
-| Test မအောင်မြင်မှုများ              | ✅ ထိန်းသိမ်းထားသည် | ✅ ထိန်းသိမ်းထားသည် | ✅ ထိန်းသိမ်းထားသည် |
-| Build error များ                    | ✅ ထိန်းသိမ်းထားသည် | ✅ ထိန်းသိမ်းထားသည် | ✅ ထိန်းသိမ်းထားသည် |
-| Test အောင်မြင်မှုများ (verbose)     | ✅ ထိန်းသိမ်းထားသည် | 🟡 ခေါက်သိမ်းထားသည် | 🟡 ခေါက်သိမ်းထားသည် |
-| ပုံမှန် output များ (info log များ) | 🟡 ခေါက်သိမ်းထားသည် | 🟡 ခေါက်သိမ်းထားသည် | ❌ ဖျက်လိုက်သည်     |
-| Progress bar များ                   | 🟡 ခေါက်သိမ်းထားသည် | ❌ ဖျက်လိုက်သည်     | ❌ ဖျက်လိုက်သည်     |
-| Banner / ASCII art                  | 🟡 ခေါက်သိမ်းထားသည် | ❌ ဖျက်လိုက်သည်     | ❌ ဖျက်လိုက်သည်     |
+| အကြောင်းအရာ                               | အနည်းငယ်မျှသာ        | စံ                   | ပြင်းထန်သော          |
+| ----------------------------------------- | -------------------- | -------------------- | -------------------- |
+| အမှားအယွင်းများ / အစုအဝေးခြေရာများ        | ✅ ထိန်းသိမ်းထားသည်။ | ✅ ထိန်းသိမ်းထားသည်။ | ✅ ထိန်းသိမ်းထားသည်။ |
+| စမ်းသပ်မှု မအောင်မြင်ပါ။                  | ✅ ထိန်းသိမ်းထားသည်။ | ✅ ထိန်းသိမ်းထားသည်။ | ✅ ထိန်းသိမ်းထားသည်။ |
+| အမှားများကိုတည်ဆောက်ပါ။                   | ✅ ထိန်းသိမ်းထားသည်။ | ✅ ထိန်းသိမ်းထားသည်။ | ✅ ထိန်းသိမ်းထားသည်။ |
+| စာမေးပွဲများ (စကားအတို)                   | ✅ ထိန်းသိမ်းထားသည်။ | 🟡 ပြိုကျသွားသည်။    | 🟡 ပြိုကျသွားသည်။    |
+| ပုံမှန်ထွက်ရှိမှု (အချက်အလက်မှတ်တမ်းများ) | 🟡 ပြိုကျသွားသည်။    | 🟡 ပြိုကျသွားသည်။    | ❌ ကျဆင်းသွားသည်။    |
+| တိုးတက်မှုဘားများ                         | 🟡 ပြိုကျသွားသည်။    | ❌ ကျဆင်းသွားသည်။    | ❌ ကျဆင်းသွားသည်။    |
+| ဆိုင်းဘုတ် / ASCII အနုပညာ                 | 🟡 ပြိုကျသွားသည်။    | ❌ ကျဆင်းသွားသည်။    | ❌ ကျဆင်းသွားသည်။    |
 
-### မှန်ကန်သော Intensity ရွေးချယ်ခြင်း
+### လိုင်းအဆင့်ဆင့်အာမခံချက်
+
+- **ရလဒ်လိုင်းများရှင်သန်။** ထွက်ပေါက်အခြေအနေလိုင်း (`exit code 0` / `exit code 1`) ၊ ဖြတ်သွားသော scripts များပေါ်တွင် print ထုတ်ခြင်းကဲ့သို့သော စာလုံးအကြီးအသေးအခြေအနေပြတိုကင်တစ်ခု၊ နှင့် ပိုက်လိုင်း၏ကိုယ်ပိုင် `[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]` အမှတ်အသားများကို `dropPatterns` မှ ကင်းလွတ်ခွင့်ပေးသည်၊ အမြဲတမ်း `includePatterns` ဖြင့်သိမ်းထားပြီး ဘယ်သောအခါမှ မပြိုကျပါ (`severityVocabulary.ts:isOutcomeLine`၊ `lineFilter.ts` မှ ခေါ်ဆိုသည်)။ Verbose per-test လိုင်းများ ( `ok` ဖြင့် အဆုံးသတ်သည့် တစ်ကြောင်း၊ သို့မဟုတ် စမ်းသပ်ဖိုင်တစ်ခု အမည်ပေးသည့် `PASS` လိုင်း) သည် droppable ဖြစ်နေဆဲဖြစ်သည်- ၎င်းသည် jest/cargo တွင် စာရင်းများပါဝင်သည့် အတွက်ဖြစ်သည်။
+- **A filter can only delete lines when its command is confirmed.** Filter selection also falls back to the filter's own `match.patterns`, and one content hit is confidence `0.25`. The line-deleting stages (`includePatterns` / `dropPatterns` / `collapsePatterns`) therefore require detector confidence `>= 0.5` or the filter's own `commands` pattern matching the detected command (`index.ts:258`, `filterLoader.ts:filterMatchesCommand`). On weaker evidence the filter still contributes its preserve/priority patterns, it just cannot delete anything.
+- **ဖိုင်များစွာရလဒ်များကို ဖိုင်တစ်ခုစီတွင် ဖယ်ထုတ်ထားသည်။** ဖိုင်အများအပြားကို ပေါင်းစပ်ပေးသည့် တူးလ်ရလဒ် (`--- path ---`, `=== path ===`, `<file path=...>`) ကို အပိုင်းများခွဲကာ တစ်ခုစီသည် ၎င်း၏ကိုယ်ပိုင် ခေါင်းစီးနှင့် ၎င်း၏ကိုယ်ပိုင်အကြောင်းအရာအပိုင်းတစ်ပိုင်းကို သိမ်းဆည်းထားပြီး တစ်ခုစီတွင် ၎င်း၏ကိုယ်ပိုင်ကျဆင်းမှုအရေအတွက် (`smartTruncate.ts:splitFileSegments`) ရှိသည်။ ခေါင်းစီးနှစ်ခုထက်နည်းပါက ခွဲထွက်မည်မဟုတ်သောကြောင့် ဖိုင်တစ်ခုတည်းဖတ်ခြင်းကို ဘယ်တော့မှ ပြန်လည်ပုံဖော်မည်မဟုတ်ပါ။
+- **အခွံမဟုတ်သောဖတ်ခြင်းအား အကြောင်းအရာ-ထောက်လှမ်းမှုတစ်ခုတွင် ကန့်သတ်ထားခြင်းမရှိပါ။** `read`/`glob`/`grep` စတိုင်ကိရိယာများအတွက် အမျိုးအစားခွဲခြင်းသည် ယေဘူယျ line/char ထုပ်ကို အသုံးမပြုမီ (`index.ts:isDocumentLikeRead`) တွင် ညှိထားသော အကြောင်းအရာပုံစံ နှစ်ခု လိုအပ်သည်။
+
+### မှန်ကန်သောပြင်းထန်မှုကိုရွေးချယ်ခြင်း။
 
 ```
-                  context ဆုံးရှုံးမှုသည် ကြောက်မက်ဖွယ် ဖြစ်စေနိုင်ပါသလား။
+                  Is losing context catastrophic?
                   │
       ┌───────────┼───────────┐
       │           │           │
-   ဟုတ်ကဲ့      မဟုတ်ပါ      မသေချာပါ
+    YES          NO          NOT SURE
       │           │           │
       ▼           │           │
    minimal        │           │
       │           │           │
       │           ▼           ▼
-      │      throughput သည်   အရင်ဆုံး `standard` ကို
-      │      မည်မျှအရေးကြီးသနည်း စမ်းကြည့်ပါ
-      │           │           (အခြေအနေ ၈၀% တွင်
-      │      ┌────┴────┐      အလုပ်ဖြစ်သည်)
+      │      How critical    Try `standard` first
+      │      is throughput?  (works for 80% of
+      │           │          cases)
+      │      ┌────┴────┐
       │      │         │
-      │     နိမ့်      မြင့်
+      │     LOW       HIGH
       │      │         │
       │      ▼         ▼
       │   standard   aggressive
@@ -462,9 +472,9 @@ Section တစ်ခုချင်းစီ၏ **head** နှင့် **tail*
       └──────┴─────────┘
 ```
 
-### Intensity သတ်မှတ်ခြင်း
+### Intensity ကို ပြင်ဆင်ခြင်း။
 
-**Combo အလိုက်** (combo config ထဲတွင်)-
+**အတွဲလိုက်** (ပေါင်းစပ်ဖွဲ့စည်းမှုတွင်-
 
 ```json
 {
@@ -477,11 +487,9 @@ Section တစ်ခုချင်းစီ၏ **head** နှင့် **tail*
 }
 ```
 
-**Programmatic နည်းဖြင့်**-
+**အစီအစဉ်ကျကျ** :
 
-`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) သည်
-`CompressionEngine` တစ်ခုဖြစ်ပြီး `updateConfig` method မရှိပါ။ ထို့အစား engine တစ်ခု၏
-config ကို registry helper မှတစ်ဆင့် အပ်ဒိတ်လုပ်ပါ-
+`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) သည် `CompressionEngine` ဖြစ်ပြီး `updateConfig` နည်းလမ်း မရှိပါ။ ၎င်းအစား registry helper မှတဆင့် အင်ဂျင်၏ config ကို အပ်ဒိတ်လုပ်ပါ-
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -489,9 +497,9 @@ import { updateEngineConfig } from "@omniroute/open-sse/services/compression/eng
 updateEngineConfig("rtk", { intensity: "aggressive" });
 ```
 
-### သက်ရောက်မှုကို စစ်ဆေးခြင်း
+### အကျိုးသက်ရောက်မှုကိုစစ်ဆေးခြင်း။
 
-**Verify Gate** (အောက်တွင် ကြည့်ပါ) ကို အသုံးပြု၍ သင်ရွေးချယ်ထားသော intensity တွင် သင်၏ filter သည် လုံခြုံမှု ရှိကြောင်း အတည်ပြုနိုင်သည်-
+ကိုသုံးပါ။** ဂိတ်ကိုစစ်ဆေးပါ။** သင်ရွေးချယ်ထားသော ပြင်းထန်မှုတွင် သင့် filter သည် ဘေးကင်းကြောင်း အတည်ပြုရန် (အောက်တွင် ကြည့်ပါ-
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
@@ -504,63 +512,63 @@ if (!result.passed) {
 
 ---
 
-## စိတ်ကြိုက် Filter ဖန်တီးခြင်း (v3.8.16+)
+## စိတ်ကြိုက် စစ်ထုတ်မှု ဖွံ့ဖြိုးတိုးတက်မှု (v3.8.16 +)
 
-`engines/rtk/filters/` directory တွင် **အသင့်ပါဝင်သော filter JSON ဖိုင် 49+ ခု** ပါရှိသည်။ မူလသတ်မှတ်ချက်များဖြင့် မပံ့ပိုးထားသော စိတ်ကြိုက် tool များ၏ output ကို ချုံ့ရန် မိမိကိုယ်ပိုင် filter များကို ထည့်သွင်းနိုင်သည်။
+`engines/rtk/filters/` လမ်းညွှန်တွင်ပါရှိသည်။** 49 + built-in ဇကာ JSON ဖိုင်များ** . ပုံသေများဖြင့် မဖုံးလွှမ်းထားသော စိတ်ကြိုက်ကိရိယာများမှ အထွက်ကို ချုံ့ရန် သင့်ကိုယ်ပိုင်ထည့်နိုင်သည်။
 
-### Filter Schema (Zod)
+### စစ်ထုတ်မှု အစီအစဉ် (Zod)
 
 ```ts
 {
-  "id": "string",                      // မဖြစ်မနေလိုအပ်သည်။ Filter identifier (kebab-case၊ ဥပမာ "python-traceback")
-  "label": "string",                   // မဖြစ်မနေလိုအပ်သည်။ လူဖတ်ရှုနားလည်နိုင်သော filter အမည်
-  "description": "string",             // ရွေးချယ်နိုင်သည် (မူလတန်ဖိုး: "")။ Filter ၏ လုပ်ဆောင်ချက်အကြောင်း အကျဉ်းချုပ်ဖော်ပြချက်
+  "id": "string",                      // Required. Filter identifier (kebab-case, e.g., "python-traceback")
+  "label": "string",                   // Required. Human-readable filter name
+  "description": "string",             // Optional (default: ""). Short description of what filter does
   "category": "git|test|build|shell|docker|package|infra|cloud|generic",
-  "priority": number,                  // ရွေးချယ်နိုင်သည် (0-100၊ မူလတန်ဖိုး: 50)။ လုပ်ဆောင်မည့်အစီအစဉ် (တန်ဖိုးပိုမြင့်လေ အရင်လုပ်ဆောင်လေ)
+  "priority": number,                  // Optional (0-100, default: 50). Execution order (higher = first)
   "match": {
-    "commands": ["string"],            // ကိုက်ညီစစ်ဆေးမည့် command အမည်များ (ဥပမာ "python", "pytest")
-    "patterns": ["string"],            // Output ကို ကိုက်ညီစစ်ဆေးမည့် regex pattern များ
-    "outputTypes": ["string"]          // ရှာဖွေတွေ့ရှိထားသော output class များ (ဥပမာ "test-failure")
+    "commands": ["string"],            // Command names to match (e.g., "python", "pytest")
+    "patterns": ["string"],            // Regex patterns to match output
+    "outputTypes": ["string"]          // Detected output classes (e.g., "test-failure")
   },
   "rules": {
-    "stripAnsi": boolean,              // ရွေးချယ်နိုင်သည် (မူလတန်ဖိုး: false)။ ANSI အရောင် code များကို ဖယ်ရှားမည်
-    "replace": [                       // ရှာဖွေ၍ အစားထိုးသည့် rule များ (မူလတန်ဖိုး: [])
+    "stripAnsi": boolean,              // Optional (default: false). Strip ANSI color codes
+    "replace": [                       // Find-and-replace rules (default: [])
       { "pattern": "regex", "replacement": "..." }
     ],
-    "matchOutput": [                   // Pattern ကိုက်ညီပါက ချက်ချင်းရပ်တန့်မည် (မူလတန်ဖိုး: [])
+    "matchOutput": [                   // Short-circuit on pattern match (default: [])
       {
         "pattern": "regex",
         "message": "short summary",
-        "unless": "regex"              // ဤ pattern ကိုက်ညီပါက ကျော်သွားမည်
+        "unless": "regex"              // Skip if this pattern matches
       }
     ],
-    "includePatterns": ["string"],     // ထိန်းသိမ်းထားမည့် စာကြောင်းများ (regex pattern များ၊ မူလတန်ဖိုး: [])
-    "dropPatterns": ["string"],        // ဖယ်ရှားမည့် စာကြောင်းများ (regex pattern များ၊ မူလတန်ဖိုး: [])
-    "collapsePatterns": ["string"],    // တစ်ကြိမ်တည်းသာ ပေါ်လာစေရန် ချုံ့မည့် စာကြောင်းများ (မူလတန်ဖိုး: [])
-    "deduplicate": boolean,            // ရွေးချယ်နိုင်သည် (မူလတန်ဖိုး: false)။ ထပ်နေသော စာကြောင်းများကို ဖယ်ရှားမည်
-    "truncateLineAt": number,          // ရွေးချယ်နိုင်သည် (မူလတန်ဖိုး: 0)။ စာကြောင်းများကို အများဆုံး character အရေအတွက်အထိ ဖြတ်တောက်မည်
-    "maxLines": number,                // ရွေးချယ်နိုင်သည် (မူလတန်ဖိုး: 0)။ စာကြောင်းစုစုပေါင်းအတွက် အတိအကျ အများဆုံးကန့်သတ်ချက်
-    "headLines": number,               // ရွေးချယ်နိုင်သည် (မူလတန်ဖိုး: 20)။ ကိုက်ညီသော output ၏ ပထမ N စာကြောင်းကို ထိန်းသိမ်းမည်
-    "tailLines": number,               // ရွေးချယ်နိုင်သည် (မူလတန်ဖိုး: 20)။ ကိုက်ညီသော output ၏ နောက်ဆုံး N စာကြောင်းကို ထိန်းသိမ်းမည်
-    "onEmpty": "string",               // ရွေးချယ်နိုင်သည် (မူလတန်ဖိုး: "")။ စာကြောင်းအားလုံး filter လုပ်ခံရပါက အသုံးပြုမည့် အရန် message
-    "filterStderr": boolean            // ရွေးချယ်နိုင်သည် (မူလတန်ဖိုး: false)။ stderr output ကိုလည်း filter လုပ်မည်
+    "includePatterns": ["string"],     // Lines to keep (regex patterns, default: [])
+    "dropPatterns": ["string"],        // Lines to drop (regex patterns, default: [])
+    "collapsePatterns": ["string"],    // Lines to collapse to single occurrence (default: [])
+    "deduplicate": boolean,            // Optional (default: false). Remove duplicate lines
+    "truncateLineAt": number,          // Optional (default: 0). Truncate lines to max chars
+    "maxLines": number,                // Optional (default: 0). Hard cap on total lines
+    "headLines": number,               // Optional (default: 20). Keep first N lines of matched output
+    "tailLines": number,               // Optional (default: 20). Keep last N lines of matched output
+    "onEmpty": "string",               // Optional (default: ""). Fallback message if all lines filtered
+    "filterStderr": boolean            // Optional (default: false). Also filter stderr output
   },
   "preserve": {
-    "errorPatterns": ["string"],       // အမြဲတမ်း ထိန်းသိမ်းထားရမည့် pattern များ (မူလတန်ဖိုး: [])
-    "summaryPatterns": ["string"]      // နောက်ဆုံးအကျဉ်းချုပ်စာကြောင်းအတွက် pattern များ (မူလတန်ဖိုး: [])
+    "errorPatterns": ["string"],       // Patterns that must always be preserved (default: [])
+    "summaryPatterns": ["string"]      // Patterns for final summary line (default: [])
   },
-  "tests": [                           // စစ်ဆေးအတည်ပြုရန် inline test များ (မူလတန်ဖိုး: [])
+  "tests": [                           // Inline tests for verification (default: [])
     {
-      "name": "string",               // မဖြစ်မနေလိုအပ်သည်။ Test အမည်
-      "input": "sample output",        // မဖြစ်မနေလိုအပ်သည်။ နမူနာ input စာသား
-      "expected": "expected output",   // မဖြစ်မနေလိုအပ်သည်။ မျှော်မှန်းထားသော ချုံ့ပြီး output
-      "command": "optional command"    // ရွေးချယ်နိုင်သည်။ Command context
+      "name": "string",               // Required. Test name
+      "input": "sample output",        // Required. Sample input text
+      "expected": "expected output",   // Required. Expected compressed output
+      "command": "optional command"    // Optional. Command context
     }
   ]
 }
 ```
 
-### ဥပမာ- Python Traceback Filter
+### ဥပမာ- Python Traceback စစ်ထုတ်မှု
 
 ```json
 {
@@ -603,34 +611,34 @@ if (!result.passed) {
 }
 ```
 
-### စိတ်ကြိုက် Filter များကို Load လုပ်ခြင်း
+### စိတ်ကြိုက်စစ်ထုတ်မှုများကို တင်နေသည်။
 
-အသိအမှတ်ပြုထားသော တည်နေရာတစ်ခုတွင် ဖိုင်ကို ထားပါ-
+ဖိုင်ကို အသိအမှတ်ပြုထားသော တည်နေရာတွင် ထားပါ။
 
 ```
-~/.omniroute/rtk/filters/my-filter.json     # အသုံးပြုသူအဆင့်
-<project>/.rtk/filters/my-filter.json      # Project အဆင့်
+~/.omniroute/rtk/filters/my-filter.json     # User-level
+<project>/.rtk/filters/my-filter.json      # Project-level
 ```
 
-စတင်ချိန်တွင် `open-sse/services/compression/engines/rtk/filterLoader.ts` ရှိ `loadRtkFilters()` မှတစ်ဆင့် filter များကို အလိုအလျောက် load လုပ်သည်။ Loader သည် အောက်ပါတည်နေရာများမှ filter များကို ရှာဖွေသည်-
+ဇကာများကို `open-sse/services/compression/engines/rtk/filterLoader.ts` တွင် `loadRtkFilters()` မှတစ်ဆင့် စတင်ချိန်တွင် အလိုအလျောက်တင်ပေးပါသည်။ loader သည် စစ်ထုတ်မှုများကို ရှာဖွေတွေ့ရှိသည်-
 
-- အသင့်ပါဝင်သော catalog: `open-sse/services/compression/engines/rtk/filters/`
-- အသုံးပြုသူ directory: `~/.omniroute/rtk/filters/`
-- Project directory: `<project>/.rtk/filters/`
+- Built-in catalog- `open-sse/services/compression/engines/rtk/filters/`
+- အသုံးပြုသူလမ်းညွှန်- `~/.omniroute/rtk/filters/`
+- ပရောဂျက်လမ်းညွှန်- `<project>/.rtk/filters/`
 
-Filter များကို program မှတစ်ဆင့် load လုပ်ရန်-
+စစ်ထုတ်မှုများကို အစီအစဉ်တကျ တင်ရန်-
 
 ```ts
 import { loadRtkFilters } from "@omniroute/open-sse/services/compression/engines/rtk/filterLoader";
 
-// ရွေးချယ်စရာများ- customFiltersEnabled (အသုံးပြုသူ/project filter များကို load လုပ်မည်၊ မူလအားဖြင့် ဖွင့်ထားသည်)၊
-// trustProjectFilters၊ refresh။
+// Options: customFiltersEnabled (load user/project filters, default on),
+// trustProjectFilters, refresh.
 const filters = loadRtkFilters({ customFiltersEnabled: true });
 ```
 
-### စစ်ဆေးအတည်ပြုခြင်း
+### အတည်ပြုချက်
 
-Load လုပ်ချိန်တွင် filter များကို Zod schema နှင့် တိုက်ဆိုင်စစ်ဆေးအတည်ပြုသည်။ ဖွဲ့စည်းပုံမှားယွင်းသော filter သည် load လုပ်၍မရဘဲ error တစ်ခုကို log မှတ်တမ်းတင်မည်-
+Filters များသည် load on Zod schema နှင့် ကိုက်ညီပါသည်။ ဆိုးရွားသောဖွဲ့စည်းပုံပါရှိသော စစ်ထုတ်မှုတစ်ခုသည် တင်၍ အမှားတစ်ခုကို မှတ်တမ်းတင်ရန် ပျက်ကွက်လိမ့်မည်-
 
 ```
 RTK_FILTER_LOADER: filter "my-filter" failed validation:
@@ -638,39 +646,39 @@ RTK_FILTER_LOADER: filter "my-filter" failed validation:
   - match.commands: must not be empty
 ```
 
-ထည့်သွင်းထားသော filter အားလုံးကို စစ်ဆေးအတည်ပြုရန် `open-sse/services/compression/engines/rtk/verify.ts` မှ export လုပ်ထားသော `runRtkFilterTests()` ကို ခေါ်ပါ။
+ထည့်သွင်းထားသော စစ်ထုတ်မှုများအားလုံးကို အတည်ပြုရန် `open-sse/services/compression/engines/rtk/verify.ts` မှ ထုတ်ယူသည့် `runRtkFilterTests()` ခေါ်ဆိုပါ။
 
-### အကောင်းဆုံး လုပ်ဆောင်နည်းများ
+### အကောင်းဆုံးအလေ့အကျင့်များ
 
-1. **`tests[]` ကို အမြဲထည့်သွင်းပါ** — ၎င်းတို့သည် သင့် filter အလုပ်လုပ်ကြောင်း သက်သေပြပြီး ပြန်လည်ချို့ယွင်းမှုများကို ကာကွယ်ပေးသည်
-2. **အမြန်ဆုံးဖြတ်ရန် `matchOutput` ကို အသုံးပြုပါ** — စာကြောင်းတစ်ကြောင်းတည်းဖြင့် အကြောင်းအရာကို ပြည့်စုံစွာ ဖော်ပြနိုင်ပါက block တစ်ခုလုံးကို အစားထိုးပါ
-3. **`strip` ထက် `keep` ကို ဦးစားပေးပါ** — “အမြဲထိန်းသိမ်းရန်” စည်းမျဉ်းများကို တိတိကျကျ သတ်မှတ်ခြင်းသည် “အမြဲဖယ်ရှားရန်” စည်းမျဉ်းများထက် ပိုမိုလုံခြုံသည်
-4. **ပြင်းအားအဆင့် ၃ ဆင့်လုံးတွင် စမ်းသပ်ပါ** — `minimal` သည် မည်သည့်အပြောင်းအလဲမျှ မပြုလုပ်သင့်ဘဲ `aggressive` သည်လည်း error များကို ဆက်လက်ထိန်းသိမ်းထားသင့်သည်
-5. **`unless` field ကို အသုံးပြုပါ** — “X ပါရှိပါက မလုပ်ဆောင်ရန်” စည်းကမ်းဖြင့် အမြန်ဆုံးဖြတ်မှုများကို ကာကွယ်ထိန်းချုပ်ပါ
+1. **အမြဲတမ်း `tests[]` ပါဝင်ပါ။** — ၎င်းတို့သည် သင်၏ filter အလုပ်လုပ်ကြောင်း သက်သေပြပြီး ဆုတ်ယုတ်မှုများကို တားဆီးသည်။
+2. **ဆားကစ်တိုအတွက် `matchOutput` သုံးပါ။** — တစ်ကြောင်းတည်းက ဇာတ်လမ်းကို ပြောပြပါက ဘလောက်တစ်ခုလုံးကို အစားထိုးပါ။
+3. **`strip` ထက် `keep` ကို ဦးစားပေးပါ။** — ထင်ရှားသော "အမြဲတမ်းထိန်းသိမ်းသည်" စည်းမျဉ်းများသည် "အမြဲဖယ်ရှားသည်" ထက် ပိုလုံခြုံသည်
+4. **ပြင်းထန်မှု အဆင့် 3 စလုံးတွင် စမ်းသပ်ပါ။** — `minimal` လိုင်းဘတ်ဂျက်ကိုသာ ကျယ်စေသည်၊ ထို့ကြောင့် အလွန်အကျွံဖျက်ပစ်သော filter ကို ထိုနေရာတွင် အညီအမျှမြင်နိုင်သည်။ `aggressive` အမှားများကို ဆက်လက်ထိန်းသိမ်းထားသင့်သည်။
+5. **`unless` အကွက်ကိုသုံးပါ။** — "X ရှိနေပါက မဖွင့်ပါနှင့်" ပါသော တိုတောင်းသောဆားကစ်များကို အကာအကွယ်
 
 ---
 
-## မူရင်း Output ပြန်လည်ရယူခြင်းနှင့် Verify Gate
+## ကုန်ကြမ်းအထွက်ကို ပြန်လည်ရယူပြီး ဂိတ်ကို အတည်ပြုပါ။
 
-RTK က output ကို အလွန်အမင်း ချုံ့လိုက်သည့်အခါ debugging၊ audit သို့မဟုတ် replay ပြုလုပ်ရန်အတွက် **မူရင်းစာသားကို ပြန်လည်ရယူနိုင်သည်**။
+RTK အထွက်အား ပြင်းပြင်းထန်ထန် ချုံ့သောအခါ၊ သင်လုပ်နိုင်သည်** မူရင်းစာသားကို ပြန်လည်ရယူပါ။** အမှားရှာပြင်ခြင်း၊ စစ်ဆေးခြင်း သို့မဟုတ် ပြန်ဖွင့်ခြင်းအတွက်။
 
-### မူရင်း Output ပြန်လည်ရယူခြင်း အလုပ်လုပ်ပုံ
+### Raw Output Recovery အလုပ်လုပ်ပုံ
 
 ```
-မူရင်း output (10K tokens)
+Original output (10K tokens)
         │
         ▼
-RTK ချုံ့ခြင်း (rawOutput.enabled=true ဖြင့်)
+RTK compress (with rawOutput.enabled=true)
         │
-        ├─▶ ချုံ့ထားသော output (2K tokens)  ──▶ LLM သို့
+        ├─▶ Compressed output (2K tokens)  ──▶ to LLM
         │
-        └─▶ မူရင်း output (10K tokens)       ──▶ DB ထဲတွင် သိမ်းဆည်းထားသည်
-                                                  (request_id ဖြင့် ချိတ်ဆက်ထားသည်)
+        └─▶ Original output (10K tokens)   ──▶ stored in DB
+                                                  (linked by request_id)
 ```
 
-### မူရင်း Output သိမ်းဆည်းမှုကို ဖွင့်ခြင်း
+### ကုန်ကြမ်းအထွက်သိုလှောင်မှုကို ဖွင့်ခြင်း။
 
-**Request တစ်ခုချင်းအလိုက်** (combo config ထဲတွင်):
+**တောင်းဆိုချက်** (ပေါင်းစပ်ဖွဲ့စည်းမှုတွင်-
 
 ```json
 {
@@ -679,43 +687,42 @@ RTK ချုံ့ခြင်း (rawOutput.enabled=true ဖြင့်)
     "intensity": "aggressive",
     "rawOutput": {
       "enabled": true,
-      "maxBytes": 1048576 // 1MB အများဆုံးကန့်သတ်ချက်
+      "maxBytes": 1048576 // 1MB cap
     }
   }
 }
 ```
 
-**မူလသတ်မှတ်ချက်**: `rawOutput.enabled: false` (storage ကို ချွေတာပေးသည်)။
+**ပုံသေ** : `rawOutput.enabled: false` (သိုလှောင်မှုကို သိမ်းဆည်းသည်)။
 
-### Storage ကုန်ကျစရိတ်
+### သိုလှောင်မှုကုန်ကျစရိတ်
 
-| Request တစ်ခုချင်းလျှင်        | 1MB အများဆုံး | 10MB အများဆုံး |
-| ------------------------------ | ------------- | -------------- |
-| ပျမ်းမျှ ချုံ့ထားသော output    | ~5KB          | ~5KB           |
-| သိမ်းဆည်းထားသော မူရင်း output  | ~50-500KB     | ~500KB-5MB     |
-| တစ်ရက်လျှင် request 1000 ဖြင့် | 50-500MB/day  | 500MB-5GB/day  |
+| တောင်းဆိုချက်                    | 1MB ထုပ်     | 10MB ထုပ်     |
+| -------------------------------- | ------------ | ------------- |
+| ပျမ်းမျှ ချုံ့ထားသော အထွက်နှုန်း | ~ 5KB        | ~ 5KB         |
+| ကုန်ကြမ်း သိမ်းဆည်းထားသည်။       | ~ 50-500KB   | ~ 500KB-5MB   |
+| 1000 requests/day နှင့်          | 50-500MB/day | 500MB-5GB/day |
 
-> **အကြံပြုချက်**: မူရင်း output ကို အမြဲဖွင့်ထားခြင်းမဟုတ်ဘဲ **debugging session များ** သို့မဟုတ် **နမူနာရွေးချယ်ထားသော audit များ** အတွက်သာ ဖွင့်ပါ။
+> **ထောက်ခံချက်** : အကြမ်းထုတ်မှုကိုသာ ဖွင့်ပါ။** အမှားပြင်ဆင်ခြင်း အစည်းအဝေးများ** သို့မဟုတ်** နမူနာစာရင်းစစ်** အမြဲတမ်း-on မဟုတ်ဘူး။
 
-### မူရင်းကို ပြန်လည်ရယူခြင်း
+### မူရင်းကို ပြန်လည်ရယူခြင်း။
 
 ```ts
 import { readRtkRawOutput } from "omniroute/compression/engines/rtk/rawOutput";
 
-const raw = readRtkRawOutput(pointerId); // compression stats မှ pointerId
+const raw = readRtkRawOutput(pointerId); // pointerId from compression stats
 if (raw) {
   console.log("Original output:", raw);
 }
 ```
 
-ချုံ့ပြီးနောက် `CompressionStats.rtkRawOutputPointers[]` ထဲတွင် `pointerId` ကို ပြန်ပေးသည်။
-Function signature အတွက် `open-sse/services/compression/engines/rtk/rawOutput.ts:102` ကို ကြည့်ပါ။
+ချုံ့ပြီးနောက် `pointerId` `CompressionStats.rtkRawOutputPointers[]` ဖြင့် ပြန်ပေးသည်။ function signature အတွက် `open-sse/services/compression/engines/rtk/rawOutput.ts:102` ကြည့်ပါ။
 
-### Verify Gate
+### Verify ဂိတ်
 
-**RTK Filter Verification** (`open-sse/services/compression/engines/rtk/verify.ts`) သည် filter အားလုံးကို ၎င်းတို့၏ `tests[]` များနှင့် တိုက်ဆိုင်စစ်ဆေးပြီး intensity အဆင့် 3 ဆင့်လုံးတွင် အပြုအမူ မှန်ကန်ကြောင်း အတည်ပြုသည်။
+ဟိ**RTK စစ်ထုတ်မှု အတည်ပြုခြင်း။** (`open-sse/services/compression/engines/rtk/verify.ts`) ၎င်းတို့၏ `tests[]` နှင့် ပတ်သက်သည့် စစ်ထုတ်မှုများအားလုံးကို တရားဝင်စေပြီး ပြင်းထန်မှုအဆင့် 3 လုံးတွင် အပြုအမူမှန်ကန်ကြောင်း သေချာစေပါသည်။
 
-Verification ပြုလုပ်ရန် **`runRtkFilterTests()` ကို ခေါ်ပါ**:
+**`runRtkFilterTests()` ခေါ်ပါ။** အတည်ပြုခြင်းကို လုပ်ဆောင်ရန်-
 
 ```ts
 import { runRtkFilterTests } from "open-sse/services/compression/engines/rtk/verify";
@@ -735,26 +742,26 @@ if (!result.passed) {
 }
 ```
 
-**၎င်းက စစ်ဆေးအတည်ပြုသည့်အရာများ**:
+**မှန်ကန်ကြောင်း သက်သေပြပါ။** :
 
-1. Filter တိုင်းကို load လုပ်နိုင်ပြီး schema validation ကို အောင်မြင်သည်
-2. `tests[]` entry တိုင်းသည် မျှော်မှန်းထားသော output ကို ထုတ်ပေးသည်
-3. `minimal` intensity သည် no-op ဖြစ်သည် (မူရင်းကို ထိန်းသိမ်းပြီး structural filter များကိုသာ အသုံးပြုသည်)
-4. `aggressive` intensity သည် error များ၊ test failure များနှင့် stack trace များကို ထိန်းသိမ်းထားသည်
-5. ချုံ့ထားသော output သည် မူရင်း input ထက် မည်သည့်အခါမျှ ပိုမကြီးပါ
+1. စစ်ထုတ်မှုတိုင်းသည် schema validation ကို load လုပ်ပြီးဖြတ်သန်းသည်။
+2. `tests[]` ဝင်ရောက်မှုတိုင်းသည် မျှော်လင့်ထားသော output ကိုထုတ်ပေးသည်။
+3. `minimal` ပြင်းထန်မှုသည် လိုင်းဘတ်ဂျက် (x1.5) ကို ကျယ်စေသော်လည်း စစ်ထုတ်သည့် အဆင့်တိုင်းတွင် အကျုံးဝင်ပါသည်။
+4. `aggressive` ပြင်းထန်မှုသည် အမှားအယွင်းများ၊ စမ်းသပ်မှု ကျရှုံးမှုများနှင့် အစုလိုက်ခြေရာခံများကို ထိန်းသိမ်းပေးသည်။
+5. ဖိသိပ်ထားသော အထွက်သည် မူရင်းထည့်သွင်းမှုထက် ဘယ်သောအခါမှ ပိုမကြီးပါ။
 
-- Source: `open-sse/services/compression/engines/rtk/` (ဖိုင် 63 ခု၊ ~70KB)
+- အရင်းအမြစ်- `open-sse/services/compression/engines/rtk/` (အင်ဂျင် modules အပေါင်း `filters/`)
 
-- **Filter ပြောင်းလဲမှုကို merge မလုပ်မီ** — test များ အောင်မြင်ကြောင်း အမြဲသေချာစေပါ
-- **RTK engine ကို upgrade လုပ်ပြီးနောက်** — schema ပြောင်းလဲသွားနိုင်သည်
-- **Monitoring အတွင်း အခါအားလျော်စွာ** — test fixture များတွင် drift ဖြစ်ပေါ်ခြင်းမှ ကာကွယ်ပေးသည်
-- **Tool/command family အသစ်တစ်ခု ထည့်သွင်းသည့်အခါ** — filter အသစ် အလုပ်လုပ်ကြောင်း သက်သေပြသည်
+- **စစ်ထုတ်ခြင်းကို မပေါင်းစည်းမီ ပြောင်းလဲမှု** — အမြဲတမ်းစာမေးပွဲများအောင်ကြောင်းသေချာပါစေ။
+- **RTK အင်ဂျင်ကို အဆင့်မြှင့်တင်ပြီးနောက်** — schema ပြောင်းသွားနိုင်သည်။
+- **အခါအားလျော်စွာ စောင့်ကြည့်စစ်ဆေးသည်။** — စမ်းသပ်ပွဲများတွင် ပျံ့လွင့်ခြင်းမှ ကာကွယ်ပေးသည်။
+- **tool/command မိသားစုအသစ်ကို ထည့်သောအခါ** — filter အသစ်အလုပ်လုပ်သည်ကိုသက်သေပြသည်။
 
 ---
 
-## ထပ်မံကြည့်ရှုရန်
+## ဒါကိုလည်းကြည့်ပါ။
 
-- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — ဖိသိပ်မှု pipeline အပြည့်အစုံ၏ ခြုံငုံသုံးသပ်ချက်
-- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Engine registry နှင့် ထည့်သွင်းပေးထားသော engine များ
-- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — စိတ်ကြိုက် engine များ၊ language pack များနှင့် အထပ်လိုက် pipeline များ
-- ရင်းမြစ်: `open-sse/services/compression/engines/rtk/` (ဖိုင် 63 ခု၊ ~70KB)
+- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — အပြည့်ချုံ့ပိုက်လိုင်း ခြုံငုံသုံးသပ်ချက်
+- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Engine registry နှင့် built-in အင်ဂျင်များ
+- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — စိတ်ကြိုက်အင်ဂျင်များ၊ ဘာသာစကားထုပ်များ၊ တန်းစီထားသော ပိုက်လိုင်းများ
+- အရင်းအမြစ်- `open-sse/services/compression/engines/rtk/` (အင်ဂျင် modules အပေါင်း `filters/`)

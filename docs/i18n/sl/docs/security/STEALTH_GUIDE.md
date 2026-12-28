@@ -123,9 +123,9 @@ Uporabljeno za: bloke `system`, vse `messages[].content` in `tools[].description
 
 Za releje Anthropic tretjih oseb, ki sprejemajo samo promet "resnične kode Claude ":
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` privzeto
 - Preklop za posamezno povezavo »Omogoči redact-thinking beta« doda `redact-thinking-2026-02-12`, ko CC Compatible upstream posebej zahteva redact-thinking tokove
 - Preklop »Omogoči prikaz povzetega razmišljanja« za posamezno povezavo shrani `providerSpecificData.requestDefaults.summarizeThinking` in doda `display: "summarized"` zahtevam združljivega razmišljanja CC, ki še niso nastavile načina prikaza
@@ -150,23 +150,23 @@ Pred posredovanjem odstrani oznake SDK iz nerjavečega jekla (`x-stainless-lang`
 
 ### Tveganje ⚠️ : `ANTIGRAVITY_CREDITS=always` (vroča točka prepovedi računa)
 
-`ANTIGRAVITY_CREDITS=always` (uporablja `open-sse/executors/antigravity.ts`) poti** vsak** zahtevajte prek Antigravity AI Credit Overages (plačani krediti Google ), namesto da bi dovolili, da kvota brezplačne stopnje Google izloči stvari. To je dokumentirano kot funkcija, vendar je** eno najpogostejše poročilo o kršitvi pogojev storitve, ki ga vidimo** — več računov Google Ultra je bilo prepovedanih z `403 / "service disabled for ToS violation" / insufficient_quota` po nekajurnem delovanju z `=always`.
+`ANTIGRAVITY_CREDITS=always` (uporablja `open-sse/executors/antigravity.ts`) poti** every** zahtevajte prek Antigravity AI Credit Overages (plačani krediti Google ), namesto da bi dovolili, da kvota brezplačne stopnje Google izloči stvari. To je dokumentirano kot funkcija, vendar je** eno najpogostejše poročilo o kršitvi pogojev storitve, ki ga vidimo** — multiple Google Ultra accounts have been banned with `403 / "service disabled for ToS violation" / insufficient_quota` after running for a few hours with `=always`.
 
-Izvrševanje navzgor je vklopljeno** stran Google** , ničesar OmniRoute ne more preprečiti. Zaradi imena env var in obstoječih dokumentov zveni kot varen gumb za obračanje; ni.
+Izvrševanje navzgor je vklopljeno**Google's side** , ničesar OmniRoute ne more preprečiti. Zaradi imena env var in obstoječih dokumentov zveni kot varen gumb za obračanje; it isn't.
 
 **Zakaj je to bolj agresivno zaznavanje zlorab kot uporaba samo brezplačne ravni:**
 
 - Trajna avtomatizirana poraba na enem samem računu Google je označena drugače kot brezplačna stopnja hits-quota-and-stops.
-- Presežek kredita nima zgornje meje obrestne mere, zato lahko napačno konfiguriran odjemalec v nekaj minutah prežge več sto USD in izgleda kot preprodaja ključa API ali promet robotov.
+- Presežek kredita nima zgornje meje stopnje, tako da lahko napačno konfiguriran odjemalec v nekaj minutah prežge več sto USD in izgleda kot preprodaja ključa API ali promet robotov.
 - Več uporabnikov OmniRoute, ki vzporedno dosegajo presežne kredite iz istega zunanjega IP združuje signal.
 
-**Priporočena drža:**
+**Recommended posture:**
 
 1. Ohranite privzeto `ANTIGRAVITY_CREDITS=off` razen če operater izrecno sprejme tveganje plačila kredita in izvršbe na računu. `retry` najprej pošlje običajno zahtevo in vbrizga kredite največ enkrat po upravičeni kvoti 429; `always` vbrizga kredite na prvo zahtevo.
-2. **Razporedite obremenitev med ponudniki prek Auto-Combo** (`model: "auto"` ali `kr/glm/etc` -combo) namesto nasičenja enega samega računa Antigravity.
+2. **Razporedite obremenitev med ponudniki prek Auto-Combo** (`model: "auto"` or `kr/glm/etc` -combo) instead of saturating a single Antigravity account.
 3. **Nastavite omejitve RPM na povezavo** na strani za urejanje ponudnika Antigravity (nadzorna plošča → ponudniki → Antigravity → povezava → rate limit). 30–60 RPM je upravičljiva zgornja meja za trajno uporabo.
 4. **Uporabite stabilno omrežje navzgor, ki ga nadzoruje operater** in se izogibajte skupni rabi enega računa med nepovezanimi uporabniki ali delovnimi obremenitvami.
-5. **Če je prepovedano** : pritožba prek `support.google.com` → "Obnovi dostop Workspace/Account " z natančnim poslanim telesom odgovora `quota_exceeded` / `service disabled` Google. Obnova ni zagotovljena.
+5. **If banned** : pritožba prek `support.google.com` → "Obnovi dostop Workspace/Account " z natančnim poslanim telesom odgovora `quota_exceeded` / `service disabled` Google. Obnova ni zagotovljena.
 
 Referenca okolja dokumentira posledice računa in porabe vsakega načina kreditov.
 
@@ -197,6 +197,30 @@ Stične točke:
 - `open-sse/executors/antigravity.ts` — se bere `process.env.ANTIGRAVITY_CREDITS`
 - `src/lib/oauth/providers/antigravity.ts` — poverilnica vodovod
 - Prvotno poročilo o incidentu: Razprava [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### Izbirna prikolica Go TLS za profil `cli`
+
+Zastavica funkcije `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` (privzeto `false`) pošilja izhodne zahteve HTTP profila odjemalca `cli` ponudnikov `antigravity` in `agy` prek majhnega pomočnika Go, tako da rokovanje TLS in uokvirjanje HTTP/1.1 prihajata iz standardne knjižnice Go, tako kot za sam Antigravity CLI. Drugi profili strank in drugi ponudniki je nikoli ne uporabljajo. Poslano je bilo v #21477 kot opt-in transport (pregled podpore: #22565) in ne spremeni zgornjih opomb o tveganju računa.
+
+**Podprta okolja**
+
+- Pomočnik je ločena binarna datoteka, zgrajena iz `open-sse/native/antigravity-go-tls/` z Go 1.22 ali novejšim, za platformo gostitelja gradnje, ko je to Linux, macOS ali Windows na x64 ali arm64. `npm run build` ga zgradi, ko je `go` na PATH, in ga prekopira v samostojni sveženj; brez Go se gradnja zapiše `Antigravity Go TLS sidecar skipped` in se nadaljuje. Pri preverjanju vira ga `npm run build:native:antigravity-go-tls` zgradi na mestu.
+- Ob zagonu OmniRoute poišče `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` na Windows) pod korenom aplikacije: koren projekta, nastavljen v `next.config.mjs`, ali imenik `server.js` v samostojni gradnji.
+- Slike, zgrajene iz repozitorija `Dockerfile` ne vsebujejo pomočnika, ker stopnja gradnje nima verige orodij Go. Tam zastava nima učinka.
+
+**Znane omejitve**
+
+- Pomočnik se zažene šele, ko se strežnik zažene, zato je za vklop zastavice potreben ponovni zagon.
+- Če dvojiška datoteka manjka, ni pripravljena v 5 sekundah ali se zapre pozneje, zahteve uporabljajo standardno pot `fetch`. OmniRoute ne zažene znova pomočnika, dokler se strežnik znova ne zažene.
+- Zahteva uporablja tudi standardno pot `fetch`, ko gre prek posredniškega proxyja ali posredniškega strežnika, katerega shema ni `http`, `https`, `socks5` ali `socks5h`, ko je njeno telo tok ali `FormData` ali ko potrebuje odpremnik po meri ali pripenjanje DNS.
+- Zahteva se vrne na standardno pot `fetch`, če nikoli ni dosegla pomočnika ali ko pomočnik sporoči napako, ki kaže, da ni bilo nič poslano navzgor: povezava zavrnjena, gostitelj ni bil najden, zavrnjeno potrdilo TLS, neuporabna nastavitev proxyja ali metapodatki zahteve, ki jih ne more prebrati. Zahteva, ki jo je klicatelj preklical, cilj, ki ga je blokiral izhodni stražar, in preusmeritev, ki zahteve ne dovoli, namesto tega ne uspe. Po kateri koli drugi napaki, vključno s časovnimi omejitvami, se znova poskusijo le zahteve `GET`, `HEAD` in `OPTIONS` ; vsaka druga zahteva, kot je chat `POST`, ne uspe, namesto da bi bila poslana dvakrat.
+- Pomočnik posluša samo na `127.0.0.1`, na vratih, ki jih dodeli OS, in sprejema samo zahteve, ki prenašajo žeton, ki mu ga OmniRoute posreduje ob zagonu.
+
+Stične točke:
+
+- `open-sse/utils/antigravityGoFetch.ts` — katere zahteve uporabljajo pomočnika, in nadomestna pravila
+- `open-sse/utils/antigravityGoTlsStartup.ts` — binarno iskanje in zagon
+- `scripts/build/build-antigravity-go-tls.mjs` — neobvezna zgradba
 
 ---
 
@@ -267,14 +291,16 @@ Vse končne točke MITM zahtevajo preverjanje pristnosti za upravljanje (`requir
 
 | Spremenljivka       | Privzeto                                      |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(nenastavljeno; glejte spodnjo opombo)_      |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Porabi `open-sse/executors/base.ts::buildHeaders()` prek dinamičnega iskanja.** Obrnite se na te, ko ponudniki izdajo nove različice CLI** — stale UA nizi se začnejo zavračati kot zastareli odjemalci.
+
+Kiro zgradi svojo identiteto v `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId zgoščena vrednost identifikatorja računa) in uporabi `KIRO_USER_AGENT` v `open-sse/executors/kiro.ts` le, če poimenuje različico Kiro IDE ki je novejša od pin-a. Če želite slediti nadstropju različice Kiro, namesto tega nastavite `KIRO_IDE_VERSION`.
 
 ## Preklopniki načina združljivosti CLI-ja (`.env.example`, razdelek 13)
 

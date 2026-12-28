@@ -110,15 +110,15 @@ hz 10                                # default; 100 for latency‑sensitive
 activedefrag yes                     # auto‑defragment when fragmentation >10%
 ```
 
-**การแลกเปลี่ยนสำหรับ `maxmemory-policy allkeys-lru`:** รายการแคชการรับรองความถูกต้องอาจถูกไล่ออกภายใต้แรงกดดันของหน่วยความจำ นี่เป็นวิธีที่ปลอดภัย — `setCachedApiKey` จะเติมข้อมูลซ้ำเสมอหากพลาด และ SQLite ทางเลือกสำรองนั้นเชื่อถือได้ สคริปต์ Lua ที่จำกัดอัตราจะสร้างคีย์ขนาดเล็กที่มีอายุการใช้งานสั้นตามการออกแบบ
+**การแลกเปลี่ยนสำหรับ `maxmemory-policy allkeys-lru`:** รายการแคชการรับรองความถูกต้องอาจถูกไล่ออกภายใต้แรงกดดันของหน่วยความจำ นี่เป็นวิธีที่ปลอดภัย — `setCachedApiKey` จะเติมข้อมูลซ้ำเสมอหากพลาด และ SQLite ทางเลือกสำรองนั้นเชื่อถือได้ สคริปต์ Lua ที่จำกัดอัตราจะสร้างคีย์ขนาดเล็กซึ่งมีอายุการใช้งานสั้นตามการออกแบบ
 
 ### 3. การตั้งค่าการเขียน Docker
 
-prod compose (`docker-compose.prod.yml`) ใช้ `redis:8.6.2-alpine` เพิ่ม:
+prod compose (`docker-compose.prod.yml`) ใช้ `redis:8.8.5-alpine` เพิ่ม:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -168,7 +168,7 @@ redis:
 
 เซิร์ฟเวอร์ใดๆ ที่ใช้ที่นี่จะต้องเรียกใช้สคริปต์ Lua: ตัวจำกัดอัตราคือหนึ่ง `EVAL` บนเซิร์ฟเวอร์ที่ไม่มี Lua `checkRateLimit()` จะบันทึก `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` และจำนวนต่อกระบวนการ ดังนั้นแต่ละเรพลิกาจึงบังคับใช้ขีดจำกัดในตัวมันเอง ร้านค้าความสัมพันธ์เซสชันที่ใช้ร่วมกันที่เลือกใช้ (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) ยังอ่านและอัปเดตพินด้วย `EVAL`; หากไม่มี Lua มันจะบันทึก `[SESSION_AFFINITY] Redis error; falling back to SQLite.` และแต่ละแบบจำลองจะเก็บพินของตัวเองไว้ ปริมาณงานอื่นๆ ใช้คำสั่งธรรมดา (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, แฮชและชุด) และแบ็คเอนด์ Redis ของ semantic cache จะไม่ส่งคำสั่ง `FT.*`
 
-ทดสอบกับ OmniRoute 3.8.52: KiviDB 1.2.0 ด้วยอิมเมจ Lua (`kividb/kividb:v1.2.0-lua`) ตัวจำกัดอัตรา (รวมถึงกระบวนการที่สองที่แชร์ตัวนับ), แคชการรับรองความถูกต้อง, การจัดเก็บโควต้า, เซอร์กิตเบรกเกอร์อุ่นเครื่อง, ที่เก็บแคชความหมาย และคำขอ `/v1/chat/completions` ผ่านตัวจัดการแชท ผ่านการตรวจสอบ 18 รายการจาก 19 รายการที่ส่งผ่าน Redis 8.10.3 สิ่งที่แตกต่าง: `INCRBYFLOAT` เก็บ `0.1 + 0.2` เป็น `0.30000000000000004` โดยที่ Redis เก็บ `0.3` ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ) ที่เก็บโควต้าจะแยกวิเคราะห์ทั้งคู่ด้วย `parseFloat` แต่ตัวเลขทั้งสองต่างกันในหลักสุดท้าย ดังนั้นการเปรียบเทียบที่ตรงกับขอบเขตโควต้าทั้งหมดอาจแตกต่างกันได้ ที่เก็บเซสชันที่สัมพันธ์กันไม่ได้เป็นส่วนหนึ่งของการรันนั้น ( [การตั้งค่า](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md) [ผลลัพธ์](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
+ทดสอบกับ OmniRoute 3.8.52: KiviDB 1.2.0 ด้วยอิมเมจ Lua (`kividb/kividb:v1.2.0-lua`) The rate limiter (including a second process sharing the counters), auth cache, quota store, warmup circuit breaker, semantic cache store, and a `/v1/chat/completions` request through the chat handler passed 18 of the 19 checks that pass on Redis 8.10.3. สิ่งที่แตกต่าง: `INCRBYFLOAT` เก็บ `0.1 + 0.2` เป็น `0.30000000000000004` โดยที่ Redis เก็บ `0.3` ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ) The quota store parses both with `parseFloat`, but the two numbers differ in the last digits, so a comparison that falls exactly on a quota boundary can come out differently. ที่เก็บเซสชันที่สัมพันธ์กันไม่ได้เป็นส่วนหนึ่งของการรันนั้น ( [การตั้งค่า](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md) [ผลลัพธ์](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
 
 ---
 
@@ -197,7 +197,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | แคชรับรองความถูกต้อง — Redis→SQLite ทางเลือก                            |
 | `src/lib/quota/redisQuotaStore.ts` | แยกไคลเอนต์ Redis สำหรับการจัดเก็บโควต้าเสริม                           |
 | `src/lib/quota/storeFactory.ts`    | สลับระหว่างไดรเวอร์โควต้า `sqlite` และ `redis`                          |
-| `docker-compose.prod.yml`          | คอนเทนเนอร์ผลิตภัณฑ์ Redis (รูปภาพ `redis:8.6.2-alpine`)                |
+| `docker-compose.prod.yml`          | คอนเทนเนอร์ผลิตภัณฑ์ Redis (รูปภาพ `redis:8.8.5-alpine`)                |
 | `.env.example`                     | เอกสาร Redis env vars                                                   |
 | `src/app/api/local/redis/`         | เส้นทาง API สำหรับการประสานคอนเทนเนอร์ dev                              |
 | `bin/cli/commands/redis.mjs`       | คำสั่ง CLI สำหรับการประสานคอนเทนเนอร์ dev                               |

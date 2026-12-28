@@ -17,6 +17,7 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 
 const core = await import("../../../src/lib/db/core.ts");
 const mod = await import("../../../src/lib/db/callLogStats.ts");
+const { READ_QUERIES } = await import("../../../src/lib/db/readQueries.ts");
 const fam = await import("../../../src/lib/providerFamilyAgg.ts");
 const route = await import("../../../src/app/api/provider-metrics/route.ts");
 
@@ -114,7 +115,7 @@ test("family aggregation — resolution table maps every member to its canonical
 test("family aggregation — last-status subqueries seek the provider index (migration 175)", () => {
   const db = core.getDbInstance();
   const plan = (
-    db.prepare("EXPLAIN QUERY PLAN " + mod.PROVIDER_METRICS_SQL).all() as Array<{
+    db.prepare("EXPLAIN QUERY PLAN " + READ_QUERIES.providerMetrics).all() as Array<{
       detail: string;
     }>
   )
@@ -136,7 +137,7 @@ test("family aggregation — last-status subqueries seek the provider index (mig
 // GREEN — kimi-coding family collapses into one group
 // ---------------------------------------------------------------------------
 
-test("family aggregation — xai-oauth and xao form one xai-oauth group", () => {
+test("family aggregation — xai-oauth and xao form one xai-oauth group", async () => {
   seedConnection("xai-oauth");
   seedConnection("xao");
   insertCallLog({ provider: "xai-oauth", status: 200, duration: 100 });
@@ -153,7 +154,7 @@ test("family aggregation — xai-oauth and xao form one xai-oauth group", () => 
   assert.equal(row.requests, 2, "requests are summed across members");
   assert.equal(row.avgLatencyMs, 150, "ROUND((100+200)/2)");
 
-  const metrics = mod.getProviderMetrics();
+  const metrics = await mod.getProviderMetrics();
   assert.ok(
     metrics.some((r) => r.provider === "xai-oauth"),
     "canonical member metrics row present"
@@ -175,7 +176,7 @@ test("family aggregation — member without a live connection is excluded (#1071
   assert.equal(row.requests, 1, "the member without a connection must not resurface");
 });
 
-test("family aggregation — lastStatus subquery shape is canonical", () => {
+test("family aggregation — lastStatus subquery shape is canonical", async () => {
   // Placeholder for the cross-member lastStatus proof, now folded into the
   // kimi-coding GREEN test (lastStatus/lastErrorStatus asserts). Kept as a
   // direct shape check on an isolated member pair instead of a duplicate DB
@@ -190,7 +191,9 @@ test("family aggregation — lastStatus subquery shape is canonical", () => {
     id: "log-family-ls-1",
   });
 
-  const plain = mod.getProviderMetrics().find((r) => r.provider === "kimi-coding-apikey-ls");
+  const plain = (await mod.getProviderMetrics()).find(
+    (r) => r.provider === "kimi-coding-apikey-ls"
+  );
   assert.ok(plain, "member group present");
   assert.equal(plain.lastStatus, 500);
 });
@@ -209,7 +212,7 @@ test("family aggregation — planner keeps using the provider index for selectio
   assert.ok(!plan.includes("SCAN TABLE"), `must not table-scan, got: ${plan}`);
 });
 
-test("family aggregation — kimi-coding and kimi-coding-apikey form one group", () => {
+test("family aggregation — kimi-coding and kimi-coding-apikey form one group", async () => {
   seedConnection("kimi-coding");
   seedConnection("kimi-coding-apikey");
   const before =
@@ -236,7 +239,7 @@ test("family aggregation — kimi-coding and kimi-coding-apikey form one group",
   assert.equal(row.requests, before + 2, "requests are summed across members");
   assert.equal(row.successes, beforeSuccesses + 1, "successes are summed across members");
 
-  const metrics = mod.getProviderMetrics();
+  const metrics = await mod.getProviderMetrics();
   const member = metrics.find((r) => r.provider === "kimi-coding-apikey");
   assert.ok(member, "family member keeps its own metrics row for its topology node");
   assert.ok(member.totalRequests >= 1);

@@ -72,11 +72,15 @@ describe("catalog refresh summary", () => {
     const d = draft();
     const { warns, restore } = captureWarns();
     try {
-      const res = await publishCatalog(d, baseOpts, {
-        fetcher: async () => [{ id: "m1" }, { id: "m2" }],
-        enrichmentFetcher: async () => new Map(),
-        combosFetcher: async () => [],
-      });
+      const res = await publishCatalog(
+        d,
+        { ...baseOpts },
+        {
+          fetcher: async () => [{ id: "m1" }, { id: "m2" }],
+          enrichmentFetcher: async () => new Map(),
+          combosFetcher: async () => [],
+        }
+      );
       assert.deepEqual(res, { models: 2, combos: 0 });
     } finally {
       restore();
@@ -177,15 +181,19 @@ describe("catalog refresh summary", () => {
     const d = draft();
     const { warns, restore } = captureWarns();
     try {
-      const res = await publishCatalog(d, baseOpts, {
-        fetcher: async () => [{ id: "m1" }],
-        enrichmentFetcher: async () =>
-          new Map([
-            ["m1", { freeType: "keyless" as const }],
-            ["other", { freeType: "keyless" as const }],
-          ]),
-        combosFetcher: async () => [],
-      });
+      const res = await publishCatalog(
+        d,
+        { ...baseOpts },
+        {
+          fetcher: async () => [{ id: "m1" }],
+          enrichmentFetcher: async () =>
+            new Map([
+              ["m1", { freeType: "keyless" as const }],
+              ["other", { freeType: "keyless" as const }],
+            ]),
+          combosFetcher: async () => [],
+        }
+      );
       assert.deepEqual(res, { models: 1, combos: 0 });
     } finally {
       restore();
@@ -197,5 +205,72 @@ describe("catalog refresh summary", () => {
     const summary = summaryOf(warns);
     assert.ok(summary, "summary line still emitted");
     assert.match(summary, /unmatched-free=1/);
+  });
+
+  it("identical consecutive summaries are emitted once per options instance", async () => {
+    const d = draft();
+    const { warns, restore } = captureWarns();
+    const opts = { ...baseOpts };
+    const fetchers = {
+      fetcher: async () => [{ id: "m1" }],
+      enrichmentFetcher: async () => new Map(),
+      combosFetcher: async () => [],
+    };
+    try {
+      await publishCatalog(d, opts, fetchers);
+      await publishCatalog(d, opts, fetchers);
+      assert.equal(warns.filter((w) => w.includes("catalog refresh:")).length, 1);
+      await publishCatalog(d, opts, {
+        ...fetchers,
+        fetcher: async () => [{ id: "m1" }, { id: "m2" }],
+      });
+      assert.equal(warns.filter((w) => w.includes("catalog refresh:")).length, 2);
+    } finally {
+      restore();
+    }
+  });
+
+  it("identical freeOnly warnings are emitted once per options instance", async () => {
+    const d = draft();
+    const { warns, restore } = captureWarns();
+    const opts = { ...baseOpts, freeOnly: true };
+    const fetchers = {
+      fetcher: async () => [{ id: "m1" }],
+      enrichmentFetcher: async () => new Map([["other", { freeType: "keyless" as const }]]),
+      combosFetcher: async () => [],
+    };
+    try {
+      await publishCatalog(d, opts, fetchers);
+      await publishCatalog(d, opts, fetchers);
+      assert.equal(warns.filter((w) => w.includes("freeOnly dropped")).length, 1);
+    } finally {
+      restore();
+    }
+  });
+
+  it("freeOnly warning is re-emitted after a healthy refresh", async () => {
+    const d = draft();
+    const { warns, restore } = captureWarns();
+    const opts = { ...baseOpts, freeOnly: true };
+    const enrichment = () =>
+      new Map([
+        ["m1", { freeType: "keyless" as const }],
+        ["other", { freeType: "keyless" as const }],
+      ]);
+    const serve = (ids: string[]) => ({
+      fetcher: async () => ids.map((id) => ({ id })),
+      enrichmentFetcher: async () => enrichment(),
+      combosFetcher: async () => [],
+    });
+    try {
+      await publishCatalog(d, opts, serve(["m1"]));
+      assert.equal(warns.filter((w) => w.includes("freeOnly dropped")).length, 1);
+      await publishCatalog(d, opts, serve(["m1", "other"]));
+      assert.equal(warns.filter((w) => w.includes("freeOnly dropped")).length, 1);
+      await publishCatalog(d, opts, serve(["m1"]));
+      assert.equal(warns.filter((w) => w.includes("freeOnly dropped")).length, 2);
+    } finally {
+      restore();
+    }
   });
 });

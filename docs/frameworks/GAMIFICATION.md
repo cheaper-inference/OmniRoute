@@ -806,19 +806,20 @@ Route → CORS preflight → Body validation (Zod) → Auth (extractApiKey)
 
 ## MCP Tools (8)
 
-Registered in `open-sse/mcp-server/` alongside existing tools. Scoped under
-the `gamification` permission scope.
+Registered in [gamificationTools.ts](../../open-sse/mcp-server/tools/gamificationTools.ts).
+The registry declares `read:gamification` for the read tools and `write:gamification`
+for transfer and invite creation. A `?` marks an input that may be omitted.
 
-| Tool                       | Description                           | Input Schema                 |           |
-| -------------------------- | ------------------------------------- | ---------------------------- | --------- |
-| `gamification_leaderboard` | Get leaderboard for a scope/period    | `{ scope, period?, limit? }` |
-| `gamification_rank`        | Get caller's rank and neighbors       | `{ scope }`                  |
-| `gamification_profile`     | Get XP, level, title, streak summary  | `{}`                         |
-| `gamification_badges`      | List earned badges or all definitions | `{ earned?: boolean }`       |
-| `gamification_transfer`    | Send tokens to another user           | `{ to, amount }`             |
-| `gamification_invite`      | Generate or list invite codes         | `{ action: "create"          | "list" }` |
-| `gamification_servers`     | List or connect community servers     | `{ action, token? }`         |
-| `gamification_anomalies`   | View anomaly reports (admin scope)    | `{ limit?, since? }`         |
+| Tool                       | Description                                            | Input Schema                                                                                                            |
+| -------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `gamification_leaderboard` | Get leaderboard rankings for a scope                   | `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; default `global`), `limit?` (number, 1–100; default 50) |
+| `gamification_rank`        | Get an API key's rank in a leaderboard scope           | `apiKeyId` (string), `scope?` (enum: `global`, `weekly`, `monthly`, `tokens_shared`; default `global`)                  |
+| `gamification_profile`     | Get XP, level, title, streak and badges for an API key | `apiKeyId` (string)                                                                                                     |
+| `gamification_badges`      | List badge definitions or earned badges for an API key | `apiKeyId?` (string), `category?` (string)                                                                              |
+| `gamification_transfer`    | Transfer tokens between API keys                       | `fromApiKeyId` (string), `toApiKeyId` (string), `amount` (positive number), `reason?` (string)                          |
+| `gamification_invite`      | Create an invite token for a server connection         | `apiKeyId` (string), `serverUrl?` (string), `maxUses?` (positive number; default 1)                                     |
+| `gamification_servers`     | List connected community servers                       | `{}`                                                                                                                    |
+| `gamification_anomalies`   | Get flagged anomalous XP activity (admin only)         | `{}`                                                                                                                    |
 
 ---
 

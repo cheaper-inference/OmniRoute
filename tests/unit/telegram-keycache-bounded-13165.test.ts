@@ -33,6 +33,7 @@ before(async () => {
     "getApiKeyMetadata",
     "getApiKeysCount",
     "getExclusiveLeaseConnectionIds",
+    "isModelAllowedByKeyGroups",
     "isModelAllowedForKey",
     "isModelBlockedByPatterns",
     "pickApiKeyForInternalUse",

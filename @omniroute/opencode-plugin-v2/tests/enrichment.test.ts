@@ -64,11 +64,15 @@ describe("catalog enrichment source", () => {
       ["cc/m1", { name: "Model One", pricing: { input: 3, output: 15 } }],
       ["m1", { name: "Model One", pricing: { input: 3, output: 15 } }],
     ]);
-    const res = await publishCatalog(draft, baseOpts, {
-      fetcher: stubModels,
-      combosFetcher: async () => [],
-      enrichmentFetcher: async () => enrichment,
-    });
+    const res = await publishCatalog(
+      draft,
+      { ...baseOpts },
+      {
+        fetcher: stubModels,
+        combosFetcher: async () => [],
+        enrichmentFetcher: async () => enrichment,
+      }
+    );
     assert.deepEqual(res, { models: 1, combos: 0 });
     const m = models.get("omniroute/cc/m1");
     assert.ok(m);
@@ -85,13 +89,17 @@ describe("catalog enrichment source", () => {
       warns.push(String(args[0]));
     };
     try {
-      const res = await publishCatalog(draft, baseOpts, {
-        fetcher: stubModels,
-        combosFetcher: async () => [],
-        enrichmentFetcher: async () => {
-          throw new Error("pricing down");
-        },
-      });
+      const res = await publishCatalog(
+        draft,
+        { ...baseOpts },
+        {
+          fetcher: stubModels,
+          combosFetcher: async () => [],
+          enrichmentFetcher: async () => {
+            throw new Error("pricing down");
+          },
+        }
+      );
       assert.deepEqual(res, { models: 1, combos: 0 });
       assert.ok(models.get("omniroute/cc/m1"));
     } finally {

@@ -26,17 +26,31 @@ test.after(() => {
 const SAMPLE_RESPONSE = {
   models: [
     {
-      model: "orange-mousse",
-      modelMessage: "GPT-5.6 Sol",
+      model: "olive-macaron",
+      modelMessage: "GPT-6.3 Astra",
       modelFamily: "openai",
+      modelProvider: "openai",
       isDisabled: false,
-      modelConfiguration: { supportedReasoningEfforts: ["medium", "high"] },
+      workflow: { finalModelName: "olive-macaron" },
+      modelConfiguration: {
+        supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+      },
     },
     {
-      model: "ambrosia-tart-high",
-      modelMessage: "Opus 4.8",
+      model: "albuquerque-quinn",
+      modelMessage: "Opus 5.5",
       modelFamily: "anthropic",
+      modelProvider: "anthropic",
       isDisabled: false,
+      workflow: { finalModelName: "albuquerque-quinn" },
+    },
+    {
+      model: "agave-flan",
+      modelMessage: "Opus 5",
+      modelFamily: "anthropic",
+      modelProvider: "anthropic",
+      isDisabled: false,
+      externalAgent: { finalModelName: "agave-flan" },
     },
     {
       model: "disabled-model",
@@ -50,78 +64,103 @@ const SAMPLE_RESPONSE = {
 test("parseNotionAvailableModels maps enabled models and skips disabled", () => {
   const models = notionModels.parseNotionAvailableModels(SAMPLE_RESPONSE);
   assert.equal(
-    models.some((m) => m.id === "disabled-model" || m.id === "hidden"),
+    models.some(
+      (m) =>
+        m.id === "disabled-model" || m.id === "hidden" || m.id === "agave-flan" || m.id === "opus-5"
+    ),
     false
   );
   // Catalog ids are real web-picker labels — NOT food codenames.
-  assert.ok(models.some((m) => m.id === "gpt-5.6-sol" && m.name === "GPT-5.6 Sol"));
-  assert.ok(models.some((m) => m.id === "opus-4.8" && m.name === "Opus 4.8"));
+  assert.ok(models.some((m) => m.id === "gpt-6.3-astra" && m.name === "GPT-6.3 Astra"));
+  assert.ok(models.some((m) => m.id === "opus-5.5" && m.name === "Opus 5.5"));
   assert.ok(models.some((m) => m.id === "notion-ai"));
   // Food codenames must not be primary catalog ids.
   assert.equal(
-    models.some((m) => m.id === "orange-mousse"),
+    models.some((m) => m.id === "olive-macaron"),
     false
   );
   assert.equal(
-    models.some((m) => m.id === "ambrosia-tart-high"),
+    models.some((m) => m.id === "albuquerque-quinn"),
     false
   );
-  const sol = models.find((m) => m.id === "gpt-5.6-sol");
-  assert.equal(sol?.notionCodename, "orange-mousse");
+  assert.deepEqual(
+    models.map((m) => m.id),
+    ["notion-ai", "opus-5.5", "gpt-6.3-astra"]
+  );
+  const sol = models.find((m) => m.id === "gpt-6.3-astra");
+  assert.equal(sol?.notionCodename, "olive-macaron");
   assert.equal(sol?.supportsReasoning, true);
   assert.equal(sol?.owned_by, "openai");
-  const opus = models.find((m) => m.id === "opus-4.8");
-  assert.equal(opus?.notionCodename, "ambrosia-tart-high");
+  const opus = models.find((m) => m.id === "opus-5.5");
+  assert.equal(opus?.notionCodename, "albuquerque-quinn");
+});
+
+test("parseNotionAvailableModels uses modelProvider for open-model ownership", () => {
+  const models = notionModels.parseNotionAvailableModels({
+    models: [
+      {
+        model: "baseten-kimi-k3",
+        modelMessage: "Kimi K3",
+        modelFamily: "mystery",
+        modelProvider: "kimi",
+        isDisabled: false,
+        workflow: { finalModelName: "baseten-kimi-k3" },
+      },
+    ],
+  });
+  const kimi = models.find((m) => m.id === "kimi-k3");
+  assert.equal(kimi?.owned_by, "kimi");
 });
 
 test("resolveNotionCodename maps prefixes, slugs, and display names to food codenames", () => {
-  assert.equal(notionModels.resolveNotionCodename("orange-mousse"), "orange-mousse");
-  assert.equal(notionModels.resolveNotionCodename("notion-web/orange-mousse"), "orange-mousse");
-  assert.equal(notionModels.resolveNotionCodename("nw/orange-mousse"), "orange-mousse");
-  assert.equal(notionModels.resolveNotionCodename("gpt-5.6-sol"), "orange-mousse");
-  assert.equal(notionModels.resolveNotionCodename("notion-web/gpt-5.6-sol"), "orange-mousse");
-  assert.equal(notionModels.resolveNotionCodename("GPT-5.6 Sol"), "orange-mousse");
-  assert.equal(notionModels.resolveNotionCodename("fable-5"), "acai-budino-high");
-  assert.equal(notionModels.resolveNotionCodename("Fable 5"), "acai-budino-high");
-  assert.equal(notionModels.resolveNotionCodename("acai-budino-high"), "acai-budino-high");
+  assert.equal(notionModels.resolveNotionCodename("olive-macaron"), "olive-macaron");
+  assert.equal(notionModels.resolveNotionCodename("notion-web/olive-macaron"), "olive-macaron");
+  assert.equal(notionModels.resolveNotionCodename("nw/olive-macaron"), "olive-macaron");
+  assert.equal(notionModels.resolveNotionCodename("gpt-6.3-astra"), "olive-macaron");
+  assert.equal(notionModels.resolveNotionCodename("notion-web/gpt-6.3-astra"), "olive-macaron");
+  assert.equal(notionModels.resolveNotionCodename("GPT-6.3 Astra"), "olive-macaron");
+  assert.equal(notionModels.resolveNotionCodename("fable-5.2"), "ahipa-pickle");
+  assert.equal(notionModels.resolveNotionCodename("Fable 5.2"), "ahipa-pickle");
+  assert.equal(notionModels.resolveNotionCodename("ahipa-pickle"), "ahipa-pickle");
   assert.equal(notionModels.resolveNotionCodename("notion-ai"), "");
   assert.equal(notionModels.resolveNotionCodename(""), "");
 });
 
-test("listNotionDisabledModels surfaces plan-locked Fable 5 without listing it as enabled", () => {
+test("listNotionDisabledModels surfaces plan-locked Fable 5.2 without listing it as enabled", () => {
   const payload = {
     models: [
       {
-        model: "acai-budino-high",
-        modelMessage: "Fable 5",
+        model: "ahipa-pickle",
+        modelMessage: "Fable 5.2",
         modelFamily: "anthropic",
         isDisabled: true,
         disabledReason: "business_or_enterprise_plan_required",
       },
       {
-        model: "orange-mousse",
-        modelMessage: "GPT-5.6 Sol",
+        model: "olive-macaron",
+        modelMessage: "GPT-6.3 Astra",
         modelFamily: "openai",
         isDisabled: false,
+        workflow: { finalModelName: "olive-macaron" },
       },
     ],
   };
   const disabled = notionModels.listNotionDisabledModels(payload);
   assert.equal(disabled.length, 1);
-  assert.equal(disabled[0].id, "fable-5");
-  assert.equal(disabled[0].name, "Fable 5");
-  assert.equal(disabled[0].notionCodename, "acai-budino-high");
+  assert.equal(disabled[0].id, "fable-5.2");
+  assert.equal(disabled[0].name, "Fable 5.2");
+  assert.equal(disabled[0].notionCodename, "ahipa-pickle");
   assert.equal(disabled[0].reason, "business_or_enterprise_plan_required");
 
   const enabled = notionModels.parseNotionAvailableModels(payload);
   assert.equal(
-    enabled.some((m) => m.id === "fable-5" || m.id === "acai-budino-high"),
+    enabled.some((m) => m.id === "fable-5.2" || m.id === "ahipa-pickle"),
     false
   );
-  assert.ok(enabled.some((m) => m.id === "gpt-5.6-sol"));
+  assert.ok(enabled.some((m) => m.id === "gpt-6.3-astra"));
 
   const warning = notionModels.formatNotionDisabledModelsWarning(disabled);
-  assert.match(warning, /Fable 5/i);
+  assert.match(warning, /Fable 5\.2/i);
   assert.match(warning, /business or enterprise/i);
 });
 
@@ -179,7 +218,7 @@ test("discoverNotionWebModels posts getAvailableModels with spaceId from cookie"
   assert.equal(calls.length, 1);
   assert.equal(calls[0].url, notionModels.NOTION_MODELS_URL);
   assert.equal(JSON.parse(calls[0].body).spaceId, "space-from-cookie");
-  assert.ok(result.models.some((m) => m.id === "gpt-5.6-sol"));
+  assert.ok(result.models.some((m) => m.id === "gpt-6.3-astra"));
   assert.equal(result.source, "api");
 });
 
@@ -247,21 +286,22 @@ test("selectBestNotionSpaceId prefers the workspace with more enabled models", a
   });
   assert.ok(best);
   assert.equal(best!.spaceId, "rich-space");
-  assert.ok(best!.models.some((m) => m.id === "gpt-5.6-sol"));
+  assert.ok(best!.models.some((m) => m.id === "gpt-6.3-astra"));
 });
 
 test("selectBestNotionSpaceId prefers workspace where Fable is enabled over locked", async () => {
   const locked = {
     models: [
       {
-        model: "orange-mousse",
-        modelMessage: "GPT-5.6 Sol",
+        model: "olive-macaron",
+        modelMessage: "GPT-6.3 Astra",
         modelFamily: "openai",
         isDisabled: false,
+        workflow: { finalModelName: "olive-macaron" },
       },
       {
-        model: "acai-budino-high",
-        modelMessage: "Fable 5",
+        model: "ahipa-pickle",
+        modelMessage: "Fable 5.2",
         modelFamily: "anthropic",
         isDisabled: true,
         disabledReason: "business_or_enterprise_plan_required",
@@ -271,16 +311,18 @@ test("selectBestNotionSpaceId prefers workspace where Fable is enabled over lock
   const unlocked = {
     models: [
       {
-        model: "orange-mousse",
-        modelMessage: "GPT-5.6 Sol",
+        model: "olive-macaron",
+        modelMessage: "GPT-6.3 Astra",
         modelFamily: "openai",
         isDisabled: false,
+        workflow: { finalModelName: "olive-macaron" },
       },
       {
-        model: "acai-budino-high",
-        modelMessage: "Fable 5",
+        model: "ahipa-pickle",
+        modelMessage: "Fable 5.2",
         modelFamily: "anthropic",
         isDisabled: false,
+        workflow: { finalModelName: "ahipa-pickle" },
       },
     ],
   };
@@ -299,7 +341,7 @@ test("selectBestNotionSpaceId prefers workspace where Fable is enabled over lock
   });
   assert.ok(best);
   assert.equal(best!.spaceId, "business-unlocked");
-  assert.ok(best!.models.some((m) => m.id === "fable-5"));
+  assert.ok(best!.models.some((m) => m.id === "fable-5.2"));
 });
 
 test("notion-web models route returns live getAvailableModels catalog", async () => {
@@ -340,10 +382,11 @@ test("notion-web models route returns live getAvailableModels catalog", async ()
     assert.equal(body.source, "api");
     const ids = body.models.map((m: { id: string }) => m.id);
     // Real picker labels, not food codenames.
-    assert.ok(ids.includes("gpt-5.6-sol"));
-    assert.ok(ids.includes("opus-4.8"));
-    assert.equal(ids.includes("orange-mousse"), false);
-    assert.equal(ids.includes("ambrosia-tart-high"), false);
+    assert.ok(ids.includes("gpt-6.3-astra"));
+    assert.ok(ids.includes("opus-5.5"));
+    assert.equal(ids.includes("olive-macaron"), false);
+    assert.equal(ids.includes("albuquerque-quinn"), false);
+    assert.equal(ids.includes("opus-5"), false);
     assert.equal(ids.includes("disabled-model"), false);
   } finally {
     globalThis.fetch = originalFetch;

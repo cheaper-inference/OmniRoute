@@ -4,14 +4,9 @@
 
 ---
 
-> **Ainus tõeallikas:** kõik AI-assistentidele mõeldud projektireeglid asuvad failis
-> [`AGENTS.md`](AGENTS.md). Loe see enne mis tahes muudatuse tegemist täielikult läbi — see sisaldab 23 ranget reeglit,
-> kvaliteedikontrolle, kooditavasid, failide paigutamise / repositooriumi juurkausta korrashoiu reegleid, repositooriumi kaarti
-> ja kohaliku arenduskeskkonna juurdepääsu märkmeid, mis varem asusid selles failis.
+> Enne muudatuste tegemist lugege [AGENTS.md](../../../AGENTS.md) läbi. See sisaldab reegleid, mida jagavad kõik kaasautorid: 23 ranget reeglit, kvaliteediväravaid, koodikokkuleppeid, kuhu iga fail läheb, hoidla kaarti ja juurdepääsu kohalikule arenduskeskkonnale.
 
-Gemini-spetsiifilised märkused:
+Märkused, mis kehtivad ainult Gemini kohta:
 
-- Oskused aktiveeritakse tööriista `activate_skill` kaudu (oskuste metaandmed laaditakse seansi alguses ja
-  täielik sisu aktiveeritakse vajaduse korral).
-- Praegu muid ainult Geminile kehtivaid reegleid pole. Ära lisa projektireegleid siia tagasi — muuda
-  selle asemel faili `AGENTS.md`, et kõik assistendid näeksid samu juhiseid.
+- Oskused aktiveeritakse `activate_skill` tööriistaga (oskuste metaandmed laaditakse seansi alguses ja kogu sisu aktiveeritakse nõudmisel).
+- Tänapäeval pole muid reegleid, mis kehtivad ainult Gemini kohta. Ärge lisage sellesse faili enam projektireegleid. Redigeerige selle asemel faili `AGENTS.md`, et iga assistent näeks samu juhiseid.

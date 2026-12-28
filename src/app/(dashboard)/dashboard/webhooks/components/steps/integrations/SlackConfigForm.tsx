@@ -1,10 +1,7 @@
 "use client";
 
 import { Disclosure, DisclosureContent, DisclosureTrigger } from "@omniroute/ui-kit/disclosure";
-import { useTranslations } from "next-intl";
-import Input from "@/shared/components/Input";
-import { webhookUrlFieldFeedback } from "../../../webhookFieldValidation";
-import { useWebhookUrlCheck } from "./useWebhookUrlCheck";
+import { WebhookUrlField } from "./WebhookUrlField";
 
 export interface SlackConfig {
   webhookUrl: string;
@@ -19,34 +16,16 @@ interface SlackConfigFormProps {
 }
 
 export function SlackConfigForm({ value, onChange, t, showRequired }: SlackConfigFormProps) {
-  const tv = useTranslations("formValidation");
-  const urlState = useWebhookUrlCheck(value.webhookUrl);
-  const url = webhookUrlFieldFeedback(value.webhookUrl, urlState, {
-    label: t("slack.webhookUrl"),
-    showRequired,
-    t,
-    tv,
-  });
-
   return (
     <div className="space-y-4">
-      <Input
-        label={t("slack.webhookUrl")}
+      <WebhookUrlField
         value={value.webhookUrl}
-        onChange={(e) => onChange({ webhookUrl: e.target.value })}
+        onChange={(webhookUrl) => onChange({ webhookUrl })}
+        label={t("slack.webhookUrl")}
         placeholder={t("slack.webhookUrlPlaceholder")}
-        required
-        error={url.error}
-        hint={
-          <>
-            {url.status && (
-              <span className={`block ${urlState === "ok" ? "text-success" : ""}`}>
-                {url.status}
-              </span>
-            )}
-            <span className="block">{t("slack.webhookUrlHint")}</span>
-          </>
-        }
+        hint={t("slack.webhookUrlHint")}
+        showRequired={showRequired}
+        t={t}
       />
       <Disclosure className="rounded-lg border border-border bg-bg-subtle">
         <DisclosureTrigger>{t("slack.tutorial")}</DisclosureTrigger>

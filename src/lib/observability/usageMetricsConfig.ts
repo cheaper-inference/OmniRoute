@@ -1,32 +1,14 @@
 import { z } from "zod";
 
+import { parseOtlpHeaders } from "@omniroute/open-sse/utils/otlpHeaders.ts";
+
 import { parseAndValidateNonMetadataUrl } from "@/shared/network/outboundUrlGuard";
 
 const enabledValues = new Set(["true", "1", "yes", "on"]);
 const milliseconds = z.coerce.number().int().positive().max(2_147_483_647);
-const transportHeaders = new Set([
-  "host",
-  "content-length",
-  "transfer-encoding",
-  "connection",
-  "content-encoding",
-]);
 
 export function isUsageScrapeEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   return enabledValues.has((env.OBSERVABILITY_METRICS_ENDPOINT_ENABLED ?? "").trim().toLowerCase());
-}
-
-function collectorHeaders(raw: string): Headers {
-  const headers = new Headers({ "content-type": "application/json" });
-  for (const pair of raw.split(",")) {
-    if (!pair.trim()) continue;
-    const separator = pair.indexOf("=");
-    if (separator < 1) throw new Error("Invalid OTLP metrics header");
-    const name = pair.slice(0, separator).trim().toLowerCase();
-    if (transportHeaders.has(name) || name === "content-type") continue;
-    headers.set(name, decodeURIComponent(pair.slice(separator + 1).trim()));
-  }
-  return headers;
 }
 
 function exportSettings(env: NodeJS.ProcessEnv) {
@@ -39,7 +21,7 @@ function exportSettings(env: NodeJS.ProcessEnv) {
         env.OTEL_METRIC_EXPORT_TIMEOUT
     );
   return {
-    headers: collectorHeaders(
+    headers: parseOtlpHeaders(
       env.OTEL_EXPORTER_OTLP_METRICS_HEADERS ?? env.OTEL_EXPORTER_OTLP_HEADERS ?? ""
     ),
     serviceName: env.OTEL_SERVICE_NAME?.trim() || "omniroute",

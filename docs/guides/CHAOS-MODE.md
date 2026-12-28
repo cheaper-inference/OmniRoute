@@ -23,7 +23,7 @@ traffic is never affected by it.
 | `auto/chaos`       | Auto-Combo model id: parallel fan-out, one model per provider, one upstream call each. Not fault injection ([details](#autochaos-parallel-fan-out)). | [AUTO-COMBO.md](../routing/AUTO-COMBO.md)    |
 | Chaos combo config | A persisted combo with `config.chaos.enabled` fans out the same way (API-only); `judgeModel` only picks the final answer, no synthesis call.         | `open-sse/services/autoCombo/chaosEngine.ts` |
 
-### `auto/chaos`: parallel fan-out
+## `auto/chaos`: parallel fan-out
 
 `auto/chaos` is **not** a fault-injection or resilience-testing knob. Requesting
 `model: "auto/chaos"` on `/v1/chat/completions`:

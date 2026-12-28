@@ -81,7 +81,10 @@ test("F1: cache route GET batches its four async reads (#11396)", () => {
   assert.match(body, /getCacheTrend\(trendHours\)/);
   // settings-load failure must degrade to {} *inside* the batch, not reject
   // the whole Promise.all and 500 the stats endpoint
-  assert.match(body, /getCachedSettings\(\)\.catch\(\s*\(\s*\)\s*=>\s*\(\s*\{\}\s*\)\s*\)/);
+  assert.match(
+    body,
+    /getCachedSettings\(\)\.catch\(\s*\(\s*\)(?:: Record<string, unknown>)?\s*=>\s*\(\s*\{\}\s*\)\s*\)/
+  );
 
   // no serial waterfall remains for the same reads
   assert.doesNotMatch(src, /await getIdempotencyStats\(\)\s*;/);
@@ -304,7 +307,13 @@ test("N2: provider deletion cleanup helpers run in parallel (#11396)", () => {
   assert.match(src, /Failed to clean up LKGP refs for deleted connections/);
 
   // side effects that followed the serially-awaited cleanups must still run
-  assert.match(src, /revokeNativeCodexTurnPinsForConnection\(id\)/);
+  // Native Codex turn pins are revoked via the extracted helper, which delegates
+  // to revokeNativeCodexTurnPinsForConnection, then connection health is cleared.
+  assert.match(
+    src,
+    /async function revokeNativeCodexPins\(connectionId: string\): Promise<void> \{[\s\S]*?loaded\.revokeNativeCodexTurnPinsForConnection[\s\S]*?revoke\(connectionId\);\s*\}/
+  );
+  assert.match(src, /revokeNativeCodexPins\(id\)/);
   assert.match(src, /removeConnectionHealth\(id\)/);
 
   // no serial awaits left behind

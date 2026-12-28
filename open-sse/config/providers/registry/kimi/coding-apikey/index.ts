@@ -6,4 +6,5 @@ export const kimi_coding_apikeyProvider: RegistryEntry = {
   alias: "kmca",
   ...KIMI_CODING_SHARED,
   authType: "apikey",
+  quotaThresholdParent: "kimi-coding",
 };

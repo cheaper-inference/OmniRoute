@@ -12,7 +12,7 @@ MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDA8iMH5c02LilrsERw9t6Pv5Nc
 6HRkPJ7S236FZz73In/KVuLnwI8JJ2CbuJap8kvheCCZpmAWpb/cPx/3Vr/J6I17
 XcW+ML9FoCI6AOvOzwIDAQAB
 -----END PUBLIC KEY-----`;
-const COSY_VERSION = "1.1.59";
+const COSY_VERSION = "1.1.75";
 
 const md5 = (value: Buffer) => createHash("md5").update(value).digest("hex");
 

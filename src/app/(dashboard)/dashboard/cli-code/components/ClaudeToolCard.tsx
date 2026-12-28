@@ -23,8 +23,6 @@ import Notice from "@/shared/components/Notice";
 import CodePreview from "@/shared/components/CodePreview";
 import { CardSection } from "@/shared/components/Card";
 
-const CLOUD_URL = process.env.NEXT_PUBLIC_CLOUD_URL;
-
 // (#523) Default to the first available key while the user hasn't picked one.
 const defaultKeyId = (selectedId, apiKeys) =>
   selectedId || (apiKeys?.length > 0 ? apiKeys[0].id : "");
@@ -98,10 +96,10 @@ export default function ClaudeToolCard({
     if (!cliReady) return null;
     const currentUrl = claudeStatus.settings?.env?.ANTHROPIC_BASE_URL;
     if (!currentUrl) return "not_configured";
-    const localMatch = currentUrl.includes("localhost") || currentUrl.includes("127.0.0.1");
-    const cloudMatch = cloudEnabled && CLOUD_URL && currentUrl.startsWith(CLOUD_URL);
-    if (localMatch || cloudMatch) return "configured";
-    return "other";
+    // The claude-settings route answers with the same OmniRoute URL test as the batch status
+    // and `omniroute config disconnect claude` (#22815). The gateway record it reads lives
+    // under DATA_DIR, which only the server can read, so the card uses the route's answer.
+    return claudeStatus.hasOmniRoute ? "configured" : "other";
   };
 
   const configStatus = getConfigStatus();
