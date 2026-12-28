@@ -1,0 +1,1 @@
+- **feat(providers):** a Mistral connection can opt in to pay-as-you-go. It then keeps serving after the included budget is used up, when pay-as-you-go is on in the Mistral account. Off by default, because it costs money ([#24561](https://github.com/cheaper-inference/OmniRoute/pull/24561))
