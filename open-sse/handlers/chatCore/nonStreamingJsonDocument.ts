@@ -21,10 +21,14 @@ function isRecord(value: unknown): value is JsonRecord {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
+function hasMessageChoice(choices: unknown): boolean {
+  if (!Array.isArray(choices)) return false;
+  const entries: readonly unknown[] = choices;
+  return entries.some((choice) => isRecord(choice) && isRecord(choice.message));
+}
+
 function detectResponseDocumentFormat(doc: JsonRecord): string | null {
-  if (Array.isArray(doc.choices) && doc.choices.some((c) => isRecord(c) && isRecord(c.message))) {
-    return FORMATS.OPENAI;
-  }
+  if (hasMessageChoice(doc.choices)) return FORMATS.OPENAI;
   if (doc.object === "response" && Array.isArray(doc.output)) return FORMATS.OPENAI_RESPONSES;
   if (doc.type === "message" && Array.isArray(doc.content)) return FORMATS.CLAUDE;
   return null;
