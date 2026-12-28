@@ -5,6 +5,7 @@
     "primaryConfigPaths": {
       "aider": [".aider.conf.yml"],
       "amp": [],
+      "atomcode": ["config.toml"],
       "claude": [".claude/settings.json"],
       "cline": [".cline/data/globalState.json"],
       "codewhale": [".codewhale/config.toml"],
@@ -123,6 +124,19 @@
       "surfaces": {
         "catalog": true,
         "detect": false,
+        "run": false,
+        "configure": false,
+        "generate": false,
+        "launch": false
+      }
+    },
+    "atomcode": {
+      "displayName": "AtomCode",
+      "aliases": [],
+      "binaries": ["atomcode"],
+      "surfaces": {
+        "catalog": true,
+        "detect": true,
         "run": false,
         "configure": false,
         "generate": false,

@@ -429,6 +429,8 @@ interface DescribeWithVisionModelDeps {
     config: VisionModelConfig,
     apiKey?: string
   ) => Promise<string>;
+  /** Who sent the video, for every frame describe. */
+  visionCaller?: VisionModelConfig["caller"];
   /** GHSA-3w2r: the caller API key's scope, applied to every frame describe. */
   visionKeyScope?: VisionModelConfig["keyScope"];
 }
@@ -487,6 +489,7 @@ async function describeWithVisionModel(
         signal,
         timeoutMs: runtime.timeoutMs,
         fetchImpl: undiciFetch as unknown as typeof fetch,
+        caller: deps.visionCaller,
         ...(deps.visionKeyScope ? { keyScope: deps.visionKeyScope } : {}),
       });
       successfulModels.add(producerModel);
@@ -522,6 +525,8 @@ export interface ProcessVideoPartDeps {
     config: VisionModelConfig,
     apiKey?: string
   ) => Promise<string>;
+  /** Who sent the video, for every frame describe. */
+  visionCaller?: VisionModelConfig["caller"];
   /** GHSA-3w2r: the caller API key's scope, applied to every frame describe. */
   visionKeyScope?: VisionModelConfig["keyScope"];
 }
@@ -683,6 +688,7 @@ export async function processVideoPart(
               broker: deps.broker,
               transcription: deps.transcription,
               callVisionModel: deps.callVisionModel,
+              visionCaller: deps.visionCaller,
               visionKeyScope: deps.visionKeyScope,
             }
           );
