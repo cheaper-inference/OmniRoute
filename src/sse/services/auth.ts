@@ -2590,10 +2590,11 @@ export async function getProviderCredentials(
     );
 
     // A use counts when the dispatch chooses the account. A lease records it on commit, and a
-    // combo that only asks whether a target can run records nothing. In two cases the dispatch
-    // keeps the check's account, so the check records it: the trial of a switched-off account,
-    // which the check has already spent, and Muse with OAuth accounts, where the session's owner
-    // is claimed from the account the check chose.
+    // combo that only asks whether a target can run records nothing. In two cases the check
+    // records the use too. One is Muse with OAuth accounts, where the session's owner is claimed
+    // from the account the check chose. The other is the trial of a switched-off account, because
+    // the dispatch sends with the credentials the check returned. With pinned-session admission
+    // the dispatch chooses again, so that account still counts twice.
     const checkOnly =
       options.affinityReadOnly === true &&
       !options.lease &&
