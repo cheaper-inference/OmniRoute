@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { apiFetch } from "../api.mjs";
-import { mcpCallTool } from "../mcpClient.mjs";
+import { mcpCallTool, mcpCallToolJson } from "../mcpClient.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
 import { parseTimeoutMs } from "../utils/positiveInteger.mjs";
@@ -159,7 +159,7 @@ export async function runSkillsExecute(id, opts, cmd) {
     : opts.inputFile
       ? JSON.parse(readFileSync(opts.inputFile, "utf8"))
       : {};
-  const data = await mcpCallTool(
+  const data = await mcpCallToolJson(
     "omniroute_skills_execute",
     { skillId: id, input },
     { timeout: opts.timeout ?? 30000 }

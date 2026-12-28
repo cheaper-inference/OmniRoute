@@ -617,6 +617,39 @@ test("maybeGenerateUniversalHandoff still generates and persists a usable handof
   assert.equal(calls, 1);
 });
 
+test("the summary prompt keeps dollar signs from the conversation as written", async () => {
+  contextHandoff.resetUniversalHandoffCooldowns();
+  const text =
+    "In bash, $$ is the PID. In JS, $& is the match, $` the text before it, $' the text after it.";
+  const messages = [{ role: "user", content: text }];
+  const prompts = [];
+  const capture = async (body) => {
+    prompts.push(body.messages[0].content);
+    return handoffJSONResponse("Shell and regex questions");
+  };
+
+  contextHandoff.maybeGenerateUniversalHandoff({
+    ...universalHandoffOptions("sess-dollar-universal", capture),
+    messages,
+  });
+  contextHandoff.maybeGenerateHandoff({
+    sessionId: "sess-dollar-relay",
+    comboName: "relay-combo",
+    connectionId: "conn-dollar",
+    percentUsed: 0.88,
+    messages,
+    model: "codex/gpt-5.6-sol",
+    expiresAt: "2099-04-08T17:00:00.000Z",
+    handleSingleModel: capture,
+  });
+
+  assert.ok(await waitFor(() => prompts.length === 2));
+  for (const prompt of prompts) {
+    assert.ok(prompt.includes(text), prompt);
+    assert.equal(prompt.split("Generate a JSON object with this exact structure:").length, 2);
+  }
+});
+
 test("a transient upstream failure does not arm the unparseable backoff", async () => {
   contextHandoff.resetUniversalHandoffCooldowns();
   let calls = 0;

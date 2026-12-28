@@ -133,6 +133,9 @@ const REPLY = {
   budgets: {},
   lockedIdentifiers: [],
   skills: [{ id: "x", name: "x" }],
+  breakers: [{ name: "x", state: "CLOSED" }],
+  window: { now: 0 },
+  meta: { degraded: [] },
   result: { content: [{ type: "text", text: "{}" }] },
 };
 
