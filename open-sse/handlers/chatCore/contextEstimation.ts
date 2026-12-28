@@ -79,13 +79,89 @@ function countedChatInputItem(item: unknown): unknown[] {
   return itemType === "additional_tools" && Array.isArray(record.tools) ? [record.tools] : [];
 }
 
+// Codex prices opaque Responses ciphertext from its decoded byte size rather than the
+// base64 string length (codex-rs context_manager/history.rs): reasoning drops a 650-char
+// envelope after base64 decoding, compaction budgets twelve ciphertext bytes per estimated
+// token (three decoded bytes per four-byte token), and content blocks budget nine sixteenths
+// of the encoded length.
+const CODEX_REASONING_ENVELOPE_CHARS = 650;
+
+type EncryptedContentKind = "reasoning" | "compaction" | "content";
+
+function codexEncryptedChars(encodedLength: number, kind: EncryptedContentKind): number {
+  if (kind === "reasoning") {
+    return Math.max(0, Math.floor((encodedLength * 3) / 4) - CODEX_REASONING_ENVELOPE_CHARS);
+  }
+  if (kind === "compaction") return Math.ceil(encodedLength / 3);
+  return Math.floor((encodedLength * 9) / 16);
+}
+
+function shortenedEncryptedContent(value: string, kind: EncryptedContentKind): string {
+  const limit = codexEncryptedChars(value.length, kind);
+  return limit < value.length ? value.slice(0, limit) : value;
+}
+
+/** Shorten encrypted content parts inside a Responses content/tool-output array for measurement only. */
+function projectedEncryptedContentArray(value: unknown): unknown {
+  if (!Array.isArray(value)) return value;
+  let changed = false;
+  const projected = value.map((part) => {
+    const record = asJsonRecord(part);
+    if (record?.type !== "encrypted_content" || typeof record.encrypted_content !== "string") {
+      return part;
+    }
+    changed = true;
+    return {
+      ...record,
+      encrypted_content: shortenedEncryptedContent(record.encrypted_content, "content"),
+    };
+  });
+  return changed ? projected : value;
+}
+
 /**
- * Responses `input` items as the target receives them. Only a Responses target gets every
- * item as is; every other target goes through the Responses to Chat translation. An unknown
- * target keeps every item.
+ * One Responses input item as a native Responses target receives it. The item keeps every
+ * field; only opaque `encrypted_content` ciphertext is shortened in the measurement copy so
+ * Codex's own history estimator prices it instead of chars/4. The original body is untouched
+ * (a shallow copy is made only when the item carries encrypted content).
+ */
+function countedNativeInputItem(item: unknown): unknown {
+  const record = asJsonRecord(item);
+  if (!record) return item;
+  let projected = record;
+  const itemType = responsesInputItemType(record);
+  if (typeof record.encrypted_content === "string") {
+    if (itemType === "reasoning") {
+      projected = {
+        ...projected,
+        encrypted_content: shortenedEncryptedContent(record.encrypted_content, "reasoning"),
+      };
+    } else if (itemType === "compaction" || itemType === "context_compaction") {
+      projected = {
+        ...projected,
+        encrypted_content: shortenedEncryptedContent(record.encrypted_content, "compaction"),
+      };
+    }
+  }
+  const projectedContent = projectedEncryptedContentArray(projected.content);
+  if (projectedContent !== projected.content) {
+    projected = { ...projected, content: projectedContent };
+  }
+  const projectedOutput = projectedEncryptedContentArray(projected.output);
+  if (projectedOutput !== projected.output) {
+    projected = { ...projected, output: projectedOutput };
+  }
+  return projected === record ? item : projected;
+}
+
+/**
+ * Responses `input` items as the target receives them. A Responses target gets every item as
+ * is, with opaque encrypted content priced by the Codex history estimator; every other target
+ * goes through the Responses to Chat translation. An unknown target keeps every item.
  */
 function countedResponsesInput(input: unknown[], targetFormat?: string | null): unknown[] {
-  if (!targetFormat || targetFormat === FORMATS.OPENAI_RESPONSES) return input;
+  if (!targetFormat) return input;
+  if (targetFormat === FORMATS.OPENAI_RESPONSES) return input.map(countedNativeInputItem);
   return input.flatMap(countedChatInputItem);
 }
 
@@ -217,9 +293,22 @@ export async function estimateFinalInputTokenBreakdownAsync(
   return estimateFinalInputTokenBreakdown(requestBody, targetFormat);
 }
 
+function inputItemDeclaresTools(item: unknown): boolean {
+  const record = asJsonRecord(item);
+  return (
+    record?.type === "additional_tools" && Array.isArray(record.tools) && record.tools.length > 0
+  );
+}
+
 function toolsPresentIn(requestBody: JsonRecord | null | undefined): boolean {
   const tools = requestBody?.tools;
-  return Array.isArray(tools) && tools.length > 0;
+  if (Array.isArray(tools) && tools.length > 0) return true;
+  const nestedTools = asJsonRecord(requestBody?.request)?.tools;
+  if (Array.isArray(nestedTools) && nestedTools.length > 0) return true;
+  // Codex sends its tool catalog as `additional_tools` input items, leaving `body.tools`
+  // empty. Count that shape as tools-present so it neither shares the tools-absent
+  // calibration bucket nor trains it.
+  return Array.isArray(requestBody?.input) && requestBody.input.some(inputItemDeclaresTools);
 }
 
 /**

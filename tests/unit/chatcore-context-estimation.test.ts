@@ -303,10 +303,24 @@ test("#20431: a Chat target leaves out the input items the Responses translation
     estimateFinalInputTokenBreakdown(body, "openai").messages,
     estimateTokens([ask, tools])
   );
-  // A Responses target receives every item as is.
+  // A Responses target receives every item as is; its opaque encrypted content is
+  // priced from its decoded size (Codex history estimator) instead of chars/4 (#24339).
+  const expectedResponsesInput = body.input.map((item) =>
+    item.type === "agent_message"
+      ? {
+          ...item,
+          content: [
+            {
+              type: "encrypted_content",
+              encrypted_content: big.slice(0, Math.floor((big.length * 9) / 16)),
+            },
+          ],
+        }
+      : item
+  );
   assert.equal(
     estimateFinalInputTokenBreakdown(body, "openai-responses").messages,
-    estimateTokens(body.input)
+    estimateTokens(expectedResponsesInput)
   );
 });
 
