@@ -543,10 +543,6 @@ export function WeeklySquares7d({ activityMap }) {
   );
 }
 
-// ── ModelTable (extracted — see ModelTable.tsx / #8769) ───────────────────
-
-export { ModelTable } from "./ModelTable";
-
 function getServiceTierIcon(serviceTier) {
   if (serviceTier === "priority") return "bolt";
   if (serviceTier === "flex") return "savings";
@@ -663,31 +659,6 @@ export function ServiceTierBreakdown({ byServiceTier, summary }) {
             </div>
           );
         })}
-      </div>
-    </Card>
-  );
-}
-
-// ── UsageDetail ────────────────────────────────────────────────────────────
-
-export function UsageDetail({ summary }) {
-  const t = useTranslations("analytics");
-  const items = [
-    { label: t("chartInput"), value: summary?.promptTokens, color: "text-primary" },
-    { label: t("chartCacheRead"), value: 0, color: "text-text-muted" },
-    { label: t("chartOutput"), value: summary?.completionTokens, color: "text-success" },
-  ];
-
-  return (
-    <Card className="p-4 flex-1">
-      <h3 className="text-sm text-text-muted uppercase mb-3">{t("chartUsageDetail")}</h3>
-      <div className="flex flex-col gap-2">
-        {items.map((item, i) => (
-          <div key={i} className="flex items-center justify-between">
-            <span className={`text-sm ${item.color}`}>{item.label}</span>
-            <span className="font-mono font-medium text-sm">{fmtFull(item.value)}</span>
-          </div>
-        ))}
       </div>
     </Card>
   );

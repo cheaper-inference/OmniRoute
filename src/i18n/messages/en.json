@@ -3343,6 +3343,7 @@
     "safeSearchStrict": "Strict",
     "queryPlaceholder": "Enter search query...",
     "providerAuto": "auto (cheapest)",
+    "comboOption": "Combo: {name}",
     "searchTypeWeb": "web",
     "searchTypeNews": "news",
     "optionAny": "any",
@@ -3775,7 +3776,8 @@
       "5dive": "5dive — self-hosted fleet of coding agents; one auth profile points them all at OmniRoute",
       "whycodes": "WhyCodes autonomous CLI agent with OpenAI-compatible base URL",
       "mistral-vibe": "Mistral Vibe CLI & vibe-acp coding agent — custom provider via ~/.vibe/config.toml",
-      "zed": "Zed code editor — built-in agent through an OpenAI-compatible provider"
+      "zed": "Zed code editor — built-in agent through an OpenAI-compatible provider",
+      "atomcode": "AtomCode terminal coding agent with an OpenAI-compatible provider in config.toml"
     },
     "guides": {
       "cline": {
@@ -3911,6 +3913,33 @@
         },
         "notes": {
           "0": "Kiro requires Amazon account."
+        }
+      },
+      "atomcode": {
+        "steps": {
+          "1": {
+            "title": "Install",
+            "desc": "npm install -g @atomgit.com/atomcode"
+          },
+          "2": {
+            "title": "Base URL"
+          },
+          "3": {
+            "title": "API Key"
+          },
+          "4": {
+            "title": "Select Model"
+          },
+          "5": {
+            "title": "Add the provider",
+            "desc": "Append the block below to config.toml. If the file already has an omniroute account, edit that entry instead: TOML does not allow the same table twice."
+          },
+          "6": {
+            "title": "Make it the default model"
+          }
+        },
+        "notes": {
+          "0": "AtomCode reads ~/.atomcode/config.toml, or $ATOMCODE_HOME/config.toml when that variable is set. For another model, add one more [models.*] table with the same account. AtomCode assumes a 128000-token context window; set context_window in the model table when yours differs."
         }
       },
       "crush": {
@@ -9000,6 +9029,31 @@
     "backgroundDegradationDesc": "Auto-detect background tasks (titles, summaries) and route to cheaper models",
     "enableDegradation": "Enable Background Degradation",
     "enableDegradationHint": "When enabled, background tasks like title generation and summarization are routed to cheaper models automatically",
+    "taskRoutingTitle": "Task-Aware Routing",
+    "taskRoutingDesc": "Route each request to the model you pick for its kind of task",
+    "taskRoutingEnable": "Enable Task-Aware Routing",
+    "taskRoutingEnableHint": "While on, the model a client asks for is replaced by the model set for the request's task type. Off by default.",
+    "taskRoutingAnchorTitle": "One model per conversation",
+    "taskRoutingAnchorHint": "Decide from the conversation's first prompt and keep that model on every turn, so the prompt cache stays warm. Recommended for coding agents such as Claude Code and Codex.",
+    "taskRoutingModelsTitle": "Model per task type",
+    "taskRoutingModelsHint": "Leave a task type empty to keep the model the client asked for.",
+    "taskRoutingKeepRequested": "Keep the requested model",
+    "taskRoutingRestoreDefaults": "Restore defaults",
+    "taskRoutingTaskCoding": "Coding",
+    "taskRoutingTaskAnalysis": "Analysis",
+    "taskRoutingTaskSummarization": "Summaries",
+    "taskRoutingTaskBackground": "Background tasks",
+    "taskRoutingTaskVision": "Images",
+    "taskRoutingTaskCreative": "Creative writing",
+    "taskRoutingTaskChat": "General chat",
+    "taskRoutingComplexityTitle": "Send complex prompts to a stronger model",
+    "taskRoutingComplexityHint": "Scores the prompt from 0 to 100 (the first prompt when one model per conversation is on). Agent requests at or above the threshold go to the model below; requests without tools, background tasks and images never do.",
+    "taskRoutingComplexityModel": "Stronger model",
+    "taskRoutingComplexityThreshold": "Threshold",
+    "taskRoutingComplexityModelRequired": "Choose a stronger model to turn this on.",
+    "taskRoutingStats": "{detected} requests checked, {routed} routed",
+    "taskRoutingLoadFailed": "Unable to load Task-Aware Routing settings.",
+    "taskRoutingSaveFailed": "The change could not be saved. Try again.",
     "tasksDetected": "Tasks detected",
     "degradationMap": "Model Degradation Map",
     "premiumModel": "Premium model",

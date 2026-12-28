@@ -37,7 +37,14 @@ const EMPTY_FAMILY_IDS = ["auto/zai"];
 
 const SEEDED_PROVIDERS = ["openai", "anthropic", "gemini", "groq", "deepseek", "mistral"];
 
-type ComboEntry = { id: string; candidateCount: number };
+type ComboEntry = {
+  id: string;
+  candidateCount: number;
+  candidatePool: unknown[];
+  context_length: number;
+  max_output_tokens: number;
+  isHidden: boolean;
+};
 
 async function listCombos(): Promise<ComboEntry[]> {
   const res = await combosAutoRoute.GET(new Request("http://localhost/api/combos/auto"));
@@ -89,6 +96,10 @@ test("/api/combos/auto lists only combos with candidates", async () => {
   const combos = await listCombos();
   assert.ok(combos.length > 0, "the no-auth opencode pool should yield candidates");
   for (const combo of combos) {
+    assert.equal(combo.candidateCount, combo.candidatePool.length, combo.id);
+    assert.ok(combo.context_length > 0, combo.id);
+    assert.ok(combo.max_output_tokens > 0, combo.id);
+    assert.equal(combo.isHidden, false, combo.id);
     assert.ok(
       combo.candidateCount > 0,
       `${combo.id} listed with ${combo.candidateCount} candidates — empty combos must be filtered`

@@ -171,8 +171,9 @@ target** rejects the image request locally with a clear HTTP 400 instead of
 forwarding image bytes to an incapable upstream (#17069). For targets with
 unknown or native vision capability, the describe path retains its previous
 fail-open behavior (meta `{ skipped: true, reason: "no_permitted_vision_model" }`).
-Requests without a key, and keys without these restrictions, behave exactly as
-before.
+Requests without a key, and keys without these restrictions, may use every
+vision model. On the self-loop, the describe call of any stored key also names
+that key: it runs with the key's settings and its usage counts for the key.
 
 #### Task-aware describe prompt (`modalityBridgeVisionTaskAware`)
 
@@ -991,7 +992,7 @@ to the upstream provider or back to the client.
   a generic `Authorization`/`x-api-key`/`api-key`/`apikey` header-value
   pattern. Header-shaped keys (`authorization`, `x-api-key`, `api-key`,
   `apikey`) are redacted structurally (value only, scheme prefix like
-  `Bearer `/`Basic ` preserved) rather than via the generic text regex.
+  `Bearer`/`Basic` plus their following space preserved) rather than via the generic text regex.
 - A value behind a label is masked even when it has no provider prefix:
   `DB_PASSWORD=…`, `AWS_SECRET_ACCESS_KEY=…`, `client_secret: …`, `?api_key=…`
   (labels: `password`, `passwd`, `secret`, `secret_key`, `secret_access_key`,

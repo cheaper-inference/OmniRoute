@@ -9,6 +9,7 @@ import Button from "@/shared/components/Button";
 import { Spinner } from "@/shared/components/Loading";
 import Input from "@/shared/components/Input";
 import type { SearchProviderCatalogItem } from "@/shared/schemas/searchTools";
+import { formatResponseBytes } from "../../../formatBytes";
 
 const MAX_COMPARE_PROVIDERS = 4; // D22: cap at 4 providers running in parallel
 
@@ -27,11 +28,6 @@ interface CompareTabProps {
   providers: SearchProviderCatalogItem[];
   /** Callback to report metrics to parent Studio after comparison runs */
   onMetrics?: (latencyMs: number | null, costUsd: number | null) => void;
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  return `${(bytes / 1024).toFixed(1)} KB`;
 }
 
 function computeOverlap(urlsA: string[], urlsB: string[]): string {
@@ -324,7 +320,7 @@ export default function CompareTab({ providers, onMetrics }: CompareTabProps) {
                             ${cr.cost.toFixed(4)}
                           </span>
                           <span>{t("resultCount", { count: cr.resultCount })}</span>
-                          <span>{formatBytes(cr.responseSize)}</span>
+                          <span>{formatResponseBytes(cr.responseSize)}</span>
                         </div>
                       )}
                     </div>

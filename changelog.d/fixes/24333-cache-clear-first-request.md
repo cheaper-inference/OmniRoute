@@ -1,0 +1,1 @@
+- **fix(cache):** `DELETE /api/cache` as the first request after a start no longer leaves the Semantic Cache Manager switched off until the next start.
