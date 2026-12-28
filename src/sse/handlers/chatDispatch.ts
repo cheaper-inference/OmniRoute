@@ -23,6 +23,8 @@ import { evictSessionAffinityOnComboTimeoutAsync as evictSessionAffinityOnComboT
 type DispatchArgs = {
   provider: string;
   credentials: { connectionId: string };
+  /** What the target's name resolved to; account selection ran with this model id. */
+  runtimeModelInfo?: { model?: string | null } | null;
   clientRawRequest: any;
   [key: string]: unknown;
 };
@@ -73,7 +75,10 @@ export async function dispatchChatWithAffinityEviction(
   );
   // Attribute a local per-target timeout (504 combo_target_timeout) to this connection
   // so model lockout isolates the stalled account instead of locking every unpinned one.
-  runtimeOptions.comboFirstOutput?.onConnectionSelected?.(args.credentials?.connectionId);
+  runtimeOptions.comboFirstOutput?.onConnectionSelected?.(
+    args.credentials?.connectionId,
+    args.runtimeModelInfo?.model
+  );
 
   let dispatched: Awaited<ReturnType<typeof executeChatWithBreaker>>;
   try {

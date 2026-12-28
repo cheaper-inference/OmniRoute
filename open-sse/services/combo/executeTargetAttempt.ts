@@ -86,6 +86,7 @@ import {
   applyComboTargetExhaustion,
   markChatGPTSubscriptionSharingQuotaExhaustion,
 } from "./targetExhaustion.ts";
+import { recordTargetModelLockout } from "./timeoutModelLockout.ts";
 import { buildBudgetExhaustedResponse } from "./budgetExhaustion.ts";
 import { advanceNativeCodexTurnGeneration, pinNativeCodexTurn } from "./nativeCodexTurnPin.ts";
 import { recordComboDecision } from "./decisionTrace.ts";
@@ -1417,7 +1418,8 @@ export async function executeTargetAttempt(
       ) {
         const mlSettings = resolveModelLockoutSettings(deps.settings);
         if (mlSettings.enabled && mlSettings.errorCodes.includes(result.status)) {
-          const lockout = recordModelLockoutFailure(
+          const lockout = recordTargetModelLockout(
+            result,
             provider,
             targetWithConnection.connectionId || "",
             rawModel,
@@ -1539,7 +1541,8 @@ export async function executeTargetAttempt(
     ) {
       const mlSettings = resolveModelLockoutSettings(deps.settings);
       if (mlSettings.enabled && mlSettings.errorCodes.includes(result.status)) {
-        recordModelLockoutFailure(
+        recordTargetModelLockout(
+          result,
           provider,
           targetWithConnection.connectionId || "",
           rawModel,

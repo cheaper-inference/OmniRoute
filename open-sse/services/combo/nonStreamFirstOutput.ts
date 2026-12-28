@@ -25,11 +25,12 @@ import { SseOutputScanner, isEventStreamResponse } from "./firstOutputStream.ts"
  * the previous one had already produced output.
  * `onConnectionSelected` records the account currently in flight so a local timeout attributes
  * the 504 (and its model lockout) to that connection instead of locking every account.
+ * `resolvedModel` is the id account selection used, which can differ from the step's own name.
  */
 export type ComboFirstOutputHook = {
   onFirstOutput: () => void;
   onAttemptStart?: () => void;
-  onConnectionSelected?: (connectionId: string) => void;
+  onConnectionSelected?: (connectionId: string, resolvedModel?: string | null) => void;
 };
 
 /** The hook copied into `clientRawRequest` by the dispatch, or null outside a timed combo target. */
@@ -45,7 +46,10 @@ export function getComboFirstOutputHook(clientRawRequest: unknown): ComboFirstOu
       ? { onAttemptStart: onAttemptStart as () => void }
       : {}),
     ...(typeof onConnectionSelected === "function"
-      ? { onConnectionSelected: onConnectionSelected as (connectionId: string) => void }
+      ? {
+          onConnectionSelected:
+            onConnectionSelected as ComboFirstOutputHook["onConnectionSelected"],
+        }
       : {}),
   };
 }

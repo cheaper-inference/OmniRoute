@@ -21,6 +21,7 @@ const { buildTargetTimeoutRunner } =
   await import("../../open-sse/services/combo/targetTimeoutRunner.ts");
 const { getComboFirstOutputHook } =
   await import("../../open-sse/services/combo/nonStreamFirstOutput.ts");
+const { cleanupTempDataDir } = await import("../_setup/tempDataDir.ts");
 
 const noop = () => {};
 const log = { info: noop, warn: noop, debug: noop, error: noop };
@@ -49,6 +50,8 @@ test.beforeEach(() => {
   resetAllComboMetrics();
   clearAllModelLockouts();
 });
+
+test.after(() => cleanupTempDataDir(TEST_DATA_DIR));
 
 test("local combo deadline locks only the selected connection and leaves siblings unlocked", async () => {
   const res = await handleComboChat({
@@ -97,6 +100,46 @@ test("local combo deadline locks only the selected connection and leaves sibling
     null,
     "an attributed timeout must not record a blank-connection model lockout"
   );
+});
+
+/** One stalled combo request for opencode-go/alpha whose dispatch reports `resolvedModel`. */
+async function stallWithResolvedModel(resolvedModel: string): Promise<void> {
+  await handleComboChat({
+    body: { messages: [{ role: "user", content: "ping" }] },
+    combo: {
+      name: "timeout-lockout-resolved",
+      strategy: "priority",
+      models: ["opencode-go/alpha"],
+      config: { maxRetries: 0, retryDelayMs: 0, fallbackDelayMs: 0, targetTimeoutMs: 40 },
+    },
+    handleSingleModel: async (_b: Record<string, unknown>, _modelStr: string, target) => {
+      target?.comboFirstOutput?.onConnectionSelected?.("conn-a", resolvedModel);
+      return await new Promise<Response>((resolve) => {
+        target?.modelAbortSignal?.addEventListener(
+          "abort",
+          () => resolve(new Response(null, { status: 599 })),
+          { once: true }
+        );
+      });
+    },
+    isModelAvailable: async () => true,
+    log,
+    settings: { modelLockout: { enabled: true, errorCodes: [504], baseCooldownMs: 60_000 } },
+    allCombos: null,
+  });
+}
+
+test("the lockout covers the step's model name and the one it resolved to", async () => {
+  await stallWithResolvedModel("alpha-base");
+  assert.ok(getModelLockoutInfo("opencode-go", "conn-a", "alpha"));
+  assert.ok(getModelLockoutInfo("opencode-go", "conn-a", "alpha-base"));
+  assert.equal(getModelLockoutInfo("opencode-go", "conn-b", "alpha-base"), null);
+  assert.equal(getModelLockoutInfo("opencode-go", "", "alpha-base"), null);
+});
+
+test("one stall counts once when both names are the same model", async () => {
+  await stallWithResolvedModel("Alpha");
+  assert.equal(getModelLockoutInfo("opencode-go", "conn-a", "alpha")?.failureCount, 1);
 });
 
 test("targetTimeoutRunner attributes pre-header and streaming timeouts to the active connection", async () => {
