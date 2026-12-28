@@ -69,6 +69,7 @@ import { getMistralUsage, readMistralVibeBilling } from "./usage/mistral.ts";
 import { getClinepassUsage } from "./usage/clinepass.ts";
 import { getNanoGptUsage } from "./usage/nanogpt.ts";
 import { getNanUsage } from "./usage/nan.ts";
+import { getEvrenUsage } from "./usage/evren.ts";
 import { getApmixUsage } from "./usage/apmix.ts";
 import { getQwenworkUsage } from "./usage/qwenwork.ts";
 import { getQoderUsage, parseQoderUserStatusUsage } from "./usage/qoder.ts";
@@ -103,7 +104,6 @@ import { getSyntheticUsage } from "./usage/synthetic.ts";
 import { getSyntxUsage } from "./usage/syntx.ts";
 import { getAgentrouterUsage } from "./usage/agentrouter.ts";
 import { getKilocodeUsage } from "./usage/kilocode.ts";
-import { getMegabrainUsage } from "./usage/megabrain.ts";
 import { getChatPlaygroundUsage } from "./usage/chatplayground.ts";
 import { getTokenRouterUsage } from "./usage/tokenrouter.ts";
 import { getCloudflareAiUsage } from "./usage/cloudflareAi.ts";
@@ -112,6 +112,7 @@ import { getVercelAiGatewayUsage } from "./usage/vercelAiGateway.ts";
 import { getXkiroUsage } from "./usage/xkiro.ts";
 import { getZedHostedUsage } from "./usage/zedHosted.ts";
 import { getMuseUsage } from "./usage/museCode.ts";
+import { getOpenadapterUsage } from "./usage/openadapter.ts";
 
 type JsonRecord = Record<string, unknown>;
 type UsageProviderConnection = JsonRecord & {
@@ -144,7 +145,12 @@ export type { UsageFetcherProvider } from "./usage/fetcherProviders.ts";
  */
 export async function getUsageForProvider(
   connection: UsageProviderConnection,
-  options: { forceRefresh?: boolean; bypassQuotaCache?: boolean; includePlan?: boolean } = {}
+  options: {
+    forceRefresh?: boolean;
+    bypassQuotaCache?: boolean;
+    includePlan?: boolean;
+    includeWeeklySummary?: boolean;
+  } = {}
 ) {
   const { id, provider, accessToken, apiKey, providerSpecificData, projectId, email } = connection;
 
@@ -191,14 +197,10 @@ export async function getUsageForProvider(
       return await getGitHubUsage(accessToken, providerSpecificData, id || "");
     case "antigravity":
     case "agy":
-      return await getAntigravityUsage(
-        provider,
-        accessToken,
-        providerSpecificData,
-        projectId,
-        id,
-        options
-      );
+      return await getAntigravityUsage(provider, accessToken, providerSpecificData, projectId, id, {
+        ...options,
+        accountEmail: email,
+      });
     case "claude":
       return await getClaudeUsage(accessToken, id || "", {
         forceRefresh: options.forceRefresh === true,
@@ -267,6 +269,8 @@ export async function getUsageForProvider(
       return await getQwenTokenPlanUsage(id || "", apiKey || "", providerSpecificData);
     case "nanogpt":
       return await getNanoGptUsage(apiKey || "");
+    case "evren":
+      return await getEvrenUsage(apiKey || "");
     case "nan":
       return await getNanUsage(apiKey || "");
     case "apmix":
@@ -342,6 +346,8 @@ export async function getUsageForProvider(
       return await getConolUsage(apiKey || accessToken, providerSpecificData, id || "");
     case "synthetic":
       return await getSyntheticUsage(apiKey, id);
+    case "openadapter":
+      return await getOpenadapterUsage(apiKey, id, providerSpecificData);
     case "syntx":
     case "stx":
       return await getSyntxUsage(apiKey, accessToken, providerSpecificData, id || "");
@@ -351,10 +357,6 @@ export async function getUsageForProvider(
       return await getTokenRouterUsage(apiKey || "", providerSpecificData);
     case "kilocode":
       return await getKilocodeUsage(id, connection);
-    case "megabrain":
-    case "mb":
-      // Dual-auth: the device-code token in `accessToken`, or an mb-v1 key in `apiKey`.
-      return await getMegabrainUsage(accessToken || apiKey, id || undefined);
     case "devin-cli":
       // Devin CLI tokens live in `accessToken` (oauth import) or `apiKey`.
       return await getDevinCliUsage(apiKey || accessToken, id || "");

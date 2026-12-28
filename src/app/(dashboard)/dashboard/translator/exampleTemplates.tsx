@@ -27,6 +27,17 @@ export function getExampleTemplates(t: TranslatorMessage) {
   const schemaCoercionDescription = t("templatePayloads.schemaCoercion.toolDescription");
   const schemaCoercionFieldDescription = t("templatePayloads.schemaCoercion.cityDescription");
 
+  function weatherParameters() {
+    return {
+      type: "object",
+      properties: {
+        location: { type: "string", description: cityNameDescription },
+        unit: { type: "string", enum: ["celsius", "fahrenheit"] },
+      },
+      required: ["location"],
+    };
+  }
+
   return [
     {
       id: "simple-chat",
@@ -35,7 +46,7 @@ export function getExampleTemplates(t: TranslatorMessage) {
       description: t("templateDescriptions.simple-chat"),
       formats: {
         openai: {
-          model: "gpt-4o",
+          model: "gpt-6-luna",
           messages: [
             { role: "system", content: simpleChatSystem },
             { role: "user", content: simpleChatUser },
@@ -62,7 +73,7 @@ export function getExampleTemplates(t: TranslatorMessage) {
           },
         },
         "openai-responses": {
-          model: "gpt-4o",
+          model: "gpt-6-luna",
           input: simpleChatUser,
           instructions: simpleChatSystem,
         },
@@ -75,22 +86,17 @@ export function getExampleTemplates(t: TranslatorMessage) {
       description: t("templateDescriptions.tool-calling"),
       formats: {
         openai: {
-          model: "gpt-4o",
+          model: "gpt-6-luna",
           messages: [{ role: "user", content: toolUserWeather }],
+          // GPT-6 Luna on Chat Completions takes function tools only with reasoning off.
+          reasoning_effort: "none",
           tools: [
             {
               type: "function",
               function: {
                 name: "get_weather",
                 description: toolDescription,
-                parameters: {
-                  type: "object",
-                  properties: {
-                    location: { type: "string", description: cityNameDescription },
-                    unit: { type: "string", enum: ["celsius", "fahrenheit"] },
-                  },
-                  required: ["location"],
-                },
+                parameters: weatherParameters(),
               },
             },
           ],
@@ -104,14 +110,7 @@ export function getExampleTemplates(t: TranslatorMessage) {
             {
               name: "get_weather",
               description: toolDescription,
-              input_schema: {
-                type: "object",
-                properties: {
-                  location: { type: "string", description: cityNameDescription },
-                  unit: { type: "string", enum: ["celsius", "fahrenheit"] },
-                },
-                required: ["location"],
-              },
+              input_schema: weatherParameters(),
             },
           ],
           stream: true,
@@ -130,14 +129,7 @@ export function getExampleTemplates(t: TranslatorMessage) {
                 {
                   name: "get_weather",
                   description: toolDescription,
-                  parameters: {
-                    type: "object",
-                    properties: {
-                      location: { type: "string", description: cityNameDescription },
-                      unit: { type: "string", enum: ["celsius", "fahrenheit"] },
-                    },
-                    required: ["location"],
-                  },
+                  parameters: weatherParameters(),
                 },
               ],
             },
@@ -152,7 +144,7 @@ export function getExampleTemplates(t: TranslatorMessage) {
       description: t("templateDescriptions.multi-turn"),
       formats: {
         openai: {
-          model: "gpt-4o",
+          model: "gpt-6-luna",
           messages: [
             { role: "system", content: multiTurnSystem },
             { role: "user", content: multiTurnUserInitial },
@@ -237,7 +229,7 @@ export function getExampleTemplates(t: TranslatorMessage) {
       description: t("templateDescriptions.system-prompt"),
       formats: {
         openai: {
-          model: "gpt-4o",
+          model: "gpt-6-luna",
           messages: [
             {
               role: "system",
@@ -245,6 +237,8 @@ export function getExampleTemplates(t: TranslatorMessage) {
             },
             { role: "user", content: systemPromptQuestion },
           ],
+          // GPT-6 Luna takes `temperature` only with reasoning off.
+          reasoning_effort: "none",
           temperature: 0.7,
           stream: true,
         },
@@ -275,7 +269,7 @@ export function getExampleTemplates(t: TranslatorMessage) {
       description: t("templateDescriptions.streaming"),
       formats: {
         openai: {
-          model: "gpt-4o",
+          model: "gpt-6-luna",
           messages: [{ role: "user", content: streamingPrompt }],
           stream: true,
           stream_options: { include_usage: true },
@@ -304,7 +298,7 @@ export function getExampleTemplates(t: TranslatorMessage) {
       description: t("templateDescriptions.vision"),
       formats: {
         openai: {
-          model: "gpt-4o",
+          model: "gpt-6-luna",
           messages: [
             { role: "system", content: visionSystem },
             {
@@ -336,7 +330,7 @@ export function getExampleTemplates(t: TranslatorMessage) {
           },
         },
         "openai-responses": {
-          model: "gpt-4o",
+          model: "gpt-6-luna",
           instructions: visionSystem,
           input: [
             {
@@ -357,8 +351,10 @@ export function getExampleTemplates(t: TranslatorMessage) {
       description: t("templateDescriptions.schema-coercion"),
       formats: {
         openai: {
-          model: "gpt-4o",
+          model: "gpt-6-luna",
           messages: [{ role: "user", content: schemaCoercionPrompt }],
+          // GPT-6 Luna on Chat Completions takes function tools only with reasoning off.
+          reasoning_effort: "none",
           tools: [
             {
               type: "function",

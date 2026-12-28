@@ -29,7 +29,10 @@ import * as log from "@/sse/utils/logger";
 import { getSearchCredentialFallbacks } from "@omniroute/open-sse/config/searchRegistry.ts";
 import { getProviderCredentialsWithQuotaPreflight } from "@/sse/services/auth";
 import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
-import { enforceApiKeyPolicyWithScope } from "@/app/api/v1/_shared/keyScopedRoute";
+import {
+  enforceApiKeyPolicyWithScope,
+  pinConnectionScope,
+} from "@/app/api/v1/_shared/keyScopedRoute";
 import {
   keyAdmitsKeylessProviders,
   withoutKeyScopeBlocked,
@@ -339,8 +342,13 @@ export async function POST(request: Request) {
 
   // Enforce API key policies. GHSA-3w2r: provider credentials (and the
   // fallback walk) stay inside the key's connection scope, as in chat.
-  const scope = await enforceApiKeyPolicyWithScope(request, body.model || "web-fetch");
+  // A model is always run as a stored combo (runWebEndpointCombo looks it up by name).
+  const scope = await enforceApiKeyPolicyWithScope(request, body.model || "web-fetch", {
+    comboRouting: body.model ? "exact" : "none",
+  });
   if (scope.rejection) return scope.rejection;
+
+  const allowedConnections = pinConnectionScope(request, scope.allowedConnections);
 
   if (body.model) {
     return runWebEndpointCombo({
@@ -349,7 +357,7 @@ export async function POST(request: Request) {
       request,
       body,
       policy: scope.policy,
-      allowedConnections: scope.allowedConnections,
+      allowedConnections,
       settings: await getSettings(),
       dispatch: (provider, allowedConnections) =>
         executeWebFetchBody(
@@ -359,7 +367,7 @@ export async function POST(request: Request) {
         ),
     });
   }
-  return executeWebFetchBody(body, scope.allowedConnections, scope.policy.apiKeyInfo);
+  return executeWebFetchBody(body, allowedConnections, scope.policy.apiKeyInfo);
 }
 
 /** Execute a validated page-fetch body through a direct provider or named combo. */

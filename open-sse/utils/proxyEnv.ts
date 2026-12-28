@@ -21,9 +21,18 @@ function matchesGlobHost(hostname: string, patternHost: string): boolean {
   return true;
 }
 
+/** Host and port of a NO_PROXY entry. IPv6 hosts come back in brackets, as URL.hostname has them. */
+function splitNoProxyPattern(pattern: string): string[] {
+  const bracketed = /^(\[[^\]]+\])(?::(\d+))?$/.exec(pattern);
+  if (bracketed) return bracketed.slice(1);
+  // more than one colon and no brackets: a bare IPv6 address, which has no port
+  if (pattern.split(":").length > 2) return [`[${pattern}]`];
+  return pattern.split(":");
+}
+
 function matchesNoProxyPattern(pattern: string, hostname: string, port: string): boolean {
   if (pattern === "*") return true;
-  const [patternHost, patternPort] = pattern.split(":");
+  const [patternHost, patternPort] = splitNoProxyPattern(pattern);
   if (patternPort && patternPort !== port) return false;
   if (!patternHost) return false;
   if (patternHost.includes("*") && matchesGlobHost(hostname, patternHost)) return true;
@@ -70,5 +79,7 @@ export function resolveEnvProxyUrl(targetUrl: string): string | null {
         process.env.ALL_PROXY ||
         process.env.all_proxy;
   if (!proxyUrl) return null;
-  return normalizeProxyUrl(proxyUrl, "environment proxy");
+  // host:port is a common way to write these variables; other clients read it as an HTTP proxy.
+  const hasScheme = /^(https?|socks5):|:\/\//i.test(proxyUrl);
+  return normalizeProxyUrl(hasScheme ? proxyUrl : `http://${proxyUrl}`, "environment proxy");
 }

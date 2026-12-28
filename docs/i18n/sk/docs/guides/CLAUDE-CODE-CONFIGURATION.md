@@ -156,10 +156,9 @@ poskytovateľ Kimi zapnutý odhalí iba modely Kimi.
 
 ---
 
-## Úvodný blok na ovládacom paneli
+## Vstupný blok na palubnej doske
 
-Karta nástroja Claude (**Ovládací panel → CLI Code**) zobrazuje presný fragment `settings.json`
-pre túto inštanciu vedľa informačného tlačidla aliasu zisťovania spolu s tlačidlom na kopírovanie:
+Karta nástroja Claude (** Dashboard → CLI Code** ) vykreslí presný fragment `settings.json` pre túto inštanciu vedľa informačného tlačidla discovery-alias s tlačidlom kopírovania:
 
 ```jsonc
 {
@@ -171,32 +170,21 @@ pre túto inštanciu vedľa informačného tlačidla aliasu zisťovania spolu s 
 }
 ```
 
-Základná URL je tá, ktorú určila karta (vrátane vlastného prepísania, ktoré ste zadali), a je už
-normalizovaná — bez prípony `/v1` a bez koncovej lomky. **Kľúč sa nikdy nezobrazuje**: blok obsahuje
-zástupný text, takže snímka obrazovky ani vložený úryvok ho nemôžu prezradiť. Nahraďte ho svojím kľúčom.
+Základná URL je tá, ktorú vyriešila karta (vrátane vlastného prepísania, ktoré ste zadali), už normalizované — bez prípony `/v1`, bez koncovej lomky.** Kľúč sa nikdy nevykreslí** : blok obsahuje zástupný symbol, takže snímka obrazovky alebo prilepený úryvok ho nemôžu prezradiť. Prilepte naň kľúč.
 
-Pre každý model, ktorého skutočná veľkosť kontextového okna nie je 200K, pridajte do rovnakého bloku
-`env` premennú `CLAUDE_CODE_AUTO_COMPACT_WINDOW` — Claude Code predpokladá 200K pre každý identifikátor,
-ktorý nerozpozná, takže automatická kompakcia by sa inak spustila v nesprávnom bode (pozrite si upozornenie
-v predchádzajúcej časti). Zostavovač úryvku prijíma aj túto hodnotu, takže volajúci, ktorý pozná veľkosť
-kontextového okna cieľového modelu, ju môže vložiť priamo.
+Pridajte `CLAUDE_CODE_AUTO_COMPACT_WINDOW` pod rovnaký blok `env` pre akýkoľvek model, ktorého skutočné kontextové okno nie je 200 000 — Claude Kód predpokladá 200 000 pre každé ID, ktoré nerozpozná, takže automatické zhutňovanie sa inak spustí v nesprávnom bode (pozri varovanie v predchádzajúcej časti). Aby to blok napísal za vás, vyplňte** Okno automatického zhutnenia (tokeny, voliteľné)** s celým číslom nad 0; skopírovaný úryvok potom obsahuje premennú. Pole začína prázdne a obsahuje iba číslice; 0 je označená a vynechaná z úryvku.
 
-Zdroj: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (čistý
-zostavovač, pokrytý jednotkovými testami), ktorý vykresľuje `ClaudeGatewayOnboardingBlock`.
+Zdroj: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (čistý tvorca, testovaný na jednotke) poskytnutý `ClaudeGatewayOnboardingBlock`.
 
-### Pripnutie jedného účtu (voliteľné)
+### Pripnúť jeden účet (voliteľné)
 
-Ak chcete každú požiadavku Claude Code odosielať cez jeden konkrétny účet poskytovateľa, pridajte
-hlavičku `x-omniroute-connection` prostredníctvom `ANTHROPIC_CUSTOM_HEADERS` do rovnakého bloku `env`:
+Ak chcete odoslať každú požiadavku kódu Claude cez jeden konkrétny účet poskytovateľa, pridajte hlavičku `x-omniroute-connection` cez `ANTHROPIC_CUSTOM_HEADERS` do rovnakého bloku `env` :
 
 ```jsonc
 "ANTHROPIC_CUSTOM_HEADERS": "x-omniroute-connection: <connection id>"
 ```
 
-Skopírujte identifikátor z čipu `xxxxxxxx…` v riadku pripojenia na stránke poskytovateľa. Pripnutie sa
-vzťahuje iba na identifikátory jednotlivých modelov (`provider/model`), nie na kombinácie. Presné
-správanie pri použití záložnej možnosti nájdete v časti
-[Pripnutie účtu pre jednotlivé požiadavky](../reference/API_REFERENCE.md#account-pinning-per-request).
+Skopírujte ID z čipu `xxxxxxxx…` v riadku pripojenia na stránke poskytovateľa. Špendlík sa vzťahuje iba na ID jedného modelu (`provider/model`), nie na kombá. Presné záložné správanie nájdete [v časti Pripnutie účtu na žiadosť](../reference/API_REFERENCE.md#account-pinning-per-request).
 
 ---
 
@@ -289,13 +277,19 @@ potrebné žiadne ďalšie príznaky. Pre jednotlivé spustenie môžete toto sp
 
 ## Riešenie problémov
 
+### Anthropic zamietla definície odložených nástrojov
+
+`tool_addition` uprostred konverzácie, ktorá obsahuje úplnú definíciu nástroja, vyžaduje beta verziu Anthropic `inline-tools-2026-09-15`. Keď OmniRoute odošle tento blok do oficiálneho koncového bodu Anthropic Messages, zachová požadovanú beta verziu pri poslednej požiadavke, aj keď operátor nakonfiguruje iné beta tokeny. To platí aj pre kompatibilné pripojenia, ktoré smerujú priamo na oficiálny koncový bod Anthropic. Odkaz na nástroj už deklarovaný v požiadavke môže namiesto toho ponechať klientom dohodnutú beta verziu `mid-conversation-tool-changes-2026-07-01`, ktorá OmniRoute preposiela iba oficiálny koncový bod správ Anthropic.
+
+V prípade koncových bodov tretích strán kompatibilných s Anthropic, OmniRoute preposiela podporované klientom dohodnuté beta verzie okrem `mid-conversation-tool-changes-2026-07-01` a neodvodzuje podporu vložených nástrojov z požiadavky. Dostupnosť a podporované formáty nájdete [v príručke zmien nástroja uprostred konverzácie od Anthropic](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages).
+
 **Claude kód ignoruje bránu** — potvrdiť `ANTHROPIC_BASE_URL` má** žiadne `/v1`** a reštartujte `claude` (env sa načíta raz pri spustení). `omniroute launch` to rieši za vás.
 
 **`/model` picker je prázdny / chýbajú modely brány** — potrebuje kód Claude v2.1.219 + a `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Vo výbere sa zobrazí iba model `claude*` / `anthropic*` IDs ; vynútiť akýkoľvek iný model pomocou `ANTHROPIC_MODEL=<id>` (toto robia profily).
 
-**`400 Ambiguous model 'claude-…'`** — Claude Kód sa vždy odošle** bez predpony** model IDs (napr. `claude-opus-4-8`), takže keď sú poskytovatelia Claude Code (`cc/…`) aj Claude (`claude/…`) prepojení, holé id sa zhoduje s dvomi cestami a OmniRoute odmieta uhádnuť. Opravte to jedným alebo druhým spôsobom: pripnite id s predponou pomocou `ANTHROPIC_MODEL=cc/claude-opus-4-8` alebo povoľte** Pre modely Claude bez predpony uprednostňujte kód Claude** — prepínač na stránke poskytovateľa Claude alebo `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (predvolene vypnuté; pozri [Prostredie](../reference/ENVIRONMENT.md) ) — ktorý namiesto toho nasmeruje holé `claude-*` IDs do kódu Claude. Explicitné predpony poskytovateľa vždy vyhrávajú.
+**`400 Ambiguous model 'claude-…'`** — Claude Kód sa vždy odošle** bez predpony** model IDs (napr. `claude-opus-4-8`), takže keď sú poskytovatelia Claude Code (`cc/…`) aj Claude (`claude/…`) prepojení, holé id sa zhoduje s dvomi cestami a OmniRoute odmieta uhádnuť. Opravte to jedným alebo druhým spôsobom: pripnite predponu ID pomocou `ANTHROPIC_MODEL=cc/claude-opus-4-8` alebo zapnite** Predvolený kód Claude** — prepínač na stránke poskytovateľa kódu Claude alebo `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (predvolene vypnuté; pozri [Prostredie](../reference/ENVIRONMENT.md) ) — ktorý namiesto toho smeruje holý `claude-*` IDs na kód Claude. Explicitné predpony poskytovateľa vždy vyhrávajú. Ak nie je pripojený ani jeden, id s pomlčkou, ako napríklad `claude-sonnet-4-6` sa zhoduje aj so zoznamom ostatných poskytovateľov (`claude-sonnet-4.6`): jeden aktívny poskytovateľ, ktorý ho obsluhuje, dostane požiadavku. Keď to urobia viacerí, Anthropic ho dostane, ak je jedným z nich, a v opačnom prípade ho získa poskytovateľ, ktorého ste sa pripojili ako prvý, pričom ostatní ho získajú ako ciele núdzového prepnutia ( [ako si vyberá poskytovateľa holé ID modelu](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider) ). Spojenia vytvorené v rovnakej milisekunde zachovávajú poradie katalógu.
 
-**"automatický režim... táto relácia nie je vhodná" (účtované požiadavky klasifikátora)** — v automatickom režime kód Claude žiada server, aby skontroloval akcie v rámci vlastných požiadaviek modelu ( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ). To si vyžaduje hodnotu `anthropic-beta` `dangerous-tool-use-2026-09-03` a pole tela `safeguards`, aby dosiahli Anthropic ako pár, a `safeguard_results` plus nástroj IDs proti prúdu, aby sa vrátili nezmenené. OmniRoute to robí, keď je požiadavka smerovaná do natívneho poskytovateľa `claude` alebo do uzla `anthropic-compatible-*`, streamovaného alebo nie (ochrana regresie: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). Iné ciele nemôžu vrátiť recenziu, takže Claude Code sa vráti k svojim vlastným požiadavkám klasifikátora a zobrazí upozornenie:
+**"automatický režim... táto relácia nie je vhodná" (účtované požiadavky klasifikátora)** — v automatickom režime kód Claude žiada server, aby skontroloval akcie v rámci vlastných požiadaviek modelu ( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ). To potrebuje hodnotu `anthropic-beta` `dangerous-tool-use-2026-09-03` a pole tela `safeguards` na dosiahnutie Anthropic ako pár a `safeguard_results` plus nástroj IDs proti prúdu, aby sa vrátili nezmenené. OmniRoute to robí, keď je požiadavka smerovaná do natívneho poskytovateľa `claude` alebo do uzla `anthropic-compatible-*`, streamovaného alebo nie (ochrana regresie: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). Iné ciele nemôžu vrátiť recenziu, takže Claude Code sa vráti k svojim vlastným požiadavkám klasifikátora a zobrazí upozornenie:
 
 - model na neantropickom poskytovateľovi alebo kombinácia, ktorá pristane na jednom;
 - prenosový uzol kompatibilný s Claude-Code (`anthropic-compatible-cc-*`), ktorý prestavuje telo požiadavky a nenesie `safeguards`;

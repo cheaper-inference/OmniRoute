@@ -4,11 +4,21 @@
 
 ---
 
-Perdavimo mazgai (Vercel, Deno, Cloudflare) nutraukia išorinį ryšį
-serverless galinėje sistemoje, kad OmniRoute galėtų siųsti srautą iš stabilaus regiono, o
-teikėjo API raktas liktų serverio pusėje. Šiame dokumente aprašomi du trikčių režimai,
-su kuriais operatoriai susiduria produkcinėje aplinkoje, ir OmniRoute pateikiami kiekvieno
-iš jų atkūrimo būdai.
+Relės (Vercel, Deno , Cloudflare) nutraukia ryšį prieš srovę be serverio užpakalinėje sistemoje, kad OmniRoute galėtų išeiti iš stabilaus regiono, išlaikant teikėjo API raktą serverio pusėje. Šiame dokumente aprašomas vietinis kredencialų patikrinimas, tiesioginio Cloudflare iššūkio diagnozė ir atkūrimo būdai.
+
+## Pirmiausia patikrinkite pasirinktą eilutę
+
+Į** Nustatymai → Proxy Pool** , suraskite užduotyje naudojamą galinį tašką ir spustelėkite** Testas** (`POST /api/settings/proxy/test` su `proxyId`). Kai pateikiamas `proxyId`, zondas kartu iš duomenų bazės išsprendžia išsaugotus pagrindinio kompiuterio, tipo ir serverio kredencialus, o ne leidžia skambinančiojo pateiktiems laukams nepaisyti paskirties vietos.
+
+| Suradimas                                 | Reikšmė / `authStatus`                                                                                                                       |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Trūksta autentiškumo arba jis užmaskuotas | Tuščia arba pakeista (`***`) reikšmė — `authStatus: "missing"` prieš susisiekdami su rele.                                                   |
+| Negalima iššifruoti vietoje               | Išsaugoto `relayAuthEnc` negalima iššifruoti naudojant `STORAGE_ENCRYPTION_KEY` — `authStatus: "undecryptable"` prieš susisiekiant su rele.  |
+| Relė atmetė savo įgaliojimą               | Cloudflare Darbuotojas atmetė tiesioginį iššūkį be tikslo (`x-omniroute-relay-check`) su `401` — `authStatus: "rejected"`.                   |
+| Relė priėmė savo kredencialą              | Cloudflare Darbuotojas išlaikė tiesioginį iššūkį (`204`) — `authStatus: "accepted"` (401/403 kilo iš prieglobos politikos arba prieš srovę). |
+| Nežinoma 401 ar 403 kilmė                 | Joks iššūkio įrodymas negrąžinamas (pvz., vyresnis darbuotojas, Deno, Vercel) — `authStatus: "unknown"`.                                     |
+
+Atnaujinti Cloudflare darbuotojai susieja perdavimo paslaptį naudodami „Worker `secret_text` susiejimą `OMNIROUTE_RELAY_AUTH` o ne įterpdami prieigos raktą į įkeltą scenarijaus pagrindą, ir atsako į tiesioginį `GET` zondą be tikslo, kuriame yra `x-omniroute-relay-check`.
 
 ## Kaip saugomi perdavimo mazgo autentifikavimo duomenys
 
@@ -23,31 +33,19 @@ diegimo procesas išsaugo perdavimo mazgo autentifikavimo prieigos raktą tarpin
 Užklausos metu `extractRelayAuth(notes)` grąžina tą formą, kuri yra prieinama,
 todėl perdavimo mazgas veikia ir po paleidimo iš naujo.
 
-## Trikties režimas 1 — po rakto pakeitimo nebeiššifruojamas prieigos raktas
+## 1 gedimo režimas — neiššifruojamas prieigos raktas po rakto pasukimo
 
-**Požymis:** anksčiau veikę perdavimo mazgai dabar grąžina išorinės sistemos `401` arba
-autentifikavimo klaidas po `STORAGE_ENCRYPTION_KEY` pakeitimo aplinkoje ar
-paslapčių tvarkytuvėje. Išsaugoto `relayAuthEnc` duomenų bloko nebegalima
-iššifruoti, todėl `extractRelayAuth` grąžina tuščią eilutę, o perdavimo mazgas
-nesiunčia autentifikavimo duomenų.
+**Simptomas:** relės, kurios anksčiau veikė, dabar grąžina prieš srovę `401`/auth klaidas po aplinkos arba slaptojo tvarkyklės pasukimo `STORAGE_ENCRYPTION_KEY`. Išsaugotas `relayAuthEnc` blobas nebegali būti iššifruotas, todėl `extractRelayAuth` grąžina tuščią eilutę, o relė nesiunčia autentifikavimo.
 
-**Atkūrimas — taisymas vietoje (be pakartotinio diegimo):**
+**Atkuriamas — remontas (neperskirstymas):**
 
-1. Atidarykite **Settings → Proxy Pool**.
-2. Perdavimo mazgų eilutėse, kuriose trūksta autentifikavimo duomenų, rodoma geltona
-   žyma `auth missing` ir mygtukas **Repair**.
-3. Spustelėkite **Repair**. OmniRoute iškviečia
-   `POST /api/settings/proxies/[id]/repair-relay`, kuris:
-   - iššifruoja `relayAuthEnc` naudodamas **dabartinį** raktą,
-   - įrašo atvirojo teksto `relayAuth` atgal į `notes`,
-   - grąžina `{ repaired: true, mode: "recovered" }`.
+1. Atidaryti** Nustatymai → Proxy Pool** .
+2. Relės eilutėse, kurių autentiškumo nėra, rodomas geltonas `auth missing` ženklelis ir a** Remontas** mygtuką.
+3. Spustelėkite** Remontas** . OmniRoute skambina `POST /api/settings/proxies/[id]/repair-relay`, kad patikrintų vietinį skaitomumą:
+   - jei yra skaitomas paprastasis tekstas arba šifruotas kredencialas, jis grąžina `200 { repaired: false, mode: "noop" }` nepakeisdamas saugomų pastabų;
+   - jei kredencialo trūksta arba jo negalima iššifruoti (`STORAGE_ENCRYPTION_KEY` neatitikimas arba praradimas), jis grąžina `409` su `error.details.mode: "redeploy"` ir `error.details.authState`, kad atkūrimas galėtų būti aiškiai perskirstytas.
 
-Perdavimo mazgas vėl pradeda aptarnauti užklausas ir nereikia iš naujo įvesti jokių
-diegimo prisijungimo duomenų.
-
-Tai veikia tik tuo atveju, jei dabartinis `STORAGE_ENCRYPTION_KEY` vis dar gali
-iššifruoti duomenų bloką. Jei raktą pakeitėte **be** perkėlimo, duomenų bloko
-atkurti neįmanoma.
+Tai veikia tik tuo atveju, jei dabartinė `STORAGE_ENCRYPTION_KEY` vis tiek gali iššifruoti blob. Jei pasukote raktą** be** migracija, dėmė yra nepataisoma.
 
 ## Trikties režimas 2 — neatkuriamas prieigos raktas (senasis raktas nebepasiekiamas)
 
@@ -83,12 +81,10 @@ Dažnas `x-relay-fallback` kartu su maža `relayAlive` reikšme reiškia, kad si
 galinė sistema veikia netinkamai, todėl turėtumėte ją pataisyti arba pakeisti perdavimo
 mazgo galinės sistemos strategiją į `ts` (žr. `RELAY_BACKEND_STRATEGY.md`).
 
-## API žinynas
+## API nuoroda
 
-| Metodas | Kelias                                    | Turinys                 | Sėkmė                                                                                                                                      | Triktis                                                                                 |
-| ------- | ----------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
-| `POST`  | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: true, mode: "recovered" }`, kai išvedama iš naujo; `200 { repaired: false, mode: "noop" }`, kai atvirasis tekstas jau yra | `409 { mode: "redeploy" }` neatkuriama; `400` nėra perdavimo mazgo tipas; `404` nerasta |
+| Metodas | Kelias                                    | Kūnas                   | Sėkmės                                                                                                                | Nesėkmė                                                                                                 |
+| ------- | ----------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `POST`  | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: false, mode: "noop" }` kai paprastasis tekstas arba šifruotas autentifikavimas yra skaitomas vietoje | `409 { mode: "redeploy", details: { authState } }` neatkuriamas; `400` nėra relės tipas; `404` nerastas |
 
-Sąrašo maršrutas `GET /api/settings/proxies` prie kiekvieno elemento prideda paslapčių
-neturintį `relayInfo: { isRelay, authMissing, repairMode }`, kad valdymo skydelis galėtų
-rodyti taisymo parinktį niekada neatskleisdamas prieigos rakto.
+Sąrašo maršrutas `GET /api/settings/proxies` prie kiekvieno elemento prideda `relayInfo: { isRelay, authMissing, repairMode, authState, userNotes }` be paslapčių, kad prietaisų skydelis galėtų pateikti remonto naudą ir redaguoti vartotojo pastabas niekada neatskleidus prieigos rakto.

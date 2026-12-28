@@ -11,6 +11,7 @@
 import { randomUUID } from "node:crypto";
 import { Agent, buildConnector, fetch as undiciFetch, type Dispatcher } from "undici";
 import { getSettings, updateSettings } from "@/lib/db/settings";
+import { getCodexSchedule, registerModelSyncBridge } from "./modelSyncBridge";
 import { isConnectionUnavailableToAuxiliaryActivity } from "@/lib/exclusiveLeaseIsolation";
 import { runConnectionFollowUp } from "@/lib/providers/connectionFollowUps";
 import { getRuntimePorts } from "@/lib/runtime/ports";
@@ -221,8 +222,12 @@ export function isModelSyncLocalSpawnDenied(request: { headers: Headers }): bool
   );
 }
 
-/** Providers whose connections are created with `autoSync: true` (#488). */
-const AUTO_SYNC_DEFAULT_PROVIDERS = new Set(["antigravity", "agy"]);
+/**
+ * Providers whose connections are created with `autoSync: true` (#488).
+ * Kiro: routing picks an account for a paid model from its synced catalog, and a Free and a Pro
+ * account list different models, so an account without a catalog of its own never gets one.
+ */
+const AUTO_SYNC_DEFAULT_PROVIDERS = new Set(["antigravity", "agy", "kiro"]);
 
 /**
  * Whether a connection takes part in the sync cycle.
@@ -507,13 +512,16 @@ export function startModelSyncScheduler(
   timers.startup.unref?.();
 
   // Codex-only: revalidate catalog only on first-start or app upgrade (not every boot).
-  void import("./codexCatalogRevalidation")
-    .then(({ scheduleCodexCatalogRevalidation }) => {
-      scheduleCodexCatalogRevalidation({ apiBaseUrl: trustedApiBaseUrl });
-    })
-    .catch(() => {
-      // silent
-    });
+  void (async () => {
+    let schedule = getCodexSchedule();
+    if (!schedule) {
+      const loaded = await import("./codexCatalogRevalidation");
+      schedule = loaded.scheduleCodexCatalogRevalidation;
+    }
+    schedule({ apiBaseUrl: trustedApiBaseUrl });
+  })().catch(() => {
+    // silent
+  });
 
   // Then run on the regular interval, phase-shifted against cleanup.ts's
   // own 6h scheduler (#13973). The period stays `effectiveIntervalMs`; only
@@ -573,3 +581,8 @@ export async function getLastModelSyncTime(): Promise<string | null> {
     return null;
   }
 }
+
+registerModelSyncBridge({
+  fetchModelSyncInternal,
+  resolveModelSyncInternalBaseUrl,
+});

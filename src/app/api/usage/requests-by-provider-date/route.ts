@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error";
-import { getRangeStartIso } from "@/lib/usage/analyticsDateRange";
+import { getRangeEndIso, getRangeStartIso } from "@/lib/usage/analyticsDateRange";
 import { shiftDateKey } from "@/shared/utils/displayTimeZone";
 import { displayTimeZoneQuerySchema } from "@/shared/validation/displayTimeZone";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
@@ -17,7 +17,8 @@ import { buildUnifiedSource, getProviderDailyUsageRows } from "@/lib/db/usageAna
  *
  * Query params (all optional, mirror /api/usage/analytics):
  *  - range: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" (default "30d")
- *  - startDate / endDate: ISO-8601, overrides `range` when both are set
+ *  - startDate / endDate: ISO-8601, overrides `range` when both are set; an endDate without
+ *    a time includes that whole UTC day
  *  - date: YYYY-MM-DD, narrows the result to a single calendar date
  *  - timeZone: IANA time zone used for raw events (default UTC)
  */
@@ -48,10 +49,9 @@ function resolveDateWindow(
     };
   }
   const startDate = searchParams.get("startDate") || undefined;
-  const endDate = searchParams.get("endDate") || undefined;
   return {
     sinceIso: startDate || getRangeStartIso(range, timeZone),
-    untilIso: endDate || null,
+    untilIso: getRangeEndIso(searchParams.get("endDate")),
   };
 }
 

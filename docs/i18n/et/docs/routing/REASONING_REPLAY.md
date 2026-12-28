@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,9 +38,9 @@ Turn N+1 (client sends follow-up):
 
 Jäädvustamine toimub `open-sse/handlers/chatCore.ts` (kahes kohas, kahel `cacheReasoningFromAssistantMessage` -kõne saidil). Kordus toimub `open-sse/translator/index.ts` pärast skeemi sundimist, kuid enne saatmist.
 
-Tööriistakõne kirjed salvestatakse `buildToolCallCacheKey()` alla, mis on päringu ulatuse kokkuvõte ja tööriista kutse ID, nii et sama ID, mida kasutab muu API -võti või seanss, ei vali kirjet. Ulatus pärineb `buildReasoningCacheScope()`: API -võtme ID ja seansivõti, kui päringul see on. Veerg `tool_call_id` ja armatuurlaud näitavad seetõttu nende kirjete kokkuvõtet.
+Tööriistakutse kirjed salvestatakse `buildToolCallCacheKey()` alla, mis on päringu ulatuse, pakkuja ja mudeli kokkuvõte, pakkuja ja mudel ning tööriista kõne ID, nii et sama ID, mida kasutab muu API võti, seanss või sihtmärk, ei vali ega kirjuta kirjet üle. Ulatus pärineb `buildReasoningCacheScope()`: API -võtme ID ja seansivõti, kui päringul see on. Veerg `tool_call_id` ja armatuurlaud näitavad seetõttu nende kirjete kokkuvõtet. Nii jäädvustamine kui ka taasesitus kasutavad taotletud provider/model identiteeti, enne kui elutsükli varjunimed või pingutusvariantide normaliseerimine ülesvoolu mudelit muudavad, nii et mõlemad pooled võtme ja kinnitavad sama kirje.
 
-Lihtsad (tööriistakutsumata) assistendi pöörded on sisestatud erinevalt: `buildAssistantMessageCacheKey()` seedib seansi ulatuse ja normaliseeritud OpenAI-vormingus transkripti kuni selle pöördeni, sest DeepSeek nõuab _iga_ eelneva pöörde põhjendamist, kui `tools` on olemas. Responses-API sihtmärkide puhul (nt `opencode-go/deepseek-v4-flash`, suunatakse `/responses`-sse) kannab ülesvoolu keha `input`, mitte `messages`, nii et `translateRequest()` (`open-sse/translator/index.ts`) teatab tagasihelistamise valiku kaudu seeditava pöördetranskripti ja püüdmissaidid seedivad sama ärakirja. Vastuste korduskäik töötab OpenAI -liigendil iga allikavormingu jaoks, seega esitatakse uuesti ka Anthropic Messagesi kliente (Claude → OpenAI → vastuseid).
+Lihtsad (tööriistakutsumata) assistendi pöörded on sisestatud erinevalt: `buildAssistantMessageCacheKey()` seedib seansi ulatuse, pakkuja ja mudeli ning normaliseeritud OpenAI-vormingus transkripti kuni selle pöördeni, sest DeepSeek nõuab _iga_ eelneva pöörde põhjendamist, kui `tools` on olemas. Responses-API sihtmärkide puhul (nt `opencode-go/deepseek-v4-flash`, suunatakse `/responses`-sse) kannab ülesvoolu keha `input`, mitte `messages`, nii et `translateRequest()` (`open-sse/translator/index.ts`) teatab tagasihelistamise valiku kaudu seeditava pöördetranskripti ja püüdmissaidid seedivad sama ärakirja. Vastuste korduskäik töötab OpenAI -liigendil iga allikavormingu jaoks, seega esitatakse uuesti ka Anthropic Messagesi kliente (Claude → OpenAI → vastuseid).
 
 ## Salvestus — hübriidmälu + SQLite
 
@@ -158,7 +158,8 @@ Vahemälu paljastab `src/app/api/cache/reasoning/route.ts` all kaks lõpp-punkti
 
 - **Puhastamine:** `cleanupReasoningCache()` puhastab aegunud mälukirjed ja käivitab `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')`. Tervisekontrolli töötajad helistavad sellele perioodiliselt.
 - **Krahhi taastamine:** Pärast taaskäivitamist on mälu tühi, kuid DB sisaldab endiselt aegumata kirjeid. Antud `tool_call_id` esimene otsing on DB tabamus; järgnevad otsingud on mälu tabamused.
-- **Ilma põhjenduseta, ilma vahemäluta:** `cacheReasoningFromAssistantMessage` tagastab `0`, kui assistendi sõnumil pole välja `reasoning_content` / `reasoning`, seega ei maksa mittemõtlevad vastused midagi.
+- **Täiendusmärkus:** enne provider/model nimeruumi muudatust säilinud kirjed kasutavad eelmist kokkuvõtet ja enam ei ühti; need jäävad SQLite sse kuni nende 2 h TTL aegub ja seejärel puhastatakse.
+- **Ilma põhjenduseta, ilma vahemäluta:** `cacheReasoningFromAssistantMessage` tagastab `0`, kui assistendi sõnumil pole `reasoning_content` / `reasoning` välja, seega ei maksa mittemõtlevad vastused midagi.
 - **Write on samuti suletud:** mõlemad `chatCore.ts` kõnesaidid (mittevoogedastus ja voogesitus) kutsuvad `cacheReasoningFromAssistantMessage()` ainult siis, kui `requiresReasoningReplay(provider, model)` on `true` — sama predikaat, mida loetakse külje kontrollimiseks. Installid, mis ei puuduta kordagi taasesituse pakkujat, ei maksa enam iga põhjendust kandva vastuse kirjutamise, indeksi värskendamise ja try/catch eest.
 - **Mitteranged pakkujad:** Kui `requiresReasoningReplay` on `false` ja sihtvorming on OpenAI, siis tõlkija** ribad** väljaminevate sõnumite `reasoning_content` väljad — OpenAI Chat Completions ei aktsepteeri seda.
 

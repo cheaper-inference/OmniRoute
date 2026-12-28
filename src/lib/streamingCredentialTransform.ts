@@ -8,22 +8,45 @@ import {
   type FieldCategory,
 } from "./sseTextTransform";
 import { resolveStreamIndices } from "./streamIndices";
+import type { MetadataWindow } from "./sseMetadataHold";
 import {
   bufferField,
   ensureResponsesTextDeltaIds,
   flushOpenAiTextBuffers,
   responsesTextTailDelta,
+  takeChoiceTails,
   type BufferedField,
+  type Choice,
   type TextBuffers,
 } from "./sseTextBuffers";
 import { CredentialOverflow } from "./credentialOverflow";
-import { credentialSafeCut } from "./credentialStreamBoundary";
+import {
+  TOKEN_BOUNDARY,
+  credentialMatchSafeCut,
+  credentialSafeCut,
+  credentialSensitiveTailStart,
+  lastTokenStart,
+  openCredentialStart,
+  startsWord,
+} from "./credentialStreamBoundary";
+import {
+  addValue,
+  cutOutsideSpans,
+  dropHead,
+  joinedSpans,
+  maskSpans,
+  type CredentialSpan,
+  type HeldValues,
+  type ValuePrefixes,
+} from "./credentialSpans";
 import { redactCredentials } from "./guardrails/credentialMasker";
 
 export interface CredentialTransformOptions {
   windowSize?: number;
   maxBufferedChoices?: number;
   maxBufferedBytes?: number;
+  /** Ceiling on the frames waiting behind an unresolved metadata tail (fail closed). */
+  maxDeferredBytes?: number;
 }
 
 export interface CredentialGate {
@@ -36,6 +59,7 @@ const DEFAULT_MAX_BUFFERED_CHOICES = 32;
 // Bound per-stream detail metadata independently, even for empty summaries.
 const MAX_BUFFERED_DETAIL_LANES = 128;
 const DEFAULT_MAX_BUFFERED_BYTES = 65536;
+const DEFAULT_MAX_DEFERRED_BYTES = 1024 * 1024;
 const MAX_PARTIAL_PROBE = 256;
 
 // Mirror of src/lib/guardrails/registry.ts: HeadersLike (kept local: the
@@ -57,6 +81,11 @@ function resolveMaxChoices(options?: CredentialTransformOptions): number {
 function resolveMaxBytes(options?: CredentialTransformOptions): number {
   if (options?.maxBufferedBytes !== undefined) return Math.max(1024, options.maxBufferedBytes);
   return DEFAULT_MAX_BUFFERED_BYTES;
+}
+
+function resolveMaxDeferredBytes(options?: CredentialTransformOptions): number {
+  if (options?.maxDeferredBytes !== undefined) return Math.max(1024, options.maxDeferredBytes);
+  return DEFAULT_MAX_DEFERRED_BYTES;
 }
 
 /**
@@ -125,6 +154,8 @@ export async function resolveCredentialGate(args: {
 // literal prefix with the minimum secret-body length that must follow it in a
 // tail probe before the tail is retained. Short probes (a lone "key-" in prose)
 // are not retained; the catalog match at flush still redacts full secrets.
+// tests/unit/credential-partial-prefix-catalog.test.ts reads the fixed prefix of every catalog
+// pattern and fails when one of them is missing here.
 const PARTIAL_PREFIXES: Array<{ prefix: string; minBody: number }> = [
   { prefix: "sk-proj-", minBody: 8 },
   { prefix: "sk-ant-api", minBody: 8 },
@@ -156,6 +187,12 @@ const PARTIAL_PREFIXES: Array<{ prefix: string; minBody: number }> = [
   { prefix: "eyJ", minBody: 8 },
   { prefix: "sq0atp-", minBody: 8 },
   { prefix: "sq0csp-", minBody: 8 },
+  { prefix: "sk_live_", minBody: 8 },
+  { prefix: "sk_test_", minBody: 8 },
+  { prefix: "rk_live_", minBody: 8 },
+  { prefix: "rk_test_", minBody: 8 },
+  { prefix: "oma_live_", minBody: 8 },
+  { prefix: "SK", minBody: 8 },
 ];
 
 // Tail-anchored partial shapes for the long unclosed forms: an unclosed
@@ -170,6 +207,26 @@ const PARTIAL_TAIL_PATTERNS: RegExp[] = [
     `(?:mongodb(?:\\+srv)?|postgres(?:ql)?|mysql|redis|amqp)${UNCLOSED_AUTHORITY_PREFIX}|[a-zA-Z][a-zA-Z+.-]*:\\/\\/[^:/@\\s"']*:[^:/@\\s"']*$`
   ),
 ];
+
+const LONGEST_PREFIX = Math.max(...PARTIAL_PREFIXES.map(({ prefix }) => prefix.length));
+
+/**
+ * Earliest start of a trailing fragment that can still grow into a catalog prefix ("s",
+ * "sk-an", "-----BEG"), or undefined. Emitting such a fragment on its own would let the next
+ * value, which no longer starts with the prefix, pass the catalog unmatched.
+ */
+export function findPrefixFragmentIndex(text: string): number | undefined {
+  for (let at = Math.max(0, text.length - LONGEST_PREFIX + 1); at < text.length; at++) {
+    const fragment = text.slice(at);
+    if (
+      PARTIAL_PREFIXES.some(
+        ({ prefix }) => prefix.length > fragment.length && prefix.startsWith(fragment)
+      )
+    )
+      return at;
+  }
+  return undefined;
+}
 
 function prefixOccurrence(tail: string, prefix: string, minBody: number): number {
   let from = 0;
@@ -326,6 +383,37 @@ function hasRemainingBuffers(store: ChoiceBufferStore): boolean {
     }
   }
   return false;
+}
+
+// Metadata strings get their own window, keyed by the path they arrived on. They must never
+// share the answer buffers: the generic flush drains leftover answer buffers back into the
+// reply, which is exactly what spliced usage provenance into the client's text. A separate
+// store keeps the sliding window (so a credential split across frames still redacts) while
+// letting each tail go back to its own field.
+export type MetadataBufferStore = {
+  get: (path: string) => string;
+  set: (path: string, value: string) => void;
+  takeAll: () => Array<[string, string]>;
+};
+
+/** Metadata paths one stream may hold a value on at the same time. */
+const MAX_HELD_METADATA_PATHS = 256;
+
+export function createMetadataBufferStore(maxPaths: number): MetadataBufferStore {
+  const buffers = new Map<string, string>();
+  return {
+    get: (path) => buffers.get(path) ?? "",
+    set: (path, value) => {
+      if (!value) {
+        buffers.delete(path);
+        return;
+      }
+      if (!buffers.has(path) && buffers.size >= maxPaths)
+        throw new Error("[PII] Credential metadata path limit exceeded");
+      buffers.set(path, value);
+    },
+    takeAll: () => Array.from(buffers.entries()),
+  };
 }
 
 // Held-back tails of one Claude content block, each as the delta type the block actually
@@ -585,6 +673,58 @@ function markUnclosedBeginHead(text: string): string {
   return `${text.slice(0, at)}[REDACTED:private_key]`;
 }
 
+// How a connection string of the catalog opens; the other openings are the prefixes above.
+const OPENINGS = [
+  ...PARTIAL_PREFIXES.map(({ prefix }) => prefix),
+  ...["mongodb", "mongodb+srv", "postgres", "postgresql", "mysql", "redis", "amqp"].map(
+    (scheme) => `${scheme}://`
+  ),
+];
+const LONGEST_OPENING = Math.max(...OPENINGS.map((opening) => opening.length));
+// The catalog takes these only at the start of a word, so "risk-free" opens nothing.
+const WORD_OPENINGS = new Set(["sk-", "gsk_", "xai-", "oma_live_", "SK", "eyJ"]);
+// A bot token has no fixed prefix. It opens with a numeric id in base64: M or N, then D, T, j or z.
+const OPEN_BOT_TOKEN = /(?<![A-Za-z0-9_])[MN](?:[DTjz][A-Za-z0-9.]{0,57})?$/;
+const OPEN_KEY_HEADER = /-----BEGIN[A-Z ]{0,32}-{0,5}$/;
+
+/** Whether one of the openings, or the start of one that the text ends in, is at `at`. */
+function opensCredential(text: string, at: number): boolean {
+  const word = startsWord(text, at);
+  const rest = text.slice(at, at + LONGEST_OPENING);
+  return OPENINGS.some((opening) =>
+    rest.startsWith(opening)
+      ? word || !WORD_OPENINGS.has(opening)
+      : word && at + rest.length === text.length && opening.startsWith(rest)
+  );
+}
+
+function openPrefixStart(text: string): number {
+  let at = lastTokenStart(text);
+  while (at < text.length && !opensCredential(text, at)) at++;
+  return at;
+}
+
+/**
+ * How much of a channel leaves when another one starts: all of it, up to an end that can still
+ * become a credential or half of a character. That end stays for the text that may follow it.
+ */
+function channelDrainCut(raw: string): number {
+  const last = raw.charCodeAt(raw.length - 1);
+  const cut = Math.min(
+    last >= 0xd800 && last <= 0xdbff ? raw.length - 1 : raw.length,
+    openCredentialStart(raw),
+    openPrefixStart(raw),
+    OPEN_BOT_TOKEN.exec(raw)?.index ?? raw.length,
+    OPEN_KEY_HEADER.exec(raw)?.index ?? raw.length,
+    findUnclosedBeginIndex(raw) ?? raw.length
+  );
+  return backOffSurrogate(raw, credentialMatchSafeCut(raw, cut));
+}
+
+/** The channel a buffer belongs to: both names of the reasoning share one. */
+const channelOf = (field: BufferedField): FieldCategory =>
+  field === "reasoning_content" ? "reasoning" : field;
+
 function drainOverflow(state: DrainState, buffers: TextBuffers, field: BufferedField): string {
   const raw = buffers[field];
   const desired = Math.max(0, raw.length - Math.min(state.windowSize, state.maxBufferedBytes));
@@ -678,6 +818,161 @@ function flushEmptyStream(
   return remaining;
 }
 
+type MetadataWindowLimits = {
+  windowSize: number;
+  maxBufferedBytes: number;
+  bufferedBytes: () => number;
+  track: (before: string, after: string) => void;
+};
+
+/** How much of a metadata value can leave now; the rest stays held under its path. */
+function metadataEmitLength(raw: string, windowSize: number, holdShort: boolean): number {
+  // A short value with no credential prefix is ordinary metadata (inference_geo, speed): it
+  // leaves with its frame, except a trailing fragment that may still become a prefix. With
+  // `holdShort` it stays in the window like any other value: its frame does not wait for it.
+  const looksLikeCredential =
+    PARTIAL_PREFIXES.some(({ prefix }) => raw.includes(prefix)) ||
+    findCredentialPartialTailIndex(raw) !== undefined;
+  const sensitiveTail = credentialSensitiveTailStart(raw);
+  let emitLength =
+    !holdShort && !looksLikeCredential && raw.length <= windowSize
+      ? raw.length
+      : credentialSafeCut(raw, Math.max(0, raw.length - windowSize));
+  for (const limit of [
+    findCredentialPartialTailIndex(raw),
+    findUnclosedBeginIndex(raw),
+    findPrefixFragmentIndex(raw),
+    sensitiveTail,
+  ]) {
+    if (limit !== undefined && emitLength > limit) emitLength = limit;
+  }
+  // Prefix retention must not split a complete catalogue match below its minimum length.
+  if (emitLength < raw.length) emitLength = credentialMatchSafeCut(raw, emitLength);
+  return backOffSurrogate(raw, emitLength);
+}
+
+/**
+ * Same window as the answer path, but the tail stays with the metadata field instead of
+ * joining the reply: the frame that owns it waits (see sseMetadataHold) until a later value
+ * on the same path takes the tail over or the stream terminates and `release` hands it back.
+ * The path is the buffer identity, so two fields never share a window. The values joined under
+ * it are masked as one text, and each as it would be on its own. The byte charge is
+ * shared with the answer buffers through `limits`, which also bounds a value that is carried
+ * (`holdShort`): no frame waits for it, so the window is all that holds it.
+ */
+function createMetadataWindow(
+  store: MetadataBufferStore,
+  limits: MetadataWindowLimits
+): MetadataWindow {
+  const { windowSize, maxBufferedBytes, bufferedBytes, track } = limits;
+  const encoder = new TextEncoder();
+  const known: ValuePrefixes = {
+    prefixes: PARTIAL_PREFIXES.map(({ prefix }) => prefix),
+    window: windowSize,
+  };
+  // What the catalog masks in the values still held under a path, each on its own or with the
+  // ones next to it. Joining them can hide a credential from the catalog, so it is kept.
+  // `unbroken` is held text with no token boundary in it.
+  type HeldText = HeldValues & { unbroken: boolean };
+  const heldValues = new Map<string, HeldText>();
+  const valuesOf = (path: string): HeldText =>
+    heldValues.get(path) ?? { spans: [], starts: [], unbroken: true };
+  const keep = (path: string, rest: string, values?: HeldText): void => {
+    store.set(path, rest);
+    if (rest && values) heldValues.set(path, values);
+    else heldValues.delete(path);
+  };
+  const mask = (text: string, own: CredentialSpan[]): string =>
+    own.length ? maskSpans(text, joinedSpans(text, own)) : redactOutsideDataUrls(text);
+  const release = (path: string): string => {
+    const raw = store.get(path);
+    const { spans } = valuesOf(path);
+    track(raw, "");
+    keep(path, "");
+    return markUnclosedBeginHead(mask(raw, spans));
+  };
+  const process = (text: string, path: string, final: boolean, holdShort = false): string => {
+    const held = store.get(path);
+    const raw = held + text;
+    const before = valuesOf(path);
+    const values = addValue(before, held, text, known);
+    if (final) {
+      // Emitted whole and retained nowhere: release the path first, then check what is still
+      // held, as the answer path does after its drain.
+      track(held, "");
+      keep(path, "");
+      if (bufferedBytes() > maxBufferedBytes)
+        throw new Error("[PII] Credential stream buffer limit exceeded");
+      return markUnclosedBeginHead(mask(raw, values.spans));
+    }
+    // Unbroken text longer than the window stays whole, so it is not read again to find a cut.
+    const unbroken = before.unbroken && !TOKEN_BOUNDARY.test(text);
+    const desired =
+      unbroken && raw.length > windowSize ? 0 : metadataEmitLength(raw, windowSize, holdShort);
+    const spans = desired && values.spans.length ? joinedSpans(raw, values.spans) : [];
+    const emitLength = cutOutsideSpans(spans, desired);
+    const rest = raw.slice(emitLength);
+    track(held, rest);
+    if (bufferedBytes() > maxBufferedBytes)
+      throw new Error("[PII] Credential stream buffer limit exceeded");
+    keep(path, rest, {
+      ...dropHead(values, emitLength),
+      unbroken: emitLength ? !TOKEN_BOUNDARY.test(rest) : unbroken,
+    });
+    return mask(
+      raw.slice(0, emitLength),
+      spans.filter(({ end }) => end <= emitLength)
+    );
+  };
+  // Only separate a disproved word fragment. Structured or ambiguous tails keep the
+  // existing joined path, so a split secret is masked even with intervening frames.
+  const separates = (text: string, path: string): boolean => {
+    const held = store.get(path);
+    if (held.length > LONGEST_PREFIX || !/^[A-Za-z]+$/.test(held) || !/^[A-Za-z]+$/.test(text))
+      return false;
+    const joined = held + text;
+    return (
+      !PARTIAL_PREFIXES.some(({ prefix }) => joined.includes(prefix)) &&
+      (findPrefixFragmentIndex(joined) ?? joined.length) >= held.length &&
+      credentialSensitiveTailStart(joined) >= held.length &&
+      credentialMatchSafeCut(joined, held.length) === held.length
+    );
+  };
+  return {
+    process,
+    separates,
+    holds: (path) => store.get(path).length > 0,
+    release,
+    heldBytes: (path: string) => encoder.encode(store.get(path)).length,
+    held: store.get,
+  };
+}
+
+/** Takes out what the channels other than `active` can release, as a choice of its own. */
+function drainInactiveChannels(
+  state: DrainState,
+  store: ChoiceBufferStore,
+  choiceIndex: number,
+  active: FieldCategory
+): Choice | null {
+  const tails = createChoiceBufferStore(Infinity);
+  // Numbered records leave in their order: one that stays behind holds those after it.
+  const held = new Set<BufferedField>();
+  for (const [key, buffers] of store.takeAll()) {
+    if (!key.startsWith(`${choiceIndex}_`)) continue;
+    for (const field of Object.keys(buffers) as BufferedField[]) {
+      const raw = buffers[field];
+      if (!raw || held.has(field) || channelOf(field) === active) continue;
+      const cut = channelDrainCut(raw);
+      if (cut < raw.length) held.add(field);
+      if (cut === 0) continue;
+      state.replace(buffers, field, raw.slice(cut));
+      tails.get(key)[field] = redactOutsideDataUrls(raw.slice(0, cut));
+    }
+  }
+  return takeChoiceTails(tails, choiceIndex);
+}
+
 /**
  * Mask credentials across SSE fragments with bounded per-lane buffers and fail-closed limits,
  * retaining independent bounded tails for each streamed block. Snapshots are masked directly;
@@ -695,6 +990,7 @@ export function createCredentialSseTransform(
     bufferedBytes += after.length - before.length;
   };
   const store = createChoiceBufferStore(maxBufferedChoices);
+  const metadataStore = createMetadataBufferStore(MAX_HELD_METADATA_PATHS);
   const state: DrainState = {
     overflow: new CredentialOverflow(),
     windowSize,
@@ -733,6 +1029,7 @@ export function createCredentialSseTransform(
         : flushRemainingByShape(store, lastJson, lastContentJson);
     // A per-block flush leaves other tails in memory; keep them charged against the limit.
     bufferedBytes = countBufferedBytes(store);
+    for (const [, value] of metadataStore.takeAll()) bufferedBytes += value.length;
     return flushed;
   };
 
@@ -749,10 +1046,21 @@ export function createCredentialSseTransform(
     return appendAndDrain(state, store, field, index, text, isStopSignal);
   };
 
+  const metadataWindow = createMetadataWindow(metadataStore, {
+    windowSize,
+    maxBufferedBytes,
+    bufferedBytes: () => bufferedBytes,
+    track,
+  });
+
   return createSseTextTransform(processor, onFlush, undefined, {
     processToolArgs: true,
+    contiguousToolCalls: true,
     // Only after a Responses lane is drained: dropping the buffer also drops its
     // WeakMap-backed overflow continuation state without recycling identities.
     releaseResponsesLane: (index) => store.buffers.delete(index),
+    drainInactiveChannels: (choice, active) => drainInactiveChannels(state, store, choice, active),
+    metadataWindow,
+    maxDeferredBytes: resolveMaxDeferredBytes(options),
   });
 }

@@ -18,16 +18,10 @@ import { readPrivateConfigFile, writePrivateConfigFile } from "@/lib/cli-helper/
 import { parseLocalCoreEndpoints } from "../coreEndpoint";
 import type { NeedsCoreNode, ParsedSubscription, SubscriptionNode } from "../parse";
 import { isUsableSubscriptionContent } from "../parse";
-import { applyRendered, type ApplyBesideReason, type RunCheck } from "./apply";
+import { applyRendered, type ApplyBesideReason, type ApplyOutcome, type RunCheck } from "./apply";
 import { buildCoreModel, nodeIdentity, type CoreModel } from "./model";
 import { isCoreBinaryPathAllowed } from "./pathGuard";
-import {
-  DEFAULT_CORE,
-  OFFENDING_RESOLVERS,
-  rendererFor,
-  type RenderOk,
-  type RenderRefused,
-} from "./renderers";
+import { DEFAULT_CORE, OFFENDING_RESOLVERS, rendererFor, type RenderOk } from "./renderers";
 import { getLastMembersDigest, setLastMembersDigest } from "./reload";
 
 export interface CoreConfigSub {
@@ -146,9 +140,9 @@ function renderAndLog(
   const target = (sub.coreConfigPath ?? "").trim();
   const { core, renderer } = rendererFor(target);
   const result = renderer(model, existingText);
-  if (!result.ok) return warn((result as RenderRefused).reason);
+  if (result.ok === false) return warn(result.reason);
   if (result.unchanged) return null;
-  logSkippedCounts(model, result, (sub as { id?: string }).id ?? target, perSource);
+  logSkippedCounts(model, result, sub.id ?? target, perSource);
   return {
     text: result.text,
     core,
@@ -194,6 +188,10 @@ export interface MultiSourceIntention extends CoreConfigIntention {
   perSource: SourceReport[];
 }
 
+function isDirectNode(node: SubscriptionNode | NeedsCoreNode): node is SubscriptionNode {
+  return "type" in node && node.type !== undefined;
+}
+
 /** Key joining two feeds on the same logical node (canonical model identity). */
 function dedupeKey(node: SubscriptionNode | NeedsCoreNode, index: number): string {
   const source = node.source;
@@ -229,9 +227,7 @@ export function mergeParsedSources(parsedList: ParsedSubscription[]): {
       skipped.push({ node: `source-${index}`, reason: "source_unavailable" });
       skippedCount += 1;
     } else {
-      for (const node of [...parsed.nodes, ...parsed.needsCore] as Array<
-        SubscriptionNode | NeedsCoreNode
-      >) {
+      for (const node of [...parsed.nodes, ...parsed.needsCore]) {
         const key = dedupeKey(node, index);
         if (seen.has(key)) {
           duplicates += 1;
@@ -239,10 +235,10 @@ export function mergeParsedSources(parsedList: ParsedSubscription[]): {
         }
         seen.add(key);
         rendered += 1;
-        if ("type" in node && (node as SubscriptionNode).type !== undefined) {
-          nodes.push(node as SubscriptionNode);
+        if (isDirectNode(node)) {
+          nodes.push(node);
         } else {
-          needsCore.push(node as NeedsCoreNode);
+          needsCore.push(node);
         }
       }
     }
@@ -442,13 +438,9 @@ async function finishVerifiedPrune(
     model,
     existingText,
     {
-      ok: true,
       text: rendered.text,
-      unchanged: false,
-      skipped: model.skipped,
-      ...(digest ? { membersDigest: digest } : {}),
       ...(ownedIndex ? { ownedIndex } : {}),
-    } as RenderOk,
+    },
     initialSkipped,
     opts
   );
@@ -501,17 +493,20 @@ function configuredCoreBinary(label: string): string | null {
   return null;
 }
 
+function isMissingFile(error: unknown): boolean {
+  return error !== null && typeof error === "object" && "code" in error && error.code === "ENOENT";
+}
+
 /** Read the beside-file, falling back to the adopted file. Never throws. */
 function readExisting(target: string): { failed: boolean; text: string | null } {
   try {
     return { failed: false, text: readPrivateConfigFile(`${target}.generated`) };
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException)?.code !== "ENOENT") return { failed: true, text: null };
+  } catch (error: unknown) {
+    if (!isMissingFile(error)) return { failed: true, text: null };
     try {
       return { failed: false, text: readPrivateConfigFile(target) };
-    } catch (adoptedError) {
-      if ((adoptedError as NodeJS.ErrnoException)?.code !== "ENOENT")
-        return { failed: true, text: null };
+    } catch (adoptedError: unknown) {
+      if (!isMissingFile(adoptedError)) return { failed: true, text: null };
       return { failed: false, text: null };
     }
   }
@@ -526,6 +521,8 @@ function writeBeside(target: string, text: string): string | null {
     return warn("write_failed");
   }
 }
+
+type CheckCandidate = Pick<RenderOk, "text" | "ownedIndex">;
 
 /**
  * Verify the rendered text with the core's native check before replacing
@@ -545,7 +542,7 @@ async function applyVerified(
   binaryPath: string,
   model: CoreModel,
   existingText: string | null,
-  first: RenderOk,
+  first: CheckCandidate,
   initialSkipped: Array<{ reason: string }>,
   opts?: GenerateOptions
 ): Promise<string | null> {
@@ -555,15 +552,16 @@ async function applyVerified(
   for (let round = 0; ; round += 1) {
     const outcome = await runVerifiedRound(sub, target, binaryPath, current, opts);
     if (outcome === null) return verifiedWarning(initialSkipped, pruned.length);
-    if (outcome.done) return outcome.warning;
-    const failed = outcome as {
-      done: false;
-      tag: string;
-      detail: string | undefined;
-      beside: ApplyBesideReason | undefined;
-    };
-    if (round >= limit) return warn(applyReason(failed.beside));
-    const next = advancePruneRound(target, model, existingText, failed.tag, failed.detail, pruned);
+    if (outcome.done === true) return outcome.warning;
+    if (round >= limit) return warn(applyReason(outcome.beside));
+    const next = advancePruneRound(
+      target,
+      model,
+      existingText,
+      outcome.tag,
+      outcome.detail,
+      pruned
+    );
     if (next === null) {
       // Drained model: never serve an empty replacement — previous behaviour.
       if (model.nodes.length === 0) return warn("check_failed");
@@ -593,14 +591,14 @@ async function runVerifiedRound(
   sub: CoreConfigSub,
   target: string,
   binaryPath: string,
-  current: RenderOk,
+  current: CheckCandidate,
   opts?: GenerateOptions
 ): Promise<
   | null
   | { done: true; warning: string }
   | { done: false; tag: string; detail: string | undefined; beside: ApplyBesideReason | undefined }
 > {
-  let outcome;
+  let outcome: ApplyOutcome;
   try {
     outcome = await applyRendered({
       adoptedPath: target,
@@ -647,7 +645,7 @@ function advancePruneRound(
  */
 function resolveHook(
   target: string,
-  rendered: RenderOk
+  rendered: CheckCandidate
 ):
   | {
       offending: {

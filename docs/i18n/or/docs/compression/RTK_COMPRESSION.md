@@ -413,62 +413,71 @@ node --import tsx/esm --test \
 
 ---
 
-## ତୀବ୍ରତା ସ୍ତର (v3.8.16+)
+## ତୀବ୍ରତା ସ୍ତର (v3.8.16 +)
 
-RTK **3ଟି ତୀବ୍ରତା ସ୍ତର** ସମର୍ଥନ କରେ, ଯାହା **ସଂକ୍ଷେପଣ ଆକ୍ରମଣାତ୍ମକତା** ଏବଂ **ସୁରକ୍ଷା** ମଧ୍ୟରେ ଟ୍ରେଡ୍-ଅଫ୍ କରେ। ଏହି ସ୍ତର ଇଞ୍ଜିନ୍ କନଫିଗରେ `config.intensity` ମାଧ୍ୟମରେ ସେଟ୍ କରାଯାଏ।
+RTK ସମର୍ଥନ କରେ।** 3 ତୀବ୍ରତା ସ୍ତର।** ମଧ୍ୟରେ ବାଣିଜ୍ୟ ବନ୍ଦ।** ସଙ୍କୋଚନ ଆକ୍ରମଣାତ୍ମକତା।** ଏବଂ** ସୁରକ୍ଷା** । ଇଞ୍ଜିନ୍ କନଫିଗରେ `config.intensity` ମାଧ୍ୟମରେ ସ୍ତର ସେଟ୍ ହୋଇଛି।
 
-### 3ଟି ସ୍ତର
+### 3 ସ୍ତର
 
-| ସ୍ତର                | ଛଟଣି ଥ୍ରେସହୋଲ୍ଡ        | ଟୋକନ୍ ସଞ୍ଚୟ | ବିପଦ    | କାହା ପାଇଁ ଉପଯୁକ୍ତ                     |
-| ------------------- | ---------------------- | ----------- | ------- | ------------------------------------- |
-| `minimal`           | ପ୍ରତି ବିଭାଗରେ 24 ଧାଡ଼ି | ~20-40%     | ଅତି କମ୍ | ଗୁରୁତ୍ୱପୂର୍ଣ୍ଣ ପ୍ରସଙ୍ଗ ଥିବା ପ୍ରଡକ୍ସନ୍ |
-| `standard` (ଡିଫଲ୍ଟ) | ପ୍ରତି ବିଭାଗରେ 24 ଧାଡ଼ି | ~50-70%     | କମ୍     | ଦୈନିକ କୋଡିଂ ସେସନ୍                     |
-| `aggressive`        | ପ୍ରତି ବିଭାଗରେ 16 ଧାଡ଼ି | ~70-90%     | ମଧ୍ୟମ   | ଲମ୍ବା ସେସନ୍, ସର୍ବାଧିକ ସଞ୍ଚୟ           |
+| ସ୍ତର                | ରେଖା ବଜେଟ୍ (`maxLinesPerResult` x) | ମୁଣ୍ଡ / ଲାଞ୍ଜ ରଖାଯାଇଛି। | ଟୋକେନ୍ ସଞ୍ଚୟ। | ବିପଦ      | ପାଇଁ ସର୍ବୋତ୍ତମ                 |
+| ------------------- | ---------------------------------- | ----------------------- | ------------- | --------- | ------------------------------ |
+| `minimal`           | x1.5 (ଡିଫଲ୍ଟ 120 ରେ 180 ରେଖା)      | 24 / 24                 | ~20-40%       | ବହୁତ କମ୍। | ଜଟିଳ ପ୍ରସଙ୍ଗ ସହିତ ଉତ୍ପାଦନ।     |
+| `standard` (ଡିଫଲ୍ଟ) | x1 (120 ରେଖା)                      | 24 / 24                 | ~50-70%       | ନିମ୍ନ     | ଦ Daily ନିକ କୋଡିଂ ଅଧିବେଶନ।     |
+| `aggressive`        | x0.5 (60 ଧାଡି)                     | 16 / 16                 | ~70-90%       | ମଧ୍ୟମ     | ଲମ୍ବା ଅଧିବେଶନ, ସର୍ବାଧିକ ସଞ୍ଚୟ। |
 
-### ଛଟଣି କେଉଁଠାରେ ଘଟେ
+ତୀବ୍ରତା କେବଳ ମାପକାଠି।**line/char ବଜେଟ୍** । ଏହା ଏକ ସୁରକ୍ଷା ସୁଇଚ୍ ନୁହେଁ: ପ୍ରତ୍ୟେକ ଫିଲ୍ଟର ପର୍ଯ୍ୟାୟ ପ୍ରତ୍ୟେକ ସ୍ତରରେ ଚାଲିଥାଏ, ତେଣୁ `minimal` ତଥାପି ରେଖାଗୁଡ଼ିକୁ ଏକ ଫିଲ୍ଟରର `dropPatterns` ମ୍ୟାଚ୍ ଡ୍ରପ୍ କରେ ଏବଂ ତଥାପି ଏହାର `includePatterns` ପ୍ରୟୋଗ କରେ।
 
-ଛଟଣି ଥ୍ରେସହୋଲ୍ଡ `lineFilter.ts` କୁ ପ୍ରଭାବିତ କରେ:
+### ଯେଉଁଠାରେ ଟ୍ରଙ୍କେସନ୍ ହୁଏ।
+
+ବଜେଟ୍ `open-sse/services/compression/engines/rtk/index.ts:573` (`effectiveMaxLines`) ରେ ଗଣନା କରାଯାଏ, କଲ୍ ସାଇଟ୍ (`index.ts:369-374`) ରେ `maxLinesPerResult` / `maxCharsPerResult` ଉପରେ ମାପ କରାଯାଇଥାଏ, ଏବଂ `smartTruncate()` (`engines/rtk/smartTruncate.ts`) ଦ୍ୱାରା ବାଧ୍ୟତାମୂଳକ:
 
 ```ts
-// ଉତ୍ସ: open-sse/services/compression/engines/rtk/index.ts:329-330
-config.intensity === "aggressive" ? 16 : 24,
-config.intensity === "aggressive" ? 16 : 24,
+// index.ts:372-374
+maxLines: effectiveMaxLines(config.maxLinesPerResult, config.intensity),
+maxChars: config.maxCharsPerResult,
+preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
-ପ୍ରତ୍ୟେକ ବିଭାଗର **ଆରମ୍ଭ (head)** ଏବଂ **ଶେଷ (tail)** ଅଂଶ ଉଭୟ ସଂରକ୍ଷିତ ରହେ; ଛଟଣି କାର୍ଯ୍ୟକାରୀ ହେଲେ ମଝି ବିଷୟବସ୍ତୁ ବାଦ୍ ପଡ଼ିଯାଏ।
+ଉଭୟ** ମୁଣ୍ଡ** ଏବଂ** ଲାଞ୍ଜ** ପ୍ରତ୍ୟେକ ବିଭାଗର ସଂରକ୍ଷିତ; ଟ୍ରାଙ୍କେସନ୍ ଆରମ୍ଭ ହେବାବେଳେ ମଧ୍ୟମ ବିଷୟବସ୍ତୁ ଡ୍ରପ୍ ହୋଇଯାଏ। ଏକ ଫିଲ୍ଟରର `preserve.*Patterns` ସହିତ ମେଳ ଖାଉଥିବା ଗମ୍ଭୀରତା ରେଖା ଏବଂ ରେଖା ସେହି ସ୍ଲାଇସ୍ ବାହାରେ ରଖାଯାଇଥାଏ, ଏବଂ `[rtk:truncated N lines]` ମାର୍କର୍ ଚାର୍ ପାସ୍ ପରେ ପୁନ ount ଗଣନା କରାଯାଇଥାଏ, ତେଣୁ ପାଠ୍ୟରେ ଥିବା ସଂଖ୍ୟା ସର୍ବଦା ଯାହା ଅନୁପସ୍ଥିତ ତାହା ସହିତ ମେଳ ଖାଏ।
 
-### କଣ ରହେ ଏବଂ କଣ ବାଦ୍ ପଡ଼େ
+### କ’ଣ ବନାମ ବନାମ କ’ଣ କାଟେ।
 
-| ବିଷୟବସ୍ତୁ                 | minimal     | standard     | aggressive   |
-| ------------------------- | ----------- | ------------ | ------------ |
-| ତ୍ରୁଟି / ଷ୍ଟାକ୍ ଟ୍ରେସ୍    | ✅ ସଂରକ୍ଷିତ | ✅ ସଂରକ୍ଷିତ  | ✅ ସଂରକ୍ଷିତ  |
-| ଟେଷ୍ଟ ବିଫଳତା              | ✅ ସଂରକ୍ଷିତ | ✅ ସଂରକ୍ଷିତ  | ✅ ସଂରକ୍ଷିତ  |
-| ବିଲ୍ଡ ତ୍ରୁଟି              | ✅ ସଂରକ୍ଷିତ | ✅ ସଂରକ୍ଷିତ  | ✅ ସଂରକ୍ଷିତ  |
-| ଟେଷ୍ଟ ପାସ୍ (ବିସ୍ତୃତ)      | ✅ ସଂରକ୍ଷିତ | 🟡 ସଂକୁଚିତ   | 🟡 ସଂକୁଚିତ   |
-| ନିୟମିତ ଆଉଟପୁଟ୍ (info ଲଗ୍) | 🟡 ସଂକୁଚିତ  | 🟡 ସଂକୁଚିତ   | ❌ ବାଦ୍ ପଡ଼େ |
-| ପ୍ରଗତି ବାର୍               | 🟡 ସଂକୁଚିତ  | ❌ ବାଦ୍ ପଡ଼େ | ❌ ବାଦ୍ ପଡ଼େ |
-| ବ୍ୟାନର୍ / ASCII ଆର୍ଟ      | 🟡 ସଂକୁଚିତ  | ❌ ବାଦ୍ ପଡ଼େ | ❌ ବାଦ୍ ପଡ଼େ |
+| ବିଷୟବସ୍ତୁ                  | ସର୍ବନିମ୍ନ        | ମାନକ             | ଆକ୍ରମଣାତ୍ମକ      |
+| -------------------------- | ---------------- | ---------------- | ---------------- |
+| ତ୍ରୁଟି / ଷ୍ଟାକ ଚିହ୍ନ       | ✅ ସଂରକ୍ଷିତ।     | ✅ ସଂରକ୍ଷିତ।     | ✅ ସଂରକ୍ଷିତ।     |
+| ପରୀକ୍ଷା ବିଫଳତା।            | ✅ ସଂରକ୍ଷିତ।     | ✅ ସଂରକ୍ଷିତ।     | ✅ ସଂରକ୍ଷିତ।     |
+| ତ୍ରୁଟି ନିର୍ମାଣ କରନ୍ତୁ।     | ✅ ସଂରକ୍ଷିତ।     | ✅ ସଂରକ୍ଷିତ।     | ✅ ସଂରକ୍ଷିତ।     |
+| ପରୀକ୍ଷା ପାସ୍ (verbose)     | ✅ ସଂରକ୍ଷିତ।     | 🟡 ଭୁଶୁଡି ପଡିଲା। | 🟡 ଭୁଶୁଡି ପଡିଲା। |
+| ରୁଟିନ୍ ଆଉଟପୁଟ୍ (ସୂଚନା ଲଗ୍) | 🟡 ଭୁଶୁଡି ପଡିଲା। | 🟡 ଭୁଶୁଡି ପଡିଲା। | ❌ ଖସିଗଲା।       |
+| ପ୍ରଗତି ଦଣ୍ଡିକା।            | 🟡 ଭୁଶୁଡି ପଡିଲା। | ❌ ଖସିଗଲା।       | ❌ ଖସିଗଲା।       |
+| ବ୍ୟାନର / ASCII କଳା         | 🟡 ଭୁଶୁଡି ପଡିଲା। | ❌ ଖସିଗଲା।       | ❌ ଖସିଗଲା।       |
 
-### ସଠିକ୍ ତୀବ୍ରତା ବାଛିବା
+### ରେଖା ପର୍ଯ୍ୟାୟର ଗ୍ୟାରେଣ୍ଟି।
+
+- **ଫଳାଫଳ ରେଖା ବଞ୍ଚିଥାଏ।** ଏକ ଏକ୍ଜିଟ୍-ଷ୍ଟାଟସ୍ ଲାଇନ୍ (`exit code 0` / `exit code 1`), ଏକ ଉପର କେସ୍ ଷ୍ଟାଟସ୍ ଟୋକନ୍ ଯେପରିକି ଏକ ପାସ୍ ଚେକ୍ରେ ସ୍କ୍ରିପ୍ଟ ପ୍ରିଣ୍ଟ୍, ଏବଂ ପାଇପଲାଇନର ନିଜସ୍ୱ `[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]` ମାର୍କରଗୁଡିକ `dropPatterns` ରୁ ମୁକ୍ତ, ସର୍ବଦା `includePatterns` ଦ୍ୱାରା ରଖାଯାଇଥାଏ, ଏବଂ କେବେ ବି ନଷ୍ଟ ହୋଇନଥାଏ (`severityVocabulary.ts:isOutcomeLine`, `lineFilter.ts` ରୁ କୁହାଯାଏ)। ଭର୍ବୋଜ୍ ପ୍ରତି-ପରୀକ୍ଷଣ ରେଖା ( `ok` ରେ ସମାପ୍ତ ହେଉଥିବା ପ୍ରତି-ପରୀକ୍ଷଣ ରେଖା, କିମ୍ବା ଏକ ପରୀକ୍ଷା ଫାଇଲର ନାମକରଣ କରୁଥିବା `PASS` ରେଖା) ଏପର୍ଯ୍ୟନ୍ତ ଡ୍ରପ ଯୋଗ୍ୟ: jest/cargo ତାଲିକାଗୁଡ଼ିକ ପାଇଁ ଏହା ଅନ୍ତର୍ଭୁକ୍ତ।
+- **ଏହାର ନିର୍ଦ୍ଦେଶ ନିଶ୍ଚିତ ହେବାପରେ ଏକ ଫିଲ୍ଟର୍ କେବଳ ରେଖା ବିଲୋପ କରିପାରିବ।** ଫିଲ୍ଟର ଚୟନ ମଧ୍ୟ ଫିଲ୍ଟରର ନିଜସ୍ୱ `match.patterns` କୁ ଫେରିଯାଏ, ଏବଂ ଗୋଟିଏ ବିଷୟବସ୍ତୁ ହିଟ୍ ହେଉଛି ଆତ୍ମବିଶ୍ୱାସ `0.25`। ରେଖା-ବିଲୋପ ପର୍ଯ୍ୟାୟ (`includePatterns` / `dropPatterns` / `collapsePatterns`) ତେଣୁ ଡିଟେକ୍ଟର ଆତ୍ମବିଶ୍ୱାସ `>= 0.5` କିମ୍ବା ଚିହ୍ନଟ ନିର୍ଦ୍ଦେଶ (`index.ts:258`, `filterLoader.ts:filterMatchesCommand`) ସହିତ ମେଳ ଖାଉଥିବା ଫିଲ୍ଟରର ନିଜସ୍ୱ `commands` ପ୍ୟାଟର୍ ଆବଶ୍ୟକ କରେ। ଦୁର୍ବଳ ପ୍ରମାଣ ଉପରେ ଫିଲ୍ଟର୍ ଏହାର preserve/priority ାଞ୍ଚାଗୁଡ଼ିକୁ ଅବଦାନ କରିଥାଏ, ଏହା କେବଳ କିଛି ବିଲୋପ କରିପାରିବ ନାହିଁ।
+- **ମଲ୍ଟି ଫାଇଲ୍ ଫଳାଫଳଗୁଡିକ ପ୍ରତି ଫାଇଲ୍ କୁ ଏଲାଇଡ୍ କରାଯାଏ।** ଏକ ଟୁଲ୍ ଫଳାଫଳ ଯାହା ଅନେକ ଫାଇଲ୍ (`--- path ---`, `=== path ===`, `<file path=...>`) କୁ ବିଭାଗରେ ବିଭକ୍ତ କରେ ଏବଂ ପ୍ରତ୍ୟେକ ନିଜ ହେଡର୍ ପ୍ଲସ୍ ଏବଂ ନିଜସ୍ୱ ବିଷୟବସ୍ତୁର ଏକ ସ୍ଲାଇସ୍ ରଖନ୍ତି, ପ୍ରତ୍ୟେକର ନିଜସ୍ୱ ଡ୍ରପ୍ ଗଣନା (`smartTruncate.ts:splitFileSegments`) ସହିତ। ଦୁଇଟି ହେଡର୍ ଠାରୁ କମ୍ ଅର୍ଥ କ no ଣସି ବିଭାଜନ ନୁହେଁ, ତେଣୁ ଗୋଟିଏ ଫାଇଲ୍ ପ read ଼ିବା କଦାପି ପୁନ h ଆକାରିତ ହୁଏ ନାହିଁ।
+- **ଗୋଟିଏ ବିଷୟବସ୍ତୁ-ଡିଟେକ୍ଟର ହିଟ୍ ଉପରେ ଏକ ଅଣ-ସେଲ୍ ପ read ା କ୍ୟାପ୍ ହୋଇନାହିଁ।** `read`/`glob`/`grep` style ଳୀ ଉପକରଣଗୁଡ଼ିକ ପାଇଁ ଜେନେରିକ୍ line/char କ୍ୟାପ୍ (`index.ts:isDocumentLikeRead`) ପ୍ରୟୋଗ ହେବା ପୂର୍ବରୁ ଏକ ଶ୍ରେଣୀକରଣ ଦୁଇଟି ଆଲାଇନ୍ଡ୍ ବିଷୟବସ୍ତୁ s ାଞ୍ଚା ଆବଶ୍ୟକ କରେ।
+
+### ସଠିକ୍ ତୀବ୍ରତା ବାଛିବା।
 
 ```
-                  ପ୍ରସଙ୍ଗ ହରାଇବା ବିପଜ୍ଜନକ କି?
+                  Is losing context catastrophic?
                   │
       ┌───────────┼───────────┐
       │           │           │
-     ହଁ         ନାହିଁ      ନିଶ୍ଚିତ ନୁହେଁ
+    YES          NO          NOT SURE
       │           │           │
       ▼           │           │
    minimal        │           │
       │           │           │
       │           ▼           ▼
-      │      ଥ୍ରୁପୁଟ୍ କେତେ    ପ୍ରଥମେ `standard`
-      │      ଗୁରୁତ୍ୱପୂର୍ଣ୍ଣ?    ଚେଷ୍ଟା କରନ୍ତୁ
-      │           │          (80% କ୍ଷେତ୍ରରେ
-      │           │          କାମ କରେ)
+      │      How critical    Try `standard` first
+      │      is throughput?  (works for 80% of
+      │           │          cases)
       │      ┌────┴────┐
       │      │         │
-      │     କମ୍       ଅଧିକ
+      │     LOW       HIGH
       │      │         │
       │      ▼         ▼
       │   standard   aggressive
@@ -476,9 +485,9 @@ config.intensity === "aggressive" ? 16 : 24,
       └──────┴─────────┘
 ```
 
-### ତୀବ୍ରତା ବିନ୍ୟାସ
+### ତୀବ୍ରତାକୁ ବିନ୍ୟାସ କରୁଅଛି।
 
-**ପ୍ରତି-କମ୍ବୋ** (କମ୍ବୋ କନଫିଗରେ):
+**ପ୍ରତି-କମ୍ବୋ।** (କମ୍ବୋ କନଫିଗରେ):
 
 ```json
 {
@@ -491,11 +500,9 @@ config.intensity === "aggressive" ? 16 : 24,
 }
 ```
 
-**ପ୍ରୋଗ୍ରାମାଟିକ୍ ଭାବରେ**:
+**ପ୍ରୋଗ୍ରାମେଟିକ୍।** :
 
-`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) ହେଉଛି ଏକ
-`CompressionEngine` ଏବଂ ଏହାର `updateConfig` ମେଥଡ୍ ନାହିଁ। ପରିବର୍ତ୍ତେ registry
-ହେଲ୍ପର୍ ମାଧ୍ୟମରେ ଇଞ୍ଜିନ୍ର କନଫିଗ୍ ଅପଡେଟ୍ କରନ୍ତୁ:
+`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) ହେଉଛି `CompressionEngine` ଏବଂ ଏହାର `updateConfig` ପଦ୍ଧତି ନାହିଁ। ରେଜିଷ୍ଟ୍ରି ହେଲପର ମାଧ୍ୟମରେ ଏକ ଇଞ୍ଜିନର ବିନ୍ୟାସକୁ ଅଦ୍ୟତନ କରନ୍ତୁ:
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -503,9 +510,9 @@ import { updateEngineConfig } from "@omniroute/open-sse/services/compression/eng
 updateEngineConfig("rtk", { intensity: "aggressive" });
 ```
 
-### ପ୍ରଭାବ ଯାଞ୍ଚ କରିବା
+### ପ୍ରଭାବ ଯାଞ୍ଚ କରୁଛି।
 
-ଆପଣଙ୍କ ମନୋନୀତ ତୀବ୍ରତାରେ ଫିଲ୍ଟର୍ ସୁରକ୍ଷିତ କି ନାହିଁ ନିଶ୍ଚିତ କରିବା ପାଇଁ **Verify Gate** (ନିମ୍ନରେ ଦେଖନ୍ତୁ) ବ୍ୟବହାର କରନ୍ତୁ:
+ବ୍ୟବହାର କରନ୍ତୁ** ଗେଟ୍ ଯାଞ୍ଚ କରନ୍ତୁ।** (ନିମ୍ନରେ ଦେଖନ୍ତୁ) ଆପଣଙ୍କର ମନୋନୀତ ତୀବ୍ରତାରେ ଆପଣଙ୍କର ଫିଲ୍ଟର ନିରାପଦ ବୋଲି ନିଶ୍ଚିତ କରିବାକୁ:
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
@@ -518,63 +525,63 @@ if (!result.passed) {
 
 ---
 
-## କଷ୍ଟମ୍ ଫିଲ୍ଟର୍ ବିକାଶ (v3.8.16+)
+## କଷ୍ଟମ୍ ଫିଲ୍ଟର ବିକାଶ (v3.8.16 +)
 
-`engines/rtk/filters/` ଡିରେକ୍ଟୋରୀରେ **49+ ବିଲ୍ଟ-ଇନ୍ ଫିଲ୍ଟର୍ JSON ଫାଇଲ୍** ରହିଛି। ଡିଫଲ୍ଟଗୁଡ଼ିକରେ ଅନ୍ତର୍ଭୁକ୍ତ ନଥିବା କଷ୍ଟମ୍ ଟୁଲ୍ର ଆଉଟପୁଟ୍ ସଙ୍କୋଚନ କରିବା ପାଇଁ ଆପଣ ନିଜସ୍ୱ ଫିଲ୍ଟର୍ ଯୋଡ଼ିପାରିବେ।
+`engines/rtk/filters/` ଡିରେକ୍ଟୋରୀ ଧାରଣ କରେ।** 49 + ବିଲ୍ଟ-ଇନ୍ ଫିଲ୍ଟର୍ JSON ଫାଇଲ୍।** । ଡିଫଲ୍ଟ ଦ୍ୱାରା ଆଚ୍ଛାଦିତ ହୋଇନଥିବା କଷ୍ଟମ୍ ଟୁଲ୍ସରୁ ଆଉଟପୁଟ୍ ସଙ୍କୋଚନ କରିବାକୁ ଆପଣ ନିଜର ଯୋଗ କରିପାରିବେ।
 
 ### ଫିଲ୍ଟର୍ ସ୍କିମା (Zod)
 
 ```ts
 {
-  "id": "string",                      // ଆବଶ୍ୟକ। ଫିଲ୍ଟର୍ ପରିଚାୟକ (kebab-case, ଯଥା, "python-traceback")
-  "label": "string",                   // ଆବଶ୍ୟକ। ମନୁଷ୍ୟ-ପଠନଯୋଗ୍ୟ ଫିଲ୍ଟର୍ ନାମ
-  "description": "string",             // ଇଚ୍ଛାଧୀନ (ଡିଫଲ୍ଟ: "")। ଫିଲ୍ଟର୍ କ’ଣ କରେ ତାହାର ସଂକ୍ଷିପ୍ତ ବର୍ଣ୍ଣନା
+  "id": "string",                      // Required. Filter identifier (kebab-case, e.g., "python-traceback")
+  "label": "string",                   // Required. Human-readable filter name
+  "description": "string",             // Optional (default: ""). Short description of what filter does
   "category": "git|test|build|shell|docker|package|infra|cloud|generic",
-  "priority": number,                  // ଇଚ୍ଛାଧୀନ (0-100, ଡିଫଲ୍ଟ: 50)। ନିଷ୍ପାଦନ କ୍ରମ (ଅଧିକ = ପ୍ରଥମେ)
+  "priority": number,                  // Optional (0-100, default: 50). Execution order (higher = first)
   "match": {
-    "commands": ["string"],            // ମେଳ କରିବାକୁ ଥିବା କମାଣ୍ଡ ନାମଗୁଡ଼ିକ (ଯଥା, "python", "pytest")
-    "patterns": ["string"],            // ଆଉଟପୁଟ୍ ସହ ମେଳ କରିବାକୁ Regex ପ୍ୟାଟର୍ନଗୁଡ଼ିକ
-    "outputTypes": ["string"]          // ଚିହ୍ନଟ ହୋଇଥିବା ଆଉଟପୁଟ୍ ଶ୍ରେଣୀଗୁଡ଼ିକ (ଯଥା, "test-failure")
+    "commands": ["string"],            // Command names to match (e.g., "python", "pytest")
+    "patterns": ["string"],            // Regex patterns to match output
+    "outputTypes": ["string"]          // Detected output classes (e.g., "test-failure")
   },
   "rules": {
-    "stripAnsi": boolean,              // ଇଚ୍ଛାଧୀନ (ଡିଫଲ୍ଟ: false)। ANSI ରଙ୍ଗ କୋଡ୍ଗୁଡ଼ିକୁ ହଟାନ୍ତୁ
-    "replace": [                       // ସନ୍ଧାନ-ଏବଂ-ପ୍ରତିସ୍ଥାପନ ନିୟମଗୁଡ଼ିକ (ଡିଫଲ୍ଟ: [])
+    "stripAnsi": boolean,              // Optional (default: false). Strip ANSI color codes
+    "replace": [                       // Find-and-replace rules (default: [])
       { "pattern": "regex", "replacement": "..." }
     ],
-    "matchOutput": [                   // ପ୍ୟାଟର୍ନ ମେଳ ହେଲେ ସର୍ଟ-ସର୍କିଟ୍ କରନ୍ତୁ (ଡିଫଲ୍ଟ: [])
+    "matchOutput": [                   // Short-circuit on pattern match (default: [])
       {
         "pattern": "regex",
         "message": "short summary",
-        "unless": "regex"              // ଏହି ପ୍ୟାଟର୍ନ ମେଳ ହେଲେ ଏଡ଼ାଇ ଯାଆନ୍ତୁ
+        "unless": "regex"              // Skip if this pattern matches
       }
     ],
-    "includePatterns": ["string"],     // ରଖିବାକୁ ଥିବା ଧାଡ଼ିଗୁଡ଼ିକ (Regex ପ୍ୟାଟର୍ନ, ଡିଫଲ୍ଟ: [])
-    "dropPatterns": ["string"],        // ହଟାଇବାକୁ ଥିବା ଧାଡ଼ିଗୁଡ଼ିକ (Regex ପ୍ୟାଟର୍ନ, ଡିଫଲ୍ଟ: [])
-    "collapsePatterns": ["string"],    // ଗୋଟିଏ ଘଟଣାକୁ ସଙ୍କୁଚିତ କରିବାକୁ ଥିବା ଧାଡ଼ିଗୁଡ଼ିକ (ଡିଫଲ୍ଟ: [])
-    "deduplicate": boolean,            // ଇଚ୍ଛାଧୀନ (ଡିଫଲ୍ଟ: false)। ନକଲ ଧାଡ଼ିଗୁଡ଼ିକୁ ହଟାନ୍ତୁ
-    "truncateLineAt": number,          // ଇଚ୍ଛାଧୀନ (ଡିଫଲ୍ଟ: 0)। ଧାଡ଼ିଗୁଡ଼ିକୁ ସର୍ବାଧିକ ଅକ୍ଷର ସୀମାରେ କାଟନ୍ତୁ
-    "maxLines": number,                // ଇଚ୍ଛାଧୀନ (ଡିଫଲ୍ଟ: 0)। ମୋଟ ଧାଡ଼ି ସଂଖ୍ୟା ଉପରେ କଠୋର ସୀମା
-    "headLines": number,               // ଇଚ୍ଛାଧୀନ (ଡିଫଲ୍ଟ: 20)। ମେଳ ହୋଇଥିବା ଆଉଟପୁଟ୍ର ପ୍ରଥମ N ଧାଡ଼ି ରଖନ୍ତୁ
-    "tailLines": number,               // ଇଚ୍ଛାଧୀନ (ଡିଫଲ୍ଟ: 20)। ମେଳ ହୋଇଥିବା ଆଉଟପୁଟ୍ର ଶେଷ N ଧାଡ଼ି ରଖନ୍ତୁ
-    "onEmpty": "string",               // ଇଚ୍ଛାଧୀନ (ଡିଫଲ୍ଟ: "")। ସମସ୍ତ ଧାଡ଼ି ଫିଲ୍ଟର୍ ହୋଇଗଲେ ଫଲ୍ବ୍ୟାକ୍ ସନ୍ଦେଶ
-    "filterStderr": boolean            // ଇଚ୍ଛାଧୀନ (ଡିଫଲ୍ଟ: false)। stderr ଆଉଟପୁଟ୍କୁ ମଧ୍ୟ ଫିଲ୍ଟର୍ କରନ୍ତୁ
+    "includePatterns": ["string"],     // Lines to keep (regex patterns, default: [])
+    "dropPatterns": ["string"],        // Lines to drop (regex patterns, default: [])
+    "collapsePatterns": ["string"],    // Lines to collapse to single occurrence (default: [])
+    "deduplicate": boolean,            // Optional (default: false). Remove duplicate lines
+    "truncateLineAt": number,          // Optional (default: 0). Truncate lines to max chars
+    "maxLines": number,                // Optional (default: 0). Hard cap on total lines
+    "headLines": number,               // Optional (default: 20). Keep first N lines of matched output
+    "tailLines": number,               // Optional (default: 20). Keep last N lines of matched output
+    "onEmpty": "string",               // Optional (default: ""). Fallback message if all lines filtered
+    "filterStderr": boolean            // Optional (default: false). Also filter stderr output
   },
   "preserve": {
-    "errorPatterns": ["string"],       // ସର୍ବଦା ସଂରକ୍ଷିତ ରହିବା ଆବଶ୍ୟକ ଥିବା ପ୍ୟାଟର୍ନଗୁଡ଼ିକ (ଡିଫଲ୍ଟ: [])
-    "summaryPatterns": ["string"]      // ଅନ୍ତିମ ସାରାଂଶ ଧାଡ଼ି ପାଇଁ ପ୍ୟାଟର୍ନଗୁଡ଼ିକ (ଡିଫଲ୍ଟ: [])
+    "errorPatterns": ["string"],       // Patterns that must always be preserved (default: [])
+    "summaryPatterns": ["string"]      // Patterns for final summary line (default: [])
   },
-  "tests": [                           // ଯାଞ୍ଚ ପାଇଁ ଇନ୍ଲାଇନ୍ ପରୀକ୍ଷାଗୁଡ଼ିକ (ଡିଫଲ୍ଟ: [])
+  "tests": [                           // Inline tests for verification (default: [])
     {
-      "name": "string",               // ଆବଶ୍ୟକ। ପରୀକ୍ଷା ନାମ
-      "input": "sample output",        // ଆବଶ୍ୟକ। ନମୁନା ଇନ୍ପୁଟ୍ ପାଠ୍ୟ
-      "expected": "expected output",   // ଆବଶ୍ୟକ। ଆଶାକରାଯାଇଥିବା ସଙ୍କୋଚିତ ଆଉଟପୁଟ୍
-      "command": "optional command"    // ଇଚ୍ଛାଧୀନ। କମାଣ୍ଡ ପ୍ରସଙ୍ଗ
+      "name": "string",               // Required. Test name
+      "input": "sample output",        // Required. Sample input text
+      "expected": "expected output",   // Required. Expected compressed output
+      "command": "optional command"    // Optional. Command context
     }
   ]
 }
 ```
 
-### ଉଦାହରଣ: Python Traceback ଫିଲ୍ଟର୍
+### ଉଦାହରଣ: ପାଇଥନ୍ ଟ୍ରେସବ୍ୟାକ୍ ଫିଲ୍ଟର୍।
 
 ```json
 {
@@ -617,74 +624,74 @@ if (!result.passed) {
 }
 ```
 
-### କଷ୍ଟମ୍ ଫିଲ୍ଟର୍ଗୁଡ଼ିକୁ ଲୋଡ୍ କରିବା
+### କଷ୍ଟମ୍ ଫିଲ୍ଟର୍ ଲୋଡ୍ କରୁଛି।
 
-ଫାଇଲ୍ଟିକୁ ଏକ ସ୍ୱୀକୃତ ସ୍ଥାନରେ ରଖନ୍ତୁ:
+ଫାଇଲକୁ ଏକ ସ୍ୱୀକୃତିପ୍ରାପ୍ତ ସ୍ଥାନରେ ରଖନ୍ତୁ:
 
 ```
-~/.omniroute/rtk/filters/my-filter.json     # ବ୍ୟବହାରକାରୀ-ସ୍ତର
-<project>/.rtk/filters/my-filter.json      # ପ୍ରକଳ୍ପ-ସ୍ତର
+~/.omniroute/rtk/filters/my-filter.json     # User-level
+<project>/.rtk/filters/my-filter.json      # Project-level
 ```
 
-ଷ୍ଟାର୍ଟଅପ୍ ସମୟରେ `open-sse/services/compression/engines/rtk/filterLoader.ts` ଭିତରେ ଥିବା `loadRtkFilters()` ମାଧ୍ୟମରେ ଫିଲ୍ଟର୍ଗୁଡ଼ିକ ସ୍ୱୟଂଚାଳିତ ଭାବେ ଲୋଡ୍ ହୁଏ। ଲୋଡର୍ ନିମ୍ନଲିଖିତ ସ୍ଥାନଗୁଡ଼ିକରୁ ଫିଲ୍ଟର୍ ଖୋଜେ:
+`open-sse/services/compression/engines/rtk/filterLoader.ts` ରେ `loadRtkFilters()` ମାଧ୍ୟମରେ ଷ୍ଟାର୍ଟଅପ୍ ରେ ଫିଲ୍ଟରଗୁଡ଼ିକ ସ୍ୱୟଂଚାଳିତ ଭାବରେ ଲୋଡ୍ ହୁଏ। ଲୋଡର୍ ଫିଲ୍ଟର୍ ଆବିଷ୍କାର କରେ:
 
-- ବିଲ୍ଟ-ଇନ୍ କ୍ୟାଟାଲଗ୍: `open-sse/services/compression/engines/rtk/filters/`
+- ବିଲ୍ଟ-ଇନ୍ କାଟାଲଗ୍: `open-sse/services/compression/engines/rtk/filters/`
 - ବ୍ୟବହାରକାରୀ ଡିରେକ୍ଟୋରୀ: `~/.omniroute/rtk/filters/`
-- ପ୍ରକଳ୍ପ ଡିରେକ୍ଟୋରୀ: `<project>/.rtk/filters/`
+- ପ୍ରୋଜେକ୍ଟ ଡିରେକ୍ଟୋରୀ: `<project>/.rtk/filters/`
 
-ପ୍ରୋଗ୍ରାମ୍ ମାଧ୍ୟମରେ ଫିଲ୍ଟର୍ ଲୋଡ୍ କରିବା ପାଇଁ:
+ପ୍ରୋଗ୍ରାମେଟିକ୍ ଫିଲ୍ଟର୍ ଲୋଡ୍ କରିବାକୁ:
 
 ```ts
 import { loadRtkFilters } from "@omniroute/open-sse/services/compression/engines/rtk/filterLoader";
 
-// ବିକଳ୍ପଗୁଡ଼ିକ: customFiltersEnabled (ବ୍ୟବହାରକାରୀ/ପ୍ରକଳ୍ପ ଫିଲ୍ଟର୍ ଲୋଡ୍ କରେ, ଡିଫଲ୍ଟ ଭାବେ ସକ୍ରିୟ),
+// Options: customFiltersEnabled (load user/project filters, default on),
 // trustProjectFilters, refresh.
 const filters = loadRtkFilters({ customFiltersEnabled: true });
 ```
 
-### ବୈଧତା ଯାଞ୍ଚ
+### ବ id ଧତା
 
-ଲୋଡ୍ ସମୟରେ ଫିଲ୍ଟର୍ଗୁଡ଼ିକୁ Zod ସ୍କିମା ବିପକ୍ଷରେ ଯାଞ୍ଚ କରାଯାଏ। ତ୍ରୁଟିପୂର୍ଣ୍ଣ ଗଠନ ଥିବା ଫିଲ୍ଟର୍ ଲୋଡ୍ ହେବାରେ ବିଫଳ ହେବ ଏବଂ ଏକ ତ୍ରୁଟି ଲଗ୍ କରିବ:
+ଭାର ଉପରେ Zod ସ୍କିମା ବିରୁଦ୍ଧରେ ଫିଲ୍ଟରଗୁଡିକ ବ valid ଧ ହୋଇଛି। ଖରାପ ସଂରଚନା ସହିତ ଏକ ଫିଲ୍ଟର୍ ଏକ ତ୍ରୁଟି ଲୋଡ୍ ଏବଂ ଲଗ୍ କରିବାରେ ବିଫଳ ହେବ:
 
 ```
-RTK_FILTER_LOADER: ଫିଲ୍ଟର୍ "my-filter" ବୈଧତା ଯାଞ୍ଚରେ ବିଫଳ ହେଲା:
-  - rules.replace.0.pattern: ଅବୈଧ regex
-  - match.commands: ଖାଲି ହେବା ଉଚିତ୍ ନୁହେଁ
+RTK_FILTER_LOADER: filter "my-filter" failed validation:
+  - rules.replace.0.pattern: Invalid regex
+  - match.commands: must not be empty
 ```
 
-ସମସ୍ତ ଇନ୍ଷ୍ଟଲ୍ ହୋଇଥିବା ଫିଲ୍ଟର୍କୁ ଯାଞ୍ଚ କରିବା ପାଇଁ `runRtkFilterTests()` କଲ୍ କରନ୍ତୁ, ଯାହା `open-sse/services/compression/engines/rtk/verify.ts` ରୁ ଏକ୍ସପୋର୍ଟ କରାଯାଇଛି।
+ସମସ୍ତ ସଂସ୍ଥାପିତ ଫିଲ୍ଟରଗୁଡିକୁ ବ valid ଧ କରିବାକୁ, `runRtkFilterTests()` କଲ୍ କରନ୍ତୁ ଯାହା `open-sse/services/compression/engines/rtk/verify.ts` ରୁ ରପ୍ତାନି ହୁଏ।
 
-### ସର୍ବୋତ୍ତମ ଅଭ୍ୟାସଗୁଡ଼ିକ
+### ସର୍ବୋତ୍ତମ ଅଭ୍ୟାସ।
 
-1. **ସର୍ବଦା `tests[]` ଅନ୍ତର୍ଭୁକ୍ତ କରନ୍ତୁ** — ଏଗୁଡ଼ିକ ଆପଣଙ୍କ ଫିଲ୍ଟର୍ କାମ କରୁଥିବା ପ୍ରମାଣ କରେ ଏବଂ ରିଗ୍ରେସନ୍କୁ ରୋକେ
-2. **ଶର୍ଟ-ସର୍କିଟ୍ ପାଇଁ `matchOutput` ବ୍ୟବହାର କରନ୍ତୁ** — ଯଦି ଗୋଟିଏ ଧାଡ଼ି ସମ୍ପୂର୍ଣ୍ଣ ବିଷୟକୁ ବୁଝାଇଦିଏ, ତେବେ ସମଗ୍ର ବ୍ଲକ୍କୁ ବଦଳାନ୍ତୁ
-3. **`strip` ଅପେକ୍ଷା `keep`କୁ ପ୍ରାଧାନ୍ୟ ଦିଅନ୍ତୁ** — ସ୍ପଷ୍ଟ “ସର୍ବଦା ସଂରକ୍ଷଣ କରନ୍ତୁ” ନିୟମଗୁଡ଼ିକ “ସର୍ବଦା ହଟାନ୍ତୁ” ନିୟମଗୁଡ଼ିକଠାରୁ ଅଧିକ ସୁରକ୍ଷିତ
-4. **ସମସ୍ତ 3ଟି ତୀବ୍ରତା ସ୍ତରରେ ପରୀକ୍ଷା କରନ୍ତୁ** — `minimal` କୌଣସି ପରିବର୍ତ୍ତନ ନ କରିବା ଉଚିତ, `aggressive` ତଥାପି ତ୍ରୁଟିଗୁଡ଼ିକୁ ସଂରକ୍ଷଣ କରିବା ଉଚିତ
-5. **`unless` ଫିଲ୍ଡ ବ୍ୟବହାର କରନ୍ତୁ** — “X ଉପସ୍ଥିତ ଥିଲେ ଟ୍ରିଗର୍ କରନ୍ତୁ ନାହିଁ” ନିୟମ ଦ୍ୱାରା ଶର୍ଟ-ସର୍କିଟ୍ଗୁଡ଼ିକୁ ସୁରକ୍ଷିତ କରନ୍ତୁ
+1. **ସର୍ବଦା `tests[]` ଅନ୍ତର୍ଭୂକ୍ତ କରନ୍ତୁ।** — ସେମାନେ ତୁମର ଫିଲ୍ଟର କାମ କରନ୍ତି ଏବଂ ରିଗ୍ରେସନକୁ ପ୍ରତିରୋଧ କରନ୍ତି।
+2. **ସର୍ଟ ସର୍କିଟ୍ ପାଇଁ `matchOutput` ବ୍ୟବହାର କରନ୍ତୁ।** — ଯଦି ଗୋଟିଏ ଧାଡି କାହାଣୀ କହିଥାଏ, ପୁରା ବ୍ଲକକୁ ବଦଳାନ୍ତୁ।
+3. **`strip` ଉପରେ `keep` ପସନ୍ଦ କରନ୍ତୁ।** — ସ୍ପଷ୍ଟ "ସର୍ବଦା ସଂରକ୍ଷଣ" ନିୟମଗୁଡିକ "ସର୍ବଦା ଅପସାରଣ" ଅପେକ୍ଷା ନିରାପଦ ଅଟେ।
+4. **ସମସ୍ତ 3 ତୀବ୍ରତା ସ୍ତରରେ ପରୀକ୍ଷା କରନ୍ତୁ।** — `minimal` କେବଳ ରେଖା ବଜେଟ୍ କୁ ବିସ୍ତାର କରେ, ତେଣୁ ଏକ ଫିଲ୍ଟର୍ ଯାହା ଅଧିକ ବିଲୋପ କରେ ସେଠାରେ ସମାନ ଭାବରେ ଦୃଶ୍ୟମାନ ହୁଏ। `aggressive` ତଥାପି ତ୍ରୁଟି ସଂରକ୍ଷଣ କରିବା ଉଚିତ୍।
+5. **`unless` ଫିଲ୍ଡ ବ୍ୟବହାର କରନ୍ତୁ।** — ଗାର୍ଡ ସର୍ଟ ସର୍କିଟ୍ ସହିତ "X ଉପସ୍ଥିତ ଥିଲେ ଟ୍ରିଗର କରନ୍ତୁ ନାହିଁ"
 
 ---
 
-## ମୂଳ ଆଉଟପୁଟ୍ ପୁନରୁଦ୍ଧାର ଏବଂ ଯାଞ୍ଚ ଗେଟ୍
+## କଞ୍ଚା ଆଉଟପୁଟ୍ ପୁନରୁଦ୍ଧାର ଏବଂ ଗେଟ୍ ଯାଞ୍ଚ କରନ୍ତୁ।
 
-RTK ଯେତେବେଳେ ଆଉଟପୁଟ୍କୁ ଅତ୍ୟଧିକ ସଂକୁଚିତ କରେ, ସେତେବେଳେ ଡିବଗିଂ, ଅଡିଟ୍ କିମ୍ବା ପୁନଃଚାଳନ ପାଇଁ ଆପଣ **ମୂଳ ପାଠ୍ୟକୁ ପୁନରୁଦ୍ଧାର** କରିପାରିବେ।
+ଯେତେବେଳେ RTK ଆକ୍ରମଣାତ୍ମକ ଭାବରେ ଆଉଟପୁଟ୍ ସଙ୍କୋଚନ କରେ, ଆପଣ କରିପାରିବେ।** ମୂଳ ପାଠ ପୁନରୁଦ୍ଧାର କରନ୍ତୁ।** ତ୍ରୁଟି ନିବାରଣ, ଅଡିଟ୍, କିମ୍ବା ରିପ୍ଲେ ପାଇଁ।
 
-### ମୂଳ ଆଉଟପୁଟ୍ ପୁନରୁଦ୍ଧାର କିପରି କାମ କରେ
+### କ aw ୍ଚା ଆଉଟପୁଟ୍ ପୁନରୁଦ୍ଧାର କିପରି କାମ କରେ।
 
 ```
-ମୂଳ ଆଉଟପୁଟ୍ (10K ଟୋକନ୍)
+Original output (10K tokens)
         │
         ▼
-RTK ସଂକୋଚନ (rawOutput.enabled=true ସହିତ)
+RTK compress (with rawOutput.enabled=true)
         │
-        ├─▶ ସଂକୁଚିତ ଆଉଟପୁଟ୍ (2K ଟୋକନ୍)  ──▶ LLMକୁ
+        ├─▶ Compressed output (2K tokens)  ──▶ to LLM
         │
-        └─▶ ମୂଳ ଆଉଟପୁଟ୍ (10K ଟୋକନ୍)   ──▶ DBରେ ସଂରକ୍ଷିତ
-                                                  (request_id ଦ୍ୱାରା ଲିଙ୍କ୍ ହୋଇଛି)
+        └─▶ Original output (10K tokens)   ──▶ stored in DB
+                                                  (linked by request_id)
 ```
 
-### ମୂଳ ଆଉଟପୁଟ୍ ସଂରକ୍ଷଣ ସକ୍ଷମ କରିବା
+### କଞ୍ଚା ଆଉଟପୁଟ୍ ଷ୍ଟୋରେଜ୍ ସକ୍ଷମ କରିବା।
 
-**ପ୍ରତି ଅନୁରୋଧ ପାଇଁ** (combo ବିନ୍ୟାସରେ):
+**ପ୍ରତି ଅନୁରୋଧ।** (କମ୍ବୋ କନଫିଗରେ):
 
 ```json
 {
@@ -693,43 +700,42 @@ RTK ସଂକୋଚନ (rawOutput.enabled=true ସହିତ)
     "intensity": "aggressive",
     "rawOutput": {
       "enabled": true,
-      "maxBytes": 1048576 // 1MB ସୀମା
+      "maxBytes": 1048576 // 1MB cap
     }
   }
 }
 ```
 
-**ଡିଫଲ୍ଟ**: `rawOutput.enabled: false` (ଷ୍ଟୋରେଜ୍ ସଞ୍ଚୟ କରେ)।
+**ଡିଫଲ୍ଟ।** : `rawOutput.enabled: false` (ସଂରକ୍ଷଣ ସଂରକ୍ଷଣ କରେ)।
 
-### ଷ୍ଟୋରେଜ୍ ଖର୍ଚ୍ଚ
+### ସଂରକ୍ଷଣ ମୂଲ୍ୟ
 
-| ପ୍ରତି ଅନୁରୋଧ              | 1MB ସୀମା     | 10MB ସୀମା     |
+| ପ୍ରତି ଅନୁରୋଧ।             | 1MB କ୍ୟାପ୍।  | 10MB କ୍ୟାପ୍।  |
 | ------------------------- | ------------ | ------------- |
-| ହାରାହାରି ସଂକୁଚିତ ଆଉଟପୁଟ୍  | ~5KB         | ~5KB          |
-| ସଂରକ୍ଷିତ ମୂଳ ଆଉଟପୁଟ୍      | ~50-500KB    | ~500KB-5MB    |
-| ପ୍ରତିଦିନ 1000 ଅନୁରୋଧ ସହିତ | 50-500MB/ଦିନ | 500MB-5GB/ଦିନ |
+| ହାରାହାରି ସଙ୍କୋଚିତ ଆଉଟପୁଟ୍ | ~ 5KB        | ~ 5KB         |
+| କଞ୍ଚା ଆଉଟପୁଟ୍ ଗଚ୍ଛିତ।     | ~ 50-500KB   | ~ 500KB-5MB।  |
+| 1000 requests/day ସହିତ।   | 50-500MB/day | 500MB-5GB/day |
 
-> **ସୁପାରିସ**: ମୂଳ ଆଉଟପୁଟ୍କୁ ସବୁବେଳେ ସକ୍ଷମ ରଖିବା ପରିବର୍ତ୍ତେ କେବଳ **ଡିବଗିଂ ସେସନ୍** କିମ୍ବା **ନମୁନାଭିତ୍ତିକ ଅଡିଟିଂ** ପାଇଁ ସକ୍ଷମ କରନ୍ତୁ।
+> **ସୁପାରିଶ** : କେବଳ କଞ୍ଚା ଆଉଟପୁଟ୍ ସକ୍ଷମ କରନ୍ତୁ।** ତ୍ରୁଟି ନିବାରଣ ଅଧିବେଶନ।** କିମ୍ବା** ନମୁନା ଅଡିଟ୍** , ସର୍ବଦା ନୁହେଁ।
 
-### ମୂଳ ଆଉଟପୁଟ୍ ପୁନରୁଦ୍ଧାର କରିବା
+### ମୂଳ ପୁନରୁଦ୍ଧାର
 
 ```ts
 import { readRtkRawOutput } from "omniroute/compression/engines/rtk/rawOutput";
 
-const raw = readRtkRawOutput(pointerId); // compression statsରୁ pointerId
+const raw = readRtkRawOutput(pointerId); // pointerId from compression stats
 if (raw) {
   console.log("Original output:", raw);
 }
 ```
 
-ସଂକୋଚନ ପରେ `CompressionStats.rtkRawOutputPointers[]`ରେ `pointerId` ଫେରସ୍ତ କରାଯାଏ।
-ଫଙ୍କସନ୍ ସିଗ୍ନେଚର୍ ପାଇଁ `open-sse/services/compression/engines/rtk/rawOutput.ts:102` ଦେଖନ୍ତୁ।
+ସଙ୍କୋଚନ ପରେ `pointerId` `CompressionStats.rtkRawOutputPointers[]` ରେ ଫେରସ୍ତ କରାଯାଏ। ଫଙ୍କସନ୍ ସ୍ ature ାକ୍ଷର ପାଇଁ `open-sse/services/compression/engines/rtk/rawOutput.ts:102` ଦେଖନ୍ତୁ।
 
-### ଯାଞ୍ଚ ଗେଟ୍
+### ଯାଞ୍ଚ ଫାଟକ।
 
-**RTK ଫିଲ୍ଟର୍ ଯାଞ୍ଚ** (`open-sse/services/compression/engines/rtk/verify.ts`) ସମସ୍ତ ଫିଲ୍ଟର୍କୁ ସେଗୁଡ଼ିକର `tests[]` ବିପକ୍ଷରେ ବୈଧ କରେ ଏବଂ ସମସ୍ତ 3ଟି ତୀବ୍ରତା ସ୍ତରରେ ଆଚରଣ ସଠିକ୍ ଥିବା ସୁନିଶ୍ଚିତ କରେ।
+The**RTK ଫିଲ୍ଟର ଯାଞ୍ଚ।** (`open-sse/services/compression/engines/rtk/verify.ts`) ସେମାନଙ୍କର `tests[]` ବିରୁଦ୍ଧରେ ସମସ୍ତ ଫିଲ୍ଟର୍ ବ valid ଧ କରେ ଏବଂ ସମସ୍ତ 3 ତୀବ୍ରତା ସ୍ତରରେ ଆଚରଣ ସଠିକ୍ ବୋଲି ନିଶ୍ଚିତ କରେ।
 
-ଯାଞ୍ଚ ଚଲାଇବା ପାଇଁ **`runRtkFilterTests()` କଲ୍ କରନ୍ତୁ**:
+**`runRtkFilterTests()` କଲ୍ କରନ୍ତୁ।** ଯାଞ୍ଚ କରିବାକୁ:
 
 ```ts
 import { runRtkFilterTests } from "open-sse/services/compression/engines/rtk/verify";
@@ -749,26 +755,26 @@ if (!result.passed) {
 }
 ```
 
-**ଏହା ଯାହା ବୈଧ କରେ**:
+**ଏହା କ’ଣ ବ valid ଧ କରେ।** :
 
-1. ପ୍ରତ୍ୟେକ ଫିଲ୍ଟର୍ ଲୋଡ୍ ହୁଏ ଏବଂ ସ୍କିମା ବୈଧତା ଯାଞ୍ଚରେ ଉତ୍ତୀର୍ଣ୍ଣ ହୁଏ
-2. ପ୍ରତ୍ୟେକ `tests[]` ଏଣ୍ଟ୍ରି ଆଶାକରା ଆଉଟପୁଟ୍ ଉତ୍ପନ୍ନ କରେ
-3. `minimal` ତୀବ୍ରତା ଏକ no-op ଅଟେ (ମୂଳକୁ ସଂରକ୍ଷିତ ରଖେ, କେବଳ ଗଠନାତ୍ମକ ଫିଲ୍ଟର୍ ପ୍ରୟୋଗ କରେ)
-4. `aggressive` ତୀବ୍ରତା ତ୍ରୁଟି, ପରୀକ୍ଷା ବିଫଳତା ଏବଂ ଷ୍ଟାକ୍ ଟ୍ରେସ୍ଗୁଡ଼ିକୁ ସଂରକ୍ଷିତ ରଖେ
-5. ସଂକୁଚିତ ଆଉଟପୁଟ୍ କେବେବି ମୂଳ ଇନପୁଟ୍ଠାରୁ ବଡ଼ ହୁଏ ନାହିଁ
+1. ପ୍ରତ୍ୟେକ ଫିଲ୍ଟର୍ ସ୍କିମା ବ ation ଧତା ଲୋଡ୍ ଏବଂ ପାସ୍ କରେ।
+2. ପ୍ରତ୍ୟେକ `tests[]` ଏଣ୍ଟ୍ରି ଆଶା କରାଯାଉଥିବା ଆଉଟପୁଟ୍ ଉତ୍ପାଦନ କରେ।
+3. `minimal` ତୀବ୍ରତା ରେଖା ବଜେଟ୍ (x1.5) କୁ ବିସ୍ତାର କରେ କିନ୍ତୁ ତଥାପି ପ୍ରତ୍ୟେକ ଫିଲ୍ଟର୍ ପର୍ଯ୍ୟାୟ ପ୍ରୟୋଗ କରେ।
+4. `aggressive` ତୀବ୍ରତା ତ୍ରୁଟି, ପରୀକ୍ଷଣ ବିଫଳତା, ଏବଂ ଷ୍ଟାକ ଚିହ୍ନଗୁଡିକ ସଂରକ୍ଷଣ କରେ।
+5. ସଙ୍କୋଚିତ ଆଉଟପୁଟ୍ ମୂଳ ଇନପୁଟ୍ ଠାରୁ ବଡ଼ ନୁହେଁ।
 
-- ଉତ୍ସ: `open-sse/services/compression/engines/rtk/` (63ଟି ଫାଇଲ୍, ~70KB)
+- ଉତ୍ସ: `open-sse/services/compression/engines/rtk/` (ଇଞ୍ଜିନ୍ ମଡ୍ୟୁଲ୍ ପ୍ଲସ୍ `filters/`)
 
-- **ଏକ ଫିଲ୍ଟର୍ ପରିବର୍ତ୍ତନ ମର୍ଜ୍ କରିବା ପୂର୍ବରୁ** — ପରୀକ୍ଷାଗୁଡ଼ିକ ସର୍ବଦା ଉତ୍ତୀର୍ଣ୍ଣ ହେଉଥିବା ସୁନିଶ୍ଚିତ କରନ୍ତୁ
-- **RTK ଇଞ୍ଜିନ୍ ଅପ୍ଗ୍ରେଡ୍ କରିବା ପରେ** — ସ୍କିମା ପରିବର୍ତ୍ତିତ ହୋଇଥାଇପାରେ
-- **ମନିଟରିଂରେ ନିୟମିତ ଭାବେ** — ପରୀକ୍ଷା ଫିକ୍ସଚର୍ରେ ହେଉଥିବା ବିଚ୍ୟୁତିରୁ ସୁରକ୍ଷା ଦିଏ
-- **ଏକ ନୂଆ ଟୁଲ୍/କମାଣ୍ଡ୍ ପରିବାର ଯୋଡ଼ିବାବେଳେ** — ନୂଆ ଫିଲ୍ଟର୍ କାମ କରୁଥିବା ପ୍ରମାଣ କରେ
+- **ଏକ ଫିଲ୍ଟର ପରିବର୍ତ୍ତନ ମିଶ୍ରଣ କରିବା ପୂର୍ବରୁ।** — ସର୍ବଦା ପରୀକ୍ଷା ପାସ୍ ନିଶ୍ଚିତ କରେ।
+- **RTK ଇଞ୍ଜିନ୍ ଅପଗ୍ରେଡ୍ କରିବା ପରେ।** — ସ୍କିମା ବଦଳିଥାଇପାରେ।
+- **ପର୍ଯ୍ୟାୟକ୍ରମେ ମନିଟରିଂରେ।** — ପରୀକ୍ଷା ଫିକ୍ଚର୍ସରେ ଡ୍ରାଇଫ୍ ଠାରୁ ରକ୍ଷା କରେ।
+- **ଏକ ନୂତନ tool/command ପରିବାର ଯୋଡିବାବେଳେ।** — ନୂତନ ଫିଲ୍ଟର କାମ କରେ ବୋଲି ପ୍ରମାଣ କରେ।
 
 ---
 
-## ଏହା ମଧ୍ୟ ଦେଖନ୍ତୁ
+## ଆହୁରି ମଧ୍ୟ ଦେଖନ୍ତୁ।
 
-- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — ସମ୍ପୂର୍ଣ୍ଣ କମ୍ପ୍ରେସନ୍ ପାଇପ୍ଲାଇନ୍ର ସାରାଂଶ
-- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — ଇଞ୍ଜିନ୍ ରେଜିଷ୍ଟ୍ରି ଏବଂ ବିଲ୍ଟ-ଇନ୍ ଇଞ୍ଜିନ୍ଗୁଡ଼ିକ
-- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — କଷ୍ଟମ୍ ଇଞ୍ଜିନ୍, ଭାଷା ପ୍ୟାକ୍, ଷ୍ଟାକ୍ଡ ପାଇପ୍ଲାଇନ୍ଗୁଡ଼ିକ
-- ଉତ୍ସ: `open-sse/services/compression/engines/rtk/` (63ଟି ଫାଇଲ୍, ~70KB)
+- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — ପୂର୍ଣ୍ଣ ସଙ୍କୋଚନ ପାଇପଲାଇନ ସମୀକ୍ଷା।
+- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — ଇଞ୍ଜିନ୍ ରେଜିଷ୍ଟ୍ରି ଏବଂ ବିଲ୍ଟ-ଇନ୍ ଇଞ୍ଜିନ୍।
+- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — କଷ୍ଟମ୍ ଇଞ୍ଜିନ୍, ଭାଷା ପ୍ୟାକ୍, ଷ୍ଟାକ୍ ପାଇପଲାଇନ।
+- ଉତ୍ସ: `open-sse/services/compression/engines/rtk/` (ଇଞ୍ଜିନ୍ ମଡ୍ୟୁଲ୍ ପ୍ଲସ୍ `filters/`)

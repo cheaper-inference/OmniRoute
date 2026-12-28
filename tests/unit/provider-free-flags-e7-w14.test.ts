@@ -51,11 +51,22 @@ test("chatanywhere documents its weekly points and non-commercial terms", () => 
   assert.match(provider.freeNote, /never commercial/);
 });
 
-for (const id of ["codebuddy-intl", "workbuddy", "kilocode", "zed-hosted"]) {
+for (const id of ["kilocode", "zed-hosted"]) {
   test(`${id} retains its OAuth subscription risk notice`, () => {
     const provider = getProviderById(id);
     assert.ok(provider, `${id} must be registered`);
     assert.equal(provider.subscriptionRisk, true);
     assert.equal(provider.riskNoticeVariant, "oauth");
+  });
+}
+
+// CodeBuddy and WorkBuddy moved to the unofficial-service notice: see
+// codebuddy-family-risk-notice.test.ts.
+for (const id of ["codebuddy-intl", "workbuddy"]) {
+  test(`${id} keeps a subscription risk notice, now the unofficial-service one`, () => {
+    const provider = getProviderById(id);
+    assert.ok(provider, `${id} must be registered`);
+    assert.equal(provider.subscriptionRisk, true);
+    assert.equal(provider.riskNoticeVariant, "unofficial-service");
   });
 }

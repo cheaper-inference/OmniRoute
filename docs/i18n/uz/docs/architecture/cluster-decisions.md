@@ -23,41 +23,41 @@ Bu yerdagi ikki profil **SQLite imkoniyatlari chegarasiga yetgan joylashtirishla
 
 ## Ikki profil
 
-### `memory` — Qdrant vektorli xotira sidecar’i
+### `memory` — Qdrant vektor xotirasi yonboshi
 
 **Qachon yoqish kerak:**
 
-- Har bir joylashtirishda > 1M embedding bo‘lsa (sqlite-vec katta miqyosda sekinlasha boshlaydi).
-- `omniroute-1/2/3` o‘rtasida umumiy vektor holatini talab qiladigan ko‘p replikali joylashtirish.
-- Sizda allaqachon tashqi Qdrant klasteri mavjud bo‘lsa (Qdrant Cloud, lokal infratuzilma).
+- > har bir joylashtirish uchun 1M o'rnatish (sqlite-vec miqyosda sekinlasha boshlaydi).
+- `omniroute-1/2/3` bo'ylab umumiy vektor holatiga muhtoj bo'lgan ko'p nusxali joylashtirish.
+- Sizda allaqachon tashqi Qdrant klasteri mavjud (Qdrant Cloud, on-prem).
 
-**Nima qo‘shadi:**
+**Unga nima qo'shiladi:**
 
-| Xizmat   | Tasvir                  | Portlar     | Izohlar                                            |
-| -------- | ----------------------- | ----------- | -------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | HNSW indeksi; doimiy `omniroute_qdrant_data` jildi |
+| Xizmat   | Rasm                    | Portlar     | Eslatmalar                                        |
+| -------- | ----------------------- | ----------- | ------------------------------------------------- |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW indeksi; doimiy hajm `omniroute_qdrant_data` |
 
-**Faollashtirish:** Sozlamalar interfeysida `qdrantEnabled = true` qiymatini yoqing **yoki** `QDRANT_HOST=qdrant` muhit o‘zgaruvchisini o‘rnating. Ustuvorlik qoidalari uchun [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) fayliga qarang (sozlamalar jadvali → muhit o‘zgaruvchisi → standart qiymat).
+**Faollashtirish:** Sozlamalar UI -da `qdrantEnabled = true` aylantiring** yoki** `QDRANT_HOST=qdrant` env. Ustunlik qoidalari uchun [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) ga qarang (sozlamalar jadvali → env var → sukut).
 
-**Muhit o‘zgaruvchilari:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (`.env.example` faylining 1672-1683-qatorlariga qarang).
+**Variantlari:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (1672-1683 `.env.example` qatorlariga qarang).
 
-### `bifrost` — Bifrost Tier-1 marshrutizator sidecar’i
+### `bifrost` — Bifrost Tier-1 Router Sidecar
 
 **Qachon yoqish kerak:**
 
-- Siz ≥3 ta `omniroute` replikasini ishlatasiz va provayderlar rotatsiyasini yagona Go jarayonida markazlashtirmoqchisiz.
-- Barcha replikalardagi yuqori oqim provayderlariga yuboriladigan so‘rovlar uchun yagona audit/jurnallash interfeysini xohlaysiz.
-- Tier-1 marshrutlash qatlamini OmniRoute replikalaridan mustaqil ravishda gorizontal masshtablashni xohlaysiz.
+- Siz ≥ 3 `omniroute` replikalarini ishga tushirasiz va provayderning aylanishini yagona Go jarayonida markazlashtirishni xohlaysiz.
+- Barcha replikalar bo'ylab yuqori oqim provayderi so'rovlari uchun bitta audit/logging sirtini xohlaysiz.
+- OmniRoute replikalaridan mustaqil ravishda Tier-1 marshrutlash qatlamining gorizontal masshtabini xohlaysiz.
 
-**Nima qo‘shadi:**
+**Unga nima qo'shiladi:**
 
-| Xizmat    | Tasvir                            | Portlar | Izohlar                                                                              |
-| --------- | --------------------------------- | ------- | ------------------------------------------------------------------------------------ |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`  | Go asosidagi Tier-1 marshrutizatori; doimiy `omniroute_bifrost_logs` jurnallar jildi |
+| Xizmat    | Rasm                              | Portlar | Eslatmalar                                                                      |
+| --------- | --------------------------------- | ------- | ------------------------------------------------------------------------------- |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`  | Go-ga asoslangan Tier-1 router; doimiy jurnallar hajmi `omniroute_bifrost_logs` |
 
-**Faollashtirish:** `.env.example` faylida `BIFROST_BASE_URL=http://bifrost:8080` qiymatini o‘rnating. [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) faylidagi mavjud sidecar proksi marshruti (PR #4381 da qo‘shilgan) buni avtomatik ravishda qabul qiladi.
+**Faollashtirish:** `BIFROST_BASE_URL=http://bifrost:8080` da `.env.example` o'rnating. [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) da ( PR #4381 ga qo'shilgan) mavjud bo'lgan proksi-server marshruti buni avtomatik ravishda oladi.
 
-**Muhit o‘zgaruvchilari:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (`.env.example` faylining 1685-1695-qatorlariga qarang).
+**Variantlari:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (1685-1695 `.env.example` qatorlariga qarang).
 
 ## Ushbu PR nimalarni ataylab amalga oshirmaydi
 

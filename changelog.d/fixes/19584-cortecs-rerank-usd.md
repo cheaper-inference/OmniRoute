@@ -1,1 +1,0 @@
-- **fix(usage):** Request Cortecs rerank costs in USD and record the provider-reported amount once without applying credit or token pricing. Missing costs remain unknown. [#19584](https://github.com/cheaper-inference/OmniRoute/pull/19584)

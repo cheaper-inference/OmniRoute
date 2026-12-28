@@ -17,7 +17,11 @@ type JsonRecord = Record<string, unknown>;
 
 interface AntigravityQuotaSummaryOptions {
   forceRefresh?: boolean;
+  /** The connection's stored `providerSpecificData.authMethod`, for the CLI User-Agent. */
+  authMethod?: unknown;
   bypassQuotaCache?: boolean;
+  /** Key of the 24 h last-known summary: the access token rotates about every hour. */
+  connectionId?: string;
 }
 
 export type AntigravityQuotaWindowName = "session" | "weekly";
@@ -46,11 +50,32 @@ export type AntigravityQuotaSummary = {
 const QUOTA_CACHE_TTL_MS = 60 * 1000;
 const quotaCache = new Map<string, { data: unknown; fetchedAt: number }>();
 const quotaInflight = new Map<string, Promise<unknown>>();
+// Last summary read for a dashboard view. A background refresh sends no summary RPC and reuses it,
+// so the routing cache keeps the weekly windows between dashboard views.
+const LAST_KNOWN_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const lastKnownSummary = new Map<string, { data: unknown; fetchedAt: number }>();
+
+export function getLastKnownAntigravityQuotaSummary(
+  accessToken: string,
+  projectId: string | null | undefined,
+  clientProfile: AntigravityClientProfile = "cli",
+  connectionId?: string
+): unknown {
+  const entry = lastKnownSummary.get(
+    buildLastKnownKey(accessToken, projectId, clientProfile, connectionId)
+  );
+  return entry && Date.now() - entry.fetchedAt < LAST_KNOWN_MAX_AGE_MS ? entry.data : null;
+}
 
 const cleanupTimer = setInterval(() => {
-  const cutoff = Date.now() - QUOTA_CACHE_TTL_MS * 2;
+  const now = Date.now();
+  const cutoff = now - QUOTA_CACHE_TTL_MS * 2;
   for (const [key, value] of quotaCache) {
     if (value.fetchedAt < cutoff) quotaCache.delete(key);
+  }
+  // The last-known summaries expire on their own 24 h limit, not the response cache's.
+  for (const [key, value] of lastKnownSummary) {
+    if (now - value.fetchedAt >= LAST_KNOWN_MAX_AGE_MS) lastKnownSummary.delete(key);
   }
 }, QUOTA_CACHE_TTL_MS);
 cleanupTimer.unref?.();
@@ -61,6 +86,19 @@ function buildCacheKey(
   clientProfile: AntigravityClientProfile
 ): string {
   return `${accessToken.substring(0, 16)}:${projectId || "default"}:${clientProfile}`;
+}
+
+// The last-known summary lives 24 h, but the access token rotates about every hour: keyed by the
+// token, a background refresh after a rotation would find nothing and drop the weekly windows.
+function buildLastKnownKey(
+  accessToken: string,
+  projectId: string | null | undefined,
+  clientProfile: AntigravityClientProfile,
+  connectionId: string | undefined
+): string {
+  return connectionId
+    ? `conn:${connectionId}:${projectId || "default"}:${clientProfile}`
+    : buildCacheKey(accessToken, projectId, clientProfile);
 }
 
 export async function fetchAntigravityUserQuotaSummaryCached(
@@ -85,12 +123,16 @@ export async function fetchAntigravityUserQuotaSummaryCached(
       try {
         const response = await cliFetch(`${baseUrl}/v1internal:retrieveUserQuotaSummary`, {
           method: "POST",
-          headers: getAntigravityContentHeaders(clientProfile, accessToken),
+          headers: getAntigravityContentHeaders(clientProfile, accessToken, options.authMethod),
           body: JSON.stringify(projectId ? { project: projectId } : {}),
         });
         if (!response.ok) continue;
         const data = await response.json();
         quotaCache.set(cacheKey, { data, fetchedAt: Date.now() });
+        lastKnownSummary.set(
+          buildLastKnownKey(accessToken, projectId, clientProfile, options.connectionId),
+          { data, fetchedAt: Date.now() }
+        );
         return data;
       } catch {
         // Try the next Antigravity runtime endpoint.

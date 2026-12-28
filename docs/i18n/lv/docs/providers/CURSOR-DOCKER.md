@@ -85,16 +85,9 @@ Logi parasti ietver **Kopā**, **Auto + Composer** un **API**. Ja
 limiti tiek rādīti tukši, vēlreiz izpildiet **Pieteikties ar Cursor** vai atkārtoti importējiet marķierus (importēšana
 tikai no IDE vairs nav nepieciešama).
 
-## Tukšas atbildes / izsmelts lietojuma limits
+## Tukši pagriezieni / nelietojami
 
-Kad Cursor pieņem izpildes pieprasījumu, bet neatgriež asistenta tekstu (tas bieži notiek, kad ir izsmelts
-premium lietojuma limits), OmniRoute parāda noderīgu **429** kļūdu (ar kvotas norādēm) vai
-**502** kļūdu ar ieteikumiem, nevis tikai “Nodrošinātājs atgrieza tukšu saturu”. Straumēšanas
-kļūmes, piemēram, `not_found: AI Model Not Found` (lietojuma logs ir izsmelts), tiek
-klasificētas kā **pārsniegts Cursor ātruma / lietojuma limits**, un šis ziņojums tiek saglabāts
-visā SSE konveijerā (koplietotā tukšās straumes aizsardzība nepārraksta jau
-izvadītu kļūdu). Pārbaudiet nodrošinātāja limitus, izmēģiniet modeli **`auto`** vai palieliniet
-Cursor plāna limitus.
+Kad Cursor pieņem izpildi, bet neatgriež palīga tekstu (parasti gadījumos, kad ir izsmelts augstākās klases lietojums vai plānā nav iekļauts modelis), OmniRoute parāda darbību** 429** (kvotas norādes) vai a** 404** ar norādījumiem — nav tukšs “Pakalpojumu sniedzējs atgrieza tukšu saturu”. 404 ir paredzēts šim savienojumam un modelim (īss modeļa bloķēšana), tāpēc citi Cursor modeļi turpina maršrutēšanu un nodrošinātāja ķēdes pārtraucējs netiek atslēgts. Straumēšanas kļūmes, piemēram, `not_found: AI Model Not Found` (izsmelts lietošanas logs), tiek klasificētas kā** Pārsniegts Cursor ātruma ierobežojums/lietojums** un saglabājiet šo ziņojumu, izmantojot SSE konveijeru (koplietotās tukšās straumes aizsargs nepārraksta jau izstarotu kļūdu). Pārbaudiet pakalpojumu sniedzēja ierobežojumus, izmēģiniet modeli**`auto`** , vai paaugstināt Cursor plāna ierobežojumus.
 
 ## Klienta versija (bez grafiskās saskarnes)
 

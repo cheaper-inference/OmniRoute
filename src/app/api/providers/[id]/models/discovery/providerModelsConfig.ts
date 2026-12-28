@@ -29,9 +29,9 @@ import { LLMTR_MODELS_URL } from "@omniroute/open-sse/config/providers/registry/
 import { filterAlibabaFreeEligibleModels } from "@omniroute/open-sse/services/alibabaFreeTierDiscovery.ts";
 import { shouldUseLiveAlibabaFreeModelDiscovery } from "@omniroute/open-sse/services/alibabaFreeTier.ts";
 import { isDashscopeTextModelId } from "@omniroute/open-sse/services/dashscopeTextModels.ts";
-import { extractZaiToken } from "@omniroute/open-sse/services/zaiWebCredentials.ts";
+
 import { buildOpencodeBackgroundHeaders } from "@omniroute/open-sse/utils/opencodeHeaders.ts";
-import { CODEBUDDY_CN_USER_AGENT } from "@omniroute/open-sse/config/providerHeaderProfiles.ts";
+import { getCodeBuddyCnUserAgent } from "@omniroute/open-sse/config/providerHeaderProfiles.ts";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import { applyConnectionCustomHeaders } from "./connectionCustomHeaders";
 import { asRecord, toNonEmptyString } from "./helpers";
@@ -141,6 +141,33 @@ export function parsePerplexitySonarModels(data: any): any[] {
 // only the chat completions models and carry the catalog's context window, output
 // limit and image input, which the synced catalog would otherwise lack.
 const EMPIRIOLABS_CHAT_ENDPOINT = "POST /v1/chat/completions";
+
+// Telnyx lists third-party models that need the caller's own vendor key next to
+// the ones it hosts. Keep the hosted text models and their limits.
+const TELNYX_TEXT_TASKS = new Set(["text-generation", "text-to-text"]);
+
+export function parseTelnyxChatModels(data: any): any[] {
+  const models = Array.isArray(data?.data) ? data.data : [];
+  return models
+    .filter(
+      (model: any) =>
+        typeof model?.id === "string" &&
+        model.id.length > 0 &&
+        model.owned_by === "Telnyx" &&
+        TELNYX_TEXT_TASKS.has(model.task)
+    )
+    .map((model: any) => ({
+      id: model.id,
+      name: model.id,
+      ...(typeof model.context_length === "number" && model.context_length > 0
+        ? { contextLength: model.context_length }
+        : {}),
+      ...(typeof model.max_completion_tokens === "number" && model.max_completion_tokens > 0
+        ? { outputTokenLimit: model.max_completion_tokens }
+        : {}),
+      ...(model.is_vision_supported === true ? { supportsVision: true } : {}),
+    }));
+}
 
 export function parseEmpirioLabsChatModels(data: any): any[] {
   const models = Array.isArray(data?.data) ? data.data : [];
@@ -262,11 +289,53 @@ export function parseRegistryModelsResponse(data: unknown): unknown[] {
         : [];
 }
 
+// Every surface the gateway advertises in `supported_endpoints`. Discovery used to
+// keep only the three chat spellings, so a model whose endpoints were embeddings /
+// images / rerank / audio was dropped before the import could classify it — the
+// "Import from /models" dialog then reported "all models already imported" while
+// the provider listed hundreds more. Chat selectability is still decided later by
+// filterChatSelectableModels / the endpoint policy, not here.
 const CHEAPER_INFERENCE_SYNC_ENDPOINTS = new Set([
   "/v1/chat/completions",
+  "/v1/completions",
   "/v1/responses",
   "/v1/messages",
+  "/v1/embeddings",
+  "/v1/images/generations",
+  "/v1/images/edits",
+  "/v1/rerank",
+  "/v1/audio/speech",
+  "/v1/audio/transcriptions",
+  "/v1/audio/translations",
+  "/v1/videos/generations",
+  "/v1/moderations",
+  "/v1/decisions",
+  "/v1/realtime",
 ]);
+const CHEAPER_INFERENCE_ENDPOINT_SHORT_NAMES: Record<string, string> = {
+  "/v1/chat/completions": "chat",
+  "/v1/messages": "messages",
+  "/v1/responses": "responses",
+  "/v1/completions": "completions",
+  "/v1/embeddings": "embeddings",
+  "/v1/images/generations": "images-generations",
+  "/v1/images/edits": "images-generations",
+  "/v1/rerank": "rerank",
+  "/v1/audio/speech": "audio-speech",
+  "/v1/audio/transcriptions": "audio-transcriptions",
+  "/v1/audio/translations": "audio-transcriptions",
+  "/v1/videos": "videos",
+  "/v1/videos/generations": "videos",
+  "/v1/moderations": "moderations",
+  "/v1/decisions": "decisions",
+  "/v1/realtime": "realtime",
+};
+
+function cheaperInferenceEndpointToShortName(endpoint: string): string | null {
+  const path = endpoint.trim().replace(/^[A-Za-z]+\s+/, "");
+  return CHEAPER_INFERENCE_ENDPOINT_SHORT_NAMES[path] ?? null;
+}
+
 const cheaperInferenceModelsRowSchema = z.looseObject({
   supported_endpoints: z.array(z.unknown()).optional(),
 });
@@ -288,9 +357,29 @@ export function parseCheaperInferenceModels(data: unknown): unknown[] {
     }
     const id =
       toNonEmptyString(row.id) || toNonEmptyString(row.name) || toNonEmptyString(row.model);
+    // The gateway declares its surface in snake_case (`supported_endpoints`)
+    // and as full paths (e.g. "/v1/chat/completions"). Catalog filters and the
+    // VS Code chat selector compare against short names ("chat", "audio-speech",
+    // ...), so we map each path to its short name and drop unknown ones.
+    const declaredEndpoints = row.supported_endpoints
+      ? row.supported_endpoints.filter(
+          (endpoint): endpoint is string => typeof endpoint === "string"
+        )
+      : typeof (row as Record<string, unknown>).endpoint === "string"
+        ? [(row as Record<string, unknown>).endpoint as string]
+        : [];
+    const mappedEndpoints = Array.from(
+      new Set(
+        declaredEndpoints
+          .map(cheaperInferenceEndpointToShortName)
+          .filter((endpoint): endpoint is string => endpoint !== null)
+      )
+    );
+    const withEndpoints =
+      mappedEndpoints.length > 0 ? { ...row, supportedEndpoints: mappedEndpoints } : row;
     return id && isCheaperInferenceBatchVariant("cheaperinference", id)
-      ? [{ ...row, supportedInApi: true }]
-      : [model];
+      ? [{ ...withEndpoints, supportedInApi: true }]
+      : [withEndpoints];
   });
 }
 
@@ -1044,6 +1133,14 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     authPrefix: "Bearer ",
     parseResponse: parseEmpirioLabsChatModels,
   },
+  telnyx: {
+    url: "https://api.telnyx.com/v2/ai/openai/models",
+    method: "GET",
+    headers: { "Content-Type": "application/json" },
+    authHeader: "Authorization",
+    authPrefix: "Bearer ",
+    parseResponse: parseTelnyxChatModels,
+  },
   trustedrouter: {
     url: "https://api.trustedrouter.com/v1/models",
     method: "GET",
@@ -1143,14 +1240,6 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
   },
   kilocode: {
     url: "https://api.kilo.ai/api/openrouter/models",
-    method: "GET",
-    headers: { "Content-Type": "application/json" },
-    authHeader: "Authorization",
-    authPrefix: "Bearer ",
-    parseResponse: (data) => data.data || data.models || [],
-  },
-  megabrain: {
-    url: "https://api.getmegabrain.com/api/openrouter/models",
     method: "GET",
     headers: { "Content-Type": "application/json" },
     authHeader: "Authorization",
@@ -1272,14 +1361,17 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
   "codebuddy-cn": {
     url: "https://copilot.tencent.com/v3/config",
     method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-      "User-Agent": CODEBUDDY_CN_USER_AGENT,
-      "X-Product": "SaaS",
-      "X-IDE-Type": "CLI",
-      "X-IDE-Name": "CLI",
-      "x-requested-with": "XMLHttpRequest",
-      "x-codebuddy-request": "1",
+    // A getter: the User-Agent follows the shared CodeBuddy CN version on every sync.
+    get headers() {
+      return {
+        "Content-Type": "application/json",
+        "User-Agent": getCodeBuddyCnUserAgent(),
+        "X-Product": "SaaS",
+        "X-IDE-Type": "CLI",
+        "X-IDE-Name": "CLI",
+        "x-requested-with": "XMLHttpRequest",
+        "x-codebuddy-request": "1",
+      };
     },
     authHeader: "Authorization",
     authPrefix: "Bearer ",

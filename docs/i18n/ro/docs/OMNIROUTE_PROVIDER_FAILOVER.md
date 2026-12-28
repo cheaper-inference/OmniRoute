@@ -14,11 +14,22 @@ Politica implicită între furnizori permite până la trei încercări ale furn
 
 - **Combo-uri** eșuează între țintele lor în funcție de strategia și setările proprii ale combo-ului.
 - **Un model gol** (fără prefix `provider/` ) pe care o deservesc mai mulți furnizori activi, fără o combinație cu acel nume exact, este mai întâi trimis la alegerile de inferență ale furnizorului. Dacă această încercare eșuează într-un mod în care politica reușește, aceeași solicitare este trimisă următorului furnizor activ care deservește id-ul. Răspunsul poartă `x-omniroute-fallback-attempts` cu numărul de furnizori încercați înaintea celui care a răspuns.
-  - Fiecare supleant este autorizat exact ca și cum deducția l-ar fi ales. O țintă pe care cheia API blochează sau nu o admite este omisă fără un apel în amonte, iar clientul primește eroarea reală în amonte, nu o respingere a politicii pentru o țintă pe care nu a numit-o niciodată.
+  - Fiecare supleant este autorizat exact ca și cum deducția l-ar fi ales. O țintă pe care cheia API o blochează sau nu o admite este omisă fără un apel în amonte, iar clientul primește eroarea reală în amonte, nu o respingere a politicii pentru o țintă pe care nu a numit-o niciodată.
   - Doar un răspuns eșuat continuă: nimic nu trece peste primul octet transmis în flux.
   - Schimbarea de model de rezervă de urgență se aplică numai după ce fiecare furnizor al modelului solicitat a eșuat.
   - O solicitare fixată la o conexiune (`x-omniroute-connection`) rămâne pe ea.
   - Un id cu prefix (`provider/model`) nu este niciodată redirecționat către alt furnizor.
+
+## Cum își alege furnizorul un ID de model simplu
+
+Un ID de model fără prefix `provider/` ajunge la furnizorul propriu al modelului, unde OmniRoute poate spune. Regulile trăiesc în `resolveModelByProviderInference` (`open-sse/services/model.ts`) și numesc doar Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic și Gemini. Nicio regulă nu numește un furnizor de sponsor; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` eșuează dacă o face.
+
+- Un id din catalogul lui OpenAI, cum ar fi `gpt-5.5`, merge la OpenAI chiar și atunci când nu aveți conexiune OpenAI. Excepția este Codex. Cu o conexiune Codex activă, modelele implicite ale lui Codex CLI, cum ar fi `gpt-5.5`, merg la Codex chiar și atunci când OpenAI este de asemenea conectat, iar alte id-uri pe care ambele cataloage le partajează merg la Codex când OpenAI nu este conectat.
+- Codul Claude primește ID-uri `claude-*` goale numai atunci când porniți** Codul Claude implicit** comutați pe pagina furnizorului de cod Claude. Este dezactivat implicit.
+- ID-urile cu silabe ale codului Claude, cum ar fi `claude-sonnet-4-6`, se potrivesc, de asemenea, cu forma punctată pe care o folosesc alte cataloage (`claude-sonnet-4.6`). Dacă un furnizor activ deservește formularul punctat, acesta primește cererea. Dacă mai multe fac și Anthropic este unul dintre ele, Anthropic îl primește. În caz contrar, furnizorul la care s-a conectat primul îl primește, iar ceilalți devin ținte de failover. Conexiunile create în aceeași milisecundă păstrează ordinea catalogului. Cu niciunul activ, id-ul este ambiguu și are nevoie de un prefix.
+- Când nu se aplică nicio regulă, primul furnizor activ în ordinea catalogului servește id-ul: ordinea catalogului de modele încorporat al lui OmniRoute, apoi furnizorii a căror listă de modele sincronizate are id-ul. Ceilalți furnizori activi care îl deservesc devin ținte de failover (vezi mai sus). Cu mai mulți candidați și niciunul activ, cererea eșuează la fel de ambiguă.
+- Furnizorii care afișează id-ul numai în lista de modele sincronizate sau personalizate sunt ordonați în funcție de cea mai veche conexiune activă la fiecare, astfel încât furnizorul la care ați conectat primul conduce.
+- Un prefix `provider/model` câștigă întotdeauna.
 
 Stările circuitului sunt `closed`, `open` și `half_open`. Un cooldown programează o sondă delimitată; o sondă reușită închide circuitul și o sondă eșuată îl redeschide.
 

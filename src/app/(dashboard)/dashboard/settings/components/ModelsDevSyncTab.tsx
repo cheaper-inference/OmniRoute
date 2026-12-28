@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useEffectEvent, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { Slider } from "@omniroute/ui-kit/slider";
 import { Button, Card, Toggle } from "@/shared/components";
@@ -97,6 +97,9 @@ export default function ModelsDevSyncTab() {
     null
   );
   const { schedule } = useResetTimeout();
+  const showLoadError = useEffectEvent(() =>
+    setFeedback({ type: "error", message: t("errorPage.title") })
+  );
 
   const fetchStatus = useCallback(async () => {
     const data = await fetchSyncStatusData();
@@ -123,7 +126,7 @@ export default function ModelsDevSyncTab() {
         }
       } catch (err) {
         console.error("Failed to fetch models.dev settings:", err);
-        if (!cancelled) setFeedback({ type: "error", message: "Failed to load settings" });
+        if (!cancelled) showLoadError();
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -147,17 +150,20 @@ export default function ModelsDevSyncTab() {
         if (result.success) {
           setFeedback({
             type: "success",
-            message: `Synced ${result.modelCount.toLocaleString()} pricing entries, ${result.capabilityCount.toLocaleString()} capabilities`,
+            message: t("modelsDevSyncResult", {
+              models: result.modelCount,
+              capabilities: result.capabilityCount,
+            }),
           });
           fetchStatus();
         } else {
           setFeedback({ type: "error", message: result.error || t("syncFailed") });
         }
       } else {
-        setFeedback({ type: "error", message: "Sync request failed" });
+        setFeedback({ type: "error", message: t("syncFailed") });
       }
     } catch {
-      setFeedback({ type: "error", message: "Network error" });
+      setFeedback({ type: "error", message: t("modelsDevNetworkError") });
     } finally {
       setSyncing(false);
       schedule(() => setFeedback(null), 5000);
@@ -178,11 +184,11 @@ export default function ModelsDevSyncTab() {
         setEnabled(!newVal);
         setFeedback({ type: "error", message: t("enableSyncError") });
       } else {
-        setFeedback({ type: "success", message: "Settings saved" });
+        setFeedback({ type: "success", message: t("savedSuccessfully") });
       }
     } catch {
       setEnabled(!newVal);
-      setFeedback({ type: "error", message: "Network error" });
+      setFeedback({ type: "error", message: t("modelsDevNetworkError") });
     } finally {
       setSaving(false);
       schedule(() => setFeedback(null), 3000);
@@ -204,12 +210,12 @@ export default function ModelsDevSyncTab() {
         setDraftPos(hoursToPosition(oldInterval));
         setFeedback({ type: "error", message: t("enableSyncError") });
       } else {
-        setFeedback({ type: "success", message: "Interval updated" });
+        setFeedback({ type: "success", message: t("savedSuccessfully") });
       }
     } catch {
       setIntervalHours(oldInterval);
       setDraftPos(hoursToPosition(oldInterval));
-      setFeedback({ type: "error", message: "Network error" });
+      setFeedback({ type: "error", message: t("modelsDevNetworkError") });
     } finally {
       schedule(() => setFeedback(null), 3000);
     }
@@ -248,9 +254,9 @@ export default function ModelsDevSyncTab() {
     const diffMs = now.getTime() - d.getTime();
     const diffMin = Math.floor(diffMs / 60000);
     if (diffMin < 1) return t("justNow");
-    if (diffMin < 60) return `${diffMin}m ago`;
+    if (diffMin < 60) return t("minutesAgo", { count: diffMin });
     const diffHr = Math.floor(diffMin / 60);
-    if (diffHr < 24) return `${diffHr}h ago`;
+    if (diffHr < 24) return t("hoursAgo", { count: diffHr });
     return d.toLocaleDateString();
   };
 

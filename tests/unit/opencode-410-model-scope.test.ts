@@ -13,6 +13,9 @@ const core = await import("../../src/lib/db/core.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
 const auth = await import("../../src/sse/services/auth.ts");
 const fallback = await import("../../open-sse/services/accountFallback.ts");
+const modelDeprecation = await import("../../open-sse/services/modelDeprecation.ts");
+const { opencode_goProvider } =
+  await import("../../open-sse/config/providers/registry/opencode/go/index.ts");
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -71,97 +74,160 @@ test.after(async () => {
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
-test("OpenCode 410 on a retired model stays model-scoped and leaves the connection usable", async () => {
-  const connection = await seedOpencodeConnection("opencode-zen", "opencode-410-model-scope");
+for (const provider of ["opencode-zen", "opencode-go"]) {
+  test(`${provider} 410 on a retired model stays model-scoped and leaves the connection usable`, async () => {
+    const connection = await seedOpencodeConnection(provider, `${provider}-410-model-scope`);
 
+    assert.equal(
+      fallback.hasPerModelQuota(provider, DEAD_MODEL),
+      true,
+      `${provider} must use per-model failure scoping (one credential fronts many models)`
+    );
+
+    const result = await auth.markAccountUnavailable(
+      connection.id,
+      410,
+      GONE_BODY,
+      provider,
+      DEAD_MODEL
+    );
+
+    assert.equal(result.shouldFallback, true);
+
+    const after = await providersDb.getProviderConnectionById(connection.id);
+
+    assert.equal(
+      after?.rateLimitedUntil ?? null,
+      null,
+      `410 for one retired ${provider} model must not apply a connection-wide cooldown`
+    );
+
+    assert.equal(
+      after?.testStatus,
+      "active",
+      `410 for one retired ${provider} model must leave the connection active`
+    );
+
+    assert.equal(
+      fallback.isModelLocked(provider, connection.id, DEAD_MODEL),
+      true,
+      "the retired model itself should be locked"
+    );
+
+    assertRetiredModelLock(provider, connection.id, DEAD_MODEL, result.cooldownMs);
+
+    assert.equal(
+      fallback.isModelLocked(provider, connection.id, HEALTHY_MODEL),
+      false,
+      `a healthy sibling ${provider} model must remain unlocked`
+    );
+
+    const healthyCredentials = await auth.getProviderCredentials(
+      provider,
+      null,
+      null,
+      HEALTHY_MODEL
+    );
+
+    assert.equal(
+      healthyCredentials?.connectionId,
+      connection.id,
+      `the same ${provider} connection must remain selectable for healthy sibling models`
+    );
+  });
+
+  test(`${provider} 410 without a model name in the body still locks only that model`, async () => {
+    const connection = await seedOpencodeConnection(provider, `${provider}-410-bare-body`);
+
+    const result = await auth.markAccountUnavailable(
+      connection.id,
+      410,
+      "Gone",
+      provider,
+      DEAD_MODEL
+    );
+
+    assert.equal(result.shouldFallback, true);
+
+    const after = await providersDb.getProviderConnectionById(connection.id);
+
+    assert.equal(
+      after?.rateLimitedUntil ?? null,
+      null,
+      `a body-less 410 must not cool the whole ${provider} connection either`
+    );
+
+    assert.equal(after?.testStatus, "active", "the connection must stay active for sibling models");
+
+    assert.equal(
+      fallback.isModelLocked(provider, connection.id, DEAD_MODEL),
+      true,
+      "the retired model should be locked even when the body names no model"
+    );
+
+    assertRetiredModelLock(provider, connection.id, DEAD_MODEL, result.cooldownMs);
+  });
+}
+
+test("opencode-go registry exposes live GLM-5.3 models, glm-5.3 first (#20686)", () => {
+  // glm-5.3 (from OPENCODE_ZEN_GO_SHARED_MODELS) is placed first on opencode-go: the probe model.
+  assert.equal(opencode_goProvider.models[0].id, "glm-5.3");
   assert.equal(
-    fallback.hasPerModelQuota("opencode-zen", DEAD_MODEL),
-    true,
-    "OpenCode Zen must use per-model failure scoping (one credential fronts many models)"
+    opencode_goProvider.models.some((m) => m.id === "glm-5.3"),
+    true
   );
-
-  const result = await auth.markAccountUnavailable(
-    connection.id,
-    410,
-    GONE_BODY,
-    "opencode-zen",
-    DEAD_MODEL
-  );
-
-  assert.equal(result.shouldFallback, true);
-
-  const after = await providersDb.getProviderConnectionById(connection.id);
-
   assert.equal(
-    after?.rateLimitedUntil ?? null,
-    null,
-    "410 for one retired OpenCode model must not apply a connection-wide cooldown"
-  );
-
-  assert.equal(
-    after?.testStatus,
-    "active",
-    "410 for one retired OpenCode model must leave the OpenCode connection active"
-  );
-
-  assert.equal(
-    fallback.isModelLocked("opencode-zen", connection.id, DEAD_MODEL),
-    true,
-    "the retired model itself should be locked"
-  );
-
-  assertRetiredModelLock("opencode-zen", connection.id, DEAD_MODEL, result.cooldownMs);
-
-  assert.equal(
-    fallback.isModelLocked("opencode-zen", connection.id, HEALTHY_MODEL),
-    false,
-    "a healthy sibling OpenCode model must remain unlocked"
-  );
-
-  const healthyCredentials = await auth.getProviderCredentials(
-    "opencode-zen",
-    null,
-    null,
-    HEALTHY_MODEL
-  );
-
-  assert.equal(
-    healthyCredentials?.connectionId,
-    connection.id,
-    "the same OpenCode connection must remain selectable for healthy sibling models"
+    opencode_goProvider.models.some((m) => m.id === "glm-5.3-flash"),
+    true
   );
 });
 
-test("OpenCode 410 without a model name in the body still locks only that model", async () => {
-  const connection = await seedOpencodeConnection("opencode-zen", "opencode-410-bare-body");
+test("opencode-go glm-5.2 410 deprecation locks out only glm-5.2 without cooling connection (#20686)", async () => {
+  const connection = await seedOpencodeConnection("opencode-go", "opencode-go-glm-52-deprecate");
+  const DEPRECATED_GLM_BODY = "Model glm-5.2 has been deprecated. Use glm-5.3 instead.";
 
   const result = await auth.markAccountUnavailable(
     connection.id,
     410,
-    "Gone",
-    "opencode-zen",
-    DEAD_MODEL
+    DEPRECATED_GLM_BODY,
+    "opencode-go",
+    "glm-5.2"
   );
 
   assert.equal(result.shouldFallback, true);
 
   const after = await providersDb.getProviderConnectionById(connection.id);
-
   assert.equal(
     after?.rateLimitedUntil ?? null,
     null,
-    "a body-less 410 must not cool the whole OpenCode connection either"
+    "410 for deprecated glm-5.2 must not apply a connection-wide rate limit"
   );
-
-  assert.equal(after?.testStatus, "active", "the connection must stay active for sibling models");
-
   assert.equal(
-    fallback.isModelLocked("opencode-zen", connection.id, DEAD_MODEL),
-    true,
-    "the retired model should be locked even when the body names no model"
+    after?.testStatus,
+    "active",
+    "410 for deprecated glm-5.2 must keep the connection active"
   );
+  assert.equal(
+    fallback.isModelLocked("opencode-go", connection.id, "glm-5.2"),
+    true,
+    "glm-5.2 must be locked"
+  );
+  assert.equal(
+    fallback.isModelLocked("opencode-go", connection.id, "glm-5.3"),
+    false,
+    "glm-5.3 must remain unlocked and active"
+  );
+});
 
-  assertRetiredModelLock("opencode-zen", connection.id, DEAD_MODEL, result.cooldownMs);
+test("glm-5.2 is not rewritten to glm-5.3 for any provider (#20686)", () => {
+  // Twelve other registries (zai, qoder, ollama-cloud, ...) still serve glm-5.2 and chatCore
+  // resolves the alias without a provider, so a built-in glm-5.2 -> glm-5.3 alias would rewrite
+  // their traffic. opencode-go answers a retired glm-5.2 with a model-scoped 410 instead.
+  for (const provider of [undefined, "opencode-go", "zai"]) {
+    for (const id of ["glm-5.2", "glm-5.2-high", "glm-5.2-max"]) {
+      assert.equal(modelDeprecation.resolveModelAlias(id, provider), id, `${provider}/${id}`);
+    }
+  }
 });
 
 test("other providers with a retired model also lock only that model (#21882)", async () => {

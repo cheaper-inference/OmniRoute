@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import { nativeResponsesReply } from "../helpers/nativeResponsesReply.ts";
 import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.ts";
 
 // A client that sends previous_response_id AND the history it already carries made the
@@ -41,10 +42,10 @@ async function upstreamTexts(input: unknown[]) {
     },
     false
   );
-  let upstream: { messages?: Array<{ content: unknown }> } = {};
+  let upstream: { input?: Array<{ content: unknown }> } = {};
   globalThis.fetch = async (_url, init) => {
     upstream = JSON.parse(String(init?.body));
-    return harness.buildOpenAIResponse("done");
+    return nativeResponsesReply("gpt-4o-mini", "done");
   };
   const response = await handleChat(
     buildRequest({
@@ -59,7 +60,8 @@ async function upstreamTexts(input: unknown[]) {
     })
   );
   assert.equal(response.status, 200, await response.clone().text());
-  return (upstream.messages ?? []).map((message) =>
+  assert.ok(Array.isArray(upstream.input));
+  return upstream.input.map((message) =>
     typeof message.content === "string" ? message.content : JSON.stringify(message.content)
   );
 }

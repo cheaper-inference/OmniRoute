@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { sortRelatedLogs } from "../../src/shared/components/requestLoggerGroups.ts";
+import {
+  requestGroupMetadata,
+  sortRelatedLogs,
+} from "../../src/shared/components/requestLoggerGroups.ts";
 
 const groupA = "00000000-0000-4000-8000-000000000001";
 const groupB = "00000000-0000-4000-8000-000000000002";
@@ -134,4 +137,75 @@ test("unassociated logical rows use completion time while legacy and invalid met
     ["invalid", "legacy", "local-completion", "typed"]
   );
   assert.deepEqual(calls, ["legacy", "invalid"]);
+});
+
+test("group status follows the latest logical outcome independently for each correlation", () => {
+  const groups = requestGroupMetadata([
+    { id: "retry", correlationId: "a", timestamp: iso(2000), status: 200 },
+    { id: "unrelated", timestamp: iso(3000), status: 500 },
+    { id: "initial", correlationId: "a", timestamp: iso(1000), status: 503 },
+    { id: "failed", correlationId: "b", timestamp: iso(2000), status: 502 },
+    { id: "ok", correlationId: "c", timestamp: iso(1000), status: 200 },
+  ]);
+  assert.equal(groups.size, 3);
+  assert.deepEqual(groups.get("a"), { groupSize: 2, groupStatus: "healed" });
+  assert.deepEqual(groups.get("b"), { groupSize: 1, groupStatus: "failed" });
+  assert.deepEqual(groups.get("c"), { groupSize: 1, groupStatus: null });
+});
+
+test("an active retry at the same timestamp keeps a failed group pending in either order", () => {
+  const failed = { id: "first", correlationId: "a", timestamp: iso(1000), status: 500 };
+  const retry = { ...failed, id: "next", status: 0, active: true };
+  for (const rows of [
+    [failed, retry],
+    [retry, failed],
+  ]) {
+    assert.deepEqual(requestGroupMetadata(rows).get("a"), { groupSize: 2, groupStatus: null });
+  }
+});
+
+test("logical totals include omitted attempts without counting visible attempts twice", () => {
+  const attempt = {
+    ...wire("attempt", groupA, 1, 1000),
+    correlationId: "a",
+    status: 200,
+    requestType: "upstream_http_attempt",
+  };
+  const summary = {
+    id: "summary",
+    correlationId: "a",
+    timestamp: iso(4000),
+    status: 200,
+    upstreamHttp: {
+      version: 1,
+      role: "logical",
+      groupId: groupA,
+      send: send(3, 3000),
+      failed: 1,
+      total: 3,
+      omitted: 1,
+      logicalOutcome: "success",
+    },
+  };
+  assert.deepEqual(requestGroupMetadata([attempt]).get("a"), { groupSize: 1, groupStatus: null });
+  assert.deepEqual(requestGroupMetadata([attempt, summary]).get("a"), {
+    groupSize: 3,
+    groupStatus: "healed",
+  });
+});
+
+test("duplicate attempt ordinals use the row ID to break equal start times", () => {
+  const a = wire("a", groupA, 1, 1000);
+  const b = wire("b", groupA, 1, 1000);
+  assert.deepEqual(sorted([b, a]), [a, b]);
+});
+
+test("invalid legacy start times sort at zero without rewriting the displayed timestamp", () => {
+  const unknown = { id: "unknown", timestamp: iso(3000), legacyStart: NaN };
+  const later = { id: "later", timestamp: iso(2000), legacyStart: 1000 };
+  assert.deepEqual(
+    sorted([later, unknown]).map((row) => row.id),
+    ["unknown", "later"]
+  );
+  assert.equal(unknown.timestamp, iso(3000));
 });

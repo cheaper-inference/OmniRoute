@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Šifriranje shranjenih podatkov
+## Šifriranje v mirovanju
 
-Občutljiva polja (ključi API, žetoni OAuth, nizi za povezavo) so pri shranjevanju šifrirana z uporabo algoritma **AES-256-GCM**.
+Občutljiva polja (ključi API, žetoni OAuth, povezovalni nizi) so v mirovanju šifrirana z**AES-256-GCM** .
 
 ### Kako deluje
 
 ```ts
-// src/lib/db/encryption.ts (poenostavljeno)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -342,33 +342,36 @@ return { encrypted, iv, authTag };
 
 ### Kje se uporablja
 
-- `provider_connections.api_key` — šifrirano na ravni aplikacije
+- `provider_connections.api_key` — šifriran na ravni aplikacije
 - `provider_connections.access_token`, `refresh_token`, `id_token` — šifrirano na ravni aplikacije
-- vnosi `key_value` z `namespace = "secrets"` — šifrirano na ravni aplikacije
-- `proxy_registry.auth` — šifrirano na ravni aplikacije (če je prisotno)
+- vnosi `key_value` z `namespace = "secrets"` — šifrirani na ravni aplikacije
+- `proxy_registry.password` — šifriran na ravni aplikacije
+- `webhooks.secret` — šifrirano na ravni aplikacije (ključ, s katerim je narejen podpis webhook)
 
-### Šifrirni ključ
+Gesla posrednika in skrivnosti webhooka so šifrirani, ko so shranjeni z naborom `STORAGE_ENCRYPTION_KEY`. Vrstice, shranjene pred nastavitvijo ključa, se ob zagonu ne prepišejo: ostanejo v navadnem besedilu, dokler jih znova ne uredite in shranite, medtem pa še naprej delujejo. Če želite šifrirati staro vrstico, odprite proxy ali webhook na nadzorni plošči in jo znova shranite.
 
-Šifrirni ključ je izpeljan iz **geselne fraze** (nastavljene prek okoljske spremenljivke `STORAGE_ENCRYPTION_KEY`) in **soli** (shranjene v podatkovni zbirki). Za dešifriranje podatkov sta potrebna oba.
+### šifrirni ključ
+
+Šifrirni ključ izhaja iz a** geslo** (nastavljeno prek `STORAGE_ENCRYPTION_KEY` env var) in a** sol** (shranjeno v DB). Oba sta potrebna za dešifriranje podatkov.
 
 ```bash
-# Ustvarite varno geselno frazo
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Nastavite jo v .env
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Kritično**: Izguba šifrirnega ključa pomeni izgubo dostopa do vseh šifriranih podatkov. **Varnostno kopijo ključa hranite ločeno od podatkovne zbirke**.
+> **Kritično** : Izguba šifrirnega ključa pomeni izgubo dostopa do vseh šifriranih podatkov.** Varnostno kopirajte ključ ločeno od baze podatkov** .
 
-### Kaj NI šifrirano
+### Kaj je šifrirano NOT
 
-Zaradi zmogljivosti so naslednji podatki shranjeni kot navadno besedilo:
+Zaradi zmogljivosti je naslednje shranjeno v navadnem besedilu:
 
 - Prikazna imena ponudnikov
-- Definicije modelov (že javne)
+- Definicije modela (že javno)
 - Pravila usmerjanja
-- Zapisi o uporabi (brez osebno določljivih podatkov)
+- Zapisi o uporabi (brez PII)
 
 ---
 

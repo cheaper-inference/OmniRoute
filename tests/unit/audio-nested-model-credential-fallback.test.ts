@@ -5,7 +5,7 @@ const {
   parseTranscriptionModel,
   AUDIO_TRANSCRIPTION_PROVIDERS,
   audioModelAliasCandidates,
-  findAlternateAudioProvider,
+  findAlternateAudioProviders,
   listAlternateAudioModelIds,
   missingAudioProviderCredentialsMessage,
 } = await import("../../open-sse/config/audioRegistry.ts");
@@ -24,9 +24,9 @@ test("parseTranscriptionModel keeps OpenRouter when the id is qualified", () => 
   });
 });
 
-test("findAlternateAudioProvider maps native Deepgram nova-3 to OpenRouter", () => {
+test("findAlternateAudioProviders maps native Deepgram nova-3 to OpenRouter", () => {
   const candidates = audioModelAliasCandidates("deepgram/nova-3", "deepgram", "nova-3");
-  const alternate = findAlternateAudioProvider(
+  const [alternate] = findAlternateAudioProviders(
     AUDIO_TRANSCRIPTION_PROVIDERS,
     "deepgram",
     candidates
@@ -36,7 +36,7 @@ test("findAlternateAudioProvider maps native Deepgram nova-3 to OpenRouter", () 
   assert.equal(alternate?.model, "deepgram/nova-3");
 });
 
-test("findAlternateAudioProvider maps bare whisper-1 to OpenRouter when OpenAI has no creds", () => {
+test("findAlternateAudioProviders maps bare whisper-1 to OpenRouter when OpenAI has no creds", () => {
   // Scoped to a 2-provider registry (rather than the live, growing
   // AUDIO_TRANSCRIPTION_PROVIDERS) so this stays a deterministic test of the
   // *qualified*-alias fallback branch (`${failedProvider}/${resolvedModel}`)
@@ -47,18 +47,18 @@ test("findAlternateAudioProvider maps bare whisper-1 to OpenRouter when OpenAI h
     openrouter: AUDIO_TRANSCRIPTION_PROVIDERS.openrouter,
   };
   const candidates = audioModelAliasCandidates("whisper-1", "openai", "whisper-1");
-  const alternate = findAlternateAudioProvider(scopedRegistry, "openai", candidates);
+  const [alternate] = findAlternateAudioProviders(scopedRegistry, "openai", candidates);
   assert.ok(alternate);
   assert.equal(alternate?.provider, "openrouter");
   assert.equal(alternate?.model, "openai/whisper-1");
 });
 
-test("findAlternateAudioProvider returns null when no other provider lists the model", () => {
-  const alternate = findAlternateAudioProvider(AUDIO_TRANSCRIPTION_PROVIDERS, "assemblyai", [
+test("findAlternateAudioProviders returns nothing when no other provider lists the model", () => {
+  const alternates = findAlternateAudioProviders(AUDIO_TRANSCRIPTION_PROVIDERS, "assemblyai", [
     "universal-3-pro",
     "assemblyai/universal-3-pro",
   ]);
-  assert.equal(alternate, null);
+  assert.deepEqual(alternates, []);
 });
 
 test("missing-credential error lists qualified catalog aliases", () => {

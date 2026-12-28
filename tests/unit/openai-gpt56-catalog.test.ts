@@ -94,8 +94,8 @@ test("OpenAI API Astra and GPT-5.6 pricing matches the published standard tier",
     "gpt-6-astra": { input: 10, cached: 1, cache_creation: 12.5, output: 50 },
     "gpt-5.6": { input: 5, cached: 0.5, cache_creation: 6.25, output: 30 },
     "gpt-5.6-sol": { input: 5, cached: 0.5, cache_creation: 6.25, output: 30 },
-    "gpt-5.6-terra": { input: 2.5, cached: 0.25, cache_creation: 3.125, output: 15 },
-    "gpt-5.6-luna": { input: 1, cached: 0.1, cache_creation: 1.25, output: 6 },
+    "gpt-5.6-terra": { input: 2, cached: 0.2, cache_creation: 2.5, output: 12 },
+    "gpt-5.6-luna": { input: 0.2, cached: 0.02, cache_creation: 0.25, output: 1.2 },
   };
 
   for (const [modelId, expected] of Object.entries(expectedPricing)) {
@@ -187,4 +187,50 @@ test("OpenAI Astra tool requests use Responses and retain each supported reasoni
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test("OpenAI models that accept reasoning effort none are sent none", async () => {
+  // https://developers.openai.com/api/docs/models lists `none` for these. Sent as `low`, a request
+  // that turned reasoning off was still billed for it.
+  const acceptNone = [
+    "gpt-6-sol",
+    "gpt-6-luna",
+    "gpt-5.6",
+    "gpt-5.6-sol",
+    "gpt-5.6-terra",
+    "gpt-5.6-luna",
+  ];
+  const originalFetch = globalThis.fetch;
+  const sent: Record<string, unknown> = {};
+  globalThis.fetch = async (_url, init) => {
+    const body = JSON.parse(String(init?.body)) as {
+      model: string;
+      reasoning?: { effort?: string };
+    };
+    sent[body.model] = body.reasoning?.effort;
+    return Response.json({ id: "resp_none", object: "response", output: [] });
+  };
+  try {
+    for (const model of acceptNone) {
+      const body = openaiToOpenAIResponsesRequest(
+        model,
+        {
+          model,
+          messages: [{ role: "user", content: "Name this chat." }],
+          reasoning_effort: "none",
+        },
+        false,
+        {}
+      );
+      await new DefaultExecutor("openai").execute({
+        model,
+        body,
+        stream: false,
+        credentials: { apiKey: "test-openai-key" },
+      });
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+  assert.deepEqual(sent, Object.fromEntries(acceptNone.map((model) => [model, "none"])));
 });

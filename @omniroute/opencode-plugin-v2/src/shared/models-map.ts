@@ -261,6 +261,10 @@ export function resolveApiBlockV2(
  *  11. `limit.input` is OPTIONAL on ModelV2 (the `?` modifier). We only
  *      emit it when OmniRoute supplies `max_input_tokens` — keeps the
  *      shape clean for combo entries that only carry context_length.
+ *  12. `limit.output` is REQUIRED by the host Model.Info contract. When
+ *      OmniRoute omits `max_output_tokens`, publish `0` (the v1 plugin
+ *      did the same) instead of dropping the key: the host rejects the
+ *      whole `/api/model` payload when the key is missing.
  */
 export function mapRawModelToModelV2(
   raw: OmniRouteRawModelEntry,

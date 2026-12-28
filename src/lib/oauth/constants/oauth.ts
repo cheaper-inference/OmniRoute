@@ -6,6 +6,7 @@ import {
 import {
   CODEBUDDY_CN_USER_AGENT,
   CODEBUDDY_INTL_USER_AGENT,
+  getCodeBuddyCnUserAgent,
   GITHUB_COPILOT_API_VERSION,
   GITHUB_COPILOT_CHAT_PLUGIN_VERSION,
   GITHUB_COPILOT_CHAT_USER_AGENT,
@@ -136,7 +137,10 @@ export const CODEBUDDY_CN_CONFIG = {
   stateUrl: "https://copilot.tencent.com/v2/plugin/auth/state",
   tokenUrl: "https://copilot.tencent.com/v2/plugin/auth/token",
   refreshUrl: "https://copilot.tencent.com/v2/plugin/auth/token/refresh",
-  userAgent: CODEBUDDY_CN_USER_AGENT,
+  // A getter: device-code and refresh calls show the same version as chat and usage (#12702).
+  get userAgent() {
+    return getCodeBuddyCnUserAgent();
+  },
   platform: "CLI",
   domain: "copilot.tencent.com",
   pollInterval: 5000,
@@ -249,17 +253,6 @@ export const INF_CODE_CONFIG = {
   callbackHost: "127.0.0.1",
 };
 
-// RenderHour OAuth Configuration (Authorization Code Flow with PKCE, public client).
-// A RenderHour subscription pays in plan credits; renderhour.com accepts a loopback
-// redirect on any port (RFC 8252 §7.3). No scopes: the token acts for the account.
-export const RENDERHOUR_CONFIG = {
-  clientId: resolvePublicCred("renderhour_id"),
-  authorizeUrl: "https://renderhour.com/oauth/authorize",
-  tokenUrl: "https://renderhour.com/api/oauth/token",
-  userinfoUrl: "https://renderhour.com/api/oauth/userinfo",
-  codeChallengeMethod: "S256",
-};
-
 // Muse Code (Meta) OAuth — RFC 8628 device grant + subscription key mint.
 // Public CLI client id (Muse Code CLI); PKCE is not used on this grant.
 export const MUSE_CODE_CONFIG = {
@@ -330,14 +323,6 @@ export const KILOCODE_CONFIG = {
   pollUrlBase: "https://api.kilo.ai/api/device-auth/codes",
 };
 
-// MegaBrain OAuth Configuration (Kilo's device auth flow: MegaBrain's gateway is built on
-// Kilo's, so the endpoints and responses are the same as KILOCODE_CONFIG's).
-export const MEGABRAIN_CONFIG = {
-  apiBaseUrl: "https://api.getmegabrain.com",
-  initiateUrl: "https://api.getmegabrain.com/api/device-auth/codes",
-  pollUrlBase: "https://api.getmegabrain.com/api/device-auth/codes",
-};
-
 // Cline OAuth Configuration (Local Callback Flow via app.cline.bot)
 export const CLINE_CONFIG = {
   appBaseUrl: "https://app.cline.bot",
@@ -404,6 +389,24 @@ export const AGY_CONFIG = {
   loadCodeAssistEndpoint: ANTIGRAVITY_CONFIG.loadCodeAssistEndpoint,
   onboardUserEndpoint: ANTIGRAVITY_CONFIG.onboardUserEndpoint,
   fetchAvailableModelsEndpoint: ANTIGRAVITY_CONFIG.fetchAvailableModelsEndpoint,
+};
+
+// Google AI Ultra (Hermes desktop client). The client id is Hermes' pinned
+// default. The secret is resolved at exchange and refresh time by
+// `resolveGoogleAiUltraClient` (`googleAiUltraAuth.ts`), never kept here.
+// Scopes mirror Hermes' sign-in, including the per-user quota scope its client
+// is consented for.
+export const GOOGLE_AI_ULTRA_CONFIG = {
+  clientId: resolvePublicCred("google_ai_ultra_id", "GOOGLE_AI_ULTRA_CLIENT_ID"),
+  clientSecret: "",
+  authorizeUrl: "https://accounts.google.com/o/oauth2/v2/auth",
+  tokenUrl: "https://oauth2.googleapis.com/token",
+  scopes: [
+    "openid",
+    "email",
+    "profile",
+    "https://www.googleapis.com/auth/generative-language.peruserquota",
+  ],
 };
 
 // OpenAI OAuth Configuration (Authorization Code Flow with PKCE)
@@ -668,7 +671,6 @@ export const PROVIDERS = {
   AMAZON_Q: "amazon-q",
   CURSOR: "cursor",
   KILOCODE: "kilocode",
-  MEGABRAIN: "megabrain",
   CLINE: "cline",
   CLINEPASS: "clinepass",
   DEVIN_DESKTOP: "devin-desktop",
@@ -682,11 +684,11 @@ export const PROVIDERS = {
   XAI_OAUTH: "xai-oauth",
   OPENFERENCE: "openference",
   INF_CODE: "inf-code",
-  RENDERHOUR: "renderhour",
   ZED: "zed",
   ZED_HOSTED: "zed-hosted",
   MUSE_CODE: "muse-code",
   MINIMAX_CODE: "minimax-code",
   MISTRAL_VIBE: "mistral-vibe",
   COPILOT_M365_WEB: "copilot-m365-web",
+  GOOGLE_AI_ULTRA_HERMES: "google-ai-ultra-hermes",
 };

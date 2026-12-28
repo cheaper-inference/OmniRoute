@@ -37,8 +37,6 @@ import Button from "../Button";
 import Icon from "../Icon";
 import Select from "../Select";
 
-export type { PipelineStep } from "./compressionPipelineModel";
-
 type Props = {
   steps: PipelineStep[];
   onChange: (steps: PipelineStep[]) => void;

@@ -25,36 +25,35 @@ OmniRoute **aggrega** le connessioni configurate in un unico endpoint. È comunq
 
 Questi provider dispongono di un percorso ad accesso gratuito ricorrente, senza chiave o senza limiti nel catalogo controllato. “Uncapped” significa nessun limite di token pubblicato; possono comunque essere applicati limiti di tariffa, concorrenza, account, regione e policy:
 
-| Fornitore          | Modelli                                                                                                       | Quota                                                                                                                                             | Come connettersi                                                                           |
-| ------------------ | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| **Kiro AI**        | Claude Sonetto 4.5, Haiku 4.5, DeepSeek V3.2 e altri                                                          | Il catalogo controllato stima un pool mensile condiviso di 25.000 token                                                                           | flusso OAuth/account ; ToS ha contrassegnato `avoid` nel catalogo                          |
-| **Impollinazioni** | Attuale set di modelli senza chiave; alcuni modelli precedenti sono fuori produzione o è necessaria la chiave | Senza chiave; nessun limite di token pubblicato                                                                                                   | Nessuna credenziale del fornitore per i modelli senza chiave                               |
-| **Logfare**        | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 e altro ancora                                    | Chiave API gratuita (nessun limite di tariffa, nessuna carta);** ogni richiesta viene registrata** per la ricerca (rinuncia a logfare.ai/consent) | Chiave istantanea a logfare.ai/register; ToS/privacy a logfare.ai/tos e logfare.ai/privacy |
-| **Cloudflare AI**  | Catalogo AI dei lavoratori                                                                                    | Stime del pool controllate ~ 23 milioni tokens/month dalle unità di utilizzo pubblicate (catalogo sottoposto a revisione il 23-11-2026)           | account Cloudflare e credenziali API                                                       |
-| **Gemini**         | Gemini Famiglia Flash                                                                                         | Limiti di tasso project/model variabili; nel titolo non è inclusa alcuna concessione simbolica mensile fissa                                      | Google AI Studio API chiave; verificare i limiti attivi del progetto                       |
-| **Groq**           | modelli Llama, GPT-OSS e Qwen                                                                                 | Stime del pool verificate ~ 24 milioni tokens/month (4 limiti per modello, catalogo sottoposto a revisione il 23-11-2026)                         | tasto Groq API ; si applicano limiti tariffari                                             |
+| Fornitore          | Modelli                                                                                                       | Quota                                                                                                                                   | Come connettersi                                                     |
+| ------------------ | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| **Kiro AI**        | Claude Sonetto 4.5, Haiku 4.5, DeepSeek V3.2 e altri                                                          | Il catalogo controllato stima un pool mensile condiviso di 25.000 token                                                                 | flusso OAuth/account ; ToS ha contrassegnato `avoid` nel catalogo    |
+| **Impollinazioni** | Attuale set di modelli senza chiave; alcuni modelli precedenti sono fuori produzione o è necessaria la chiave | Senza chiave; nessun limite di token pubblicato                                                                                         | Nessuna credenziale del fornitore per i modelli senza chiave         |
+| **Cloudflare AI**  | Catalogo AI dei lavoratori                                                                                    | Stime del pool controllate ~ 23 milioni tokens/month dalle unità di utilizzo pubblicate (catalogo sottoposto a revisione il 23-11-2026) | account Cloudflare e credenziali API                                 |
+| **Gemini**         | Gemini Famiglia Flash                                                                                         | Limiti di tasso project/model variabili; nel titolo non è inclusa alcuna concessione simbolica mensile fissa                            | Google AI Studio API chiave; verificare i limiti attivi del progetto |
+| **Groq**           | modelli Llama, GPT-OSS e Qwen                                                                                 | Stime del pool verificate ~ 24 milioni tokens/month (4 limiti per modello, catalogo sottoposto a revisione il 23-11-2026)               | tasto Groq API ; si applicano limiti tariffari                       |
 
 ### Sovvenzioni per l'iscrizione e crediti specifici del fornitore
 
 Questi fornitori offrono sovvenzioni per l'iscrizione o crediti promozionali, soggetti alle rispettive regole di idoneità. Come verificato il 08-10-2026, [i prezzi Cerebras](https://www.cerebras.ai/pricing) richiedono un metodo di pagamento per un credito una tantum di $ 5 che scade dopo 30 giorni; non è una quota token ricorrente. [I limiti di tariffa Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) variano in base al progetto, al modello e al livello, quindi non vengono convertiti in una concessione di token mensile garantita.
 
-| Fornitore      | Crediti gratuiti                                                                            | Modelli                       | Come ottenere                                                              |
-| -------------- | ------------------------------------------------------------------------------------------- | ----------------------------- | -------------------------------------------------------------------------- |
-| **Cerebras**   | Credito promozionale una tantum di $ 5; scade dopo 30 giorni                                | Catalogo di inferenze attuale | Conto e metodo di pagamento valido                                         |
-| **DeepSeek**   | 5 milioni di token gratuiti                                                                 | DeepSeek V4                   | Iscriviti su platform.deepseek.com                                         |
-| **LongCat**    | Sovvenzione una tantum di 10 milioni di token                                               | LongCat 2.0                   | tasto API + KYC; pagamento in base al consumo dopo la concessione          |
-| **Vertice AI** | Credito di iscrizione di $ 300 rappresentato come token ~ 300 milioni nel modello di budget | Gemini e modelli di partner   | Google Conto cloud; si applicano le regole di fatturazione e ammissibilità |
+| Fornitore      | Crediti gratuiti                                                                               | Modelli                       | Come ottenere                                                              |
+| -------------- | ---------------------------------------------------------------------------------------------- | ----------------------------- | -------------------------------------------------------------------------- |
+| **Cerebras**   | Credito promozionale una tantum di $ 5; scade dopo 30 giorni                                   | Catalogo di inferenze attuale | Conto e metodo di pagamento valido                                         |
+| **DeepSeek**   | 5 milioni di token gratuiti                                                                    | DeepSeek V4                   | Iscriviti su platform.deepseek.com                                         |
+| **LongCat**    | Sovvenzione una tantum di 10 milioni di token                                                  | LongCat 2.0                   | tasto API + KYC; pagamento in base al consumo dopo la concessione          |
+| **Vertice AI** | Credito di iscrizione di $ 300 rappresentato come token da 300 milioni ~ nel modello di budget | Gemini e modelli di partner   | Google Conto cloud; si applicano le regole di fatturazione e ammissibilità |
 
 ### Altro accesso limitato
 
 Questi fornitori hanno** livelli gratuiti** con limiti specifici:
 
-| Fornitore                       | Limite gratuito                                                                                         | Modelli                              | Ideale per |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------ | ---------- |
-| **GitHub Modelli**              | Stime verificate del pool condiviso ~ 18 milioni tokens/month                                           | Valutazione del modello ampio        |
-| **Volto che abbraccia**         | Piccolo pool mensile ricorrente                                                                         | Esperimenti e varietà di modelli     |
-| **OpenRouter modelli gratuiti** | Pool condiviso limitato alle richieste; la ricarica opzionale una tantum aumenta l'indennità ricorrente | Ampio catalogo di riserva            |
-| **AI Orda**                     | Capacità della comunità senza chiavi; la disponibilità varia                                            | Inferenza distribuita opportunistica |
+| Fornitore                       | Limite gratuito                                                                                        | Modelli                              | Ideale per |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------ | ---------- |
+| **GitHub Modelli**              | Stime verificate del pool condiviso ~ 18 milioni tokens/month                                          | Valutazione del modello ampio        |
+| **Volto che abbraccia**         | Piccolo pool mensile ricorrente                                                                        | Esperimenti e varietà di modelli     |
+| **OpenRouter modelli gratuiti** | Pool condiviso con richieste limitate; la ricarica opzionale una tantum aumenta l'indennità ricorrente | Ampio catalogo di riserva            |
+| **AI Orda**                     | Capacità della comunità senza chiavi; la disponibilità varia                                           | Inferenza distribuita opportunistica |
 
 ---
 
@@ -159,8 +158,8 @@ Il catalogo live deduplicato in pool riporta attualmente:
 
 | Metrico                                     | Valore attuale sottoposto a revisione | Interpretazione                                                                              |
 | ------------------------------------------- | ------------------------------------: | -------------------------------------------------------------------------------------------- |
-| Sovvenzione quantificata ricorrente         |      **~ 111M tokens/month gratuito** | I pool condivisi vengono conteggiati una volta; esclude dalla somma i fornitori senza limiti |
-| Primo mese con sovvenzioni per l'iscrizione |  **~ 111 milioni nel tuo primo mese** | Totale ricorrente più crediti una tantum e ricorrenti                                        |
+| Sovvenzione quantificata ricorrente         |      **~ 135M tokens/month gratuito** | I pool condivisi vengono conteggiati una volta; esclude dalla somma i fornitori senza limiti |
+| Primo mese con sovvenzioni per l'iscrizione |      **~ 266 milioni nel primo mese** | Totale ricorrente più crediti una tantum e ricorrenti                                        |
 
 Si tratta di stime a livello di catalogo su conti ammissibili separati, non di un'indennità fornita da OmniRoute o di una previsione per una nuova installazione. La tua capacità utilizzabile dipende dai fornitori che colleghi e dalle loro condizioni attuali. I valori vengono calcolati da `open-sse/config/freeModelCatalog.ts`; consultare il [riferimento ai livelli gratuiti](../reference/FREE_TIERS.md) per la deduplicazione del pool, i flag ToS, le voci fuori produzione e la metodologia del credito di iscrizione.
 

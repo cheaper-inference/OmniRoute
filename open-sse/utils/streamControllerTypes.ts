@@ -20,6 +20,12 @@ export type StreamControllerOptions = {
   model?: string;
   connectionId?: string | null;
   pendingRequestId?: PendingRequestIdentity | null;
+  /**
+   * The caller's once-only release of the pending row. When set, the controller releases the row
+   * through it (disconnect, error, completion) instead of lowering the counter itself, so the
+   * caller and the controller never release the same row twice.
+   */
+  finalizePendingRow?: () => void;
   clientResponseFormat?: string | null;
   clientAbortSignal?: AbortSignal | null;
   allowCompletedToolHandoffGrace?: boolean;

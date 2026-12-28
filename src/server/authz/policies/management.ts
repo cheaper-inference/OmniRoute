@@ -313,8 +313,13 @@ export const managementPolicy: RoutePolicy = {
     // Scoped CLI access token (remote mode). Evaluated BEFORE the API-key branch
     // because `oma_` tokens are management credentials, not inference API keys.
     // Shared with `requireManagementAuth` (no drift). Scope enforced per the
-    // method+admin-allowlist policy (inferRequiredScope).
-    const accessVerdict = evaluateAccessTokenAuth(ctx.request as unknown as Request);
+    // method+admin-allowlist policy (inferRequiredScope), inferred from the classified
+    // route: under a deploy base path the request URL here still carries the prefix.
+    const accessVerdict = evaluateAccessTokenAuth(
+      ctx.request as unknown as Request,
+      undefined,
+      ctx.classification.normalizedPath
+    );
     switch (accessVerdict.kind) {
       case "ok":
         return allow({

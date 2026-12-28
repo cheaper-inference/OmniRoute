@@ -91,6 +91,7 @@ export const SPAWN_CAPABLE_PREFIXES: ReadonlyArray<string> = [
   // either. Held to the same never-bypassable bar as the spawn routes above.
   "/api/oauth/kiro/auto-import", // reads kiro-cli data.sqlite3, ~/.aws/sso/cache and the Kiro profile.json
   "/api/oauth/mistral-vibe/auto-import", // reads host-local $VIBE_HOME/.env (MISTRAL_API_KEY)
+  "/api/oauth/cliproxy-import", // reads the CLIProxyAPI auth files (~/.cli-proxy-api or CLIPROXYAPI_CONFIG_DIR)
 ];
 
 /**

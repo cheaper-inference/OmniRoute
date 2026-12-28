@@ -9,6 +9,8 @@ import { STREAM_READINESS_TIMEOUT_MS } from "../../config/constants.ts";
 import { isInstanceDraining as isDraining } from "../../utils/drainStatus.ts";
 import { resolveSuppressThinkClose, THINKING_MARKER_HEADER } from "../../utils/thinkCloseMarker.ts";
 import { fetchNativeZcode } from "./nativeProtocol.ts";
+import { opaqueTokenFingerprint } from "../../utils/opaqueTokenFingerprint.ts";
+import { stableSessionUuid } from "../../utils/stableSessionUuid.ts";
 
 type RecordValue = Record<string, unknown>;
 const ZCODE_STREAM_BUFFER_BYTES = 1024;
@@ -242,7 +244,13 @@ export async function executeZcodeGateway(
     ? AbortSignal.any([input.signal, consumerCancellation.signal])
     : consumerCancellation.signal;
   try {
-    const session = randomUUID();
+    // One session per conversation and account; a request with no conversation identity stays random.
+    const session =
+      stableSessionUuid(
+        `zcode:${opaqueTokenFingerprint(apiKey)}`,
+        input.body,
+        input.clientHeaders
+      ) ?? randomUUID();
     const requestId = input.correlationId || randomUUID();
     const result = await fetchNativeZcode(apiKey, body, session, requestId, signal);
     if (!result.response.ok) return await upstreamErrorResponse(result.response, apiKey, input);

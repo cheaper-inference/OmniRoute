@@ -21,6 +21,11 @@ import {
   requireResponsesCallId,
 } from "../../helpers/responsesToolHistory.ts";
 import { chatStrictForResponses } from "../../helpers/toolStrict.ts";
+import { getSystemPromptConfig } from "../../../services/systemPrompt.ts";
+import {
+  sendsInstructionsAsDeveloper,
+  systemPromptDeveloperItem,
+} from "../../../utils/responsesInstructionsAsDeveloper.ts";
 import {
   JsonRecord,
   RESPONSES_STORE_MARKER,
@@ -29,12 +34,14 @@ import {
   toArray,
   toString,
   clampCallId,
+  imagePlaceholderText,
   imageUrlToText,
   mergeResponsesReasoningEffort,
   normalizeResponsesToolChoice,
   normalizeVerbosity,
   normalizeResponsesReasoningEffort,
 } from "./helpers.ts";
+import { toCodexAudioPart } from "./codexAudio.ts";
 
 // A Chat-Completions client can only express reasoning via the top-level
 // `reasoning_effort` hint; it has no way to request a reasoning summary. When we
@@ -122,6 +129,18 @@ function buildInstructionsText(content: unknown): string {
     .map((partValue) => toString(toRecord(partValue).text))
     .filter((text) => text.length > 0)
     .join("\n\n");
+}
+
+// GPT-6.2 never caches a Responses request's top-level `instructions`; the same text as the
+// leading developer message of `input` caches from the second step. Chat and Messages clients
+// reaching these OpenAI-family routes therefore send their system prompt in `input`. An enabled
+// global system prompt wraps `instructions` (prefix, agent prompt, suffix) after translation, so
+// that setup keeps `instructions` here and the wrapped text moves to `input` in
+// moveResponsesInstructionsToDeveloper (the same target test), after the wrap.
+function sendsSystemAsDeveloper(provider: unknown, model: unknown): boolean {
+  if (!sendsInstructionsAsDeveloper(provider, model)) return false;
+  const globalPrompt = getSystemPromptConfig();
+  return !(globalPrompt.enabled && (globalPrompt.prefixPrompt || globalPrompt.suffixPrompt));
 }
 
 // Convert a Chat-Completions content block (string or text-part array) into the
@@ -361,6 +380,8 @@ export function openaiToOpenAIResponsesRequest(
     : REPAIRING_TOOL_HISTORY;
 
   // Extract first system message as instructions
+  const systemAsDeveloper = sendsSystemAsDeveloper(credentialRecord._provider, model);
+  let leadingDeveloperText = "";
   let hasSystemMessage = false;
   const messages = toArray(root.messages);
 
@@ -375,7 +396,9 @@ export function openaiToOpenAIResponsesRequest(
         // send that shape. Reading only the string case turned the entire
         // system prompt into "" — accepted upstream, so the model answered
         // with no instructions at all and nothing in the response said so.
-        result.instructions = buildInstructionsText(msg.content);
+        const systemText = buildInstructionsText(msg.content);
+        if (systemAsDeveloper && systemText) leadingDeveloperText = systemText;
+        else result.instructions = systemText;
         hasSystemMessage = true;
         continue;
       }
@@ -407,9 +430,14 @@ export function openaiToOpenAIResponsesRequest(
                 if (contentItem.type === "image_url") {
                   const imgUrl = contentItem.image_url as
                     string | { url?: string; detail?: string };
+                  // Responses API requires ResponseInputImageParam.detail, but Chat-style
+                  // clients (e.g. Claude Code's Anthropic image blocks bridged through
+                  // claude-to-openai) send an image_url without it. Default to "auto" and
+                  // keep any explicit value so nothing overrides the caller's choice.
                   const imgResult: JsonRecord = {
                     type: "input_image",
                     image_url: typeof imgUrl === "string" ? imgUrl : imgUrl?.url || "",
+                    detail: "auto",
                   };
                   if (typeof imgUrl === "object" && imgUrl?.detail !== undefined) {
                     imgResult.detail = imgUrl.detail;
@@ -449,7 +477,7 @@ export function openaiToOpenAIResponsesRequest(
                   }
                   return fileResult;
                 }
-                return contentValue;
+                return toCodexAudioPart(credentialRecord._provider, contentValue);
               })
             : [{ type: "input_text", text: "" }];
 
@@ -513,7 +541,7 @@ export function openaiToOpenAIResponsesRequest(
             outputContent.push({ type: "output_text", text: toString(contentItem.text) });
           } else if (contentItem.type === "image_url") {
             const url = imageUrlToText(contentItem.image_url);
-            outputContent.push({ type: "output_text", text: url ? `[Image: ${url}]` : "[Image]" });
+            outputContent.push({ type: "output_text", text: imagePlaceholderText(url) });
           } else if (contentItem.type === "thinking" || contentItem.type === "redacted_thinking") {
             // Reasoning already moved above
             continue;
@@ -668,6 +696,9 @@ export function openaiToOpenAIResponsesRequest(
         },
       ];
     }
+  }
+  if (leadingDeveloperText && Array.isArray(result.input)) {
+    result.input.unshift(systemPromptDeveloperItem(leadingDeveloperText));
   }
   // Only Codex accepts this Responses extension; direct Zed translation shares this helper.
   const summaryDelivery = toRecord(root.stream_options).reasoning_summary_delivery;

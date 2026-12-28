@@ -175,3 +175,55 @@ test("diagnostic pricing distinguishes tiers while legacy quota cost is unchange
   assert.equal(partial.pricedTokens, 30);
   assert.ok(Math.abs(partial.knownTierCostUsd! - 0.0000375) < 1e-12);
 });
+
+test("long-context write rates respect inclusive and exclusive thresholds", () => {
+  const usage = readCacheWriteUsage({
+    cache_creation: { ephemeral_5m_input_tokens: 250_000, ephemeral_1h_input_tokens: 250_000 },
+  });
+  const estimate = (inclusive: boolean, inputTokens?: number) =>
+    estimateApiEquivalentCacheWrite(
+      {
+        cache_creation_5m: 2,
+        cache_creation_1h: 4,
+        long_context: { threshold: 1_000_000, inclusive, cache_creation_5m: 6 },
+      },
+      usage,
+      { provider: "reseller", model: "fixture", inputTokens }
+    ).knownTierCostUsd;
+
+  assert.equal(estimate(true), 1.5);
+  assert.equal(estimate(true, 999_999), 1.5);
+  assert.equal(estimate(true, 1_000_000), 2.5);
+  assert.equal(estimate(false, 1_000_000), 1.5);
+  assert.equal(estimate(false, 1_000_001), 2.5);
+});
+
+test("an explicit free tier counts as priced while an unsupported tier stays unpriced", () => {
+  const usage = readCacheWriteUsage({
+    cache_creation: { ephemeral_5m_input_tokens: 30, ephemeral_1h_input_tokens: 70 },
+  });
+  assert.deepEqual(
+    estimateApiEquivalentCacheWrite(
+      { input: 2, cache_creation_5m: 0, cache_creation_1h: -1 },
+      usage,
+      { provider: "reseller", model: "fixture" }
+    ),
+    { knownTierCostUsd: 0, pricedTokens: 30, source: "api-equivalent-estimate" }
+  );
+});
+
+test("invalid or inconsistent counts suppress estimates even with explicit tier rates", () => {
+  for (const five of [-1, 50]) {
+    const usage = readCacheWriteUsage({
+      cache_creation_input_tokens: 100,
+      cache_creation: { ephemeral_5m_input_tokens: five, ephemeral_1h_input_tokens: 70 },
+    });
+    assert.deepEqual(
+      estimateApiEquivalentCacheWrite({ cache_creation_5m: 2, cache_creation_1h: 4 }, usage, {
+        provider: "reseller",
+        model: "fixture",
+      }),
+      { knownTierCostUsd: null, pricedTokens: 0, source: "api-equivalent-estimate" }
+    );
+  }
+});

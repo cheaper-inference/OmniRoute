@@ -151,73 +151,73 @@ Qiymət məlumatları olmayan modellər üçün OmniRoute daxili orta tariflərd
 
 ---
 
-## Tarix aralığı üzrə aqreqasiya
+## Tarix Aralığının Birləşdirilməsi
 
-`usageAnalytics.ts` modulu xam istifadə məlumatlarından idarəetmə paneli vidcetlərini hesablayır. O, 7 vaxt aralığını dəstəkləyir:
+`usageAnalytics.ts` modulu xam istifadə məlumatlarından idarə paneli vidjetlərini hesablayır. 7 vaxt diapazonunu dəstəkləyir:
 
-| Aralıq   | Zaman intervalı                          | İstifadə halı                             |
-| -------- | ---------------------------------------- | ----------------------------------------- |
-| `1d`     | Son 24 saat                              | Saatlıq xərc sıçrayışlarının aşkarlanması |
-| `7d`     | Son 7 gün                                | Həftəlik icmal                            |
-| `30d`    | Son 30 gün                               | Aylıq hesablaşma                          |
-| `90d`    | Son 90 gün                               | Rüblük təhlil                             |
-| `ytd`    | Cari ilin 1 yanvarından etibarən         | İllik büdcənin izlənməsi                  |
-| `all`    | Bütün dövr                               | Bütün dövr üzrə statistika                |
-| `custom` | İstifadəçinin təyin etdiyi başlanğıc/son | Auditlər, birdəfəlik sorğular             |
+| Aralığı  | Pəncərə                                       | İstifadə işi                        |
+| -------- | --------------------------------------------- | ----------------------------------- |
+| `1d`     | Son 24 saat                                   | Saatlıq xərc artımının aşkarlanması |
+| `7d`     | Son 7 gün                                     | Həftəlik baxış                      |
+| `30d`    | Son 30 gün                                    | Aylıq hesablaşma                    |
+| `90d`    | Son 90 gün                                    | Rüblük təhlil                       |
+| `ytd`    | Cari ilin yanvarın 1-dən                      | İllik büdcənin izlənməsi            |
+| `all`    | Bütün zamanlar                                | Ömürlük statistika                  |
+| `custom` | İstifadəçi tərəfindən təyin edilmiş start/end | Auditlər, ad-hoc sorğular           |
 
-### Hesablanan idarəetmə paneli vidcetləri
+### İdarə Paneli Vidjetləri Hesablanır
 
-İstənilən tarix aralığı üçün analitika qatı aşağıdakıları hesablayır:
+İstənilən tarix diapazonu üçün analitik təbəqə hesablayır:
 
-| Vidcet                               | Təsvir                                                     |
-| ------------------------------------ | ---------------------------------------------------------- |
-| **Xülasə kartları**                  | Ümumi sorğu sayı, ümumi xərc, ümumi token sayı, uğur faizi |
-| **Gündəlik tendensiya qrafiki**      | Modellər üzrə yığılmış gündəlik xərc + tokenlər            |
-| **Fəaliyyətin istilik xəritəsi**     | Günün saatı × həftənin günü şəbəkəsi, rəng = sorğu sayı    |
-| **Model üzrə bölgü**                 | Model üzrə xərclərin dairəvi diaqramı                      |
-| **Provayder üzrə bölgü**             | Provayder üzrə sorğuların sütun diaqramı                   |
-| **Ən çox xərc yaradan API açarları** | Xərcə görə ilk 10 açarın cədvəli                           |
-| **Xətaların təhlili**                | Zaman ərzində xəta faizi, əsas xəta sinifləri              |
+| Vidcet                           | Təsvir                                                              |
+| -------------------------------- | ------------------------------------------------------------------- |
+| **Xülasə kartları**              | Ümumi sorğular, ümumi xərclər, ümumi ayələr, müvəffəqiyyət dərəcəsi |
+| **Gündəlik trend diaqramı**      | Modelə görə yığılmış gündə + tokenlərinin dəyəri                    |
+| **Fəaliyyətin istilik xəritəsi** | Günün saatı × həftənin günü şəbəkəsi, rəng = sorğusunun sayı        |
+| **Modelin dağılması**            | Model üzrə maya dəyərinin pasta diaqramı                            |
+| **Provayderin dağılması**        | Provayder tərəfindən sorğuların bar diaqramı                        |
+| **Ən yaxşı API açarları**        | Qiymətə görə ilk 10 açarın cədvəli                                  |
+| **Səhv təhlili**                 | Zamanla səhv nisbəti, ən yaxşı səhv sinifləri                       |
 
-### Proqram vasitəsilə giriş
+### Proqramatik Giriş
 
 ````ts
 import { computeAnalytics } from "@/lib/usageAnalytics";
 
 const analytics = await computeAnalytics(
-  history,              // istifadə tarixçəsinin qeydləri
-  "7d",                 // vaxt aralığı: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
-  connectionMap,        // provayder bağlantılarının xəritəsi (connectionId → hesab adı)
+  history,              // usage history records
+  "7d",                 // time range: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
+  connectionMap,        // provider connection map (connectionId → account name)
   {
-    startDate: "2025-01-01",  // istəyə bağlı: "custom" aralığı üçün
-    endDate: "2025-06-01",   // istəyə bağlı: "custom" aralığı üçün
+    startDate: "2025-01-01",  // optional: for "custom" range
+    endDate: "2025-06-01",   // optional: for "custom" range
   }
 );
 
-console.log(analytics.summary.totalCost);   // 12.34 (sent)
+console.log(analytics.summary.totalCost);   // 12.34 (cents)
 console.log(analytics.byModel[0]);           // { model, cost, requests, promptTokens, completionTokens }
 
 ---
 
-## Kvotanın tətbiqi
+## Quota Enforcement
 
-Hər API açarı üzrə kvota iki yerdə tətbiq olunur:
+Per-API-key quota is enforced in two places:
 
-1. **Yumşaq hədd** (`quotaWarnAt`): istifadə həddi aşdıqda idarəetmə panelində xəbərdarlıq
-2. **Sərt hədd** (`quotaLimit`): hədd aşıldıqda sorğu HTTP 429 ilə rədd edilir
+1. **Soft limit** (`quotaWarnAt`): dashboard warning when usage exceeds threshold
+2. **Hard limit** (`quotaLimit`): request rejected with HTTP 429 when exceeded
 
-### Konfiqurasiya
+### Configuration
 
 ```ts
-// Hər API açarı üçün
+// Per API key
 await updateApiKey(keyId, {
-  quotaWarnAt: 5_00,    // $5.00 — xəbərdarlıq göstər
-  quotaLimit: 10_00,    // $10.00 — tam dayandır
+  quotaWarnAt: 5_00,    // $5.00 — show warning
+  quotaLimit: 10_00,    // $10.00 — hard stop
   quotaWindow: "month", // "day" | "week" | "month" | "all"
 });
 ````
 
-### Tətbiq axını
+### İcra axını
 
 ```
 Request ──▶ quotaCheck()
@@ -228,30 +228,61 @@ Request ──▶ quotaCheck()
                                    with Retry-After header
 ```
 
-### Kvotanın ani görüntüləri
+### Kvota Snapshots
 
-`quotaSnapshots` cədvəli tendensiyaların təhlili üçün **kvotanın tarixi vəziyyətini** saxlayır:
+`quotaSnapshots` masa mağazaları** tarixi kvota dövləti** Trend təhlili üçün:
 
 | Sahə | Təsvir |
 | ----------- | -------------------------------- | ------ | ------- |
-| `apiKeyId` | İzlənən açar |
+| `apiKeyId` | Açar izlənir |
 | `window` | "gün" | "həftə" | "ay" |
-| `used` | Bu intervalda istifadə edilmiş xərc (sent) |
-| `limit` | Hədd (sent) |
-| `resetAt` | İntervalın sıfırlandığı vaxt |
-| `createdAt` | Ani görüntünün qeydə alındığı vaxt |
+| `used` | Bu pəncərədə istifadə olunan xərc (sent) |
+| `limit` | Limit (sent) |
+| `resetAt` | Pəncərə sıfırlandıqda |
+| `createdAt` | Snapshot çəkiləndə |
 
-Ani görüntülər xərci > 0 olan **hər sorğuda** qeydə alınır və aşağıdakılar üçün istifadə olunur:
+Snapshotlar alınır** hər istəyə görə** > 0 dəyərindən istifadə edən və istifadə olunan:
 
-- İdarəetmə panelində kvotanın gedişat zolağını göstərmək
-- 30 günlük kvota tendensiyası qrafiklərini göstərmək
-- İstifadə həddə yaxınlaşdıqda xəbərdarlıqları işə salmaq
+- İdarə panelində kvota irəliləyiş çubuğunu göstərin
+- 30 günlük kvota trend qrafiklərini göstərin
+- İstifadə limitə yaxınlaşdıqda xəbərdarlıqları işə salın
+
+---
+
+## SenseNova Token Planı kvotası
+
+SenseNova Token Planı balansı yalnız API çıxarış düyməsini rədd edən SenseNova konsolu tərəfindən açıqlanır. Onu oxumaq üçün OmniRoute bağlantıda saxlanan konsol girişindən (`signin.sensecore.cn`) yeniləmə nişanı lazımdır. Biri olmadan əlaqə üçün heç bir kvota göstərilmir.
+
+**Hansı əlaqələr:** daxili `sensenova` provayderi və `providerSpecificData.baseUrl` hostu `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`) olan OpenAI və ya Antropik uyğunluqlu fərdi bağlantılar.
+
+**Tokenin saxlanması:** onun üçün tablosuna sahə yoxdur. Onu idarəetmə auth ( [MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md) ) tələb edən və `providerSpecificData` artıq saxlanmış düymələrlə birləşdirən API provayder bağlantısı vasitəsilə yazın:
+
+```bash
+curl -X PUT http://localhost:20128/api/providers/<connection-id> \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
+```
+
+`sensenovaRefreshToken` və `sensenovaAccessToken` `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`) daxilində siyahıya alınmışdır, buna görə də onlar istirahətdə şifrələnir və provayderin API cavablarından çıxarılır.
+
+**Sonra nə olacaq** (`open-sse/services/sensenovaQuotaFetcher.ts`):
+
+- Kvota oxuyucusu `https://signin.sensecore.cn/oauth2/token` -da yeniləmə nişanını konsol giriş nişanı ilə mübadilə edir (təxminən 3 saat və ya konsolun qaytardığı `expires_in` ) və fırlanan `sensenovaRefreshToken`, `sensenovaAccessToken` və `sensenovaAccessTokenExpiresAt` yenidən əlaqəyə yazır.
+- Konsol hər birjada yeniləmə nişanını fırladır və əvvəlkini etibarsız edir, ona görə də eyni nişanı iki əlaqə və ya iki OmniRoute nümunəsində saxlamayın.
+- Balans `https://platform.sensenova.cn/lite/console/v1/tokenplan/pool-usage` gəlir; hesabın defolt hovuzu iki pəncərə, `5h` və `7d` olaraq bildirilir.
+
+---
+
+## OpenAdapter plan kvotası
+
+OpenAdapter əlaqələri öz plan kvotasını göstərir** İstifadə → Provayder Limitləri** , `https://api.openadapter.in/v1/usage` dən chat (`open-sse/services/usage/openadapter.ts`) ilə eyni API düyməsi ilə oxuyun. OpenAdapter dörd pəncərə üçün sorğu sayılarını deyil, faizləri bildirir: 5 saatlıq, gündəlik, həftəlik və aylıq. Gündəlik pəncərə yalnız göstərilir və heç vaxt marşrutdan hesab götürmür. Başqa bir hostda xüsusi baza URL ilə əlaqə heç bir kvota göstərmir, çünki onun açarı heç vaxt OpenAdapter a göndərilmir.
 
 ---
 
 ## REST API
 
-### İstifadə qeydlərinin siyahısını əldə edin
+### İstifadə qeydlərinin siyahısı
 
 ```bash
 GET /api/usage?range=7d&limit=100
@@ -283,7 +314,7 @@ Cavab:
 }
 ```
 
-### Analitika xülasəsini əldə edin
+### Analitika Xülasəsini əldə edin
 
 ```bash
 GET /api/usage/analytics?range=7d&groupBy=model
@@ -311,26 +342,26 @@ Cavab:
 }
 ```
 
-### İstifadə analitikasını sorğulayın
+### Sorğu İstifadəsi Analitikası
 
-İstifadə məlumatlarına birbaşa REST ixrac son nöqtələri ilə deyil, idarəetmə paneli və ya MCP alətləri vasitəsilə daxil olunur. Mövcud analitika imkanları:
+İstifadə datasına birbaşa REST ixrac son nöqtələri deyil, tablosuna və ya MCP alətləri vasitəsilə daxil olur. Mövcud analitika:
 
-- **`/api/usage/analytics`** — ümumiləşdirilmiş istifadə göstəriciləri (model, provayder, açar üzrə qruplaşdırma)
-- **`/api/usage/quota`** — hər API açarı üzrə cari kvota vəziyyəti
-- **`/api/usage/history`** — sorğu tarixçəsi jurnalları
+- **`/api/usage/analytics`** — məcmu istifadə ölçüləri (model, provayder, açar üzrə qrup)
+- **`/api/usage/quota`** API açarı üçün — cari kvota statusu
+- **`/api/usage/history`** — sorğu tarixçəsi qeydləri
 
 ---
 
-## MCP alətləri
+## MCP Alətləri
 
-İki MCP aləti istifadə məlumatlarını agentlərə təqdim edir (baxın: `open-sse/mcp-server/tools/`):
+İki MCP aləti istifadə məlumatlarını agentlərə təqdim edir (bax `open-sse/mcp-server/tools/`):
 
-| Alət                    | Təsvir                                                 |
-| ----------------------- | ------------------------------------------------------ |
-| `omniroute_cost_report` | Verilmiş dövr üçün hər açar üzrə xərc hesabatı yaradır |
-| `omniroute_check_quota` | API açarı üçün cari kvota vəziyyətini qaytarır         |
+| Alət                    | Təsvir                                                  |
+| ----------------------- | ------------------------------------------------------- |
+| `omniroute_cost_report` | Müəyyən bir dövr üçün açar başına xərc hesabatı yaradır |
+| `omniroute_check_quota` | API açarı üçün cari kvota statusunu qaytarır            |
 
-Agent çağırışı nümunəsi:
+Nümunə agent çağırışı:
 
 ```json
 {
@@ -341,67 +372,70 @@ Agent çağırışı nümunəsi:
 
 ---
 
-## Saxlama və təmizləmə
+## Saxlama və Təmizləmə
 
-İstifadə məlumatlarının həcmi hər sorğu üçün ~1-10KB artır. Böyük miqyasda bu, əhəmiyyətli həcmə çata bilər.
+İstifadə məlumatları hər sorğu üçün ~ 1-10KB artır. Miqyasda bu əhəmiyyətli ola bilər.
 
-### Saxlama parametrləri
+### Saxlama Parametrləri
 
-İstifadə tarixçəsinin saxlanması istifadəçi interfeysindəki Verilənlər bazası parametrləri və ya `/api/settings/database` vasitəsilə tənzimlənir.
+İstifadə tarixçəsinin saxlanması UI -da verilənlər bazası parametrləri və ya `/api/settings/database` vasitəsilə konfiqurasiya edilir.
 
-Standart olaraq, istifadə tarixçəsi **90 gün** saxlanılır.
+Varsayılan olaraq, istifadə tarixçəsi üçün saxlanılır** 90 gün** .
+
+Provayder kvotası snapshotları 90 günlük daxili kəsmə ilə ayrıca silinir. Saxlanmış dəyər onu əvəz edir:** Kvota Snapshotları (günlər)** Verilənlər Bazasının Parametrlərində 1-dən 365-ə qədər, `retention.quotaSnapshots` API də isə 1-dən 3650-ə qədər qəbul edilir. Həmin tablosunun səhifəsində hər hansı saxlama eyni zamanda sahədə göstərilən dəyəri saxlayır.
 
 ### Təmizləmə
 
 Köhnə qeydlər `src/lib/db/cleanup.ts` tərəfindən təmizlənir:
 
-- Arxa planda işləyən cron prosesi tərəfindən başladılır
-- `usage_history` cədvəlindən yaşı konfiqurasiya edilmiş `usageHistory` saxlama müddətini keçən qeydləri silir
+- Arxa fon cron prosesi tərəfindən tetiklenir
+- Konfiqurasiya edilmiş `usageHistory` saxlama parametrindən daha köhnə `usage_history` dan qeydləri silir
+- Saxlama parametri həmin limitin pəncərəsindən qısa olsa belə, sətirləri hər bir açar üçün həftəlik USD limiti və ya input/output token limiti saxlayır.
 
-### Saxlama həcminin hesablanması
+### Saxlama Təxmini
 
-| Sorğu tezliyi     | 30 günlük saxlama həcmi | 90 günlük saxlama həcmi |
-| ----------------- | ----------------------- | ----------------------- |
-| 100 sorğu/gün     | ~3MB                    | ~9MB                    |
-| 1,000 sorğu/gün   | ~30MB                   | ~90MB                   |
-| 10,000 sorğu/gün  | ~300MB                  | ~900MB                  |
-| 100,000 sorğu/gün | ~3GB                    | ~9GB                    |
+| Sorğu dərəcəsi  | 30 günlük saxlama | 90 günlük saxlama |
+| --------------- | ----------------- | ----------------- |
+| 100 req/day     | ~ 3MB             | ~ 9MB             |
+| 1,000 req/day   | ~ 30MB            | ~ 90MB            |
+| 10,000 req/day  | ~ 300MB           | ~ 900MB           |
+| 100,000 req/day | ~ 3GB             | ~ 9GB             |
 
-Çox yüksək trafik zamanı aşağıdakıları nəzərdən keçirin:
+Çox yüksək trafik üçün nəzərə alın:
 
-- Verilənlər bazası parametrləri vasitəsilə saxlama müddətini azaltmaq
-- Xam qeydlər əvəzinə `aggregated_metrics` istifadə etmək (yalnız analitika üçün)
+- Database Parametrləri vasitəsilə saxlama müddətinin azaldılması
+- Xam qeydlər əvəzinə `aggregated_metrics` istifadə (yalnız analitika üçün)
 
 ---
 
-## Xərclərin optimallaşdırılması üçün məsləhətlər
+## Xərclərin optimallaşdırılmasına dair göstərişlər
 
-### 1. Düzgün modeldən istifadə edin
+### 1. Doğru Modeldən istifadə edin
 
 ```bash
-# Sürətli cavab — ucuz və sürətli modeldən istifadə edin
+# Quick answer — use cheap + fast
 curl -d '{"model":"auto/fast","messages":[...]}'
 
-# Mürəkkəb tapşırıq — keyfiyyətli modeldən istifadə edin
+# Complex task — use quality
 curl -d '{"model":"auto/smart","messages":[...]}'
 ```
 
 ### 2. Keşləməni aktivləşdirin
 
-Anthropic prompt keşləməsi **təkrarlanan kontekstdə 90% qənaət** təmin edir:
+Anthropic operativ keşləmə saxlayır** 90% təkrar kontekstdə** :
 
 ```ts
-// Keşləmə avtomatikdir — sadəcə eyni böyük sistem promptunu daxil edin
+// The caching is automatic — just include the same large system prompt
 const response = await openai.chat({
   model: "claude-sonnet-4-5",
-  system: longSystemPrompt, // Avtomatik keşlənəcək
+  system: longSystemPrompt, // Will be cached automatically
   messages: [{ role: "user", content: "..." }],
 });
 ```
 
 ### 3. Sıxılmadan istifadə edin
 
-RTK + Caveman sıxılması **alətlərdən intensiv istifadə olunan sessiyalarda 15-95% qənaət** təmin edir:
+RTK + Caveman sıxılma qənaət edir** Alət tələb edən seanslarda 15-95%** :
 
 ```ts
 const config = {
@@ -412,17 +446,17 @@ const config = {
 };
 ```
 
-### 4. Hər açar üçün kvota təyin edin
+### 4. Hər Açar Kvotasını təyin edin
 
-Nəzarətsiz xərclərin qarşısını almaq üçün həmişə `quotaLimit` təyin edin:
+Qaçış xərclərin qarşısını almaq üçün həmişə `quotaLimit` təyin edin:
 
 ```ts
-await updateApiKey(keyId, { quotaLimit: 10_00 }); // Ayda $10 limiti
+await updateApiKey(keyId, { quotaLimit: 10_00 }); // $10/month cap
 ```
 
-### 5. Ən çox istifadə edənləri yoxlayın
+### 5. Ən yaxşı istehlakçıları yoxlayın
 
-API açarına görə qruplaşdırmaq və xərcə görə sıralamaq üçün idarəetmə panelindən və ya **`/api/usage/analytics`** ünvanından istifadə edin:
+Tablosundan istifadə edin və ya**`/api/usage/analytics`** API açarı ilə qruplaşdırmaq və qiymətə görə çeşidləmək:
 
 ```bash
 GET /api/usage/analytics?groupBy=apiKey
@@ -432,30 +466,30 @@ GET /api/usage/analytics?groupBy=apiKey
 
 ## Problemlərin aradan qaldırılması
 
-### "Xərc gözləniləndən yüksəkdir"
+### “Xərc gözləniləndən yüksəkdir”
 
-1. **`/api/usage/analytics?groupBy=model`** ünvanını yoxlayın — bahalı modeli tapın
-2. **`/api/usage/analytics?groupBy=apiKey`** ünvanını yoxlayın — ən çox istifadə edəni tapın
-3. Qiymət məlumatlarının aktual olduğunu yoxlayın: `POST /api/pricing/sync`
+1. Yoxlayın**`/api/usage/analytics?groupBy=model`** — bahalı modeli tapın
+2. Yoxlayın**`/api/usage/analytics?groupBy=apiKey`** — ağır istehlakçı tapır
+3. Qiymət məlumatlarının güncəl olduğunu yoxlayın: `POST /api/pricing/sync`
 
-### "Qeydlər çatışmır"
+### "Rekordlar yoxdur"
 
-- İdarəetmə paneli → Verilənlər bazası → Təmizləmə bölməsində verilənlər bazasının saxlama parametrlərini yoxlayın — köhnə qeydlər dövri təmizləmə tapşırığı (`src/lib/db/cleanup.ts`) tərəfindən silinir
-- `src/lib/db/usage*.ts` daxilində xətaları yoxlayın — verilənlər bazasına yazma xətaları jurnala yazılır, lakin istifadəçiyə göstərilmir
-- Sorğunun həqiqətən `chatCore` funksiyasına çatdığını yoxlayın — kombo marşrutlaşdırmasını yoxlayın
+- Dashboard → Database → Cleanup altında DB saxlama parametrlərini yoxlayın — köhnə qeydlər dövri təmizləmə tapşırığı ilə silinir (`src/lib/db/cleanup.ts`)
+- `src/lib/db/usage*.ts` — DB -də səhvləri yoxlayın, yazma uğursuzluqları qeyd olunur, lakin aşkar edilmir
+- Sorğunun həqiqətən `chatCore` — çatdığını yoxlayın, birləşmiş marşrutu yoxlayın
 
-### "Kvota tətbiq edilmir"
+### “Kvota tətbiq edilmir”
 
 - Açarın `quotaLimit` parametrini yoxlayın
-- `quotaWindow` parametrinin düzgün təyin olunduğunu yoxlayın
-- `quotaSnapshots` qeydlərini axtarın — onlar hər sorğuda yaradılmalıdır
+- `quotaWindow` düzgün qurulduğunu yoxlayın
+- `quotaSnapshots` qeydləri — axtarın, onlar hər sorğuda yaradılmalıdır
 
 ---
 
 ## Həmçinin baxın
 
-- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — İstifadə cədvəllərinin sxemi
-- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — Qiymət sinxronizasiyası üçün mühit dəyişənləri
-- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — `auto/fast`, `auto/cheap` xərcləri necə azaldır
-- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Tam `/api/usage/*` istinad sənədi
+- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — İstifadə cədvəlləri üçün sxem
+- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — pricing sync env vars
+- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Necə `auto/fast`, `auto/cheap` xərcləri azaldır
+- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Tam `/api/usage/*` arayışı
 - Mənbə: `open-sse/services/usage.ts`, `src/lib/usageAnalytics.ts`, `src/lib/db/usage*.ts`

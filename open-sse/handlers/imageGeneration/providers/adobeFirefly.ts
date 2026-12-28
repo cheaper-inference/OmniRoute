@@ -11,7 +11,7 @@
 // See web_providers/adobe_atach_images.txt for live captures.
 
 import { sanitizeErrorMessage } from "../../../utils/error.ts";
-import { saveImageErrorResult, saveImageSuccessResult } from "../../imageGeneration.ts";
+import { saveImageErrorResult, saveImageSuccessResult } from "../../imageResult.ts";
 import {
   AdobeFireflyError,
   adobeFireflyGenerateImage,
@@ -109,18 +109,22 @@ export async function handleAdobeFireflyImageGeneration({
       if (!referenceCount || referenceCount > resolvedModel.maxReferences) {
         // The edit is valid; this target cannot satisfy it. A 422 lets edit
         // combos try a different model even on the same Firefly account.
-        return saveImageErrorResult({
-          provider,
-          model,
-          status: 422,
-          path: "/v1/images/edits",
-          startTime,
-          error: {
-            message: "Selected Adobe Firefly model cannot use all supplied edit images",
-            code: "unsupported_reference_count",
-            type: "invalid_request_error",
-          },
-        });
+        // No references have been uploaded and generation has not been submitted.
+        return {
+          ...saveImageErrorResult({
+            provider,
+            model,
+            status: 422,
+            path: "/v1/images/edits",
+            startTime,
+            error: {
+              message: "Selected Adobe Firefly model cannot use all supplied edit images",
+              code: "unsupported_reference_count",
+              type: "invalid_request_error",
+            },
+          }),
+          submissionState: "not-submitted" as const,
+        };
       }
     }
     const sourceImageIds =

@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
-// #18825: GitHub Copilot serves its MAI Code models (mai-code-1.1-flash, mai-code-2-flash)
+// #18825: GitHub Copilot serves its MAI Code models (mai-code-2-flash, mai-code-2, ...)
 // on /responses only. /chat/completions answers 400 no_available_model_endpoints, even when
 // the live /models entry lists both endpoints. Like the codex ids (9router#102), an
 // uncatalogued mai-code-* id must get a Responses body and go to /responses.
@@ -28,7 +28,9 @@ const { inferGithubUnsyncedTargetFormat } =
   await import("../../src/sse/services/githubResponsesFallback.ts");
 
 const RESPONSES_URL = "https://api.githubcopilot.com/responses";
-const MODEL = "mai-code-2-flash";
+// mai-code-2-flash is in the curated catalog since #18825; mai-code-2 is a real Copilot id
+// that is not, so it still exercises the uncatalogued path.
+const MODEL = "mai-code-2";
 const executor = new GithubExecutor();
 
 test.after(() => {
@@ -97,11 +99,7 @@ test("GithubExecutor.buildUrl keeps mai-code on /responses under an explicit Cha
 test("getModelTargetFormat tags uncatalogued mai-code ids on github, gh and ghe-copilot", () => {
   for (const providerId of ["github", "gh", "ghe-copilot"]) {
     assert.equal(getModelTargetFormat(providerId, MODEL), "openai-responses", providerId);
-    assert.equal(
-      getModelTargetFormat(providerId, "MAI-Code-2-Flash"),
-      "openai-responses",
-      providerId
-    );
+    assert.equal(getModelTargetFormat(providerId, "MAI-Code-2"), "openai-responses", providerId);
   }
 });
 
@@ -118,7 +116,7 @@ test("inferGithubUnsyncedTargetFormat covers mai-code ids, provider prefixes and
       providerId
     );
     assert.equal(
-      inferGithubUnsyncedTargetFormat(providerId, "MAI-Code-2-Flash"),
+      inferGithubUnsyncedTargetFormat(providerId, "MAI-Code-2"),
       "openai-responses",
       providerId
     );

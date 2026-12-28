@@ -6,25 +6,8 @@
 
 @AGENTS.md
 
-**Iwu oru ngo niile na-ebi na [`AGENTS.md`](AGENTS.md)** — bụ otu isi iyi nke eziokwu maka onye inyeaka AI ọ bụla; mbubata n'elu ebugola ya. Etinyekwala iwu oru ngo ebe a. Ihe niile dị n'okpuru na-emetụta ONLY na Claude Code — nhazi ọrụ nke iwu akọwarala na `AGENTS.md`.
-
-## Nkọwapụta koodu ọrụ osisi — Claude
-
-- Kwado ngalaba ntọala na onye ọrụ site na `AskUserQuestion` (Hard Rule #19) belụsọ na ha agwala gị.
-- Mepụta osisi ọrụ na `scripts/dev/new-worktree.sh <branch> <confirmed-base>` (ọ na-ada n'okpuru `.claude/worktrees/`, hard-links `node_modules` na mbipụta `.husky/_`), wee kpọọ `EnterWorktree` na `path` ya. Na-agafe isi mgbe niile: na-enweghị ya script na-ahọrọ `release/*` kachasị elu, nke nwere ike ọ gaghị abụ nke onye ọrụ kwadoro. Osisi na-arụ ọrụ nke `EnterWorktree` na-emepụta n'onwe ya enweghị njikọ siri ike ma ọ bụ nko, ya mere, ọ dịghị ụzọ ntinye ụzọ na-agba ọsọ na ya.
+Iwu nke ndị niile nyere aka na-ekekọrịta dị na [AGENTS.md](../../../AGENTS.md). Mbubata dị n'elu na-ebu ha.
 
 ## Subagents na git
 
-Subagent ọ bụla metụrụ git (Agent Tool or Workflow script) na-enweta iwu siri ike #22 a's `git stash` ban verbatim n'ime ngwa ngwa — nlọghachite ndekọ nke ihe ndekọ stash mere site na subgent.
-
-## Ịhazi arịa arịa dị elu — gabigara ụzọ
-
-Nkà ndị nwere ike na-ekwupụta ndabara n'okpuru `docs/superpowers/plans/`, `docs/superpowers/specs/` na `docs/research/`. Degharịa nke ọ bụla na `_tasks/` ya na `AGENTS.md` → "Atụmatụ & Nchọpụta Artifacts" tupu ịde ya, ma tinye ya na `git -C _tasks …`, ọ dịghị mgbe na isi repo.
-
-## Ikpochapụ faịlụ — `_artifacts/`, ọ bụghị `/tmp`
-
-Ihe oru ngo a na-akpochapu ihe nkedo oge nke njikota (`/tmp/claude-*/…`). Dee faịlụ nwa oge — mbupụ, zips emepụtara, mpụta otu oge — gaa `/home/diegosouzapw/dev/proxys/OmniRoute/_artifacts/`: ụzọ `_*` mgbọrọgwụ gitignored, yabụ onye ọrụ na-achọpụta ma hichapụ ọkọ niile n'otu ebe. Atụmatụ na-adịgide adịgide, nkọwapụta, nyocha na nkwụsị aka na-aga `_tasks/` (Hard Rule #23).
-
-## Isi uhie
-
-Iji mee ka ọnọdụ uhie chịkọbara (base n'ọnụ + red PRs), jiri nkà `/sweep-reds`.
+Mgbe ị na-enye onye nnọchi anya ọrụ Git, tinye n'ime ntuziaka ya mmachibido iwu `git stash` site na iwu siri ike #22a.

@@ -325,6 +325,11 @@ test("the live table differs from the hand-maintained table only in the recorded
   );
   // W15 adds the Nabh Cloud row with access but no token allowance.
   const nabhCloud = { before: undefined, after: ["recurring", "not counted", "—", "caution", "1"] };
+  // #19940 adds three documented Gemini Flash IDs.
+  const gemini = {
+    before: ["uncapped", "uncapped\\*", "—", "caution", "4"],
+    after: ["uncapped", "uncapped\\*", "—", "caution", "7"],
+  };
   // W23 adds the Merkium and Gonka Broker rows.
   const w23 = {
     merkium: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "ok", "7"] },
@@ -341,10 +346,14 @@ test("the live table differs from the hand-maintained table only in the recorded
     },
     kilocode: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "12"] },
   };
-  if (oldRows.size === 87) {
+  if (oldRows.size === 86 && oldRows.has("kilocode") && !oldRows.has("logfare")) {
+    // The latest derived table already includes #23022 and Logfare retirement.
+    assert.deepEqual(differences, { gemini });
+  } else if (oldRows.size === 87) {
     // The 2026-12-17 derived refresh wrote the generated table through the #23022 rows.
     // Logfare shut down the same day, so its row is the only difference until the next refresh.
     assert.deepEqual(differences, {
+      gemini,
       logfare: {
         before: ["recurring", "behind a Discord check", "—", "caution", "4"],
         after: undefined,
@@ -355,6 +364,7 @@ test("the live table differs from the hand-maintained table only in the recorded
     // Logfare shut down 2026-12-17: its catalog row leaves, so the hand-written
     // table (still carrying the row until the next derived refresh) differs by it.
     assert.deepEqual(differences, {
+      gemini,
       ...pr23022,
       logfare: {
         before: ["recurring", "behind a Discord check", "—", "caution", "4"],
@@ -363,10 +373,10 @@ test("the live table differs from the hand-maintained table only in the recorded
     });
   } else if (oldRows.size === 84) {
     // The 2026-12-13 derived refresh wrote the generated table through the Nabh Cloud row.
-    assert.deepEqual(differences, { ...w23, ...pr23022 });
+    assert.deepEqual(differences, { gemini, ...w23, ...pr23022 });
   } else if (oldRows.size === 83) {
     // The release base's derived refresh includes the OVHcloud and AI Horde corrections.
-    assert.deepEqual(differences, { "nabh-cloud": nabhCloud, ...w23, ...pr23022 });
+    assert.deepEqual(differences, { gemini, "nabh-cloud": nabhCloud, ...w23, ...pr23022 });
   } else {
     // The derived refresh (#22367) wrote the generated table with every row through MartLLM and the
     // Antigravity roster (74 rows). W11 adds JamAI Base.
@@ -374,6 +384,7 @@ test("the live table differs from the hand-maintained table only in the recorded
     // W11, Radar v2 plan 09 W01, W12, W16, W18 and the 2026-12-10 OVHcloud and AI Horde
     // corrections account for the differences from the refreshed table.
     assert.deepEqual(differences, {
+      gemini,
       // 2026-12-10: https://oai.endpoints.kepler.ai.cloud.ovh.net answers x-ratelimit-limit-year: 1.
       ovhcloud: { before: ["keyless", "—", "—", "ok", "5"], after: undefined },
       // 2026-12-10: https://aihorde.net/api/v2/status/models?type=text has no worker for Qwen Flash Next.

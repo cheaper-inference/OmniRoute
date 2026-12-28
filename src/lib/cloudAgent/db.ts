@@ -134,13 +134,18 @@ export function getCloudAgentTaskById(id: string): CloudAgentTaskRow | null {
     .get(id) as CloudAgentTaskRow | null;
 }
 
-export function getCloudAgentTasksByProvider(providerId: string, limit = 50): CloudAgentTaskRow[] {
+export function getCloudAgentTasksByProvider(
+  providerId: string,
+  limit = 50,
+  status: string | null = null
+): CloudAgentTaskRow[] {
   const db = getDbInstance();
   return db
     .prepare(
-      "SELECT * FROM cloud_agent_tasks WHERE provider_id = ? ORDER BY created_at DESC LIMIT ?"
+      `SELECT * FROM cloud_agent_tasks WHERE provider_id = ? AND status = COALESCE(?, status)
+       ORDER BY created_at DESC LIMIT ?`
     )
-    .all(providerId, limit) as CloudAgentTaskRow[];
+    .all(providerId, status, limit) as CloudAgentTaskRow[];
 }
 
 export function getCloudAgentTasksByStatus(status: string, limit = 50): CloudAgentTaskRow[] {

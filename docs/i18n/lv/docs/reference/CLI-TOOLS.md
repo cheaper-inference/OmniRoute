@@ -50,19 +50,19 @@ omniroute setup-codex        omniroute setup-claude       omniroute setup-openco
 omniroute setup-cline        omniroute setup-kilo         omniroute setup-continue
 omniroute setup-cursor       omniroute setup-roo          omniroute setup-crush
 omniroute setup-goose        omniroute setup-qwen         omniroute setup-aider
-omniroute setup-5dive        omniroute setup-zed
-omniroute setup-whycodes
+omniroute setup-5dive        omniroute setup-zed          omniroute setup-whycodes
+omniroute setup-omp
 ```
 
-Katrs no tiem pieņem `--remote <url> --api-key <key>` (vietējā rīka konfigurēšana pret attālo OmniRoute), `--dry-run` (priekšskatījums bez rakstīšanas) un `--port`. Rīki bez modeļa automātiskās noteikšanas (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) izmanto `--model <id>` (un `--yes` neinteraktīviem skrējieniem). `setup-5dive` ir tā recepte, kas neraksta zem `$HOME`: tā konfigurē 5dive aģentu floti, flotes resursdatorā ierakstot saknes autentifikācijas profilu, tāpēc tā tiek atkārtoti izpildīta, izmantojot `sudo`, un tai nav sava attālā režīma. Lai palaistu CLI ar ievadītu pareizo env un vispār bez konfigurācijas, izmantojiet vispārējo `omniroute run <target>` palaišanas programmu (claude, codex, aider, goose, opencode, qwen, gemini, Whycodes — mērķi un aizstājvārdi nāk no `bin/cli/cli-manifest.mjs`); mantotās katra rīka palaišanas ierīces `omniroute launch` (Claude Code) un `omniroute launch-codex` (Codex) joprojām ir pieejamas. Gemini CLI ir tikai palaišanai: tas ir `omniroute run` mērķis, taču tam nav `setup-*`/`configure` receptes.
+Katrs no tiem pieņem `--remote <url> --api-key <key>` (vietējā rīka konfigurēšana pret attālo OmniRoute), `--dry-run` (priekšskatījums bez rakstīšanas) un `--port`. Rīki bez modeļa automātiskās noteikšanas (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) izmanto `--model <id>` (un `--yes` neinteraktīviem skrējieniem). `setup-5dive` ir tā recepte, kas neraksta zem `$HOME`: tā konfigurē 5dive aģentu floti, flotes resursdatorā ierakstot saknes autentifikācijas profilu, tāpēc tā tiek atkārtoti izpildīta, izmantojot `sudo`, un tai nav sava attālā režīma. Lai palaistu CLI ar ievadītu pareizo env un vispār bez konfigurācijas, izmantojiet vispārējo `omniroute run <target>` palaišanas programmu (claude, codex, aider, goose, opencode, qwen, gemini, Whycodes, omp — mērķi un aizstājvārdi nāk no `bin/cli/cli-manifest.mjs`); mantotās katra rīka palaišanas ierīces `omniroute launch` (Claude Code) un `omniroute launch-codex` (Codex) joprojām ir pieejamas. Gemini CLI ir paredzēts tikai palaišanai: tas ir `omniroute run` mērķis, taču tam nav `setup-*`/`configure` receptes.
 
-> **Pilna atsauce:** galvenā tabula — tas, ko raksta katra komanda, katrs karogs, vietējais vai tālvadības pults un kuri rīki vēlas `/v1` sufiksu — atrodas** [CLI integrācijas](../guides/CLI-INTEGRATIONS.md)** .
+> **Pilna atsauce:** galvenā tabula — ko raksta katra komanda, katrs karodziņš, lokālais vai tālvadības pults un kuri rīki vēlas izmantot `/v1` sufiksu —** [CLI integrācijas](../guides/CLI-INTEGRATIONS.md)** .
 
 ### Palaižot tos konteinerā
 
-`setup-*` komanda, kas izpildīta OmniRoute konteinerā, ieraksta konteinera mājā, ko neviens CLI resursdators nelasa un kas pazūd kopā ar konteineru. OmniRoute to nosaka un iziet `2` ar instrukcijām, nevis rakstot. Divi atbalstīti tālākie virzieni — instalējiet CLI resursdatorā un `omniroute connect` konteinerā vai iestatiet konfigurācijas direktorijus un iestatiet `CLI_CONFIG_HOME` ( `host` izveides profils). Katra `setup-*` komanda, kā arī `omniroute configure` un `omniroute config set`, pieņem `--allow-container-write`, konfigurējot konteinera pašu CLIs tas ir tas, ko jūs patiesībā domājāt; `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` to pašu dara serverim. Skatiet [Docker rokasgrāmatu → resursdatora CLI rīku konfigurēšana](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
+`setup-*` komanda, kas izpildīta OmniRoute konteinerā, ieraksta konteinera mājā, ko neviens CLI resursdators nelasa un kas pazūd kopā ar konteineru. OmniRoute to nosaka un iziet `2` ar instrukcijām, nevis rakstot. Divi atbalstīti veidi, kā — instalēt CLI resursdatorā un `omniroute connect` konteinerā vai saistīt un pievienot konfigurācijas direktorijas un iestatīt `CLI_CONFIG_HOME` ( `host` sastādīšanas profils). Katra `setup-*` komanda, kā arī `omniroute configure` un `omniroute config set`, pieņem `--allow-container-write` konfigurējot konteinera pašu CLIs, ko jūs patiesībā domājāt; `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` dara to pašu serverim. Skatiet [Docker rokasgrāmatu → resursdatora CLI rīku konfigurēšana](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
 
-Informācijas panelis** piemērot beigu punktu** (`POST /api/cli-tools/apply`) ievieš to pašu aizsardzību: konteinerā atbild raksts, kura mērķis nav piesaistīts resursdatoram.**`422`** ar `containerEphemeralTarget: true`, drošas kļūdas teksts un — rīkiem ar resursdatora recepti (claude, codex, opencode, cline, kilo, turpināt) — `hostSetupCommand` (piem., `omniroute setup-opencode`), lai tā vietā darbotos resursdatorā; nekas nav rakstīts. `dryRun: true` turpina strādāt konteinera režīmā un atgriež rediģētu priekšskatījuma + mērķa ceļu, nepieskaroties diskam. Priekšskatījuma saturs nav kopēšanai vai importēšanai nepieciešama akreditācijas datu konfigurācija. Lietojiet ar oriģinālajām tool/base URL/API key/model ieejām resursdatorā vai izmantojiet norādīto saimniekdatora puses iestatīšanas komandu. Skatiet [CLI konfigurācijas drošību](../security/CLI-CONFIGURATION.md), lai iegūtu priekšskatījuma galveni un pieprasītu līgumu. Šāda rīcība ir tīša, un `tests/unit/api/cli-tools/apply-container-guard.test.ts` to aizsargā no regresijas — nekad "nelabojiet" 422, noņemot aizsargu.
+Informācijas panelis** piemērot beigu punktu** (`POST /api/cli-tools/apply`) ievieš to pašu aizsardzību: konteinerā atbild ieraksts, kura mērķis nav piesaistīts resursdatoram.**`422`** ar `containerEphemeralTarget: true`, drošās kļūdas teksts un — rīkiem ar resursdatora recepti (claude, codex, opencode, cline, kilo, turpināt) — a `hostSetupCommand` (piemēram, `omniroute setup-opencode`), lai tā vietā palaistu resursdatorā; nekas nav rakstīts. `dryRun: true` turpina strādāt konteinera režīmā un atgriež rediģētu priekšskatījuma + mērķa ceļu, nepieskaroties diskam. Priekšskatījuma saturs nav akreditācijas datu konfigurācija, ko kopēt vai importēt. Lietojiet ar oriģinālajām tool/base URL/API key/model ieejām resursdatorā vai izmantojiet norādīto saimniekdatora puses iestatīšanas komandu. Skatiet [CLI konfigurācijas drošību](../security/CLI-CONFIGURATION.md) priekšskatījuma galvenei un pieprasījuma līgumam. Šāda rīcība ir apzināta, un `tests/unit/api/cli-tools/apply-container-guard.test.ts` — to aizsargā no regresijas, nekad "nelabojiet" 422, noņemot aizsargu.
 
 ---
 
@@ -337,6 +337,9 @@ cargo install smelt  # Rust-based
 # Pi coding agent
 npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 
+# Oh My Pi (omp)
+npm install -g @oh-my-pi/pi-coding-agent
+
 # jcode
 # see https://github.com/1jehuang/jcode for install
 ```
@@ -446,9 +449,67 @@ EOF
 
 ---
 
+#### Ak, mans Pi (omp)
+
+[Oh My Pi](https://github.com/can1357/oh-my-pi) ir termināļa kodēšanas aģents, kas nolasa pielāgotus ar OpenAI saderīgus pakalpojumu sniedzējus no `~/.omp/agent/models.yml`. Automatizētā recepte ir `omniroute setup-omp` (sasniedzama arī kā `omniroute configure omp`, kas vispirms pievieno katra loma modeļa atlasītāju). Tas ieraksta divus failus zem `~/.omp/agent/`:
+
+- `models.yml` — `providers.omniroute` bloks ar `api: openai-completions`, `baseUrl` ieskaitot `/v1`, `authHeader: true`, `apiKey: OMNIROUTE_API_KEY` (vides mainīgais NAME — atslēgas vērtība nekad nenonāk diskā) un strukturētu atklāšanas konfigurāciju, tāpēc kataloga modeļi tiek parādīti automātiski. Esošie nodrošinātāji tiek saglabāti, mantotais `models.json` tiek migrēts uz `models.yml` (nekad nav bloķēts), un neparsējams `models.yml` tiek noraidīts, nevis pārrakstīts.
+- `config.yml` — izvēles `modelRoles` sapludināšana. Ir rakstītas tikai jūsu izvēlētās lomas; neatlasītās lomas un nesaistītās iestatījumu atslēgas paliek neskartas.
+
+**Instalējiet** (izvēlieties vienu; oficiālās metodes no [oh-my-pi](https://github.com/can1357/oh-my-pi) ):
+
+```bash
+# macOS / Linux
+curl -fsSL https://omp.sh/install | sh
+
+# Homebrew
+brew install can1357/tap/omp
+
+# bun (recommended) or npm
+bun install -g @oh-my-pi/pi-coding-agent
+npm install -g @oh-my-pi/pi-coding-agent
+
+# Windows (PowerShell)
+irm https://omp.sh/install.ps1 | iex
+```
+
+Desmit lomas un katra piespraušana (vērtības ir `omniroute/<id>` ar neobligātu `:thinking` sufiksu; `@alias` atsauces tiek pieņemtas un citētas YAML):
+
+| Loma      | Piespraudiet to ar                      |
+| --------- | --------------------------------------- |
+| `default` | `--model <id>` (vai `--role default=…`) |
+| `smol`    | `--role smol=<id>`                      |
+| `slow`    | `--role slow=<id>`                      |
+| `vision`  | `--role vision=<id>`                    |
+| `plan`    | `--role plan=<id>`                      |
+| `memory`  | `--role memory=<id>`                    |
+| `commit`  | `--role commit=<id>`                    |
+| `tiny`    | `--role tiny=<id>`                      |
+| `task`    | `--role task=<id>`                      |
+| `advisor` | `--role advisor=<id>`                   |
+
+`--roles-all` piešķir `--model` atlasi katrai lomai vienā piegājienā. `--dry-run` priekšskata abus failus bez rakstīšanas; `models.yml` (un `config.yml`, kad tajā tiek sapludinātas lomas) dublējums ar laikspiedolu tiek rakstīts pirms katras pārrakstīšanas (`--no-backup` atsakās).
+
+**Pārbaudīt:**
+
+```bash
+omniroute setup-omp --dry-run --model <id>          # preview, writes nothing
+omp models omniroute                                # list discovered OmniRoute models
+```
+
+**Pārbaude:** `omp -p "reply with the single word OK"` (vai `omniroute run omp --model glm/glm-5.2 -- -p "reply OK"` palaišanai bez rakstīšanas pret izolētu OMP māju).
+
+**Problēmu novēršana:**
+
+- **Kluss atkāpšanās variants:** ja `models.yml` ir nederīgs, omp saglabā savus iebūvētos pakalpojumu sniedzējus bez kļūdas — palaist `omp models omniroute`; tukšs saraksts nozīmē, ka OmniRoute nodrošinātājs netika ielādēts. Atkārtoti palaist `omniroute setup-omp` remontam.
+- `omniroute run omp` neraksta neko izturīgu: tas materializē īslaicīgi izolētu OMP home (noņemts izejot) un attīra pretrunīgos `OPENAI_*` / `ANTHROPIC_*` mainīgos no bērna vides.
+- **Ko omps redz:** atklājums atspoguļo OmniRoute's `/v1/models` viens pret vienu, tāpēc `/model` atlasītājs uzskaita katru modeli, ko serveris uzskaita — tostarp image/no-auth katalogus un kombinētos aizstājvārdus. Kombinācijas un pakalpojumu sniedzēji, kuru katalogā nav iekļauts `max_output_tokens` (piemēram `grok-cli`), tiek rādīti omp noklusējuma iestatījumi max-out un domāšanas līmeņiem. Sašauriniet sarakstu ar `omp models find <pattern>` un piespraudes lomām; Katra nodrošinātāja atlasīta `models:` ignorēšana joprojām tiek ievērota, ja to pievienojat ar roku.
+
+---
+
 #### Pi kodēšanas aģents
 
-Instalējiet oficiālo Pi kodēšanas aģenta pakotni ar `npm install -g --ignore-scripts @earendil-works/pi-coding-agent`. Pi nolasa pielāgotus pakalpojumu sniedzējus no `~/.pi/agent/models.json`; iestatiet `PI_CODING_AGENT_DIR`, lai pārvietotu visu aģenta direktoriju. Informācijas panelis seko šai ignorēšanai. Pi neatklāj modeļus no pielāgotajiem galapunktiem, tāpēc OmniRoute ieraksta atlasīto modeli `models[]`, izmantojot Pi `openai-completions` API un OmniRoute OpenAI saderīgo `/v1` galapunktu.
+Instalējiet oficiālo Pi kodēšanas aģenta pakotni ar `npm install -g --ignore-scripts @earendil-works/pi-coding-agent`. Pi nolasa pielāgotus pakalpojumu sniedzējus no `~/.pi/agent/models.json`; iestatiet `PI_CODING_AGENT_DIR`, lai pārvietotu visu aģenta direktoriju. Informācijas panelis seko šai ignorēšanai. Pi neatklāj modeļus no pielāgotiem galapunktiem, tāpēc OmniRoute ieraksta atlasīto modeli `models[]`, izmantojot Pi `openai-completions` API un OmniRoute OpenAI saderīgo `/v1` galapunktu.
 
 In**CLI Tools → Pi** , izvēlieties beigu punktu, API atslēgu un modeli, pārskatiet nodrošinātāja priekšskatījumu un pēc tam lietojiet. Priekšskatījums ir nodrošinātāja fragments: apvienojiet `providers.omniroute` ar esošo `models.json`, konfigurējot Pi manuāli, lai citi pakalpojumu sniedzēji un iestatījumi paliktu neskarti.
 
@@ -572,7 +633,7 @@ Izmantojiet to, ja VS Code Insiders ir konfigurēts pielāgotiem galapunktu mode
 - Aizstāt `sk-your-omniroute-key` ar API atslēgu, kas izveidota OmniRoute.
 - `url` laukam jānorāda uz `/api/v1/vscode/{token}/chat/completions`.
 - `modelsUrl` laukam jānorāda uz `/api/v1/vscode/{token}/models`.
-- Dodiet priekšroku parastajai `/v1` + nesēja galvenes plūsmai, ja klients atbalsta pielāgotas galvenes.
+- Dodiet priekšroku parastajai `/v1` + nesēja galvenes plūsmai, ja klients atbalsta pielāgotās galvenes.
 - URL iegultās pilnvaras ir saderības rezerves, un tās var parādīties redaktora žurnālos vai starpniekservera vēsturē.
 
 ---
@@ -594,194 +655,176 @@ Par**Kiro IDE** darbvirsmas lietotnē izmantojiet MITM galapunktu, ko OmniRoute 
 
 ## 10. Iekšējais OmniRoute CLI
 
-`omniroute` binārais fails nodrošina komandas servera dzīves cikla pārvaldībai, iestatīšanai, diagnostikai un pakalpojumu sniedzēju pārvaldībai. Ieejas punkts: `bin/omniroute.mjs`.
+`omniroute` binārais fails nodrošina komandas servera dzīves ciklam, iestatīšanai, diagnostikai un nodrošinātāja pārvaldībai. Ieejas punkts: `bin/omniroute.mjs`.
 
 ```bash
-omniroute                              # Palaist serveri (noklusējuma ports 20128)
-omniroute setup                        # Interaktīvs iestatīšanas vednis
-omniroute doctor                       # Pārbaudīt konfigurāciju, DB, portus un izpildlaika vidi
-omniroute providers list               # Konfigurētie pakalpojumu sniedzēju savienojumi
-omniroute providers test-all           # Pārbaudīt katru aktīvo savienojumu
-omniroute reset-password               # Atiestatīt administratora paroli
-omniroute logs                         # Straumēt pieprasījumu žurnālus
-omniroute health                       # Detalizēts darbspējas statuss (slēdži, kešatmiņa, atmiņa)
-omniroute --version                    # Izvadīt versiju
-omniroute --help                       # Parādīt visas komandas
+omniroute                              # Start server (default port 20128)
+omniroute setup                        # Interactive setup wizard
+omniroute doctor                       # Check config, DB, ports, runtime
+omniroute providers list               # Configured provider connections
+omniroute providers test-all           # Test every active connection
+omniroute reset-password               # Reset the admin password
+omniroute logs                         # Stream request logs
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute --version                    # Print version
+omniroute --help                       # Show all commands
 ```
 
 ### Iestatīšana un inicializācija
 
 ```bash
-omniroute setup                        # Interaktīvs iestatīšanas vednis
-omniroute setup --non-interactive      # CI/automatizācijas režīms (nolasa vides mainīgos un karogus)
-omniroute setup --password '<value>'   # Tieši iestatīt administratora paroli
+omniroute setup                        # Interactive setup wizard
+omniroute setup --non-interactive      # CI/automation mode (reads env vars + flags)
+omniroute setup --password '<value>'   # Set admin password directly
 omniroute setup --add-provider \
   --provider openai \
   --api-key '<value>' \
-  --test-provider                      # Pievienot un pārbaudīt pakalpojumu sniedzēju vienā darbībā
+  --test-provider                      # Add and test a provider in one shot
 ```
 
 Atpazītie vides mainīgie neinteraktīvai iestatīšanai:
 
-| Mainīgais           | Nolūks                                                                                     |
-| ------------------- | ------------------------------------------------------------------------------------------ |
-| `OMNIROUTE_API_KEY` | Pakalpojumu sniedzēja API atslēga (piesaistīta `--api-key`, izmantojot Commander `.env()`) |
-| `DATA_DIR`          | Aizstāt OmniRoute datu direktoriju                                                         |
+| Var                 | Mērķis                                                                             |
+| ------------------- | ---------------------------------------------------------------------------------- |
+| `OMNIROUTE_API_KEY` | Nodrošinātāja API atslēga (saistīta ar `--api-key`, izmantojot Commander `.env()`) |
+| `DATA_DIR`          | Ignorēt OmniRoute datu direktoriju                                                 |
 
-Visas pārējās neinteraktīvās ievades tiek nodotas kā karogi, nevis vides mainīgie:
-`--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model`
-(skatiet iepriekš norādītās `omniroute setup` opcijas).
+Visas pārējās neinteraktīvās ievades tiek nodotas kā karodziņi, nevis vides mainīgie: `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (skatiet iepriekš norādītās `omniroute setup` opcijas).
 
 ### Diagnostika
 
 ```bash
-omniroute doctor                       # Pārbaudīt konfigurāciju, DB, portus, izpildlaika vidi, atmiņu un darbspēju
-omniroute doctor --json                # Mašīnlasāms JSON
-omniroute doctor --no-liveness         # Izlaist HTTP darbspējas pārbaudi
-omniroute doctor --host 0.0.0.0        # Aizstāt darbspējas pārbaudes resursdatoru
-omniroute doctor --liveness-url <url>  # Aizstāt pilno darbspējas galapunkta URL
+omniroute doctor                       # Check config, DB, ports, runtime, memory, liveness
+omniroute doctor --json                # Machine-readable JSON
+omniroute doctor --no-liveness         # Skip the HTTP health probe
+omniroute doctor --host 0.0.0.0        # Override liveness host
+omniroute doctor --liveness-url <url>  # Full health endpoint URL override
 ```
 
-Komanda doctor veic šādas pārbaudes: `Config`, `Database`, `Storage/encryption`,
-`Port availability`, `Node runtime`, `Native binary` (better-sqlite3),
-`Memory` un `Server liveness`. Tā beidz darbu ar kodu, kas nav nulle, ja kādas pārbaudes rezultāts ir `fail`.
+Ārsts veic šādas pārbaudes: `Config`, `Database`, `Storage/encryption`, `Port availability`, `Node runtime`, `Native binary` (better-sqlite3), `Memory` un `Server liveness`. Tas iziet no nulles, ja jebkura pārbaude ir `fail`.
 
-### Pakalpojumu sniedzēju pārvaldība
+### Pakalpojumu sniedzēju vadība
 
 ```bash
-omniroute providers available                       # OmniRoute pakalpojumu sniedzēju katalogs
-omniroute providers available --search openai       # Filtrēt katalogu pēc ID/nosaukuma/aizstājvārda/kategorijas
-omniroute providers available --category api-key    # Filtrēt pēc kategorijas (api-key, oauth, free, ...)
-omniroute providers available --json                # Mašīnlasāms JSON
+omniroute providers available                       # OmniRoute provider catalog
+omniroute providers available --search openai       # Filter catalog by id/name/alias/category
+omniroute providers available --category api-key    # Filter by category (api-key, oauth, free, ...)
+omniroute providers available --json                # Machine-readable JSON
 
-omniroute providers list                            # Konfigurētie pakalpojumu sniedzēju savienojumi
+omniroute providers list                            # Configured provider connections
 omniroute providers list --json
 
-omniroute providers test <id|name>                  # Pārbaudīt vienu konfigurētu savienojumu
-omniroute providers test-all                        # Pārbaudīt katru aktīvo savienojumu
-omniroute providers validate                        # Tikai lokāla strukturālā validācija
+omniroute providers test <id|name>                  # Test one configured connection
+omniroute providers test-all                        # Test every active connection
+omniroute providers validate                        # Local-only structural validation
 omniroute providers add <provider> --credential-env PROVIDER_KEY
 omniroute providers import ./providers.json --dry-run --json
-omniroute providers auth <provider>                 # Esošā OAuth plūsma
+omniroute providers auth <provider>                 # Existing OAuth flow
 omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` primāri izmanto API un tādēļ darbojas ar
-aktīvo lokālo vai attālo kontekstu. Akreditācijas datu ievadei jāizmanto
-`--credential-stdin` vai `--credential-env`; `--dry-run --json` ziņo tikai par
-rediģētu esamību/formu. `providers available` nolasa OmniRoute katalogu;
-`providers list/test/test-all/validate` saglabā savu lokālo SQLite darbību, un
-tiem nav nepieciešams, lai serveris darbotos.
+`providers add/import/auth/edit/remove` ir vispirms API, un tāpēc tie darbojas pret aktīvo lokālo vai attālo kontekstu. Akreditācijas datu ievadei jāizmanto `--credential-stdin` vai `--credential-env`; `--dry-run --json` ziņo tikai par rediģētu presence/shape. `providers available` nolasa OmniRoute katalogu; `providers list/test/test-all/validate` saglabā savu vietējo SQLite uzvedību un neprasa, lai serveris darbotos.
 
-Pielāgotam ar OpenAI vai Anthropic saderīgam mezglam piesaistiet akreditācijas datus
-mezgla ID, ko atgriež `omniroute nodes add`, izmantojot `omniroute keys add "$NODE_ID" --stdin`.
-Tam nepieciešams darbojošs serveris un pārvaldības autentifikācija aktīvajam kontekstam.
-CLI izmanto `POST /api/providers`, kas validē mezglu un kopē tā galapunkta
-iestatījumus savienojumā. Ja mezgls nav atrasts, autorizācija neizdodas vai serveris
-nav pieejams, tiek atgriezta kļūda, neveidojot lokālu rezerves akreditācijas ierakstu.
+Lai izveidotu pielāgotu ar OpenAI vai Anthropic saderīgu mezglu, pievienojiet akreditācijas datus mezglam ID, ko atgrieza `omniroute nodes add`, izmantojot `omniroute keys add "$NODE_ID" --stdin`. Tam ir nepieciešams darboties serveris un pārvaldības autentifikācija aktīvajam kontekstam. CLI izmanto `POST /api/providers`, kas apstiprina mezglu un kopē tā galapunkta iestatījumus savienojumā. Trūkstošs mezgls, autorizācijas kļūme vai nepieejams serveris atgriež kļūdu, neizveidojot lokālos rezerves akreditācijas datus.
 
-`nodes add --base-url` iestata mezgla galapunktu; tas atšķiras no servera adreses,
-kas norādīta `OMNIROUTE_BASE_URL`. OpenAPI failiem izmantojiet
-`omniroute openapi dump --format json --out ./openapi.json`; globālā opcija `--output`
-atlasa CLI attēlošanas formatējumu, nevis mērķa faila nosaukumu.
+`nodes add --base-url` nosaka mezgla galapunktu; tā atšķiras no servera adreses `OMNIROUTE_BASE_URL`. OpenAPI failiem izmantojiet `omniroute openapi dump --format json --out ./openapi.json`; globālais `--output` izvēlas CLI displeja formatējumu, nevis mērķa faila nosaukumu.
 
 ### Atkopšana un atiestatīšana
 
 ```bash
-omniroute reset-password                # Atiestatīt administratora paroli (arī: omniroute-reset-password)
-omniroute reset-encrypted-columns       # Parādīt brīdinājumu un izmēģinājuma režīmu šifrēto akreditācijas datu atiestatīšanai
-omniroute reset-encrypted-columns --force  # Faktiski aizstāt šifrētos akreditācijas datus SQLite ar null
+omniroute reset-password                # Reset the admin password (also: omniroute-reset-password)
+omniroute reset-encrypted-columns       # Show warning + dry-run for encrypted credential reset
+omniroute reset-encrypted-columns --force  # Actually null out encrypted credentials in SQLite
 ```
 
-### Akreditācijas datu eksportēšana (⚠ rīkojieties piesardzīgi)
+### Akreditācijas datu eksportēšana (⚠ rokturis uzmanīgi)
 
 ```bash
-omniroute auth export                                 # Parādīt brīdinājumu un pieprasīt apstiprinājumu — bez piekļuves DB
-omniroute auth export --force                          # Eksportēt VISU savienojumu ATŠIFRĒTOS akreditācijas datus uz stdout JSON formātā
-omniroute auth export --force --id <id>                 # Eksportēt tikai atbilstošo savienojumu
-omniroute auth export --force --format env               # Izvadīt OMNIROUTE_<PROVIDER>_<FIELD>=<value> rindas
-omniroute auth export --force --out creds.json           # Ierakstīt failā (izveidots ar 0600 atļaujām)
+omniroute auth export                                 # Show warning + confirmation gate — no DB access
+omniroute auth export --force                          # Export ALL connections' DECRYPTED credentials to stdout as JSON
+omniroute auth export --force --id <id>                 # Export only the matching connection
+omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVIDER>_<FIELD>=<value> lines
+omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` darbojas **tikai lokāli** (tieša SQLite lasīšana, bez HTTP maršruta) un apzināti izvada/raksta
-**vienkārša teksta** `apiKey`/`accessToken`/`refreshToken`/`idToken` vērtības — tā ir funkcionalitāte, nevis
-kļūda. Bez `--force` nekas netiek lasīts no datubāzes un nekas netiek atšifrēts. Pirms jebkāda vienkārša teksta izvades
-vienmēr tiek parādīts brīdinājuma baneris stderr plūsmā. Nepieciešams, lai būtu iestatīts `STORAGE_ENCRYPTION_KEY`.
-Lauks, kuru neizdodas atšifrēt (novecojusi atslēga, bojāts šifrētais teksts), tiek norādīts kā
-`<field>DecryptFailed: true`, nevis tiek pārtraukts viss eksports vai atklāta pamatā esošā kļūda.
+`auth export` ir** tikai lokāli** (tiešā SQLite lasīšana, bez HTTP maršruta) un apzināti prints/writes** vienkāršs teksts** `apiKey`/`accessToken`/`refreshToken`/`idToken` vērtības — kas ir funkcija, nevis kļūda. Nekas netiek nolasīts no datu bāzes un nekas netiek atšifrēts bez `--force`. Stderr brīdinājuma reklāmkarogs vienmēr tiek izdrukāts, pirms tiek izdalīts kāds vienkāršs teksts. Nepieciešams iestatīt `STORAGE_ENCRYPTION_KEY`. Lauks, kuru neizdodas atšifrēt (novecojusi atslēga, bojāts šifrētais teksts), tiek ziņots kā `<field>DecryptFailed: true` nevis tiek pārtraukta visa eksportēšana vai pamatā esošās kļūdas noplūde.
 
 ### Citas apakškomandas
 
-Ja vien nav norādīts citādi, tās pieņem, ka darbojas OmniRoute serveris:
+Tie pieņem, ka darbojas OmniRoute serveris, ja vien nav norādīts citādi:
 
 ```bash
-omniroute status                       # Visaptverošs izpildlaika statuss
-omniroute logs                         # Pieprasījumu žurnālu straumēšana (--json, --search, --follow)
-omniroute config list                  # Konfigurēto CLI rīku parādīšana
+omniroute status                       # Comprehensive runtime status
+omniroute logs                         # Stream request logs (--json, --search, --follow)
+omniroute config list                  # Display configured CLI tools
+omniroute config disconnect claude     # Point Claude Code back to its own provider; works with OmniRoute stopped
+omniroute config disconnect codex      # Same for Codex
+omniroute config reconnect claude      # Point Claude Code back to OmniRoute from the saved settings; works with OmniRoute stopped
+omniroute config reconnect codex       # Same for Codex
 
-omniroute provider list                # Pieejamo pakalpojumu sniedzēju saraksts (providers list aizstājvārds)
-omniroute provider add                 # OmniRoute reģistrēšana rīkā kā pakalpojumu sniedzēju
-omniroute keys add | list | remove     # API atslēgu pārvaldība
-omniroute models [provider]            # Modeļu saraksts (--json, --search)
+omniroute provider list                # List available providers (alias of providers list)
+omniroute provider add                 # Register OmniRoute as a provider on a tool
+omniroute keys add | list | remove     # Manage API keys
+omniroute models [provider]            # List models (--json, --search)
 omniroute combo list | switch | create | delete
 
-omniroute backup                       # Konfigurācijas un DB momentuzņēmuma izveide
-omniroute restore                      # Atjaunošana no iepriekšēja momentuzņēmuma
+omniroute backup                       # Snapshot config + DB
+omniroute restore                      # Restore from a previous snapshot
 
-omniroute health                       # Detalizēts darbspējas stāvoklis (slēdži, kešatmiņa, atmiņa)
-omniroute quota                        # Pakalpojumu sniedzēja kvotas lietojums
-omniroute cache                        # Kešatmiņas statuss
-omniroute cache clear                  # Semantiskās un parakstu kešatmiņas notīrīšana
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute quota                        # Provider quota usage
+omniroute cache                        # Cache status
+omniroute cache clear                  # Clear semantic + signature caches
 
-omniroute mcp status | restart         # MCP servera statuss / restartēšana
-omniroute a2a status | card            # A2A servera statuss / aģenta kartīte
+omniroute mcp status | restart         # MCP server status / restart
+omniroute a2a status | card            # A2A server status / agent card
 
-omniroute tunnel list | create | stop  # Tuneļu pārvaldība (cloudflare/tailscale/ngrok)
-omniroute env show | get <k> | set <k> <v>  # Vides mainīgo apskate / iestatīšana (īslaicīgi)
+omniroute tunnel list | create | stop  # Manage tunnels (cloudflare/tailscale/ngrok)
+omniroute env show | get <k> | set <k> <v>  # Inspect / set env vars (temporary)
 
-omniroute test                         # Pakalpojumu sniedzēja savienojamības ātrā pārbaude
-omniroute update                       # Atjauninājumu pārbaude
-omniroute completion                   # Čaulas automātiskās pabeigšanas ģenerēšana
+omniroute test                         # Provider connectivity smoke test
+omniroute update                       # Check for updates
+omniroute completion                   # Generate shell completion
 ```
 
-### Biežāk lietotie karodziņi
+### Kopējie karogi
 
-| Karodziņš           | Apraksts                                                   |
-| ------------------- | ---------------------------------------------------------- |
-| `--no-open`         | Startēšanas laikā automātiski neatvērt pārlūkprogrammu     |
-| `--port <n>`        | Pārrakstīt API portu (noklusējums: 20128)                  |
-| `--mcp`             | Darbināt kā MCP serveri, izmantojot stdio (IDE vajadzībām) |
-| `--non-interactive` | CI režīms (bez uzvednēm; nolasa no vides/karodziņiem)      |
-| `--json`            | Mašīnlasāma JSON izvade (doctor, providers utt.)           |
-| `--help`, `-h`      | Parādīt konkrētās komandas palīdzību                       |
-| `--version`, `-v`   | Izvadīt instalēto versiju                                  |
+| Karogs              | Apraksts                                                    |
+| ------------------- | ----------------------------------------------------------- |
+| `--no-open`         | Sākumā neatveriet pārlūkprogrammu automātiski               |
+| `--port <n>`        | Ignorēt API portu (noklusējums 20128)                       |
+| `--mcp`             | Palaist kā MCP serveri, izmantojot stdio (uz IDEs)          |
+| `--non-interactive` | CI režīms (bez uzvednēm; nolasa no env/flags)               |
+| `--json`            | Mašīnlasāma JSON izvade (ārsts, pakalpojumu sniedzēji utt.) |
+| `--help`, `-h`      | Rādīt komandu palīdzību                                     |
+| `--version`, `-v`   | Izdrukājiet instalēto versiju                               |
 
 ---
 
 ## Pieejamie API galapunkti
 
-| Galapunkts                 | Apraksts                                 | Lietojums                          |
-| -------------------------- | ---------------------------------------- | ---------------------------------- |
-| `/v1/chat/completions`     | Standarta tērzēšana (visi nodrošinātāji) | Visi mūsdienīgie rīki              |
-| `/v1/responses`            | Responses API (OpenAI formāts)           | Codex, aģentu darbplūsmas          |
-| `/v1/completions`          | Mantotā teksta pabeigšana                | Vecāki rīki, kas izmanto `prompt:` |
-| `/v1/embeddings`           | Teksta iegulumi                          | RAG, meklēšana                     |
-| `/v1/images/generations`   | Attēlu ģenerēšana                        | GPT-Image, Flux utt.               |
-| `/v1/audio/speech`         | Teksta pārvēršana runā                   | ElevenLabs, OpenAI TTS             |
-| `/v1/audio/transcriptions` | Runas pārvēršana tekstā                  | Deepgram, AssemblyAI               |
+| Gala punkts                | Apraksts                                         | Izmantot                                  |
+| -------------------------- | ------------------------------------------------ | ----------------------------------------- |
+| `/v1/chat/completions`     | Standarta tērzēšana (visi pakalpojumu sniedzēji) | Visi mūsdienu instrumenti                 |
+| `/v1/responses`            | Atbildes API (OpenAI formāts)                    | Codex, aģentu darbplūsmas                 |
+| `/v1/completions`          | Mantotā teksta pabeigšana                        | Vecāki instrumenti, kas izmanto `prompt:` |
+| `/v1/embeddings`           | Teksta iegulšana                                 | RAG, meklēt                               |
+| `/v1/images/generations`   | Attēlu ģenerēšana                                | GPT attēls, plūsma utt.                   |
+| `/v1/audio/speech`         | Teksta pārvēršana runā                           | ElevenLabs, OpenAI TTS                    |
+| `/v1/audio/transcriptions` | Runa pārveido tekstu                             | Deepgram, AssemblyAI                      |
 
-Ielīmēšanai gatavi piemēri ar tokenizētu OmniRoute URL:
+Ielīmēšanai gatavi piemēri ar marķieri OmniRoute URL:
 
 ```txt
-Tokena piemērs: sk-a3ab3c080beaee3a-69f4a4-070d71af
+Token example: sk-your-omniroute-api-key
 
-Standarta OpenAI bāzes URL: http://localhost:20128/v1
-VS Code modeļi: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/models
-VS Code tērzēšana: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/chat/completions
-VS Code atbildes: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/responses
-Ollama tagi: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/tags
-Ollama tērzēšana: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/chat
+Standard OpenAI base: http://localhost:20128/v1
+VS Code models: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/models
+VS Code chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/chat/completions
+VS Code responses: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/responses
+Ollama tags: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/tags
+Ollama chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/chat
 ```
 
 ---

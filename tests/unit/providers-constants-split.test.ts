@@ -105,7 +105,10 @@ const P = await import("../../src/shared/constants/providers.ts");
 // The prov3 train adds ModAPI (#22970), WaveSpeedAI (#20994), TrustedRouter (#21364),
 // AIGROW (#20851), Dagon Inference (#21602), FlexAI (#22595) and bf16.ai (#22523) (389 → 396).
 // Logfare shut down 2026-12-17 and is removed entirely (396 → 395).
-const APIKEY_PROVIDER_COUNT = 395;
+// LunaRoute (#19800) adds one API-key gateway (395 → 396).
+// Telnyx Inference adds one API-key inference host (396 → 397).
+// fastrun adds its own apikey/fastrun.ts (397 → 398).
+const APIKEY_PROVIDER_COUNT = 398;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
@@ -145,6 +148,7 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
     ["empiriolabs", "APIKEY_PROVIDERS_EMPIRIOLABS"],
     ["trustedrouter", "APIKEY_PROVIDERS_TRUSTEDROUTER"],
     ["flexai", "APIKEY_PROVIDERS_FLEXAI"],
+    ["fastrun", "APIKEY_PROVIDERS_FASTRUN"],
     ["frontier-labs", "APIKEY_PROVIDERS_FRONTIER"],
     ["inference-hosts", "APIKEY_PROVIDERS_INFERENCE"],
     ["enterprise-cloud", "APIKEY_PROVIDERS_ENTERPRISE"],
@@ -192,8 +196,10 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
 
 // InfCode (#18820, prov3 train) adds one OAuth provider, "inf-code" (33 → 34).
 // Mistral Vibe (#21601, prov4 train) adds one more, "mistral-vibe" (34 → 35).
-test("OAuth catalog includes 35 providers, including both QwenWork editions", () => {
-  assert.equal(Object.keys(P.OAUTH_PROVIDERS).length, 35);
+// Hermes Ultra adds one more, "google-ai-ultra-hermes" (35 → 36).
+// megabrain is retired at its operator's request (36 → 35), and so is renderhour (35 → 34).
+test("OAuth catalog includes 34 providers, including both QwenWork editions and Hermes Ultra", () => {
+  assert.equal(Object.keys(P.OAUTH_PROVIDERS).length, 34);
   assert.ok(P.OAUTH_PROVIDERS["inf-code"], "inf-code must be in the OAuth catalog");
   assert.equal(P.OAUTH_PROVIDERS.qwenwork.alias, "qww");
   assert.equal(P.OAUTH_PROVIDERS["qwenwork-enterprise"].alias, "qwwe");

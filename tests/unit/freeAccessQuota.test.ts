@@ -27,6 +27,51 @@ describe("extractRemainingAllowance unlimited gate", () => {
     const usage = { quotas: { a: { unlimited: true }, b: { remainingPercentage: 42 } } };
     assert.equal(__testing.extractRemainingAllowance(usage, { isFreeTier: true }), 42);
   });
+
+  it("ignores display-only rows when computing remaining allowance", () => {
+    // A spent display-only coding-plan window must not drag down the allowance.
+    const usage = {
+      quotas: {
+        balance: { remainingPercentage: 80 },
+        codingPlan_byteplus_sub_a_monthly: {
+          remainingPercentage: 0,
+          displayOnly: true,
+        },
+      },
+    };
+    assert.equal(__testing.extractRemainingAllowance(usage, { isFreeTier: true }), 80);
+  });
+
+  it("display-only rows alone yield null (unknown), not 0", () => {
+    const usage = {
+      quotas: {
+        codingPlan_byteplus_sub_a_monthly: {
+          remainingPercentage: 0,
+          displayOnly: true,
+        },
+      },
+    };
+    assert.equal(__testing.extractRemainingAllowance(usage, { isFreeTier: true }), null);
+  });
+});
+
+describe("extractResetAt", () => {
+  const at = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString();
+  const [past, soon, later] = [at(-1), at(2), at(48)];
+  const spent = (resetAt: string | null) => ({ remainingPercentage: 0, resetAt });
+
+  for (const [name, usage, expected] of [
+    ["the provider's own answer comes first", { resetAt: soon, quotas: { a: spent(later) } }, soon],
+    ["one spent window", { quotas: { a: spent(soon), b: { remainingPercentage: 60 } } }, soon],
+    ["all spent windows have to be back", { quotas: { a: spent(soon), b: spent(later) } }, later],
+    ["a spent window without a date", { quotas: { a: spent(soon), b: spent(null) } }, null],
+    ["a date that already passed", { quotas: { a: spent(past) } }, null],
+    ["nothing spent", { quotas: { a: { remainingPercentage: 60, resetAt: soon } } }, null],
+    ["a display-only row", { quotas: { a: { ...spent(soon), displayOnly: true } } }, null],
+    ["no usage", null, null],
+  ] as const) {
+    it(name, () => assert.equal(__testing.extractResetAt(usage), expected));
+  }
 });
 
 describe("extractOverageState fail-closed tri-state (#20061)", () => {

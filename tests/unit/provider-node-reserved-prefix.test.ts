@@ -299,13 +299,40 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // RUNTIME_RETIRED_PROVIDER_IDS keeps that one prefix reserved (598 → 599) so
   // stale pins fail closed instead of falling back to a combo or a custom node.
   // Mistral Vibe (#21601) registers id "mistral-vibe" and alias "mvibe" (+2: 599 → 601).
-  assert.equal(RESERVED_PREFIX_COUNT, 601);
+  // #21021 retires tencent-aistudio-web (its chat endpoint answers HTTP 405; see
+  // docs/reference/REMOVED_PROVIDERS.md): its id "tencent-aistudio-web" and alias "tasw"
+  // leave the REGISTRY walk (601 → 599), and both join RUNTIME_RETIRED_PROVIDER_IDS as
+  // tombstones (599 → 601), as the logfare and qwen-web retirements did, so a stale pin
+  // fails closed instead of reaching a homonymous combo or a custom node.
+  // google-ai-ultra-hermes (alias gau) adds two reserved prefixes (+2: 601 → 603).
+  // #23000 retires tinycms-web the same way: its id "tinycms-web" and alias "tcw" leave
+  // the REGISTRY walk (603 → 601) and join RUNTIME_RETIRED_PROVIDER_IDS as tombstones
+  // (601 → 603), so the count stays and a stale pin still fails closed.
+  // LunaRoute (#19800) reserves its ID and the distinct alias "lr" (603 → 605).
+  // Telnyx reserves its ID, which is also its alias (605 → 606).
+  // fastrun registers id == alias "fastrun" (+1: 606 → 607).
+  // megabrain is retired at its operator's request: its id "megabrain" and alias "mb"
+  // leave the REGISTRY walk (607 → 605) and join RUNTIME_RETIRED_PROVIDER_IDS as
+  // tombstones (605 → 607), so the count stays and a stale pin still fails closed.
+  // renderhour is retired at its operator's request. It served media only, so it was never in
+  // the REGISTRY walk: its tombstone adds one prefix (607 → 608).
+  assert.equal(RESERVED_PREFIX_COUNT, 608);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("renderhour"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("tinycms-web"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("tcw"), true);
+  assert.equal(isReservedProviderPrefix(" TCW "), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("tencent-aistudio-web"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("tasw"), true);
+  assert.equal(isReservedProviderPrefix(" TASW "), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("lunaroute"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("lr"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mistral-vibe"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mvibe"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("rosebud"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("evren"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("fal-openrouter"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("bf16"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("fastrun"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("obscurify"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("pareto"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("infomaniak"), true);
@@ -351,6 +378,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("atlascloud"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ac"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("dagon"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("telnyx"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ttoken"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("dothoosh"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("dh"), true);
@@ -378,6 +406,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("empiriolabs"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("megabrain"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mb"), true);
+  assert.equal(isReservedProviderPrefix(" MB "), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("chatgpt"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("trustedrouter"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("inf-code"), true);

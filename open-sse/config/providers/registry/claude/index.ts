@@ -73,10 +73,22 @@ export const claudeProvider: RegistryEntry = {
       supportsVision: true,
       unsupportedParams: ["temperature", "top_p", "top_k"],
     },
-    // Listed after Opus 5 so the cc/ Opus default stays on a model stale live catalogs still accept (#14612).
+    // Opus 5.5 and 5.6 are listed after Opus 5 so the cc/ Opus default stays on a model stale live
+    // catalogs still accept (#14612).
     {
       id: "claude-opus-5-5",
       name: "Claude Opus 5.5",
+      contextLength: 1000000,
+      maxOutputTokens: 128000,
+      supportsReasoning: true,
+      supportedThinkingEfforts: ["low", "medium", "high", "xhigh", "max"],
+      supportsXHighEffort: true,
+      supportsVision: true,
+      unsupportedParams: ["temperature", "top_p", "top_k"],
+    },
+    {
+      id: "claude-opus-5-6",
+      name: "Claude Opus 5.6",
       contextLength: 1000000,
       maxOutputTokens: 128000,
       supportsReasoning: true,
@@ -140,6 +152,17 @@ export const claudeProvider: RegistryEntry = {
       supportsXHighEffort: true,
       supportsReasoning: true,
       supportedThinkingEfforts: ["low", "medium", "high", "xhigh", "max"],
+      supportsVision: true,
+      unsupportedParams: ["temperature", "top_p", "top_k"],
+    },
+    {
+      id: "claude-sonnet-5-6",
+      name: "Claude Sonnet 5.6",
+      contextLength: 1000000,
+      maxOutputTokens: 128000,
+      supportsReasoning: true,
+      supportedThinkingEfforts: ["low", "medium", "high", "xhigh", "max"],
+      supportsXHighEffort: true,
       supportsVision: true,
       unsupportedParams: ["temperature", "top_p", "top_k"],
     },

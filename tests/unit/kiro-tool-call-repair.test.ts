@@ -137,6 +137,30 @@ test("the repair flag is defined, runtime-togglable and on by default", () => {
   assert.equal(def.requiresRestart, false);
 });
 
+test("the repair flag description states both the streaming limit and the non-streaming repair (#18303)", () => {
+  const def = FEATURE_FLAG_DEFINITIONS.find((d) => d.key === KIRO_TOOL_CALL_REPAIR_FLAG);
+  assert.ok(def, "KIRO_TOOL_CALL_REPAIR_ENABLED must be defined");
+  // Streaming: repaired only before any output reaches the client (tests below).
+  assert.match(
+    def.description,
+    /A streaming response is repaired only before any text, reasoning or tool call reaches the client\./
+  );
+  // Non-streaming: each attempt is held back whole, so a wrapper after text is repaired too.
+  assert.match(
+    def.description,
+    /A non-streaming response holds each attempt back whole, so it is repaired even after text\./
+  );
+  assert.doesNotMatch(def.description, /^When a streaming Kiro response/);
+  // The dashboard shows the en.json copy when it exists (FeatureFlagsGrid), so it must match.
+  const en = JSON.parse(
+    fs.readFileSync(new URL("../../src/i18n/messages/en.json", import.meta.url), "utf8")
+  );
+  assert.equal(
+    en.featureFlags.definitions[KIRO_TOOL_CALL_REPAIR_FLAG].description,
+    def.description
+  );
+});
+
 test("flag on (default): a malformed wrapper is retried once and only the valid call reaches the client", async () => {
   const bodies = installFetch([MALFORMED, VALID]);
   const result = await runExecutor();

@@ -4,58 +4,27 @@
 
 ---
 
-`devin-cli-agentic` umożliwia rzeczywistemu środowisku wykonawczemu Claude Code korzystanie z lokalnego
-punktu końcowego Anthropic Messages w OmniRoute, podczas gdy oficjalne narzędzie Devin CLI dostarcza
-odpowiedzi modelu przez ACP stdio. Nie modyfikuje ono istniejących dostawców Anthropic,
-Claude OAuth, Claude Web ani `devin-cli`.
+`devin-cli-agentic` pozwala prawdziwemu środowisku wykonawczemu kodu Claude używać lokalnego punktu końcowego Anthropic Messages OmniRoute, podczas gdy oficjalny Devin CLI dostarcza odpowiedzi modelu przez ACP stdio. Nie modyfikuje istniejących dostawców Anthropic, Claude OAuth, Claude Web ani `devin-cli`.
 
-W przypadku wywołań narzędzi obsługiwanych przez klienta należy kierować żądania przez
-`devin-cli-agentic` (alias `dva`), obsługującego narzędzia dostawcę w formacie Claude.
-Starszy wykonawca ACP `devin-cli` (`dv`) obsługuje wyłącznie tekst: uruchamia mechanizm
-podsumowujący Devin bez narzędzi i nie może zwracać wywołań narzędzi. Jego metadane modelu
-są odpowiednio oznaczone, dzięki czemu routing kombinowany wymagający narzędzi będzie go pomijać.
+W przypadku wywołań narzędzi będących własnością klienta, kieruj się przez `devin-cli-agentic` (alias `dva`), dostawcę obsługującego narzędzia w formacie Claude. Starszy executor `devin-cli` (`dv`) ACP jest tylko tekstowy: uruchamia podsumowanie bez narzędzi Devin i nie może zwracać wywołań narzędzi. Metadane modelu są odpowiednio oznaczone, więc routing combo wymagający narzędzia będzie ich unikać.
 
-> **Bieżący stan: przypięta wersja Claude Code `2.1.258`; ostatnia zarejestrowana walidacja
-> offline i na żywo dotyczy wersji `2.1.220`.** Dla przypiętej wersji `2.1.220` ukończono trzy
-> odizolowane scenariusze z użyciem Devin CLI `3000.2.17` i modelu `swe-1-7-lightning`;
-> ostatnie uruchomienie na żywo potwierdziło obsługiwane przez klienta operacje `Read`,
-> `Edit` i `Bash`, pomyślne wyniki `npm test`, wykrywanie poleceń i umiejętności projektu,
-> routing wyłącznie przez Devin oraz brak ruchu wychodzącego do Claude. Następnie przypiętą
-> wersję podniesiono do `2.1.258` (generacji CLI, pod którą podszywa się tożsamość Claude
-> w OmniRoute, i pierwszej wersji natywnie dostarczającej poziom Fable 5.1). Dla nowej
-> przypiętej wersji zweryfikowano warstwę instalacyjną i `claude --version` na przypiętym
-> obrazie bazowym, a zestaw testów jednostkowych mostu, `compose config` i statyczny dowód
-> izolacji przechodzą pomyślnie — jednak scenariusz z makietą offline oraz zestaw trzech
-> scenariuszy na żywo nie zostały jeszcze uruchomione ponownie. Przed rozpoczęciem korzystania
-> z mostu z tą przypiętą wersją należy uruchomić je ponownie (patrz „Aktualizowanie przypiętych narzędzi”).
+> **Obecny status: przypięty Claude Code `2.1.337` i Devin CLI `3000.16.16`; Weryfikacja offline i na żywo ostatnio zarejestrowana na `2.1.220`.** Pin `2.1.220` zakończył trzy izolowane scenariusze poprzez Devin CLI `3000.2.17` i model `swe-1-7-lightning`; to ostatnie uruchomienie na żywo potwierdziło, że zwroty `Read`, `Edit` i `Bash` są własnością klienta, pomyślne wyniki `npm test`, odkrycie poleceń projektu i umiejętności, routing tylko dla Devina i zerowy ruch wyjściowy Claude. Następnie szpilki zostały podniesione do `2.1.258`, a później do `2.1.337` za pomocą Devin CLI `3000.16.16` i Node `26.15.1`. Wcześniejsza lokalna weryfikacja przypiętego obrazu podstawowego (linux/arm64) obejmowała warstwy instalacji narzędzi, sumę kontrolną archiwum Devin, `claude --version` / `devin --version` i `compose config`; weryfikacja węzła `26.15.1` nadal trwa. Próbny scenariusz offline i zestaw trzech scenariuszy na żywo nie były ponownie uruchamiane od `2.1.220`. Uruchom je ponownie (patrz „Aktualizacja narzędzi przypiętych”), zanim zaczniesz polegać na moście z tymi kołkami.
 
 ## Architektura
 
 ```text
-Claude Code 2.1.258 (odizolowany kontener Linux bez uprawnień roota)
+Claude Code 2.1.337 (isolated non-root Linux container)
   -> http://omniroute:20128/v1/messages
-  -> devin-cli-agentic (dostawca w formacie Claude, bez uwierzytelniania)
-  -> devin acp --agent-type summarizer (oficjalne ACP stdio, bez narzędzi Devin)
-  -> konto Devin w dedykowanym woluminie devin-auth
+  -> devin-cli-agentic (Claude-format, no-auth provider)
+  -> devin acp --agent-type summarizer (official ACP stdio, no Devin tools)
+  -> Devin account in the dedicated devin-auth volume
 ```
 
-Domyślny agent ACP oficjalnego CLI może wykonywać własne narzędzia, dlatego ten most go nie
-używa. Uruchamia on stałego agenta ACP `summarizer`, którego oficjalny tryb CLI nie ma
-narzędzi, i ujmuje zserializowane żądanie Anthropic w ramy śladu wykonania. Gdy potrzebna
-jest kolejna akcja obsługiwana przez Claude, odpowiedź musi zawierać dokładnie jedną
-kopertę narzędzia klienta. Każde `tool_call` lub `tool_call_update` ACP jest odrzucane,
-zanim odpowiedź będzie mogła zostać zgłoszona jako pomyślna.
+Oficjalny domyślny agent ACP CLI uruchamiać własne narzędzia, więc ten most go nie używa. Uruchamia stałego agenta `summarizer` ACP, którego oficjalny tryb CLI nie ma narzędzi, i tworzy ramkę serializowanego żądania Anthropic jako ślad wykonania. Gdy potrzebna jest kolejna akcja należąca do Claude'a, odpowiedź musi zawierać dokładnie jedną kopertę narzędzia klienckiego. Wszelkie ACP `tool_call` lub `tool_call_update` są odrzucane, zanim odpowiedź będzie mogła zostać zgłoszona jako pomyślna.
 
-Serializator w `open-sse/executors/devin-agentic/serializer.ts` zachowuje `system`,
-`text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice` oraz
-narzędzia przekazane przez Claude Code. Obrazy i nieznane bloki powodują jawny błąd. Duże
-wyniki narzędzi otrzymują widoczny znacznik obcięcia.
+Serializator w `open-sse/executors/devin-agentic/serializer.ts` zachowuje `system`, `text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice` i narzędzia dostarczane przez kod Claude. Obrazy i nieznane bloki wyraźnie zawodzą. Wyniki dużych narzędzi wykorzystują widoczny znacznik obcięcia.
 
-Parser akceptuje jedną samodzielną kopertę `<tool>{...}</tool>` na każdą turę modelu.
-Sprawdza nazwę względem listy narzędzi z żądania, waliduje argumenty na podstawie schematu
-JSON danego narzędzia, odrzuca połączenie narracji z akcjami i zezwala na jedną ograniczoną
-próbę naprawy. Następnie Claude Code wykonuje lokalnie wynikowe `tool_use` Anthropic
-i odsyła `tool_result` przez OmniRoute.
+Parser akceptuje jedną samodzielną kopertę `<tool>{...}</tool>` na turę modelu. Sprawdza nazwę względem listy narzędzi żądania, sprawdza argumenty względem schematu JSON tego narzędzia, odrzuca mieszane narrative/actions i pozwala na jedną ograniczoną naprawę. Następnie kod Claude wykonuje wynikowy Anthropic `tool_use` lokalnie i wysyła `tool_result` z powrotem przez OmniRoute.
 
 ## Automatyczny routing
 
@@ -191,17 +160,11 @@ Usuń całe środowisko należące do mostu, w tym nazwane woluminy:
 ./scripts/devin-bridge/clean --all
 ```
 
-## Ograniczenia
+## Granice
 
-- Most korzysta ze stałej roli `summarizer` bez narzędzi, ponieważ Devin CLI `3000.2.17`
-  nie udostępnia neutralnego agenta ACP bez narzędzi. Adapter kompensuje pośrednie odpowiedzi
-  mające formę podsumowania, ale jedna ograniczona próba naprawy nadal może jawnie zakończyć się niepowodzeniem.
-- Wywołania ACP na żywo mogą zwracać przejściowe odpowiedzi `502`/`504`. Mechanizm testowy zachowuje
-  odstępy między scenariuszami; trwałe niepowodzenie nadal powoduje bezpieczne przerwanie i nigdy nie wybiera innego dostawcy.
-- Kontekst ACP jest rekonstruowany na podstawie każdego żądania Anthropic; nie ma powiązania
-  z procesem ani sesją.
-- Obsługiwane jest jedno wywołanie narzędzia na odpowiedź modelu; wywołania równoległe są odrzucane.
-- Obrazy nie są jawnie obsługiwane. Funkcje wizyjne, dane wyjściowe procesu rozumowania, ustawienia wysiłku oraz okno kontekstu 1M
-  nie są deklarowane jako dostępne.
-- SSE używa prawidłowych zdarzeń cyklu życia Anthropic, ale są one emitowane po zebraniu ograniczonej tury ACP;
-  fragmenty ACP nie są przekazywane przyrostowo.
+- Most opiera się na ustalonej roli `summarizer` bez narzędzi, ponieważ Devin CLI (zaznaczone na `3000.2.17`) nie udostępnia neutralnego agenta ACP bez narzędzi. Adapter kompensuje odpowiedzi pośrednie w formie podsumowania, ale jedna ograniczona naprawa nadal może jawnie zakończyć się niepowodzeniem.
+- Połączenia ACP na żywo mogą zwracać przejściowe odpowiedzi `502`/`504`. Scenariusze dotyczące przestrzeni uprzęży; trwała awaria pozostaje zamknięta i nigdy nie wybiera innego dostawcy.
+- kontekst ACP jest rekonstruowany z każdego żądania Anthropic ; nie ma powinowactwa process/session.
+- Na każdą odpowiedź modelu obsługiwane jest jedno wywołanie narzędzia; połączenia równoległe są odrzucane.
+- Obrazy są wyraźnie nieobsługiwane. Wizja, wydajność myślenia, kontrola wysiłku i okno kontekstowe 1M nie są reklamowane.
+- SSE wykorzystuje prawidłowe zdarzenia cyklu życia Anthropic, ale jest emitowane po zebraniu ograniczonego zwrotu ACP ; Kawałki ACP nie są przesyłane przyrostowo.

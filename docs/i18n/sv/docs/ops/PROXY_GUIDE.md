@@ -132,30 +132,30 @@ Den första matchningen används. Det innebär att du kan ange en global proxy s
 
 ---
 
-## Proxyregister (CRUD)
+## Proxyregistret (CRUD)
 
-Proxyregistret är en SQLite-tabell (`proxy_registry`) som lagrar alla dina proxyservrar. Varje proxy har:
+Proxyregistret är en SQLite tabell (`proxy_registry`) som lagrar alla dina proxyservrar. Varje proxy har:
 
-| Fält       | Typ    | Beskrivning                                            |
-| ---------- | ------ | ------------------------------------------------------ |
-| `id`       | UUID   | Unik identifierare                                     |
-| `name`     | Sträng | Människoläsbar etikett                                 |
-| `type`     | Sträng | Protokoll: `http`, `https`, `socks5`                   |
-| `host`     | Sträng | Proxyns värdnamn eller IP-adress                       |
-| `port`     | Heltal | Portnummer                                             |
-| `username` | Sträng | Användarnamn för autentisering (krypterat vid lagring) |
-| `password` | Sträng | Lösenord för autentisering (krypterat vid lagring)     |
-| `region`   | Sträng | Etikett för geografisk region                          |
-| `notes`    | Sträng | Fritextanteckningar                                    |
-| `status`   | Sträng | `active` eller `inactive`                              |
-| `source`   | Sträng | `manual` eller `oneproxy`                              |
+| Fält       | Typ    | Beskrivning                          |
+| ---------- | ------ | ------------------------------------ |
+| `id`       | UUID   | Unik identifierare                   |
+| `name`     | Sträng | Människoläsbar etikett               |
+| `type`     | Sträng | Protokoll: `http`, `https`, `socks5` |
+| `host`     | Sträng | Proxy värdnamn eller IP              |
+| `port`     | Heltal | Portnummer                           |
+| `username` | Sträng | Auth användarnamn (krypterat i vila) |
+| `password` | Sträng | Auth-lösenord (krypterat i vila)     |
+| `region`   | Sträng | Etikett för geografisk region        |
+| `notes`    | Sträng | Fritextanteckningar                  |
+| `status`   | Sträng | `active` eller `inactive`            |
+| `source`   | Sträng | `manual` eller `oneproxy`            |
 
 ### Skapa en proxy
 
-**Via kontrollpanelen:**
+**Via instrumentpanelen:**
 
-1. Gå till **Inställningar → Proxy**
-2. Klicka på **Lägg till proxy**
+1. Gå till** Inställningar → Proxy**
+2. Klick** Lägg till proxy**
 3. Fyll i typ, värd, port och valfria autentiseringsuppgifter
 4. Spara
 
@@ -187,52 +187,56 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **Obs!** Autentiseringsuppgifter bevaras om du inte uttryckligen skickar icke-tomma ersättningsvärden. Om du skickar tomma strängar för `username`/`password` behålls de lagrade värdena.
+För HTTP, HTTPS och SOCKS5, utelämna `username` och `password` för att behålla lagrade referenser. En explicit tom sträng rensar det fältet.
+
+### Redigera ett relä
+
+För Cloudflare, Vercel och Deno, ändra endast värd till en betrodd slutpunkt för samma relä. OmniRoute skickar reläets autentiseringsuppgifter till den konfigurerade värden. Vanliga redigeringar bevarar den, inklusive dess krypterade representation. Instrumentpanelen redigerar operatörsanteckningar separat. Tomma eller nollnoter tar bara bort den texten. Gränsen på 1 000 tecken inkluderar all privat metadata. För att byta backends, skapa en separat post.
 
 ### Ta bort en proxy
 
 ```bash
-# Misslyckas om proxyn är tilldelad till någon nivå
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# Framtvinga borttagning (tar även bort tilldelningar)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### Lista proxyservrar
+### Lista fullmakter
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ```
 
-### Tilldela proxyservrar till nivåer
+### Tilldela fullmakter till scopes
 
 ```bash
-# Tilldela till den globala nivån
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# Tilldela till en specifik leverantör
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# Tilldela till en specifik anslutning/nyckel
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### Fastställa effektiv proxy
+### Löser effektiv proxy
 
-Kontrollera vilken proxy som skulle användas för en viss anslutning:
+Kontrollera vilken proxy som skulle användas för en given anslutning:
 
 ```bash
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-Returnerar den matchade proxyn med dess nivå (`account`, `provider` eller `global`) och källa.
+Returnerar den lösta proxyn med dess nivå (`account`, `provider` eller `global`) och källa.
 
 ### Masstilldelning
 
@@ -248,25 +252,25 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### Import/export
+### Import/Export
 
-Proxyservrar inkluderas i systemet för **säkerhetskopiering/återställning**. När du exporterar din OmniRoute-konfiguration:
+Fullmakt ingår i**Backup/Restore** system. När du exporterar din OmniRoute konfiguration:
 
-1. Gå till **Kontrollpanelen → Inställningar → Säkerhetskopiering**
-2. Klicka på **Exportera** — proxyregistret och tilldelningarna inkluderas
-3. För att återställa klickar du på **Importera** och laddar upp säkerhetskopian
+1. Gå till** Dashboard → Inställningar → Backup**
+2. Klick** Exportera** — proxy register och uppdrag ingår
+3. Klicka på för att återställa** Importera** och ladda upp säkerhetskopian
 
-Proxyregistret stöder även **upsert efter värd+port** — om du importerar en proxy som redan finns (samma värd och port) uppdateras den i stället för att en dubblett skapas.
+Proxyregistret stöder också** upsert av värd + port** — om du importerar en proxy som redan finns (samma värd och port), uppdateras den istället för att skapa en dubblett.
 
-### Migrering från äldre versioner
+### Äldre migration
 
-Om du konfigurerade proxyservrar i en äldre version (före registret) migrerar OmniRoute dem automatiskt:
+Om du konfigurerade proxyservrar i en äldre version (förregistrering), migrerar OmniRoute dem automatiskt:
 
 ```
-Äldre key_value-lager → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-Detta sker en gång vid den första uppstarten efter uppgraderingen. Använd `migrateLegacyProxyConfigToRegistry({ force: true })` för att köra migreringen igen.
+Detta händer en gång vid första uppstart efter uppgradering. Använd `migrateLegacyProxyConfigToRegistry({ force: true })` för att köra igen.
 
 ---
 

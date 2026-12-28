@@ -12,6 +12,7 @@ const SAFE_PUBLIC_ERROR_IDENTIFIERS = new Set([
   "moderation_blocked",
   "abort",
   "aborted",
+  "account_mismatch",
   "account_semaphore_capacity",
   "acp_cancelled",
   "acp_early_exit",
@@ -47,6 +48,11 @@ const SAFE_PUBLIC_ERROR_IDENTIFIERS = new Set([
   "blackbox_auth_required",
   "blackbox_rate_limit",
   "blackbox_subscription_required",
+  // The key-scope-emptied pool refusal (handleNoCredentials /
+  // keyScopeBlockedResponse) — carries the caller-guidance message plus this
+  // structured code so combo executors can classify it request-scoped
+  // (REQUEST_SCOPED_UPSTREAM_ERROR_CODES).
+  "blocked_by_key_policy",
   "body_exceeds_budget",
   "browser_stream_inconsistent",
   "budget_allowance_exceeded",
@@ -70,6 +76,8 @@ const SAFE_PUBLIC_ERROR_IDENTIFIERS = new Set([
   "client_cancelled",
   "client_closed_request",
   "client_disconnected",
+  "client_id_mismatch",
+  "client_version_unsupported",
   "cloudflare_challenge",
   "cloudflare_or_bot",
   "codex_app_server_turn_failed",
@@ -86,6 +94,7 @@ const SAFE_PUBLIC_ERROR_IDENTIFIERS = new Set([
   "connection_cooldown",
   "connection_error",
   "connection_not_allowed",
+  "connection_persistence_failed",
   "connection_terminal_status",
   "connection_unavailable",
   "connector_error",
@@ -126,6 +135,7 @@ const SAFE_PUBLIC_ERROR_IDENTIFIERS = new Set([
   "heap_pressure",
   "hedge_cancelled",
   "huggingchat_generation_error",
+  "identity_verification_failed",
   "incompatible_reasoning_effort",
   "inspector_error",
   "insufficient_quota",
@@ -312,6 +322,8 @@ const SAFE_PUBLIC_ERROR_IDENTIFIERS = new Set([
   "tls_client_unavailable",
   "tls_fingerprint_failed",
   "tls_session_capacity",
+  "token_exchange_failed",
+  "token_exchange_rejected",
   "token_limit_exceeded",
   "token_required",
   "tool_calling_not_supported",

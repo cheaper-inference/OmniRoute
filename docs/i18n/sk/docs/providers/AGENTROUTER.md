@@ -120,24 +120,23 @@ rovnako ako ktoréhokoľvek iného poskytovateľa.
 
 ---
 
-## Podrobnosti sieťového profilu
+## Detaily obrazu drôtu
 
-Pre porovnanie, most kompatibilný s cc odosiela pri každej nadradenej požiadavke
-nasledujúce údaje (pozrite si `open-sse/services/claudeCodeCompatible.ts`):
+Pre porovnanie, most kompatibilný s cc odosiela pri každej požiadavke proti prúdu nasledujúce informácie (pozri `open-sse/services/claudeCodeCompatible.ts`):
 
-| Hlavička                                             | Hodnota                                                                                                                 |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `Authorization`                                      | `Bearer <api-key>`                                                                                                      |
-| `User-Agent`                                         | `claude-cli/2.1.280 (external, sdk-cli)`                                                                                |
-| `anthropic-version`                                  | `2023-06-01`                                                                                                            |
-| `anthropic-beta`                                     | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                                |
-| Prepínač beta funkcie redact-thinking pre pripojenie | Pridáva `redact-thinking-2026-02-12` pre nadradené služby, ktoré výslovne vyžadujú streamy s redigovaným uvažovaním     |
-| Prepínač súhrnného uvažovania pre pripojenie         | Pridáva `display: "summarized"` k požiadavkám CC Compatible na uvažovanie, ktoré ešte nemajú nastavený režim zobrazenia |
-| `anthropic-dangerous-direct-browser-access`          | `true`                                                                                                                  |
-| `x-app`                                              | `cli`                                                                                                                   |
-| `X-Stainless-*`                                      | Rôzne hlavičky súpravy Stainless SDK (jazyk, verzia balíka, OS, architektúra atď.)                                      |
+| Hlavička                                               | Hodnota                                                                                                         |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `Authorization`                                        | `Bearer <api-key>`                                                                                              |
+| `User-Agent`                                           | `claude-cli/2.1.347 (external, sdk-cli)`                                                                        |
+| `anthropic-version`                                    | `2023-06-01`                                                                                                    |
+| `anthropic-beta`                                       | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                        |
+| Beta prepínač redaktovania myslenia podľa pripojenia   | Pridáva `redact-thinking-2026-02-12` pre upstreamy, ktoré špecificky vyžadujú redigované toky myslenia          |
+| Prepínač súhrnného myslenia podľa jednotlivých spojení | Pridáva `display: "summarized"` do CC Kompatibilné požiadavky myslenia, ktoré ešte nenastavili režim zobrazenia |
+| `anthropic-dangerous-direct-browser-access`            | `true`                                                                                                          |
+| `x-app`                                                | `cli`                                                                                                           |
+| `X-Stainless-*`                                        | Rôzne nerezové hlavičky SDK (lang, verzia balíka, OS, arch, atď.)                                               |
 
-Vďaka tomu môžu požiadavky prejsť cez nadradený WAF / zoznam povolených klientov.
+To umožňuje, aby požiadavky prešli upstream WAF / whitelist klientov.
 
 ---
 

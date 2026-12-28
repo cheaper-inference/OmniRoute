@@ -105,28 +105,20 @@ potřeby přidány pomocí příkazu `ALTER TABLE`.
 
 ## Uchovávání a čištění
 
-Jsou dodržována dvě samostatná období uchovávání:
+Jsou poctěna dvě samostatná retenční okna:
 
-| Proměnná prostředí          | Výchozí hodnota | Vztahuje se na                                                    |
-| --------------------------- | --------------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`             | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`             | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`        | Omezení počtu řádků pro `call_logs`                               |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`        | Omezení počtu řádků pro `proxy_logs`                              |
+| Env var                     | Výchozí  | Platí pro                                                         |
+| --------------------------- | -------- | ----------------------------------------------------------------- |
+| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
+| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Trim pro `call_logs`                                              |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Trim pro `proxy_logs`                                             |
 
-Funkce `cleanupExpiredLogs()` spouští proces čištění podle pravidel uchovávání.
-Je volána při spuštění serveru ze souboru `src/instrumentation-node.ts`. Každé
-spuštění zaznamená auditní událost `compliance.cleanup` s počty odstraněných
-záznamů pro jednotlivé tabulky. Omezování protokolů proxy a volání se provádí
-v dávkách (`BATCH_SIZE = 5000`), aby se předešlo dlouhodobému uzamčení zápisu.
+`cleanupExpiredLogs()` spustí povolení pro uchování. Naplánuje se po spuštění serveru ze `src/instrumentation-node.ts` bez čekání, takže spuštění nečeká na shrnutí a odstranění velkého nevyřízeného `usage_history` jehož platnost vypršela. Průchod běží na pozadí jeden UTC den na příkaz a vede mezi dny (každý den se souhrn a odstranění stále provádějí synchronně na SQLite) a naplánovaný průchod uchovávání se serializuje za ním, místo aby se překrýval. Každé spuštění zaznamenává událost auditu `compliance.cleanup` s počty odstranění podle tabulky a průchod historie použití zaznamená jeden řádek průběhu za odstraněný den. Ořezávání protokolu proxy je dávkové (`BATCH_SIZE = 5000`), aby se zabránilo dlouhému blokování zápisu. Řádky `call_logs`, jejichž platnost vypršela, a řádky nad limitem `call_logs` se vymažou po 500 kusech. Průchod po každé z těchto dávek přejde do smyčky událostí, takže požadavky jsou obsluhovány mezi nimi.
 
-Ruční čištění historie požadavků je oddělené od automatického uchovávání.
-Stránka Protokoly požadavků volá `POST /api/settings/purge-request-history`,
-které odstraní záznamy z `call_logs`, starší tabulky `request_detail_logs`
-a místní artefakty požadavků v `${DATA_DIR}/call_logs/`.
+Ruční čištění historie požadavků je oddělené od uchovávání. Stránka Protokoly požadavků volá `POST /api/settings/purge-request-history`, která odstraní `call_logs`, starší `request_detail_logs` a místní artefakty požadavků pod `${DATA_DIR}/call_logs/`.
 
-Výchozí hodnoty jsou definovány v `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Výchozí hodnoty jsou definovány v `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
 ## `noLog` Opt-Out (za klíč API )
 

@@ -12,6 +12,25 @@ import {
 import { MODEL_FAMILIES } from "@omniroute/open-sse/services/autoCombo/modelFamily";
 import { parseAutoSuffix } from "@omniroute/open-sse/services/autoCombo/suffixComposition";
 
+import type { createVirtualAutoComboFromPrepared } from "@omniroute/open-sse/services/autoCombo/virtualFactory";
+
+function catalogFields(virtual: Awaited<ReturnType<typeof createVirtualAutoComboFromPrepared>>) {
+  return {
+    isHidden: false,
+    candidatePool: virtual.candidatePool ?? [],
+    candidateCount: virtual.candidatePool?.length ?? 0,
+    // MAX of candidates' windows — consumers (opencode plugin) need a
+    // real value here: advertising 0 disables client auto-compaction.
+    // #7662: mirror catalog.ts's established fallback (advertisedMaxOutputTokens
+    // has no generic default in computeAdvertisedLimits() the way context length
+    // does — an all-unregistered candidate pool, e.g. a no-auth provider's model,
+    // otherwise advertises null and disables client auto-compaction).
+    context_length: virtual.advertisedContextLength || 128000,
+    max_output_tokens: virtual.advertisedMaxOutputTokens || 8192,
+    config: virtual.config ?? {},
+  };
+}
+
 const ALL_VARIANTS: Array<{ variant: AutoVariant | undefined; name: string }> = [
   { variant: undefined, name: "Auto" },
   ...VALID_VARIANTS.map((v) => ({
@@ -75,18 +94,7 @@ export async function GET(request: Request) {
           variant: variant ?? null,
           type: "auto",
           kind: "variant",
-          isHidden: false,
-          candidatePool: virtual.candidatePool ?? [],
-          candidateCount: virtual.candidatePool?.length ?? 0,
-          // MAX of candidates' windows — consumers (opencode plugin) need a
-          // real value here: advertising 0 disables client auto-compaction.
-          // #7662: mirror catalog.ts's established fallback (advertisedMaxOutputTokens
-          // has no generic default in computeAdvertisedLimits() the way context length
-          // does — an all-unregistered candidate pool, e.g. a no-auth provider's model,
-          // otherwise advertises null and disables client auto-compaction).
-          context_length: virtual.advertisedContextLength || 128000,
-          max_output_tokens: virtual.advertisedMaxOutputTokens || 8192,
-          config: virtual.config ?? {},
+          ...catalogFields(virtual),
         };
       });
     }
@@ -114,16 +122,7 @@ export async function GET(request: Request) {
           variant: null,
           type: "auto",
           kind: "template",
-          isHidden: false,
-          candidatePool: virtual.candidatePool ?? [],
-          candidateCount: virtual.candidatePool?.length ?? 0,
-          // #7662: mirror catalog.ts's established fallback (advertisedMaxOutputTokens
-          // has no generic default in computeAdvertisedLimits() the way context length
-          // does — an all-unregistered candidate pool, e.g. a no-auth provider's model,
-          // otherwise advertises null and disables client auto-compaction).
-          context_length: virtual.advertisedContextLength || 128000,
-          max_output_tokens: virtual.advertisedMaxOutputTokens || 8192,
-          config: virtual.config ?? {},
+          ...catalogFields(virtual),
         };
       });
     }
@@ -160,16 +159,7 @@ export async function GET(request: Request) {
           variant: null,
           type: "auto",
           kind: "category",
-          isHidden: false,
-          candidatePool: virtual.candidatePool ?? [],
-          candidateCount: virtual.candidatePool?.length ?? 0,
-          // #7662: mirror catalog.ts's established fallback (advertisedMaxOutputTokens
-          // has no generic default in computeAdvertisedLimits() the way context length
-          // does — an all-unregistered candidate pool, e.g. a no-auth provider's model,
-          // otherwise advertises null and disables client auto-compaction).
-          context_length: virtual.advertisedContextLength || 128000,
-          max_output_tokens: virtual.advertisedMaxOutputTokens || 8192,
-          config: virtual.config ?? {},
+          ...catalogFields(virtual),
         };
       });
     }
@@ -194,16 +184,7 @@ export async function GET(request: Request) {
           variant: null,
           type: "auto",
           kind: "family",
-          isHidden: false,
-          candidatePool: virtual.candidatePool ?? [],
-          candidateCount: virtual.candidatePool?.length ?? 0,
-          // #7662: mirror catalog.ts's established fallback (advertisedMaxOutputTokens
-          // has no generic default in computeAdvertisedLimits() the way context length
-          // does — an all-unregistered candidate pool, e.g. a no-auth provider's model,
-          // otherwise advertises null and disables client auto-compaction).
-          context_length: virtual.advertisedContextLength || 128000,
-          max_output_tokens: virtual.advertisedMaxOutputTokens || 8192,
-          config: virtual.config ?? {},
+          ...catalogFields(virtual),
         };
       });
     }

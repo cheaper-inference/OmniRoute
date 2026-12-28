@@ -23,41 +23,41 @@ Is **roghanna leathnaithe iad an dá phróifíl anseo le haghaidh imscaradh a bh
 
 ## An dá phróifíl
 
-### `memory` — Taobhcharr Cuimhne Veicteoirí Qdrant
+### Taobhcharr Cuimhne Veicteoir `memory` — Qdrant
 
-**Cathain ba cheart é a chur ar siúl:**
+**Cathain le smeach ar:**
 
-- > 1M leabú in aghaidh an imscartha (tosaíonn sqlite-vec ag moilliú ar scála).
-- Imscaradh ilmhacasamhla a dteastaíonn staid chomhroinnte veicteoirí uaidh thar `omniroute-1/2/3`.
-- Tá braisle sheachtrach Qdrant agat cheana féin (Qdrant Cloud, ar an láthair).
+- > 1M leabaithe in aghaidh an imscartha (tosaíonn sqlite-vec ag éirí go mall).
+- Imscaradh il-macasamhail a bhfuil stát comhroinnte veicteora de dhíth air trasna `omniroute-1/2/3`.
+- Tá braisle seachtrach Qdrant agat cheana féin (Qdrant Cloud, on-prem).
 
-**An méid a chuireann sé leis:**
+**Cad a chuireann sé leis:**
 
-| Seirbhís | Íomhá                   | Poirt       | Nótaí                                                     |
-| -------- | ----------------------- | ----------- | --------------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | Innéacs HNSW; imleabhar seasmhach `omniroute_qdrant_data` |
+| Seirbhís | Íomhá                   | Calafoirt   | Nótaí                                                  |
+| -------- | ----------------------- | ----------- | ------------------------------------------------------ |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | innéacs HNSW ; toirt leanúnach `omniroute_qdrant_data` |
 
-**Gníomhachtú:** athraigh `qdrantEnabled = true` sa Chomhéadan Socruithe **nó** socraigh an athróg timpeallachta `QDRANT_HOST=qdrant`. Féach [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) le haghaidh na rialacha tosaíochta (tábla socruithe → athróg timpeallachta → réamhshocrú).
+**Gníomhachtaithe:** smeach `qdrantEnabled = true` sna Socruithe UI** nó** leagtar `QDRANT_HOST=qdrant` env. Féach [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) le haghaidh na rialacha tosaíochta (tábla socruithe → env var → réamhshocraithe).
 
-**Athróga timpeallachta:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (féach línte 1672-1683 in `.env.example`).
+**Env vars:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (féach línte `.env.example` 1672-1683).
 
-### `bifrost` — Taobhcharr Ródaire Sraith 1 Bifrost
+### `bifrost` — Bifrost Tier-1 Ródaire Sidecar
 
-**Cathain ba cheart é a chur ar siúl:**
+**Cathain le smeach ar:**
 
-- Ritheann tú ≥3 mhacasamhail `omniroute` agus tá tú ag iarraidh rothlú soláthraithe a lárú i bpróiseas Go amháin.
-- Tá dromchla aonair iniúchóireachta/logála uait le haghaidh iarratais chuig soláthraithe réamhtheachtacha thar gach macasamhail.
-- Tá tú ag iarraidh ciseal ródaithe Shraith 1 a scálú go cothrománach, go neamhspleách ar mhacasamhlacha OmniRoute.
+- Ritheann tú macasamhla ≥ 3 `omniroute` agus ba mhaith leat uainíocht an tsoláthraí a lárnú i bpróiseas Téigh amháin.
+- Tá dromchla audit/logging amháin uait le haghaidh iarratais ar sholáthraí in aghaidh an tsrutha thar gach macasamhail.
+- Teastaíonn scálú cothrománach ar an gciseal ródaithe Tier-1 neamhspleách ar na macasamhla OmniRoute.
 
-**An méid a chuireann sé leis:**
+**Cad a chuireann sé leis:**
 
-| Seirbhís  | Íomhá                             | Poirt  | Nótaí                                                                               |
-| --------- | --------------------------------- | ------ | ----------------------------------------------------------------------------------- |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Ródaire Sraith 1 bunaithe ar Go; imleabhar seasmhach logaí `omniroute_bifrost_logs` |
+| Seirbhís  | Íomhá                             | Calafoirt | Nótaí                                                                      |
+| --------- | --------------------------------- | --------- | -------------------------------------------------------------------------- |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`    | ródaire Tier-1 Go-bhunaithe; logs leanúnach toirt `omniroute_bifrost_logs` |
 
-**Gníomhachtú:** socraigh `BIFROST_BASE_URL=http://bifrost:8080` in `.env.example`. Piocfaidh an bealach seachfhreastalaí taobhcharr atá ann cheana ag [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (a cuireadh leis in PR #4381) é seo suas go huathoibríoch.
+**Gníomhachtaithe:** leagtar `BIFROST_BASE_URL=http://bifrost:8080` i `.env.example`. Piocfaidh an seachfhreastalaí taobhcharr atá ann cheana féin ag [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (a cuireadh leis in PR #4381) é seo go huathoibríoch.
 
-**Athróga timpeallachta:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (féach línte 1685-1695 in `.env.example`).
+**Env vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (féach línte `.env.example` 1685-1695).
 
 ## Na ruda nach ndéanann an PR seo go sainráite
 

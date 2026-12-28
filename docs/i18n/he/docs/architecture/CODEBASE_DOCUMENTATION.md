@@ -92,7 +92,7 @@ src/
 
 פלחים ברמה העליונה תחת `src/app/`:
 
-| נָתִיב                                                                        | מַטָרָה                                        |
+| נָתִיב                                                                          | מַטָרָה                                           |
 | ----------------------------------------------------------------------------- | ---------------------------------------------- |
 | `api/`                                                                        | כל מסלולי HTTP API (ראה פירוט למטה)            |
 | `a2a/`                                                                        | A2A JSON-RPC 2.0 נקודת קצה (`POST /a2a`)       |
@@ -249,9 +249,9 @@ Route → CORS preflight → Zod body validation → optional auth
 
 ### 3.2 `src/lib/` — ספריות ליבה
 
-תמיד ייבא נתונים, סנכרון, OAuth, מיומנות, זיכרון וכו' דרך המודולים האלה. הטבלה מקבצת את הספריות בפועל וקבצים בולטים ברמה העליונה.
+תמיד ייבא נתונים, סנכרון, OAuth, מיומנות, זיכרון וכו' דרך המודולים הללו. הטבלה מקבצת את הספריות בפועל וקבצים בולטים ברמה העליונה.
 
-| מודול             | מַטָרָה                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| מודול             | מַטָרָה                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `a2a/`            | שרת פרוטוקול A2A : `taskManager.ts`, `streaming.ts`, `taskExecution.ts`, `routingLogger.ts`, `skills/` (6 מיומנויות: ניתוח עלויות, דוח בריאות, גילוי ספקים, ניהול מכסות, ניתוב חכם, יכולות רשימה)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `acp/`            | סוכן-בקרה-פרוטוקול: `index.ts`, `manager.ts`, `registry.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -282,7 +282,7 @@ Route → CORS preflight → Zod body validation → optional auth
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `services/`       | מסגרת שירותים משובצים: `ServiceSupervisor.ts` (מפקח תהליכי ילד גנרי עם נעילת פעולות, חיץ צלצולים, בודק בריאות), `bootstrap.ts` (רישום ברמת תהליך והפעלה אוטומטית), `registry.ts` (כלי → supervisor map), `apiKey.ts` (מחסן מפתחות AES-256-GCM ), `modelSync.ts` (סנכרון מודל תקופתי), `ringBuffer.ts` (5 MB מעגלי יומן לוג) (HTTP buffer), `healthCheck.ts` pro, `types.ts`, `embedWsProxy.ts` WebSocket ), `installers/{ninerouter,cliproxy}.ts`. ראה `docs/frameworks/EMBEDDED-SERVICES.md`                                                                                                                                                                                    |
 | `agentSkills/`    | Agent Skills catalog + generator: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → writes `skills/{id}/SKILL.md`), `openapiParser.ts` (extracts REST endpoints from OpenAPI spec), `cliRegistryParser.ts` (extracts CLI subcommands from bin/cli-registry), `schemas.ts` (Zod: AgentSkillSchema, SkillCoverageSchema, ListQuerySchema, GenerateBodySchema), `types.ts` (AgentSkill, SkillCoverage, SkillMarkdown, GeneratorReport). Consumed by REST routes (`/api/agent-skills/*`), MCP tools (`omniroute_agent_skills_*`), and A2A skill `list-capabilities`. See [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
-| `skills/`         | מסגרת מיומנות: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, plus `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `skills/`         | מסגרת מיומנות: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `spend/`          | `batchWriter.ts` (מאגר כתיבה מאחור)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `sync/`           | `bundle.ts`, `tokens.ts` (סנכרון ענן)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `system/`         | עוזרים ברמת המערכת                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
@@ -314,13 +314,13 @@ Route → CORS preflight → Zod body validation → optional auth
 
 > מקור: [diagrams/db-schema-overview.mmd](../diagrams/db-schema-overview.mmd)
 
-מודולי דומיין (כל אחד מחזיק בטבלה אחת או יותר): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts`, `creditBalance.ts`, `databaseSettings.ts`, `detailedLogs.ts`, `domainState.ts`, `encryption.ts` `evals.ts` `files.ts`, `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts`, `models.ts`, `oneproxy.ts`, `prompts.ts`, `providers.ts`, `providerLimits.ts`, `proxies.ts`, `quotaSnapshots.ts`, `readCache.ts`, `reasoningCache.ts`, `registeredKeys.ts`, `secrets.ts`, `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`, `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`, `webhooks.ts`.
+Domain modules (each owns one or more tables): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts`, `creditBalance.ts`, `databaseSettings.ts`, `detailedLogs.ts`, `domainState.ts`, `encryption.ts`, `evals.ts`, `files.ts`, `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts`, `models.ts`, `oneproxy.ts`, `prompts.ts`, `providers.ts`, `providerLimits.ts`, `proxies.ts`, `quotaSnapshots.ts`, `readCache.ts`, `reasoningCache.ts`, `registeredKeys.ts`, `secrets.ts`, `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`, `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`, `webhooks.ts`.
 
-`migrations/` מכיל 168 קבצי `.sql` בגרסה (אימפוטנטית, טרנזקציונלית) ומבוצע על ידי `migrationRunner.ts` באתחול.
+`migrations/` מכיל 281 קבצי `.sql` בגרסה (אימפוטנטית, טרנזקציונלית) ומבוצע על ידי `migrationRunner.ts` באתחול.
 
 טבלאות שנוצרו על פני ההגירות (סה"כ 123):
 
-`a`, `account_key_limits`, `api_keys`, `batches`, `call_logs`, `combo_adaptation_state`, `combos`, `command_code_auth_sessions`, `compression_analytics`, `compression_cache_stats`, `compression_combo_assignments`, `compression_combos`, `context_handoffs`, `daily_usage_summary`, `db_meta`, `domain_budgets`, `domain_circuit_breakers`, `domain_cost_history`, `domain_fallback_chains`, `domain_lockout_state`, `eval_cases`, `eval_runs`, `eval_suites`, `files`, `hourly_usage_summary`. , `mcp_tool_audit` `quota_snapshots` `memories`, `key_value`, `provider_key_limits` `model_combo_mappings` `provider_connections` `provider_nodes` `proxy_assignments`, `proxy_logs`, `proxy_registry`, `reasoning_cache` `registered_keys` `request_detail_logs`, `routing_decisions`, `semantic_cache`, `session_account_affinity`, `skill_executions`, `skills`, `sync_tokens` `tier_assignments`, `tier_config`, `upstream_proxy_config`, `usage_history`, `version_manager`, `webhooks` (בתוספת טבלאות FTS5 וירטואליות לחיפוש זיכרון).
+`a`, `account_key_limits`, `api_keys`, `batches`, `call_logs`, `combo_adaptation_state`, `combos`, `command_code_auth_sessions`, `compression_analytics`, `compression_cache_stats`, `compression_combo_assignments`, `compression_combos`, `context_handoffs`, `daily_usage_summary`, `db_meta`, `domain_budgets`, `domain_circuit_breakers`, `domain_cost_history`, `domain_fallback_chains`, `domain_lockout_state`, `eval_cases`, `eval_runs`, `eval_suites`, `files`, `hourly_usage_summary`. , `mcp_tool_audit` `quota_snapshots` `memories`, `key_value`, `provider_key_limits`, `model_combo_mappings`, `provider_connections`, `provider_nodes`, `proxy_assignments`, `proxy_logs`, `proxy_registry`, `reasoning_cache` `registered_keys` `request_detail_logs`, `routing_decisions`, `semantic_cache`, `session_account_affinity`, `skill_executions`, `skills`, `sync_tokens` `tier_assignments`, `tier_config`, `upstream_proxy_config`, `usage_history`, `version_manager`, `webhooks` (בתוספת טבלאות FTS5 וירטואליות לחיפוש זיכרון).
 
 ### שכבת דומיין 3.3 `src/domain/` —
 
@@ -328,11 +328,11 @@ Route → CORS preflight → Zod body validation → optional auth
 
 משטחי המדיניות החיים הם `src/shared/utils/apiKeyPolicy.ts` ו- `src/sse/handlers/chat/resolvedModelPolicy.ts`. טיפול משולב חי ורזולוציית יעד השתמש `open-sse/services/combo.ts`. חוזי `policyEngine.ts` ו- `comboResolver.ts` שנבדקו, יחד עם `src/lib/container.ts`, אינם החיווט של נתיב בקשת הצ'אט הנבדק. שמור אותם בנפרד מאותם משטחים פעילים בעת תכנון שינוי ניתוב.
 
-| קוֹבֶץ                                     | מַטָרָה                         |
+| קוֹבֶץ                                       | מַטָרָה                            |
 | ------------------------------------------ | ------------------------------- |
-| `policyEngine.ts`                          | חוזה הערכת מדיניות שמור         |
+| `policyEngine.ts`                          | חוזה שמור להערכת מדיניות        |
 | `fallbackPolicy.ts`                        | עץ החלטות נפילה                 |
-| `costRules.ts`                             | כללי חישוב עלויות               |
+| `costRules.ts`                             | כללי חישוב עלות                 |
 | `lockoutPolicy.ts`                         | החלטות נעילה של מודל            |
 | `tagRouter.ts`                             | ניתוב מבוסס תגים                |
 | `comboResolver.ts`                         | חוזה בחירה משולבת שמור          |
@@ -394,12 +394,12 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
 
-| מטפל                    | מַטָרָה                                                       |
+| מטפל                    | מַטָרָה                                                          |
 | ----------------------- | ------------------------------------------------------------- |
 | `chatCore.ts`           | צינור הצ'אט הראשי (מטמון, מגבלת קצב, ניתוב משולב, שיגור מבצע) |
 | `responsesHandler.ts`   | OpenAI תגובות API נקודת כניסה                                 |
@@ -410,7 +410,7 @@ open-sse/
 | `videoGeneration.ts`    | יצירת וידאו                                                   |
 | `musicGeneration.ts`    | דור מוזיקה                                                    |
 | `rerank.ts`             | דירוג מחדש                                                    |
-| `moderations.ts`        | מְתִינוּת                                                     |
+| `moderations.ts`        | מְתִינוּת                                                        |
 | `search.ts`             | חיפוש באינטרנט                                                |
 | `sseParser.ts`          | מנתח אירועי SSE                                               |
 | `usageExtractor.ts`     | משוך ספירת אסימונים מתוך זרמים במעלה הזרם                     |
@@ -443,27 +443,27 @@ open-sse/
 
 דגשים (רשימה מלאה תחת `open-sse/services/`):
 
-| דְאָגָה                 | קבצים                                                                                                                                                                                                                                                    |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ניתוב משולב             | `combo.ts` (22 אסטרטגיות), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                     |
-| מנוע קומבו אוטומטי      | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
-| כּוֹשֵׁר הִתאוֹשְׁשׁוּת | `accountFallback.ts` (נעילת + של התקררות), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                                         |
-| מכסות                   | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
-| שמירה במטמון            | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
-| ניתוב מודיעין           | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
-| טיפול בדגם              | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
-| דְחִיסָה                | חיווט מנוע דחיסה מלא `compression/` —                                                                                                                                                                                                                    |
-| סשן + אסימון            | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
-| שכבה / מניפסט           | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
-| IP / רשת                | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
-| אצוות                   | `batchProcessor.ts`                                                                                                                                                                                                                                      |
-| נוֹהָג                  | `usage.ts`                                                                                                                                                                                                                                               |
+| דְאָגָה               | קבצים                                                                                                                                                                                                                                                    |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ניתוב משולב        | `combo.ts` (22 אסטרטגיות), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                     |
+| מנוע קומבו אוטומטי | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
+| כּוֹשֵׁר הִתאוֹשְׁשׁוּת      | `accountFallback.ts` (נעילת + של התקררות), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                                         |
+| מכסות              | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
+| שמירה במטמון       | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
+| ניתוב מודיעין      | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
+| טיפול בדגם         | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
+| דְחִיסָה              | חיווט מנוע דחיסה מלא `compression/` —                                                                                                                                                                                                                    |
+| סשן + אסימון       | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
+| שכבה / מניפסט      | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
+| IP / רשת           | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
+| אצוות              | `batchProcessor.ts`                                                                                                                                                                                                                                      |
+| נוֹהָג               | `usage.ts`                                                                                                                                                                                                                                               |
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 כלים ייחודיים** חווט ב- `server.ts` (45 קנוניים בזיכרון `schemas/tools.ts` +, skills, GitHub-skills, pool, gamification, plugin, Notion, Obsidian, local-corpus and compression union — union counted by `countUniqueMcpTools`).
+- **כְּלֵי עֲבוֹדָה** Wired in `server.ts`: הסט הקנוני ב- `schemas/tools.ts` בתוספת מודולי הזיכרון, המיומנויות, מיומנויות הסוכן, GitHub-skills, pool, gamification, plugin, Notion, Obsidian, local-corpus, דחיסה ו-Rosebud. `countUniqueMcpTools` סופרת כל שם של כלי פעם אחת.
 - **3 הובלות** : stdio, HTTP Streamable, SSE.
-- **33 היקפים** נאכף בזמן ריצה — base list ב- `src/shared/constants/mcpScopes.ts`, הסט המלא הוא האיחוד של ההיקפים המוצהרים על ידי כל מודול כלי.
+- **היקפים** נאכף בזמן ריצה: רשימת הבסיס היא ב- `src/shared/constants/mcpScopes.ts`, והסט המלא הוא האיחוד של ההיקפים המוצהרים על ידי כל מודול כלי.
 - טבלת ביקורת: `mcp_tool_audit` (מאוכלסת ב- `audit.ts`).
 - קבצים: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, בתוספת בדיקות תחת `__tests__/`.
 - ראה [MCP-SERVER.md](../frameworks/MCP-SERVER.md) לקטלוג הכלים המלא.
@@ -474,7 +474,7 @@ Provider registries (`providerRegistry.ts`, `providerModels.ts`, `providerHeader
 
 ### 4.8 `open-sse/utils/`
 
-זרימה פרימיטיבים ועוזרים ספקים: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `awsSigV4.ts`, `networkProxy.ts`, `cursorVersionDetector.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts`, `usageTracking.ts`, zq, zq `requestLogger.ts`, `progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`, `ollamaTransform.ts`.
+זרימה פרימיטיבים ועוזרים ספקים: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `awsSigV4.ts`, `networkProxy.ts`, `cursorVersionDetector.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts`, `usageTracking.ts`, zq, `requestLogger.ts`, `progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`, `ollamaTransform.ts`.
 
 ---
 
@@ -602,7 +602,7 @@ Client request
 
 ### מצב זמן ריצה של חוסן (שלושה מנגנונים)
 
-| מַנגָנוֹן        | תְחוּם            | אֵיפֹה                                                                                                    |
+| מַנגָנוֹן           | תְחוּם              | אֵיפֹה                                                                                                      |
 | ---------------- | ----------------- | --------------------------------------------------------------------------------------------------------- |
 | מפסק חשמל של ספק | ספק שלם           | `src/shared/utils/circuitBreaker.ts`, התמיד `domain_circuit_breakers`                                     |
 | התקררות חיבור    | account/key אחת   | `markAccountUnavailable()` `src/sse/services/auth.ts`; נצרך על ידי `accountFallback.checkFallbackError()` |

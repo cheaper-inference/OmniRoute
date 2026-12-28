@@ -471,7 +471,7 @@ Di dalam sesi interaktif:
 
 ## Tugas jangka panjang
 
-Dua default OmniRoute dapat secara diam-diam menyabotase sesi Codex CLI multi-jam. Pengaturan Codex CLI — juga tidak ada di sisi OmniRoute. Pengguna yang memigrasikan konfigurasi dari proksi upstream yang menyematkan akun dan menonaktifkan penghentian sementara sering kali menemukan keduanya dan menyimpulkan OmniRoute “tidak dapat mempertahankan sesi yang panjang.”
+Dua OmniRoute default dapat secara diam-diam menyabotase sesi Codex CLI multi-jam. Pengaturan Codex CLI — juga tidak ada di sisi OmniRoute. Pengguna yang memigrasikan konfigurasi dari proksi upstream yang menyematkan akun dan menonaktifkan penghentian sementara sering kali menemukan keduanya dan menyimpulkan OmniRoute “tidak dapat mempertahankan sesi yang panjang.”
 
 | Gejala                                                                             | Kemungkinan penyebabnya                                                    | Tombol                   |
 | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------ |
@@ -490,6 +490,8 @@ Diskusi terkait: [#7126](https://github.com/cheaper-inference/OmniRoute/discussi
 - Atau pengaturan PATCH dengan `sessionAffinityTtlMs` in** milidetik** ( rentang Zod `0`–`86_400_000`, yaitu hingga 24 jam)
 
 > Berganti nama menjadi #7274 dari Codex-only `codexSessionAffinityTtlMs`. Kunci lama masih diterima sebagai alias hanya-baca; konfigurasi baru harus menggunakan `sessionAffinityTtlMs`. Afinitas sekarang berlaku untuk** setiap** penyedia setelah TTL berada di atas `0`, tidak hanya Codex — lihat [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Sesi afinitas.
+
+> **Qoder dan penyedia lainnya.** Pengaturannya bersifat global dan pin disimpan per penyedia, jadi TTL di atas `0` juga menyimpan satu akun Qoder untuk satu sesi. OmniRoute mengambil kunci sesi dari header sesi (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), dari isi (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`), atau dari hash pesan pengguna pertama. Dengan TTL di `0` (default), kombo dapat mengirim setiap giliran ke akun Qoder yang berbeda, dan giliran yang berpindah ke akun lain kehilangan cache prompt dari akun pertama. Pada transportasi PAT OmniRoute memulai proses `qodercli` baru untuk setiap permintaan, sehingga afinitas mempertahankan akun tetapi bukan sesi klien Qoder. Lihat [Qoder di Panduan Penyedia](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 
 **Apa yang rusak jika tetap di 0**
 

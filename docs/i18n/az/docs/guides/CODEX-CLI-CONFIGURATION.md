@@ -491,6 +491,8 @@ codex debug models --bundled       # daxili model kataloqunu JSON kimi göstər
 
 > Yalnız Codex-dən `codexSessionAffinityTtlMs`-dan #7274 ilə dəyişdirilib. Köhnə açar hələ də yalnız oxumaq üçün ləqəb kimi qəbul edilir; yeni konfiqurasiyalar `sessionAffinityTtlMs` istifadə etməlidir. Yaxınlıq indi tətbiq olunur** hər hansı** provayder TTL `0` dən yuxarı olduqda, yalnız Codex — deyil, [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Sessiya yaxınlığına baxın.
 
+> **Qoder və digər provayderlər.** Parametr qlobaldır və pin hər provayder üçün saxlanılır, buna görə də `0` dən yuxarı TTL bir seans üçün bir Qoder hesabını saxlayır. OmniRoute sessiya açarını sessiya başlığından (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), gövdədən (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`) və ya birinci istifadəçi mesajının hashından götürür. `0` da (standart) TTL ilə kombinasiya hər növbəni fərqli Qoder hesabına göndərə bilər və başqa hesaba keçən növbə birincinin operativ yaddaşını itirir. PAT nəqliyyatında OmniRoute hər sorğu üçün yeni `qodercli` prosesi başlayır, ona görə də yaxınlıq hesabı saxlayır, lakin Qoder müştəri seansı deyil. [Provayderlər Bələdçisində Qoder](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport) baxın.
+
 **0-da qalanda nə pozulur**
 
 Çoxdövrəli Codex söhbətinin hər növbəsi aktiv kombinasiya strategiyası ilə müstəqil şəkildə istiqamətləndirilir və bir yerə enə bilər.** növbə başına fərqli hesab** . Bu, yuxarı axın sessiyasını / tez keş davamlılığını pozur. OmniRoute yalnız Codex sessiya başlıqlarına (`x-codex-session-id` / `x-session-id` / `x-omniroute-session`) və `prompt_cache_key` / `session_id` kimi bədən sahələrinə TTL `0` dən (`extractSessionAffinityKey` -də `src/sse/services/auth.ts`) böyük olduqda məsləhət görür.
@@ -509,7 +511,7 @@ Daxil olmaq qəsdəndir: yaxınlığın söndürülməsi hesablar arasında yük
 
 ### 2. Stream boş vaxt aşımı — sakit əsaslandırıcı növbə öldürmək deyil
 
-**Defolt:** `STREAM_IDLE_TIMEOUT_MS = 600000` (10 dəqiqə). Ayarlanmadıqda `REQUEST_TIMEOUT_MS` dən miras alır; paylaşılan baza da 600000-dir. [`docs/guides/SETUP_GUIDE.md`](SETUP_GUIDE.md) → Taymouts-a baxın.
+**Defolt:** `STREAM_IDLE_TIMEOUT_MS = 600000` (10 dəqiqə). Ayarlanmadıqda `REQUEST_TIMEOUT_MS` dən miras qalır; paylaşılan baza da 600000-dir. [`docs/guides/SETUP_GUIDE.md`](SETUP_GUIDE.md) → Taymouts-a baxın.
 
 **Varsayılan olaraq nə pozur**
 
@@ -563,7 +565,7 @@ Qlobal olaraq defoltların dəyişdirilməsi təkcə Codex deyil, instansiyanın
 
 ### Boş kəsiklərin diaqnostikası
 
-Boş gözətçi atəşə tutduqda, OmniRoute aşağıdakı kimi bir xətt çəkir:
+Boş gözətçi atəş açdıqda, OmniRoute aşağıdakı kimi bir xətt çəkir:
 
 ```text
 [STREAM] Idle timeout: no data from codex for 600000ms (model: cx/gpt-5.5)

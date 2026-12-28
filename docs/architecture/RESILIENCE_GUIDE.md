@@ -12,6 +12,8 @@ OmniRoute has three distinct but related resilience mechanisms. Each has a diffe
 
 > Source: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd)
 
+<!-- -->
+
 > **Env-vs-dashboard precedence for resilience toggles.** The opt-in
 > resilience toggles seeded from the environment — `QUOTA_PREFLIGHT_CUTOFF_ENABLED`,
 > `PROVIDER_COOLDOWN_ENABLED`, `STREAM_RECOVERY_ENABLED`,
@@ -353,7 +355,7 @@ Regression guards: `tests/unit/banked-reset-policy.test.ts`,
 
 - TTL resolution: `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
 - Pin selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
-- New pins: `fill-first`, `priority` and `cost-optimized` pin a new session to the first eligible account in priority order (skipping accounts at their concurrency cap), so lower priorities stay failover-only. The other account strategies pin it to the least recently used account (`startsNewSessionsOnLru()`).
+- New pins: `fill-first`, `priority` and `cost-optimized` pin a new session to the first eligible account in priority order (skipping accounts at their concurrency cap), so lower priorities stay failover-only. `expiry-first` with `expiryFirstOrder: "deadline"` pins it to the account whose quota resets first. The other account strategies, and `expiry-first` in its default `rate` order, pin it to the least recently used account (`startsNewSessionsOnLru()`).
 - Header extraction (generic, any provider): `src/sse/services/auth.ts::extractSessionAffinityKey()`
 - Persisted pin table: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
 - Setting: `sessionAffinityTtlMs` (global TTL in ms, `0` disables) — `src/lib/db/settings.ts`. Renamed from the Codex-only `codexSessionAffinityTtlMs` by migration `124_generic_session_affinity_ttl.sql`, which carries over any previously-configured Codex TTL as the new default.
@@ -836,8 +838,8 @@ event.
 **Implementation:**
 
 - Registry + matcher: `open-sse/config/upstreamStatusRestatement.ts` — a
-  per-provider list of rules (`{id, fromStatuses, toStatus, textMarkers,
-excludeMarkers, defaultRetryAfterMs}`), matched via `applyStatusRestatement()`.
+  per-provider list of rules (`{id, fromStatuses, toStatus, textMarkers, excludeMarkers, defaultRetryAfterMs}`),
+  matched via `applyStatusRestatement()`.
 - Call site: the `providerFailure:` block in `open-sse/handlers/chatCore.ts`
   (around line 3654), right after `parseUpstreamError()` parses an upstream
   response with an error HTTP status (`!providerResponse.ok`), and before any
@@ -912,8 +914,8 @@ never `creditsExhausted` — a defense against a future rule pairing scope
   `${provider}:${connectionId}`. This only skips a remaining SAME-REQUEST
   target that _itself already carries that exact `connectionId`_ on its own
   target object (`getExhaustedTargetSkipReason()`,
-  `open-sse/services/combo/comboPredicates.ts`, `if (provider &&
-connectionId)` before the `exhaustedConnections` lookup) — a plain
+  `open-sse/services/combo/comboPredicates.ts`,
+  `if (provider && connectionId)` before the `exhaustedConnections` lookup) — a plain
   model-list combo, where sibling targets carry no pinned `connectionId` of
   their own and one is only resolved per-dispatch from the response's
   `X-OmniRoute-Selected-Connection-Id` header, never hits that key match. For
@@ -1117,7 +1119,7 @@ rate limit is the same signal as an exhausted quota. Honest limits:
 - **Reset-aware routing** (v3.8.0) — prioritizes connections by quota reset time.
 - **Background mode degradation** — Responses API `background: true` degraded to sync with warning.
 - **Dynamic tool limit detection** — backs off providers when tool count limits hit.
-- **Emergency fallback** — controlled by `OMNIROUTE_EMERGENCY_FALLBACK`; operators can override it from the Feature Flags page without a restart.
+- **Emergency fallback** — controlled by `OMNIROUTE_EMERGENCY_FALLBACK`; operators can override it from the Feature Flags page without a restart. Combo targets and automated probes (the dashboard account test, the combo live test, assessments) never take it, so a test reports the tested account's own error.
 
 ---
 

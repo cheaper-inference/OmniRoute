@@ -26,6 +26,7 @@ import { maybeLogToolCallSpecViolation } from "./toolCallSpecViolationAudit.ts";
 import type { RequestCompletedPayload, RequestFailedPayload } from "@/lib/events/types";
 import { saveCallLog, saveUpstreamHttpAttempt } from "@/lib/usageDb";
 import { captureReasoningSnapshotMeta } from "@/lib/usage/callLogs";
+import { projectOutboundRequestShape } from "@/lib/usage/outboundRequestShape";
 import type { VideoBridgeLogRedactionEntry } from "@/lib/guardrails/videoBridge";
 import { redactVideoTranscriptFieldsForLog } from "@/lib/guardrails/videoBridgeSnapshotRedaction";
 import { FORMATS } from "../../translator/formats.ts";
@@ -42,6 +43,8 @@ import {
 } from "../../utils/proxyFetch.ts";
 import { discardSessionTurnAttempt } from "./sessionTurnAttempts.ts";
 import { clientSessionIdFromRawRequest } from "./clientSessionId.ts";
+import { originalCacheSession } from "./sessionPromptCacheKey.ts";
+import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
 import {
   appendUpstreamErrorMetadata,
   appendUpstreamProviderName,
@@ -50,6 +53,25 @@ import {
   measureContextTokenCounts,
   type ContextTokenProvenance,
 } from "./contextTokenMeasurement.ts";
+
+/** Output-cap fields a client can use for a one-token request, by wire format. */
+const WARM_CAP_FIELDS = ["max_tokens", "max_completion_tokens", "max_output_tokens"] as const;
+
+/**
+ * TAG_WARM_REQUESTS: `cache_warm` for a request that caps its output at 1 token and names a client
+ * session (the shape of a prompt-cache warm replay), else undefined. Log tag only: routing, quota
+ * and usage counters are untouched. Off by default.
+ */
+export function cacheWarmRequestType(
+  clientRawRequest: { headers?: unknown; body?: unknown } | null | undefined
+): "cache_warm" | undefined {
+  if (!isRegisteredFeatureFlagEnabled("TAG_WARM_REQUESTS")) return undefined;
+  const body = clientRawRequest?.body;
+  if (!body || typeof body !== "object" || Array.isArray(body)) return undefined;
+  const fields = body as Record<string, unknown>;
+  if (!WARM_CAP_FIELDS.some((name) => fields[name] === 1)) return undefined;
+  return originalCacheSession(clientRawRequest?.headers, fields) ? "cache_warm" : undefined;
+}
 
 const OMITTED_VIDEO_TRANSCRIPT_REQUEST = { _omniroute_omitted: "video-transcript" };
 
@@ -276,6 +298,8 @@ export type PersistAttemptLogsArgs = {
   responseBody?: unknown;
   error?: string | null;
   providerRequest?: unknown;
+  /** Only true when providerRequest is the captured send, never a translated fallback. */
+  providerRequestCaptured?: boolean;
   providerResponse?: unknown;
   clientResponse?: unknown;
   claudeCacheMeta?: Record<string, unknown>;
@@ -318,6 +342,8 @@ export type PersistAttemptLogsContext = {
   reqLogger: { getPipelinePayloads?: () => Record<string, unknown> | undefined } | null | undefined;
   pendingRequestId: unknown;
   pendingRequestGeneration?: string;
+  /** Internal test tag (e.g. "combo-test") captured at registration; null for user traffic. */
+  internalRequestType?: string | null;
   clientRawRequest: { endpoint?: string; headers?: unknown; body?: unknown } | null | undefined;
   /** This attempt's agent context; identifies the attempt whose session turn a failure drops. */
   agentContext?: object | null;
@@ -439,7 +465,13 @@ export function resolveRequestLifecycleEvent(input: {
 
 type HttpAttemptLogContext = Pick<
   PersistAttemptLogsContext,
-  "httpAttempts" | "correlationId" | "traceId" | "noLogEnabled" | "apiKeyInfo" | "comboName"
+  | "httpAttempts"
+  | "correlationId"
+  | "traceId"
+  | "noLogEnabled"
+  | "apiKeyInfo"
+  | "comboName"
+  | "internalRequestType"
 >;
 
 function toUpstreamHttpAttemptLog(
@@ -467,6 +499,7 @@ function toUpstreamHttpAttemptLog(
     apiKeyId: ctx.apiKeyInfo?.id,
     apiKeyName: ctx.apiKeyInfo?.name,
     comboName: ctx.comboName,
+    internalRequestType: ctx.internalRequestType,
     upstreamHttp: { version: 1, groupId, role: "attempt", send },
   };
 }
@@ -496,6 +529,19 @@ export function drainUpstreamHttpAttempts(
   } catch {
     return undefined;
   }
+}
+
+function detailOutboundRequestShape(
+  args: PersistAttemptLogsArgs,
+  detailedLoggingEnabled: unknown,
+  keepPlainError: boolean
+) {
+  return detailedLoggingEnabled &&
+    !keepPlainError &&
+    args.status === 422 &&
+    args.providerRequestCaptured === true
+    ? projectOutboundRequestShape(args.providerRequest)
+    : null;
 }
 
 export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAttemptLogsContext) {
@@ -576,7 +622,7 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
   // the lifecycle event and no-log rows keep the plain error. The local detail keeps the
   // excerpt of the upstream error; the summary column, which every log export carries even
   // without bodies, gets only the provider name (#23272).
-  const keepPlainError = videoContentRemoved || noLogEnabled || status < 400;
+  const keepPlainError = videoContentRemoved || Boolean(noLogEnabled) || status < 400;
   const callLogError = keepPlainError
     ? retainedError
     : appendUpstreamErrorMetadata(retainedError, providerResponse);
@@ -695,6 +741,7 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
     upstreamHttp: upstreamHttp?.total ? upstreamHttp : null,
     pendingRequestId: ctx.pendingRequestId,
     pendingRequestGeneration: ctx.pendingRequestGeneration,
+    internalRequestType: ctx.internalRequestType,
     method: "POST",
     path: clientRawRequest?.endpoint || "/v1/chat/completions",
     status,
@@ -747,6 +794,7 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
           })
         ),
     error: callLogError || null,
+    outboundRequestShape: detailOutboundRequestShape(args, detailedLoggingEnabled, keepPlainError),
     errorSummary: callLogErrorSummary || null,
     sourceFormat,
     targetFormat,
@@ -767,6 +815,7 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
         ? measureContextTokenCounts(providerRequest, ctx.contextTokenProvenance)
         : undefined,
     clientSessionId: clientSessionIdFromRawRequest(clientRawRequest),
+    requestType: cacheWarmRequestType(clientRawRequest),
     responseId: extractResponsesId(sourceFormat, clientResponse),
     videoContentRemoved: videoContentRemoved || false,
     addedWaitMs: addedWait?.ms ?? null,

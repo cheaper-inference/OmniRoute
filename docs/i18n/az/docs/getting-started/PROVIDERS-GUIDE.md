@@ -26,6 +26,23 @@ Provayderi **mobil operator** kimi düşünün. Zəng etmək üçün mobil opera
 Ümumi quraşdırma təlimatları, məhdudiyyətlər, problemlərin aradan qaldırılması və provayderə xas autentifikasiya üzrə göstərişlər üçün **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** sənədinə baxın.
 ---
 
+## Kimi API uyğunluğu
+
+Moonshot Açıq Platforması API ID provayderindən və `kimi` model prefiksindən istifadə edir, məsələn `kimi/k3`. Mövcud `moonshot/...` sorğuları hələ də işləyir. Kimi Code, Kimi Code API açarı və Kimi Web ayrı inteqrasiya olaraq qalır.
+
+Kimi Code və Kimi Code API-açar əlaqələri də Kimi-nin Responses son nöqtəsindən istifadə edə bilər. Bağlantını düzəldin və təyin edin**API protokolu** üçün** Cavablara uyğundur** . Bu seçimi olmayan bağlantılar cari protokolunu saxlayır.
+
+Təkmilləşdirildikdə, miqrasiya `20261115232030_canonical_kimi_provider` saxlanmış API provayder parametrlərini, marşrutlaşdırma hədəflərini, giriş qaydalarını və provayder büdcələrini birləşdirərkən IDs bağlantısını, etimadnamələri və xüsusi baza URLs qoruyur. Tarixi istifadə və zəng qeydləri qeyd edilmiş adlarını saxlayır. Açıq Kimi parametrləri adi münaqişələri qazanır; manuel model üstünlük təşkil edir. Provayder token büdcələri sərf edilmiş istifadəni və daha sərt aktivləşdirilmiş limiti saxlayır. Model token siyasətləri müstəqil olaraq dəqiq əhatə dairəsi sətirlərini, IDs, qapaqları, cədvəlləri, sayğacları saxlayır və qeydləri sıfırlayır. Uyğun olmayan aktivləşdirilmiş provayderin sıfırlama cədvəlləri, ziddiyyətli aktiv Kimi kvota pəncərələri və ya hesab seçimini genişləndirən Xaos seçici münaqişəsi miqrasiyanı atomik şəkildə dayandırır; təkmilləşdirməyə yenidən cəhd etməzdən əvvəl bu münaqişələri həll edin. Oxunmaz miras JSON qorunub saxlanılır. `kimi` və ya `moonshot` adlı saxlanılan Xaos ləğvi həmçinin ID əlaqəsi həmin ada uyğun gələndə və digər təkmilləşdirmədən əvvəl əlaqə eyni xammal provayder adından istifadə etdikdə miqrasiyanı dayandırır; toqquşan əlaqənin adını dəyişdirin və ya yenidən cəhd etməzdən əvvəl ləğvi həll edin.
+
+Model kəşfi CN son nöqtələri daxil olmaqla seçilmiş əlaqənin əsas URL istifadə edir. Həm axın, həm də axınsız müştərilər yuxarı axın SSE dən istifadə edir; qeyri-stream müştərilər buferli JSON alır.
+
+## Prefiks tərəfindən istifadə olunan provayderlər
+
+Bu provayderlər API açar bağlantısından istifadə edir və onların söhbət modelləri provayder prefiksinə ehtiyac duyur:
+
+- **LunaRoute** (`lunaroute/` və ya `lr/`) bir düymə ilə söhbət, Cavablar, Mesajlar, daxiletmələr, yenidən sıralama, audio transkripsiya, təsvirin yaradılması və təsvirin redaktəsini əhatə edir. Məsələn, `lunaroute/glm-5.3-flash` `/v1/chat/completions` üzərində işləyir. Şəklin redaktəsi 4-ə qədər istinad şəklini qəbul edir. Onun qərar modelləri [Tipli Qərarlar](../reference/API_REFERENCE.md#typed-decisions) altında verilmişdir.
+- **ScaleDown** (`scaledown/`) `/v1/chat/completions`-də `scaledown/summarize` və `scaledown/extract` təklif edir.
+
 ## Sürətli başlanğıc: İlk provayderinizi qoşun
 
 ### İlk işə salınma zamanı pulsuz provayderlərin istəyə bağlı quraşdırılması

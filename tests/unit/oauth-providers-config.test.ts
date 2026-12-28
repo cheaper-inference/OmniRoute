@@ -43,7 +43,6 @@ const {
   GROK_BUILD_OAUTH_CONFIG,
   KILOCODE_CONFIG,
   KIMI_CODING_CONFIG,
-  MEGABRAIN_CONFIG,
   KIRO_CONFIG,
   OAUTH_TIMEOUT,
   PROVIDERS: OAUTH_PROVIDER_IDS,
@@ -54,11 +53,11 @@ const {
   XAI_OAUTH_CONFIG,
   OPENFERENCE_CONFIG,
   INF_CODE_CONFIG,
-  RENDERHOUR_CONFIG,
   ZED_HOSTED_CONFIG,
   MUSE_CODE_CONFIG,
   MINIMAX_CODE_CONFIG,
   MISTRAL_VIBE_CONFIG,
+  GOOGLE_AI_ULTRA_CONFIG,
 } = oauthModule;
 const { ANTIGRAVITY_IDE_APP_VERSION, getAntigravityLoadCodeAssistMetadata } =
   antigravityHeadersModule;
@@ -87,7 +86,6 @@ const EXPECTED_PROVIDER_KEYS = [
   "cursor",
   "trae",
   "kilocode",
-  "megabrain",
   "cline",
   "clinepass",
   "devin-desktop",
@@ -96,7 +94,6 @@ const EXPECTED_PROVIDER_KEYS = [
   "xai-oauth",
   "openference",
   "inf-code",
-  "renderhour",
   "codebuddy-cn",
   "freebuff",
   "codebuddy-intl",
@@ -107,6 +104,7 @@ const EXPECTED_PROVIDER_KEYS = [
   "minimax-code",
   "mistral-vibe",
   "copilot-m365-web",
+  "google-ai-ultra-hermes",
 ];
 
 const browserUrl = "http://localhost:20128/callback";
@@ -132,7 +130,6 @@ const EXPECTED_CONFIG_BY_PROVIDER = {
   "amazon-q": KIRO_CONFIG,
   cursor: CURSOR_CONFIG,
   kilocode: KILOCODE_CONFIG,
-  megabrain: MEGABRAIN_CONFIG,
   cline: CLINE_CONFIG,
   clinepass: CLINE_CONFIG, // reuses the Cline WorkOS flow (clinepass: cline in providers/index.ts)
   "devin-desktop": DEVIN_DESKTOP_CONFIG,
@@ -142,7 +139,6 @@ const EXPECTED_CONFIG_BY_PROVIDER = {
   "xai-oauth": XAI_OAUTH_CONFIG,
   openference: OPENFERENCE_CONFIG,
   "inf-code": INF_CODE_CONFIG,
-  renderhour: RENDERHOUR_CONFIG,
   "codebuddy-cn": CODEBUDDY_CN_CONFIG,
   freebuff: FREEBUFF_CONFIG,
   "codebuddy-intl": CODEBUDDY_INTL_CONFIG,
@@ -153,6 +149,7 @@ const EXPECTED_CONFIG_BY_PROVIDER = {
   "minimax-code": MINIMAX_CODE_CONFIG,
   "mistral-vibe": MISTRAL_VIBE_CONFIG,
   "copilot-m365-web": M365_NATIVE_OAUTH_CONFIG,
+  "google-ai-ultra-hermes": GOOGLE_AI_ULTRA_CONFIG,
 };
 
 const KIRO_REQUIRED_FIELDS = [
@@ -189,7 +186,6 @@ const REQUIRED_FIELDS_BY_PROVIDER = {
   "amazon-q": KIRO_REQUIRED_FIELDS,
   cursor: ["apiEndpoint", "api3Endpoint", "agentEndpoint", "agentNonPrivacyEndpoint", "dbKeys"],
   kilocode: ["apiBaseUrl", "initiateUrl", "pollUrlBase"],
-  megabrain: ["apiBaseUrl", "initiateUrl", "pollUrlBase"],
   cline: ["appBaseUrl", "apiBaseUrl", "authorizeUrl", "tokenExchangeUrl", "refreshUrl"],
   clinepass: ["appBaseUrl", "apiBaseUrl", "authorizeUrl", "tokenExchangeUrl", "refreshUrl"],
   "devin-desktop": ["apiServerUrl", "inferenceUrl", "ideName", "defaultVersion"],
@@ -199,7 +195,6 @@ const REQUIRED_FIELDS_BY_PROVIDER = {
   "xai-oauth": ["authorizeUrl", "tokenUrl", "scope", "codeChallengeMethod", "clientId", "loopbackPort", "callbackPath", "callbackHost"],
   // prettier-ignore
   openference: ["authorizeUrl", "tokenUrl", "userinfoUrl", "scope", "codeChallengeMethod", "clientId", "loopbackPort", "callbackPath", "callbackHost"],
-  renderhour: ["authorizeUrl", "tokenUrl", "userinfoUrl", "codeChallengeMethod", "clientId"],
   // prettier-ignore
   "grok-cli": ["authorizeUrl", "tokenUrl", "scope", "codeChallengeMethod", "clientId", "loopbackPort", "callbackPath", "callbackHost"],
   // prettier-ignore
@@ -515,7 +510,6 @@ test("device and import-token providers expose the flow-specific fields expected
     "kiro",
     "amazon-q",
     "kilocode",
-    "megabrain",
     "workbuddy",
     "muse-code",
     "freebuff",

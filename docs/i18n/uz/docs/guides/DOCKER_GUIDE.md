@@ -231,34 +231,34 @@ Tegishli muhit oʻzgaruvchilari:
 docker compose up -d --scale redis=0
 ```
 
-## Ishlab chiqarish uchun Compose
+## Ishlab chiqarish kompozitsiyasi
 
-Dasturlash muhiti bilan yonma-yon ishlaydigan izolyatsiyalangan ishlab chiqarish nusxasi uchun `docker-compose.prod.yml` faylidan foydalaning.
+Dev bilan birga ishlaydigan izolyatsiya qilingan ishlab chiqarish snapshoti uchun `docker-compose.prod.yml` foydalaning.
 
-| Tafsilot                            | Qiymat                                                                              |
-| ----------------------------------- | ----------------------------------------------------------------------------------- |
-| Fayl                                | `docker-compose.prod.yml`                                                           |
-| Boshqaruv panelining standart porti | `PROD_DASHBOARD_PORT=20130` (ichki `${DASHBOARD_PORT:-20128}` portiga xaritalanadi) |
-| APIʼning standart porti             | `PROD_API_PORT=20131`                                                               |
-| Tasvir                              | `omniroute:prod` (`runner-cli` maqsadidan yigʻiladi)                                |
-| Redis konteyneri                    | `omniroute-redis-prod` (`redis:8.6.2`, maxsus `redis-prod-data` jildi)              |
-| Maʼlumotlar jildi                   | `omniroute-prod-data` (nomlangan, qayta yigʻishlar orasida saqlanadi)               |
-| Holat tekshiruvlari                 | `node healthcheck.mjs` + `redis-cli ping`, `depends_on` Redis holatiga bogʻlangan   |
+| Tafsilot                        | Qiymat                                                                                |
+| ------------------------------- | ------------------------------------------------------------------------------------- |
+| Fayl                            | `docker-compose.prod.yml`                                                             |
+| Standart boshqaruv paneli porti | `PROD_DASHBOARD_PORT=20130` (ichki `${DASHBOARD_PORT:-20128}` bilan taqqoslangan)     |
+| Standart API porti              | `PROD_API_PORT=20131`                                                                 |
+| Rasm                            | `omniroute:prod` ( `runner-cli` maqsadi asosida yaratilgan)                           |
+| Redis konteyneri                | `omniroute-redis-prod` (`redis:8.8.5`, ajratilgan `redis-prod-data` hajmi)            |
+| Ma'lumotlar hajmi               | `omniroute-prod-data` (nomlangan, qayta qurishda davom etgan)                         |
+| Sog'liqni saqlash tekshiruvlari | `node healthcheck.mjs` + `redis-cli ping`, `depends_on` bilan Redis sog'lig'iga gated |
 
-Foydalanish tartibi:
+Qanday foydalaniladi:
 
 ```bash
-# Ishlab chiqarish stekini yigʻish va ishga tushirish
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Loglarni oqimda koʻrish
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Toʻxtatish va olib tashlash (jildlarni saqlab qolish)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Ishlab chiqarish steki dasturlash compose muhiti bilan parallel ravishda ishlaydi (konteyner nomlari, portlari va jildlari turlicha), shu sababli ishlab chiqarish muhiti ishlab turgan paytda mahalliy tarzda ishni davom ettirishingiz mumkin.
+Mahsulotlar to'plami ishlab chiqaruvchi tuzilmasi bilan parallel ravishda ishlaydi (turli konteyner nomlari, portlar va hajmlar), shuning uchun ishlab chiqarish davom etayotganda mahalliy ravishda takrorlashni davom ettirishingiz mumkin.
 
 ## Dockerfayl bosqichlari
 
@@ -319,6 +319,8 @@ Docker-da xotira harakati:
 - Haqiqiy server jarayoni `OMNIROUTE_MEMORY_MB` o'qiydi va `--max-old-space-size=<OMNIROUTE_MEMORY_MB>` qo'shadigan mustaqil ishga tushirgich tomonidan boshlanadi.
 - Tugun oxirgi takrorlangan `--max-old-space-size` qiymatidan foydalanadi, shuning uchun `OMNIROUTE_MEMORY_MB` o'rnatilishi samarali Docker yig'ish chegarasini boshqaradi.
 - Tasvir har doim uni o'rnatganligi sababli, ishga tushirgichning o'z RAM-kalibrlangan zaxirasi hech qachon Docker ostida qo'llanilmaydi. Ish yuki uchun uni aniq ko'taring (quyidagi jadval). `2048` kodlash agenti `/v1/responses` uchun hali juda kichik.
+
+<a id="runtime-ram-for-coding-agents"></a>
 
 ### Kodlash agentlari uchun ish vaqti RAM
 
@@ -411,7 +413,7 @@ Orkestrlar uchun (Kubernetes, Nomad va boshqalar):
 
 ## Docker Caddy bilan yozish (HTTPS Auto-TLS)
 
-OmniRoute Caddy ning avtomatik SSL provayderi yordamida xavfsiz tarzda ochilishi mumkin. Domeningizning DNS A yozuvi serveringiz IP ga ishora qilishiga ishonch hosil qiling.
+OmniRoute Caddy-ning avtomatik SSL provayderi yordamida xavfsiz tarzda ochilishi mumkin. Domeningizning DNS A yozuvi serveringiz IP ga ishora qilishiga ishonch hosil qiling.
 
 ```yaml
 services:
@@ -442,7 +444,7 @@ volumes:
   omniroute-data:
 ```
 
-Caddy yuqoridagi konteyner uchun standart uzatish sarlavhalarini o'rnatadi. OmniRoute OAuth qayta qo'ng'iroqlari va yaratilgan umumiy havolalar uchun kanonik ommaviy manba sifatida `NEXT_PUBLIC_BASE_URL` foydalanadi; autentifikatsiya qilingan asboblar paneli yozuvlari bir xil kelib chiqish so'rovlaridan va seansga bog'langan CSRF himoyasidan foydalanadi. `OMNIROUTE_TRUST_PROXY` OmniRoute aniq konfiguratsiya oʻrniga ishonchli yoʻnaltirilgan sarlavhalardan umumiy manba olishini ataylab xohlaganingizda kengaytirilgan oʻrnatishlar uchun yoqing.
+Caddy yuqoridagi konteyner uchun standart yo'naltirish sarlavhalarini o'rnatadi. OmniRoute OAuth qayta qo'ng'iroqlari va yaratilgan umumiy havolalar uchun kanonik ommaviy manba sifatida `NEXT_PUBLIC_BASE_URL` foydalanadi; autentifikatsiya qilingan asboblar paneli yozuvlari bir xil kelib chiqish so'rovlaridan va seansga bog'langan CSRF himoyasidan foydalanadi. `OMNIROUTE_TRUST_PROXY` OmniRoute aniq konfiguratsiya oʻrniga ishonchli yoʻnaltirilgan sarlavhalardan umumiy manba olishini ataylab xohlaganingizda kengaytirilgan oʻrnatishlar uchun yoqing.
 
 ## Cloudflare Quick Tunnel
 
@@ -461,14 +463,16 @@ Endpoint tunnel panellarini (Cloudflare, Tailscale, ngrok) faol tunnel holatini 
 
 ## Rasm teglari
 
-| Rasm                         | teg      | Hajmi    | Tavsif                                                         |
-| ---------------------------- | -------- | -------- | -------------------------------------------------------------- |
-| `cheaperinference/omniroute` | `latest` | ~ 250 MB | Eng yuqori** nashr etilgan** barqaror SemVer (git `main` emas) |
-| `cheaperinference/omniroute` | `3.8.54` | ~ 250 MB | GitOps uchun ushbu teg sinfini mahkamlang                      |
+| Rasm                         | teg      | Hajmi             | Tavsif                                                         |
+| ---------------------------- | -------- | ----------------- | -------------------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 530 MB siqilgan | Eng yuqori** nashr etilgan** barqaror SemVer (git `main` emas) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 530 MB siqilgan | GitOps uchun ushbu teg sinfini mahkamlang                      |
 
 Xuddi shu tasvirlar uchta repozitoriyda, bir xil arxitektura dayjestlari bilan chop etiladi: `cheaperinference/omniroute` (Docker Hub, Arzon xulosalar tashkiloti, 3.8.53 dan boshlab), `ghcr.io/cheaper-inference/omniroute` va eskirgan `diegosouzapw/omniroute` oʻzining tortishish tarixini saqlaydi va hali ham har bir nashrni oladi. Mavjud `diegosouzapw/omniroute` joylashtirishlari yangilanib turadi; tasvir nomini almashtirish ixtiyoriy. Quyidagi `:next` / `:next-web` pre-reliz kanali faqat `diegosouzapw/omniroute` va GHCR uchun nashr etiladi.
 
 Ko'p platformali manifest: `linux/amd64` + `linux/arm64` mahalliy (Apple Silicon, AWS Graviton, Raspberry Pi). Docker mos keladigan arxitekturani avtomatik ravishda tanlaydi; ARM xostlarida AMD64 emulyatsiyasini majburlash kerak bo'lsa, `--platform linux/amd64` dan o'ting.
+
+<a id="release-channels"></a>
 
 ### Kanallarni chiqarish
 
@@ -518,7 +522,7 @@ docker compose up -d
 
 #### Xavfsizlik va orqaga qaytish
 
-`next` - suzuvchi pre-reliz kanali. U faol reliz bo'limiga har qanday surishda o'zgarishi mumkin va shunday bo'ladi** ishlab chiqarish uchun qo'llab-quvvatlanmaydi** . Muayyan tuzilishni baholashda tasvir dayjestini mahkamlang:
+`next` - suzuvchi pre-reliz kanali. U faol reliz bo'limiga har qanday surishda o'zgarishi mumkin va shunday bo'ladi** ishlab chiqarishda foydalanish uchun qo'llab-quvvatlanmaydi** . Muayyan tuzilishni baholashda tasvir dayjestini mahkamlang:
 
 ```bash
 docker pull diegosouzapw/omniroute:next

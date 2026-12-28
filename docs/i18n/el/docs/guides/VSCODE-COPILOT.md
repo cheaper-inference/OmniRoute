@@ -12,7 +12,7 @@
 | **Εγκατάσταση (Άνοιγμα VSX)** | [Το άνοιγμα VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — απαιτεί συμβατό πάροχο μοντέλου γλώσσας και chat APIs |
 | **Πηγή / θέματα**             | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                                |
 | **Απαιτεί**                   | VS Code 1.104 + (1.122 + για χρήση χωρίς σύνδεση GitHub ή σχέδιο Copilot )                                                        |
-| **Τρέχουσα έκδοση**           | OmniCopilot v1.5.3 και στα δύο καταστήματα (κυκλοφόρησε 29-11-2026)                                                               |
+| **Τρέχουσα έκδοση**           | OmniCopilot v1.5.5 και στα δύο καταστήματα (κυκλοφόρησε 13-12-2026)                                                               |
 
 Στιγμιότυπο αποθήκευσης ενεργοποιημένο** 2026-12-02 (13:25 UTC)** , τρέχουσα έκδοση:** 54.469 εγκαταστάσεις στο Marketplace** και** 23.856 Ανοίξτε λήψεις VSX** . Πρόκειται για διαφορετικές μετρήσεις καταστήματος και όχι για συνδυασμένο αριθμό χρηστών. Πηγές: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) και [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 

@@ -120,24 +120,23 @@ provider mìíràn.
 
 ---
 
-## Àwọn àlàyé wire image
+## Awọn alaye aworan okun waya
 
-Fún ìtọ́kasí, bridge cc-compatible máa ń fi àwọn nǹkan wọ̀nyí ránṣẹ́ lórí request upstream
-kọ̀ọ̀kan (wo `open-sse/services/claudeCodeCompatible.ts`):
+Fun itọkasi, cc-ibaramu afara fi nkan wọnyi ranṣẹ lori ibeere oke kọọkan (wo `open-sse/services/claudeCodeCompatible.ts`):
 
-| Header                                            | Iye                                                                                                              |
-| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `Authorization`                                   | `Bearer <api-key>`                                                                                               |
-| `User-Agent`                                      | `claude-cli/2.1.280 (external, sdk-cli)`                                                                         |
-| `anthropic-version`                               | `2023-06-01`                                                                                                     |
-| `anthropic-beta`                                  | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                         |
-| Toggle beta redact-thinking fún connection kọ̀ọ̀kan | Ó ń ṣàfikún `redact-thinking-2026-02-12` fún àwọn upstream tí ó béèrè ní pàtó pé kí thinking streams jẹ́ redacted |
-| Toggle summarized thinking fún connection kọ̀ọ̀kan  | Ó ń ṣàfikún `display: "summarized"` sí àwọn request thinking CC Compatible tí kò tíì ṣètò display mode kan       |
-| `anthropic-dangerous-direct-browser-access`       | `true`                                                                                                           |
-| `x-app`                                           | `cli`                                                                                                            |
-| `X-Stainless-*`                                   | Oríṣiríṣi header Stainless SDK (èdè, package version, OS, arch, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ)                                  |
+| Akọsori                                     | Iye                                                                                                |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `Authorization`                             | `Bearer <api-key>`                                                                                 |
+| `User-Agent`                                | `claude-cli/2.1.347 (external, sdk-cli)`                                                           |
+| `anthropic-version`                         | `2023-06-01`                                                                                       |
+| `anthropic-beta`                            | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                           |
+| Fun-asopọ-apakan-ero beta toggle            | Ṣafikun `redact-thinking-2026-02-12` fun awọn ṣiṣan oke ti o nilo pataki awọn ṣiṣan ero ti a tunṣe |
+| Fun-asopọ nisoki ero toggle                 | Ṣafikun `display: "summarized"` si CC Awọn ibeere ironu ibaramu ti ko ṣeto ipo ifihan tẹlẹ         |
+| `anthropic-dangerous-direct-browser-access` | `true`                                                                                             |
+| `x-app`                                     | `cli`                                                                                              |
+| `X-Stainless-*`                             | Orisirisi awọn akọle SDK Alagbara (lang, ẹya package, OS, arch, ati bẹbẹ lọ)                       |
 
-Èyí ni ó ń jẹ́ kí àwọn request lè kọjá upstream WAF / client whitelist.
+Eyi ni ohun ti ngbanilaaye awọn ibeere lati kọja WAF oke / akojọ funfun alabara.
 
 ---
 

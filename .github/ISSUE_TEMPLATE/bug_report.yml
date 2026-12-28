@@ -167,7 +167,7 @@ body:
       description: "Which commands or tests should prove this bug is fixed?"
       placeholder: |
         Example:
-        - node --import tsx --test tests/unit/my-file.test.ts
+        - node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/my-file.test.ts
         - npm run test:coverage
     validations:
       required: false

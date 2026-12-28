@@ -384,62 +384,71 @@ node --import tsx/esm --test \
 
 ---
 
-## Intenzitási szintek (v3.8.16+)
+## Intenzitási szintek (v3.8.16 +)
 
-Az RTK **3 intenzitási szintet** támogat, amelyek a **tömörítés agresszivitása** és a **biztonság** között egyensúlyoznak. A szint a motor konfigurációjában a `config.intensity` beállítással adható meg.
+RTK támogatja** 3 intenzitási fokozat** hogy a kompromisszum között** kompressziós agresszivitás** és** biztonság** . A szintet a motor konfigurációjában `config.intensity` vel lehet beállítani.
 
 ### A 3 szint
 
-| Szint                        | Csonkítási küszöbérték | Token-megtakarítás | Kockázat        | Ajánlott felhasználás                       |
-| ---------------------------- | ---------------------- | ------------------ | --------------- | ------------------------------------------- |
-| `minimal`                    | 24 sor szekciónként    | ~20-40%            | Nagyon alacsony | Kritikus kontextust igénylő éles környezet  |
-| `standard` (alapértelmezett) | 24 sor szekciónként    | ~50-70%            | Alacsony        | Napi kódolási munkamenetek                  |
-| `aggressive`                 | 16 sor szekciónként    | ~70-90%            | Közepes         | Hosszú munkamenetek, maximális megtakarítás |
+| Szint                        | Költségvetési sor (`maxLinesPerResult` x) | Feje/farka megtartva | Jelképes megtakarítás | Kockázat        | A legjobb                                   |
+| ---------------------------- | ----------------------------------------- | -------------------- | --------------------- | --------------- | ------------------------------------------- |
+| `minimal`                    | x1.5 (180 sor az alapértelmezett 120-nál) | 24 / 24              | ~20-40%               | Nagyon alacsony | Produkció kritikus kontextussal             |
+| `standard` (alapértelmezett) | x1 (120 sor)                              | 24 / 24              | ~50-70%               | Alacsony        | Napi kódolási munkamenetek                  |
+| `aggressive`                 | x0,5 (60 sor)                             | 16 / 16              | ~70-90%               | Közepes         | Hosszú munkamenetek, maximális megtakarítás |
 
-### Hol történik a csonkítás
+Az intenzitás csak a**line/char költségvetés** . Ez nem egy biztonsági kapcsoló: minden szűrőfokozat minden szinten fut, így `minimal` továbbra is eldobja a szűrő `dropPatterns` egyezésének megfelelő sorokat, és továbbra is alkalmazza `includePatterns`.
 
-A csonkítási küszöbérték a `lineFilter.ts`-re van hatással:
+### Ahol a csonkítás történik
+
+A költségvetés kiszámítása `open-sse/services/compression/engines/rtk/index.ts:573` ban (`effectiveMaxLines`), `maxLinesPerResult` / `maxCharsPerResult` -re van méretezve a hívás helyén (`index.ts:369-374`), és `smartTruncate()` (`engines/rtk/smartTruncate.ts`) kényszeríti ki:
 
 ```ts
-// Forrás: open-sse/services/compression/engines/rtk/index.ts:329-330
-config.intensity === "aggressive" ? 16 : 24,
-config.intensity === "aggressive" ? 16 : 24,
+// index.ts:372-374
+maxLines: effectiveMaxLines(config.maxLinesPerResult, config.intensity),
+maxChars: config.maxCharsPerResult,
+preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
-Minden szekció **eleje** és **vége** megmarad; a középső tartalom kerül eldobásra, amikor a csonkítás életbe lép.
+Mind a** fej** és** farok** az egyes szakaszokat megőrzik; a középső tartalom kiesik, amikor a csonkítás beindul. A súlyossági vonalak és a szűrő `preserve.*Patterns` -jának megfelelő vonalak ezeken a szeleteken kívül maradnak, és a `[rtk:truncated N lines]` jelölőt a char pass után újraszámolja, így a szövegben szereplő szám mindig megegyezik azzal, ami hiányzik.
 
-### Mi marad meg és mi kerül kivágásra
+### Ami marad, vs. ami kimarad
 
-| Tartalom                    | minimal        | standard       | aggressive     |
-| --------------------------- | -------------- | -------------- | -------------- |
-| Hibák / stack trace-ek      | ✅ megmarad    | ✅ megmarad    | ✅ megmarad    |
-| Teszthibák                  | ✅ megmarad    | ✅ megmarad    | ✅ megmarad    |
-| Build-hibák                 | ✅ megmarad    | ✅ megmarad    | ✅ megmarad    |
-| Sikeres tesztek (részletes) | ✅ megmarad    | 🟡 összecsukva | 🟡 összecsukva |
-| Rutin kimenet (info naplók) | 🟡 összecsukva | 🟡 összecsukva | ❌ eldobva     |
-| Folyamatjelző sávok         | 🟡 összecsukva | ❌ eldobva     | ❌ eldobva     |
-| Banner / ASCII-grafika      | 🟡 összecsukva | ❌ eldobva     | ❌ eldobva     |
+| Tartalom                           | minimális     | standard      | agresszív     |
+| ---------------------------------- | ------------- | ------------- | ------------- |
+| Hibák / veremnyomok                | ✅ megőrizve  | ✅ megőrizve  | ✅ megőrizve  |
+| Vizsgálati hibák                   | ✅ megőrizve  | ✅ megőrizve  | ✅ megőrizve  |
+| Építési hibák                      | ✅ megőrizve  | ✅ megőrizve  | ✅ megőrizve  |
+| Sikeres teszt (bőbeszédű)          | ✅ megőrizve  | 🟡 összeesett | 🟡 összeesett |
+| Rutin kimenet (információs naplók) | 🟡 összeesett | 🟡 összeesett | ❌ leesett    |
+| Haladásjelző sávok                 | 🟡 összeesett | ❌ leesett    | ❌ leesett    |
+| Banner / ASCII art                 | 🟡 összeesett | ❌ leesett    | ❌ leesett    |
+
+### A vonal szakaszainak garanciái
+
+- **Az eredményvonalak túlélik.** Egy kilépési állapotsor (`exit code 0` / `exit code 1`), egy nagybetűs állapotjogkivonat, például azok, amelyeket a szkriptek kinyomtatnak egy sikeres ellenőrzéskor, és a folyamat saját `[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]` jelölői mentesülnek `dropPatterns` alól, mindig `includePatterns` tartja meg őket, és soha nem csukják össze `severityVocabulary.ts:isOutcomeLine`, `lineFilter.ts`. A bőbeszédű tesztenkénti sorok ( `ok`-ra végződő tesztenkénti sor vagy egy tesztfájlt elnevező `PASS` sor) továbbra is eldobhatók: erre valók a jest/cargo include listák.
+- **A szűrő csak akkor tud sorokat törölni, ha a parancsot megerősítik.** A szűrő kiválasztása szintén a szűrő saját `match.patterns` értékére esik vissza, és az egyik tartalomtalálat a bizalom `0.25`. A vonaltörlési szakaszokhoz (`includePatterns` / `dropPatterns` / `collapsePatterns`) ezért `>= 0.5` detektor megbízhatóságra vagy a szűrő saját `commands` mintájára van szükség, amely megfelel az észlelt parancsnak (`index.ts:258`, `filterLoader.ts:filterMatchesCommand`). Gyengébb bizonyítékok esetén a szűrő továbbra is hozzájárul preserve/priority mintáihoz, egyszerűen nem tud semmit törölni.
+- **A többfájlos eredményeket fájlonként kizárják.** A több fájlt (`--- path ---`, `=== path ===`, `<file path=...>`) összefűző eszközeredmény szegmensekre van felosztva, és mindegyik megtartja a saját fejlécet, valamint a saját tartalom egy szeletét, mindegyiknek saját drop count (`smartTruncate.ts:splitFileSegments`) van. Kettőnél kevesebb fejléc azt jelenti, hogy nincs felosztás, így az egyfájlos olvasás soha nem formálódik át.
+- **A nem shell-olvasást egyetlen tartalomérzékelő találatnál sem korlátozzák.** `read`/`glob`/`grep` stílusú eszközök esetében az osztályozáshoz két egymáshoz igazított tartalommintára van szükség, mielőtt az általános line/char sapkát (`index.ts:isDocumentLikeRead`) alkalmazná.
 
 ### A megfelelő intenzitás kiválasztása
 
 ```
-              Katasztrofális a kontextus elvesztése?
+                  Is losing context catastrophic?
                   │
       ┌───────────┼───────────┐
       │           │           │
-    IGEN         NEM      NEM BIZTOS
+    YES          NO          NOT SURE
       │           │           │
       ▼           │           │
    minimal        │           │
       │           │           │
       │           ▼           ▼
-      │      Mennyire kritikus  Próbáld ki először
-      │      az átbocsátó-      a `standard` szintet
-      │      képesség?          (az esetek 80%-ában
-      │           │             működik)
+      │      How critical    Try `standard` first
+      │      is throughput?  (works for 80% of
+      │           │          cases)
       │      ┌────┴────┐
       │      │         │
-      │   ALACSONY   MAGAS
+      │     LOW       HIGH
       │      │         │
       │      ▼         ▼
       │   standard   aggressive
@@ -447,9 +456,9 @@ Minden szekció **eleje** és **vége** megmarad; a középső tartalom kerül e
       └──────┴─────────┘
 ```
 
-### Az intenzitás konfigurálása
+### Az intenzitás beállítása
 
-**Kombónként** (a kombó konfigurációjában):
+**Kombinált** (kombi konfigban):
 
 ```json
 {
@@ -462,11 +471,9 @@ Minden szekció **eleje** és **vége** megmarad; a középső tartalom kerül e
 }
 ```
 
-**Programozottan**:
+**Programozottan** :
 
-A `rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) egy
-`CompressionEngine`, és nem rendelkezik `updateConfig` metódussal. A motor
-konfigurációját helyette a registry segédfüggvényen keresztül frissítsd:
+`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) egy `CompressionEngine`, és nincs `updateConfig` metódusa. Ehelyett frissítse a motor konfigurációját a rendszerleíró adatbázison keresztül:
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -476,7 +483,7 @@ updateEngineConfig("rtk", { intensity: "aggressive" });
 
 ### A hatás ellenőrzése
 
-Használd a **Verify Gate**-et (lásd lent), hogy meggyőződj arról, hogy a szűrő biztonságos a választott intenzitáson:
+Használja a** Kapu ellenőrzése** (lásd alább), hogy megbizonyosodjon arról, hogy a szűrő biztonságos-e a választott intenzitáson:
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
@@ -489,63 +496,63 @@ if (!result.passed) {
 
 ---
 
-## Egyéni szűrők fejlesztése (v3.8.16+)
+## Egyéni szűrőfejlesztés (v3.8.16 +)
 
-Az `engines/rtk/filters/` könyvtár **több mint 49 beépített szűrő JSON-fájlt** tartalmaz. Saját szűrőket is hozzáadhat az alapértelmezett szűrők által nem kezelt egyéni eszközök kimenetének tömörítéséhez.
+A `engines/rtk/filters/` könyvtár tartalmazza** 49 + beépített szűrő JSON fájl** . Hozzáadhat sajátot, hogy tömörítse a kimenetet olyan egyéni eszközökből, amelyekre nem vonatkoznak az alapértelmezett beállítások.
 
 ### Szűrőséma (Zod)
 
 ```ts
 {
-  "id": "string",                      // Kötelező. Szűrőazonosító (kebab-case, például "python-traceback")
-  "label": "string",                   // Kötelező. Ember által olvasható szűrőnév
-  "description": "string",             // Opcionális (alapértelmezés: ""). A szűrő működésének rövid leírása
+  "id": "string",                      // Required. Filter identifier (kebab-case, e.g., "python-traceback")
+  "label": "string",                   // Required. Human-readable filter name
+  "description": "string",             // Optional (default: ""). Short description of what filter does
   "category": "git|test|build|shell|docker|package|infra|cloud|generic",
-  "priority": number,                  // Opcionális (0–100, alapértelmezés: 50). Végrehajtási sorrend (a magasabb kerül előre)
+  "priority": number,                  // Optional (0-100, default: 50). Execution order (higher = first)
   "match": {
-    "commands": ["string"],            // Az illesztendő parancsnevek (például "python", "pytest")
-    "patterns": ["string"],            // A kimenetre illesztendő reguláris kifejezések
-    "outputTypes": ["string"]          // Felismert kimeneti osztályok (például "test-failure")
+    "commands": ["string"],            // Command names to match (e.g., "python", "pytest")
+    "patterns": ["string"],            // Regex patterns to match output
+    "outputTypes": ["string"]          // Detected output classes (e.g., "test-failure")
   },
   "rules": {
-    "stripAnsi": boolean,              // Opcionális (alapértelmezés: false). Eltávolítja az ANSI-színkódokat
-    "replace": [                       // Keresési és csereszabályok (alapértelmezés: [])
+    "stripAnsi": boolean,              // Optional (default: false). Strip ANSI color codes
+    "replace": [                       // Find-and-replace rules (default: [])
       { "pattern": "regex", "replacement": "..." }
     ],
-    "matchOutput": [                   // Mintaegyezés esetén megszakítja a további feldolgozást (alapértelmezés: [])
+    "matchOutput": [                   // Short-circuit on pattern match (default: [])
       {
         "pattern": "regex",
         "message": "short summary",
-        "unless": "regex"              // Kihagyás, ha ez a minta illeszkedik
+        "unless": "regex"              // Skip if this pattern matches
       }
     ],
-    "includePatterns": ["string"],     // Megtartandó sorok (reguláris kifejezések, alapértelmezés: [])
-    "dropPatterns": ["string"],        // Eldobandó sorok (reguláris kifejezések, alapértelmezés: [])
-    "collapsePatterns": ["string"],    // Egyetlen előfordulásra összevonandó sorok (alapértelmezés: [])
-    "deduplicate": boolean,            // Opcionális (alapértelmezés: false). Eltávolítja az ismétlődő sorokat
-    "truncateLineAt": number,          // Opcionális (alapértelmezés: 0). A sorokat legfeljebb ennyi karakterre csonkolja
-    "maxLines": number,                // Opcionális (alapértelmezés: 0). A sorok teljes számának szigorú felső korlátja
-    "headLines": number,               // Opcionális (alapértelmezés: 20). Megtartja az illeszkedő kimenet első N sorát
-    "tailLines": number,               // Opcionális (alapértelmezés: 20). Megtartja az illeszkedő kimenet utolsó N sorát
-    "onEmpty": "string",               // Opcionális (alapértelmezés: ""). Tartaléküzenet, ha minden sort kiszűrt
-    "filterStderr": boolean            // Opcionális (alapértelmezés: false). A stderr kimenetet is szűri
+    "includePatterns": ["string"],     // Lines to keep (regex patterns, default: [])
+    "dropPatterns": ["string"],        // Lines to drop (regex patterns, default: [])
+    "collapsePatterns": ["string"],    // Lines to collapse to single occurrence (default: [])
+    "deduplicate": boolean,            // Optional (default: false). Remove duplicate lines
+    "truncateLineAt": number,          // Optional (default: 0). Truncate lines to max chars
+    "maxLines": number,                // Optional (default: 0). Hard cap on total lines
+    "headLines": number,               // Optional (default: 20). Keep first N lines of matched output
+    "tailLines": number,               // Optional (default: 20). Keep last N lines of matched output
+    "onEmpty": "string",               // Optional (default: ""). Fallback message if all lines filtered
+    "filterStderr": boolean            // Optional (default: false). Also filter stderr output
   },
   "preserve": {
-    "errorPatterns": ["string"],       // Mindig megőrzendő minták (alapértelmezés: [])
-    "summaryPatterns": ["string"]      // A végső összegző sor mintái (alapértelmezés: [])
+    "errorPatterns": ["string"],       // Patterns that must always be preserved (default: [])
+    "summaryPatterns": ["string"]      // Patterns for final summary line (default: [])
   },
-  "tests": [                           // Beágyazott ellenőrző tesztek (alapértelmezés: [])
+  "tests": [                           // Inline tests for verification (default: [])
     {
-      "name": "string",               // Kötelező. A teszt neve
-      "input": "sample output",        // Kötelező. Minta bemeneti szöveg
-      "expected": "expected output",   // Kötelező. Várt tömörített kimenet
-      "command": "optional command"    // Opcionális. Parancskörnyezet
+      "name": "string",               // Required. Test name
+      "input": "sample output",        // Required. Sample input text
+      "expected": "expected output",   // Required. Expected compressed output
+      "command": "optional command"    // Optional. Command context
     }
   ]
 }
 ```
 
-### Példa: Python-visszakövetési szűrő
+### Példa: Python Traceback Filter
 
 ```json
 {
@@ -593,69 +600,69 @@ Az `engines/rtk/filters/` könyvtár **több mint 49 beépített szűrő JSON-f�
 Helyezze a fájlt egy felismert helyre:
 
 ```
-~/.omniroute/rtk/filters/my-filter.json     # Felhasználói szintű
-<project>/.rtk/filters/my-filter.json      # Projektszintű
+~/.omniroute/rtk/filters/my-filter.json     # User-level
+<project>/.rtk/filters/my-filter.json      # Project-level
 ```
 
-A szűrők indításkor automatikusan betöltődnek az `open-sse/services/compression/engines/rtk/filterLoader.ts` fájlban található `loadRtkFilters()` használatával. A betöltő a következő helyeken keresi a szűrőket:
+A szűrők indításkor automatikusan betöltődnek `open-sse/services/compression/engines/rtk/filterLoader.ts` ben lévő `loadRtkFilters()` n keresztül. A betöltő a következő szűrőket fedezi fel:
 
 - Beépített katalógus: `open-sse/services/compression/engines/rtk/filters/`
-- Felhasználói könyvtár: `~/.omniroute/rtk/filters/`
+- Felhasználói címtár: `~/.omniroute/rtk/filters/`
 - Projektkönyvtár: `<project>/.rtk/filters/`
 
-A szűrők programozott betöltéséhez:
+A szűrők programozott betöltése:
 
 ```ts
 import { loadRtkFilters } from "@omniroute/open-sse/services/compression/engines/rtk/filterLoader";
 
-// Beállítások: customFiltersEnabled (felhasználói-/projektszűrők betöltése, alapértelmezés szerint engedélyezve),
+// Options: customFiltersEnabled (load user/project filters, default on),
 // trustProjectFilters, refresh.
 const filters = loadRtkFilters({ customFiltersEnabled: true });
 ```
 
-### Ellenőrzés
+### Érvényesítés
 
-A szűrőket betöltéskor a Zod-séma alapján ellenőrzi a rendszer. A hibás szerkezetű szűrő betöltése sikertelen lesz, és a rendszer hibát naplóz:
+A szűrőket betöltéskor a Zod séma ellenőrzi. A rossz szerkezetű szűrő betöltése és hibanaplózása nem sikerül:
 
 ```
-RTK_FILTER_LOADER: a(z) "my-filter" szűrő ellenőrzése sikertelen:
-  - rules.replace.0.pattern: Érvénytelen reguláris kifejezés
-  - match.commands: nem lehet üres
+RTK_FILTER_LOADER: filter "my-filter" failed validation:
+  - rules.replace.0.pattern: Invalid regex
+  - match.commands: must not be empty
 ```
 
-Az összes telepített szűrő ellenőrzéséhez hívja meg az `open-sse/services/compression/engines/rtk/verify.ts` által exportált `runRtkFilterTests()` függvényt.
+Az összes telepített szűrő érvényesítéséhez hívja `runRtkFilterTests()`, amely `open-sse/services/compression/engines/rtk/verify.ts` ből van exportálva.
 
-### Bevált gyakorlatok
+### Legjobb gyakorlatok
 
-1. **Mindig add meg a `tests[]` elemet** — ezek bizonyítják, hogy a szűrőd működik, és megakadályozzák a regressziókat
-2. **Használd a `matchOutput` elemet rövidre záráshoz** — ha egyetlen sor is elmond mindent, cseréld le vele az egész blokkot
-3. **Részesítsd előnyben a `keep` elemet a `strip` helyett** — a kifejezett „mindig megőrzendő” szabályok biztonságosabbak, mint a „mindig eltávolítandó” szabályok
-4. **Tesztelj mindhárom intenzitási szinten** — a `minimal` ne végezzen módosítást, az `aggressive` pedig továbbra is őrizze meg a hibákat
-5. **Használd az `unless` mezőt** — védd a rövidre zárásokat a „ne aktiválódjon, ha X jelen van” feltétellel
+1. **Mindig tartalmazza `tests[]`** — bizonyítják a szűrő működését és megakadályozzák a regressziót
+2. **Használja `matchOutput` -t rövidzárlatokhoz** — ha egyetlen sor meséli el a történetet, cserélje ki az egész blokkot
+3. **Inkább `keep` `strip` helyett** — explicit "mindig megőrizni" szabályai biztonságosabbak, mint a "mindig eltávolítani" szabályok
+4. **Tesztelje mind a 3 intenzitási szinten** — `minimal` csak a sor költségvetését bővíti, így a túl sokat törlő szűrő ott is látható; `aggressive` továbbra is meg kell őriznie a hibákat
+5. **Használja a `unless` mezőt** — őr rövidzárlatok a "ne triggerelje, ha X jelen van" felirattal
 
 ---
 
-## Nyers kimenet helyreállítása és ellenőrzési kapu
+## Nyers kimenet helyreállítása és kapu ellenőrzése
 
-Amikor az RTK agresszíven tömöríti a kimenetet, hibakeresési, auditálási vagy visszajátszási célból **helyreállíthatja az eredeti szöveget**.
+Ha RTK agresszíven tömöríti a kimenetet, akkor megteheti** visszaállítani az eredeti szöveget** hibakereséshez, ellenőrzéshez vagy újrajátszáshoz.
 
-### A nyers kimenet helyreállításának működése
+### Hogyan működik a nyers kimenet helyreállítása
 
 ```
-Eredeti kimenet (10K token)
+Original output (10K tokens)
         │
         ▼
-RTK-tömörítés (rawOutput.enabled=true beállítással)
+RTK compress (with rawOutput.enabled=true)
         │
-        ├─▶ Tömörített kimenet (2K token)  ──▶ az LLM-nek
+        ├─▶ Compressed output (2K tokens)  ──▶ to LLM
         │
-        └─▶ Eredeti kimenet (10K token)    ──▶ adatbázisban tárolva
-                                                  (request_id alapján kapcsolva)
+        └─▶ Original output (10K tokens)   ──▶ stored in DB
+                                                  (linked by request_id)
 ```
 
-### A nyers kimenet tárolásának engedélyezése
+### Nyers kimeneti tárolás engedélyezése
 
-**Kérésenként** (a kombinált konfigurációban):
+**Kérésre** (kombi konfigban):
 
 ```json
 {
@@ -664,43 +671,42 @@ RTK-tömörítés (rawOutput.enabled=true beállítással)
     "intensity": "aggressive",
     "rawOutput": {
       "enabled": true,
-      "maxBytes": 1048576 // 1 MB-os korlát
+      "maxBytes": 1048576 // 1MB cap
     }
   }
 }
 ```
 
-**Alapértelmezés**: `rawOutput.enabled: false` (tárhelyet takarít meg).
+**Alapértelmezett** : `rawOutput.enabled: false` (tárhelyet takarít meg).
 
-### Tárhelyköltség
+### Tárolási költség
 
-| Kérésenként                | 1 MB-os korlát | 10 MB-os korlát |
+| Kérésre                    | 1 MB kapacitás | 10 MB kapacitás |
 | -------------------------- | -------------- | --------------- |
-| Átlagos tömörített kimenet | ~5KB           | ~5KB            |
-| Tárolt nyers kimenet       | ~50-500KB      | ~500KB-5MB      |
-| Napi 1000 kérés esetén     | 50-500MB/nap   | 500MB-5GB/nap   |
+| Átlagos tömörített kimenet | ~ 5KB          | ~ 5KB           |
+| Nyers kimenet tárolva      | ~ 50-500KB     | ~ 500KB-5MB     |
+| 1000 requests/day          | 50-500MB/day   | 500MB-5GB/day   |
 
-> **Javaslat**: A nyers kimenetet csak **hibakeresési munkamenetekhez** vagy **mintavételezett auditáláshoz** engedélyezze, ne folyamatosan.
+> **Ajánlás** : Csak a nyers kimenet engedélyezése** hibakereső munkamenetek** vagy** mintavételes ellenőrzés** , nem mindig bekapcsolva.
 
-### Az eredeti kimenet helyreállítása
+### Az eredeti visszaállítása
 
 ```ts
 import { readRtkRawOutput } from "omniroute/compression/engines/rtk/rawOutput";
 
-const raw = readRtkRawOutput(pointerId); // pointerId a tömörítési statisztikákból
+const raw = readRtkRawOutput(pointerId); // pointerId from compression stats
 if (raw) {
   console.log("Original output:", raw);
 }
 ```
 
-A `pointerId` a tömörítés után a `CompressionStats.rtkRawOutputPointers[]` mezőben található.
-A függvény szignatúráját lásd itt: `open-sse/services/compression/engines/rtk/rawOutput.ts:102`.
+A `pointerId` `CompressionStats.rtkRawOutputPointers[]` -ben kerül visszaadásra tömörítés után. Lásd `open-sse/services/compression/engines/rtk/rawOutput.ts:102` a függvény aláírását.
 
-### Az ellenőrzési kapu
+### Az Ellenőrző kapu
 
-Az **RTK-szűrők ellenőrzése** (`open-sse/services/compression/engines/rtk/verify.ts`) minden szűrőt ellenőriz a hozzá tartozó `tests[]` alapján, és biztosítja a helyes működést mindhárom intenzitási szinten.
+A**RTK szűrő ellenőrzése** (`open-sse/services/compression/engines/rtk/verify.ts`) ellenőrzi az összes szűrőt `tests[]` vel szemben, és biztosítja a viselkedés helyességét mindhárom intenzitási szinten.
 
-Az ellenőrzés futtatásához **hívja meg a `runRtkFilterTests()` függvényt**:
+**Hívd `runRtkFilterTests()`** az ellenőrzés futtatásához:
 
 ```ts
 import { runRtkFilterTests } from "open-sse/services/compression/engines/rtk/verify";
@@ -720,26 +726,26 @@ if (!result.passed) {
 }
 ```
 
-**Amit ellenőriz**:
+**Amit érvényesít** :
 
-1. Minden szűrő betöltődik és megfelel a sémaellenőrzésnek
-2. Minden `tests[]` bejegyzés az elvárt kimenetet állítja elő
-3. A `minimal` intenzitás nem végez módosítást (megőrzi az eredetit, és csak strukturális szűrőket alkalmaz)
-4. Az `aggressive` intenzitás megőrzi a hibákat, a teszthibákat és a veremkivonatokat
-5. A tömörített kimenet soha nem nagyobb az eredeti bemenetnél
+1. Minden szűrő betöltődik, és átmegy a séma ellenőrzésén
+2. Minden `tests[]` bejegyzés a várt kimenetet produkálja
+3. `minimal` intenzitás növeli a sor költségvetését (x1,5), de továbbra is minden szűrőfokozatot alkalmaz
+4. `aggressive` intensity megőrzi a hibákat, a teszthibákat és a veremnyomokat
+5. A tömörített kimenet soha nem nagyobb, mint az eredeti bemenet
 
-- Forrás: `open-sse/services/compression/engines/rtk/` (63 fájl, ~70KB)
+- Forrás: `open-sse/services/compression/engines/rtk/` (motormodulok plusz `filters/`)
 
-- **Szűrőmódosítás egyesítése előtt** — mindig győződjön meg arról, hogy a tesztek sikeresek
-- **Az RTK-motor frissítése után** — előfordulhat, hogy a séma megváltozott
-- **Rendszeresen, a monitorozás részeként** — védelmet nyújt a tesztrögzítések eltérései ellen
-- **Új eszköz- vagy parancscsalád hozzáadásakor** — bizonyítja, hogy az új szűrő működik
+- **Szűrőcsere összevonása előtt** — mindig biztosítja, hogy a tesztek sikeresek legyenek
+- **RTK motor frissítése után** — séma megváltozhatott
+- **Rendszeresen megfigyelés alatt** — véd a próbatestek elsodródásától
+- **Új tool/command család hozzáadásakor** — bizonyítja, hogy az új szűrő működik
 
 ---
 
 ## Lásd még
 
-- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — A teljes tömörítési folyamat áttekintése
-- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Motorregiszter és beépített motorok
-- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Egyéni motorok, nyelvi csomagok, egymásra épülő folyamatok
-- Forrás: `open-sse/services/compression/engines/rtk/` (63 fájl, ~70 KB)
+- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Teljes tömörítési csővezeték áttekintése
+- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Motor-nyilvántartás és beépített motorok
+- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Egyedi motorok, nyelvi csomagok, halmozott csővezetékek
+- Forrás: `open-sse/services/compression/engines/rtk/` (motormodulok plusz `filters/`)

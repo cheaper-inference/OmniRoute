@@ -27,6 +27,7 @@ import {
 } from "./capability-presets.js";
 import { type FreeOptions, INFERRED_FREE_LABEL } from "./shared/free-signals.js";
 import { isInferredFree, warnOnEmptyFreeOverlay } from "./shared/free-signals.js";
+import { isRouterEntryId } from "./shared/router-id.js";
 import {
   isHttpUrl,
   type ApiFormatV2,
@@ -128,6 +129,8 @@ export interface ResolvedOptions extends FreeOptions {
   usableOnly: boolean;
   /** Hide every combo when false (default true keeps combos). */
   combos?: boolean;
+  /** Hide routing entries when false (default true keeps them). */
+  routers?: boolean;
   /**
    * Combo source. Absent or `"api"` keeps the member-verified `/api/combos`
    * pass; `"models"` opts into the `/v1/models` combo rows when no
@@ -332,7 +335,7 @@ export type StableProviderInfo = Provider.Info;
 /**
  * Every path the refresh flow may request. The removed virtual-entries route
  * is absent by construction: no fetcher may build it, and the route-guard
- * test below asserts no stubbed call ever matches it.
+ * test below checks that no stubbed call ever matches it.
  */
 export const DECLARED_REFRESH_ROUTES = [
   "/v1/models",
@@ -425,7 +428,13 @@ export function legacyToStable(
     settings: { baseURL: ensureV1Suffix(baseURL), apiKey },
     headers: { ...m.headers },
     ...(Object.keys(m.options).length > 0 ? { body: { ...m.options } } : {}),
-    capabilities: { tools: m.capabilities.toolcall, input, output },
+    capabilities: {
+      tools: m.capabilities.toolcall,
+      input,
+      output,
+      temperature: m.capabilities.temperature ?? true,
+    },
+    ...(m.capabilities.reasoning ? { compatibility: {} } : {}),
     variants,
     time: { released: Number.isNaN(parsed) ? 0 : parsed },
     cost: [{ input: m.cost.input, output: m.cost.output, cache: { ...m.cost.cache } }],
@@ -440,7 +449,7 @@ const NPM_OPENAI_COMPAT = "@opencode/ai/providers/openai-compatible";
 
 /**
  * Fail-fast guard for a pre-mapped `api` block: the snapshot filter and the
- * stale-entry suite assert on it, and the beta-replay adapter relies on the
+ * stale-entry suite checks it, and the beta-replay adapter relies on the
  * same refusal for entries that bypass the mapper. New mapper output always
  * carries a valid block via `resolveApiBlockV2`, so this fires only on stale
  * snapshots or hand-built entries.
@@ -995,6 +1004,7 @@ export async function collectCatalog(
   // the published combos, so they skip the default-view narrowing exactly
   // like the /api/combos pass never narrows a combo.
   const combosEnabled = opts.combos !== false;
+  const routersEnabled = opts.routers !== false;
   const modelsComboSource = combosEnabled && usesModelsComboSource(opts);
   if (opts.combosSource === "models" && !modelsComboSource) {
     log.debug(
@@ -1005,6 +1015,7 @@ export async function collectCatalog(
   for (const entry of rawModels) {
     if (!entry.id) continue;
     if (combosEnabled === false && entry.owned_by === "combo") continue;
+    if (routersEnabled === false && !isUserComboRow(entry) && isRouterEntryId(entry.id)) continue;
     if (canonicalDedup.has(entry.id)) continue;
     if (usable && !isUsableRawModelId(entry.id, usable)) continue;
     if (!passesModelAllowlist(entry.id, visibleFilter, hiddenFilter)) continue;

@@ -10,6 +10,7 @@ import { isRegisteredFeatureFlagEnabled } from "./registeredFeatureFlag.ts";
  * canResendAfterTransportError). Set by the executor for custom OpenAI-compatible nodes.
  */
 export const PROXY_FETCH_NO_REPLAY = Symbol.for("omniroute.proxyFetch.noReplay");
+
 export type FetchWithDispatcherOptions = RequestInit & {
   dispatcher?: unknown;
   connectGuard?: ConnectGuardMode;

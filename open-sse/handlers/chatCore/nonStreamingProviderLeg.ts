@@ -27,6 +27,7 @@ import { translateNonStreamingClientResponse } from "./nonStreamingClientTransla
 import { parseNonStreamingResponseBody, isJsonRecord } from "./nonStreamingResponseParse.ts";
 import { NonStreamingResponseTooLargeError } from "./nonStreamingResponseBody.ts";
 import { restoreNonStreamingToolNames } from "./passthroughToolNames.ts";
+import { inheritApiKeyFailureFence } from "./apiKeyFailureFence.ts";
 import { inheritCodexResponseFence } from "../../services/codexAccount/fences.ts";
 import { extractUsageFromResponse } from "../usageExtractor.ts";
 import { readDigitalOceanError } from "../../utils/digitaloceanError.ts";
@@ -43,6 +44,12 @@ import {
 import { readCappedUpstreamRetryAfterMs } from "../../services/upstreamRetryAfter.ts";
 import { isLocalStreamLifecycleError } from "@/shared/utils/circuitBreaker";
 import { getSafeErrorMetadata } from "./streamErrorResult.ts";
+import {
+  MALFORMED_TOOL_CALL_ARGUMENTS_CODE,
+  MALFORMED_TOOL_CALL_ARGUMENTS_MESSAGE,
+  MALFORMED_TOOL_CALL_ARGUMENTS_TYPE,
+  MalformedToolCallArgumentsError,
+} from "./malformedToolCallArguments.ts";
 import {
   ANTIGRAVITY_PRE_RESPONSE_TIMEOUT_CODE,
   REQUEST_SCOPED_UPSTREAM_TIMEOUT_CODE,
@@ -123,6 +130,7 @@ export interface ProviderLegInput {
   translatedBody?: Record<string, unknown>;
   toolNameMap?: Map<string, string> | null;
   customToolNames?: ReadonlySet<string>;
+  toolSearchToolNames?: ReadonlySet<string>;
   requestToolIdentityMap?: Map<string, { namespace?: string; name: string }> | null;
   reasoningCacheScope?: string | null;
   /** Canonical requested model used by the read-side translation; defaults to `model`. */
@@ -396,6 +404,7 @@ function finishOk(
       null,
     responseToolNameMap,
     customToolNames: input.customToolNames,
+    toolSearchToolNames: input.toolSearchToolNames,
     requestToolIdentityMap: input.requestToolIdentityMap ?? null,
     reasoningCacheScope: input.reasoningCacheScope ?? null,
     reasoningCacheModel: input.reasoningCacheModel ?? inputModel ?? paramsModel,
@@ -574,6 +583,7 @@ export async function runNonStreamingProviderLeg(
         // keyed on it must use that attempt's fence, not the invocation's original one.
         if (outcome.result.response && sanitized.response) {
           inheritCodexResponseFence(outcome.result.response, sanitized.response);
+          inheritApiKeyFailureFence(outcome.result.response, sanitized.response);
         }
         return {
           kind: "error",
@@ -620,6 +630,37 @@ export async function runNonStreamingProviderLeg(
     }
   } catch (error) {
     rethrowIfOwnedByCaller(error);
+    // The Command Code CLI fallback reads the whole reply inside execute() and throws the typed
+    // error for a tool call it cannot turn into an object. End it as the translator path does
+    // (nonStreamingResponse.ts): a content-free 502 the router treats as request-scoped, so the
+    // connection is not retried, cooled down or counted on the breaker.
+    if (error instanceof MalformedToolCallArgumentsError) {
+      upstreamHttpSelection = rejection.selection;
+      return {
+        kind: "error",
+        upstreamHttpSelection,
+        result: legError(
+          502,
+          MALFORMED_TOOL_CALL_ARGUMENTS_MESSAGE,
+          error,
+          null,
+          MALFORMED_TOOL_CALL_ARGUMENTS_CODE,
+          MALFORMED_TOOL_CALL_ARGUMENTS_TYPE
+        ),
+        receipt: buildReceipt(input, {
+          httpStatus: 502,
+          errorType: MALFORMED_TOOL_CALL_ARGUMENTS_TYPE,
+          usage: null,
+          termination: "provider_error",
+          latencyMs: Date.now() - startMs,
+          startedAt,
+          endedAt: new Date().toISOString(),
+          connectionId,
+          model: currentModel,
+        }),
+        usage: null,
+      };
+    }
     // `abort(reason)` can reject with a raw string that has no `name`/`status`, so
     // `error.name === "AbortError"` is too narrow — that shape fell through to the 502
     // provider-failure default (#7907). chatCore classified this through

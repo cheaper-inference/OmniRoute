@@ -1,11 +1,22 @@
-import type { CompressionConfig, CompressionMode, CompressionResult } from "./types.ts";
+import type {
+  CompressionConfig,
+  CompressionMode,
+  CompressionPipelineStep,
+  CompressionResult,
+} from "./types.ts";
 import type { StackedCompressionStep } from "./strategySelector.ts";
 import type { CachingDetectionContext } from "./cachingAware.ts";
+import type { CompressionMessageSymbolMeta } from "./bodyAdapter.ts";
 import type {
   CompressionStage,
   CompressionWireFormat,
   ImageTransportFidelity,
 } from "./engines/types.ts";
+
+export type CompressionWorkerUtilityMode =
+  "estimateTokens" | "estimateInputTokens" | "compressContext";
+
+export type CompressionWorkerJobMode = CompressionMode | CompressionWorkerUtilityMode;
 
 export interface CompressionWorkerOptions {
   engineStep?: "ultra";
@@ -23,16 +34,23 @@ export interface CompressionWorkerOptions {
   rtkStructuralRenderersEnabled?: boolean;
   /** Caching gate override resolved on the main thread. */
   cachingContext?: CachingDetectionContext;
+  /** Context compaction options when mode === "compressContext". */
+  maxTokens?: number;
+  reserveTokens?: number;
+  keepLatestImages?: number;
+  countOverhead?: boolean;
+  /** Adapter symbol metadata preserved across structured clone for compressContext. */
+  messageMeta?: Array<CompressionMessageSymbolMeta | null>;
 }
 export interface CompressionWorkerJob {
   id: number;
-  body: Record<string, unknown>;
-  mode: CompressionMode;
+  body: unknown;
+  mode: CompressionWorkerJobMode;
   options?: CompressionWorkerOptions;
 }
-export type CompressionWorkerMessage =
+export type CompressionWorkerMessage<T = CompressionResult> =
   | { id: number; type: "step"; step: StackedCompressionStep }
-  | { id: number; type: "result"; result: CompressionResult }
+  | { id: number; type: "result"; result: T }
   | { id: number; type: "error"; error: string };
 
 function isPlainObject(value: object): value is Record<string, unknown> {
@@ -75,7 +93,33 @@ export function isStrictlySerializable(value: unknown, seen = new Set<object>())
   }
 }
 
-const WORKER_STACK_ENGINES = new Set(["caveman", "rtk", "standard", "lite"]);
+const WORKER_STACK_ENGINES = new Set([
+  "caveman",
+  "rtk",
+  "standard",
+  "session-dedup",
+  "lite",
+  "headroom",
+]);
+
+/**
+ * `session-dedup`'s exact pass is pure (SHA-256 over the request messages, no cross-request
+ * state), but its opt-in fuzzy pass writes to the in-process CCR store (SQLite). A worker
+ * thread has its own store, so a fuzzy-enabled step must stay in-process or the marker it
+ * emits can never be expanded by the parent. Mirrors how buildStepOptions merges
+ * settings.sessionDedup with the explicit step.config.
+ */
+function sessionDedupFuzzyEnabled(
+  stepConfig: Record<string, unknown> | undefined,
+  config?: CompressionConfig
+): boolean {
+  const merged = { ...(config?.sessionDedup ?? {}), ...(stepConfig ?? {}) };
+  const raw = merged.fuzzy;
+  if (typeof raw === "boolean") return raw;
+  if (raw && typeof raw === "object") return Boolean((raw as { enabled?: unknown }).enabled);
+  return false;
+}
+
 export function isCompressionWorkerEligible(
   body: Record<string, unknown>,
   mode: CompressionMode,
@@ -98,8 +142,13 @@ export function isCompressionWorkerEligible(
     if (!Array.isArray(pipeline) || pipeline.length === 0) return false;
     if (
       pipeline.some((step) => {
-        const engine = typeof step === "string" ? step : step.engine;
-        return !WORKER_STACK_ENGINES.has(engine);
+        const normalized: CompressionPipelineStep =
+          typeof step === "string" ? { engine: step } : step;
+        if (!WORKER_STACK_ENGINES.has(normalized.engine)) return true;
+        return (
+          normalized.engine === "session-dedup" &&
+          sessionDedupFuzzyEnabled(normalized.config, options?.config)
+        );
       })
     ) {
       return false;
