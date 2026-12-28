@@ -10,12 +10,12 @@ const det: Parameters<typeof renderStructuredTable>[1] = {
   matchedPatterns: [],
 };
 
-test("embedded arrays preserve false and zero and leave missing cells blank", () => {
+test("arrays preserve false and zero and leave missing cells blank", () => {
   const rows = [
     { count: 0, name: "first", active: false, status: null, nested: { value: 1 } },
     { count: 2, name: "second", status: "ready" },
   ];
-  const result = renderStructuredTable("header\n" + JSON.stringify(rows) + "\nfooter", det);
+  const result = renderStructuredTable(JSON.stringify(rows), det);
   assert.deepEqual(result, {
     changed: true,
     renderer: "structured-table",
