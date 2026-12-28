@@ -1,7 +1,11 @@
 /** Project a stored combo onto a dispatch surface before credentials, scoring or attempts. */
 import { SEARCH_PROVIDERS } from "@omniroute/open-sse/config/searchRegistry.ts";
 import { WEB_FETCH_PROVIDERS } from "@omniroute/open-sse/config/webFetchProviders.ts";
-import { getImageModelEntry, isImageOnlyModel } from "@omniroute/open-sse/config/imageRegistry.ts";
+import {
+  getImageModelEntry,
+  isImageOnlyModel,
+  modalitiesRequireImageInput,
+} from "@omniroute/open-sse/config/imageRegistry.ts";
 import {
   isDecisionsOnlyModel,
   isDecisionsOnlyProvider,
@@ -114,7 +118,13 @@ export function targetSupportsEndpoint(
   if (webSupport !== null) return webSupport;
   if (endpoint === "images" || endpoint === "image-edits") {
     const entry = getImageModelEntry(modelStr);
-    return entry !== null && (endpoint === "image-edits" || entry.editOnly !== true);
+    if (entry === null) return false;
+    if (endpoint === "image-edits") return true;
+    return (
+      entry.editOnly !== true &&
+      !entry.imageRequired &&
+      !modalitiesRequireImageInput(entry.inputModalities)
+    );
   }
   const modelId = modelStr.includes("/") ? modelStr.slice(modelStr.indexOf("/") + 1) : modelStr;
   const mediaCatalog = MEDIA_ENDPOINT_CATALOGS[endpoint];
