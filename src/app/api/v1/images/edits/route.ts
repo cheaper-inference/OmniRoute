@@ -1401,34 +1401,9 @@ async function postHandler(request: Request, _context?: unknown) {
         `Model ${resolvedModel} does not support image edits`
       );
     }
-    const credentials = await getProviderCredentialsWithQuotaPreflight(
-      parsed.provider,
-      null,
-      allowedConnections,
-      resolvedModel,
-      { serviceKind: "image" }
-    );
-    if (!credentials) {
-      return errorResponse(
-        HTTP_STATUS.UNAUTHORIZED,
-        `No credentials for provider: ${parsed.provider}`
-      );
-    }
-    // The credential resolver returns a union of fifteen shapes; only the
-    // rate-limited one carries these fields. Same narrowing the call sites above use.
-    const rateLimitInfo = credentials as {
-      allRateLimited?: boolean;
-      retryAfter?: string | number | Date | null;
-      retryAfterHuman?: string;
-    };
-    if (rateLimitInfo.allRateLimited) {
-      return unavailableResponse(
-        HTTP_STATUS.RATE_LIMITED,
-        `[${parsed.provider}] All accounts rate limited`,
-        rateLimitInfo.retryAfter,
-        rateLimitInfo.retryAfterHuman
-      );
-    }
+    const preflight = await imageEditPreflight(parsed.provider, allowedConnections, resolvedModel);
+    if (preflight instanceof Response) return preflight;
+    const { credentials } = preflight;
 
     const result = await runImageRequestWithAccounting(
       editAccounting(accounting, parsed.provider, parsed.model, credentials),
