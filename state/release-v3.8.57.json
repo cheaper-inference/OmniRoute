@@ -2,7 +2,90 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b140",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.57/b140-4e386f9101b9",
+    "candidateSha": "4e386f9101b9cfdc3142cc2e8d91e8ce01373120",
+    "baseSha": "1ed199dcde9ecbd8caa4711ff877f763733e5921",
+    "treeSha": "a94324169b2bff2b52d9259eb500b4cfea861503",
+    "prs": [
+      {
+        "n": 19703,
+        "head": "79655b8ec2b4287e2fedab62552959e05246aabe",
+        "title": "v4: stream utils: forward a one-data-line SSE event without a JSON round trip",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-28T17:04:29Z"
+      },
+      {
+        "n": 19762,
+        "head": "d5de937abd95b92a27e44ee0615cbf3887c94416",
+        "title": "feat(executors): add per-connection opt-out for the json_schema fallback",
+        "author": "sbaerlocher",
+        "labeledAt": "2026-12-28T17:04:45Z"
+      },
+      {
+        "n": 20365,
+        "head": "07720a292351b38301d05837e3861bf078593760",
+        "title": "feat(plugin-v2): publish computed capability fields in the stable catalog",
+        "author": "maxmad64bis",
+        "labeledAt": "2026-12-28T17:05:01Z"
+      },
+      {
+        "n": 21288,
+        "head": "15c2403d2bdbc4c63e73841c85783f5a4d5e6214",
+        "title": "feat(devin): add current SWE-2.x family to curated catalog",
+        "author": "kunkun-c",
+        "labeledAt": "2026-12-28T17:05:22Z"
+      },
+      {
+        "n": 23170,
+        "head": "56ce29a65dfa973d5f253acf234786e22d9df6f6",
+        "title": "feat(logs): opt-in TAG_WARM_REQUESTS tags prompt-cache warm replays in the call log",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-28T17:05:40Z"
+      },
+      {
+        "n": 24286,
+        "head": "087413d5535bcdb6b432994268b6b243c7e62926",
+        "title": "feat(api): add FreeTheAi as a pricing sync source",
+        "author": "Rahulsharma0810",
+        "labeledAt": "2026-12-28T17:05:58Z"
+      },
+      {
+        "n": 21019,
+        "head": "8e3c911703738a795d2fefa9638c594a214726a4",
+        "title": "refactor(db): move discovery state and CC discovery-alias overrides behind repositories (#17952 R07 slice 2)",
+        "author": "xiaoyaner0201",
+        "labeledAt": "2026-12-28T17:06:15Z"
+      },
+      {
+        "n": 21045,
+        "head": "a13f67fd4d9fd3e48f97013f75ee0bff4fe0743f",
+        "title": "refactor(db): move CLI tool state, conductor cursor and local corpus root behind repositories",
+        "author": "xiaoyaner0201",
+        "labeledAt": "2026-12-28T17:06:32Z"
+      },
+      {
+        "n": 21455,
+        "head": "cd8acaad27cedc9d45551009002939f4ce9afe0c",
+        "title": "refactor(db): move eval suites, cases and run history behind repositories (#17952 R24)",
+        "author": "xiaoyaner0201",
+        "labeledAt": "2026-12-28T17:06:54Z"
+      },
+      {
+        "n": 21457,
+        "head": "cc84e49b937268799ed4c17caa3776ed10948fc0",
+        "title": "refactor(db): move job registry storage behind a repository",
+        "author": "xiaoyaner0201",
+        "labeledAt": "2026-12-28T17:07:20Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-28T17:08:24.902Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "1ed199dcde9ecbd8caa4711ff877f763733e5921",
@@ -79,8 +162,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 139,
-    "ciRuns": 142,
+    "batchSeq": 140,
+    "ciRuns": 143,
     "landedPrs": 495,
     "landedBatches": 118,
     "redBatches": 22,
@@ -88,39 +171,6 @@
     "culprits": 5
   },
   "history": [
-    {
-      "at": "2026-12-27T17:29:57.812Z",
-      "type": "checks-green",
-      "batchId": "b89",
-      "prs": [
-        23424,
-        23425,
-        24264,
-        24265,
-        24270,
-        24166,
-        24106,
-        24240,
-        24268,
-        23426,
-        23427,
-        23432,
-        23433,
-        23435,
-        23436,
-        23437,
-        23439,
-        23440,
-        23443,
-        23445,
-        23446,
-        23447,
-        23448,
-        23449
-      ],
-      "sha": "24c7dcf44ce66bce99b6d6f8e38b24b74e709a90",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52145264374"
-    },
     {
       "at": "2026-12-27T17:31:20.244Z",
       "type": "land-blessed",
@@ -3717,8 +3767,42 @@
       ],
       "sha": "1ed199dcde9ecbd8caa4711ff877f763733e5921",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52341155675"
+    },
+    {
+      "at": "2026-12-28T17:08:32.199Z",
+      "type": "batch-started",
+      "batchId": "b140",
+      "prs": [
+        19703,
+        19762,
+        20365,
+        21288,
+        23170,
+        24286,
+        21019,
+        21045,
+        21455,
+        21457
+      ],
+      "sha": "4e386f9101b9cfdc3142cc2e8d91e8ce01373120",
+      "detail": "10 PR(s) on 1ed199dcde9e; window 11",
+      "labeledAt": {
+        "19703": "2026-12-28T17:04:29Z",
+        "19762": "2026-12-28T17:04:45Z",
+        "20365": "2026-12-28T17:05:01Z",
+        "21019": "2026-12-28T17:06:15Z",
+        "21045": "2026-12-28T17:06:32Z",
+        "21288": "2026-12-28T17:05:22Z",
+        "21455": "2026-12-28T17:06:54Z",
+        "21457": "2026-12-28T17:07:20Z",
+        "23170": "2026-12-28T17:05:40Z",
+        "24286": "2026-12-28T17:05:58Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52343846216"
     }
   ],
-  "updatedAt": "2026-12-28T16:53:34.313Z",
+  "updatedAt": "2026-12-28T17:08:33.989Z",
   "batchWindow": 11
 }
