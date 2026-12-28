@@ -111,10 +111,10 @@ test("a SQLite upload prevents the old budget from being cached again during the
   assert.equal(costRules.checkBudget(keyId).activeLimitUsd, 1);
 
   let budgetDuringSwap: ReturnType<typeof costRules.getBudget> | undefined;
-  const unlink = fs.unlinkSync;
+  const rename = fs.renameSync;
   let retried = false;
-  t.mock.method(fs, "unlinkSync", (file: fs.PathLike) => {
-    if (file === core.SQLITE_FILE && !retried) {
+  t.mock.method(fs, "renameSync", (from: fs.PathLike, to: fs.PathLike) => {
+    if (to === core.SQLITE_FILE && !retried) {
       retried = true;
       // Simulate a reader arriving while the upload waits for the OS to release the old file.
       queueMicrotask(() => {
@@ -122,7 +122,7 @@ test("a SQLite upload prevents the old budget from being cached again during the
       });
       throw Object.assign(new Error("SQLite file is busy"), { code: "EBUSY" });
     }
-    unlink(file);
+    rename(from, to);
   });
 
   const response = await POST(

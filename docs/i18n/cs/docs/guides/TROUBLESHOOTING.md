@@ -75,6 +75,8 @@ Chcete-li limit zvýšit, uložte vyšší hodnotu na `/dashboard/settings/advan
 
 ---
 
+<a id="npm-install-warnings-eresolve--peer--deprecated"></a>
+
 ## Varování při npm install (ERESOLVE / peer / deprecated)
 
 Při spuštění `npm install -g omniroute` se může zobrazit velké množství varování, například `npm warn ERESOLVE`, upozornění na partnerské závislosti a zprávy `deprecated`. **Tato varování jsou očekávaná a neškodná.** Instalace proběhla úspěšně, pokud se ve výstupu zobrazí `added <N> packages`.
@@ -141,6 +143,8 @@ npm run setup:dev
 Pokladna ve výchozím nastavení blokuje háky životního cyklu. `setup:dev` připravuje recenzované nástroje pro vývojáře, ověřuje nativní závislosti, synchronizuje `.env` z `.env.example` a instaluje háky Git.
 
 ---
+
+<a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web a Playwright Chromium
 

@@ -47,6 +47,7 @@ import {
   type UsageWriteOptions,
 } from "./usageWriteRetry";
 import { getCallLogApiKeyContext, type CallLogApiKeyContext } from "./callLogApiKeyContext";
+import { getCallLogRequestTypeContext } from "./callLogRequestTypeContext";
 
 export type PendingRequestMetadata = {
   clientEndpoint?: string | null;
@@ -94,6 +95,7 @@ export type PendingRequestDetail = {
   sessionTag?: string | null;
   apiKeyId?: string | null;
   apiKeyName?: string | null;
+  requestType?: string | null; // internal test tag (model-test/combo-test) for log filters
   stale?: boolean;
   sweptAt?: number | null;
   streamChunks?: {
@@ -610,6 +612,7 @@ export function trackPendingRequest(
         provider,
         connectionId,
         startedAt: now,
+        requestType: getCallLogRequestTypeContext() ?? null,
         ...normalizedMetadata,
       };
       pendingRequests.details[connectionId][modelKey].push(newDetail);

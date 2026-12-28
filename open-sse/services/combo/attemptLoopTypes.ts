@@ -95,6 +95,7 @@ export type AttemptLoopDeps = {
     responseValidation?: ResponseValidationConfig | null;
     failoverBeforeRetryExplicit?: boolean;
     failoverBeforeRetry?: boolean;
+    trackStreamReadinessInCircuitBreaker?: boolean;
     predictiveTtftMs?: number;
     fallbackCompressionMode?: string;
     fallbackCompressionThreshold?: number;
@@ -131,7 +132,9 @@ export type AttemptLoopDeps = {
   };
   releaseStickyPinOnFailure: (
     messageHash: string | null | undefined,
-    failedConnectionId: string | null | undefined
+    failedConnectionId: string | null | undefined,
+    failedModelStr?: string | null,
+    failedStepKey?: string | null
   ) => void;
   clearStaleLKGP: (
     comboName: string,

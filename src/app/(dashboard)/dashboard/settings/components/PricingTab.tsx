@@ -63,6 +63,7 @@ type PricingField = (typeof PRICING_FIELDS)[number];
 // Badge variant that names where a price came from; anything else is the neutral badge.
 const SOURCE_BADGE_VARIANT: Partial<Record<PricingSource, "warning" | "info" | "success">> = {
   user: "warning",
+  catalog: "success",
   modelsDev: "info",
   litellm: "success",
 };
@@ -336,6 +337,8 @@ export default function PricingTab() {
       switch (source) {
         case "user":
           return t("pricingSourceUser");
+        case "catalog":
+          return tGlobal("providers.providerLabel");
         case "modelsDev":
           return t("pricingSourceModelsDev");
         case "litellm":
@@ -344,7 +347,7 @@ export default function PricingTab() {
           return t("pricingSourceDefault");
       }
     },
-    [t]
+    [t, tGlobal]
   );
 
   const toggleProvider = useCallback((alias: string) => {
@@ -471,11 +474,10 @@ export default function PricingTab() {
       const payload = (await response.json().catch(() => ({}))) as {
         success?: boolean;
         modelCount?: number;
-        error?: string;
       };
 
       if (!response.ok || payload.success === false) {
-        throw new Error(payload.error || t("pricingSyncFailed"));
+        throw new Error(extractApiErrorMessage(payload, t("pricingSyncFailed")));
       }
 
       await loadData();
@@ -499,8 +501,8 @@ export default function PricingTab() {
     try {
       const response = await fetch("/api/pricing/sync", { method: "DELETE" });
       if (!response.ok) {
-        const payload = (await response.json().catch(() => ({}))) as { error?: string };
-        throw new Error(payload.error || t("clearSyncedPricingFailed"));
+        const payload = await response.json().catch(() => ({}));
+        throw new Error(extractApiErrorMessage(payload, t("clearSyncedPricingFailed")));
       }
 
       await loadData();
@@ -898,7 +900,7 @@ function ProviderSection({
       counts[source] = (counts[source] || 0) + 1;
       return counts;
     },
-    { default: 0, litellm: 0, modelsDev: 0, user: 0 } as Record<PricingSource, number>
+    { default: 0, litellm: 0, modelsDev: 0, catalog: 0, user: 0 } as Record<PricingSource, number>
   );
   const authBadge =
     provider.authType === "oauth"

@@ -318,6 +318,8 @@ Atminties elgsena Docker:
 - Mazgas naudoja paskutinę kartotinę `--max-old-space-size` reikšmę, todėl `OMNIROUTE_MEMORY_MB` nustatymas valdo veiksmingą Docker krūvos ribą.
 - Kadangi vaizdas visada jį nustato, paleidimo priemonės RAM sukalibruotas atsarginis režimas niekada netaikomas Docker. Aiškiai padidinkite jį darbo krūviui (lentelė toliau). `2048` vis dar per mažas kodavimo agentui `/v1/responses`.
 
+<a id="runtime-ram-for-coding-agents"></a>
+
 ### Kodavimo agentų vykdymo laikas RAM
 
 Numatytasis 1 GiB Docker yra dashboard/light-chat grindys, o ne gamybos dydis. Ilgi `POST /v1/responses` korpusai (šimtai pranešimų, dešimtys įrankių) suspaudimo metu išsaugo kelis atmintyje esančius grafikus. Dvi persidengiančios ~ 3 MiB / ~ 750 000 atpažinimo užklausos nutraukė V8** 12 GiB** old-space (`FATAL ERROR: Reached heap limit`) ir taip pat pataikė į 16 GiB cgroup OOM. Žiūrėkite [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
@@ -467,6 +469,8 @@ Galinių taškų tunelių skydelius (Cloudflare, Tailscale, ngrok) galima rodyti
 Tie patys vaizdai skelbiami trijose saugyklose su tomis pačiomis architektūrinėmis santraukomis: `cheaperinference/omniroute` (Docker Hub, pigesnių išvadų organizacija, nuo 3.8.53), `ghcr.io/cheaper-inference/omniroute` ir senoji `diegosouzapw/omniroute`, kuri saugo savo ištraukimo istoriją ir vis tiek gauna kiekvieną leidimą. Esami `diegosouzapw/omniroute` diegimai nuolat atnaujinami; pakeisti vaizdo pavadinimą yra neprivaloma. Toliau pateiktas `:next` / `:next-web` išankstinio leidimo kanalas skelbiamas tik `diegosouzapw/omniroute` ir GHCR.
 
 Kelių platformų manifestas: `linux/amd64` + `linux/arm64` native („Apple Silicon“, AWS Graviton“, „Raspberry Pi“). Docker automatiškai parenka atitinkamą architektūrą; perduoti `--platform linux/amd64` jei reikia priverstinai AMD64 emuliaciją ARM pagrindiniuose kompiuteriuose.
+
+<a id="release-channels"></a>
 
 ### Išleidimo kanalai
 

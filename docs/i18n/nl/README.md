@@ -72,7 +72,7 @@ OmniRoute plaatst de gratis niveaus van tientallen AI-providers achter één `/v
 <div align="center">
   <b>🌐 In 67 talen</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Engels (en)" title="Engels (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Engels (en)" title="Engels (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Portugees — Brazilië (pt-BR)" title="Portugees — Brazilië (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Portugees (pt)" title="Portugees (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Spaans (es)" title="Spaans (es)"></a>
@@ -1482,7 +1482,7 @@ Waarmee OmniRoute is gebouwd, zoals gedeclareerd in [`package.json`](../../../pa
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x vanaf 22.22.2 en 24.x tot en met 26.x). Bun 1.4.5 is uitsluitend vastgezet voor het uitvoeren van enkele buildscripts en een compatibiliteitspad met best effort; het is geen ondersteunde runtime</td></tr>
   <tr><td nowrap><b>Taal</b></td><td>TypeScript 6 voor de app en de streamingengine (<code>src/</code> en <code>open-sse/</code>); de <code>omniroute</code>-CLI in <code>bin/</code> is ES-module-JavaScript</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, met de meegeleverde Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>SQLite met WAL-journaling via better-sqlite3, met een fallbackketen voor stuurprogramma's — 178 modules in <code>src/lib/db/</code>, 281 migraties</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>SQLite met WAL-journaling via better-sqlite3, met een fallbackketen voor stuurprogramma's — 213 modules in <code>src/lib/db/</code>, 281 migraties</td></tr>
   <tr><td nowrap><b>Geheugen</b></td><td>SQLite FTS5 full-text search + int8-gekwantiseerde vector-embeddings met getypeerd verval; optioneel Qdrant</td></tr>
   <tr><td nowrap><b>Schemata</b></td><td>Zod 4 — API-contracten en validatie van MCP-toolinvoer en -uitvoer</td></tr>
   <tr><td nowrap><b>Protocollen</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 tools) + A2A v0.3 (JSON-RPC 2.0 + SSE) met clientcompatibiliteit voor A2A v1.0</td></tr>

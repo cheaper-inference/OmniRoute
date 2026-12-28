@@ -3734,17 +3734,17 @@
     },
     "toolDescriptions": {
       "antigravity": "Google Antigravity IDE s MITM",
-      "claude": "Antropický Claude Code CLI",
+      "claude": "Anthropic Claude Code CLI",
       "codex": "OpenAI Codex CLI",
       "grok-build": "TUI kódovací agent xAI Grok Build s podporou vlastného poskytovateľa",
       "droid": "AI asistent Factory Droid",
-      "openclaw": "Otvorte asistenta Claw AI",
+      "openclaw": "AI asistent Open Claw",
       "openclaude": "CLI programovací agent OpenClaude s podporou poskytovateľa kompatibilného s OpenAI",
       "cline": "CLI asistenta Cline AI na programovanie",
       "kilo": "CLI AI asistenta Kilo Code",
       "qwen": "Qwen Code CLI",
-      "cursor": "Editor kódu AI kurzora",
-      "continue": "Pokračovať v Asistentovi AI",
+      "cursor": "Editor kódu Cursor AI",
+      "continue": "AI asistent Continue",
       "opencode": "AI agent OpenCode na programovanie (terminál)",
       "kiro": "Amazon Kiro — IDE využívajúce AI",
       "windsurf": "Windsurf AI Code Editor",
@@ -3838,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "Nainštalujte OpenCode",
-            "desc": "Inštalácia cez npm: npm install -g @opencode/cli@najnovšie"
+            "desc": "Inštalácia cez npm: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "Kľúč API"
@@ -3887,7 +3887,7 @@
         "notes": {
           "0": "Oh My Pi číta vlastných poskytovateľov kompatibilných s OpenAI zo ~/.omp/agent/models.yml. OmniRoute sa pridá ako poskytovateľ s automatickým vyhľadávaním — modely sa automaticky objavia v ponuke /model omp.",
           "1": "Konfiguračné cesty: ~/.omp/agent/models.yml (poskytovatelia) a ~/.omp/agent/config.yml (modelové roly).",
-          "2": "Omp's /model picker zrkadlí OmniRoute's /v1/modely one-to-one (vrátane kombá a katalógov image/free-tier ). Zúžte ho pomocou `omp models find PATTERN` alebo pripnite roly pomocou `omniroute setup-omp --role ROLE=MODEL_ID`."
+          "2": "Omp's /model picker zrkadlí OmniRoute's /v1/models one-to-one (vrátane kombá a katalógov image/free-tier ). Zúžte ho pomocou `omp models find PATTERN` alebo pripnite roly pomocou `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
       },
       "kiro": {
@@ -12592,7 +12592,7 @@
     "type": "Typ",
     "troubleshootingModelRouting": "Ak klient zlyhá pri smerovaní modelu, použite explicitného poskytovateľa/model (napríklad: gh/gpt-5.1-codex).",
     "troubleshootingAmbiguousModels": "Ak sa vám zobrazia nejednoznačné chyby modelu, namiesto holého ID modelu vyberte predponu poskytovateľa.",
-    "troubleshootingCodexFamily": "Pre modely rodiny GitHub Codex ponechajte model ako gh/codex-model; router vyberá / odpovedá automaticky.",
+    "troubleshootingCodexFamily": "Pre modely rodiny GitHub Codex ponechajte model ako gh/codex-model; router vyberá /responses automaticky.",
     "troubleshootingTestConnection": "Pred testovaním z IDE alebo externých klientov použite Dashboard > Providers > Test Connection.",
     "troubleshootingCircuitBreaker": "Ak poskytovateľ zobrazí istič otvorený, počkajte na vychladnutie alebo skontrolujte stránku Zdravie, kde nájdete podrobnosti.",
     "troubleshootingOAuth": "V prípade poskytovateľov OAuth znova overte, ak platnosť tokenov vyprší. Skontrolujte indikátor stavu karty poskytovateľa.",
@@ -17843,7 +17843,7 @@
     "dismissAriaLabel": "Zavrieť"
   },
   "featureFlagOmnirouteDisableThinkingLevelVariantsDescription": "Zakázať generovanie variantov úrovne uvažovania (napr. -low, -medium, -high) v katalógu /v1/models.",
-  "featureFlagAgentSessionMessagesEnabledDescription": "Zachyťte zjednodušené obraty konverzácie (výzva používateľa, odpoveď asistenta, volané nástroje) pre relácie kódovacieho agenta a odhaľte ich prostredníctvom GET /v1/me/sessions/{id}/správy vlastníkovi relácie. Predvolene vypnuté: odbočky sa nezachytia, pokiaľ nie je povolený tento príznak. Nikdy nezachytené pre kľúče noLog API.",
+  "featureFlagAgentSessionMessagesEnabledDescription": "Zachyťte zjednodušené obraty konverzácie (výzva používateľa, odpoveď asistenta, volané nástroje) pre relácie kódovacieho agenta a odhaľte ich prostredníctvom GET /v1/me/sessions/{id}/messages vlastníkovi relácie. Predvolene vypnuté: odbočky sa nezachytia, pokiaľ nie je povolený tento príznak. Nikdy nezachytené pre kľúče noLog API.",
   "featureFlagStreamLengthContinuationEnabledDescription": "Keď sa tok dokončenia rozhovoru s jednou voľbou, ktorý už doručil text, skončí predradeným finish_reason dĺžky, podržte tento terminál a vytvorte dodatočnú požiadavku ONE na rovnaké pripojenie poskytovateľa, vopred vyplnenú doručeným textom, aby mohla odpoveď pokračovať. Dodatočná požiadavka je ohraničená: najviac 2048 extra výstupných tokenov, 30 sekúnd a 64 KiB podržaných snímok. Klient stále dostáva jeden terminál a jeden [DONE] a využitie, ktoré dostane, spočítava obe spustenia (ten navyše stojí opäť plnú výzvu). Limit, ktorý si klient sám nastavil (max_tokens, max_completion_tokens, max_output_tokens), sa nikdy nepredĺži: keď bol spotrebovaný alebo jeho zvyšok nie je známy, nevzniká žiadna dodatočná požiadavka. Obraty s volaniami nástrojov, odmietnutiami, niekoľkými voľbami, zvukom alebo prepojenou reláciou nikdy nepokračujú. Ak predĺženie zlyhá, zasekne sa alebo neodznie koniec dodaného textu, je dodaný pôvodný terminál v nezmenenej podobe. Štandardne vypnuté: ak je príznak vypnutý, rámce streamu sa bajt po bajte nezmenia a nevykonáva sa žiadna dodatočná požiadavka.",
   "featureFlagComboReasoningHoldbackEnabledDescription": "Nechajte sekvenčné kombo podržať zdôvodnenie cieľa dokončenia chatu v streame, kým nepríde jeho prvý token odpovede, namiesto potvrdenia streamu v momente, keď sa začne uvažovanie. Ovplyvnené sú iba kombá, ktoré sa prihlásia so `retainReasoningBeforeAnswer: true` vo svojej vlastnej konfigurácii; globálne predvolené hodnoty komba to nikdy neposkytnú. Počas držania sa udrží maximálne 64 KiB a stále platí cieľový rozpočet na prvý výstup. Ak je cieľ počas uvažovania prerušený alebo vyprší časový limit, kombo sa presunie na ďalší cieľ. Zadržaný text zdôvodnenia je preposlaný tomuto cieľu, citovaný ako nedôveryhodné údaje v hlavnej systémovej správe, iba ak je poskytovateľ cieľa uvedený v `reasoningCheckpointProviders` komba; inak ďalší cieľ dostane pôvodnú požiadavku. Podpísané, šifrované alebo skryté zdôvodnenie sa nikdy neposiela ďalej. Požiadavky s jednou voľbou bez nástrojov, histórie nástrojov alebo viazanej relácie. Predvolene vypnuté: s vypnutým príznakom alebo bez kombinovanej voľby sa zdôvodnenie dostane ku klientovi v momente, keď príde.",
   "featureFlagComboStreamCheckpointEnabledDescription": "Nechajte sekvenčné kombo, aby pokračovalo v streamovaní odpovedí dokončenia chatu na svojom ďalšom cieli, keď sa stream preruší po tom, čo výstup už dosiahol klienta, namiesto ukončenia streamu zlyhaním. Ovplyvnené sú iba kombá, ktoré sa prihlásia so `resumeStreamFromCheckpoint: true` vo svojej vlastnej konfigurácii, a iba poskytovatelia uvedení v `reasoningCheckpointProviders` komba môžu prevziať kontrolu; ani globálne predvolené hodnoty komba sa nikdy neposkytnú. Už dodaný text a jasné zdôvodnenie (najviac 64 KiB) sú pre náhradu citované ako nedôveryhodné údaje spolu s presným ukotvením, ktoré musí odzrkadľovať; klient dostane iba to, čo nasleduje za kotvou, v rovnakej identite toku a náhrada sa načíta celá (najviac 64 KiB, 30 s) a skontroluje sa pred odoslaním čohokoľvek z nej. Ak nie je uvedený žiadny cieľ, ozvena sa nezhoduje, nahradenie zlyhá alebo kontrolný bod je neúplný, klient si ponechá to, čo už prijal, a dostane pôvodné zlyhanie. Požiadavky s jednou voľbou bez nástrojov, histórie nástrojov alebo viazanej relácie. Aj keď sa vzťahuje na požiadavku, pokračovanie s rovnakým cieľom po znížení sa jej podriaďuje. Predvolene vypnuté: s vypnutou vlajkou alebo bez kombinovanej voľby ukončí strih stream ako predtým.",

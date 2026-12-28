@@ -20,13 +20,12 @@
  *     EVEN THOUGH a healthy sticky binding exists. With the flag OFF/absent the
  *     conversation still pins to its sticky connection (#3825 preserved).
  *
- * Saturation is injected via __setStickinessHeadroomFetcherForTests — no network,
+ * No network and no DB: the health and quota seams are injected,
  * no DB, fully deterministic.
  */
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import type { HeadroomSaturation } from "../../open-sse/services/combo/headroomRanking.ts";
 import type { ResolvedComboTarget } from "../../open-sse/services/combo/types.ts";
 
 const mod = await import("../../open-sse/services/combo/sessionStickiness.ts");
@@ -37,7 +36,6 @@ const {
   clearStickyBindingsForCombo,
   deriveMessageHash,
   resolveDisableSessionStickiness,
-  __setStickinessHeadroomFetcherForTests,
 } = mod;
 
 function makeTarget(connectionId: string): ResolvedComboTarget {
@@ -52,10 +50,6 @@ function makeTarget(connectionId: string): ResolvedComboTarget {
     weight: 1,
     label: null,
   };
-}
-
-function injectSat(sat: HeadroomSaturation | undefined): void {
-  __setStickinessHeadroomFetcherForTests(async (_id: string) => sat);
 }
 
 /**
@@ -81,11 +75,6 @@ async function gatedStickiness(
 
 test.beforeEach(() => {
   clearAllStickyBindings();
-  injectSat({ util5h: 0.1, util7d: 0.1 }); // healthy — headroom ~0.9
-});
-
-test.after(() => {
-  __setStickinessHeadroomFetcherForTests(null);
 });
 
 // ─── resolveDisableSessionStickiness (production resolver) ────────────────────
@@ -97,14 +86,8 @@ test("resolver: default false when neither config nor settings set it", () => {
 });
 
 test("resolver: global settings fallback (AC #3 global on)", () => {
-  assert.equal(
-    resolveDisableSessionStickiness({}, { disableSessionStickiness: true }),
-    true
-  );
-  assert.equal(
-    resolveDisableSessionStickiness({}, { disableSessionStickiness: false }),
-    false
-  );
+  assert.equal(resolveDisableSessionStickiness({}, { disableSessionStickiness: true }), true);
+  assert.equal(resolveDisableSessionStickiness({}, { disableSessionStickiness: false }), false);
 });
 
 test("resolver: per-combo config wins over global (AC #3 precedence)", () => {
@@ -239,8 +222,6 @@ test("clearStickyBindingsForCombo evicts only the named combo's bindings", async
   const targets = [makeTarget("conn-A"), makeTarget("conn-B")];
   const msgA = [{ role: "user", content: "conversation for combo A" }];
   const msgB = [{ role: "user", content: "conversation for combo B" }];
-
-  injectSat({ util5h: 0.1, util7d: 0.1 });
   // Production flow: applySessionStickiness derives the combo-scoped key and
   // combo.ts records the binding with that SCOPED messageHash on success.
   const probeA = await applySessionStickiness(targets, msgA, "combo-a");
@@ -269,8 +250,6 @@ test("clearStickyBindingsForCombo evicts only the named combo's bindings", async
 test("clearStickyBindingsForCombo: a binding recorded before the namespace field existed is still evictable after one read", async () => {
   const targets = [makeTarget("conn-A"), makeTarget("conn-B")];
   const messages = [{ role: "user", content: "pre-namespace conversation" }];
-
-  injectSat({ util5h: 0.1, util7d: 0.1 });
   // Production flow derives the scoped key; record the binding WITHOUT the
   // namespace field being populated (older code path).
   const probe = await applySessionStickiness(targets, messages, "combo-legacy");

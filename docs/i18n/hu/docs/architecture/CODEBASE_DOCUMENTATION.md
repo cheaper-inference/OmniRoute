@@ -316,7 +316,7 @@ Singleton SQLite adatbázis (`getDbInstance()` in `core.ts`, WAL naplózás).** 
 
 Domain modules (each owns one or more tables): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts`, `creditBalance.ts`, `databaseSettings.ts`, `detailedLogs.ts`, `domainState.ts`, `encryption.ts`, `evals.ts`, `files.ts`, `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts`, `models.ts`, `oneproxy.ts`, `prompts.ts`, `providers.ts`, `providerLimits.ts`, `proxies.ts`, `quotaSnapshots.ts`, `readCache.ts`, `reasoningCache.ts`, `registeredKeys.ts`, `secrets.ts`, `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`, `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`, `webhooks.ts`.
 
-`migrations/` 168 verziójú `.sql` fájlt tartalmaz (idempotens, tranzakciós), és `migrationRunner.ts` hajtja végre rendszerindításkor.
+`migrations/` 281 verziójú `.sql` fájlt tartalmaz (idempotens, tranzakciós), és `migrationRunner.ts` hajtja végre rendszerindításkor.
 
 Az áttelepítések során létrehozott táblázatok (összesen 123):
 

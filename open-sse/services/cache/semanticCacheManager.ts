@@ -106,7 +106,11 @@ type ToolCallCarrier = {
 };
 
 function isToolItem(item: { type?: unknown } | null | undefined): boolean {
-  return item?.type === "function_call" || item?.type === "custom_tool_call";
+  return (
+    item?.type === "function_call" ||
+    item?.type === "custom_tool_call" ||
+    item?.type === "tool_search_call"
+  );
 }
 
 /** Gemini `functionCall` parts, Claude `tool_use` start event, Responses item events. */
@@ -419,6 +423,25 @@ export class SemanticCacheManager {
     return { hit: false };
   }
 
+  private resolveStoreTtl(params: CacheStoreParams): number {
+    // Custom TTL from header or config. #14484 F1: x-omniroute-cache-ttl is caller-supplied
+    // and was previously unbounded, letting a client pin a poisoned entry far past the
+    // configured cache lifetime; cap it at this.config.ttlMs.
+    const ttlHeader = getHeader(params.headers, "x-omniroute-cache-ttl");
+    let effectiveTtl = this.config.ttlMs;
+    if (ttlHeader) {
+      const parsed = Number(ttlHeader);
+      if (Number.isFinite(parsed) && parsed > 0) {
+        const normalized = parsed > 100000 ? parsed : parsed * 1000;
+        effectiveTtl = Math.min(normalized, this.config.ttlMs);
+      }
+    } else if (params.ttlMs && params.ttlMs > 0) {
+      effectiveTtl = params.ttlMs;
+    }
+
+    return effectiveTtl;
+  }
+
   public async store(params: CacheStoreParams): Promise<void> {
     if (!this.config.enabled) return;
 
@@ -455,20 +478,7 @@ export class SemanticCacheManager {
       historyDepth: this.config.conversationHistoryDepth,
     });
 
-    // Custom TTL from header or config. #14484 F1: x-omniroute-cache-ttl is caller-supplied
-    // and was previously unbounded, letting a client pin a poisoned entry far past the
-    // configured cache lifetime; cap it at this.config.ttlMs.
-    const ttlHeader = getHeader(params.headers, "x-omniroute-cache-ttl");
-    let effectiveTtl = this.config.ttlMs;
-    if (ttlHeader) {
-      const parsed = Number(ttlHeader);
-      if (Number.isFinite(parsed) && parsed > 0) {
-        const normalized = parsed > 100000 ? parsed : parsed * 1000;
-        effectiveTtl = Math.min(normalized, this.config.ttlMs);
-      }
-    } else if (params.ttlMs && params.ttlMs > 0) {
-      effectiveTtl = params.ttlMs;
-    }
+    const effectiveTtl = this.resolveStoreTtl(params);
 
     let embedding: number[] | undefined;
     if (

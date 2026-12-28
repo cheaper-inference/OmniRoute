@@ -11,7 +11,13 @@ import { openOmniRouteDb } from "../sqlite.mjs";
 import { loadAvailableProviders } from "../provider-catalog.mjs";
 import { apiFetch, isServerUp, isRouteUnavailableStatus } from "../api.mjs";
 import { t } from "../i18n.mjs";
+import { refusesOtherServer } from "../local-only.mjs";
 import { addProviderNodeKey, usesProviderNodeNamespace } from "../provider-node-key.mjs";
+import { askServer } from "../runtime.mjs";
+
+/** No server has this route yet, so `keys add`, `list` and `remove` only work on this machine. */
+const askProviderKeys = (request, opts, id = "") =>
+  askServer(`/api/v1/providers/keys${id}`, { ...request, optionalRoute: true }, opts);
 
 function getValidProviderIds() {
   try {
@@ -177,28 +183,12 @@ export async function runKeysAddCommand(provider, apiKey, opts = {}) {
     console.error(t("keys.unknownProvider", { provider: providerLower }));
     return 1;
   }
+  if (refusesOtherServer("keys add", opts, "providers add <provider>")) return 2;
 
-  const serverUp = await isServerUp();
-  if (serverUp) {
-    try {
-      const res = await apiFetch("/api/v1/providers/keys", {
-        method: "POST",
-        body: { provider: providerLower, apiKey: key },
-        retry: false,
-        acceptNotOk: true,
-      });
-      if (res.ok) {
-        console.log(t("keys.added", { provider: providerLower }));
-        return 0;
-      }
-      // A missing route means this server does not implement the endpoint —
-      // fall through to the local SQLite path below rather than stranding the
-      // user. Real client errors still abort.
-      if (res.status >= 400 && res.status < 500 && !isRouteUnavailableStatus(res.status)) {
-        console.error(t("common.error", { message: `HTTP ${res.status}` }));
-        return 1;
-      }
-    } catch {}
+  const body = { provider: providerLower, apiKey: key };
+  if (await askProviderKeys({ method: "POST", body }, opts)) {
+    console.log(t("keys.added", { provider: providerLower }));
+    return 0;
   }
 
   const { db } = await openOmniRouteDb();
@@ -219,20 +209,11 @@ export async function runKeysAddCommand(provider, apiKey, opts = {}) {
 }
 
 export async function runKeysListCommand(opts = {}) {
-  const serverUp = await isServerUp();
+  if (refusesOtherServer("keys list", opts, "providers status")) return 2;
 
-  if (serverUp) {
-    try {
-      const res = await apiFetch("/api/v1/providers/keys", { retry: false, acceptNotOk: true });
-      if (res.ok) {
-        const data = await res.json();
-        const connections = data.keys || data.connections || data.items || data;
-        if (Array.isArray(connections)) {
-          return _printKeysList(connections, opts);
-        }
-      }
-    } catch {}
-  }
+  const data = await (await askProviderKeys({}, opts))?.json();
+  const fromServer = data?.keys || data?.connections || data?.items || data;
+  if (Array.isArray(fromServer)) return _printKeysList(fromServer, opts);
 
   const { db } = await openOmniRouteDb();
   try {
@@ -288,6 +269,8 @@ export async function runKeysRemoveCommand(provider, opts = {}) {
     return 1;
   }
 
+  if (refusesOtherServer("keys remove", opts, "providers remove <connection>")) return 2;
+
   const providerLower = provider.toLowerCase();
 
   if (!opts.yes) {
@@ -303,19 +286,9 @@ export async function runKeysRemoveCommand(provider, opts = {}) {
     }
   }
 
-  const serverUp = await isServerUp();
-  if (serverUp) {
-    try {
-      const res = await apiFetch(`/api/v1/providers/keys/${encodeURIComponent(providerLower)}`, {
-        method: "DELETE",
-        retry: false,
-        acceptNotOk: true,
-      });
-      if (res.ok) {
-        console.log(t("keys.removed"));
-        return 0;
-      }
-    } catch {}
+  if (await askProviderKeys({ method: "DELETE" }, opts, `/${encodeURIComponent(providerLower)}`)) {
+    console.log(t("keys.removed"));
+    return 0;
   }
 
   const { db } = await openOmniRouteDb();

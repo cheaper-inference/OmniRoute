@@ -42,6 +42,8 @@ Bu raqamlar alohida uchinchi tomon hisoblarini va katalogdagi muvofiqlik shartla
 
 Eng katta** hujjatlashtirilgan** bugungi kunda haqiqiy raqamga hissa qo'shuvchilar: `groq` 24M (har bir model uchun 4 ta qopqoq), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7,5M. `api-airforce` endi hisoblanmaydi: uning sanab o'tilgan bepul modellari katalogdan chiqarildi. `longcat` endi ham hisoblanmaydi: uning LongCat-2.0 taklifi to‘xtatilgan deb belgilangan.
 
+<a id="correction-november-2026"></a>
+
 ## Tuzatish, 2026 yil noyabr
 
 Ushbu nashrga qadar ushbu sahifa va README oyiga 1,62 milliard bepul tokenlarni aytdi. Bu noto'g'ri edi. To'rtta hovuz uning 93 foizini o'z zimmasiga oldi va to'rttasi ham provayderda o'zgardi, bizning katalogimiz o'zgarishsiz qoldi. Bugungi kunda haqiqiy ko'rsatkich - oyiga 135 ~ bepul tokenlar. Jadvalda har bir provayderda nima o'zgargan, biz xato qilgan narsaning yoniga qo'yamiz.
@@ -80,6 +82,8 @@ Har bir ommaviy hisob nimani anglatadi:
 - **Bepul taklif bilan belgilandi** (bugungi kunda 140 + ): ro'yxatga olish kitobi `hasFree` ga ega bo'lgan har bir provayder, jumladan, qidiruv, ovozli va media provayderlari, sinov sinovlari va ro'yxatdan o'tish kreditlari.
 
 Har bir raqam kataloglanadi, har bir qo'ng'iroq uchun sinovdan o'tkazilmaydi: unda har bir marshrut hozir javob bermasligi emas, balki katalogda nimalar ro'yxati ko'rsatilgan.
+
+<a id="how-we-count"></a>
 
 ## Biz qanday hisoblaymiz
 

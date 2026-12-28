@@ -12,6 +12,7 @@ import {
   buildWsUrl,
   redactWsUrl,
   buildPrompt,
+  flattenMessages,
 } from "../../open-sse/executors/copilot-m365-connection.ts";
 
 // ── Credential resolution ────────────────────────────────────────────────
@@ -141,4 +142,23 @@ test("buildPrompt keeps system instructions first, bracketed", () => {
   assert.match(prompt, /^Please answer the following request in full\./);
   assert.match(prompt, /\[system\]\nBe terse\./);
   assert.ok(prompt.includes("[user]\nhi"));
+});
+
+test("flattenMessages keeps text before tool calls and preserves empty tool results", () => {
+  const calls = [{ id: "a", function: { name: "lookup" } }];
+  const messages = [
+    { role: " Assistant ", content: " checking ", tool_calls: calls },
+    { role: "tool", tool_call_id: "a", content: " " },
+    { role: "assistant", content: null, tool_calls: calls },
+    { role: "user", content: " " },
+  ];
+  assert.equal(
+    flattenMessages({ messages }),
+    [
+      "[assistant]\nchecking",
+      "[assistant tool_calls]\n" + JSON.stringify(calls),
+      "[tool result id=a]\n",
+      "[assistant tool_calls]\n" + JSON.stringify(calls),
+    ].join("\n\n")
+  );
 });

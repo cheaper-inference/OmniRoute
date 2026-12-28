@@ -11,6 +11,11 @@ import { mapFileApiToRecord, mapBatchApiToRecord } from "../batch-utils";
 import type { FileRecord } from "@/lib/db/files";
 import type { BatchRecord } from "@/lib/db/batches";
 
+function listItems(value: unknown): unknown[] | null {
+  if (!value) return [];
+  return Array.isArray(value) ? value : null;
+}
+
 export default function BatchFilesPage() {
   const t = useTranslations("common");
   const tSidebar = useTranslations("sidebar");
@@ -29,13 +34,17 @@ export default function BatchFilesPage() {
         fetch("/api/v1/batches?limit=20"),
       ]);
       if (filesRes.ok) {
-        const data = await filesRes.json();
-        setFiles((data.data || []).map(mapFileApiToRecord));
+        const data: { data?: unknown; total_count?: number } = await filesRes.json();
+        const items = listItems(data.data);
+        if (!items) return;
+        setFiles(items.map(mapFileApiToRecord));
         setFilesTotal(data.total_count || 0);
       }
       if (batchesRes.ok) {
-        const data = await batchesRes.json();
-        setBatches((data.data || []).map(mapBatchApiToRecord));
+        const data: { data?: unknown } = await batchesRes.json();
+        const items = listItems(data.data);
+        if (!items) return;
+        setBatches(items.map(mapBatchApiToRecord));
       }
     } catch {
       // ignore

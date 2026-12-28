@@ -72,7 +72,7 @@ OmniRoute objedinjuje besplatne nivoe desetina AI provajdera iza jednog `/v1` AP
 <div align="center">
   <b>🌐 На 67 језика</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Енглески (en)" title="Енглески (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Енглески (en)" title="Енглески (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Португалски — Бразил (pt-BR)" title="Португалски — Бразил (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Португалски (pt)" title="Португалски (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Шпански (es)" title="Шпански (es)"></a>
@@ -1483,7 +1483,7 @@ Presek stanja na dan 2026-12-23: **4,065 jedinstvenih video-snimaka** (YouTube 2
   <tr><td nowrap><b>Окружење за извршавање</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x од 22.22.2, а 24.x до 26.x). Bun 1.4.5 је фиксиран само за покретање неколико скрипти за изградњу и путању за компатибилност у најбољој мери; није подржано окружење за извршавање</td></tr>
   <tr><td nowrap><b>Језик</b></td><td>TypeScript 6 за апликацију и механизам за стримовање (<code>src/</code> и <code>open-sse/</code>); CLI <code>omniroute</code> у <code>bin/</code> је JavaScript у ES модулу</td></tr>
   <tr><td nowrap><b>Оквир</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, са укљученим Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>База података</b></td><td>SQLite са WAL журналисањем преко better-sqlite3, уз резервни ланац управљачких програма — 178 модула у <code>src/lib/db/</code>, 281 миграција</td></tr>
+  <tr><td nowrap><b>База података</b></td><td>SQLite са WAL журналисањем преко better-sqlite3, уз резервни ланац управљачких програма — 213 модула у <code>src/lib/db/</code>, 281 миграција</td></tr>
   <tr><td nowrap><b>Меморија</b></td><td>SQLite FTS5 претрага целог текста + векторски уграђаји квантизовани у int8 са типизованим опадањем; опциони Qdrant</td></tr>
   <tr><td nowrap><b>Шеме</b></td><td>Zod 4 — API уговори и валидација улаза/излаза MCP алата</td></tr>
   <tr><td nowrap><b>Протоколи</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 алата) + A2A v0.3 (JSON-RPC 2.0 + SSE) са компатибилношћу клијента за A2A v1.0</td></tr>

@@ -123,12 +123,17 @@ vi.mock("@/store/notificationStore", () => ({
   }),
 }));
 
-const fetchStub = vi.fn().mockResolvedValue({
-  ok: true,
-  json: async () => ({}),
-  text: async () => "",
-  headers: { get: () => null },
-} as any);
+type ConnectionResponse = Pick<Response, "ok" | "json" | "text"> & {
+  headers: Pick<Headers, "get">;
+};
+const fetchStub = vi
+  .fn<(...args: Parameters<typeof fetch>) => Promise<ConnectionResponse>>()
+  .mockResolvedValue({
+    ok: true,
+    json: async () => ({}),
+    text: async () => "",
+    headers: { get: () => null },
+  });
 vi.stubGlobal("fetch", fetchStub);
 
 describe("useProviderConnections — accountSearch (#7937)", () => {

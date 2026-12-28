@@ -33,7 +33,7 @@ Ključne mogućnosti:
 - Sanitizacija odgovora radi stroge kompatibilnosti s OpenAI SDK-om
 - Normalizacija uloga (developer→system, system→user) radi kompatibilnosti između pružalaca usluga
 - Konverzija strukturiranog izlaza (json_schema → Gemini responseSchema)
-- Lokalna perzistencija pružalaca usluga, ključeva, pseudonima, kombinacija, postavki i cijena (122 DB modula)
+- Lokalna perzistencija pružalaca usluga, ključeva, pseudonima, kombinacija, postavki i cijena (213 DB modula)
 - Praćenje upotrebe/troškova i evidentiranje zahtjeva
 - Opcionalna sinhronizacija s oblakom za sinhronizaciju između više uređaja/stanja
 - Dozvoljena/blokirana lista IP adresa za kontrolu pristupa API-ju

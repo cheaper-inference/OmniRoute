@@ -8,6 +8,8 @@ lastUpdated: 2026-11-24
 
 > **For Users**: Looking for a simple guide? See the [Free Tiers Guide](../getting-started/FREE-TIERS-GUIDE.md) for step-by-step instructions on getting free AI.
 
+<!-- -->
+
 > **Last audited:** 2026-11-23. Every row with a quota, every retired offer and every card gate was reopened against the provider's own page that day (`config/quality/free-catalog-evidence.json`). Earlier passes: the 2026-06-17 per-provider research and the 2026-09-02 partial re-audit.
 > **Source of truth (catalog):** `open-sse/config/freeModelCatalog.ts` (per-MODEL budgets, pool-deduped). The token-budget numbers below come from live web research and are an **approximation** — see [Methodology & caveats](#methodology--caveats).
 
@@ -229,7 +231,9 @@ Most "free tokens per month" figures in this space are sums of per-model labels.
 
 ## ToS attention table
 
-> **ToS flag is advisory, not a routing gate.** Providers marked `tos` are still included in routing and combo/fallback by default; the flag only surfaces on `/dashboard/free-tiers` and `/api/free-tier/summary`. The `excludeTosAvoid` query parameter affects the summary view only, not global routing. The verdict lives in `open-sse/config/freeTierCatalog.ts` (informational, not read by routing engines).
+> **`avoid` also keeps a provider out of `auto` routes.** By default (`excludeTosAvoid`), automatic routing skips providers marked `avoid`, even with an account connected; requesting the model directly still works. To include them, turn on "Include providers marked ToS: avoid in auto" on the Combos page. The other verdicts are advisory and only surface on `/dashboard/free-tiers` and `/api/free-tier/summary`. The `excludeTosAvoid` query parameter of that endpoint filters the summary only, not routing. The verdict lives in `open-sse/config/freeTierCatalog.ts`.
+
+<!-- -->
 
 > A quick read on each provider's terms for a self-hosted, single-user personal proxy. `caution` = a personal-use or proxy clause worth checking; `ambiguous` = unclear; `ok` = explicitly permitted. Informational, not legal advice — you decide.
 
@@ -481,7 +485,7 @@ Most "free tokens per month" figures in this space are sums of per-model labels.
 - **`nomic`** — Our shipped freeNote says "Free Nomic Embed API" with no qualification, implying ongoing free access. Reality is a one-time 1M-token trial credit only — after that token budget is consumed, paid subs…
 - **`nous-research`** — Rechecked 2026-10-15: the [Nous Portal Free plan](https://portal.nousresearch.com/) offers free models with $0 monthly credits, but does not establish free access for Hermes-4-405B or Hermes-4-70B. Both unverified entries are excluded from the shipped free catalog. This does not establish that Nous has no free models. Since #19562 the free-only import reads Nous's live model list the same way as SiliconFlow's (#17028): a model whose live id ends in `:free` is imported as free, and an explicit paid flag or a positive price in the same entry vetoes it. Hermes-4 is free only if Nous's own model list marks it so.
 - **`nvidia`** — The two active free-catalog endpoints (Gemma 4 31B and Nemotron 3.5 Super VL) are classified as `recurring-uncapped`: [NVIDIA's FAQ](https://docs.api.nvidia.com/nim/docs/product) grants Developer Program members free API access for prototyping, and their model pages advertise free endpoints. An account and API key are required. The [catalog rate-limit notice](https://build.nvidia.com/search) publishes up to 40 RPM and 10,000 requests/day, subject to model and traffic throttling; it publishes no numeric token allowance. Zero token/credit amounts mean unquantified access, not unlimited throughput or a billing guarantee. Trial-use restrictions remain (`tos: caution`); the trial terms may permit credits. The retired `openai/gpt-oss-120b` legacy row is handled separately in [#18443](https://github.com/cheaper-inference/OmniRoute/pull/18443) and is excluded from the two active models above.
-- **`ollama-cloud`** — Re-audited 2026-11-09 (#19334): Ollama ended its free tier and transitioned all cloud models to pay-as-you-go per token (https://ollama.com/pricing). Removed from the free-tier catalog.
+- **`ollama-cloud`** — Re-audited 2026-11-09 (#19334): Ollama ended its free tier and transitioned all cloud models to pay-as-you-go per token (<https://ollama.com/pricing>). Removed from the free-tier catalog.
 - **`openrouter`** — RPD tightened from 200 to 50 for zero-credit accounts (RPM unchanged at 20). The catalog note was accurate on RPM but overstated the RPD by 4x for the no-credits baseline tier. **Runtime tracking (#6842)**: this is no longer just a static note — `open-sse/services/openrouterQuotaFetcher.ts` polls `/api/v1/key` + `/api/v1/credits` for per-key credit cap/remaining/reset and daily/weekly/monthly USD spend, and `open-sse/services/openrouterFreeWindow.ts` locally tracks the `:free`-model 50-or-1000-per-day + 20 RPM windows described above (corrected from `X-RateLimit-*` response headers on 429s), surfaced in Dashboard → Provider Quota.
 - **`phind`** — Phind shut down on January 16, 2026. The provider has now been **fully removed** from the catalog (registry, executor, and both the web-cookie and API-key catalog entries) — matching the dead-service-removal precedent (#5246 Gemini CLI).
 - **`pollinations`** — Partially matches — the "no API key required" claim is still true for anonymous access, but the catalog freeNote omits that: (1) rate limits do apply (interval throttle of ~1 req/6-15s for anonymous …
