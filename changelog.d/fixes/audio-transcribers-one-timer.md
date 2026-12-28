@@ -1,0 +1,1 @@
+- **fix(guardrails):** when the time to transcribe an audio runs out, OmniRoute no longer starts a request to the next transcription model. All the attempts now share one timer.

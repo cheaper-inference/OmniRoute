@@ -314,13 +314,9 @@ async function sendAudioTranscriptionRequest(
   part: AudioPart,
   config: AudioTranscriptionConfig,
   deps: AttemptDependencies,
-  extraFields: Readonly<Record<string, string>>
+  extraFields: Readonly<Record<string, string>>,
+  signal: AbortSignal
 ): Promise<Record<string, unknown>> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), config.timeoutMs);
-  const signal = config.signal
-    ? AbortSignal.any([config.signal, controller.signal])
-    : controller.signal;
   try {
     signal.throwIfAborted();
     const { bytes, mime: detectedMime } = await resolveAudioBytes(part, deps, signal);
@@ -370,8 +366,6 @@ async function sendAudioTranscriptionRequest(
       throw new Error("Audio transcription timed out");
     }
     throw error;
-  } finally {
-    clearTimeout(timeout);
   }
 }
 
@@ -383,22 +377,36 @@ async function transcribeInOrder(
   extraFields: Readonly<Record<string, string>>
 ): Promise<Record<string, unknown>> {
   const { transcribers = [{ model: config.model }] } = config;
-  const deadline = Date.now() + config.timeoutMs;
   const attemptDeps = { ...deps, fetchRemote: fetchRemoteOnce(config, deps) };
+  // One timer for every attempt. The clock can lag it by 1 ms, so it cannot tell that time is up.
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), config.timeoutMs);
+  const signal = config.signal
+    ? AbortSignal.any([config.signal, controller.signal])
+    : controller.signal;
   let lastError: unknown = new Error("No transcription model is available");
-  for (const transcriber of transcribers) {
-    const timeoutMs = Math.max(0, deadline - Date.now());
-    try {
-      const attempt = { ...config, ...transcriber, timeoutMs };
-      const data = await sendAudioTranscriptionRequest(part, attempt, attemptDeps, extraFields);
-      config.onModelUsed?.(transcriber.model);
-      return data;
-    } catch (error) {
-      lastError = error;
-      if (config.signal?.aborted || Date.now() >= deadline) break;
+  try {
+    for (const transcriber of transcribers) {
+      try {
+        const attempt = { ...config, ...transcriber };
+        const data = await sendAudioTranscriptionRequest(
+          part,
+          attempt,
+          attemptDeps,
+          extraFields,
+          signal
+        );
+        config.onModelUsed?.(transcriber.model);
+        return data;
+      } catch (error) {
+        lastError = error;
+        if (signal.aborted) break;
+      }
     }
+    throw lastError;
+  } finally {
+    clearTimeout(timeout);
   }
-  throw lastError;
 }
 
 /** Send one audio part through OmniRoute's existing multipart transcription route. */
