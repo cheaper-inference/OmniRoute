@@ -27,28 +27,6 @@ export interface ProviderConnectionPermissionListProps {
   onToggleConnection?: (id: string) => void;
 }
 
-function ProviderSelectionCheckbox({
-  provider,
-  checked,
-  indeterminate,
-  onChange,
-}: {
-  provider: string;
-  checked: boolean;
-  indeterminate: boolean;
-  onChange: () => void;
-}) {
-  return (
-    <Checkbox
-      aria-label={`${provider} connection access`}
-      checked={checked}
-      indeterminate={indeterminate}
-      onChange={onChange}
-      className="shrink-0"
-    />
-  );
-}
-
 export const ProviderConnectionPermissionList = memo(function ProviderConnectionPermissionList({
   connections,
   selectedConnections,
@@ -270,8 +248,9 @@ export const ProviderConnectionPermissionList = memo(function ProviderConnection
                     />
                   </Button>
                   <div className="flex items-center gap-2 flex-1 min-w-0">
-                    <ProviderSelectionCheckbox
-                      provider={provider}
+                    <Checkbox
+                      aria-label={`${provider} connection access`}
+                      className="shrink-0"
                       checked={allSelected}
                       indeterminate={someSelected}
                       onChange={() => handleToggleAllInProvider(provider, conns)}

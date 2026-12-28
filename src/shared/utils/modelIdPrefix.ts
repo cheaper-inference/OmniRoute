@@ -65,3 +65,24 @@ export function resolveProviderNodePrefix(
   const slug = name.replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
   return slug || null;
 }
+
+/** A namespace alone is ambiguous: require the owner's exact synced model id. */
+export function isForeignProviderNodePrefix(
+  modelId: string,
+  ownProviderId: string,
+  providerNodeIdByPrefix: Readonly<Record<string, string>>,
+  ownerModels: ReadonlyMap<string, ReadonlySet<string>>,
+  ownPrefix?: string | null
+): boolean {
+  const slash = modelId.indexOf("/");
+  if (slash <= 0) return false;
+  const lead = modelId.slice(0, slash);
+  if (ownPrefix && lead === ownPrefix) return false;
+  // `hf.co/...` and similar domain namespaces belong to upstream catalogs.
+  if (lead.includes(".")) return false;
+  if (!Object.hasOwn(providerNodeIdByPrefix, lead)) return false;
+  const ownerId = providerNodeIdByPrefix[lead];
+  return Boolean(
+    ownerId && ownerId !== ownProviderId && ownerModels.get(ownerId)?.has(modelId.slice(slash + 1))
+  );
+}

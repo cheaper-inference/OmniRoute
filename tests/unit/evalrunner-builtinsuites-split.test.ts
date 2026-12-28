@@ -70,7 +70,7 @@ describe("evalRunner/builtinSuites split-guard", () => {
     const gs01 = goldenSet.cases[0];
     assert.equal(gs01.id, "gs-01");
     assert.equal(gs01.name, "Simple greeting");
-    assert.equal(gs01.model, "gpt-4o");
+    assert.equal(gs01.model, "gpt-5.4-mini");
     assert.deepEqual(gs01.expected, { strategy: "contains", value: "hello" });
   });
 

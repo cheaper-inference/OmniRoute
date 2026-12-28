@@ -72,7 +72,7 @@ OmniRoute သည် AI provider ဒါဇင်များစွာ၏ အခ�
 <div align="center">
   <b>🌐 ဘာသာစကား ၆၇ မျိုးဖြင့်</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="အင်္ဂလိပ် (en)" title="အင်္ဂလိပ် (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="အင်္ဂလိပ် (en)" title="အင်္ဂလိပ် (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="ပေါ်တူဂီ — ဘရာဇီး (pt-BR)" title="ပေါ်တူဂီ — ဘရာဇီး (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="ပေါ်တူဂီ (pt)" title="ပေါ်တူဂီ (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="စပိန် (es)" title="စပိန် (es)"></a>
@@ -1480,7 +1480,7 @@ Community ဖန်တီးသူများက OmniRoute အကြောင�
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x သည် 22.22.2 မှစ၍၊ 24.x သည် 26.x အထိ)။ Bun 1.4.5 ကို build script အချို့နှင့် အကောင်းဆုံးကြိုးစားထားသည့် compatibility path ကိုသာ လုပ်ဆောင်ရန် သတ်မှတ်ထားပြီး၊ ပံ့ပိုးပေးထားသည့် runtime မဟုတ်ပါ</td></tr>
   <tr><td nowrap><b>Language</b></td><td>အက်ပ်နှင့် streaming engine အတွက် TypeScript 6 (<code>src/</code> နှင့် <code>open-sse/</code>)၊ <code>bin/</code> ရှိ <code>omniroute</code> CLI သည် ES-module JavaScript ဖြစ်သည်</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 နှင့် vendored Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>better-sqlite3 မှတစ်ဆင့် WAL journaling အသုံးပြုသည့် SQLite ဖြစ်ပြီး driver fallback chain ပါဝင်သည် — <code>src/lib/db/</code> တွင် module 178 ခု၊ migration 281 ခု</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>better-sqlite3 မှတစ်ဆင့် WAL journaling အသုံးပြုသည့် SQLite ဖြစ်ပြီး driver fallback chain ပါဝင်သည် — <code>src/lib/db/</code> တွင် module 213 ခု၊ migration 281 ခု</td></tr>
   <tr><td nowrap><b>Memory</b></td><td>SQLite FTS5 full-text search + int8-quantized vector embeddings နှင့် type အလိုက် လျော့ကျမှု၊ ရွေးချယ်နိုင်သော Qdrant</td></tr>
   <tr><td nowrap><b>Schemas</b></td><td>Zod 4 — API contract များနှင့် MCP tool input/output validation</td></tr>
   <tr><td nowrap><b>Protocols</b></td><td>MCP (stdio / SSE / Streamable HTTP၊ tool 129 ခု) + A2A v0.3 (JSON-RPC 2.0 + SSE) နှင့် A2A v1.0 client compatibility</td></tr>

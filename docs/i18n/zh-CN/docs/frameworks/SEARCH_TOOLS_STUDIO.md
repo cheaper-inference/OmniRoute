@@ -99,6 +99,8 @@ Search Tools Studio 将 `/dashboard/search-tools` 从基础搜索试验场升级
 
 ## 供应商目录
 
+<a id="deepseek-search-and-fetch"></a>
+
 ### DeepSeek搜索和获取
 
 这**DeepSeek**卡属于**搜索供应商**在`/dashboard/providers`，具有搜索和获取功能。它使用独立的DeepSeek工具APIs，独立于DeepSeek聊天模型。将DeepSeek API键添加到`deepseek-search`，或者让搜索和获取路由重用活动的`deepseek`聊天连接。 API 密钥连接限制仍然适用于该后备。

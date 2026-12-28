@@ -1,5 +1,3 @@
-import { CORS_HEADERS } from "@/shared/utils/cors";
-
 /**
  * Catch-all fallback for /api/* — issue #6424.
  *
@@ -14,43 +12,12 @@ import { CORS_HEADERS } from "@/shared/utils/cors";
  * in Next.js App Router matching, so real routes are unaffected.
  */
 
-function notFoundResponse(request: Request): Response {
-  const url = new URL(request.url);
-  return Response.json(
-    {
-      error: {
-        message: `Unknown API route: ${url.pathname}`,
-        type: "not_found",
-        code: "unknown_route",
-        path: url.pathname,
-      },
-    },
-    {
-      status: 404,
-      headers: { "Content-Type": "application/json", ...CORS_HEADERS },
-    },
-  );
-}
-
-export async function OPTIONS() {
-  return new Response(null, { headers: CORS_HEADERS });
-}
-
-export async function GET(request: Request) {
-  return notFoundResponse(request);
-}
-export async function POST(request: Request) {
-  return notFoundResponse(request);
-}
-export async function PUT(request: Request) {
-  return notFoundResponse(request);
-}
-export async function PATCH(request: Request) {
-  return notFoundResponse(request);
-}
-export async function DELETE(request: Request) {
-  return notFoundResponse(request);
-}
-export async function HEAD(request: Request) {
-  return notFoundResponse(request);
-}
+export {
+  GET,
+  POST,
+  PUT,
+  PATCH,
+  DELETE,
+  HEAD,
+  OPTIONS,
+} from "@/app/api/v1/[...omnirouteCatchAll]/route";

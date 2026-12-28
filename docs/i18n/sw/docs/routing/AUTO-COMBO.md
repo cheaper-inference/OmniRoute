@@ -205,6 +205,8 @@ Makosa mawili ya kawaida:
 
 Angalia [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) na [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) kwa mkanganyiko wa awali unaoelezwa hapa.
 
+<a id="how-it-works-persisted-auto-combos"></a>
+
 ## Jinsi Inavyofanya Kazi (Mchanganyiko wa Kiotomatiki Uliodumishwa)
 
 Injini ya Auto-Combo hukadiria kwa nguvu watahiniwa wa mtoa huduma/modeli kwa kutumia **vipengele 16 vilivyotangazwa** (vilivyofafanuliwa katika `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`). Uzani chaguo-msingi jumla yake ni `1.0`; uzani maalum husawazishwa upya na `normalizeScoringWeights()`. Vipengele vitatu vina uzani wa sifuri kwa chaguo-msingi: `cacheAffinity`, `resetWindowAffinity` na `reliability`. Vifurushi vya mode huipa `reliability` uzani wa `0.03`, au `0.04` katika `reliability-first`; `quality` ina uzani wa `0.03` kwa chaguo-msingi na katika `quality-first`, na `0.02` katika vifurushi vingine. `cacheAffinity` pia hudhibiti uondoaji wa marudio wa prompt-cache nje ya alama yenye uzani.
@@ -565,6 +567,8 @@ curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
+
+<a id="auto-router-strategies"></a>
 
 ### Mikakati ya kipanga njia kiotomatiki
 

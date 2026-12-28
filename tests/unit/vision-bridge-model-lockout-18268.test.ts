@@ -4,6 +4,15 @@ import { createProviderConnection } from "@/lib/db/providers";
 import { resetDbInstance } from "@/lib/db/core";
 import { callVisionModel, type VisionModelConfig } from "@/lib/guardrails/visionBridgeHelpers";
 import { isModelLocked } from "@omniroute/open-sse/services/accountFallback.ts";
+// With a key or a URL here, the bridge calls the provider itself and sends the bare model id.
+for (const name of [
+  "OPENAI_API_KEY",
+  "VISION_BRIDGE_API_KEY",
+  "OPENAI_API_URL",
+  "VISION_BRIDGE_BASE_URL",
+]) {
+  delete process.env[name];
+}
 test.after(() => resetDbInstance());
 test("#18268: model-scoped 400 locks the Vision Bridge model and fallback continues", async () => {
   const connection = await createProviderConnection({
@@ -16,7 +25,7 @@ test("#18268: model-scoped 400 locks the Vision Bridge model and fallback contin
   const fetchImpl: typeof fetch = async (_input, init) => {
     const body = JSON.parse(String(init?.body)) as { model: string };
     attemptedModels.push(body.model);
-    if (body.model === "gpt-4o-mini")
+    if (body.model === "openai/gpt-4o-mini")
       return new Response(
         JSON.stringify({
           error: { code: "model_not_supported", message: "The requested model is not supported." },
@@ -47,7 +56,8 @@ test("#18268: model-scoped 400 locks the Vision Bridge model and fallback contin
     "fallback description"
   );
   assert.equal(isModelLocked("openai", connection.id, "gpt-4o-mini"), true);
-  assert.equal(attemptedModels[0], "gpt-4o-mini");
+  // The connection's key is saved in the dashboard, so the call goes through OmniRoute itself.
+  assert.equal(attemptedModels[0], "openai/gpt-4o-mini");
   assert.equal(attemptedModels.length, 2);
   attemptedModels.length = 0;
   assert.equal(
@@ -61,7 +71,7 @@ test("#18268: model-scoped 400 locks the Vision Bridge model and fallback contin
     "fallback description"
   );
   assert.equal(attemptedModels.length, 1);
-  assert.notEqual(attemptedModels[0], "gpt-4o-mini");
+  assert.notEqual(attemptedModels[0], "openai/gpt-4o-mini");
 });
 
 for (const [refused, message, locked, details] of [
@@ -95,7 +105,7 @@ for (const [refused, message, locked, details] of [
     const fetchImpl: typeof fetch = async (_input, init) => {
       const body = JSON.parse(String(init?.body)) as { model: string };
       attemptedModels.push(body.model);
-      if (body.model !== "gpt-4o") {
+      if (body.model !== "openai/gpt-4o") {
         return Response.json({
           choices: [{ message: { content: "fallback description" } }],
           content: [{ type: "text", text: "fallback description" }],
@@ -117,7 +127,7 @@ for (const [refused, message, locked, details] of [
       ),
       "fallback description"
     );
-    assert.equal(attemptedModels[0], "gpt-4o");
+    assert.equal(attemptedModels[0], "openai/gpt-4o");
     assert.equal(isModelLocked("openai", connection.id, "gpt-4o"), locked);
   });
 }

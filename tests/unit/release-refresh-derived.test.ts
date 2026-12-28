@@ -789,6 +789,86 @@ describe("refreshDerived with the real gate plan (README + mirrors + state)", ()
     }
   });
 
+  it("the module count reaches the mirrors when the same number appears elsewhere", async () => {
+    const facts = { ...(await snapshotFacts()), dbModules: 213 };
+    const doc = (modules: string, census: string) =>
+      `<tr><td nowrap><b>Database</b></td><td>better-sqlite3 — ${modules}, ${facts.migrations} migrations</td></tr>\n${census}\n`;
+    const mirror = "docs/i18n/pt-BR/README.md";
+    const root = tree({
+      "README.md": doc("178 modules in <code>src/lib/db/</code>", "178 Dependabot PRs."),
+      [mirror]: doc("178 módulos em <code>src/lib/db/</code>", "178 PRs do Dependabot."),
+    });
+    const result = await refreshDerived({ root, only: ["numbers"], facts });
+    // the two rows are the whole fixture, so the README's other required blocks are missing
+    assert.deepEqual(
+      result.manual.filter(({ label }) => label.startsWith("DB modules count")),
+      []
+    );
+    assert.equal(
+      read(root, mirror),
+      doc("213 módulos em <code>src/lib/db/</code>", "178 PRs do Dependabot.")
+    );
+  });
+
+  it("the repository map's module count reaches its mirrors", async () => {
+    const facts = { ...(await snapshotFacts()), dbModules: 213 };
+    const map = "docs/architecture/REPOSITORY_MAP.md";
+    const mirror = `docs/i18n/pt-BR/${map}`;
+    const root = tree({
+      [map]: "About 175 domain modules (providers, combos, …)\n",
+      [mirror]: "Cerca de 175 módulos de domínio (provedores, combos, …)\n",
+    });
+    const result = await refreshDerived({ root, only: ["numbers"], facts });
+    assert.equal(read(root, map), "About 213 domain modules (providers, combos, …)\n");
+    assert.equal(read(root, mirror), "Cerca de 213 módulos de domínio (provedores, combos, …)\n");
+    assert.deepEqual(
+      result.manual.filter(({ path }) => path.endsWith(map)),
+      []
+    );
+  });
+
+  it("the architecture docs' database counts reach their mirrors", async () => {
+    const facts = { ...(await snapshotFacts()), dbModules: 213, migrations: 281 };
+    const docs: [rel: string, live: number, en: string, pt: string][] = [
+      [
+        "docs/architecture/ARCHITECTURE.md",
+        213,
+        "- Local persistence for settings, pricing (122 DB modules)\n",
+        "- Persistência local de configurações e preços (122 módulos de banco)\n",
+      ],
+      [
+        "docs/architecture/CODEBASE_DOCUMENTATION.md",
+        281,
+        "`migrations/` holds 122 versioned `.sql` files (idempotent, transactional)\n",
+        "`migrations/` contém 122 arquivos `.sql` versionados (idempotentes, transacionais)\n",
+      ],
+      [
+        "docs/architecture/REPOSITORY_MAP.md",
+        281,
+        "Numbered, idempotent `.sql` migrations (122 files at the time of writing)\n",
+        "Migrações `.sql` numeradas e idempotentes (122 arquivos quando isto foi escrito)\n",
+      ],
+    ];
+    const mirror = (rel: string) => `docs/i18n/pt-BR/${rel}`;
+    const root = tree(
+      Object.fromEntries(
+        docs.flatMap(([rel, , en, pt]) => [
+          [rel, en],
+          [mirror(rel), pt],
+        ])
+      )
+    );
+    const result = await refreshDerived({ root, only: ["numbers"], facts });
+    for (const [rel, live, en, pt] of docs) {
+      assert.equal(read(root, rel), en.replace("122", String(live)));
+      assert.equal(read(root, mirror(rel)), pt.replace("122", String(live)));
+      assert.deepEqual(
+        result.manual.filter(({ path }) => path.endsWith(rel)),
+        []
+      );
+    }
+  });
+
   it("migrations+1: source and every mirror carry the new count, state refreshed, no manual", async () => {
     const root = realFixture();
     const facts = await snapshotFacts();
