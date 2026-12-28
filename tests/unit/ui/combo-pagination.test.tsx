@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   COMBO_PAGE_SIZE,
@@ -11,6 +11,7 @@ import {
   findComboPage,
   getComboPageCount,
   getComboPageItems,
+  scrollToComboCardWhenRendered,
 } from "@/app/(dashboard)/dashboard/combos/comboPagination";
 
 const makeCombos = (count: number) =>
@@ -81,5 +82,68 @@ describe("combo inventory pagination", () => {
     expect(buildUnfilteredCombosHref("filter=auto")).toBe("/dashboard/combos");
     expect(buildUnfilteredCombosHref("filter=auto&tab=usage")).toBe("/dashboard/combos?tab=usage");
     expect(buildUnfilteredCombosHref("")).toBe("/dashboard/combos");
+  });
+});
+
+describe("combo page and reveal boundaries", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("falls back to the first page for invalid counts, page sizes and page numbers", () => {
+    for (const invalid of [NaN, Infinity, -1, 0]) {
+      expect(getComboPageCount(invalid)).toBe(1);
+      expect(getComboPageCount(100, invalid)).toBe(1);
+      expect(clampComboPage(invalid, 100)).toBe(1);
+    }
+    expect(clampComboPage(2.9, 100)).toBe(2);
+  });
+
+  it("finds and slices the same final page for numeric IDs and a custom page size", () => {
+    const combos = [{ id: 1 }, { id: 2 }, { id: 3 }];
+    const page = findComboPage(combos, "3", 2);
+    expect(page).toBe(2);
+    expect(getComboPageItems(combos, page, 2)).toEqual([{ id: 3 }]);
+  });
+
+  function captureFrames() {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("document", document.implementation.createHTMLDocument());
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) =>
+      frames.push(callback)
+    );
+    return {
+      frames,
+      advance(timestamp: number) {
+        const callback = frames.shift();
+        if (!callback) throw new Error("Expected a scheduled animation frame");
+        callback(timestamp);
+      },
+    };
+  }
+
+  it("centers a delayed card once and stops requesting frames", () => {
+    const { frames, advance } = captureFrames();
+    scrollToComboCardWhenRendered("new", 3);
+    advance(0);
+    const card = document.createElement("article");
+    card.dataset.testid = "combo-card-new";
+    card.scrollIntoView = vi.fn();
+    document.body.appendChild(card);
+    advance(16);
+    expect(card.scrollIntoView).toHaveBeenCalledExactlyOnceWith({
+      behavior: "auto",
+      block: "center",
+    });
+    expect(frames).toHaveLength(0);
+  });
+
+  it("stops at the frame limit when the card never appears", () => {
+    const { frames, advance } = captureFrames();
+    scrollToComboCardWhenRendered("missing", 2);
+    advance(0);
+    expect(frames).toHaveLength(1);
+    advance(16);
+    expect(frames).toHaveLength(0);
   });
 });
