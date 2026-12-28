@@ -80,7 +80,7 @@ export interface CredentialSelectionOptions {
   sessionKey?: string | null;
   /**
    * Candidate availability checks must not create, touch or replace session bindings, nor count
-   * as a use of the account (a pool with Muse OAuth accounts is the exception; see auth.ts).
+   * as a use of the account. The two exceptions are listed at `checkOnly` in auth.ts.
    */
   affinityReadOnly?: boolean;
   sessionAffinityTtlMs?: number | null;

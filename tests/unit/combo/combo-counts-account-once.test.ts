@@ -22,16 +22,20 @@ const { createComboCredentialPreflight } =
   await import("../../../src/sse/handlers/chat/comboCredentialPreflight.ts");
 const { canReusePreselectedChatCredentials } =
   await import("../../../src/sse/handlers/chatCredentialSelection.ts");
+const { resetExplicitProbeMapForTests } =
+  await import("../../../src/sse/services/explicitInactiveProbe.ts");
 const { _resetAllDecks } = await import("../../../src/shared/utils/shuffleDeck.ts");
 
 const PROVIDER = "openai";
 const MODEL = "openai/gpt-4.1-mini";
 const OTHER_MODEL = "openai/gpt-4o-mini";
 type AuthType = "apikey" | "oauth";
+type ComboModel = string | { model: string; connectionId: string };
 
 test.beforeEach(async () => {
   await resetStorage();
   _resetAllDecks();
+  resetExplicitProbeMapForTests();
 });
 
 test.after(async () => {
@@ -63,7 +67,7 @@ async function setUp(
     strategy = "priority",
     models = [MODEL],
     provider = PROVIDER,
-  }: { strategy?: string; models?: string[]; provider?: string } = {}
+  }: { strategy?: string; models?: ComboModel[]; provider?: string } = {}
 ) {
   await settingsDb.updateSettings({
     sessionAffinityTtlMs: 0,
@@ -159,6 +163,34 @@ test("a second step on the same provider does not take a turn it never used", as
   assert.deepEqual(await sendInOrder(6), [a, b, c, a, b, c]);
 });
 
+test("a request that fails over counts once on each account it was sent to", async () => {
+  const [a, b, c] = await seedAccounts(["a", "b", "c"]);
+  await setUp(roundRobin(3));
+  const received: string[] = [];
+  globalThis.fetch = async (_input, init) => {
+    const account = (new Headers(init?.headers).get("authorization") ?? "").replace(
+      "Bearer cred-",
+      ""
+    );
+    received.push(account);
+    if (account !== a) return buildOpenAIResponse(account, "gpt-4.1-mini");
+    return Response.json(
+      { error: { message: "Rate limit reached", type: "rate_limit_error" } },
+      { status: 429, headers: { "retry-after": "60" } }
+    );
+  };
+
+  const served: string[] = [];
+  for (let i = 0; i < 4; i++) {
+    served.push(await send());
+    await sleep(5);
+  }
+
+  // The request a refused is the first of b's three, so c takes over on the fourth.
+  assert.deepEqual(received, [a, b, b, b, c]);
+  assert.deepEqual(served, [b, b, b, c]);
+});
+
 test("requests sent at the same time go to different accounts", async () => {
   const accounts = await seedAccounts(["a", "b", "c", "d"]);
   await setUp(roundRobin(1));
@@ -227,6 +259,28 @@ test("a strategy that records nothing still reuses the account that was checked"
     affinityReadOnly: true,
   });
   assert.equal(canReusePreselectedChatCredentials(checked, MODEL, {}), true);
+});
+
+/**
+ * A pinned account the gateway switched off gets one trial request a minute, and a success turns
+ * it back on. The check takes that trial, so the dispatch has to use the credentials it returned.
+ */
+test("a pinned account the gateway switched off is still tried and turned back on", async () => {
+  const connection = await createProviderConnection({
+    provider: PROVIDER,
+    authType: "apikey",
+    name: "off",
+    apiKey: "cred-off",
+    isActive: false,
+    testStatus: "active",
+    providerSpecificData: {},
+  });
+  const connectionId = String(connection.id);
+  await setUp(roundRobin(1), { strategy: "random", models: [{ model: MODEL, connectionId }] });
+
+  assert.deepEqual(await sendInOrder(1), ["off"]);
+  const isActive = async () => (await getProviderConnectionById(connectionId))?.isActive === true;
+  assert.ok(await harness.waitFor(isActive), "the success must turn the account back on");
 });
 
 /**

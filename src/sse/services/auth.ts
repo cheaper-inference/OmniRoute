@@ -2589,12 +2589,15 @@ export async function getProviderCredentials(
       providerDefaultConcurrency
     );
 
-    // A use counts when the request is sent. A lease records it on commit, and a combo that only
-    // asks whether a target can run records nothing. The exception is Muse with OAuth accounts:
-    // the session's owner is claimed from the account the check chose, so the dispatch keeps it.
+    // A use counts when the dispatch chooses the account. A lease records it on commit, and a
+    // combo that only asks whether a target can run records nothing. In two cases the dispatch
+    // keeps the check's account, so the check records it: the trial of a switched-off account,
+    // which the check has already spent, and Muse with OAuth accounts, where the session's owner
+    // is claimed from the account the check chose.
     const checkOnly =
       options.affinityReadOnly === true &&
       !options.lease &&
+      explicitProbeKind !== "probe" &&
       !(provider === "muse-code" && usesMuseOAuthOwnership(activeInventoryConnections));
     let useNotRecorded = false;
     const recordUse = async (commit: () => Promise<void> | void) => {

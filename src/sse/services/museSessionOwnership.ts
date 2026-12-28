@@ -23,7 +23,7 @@ type Owner = {
 type Connection = { id: string; unavailable?: boolean };
 
 export function usesMuseOAuthOwnership(
-  connections: { id: string; authType?: string }[],
+  connections: { id: string; authType?: string | null }[],
   selectedId?: string | null
 ): boolean {
   if (selectedId) return connections.find((item) => item.id === selectedId)?.authType === "oauth";
