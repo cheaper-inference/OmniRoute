@@ -701,7 +701,7 @@ export default function CompressionPanel() {
         description={t("compressionRequireLossyHeaderDesc")}
         checked={config.requireLossyCompressionHeader === true}
         onChange={(requireLossyCompressionHeader) => save({ requireLossyCompressionHeader })}
-        disabled={!config.enabled || saving}
+        disabled={saving}
       />
 
       {/* Adaptive context-budget dial — mode/policy persist via PUT contextBudget */}

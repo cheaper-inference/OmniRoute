@@ -129,26 +129,40 @@ describe("CompressionSettingsPage", () => {
     expect(preview?.textContent).toContain("compressionDerivedRuns");
   });
 
-  it("mounts without throwing and renders content", { timeout: 15000 }, async () => {
-    setupFetchMock();
-    const { default: CompressionSettingsPage } =
-      await import("../../../src/app/(dashboard)/dashboard/context/settings/page");
+  it(
+    "allows the header policy to be saved while compression is off",
+    { timeout: 15000 },
+    async () => {
+      const fetch = setupFetchMock();
+      const { default: CompressionSettingsPage } =
+        await import("../../../src/app/(dashboard)/dashboard/context/settings/page");
 
-    let container!: HTMLElement;
-    await act(async () => {
-      container = mountInContainer(<CompressionSettingsPage />);
-    });
+      let container!: HTMLElement;
+      await act(async () => {
+        container = mountInContainer(<CompressionSettingsPage />);
+      });
 
-    // Flush any pending microtasks from effects
-    await act(async () => {
-      await Promise.resolve();
-    });
+      // Flush any pending microtasks from effects
+      await act(async () => {
+        await Promise.resolve();
+      });
 
-    expect(container).toBeTruthy();
-    expect(container.children.length).toBeGreaterThan(0);
-    // D0: the read-only telemetry tile is mounted alongside the panel.
-    expect(container.querySelector('[data-testid="compression-styles-tile"]')).toBeTruthy();
-  });
+      expect(container).toBeTruthy();
+      expect(container.children.length).toBeGreaterThan(0);
+      // D0: the read-only telemetry tile is mounted alongside the panel.
+      expect(container.querySelector('[data-testid="compression-styles-tile"]')).toBeTruthy();
+      const toggle = container.querySelector<HTMLInputElement>(
+        '[role="switch"][aria-label="compressionRequireLossyHeader"]'
+      );
+      expect(toggle?.disabled).toBe(false);
+      await act(async () => toggle?.click());
+      const put = fetch.mock.calls.find(([, init]) => init?.method === "PUT");
+      expect(JSON.parse(String(put?.[1]?.body))).toEqual({ requireLossyCompressionHeader: true });
+      expect(
+        container.querySelector('[data-testid="derived-pipeline-preview"]')?.textContent
+      ).toContain("compressionDerivedOff");
+    }
+  );
 
   it("does not crash when fetch calls fail (fail-soft)", async () => {
     vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("Network error"));
