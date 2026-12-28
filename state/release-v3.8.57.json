@@ -84,7 +84,19 @@
     "stage": "testing",
     "startedAt": "2026-12-28T17:08:24.902Z",
     "attempts": 0,
-    "bisect": null
+    "bisect": null,
+    "rerun": {
+      "ref": "omni-queue/release-v3.8.57/b140-4e386f9101b9",
+      "requestedAt": "2026-12-28T17:37:40.180Z",
+      "afterMs": 1798479430000,
+      "runIds": [
+        52344155179
+      ],
+      "jobs": [
+        "Gate / CI",
+        "Package Artifact"
+      ]
+    }
   },
   "baseChecks": [
     {
@@ -166,78 +178,11 @@
     "ciRuns": 143,
     "landedPrs": 495,
     "landedBatches": 118,
-    "redBatches": 22,
+    "redBatches": 23,
     "bisections": 3,
     "culprits": 5
   },
   "history": [
-    {
-      "at": "2026-12-27T17:31:20.244Z",
-      "type": "land-blessed",
-      "batchId": "b89",
-      "prs": [
-        23424,
-        23425,
-        24264,
-        24265,
-        24270,
-        24166,
-        24106,
-        24240,
-        24268,
-        23426,
-        23427,
-        23432,
-        23433,
-        23435,
-        23436,
-        23437,
-        23439,
-        23440,
-        23443,
-        23445,
-        23446,
-        23447,
-        23448,
-        23449
-      ],
-      "sha": "24c7dcf44ce66bce99b6d6f8e38b24b74e709a90",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52145264374"
-    },
-    {
-      "at": "2026-12-27T17:31:23.837Z",
-      "type": "landed",
-      "batchId": "b89",
-      "prs": [
-        23424,
-        23425,
-        24264,
-        24265,
-        24270,
-        24166,
-        24106,
-        24240,
-        24268,
-        23426,
-        23427,
-        23432,
-        23433,
-        23435,
-        23436,
-        23437,
-        23439,
-        23440,
-        23443,
-        23445,
-        23446,
-        23447,
-        23448,
-        23449
-      ],
-      "sha": "24c7dcf44ce66bce99b6d6f8e38b24b74e709a90",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52145264374"
-    },
     {
       "at": "2026-12-27T17:33:09.762Z",
       "type": "batch-started",
@@ -3801,9 +3746,60 @@
       "kind": "root",
       "window": 11,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52343846216"
+    },
+    {
+      "at": "2026-12-28T17:37:40.181Z",
+      "type": "checks-red",
+      "batchId": "b140",
+      "prs": [
+        19703,
+        19762,
+        20365,
+        21288,
+        23170,
+        24286,
+        21019,
+        21045,
+        21455,
+        21457
+      ],
+      "sha": "4e386f9101b9cfdc3142cc2e8d91e8ce01373120",
+      "detail": "Gate / CI, Package Artifact",
+      "failedChecks": [
+        {
+          "name": "Gate / CI",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Package Artifact",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "requested",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52349263967"
+    },
+    {
+      "at": "2026-12-28T17:37:40.181Z",
+      "type": "flaky-rerun",
+      "batchId": "b140",
+      "prs": [
+        19703,
+        19762,
+        20365,
+        21288,
+        23170,
+        24286,
+        21019,
+        21045,
+        21455,
+        21457
+      ],
+      "sha": "4e386f9101b9cfdc3142cc2e8d91e8ce01373120",
+      "detail": "re-running the failed jobs of b140 once (Gate / CI, Package Artifact) before bisecting",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52349263967"
     }
   ],
-  "updatedAt": "2026-12-28T17:31:57.891Z",
+  "updatedAt": "2026-12-28T17:37:56.412Z",
   "batchWindow": 11,
-  "lastFullReadAt": "2026-12-28T17:31:47.105Z"
+  "lastFullReadAt": "2026-12-28T17:37:43.544Z"
 }
