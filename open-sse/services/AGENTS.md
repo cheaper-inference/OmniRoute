@@ -34,6 +34,7 @@ Live count: `ls open-sse/services/*.ts | wc -l` (currently 293). More including 
 - **`intentClassifier.ts`** — Request intent classification for intelligent routing.
 - **`taskAwareRouter.ts`** — Task-type-based routing (reasoning → o1, code-gen → Cursor).
 - **`targetRequestSanitizer.ts`** — Final provider/model-aware parameter sanitation after routing resolution and before executor dispatch.
+- **`antigravityPromptCloak.ts`** — Opt-in (`ANTIGRAVITY_PROMPT_CLOAK_ENABLED`) Antigravity prompt cloaking and Hermes/Nous prose neutralization while preserving functional identifiers; wired into `open-sse/executors/antigravity.ts`, `open-sse/config/toolCloaking.ts`, and `open-sse/translator/request/openai-to-gemini.ts`.
 - **`thinkingBudget.ts`** — Thinking token allocation for o1/o3 models.
 - **`contextManager.ts`** — Routing context injection (system prompts, memory).
 
