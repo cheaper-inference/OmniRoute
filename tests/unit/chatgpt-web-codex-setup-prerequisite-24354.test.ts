@@ -82,6 +82,9 @@ test("chatgpt-web-codex prerequisite explains local host browser, hosted servers
   assert.match(prerequisite, /remotely hosted server/i);
   assert.match(prerequisite, /signed in to ChatGPT in your local browser/i);
   assert.match(prerequisite, /does not give the server a browser/i);
+  assert.match(prerequisite, /remote dashboard session cannot launch a host browser/i);
+  assert.match(prerequisite, /validate from the local dashboard on the OmniRoute machine/i);
+  assert.match(prerequisite, /so remote validation can attach to that browser/i);
   assert.match(prerequisite, /Xvfb/i);
   assert.match(prerequisite, /CHATGPT_WEB_CODEX_CDP_URL/);
   assert.match(prerequisite, /loopback or a private network/i);
@@ -93,13 +96,14 @@ test("chatgpt-web-codex prerequisite explains local host browser, hosted servers
   assert.match(hint, /__Secure-next-auth\.session-token/);
   assert.match(hint, /cf_clearance/);
   assert.match(hint, /only chatgpt\.com cookies/i);
-  assert.match(hint, /CHATGPT_WEB_CODEX_CDP_URL/);
+  assert.match(hint, /remote dashboard validation requires a private CHATGPT_WEB_CODEX_CDP_URL/i);
+  assert.match(hint, /must be started from the local dashboard/i);
 });
 
 test("chatgpt-web-codex hint uses the provider-specific override instead of generic copy", () => {
   const t = makeTranslator({
     chatgptWebCodexCookieHint:
-      "Paste the full Cookie header from a signed-in chatgpt.com session (omit the Cookie: prefix). It must include the __Secure-next-auth.session-token cookie (and every numbered chunk if split), plus cf_clearance when present. Copy only chatgpt.com cookies. Browser verification still requires Chrome/Chromium on the OmniRoute host or a private CHATGPT_WEB_CODEX_CDP_URL endpoint.",
+      "Paste the full Cookie header from a signed-in chatgpt.com session (omit the Cookie: prefix). It must include the __Secure-next-auth.session-token cookie (and every numbered chunk if split), plus cf_clearance when present. Copy only chatgpt.com cookies. Browser verification runs on the OmniRoute host: remote dashboard validation requires a private CHATGPT_WEB_CODEX_CDP_URL endpoint, while validation with the host's own Chrome/Chromium must be started from the local dashboard on that host.",
     webCookieCredentialHint:
       "Required cookie: {credential}. Paste the Cookie header value from your own signed-in {provider} web session. Do not include the Cookie: prefix.",
   });
@@ -114,6 +118,7 @@ test("chatgpt-web-codex hint uses the provider-specific override instead of gene
   assert.ok(hint);
   assert.match(hint, /__Secure-next-auth\.session-token/);
   assert.match(hint, /CHATGPT_WEB_CODEX_CDP_URL/);
+  assert.match(hint, /remote dashboard validation requires/i);
   assert.doesNotMatch(hint, /^Required cookie:/);
 });
 
