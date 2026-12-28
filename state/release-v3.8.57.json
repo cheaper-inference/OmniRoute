@@ -2,7 +2,83 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b141",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.57/b141-4f953cb8b9ec",
+    "candidateSha": "4f953cb8b9ecf1a7a1ebb53787e276037ba8639b",
+    "baseSha": "4e386f9101b9cfdc3142cc2e8d91e8ce01373120",
+    "treeSha": "12303928808d11689e37feadf413188514cfd82c",
+    "prs": [
+      {
+        "n": 24414,
+        "head": "f463c626bf0bb94144335a36c48b93968bfb8189",
+        "title": "refactor(api): type the OpenAPI catalog input and reject invalid roots",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T18:07:15Z"
+      },
+      {
+        "n": 24432,
+        "head": "4652ea9ced40a1c7ce28d7c5dd65c160973f3e9e",
+        "title": "refactor(dashboard): narrow service model mappings and list responses",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T18:07:31Z"
+      },
+      {
+        "n": 24433,
+        "head": "03c3b8b2ed4736874aa1f98af77d780e3506c028",
+        "title": "refactor: narrow upstream error records and Vertex details",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T18:07:47Z"
+      },
+      {
+        "n": 24435,
+        "head": "b6597987cbd4209435c9cc013d629bf6a0d66f9d",
+        "title": "refactor: narrow prompt template parameters and chat payloads",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T18:08:05Z"
+      },
+      {
+        "n": 24438,
+        "head": "68539c69532c3bec086a6500da92810e2cf0ee08",
+        "title": "refactor(sse): type stream transitions and generated content choices",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T18:08:24Z"
+      },
+      {
+        "n": 24439,
+        "head": "1f3c3e838820f92cbdff115b199ca980ca9a23d2",
+        "title": "refactor: narrow quota pool report and dashboard errors",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T18:08:45Z"
+      },
+      {
+        "n": 24440,
+        "head": "ef094369bae6a6525557d1887658d70a658b2a16",
+        "title": "refactor: type translation history and validate DSML events",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T18:09:06Z"
+      },
+      {
+        "n": 24441,
+        "head": "c2f1c15470d2dc25b4476b685d15f49c348ad2ae",
+        "title": "refactor(sse): isolate DeepSeek Web prompt assembly and tool history",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T18:09:26Z"
+      },
+      {
+        "n": 24445,
+        "head": "c8a7515cdf5394791efe9d0cb55bf373445e75c2",
+        "title": "refactor(dashboard): type provider statistics and combo metrics",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-28T18:09:45Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-28T18:10:46.646Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "4e386f9101b9cfdc3142cc2e8d91e8ce01373120",
@@ -79,8 +155,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 140,
-    "ciRuns": 143,
+    "batchSeq": 141,
+    "ciRuns": 144,
     "landedPrs": 505,
     "landedBatches": 119,
     "redBatches": 23,
@@ -88,28 +164,6 @@
     "culprits": 5
   },
   "history": [
-    {
-      "at": "2026-12-27T18:02:19.785Z",
-      "type": "land-blessed",
-      "batchId": "b90",
-      "prs": [
-        23451,
-        23452,
-        23455,
-        23457,
-        23458,
-        23459,
-        23461,
-        23464,
-        23413,
-        23423,
-        24183,
-        22930
-      ],
-      "sha": "dea234e8a2b20b9c11d0722e261597740e54ae7e",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52149112665"
-    },
     {
       "at": "2026-12-27T18:02:23.302Z",
       "type": "landed",
@@ -3685,8 +3739,40 @@
       ],
       "sha": "4e386f9101b9cfdc3142cc2e8d91e8ce01373120",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52350357938"
+    },
+    {
+      "at": "2026-12-28T18:10:52.369Z",
+      "type": "batch-started",
+      "batchId": "b141",
+      "prs": [
+        24414,
+        24432,
+        24433,
+        24435,
+        24438,
+        24439,
+        24440,
+        24441,
+        24445
+      ],
+      "sha": "4f953cb8b9ecf1a7a1ebb53787e276037ba8639b",
+      "detail": "9 PR(s) on 4e386f9101b9; window 11",
+      "labeledAt": {
+        "24414": "2026-12-28T18:07:15Z",
+        "24432": "2026-12-28T18:07:31Z",
+        "24433": "2026-12-28T18:07:47Z",
+        "24435": "2026-12-28T18:08:05Z",
+        "24438": "2026-12-28T18:08:24Z",
+        "24439": "2026-12-28T18:08:45Z",
+        "24440": "2026-12-28T18:09:06Z",
+        "24441": "2026-12-28T18:09:26Z",
+        "24445": "2026-12-28T18:09:45Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52354888221"
     }
   ],
-  "updatedAt": "2026-12-28T17:45:35.477Z",
+  "updatedAt": "2026-12-28T18:10:54.039Z",
   "batchWindow": 11
 }
