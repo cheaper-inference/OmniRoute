@@ -13,17 +13,81 @@ between OmniRoute and upstream providers. Each guardrail can inspect (and
 optionally reject, transform, or annotate) request payloads (`preCall`) and
 upstream responses (`postCall`).
 
-The system is **fail-open**: if a guardrail throws while executing, the registry
-records the error and continues with the next guardrail rather than failing the
-request. Blocking is an explicit decision (`block: true`), never an accident.
-The one exception is an aborted request: when the caller's `signal` is aborted,
-a throwing guardrail rejects the hook run instead of being skipped.
+By default the system is **fail-open**: if a guardrail throws while executing, the
+registry records the error and continues with the next guardrail rather than
+failing the request. Blocking is an explicit decision (`block: true`), not an
+accident. Two narrow exceptions exist: an aborted request (when the caller's
+`signal` is aborted, a throwing guardrail rejects the hook run instead of being
+skipped), and a guardrail whose `getFailureMode()` returns `"closed"` — only an
+opt-in hardware policy (`OMNI_HARDWARE_POLICY_FILE`) marks its `pii-masker`
+instance fail-closed.
 
 The hooks do **not** run on every route or every response. Read
 [Coverage and limits](#coverage-and-limits) before relying on a guardrail as a
 security control.
 
 ## Built-in Guardrails
+
+### Opt-in hardware specification masking
+
+When `OMNI_HARDWARE_POLICY_FILE` points to a server-owned policy file (absolute path, regular
+file, owner-only permissions such as `0600` or `0400` (no group or other bits), owned by root or the process user, at most 1 MiB), `pii-masker` loads
+hardware rules at startup and installs a per-request scope (`hardwareScope.ts`). Without this
+variable no hardware rules load and request handling is unchanged. An invalid policy file fails
+startup rather than running without masking.
+
+Policy JSON fields:
+
+- `skus`: array of part numbers (`^[A-Z]{2,5}[0-9]{3,5}[A-Z0-9-]{0,5}$`, max 2,048). A SKU
+  contributes hits only when two or more hardware signal classes also match (register address,
+  bit field, supply voltage, or register/bitfield keyword).
+- `references`: up to 256 arrays of 48-bit five-word winnowing hashes (each set 8 to 4,096
+  entries, with at least 8 distinct hashes). A reference matches when at least 8 selected hashes
+  and 20% of the reference set hit; only the matching lines are masked, not neighbouring source
+  lines.
+- `budgetChars` (default `600000`, range `1024`..`4000000`, counted in UTF-16 code units of
+  `String.length`): per-request budget for sealing hardware hit lines into vault tokens (shared
+  across the pre-dispatch pass and outbound attempts on the same request vault). Clean
+  (non-matching) text is always inspected and PII-masked in full and is never omitted by budget
+  limits. Hardware hit segments that cannot be sealed once budget or vault capacity is exhausted
+  are replaced in payloads by unguessable per-request markers whose original text stays only in
+  request-scope memory: non-exempt destinations never receive raw hardware (on non-exempt sends
+  through `protect` unsealed markers become `[hardware omitted]`, while direct-`fetch` executors
+  that bypass `protect` carry only inert markers with no hardware content and do not restore them),
+  and `tier: 0` targets on protected paths have those markers restored from memory so budget
+  exhaustion does not lose hardware content on exempt destinations. Within an active request
+  scope only recorded ledger markers are replaced or stripped (user-authored marker-like text is
+  left unchanged); beyond 4,096 recorded omission markers per request, or outside an active
+  request scope, the fallback is literal `[hardware omitted]`, which is not restored on tier 0.
+- `destinations` (optional, max 256): exact `{ provider, connectionId, endpoint, tier }` entries.
+  `tier: 0` allows an approved internal destination (`http:` or `https:` canonical URL) to
+  receive unmasked hardware on the wire; `tier: 1` requires an `https:` canonical URL and marks
+  an official-classified destination in tier statistics only (outbound hardware is still
+  masked on `tier: 1`). Entries must be canonical URLs without credentials, query strings, or
+  fragments.
+
+Tool descriptions and string `description`, `title`, `enum`, and `examples` values inside tool
+`parameters` / `input_schema` schemas are masked along with message and instruction fields.
+
+Behavior and limits:
+
+- Masking runs at `preCall` and again per outbound attempt in `BaseExecutor` after target and
+  connection selection, so combo failover re-evaluates the tier of each target before sending.
+  Non-exempt targets receive vault surrogate tokens (`<<PII_HW_SPEC_...>>`), never raw hardware.
+- Hardware tokens are minted in a dedicated vault index (`tokenizeHardware`). Within one server
+  process, identical values for the same caller and session scope map to stable HMAC-derived
+  tokens (keyed by a random per-process secret that is never persisted) to preserve prompt
+  caching; without a session and caller scope, tokens use the vault's random nonce. Hardware
+  tokens are never resolved into tool-call arguments, code fields, or non-reply metadata —
+  restoration is restricted to assistant reply prose. Only `tier: 0` targets receive hardware
+  restoration on the wire (ordinary PII tokens remain masked and credentials stay redacted).
+- Protected requests suppress request/response bodies, session turns, stored error summaries,
+  continuation storage, memory extraction, and cache writes (`hardwarePrivate` / `upstreamOnlyBody`).
+  Usage statistics and status codes are still recorded. Outbound redirects are refused
+  (`redirect: "error"`) on protected fetches.
+- Policy files are deployment-owned: keep real part lists and reference hash sets outside Git.
+  Generate reference hash sets offline from the five-word lowercase hash function in
+  `src/lib/guardrails/hardwarePrivacy.ts` rather than shipping sensitive source text.
 
 The registry auto-loads these guardrails in priority order on import
 (see `registry.ts` → `registerDefaultGuardrails()`):

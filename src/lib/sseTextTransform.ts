@@ -473,6 +473,7 @@ type SanitizeDeps = {
     location: EnvelopeLocation
   ) => void;
   hasMetadataWindow: boolean;
+  replyTextOnly: boolean;
 };
 
 type SanitizeDescend = (
@@ -551,7 +552,13 @@ function sanitizeAnswerString(
       deps.redact(obj, key, childPath, parentKey, compositeKey, location);
     return false;
   }
-  const fieldName = answerFieldAlias(deps.root, key);
+  const fieldName = deps.replyTextOnly
+    ? Array.isArray(deps.root.choices) &&
+      (obj.role == null || obj.role === "assistant") &&
+      /^choices\/\d+\/(?:delta|message)\/content$/.test(childPath)
+      ? "reply"
+      : undefined
+    : answerFieldAlias(deps.root, key);
   if (field === "toolArgs" || field === "partialJson") {
     obj[key] = deps.processToolArgs
       ? deps.processor(value, field, deps.isStopSignal, compositeKey, deps.isSnapshot, fieldName)
@@ -686,6 +693,7 @@ export function createSseTextTransform(
   opts?: {
     processToolArgs?: boolean;
     releaseResponsesLane?: (index: string) => void;
+    replyTextOnly?: boolean;
     // Metadata strings carry their own sliding window, keyed by path, so a credential split
     // across frames still redacts without ever entering the answer buffers. A frame whose
     // value is partly held waits, in order, until the tail resolves; a frame that writes answer
@@ -969,6 +977,7 @@ export function createSseTextTransform(
               processToolArgs: opts?.processToolArgs === true,
               redact: redactMetadataString,
               hasMetadataWindow: Boolean(hold),
+              replyTextOnly: opts?.replyTextOnly === true,
             };
 
             for (const key of Object.keys(obj)) {

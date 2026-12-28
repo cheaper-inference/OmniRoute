@@ -25,7 +25,7 @@
  */
 
 import { AsyncLocalStorage } from "node:async_hooks";
-import { randomInt } from "node:crypto";
+import { createHmac, randomBytes, randomInt } from "node:crypto";
 import { inspect } from "node:util";
 import { z } from "zod";
 
@@ -63,6 +63,19 @@ export type TokenVaultStats = {
 
 /** How a restored value is written back: as-is, or escaped for a JSON string fragment. */
 export type TokenReplaceMode = "raw" | "json";
+
+const hardwareTokenSecret = randomBytes(32);
+
+function hardwareCode(scope: string, value: string, retry: number): string {
+  const digest = createHmac("sha256", hardwareTokenSecret)
+    .update(JSON.stringify([scope, "HW_SPEC", retry, value]))
+    .digest();
+  let out = "";
+  for (let i = 0; i < digest.length && out.length < 8; i++) {
+    out += String.fromCharCode(65 + (digest[i] % 26));
+  }
+  return out;
+}
 
 export const transferToken = /^<<PII_([A-Z0-9_]{1,20})_([A-Z]{8})_([1-9]\d{0,3})>>$/;
 export const tokenVaultTransfer = z
@@ -141,6 +154,8 @@ export class RequestTokenVault {
   readonly #limits: TokenVaultLimits;
   readonly #byToken = new Map<string, string>();
   readonly #byValue = new Map<string, string>();
+  readonly #hardware = new Map<string, string>();
+  #replyTextOnly = false;
   #seq = 0;
   #bytes = 0;
   #disposed = false;
@@ -175,7 +190,8 @@ export class RequestTokenVault {
       throw new Error("PII request context invalid");
     for (const { token, value } of parsed.data.entries) {
       this.#byToken.set(token, value);
-      this.#byValue.set(value, token);
+      const index = transferToken.exec(token)?.[1] === "HW_SPEC" ? this.#hardware : this.#byValue;
+      index.set(value, token);
       this.#bytes += Buffer.byteLength(value, "utf8");
     }
   }
@@ -221,6 +237,57 @@ export class RequestTokenVault {
     return token;
   }
 
+  restrictToReplyText() {
+    this.#replyTextOnly = true;
+  }
+
+  get replyTextOnly() {
+    return this.#replyTextOnly || this.#hardware.size > 0;
+  }
+
+  /**
+   * Hardware surrogates live in their own index so ordinary PII replacement never
+   * resolves them into tool arguments or code. With a caller+session scope they are
+   * stable across requests within this server process (HMAC keyed by an in-memory
+   * per-process secret); without a scope they fall back to the vault's random nonce.
+   */
+  tokenizeHardware(value: string, scope: string | null): string | null {
+    if (this.#disposed || typeof value !== "string" || value.length === 0) return null;
+    const existing = this.#hardware.get(value);
+    if (existing) return existing;
+    if (
+      Buffer.byteLength(value, "utf8") > this.#limits.maxValueLength ||
+      this.#byToken.size >= this.#limits.maxEntries ||
+      this.#bytes + Buffer.byteLength(value, "utf8") > this.#limits.maxTotalBytes
+    ) {
+      this.#rejected++;
+      return null;
+    }
+    this.#seq++;
+    let token: string | null = null;
+    if (scope !== null) {
+      for (let retry = 0; retry < 100; retry++) {
+        const code = hardwareCode(scope, value, retry);
+        const candidate = `<<PII_HW_SPEC_${code}_1>>`;
+        const owner = this.#byToken.get(candidate);
+        if (owner === undefined || owner === value) {
+          token = candidate;
+          break;
+        }
+      }
+      if (token === null) {
+        this.#rejected++;
+        return null;
+      }
+    } else {
+      token = `<<PII_HW_SPEC_${this.#nonce}_${this.#seq}>>`;
+    }
+    this.#byToken.set(token, value);
+    this.#hardware.set(value, token);
+    this.#bytes += Buffer.byteLength(value, "utf8");
+    return token;
+  }
+
   /** Original value of a token minted by this vault, or undefined. */
   resolve(token: string): string | undefined {
     if (this.#disposed) return undefined;
@@ -232,12 +299,28 @@ export class RequestTokenVault {
    * forged, or from another request) stay literal. In `json` mode the value is escaped for a
    * position inside a JSON string, which is where tool-call argument fragments put it.
    */
-  replaceTokens(text: string, mode: TokenReplaceMode = "raw"): string {
+  replaceTokens(
+    text: string,
+    mode: TokenReplaceMode = "raw",
+    allowHardware = mode === "raw"
+  ): string {
+    if (this.#replyTextOnly && !allowHardware) return text;
     return replacePiiTokens(text, mode, (token) => {
       const value = this.resolve(token);
+      if (!allowHardware && value !== undefined && this.#hardware.get(value) === token) {
+        return undefined;
+      }
       if (value === undefined) this.#unresolved++;
       else this.#restored++;
       return value;
+    });
+  }
+
+  /** Only resolve hardware markers on an explicitly approved transport. Keep PII masked. */
+  restoreHardware(text: string): string {
+    return replacePiiTokens(text, "raw", (token) => {
+      const value = this.resolve(token);
+      return value !== undefined && this.#hardware.get(value) === token ? value : undefined;
     });
   }
 
@@ -255,6 +338,7 @@ export class RequestTokenVault {
     this.#disposed = true;
     this.#byToken.clear();
     this.#byValue.clear();
+    this.#hardware.clear();
     this.#bytes = 0;
     liveVaults--;
   }

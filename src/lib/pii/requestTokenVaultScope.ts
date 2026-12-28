@@ -22,6 +22,8 @@
 
 import { inheritEmptyTurnPolicy } from "@omniroute/open-sse/utils/emptyTurnPolicy.ts";
 import { createLogger } from "@/shared/utils/logger";
+import { withHardwarePrivacy } from "../guardrails/hardwareDispatch";
+import { currentHardwareScope } from "@omniroute/open-sse/utils/hardwareScope.ts";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import { wrapReadableStreamWithFinalize } from "@omniroute/open-sse/handlers/chatCore/streamFinalize.ts";
 import {
@@ -79,8 +81,10 @@ export function runWithRequestTokenVault(
   deps: Partial<RequestTokenVaultScopeDeps> = {}
 ): Promise<Response> {
   const resolved = { ...DEFAULT_DEPS, ...deps } as RequestTokenVaultScopeDeps;
-  if (getActiveRequestTokenVault() || !resolved.isGateOpen()) return handler();
-  return runScoped(handler, resolved);
+  return withHardwarePrivacy(() => {
+    if (getActiveRequestTokenVault() || !resolved.isGateOpen()) return handler();
+    return runScoped(handler, resolved);
+  });
 }
 
 async function runScoped(
@@ -88,6 +92,7 @@ async function runScoped(
   deps: RequestTokenVaultScopeDeps
 ): Promise<Response> {
   const vault = deps.createVault();
+  if (currentHardwareScope()) vault.restrictToReplyText();
   let response: Response;
   try {
     response = await runWithTokenVault(vault, handler);
@@ -169,20 +174,52 @@ function detokenizeSse(
 
 const OPAQUE_KEYS = new Set(["encrypted_content", "signature", "data"]);
 
-function restoreValue(value: unknown, key: string, vault: RequestTokenVault): unknown {
+function restoreValue(
+  value: unknown,
+  key: string,
+  vault: RequestTokenVault,
+  tool = false
+): unknown {
   if (typeof value === "string") {
     const mode: TokenReplaceMode = key === "arguments" || key === "partial_json" ? "json" : "raw";
-    return OPAQUE_KEYS.has(key) ? value : vault.replaceTokens(value, mode);
+    const prose = !tool && (key === "text" || key === "output_text" || key === "content");
+    return OPAQUE_KEYS.has(key) ? value : vault.replaceTokens(value, mode, prose);
   }
-  if (Array.isArray(value)) return value.map((entry) => restoreValue(entry, key, vault));
+  if (Array.isArray(value)) return value.map((entry) => restoreValue(entry, key, vault, tool));
   if (value && typeof value === "object") {
     const out: Record<string, unknown> = {};
     for (const [childKey, child] of Object.entries(value as Record<string, unknown>)) {
-      out[childKey] = restoreValue(child, childKey, vault);
+      const inTool =
+        tool ||
+        ["input", "tool_calls", "function_call", "arguments", "partial_json"].includes(childKey);
+      out[childKey] = restoreValue(child, childKey, vault, inTool);
     }
     return out;
   }
   return value;
+}
+
+// Under the private policy a key named "text" alone is not authority to expand a token.
+function restoreReply(body: any, vault: RequestTokenVault) {
+  const restore = (obj: any, key: string) => {
+    if (typeof obj?.[key] === "string") obj[key] = vault.replaceTokens(obj[key], "raw", true);
+  };
+  const message = (item: any) => {
+    if (item?.role != null && item.role !== "assistant") return;
+    restore(item, "content");
+    if (!Array.isArray(item?.content)) return;
+    for (const part of item.content) {
+      if (part?.type === "text" || part?.type === "output_text") restore(part, "text");
+    }
+  };
+  restore(body, "output_text");
+  if (Array.isArray(body?.choices)) {
+    for (const choice of body.choices) message(choice?.message);
+  }
+  if (Array.isArray(body?.output)) {
+    for (const item of body.output) if (item?.type === "message") message(item);
+  }
+  return body;
 }
 
 async function detokenizeJson(
@@ -201,7 +238,10 @@ async function detokenizeJson(
   let failures = 0;
   if (text.includes("<<PII_")) {
     try {
-      output = JSON.stringify(restoreValue(JSON.parse(text), "", vault));
+      const parsed = JSON.parse(text);
+      output = JSON.stringify(
+        vault.replyTextOnly ? restoreReply(parsed, vault) : restoreValue(parsed, "", vault)
+      );
     } catch {
       failures = 1;
       output = text;

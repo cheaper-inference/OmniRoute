@@ -153,6 +153,7 @@ import { applyClineProtocolHeaders } from "@/shared/utils/clineAuth";
 import { isProbeContext } from "@/shared/utils/probeOrigin";
 import { assertDispatchUrlAllowed, dispatchGuarded } from "./dispatchPin.ts";
 import { dispatchWithGzipBody } from "./base/gzipRequestBody.ts";
+import { currentHardwareScope } from "../utils/hardwareScope.ts";
 // Header helpers extracted to a pure leaf; re-exported for external importers
 // (executors + tests) that import them from "./base.ts".
 export {
@@ -1187,7 +1188,15 @@ export class BaseExecutor {
                     }
                   )
                 )
-            )(requestUrl, optionsWithSignal);
+            )(
+              requestUrl,
+              currentHardwareScope()?.protect(
+                this.provider,
+                requestCredentials.connectionId,
+                requestUrl,
+                optionsWithSignal
+              ) ?? optionsWithSignal
+            );
           } finally {
             if (timeoutId) clearTimeout(timeoutId);
           }

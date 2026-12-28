@@ -5,6 +5,7 @@ import { isSyntheticApiKeyId } from "@/shared/constants/apiKeyIdentities";
 import { resolveProviderId } from "@/shared/constants/providers";
 import type { AgentSessionTurn } from "@omniroute/open-sse/handlers/chatCore/agentSessionTurn.ts";
 import { isNoLog } from "../../compliance/noLog";
+import { currentHardwareScope } from "@omniroute/open-sse/utils/hardwareScope.ts";
 import { saveAgentSessionMessage } from "../../db/agentSessionMessages";
 import { redactSessionTurn } from "../agentSessionTurnRedaction";
 
@@ -19,6 +20,7 @@ export interface SessionTurnUsage {
 
 /** The request's turn transcript when its key may be logged, with secrets redacted. */
 export async function loggableSessionTurn(entry: SessionTurnUsage) {
+  if (currentHardwareScope()) return null;
   const loggable =
     entry.apiKeyId && !isSyntheticApiKeyId(entry.apiKeyId) && !isNoLog(entry.apiKeyId);
   return loggable ? await redactSessionTurn(entry.sessionTurn) : null;

@@ -8,7 +8,8 @@ type Processor = (
   field: FieldCategory,
   stop?: boolean,
   index?: string | number,
-  snapshot?: boolean
+  snapshot?: boolean,
+  fieldName?: string
 ) => string;
 type PendingLane = { event: JsonObject; category: FieldCategory };
 type LanePredicate = (lane: JsonObject) => boolean;
@@ -49,6 +50,10 @@ const DELTA_FIELDS: Record<string, [string, FieldCategory]> = {
   "response.code_interpreter_call_code.delta": ["code", "content"],
   "response.audio.transcript.delta": ["text", "content"],
 };
+function replyField(type: unknown) {
+  return type === "response.output_text.delta" ? "reply" : undefined;
+}
+
 const TERMINALS = new Set([
   "response.completed",
   "response.done",
@@ -153,7 +158,14 @@ class ResponsesLaneRouter {
     const events: JsonObject[] = [];
     for (const [key, lane] of this.pending) {
       if (!matches(lane.event)) continue;
-      const delta = this.processor("", lane.category, true, key, false);
+      const delta = this.processor(
+        "",
+        lane.category,
+        true,
+        key,
+        false,
+        replyField(lane.event.type)
+      );
       if (delta) {
         const outEvent: JsonObject = { ...lane.event, delta };
         const id = this.itemId(outEvent);
@@ -203,7 +215,8 @@ class ResponsesLaneRouter {
     carryIdentity(wire, event, this.itemId(event), this.outputIndex(event));
     if (type === "response.output_text.delta") carryContentIndex(wire, event);
     carryLaneFields(wire, event);
-    event.delta = this.processor(event.delta as string, category, false, key, false);
+    const field = replyField(type);
+    event.delta = this.processor(event.delta as string, category, false, key, false, field);
     this.rememberLane(key, wire, category);
   }
 
@@ -239,13 +252,15 @@ class ResponsesLaneRouter {
 
   private processSnapshots(event: JsonObject, type: string): void {
     const snapshot = type.endsWith(".done") ? DELTA_FIELDS[type.slice(0, -5) + ".delta"] : null;
-    if (snapshot) this.processField(event, snapshot[0], snapshot[1]);
+    if (snapshot)
+      this.processField(event, snapshot[0], snapshot[1], type === "response.output_text.done");
     if (ITEM_SNAPSHOTS.has(type)) this.processItem(event.item);
-    if (PART_SNAPSHOTS.has(type)) this.processPart(event.part);
+    if (PART_SNAPSHOTS.has(type))
+      this.processPart(event.part, type.startsWith("response.content_part."));
     const response = object(event.response);
     if (response && LIFECYCLE_SNAPSHOTS.has(type)) {
       if (Array.isArray(response.output)) response.output.forEach((item) => this.processItem(item));
-      this.processField(response, "output_text", "content");
+      this.processField(response, "output_text", "content", true);
       // The response echoes the request's instructions, which were masked on the way in.
       this.processField(response, "instructions", "content");
     }
@@ -257,7 +272,8 @@ class ResponsesLaneRouter {
     const parts = [obj.type === "message" || obj.type === "reasoning" ? obj.content : undefined];
     if (obj.type === "reasoning") parts.push(obj.summary);
     for (const list of parts) {
-      if (Array.isArray(list)) list.forEach((part) => this.processPart(part));
+      const reply = obj.type === "message" && (obj.role == null || obj.role === "assistant");
+      if (Array.isArray(list)) list.forEach((part) => this.processPart(part, reply));
     }
     if (obj.type === "function_call" || obj.type === "mcp_call") {
       this.processField(obj, "arguments", "toolArgs");
@@ -266,9 +282,9 @@ class ResponsesLaneRouter {
     if (obj.type === "custom_tool_call") this.processField(obj, "input", "toolArgs");
   }
 
-  private processPart(value: unknown): void {
+  private processPart(value: unknown, reply: boolean): void {
     const obj = object(value);
-    if (obj?.type === "output_text") this.processField(obj, "text", "content");
+    if (obj?.type === "output_text") this.processField(obj, "text", "content", reply);
     if (obj?.type === "refusal") this.processField(obj, "refusal", "content");
     if (obj?.type === "summary_text" || obj?.type === "reasoning_text") {
       this.processField(obj, "text", "reasoning");
@@ -276,11 +292,18 @@ class ResponsesLaneRouter {
   }
 
   /** A payload snapshot: processed as a standalone value, never through a rolling buffer. */
-  private processField(obj: JsonObject, key: string, category: FieldCategory): void {
+  private processField(obj: JsonObject, key: string, category: FieldCategory, reply = false): void {
     if (typeof obj[key] !== "string") return;
     this.payload.push([obj, key]);
     if (!this.enabled(category)) return;
-    obj[key] = this.processor(obj[key] as string, category, false, "responses:snapshot", true);
+    obj[key] = this.processor(
+      obj[key] as string,
+      category,
+      false,
+      "responses:snapshot",
+      true,
+      reply ? "reply" : undefined
+    );
   }
 
   // ── in-place metadata redaction ───────────────────────────────────────────────────────

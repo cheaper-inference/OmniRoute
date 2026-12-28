@@ -32,6 +32,7 @@ import { detectFormatFromEndpoint } from "@omniroute/open-sse/services/provider.
 import { parseModelServiceTier } from "@omniroute/open-sse/utils/modelServiceTier.ts";
 import { resolveChatCoreTargetFormat } from "@omniroute/open-sse/handlers/chatCore/targetFormat.ts";
 import { handleChatCore } from "@omniroute/open-sse/handlers/chatCore.ts";
+import { currentHardwareScope } from "@omniroute/open-sse/utils/hardwareScope.ts";
 import { isCodexAppServerRequired } from "@omniroute/open-sse/executors/codex/appServerTransport.ts";
 import { runWithAppServerPersistentContext } from "@omniroute/open-sse/executors/codex/appServerPersistent.ts";
 import {
@@ -642,6 +643,7 @@ export async function executeChatWithBreaker({
       ? "shadow"
       : "production";
   const isShadowTraffic = normalizedTrafficType === "shadow";
+  const hardwarePrivate = Boolean(currentHardwareScope());
 
   // #5217: capture the proxy actually applied during execution so the caller can
   // merge it into proxyInfo before the egress log (executors pinning a per-account
@@ -854,6 +856,7 @@ export async function executeChatWithBreaker({
           providerProfile,
           buildExhaustionOptions(correlationId ?? null, {
             isCombo,
+            hardwarePrivate,
             streamOutputEmitted,
             callerHeaders: clientRawRequest?.headers ?? null,
             // #23854: preserve the typed ChatGPT quota code for account fallback;

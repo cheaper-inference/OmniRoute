@@ -264,7 +264,8 @@ test("tokens are restored only at the handleChat exit, never inside open-sse", (
 
 test("minted tokens skip memory, the idempotency save and both semantic cache writes", () => {
   const core = read("open-sse/handlers/chatCore.ts");
-  assert.match(core, /const piiTokensMinted = hasMintedPiiTokens\(\);/);
+  assert.match(core, /const piiTokensMinted = hardwarePrivate \|\| hasMintedPiiTokens\(\);/);
+  assert.match(core, /takeUpstreamOnlyMarker\(body\) \|\| hardwarePrivate/);
   assert.equal(core.match(/\n\s+piiTokensMinted,\n/g)?.length, 2, "passed to both response leaves");
   const leaf = read("open-sse/handlers/chatCore/nonStreamingResponse.ts");
   assert.match(
