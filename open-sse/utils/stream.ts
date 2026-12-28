@@ -2048,12 +2048,10 @@ export function createSSEStream(options: StreamOptions = {}) {
     hasPending: (): boolean => pendingBareFailure !== null,
     isOpen: (): boolean => passthroughBareError.isOpen(),
   };
-  const bareErrorGuard = createBareErrorGuard(
-    passthroughBareError,
-    passthroughBareLines,
-    deferBareUpstreamFailure,
-    (payload) => observeProviderPayload(payload)
-  );
+  const bareErrorGuard = createBareErrorGuard(passthroughBareError, passthroughBareLines, {
+    defer: deferBareUpstreamFailure,
+    observeDropped: (payload) => observeProviderPayload(payload),
+  });
 
   // Translators (or the passthrough tool-call log) refused to keep more text for this stream.
   const abortRetainedBudget = (controller: TransformStreamDefaultController<Uint8Array>) =>
@@ -4014,8 +4012,7 @@ export function createSSEStream(options: StreamOptions = {}) {
           if (
             drainTranslateFlushTail(normalizedTailLines, controller, {
               targetFormat,
-              observeLine: bareErrorGuard.observeTranslateLine,
-              dropPayload: bareErrorGuard.screenTranslated,
+              bareErrorGuard,
               consumeLine: (line) => clovaEventNames?.consume(line) ?? false,
               tagPayload: (line, parsed) => clovaEventNames?.tag(line, parsed),
               openaiFormat: FORMATS.OPENAI,

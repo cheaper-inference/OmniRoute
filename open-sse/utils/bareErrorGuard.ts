@@ -157,16 +157,18 @@ export type BareErrorGuard = {
  *
  * @param detector - the stream's bare error line detector
  * @param pending - the stream's pending bare-error state
- * @param defer - records a detected failure as pending (confirmed at flush)
- * @param observeDropped - sees every translate-mode payload the screen drops, so the failure
- *   record keeps it (passthrough observes a payload before its own drop)
+ * @param hooks.defer - records a detected failure as pending (confirmed at flush)
+ * @param hooks.observeDropped - sees every translate-mode payload the screen drops, so the
+ *   failure record keeps it (passthrough observes a payload before its own drop)
  * @returns the payload screens and the translate-mode line observer
  */
 export function createBareErrorGuard(
   detector: BareSseErrorBuffer,
   pending: BareErrorPendingState,
-  defer: (failure: ProjectedStreamFailureEvent) => void,
-  observeDropped: (payload: unknown) => void
+  hooks: {
+    defer: (failure: ProjectedStreamFailureEvent) => void;
+    observeDropped: (payload: unknown) => void;
+  }
 ): BareErrorGuard {
   let sawTerminal = false;
   let inKeepalive = false;
@@ -180,7 +182,7 @@ export function createBareErrorGuard(
       }
       if (!trimmed) pending.closeFrame();
       const failure = detector.push(trimmed);
-      if (failure && !sawTerminal) defer(failure);
+      if (failure && !sawTerminal) hooks.defer(failure);
     },
     screenTranslated(payload) {
       const view = translatedBareErrorView(payload);
@@ -189,7 +191,7 @@ export function createBareErrorGuard(
         (view as { done?: unknown } | null)?.done === true
           ? pending.hasPending()
           : dropsTerminalAfterBareError(pending, view);
-      if (drop) observeDropped(payload);
+      if (drop) hooks.observeDropped(payload);
       return drop;
     },
   };

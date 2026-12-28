@@ -20,6 +20,7 @@ import {
   type RequestUsageBasis,
 } from "./usageTracking.ts";
 import { normalizeArrayContentChunk } from "./arrayContentDelta.ts";
+import type { BareErrorGuard } from "./bareErrorGuard.ts";
 import { markToolFinish } from "../services/sessionManager.ts";
 
 type JsonRecord = Record<string, unknown>;
@@ -57,13 +58,11 @@ export type TranslateFlushTailContext = {
   consumeLine?: (line: string) => boolean;
   tagPayload?: (line: string, parsed: unknown) => void;
   /**
-   * Optional drop hook applied after the duplicate/commentary checks: true skips the payload.
-   * The stream uses it to keep a terminal payload from publishing a clean finish while a
-   * bare upstream error is pending (#23797).
+   * Optional bare-error guard (#23797). It sees every trimmed tail line first and, after the
+   * duplicate/commentary checks, skips a payload that would publish a clean finish while a
+   * bare upstream error is pending.
    */
-  dropPayload?: (parsed: unknown) => boolean;
-  /** Optional observer that sees every trimmed tail line first (the bare-error scan, #23797). */
-  observeLine?: (trimmed: string) => void;
+  bareErrorGuard?: Pick<BareErrorGuard, "observeTranslateLine" | "screenTranslated">;
 };
 
 function mergeUsage(state: { usage?: unknown }, extracted: unknown): void {
@@ -113,7 +112,7 @@ function drainOneTailLine(
   context: TranslateFlushTailContext
 ): boolean {
   const trimmed = line.trim();
-  context.observeLine?.(trimmed);
+  context.bareErrorGuard?.observeTranslateLine(trimmed);
   if (context.consumeLine?.(trimmed)) return false;
   if (!trimmed) return false;
   const parsed = parseSSELine(trimmed);
@@ -141,7 +140,7 @@ function isSkippedTailLine(parsed: unknown, context: TranslateFlushTailContext):
   }
   context.noteReasoning(parsed, context.now());
   if (context.shouldDropCommentary(record)) return true;
-  if (context.dropPayload?.(parsed)) return true;
+  if (context.bareErrorGuard?.screenTranslated(parsed)) return true;
   return record.done === true && markUpstreamDone(record, context.state);
 }
 
