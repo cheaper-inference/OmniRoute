@@ -12,6 +12,11 @@ const nativeModuleRoots = ["bin", "scripts"].map((directory) =>
 const nativeSources = new Set(
   [
     "src/lib/usage/callLogArtifactWorker.ts",
+    "src/lib/db/readQueryWorker.ts",
+    "src/lib/db/readQueries.ts",
+    "src/lib/db/logicalCallSql.ts",
+    "src/shared/constants/providers/noauth.ts",
+    "src/lib/db/multiTurnConversationSql.ts",
     "src/lib/usage/callLogArtifacts.ts",
     "src/lib/dataPaths.ts",
     "src/lib/logEnv.ts",

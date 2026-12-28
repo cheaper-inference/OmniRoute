@@ -1,5 +1,7 @@
+import { isDeepStrictEqual } from "node:util";
 import { requireRosebudAccess } from "@/lib/rosebud/authorization";
 import { testRosebudAccount } from "./rosebudConnectionTest";
+import { readRosebudAccount } from "@/lib/rosebud/provider";
 import { isKimiCoding } from "@omniroute/open-sse/services/kimiConcurrency.ts";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 import { NextResponse } from "next/server";
@@ -42,6 +44,7 @@ import { providerAllowsOptionalApiKey } from "@/shared/constants/providers";
 import { shouldUseApiKeyConnectionTest } from "./webSessionTestDispatch";
 import { testCodexAppServerConnection, makeDiagnosis } from "./codexAppServerHealth";
 import { persistConnectionTestHealth } from "./connectionTestHealth";
+import { runQueuedConnectionTest } from "./connectionTestQueue";
 import { lockModelIfPerModelQuota } from "@omniroute/open-sse/services/accountFallback.ts";
 import { clearTestedBreakers } from "@/lib/resilience/clearTestedBreakers";
 import { isCredentialProbeInconclusive } from "@/lib/credentialHealth/probePolicy";
@@ -72,8 +75,9 @@ import { CLI_RUNTIME_PROVIDER_MAP, hasQoderToken } from "./cliRuntimeProviderMap
 import { testChatGptConnection } from "./chatgptTest";
 import { isBanDisabled, isOperatorDisabled } from "@/lib/providers/operatorDisable";
 import { isExclusiveConnectionActivelyLeased } from "@/lib/db/exclusiveConnectionLeases";
-import { decrypt } from "@/lib/db/encryption";
+import { decrypt, decryptConnectionFields } from "@/lib/db/encryption";
 import { getRequestPeerLocality } from "@/shared/utils/apiAuth";
+import { INTERNAL_REQUEST_TYPE_CONNECTION_TEST } from "@/lib/usage/callLogRequestTypeContext";
 
 /** POST body is optional; when present, only known fields are validated. */
 const providerConnectionTestBodySchema = z.object({
@@ -1002,29 +1006,33 @@ async function testApiKeyConnection(connection: any, allowLocalSpawn = true) {
  * @param {string} validationModelId Optional custom model ID to test connection with
  * @returns {Promise<object>} Test result (same shape as the JSON response)
  */
+type ConnectionTestResult = Awaited<ReturnType<typeof runConnectionTest>>;
+
 export async function testSingleConnection(
   connectionId: string,
   validationModelId?: string,
   options: ConnectionTestOptions = {}
-) {
-  try {
-    return await runConnectionTest(connectionId, validationModelId, options);
-  } catch (error) {
-    if (!(error instanceof DeferredKimiValidation)) throw error;
-    const deferredMessage = sanitizeErrorMessage(error.message);
-    return {
-      valid: false,
-      skipped: true,
-      error: deferredMessage,
-      latencyMs: 0,
-      diagnosis: makeDiagnosis(
-        "inconclusive",
-        error.code === "provider_busy" ? "upstream" : "local",
-        deferredMessage,
-        error.code
-      ),
-    };
-  }
+): Promise<ConnectionTestResult> {
+  return runQueuedConnectionTest(connectionId, async () => {
+    try {
+      return await runConnectionTest(connectionId, validationModelId, options);
+    } catch (error) {
+      if (!(error instanceof DeferredKimiValidation)) throw error;
+      const deferredMessage = sanitizeErrorMessage(error.message);
+      return {
+        valid: false,
+        skipped: true,
+        error: deferredMessage,
+        latencyMs: 0,
+        diagnosis: makeDiagnosis(
+          "inconclusive",
+          error.code === "provider_busy" ? "upstream" : "local",
+          deferredMessage,
+          error.code
+        ),
+      };
+    }
+  });
 }
 
 // Health writes read the raw row, where the key is encrypted; the other checks read it decrypted.
@@ -1075,6 +1083,46 @@ function kimiProbeStateCheck(
     assertKimiProbeAvailable(connectionId, provider, testedApiKey, row);
 }
 
+/**
+ * Builds the health-write check for providers without a stored-probe guard (#23146): a verdict is
+ * written only while the row still holds the provider and key the probe sent. A deleted row is
+ * left to updateProviderConnection, which skips the write.
+ * @param provider Provider the probe ran against.
+ * @param connection Row the probe read its key from.
+ * @returns Check that throws a connection_changed deferral when the probed key was replaced.
+ */
+function probedKeyStateCheck(provider: string, connection: Record<string, unknown>) {
+  const testedApiKey = storedApiKey(connection);
+  return (row: Record<string, unknown> | null) => {
+    if (row && probedTargetChanged(row, provider, testedApiKey)) {
+      throw new DeferredKimiValidation("connection_changed");
+    }
+  };
+}
+
+// Compare only fields a connection test can supersede, not edits such as a rename
+// or routine usage counters. Null DB fields may be absent from the cached row.
+function probeHealthState(row: Record<string, unknown>): unknown[] {
+  const data = row.providerSpecificData as Record<string, unknown> | undefined;
+  return [
+    row.isActive,
+    isOperatorDisabled(row),
+    isBanDisabled(row),
+    row.testStatus,
+    row.lastTested,
+    row.lastError,
+    row.lastErrorAt,
+    row.lastErrorType,
+    row.lastErrorSource,
+    row.errorCode,
+    row.rateLimitedUntil,
+    row.backoffLevel,
+    data?.apiKeyHealth,
+    data?.codexScopeRateLimitedUntil,
+    data?.codexScopeRateLimitSource,
+  ].map((value) => value ?? null);
+}
+
 function isNeverTestedInactive(row: Record<string, unknown> | null): boolean {
   return (
     !!row &&
@@ -1113,6 +1161,12 @@ async function activateAfterDeferredProbe(
   }
   throw error;
 }
+
+function probeMetadata(row: Record<string, unknown>): Record<string, unknown> {
+  return (row.providerSpecificData as Record<string, unknown> | undefined) ?? {};
+}
+
+class OperatorDisabledProbeWrite extends Error {}
 
 async function runConnectionTest(
   connectionId: string,
@@ -1166,12 +1220,46 @@ async function runConnectionTest(
     };
   }
   retirement.assertProviderAvailable(provider);
-  const validateProbeState = isKimiCoding(provider)
+  const kimiProbeState = isKimiCoding(provider)
     ? kimiProbeStateCheck(connectionId, provider, connection)
     : undefined;
-  validateProbeState?.(connection);
-  const persist = (id: string, update: Record<string, unknown>) =>
-    updateProviderConnection(id, update, validateProbeState ? { validateProbeState } : undefined);
+  kimiProbeState?.(connection);
+  const validateTarget = kimiProbeState ?? probedKeyStateCheck(provider, connection);
+  const initialHealth = structuredClone(probeHealthState(connection));
+  const initialRosebudProfile = probeMetadata(connection).rosebudProfile;
+  let rosebudMetadata: Record<string, unknown> | undefined;
+  const persist = (
+    id: string,
+    update: Record<string, unknown>,
+    metadataAtPreparation?: Record<string, unknown>
+  ) =>
+    updateProviderConnection(id, update, {
+      validateProbeState(row) {
+        validateTarget(row);
+        if (
+          row &&
+          provider === "rosebud" &&
+          probeMetadata(row).rosebudProfile !== initialRosebudProfile
+        ) {
+          throw new DeferredKimiValidation("connection_changed");
+        }
+        // The DB calls this with the row it is about to update, inside the write transaction.
+        if (row && !isDeepStrictEqual(probeHealthState(row), initialHealth)) {
+          // A still-matching probe may report its measurement, but must not write
+          // health or reactivate an account the operator has switched off.
+          if (isOperatorDisabled(row) && Object.hasOwn(update, "lastTested")) {
+            throw new OperatorDisabledProbeWrite();
+          }
+          throw new DeferredKimiValidation("connection_changed");
+        }
+        if (row && update.providerSpecificData !== undefined) {
+          const currentMetadata = probeMetadata(decryptConnectionFields({ ...row }));
+          if (!isDeepStrictEqual(currentMetadata, metadataAtPreparation)) {
+            throw new DeferredKimiValidation("connection_changed");
+          }
+        }
+      },
+    });
 
   let proxyInfo: any = null;
   try {
@@ -1202,7 +1290,11 @@ async function runConnectionTest(
       diagnosis: (runtime as any).diagnosis,
     };
   } else if (provider === "rosebud") {
-    result = await testRosebudAccount(connectionId);
+    result = await testRosebudAccount(connectionId, async (id) => {
+      const account = await readRosebudAccount(id);
+      rosebudMetadata = { rosebudAccount: account, rosebudLastChecked: new Date().toISOString() };
+      return account;
+    });
   } else if (appServerResult) {
     result = await runWithProxyContext(proxyInfo?.proxy || null, () =>
       Promise.resolve(appServerResult)
@@ -1223,9 +1315,9 @@ async function runConnectionTest(
       runWithProxyContext(
         proxyInfo?.proxy || null,
         () => testApiKeyConnection(enrichedConnection, options.allowLocalSpawn ?? true),
-        validateProbeState ? { noFastFail: true } : undefined
+        kimiProbeState ? { noFastFail: true } : undefined
       );
-    result = validateProbeState
+    result = kimiProbeState
       ? await withStoredConnectionValidationGuard(
           {
             id: connectionId,
@@ -1233,7 +1325,7 @@ async function runConnectionTest(
             maxConcurrent:
               typeof connection.maxConcurrent === "number" ? connection.maxConcurrent : null,
           },
-          async () => validateProbeState((await getProviderConnectionById(connectionId)) ?? null),
+          async () => kimiProbeState((await getProviderConnectionById(connectionId)) ?? null),
           validate
         ).catch((error: unknown) =>
           activateAfterDeferredProbe(error, connectionId, options, persist)
@@ -1253,22 +1345,14 @@ async function runConnectionTest(
 
   const latencyMs = Date.now() - startTime;
 
-  // A representative-model 402 on an openai-compatible / per-model-quota
-  // gateway must lock only that model. The connection stays selectable for
-  // sibling upstreams that still return 200.
-  const connectionPsd = (connection.providerSpecificData as Record<string, unknown> | null) || {};
-  const configuredModelId =
-    typeof connectionPsd.validationModelId === "string" ? connectionPsd.validationModelId : "";
-  const probedModelId = validationModelId || configuredModelId;
-  if (result.valid && result.statusCode === 402 && probedModelId) {
-    lockModelIfPerModelQuota(provider, connectionId, probedModelId, "credits", 60 * 60 * 1000);
-  }
-
   // Activation/PSD writes use the row as it is NOW (uncached): an operator may have switched the
   // connection off during the probe, and the pre-probe snapshot would switch it back on.
   const latest = ((await getProviderConnectionById(connectionId)) ??
     connection) as typeof connection;
   const operatorDisabled = isOperatorDisabled(latest);
+  // The payload below is based on the post-probe read; compare that same version
+  // at commit time without rejecting unrelated settings saved during the probe.
+  const metadataAtPreparation = structuredClone(probeMetadata(latest));
 
   // An unsupported validation says nothing about the credential: keep its health as is, but switch
   // it on (new connections start isActive:false and would stay off /v1/models forever), unless an
@@ -1313,18 +1397,55 @@ async function runConnectionTest(
     connection as { rateLimitedUntil?: string | null },
     result.valid
   );
-  await persistConnectionTestHealth({
-    connectionId,
-    provider,
-    connection,
-    latest,
-    result,
-    diagnosis,
-    operatorDisabled,
-    clearErrorState,
-    now,
-    persist,
-  });
+  try {
+    await persistConnectionTestHealth({
+      connectionId,
+      provider,
+      connection,
+      latest,
+      result,
+      diagnosis,
+      operatorDisabled,
+      clearErrorState,
+      now,
+      persist: (id, update) =>
+        persist(
+          id,
+          rosebudMetadata
+            ? {
+                ...update,
+                ...(!result.valid ? { isActive: false, testStatus: "expired" } : {}),
+                providerSpecificData: { ...metadataAtPreparation, ...rosebudMetadata },
+              }
+            : update,
+          metadataAtPreparation
+        ),
+    });
+  } catch (error) {
+    if (!(error instanceof OperatorDisabledProbeWrite)) throw error;
+    return {
+      valid: result.valid,
+      error: result.error,
+      warning: result.warning || null,
+      refreshed: false,
+      diagnosis,
+      latencyMs,
+      statusCode: result.statusCode || null,
+      runtime: publicRuntime,
+      testedAt: null,
+    };
+  }
+  // A representative-model 402 on an openai-compatible / per-model-quota
+  // gateway must lock only that model. The connection stays selectable for
+  // sibling upstreams that still return 200. The lock waits for the health
+  // write above, which refuses a verdict about a key replaced mid-probe.
+  const connectionPsd = (connection.providerSpecificData as Record<string, unknown> | null) || {};
+  const configuredModelId =
+    typeof connectionPsd.validationModelId === "string" ? connectionPsd.validationModelId : "";
+  const probedModelId = validationModelId || configuredModelId;
+  if (result.valid && result.statusCode === 402 && probedModelId) {
+    lockModelIfPerModelQuota(provider, connectionId, probedModelId, "credits", 60 * 60 * 1000);
+  }
   // Once persisted, same gate as the error state: a valid probe also closes a DEGRADED breaker.
   if (clearErrorState) clearTestedBreakers(provider, connectionId);
   // Clear the verification link and routing pause once a conclusive probe passes.
@@ -1358,6 +1479,7 @@ async function runConnectionTest(
         error: result.valid ? null : result.error || null,
         sourceFormat: "test",
         targetFormat: "test",
+        requestType: INTERNAL_REQUEST_TYPE_CONNECTION_TEST,
       }).catch(() => {});
     }
   } catch {}

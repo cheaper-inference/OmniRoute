@@ -2,8 +2,9 @@
  * The Kilo and Oh My Pi settings routes must not copy the API key into a second
  * store that the client never reads:
  *
- * - Kilo reads its provider from its own `auth.json`. The VS Code user
- *   `settings.json` is shared and often synced, and the Kilo extension has no
+ * - Kilo reads its provider from `kilo.jsonc` and the key from its own
+ *   `auth.json`, under the `omniroute` entry. The VS Code user `settings.json`
+ *   is shared and often synced, and the Kilo extension has no
  *   `kilocode.customProvider` / `kilocode.defaultModel` setting.
  * - Oh My Pi takes the key from the `apiKey` of the provider in `models.yml`.
  *   Its credential store only accepts an `api_key` row whose data has a `key`
@@ -20,6 +21,8 @@ import os from "node:os";
 import path from "node:path";
 import { SignJWT } from "jose";
 import Database from "better-sqlite3";
+import { parse } from "jsonc-parser";
+import { resolveVscodeSettingsPath } from "../../bin/cli/utils/vscodeSettings.mjs";
 
 const TEST_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), "omr-cli-no-second-copy-"));
 const TEST_HOME = path.join(TEST_ROOT, "home");
@@ -30,6 +33,7 @@ const savedEnv: Record<string, string | undefined> = {};
 const ENV_OVERRIDES: Record<string, string | undefined> = {
   HOME: TEST_HOME,
   USERPROFILE: TEST_HOME,
+  APPDATA: path.join(TEST_HOME, "AppData", "Roaming"),
   DATA_DIR: path.join(TEST_ROOT, "data"),
   API_KEY_SECRET: "cli-no-second-copy-api-secret",
   JWT_SECRET: "cli-no-second-copy-jwt-secret",
@@ -124,7 +128,7 @@ test("kilo POST: the key goes to auth.json and not into the VS Code settings.jso
 
   assert.equal(res.status, 200);
   const auth = JSON.parse(fs.readFileSync(kiloAuthPath(), "utf8"));
-  assert.equal(auth["openai-compatible"].apiKey, "key-for-copy-test");
+  assert.equal(auth.omniroute.key, "key-for-copy-test");
   assert.equal(fs.readFileSync(vscodeSettingsPath(), "utf8"), vscodeBytes);
 });
 
@@ -152,6 +156,26 @@ test("kilo DELETE: still removes the settings an older version wrote to VS Code"
   assert.equal(res.status, 200);
   const settings = JSON.parse(fs.readFileSync(vscodeSettingsPath(), "utf8"));
   assert.deepEqual(settings, { "editor.fontSize": 15 });
+});
+
+test("kilo DELETE: removes what setup-kilo wrote to VS Code, and keeps the comments", async () => {
+  const settingsPath = resolveVscodeSettingsPath();
+  fs.mkdirSync(path.dirname(settingsPath), { recursive: true });
+  fs.writeFileSync(
+    settingsPath,
+    '{\n  // easier on the eyes\n  "editor.fontSize": 15,\n' +
+      '  "kilocode.customProvider": { "apiKey": "key-for-copy-test" },\n' +
+      '  "kilocode.defaultModel": "m-1",\n}\n'
+  );
+  fs.mkdirSync(path.dirname(kiloAuthPath()), { recursive: true });
+  fs.writeFileSync(kiloAuthPath(), JSON.stringify({ omniroute: { key: "k" } }));
+
+  const res = await send(kiloRoute.DELETE, "kilo-settings", "DELETE");
+
+  assert.equal(res.status, 200);
+  const after = fs.readFileSync(settingsPath, "utf8");
+  assert.match(after, /\/\/ easier on the eyes/);
+  assert.deepEqual(parse(after), { "editor.fontSize": 15 });
 });
 
 test("omp POST: the key goes to models.yml and not into agent.db", async () => {

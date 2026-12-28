@@ -108,14 +108,14 @@ All 6 language packs received a `SHARED_BOUNDARIES` clause in v3.8.0 that is app
 Caveman intensity (LITE, FULL, ULTRA). It instructs the engine to preserve these patterns verbatim,
 regardless of surrounding filler removal:
 
-| Pattern type                     | Example                                |
-| -------------------------------- | -------------------------------------- |
-| Fenced code blocks               | ` ```python\n...\n``` `                |
-| Inline code                      | `` `my_var` ``                         |
-| URLs                             | `https://example.com/path`             |
-| File paths (absolute + relative) | `/etc/hosts`, `./src/index.ts`         |
-| Error headers                    | `Error:`, `TypeError:`, `SyntaxError:` |
-| Stack trace lines                | `  at functionName (file.ts:12:3)`     |
+| Pattern type                     | Example                                                 |
+| -------------------------------- | ------------------------------------------------------- |
+| Fenced code blocks               | ` ```python\n...\n``` `                                 |
+| Inline code                      | `` `my_var` ``                                          |
+| URLs                             | `https://example.com/path`                              |
+| File paths (absolute + relative) | `/etc/hosts`, `./src/index.ts`                          |
+| Error headers                    | `Error:`, `TypeError:`, `SyntaxError:`                  |
+| Stack trace lines                | two spaces followed by `at functionName (file.ts:12:3)` |
 
 These patterns are populated in `DEFAULT_CAVEMAN_CONFIG.preservePatterns` (previously `[]`). The
 constant lives in `open-sse/services/compression/types.ts`.

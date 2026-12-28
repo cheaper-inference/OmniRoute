@@ -184,7 +184,9 @@
     "quota": {
       "description": "Ipakita ang paggamit ng quota ng provider",
       "provider": "I-filter ayon sa provider ID",
-      "check": "Ipakita kung may available na quota para sa bagong request"
+      "check": "Ipakita kung may available na quota para sa bagong request",
+      "subscriptionWindows": "Naka-cache na Subscription Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (i-reset {resetAt})"
     },
     "agy": {
       "description": "Ipakita ang quota para sa lokal na naka-sign in na Antigravity CLI account",

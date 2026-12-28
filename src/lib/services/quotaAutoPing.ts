@@ -71,6 +71,7 @@ export interface QuotaAutoPingConnection {
   rateLimitedUntil?: string | null;
   lastPingAt?: string | null;
   lastPingedResetKey?: string | null;
+  email?: string | null;
 }
 
 export interface QuotaAutoPingDeps {
@@ -198,7 +199,8 @@ export function createDefaultQuotaAutoPingDeps(): QuotaAutoPingDeps {
         connection.accessToken,
         connection.providerSpecificData,
         connection.projectId ?? undefined,
-        connection.id
+        connection.id,
+        { accountEmail: connection.email ?? undefined }
       );
     },
     throttleQuotaFetch,

@@ -1,1 +1,0 @@
-- **feat(release):** Include recurring monthly free quotas in the search and voice release facts, measured in requests for search and native units for voice.

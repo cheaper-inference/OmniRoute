@@ -4,11 +4,31 @@ import { reduce } from "../../scripts/quality/release-acceptance/reduce.mjs";
 
 const SHA = "30b5bf18fbe827a0283ce17e91bda22cc8b4c13e";
 
-function key(gate_id) {
+interface GateKey {
+  gate_id: string;
+  suite_id: string | null;
+  shard_index: number | null;
+  shard_total: number | null;
+}
+
+interface RunIdentity {
+  tested_sha: string;
+  run_id: string;
+  run_attempt: number;
+}
+
+interface RecordOverrides extends Partial<GateKey>, Partial<RunIdentity> {
+  gate_type?: "static" | "artifact";
+  status?: "PASS" | "FAIL" | "INFRA_ERROR" | "SKIPPED" | "PENDING";
+  reason?: string;
+  exit_code?: number | null;
+}
+
+function key(gate_id: string): GateKey {
   return { gate_id, suite_id: null, shard_index: null, shard_total: null };
 }
 
-function record(partial) {
+function record(partial: RecordOverrides) {
   return {
     gate_id: "lint",
     suite_id: null,
@@ -28,12 +48,45 @@ function record(partial) {
   };
 }
 
-function planWithRequired(gateId, extra = {}) {
+function planWithRequired(gateId: string, extra: { identity?: Partial<RunIdentity> } = {}) {
   return {
     required_gates: [key(gateId)],
     identity: { tested_sha: SHA, run_id: "1", run_attempt: 1 },
     ...extra,
   };
+}
+
+interface GateResult {
+  gate_id: string;
+  suite_id: string | null;
+  status: string;
+  cause: { gate_id: string } | null;
+}
+
+function hasGateId(value: unknown): value is { gate_id: string } {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "gate_id" in value &&
+    typeof value.gate_id === "string"
+  );
+}
+
+function checkedGates({ gates }: { gates: readonly unknown[] }) {
+  assert.ok(
+    gates.every(
+      (gate): gate is GateResult =>
+        hasGateId(gate) &&
+        "status" in gate &&
+        typeof gate.status === "string" &&
+        "suite_id" in gate &&
+        (gate.suite_id === null || typeof gate.suite_id === "string") &&
+        "cause" in gate &&
+        (gate.cause === null || hasGateId(gate.cause))
+    ),
+    "expected gate results with a status, suite and nullable cause"
+  );
+  return gates;
 }
 
 const planPack = {
@@ -76,7 +129,7 @@ for (const inconsistent of [
   { status: "PASS", exit_code: null },
   { status: "FAIL", exit_code: 0 },
   { status: "PENDING", exit_code: 0 },
-]) {
+] satisfies RecordOverrides[]) {
   test(`inconsistent or non-terminal command evidence is UNVERIFIED: ${JSON.stringify(inconsistent)}`, () => {
     const out = reduce(planWithRequired("lint"), [record(inconsistent)]);
     assert.equal(out.verdict, "UNVERIFIED");
@@ -92,9 +145,10 @@ test("pack-artifact FAIL classifies pack-boot as FAIL with cause", () => {
   const out = reduce(planPack, [
     record({ gate_id: "pack-artifact", status: "FAIL", gate_type: "artifact" }),
   ]);
-  const boot = out.gates.find((g) => g.gate_id === "pack-boot");
+  const boot = checkedGates(out).find((g) => g.gate_id === "pack-boot");
+  assert.ok(boot);
   assert.equal(boot.status, "FAIL");
-  assert.equal(boot.cause.gate_id, "pack-artifact");
+  assert.equal(boot.cause?.gate_id, "pack-artifact");
   assert.equal(out.verdict, "FAILED");
 });
 
@@ -106,7 +160,8 @@ test("pack-artifact INFRA_ERROR classifies pack-boot as INFRA_ERROR", () => {
       gate_type: "artifact",
     }),
   ]);
-  const boot = out.gates.find((g) => g.gate_id === "pack-boot");
+  const boot = checkedGates(out).find((g) => g.gate_id === "pack-boot");
+  assert.ok(boot);
   assert.equal(boot.status, "INFRA_ERROR");
   assert.equal(out.verdict, "UNVERIFIED");
 });
@@ -130,9 +185,10 @@ test("required SKIPPED prerequisite classifies dependent as SKIPPED, does not th
       gate_type: "artifact",
     }),
   ]);
-  const boot = out.gates.find((g) => g.gate_id === "pack-boot");
+  const boot = checkedGates(out).find((g) => g.gate_id === "pack-boot");
+  assert.ok(boot);
   assert.equal(boot.status, "SKIPPED");
-  assert.equal(boot.cause.gate_id, "pack-artifact");
+  assert.equal(boot.cause?.gate_id, "pack-artifact");
   assert.equal(out.verdict, "UNVERIFIED");
 });
 
@@ -149,9 +205,10 @@ test("INFRA_ERROR artifact reclassifies an already-emitted FAIL boot to INFRA_ER
       gate_type: "artifact",
     }),
   ]);
-  const boot = out.gates.find((g) => g.gate_id === "pack-boot");
+  const boot = checkedGates(out).find((g) => g.gate_id === "pack-boot");
+  assert.ok(boot);
   assert.equal(boot.status, "INFRA_ERROR");
-  assert.equal(boot.cause.gate_id, "pack-artifact");
+  assert.equal(boot.cause?.gate_id, "pack-artifact");
   assert.equal(out.verdict, "UNVERIFIED");
 });
 
@@ -170,7 +227,7 @@ test("INFRA_ERROR artifact reclassifies every FAIL boot copy", () => {
     record({ gate_id: "pack-boot", status: "FAIL", gate_type: "artifact" }),
     record({ gate_id: "pack-boot", status: "FAIL", gate_type: "artifact" }),
   ]);
-  const boots = out.gates.filter((g) => g.gate_id === "pack-boot");
+  const boots = checkedGates(out).filter((g) => g.gate_id === "pack-boot");
   assert.ok(boots.length >= 1);
   assert.ok(boots.every((g) => g.status === "INFRA_ERROR"));
   assert.equal(out.verdict, "UNVERIFIED");
@@ -187,9 +244,10 @@ test("transitive INFRA on a three-gate chain is UNVERIFIED, not leaked FAIL", ()
     record({ gate_id: "b", status: "FAIL", gate_type: "artifact" }),
     record({ gate_id: "c", status: "PASS", gate_type: "artifact" }),
   ]);
-  assert.equal(out.gates.find((g) => g.gate_id === "a").status, "INFRA_ERROR");
-  assert.equal(out.gates.find((g) => g.gate_id === "b").status, "INFRA_ERROR");
-  assert.equal(out.gates.find((g) => g.gate_id === "c").status, "INFRA_ERROR");
+  const results = checkedGates(out);
+  assert.equal(results.find((g) => g.gate_id === "a")?.status, "INFRA_ERROR");
+  assert.equal(results.find((g) => g.gate_id === "b")?.status, "INFRA_ERROR");
+  assert.equal(results.find((g) => g.gate_id === "c")?.status, "INFRA_ERROR");
   assert.equal(out.verdict, "UNVERIFIED");
 });
 
@@ -204,8 +262,9 @@ test("transitive FAIL on a three-gate chain classifies every dependent", () => {
     record({ gate_id: "b", status: "PASS", gate_type: "artifact" }),
     record({ gate_id: "c", status: "PASS", gate_type: "artifact" }),
   ]);
-  assert.equal(out.gates.find((g) => g.gate_id === "b").status, "FAIL");
-  assert.equal(out.gates.find((g) => g.gate_id === "c").status, "FAIL");
+  const results = checkedGates(out);
+  assert.equal(results.find((g) => g.gate_id === "b")?.status, "FAIL");
+  assert.equal(results.find((g) => g.gate_id === "c")?.status, "FAIL");
   assert.equal(out.verdict, "FAILED");
 });
 
@@ -216,7 +275,8 @@ test("INFRA copy of a required gate dominates a FAIL copy of the same key", () =
     record({ gate_id: "pack-boot", status: "PASS", gate_type: "artifact" }),
   ]);
   assert.equal(out.verdict, "UNVERIFIED");
-  const boot = out.gates.find((g) => g.gate_id === "pack-boot");
+  const boot = checkedGates(out).find((g) => g.gate_id === "pack-boot");
+  assert.ok(boot);
   assert.equal(boot.status, "INFRA_ERROR");
 });
 
@@ -276,10 +336,16 @@ test("two dependents of the same missing prerequisite keep one error per edge", 
   assert.equal(out.verdict, "UNVERIFIED");
   const missing = out.evidence_errors.filter((e) => e.code === "prerequisite_missing");
   assert.equal(missing.length, 2);
-  const gates = missing.map((e) => e.gate?.gate_id).sort();
+  const gates = missing
+    .map(({ gate }: { gate?: unknown }) => {
+      assert.ok(hasGateId(gate));
+      return gate.gate_id;
+    })
+    .sort();
   assert.deepEqual(gates, ["boot", "pack"]);
-  assert.equal(out.gates.find((g) => g.gate_id === "boot")?.status, "INFRA_ERROR");
-  assert.equal(out.gates.find((g) => g.gate_id === "pack")?.status, "INFRA_ERROR");
+  const results = checkedGates(out);
+  assert.equal(results.find((g) => g.gate_id === "boot")?.status, "INFRA_ERROR");
+  assert.equal(results.find((g) => g.gate_id === "pack")?.status, "INFRA_ERROR");
 });
 
 test("sharded required dependents inherit a FAIL prerequisite of the same gate_id", () => {
@@ -297,7 +363,7 @@ test("sharded required dependents inherit a FAIL prerequisite of the same gate_i
       record({ ...shard1, status: "PASS", gate_type: "artifact" }),
     ]
   );
-  const shards = out.gates.filter((g) => g.gate_id === "u" && g.suite_id === "s");
+  const shards = checkedGates(out).filter((g) => g.gate_id === "u" && g.suite_id === "s");
   assert.equal(shards.length, 2);
   assert.ok(shards.every((g) => g.status === "FAIL"));
   assert.equal(out.verdict, "FAILED");
@@ -318,7 +384,7 @@ test("sharded required dependents inherit an INFRA prerequisite of the same gate
       record({ ...shard1, status: "PASS", gate_type: "artifact" }),
     ]
   );
-  const shards = out.gates.filter((g) => g.gate_id === "u" && g.suite_id === "s");
+  const shards = checkedGates(out).filter((g) => g.gate_id === "u" && g.suite_id === "s");
   assert.ok(shards.every((g) => g.status === "INFRA_ERROR"));
   assert.equal(out.verdict, "UNVERIFIED");
 });

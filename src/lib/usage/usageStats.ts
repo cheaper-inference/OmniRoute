@@ -1,3 +1,10 @@
+import {
+  ARCHIVED_CACHE_READ_SQL,
+  RAW_CACHE_READ_SQL,
+  archivedCacheUnknownSql,
+  cacheReadSubtotalSql,
+  cacheReadUnknownCountSql,
+} from "../db/cacheReadSql";
 import { ESTIMATED_USAGE_SQL, UNKNOWN_USAGE_SQL } from "../db/usageEvidenceAggregates";
 /**
  * Usage Stats — extracted from usageDb.js (T-15)
@@ -106,7 +113,7 @@ function toStringOrEmpty(value: unknown): string {
 const RAW_COST_COLUMNS = `
         CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN COALESCE(tokens_input, 0) ELSE 0 END as cost_tokens_input,
         CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN COALESCE(tokens_output, 0) ELSE 0 END as cost_tokens_output,
-        CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN COALESCE(tokens_cache_read, 0) ELSE 0 END as cost_tokens_cache_read,
+        CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN COALESCE((${RAW_CACHE_READ_SQL}), 0) ELSE 0 END as cost_tokens_cache_read,
         CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN COALESCE(tokens_cache_creation, 0) ELSE 0 END as cost_tokens_cache_creation,
         CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN COALESCE(tokens_reasoning, 0) ELSE 0 END as cost_tokens_reasoning,
         COALESCE(provider_cost_usd, calculated_cost_usd, 0.0) as stored_cost`;
@@ -136,12 +143,12 @@ function buildUsageSourceSql(aggregationEnabled: boolean) {
         api_key_name,
         COALESCE(tokens_input, 0) as tokens_input,
         COALESCE(tokens_output, 0) as tokens_output,
-        tokens_cache_read,
+        ${RAW_CACHE_READ_SQL} as tokens_cache_read,
         COALESCE(tokens_cache_creation, 0) as tokens_cache_creation,
         COALESCE(tokens_reasoning, 0) as tokens_reasoning,
         ${RAW_COST_COLUMNS},
         COALESCE(service_tier, 'standard') as service_tier,
-        CASE WHEN tokens_cache_read IS NULL THEN 1 ELSE 0 END as cached_input_unknown_requests,
+        CASE WHEN (${RAW_CACHE_READ_SQL}) IS NULL THEN 1 ELSE 0 END as cached_input_unknown_requests,
         ${ESTIMATED_USAGE_SQL} as estimated_requests,
         ${UNKNOWN_USAGE_SQL} as unknown_evidence_requests,
         1 as request_count
@@ -159,12 +166,12 @@ function buildUsageSourceSql(aggregationEnabled: boolean) {
       api_key_name,
       COALESCE(tokens_input, 0) as tokens_input,
       COALESCE(tokens_output, 0) as tokens_output,
-      tokens_cache_read,
+      ${RAW_CACHE_READ_SQL} as tokens_cache_read,
       COALESCE(tokens_cache_creation, 0) as tokens_cache_creation,
       COALESCE(tokens_reasoning, 0) as tokens_reasoning,
       ${RAW_COST_COLUMNS},
       COALESCE(service_tier, 'standard') as service_tier,
-      CASE WHEN tokens_cache_read IS NULL THEN 1 ELSE 0 END as cached_input_unknown_requests,
+      CASE WHEN (${RAW_CACHE_READ_SQL}) IS NULL THEN 1 ELSE 0 END as cached_input_unknown_requests,
         ${ESTIMATED_USAGE_SQL} as estimated_requests,
         ${UNKNOWN_USAGE_SQL} as unknown_evidence_requests,
         1 as request_count
@@ -182,7 +189,7 @@ function buildUsageSourceSql(aggregationEnabled: boolean) {
       NULL as api_key_name,
       COALESCE(total_input_tokens, 0) as tokens_input,
       COALESCE(total_output_tokens, 0) as tokens_output,
-      total_cache_read_tokens as tokens_cache_read,
+      ${ARCHIVED_CACHE_READ_SQL} as tokens_cache_read,
       0 as tokens_cache_creation,
       0 as tokens_reasoning,
       0 as cost_tokens_input,
@@ -192,7 +199,7 @@ function buildUsageSourceSql(aggregationEnabled: boolean) {
       0 as cost_tokens_reasoning,
       COALESCE(total_cost, 0.0) as stored_cost,
       'standard' as service_tier,
-      COALESCE(cached_input_unknown_requests, CASE WHEN total_cache_read_tokens IS NULL THEN COALESCE(total_requests, 0) ELSE 0 END) as cached_input_unknown_requests,
+      ${archivedCacheUnknownSql()} as cached_input_unknown_requests,
       COALESCE(estimated_requests, 0) as estimated_requests,
       COALESCE(unknown_evidence_requests, total_requests, 0) as unknown_evidence_requests,
       COALESCE(total_requests, 0) as request_count
@@ -205,20 +212,71 @@ const AGGREGATE_FIELDS = `
   SUM(estimated_requests) as estimated_requests,
   SUM(unknown_evidence_requests) as unknown_evidence_requests,
   SUM(request_count) as request_count,
-  SUM(cached_input_unknown_requests) as cached_input_unknown_requests,
+  ${cacheReadUnknownCountSql(
+    "tokens_cache_read",
+    "SUM(cached_input_unknown_requests)",
+    "SUM(request_count)"
+  )} as cached_input_unknown_requests,
   COALESCE(SUM(tokens_input), 0) as tokens_input,
   COALESCE(SUM(tokens_output), 0) as tokens_output,
-  SUM(tokens_cache_read) as tokens_cache_read,
+  ${cacheReadSubtotalSql("tokens_cache_read")} as tokens_cache_read,
   COALESCE(SUM(tokens_cache_creation), 0) as tokens_cache_creation,
   COALESCE(SUM(tokens_reasoning), 0) as tokens_reasoning,
   COALESCE(SUM(cost_tokens_input), 0) as cost_tokens_input,
   COALESCE(SUM(cost_tokens_output), 0) as cost_tokens_output,
-  COALESCE(SUM(cost_tokens_cache_read), 0) as cost_tokens_cache_read,
+  TOTAL(cost_tokens_cache_read) as cost_tokens_cache_read,
   COALESCE(SUM(cost_tokens_cache_creation), 0) as cost_tokens_cache_creation,
   COALESCE(SUM(cost_tokens_reasoning), 0) as cost_tokens_reasoning,
   COALESCE(SUM(stored_cost), 0.0) as stored_cost,
   MAX(timestamp) as last_used
 `;
+
+/** Keys of the three getUsageStats breakdowns; each groups by a subset of them. */
+const STATS_ROLLUP_KEYS = "provider, model, service_tier, connection_id, api_key_id, api_key_name";
+
+let nextStatsRollupId = 0;
+
+/**
+ * Groups the usage source once by every key the getUsageStats breakdowns group on, into
+ * a temporary table with the source's columns. Every AGGREGATE_FIELDS aggregate is a SUM
+ * or MAX, so each breakdown gives the same result on these rows as on the source.
+ */
+function materializeUsageStatsRollup(sourceSql: string, sourceParams: unknown[]) {
+  const db = getDbInstance();
+  // sql.js: a save runs Database.export(), which drops temp tables, and building one is
+  // a write that schedules a save (#23647). Read the source directly instead.
+  if (db.driver === "sql.js") {
+    return { table: `(${sourceSql})`, params: sourceParams, dispose: () => {} };
+  }
+  const table = `temp.usage_stats_rollup_${++nextStatsRollupId}`;
+  db.prepare(
+    `CREATE TABLE ${table} AS
+      SELECT ${STATS_ROLLUP_KEYS},
+        SUM(estimated_requests) as estimated_requests,
+        SUM(unknown_evidence_requests) as unknown_evidence_requests,
+        SUM(request_count) as request_count,
+        SUM(cached_input_unknown_requests) as cached_input_unknown_requests,
+        SUM(tokens_input) as tokens_input,
+        SUM(tokens_output) as tokens_output,
+        SUM(tokens_cache_read) as tokens_cache_read,
+        SUM(tokens_cache_creation) as tokens_cache_creation,
+        SUM(tokens_reasoning) as tokens_reasoning,
+        SUM(cost_tokens_input) as cost_tokens_input,
+        SUM(cost_tokens_output) as cost_tokens_output,
+        SUM(cost_tokens_cache_read) as cost_tokens_cache_read,
+        SUM(cost_tokens_cache_creation) as cost_tokens_cache_creation,
+        SUM(cost_tokens_reasoning) as cost_tokens_reasoning,
+        SUM(stored_cost) as stored_cost,
+        MAX(timestamp) as timestamp
+      FROM (${sourceSql})
+      GROUP BY ${STATS_ROLLUP_KEYS}`
+  ).run(...sourceParams);
+  return {
+    table,
+    params: [] as unknown[],
+    dispose: () => db.exec(`DROP TABLE IF EXISTS ${table}`),
+  };
+}
 
 async function calculateAggregateCost(row: JsonRecord): Promise<number> {
   const provider = toStringOrEmpty(row.provider) || "unknown";
@@ -472,16 +530,51 @@ export async function getUsageStats() {
 
   const tenMinutesAgo = new Date(currentMinuteStart.getTime() - 9 * 60 * 1000);
 
-  const modelRows = db
-    .prepare(
-      `
-        WITH usage_source AS (${sourceSql})
-        SELECT provider, model, service_tier, ${AGGREGATE_FIELDS}
-        FROM usage_source
-        GROUP BY provider, model, service_tier
-      `
-    )
-    .all(...sourceParams) as unknown[];
+  // The three breakdowns below each grouped every usage row; group once and let
+  // them read the few grouped rows instead (#22825).
+  const rollup = materializeUsageStatsRollup(sourceSql, sourceParams);
+  let modelRows: unknown[];
+  let accountRows: unknown[];
+  let apiKeyRows: unknown[];
+  try {
+    modelRows = db
+      .prepare(
+        `
+          WITH usage_source AS (SELECT * FROM ${rollup.table})
+          SELECT provider, model, service_tier, ${AGGREGATE_FIELDS}
+          FROM usage_source
+          GROUP BY provider, model, service_tier
+        `
+      )
+      .all(...rollup.params) as unknown[];
+
+    accountRows = db
+      .prepare(
+        `
+          WITH usage_source AS (SELECT * FROM ${rollup.table})
+          SELECT provider, model, connection_id, service_tier, ${AGGREGATE_FIELDS}
+          FROM usage_source
+          WHERE connection_id IS NOT NULL AND connection_id != ''
+          GROUP BY provider, model, connection_id, service_tier
+        `
+      )
+      .all(...rollup.params) as unknown[];
+
+    apiKeyRows = db
+      .prepare(
+        `
+          WITH usage_source AS (SELECT * FROM ${rollup.table})
+          SELECT provider, model, api_key_id, api_key_name, service_tier, ${AGGREGATE_FIELDS}
+          FROM usage_source
+          WHERE (api_key_id IS NOT NULL AND api_key_id != '')
+             OR (api_key_name IS NOT NULL AND api_key_name != '')
+          GROUP BY provider, model, api_key_id, api_key_name, service_tier
+        `
+      )
+      .all(...rollup.params) as unknown[];
+  } finally {
+    rollup.dispose();
+  }
 
   for (const rowRaw of modelRows) {
     const row = asRecord(rowRaw);
@@ -556,18 +649,6 @@ export async function getUsageStats() {
     }
   }
 
-  const accountRows = db
-    .prepare(
-      `
-        WITH usage_source AS (${sourceSql})
-        SELECT provider, model, connection_id, service_tier, ${AGGREGATE_FIELDS}
-        FROM usage_source
-        WHERE connection_id IS NOT NULL AND connection_id != ''
-        GROUP BY provider, model, connection_id, service_tier
-      `
-    )
-    .all(...sourceParams) as unknown[];
-
   for (const rowRaw of accountRows) {
     const row = asRecord(rowRaw);
     const provider = toStringOrEmpty(row.provider) || "unknown";
@@ -616,19 +697,6 @@ export async function getUsageStats() {
       }
     }
   }
-
-  const apiKeyRows = db
-    .prepare(
-      `
-        WITH usage_source AS (${sourceSql})
-        SELECT provider, model, api_key_id, api_key_name, service_tier, ${AGGREGATE_FIELDS}
-        FROM usage_source
-        WHERE (api_key_id IS NOT NULL AND api_key_id != '')
-           OR (api_key_name IS NOT NULL AND api_key_name != '')
-        GROUP BY provider, model, api_key_id, api_key_name, service_tier
-      `
-    )
-    .all(...sourceParams) as unknown[];
 
   for (const rowRaw of apiKeyRows) {
     const row = asRecord(rowRaw);
@@ -711,5 +779,24 @@ export async function getUsageStats() {
     );
   }
 
+  for (const bucket of [
+    ...Object.values(stats.byProvider),
+    ...Object.values(stats.byModel),
+    ...Object.values(stats.byAccount),
+    ...Object.values(stats.byApiKey),
+    ...stats.last10Minutes,
+  ]) {
+    if (bucket.cachedInputTokens !== null && !Number.isSafeInteger(bucket.cachedInputTokens)) {
+      bucket.cachedInputTokens = null;
+      bucket.cachedInputTokensComplete = false;
+    }
+  }
+  if (
+    stats.totalCachedInputTokens !== null &&
+    !Number.isSafeInteger(stats.totalCachedInputTokens)
+  ) {
+    stats.totalCachedInputTokens = null;
+    stats.totalCachedInputTokensComplete = false;
+  }
   return stats;
 }

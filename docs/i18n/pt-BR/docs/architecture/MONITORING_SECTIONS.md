@@ -26,21 +26,19 @@ Monitoramento  ← REORGANIZADO (Grupo B, plano 16)
 
 ---
 
-## Seção Custos (nova, nível 1)
+## Seção de custos (nova, nível 1)
 
 Prefixo do caminho: `/dashboard/costs/`
 
-| Item                     | URL                                  | Descrição                                          |
-| ------------------------ | ------------------------------------ | -------------------------------------------------- |
-| Visão geral              | `/dashboard/costs`                   | Dashboard de custos agregados (movido de Análises) |
-| Preços                   | `/dashboard/costs/pricing`           | Tabela de preços por modelo                        |
-| Orçamento                | `/dashboard/costs/budget`            | Limites de orçamento + alertas                     |
-| Compartilhamento de cota | `/dashboard/costs/quota-share`       | Pools de compartilhamento de cota + uso            |
-| Configuração de planos   | `/dashboard/costs/quota-share/plans` | Substituições de plano por provedor                |
+| Item                     | URL                                  | Descrição                                        |
+| ------------------------ | ------------------------------------ | ------------------------------------------------ |
+| Visão geral              | `/dashboard/costs`                   | Painel de custos agregados (movido do Analytics) |
+| Preços                   | `/dashboard/costs/pricing`           | Tabela de preços por modelo                      |
+| Orçamento                | `/dashboard/costs/budget`            | Alertas + de limites de orçamento                |
+| Compartilhamento de cota | `/dashboard/costs/quota-share`       | Quota Share pools uso +                          |
+| Configuração do plano    | `/dashboard/costs/quota-share/plans` | Substituições de plano por provedor              |
 
-**Justificativa**: Preços, Orçamento e Compartilhamento de cota ficavam anteriormente em
-`Monitoramento > Parâmetros de custos`. Movê-los para uma seção dedicada de nível superior
-facilita sua descoberta sem precisar navegar pelas ferramentas de observabilidade.
+**Justificativa** : Preço, orçamento e divisão de cotas estavam anteriormente sob `Monitoring > Costs Parameters`. Movê-los para uma seção dedicada de nível superior torna-os detectáveis sem navegar pelas ferramentas de observabilidade.
 
 ---
 
@@ -74,45 +72,38 @@ Monitoramento
 
 ---
 
-## Atividade vs. Log de auditoria
+## Atividade versus registro de auditoria
 
-Agora, eles são distintos:
+Esses dois agora são distintos:
 
-| Dimensão              | Atividade (`/dashboard/activity`)                                   | Log de auditoria (`/dashboard/audit`)       |
-| --------------------- | ------------------------------------------------------------------- | ------------------------------------------- |
-| **Finalidade**        | Feed de eventos voltado ao usuário ("o que aconteceu recentemente") | Log de conformidade/segurança               |
-| **Fonte de dados**    | `GET /api/compliance/audit-log?level=high`                          | `GET /api/compliance/audit-log?level=all`   |
-| **Formato**           | Linha do tempo, agrupada por dia, com verbos legíveis e ícones      | Tabela densa e paginada, 50/página          |
-| **Filtros**           | Categoria do tipo de evento                                         | Ação, gravidade, agente, intervalo de datas |
-| **Exportação**        | Não disponível                                                      | Exportação em JSON                          |
-| **Filtro por agente** | Não aplicável                                                       | Filtrável por agente                        |
-| **Eventos exibidos**  | Somente ações de alto nível (lista de permissões)                   | Todos os eventos de auditoria               |
+| Dimensão              | Atividade (`/dashboard/activity`)                                       | Registro de auditoria (`/dashboard/audit`) |
+| --------------------- | ----------------------------------------------------------------------- | ------------------------------------------ |
+| **Propósito**         | Feed de eventos voltado para o usuário ("o que aconteceu recentemente") | Registro de conformidade/segurança         |
+| **Fonte de dados**    | `GET /api/compliance/audit-log?level=high`                              | `GET /api/compliance/audit-log?level=all`  |
+| **Formatar**          | Linha do tempo, agrupada por dia, verbos legíveis por humanos ícones +  | Tabela paginada densa, 50/page             |
+| **Filtros**           | Categoria de tipo de evento                                             | Ação, gravidade, ator, período             |
+| **Exportar**          | Não disponível                                                          | exportação JSON                            |
+| **Filtro de ator**    | Não aplicável                                                           | Filtrável por ator                         |
+| **Eventos mostrados** | Somente ações de alto nível (lista de permissões)                       | Todos os eventos de auditoria              |
 
 ### Lista de permissões de ações de alto nível
 
-Definida em `src/lib/audit/highLevelActions.ts`. Controla quais eventos aparecem no
-feed de Atividade. A lista de permissões inclui:
+Definido em `src/lib/audit/highLevelActions.ts`. Controla quais eventos aparecem no feed de atividades. A lista de permissões inclui:
 
-- Eventos de adição/remoção/teste de provedores
-- Criação/atualização/exclusão de combos
-- Ciclo de vida das chaves de API (criação, revogação, rotação)
-- Limite de orçamento atingido
-- Login/logout de autenticação
-- Criação de sessão do agente de nuvem
-- Registro de ferramenta MCP
-- Criação/exclusão de webhook
-- Alterações de pools/planos de cota (ações `quota.*`, Grupo B)
-- Eventos da plataforma (atualização, implantação)
-- Instalação/remoção de habilidades
+- Credenciais do provedor criadas, aplicadas, atualizadas, revogadas, importadas ou exportadas e tentativas SSRF bloqueadas
+- chaves API criadas, regeneradas, excluídas, banidas, canceladas, ativadas ou desativadas e alterações de escopo
+- Combos que perderam ou ainda utilizam modelo que saiu do catálogo do fornecedor, encontrado pelo model sync. Criando, editando e excluindo um combo registra nenhum evento
+- Logins com senha, tentativas mais malsucedidas e logout. Os eventos `auth.passkey.*`, `auth.mfa.*` e `cli.connect.*` estão apenas no log de auditoria
+- Atualizações de configurações, incluindo aquelas que falharam
+- Webhook create/update/delete
+- Pool de cotas, planejar e armazenar alterações (ações `quota.*`, Grupo B)
+- Tokens de sincronização criados ou revogados e revelações de uma chave API de serviço
 
-Os eventos que não estão nessa lista aparecem apenas no Log de auditoria.
+Os eventos que não estão nesta lista aparecem apenas no log de auditoria.
 
-### Como adicionar uma nova ação de alto nível
+### Adicionando uma nova ação de alto nível
 
-Edite `src/lib/audit/highLevelActions.ts` e adicione a string da ação a
-`HIGH_LEVEL_ACTIONS`. Isso requer um PR (a lista faz parte do código e não pode ser
-configurada pelo banco de dados). O ícone correspondente pode ser adicionado a
-`src/lib/audit/activityIcons.ts`.
+Edite `src/lib/audit/highLevelActions.ts` e adicione a string de ação a `HIGH_LEVEL_ACTIONS`. Isso requer um PR (a lista é um código, não configurável pelo banco de dados). O ícone correspondente pode ser adicionado ao `src/lib/audit/activityIcons.ts`.
 
 ---
 

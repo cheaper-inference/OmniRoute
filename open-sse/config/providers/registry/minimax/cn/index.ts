@@ -12,7 +12,13 @@ export const minimax_cnProvider: RegistryEntry = {
   models: [
     // Keep parity with minimax to ensure model discovery works for minimax-cn connections.
     // #3110: MiniMax M3 — frontier coding model with 1M context
-    { id: "MiniMax-M3", name: "MiniMax M3", contextLength: 1048576, supportsVision: true },
+    {
+      id: "MiniMax-M3",
+      name: "MiniMax M3",
+      contextLength: 1_000_000,
+      supportsVision: true,
+      supportsVideo: true,
+    },
     // MiniMax M3.1 Flash (2026-10-19): 1M context, tunable thinking depth
     // (https://platform.minimax.io/docs/guides/models-intro). Kept after M3 on purpose:
     // the first entry is the provider default.

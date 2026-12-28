@@ -128,10 +128,12 @@ test("disabled hooks are loaded for accurate registry stats but skipped by runHo
   const stats = getRegistryStats();
   assert.equal(stats.totalHooks, 2);
   assert.equal(stats.enabledHooks, 1);
+  assert.equal(stats.recentLogs, 0);
 
   const { context } = await runHooks(makeContext());
   assert.equal(context.body.enabledRan, true);
   assert.equal(context.body.disabledRan, undefined);
+  assert.equal(getRegistryStats().recentLogs, 1);
 });
 
 test("a persisted hook with syntax errors does not prevent valid hooks from loading at startup", async () => {

@@ -76,8 +76,15 @@ import { applyStreamUsageOptions } from "./streamUsageOptions.ts";
 import { acquireNvidiaConcurrencySlot } from "./default/nvidiaConcurrencyGate.ts";
 import { applyNvidiaNimChatContract } from "./default/nvidiaNimChatContract.ts";
 import { hoistOpenAIResponsesInstructionsToInput } from "./default/openaiResponsesInstructions.ts";
-import { normalizeOpenAIToolCallIds } from "./default/openaiToolCallIds.ts";
 import { replaceUnsupportedImages } from "../utils/imageMimeFilter.ts";
+import { applyDashScopeRequestShape } from "./default/dashscopeRequest.ts";
+import {
+  AZURE_OPENAI_TOOL_CALL_ID_MAX_LENGTH,
+  OPENAI_CHAT_TOOL_CALL_ID_MAX_LENGTH,
+  OPENAI_TOOL_CALL_ID_MAX_LENGTH,
+  normalizeOpenAIToolCallIds,
+} from "./default/openaiToolCallIds.ts";
+import { normalizeOpenAIBodyToolSchemas } from "../services/toolSchemaSanitizer.ts";
 import { applyCustomHeaders } from "./default/customHeaders.ts";
 import { executeCustomJson } from "./customJson.ts";
 import { isCustomJsonProviderData } from "../utils/customJson.ts";
@@ -185,6 +192,9 @@ const REJECTED_MESSAGE_REASONING_FIELDS: Readonly<Record<string, readonly string
   mistral: ["reasoning_content"],
   cerebras: ["reasoning_content"],
   fireworks: ["reasoning"],
+  // #23258: Meldport answers 400 "Unsupported Chat Completions parameter" to replayed assistant
+  // `reasoning_details`; `reasoning_content` is accepted, so only the rejected field is removed.
+  meldport: ["reasoning_details"],
 };
 
 export class DefaultExecutor extends BaseExecutor {
@@ -728,9 +738,14 @@ export class DefaultExecutor extends BaseExecutor {
    * DeepSeek V4 Flash rejects it with HTTP 400 `Invalid input: response_format`,
    * verified live 2026-08-15 — same class as #9992's opencode fix). Gated so
    * providers with native Structured Output support keep the native
-   * `json_schema` path.
+   * `json_schema` path. A connection whose upstream does support native
+   * `json_schema` (and may reject `json_object`) opts out per connection via
+   * `providerSpecificData.nativeJsonSchema: true`.
    */
-  applyJsonSchemaFallback<T>(body: T): T {
+  applyJsonSchemaFallback<T>(
+    body: T,
+    credentials?: { providerSpecificData?: Record<string, unknown> | null } | null
+  ): T {
     const provider = this.provider ?? "";
     const isOpenAiCompatible = provider.startsWith("openai-compatible-");
     const isDeepSeek = provider === "deepseek";
@@ -742,6 +757,10 @@ export class DefaultExecutor extends BaseExecutor {
     const rf = record.response_format as
       { type?: string; json_schema?: { schema?: unknown } } | undefined;
     if (!rf) return body;
+    // The opt-out covers json_schema only; text/json_object keep their provider handling
+    // (kilocode still has to drop a json_object it would reject).
+    if (rf.type === "json_schema" && credentials?.providerSpecificData?.nativeJsonSchema === true)
+      return body;
 
     // openai-compatible-* accept json_object natively; only json_schema needs downgrading there.
     // kilocode rejects BOTH forms, so it strips below. Non-JSON formats (text/unknown/malformed)
@@ -851,19 +870,32 @@ export class DefaultExecutor extends BaseExecutor {
       withDefaults = ensureToolMessageNames(withDefaults as Record<string, unknown>);
     }
 
-    withDefaults = this.applyJsonSchemaFallback(withDefaults);
+    withDefaults = this.applyJsonSchemaFallback(withDefaults, credentials);
     withDefaults = this.defaultResponsesTextFormat(withDefaults, credentials);
     if (this.provider === "perplexity-agent") {
       withDefaults = defaultPerplexityAgentMaxOutputTokens(withDefaults);
     }
     if (this.provider === "muse-code") withDefaults = floorMuseOutputTokens(withDefaults);
 
+    withDefaults = applyDashScopeRequestShape(this.provider, model, withDefaults);
+
     if (this.provider === "nvidia") normalizeNvidiaToolCallIds(withDefaults);
     if (this.provider === "openai") {
-      withDefaults = normalizeOpenAIToolCallIds(withDefaults);
+      // The cap follows the endpoint buildUrl resolves: Responses allows 64 characters, Chat Completions 40.
+      const onResponses = /\/responses\/?(?:[?#]|$)/.test(
+        this.buildUrl(model, stream, 0, credentials)
+      );
+      withDefaults = normalizeOpenAIToolCallIds(
+        withDefaults,
+        onResponses ? OPENAI_TOOL_CALL_ID_MAX_LENGTH : OPENAI_CHAT_TOOL_CALL_ID_MAX_LENGTH
+      );
       withDefaults = hoistOpenAIResponsesInstructionsToInput(withDefaults);
     }
     if (this.provider === "openai") withDefaults = replaceUnsupportedImages(withDefaults, "openai");
+    if (this.provider === "openai") withDefaults = normalizeOpenAIBodyToolSchemas(withDefaults);
+    if (this.provider === "azure-openai") {
+      withDefaults = normalizeOpenAIToolCallIds(withDefaults, AZURE_OPENAI_TOOL_CALL_ID_MAX_LENGTH);
+    }
 
     // Port of decolua/9router commit d652300e:
     // Cerebras returns 400 (wrong_api_format), Mistral returns 422

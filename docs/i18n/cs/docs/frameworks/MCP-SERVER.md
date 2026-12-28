@@ -4,9 +4,9 @@
 
 ---
 
-> Model Context Protocol server se 110 nástroji pro operace směrování, mezipaměti, komprese, paměti, dovedností, proxy, fondu, radaru a zdroje kontextu.
+> Model Context Protocol server se 129 nástroji pro operace směrování, mezipaměti, komprese, paměti, dovedností, proxy, fondu, radaru a zdroje kontextu.
 >
-> Zdroj pravdy: `open-sse/mcp-server/server.ts` computes** 110 unikátních nástrojů** se `countUniqueMcpTools()`: 45 kanonických definic (včetně šesti nástrojů životního cyklu CCR, tria agent-skills, `omniroute_radar_catalog` a `omniroute_x_search`), plus paměť (3), dovednosti (4), dovednosti GitHub (3), pool (6), gamifikace (8), pluginy (8), Notion (6), Obsidian (22), nástroje pro lokální kompresi RTK-only (3),
+> Zdroj pravdy: `open-sse/mcp-server/server.ts` počítá odlišné názvy nástrojů s `countUniqueMcpTools()`. Spojuje kanonické definice v `schemas/tools.ts` s pamětí, dovednostmi, dovednostmi agentů, dovednostmi GitHub, poolem, gamifikace, pluginem, Notion, Obsidian, lokálním korpusem, kompresí a moduly Rosebud. Nástroj definovaný ve více než jednom modulu se počítá jednou. Pro aktuální číslo spusťte `npm run facts -- --key=code.mcpTools` ze zdroje.
 
 ## Instalace
 
@@ -50,6 +50,8 @@ Server MCP odhaluje tři transporty, všechny podporované stejnou továrnou `cr
 Aktivní transport HTTP (`sse` nebo `streamable-http`) je vybrán nastavením `mcpTransport`. Přepínání přenosů ukončí existující relace na druhém přenosu.
 
 ### Vzdálený přístup (bypass správy rozsahu)
+
+[Aktiva Rosebud a herní nástroje](../providers/ROSEBUD.md) vyžadují pověření pro správu a místního nebo LAN volajícího. Platí také omezení připojení klíče API.
 
 `/api/mcp/*` je ve vrstvě LOCAL_ONLY (`src/server/authz/routeGuard.ts`). Route guard rozpozná zpětnou smyčku a důvěryhodné soukromé sítě LAN. Ostatní klienti mohou dosáhnout přenosů, když je povolen nakonfigurovaný `/api/mcp/` bypass a prezentují `Authorization: Bearer <api-key>` s `mcp:connect`, `manage` nebo `admin`. Toto obejití může uspokojit i ověřená relace řídicího panelu.
 
@@ -237,7 +239,7 @@ Podívejte se na [AGENT-SKILLS.md](./AGENT-SKILLS.md) pro celý katalog a jak je
 
 ## Související rámce (v3.8.0)
 
-Výše uvedený inventář nástrojů MCP (110 jedinečných nástrojů, počítá `countUniqueMcpTools()`) je záměrně omezen na operace routing/cache/compression/memory/skills/proxy/context-source za běhu. Dva sousední rámce se dodávají spolu se serverem MCP ve verzi 3.8.0 a jsou dokumentovány samostatně:
+Výše uvedený inventář nástrojů MCP (počítáno podle `countUniqueMcpTools()`) je záměrně omezen na operace routing/cache/compression/memory/skills/proxy/context-source za běhu. Dva sousední rámce se dodávají spolu se serverem MCP ve verzi 3.8.0 a jsou dokumentovány samostatně:
 
 ### Cloud Agenti
 
@@ -424,7 +426,7 @@ Registry nástrojů, výzev a zdrojů MCP mohou komprimovat popisy v čase regis
 
 Komprese popisu zmenší metadata každého nástroje;** snížení kardinality nástroje** jde ještě o krok dále tím, že snižuje _počet_ nástrojů, které jsou vůbec oznámeny. Inzerce menšího počtu nástrojů v manifestu `tools/list` snižuje náklady na token za požadavek, které klientský model platí za katalog nástrojů (komprese „vrstvy 5“). Implementace je čistý, bezstavový filtr v `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), zapojený do registrační smyčky v `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Přihlásit se, ve výchozím nastavení vypnuto.** Filtr se spustí pouze v případě, že je nastavena alespoň jedna ze dvou proměnných prostředí; u žádné sady je všech 110 nástrojů oznámeno beze změny.
+**Přihlásit se, ve výchozím nastavení vypnuto.** Filtr se spustí pouze v případě, že je nastavena alespoň jedna ze dvou proměnných prostředí; u žádné sady je všech 129 nástrojů oznámeno beze změny.
 
 | Variabilní       | Režim                                                                                          |
 | :--------------- | :--------------------------------------------------------------------------------------------- |

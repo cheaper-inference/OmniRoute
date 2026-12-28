@@ -1,0 +1,1 @@
+- **fix(dashboard):** On the API keys page, the connection and combo counts, the Auto-Resolve, quota bypass, Manage, Banned and Expired badges and the name of the costs link follow the chosen language, where they stayed in English. ([#24061](https://github.com/cheaper-inference/OmniRoute/pull/24061))

@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeGeminiToolCallIds } from "../../open-sse/translator/request/openai-to-gemini/toolCallIds.ts";
+import {
+  normalizeGeminiToolCallIds,
+  validateChronologicalToolCallIds,
+} from "../../open-sse/translator/request/openai-to-gemini/toolCallIds.ts";
 import type { GeminiContent } from "../../open-sse/translator/request/openai-to-gemini/helpers.ts";
 
 function call(id: string, name = "tool"): GeminiContent {
@@ -104,4 +107,30 @@ test("overlapping IDs are rejected without partially changing input", () => {
   const original = structuredClone(history);
   assert.throws(() => normalizeGeminiToolCallIds(history), /overlapping tool calls/);
   assert.deepEqual(history, original);
+});
+
+test("chronology validation accepts an absent message history", () => {
+  assert.doesNotThrow(() => validateChronologicalToolCallIds(undefined));
+});
+
+test("only nonempty string function IDs can create overlapping calls", () => {
+  const calls = [
+    { type: "function" },
+    { type: "function", id: "" },
+    { type: "function", id: 7 },
+    { type: "custom", id: "7" },
+  ];
+  const history = [
+    { role: "assistant", tool_calls: [...calls, ...calls, { type: "function", id: "7" }] },
+    { role: "tool", tool_call_id: 7 },
+  ];
+  assert.doesNotThrow(() => validateChronologicalToolCallIds(history));
+  assert.throws(
+    () =>
+      validateChronologicalToolCallIds([
+        ...history,
+        { role: "assistant", tool_calls: [{ type: "function", id: "7" }] },
+      ]),
+    { statusCode: 400, errorType: "invalid_request_error", message: /overlapping tool calls/ }
+  );
 });

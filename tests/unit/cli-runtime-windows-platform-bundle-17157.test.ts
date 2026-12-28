@@ -22,11 +22,13 @@ test(
     const originalPlatform = os.platform;
     const originalSpawn = childProcess.spawn;
     const observed: Array<{ command: string; args: string[] }> = [];
+    const probeEnvs: Array<Record<string, string | undefined> | undefined> = [];
 
     try {
-      childProcess.spawn = ((command, args) => {
+      childProcess.spawn = ((command, args, options) => {
         const name = String(command);
         observed.push({ command: name, args: [...(args ?? [])] });
+        probeEnvs.push(options?.env);
         const stdout = new EventEmitter();
         const child = Object.assign(new EventEmitter(), {
           stdout,
@@ -71,9 +73,15 @@ test(
         assert.equal(status.runnable, true, "a successful --version probe must be runnable");
         assert.equal(status.reason, null, "do not fall into settings_found_binary_unresolved");
         assert.match(status.commandPath || "", /claude\.cmd$/i);
+        // #20514: a .cmd shim runs through cmd.exe, and its path reaches cmd.exe in the
+        // environment rather than in the command line.
         assert.ok(
           observed.some(
-            (call) => /claude\.cmd$/i.test(call.command) && call.args[0] === "--version"
+            (call, index) =>
+              /cmd\.exe$/i.test(call.command) &&
+              call.args.at(-1)?.endsWith(' --version"') &&
+              !call.args.join(" ").includes("claude.cmd") &&
+              /claude\.cmd$/i.test(probeEnvs[index]?.OMNIROUTE_CLI_SHIM ?? "")
           ),
           "the resolved Windows shim must receive a version healthcheck"
         );

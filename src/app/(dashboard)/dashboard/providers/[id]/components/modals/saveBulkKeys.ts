@@ -9,6 +9,11 @@ const bulkResult = z.object({
   errors: z.array(
     z.object({ index: z.number().int().nonnegative(), name: z.string(), message: z.string() })
   ),
+  warnings: z
+    .array(
+      z.object({ index: z.number().int().nonnegative(), name: z.string(), message: z.string() })
+    )
+    .default([]),
   created: z.array(z.unknown()).default([]),
 });
 

@@ -114,3 +114,53 @@ test("Antigravity/Cloud Code path defaults to VALIDATED when tool_choice is unse
   ) as ToolConfigResult;
   assert.equal(result.toolConfig?.functionCallingConfig.mode, "VALIDATED");
 });
+
+const TWO_TOOLS = [
+  ...SAMPLE_TOOLS,
+  {
+    type: "function",
+    function: { name: "delete_file", description: "Delete a file", parameters: {} },
+  },
+];
+
+function declaredNames(result: unknown): string[] {
+  const tools =
+    (result as { tools?: Array<{ functionDeclarations?: Array<{ name: string }> }> }).tools ?? [];
+  return tools.flatMap((tool) => (tool.functionDeclarations ?? []).map((fn) => fn.name));
+}
+
+for (const [mode, expectedMode] of [
+  ["auto", "VALIDATED"],
+  ["required", "ANY"],
+]) {
+  const tools = [{ type: "function", function: { name: "run_command" } }];
+  const shapes = {
+    "Chat Completions": { type: "allowed_tools", allowed_tools: { mode, tools } },
+    flat: { type: "allowed_tools", mode, tools: [{ type: "function", name: "run_command" }] },
+  };
+  for (const [shape, choice] of Object.entries(shapes)) {
+    test(`allowed_tools (${shape}, ${mode}) declares only the allowed tools with mode ${expectedMode}`, () => {
+      const body = { ...baseBody(choice), tools: TWO_TOOLS };
+      const result = openaiToGeminiRequest("gemini-2.5-pro", body, false);
+      assert.deepEqual(declaredNames(result), ["run_command"]);
+      assert.equal(
+        (result as ToolConfigResult).toolConfig?.functionCallingConfig.mode,
+        expectedMode
+      );
+      assert.equal(body.tools.length, 2, "the client tools array must not be mutated");
+    });
+  }
+}
+
+test("allowed_tools that matches no declared tool keeps every declaration", () => {
+  const choice = {
+    type: "allowed_tools",
+    allowed_tools: { mode: "auto", tools: [{ type: "function", function: { name: "missing" } }] },
+  };
+  const result = openaiToGeminiRequest(
+    "gemini-2.5-pro",
+    { ...baseBody(choice), tools: TWO_TOOLS },
+    false
+  );
+  assert.deepEqual(declaredNames(result), ["run_command", "delete_file"]);
+});

@@ -13,7 +13,7 @@ OmniRoute는 Next.js를 기반으로 구축된 로컬 AI 라우팅 게이트웨�
 
 핵심 기능:
 
-- CLI/도구를 위한 OpenAI 호환 API 표면(프로바이더 516개, 실행기 모듈 159개)
+- CLI/도구를 위한 OpenAI 호환 API 표면(프로바이더 541개, 실행기 모듈 159개)
 - 프로바이더 형식 간 요청/응답 변환
 - 모델 콤보 대체(다중 모델 시퀀스)
 - 구조화된 콤보 단계(`provider + model + connection`) 및 `compositeTiers`를 사용한 런타임 순서 지정
@@ -33,7 +33,7 @@ OmniRoute는 Next.js를 기반으로 구축된 로컬 AI 라우팅 게이트웨�
 - 엄격한 OpenAI SDK 호환성을 위한 응답 정제
 - 프로바이더 간 호환성을 위한 역할 정규화(developer→system, system→user)
 - 구조화된 출력 변환(json_schema → Gemini responseSchema)
-- 프로바이더, 키, 별칭, 콤보, 설정, 가격의 로컬 영속성(DB 모듈 122개)
+- 프로바이더, 키, 별칭, 콤보, 설정, 가격의 로컬 영속성(DB 모듈 213개)
 - 사용량/비용 추적 및 요청 로깅
 - 다중 디바이스/상태 동기화를 위한 선택적 클라우드 동기화
 - API 액세스 제어를 위한 IP 허용 목록/차단 목록

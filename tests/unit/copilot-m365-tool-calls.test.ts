@@ -349,3 +349,37 @@ test("extractCompletionError surfaces type:3 error frames", () => {
   assert.equal(extractCompletionError({ type: 3 }), null);
   assert.equal(extractCompletionError({ type: 1, target: "update" }), null);
 });
+
+test("valid router lines take precedence over a no-tool marker and envelope", () => {
+  const spec = extractToolSpec({ tools: TOOLS });
+  const result = parseToolRouterDecision(
+    'CALL_TOOL: get_weather(bad)\nNO_TOOL_NEEDED\nCALL_TOOL: get_weather({"city":"SF"})\n{"calls":[]}',
+    spec.tools,
+    spec.toolChoice
+  );
+  assert.equal(result.decided, true);
+  assert.deepEqual(
+    result.calls.map((call) => call.arguments),
+    ['{"city":"SF"}']
+  );
+});
+
+test("a recognized calls array stays decided even when every entry is invalid", () => {
+  const spec = extractToolSpec({ tools: TOOLS });
+  assert.deepEqual(
+    parseToolRouterDecision('{"calls":[null,{"name":1}]}', spec.tools, spec.toolChoice),
+    { decided: true, calls: [] }
+  );
+});
+
+test("fenced calls ignore arrays and malformed JSON without dropping later objects", () => {
+  const spec = extractToolSpec({ tools: TOOLS });
+  const text = ["[]", "{", '{"city":"SF"}']
+    .map((body) => "```get_weather\n" + body + "\n```")
+    .join("\n");
+  const calls = parseFencedToolCalls(text, spec.tools, spec.toolChoice);
+  assert.deepEqual(
+    calls.map((call) => call.arguments),
+    ['{"city":"SF"}']
+  );
+});

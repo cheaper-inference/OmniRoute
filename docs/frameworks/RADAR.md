@@ -1,15 +1,15 @@
 ---
 title: "Radar Free-Model Catalog"
-version: 3.8.51
-lastUpdated: 2026-09-01
+version: 3.8.56
+lastUpdated: 2026-12-18
 ---
 
 # Radar Free-Model Catalog
 
 > **Source of truth:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`
 > **Hosted-service evidence boundary:** server-side rules described here were verified on
-> 2026-09-01 against the intentionally private Radar server at exact revision
-> `main@dce70f004364912f3f144cdb69f4cbcde16093ed`. That implementation is not distributed in
+> 2026-12-18 against the intentionally private Radar server at exact revision
+> `main@13c768c1649439566a4979a67dc0b388df09d224`. That implementation is not distributed in
 > this OSS repository; hosted availability remains a separate operational state.
 >
 > **Public page:** [radar.omniroute.online](https://radar.omniroute.online/) shows the live
@@ -620,7 +620,7 @@ A person checks each lead before any offer is published.
 5. Promotions don't change our free-token numbers. While a promotion is active, it shows up as a labeled extra on top of the official number, and it goes away when the promotion ends. Only promotions the provider states in tokens count toward that extra. Dollar credits stay in dollars.
 6. Bots only find offers. A person approves each one, one at a time. A bot only takes an offer down when it expires or when the page we checked is down twice in a row.
 7. By default we don't keep the name, handle or text of whoever sent a lead. Want a reward? Tick the box in the lead form, add your referral link, or both. The first person to send an offer that turns out to be valid gets a reward once the offer goes live. A referral link you send stays on the offer for 7 days (see point 4), and whatever the program pays for sign-ups through it goes to you. Both referral fields are public, like the rest of the issue.
-8. Anyone can mark an offer "Works" or "Ended". The counts appear on the card and start over each time we check the offer again. Three or more "Ended" votes, outnumbering "Works", move the offer to the front of our checks and add a "We're checking" note. Votes never take an offer down. We don't store who voted. A vote keeps only a scrambled ID, and the anti-abuse limit holds a scrambled form of your IP address for 10 minutes.
+8. Anyone can mark an offer "Works" or "Ended". The counts appear on the card and reset when the offer changes or a team member approves it again. Three or more "Ended" votes, outnumbering "Works", move the offer to the front of our checks and add a "We're checking" note. Votes never take an offer down. We don't store who voted. A vote keeps only a scrambled ID, and the anti-abuse limit holds a scrambled form of your IP address for 10 minutes.
 
 ---
 
@@ -694,9 +694,7 @@ its own schedule. The feed is open without a GitHub star.
 {
   feed: "omniroute-radar-referrals",
   schemaVersion: 1,
-  generatedAt: string,           // ISO — deterministic: max(updatedAt) across referral
-                                  // links, so two identical requests produce the exact
-                                  // same signed bytes/signature
+  generatedAt: string,           // ISO — the time of the publication that wrote this file
   referrals: {
     fixed: RadarReferralWithDisclosure[],
     campaigns: RadarReferralWithDisclosure[],
@@ -728,9 +726,9 @@ the Ed25519 signature over the exact response bytes (`verifyFeedBytes`), validat
 `RadarReferralsFeedSchema`, and caches it in the `radar_referrals_cache` table (migration
 `142_radar_referrals_cache.sql`), separate from `radar_feed_cache`. A 10 MB response cap and a
 `generatedAt` floor reject an incoming feed older than the cached one, guarding against replay of an
-older signed artifact. An equal timestamp is accepted: the server intentionally gives the community
-and live referral variants the same deterministic `generatedAt`, so the signed payload
-and served tier can change without the underlying link set changing. Never throws — always returns a status object; errors never carry a stack trace
+older signed artifact. An equal timestamp is accepted: the official host publishes one referrals file per publication,
+served with the `community` tier and stamped with that publication's `generatedAt`, so fetching
+the same publication again returns the same timestamp. Never throws — always returns a status object; errors never carry a stack trace
 in `reason`.
 
 Two triggers keep the referrals cache warm, both independent of the catalog's own

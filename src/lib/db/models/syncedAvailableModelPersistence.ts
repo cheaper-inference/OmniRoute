@@ -2,8 +2,11 @@
 
 import type { SyncedAvailableModelRepository } from "@/domain/persistence/syncedAvailableModelRepository";
 import { backupDbFile } from "../backup";
-import { invalidateModelCatalogCache } from "../readCache";
+import { invalidateDbCache, invalidateModelCatalogCache } from "../cacheInvalidation";
 import { syncedAvailableModelRepositories } from "../repositories/syncedAvailableModelRepositories";
+import { getContextWindowReconcile } from "@/lib/contextWindowBridge";
+import { notifyTierCacheClear } from "@omniroute/open-sse/services/tierPricingBridge.ts";
+import { usesCatalogPricing } from "./syncedCatalogPricing";
 
 // Connection catalogs persist behind SyncedAvailableModelRepository. These helpers keep
 // their original sync/async shape over the SQLite-only legacy access, so every write,
@@ -43,11 +46,16 @@ function flushPostSyncReconcile(): void {
   const providers = Array.from(pendingReconcileProviders);
   pendingReconcileProviders.clear();
   if (providers.length === 0) return;
-  void import("../../contextWindowResolver")
-    .then((m) => m.runContextWindowReconcile({ providers }))
-    .catch(() => {
-      // Swallow — the periodic reconcile still runs; sync must never fail on it.
-    });
+  void (async () => {
+    let run = getContextWindowReconcile();
+    if (!run) {
+      const m = await import("../../contextWindowResolver");
+      run = m.runContextWindowReconcile;
+    }
+    await run({ providers });
+  })().catch(() => {
+    // Swallow — the periodic reconcile still runs; sync must never fail on it.
+  });
 }
 
 export function scheduleReconcileAfterSyncWrite(
@@ -85,9 +93,17 @@ function windowSignature(models: unknown[] | null): string {
   return entries.sort().join("|");
 }
 
-export function finishSyncedAvailableModelsWrite(): void {
+export function finishSyncedAvailableModelsWrite(providerId: string): void {
   backupDbFile("pre-write");
   invalidateModelCatalogCache();
+  // These rows carry the provider's prices, so the price table and the cost tiers are out of date.
+  if (!usesCatalogPricing(providerId)) return;
+  invalidateDbCache("pricing");
+  try {
+    notifyTierCacheClear();
+  } catch {
+    // fail-open: a missed tier refresh must never break a model sync
+  }
 }
 
 /**
@@ -96,7 +112,7 @@ export function finishSyncedAvailableModelsWrite(): void {
  */
 export async function deleteSyncedAvailableModelsForProvider(providerId: string): Promise<number> {
   const changes = legacy.removeProviderCatalogs(providerId);
-  if (changes > 0) finishSyncedAvailableModelsWrite();
+  if (changes > 0) finishSyncedAvailableModelsWrite(providerId);
   return changes;
 }
 
@@ -127,10 +143,11 @@ export function persistCanonicalSyncedAvailableModels<T>(
   } else {
     legacy.writeConnectionCatalog(key, JSON.stringify(normalizedModels));
   }
-  finishSyncedAvailableModelsWrite();
+  const providerId = key.split(":")[0];
+  finishSyncedAvailableModelsWrite(providerId);
   // Skip when no declared window changed: the reconcile would only re-scan for nothing.
   if (windowSignature(existingModels) !== windowSignature(normalizedModels)) {
-    scheduleReconcileAfterSyncWrite(key.split(":")[0]);
+    scheduleReconcileAfterSyncWrite(providerId);
   }
   return true;
 }

@@ -184,7 +184,9 @@
     "quota": {
       "description": "プロバイダーのクォータ使用状況を表示",
       "provider": "プロバイダーIDで絞り込み",
-      "check": "新しいリクエストに対してクォータが利用可能かどうかを表示"
+      "check": "新しいリクエストに対してクォータが利用可能かどうかを表示",
+      "subscriptionWindows": "キャッシュされたサブスクリプションWindows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% ( {resetAt}をリセット)"
     },
     "agy": {
       "description": "ローカルでサインインしている Antigravity CLIアカウントのクォータを表示する",

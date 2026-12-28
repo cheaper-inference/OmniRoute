@@ -207,40 +207,41 @@ Tất cả những điều này đều yêu cầu xác thực quản lý (loopba
 
 ## CLI
 
-CLI của OmniRoute cung cấp các lệnh về chi phí, mức sử dụng và giá (được đăng ký trong
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)).
+CLI của OmniRoute hiển thị các lệnh chi phí, cách sử dụng và giá cả (được đăng ký trong [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ).
 
 ### `omniroute cost`
 
-Báo cáo chi phí được tổng hợp từ `/api/usage/analytics`.
+Một báo cáo chi phí được tổng hợp từ `/api/usage/analytics`.
 
 ```bash
-omniroute cost                          # 30 ngày gần nhất, nhóm theo nhà cung cấp
-omniroute cost --period 7d              # 7 ngày gần nhất
-omniroute cost --group-by model         # nhóm theo provider | model | combo | api-key | day
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-Các cột: nhóm, số yêu cầu, token đầu vào/đầu ra, chi phí (USD) và % tổng chi phí. Một dòng tổng cộng
-được in ở cuối (không hiển thị khi dùng `--quiet` hoặc `--output json`).
+Các cột: nhóm, yêu cầu, mã thông báo in/out, chi phí (USD) và % trên tổng số. Một dòng tổng lớn được in ở cuối (được chặn bằng `--quiet` hoặc `--output json`).
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # tổng hợp chi phí theo từng nhà cung cấp
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Ngân sách
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+Chạy `omniroute usage agy` trên máy mà bạn đăng nhập vào Antigravity CLI. Nó chuyển tiếp [báo cáo hạn ngạch gốc](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) từ `agy usage`. Cả `--json` và `--output json` đều trả về phản hồi JSON gốc. Báo cáo thuộc về tài khoản đã đăng nhập vào CLI địa phương đó. Đối với số dư tín dụng đã mua, hãy mở [bảng `/credits`](https://antigravity.google/docs/cli/commands/credits/) gốc . Việc sử dụng tín dụng là tùy chọn tham gia. Bật [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) trong cài đặt Antigravity CLI để tài khoản cá nhân đủ điều kiện chi tiêu tín dụng sau khi hết hạn ngạch gói của bạn.
 
 ### `omniroute pricing`
 
@@ -253,8 +254,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show` đọc dữ liệu từ `GET /api/pricing/defaults`. Để chỉnh sửa giá của từng mô hình,
-> hãy sử dụng trang **Định giá** trên bảng điều khiển hoặc `PATCH /api/pricing`.
+> `pricing defaults show` đọc `GET /api/pricing/defaults`. Thay vào đó, để chỉnh sửa giá của từng mẫu, hãy sử dụng** Định giá** trang bảng điều khiển hoặc `PATCH /api/pricing`.
 
 ---
 

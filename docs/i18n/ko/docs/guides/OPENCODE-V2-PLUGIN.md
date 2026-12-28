@@ -125,6 +125,12 @@ Gemini는 도구 선언에 `$schema` 또는 `additionalProperties`가 포함된 
 
 환경 변수는 오픈코드 서버 프로세스에 도달해야 합니다. 호스트가 서비스로 실행될 때 `opencode models` 실행하는 셸과 서버 환경이 다르기 때문에 서버가 읽는 위치에서 키를 내보냅니다.
 
+### Codex OAuth 모델의 PDF 첨부 파일
+
+OpenCode v2는 OmniRoute 게이트웨이에서 광고하는 입력 양식을 사용합니다. 직접 OpenAI 연결에는 자체 카탈로그가 있으므로 동일한 모델 이름이 다른 기능을 나타낼 수 있습니다. `cx/` 접두사는 직접 OpenAI API 아닌 OmniRoute 의 Codex OAuth 공급자를 선택합니다.
+
+게이트웨이 `GET /v1/models` 의 `cx/` 항목이 `input_modalities` 의 `text` 및 `image` 만 나열하는 경우 플러그인은 해당 항목에 대한 PDF 입력을 광고하지 않습니다. 이미지 첨부 플래그는 PDF 지원을 의미하지 않습니다. 게이트웨이가 이미 `pdf` 나열하지만 OpenCode 나열하지 않는 경우 플러그인이 캐시된 카탈로그를 새로 고치도록 허용한 다음 선택기가 여전히 오래되면 OpenCode 다시 시작하십시오. 입력 양식만 변경하면 실행 중인 호스트에서 다시 로드를 트리거하지 않고도 캐시된 카탈로그를 업데이트할 수 있습니다. 게이트웨이에 `pdf` 나열되지 않으면 새로 고치거나 다시 시작해도 추가되지 않습니다. PDF 첨부 파일이 필요할 때 PDF 입력을 명시적으로 알리는 경로를 사용하십시오.
+
 ## 함께 보기
 
 - [CLI-INTEGRATIONS.md](CLI-INTEGRATIONS.md) — 경량 openai 호환 OpenCode 설정을 포함한 모든 `setup-*` CLI 통합.

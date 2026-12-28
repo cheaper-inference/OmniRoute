@@ -10,6 +10,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import { getProviderModels } from "../../open-sse/config/providerModels.ts";
 import {
   getRegisteredProviderEffortBaseModelId,
   isRegisteredProviderEffortVariant,
@@ -49,4 +50,27 @@ test("a Codex -ultra alias still does not grow nested synced effort variants (#1
     supportedThinkingEfforts: ["low", "medium", "high", "xhigh", "max", "ultra"],
   };
   assert.equal(shouldExposeSyncedEffortVariants(ultraModel), false);
+});
+
+test("a curated effort variant resolves to its declared live model across naming differences", () => {
+  const variant = "claude-fable-5-1-thinking-high";
+  assert.equal(getRegisteredProviderEffortBaseModelId("cursor", variant), "claude-fable-5-1");
+  assert.equal(isModelInLiveCatalog("cursor", variant, new Set(["claude-fable-5-1"])), true);
+  assert.equal(
+    isModelInLiveCatalog("cursor", variant, new Set(["claude-fable-5-1-thinking"])),
+    false
+  );
+});
+
+test("effort variants require both a terminal effort suffix and a base mapping", () => {
+  const registered = new Set(getProviderModels("cursor").map((model) => model.id));
+  for (const id of ["cursor-grok-4.6-xhigh", "auto", "claude-fable-5-1-thinking-high-1m"]) {
+    assert.ok(registered.has(id), id);
+  }
+  assert.equal(getRegisteredProviderEffortBaseModelId("cursor", "cursor-grok-4.6-xhigh"), null);
+  assert.equal(isRegisteredProviderEffortVariant("cursor", "auto"), false);
+  assert.equal(
+    isRegisteredProviderEffortVariant("cursor", "claude-fable-5-1-thinking-high-1m"),
+    false
+  );
 });

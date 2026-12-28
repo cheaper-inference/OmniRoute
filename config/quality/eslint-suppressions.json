@@ -69,11 +69,6 @@
       "count": 12
     }
   },
-  "open-sse/executors/default.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "open-sse/executors/devin-cli.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
@@ -147,16 +142,6 @@
   "open-sse/executors/t3-chat-web.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 11
-    }
-  },
-  "open-sse/executors/tinycms.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 3
-    }
-  },
-  "open-sse/executors/tinycmsSigner.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
     }
   },
   "open-sse/handlers/chatCore/executorHelpers.ts": {
@@ -293,21 +278,11 @@
   },
   "open-sse/services/accountFallback.ts": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 3
-    }
-  },
-  "open-sse/services/adobeFireflySession.ts": {
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
   },
   "open-sse/services/agentrouterQuotaFetcher.ts": {
     "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "open-sse/services/alibabaFreeTierQuotaFetcher.ts": {
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
   },
@@ -505,7 +480,7 @@
   },
   "open-sse/services/usage.ts": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 3
+      "count": 2
     }
   },
   "open-sse/services/usage/glm.ts": {
@@ -525,7 +500,7 @@
   },
   "open-sse/transformer/responsesTransformer.ts": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 3
+      "count": 2
     }
   },
   "open-sse/translator/helpers/schemaCoercion.ts": {
@@ -596,11 +571,6 @@
   "src/app/(dashboard)/dashboard/cli-agents/CliAgentsPageClient.tsx": {
     "no-restricted-syntax": {
       "count": 4
-    }
-  },
-  "src/app/(dashboard)/dashboard/cli-code/components/AntigravityToolCard.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
     }
   },
   "src/app/(dashboard)/dashboard/cli-code/components/ClineToolCard.tsx": {
@@ -808,11 +778,6 @@
       "count": 1
     }
   },
-  "src/app/api/cli-tools/kilo-settings/route.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "src/app/api/combos/duplicate/route.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 2
@@ -864,11 +829,6 @@
     }
   },
   "src/app/api/oauth/kiro/auto-import/route.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/app/api/providers/[id]/models/discovery/providerModelsConfig.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
@@ -929,11 +889,6 @@
     }
   },
   "src/app/api/v1/audio/speech/route.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/app/api/v1/embeddings/route.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
@@ -1323,24 +1278,9 @@
       "count": 1
     }
   },
-  "src/lib/skills/a2a.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
-    }
-  },
-  "src/lib/skills/builtin/browser.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "src/lib/skills/githubCollector.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
-    }
-  },
-  "src/lib/skills/hybrid.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 7
     }
   },
   "src/lib/skills/memoryBuiltins.ts": {
@@ -1349,11 +1289,6 @@
     }
   },
   "src/lib/skills/schemas.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/lib/sseTextTransform.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
@@ -1583,7 +1518,7 @@
   },
   "src/sse/handlers/chat.ts": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 8
+      "count": 7
     }
   },
   "tests/benchmarks/pipeline-accuracy.test.ts": {
@@ -2407,14 +2342,6 @@
       "count": 6
     }
   },
-  "tests/unit/cli-combo-suggest-commands.test.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 14
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "tests/unit/cli-completion-dynamic.test.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 11
@@ -2525,7 +2452,7 @@
   },
   "tests/unit/cli-openapi-commands.test.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 6
+      "count": 2
     },
     "@typescript-eslint/no-unused-vars": {
       "count": 1
@@ -2612,7 +2539,7 @@
   },
   "tests/unit/cli-skills-commands.test.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 16
+      "count": 14
     }
   },
   "tests/unit/cli-stop-supervisor-respawn-9455.test.ts": {
@@ -2662,7 +2589,7 @@
   },
   "tests/unit/cli-usage.test.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 17
+      "count": 10
     }
   },
   "tests/unit/cli-webhooks-commands.test.ts": {
@@ -2788,11 +2715,6 @@
   },
   "tests/unit/combo-same-provider-cascade.test.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
-  "tests/unit/combo-session-stickiness.test.ts": {
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
   },
@@ -3238,11 +3160,6 @@
     }
   },
   "tests/unit/embeddings-auth.test.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "tests/unit/embeddings-nvidia-input-type.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
@@ -4319,11 +4236,6 @@
   },
   "tests/unit/signature-cache.test.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
-  "tests/unit/silent-sse-close-7699.test.ts": {
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
   },

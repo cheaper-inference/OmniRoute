@@ -14,7 +14,6 @@ import { vertexGenerateVideo } from "../executors/vertexMedia.ts";
 import { handleGoogleFlowVideoGeneration } from "./videoGeneration/googleFlowHandler.ts";
 import { handleDeepinfraVideoGeneration } from "./videoGeneration/deepinfraHandler.ts";
 import { handleLeonardoVideoGeneration } from "./videoGeneration/leonardoHandler.ts";
-import { handleRenderhourVideoGeneration } from "./videoGeneration/renderhourHandler.ts";
 import { handleDashscopeVideoGeneration } from "./videoGeneration/dashscopeHandler.ts";
 import { handleMinimaxVideoGeneration } from "./videoGeneration/minimaxHandler.ts";
 import { handleNovitaVideoGeneration } from "./videoGeneration/novitaHandler.ts";
@@ -33,6 +32,7 @@ import {
 import { abortedVideoResult, POLL_ABORTED, pollJsonAfter } from "./videoGeneration/abort.ts";
 import { sleep } from "../utils/sleep.ts";
 import { clampVideoPollIntervalMs, clampPollTimeoutMs } from "../utils/pollBounds.ts";
+import { MAX_VIDEO_POLL_TIMEOUT_MS, clampPollBody } from "../utils/pollOptions.ts";
 import {
   downloadResultVideo,
   extractRunwayFailureMessage,
@@ -59,6 +59,7 @@ import {
 import { saveCallLog, saveRequestUsage } from "@/lib/usageDb";
 import { getAllCustomModels } from "@/lib/db/models";
 import { sanitizeErrorMessage } from "../utils/error.ts";
+import { readResponseTextWithinCap } from "../utils/responseBodyCap.ts";
 import {
   ASSIGNED_PROXY_UNAVAILABLE,
   runWithAssignedConnectionProxy,
@@ -69,6 +70,18 @@ import {
   getConfiguredTimeout,
 } from "@/shared/utils/fetchTimeout";
 import { handleFalVideoGeneration } from "./mediaGeneration/fal.ts";
+
+/** A provider JSON body under the shared non-streaming byte cap; an over-cap body throws. */
+async function readJsonWithinCap(res: Response) {
+  return JSON.parse(await readResponseTextWithinCap(res));
+}
+
+const VIDEO_PROVIDER_ERROR_FALLBACK = "Video provider error";
+
+/** A provider error body under the same cap; an unreadable or over-cap body reads as a fixed text. */
+function readErrorTextWithinCap(res: Response, fallback = VIDEO_PROVIDER_ERROR_FALLBACK) {
+  return readResponseTextWithinCap(res).catch(() => fallback);
+}
 
 /**
  * Resolve the base URL for OpenAI-compatible video generation endpoints.
@@ -176,15 +189,18 @@ export async function recordVideoJobCall({
       duration: durationMs,
       ...(error ? { error } : {}),
     }),
-    saveRequestUsage({
-      provider,
-      model,
-      endpoint: "video",
-      status: String(status),
-      success: result.success,
-      latencyMs: durationMs,
-      ...(error ? { errorCode: error.slice(0, 200) } : {}),
-    }),
+    saveRequestUsage(
+      {
+        provider,
+        model,
+        endpoint: "video",
+        status: String(status),
+        success: result.success,
+        latencyMs: durationMs,
+        ...(error ? { errorCode: error.slice(0, 200) } : {}),
+      },
+      { deduplicate: false }
+    ),
   ]);
 }
 
@@ -234,6 +250,12 @@ async function handleVideoGeneration({
   if (provider === "openrouter") {
     const routing = await applyOpenRouterRouting(body, "video");
     if ("error" in routing) return { success: false, ...routing };
+  }
+
+  // xAI validates its own timing and answers 400 for out-of-range values; clamping first
+  // would hide that. Every other provider gets the shared bounds.
+  if (getVideoProvider(provider)?.format !== "xai-video") {
+    body = clampPollBody(body, MAX_VIDEO_POLL_TIMEOUT_MS);
   }
   const providerConfig = getVideoProvider(provider);
   if (!providerConfig) {
@@ -371,11 +393,7 @@ async function handleVideoGeneration({
   }
 
   if (providerConfig.format === "kie-video") {
-    return handleKieVideoGeneration({ model, provider, providerConfig, body, credentials, log });
-  }
-
-  if (providerConfig.format === "renderhour-video") {
-    return handleRenderhourVideoGeneration({
+    return handleKieVideoGeneration({
       model,
       provider,
       providerConfig,
@@ -383,7 +401,6 @@ async function handleVideoGeneration({
       credentials,
       log,
       signal,
-      recordCall: recordVideoJobCall,
     });
   }
 
@@ -446,6 +463,7 @@ async function handleVideoGeneration({
       body,
       credentials,
       log,
+      signal,
     });
   }
 
@@ -457,6 +475,7 @@ async function handleVideoGeneration({
       body,
       credentials,
       log,
+      signal,
     });
   }
 
@@ -613,11 +632,11 @@ async function handleVeoAiFreeVideoGeneration({ model, provider, body, credentia
     return {
       success: false,
       status: upstreamResponse.status || 502,
-      error: await upstreamResponse.text().catch(() => "Video provider error"),
+      error: await readErrorTextWithinCap(upstreamResponse),
     };
   }
 
-  const payload = await upstreamResponse.json().catch(() => null);
+  const payload = await readJsonWithinCap(upstreamResponse).catch(() => null);
   const item = Array.isArray(payload?.data) ? payload.data[0] : null;
   if (
     !payload ||
@@ -794,7 +813,7 @@ async function handleSDWebUIVideoGeneration({ model, provider, providerConfig, b
     });
 
     if (!response.ok) {
-      const errorText = await response.text();
+      const errorText = await readErrorTextWithinCap(response);
       if (log)
         log.error("VIDEO", `${provider} error ${response.status}: ${errorText.slice(0, 200)}`);
       saveCallLog({
@@ -809,7 +828,7 @@ async function handleSDWebUIVideoGeneration({ model, provider, providerConfig, b
       return { success: false, status: response.status, error: errorText };
     }
 
-    const data = await response.json();
+    const data = await readJsonWithinCap(response);
     // SD WebUI AnimateDiff returns { video: "base64..." } or { images: [...] }
     const videos = [];
     if (data.video) {
@@ -877,6 +896,7 @@ async function handleKieVideoGeneration({
   body,
   credentials,
   log,
+  signal = null,
 }: {
   model: string;
   provider: string;
@@ -900,6 +920,7 @@ async function handleKieVideoGeneration({
     info: (scope: string, message: string) => void;
     error: (scope: string, message: string) => void;
   } | null;
+  signal?: AbortSignal | null;
 }) {
   const startTime = Date.now();
   const timeoutMs = clampPollTimeoutMs(body.timeout_ms, 300000);
@@ -950,6 +971,7 @@ async function handleKieVideoGeneration({
       token,
       timeoutMs,
       pollIntervalMs,
+      signal,
     });
 
     if (state === "success") {
@@ -1048,7 +1070,7 @@ async function handleRunwayVideoGeneration({
     });
 
     if (!submitResponse.ok) {
-      const errorText = await submitResponse.text();
+      const errorText = await readErrorTextWithinCap(submitResponse);
       if (log) {
         log.error(
           "VIDEO",
@@ -1067,7 +1089,7 @@ async function handleRunwayVideoGeneration({
       return { success: false, status: submitResponse.status, error: errorText };
     }
 
-    const submitData = await submitResponse.json();
+    const submitData = await readJsonWithinCap(submitResponse);
     const taskId = typeof submitData?.id === "string" ? submitData.id : "";
     if (!taskId) {
       const errorText = `Runway submit did not return task id: ${JSON.stringify(submitData).slice(0, 400)}`;
@@ -1093,7 +1115,9 @@ async function handleRunwayVideoGeneration({
       );
 
       if (!taskResponse.ok) {
-        const errorText = await taskResponse.text();
+        const errorText = await readErrorTextWithinCap(taskResponse);
+        // The capped read swallows its own failure, an abort included: re-check the signal.
+        if (signal?.aborted) return abortedVideoResult();
         if (log) {
           log.error(
             "VIDEO",
@@ -1113,7 +1137,7 @@ async function handleRunwayVideoGeneration({
         return { success: false, status: taskResponse.status, error: errorText };
       }
 
-      const task = await taskResponse.json();
+      const task = await readJsonWithinCap(taskResponse);
       lastTask = task;
       const status = String(task?.status || "").toUpperCase();
 
@@ -1222,6 +1246,27 @@ async function deliverHaiperVideo({ videoUrl, model, provider, startTime, signal
   };
 }
 
+/** Log an unreadable Haiper submission answer and turn it into a 502 handler result. */
+function haiperSubmissionReadFailure(
+  err: Error,
+  { provider, model, startTime }: { provider: string; model: string; startTime: number }
+) {
+  saveCallLog({
+    method: "POST",
+    path: "/v1/videos/generations",
+    status: 502,
+    model: `${provider}/${model}`,
+    provider,
+    duration: Date.now() - startTime,
+    error: err.message,
+  }).catch(() => {});
+  return {
+    success: false,
+    status: 502,
+    error: sanitizeErrorMessage(err) || "Video provider error",
+  };
+}
+
 async function handleHaiperVideoGeneration({
   model,
   provider,
@@ -1239,7 +1284,7 @@ async function handleHaiperVideoGeneration({
     body: JSON.stringify({ prompt: body.prompt, duration: 4, aspect_ratio: "16:9" }),
   });
   if (!res.ok) {
-    const errorText = await res.text();
+    const errorText = await readErrorTextWithinCap(res);
     saveCallLog({
       method: "POST",
       path: "/v1/videos/generations",
@@ -1251,7 +1296,13 @@ async function handleHaiperVideoGeneration({
     }).catch(() => {});
     return { success: false, status: res.status, error: errorText };
   }
-  const { job_id } = await res.json();
+  let job_id: unknown;
+  try {
+    ({ job_id } = await readJsonWithinCap(res));
+  } catch (err) {
+    // An over-cap (or unparsable) submission answer is a provider failure, not a rejection.
+    return haiperSubmissionReadFailure(err, { provider, model, startTime });
+  }
   const deadline = Date.now() + 300000;
   while (Date.now() < deadline) {
     const status = await pollJsonAfter(

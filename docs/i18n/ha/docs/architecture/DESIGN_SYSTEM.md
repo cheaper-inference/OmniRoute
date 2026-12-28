@@ -9,24 +9,14 @@
 > `packages/ui-kit/UPSTREAM.md`, kuma `npm run check:ui-kit-snapshot` yana kare shi). Light shi ne jigon
 > hukuma; zaɓin tsoho shi ne `system`. Palette na tsoho shi ne bayyanar **Editions** ta kit ɗin
 > (launukan takarda masu dumi da tsaka-tsaki, da lafazin tagulla `#e5ac82`, `packages/ui-kit/src/ci-editions.css`); Saituna →
-> Bayyanar → Palette na launi yana ba da **Classic**, wato tokens na asali na kit ɗin tare da lafazin launin lime. Switzer
-> shi ne iyalin font guda ɗaya don UI, rubutun nuni da rubutun lamba (`--ci-font-ui`; `--ci-font-display` da
-> `--ci-font-mono` suna komawa gare shi), kuma kit ɗin da kansa ne ke karɓar nauyinsa (`packages/ui-kit/src/ci-fonts.css`,
-> wanda `ci-tokens.css` ke shigo da shi). Rubutun da Switzer ba ya ɗauke da su suna komawa ga glyph ɗin wani font ɗaya bayan ɗaya (`src/app/globals.css`):
-> Inter don Cyrillic, Greek da Vietnamese, sannan Vazirmatn don rubutun Arabic kawai a ƙarƙashin `html[dir="rtl"]`.
-> Kowace alama glyph ce ta Lucide.
+> Bayyanar → Launi palette yayi** Classic** , Alamomin tushe na kit tare da lafazin lemun tsami.
+> UI da rubutu na nuni suna amfani da Inter mai ɗaukar nauyin kai, gami da rukunin sa na Cyrillic, Greek da Vietnamese.
+> Komawar rubutun Larabci shine Vazirmatn a ƙarƙashin `html[dir="rtl"]` a cikin `src/app/globals.css`.
+> Lambar tana amfani da tarin `--ci-font-code` monospace. Kowane gunki shine Lucide glyph.
 
 ## 1. Inda abubuwa suke
 
-- **Kit.** `packages/ui-kit/src` kwafi ne byte-da-byte da `src/` na upstream a commit ɗin da aka kulle a
-  `packages/ui-kit/UPSTREAM.md` (wanda kuma ke rubuta izinin lasisi); `PATCHES.md` yana jera faci na gida (babu).
-  Ana amfani da shi kai tsaye a matsayin source, ba tare da build ba: `next.config.mjs` yana transpile ɗinsa,
-  sannan `tsconfig.json` yana taswirar `@omniroute/ui-kit` → `packages/ui-kit/src` da `@omniroute/ui-kit/*` →
-  `packages/ui-kit/src/*` (`vitest.config.ts` da `vitest.mcp.config.ts` ma suna ɗauke da alias iri ɗaya). Ana shigo
-  da component na kit ta subpath ɗinsa (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`…), kada a taɓa
-  shigo da shi ta cikin barrel na `@omniroute/ui-kit`: barrel ɗin yana shigar da kowane component (har da date picker)
-  cikin kowane mai shigowa. Stylesheet na kit yana shigowa ta `src/app/globals.css`
-  (`@import "../../packages/ui-kit/src/ci-styles.css"`, cikakken sheet: `ci-ui.css` na core da kuma kowane rukunin pattern).
+- **Kit.** Ana siyar da `packages/ui-kit/src` daga ƙaddamarwa a cikin `packages/ui-kit/UPSTREAM.md`, wanda ke yin rikodin izinin lasisi da canje-canjen rubutun da aka yi amfani da su yayin daidaitawa. Ana cinye kit ɗin azaman tushe, ba tare da ginawa ba: `next.config.mjs` yana jujjuya shi, kuma taswirorin `tsconfig.json` `@omniroute/ui-kit` → `packages/ui-kit/src` da `@omniroute/ui-kit/*` → `packages/ui-kit/src/*` (`vitest.config.ts` da `vitest.mcp.config.ts` suna ɗauke da laƙabi iri ɗaya). Shigo da kayan kit ta hanyar ƙarƙashinsa (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`…), ba ta cikin ganga `@omniroute/ui-kit` : ganga tana jan kowane sashi (ciki har da mai ɗaukar kwanan wata) cikin kowane mai shigo da kaya. Salon kit ɗin yana shiga ta hanyar `src/app/globals.css` (`@import "../../packages/ui-kit/src/ci-styles.css"`, cikakken takardar: ainihin `ci-ui.css` da kowane dangi mai ƙima).
 - **Alamomi.** `packages/ui-kit/src/ci-tokens.css` yana bayyana alamomin `--ci-*`; `src/app/globals.css` yana haɗa
   su da tsoffin sunayen OmniRoute (`--color-*`, `--radius-*`, `--font-sans`/`--font-mono`, `--table-*`,
   `--orch-status-*`, `--color-fd-*`), domin karatun `var(--color-*)` da kayan aikin Tailwind su ci gaba da aiki.
@@ -158,8 +148,7 @@
      saita shi: saita shi yana sa kowane utility na nauyi, tracking da leading a ƙarƙashinsa ya
      fara aiki nan take, saboda haka wannan ƙa’ida da guard suna buƙatar a duba su a cikin canji
      ɗaya (guard yana kasa idan attribute ɗin ya bayyana ƙarƙashin `src/`).
-5. Headings: `.ci-heading` don taken shafi da sashe; `.ci-dashboard-display` kawai don manyan
-   rubutun nuni marasa yawa, kamar lambar matsayin shafin kuskure. Dukansu suna amfani da Switzer.
+5. Kanun labarai: `.ci-heading` don taken shafi da sashe; `.ci-dashboard-display` kawai don babba, rubutun nuni mara ƙarfi kamar lambar matsayi na shafin kuskure. Dukansu suna amfani da Inter.
 6. `tests/unit/dashboard-kit-sweep.test.ts` yana kula da amfani da kit: babu Material ligature span
    a ƙarƙashin `src/app` ko `src/shared/components`; a cikin bishiyar dashboard
    (`src/app/(dashboard)` da `src/shared/components`) babu raw `<select>`, `<textarea>` ko
@@ -258,25 +247,8 @@ amfani da shi a kan hoto tsayayye, kuma ana samar da su ne, ba a zana su da hann
 `tests/unit/docs/readme-*-svg.test.ts`, ɗaya ga kowane zane, kowannensu yana kwatanta fayil ɗin da aka
 ajiye byte-da-byte da abin da mai samarwarsa ya fitar (aikin `test-unit`).
 
-- **Alamu.** `scripts/docs/readme-diagram-theme.mjs` yana kwafe palet ɗin Editions (yanayin kamanni na asali) daga
-  `packages/ui-kit/src/ci-editions.css` (wanda aka kulle shi da wannan fayil ta
-  `tests/unit/docs/readme-diagram-theme.test.ts`, wanda kuma ke duba WCAG AA ga kowane launin rubutu a kan kowane
-  fili a cikin tsare-tsaren biyu; banda guda ɗaya, `warn` na haske, shi ne gargaɗin kit da aka duƙufa da kashi 10%
-  saboda ƙimar kit ɗin ita ce 4.46:1 a kan canvas) kuma yana bayyana matsayin rubutu bisa ma'aunin nau'in kit
-  (`ci-tokens.css`): Switzer a nauyin kit ɗin (400/500/600, nuni a 500) da tazarar haruffa ga
-  komai, sai matsayin lambar (`.cmd`, `.term`, `.term-lg`, `.mono`, `.mono-sm`, `.mono-xs`), waɗanda
-  suke IBM Plex Mono kuma ana amfani da su ne kawai don umarni, URLs, masu gano abubuwa da allunan tashar.
-  Ƙimomin haske suna kan `:root`, na duhu kuma suna bayan `prefers-color-scheme: dark`, a cikin fayil ɗin, don kowane
-  hoto ya bi tsarin launi na mai kallo a GitHub.
-- **Fututoci.** GitHub Markdown ba ya ɗauke da CSS, kuma wakilin camo yana toshe duk wata buƙatar waje, saboda haka nau'in kit
-  dole ne ya kasance a cikin fayil ɗin. `scripts/docs/readme-outline.mjs`, mataki na ƙarshe na kowane mai samarwa, yana
-  tsara matsayin Switzer ta amfani da HarfBuzz kuma yana zana su a matsayin siffofin vector (`<defs>` paths da `<use>`),
-  tare da kibiyoyi da alamomin lissafi da Switzer ba shi da su waɗanda aka zana bisa ma'auninsa. Siffofi, ba font da aka
-  saka ba: lasisin Switzer (`packages/ui-kit/src/fonts/FFL.txt`) ya hana rage ƙananan haruffa da sauya tsari ba tare da
-  izini a rubuce ba, kuma yana ba da damar zane-zanen vector, don haka kada a sake gabatar da Switzer `@font-face` ko
-  `data:` URI. Font guda ɗaya da ya rage a cikin fayil shi ne ƙaramin sashin IBM Plex Mono mai lasisin OFL don abin da
-  ya kasance ainihin rubutun lamba (`scripts/docs/readme-fonts.mjs`), wanda aka gina daga waɗannan haruffa; duk glyph
-  ɗin da ba zai iya sakawa ba yana jefa kuskure.
+- **Alamu.** `scripts/docs/readme-diagram-theme.mjs` yana kwafin palette na Editions (ƙananan tsoho) daga `packages/ui-kit/src/ci-editions.css` (wanda aka liƙa da wancan fayil ta `tests/unit/docs/readme-diagram-theme.test.ts`, wanda kuma yana bincika WCAG AA ga kowane launi rubutu akan kowane farfajiya a cikin makircin biyu; ɗayan ɗayan, `warn` mai haske, shine faɗakarwar kit ɗin ya yi duhu 10 % saboda ƙimar kit ɗin shine 4.46: 1 akan zane) kuma yana bayyana ma'aunin kit'g `ci-tokens.css` Inter tana amfani da ma'aunin kit ɗin (400/500/600, nuni a 500) da bin diddigin komai, sai dai matsayin lambar (`.cmd`, `.term`, `.term-lg`, `.mono`, `.mono-sm`, `.mono-xs`), waɗanda suke IBM Plex Mono kuma suna kawai don umarni, URLs, masu ganowa da allon tasha. Ƙimar haske suna zaune akan `:root`, darajoji masu duhu a bayan `prefers-color-scheme: dark`, cikin fayil ɗin, don haka kowane hoto yana bin tsarin mai kallo akan GitHub.
+- **Fonts.** Wakilin hoton GitHub yana toshe buƙatun rubutu na waje. Kowane janareta yana amfani da `scripts/docs/readme-outline.mjs` don siffata Inter tare da HarfBuzz kuma ya zana shi azaman ƙayyadaddun vector (hanyoyin `<defs>` da `<use>`). Mai gabatarwa yana zana kibau da alamomin da suka ɓace daga rukunin Latin na Inter. Lambar tana tsayawa azaman rubutu ta amfani da zuriyar OFL IBM Plex Mono da aka gina daga haruffan zane (`scripts/docs/readme-fonts.mjs`). Janareta ya kasa idan ba zai iya shigar da lambar glyph ba.
 - **Sake samarwa.** `npm run docs:readme-diagrams` yana sake rubuta dukkan goma sha biyu cikin tsarin README kuma yana
   buga layi guda ga kowane fayil tare da girmansa. Mai samarwa guda ɗaya ma yana aiki shi kaɗai
   (`node scripts/docs/gen-readme-<name>.mjs`;
@@ -302,7 +274,8 @@ ajiye byte-da-byte da abin da mai samarwarsa ya fitar (aikin `test-unit`).
 ## 7. Fihirisar manazarta
 
 - `src/app/globals.css` — gadar token, sauye-sauyen `.dark`, ƙarin abubuwan OmniRoute na `@layer components`
-- `packages/ui-kit/UPSTREAM.md` — takamaiman commit na upstream da izinin lasisi; `packages/ui-kit/PATCHES.md`
+- `packages/ui-kit/UPSTREAM.md` — ya haɗa alƙawarin sama, ba da izini da sauye-sauyen aiki tare
+- `packages/ui-kit/PATCHES.md` — na musamman na gida faci
 - `packages/ui-kit/src/ci-tokens.css`, `packages/ui-kit/src/ci-editions.css`, `packages/ui-kit/src/ci-ui.css`,
   `packages/ui-kit/src/keak-brand.tsx`
 - `src/shared/components/index.tsx` da adapters da ke kusa da shi; `src/shared/components/layouts/DashboardShell.tsx`,

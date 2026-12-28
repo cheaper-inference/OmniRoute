@@ -1,1 +1,0 @@
-- **chore(security):** `resolveSsoApiKeySecret` in `src/shared/utils/apiKeyPolicy.ts` is no longer exported. Only the module's own policy resolution calls it, so the SSO shadow-key lookup behaves as before (follow-up to #22363). ([#22845](https://github.com/cheaper-inference/OmniRoute/pull/22845))

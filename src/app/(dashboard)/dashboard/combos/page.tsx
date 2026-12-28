@@ -29,7 +29,7 @@ import { RadioGroup } from "@omniroute/ui-kit/radio-group";
 import { Tile } from "@omniroute/ui-kit/tile";
 import Badge from "@/shared/components/Badge";
 import Button from "@/shared/components/Button";
-import GlobalModelSearchPanel from "./GlobalModelSearchPanel";
+import GlobalModelSearchPanel, { useGlobalModelSearchSelection } from "./GlobalModelSearchPanel";
 import Card from "@/shared/components/Card";
 import { CardSkeleton } from "@/shared/components/Loading";
 import EmptyState from "@/shared/components/EmptyState";
@@ -64,6 +64,7 @@ import { ComboListToolbar, ComboPaginationNav } from "./ComboListControls";
 import ComboClientPresets from "./ComboClientPresets";
 import { useComboBulkActions } from "./useComboBulkActions";
 import { ResponseValidationEditor, type ResponseValidationValue } from "./ResponseValidationEditor";
+import OutputHeadroomToggle from "./OutputHeadroomToggle";
 import ReasoningTokenBufferToggle from "./ReasoningTokenBufferToggle";
 import ComboTimeoutFields from "./ComboTimeoutFields";
 import ComboContextLengthField from "./ComboContextLengthField";
@@ -98,11 +99,13 @@ import {
   isIntelligentBuilderStrategy,
   parseQualifiedModel,
   resolveComboBuilderProviderId,
+  type ComboBuilderGlobalModelEntry,
   type ComboBuilderStage,
 } from "@/lib/combos/builderDraft";
 import { isReservedComboName } from "@/shared/constants/autoComboNames";
 import { buildDuplicateComboPayload } from "@/lib/combos/duplicatePayload";
 import { isHiddenComboStep } from "@/lib/combos/hiddenComboMemberMark";
+import ComboRouteSummary from "./ComboRouteSummary";
 import { normalizeComboConfigMode } from "@/shared/constants/comboConfigMode";
 import type { z } from "zod";
 import { comboRuntimeConfigSchema } from "@/shared/validation/schemas/combo";
@@ -1036,6 +1039,9 @@ function CombosPageContent() {
   const [activeProviders, setActiveProviders] = useState([]);
   const [metrics, setMetrics] = useState({});
   const [testResults, setTestResults] = useState(null);
+  // The test in flight; a new test or unmount aborts it so its response never lands.
+  const activeTestRef = useRef<AbortController | null>(null);
+  useEffect(() => () => activeTestRef.current?.abort(), []);
   const [testingCombo, setTestingCombo] = useState(null);
   const { copied, copy } = useCopyToClipboard();
   const notify = useNotificationStore();
@@ -1072,6 +1078,7 @@ function CombosPageContent() {
   const [promptCompressionEnabled, setPromptCompressionEnabled] = useState(false);
   const [selectedIntelligentComboId, setSelectedIntelligentComboId] = useState<string | null>(null);
   const comboDragIndexRef = useRef<number | null>(null);
+  const comboOrderRevisionRef = useRef<string | null>(null);
   const intelligentCombos = useMemo(
     () => combos.filter((combo) => isIntelligentStrategy(combo?.strategy)),
     [combos]
@@ -1110,11 +1117,12 @@ function CombosPageContent() {
 
   const fetchData = async () => {
     try {
-      const [combosRes, providersRes, metricsRes, nodesRes] = await Promise.all([
+      const [combosRes, providersRes, metricsRes, nodesRes, revisionRes] = await Promise.all([
         fetch("/api/combos"),
         fetch("/api/providers"),
         fetch("/api/combos/metrics"),
         fetch("/api/provider-nodes"),
+        fetch("/api/combos/reorder"),
       ]);
       const combosData = await combosRes.json();
       const providersData = await providersRes.json();
@@ -1123,6 +1131,11 @@ function CombosPageContent() {
 
       const nextCombos = combosRes.ok ? (combosData.combos || []).filter((c) => !c.isHidden) : null;
       if (nextCombos) setCombos(nextCombos);
+      // The revision of the order that was just read: a reorder sends it back, so the server
+      // refuses (409) a drop that was based on an order another tab or client has since changed.
+      comboOrderRevisionRef.current = revisionRes.ok
+        ? ((await revisionRes.json()).revision ?? null)
+        : null;
       if (providersRes.ok) {
         const active = (providersData.connections || []).filter(isEligibleActiveConnection);
         setActiveProviders(active);
@@ -1236,6 +1249,7 @@ function CombosPageContent() {
       const res = await fetch(`/api/combos/${id}`, { method: "DELETE" });
       if (res.ok) {
         setCombos(combos.filter((c) => c.id !== id));
+        void fetchData(); // a deletion changes the order revision; the next drag must send the new one
         notify.success(t("comboDeleted"));
       } else {
         const err = await res.json().catch(() => null);
@@ -1278,6 +1292,9 @@ function CombosPageContent() {
   };
 
   const handleTestCombo = async (combo) => {
+    activeTestRef.current?.abort();
+    const controller = new AbortController();
+    activeTestRef.current = controller;
     setTestingCombo(combo.name);
     setTestResults(null);
     try {
@@ -1285,10 +1302,13 @@ function CombosPageContent() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ comboName: combo.name }),
+        signal: controller.signal,
       });
       const data = await res.json();
+      if (controller.signal.aborted) return;
       setTestResults(data);
     } catch {
+      if (controller.signal.aborted) return;
       setTestResults({ error: t("testFailed") });
       notify.error(t("testFailed"));
     }
@@ -1409,9 +1429,11 @@ function CombosPageContent() {
     setComboDragIndex(index);
     e.dataTransfer.effectAllowed = "move";
     e.dataTransfer.setData("text/plain", combos[index]?.id || `${index}`);
-    if (e.currentTarget instanceof HTMLElement) {
+    // React clears currentTarget once the handler returns: keep the element for the timeout.
+    const target = e.currentTarget;
+    if (target instanceof HTMLElement) {
       setTimeout(() => {
-        e.currentTarget.style.opacity = "0.5";
+        target.style.opacity = "0.5";
       }, 0);
     }
   };
@@ -1447,17 +1469,23 @@ function CombosPageContent() {
       const res = await fetch("/api/combos/reorder", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ comboIds: nextCombos.map((combo) => combo.id) }),
+        body: JSON.stringify({
+          comboIds: nextCombos.map((combo) => combo.id),
+          ...(comboOrderRevisionRef.current ? { revision: comboOrderRevisionRef.current } : {}),
+        }),
       });
       const data = await res.json();
 
       if (!res.ok) {
+        // 409: the order changed since this page read it. Take the current list before the user retries.
+        if (res.status === 409) void fetchData();
         throw new Error(data.error?.message || data.error || "Failed to reorder combos");
       }
 
       if (Array.isArray(data.combos)) {
         setCombos(data.combos);
       }
+      if (typeof data.revision === "string") comboOrderRevisionRef.current = data.revision;
     } catch {
       setCombos(previousCombos);
       notify.error(getI18nOrFallback(t, "failedReorder", "Failed to save combo order"));
@@ -2177,7 +2205,7 @@ function ComboCardInner({
 
             <div className="flex items-center gap-1 mt-0.5 flex-wrap">
               {models.length === 0 ? (
-                <span className="text-xs text-text-muted italic">{t("noModels")}</span>
+                <ComboRouteSummary routes={combo.routes} />
               ) : (
                 previewModels.map((entry, index) => {
                   const { weight } = normalizeModelEntry(entry);
@@ -2810,6 +2838,8 @@ function ComboFormModal({
   const [dragOverIndex, setDragOverIndex] = useState(null);
   const [builderSelectionMode, setBuilderSelectionMode] = useState<"step" | "global">("step");
   const [globalSearchQuery, setGlobalSearchQuery] = useState("");
+  const globalSearchScope = JSON.stringify([combo?.id ?? null, isOpen, activeEndpoint]);
+  const globalSearchSelection = useGlobalModelSearchSelection(globalSearchScope, models);
 
   const builderProviders = useMemo(
     () =>
@@ -2839,8 +2869,8 @@ function ComboFormModal({
     setModels((prev) => addGlobalModelStep(prev, step) as typeof prev);
   };
 
-  const handleAddAllGlobalSearchMatches = () => {
-    setModels((prev) => addAllGlobalSearchMatches(prev, filteredGlobalModels) as typeof prev);
+  const handleAddGlobalSearchMatches = (matches: ComboBuilderGlobalModelEntry[]) => {
+    setModels((prev) => addAllGlobalSearchMatches(prev, matches) as typeof prev);
   };
 
   const builderComboRefs = (builderOptions.comboRefs || []).filter(
@@ -4089,14 +4119,16 @@ function ComboFormModal({
                 )}
 
                 <GlobalModelSearchPanel
+                  key={globalSearchScope}
                   builderSelectionMode={builderSelectionMode}
                   onSelectionModeChange={setBuilderSelectionMode}
                   globalSearchQuery={globalSearchQuery}
                   onGlobalSearchQueryChange={setGlobalSearchQuery}
+                  allGlobalModels={allGlobalModels}
                   filteredGlobalModels={filteredGlobalModels}
-                  models={models}
+                  selection={globalSearchSelection}
                   onAddOne={handleAddGlobalModelStep}
-                  onAddAll={handleAddAllGlobalSearchMatches}
+                  onAddMatches={handleAddGlobalSearchMatches}
                   t={t}
                 />
 
@@ -4538,6 +4570,7 @@ function ComboFormModal({
                     </div>
                     <div className="col-span-2">
                       <ReasoningTokenBufferToggle config={config} setConfig={setConfig} t={t} />
+                      <OutputHeadroomToggle config={config} setConfig={setConfig} t={t} />
                     </div>
                     <div>
                       <FieldLabelWithHelp
@@ -4785,7 +4818,7 @@ function ComboFormModal({
                         help={getI18nOrFallback(
                           t,
                           "advancedHelp.disableSessionStickiness",
-                          "Rotate to a different connection on every request instead of pinning a whole conversation to one connection by the first-message hash. Overrides the global default. Leave on Inherit to preserve prompt-cache hits for multi-turn chats."
+                          "Rotate to a different connection on every request instead of keeping a conversation on the account that served it. Overrides the global default. Leave on Inherit to preserve prompt-cache hits for multi-turn chats."
                         )}
                         showHelp={!isExpertMode}
                         htmlFor="combo-cfg-disable-session-stickiness"

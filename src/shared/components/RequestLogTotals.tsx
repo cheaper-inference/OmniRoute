@@ -53,6 +53,7 @@ export default function RequestLogTotals({ totals }: { totals: CallLogTotals }) 
   return (
     <section aria-label={t("title")} className="border-t border-border bg-bg-subtle px-3 py-2.5">
       <p className="text-xs font-semibold">{t("entries", { count: totals.count })}</p>
+      <p className="text-xs text-text-muted">{t("retention", { days: totals.retentionDays })}</p>
       <dl className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs">
         {metrics.map(([label, value]) => (
           <div key={label} className="flex items-baseline gap-1">

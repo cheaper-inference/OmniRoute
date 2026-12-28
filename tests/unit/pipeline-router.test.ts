@@ -359,3 +359,27 @@ interface PipelineResult {
   fallback: boolean;
   reflectVerdict: "pass" | "fail" | null;
 }
+
+test.after(async () => {
+  const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+  resetDbInstance();
+});
+
+test("an explicitly empty routing result prevents pipeline fallback", async () => {
+  let dispatched = false;
+  await assert.rejects(
+    handlePipelineCombo({
+      body: makeBody([{ role: "user", content: "Write a short example." }]),
+      combo: makeCombo({ skip_pipeline_for_tokens_under: 0 }),
+      availableModels: [],
+      handleChatCore: async () => {
+        dispatched = true;
+        return new Response();
+      },
+      log: makeLogger(),
+      settings: makeSettings(),
+    }),
+    { message: "PIPELINE_NO_MODELS" }
+  );
+  assert.equal(dispatched, false);
+});

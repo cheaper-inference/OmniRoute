@@ -24,6 +24,7 @@ const legacyMessage =
 
 for (const [code, status] of [
   ["misalignment_policy_violation", 403],
+  ["cyber_policy", 403],
   ["content_policy_violation", 400],
   ["provider_safety_rejection", 400],
 ] as const) {
@@ -201,6 +202,7 @@ test("unknown identifiers and status-conflicting safety-shaped errors remain san
 
 for (const [code, status] of [
   ["misalignment_policy_violation", 403],
+  ["cyber_policy", 403],
   ["content_policy_violation", 400],
   ["provider_safety_rejection", 400],
 ] as const) {
@@ -229,6 +231,7 @@ for (const code of ["", null, undefined]) {
 
 for (const [code, status] of [
   ["misalignment_policy_violation", 403],
+  ["cyber_policy", 403],
   ["content_policy_violation", 400],
   ["provider_safety_rejection", 400],
 ] as const) {

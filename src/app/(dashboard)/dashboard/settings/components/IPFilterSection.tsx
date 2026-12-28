@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { RadioGroup, RadioGroupItem } from "@omniroute/ui-kit/radio-group";
 import { ScopeChip } from "@omniroute/ui-kit/scope-chip";
@@ -14,29 +14,52 @@ const MODES = [
   { value: "whitelist-priority", labelKey: "ipModeWhitelistPriority", icon: "priority_high" },
 ];
 
+type IPFilterConfig = {
+  enabled: boolean;
+  mode: string;
+  blacklist: string[];
+  whitelist: string[];
+  tempBans: { ip: string; until: string; reason: string; remainingMs: number }[];
+};
+
+type ListTarget = "blacklist" | "whitelist";
+
+const EMPTY_CONFIG: IPFilterConfig = {
+  enabled: false,
+  mode: "blacklist",
+  blacklist: [],
+  whitelist: [],
+  tempBans: [],
+};
+
 export default function IPFilterSection() {
-  const [config, setConfig] = useState({
-    enabled: false,
-    mode: "blacklist",
-    blacklist: [],
-    whitelist: [],
-    tempBans: [],
-  });
+  const [config, setConfig] = useState<IPFilterConfig>(EMPTY_CONFIG);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  // Load and save failures are tracked separately: a failed save must not replace the
+  // load error and hide its Retry while the card still shows the empty default config.
+  const [loadError, setLoadError] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [newIP, setNewIP] = useState("");
-  const [listTarget, setListTarget] = useState("blacklist");
+  const [listTarget, setListTarget] = useState<ListTarget>("blacklist");
+  const inFlight = useRef(false);
   const t = useTranslations("settings");
+  const common = useTranslations("common");
 
   useEffect(() => {
     let cancelled = false;
     void (async () => {
       try {
         const res = await fetch("/api/settings/ip-filter");
-        if (res.ok) {
-          const data = await res.json();
-          if (!cancelled) setConfig(data);
+        if (!res.ok) throw new Error("ip_filter_load_failed");
+        const data = (await res.json()) as IPFilterConfig;
+        if (!cancelled) {
+          setConfig(data);
+          setLoadError(false);
         }
       } catch {
+        if (!cancelled) setLoadError(true);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -44,40 +67,80 @@ export default function IPFilterSection() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [loadAttempt]);
 
-  const updateConfig = async (updates) => {
+  // #23783: every failure used to be swallowed (`if (res.ok) ...; catch {}`), so a 401
+  // (e.g. after a password change invalidated the session) looked like a successful add
+  // and the input cleared. Return whether the write landed so the caller only clears the
+  // field on success, and render the failure instead of leaving the UI unchanged.
+  const updateConfig = async (updates: Record<string, unknown>): Promise<boolean> => {
+    // One mutation at a time: a second request would race the first response (the last
+    // one wins) and could clear `saving` while the other is still in flight.
+    if (inFlight.current) return false;
+    inFlight.current = true;
+    setSaving(true);
+    setSaveError(false);
     try {
       const res = await fetch("/api/settings/ip-filter", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(updates),
       });
-      if (res.ok) setConfig(await res.json());
-    } catch {}
-  };
-
-  const setMode = (mode) => {
-    if (mode === "disabled") {
-      updateConfig({ enabled: false });
-    } else {
-      updateConfig({ enabled: true, mode });
+      if (!res.ok) throw new Error("ip_filter_save_failed");
+      setConfig((await res.json()) as IPFilterConfig);
+      // The PUT returns the full config, so a successful save also recovers a failed load.
+      setLoadError(false);
+      return true;
+    } catch {
+      setSaveError(true);
+      return false;
+    } finally {
+      inFlight.current = false;
+      setSaving(false);
     }
   };
 
-  const addIP = () => {
-    if (!newIP.trim()) return;
-    const key = listTarget === "blacklist" ? "addBlacklist" : "addWhitelist";
-    updateConfig({ [key]: newIP.trim() });
-    setNewIP("");
+  const setMode = (mode: string) => {
+    if (mode === "disabled") {
+      void updateConfig({ enabled: false });
+    } else {
+      void updateConfig({ enabled: true, mode });
+    }
   };
 
-  const removeIP = (ip, list) => {
+  // The target is passed explicitly: reading `listTarget` here would read the value React
+  // had not committed yet when the button also called setListTarget() in the same click,
+  // so each add landed in the list chosen by the PREVIOUS click.
+  const addIP = async (target: ListTarget) => {
+    const ip = newIP.trim();
+    if (!ip) return;
+    const key = target === "blacklist" ? "addBlacklist" : "addWhitelist";
+    if (await updateConfig({ [key]: ip })) {
+      // Keep a newer draft typed while the request was in flight: only clear the field
+      // when it still holds the IP that was submitted.
+      setNewIP((current) => (current.trim() === ip ? "" : current));
+    }
+  };
+
+  const removeIP = (ip: string, list: ListTarget) => {
+    if (saving) return;
     const key = list === "blacklist" ? "removeBlacklist" : "removeWhitelist";
-    updateConfig({ [key]: ip });
+    void updateConfig({ [key]: ip });
   };
 
-  const removeBan = (ip) => updateConfig({ removeBan: ip });
+  const removeBan = (ip: string) => {
+    if (saving) return;
+    void updateConfig({ removeBan: ip });
+  };
+
+  const retryLoad = () => {
+    // A load must not race an in-flight save: the stale GET could overwrite the freshly
+    // saved config (or raise a false load error after the save landed).
+    if (inFlight.current || saving) return;
+    setLoading(true);
+    setLoadError(false);
+    setLoadAttempt((attempt) => attempt + 1);
+  };
 
   const activeMode = !config.enabled ? "disabled" : config.mode;
 
@@ -90,7 +153,7 @@ export default function IPFilterSection() {
         minItemWidth="8rem"
         value={activeMode}
         onValueChange={setMode}
-        disabled={loading}
+        disabled={loading || saving}
         className="mb-5"
       >
         {MODES.map((m) => (
@@ -108,6 +171,27 @@ export default function IPFilterSection() {
         ))}
       </RadioGroup>
 
+      {loadError && (
+        <p role="alert" className="mb-4 text-sm text-error">
+          {common("failedToLoad")}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="ml-3"
+            onClick={retryLoad}
+            disabled={loading || saving}
+          >
+            {common("retry")}
+          </Button>
+        </p>
+      )}
+
+      {saveError && (
+        <p role="alert" className="mb-4 text-sm text-error">
+          {t("settingSaveFailed")}
+        </p>
+      )}
+
       {config.enabled && (
         <div className="flex flex-col gap-4">
           {/* Add IP */}
@@ -118,16 +202,17 @@ export default function IPFilterSection() {
                 placeholder={t("ipAddressPlaceholder")}
                 value={newIP}
                 onChange={(e) => setNewIP(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && addIP()}
+                onKeyDown={(e) => e.key === "Enter" && !saving && void addIP(listTarget)}
               />
             </div>
             <div className="flex gap-1 pb-[2px]">
               <Button
                 size="sm"
                 variant={listTarget === "blacklist" ? "danger" : "secondary"}
+                disabled={saving}
                 onClick={() => {
                   setListTarget("blacklist");
-                  if (newIP.trim()) addIP();
+                  void addIP("blacklist");
                 }}
               >
                 {t("block")}
@@ -135,9 +220,10 @@ export default function IPFilterSection() {
               <Button
                 size="sm"
                 variant={listTarget === "whitelist" ? "primary" : "secondary"}
+                disabled={saving}
                 onClick={() => {
                   setListTarget("whitelist");
-                  if (newIP.trim()) addIP();
+                  void addIP("whitelist");
                 }}
               >
                 {t("allow")}
@@ -157,7 +243,7 @@ export default function IPFilterSection() {
                     key={ip}
                     tone="danger"
                     className="font-mono"
-                    onRemove={() => removeIP(ip, "blacklist")}
+                    onRemove={() => !saving && removeIP(ip, "blacklist")}
                     removeLabel={`${t("remove")} ${ip}`}
                   >
                     {ip}
@@ -179,7 +265,7 @@ export default function IPFilterSection() {
                     key={ip}
                     tone="success"
                     className="font-mono"
-                    onRemove={() => removeIP(ip, "whitelist")}
+                    onRemove={() => !saving && removeIP(ip, "whitelist")}
                     removeLabel={`${t("remove")} ${ip}`}
                   >
                     {ip}
@@ -213,6 +299,7 @@ export default function IPFilterSection() {
                       <Button
                         variant="ghost"
                         size="icon-sm"
+                        disabled={saving}
                         onClick={() => removeBan(ban.ip)}
                         aria-label={`${t("remove")} ${ban.ip}`}
                       >

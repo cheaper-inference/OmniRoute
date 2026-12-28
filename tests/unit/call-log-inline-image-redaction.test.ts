@@ -32,7 +32,8 @@ const BIG_MARKER = "[inline image: image/png, 600000 bytes, 800000 base64 chars]
 function logEntry(id: string, requestBody: unknown, pipelinePayloads?: unknown) {
   return {
     id,
-    timestamp: "2026-03-30T12:34:56.789Z",
+    // Current on purpose: rotation deletes rows older than the 7-day default retention.
+    timestamp: new Date().toISOString(),
     method: "POST",
     path: "/v1/chat/completions",
     status: 200,

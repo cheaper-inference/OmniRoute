@@ -13,6 +13,10 @@ import {
 import { createBackup } from "@/shared/services/backupService";
 import { CLAUDE_GATEWAY_ENV_KEYS } from "@/shared/constants/claudeGatewayEnv";
 import { normalizeClaudeBaseUrl } from "@/shared/services/claudeCliConfig";
+import {
+  isClaudeSettingsConnectedToOmniRoute,
+  recordClaudeGatewayUrl,
+} from "@/shared/services/claudeGatewayUrls";
 import { saveCliToolLastConfigured, deleteCliToolLastConfigured } from "@/lib/db/cliToolState";
 import { cliSettingsEnvSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
@@ -61,7 +65,9 @@ export async function GET(request: Request) {
     const parsedSettings = z
       .object({ env: z.record(z.string(), z.unknown()).optional() })
       .safeParse(settings);
-    const hasOmniRoute = parsedSettings.success && !!parsedSettings.data.env?.ANTHROPIC_BASE_URL;
+    // Not just any base URL: the user's own provider URL is not OmniRoute (#22815).
+    const hasOmniRoute =
+      parsedSettings.success && isClaudeSettingsConnectedToOmniRoute(parsedSettings.data);
 
     return NextResponse.json({
       installed: runtime.installed,
@@ -166,6 +172,14 @@ export async function POST(request: Request) {
 
     // Write new settings
     await writeOwnerOnlyFile(settingsPath, JSON.stringify(newSettings, null, 2));
+
+    // Record the URL written here so every reader recognizes it as OmniRoute's (#22815).
+    // The settings are already written: a failure here costs only that recognition.
+    try {
+      recordClaudeGatewayUrl(env.ANTHROPIC_BASE_URL);
+    } catch (error) {
+      console.warn("Could not record the Claude gateway URL:", error);
+    }
 
     // Persist last-configured timestamp
     try {

@@ -26,7 +26,7 @@ test("withChatAdmission does not invoke the handler when a second large body is 
   const first = await admitChatRequest(chatRequest("http://x/v1/responses", body), options);
   assert.equal(first.admit, true);
   // Occupy the #10437 healthy-headroom slot so the wrapper still hits today's 503
-  // path (withChatAdmission does not inject heapPressureCheck).
+  // path (options omits heapPressureCheck, so the default live probe is healthy).
   const headroom = controller.tryAcquireHealthyHeadroom();
   assert.ok(headroom);
 

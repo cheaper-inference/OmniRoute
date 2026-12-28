@@ -1,5 +1,5 @@
 import { isCodexCompactionWebReplay } from "../executors/codex/compactionReplay.ts";
-import { isValidResponsesItemId } from "./responsesItemId.ts";
+import { isCodexVideoReadCallId, isValidResponsesItemId } from "./responsesItemId.ts";
 
 type JsonRecord = Record<string, unknown>;
 type SanitizeResponsesInputOptions = {
@@ -13,6 +13,7 @@ type SanitizeResponsesInputOptions = {
   // for an openai-compatible Responses connection that opted in via
   // `providerSpecificData.preserveAgentMessageItems` (an upstream known to accept the item).
   preserveAgentMessages?: boolean;
+  preserveCodexVideoReadIds?: boolean;
 };
 const INTERNAL_ASSISTANT_PHASES = new Set(["commentary"]);
 const SERVER_ITEM_ID_PREFIX_BY_TYPE: Record<string, string> = {
@@ -57,8 +58,11 @@ function sanitizeFunctionName(name: string): string {
 
 const ITEM_ID_SANITIZE_RE = /[^a-zA-Z0-9_-]/gu;
 
-function sanitizeInputItemId(record: JsonRecord): JsonRecord {
+function sanitizeInputItemId(record: JsonRecord, preserveCodexVideoReadIds = false): JsonRecord {
   if (record.id === undefined) return record;
+  if (preserveCodexVideoReadIds && isCodexVideoReadCallId(record.type, record.id)) {
+    return record;
+  }
   if (!isValidResponsesItemId(record.id)) {
     const next = { ...record };
     delete next.id;
@@ -68,7 +72,10 @@ function sanitizeInputItemId(record: JsonRecord): JsonRecord {
   const id = record.id.replace(ITEM_ID_SANITIZE_RE, "_").slice(0, 64);
   const next = id === record.id ? record : { ...record, id };
   const type = typeof record.type === "string" ? record.type : "";
-  const expectedPrefix = SERVER_ITEM_ID_PREFIX_BY_TYPE[type];
+  const expectedPrefix =
+    type === "video_read_call" && preserveCodexVideoReadIds
+      ? "vrc_"
+      : SERVER_ITEM_ID_PREFIX_BY_TYPE[type];
   const hasExpectedPrefix = expectedPrefix
     ? id.startsWith(expectedPrefix)
     : SERVER_ITEM_ID_PATTERN.test(id);
@@ -86,6 +93,12 @@ function imageUrlToText(value: unknown): string {
   return typeof record?.url === "string" ? record.url : "";
 }
 
+// An inline data: URI would copy the whole base64 payload into the prompt text.
+function imagePlaceholderText(url: string): string {
+  if (!url || /^data:/i.test(url.trim())) return "[Image]";
+  return `[Image: ${url}]`;
+}
+
 function sanitizeContentPart(part: unknown, role: string): unknown {
   const record = toRecord(part);
   if (!record) return part;
@@ -97,17 +110,20 @@ function sanitizeContentPart(part: unknown, role: string): unknown {
     // must use `input_image` -- otherwise the Codex/Responses backend rejects
     // the replayed history with "Invalid value: 'output_text'" (#8089).
     if (role !== "assistant") {
-      const next: JsonRecord = { type: "input_image", image_url: url };
+      // Responses API requires ResponseInputImageParam.detail; a replay shape that omits
+      // it would otherwise fail upstream validation. Default to "auto" and keep any
+      // explicit value supplied by the client.
+      const next: JsonRecord = { type: "input_image", image_url: url, detail: "auto" };
       const image = toRecord(record.image_url);
       if (image?.detail !== undefined) next.detail = image.detail;
       return next;
     }
-    return { type: "output_text", text: url ? `[Image: ${url}]` : "[Image]" };
+    return { type: "output_text", text: imagePlaceholderText(url) };
   }
 
   if (role === "assistant" && record.type === "input_image") {
     const url = imageUrlToText(record.image_url);
-    return { type: "output_text", text: url ? `[Image: ${url}]` : "[Image]" };
+    return { type: "output_text", text: imagePlaceholderText(url) };
   }
 
   return part;
@@ -216,7 +232,10 @@ function sanitizeInputItem(item: unknown, options: SanitizeResponsesInputOptions
   }
 
   if (options.preserveWebSearchCalls && next.type === "web_search_call") return next;
-  next = sanitizeInputItemId(next);
+  next = sanitizeInputItemId(
+    next,
+    options?.preserveCodexVideoReadIds === true || options?.preserveAgentMessages === true
+  );
   if (isResponsesMessageItem(next)) {
     next = sanitizeMessageContent(next);
   }
@@ -275,11 +294,23 @@ function isGrokBuildReasoningItem(item: unknown): boolean {
 
 const CODEX_WEB_SEARCH_ACTIONS = new Set(["search", "open_page", "find_in_page"]);
 
-function sanitizeCodexWebSearchAction(item: unknown): unknown {
+/**
+ * Drops the parts of a replayed `web_search_call` that the OpenAI Responses backend rejects:
+ * an unsupported `action`, or the `sources` of a supported one.
+ * @param item - Responses input item.
+ * @returns The item itself, or a copy without the rejected part.
+ */
+export function sanitizeCodexWebSearchAction(item: unknown): unknown {
   const record = toRecord(item);
   if (record?.type !== "web_search_call" || record.action === undefined) return item;
   const action = toRecord(record.action);
-  if (typeof action?.type === "string" && CODEX_WEB_SEARCH_ACTIONS.has(action.type)) return item;
+  if (typeof action?.type === "string" && CODEX_WEB_SEARCH_ACTIONS.has(action.type)) {
+    if (!Object.hasOwn(action, "sources")) return item;
+    // `sources` describes the answer: the API can refuse a request that sends it back.
+    const replayed = { ...action };
+    delete replayed.sources;
+    return { ...record, action: replayed };
+  }
   // WebSearchCall.action is optional. Omit an unrecognized replay action rather
   // than inventing a search or discarding the item's encrypted history.
   const next = { ...record };
@@ -304,5 +335,6 @@ export function sanitizeCodexResponsesInput(
     dropInternalAssistantMessages: !nativeCodexPassthrough,
     preserveAgentMessages: nativeCodexPassthrough,
     preserveWebSearchCalls: isCodexCompactionWebReplay(body),
+    preserveCodexVideoReadIds: true,
   });
 }

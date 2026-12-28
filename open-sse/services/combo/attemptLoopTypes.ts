@@ -61,10 +61,16 @@ export type AttemptLoopState = {
   earliestCircuitOpenRetryMs: number;
   /** Mutable attempt budget shared with dispatchWithCooldownRetry (Task 4). */
   globalAttempts: number;
+  /** Target indices skipped only because of cached quota exhaustion in this set try. */
+  cachedQuotaFallbackCandidates?: Set<number>;
+  /** The single bounded cached-quota recovery attempt has been dispatched. */
+  cachedQuotaFallbackUsed?: boolean;
   /** Quota-trust accumulators; persist across set retries and cooldown re-dispatch. */
   observedFailure: boolean;
   allObservedFailuresQuota: boolean;
   requestScopedFailureSeen: boolean;
+  /** A custom node gave no usable answer: a second pass would re-dial its connection (#23766). */
+  failoverOnlyFailureSeen?: boolean;
   /** Normalized provider/model keys already refused request-scoped this dispatch. */
   requestScopedRejectedModelKeys?: Set<string>;
   observeFailure(quotaExhausted: boolean, targetExecutionKey?: string): void;
@@ -89,6 +95,7 @@ export type AttemptLoopDeps = {
     responseValidation?: ResponseValidationConfig | null;
     failoverBeforeRetryExplicit?: boolean;
     failoverBeforeRetry?: boolean;
+    trackStreamReadinessInCircuitBreaker?: boolean;
     predictiveTtftMs?: number;
     fallbackCompressionMode?: string;
     fallbackCompressionThreshold?: number;
@@ -125,7 +132,9 @@ export type AttemptLoopDeps = {
   };
   releaseStickyPinOnFailure: (
     messageHash: string | null | undefined,
-    failedConnectionId: string | null | undefined
+    failedConnectionId: string | null | undefined,
+    failedModelStr?: string | null,
+    failedStepKey?: string | null
   ) => void;
   clearStaleLKGP: (
     comboName: string,

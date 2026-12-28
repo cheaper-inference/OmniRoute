@@ -38,6 +38,14 @@ type QoderCliRunOptions = {
   timeoutMs?: number;
 };
 
+/** Token counts from the `usage` block of a print result (Claude Code result-envelope names). */
+export type QoderCliUsage = {
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheCreation: number;
+};
+
 type QoderCliFailure = {
   status: number;
   message: string;
@@ -294,6 +302,7 @@ export function parseQoderCliResult(stdout: string): {
   text: string;
   isError: boolean;
   errorMessage: string;
+  usage?: QoderCliUsage;
 } {
   const trimmed = String(stdout || "").trim();
   if (!trimmed) {
@@ -331,6 +340,50 @@ export function parseQoderCliResult(stdout: string): {
     text: result,
     isError,
     errorMessage: isError ? result || "qodercli returned an error" : "",
+    ...readQoderCliUsage(parsed.usage),
+  };
+}
+
+/** Only whole non-negative numbers count; with none of the four present there is no `usage` key. */
+function readQoderCliUsage(value: unknown): { usage?: QoderCliUsage } {
+  const record = asRecord(value);
+  const count = (key: string) => {
+    const n = record[key];
+    return typeof n === "number" && Number.isInteger(n) && n >= 0 ? n : null;
+  };
+  const input = count("input_tokens");
+  const output = count("output_tokens");
+  const cacheRead = count("cache_read_input_tokens");
+  const cacheCreation = count("cache_creation_input_tokens");
+  if (input === null && output === null && cacheRead === null && cacheCreation === null) return {};
+  return {
+    usage: {
+      input: input ?? 0,
+      output: output ?? 0,
+      cacheRead: cacheRead ?? 0,
+      cacheCreation: cacheCreation ?? 0,
+    },
+  };
+}
+
+/**
+ * OpenAI usage for a print result, like the Claude translator reports it (#1426/#2215): the
+ * cache read is part of prompt_tokens, a cache write is not. Zeros when the CLI sent no usage.
+ */
+export function buildQoderUsage(usage?: QoderCliUsage) {
+  const promptTokens = (usage?.input ?? 0) + (usage?.cacheRead ?? 0);
+  const completionTokens = usage?.output ?? 0;
+  const details = {
+    ...(usage?.cacheRead ? { cached_tokens: usage.cacheRead } : {}),
+    ...(usage?.cacheCreation
+      ? { cache_creation_tokens: usage.cacheCreation, cache_creation_in_prompt: false }
+      : {}),
+  };
+  return {
+    prompt_tokens: promptTokens,
+    completion_tokens: completionTokens,
+    total_tokens: promptTokens + completionTokens,
+    ...(Object.keys(details).length > 0 ? { prompt_tokens_details: details } : {}),
   };
 }
 
@@ -525,9 +578,11 @@ export function extractTextFromQoderEnvelope(parsed: unknown): string {
 export function buildQoderCompletionPayload({
   model,
   text,
+  usage,
 }: {
   model?: string | null;
   text: string;
+  usage?: QoderCliUsage;
 }) {
   const created = Math.floor(Date.now() / 1000);
   return {
@@ -545,11 +600,7 @@ export function buildQoderCompletionPayload({
         finish_reason: "stop",
       },
     ],
-    usage: {
-      prompt_tokens: 0,
-      completion_tokens: 0,
-      total_tokens: 0,
-    },
+    usage: buildQoderUsage(usage),
   };
 }
 

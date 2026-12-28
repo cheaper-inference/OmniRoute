@@ -1,5 +1,6 @@
 import {
   getCustomModels,
+  getMitmAlias,
   getModelIsHidden,
   getSyncedAvailableModelsForConnection,
   mergeModelCompatOverride,
@@ -21,6 +22,7 @@ import {
   ANTIGRAVITY_MODEL_ALIASES,
   ANTIGRAVITY_REVERSE_MODEL_ALIASES,
   isDiscoverableAntigravityModelId,
+  resolveAntigravityModelId,
   sortByAntigravityCatalogOrder,
 } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
 import { isDiscoverableAgyModelId } from "@omniroute/open-sse/config/agyModels.ts";
@@ -31,6 +33,7 @@ import {
 } from "@omniroute/open-sse/services/modelEndpointPolicy.ts";
 import { filterSelectableModels } from "@omniroute/open-sse/services/modelLifecycle.ts";
 import { isSelfHostedChatProvider } from "@/shared/constants/providers";
+import { normalizeAliasEntry, type MitmAliasEntry } from "@/mitm/aliasConfig";
 import type { VertexModelMetadataProvenance } from "@/lib/providerModels/vertexModelMetadata";
 
 type JsonRecord = Record<string, unknown>;
@@ -277,12 +280,15 @@ export async function importManagedModels({
   fetchedModels,
   mode,
   previousSyncedAvailableModels: previousSyncedAvailableModelsInput,
+  baseUrl,
 }: {
   providerId: string;
   connectionId: string;
   fetchedModels: unknown;
   mode: ManagedModelImportMode;
   previousSyncedAvailableModels?: SyncedAvailableModel[];
+  /** The connection's own `providerSpecificData.baseUrl`, when it has one. */
+  baseUrl?: unknown;
 }) {
   const previousModels = (await getCustomModels(providerId)) as JsonRecord[];
   const previousSyncedAvailableModels =
@@ -318,7 +324,10 @@ export async function importManagedModels({
   // provider keeps the import-time chat filter: the read-time path is gated on
   // isSelfHostedChatProvider, so dropping it globally leaked image/video models
   // into OpenAI chat selections (#11271).
-  const selectableModels = filterSelectableModels(providerId, providerFilteredModels);
+  const selectableModels = filterSelectableModels(providerId, providerFilteredModels, {
+    includeDeprecated: true,
+    baseUrl,
+  });
   const discoveredModels = isSelfHostedChatProvider(providerId)
     ? selectableModels
     : filterChatSelectableModels(providerId, selectableModels);
@@ -342,6 +351,14 @@ export async function importManagedModels({
           .map(normalizeImportedNonChatModel)
       : [];
 
+  // Ultra's tokens only answer the fixed Hermes list — anything else 400s
+  // ("not supported for per-user quota requests") — so a row the catalog no
+  // longer contains is stale even when it was added manually.
+  const discoveryIds = new Set([
+    ...importedIds,
+    ...nonChatImports.map((model) => String(model.id)),
+  ]);
+
   const nextModelsMap = new Map<string, JsonRecord>();
   const removedCustomModels: JsonRecord[] = [];
   const selfHosted = isSelfHostedChatProvider(providerId);
@@ -360,7 +377,11 @@ export async function importManagedModels({
     // next sync cycle. Rows stored with the synthetic ["chat"] default are still
     // replaced as before.
     const replacedBySync = selfHosted || !declaresOnlyNonChatEndpoints(model.supportedEndpoints);
-    if (isImportedSource(model.source) && replacedBySync) {
+    const staleUltraRow =
+      providerId === "google-ai-ultra-hermes" &&
+      discoveredModels.length > 0 &&
+      !discoveryIds.has(modelId);
+    if ((isImportedSource(model.source) && replacedBySync) || staleUltraRow) {
       removedCustomModels.push(model);
       continue;
     }
@@ -492,7 +513,25 @@ export async function importManagedModels({
       }
     }
 
-    await setMitmAliasAll("antigravity", mappings);
+    // This entry also holds what a person saved on the CLI Code and Agent Bridge pages. The sync
+    // writes only plain `antigravity/<id>` strings, so anything else came from one of them.
+    const table: Record<string, string | MitmAliasEntry> = { ...mappings };
+    for (const [alias, saved] of Object.entries(await getMitmAlias("antigravity"))) {
+      if (typeof saved === "string" && saved.startsWith("antigravity/")) continue;
+      const row = normalizeAliasEntry(saved);
+      if (!row) continue;
+      // CLI Code saves every row, edited or not. A row with the automatic model, or with an id of
+      // its own that the account no longer lists, is not a choice; a reasoning effort always is.
+      const automatic =
+        row.model === mappings[alias] ||
+        [alias, resolveAntigravityModelId(alias)].some(
+          (id) => row.model === `antigravity/${id}` && !syncedIds.has(id)
+        );
+      if (row.model && !automatic) table[alias] = row;
+      else if (row.reasoningEffort) table[alias] = { ...row, model: mappings[alias] ?? row.model };
+    }
+
+    await setMitmAliasAll("antigravity", table);
   }
 
   let syncedAliases = 0;

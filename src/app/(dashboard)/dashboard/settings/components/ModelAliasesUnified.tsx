@@ -6,10 +6,13 @@ import { Button, Card, Collapsible, Input, SegmentedControl } from "@/shared/com
 import Icon from "@/shared/components/Icon";
 import IconChip from "@/shared/components/IconChip";
 import { useResetTimeout } from "@/shared/hooks/useResetTimeout";
+import { updateWildcardAliases, type WildcardAlias } from "./updateWildcardAliases";
 
-interface WildcardAlias {
-  pattern: string;
+interface RoutingAliasRow {
+  alias: string;
   target: string;
+  source: "db" | "settings";
+  orphaned: boolean;
 }
 
 type AliasMode = "exact" | "wildcard";
@@ -27,6 +30,7 @@ export default function ModelAliasesUnified() {
   const [wildcardAliases, setWildcardAliases] = useState<WildcardAlias[]>([]);
   const [builtInAliases, setBuiltInAliases] = useState<Record<string, string>>({});
   const [customAliases, setCustomAliases] = useState<Record<string, string>>({});
+  const [dbAliases, setDbAliases] = useState<RoutingAliasRow[]>([]);
   const [aliasMode, setAliasMode] = useState<AliasMode>("exact");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -39,6 +43,9 @@ export default function ModelAliasesUnified() {
   const t = useTranslations("settings");
   const builtInEntries = Object.entries(builtInAliases);
   const customEntries = Object.entries(customAliases);
+  // Settings-blob aliases are the Custom Aliases rows above; the DB-only rows
+  // are the previously invisible part of the routing map (#24129).
+  const dbOnlyEntries = dbAliases.filter((row) => row.source === "db");
 
   useEffect(() => {
     const loadAliases = async () => {
@@ -52,6 +59,7 @@ export default function ModelAliasesUnified() {
         setWildcardAliases(settingsData.wildcardAliases || []);
         setBuiltInAliases(aliasesData.builtIn || {});
         setCustomAliases(aliasesData.custom || {});
+        setDbAliases(Array.isArray(aliasesData.routing) ? aliasesData.routing : []);
       } catch (error) {
         console.error("Failed to load model aliases:", error);
       } finally {
@@ -110,26 +118,38 @@ export default function ModelAliasesUnified() {
     }
   };
 
+  const removeDbAlias = async (alias: string) => {
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/models/alias?alias=${encodeURIComponent(alias)}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) throw new Error("Failed to remove DB alias");
+      showStatus("success", translateOrFallback(t, "saved", "Saved"));
+      const aliasesRes = await fetch("/api/settings/model-aliases");
+      if (aliasesRes.ok) {
+        const aliasesData = await aliasesRes.json();
+        if (Array.isArray(aliasesData.routing)) {
+          setDbAliases(aliasesData.routing);
+        }
+      }
+    } catch (error) {
+      console.error("Failed to remove DB alias:", error);
+      showStatus("error", translateOrFallback(t, "errorOccurred", "An error occurred"));
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const addWildcardAlias = async () => {
     if (!fromValue.trim() || !toValue.trim()) return;
     setSaving(true);
     try {
-      const settingsRes = await fetch("/api/settings", { cache: "no-store" });
-      if (!settingsRes.ok) throw new Error("Failed to load current settings");
-      const settingsData = await settingsRes.json();
-      const revision =
-        typeof settingsData.settingsRevision === "number" ? settingsData.settingsRevision : 0;
-      const currentWildcards = Array.isArray(settingsData.wildcardAliases)
-        ? settingsData.wildcardAliases
-        : wildcardAliases;
-      const updated = [...currentWildcards, { pattern: fromValue.trim(), target: toValue.trim() }];
-      const res = await fetch("/api/settings", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ wildcardAliases: updated, expectedRevision: revision }),
-      });
-      if (res.status === 409) throw new Error("Settings conflict — refresh and retry");
-      if (!res.ok) throw new Error("Failed to save wildcard alias");
+      const updated = await updateWildcardAliases(
+        wildcardAliases,
+        (current) => [...current, { pattern: fromValue.trim(), target: toValue.trim() }],
+        "Failed to save wildcard alias"
+      );
       setWildcardAliases(updated);
       setFromValue("");
       setToValue("");
@@ -145,22 +165,11 @@ export default function ModelAliasesUnified() {
   const removeWildcardAlias = async (index: number) => {
     setSaving(true);
     try {
-      const settingsRes = await fetch("/api/settings", { cache: "no-store" });
-      if (!settingsRes.ok) throw new Error("Failed to load current settings");
-      const settingsData = await settingsRes.json();
-      const revision =
-        typeof settingsData.settingsRevision === "number" ? settingsData.settingsRevision : 0;
-      const currentWildcards = Array.isArray(settingsData.wildcardAliases)
-        ? settingsData.wildcardAliases
-        : wildcardAliases;
-      const updated = currentWildcards.filter((_, currentIndex) => currentIndex !== index);
-      const res = await fetch("/api/settings", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ wildcardAliases: updated, expectedRevision: revision }),
-      });
-      if (res.status === 409) throw new Error("Settings conflict — refresh and retry");
-      if (!res.ok) throw new Error("Failed to remove wildcard alias");
+      const updated = await updateWildcardAliases(
+        wildcardAliases,
+        (current) => current.filter((_, currentIndex) => currentIndex !== index),
+        "Failed to remove wildcard alias"
+      );
       setWildcardAliases(updated);
       showStatus("success", translateOrFallback(t, "saved", "Saved"));
     } catch (error) {
@@ -301,6 +310,55 @@ export default function ModelAliasesUnified() {
                   size="icon-sm"
                   icon="close"
                   onClick={() => void removeExactAlias(from)}
+                  disabled={saving}
+                  aria-label={t("remove")}
+                  title={t("remove")}
+                />
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+
+      <div className="mb-4">
+        <p className="ci-eyebrow mb-2" data-weight="medium">
+          {translateOrFallback(t, "dbAliasesTitle", "DB Aliases")}
+        </p>
+        <p className="text-xs text-text-muted mb-2">
+          {translateOrFallback(
+            t,
+            "dbAliasesDesc",
+            "Aliases stored in the database namespace. They participate in routing even though no settings row shows them here."
+          )}
+        </p>
+        <div className="rounded-lg border border-border/30 divide-y divide-border/20">
+          {dbOnlyEntries.length === 0 ? (
+            <div className="px-4 py-3 text-sm text-text-muted">
+              {translateOrFallback(t, "noDbAliasesConfigured", "No DB aliases stored.")}
+            </div>
+          ) : (
+            dbOnlyEntries.map((row) => (
+              <div key={row.alias} className="flex items-center gap-3 px-4 py-2.5">
+                <code className="text-xs text-text-muted flex-1 truncate">{row.alias}</code>
+                <Icon name="arrow_forward" size={14} className="text-text-muted" />
+                <code className="text-xs text-text-main flex-1 truncate">{row.target}</code>
+                {row.orphaned && (
+                  <span
+                    className="text-xs font-medium text-error whitespace-nowrap"
+                    title={translateOrFallback(
+                      t,
+                      "dbAliasOrphanedTitle",
+                      "The target's provider no longer exists — matching requests fail with 401."
+                    )}
+                  >
+                    {translateOrFallback(t, "dbAliasOrphaned", "orphaned")}
+                  </span>
+                )}
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  icon="close"
+                  onClick={() => void removeDbAlias(row.alias)}
                   disabled={saving}
                   aria-label={t("remove")}
                   title={t("remove")}

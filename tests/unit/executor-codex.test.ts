@@ -471,6 +471,7 @@ test("CodexExecutor.transformRequest preserves store-enabled responses state whe
 
   const result = executor.transformRequest("gpt-5.3-codex", body, false, {
     requestEndpointPath: "/responses",
+    apiKey: "sk-codex-test",
     providerSpecificData: {
       openaiStoreEnabled: true,
       requestDefaults: { serviceTier: "priority" },
@@ -481,6 +482,107 @@ test("CodexExecutor.transformRequest preserves store-enabled responses state whe
   assert.equal(result.store, true);
   assert.equal(result.previous_response_id, "resp_prev_123");
 });
+
+test("CodexExecutor.transformRequest keeps store false when no credential class can opt in", () => {
+  const executor = new CodexExecutor();
+  const result = executor.transformRequest(
+    "gpt-6.3-astra",
+    {
+      _nativeCodexPassthrough: true,
+      instructions: "keep this",
+      stream: false,
+    },
+    false,
+    {
+      requestEndpointPath: "/responses",
+      providerSpecificData: { openaiStoreEnabled: true },
+    }
+  );
+
+  assert.equal(result.store, false);
+});
+
+test("CodexExecutor.transformRequest ignores a persisted store opt-in on native OAuth credentials", () => {
+  const executor = new CodexExecutor();
+  const result = executor.transformRequest(
+    "gpt-6.3-astra",
+    {
+      _nativeCodexPassthrough: true,
+      instructions: "keep this",
+      stream: false,
+    },
+    false,
+    {
+      requestEndpointPath: "/responses",
+      accessToken: "oauth-access-token",
+      providerSpecificData: { openaiStoreEnabled: true },
+    }
+  );
+
+  assert.equal(result.store, false);
+});
+
+test("CodexExecutor.transformRequest keeps the store opt-in for API-key Codex credentials", () => {
+  const executor = new CodexExecutor();
+  const result = executor.transformRequest(
+    "gpt-6.3-astra",
+    {
+      _nativeCodexPassthrough: true,
+      instructions: "keep this",
+      stream: false,
+    },
+    false,
+    {
+      requestEndpointPath: "/responses",
+      apiKey: "sk-codex-test",
+      providerSpecificData: { openaiStoreEnabled: true },
+    }
+  );
+
+  assert.equal(result.store, true);
+});
+
+test("CodexExecutor.transformRequest keeps store false when apiKey and accessToken are both present", () => {
+  const executor = new CodexExecutor();
+  const result = executor.transformRequest(
+    "gpt-6.3-astra",
+    {
+      _nativeCodexPassthrough: true,
+      instructions: "keep this",
+      stream: false,
+    },
+    false,
+    {
+      requestEndpointPath: "/responses",
+      apiKey: "sk-codex-test",
+      accessToken: "oauth-access-token",
+      providerSpecificData: { openaiStoreEnabled: true },
+    }
+  );
+
+  assert.equal(result.store, false);
+});
+
+test("CodexExecutor.transformRequest keeps store false for apiKey when the opt-in is not enabled", () => {
+  const executor = new CodexExecutor();
+  const result = executor.transformRequest(
+    "gpt-6.3-astra",
+    {
+      _nativeCodexPassthrough: true,
+      instructions: "keep this",
+      stream: false,
+    },
+    false,
+    {
+      requestEndpointPath: "/responses",
+      apiKey: "sk-codex-test",
+      providerSpecificData: { openaiStoreEnabled: false },
+    }
+  );
+
+  assert.equal(result.store, false);
+});
+
 test("CodexExecutor.transformRequest strips store from compact requests even when store is enabled", () => {
   const executor = new CodexExecutor();
   const body = {
@@ -637,6 +739,7 @@ test("CodexExecutor.transformRequest preserves orphan summaries when store is en
     false,
     {
       requestEndpointPath: "/responses",
+      apiKey: "sk-codex-test",
       providerSpecificData: { openaiStoreEnabled: true },
     }
   );
@@ -1300,9 +1403,11 @@ test("CodexExecutor.execute skips identity headers for unsafe session ids", asyn
   const executor = new CodexExecutor();
   const originalFetch = globalThis.fetch;
   let capturedHeaders: Headers | null = null;
+  let sentCacheKey: unknown;
 
   globalThis.fetch = async (_url, init) => {
     capturedHeaders = new Headers(init?.headers as HeadersInit);
+    sentCacheKey = JSON.parse(String(init?.body)).prompt_cache_key;
     return new Response(JSON.stringify({ id: "resp_identity", object: "response" }), {
       status: 200,
       headers: { "Content-Type": "application/json" },
@@ -1321,10 +1426,15 @@ test("CodexExecutor.execute skips identity headers for unsafe session ids", asyn
       credentials: { accessToken: "codex-token" },
     });
 
-    // An unsafe id is no presented identity: no session carrier at all, and it is never forwarded.
+    // An unsafe id is no presented identity: the only session carrier is session_id with the
+    // derived cache key, and the unsafe id is never forwarded.
     const carrier = /session|thread|window|request-id|turn-metadata/;
     const sent = [...(capturedHeaders?.entries() ?? [])];
-    assert.ok(!sent.some(([name]) => carrier.test(name)), "no session carrier expected");
+    assert.match(String(sentCacheKey), /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
+    assert.deepEqual(
+      sent.filter(([name]) => carrier.test(name)),
+      [["session_id", sentCacheKey]]
+    );
     assert.ok(!sent.some(([, value]) => value.includes("bad")));
   } finally {
     globalThis.fetch = originalFetch;

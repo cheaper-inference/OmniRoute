@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Hasil hook adalah patch dengan scope yang tetap. `stream` selalu menyimpan nilai permintaan yang diterima, sehingga hook tidak dapat mengalihkan panggilan antara streaming dan non-streaming. Sebuah hook yang mengubah `model` diperiksa lagi berdasarkan aturan model kunci API : model yang mungkin digunakan oleh kunci tersebut diterapkan, dan model yang mungkin tidak digunakan oleh kunci tersebut memblokir permintaan dengan label 403 `plugin_block` (baris log `plugin_body_patch_denied` mencatatnya). Permintaan tanpa kunci API, atau kunci tanpa aturan model, tidak dibatasi. Bidang pesan dan pengambilan sampel masih dapat diubah.
+
 ### `addMetadata(metadata): PluginResult`
 
 Lampirkan metadata ke konteks permintaan.
@@ -166,12 +168,12 @@ Mengaktifkan tanda akan merusak plugin yang membaca file di luar direktorinya se
 
 ## Skema Konfigurasi
 
-Tentukan pengaturan yang dapat dikonfigurasi dalam `configSchema`:
+Tentukan pengaturan yang dapat dikonfigurasi di `configSchema`:
 
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "Kunci API eksternal" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -179,11 +181,15 @@ Tentukan pengaturan yang dapat dikonfigurasi dalam `configSchema`:
 }
 ```
 
-Tipe bidang: `string`, `number`, `boolean`, `select`
+Jenis bidang: `string`, `number`, `boolean`, `select`
 
 Opsi bidang: `default`, `min`, `max`, `enum`, `description`
 
-Nilai konfigurasi disimpan secara persisten dalam basis data dan dapat diakses melalui halaman konfigurasi dasbor.
+Nilai konfigurasi disimpan dalam database dan dapat diakses melalui halaman konfigurasi dasbor.
+
+Plugin yang diinstal pada disk menerima konfigurasinya sendiri sebagai `ctx.config` di setiap hook: default `configSchema` ditimpa oleh nilai yang disimpan, dibaca pada waktu panggilan. `onResponse` disebut sebagai `(ctx, response)` dan `onError` sebagai `(ctx, error)`, dengan `error` direduksi menjadi `{ name, message }`; kedua nilai juga tersedia sebagai `ctx.response` dan `ctx.error`.
+
+Apa yang `onRequest` tulis ke `ctx.metadata`, dikembalikan atau tidak, dapat dilihat oleh `onResponse` dan `onError` dari permintaan klien yang sama, termasuk upaya failover yang melewati `onRequest`. Peristiwa penyelesaian aliran tidak membawa metadata: korelasikan dengan `requestId`.
 
 ## Event Bawaan
 

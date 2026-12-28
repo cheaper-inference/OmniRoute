@@ -153,10 +153,20 @@ function stubUpstream(
   };
 }
 
-function jsonRequest(url: string, bearer: string, body: unknown, method = "POST") {
+function jsonRequest(
+  url: string,
+  bearer: string,
+  body: unknown,
+  method = "POST",
+  extraHeaders: Record<string, string> = {}
+) {
   return new Request(`http://localhost${url}`, {
     method,
-    headers: { Authorization: `Bearer ${bearer}`, "Content-Type": "application/json" },
+    headers: {
+      Authorization: `Bearer ${bearer}`,
+      "Content-Type": "application/json",
+      ...extraHeaders,
+    },
     body: method === "GET" ? undefined : JSON.stringify(body),
   });
 }
@@ -191,6 +201,30 @@ type RouteCase = {
 };
 
 const ROUTE_CASES: RouteCase[] = [
+  {
+    name: "POST /v1/search (DeepSeek LLM credential fallback)",
+    provider: "deepseek",
+    call: (bearer) =>
+      searchRoute.POST(
+        jsonRequest("/v1/search", bearer, {
+          query: "DeepSeek",
+          provider: "deepseek-search",
+          max_results: 1,
+        }),
+        noContext
+      ),
+  },
+  {
+    name: "POST /v1/web/fetch (DeepSeek LLM credential fallback)",
+    provider: "deepseek",
+    call: (bearer) =>
+      webFetchRoute.POST(
+        jsonRequest("/v1/web/fetch", bearer, {
+          url: "https://example.com/article",
+          provider: "deepseek-search",
+        })
+      ),
+  },
   {
     name: "POST /v1/audio/translations",
     provider: "openai",
@@ -467,6 +501,75 @@ for (const routeCase of ROUTE_CASES) {
     }
   });
 }
+
+// ── request-level connection pin (x-omniroute-connection) ────────────────────
+
+/** The combo test's probe: a JSON request with a connection pin header. */
+function pinnedRequest(url: string, bearer: string, body: unknown, connectionId: string) {
+  return jsonRequest(url, bearer, body, "POST", { "x-omniroute-connection": connectionId });
+}
+
+test("x-omniroute-connection pin: /v1/search reaches only the pinned connection", async () => {
+  const pair = await seedPair("keenable-search");
+  const openKey = await makeKey();
+
+  const upstream = stubUpstream();
+  try {
+    for (let i = 0; i < 2; i++) {
+      const response = await searchRoute.POST(
+        pinnedRequest("/v1/search", openKey, { query: "lighthouse" }, pair.aId),
+        noContext
+      );
+      await response.text();
+    }
+    assert.deepEqual(upstream.secretsSeen(), [pair.aSecret], "the pin selects the account");
+  } finally {
+    upstream.restore();
+  }
+});
+
+test("x-omniroute-connection pin: it cannot widen a key's own connection scope", async () => {
+  const pair = await seedPair("keenable-search");
+  // The key admits conn A only; the request pins a connection it does not admit.
+  // The narrowed pair is disjoint, so no credential is selected and nothing leaves.
+  const keyScopedToA = await makeKey({ allowedConnections: [pair.aId] });
+
+  const upstream = stubUpstream();
+  try {
+    const response = await searchRoute.POST(
+      pinnedRequest("/v1/search", keyScopedToA, { query: "lighthouse" }, DEAD_CONNECTION),
+      noContext
+    );
+    assert.notEqual(response.status, 200, "a pin outside the key's scope admits nothing");
+    await response.text();
+    assert.deepEqual(upstream.secretsSeen(), [], "no connection outside the key's scope is used");
+    assert.deepEqual(upstream.calls, [], "nothing reaches any upstream");
+  } finally {
+    upstream.restore();
+  }
+});
+
+test("x-omniroute-connection pin: /v1/web/fetch reaches only the pinned connection", async () => {
+  const pair = await seedPair("firecrawl");
+  const openKey = await makeKey();
+
+  const upstream = stubUpstream();
+  try {
+    const response = await webFetchRoute.POST(
+      pinnedRequest(
+        "/v1/web/fetch",
+        openKey,
+        { url: "https://example.com", provider: "firecrawl", format: "markdown" },
+        pair.aId
+      ),
+      noContext
+    );
+    await response.text();
+    assert.deepEqual(upstream.secretsSeen(), [pair.aSecret], "the pin selects the account");
+  } finally {
+    upstream.restore();
+  }
+});
 
 // ── combo fan-out ───────────────────────────────────────────────────────────
 

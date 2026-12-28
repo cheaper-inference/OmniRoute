@@ -5,6 +5,8 @@
  * Follows the same pattern as getModelPreserveOpenAIDeveloperRole.
  */
 
+import { getProviderModels } from "@omniroute/open-sse/config/providerModels.ts";
+
 import { getDbInstance } from "../core";
 import { type CompatByProtocolMap, readCompatList, isCompatProtocolKey } from "./compat";
 
@@ -63,5 +65,11 @@ export function getModelPreserveVideoUrl(
   if (co && Object.prototype.hasOwnProperty.call(co, KEY)) {
     return Boolean(co[KEY]);
   }
+  // A model whose static registry entry declares video input expects the
+  // upstream's video content part. The OpenAI-format filter strips
+  // `video_url` by default, which silently turns a video prompt into a
+  // text-only one (MiniMax M4 through Command Code / OpenCode Go).
+  const registryModel = getProviderModels(providerId).find((entry) => entry.id === modelId);
+  if (registryModel?.supportsVideo === true) return true;
   return undefined;
 }

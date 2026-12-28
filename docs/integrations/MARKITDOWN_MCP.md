@@ -298,16 +298,16 @@ a single `curl` request. These are the `convert_to_markdown` arguments for commo
 
 ## References
 
-- **Microsoft MarkItDown Repository**: https://github.com/microsoft/markitdown
-- **MarkItDown MCP Package**: https://github.com/microsoft/markitdown/tree/main/packages/markitdown-mcp
-- **MCP Protocol**: https://modelcontextprotocol.io/
-- **MCP Inspector**: https://github.com/modelcontextprotocol/inspector
+- [Microsoft MarkItDown Repository](https://github.com/microsoft/markitdown)
+- [MarkItDown MCP Package](https://github.com/microsoft/markitdown/tree/main/packages/markitdown-mcp)
+- [MCP Protocol](https://modelcontextprotocol.io/)
+- [MCP Inspector](https://github.com/modelcontextprotocol/inspector)
 
 ## Support
 
 For issues with markitdown-mcp:
 
-- **GitHub Issues**: https://github.com/microsoft/markitdown/issues
-- **PyPI Package**: https://pypi.org/project/markitdown-mcp/
+- [MarkItDown GitHub Issues](https://github.com/microsoft/markitdown/issues)
+- [MarkItDown MCP on PyPI](https://pypi.org/project/markitdown-mcp/)
 
 For OmniRoute integration questions, refer to the main OmniRoute documentation at `docs/frameworks/MCP-SERVER.md`.

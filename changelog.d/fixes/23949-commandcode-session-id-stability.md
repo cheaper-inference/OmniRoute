@@ -1,0 +1,1 @@
+- **fix(sse):** Command Code session IDs now stay stable per conversation when the opening user message switches between a string and text blocks, when `cache_control` markers move, or when a system message is added after the first user turn; literal `null`/`undefined` client session IDs are ignored ([#23935](https://github.com/cheaper-inference/OmniRoute/issues/23935))

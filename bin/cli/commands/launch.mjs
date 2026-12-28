@@ -491,6 +491,7 @@ async function runLegacyStart(opts, claudeArgs, deps, setExitCode) {
   const legacyOpts = {
     port: opts.port,
     remote: opts.remote,
+    context: opts.context,
     token: opts.token,
     apiKey: opts.apiKey,
     profile: opts.profile,
@@ -542,7 +543,7 @@ export function registerLaunch(program, { deps = {} } = {}) {
     .description(
       t("launch.description") || "Launch Claude Code pointed at OmniRoute (local or remote)"
     )
-    .option("--port <port>", t("serve.port") || "Proxy port", "20128")
+    .option("--port <port>", t("serve.port") || "Proxy port")
     .option("--remote <url>", "Remote OmniRoute base URL (overrides --port and the active context)")
     .option(
       "--profile <name>",

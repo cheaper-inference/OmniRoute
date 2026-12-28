@@ -28,7 +28,7 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-Tumia malipo na mti wake wa utegemezi kwa usakinishaji. Ili kulinganisha toleo la npm la CI, tumia kipini katika [config/ci/toolchain.json](config/ci/toolchain.json).
+Tumia malipo na mti wake wa utegemezi kwa usakinishaji. Ili kulinganisha toleo la npm la CI, tumia kipini katika [config/ci/toolchain.json](../../../config/ci/toolchain.json).
 
 `setup:dev` hutayarisha Bun iliyofungwa inayoweza kutekelezeka, huthibitisha nyakati za asili zilizosakinishwa, kusawazisha `.env`, na kusakinisha vilabu vya Husky. Tayarisha OpenCode inayoweza kutekelezeka kabla ya kuendesha kitengo cha ujumuishaji ndani ya nchi.
 
@@ -43,13 +43,13 @@ Endesha `npm run env:sync` ili kuunda `.env` kutoka kwa kiolezo au kuongeza main
 
 Vigezo kuu vya maendeleo:
 
-| Inaweza kubadilika     | Chaguomsingi la Maendeleo      | Maelezo                       |
-| ---------------------- | ------------------------------ | ----------------------------- |
-| `PORT`                 | `20128`                        | Mlango wa seva                |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`       | Msingi URL kwa frontend       |
-| `JWT_SECRET`           | (iliyotolewa wakati wa kuanza) | JWT kusaini siri              |
-| `INITIAL_PASSWORD`     | `CHANGEME`                     | Nenosiri la kwanza la kuingia |
-| `APP_LOG_LEVEL`        | `info`                         | Kiwango cha kitenzi cha logi  |
+| Inaweza kubadilika     | Chaguomsingi la Maendeleo      | Maelezo                                                                                                                                            |
+| ---------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                        | Mlango wa seva                                                                                                                                     |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`       | Msingi URL kwa frontend                                                                                                                            |
+| `JWT_SECRET`           | (iliyotolewa wakati wa kuanza) | JWT kusaini siri                                                                                                                                   |
+| `INITIAL_PASSWORD`     | _(haijawekwa)_                 | Nenosiri la hiari la boot ya kwanza; acha bila kuwekwa kwa mchawi wa upandaji (ishara ya wakati mmoja ya bootstrap kwenye kumbukumbu bila kitanzi) |
+| `APP_LOG_LEVEL`        | `info`                         | Kiwango cha kitenzi cha logi                                                                                                                       |
 
 ### Mipangilio ya Dashibodi
 
@@ -187,7 +187,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -211,7 +211,10 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 Maelezo ya chanjo:
 
 - `npm run test:coverage` husafisha `coverage/` kabla ya kukimbia `c8`. Hupima chanjo ya chanzo kwa kitengo kikuu cha jaribio, haijumuishi `tests/**`, na inajumuisha `open-sse/**`.
-- Maombi ya kuvuta lazima yaweke lango la chanjo** 60%+** statements/lines/functions/branches
+- Bendera zake `--check-coverage` hutekeleza 60% statements/lines/functions/branches. Hiyo ni sakafu kabisa ya Kanuni Ngumu 9 katika [`AGENTS.md`](../../../AGENTS.md), sio bar inayoamua ombi la kuvuta.
+- Upau wa kuzuia ni safu ya kufunika: vipimo vya `coverage.*` katika [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), kuhukumiwa na CI** Chanjo** angalia. Soma maadili ya sasa kutoka kwa faili hiyo, sio kutoka kwa hati: kutolewa hukaza `npm run quality:ratchet -- --update`. Uendeshaji unaopita sakafu ya 60% bado unaweza kushindwa.
+- Kwenye mashine ya maendeleo ya kawaida `npm run test:coverage` ya monolithic haiwezi kumaliza. Kikundi kizima huandika makumi ya gigabaiti za ufunikaji mbichi wa V8, na `c8` huikunja yote mwishoni mwa kipindi. CI haiendeshi hivyo. Kila shard ya kitengo hukunja ufunikaji wake, na kazi ya Kufunika inachanganya matokeo ya shard katika ripoti moja ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), sehemu "Ufunikaji wa kitengo: kuunganishwa kwa kila shard" na "Ratchet ya chanjo inaendesha `test-coverage`").
+- Ili kusoma matokeo ambayo huamua ombi la kuvuta, fungua yake** Chanjo** angalia. Muhtasari wa kazi hubeba ripoti ya chanjo na matokeo ya ratchet, na vizalia vya programu `coverage-report` vinashikilia `coverage-summary.json` na `coverage-report.md`. Kazi inaendeshwa tu wakati kila shard ya kitengo ilikimbia na kupita. Kwa ombi la kuvuta rasimu, kwa ombi la kuvuta CI inaainisha kuwa haina mabadiliko ya nambari, au baada ya shard nyekundu,** Chanjo** inaonyesha kama kurukwa, bila muhtasari au vizalia vya programu. Kwa ombi lisilo la rasimu la kuvuta ambalo hubadilisha msimbo na kufunguliwa kutoka kwa tawi la hazina hii, faili ya**PR Maoni ya Chanjo** kazi huchapisha ripoti kama maoni. Wakati Coverage haikutekelezwa, maoni hayo yanasema vizalia vya programu vya chanjo havikupatikana.
 - PR ikibadilisha msimbo wa uzalishaji katika `src/`, `open-sse/`, `electron/`, au `bin/`, ni lazima iongeze au isasishe majaribio ya kiotomatiki katika PR sawa.
 - `npm run coverage:report` huchapisha ripoti ya kina ya faili-kwa-faili kutoka kwa uwasilishaji wa hivi punde
 - `npm run test:coverage:legacy` huhifadhi kipimo cha zamani kwa ulinganisho wa kihistoria
@@ -219,9 +222,9 @@ Maelezo ya chanjo:
 
 ### Vuta Mahitaji ya Ombi
 
-Kabla ya kufungua PR, tumia [Njia ya Dhahabu ya Mchango](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) ili kutekeleza kitanzi kilicholengwa kwa ulichobadilisha. Kitengo kamili (vipande 4 CI ), Vitest, the** 60%+** lango la chanjo, na muundo wa uzalishaji ni jukumu la CI— kuziendesha ndani haiongezi ishara kwamba ukaguzi wa PR hautakupa tayari, na kwenye mashine ndogo inaweza kushibisha mwenyeji (#8084):
+Kabla ya kufungua PR, tumia [Njia ya Dhahabu ya Mchango](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) ili kutekeleza kitanzi kilicholengwa kwa ulichobadilisha. Kitengo kamili cha kitengo (kilichogawanywa katika CI, angalia [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, sakafu ya chanjo na ratchet (ona "Maelezo ya uhifadhi" hapo juu), na muundo wa uzalishaji ni jukumu la CI— kuziendesha ndani hakuongezi ishara kwamba ukaguzi wa PR hautakupa tayari, na kwenye mashine ndogo inaweza kueneza mwenyeji #8084( )
 
-- Endesha faili za majaribio ambazo hufunika mabadiliko yako: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Endesha faili za majaribio zinazofunika mabadiliko yako: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - Endesha `npm run lint`
 - Jumuisha au usasishe majaribio ya kiotomatiki katika PR sawa wakati msimbo wa uzalishaji unapobadilika
 - Katika faili `node:test`, weka kila `await` ya kiwango cha juu (kama vile `await import(...)`) kabla ya `test()` / `describe()` ya kwanza : chini ya `--test-force-exit`, majaribio yaliyosajiliwa baada ya hayawezi kamwe kukimbia kimya kimya (#18045; kutekelezwa na `npm run check:test-tla-order`)
@@ -420,7 +423,7 @@ Andika majaribio ya vipengele katika `tests/unit/` yanayojumuisha angalau:
 - [ ] Majibu ya hitilafu yanapitia `buildErrorBody()` / `sanitizeErrorMessage()` — hakuna stack traces ghafi katika response bodies (tazama [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md))
 - [ ] Amri za shell (`exec` / `spawn`) hupitisha thamani za wakati wa utekelezaji kupitia `env`, si kupitia string interpolation
 - [ ] Ingizo zote zimethibitishwa kwa Zod schemas
-- [ ] **Kipande** cha changelog kimeongezwa chini ya `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` kwa mabadiliko yanayoonekana kwa watumiaji (tazama [`changelog.d/README.md`](./changelog.d/README.md)) — **usihariri** `CHANGELOG.md` moja kwa moja; vipande huunganishwa wakati wa toleo na kamwe havikinzani kati ya PRs
+- [ ] **Kipande** cha changelog kimeongezwa chini ya `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` kwa mabadiliko yanayoonekana kwa watumiaji (tazama [`changelog.d/README.md`](../../../changelog.d/README.md)) — **usihariri** `CHANGELOG.md` moja kwa moja; vipande huunganishwa wakati wa toleo na kamwe havikinzani kati ya PRs
 - [ ] Nyaraka zimesasishwa (ikiwa inahusika)
 - [ ] Hakuna arifa mpya za CodeQL / Secret-Scanning zilizofunguliwa, au kila moja imekataliwa kwa uhalalisho wa kiufundi unaorejelea hati husika ya `docs/security/`
 - [ ] Routes zinazoanzisha child processes (`/api/mcp/`, `/api/cli-tools/runtime/`) zimeainishwa kama `isLocalOnlyPath()` katika `src/server/authz/routeGuard.ts` — tazama [Kanuni Kali #15](docs/security/ROUTE_GUARD_TIERS.md)

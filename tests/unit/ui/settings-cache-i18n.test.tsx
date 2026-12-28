@@ -29,6 +29,10 @@ const config = {
 // Exercise the real catalog and formatter, not the global key-only test mock.
 vi.unmock("next-intl");
 
+// What the component renders with: Chinese first, English for keys not translated yet.
+const settingsMessages = { ...en.settings, ...zh.settings };
+const commonMessages = { ...en.common, ...zh.common };
+
 const reply = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status });
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -37,10 +41,7 @@ function mount() {
     <NextIntlClientProvider
       locale="zh-CN"
       timeZone="UTC"
-      messages={{
-        settings: { ...en.settings, ...zh.settings },
-        common: { ...en.common, ...zh.common },
-      }}
+      messages={{ settings: settingsMessages, common: commonMessages }}
       onError={(error) => {
         throw error;
       }}
@@ -85,7 +86,9 @@ describe("cache settings with real Chinese catalogs", () => {
       modelOptions.find((option) => option.label === "text-embedding-3-small（1,536 维）")?.value
     ).toBe(model.rawId);
     expect(screen.getByText("使用已配置的连接（默认 URL）")).toBeTruthy();
-    expect(screen.getByLabelText(en.settings.semanticCacheEmbeddingDimension)).toHaveProperty(
+    // The label is whichever catalog provides it, so the check holds before and after the
+    // Chinese translation of this key lands.
+    expect(screen.getByLabelText(settingsMessages.semanticCacheEmbeddingDimension)).toHaveProperty(
       "value",
       "1536"
     );

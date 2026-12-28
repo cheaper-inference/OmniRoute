@@ -475,12 +475,12 @@ codex debug models --bundled       # listează catalogul de modele inclus sub fo
 
 ## Sarcini de lungă durată
 
-Două valori implicite OmniRoute pot sabota în tăcere sesiunile Codex CLI de mai multe ore. Nici o setare Codex CLI — nu este ambele live pe partea OmniRoute. Utilizatorii care migrează o configurație de la proxy-urile din amonte care fixează conturile și dezactivează limitele de inactivitate le lovesc adesea pe ambele și concluzionează OmniRoute „nu poate susține o sesiune lungă”.
+Două valori implicite OmniRoute pot sabota în tăcere sesiunile Codex CLI de mai multe ore. Nici o setare Codex CLI — nu este ambele live pe partea OmniRoute. Utilizatorii care migrează o configurație de la proxy-uri din amonte care fixează conturi și dezactivează limitele de inactivitate le lovesc adesea pe ambele și concluzionează OmniRoute „nu poate susține o sesiune lungă”.
 
-| Simptom                                                                                  | Cauza probabila                                                                       | Buton                    |
-| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------ |
-| Sesiunea continuă să schimbe conturile / continuitatea prompt-cache se pierde între ture | Afinitatea sesiunii TTL este `0` (dezactivată)                                        | `sessionAffinityTtlMs`   |
-| Conexiunea moare la mijlocul raționamentului, fără nicio solicitare adresată clientului  | Stream inactiv watchdog a fost declanșat după 10 minute fără nicio porțiune în amonte | `STREAM_IDLE_TIMEOUT_MS` |
+| Simptom                                                                                    | Cauza probabila                                                                   | Buton                    |
+| ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- | ------------------------ |
+| Sesiunea continuă să schimbe conturile / continuitatea prompt-cache se pierde între ture   | Afinitatea sesiunii TTL este `0` (dezactivată)                                    | `sessionAffinityTtlMs`   |
+| Conexiunea se stinge la mijlocul raționamentului fără nicio solicitare adresată clientului | Stream inactiv watchdog a fost declanșat după 10 minute fără o porțiune în amonte | `STREAM_IDLE_TIMEOUT_MS` |
 
 Discuții înrudite: [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (sarcini lungi), [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) (de ce afinitatea este dezactivată implicit). Urmărire: [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287).
 
@@ -493,7 +493,9 @@ Discuții înrudite: [#7126](https://github.com/cheaper-inference/OmniRoute/disc
 - Tabloul de bord →** Setări → Routing** →** Afinitate de sesiune** →** Afinitate TTL (secunde)** (`ComboDefaultsTab`)
 - Sau setări PATCH cu `sessionAffinityTtlMs` in** milisecunde** (Zod interval `0`–`86_400_000`, adică până la 24 de ore)
 
-> Redenumită în #7274 din `codexSessionAffinityTtlMs` numai pentru Codex. Cheia moștenită este încă acceptată ca alias numai pentru citire; noile configurații ar trebui să folosească `sessionAffinityTtlMs`. Afinitatea se aplică acum pentru** orice** provider odată ce TTL este peste `0`, nu numai Codex — vezi [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Afinitatea sesiunii.
+> Redenumită în #7274 din `codexSessionAffinityTtlMs` numai pentru Codex. Cheia moștenită este încă acceptată ca alias de numai citire; noile configurații ar trebui să folosească `sessionAffinityTtlMs`. Afinitatea se aplică acum pentru** orice** provider odată ce TTL este deasupra `0`, nu numai Codex — vezi [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Afinitatea sesiunii.
+
+> **Qoder și alți furnizori.** Setarea este globală și codul PIN este păstrat pentru fiecare furnizor, așa că un TTL deasupra `0` păstrează, de asemenea, un cont Qoder pentru o sesiune. OmniRoute preia cheia de sesiune dintr-un antet de sesiune (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), din corp (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`) sau dintr-un hash al primului mesaj de utilizator. Cu TTL la `0` (implicit), un combo poate trimite fiecare viraj la un alt cont Qoder, iar o tură care se mută într-un alt cont pierde memoria cache promptă a primului. Pe transportul PAT OmniRoute începe un nou proces `qodercli` pentru fiecare cerere, astfel încât afinity păstrează contul, dar nu o sesiune client Qoder. Consultați [Qoder în Ghidul furnizorilor](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 
 **Ce se rupe când rămâne la 0**
 
@@ -503,11 +505,11 @@ Fiecare tură a unei conversații Codex cu mai multe ture este direcționată in
 
 Setați TTL** peste lungimea estimată a ceasului de perete a sarcinii** (UI max este** 86400 secunde** = 24 de ore):
 
-| Durata estimată a sarcinii | Afinitate TTL (UI, secunde) | `sessionAffinityTtlMs` |
-| -------------------------- | --------------------------- | ---------------------- |
-| Câteva ore                 | `14400` (4 ore)             | `14400000`             |
-| Peste noapte / ~ 12h       | `43200` (12 ore)            | `43200000`             |
-| Zi întreagă                | `86400` (24 ore, maxim)     | `86400000`             |
+| Durata așteptată a sarcinii | Afinitate TTL (UI, secunde) | `sessionAffinityTtlMs` |
+| --------------------------- | --------------------------- | ---------------------- |
+| Câteva ore                  | `14400` (4 ore)             | `14400000`             |
+| Peste noapte / ~ 12h        | `43200` (12 ore)            | `43200000`             |
+| Zi întreagă                 | `86400` (24 ore, maxim)     | `86400000`             |
 
 Înscrierea este deliberată: dezactivarea afinității favorizează echilibrarea sarcinii între conturi; activarea acestuia favorizează continuitatea pentru o sesiune lungă de agent. Acest ghid o face** nu** Schimbați operatorii — implicit care rulează sarcini Codex lungi trebuie să se înscrie.
 
@@ -558,10 +560,10 @@ FETCH_BODY_TIMEOUT_MS=0
 
 ### Decizie implicită (#7287)
 
-| Buton                    | Livrare implicită | Schimbare în acest ghid?                                                                             |
-| ------------------------ | ----------------- | ---------------------------------------------------------------------------------------------------- |
-| `sessionAffinityTtlMs`   | `0` (dezactivat)  | **Nu** — rămâne opt-in (echilibrarea sarcinii vs continuitate; vezi Discuție #5718)                  |
-| `STREAM_IDLE_TIMEOUT_MS` | `600000` (10 min) | **Nu** — rămâne 10 minute pentru trafic general; operatorii long Codex îl ridică sau îl dezactivează |
+| Buton                    | Expediere implicită | Schimbare în acest ghid?                                                                             |
+| ------------------------ | ------------------- | ---------------------------------------------------------------------------------------------------- |
+| `sessionAffinityTtlMs`   | `0` (dezactivat)    | **Nu** — rămâne opt-in (echilibrarea sarcinii vs continuitate; vezi Discuție #5718)                  |
+| `STREAM_IDLE_TIMEOUT_MS` | `600000` (10 min)   | **Nu** — rămâne 10 minute pentru trafic general; operatorii long Codex îl ridică sau îl dezactivează |
 
 Schimbarea globală a oricărei valori implicite ar schimba comportamentul fiecărui client al unei instanțe, nu numai Codex. Documentați butoanele; lăsați valorile implicite în pace până când o decizie explicită a operatorului spune contrariul.
 

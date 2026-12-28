@@ -69,3 +69,16 @@ test("createObsidianClient works with trailing-slash baseUrl", async () => {
   assert.ok(client);
   assert.equal(typeof client.checkStatus, "function");
 });
+
+test("the sync client sends a POST to the configured sync server", async (t) => {
+  const { createSyncServerClient } = await import("../../src/lib/obsidian/api.ts");
+  const result = { ok: true, pulled: 2, pushed: 0, deleted: 0, conflicts: 0 };
+  const request = t.mock.method(globalThis, "fetch", async () => Response.json(result));
+  const client = createSyncServerClient("test-token", "http://127.0.0.1:7777");
+
+  assert.deepEqual(await client.triggerSync(), result);
+  assert.equal(request.mock.callCount(), 1);
+  const [url, options] = request.mock.calls[0].arguments;
+  assert.equal(url, "http://127.0.0.1:7777/vault/sync/trigger");
+  assert.equal(options?.method, "POST");
+});

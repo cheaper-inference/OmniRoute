@@ -103,6 +103,37 @@ describe("ProviderStatsPage", () => {
     });
   }
 
+  it("preserves zero counts and displays legacy combo fields and scalar telemetry", async () => {
+    vi.stubGlobal("fetch", async () =>
+      Response.json({
+        ...payload,
+        comboMetrics: {
+          primary: { requestCount: 0, totalRequests: 80, successRate: 0 },
+          legacy: { totalRequests: 1200, ttftMs: 42, avgTotalMs: 99, successRate: 95 },
+        },
+        telemetry: {
+          active_requests: 2500,
+          cacheEnabled: false,
+          nested: { min: 1 },
+          missing: null,
+        },
+      })
+    );
+    await mount();
+    const rows = Array.from(container.querySelectorAll("tr"));
+    const cells = (name: string) =>
+      Array.from(
+        rows.find((row) => row.cells[0]?.textContent === name)?.cells ?? [],
+        (cell) => cell.textContent
+      );
+    expect(cells("primary")).toEqual(["primary", "0", "—", "—", "0.0%"]);
+    expect(cells("legacy")).toEqual(["legacy", "1.2K", "42ms", "99ms", "95.0%"]);
+    expect(container.textContent).toContain("active requests2.5K");
+    expect(container.textContent).toContain("cache Enabledfalse");
+    expect(container.textContent).not.toContain("nested");
+    expect(container.textContent).not.toContain("missing");
+  });
+
   it("labels the stats with the start of the 7-day window", async () => {
     await mount();
     const expected = new Date(payload.windowSince).toLocaleDateString();

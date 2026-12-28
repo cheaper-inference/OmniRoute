@@ -1,1 +1,0 @@
-- **fix(cinf):** Claude models missing from the Cheaper Inference seed catalog (`claude-fable-5.2`, `claude-opus-5.5`, `claude-opus-5.5-fast`, ...) now go out on the native Messages API instead of Chat Completions, so the client's `cache_control` breakpoints reach the provider and prompt caching works. `-batch` ids keep the default format (#22895)

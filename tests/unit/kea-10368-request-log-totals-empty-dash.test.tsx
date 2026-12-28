@@ -38,6 +38,7 @@ it("renders every empty value of the filtered totals strip as an em dash", () =>
     averageTtftMs: null,
     buyerCostMicro: 0,
     buyerCostCount: 0,
+    retentionDays: 7,
   });
 
   expect(values[totalsT.duration]).toBe("—");
@@ -59,6 +60,7 @@ it("keeps measured durations and token zeros as values", () => {
     averageTtftMs: 250,
     buyerCostMicro: 0,
     buyerCostCount: 0,
+    retentionDays: 7,
   });
 
   expect(values[totalsT.input]).toBe("0");

@@ -19,7 +19,9 @@ async function waitForProcessTermination(pid: number): Promise<boolean> {
       const state = readFileSync(`/proc/${pid}/stat`, "utf8").split(") ")[1].split(" ")[0];
       if (["Z", "X"].includes(state)) return true;
     } catch (error) {
-      if (error instanceof Error && "code" in error && error.code === "ENOENT") return true;
+      // The read fails with ESRCH when the process exits between the open and the read.
+      const code = error instanceof Error && "code" in error ? error.code : undefined;
+      if (code === "ENOENT" || code === "ESRCH") return true;
       throw error;
     }
     await new Promise((resolve) => setTimeout(resolve, 50));

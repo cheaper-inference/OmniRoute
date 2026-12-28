@@ -12,13 +12,24 @@ Il-politika default bejn il-fornituri tippermetti sa tliet tentattivi tal-fornit
 
 ## Fejn japplika
 
-- **Combos** fail over bejn il-miri tagħhom skont l-istrateġija u s-settings tal-combo stess.
+- **Combos** jonqsu bejn il-miri tagħhom skont l-istrateġija u s-settings tal-combo stess.
 - **Mudell vojt id** (l-ebda prefiss `provider/` ) li jservu diversi fornituri attivi, bl-ebda kombo ta 'dak l-isem eżatt, jintbagħat l-ewwel lill-pikletti tal-inferenza tal-fornitur. Jekk dak it-tentattiv ifalli b'mod li l-politika tfalli, l-istess talba tintbagħat lill-fornitur attiv li jmiss li jservi l-id. Ir-rispons iġorr `x-omniroute-fallback-attempts` man-numru ta 'fornituri ppruvati qabel dak li wieġeb.
   - Kull sostitut huwa awtorizzat eżatt bħallikieku l-inferenza kienet qabadha. Mira li ċ-ċavetta API timblokka jew ma tammettix tinqabeż mingħajr sejħa upstream, u l-klijent jieħu l-iżball reali upstream, mhux rifjut ta 'politika għal mira li qatt ma semmiet.
   - Risposta falluta biss timxi 'l quddiem: xejn ma jfalli wara l-ewwel byte streamed.
   - It-tpartit ta' mudell ta' riżerva ta' emerġenza japplika biss wara li kull fornitur tal-mudell mitlub ikun falla.
   - Talba imqabbda ma’ konnessjoni (`x-omniroute-connection`) tibqa’ fuqha.
   - Id prefissat (`provider/model`) qatt ma tinbidel lejn fornitur ieħor.
+
+## Kif id-mudell vojt jagħżel il-fornitur tiegħu
+
+Mudell id mingħajr prefiss `provider/` jmur għand il-bejjiegħ tal-mudell stess fejn OmniRoute jista' jgħid. Ir-regoli jgħixu `resolveModelByProviderInference` (`open-sse/services/model.ts`), u jsemmu biss Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic u Gemini. L-ebda regola ma tsemmi fornitur tal-isponsor; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` ifalli jekk wiehed jaghmel.
+
+- Id fil-katalgu ta' OpenAI, bħal `gpt-5.5`, tmur għal OpenAI anke meta ma jkollokx konnessjoni OpenAI. L-eċċezzjoni hija Codex. B'konnessjoni Codex attiva, il-mudelli default ta ' Codex CLI, bħal `gpt-5.5`, imorru għal Codex anke meta OpenAI huwa wkoll konness, u ids oħra iż-żewġ katalgi jaqsmu jmorru għal Codex meta OpenAI ma jkunx konness.
+- Claude Code gets bare `claude-*` ids biss meta tixgħel il**Claude Kodiċi default** toggle fuq il-paġna tal-fornitur tal-Kodiċi Claude. Huwa mitfi awtomatikament.
+- L-ids hyphenated ta'Claude Code, bħal `claude-sonnet-4-6`, jaqblu wkoll mal-forma bit-tikek li jużaw katalgi oħra (`claude-sonnet-4.6`). Jekk fornitur attiv wieħed iservi l-formola bit-tikek, jirċievi t-talba. Jekk diversi jagħmlu u Anthropic huwa wieħed minnhom, Anthropic iġibha. Inkella l-fornitur li kkonnettja l-ewwel iġibha, u l-oħrajn isiru miri ta' failover. Konnessjonijiet maħluqa fl-istess millisekonda jżommu l-ordni tal-katalgu. Bl-ebda attiv, l-id hija ambigwa u teħtieġ prefiss.
+- Meta ma tapplika l-ebda regola, l-ewwel fornitur attiv fl-ordni tal-katalgu jservi l-id: l-ordni tal-katalgu tal-mudell inkorporat ta' OmniRoute, imbagħad il-fornituri li l-lista tal-mudelli sinkronizzata tagħhom għandha l-id. Il-fornituri attivi l-oħra li jservuh isiru miri ta' failover (ara hawn fuq). B'diversi kandidati u l-ebda wieħed attiv, it-talba tonqos bħala ambigwa.
+- Fornituri li jelenkaw l-id biss fil-lista tal-mudelli sinkronizzati jew personalizzati tagħhom huma ordnati mill-eqdem konnessjoni attiva tiegħek għal kull wieħed, sabiex il-fornitur li kkonnettjt iwassal l-ewwel.
+- Prefiss `provider/model` dejjem jirbah.
 
 L-istati taċ-ċirkwit huma `closed`, `open`, u `half_open`. A cooldown iskedi sonda bounded; sonda ta 'suċċess tagħlaq iċ-ċirkwit u sonda li falliet terġa' tiftaħha.
 

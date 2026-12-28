@@ -1,1 +1,0 @@
-- **fix(api):** `/v1/api/chat` with `stream: false` returns the Ollama `/api/chat` body (`message`, `done`, token counts) instead of the OpenAI `chat.completion` body (KEA-10841) ([#22985](https://github.com/cheaper-inference/OmniRoute/pull/22985))

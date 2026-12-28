@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Un résultat de hook est un correctif avec une portée fixe. `stream` conserve toujours la valeur avec laquelle la demande a été admise, de sorte qu'un hook ne peut pas basculer un appel entre le streaming et le non-streaming. Un hook qui modifie `model` est à nouveau vérifié par rapport aux règles de modèle de la clé API : un modèle que la clé peut utiliser est appliqué, et un modèle que la clé ne peut pas utiliser bloque la requête avec l'étiquette 403 `plugin_block` (la ligne de journal `plugin_body_patch_denied` l'enregistre). Une requête sans clé API, ou une clé sans règle de modèle, n'est pas restreinte. Les messages et les champs d'échantillonnage peuvent toujours être modifiés.
+
 ### `addMetadata(metadata): PluginResult`
 
 Attachez des métadonnées au contexte de la demande.
@@ -166,7 +168,7 @@ Activer l'indicateur interrompt les plugins qui lisent des fichiers en dehors de
 
 ## Schéma de configuration
 
-Définissez les paramètres configurables dans `configSchema` :
+Définir les paramètres configurables dans `configSchema`:
 
 ```json
 {
@@ -179,11 +181,15 @@ Définissez les paramètres configurables dans `configSchema` :
 }
 ```
 
-Types de champs : `string`, `number`, `boolean`, `select`
+Types de champs : `string`, `number`, `boolean`, `select`
 
-Options des champs : `default`, `min`, `max`, `enum`, `description`
+Options de champ : `default`, `min`, `max`, `enum`, `description`
 
-Les valeurs de configuration sont conservées dans la base de données et accessibles depuis la page de configuration du tableau de bord.
+Les valeurs de configuration sont conservées dans la base de données et accessibles via la page de configuration du tableau de bord.
+
+Un plugin installé sur le disque reçoit sa propre configuration en tant que `ctx.config` à chaque hook : les valeurs par défaut `configSchema` sont remplacées par les valeurs enregistrées, lues au moment de l'appel. `onResponse` est appelé `(ctx, response)` et `onError` comme `(ctx, error)`, avec `error` réduit à `{ name, message }`; les deux valeurs sont également disponibles sous la forme `ctx.response` et `ctx.error`.
+
+Ce que `onRequest` écrit sur `ctx.metadata`, renvoyé ou non, est visible par `onResponse` et `onError` de la même demande client, y compris une tentative de basculement qui ignore `onRequest`. L'événement stream-completion ne contient aucune métadonnée : corrélez-le par `requestId`.
 
 ## Événements intégrés
 

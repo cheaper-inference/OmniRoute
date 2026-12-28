@@ -9,26 +9,14 @@
 > `packages/ui-kit/UPSTREAM.md` ನಲ್ಲಿ ಪಿನ್ ಮಾಡಲಾಗಿದ್ದು, `npm run check:ui-kit-snapshot` ಮೂಲಕ ಸಂರಕ್ಷಿಸಲಾಗಿದೆ. ಲೈಟ್ ಅಧಿಕೃತ
 > ಥೀಮ್ ಆಗಿದೆ; ಡೀಫಾಲ್ಟ್ ಆದ್ಯತೆ `system` ಆಗಿದೆ. ಡೀಫಾಲ್ಟ್ ಬಣ್ಣಸಮೂಹವು ಕಿಟ್ನ **Editions** ನೋಟವಾಗಿದೆ
 > (ಬೆಚ್ಚಗಿನ ಕಾಗದದ ತಟಸ್ಥ ಬಣ್ಣಗಳು ಮತ್ತು ತಾಮ್ರದ ಆಕ್ಸೆಂಟ್ `#e5ac82`, `packages/ui-kit/src/ci-editions.css`); ಸೆಟ್ಟಿಂಗ್ಗಳು →
-> ಗೋಚರಿಕೆ → ಬಣ್ಣಸಮೂಹವು **Classic** ಆಯ್ಕೆಯನ್ನು ಒದಗಿಸುತ್ತದೆ; ಇದು ಲೈಮ್ ಆಕ್ಸೆಂಟ್ ಹೊಂದಿರುವ ಕಿಟ್ನ ಮೂಲ ಟೋಕನ್ಗಳನ್ನು ಬಳಸುತ್ತದೆ. UI,
-> ಡಿಸ್ಪ್ಲೇ ಮತ್ತು ಕೋಡ್ ಪಠ್ಯಕ್ಕೆ Switzer ಏಕೈಕ ಫಾಂಟ್ ಕುಟುಂಬವಾಗಿದೆ (`--ci-font-ui`; `--ci-font-display` ಮತ್ತು
-> `--ci-font-mono` ಅದನ್ನೇ ಬಳಸುತ್ತವೆ), ಮತ್ತು ಅದನ್ನು ಕಿಟ್ ಸ್ವತಃ ಹೋಸ್ಟ್ ಮಾಡುತ್ತದೆ (`packages/ui-kit/src/ci-fonts.css`,
-> ಇದನ್ನು `ci-tokens.css` ಆಮದು ಮಾಡುತ್ತದೆ). Switzer ಬೆಂಬಲಿಸದ ಲಿಪಿಗಳಿಗೆ ಗ್ಲಿಫ್ಗಟ್ಟಲೆ ಪರ್ಯಾಯ ಫಾಂಟ್ ಬಳಸಲಾಗುತ್ತದೆ (`src/app/globals.css`):
-> ಸಿರಿಲಿಕ್, ಗ್ರೀಕ್ ಮತ್ತು ವಿಯೆಟ್ನಾಮೀಸ್ಗೆ Inter ಹಾಗೂ `html[dir="rtl"]` ಅಡಿಯಲ್ಲಿ ಮಾತ್ರ ಅರೇಬಿಕ್ ಲಿಪಿಗೆ Vazirmatn ಬಳಸಲಾಗುತ್ತದೆ.
-> ಪ್ರತಿಯೊಂದು ಐಕಾನ್ Lucide ಗ್ಲಿಫ್ ಆಗಿದೆ.
+> ಗೋಚರತೆ → ಬಣ್ಣದ ಪ್ಯಾಲೆಟ್ ಕೊಡುಗೆಗಳು** ಕ್ಲಾಸಿಕ್** , ಸುಣ್ಣದ ಉಚ್ಚಾರಣೆಯೊಂದಿಗೆ ಕಿಟ್ನ ಮೂಲ ಟೋಕನ್ಗಳು.
+> UI ಮತ್ತು ಪ್ರದರ್ಶನ ಪಠ್ಯವು ಅದರ ಸಿರಿಲಿಕ್, ಗ್ರೀಕ್ ಮತ್ತು ವಿಯೆಟ್ನಾಮೀಸ್ ಉಪವಿಭಾಗಗಳನ್ನು ಒಳಗೊಂಡಂತೆ ಸ್ವಯಂ-ಹೋಸ್ಟ್ ಮಾಡಿದ ಇಂಟರ್ ಅನ್ನು ಬಳಸುತ್ತದೆ.
+> ಅರೇಬಿಕ್-ಸ್ಕ್ರಿಪ್ಟ್ ಫಾಲ್ಬ್ಯಾಕ್ `src/app/globals.css` ನಲ್ಲಿ `html[dir="rtl"]` ಅಡಿಯಲ್ಲಿ Vazirmatn ಆಗಿದೆ.
+> ಕೋಡ್ `--ci-font-code` ಮಾನೋಸ್ಪೇಸ್ ಸ್ಟಾಕ್ ಅನ್ನು ಬಳಸುತ್ತದೆ. ಪ್ರತಿಯೊಂದು ಐಕಾನ್ ಲೂಸಿಡ್ ಗ್ಲಿಫ್ ಆಗಿದೆ.
 
 ## 1. ವಸ್ತುಗಳು ಎಲ್ಲಿವೆ
 
-- **ಕಿಟ್.** `packages/ui-kit/src` ಎಂಬುದು ಪಿನ್ ಮಾಡಲಾದ commitನ upstream `src/` ನ byte-for-byte ಪ್ರತಿಯಾಗಿದೆ
-  `packages/ui-kit/UPSTREAM.md` ನಲ್ಲಿ (ಅದೇ license authorizationನ್ನೂ ದಾಖಲಿಸುತ್ತದೆ); ಸ್ಥಳೀಯ patches ಅನ್ನು
-  `PATCHES.md` ಪಟ್ಟಿ ಮಾಡುತ್ತದೆ (ಯಾವುದೂ ಇಲ್ಲ). ಇದನ್ನು source ಆಗಿ ಬಳಸಲಾಗುತ್ತದೆ, ಯಾವುದೇ build ಇಲ್ಲ:
-  `next.config.mjs` ಇದನ್ನು transpile ಮಾಡುತ್ತದೆ, ಮತ್ತು `tsconfig.json` `@omniroute/ui-kit` → `packages/ui-kit/src`
-  ಹಾಗೂ `@omniroute/ui-kit/*` → `packages/ui-kit/src/*` ಎಂದು map ಮಾಡುತ್ತದೆ (`vitest.config.ts` ಮತ್ತು
-  `vitest.mcp.config.ts` ಗಳಲ್ಲೂ ಇದೇ alias ಇದೆ). ಕಿಟ್ component ಅನ್ನು ಅದರ subpath ಮೂಲಕ ಆಮದು ಮಾಡಿ
-  (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`…), ಎಂದಿಗೂ
-  `@omniroute/ui-kit` barrel ಮೂಲಕ ಅಲ್ಲ: barrel ಪ್ರತಿಯೊಂದು importer ಒಳಗೆ ಪ್ರತಿಯೊಂದು component ಅನ್ನು
-  (date picker ಸೇರಿ) ಎಳೆಯುತ್ತದೆ. ಕಿಟ್ stylesheet `src/app/globals.css` ಮೂಲಕ ಸೇರುತ್ತದೆ
-  (`@import "../../packages/ui-kit/src/ci-styles.css"`, ಸಂಪೂರ್ಣ sheet: core `ci-ui.css` ಜೊತೆಗೆ ಪ್ರತಿಯೊಂದು
-  pattern family).
+- **ಕಿಟ್.** `packages/ui-kit/src` ಅನ್ನು `packages/ui-kit/UPSTREAM.md` ನಲ್ಲಿ ಪಿನ್ ಮಾಡಲಾದ ಕಮಿಟ್ನಿಂದ ಮಾರಾಟ ಮಾಡಲಾಗಿದೆ, ಇದು ಪರವಾನಗಿ ಅಧಿಕಾರವನ್ನು ಮತ್ತು ಸಿಂಕ್ ಸಮಯದಲ್ಲಿ ಅನ್ವಯಿಸಲಾದ ಮುದ್ರಣಕಲೆ ಬದಲಾವಣೆಗಳನ್ನು ದಾಖಲಿಸುತ್ತದೆ. ಕಿಟ್ ಅನ್ನು ಯಾವುದೇ ನಿರ್ಮಾಣವಿಲ್ಲದೆ ಮೂಲವಾಗಿ ಸೇವಿಸಲಾಗುತ್ತದೆ: `next.config.mjs` ಅದನ್ನು ಟ್ರಾನ್ಸ್ಪೈಲ್ ಮಾಡುತ್ತದೆ ಮತ್ತು `tsconfig.json` ನಕ್ಷೆಗಳು `@omniroute/ui-kit` → `packages/ui-kit/src` ಮತ್ತು `@omniroute/ui-kit/*` → `packages/ui-kit/src/*` (`vitest.config.ts` ಮತ್ತು `vitest.mcp.config.ts` ಒಂದೇ ಅಲಿಯಾಸ್ ಅನ್ನು ಹೊಂದಿರುತ್ತವೆ). ಕಿಟ್ ಘಟಕವನ್ನು ಅದರ ಉಪಪಥದಿಂದ ಆಮದು ಮಾಡಿಕೊಳ್ಳಿ (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`...), ಎಂದಿಗೂ `@omniroute/ui-kit` ಬ್ಯಾರೆಲ್ ಮೂಲಕ: ಬ್ಯಾರೆಲ್ ಪ್ರತಿ ಘಟಕವನ್ನು (ದಿನಾಂಕ ಪಿಕ್ಕರ್ ಸೇರಿದಂತೆ) ಪ್ರತಿ ಆಮದುದಾರರಿಗೆ ಎಳೆಯುತ್ತದೆ. ಕಿಟ್ ಸ್ಟೈಲ್ಶೀಟ್ `src/app/globals.css` ಮೂಲಕ ಪ್ರವೇಶಿಸುತ್ತದೆ (`@import "../../packages/ui-kit/src/ci-styles.css"`, ಸಂಪೂರ್ಣ ಹಾಳೆ: ಕೋರ್ `ci-ui.css` ಜೊತೆಗೆ ಪ್ರತಿ ಪ್ಯಾಟರ್ನ್ ಫ್ಯಾಮಿಲಿ).
 - **Tokens.** `packages/ui-kit/src/ci-tokens.css` `--ci-*` tokens ಅನ್ನು ಘೋಷಿಸುತ್ತದೆ; `src/app/globals.css`
   ಅವುಗಳನ್ನು legacy OmniRoute ಹೆಸರುಗಳಿಗೆ (`--color-*`, `--radius-*`, `--font-sans`/`--font-mono`,
   `--table-*`, `--orch-status-*`, `--color-fd-*`) bridge ಮಾಡುತ್ತದೆ, ಆದ್ದರಿಂದ ಈಗಿರುವ `var(--color-*)`
@@ -168,8 +156,7 @@
      `@layer utilities.ci-type-roles` ಒಳಗೆ, host utilitiesಗಿಂತ ಕೆಳಗೆ, ಸರಿಸುತ್ತದೆ. Dashboard ಇದನ್ನು set ಮಾಡುವುದಿಲ್ಲ:
      ಇದನ್ನು set ಮಾಡಿದರೆ ಅದರ ಅಡಿಯಲ್ಲಿರುವ ಪ್ರತಿಯೊಂದು weight, tracking ಮತ್ತು leading utility ತಕ್ಷಣವೇ ಪರಿಣಾಮ ಬೀರುತ್ತದೆ,
      ಆದ್ದರಿಂದ ಈ ನಿಯಮ ಮತ್ತು guard ಅನ್ನು ಅದೇ changeನಲ್ಲಿ ಪರಿಶೀಲಿಸಬೇಕು (attribute `src/` ಅಡಿಯಲ್ಲಿ ಕಂಡುಬಂದರೆ guard ವಿಫಲವಾಗುತ್ತದೆ).
-5. Headings: page ಮತ್ತು section titlesಗಾಗಿ `.ci-heading`; error-page status codeನಂತಹ ದೊಡ್ಡ, ವಿರಳ
-   display textಗಾಗಿ ಮಾತ್ರ `.ci-dashboard-display`. ಎರಡೂ Switzer ಅನ್ನು ಬಳಸುತ್ತವೆ.
+5. ಶೀರ್ಷಿಕೆಗಳು: ಪುಟ ಮತ್ತು ವಿಭಾಗದ ಶೀರ್ಷಿಕೆಗಳಿಗಾಗಿ `.ci-heading` ; ದೋಷ-ಪುಟ ಸ್ಥಿತಿ ಕೋಡ್ನಂತಹ ದೊಡ್ಡ, ವಿರಳ ಪ್ರದರ್ಶನ ಪಠ್ಯಕ್ಕಾಗಿ ಮಾತ್ರ `.ci-dashboard-display`. ಇಬ್ಬರೂ ಇಂಟರ್ ಬಳಸುತ್ತಾರೆ.
 6. `tests/unit/dashboard-kit-sweep.test.ts` ಕಿಟ್ adoption ಅನ್ನು guard ಮಾಡುತ್ತದೆ: `src/app` ಅಥವಾ `src/shared/components`
    ಅಡಿಯಲ್ಲಿ Material ligature span ಇರಬಾರದು; dashboard tree (`src/app/(dashboard)` ಮತ್ತು `src/shared/components`) ನಲ್ಲಿ
    raw `<select>`, `<textarea>` ಅಥವಾ `<table>` ಇರಬಾರದು ಮತ್ತು ಪಟ್ಟಿ ಮಾಡಲಾದ exceptions ಹೊರತುಪಡಿಸಿ ಕೈಯಾರೆ ರೂಪಿಸಿದ
@@ -262,24 +249,8 @@
 `tests/unit/docs/readme-*-svg.test.ts` ನಲ್ಲಿ 12 ಹಳೆಯತನ ಪರೀಕ್ಷೆಗಳು, ಪ್ರತಿ ರೇಖಾಚಿತ್ರಕ್ಕೆ ಒಂದು, ಇವೆ. ಇವುಗಳಲ್ಲಿ ಪ್ರತಿಯೊಂದೂ
 ಕಮಿಟ್ ಮಾಡಲಾದ ಫೈಲ್ ಅನ್ನು ಅದರ ಜನರೇಟರ್ನ ಔಟ್ಪುಟ್ನೊಂದಿಗೆ ಬೈಟ್-ಮಟ್ಟದಲ್ಲಿ ಹೋಲಿಸುತ್ತದೆ (`test-unit` ಜಾಬ್).
 
-- **ಟೋಕನ್ಗಳು.** `scripts/docs/readme-diagram-theme.mjs` Editions ಪ್ಯಾಲೆಟ್ನ್ನು (ಡೀಫಾಲ್ಟ್ ನೋಟ) `packages/ui-kit/src/ci-editions.css` ನಿಂದ
-  ನಕಲಿಸುತ್ತದೆ (`tests/unit/docs/readme-diagram-theme.test.ts` ಆ ಫೈಲ್ಗೆ ಇದನ್ನು ಪಿನ್ ಮಾಡುತ್ತದೆ; ಎರಡೂ ಸ್ಕೀಮ್ಗಳಲ್ಲಿ ಪ್ರತಿಯೊಂದು
-  ಮೇಲ್ಮೈಯಲ್ಲಿನ ಪ್ರತಿಯೊಂದು ಪಠ್ಯ ಬಣ್ಣಕ್ಕಾಗಿ WCAG AA ಅನ್ನು ಸಹ ಪರಿಶೀಲಿಸುತ್ತದೆ; ಇದಕ್ಕೆ ಒಂದು ಅಪವಾದವಿದೆ: ಲೈಟ್ `warn`, ಕಿಟ್ನ
-  ಮೌಲ್ಯವು ಕ್ಯಾನ್ವಾಸ್ನಲ್ಲಿ 4.46:1 ಆಗಿರುವುದರಿಂದ 10 % ಗಾಢಗೊಳಿಸಲಾದ ಕಿಟ್ ಎಚ್ಚರಿಕೆ) ಮತ್ತು ಕಿಟ್ನ ಟೈಪ್ ಸ್ಕೇಲ್ (`ci-tokens.css`) ನಲ್ಲಿ
-  ಪಠ್ಯ ಪಾತ್ರಗಳನ್ನು ವ್ಯಾಖ್ಯಾನಿಸುತ್ತದೆ: ಕಿಟ್ನ ತೂಕಗಳಲ್ಲಿ Switzer (400/500/600, display 500 ನಲ್ಲಿ) ಮತ್ತು ಎಲ್ಲದರಿಗೂ
-  ಟ್ರ್ಯಾಕಿಂಗ್, ಆದರೆ ಕೋಡ್ ಪಾತ್ರಗಳು (`.cmd`, `.term`, `.term-lg`, `.mono`, `.mono-sm`, `.mono-xs`) ಮಾತ್ರ ಇದಕ್ಕೆ
-  ವಿನಾಯಿತಿ; ಅವು IBM Plex Mono ಆಗಿದ್ದು, ಆಜ್ಞೆಗಳು, URLಗಳು, ಐಡೆಂಟಿಫೈಯರ್ಗಳು ಮತ್ತು ಟರ್ಮಿನಲ್ ಪರದೆಗಳಿಗೆ ಮಾತ್ರ.
-  ಲೈಟ್ ಮೌಲ್ಯಗಳು `:root` ನಲ್ಲಿ, ಡಾರ್ಕ್ ಮೌಲ್ಯಗಳು ಫೈಲ್ನೊಳಗೆ `prefers-color-scheme: dark` ಹಿಂದೆ ಇರುತ್ತವೆ, ಆದ್ದರಿಂದ GitHub ನಲ್ಲಿ
-  ಪ್ರತಿಯೊಂದು ಚಿತ್ರವೂ ವೀಕ್ಷಕರ ಸ್ಕೀಮ್ ಅನ್ನು ಅನುಸರಿಸುತ್ತದೆ.
-- **ಫಾಂಟ್ಗಳು.** GitHub Markdown ಯಾವುದೇ CSS ಅನ್ನು ಸಾಗಿಸುವುದಿಲ್ಲ ಮತ್ತು camo ಪ್ರಾಕ್ಸಿ ಪ್ರತಿಯೊಂದು ಬಾಹ್ಯ fetch ಅನ್ನು ತಡೆಯುತ್ತದೆ, ಆದ್ದರಿಂದ ಕಿಟ್ನ
-  ಟೈಪ್ ಫೈಲ್ನೊಳಗೇ ಇರಬೇಕು. ಪ್ರತಿಯೊಂದು ಜನರೇಟರ್ನ ಕೊನೆಯ ಹಂತವಾದ `scripts/docs/readme-outline.mjs`, HarfBuzz ಬಳಸಿ Switzer ಪಾತ್ರಗಳನ್ನು
-  ಆಕಾರಗೊಳಿಸುತ್ತದೆ ಮತ್ತು ಅವುಗಳನ್ನು ವೆಕ್ಟರ್ ಔಟ್ಲೈನ್ಗಳಾಗಿ (`<defs>` ಪಾತ್ಗಳು ಮತ್ತು `<use>`) ಬಿಡಿಸುತ್ತದೆ; Switzer ಹೊಂದಿರದ
-  ಬಾಣಗಳು ಮತ್ತು ಜ್ಯಾಮಿತೀಯ ಚಿಹ್ನೆಗಳನ್ನು ಅದರದೇ ಮೆಟ್ರಿಕ್ಗಳಲ್ಲಿ ಬಿಡಿಸಲಾಗುತ್ತದೆ. ಎಂಬೆಡ್ ಮಾಡಿದ ಫಾಂಟ್ ಎಂದಿಗೂ ಬೇಡ, ಔಟ್ಲೈನ್ಗಳೇ ಬಳಸಿ:
-  Switzerನ ಪರವಾನಗಿ (`packages/ui-kit/src/fonts/FFL.txt`) ಲಿಖಿತ ಅನುಮತಿಯಿಲ್ಲದೆ ಸಬ್ಸೆಟ್ ಮಾಡುವುದು ಮತ್ತು ಫಾರ್ಮ್ಯಾಟ್ ಪರಿವರ್ತಿಸುವುದನ್ನು
-  ನಿಷೇಧಿಸುತ್ತದೆ ಹಾಗೂ ವೆಕ್ಟರ್ ಚಿತ್ರಣಗಳಿಗೆ ಅನುಮತಿಸುತ್ತದೆ, ಆದ್ದರಿಂದ Switzer `@font-face` ಅಥವಾ `data:` URI ಅನ್ನು ಮರುಪರಿಚಯಿಸಬೇಡಿ. ಫೈಲ್ನಲ್ಲಿ
-  ಉಳಿದಿರುವ ಏಕೈಕ ಫಾಂಟ್ ನಿಜವಾದ ಕೋಡ್ ಪಠ್ಯವಾಗಿ ಉಳಿಯುವ ಭಾಗಕ್ಕಾಗಿ ಇರುವ OFL IBM Plex Mono ಸಬ್ಸೆಟ್
-  (`scripts/docs/readme-fonts.mjs`) ಆಗಿದೆ; ಇದು ಆ ಅಕ್ಷರಗಳಿಂದ ನಿರ್ಮಿಸಲಾಗುತ್ತದೆ, ಮತ್ತು ಎಂಬೆಡ್ ಮಾಡಲಾಗದ ಯಾವುದೇ ಗ್ಲಿಫ್ ಇದ್ದರೆ
-  ದೋಷ ಎಸೆಯುತ್ತದೆ.
+- **ಟೋಕನ್ಗಳು.** `scripts/docs/readme-diagram-theme.mjs` `packages/ui-kit/src/ci-editions.css` ನಿಂದ ಆವೃತ್ತಿಗಳ ಪ್ಯಾಲೆಟ್ (ಡೀಫಾಲ್ಟ್ ಲುಕ್) ಅನ್ನು ನಕಲಿಸುತ್ತದೆ ( `tests/unit/docs/readme-diagram-theme.test.ts` ನಿಂದ ಆ ಫೈಲ್ಗೆ ಪಿನ್ ಮಾಡಲಾಗಿದೆ, ಇದು ಎರಡೂ ಸ್ಕೀಮ್ಗಳಲ್ಲಿ ಪ್ರತಿ ಮೇಲ್ಮೈಯಲ್ಲಿನ ಪ್ರತಿಯೊಂದು ಪಠ್ಯದ ಬಣ್ಣಕ್ಕೂ WCAG AA ಪರಿಶೀಲಿಸುತ್ತದೆ; ಒಂದು ವಿನಾಯಿತಿ, ಲೈಟ್ `warn`, 10 % ಕತ್ತಲೆಯಾದ ಕಿಟ್ ಎಚ್ಚರಿಕೆ ಏಕೆಂದರೆ ಕಿಟ್ ಮೌಲ್ಯವು 10 % ಕತ್ತಲೆಯಾಗಿದೆ ಏಕೆಂದರೆ ಕಿಟ್ ಮೌಲ್ಯವು ಕ್ಯಾನ್ 4 ನಲ್ಲಿ ಡಿಫಿನ್ ಟೆಕ್ಸ್ಟ್:1) ಕಿಟ್ನ ಪ್ರಕಾರದ ಪ್ರಮಾಣ (`ci-tokens.css`). ಇಂಟರ್ ಕಿಟ್ನ ತೂಕವನ್ನು ಬಳಸುತ್ತದೆ (400/500/600, 500 ನಲ್ಲಿ ಡಿಸ್ಪ್ಲೇ) ಮತ್ತು ಕೋಡ್ ಪಾತ್ರಗಳನ್ನು ಹೊರತುಪಡಿಸಿ (`.cmd`, `.term`, `.term-lg`, `.mono`, `.mono-sm`, `.mono-xs`), ಇದು IBM ಪ್ಲೆಕ್ಸ್ ಮೊನೊ ಮತ್ತು ಕಮಾಂಡ್ಗಳು, URLs ಮತ್ತು ಟರ್ಮಿನೆಂಟಿನಲ್ ಸ್ಕ್ರೀನ್ಗಳಿಗೆ ಮಾತ್ರ. ಬೆಳಕಿನ ಮೌಲ್ಯಗಳು `:root`, ಡಾರ್ಕ್ ಮೌಲ್ಯಗಳು `prefers-color-scheme: dark` ಹಿಂದೆ , ಫೈಲ್ ಒಳಗೆ ಇರುತ್ತದೆ, ಆದ್ದರಿಂದ ಪ್ರತಿ ಚಿತ್ರವು GitHub ನಲ್ಲಿ ವೀಕ್ಷಕರ ಯೋಜನೆಯನ್ನು ಅನುಸರಿಸುತ್ತದೆ .
+- **ಫಾಂಟ್ಗಳು.** GitHub ನ ಇಮೇಜ್ ಪ್ರಾಕ್ಸಿ ಬಾಹ್ಯ ಫಾಂಟ್ ವಿನಂತಿಗಳನ್ನು ನಿರ್ಬಂಧಿಸುತ್ತದೆ. ಪ್ರತಿ ಜನರೇಟರ್ ಇಂಟರ್ ಅನ್ನು HarfBuzz ನೊಂದಿಗೆ ರೂಪಿಸಲು `scripts/docs/readme-outline.mjs` ಬಳಸುತ್ತದೆ ಮತ್ತು ಅದನ್ನು ವೆಕ್ಟರ್ ಬಾಹ್ಯರೇಖೆಗಳಾಗಿ ಸೆಳೆಯುತ್ತದೆ (`<defs>` ಮಾರ್ಗಗಳು ಮತ್ತು `<use>`). ಇಂಟರ್ನ ಲ್ಯಾಟಿನ್ ಉಪವಿಭಾಗದಿಂದ ಕಾಣೆಯಾದ ಬಾಣಗಳು ಮತ್ತು ಚಿಹ್ನೆಗಳನ್ನು ರೆಂಡರರ್ ಸೆಳೆಯುತ್ತದೆ. ರೇಖಾಚಿತ್ರದ ಅಕ್ಷರಗಳಿಂದ (`scripts/docs/readme-fonts.mjs`) ನಿರ್ಮಿಸಲಾದ ಎಂಬೆಡೆಡ್ OFL IBM ಪ್ಲೆಕ್ಸ್ ಮೊನೊ ಉಪವಿಭಾಗವನ್ನು ಬಳಸಿಕೊಂಡು ಕೋಡ್ ಪಠ್ಯವಾಗಿ ಉಳಿಯುತ್ತದೆ. ಕೋಡ್ ಗ್ಲಿಫ್ ಅನ್ನು ಎಂಬೆಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗದಿದ್ದರೆ ಜನರೇಟರ್ ವಿಫಲಗೊಳ್ಳುತ್ತದೆ.
 - **ಮರುರಚಿಸಿ.** `npm run docs:readme-diagrams` ಎಲ್ಲಾ ಹನ್ನೆರಡನ್ನೂ README ಕ್ರಮದಲ್ಲಿ ಮರುಬರೆಯುತ್ತದೆ ಮತ್ತು ಪ್ರತಿಯೊಂದು
   ಫೈಲ್ನ ಗಾತ್ರದೊಂದಿಗೆ ಒಂದು ಸಾಲನ್ನು ಮುದ್ರಿಸುತ್ತದೆ. ಒಂದೇ ಜನರೇಟರ್ ಅನ್ನು ಸಹ ಸ್ವತಂತ್ರವಾಗಿ ಚಲಾಯಿಸಬಹುದು (`node scripts/docs/gen-readme-<name>.mjs`;
   `free-tier-budget` ಗೆ `node --import tsx/esm` ಅಗತ್ಯವಿದೆ, ಏಕೆಂದರೆ ಅದರ ಆಕೃತಿಗಳು
@@ -303,7 +274,8 @@
 ## 7. ಉಲ್ಲೇಖ ಸೂಚ್ಯಂಕ
 
 - `src/app/globals.css` — ಟೋಕನ್ ಬ್ರಿಡ್ಜ್, `.dark` ಓವರ್ರೈಡ್ಗಳು, OmniRoute `@layer components` ವಿಸ್ತರಣೆಗಳು
-- `packages/ui-kit/UPSTREAM.md` — ಪಿನ್ ಮಾಡಲಾದ ಅಪ್ಸ್ಟ್ರೀಮ್ ಕಮಿಟ್ ಮತ್ತು ಪರವಾನಗಿ ಅನುಮೋದನೆ; `packages/ui-kit/PATCHES.md`
+- `packages/ui-kit/UPSTREAM.md` — ಪಿನ್ ಮಾಡಿದ ಅಪ್ಸ್ಟ್ರೀಮ್ ಕಮಿಟ್, ಪರವಾನಗಿ ಅಧಿಕಾರ ಮತ್ತು ಸಿಂಕ್ ರೂಪಾಂತರಗಳು
+- `packages/ui-kit/PATCHES.md` — ಅಸಾಧಾರಣ ಸ್ಥಳೀಯ ಪ್ಯಾಚ್ಗಳು
 - `packages/ui-kit/src/ci-tokens.css`, `packages/ui-kit/src/ci-editions.css`, `packages/ui-kit/src/ci-ui.css`,
   `packages/ui-kit/src/keak-brand.tsx`
 - `src/shared/components/index.tsx` ಮತ್ತು ಅದರ ಪಕ್ಕದಲ್ಲಿರುವ ಅಡಾಪ್ಟರ್ಗಳು; `src/shared/components/layouts/DashboardShell.tsx`,

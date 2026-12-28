@@ -19,6 +19,7 @@ import { REGISTRY } from "./providers/index.ts";
 // `ProviderDetailPageClient.tsx`, so anything it pulls in has to survive a browser bundle
 // (#11122). `privateHost` is platform-free by contract; the guard module is not.
 import { isPrivateHost } from "@/shared/network/privateHost";
+import { isAdaptiveThinkingOnly } from "../services/claudeAdaptiveThinking.ts";
 import {
   RegistryModel,
   REASONING_UNSUPPORTED,
@@ -269,6 +270,18 @@ function ensureUnsupportedParamsPopulated(): void {
  * Returns empty array if no restrictions are defined.
  */
 export function getUnsupportedParams(provider: string, modelId: string): readonly string[] {
+  const listed = getListedUnsupportedParams(provider, modelId);
+  // Adaptive-only Claude models (Opus 4.7+, Sonnet 5+, Fable 5, Haiku 5.5) answer 400 to
+  // temperature/top_p/top_k on every host that serves them (Vertex, Copilot, OpenCode,
+  // OpenRouter, Bedrock), so derive the strip from the model spec instead of per-host rows.
+  if (!/claude/i.test(modelId) || !isAdaptiveThinkingOnly(modelId)) return listed;
+  const missing = ADAPTIVE_CLAUDE_UNSUPPORTED.filter((param) => !listed.includes(param));
+  return missing.length > 0 ? [...listed, ...missing] : listed;
+}
+
+const ADAPTIVE_CLAUDE_UNSUPPORTED = ["temperature", "top_p", "top_k"] as const;
+
+function getListedUnsupportedParams(provider: string, modelId: string): readonly string[] {
   ensureUnsupportedParamsPopulated();
   // 1. Check current provider's registry (exact match, then declared aliases)
   const entry = getRegistryEntry(provider);

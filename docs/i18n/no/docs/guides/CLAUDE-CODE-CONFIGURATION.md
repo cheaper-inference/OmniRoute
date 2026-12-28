@@ -153,47 +153,35 @@ bare Kimis modeller.
 
 ---
 
-## Onboarding-blokk på instrumentpanelet
+## Onboarding-blokk på dashbordet
 
-Claude-verktøykortet (**Instrumentpanel → CLI Code**) viser det nøyaktige `settings.json`-fragmentet
-for denne instansen, ved siden av informasjonsknappen for discovery-aliaset, med en kopieringsknapp:
+Claude -verktøykortet (** Dashboard → CLI -kode** ) gjengir det nøyaktige `settings.json` fragmentet for denne forekomsten, ved siden av infoknappen for oppdagelsesalias, med en kopiknapp:
 
 ```jsonc
 {
   "env": {
-    "ANTHROPIC_BASE_URL": "http://<din OmniRoute>:20128",
-    "ANTHROPIC_AUTH_TOKEN": "<din OmniRoute API-nøkkel>",
+    "ANTHROPIC_BASE_URL": "http://<your OmniRoute>:20128",
+    "ANTHROPIC_AUTH_TOKEN": "<your OmniRoute API key>",
     "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY": "1",
   },
 }
 ```
 
-Basis-URL-en er den som kortet har funnet (inkludert en egendefinert overstyring du skrev inn), og er allerede
-normalisert — uten `/v1`-suffiks og uten avsluttende skråstrek. **Nøkkelen vises aldri**: blokken inneholder en
-plassholder, slik at et skjermbilde eller et innlimt utdrag ikke kan lekke nøkkelen. Lim inn nøkkelen din over plassholderen.
+Basis URL er den som er løst av kortet (inkludert en tilpasset overstyring du skrev), allerede normalisert — ingen `/v1` suffiks, ingen etterfølgende skråstrek.** Nøkkelen gjengis aldri** : blokken sender en plassholder, så et skjermbilde eller en limt utdrag kan ikke lekke en. Lim nøkkelen over den.
 
-Legg til `CLAUDE_CODE_AUTO_COMPACT_WINDOW` under den samme `env`-blokken for alle modeller der det reelle
-kontekstvinduet ikke er 200K — Claude Code antar 200K for hver id den ikke gjenkjenner, så
-automatisk komprimering utløses ellers på feil tidspunkt (se advarselen i forrige avsnitt).
-Utdragsbyggeren godtar også denne verdien, slik at en anroper som kjenner målmodellens kontekstvindu,
-kan generere den direkte.
+Legg til `CLAUDE_CODE_AUTO_COMPACT_WINDOW` under den samme `env` blokken for en hvilken som helst modell hvis virkelige kontekstvindu ikke er 200K — Claude koden antar 200K for hver id den ikke gjenkjenner, slik at autokomprimering ellers utløses på feil punkt (se advarselen i forrige avsnitt). For å få blokken til å skrive den for deg, fyll ut** Automatisk komprimering av vindu (tokens, valgfritt)** med et helt tall over 0; den kopierte kodebiten inkluderer deretter variabelen. Feltet starter tomt og tar bare sifre; 0 er flagget og utelatt fra kodebiten.
 
-Kilde: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (ren
-bygger, enhetstestet), gjengitt av `ClaudeGatewayOnboardingBlock`.
+Kilde: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (ren byggherre, enhetstestet) gjengitt av `ClaudeGatewayOnboardingBlock`.
 
 ### Fest én konto (valgfritt)
 
-For å sende hver Claude Code-forespørsel gjennom én bestemt leverandørkonto legger du til
-`x-omniroute-connection`-headeren via `ANTHROPIC_CUSTOM_HEADERS` i den samme `env`-blokken:
+For å sende hver Claude -kodeforespørsel via én spesifikk leverandørkonto, legg til `x-omniroute-connection` overskriften gjennom `ANTHROPIC_CUSTOM_HEADERS` i samme `env` blokk:
 
 ```jsonc
 "ANTHROPIC_CUSTOM_HEADERS": "x-omniroute-connection: <connection id>"
 ```
 
-Kopier id-en fra `xxxxxxxx…`-brikken på tilkoblingsraden på leverandørsiden. Festingen
-gjelder bare enkeltmodell-id-er (`provider/model`), ikke kombinasjoner. Se
-[Kontofesting per forespørsel](../reference/API_REFERENCE.md#account-pinning-per-request) for
-nøyaktig reserveatferd.
+Kopier ID-en fra `xxxxxxxx…` brikken på tilkoblingsraden på leverandørsiden. Pinnen gjelder kun for enkeltmodell-ID-er (`provider/model`), ikke for kombinasjoner. Se [Kontofesting per forespørsel](../reference/API_REFERENCE.md#account-pinning-per-request) for nøyaktig reserveatferd.
 
 ---
 
@@ -286,11 +274,17 @@ ekstra flagg er nødvendig. Overstyr for hver kjøring med `--remote` / `--api-k
 
 ## Feilsøking
 
+### Utsatte verktøydefinisjoner avvist av Anthropic
+
+En `tool_addition` i midten av samtalen som har en full verktøydefinisjon krever Anthropic `inline-tools-2026-09-15` beta. Når OmniRoute sender den blokken til det offisielle Anthropic Messages-endepunktet, beholder den den nødvendige betaen på den endelige forespørselen selv når en operatør konfigurerer andre beta-tokens. Dette gjelder også for kompatible tilkoblinger som peker direkte på Anthropic offisielle endepunkt. En referanse til et verktøy som allerede er deklarert i forespørselen kan i stedet beholde den klientforhandlede `mid-conversation-tool-changes-2026-07-01` betaen, som OmniRoute bare videresender til det offisielle Anthropic Messages-endepunktet.
+
+For tredjeparts Anthropic-kompatible endepunkter videresender OmniRoute støttede klientforhandlede betaversjoner unntatt `mid-conversation-tool-changes-2026-07-01`, og slutter ikke støtte for inline-verktøy fra forespørselen. Se [Anthropic veiledning for endring av verktøy for midtsamtale](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages) for tilgjengelighet og støttede formater.
+
 **Claude Code ignorerer gatewayen** — bekrefte at `ANTHROPIC_BASE_URL` har** `/v1`** og start `claude` på nytt (env leses én gang ved oppstart). `omniroute launch` håndterer dette for deg.
 
 **`/model` velgeren er tom / mangler gateway-modeller** — trenger Claude Code v2.1.219 + og `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Bare `claude*` / `anthropic*` modell IDs vises i velgeren; tvinge enhver annen modell med `ANTHROPIC_MODEL=<id>` (dette er hva profiler gjør).
 
-**`400 Ambiguous model 'claude-…'`** — Claude -koden sender alltid** uten prefiks** modell IDs (f.eks. `claude-opus-4-8`), så når både leverandørene Claude Code (`cc/…`) og Claude (`claude/…`) er koblet til, samsvarer bare ID-en med to ruter og OmniRoute nekter å gjette. Løs det uansett: fest en prefiks-ID med `ANTHROPIC_MODEL=cc/claude-opus-4-8`, eller aktiver** Foretrekk Claude -kode for Claude modeller uten prefiks** — bryteren på Claude leverandørsiden, eller `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (standard av; se [Miljø](../reference/ENVIRONMENT.md) ) — som ruter bare `claude-*` IDs til Claude -koden i stedet. Eksplisitte leverandørprefikser vinner alltid.
+**`400 Ambiguous model 'claude-…'`** — Claude -koden sender alltid** uten prefiks** modell IDs (f.eks. `claude-opus-4-8`), så når både leverandørene Claude Code (`cc/…`) og Claude (`claude/…`) er koblet til, samsvarer bare ID-en med to ruter og OmniRoute nekter å gjette. Løs det uansett: fest en prefiks-ID med `ANTHROPIC_MODEL=cc/claude-opus-4-8`, eller slå på**Claude -kode standard** — bryteren på Claude Code provider-siden, eller `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (standard av; se [Environment](../reference/ENVIRONMENT.md) ) — som ruter bare `claude-*` IDs til Claude Code i stedet. Eksplisitte leverandørprefikser vinner alltid. Med ingen av de tilkoblede, samsvarer en bindestrek-ID som `claude-sonnet-4-6` også med den stiplede listen over andre leverandører (`claude-sonnet-4.6`): en aktiv leverandør som betjener den, mottar forespørselen. Når flere gjør det, får Anthropic det hvis det er en av dem, og ellers får leverandøren du koblet til først det, med de andre som failover-mål ( [hvordan en bare modell-id velger leverandøren sin](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider) ). Tilkoblinger opprettet i samme millisekund holder katalogrekkefølgen.
 
 **"automodus ... denne økten er ikke kvalifisert" (klassifiseringsforespørsler fakturert)** — i automodus Claude Code ber serveren om å gjennomgå handlinger i sine egne modellforespørsler ( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ). Det trenger `anthropic-beta` verdien `dangerous-tool-use-2026-09-03` og `safeguards` body-feltet for å nå Anthropic som et par, og `safeguard_results` pluss oppstrøms verktøy-bruk IDs for å komme tilbake uendret. OmniRoute gjør dette når forespørselen blir rutet til den opprinnelige `claude` leverandøren eller til en `anthropic-compatible-*` node, strømmet eller ikke (regresjonsvakt: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). Andre mål kan ikke returnere anmeldelsen, så Claude Code faller tilbake til sine egne klassifiseringsforespørsler og viser varselet:
 

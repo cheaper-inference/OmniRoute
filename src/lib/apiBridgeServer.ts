@@ -1,6 +1,7 @@
 import http from "http";
 import type { IncomingHttpHeaders, IncomingMessage, ServerResponse } from "http";
 import net from "net";
+import type { Duplex } from "node:stream";
 import { declaredJsonBodyLength, readBoundedBody } from "@/lib/bridgeBoundedBody";
 import { classifyIpScope } from "@/lib/ipUtils";
 import {
@@ -563,7 +564,7 @@ function relayBoundedRequest(
     .catch(() => res.destroy());
 }
 
-function writeUpgradeProxyError(socket: net.Socket, status: number, body: string): void {
+function writeUpgradeProxyError(socket: Duplex, status: number, body: string): void {
   if (!socket.writable || socket.destroyed) return;
   const buffer = Buffer.from(body, "utf8");
   const response = [
@@ -620,12 +621,7 @@ export function buildBridgeUpgradeHeaderLines(
   return headerLines;
 }
 
-function proxyUpgrade(
-  req: IncomingMessage,
-  socket: net.Socket,
-  head: Buffer,
-  dashboardPort: number
-) {
+function proxyUpgrade(req: IncomingMessage, socket: Duplex, head: Buffer, dashboardPort: number) {
   // Built now: once the client disconnects, the socket no longer reports its address.
   const requestLine = `${req.method || "GET"} ${req.url || "/"} HTTP/${req.httpVersion || "1.1"}`;
   const headerLines = [

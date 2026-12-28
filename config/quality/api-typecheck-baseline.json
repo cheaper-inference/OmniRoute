@@ -82,9 +82,6 @@
   "src/app/api/oauth/kiro/auto-import/route.ts": {
     "TS2345": 1
   },
-  "src/app/api/omniroute/route/preview/route.ts": {
-    "TS2345": 1
-  },
   "src/app/api/playground/presets/[id]/route.ts": {
     "TS2339": 3
   },

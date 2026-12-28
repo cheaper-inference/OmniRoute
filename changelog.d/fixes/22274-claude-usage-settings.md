@@ -1,1 +1,0 @@
-- Label Claude's remaining monthly spending capacity and link to Claude Usage settings for the purchased credit balance and eligible resets.

@@ -4,14 +4,9 @@
 
 ---
 
-> **Yagona ishonchli manba:** AI yordamchilari uchun barcha loyiha qoidalari
-> [`AGENTS.md`](AGENTS.md) faylida joylashgan. Har qanday oʻzgartirishdan oldin uni toʻliq oʻqing — unda 23 ta qatʼiy qoida,
-> sifat nazorati bosqichlari, kod yozish kelishuvlari, fayllarni joylashtirish / repo ildizi gigiyenasi qoidalari, repozitoriy xaritasi
-> va avval ushbu faylda joylashgan mahalliy ishlab chiqish muhiti uchun kirish qaydlari mavjud.
+> O'zgartirish kiritishdan oldin [AGENTS.md](../../../AGENTS.md) o'qing. U barcha ishtirokchilar tomonidan baham ko'rilgan qoidalarni o'z ichiga oladi: 23 ta qattiq qoidalar, sifat eshiklari, kod konventsiyalari, har bir fayl qaerga ketadi, ombor xaritasi va mahalliy rivojlanish muhitiga qanday kirish mumkin.
 
-Geminiʼga xos qaydlar:
+Faqat Gemini uchun qo'llaniladigan eslatmalar:
 
-- Koʻnikmalar `activate_skill` vositasi orqali faollashtiriladi (koʻnikma metamaʼlumotlari seans boshlanishida yuklanadi va
-  toʻliq mazmuni talabga koʻra faollashtiriladi).
-- Hozircha faqat Geminiʼga tegishli boshqa qoidalar yoʻq. Loyiha qoidalarini bu yerga qayta qoʻshmang — uning oʻrniga
-  `AGENTS.md` faylini tahrirlang, shunda har bir yordamchi bir xil koʻrsatmalarni koʻradi.
+- Ko'nikmalar `activate_skill` vositasi bilan faollashtiriladi (seans boshlanganda ko'nikmalarning metama'lumotlari yuklanadi va to'liq tarkib so'rov bo'yicha faollashtiriladi).
+- Bugungi kunda faqat Gemini uchun amal qiladigan boshqa qoidalar yo'q. Ushbu faylga loyiha qoidalarini qayta qo'shmang. Buning o'rniga `AGENTS.md` faylini tahrirlang, shunda har bir yordamchi bir xil ko'rsatmalarni ko'radi.

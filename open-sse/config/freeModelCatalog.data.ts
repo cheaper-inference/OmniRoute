@@ -272,6 +272,14 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "gemini", modelId: "gemini-2.5-flash-lite", displayName: "Gemini 2.5 Flash-Lite", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "gemini-free", tos: "caution" },
   { provider: "gemini", modelId: "gemini-3-flash-preview", displayName: "Gemini 3 Flash Preview", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "gemini-free", tos: "caution" },
   { provider: "gemini", modelId: "gemini-3.1-flash-lite", displayName: "Gemini 3.1 Flash-Lite", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "gemini-free", tos: "caution" },
+  // Google Gemini Developer API pricing lists Standard Free Tier
+  // input/output as free of charge for the current Flash generations below.
+  // Keep them in the shipped decision catalog so importFreeModelsOnly does not
+  // discard freshly auto-discovered models and make the authoritative live
+  // catalog reject otherwise valid Gemini API models.
+  { provider: "gemini", modelId: "gemini-3.5-flash-lite", displayName: "Gemini 3.5 Flash-Lite", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "gemini-free", tos: "caution", trainsOnPrompts: true },
+  { provider: "gemini", modelId: "gemini-3.6-flash", displayName: "Gemini 3.6 Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "gemini-free", tos: "caution", trainsOnPrompts: true },
+  { provider: "gemini", modelId: "gemini-3.8-flash", displayName: "Gemini 3.8 Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "gemini-free", tos: "caution", trainsOnPrompts: true },
   // evidence: public-page https://docs.bigmodel.cn/cn/coding-plan/overview.md (2026-11-27)
   // “所有套餐均支持 **GLM-5.4**、GLM-5.3、GLM-5.3-Flash。”
   // Free Flash pricing applies to the standard API. Reconcile those routes under bigmodel in W12.
@@ -1114,14 +1122,6 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "alibaba-cn", modelId: "qwen3.8-max", displayName: "Qwen 3.8 Max", monthlyTokens: 0, creditTokens: 1_000_000, freeType: "one-time-initial", poolKey: null, tos: "caution", gates: ["kyc", "region", "new-accounts-only"] },
   { provider: "alibaba-cn", modelId: "qwen3.7-plus", displayName: "Qwen 3.7 Plus", monthlyTokens: 0, creditTokens: 1_000_000, freeType: "one-time-initial", poolKey: null, tos: "caution", gates: ["kyc", "region", "new-accounts-only"] },
   { provider: "alibaba-cn", modelId: "kimi-k2.7-code", displayName: "Kimi K2.7 Code", monthlyTokens: 0, creditTokens: 1_000_000, freeType: "one-time-initial", poolKey: null, tos: "caution", gates: ["kyc", "region", "new-accounts-only"] },
-
-  // evidence: public-page https://logfare.ai/docs#request-limits and api-public
-  // https://logfare.ai/v1/models (2026-12-07). Regular (Standard) chat access after Discord verification.
-  // One account pool: 2,500 requests/day × 800 estimated tokens/request × 30 days.
-  { provider: "logfare", modelId: "logfare/auto", displayName: "Logfare Auto", monthlyTokens: 60_000_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "logfare-regular", tos: "caution", gates: ["discord"] },
-  { provider: "logfare", modelId: "deepseek-v4.1-flash", displayName: "DeepSeek V4.1 Flash", monthlyTokens: 60_000_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "logfare-regular", tos: "caution", gates: ["discord"] },
-  { provider: "logfare", modelId: "deepseek-v4.1-flash-1017", displayName: "DeepSeek V4.1 Flash 1017", monthlyTokens: 60_000_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "logfare-regular", tos: "caution", gates: ["discord"] },
-  { provider: "logfare", modelId: "stealth/psychotic-killer", displayName: "Psychotic Killer (Stealth)", monthlyTokens: 60_000_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "logfare-regular", tos: "caution", gates: ["discord"] },
 
   // evidence: public-page https://developers.sber.ru/docs/ru/gigachat/tariffs/individual-tariffs (2026-12-07).
   // Divide each 12-month allowance by 12, rounding down. One pool per tier, no alias duplicates.

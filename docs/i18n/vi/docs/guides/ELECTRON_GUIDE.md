@@ -6,7 +6,7 @@
 
 > **Nguồn của sự thật:** không gian làm việc `electron/`
 
-OmniRoute cung cấp một ứng dụng máy tính để bàn đa nền tảng (Windows / macOS / Linux) được xây dựng trên**Electron 41** +** nhà xây dựng điện tử 26.10** . Ứng dụng dành cho máy tính để bàn tạo ra máy chủ độc lập Next.js dưới dạng một tiến trình con, trỏ `BrowserWindow` vào nó và thêm khay hệ thống, trình cập nhật tự động, cầu nối IPC và khởi động bí mật không cấu hình.
+OmniRoute cung cấp một ứng dụng máy tính để bàn đa nền tảng (Windows / macOS / Linux) được xây dựng trên**Electron 45** +** chất tạo electron 26.18** . Ứng dụng dành cho máy tính để bàn tạo ra máy chủ độc lập Next.js dưới dạng một tiến trình con, trỏ `BrowserWindow` vào nó và thêm khay hệ thống, trình cập nhật tự động, cầu nối IPC và khởi động bí mật không cấu hình.
 
 ## Ngành kiến trúc
 
@@ -35,11 +35,11 @@ Xác nhận từ `electron/package.json`:
 
 | Bưu kiện           | Phiên bản                                                             |
 | ------------------ | --------------------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                             |
-| `electron-builder` | `^26.15.3`                                                            |
-| `electron-updater` | `^6.8.9`                                                              |
-| `better-sqlite3`   | root `^13.0.2` (Bản dựng sẵn Node-API — không xây dựng lại Electron ) |
-| Phiên bản ứng dụng | `3.8.0`                                                               |
+| `electron`         | `^45.8.2`                                                             |
+| `electron-builder` | `^26.18.0`                                                            |
+| `electron-updater` | `^6.8.11`                                                             |
+| `better-sqlite3`   | root `^13.0.3` (Bản dựng sẵn Node-API — không xây dựng lại Electron ) |
+| Phiên bản ứng dụng | `3.8.56`                                                              |
 | Id ứng dụng        | `online.omniroute.desktop`                                            |
 | Tên sản phẩm       | `OmniRoute`                                                           |
 
@@ -236,6 +236,44 @@ Chạy `npm ci --ignore-scripts` trong `electron/`. Tệp khóa máy tính để
 | Linux   | AppImage + DEB (x64 + arm64)          |
 
 NSIS settings: `oneClick: false`, cho phép người dùng chọn thư mục cài đặt, tạo lối tắt Desktop và Start-Menu.
+
+### phiên bản cửa hàng Microsoft
+
+Xây dựng MSIX x64 trên Windows. Sau khi đặt trước ứng dụng trong Trung tâm đối tác, hãy sao chép tên nhận dạng gói, tên phân biệt của nhà xuất bản và tên hiển thị của nhà xuất bản từ thông tin chi tiết về danh tính của ứng dụng. Với phần phụ thuộc root và Electron đã được cài đặt, hãy chạy các lệnh này từ root repo trong PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Bản dựng Cửa hàng tạo ra gói độc lập và ghi `.msix` vào `.build/electron-store/`. Cửa hàng ký gói đã gửi khi không có chứng chỉ ký nào được cung cấp. Tạo lại hình ảnh xếp sau khi thay đổi biểu tượng ứng dụng bằng `node scripts/build/generate-appx-tiles.mjs`.
+
+Các gói lưu trữ tự động kích hoạt phiên bản này. Để thực hiện các hạn chế của Cửa hàng trong bản dựng máy tính để bàn thông thường, hãy đặt `OMNIROUTE_STORE_EDITION=1` hoặc `true` trong môi trường quy trình chính Electron trước khi khởi chạy. Quá trình chính thiết lập phiên bản cho máy chủ nhúng của nó. Chỉ sử dụng `.env` hoặc `server.env` cho cờ này khi máy chủ tự chạy.
+
+Phiên bản Store vô hiệu hóa tính năng tự khởi động trên máy tính để bàn, MITM và các điều khiển chặn lưu lượng truy cập, đường hầm đám mây được quản lý (tải xuống và khởi chạy nhị phân) cũng như trình cài đặt Tailscale. ngrok và máy khách Tailscale đã được cài đặt vẫn khả dụng. Nó chặn tất cả các yêu cầu tới trình xử lý dịch vụ nhúng trong `/api/services`, bỏ qua tính năng tự khởi động dịch vụ nhúng và đánh dấu các mô hình được lưu trữ của chúng là không khả dụng. Nó cũng chặn các đột biến trong `/api/local` (trình khởi chạy dịch vụ cục bộ), `/api/vnc-session` và `/api/system/version`.
+
+Phiên bản Store chặn cài đặt thị trường plugin thông qua `POST /api/plugins/marketplace/install` và chặn tra cứu cập nhật CLIProxyAPI tại `/api/version-manager/check-update` đối với mọi phương thức HTTP được chính sách quản lý xử lý, bao gồm cả `GET`. Các plugin đã cài đặt và plugin từ các thư mục cục bộ vẫn có sẵn. Đọc trạng thái cục bộ cho cloudflared và AgentBridge vẫn khả dụng. Các kỹ năng tích hợp `eval_code` và `execute_command` từ chối các yêu cầu trước khi khởi động vùng chứa hộp cát.
+
+Khi điều khiển bị tắt, bảng điều khiển sẽ hiển thị "Không có sẵn trong phiên bản Microsoft Store". thay vì để hành động thất bại. Thông báo xuất hiện trên thẻ Antigravity MITM, các hành động cài đặt đường hầm Cloudflare và Tailscale, Cầu đại lý, Thanh tra giao thông và các trang dịch vụ nhúng cũng như hộp cát kỹ năng.
+
+Cửa hàng Microsoft cung cấp các bản cập nhật ứng dụng. Trang tổng quan bỏ qua việc tra cứu bản phát hành và ẩn biểu ngữ cập nhật cũng như liên kết tải xuống. [Chính sách của cửa hàng Microsoft](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
+
+Trang tổng quan cũng ẩn các thẻ đối tác trên trang chủ (Kimi, Suy luận rẻ hơn và OmniCopilot) và cài đặt trước Mã hóa Kimi trên trang Combo.
+
+Trong phiên bản Store, việc tra cứu phiên bản tự động cho Mã Claude, GitHub Copilot CLI và Codex CLI yêu cầu kết nối hoạt động cho nhà cung cấp tương ứng. Làm mới số liệu thống kê của nhà cung cấp OpenRouter theo yêu cầu và quá trình khởi động danh mục mô hình khởi động sẽ bỏ qua quá trình làm mới AI Horde trực tiếp. Bộ chọn ngôn ngữ tài liệu và trang tổng quan sử dụng các cờ được đóng gói và tính năng phát hiện tiền tố toàn cầu của npm sẽ vô hiệu hóa trình thông báo cập nhật của npm.
+
+#### Xây dựng .msix
+
+Khi quy trình làm việc nằm trên nhánh mặc định của kho lưu trữ, hãy mở** Hành động → Build Microsoft Store MSIX → Chạy quy trình làm việc** . Sao chép các giá trị từ ứng dụng của bạn** Quản lý sản phẩm → Nhận dạng sản phẩm** trang trong Trung tâm đối tác.
+
+- `msstore_identity_name` — `Package/Identity/Name`
+- `msstore_publisher` — `Package/Identity/Publisher`
+- `msstore_publisher_display_name` — `Package/Properties/PublisherDisplayName`
+
+Sau khi chạy thành công, hãy tải xuống `omniroute-store-msix` từ** Hiện vật** . Nó chứa x64 `.msix` không dấu và được giữ lại trong ba ngày.
 
 ## Bản dựng đóng gói thử nghiệm khói
 

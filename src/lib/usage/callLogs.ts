@@ -34,6 +34,7 @@ import { dashboardDetailIo, resolveCallLogDetail } from "./callLogDetailResolver
 import { shouldPersistToDisk } from "./migrations";
 import { markRequestPersistedById, updateRequestTokensById } from "./usageHistory";
 import { getCallLogApiKeyContext } from "./callLogApiKeyContext";
+import { getCallLogRequestTypeContext } from "./callLogRequestTypeContext";
 import {
   serializeResilienceActions,
   resetResilienceActions,
@@ -60,9 +61,9 @@ import {
 import { isNoLog } from "../compliance/noLog";
 import {
   parseStoredPayload,
-  protectErrorPayloadForLog,
-  protectPayloadForLog,
-  protectRequestBodyForLog,
+  protectErrorPayloadForLogAsync,
+  protectPayloadForLogAsync,
+  protectRequestBodyForLogAsync,
 } from "../logPayloads";
 import { pickDisplayValue } from "@/shared/utils/maskEmail";
 import {
@@ -93,6 +94,7 @@ import {
   rotateCallLogs,
   scheduleCallLogRotation,
 } from "./callLogRotation";
+import { cleanupCallLogArtifactsOverByteBudget } from "./callLogByteBudget";
 
 function positiveInteger(value: number | undefined): number | undefined {
   return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : undefined;
@@ -102,6 +104,7 @@ function positiveInteger(value: number | undefined): number | undefined {
 // and the call-log rotation/cap test suite) — the implementation now lives in
 // ./callLogRotation.ts (extracted to satisfy the file-size gate, #10125).
 export {
+  cleanupCallLogArtifactsOverByteBudget,
   cleanupOrphanCallLogFiles,
   cleanupOverflowCallLogFiles,
   deleteCallLogsBefore,
@@ -276,7 +279,8 @@ function buildArtifact(
   requestBody: unknown,
   responseBody: unknown,
   error: unknown,
-  pipelinePayloads: RequestPipelinePayloads | null
+  pipelinePayloads: RequestPipelinePayloads | null,
+  outboundRequestShape: CallLogArtifact["outboundRequestShape"]
 ): CallLogArtifact {
   return {
     schemaVersion: 5,
@@ -312,6 +316,7 @@ function buildArtifact(
     requestBody: requestBody ?? null,
     responseBody: responseBody ?? null,
     error: error ?? null,
+    ...(outboundRequestShape ? { outboundRequestShape } : {}),
     ...(pipelinePayloads ? { pipeline: pipelinePayloads } : {}),
   };
 }
@@ -609,24 +614,25 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
   // into a replacement database (#12780). Closed handles fail normally.
   const db = getDbInstance();
   const apiKeyContext = getCallLogApiKeyContext();
+  // An abort listener runs outside the tagged scope: fall back to the tag the request was
+  // registered with. Absent for user traffic.
+  const internalRequestType = getCallLogRequestTypeContext() || entry.internalRequestType || null;
   // `||` (not `??`): an empty-string apiKeyId/apiKeyName is "unattributed",
   // same as before this fallback existed — it must not be persisted verbatim
   // nor block the request-scoped context.
   const apiKeyId = entry.apiKeyId || apiKeyContext?.apiKeyId || null;
   const apiKeyName = entry.apiKeyName || apiKeyContext?.apiKeyName || null;
+  const contextConnectionId =
+    metadataOnly && entry.requestType === UPSTREAM_HTTP_ATTEMPT
+      ? null
+      : apiKeyContext?.connectionId;
   const connectionId = metadataOnly
-    ? (entry.connectionId ?? null)
-    : entry.connectionId || apiKeyContext?.connectionId || null;
+    ? (entry.connectionId ?? contextConnectionId ?? null)
+    : entry.connectionId || contextConnectionId || null;
   const noLogEnabled = Boolean(entry.noLog) || (apiKeyId ? isNoLog(apiKeyId) : false);
 
-  const protectedRequestBody = noLogEnabled ? null : protectRequestBodyForLog(entry.requestBody);
   const responseStatus = Number(entry.status);
   const failedResponse = Number.isFinite(responseStatus) && responseStatus >= 400;
-  const protectedResponseBody = noLogEnabled
-    ? null
-    : failedResponse
-      ? protectErrorPayloadForLog(entry.responseBody)
-      : protectPayloadForLog(entry.responseBody);
   const protectedPipelinePayloads = noLogEnabled
     ? null
     : protectPipelinePayloads(
@@ -670,6 +676,15 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
     hasCallLogsColumn("quota_window") &&
     hasCallLogsColumn("retry_delay_ms") &&
     hasCallLogsColumn("reset_at");
+
+  const protectedRequestBody = noLogEnabled
+    ? null
+    : await protectRequestBodyForLogAsync(entry.requestBody);
+  const protectedResponseBody = noLogEnabled
+    ? null
+    : failedResponse
+      ? await protectErrorPayloadForLogAsync(entry.responseBody)
+      : await protectPayloadForLogAsync(entry.responseBody);
 
   const account = await resolveAccountName(connectionId);
   const rawProvider: string = entry.provider || "-";
@@ -799,12 +814,24 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
     reasoningEncrypted,
     tokensCompressed: entry.tokensCompressed != null ? toNumber(entry.tokensCompressed) : null,
     cacheSource: entry.cacheSource === "semantic" ? "semantic" : "upstream",
-    requestType: entry.requestType || null,
+    // Internal test tags (model-test/combo-test) win over handler types such as "embeddings".
+    // But upstream_http_attempt rows must keep their type — downstream stats, error
+    // classification, and UI grouping all key off request_type = 'upstream_http_attempt'.
+    requestType:
+      entry.requestType === UPSTREAM_HTTP_ATTEMPT
+        ? entry.requestType
+        : internalRequestType || entry.requestType || null,
     costUsd:
       typeof searchCostUsd === "number" && Number.isFinite(searchCostUsd) && searchCostUsd >= 0
         ? searchCostUsd
         : null,
-    sourceFormat: entry.sourceFormat || null,
+    // Attempt rows inside a model-test/combo-test get source_format='test' so the
+    // hide-internal predicate (which matches source_format='test') catches them as
+    // orphans of the hidden logical row. request_type stays 'upstream_http_attempt'.
+    sourceFormat:
+      entry.requestType === UPSTREAM_HTTP_ATTEMPT && internalRequestType
+        ? entry.sourceFormat || "test"
+        : entry.sourceFormat || null,
     targetFormat: entry.targetFormat || null,
     apiKeyId,
     apiKeyName,
@@ -877,7 +904,11 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
       !metadataOnly && isSuccess && entry.contextTokenCounts
         ? JSON.stringify(entry.contextTokenCounts)
         : null,
-    errorSummary: toStoredErrorSummary(protectedError),
+    // #23272: a caller may store a narrower summary than the detail error (see
+    // appendUpstreamProviderName); it goes through the same sanitizer.
+    errorSummary: toStoredErrorSummary(
+      entry.errorSummary === undefined ? protectedError : entry.errorSummary
+    ),
     detailState,
     detailPendingUntil,
     artifactRelPath: null,
@@ -911,7 +942,8 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
             protectedRequestBody,
             protectedResponseBody,
             protectedError,
-            protectedPipelinePayloads
+            protectedPipelinePayloads,
+            entry.outboundRequestShape
           )
       : null,
   };
@@ -1009,11 +1041,12 @@ async function publishCallLogDetail(prepared: PreparedCallLogRow): Promise<void>
   scheduleCallLogRotation();
 }
 
-function observeMediaCallLog(entry: { path?: string; status: number }, metadataOnly: boolean) {
+function observeMediaCallLog(entry: { path?: string; status: number; requestType?: string }) {
   const mediaWrites = getCallLogApiKeyContext()?.mediaWrites;
+  // A primary media row can be metadata-only. Upstream HTTP traces are separate.
   if (
     mediaWrites &&
-    !metadataOnly &&
+    entry.requestType !== UPSTREAM_HTTP_ATTEMPT &&
     entry.path === mediaWrites.endpoint &&
     entry.status >= 200 &&
     entry.status < 300
@@ -1037,7 +1070,7 @@ export function saveCallLog(entry: any, metadataOnly = false): Promise<void> {
   }
   if (!shouldPersistToDisk || callLogSavesClosing) return Promise.resolve();
 
-  observeMediaCallLog(entry, metadataOnly);
+  observeMediaCallLog(entry);
   const operation = saveCallLogOperation(entry, metadataOnly);
   pendingCallLogSaves.add(operation);
   void operation.then(
@@ -1063,6 +1096,7 @@ export function saveUpstreamHttpAttempt(entry: {
   apiKeyId?: string | null;
   apiKeyName?: string | null;
   comboName?: unknown;
+  internalRequestType?: string | null;
 }): Promise<void> {
   return saveCallLog({ ...entry, requestType: UPSTREAM_HTTP_ATTEMPT }, true);
 }
@@ -1125,7 +1159,7 @@ export async function getCallLogs(filter: CallLogFilter = {}) {
   return rows.map(mapSummaryRow);
 }
 
-export async function getCallLogById(id: string) {
+export async function getCallLogById(id: string, includeOutboundRequestShape = false) {
   const db = getDbInstance();
   const row = db
     .prepare(
@@ -1144,6 +1178,7 @@ export async function getCallLogById(id: string) {
   const entry = mapSummaryRow(row);
   return resolveCallLogDetail(db, entry, getCallLogsDir(), {
     io: dashboardDetailIo,
+    includeOutboundRequestShape,
     onArtifactState(relativePath, state) {
       if (state === "missing") clearArtifactReference(relativePath, "missing");
       else db.prepare("UPDATE call_logs SET detail_state = ? WHERE id = ?").run("corrupt", id);

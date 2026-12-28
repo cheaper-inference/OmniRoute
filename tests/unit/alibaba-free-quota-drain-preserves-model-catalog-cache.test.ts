@@ -78,3 +78,55 @@ test("alibaba free-quota drain persists the model without dropping the model cat
     `alibaba free-quota drain dropped the model catalog cache (version ${versionBefore} -> ${versionAfter})`
   );
 });
+
+test("the drain transaction and model lock reject a superseded dispatch", async () => {
+  const { bindApiKeyFailureFence, runWithApiKeyFailureFence, noteSettledApiKeyDispatch } =
+    await import("../../open-sse/handlers/chatCore/apiKeyFailureFence.ts");
+  const { getModelLockoutInfo } = await import("../../open-sse/services/accountFallback.ts");
+  const { mergeFencedAccountRoutingData } =
+    await import("../../src/lib/db/providers/providerSpecificDataMerge.ts");
+  const key = "alibaba-offline-key";
+  const { id } = await providersDb.createProviderConnection({
+    provider: "alibaba",
+    authType: "apikey",
+    apiKey: key,
+    name: "Fenced Alibaba drain",
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: { alibabaBillingMode: "free", alibabaFreeDrainedModels: ["existing"] },
+  });
+  const connectionId = String(id);
+  const rejected = new Response(null, { status: 403 });
+  const model = "qwen3-coder-plus";
+  bindApiKeyFailureFence(rejected, {
+    connectionId,
+    provider: "alibaba",
+    keyId: "primary",
+    sequence: 1,
+    material: key,
+  });
+  await runWithApiKeyFailureFence(rejected, async () => {
+    assert.equal(providersDb.isCurrentApiKeyFailure(connectionId), true);
+    const result = markAccountUnavailable(
+      connectionId,
+      403,
+      "Your free quota has been exhausted for this model. Upgrade to a paid plan to continue.",
+      "alibaba",
+      model
+    );
+    // Allow the mutex continuation to perform its current-key preflight before settling a later request.
+    await Promise.resolve();
+    noteSettledApiKeyDispatch(connectionId, "primary", 2);
+    assert.equal(await result.then((value) => value.cooldownMs), 0);
+    assert.equal(
+      mergeFencedAccountRoutingData(connectionId, () => {
+        assert.fail("stale dispatch must be rejected before computing the metadata patch");
+      }),
+      "stale"
+    );
+    const row = await providersDb.getProviderConnectionById(connectionId);
+    assert.deepEqual(row?.providerSpecificData?.alibabaFreeDrainedModels, ["existing"]);
+    assert.equal(row?.lastErrorType ?? null, null);
+    assert.equal(getModelLockoutInfo("alibaba", connectionId, model), null);
+  });
+});

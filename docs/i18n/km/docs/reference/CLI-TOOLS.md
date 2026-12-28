@@ -50,19 +50,19 @@ omniroute setup-codex        omniroute setup-claude       omniroute setup-openco
 omniroute setup-cline        omniroute setup-kilo         omniroute setup-continue
 omniroute setup-cursor       omniroute setup-roo          omniroute setup-crush
 omniroute setup-goose        omniroute setup-qwen         omniroute setup-aider
-omniroute setup-5dive        omniroute setup-zed
-omniroute setup-whycodes
+omniroute setup-5dive        omniroute setup-zed          omniroute setup-whycodes
+omniroute setup-omp
 ```
 
-នីមួយៗទទួលយក `--remote <url> --api-key <key>` (កំណត់រចនាសម្ព័ន្ធឧបករណ៍មូលដ្ឋានប្រឆាំងនឹង OmniRoute ពីចម្ងាយ) `--dry-run` (មើលជាមុនដោយគ្មានការសរសេរ) និង `--port`។ ឧបករណ៍ដែលគ្មានការរកឃើញគំរូដោយស្វ័យប្រវត្តិ (Cline, Kilo , Roo , Goose , Aider , Qwen, 5dive , WhyCodes) យក `--model <id>` (និង `--yes` សម្រាប់ការរត់មិនអន្តរកម្ម) ។ `setup-5dive` គឺជារូបមន្តមួយដែលមិនសរសេរនៅក្រោម `$HOME`: វាកំណត់រចនាសម្ព័ន្ធកងនាវាភ្នាក់ងារ 5dive ដោយសរសេរទម្រង់ការផ្ទៀងផ្ទាត់សិទ្ធិជា root នៅលើម៉ាស៊ីនយន្តហោះ ដូច្នេះវាដំណើរការឡើងវិញតាមរយៈ `sudo` និងមិនមានរបៀបពីចម្ងាយរបស់វាផ្ទាល់។ ដើម្បីបើកដំណើរការ CLI ជាមួយនឹងការចាក់ env ត្រឹមត្រូវ ហើយគ្មានការសរសេរ config អ្វីទាំងអស់ សូមប្រើកម្មវិធីបើកដំណើរការ `omniroute run <target>` ទូទៅ (claude, codex, aider, goose, opencode, qwen, gemini, whycodes — targets andaliases មកពី `bin/cli/cli-manifest.mjs`); កេរ្តិ៍ដំណែលកម្មវិធីបើកដំណើរការឧបករណ៍មួយ `omniroute launch` (Claude Code) និង `omniroute launch-codex` (Codex) នៅតែមាន។ Gemini CLI គឺបើកដំណើរការតែប៉ុណ្ណោះ៖ វាគឺជាគោលដៅ `omniroute run` ប៉ុន្តែមិនមានរូបមន្ត `setup-*`/`configure` ទេ។
+នីមួយៗទទួលយក `--remote <url> --api-key <key>` (កំណត់រចនាសម្ព័ន្ធឧបករណ៍មូលដ្ឋានប្រឆាំងនឹង OmniRoute ពីចម្ងាយ) `--dry-run` (មើលជាមុនដោយគ្មានការសរសេរ) និង `--port`។ ឧបករណ៍ដែលគ្មានការរកឃើញគំរូដោយស្វ័យប្រវត្តិ (Cline, Kilo , Roo , Goose , Aider , Qwen, 5dive , WhyCodes) យក `--model <id>` (និង `--yes` សម្រាប់ការរត់មិនអន្តរកម្ម) ។ `setup-5dive` គឺជារូបមន្តមួយដែលមិនសរសេរនៅក្រោម `$HOME`: វាកំណត់រចនាសម្ព័ន្ធកងនាវាភ្នាក់ងារ 5dive ដោយសរសេរទម្រង់ការផ្ទៀងផ្ទាត់សិទ្ធិជា root នៅលើម៉ាស៊ីនយន្តហោះ ដូច្នេះវាដំណើរការឡើងវិញតាមរយៈ `sudo` និងមិនមានរបៀបពីចម្ងាយរបស់វាផ្ទាល់។ ដើម្បីបើកដំណើរការ CLI ជាមួយនឹងការចាក់ env ត្រឹមត្រូវ ហើយគ្មានការសរសេរ config អ្វីទាំងអស់ សូមប្រើកម្មវិធីបើកដំណើរការ `omniroute run <target>` ទូទៅ (claude, codex, aider, goose, opencode, qwen, gemini, whycodes, omp — targets និងឈ្មោះក្លែងក្លាយមកពី `bin/cli/cli-manifest.mjs`); កេរ្តិ៍ដំណែលកម្មវិធីបើកដំណើរការឧបករណ៍មួយ `omniroute launch` (Claude Code) និង `omniroute launch-codex` (Codex) នៅតែមាន។ Gemini CLI ត្រូវបានបើកដំណើរការតែប៉ុណ្ណោះ៖ វាគឺជាគោលដៅ `omniroute run` ប៉ុន្តែមិនមានរូបមន្ត `setup-*`/`configure` ទេ។
 
 > **ឯកសារយោងពេញលេញ៖** តារាងមេ — អ្វីដែលពាក្យបញ្ជានីមួយៗសរសេរ ទង់នីមួយៗ មូលដ្ឋានទល់នឹងពីចម្ងាយ និងឧបករណ៍ណាដែលចង់បានបច្ច័យ `/v1` — រស់នៅក្នុង** [CLI សមាហរណកម្ម](../guides/CLI-INTEGRATIONS.md)** .
 
 ### ដំណើរការទាំងនេះនៅក្នុងធុងមួយ។
 
-ពាក្យបញ្ជា `setup-*` ដែលត្រូវបានប្រតិបត្តិនៅខាងក្នុងធុង OmniRoute សរសេរចូលទៅក្នុងផ្ទះផ្ទាល់ខ្លួនរបស់កុងតឺន័រ ដែលគ្មានម៉ាស៊ីន CLI អាន ហើយដែលបាត់ជាមួយកុងតឺន័រ។ OmniRoute រកឃើញនោះ ហើយចេញ `2` ដោយមានការណែនាំជាជាងការសរសេរ។ វិធីពីរដែលគាំទ្រទៅមុខ — ដំឡើង CLI នៅលើម៉ាស៊ីន និង `omniroute connect` ទៅកុងតឺន័រ ឬចង-ម៉ោន config dirs ហើយកំណត់ `CLI_CONFIG_HOME` (ទម្រង់តែង `host` ) ។ រាល់ពាក្យបញ្ជា `setup-*` បូក `omniroute configure` និង `omniroute config set` ទទួលយក `--allow-container-write` នៅពេលកំណត់រចនាសម្ព័ន្ធ CLIs ផ្ទាល់ខ្លួនរបស់កុងតឺន័រគឺជាអ្វីដែលអ្នកចង់មានន័យពិតប្រាកដ។ `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` ធ្វើដូចគ្នាសម្រាប់ម៉ាស៊ីនមេ។ សូមមើល [Docker Guide → ការកំណត់រចនាសម្ព័ន្ធម៉ាស៊ីន CLI ឧបករណ៍](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker) ។
+ពាក្យបញ្ជា `setup-*` ដែលត្រូវបានប្រតិបត្តិនៅខាងក្នុងធុង OmniRoute សរសេរចូលទៅក្នុងផ្ទះផ្ទាល់ខ្លួនរបស់កុងតឺន័រ ដែលគ្មានម៉ាស៊ីន CLI អាន ហើយដែលបាត់ជាមួយកុងតឺន័រ។ OmniRoute រកឃើញនោះ ហើយចេញ `2` ដោយមានការណែនាំជាជាងការសរសេរ។ វិធីពីរដែលគាំទ្រ បញ្ជូនបន្ត — ដំឡើង CLI នៅលើម៉ាស៊ីន និង `omniroute connect` ទៅកាន់កុងតឺន័រ ឬចងភ្ជាប់ config dirs និងកំណត់ `CLI_CONFIG_HOME` (ទម្រង់តែង `host` )។ រាល់ពាក្យបញ្ជា `setup-*` បូក `omniroute configure` និង `omniroute config set` ទទួលយក `--allow-container-write` នៅពេលកំណត់រចនាសម្ព័ន្ធ CLIs ផ្ទាល់របស់កុងតឺន័រគឺជាអ្វីដែលអ្នកចង់មានន័យពិតប្រាកដ។ `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` ធ្វើដូចគ្នាសម្រាប់ម៉ាស៊ីនមេ។ សូមមើល [Docker Guide → កំណត់រចនាសម្ព័ន្ធឧបករណ៍ CLI ម៉ាស៊ីន](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker) ។
 
-ផ្ទាំងគ្រប់គ្រង** អនុវត្តចំណុចបញ្ចប់** (`POST /api/cli-tools/apply`) អនុវត្តការយាមដូចគ្នា៖ នៅក្នុងកុងតឺន័រ សរសេរដែលគោលដៅមិនត្រូវបានចងភ្ជាប់ពីចំលើយរបស់ម៉ាស៊ីន**`422`** ជាមួយ `containerEphemeralTarget: true` អត្ថបទកំហុសសុវត្ថិភាព និង — សម្រាប់ឧបករណ៍ដែលមានរូបមន្តម៉ាស៊ីន (claude, codex, opencode, cline, kilo, បន្ត) — `hostSetupCommand` (ឧទាហរណ៍ `omniroute setup-opencode`) ដើម្បីដំណើរការលើម៉ាស៊ីនជំនួសវិញ។ គ្មានអ្វីត្រូវបានសរសេរទេ។ `dryRun: true` បន្តធ្វើការក្នុងរបៀបកុងតឺន័រ ហើយត្រឡប់ផ្លូវគោលដៅ + ជាមុនដែលបានកែប្រែឡើងវិញដោយមិនប៉ះថាស។ មាតិកាមើលជាមុនគឺមិនមែនជាការកំណត់រចនាសម្ព័ន្ធដែលមានលិខិតសម្គាល់ដើម្បីចម្លងឬនាំចូល។ អនុវត្តជាមួយនឹងការបញ្ចូល tool/base URL/API key/model ដើមនៅលើម៉ាស៊ីន ឬប្រើពាក្យបញ្ជាដំឡើងផ្នែកខាងម៉ាស៊ីនដែលបានចង្អុលបង្ហាញ។ មើល [សុវត្ថិភាពការកំណត់រចនាសម្ព័ន្ធ CLI](../security/CLI-CONFIGURATION.md) សម្រាប់បឋមកថាមើលជាមុន និងសំណើកិច្ចសន្យា។ អាកប្បកិរិយានេះគឺមានចេតនា និងតំរែតំរង់ការពារដោយ `tests/unit/api/cli-tools/apply-container-guard.test.ts` - មិនដែល "ជួសជុល" 422 ដោយដកឆ្មាំចេញទេ។
+ផ្ទាំងគ្រប់គ្រង** អនុវត្តចំណុចបញ្ចប់** (`POST /api/cli-tools/apply`) អនុវត្តការយាមដូចគ្នា៖ នៅក្នុងកុងតឺន័រ សរសេរដែលគោលដៅមិនត្រូវបានចងភ្ជាប់ពីចំលើយរបស់ម៉ាស៊ីន**`422`** ជាមួយ `containerEphemeralTarget: true` អត្ថបទកំហុសសុវត្ថិភាព និង — សម្រាប់ឧបករណ៍ដែលមានរូបមន្តម៉ាស៊ីន (claude, codex, opencode, cline, kilo, បន្ត) — a `hostSetupCommand` (ឧទាហរណ៍ `omniroute setup-opencode`) ដើម្បីដំណើរការលើម៉ាស៊ីនជំនួសវិញ។ គ្មានអ្វីត្រូវបានសរសេរទេ។ `dryRun: true` បន្តធ្វើការនៅក្នុងរបៀបកុងតឺន័រ ហើយត្រឡប់ផ្លូវគោលដៅ + ដែលមើលជាមុនដែលបានកែឡើងវិញដោយមិនប៉ះថាស។ មាតិកាមើលជាមុនគឺមិនមែនជាការកំណត់រចនាសម្ព័ន្ធដែលមានលិខិតសម្គាល់ដើម្បីចម្លងឬនាំចូល។ អនុវត្តជាមួយនឹងការបញ្ចូល tool/base URL/API key/model ដើមនៅលើម៉ាស៊ីន ឬប្រើពាក្យបញ្ជាដំឡើងផ្នែកខាងម៉ាស៊ីនដែលបានចង្អុលបង្ហាញ។ មើល [សុវត្ថិភាពនៃការកំណត់រចនាសម្ព័ន្ធ CLI](../security/CLI-CONFIGURATION.md) សម្រាប់បឋមកថាមើលជាមុន និងស្នើសុំកិច្ចសន្យា។ អាកប្បកិរិយានេះគឺមានចេតនា និងតំរែតំរង់ការពារដោយ `tests/unit/api/cli-tools/apply-container-guard.test.ts` — មិនដែល "ជួសជុល" 422 ដោយការដកឆ្មាំចេញ។
 
 ---
 
@@ -330,6 +330,9 @@ cargo install smelt  # Rust-based
 # Pi coding agent
 npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 
+# Oh My Pi (omp)
+npm install -g @oh-my-pi/pi-coding-agent
+
 # jcode
 # see https://github.com/1jehuang/jcode for install
 ```
@@ -439,9 +442,67 @@ EOF
 
 ---
 
+#### អូ ភី (អូម)
+
+[Oh My Pi](https://github.com/can1357/oh-my-pi) គឺជាភ្នាក់ងារសរសេរកូដស្ថានីយដែលអានអ្នកផ្តល់សេវាដែលត្រូវគ្នានឹង OpenAI ផ្ទាល់ខ្លួនពី `~/.omp/agent/models.yml`។ រូបមន្តស្វ័យប្រវត្តិគឺ `omniroute setup-omp` (ក៏អាចទៅដល់បានដូចជា `omniroute configure omp` ដែលបន្ថែមអ្នកជ្រើសរើសគំរូតាមតួនាទីជាមុនសិន)។ វាសរសេរឯកសារពីរនៅក្រោម `~/.omp/agent/`:
+
+- `models.yml` — a `providers.omniroute` block with `api: openai-completions`, `baseUrl` រួមទាំង `/v1`, `authHeader: true`, `apiKey: OMNIROUTE_API_KEY` (បរិស្ថាន-អថេរ NAME — តម្លៃគន្លឹះមិនដែលនៅលើថាស) និងការកំណត់រចនាសម្ព័ន្ធការរកឃើញ ដូច្នេះគំរូកាតាឡុកលេចឡើងដោយស្វ័យប្រវត្តិ។ អ្នកផ្តល់សេវាដែលមានស្រាប់ត្រូវបានរក្សាទុក កេរដំណែល `models.json` ត្រូវបានផ្ទេរទៅ `models.yml` (មិនដែលត្រូវបាន clobbered) ហើយ `models.yml` ដែលមិនអាចញែកបានត្រូវបានបដិសេធជាជាងសរសេរជាន់ពីលើ។
+- `config.yml` — ស្រេចចិត្ត `modelRoles` បញ្ចូលគ្នា។ មានតែតួនាទីដែលអ្នកជ្រើសរើសប៉ុណ្ណោះដែលត្រូវបានសរសេរ។ តួនាទីដែលមិនបានជ្រើសរើស និងសោការកំណត់ដែលមិនទាក់ទងគ្នានៅតែមិនបានប៉ះ។
+
+**ដំឡើង** (ជ្រើសរើសមួយ; វិធីសាស្រ្តផ្លូវការពី [oh-my-pi](https://github.com/can1357/oh-my-pi) ):
+
+```bash
+# macOS / Linux
+curl -fsSL https://omp.sh/install | sh
+
+# Homebrew
+brew install can1357/tap/omp
+
+# bun (recommended) or npm
+bun install -g @oh-my-pi/pi-coding-agent
+npm install -g @oh-my-pi/pi-coding-agent
+
+# Windows (PowerShell)
+irm https://omp.sh/install.ps1 | iex
+```
+
+តួនាទីទាំងដប់ និងរបៀបខ្ទាស់នីមួយៗ (តម្លៃគឺ `omniroute/<id>` ជាមួយនឹងបច្ច័យ `:thinking` ស្រេចចិត្ត សេចក្តីយោង `@alias` ត្រូវបានទទួលយក និងដកស្រង់នៅក្នុង YAML):
+
+| តួនាទី    | ខ្ទាស់វាជាមួយ                         |
+| --------- | ------------------------------------- |
+| `default` | `--model <id>` (ឬ `--role default=…`) |
+| `smol`    | `--role smol=<id>`                    |
+| `slow`    | `--role slow=<id>`                    |
+| `vision`  | `--role vision=<id>`                  |
+| `plan`    | `--role plan=<id>`                    |
+| `memory`  | `--role memory=<id>`                  |
+| `commit`  | `--role commit=<id>`                  |
+| `tiny`    | `--role tiny=<id>`                    |
+| `task`    | `--role task=<id>`                    |
+| `advisor` | `--role advisor=<id>`                 |
+
+`--roles-all` កំណត់ការជ្រើសរើស `--model` ទៅគ្រប់តួនាទីក្នុងសំបុត្រតែមួយ។ `--dry-run` មើលឯកសារទាំងពីរដោយមិនចាំបាច់សរសេរ។ ការបម្រុងទុកពេលវេលានៃ `models.yml` (និង `config.yml` នៅពេលដែលតួនាទីត្រូវបានបញ្ចូលទៅក្នុងវា) ត្រូវបានសរសេរមុនពេលសរសេរជាន់លើទាំងអស់ (`--no-backup` បដិសេធ) ។
+
+**ផ្ទៀងផ្ទាត់៖**
+
+```bash
+omniroute setup-omp --dry-run --model <id>          # preview, writes nothing
+omp models omniroute                                # list discovered OmniRoute models
+```
+
+**សាកល្បង៖** `omp -p "reply with the single word OK"` (ឬ `omniroute run omp --model glm/glm-5.2 -- -p "reply OK"` សម្រាប់ការបើកដំណើរការមិនសរសេរប្រឆាំងនឹងផ្ទះ OMP ដាច់ឆ្ងាយពីគេ) ។
+
+**ការដោះស្រាយបញ្ហា៖**
+
+- **ការថយក្រោយដោយស្ងៀមស្ងាត់៖** ប្រសិនបើ `models.yml` មិនត្រឹមត្រូវ omp រក្សាអ្នកផ្តល់សេវាដែលភ្ជាប់មកជាមួយរបស់វាដោយគ្មានកំហុស — ដំណើរការ `omp models omniroute`; បញ្ជីទទេមានន័យថាអ្នកផ្តល់សេវា OmniRoute មិនត្រូវបានផ្ទុកទេ។ ដំណើរការ `omniroute setup-omp` ឡើងវិញដើម្បីជួសជុល។
+- `omniroute run omp` មិនសរសេរអ្វីដែលជាប់លាប់៖ វាបង្កើតផ្ទះ OMP ដាច់ដោយឡែកបណ្ដោះអាសន្ន (បានយកចេញនៅពេលចេញ) និងបោសសម្អាតអថេរ `OPENAI_*` / `ANTHROPIC_*` ដែលមានជម្លោះពីបរិស្ថានកុមារ។
+- **អ្វីដែល omp ឃើញ៖** ការរកឃើញឆ្លុះបញ្ចាំងពី `/v1/models` របស់ OmniRoute មួយទល់នឹងមួយ ដូច្នេះអ្នកជ្រើសរើស `/model` រាយរាល់ម៉ូដែលដែលម៉ាស៊ីនមេរាប់បញ្ចូល — រួមទាំងកាតាឡុក image/no-auth និងឈ្មោះក្លែងក្លាយបន្សំ។ បន្សំ និងអ្នកផ្តល់សេវាដែលកាតាឡុកដក `max_output_tokens` (ឧទាហរណ៍ `grok-cli`) បង្ហាញលំនាំដើមរបស់ omp សម្រាប់កម្រិតអតិបរមា និងគិត។ បង្រួមបញ្ជីជាមួយនឹងតួនាទី `omp models find <pattern>` និង pin យ៉ាងច្បាស់។ ការបដិសេធ `models:` ដែលរៀបចំដោយអ្នកផ្តល់សេវាគឺនៅតែជាកិត្តិយស ប្រសិនបើអ្នកបន្ថែមមួយដោយដៃ។
+
+---
+
 #### ភ្នាក់ងារសរសេរកូដ Pi
 
-ដំឡើងកញ្ចប់ភ្នាក់ងារសរសេរកូដ Pi ផ្លូវការជាមួយ `npm install -g --ignore-scripts @earendil-works/pi-coding-agent`។ Pi អានអ្នកផ្តល់សេវាផ្ទាល់ខ្លួនពី `~/.pi/agent/models.json`; កំណត់ `PI_CODING_AGENT_DIR` ដើម្បីផ្លាស់ទីថតភ្នាក់ងារទាំងមូល។ ផ្ទៃតាប្លូធ្វើតាមការបដិសេធនោះ។ Pi មិនបានរកឃើញម៉ូដែលពីចំណុចបញ្ចប់ផ្ទាល់ខ្លួនទេ ដូច្នេះ OmniRoute សរសេរគំរូដែលបានជ្រើសរើសនៅក្នុង `models[]` ដោយប្រើ `openai-completions` API របស់ Pi និងចំណុចបញ្ចប់ OmniRoute OpenAI-compatible `/v1` ។
+ដំឡើងកញ្ចប់ភ្នាក់ងារសរសេរកូដ Pi ផ្លូវការជាមួយ `npm install -g --ignore-scripts @earendil-works/pi-coding-agent`។ Pi អានអ្នកផ្តល់សេវាផ្ទាល់ខ្លួនពី `~/.pi/agent/models.json`; កំណត់ `PI_CODING_AGENT_DIR` ដើម្បីផ្លាស់ទីថតភ្នាក់ងារទាំងមូល។ ផ្ទៃតាប្លូធ្វើតាមការបដិសេធនោះ។ Pi មិនបានរកឃើញម៉ូដែលពីចំណុចបញ្ចប់ផ្ទាល់ខ្លួនទេ ដូច្នេះ OmniRoute សរសេរគំរូដែលបានជ្រើសរើសនៅក្នុង `models[]` ដោយប្រើ `openai-completions` API របស់ Pi និង OmniRoute OpenAI-compatible `/v1` endpoint ។
 
 ក្នុង**CLI ឧបករណ៍ → Pi** ជ្រើសរើសចំណុចបញ្ចប់ គន្លឹះ API និងគំរូ ពិនិត្យមើលការមើលជាមុនរបស់អ្នកផ្តល់សេវា បន្ទាប់មកអនុវត្ត។ ការមើលជាមុនគឺជាបំណែកអ្នកផ្តល់សេវា៖ បញ្ចូល `providers.omniroute` ទៅក្នុង `models.json` ដែលមានស្រាប់របស់អ្នក នៅពេលកំណត់រចនាសម្ព័ន្ធ Pi ដោយដៃ ដូច្នេះអ្នកផ្តល់សេវា និងការកំណត់ផ្សេងទៀតនៅដដែល។
 
@@ -531,7 +592,7 @@ models:
 
 #### VS Code Insiders (`chatLanguageModels.json`)
 
-ប្រើវានៅពេលដែល VS Code Insiders ត្រូវបានកំណត់រចនាសម្ព័ន្ធសម្រាប់ម៉ូដែលចំណុចបញ្ចប់ផ្ទាល់ខ្លួន ហើយអ្នកចង់ឱ្យ OmniRoute ដំណើរការដោយគ្មានវាលបឋមកថាផ្ទាល់ខ្លួន។
+ប្រើវានៅពេលដែល VS Code Insiders ត្រូវបានកំណត់រចនាសម្ព័ន្ធសម្រាប់ម៉ូដែល endpoint ផ្ទាល់ខ្លួន ហើយអ្នកចង់ឱ្យ OmniRoute ដំណើរការដោយគ្មានវាលបឋមកថាផ្ទាល់ខ្លួន។
 
 **ទីតាំងដែលបានណែនាំ៖**
 
@@ -585,196 +646,178 @@ kiro-cli status
 
 ---
 
-## 10. OmniRoute CLI ផ្ទៃក្នុង
+## 10. ផ្ទៃក្នុង OmniRoute CLI
 
-ឯកសារប្រតិបត្តិ `omniroute` ផ្តល់ពាក្យបញ្ជាសម្រាប់វដ្តជីវិតរបស់ម៉ាស៊ីនមេ ការដំឡើង ការធ្វើរោគវិនិច្ឆ័យ និងការគ្រប់គ្រងអ្នកផ្តល់សេវា។ ចំណុចចាប់ផ្តើម៖ `bin/omniroute.mjs`។
+`omniroute` binary ផ្តល់នូវពាក្យបញ្ជាសម្រាប់វដ្តជីវិតរបស់ម៉ាស៊ីនមេ ការដំឡើង ការវិនិច្ឆ័យ និងការគ្រប់គ្រងអ្នកផ្តល់សេវា។ ចំណុចចូល៖ `bin/omniroute.mjs`។
 
 ```bash
-omniroute                              # ចាប់ផ្តើមម៉ាស៊ីនមេ (ច្រកលំនាំដើម 20128)
-omniroute setup                        # អ្នកជំនួយការដំឡើងបែបអន្តរកម្ម
-omniroute doctor                       # ពិនិត្យការកំណត់រចនាសម្ព័ន្ធ DB ច្រក និង runtime
-omniroute providers list               # ការតភ្ជាប់អ្នកផ្តល់សេវាដែលបានកំណត់រចនាសម្ព័ន្ធ
-omniroute providers test-all           # សាកល្បងរាល់ការតភ្ជាប់ដែលសកម្ម
-omniroute reset-password               # កំណត់ពាក្យសម្ងាត់អ្នកគ្រប់គ្រងឡើងវិញ
-omniroute logs                         # ផ្សាយបន្តផ្ទាល់កំណត់ហេតុសំណើ
-omniroute health                       # ស្ថានភាពលម្អិត (breakers, cache, memory)
-omniroute --version                    # បង្ហាញកំណែ
-omniroute --help                       # បង្ហាញពាក្យបញ្ជាទាំងអស់
+omniroute                              # Start server (default port 20128)
+omniroute setup                        # Interactive setup wizard
+omniroute doctor                       # Check config, DB, ports, runtime
+omniroute providers list               # Configured provider connections
+omniroute providers test-all           # Test every active connection
+omniroute reset-password               # Reset the admin password
+omniroute logs                         # Stream request logs
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute --version                    # Print version
+omniroute --help                       # Show all commands
 ```
 
 ### ការដំឡើង និងការចាប់ផ្តើម
 
 ```bash
-omniroute setup                        # អ្នកជំនួយការដំឡើងបែបអន្តរកម្ម
-omniroute setup --non-interactive      # របៀប CI/ស្វ័យប្រវត្តិកម្ម (អានអថេរបរិស្ថាន + flags)
-omniroute setup --password '<value>'   # កំណត់ពាក្យសម្ងាត់អ្នកគ្រប់គ្រងដោយផ្ទាល់
+omniroute setup                        # Interactive setup wizard
+omniroute setup --non-interactive      # CI/automation mode (reads env vars + flags)
+omniroute setup --password '<value>'   # Set admin password directly
 omniroute setup --add-provider \
   --provider openai \
   --api-key '<value>' \
-  --test-provider                      # បន្ថែម និងសាកល្បងអ្នកផ្តល់សេវាក្នុងជំហានតែមួយ
+  --test-provider                      # Add and test a provider in one shot
 ```
 
-អថេរបរិស្ថានដែលត្រូវបានទទួលស្គាល់សម្រាប់ការដំឡើងមិនអន្តរកម្ម៖
+អថេរបរិស្ថានដែលទទួលស្គាល់សម្រាប់ការរៀបចំមិនមានអន្តរកម្ម៖
 
-| អថេរ                | គោលបំណង                                                                    |
-| ------------------- | -------------------------------------------------------------------------- |
-| `OMNIROUTE_API_KEY` | API key របស់អ្នកផ្តល់សេវា (ភ្ជាប់ទៅ `--api-key` តាមរយៈ Commander `.env()`) |
-| `DATA_DIR`          | កំណត់ថតទិន្នន័យ OmniRoute ជំនួសតម្លៃដើម                                    |
+| វ៉ារ                | គោលបំណង                                                          |
+| ------------------- | ---------------------------------------------------------------- |
+| `OMNIROUTE_API_KEY` | កូនសោ API អ្នកផ្តល់ (ចងទៅ `--api-key` តាមរយៈ Commander `.env()`) |
+| `DATA_DIR`          | បដិសេធថតទិន្នន័យ OmniRoute                                       |
 
-ធាតុបញ្ចូលមិនអន្តរកម្មផ្សេងទៀតទាំងអស់ត្រូវបានបញ្ជូនជា flags មិនមែនអថេរបរិស្ថានទេ៖
-`--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model`
-(សូមមើលជម្រើស `omniroute setup` ខាងលើ)។
+ធាតុបញ្ចូលដែលមិនមានអន្តរកម្មផ្សេងទៀតទាំងអស់ត្រូវបានឆ្លងកាត់ជាទង់ មិនមែនជាអថេរបរិស្ថានទេ៖ `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (សូមមើលជម្រើស `omniroute setup` ខាងលើ)។
 
-### ការធ្វើរោគវិនិច្ឆ័យ
+### រោគវិនិច្ឆ័យ
 
 ```bash
-omniroute doctor                       # ពិនិត្យការកំណត់រចនាសម្ព័ន្ធ DB ច្រក runtime អង្គចងចាំ និងភាពនៅរស់
-omniroute doctor --json                # JSON ដែលម៉ាស៊ីនអាចអានបាន
-omniroute doctor --no-liveness         # រំលងការស្ទង់ពិនិត្យស្ថានភាព HTTP
-omniroute doctor --host 0.0.0.0        # កំណត់ host សម្រាប់ការពិនិត្យភាពនៅរស់ជំនួសតម្លៃដើម
-omniroute doctor --liveness-url <url>  # កំណត់ URL ពេញលេញរបស់ health endpoint ជំនួសតម្លៃដើម
+omniroute doctor                       # Check config, DB, ports, runtime, memory, liveness
+omniroute doctor --json                # Machine-readable JSON
+omniroute doctor --no-liveness         # Skip the HTTP health probe
+omniroute doctor --host 0.0.0.0        # Override liveness host
+omniroute doctor --liveness-url <url>  # Full health endpoint URL override
 ```
 
-doctor ដំណើរការការត្រួតពិនិត្យទាំងនេះ៖ `Config`, `Database`, `Storage/encryption`,
-`Port availability`, `Node runtime`, `Native binary` (better-sqlite3),
-`Memory` និង `Server liveness`។ វាបិទដោយមានកូដមិនសូន្យ ប្រសិនបើការត្រួតពិនិត្យណាមួយមានស្ថានភាព `fail`។
+វេជ្ជបណ្ឌិតដំណើរការការត្រួតពិនិត្យទាំងនេះ៖ `Config`, `Database`, `Storage/encryption`, `Port availability`, `Node runtime`, `Native binary` (better-sqlite3), `Memory`, និង `Server liveness`។ វាចាកចេញពីមិនមែនសូន្យ ប្រសិនបើការត្រួតពិនិត្យណាមួយគឺ `fail`។
 
 ### ការគ្រប់គ្រងអ្នកផ្តល់សេវា
 
 ```bash
-omniroute providers available                       # កាតាឡុកអ្នកផ្តល់សេវា OmniRoute
-omniroute providers available --search openai       # ត្រងកាតាឡុកតាម id/name/alias/category
-omniroute providers available --category api-key    # ត្រងតាមប្រភេទ (api-key, oauth, free, ...)
-omniroute providers available --json                # JSON ដែលម៉ាស៊ីនអាចអានបាន
+omniroute providers available                       # OmniRoute provider catalog
+omniroute providers available --search openai       # Filter catalog by id/name/alias/category
+omniroute providers available --category api-key    # Filter by category (api-key, oauth, free, ...)
+omniroute providers available --json                # Machine-readable JSON
 
-omniroute providers list                            # ការតភ្ជាប់អ្នកផ្តល់សេវាដែលបានកំណត់រចនាសម្ព័ន្ធ
+omniroute providers list                            # Configured provider connections
 omniroute providers list --json
 
-omniroute providers test <id|name>                  # សាកល្បងការតភ្ជាប់ដែលបានកំណត់រចនាសម្ព័ន្ធមួយ
-omniroute providers test-all                        # សាកល្បងរាល់ការតភ្ជាប់ដែលសកម្ម
-omniroute providers validate                        # ការផ្ទៀងផ្ទាត់រចនាសម្ព័ន្ធតែក្នុងមូលដ្ឋាន
+omniroute providers test <id|name>                  # Test one configured connection
+omniroute providers test-all                        # Test every active connection
+omniroute providers validate                        # Local-only structural validation
 omniroute providers add <provider> --credential-env PROVIDER_KEY
 omniroute providers import ./providers.json --dry-run --json
-omniroute providers auth <provider>                 # លំហូរ OAuth ដែលមានស្រាប់
+omniroute providers auth <provider>                 # Existing OAuth flow
 omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` ប្រើ API ជាចម្បង ដូច្នេះដំណើរការជាមួយ
-context មូលដ្ឋាន ឬពីចម្ងាយដែលកំពុងសកម្ម។ ការបញ្ចូលព័ត៌មានសម្ងាត់គួរប្រើ
-`--credential-stdin` ឬ `--credential-env`; `--dry-run --json` រាយការណ៍តែ
-វត្តមាន/ទ្រង់ទ្រាយដែលបានលាក់ព័ត៌មានសម្ងាត់ប៉ុណ្ណោះ។ `providers available` អានកាតាឡុក OmniRoute;
-`providers list/test/test-all/validate` រក្សាឥរិយាបថ SQLite មូលដ្ឋានរបស់ពួកវា និង
-មិនតម្រូវឱ្យម៉ាស៊ីនមេកំពុងដំណើរការទេ។
+`providers add/import/auth/edit/remove` គឺជា API ដំបូង ហើយដូច្នេះធ្វើការប្រឆាំងនឹងបរិបទមូលដ្ឋាន ឬពីចម្ងាយសកម្ម។ ការបញ្ចូលព័ត៌មានសម្ងាត់គួរតែប្រើ `--credential-stdin` ឬ `--credential-env`; `--dry-run --json` រាយការណ៍តែ presence/shape. `providers available` ដែលបានកែប្រែឡើងវិញ អានកាតាឡុក OmniRoute ; `providers list/test/test-all/validate` រក្សាឥរិយាបទ SQLite មូលដ្ឋានរបស់ពួកគេ ហើយមិនតម្រូវឱ្យម៉ាស៊ីនមេកំពុងដំណើរការទេ។
 
-សម្រាប់ node ផ្ទាល់ខ្លួនដែលឆបគ្នាជាមួយ OpenAI ឬ Anthropic សូមភ្ជាប់ព័ត៌មានសម្ងាត់ទៅ
-node ID ដែលត្រឡប់ដោយ `omniroute nodes add` ដោយប្រើ `omniroute keys add "$NODE_ID" --stdin`។
-វាតម្រូវឱ្យមានម៉ាស៊ីនមេកំពុងដំណើរការ និងការផ្ទៀងផ្ទាត់អត្តសញ្ញាណគ្រប់គ្រងសម្រាប់ context ដែលសកម្ម។
-CLI ប្រើ `POST /api/providers` ដែលផ្ទៀងផ្ទាត់ node និងចម្លងការកំណត់ endpoint របស់វា
-ទៅក្នុងការតភ្ជាប់។ node ដែលបាត់ ការផ្តល់សិទ្ធិដែលបរាជ័យ ឬម៉ាស៊ីនមេដែលមិនអាចប្រើបាន
-នឹងត្រឡប់កំហុសដោយមិនបង្កើតព័ត៌មានសម្ងាត់បម្រុងក្នុងមូលដ្ឋានឡើយ។
+សម្រាប់ថ្នាំងដែលឆបគ្នានឹង OpenAI ឬ Anthropic-compatible ផ្ទាល់ខ្លួន សូមភ្ជាប់លិខិតសម្គាល់ទៅថ្នាំង ID ត្រឡប់ដោយ `omniroute nodes add` ដោយប្រើ `omniroute keys add "$NODE_ID" --stdin`។ វាទាមទារម៉ាស៊ីនមេដែលកំពុងដំណើរការ និងការផ្ទៀងផ្ទាត់ការគ្រប់គ្រងសម្រាប់បរិបទសកម្ម។ CLI ប្រើ `POST /api/providers` ដែលធ្វើអោយថ្នាំងមានសុពលភាព និងចម្លងការកំណត់ចំណុចបញ្ចប់របស់វាទៅក្នុងការតភ្ជាប់។ ថ្នាំងដែលបាត់ ការអនុញ្ញាតការបរាជ័យ ឬម៉ាស៊ីនមេដែលមិនអាចប្រើបាន ត្រឡប់កំហុសដោយមិនបង្កើតព័ត៌មានបញ្ជាក់មូលដ្ឋាន។
 
-`nodes add --base-url` កំណត់ endpoint របស់ node; វាខុសពីអាសយដ្ឋានម៉ាស៊ីនមេ
-នៅក្នុង `OMNIROUTE_BASE_URL`។ សម្រាប់ឯកសារ OpenAPI សូមប្រើ
-`omniroute openapi dump --format json --out ./openapi.json`; `--output` សកល
-ជ្រើសរើសទ្រង់ទ្រាយបង្ហាញរបស់ CLI មិនមែនឈ្មោះឯកសារគោលដៅទេ។
+`nodes add --base-url` កំណត់ចំណុចបញ្ចប់ថ្នាំង; វាខុសពីអាសយដ្ឋានម៉ាស៊ីនមេនៅក្នុង `OMNIROUTE_BASE_URL`។ សម្រាប់ឯកសារ OpenAPI សូមប្រើ `omniroute openapi dump --format json --out ./openapi.json`; `--output` សកលជ្រើសរើសការធ្វើទ្រង់ទ្រាយការបង្ហាញ CLI មិនមែនជាឈ្មោះឯកសារគោលដៅទេ។
 
-### ការស្ដារ និងការកំណត់ឡើងវិញ
+### ការងើបឡើងវិញ & កំណត់ឡើងវិញ
 
 ```bash
-omniroute reset-password                # កំណត់ពាក្យសម្ងាត់អ្នកគ្រប់គ្រងឡើងវិញ (ក៏អាចប្រើ៖ omniroute-reset-password)
-omniroute reset-encrypted-columns       # បង្ហាញការព្រមាន + dry-run សម្រាប់ការកំណត់ព័ត៌មានសម្ងាត់ដែលបានអ៊ិនគ្រីបឡើងវិញ
-omniroute reset-encrypted-columns --force  # កំណត់ព័ត៌មានសម្ងាត់ដែលបានអ៊ិនគ្រីបក្នុង SQLite ទៅជា null ពិតប្រាកដ
+omniroute reset-password                # Reset the admin password (also: omniroute-reset-password)
+omniroute reset-encrypted-columns       # Show warning + dry-run for encrypted credential reset
+omniroute reset-encrypted-columns --force  # Actually null out encrypted credentials in SQLite
 ```
 
-### ការនាំចេញព័ត៌មានសម្ងាត់ (⚠ សូមប្រុងប្រយ័ត្ន)
+### ការនាំចេញលិខិតសម្គាល់ (⚠ ដោះស្រាយដោយប្រុងប្រយ័ត្ន)
 
 ```bash
-omniroute auth export                                 # បង្ហាញការព្រមាន + ជំហានបញ្ជាក់ — មិនចូលប្រើ DB
-omniroute auth export --force                          # នាំចេញព័ត៌មានសម្ងាត់ដែលបានឌិគ្រីបរបស់ការតភ្ជាប់ទាំងអស់ទៅ stdout ជា JSON
-omniroute auth export --force --id <id>                 # នាំចេញតែការតភ្ជាប់ដែលត្រូវគ្នា
-omniroute auth export --force --format env               # បញ្ចេញបន្ទាត់ OMNIROUTE_<PROVIDER>_<FIELD>=<value>
-omniroute auth export --force --out creds.json           # សរសេរទៅឯកសារ (បង្កើតដោយមានសិទ្ធិ 0600)
+omniroute auth export                                 # Show warning + confirmation gate — no DB access
+omniroute auth export --force                          # Export ALL connections' DECRYPTED credentials to stdout as JSON
+omniroute auth export --force --id <id>                 # Export only the matching connection
+omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVIDER>_<FIELD>=<value> lines
+omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` ដំណើរការ **តែក្នុងម៉ាស៊ីនមូលដ្ឋានប៉ុណ្ណោះ** (អាន SQLite ដោយផ្ទាល់ មិនមាន HTTP route) ហើយបោះពុម្ព/សរសេរតម្លៃ
-**អត្ថបទធម្មតា** `apiKey`/`accessToken`/`refreshToken`/`idToken` ដោយចេតនា — នេះគឺជាមុខងារ មិនមែនជា
-កំហុសទេ។ គ្មានអ្វីត្រូវបានអានពីមូលដ្ឋានទិន្នន័យ ហើយក៏គ្មានអ្វីត្រូវបានឌិគ្រីបដែរ បើគ្មាន `--force`។ ផ្ទាំង
-ព្រមានមួយតែងតែត្រូវបានបោះពុម្ពទៅកាន់ stderr មុនពេលបញ្ចេញអត្ថបទធម្មតាណាមួយ។ តម្រូវឱ្យកំណត់
-`STORAGE_ENCRYPTION_KEY`។ វាលដែលមិនអាចឌិគ្រីបបាន (កូនសោហួសសុពលភាព ទិន្នន័យសម្ងាត់ខូច) នឹងត្រូវបានរាយការណ៍ជា
-`<field>DecryptFailed: true` ជំនួសឱ្យការបញ្ឈប់ការនាំចេញទាំងមូល ឬការលេចធ្លាយកំហុសមូលដ្ឋាន។
+`auth export` គឺ** ក្នុងស្រុកតែប៉ុណ្ណោះ** (អាន SQLite ដោយផ្ទាល់ គ្មានផ្លូវ HTTP ) និង prints/writes ដោយចេតនា** អត្ថបទធម្មតា** `apiKey`/`accessToken`/`refreshToken`/`idToken` តម្លៃ — ដែលជាលក្ខណៈពិសេស មិនមែនជាកំហុសទេ។ គ្មានអ្វីត្រូវបានអានពីមូលដ្ឋានទិន្នន័យ ហើយគ្មានអ្វីត្រូវបានឌិគ្រីបដោយគ្មាន `--force`។ បដាព្រមាន stderr តែងតែបោះពុម្ព មុនពេលអត្ថបទធម្មតាណាមួយត្រូវបានបញ្ចេញ។ ទាមទារ `STORAGE_ENCRYPTION_KEY` ដើម្បីកំណត់។ វាលដែលបរាជ័យក្នុងការឌិគ្រីប (stale key, corrupt ciphertext) ត្រូវបានរាយការណ៍ថាជា `<field>DecryptFailed: true` ជំនួសឱ្យការបោះបង់ការនាំចេញទាំងមូល ឬលេចធ្លាយកំហុសមូលដ្ឋាន។
 
-### ពាក្យបញ្ជារងផ្សេងទៀត
+### ពាក្យបញ្ជារងផ្សេងទៀត។
 
-ពាក្យបញ្ជាទាំងនេះសន្មតថាម៉ាស៊ីនបម្រើ OmniRoute កំពុងដំណើរការ លើកលែងតែមានការបញ្ជាក់ផ្សេងពីនេះ៖
+ទាំងនេះសន្មតថាជាម៉ាស៊ីនមេ OmniRoute ដែលកំពុងដំណើរការ លុះត្រាតែមានការកត់សម្គាល់ផ្សេងពីនេះ៖
 
 ```bash
-omniroute status                       # ស្ថានភាពពេលដំណើរការដ៏ទូលំទូលាយ
-omniroute logs                         # ស្ទ្រីមកំណត់ហេតុសំណើ (--json, --search, --follow)
-omniroute config list                  # បង្ហាញឧបករណ៍ CLI ដែលបានកំណត់រចនាសម្ព័ន្ធ
+omniroute status                       # Comprehensive runtime status
+omniroute logs                         # Stream request logs (--json, --search, --follow)
+omniroute config list                  # Display configured CLI tools
+omniroute config disconnect claude     # Point Claude Code back to its own provider; works with OmniRoute stopped
+omniroute config disconnect codex      # Same for Codex
+omniroute config reconnect claude      # Point Claude Code back to OmniRoute from the saved settings; works with OmniRoute stopped
+omniroute config reconnect codex       # Same for Codex
 
-omniroute provider list                # រាយបញ្ជីអ្នកផ្តល់សេវាដែលមាន (ឈ្មោះជំនួសរបស់ providers list)
-omniroute provider add                 # ចុះឈ្មោះ OmniRoute ជាអ្នកផ្តល់សេវានៅលើឧបករណ៍មួយ
-omniroute keys add | list | remove     # គ្រប់គ្រង API keys
-omniroute models [provider]            # រាយបញ្ជីម៉ូដែល (--json, --search)
+omniroute provider list                # List available providers (alias of providers list)
+omniroute provider add                 # Register OmniRoute as a provider on a tool
+omniroute keys add | list | remove     # Manage API keys
+omniroute models [provider]            # List models (--json, --search)
 omniroute combo list | switch | create | delete
 
-omniroute backup                       # ថតចម្លង config + DB
-omniroute restore                      # ស្ដារពីការថតចម្លងពីមុន
+omniroute backup                       # Snapshot config + DB
+omniroute restore                      # Restore from a previous snapshot
 
-omniroute health                       # ព័ត៌មានសុខភាពលម្អិត (breakers, cache, memory)
-omniroute quota                        # ការប្រើប្រាស់កូតារបស់អ្នកផ្តល់សេវា
-omniroute cache                        # ស្ថានភាព cache
-omniroute cache clear                  # សម្អាត semantic + signature caches
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute quota                        # Provider quota usage
+omniroute cache                        # Cache status
+omniroute cache clear                  # Clear semantic + signature caches
 
-omniroute mcp status | restart         # ស្ថានភាព / ចាប់ផ្ដើមម៉ាស៊ីនបម្រើ MCP ឡើងវិញ
-omniroute a2a status | card            # ស្ថានភាពម៉ាស៊ីនបម្រើ A2A / កាតភ្នាក់ងារ
+omniroute mcp status | restart         # MCP server status / restart
+omniroute a2a status | card            # A2A server status / agent card
 
-omniroute tunnel list | create | stop  # គ្រប់គ្រង tunnels (cloudflare/tailscale/ngrok)
-omniroute env show | get <k> | set <k> <v>  # ពិនិត្យ / កំណត់អថេរបរិស្ថាន (បណ្ដោះអាសន្ន)
+omniroute tunnel list | create | stop  # Manage tunnels (cloudflare/tailscale/ngrok)
+omniroute env show | get <k> | set <k> <v>  # Inspect / set env vars (temporary)
 
-omniroute test                         # ការសាកល្បងរហ័សនៃការតភ្ជាប់អ្នកផ្តល់សេវា
-omniroute update                       # ពិនិត្យរកបច្ចុប្បន្នភាព
-omniroute completion                   # បង្កើតការបំពេញពាក្យបញ្ជា shell
+omniroute test                         # Provider connectivity smoke test
+omniroute update                       # Check for updates
+omniroute completion                   # Generate shell completion
 ```
 
-### ទង់ទូទៅ
+### ទង់ជាតិទូទៅ
 
-| ទង់                 | សេចក្ដីពិពណ៌នា                                            |
-| ------------------- | --------------------------------------------------------- |
-| `--no-open`         | កុំបើកកម្មវិធីរុករកដោយស្វ័យប្រវត្តិនៅពេលចាប់ផ្ដើម         |
-| `--port <n>`        | កំណត់ជាន់លើ API port (លំនាំដើម 20128)                     |
-| `--mcp`             | ដំណើរការជាម៉ាស៊ីនបម្រើ MCP តាមរយៈ stdio (សម្រាប់ IDEs)    |
-| `--non-interactive` | របៀប CI (គ្មានប្រអប់សួរ; អានពី env/flags)                 |
-| `--json`            | លទ្ធផល JSON ដែលម៉ាស៊ីនអាចអានបាន (doctor, providers ជាដើម) |
-| `--help`, `-h`      | បង្ហាញជំនួយជាក់លាក់សម្រាប់ពាក្យបញ្ជា                      |
-| `--version`, `-v`   | បោះពុម្ពកំណែដែលបានដំឡើង                                   |
+| ទង់ជាតិ             | ការពិពណ៌នា                                                          |
+| ------------------- | ------------------------------------------------------------------- |
+| `--no-open`         | កុំបើកកម្មវិធីរុករកដោយស្វ័យប្រវត្តិនៅពេលចាប់ផ្តើម                   |
+| `--port <n>`        | បដិសេធច្រក API (លំនាំដើម 20128)                                     |
+| `--mcp`             | ដំណើរការជាម៉ាស៊ីនមេ MCP លើ stdio (សម្រាប់ IDEs)                     |
+| `--non-interactive` | របៀប CI (គ្មានការជម្រុញ; អានពី env/flags)                           |
+| `--json`            | ទិន្នផល JSON ដែលអាចអានបានដោយម៉ាស៊ីន (វេជ្ជបណ្ឌិត អ្នកផ្តល់សេវា ។ល។) |
+| `--help`, `-h`      | បង្ហាញជំនួយជាក់លាក់នៃពាក្យបញ្ជា                                     |
+| `--version`, `-v`   | បោះពុម្ពកំណែដែលបានដំឡើង                                             |
 
 ---
 
-## ចំណុចបញ្ចប់ API ដែលមាន
+## API Endpoints ដែលអាចរកបាន
 
-| ចំណុចបញ្ចប់                | ការពិពណ៌នា                             | ប្រើសម្រាប់                      |
-| -------------------------- | -------------------------------------- | -------------------------------- |
-| `/v1/chat/completions`     | ការជជែកស្តង់ដារ (អ្នកផ្តល់សេវាទាំងអស់) | ឧបករណ៍ទំនើបទាំងអស់               |
-| `/v1/responses`            | Responses API (ទម្រង់ OpenAI)          | Codex និងលំហូរការងារបែបភ្នាក់ងារ |
-| `/v1/completions`          | ការបំពេញអត្ថបទបែបចាស់                  | ឧបករណ៍ចាស់ៗដែលប្រើ `prompt:`     |
-| `/v1/embeddings`           | ការបង្កប់អត្ថបទ                        | RAG និងការស្វែងរក                |
-| `/v1/images/generations`   | ការបង្កើតរូបភាព                        | GPT-Image, Flux ជាដើម            |
-| `/v1/audio/speech`         | អត្ថបទទៅជាសំឡេង                        | ElevenLabs, OpenAI TTS           |
-| `/v1/audio/transcriptions` | សំឡេងទៅជាអត្ថបទ                        | Deepgram, AssemblyAI             |
+| ចំណុចបញ្ចប់                | ការពិពណ៌នា                                | ប្រើសម្រាប់                  |
+| -------------------------- | ----------------------------------------- | ---------------------------- |
+| `/v1/chat/completions`     | ការជជែកតាមស្តង់ដារ (អ្នកផ្តល់សេវាទាំងអស់) | ឧបករណ៍ទំនើបទាំងអស់។          |
+| `/v1/responses`            | ឆ្លើយតប API (ទម្រង់OpenAI )               | Codex លំហូរការងារភ្នាក់ងារ   |
+| `/v1/completions`          | ការបំពេញអត្ថបទចាស់                        | ឧបករណ៍ចាស់ៗដោយប្រើ `prompt:` |
+| `/v1/embeddings`           | ការបង្កប់អត្ថបទ                           | RAG, ស្វែងរក                 |
+| `/v1/images/generations`   | ការបង្កើតរូបភាព                           | GPT-Image, Flux ជាដើម។       |
+| `/v1/audio/speech`         | អត្ថបទទៅការនិយាយ                          | ElevenLabs, OpenAI TTS       |
+| `/v1/audio/transcriptions` | ការនិយាយទៅអត្ថបទ                          | Deepgram, AssemblyAI         |
 
-ឧទាហរណ៍ដែលត្រៀមរួចសម្រាប់បិទភ្ជាប់ ជាមួយ URL របស់ OmniRoute ដែលមានថូខឹន៖
+ឧទាហរណ៍រួចរាល់ដើម្បីបិទភ្ជាប់ជាមួយសញ្ញា OmniRoute URL៖
 
 ```txt
-ឧទាហរណ៍ថូខឹន៖ sk-a3ab3c080beaee3a-69f4a4-070d71af
+Token example: sk-your-omniroute-api-key
 
-មូលដ្ឋាន OpenAI ស្តង់ដារ៖ http://localhost:20128/v1
-ម៉ូដែល VS Code៖ http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/models
-ការជជែក VS Code៖ http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/chat/completions
-ការឆ្លើយតប VS Code៖ http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/responses
-ស្លាក Ollama៖ http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/tags
-ការជជែក Ollama៖ http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/chat
+Standard OpenAI base: http://localhost:20128/v1
+VS Code models: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/models
+VS Code chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/chat/completions
+VS Code responses: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/responses
+Ollama tags: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/tags
+Ollama chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/chat
 ```
 
 ---

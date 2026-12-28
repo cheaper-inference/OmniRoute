@@ -137,6 +137,30 @@ test("the repair flag is defined, runtime-togglable and on by default", () => {
   assert.equal(def.requiresRestart, false);
 });
 
+test("the repair flag description states both the streaming limit and the non-streaming repair (#18303)", () => {
+  const def = FEATURE_FLAG_DEFINITIONS.find((d) => d.key === KIRO_TOOL_CALL_REPAIR_FLAG);
+  assert.ok(def, "KIRO_TOOL_CALL_REPAIR_ENABLED must be defined");
+  // Streaming: repaired only before any output reaches the client (tests below).
+  assert.match(
+    def.description,
+    /A streaming response is repaired only before any text, reasoning or tool call reaches the client\./
+  );
+  // Non-streaming: each attempt is held back whole, so a wrapper after text is repaired too.
+  assert.match(
+    def.description,
+    /A non-streaming response holds each attempt back whole, so it is repaired even after text\./
+  );
+  assert.doesNotMatch(def.description, /^When a streaming Kiro response/);
+  // The dashboard shows the en.json copy when it exists (FeatureFlagsGrid), so it must match.
+  const en = JSON.parse(
+    fs.readFileSync(new URL("../../src/i18n/messages/en.json", import.meta.url), "utf8")
+  );
+  assert.equal(
+    en.featureFlags.definitions[KIRO_TOOL_CALL_REPAIR_FLAG].description,
+    def.description
+  );
+});
+
 test("flag on (default): a malformed wrapper is retried once and only the valid call reaches the client", async () => {
   const bodies = installFetch([MALFORMED, VALID]);
   const result = await runExecutor();
@@ -266,12 +290,48 @@ test("flag off: a malformed wrapper keeps the pre-repair behavior (single attemp
   assert.doesNotMatch(text, /mcp_search/);
 });
 
-test("non-streaming requests are not retried", async () => {
+// #18303: a non-streaming client receives nothing until the turn ends, so the repair
+// holds the whole attempt back and can replay it even after it produced text.
+test("non-streaming: a malformed wrapper is retried once and only the valid call reaches the client", async () => {
   const bodies = installFetch([MALFORMED, VALID]);
   const text = await (await runExecutor(false)).response.text();
 
-  assert.equal(bodies.length, 1);
-  assert.match(text, /invalid_kiro_tool_call/);
+  assert.deepEqual(
+    { fetches: bodies.length, roles: roleChunkCount(text) },
+    { fetches: 2, roles: 1 }
+  );
+  assert.doesNotMatch(text, /invalid_kiro_tool_call/);
+  assert.match(text, /mcp_search/);
+  assert.match(userContentOf(bodies[1]), /tool_call wrapper was malformed/);
+});
+
+test("non-streaming: a malformed wrapper after text is retried and the first attempt is dropped", async () => {
+  const bodies = installFetch([
+    [kiroEventFrame("assistantResponseEvent", { content: "FIRST_ATTEMPT_TEXT" }), ...MALFORMED],
+    [kiroEventFrame("assistantResponseEvent", { content: "RETRY_TEXT" }), ...VALID],
+  ]);
+  const text = await (await runExecutor(false)).response.text();
+
+  assert.deepEqual(
+    { fetches: bodies.length, roles: roleChunkCount(text) },
+    { fetches: 2, roles: 1 }
+  );
+  assert.doesNotMatch(text, /FIRST_ATTEMPT_TEXT/, "the malformed attempt never reaches the client");
+  assert.match(text, /RETRY_TEXT/);
+  assert.match(text, /mcp_search/);
+  assert.doesNotMatch(text, /invalid_kiro_tool_call/);
+});
+
+test("non-streaming: a second malformed wrapper ends with kiro_tool_call_repair_retry_failed and no partial text", async () => {
+  const bodies = installFetch([
+    [kiroEventFrame("assistantResponseEvent", { content: "FIRST_ATTEMPT_TEXT" }), ...MALFORMED],
+    [kiroEventFrame("assistantResponseEvent", { content: "RETRY_TEXT" }), ...MALFORMED],
+  ]);
+  const text = await (await runExecutor(false)).response.text();
+
+  assert.equal(bodies.length, 2, "the repair is bounded to one retry");
+  assert.match(text, /kiro_tool_call_repair_retry_failed/);
+  assert.doesNotMatch(text, /FIRST_ATTEMPT_TEXT|RETRY_TEXT/);
 });
 
 test("buildKiroToolCallRepairPayload appends a capped reason to the current user message only", () => {

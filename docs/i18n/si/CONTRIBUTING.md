@@ -33,7 +33,7 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-ස්ථාපනය සඳහා එහිම පරායත්ත ගසක් සහිත පිටවීමක් භාවිතා කරන්න. CI හි npm අනුවාදයට ගැළපීමට, [config/ci/toolchain.json](config/ci/toolchain.json) හි පින් එක භාවිතා කරන්න.
+ස්ථාපනය සඳහා එහිම පරායත්ත ගසක් සහිත පිටවීමක් භාවිතා කරන්න. CI හි npm අනුවාදයට ගැළපීමට, [config/ci/toolchain.json](../../../config/ci/toolchain.json) හි පින් එක භාවිතා කරන්න.
 
 `setup:dev` අගුලු දැමූ Bun ක්‍රියාත්මක කළ හැකි, ස්ථාපිත ස්වදේශීය ධාවන කාල සත්‍යාපනය කරයි, `.env` සමමුහුර්ත කරයි, සහ Husky කොකු ස්ථාපනය කරයි. ඒකාබද්ධතා කට්ටලය දේශීයව ධාවනය කිරීමට පෙර OpenCode ක්‍රියාත්මක කළ හැකි එක සකස් කරන්න.
 
@@ -48,13 +48,13 @@ npm run test:integration
 
 සංවර්ධනය සඳහා ප්රධාන විචල්යයන්:
 
-| විචල්ය                 | සංවර්ධන පෙරනිමිය         | විස්තරය               |
-| ---------------------- | ------------------------ | --------------------- |
-| `PORT`                 | `20128`                  | සේවාදායක වරාය         |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | ඉදිරිපස සඳහා URL පදනම |
-| `JWT_SECRET`           | (ආරම්භයේදී ජනනය කරන ලදී) | JWT අත්සන් කිරීමේ රහස |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | පළමු පිවිසුම් මුරපදය  |
-| `APP_LOG_LEVEL`        | `info`                   | ලොග් වාචික මට්ටම      |
+| විචල්ය                 | සංවර්ධන පෙරනිමිය         | විස්තරය                                                                                                               |
+| ---------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                  | සේවාදායක වරාය                                                                                                         |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | ඉදිරිපස සඳහා URL පදනම                                                                                                 |
+| `JWT_SECRET`           | (ආරම්භයේදී ජනනය කරන ලදී) | JWT අත්සන් කිරීමේ රහස                                                                                                 |
+| `INITIAL_PASSWORD`     | _(නොසකසා ඇත)_            | විකල්ප පළමු ඇරඹුම් මුරපදය; ඇතුල් වීමේ විශාරදයා සඳහා නොසකසා තබන්න (ලොග් ඕෆ්-ලූප්බැක් තුළ එක්-වරක් බූට්ස්ට්‍රැප් ටෝකනය) |
+| `APP_LOG_LEVEL`        | `info`                   | ලොග් වාචික මට්ටම                                                                                                      |
 
 ### උපකරණ පුවරු සැකසීම්
 
@@ -192,7 +192,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -216,7 +216,10 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 ආවරණ සටහන්:
 
 - `npm run test:coverage` `c8` ධාවනය කිරීමට පෙර `coverage/` ඉවත් කරයි. එය ප්‍රධාන ඒකක පරීක්ෂණ කට්ටලය සඳහා මූලාශ්‍ර ආවරණය මනින අතර, `tests/**` බැහැර කරයි, සහ `open-sse/**` ඇතුළත් වේ.
-- අදින්න ඉල්ලීම් ආවරණ ද්වාරය තබා ගත යුතුය** 60%+** statements/lines/functions/branches
+- එහි `--check-coverage` කොඩි 60% statements/lines/functions/branches. බලාත්මක කරයි, එය [`AGENTS.md`](../../../AGENTS.md) හි දෘඪ රීති 9 හි පරම තට්ටුව මිස ඇදීමේ ඉල්ලීමක් තීරණය කරන තීරුව නොවේ.
+- අවහිර කිරීමේ තීරුව යනු ආවරණ රැට්ටුවයි: [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json) හි `coverage.*` මෙට්‍රික්ස්, CI මගින් විනිශ්චය කරනු ලැබේ** ආවරණය** පරීක්ෂා කරන්න. එම ගොනුවෙන් වත්මන් අගයන් කියවන්න, ලේඛනයකින් නොවේ: නිකුතුව ඒවා `npm run quality:ratchet -- --update` සමඟ තද කරයි. 60% තට්ටුව පසු කරන ධාවන තරඟයක් තවමත් අසාර්ථක විය හැක.
+- සාමාන්‍ය සංවර්ධන යන්ත්‍රයක මොනොලිතික් `npm run test:coverage` අවසන් නොවිය හැක. සම්පූර්ණ කට්ටලය ගිගාබයිට් දස දහස් ගණනක් අමු V8 ආවරණයක් ලියන අතර, `c8` ධාවනය අවසානයේ ඒ සියල්ල නැමෙයි. CI ඒක එහෙම දුවන්නේ නෑ. සෑම ඒකක ෂර්ඩ් එකක්ම තමන්ගේම ආවරණය නවන අතර, ආවරණ කාර්යය ෂර්ඩ් ප්‍රතිඵල එක් වාර්තාවකට ඒකාබද්ධ කරයි ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), කොටස් "ඒකක ආවරණය: එක් කොටසකට ඒකාබද්ධ" සහ "ආවරණ රැට්චෙට් `test-coverage` හි ධාවනය වේ").
+- ඇදීමේ ඉල්ලීමක් තීරණය කරන ප්‍රතිඵලය කියවීමට, එය විවෘත කරන්න** ආවරණය** පරීක්ෂා කරන්න. රැකියා සාරාංශය ආවරණ වාර්තාව සහ රැට්චෙට් ප්‍රතිඵලය දරයි, සහ `coverage-report` පුරාවස්තු `coverage-summary.json` සහ `coverage-report.md` දරයි. ජොබ් එක දුවන්නේ හැම Unit shard එකක්ම දුවලා පාස් උනාම විතරයි. කෙටුම්පත් අදින්න ඉල්ලීමක් මත, ඇදීමේ ඉල්ලීමක් මත CI කේත වෙනස්වීම් නොමැති ලෙස වර්ගීකරණය කරයි, නැතහොත් රතු කැබැල්ලකට පසුව,** ආවරණය** සාරාංශයක් හෝ කෞතුක භාණ්ඩයක් නොමැතිව මඟ හැරුණු ලෙස පෙන්වයි. කේතය වෙනස් කරන කෙටුම්පතක් නොවන ඇදීමේ ඉල්ලීමක් මත මෙම ගබඩාවේ ශාඛාවකින් විවෘත කරන ලදී**PR ආවරණ අදහස** job වාර්තාව comment එකක් ලෙස පළ කරයි. ආවරණය ක්‍රියාත්මක නොවූ විට, එම කමෙන්ටුව පවසන්නේ ආවරණ පුරාවස්තුව නොතිබූ බවයි.
 - PR `src/`, `open-sse/`, `electron/`, හෝ `bin/` හි නිෂ්පාදන කේතය වෙනස් කරන්නේ නම්, එය එම PR තුළම ස්වයංක්‍රීය පරීක්ෂණ එකතු කිරීම හෝ යාවත්කාලීන කිරීම කළ යුතුය.
 - `npm run coverage:report` නවතම ආවරණ ධාවනයෙන් සවිස්තරාත්මක ගොනුවෙන් ගොනු වාර්තාව මුද්‍රණය කරයි
 - `npm run test:coverage:legacy` ඓතිහාසික සංසන්දනය සඳහා පැරණි මෙට්රික් සංරක්ෂණය කරයි
@@ -224,7 +227,7 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 ### අදින්න ඉල්ලීම් අවශ්‍යතා
 
-PR එකක් විවෘත කිරීමට පෙර, ඔබ වෙනස් කළ දේ සඳහා නාභිගත ලූපය ධාවනය කිරීමට [දායක ස්වර්ණමය මාර්ගය](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) භාවිතා කරන්න. සම්පූර්ණ ඒකක කට්ටලය (4 CI කැබලි), Vitest, ද** 60%+** ආවරණ ද්වාරය, සහ නිෂ්පාදන ගොඩනැගීම CI හි වගකීම වේ — ඒවා දේශීයව ධාවනය කිරීම PR චෙක්පත් ඔබට දැනටමත් ලබා නොදෙන සංඥාවක් එකතු නොකරයි, සහ කුඩා යන්ත්‍රවල එය ධාරකය සංතෘප්ත කළ හැකිය (#8084):
+PR එකක් විවෘත කිරීමට පෙර, ඔබ වෙනස් කළ දේ සඳහා නාභිගත ලූපය ධාවනය කිරීමට [දායක ස්වර්ණමය මාර්ගය](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) භාවිතා කරන්න. සම්පූර්ණ ඒකක කට්ටලය ( CI, බලන්න [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, ආවරණ තට්ටුව සහ රැට්චෙට් (ඉහත "ආවරණ සටහන්" බලන්න), සහ නිෂ්පාදන ගොඩනැගීම CI ගේ වගකීම වේ — ඒවා දේශීයව ධාවනය කිරීම PR චෙක්පත් ඔබට දැනටමත් ලබා#8084 සංඥාවක් එකතු නොකරයි, සහ කුඩා යන්ත්‍ර මත එය සංතෘප්ත කළ හැක:
 
 - ඔබගේ වෙනස් කිරීම ආවරණය කරන පරීක්ෂණ ගොනු ධාවනය කරන්න: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - `npm run lint` ධාවනය කරන්න
@@ -425,7 +428,7 @@ docs/
 - [ ] Error responses, `buildErrorBody()` / `sanitizeErrorMessage()` හරහා යොමු වේ — response bodies තුළ raw stack traces නොමැත ([`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md) බලන්න)
 - [ ] Shell commands (`exec` / `spawn`), string interpolation හරහා නොව `env` හරහා runtime values ලබා දෙයි
 - [ ] සියලු inputs, Zod schemas සමඟ validate කර ඇත
-- [ ] පරිශීලකයාට පෙනෙන වෙනස්කම් සඳහා `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` යටතේ Changelog **fragment** එකක් එක් කර ඇත ([`changelog.d/README.md`](./changelog.d/README.md) බලන්න) — `CHANGELOG.md` සෘජුව සංස්කරණය **නොකරන්න**; release අවස්ථාවේදී fragments එකතු කෙරෙන අතර PR අතර කිසිවිටෙක ගැටුම් ඇති නොවේ
+- [ ] පරිශීලකයාට පෙනෙන වෙනස්කම් සඳහා `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` යටතේ Changelog **fragment** එකක් එක් කර ඇත ([`changelog.d/README.md`](../../../changelog.d/README.md) බලන්න) — `CHANGELOG.md` සෘජුව සංස්කරණය **නොකරන්න**; release අවස්ථාවේදී fragments එකතු කෙරෙන අතර PR අතර කිසිවිටෙක ගැටුම් ඇති නොවේ
 - [ ] Documentation යාවත්කාලීන කර ඇත (අදාළ නම්)
 - [ ] නව CodeQL / Secret-Scanning alerts කිසිවක් විවෘත කර නැත, නැතහොත් අදාළ `docs/security/` ලේඛනය සඳහන් කරන තාක්ෂණික සාධාරණීකරණයක් සමඟ ඒ සෑම එකක්ම ඉවත දමා ඇත
 - [ ] Child processes ආරම්භ කරන routes (`/api/mcp/`, `/api/cli-tools/runtime/`), `src/server/authz/routeGuard.ts` තුළ `isLocalOnlyPath()` ලෙස වර්ගීකරණය කර ඇත — [දැඩි රීතිය #15](docs/security/ROUTE_GUARD_TIERS.md) බලන්න
