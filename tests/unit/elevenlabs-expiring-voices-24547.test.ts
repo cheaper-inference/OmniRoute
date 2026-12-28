@@ -4,9 +4,12 @@
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { test } from "node:test";
+import { after, test } from "node:test";
 
 import { handleAudioSpeech } from "../../open-sse/handlers/audioSpeech.ts";
+import { closeDbInstance } from "../../src/lib/db/core.ts";
+
+after(() => closeDbInstance());
 
 const EXPIRING_VOICE_IDS = `
   CwhRBWXzGAHq8TQ4Fs17 EXAVITQu4vr4xnSDxMaL FGY2WhTYpPnrIDTdsKH5 IKne3meq5aSn9XLyUdCD
