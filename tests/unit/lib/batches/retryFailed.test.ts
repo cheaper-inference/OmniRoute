@@ -94,10 +94,7 @@ test("buildRetryPlan: all input custom_ids in errorJsonl → all lines in newJso
   assert.equal(result.retriableLines, 3);
   assert.equal(result.skippedLines, 0);
   const parsed = parseLines(result.newJsonl);
-  assert.deepEqual(
-    parsed.map((p) => p.custom_id).sort(),
-    ids.sort()
-  );
+  assert.deepEqual(parsed.map((p) => p.custom_id).sort(), ids.sort());
 });
 
 // ── Invalid JSON in input ─────────────────────────────────────────────────────
@@ -159,4 +156,39 @@ test("buildRetryPlan: duplicate error custom_ids deduped (Set semantics)", () =>
   const parsed = parseLines(result.newJsonl);
   assert.equal(parsed.filter((p) => p.custom_id === "req-1").length, 1, "req-1 should appear once");
   assert.equal(result.retriableLines, 1);
+});
+
+test("buildRetryPlan ignores non-string and empty IDs and keeps matching input verbatim", () => {
+  const invalid = [
+    "null",
+    "false",
+    "[]",
+    '"42"',
+    "{}",
+    '{"custom_id":42}',
+    '{"custom_id":""}',
+    '{"custom_id":["42"]}',
+  ];
+  const matching = '  { "custom_id" : "42", "body": {} }  ';
+  const result = buildRetryPlan({
+    inputJsonl: [...invalid, matching, ""].join("\r\n"),
+    errorJsonl: makeJsonl([...invalid, makeErrorLine("42")]),
+  });
+  assert.deepEqual(result, {
+    failedCustomIds: ["42"],
+    retriableLines: 1,
+    skippedLines: invalid.length,
+    newJsonl: matching + "\n",
+  });
+});
+
+test("buildRetryPlan treats whitespace inside a nonempty ID as significant", () => {
+  const matching = makeInputLine(" id ");
+  const result = buildRetryPlan({
+    inputJsonl: makeJsonl([makeInputLine("id"), matching]),
+    errorJsonl: makeJsonl([makeErrorLine(" id ")]),
+  });
+  assert.deepEqual(result.failedCustomIds, [" id "]);
+  assert.equal(result.newJsonl, makeJsonl([matching]));
+  assert.equal(result.skippedLines, 1);
 });
