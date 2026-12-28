@@ -210,16 +210,18 @@ function _resolveConnection(connections, selector, model) {
   const normalized = String(selector || "")
     .trim()
     .toLowerCase();
-  const active = connections.filter((connection) => connection.isActive !== false);
-  return (
-    active.find((connection) => String(connection.id || "").toLowerCase() === normalized) ??
-    active.find((connection) => String(connection.name || "").toLowerCase() === normalized) ??
-    active.find(
+  const find = (rows) =>
+    rows.find((connection) => String(connection.id || "").toLowerCase() === normalized) ??
+    rows.find((connection) => String(connection.name || "").toLowerCase() === normalized) ??
+    rows.find(
       (connection) =>
         String(connection.provider || "").toLowerCase() === normalized &&
         (!model || connection.defaultModel === model || connection.model === model)
     ) ??
-    active.find((connection) => String(connection.provider || "").toLowerCase() === normalized)
+    rows.find((connection) => String(connection.provider || "").toLowerCase() === normalized);
+  // A connection is off until a test passes, so this command must also reach the ones that are off.
+  return (
+    find(connections.filter((connection) => connection.isActive !== false)) ?? find(connections)
   );
 }
 

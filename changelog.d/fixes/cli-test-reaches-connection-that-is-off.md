@@ -1,0 +1,1 @@
+- **fix(cli):** `omniroute test <name>` finds a connection that is off. It used to answer that the connection does not exist, right after `providers add` and also after a failed first test, even once the key was corrected.
