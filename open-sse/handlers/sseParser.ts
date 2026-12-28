@@ -954,7 +954,11 @@ export function parseSSEToResponsesOutput(rawSSE, fallbackModel) {
 
   for (const evt of events) {
     const eventType = toString(evt?.type);
-    const outputIndex = toOutputIndex(evt?.output_index);
+    // Single-message Responses relays can omit the index on text deltas.
+    const outputIndex =
+      eventType === "response.output_text.delta" && evt.output_index === undefined
+        ? 0
+        : toOutputIndex(evt.output_index);
     const item = toRecord(evt?.item);
 
     if (outputIndex !== null && eventType === "response.output_item.added") {

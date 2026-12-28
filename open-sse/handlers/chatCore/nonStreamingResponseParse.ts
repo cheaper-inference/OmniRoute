@@ -12,6 +12,7 @@
  */
 
 import { normalizePayloadForLog } from "@/lib/logPayloads";
+import { isProbeContext } from "@/shared/utils/probeOrigin";
 import { extractSSEErrorFrame } from "../sseParser.ts";
 import { FORMATS } from "../../translator/formats.ts";
 import { readNonStreamingResponseBody } from "./nonStreamingResponseBody.ts";
@@ -108,11 +109,13 @@ function parseBufferedEventStream(
   logBufferedEventStream(opts, streamKind);
   const parsedFromSSE = parseNonStreamingSSEPayload(streamPayload, targetFormat, model);
 
-  // A choice-less error frame after streamed text fails the call too: the text that came before
-  // it must not turn the failure into a partial success. Only an OpenAI Chat body is checked: the
-  // Claude, Responses and Gemini parsers carry their own failure frames into their bodies.
+  // A bare error frame can follow partial text without a failed Responses snapshot.
+  // Probes must reject it even when the snapshot parser recovered some output.
   const midStreamError =
-    parsedFromSSE?.format === FORMATS.OPENAI ? extractSSEErrorFrame(streamPayload) : null;
+    parsedFromSSE?.format === FORMATS.OPENAI ||
+    (parsedFromSSE?.format === FORMATS.OPENAI_RESPONSES && isProbeContext())
+      ? extractSSEErrorFrame(streamPayload)
+      : null;
   if (midStreamError) {
     return {
       kind: "invalid_sse",

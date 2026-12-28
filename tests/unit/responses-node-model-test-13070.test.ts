@@ -12,9 +12,8 @@
  *
  * The classification tests below are cheap, but on their own they prove
  * nothing: reverting the dispatch in runSingleModelTest and leaving
- * detectTestKind alone keeps them all green. The last test is the one that
- * fails in that case -- it reads the body that actually leaves for the
- * upstream and asserts it is Responses-shaped.
+ * detectTestKind alone keeps them all green. The wiring test checks the
+ * internal route in the call log, independently of upstream translation.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -127,7 +126,7 @@ test("buildInternalResponsesRequest omits the connection header when there is no
 // detectTestKind alone is changed; this one does not.
 // ---------------------------------------------------------------------------
 
-test("a model on a Responses node is probed on the internal /v1/responses route", async () => {
+test.before(async () => {
   await nodesDb.createProviderNode({
     id: NODE_ID,
     type: "openai-compatible",
@@ -136,37 +135,46 @@ test("a model on a Responses node is probed on the internal /v1/responses route"
     apiType: "responses",
     baseUrl: "https://example.test/v1",
   });
+});
+
+async function runProbe(modelId: string, reply: (stream: boolean) => Response) {
   const connection = await providersDb.createProviderConnection({
     provider: NODE_ID,
     authType: "apikey",
-    name: "responses-node-13070",
+    name: modelId,
     apiKey: "sk-responses-node-13070",
     isActive: true,
     testStatus: "active",
+    providerSpecificData: { apiType: "responses", baseUrl: "https://example.test/v1" },
   });
 
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = (async () =>
-    // A minimal Responses reply. `output_text` is a field the existing
-    // extractor already understands, which is why this fix needs no reader
-    // change -- only the request side was ever wrong.
-    new Response(JSON.stringify({ output_text: "4" }), {
-      status: 200,
-      headers: { "content-type": "application/json" },
-    })) as typeof globalThis.fetch;
+  const streams: boolean[] = [];
+  globalThis.fetch = async (_url, init) => {
+    const { stream } = JSON.parse(String(init?.body));
+    streams.push(stream);
+    return reply(stream);
+  };
 
   try {
-    await runner.runSingleModelTest({
+    const result = await runner.runSingleModelTest({
       providerId: NODE_ID,
-      modelId: MODEL_ID,
+      modelId,
       connectionId: String(connection.id),
       timeoutMs: 15_000,
     });
+    return { result, streams };
   } finally {
     globalThis.fetch = originalFetch;
+    await callLogs.waitForCallLogSaves(10_000);
   }
+}
 
-  await callLogs.waitForCallLogSaves(10_000);
+test("a model on a Responses node is probed on the internal /v1/responses route", async () => {
+  const { result, streams } = await runProbe(MODEL_ID, () => Response.json({ output_text: "4" }));
+  assert.deepEqual(streams, [false]);
+  assert.equal(result.status, "ok");
+  assert.equal(result.responseText, "4");
   const logs = await callLogs.getCallLogs({});
   const probe = logs.find((entry: { model?: string | null }) =>
     String(entry.model ?? "").includes(MODEL_ID)
@@ -184,3 +192,42 @@ test("a model on a Responses node is probed on the internal /v1/responses route"
     `a Responses node must be probed on /v1/responses (call log says ${probe.path})`
   );
 });
+
+test("an unrelated 403 never triggers a streaming retry", async () => {
+  const { result, streams } = await runProbe("denied-model", () =>
+    Response.json({ error: { message: "Permission denied" } }, { status: 403 })
+  );
+  assert.deepEqual(streams, [false]);
+  assert.equal(result.status, "error");
+  assert.equal(result.httpStatus, 403);
+});
+
+for (const failure of [
+  {
+    type: "response.failed",
+    response: { status: "failed", error: { message: "Generation failed" } },
+  },
+  { type: "error", message: "Generation failed" },
+]) {
+  test(`a stream-only Responses probe rejects partial text followed by ${failure.type}`, async () => {
+    const { result, streams } = await runProbe(failure.type + "-model", (stream) => {
+      if (!stream) {
+        return Response.json({ error: { message: "Stream must be set to true" } }, { status: 403 });
+      }
+      const frames = [
+        { type: "response.created", response: { id: "resp_test", status: "in_progress" } },
+        { type: "response.output_text.delta", output_index: 0, delta: "partial" },
+        failure,
+      ];
+      return new Response(
+        frames.map((frame) => "data: " + JSON.stringify(frame) + "\n\n").join(""),
+        {
+          headers: { "content-type": "text/event-stream" },
+        }
+      );
+    });
+    assert.deepEqual(streams, [false, true]);
+    assert.equal(result.status, "error");
+    assert.equal(result.responseText, undefined);
+  });
+}

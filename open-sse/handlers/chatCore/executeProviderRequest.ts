@@ -15,7 +15,10 @@ import { canDispatchQueuedAccount } from "../../services/combo/accountQueue.ts";
 import { noteUpstreamDispatch } from "../../utils/proxyFetch.ts";
 
 import type { BaseExecutor } from "../../executors/base.ts";
+import { upstreamDeclinesRetry } from "../../executors/rateLimitIntraRetry.ts";
+import { FORMATS } from "../../translator/formats.ts";
 import type { AgentGoalPolicy } from "../../utils/agentGoalPolicy.ts";
+import { isTruthyStreamBody } from "./nonStreamingSse.ts";
 import { prepareUpstreamBody } from "./upstreamBody.ts";
 import { getExecutionConnectionId } from "./executionCredentials.ts";
 import {
@@ -247,8 +250,7 @@ function getModelAvailabilityRequestId(ingress: object | null | undefined, trace
   return traceId;
 }
 
-// Failed retry bodies are discarded, so read them directly without teeing. Keep error
-// classification bounded independently of the normal response-body budget.
+// Keep retry classification bounded independently of the normal response-body budget.
 const RETRY_HEALTH_ERROR_MAX_BYTES = 64 * 1024;
 const RETRY_HEALTH_ERROR_TIMEOUT_MS = 1_000;
 
@@ -484,6 +486,7 @@ export async function executeProviderRequest(
 
     let releaseRawResultAccountSemaphore = () => {};
     let resultKeyHealthDispatch: ApiKeyDispatch | undefined;
+    let requestStream = upstreamStream;
     try {
       const rawResult: ChatCoreExecutorResult = await (async () => {
         let attempts = 0;
@@ -662,7 +665,7 @@ export async function executeProviderRequest(
                         ...(accountQueue && { accountQueue }),
                         model: modelToCall,
                         body: bodyToSend,
-                        stream: upstreamStream,
+                        stream: requestStream,
                         credentials: execCreds,
                         signal,
                         log,
@@ -695,6 +698,26 @@ export async function executeProviderRequest(
               }
             );
             const res = normalizeExecutorResult(rawExecutorResult);
+            // Some compatible Responses endpoints reject non-streaming requests. Retry
+            // once through the same admission gates, keeping the client's JSON response.
+            if (
+              !requestStream &&
+              !skipUpstreamRetry &&
+              [400, 403, 422].includes(res.response.status) &&
+              targetFormat === FORMATS.OPENAI_RESPONSES &&
+              provider.startsWith("openai-compatible-") &&
+              !isTruthyStreamBody(res.transformedBody) &&
+              !upstreamDeclinesRetry(res.response) &&
+              (await readStreamRetryFailureDetail(res.response.clone(), streamController.signal))
+                ?.trim()
+                .toLowerCase() === "stream must be set to true"
+            ) {
+              void res.response.body?.cancel().catch(() => {});
+              releaseAccountSemaphore();
+              requestStream = true;
+              bodyToSend = { ...bodyToSend, stream: true };
+              continue;
+            }
             if (configuredAccountConcurrency === -1 && accountSemaphoreKey) {
               recordAdaptiveConnectionResponse(accountSemaphoreKey, res.response.status);
             }
@@ -1073,7 +1096,7 @@ export async function executeProviderRequest(
             ? observeUpstreamFirstOutput(rawResult.response, firstOutput)
             : rawResult.response,
           contentType,
-          upstreamStream
+          requestStream
         );
       } catch (error) {
         if (rejection) rejection.selection = rawResult.upstreamHttpSelection ?? null;
