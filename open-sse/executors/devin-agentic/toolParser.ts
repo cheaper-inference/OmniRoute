@@ -4,9 +4,12 @@ import { findTagBlocks } from "../../utils/tagBlocks.ts";
 import { validateSchema } from "../../utils/toolArgumentSchema.ts";
 
 function stableJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map((item) => stableJson(item)).join(",")}]`;
+  if (Array.isArray(value)) {
+    const items: readonly unknown[] = value;
+    return `[${items.map(stableJson).join(",")}]`;
+  }
   if (value && typeof value === "object") {
-    return `{${Object.entries(value as JsonRecord)
+    return `{${Object.entries(asRecord(value))
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([key, val]) => `${JSON.stringify(key)}:${stableJson(val)}`)
       .join(",")}}`;
