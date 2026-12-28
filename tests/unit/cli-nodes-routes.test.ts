@@ -85,6 +85,16 @@ test("nodes add refuses an --auth-header without a name or a value", async () =>
   }
 });
 
+test("nodes add and update print why the server refused the node", async () => {
+  const add = ["add", "--provider", "refused", "--endpoint", "http://127.0.0.1:11434/v1"];
+  await assert.rejects(
+    nodes(...add, "--auth-header", "Host=evil"),
+    /exit 1: Error: 400 customHeaders/
+  );
+  const node = await nodes(...add);
+  await assert.rejects(nodes("update", node.id, "--name", ""), /exit 1: Error: 400 name: /);
+});
+
 test("nodes add --type creates an Anthropic compatible node", async () => {
   const node = await nodes(
     ...["add", "--provider", "my-claude", "--type", "anthropic-compatible"],

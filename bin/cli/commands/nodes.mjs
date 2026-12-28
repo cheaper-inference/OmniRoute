@@ -40,6 +40,14 @@ function resolveNodeEndpoint(opts, cmd) {
   return { endpoint: opts.endpoint, apiFetchOpts: { ...globalOpts, baseUrl } };
 }
 
+async function failWithReason(res) {
+  const { error } = await res.json().catch(() => ({}));
+  const reason =
+    error?.details?.map((d) => `${d.field}: ${d.message}`).join("\n") || error?.message || error;
+  process.stderr.write(`Error: ${res.status}${reason ? ` ${reason}` : ""}\n`);
+  process.exit(1);
+}
+
 /** The server lists the nodes, and has no route that reads one. */
 async function findNode(id, apiFetchOpts) {
   const res = await apiFetch("/api/provider-nodes", apiFetchOpts);
@@ -138,10 +146,7 @@ export function registerNodes(program) {
         method: "POST",
         body,
       });
-      if (!res.ok) {
-        process.stderr.write(`Error: ${res.status}\n`);
-        process.exit(1);
-      }
+      if (!res.ok) await failWithReason(res);
       emitNode((await res.json()).node, apiFetchOpts);
     });
 
@@ -163,10 +168,7 @@ export function registerNodes(program) {
         method: "PUT",
         body,
       });
-      if (!res.ok) {
-        process.stderr.write(`Error: ${res.status}\n`);
-        process.exit(1);
-      }
+      if (!res.ok) await failWithReason(res);
       emitNode((await res.json()).node, apiFetchOpts);
     });
 
