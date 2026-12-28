@@ -7,19 +7,23 @@ export type ResponsesFailureOutputStringProjector = (
   value: string
 ) => string;
 
-function asRecord(value: unknown): JsonRecord {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
+function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
+function isRecord(value: unknown): value is JsonRecord {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
 function projectContent(
   value: unknown,
   projectString: ResponsesFailureOutputStringProjector
 ): JsonRecord[] {
-  if (!Array.isArray(value)) return [];
+  if (!isUnknownArray(value)) return [];
 
   const content: JsonRecord[] = [];
-  for (const part of value) {
-    const contentPart = asRecord(part);
+  for (const contentPart of value) {
+    if (!isRecord(contentPart)) continue;
     if (contentPart.phase === "commentary") continue;
     if (contentPart.type === "output_text" && typeof contentPart.text === "string") {
       content.push({
@@ -48,11 +52,11 @@ export function projectResponsesFailureOutput(
   value: unknown,
   projectString: ResponsesFailureOutputStringProjector
 ): JsonRecord[] {
-  if (!Array.isArray(value)) return [];
+  if (!isUnknownArray(value)) return [];
 
   const output: JsonRecord[] = [];
-  for (const item of value) {
-    const record = asRecord(item);
+  for (const record of value) {
+    if (!isRecord(record)) continue;
     if (record.type !== "message" || record.role !== "assistant" || record.phase === "commentary") {
       continue;
     }

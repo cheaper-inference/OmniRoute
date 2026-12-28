@@ -19,6 +19,13 @@ export type ResponsesStreamContext = {
   lastSequenceNumber?: number;
 };
 
+function resolveFailureSequence(sequence: unknown, last: number): number {
+  if (typeof sequence === "number" && Number.isSafeInteger(sequence) && sequence > last) {
+    return sequence;
+  }
+  return last + 1;
+}
+
 export function withResponsesFailureContext(
   event: Record<string, unknown>,
   context: ResponsesStreamContext = {}
@@ -28,13 +35,7 @@ export function withResponsesFailureContext(
   if (!response || typeof response !== "object" || Array.isArray(response)) return event;
   const sequence = event.sequence_number;
   const last = context.lastSequenceNumber;
-  const next = last === undefined ? undefined : last + 1;
-  const sequenceNumber =
-    next === undefined
-      ? sequence
-      : typeof sequence === "number" && Number.isSafeInteger(sequence) && sequence > last!
-        ? sequence
-        : next;
+  const sequenceNumber = last === undefined ? sequence : resolveFailureSequence(sequence, last);
   return {
     ...event,
     ...(sequenceNumber === undefined ? {} : { sequence_number: sequenceNumber }),
