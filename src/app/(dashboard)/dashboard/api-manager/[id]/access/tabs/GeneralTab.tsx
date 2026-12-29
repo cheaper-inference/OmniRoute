@@ -19,7 +19,7 @@ import {
 } from "../useApiKeyAccessForm";
 import TabErrorList from "./TabErrorList";
 import McpPermissionControls, {
-  type McpPermissionState,
+  type McpToggleField,
 } from "../../../components/McpPermissionControls";
 
 interface GeneralTabProps {
@@ -30,7 +30,8 @@ interface GeneralTabProps {
   setIsBanned: (isBanned: boolean) => void;
   setExpiresAt: (expiresAt: string) => void;
   setManageEnabled: (enabled: boolean) => void;
-  setMcpPermission: (field: keyof McpPermissionState, enabled: boolean) => void;
+  setMcpPermission: (field: McpToggleField, enabled: boolean) => void;
+  setMcpToolScope: (scope: string, enabled: boolean) => void;
   setSelfUsageEnabled: (enabled: boolean) => void;
   setSelfAccountQuotaEnabled: (enabled: boolean) => void;
   setAllowAllEndpoints: (allowAll: boolean) => void;
@@ -350,6 +351,7 @@ export default function GeneralTab({
   setExpiresAt,
   setManageEnabled,
   setMcpPermission,
+  setMcpToolScope,
   setSelfUsageEnabled,
   setSelfAccountQuotaEnabled,
   setAllowAllEndpoints,
@@ -370,7 +372,11 @@ export default function GeneralTab({
       <BanToggle formState={formState} setIsBanned={setIsBanned} />
       <ExpirationDateField formState={formState} setExpiresAt={setExpiresAt} />
       <ManagementAccessToggle formState={formState} setManageEnabled={setManageEnabled} />
-      <McpPermissionControls state={formState} onChange={setMcpPermission} />
+      <McpPermissionControls
+        state={formState}
+        onChange={setMcpPermission}
+        onToolScopeChange={setMcpToolScope}
+      />
       <SelfServiceVisibility
         formState={formState}
         setSelfUsageEnabled={setSelfUsageEnabled}

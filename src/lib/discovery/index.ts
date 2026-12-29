@@ -54,31 +54,6 @@ export const DEFAULT_DISCOVERY_CONFIG: DiscoveryConfig = {
   targetProviders: [],
 };
 
-// ── Probe ──
-
-/**
- * Probe a single URL for API availability.
- */
-export async function probeEndpoint(
-  url: string,
-  signal?: AbortSignal
-): Promise<{ accessible: boolean; status?: number; hasModels?: boolean }> {
-  try {
-    const res = await fetch(url, {
-      method: "GET",
-      headers: { "User-Agent": "OmniRoute-Discovery/1.0" },
-      signal,
-    });
-    return {
-      accessible: res.ok,
-      status: res.status,
-      hasModels: res.ok && url.includes("/models"),
-    };
-  } catch {
-    return { accessible: false };
-  }
-}
-
 // ── Scan ──
 
 /**

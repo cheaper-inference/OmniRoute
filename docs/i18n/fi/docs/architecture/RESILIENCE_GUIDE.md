@@ -854,6 +854,8 @@ Voit katkaista asiakkaan yhteyden OmniRoute seuraamalla [Palauta asiakasasetukse
 
 Reititys ohittaa vahvistetut kohteet ja voi silti valita toisen yhteyden tai yhdistelmäkohteen. Jos mikään kohde ei ole kelvollinen vahvistetun poissaolon vuoksi, suora chat palauttaa `404 model_not_found`. Vanheneminen ei koskaan toimita asiakasta kohti olevaa `Retry-After`. Katalogin näkyvyys ja tavalliset jäähdytykset hoidetaan erikseen.
 
+<a id="runtime-state--agent-quick-reference"></a>
+
 ## Runtime state — agentin pikaopas
 
 > Siirretty sanatarkasti `AGENTS.md` → "Resilience Runtime State" -tilasta (PR #12743), joten agenttiopas pysyy 40 000 kontekstibudjetin alapuolella. Se on tiivistetty, agenttiin päin oleva näkymä yllä olevista osioista; numeroidut kohdat pysyvät täydellisinä viitteinä.

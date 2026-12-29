@@ -72,7 +72,7 @@ OmniRoute ដាក់ tier ឥតគិតថ្លៃរបស់អ្នក�
 <div align="center">
   <b>🌐 ជា ៦៧ ភាសា</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="អង់គ្លេស (en)" title="អង់គ្លេស (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="អង់គ្លេស (en)" title="អង់គ្លេស (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="ព័រទុយហ្គាល់ — ប្រេស៊ីល (pt-BR)" title="ព័រទុយហ្គាល់ — ប្រេស៊ីល (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="ព័រទុយហ្គាល់ (pt)" title="ព័រទុយហ្គាល់ (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="អេស្ប៉ាញ (es)" title="អេស្ប៉ាញ (es)"></a>
@@ -868,8 +868,8 @@ deyin.ai និង Zoo Code មិនមាននៅក្នុងកាតា�
 | ការទាញយក npm ក្នុងរយៈពេល 30 ថ្ងៃចុងក្រោយ  |   249,000+ | `omniroute` ក្នុងរយៈពេល 30 ថ្ងៃមុនកាលបរិច្ឆេទប្រមូលទិន្នន័យ                                                           |
 | ការទាញយក Docker ពី image ទាំងពីរ        | 2,688,000+ | `diegosouzapw/omniroute` និង `cheaperinference/omniroute` ចាប់ពីខែកុម្ភៈ 2026                                   |
 | ការទាញយក release asset ទាំងអស់ពី GitHub |   775,000+ | កម្មវិធីដំឡើង បូករួមទាំង update manifest, source archive, SBOM និង pack ជាជម្រើស                                    |
-| សមាជិក Discord                        |      2,572 | សមាជិក server Discord របស់គម្រោង                                                                              |
-| សមាជិក Telegram                       |      2,410 | សមាជិកក្រុម Telegram របស់គម្រោង                                                                                 |
+| សមាជិក Discord                        |      2,578 | សមាជិក server Discord របស់គម្រោង                                                                              |
+| សមាជិក Telegram                       |      2,414 | សមាជិកក្រុម Telegram របស់គម្រោង                                                                                 |
 | អ្នកតាមដាន WhatsApp                   |        379 | អ្នកតាមដាន channel WhatsApp របស់គម្រោង                                                                        |
 | ការទាញយក npm ចាប់តាំងពីការបោះពុម្ពផ្សាយដំបូង | 1,450,000+ | `omniroute` ពីថ្ងៃទី 14 ខែកុម្ភៈ ដល់ថ្ងៃទី 15 ខែវិច្ឆិកា 2026                                                         |
 | ការទាញយក Docker ពី image ប្រវត្តិសាស្ត្រ   |  2,167,893 | `diegosouzapw/omniroute` ពីខែកុម្ភៈ ដល់ថ្ងៃទី 29 ខែវិច្ឆិកា 2026                                                    |
@@ -1430,12 +1430,12 @@ podman compose --profile base up -d --build
 
 | <img width="2000" height="0" alt=""> វេទិកា |      វីដេអូ | ចំនួនមើលដែលបានដឹង |
 | ------------------------------------------ | --------: | -------------: |
-| YouTube                                    |     2,528 |     17,527,377 |
-| Instagram                                  |       675 |     18,210,203 |
-| TikTok                                     |       825 |     13,668,846 |
-| **សរុប**                                    | **4,028** | **49,406,426** |
+| YouTube                                    |     2,547 |     17,527,377 |
+| Instagram                                  |       680 |     18,210,203 |
+| TikTok                                     |       838 |     13,668,846 |
+| **សរុប**                                    | **4,065** | **49,406,426** |
 
-ទិន្នន័យសង្ខេបគិតត្រឹម 2026-12-23៖ **វីដេអូប្លែកពីគ្នាចំនួន 4,028** (YouTube 2,528 · TikTok 825 · Instagram 675), **ចំនួនមើលដែលបានដឹង 49,406,426**, **ឆានែល និងប្រវត្តិរូបចំនួន 2,481**។ ធាតុស្ទួនត្រូវបានបញ្ចូលជាមួយគ្នាតាម URL គោល ដោយរក្សាចំនួនមើលខ្ពស់បំផុត; វីដេអូដែលមិនទាន់មានចំនួនមើល មិនត្រូវបានរាប់បញ្ចូលទេ។ ពេលវេលាប្រមូលទិន្នន័យប្រែប្រួលតាមវេទិកា។
+ទិន្នន័យសង្ខេបគិតត្រឹម 2026-12-23៖ **វីដេអូប្លែកពីគ្នាចំនួន 4,065** (YouTube 2,547 · TikTok 838 · Instagram 680), **ចំនួនមើលដែលបានដឹង 49,406,426**, **ឆានែល និងប្រវត្តិរូបចំនួន 2,505**។ ធាតុស្ទួនត្រូវបានបញ្ចូលជាមួយគ្នាតាម URL គោល ដោយរក្សាចំនួនមើលខ្ពស់បំផុត; វីដេអូដែលមិនទាន់មានចំនួនមើល មិនត្រូវបានរាប់បញ្ចូលទេ។ ពេលវេលាប្រមូលទិន្នន័យប្រែប្រួលតាមវេទិកា។
 
 ### ប្រសិនបើអ្នកបានបង្កើតវីដេអូ
 
@@ -1486,7 +1486,7 @@ podman compose --profile base up -d --build
   <tr><td nowrap><b>បរិស្ថានដំណើរការ</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x ចាប់ពី 22.22.2 និង 24.x ដល់ 26.x)។ Bun 1.4.5 ត្រូវបានកំណត់ជាក់លាក់សម្រាប់ដំណើរការ build scripts មួយចំនួន និងផ្លូវភាពឆបគ្នាដែលខិតខំអនុវត្តតាមដែលអាចធ្វើបានប៉ុណ្ណោះ។ វាមិនមែនជាបរិស្ថានដំណើរការដែលបានគាំទ្រទេ</td></tr>
   <tr><td nowrap><b>ភាសា</b></td><td>TypeScript 6 សម្រាប់កម្មវិធី និងម៉ាស៊ីន streaming (<code>src/</code> និង <code>open-sse/</code>)។ CLI <code>omniroute</code> ក្នុង <code>bin/</code> គឺជា JavaScript ម៉ូឌុល ES</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 ជាមួយ Keak CI UI Kit ដែលបានបញ្ចូលក្នុងឃ្លាំង (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>មូលដ្ឋានទិន្នន័យ</b></td><td>SQLite ជាមួយ WAL journaling តាមរយៈ better-sqlite3 និងខ្សែសង្វាក់ fallback របស់ driver — ម៉ូឌុល 178 នៅក្នុង <code>src/lib/db/</code>, migrations 281</td></tr>
+  <tr><td nowrap><b>មូលដ្ឋានទិន្នន័យ</b></td><td>SQLite ជាមួយ WAL journaling តាមរយៈ better-sqlite3 និងខ្សែសង្វាក់ fallback របស់ driver — ម៉ូឌុល 213 នៅក្នុង <code>src/lib/db/</code>, migrations 281</td></tr>
   <tr><td nowrap><b>អង្គចងចាំ</b></td><td>ការស្វែងរកអត្ថបទពេញលេញ SQLite FTS5 + vector embeddings ដែលបាន quantize ជា int8 ជាមួយ typed decay។ Qdrant ជាជម្រើសបន្ថែម</td></tr>
   <tr><td nowrap><b>Schema</b></td><td>Zod 4 — កិច្ចសន្យា API និងការផ្ទៀងផ្ទាត់ input/output របស់ឧបករណ៍ MCP</td></tr>
   <tr><td nowrap><b>ពិធីការ</b></td><td>MCP (stdio / SSE / Streamable HTTP ឧបករណ៍ 129) + A2A v0.3 (JSON-RPC 2.0 + SSE) ជាមួយភាពឆបគ្នារបស់ client A2A v1.0</td></tr>

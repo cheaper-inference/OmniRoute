@@ -1358,6 +1358,7 @@ test("chat pipeline applies Codex CLI fingerprint to OAuth responses requests", 
   const response = await handleChat(
     buildRequest({
       url: "http://localhost/v1/responses",
+      headers: { "session-id": "conv_codex_fingerprint" },
       body: {
         // Deliberately before model: serialization must still use the CLI field order.
         include: ["reasoning.encrypted_content"],

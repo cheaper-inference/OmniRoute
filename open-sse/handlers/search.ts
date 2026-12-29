@@ -43,6 +43,13 @@ import * as parallelSearch from "./search/parallelSearch.ts";
 import * as deepseekSearch from "./search/deepseekSearch.ts";
 import * as keenableSearch from "./search/keenableSearch.ts";
 import * as desearchSearch from "./search/desearchSearch.ts";
+import * as serpsearchSearch from "./search/serpsearchSearch.ts";
+import * as outcrawlSearch from "./search/outcrawlSearch.ts";
+import * as wikipediaSearch from "./search/wikipediaSearch.ts";
+import * as serpbaseSearch from "./search/serpbaseSearch.ts";
+import * as fastcrwSearch from "./search/fastcrwSearch.ts";
+import * as apiserpentSearch from "./search/apiserpentSearch.ts";
+import * as dataforseoSearch from "./search/dataforseoSearch.ts";
 import { DESEARCH_SEARCH_PROVIDER_ID } from "../config/desearch.ts";
 import { AIMLAPI_SEARCH_PROVIDER_ID } from "../config/aimlapiToolbox.ts";
 import {
@@ -58,7 +65,11 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { z } from "zod";
 import { sanitizeErrorMessage } from "../utils/error.ts";
 import { isValidContext7LibraryId } from "../executors/context7-fetch.ts";
-import { resolveSearchProxy, executeProviderFetch } from "./search/searchProxy.ts";
+import {
+  resolveSearchProxy,
+  executeProviderFetch,
+  type NormalizedSearchResponse,
+} from "./search/searchProxy.ts";
 import { formatSearchProviderFailure } from "./search/providerFailure.ts";
 import {
   compactProviderRaw,
@@ -809,6 +820,13 @@ const requestBuilders: Record<string, SearchRequestBuilder> = {
   "keenable-search": keenableSearch.buildKeenableSearchRequest,
   [DESEARCH_SEARCH_PROVIDER_ID]: desearchSearch.buildDesearchSearchRequest,
   [AIMLAPI_SEARCH_PROVIDER_ID]: buildAimlapiSearchRequest,
+  "serpsearch-search": serpsearchSearch.buildSerpsearchSearchRequest,
+  outcrawl: outcrawlSearch.buildOutcrawlSearchRequest,
+  "wikipedia-search": wikipediaSearch.buildWikipediaSearchRequest,
+  "serpbase-search": serpbaseSearch.buildSerpbaseSearchRequest,
+  fastcrw: fastcrwSearch.buildFastcrwSearchRequest,
+  "apiserpent-search": apiserpentSearch.buildApiserpentSearchRequest,
+  "dataforseo-search": dataforseoSearch.buildDataforseoSearchRequest,
 };
 
 function buildRequest(
@@ -1422,7 +1440,19 @@ type SearchResponseNormalizer = (
   query: string,
   searchType: string,
   domainFilter?: string[]
-) => { results: SearchResult[]; totalResults: number | null };
+) => NormalizedSearchResponse;
+
+/** Adapts a normalizer that applies the caller's domain filter to its own results. */
+const withDomainFilter =
+  (
+    normalize: (
+      data: unknown,
+      make: typeof makeResult,
+      domainFilter?: string[]
+    ) => ReturnType<SearchResponseNormalizer>
+  ): SearchResponseNormalizer =>
+  (data, _query, _searchType, domainFilter) =>
+    normalize(data, makeResult, domainFilter);
 
 const responseNormalizers: Record<string, SearchResponseNormalizer> = {
   "serper-search": normalizeSerperResponse,
@@ -1453,6 +1483,13 @@ const responseNormalizers: Record<string, SearchResponseNormalizer> = {
   [DESEARCH_SEARCH_PROVIDER_ID]: (data, _query, _searchType, domainFilter) =>
     desearchSearch.normalizeDesearchSearchResponse(data, makeResult, domainFilter),
   [AIMLAPI_SEARCH_PROVIDER_ID]: (data) => normalizeAimlapiSearchResponse(data, makeResult),
+  "serpsearch-search": withDomainFilter(serpsearchSearch.normalizeSerpsearchSearchResponse),
+  outcrawl: withDomainFilter(outcrawlSearch.normalizeOutcrawlSearchResponse),
+  "wikipedia-search": withDomainFilter(wikipediaSearch.normalizeWikipediaSearchResponse),
+  "serpbase-search": withDomainFilter(serpbaseSearch.normalizeSerpbaseSearchResponse),
+  fastcrw: withDomainFilter(fastcrwSearch.normalizeFastcrwSearchResponse),
+  "apiserpent-search": withDomainFilter(apiserpentSearch.normalizeApiserpentSearchResponse),
+  "dataforseo-search": withDomainFilter(dataforseoSearch.normalizeDataforseoSearchResponse),
 };
 
 function normalizeResponse(
@@ -1461,7 +1498,7 @@ function normalizeResponse(
   query: string,
   searchType: string,
   domainFilter?: string[]
-): { results: SearchResult[]; totalResults: number | null } {
+): NormalizedSearchResponse {
   const normalizer = responseNormalizers[providerId];
   if (normalizer) return normalizer(data, query, searchType, domainFilter);
   return { results: [], totalResults: null };
@@ -1891,6 +1928,7 @@ async function tryProvider(
     query,
     searchType,
     maxResults,
+    offset: params.offset,
     startTime,
     connectionId,
     proxy,

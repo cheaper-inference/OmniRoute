@@ -6,20 +6,20 @@
 // the raw body. Kept in its own leaf module (no network deps) so it is unit-
 // testable in isolation.
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 function asRecord(value: unknown): Record<string, unknown> | null {
+  let candidate: unknown = value;
   if (typeof value === "string") {
     try {
-      const parsed = JSON.parse(value);
-      return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-        ? (parsed as Record<string, unknown>)
-        : null;
+      candidate = JSON.parse(value);
     } catch {
       return null;
     }
   }
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
+  return isRecord(candidate) ? candidate : null;
 }
 
 /**

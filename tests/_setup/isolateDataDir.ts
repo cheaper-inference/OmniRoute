@@ -20,6 +20,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import "./modelLifecycleClock.ts";
 
 // File logger worker threads can outlive a test's temporary DATA_DIR cleanup and then
 // raise ENOENT/ENOTEMPTY after the test has already passed. Keep the global test default
@@ -84,11 +85,11 @@ process.env.ADOBE_FIREFLY_BROWSER_REFRESH ||= "0";
 // the real MITM path call addDNSEntries(); this env var makes it a no-op.
 process.env.OMNIROUTE_SKIP_DNS_WRITE = "1";
 
-// Catalog cold-build bound: the models catalog waits CATALOG_BUILD_TIMEOUT_MS (8 s by default,
+// Catalog cold-build bound: the models catalog waits CATALOG_BUILD_TIMEOUT_MS (25 s by default,
 // sized for a real deployment) for a cold build, then answers 503 `catalog_build_timeout`. In a
 // test process most of that first build is tsx compiling the modules the builder imports on
-// demand, with V8 coverage on and other test files running beside it, so a loaded runner crosses
-// 8 s while the catalog itself is fine. The suites read the catalog for its contents, not its
+// demand, with V8 coverage on and other test files running beside it, so a loaded runner can cross
+// the bound while the catalog itself is fine. The suites read the catalog for its contents, not its
 // latency. Tests of the bound set their own value (12627, catalog-cache-bounds, issue-13389), and
 // ||= keeps any value the caller chose. Guarded by tests/unit/isolate-datadir.test.ts.
 process.env.CATALOG_BUILD_TIMEOUT_MS ||= "120000";
