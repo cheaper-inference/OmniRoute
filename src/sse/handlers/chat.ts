@@ -1,5 +1,6 @@
 import { runWithResponseFences } from "@omniroute/open-sse/handlers/chatCore/apiKeyFailureFence.ts";
 import { normalizeChatPrompt } from "./chat/normalizeChatPrompt.ts";
+import { rejectInboundToolCall } from "./chat/rejectInboundToolCall.ts";
 import { hasAccountQueue } from "@omniroute/open-sse/services/accountQueuePolicy.ts";
 import { comboModelAddress, getComboPreflightModelInfo } from "./chat/comboPreflightModelInfo.ts";
 import { requiresQoderHttpTransport } from "@omniroute/open-sse/services/qoderCapabilities";
@@ -8,7 +9,10 @@ import { isAstraSlug } from "@omniroute/open-sse/config/gpt62Models.ts";
 import * as agFailover from "./chat/antigravityAccountFailover.ts";
 import { randomUUID } from "crypto";
 import { resolveChatRequestBody } from "./requestBody";
-import { createComboCredentialPreflight } from "./chat/comboCredentialPreflight.ts";
+import {
+  createComboCredentialPreflight,
+  type ComboAvailabilityTarget,
+} from "./chat/comboCredentialPreflight.ts";
 import {
   comboDispatchConnectionOptions,
   comboConnectionAdmissionOptions,
@@ -144,7 +148,7 @@ import {
 } from "@/lib/db/sessionAccountAffinity";
 import { dispatchChatWithAffinityEviction } from "./chatDispatch";
 import { expandChatPromptTemplates } from "@/lib/promptTemplateExpand";
-import { getCachedSettings, getCombosCacheVersion } from "@/lib/db/readCache";
+import { getCachedSettings } from "@/lib/db/readCache";
 import { isManagedComboUnsupported } from "./chat/managedComboSupport.ts";
 import * as muse from "./chat/museOwnership.ts";
 import { upstreamErrorCodeOf } from "./chat/retryErrorCode.ts";
@@ -165,13 +169,19 @@ import {
 } from "./chat/agentGuardGate.ts";
 import * as resolvedPolicy from "./chat/resolvedModelPolicy.ts";
 import { recordGateRejection, recordNoCredentialsRejection } from "./quotaParkedSkipUsage";
-import { getCombos } from "@/lib/db/combos";
+import { getCombosCachedForChat } from "./chat/combosCache.ts";
 import { resolveModelLockoutSettings } from "@/lib/resilience/modelLockoutSettings";
 import {
   ensureOpenAIStoreSessionFallback,
   isOpenAIResponsesStoreEnabled,
 } from "@/lib/providers/requestDefaults";
 import { guardrailRegistry, resolveDisabledGuardrails } from "@/lib/guardrails";
+import { sealInboundScope, withInboundGuardScope } from "@/lib/guardrails/inboundToolGuard/mode";
+import { resolveWorkspaceHint } from "@/lib/guardrails/inboundToolGuard/workspace";
+import {
+  inboundGuardFormat,
+  judgeInboundToolCalls,
+} from "@/lib/guardrails/inboundToolGuard/toolStage";
 import { getActiveRequestTokenVault } from "@/lib/pii/tokenVault";
 import { runWithRequestTokenVault } from "@/lib/pii/requestTokenVaultScope";
 import {
@@ -394,32 +404,7 @@ registerGrokWebQuotaFetcher();
 // what lets the per-window cutoff modal in Dashboard › Limits actually
 // enforce thresholds for Claude / GLM / Cursor / etc., not just Codex.
 registerGenericQuotaFetchers();
-let combosCachePromise: Promise<ComboLike[]> | null = null;
-let combosCacheTs = 0;
-let combosCacheVersionSnapshot = -1;
-const COMBOS_CACHE_TTL_MS = 10_000;
 const DEFER_METERED_BUDGET = { meteredBudget: "defer-to-candidate" } as const;
-
-async function getCombosCachedForChat(): Promise<ComboLike[]> {
-  const now = Date.now();
-  // Explicit non-null check: we intentionally cache and return the Promise
-  // itself (to dedupe concurrent callers), so this is not a forgotten await.
-  // The version check makes combo edits (create/update/delete/reorder) take
-  // effect immediately instead of after the 10s TTL — otherwise a removed
-  // target/model could keep being served as a "phantom" for up to 10s (#3147).
-  if (
-    combosCachePromise !== null &&
-    now - combosCacheTs < COMBOS_CACHE_TTL_MS &&
-    combosCacheVersionSnapshot === getCombosCacheVersion()
-  ) {
-    return combosCachePromise;
-  }
-
-  combosCacheTs = now;
-  combosCacheVersionSnapshot = getCombosCacheVersion();
-  combosCachePromise = getCombos().catch(() => []) as Promise<ComboLike[]>;
-  return combosCachePromise;
-}
 
 const managedComboRejection = () =>
   buildManagedLeaseErrorResponse(
@@ -453,21 +438,6 @@ function hasAgentGuardLiveTestExemption(options: {
 type ComboTargetSelectionFlags = {
   allowRateLimitedConnection?: boolean;
   allowModelLockedConnection?: boolean;
-};
-
-/** The combo target fields the availability check reads. */
-type ComboAvailabilityTarget = {
-  allowRateLimitedConnection?: boolean;
-  ignoreCachedQuotaExhaustion?: boolean;
-  connectionId?: string | null;
-  expandedConnection?: boolean;
-  pinnedSessionAdmission?: boolean;
-  stickyConnection?: boolean;
-  stickyPreferredConnectionId?: string | null;
-  allowedConnectionIds?: string[] | null;
-  executionKey?: string | null;
-  providerId?: string | null;
-  trafficType?: "production" | "shadow";
 };
 
 /**
@@ -512,7 +482,9 @@ async function handleChatImplementation(...args: Parameters<typeof handleAdmitte
   const peerRejection = rejectPeerRequest(request?.headers, log.warn, errorResponse);
   if (peerRejection) return peerRejection;
 
-  return runWithConnectionSlot(signal, () => handleAdmittedChat(...args), log);
+  return withInboundGuardScope({ pipeline: "native", format: inboundGuardFormat(request) }, () =>
+    runWithConnectionSlot(signal, () => handleAdmittedChat(...args), log)
+  );
 }
 
 async function handleAdmittedChat(
@@ -1030,13 +1002,41 @@ async function handleAdmittedChat(
 
   // Guardrail pre-call pipeline — prompt injection, PII masking, and future custom rules.
   telemetry.startPhase("validate");
+  // Both consumers use the original request, before any pre-call hook can rewrite it.
+  const disabledGuardrails = resolveDisabledGuardrails({
+    apiKeyInfo: (apiKeyInfo ?? null) as any,
+    body,
+    headers: request.headers,
+  });
+  sealInboundScope(disabledGuardrails, () => resolveWorkspaceHint(body, request.headers));
+  // Tool calls echoed in the request history are judged here, before dispatch, so a refused call
+  // stops the turn instead of reaching a provider. Results that came back answer earlier calls.
+  const toolCallGuard = await judgeInboundToolCalls(body, {
+    apiKeyInfo: (apiKeyInfo ?? null) as any,
+    disabledGuardrails,
+    endpoint: new URL(request.url).pathname,
+    headers: request.headers,
+    log,
+    method: request.method,
+    model: modelStr,
+    signal,
+    stream: body?.stream === true,
+    tokenVault: getActiveRequestTokenVault() ?? null,
+  });
+  if (toolCallGuard.blocked) {
+    return rejectInboundToolCall(toolCallGuard, {
+      path: new URL(request.url).pathname,
+      model: modelStr,
+      // No masker has run yet. Do not retain the unfiltered body.
+      requestBody: null,
+      apiKeyId: apiKeyInfo?.id ?? null,
+      apiKeyName: apiKeyInfo?.name ?? null,
+      correlationId: reqId,
+    });
+  }
   const preCallGuardrails = await guardrailRegistry.runPreCallHooks(body, {
     apiKeyInfo: apiKeyInfo as any,
-    disabledGuardrails: resolveDisabledGuardrails({
-      apiKeyInfo: (apiKeyInfo ?? null) as any,
-      body,
-      headers: request.headers,
-    }),
+    disabledGuardrails,
     endpoint: new URL(request.url).pathname,
     headers: request.headers,
     log,

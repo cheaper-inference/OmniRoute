@@ -5,7 +5,12 @@ export interface GuardrailLog {
   error?: (tag: string, message: string, meta?: Record<string, unknown>) => void;
 }
 
+export type InboundGuardMode = "off" | "monitor" | "block" | "neutralize";
+
 export interface GuardrailContext {
+  /** Server-owned request state, never bound from wire fields. */
+  inboundGuardPipeline?: "native" | "direct";
+  inboundGuardMode?: InboundGuardMode;
   apiKeyInfo?: Record<string, unknown> | null;
   disabledGuardrails?: string[] | null;
   endpoint?: string | null;
@@ -27,6 +32,14 @@ export interface GuardrailContext {
   tokenVault?: { tokenize: (type: string, value: string) => string | null } | null;
 }
 
+export interface GuardrailToolCall {
+  readonly protocol: "chat" | "responses" | "anthropic" | "internal";
+  readonly name: string;
+  readonly callId?: string;
+  readonly encoding: "json" | "text";
+  readonly input: unknown;
+}
+
 export interface GuardrailResult<TValue = unknown> {
   block?: boolean;
   message?: string;
@@ -43,7 +56,7 @@ export interface GuardrailExecutionResult {
   meta?: Record<string, unknown> | null;
   modified: boolean;
   skipped: boolean;
-  stage: "pre" | "post";
+  stage: "pre" | "post" | "tool";
 }
 
 export class BaseGuardrail {
@@ -55,6 +68,17 @@ export class BaseGuardrail {
     this.name = name;
     this.enabled = options.enabled !== false;
     this.priority = options.priority ?? 100;
+  }
+
+  getFailureMode(_context: GuardrailContext): "open" | "closed" {
+    return "open";
+  }
+
+  async onToolCall(
+    _calls: readonly GuardrailToolCall[],
+    _context: GuardrailContext
+  ): Promise<GuardrailResult<unknown> | void> {
+    return { block: false };
   }
 
   async preCall(
