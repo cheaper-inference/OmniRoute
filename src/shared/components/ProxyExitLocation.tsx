@@ -41,23 +41,25 @@ export default function ProxyExitLocation({
         </bdi>
       </span>
       <span className="flex flex-wrap items-baseline gap-x-2">
-        <span className="inline-flex items-center gap-1" title={t("exitCountryHint")}>
-          {country && proxyExitFlagCodes.has(country) && (
-            <Image
-              key={country}
-              src={withBasePath(`/flags/3x2/${country}.svg`)}
-              alt=""
-              width={21}
-              height={14}
-              unoptimized
-              className="shrink-0 rounded-2xs shadow-2xs"
-              onError={(event) => {
-                event.currentTarget.hidden = true;
-              }}
-            />
-          )}
-          {name ?? t("exitCountryUnavailable")}
-        </span>
+        {name && (
+          <span className="inline-flex items-center gap-1" title={t("exitCountryHint")}>
+            {proxyExitFlagCodes.has(country) && (
+              <Image
+                key={country}
+                src={withBasePath(`/flags/3x2/${country}.svg`)}
+                alt=""
+                width={21}
+                height={14}
+                unoptimized
+                className="shrink-0 rounded-2xs shadow-2xs"
+                onError={(event) => {
+                  event.currentTarget.hidden = true;
+                }}
+              />
+            )}
+            {name}
+          </span>
+        )}
         {measured && Number.isFinite(measured.getTime()) && (
           <time dateTime={observedAt} title={measured.toLocaleString(locale)}>
             {measured.toLocaleTimeString(locale, { timeStyle: "short" })}

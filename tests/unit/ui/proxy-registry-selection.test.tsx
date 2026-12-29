@@ -275,7 +275,9 @@ it("shows the observed address and country and replaces them on Test All", async
   expect(row.textContent).not.toContain("Germany");
   expect(row.querySelector("time")?.dateTime).toBe("2026-12-12T10:01:00.000Z");
   expect(checkbox("legacy").closest("tr")?.textContent).toContain("IP unavailable");
-  expect(checkbox("first").closest("tr")?.textContent).toContain("Country unavailable");
+  const withoutCountry = checkbox("first").closest("tr");
+  expect(withoutCountry?.textContent).toContain("203.0.113.80");
+  expect(withoutCountry?.querySelector('[title*="IP test service"]')).toBeNull();
   expect(row.textContent).not.toContain("203.0.113.5");
   expect(row.querySelector("bdi")?.dir).toBe("ltr");
   expect(container.textContent).not.toContain("gateway.example");

@@ -4258,8 +4258,7 @@ paths:
         rejects unusable local tokens early and runs a direct target-free
         challenge check (`x-omniroute-relay-check`) on Cloudflare 401/403
         responses to surface `authStatus`. A successful connection may have no
-        usable address. Country is an estimate from the echo response or a local
-        IP registration lookup.
+        usable address. `country` is present only when the echo service returns it.
       requestBody:
         required: true
         content:

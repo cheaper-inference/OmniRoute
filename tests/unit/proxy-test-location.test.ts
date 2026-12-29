@@ -91,7 +91,7 @@ for (const type of ["http", "https", "socks5"]) {
     }
   );
 
-  test(type + " shows one observed exit and country from the selected dispatcher", async (t) => {
+  test(type + " shows one observed exit from the selected dispatcher", async (t) => {
     const proxy = { type, host: "proxy.example", port: 8080 };
     const agent = network(t, proxy);
     agent.get(echo).intercept({ path: echoPath }).reply(200, { ip });
@@ -99,7 +99,7 @@ for (const type of ["http", "https", "socks5"]) {
     const body = await response.json();
     assert.equal(body.success, true);
     assert.equal(body.publicIp, ip);
-    assert.equal(body.country, "US");
+    assert.equal(body.country, undefined);
     assert.equal(new Date(body.observedAt).toISOString(), body.observedAt);
     agent.assertNoPendingInterceptors();
   });
@@ -122,7 +122,7 @@ for (const type of ["cloudflare", "vercel", "deno"]) {
     };
     relay.intercept({ path: "/", headers }).reply(
       200,
-      { ip },
+      { ip, country: "US" },
       {
         headers: { "x-relay-mode": "primary", "x-relay-attempts": "1" },
       }
@@ -138,7 +138,7 @@ for (const type of ["cloudflare", "vercel", "deno"]) {
         },
       })
       .reply(200);
-    relay.intercept({ path: "/", headers }).reply(200, { ip: "1.0.16.1" });
+    relay.intercept({ path: "/", headers }).reply(200, { ip: "203.0.113.16", countryCode: "JP" });
 
     const result = await (await single(request({ proxyId: saved.id, proxy }))).json();
     assert.equal(result.success, true);
@@ -147,7 +147,7 @@ for (const type of ["cloudflare", "vercel", "deno"]) {
     assert.equal(result.relay.mode, "primary");
     const all = await (await batch(request({ ids: [saved.id] }))).json();
     assert.equal(all.results[0].alive, true);
-    assert.equal(all.results[0].publicIp, "1.0.16.1");
+    assert.equal(all.results[0].publicIp, "203.0.113.16");
     assert.equal(all.results[0].country, "JP");
     assert.ok(Number.isFinite(Date.parse(all.results[0].observedAt)));
     assert.doesNotMatch(JSON.stringify({ all, result }), /synthetic-fixture/);
@@ -176,7 +176,7 @@ test("a pinned echo stays exclusive and an IP-only result stays usable", async (
   agent.assertNoPendingInterceptors();
 });
 
-test("the IPv4 fallback resolves its own country locally", async (t) => {
+test("the IPv4 fallback reports the address it observed", async (t) => {
   const proxy = { type: "http", host: "ipv4.example", port: 80 };
   const agent = network(t, proxy);
   agent
@@ -189,7 +189,7 @@ test("the IPv4 fallback resolves its own country locally", async (t) => {
     .reply(200, { ip: "8.8.8.8" });
   const result = await (await single(request({ proxy }))).json();
   assert.equal(result.publicIp, "8.8.8.8");
-  assert.equal(result.country, "US");
+  assert.equal(result.country, undefined);
   agent.assertNoPendingInterceptors();
 });
 

@@ -32,19 +32,7 @@ function countryCode(value: unknown): string | undefined {
   return /^[A-Z]{2}$/.test(code) && code !== "ZZ" && code !== "XX" ? code : undefined;
 }
 
-// Resolve the observed IP locally. No second service sees the address, and
-// a rotating proxy cannot change the IP between measurement and lookup.
-async function registeredCountry(ip: string) {
-  try {
-    const { country_code } = await import("@roniemartinez/iptocc");
-    return countryCode(country_code(ip));
-  } catch {
-    // A missing table must not turn connectivity into a failure.
-    return undefined;
-  }
-}
-
-export async function parseTestLocation(text: string): Promise<ProxyTestLocation> {
+export function parseTestLocation(text: string): ProxyTestLocation {
   let value: unknown = text.trim();
   try {
     value = JSON.parse(text);
@@ -58,9 +46,8 @@ export async function parseTestLocation(text: string): Promise<ProxyTestLocation
   if (!family) return { publicIp: null };
   const publicIp = family === "ipv4" ? demapEgressAddress(address.trim()) : address.trim();
   if (!publicIp) return { publicIp: null };
-  const country =
-    countryCode(fields.country_code ?? fields.countryCode ?? fields.country) ??
-    (await registeredCountry(publicIp));
+  // The default echo returns only the address; a pinned one may add the country.
+  const country = countryCode(fields.country_code ?? fields.countryCode ?? fields.country);
   return { publicIp, country, observedAt: new Date().toISOString() };
 }
 
