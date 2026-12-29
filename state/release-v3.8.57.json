@@ -3,30 +3,23 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b184",
+    "batchId": "b185",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b184-c5977053a4d7",
-    "candidateSha": "c5977053a4d7d19017b81827a7df5dde0e63cc48",
-    "baseSha": "87a63718fb2943c0010599ecb46431905a0c552c",
-    "treeSha": "43b594f63549b68dd40de0d018a0ce7444b76a35",
+    "candidateRef": "omni-queue/release-v3.8.57/b185-d00664cc0cca",
+    "candidateSha": "d00664cc0ccac33b0ce6c18992e5d6cca2dc2bfa",
+    "baseSha": "c5977053a4d7d19017b81827a7df5dde0e63cc48",
+    "treeSha": "b3143138b7ffa1408f49ebcea71c5038cdc0aaf9",
     "prs": [
       {
-        "n": 24357,
-        "head": "ff3389ad7d2ac7d934d01fe7b886467f3e8356e2",
-        "title": "fix(providers): align web-session setup guides with accepted credential formats",
-        "author": "CavoruBot",
-        "labeledAt": "2026-12-29T05:57:41Z"
-      },
-      {
-        "n": 24614,
-        "head": "58dc0d53344cfeabf5f7684e9e707b43571fda6f",
-        "title": "docs(skills): match the cli-eval guide with the eval command",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T06:05:49Z"
+        "n": 21375,
+        "head": "6067b739015d59c597d6a463bee284a58bc385e6",
+        "title": "deps: bump tsx from 4.22.3 to 4.23.15 in /@omniroute/opencode-plugin",
+        "author": "dependabot[bot]",
+        "labeledAt": "2026-12-29T06:19:03Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-29T06:09:21.890Z",
+    "stage": "testing",
+    "startedAt": "2026-12-29T06:20:16.402Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "475c8d1c20349ebcf92749975077ee9a82cd592b",
@@ -331,11 +324,31 @@
         "title": "fix(cli): remove the policy subcommands that the server has no route for",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-29T05:48:45Z"
+      },
+      {
+        "n": 24357,
+        "head": "ff3389ad7d2ac7d934d01fe7b886467f3e8356e2",
+        "title": "fix(providers): align web-session setup guides with accepted credential formats",
+        "author": "CavoruBot",
+        "labeledAt": "2026-12-29T05:57:41Z"
+      },
+      {
+        "n": 24614,
+        "head": "58dc0d53344cfeabf5f7684e9e707b43571fda6f",
+        "title": "docs(skills): match the cli-eval guide with the eval command",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T06:05:49Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "c5977053a4d7d19017b81827a7df5dde0e63cc48",
+      "ref": "omni-queue/release-v3.8.57/b184-c5977053a4d7",
+      "status": "green",
+      "startedAt": "2026-12-29T06:09:21.890Z",
+      "signatures": []
+    },
     {
       "baseSha": "87a63718fb2943c0010599ecb46431905a0c552c",
       "ref": "omni-queue/release-v3.8.57/b183-87a63718fb29",
@@ -398,59 +411,21 @@
       "status": "green",
       "startedAt": "2026-12-29T03:48:43.930Z",
       "signatures": []
-    },
-    {
-      "baseSha": "475c8d1c20349ebcf92749975077ee9a82cd592b",
-      "ref": "omni-queue/release-v3.8.57/b174-475c8d1c2034",
-      "status": "green",
-      "startedAt": "2026-12-29T03:17:17.032Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 185,
-    "ciRuns": 188,
-    "landedPrs": 726,
-    "landedBatches": 147,
+    "batchSeq": 186,
+    "ciRuns": 189,
+    "landedPrs": 728,
+    "landedBatches": 148,
     "redBatches": 30,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-28T14:30:06.972Z",
-      "type": "landed",
-      "batchId": "b134",
-      "prs": [
-        24536
-      ],
-      "sha": "f01e1469b8061c75d2ae633133411d0cf5150787",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52315496001"
-    },
-    {
-      "at": "2026-12-28T14:52:40.386Z",
-      "type": "checks-green",
-      "batchId": "b135",
-      "prs": [
-        23060
-      ],
-      "sha": "6f37d517e8604004c71b1b953c8f4b76cc6c6282",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52319534431"
-    },
-    {
-      "at": "2026-12-28T14:53:04.306Z",
-      "type": "land-blessed",
-      "batchId": "b135",
-      "prs": [
-        23060
-      ],
-      "sha": "6f37d517e8604004c71b1b953c8f4b76cc6c6282",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52319534431"
-    },
     {
       "at": "2026-12-28T14:53:08.211Z",
       "type": "landed",
@@ -4394,26 +4369,65 @@
       ],
       "sha": "c5977053a4d7d19017b81827a7df5dde0e63cc48",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52466024924"
+    },
+    {
+      "at": "2026-12-29T06:39:33.873Z",
+      "type": "land-blessed",
+      "batchId": "b184",
+      "prs": [
+        24357,
+        24614
+      ],
+      "sha": "c5977053a4d7d19017b81827a7df5dde0e63cc48",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52466024924"
+    },
+    {
+      "at": "2026-12-29T06:39:36.788Z",
+      "type": "landed",
+      "batchId": "b184",
+      "prs": [
+        24357,
+        24614
+      ],
+      "sha": "c5977053a4d7d19017b81827a7df5dde0e63cc48",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52466024924"
+    },
+    {
+      "at": "2026-12-29T06:40:27.268Z",
+      "type": "batch-started",
+      "batchId": "b186",
+      "prs": [
+        23889
+      ],
+      "sha": "7d2ebbb9f1122b580d04cf1ebde1bb85cf32f7e9",
+      "detail": "1 PR(s) on d00664cc0cca; window 12; stacked on b185, compared with 475c8d1c2034",
+      "labeledAt": {
+        "23889": "2026-12-29T06:31:21Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52466024924"
     }
   ],
-  "updatedAt": "2026-12-29T06:39:31.894Z",
+  "updatedAt": "2026-12-29T06:40:28.706Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-29T06:19:29.387Z",
+  "lastFullReadAt": "2026-12-29T06:39:44.472Z",
   "stack": [
     {
-      "batchId": "b185",
-      "candidateRef": "omni-queue/release-v3.8.57/b185-d00664cc0cca",
-      "candidateSha": "d00664cc0ccac33b0ce6c18992e5d6cca2dc2bfa",
-      "baseSha": "c5977053a4d7d19017b81827a7df5dde0e63cc48",
+      "batchId": "b186",
+      "candidateRef": "omni-queue/release-v3.8.57/b186-7d2ebbb9f112",
+      "candidateSha": "7d2ebbb9f1122b580d04cf1ebde1bb85cf32f7e9",
+      "baseSha": "d00664cc0ccac33b0ce6c18992e5d6cca2dc2bfa",
       "compareSha": "475c8d1c20349ebcf92749975077ee9a82cd592b",
-      "treeSha": "b3143138b7ffa1408f49ebcea71c5038cdc0aaf9",
+      "treeSha": "d9778aaff18f1c3894fe0048a9bb0ec88ea71ae7",
       "prs": [
         {
-          "n": 21375,
-          "head": "6067b739015d59c597d6a463bee284a58bc385e6",
-          "title": "deps: bump tsx from 4.22.3 to 4.23.15 in /@omniroute/opencode-plugin",
-          "author": "dependabot[bot]",
-          "labeledAt": "2026-12-29T06:19:03Z"
+          "n": 23889,
+          "head": "6465cfdb34963bb1aaa9373b3436272a799da47a",
+          "title": "feat(providers): support video generation from Cheaper Inference",
+          "author": "CavoruBot",
+          "labeledAt": "2026-12-29T06:31:21Z"
         }
       ],
       "chainPrs": [
@@ -4731,14 +4745,17 @@
           "title": "docs(skills): match the cli-eval guide with the eval command",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-29T06:05:49Z"
+        },
+        {
+          "n": 21375,
+          "head": "6067b739015d59c597d6a463bee284a58bc385e6",
+          "title": "deps: bump tsx from 4.22.3 to 4.23.15 in /@omniroute/opencode-plugin",
+          "author": "dependabot[bot]",
+          "labeledAt": "2026-12-29T06:19:03Z"
         }
       ],
-      "startedAt": "2026-12-29T06:20:16.402Z",
+      "startedAt": "2026-12-29T06:40:22.310Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-29T06:39:31.894Z"
-  }
+  ]
 }
