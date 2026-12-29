@@ -341,7 +341,7 @@ Domen modulları (hər biri bir və ya daha çox cədvələ sahibdir): `apiKeys.
 `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`,
 `webhooks.ts`.
 
-`migrations/` qovluğunda 168 versiyalaşdırılmış `.sql` faylı (idempotent və tranzaksiyalı) saxlanılır və yüklənmə zamanı `migrationRunner.ts` tərəfindən icra edilir.
+`migrations/` qovluğunda 281 versiyalaşdırılmış `.sql` faylı (idempotent və tranzaksiyalı) saxlanılır və yüklənmə zamanı `migrationRunner.ts` tərəfindən icra edilir.
 
 Miqrasiyalar boyunca yaradılan cədvəllər (ümumilikdə 123):
 

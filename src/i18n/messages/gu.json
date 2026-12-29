@@ -3504,7 +3504,7 @@
     "ompRolesWillUpdate": "{count} ભૂમિકા(ઓ) અપડેટ થશે",
     "ompNoModels": "પસંદ કરવા માટે કોઈ સક્રિય OmniRoute મોડલ નથી. પહેલા પ્રદાતાને કનેક્ટ કરો.",
     "ompNotInstalled": "ઓહ માય પાઇ રૂપરેખા {path} પર મળી નથી.",
-    "ompSaveDescription": "~/ ને સર્વરાઉટ પ્રદાતા લખે છે.omp/agent/models.yml અને ~/ માં માત્ર OmniRoute-માલિકીની modelRoles મૂલ્યો.omp/agent/config.yml (ટાઇમસ્ટેમ્પ્ડ બેકઅપ રાખવામાં આવે છે; અનપાર્સેબલ ફાઇલ ક્યારેય ઓવરરાઇટ થતી નથી). અન્ય પ્રદાતાઓ પર નિર્દેશ કરતી ભૂમિકાઓ અસ્પૃશ્ય રહી જાય છે. પ્રોજેક્ટની પોતાની .omp/config.yml હજુ પણ તે પ્રોજેક્ટની અંદર આને ઓવરરાઇડ કરે છે.",
+    "ompSaveDescription": "omniroute પ્રદાતાને ~/.omp/agent/models.yml માં અને ~/.omp/agent/config.yml માં માત્ર OmniRoute-માલિકીની modelRoles મૂલ્યો લખે છે (ટાઇમસ્ટેમ્પ્ડ બેકઅપ રાખવામાં આવે છે; પાર્સ ન થઈ શકે તેવી ફાઇલ ક્યારેય ઓવરરાઇટ થતી નથી). અન્ય પ્રદાતાઓ પર નિર્દેશ કરતી ભૂમિકાઓને સ્પર્શવામાં આવતો નથી. પ્રોજેક્ટની પોતાની .omp/config.yml હજુ પણ તે પ્રોજેક્ટની અંદર આને ઓવરરાઇડ કરે છે.",
     "title": "CLI સાધનો",
     "classifierCompatTitle": "ઓટો-પરમિશન ક્લાસિફાયર સુસંગતતા",
     "classifierCompatDescription": "Claude Code ના <code>--permission-mode auto</code> સિક્યોરિટી ક્લાસિફાયરને સિન્થેટિક એલાઉ રિસ્પોન્સ સાથે શોર્ટ-સર્કિટ કરો જેથી ફોલબેક રૂટ્સ બંધ ન થઈ જાય. ડિફોલ્ટ રૂપે બંધ.",
@@ -3838,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "OpenCode ઇન્સ્ટૉલ કરો",
-            "desc": "npm દ્વારા ઇન્સ્ટોલ કરો: npm -g @opencode/cli@latest ઇન્સ્ટોલ કરો"
+            "desc": "npm દ્વારા ઇન્સ્ટોલ કરો: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API કી"
@@ -3864,14 +3864,14 @@
         "steps": {
           "1": {
             "title": "ઓહ માય પાઇ ઇન્સ્ટોલ કરો",
-            "desc": "કર્લ દ્વારા ઇન્સ્ટોલ કરો: curl -fsSL https://omp.sh/install | sh (અથવા બન દ્વારા: બન ઇન્સ્ટોલ -g @oh-my-pi/pi-coding-agent)"
+            "desc": "કર્લ દ્વારા ઇન્સ્ટોલ કરો: curl -fsSL https://omp.sh/install | sh (અથવા બન દ્વારા: bun install -g @oh-my-pi/pi-coding-agent)"
           },
           "2": {
             "title": "API કી"
           },
           "3": {
             "title": "OmniRoute રૂપરેખાંકિત કરો",
-            "desc": "ચલાવો: omniroute સેટઅપ-omp — omniroute પ્રદાતાને ~/ માં લખે છે. ~/ માંomp/agent/models.yml અને મોડેલની ભૂમિકાઓ.omp/agent/config.yml."
+            "desc": "ચલાવો: omniroute setup-omp — omniroute પ્રદાતાને ~/.omp/agent/models.yml માં અને મોડેલ ભૂમિકાઓને ~/.omp/agent/config.yml માં લખે છે."
           },
           "4": {
             "title": "મોડલ પસંદ કરો"
@@ -3885,9 +3885,9 @@
           }
         },
         "notes": {
-          "0": "Oh My Pi ~/ માંથી કસ્ટમ OpenAI- સુસંગત પ્રદાતાઓ વાંચે છે.omp/agent/models.yml. OmniRoute ઓટો-ડિસ્કવરી સાથે પ્રદાતા તરીકે પોતાને ઉમેરે છે — મોડલ ઓએમપીના /મોડેલ મેનૂમાં આપમેળે દેખાય છે.",
+          "0": "Oh My Pi ~/.omp/agent/models.yml માંથી કસ્ટમ OpenAI-સુસંગત પ્રદાતાઓ વાંચે છે. OmniRoute ઓટો-ડિસ્કવરી સાથે પોતાને પ્રદાતા તરીકે ઉમેરે છે — મોડલ omp ના /model મેનૂમાં આપમેળે દેખાય છે.",
           "1": "રૂપરેખા પાથ: ~/.omp/agent/models.yml (પ્રદાતાઓ) અને ~/.omp/agent/config.yml (મોડેલ ભૂમિકાઓ).",
-          "2": "omp ના /મોડેલ પીકર OmniRoute ના /v1/મોડેલ્સ એક-થી-એક મિરર કરે છે (કોમ્બોઝ અને image/free-tier કેટલોગ શામેલ છે). તેને `omp models find PATTERN` સાથે સંકુચિત કરો અથવા `omniroute setup-omp --role ROLE=MODEL_ID` સાથે પિન રોલ કરો."
+          "2": "omp ના /model પીકર OmniRoute ના /v1/models એક-થી-એક મિરર કરે છે (કોમ્બોઝ અને image/free-tier કેટલોગ શામેલ છે). તેને `omp models find PATTERN` સાથે સંકુચિત કરો અથવા `omniroute setup-omp --role ROLE=MODEL_ID` સાથે પિન રોલ કરો."
         }
       },
       "kiro": {
@@ -3927,7 +3927,7 @@
           },
           "4": {
             "title": "પ્રદાતા લખો",
-            "desc": "ઓમ્નીરૂટ સેટઅપ-ક્રશ ચલાવો. તે ~/ માં omniroute નામના openai-compat પ્રદાતા ઉમેરે છે.config/crush/crush.json અને બાકીની ફાઈલ રાખે છે. પછી ક્રશ શરૂ કરો અને OmniRoute મોડલ પસંદ કરો."
+            "desc": "omniroute setup-crush ચલાવો. તે ~/.config/crush/crush.json માં omniroute નામનો openai-compat પ્રદાતા ઉમેરે છે અને બાકીની ફાઇલ યથાવત રાખે છે. પછી crush શરૂ કરો અને OmniRoute મોડલ પસંદ કરો."
           }
         },
         "notes": {
@@ -4063,8 +4063,8 @@
     "copilotToolCalling": "ટૂલ કૉલિંગ",
     "copilotPasteInto": "આમાં પેસ્ટ કરો:",
     "copilotReloadInstruction": "પછી VS Code ફરીથી લોડ કરો અને ઇનપુટ પ્રોમ્પ્ટમાં API કી સેટ કરો.",
-    "wireApiChatCompletions": "ચેટ પૂર્ણતા (/ચેટ/પૂર્ણતા)",
-    "wireApiResponses": "પ્રતિભાવ API (/પ્રતિસાદો)",
+    "wireApiChatCompletions": "ચેટ પૂર્ણતા (/chat/completions)",
+    "wireApiResponses": "પ્રતિભાવ API (/responses)",
     "codexModelCatalog": "Codex ના /model પિકરમાં OmniRoute મોડલ્સ બતાવો",
     "codexModelCatalogHint": "ઇન્સ્ટોલ કરેલા Codex ના પોતાના મોડલ કેટલોગમાંથી ~/.codex/omniroute-models.json લખે છે (દરેક મોડલ માટે આશરે 60 KB). Codex અપગ્રેડ કર્યા પછી ફરીથી લાગુ કરો.",
     "codexCatalogWarning": "Codex નો /model પિકર અપડેટ થયો નથી: OmniRoute ઇન્સ્ટોલ કરેલા Codex મોડલ કેટલોગને વાંચી શક્યું નથી.",
@@ -7830,7 +7830,7 @@
       "ant-ling": "Ant Ling API કન્સોલ પર નોંધણી કરો અને એક API કી બનાવો (https://chat.ant-ling.com/open), પછી તેને અહીં પેસ્ટ કરો. OmniRoute ચેટ ટ્રાફિકને https://api.ant-ling.com/v1/chat/completions પર માર્ગદર્શન આપે છે; પ્રદાતા OpenAI-સંગત છે અને એન્થ્રોપિક-સંગત સપાટી પણ પ્રદર્શિત કરે છે.",
       "api-airforce": "https://panel.api.airforce પરથી તમારી API કી મેળવો — https://api.airforce/v1 પર OpenAI-સુસંગત એન્ડપોઇન્ટ",
       "arcee-ai": "arcee.ai પર API કી મેળવો",
-      "ashna": "https://app.ashna.ai (એકાઉન્ટ → API) પર API કી બનાવો, પછી તેને અહીં પેસ્ટ કરો. OmniRoute રૂટ્સ ચેટ ટ્રાફિકને https://api.ashna.ai/v1/api/chat/completions; પર યજમાન એન્થ્રોપિક સંદેશાઓ અને OpenAI પ્રતિભાવો પણ બોલે છે, અને લાઇવ /મોડેલ્સ કેટેલોગ (~ 88 ids) અપસ્ટ્રીમથી શોધાય છે.",
+      "ashna": "https://app.ashna.ai (એકાઉન્ટ → API) પર API કી બનાવો, પછી તેને અહીં પેસ્ટ કરો. OmniRoute રૂટ્સ ચેટ ટ્રાફિકને https://api.ashna.ai/v1/api/chat/completions; પર યજમાન એન્થ્રોપિક સંદેશાઓ અને OpenAI પ્રતિભાવો પણ બોલે છે, અને લાઇવ /models કેટેલોગ (~ 88 ids) અપસ્ટ્રીમથી શોધાય છે.",
       "gapgpt": "API કી ખરીદો https://gapgpt.app (પર્શિયન સ્ટોરફ્રન્ટ; મિનિટમાં કી), પછી તેને અહીં પેસ્ટ કરો. OmniRoute રૂટ્સ ચેટ ટ્રાફિકને https://api.gapgpt.app/v1/chat/completions; માટે ~ 129-id લાઇવ કૅટેલોગ અપસ્ટ્રીમથી શોધાયેલ છે. ઈરાની-હોસ્ટેડ રિલે — ઈરાનથી વાપરી શકાય છે જ્યાં ડાયરેક્ટ OpenAI/Anthropic એક્સેસ અવરોધિત છે.",
       "hooshyar": "ઈરાની-હોસ્ટેડ ઓપનએઆઈ-સુસંગત ગેટવે. કીઓ સર્વિસ ઓપરેટર દ્વારા જારી કરવામાં આવે છે (લેખતી વખતે કોઈ સાર્વજનિક સ્વ https://wqai.morvism.ir/v1/chat/completions; સેવા સાઇનઅપ દસ્તાવેજીકૃત નથી OmniRoute અને જારી કરાયેલ ટોકન્સની સમયસીમા સમાપ્ત થાય છે, તેથી જ્યારે કૉલ્સ 402 પરત આવે ત્યારે નવીકરણ કરો.",
       "azure-ai": "Foundry મોડેલ્સ તરીકે ડિપ્લોયમેન્ટ નામો સાથે OpenAI v1 સરફેસનો ઉપયોગ કરે છે. OmniRoute રૂટ રિસોર્સ URLs ને v1 ચેટ અને /models એન્ડપોઇન્ટ્સ પર સામાન્ય બનાવે છે.",
@@ -8020,11 +8020,11 @@
       "codex": "OpenAI Codex ને હાલના OAuth ફ્લો સાથે કનેક્ટ કરો.",
       "qwen": "Qwen Code ને હાલના OAuth ફ્લો સાથે કનેક્ટ કરો.",
       "github-models": "github.com/settings/tokens પર 'models: read' સ્કોપ સાથે GitHub PAT બનાવો",
-      "mistral-vibe": "બ્રાઉઝર PKCE સાઇન-ઇન દ્વારા Mistral Vibe CLI કનેક્ટ કરો, તમારું સ્થાનિક ~/ આયાત કરો.vibe/.env કી, અથવા Vibe API કી પેસ્ટ કરો.",
+      "mistral-vibe": "બ્રાઉઝર PKCE સાઇન-ઇન દ્વારા Mistral Vibe CLI કનેક્ટ કરો, તમારી સ્થાનિક ~/.vibe/.env કી આયાત કરો, અથવા Vibe API કી પેસ્ટ કરો.",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
-    "passthroughModelsDescription": "{provider} પ્રદાતા-મૂળ મોડેલ ID સ્વીકારે છે. /મોડેલ્સમાંથી આયાત કરો અથવા રૂટીંગ માટે કસ્ટમ ID ઉમેરો.",
-    "bedrockModelsDescription": "એમેઝોન બેડરોક મોડલ્સ AWS પ્રદેશ દ્વારા સ્કોપ્ડ છે. /મોડેલ્સમાંથી આયાત કરો અથવા પસંદ કરેલ પ્રદેશમાં સક્ષમ કરેલ બેડરોક મોડેલ ID ઉમેરો.",
+    "passthroughModelsDescription": "{provider} પ્રદાતા-મૂળ મોડેલ ID સ્વીકારે છે. /models માંથી આયાત કરો અથવા રૂટીંગ માટે કસ્ટમ ID ઉમેરો.",
+    "bedrockModelsDescription": "એમેઝોન બેડરોક મોડલ્સ AWS પ્રદેશ દ્વારા સ્કોપ્ડ છે. /models માંથી આયાત કરો અથવા પસંદ કરેલ પ્રદેશમાં સક્ષમ કરેલ બેડરોક મોડેલ ID ઉમેરો.",
     "bedrockModelPlaceholder": "anthropic.claude-sonnet-4-6",
     "addProviderSessionCookieTitle": "{provider} સત્ર કૂકી ઉમેરો",
     "openWebProviderSite": "{host} ખોલો",
@@ -8904,7 +8904,7 @@
     "requireAuthModelsDesc": "ચાલુ હોય ત્યારે, /v1/models એન્ડપોઇન્ટ બિનપ્રમાણિત વિનંતીઓ માટે 404 પરત કરે છે. અનધિકૃત વપરાશકર્તાઓ દ્વારા મોડેલ શોધને અટકાવે છે.",
     "authModelHeading": "સક્રિય અધિકૃતતા મોડેલ",
     "authModelClient": "ક્લાયન્ટ API એન્ડપોઇન્ટ્સ (/v1/*, /chat/*, /responses/*, /codex/*, /messages/*) ને Bearer API કીની જરૂર છે.",
-    "authModelManagement": "મેનેજમેન્ટ એન્ડપોઇન્ટ્સ (/ડેશબોર્ડ, /api/*) ને ડેશબોર્ડ સત્ર અથવા મેનેજમેન્ટ ઓળખપત્રની જરૂર છે.",
+    "authModelManagement": "મેનેજમેન્ટ એન્ડપોઇન્ટ્સ (/dashboard, /api/*) ને ડેશબોર્ડ સત્ર અથવા મેનેજમેન્ટ ઓળખપત્રની જરૂર છે.",
     "authModelPublic": "ફક્ત લોગિન, આરોગ્ય અને બુટસ્ટ્રેપ રૂટ સાર્વજનિક છે.",
     "bruteForceProtection": "બ્રુટ ફોર્સ પ્રોટેક્શન લોગિન કરો",
     "bruteForceProtectionDesc": "સમાન IP થી વારંવાર નિષ્ફળતાઓ પછી થ્રોટલ અને લોક /api/auth/login.",
@@ -10439,10 +10439,10 @@
     "catalogVisibilityHint": "છુપાયેલા મોડેલ ID ને સમાન ઍક્સેસ પરવાનગીઓ સાથે હજી પણ કૉલ કરી શકાય છે.",
     "exposeCombosOnly": "/v1/models માં ફક્ત કોમ્બોઝ સૂચિબદ્ધ કરો",
     "exposeCombosOnlyDesc": "મોડેલ આપમેળે શોધતા ક્લાયન્ટ્સ કાચા પ્રોવાઇડર મોડેલને બદલે તમારા કોમ્બોઝ (અને છુપાવેલ ન હોય તો auto/*) જુએ છે. સ્પષ્ટ provider/model ID રૂટ થતા રહે છે.",
-    "leanCatalog": "/v1/મોડેલ્સમાં લીન કેટેલોગ",
+    "leanCatalog": "/v1/models માં લીન કેટેલોગ",
     "leanCatalogDesc": "સ્વચ્છ સૂચિ માટે એક સ્વિચ: સ્વતઃ છુપાવે છે/* , no-think/* અને પ્રયાસ-પ્રત્યય આઈડી (-low/-medium/-high) અને દરેક મોડેલને તેના પ્રમાણભૂત પ્રદાતા ઉપસર્ગ હેઠળ એકવાર સૂચિબદ્ધ કરે છે. તમારા પોતાના કોમ્બોઝ રહે છે. જ્યારે સ્પષ્ટ રીતે મોકલવામાં આવે ત્યારે છુપાયેલા આઈડી રૂટીંગ રાખે છે.",
     "catalogProviderInName": "મોડેલના નામોમાં પ્રદાતા બતાવો",
-    "catalogProviderInNameDesc": "/v1/મોડેલ્સમાં દરેક મોડેલના નામને તે સેવા આપતા પ્રદાતા સાથે સમાપ્ત કરે છે, ઉદાહરણ તરીકે \"Claude Haiku 5.5 · OpenRouter\". ફક્ત નામ બતાવતા ગ્રાહકોને મદદ કરે છે. આઈડી અને રૂટીંગ યથાવત છે.",
+    "catalogProviderInNameDesc": "/v1/models માં દરેક મોડેલના નામને તે સેવા આપતા પ્રદાતા સાથે સમાપ્ત કરે છે, ઉદાહરણ તરીકે \"Claude Haiku 5.5 · OpenRouter\". ફક્ત નામ બતાવતા ગ્રાહકોને મદદ કરે છે. આઈડી અને રૂટીંગ યથાવત છે.",
     "catalogScopeTitle": "Models API સૂચિ",
     "catalogScopeDesc": "આ કી માટે GET /v1/models શું દર્શાવે છે. સૂચિને મર્યાદિત કરવાથી કી કયા મોડલને કૉલ કરી શકે છે તેમાં ક્યારેય ફેરફાર થતો નથી.",
     "catalogScopeAll": "બંને",
@@ -12741,7 +12741,7 @@
     "privacySection7Title": "7. તમારા અધિકારો",
     "privacySection7TextStart": "તમામ ડેટા સ્થાનિક રીતે સંગ્રહિત હોવાથી, તેના પર તમારું સંપૂર્ણ નિયંત્રણ છે. તમે કોઈપણ સમયે",
     "privacySection7TextEnd": "ડિરેક્ટરી દૂર કરીને અથવા ડૅશબોર્ડમાં ડેટાબેઝ બૅકઅપ અને પુનઃસ્થાપન સુવિધાઓનો ઉપયોગ કરીને તમારો ડેટા કાઢી શકો છો.",
-    "privacyRadarStarForget": "રડારને બંધ કરવાથી, અથવા <code>omniroute રડાર સ્ટાર --forget</code> ચલાવવાથી, તમારા મશીનમાંથી વપરાશકર્તાનામ, પાસ અને GitHub અધિકૃતતા કાઢી નાખે છે. GitHub પર પણ અધિકૃતતા રદ કરવા માટે, તેને એપ્લિકેશન્સ હેઠળ તમારી GitHub સેટિંગ્સમાં દૂર કરો.",
+    "privacyRadarStarForget": "રડારને બંધ કરવાથી, અથવા <code>omniroute radar star --forget</code> ચલાવવાથી, તમારા મશીનમાંથી વપરાશકર્તાનામ, પાસ અને GitHub અધિકૃતતા કાઢી નાખે છે. GitHub પર પણ અધિકૃતતા રદ કરવા માટે, તેને એપ્લિકેશન્સ હેઠળ તમારી GitHub સેટિંગ્સમાં દૂર કરો.",
     "termsSection1Title": "1. વિહંગાવલોકન",
     "termsSection1Text": "OmniRoute એક સ્થાનિક-પ્રથમ AI API પ્રૉક્સી રાઉટર છે, જે સંપૂર્ણપણે તમારા મશીન પર કાર્ય કરે છે. તે લોડ બૅલેન્સિંગ, ફેલઓવર અને વપરાશ ટ્રૅકિંગ સાથે વિનંતીઓને અનેક AI પ્રદાતાઓ સુધી રૂટ કરે છે.",
     "termsSection2Title": "2. વપરાશકર્તાની જવાબદારીઓ",
@@ -14510,7 +14510,7 @@
     "onboardingTabClaudeCode": "ક્લાઉડ કોડ",
     "onboardingTabShell": "શેલ",
     "onboardingTabDesktop": "ક્લાઉડ ડેસ્કટોપ",
-    "onboardingSettingsHelp": "આ env બ્લોકને ~/ માં ઉમેરો.claude/settings.json, પછી ક્લાઉડ કોડ પુનઃપ્રારંભ કરો.",
+    "onboardingSettingsHelp": "આ env બ્લોકને ~/.claude/settings.json માં ઉમેરો, પછી Claude Code પુનઃપ્રારંભ કરો.",
     "onboardingSettingsBlockLabel": "ક્લાઉડ કોડ સેટિંગ્સ",
     "onboardingShellHelp": "bash અથવા zsh માટે. તમે ક્લાઉડ કોડ શરૂ કરો તે પહેલાં આ રેખાઓ ચલાવો, અથવા તેને ફાઇલમાં સાચવો અને તેને સ્રોત સાથે લોડ કરો.",
     "onboardingProfilePublic": "જાહેર સરનામું",
@@ -16279,7 +16279,7 @@
       },
       "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
         "label": "બિન-સ્ટ્રીમિંગ સંદેશાઓ પર એન્થ્રોપિક એકાઉન્ટ હેડર્સ",
-        "description": "અપસ્ટ્રીમ એન્થ્રોપિક-રેટલિમિટ-* અને એન્થ્રોપિક-ઓર્ગેનાઈઝેશન-આઈડી હેડરોને નોન-સ્ટ્રીમિંગ /v1/સંદેશા પ્રતિસાદો પર, સ્ટ્રીમિંગ (ફોરવર્ડ, ઓટો અથવા સ્ટ્રીપ) જેવી જ પ્રતિ-કી નીતિ હેઠળ ફોરવર્ડ કરો. ડિફૉલ્ટ રૂપે બંધ: બિન-સ્ટ્રીમિંગ પ્રતિસાદોમાં પહેલાની જેમ કોઈ અપસ્ટ્રીમ એન્થ્રોપિક એકાઉન્ટ હેડર નથી."
+        "description": "અપસ્ટ્રીમ એન્થ્રોપિક-રેટલિમિટ-* અને એન્થ્રોપિક-ઓર્ગેનાઈઝેશન-આઈડી હેડરોને નોન-સ્ટ્રીમિંગ /v1/messages પ્રતિસાદો પર, સ્ટ્રીમિંગ (ફોરવર્ડ, ઓટો અથવા સ્ટ્રીપ) જેવી જ પ્રતિ-કી નીતિ હેઠળ ફોરવર્ડ કરો. ડિફૉલ્ટ રૂપે બંધ: બિન-સ્ટ્રીમિંગ પ્રતિસાદોમાં પહેલાની જેમ કોઈ અપસ્ટ્રીમ એન્થ્રોપિક એકાઉન્ટ હેડર નથી."
       },
       "APIKEY_QUOTA_REFRESH_ENABLED": {
         "label": "API-કી ક્વોટા રિફ્રેશ અને Kimi થ્રેશોલ્ડ ઇનહેરિટન્સ",
@@ -16625,7 +16625,7 @@
       "sourceOldUnknown": "છેલ્લી અપડેટ તારીખ અજ્ઞાત છે. છેલ્લી સહી કરેલી નકલ બતાવી રહ્યું છે.",
       "sourceReleaseNewer": "આ સંસ્કરણનો કેટલોગ છેલ્લા રડાર અપડેટ કરતાં નવો છે, તેથી તે તેના બદલે બતાવવામાં આવ્યો છે.",
       "refreshNow": "હમણાં અપડેટ કરો",
-      "decideNote": "રાઉટીંગ, /v1/મોડેલ્સ અને ઓટો આ સંસ્કરણ સાથે મોકલેલ સૂચિનો જ ઉપયોગ કરે છે. રડાર અપડેટ્સ આ પૃષ્ઠ જે બતાવે છે તે બદલે છે, OmniRoute રૂટને બદલે.",
+      "decideNote": "રાઉટીંગ, /v1/models અને ઓટો આ સંસ્કરણ સાથે મોકલેલ સૂચિનો જ ઉપયોગ કરે છે. રડાર અપડેટ્સ આ પૃષ્ઠ જે બતાવે છે તે બદલે છે, OmniRoute રૂટને બદલે.",
       "promosTitle": "સક્રિય પ્રચારો (સમય-મર્યાદિત)",
       "promosExtra": "આ મહિને+{tokens} જ્યારે તેઓ ચાલે છે ({count, plural, one {# પ્રમોશન} other {# પ્રમોશન}}). સમય-મર્યાદિત અને સત્તાવાર આંકડાઓનો ભાગ નથી.",
       "promosOnBig": "સક્રિય પ્રમોશનમાં+{promo} · સક્રિય પ્રમોશન સાથે {bigTotal}",

@@ -152,6 +152,26 @@ function makeSandbox() {
   return { root, stub, out, run, calls };
 }
 
+test("a new-code regression counts as own whether the gate prints English or Portuguese", () => {
+  const sb = makeSandbox();
+  const reds = [
+    "[dead-code] REGRESSION (new code) — 1 dead symbol(s) introduced in the touched files:",
+    "[complexity] REGRESSÃO (código novo) — 3 violações nos arquivos tocados vs 2 na base (+1):",
+  ];
+  writeFileSync(
+    join(sb.stub, "checks-104.json"),
+    JSON.stringify([{ name: "Fast Quality Gates", state: "FAILURE", link: JOB(9400) }])
+  );
+  writeFileSync(join(sb.stub, "job-9400.log"), log(reds));
+  writeFileSync(join(sb.stub, "diff-104.txt"), "");
+
+  const r = sb.run("104");
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  const own = r.stdout.match(/^own \(2\):\n([\s\S]*?)\n\n/m);
+  assert.ok(own, `own section missing in:\n${r.stdout}`);
+  for (const line of reds) assert.ok(own[1].includes(line), line);
+});
+
 test("classifies own / inherited / unknown against a reference PR and exits 1 on own reds", () => {
   const sb = makeSandbox();
   const r = sb.run("101", "--ref-pr", "200");

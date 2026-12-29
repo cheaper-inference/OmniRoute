@@ -33,7 +33,7 @@ Asosiy imkoniyatlar:
 - OpenAI SDK bilan qat’iy moslik uchun javoblarni sanitizatsiya qilish
 - Provayderlararo moslik uchun rollarni normallashtirish (developer→system, system→user)
 - Strukturaviy chiqishni o‘zgartirish (json_schema → Gemini responseSchema)
-- Provayderlar, kalitlar, taxalluslar, kombinatsiyalar, sozlamalar va narxlar uchun mahalliy saqlash (122 ta DB moduli)
+- Provayderlar, kalitlar, taxalluslar, kombinatsiyalar, sozlamalar va narxlar uchun mahalliy saqlash (213 ta DB moduli)
 - Foydalanish/xarajatlarni kuzatish va so‘rovlarni qayd etish
 - Ko‘p qurilma/holat sinxronizatsiyasi uchun ixtiyoriy bulutli sinxronizatsiya
 - API kirishini boshqarish uchun IP ruxsat berilganlar/qora ro‘yxati

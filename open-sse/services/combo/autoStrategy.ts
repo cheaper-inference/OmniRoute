@@ -61,6 +61,7 @@ import {
   unionAdmittedModels,
 } from "../../../src/lib/db/models";
 import { getProviderModels } from "../../config/providerModels.ts";
+import { isKnownToolCallOnlyModel } from "../autoCombo/toolCallOnlyFilter.ts";
 import {
   canonicalAutoComboModelId,
   canonicalAutoComboProviderId,
@@ -633,7 +634,7 @@ async function providerAutoModelIds(
   const expandIds = hasUserModels
     ? Array.from(userVisibleIds)
     : getProviderModels(providerId).map((m) => m.id);
-  return expandIds;
+  return expandIds.filter((modelId) => !isKnownToolCallOnlyModel(providerId, modelId));
 }
 
 /**
@@ -836,10 +837,13 @@ async function resolveRestrictedProviderModelIds(
   for (const model of [...syncedModels, ...customModels]) {
     if (model.id && !hiddenModels?.has(model.id)) userVisibleIds.add(model.id);
   }
-  if (userVisibleIds.size > 0 || admitted.freeOnlyExhausted) return Array.from(userVisibleIds);
-  return filterChatSelectableModels(providerId, getProviderModels(providerId))
-    .map((model) => model.id)
-    .filter((modelId) => !hiddenModels?.has(modelId));
+  const modelIds =
+    userVisibleIds.size > 0 || admitted.freeOnlyExhausted
+      ? Array.from(userVisibleIds)
+      : filterChatSelectableModels(providerId, getProviderModels(providerId))
+          .map((model) => model.id)
+          .filter((modelId) => !hiddenModels?.has(modelId));
+  return modelIds.filter((modelId) => !isKnownToolCallOnlyModel(providerId, modelId));
 }
 
 function pushConnectionBoundTargets(

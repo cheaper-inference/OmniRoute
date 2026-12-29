@@ -10,6 +10,7 @@ import {
   getTranslationProvider,
 } from "@omniroute/open-sse/config/audioRegistry.ts";
 import { resolveDynamicAudioProviders } from "@/app/api/v1/_shared/audioProviderNodes";
+import { rejectRetiredModelProvider } from "@/app/api/v1/_shared/retiredProvider";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
@@ -235,8 +236,10 @@ export async function POST(request) {
   const modelStr = String(model);
 
   // Enforce API key policies (model restrictions + budget limits)
-  const policy = await enforceApiKeyPolicy(request, modelStr, { comboRouting: "exact-bare" });
+  const policy = await enforceApiKeyPolicy(request, modelStr, { comboRouting: "exact" });
   if (policy.rejection) return policy.rejection;
+  const retired = rejectRetiredModelProvider(modelStr);
+  if (retired) return retired;
 
   // Forwarded into translateWithModel() (and combo fan-out below) so the
   // resulting call_logs row is attributable to the API key that made the
@@ -249,47 +252,47 @@ export async function POST(request) {
   if (scope.rejection) return scope.rejection;
   const { allowedConnections } = scope;
 
-  // A bare name (no "/") may be a combo. /v1/models advertises combos, and chat,
-  // embeddings and the sibling /v1/audio/transcriptions all resolve them —
+  // The name may be a stored combo, with or without a "/". /v1/models advertises
+  // combos, and chat, embeddings and the sibling /v1/audio/transcriptions all resolve them —
   // resolving here too keeps the catalog honest and frees callers from hardcoding
   // a provider's internal model id.
-  if (!modelStr.includes("/")) {
-    try {
-      const combo = await getComboByName(modelStr);
-      if (combo) {
-        let allCombos: Awaited<ReturnType<typeof getCombos>> = [];
-        try {
-          allCombos = await getCombos();
-        } catch {}
-        let settings = {};
-        try {
-          settings = getUserDatabaseSettings();
-        } catch {}
+  try {
+    const combo = await getComboByName(modelStr);
+    if (combo) {
+      let allCombos: Awaited<ReturnType<typeof getCombos>> = [];
+      try {
+        allCombos = await getCombos();
+      } catch {}
+      let settings = {};
+      try {
+        settings = getUserDatabaseSettings();
+      } catch {}
 
-        return handleComboChat({
-          endpointCapability: "audio-translations",
-          body: { model: modelStr } as any,
-          combo: combo as any,
-          handleSingleModel: async (_reqBody: any, targetModelStr: string) =>
-            translateWithModel(
-              withModel(formData, targetModelStr),
-              targetModelStr,
-              startTime,
-              apiKeyId,
-              apiKeyName,
-              allowedConnections
-            ),
-          isModelAvailable: createComboTargetKeyGate(policy, modelStr),
-          log,
-          settings,
-          allCombos: allCombos as any,
-          relayOptions: undefined,
-          signal: undefined,
-        } as any);
-      }
-    } catch (err) {
-      log.error("AUDIO", `Combo resolution failed for ${modelStr}: ${err}`);
+      return handleComboChat({
+        endpointCapability: "audio-translations",
+        body: { model: modelStr } as any,
+        combo: combo as any,
+        handleSingleModel: async (_reqBody: any, targetModelStr: string) =>
+          translateWithModel(
+            withModel(formData, targetModelStr),
+            targetModelStr,
+            startTime,
+            apiKeyId,
+            apiKeyName,
+            allowedConnections
+          ),
+        isModelAvailable: createComboTargetKeyGate(policy, modelStr),
+        log,
+        settings,
+        allCombos: allCombos as any,
+        relayOptions: undefined,
+        signal: undefined,
+      } as any);
     }
+  } catch (err) {
+    // The key policy may have admitted this name as a combo, so never dispatch it directly.
+    log.error("AUDIO", `Combo resolution failed for ${modelStr}: ${err}`);
+    return errorResponse(HTTP_STATUS.SERVER_ERROR, "Failed to resolve combo");
   }
 
   return translateWithModel(

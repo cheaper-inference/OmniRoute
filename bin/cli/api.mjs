@@ -12,10 +12,13 @@ import {
 } from "node:fs";
 import { basename, dirname, extname } from "node:path";
 import { getCliToken, CLI_TOKEN_HEADER } from "./utils/cliToken.mjs";
+import { noticeOnce, typedConnection } from "./connection.mjs";
+import { t } from "./i18n.mjs";
 import {
   contextCredentialForRequest,
   resolveActiveContext,
   resolveActiveContextAsync,
+  UnknownContextError,
 } from "./contexts.mjs";
 
 export { isContextOrigin } from "./contexts.mjs";
@@ -37,20 +40,38 @@ export const RETRY_DEFAULTS = Object.freeze({
 });
 
 const NON_RETRYABLE_ON_MUTATION = new Set([409, 422, 429]);
+// The server, or a proxy in front of it, may have finished the write before answering these.
+const AMBIGUOUS_ON_MUTATION = new Set([408, 502, 504]);
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
+/**
+ * The context somebody asked for: the caller, or whoever typed --context. Commander copies
+ * OMNIROUTE_CONTEXT into the options, so an equal value does not come from the caller.
+ */
+function callerContext(opts) {
+  return opts.context && opts.context !== process.env.OMNIROUTE_CONTEXT ? opts.context : undefined;
+}
+
+/**
+ * The server a request goes to. What the caller passes wins, then what was typed (--base-url, then
+ * --context), then the environment, then the context in use.
+ */
 export function getBaseUrl(opts = {}) {
-  if (opts.baseUrl) return stripTrailingSlash(opts.baseUrl);
+  if (opts.baseUrl) return serverRoot(opts.baseUrl);
+  const typed = typedConnection();
+  if (typed.baseUrl && !callerContext(opts)) return serverRoot(typed.baseUrl);
+  const context = callerContext(opts) ?? typed.context;
   const envUrl = process.env.OMNIROUTE_BASE_URL;
-  if (envUrl) return stripTrailingSlash(envUrl);
+  if (envUrl && !context) return serverRoot(envUrl);
 
   // Resolve from the active context (canonical store + legacy profile fallback).
   // This is what makes "remote mode" work: `omniroute contexts use <remote>`
   // routes every command at the remote server's baseUrl.
   try {
-    const ctx = resolveActiveContext(opts.context ?? process.env.OMNIROUTE_CONTEXT);
-    if (ctx?.baseUrl) return stripTrailingSlash(ctx.baseUrl);
-  } catch {
+    const ctx = resolveActiveContext(context ?? process.env.OMNIROUTE_CONTEXT);
+    if (ctx?.baseUrl) return serverRoot(ctx.baseUrl);
+  } catch (err) {
+    if (err instanceof UnknownContextError) throw err;
     // Config read failures are not fatal — fall through to default.
   }
 
@@ -64,6 +85,12 @@ function stripTrailingSlash(value) {
   let end = s.length;
   while (end > 0 && s.charCodeAt(end - 1) === 47) end--;
   return end === s.length ? s : s.slice(0, end);
+}
+
+/** The address without a slash at the end and without /v1, which the settings of other tools have. */
+function serverRoot(value) {
+  const url = stripTrailingSlash(value);
+  return url.endsWith("/v1") ? url.slice(0, -3) : url;
 }
 
 function resolveUrl(path, opts) {
@@ -162,12 +189,17 @@ function isJsonSerializableBody(body) {
   return true;
 }
 
-export async function buildHeaders(opts) {
-  const headers = new Headers(opts.headers || {});
-  if (!headers.has("accept")) headers.set("accept", "application/json");
-  if (opts.body != null && !headers.has("content-type") && isJsonSerializableBody(opts.body)) {
-    headers.set("content-type", "application/json");
-  }
+/** Says which server a command is about to change, unless it is the server of this machine. */
+export function announceServer(baseUrl = getBaseUrl()) {
+  if (!isLocalServer({ baseUrl })) noticeOnce(`Server: ${serverAddress({ baseUrl })}`);
+}
+
+/**
+ * The key a request to `destinationUrl` carries, or null. Commands that hand the address and the
+ * key to a terminal screen use it too, so that the screen signs in like any other command. With
+ * `inferenceOnly`, the access token of a context, which /v1 does not take, is left out.
+ */
+export async function resolveCredential(opts = {}, destinationUrl = getBaseUrl(opts)) {
   // Auth precedence: explicit key → active-context credential → ambient env key.
   //
   // The active context's scoped token MUST win over the ambient OMNIROUTE_API_KEY:
@@ -179,27 +211,43 @@ export async function buildHeaders(opts) {
   // the local inference key and fail with "Invalid management token" — defeating
   // remote mode. So an opts.apiKey that merely mirrors the ambient env var is
   // treated as ambient (a fallback), NOT as an explicit override; only a DISTINCT
-  // key — a real `--api-key <x>` flag or a command-supplied token like
-  // `connect --key` — counts as explicit and wins. Within a context the scoped
+  // key — a command-supplied token like `connect --key` — counts as explicit and
+  // wins. A typed --api-key is always explicit, but only for the chosen server: an
+  // absolute URL to somewhere else does not get it. Within a context the scoped
   // accessToken wins over the legacy apiKey.
   //
   // A context credential belongs to the server it was issued by, so it is only
   // attached when the request goes to that context's own origin. A --base-url,
   // OMNIROUTE_BASE_URL or absolute URL that points somewhere else (including
   // `connect` probing a new server) falls through to the explicit/ambient key.
-  const destinationUrl = opts.destinationUrl ?? getBaseUrl(opts);
   const ambientKey = process.env.OMNIROUTE_API_KEY || null;
-  const explicitKey = opts.apiKey && opts.apiKey !== ambientKey ? opts.apiKey : null;
-  let auth = explicitKey;
-  if (!auth) {
-    try {
-      const ctx = await resolveActiveContextAsync(opts.context ?? process.env.OMNIROUTE_CONTEXT);
-      auth = contextCredentialForRequest(ctx, destinationUrl) || null;
-    } catch {
-      // No context credential available — fall through to the ambient fallback.
-    }
+  const typed = typedConnection();
+  if (opts.apiKey && opts.apiKey !== ambientKey && opts.apiKey !== typed.apiKey) return opts.apiKey;
+  if (typed.apiKey) {
+    const chosenServer = { baseUrl: getBaseUrl(opts), apiKey: typed.apiKey };
+    const typedKey = contextCredentialForRequest(chosenServer, destinationUrl);
+    if (typedKey) return typedKey;
   }
-  if (!auth) auth = opts.apiKey || ambientKey || null;
+  try {
+    const name = callerContext(opts) ?? typed.context ?? process.env.OMNIROUTE_CONTEXT;
+    const { accessToken, ...ctx } = await resolveActiveContextAsync(name);
+    if (!opts.inferenceOnly) ctx.accessToken = accessToken;
+    const credential = contextCredentialForRequest(ctx, destinationUrl);
+    if (credential) return credential;
+  } catch {
+    // No context credential available — fall through to the ambient fallback.
+  }
+  return ambientKey;
+}
+
+export async function buildHeaders(opts) {
+  const headers = new Headers(opts.headers || {});
+  if (!headers.has("accept")) headers.set("accept", "application/json");
+  if (opts.body != null && !headers.has("content-type") && isJsonSerializableBody(opts.body)) {
+    headers.set("content-type", "application/json");
+  }
+  const destinationUrl = opts.destinationUrl ?? getBaseUrl(opts);
+  const auth = await resolveCredential(opts, destinationUrl);
   if (auth && !headers.has("authorization")) {
     setCredential(headers, "authorization", `Bearer ${auth}`, "the API key");
   }
@@ -261,11 +309,17 @@ export function shouldRetryStatus(status, method, opts = {}) {
   if (MUTATING_METHODS.has(method) && NON_RETRYABLE_ON_MUTATION.has(status)) {
     return status === 429 ? Boolean(opts.retryMutationsOn429) : false;
   }
+  if (isUnsafeToReplay(method, opts) && AMBIGUOUS_ON_MUTATION.has(status)) return false;
   return true;
 }
 
-export function shouldRetryError(err, opts = {}) {
-  if (opts.retry === false) return false;
+/** `opts.replaySafe` marks a write that can be sent twice, such as a login poll. */
+function isUnsafeToReplay(method, opts) {
+  return MUTATING_METHODS.has(method) && !opts.replaySafe;
+}
+
+export function shouldRetryError(err, opts = {}, method = "GET") {
+  if (opts.retry === false || isUnsafeToReplay(method, opts)) return false;
   const codes = opts.retryableErrorCodes || RETRY_DEFAULTS.retryableErrorCodes;
   if (err?.code && codes.includes(err.code)) return true;
   if (err?.name === "AbortError" || /timeout|abort/i.test(err?.message || "")) return true;
@@ -336,6 +390,10 @@ function fetchOnce(url, init, timeoutMs, signal) {
 export async function apiFetch(path, opts = {}) {
   const method = String(opts.method || "GET").toUpperCase();
   const url = resolveUrl(path, opts);
+  // Asking a model is a POST too, but it changes nothing there.
+  if (MUTATING_METHODS.has(method) && !/^(\/api)?\/v1\/(chat|responses)\b/.test(path)) {
+    announceServer(url === path ? new URL(url).origin : getBaseUrl(opts));
+  }
   const headers = await buildHeaders({ ...opts, destinationUrl: url });
   const body = serializeBody(opts.body, headers);
   // Undici preserves custom headers across cross-origin redirects. A local server
@@ -366,7 +424,7 @@ export async function apiFetch(path, opts = {}) {
     } catch (err) {
       lastErr = err;
       // A caller that aborted its own signal wants the request stopped, not retried.
-      if (attempt < maxAttempts && !opts.signal?.aborted && shouldRetryError(err, opts)) {
+      if (attempt < maxAttempts && !opts.signal?.aborted && shouldRetryError(err, opts, method)) {
         const delay = computeBackoff(attempt, null);
         if (verbose) {
           process.stderr.write(
@@ -376,10 +434,17 @@ export async function apiFetch(path, opts = {}) {
         await sleep(delay);
         continue;
       }
+      if (err?.name === "AbortError" && !opts.signal?.aborted) throw timeoutError(method, timeout);
       throw normalizeNetworkError(err);
     }
   }
   throw normalizeNetworkError(lastErr);
+}
+
+/** Only the per-attempt timer aborts a request that its caller did not cancel. */
+function timeoutError(method, ms) {
+  const key = MUTATING_METHODS.has(method) ? "common.timeoutWrite" : "common.timeout";
+  return new ApiError(t(key, { ms }), { code: "ETIMEDOUT", exitCode: 124 });
 }
 
 function enrichResponse(res, opts) {
@@ -762,7 +827,8 @@ export async function isServerUp(opts = {}) {
       acceptNotOk: true,
     });
     return res.ok || res.status < 500;
-  } catch {
+  } catch (err) {
+    if (err instanceof UnknownContextError) throw err;
     return false;
   }
 }

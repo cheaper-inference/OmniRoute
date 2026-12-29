@@ -344,6 +344,59 @@ test("the repository map's module count is managed too", () => {
   );
 });
 
+test("the architecture docs' database counts are managed too", () => {
+  const rows: [file: string, label: string, live: number, row: (count: number) => string][] = [
+    [
+      "docs/architecture/ARCHITECTURE.md",
+      "DB modules count",
+      213,
+      (n) => `- Local persistence for providers, settings, pricing (${n} DB modules)\n`,
+    ],
+    [
+      "docs/architecture/CODEBASE_DOCUMENTATION.md",
+      "DB migrations count",
+      239,
+      (n) => `\`migrations/\` holds ${n} versioned \`.sql\` files (idempotent, transactional)\n`,
+    ],
+    [
+      "docs/architecture/REPOSITORY_MAP.md",
+      "DB migrations count",
+      239,
+      (n) => `Numbered, idempotent \`.sql\` migrations (${n} files at the time of writing)\n`,
+    ],
+  ];
+  // other "N files" prose is not this claim
+  const other = "The unit tests live in 1821 files.\n";
+  for (const [file, label, live, row] of rows) {
+    const plan = gate.planDerivedRewrites({
+      facts: FACTS,
+      readFile: mem({ [file]: other + row(122) }),
+    });
+    assert.equal(plan.files.find((f) => f.path === file)?.after, other + row(live));
+
+    const { violations } = gate.evaluatePrDiff({
+      checks: derived,
+      readBase: mem({ [file]: row(122) }),
+      readHead: mem({ [file]: row(live) }),
+    });
+    assert.deepEqual(
+      violations.map((v) => [v.file, v.label, v.kind]),
+      [[file, label, "edited-value"]]
+    );
+  }
+});
+
+// A reworded sentence would leave its number out of the refresh without any other failure.
+test("every file the database count checks read still states the count (real tree)", () => {
+  for (const label of ["DB migrations count", "DB modules count"]) {
+    const { files, extract } = byLabel(label);
+    for (const file of files) {
+      const claims = extract?.(readReal(file) ?? "") ?? [];
+      assert.ok(claims.length > 0, `${label}: no claim found in ${file}`);
+    }
+  }
+});
+
 test("a README mirror's module count is managed too, in the mirror's own digits", () => {
   const fa = "docs/i18n/fa/README.md";
   const row = (modules: string) => mirrorRow("۲۳۹").replace("137", modules);

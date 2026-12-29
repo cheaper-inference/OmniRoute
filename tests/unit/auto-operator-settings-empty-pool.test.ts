@@ -176,7 +176,7 @@ async function send(t: test.TestContext, apiKey?: string) {
 
 function assertRefused(result: Awaited<ReturnType<typeof send>>): void {
   assert.deepEqual(result.upstream, [], "nothing may be sent upstream");
-  assert.ok(result.status >= 400, `expected a refusal, got ${result.status}: ${result.body}`);
+  assert.equal(result.status, 503, result.body);
 }
 
 function assertServedBy(result: Awaited<ReturnType<typeof send>>, host: string): void {

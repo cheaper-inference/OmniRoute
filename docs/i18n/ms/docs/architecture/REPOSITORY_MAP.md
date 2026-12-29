@@ -265,7 +265,7 @@ Modul peringkat atas yang patut diketahui:
 | Laluan                | Tujuan                                                                                                                        |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton ( jurnal WAL )                                                                                    |
-| `db/migrations/`      | Penghijrahan `.sql` bernombor, idempoten (236 fail pada masa penulisan; penomboran pengawal `check-migration-numbering.mjs` ) |
+| `db/migrations/`      | Penghijrahan `.sql` bernombor, idempoten (281 fail pada masa penulisan; penomboran pengawal `check-migration-numbering.mjs` ) |
 | `db/migrationRunner/` | Pelari migrasi                                                                                                                |
 | `db/adapters/`        | penyesuai pemacu SQLite (better-sqlite3, nod:sqlite, bun:sqlite, sql.js)                                                      |
 | `db/repositories/`    | pelaksanaan repositori SQLite (kombo, pratetap taman permainan, konfigurasi penghalaan)                                       |

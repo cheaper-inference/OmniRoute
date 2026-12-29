@@ -251,6 +251,31 @@ export async function expandPromptCacheAffinityTargets(
   );
 }
 
+function scopedAffinityConnectionIds(
+  connections: Array<Record<string, unknown>>,
+  target: ResolvedComboTarget,
+  apiKeyScope: ReadonlySet<string> | null
+): string[] {
+  const connectionIds = connections
+    .map((connection) =>
+      connection && typeof connection.id === "string" ? connection.id.trim() : ""
+    )
+    .filter((connectionId) => connectionId.length > 0);
+  const allowedConnectionIds = Array.isArray(target.allowedConnectionIds)
+    ? new Set(
+        target.allowedConnectionIds.filter(
+          (connectionId): connectionId is string =>
+            typeof connectionId === "string" && connectionId.trim().length > 0
+        )
+      )
+    : null;
+  return connectionIds.filter(
+    (connectionId) =>
+      (!allowedConnectionIds || allowedConnectionIds.has(connectionId)) &&
+      (!apiKeyScope || apiKeyScope.has(connectionId))
+  );
+}
+
 export function expandPromptCacheAffinityTargetsFromConnections(
   targets: ResolvedComboTarget[],
   connectionsByProvider: Map<string, Array<Record<string, unknown>>>,
@@ -292,23 +317,10 @@ export function expandPromptCacheAffinityTargetsFromConnections(
     }
     const parsed = parseModel(target.modelStr);
     const provider = target.provider || parsed.provider || parsed.providerAlias || "unknown";
-    const connectionIds = (connectionsByProvider.get(provider) || [])
-      .map((connection) =>
-        connection && typeof connection.id === "string" ? connection.id.trim() : ""
-      )
-      .filter((connectionId) => connectionId.length > 0);
-    const allowedConnectionIds = Array.isArray(target.allowedConnectionIds)
-      ? new Set(
-          target.allowedConnectionIds.filter(
-            (connectionId): connectionId is string =>
-              typeof connectionId === "string" && connectionId.trim().length > 0
-          )
-        )
-      : null;
-    const scopedConnectionIds = connectionIds.filter(
-      (connectionId) =>
-        (!allowedConnectionIds || allowedConnectionIds.has(connectionId)) &&
-        (!apiKeyScope || apiKeyScope.has(connectionId))
+    const scopedConnectionIds = scopedAffinityConnectionIds(
+      connectionsByProvider.get(provider) || [],
+      target,
+      apiKeyScope
     );
     if (scopedConnectionIds.length === 0) {
       expandedTargets.push(target);

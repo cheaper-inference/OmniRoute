@@ -33,7 +33,7 @@ Các khả năng chính:
 - Làm sạch phản hồi để đảm bảo khả năng tương thích nghiêm ngặt với OpenAI SDK
 - Chuẩn hóa vai trò (developer→system, system→user) để tương thích giữa các nhà cung cấp
 - Chuyển đổi đầu ra có cấu trúc (json_schema → Gemini responseSchema)
-- Lưu trữ cục bộ cho nhà cung cấp, khóa, bí danh, tổ hợp, cài đặt và bảng giá (122 mô-đun DB)
+- Lưu trữ cục bộ cho nhà cung cấp, khóa, bí danh, tổ hợp, cài đặt và bảng giá (213 mô-đun DB)
 - Theo dõi mức sử dụng/chi phí và ghi nhật ký yêu cầu
 - Đồng bộ đám mây tùy chọn để đồng bộ nhiều thiết bị/trạng thái
 - Danh sách cho phép/chặn IP để kiểm soát quyền truy cập API

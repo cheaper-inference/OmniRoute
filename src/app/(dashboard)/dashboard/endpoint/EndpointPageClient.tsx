@@ -803,7 +803,10 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
 
       if (!res.ok) {
         throw new Error(
-          data?.error || translateOrFallback("ngrokRequestFailed", "Failed to update ngrok tunnel")
+          extractApiErrorMessage(
+            data,
+            translateOrFallback("ngrokRequestFailed", "Failed to update ngrok tunnel")
+          )
         );
       }
 
@@ -877,8 +880,10 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
       });
       if (!res.ok) {
         throw new Error(
-          data?.error ||
+          extractApiErrorMessage(
+            data,
             translateOrFallback("tailscaleEnableFailed", "Failed to enable Tailscale Funnel")
+          )
         );
       }
 
@@ -904,8 +909,10 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
         }));
         if (!res.ok) {
           throw new Error(
-            data?.error ||
+            extractApiErrorMessage(
+              data,
               translateOrFallback("tailscaleEnableFailed", "Failed to enable Tailscale Funnel")
+            )
           );
         }
       }
@@ -928,8 +935,10 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
           });
           if (!next.res.ok) {
             throw new Error(
-              next.data?.error ||
+              extractApiErrorMessage(
+                next.data,
                 translateOrFallback("tailscaleEnableFailed", "Failed to enable Tailscale Funnel")
+              )
             );
           }
           if (next.data?.success) {
@@ -1002,8 +1011,10 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
 
       if (!res.ok) {
         throw new Error(
-          data?.error ||
+          extractApiErrorMessage(
+            data,
             translateOrFallback("tailscaleDisableFailed", "Failed to disable Tailscale Funnel")
+          )
         );
       }
 
