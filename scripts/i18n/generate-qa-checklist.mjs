@@ -138,10 +138,6 @@ async function collectRouteRiskMetrics(pageFile) {
   };
 }
 
-function getByPath(target, keyPath) {
-  return keyPath.split(".").reduce((acc, token) => (acc ? acc[token] : undefined), target);
-}
-
 function collectStringKeys(node, prefix = "", out = []) {
   if (typeof node === "string") {
     out.push(prefix);

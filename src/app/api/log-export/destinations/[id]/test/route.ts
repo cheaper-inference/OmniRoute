@@ -23,7 +23,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const client = createClientForDestination(destination);
     const result = await client.test();
     return NextResponse.json({ ok: result.ok, detail: sanitizeErrorMessage(result.detail) });
-  } catch (error: any) {
+  } catch (error: unknown) {
     // A failed probe is a valid answer, not a server fault: report it as a 200 with
     // ok:false so the dashboard can show the reason inline.
     return NextResponse.json({ ok: false, detail: sanitizeErrorMessage(error) });

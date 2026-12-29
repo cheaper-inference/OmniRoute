@@ -51,7 +51,7 @@ Kao i gore navedene liste, mijenja samo reklamu:
 
 ## Lean katalog (`leanCatalog`)
 
-Treći logički unos, `false` po defaultu, za klijente koji se guše na dugačkoj `/v1/models` listi punoj sintetičkih varijanti (#9418, #13562). Primjenjuje se jedan prekidač, samo za javnu listu:
+Opt-in boolean, `false` po defaultu, za klijente koji se guše na dugačkoj `/v1/models` listi punoj sintetičkih varijanti (#9418, #13562). Primjenjuje se jedan prekidač, samo za javnu listu:
 
 - `hideAutoCombos` — ugrađene `auto/*` kombinacije se ne oglašavaju;
 - `hideNoThinkVariants` — `no-think/*` ogledala se ne reklamiraju;
@@ -61,3 +61,11 @@ Treći logički unos, `false` po defaultu, za klijente koji se guše na dugačko
 Vaše vlastite kombinacije ostaju na listi. Uključite ga** Postavke → Routing → Modeli API listing** , ili sa `PATCH /api/settings {"leanCatalog": true}`.
 
 Kao i druge liste na ovoj stranici, samo mijenja reklamu: svaki skriveni id i dalje usmjerava kada se eksplicitno pošalje, a katalog nadzorne ploče (`GET /api/models/catalog`) nije sužen.
+
+## Provajder u nazivima modela (`catalogProviderInName`)
+
+Opt-in boolean, `false` po defaultu, za klijente koji pokazuju samo `name` modela i tako ne mogu reći kojem provajderu red usmjerava (#20369, #4516). Kada je `true`, `name` svakog reda dobavljača u javnom popisu završava sa ` · <Provider>`, na primjer `Claude Haiku 5.5 · OpenRouter`. Za ovu oznaku je potrebno omogućiti `MODEL_CATALOG_INCLUDE_NAMES` zastavicu, što je njena zadana vrijednost. Kada je ta zastavica onemogućena, lista uklanja `name` iz svakog reda, tako da se sufiks ne pojavljuje čak ni kada je `catalogProviderInName` istinit.
+
+Uključite ga** Postavke → Routing → Modeli API listing** , ili sa `PATCH /api/settings {"catalogProviderInName": true}`.
+
+Postavka mijenja nazive za prikaz uz očuvanje modela IDs, usmjeravanja i filtera kataloga. Može se omogućiti nezavisno od `leanCatalog`.

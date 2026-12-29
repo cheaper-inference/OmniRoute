@@ -1,14 +1,19 @@
 /**
- * usage/kilocode.ts — Kilo Code balance + Kilo Pass usage fetcher (Provider Limits).
+ * usage/kilocode.ts — Kilo Code balance + Kilo Pass + Coding Plans usage fetcher.
  *
- * Two independent upstream requests per usage fetch, both authenticated with the
- * existing kilocode OAuth access token (personal scope; no organization support):
+ * One balance request, one Kilo Pass request, one coding-plan list request and one
+ * usage request per queryable coding plan, all authenticated with the existing
+ * kilocode OAuth access token (personal scope; no organization support):
  * - GET {KILO_API_URL|https://api.kilo.ai}/api/profile/balance → personal USD balance
  * - GET {KILO_API_URL|https://api.kilo.ai}/api/trpc/kiloPass.getState?batch=1&input={"0":null}
  *   → Kilo Pass subscription state (official tRPC endpoint, Kilo-Org/kilocode contract)
+ * - GET {KILO_API_URL|https://api.kilo.ai}/api/trpc/codingPlans.listSubscriptions
+ *   → BYOK coding plan subscriptions (BytePlus, MiniMax, etc.)
+ * - GET {KILO_API_URL|https://api.kilo.ai}/api/trpc/codingPlans.getUsage?input={"subscriptionId":...}
+ *   → per-plan quota windows (5h / weekly / monthly, dynamic window IDs)
  *
- * The two requests fail independently: a Kilo Pass error never hides the personal
- * balance and vice versa. Only when both are unavailable does the dashboard fall
+ * All requests fail independently: a coding plan error never hides the personal
+ * balance and vice versa. Only when all are unavailable does the dashboard fall
  * back to the existing { message } convention.
  */
 import type { UsageQuota } from "./quota.ts";
@@ -20,9 +25,22 @@ const KILO_API_BASE: string = process.env.KILO_API_URL || "https://api.kilo.ai";
 const BALANCE_PATH = "/api/profile/balance";
 const BALANCE_URL = `${KILO_API_BASE}${BALANCE_PATH}`;
 const PASS_PATH = "/api/trpc/kiloPass.getState";
+const CODING_PLANS_LIST_PATH = "/api/trpc/codingPlans.listSubscriptions";
+const CODING_PLANS_USAGE_PATH = "/api/trpc/codingPlans.getUsage";
 
 const KILO_EDITOR_NAME = "OmniRoute";
 const FETCH_TIMEOUT_MS = 8_000;
+/** Coding plans are independent; cap concurrent usage calls for accounts with many plans. */
+const CODING_PLAN_USAGE_CONCURRENCY = 4;
+/** Bounds on what a coding-plan response contributes. Its strings become quota keys and
+ * dashboard labels, and every queryable plan costs one upstream request per usage fetch. */
+const CODING_PLAN_MAX_QUERIED = 20;
+const CODING_PLAN_MAX_WINDOWS = 12;
+const CODING_PLAN_SUBSCRIPTION_ID_MAX = 128;
+const CODING_PLAN_LABEL_MAX = 80;
+const CODING_PLAN_PERIOD_UNIT_MAX = 16;
+/** A window id is a short plain token (short_term, weekly, monthly): it is the quota key suffix. */
+const CODING_PLAN_WINDOW_ID = /^[A-Za-z0-9_.:-]{1,64}$/;
 
 /** Fallback token for Kilo's anonymous freetier (registry anonymousApiKey).
  * Balance/pass endpoints require authenticated accounts, value rejected
@@ -34,12 +52,45 @@ const KILO_ANONYMOUS_TOKEN = "anonymous";
  * full records after cancellation too; only these statuses consume credits. */
 const KILO_PASS_LIVE_STATUSES = new Set(["active", "past_due", "trialing"]);
 
+/** Coding-plan statuses that still grant access. The cloud returns canceled
+ * records too; mirrors the official CodingPlanSubscription status enum. */
+const CODING_PLAN_LIVE_STATUSES = new Set(["active", "past_due"]);
+
 /** Kilo Pass subscription state (mirrors official Kilo-Org/kilocode KiloPassState). */
 export interface KiloPassState {
   currentPeriodBaseCreditsUsd: number;
   currentPeriodUsageUsd: number;
   currentPeriodBonusCreditsUsd: number;
   nextBillingAt: string | null;
+}
+
+/** A single quota window from codingPlans.getUsage (e.g. 5h, weekly, monthly).
+ * Window IDs are dynamic — the server defines them per plan. */
+export interface CodingPlanWindow {
+  id: string;
+  remainingPercent: number;
+  resetsAt: string | null;
+  period?: { unit: string; value: number };
+}
+
+/** A BYOK coding plan subscription from codingPlans.listSubscriptions. */
+export interface CodingPlanSubscription {
+  id: string;
+  planId: string;
+  planName: string;
+  providerId: string;
+  providerName: string;
+  status: string;
+  canQueryUsage: boolean;
+  currentPeriodEnd: string | null;
+}
+
+/** Result of codingPlans.getUsage for one subscription. */
+export interface CodingPlanUsage {
+  subscriptionId: string;
+  planName: string;
+  providerName: string;
+  windows: CodingPlanWindow[];
 }
 
 function readAccessToken(connection: Record<string, unknown>): string | null {
@@ -147,6 +198,166 @@ export async function fetchKiloPassState(token: string): Promise<KiloPassState |
   } catch {
     return null;
   }
+}
+
+/** Parse the tRPC envelope to extract the data payload.
+ * Handles batched [{ result: { data } }], unbatched { result: { data } } and the
+ * superjson { result: { data: { json } } } envelope. The json unwrap is a heuristic:
+ * only the coding-plan parsers call this function, and both accept either shape. */
+function extractTrpcData(value: unknown): unknown {
+  const item = Array.isArray(value) ? value[0] : value;
+  const result = toRecord(toRecord(item)?.result);
+  const data = result?.data;
+  const json = toRecord(data)?.json;
+  return json !== undefined && json !== null ? json : (data ?? null);
+}
+
+function asString(value: unknown, fallback: string): string {
+  return typeof value === "string" ? value : fallback;
+}
+
+/** A display name from the response, cut to the label length. */
+function asLabel(value: unknown, fallback: string): string {
+  return asString(value, fallback).slice(0, CODING_PLAN_LABEL_MAX);
+}
+
+function asNullableString(value: unknown): string | null {
+  return typeof value === "string" ? value : null;
+}
+
+/** Parse a single subscription entry from codingPlans.listSubscriptions.
+ * Returns null for non-live or malformed entries. */
+function parseCodingPlanSubscriptionEntry(raw: unknown): CodingPlanSubscription | null {
+  const sub = toRecord(raw);
+  if (typeof sub.id !== "string" || !sub.id) return null;
+  if (sub.id.length > CODING_PLAN_SUBSCRIPTION_ID_MAX) return null;
+  if (typeof sub.status !== "string" || !CODING_PLAN_LIVE_STATUSES.has(sub.status)) return null;
+  return {
+    id: sub.id,
+    planId: asString(sub.planId, ""),
+    planName: asLabel(sub.planName, "Coding Plan"),
+    providerId: asString(sub.providerId, ""),
+    providerName: asLabel(sub.providerName, ""),
+    status: sub.status,
+    canQueryUsage: sub.canQueryUsage === true,
+    currentPeriodEnd: asNullableString(sub.currentPeriodEnd),
+  };
+}
+
+/** Parse coding plan subscriptions from the tRPC response.
+ * Returns only live subscriptions that support usage querying. */
+export function parseCodingPlanSubscriptions(value: unknown): CodingPlanSubscription[] {
+  const data = extractTrpcData(value);
+  if (!Array.isArray(data)) return [];
+  return data
+    .map(parseCodingPlanSubscriptionEntry)
+    .filter((s): s is CodingPlanSubscription => s !== null);
+}
+
+/** Fetch the list of coding plan subscriptions. Returns empty array on failure. */
+export async function fetchCodingPlanSubscriptions(
+  token: string
+): Promise<CodingPlanSubscription[]> {
+  try {
+    const params = new URLSearchParams({
+      batch: "1",
+      input: JSON.stringify({ "0": null }),
+    });
+    const response = await fetch(`${KILO_API_BASE}${CODING_PLANS_LIST_PATH}?${params}`, {
+      method: "GET",
+      headers: kiloHeaders(token),
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
+    if (!response.ok) return [];
+    return parseCodingPlanSubscriptions(await response.json());
+  } catch {
+    return [];
+  }
+}
+
+/** The period of a window, or undefined when it has no unit of a label length. */
+function parseCodingPlanPeriod(raw: unknown): CodingPlanWindow["period"] {
+  const period = toRecord(raw);
+  const unit = period?.unit;
+  if (typeof unit !== "string" || unit.length > CODING_PLAN_PERIOD_UNIT_MAX) return undefined;
+  return { unit, value: toNumber(period.value, 1) };
+}
+
+/** Parse a single window entry from codingPlans.getUsage. Returns null if invalid. */
+function parseCodingPlanWindow(raw: unknown): CodingPlanWindow | null {
+  const win = toRecord(raw);
+  if (typeof win.id !== "string" || !CODING_PLAN_WINDOW_ID.test(win.id)) return null;
+  const pct = toNumber(win.remainingPercent, Number.NaN);
+  if (!Number.isFinite(pct)) return null;
+  const period = parseCodingPlanPeriod(win.period);
+  return {
+    id: win.id,
+    remainingPercent: Math.max(0, Math.min(100, pct)),
+    resetsAt: parseResetTime(typeof win.resetsAt === "string" ? win.resetsAt : null),
+    period,
+  };
+}
+
+/** Parse coding plan usage windows from the tRPC response. */
+export function parseCodingPlanUsage(
+  value: unknown,
+  subscriptionId: string,
+  planName: string,
+  providerName: string
+): CodingPlanUsage | null {
+  const data = toRecord(extractTrpcData(value));
+  const sub = toRecord(data?.subscription);
+  if (!sub || !Array.isArray(sub.windows)) return null;
+
+  const windows = sub.windows
+    .slice(0, CODING_PLAN_MAX_WINDOWS)
+    .map(parseCodingPlanWindow)
+    .filter((w): w is CodingPlanWindow => w !== null);
+
+  if (windows.length === 0) return null;
+  return { subscriptionId, planName, providerName, windows };
+}
+
+/** Fetch usage/quota windows for a single coding plan subscription. */
+export async function fetchCodingPlanUsage(
+  token: string,
+  subscriptionId: string,
+  planName: string,
+  providerName: string
+): Promise<CodingPlanUsage | null> {
+  try {
+    const params = new URLSearchParams({
+      input: JSON.stringify({ subscriptionId }),
+    });
+    const response = await fetch(`${KILO_API_BASE}${CODING_PLANS_USAGE_PATH}?${params}`, {
+      method: "GET",
+      headers: kiloHeaders(token),
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
+    if (!response.ok) return null;
+    return parseCodingPlanUsage(await response.json(), subscriptionId, planName, providerName);
+  } catch {
+    return null;
+  }
+}
+
+/** Fetch usage for the live coding plans that support usage querying: the first
+ * CODING_PLAN_MAX_QUERIED of them, at most CODING_PLAN_USAGE_CONCURRENCY at a time.
+ * Returns one CodingPlanUsage per plan with available data. */
+export async function fetchAllCodingPlanUsage(token: string): Promise<CodingPlanUsage[]> {
+  const subscriptions = await fetchCodingPlanSubscriptions(token);
+  const queryable = subscriptions.filter((s) => s.canQueryUsage).slice(0, CODING_PLAN_MAX_QUERIED);
+  if (queryable.length === 0) return [];
+
+  const usage: CodingPlanUsage[] = [];
+  for (let index = 0; index < queryable.length; index += CODING_PLAN_USAGE_CONCURRENCY) {
+    const batch = queryable.slice(index, index + CODING_PLAN_USAGE_CONCURRENCY);
+    const batchUsage = await Promise.all(
+      batch.map((s) => fetchCodingPlanUsage(token, s.id, s.planName, s.providerName))
+    );
+    usage.push(...batchUsage.filter((value): value is CodingPlanUsage => value !== null));
+  }
+  return usage;
 }
 
 /** Build normalized usage response from successful balance fetch. */
@@ -276,7 +487,93 @@ async function fetchBalance(token: string): Promise<number> {
   return balance;
 }
 
-/** Fetch and normalize Kilo Code balance + Kilo Pass usage for connection. */
+/** Format a window period as a compact label: "5h", "1w", "1mo". */
+function periodLabel(window: CodingPlanWindow): string {
+  if (!window.period) return window.id;
+  const { unit, value } = window.period;
+  const suffix = unit === "hour" ? "h" : unit === "week" ? "w" : unit === "month" ? "mo" : unit;
+  return `${value}${suffix}`;
+}
+
+/** Build a single quota entry from a coding plan window. */
+function codingPlanWindowQuota(plan: CodingPlanUsage, window: CodingPlanWindow): UsageQuota {
+  const pct = window.remainingPercent;
+  return {
+    used: 100 - pct,
+    total: 100,
+    remaining: pct,
+    remainingPercentage: pct,
+    resetAt: window.resetsAt,
+    unlimited: false,
+    displayOnly: true,
+    fractionReported: true,
+    displayName: `${plan.planName} (${periodLabel(window)})`,
+  };
+}
+
+/**
+ * Build quota entries from coding plan usage windows.
+ * Each window becomes a quota entry keyed as
+ * `codingPlan_<providerName>_<subscriptionId>_<windowId>`, so two plans from the
+ * same provider never overwrite each other. Window IDs are dynamic
+ * (short_term, weekly, monthly, etc.) — no hardcoding.
+ *
+ * These rows are display-only: coding plans cover a subset of the provider's
+ * models, while the same kilocode connection also serves balance-paid traffic.
+ * A spent plan window must not mark the whole connection exhausted.
+ * Display names use the period info (e.g. "5h", "1w", "1mo") when available.
+ */
+export function buildCodingPlanUsageResult(usage: CodingPlanUsage[]): {
+  plan: string;
+  quotas: Record<string, UsageQuota>;
+} {
+  const quotas: Record<string, UsageQuota> = {};
+  for (const plan of usage) {
+    const providerKey = plan.providerName.toLowerCase().replace(/[^a-z0-9]/g, "_");
+    const subscriptionKey = plan.subscriptionId.toLowerCase().replace(/[^a-z0-9]/g, "_");
+    const prefix = `codingPlan_${providerKey}_${subscriptionKey}`;
+    for (const window of plan.windows) {
+      quotas[`${prefix}_${window.id}`] = codingPlanWindowQuota(plan, window);
+    }
+  }
+  return { plan: "Kilo Code", quotas };
+}
+
+/** Validate the connection token. Returns an error message or null if valid. */
+function validateKilocodeToken(
+  connection: Record<string, unknown> | undefined,
+  token: string | null
+): string | null {
+  if (connection?.["apiKey"] !== undefined && !token) {
+    return "Kilo Code balance uses Kilo Code OAuth account; separate API key not supported.";
+  }
+  if (!token) {
+    return "Kilo Code balance not available. Add Kilo Code account view usage.";
+  }
+  if (isAnonymousToken(token)) {
+    return "Kilo Code balance only available authenticated accounts. Free anonymous usage balance.";
+  }
+  return null;
+}
+
+/** Merge quota entries from all successful fetches into a single record. */
+function mergeUsageQuotas(
+  balance: number | null,
+  pass: KiloPassState | null,
+  codingPlans: CodingPlanUsage[]
+): Record<string, UsageQuota> {
+  const quotas: Record<string, UsageQuota> = {};
+  if (balance !== null) Object.assign(quotas, buildKilocodeUsageResult(balance).quotas);
+  if (pass !== null) Object.assign(quotas, buildKiloPassUsageResult(pass).quotas);
+  if (codingPlans.length > 0) Object.assign(quotas, buildCodingPlanUsageResult(codingPlans).quotas);
+  return quotas;
+}
+
+function settledValue<T>(result: PromiseSettledResult<T>): T | null {
+  return result.status === "fulfilled" ? result.value : null;
+}
+
+/** Fetch and normalize Kilo Code balance + Kilo Pass + Coding Plans usage. */
 export async function getKilocodeUsage(
   _connectionId: string | undefined,
   connection?: Record<string, unknown>
@@ -284,46 +581,26 @@ export async function getKilocodeUsage(
   { plan: string; quotas: Record<string, UsageQuota> } | { plan: string; message: string }
 > {
   const token = connection ? readAccessToken(connection) : null;
-  if (connection?.["apiKey"] !== undefined && !token) {
-    return {
-      plan: "Kilo Code",
-      message: "Kilo Code balance uses Kilo Code OAuth account; separate API key not supported.",
-    };
-  }
-  if (!token) {
-    return {
-      plan: "Kilo Code",
-      message: "Kilo Code balance not available. Add Kilo Code account view usage.",
-    };
-  }
-  if (isAnonymousToken(token)) {
-    return {
-      plan: "Kilo Code",
-      message:
-        "Kilo Code balance only available authenticated accounts. Free anonymous usage balance.",
-    };
+  const tokenError = validateKilocodeToken(connection, token);
+  if (tokenError !== null || !token) {
+    return { plan: "Kilo Code", message: tokenError ?? "Kilo Code usage unavailable." };
   }
 
-  // Both requests share one usage fetch but fail independently.
-  const [balanceSettled, passSettled] = await Promise.allSettled([
+  // All requests share one usage fetch but fail independently.
+  const [balanceSettled, passSettled, codingPlansSettled] = await Promise.allSettled([
     fetchBalance(token),
     fetchKiloPassState(token),
+    fetchAllCodingPlanUsage(token),
   ]);
 
-  const balance = balanceSettled.status === "fulfilled" ? balanceSettled.value : null;
-  const pass = passSettled.status === "fulfilled" ? passSettled.value : null;
+  const balance = settledValue(balanceSettled);
+  const pass = settledValue(passSettled);
+  const codingPlans = settledValue(codingPlansSettled) ?? [];
+  const quotas = mergeUsageQuotas(balance, pass, codingPlans);
 
-  if (balance !== null && pass !== null) {
-    return {
-      plan: "Kilo Code",
-      quotas: {
-        ...buildKilocodeUsageResult(balance).quotas,
-        ...buildKiloPassUsageResult(pass).quotas,
-      },
-    };
+  if (Object.keys(quotas).length > 0) {
+    return { plan: "Kilo Code", quotas };
   }
-  if (balance !== null) return buildKilocodeUsageResult(balance);
-  if (pass !== null) return buildKiloPassUsageResult(pass);
 
   const balanceError =
     balanceSettled.status === "rejected" ? (balanceSettled.reason as Error).message : null;

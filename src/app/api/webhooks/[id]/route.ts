@@ -9,7 +9,7 @@ import { z } from "zod";
 import { NextResponse } from "next/server";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { getWebhook, updateWebhook as updateWebhookRecord, deleteWebhook } from "@/lib/db/webhooks";
-import { validateBody, isValidationFailure } from "@/shared/validation/helpers";
+import { validatedJsonBody } from "@/shared/validation/helpers";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { encryptMetadata } from "@/lib/webhookDispatcher";
 import { isEncryptionEnabled } from "@/lib/db/encryption";
@@ -49,7 +49,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
       secret: webhook.secret ? `${webhook.secret.slice(0, 10)}...` : null,
     };
     return NextResponse.json({ webhook: masked });
-  } catch (error: any) {
+  } catch (error: unknown) {
     return NextResponse.json({ error: sanitizeErrorMessage(error) }, { status: 500 });
   }
 }
@@ -60,11 +60,8 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 
   try {
     const { id } = await params;
-    const rawBody = await request.json();
-    const validation = validateBody(updateWebhookSchema, rawBody);
-    if (isValidationFailure(validation)) {
-      return NextResponse.json({ error: validation.error }, { status: 400 });
-    }
+    const validation = await validatedJsonBody(request, updateWebhookSchema);
+    if (validation.success === false) return validation.response;
 
     const { metadata, ...rest } = validation.data as typeof validation.data & {
       metadata?: Record<string, string>;
@@ -95,7 +92,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 
     const updateData: Parameters<typeof updateWebhookRecord>[1] = { ...rest };
     if (metadata !== undefined) {
-      (updateData as any).metadataEncrypted = encryptMetadata(metadata);
+      updateData.metadataEncrypted = encryptMetadata(metadata);
     }
 
     const webhook = updateWebhookRecord(id, updateData);
@@ -104,7 +101,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     }
     await emitWebhookAuditEvent(request, "webhook.update", webhook, existingWebhook);
     return NextResponse.json({ webhook });
-  } catch (error: any) {
+  } catch (error: unknown) {
     return NextResponse.json({ error: sanitizeErrorMessage(error) }, { status: 500 });
   }
 }
@@ -121,7 +118,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     }
     await emitWebhookAuditEvent(request, "webhook.delete", webhook);
     return NextResponse.json({ success: true });
-  } catch (error: any) {
+  } catch (error: unknown) {
     return NextResponse.json({ error: sanitizeErrorMessage(error) }, { status: 500 });
   }
 }

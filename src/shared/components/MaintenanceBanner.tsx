@@ -22,9 +22,12 @@ export default function MaintenanceBanner() {
   const t = useTranslations("common");
 
   useEffect(() => {
-    const checkHealth = async () => {
+    const checkHealth = async (signal: AbortSignal) => {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort("Health check timeout"), 8000);
+      // Stopping the poller (unmount) aborts the probe too; that is not a server failure.
+      const stopProbe = () => controller.abort();
+      signal.addEventListener("abort", stopProbe, { once: true });
       try {
         // Use lightweight liveness probe (single SELECT 1) instead of the
         // heavy /api/monitoring/health observability endpoint. The heavy
@@ -34,6 +37,7 @@ export default function MaintenanceBanner() {
           signal: controller.signal,
           cache: "no-store",
         });
+        if (signal.aborted) return;
         if (res.ok) {
           consecutiveFailuresRef.current = 0;
           dismissedUntilRecoveryRef.current = false;
@@ -48,6 +52,7 @@ export default function MaintenanceBanner() {
           }
         }
       } catch {
+        if (signal.aborted) return;
         consecutiveFailuresRef.current += 1;
         if (consecutiveFailuresRef.current >= 2 && !dismissedUntilRecoveryRef.current) {
           setShow(true);
@@ -55,6 +60,7 @@ export default function MaintenanceBanner() {
         }
       } finally {
         clearTimeout(timeoutId);
+        signal.removeEventListener("abort", stopProbe);
       }
     };
 

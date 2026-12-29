@@ -33,7 +33,7 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-Diegimui naudokite kasą su savo priklausomybės medžiu. Kad atitiktumėte CI npm versiją, naudokite [config/ci/toolchain.json](config/ci/toolchain.json) esantį kaištį.
+Diegimui naudokite kasą su savo priklausomybės medžiu. Kad atitiktumėte CI npm versiją, naudokite [config/ci/toolchain.json](../../../config/ci/toolchain.json) esantį kaištį.
 
 `setup:dev` paruošia užrakintą Bun vykdomąjį failą, patikrina įdiegtas vietines vykdymo vietas, sinchronizuoja `.env` ir įdiegia Husky kabliukus. Prieš paleisdami integravimo rinkinį vietoje, paruoškite vykdomąjį failą OpenCode.
 
@@ -48,13 +48,13 @@ Paleiskite `npm run env:sync`, kad sukurtumėte `.env` iš šablono arba pridėt
 
 Pagrindiniai plėtros kintamieji:
 
-| Kintamasis             | Plėtros numatytoji vertė  | Aprašymas                         |
-| ---------------------- | ------------------------- | --------------------------------- |
-| `PORT`                 | `20128`                   | Serverio prievadas                |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`  | Bazinė URL priekinei daliai       |
-| `JWT_SECRET`           | (sugeneruota paleidžiant) | JWT pasirašymo paslaptis          |
-| `INITIAL_PASSWORD`     | `CHANGEME`                | Pirmasis prisijungimo slaptažodis |
-| `APP_LOG_LEVEL`        | `info`                    | Žurnalo žodiškumo lygis           |
+| Kintamasis             | Plėtros numatytoji vertė  | Aprašymas                                                                                                                                           |
+| ---------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                   | Serverio prievadas                                                                                                                                  |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`  | Bazinė URL priekinei daliai                                                                                                                         |
+| `JWT_SECRET`           | (sugeneruota paleidžiant) | JWT pasirašymo paslaptis                                                                                                                            |
+| `INITIAL_PASSWORD`     | _(nustatyta)_             | Neprivalomas pirmojo įkrovos slaptažodis; palikite nenustatytą prisijungimo vedliui (vienkartinis įkrovos atpažinimo raktas žurnaluose negrįžtamai) |
+| `APP_LOG_LEVEL`        | `info`                    | Žurnalo žodiškumo lygis                                                                                                                             |
 
 ### Prietaisų skydelio nustatymai
 
@@ -192,7 +192,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -216,7 +216,10 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 Aprėpties pastabos:
 
 - `npm run test:coverage` išvalo `coverage/` prieš paleisdamas `c8`. Jis matuoja pagrindinio įrenginio testavimo rinkinio šaltinio aprėptį, neįtraukia `tests/**` ir apima `open-sse/**`.
-- Ištraukimo užklausos turi išlaikyti aprėpties vartus** 60%+** statements/lines/functions/branches
+- Jo `--check-coverage` vėliavėlės užtikrina 60 % statements/lines/functions/branches. Tai yra absoliuti [`AGENTS.md`](../../../AGENTS.md) 9 griežtos taisyklės žemiausia riba, o ne juosta, kuri nusprendžia dėl traukimo prašymo.
+- Blokavimo juosta yra aprėpties reketas: `coverage.*` metrika [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), vertinama pagal CI** Aprėptis** patikrinti. Skaitykite dabartines reikšmes iš to failo, o ne iš dokumento: leidimas jas sugriežtina naudojant `npm run quality:ratchet -- --update`. Važiuojant per 60 % grindų, reketas vis tiek gali sugesti.
+- Įprastoje kūrimo mašinoje monolitinis `npm run test:coverage` gali nesibaigti. Visas rinkinys įrašo dešimtis gigabaitų neapdorotos V8 aprėpties, o `c8` visą tai sulanksto paleidimo pabaigoje. CI taip nepaleidžia. Kiekviena vieneto skeveldra sulenkia savo aprėptį, o aprėpties užduotis sujungia skeveldros rezultatus į vieną ataskaitą ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), skyriai „Vieno aprėptis: sujungta per skeveldrą“ ir „Aprėpties reketas veikia `test-coverage`“).
+- Norėdami perskaityti rezultatą, kuris nusprendžia dėl ištraukimo užklausos, atidarykite jį** Aprėptis** patikrinti. Darbo suvestinėje pateikiama aprėpties ataskaita ir reketo rezultatas, o `coverage-report` artefakte yra `coverage-summary.json` ir `coverage-report.md`. Darbas vykdomas tik tada, kai paleidžiama ir praėjo kiekviena vieneto šukė. Ištraukimo užklausos juodraštyje, ištraukimo užklausoje CI klasifikuojamas kaip be kodo pakeitimų arba po raudonos skeveldros,** Aprėptis** rodomi kaip praleisti, be santraukos ar artefakto. Dėl ne juodraščio ištraukimo užklausos, kuri pakeičia kodą ir buvo atidaryta iš šios saugyklos filialo,**PR aprėpties komentaras** darbas paskelbia ataskaitą kaip komentarą. Kai aprėptis nebuvo paleista, komentare sakoma, kad aprėpties artefaktas nebuvo pasiekiamas.
 - Jei PR pakeičia gamybos kodą `src/`, `open-sse/`, `electron/` arba `bin/`, jis turi pridėti arba atnaujinti automatinius testus tame pačiame PR
 - `npm run coverage:report` spausdina išsamią ataskaitą po failo iš naujausios aprėpties paleidimo
 - `npm run test:coverage:legacy` išsaugo senesnę metriką istoriniam palyginimui
@@ -224,7 +227,7 @@ Aprėpties pastabos:
 
 ### Ištraukimo užklausos reikalavimai
 
-Prieš atidarydami PR, naudokite [indėlio auksinį kelią,](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) kad paleistumėte sufokusuotą ciklą tam, ką pakeitėte. Visas komplektas (4 CI skeveldros), Vitest,** 60%+** aprėpties vartai, o už gamybinę versiją atsako CI— jų vykdymas vietoje neprideda jokio signalo, PR patikrinimai dar neduos jums, o mažesniuose įrenginiuose ji gali prisotinti pagrindinį kompiuterį (#8084):
+Prieš atidarydami PR, naudokite [indėlio auksinį kelią,](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) kad paleistumėte sufokusuotą ciklą tam, ką pakeitėte. Už visą vienetų rinkinį (suskaldytas CI, žr. [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, aprėpties grindys ir reketas (žr. „Aprėpties pastabos“ aukščiau) ir gamybos versijos yra CI atsakomybė — jų vykdymas vietoje neprideda jokio signalo, kurio PR patikrinimai dar neduos, o mažesniuose įrenginiuose jis gali prisotinti pagrindinį #8084:
 
 - Paleiskite bandomuosius failus, apimančius jūsų pakeitimą: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - Paleisti `npm run lint`
@@ -425,7 +428,7 @@ Parašykite vienetinius testus kataloge `tests/unit/`, kurie apimtų bent:
 - [ ] Klaidų atsakymai nukreipiami per `buildErrorBody()` / `sanitizeErrorMessage()` — atsakymo elementuose nėra neapdorotų krūvos pėdsakų (žr. [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md) )
 - [ ] Apvalkalo komandos (`exec` / `spawn`) perduoda vykdymo reikšmes per `env`, o ne per eilutės interpoliaciją
 - [ ] Visi įėjimai patvirtinti naudojant Zod schemas
-- [ ] Pakeitimų žurnalas** fragmentas** įtraukta į `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md`, kad būtų atlikti vartotojui skirti pakeitimai (žr. [`changelog.d/README.md`](./changelog.d/README.md) ) — do** ne** tiesiogiai redaguoti `CHANGELOG.md` ; fragmentai yra sujungiami išleidimo metu ir niekada neprieštarauja PRs
+- [ ] Pakeitimų žurnalas** fragmentas** įtraukta į `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md`, kad būtų atlikti vartotojui skirti pakeitimai (žr. [`changelog.d/README.md`](../../../changelog.d/README.md) ) — do** ne** tiesiogiai redaguoti `CHANGELOG.md` ; fragmentai yra sujungiami išleidimo metu ir niekada neprieštarauja PRs
 - [ ] Atnaujinta dokumentacija (jei taikoma)
 - [ ] Nauji CodeQL / slapto nuskaitymo įspėjimai neatidaryti arba atmesti su techniniu pagrindimu, nurodant atitinkamą `docs/security/` dokumentą
 - [ ] Maršrutai , kurie sukuria antrinius procesus (`/api/mcp/`, `/api/cli-tools/runtime/`) klasifikuojamus kaip `isLocalOnlyPath()` `src/server/authz/routeGuard.ts` — žr. [griežtą taisyklę #15](docs/security/ROUTE_GUARD_TIERS.md)

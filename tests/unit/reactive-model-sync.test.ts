@@ -186,3 +186,19 @@ test("test 14: claude live non-200 uses catalog fallback, not empty 502", () => 
   );
   assert.doesNotMatch(tail, /if\s*\(\s*!response\.ok\s*\)[\s\S]{0,500}status:\s*502/);
 });
+
+test("resetting a zero cooldown restores the default window", async (t) => {
+  t.after(() => __resetReactiveModelSyncForTests());
+  __resetReactiveModelSyncForTests(0);
+  installCountingSync();
+  assert.equal(maybeTriggerReactiveModelSync("agy", "reset-window"), true);
+  await flushMicrotasks();
+  assert.equal(maybeTriggerReactiveModelSync("agy", "reset-window"), true);
+  await flushMicrotasks();
+
+  __resetReactiveModelSyncForTests();
+  installCountingSync();
+  assert.equal(maybeTriggerReactiveModelSync("agy", "reset-window"), true);
+  await flushMicrotasks();
+  assert.equal(maybeTriggerReactiveModelSync("agy", "reset-window"), false);
+});

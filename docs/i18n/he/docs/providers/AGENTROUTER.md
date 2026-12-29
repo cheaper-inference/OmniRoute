@@ -97,24 +97,23 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 
 ---
 
-## פרטי תמונת התעבורה
+## פרטי תמונת חוט
 
-לצורך עיון, הגשר התואם ל-cc שולח את הפרטים הבאים בכל בקשה
-לשירות החיצוני (ראו `open-sse/services/claudeCodeCompatible.ts`):
+לעיון, הגשר התואם cc שולח את הדברים הבאים בכל בקשה במעלה הזרם (ראה `open-sse/services/claudeCodeCompatible.ts`):
 
-| כותרת                                       | ערך                                                                                    |
-| ------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `Authorization`                             | `Bearer <api-key>`                                                                     |
-| `User-Agent`                                | `claude-cli/2.1.280 (external, sdk-cli)`                                               |
-| `anthropic-version`                         | `2023-06-01`                                                                           |
-| `anthropic-beta`                            | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`               |
-| מתג בטא להסתרת חשיבה לכל חיבור              | מוסיף `redact-thinking-2026-02-12` לשירותים חיצוניים שדורשים במפורש זרמי חשיבה מוסתרים |
-| מתג חשיבה מסוכמת לכל חיבור                  | מוסיף `display: "summarized"` לבקשות חשיבה תואמות CC שלא הגדירו כבר מצב תצוגה          |
-| `anthropic-dangerous-direct-browser-access` | `true`                                                                                 |
-| `x-app`                                     | `cli`                                                                                  |
-| `X-Stainless-*`                             | כותרות שונות של Stainless SDK (שפה, גרסת חבילה, מערכת הפעלה, ארכיטקטורה וכו׳)          |
+| כּוֹתֶרֶת                                       | עֵרֶך                                                                                             |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `Authorization`                             | `Bearer <api-key>`                                                                              |
+| `User-Agent`                                | `claude-cli/2.1.347 (external, sdk-cli)`                                                        |
+| `anthropic-version`                         | `2023-06-01`                                                                                    |
+| `anthropic-beta`                            | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                        |
+| החלפת ביטא של עריכת חשיבה לכל חיבור         | מוסיף `redact-thinking-2026-02-12` עבור זרמים במעלה הזרם הדורשים באופן ספציפי זרמי חשיבה ערוכים |
+| החלפת חשיבה מסוכמת לכל חיבור                | מוסיף `display: "summarized"` ל- CC בקשות חשיבה תואמות שלא קבעו כבר מצב תצוגה                   |
+| `anthropic-dangerous-direct-browser-access` | `true`                                                                                          |
+| `x-app`                                     | `cli`                                                                                           |
+| `X-Stainless-*`                             | כותרות SDK שונות מנירוסטה (lang, גרסת חבילה, OS, arch וכו')                                     |
 
-כך מתאפשר לבקשות לעבור את ה-WAF / רשימת הלקוחות המורשים של השירות החיצוני.
+זה מה שמאפשר לבקשות לעבור את רשימת ההיתרים של WAF / לקוח במעלה הזרם.
 
 ---
 

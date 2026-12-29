@@ -380,7 +380,9 @@ export const builtinSkills: Record<string, SkillHandler> = {
       content,
       provider_options,
       strict_filters,
-      apiKeyId: context.apiKeyId || null,
+      // Scope and cost follow the key that sent the request; callers without one keep apiKeyId.
+      apiKeyId:
+        context.requestApiKeyId === undefined ? context.apiKeyId || null : context.requestApiKeyId,
     });
     return {
       success: true,

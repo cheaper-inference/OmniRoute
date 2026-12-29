@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Efektem haka jest łatka o stałym zakresie. `stream` zawsze zachowuje wartość, z jaką żądanie zostało przyjęte, więc hak nie może przełączać wywołania pomiędzy przesyłaniem strumieniowym i nie przesyłaniem strumieniowym. Hak zmieniający `model` jest ponownie sprawdzany pod kątem reguł modelu klucza API : stosowany jest model, którego klucz może używać, a model, którego klucz nie może używać, blokuje żądanie z etykietą 403 `plugin_block` (linia logu `plugin_body_patch_denied` to rejestruje). Żądanie bez klucza API lub klucza bez reguły modelu nie jest ograniczone. Komunikaty i pola próbkowania można nadal zmieniać.
+
 ### `addMetadata(metadata): PluginResult`
 
 Dołącz metadane do kontekstu żądania.
@@ -181,6 +183,10 @@ Typy pól: `string`, `number`, `boolean`, `select`
 Opcje pól: `default`, `min`, `max`, `enum`, `description`
 
 Wartości konfiguracji są utrwalane w bazie danych i są dostępne za pośrednictwem strony konfiguracji pulpitu nawigacyjnego.
+
+Wtyczka zainstalowana na dysku otrzymuje własną konfigurację jako `ctx.config` na każdym haku: wartości domyślne `configSchema` są zastępowane przez zapisane wartości, odczytywane w czasie połączenia. `onResponse` nazywa się `(ctx, response)`, a `onError` `(ctx, error)`, przy czym `error` zredukowane jest do `{ name, message }`; obie wartości są również dostępne jako `ctx.response` i `ctx.error`.
+
+To, co `onRequest` zapisuje do `ctx.metadata`, zwrócone czy nie, jest widoczne dla `onResponse` i `onError` tego samego żądania klienta, włączając w to próbę przełączenia awaryjnego, która pomija `onRequest`. Zdarzenie zakończenia strumienia nie zawiera metadanych: skoreluj je za pomocą `requestId`.
 
 ## Wbudowane zdarzenia
 
