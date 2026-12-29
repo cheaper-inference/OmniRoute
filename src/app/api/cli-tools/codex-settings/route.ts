@@ -184,7 +184,9 @@ function mergeModelSettings(doc: TomlDoc, settings: CodexCliSettings, apiKey: st
   const normalizedBaseUrl = normalizeCodexBaseUrl(baseUrl, "responses");
   const providers = asRecord(doc.model_providers);
   const currentOmniRoute = asRecord(providers.omniroute);
+  // An entry made for Codex Desktop names the same variable, which the CLI may not have.
   const keepEnvironmentKey =
+    !isDesktopProvider(currentOmniRoute) &&
     currentOmniRoute.base_url === normalizedBaseUrl &&
     currentOmniRoute.env_key === "OMNIROUTE_API_KEY";
   deleteOwnedRootUrl(doc, normalizedBaseUrl);
