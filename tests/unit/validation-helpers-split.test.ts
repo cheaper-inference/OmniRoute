@@ -52,7 +52,7 @@ test("urlHelpers: normalizeBaseUrl trims + strips trailing slash; addModelsSuffi
 
 test("headers: buildBearerHeaders sets Authorization; builders vary the scheme", () => {
   assert.equal(headers.buildBearerHeaders("k").Authorization, "Bearer k");
-  assert.equal(headers.buildClarifaiHeaders("k").Authorization, "Key k");
+  assert.equal(headers.buildKeyHeaders("k").Authorization, "Key k");
   assert.equal(headers.buildTokenHeaders("k").Authorization, "Token k");
   assert.equal(headers.buildBearerHeaders("").Authorization, undefined); // empty key → no auth header
 });

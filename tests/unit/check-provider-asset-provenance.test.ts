@@ -712,7 +712,9 @@ test("repository provider asset manifest covers the audited 147-file snapshot", 
     // contributor-supplied mark with no pinned upstream source: proven 74 → 73,
     // unresolved 6 → 7.
     // BharatCode (#24225) adds one unresolved contributor-supplied logomark: 152 → 153.
-    /153\/153 registered; proven=73 probable=72 unresolved=8; duplicate-groups=1/
+    // The icons of four retired providers are removed: Lambda AI (proven 73 → 72) and
+    // CrofAI, Galadriel and the Gitlawb GMI Cloud route (probable 72 → 69): 153 → 149.
+    /149\/149 registered; proven=72 probable=69 unresolved=8; duplicate-groups=1/
   );
 });
 
