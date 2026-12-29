@@ -4,6 +4,7 @@ import {
   mapComboResponse,
   mapRequestFailure,
   mapSingleModelResponse,
+  readJsonBody,
 } from "@/app/(dashboard)/dashboard/models/catalogTestResponses";
 
 const OK = { ok: true, status: 200 };
@@ -181,5 +182,48 @@ describe("mapRequestFailure", () => {
     expect(
       mapRequestFailure({ targetType: "combo", comboName: "fast" }, "boom", TESTED_AT)
     ).toMatchObject({ id: "combo:fast", targetType: "combo", error: "boom" });
+  });
+});
+
+describe("incomplete catalog responses", () => {
+  it("preserves JSON objects and treats non-object or unreadable bodies as empty", async () => {
+    const body = { results: { a: { status: "ok" } } };
+    expect(await readJsonBody({ json: async () => body })).toEqual(body);
+    for (const value of [null, [], "unavailable", 42]) {
+      expect(await readJsonBody({ json: async () => value })).toEqual({});
+    }
+    expect(await readJsonBody(new Response("not JSON"))).toEqual({});
+  });
+
+  it("uses the HTTP outcome when the single model status is missing", () => {
+    expect(mapSingleModelResponse("alpha", "a", OK, {}, TESTED_AT)).toMatchObject({
+      status: "ok",
+      statusCode: 200,
+    });
+    const failed = mapSingleModelResponse(
+      "alpha",
+      "a",
+      { ok: false, status: 503 },
+      { statusCode: "200", error: { message: "  " } },
+      TESTED_AT
+    );
+    expect(failed.status).toBe("error");
+    expect(failed.statusCode).toBe(503);
+    expect(failed.error).toBeUndefined();
+  });
+
+  it("distinguishes missing batch entries from reported failures without a status", () => {
+    const batch = { providerId: "alpha", modelIds: ["a", "b", "c"] };
+    expect(mapBatchResponse(batch, OK, { results: [] }, TESTED_AT)).toEqual([]);
+    const results = mapBatchResponse(
+      batch,
+      OK,
+      {
+        results: { a: null, b: { error: { message: "Unavailable" } }, c: "invalid" },
+      },
+      TESTED_AT
+    );
+    expect(results).toHaveLength(1);
+    expect(results[0]).toMatchObject({ modelId: "b", status: "error", error: "Unavailable" });
   });
 });

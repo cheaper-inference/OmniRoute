@@ -6,25 +6,8 @@
 
 @AGENTS.md
 
-**Minden projektszabály a [`AGENTS.md`](AGENTS.md) ban él** — az igazság egyetlen forrása minden AI asszisztens számára; a fenti import már betölti. Ne adja ide újra a projektszabályokat. Az alábbiakban minden Claude ONLY `AGENTS.md` — vonatkozik.
-
-## Munkafa elkülönítése — Claude Kód sajátosságai
-
-- Erősítse meg az alapelágazást a kezelővel `AskUserQuestion` (Kemény szabály #19) segítségével, hacsak nem mondták már.
-- Hozzuk létre a munkafát a `scripts/dev/new-worktree.sh <branch> <confirmed-base>` ( `.claude/worktrees/` alatt landol, `node_modules` kemény linkekkel másolja, és `.husky/_` másolja), majd hívjuk meg `EnterWorktree` `path`. Mindig adja át a bázist: enélkül a szkript a legmagasabb `release/*` választja, amely nem biztos, hogy az operátor által megerősített. A `EnterWorktree` által önmagában létrehozott munkafának nincsenek se hard linkjei, se horgjai, így nem fut benne pre-commit kapu.
+Az összes közreműködő által megosztott szabályok [AGENTS.md](../../../AGENTS.md) nyelvűek. A fenti import betölti őket.
 
 ## Subagents és git
 
-Minden alágens, amely megérinti a git-et (ügynökeszköz vagy munkafolyamat-szkript), megkapja a kemény szabály #22 a `git stash` ban parancsát — promptjában, a rejtett incidens rögzített megismétlődése egy alágensen keresztül történt.
-
-## Műtermékek tervezése — szuperhatalmak útvonalának felülbírálása
-
-A szuperképességi készségek bejelentik az alapértelmezett értékeket `docs/superpowers/plans/`, `docs/superpowers/specs/` és `docs/research/` alatt. Írás előtt írja át mindegyiket `_tasks/` megfelelőjükre `AGENTS.md` → "Planning & Research Artifacts"-ban, és véglegesítse `git -C _tasks …`-vel, soha ne a fő repóban.
-
-## Scratch fájlok — `_artifacts/`, nem `/tmp`
-
-Ez a projekt felülírja a kábelköteg munkamenet scratchpadját (`/tmp/claude-*/…`). Írjon ideiglenes fájlokat — export, generált zip, egyszeri köztes kimenetek — - `/home/diegosouzapw/dev/proxys/OmniRoute/_artifacts/`: egy gitignorált gyökér `_*` elérési út, így az operátor egy helyen talál és töröl minden karcolást. A tartós tervek, specifikációk, kutatások és átadások helyett `_tasks/` (Hard Rule #23) kerül sor.
-
-## Piros alap
-
-A felgyülemlett vörös állapot (alapcsúcs + red PRs) kiürítéséhez használja a `/sweep-reds` készségeket.
+Amikor munkát adsz a Gitnek egy segédügynöknek, az utasításaiba foglald bele a `git stash` tiltását #22a kemény szabályból.

@@ -23,6 +23,7 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   "agy",
   "kiro",
   "amazon-q",
+  "rosebud",
   "github",
   "codex",
   "codex-app-server",
@@ -44,16 +45,22 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   "minimax-cn",
   "crof",
   "mistral",
+  "mistral-vibe",
   "clinepass",
   "nanogpt",
   "nan",
+  // EVREN account-wide token windows (GET /v1/quota).
+  "evren",
   // Apmix (apmix.ai) — monthly weighted-token allowance + self-set daily/weekly caps
   // + top-up credits (GET https://api.apmix.ai/v1/usage, Bearer key)
   "apmix",
   "deepseek",
+  "cheaperinference",
   // StepFun account balance (GET /v1/accounts; see usage/stepfun.ts — the
   // base-URL override selects China vs international platform)
   "stepfun",
+  // InfCode seat/shared-pool credits (Token Infinity user center; see usage/infcode.ts)
+  "inf-code",
   "moonshot",
   "kimi",
   "xiaomi-mimo",
@@ -94,6 +101,8 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   "conol-web",
   "cnl",
   "synthetic",
+  // OpenAdapter 5h/7d/30d plan windows (GET /v1/usage)
+  "openadapter",
   "syntx",
   "stx",
   // Alibaba Coding Plan triple-window quota (#9603 UI gap — fetcher existed, list entry missing)
@@ -106,9 +115,6 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   "tokenrouter",
   // Kilo Code personal USD balance (GET /api/profile/balance, existing OAuth token)
   "kilocode",
-  // MegaBrain plan session + weekly limits (GET /api/profile/limits, OAuth token or mb-v1 key)
-  "megabrain",
-  "mb",
   // OpenRouter key limits + account credits (GET /api/v1/key + /api/v1/credits)
   "openrouter",
   // Muse Code has no live quota endpoint; its fetcher surfaces persisted subscription metadata.

@@ -23,41 +23,41 @@ Iż-żewġ profili hawnhekk huma **għażliet ta’ scale-out għal deployments 
 
 ## Iż-żewġ profili
 
-### `memory` — Sidecar tal-Memorja Vettorjali Qdrant
+### `memory` — Qdrant Vector Memory Sidecar
 
-**Meta għandek tattivah:**
+**Meta taqleb:**
 
-- > 1M embeddings għal kull deployment (sqlite-vec jibda jonqos fil-prestazzjoni fuq skala kbira).
-- Deployment b’diversi repliki li jeħtieġ stat vettorjali kondiviż bejn `omniroute-1/2/3`.
+- > 1M inkorporazzjonijiet għal kull skjerament (sqlite-vec jibda jonqos fuq skala).
+- Skjerament multi-repliki li jeħtieġ stat tal-vettur kondiviż madwar `omniroute-1/2/3`.
 - Diġà għandek cluster Qdrant estern (Qdrant Cloud, on-prem).
 
-**X’iżid:**
+**Dak li żżid:**
 
-| Servizz  | Image                   | Ports       | Noti                                                   |
+| Servizz  | Immaġni                 | Portijiet   | Noti                                                   |
 | -------- | ----------------------- | ----------- | ------------------------------------------------------ |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | Indiċi HNSW; volum persistenti `omniroute_qdrant_data` |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW indiċi; volum persistenti `omniroute_qdrant_data` |
 
-**Attivazzjoni:** issettja `qdrantEnabled = true` fl-interfaċċa tal-Utent tas-Settings **jew** issettja l-env `QDRANT_HOST=qdrant`. Ara [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) għar-regoli ta’ preċedenza (tabella tas-settings → varjabbli env → valur awtomatiku).
+**Attivazzjoni:** flip `qdrantEnabled = true` -Settings UI** jew** issettja `QDRANT_HOST=qdrant` env. Ara [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) għar-regoli ta' preċedenza (settings table → env var → default).
 
-**Varjabbli env:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (ara l-linji 1672-1683 ta’ `.env.example`).
+**Env vars:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (ara `.env.example` linji 1672-1683).
 
-### `bifrost` — Sidecar tar-Router tal-Livell 1 Bifrost
+### `bifrost` — Bifrost Tier-1 Router Sidecar
 
-**Meta għandek tattivah:**
+**Meta taqleb:**
 
-- Tħaddem ≥3 repliki ta’ `omniroute` u trid li r-rotazzjoni tal-providers tkun iċċentralizzata fi proċess Go wieħed.
-- Trid wiċċ wieħed għall-awditjar/logging tat-talbiet lill-providers upstream mir-repliki kollha.
-- Trid skalabbiltà orizzontali tas-saff tar-routing tal-Livell 1 indipendentement mir-repliki ta’ OmniRoute.
+- Inti tmexxi ≥ 3 repliki `omniroute` u trid rotazzjoni tal-fornitur ċentralizzata fi proċess wieħed Go.
+- Trid wiċċ audit/logging wieħed għal talbiet upstream-fornitur fir-repliki kollha.
+- Trid skalar orizzontali tas-saff tar-routing Tier-1 indipendenti mir-repliki OmniRoute.
 
-**X’iżid:**
+**Dak li żżid:**
 
-| Servizz   | Image                             | Ports  | Noti                                                                                     |
-| --------- | --------------------------------- | ------ | ---------------------------------------------------------------------------------------- |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Router tal-Livell 1 ibbażat fuq Go; volum persistenti għal-logs `omniroute_bifrost_logs` |
+| Servizz   | Immaġni                           | Portijiet | Noti                                                                    |
+| --------- | --------------------------------- | --------- | ----------------------------------------------------------------------- |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`    | Go-based Tier-1 router; zkuk persistenti volum `omniroute_bifrost_logs` |
 
-**Attivazzjoni:** issettja `BIFROST_BASE_URL=http://bifrost:8080` f’`.env.example`. Ir-rotta eżistenti tal-proxy sidecar f’[`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (miżjuda fi PR #4381) taqra dan awtomatikament.
+**Attivazzjoni:** issettja `BIFROST_BASE_URL=http://bifrost:8080` fi `.env.example`. Ir-rotta eżistenti tal-proxy sidecar [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (miżjuda PR #4381) se tieħu din awtomatikament.
 
-**Varjabbli env:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (ara l-linji 1685-1695 ta’ `.env.example`).
+**Env vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (ara `.env.example` linji 1685-1695).
 
 ## Dak li din il-PR espliċitament MA tagħmilx
 

@@ -1,0 +1,1 @@
+- **fix(dashboard):** the last token check in the header and the last settings sync in the sidebar are written in the language of the dashboard. They followed the language of the browser. ([#24025](https://github.com/cheaper-inference/OmniRoute/pull/24025))

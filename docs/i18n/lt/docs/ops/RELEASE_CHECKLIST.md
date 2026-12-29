@@ -36,7 +36,7 @@ npm run test:e2e           # neprivaloma, bet rekomenduojama
 
 `npm-publish.yml` skelbia per** npm patikima leidyba (OIDC)** pagal numatytuosius nustatymus: `stage-npm` užduotis (priglobta „github“) pakeičia GitHub id-žetoną į trumpalaikį npm kredencialą, skirtą tos — metu. Tai yra apeiti npm sankcijas dabar, kai žetonai, kurie praleidžia 2FA, yra panaikinami; jis atkuria visiškai automatinį srautą, kurį projektas turėjo iki v3.8.48, išlaikant WS1.3 garantiją (nutekėjęs prieigos raktas negali paskelbti vien — nėra prieigos rakto).
 
-**Vienkartinė sąranka (savininkas):** npmjs.com → paketas `omniroute` → Nustatymai → _Trusted Publisher_ → GitHub: savininkas `diegosouzapw`, repo `OmniRoute`, workflow `npm-publish.yml` (aplinka: nėra). Kol tai neegzistuoja, automatinis veiksmas nepavyksta naudojant `ENEEDAUTH`: iš naujo išsiųsti naudojant `publish_mode=staged` (žemiau) arba `direct`.
+**Vienkartinė sąranka (savininkas):** npmjs.com → paketas `omniroute` → Nustatymai → _Trusted Publisher_ → GitHub: savininkas `diegosouzapw`, repo `OmniRoute`, workflow `npm-publish.yml` (aplinka: nėra). Kol tai neegzistuoja, automatinis veiksmas nepavyksta naudojant `ENEEDAUTH`: iš naujo išsiųsti su `publish_mode=staged` (žemiau) arba `direct`.
 
 Išsiųskite `npm-publish.yml` kandidato nuorodoje su `dry_run=true`, kad patvirtintumėte jos tarą ir įdiegtumėte matricą nepaskelbus. Vykdymo suvestinė įrašo SHA-256.
 
@@ -51,7 +51,7 @@ npm-publish darbo eiga nebeskelbia tiesiogiai: ji paleidžia supakuotą tarbalą
 3. `npm stage approve <id>` — 2FA raginimas IS paskelbti. `npm stage reject <id>` išmeta.
 4. Tinklas po paskelbimo: patvirtinimo priemonė po paskelbimo (v3.8.49 plano WS1.4) įdiegia paskelbtą versiją iš viešojo registro į švarų konteinerį ir ją paleidžia.
 
-**Avarinis atsarginis variantas:** `workflow_dispatch` su `publish_mode=direct` atkuria senąjį tiesioginį `npm publish` (naudokite tik tuo atveju, jei pati inscenizacija veikia netinkamai; įrašykite kodėl).
+**Avarinis atsarginis atšaukimas:** `workflow_dispatch` su `publish_mode=direct` atkuria seną tiesioginį `npm publish` (naudokite tik tuo atveju, jei pati inscenizacija veikia netinkamai; įrašykite kodėl).
 
 **Vienkartinis grūdinimas (savininkas, npmjs.com):** sukonfigūruokite patikimą leidėją `omniroute` tik etapo režimu, kad nutekėjęs ilgalaikis prieigos raktas negalėtų `npm publish` tiesiogiai iš bet kurios — CI gali tik paleisti; tik savininko 2FA leidimai.
 
@@ -59,9 +59,19 @@ npm-publish darbo eiga nebeskelbia tiesiogiai: ji paleidžia supakuotą tarbalą
 
 **Docker Hub `latest` (reikalingas kiekviename stabiliame SemVer publikacijoje):** `docker-publish` darbo eiga turi būti pažymėta** tiek** `X.Y.Z` ir, kai `should-promote-latest.sh` sutinka, tai yra didžiausias stabilus SemVer, `:latest` su** tas pats santrauka** . Po darbo: „Hub `latest` santrauka prilygsta naujai SemVer santraukai ir `last_updated` perkelta. Nepalikite `:latest` senesnės versijos versijoje, o laidos pastabose kalbama apie pataisymus, kurie egzistuoja tik „git“. Sukurti greitas pradžias naudoti `:latest`; GitOps turėtų nuolat prisegti `X.Y.Z`. Žr. [Docker išleidimo kanalus](../guides/DOCKER_GUIDE.md#release-channels) ir #10317.
 
-**Docker Hub“ organizacijos saugykla (`cheaperinference/omniroute`):** Docker Hub negali perkelti saugyklos tarp vardų erdvių, todėl `diegosouzapw/omniroute` išsaugo savo ištraukimo istoriją ir kiekvieną leidimą, o `mirror-org-dockerhub` užduotis `docker-publish` nukopijuoja kiekvieną išleistą versiją (ir `:latest` kai paaukštinama) iš `ghcr.io/cheaper-inference/omniroute` į organizacijos saugyklą. Tam reikia `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` paslapčių; be jų darbas lieka žalias su įspėjimu „Docker Hub org veidrodis praleistas“, o kiti registrai skelbiami įprastai. Jei norite vėliau ten paskelbti išleistą versiją, paleiskite** Veiksmai → Veidrodinis Docker vaizdas į Docker Hub organizaciją → Paleisti darbo eigą** su `version=X.Y.Z` (ir `promote_latest` aukščiausios stabilios versijos atveju): jis kopijuoja esamus vaizdus, be perstatymo. Tos saugyklos Docker Hub“ apžvalga nustatyta ranka: ją redaguojantis API atmeta organizacijos prieigos prieigos raktus.
+**Docker Hub“ organizacijos saugykla (`cheaperinference/omniroute`):** Docker Hub negali perkelti saugyklos tarp vardų erdvių, todėl `diegosouzapw/omniroute` išsaugo savo ištraukimo istoriją ir kiekvieną leidimą, o `mirror-org-dockerhub` užduotis `docker-publish` nukopijuoja kiekvieną išleistą versiją (ir `:latest` kai paaukštinama) iš `ghcr.io/cheaper-inference/omniroute` į organizacijos saugyklą. Tam reikia `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` paslapčių; be jų darbas lieka žalias su įspėjimu „Docker Hub org veidrodis praleistas“, o kiti registrai skelbiami įprastai. Jei norite vėliau ten paskelbti išleistą versiją, paleiskite** Veiksmai → Veidrodinis Docker vaizdas į Docker Hub organizaciją → Paleisti darbo eigą** su `version=X.Y.Z` (ir `promote_latest` aukščiausios stabilios versijos atveju): jis kopijuoja esamus vaizdus, be perstatymo. Tos saugyklos Docker Hub“ apžvalga nustatyta ranka: ją redaguojantis API atmeta organizacijos prieigos prieigos raktus. Įklijuokite `deploy/dockerhub/README.md` turinį – tą patį failą, kurį publikavimo darbo eiga siunčia į `diegosouzapw/omniroute`.
 
 Ta pati darbo eiga taip pat nukopijuoja kiekvieną leidimą į seną GHCR paketą `ghcr.io/diegosouzapw/omniroute` iki 2027-06-30, todėl prie jo vis dar prisegti diegimai nuolat atnaujinami; jo indekse yra aprašymas „perkelta į `ghcr.io/cheaper-inference/omniroute`“. Jam reikalingas `GHCR_LEGACY_TOKEN` secret (klasikinis asmeninės prieigos raktas `diegosouzapw` su `write:packages`); be jo praleidžiamas darbas su įspėjimu „Senas GHCR veidrodis praleistas“.
+
+### Kandidatas į šaldytą atvaizdą
+
+`docker-publish` praleidžia pastūmimus į atleidimo šaką, kai ji nustoja būti numatytoji šaka. Prieš pažymėdami, paleiskite rankiniu būdu**Docker kandidato vaizdas** su `ref` nustatyta į fiksuoto leidimo šaką arba visišką įsipareigojimą SHA. Darbo eiga sukuria vaizdą, tikrina prisijungimo duomenis ir prieigos raktus ir pagal numatytuosius nustatymus išlaiko vaizdą kaip 3 dienų paleidžiamą artefaktą jo neskelbdamas.
+
+### DigitalOcean Marketplace vaizdas
+
+Kai darbo eiga pasiekia numatytąją šaką, [DigitalOcean Marketplace vaizdo darbo eiga](../../.github/workflows/digitalocean-marketplace.yml) gali būti sėkminga** Paskelbti Docker Hub** paleisti stabilią žymą. Saugyklos kintamasis `DO_MARKETPLACE_AUTO` numatytasis neautomatinis išsiuntimas tik tada, kai nenustatyta arba `off`. Naudokite `build` momentinei nuotraukai ir HTTPS dūmų testui arba `submit`, kad taip pat išsiųstumėte patikrintą momentinę nuotrauką peržiūrėti. Automatiškai paleidžiama praleisti versijas su esama momentine nuotrauka.
+
+Išsiųskite rankiniu būdu kartu su leidimo versija, kad atkurtumėte. Numatytasis `submit=false` konstravimas ir dūmų bandymai; `submit=true` taip pat pateikia. Abiejuose aktyvikliuose reikia atitikti leidimo žymos ir `cheaperinference/omniroute:latest` santraukas. Kredencialų ir įrašo patvirtinimo ieškokite [vaizdo rinkinyje](../../deploy/digitalocean/README.md).
 
 ## Spartusis karštųjų pataisų kelias (žyma `hotfix`)
 
@@ -93,7 +103,7 @@ matricą be jokios žymos.
 - [ ] Visi šios versijos atidaryti Linear/issue elementai yra uždaryti arba perkelti į kitą etapą
 - [ ] CI žalia ant `release/vX.Y.0` šakos
 - [ ] Kode nėra `TODO(release)` žymeklių: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker pagrindinis vaizdas atnaujintas (šiuo metu `node:24.15.0-trixie-slim`)
+- [ ] Docker `runtime-os` pagrindinis vaizdas atnaujintas (šiuo metu `cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd`)
 
 ### Versija ir pakeitimų žurnalas
 
@@ -145,7 +155,7 @@ Visi su leidimu susiję įsipareigojimai turi atitikti `type(scope): subject` fo
 
 **Tinkami tipai:** `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `style`, `ci`
 
-**Galiojančios apimties:** `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker` `executors` `ci` `authz` `mcp`, `a2a`, `memory`, `skills`, `cloud-agent`, `guardrails`, `compression`, `auto-combo`, `resilience`, `providers`, `translator`, `domain`
+**Galiojančios apimties:** `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker` `authz` `ci` `executors` `mcp`, `a2a`, `memory`, `skills`, `cloud-agent`, `guardrails`, `compression`, `auto-combo`, `resilience`, `providers`, `translator`, `domain`
 
 Neveikiantys pakeitimai: po apimties pridėkite `BREAKING CHANGE:` poraštę arba `!` (pvz., `feat(api)!: drop /v0`).
 
@@ -165,7 +175,7 @@ Neveikiantys pakeitimai: po apimties pridėkite `BREAKING CHANGE:` poraštę arb
 
 ### i18n
 
-- [ ] `npm run i18n:check` išeina iš 0 — vertimo būsenos (`.i18n-state.json`) sinchronizuodamas su šaltinio dokumentais (griežtuoju režimu nėra nukrypusių šaltinių; įspėjimo režimo patarimas yra priimtinas, kai dokumentai pataisyti paskutinę minutę, tačiau prieš priskiriant žymą turi būti 0)
+- [ ] `npm run i18n:check` išeina iš 0 — vertimo būsenos (`.i18n-state.json`) sinchronizuodamas su šaltinio dokumentais (griežtuoju režimu nėra nukrypusių šaltinių; įspėjimo režimo patarimas yra priimtinas, kai dokumentai pataisyti paskutinę minutę, bet prieš priskiriant žymą turi būti 0)
 - [ ] `npm run i18n:check-ui-coverage` išeina iš 0 — kiekvienos UI lokalės 80 % aprėpties ribose arba virš jos
 - [ ] `npm run i18n:sync-ui:dry` praneša apie 0 trūkstamų raktų visose 66 tikslinėse lokalėse (kiekvienoje lokalėje, išskyrus `en` šaltinį)
 - [ ] Jei pasikeitė šaltinio anglų kalbos dokumentai, prieš pažymėdami paleiskite `npm run i18n:run` (reikia `OMNIROUTE_TRANSLATION_API_KEY` `.env`)
@@ -270,7 +280,7 @@ Naudodami lengvą rsync srautą naudokite įgūdžius — no `npm pack`, no `npm
   - Pridedama prie išleidimo pastabų / tinklaraščio įrašo
 - [ ] Atnaujinkite GitHub Discussions / Discord su pranešimu apie išleidimą
 - [ ] Atidarykite kitos versijos etapą
-- [ ] Jei kritiška: prisegkite diskusiją arba įrašą `news.json` kad gautumėte reklamjuostę programoje
+- [ ] Jei kritiška: prisegkite diskusiją arba įrašą `news.json` kad galėtumėte naudoti reklamjuostę programoje
 
 ### Radaro viešojo paleidimo vartai
 

@@ -405,6 +405,8 @@ export interface TlsFetchOptions {
   body?: WreqBodyInit;
   redirect?: RequestRedirect;
   signal?: AbortSignal | null;
+  /** Per-request timeout floor (e.g. long synchronous video generations). */
+  timeoutMs?: number;
   /** Exact resolved proxy. Undefined preserves legacy environment lookup; null means direct. */
   proxy?: string | null;
   /** Stable account/connection identity used to isolate cookies and circuit state. */
@@ -611,6 +613,16 @@ function toNativeResponse(
  * TLS Client — browser TLS fingerprint spoofing via wreq-js (profile follows the installed catalog).
  * Sessions, cookie jars, and circuit state are isolated by account scope and exact proxy.
  */
+function resolveTlsFetchTimeoutMs(options: TlsFetchOptions): number {
+  const timeoutMs = options.timeoutMs;
+  if (typeof timeoutMs === "number" && Number.isFinite(timeoutMs) && timeoutMs > 0) {
+    return Math.floor(timeoutMs);
+  }
+  return getTlsClientTimeoutConfig(process.env, (message) => {
+    console.warn(`[TlsClient] ${message}`);
+  }).timeoutMs;
+}
+
 export class TlsClient {
   private readonly createSessionFn: CreateSessionFn | null;
   private readonly sessions = new Map<string, WreqSession>();
@@ -981,9 +993,7 @@ export class TlsClient {
       if (!session) throw new Error("wreq-js not available");
       this.retainSession(key);
       sessionUseRetained = true;
-      const { timeoutMs } = getTlsClientTimeoutConfig(process.env, (message) => {
-        console.warn(`[TlsClient] ${message}`);
-      });
+      const timeoutMs = resolveTlsFetchTimeoutMs(options);
 
       const wreqOptions: Record<string, unknown> = {
         method: (options.method || "GET").toUpperCase(),

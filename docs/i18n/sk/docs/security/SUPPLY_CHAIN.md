@@ -4,13 +4,13 @@
 
 ---
 
-OmniRoute zverejňuje artefakty npm + Docker. Tieto brány poskytujú provenienciu, inventár (SBOM) a skenovanie CVE, všetko OSS, zapojené do pracovných postupov uvoľnenia.** Poradne-prvé** postoj — teraz hlásia, po prvom uvoľnení zelenej farby povýšia na blokovanie.
+OmniRoute zverejňuje artefakty npm + Docker. Tieto brány poskytujú provenienciu, inventár (SBOM) a skenovanie CVE, všetko OSS, zapojené do pracovných postupov vydania.** Poradne-prvé** postoj — teraz hlásia, po prvom uvoľnení zelenej farby povýšia na blokovanie.
 
 | Brána                      | Nástroj                                                                              | Kde                                               | Bloky?                              | Výstup                                            |
 | -------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------- | ----------------------------------- | ------------------------------------------------- |
 | pôvod SLSA (npm)           | `npm --provenance` (OIDC)                                                            | `npm-publish.yml`                                 | iba v prípade, že zverejnenie zlyhá | odznak npmjs / `npm audit signatures`             |
 | SBOM npm                   | `@cyclonedx/cyclonedx-npm`                                                           | `npm-publish.yml`                                 | iba ak zlyhá generácia              | Uvoľnite artefakt + aktíva                        |
-| obrázok SBOM               | `anchore/sbom-action` (syft)                                                         | `docker-publish.yml` (zlúčiť)                     | poradenské                          | CycloneDX artefakt                                |
+| obrázok SBOM               | `anchore/sbom-action` (syft)                                                         | `docker-publish.yml` (zlúčiť)                     | poradenské                          | CycloneDX workflow run artefakt                   |
 | SBOM obrazová atestácia    | BuildKit cez `docker/build-push-action` (`sbom: generator=…`, pripojený skener syft) | `docker-publish.yml` (zostava, všetky 4 varianty) | iba ak zlyhá zostavenie             | SPDX SBOM pripojený k indexu obrázkov v registri  |
 | Osvedčenie o pôvode obrazu | BuildKit cez `docker/build-push-action` (`provenance: mode=max`)                     | `docker-publish.yml` (zostava, všetky 4 varianty) | iba ak zlyhá zostavenie             | pôvod SLSA pripojený k indexu obrázkov v registri |
 | Trivy CVE (SARIF)          | `aquasecurity/trivy-action`                                                          | `docker-publish.yml` (zlúčiť)                     | poradenské                          | SARIF (HIGH+CRITICAL) → karta Zabezpečenie        |
@@ -24,7 +24,7 @@ Obrázok používa račňa CVE** dva kroky** v `docker-publish.yml`: krok SARIF 
 
 ## Overovanie obrazových atestácií
 
-Overené SPDX SBOM pokrýva konečnú fázu obrazu, čo je predvolená hodnota BuildKit. Úloha `merge` stále používa `anchore/sbom-action` na publikovanie doplnkového CycloneDX SBOM ako artefaktu spustenia pracovného toku pre verzie iné ako `main`.
+Overené SPDX SBOM pokrýva konečnú fázu obrazu, čo je predvolená hodnota BuildKit. Úloha `merge` stále používa `anchore/sbom-action` na publikovanie doplnkového CycloneDX SBOM ako artefaktu spustenia pracovného toku pre verzie iné ako `main`. Nie je pripojená k GitHub Release: úloha má iba `contents: read`, takže nahrávanie vydania akcie je vypnuté.
 
 Nahraďte `<version>` publikovanou verziou, ktorá obsahuje atestácie, a spustite tieto príkazy.
 

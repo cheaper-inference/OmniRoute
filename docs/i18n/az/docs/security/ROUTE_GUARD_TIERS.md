@@ -8,6 +8,8 @@
 
 Bütün OmniRoute idarəetmə API marşrutları üç qoruma səviyyəsindən birinə aid edilir. Təsnifat statikdir, `src/server/authz/routeGuard.ts` faylında müəyyən edilir və hər hansı digər auth budağı işləmədən əvvəl qiymətləndirilir.
 
+Microsoft Store nəşrində idarəetmə siyasəti əvvəlcə `LOCAL_ONLY` tətbiq edir, sonra məhdudlaşdırılmış marşrutlar üçün `403 STORE_EDITION_DISABLED` qaytarır. O, status və model oxunuşları da daxil olmaqla `/api/services` altında quraşdırılmış xidmət işləyicilərində və `/api/version-manager/check-update` altında CLIProxyAPI yeniləmə axtarışında hər metodu bloklayır. O, həmçinin `/api/local` (yerli xidmət işəsalma qurğuları), `/api/vnc-session`, `/api/system/version` (dashboard yeniləmələri) və `/api/plugins/marketplace/install` altında mutasiyaları bloklayır, həmçinin məhdudlaşdırılmış MITM, trafik yoxlaması, tunel binar və versiya meneceri əməliyyatları. Avtorizasiya xətti birbaşa CORS preflights cavab verir. Daxili bacarıqlar `eval_code` və `execute_command` sandbox qaçışçısını işə salmazdan əvvəl nəşr məhdudiyyətini tətbiq edir.
+
 ## Səviyyələr
 
 ### Səviyyə 1 — LOCAL_ONLY
@@ -48,6 +50,7 @@ Bu marşrutlar alt proseslər yaradır və ya icra zamanı kodunu işə salır. 
 | `/api/jobs`, `/api/jobs/`                                                                                | Tapşırıq icraçısının idarəetməsi — host tərəfində planlaşdırılmış işləri icra edir                          |
 | `/api/oauth/cursor/auto-import`                                                                          | Kimlik məlumatlarını idxal etməzdən əvvəl `execFile("which", ["cursor"])` icra edir                         |
 | `/api/oauth/kiro/auto-import`                                                                            | Kiro CLI kimlik məlumatı fayllarını host sistemindən oxuyur                                                 |
+| `/api/oauth/cliproxy-import`                                                                             | Hostdan CLIProxyAPI auth fayllarını oxuyur və onları bağlantılar kimi idxal edir                            |
 | `/api/skills/collect/`                                                                                   | Bacarıqların toplanması — lokal alətləri aşkarlayır/quraşdırır                                              |
 | `/api/skills/install`, `/api/skills/executions`                                                          | Skill handler qeydiyyatı + icra — sandbox konteynerinin başladılmasına qədər çatır (GHSA-jx89)              |
 | `/api/discovery/`                                                                                        | Lokal şəbəkə/provider aşkarlama yoxlamaları                                                                 |
@@ -72,17 +75,18 @@ Standart olaraq istisnaya icazə verilən prefikslər `/api/mcp/` və `/api/resi
 
 Bir neçə LOCAL_ONLY yolu yalnız `GET`/`HEAD`/`OPTIONS` üçün dəqiq yol üzrə (`LOCAL_ONLY_API_GET_EXEMPTIONS`) istisnadır; oxuma əməliyyatı heç nə başlatmır, yazma metodları isə başladır. `GET /api/skills/executions` bunlardan biridir — saxlanılmış icra sətirlərini (iki SQLite oxuması) siyahıya alır, beləliklə Skills > Executions uzaq dashboard-da yüklənir, sandbox konteynerinin başladılmasına çatan və skill-i icra edən `POST /api/skills/executions` isə yalnız loopback olaraq qalır. İstisna edilmiş oxuma MANAGEMENT səviyyəsinə düşür.
 
-**#7895 — `mcp:connect` dar əhatəsi:** `/api/mcp/` istisnası HƏMÇİNİN dar `mcp:connect` əhatəsinə malik Bearer açarını qəbul edir (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`); bu, `src/server/authz/policies/management.ts` daxilində `hasMcpConnectOrManageScope()` vasitəsilə yoxlanılır. Bu yalnız `/api/mcp/` üçün əhatələnir — `mcp:connect` heç bir digər idarəetmə marşrutunda (gələcəkdə əlavə edilə biləcək digər LOCAL_ONLY istisna prefikslərinin hər birində də) heç nə vermir və qəsdən `MANAGEMENT_API_KEY_SCOPES`-dan çıxarılıb. `manage`/`admin` daşıyan açar əvvəlki kimi istisnədən keçir; `mcp:connect` geniş idarəetmə girişinə ehtiyacı olmayan uzaq MCP-yə məxsus çağırışçılar üçün daha az imtiyazlı alternativdir.
+**#7895 — `mcp:connect` dar əhatə dairəsi:** `/api/mcp/` oyma ALSO dar `mcp:connect` əhatə dairəsini (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`) tutan Daşıyıcı açarını qəbul edir, `src/server/authz/policies/management.ts`-də `hasMcpConnectOrManageScope()` vasitəsilə yoxlanılır. Bu, MCP nəqliyyat marşrutları ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; siyasətdə `MCP_CONNECT_PATHS` ) — hər bir digər `/api/mcp/*` marşrutu, `/api/mcp/restart` daxil olmaqla, `manage`/`admin` tələb olunur. `mcp:connect` hər hansı digər idarəetmə marşrutu üzrə heç bir şey vermir (hər hansı digər LOCAL_ONLY bypass prefiksi də daxil olmaqla, heç vaxt əlavə olunarsa) və o, bilərəkdən `MANAGEMENT_API_KEY_SCOPES` dən xaric edilir. `manage`/`admin` düyməsi olan açar hələ də əvvəlki kimi oyma yeri keçir; `mcp:connect` geniş idarəetmə girişinə ehtiyacı olmayan yalnız uzaq MCP-yə zəng edənlər üçün aşağı imtiyazlı alternativdir.
 
-| Sorğu                                               | Yol                        | Nəticə                        |
-| --------------------------------------------------- | -------------------------- | ----------------------------- |
-| Non-loopback, Bearer olmadan                        | `/api/mcp/*`               | 403 LOCAL_ONLY                |
-| Non-loopback, `manage` əhatəli Bearer               | `/api/mcp/*`               | İcazə verilir                 |
-| Non-loopback, `mcp:connect` əhatəli Bearer          | `/api/mcp/*`               | İcazə verilir                 |
-| Non-loopback, `manage`/`mcp:connect` olmayan Bearer | `/api/mcp/*`               | 403 LOCAL_ONLY                |
-| Non-loopback, `mcp:connect` əhatəli Bearer          | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY                |
-| Non-loopback, `manage` əhatəli Bearer               | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY                |
-| Loopback, istənilən/Bearer olmadan                  | istənilən LOCAL_ONLY       | İcazə verilir (qapıdan keçir) |
+| Sorğu                                                  | Yol                                     | Nəticə                      |
+| ------------------------------------------------------ | --------------------------------------- | --------------------------- |
+| Geri dönməz, daşıyıcı yoxdur                           | `/api/mcp/*`                            | 403 LOCAL_ONLY              |
+| Geri dönməz, `manage` əhatə dairəsi ilə daşıyıcı       | `/api/mcp/*`                            | İcazə verin                 |
+| Geri dönməz, `mcp:connect` əhatə dairəsi ilə daşıyıcı  | `/api/mcp/{stream,sse,status,tools}`    | İcazə verin                 |
+| Geri dönməz, `mcp:connect` əhatə dairəsi ilə daşıyıcı  | digər `/api/mcp/*` (məsələn, `restart`) | 403 LOCAL_ONLY              |
+| Geri dönməyən, `manage`/`mcp:connect` olmadan Daşıyıcı | `/api/mcp/*`                            | 403 LOCAL_ONLY              |
+| Geri dönməz, `mcp:connect` əhatə dairəsi ilə daşıyıcı  | `/api/cli-tools/runtime/*`              | 403 LOCAL_ONLY              |
+| Geri dönməz, `manage` əhatə dairəsi ilə daşıyıcı       | `/api/cli-tools/runtime/*`              | 403 LOCAL_ONLY              |
+| Loopback, any/no Bearer                                | istənilən LOCAL_ONLY                    | İcazə verin (qapıdan keçir) |
 
 #### Operator təlimatları və audit
 
@@ -90,7 +94,7 @@ OmniRoute-u reverse proxy və ya tunel (nginx, Caddy, Cloudflare
 Tunnel, Tailscale, Ngrok) arxasında işlədirsinizsə, loopback yoxlaması yuxarıda göstərilən, proses başlada bilən marşrutları hələ də qoruyur — müştərinin ünvanı non-loopback olan sorğu **autentifikasiya başlamazdan əvvəl** `403 LOCAL_ONLY` ilə rədd edilir, buna görə də sızdırılmış JWT proses başlada bilən marşruta çata bilməz. Operatorun üzərinə iki məsuliyyət qalır:
 
 - **Loopback kimi saxta client IP yaradaraq 403-ü “düzəltməyin”.** `X-Forwarded-For: 127.0.0.1` təyin etmək və ya mənbə ünvanını loopback-ə yenidən yazan proksidən istifadə etmək bu səviyyənin qarşısını aldığı RCE sinfini yenidən aktivləşdirir. Dashboard/API-ni proksi vasitəsilə əlçatan edin — spawn imkanlı marşrutları heç vaxt əlçatan etməyin.
-- **İdarəetmə əhatəsi bypass-ını minimal saxlayın.** Defolt olaraq yalnız `/api/mcp/` və yalnız `manage` əhatəli API açarı və ya autentifikasiya olunmuş dashboard sessiyası ilə bypass edilə bilən, yalnız oxuma üçün olan `/api/resilience/connections` marşrutu bypass edilə bilər. `SPAWN_CAPABLE_PREFIXES` heç vaxt bypass siyahısına əlavə edilə bilməz — zod sxemi onları rədd edir və `isLocalOnlyBypassableByManageScope` icra zamanı da onları rədd edir (dərinlikli müdafiə); dashboard-un “bypass edilə bilməz” dedikdə nəzərdə tutduğu budur. Eyni rədd siyahısında spawn etməyən, lakin uzaqdan heç vaxt əlçatan olmamalı olan bir neçə `LOCAL_ONLY` marşrutu da var — `/api/oauth/kiro/auto-import` (hostun lokal Kiro credential fayllarını oxuyur), `/api/discovery/` və `/api/issue-agent/`. İcra zamanı snapshot yükləyicisi saxlanılmış settings sətrindəki belə qeydləri də silir, legacy JSON importu (`/api/settings/import-json`) isə bypass açarlarını heç vaxt yazmır. Hər bir `LOCAL_ONLY_API_PREFIXES` girişinin ya rədd siyahısında olması, ya da bypass üçün uyğunluğunun nəzərdən keçirilməsi tələb olunur (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). `/api/providers/` altındakı dinamik seqmentli və statik yollu spawn imkanlı marşrutlar (məsələn, `/login`, `/refresh-cursor`) düz `SPAWN_CAPABLE_PREFIXES` massivi ilə deyil, `src/shared/constants/spawnCapablePrefixes.ts` daxilində regex əsaslı `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` əlavəsi ilə əhatə olunur — düz massiv bunları tutmaq üçün bütün `/api/providers/` prefiksini əhatə etməli olardı ki, bu da uzaq dashboard-ların provider CRUD üçün qanuni şəkildə istifadə etdiyi marşrut ağacını həddindən artıq genişləndirərdi.
+- **İdarəetmə əhatə dairəsini minimuma endirin.** Defolt olaraq yalnız `/api/mcp/` və yalnız oxumaq üçün olan `/api/resilience/connections` keçmək olar və yalnız `manage` -scoped API açarı və ya təsdiqlənmiş panel seansı ilə. `SPAWN_CAPABLE_PREFIXES` heç vaxt yan keçid siyahısına əlavə edilə bilməz — zod sxemi onları rədd edir və `isLocalOnlyBypassableByManageScope` onları işləmə zamanı (dərinlikdə müdafiə) inkar edir, bu da tablosunun “yan keçməsi mümkün deyil” deməkdir. Eyni inkar siyahısı, həmçinin — `/api/oauth/kiro/auto-import` (host-yerli Kiro etimadnamə fayllarını oxuyur), `/api/oauth/cliproxy-import` (host-da CLIProxyAPI auth kataloqunu oxuyur), `/api/discovery/` və `/api/issue-agent/` kimi kürü verməyən, lakin heç vaxt uzaqdan əlçatan olmamalı olan bir neçə LOCAL_ONLY marşrutunu ehtiva edir. İş vaxtı snapshot yükləyicisi də saxlanan parametrlər cərgəsindən bu cür qeydləri buraxır və köhnə JSON import (`/api/settings/import-json`) heç vaxt yan keçid düymələrini yazmır. Hər bir `LOCAL_ONLY_API_PREFIXES` girişi ya inkar siyahısında olmalıdır, ya da yan keçmək üçün uyğun olaraq nəzərdən keçirilməlidir (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). `/api/providers/` (məsələn `/login`, `/refresh-cursor`) altında dinamik seqment və statik yol kürü qabiliyyətinə malik marşrutlar düz `SPAWN_CAPABLE_PREFIXES` massivi `src/shared/constants/spawnCapablePrefixes.ts` — də regex-əsaslı `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` köməkçisi tərəfindən əhatə olunur CRUD `/api/providers/` üçün istifadə olunur.
 
 **Girişin auditi** — host xaricindən heç kimin bu marşrutlara çıxmadığını yoxlamaq üçün:
 
@@ -106,12 +110,14 @@ Bəzi marşrutlar uzaq dashboard-dan əlçatan qalmalıdır, lakin lokal çağı
 `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) vasitəsilə etibarlı peer nəticəsini oxuyur və yoxlamanı yalnız
 `loopback` / `lan` çağırışları üçün icra edir. `remote` çağırışı qeyri-spawn mənbələrindən (saxlanılmış vəziyyət, settings, fs yoxlamaları) qurulan eyni cavab formasını `probed: false` işarəsi ilə alır.
 
-| Marşrut                                                          | Uzaq çağırışlar üçün buraxılan yoxlama                                 |
-| ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI runtime yoxlaması (`allowLocalRuntimeProbe`) və CLI-fallback spawn |
-| `GET /api/headroom/status`                                       | `which headroom` və python `--version` yoxlamaları                     |
-| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`      |
-| `GET /api/tunnels/cloudflared` (`GET` üçün LOCAL_ONLY istisnası) | `which cloudflared` PATH axtarışı                                      |
+| Marşrut                                                          | Uzaq çağırışlar üçün buraxılan yoxlama                                  |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI runtime yoxlaması (`allowLocalRuntimeProbe`) və CLI-fallback spawn  |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Rosebud CLI kataloqunun kəşfi; uzaqdan zəng edən şəxs 403 alır          |
+| `POST /api/v1/images/generations`                                | Rosebud CLI nəsli; Uzaqdan zəng edən hər hansı bir işdən əvvəl 403 alır |
+| `GET /api/headroom/status`                                       | `which headroom` və python `--version` yoxlamaları                      |
+| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`       |
+| `GET /api/tunnels/cloudflared` (`GET` üçün LOCAL_ONLY istisnası) | `which cloudflared` PATH axtarışı                                       |
 
 Hostu yoxlayan yeni oxuma marşrutu da eyni nümunəni izləməli və ya birbaşa LOCAL_ONLY kimi təsnif edilməlidir.
 
@@ -249,12 +255,13 @@ managementPolicy.evaluate(ctx)
 
 `docs/openapi.yaml` faylına yeni marşrut əlavə edərkən, marşrut `routeGuard.ts` tərəfindən təsnifləndirilirsə, müvafiq vendor genişlənməsini tətbiq edin:
 
-| routeGuard.ts təsnifatı            | YAML annotasiyası          | Tətbiqetmə                                                     |
-| ---------------------------------- | -------------------------- | -------------------------------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`          | `x-loopback-only: true`    | Loopback olmayan mənbələrdən qeyd-şərtsiz bloklanır            |
-| `ALWAYS_PROTECTED_API_PATHS`       | `x-always-protected: true` | `requireLogin=false` olduqda belə autentifikasiya tələb olunur |
-| Daxili admin/debug marşrutu        | `x-internal: true`         | Defolt olaraq /dashboard/api-endpoints-dən gizlədilir          |
-| Heç biri (ictimai / standart auth) | (annotasiya tələb olunmur) | `requireLogin` tərəfindən idarə olunan standart giriş          |
+| routeGuard.ts təsnifatı          | YAML annotasiyası                | İcra                                                         |
+| -------------------------------- | -------------------------------- | ------------------------------------------------------------ |
+| `LOCAL_ONLY_API_PREFIXES`        | `x-loopback-only: true`          | Yerli səviyyə, azad edilmədiyi halda tətbiq edilir           |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS`  | azad edilən əməliyyatda heç biri | Təhlükəsiz üsullar (GET/HEAD/OPTIONS) bu yollarda əlçatandır |
+| `ALWAYS_PROTECTED_API_PATHS`     | `x-always-protected: true`       | Auth hətta `requireLogin=false` ilə də tələb olunur          |
+| Daxili admin/debug marşrutu      | `x-internal: true`               | Defolt olaraq /dashboard/api-endpoints-dən gizlədilib        |
+| Yoxdur (ictimai / standart auth) | (annotasiyaya ehtiyac yoxdur)    | Standart `requireLogin` -controlled girişi                   |
 
 ### Yoxlama
 
@@ -267,6 +274,8 @@ managementPolicy.evaluate(ctx)
 Hər iki skript pre-commit hook-da və CI-də işləyir.
 
 ### Yanlış pozitiv qaydası
+
+`LOCAL_ONLY_API_GET_EXEMPTIONS` -da sadalanan yol təhlükəsiz metod əməliyyatlarında `x-loopback-only` daşımamalıdır: iş vaxtı onları məqsədyönlü şəkildə əlçatan edir (tunellə xidmət göstərən panel onları sorğulayır), buna görə də annotasiya həddindən artıq tələb edir. Yoxlayıcı da bu istiqaməti tətbiq edir.
 
 Əgər `x-always-protected` və ya `x-loopback-only` annotasiyası `routeGuard.ts` sabitində OLMAYAN
 bir marşruta tətbiq edilərsə, əhatə skripti uğursuz olur. Düzəliş həmişə YAML-ı `routeGuard.ts`-nin

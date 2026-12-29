@@ -9,6 +9,13 @@ import {
   type ProviderCredentials,
 } from "./base.ts";
 import { ZcodeAppServerClient, type ZcodeClientLike } from "./zcodeProtocol.ts";
+import {
+  acquireZcodeClient,
+  evictZcodeClient,
+  isReusedZcodeClient,
+  isZcodeTransportError,
+  zcodePoolOwner,
+} from "./zcodeClientPool.ts";
 import { executeZcodeGateway } from "./zcode/gateway.ts";
 import { readZcodeIndividualCodingPlanApiKey } from "./zcode/profileAuth.ts";
 import { errorResponse, sanitizeErrorMessage } from "../utils/error.ts";
@@ -54,6 +61,10 @@ export interface ZcodeExecutorOptions {
   requestTimeoutMs?: number;
   turnTimeoutMs?: number;
   clientFactory?: () => ZcodeClientLike;
+  /** Idle time before a pooled client is closed (default 5 minutes). */
+  poolIdleMs?: number;
+  /** Most pooled clients kept at once (default 4). */
+  poolMaxClients?: number;
 }
 function asRecord(value: unknown): JsonRecord {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
@@ -69,6 +80,35 @@ export interface ZcodeTurnSelection {
   options?: { reasoningLevel?: string };
 }
 
+// The serving provider profile is loaded and does not list the model: waiting cannot change that.
+// The wording names the model as "not available" so the fallback classifier locks that model only
+// (a bare 404 would cool the whole connection), and the status lets a combo try its next target.
+class ZcodeModelNotEnabledError extends Error {
+  constructor(model: string) {
+    super(
+      `ZCode Coding Plan model "${model}" is not available: it is not enabled in the native provider registry.`
+    );
+  }
+}
+
+/** Whether the native registry view already lists this provider profile with at least one model. */
+function listsModels(view: unknown, providerId: string): boolean {
+  const providers = asRecord(view).providers;
+  const entry = (Array.isArray(providers) ? providers : [])
+    .map(asRecord)
+    .find((candidate) => candidate.providerId === providerId);
+  return Array.isArray(entry?.models) && entry.models.length > 0;
+}
+
+/**
+ * The profiles a model may be served from. An explicit pin selects exactly that profile.
+ * Otherwise prefer the Individual Plan account and fall back to the builtin Coding Plan
+ * profile; other profiles (Start Plan, custom providers) are never picked implicitly.
+ */
+function servingProfileIds(providerId?: string): string[] {
+  return providerId ? [providerId] : [ACCOUNT_PROVIDER_ID, BUILTIN_PROVIDER_ID];
+}
+
 type NativeModelEntry = { record: JsonRecord; providerId: string };
 
 function findNativeModelEntry(
@@ -77,11 +117,7 @@ function findNativeModelEntry(
   providerId?: string
 ): NativeModelEntry | null {
   const providers = asRecord(view).providers;
-  // An explicit pin selects exactly that profile. Otherwise prefer the Individual
-  // Plan account and fall back to the builtin Coding Plan profile; other profiles
-  // (Start Plan, custom providers) are never picked implicitly.
-  const allowed = providerId ? [providerId] : [ACCOUNT_PROVIDER_ID, BUILTIN_PROVIDER_ID];
-  for (const id of allowed) {
+  for (const id of servingProfileIds(providerId)) {
     const provider = (Array.isArray(providers) ? providers : [])
       .map(asRecord)
       .find((entry) => entry.providerId === id);
@@ -555,6 +591,19 @@ function resolveZcodeTransport(): "gateway" | "app-server" | null {
   return transport === "gateway" || transport === "app-server" ? transport : null;
 }
 
+// A pooled client that served before may have died while idle: the request runs once more on a
+// fresh one. A client that never served, an abort and a shutdown do not retry. Neither does a
+// failure after the turn was sent (see executeAppServer): the app-server may already have run it.
+function canRetryOnFreshClient(
+  client: ZcodeClientLike,
+  error: unknown,
+  signal?: AbortSignal | null
+): boolean {
+  return (
+    isReusedZcodeClient(client) && isZcodeTransportError(error) && !signal?.aborted && !isDraining()
+  );
+}
+
 export class ZcodeExecutor extends BaseExecutor {
   constructor(private readonly options: ZcodeExecutorOptions = {}) {
     super("zcode", { id: "zcode", baseUrl: ZCODE_URL, format: "openai" });
@@ -612,10 +661,13 @@ export class ZcodeExecutor extends BaseExecutor {
   private async executeAppServer(
     input: ExecuteInput,
     model: string,
-    request: JsonRecord
+    request: JsonRecord,
+    retryOnDeadClient = true
   ): Promise<ExecutorExecuteResult> {
     const client = this.createClient();
     let nativeQuotaScope = false;
+    // Cleared when the turn is handed to the app-server, which may then have accepted it.
+    let mayRetry = retryOnDeadClient;
     try {
       const cwd = resolve(this.workingDirectory());
       const workspace = { workspacePath: cwd, workspaceIdentity: cwd };
@@ -635,6 +687,7 @@ export class ZcodeExecutor extends BaseExecutor {
       nativeQuotaScope =
         [ACCOUNT_PROVIDER_ID, BUILTIN_PROVIDER_ID].includes(selection.providerId) &&
         /^glm-/i.test(model);
+      mayRetry = false;
       const result = asRecord(
         await withAbort(
           client.call("zcode-agent", "generateWorkspaceText", [
@@ -661,8 +714,14 @@ export class ZcodeExecutor extends BaseExecutor {
         transport: "local-zcode-model",
       };
     } catch (error) {
+      if (mayRetry && canRetryOnFreshClient(client, error, input.signal)) {
+        await client.close().catch(() => undefined);
+        input.log?.warn?.("ZCODE", "pooled app-server client died; retrying on a fresh client");
+        return await this.executeAppServer(input, model, request, false);
+      }
       const message = sanitizeErrorMessage(errorText(error));
       input.log?.warn?.("ZCODE", message);
+      if (error instanceof ZcodeModelNotEnabledError) return errorResponse(404, message);
       // No stream has started: retain a real HTTP error, not a 200 error-only SSE
       // that the readiness guard rewrites into STREAM_EARLY_EOF.
       return zcodeAppServerFailureResponse(error, message, {
@@ -690,7 +749,17 @@ export class ZcodeExecutor extends BaseExecutor {
           nativeMaxTokens: resolveZcodeMaxTokens(registry, model, providerId),
         };
       } catch (error) {
-        if (Date.now() >= readyDeadline) throw error;
+        // This client's registry view cannot serve the model: its next user gets a fresh process.
+        if (Date.now() >= readyDeadline) {
+          evictZcodeClient(client);
+          throw error;
+        }
+        // Every profile the selection above may serve from is loaded and none has the model.
+        // A profile that has not listed its models yet keeps the wait going: it may have it.
+        if (servingProfileIds(providerId).every((id) => listsModels(registry, id))) {
+          evictZcodeClient(client);
+          throw new ZcodeModelNotEnabledError(model);
+        }
         await withAbort(
           new Promise((resolve) => setTimeout(resolve, Math.min(250, readyDeadline - Date.now()))),
           signal
@@ -707,16 +776,38 @@ export class ZcodeExecutor extends BaseExecutor {
       Number(process.env.ZCODE_TURN_TIMEOUT_MS || DEFAULT_TURN_TIMEOUT_MS)
     );
   }
-  private createClient(): ZcodeClientLike {
+  // One app-server client: the test factory, or a real child process for the launch command.
+  private newClient(command: string, args: string[]): ZcodeClientLike {
     if (this.options.clientFactory) return this.options.clientFactory();
-    const selected = defaultCommand();
     return new ZcodeAppServerClient({
-      command: this.options.command || selected.command,
-      args: this.options.args || selected.args,
+      command,
+      args,
       cwd: this.options.cwd || process.env.ZCODE_CWD || process.cwd(),
       startupTimeoutMs:
         this.options.startupTimeoutMs ?? Number(process.env.ZCODE_STARTUP_TIMEOUT_MS || 10_000),
       requestTimeoutMs: this.options.requestTimeoutMs ?? this.turnTimeoutMs() + 10_000,
+    });
+  }
+  // The launch command: the options, else ZCODE_BIN or the bundled runtime; empty for a test factory.
+  private launchCommand(): ZcodeCommand {
+    const selected = this.options.clientFactory ? undefined : defaultCommand();
+    return {
+      command: this.options.command || selected?.command || "",
+      args: this.options.args || selected?.args || [],
+    };
+  }
+  private createClient(): ZcodeClientLike {
+    const { clientFactory } = this.options;
+    const { command, args } = this.launchCommand();
+    const create = () => this.newClient(command, args);
+    // ZCODE_APP_SERVER_POOL=0 starts and closes one client per request.
+    if (process.env.ZCODE_APP_SERVER_POOL?.trim() === "0") return create();
+    // One pooled client per workspace and launch command; a test factory is its own owner.
+    const owner = clientFactory ? zcodePoolOwner(clientFactory) : "";
+    const key = [owner, resolve(this.workingDirectory()), command, JSON.stringify(args)].join("\n");
+    return acquireZcodeClient(key, create, {
+      idleMs: this.options.poolIdleMs,
+      maxClients: this.options.poolMaxClients,
     });
   }
   override buildHeaders(_credentials: ProviderCredentials): Record<string, string> {

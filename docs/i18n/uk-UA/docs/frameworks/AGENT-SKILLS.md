@@ -143,66 +143,66 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 ---
 
-## Каталог — 45 ідентифікаторів навичок
+## Каталог — 45 Skill IDs
 
 ### Навички API (23)
 
-| ID                     | Область         | Точка входу                                 |
-| :--------------------- | :-------------- | :------------------------------------------ |
-| `omni-auth`            | auth            | Керування автентифікацією та сеансами       |
-| `omni-providers`       | providers       | Керування підключеннями до провайдерів      |
-| `omni-models`          | models          | Каталог моделей та їхні можливості          |
-| `omni-combos-routing`  | combos-routing  | Стратегії комбінованої маршрутизації        |
-| `omni-api-keys`        | api-keys        | Керування ключами API                       |
-| `omni-usage-logs`      | usage-logs      | Журнали використання та витрат              |
-| `omni-budget`          | budget          | Обмеження бюджету                           |
-| `omni-settings`        | settings        | Глобальні налаштування                      |
-| `omni-proxies`         | proxies         | Керування пулом проксі                      |
-| `omni-cache`           | cache           | Семантичний кеш і кеш запитів               |
-| `omni-compression`     | compression     | Механізми стиснення контексту               |
-| `omni-context-rtk`     | context-rtk     | Стиснення RTK                               |
-| `omni-resilience`      | resilience      | Автоматичні вимикачі та періоди очікування  |
-| `omni-cli-tools`       | cli-tools       | REST-проксі інструментів CLI                |
-| `omni-tunnels`         | tunnels         | Керування тунелями                          |
-| `omni-sync-cloud`      | sync-cloud      | Хмарна синхронізація                        |
-| `omni-db-backups`      | db-backups      | Резервне копіювання бази даних              |
-| `omni-webhooks`        | webhooks        | Диспетчер подій вебхуків                    |
-| `omni-mcp`             | mcp             | Сервер MCP (110 інструментів, 3 транспорти) |
-| `omni-agents-a2a`      | agents-a2a      | Протокол агентів A2A                        |
-| `omni-version-manager` | version-manager | Керування версіями та оновленнями           |
-| `omni-inference`       | inference       | Прямий інференс / доповнення                |
+| ID                     | Площа                | Точка входу                                 |
+| :--------------------- | :------------------- | :------------------------------------------ |
+| `omni-auth`            | авт                  | Управління сеансом авторизації +            |
+| `omni-providers`       | провайдерів          | Управління підключенням провайдера          |
+| `omni-models`          | моделі               | Каталог моделей і можливості                |
+| `omni-combos-routing`  | комбо-маршрутизація  | Комбіновані стратегії маршрутизації         |
+| `omni-api-keys`        | api-ключі            | управління ключами API                      |
+| `omni-usage-logs`      | журнали використання | Журнали використання та витрат              |
+| `omni-budget`          | бюджет               | Бюджетні охоронці                           |
+| `omni-settings`        | налаштування         | Глобальні налаштування                      |
+| `omni-proxies`         | проксі               | Керування пулом проксі                      |
+| `omni-cache`           | кеш                  | Семантичний кеш підказок +                  |
+| `omni-compression`     | стиснення            | Механізми стиснення контексту               |
+| `omni-context-rtk`     | context-rtk          | стиснення RTK                               |
+| `omni-resilience`      | стійкість            | Зарядки автоматичних вимикачів +            |
+| `omni-cli-tools`       | cli-інструменти      | CLI інструменти REST проксі                 |
+| `omni-tunnels`         | тунелі               | Управління тунелем                          |
+| `omni-sync-cloud`      | хмара синхронізації  | Хмарна синхронізація                        |
+| `omni-db-backups`      | db-резервні копії    | Резервне копіювання баз даних               |
+| `omni-webhooks`        | веб-хуки             | Диспетчер подій Webhook                     |
+| `omni-mcp`             | mcp                  | сервер MCP (110 інструментів, 3 транспорти) |
+| `omni-agents-a2a`      | agents-a2a           | протокол агента A2A                         |
+| `omni-version-manager` | менеджер версій      | Керування версіями та оновленнями           |
+| `omni-inference`       | висновок             | Прямий висновок / завершення                |
 
 ### Навички CLI (21)
 
-| ID                    | Область            | Коренева команда CLI    |
+| ID                    | Площа              | Корінь команди CLI      |
 | :-------------------- | :----------------- | :---------------------- |
 | `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
+| `cli-health`          | клі-здоров'я       | `omniroute health`      |
+| `cli-providers`       | cli-провайдери     | `omniroute providers`   |
+| `cli-keys`            | клі-клавіші        | `omniroute keys`        |
+| `cli-models`          | cli-моделі         | `omniroute models`      |
+| `cli-chat`            | клі-чат            | `omniroute chat`        |
+| `cli-routing`         | клі-маршрутизація  | `omniroute combo`       |
+| `cli-resilience`      | cli-стійкість      | `omniroute resilience`  |
+| `cli-compression`     | cli-стиск          | `omniroute compression` |
+| `cli-contexts`        | клі-контексти      | `omniroute contexts`    |
 | `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
 | `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
 | `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
+| `cli-tunnel`          | cli-тунель         | `omniroute tunnel`      |
 | `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
 | `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
+| `cli-batches`         | cli-пакети         | `omniroute batches`     |
 | `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugin`      |
+| `cli-setup`           | клі-налаштування   | `omniroute setup`       |
+| `cli-skill-collector` | клі-налаштування   | `omniroute skills`      |
 
-### Робочий процес конфігурації (1)
+### Процес налаштування (1)
 
-| ID                 | Область          | Точка входу                   |
-| :----------------- | :--------------- | :---------------------------- |
-| `config-codex-cli` | config-codex-cli | Процес налаштування Codex CLI |
+| ID                 | Площа            | Точка входу                           |
+| :----------------- | :--------------- | :------------------------------------ |
+| `config-codex-cli` | config-codex-cli | робочий процес налаштування Codex CLI |
 
 ---
 

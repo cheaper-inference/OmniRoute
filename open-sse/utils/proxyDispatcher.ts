@@ -91,6 +91,10 @@ export function getDispatcherOptions(
     headersTimeout: timeouts.fetchHeadersTimeoutMs,
     bodyTimeout: timeouts.fetchBodyTimeoutMs,
     connectTimeout: timeouts.fetchConnectTimeoutMs,
+    // undici defaults to 16 KB of response headers. A signed-in gemini.google.com
+    // page sends ~30 KB (rotated Set-Cookie values), which failed as
+    // UND_ERR_HEADERS_OVERFLOW ("fetch failed"). Browsers accept far more.
+    maxHeaderSize: 128 * 1024,
     keepAliveTimeout: timeouts.fetchKeepAliveTimeoutMs,
     // Without this, an upstream Keep-Alive: timeout=N header clamps
     // keepAliveTimeout UP to undici's default keepAliveMaxTimeout (600 s),
@@ -346,6 +350,41 @@ function buildProxyUrlString(parsed: URL, port: string): string {
 export function isSocks5ProxyEnabled(): boolean {
   const raw = (process.env.ENABLE_SOCKS5_PROXY ?? "").trim().toLowerCase();
   return !["false", "0", "no", "off"].includes(raw);
+}
+
+/**
+ * Fresh-socket direct dispatcher for a request that needs a longer response
+ * window than the shared direct defaults (e.g. synchronous long video
+ * generations). Callers without a response-timeout override keep the shared
+ * pooled dispatchers.
+ */
+export function getResponseTimeoutDispatcher(
+  responseTimeoutMs: number,
+  hostname?: string
+): Dispatcher {
+  const timeoutMs = Math.max(60_000, responseTimeoutMs + 60_000);
+  const key = `response-timeout-direct:${timeoutMs}:${hostname ?? ""}`;
+  const dispatcherCache = getDispatcherCache();
+  const cached = dispatcherCache.get(key);
+  if (cached) return cached;
+  const defaults = getDispatcherOptions(hostname);
+  const dispatcher = new Agent({
+    ...defaults,
+    headersTimeout: Math.max(defaults.headersTimeout, timeoutMs),
+    bodyTimeout: Math.max(defaults.bodyTimeout, timeoutMs),
+    keepAliveTimeout: 1,
+    keepAliveMaxTimeout: 1,
+    pipelining: 0,
+    allowH2: false,
+    connect: { ...defaults.connect, allowH2: false },
+  });
+  const winner = dispatcherCache.get(key);
+  if (winner) {
+    void dispatcher.close().catch(() => {});
+    return winner;
+  }
+  setDispatcherCacheEntry(key, dispatcher);
+  return dispatcher;
 }
 
 export function proxyUrlForLogs(proxyUrl: string): string {
@@ -730,4 +769,39 @@ export function __getSocksOptionsForTest(proxyUrl: string): SocksDispatcherOptio
   if (parsed.username) socksOptions.userId = decodeUserinfo(parsed.username);
   if (parsed.password) socksOptions.password = decodeUserinfo(parsed.password);
   return socksOptions;
+}
+
+/**
+ * Proxy dispatcher variant for a per-request response-timeout override. Mirrors
+ * getDedicatedCodexImageProxyDispatcher's no-keep-alive, HTTP/1-only shape.
+ */
+export function getResponseTimeoutProxyDispatcher(
+  proxyUrl: string,
+  responseTimeoutMs: number
+): Dispatcher {
+  const normalizedUrl = normalizeProxyUrl(proxyUrl, "proxy dispatcher");
+  const timeoutMs = Math.max(60_000, responseTimeoutMs + 60_000);
+  const key = "response-timeout:" + timeoutMs + ":" + normalizedUrl;
+  const dispatcherCache = getDispatcherCache();
+  const cached = dispatcherCache.get(key);
+  if (cached) return cached;
+  const defaults = getProxyDispatcherOptions();
+  const dispatcher = buildProxyDispatcher(normalizedUrl, {
+    ...defaults,
+    headersTimeout: Math.max(defaults.headersTimeout, timeoutMs),
+    bodyTimeout: Math.max(defaults.bodyTimeout, timeoutMs),
+    keepAliveTimeout: 1,
+    keepAliveMaxTimeout: 1,
+    pipelining: 0,
+    allowH2: false,
+    requestTls: { ...defaults.requestTls, allowH2: false },
+    proxyTls: { ...defaults.proxyTls, allowH2: false },
+  });
+  const winner = dispatcherCache.get(key);
+  if (winner) {
+    void dispatcher.close().catch(() => {});
+    return winner;
+  }
+  setDispatcherCacheEntry(key, dispatcher);
+  return dispatcher;
 }
