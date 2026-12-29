@@ -271,13 +271,16 @@ export function extractToolCalls(response: any, modelIdOrSourceFormat: string): 
   }
 }
 
-function parseArguments(args: string | Record<string, unknown>): Record<string, unknown> {
-  if (typeof args === "object") {
-    return args;
-  }
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
 
+function parseArguments(args: string | Record<string, unknown>): Record<string, unknown> {
+  if (typeof args !== "string") return asRecord(args) ?? {};
   try {
-    return JSON.parse(args);
+    return asRecord(JSON.parse(args)) ?? {};
   } catch {
     return {};
   }
@@ -299,8 +302,16 @@ interface ResponsesWebSearchSource {
   caption: string;
 }
 
+function nonEmptyString(value: unknown): string {
+  return typeof value === "string" && value.trim() ? value : "";
+}
+
+function searchQuery(call: ToolCall, result: unknown): string {
+  return nonEmptyString(asRecord(result)?.query) || nonEmptyString(asRecord(call.arguments)?.query);
+}
+
 function webSearchSources(result: unknown): ResponsesWebSearchSource[] {
-  const record = result && typeof result === "object" ? (result as Record<string, unknown>) : null;
+  const record = asRecord(result);
   if (!record || record.success !== true || !Array.isArray(record.results)) return [];
 
   const sources: ResponsesWebSearchSource[] = [];
@@ -314,13 +325,8 @@ function webSearchSources(result: unknown): ResponsesWebSearchSource[] {
     sources.push({
       type: "url",
       url,
-      title: typeof source.title === "string" && source.title.trim() ? source.title : url,
-      caption:
-        typeof source.snippet === "string" && source.snippet
-          ? source.snippet
-          : typeof source.display_url === "string"
-            ? source.display_url
-            : "",
+      title: nonEmptyString(source.title) || url,
+      caption: nonEmptyString(source.snippet) || nonEmptyString(source.display_url),
     });
   }
   return sources;
@@ -335,67 +341,66 @@ export function buildWebSearchCallItem(
   result: unknown
 ): Record<string, unknown> | null {
   if (call.name !== OMNIROUTE_WEB_SEARCH_FALLBACK_TOOL_NAME) return null;
-  const record = result && typeof result === "object" ? (result as Record<string, unknown>) : null;
-  if (!record || record.success !== true) return null;
-
+  if (asRecord(result)?.success !== true) return null;
   return {
     id: `ws_${call.id}`,
     type: "web_search_call",
     status: "completed",
     action: {
-      type: "search",
-      query:
-        typeof record.query === "string"
-          ? record.query
-          : typeof call.arguments.query === "string"
-            ? call.arguments.query
-            : "",
+      type: "web_search",
+      query: searchQuery(call, result),
       sources: webSearchSources(result),
     },
   };
 }
 
-/**
- * The legacy interception path does not resume the model after executing a
- * hosted search. Return the actual snippets with citations, rather than leaving
- * a pre-search promise as the only assistant text or exposing an internal function
- * call that the client never declared.
- */
+/** Keep the legacy result shape while excluding invalid source URLs and raw failed diagnostics. */
+function hostedFunctionResult(result: unknown): unknown {
+  const record = asRecord(result);
+  if (record?.success !== true) return { success: false, error: "Web search failed." };
+  const results = Array.isArray(record.results)
+    ? record.results.filter((entry) => validSearchResultUrl(asRecord(entry)?.url))
+    : [];
+  return { ...record, error: undefined, results };
+}
+
+function citedSearchText(query: string, sources: ResponsesWebSearchSource[]) {
+  let text = query ? `Web search results for ${JSON.stringify(query)}:` : "Web search results:";
+  const annotations: Record<string, unknown>[] = [];
+  sources.forEach((source, index) => {
+    text += `\n\n${index + 1}. ${source.title}`;
+    if (source.caption) text += `\n${source.caption}`;
+    text += "\n";
+    const startIndex = text.length;
+    text += source.url;
+    annotations.push({
+      type: "url_citation",
+      start_index: startIndex,
+      end_index: text.length,
+      url: source.url,
+      title: source.title,
+    });
+  });
+  return { text, annotations };
+}
+
+/** Add cited text without removing the compatible function-call round-trip. */
 function buildResponsesWebSearchOutput(call: ToolCall, result: unknown): Record<string, unknown>[] {
-  const record = result && typeof result === "object" ? (result as Record<string, unknown>) : null;
-  const successful = record?.success === true;
-  const query =
-    typeof record?.query === "string"
-      ? record.query
-      : typeof call.arguments.query === "string"
-        ? call.arguments.query
-        : "";
+  const query = searchQuery(call, result);
+  const successful = asRecord(result)?.success === true;
   const sources = webSearchSources(result);
   const searchCall = buildWebSearchCallItem(call, result) ?? {
     id: `ws_${call.id}`,
     type: "web_search_call",
     status: "failed",
-    action: { type: "search", query, sources: [] },
+    action: { type: "web_search", query, sources: [] },
   };
-  const annotations: Record<string, unknown>[] = [];
-  let text = successful ? "Web search returned no usable source URLs." : "Web search failed.";
-  if (sources.length > 0) {
-    text = query ? `Web search results for ${JSON.stringify(query)}:` : "Web search results:";
-    sources.forEach((source, index) => {
-      text += `\n\n${index + 1}. ${source.title}`;
-      if (source.caption) text += `\n${source.caption}`;
-      text += "\n";
-      const startIndex = text.length;
-      text += source.url;
-      annotations.push({
-        type: "url_citation",
-        start_index: startIndex,
-        end_index: text.length,
-        url: source.url,
-        title: source.title,
-      });
-    });
-  }
+  const content = sources.length
+    ? citedSearchText(query, sources)
+    : {
+        text: successful ? "Web search returned no usable source URLs." : "Web search failed.",
+        annotations: [],
+      };
   return [
     searchCall,
     {
@@ -403,9 +408,53 @@ function buildResponsesWebSearchOutput(call: ToolCall, result: unknown): Record<
       type: "message",
       role: "assistant",
       status: "completed",
-      content: [{ type: "output_text", text, annotations }],
+      content: [{ type: "output_text", ...content }],
     },
   ];
+}
+
+function outputTextFromItems(items: unknown[]): string {
+  return items
+    .map(asRecord)
+    .filter((item) => item?.type === "message")
+    .flatMap((item) => (Array.isArray(item?.content) ? item.content : []))
+    .map(asRecord)
+    .filter((part) => part?.type === "output_text")
+    .map((part) => (typeof part?.text === "string" ? part.text : ""))
+    .join("");
+}
+
+function appendResponsesToolResults(
+  response: Record<string, unknown>,
+  container: NonNullable<ReturnType<typeof getResponsesOutputContainer>>,
+  calls: ToolCall[],
+  results: { id: string; result: unknown }[],
+  context: ExecutionContext
+) {
+  const hosted = calls.filter(
+    (call) =>
+      call.name === OMNIROUTE_WEB_SEARCH_FALLBACK_TOOL_NAME &&
+      resolveBuiltinHandlerName(call.name, context) === "web_search"
+  );
+  const hostedIds = new Set(hosted.map((call) => call.id));
+  const functionOutputs = results.map((result) => ({
+    type: "function_call_output",
+    call_id: result.id,
+    output: JSON.stringify(
+      hostedIds.has(result.id) ? hostedFunctionResult(result.result) : result.result
+    ),
+  }));
+  const resultById = new Map(results.map((result) => [result.id, result.result]));
+  const searchOutput = hosted.flatMap((call) =>
+    buildResponsesWebSearchOutput(call, resultById.get(call.id))
+  );
+  const output = [...container.output, ...functionOutputs, ...searchOutput];
+  const updated = {
+    ...container.responseRoot,
+    output,
+    ...(searchOutput.length ? { output_text: outputTextFromItems(output) } : {}),
+  };
+  return container.root === container.responseRoot ? updated : { ...response, response: updated };
 }
 
 /**
@@ -507,44 +556,7 @@ export async function handleToolCallExecution(
     case "openai": {
       const responsesOutput = getResponsesOutputContainer(response);
       if (responsesOutput) {
-        const hostedSearchCalls = toolCalls.filter(
-          (call) =>
-            call.name === OMNIROUTE_WEB_SEARCH_FALLBACK_TOOL_NAME &&
-            resolveBuiltinHandlerName(call.name, context) === "web_search"
-        );
-        const hostedSearchIds = new Set(hostedSearchCalls.map((call) => call.id));
-        const functionOutputs = results
-          .filter((result) => !hostedSearchIds.has(result.id))
-          .map((result) => ({
-            type: "function_call_output",
-            call_id: result.id,
-            output: JSON.stringify(result.result),
-          }));
-
-        // Only remove the executed hosted-search round-trip. Client functions,
-        // custom skills and opaque provider output retain their existing contract.
-        const remainingOutput = responsesOutput.output.filter((entry) => {
-          if (!entry || typeof entry !== "object") return true;
-          const item = entry as Record<string, unknown>;
-          return !(
-            (item.type === "function_call" || item.type === "function_call_output") &&
-            hostedSearchIds.has(String(item.call_id || item.id || ""))
-          );
-        });
-        const resultById = new Map(results.map((r) => [r.id, r.result]));
-        const webSearchOutput = hostedSearchCalls.flatMap((call) =>
-          buildResponsesWebSearchOutput(call, resultById.get(call.id))
-        );
-        const output = [...remainingOutput, ...functionOutputs, ...webSearchOutput];
-
-        if (responsesOutput.root === responsesOutput.responseRoot) {
-          return { ...response, output };
-        }
-
-        return {
-          ...response,
-          response: { ...responsesOutput.responseRoot, output },
-        };
+        return appendResponsesToolResults(response, responsesOutput, toolCalls, results, context);
       }
 
       return {

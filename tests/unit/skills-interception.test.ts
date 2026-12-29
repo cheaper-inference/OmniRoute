@@ -732,19 +732,18 @@ test("Responses hosted search returns cited snippets while preserving client-own
       assert.ok(response.output.includes(opaque), "opaque reasoning is preserved");
       assert.ok(response.output.includes(native), "client function is preserved");
       assert.ok(response.output.includes(nativeOutput), "client function output is preserved");
-      assert.equal(
-        response.output.some(
-          (item: Record<string, unknown>) =>
-            (item.type === "function_call" || item.type === "function_call_output") &&
-            item.call_id === "call_search"
-        ),
-        false,
-        "handled hosted tool is not exposed as a client function"
+      assert.ok(response.output.includes(original.output[2]), "legacy hosted call is preserved");
+      const hostedResult = response.output.find(
+        (item: Record<string, unknown>) =>
+          item.type === "function_call_output" && item.call_id === "call_search"
       );
+      assert.ok(hostedResult, "legacy hosted result is preserved");
+      assert.equal(JSON.parse(hostedResult.output).success, true);
+      assert.equal(JSON.parse(hostedResult.output).results[0].title, "Wordstat 📊");
       const call = response.output.find(
         (item: Record<string, unknown>) => item.type === "web_search_call"
       );
-      assert.equal(call.action.type, "search");
+      assert.equal(call.action.type, "web_search");
       assert.equal(call.status, "completed");
       assert.deepEqual(
         call.action.sources.map((source: Record<string, unknown>) => [source.type, source.url]),
@@ -757,6 +756,7 @@ test("Responses hosted search returns cited snippets while preserving client-own
       assert.equal(message.type, "message");
       const part = message.content[0];
       assert.match(part.text, /Official Wordstat documentation/);
+      assert.equal(response.output_text, "I'll search the documentation." + part.text);
       assert.match(part.text, /Search API reference/);
       assert.doesNotMatch(part.text, /invalid result|http:\/\/\/|javascript:/);
       assert.equal(part.annotations.length, 2);
@@ -791,10 +791,11 @@ test("Responses search failure and empty results settle as an explicit hosted-to
   >;
   const originalWebSearch = mutableBuiltins.web_search;
   try {
-    for (const [payload, status, message] of [
-      [{ success: false, error: "private provider diagnostic" }, "failed", /Web search failed/],
-      [{ success: true, results: [] }, "completed", /no usable/],
-      [{ success: true, results: [{ url: "http:///go/v1/broken" }] }, "completed", /no usable/],
+    for (const [payload, status, message, argumentsJson, expectedQuery] of [
+      [{ success: false, error: "private provider diagnostic" }, "failed", /Web search failed/, '{"query":"docs"}', "docs"],
+      [{ success: false, error: "private provider diagnostic" }, "failed", /Web search failed/, "null", ""],
+      [{ success: true, results: [] }, "completed", /no usable/, '{"query":"docs"}', "docs"],
+      [{ success: true, results: [{ url: "http:///go/v1/broken" }] }, "completed", /no usable/, '{"query":"docs"}', "docs"],
     ] as const) {
       mutableBuiltins.web_search = async () => payload;
       const response = await handleToolCallExecution(
@@ -805,25 +806,27 @@ test("Responses search failure and empty results settle as an explicit hosted-to
               type: "function_call",
               call_id: "call_empty",
               name: OMNIROUTE_WEB_SEARCH_FALLBACK_TOOL_NAME,
-              arguments: '{"query":"docs"}',
+              arguments: argumentsJson,
             },
           ],
         },
         "gpt-4o",
         { ...executionContext, builtinToolNames: ["web_search"] }
       );
-      assert.equal(
-        response.output.some(
-          (item: Record<string, unknown>) =>
-            item.type === "function_call" || item.type === "function_call_output"
-        ),
-        false
+      assert.ok(
+        response.output.some((item: Record<string, unknown>) => item.type === "function_call")
       );
+      const legacyOutput = response.output.find(
+        (item: Record<string, unknown>) =>
+          item.type === "function_call_output" && item.call_id === "call_empty"
+      );
+      assert.ok(legacyOutput);
+      assert.equal(JSON.parse(legacyOutput.output).success, status === "completed");
       const call = response.output.find(
         (item: Record<string, unknown>) => item.type === "web_search_call"
       );
       assert.equal(call.status, status);
-      assert.equal(call.action.query, "docs");
+      assert.equal(call.action.query, expectedQuery);
       const part = response.output.at(-1).content[0];
       assert.match(part.text, message);
       assert.deepEqual(part.annotations, []);
