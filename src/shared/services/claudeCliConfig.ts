@@ -13,9 +13,9 @@ export interface ClaudeDiscoverySnippetInput {
   /** Rendered verbatim; the caller passes a placeholder, never a real key. */
   apiKeyPlaceholder: string;
   /**
-   * Optional `CLAUDE_CODE_AUTO_COMPACT_WINDOW`. Claude Code assumes a 200K window for
-   * any model id it does not recognize, so a model with a different real window needs
-   * this or auto-compaction fires at the wrong point. Omitted when absent/invalid.
+   * Optional `CLAUDE_CODE_AUTO_COMPACT_WINDOW`. Claude Code assumes a 1M window (200K
+   * before v2.1.323) for any model id it does not recognize, so with a smaller real
+   * window auto-compaction can start too late. Omitted when absent/invalid.
    */
   autoCompactWindow?: number;
 }
@@ -73,7 +73,10 @@ const MODEL_COLLATOR = new Intl.Collator("en", { numeric: true });
 /** Not a Claude Code default yet: a role takes one of these only when it has no other model. */
 const NOT_YET_DEFAULT_MODEL = /(?:^|\.)claude-(?:opus|sonnet)-5-6(?!\d)/i;
 const LONG_CONTEXT_SUFFIX = "[1m]";
-/** Claude Code assumes 200K for a gateway model id it does not know. */
+/**
+ * Claude Code assumes 1M (200K before v2.1.323) for a gateway model id it does not know.
+ * Compacting at 190000 also fits a model whose real window is 200K.
+ */
 const DEFAULT_AUTO_COMPACT_WINDOW = "190000";
 
 const TIER_ENV: ReadonlyArray<readonly [string, ClaudeCodeTier]> = [

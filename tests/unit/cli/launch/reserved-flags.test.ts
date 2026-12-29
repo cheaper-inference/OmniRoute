@@ -3,19 +3,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Command } from "commander";
+import { z } from "zod";
 
 import { defineAdapter, createPlan } from "../../../../bin/cli/launch/contract.mjs";
 import { buildLaunchFlags, registerLaunchCommand } from "../../../../bin/cli/launch/command.mjs";
 
 function sink() {
+  const chunks: string[] = [];
   return {
-    chunks: [] as string[],
     write(s: unknown) {
-      this.chunks.push(String(s));
+      chunks.push(String(s));
       return true;
     },
     text() {
-      return this.chunks.join("");
+      return chunks.join("");
     },
   };
 }
@@ -45,7 +46,7 @@ const fakeAdapter = defineAdapter({
 const fakeRegistry = {
   get: (id: string) => (id === "claude" ? fakeAdapter : undefined),
   list: () => [fakeAdapter],
-  aliasesOf: () => [] as string[],
+  aliasesOf: (): string[] => [],
 };
 
 const launchDeps = {
@@ -58,8 +59,8 @@ function setup(extraDeps: Record<string, unknown> = {}) {
   const program = new Command().exitOverride();
   const stdout = sink();
   const stderr = sink();
-  const state = { code: undefined as number | undefined };
-  const cmd = registerLaunchCommand(program, {
+  const state: { code?: number } = {};
+  const cmd: unknown = registerLaunchCommand(program, {
     deps: {
       registry: fakeRegistry,
       setExitCode: (c: number) => {
@@ -71,8 +72,13 @@ function setup(extraDeps: Record<string, unknown> = {}) {
       ...extraDeps,
     },
   });
+  assert.ok(cmd instanceof Command);
   return { program, cmd, stdout, stderr, state };
 }
+
+const usageError = z.object({
+  error: z.object({ code: z.string(), message: z.string() }),
+});
 
 const CASES: Array<{ name: string; argv: string[]; spelled: string }> = [
   { name: "--budget", argv: ["--budget", "5"], spelled: "--budget" },
@@ -99,7 +105,8 @@ for (const c of CASES) {
     const { program, stdout, state } = setup();
     await program.parseAsync(["launch", "claude", ...c.argv, "--json"], { from: "user" });
     assert.equal(state.code, 2);
-    const doc = JSON.parse(stdout.text());
+    const output: unknown = JSON.parse(stdout.text());
+    const doc = usageError.parse(output);
     assert.equal(doc.error.code, "UsageError");
     assert.match(doc.error.message, /not yet supported/);
     assert.ok(doc.error.message.includes(c.spelled), doc.error.message);
@@ -144,15 +151,21 @@ test("a non-reserved launch is not rejected and reaches runLaunch", async () => 
   assert.equal(stderr.text(), "");
   assert.equal(calls.length, 1);
   assert.equal(calls[0][0], "claude");
-  assert.equal((calls[0][1] as { dryRun: boolean }).dryRun, true);
+  const flags = z.object({ dryRun: z.boolean() }).parse(calls[0][1]);
+  assert.equal(flags.dryRun, true);
 });
 
 test("buildLaunchFlags maps @x to flags.preset", () => {
-  const a = buildLaunchFlags("@x", ["claude"], {});
+  const result = z.object({
+    toolId: z.string(),
+    flags: z.object({ preset: z.string().optional() }),
+  });
+  const a = result.parse(buildLaunchFlags("@x", ["claude"], {}));
   assert.equal(a.flags.preset, "@x");
   assert.equal(a.toolId, "claude");
-  const b = buildLaunchFlags("claude", ["@y"], {});
+  const b = result.parse(buildLaunchFlags("claude", ["@y"], {}));
   assert.equal(b.flags.preset, "@y");
   assert.equal(b.toolId, "claude");
-  assert.deepEqual(buildLaunchFlags("claude", [], {}).flags.preset, undefined);
+  const plain = result.parse(buildLaunchFlags("claude", [], {}));
+  assert.equal(plain.flags.preset, undefined);
 });

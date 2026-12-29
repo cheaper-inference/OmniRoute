@@ -141,6 +141,48 @@ function ReferralCard({
   );
 }
 
+function ReferralsPanel({ referrals }: { referrals: RadarReferralsState }) {
+  const t = useTranslations("radarPage");
+  return (
+    <div className="flex flex-col gap-6">
+      <p className="text-sm text-text-muted">{t("freeCreditsSubtitle")}</p>
+
+      {referrals.fixed.length === 0 ? (
+        <Card>
+          <p className="text-text-muted text-center py-6">{t("fixedLinksEmpty")}</p>
+        </Card>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {referrals.fixed.map((referral) => (
+            <ReferralCard key={`${referral.provider}:fixed`} item={referral} />
+          ))}
+        </div>
+      )}
+
+      <div>
+        <h3 className="ci-heading mb-3" data-size="lg">
+          {t("campaignsTitle")}
+        </h3>
+        {referrals.campaigns.length === 0 ? (
+          <Card>
+            <p className="text-text-muted text-center py-6">{t("campaignsEmpty")}</p>
+          </Card>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {referrals.campaigns.map((referral, idx) => (
+              <ReferralCard
+                key={`${referral.provider}:campaign:${idx}`}
+                item={referral}
+                showExpiry
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function RadarPage() {
   const t = useTranslations("radarPage");
   const [entries, setEntries] = useState<RadarMergedEntry[]>([]);
@@ -318,6 +360,8 @@ export default function RadarPage() {
     meta !== null
   );
 
+  const showCatalogTabs = pageState === "empty" || pageState === "populated";
+
   // Flag off — render not-found
   if (featureAvailable === false && !loading) {
     notFound();
@@ -331,7 +375,7 @@ export default function RadarPage() {
         description={t("subtitle")}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            {intelAvailable && (pageState === "empty" || pageState === "populated") && (
+            {intelAvailable && showCatalogTabs && (
               <Link
                 href="/dashboard/radar/intel"
                 className={buttonVariants({ variant: "outline", size: "sm" })}
@@ -339,7 +383,7 @@ export default function RadarPage() {
                 {t("intel")}
               </Link>
             )}
-            {(pageState === "empty" || pageState === "populated") && (
+            {showCatalogTabs && (
               <Link
                 href="/dashboard/radar/offers"
                 className={buttonVariants({ variant: "outline", size: "sm" })}
@@ -347,7 +391,7 @@ export default function RadarPage() {
                 {t("offers")}
               </Link>
             )}
-            {(pageState === "empty" || pageState === "populated") && (
+            {showCatalogTabs && (
               <Link
                 href="/dashboard/radar/combos"
                 className={buttonVariants({ variant: "outline", size: "sm" })}
@@ -405,7 +449,7 @@ export default function RadarPage() {
 
           {/* D28 — tab bar. Only shown once opted in (empty/populated) — the
               activation gate above is a single full-screen step, not a tab. */}
-          {(pageState === "empty" || pageState === "populated") && (
+          {showCatalogTabs && (
             <Tabs
               variant="underline"
               value={activeTab}
@@ -424,44 +468,7 @@ export default function RadarPage() {
           )}
 
           {/* Free credits tab (D28 — referral links) */}
-          {(pageState === "empty" || pageState === "populated") && activeTab === "referrals" && (
-            <div className="flex flex-col gap-6">
-              <p className="text-sm text-text-muted">{t("freeCreditsSubtitle")}</p>
-
-              {referrals.fixed.length === 0 ? (
-                <Card>
-                  <p className="text-text-muted text-center py-6">{t("fixedLinksEmpty")}</p>
-                </Card>
-              ) : (
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {referrals.fixed.map((referral) => (
-                    <ReferralCard key={`${referral.provider}:fixed`} item={referral} />
-                  ))}
-                </div>
-              )}
-
-              <div>
-                <h3 className="ci-heading mb-3" data-size="lg">
-                  {t("campaignsTitle")}
-                </h3>
-                {referrals.campaigns.length === 0 ? (
-                  <Card>
-                    <p className="text-text-muted text-center py-6">{t("campaignsEmpty")}</p>
-                  </Card>
-                ) : (
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {referrals.campaigns.map((referral, idx) => (
-                      <ReferralCard
-                        key={`${referral.provider}:campaign:${idx}`}
-                        item={referral}
-                        showExpiry
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
+          {showCatalogTabs && activeTab === "referrals" && <ReferralsPanel referrals={referrals} />}
 
           {/* Empty cache — opted in but no data yet */}
           {pageState === "empty" && activeTab === "catalog" && (

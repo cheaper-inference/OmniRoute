@@ -288,7 +288,6 @@ export async function registerQuotaFetchers(): Promise<void> {
     { registerCodexQuotaFetcher },
     { registerBailianCodingPlanQuotaFetcher },
     { registerQwenTokenPlanQuotaFetcher },
-    { registerCrofUsageFetcher },
     { registerDeepseekQuotaFetcher },
     { registerMoonshotQuotaFetcher, registerMoonshotFetchersForNodes },
     { registerSensenovaQuotaFetcher, registerSensenovaFetchersForNodes },
@@ -301,7 +300,6 @@ export async function registerQuotaFetchers(): Promise<void> {
     import("@omniroute/open-sse/services/codexQuotaFetcher"),
     import("@omniroute/open-sse/services/bailianQuotaFetcher"),
     import("@omniroute/open-sse/services/qwenTokenPlanQuotaFetcher"),
-    import("@omniroute/open-sse/services/crofUsageFetcher"),
     import("@omniroute/open-sse/services/deepseekQuotaFetcher"),
     import("@omniroute/open-sse/services/moonshotQuotaFetcher"),
     import("@omniroute/open-sse/services/sensenovaQuotaFetcher"),
@@ -315,7 +313,6 @@ export async function registerQuotaFetchers(): Promise<void> {
   registerCodexQuotaFetcher();
   registerBailianCodingPlanQuotaFetcher();
   registerQwenTokenPlanQuotaFetcher();
-  registerCrofUsageFetcher();
   registerDeepseekQuotaFetcher();
   registerMoonshotQuotaFetcher();
   registerSensenovaQuotaFetcher();
@@ -1051,6 +1048,15 @@ export async function registerNodejs(): Promise<void> {
         .catch((err: unknown) => {
           const msg = err instanceof Error ? err.message : String(err);
           console.warn("[STARTUP] backup schedule job failed to start (non-fatal):", msg);
+        }),
+
+      // Opt-in repeated-400 advisory (OMNIROUTE_REPEATED_400_ADVISORY, default off): a 5-minute
+      // read-only scan that writes one audit row per account and error. Self-gated: no-op when off.
+      import("@/lib/jobs/repeated400Advisory")
+        .then((m) => m.startRepeated400AdvisoryJob())
+        .catch((err: unknown) => {
+          const msg = err instanceof Error ? err.message : String(err);
+          console.warn("[STARTUP] repeated-400 advisory failed to start (non-fatal):", msg);
         }),
 
       // Optional subsystems (dashboard, catalog enrichment, embedded

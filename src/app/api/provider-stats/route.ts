@@ -60,12 +60,12 @@ export async function GET(request: Request) {
         return info?.name || provider;
       };
 
-      const providers = providerStats.map((p: any) => ({
+      const providers = providerStats.map((p) => ({
         ...p,
         provider: resolveName(p.provider, p.nodeName),
       }));
 
-      const models = modelStats.map((m: any) => ({
+      const models = modelStats.map((m) => ({
         ...m,
         provider: resolveName(m.provider, m.nodeName),
       }));

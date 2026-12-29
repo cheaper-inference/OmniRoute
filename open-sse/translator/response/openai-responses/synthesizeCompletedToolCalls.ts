@@ -26,8 +26,20 @@ interface CompletionState {
   usage?: unknown;
 }
 
-interface AssistantRoleChunk {
-  choices?: Array<{ delta?: unknown }>;
+function isList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function firstDelta(chunk: unknown): unknown {
+  if (!chunk || typeof chunk !== "object" || !("choices" in chunk)) return undefined;
+  const choices = chunk.choices;
+  if (!choices || typeof choices !== "object" || !(0 in choices)) return undefined;
+  const choice = choices[0];
+  return choice && typeof choice === "object" && "delta" in choice ? choice.delta : undefined;
 }
 
 /**
@@ -70,8 +82,8 @@ export function computeFinishReason(state: CompletionState): FinishReason {
 // role: "assistant" onto a single delta object when eligible, returning
 // whether it did so (used to short-circuit the array branch's loop).
 function setAssistantRoleIfEligible(state: CompletionState, delta: unknown): boolean {
-  if (delta && typeof delta === "object" && !Array.isArray(delta)) {
-    (delta as Record<string, unknown>).role = "assistant";
+  if (isRecord(delta)) {
+    delta.role = "assistant";
     state.roleEmitted = true;
     return true;
   }
@@ -85,15 +97,14 @@ export function withAssistantRoleOnFirstDelta<TResult>(
   if (!result || state.roleEmitted) return result;
 
   // Handle arrays of chunks (e.g. synthesized from response.completed output[])
-  if (Array.isArray(result)) {
+  if (isList(result)) {
     for (const chunk of result) {
-      if (setAssistantRoleIfEligible(state, (chunk as AssistantRoleChunk)?.choices?.[0]?.delta))
-        break;
+      if (setAssistantRoleIfEligible(state, firstDelta(chunk))) break;
     }
     return result;
   }
 
-  setAssistantRoleIfEligible(state, (result as AssistantRoleChunk).choices?.[0]?.delta);
+  setAssistantRoleIfEligible(state, firstDelta(result));
   return result;
 }
 
@@ -193,7 +204,7 @@ interface OpenCallEntry {
 }
 
 interface OpenCallState extends CompletionState {
-  toolCallByCallId?: unknown;
+  toolCallByCallId?: Map<string, OpenCallEntry>;
   toolSchemas?: ReadonlyMap<string, unknown>;
 }
 
@@ -201,8 +212,8 @@ type SnapshotCall = { arguments?: unknown; name?: unknown } | undefined;
 
 function findSnapshotCall(snapshotOutput: unknown[], callId: string): SnapshotCall {
   return snapshotOutput.find(
-    (item) => (item as { call_id?: unknown } | null)?.call_id === callId
-  ) as SnapshotCall;
+    (item): item is Record<string, unknown> => isRecord(item) && item.call_id === callId
+  );
 }
 
 /** A deferred call claims its index once the snapshot names it; false while it stays unnamed. */
@@ -278,7 +289,7 @@ export function drainOpenToolCallArgs(
 ): Record<string, unknown>[] {
   if (!(state.toolCallByCallId instanceof Map)) return [];
   const chunks: Record<string, unknown>[] = [];
-  for (const [callId, entry] of state.toolCallByCallId as Map<string, OpenCallEntry>) {
+  for (const [callId, entry] of state.toolCallByCallId) {
     const chunk = drainOpenCall(state, callId, entry, snapshotOutput);
     if (chunk) chunks.push(chunk);
   }
@@ -312,11 +323,9 @@ interface ToolSnapshotState extends CompletionState {
 /** Synthesize one unseen tool without finalizing, allowing ordered text/tool recovery. */
 export function synthesizeCompletedToolItem(
   state: ToolSnapshotState,
-  value: unknown
+  item: unknown
 ): Record<string, unknown>[] {
-  if (!value || typeof value !== "object" || Array.isArray(value) || state.finishReasonSent)
-    return [];
-  const item = value as Record<string, unknown>;
+  if (!isRecord(item) || state.finishReasonSent) return [];
   if (item.type !== "function_call" || state.toolCallIdsSeen?.has(item.call_id)) return [];
   return buildToolCallChunks(state, item);
 }
@@ -341,10 +350,8 @@ export function synthesizeCompletedToolCalls(
   state: ToolSnapshotState,
   output: unknown
 ): Record<string, unknown>[] | null {
-  const outputItems = Array.isArray(output) ? output : [];
-  const synthesizedChunks = outputItems.flatMap((item: unknown) =>
-    synthesizeCompletedToolItem(state, item)
-  );
+  if (!isList(output)) return null;
+  const synthesizedChunks = output.flatMap((item) => synthesizeCompletedToolItem(state, item));
   if (!synthesizedChunks.length) return null;
   synthesizedChunks.push(buildFinalChunk(state));
   return synthesizedChunks;

@@ -77,6 +77,17 @@ function abortError(signal: AbortSignal): Error {
   return new DOMException("The operation was aborted", "AbortError");
 }
 
+function responseFromResult(result: PlaygroundImageResult): Response {
+  const bodyless = result.status === 204 || result.status === 205 || result.status === 304;
+  if (bodyless && result.body !== "") {
+    throw new Error("Playground image stream returned an invalid result");
+  }
+  return new Response(bodyless ? null : result.body, {
+    status: result.status,
+    headers: result.headers,
+  });
+}
+
 export async function restorePlaygroundImageResponse(
   response: Response,
   signal?: AbortSignal
@@ -116,16 +127,7 @@ export async function restorePlaygroundImageResponse(
         const frame = buffer.slice(0, boundary.index);
         buffer = buffer.slice(boundary.index + boundary.length);
         const result = parseResultFrame(frame);
-        if (result) {
-          const bodyless = result.status === 204 || result.status === 205 || result.status === 304;
-          if (bodyless && result.body !== "") {
-            throw new Error("Playground image stream returned an invalid result");
-          }
-          return new Response(bodyless ? null : result.body, {
-            status: result.status,
-            headers: result.headers,
-          });
-        }
+        if (result) return responseFromResult(result);
         boundary = frameBoundary(buffer);
       }
     }
