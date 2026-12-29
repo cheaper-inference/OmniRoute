@@ -355,6 +355,8 @@ export function shouldRecordProviderBreakerFailure(args: {
    * HTTP 200). Overrides the `isStreamReadinessFailure` exemption only; every other
    * AND-term below still gates the trip. */
   isStreamEarlyEof?: boolean;
+  /** Opt-in flag allowing stream readiness timeouts to count toward the provider breaker. */
+  trackStreamReadinessInCircuitBreaker?: boolean;
   status: number;
   sameProviderNext: boolean;
   skipProviderBreaker?: boolean;
@@ -367,7 +369,9 @@ export function shouldRecordProviderBreakerFailure(args: {
 }): boolean {
   return (
     !args.providerCircuitOpen &&
-    (!args.isStreamReadinessFailure || args.isStreamEarlyEof === true) &&
+    (!args.isStreamReadinessFailure ||
+      args.isStreamEarlyEof === true ||
+      args.trackStreamReadinessInCircuitBreaker === true) &&
     // Overloaded 502 (STREAM_EARLY_EOF wrapping "Overloaded") must not trip
     // the whole-provider breaker. The status=529 check is defense in depth:
     // 529 is not in PROVIDER_BREAKER_FAILURE_STATUSES today, but a later
@@ -472,7 +476,8 @@ export function classifyQualityFailure(quality: ResponseQualityResult): {
   requestScoped: boolean;
 } {
   const upstream = quality.upstreamFailure;
-  if (!upstream) return { status: 502, kind: "quality", requestScoped: false };
+  if (!upstream)
+    return { status: 502, kind: "quality", requestScoped: Boolean(quality.requestScoped) };
   const kind: ComboOutcomeKind = classifyComboOutcome(
     upstream.status,
     upstream.type || upstream.message || ""
@@ -671,6 +676,21 @@ function isProviderWideUnsupported400(
 }
 
 /**
+ * A provider circuit-breaker-open refusal (providerCircuitOpenResponse: 503 + the
+ * X-OmniRoute-Provider-Breaker header) is the breaker
+ * speaking about itself — no upstream was dialled, so it is not account or provider
+ * evidence. The breaker feed already exempts it (shouldTripProviderBreakerForResult,
+ * shouldRecordProviderBreakerFailure and the executeTargetAttempt / roundRobinCombo
+ * intercepts); the account-cooldown / model-lock gate must stay symmetric, so the
+ * refusal cannot reach markAccountUnavailable and lock the exact model for up to
+ * maxCooldownMs while the breaker itself self-heals in 30-60s. Only the header counts:
+ * the error text can come from a provider, and its failures must keep cooling the account.
+ */
+function isBreakerOpenRefusalResult(result: { response?: Response }): boolean {
+  return result.response ? isProviderCircuitOpenResult(result.response, "") : false;
+}
+
+/**
  * #7177: whether handleSingleModelChat should skip the connection-level cooldown
  * (markAccountUnavailable) for a failed attempt — client disconnects, a 401 when the
  * connection has extra keys to rotate through, a known request-scoped upstream failure
@@ -729,6 +749,8 @@ export function shouldSkipConnDisable(
     // Local turn deduplication is not an account or provider failure.
     (result.status === 409 &&
       (result.errorCode === "turn_in_progress" || result.errorType === "turn_in_progress")) ||
+    // A breaker-open refusal is the breaker's own voice — never account evidence.
+    isBreakerOpenRefusalResult(result) ||
     result.status === 499 ||
     result.errorCode === "client_disconnected" ||
     result.errorType === "client_disconnected" ||

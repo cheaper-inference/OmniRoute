@@ -76,17 +76,12 @@ Flow:
    settings keys win; legacy `visionBridge*` keys remain a **one-cycle
    fallback** (rollback window). Skip before any media traversal when the
    bridge is disabled.
-4. Mode selector (`modalityBridgeVisionMode`, see table below) decides
-   reroute vs describe. Reroute returns `modifiedPayload` with only `model`
+4. A built-in `auto` route decides with the rules of the route itself: see
+   [Images on an `auto` route](#images-on-an-auto-route).
+5. For any other model, the mode selector (`modalityBridgeVisionMode`, see
+   table below) decides reroute vs describe. Reroute returns `modifiedPayload` with only `model`
    swapped, plus meta `{ rerouted, fromModel, toModel, imagesKept }`.
-   When a request for `auto/vision` resolves back to `auto/vision` in auto or
-   reroute mode, the selected model receives the original image. The router
-   requires native image support on the selected model and on any fallback,
-   including a model chosen by a connection default. For a remote image URL,
-   the router treats third-party Claude-format transports and MiniMax Code as
-   inline-only and can try a URL-capable fallback. Anthropic's own API can
-   receive the URL directly. Explicit describe mode still uses the caption path.
-5. Describe path: cap images at `maxImages`, compose the task-aware prompt,
+6. Describe path: cap images at `maxImages`, compose the task-aware prompt,
    consult the describe cache, call the vision model **in parallel**
    (`Promise.allSettled`), and inject `[Image N]: <description>` text parts in
    their place. A failed describe yields `null`: the raw image is preserved for
@@ -96,19 +91,68 @@ Flow:
    every undescribed image, including partial failures and images beyond the
    describe-call cap (#17069). The existing all-failed combo describe fallback
    remains in place (#8430).
-6. Return `modifiedPayload` + meta (`imagesProcessed`, `descriptions`,
+7. Return `modifiedPayload` + meta (`imagesProcessed`, `descriptions`,
    `processingTimeMs`, `visionModel`).
 
 #### Mode selector (`modalityBridgeVisionMode`)
 
 | Mode       | Default | Behavior                                                                                                                                                                                                                                                            |
 | ---------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auto`     | ✔       | Legacy heuristic, untouched (#6640/#7204): non-combo/`auto/` models reroute to the best vision model unless the original model already has usable credentials (then describe); combo targets always describe.                                                       |
+| `auto`     | ✔       | Legacy heuristic, untouched (#6640/#7204): non-combo models reroute to the best vision model unless the original model already has usable credentials (then describe); combo targets always describe.                                                               |
 | `describe` |         | Always describe — the reroute block is skipped entirely; the user's chosen model always answers.                                                                                                                                                                    |
 | `reroute`  |         | Force reroute: the keep-credentialed-model guard is bypassed. The reroute-**target** credential guard still applies — when no usable vision target exists, the bridge blocks with a clear error rather than describing or sending raw images to a text-only target. |
 
-Forced modes short-circuit **before** the auto heuristic runs; `auto` behavior
-is byte-identical to the pre-PR-1 guardrail.
+Forced modes short-circuit **before** the auto heuristic runs.
+
+#### Images on an `auto` route
+
+The images of a request to a built-in `auto` route, or to an alias of one, follow the
+rules its text requests follow (`src/sse/handlers/chat/autoRouteImages.ts`): the accounts
+the API key excludes there, the accounts and models the key may use, `hidePaidModels`,
+`freeAccessPolicy`, the model visibility lists, `excludeTosAvoid` and the cost tier of
+the route (`free`, `subscription`, `thrifty`, `cheap`, `floor`).
+
+- **The route has a permitted model that reads images** (always for `auto/vision`): the
+  request keeps its images and only those models may answer it, fallbacks included. For a
+  remote image URL, third-party Claude-format transports and MiniMax Code count as
+  inline-only, so a URL-capable fallback can answer. Anthropic's own API receives the URL.
+- **The models of the route read only text**, as in `auto/qwen` with a single text-only Qwen:
+  a vision model that passes the same rules describes the images, and the route answers. The
+  model in `modalityBridgeVisionModel` goes first when the rules allow it, then the models in
+  `PREFERRED_IMAGE_DESCRIBERS`, then the other providers in the order of the route, and last
+  the other models of a listed provider. On a route with a cost tier, the free models and those
+  of a subscription go right after the configured one. Up to three attempts are spread over the
+  models and the accounts, and each one stays on the account chosen for it. The describer does
+  not have to match the category or the family of the route.
+- **No permitted model reads images:** nothing else takes them. The request goes on unchanged,
+  with meta `{ skipped: true, reason: "no_permitted_vision_model" }`.
+
+`describe` mode describes the images even when the route could read them. `reroute` mode,
+`visionBridgeRerouteTextOnly` and an image inside a tool result make the route answer with the
+permitted vision models instead of its own. The route keeps its name, and with it the accounts
+and the permissions the key has there. In `reroute` mode, a route with no permitted vision
+model refuses the request with HTTP 400.
+
+#### Describe model choice (`visionBridgeDescribers.ts`)
+
+The configured model (`modalityBridgeVisionModel`, or the default) is called first
+when its provider has a usable connection. When it has none, the bridge picks a
+model by itself: OpenAI and Anthropic offer the models listed for them in
+`PREFERRED_IMAGE_DESCRIBERS`, cheapest first, and any other provider offers all its
+vision models. An OpenAI or Anthropic account with access to none of the listed
+models offers all its vision models too. Video frames follow the same choice. A
+reroute does not, because there the model answers the whole request.
+
+When a call fails, the bridge tries the models listed for that provider, then the
+other listed provider if it is connected, and stops there: three calls per image at
+most. A listed model counts as failing after two failed calls in a row; a refused
+image or a request that the client cancelled does not count. The calls of an API key
+limited to some connections count for that key alone. While everything a
+listed provider offers is failing, images go to any other connected provider. A
+provider that needs no account, such as a local CLI, gets an image only if the
+operator connected it or if no listed provider is connected. A connection whose key
+was refused does not count as connected. A failing model gets its place back when it
+answers, or five minutes later.
 
 #### API-key scope (`visionBridgeKeyScope.ts`)
 
@@ -127,8 +171,9 @@ target** rejects the image request locally with a clear HTTP 400 instead of
 forwarding image bytes to an incapable upstream (#17069). For targets with
 unknown or native vision capability, the describe path retains its previous
 fail-open behavior (meta `{ skipped: true, reason: "no_permitted_vision_model" }`).
-Requests without a key, and keys without these restrictions, behave exactly as
-before.
+Requests without a key, and keys without these restrictions, may use every
+vision model. On the self-loop, the describe call of any stored key also names
+that key: it runs with the key's settings and its usage counts for the key.
 
 #### Task-aware describe prompt (`modalityBridgeVisionTaskAware`)
 
@@ -265,7 +310,8 @@ links Image-to-Text and Speech-to-Text workflows to the corresponding Modality
 Bridge tabs without removing the existing Speech-to-Text playground.
 
 **Self-loop admission bypass:** when the describe call routes through OmniRoute's
-own `/v1` self-loop (non-standard provider model), the sub-request sends
+own `/v1` self-loop (a non-standard provider model, or an OpenAI or Anthropic model
+with no key in the environment), the sub-request sends
 `x-omniroute-admission-bypass: internal` and is authenticated with the resolved
 self-loop credential — the local `sk_omniroute` sentinel in local mode, or the
 operator-configured `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env key (#1350) so
@@ -299,9 +345,11 @@ Flow:
    `source.media_type: "audio/*"`. Nested audio is detected for routing but not
    removed by the splice path. Work is capped by `modalityBridgeAudioMaxClips`;
    later parts stay untouched.
-3. Honor a configured `provider/model`, or let `selectAudioBridgeModel()` walk
-   `AUDIO_TRANSCRIPTION_PROVIDERS` in stable catalog order and select the first
-   model with a usable active provider credential.
+3. For a built-in `auto` route, or an alias of one, the rules of the route decide who
+   transcribes: see [Audio and video on an `auto` route](#audio-and-video-on-an-auto-route).
+   For any other model, honor a configured `provider/model`, or let
+   `selectAudioBridgeModel()` walk `AUDIO_TRANSCRIPTION_PROVIDERS` in stable catalog
+   order and select the first model with a usable active provider credential.
 4. `callAudioTranscription()` converts base64/data-URI audio to a multipart
    `file`, or downloads a remote `audio_url` through the public-only outbound
    guard with DNS pinning and a 25 MB bound. It then POSTs the file and selected
@@ -317,13 +365,34 @@ Flow:
    text-only target with no usable STT credential receives the same explicit
    stub without issuing a network call.
 
+#### Audio and video on an `auto` route
+
+The transcription of an audio, the description of the frames of a video and the transcription
+of its soundtrack follow the same rules as the
+[images on an `auto` route](#images-on-an-auto-route)
+(`src/sse/handlers/chat/autoRouteAudio.ts`, `src/lib/guardrails/modalityBridge/autoRouteMedia.ts`).
+
+- **Audio and soundtrack:** the transcription models take the place of the chat models of the
+  route. With a model in `modalityBridgeAudioModel`, only that one is used, when the rules
+  allow it; named without a provider, it is used at any provider that has it. A combo named
+  there is not used. Otherwise one model of each provider is tried, in the order of the
+  catalog; on a route with a cost tier, the models that add no cost go first. A model that
+  shares its name with a stored combo is skipped, and so is an account with transcription
+  switched off. A model hidden only from the chat still transcribes. Up to three attempts
+  share `modalityBridgeAudioTimeout`, and each one stays on the account chosen for it.
+- **Frames:** the models that describe the images of the route describe them, and the Video
+  model takes the place of `modalityBridgeVisionModel`.
+- **No permitted model:** nothing else takes the audio or the video, as when no provider is
+  connected for it.
+
 Successful transcripts use the process-wide Modality Bridge LRU/TTL cache. The
 key combines the audio reference, the stable `audio-transcription` operation
 label, and selected STT model; failures are never cached. Audio attempts update
 the shared `bridged`, `cacheHits`, `failures`, and `lastUsedAt` counters.
 Transformed responses carry
-`x-omniroute-modality-bridge: audio->text;model=<sttModel>;parts=<n>`; untouched
-requests do not receive an Audio Bridge segment.
+`x-omniroute-modality-bridge: audio->text;model=<sttModel>;parts=<n>`, with the model that
+transcribed (`mixed` when more than one did); untouched requests do not receive an Audio
+Bridge segment.
 
 Runtime settings are DB-backed and Zod-validated:
 
@@ -692,7 +761,8 @@ promotion evidence; real-model acceptance is tracked separately.
 
 Frames are captioned sequentially with the configured Video model. An empty
 Video override inherits the Vision setting; if both are empty, the Vision
-auto-router selects the effective vision-capable model. Successful captions
+auto-router selects the effective vision-capable model. A built-in `auto` route
+[chooses with its own rules](#audio-and-video-on-an-auto-route). Successful captions
 replace the original part with a stable `[Video description:` prefix that also
 marks the text as an untrusted media-derived observation and tells downstream
 models not to follow instructions found in the media. Frame-caption cache keys
@@ -776,8 +846,11 @@ env > default, read once per request), `handleChat` opens one vault per client
 request (`src/lib/pii/requestTokenVaultScope.ts`) and passes it to the pre-call
 pass as `GuardrailContext.tokenVault`. The masker then writes surrogate tokens
 such as `<<PII_EMAIL_QWERTYUI_1>>` instead of `[EMAIL_REDACTED]`, for built-in,
-validated (GDPR/POPIA) and custom rules alike. The nonce is 8 random uppercase
+validated (GDPR/POPIA) and custom rules alike. By default the nonce is 8 random uppercase
 letters per request, and the same value gets the same token within the request.
+Deterministic mode requires a usable `PII_TOKEN_SECRET`. After trimming, it must
+contain at least 16 characters and two distinct characters. Otherwise the vault
+uses a random nonce. See the caching note below.
 Only the masker mints: the prompt-injection guard and `/api/guardrails/test` run
 without a vault and keep the placeholders.
 
@@ -788,19 +861,29 @@ without a vault and keep the placeholders.
   with a recomputed `Content-Length`. Content and reasoning text and tool-call
   arguments are restored. Error bodies (4xx/5xx) keep the tokens.
 - Failures stay private: if minting fails or the vault refuses a value (1000
-  entries, 256 characters per value, 64 KB in total), the placeholder is written
+  entries, 256 UTF-8 bytes per value, 64 KiB in total), the placeholder is written
   instead; a token the vault cannot resolve, or a restore that fails, stays
   literal and only a count is logged. The vault holds no timers and no global
   state; it is cleared when the response stream ends, is cancelled or errors.
-- When a request minted tokens, memory extraction, the idempotency save and both
-  semantic-cache writes are skipped, because no later request could resolve
-  those tokens. In call logs the provider request and response carry tokens; the
+- Requests that mint tokens skip memory extraction, the idempotency save and
+  both semantic-cache writes.
+  In call logs the provider request and response carry tokens; the
   logged client request body is still the raw client input, as with plain
   redaction.
-- Tokens use a per-request random nonce, so the prompt prefix changes on every
-  turn: provider-side prompt caching does not hit for masked turns, and a token
-  that comes back in a later turn (for example via `previous_response_id`)
-  belongs to an old request and stays literal.
+- With the default random nonce, the prompt prefix changes on every turn, so
+  provider-side prompt caching does not hit for masked turns, and a token that
+  comes back in a later turn (for example via `previous_response_id`) belongs to
+  an old request and stays literal.
+- With `PII_TOKEN_MODE=deterministic` and a usable secret, the same value and
+  label can produce the same surrogate across requests. A stable prefix can
+  improve provider-side prompt caching. The trade-off is linkability
+  inside `PII_TOKEN_SCOPE` (default `global`): the upstream can tell that two
+  requests contain the same value, though not what the value is. The secret is a
+  PII key — anyone holding it can confirm a guessed value against logged
+  surrogates — so store and rotate it accordingly. `PII_TOKEN_SCOPE` is a static
+  deployment setting shared by all principals in the process, not a per-request
+  isolation boundary. Different scopes require separate deployment configurations.
+  Use random mode when cross-request linkability is not acceptable.
 
 #### Per-type selection, custom patterns and detection counters
 
@@ -946,7 +1029,7 @@ to the upstream provider or back to the client.
   a generic `Authorization`/`x-api-key`/`api-key`/`apikey` header-value
   pattern. Header-shaped keys (`authorization`, `x-api-key`, `api-key`,
   `apikey`) are redacted structurally (value only, scheme prefix like
-  `Bearer `/`Basic ` preserved) rather than via the generic text regex.
+  `Bearer`/`Basic` plus their following space preserved) rather than via the generic text regex.
 - A value behind a label is masked even when it has no provider prefix:
   `DB_PASSWORD=…`, `AWS_SECRET_ACCESS_KEY=…`, `client_secret: …`, `?api_key=…`
   (labels: `password`, `passwd`, `secret`, `secret_key`, `secret_access_key`,

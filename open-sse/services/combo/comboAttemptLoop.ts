@@ -60,6 +60,7 @@ import {
   COMBO_LOOP_SAFETY_TIMEOUT_MS,
   COMBO_SAFETY_DRAIN_MS,
   IDENTICAL_MODEL_ERROR_STREAK,
+  getRepeatAwareExhaustedSkipReason,
   hasIdenticalModelErrorStreak,
   resolveDelayMs,
   requestScopedReplayKey,
@@ -250,6 +251,7 @@ export async function dispatchWithCooldownRetry(opts: {
     state.lastStatus = null;
     state.skippedForCircuitOpen = false;
     state.earliestCircuitOpenRetryMs = 0;
+    state.quotaShareRefusals = new Set();
   };
   resetForFreshDispatch();
   // #11804: the loop-safety timer is armed per setTry iteration but must be
@@ -477,8 +479,16 @@ export async function dispatchWithCooldownRetry(opts: {
         if (recovery && (state.cachedQuotaFallbackUsed || state.globalAttempts > 0)) break;
         if (anySuccess || state.comboExpired || comboRequestMalformed) break;
         // Another connection of the SAME model rejects the request identically:
-        // a request-scoped refusal is not fixable by another account.
-        if (rejectedModelKeys.has(requestScopedReplayKey(state.orderedTargets[i].modelStr))) {
+        // a request-scoped refusal is not fixable by another account. Keep a
+        // later protected priority target eligible so an earlier unprotected
+        // step cannot bypass its quota-only stop barrier.
+        const targetIsProtectedPriority =
+          hasProtectedPriorityTarget &&
+          state.orderedTargets[i].fallbackOnlyOnQuotaExhaustion === true;
+        if (
+          !targetIsProtectedPriority &&
+          rejectedModelKeys.has(requestScopedReplayKey(state.orderedTargets[i].modelStr))
+        ) {
           deps.log.info(
             "COMBO",
             `Skipping ${state.orderedTargets[i].modelStr} — same request already refused as request-scoped`
@@ -760,12 +770,27 @@ export async function dispatchWithCooldownRetry(opts: {
       }
 
       // Retry the entire set if more attempts remain -- unless the identical-
-      // error streak already proved the request itself is malformed, in which
-      // case a fresh set-try would just reproduce the same streak.
+      // error streak already proved the request itself is malformed, or every
+      // target is already replay-suppressed (which would clear diagnostics on a
+      // no-op pass).
+      const hasRetryableSetTarget =
+        rejectedModelKeys.size === 0 ||
+        state.orderedTargets.some(
+          (target, idx) =>
+            !rejectedModelKeys.has(requestScopedReplayKey(target.modelStr)) &&
+            !getRepeatAwareExhaustedSkipReason(
+              target,
+              idx,
+              state.orderedTargets,
+              state.durableExhaustedProviders ?? new Set<string>(),
+              state.durableExhaustedConnections ?? new Set<string>()
+            )
+        );
       if (
         setTry < extra.maxSetRetries &&
         !comboRequestMalformed &&
         !state.requestScopedFailureSeen &&
+        hasRetryableSetTarget &&
         // Sticky per request: one failover-only failure disables every later set retry.
         !state.failoverOnlyFailureSeen &&
         !state.cachedQuotaFallbackUsed

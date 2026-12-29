@@ -3887,7 +3887,7 @@
         "notes": {
           "0": "Oh My Pi čita prilagođene OpenAI kompatibilne provajdere iz ~/.omp/agent/models.yml. OmniRoute se dodaje kao provajder sa automatskim otkrivanjem — modeli se automatski pojavljuju u omp-ovom /model meniju.",
           "1": "Putanja konfiguracije: ~/.omp/agent/models.yml (provajderi) i ~/.omp/agent/config.yml (uloge modela).",
-          "2": "omp-ov /model birač preslikava OmniRoute-ove /v1/modele jedan-na-jedan (uključene kombinacije i image/free-tier katalozi). Suzite ga sa `omp models find PATTERN` ili zakačite uloge sa `omniroute setup-omp --role ROLE=MODEL_ID`."
+          "2": "omp-ov /model birač preslikava OmniRoute-ove /v1/models jedan-na-jedan (uključene kombinacije i image/free-tier katalozi). Suzite ga sa `omp models find PATTERN` ili zakačite uloge sa `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
       },
       "kiro": {

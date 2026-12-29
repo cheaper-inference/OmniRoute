@@ -8913,7 +8913,7 @@
     "corsAllowedOriginsInvalid": "输入唯一的HTTP(S) 来源，以逗号分隔，总共最多 500 个字符。仅使用主机和可选端口。",
     "blockedProviders": "被阻止的提供者",
     "blockedProvidersDesc": "在 `/v1/models` 响应中隐藏指定提供者。被隐藏的提供者不会出现在模型列表中。",
-    "providersBlocked": "{count} 个提供者/模型已屏蔽",
+    "providersBlocked": "{count} 个提供者已从 /models 中屏蔽",
     "blockProviderTitle": "屏蔽 {provider}",
     "unblockProviderTitle": "取消屏蔽 {provider}",
     "cliFingerprint": "CLI 指纹匹配",

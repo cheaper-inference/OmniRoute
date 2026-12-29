@@ -12,6 +12,8 @@ OmniRoute has three distinct but related resilience mechanisms. Each has a diffe
 
 > Source: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd)
 
+<!-- -->
+
 > **Env-vs-dashboard precedence for resilience toggles.** The opt-in
 > resilience toggles seeded from the environment — `QUOTA_PREFLIGHT_CUTOFF_ENABLED`,
 > `PROVIDER_COOLDOWN_ENABLED`, `STREAM_RECOVERY_ENABLED`,
@@ -353,7 +355,7 @@ Regression guards: `tests/unit/banked-reset-policy.test.ts`,
 
 - TTL resolution: `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
 - Pin selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
-- New pins: `fill-first`, `priority` and `cost-optimized` pin a new session to the first eligible account in priority order (skipping accounts at their concurrency cap), so lower priorities stay failover-only. The other account strategies pin it to the least recently used account (`startsNewSessionsOnLru()`).
+- New pins: `fill-first`, `priority` and `cost-optimized` pin a new session to the first eligible account in priority order (skipping accounts at their concurrency cap), so lower priorities stay failover-only. `expiry-first` with `expiryFirstOrder: "deadline"` pins it to the account whose quota resets first. The other account strategies, and `expiry-first` in its default `rate` order, pin it to the least recently used account (`startsNewSessionsOnLru()`).
 - Header extraction (generic, any provider): `src/sse/services/auth.ts::extractSessionAffinityKey()`
 - Persisted pin table: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
 - Setting: `sessionAffinityTtlMs` (global TTL in ms, `0` disables) — `src/lib/db/settings.ts`. Renamed from the Codex-only `codexSessionAffinityTtlMs` by migration `124_generic_session_affinity_ttl.sql`, which carries over any previously-configured Codex TTL as the new default.
@@ -640,7 +642,8 @@ for a SHORT transient cooldown waits it out and re-dispatches instead of
 returning the 429 — this covers Gemini-class TPM/RPM windows (~60s retry-after)
 on multi-model combos, e.g. both targets of a 2-model combo hitting a per-model
 rate limit. Bounded by `comboCooldownWait` (`enabled`, `maxWaitMs`, `maxAttempts`,
-`budgetMs`) in **Settings → Resilience**. It never waits on `quota_exhausted`
+`budgetMs`) in **Settings → Resilience**; `COMBO_COOLDOWN_WAIT_*` env vars set the
+defaults until a value is saved there. It never waits on `quota_exhausted`
 (locked until midnight) or auth/not-found reasons. With `comboTimeoutMs` set, a
 wait that cannot finish before that deadline does not start (#18998): the combo
 answers at once with its terminal response instead of a `COMBO_TIMEOUT` 504.

@@ -5,13 +5,14 @@
 // or usage_history, leaving the failure invisible in /dashboard/logs.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-no-creds-401-log-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
-process.env.API_KEY_SECRET = "test-api-key-secret-24129";
+process.env.API_KEY_SECRET = randomBytes(32).toString("hex");
 
 const core = await import("../../src/lib/db/core.ts");
 const apiKeys = await import("../../src/lib/db/apiKeys.ts");
@@ -454,4 +455,23 @@ test("#24129 skips internal emergency-fallback 401 probe without altering #14360
     if (prevEmergencyFlag === undefined) delete process.env.OMNIROUTE_EMERGENCY_FALLBACK;
     else process.env.OMNIROUTE_EMERGENCY_FALLBACK = prevEmergencyFlag;
   }
+});
+
+test("a refused client version is logged with its 400, as a missing credential is with its 401", async () => {
+  const credentials = {
+    modelUnavailable: true,
+    clientVersionRefusal: "This model requires Codex client 0.177.0 or newer.",
+  };
+  const response = handleNoCredentials(credentials, null, "refused-version", "gpt-5", null, null);
+  assert.equal(response.status, 400);
+  const skip = { lastError: null, lastStatus: null, provider: "refused-version", model: "gpt-5" };
+  await recordNoCredentialsRejection(
+    { ...skip, credentials, response },
+    { apiKeyInfo: { id: "key-refused-version" }, isCombo: false }
+  );
+
+  const rows = await waitForLogs("refused-version", 1);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].status, 400);
+  assert.match(String(rows[0].error), /Codex client 0\.177\.0 or newer/);
 });

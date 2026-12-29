@@ -201,21 +201,6 @@ export const APIKEY_PROVIDERS_FRONTIER = {
     hasFree: true,
     freeNote: "Free tier: 250K credits/month, $0",
   },
-  galadriel: {
-    id: "galadriel",
-    serviceKinds: ["llm"],
-    alias: "galadriel",
-    name: "Galadriel",
-    icon: "auto_awesome",
-    color: "#F59E0B",
-    textIcon: "GA",
-    website: "https://galadriel.com",
-    subscriptionRisk: true,
-    riskNoticeVariant: "deprecated",
-    deprecated: true,
-    deprecationReason:
-      "api.galadriel.ai no longer resolves (sweep 2026-06-19); the inference API appears discontinued.",
-  },
   ai21: {
     id: "ai21",
     serviceKinds: ["llm"],

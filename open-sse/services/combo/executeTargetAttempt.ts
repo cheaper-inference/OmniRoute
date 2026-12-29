@@ -54,6 +54,7 @@ import { emit } from "../../../src/lib/events/eventBus";
 import { notifyWebhookEvent } from "../../../src/lib/webhookDispatcher";
 import { getSessionConnection } from "../sessionManager.ts";
 import { recordSuccessfulComboStickyBinding, stepKeyOf } from "./sessionStickiness.ts";
+import { resolveTrackStreamReadinessForProvider } from "../comboConfig.ts";
 import { recordStickyWeightedSuccess } from "./rrState.ts";
 import { applyReasoningBufferToBody } from "../reasoningTokenBuffer.ts";
 import { parseModel } from "../model.ts";
@@ -85,7 +86,9 @@ import {
   applyComboTargetExhaustion,
   markChatGPTSubscriptionSharingQuotaExhaustion,
 } from "./targetExhaustion.ts";
+import { recordTargetModelLockout } from "./timeoutModelLockout.ts";
 import { buildBudgetExhaustedResponse } from "./budgetExhaustion.ts";
+import { noteQuotaShareRefusal } from "./quotaShareRefusal.ts";
 import { advanceNativeCodexTurnGeneration, pinNativeCodexTurn } from "./nativeCodexTurnPin.ts";
 import { recordComboDecision } from "./decisionTrace.ts";
 import { recordProviderCooldown } from "../providerCooldownTracker.ts";
@@ -398,6 +401,10 @@ export async function executeTargetAttempt(
       modelStr,
       dispatchTarget
     );
+    // No provider was called when Quota Share refused this key first: not an attempt (#24540).
+    if (noteQuotaShareRefusal(result, target, (state.quotaShareRefusals ??= new Set()))) {
+      state.globalAttempts--;
+    }
 
     if (preContentTransportRecovery && deps.signal?.aborted) {
       releaseRejectedQualityResponse(result, result);
@@ -524,7 +531,7 @@ export async function executeTargetAttempt(
           kind: qualityFailure.kind,
         });
         state.fallbackCount++;
-        state.requestScopedFailureSeen ||= qualityFailure.requestScoped;
+        state.requestScopedFailureSeen ||= quality.upstreamFailure?.requestScoped === true;
         if (qualityFailure.requestScoped)
           state.requestScopedRejectedModelKeys?.add(requestScopedReplayKey(modelStr));
         if (
@@ -1278,6 +1285,12 @@ export async function executeTargetAttempt(
       shouldRecordProviderBreakerFailure({
         isStreamReadinessFailure,
         isStreamEarlyEof,
+        trackStreamReadinessInCircuitBreaker: resolveTrackStreamReadinessForProvider(
+          deps.combo,
+          deps.settings,
+          provider,
+          deps.config?.trackStreamReadinessInCircuitBreaker
+        ),
         status: result.status,
         sameProviderNext,
         skipProviderBreaker: fallbackResult.skipProviderBreaker,
@@ -1410,7 +1423,8 @@ export async function executeTargetAttempt(
       ) {
         const mlSettings = resolveModelLockoutSettings(deps.settings);
         if (mlSettings.enabled && mlSettings.errorCodes.includes(result.status)) {
-          const lockout = recordModelLockoutFailure(
+          const lockout = recordTargetModelLockout(
+            result,
             provider,
             targetWithConnection.connectionId || "",
             rawModel,
@@ -1532,7 +1546,8 @@ export async function executeTargetAttempt(
     ) {
       const mlSettings = resolveModelLockoutSettings(deps.settings);
       if (mlSettings.enabled && mlSettings.errorCodes.includes(result.status)) {
-        recordModelLockoutFailure(
+        recordTargetModelLockout(
+          result,
           provider,
           targetWithConnection.connectionId || "",
           rawModel,

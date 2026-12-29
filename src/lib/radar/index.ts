@@ -84,6 +84,10 @@ export interface GetRadarCatalogDeps {
   getLocalState?: () => RadarLocalMergeState;
 }
 
+function parseCachedPayload(payload: string): unknown {
+  return JSON.parse(payload);
+}
+
 // ---------------------------------------------------------------------------
 // Baseline converter
 // ---------------------------------------------------------------------------
@@ -160,8 +164,7 @@ export function getRadarCatalog(deps: GetRadarCatalogDeps = {}): RadarCatalogRes
   // Defensive parse
   let feed: RadarFeed;
   try {
-    const parsed = JSON.parse(cache.payload);
-    feed = RadarFeedSchema.parse(parsed);
+    feed = RadarFeedSchema.parse(parseCachedPayload(cache.payload));
   } catch {
     return { entries: baseline, meta: null };
   }
@@ -244,8 +247,7 @@ export function getRadarReferrals(deps: GetRadarReferralsDeps = {}): RadarReferr
 
   let feed: RadarReferralsFeed;
   try {
-    const parsed = JSON.parse(cache.payload);
-    feed = RadarReferralsFeedSchema.parse(parsed);
+    feed = RadarReferralsFeedSchema.parse(parseCachedPayload(cache.payload));
   } catch {
     return EMPTY_REFERRALS;
   }
@@ -304,7 +306,7 @@ export function getRadarOffers(deps: GetRadarOffersDeps = {}): RadarOffersResult
   if (!cache) return EMPTY_OFFERS;
 
   try {
-    const feed = RadarOffersFeedSchema.parse(JSON.parse(cache.payload));
+    const feed = RadarOffersFeedSchema.parse(parseCachedPayload(cache.payload));
     if (feed.version !== cache.version) return EMPTY_OFFERS;
     return {
       offers: filterActiveRadarOffers(feed.offers, now()),
@@ -343,7 +345,7 @@ export function getRadarIntel(deps: GetRadarIntelDeps = {}): RadarIntelResult {
   const cache = getCacheFn();
   if (!cache) return EMPTY_INTEL;
   try {
-    const feed = RadarIntelFeedSchema.parse(JSON.parse(cache.payload));
+    const feed = RadarIntelFeedSchema.parse(parseCachedPayload(cache.payload));
     if (feed.version !== cache.version) return EMPTY_INTEL;
     return {
       intel: feed,
