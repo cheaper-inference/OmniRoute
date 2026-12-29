@@ -140,11 +140,45 @@ describe("CompressionPanel adaptive context-budget dial", () => {
       toggle.click();
     });
     await flush();
-    expect(puts.at(-1)?.body.contextBudget).toMatchObject({
-      mode: "off",
-      pct: 0.8,
-      ladderOverride: [{ engine: "ultra" }],
+    expect(puts.at(-1)?.body.contextBudget).toMatchObject({ mode: "off", pct: 0.8 });
+    expect(puts.at(-1)?.body.contextBudget).not.toHaveProperty("ladderOverride");
+  });
+
+  it("leaves no Ultra-only ladder behind for the adaptive mode picked after turning it off", async () => {
+    const { puts } = setupFetchMock({
+      contextBudget: {
+        ...DEFAULT_CONTEXT_BUDGET,
+        mode: "floor",
+        policy: "percentage",
+        pct: 0.8,
+        ladderOverride: [{ engine: "ultra" }],
+      },
     });
+    const { default: CompressionPanel } =
+      await import("../../../src/app/(dashboard)/dashboard/context/settings/CompressionPanel");
+    let container!: HTMLElement;
+    await act(async () => {
+      container = mount(<CompressionPanel />);
+    });
+    await flush();
+    const toggle = container.querySelector(
+      '[data-testid="adaptive-ultra-toggle"]'
+    ) as HTMLInputElement;
+    expect(toggle.checked).toBe(true);
+    await act(async () => {
+      toggle.click();
+    });
+    await flush();
+    const select = container.querySelector(
+      '[data-testid="context-budget-mode-select"]'
+    ) as HTMLSelectElement;
+    await act(async () => {
+      select.value = "replace-autotrigger";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await flush();
+    expect(puts.at(-1)?.body.contextBudget).toMatchObject({ mode: "replace-autotrigger" });
+    expect(puts.at(-1)?.body.contextBudget).not.toHaveProperty("ladderOverride");
   });
 
   it("persists a custom Ultra percentage and rejects out-of-range values", async () => {

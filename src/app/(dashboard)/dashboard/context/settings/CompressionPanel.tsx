@@ -248,6 +248,8 @@ function AutoTriggerInput({
 }
 
 // Ultra-only preset over the adaptive budget: floor + percentage + a one-stage ladder.
+// Turning it off also drops the ladder. Kept, it would leave every adaptive mode picked
+// later running Ultra alone, with no control on screen to undo it.
 function AutomaticUltraControl({
   contextBudget,
   saving,
@@ -280,7 +282,7 @@ function AutomaticUltraControl({
                   pct: contextBudget.policy === "percentage" ? contextBudget.pct : 0.8,
                   ladderOverride: [{ engine: "ultra" }],
                 }
-              : { mode: "off" }
+              : { mode: "off", ladderOverride: undefined }
           )
         }
       />
