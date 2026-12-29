@@ -105,6 +105,7 @@ test("filesystem failures return the same sanitized error object as query failur
   assert.equal(response.status, 500);
   const body: unknown = await response.json();
   assert.partialDeepStrictEqual(body, { error: { message: "Failed to read logs." } });
+  assert.equal(JSON.stringify(body).includes(logPath), false);
   assert.doesNotMatch(JSON.stringify(body), /at \/|storage\.sqlite|Invalid application log file/);
 });
 
