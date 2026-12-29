@@ -108,7 +108,9 @@ const P = await import("../../src/shared/constants/providers.ts");
 // LunaRoute (#19800) adds one API-key gateway (395 → 396).
 // Telnyx Inference adds one API-key inference host (396 → 397).
 // fastrun adds its own apikey/fastrun.ts (397 → 398).
-const APIKEY_PROVIDER_COUNT = 398;
+// Pinecone, Contextual AI, Lumenfall and Moondream (apikey/coverage-m3.ts), then Vidu and
+// Varosity (apikey/coverage-m4.ts) (398 → 404).
+const APIKEY_PROVIDER_COUNT = 404;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
@@ -167,6 +169,8 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
     ["coverage-c5", "APIKEY_PROVIDERS_COVERAGE_C5"],
     ["coverage-c6", "APIKEY_PROVIDERS_COVERAGE_C6"],
     ["coverage-d1", "APIKEY_PROVIDERS_COVERAGE_D1"],
+    ["coverage-m3", "APIKEY_PROVIDERS_COVERAGE_M3"],
+    ["coverage-m4", "APIKEY_PROVIDERS_COVERAGE_M4"],
     ["coverage-n4", "APIKEY_PROVIDERS_COVERAGE_N4"],
     ["radar-v2-09-w01", "APIKEY_PROVIDERS_RADAR_V2_09_W01"],
     ["radar-v2-09-w02", "APIKEY_PROVIDERS_RADAR_V2_09_W02"],

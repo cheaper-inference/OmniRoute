@@ -135,6 +135,7 @@ export const IMAGE_ONLY_PROVIDER_IDS = new Set([
   "deepai",
   "deapi",
   "wavespeed",
+  "lumenfall",
 ]);
 
 export const AGGREGATOR_PROVIDER_IDS = new Set([
@@ -311,6 +312,8 @@ export const VIDEO_PROVIDER_IDS = new Set([
   "novita",
   "deapi",
   "wavespeed",
+  "vidu",
+  "varosity",
 ]);
 
 // IDE Providers: editors with built-in AI subscription (separate section in UI).
@@ -318,7 +321,13 @@ export const VIDEO_PROVIDER_IDS = new Set([
 // instead of "OAuth Providers" to avoid visual duplication.
 export const IDE_PROVIDER_IDS = new Set(["cursor", "zed", "trae"]);
 
-export const EMBEDDING_RERANK_PROVIDER_IDS = new Set(["voyage-ai", "jina-ai", "assetfeed"]);
+export const EMBEDDING_RERANK_PROVIDER_IDS = new Set([
+  "voyage-ai",
+  "jina-ai",
+  "assetfeed",
+  "pinecone",
+  "contextual-ai",
+]);
 
 // Local / Self-Hosted Providers
 

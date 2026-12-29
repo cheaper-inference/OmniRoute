@@ -70,10 +70,13 @@ const ANONYMOUS_CAPABLE_PROVIDERS = ANONYMOUS_CAPABLE_WEB_FETCH_PROVIDERS;
 // Providers whose free/low tiers surface quota exhaustion as 402/403 instead
 // of (or in addition to) 429. Jina uses 402 for insufficient balance, but
 // its 403 remains an authorization failure and must not trigger fallback.
+// Outcrawl lists 402, 403 and 429 for a read without saying which one ends the credits.
 const QUOTA_STATUS_PROVIDERS = new Set<WebFetchProviderId>([
   "firecrawl",
   "tavily-search",
   "tinyfish",
+  "outcrawl",
+  "fastcrw",
 ]);
 
 type RouteCredentials = WebFetchCredentials & { connectionId?: string };

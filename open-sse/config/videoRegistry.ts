@@ -595,6 +595,41 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
       { id: "runway/gen-4.5", name: "Runway Gen-4.5" },
     ],
   },
+  // https://platform.vidu.com/docs. viduq3-pro-fast only animates an image.
+  vidu: {
+    id: "vidu",
+    baseUrl: "https://api.vidu.com/ent/v2",
+    authType: "apikey",
+    authHeader: "token",
+    format: "vidu-video",
+    models: [
+      { id: "viduq3-pro", name: "Vidu Q3 Pro" },
+      { id: "viduq3-turbo", name: "Vidu Q3 Turbo" },
+      { id: "viduq3-pro-fast", name: "Vidu Q3 Pro Fast" },
+      { id: "viduq4-preview", name: "Vidu Q4 Preview" },
+    ],
+  },
+  // Last on purpose, as in the image registry: varosity/<model> addresses the ids that an
+  // earlier entry also serves.
+  // https://varosity.ai/docs/agent-video-sdk. vidu-q4 only animates an image.
+  varosity: {
+    id: "varosity",
+    baseUrl: "https://varosity.ai/api/v1",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "varosity-video",
+    models: [
+      { id: "veo-3.1-lite", name: "Veo 3.1 Lite" },
+      { id: "veo-3.1", name: "Veo 3.1" },
+      { id: "kling-3.0", name: "Kling 3.0" },
+      { id: "seedance-1.0-pro", name: "Seedance 1.0 Pro" },
+      { id: "seedance-2.0", name: "Seedance 2.0" },
+      { id: "wan-2.6", name: "Wan 2.6" },
+      { id: "ltx-video", name: "LTX Video" },
+      { id: "vidu-q4", name: "Vidu Q4" },
+      { id: "minimax-h3", name: "MiniMax H3" },
+    ],
+  },
 };
 
 /**

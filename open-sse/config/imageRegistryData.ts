@@ -1102,6 +1102,19 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
     // publish a closed size allowlist for these live targets.
     supportedSizes: [],
   },
+
+  lumenfall: {
+    id: "lumenfall",
+    baseUrl: "https://api.lumenfall.ai/openai/v1/images/generations",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openai",
+    models: [
+      { id: "flux.1-schnell-fp8", name: "FLUX.1 Schnell FP8 (free)" },
+      { id: "flux.1-schnell", name: "FLUX.1 Schnell" },
+    ],
+    supportedSizes: ["1024x1024"],
+  },
 };
 
 /**
