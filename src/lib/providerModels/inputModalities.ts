@@ -3,8 +3,11 @@ import { z } from "zod";
 const list = z.array(z.string()).max(100);
 const supported = new Set(["text", "image", "audio", "video", "pdf", "file"]);
 
-function isImageMime(value: string): boolean {
-  return /^image\/[a-z0-9][a-z0-9.+-]*$/.test(value.trim().toLowerCase());
+/** Coarse type of a MIME entry. OpenCode catalogs list `image/png`, `video/mp4`, `application/pdf`. */
+function mimeInputType(value: string): string | undefined {
+  const mime = value.trim().toLowerCase();
+  if (mime === "application/pdf") return "pdf";
+  return /^(image|audio|video)\/[a-z0-9][a-z0-9.+-]*$/.exec(mime)?.[1];
 }
 
 function winningInputList(record: Record<string, unknown>) {
@@ -21,17 +24,17 @@ export function hasNewImageInputDeclaration(record: Record<string, unknown>): bo
   return (
     parsed.success &&
     parsed.data.some(
-      (value) => isImageMime(value) || (nested && normalizeInputModality(value) === "image")
+      (value) =>
+        mimeInputType(value) === "image" || (nested && normalizeInputModality(value) === "image")
     )
   );
 }
 
-/** Coarse input type, including explicit image MIME types from provider catalogs. */
+/** Coarse input type, including explicit MIME types from provider catalogs. */
 export function normalizeInputModality(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
   const normalized = value.toLowerCase();
-  if (isImageMime(value)) return "image";
-  return supported.has(normalized) ? normalized : undefined;
+  return mimeInputType(value) ?? (supported.has(normalized) ? normalized : undefined);
 }
 
 /** Explicit upstream declarations only; no model-name inference. */

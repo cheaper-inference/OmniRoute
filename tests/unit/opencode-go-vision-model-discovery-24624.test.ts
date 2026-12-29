@@ -11,6 +11,7 @@ import { getSyncedAvailableModelsForConnection } from "../../src/lib/db/models.t
 import { resetDbInstance } from "../../src/lib/db/core.ts";
 import { getResolvedModelCapabilities } from "../../src/lib/modelCapabilities.ts";
 import { supportsNativeVision } from "../../src/lib/providerModels/nativeVision.ts";
+import { nonImageMediaFailures } from "../../open-sse/services/combo/mediaCompatibility.ts";
 
 const provider = "opencode-go";
 const imageModel = {
@@ -224,4 +225,86 @@ test("synced OpenCode Go image support survives SQLite and resolves as native vi
   assert.equal(supportsNativeVision(provider, imageModel.id), true);
   assert.notEqual(byId.get("local-text-only")?.supportsVision, true);
   assert.equal(supportsNativeVision(provider, "local-text-only"), false);
+});
+
+// Input lists as the OpenCode Go and OpenCode Zen catalogs publish them: every format is a MIME type.
+const goCatalog = [
+  { id: "deepseek-v4.1-flash", input: ["text", "image/jpeg", "image/png", "image/gif"] },
+  { id: "claude-haiku-5-5", input: ["text", "image/jpeg", "image/png", "application/pdf"] },
+  { id: "minimax-m4", input: ["text", "image/jpeg", "video/mp4", "video/x-matroska"] },
+  { id: "mimo-v2.6-pro", input: ["text", "image/png", "audio/mpeg", "audio/wav", "video/mp4"] },
+].map(({ id, input }) => ({ id, modalities: { input, output: ["text"] } }));
+const zenCatalog = [
+  { id: "claude-opus-5-5", input: ["text", "image/png", "application/pdf"] },
+  {
+    id: "gemini-4-argon",
+    input: ["text", "image/png", "video/3gpp", "audio/l16", "application/pdf"],
+  },
+].map(({ id, input }) => ({ id, modalities: { input, output: ["text"] } }));
+
+test("video, audio and PDF MIME inputs are kept next to image", () => {
+  const inputTypes = (records: unknown[], id: string) =>
+    Object.fromEntries(
+      normalizeDiscoveredModels(records, id).map((model) => [model.id, model.supportedInputTypes])
+    );
+  assert.deepEqual(inputTypes(goCatalog, "opencode-go"), {
+    "deepseek-v4.1-flash": ["text", "image"],
+    "claude-haiku-5-5": ["text", "image", "pdf"],
+    "minimax-m4": ["text", "image", "video"],
+    "mimo-v2.6-pro": ["text", "image", "audio", "video"],
+  });
+  assert.deepEqual(inputTypes(zenCatalog, "opencode-zen"), {
+    "claude-opus-5-5": ["text", "image", "pdf"],
+    "gemini-4-argon": ["text", "image", "video", "audio", "pdf"],
+  });
+  // A MIME type outside these families, or a broken one, is not a known input type.
+  assert.deepEqual(
+    declaredInputModalities({
+      modalities: { input: ["text", "application/json", "video/", "audio/mpeg junk"] },
+    }),
+    ["text"]
+  );
+});
+
+test("a combo still sends PDF, video and audio to a synced model that declares them", async () => {
+  const failuresFor = async (
+    providerId: string,
+    catalog: Array<{ id: string }>,
+    model: string,
+    media: Parameters<typeof nonImageMediaFailures>[1]
+  ) => {
+    const connection = await createProviderConnection({
+      provider: providerId,
+      authType: "apikey",
+      apiKey: `synthetic-${providerId}-${model}`,
+      name: `${providerId} ${model}`,
+      isActive: true,
+      testStatus: "active",
+    });
+    await persistDiscoveredModels(providerId, connection.id, catalog);
+    return nonImageMediaFailures(
+      {
+        provider: providerId,
+        providerId,
+        modelStr: `${providerId}/${model}`,
+        connectionId: connection.id,
+      },
+      media
+    );
+  };
+
+  const go = (model: string, media: Parameters<typeof nonImageMediaFailures>[1]) =>
+    failuresFor("opencode-go", goCatalog, model, media);
+  assert.deepEqual(await go("claude-haiku-5-5", { requiresPdf: true }), []);
+  assert.deepEqual(await go("minimax-m4", { requiresVideo: true }), []);
+  assert.deepEqual(await go("mimo-v2.6-pro", { requiresAudio: true, requiresVideo: true }), []);
+  assert.deepEqual(
+    await failuresFor("opencode-zen", zenCatalog, "claude-opus-5-5", { requiresPdf: true }),
+    []
+  );
+  // What the catalog does not list stays refused.
+  assert.deepEqual(await go("deepseek-v4.1-flash", { requiresPdf: true, requiresVideo: true }), [
+    "video",
+    "pdf",
+  ]);
 });
