@@ -1229,10 +1229,16 @@ Keenable Fetch (`keenable-search`) also returns Markdown only (any other `format
 only when a key is configured.
 
 Epochal Fetch (`epochal-search`, same API key as Epochal Search) returns Markdown only (any
-other `format` is a `400`) and caps content at 100,000 characters. It sends `Cache-Control:
-max-age=0` for a fresh read and reports the final URL after redirects as `url`. A payload
-with `status: "error"` is a `502` failure. Its `402` responses fall through to the next
-fetch provider in auto-select.
+other `format` is a `400`) and caps content at OmniRoute's 100,000-character fetch cap
+(upstream allows `max_characters` up to 1,000,000). It sends `Cache-Control: max-age=0,
+stale-if-error=0` so it requests a fresh live read with no stale-cache fallback; a failed
+live read comes back as `status: "error"` (unbilled upstream) and maps to `502`. It reports
+the final URL after redirects (`final_url`, validated as HTTP(S)) as `url`. In auto-select,
+`402` and `429` (and account-level `403` types `spend_limit_reached`/`organization_suspended`,
+remapped to `402`) fall through to the next fetch provider; explicit `provider` requests
+never fall back in the pool, and URL blocks (`403 url_not_allowed`) do not. Epochal Search
+costs $5/1k up to 10 results plus $1/1k per returned result above 10 (`includedResults: 10`,
+`extraResultCost: 0.001`, `maxMaxResults: 20`, `defaultMaxResults: 5`).
 
 | Method | Path            | Description                                               |
 | ------ | --------------- | --------------------------------------------------------- |

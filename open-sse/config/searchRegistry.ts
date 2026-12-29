@@ -793,15 +793,18 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     method: "POST",
     authType: "apikey",
     authHeader: "x-api-key",
-    // $5 per 1k Live Search requests up to 10 results; capped at 10 so requests never
-    // enter the per-extra-result tier. $10/mo free trial credit is shared with other APIs.
+    // $5 per 1k Live Search requests up to 10 results (default 5 keeps typical calls here),
+    // +$1 per 1k for each returned result above 10; `max_results` up to 20 is honored.
+    // Epochal bills every 2xx including zero-result searches. $10/mo trial credit is shared.
     // https://docs.epochal.com/docs/get-started/pricing
     costPerQuery: EPOCHAL_SEARCH_COST_USD,
+    includedResults: 10,
+    extraResultCost: 0.001,
     freeMonthlyQuota: 0,
     checkedAt: "2026-12-28",
     searchTypes: ["web"],
     defaultMaxResults: 5,
-    maxMaxResults: 10,
+    maxMaxResults: 20,
     timeoutMs: 15_000,
     cacheTTLMs: 5 * 60 * 1000,
     fixedBaseUrl: true,

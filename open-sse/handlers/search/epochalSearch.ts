@@ -2,7 +2,7 @@
  * Epochal Live Search (https://docs.epochal.com/reference/search) for the unified search gateway.
  *
  * POST https://api.epochal.com/v1/search with the `x-api-key` header. Request: `query`,
- * `num_results` (1 to 10, keeping every call at the flat 10-result price) and optional
+ * `num_results` (1 to 20, capped at `maxMaxResults`) and optional
  * `domains` / `exclude_domains` (bare hosts). Response: `results[]` with `title`, `url`,
  * `snippet` and `published_at`.
  *
@@ -52,7 +52,7 @@ function epochalDomainLists(domainFilter?: string[]): { includes: string[]; excl
 /**
  * Build the Live Search request against the fixed Epochal endpoint.
  * @param config - Registry entry (baseUrl deliberately ignored).
- * @param params - Query, result count (capped at 10), API key and domain filter.
+ * @param params - Query, result count (capped at `config.maxMaxResults`), API key and domain filter.
  */
 export function buildEpochalSearchRequest(
   config: SearchProviderConfig,

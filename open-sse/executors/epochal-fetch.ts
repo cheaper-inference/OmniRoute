@@ -90,6 +90,24 @@ function mapFetchError(err: unknown): WebFetchResult {
   return fail(502, "Epochal Fetch request failed");
 }
 
+const ACCOUNT_403_TYPES = new Set(["spend_limit_reached", "organization_suspended"]);
+
+/**
+ * Keep Epochal `403` statuses unless the JSON error type is an account-level limit
+ * (`spend_limit_reached`, `organization_suspended`), which remaps to `402` so the
+ * fetch auto-select pool can fall through. URL blocks (`url_not_allowed`) stay 403.
+ */
+function mapEpochalErrorStatus(status: number, text: string): number {
+  if (status !== 403) return status;
+  try {
+    const type = (JSON.parse(text) as { error?: { type?: unknown } } | null)?.error?.type;
+    if (typeof type === "string" && ACCOUNT_403_TYPES.has(type)) return 402;
+  } catch {
+    // Non-JSON error body: keep the upstream 403.
+  }
+  return status;
+}
+
 /**
  * Execute an Epochal Live Fetch request.
  * @param opts - URL, requested format, metadata flag and API key credentials.
@@ -120,16 +138,18 @@ export async function epochalFetch(opts: EpochalFetchOptions): Promise<WebFetchR
         "Content-Type": "application/json",
         Accept: "application/json",
         "x-api-key": credentials.apiKey,
-        // Prefer a fresh live read; pricing is flat $1/1k for Live Fetch either way.
-        "Cache-Control": "max-age=0",
+        // Require a live read and no stale-on-error copy: a failed live read comes back
+        // as status:"error" (unbilled upstream, 502 here) so auto-select can fall back.
+        "Cache-Control": "max-age=0, stale-if-error=0",
       },
       body: JSON.stringify({ url, max_characters: EPOCHAL_FETCH_MAX_CHARACTERS }),
       signal: controller.signal,
     });
 
     if (!response.ok) {
-      await response.text().catch(() => "");
-      return fail(response.status, `Epochal Fetch returned HTTP ${response.status}`);
+      const text = await response.text().catch(() => "");
+      const mappedStatus = mapEpochalErrorStatus(response.status, text);
+      return fail(mappedStatus, `Epochal Fetch returned HTTP ${response.status}`);
     }
     const payload = (await response.json()) as Record<string, unknown> | null;
     if (!payload || typeof payload !== "object") {

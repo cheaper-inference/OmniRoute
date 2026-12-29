@@ -73,7 +73,7 @@ test("registers Epochal for web search and fetch with x-api-key auth and fixed h
   assert.equal(resolveSearchProviderId("epochal-search"), provider);
   assert.equal(SEARCH_PROVIDERS[provider].authType, "apikey");
   assert.equal(SEARCH_PROVIDERS[provider].authHeader, "x-api-key");
-  assert.equal(SEARCH_PROVIDERS[provider].maxMaxResults, 10);
+  assert.equal(SEARCH_PROVIDERS[provider].maxMaxResults, 20);
   assert.equal(SEARCH_PROVIDERS[provider].baseUrl, searchUrl);
   assert.equal(SEARCH_PROVIDERS[provider].fixedBaseUrl, true);
   assert.equal(SEARCH_PROVIDERS[provider].costPerQuery, 0.005);
@@ -108,7 +108,7 @@ test("builds a capped search request with bare-host domain lists on the fixed UR
   assert.equal(init.redirect, "error");
   assert.deepEqual(bodyOf(init), {
     query,
-    num_results: 10,
+    num_results: 20,
     domains: ["sec.gov"],
     exclude_domains: ["ads.example.com"],
   });
@@ -251,7 +251,7 @@ test("fetches markdown through /v1/fetch and returns content plus final URL", as
   const headers = new Headers(init?.headers);
   assert.equal(headers.get("x-api-key"), key);
   assert.equal(headers.get("Authorization"), null);
-  assert.equal(headers.get("Cache-Control"), "max-age=0");
+  assert.equal(headers.get("Cache-Control"), "max-age=0, stale-if-error=0");
   assert.deepEqual(bodyOf(init), { url: pageUrl, max_characters: EPOCHAL_FETCH_MAX_CHARACTERS });
   assert.deepEqual(result, {
     success: true,
@@ -348,4 +348,61 @@ test("handleWebFetch and POST /v1/web/fetch dispatch epochal-search and reject d
   assert.equal(body.url, `${pageUrl}/out`);
   assert.equal(body.content, "page body");
   assert.deepEqual(calls, [fetchUrl, fetchUrl]);
+});
+
+test("computeSearchCostUsd charges base for <=10 returned rows, 0, and flat cost per extra row", async () => {
+  const { computeSearchCostUsd } = await import("../../open-sse/handlers/search/reportedCost.ts");
+  const config = SEARCH_PROVIDERS[provider];
+  for (const count of [0, 1, 5, 10]) {
+    assert.equal(computeSearchCostUsd(config, "{}", count), 0.005);
+  }
+  assert.equal(computeSearchCostUsd(config, "{}", 11), 0.006);
+  assert.equal(computeSearchCostUsd(config, "{}", 15), 0.01);
+  assert.equal(computeSearchCostUsd(config, "{}", 20), 0.015);
+  // Sentinel: a provider without extraResultCost still bills flat costPerQuery.
+  const serper = SEARCH_PROVIDERS["serper-search"];
+  assert.equal(computeSearchCostUsd(serper, "{}", 50), serper.costPerQuery);
+});
+
+test("fetch maps account-level 403 to retryable 402 but leaves url_not_allowed as 403", async (t) => {
+  const upstream = t.mock.method(globalThis, "fetch", async () =>
+    Response.json(
+      { error: { type: "spend_limit_reached", message: "Spend limit reached" } },
+      { status: 403 }
+    )
+  );
+  const limit = await fetchPage();
+  assert.equal(limit.success, false);
+  assert.equal(limit.status, 402);
+
+  // Auto-select walk: a spend-limit 403 on Epochal is retried for pool fallback;
+  // when it is the only provider, the pool reports exhaustion (429 + Retry-After).
+  const body = await await webFetchRoute
+    .POST(
+      new Request("http://localhost/api/v1/web/fetch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: pageUrl }), // auto-select: Epochal is the only seeded provider
+      })
+    )
+    .then(async (r) => ({ status: r.status, body: await r.json() }));
+  assert.equal(body.status, 429, JSON.stringify(body.body));
+
+  upstream.mock.mockImplementation(async () =>
+    Response.json({ error: { type: "url_not_allowed", message: "Blocked" } }, { status: 403 })
+  );
+  const blocked = await fetchPage();
+  assert.equal(blocked.status, 403);
+
+  const explicitBlocked = await webFetchRoute.POST(
+    new Request("http://localhost/api/v1/web/fetch", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: pageUrl, provider: "epochal-search" }),
+    })
+  );
+  assert.equal(explicitBlocked.status, 403);
+
+  upstream.mock.mockImplementation(async () => new Response("plain", { status: 403 }));
+  assert.equal((await fetchPage()).status, 403);
 });
