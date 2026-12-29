@@ -23,7 +23,10 @@ import {
   failClosedAutoConfig,
   isEmptyClosedRoute,
 } from "@omniroute/open-sse/services/autoCombo/failClosedPool.ts";
-import type { VirtualAutoCombo } from "@omniroute/open-sse/services/autoCombo/virtualFactory.ts";
+import type {
+  PoolModels,
+  VirtualAutoCombo,
+} from "@omniroute/open-sse/services/autoCombo/virtualFactory.ts";
 import { isReservedComboName } from "@/lib/combos/autoNames";
 import { getCachedSettings } from "@/lib/db/readCache";
 import { resolveResilienceSettings } from "@/lib/resilience/settings";
@@ -265,12 +268,17 @@ async function waitForModelLock(
 /**
  * Builds the pool of an `auto` route. A closed route left empty is built once more after a missing
  * quota is read and, for a caller that gives its `signal`, after a locked model comes back.
- * Throws when it cannot be built.
+ * Throws when it cannot be built. `models` replaces the chat models of the accounts: the rules of
+ * the route then pick among them.
  */
 export async function buildAutoRoute(
   state: AutoRoutingState,
   key?: RouteKey | null,
-  { traceInvocationId, signal }: { traceInvocationId?: string; signal?: AbortSignal | null } = {}
+  {
+    traceInvocationId,
+    signal,
+    models,
+  }: { traceInvocationId?: string; signal?: AbortSignal | null; models?: PoolModels } = {}
 ): Promise<VirtualAutoCombo> {
   const { createVirtualAutoCombo: createVirtual } =
     await import("@omniroute/open-sse/services/autoCombo/virtualFactory.ts");
@@ -288,7 +296,8 @@ export async function buildAutoRoute(
       state.model,
       traceInvocationId,
       // #16419 opt-in: resolved capabilities also feed the snapshot weights.
-      isAutoRequestResolvedCapabilitiesEnabled()
+      isAutoRequestResolvedCapabilitiesEnabled(),
+      models
     );
     return explainForKey(route, key);
   };

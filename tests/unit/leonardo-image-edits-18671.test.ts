@@ -62,6 +62,11 @@ test.before(async () => {
     strategy: "priority",
     models: ["leonardo/phoenix"],
   });
+  await combosDb.createCombo({
+    name: "team/leonardo-only-edits",
+    strategy: "priority",
+    models: ["leonardo/phoenix"],
+  });
 });
 
 test.after(async () => {
@@ -516,6 +521,7 @@ test("image_ref validation fails clearly without upload or generation", async ()
       /requires a Leonardo model/,
     ],
     [{ image_ref: ref, model: "leonardo-only-edits" }, /not a combo/],
+    [{ image_ref: ref, model: "team/leonardo-only-edits" }, /not a combo/],
   ] as const) {
     const response = await imageEditRoute.POST(leonardoRequest("edits", key.key, options));
     assert.equal(response.status, 400);

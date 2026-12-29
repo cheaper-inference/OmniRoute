@@ -70,11 +70,11 @@ jobs run at the same time. `GET /api/pricing?includeSources=1` returns
 **LiteLLM sync** is opt-in, disabled by default. Its environment variables
 (see [`.env.example`](../../.env.example)) are:
 
-| Env var                 | Default   | Purpose                                                                     |
-| ----------------------- | --------- | --------------------------------------------------------------------------- |
-| `PRICING_SYNC_ENABLED`  | `false`   | Enable background LiteLLM pricing sync.                                     |
-| `PRICING_SYNC_INTERVAL` | `86400`   | Sync interval in seconds (daily).                                           |
-| `PRICING_SYNC_SOURCES`  | `litellm` | Source selection for this sync only; currently only `litellm` is supported. |
+| Env var                 | Default   | Purpose                                                                       |
+| ----------------------- | --------- | ----------------------------------------------------------------------------- |
+| `PRICING_SYNC_ENABLED`  | `false`   | Enable background LiteLLM pricing sync.                                       |
+| `PRICING_SYNC_INTERVAL` | `86400`   | Sync interval in seconds (daily).                                             |
+| `PRICING_SYNC_SOURCES`  | `litellm` | Source selection for this sync only; `litellm` and `freetheai` are supported. |
 
 **models.dev sync** is separate from the LiteLLM sync and is also disabled
 by default. Enable it in Settings (models.dev sync) or use these variables:
@@ -313,11 +313,11 @@ omniroute usage utilization
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Budgets
+# Budgets: each one belongs to an API key, <key> is its name or ID
 omniroute usage budget list
-omniroute usage budget get [scope]
-omniroute usage budget set <amount> [--scope global] [--period monthly]
-omniroute usage budget reset [scope]
+omniroute usage budget get [key]
+omniroute usage budget set <amount> --scope <key> [--period daily|weekly|monthly]
+omniroute usage budget reset <key> [--yes]   # removes every limit, asks first without --yes
 ```
 
 Run `omniroute usage agy` on the machine where you sign in to Antigravity CLI.
@@ -359,3 +359,13 @@ omniroute pricing defaults set [--input <p>] [--output-price <p>] [--cache-read 
 
 For where this fits in the broader dashboard, see the [User Guide](./USER_GUIDE.md) and
 the [Features Gallery](./FEATURES.md).
+
+## Cheaper Inference PAYG balance
+
+Provider Limits can show the Cheaper Inference account's available and reserved USD amounts.
+
+1. Open [Cheaper Inference API Keys](https://api.cheaperinference.com/dashboard/keys) and edit the existing key used by OmniRoute.
+2. Enable **Read account data** (`account:read`) and save. Keep **Run inference** enabled if this key also serves model requests.
+3. In OmniRoute, open **Provider Quota → Provider Limits** and refresh **Cheaper Inference**. If the provider issued a replacement key value, update the saved provider connection before refreshing.
+
+The card uses spendable `available_usd` for **Available** and shows any in-flight holds under **Reserved**.

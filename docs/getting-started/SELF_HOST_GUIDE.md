@@ -10,6 +10,8 @@ lastUpdated: 2026-11-24
 > billing, no multi-tenant isolation, no hosted prompt-processing hop. Your
 > prompts go straight to the provider you pick.
 
+<!-- -->
+
 > **Version note:** this flow applies from **v3.8.51** on. The two files it uses
 > (`docker-compose.selfhost.yml` and `.env.selfhost.example`) are not in
 > v3.8.50 or any earlier tag. On v3.8.50, use the single-container
@@ -250,15 +252,21 @@ sections for copy-paste reverse-proxy configs.
   migrations, audit trail, and encrypted provider keys live here.
 - **Backups**: SQLite auto-backup is on by default
   (`DISABLE_SQLITE_AUTO_BACKUP` is unset → enabled). For a manual snapshot:
+
   ```bash
   ./bin/snapshot-data.sh
   ```
+
   Restore with `./bin/restore-data.sh`.
+
 - **Reset the dashboard password**:
+
   ```bash
   docker exec -it omniroute node bin/reset-password.mjs
   ```
+
 - **Reset policies** (routing/failover/quota to factory defaults):
+
   ```bash
   docker exec -it omniroute node bin/restore-policies.sh
   ```

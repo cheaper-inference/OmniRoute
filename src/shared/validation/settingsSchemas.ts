@@ -205,6 +205,8 @@ export const updateSettingsSchema = z.object({
   credentialRedactionEnabled: z.boolean().optional(),
   theme: z.string().max(50).optional(),
   language: z.string().max(10).optional(),
+  /** Name of the combo that `omniroute combo switch` picked. */
+  activeCombo: z.string().trim().min(1).max(100).optional(),
   requireLogin: z.boolean().optional(),
   /** Dashboard passkeys. Default off: password login is unchanged until an operator opts in. */
   passkeyMode: z.enum(["off", "on", "only"]).optional(),

@@ -116,6 +116,8 @@ const OWN_CREDENTIAL: Record<string, string> = { "sync bundle": "Bearer sync-tok
 /** They ask /v1, which takes an API key. The contexts of this test only have an access token. */
 const API_KEY_ONLY = ["files content", "files upload", "setup-claude", "setup-codex"];
 
+const TOOL_RESULT = { recommendedCombo: { id: "x", name: "x" }, alternatives: [] };
+
 /** One reply that lets every command go on to its last request. */
 const REPLY = {
   id: "x",
@@ -129,8 +131,17 @@ const REPLY = {
   connections: [{ id: "x", provider: "openai" }],
   combos: [{ id: "x", name: "x" }],
   models: [{ id: "x", provider: "x", name: "x" }],
+  keys: [{ id: "x", name: "x" }],
+  budgets: {},
+  node: { id: "x" },
+  nodes: [{ id: "x", name: "x", prefix: "x" }],
   lockedIdentifiers: [],
-  result: { content: [{ type: "text", text: "{}" }] },
+  skills: [{ id: "x", name: "x" }],
+  execution: { id: "x", status: "success" },
+  breakers: [{ name: "x", state: "CLOSED" }],
+  window: { now: 0 },
+  meta: { degraded: [] },
+  result: { content: [{ type: "text", text: JSON.stringify(TOOL_RESULT) }] },
 };
 
 const { createProgram } = await import("../../bin/cli/program.mjs");
@@ -167,7 +178,7 @@ function argsFor(name: string, command: Command) {
   const required = command.registeredArguments.filter((argument) => argument.required);
   const mandatory = command.options.filter((o) => o.mandatory && o.defaultValue === undefined);
   const generated = [
-    ...required.map((argument) => valueFor(argument.name())),
+    ...required.map((argument) => argument.argChoices?.[0] ?? valueFor(argument.name())),
     ...mandatory.flatMap((o) => [o.long ?? "", o.argChoices?.[0] ?? valueFor(o.attributeName())]),
   ];
   const has = (option: string) => command.options.some((o) => o.long === option);
