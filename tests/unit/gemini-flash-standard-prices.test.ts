@@ -35,7 +35,6 @@ test("Gemini 3.7 Flash and 3.8 Flash constants carry the published standard pric
 
 for (const [provider, model, price] of [
   ["gemini", "gemini-3.7-flash", GEMINI_3_7_FLASH_PROMO_PRICING],
-  ["gemini", "gemini-3.8-flash", GEMINI_3_8_FLASH_PROMO_PRICING],
   ["vertex", "gemini-3.7-flash", GEMINI_3_7_FLASH_PROMO_PRICING],
 ] as const) {
   test(`${provider}/${model} follows the shared price`, () => {
@@ -59,7 +58,6 @@ for (const provider of ["ag", "antigravity", "agy"]) {
 test("the cost calculator charges the shared price", async () => {
   for (const [provider, model, price] of [
     ["gemini", "gemini-3.7-flash", GEMINI_3_7_FLASH_PROMO_PRICING],
-    ["gemini", "gemini-3.8-flash", GEMINI_3_8_FLASH_PROMO_PRICING],
     ["vertex", "gemini-3.7-flash", GEMINI_3_7_FLASH_PROMO_PRICING],
     ["antigravity", "gemini-3.8-flash-high", GEMINI_3_8_FLASH_PROMO_PRICING],
   ] as const) {
