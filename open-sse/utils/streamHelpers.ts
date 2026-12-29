@@ -14,6 +14,7 @@
 import { FORMATS } from "../translator/formats.ts";
 import { hasAnyReasoningSignal } from "./reasoningFields.ts";
 import { getRegistryEntry } from "../config/providerRegistry.ts";
+import { createClaudeTurnGuard } from "./claudeFrameGuard.ts";
 
 type SSEPayloadOptions = {
   eventType?: string;
@@ -38,9 +39,11 @@ type GeminiStreamPart = Record<string, unknown> & {
 };
 
 type SSEDataLineNormalizer = {
+  /** Something is left to judge at the end of the stream. */
   hasPending: () => boolean;
   normalize: (lines: string[], final?: boolean) => string[];
-  invalid: () => boolean;
+  /** A frame broke the turn. With `ended`, also a stream that only extra frames or text closed. */
+  invalid: (ended?: boolean) => boolean;
   stopped: () => boolean;
   /** A Claude `message_stop` frame is held back until a clean EOF releases it. */
   hasHeldStop: () => boolean;
@@ -143,39 +146,6 @@ function extractSseDataLine(line: string): string | null {
 
 const MAX_FRAME_BYTES = 64 * 1024 * 1024;
 
-type ClaudeFrameVerdict =
-  { kind: "invalid" } | { kind: "ignore" } | { kind: "stop"; payload: SSEJsonPayload } | null;
-
-/**
- * Validate one native Claude frame against the shared SSE framing rules.
- * A named `event:` must agree with the payload `type`; an event with no data is
- * only legal when it is not a phantom `message_stop`. A lone `[DONE]` is the OpenAI
- * sentinel some gateways append: ignored after a valid `message_stop` (#24005),
- * invalid before one so a cut stream cannot pass as complete. A frame that also
- * carries an `event:` or a loose line (a bare error, #23768) is not a lone sentinel.
- */
-function claudeFrameVerdict(
-  passthroughLines: string[],
-  dataLines: string[],
-  stopped: boolean
-): ClaudeFrameVerdict {
-  const named = passthroughLines.filter((line) => line.startsWith("event:"));
-  const event = named.length ? named[named.length - 1].slice(6).trim() : "";
-  const onlyControlLines = passthroughLines.every((line) => SSE_ID_RETRY_RE.test(line));
-  if (stopped && onlyControlLines && dataLines.join("\n").trim() === "[DONE]") {
-    return { kind: "ignore" };
-  }
-  const parsed = dataLines.length ? parseSSEDataLines(dataLines, { logWarning: false }) : null;
-  const badPayload =
-    dataLines.length > 0 &&
-    (!isRecord(parsed) ||
-      typeof parsed.type !== "string" ||
-      (event !== "" && event !== parsed.type));
-  const payloadlessStop = dataLines.length === 0 && event === "message_stop";
-  if (badPayload || payloadlessStop) return { kind: "invalid" };
-  return parsed?.type === "message_stop" ? { kind: "stop", payload: parsed } : null;
-}
-
 function partitionEventLines(eventLines: string[]) {
   const dataLines: string[] = [];
   const passthroughLines: string[] = [];
@@ -255,9 +225,7 @@ export function createSSEDataLineNormalizer(
 ): SSEDataLineNormalizer {
   let pendingEventLines: string[] = [];
   let pendingBytes = 0;
-  let invalid = false;
-  let stopped = false;
-  let heldStop: string[] | null = null;
+  const turn = createClaudeTurnGuard(options.holdClaudeStop);
   const encode = (payload: SSEJsonPayload) =>
     payload.done === true ? "data: [DONE]" : `data: ${JSON.stringify(payload)}`;
   const resetPending = () => {
@@ -269,7 +237,7 @@ export function createSSEDataLineNormalizer(
     pendingBytes +=
       Buffer.byteLength(normalizedLine, "utf8") + (normalizedLine && pendingBytes ? 1 : 0);
     if (options.guardClaude && pendingBytes > MAX_FRAME_BYTES) {
-      invalid = true;
+      turn.fail();
       return true;
     }
     pendingEventLines.push(normalizedLine);
@@ -280,27 +248,13 @@ export function createSSEDataLineNormalizer(
     if (pendingEventLines.length === 0) return;
     const eventLines = pendingEventLines.filter((line) => line.trim().length > 0);
     const { dataLines, passthroughLines } = partitionEventLines(eventLines);
-
-    if (options.guardClaude) {
-      const verdict = claudeFrameVerdict(passthroughLines, dataLines, stopped);
-      if (verdict?.kind === "invalid" || verdict?.kind === "ignore") {
-        invalid ||= verdict.kind === "invalid";
-        resetPending();
-        return;
-      }
-      if (verdict?.kind === "stop") {
-        stopped = true;
-        // Claude-format clients require a clean EOF before the success terminal
-        // is released; translated clients keep the provider's original timing.
-        if (options.holdClaudeStop) {
-          heldStop = [...passthroughLines, encode(verdict.payload), ""];
-          resetPending();
-          return;
-        }
-      }
+    const frame = options.guardClaude
+      ? turn.accept(passthroughLines, dataLines)
+      : { lines: passthroughLines, data: dataLines };
+    if (frame) {
+      emitNormalizedFrame(output, eventLines, frame.lines, frame.data, normalizePayload, encode);
+      output.push("");
     }
-    emitNormalizedFrame(output, eventLines, passthroughLines, dataLines, normalizePayload, encode);
-    output.push("");
     resetPending();
   };
 
@@ -308,11 +262,11 @@ export function createSSEDataLineNormalizer(
     shouldFlushBeforeFieldLine(pendingEventLines, trimmed, Boolean(options.guardClaude));
 
   return {
-    invalid: () => invalid,
-    stopped: () => stopped,
-    hasHeldStop: () => heldStop !== null,
+    invalid: turn.invalid,
+    stopped: turn.stopped,
+    hasHeldStop: turn.hasHeldStop,
     hasPending() {
-      return pendingEventLines.length > 0;
+      return pendingEventLines.length > 0 || turn.endsInNoise();
     },
     normalize(lines: string[], final = false) {
       const output: string[] = [];
@@ -327,12 +281,11 @@ export function createSSEDataLineNormalizer(
         // named-event/type check.
         if (normalizedLine === "") {
           flush(output);
-          if (invalid) break;
+          if (turn.invalid()) break;
         }
       }
-      if (final && options.guardClaude && heldStop && !invalid && !pendingEventLines.length) {
-        output.push(...heldStop);
-        heldStop = null;
+      if (final && !turn.invalid() && !pendingEventLines.length) {
+        output.push(...turn.takeHeldStop());
       }
       if (final && normalizePayload) output.push(...normalizePayload(null).map(encode), "");
       return output;
