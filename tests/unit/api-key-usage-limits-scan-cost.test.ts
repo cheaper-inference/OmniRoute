@@ -1,8 +1,8 @@
 /**
  * getApiKeyUsageLimitStatus runs on every request of a limited key. It must not
  * (a) resolve the weekly window start (2-3 SQL statements) for every active
- * connection when only the earliest-reset one is used, nor (b) re-run the
- * per-window usage_history aggregate for the same key within a few seconds.
+ * connection when only the earliest-reset one is used, nor (b) answer from an
+ * earlier call's spend: a key must not pass its limit between two requests.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -17,6 +17,8 @@ process.env.API_KEY_SECRET = process.env.API_KEY_SECRET || "usage-limit-test-sec
 
 const core = await import("../../src/lib/db/core.ts");
 const apiKeysDb = await import("../../src/lib/db/apiKeys.ts");
+const { updatePricing } = await import("../../src/lib/db/settings.ts");
+const { saveRequestUsage } = await import("../../src/lib/usage/usageHistory.ts");
 const usageLimits = await import("../../src/lib/usage/apiKeyUsageLimits.ts");
 
 const NOW = Date.parse("2026-06-19T20:00:00.000Z");
@@ -89,22 +91,49 @@ test("weekly window start is resolved for the earliest-reset connection only", a
   );
 });
 
-test("a second status call for the same key reuses the window spend for a few seconds", async () => {
+test("a second status call inside two seconds counts the spend recorded in between", async (t) => {
+  await updatePricing({
+    claude: {
+      "claude-opus-4-8": { input: 1, cached: 1, output: 1, reasoning: 1, cache_creation: 1 },
+    },
+  });
   const created = await apiKeysDb.createApiKey("Scan Key B", "machine-scan-b");
-  const metadata = { id: created.id, usageLimitEnabled: true, dailyUsageLimitUsd: 5 };
-  const deps = {
-    now: () => NOW,
-    getProviderConnections: async () => [],
-    getAllProviderLimitsCache: () => ({}),
-  };
+  t.mock.timers.enable({ apis: ["Date"], now: NOW });
+  // A fixed weekly reset keeps both window starts the same in the two calls.
+  const weekly = { quotas: [{ name: "weekly (7d)", resetAt: "2026-06-22T00:00:00.000Z" }] };
+  const status = () =>
+    usageLimits.getApiKeyUsageLimitStatus(
+      {
+        id: created.id,
+        usageLimitEnabled: true,
+        dailyUsageLimitUsd: 1,
+        weeklyUsageLimitUsd: 1,
+      },
+      {
+        getProviderConnections: async () => [{ id: "conn-a", provider: "claude", isActive: true }],
+        getAllProviderLimitsCache: () => ({ "conn-a": weekly }) as never,
+      }
+    );
 
-  const first = await countStatements(/FROM usage_history/, () =>
-    usageLimits.getApiKeyUsageLimitStatus(metadata, deps)
-  );
-  const second = await countStatements(/FROM usage_history/, () =>
-    usageLimits.getApiKeyUsageLimitStatus(metadata, deps)
-  );
+  const first = await status();
+  assert.equal(first.dailySpentUsd, 0);
+  assert.equal(first.weeklySpentUsd, 0);
 
-  assert.ok(first >= 2, `first call scans the daily and weekly windows (got ${first})`);
-  assert.equal(second, 0, "second call within the TTL must not re-scan usage_history");
+  await saveRequestUsage({
+    provider: "claude",
+    model: "claude-opus-4-8",
+    apiKeyId: created.id,
+    tokens: { input: 1_200_000, output: 0 },
+    success: true,
+    timestamp: new Date().toISOString(),
+  });
+  t.mock.timers.tick(1_000);
+
+  const second = await status();
+  assert.equal(second.dailyWindowStartIso, first.dailyWindowStartIso);
+  assert.equal(second.weeklyWindowStartIso, first.weeklyWindowStartIso);
+  assert.equal(second.dailySpentUsd, 1.2);
+  assert.equal(second.weeklySpentUsd, 1.2);
+  assert.equal(second.dailyExceeded, true, "the next request must be over the daily limit");
+  assert.equal(second.weeklyExceeded, true, "the next request must be over the weekly limit");
 });

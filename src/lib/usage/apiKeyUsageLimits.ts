@@ -577,27 +577,6 @@ async function getApiKeyUsdSpendSince(apiKeyId: string, sinceIso: string): Promi
   };
 }
 
-// A limited key re-aggregates its whole window on every request. Reuse a window's result
-// for a few seconds. shortcut: a key can overspend by what it spends inside the TTL, the
-// same class of overshoot as concurrent in-flight requests; upgrade to a running total.
-const SPEND_CACHE_TTL_MS = 2_000;
-const SPEND_CACHE_MAX_ENTRIES = 500;
-const spendCache = new Map<string, { at: number; spend: ApiKeyUsdSpend }>();
-
-async function getCachedApiKeyUsdSpendSince(
-  apiKeyId: string,
-  sinceIso: string
-): Promise<ApiKeyUsdSpend> {
-  const key = `${apiKeyId}|${sinceIso}`;
-  const nowMs = Date.now();
-  const hit = spendCache.get(key);
-  if (hit && nowMs - hit.at < SPEND_CACHE_TTL_MS) return hit.spend;
-  const spend = await getApiKeyUsdSpendSince(apiKeyId, sinceIso);
-  if (spendCache.size >= SPEND_CACHE_MAX_ENTRIES) spendCache.clear();
-  spendCache.set(key, { at: nowMs, spend });
-  return spend;
-}
-
 interface FiveHourWindow {
   windowStartIso: string;
   resetAtIso: string | null;
@@ -674,8 +653,8 @@ export async function getApiKeyUsageLimitStatus(
   const enabled = metadata.usageLimitEnabled === true;
 
   const [dailySpend, weeklySpend, fiveHour] = await Promise.all([
-    getCachedApiKeyUsdSpendSince(metadata.id, dailyWindowStartIso),
-    getCachedApiKeyUsdSpendSince(metadata.id, weeklyWindowStartIso),
+    getApiKeyUsdSpendSince(metadata.id, dailyWindowStartIso),
+    getApiKeyUsdSpendSince(metadata.id, weeklyWindowStartIso),
     getFiveHourWindow(metadata.id, fiveHourLimitUsd, now),
   ]);
   const dailySpentUsd = dailySpend.totalUsd;
