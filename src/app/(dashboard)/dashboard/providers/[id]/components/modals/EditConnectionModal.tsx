@@ -1566,12 +1566,11 @@ export default function EditConnectionModal({
                         {formData.rpdResetMode === "fixed" && (
                           <Input
                             label={t("rateLimitOverridesRpdResetTimeLabel")}
-                            type="text"
+                            type="time"
                             value={formData.rpdResetTime}
                             onChange={(e) =>
                               setFormData({ ...formData, rpdResetTime: e.target.value })
                             }
-                            placeholder="00:00"
                             hint={t("rateLimitOverridesRpdResetTimeHint")}
                           />
                         )}

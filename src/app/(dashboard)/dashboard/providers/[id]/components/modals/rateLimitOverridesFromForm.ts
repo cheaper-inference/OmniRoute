@@ -1,5 +1,4 @@
-import type { ConnectionRateLimitOverrides, RpdResetMode } from "@/lib/db/providers/columns";
-import { RPD_RESET_TIME_REGEX } from "@/lib/db/providers/columns";
+import type { ConnectionRateLimitOverrides } from "@/lib/db/providers/columns";
 import { MODEL_CONCURRENCY_MAX_CAP } from "@/shared/constants/modelConcurrency";
 import {
   formatModelConcurrencyInput,
@@ -9,7 +8,7 @@ import {
 export interface RateLimitOverridesFormFields {
   rpm: string;
   rpd: string;
-  rpdResetMode?: RpdResetMode | "";
+  rpdResetMode?: ConnectionRateLimitOverrides["rpdResetMode"];
   rpdResetTime?: string;
   tpm: string;
   tpd: string;
@@ -23,6 +22,16 @@ export interface RateLimitOverridesFormFields {
 const NUMERIC_FIELDS = ["rpm", "rpd", "tpm", "tpd", "minTime", "maxWaitMs"] as const;
 /** Same bound as the API schema (`rateLimitOverrideNumber(10_000)`). */
 const NEW_SESSION_MAX_CONCURRENT_CAP = 10_000;
+
+/** How the daily cap resets. Only sent together with a cap. */
+function rpdResetFromForm(
+  form: RateLimitOverridesFormFields
+): Pick<ConnectionRateLimitOverrides, "rpdResetMode" | "rpdResetTime"> {
+  if (!form.rpdResetMode) return {};
+  if (form.rpdResetMode === "rolling") return { rpdResetMode: "rolling" };
+  // Sent as typed: the API refuses an invalid time instead of midnight being saved for it.
+  return { rpdResetMode: "fixed", rpdResetTime: form.rpdResetTime?.trim() || "00:00" };
+}
 
 /**
  * Builds the `rateLimitOverrides` payload from the edit form. Per-model caps
@@ -44,15 +53,7 @@ export function buildRateLimitOverridesFromForm(
   for (const key of NUMERIC_FIELDS) {
     if (form[key].trim()) overrides[key] = Number(form[key]);
   }
-  if (typeof overrides.rpd === "number" && overrides.rpd > 0) {
-    if (form.rpdResetMode === "fixed") {
-      overrides.rpdResetMode = "fixed";
-      const trimmedTime = form.rpdResetTime?.trim() ?? "";
-      overrides.rpdResetTime = RPD_RESET_TIME_REGEX.test(trimmedTime) ? trimmedTime : "00:00";
-    } else if (form.rpdResetMode === "rolling") {
-      overrides.rpdResetMode = "rolling";
-    }
-  }
+  if (overrides.rpd) Object.assign(overrides, rpdResetFromForm(form));
   if (form.rateLimitMaxConcurrent.trim())
     overrides.maxConcurrent = Number(form.rateLimitMaxConcurrent);
   const freshThreshold = form.newSessionMaxConcurrent?.trim();
