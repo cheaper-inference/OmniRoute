@@ -82,7 +82,8 @@ function isLiveEvidenceImportOnlyProvider(provider: string | undefined | null): 
 export function requiresLiveFreeEvidence(provider: string): boolean {
   return (
     (LIVE_EVIDENCE_ONLY_PROVIDERS as readonly string[]).includes(provider) ||
-    isLiveEvidenceImportOnlyProvider(provider)
+    isLiveEvidenceImportOnlyProvider(provider) ||
+    isPricedPayloadImportProvider(provider)
   );
 }
 
@@ -292,7 +293,7 @@ export function isCompatibleFreeImportProvider(provider: string | undefined | nu
 /**
  * Providers whose live `/models` payload carries per-model price data (`pricing.input` /
  * `pricing.output`). They have no documented free tier, so they are NOT in
- * `PROVIDERS_WITH_FREE_MODELS` (no Free badge, routing or auto-combo effect); only the
+ * `PROVIDERS_WITH_FREE_MODELS` (no free-tier routing or auto-combo effect); only the
  * "import only free models" option applies, judged by payload price evidence alone.
  */
 const PRICED_PAYLOAD_IMPORT_PROVIDERS: ReadonlySet<string> = new Set(["vercel-ai-gateway"]);
@@ -343,6 +344,16 @@ export function isFreeForCompatibleImport(model: FreeModelCandidate): boolean {
 export function isFreeForPricedPayloadImport(model: FreeModelCandidate): boolean {
   if (typeof model.tier === "string" && model.tier.trim().toLowerCase() === "paid") return false;
   return hasPayloadZeroPriceEvidence(model) && !hasPayloadPaidEvidence(model);
+}
+
+/**
+ * Free evidence discovery stores with a model row. The stored row keeps the verdict and not the
+ * prices, so a priced-payload provider is judged here by the same strict rule as its import.
+ */
+export function hasDiscoveredFreeEvidence(provider: string, model: FreeModelCandidate): boolean {
+  return isPricedPayloadImportProvider(provider)
+    ? isFreeForPricedPayloadImport(model)
+    : hasPayloadFreeEvidence(model);
 }
 
 /**

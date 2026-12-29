@@ -1,0 +1,1 @@
+- **feat(providers):** the "import only free models" option is available for Vercel AI Gateway connections and keeps only the models the gateway lists with a zero input price and a zero output price; a `free` tag without prices is not enough ([#21808](https://github.com/cheaper-inference/OmniRoute/pull/21808)) — thanks @Rahulsharma0810
