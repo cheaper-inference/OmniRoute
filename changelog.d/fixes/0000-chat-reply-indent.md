@@ -1,0 +1,1 @@
+- fix(sse): a non-stream reply keeps its leading indent and its final newline
