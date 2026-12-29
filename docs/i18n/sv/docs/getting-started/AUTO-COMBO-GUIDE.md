@@ -168,34 +168,34 @@ Detta hjälper OmniRoute att lära sig vilka leverantörer som fungerar bäst f�
 
 ### "Kommer den alltid att välja den dyraste modellen?"
 
-**Nej.** Kostnaden utgör som standard endast 15 % av poängen. En billig, snabb och välfungerande leverantör kan slå en dyr leverantör. Använd `auto/cheap` om du vill prioritera kostnaden ännu mer.
+**Inga.** Kostnaden är endast 15 % av poängen som standard. En billig, snabb, hälsosam leverantör kan slå en dyr. Använd `auto/cheap` om du vill prioritera kostnaden ännu mer.
 
-### "Vad händer om en leverantör slutar fungera?"
+### "Vad händer om en leverantör går ner?"
 
-OmniRoute hoppar automatiskt över den och provar nästa. Om en leverantör fortsätter att misslyckas exkluderas den tillfälligt (5–30 minuter). Du behöver inte göra något.
+OmniRoute hoppar över det automatiskt och försöker nästa. Om en leverantör fortsätter att misslyckas utesluts den tillfälligt (5-30 minuter). Du behöver inte göra någonting.
 
 ### "Kan jag se vilken leverantör som användes?"
 
-Kontrollera svarshuvudena — OmniRoute inkluderar leverantören och modellen som användes i varje svar.
+Kontrollera svarsrubriken — OmniRoute innehåller leverantören och modellen som används i varje svar.
 
 ### "Lär den sig av min användning?"
 
-Ja! Poängsystemet använder historiska data (latens, felfrekvenser och lyckandefrekvenser) för att fatta bättre beslut över tid.
+Ja! Poängsystemet använder historisk data (latens, felfrekvens, framgångsfrekvens) för att fatta bättre beslut över tid.
 
 ### "Vad är skillnaden mellan `auto` och `auto/smart`?"
 
-- `auto` — Balanserad, 5 % utforskning
-- `auto/smart` — Kvalitet först (samma viktning som `auto/coding`), 10 % utforskning
+- `auto` — Balanserad, 5 % prospektering
+- `auto/smart` — Kvalitet först (samma vikter som `auto/coding`), 10 % prospektering
 
-Använd `auto/smart` när du vill ha bästa möjliga kvalitet och accepterar viss tillfällig utforskning.
+Använd `auto/smart` när du vill ha den bästa kvaliteten och är okej med tillfällig utforskning.
 
-### "Kan jag tvinga fram en specifik leverantör?"
+### "Kan jag tvinga en specifik leverantör?"
 
-Ja! Använd en kombination med strategin `priority` i stället för `auto` och skicka sedan kombinationens **exakta namn** som fältet `model` (t.ex. `model: "my-combo"` — inte `auto`). Mer information finns i den [tekniska referensen](../routing/AUTO-COMBO.md).
+Ja! Använd en combo med `priority` -strategi istället för `auto`, skicka sedan combo's** exakt namn** som `model` fältet (t.ex. `model: "my-combo"` — inte `auto`). Den sparade ordern är utgångspunkten; [begäranskompatibilitet](../routing/AUTO-COMBO.md#priority-order-and-request-compatibility) kan ändra vilket mål som testas först.
 
 ### "Hur skiljer sig detta från round-robin?"
 
-Round-robin växlar mellan leverantörerna i turordning. Auto-combo **poängsätter varje leverantör** och väljer den bästa. Det är smartare — det tar hänsyn till status, hastighet, kostnad och kvalitet.
+Round-robin cyklar genom leverantörer i ordning. Autokombo** poäng varje leverantör** och väljer den bästa. Det är smartare — det tar hänsyn till hälsa, hastighet, kostnad och kvalitet.
 
 ---
 

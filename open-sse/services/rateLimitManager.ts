@@ -36,6 +36,7 @@ import {
   toPlainHeaders,
 } from "./rateLimitManager/headers";
 import { checkQueueAdmission } from "./rateLimitManager/admission";
+import { readGroqTokenWindow } from "./rateLimitManager/groqTokenWindow.ts";
 import { isConnectionAutoProtected } from "./rateLimitManager/autoProtection";
 import { enabledConnections } from "./rateLimitManager/protectionState";
 export { isRateLimitEnabled } from "./rateLimitManager/protectionState";
@@ -72,6 +73,9 @@ interface LearnedLimitEntry {
   // (re)built, so it survives the eviction every 429 triggers and a restart.
   capRequests?: number;
   capWindowMs?: number;
+  // Groq token window (RATE_LIMIT_GROQ_TOKEN_TRACKING); see rateLimitManager/groqTokenWindow.ts.
+  tokenLimit?: number;
+  tokenRemaining?: number;
 }
 
 interface LimiterUpdateSettings {
@@ -292,7 +296,7 @@ function reconcileLimitersWithOverrides(): void {
     const updates = buildOverrideUpdates(overrides);
     if (Object.keys(updates).length === 0) continue;
     for (const [key, limiter] of limiters)
-      if (key.includes(connectionId)) updateLimiterSettings(limiter, updates);
+      if (key.split(":", 2)[1] === connectionId) updateLimiterSettings(limiter, updates);
   }
 }
 
@@ -471,8 +475,10 @@ export async function applyRequestQueueSettings(nextSettings: RequestQueueSettin
   const connections = await getCachedProviderConnections();
   // Also discard any snapshot created while the asynchronous DB read yielded.
   preservedReplacementSettings.clear();
+  loadOverrideMap(connectionRateLimitOverrides, connections as Array<Record<string, unknown>>);
   reconcileEnabledConnections(connections as unknown[], currentRequestQueueSettings);
   updateAllLimiterSettings();
+  reconcileLimitersWithOverrides();
 }
 
 /**
@@ -972,6 +978,9 @@ export function updateFromHeaders(provider, connectionId, headers, status, model
   const retryAfterStr = getHeader(headerMap.retryAfter);
   const overLimit = getHeader(STANDARD_HEADERS.overLimit);
 
+  // Before the status-specific early returns: a 429 carries the exhausted window.
+  recordGroqTokenWindow(provider, connectionId, plainHeaders, model);
+
   // Handle 429 — rate limited
   if (status === 429) {
     const counts = limiter.counts();
@@ -1041,6 +1050,19 @@ export function updateFromHeaders(provider, connectionId, headers, status, model
       { limit, remaining, minTime: updates.minTime },
       model
     );
+  }
+}
+
+// Opt-in (RATE_LIMIT_GROQ_TOKEN_TRACKING): Groq's token window, default off.
+function recordGroqTokenWindow(
+  provider: string,
+  connectionId: string,
+  plainHeaders: Record<string, string>,
+  model: string | null
+): void {
+  const tokenWindow = readGroqTokenWindow(provider, plainHeaders);
+  if (tokenWindow.tokenLimit !== undefined || tokenWindow.tokenRemaining !== undefined) {
+    recordLearnedLimit(provider, connectionId, tokenWindow, model);
   }
 }
 

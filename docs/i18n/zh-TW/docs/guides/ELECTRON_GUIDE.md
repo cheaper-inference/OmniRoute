@@ -4,9 +4,9 @@
 
 ---
 
-> **事實來源：** `electron/`工作區
+> **事實來源：** `electron/` workspace
 
-OmniRoute提供了一個跨平台桌面應用程式 (Windows / macOS / Linux)**Electron 41** +**電子建構器 26.10** 。桌面應用程式將Next.js獨立伺服器作為子進程生成，將`BrowserWindow`指向它，並添加系統托盤、自動更新程式、 IPC橋和零配置秘密引導程式。
+OmniRoute提供了一個跨平台桌面應用程式 (Windows / macOS / Linux)**Electron 45** +** electron-builder 26.18** 。桌面应用程序将Next.js独立服务器作为子进程生成，将`BrowserWindow`指向它，并添加系统托盘、自动更新程序、 IPC桥和零配置秘密引导程序。
 
 ## 建築學
 
@@ -35,11 +35,11 @@ OmniRoute提供了一個跨平台桌面應用程式 (Windows / macOS / Linux)**E
 
 | 包裹               | 版本                                                |
 | ------------------ | --------------------------------------------------- |
-| `electron`         | `^43.4.1`                                           |
-| `electron-builder` | `^26.15.3`                                          |
-| `electron-updater` | `^6.8.9`                                            |
-| `better-sqlite3`   | root `^13.0.2` （Node-API 預先建置—無Electron重建） |
-| 應用程式版本       | `3.8.0`                                             |
+| `electron`         | `^45.8.2`                                           |
+| `electron-builder` | `^26.18.0`                                          |
+| `electron-updater` | `^6.8.11`                                           |
+| `better-sqlite3`   | root `^13.0.3` （Node-API 預先建置—無Electron重建） |
+| 應用程式版本       | `3.8.56`                                            |
 | 應用程式編號       | `online.omniroute.desktop`                          |
 | 產品名稱           | `OmniRoute`                                         |
 
@@ -236,6 +236,44 @@ spawn(process.execPath, [serverScript], {
 | Linux   | AppImage + DEB （x64 + arm64）        |
 
 NSIS設定： `oneClick: false`，讓使用者選擇安裝目錄，建立桌面和開始功能表捷徑。
+
+### Microsoft商店版
+
+在Windows上建構 x64 MSIX 。在合作夥伴中心預留應用程式後，從應用程式的身分詳細資料複製程式包身分名稱、發布者可分辨名稱和發布者顯示名稱。安裝 root 和Electron依賴項後，從PowerShell中的儲存庫根執行這些命令。
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Store 建置暫存獨立套件並將`.msix`寫入`.build/electron-store/`。當未提供簽名證書時，商店對提交的包進行簽名。使用`node scripts/build/generate-appx-tiles.mjs`更改應用程式圖示後重新產生圖塊圖像。
+
+商店包會自動啟用此版本。若要在常規桌面建置中行使儲存限制，請在啟動前在Electron主流程環境中設定`OMNIROUTE_STORE_EDITION=1`或`true` 。主進程為其嵌入式伺服器設定版本。僅當伺服器單獨運行時，才使用`.env`或`server.env`作為此標誌。
+
+商店版本停用桌面自動啟動、 MITM和流量攔截控制、託管 cloudflared 隧道（二進位下載和啟動）以及Tailscale安裝程式。已安裝的ngrok和Tailscale客戶端保持可用。它阻止對`/api/services`下的嵌入式服務處理程序的所有請求，跳過嵌入式服務自動啟動，並將其儲存的模型標記為不可用。它還阻止`/api/local` （本地服務啟動器）、 `/api/vnc-session`和`/api/system/version`下的突變。
+
+Store 版本阻止外掛程式市場透過`POST /api/plugins/marketplace/install`安裝，並阻止管理策略處理的每個HTTP方法（包括`GET`在`/api/version-manager/check-update`上進行CLIProxyAPI更新查找。已安裝的插件和本機資料夾中的插件仍然可用。 cloudflared 和AgentBridge的本地狀態讀取仍然可用。內建技能`eval_code`和`execute_command`在啟動沙箱容器之前拒絕請求。
+
+如果控制項已停用，儀表板將顯示「在Microsoft Store 版本中不可用」。而不是讓行動失敗。該通知顯示在Antigravity MITM卡、 Cloudflare隧道和Tailscale安裝操作、代理橋接器、流量檢查器和嵌入式服務頁面以及技能沙箱上。
+
+Microsoft商店提供應用程式更新。儀表板跳過版本查找並隱藏其更新橫幅和下載連結。 [Microsoft店家政策](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
+
+儀表板還隱藏了主頁上的合作夥伴卡（Kimi、 Cheaper Inference 和OmniCopilot）以及組合頁面上的Kimi編碼預設。
+
+在 Store 版本中， Claude Code、 GitHub Copilot CLI和Codex CLI的自動版本尋找需要對應提供者的活動連線。 OpenRouter提供者統計資料按需刷新，啟動模型目錄預熱會跳過即時AI Horde 刷新。儀表板和文件語言選擇器使用打包標誌，並且 npm 全域前綴會偵測禁用 npm 的更新通知程式。
+
+#### 建置 .msix
+
+一旦工作流程位於儲存庫的預設分支上，請打開**操作→建置Microsoft儲存MSIX →運行工作流程**。從您的應用程式複製值**產品管理→產品標識**合作夥伴中心頁面。
+
+- `msstore_identity_name` — `Package/Identity/Name`
+- `msstore_publisher` — `Package/Identity/Publisher`
+- `msstore_publisher_display_name` — `Package/Properties/PublisherDisplayName`
+
+運行成功後，從以下地址下載`omniroute-store-msix`**文物**。它包含未簽名的 x64 `.msix`並保留三天。
 
 ## 煙霧測試打包構建
 

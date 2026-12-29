@@ -4,12 +4,19 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { getCodexClientVersion } from "../../open-sse/config/codexClient.ts";
+import {
+  DEFAULT_CODEX_CLIENT_VERSION,
+  getCodexClientVersion,
+} from "../../open-sse/config/codexClient.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(
   path.join(os.tmpdir(), "omniroute-provider-model-routes-codex-")
 );
 process.env.DATA_DIR = TEST_DATA_DIR;
+// A fixed version skips the npm registry lookup, which the fetch mocks here do not intercept. When
+// that lookup fails, the route keeps the stored catalog (#16714) and these results change.
+const originalCodexClientVersion = process.env.CODEX_CLIENT_VERSION;
+process.env.CODEX_CLIENT_VERSION = DEFAULT_CODEX_CLIENT_VERSION;
 
 const core = await import("../../src/lib/db/core.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
@@ -79,6 +86,8 @@ test.beforeEach(async () => {
 
 test.after(async () => {
   globalThis.fetch = originalFetch;
+  if (originalCodexClientVersion === undefined) delete process.env.CODEX_CLIENT_VERSION;
+  else process.env.CODEX_CLIENT_VERSION = originalCodexClientVersion;
   codexDiscovery.clearCodexGithubCatalogCacheForTests();
   core.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

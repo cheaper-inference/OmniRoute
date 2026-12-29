@@ -151,107 +151,138 @@ curl -X POST http://localhost:20128/api/pricing/sync
 
 ---
 
-## 日期範圍彙總
+## 日期範圍聚合
 
-`usageAnalytics.ts` 模組會根據原始用量資料計算儀表板小工具的資料。支援 7 種時間範圍：
+`usageAnalytics.ts`模組根據原始使用資料計算儀表板小工具。它支援7個時間範圍：
 
-| 範圍     | 時間區間           | 使用情境           |
-| -------- | ------------------ | ------------------ |
-| `1d`     | 過去 24 小時       | 偵測每小時費用突增 |
-| `7d`     | 過去 7 天          | 每週檢視           |
-| `30d`    | 過去 30 天         | 每月帳務           |
-| `90d`    | 過去 90 天         | 每季分析           |
-| `ytd`    | 自今年 1 月 1 日起 | 年度預算追蹤       |
-| `all`    | 所有時間           | 累計統計資料       |
-| `custom` | 使用者自訂起訖時間 | 稽核、臨時查詢     |
+| 範圍     | 窗戶                | 使用案例           |
+| -------- | ------------------- | ------------------ |
+| `1d`     | 過去 24 小時        | 每小時成本峰值檢測 |
+| `7d`     | 過去 7 天           | 每週回顧           |
+| `30d`    | 過去 30 天          | 按月計費           |
+| `90d`    | 過去 90 天          | 季度分析           |
+| `ytd`    | 自今年1月1日起      | 年度預算追蹤       |
+| `all`    | 所有時間            | 生命週期統計數據   |
+| `custom` | 使用者自訂start/end | 審計、臨時查詢     |
 
-### 計算的儀表板小工具資料
+### 計算儀表板小工具
 
-針對任意日期範圍，分析層會計算：
+對於任何日期範圍，分析層都會計算：
 
-| 小工具           | 說明                                     |
-| ---------------- | ---------------------------------------- |
-| **摘要卡片**     | 請求總數、總費用、Token 總數、成功率     |
-| **每日趨勢圖**   | 每日費用與 Token 數，依模型堆疊顯示      |
-| **活動熱圖**     | 每日小時 × 每週星期的網格，顏色 = 請求數 |
-| **模型明細**     | 依模型呈現費用的圓餅圖                   |
-| **提供者明細**   | 依提供者呈現請求數的長條圖               |
-| **API 金鑰排行** | 依費用排序的前 10 個金鑰表格             |
-| **錯誤分析**     | 錯誤率隨時間的變化、主要錯誤類別         |
+| 小工具         | 描述                                         |
+| -------------- | -------------------------------------------- |
+| **摘要卡**     | 總請求數、總成本、總代幣數、成功率           |
+| **每日趨勢圖** | 每天花費+代幣，按模型堆疊                    |
+| **活動熱圖**   | 一天中的小時×一周中的一天網格，顏色=請求計數 |
+| **型號分解**   | 按型號劃分的成本圓餅圖                       |
+| **提供者細分** | 提供者請求的長條圖                           |
+| **熱門API鍵**  | 按成本列出的前 10 個關鍵項目表               |
+| **誤差分析**   | 隨時間變化的錯誤率、主要錯誤類別             |
 
-### 透過程式存取
+### 程式化訪問
 
 ````ts
 import { computeAnalytics } from "@/lib/usageAnalytics";
 
 const analytics = await computeAnalytics(
-  history,              // 用量歷史記錄
-  "7d",                 // 時間範圍："1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
-  connectionMap,        // 提供者連線對照表 (connectionId → 帳戶名稱)
+  history,              // usage history records
+  "7d",                 // time range: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
+  connectionMap,        // provider connection map (connectionId → account name)
   {
-    startDate: "2025-01-01",  // 選填：用於 "custom" 範圍
-    endDate: "2025-06-01",   // 選填：用於 "custom" 範圍
+    startDate: "2025-01-01",  // optional: for "custom" range
+    endDate: "2025-06-01",   // optional: for "custom" range
   }
 );
 
-console.log(analytics.summary.totalCost);   // 12.34（美分）
+console.log(analytics.summary.totalCost);   // 12.34 (cents)
 console.log(analytics.byModel[0]);           // { model, cost, requests, promptTokens, completionTokens }
 
 ---
 
-## 配額強制執行
+## Quota Enforcement
 
-每個 API 金鑰的配額會在兩個地方強制執行：
+Per-API-key quota is enforced in two places:
 
-1. **軟性限制** (`quotaWarnAt`)：用量超過門檻時，在儀表板顯示警告
-2. **硬性限制** (`quotaLimit`)：超過限制時，以 HTTP 429 拒絕請求
+1. **Soft limit** (`quotaWarnAt`): dashboard warning when usage exceeds threshold
+2. **Hard limit** (`quotaLimit`): request rejected with HTTP 429 when exceeded
 
-### 設定
+### Configuration
 
 ```ts
-// 個別 API 金鑰
+// Per API key
 await updateApiKey(keyId, {
-  quotaWarnAt: 5_00,    // $5.00 — 顯示警告
-  quotaLimit: 10_00,    // $10.00 — 強制停止
+  quotaWarnAt: 5_00,    // $5.00 — show warning
+  quotaLimit: 10_00,    // $10.00 — hard stop
   quotaWindow: "month", // "day" | "week" | "month" | "all"
 });
 ````
 
-### 強制執行流程
+### 執法流程
 
 ```
-請求 ──▶ quotaCheck()
+Request ──▶ quotaCheck()
               │
-              ├── 未超過限制？  ──▶ 允許
+              ├── Within limit?  ──▶ allow
               │
-              └── 超過限制？  ──▶ 429 Too Many Requests
-                                   附帶 Retry-After 標頭
+              └── Over limit?  ──▶ 429 Too Many Requests
+                                   with Retry-After header
 ```
 
 ### 配額快照
 
-`quotaSnapshots` 資料表會儲存**歷史配額狀態**，以供趨勢分析：
+`quotaSnapshots`表存儲**歷史配額狀態**用於趨勢分析：
 
-| 欄位 | 說明 |
+| 場地 | 描述 |
 | ----------- | -------------------------------- | ------ | ------- |
-| `apiKeyId` | 追蹤中的金鑰 |
-| `window` | "day" | "week" | "month" |
-| `used` | 此時間區間內已使用的費用（美分） |
-| `limit` | 限額（美分） |
-| `resetAt` | 時間區間重設的時間 |
-| `createdAt` | 擷取快照的時間 |
+| `apiKeyId` | 正在追蹤的密鑰 |
+| `window` | “天” | “星期” | “月” |
+| `used` | 此視窗中使用的成本（分） |
+| `limit` | 限制（分） |
+| `resetAt` | 當視窗重置時 |
+| `createdAt` | 拍攝快照時 |
 
-**每次請求**產生的費用 > 0 時，都會擷取快照，並用於：
+已拍攝快照**根據每個要求**使用> 0 成本，並用於：
 
-- 在儀表板中呈現配額進度列
-- 顯示 30 天配額趨勢圖
-- 在用量接近限額時觸發警示
+- 在儀表板中呈現配額進度條
+- 顯示30天配額趨勢圖
+- 當使用量接近限制時觸發警報
+
+---
+
+## SenseNova幣計畫配額
+
+SenseNova代幣計畫餘額僅由SenseNova控制台公開，該控制台拒絕推斷API鑰。要讀取它， OmniRoute需要來自儲存在連線上的控制台登入名稱 (`signin.sensecore.cn`) 的刷新權杖。如果沒有，則不會顯示連線配額。
+
+**哪些連接：**內建`sensenova`提供程序，以及`providerSpecificData.baseUrl`主機為`token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`) 的 OpenAI 或 Anthropic 相容自訂連線。
+
+**儲存令牌：**沒有對應的儀表板欄位。透過提供者連接API寫入它，這需要管理身份驗證（ [MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md) ）並將`providerSpecificData`與已儲存的金鑰合併：
+
+```bash
+curl -X PUT http://localhost:20128/api/providers/<connection-id> \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
+```
+
+`sensenovaRefreshToken`和`sensenovaAccessToken`列在`PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`) 中，因此它們在靜態時被加密，並從提供者API回應中剝離。
+
+**接下來會發生什麼**（`open-sse/services/sensenovaQuotaFetcher.ts`）：
+
+- 配額讀取器將`https://signin.sensecore.cn/oauth2/token`處的刷新令牌交換為控制台存取令牌（大約 3 小時，或控制台返回的`expires_in` ），並將旋轉的`sensenovaRefreshToken`、 `sensenovaAccessToken`和`sensenovaAccessTokenExpiresAt`寫回連接。
+- 控制台會在每次交換時輪換刷新令牌，並使前一個交換無效，因此不要在兩個連接或兩個OmniRoute實例上儲存相同的令牌。
+- 餘額來自`https://platform.sensenova.cn/lite/console/v1/tokenplan/pool-usage`；該帳戶的預設池被報告為兩個視窗： `5h`和`7d`。
+
+---
+
+## OpenAdapter計劃配額
+
+OpenAdapter連接顯示他們的計劃配額**使用→提供者限制**，使用與聊天 (`open-sse/services/usage/openadapter.ts`) 相同的API密鑰從`https://api.openadapter.in/v1/usage`讀取。 OpenAdapter報告四個視窗的百分比，而不是請求計數：5 小時、每日、每周和每月。每日視窗僅用於顯示，絕不會影響路由。與另一台主機上的自訂基礎URL連線顯示沒有配額，因為它的金鑰永遠不會傳送到OpenAdapter。
 
 ---
 
 ## REST API
 
-### 列出用量記錄
+### 列出使用記錄
 
 ```bash
 GET /api/usage?range=7d&limit=100
@@ -259,7 +290,7 @@ GET /api/usage?apiKeyId=key-123&range=30d
 GET /api/usage?provider=openai&range=1d
 ```
 
-回應：
+回覆:
 
 ```json
 {
@@ -289,7 +320,7 @@ GET /api/usage?provider=openai&range=1d
 GET /api/usage/analytics?range=7d&groupBy=model
 ```
 
-回應：
+回覆:
 
 ```json
 {
@@ -311,26 +342,26 @@ GET /api/usage/analytics?range=7d&groupBy=model
 }
 ```
 
-### 查詢用量分析
+### 查詢使用分析
 
-用量資料透過儀表板或 MCP 工具存取，而非直接透過 REST 匯出端點。可用的分析功能：
+使用資料是透過儀表板或MCP工具存取的，而不是直接REST導出端點。可用分析：
 
-- **`/api/usage/analytics`** — 彙總用量指標（依模型、提供者、金鑰分組）
-- **`/api/usage/quota`** — 各 API 金鑰的目前配額狀態
-- **`/api/usage/history`** — 請求歷程記錄
+- **`/api/usage/analytics`** —聚合使用指標（依模型、提供者、金鑰分組）
+- **`/api/usage/quota`** —每個API金鑰的目前配額狀態
+- **`/api/usage/history`** —請求歷史日誌
 
 ---
 
-## MCP 工具
+## MCP工具
 
-兩個 MCP 工具可向代理程式提供用量資料（請參閱 `open-sse/mcp-server/tools/`）：
+兩個MCP工具向代理商公開使用資料（請參閱`open-sse/mcp-server/tools/`）：
 
-| 工具                    | 說明                           |
-| ----------------------- | ------------------------------ |
-| `omniroute_cost_report` | 產生指定期間內各金鑰的費用報告 |
-| `omniroute_check_quota` | 傳回 API 金鑰的目前配額狀態    |
+| 工具                    | 描述                               |
+| ----------------------- | ---------------------------------- |
+| `omniroute_cost_report` | 產生給定時間段內每個密鑰的成本報告 |
+| `omniroute_check_quota` | 傳回API金鑰的目前配額狀態          |
 
-代理程式呼叫範例：
+代理呼叫範例：
 
 ```json
 {
@@ -341,67 +372,70 @@ GET /api/usage/analytics?range=7d&groupBy=model
 
 ---
 
-## 保留與清理
+## 保留和清理
 
-每個請求會增加約 1-10KB 的用量資料。在大規模使用時，資料量可能相當可觀。
+每個請求的使用資料~都會成長 1-10KB。從規模上看，這可能意義重大。
 
 ### 保留設定
 
-用量歷程記錄的保留期限可透過使用者介面中的資料庫設定，或透過 `/api/settings/database` 進行設定。
+使用歷史記錄保留是透過UI中的資料庫設定或`/api/settings/database`配置的。
 
-預設情況下，用量歷程記錄會保留 **90 天**。
+預設情況下，使用歷史記錄會保留**90天**。
+
+Provider quota snapshots are swept separately, with a built-in cutoff of 90 days. A saved value replaces it: **Quota Snapshots (days)** in the Database Settings accepts 1 to 365, and `retention.quotaSnapshots` in the API accepts 1 to 3650. Any save on that dashboard page also stores the value shown in the field.
 
 ### 清理
 
-舊記錄由 `src/lib/db/cleanup.ts` 清理：
+舊記錄由`src/lib/db/cleanup.ts`清理：
 
-- 由背景 cron 程序觸發
-- 刪除 `usage_history` 中超過所設定 `usageHistory` 保留期限的記錄
+- 由後台cron進程觸發
+- 從`usage_history`中刪除早於配置的`usageHistory`保留設定的記錄
+- 保持行運行每鍵每週USD限製或input/output令牌限制仍然有效，即使保留設定短於該限制的窗口
 
-### 儲存空間估算
+### 儲存估算
 
-| 請求頻率            | 30 天儲存空間 | 90 天儲存空間 |
-| ------------------- | ------------- | ------------- |
-| 每天 100 個請求     | ~3MB          | ~9MB          |
-| 每天 1,000 個請求   | ~30MB         | ~90MB         |
-| 每天 10,000 個請求  | ~300MB        | ~900MB        |
-| 每天 100,000 個請求 | ~3GB          | ~9GB          |
+| 請求率          | 30天儲存 | 90天儲存 |
+| --------------- | -------- | -------- |
+| 100 req/day     | ~        | ~        |
+| 1,000 req/day   | ~ 30MB   | ~        |
+| 10,000 req/day  | ~        | ~        |
+| 100,000 req/day | ~        | ~        |
 
-流量極高時，請考慮：
+對於非常高的流量，請考慮：
 
-- 透過資料庫設定縮短保留期限
-- 使用 `aggregated_metrics` 取代原始記錄（僅適用於分析）
+- 透過資料庫設定縮短保留期
+- 使用`aggregated_metrics`代替原始記錄（僅用於分析）
 
 ---
 
 ## 成本最佳化技巧
 
-### 1. 使用合適的模型
+### 1. 使用正確的模型
 
 ```bash
-# 快速回答 — 使用便宜且快速的模型
+# Quick answer — use cheap + fast
 curl -d '{"model":"auto/fast","messages":[...]}'
 
-# 複雜任務 — 使用高品質模型
+# Complex task — use quality
 curl -d '{"model":"auto/smart","messages":[...]}'
 ```
 
-### 2. 啟用快取
+### 2.啟用快取
 
-Anthropic 提示詞快取可節省**重複上下文 90% 的成本**：
+Anthropic提示快取保存**90% 的重複上下文**:
 
 ```ts
-// 快取會自動進行 — 只需包含相同的大型系統提示詞
+// The caching is automatic — just include the same large system prompt
 const response = await openai.chat({
   model: "claude-sonnet-4-5",
-  system: longSystemPrompt, // 將自動快取
+  system: longSystemPrompt, // Will be cached automatically
   messages: [{ role: "user", content: "..." }],
 });
 ```
 
-### 3. 使用壓縮
+### 3.使用壓縮
 
-RTK + Caveman 壓縮可在**大量使用工具的工作階段中節省 15-95% 的成本**：
+RTK +穴居人壓縮保存**需要大量工具的會話為 15-95%** :
 
 ```ts
 const config = {
@@ -412,17 +446,17 @@ const config = {
 };
 ```
 
-### 4. 為每個金鑰設定配額
+### 4. 設定每個鍵的配額
 
-務必設定 `quotaLimit`，以防止成本失控：
+始終設定`quotaLimit`以防止成本失控：
 
 ```ts
-await updateApiKey(keyId, { quotaLimit: 10_00 }); // 每月上限 $10
+await updateApiKey(keyId, { quotaLimit: 10_00 }); // $10/month cap
 ```
 
-### 5. 稽核用量最高的使用者
+### 5. 審核頂級消費者
 
-使用儀表板或 **`/api/usage/analytics`**，依 API 金鑰分組並按成本排序：
+使用儀表板或**`/api/usage/analytics`**按API鍵分組並按成本排序：
 
 ```bash
 GET /api/usage/analytics?groupBy=apiKey
@@ -430,32 +464,32 @@ GET /api/usage/analytics?groupBy=apiKey
 
 ---
 
-## 疑難排解
+## 故障排除
 
-### 「成本高於預期」
+### “成本高於預期”
 
-1. 檢查 **`/api/usage/analytics?groupBy=model`** — 找出成本高昂的模型
-2. 檢查 **`/api/usage/analytics?groupBy=apiKey`** — 找出用量較大的使用者
-3. 確認定價資料為最新版本：`POST /api/pricing/sync`
+1. 查看**`/api/usage/analytics?groupBy=model`** —找到最貴的型號
+2. 查看**`/api/usage/analytics?groupBy=apiKey`** —尋找重度消費者
+3. 驗證定價資料是否是最新的： `POST /api/pricing/sync`
 
-### 「記錄遺失」
+### “記錄缺失”
 
-- 檢查儀表板 → 資料庫 → 清理中的資料庫保留設定 — 定期清理工作會刪除舊記錄（`src/lib/db/cleanup.ts`）
-- 檢查 `src/lib/db/usage*.ts` 中是否有錯誤 — 資料庫寫入失敗會記錄在日誌中，但不會顯示出來
-- 確認請求確實到達 `chatCore` — 檢查組合路由
+- 檢查儀表板下的DB保留設定→資料庫→清理—舊記錄由定期清理任務 (`src/lib/db/cleanup.ts`) 刪除
+- 檢查`src/lib/db/usage*.ts` — DB中的錯誤已記錄但未顯示
+- 驗證請求是否確實到達`chatCore` —檢查組合路由
 
-### 「配額未生效」
+### “配額未執行”
 
-- 檢查該金鑰的 `quotaLimit` 設定
-- 確認 `quotaWindow` 設定正確
-- 尋找 `quotaSnapshots` 記錄 — 每次請求都應建立這些記錄
+- 檢查密鑰的`quotaLimit`設置
+- 驗證`quotaWindow`設定正確
+- 尋找`quotaSnapshots`記錄—它們應該在每個請求上創建
 
 ---
 
-## 另請參閱
+## 參見
 
-- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — 用量資料表的結構描述
-- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — 定價同步環境變數
-- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — `auto/fast`、`auto/cheap` 如何降低成本
-- [API_REFERENCE.md](../reference/API_REFERENCE.md) — 完整的 `/api/usage/*` 參考文件
-- 原始碼：`open-sse/services/usage.ts`、`src/lib/usageAnalytics.ts`、`src/lib/db/usage*.ts`
+- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) —使用表架構
+- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) —定價同步環境變量
+- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — `auto/fast` `auto/cheap`如何降低成本
+- [API_REFERENCE.md](../reference/API_REFERENCE.md) —完整`/api/usage/*`參考
+- 來源： `open-sse/services/usage.ts`、 `src/lib/usageAnalytics.ts`、 `src/lib/db/usage*.ts`

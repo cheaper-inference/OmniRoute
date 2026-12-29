@@ -148,3 +148,21 @@ test("#12597 without a custom row the picker id is still absent (lock the old co
   assert.deepEqual(excludedProviders, [PROVIDER]);
   assert.deepEqual(await getActiveProvidersWithSyncedModel(PICKER_MODEL), []);
 });
+
+test("reconcile reads each provider catalog once through a shared cache", async () => {
+  type Catalog = Awaited<ReturnType<typeof getActiveSyncedCatalog>>;
+  const cache = new Map<string, Promise<Catalog>>([
+    ["openai", Promise.resolve({ authoritative: true, models: [{ id: "gpt-4o" }] } as Catalog)],
+  ]);
+
+  const first = await reconcileProvidersWithActiveSyncedCatalog(["openai"], "gpt-retired-9", cache);
+  const second = await reconcileProvidersWithActiveSyncedCatalog(
+    ["openai"],
+    "gpt-retired-9",
+    cache
+  );
+
+  assert.deepEqual(first.excludedProviders, ["openai"]);
+  assert.deepEqual(second.excludedProviders, ["openai"]);
+  assert.equal(cache.size, 1);
+});

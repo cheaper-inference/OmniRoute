@@ -122,7 +122,7 @@ test("8522: PR that grows drifted test files past their base size is a violation
     const r = runGate(root);
     assert.equal(r.status, 1, `${r.stdout}\n${r.stderr}`);
     assert.match(r.stderr, /2 test file violation\(s\)/);
-    assert.match(r.stderr, /frozen\.test\.ts: 16 > congelado 12/);
+    assert.match(r.stderr, /frozen\.test\.ts: 16 > frozen 12/);
     assert.match(r.stderr, /unfrozen\.test\.ts: 21 > cap 10/);
   } finally {
     rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

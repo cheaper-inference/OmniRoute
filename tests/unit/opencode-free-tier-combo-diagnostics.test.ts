@@ -190,9 +190,9 @@ for (const strategy of ["priority", "round-robin"]) {
         assert.equal(stream.status, 200);
         const frames = [...(await stream.text()).matchAll(/^data: (.+)$/gm)];
         const frame = JSON.parse(frames.at(-1)![1]);
-        assert.equal(frame.type, "error");
-        assert.equal(frame.code, "FreeTierError");
-        assert.match(frame.message, /access restriction/);
+        assert.equal(frame.type, "response.failed");
+        assert.equal(frame.response.error.code, "FreeTierError");
+        assert.match(frame.response.error.message, /access restriction/);
         assert.doesNotMatch(JSON.stringify(frame), /fixture-secret|handler\.ts|at call/);
       } finally {
         resolve(new Response("fixture cleanup", { status: 500 }));

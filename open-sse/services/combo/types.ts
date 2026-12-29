@@ -112,7 +112,9 @@ export type ModelAvailabilityResult =
 
 export type IsModelAvailable = (
   modelStr: string,
-  target?: ResolvedComboTarget & { allowRateLimitedConnection?: boolean }
+  target?: ResolvedComboTarget & { allowRateLimitedConnection?: boolean },
+  /** Actual executing scope for recursive combo-ref availability checks. */
+  executingCombo?: ComboLike
 ) => Promise<ModelAvailabilityResult> | ModelAvailabilityResult;
 
 /** `null` when the target may be dispatched. */
@@ -275,11 +277,19 @@ export type ResolvedComboTarget = {
    * target is a routing candidate, so fresh-session admission still applies.
    */
   expandedConnection?: boolean;
+  /** A configured account pin whose owning combo opts into fresh-session admission. */
+  pinnedSessionAdmission?: boolean;
   /**
-   * Set on an expanded target whose account the combo's session stickiness bound this
+   * Set on an admission-aware target whose account the combo's session stickiness bound this
    * conversation to: a continuing conversation, admitted up to the hard cap.
    */
   stickyConnection?: boolean;
+  /**
+   * Account the combo's session stickiness bound this conversation to, on a target that names
+   * no account of its own (provider-level shorthand). Credential selection prefers it but keeps
+   * the other accounts of the target as failover, so a failing pin cannot dead-end the combo.
+   */
+  stickyPreferredConnectionId?: string | null;
   allowedConnectionIds?: string[] | null;
   weight: number;
   label: string | null;

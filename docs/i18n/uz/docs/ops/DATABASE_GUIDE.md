@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Saqlangan maʼlumotlarni shifrlash
+## Dam olishda shifrlash
 
-Maxfiy maydonlar (API kalitlari, OAuth tokenlari, ulanish satrlari) saqlash vaqtida **AES-256-GCM** yordamida shifrlanadi.
+Nozik maydonlar (API kalitlari, OAuth tokenlari, ulanish satrlari) dam olish vaqtida shifrlangan.**AES-256-GCM** .
 
-### Bu qanday ishlaydi
+### U qanday ishlaydi
 
 ```ts
-// src/lib/db/encryption.ts (soddalashtirilgan)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,35 +340,38 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### Qayerlarda ishlatiladi
+### Qaerda ishlatiladi
 
-- `provider_connections.api_key` — ilova darajasida shifrlanadi
-- `provider_connections.access_token`, `refresh_token`, `id_token` — ilova darajasida shifrlanadi
-- `namespace = "secrets"` boʻlgan `key_value` yozuvlari — ilova darajasida shifrlanadi
-- `proxy_registry.auth` — ilova darajasida shifrlanadi (agar mavjud boʻlsa)
+- `provider_connections.api_key` — dastur darajasida shifrlangan
+- `provider_connections.access_token`, `refresh_token`, `id_token` — dastur darajasida shifrlangan
+- ilova darajasida shifrlangan `namespace = "secrets"` — bilan `key_value` yozuvlari
+- `proxy_registry.password` — dastur darajasida shifrlangan
+- `webhooks.secret` — dastur darajasida shifrlangan (veb-huk imzosi yaratilgan kalit)
+
+Proksi parollar va vebhuk sirlari `STORAGE_ENCRYPTION_KEY` to'plami bilan saqlanganida shifrlanadi. Kalit o'rnatilishidan oldin saqlangan satrlar ishga tushirilganda qayta yozilmaydi: ular tahrir qilinmaguncha va qayta saqlanguncha ochiq matn bo'lib qoladi va shu vaqt ichida ishlashda davom etadi. Eski qatorni shifrlash uchun asboblar panelida proksi-server yoki veb-hukni oching va uni qayta saqlang.
 
 ### Shifrlash kaliti
 
-Shifrlash kaliti **maxfiy ibora** (`STORAGE_ENCRYPTION_KEY` muhit oʻzgaruvchisi orqali oʻrnatiladi) va **salt** (maʼlumotlar bazasida saqlanadi) asosida hosil qilinadi. Maʼlumotlarni shifrdan chiqarish uchun ikkalasi ham talab qilinadi.
+Shifrlash kaliti a dan olingan** parol iborasi** ( `STORAGE_ENCRYPTION_KEY` env var orqali o'rnatiladi) va a** tuz** ( DB da saqlanadi). Ikkalasi ham ma'lumotlarni shifrlash uchun talab qilinadi.
 
 ```bash
-# Xavfsiz maxfiy iborani yarating
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# .env faylida o‘rnating
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Juda muhim**: Shifrlash kalitini yoʻqotish barcha shifrlangan maʼlumotlarga kirish imkoniyatini yoʻqotishni anglatadi. **Kalitning zaxira nusxasini maʼlumotlar bazasidan alohida saqlang**.
+> **Tanqidiy** : Shifrlash kalitini yo'qotish barcha shifrlangan ma'lumotlarga kirish huquqini yo'qotish demakdir.** Kalitni ma'lumotlar bazasidan alohida zaxiralang** .
 
-### Nimalar shifrlanmaydi
+### NOT shifrlangan nima
 
-Unumdorlik nuqtayi nazaridan quyidagilar oddiy matn koʻrinishida saqlanadi:
+Ishlash sabablari uchun quyidagilar ochiq matnda saqlanadi:
 
-- Provayderlarning koʻrsatiladigan nomlari
-- Model taʼriflari (allaqachon ochiq)
-- Marshrutlash qoidalari
-- Foydalanish qaydlari (shaxsni identifikatsiyalashga imkon beruvchi maʼlumotlarsiz)
+- Provayderning nomlari
+- Model ta'riflari (allaqachon ommaviy)
+- Marshrut qoidalari
+- Foydalanish yozuvlari ( PII yo'q)
 
 ---
 

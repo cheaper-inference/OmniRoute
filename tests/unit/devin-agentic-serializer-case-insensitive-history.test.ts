@@ -56,6 +56,15 @@ describe("devin-agentic serializer — case-insensitive historical tool_use (#12
     assert.match(prompt.text, /name: bash/);
   });
 
+  it("prefers an exact historical name over an earlier case-insensitive match", () => {
+    const prompt = serializeAnthropicForDevin({
+      model: "glm-5-2",
+      tools: [...tools, { ...tools[1], name: "Read" }],
+      messages: historyMessages("Read"),
+    });
+    assert.ok(prompt.text.includes("[Assistant Tool Use]\nid: toolu_01\nname: Read\n"));
+  });
+
   it("still rejects a genuinely undeclared tool", () => {
     assert.throws(
       () =>

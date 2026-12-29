@@ -184,7 +184,9 @@
     "quota": {
       "description": "Показване на използването на квотата на доставчика",
       "provider": "Филтриране по ID на доставчик",
-      "check": "Показване дали има налична квота за нова заявка"
+      "check": "Показване дали има налична квота за нова заявка",
+      "subscriptionWindows": "Кеширан абонамент Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (нулиране {resetAt})"
     },
     "agy": {
       "description": "Показване на квота за локално влезлия Antigravity CLI акаунт",

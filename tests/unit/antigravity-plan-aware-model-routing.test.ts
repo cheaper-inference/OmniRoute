@@ -59,6 +59,17 @@ const idOf = (selected: unknown): string | null => {
 const OLD = ["claude-opus-4-6-thinking", "claude-sonnet-4-6"];
 const ULTRA = [...OLD, OPUS55, "claude-opus-5-5-high"];
 
+test("opted-in pins keep the authorized inventory without selecting a sibling", async () => {
+  await resetStorage();
+  const pro = await account("pinned-pro", 1, OLD);
+  const ultra = await account("inventory-ultra", 2, ULTRA);
+  const pin = { forcedConnectionId: pro, comboPinnedSessionAdmission: true } as const;
+  const scoped = await auth.getProviderCredentials(PROVIDER, null, [pro, ultra], OPUS55, pin);
+  assert.equal(idOf(scoped), null, "only the sibling advertises this model");
+  const restricted = await auth.getProviderCredentials(PROVIDER, null, [pro], OPUS55, pin);
+  assert.equal(idOf(restricted), pro, "out-of-scope inventory is not evidence");
+});
+
 test("a 5.5 request skips the accounts whose plan does not list it", async () => {
   await resetStorage();
   const pro1 = await account("pro1", 1, OLD);
