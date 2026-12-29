@@ -1,1 +1,0 @@
-- **fix(responses):** Chat-nested function tools injected on the Responses same-format lane are flattened to the expected `{ type: "function", name, ... }` shape, avoiding `400 Missing required parameter: 'tools[N].name'`

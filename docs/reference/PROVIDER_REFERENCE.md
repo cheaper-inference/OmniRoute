@@ -1,16 +1,16 @@
 ---
 title: "Provider Reference"
-version: 3.8.56
-lastUpdated: 2026-12-22
+version: 3.8.57
+lastUpdated: 2026-12-25
 ---
 
 # Provider Reference
 
 > **Auto-generated** from `src/shared/constants/providers.ts` — do not edit by hand.
 > Regenerate with: `npm run gen:provider-reference`
-> **Last generated:** 2026-12-22
+> **Last generated:** 2026-12-25
 
-Total providers: **540**. See category breakdown below.
+Total providers: **541**. See category breakdown below.
 
 ## Categories
 
@@ -131,7 +131,7 @@ Use the dashboard at `/dashboard/providers` to enable, configure, and test each 
 | `zai-web` | `zw` | Z.ai Web | Web cookie | [link](https://chat.z.ai) | Copy the "token" value from chat.z.ai → DevTools → Application → Local Storage. Do not copy cookies; OmniRoute handles the per-request CAPTCHA through its browser transport. | — |
 | `zenmux-free` | `zmf` | ZenMux Free (Web) | Web cookie | [link](https://zenmux.ai) | Login at zenmux.ai, then export all cookies using EditThisCookie or Cookie-Editor and paste the full Cookie header string here. Refresh every ~30 days. | — |
 
-## API Key Providers (paid / paid-with-free-credits) (395)
+## API Key Providers (paid / paid-with-free-credits) (396)
 
 | ID | Alias | Name | Tags | Website | Notes | Tool calling |
 |----|-------|------|------|---------|-------|--------------|
@@ -342,6 +342,7 @@ Use the dashboard at `/dashboard/providers` to enable, configure, and test each 
 | `llmtr` | `lt` | LLMTR | API key, aggregator | [link](https://llmtr.com) | — | — |
 | `longcat` | `lc` | LongCat AI | API key | [link](https://longcat.chat/platform/docs) | API usage is paid through balance top-ups or prepaid token packs (checked 2026-11-27). | — |
 | `lucidity` | `lucidity` | Lucidity Composite | API key, aggregator | [link](https://composite.lucidity.sh) | Eligible free aliases share 80 requests per day. Synth has no daily cap and a 5 requests per minute limit. Composite collects prompts and responses for training by default. You can opt out in Account Settings. | — |
+| `lunaroute` | `lr` | LunaRoute | API key | [link](https://lunaroute.com) | Create a LunaRoute API key in the dashboard, then paste the lr_ key here. OmniRoute sends it as a Bearer token. | — |
 | `lunomi` | `lunomi` | Lunomi | API key | [link](https://lunomi.io) | Create an API key at https://lunomi.io/keys, then paste it here as a Bearer token. | — |
 | `lyceum` | `lyceum` | Lyceum | API key, aggregator | [link](https://lyceum.technology) | New accounts get a one-time $20 credit after a card check; credits never expire (checked 2026-12-07). | — |
 | `magnific` | `freepik` | Magnific | API key, image | [link](https://www.magnific.com) | Get an API key at magnific.com/user/api-keys (header x-magnific-api-key). Legacy Freepik developer keys still work. | — |
@@ -512,7 +513,7 @@ Use the dashboard at `/dashboard/providers` to enable, configure, and test each 
 | `voyage-ai` | `voyage` | Voyage AI | API key, embed/rerank | [link](https://www.voyageai.com) | Bearer API key for Voyage AI embeddings and rerank APIs. | — |
 | `wafer` | `wafer` | Wafer AI | API key | [link](https://wafer.ai) | — | — |
 | `wallaby` | `wallaby` | Wallaby | API key | [link](https://wallabytoken.com) | $0.50 in signup credit once per account, with no card required and no expiration. The trial may be limited to some models. | — |
-| `wandb` | `wandb` | Weights & Biases Inference | API key | [link](https://wandb.ai) | — | — |
+| `wandb` | `wandb` | CoreWeave Serverless Inference | API key | [link](https://docs.coreweave.com/products/inference/serverless) | — | — |
 | `watsonx` | `watsonx` | IBM watsonx.ai Gateway | API key, enterprise | [link](https://www.ibm.com/products/watsonx-ai) | Use your watsonx bearer token. Base URL can be https://<region>.ml.cloud.ibm.com/ml/gateway/v1/ or a self-managed /ml/gateway/v1 endpoint. | — |
 | `wavespeed` | `wavespeed` | WaveSpeedAI | API key, image, video | [link](https://wavespeed.ai) | Use your WaveSpeedAI API key from wavespeed.ai/accesskey. OmniRoute sends it as Authorization: Bearer <key>. | — |
 | `writer` | `writer` | Writer | API key | [link](https://dev.writer.com) | — | — |

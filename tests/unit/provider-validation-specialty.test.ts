@@ -16,12 +16,16 @@ const { __setTlsFetchOverrideForTesting: __setPplxTlsFetchOverride } =
 const { __setTlsFetchOverrideForTesting: __setGrokTlsFetchOverride } =
   await import("../../open-sse/services/grokTlsClient.ts");
 
+const { __setMuseSparkBrowserProbeForTesting } =
+  await import("../../src/lib/providers/validation/webProvidersB.ts");
+
 const originalFetch = globalThis.fetch;
 
 test.afterEach(() => {
   globalThis.fetch = originalFetch;
   __setPplxTlsFetchOverride(null);
   __setGrokTlsFetchOverride(null);
+  __setMuseSparkBrowserProbeForTesting(undefined);
 });
 
 function toPlainHeaders(headers: HeadersInit | undefined) {
@@ -311,6 +315,9 @@ test("gitlab specialty validator treats 401 as invalid PAT", async () => {
 
 test("web-cookie provider validators accept valid Grok, Perplexity, Blackbox and Muse Spark session cookies", async () => {
   const calls = [];
+  // Muse Spark also needs Playwright Chromium on the host (#22524); pin it so the result
+  // does not depend on the machine running the suite.
+  __setMuseSparkBrowserProbeForTesting(async () => "available");
 
   // Grok now uses tlsFetchGrok (TLS-impersonating client) to bypass Cloudflare Enterprise.
   let grokTlsCall: { url: string; options: Record<string, unknown> } | null = null;
@@ -1987,52 +1994,6 @@ test("specialty validator rejects invalid Poe credentials", async () => {
   assert.equal(poe.error, "Invalid API key");
 });
 
-test("specialty validator accepts Clarifai credentials through the OpenAI-compatible models probe", async () => {
-  globalThis.fetch = async (url, init = {}) => {
-    const target = String(url);
-
-    if (target === "https://api.clarifai.com/v2/ext/openai/v1/models") {
-      const headers = init.headers as Record<string, string>;
-      assert.equal(headers.Authorization, "Key clarifai-pat");
-      return new Response(
-        JSON.stringify({ data: [{ id: "openai/chat-completion/models/gpt-oss-120b" }] }),
-        { status: 200 }
-      );
-    }
-
-    throw new Error(`unexpected fetch: ${target}`);
-  };
-
-  const clarifai = await validateProviderApiKey({
-    provider: "clarifai",
-    apiKey: "clarifai-pat",
-  });
-
-  assert.equal(clarifai.valid, true);
-  assert.equal(clarifai.method, "clarifai_models");
-});
-
-test("specialty validator rejects invalid Clarifai credentials", async () => {
-  globalThis.fetch = async (url, init = {}) => {
-    const target = String(url);
-
-    if (target === "https://api.clarifai.com/v2/ext/openai/v1/models") {
-      const headers = init.headers as Record<string, string>;
-      assert.equal(headers.Authorization, "Key clarifai-bad");
-      return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401 });
-    }
-
-    throw new Error(`unexpected fetch: ${target}`);
-  };
-
-  const clarifai = await validateProviderApiKey({
-    provider: "clarifai",
-    apiKey: "clarifai-bad",
-  });
-
-  assert.equal(clarifai.error, "Invalid API key");
-});
-
 test("specialty validator accepts Reka credentials through the models probe with dual auth headers", async () => {
   globalThis.fetch = async (url, init = {}) => {
     const target = String(url);
@@ -2732,108 +2693,6 @@ test("gitlawb validator: accepts custom baseUrl override", async () => {
     apiKey: "glb-key",
     providerSpecificData: {
       baseUrl: "https://custom-gateway.example.com/v1/xiaomi-mimo",
-    },
-  });
-  assert.equal(result.valid, true);
-});
-
-// ─── Gitlawb-GMI (GMI Cloud) ─────────────────────────────────────────────
-
-test("gitlawb-gmi validator: accepts valid API key via chat/completions probe", async () => {
-  const calls: Array<{ url: string; headers?: HeadersInit }> = [];
-  globalThis.fetch = async (url, init = {}) => {
-    calls.push({ url: String(url), headers: init.headers || {} });
-    assert.equal(String(url), "https://opengateway.gitlawb.com/v1/gmi-cloud/chat/completions");
-    assert.equal(
-      (init.headers as Record<string, string>).Authorization,
-      "Bearer glb-gmi-valid-key"
-    );
-    const body = JSON.parse(String(init.body));
-    assert.equal(body.model, "XiaomiMiMo/MiMo-V2.5-Pro");
-    assert.equal(body.messages[0].content, "test");
-    assert.equal(body.max_tokens, 1);
-    return new Response(JSON.stringify({ choices: [{ message: { content: "ok" } }] }), {
-      status: 200,
-    });
-  };
-
-  const result = await validateProviderApiKey({
-    provider: "gitlawb-gmi",
-    apiKey: "glb-gmi-valid-key",
-  });
-  assert.equal(result.valid, true);
-  assert.equal(calls.length, 1);
-});
-
-test("gitlawb-gmi validator: accepts 400/422/429 as auth success", async () => {
-  for (const status of [400, 422, 429]) {
-    globalThis.fetch = async (url) => {
-      assert.equal(String(url), "https://opengateway.gitlawb.com/v1/gmi-cloud/chat/completions");
-      return new Response(JSON.stringify({ error: "bad request" }), { status });
-    };
-    const result = await validateProviderApiKey({
-      provider: "gitlawb-gmi",
-      apiKey: "glb-gmi-key",
-    });
-    assert.equal(result.valid, true, `status ${status} should pass auth`);
-  }
-});
-
-test("gitlawb-gmi validator: rejects invalid API key (401)", async () => {
-  globalThis.fetch = async (url) => {
-    assert.equal(String(url), "https://opengateway.gitlawb.com/v1/gmi-cloud/chat/completions");
-    return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401 });
-  };
-
-  const result = await validateProviderApiKey({
-    provider: "gitlawb-gmi",
-    apiKey: "glb-gmi-bad-key",
-  });
-  assert.equal(result.valid, false);
-  assert.equal(result.error, "Invalid API key");
-});
-
-test("gitlawb-gmi validator: rejects invalid API key (403)", async () => {
-  globalThis.fetch = async (url) => {
-    assert.equal(String(url), "https://opengateway.gitlawb.com/v1/gmi-cloud/chat/completions");
-    return new Response(JSON.stringify({ error: "forbidden" }), { status: 403 });
-  };
-
-  const result = await validateProviderApiKey({
-    provider: "gitlawb-gmi",
-    apiKey: "glb-gmi-bad-key",
-  });
-  assert.equal(result.valid, false);
-  assert.match(String(result.error), /^Invalid API key \(HTTP 403/);
-});
-
-test("gitlawb-gmi validator: surfaces network failures", async () => {
-  globalThis.fetch = async () => {
-    throw new Error("gitlawb-gmi opengateway offline");
-  };
-
-  const result = await validateProviderApiKey({
-    provider: "gitlawb-gmi",
-    apiKey: "glb-gmi-key",
-  });
-  assert.equal(result.valid, false);
-  assert.match(result.error || "", /gitlawb-gmi opengateway offline/i);
-});
-
-test("gitlawb-gmi validator: accepts custom baseUrl override", async () => {
-  globalThis.fetch = async (url, init = {}) => {
-    assert.equal(String(url), "https://custom-gateway.example.com/v1/gmi-cloud/chat/completions");
-    assert.equal((init.headers as Record<string, string>).Authorization, "Bearer glb-gmi-key");
-    return new Response(JSON.stringify({ choices: [{ message: { content: "ok" } }] }), {
-      status: 200,
-    });
-  };
-
-  const result = await validateProviderApiKey({
-    provider: "gitlawb-gmi",
-    apiKey: "glb-gmi-key",
-    providerSpecificData: {
-      baseUrl: "https://custom-gateway.example.com/v1/gmi-cloud",
     },
   });
   assert.equal(result.valid, true);

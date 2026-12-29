@@ -58,12 +58,12 @@ docker run -d --name omniroute \
 2. **Claude Code-संगत थप्नुहोस्** चयन गर्नुहोस् (माथिको फ्ल्याग सेट गरिएको अवस्थामा मात्र देखिन्छ)।
 3. फिल्डहरू भर्नुहोस्:
 
-| फिल्ड    | मान                                                                  |
-| -------- | -------------------------------------------------------------------- |
-| नाम      | `AgentRouter` (वा कुनै पनि लेबल)                                     |
-| उपसर्ग   | `agentrouter` (लगहरू र ड्यासबोर्डमा देखाइने मैत्रीपूर्ण उपनाम)       |
-| आधार URL | `https://agentrouter.org`                                            |
-| च्याट पथ | `/v1/messages?beta=true` (पूर्वनिर्धारित — जस्ताको तस्तै छोड्नुहोस्) |
+| फिल्ड     | मान                                                         |
+| -------- | ----------------------------------------------------------- |
+| नाम      | `AgentRouter` (वा कुनै पनि लेबल)                               |
+| उपसर्ग    | `agentrouter` (लगहरू र ड्यासबोर्डमा देखाइने मैत्रीपूर्ण उपनाम)       |
+| आधार URL | `https://agentrouter.org`                                   |
+| च्याट पथ  | `/v1/messages?beta=true` (पूर्वनिर्धारित — जस्ताको तस्तै छोड्नुहोस्) |
 
 > प्रामाणिक मोडेल पहिचानकर्ताले अझै पनि पूर्ण प्रदायक नोड ID प्रयोग गर्छ
 > (`anthropic-compatible-cc-{uuid}/{model}`)। **उपसर्ग** भनेको अझ मैत्रीपूर्ण लग आउटपुटका लागि `src/lib/usage/callLogs.ts` द्वारा समाधान गरिने प्रदर्शन उपनाम मात्र हो।
@@ -95,24 +95,23 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 
 ---
 
-## वायर इमेजका विवरणहरू
+## तार छवि विवरण
 
-सन्दर्भका लागि, cc-compatible ब्रिजले प्रत्येक अपस्ट्रिम अनुरोधमा निम्न कुरा पठाउँछ
-(`open-sse/services/claudeCodeCompatible.ts` हेर्नुहोस्):
+सन्दर्भको लागि, cc-compatible ब्रिजले प्रत्येक अपस्ट्रिम अनुरोधमा निम्न पठाउँछ ( `open-sse/services/claudeCodeCompatible.ts` हेर्नुहोस्):
 
-| हेडर                                        | मान                                                                                                            |
-| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `Authorization`                             | `Bearer <api-key>`                                                                                             |
-| `User-Agent`                                | `claude-cli/2.1.280 (external, sdk-cli)`                                                                       |
-| `anthropic-version`                         | `2023-06-01`                                                                                                   |
-| `anthropic-beta`                            | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                       |
-| प्रति-कनेक्सन redact-thinking बिटा टगल      | विशेष रूपमा रेड्याक्ट गरिएका थिंकिङ स्ट्रिम आवश्यक पर्ने अपस्ट्रिमहरूका लागि `redact-thinking-2026-02-12` थप्छ |
-| प्रति-कनेक्सन summarized thinking टगल       | पहिले नै डिस्प्ले मोड सेट नगरेका CC Compatible थिंकिङ अनुरोधहरूमा `display: "summarized"` थप्छ                 |
-| `anthropic-dangerous-direct-browser-access` | `true`                                                                                                         |
-| `x-app`                                     | `cli`                                                                                                          |
-| `X-Stainless-*`                             | विभिन्न Stainless SDK हेडरहरू (भाषा, प्याकेज संस्करण, OS, आर्किटेक्चर आदि)                                     |
+| हेडर                                         | मूल्य                                                                                                     |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `Authorization`                             | `Bearer <api-key>`                                                                                      |
+| `User-Agent`                                | `claude-cli/2.1.347 (external, sdk-cli)`                                                                |
+| `anthropic-version`                         | `2023-06-01`                                                                                            |
+| `anthropic-beta`                            | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                |
+| प्रति-जडान redact-सोच बिटा टगल               | अपस्ट्रिमहरूको लागि `redact-thinking-2026-02-12` थप्छ जसलाई विशेष रूपमा रिडेक्ट गरिएको सोच स्ट्रिमहरू आवश्यक पर्दछ   |
+| प्रति-जडान संक्षेपित सोच टगल                    | Adds `display: "summarized"` to CC Compatible thinking requests that did not already set a display mode |
+| `anthropic-dangerous-direct-browser-access` | `true`                                                                                                  |
+| `x-app`                                     | `cli`                                                                                                   |
+| `X-Stainless-*`                             | विभिन्न स्टेनलेस SDK हेडरहरू (lang, प्याकेज संस्करण, OS, आर्क, आदि)                                                |
 
-यसैले अनुरोधहरूलाई अपस्ट्रिम WAF / क्लाइन्ट ह्वाइटलिस्ट पार गर्न दिन्छ।
+यसले अपस्ट्रीम WAF / ग्राहक श्वेतसूची पास गर्न अनुरोधहरूलाई अनुमति दिन्छ।
 
 ---
 

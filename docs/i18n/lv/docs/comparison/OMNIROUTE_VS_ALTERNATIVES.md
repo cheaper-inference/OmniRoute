@@ -11,7 +11,7 @@ Objektīvs funkciju salīdzinājums ar populāriem atvērtā AI maršrutētājie
 | Funkcija                                                     |                  OmniRoute 3.8                   |  LiteLLM 1.x   | OpenRouter (SaaS) |  Portatslēga   |
 | ------------------------------------------------------------ | :----------------------------------------------: | :------------: | :---------------: | :------------: |
 | **Pakalpojumu sniedzēji**                                    |                     **329**                      |      ~100      |        ~50        |      ~30       |
-| **Pakalpojumu sniedzēji ar bezmaksas piekļuvi**              |           **50 ar bezmaksas piekļuvi**           |      n/a       |     caurlaide     |      n/a       |
+| **Pakalpojumu sniedzēji ar bezmaksas piekļuvi**              |           **78 ar bezmaksas piekļuvi**           |      n/a       |     caurlaide     |      n/a       |
 | **Patstāvīgs**                                               |                        ✅                        |       ✅       |        ❌         |  ⚠ samaksāja   |
 | **OAuth kataloga ieraksti**                                  |                      **23**                      |     daļēja     |        ❌         |       ❌       |
 | **Automātiskās atkāpšanās kombinācijas**                     |                **22 stratēģijas**                | uz prioritātēm |      līmenī       |    svērtais    |
@@ -38,7 +38,7 @@ Objektīvs funkciju salīdzinājums ar populāriem atvērtā AI maršrutētājie
 
 ## Kad izvēlēties OmniRoute
 
-- Jūs pats saimniekojat un vēlaties** maksimālais pakalpojumu sniedzēja pārklājums** (540 pakalpojumu sniedzēji, 50 ar bezmaksas piekļuvi)
+- Jūs pats saimniekojat un vēlaties** maksimālais pakalpojumu sniedzēja pārklājums** (541 pakalpojumu sniedzējs, 78 ar bezmaksas piekļuvi)
 - Jums ir nepieciešams a** iebūvēts MCP serveris** (LLM rīki, atmiņa, prasmes, kas parādītas kā rīki)
 - Tev vajag**A2A protokols** aģents-aģents darbplūsmām
 - Jūs vēlaties** pirkstu nospiedumu slēpšana** (JA3/JA4), lai izvairītos no atklāšanas ar augšpus CAPTCHAs

@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
-import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -26,14 +25,16 @@ const received: { path: string; headers: http.IncomingHttpHeaders; body: string 
 const statuses = new Map<string, number>();
 const server = http.createServer((request, response) => {
   let body = "";
-  request.on("data", (chunk) => (body += chunk));
+  request.on("data", (chunk: Buffer) => (body += chunk));
   request.on("end", () => {
     received.push({ path: request.url ?? "", headers: request.headers, body });
     response.writeHead(statuses.get(request.url ?? "") ?? 200).end("receiver");
   });
 });
 await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+const address = server.address();
+assert.ok(address && typeof address === "object");
+const baseUrl = `http://127.0.0.1:${address.port}`;
 
 test.after(async () => {
   server.closeAllConnections();
@@ -188,6 +189,18 @@ test("Telegram token validation and URL remain unchanged without a network reque
   assert.throws(() => telegram.buildTelegramUrl("invalid"), /Invalid Telegram bot token format/);
 });
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function receivedWebhook(path: string) {
+  const hit = received.find((entry) => entry.path === path);
+  assert.ok(hit, `Missing webhook for ${path}`);
+  const payload: unknown = JSON.parse(hit.body);
+  assert.ok(isRecord(payload), `Expected a JSON object for ${path}`);
+  return { ...hit, payload };
+}
+
 function seedFailures(id: string) {
   for (let count = 0; count < 9; count++) db.recordWebhookDelivery(id, 500, false);
   assert.equal(db.getWebhook(id)?.failure_count, 9);
@@ -227,8 +240,8 @@ test("unknown events reach wildcard receivers and keep delivery identity and cou
     hooks.forEach((hook) => assertRecordedSuccess(hook.id, event));
     assert.equal(deliveries.getDeliveries(other.id, 10).length, 0);
     assert.equal(db.getWebhook(other.id)?.failure_count, 0);
-    const custom = received.find((hit) => hit.path === "/custom")!;
-    const payload = JSON.parse(custom.body);
+    const custom = receivedWebhook("/custom");
+    const { payload } = custom;
     assert.equal(payload.event, event);
     assert.deepEqual(payload.data, { marker: "same-data" });
     assert.equal(custom.headers["x-webhook-event"], event);
@@ -236,14 +249,13 @@ test("unknown events reach wildcard receivers and keep delivery identity and cou
       custom.headers["x-webhook-signature"],
       `sha256=${crypto.createHmac("sha256", "synthetic-secret").update(custom.body).digest("hex")}`
     );
-    assert.equal(
-      JSON.parse(received.find((hit) => hit.path === "/slack")!.body).text,
-      "🔔 *Webhook Event*"
-    );
-    assert.equal(
-      JSON.parse(received.find((hit) => hit.path === "/discord")!.body).embeds[0].title,
-      "🔔 Webhook Event"
-    );
+    assert.equal(receivedWebhook("/slack").payload.text, "🔔 *Webhook Event*");
+    const { embeds } = receivedWebhook("/discord").payload;
+    assert.ok(Array.isArray(embeds));
+    const entries: unknown[] = embeds;
+    const first = entries[0];
+    assert.ok(isRecord(first));
+    assert.equal(first.title, "🔔 Webhook Event");
   } finally {
     [...hooks, other].forEach((hook) => db.deleteWebhook(hook.id));
   }

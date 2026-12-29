@@ -4,6 +4,7 @@ import {
   estimateTokens,
   type AnthropicTool,
   type DevinPrompt,
+  type JsonRecord,
 } from "./types.ts";
 import { createHash } from "node:crypto";
 
@@ -41,6 +42,61 @@ function serializeSystem(system: unknown): string[] {
   return parts.length > 0 ? [`[System]\n${parts.join("\n")}`] : [];
 }
 
+function serializeToolUse(
+  record: JsonRecord,
+  knownToolUses: Set<string>,
+  tools: AnthropicTool[]
+): string {
+  const id = String(record.id || "").trim();
+  const name = String(record.name || "").trim();
+  if (!id || knownToolUses.has(id)) {
+    throw new DevinAgenticBridgeError(
+      id ? `Duplicate Anthropic tool_use id: ${id}` : "Anthropic tool_use is missing id",
+      id ? "duplicate_tool_use_id" : "missing_tool_use_id"
+    );
+  }
+  // Exact match first; fall back to case-insensitive matching so a client
+  // echoing back a differently-cased name for the same tool (e.g. a router
+  // layer handing a Claude Code canonical "Bash" to a client that declared
+  // "bash") is normalized instead of hard-failing the whole turn with
+  // undeclared_historical_tool (#12721). The declared casing is rendered so
+  // the downstream Devin prompt always shows the catalog name verbatim.
+  const declared =
+    tools.find((tool) => tool.name === name) ??
+    tools.find((tool) => tool.name.toLowerCase() === name.toLowerCase() && name !== "");
+  if (!declared) {
+    throw new DevinAgenticBridgeError(
+      `Historical tool_use references undeclared tool: ${name || "unknown"}`,
+      "undeclared_historical_tool"
+    );
+  }
+  knownToolUses.add(id);
+  return [
+    "[Assistant Tool Use]",
+    `id: ${id}`,
+    `name: ${declared.name}`,
+    "arguments:",
+    JSON.stringify(record.input || {}, null, 2),
+  ].join("\n");
+}
+
+function serializeToolResult(record: JsonRecord, knownToolUses: Set<string>): string {
+  const toolUseId = String(record.tool_use_id || "").trim();
+  if (!toolUseId || !knownToolUses.has(toolUseId)) {
+    throw new DevinAgenticBridgeError(
+      `Anthropic tool_result references unknown tool_use id: ${toolUseId || "missing"}`,
+      "orphan_tool_result"
+    );
+  }
+  return [
+    "[Tool Result]",
+    `tool_use_id: ${toolUseId}`,
+    `is_error: ${record.is_error === true ? "true" : "false"}`,
+    "content:",
+    boundedToolResult(record.content),
+  ].join("\n");
+}
+
 function serializeBlock(
   block: unknown,
   knownToolUses: Set<string>,
@@ -52,55 +108,8 @@ function serializeBlock(
   if (type === "text") return String(record.text || "");
   if (type === "thinking") return `[Thinking]\n${String(record.thinking || "")}`;
   if (type === "redacted_thinking") return "[Redacted Thinking]";
-  if (type === "tool_use") {
-    const id = String(record.id || "").trim();
-    const name = String(record.name || "").trim();
-    if (!id || knownToolUses.has(id)) {
-      throw new DevinAgenticBridgeError(
-        id ? `Duplicate Anthropic tool_use id: ${id}` : "Anthropic tool_use is missing id",
-        id ? "duplicate_tool_use_id" : "missing_tool_use_id"
-      );
-    }
-    // Exact match first; fall back to case-insensitive matching so a client
-    // echoing back a differently-cased name for the same tool (e.g. a router
-    // layer handing a Claude Code canonical "Bash" to a client that declared
-    // "bash") is normalized instead of hard-failing the whole turn with
-    // undeclared_historical_tool (#12721). The declared casing is rendered so
-    // the downstream Devin prompt always shows the catalog name verbatim.
-    const declared =
-      tools.find((tool) => tool.name === name) ??
-      tools.find((tool) => tool.name.toLowerCase() === name.toLowerCase() && name !== "");
-    if (!declared) {
-      throw new DevinAgenticBridgeError(
-        `Historical tool_use references undeclared tool: ${name || "unknown"}`,
-        "undeclared_historical_tool"
-      );
-    }
-    knownToolUses.add(id);
-    return [
-      "[Assistant Tool Use]",
-      `id: ${id}`,
-      `name: ${declared.name}`,
-      "arguments:",
-      JSON.stringify(record.input || {}, null, 2),
-    ].join("\n");
-  }
-  if (type === "tool_result") {
-    const toolUseId = String(record.tool_use_id || "").trim();
-    if (!toolUseId || !knownToolUses.has(toolUseId)) {
-      throw new DevinAgenticBridgeError(
-        `Anthropic tool_result references unknown tool_use id: ${toolUseId || "missing"}`,
-        "orphan_tool_result"
-      );
-    }
-    return [
-      "[Tool Result]",
-      `tool_use_id: ${toolUseId}`,
-      `is_error: ${record.is_error === true ? "true" : "false"}`,
-      "content:",
-      boundedToolResult(record.content),
-    ].join("\n");
-  }
+  if (type === "tool_use") return serializeToolUse(record, knownToolUses, tools);
+  if (type === "tool_result") return serializeToolResult(record, knownToolUses);
   if (type === "image") {
     throw new DevinAgenticBridgeError(
       "Anthropic image blocks are not supported by devin-cli-agentic",

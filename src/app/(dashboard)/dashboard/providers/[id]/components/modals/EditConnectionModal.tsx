@@ -18,6 +18,7 @@ import {
   Notice,
 } from "@/shared/components";
 import { CHATGPT_WEB_CODEX_CONNECTOR_NAME } from "@/shared/constants/chatgptWebCodex";
+import { surfacesValidationWarning } from "@/shared/providers/validationWarnings";
 import {
   isOpenAICompatibleProvider,
   isAnthropicCompatibleProvider,
@@ -143,6 +144,10 @@ export interface EditConnectionModalProps {
   onClose: () => void;
 }
 const stringField = (value: unknown) => (typeof value === "string" ? value : "");
+/**
+ * Modal for editing an existing provider connection (credentials, base URL, request defaults
+ * and, for OpenAI-compatible chat connections, the native JSON schema toggle).
+ */
 export default function EditConnectionModal({
   isOpen,
   connection,
@@ -203,6 +208,7 @@ export default function EditConnectionModal({
     codexOpenaiStoreEnabled: false,
     openaiResponsesStoreEnabled: false,
     preserveEncryptedReasoning: false,
+    nativeJsonSchema: false,
     consoleApiKey: "",
     newApiUserId: "",
     newApiAggregatorBalance: false,
@@ -290,6 +296,8 @@ export default function EditConnectionModal({
         connectionProviderSpecificData?.apiType === "responses" ||
         formData.targetFormat === "openai-responses"));
   const isCustomResponsesConnection = isResponsesConnection && !isCodex && provider !== "openai";
+  const isOpenAICompatibleChatConnection =
+    isOpenAICompatibleProvider(provider) && !isResponsesConnection;
   const isClaude = provider === "claude";
   const isAntigravityFamily = provider === "antigravity" || provider === "agy";
   const localProviderMetadata = getLocalProviderMetadata(provider);
@@ -336,7 +344,7 @@ export default function EditConnectionModal({
     ? getWebSessionCredentialHint(t, webSessionCredential, providerDisplayName, true)
     : (vertexCredentialHint ??
       (isLocalSelfHostedProvider
-        ? t("localProviderApiKeyOptionalHint", {
+        ? t("localServerApiKeyOptionalHint", {
             provider: localProviderMetadata?.name || provider || "",
           })
         : apiKeyOptional
@@ -461,6 +469,7 @@ export default function EditConnectionModal({
         openaiResponsesStoreEnabled: connection.providerSpecificData?.openaiStoreEnabled === true,
         preserveEncryptedReasoning:
           connection.providerSpecificData?.preserveEncryptedReasoning === true,
+        nativeJsonSchema: connection.providerSpecificData?.nativeJsonSchema === true,
         consoleApiKey: existingConsoleApiKey,
         newApiUserId: existingNewApiUserId,
         newApiAggregatorBalance: connection.providerSpecificData?.newApiAggregatorBalance === true,
@@ -560,7 +569,7 @@ export default function EditConnectionModal({
         valid: !!data.valid,
         diagnosis: data.diagnosis || null,
         message: validationErrorMessage(data.error),
-        warning: provider === "byteplus" ? validationErrorMessage(data.warning) : null,
+        warning: surfacesValidationWarning(provider) ? validationErrorMessage(data.warning) : null,
       });
     } catch {
       setTestResult({
@@ -586,14 +595,16 @@ export default function EditConnectionModal({
     );
   const needsNewCredentialForCheck =
     (!isCompatible && !apiKeyOptional) || (isVertex && Boolean(connection?.apiKey));
-  // Provider-specific feedback from /api/providers/validate: BytePlus reports a plan warning
-  // even on success, Vertex surfaces the failure reason next to the Save button.
+  // Provider-specific feedback from /api/providers/validate: the providers in
+  // `surfacesValidationWarning` report a plan warning even on success, and
+  // Vertex surfaces the failure reason next to the Save button.
   const applyValidationFeedback = (data: {
     valid?: boolean;
     warning?: unknown;
     error?: unknown;
   }) => {
-    if (provider === "byteplus") setValidationWarning(validationErrorMessage(data.warning));
+    if (surfacesValidationWarning(provider))
+      setValidationWarning(validationErrorMessage(data.warning));
     if (isVertex && !data.valid) setSaveError(validationErrorMessage(data.error));
   };
   const handleValidate = async () => {
@@ -723,7 +734,9 @@ export default function EditConnectionModal({
             const data = await res.json();
             isValid = !!data.valid;
             isUnsupported = !!data.unsupported;
-            warning = provider === "byteplus" ? validationErrorMessage(data.warning) : null;
+            warning = surfacesValidationWarning(provider)
+              ? validationErrorMessage(data.warning)
+              : null;
             setValidationResult(validationResultState(data));
             if (
               isValid &&
@@ -894,6 +907,10 @@ export default function EditConnectionModal({
             formData.openaiResponsesStoreEnabled === true;
         }
       }
+      if (isOpenAICompatibleChatConnection && updates.providerSpecificData) {
+        // Explicit boolean: the PUT route merges { ...existing, ...incoming }.
+        updates.providerSpecificData.nativeJsonSchema = formData.nativeJsonSchema === true;
+      }
       const freeOnlyChanged =
         showFreeModelsToggle &&
         formData.importFreeModelsOnly !==
@@ -942,6 +959,18 @@ export default function EditConnectionModal({
         t,
         "preserveEncryptedReasoningDescription",
         "Forward encrypted Responses reasoning items supplied by the client."
+      )}
+    />
+  ) : null;
+  const nativeJsonSchemaToggle = isOpenAICompatibleChatConnection ? (
+    <Toggle
+      checked={formData.nativeJsonSchema}
+      onChange={(checked) => setFormData({ ...formData, nativeJsonSchema: checked })}
+      label={providerText(t, "nativeJsonSchemaLabel", "Native JSON schema support")}
+      description={providerText(
+        t,
+        "nativeJsonSchemaDescription",
+        "Forward response_format json_schema unchanged instead of downgrading it to json_object."
       )}
     />
   ) : null;
@@ -1083,6 +1112,7 @@ export default function EditConnectionModal({
             />
           )}
           {preserveEncryptedReasoningToggle}
+          {nativeJsonSchemaToggle}
           {openaiResponsesStoreToggle}
           {requireUserLastMessageToggle}
           {keepMidConversationSystemToggle}
@@ -1580,7 +1610,7 @@ export default function EditConnectionModal({
                 placeholder={
                   isAnthropicCompatibleProvider(provider)
                     ? "claude-3-5-sonnet-latest"
-                    : "gpt-4o-mini"
+                    : "gpt-6-luna"
                 }
                 hint={t("compatibleDefaultModelHint")}
                 data-testid="compat-default-model-input"

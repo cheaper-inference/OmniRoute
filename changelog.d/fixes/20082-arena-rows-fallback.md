@@ -1,0 +1,1 @@
+- **fix(arena):** the free provider rankings can still update when Hugging Face limits requests. The sync now waits and tries again on a 429, and if the filtered query keeps failing it reads the table once and picks both categories from it ([#20082](https://github.com/cheaper-inference/OmniRoute/pull/20082)) — thanks @kingiu

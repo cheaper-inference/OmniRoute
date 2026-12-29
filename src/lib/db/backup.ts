@@ -4,7 +4,7 @@
 
 import path from "path";
 import fs from "fs";
-import { createHash } from "crypto";
+import { createHash, randomUUID } from "crypto";
 import {
   getDbInstance,
   DbRestoreInProgressError,
@@ -16,6 +16,7 @@ import {
   DATA_DIR,
 } from "./core";
 import { listBackupIds, resolveBackupFile, verifyContentAddressedSnapshot } from "./backupPaths";
+import { waitForDbFileUsers } from "./dbFileUsers";
 import { chmodQuiet, DB_SECRET_DIR_MODE, DB_SECRET_FILE_MODE } from "./filePermissions";
 import { resetAllDbModuleState } from "./stateReset";
 import {
@@ -28,6 +29,7 @@ import {
 import { isAutomatedTestProcess } from "@/shared/utils/testProcess";
 import { SYSTEM_API_KEY_SOURCE } from "./apiKeys/systemKey";
 import { isEncryptionEnabled } from "./encryption";
+import { DASHBOARD_SESSION_NAMESPACE } from "./dashboardSessions";
 
 type CountRow = { cnt?: number };
 
@@ -620,16 +622,21 @@ export async function listDbBackups() {
 let dbRestoreInProgress = false;
 type RestoreDbBackupOptions = { allowKeyMismatch?: boolean };
 
-async function restoreBackupFile(backupPath: string, sqliteFile: string) {
-  // Stage the copy next to the live file while its connection is still usable.
-  const stagedFile = `${sqliteFile}.restore-${process.pid}.tmp`;
+/**
+ * Replace the live database file with a copy of `sourcePath` (restore and import). The live
+ * file is only touched by the final rename, so a failed copy leaves it as it was.
+ */
+export async function replaceDbFile(sourcePath: string, sqliteFile: string) {
+  // Stage the copy next to the live file while its connection is still usable. The name is
+  // unique so that an overlapping restore and import cannot touch each other's copy.
+  const stagedFile = `${sqliteFile}.restore-${process.pid}-${randomUUID()}.tmp`;
   try {
-    fs.copyFileSync(backupPath, stagedFile);
+    fs.copyFileSync(sourcePath, stagedFile);
     const stagedSize = fs.statSync(stagedFile).size;
-    const sourceSize = fs.statSync(backupPath).size;
+    const sourceSize = fs.statSync(sourcePath).size;
     if (stagedSize !== sourceSize) {
       throw new Error(
-        `Restore copy is incomplete: expected ${sourceSize} bytes, got ${stagedSize}`
+        `Database copy is incomplete: expected ${sourceSize} bytes, got ${stagedSize}`
       );
     }
     const fd = fs.openSync(stagedFile, "r+");
@@ -737,6 +744,10 @@ async function restoreDbBackupFromDisk(backupId: string, options: RestoreDbBacku
     );
   }
 
+  // The swap waits for other readers too. Wait here first: requests are still served meanwhile, and
+  // what they write must be in the safety copy.
+  await waitForDbFileUsers();
+
   // Force pre-restore backup (bypass throttle) and await so the DB is not closed while backup runs.
   // This copy is mandatory, not routine: DISABLE_SQLITE_AUTO_BACKUP and the dashboard toggle
   // switch off routine backups only, and must not remove the restore safety net.
@@ -771,7 +782,7 @@ async function restoreDbBackupFromDisk(backupId: string, options: RestoreDbBacku
     throw new Error("SQLITE_FILE is unavailable in local backup restore");
   }
 
-  const db = await restoreBackupFile(backupPath, sqliteFile);
+  const db = await replaceDbFile(backupPath, sqliteFile);
 
   const connCount =
     (db.prepare("SELECT COUNT(*) as cnt FROM provider_connections").get() as CountRow | undefined)
@@ -798,40 +809,6 @@ async function restoreDbBackupFromDisk(backupId: string, options: RestoreDbBacku
 
 // ──────────────── Export-All helpers (for /api/db-backups/exportAll) ────────────────
 
-export const SCRUBBED_SYSTEM_API_KEY_MARKER = "scrubbed-system-key:";
-
-/** Remove system API key secrets from a staged download before publishing it. */
-export async function scrubSystemApiKeySecretsInCopy(filePath: string): Promise<void> {
-  const { openDatabaseAsync } = await import("./adapters/driverFactory");
-  const db = await openDatabaseAsync(filePath, { fileMustExist: true });
-  const persistedCopy = db.driver === "sql.js" ? `${filePath}.scrubbed` : null;
-  try {
-    const journalMode = db.pragma("journal_mode = DELETE", { simple: true });
-    if (journalMode !== "delete" && !(persistedCopy && journalMode === "memory")) {
-      throw new Error("Could not disable WAL on the database export copy");
-    }
-    db.pragma("secure_delete = ON");
-
-    // The row-specific marker satisfies UNIQUE(key). Keeping the original key_hash
-    // makes the marker unusable as a credential, including after an import.
-    db.prepare("UPDATE api_keys SET key = ? || id, key_prefix = '' WHERE source = ?").run(
-      SCRUBBED_SYSTEM_API_KEY_MARKER,
-      SYSTEM_API_KEY_SOURCE
-    );
-    // Rebuild the file to discard stale bytes in freed pages and indexes.
-    db.exec("VACUUM");
-    // The WASM adapter's close is best-effort. Its backup propagates write errors.
-    if (persistedCopy) await db.backup(persistedCopy);
-  } finally {
-    db.close();
-  }
-
-  if (persistedCopy) fs.renameSync(persistedCopy, filePath);
-  if (["-wal", "-shm", "-journal"].some((suffix) => fs.existsSync(`${filePath}${suffix}`))) {
-    throw new Error("Database export copy has unexpected journal files");
-  }
-}
-
 export interface ExportAllRows {
   settings: Record<string, string>;
   combos: unknown[];
@@ -843,7 +820,7 @@ export interface ExportAllRows {
 /**
  * Reads summary rows used by the exportAll backup route.
  *
- * - settings:  full key_value table (key → value map)
+ * - settings:  key_value table excluding dashboard session records (key → value map)
  * - combos:    full combos table
  * - providers: provider_connections rows, **excluding sensitive credentials**
  *              (id, provider, name, auth_type, is_active, email, created_at only)
@@ -858,10 +835,10 @@ export function exportAllSummaryRows(): ExportAllRows {
 
   const settings: Record<string, string> = {};
   try {
-    const rows = db.prepare("SELECT key, value FROM key_value").all() as {
-      key: string;
-      value: string;
-    }[];
+    // Session records are not settings, and an OIDC one holds an encrypted refresh token.
+    const rows = db
+      .prepare("SELECT key, value FROM key_value WHERE namespace <> ?")
+      .all(DASHBOARD_SESSION_NAMESPACE) as { key: string; value: string }[];
     for (const row of rows) {
       settings[row.key] = row.value;
     }

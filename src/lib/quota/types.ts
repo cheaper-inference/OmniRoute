@@ -116,7 +116,14 @@ export interface EnforceInput {
 
 export type EnforceDecision =
   | { kind: "allow"; deprioritize?: boolean }
-  | { kind: "block"; reason: string; httpStatus: 429; retryAfterSeconds?: number };
+  | {
+      kind: "block";
+      reason: string;
+      httpStatus: 429;
+      retryAfterSeconds?: number;
+      /** Set when only this model is refused; every other block is about the connection. */
+      scope?: "model";
+    };
 
 export interface RecordConsumptionInput {
   apiKeyId: string;

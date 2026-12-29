@@ -101,7 +101,11 @@ process-lifetime cache sits in front of it (TTL equal to the default
 `autoRefreshProviderQuotaInterval`) so a Telegram-scale request rate never triggers a live
 billing-API call per candidate per request. Reads are synchronous: a cache miss returns
 `undefined` (→ excluded, fail-closed) and kicks off a background refresh for the _next_ read —
-nothing in the candidate-pool build path ever awaits a network call.
+nothing in the candidate-pool build path ever awaits a network call. The request itself waits
+once: when a missing reading is all that leaves a closed route empty, `buildAutoRoute()`
+(`src/sse/handlers/autoRouting.ts`) reads it, for up to 2.5 seconds, and builds the pool again
+before the route is [refused](./AUTO-COMBO.md#when-an-auto-route-is-refused-http-503). That read
+renews an expired OAuth token first; the background ones never do.
 
 `invalidateFreeAccessState(provider, connectionId)` is called from
 `src/sse/services/auth.ts::markAccountUnavailable()` the moment a connection fails for any
@@ -110,7 +114,7 @@ no waiting out the TTL after a 402/403/quota-exhausted response.
 
 ## ToS guard (independent of economic safety)
 
-`excludeTosAvoid` (default `false`) drops any candidate whose curated `tos` verdict
+`excludeTosAvoid` (default `true`) drops any candidate whose curated `tos` verdict
 (`FreeModelBudget.tos`) is `"avoid"` — reuses the same field `hidePaidModels`'s sibling docs
 (`docs/reference/FREE_TIERS.md`) already populate. Deliberately separate from
 `freeAccessPolicy`: a candidate can be economically `SAFE` and still excluded here for
@@ -151,9 +155,10 @@ still depend on live model discovery and should be measured on the target deploy
 copied from an older run. A `recurring-*` candidate passes only when it has both a registered
 usage adapter and `hardStopGuaranteed: true`; incomplete metadata remains fail-closed.
 
-With `excludeTosAvoid: true`, every candidate curated as `tos: "avoid"` is removed, so enabling
-the guard can empty a deployment's remaining keyless pool. This is an expected trade-off of turning the ToS guard on, not a bug: the guard is `false`
-by default for exactly this reason (see "ToS guard" above).
+With `excludeTosAvoid: true`, the default, every candidate curated as `tos: "avoid"` is
+removed, which can empty a deployment's remaining keyless pool. This is the expected trade-off of
+the ToS guard, not a bug. To accept those providers in `auto` routes, turn on "Include providers
+marked ToS: avoid in auto" on the Combos page, or save `excludeTosAvoid: false`.
 
 ## Enabling
 
@@ -162,5 +167,5 @@ PUT /api/settings
 { "freeAccessPolicy": "strict", "excludeTosAvoid": false }
 ```
 
-Both new settings default to their pre-feature values (`"off"` / `false`) — enabling neither
-changes any existing `auto/*` routing behavior.
+`freeAccessPolicy` defaults to `"off"`, which changes nothing in `auto/*` routing.
+`excludeTosAvoid` defaults to `true`; the example above turns it off.

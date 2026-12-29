@@ -229,34 +229,34 @@ Povezane varijable okruženja:
 docker compose up -d --scale redis=0
 ```
 
-## Produkcijski Compose
+## Proizvodnja Compose
 
-Za izoliranu produkcijsku snimku koja se izvodi uz razvojno okruženje upotrijebite `docker-compose.prod.yml`.
+Za izoliranu produkcijsku snimku koja radi uz dev, koristite `docker-compose.prod.yml`.
 
-| Pojedinost                       | Vrijednost                                                                          |
-| -------------------------------- | ----------------------------------------------------------------------------------- |
-| Datoteka                         | `docker-compose.prod.yml`                                                           |
-| Zadani priključak nadzorne ploče | `PROD_DASHBOARD_PORT=20130` (mapiran na interni `${DASHBOARD_PORT:-20128}`)         |
-| Zadani API priključak            | `PROD_API_PORT=20131`                                                               |
-| Slika                            | `omniroute:prod` (izrađena iz cilja `runner-cli`)                                   |
-| Redisov spremnik                 | `omniroute-redis-prod` (`redis:8.6.2`, namjenski volumen `redis-prod-data`)         |
-| Podatkovni volumen               | `omniroute-prod-data` (imenovan, zadržava se nakon ponovnih izgradnji)              |
-| Provjere ispravnosti             | `node healthcheck.mjs` + `redis-cli ping`, uz `depends_on` uvjetovan stanjem Redisa |
+| Detalj                           | Vrijednost                                                                               |
+| -------------------------------- | ---------------------------------------------------------------------------------------- |
+| File                             | `docker-compose.prod.yml`                                                                |
+| Zadani priključak nadzorne ploče | `PROD_DASHBOARD_PORT=20130` (preslikan na interni `${DASHBOARD_PORT:-20128}`)            |
+| Zadani API port                  | `PROD_API_PORT=20131`                                                                    |
+| Slika                            | `omniroute:prod` (izgrađen od cilja `runner-cli` )                                       |
+| Redis kontejner                  | `omniroute-redis-prod` (`redis:8.8.5`, namjenski `redis-prod-data` volumen)              |
+| Količina podataka                | `omniroute-prod-data` (nazvan, postojao kroz ponovne izgradnje)                          |
+| Zdravstveni pregledi             | `node healthcheck.mjs` + `redis-cli ping`, sa `depends_on` ograničenim na Redis zdravlje |
 
-Način upotrebe:
+Kako koristiti:
 
 ```bash
-# Izgradite i pokrenite produkcijski stog
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Pratite zapise u stvarnom vremenu
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Zaustavite i uklonite stog (zadržite volumene)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Produkcijski stog izvodi se paralelno s razvojnim Compose okruženjem (različiti nazivi spremnika, priključci i volumeni), pa možete nastaviti lokalni razvoj dok produkcijsko okruženje ostaje pokrenuto.
+Prod stack radi paralelno s razvojnim sastavljanjem (različiti nazivi spremnika, priključci i volumeni), tako da možete nastaviti lokalno ponavljati dok proizvodnja ne radi.
 
 ## Dockerfile faze
 
@@ -317,6 +317,8 @@ Ponašanje memorije u Docker:
 - Stvarni proces poslužitelja pokreće samostalni pokretač, koji čita `OMNIROUTE_MEMORY_MB` i dodaje `--max-old-space-size=<OMNIROUTE_MEMORY_MB>`.
 - Čvor koristi posljednju ponovljenu vrijednost `--max-old-space-size`, tako da postavljanje `OMNIROUTE_MEMORY_MB` kontrolira efektivno ograničenje gomile Docker.
 - Budući da ga slika uvijek postavlja, zamjena pokretača kalibrirana RAM-om nikada se ne primjenjuje pod Docker. Izričito ga povećajte za radno opterećenje (tablica u nastavku). `2048` je još uvijek premalen za agenta za kodiranje `/v1/responses`.
+
+<a id="runtime-ram-for-coding-agents"></a>
 
 ### Runtime RAM za agente kodiranja
 
@@ -459,14 +461,16 @@ Paneli tunela krajnjih točaka (Cloudflare, Tailscale, ngrok) mogu se prikazati 
 
 ## Oznake slika
 
-| Slika                        | Označiti | Veličina | Opis                                                   |
-| ---------------------------- | -------- | -------- | ------------------------------------------------------ |
-| `cheaperinference/omniroute` | `latest` | ~ 250 MB | Najviša** objavljeno** stabilni SemVer (ne git `main`) |
-| `cheaperinference/omniroute` | `3.8.54` | ~ 250 MB | Prikvačite ovu klasu oznake za GitOps                  |
+| Slika                        | Označiti | Veličina              | Opis                                                   |
+| ---------------------------- | -------- | --------------------- | ------------------------------------------------------ |
+| `cheaperinference/omniroute` | `latest` | ~ 530 MB komprimirano | Najviša** objavljeno** stabilni SemVer (ne git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 530 MB komprimirano | Prikvačite ovu klasu oznake za GitOps                  |
 
 Iste slike objavljuju se u tri repozitorija, s istim pregledima po arhitekturi: `cheaperinference/omniroute` (Docker Hub, organizacija Cheaper Inference, od 3.8.53 nadalje), `ghcr.io/cheaper-inference/omniroute` i naslijeđeni `diegosouzapw/omniroute`, koji čuva svoju povijest povlačenja i još uvijek prima svako izdanje. Postojeće `diegosouzapw/omniroute` implementacije stalno se ažuriraju; promjena naziva slike nije obavezna. `:next` / `:next-web` kanal prije izdanja u nastavku objavljen je samo na `diegosouzapw/omniroute` i GHCR.
 
 Multi-platformski manifest: `linux/amd64` + `linux/arm64` native (Apple Silicon, AWS Graviton, Raspberry Pi). Docker automatski odabire odgovarajuću arhitekturu; proslijedite `--platform linux/amd64` ako trebate forsirati AMD64 emulaciju na ARM hostovima.
+
+<a id="release-channels"></a>
 
 ### Otpustite kanale
 
@@ -530,16 +534,16 @@ docker pull cheaperinference/omniroute:<stable-version>
 docker compose up -d
 ```
 
-Release-branch build nikada ne može pomaknuti `latest`; samo prihvatljiva stabilna semantička verzija može promovirati stabilni pokazivač. `next` slike zadržavaju inspekciju slike izdanja i blokiranje vrata KRITIČNE ranjivosti.
+Izgradnja ogranka izdanja nikada ne može pomaknuti `latest`; samo prihvatljiva stabilna semantička verzija može promovirati stabilni pokazivač. `next` slike zadržavaju inspekciju slike izdanja i blokiranje vrata KRITIČNE ranjivosti.
 
 **`latest` nije jamstvo valute za git.** Spojeni popravci na `main` ili na aktivnoj `release/v*` grani su** ne** u `:latest` dok se ne objavi stabilna SemVer slika i posao objavljivanja promovira `:latest` (isti sažetak kao onaj SemVer). Ako `latest` izgleda zamrznuto dok GitHub već pokazuje popravak, povucite `:next` da testirate granu izdanja ili pričekajte oznaku SemVer.
 
-| želite                                                                       | Koristiti                             |
-| ---------------------------------------------------------------------------- | ------------------------------------- |
-| GitOps / proizvodnja koja ne smije zalutati                                  | Prikvači `:X.Y.Z` (ili sažetak slike) |
-| Slijedite objavljene staje i prihvatite ponovno stvaranje pri svakom izdanju | `:latest`                             |
-| Testirajte neobjavljene `release/v*` obveze                                  | `:next` (nije proizvodnja)            |
-| Test `main`                                                                  | `:main` (nije proizvodnja)            |
+| želite                                                                     | Koristiti                             |
+| -------------------------------------------------------------------------- | ------------------------------------- |
+| GitOps / proizvodnja koja ne smije zalutati                                | Prikvači `:X.Y.Z` (ili sažetak slike) |
+| Pratite objavljene staje i prihvatite ponovno kreiranje pri svakom izdanju | `:latest`                             |
+| Testirajte neobjavljene `release/v*` obveze                                | `:next` (nije proizvodnja)            |
+| Test `main`                                                                | `:main` (nije proizvodnja)            |
 
 ## Ažuriranja nadzorne ploče u Dockeru
 

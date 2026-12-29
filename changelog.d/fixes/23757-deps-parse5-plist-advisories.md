@@ -1,1 +1,0 @@
-- **fix(deps):** move `hast-util-raw` to 9.2.2 and the Electron `plist` override to 5.0.1 to clear two new high advisories (GHSA-wp8c-jm64-5g84 in `parse5`, GHSA-rwwr-mcmf-whxp in `plist`) that made `npm run audit:deps` fail on the release branch (#23757)

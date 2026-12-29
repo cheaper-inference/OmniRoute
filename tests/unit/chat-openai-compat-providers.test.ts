@@ -1,15 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 import { REGISTRY } from "../../open-sse/config/providerRegistry.ts";
-import { getModelsByProviderId } from "../../src/shared/constants/models.ts";
+import { getModelsByProviderId, isValidModel } from "../../src/shared/constants/models.ts";
 import { APIKEY_PROVIDERS } from "../../src/shared/constants/providers.ts";
 
 const CHAT_OPENAI_COMPAT_PROVIDER_IDS = [
   "deepinfra",
   "vercel-ai-gateway",
   "qianfan",
-  "lambda-ai",
   "runcrate",
   "sambanova",
   "nscale",
@@ -24,7 +24,6 @@ const CHAT_OPENAI_COMPAT_PROVIDER_IDS = [
   "friendliai",
   "llamagate",
   "heroku",
-  "galadriel",
   "databricks",
   "snowflake",
   "wandb",
@@ -85,6 +84,8 @@ test("orcarouter models keep the orcarouter/ namespace prefix and enable passthr
 
   // The 150+ catalog beyond the curated flagship list is reachable via passthrough.
   assert.equal(APIKEY_PROVIDERS.orcarouter.passthroughModels, true);
+  assert.equal(isValidModel("orcarouter", "vendor/unlisted-model"), true);
+  assert.equal(isValidModel("unknown-provider", "vendor/unlisted-model"), false);
 });
 
 test("upstage chat catalog does not include non-chat specialty models", () => {
@@ -95,4 +96,21 @@ test("upstage chat catalog does not include non-chat specialty models", () => {
   assert.equal(modelIds.includes("document-parse"), false);
   assert.equal(modelIds.includes("embedding-query"), false);
   assert.equal(modelIds.includes("embedding-passage"), false);
+});
+
+test("CoreWeave keeps the wandb provider ID and namespaced model IDs", () => {
+  const provider = APIKEY_PROVIDERS.wandb;
+  assert.equal(provider.name, "CoreWeave Serverless Inference");
+  assert.equal(provider.alias, "wandb");
+  assert.equal(REGISTRY.wandb.baseUrl, "https://api.inference.wandb.ai/v1/chat/completions");
+  const en = JSON.parse(readFileSync("src/i18n/messages/en.json", "utf8"));
+  assert.equal(en.providers.onboardingProviderDescriptions.wandb, provider.apiHint);
+});
+
+test("CoreWeave keeps the original model IDs available for offline routing", () => {
+  const ids = getModelsByProviderId("wandb").map((model) => model.id);
+  assert.ok(ids.includes("openai/gpt-oss-120b"));
+  assert.ok(ids.includes("Qwen/Qwen3-Coder-480B-A35B-Instruct"));
+  assert.ok(ids.includes("deepseek-ai/DeepSeek-V3.1"));
+  assert.ok(ids.every((id) => id.includes("/")));
 });

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import React, { act } from "react";
-import { createRoot, type Root } from "react-dom/client";
+import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 
 process.env.NEXT_PUBLIC_OMNIROUTE_E2E_MODE = "1";
 // Render budget, not an import budget. Measured in review: the kit Sidebar mounts about 1.3–2×
@@ -57,33 +58,34 @@ async function loadHarness() {
   };
 }
 
-function jsonResponse(body: unknown) {
-  return { ok: true, status: 200, json: async () => body } as Response;
+async function renderSidebar(collapsed = false) {
+  const Harness = await loadHarness();
+  const container = makeContainer();
+  const root = createRoot(container);
+  cleanupCallbacks.push(() => act(() => root.unmount()));
+  await act(async () => {
+    root.render(<Harness collapsed={collapsed} />);
+  });
+  return container;
+}
+
+function storedPins() {
+  const value: unknown = JSON.parse(localStorage.getItem("sidebar-pinned-items") || "[]");
+  return z.array(z.string()).parse(value);
 }
 
 describe("Sidebar pinned items shortcut (#pinned-items)", () => {
-  let root: Root | undefined;
-
   beforeEach(() => {
-    (
-      globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }
-    ).IS_REACT_ACT_ENVIRONMENT = true;
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     localStorage.clear();
     navigation.pathname = "/dashboard/analytics";
     vi.stubGlobal(
       "fetch",
-      vi.fn(async (url: string) => {
-        if (String(url).includes("/api/settings")) return jsonResponse({});
-        return jsonResponse({});
-      })
+      vi.fn(async () => Response.json({}))
     );
   });
 
   afterEach(() => {
-    if (root) {
-      act(() => root!.unmount());
-      root = undefined;
-    }
     while (cleanupCallbacks.length > 0) cleanupCallbacks.pop()?.();
     document.body.innerHTML = "";
     localStorage.clear();
@@ -92,12 +94,7 @@ describe("Sidebar pinned items shortcut (#pinned-items)", () => {
   });
 
   it("does not render PINNED section when no items are pinned", async () => {
-    const Harness = await loadHarness();
-    const container = makeContainer();
-    root = createRoot(container);
-    await act(async () => {
-      root!.render(<Harness />);
-    });
+    const container = await renderSidebar();
 
     const headers = Array.from(container.querySelectorAll("span")).map((s) => s.textContent);
     expect(headers).not.toContain("Pinned");
@@ -106,12 +103,7 @@ describe("Sidebar pinned items shortcut (#pinned-items)", () => {
   it("hydrates and renders PINNED section when items are stored in localStorage", async () => {
     localStorage.setItem("sidebar-pinned-items", JSON.stringify(["analytics", "logs"]));
 
-    const Harness = await loadHarness();
-    const container = makeContainer();
-    root = createRoot(container);
-    await act(async () => {
-      root!.render(<Harness />);
-    });
+    const container = await renderSidebar();
 
     // Pinned section should now appear
     const headers = Array.from(container.querySelectorAll("span")).map((s) => s.textContent);
@@ -124,12 +116,7 @@ describe("Sidebar pinned items shortcut (#pinned-items)", () => {
   });
 
   it("allows pinning and unpinning an item, persisting to localStorage", async () => {
-    const Harness = await loadHarness();
-    const container = makeContainer();
-    root = createRoot(container);
-    await act(async () => {
-      root!.render(<Harness />);
-    });
+    const container = await renderSidebar();
 
     // Expand ANALYTICS if not expanded
     const analyticsHeader = Array.from(container.querySelectorAll("button[aria-expanded]")).find(
@@ -157,7 +144,7 @@ describe("Sidebar pinned items shortcut (#pinned-items)", () => {
     expect(headers).toContain("Pinned");
 
     // Check localStorage was updated
-    const stored = JSON.parse(localStorage.getItem("sidebar-pinned-items") || "[]");
+    const stored = storedPins();
     expect(stored.length).toBe(1);
 
     // Now unpin the item by clicking its pin button
@@ -173,18 +160,13 @@ describe("Sidebar pinned items shortcut (#pinned-items)", () => {
     // PINNED section should disappear
     const headersAfter = Array.from(container.querySelectorAll("span")).map((s) => s.textContent);
     expect(headersAfter).not.toContain("Pinned");
-    expect(JSON.parse(localStorage.getItem("sidebar-pinned-items") || "[]")).toEqual([]);
+    expect(storedPins()).toEqual([]);
   });
 
   it("renders pinned shortcuts in collapsed mode", async () => {
     localStorage.setItem("sidebar-pinned-items", JSON.stringify(["analytics"]));
 
-    const Harness = await loadHarness();
-    const container = makeContainer();
-    root = createRoot(container);
-    await act(async () => {
-      root!.render(<Harness collapsed />);
-    });
+    const container = await renderSidebar(true);
 
     // In collapsed mode, the link should still exist
     const links = Array.from(container.querySelectorAll('a[href="/dashboard/analytics"]'));
@@ -194,22 +176,18 @@ describe("Sidebar pinned items shortcut (#pinned-items)", () => {
   it("allows collapsing and expanding the PINNED section", async () => {
     localStorage.setItem("sidebar-pinned-items", JSON.stringify(["analytics"]));
 
-    const Harness = await loadHarness();
-    const container = makeContainer();
-    root = createRoot(container);
-    await act(async () => {
-      root!.render(<Harness />);
-    });
+    const container = await renderSidebar();
 
     // Find the Pinned section header button
     const pinnedHeader = Array.from(container.querySelectorAll("button[aria-expanded]")).find(
       (el) => el.textContent?.includes("Pinned")
     );
     expect(pinnedHeader).toBeDefined();
+    if (!pinnedHeader) throw new Error("Missing pinnedHeader");
 
     // Click to collapse
     await act(async () => {
-      pinnedHeader!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      pinnedHeader.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
 
     // The shortcut item inside Pinned section should now be collapsed (hidden from DOM)
@@ -219,7 +197,7 @@ describe("Sidebar pinned items shortcut (#pinned-items)", () => {
 
     // Click to re-expand
     await act(async () => {
-      pinnedHeader!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      pinnedHeader.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
 
     const linksExpanded = Array.from(container.querySelectorAll('a[href="/dashboard/analytics"]'));
@@ -229,12 +207,7 @@ describe("Sidebar pinned items shortcut (#pinned-items)", () => {
   it("renders proportional pin icon sizing on nav items and clean text header for PINNED", async () => {
     localStorage.setItem("sidebar-pinned-items", JSON.stringify(["analytics"]));
 
-    const Harness = await loadHarness();
-    const container = makeContainer();
-    root = createRoot(container);
-    await act(async () => {
-      root!.render(<Harness />);
-    });
+    const container = await renderSidebar();
 
     // Nav item pin icon is 13px (proportional to the 14px item label) — a Lucide <Icon> now
     const navPinBtn = container.querySelector(
@@ -250,10 +223,11 @@ describe("Sidebar pinned items shortcut (#pinned-items)", () => {
       (el) => el.textContent?.includes("Pinned")
     );
     expect(pinnedHeader).toBeDefined();
+    if (!pinnedHeader) throw new Error("Missing pinnedHeader");
     // Only the trailing chevron: no leading icon before the title.
-    const headerPinIcon = pinnedHeader?.querySelector("svg:not(:last-child)");
+    const headerPinIcon = pinnedHeader.querySelector("svg:not(:last-child)");
     expect(headerPinIcon).toBeNull();
-    expect(pinnedHeader?.querySelectorAll("svg")).toHaveLength(1);
+    expect(pinnedHeader.querySelectorAll("svg")).toHaveLength(1);
   });
 
   it.each([false, true])(
@@ -264,17 +238,12 @@ describe("Sidebar pinned items shortcut (#pinned-items)", () => {
       vi.stubGlobal(
         "fetch",
         vi.fn(async () =>
-          jsonResponse({
+          Response.json({
             hiddenSidebarItems: ["settings-feature-flags"],
           })
         )
       );
-      const Harness = await loadHarness();
-      const container = makeContainer();
-      root = createRoot(container);
-      await act(async () => {
-        root!.render(<Harness collapsed={collapsed} />);
-      });
+      const container = await renderSidebar(collapsed);
 
       const links = container.querySelectorAll('a[href="/dashboard/settings/feature-flags"]');
       expect(links).toHaveLength(1);
@@ -283,46 +252,43 @@ describe("Sidebar pinned items shortcut (#pinned-items)", () => {
       expect(links[0].closest("[data-slot=sidebar-group]")?.textContent).toContain("Pinned");
 
       // Removing the shortcut must not re-enable the entry hidden by the preset.
-      const unpin = links[0].parentElement!.querySelector<HTMLButtonElement>(
+      const unpin = links[0].parentElement?.querySelector<HTMLButtonElement>(
         'button[title="Unpin item"]'
       );
       expect(unpin).not.toBeNull();
+      if (!unpin) throw new Error("Missing unpin");
       await act(async () => {
-        unpin!.click();
+        unpin.click();
       });
       expect(
         container.querySelectorAll('a[href="/dashboard/settings/feature-flags"]')
       ).toHaveLength(0);
-      expect(JSON.parse(localStorage.getItem("sidebar-pinned-items") || "[]")).toEqual([]);
+      expect(storedPins()).toEqual([]);
     }
   );
 
   it("pins Feature Flags without navigating and keeps the shortcut after settings change", async () => {
-    const Harness = await loadHarness();
-    const container = makeContainer();
-    root = createRoot(container);
-    await act(async () => {
-      root!.render(<Harness />);
-    });
+    const container = await renderSidebar();
     const settingsHeader = Array.from(
       container.querySelectorAll<HTMLButtonElement>("button[aria-expanded]")
     ).find((el) => el.textContent?.includes("Configuration"));
     expect(settingsHeader).toBeDefined();
+    if (!settingsHeader) throw new Error("Missing settingsHeader");
     await act(async () => {
-      settingsHeader!.click();
+      settingsHeader.click();
     });
     const link = container.querySelector('a[href="/dashboard/settings/feature-flags"]');
     expect(link).not.toBeNull();
-    const pin = link!.parentElement!.querySelector<HTMLButtonElement>('button[title="Pin item"]');
+    if (!link) throw new Error("Missing link");
+    const pin = link.parentElement?.querySelector<HTMLButtonElement>('button[title="Pin item"]');
     expect(pin).not.toBeNull();
+    if (!pin) throw new Error("Missing pin");
     const click = new MouseEvent("click", { bubbles: true, cancelable: true });
     await act(async () => {
-      pin!.dispatchEvent(click);
+      pin.dispatchEvent(click);
     });
     expect(click.defaultPrevented).toBe(true);
-    expect(JSON.parse(localStorage.getItem("sidebar-pinned-items") || "[]")).toEqual([
-      "settings-feature-flags",
-    ]);
+    expect(storedPins()).toEqual(["settings-feature-flags"]);
 
     await act(async () => {
       window.dispatchEvent(
@@ -345,14 +311,9 @@ describe("Sidebar pinned items shortcut (#pinned-items)", () => {
     );
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => jsonResponse({ radarEnabled: false }))
+      vi.fn(async () => Response.json({ radarEnabled: false }))
     );
-    const Harness = await loadHarness();
-    const container = makeContainer();
-    root = createRoot(container);
-    await act(async () => {
-      root!.render(<Harness />);
-    });
+    const container = await renderSidebar();
     expect(container.querySelector('a[href="/dashboard/radar"]')).toBeNull();
     expect(
       Array.from(container.querySelectorAll("span")).map((el) => el.textContent)

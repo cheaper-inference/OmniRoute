@@ -13,6 +13,7 @@ import { isResponsesTerminalLine, RESPONSES_TERMINAL_EVENT_TYPES } from "./openc
 import { newestChromeProfile } from "../utils/browserProfiles.ts";
 import { getApiKeyCodexServiceTier } from "../../src/lib/providers/codexApiKeyServiceMode";
 import { buildErrorBody } from "../utils/error.ts";
+import { containsMediaKind } from "../utils/mediaParts.ts";
 import {
   getCodexModelScope,
   getCodexRateLimitKey,
@@ -50,6 +51,7 @@ import {
   applyCodexOriginalIdentityHeaders,
   type CodexClientIdentity,
   getCodexClientSessionId,
+  isCodexIdentityWithheld,
   withCodexFingerprintCredentials,
 } from "../config/codexIdentity.ts";
 import { getAccessToken } from "../services/tokenRefresh.ts";
@@ -102,9 +104,17 @@ import { isCodexAppServerRequired } from "./codex/appServerTransport.ts";
 export { isCodexAppServerRequired } from "./codex/appServerTransport.ts";
 import { getResponsesSubpath } from "./codex/responsesSubpath.ts";
 import { inlineCodexRemoteImages } from "./codex/remoteImages.ts";
+import {
+  codexPlaintextCollaborationEnabled,
+  resolveCodexPlaintextCollaborationAlias,
+  rewriteCodexCollaborationPayload,
+  rewriteCodexCollaborationRequest,
+  rewriteCodexCollaborationResponse,
+} from "./codex/collaborationPlaintext.ts";
 import { CodexAppServerExecutor } from "./codex-app-server.ts";
 // Re-exported for external importers (tests + provider services).
 export { isCodexFreePlan, normalizeCodexTools } from "./codex/tools.ts";
+export { codexPlaintextCollaborationEnabled };
 
 // ─── wreq-js lazy loader ───────────────────────────────────────────────────
 // wreq-js is a Rust-native module that requires platform-specific .node binaries.
@@ -759,7 +769,10 @@ export async function peekCodexSseTransientError(
   return { matched: null, message: null, replacementBody };
 }
 
-export function encodeResponseSseEvent(raw: string): { sse: string; terminal: boolean } {
+export function encodeResponseSseEvent(
+  raw: string,
+  collaborationAlias?: string | null
+): { sse: string; terminal: boolean } {
   let eventType = "message";
   let payload = raw;
   let terminal = false;
@@ -772,6 +785,11 @@ export function encodeResponseSseEvent(raw: string): { sse: string; terminal: bo
         const failed = toCodexResponseFailedEvent(parsed as Record<string, unknown>);
         payload = JSON.stringify(failed);
         eventType = "response.failed";
+      } else if (collaborationAlias) {
+        const rewritten = rewriteCodexCollaborationPayload(parsed, collaborationAlias);
+        if (rewritten.changed) {
+          payload = JSON.stringify(rewritten.payload);
+        }
       }
       terminal = RESPONSES_TERMINAL_EVENT_TYPES.has(eventType);
     }
@@ -833,6 +851,34 @@ function normalizeCodexWsHeaders(headers: Record<string, string>): Record<string
   }
   result.Origin = "https://chatgpt.com";
   return result;
+}
+
+/** Same audio detection as the combo media admission (requestMediaRequirements). */
+function requestCarriesAudio(body: unknown): boolean {
+  if (!body || typeof body !== "object") return false;
+  const { messages, input, contents, attachments } = body as Record<string, unknown>;
+  return containsMediaKind([{ content: [messages, input, contents, attachments] }], "audio");
+}
+
+/**
+ * Requests the app-server adapter cannot honor. It forwards neither service tiers nor
+ * inline audio (only text and input_image parts), so refuse instead of silently
+ * ignoring an API-key override (especially a cost-controlling Standard mode) or
+ * dropping the audio from the turn (#23657 review).
+ */
+function codexAppServerRefusal(input: { credentials?: unknown; body?: unknown }) {
+  const message = getApiKeyCodexServiceTier(input.credentials)
+    ? "Forced API-key Codex service mode requires the HTTP or Responses WebSocket transport; the app-server transport cannot enforce it"
+    : requestCarriesAudio(input.body)
+      ? "Inline audio input requires the HTTP or Responses WebSocket transport; the app-server transport cannot forward it"
+      : null;
+  if (!message) return null;
+  return {
+    response: Response.json(buildErrorBody(400, message), { status: 400 }),
+    url: "",
+    headers: {},
+    transformedBody: input.body,
+  };
 }
 
 /**
@@ -931,22 +977,8 @@ export class CodexExecutor extends BaseExecutor {
         };
     }
     if (appServerRequired) {
-      // The app-server adapter does not forward service tiers. Never silently
-      // ignore an API-key override (especially a cost-controlling Standard mode).
-      if (getApiKeyCodexServiceTier(nextInput.credentials)) {
-        return {
-          response: Response.json(
-            buildErrorBody(
-              400,
-              "Forced API-key Codex service mode requires the HTTP or Responses WebSocket transport; the app-server transport cannot enforce it"
-            ),
-            { status: 400 }
-          ),
-          url: "",
-          headers: {},
-          transformedBody: nextInput.body,
-        };
-      }
+      const refusal = codexAppServerRefusal(nextInput);
+      if (refusal) return refusal;
       if (!this.appServer) {
         this.appServer = new CodexAppServerExecutor({
           websocketFn: getCodexAppServerWebsocketTransport(),
@@ -969,6 +1001,11 @@ export class CodexExecutor extends BaseExecutor {
         transformedBody: null,
       };
     }
+
+    const collaborationAlias = resolveCodexPlaintextCollaborationAlias(
+      nextInput.body,
+      nextInput.credentials?.providerSpecificData
+    );
 
     if (!isCodexResponsesWebSocketRequired(nextInput.model, nextInput.credentials)) {
       const replay = await recoverCodexReasoningReplayRejection(
@@ -1039,6 +1076,16 @@ export class CodexExecutor extends BaseExecutor {
       ) {
         (httpResult as { response: Response }).response =
           terminateCodexHttpStreamOnTerminal(finalResp);
+      }
+      if (collaborationAlias) {
+        const respToRewrite = (httpResult as { response?: Response }).response;
+        if (respToRewrite?.ok) {
+          (httpResult as { response: Response }).response = rewriteCodexCollaborationResponse(
+            respToRewrite,
+            collaborationAlias,
+            input.stream === true
+          );
+        }
       }
       return httpResult;
     }
@@ -1195,7 +1242,7 @@ export class CodexExecutor extends BaseExecutor {
               typeof event.data === "string"
                 ? event.data
                 : Buffer.from(event.data as Buffer).toString("utf8");
-            const sseEvent = encodeResponseSseEvent(raw);
+            const sseEvent = encodeResponseSseEvent(raw, collaborationAlias);
             if (closed) return;
             // Filtered events (codex.* / empty payload) return an empty `sse` —
             // skip them so no empty frame reaches the client.
@@ -1344,6 +1391,7 @@ export class CodexExecutor extends BaseExecutor {
     // conversation on an account to the backend as one session. Converged identity below
     // still owns this header when fingerprint convergence is enabled.
     // Without a client session, applyCodexCacheSessionHeader() fills it after the transform.
+    // It also replaces a session id that a client without an envelope must not send.
     const requestSessionId = this.getClientRequestSessionId(credentials, clientHeaders, body);
     if (requestSessionId) {
       headers["session_id"] = requestSessionId;
@@ -1362,6 +1410,29 @@ export class CodexExecutor extends BaseExecutor {
       headers["x-codex-turn-state"] = turnStateEcho;
     }
 
+    return headers;
+  }
+
+  /**
+   * Headers for the Responses WebSocket bridge. A client that is not Codex gets no identity
+   * envelope there, so its session headers for the prompt cache are built as on HTTP.
+   */
+  buildBridgeHeaders(
+    credentials: ProviderCredentials,
+    client: { clientHeaders: Record<string, string>; body: unknown; transformedBody: unknown }
+  ): Record<string, string> {
+    if (!isCodexIdentityWithheld(credentials.providerSpecificData)) {
+      return this.buildHeaders(credentials, true);
+    }
+    const headers = this.buildHeaders(
+      credentials,
+      true,
+      client.clientHeaders,
+      undefined,
+      undefined,
+      client.body
+    );
+    applyCodexCacheSessionHeader(headers, client.transformedBody, credentials);
     return headers;
   }
 
@@ -1611,6 +1682,10 @@ export class CodexExecutor extends BaseExecutor {
       preserveWebSearchPreviewVersion: isCodexCompactionWebReplay(body),
       defaultFunctionStrict: nativeCodexPassthrough ? undefined : false,
     });
+
+    // #24229: opt-in plaintext collaboration rewrite so Codex multi_agent_v2
+    // sub-agents routed to non-Codex providers receive unencrypted tasks.
+    rewriteCodexCollaborationRequest(body, credentials?.providerSpecificData);
 
     // Issue #806: Even for native passthrough, some clients (purist completions) might indiscriminately inject
     // a `messages` or `prompt` array which the strict Codex Responses schema rejects.

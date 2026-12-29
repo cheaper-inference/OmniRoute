@@ -1,1 +1,0 @@
-- **refactor(sse):** the Astra catalog snapshot revision goes through the shared `opaqueTokenFingerprint()` helper, with the same revision values ([#23673](https://github.com/cheaper-inference/OmniRoute/pull/23673))
