@@ -81,9 +81,8 @@ test("HF source retries 5xx and fails on 422 without retry", async () => {
     return new Response("", { status: 422 });
   }) as typeof fetch;
   await assert.rejects(fetchHuggingFaceLeaderboards(), /Hugging Face fallback failed/);
-  // 422 is non-retryable: exactly one attempt per endpoint, per category
-  // (/filter + /rows fallback × overall + coding), no retries.
-  assert.equal(bad, 4);
+  // 422 is non-retryable: one /filter attempt per category, then the shared /rows read.
+  assert.equal(bad, 3);
 });
 
 test("HF source retries 429 with backoff and falls back to /rows when /filter is exhausted", async () => {
@@ -107,11 +106,38 @@ test("HF source retries 429 with backoff and falls back to /rows when /filter is
   const boards = await fetchHuggingFaceLeaderboards();
   // /filter exhausted all attempts for both categories, then /rows served the data.
   assert.equal(filterCalls, 10); // 5 attempts × 2 categories
-  assert.equal(rowsCalls, 2); // one /rows call per category
+  assert.equal(rowsCalls, 1); // one /rows read serves both categories
   assert.equal(boards.text.models.length, 1);
   assert.equal(boards.text.models[0].model, "text-model");
   assert.equal(boards.code.models.length, 1);
   assert.equal(boards.code.models[0].model, "code-model");
+});
+
+test("the /rows fallback reads each page once and splits it by category", async () => {
+  const table = [
+    categoryRow("Text One", 1500, 1, "overall"),
+    categoryRow("Other", 1450, 1, "french"),
+    categoryRow("Code One", 1400, 1, "coding"),
+    categoryRow("Text Two", 1300, 2, "overall"),
+  ];
+  const offsets: number[] = [];
+  globalThis.fetch = (async (input: string | URL | Request) => {
+    const url = new URL(String(input));
+    if (url.pathname.endsWith("/filter")) return new Response("", { status: 429 });
+    const offset = Number(url.searchParams.get("offset"));
+    offsets.push(offset);
+    return json({ rows: table.slice(offset, offset + 2), num_rows_total: table.length });
+  }) as typeof fetch;
+  const boards = await fetchHuggingFaceLeaderboards();
+  assert.deepEqual(offsets, [0, 2]);
+  assert.deepEqual(
+    boards.text.models.map((m: { model: string }) => m.model),
+    ["text-one", "text-two"]
+  );
+  assert.deepEqual(
+    boards.code.models.map((m: { model: string }) => m.model),
+    ["code-one"]
+  );
 });
 
 test("HF source does not call /rows when /filter succeeds", async () => {

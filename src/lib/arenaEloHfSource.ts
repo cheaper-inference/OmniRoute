@@ -10,7 +10,8 @@
  *   1. `/filter` — server-side category filter (preferred, fewer pages). It is subject
  *      to intermittent 500/429 rate limiting, so it retries with exponential backoff.
  *   2. `/rows`   — stable full-table pagination (secondary fallback). Used only when
- *      `/filter` fails for a category; rows are filtered client-side by category.
+ *      `/filter` fails for a category. The table is read once per sync and the rows are
+ *      split by category here.
  */
 
 import { z } from "zod";
@@ -178,32 +179,43 @@ async function fetchCategoryViaFilter(
   return { models, datasetDate };
 }
 
+type HfRows = z.infer<typeof HfPageSchema>["rows"];
+
 /**
- * Fetch one category through `/rows` (stable full-table pagination, client-side filter).
- * Fallback used when `/filter` is rate-limited. Scans pages until the target category
- * is exhausted; caps the scan to avoid unbounded reads on a large dataset.
+ * Read the table through `/rows` (stable pagination, every category). Caps the scan to
+ * avoid unbounded reads on a large dataset.
  */
-async function fetchCategoryViaRows(
-  hfCategory: string
-): Promise<{ models: ArenaModelEntry[]; datasetDate?: string }> {
-  const models: ArenaModelEntry[] = [];
-  let datasetDate: string | undefined;
+async function fetchTableRows(): Promise<HfRows> {
+  const rows: HfRows = [];
   let offset = 0;
   let total = Infinity;
   let pages = 0;
   const maxPages = MAX_PAGES * 4;
   while (offset < total && pages < maxPages) {
-    const data = await fetchJsonWithRetry(rowsUrl(offset), `rows(${hfCategory})`);
+    const data = await fetchJsonWithRetry(rowsUrl(offset), "rows");
     total = data.num_rows_total;
     if (data.rows.length === 0) break;
-    for (const { row } of data.rows) {
-      if (row.category === hfCategory) {
-        datasetDate ??= row.leaderboard_publish_date ?? undefined;
-        models.push(mapRowToModel(row, models.length + 1));
-      }
-    }
+    rows.push(...data.rows);
     offset += data.rows.length;
     pages++;
+  }
+  return rows;
+}
+
+/**
+ * Pick one category out of the `/rows` table. Fallback used when `/filter` is rate-limited.
+ */
+async function fetchCategoryViaRows(
+  hfCategory: string,
+  readTable: () => Promise<HfRows>
+): Promise<{ models: ArenaModelEntry[]; datasetDate?: string }> {
+  const models: ArenaModelEntry[] = [];
+  let datasetDate: string | undefined;
+  for (const { row } of await readTable()) {
+    if (row.category === hfCategory) {
+      datasetDate ??= row.leaderboard_publish_date ?? undefined;
+      models.push(mapRowToModel(row, models.length + 1));
+    }
   }
   if (models.length === 0) {
     throw new Error(`HF /rows returned no "${hfCategory}" rows`);
@@ -216,7 +228,8 @@ async function fetchCategoryViaRows(
  */
 async function fetchCategory(
   hfCategory: string,
-  leaderboard: string
+  leaderboard: string,
+  readTable: () => Promise<HfRows>
 ): Promise<ArenaLeaderboardMap[string]> {
   let result: { models: ArenaModelEntry[]; datasetDate?: string };
   try {
@@ -226,7 +239,7 @@ async function fetchCategory(
     console.warn(
       `[ARENA_ELO_SYNC] HF /filter failed for "${hfCategory}", trying /rows: ${filterErr instanceof Error ? filterErr.message : String(filterErr)}`
     );
-    result = await fetchCategoryViaRows(hfCategory);
+    result = await fetchCategoryViaRows(hfCategory, readTable);
   }
   return {
     meta: {
@@ -245,10 +258,13 @@ async function fetchCategory(
 export async function fetchHuggingFaceLeaderboards(): Promise<ArenaLeaderboardMap> {
   const result: ArenaLeaderboardMap = {};
   const errors: string[] = [];
+  // Both categories can fall back at once: share one read, the server is already limiting us.
+  let table: Promise<HfRows> | undefined;
+  const readTable = () => (table ??= fetchTableRows());
   await Promise.all(
     Object.entries(HF_CATEGORY_MAP).map(async ([hfCategory, leaderboard]) => {
       try {
-        const board = await fetchCategory(hfCategory, leaderboard);
+        const board = await fetchCategory(hfCategory, leaderboard, readTable);
         if (board.models.length > 0) result[leaderboard] = board;
         else errors.push(`HF dataset returned no rows for "${hfCategory}"`);
       } catch (err) {
