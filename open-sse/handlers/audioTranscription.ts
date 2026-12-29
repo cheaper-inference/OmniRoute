@@ -45,6 +45,7 @@ import {
   PROXY_FETCH_RESPONSE_TIMEOUT_MS,
   type FetchWithDispatcherOptions,
 } from "../utils/proxyFetchTransportSupport.ts";
+import { readResponseTextWithinCap } from "../utils/responseBodyCap.ts";
 import { handleOpenRouterTranscription } from "./openrouterTranscription.ts";
 import { handleMiniMaxTranscription } from "./minimaxTranscription.ts";
 import {
@@ -1367,12 +1368,12 @@ async function transcribeAudio(
       [PROXY_FETCH_RESPONSE_TIMEOUT_MS]: MULTIPART_TRANSCRIPTION_TIMEOUT_MS,
     };
     const res = await fetch(providerConfig.baseUrl, fetchOptions);
+    const data = await readResponseTextWithinCap(res, undefined, upstreamSignal);
 
     if (!res.ok) {
-      return upstreamErrorResponse(res, await res.text());
+      return upstreamErrorResponse(res, data);
     }
 
-    const data = await res.text();
     const respContentType = res.headers.get("content-type") || "application/json";
 
     return new Response(data, {

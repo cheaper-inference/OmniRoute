@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import dns from "node:dns";
 
 import { setSafeOutboundPinnedFetchTestOverride } from "../../src/shared/network/safeOutboundFetch.ts";
-import { proxyFetch } from "../../open-sse/utils/proxyFetch.ts";
+import { proxyFetch, runWithProxyContext } from "../../open-sse/utils/proxyFetch.ts";
 import { useDirectMockHosts } from "../helpers/directMockHosts.ts";
 
 const { handleAudioTranscription } = await import("../../open-sse/handlers/audioTranscription.ts");
@@ -189,6 +189,58 @@ test("OpenAI-compatible transcription returns a gateway timeout when its deadlin
   assert.equal(response.status, 504);
   assert.equal((await response.json()).error.message, "Transcription provider timed out");
 });
+
+test(
+  "OpenAI-compatible transcription cancels a late relay response body",
+  { timeout: 5000 },
+  async (t) => {
+    const deadline = new AbortController();
+    const reason = new DOMException("Deadline expired", "TimeoutError");
+    const reading = Promise.withResolvers<void>();
+    const completeBody = Promise.withResolvers<void>();
+    let cancelReason: unknown;
+    t.mock.method(AbortSignal, "timeout", () => deadline.signal);
+    t.mock.method(globalThis, "fetch", (_input: RequestInfo | URL, init?: RequestInit) =>
+      runWithProxyContext(
+        { type: "deno", host: "relay.example.test", relayAuth: "synthetic-test-only-relay-auth" },
+        () =>
+          proxyFetch("https://example.test/v1/audio/transcriptions", init, {
+            undiciFetch: async () =>
+              new Response(
+                new ReadableStream<Uint8Array>(
+                  {
+                    async pull(controller) {
+                      reading.resolve();
+                      await completeBody.promise;
+                      if (cancelReason === undefined) {
+                        controller.enqueue(new TextEncoder().encode('{"text":"late"}'));
+                        controller.close();
+                      }
+                    },
+                    cancel(error) {
+                      cancelReason = error;
+                    },
+                  },
+                  { highWaterMark: 0 }
+                )
+              ),
+          })
+      )
+    );
+
+    const formData = new FormData();
+    formData.append("model", "openai/whisper-1");
+    formData.append("file", buildFile("abc", "clip.wav", "audio/wav"));
+    const pending = handleAudioTranscription({ formData, credentials: { apiKey: "x" } });
+
+    await reading.promise;
+    deadline.abort(reason);
+    completeBody.resolve();
+
+    assert.equal((await pending).status, 504);
+    assert.equal(cancelReason, reason);
+  }
+);
 
 test("handleAudioTranscription routes Deepgram with binary upload and language passthrough", async () => {
   const originalFetch = globalThis.fetch;
