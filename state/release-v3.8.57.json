@@ -3,100 +3,100 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b193",
+    "batchId": "b194",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b193-2c4b1bb3f10f",
-    "candidateSha": "2c4b1bb3f10f4d5b0727f174b067b8104d910dec",
-    "baseSha": "94dcc59531dd1d25adafbc66d73792c094a7b5e1",
-    "treeSha": "8ac475b92a764fd92083c3ca5bd6e87722d4cd70",
+    "candidateRef": "omni-queue/release-v3.8.57/b194-c9b3b949743e",
+    "candidateSha": "c9b3b949743e00c041a5e568489dd73531b4c279",
+    "baseSha": "2c4b1bb3f10f4d5b0727f174b067b8104d910dec",
+    "treeSha": "765dac9bc95ba37881b6f28275e12f22d7c180b6",
     "prs": [
       {
-        "n": 24630,
-        "head": "ad70ee0bcaa59c9a11f4a8a1af97f76800f28752",
-        "title": "refactor: validate ClinePass catalog values and cover partial usage envelopes",
+        "n": 24646,
+        "head": "41f19a64094ab445ff2d1e0e991c46e0fe9f2db4",
+        "title": "refactor: remove unused dashboard media kind exports",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-29T15:26:04Z"
+        "labeledAt": "2026-12-29T15:26:44Z"
       },
       {
-        "n": 24631,
-        "head": "10a78cf651ea9c4f1658fcc604d27e98804ea3be",
-        "title": "refactor: narrow API validation details and cover error message fallbacks",
+        "n": 24648,
+        "head": "a324d47cadd2a8aedc5ca3b1d76d17097e35be49",
+        "title": "refactor: narrow combo failure messages and validate error responses",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-29T15:26:07Z"
+        "labeledAt": "2026-12-29T15:26:52Z"
       },
       {
-        "n": 24632,
-        "head": "e819b1817a2e16147d4d26e6e1ff7cae54e9c0db",
-        "title": "test: cover CLI model metadata and validation receipts",
+        "n": 24649,
+        "head": "e9df59ac440a036cf42bc03dd942e6cd921f95ec",
+        "title": "refactor: type memory operation failures and test scheduling errors",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-29T15:26:10Z"
+        "labeledAt": "2026-12-29T15:26:57Z"
       },
       {
-        "n": 24633,
-        "head": "39ac548ee557662f523b3f06c2e6826e9b459ab9",
-        "title": "refactor: narrow OpenCode model identifiers and configuration values",
+        "n": 23442,
+        "head": "a69c5e5119c8e955b7f42c27e9b6c4da1e7c783e",
+        "title": "refactor(dashboard): share the aggregator balance toggle across provider forms",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-29T15:26:14Z"
+        "labeledAt": "2026-12-29T15:27:01Z"
       },
       {
-        "n": 24634,
-        "head": "aa938cd74facdff82f1f5d67851a95c87d4b687f",
-        "title": "refactor: validate service mode and ping responses",
+        "n": 23454,
+        "head": "e5e82bc78eadeadad17113bc605cb6ffb631e19c",
+        "title": "refactor(sse): share bounded log context selection",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-29T15:26:17Z"
+        "labeledAt": "2026-12-29T15:27:05Z"
       },
       {
-        "n": 24635,
-        "head": "7832247d31882372d6ff5cdf216c48aa0e86ed29",
-        "title": "refactor: narrow model combo mapping errors and test failed requests",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T15:26:20Z"
+        "n": 23960,
+        "head": "8772563ccee3ce2527e3c5a222cb123edda40586",
+        "title": "feat(ci): extend secret scan to tests, docs and root files",
+        "author": "CavoruBot",
+        "labeledAt": "2026-12-29T15:28:10Z"
       },
       {
-        "n": 24636,
-        "head": "56d2bfcb34a4201e6522d06fc8d413ee2ed67879",
-        "title": "refactor: validate proxy subscription save payloads",
+        "n": 23488,
+        "head": "f6be153b40568cf6844d6404f3c748dca66336c9",
+        "title": "refactor(dashboard): share expandable source card layout and feedback",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-29T15:26:23Z"
+        "labeledAt": "2026-12-29T15:31:12Z"
       },
       {
-        "n": 24637,
-        "head": "cdbb3b280e5d919be7b173804fd37e582e6e09f6",
-        "title": "refactor: narrow model lockout settings and test cooldown limits",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T15:26:27Z"
+        "n": 20945,
+        "head": "f6f05b66789ba2612e05c72782f35c9d3660aa06",
+        "title": "refactor(db): move quota group, model-cap and schedule definitions behind repositories",
+        "author": "xiaoyaner0201",
+        "labeledAt": "2026-12-29T15:32:25Z"
       },
       {
-        "n": 24638,
-        "head": "542c270dd752cdef2efb453b0a2f240068f2a92b",
-        "title": "refactor: narrow media detection and Gemini tool output values",
+        "n": 23568,
+        "head": "af724f6f97ce2df78dd0dd70bd3d48f55e199887",
+        "title": "refactor(dashboard): share the fixed-precision USD formatter across cost cards",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-29T15:26:31Z"
+        "labeledAt": "2026-12-29T15:34:26Z"
       },
       {
-        "n": 24639,
-        "head": "b65058c5a34b05e71ee1fa803782c2e39625cd8c",
-        "title": "refactor: narrow CLI launch state and test preflight parsing",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T15:26:34Z"
+        "n": 24658,
+        "head": "2001669a2422f1af82d601cb2da46a002422f6fd",
+        "title": "fix(sse): keep the Antigravity Go answer when it starts early",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T15:37:33Z"
       },
       {
-        "n": 24641,
-        "head": "a686c6a41bc8a5aa4ce5dc71a9584d94d794900f",
-        "title": "refactor: type batch test results and cover focus restoration",
+        "n": 23419,
+        "head": "8633aaafb6da6de62edfed3d6f0ecdb20e210d28",
+        "title": "refactor(dashboard): reuse quota card rendering in grouped provider sections",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-29T15:26:37Z"
+        "labeledAt": "2026-12-29T15:39:25Z"
       },
       {
-        "n": 24644,
-        "head": "4d0be87a76137f6dcc41a831417cf5b8d06f4124",
-        "title": "refactor: narrow hidden combo members and cover incomplete steps",
+        "n": 24417,
+        "head": "04c8824036275567678ef222b2541ceaf269e9a5",
+        "title": "test(sse): cover auto-combo yield timing and candidate boundaries",
         "author": "JxnLexn",
-        "labeledAt": "2026-12-29T15:26:40Z"
+        "labeledAt": "2026-12-29T15:43:27Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-29T15:52:54.635Z",
+    "stage": "testing",
+    "startedAt": "2026-12-29T16:18:15.090Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "1dfd7663af3481bdeb9abb36a15e79311785b2f5",
@@ -212,11 +212,101 @@
         "title": "test: cover quoted values and line boundaries in CLI environment templates",
         "author": "JxnLexn",
         "labeledAt": "2026-12-29T15:26:01Z"
+      },
+      {
+        "n": 24630,
+        "head": "ad70ee0bcaa59c9a11f4a8a1af97f76800f28752",
+        "title": "refactor: validate ClinePass catalog values and cover partial usage envelopes",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T15:26:04Z"
+      },
+      {
+        "n": 24631,
+        "head": "10a78cf651ea9c4f1658fcc604d27e98804ea3be",
+        "title": "refactor: narrow API validation details and cover error message fallbacks",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T15:26:07Z"
+      },
+      {
+        "n": 24632,
+        "head": "e819b1817a2e16147d4d26e6e1ff7cae54e9c0db",
+        "title": "test: cover CLI model metadata and validation receipts",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T15:26:10Z"
+      },
+      {
+        "n": 24633,
+        "head": "39ac548ee557662f523b3f06c2e6826e9b459ab9",
+        "title": "refactor: narrow OpenCode model identifiers and configuration values",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T15:26:14Z"
+      },
+      {
+        "n": 24634,
+        "head": "aa938cd74facdff82f1f5d67851a95c87d4b687f",
+        "title": "refactor: validate service mode and ping responses",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T15:26:17Z"
+      },
+      {
+        "n": 24635,
+        "head": "7832247d31882372d6ff5cdf216c48aa0e86ed29",
+        "title": "refactor: narrow model combo mapping errors and test failed requests",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T15:26:20Z"
+      },
+      {
+        "n": 24636,
+        "head": "56d2bfcb34a4201e6522d06fc8d413ee2ed67879",
+        "title": "refactor: validate proxy subscription save payloads",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T15:26:23Z"
+      },
+      {
+        "n": 24637,
+        "head": "cdbb3b280e5d919be7b173804fd37e582e6e09f6",
+        "title": "refactor: narrow model lockout settings and test cooldown limits",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T15:26:27Z"
+      },
+      {
+        "n": 24638,
+        "head": "542c270dd752cdef2efb453b0a2f240068f2a92b",
+        "title": "refactor: narrow media detection and Gemini tool output values",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T15:26:31Z"
+      },
+      {
+        "n": 24639,
+        "head": "b65058c5a34b05e71ee1fa803782c2e39625cd8c",
+        "title": "refactor: narrow CLI launch state and test preflight parsing",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T15:26:34Z"
+      },
+      {
+        "n": 24641,
+        "head": "a686c6a41bc8a5aa4ce5dc71a9584d94d794900f",
+        "title": "refactor: type batch test results and cover focus restoration",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T15:26:37Z"
+      },
+      {
+        "n": 24644,
+        "head": "4d0be87a76137f6dcc41a831417cf5b8d06f4124",
+        "title": "refactor: narrow hidden combo members and cover incomplete steps",
+        "author": "JxnLexn",
+        "labeledAt": "2026-12-29T15:26:40Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "2c4b1bb3f10f4d5b0727f174b067b8104d910dec",
+      "ref": "omni-queue/release-v3.8.57/b193-2c4b1bb3f10f",
+      "status": "green",
+      "startedAt": "2026-12-29T15:52:54.635Z",
+      "signatures": []
+    },
     {
       "baseSha": "94dcc59531dd1d25adafbc66d73792c094a7b5e1",
       "ref": "omni-queue/release-v3.8.57/b192-94dcc59531dd",
@@ -279,13 +369,6 @@
       "status": "green",
       "startedAt": "2026-12-29T06:09:21.890Z",
       "signatures": []
-    },
-    {
-      "baseSha": "87a63718fb2943c0010599ecb46431905a0c552c",
-      "ref": "omni-queue/release-v3.8.57/b183-87a63718fb29",
-      "status": "green",
-      "startedAt": "2026-12-29T05:50:51.266Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -294,69 +377,13 @@
   "counters": {
     "batchSeq": 194,
     "ciRuns": 197,
-    "landedPrs": 749,
-    "landedBatches": 156,
+    "landedPrs": 761,
+    "landedBatches": 157,
     "redBatches": 31,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-28T19:10:21.040Z",
-      "type": "landed",
-      "batchId": "b143",
-      "prs": [
-        24383,
-        24384,
-        24386,
-        24389,
-        24390,
-        24391,
-        24392,
-        24394,
-        24395,
-        24396,
-        24397
-      ],
-      "sha": "007c9e663f62778613a937117208fd1a15b709d4",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52365380336"
-    },
-    {
-      "at": "2026-12-28T19:11:48.173Z",
-      "type": "batch-started",
-      "batchId": "b145",
-      "prs": [
-        24398,
-        24399,
-        24400,
-        24401,
-        24402,
-        24403,
-        24404,
-        24405,
-        24406,
-        24407,
-        24409
-      ],
-      "sha": "6e1d01b3dd8cb794ef20c83b8d990dfb7268efd0",
-      "detail": "11 PR(s) on 66cea3a10959; window 12; stacked on b144, compared with 4e386f9101b9",
-      "labeledAt": {
-        "24398": "2026-12-28T18:53:45Z",
-        "24399": "2026-12-28T18:53:56Z",
-        "24400": "2026-12-28T18:54:09Z",
-        "24401": "2026-12-28T18:54:21Z",
-        "24402": "2026-12-28T18:54:33Z",
-        "24403": "2026-12-28T18:54:46Z",
-        "24404": "2026-12-28T18:55:03Z",
-        "24405": "2026-12-28T18:55:16Z",
-        "24406": "2026-12-28T18:55:30Z",
-        "24407": "2026-12-28T18:55:45Z",
-        "24409": "2026-12-28T18:56:01Z"
-      },
-      "kind": "root",
-      "window": 12,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52365380336"
-    },
     {
       "at": "2026-12-28T19:21:06.101Z",
       "type": "checks-green",
@@ -4143,309 +4170,52 @@
       ],
       "sha": "2c4b1bb3f10f4d5b0727f174b067b8104d910dec",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52563121502"
-    }
-  ],
-  "updatedAt": "2026-12-29T16:25:52.132Z",
-  "batchWindow": 12,
-  "lastFullReadAt": "2026-12-29T16:16:49.362Z",
-  "stack": [
+    },
     {
-      "batchId": "b194",
-      "candidateRef": "omni-queue/release-v3.8.57/b194-c9b3b949743e",
-      "candidateSha": "c9b3b949743e00c041a5e568489dd73531b4c279",
-      "baseSha": "2c4b1bb3f10f4d5b0727f174b067b8104d910dec",
-      "compareSha": "1dfd7663af3481bdeb9abb36a15e79311785b2f5",
-      "treeSha": "765dac9bc95ba37881b6f28275e12f22d7c180b6",
+      "at": "2026-12-29T16:25:54.326Z",
+      "type": "land-blessed",
+      "batchId": "b193",
       "prs": [
-        {
-          "n": 24646,
-          "head": "41f19a64094ab445ff2d1e0e991c46e0fe9f2db4",
-          "title": "refactor: remove unused dashboard media kind exports",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T15:26:44Z"
-        },
-        {
-          "n": 24648,
-          "head": "a324d47cadd2a8aedc5ca3b1d76d17097e35be49",
-          "title": "refactor: narrow combo failure messages and validate error responses",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T15:26:52Z"
-        },
-        {
-          "n": 24649,
-          "head": "e9df59ac440a036cf42bc03dd942e6cd921f95ec",
-          "title": "refactor: type memory operation failures and test scheduling errors",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T15:26:57Z"
-        },
-        {
-          "n": 23442,
-          "head": "a69c5e5119c8e955b7f42c27e9b6c4da1e7c783e",
-          "title": "refactor(dashboard): share the aggregator balance toggle across provider forms",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T15:27:01Z"
-        },
-        {
-          "n": 23454,
-          "head": "e5e82bc78eadeadad17113bc605cb6ffb631e19c",
-          "title": "refactor(sse): share bounded log context selection",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T15:27:05Z"
-        },
-        {
-          "n": 23960,
-          "head": "8772563ccee3ce2527e3c5a222cb123edda40586",
-          "title": "feat(ci): extend secret scan to tests, docs and root files",
-          "author": "CavoruBot",
-          "labeledAt": "2026-12-29T15:28:10Z"
-        },
-        {
-          "n": 23488,
-          "head": "f6be153b40568cf6844d6404f3c748dca66336c9",
-          "title": "refactor(dashboard): share expandable source card layout and feedback",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T15:31:12Z"
-        },
-        {
-          "n": 20945,
-          "head": "f6f05b66789ba2612e05c72782f35c9d3660aa06",
-          "title": "refactor(db): move quota group, model-cap and schedule definitions behind repositories",
-          "author": "xiaoyaner0201",
-          "labeledAt": "2026-12-29T15:32:25Z"
-        },
-        {
-          "n": 23568,
-          "head": "af724f6f97ce2df78dd0dd70bd3d48f55e199887",
-          "title": "refactor(dashboard): share the fixed-precision USD formatter across cost cards",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T15:34:26Z"
-        },
-        {
-          "n": 24658,
-          "head": "2001669a2422f1af82d601cb2da46a002422f6fd",
-          "title": "fix(sse): keep the Antigravity Go answer when it starts early",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-29T15:37:33Z"
-        },
-        {
-          "n": 23419,
-          "head": "8633aaafb6da6de62edfed3d6f0ecdb20e210d28",
-          "title": "refactor(dashboard): reuse quota card rendering in grouped provider sections",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T15:39:25Z"
-        },
-        {
-          "n": 24417,
-          "head": "04c8824036275567678ef222b2541ceaf269e9a5",
-          "title": "test(sse): cover auto-combo yield timing and candidate boundaries",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T15:43:27Z"
-        }
+        24630,
+        24631,
+        24632,
+        24633,
+        24634,
+        24635,
+        24636,
+        24637,
+        24638,
+        24639,
+        24641,
+        24644
       ],
-      "chainPrs": [
-        {
-          "n": 24598,
-          "head": "820b44116b684b43377d1b2d911b415a5537e351",
-          "title": "feat(providers): add eight services that document their API",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-29T15:13:43Z"
-        },
-        {
-          "n": 24656,
-          "head": "43420ecef8b03dff13c3d5fd77da7e5fdc143fb9",
-          "title": "fix(sse): give Chat clients one ending when a provider stream fails",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-29T15:18:08Z"
-        },
-        {
-          "n": 24393,
-          "head": "8f193ee8f10b4a4034c0d263cdeb4a48514aa08d",
-          "title": "test: cover quota window readings, reset hints and burn rates",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T15:21:18Z"
-        },
-        {
-          "n": 24372,
-          "head": "6fcd14db437ab29c8e25fd32b1e1d3bb474661d7",
-          "title": "test(sse): cover quota window aliases, scope and reset handling",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T15:21:22Z"
-        },
-        {
-          "n": 24408,
-          "head": "a3c9d92b640581cf66a4cdea28f5c051c69140f9",
-          "title": "test(cli): cover launch catalog filters, saved models and cleanup failures",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T15:21:27Z"
-        },
-        {
-          "n": 24434,
-          "head": "3a9cbf1f3829625c2617ccbe7cbb57fb97daa69d",
-          "title": "refactor: narrow OTLP header snapshots and span payloads",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T15:21:31Z"
-        },
-        {
-          "n": 19714,
-          "head": "03ce6ff971199842a5ae3305822104351195e38c",
-          "title": "perf(api): cache the encoded model catalog and reuse the filtered specialty lists",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-29T15:21:35Z"
-        },
-        {
-          "n": 24385,
-          "head": "98f038cfb9ecf9b6029b1a7bd936ddfc5c31829a",
-          "title": "test: cover tool declaration conversion and duplicate names",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T15:22:28Z"
-        },
-        {
-          "n": 24387,
-          "head": "78609bae7f2fd43ddcd0ec9f48633d34de97d781",
-          "title": "test: cover dashboard task states, filters and overview ordering",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T15:22:42Z"
-        },
-        {
-          "n": 20807,
-          "head": "aae61a4aabc0bcd67acc851035dbc2bdcb8519f8",
-          "title": "chore(deps): bump trunk-io/analytics-uploader from 2.1.6 to 2.1.8",
-          "author": "dependabot[bot]",
-          "labeledAt": "2026-12-29T15:23:59Z"
-        },
-        {
-          "n": 23400,
-          "head": "b23fbd540ee9e58890fc921fdb1100271819aa84",
-          "title": "refactor(api): share video drilldown query parsing",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T15:24:21Z"
-        },
-        {
-          "n": 23549,
-          "head": "472cc1ce8f15e8ac975b339d1ade85d6926c0941",
-          "title": "refactor(dashboard): share initial settings loading and cleanup",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T15:24:40Z"
-        },
-        {
-          "n": 21022,
-          "head": "69369ba79e41b3a8d73948e1dec11fe0a48b7607",
-          "title": "refactor(db): move agent bridge and inspector host state behind repositories",
-          "author": "xiaoyaner0201",
-          "labeledAt": "2026-12-29T15:25:52Z"
-        },
-        {
-          "n": 24627,
-          "head": "aab2ed610137c630c3fc1aebdc8100be00d825b0",
-          "title": "test: type SSE heartbeat fixtures and stream assertions",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T15:25:55Z"
-        },
-        {
-          "n": 24628,
-          "head": "e7dc9bf33185193d08ab3ba20ad41e2231c68bb0",
-          "title": "refactor: handle missing eviction keys in bounded caches",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T15:25:58Z"
-        },
-        {
-          "n": 24629,
-          "head": "b26983eedd402f33593710d095a9dff52f6963fb",
-          "title": "test: cover quoted values and line boundaries in CLI environment templates",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T15:26:01Z"
-        },
-        {
-          "n": 24630,
-          "head": "ad70ee0bcaa59c9a11f4a8a1af97f76800f28752",
-          "title": "refactor: validate ClinePass catalog values and cover partial usage envelopes",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T15:26:04Z"
-        },
-        {
-          "n": 24631,
-          "head": "10a78cf651ea9c4f1658fcc604d27e98804ea3be",
-          "title": "refactor: narrow API validation details and cover error message fallbacks",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T15:26:07Z"
-        },
-        {
-          "n": 24632,
-          "head": "e819b1817a2e16147d4d26e6e1ff7cae54e9c0db",
-          "title": "test: cover CLI model metadata and validation receipts",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T15:26:10Z"
-        },
-        {
-          "n": 24633,
-          "head": "39ac548ee557662f523b3f06c2e6826e9b459ab9",
-          "title": "refactor: narrow OpenCode model identifiers and configuration values",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T15:26:14Z"
-        },
-        {
-          "n": 24634,
-          "head": "aa938cd74facdff82f1f5d67851a95c87d4b687f",
-          "title": "refactor: validate service mode and ping responses",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T15:26:17Z"
-        },
-        {
-          "n": 24635,
-          "head": "7832247d31882372d6ff5cdf216c48aa0e86ed29",
-          "title": "refactor: narrow model combo mapping errors and test failed requests",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T15:26:20Z"
-        },
-        {
-          "n": 24636,
-          "head": "56d2bfcb34a4201e6522d06fc8d413ee2ed67879",
-          "title": "refactor: validate proxy subscription save payloads",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T15:26:23Z"
-        },
-        {
-          "n": 24637,
-          "head": "cdbb3b280e5d919be7b173804fd37e582e6e09f6",
-          "title": "refactor: narrow model lockout settings and test cooldown limits",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T15:26:27Z"
-        },
-        {
-          "n": 24638,
-          "head": "542c270dd752cdef2efb453b0a2f240068f2a92b",
-          "title": "refactor: narrow media detection and Gemini tool output values",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T15:26:31Z"
-        },
-        {
-          "n": 24639,
-          "head": "b65058c5a34b05e71ee1fa803782c2e39625cd8c",
-          "title": "refactor: narrow CLI launch state and test preflight parsing",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T15:26:34Z"
-        },
-        {
-          "n": 24641,
-          "head": "a686c6a41bc8a5aa4ce5dc71a9584d94d794900f",
-          "title": "refactor: type batch test results and cover focus restoration",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T15:26:37Z"
-        },
-        {
-          "n": 24644,
-          "head": "4d0be87a76137f6dcc41a831417cf5b8d06f4124",
-          "title": "refactor: narrow hidden combo members and cover incomplete steps",
-          "author": "JxnLexn",
-          "labeledAt": "2026-12-29T15:26:40Z"
-        }
+      "sha": "2c4b1bb3f10f4d5b0727f174b067b8104d910dec",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52563121502"
+    },
+    {
+      "at": "2026-12-29T16:25:56.794Z",
+      "type": "landed",
+      "batchId": "b193",
+      "prs": [
+        24630,
+        24631,
+        24632,
+        24633,
+        24634,
+        24635,
+        24636,
+        24637,
+        24638,
+        24639,
+        24641,
+        24644
       ],
-      "startedAt": "2026-12-29T16:18:15.090Z",
-      "status": "testing"
+      "sha": "2c4b1bb3f10f4d5b0727f174b067b8104d910dec",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52563121502"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-29T16:25:52.132Z"
-  }
+  "updatedAt": "2026-12-29T16:27:20.958Z",
+  "batchWindow": 12,
+  "lastFullReadAt": "2026-12-29T16:26:29.591Z"
 }
