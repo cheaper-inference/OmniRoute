@@ -21,7 +21,6 @@ const CHAT_URL = "https://api.oaklm.com/v1/chat/completions";
 // Source: https://oaklm.com/prices.json, checked 2026-12-28.
 const SEED: Record<string, [number, number, number, number, number]> = {
   "deepseek-flash-4.1-cyber": [1000000, 16384, 0.12, 0.0029, 0.3],
-  "kimi-k3.1-pro-cyber": [1000000, 8192, 1.8, 0.18, 8.55],
   "glm-5.4": [1000000, 8192, 0.57, 0.105, 1.89],
   "kimi-k3.2-flash": [1000000, 8192, 0.2, 0.004, 0.78],
   "deepseek-v4.1-flash-1214": [1000000, 16384, 0.018, 0.0015, 0.09],

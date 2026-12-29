@@ -39,7 +39,7 @@ function model(
  * OpenAI-compatible `/v1`, text only.
  *
  * `GET https://api.oaklm.com/v1/models` needs the API key (401 without one), so `modelsUrl` drives
- * dashboard discovery once a key is saved. The seed is the full list on sale on 2026-12-28.
+ * dashboard discovery once a key is saved. The seed is the full list on sale on 2026-12-29.
  *
  * The longest reply depends on the model (6,144 to 16,384 output tokens), and the API lowers a higher request
  * to that. PROVIDER_MAX_TOKENS holds the highest.
@@ -55,7 +55,6 @@ export const oaklmProvider: RegistryEntry = buildOpenAiCompatibleRegistryEntry({
   defaultContextLength: 1000000,
   models: [
     model("deepseek-flash-4.1-cyber", "DeepSeek Flash 4.1 Cyber", 1000000, 16384),
-    model("kimi-k3.1-pro-cyber", "Kimi K3.1 Pro Cyber", 1000000, 8192),
     model("glm-5.4", "GLM 5.4", 1000000, 8192),
     model("kimi-k3.2-flash", "Kimi K3.2 Flash", 1000000, 8192),
     model("deepseek-v4.1-flash-1214", "DeepSeek V4.1 Flash 1214", 1000000, 16384),
