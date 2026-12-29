@@ -22,7 +22,8 @@ function chatDelta(delta: object): string {
 async function runTimedStream(
   t: TestContext,
   steps: readonly (readonly [number, string])[],
-  mode = "passthrough"
+  mode = "passthrough",
+  client = "openai"
 ) {
   let now = 0;
   const clock = t.mock.method(performance, "now", () => now);
@@ -31,8 +32,8 @@ async function runTimedStream(
     const stream = createSSEStream({
       mode,
       targetFormat: mode === "translate" ? "claude" : "openai",
-      sourceFormat: "openai",
-      clientResponseFormat: "openai",
+      sourceFormat: client,
+      clientResponseFormat: client,
       onComplete: (payload) => {
         completion = payload;
       },
@@ -106,7 +107,9 @@ test("a translated stream includes provider thinking and times a final buffered 
         }).trimEnd(),
       ],
     ],
-    "translate"
+    "translate",
+    // The stream has no `message_stop`: for a Chat client that is an error, which has no timing.
+    "gemini"
   );
   assert.deepEqual(
     { generationMs: completion?.generationMs, maxOutputGapMs: completion?.maxOutputGapMs },
