@@ -81,7 +81,7 @@
         "labeledAt": "2026-12-29T17:22:50Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-29T17:24:37.244Z",
     "attempts": 0,
     "bisect": null,
@@ -234,7 +234,8 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-29T16:43:07Z"
       }
-    ]
+    ],
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -321,28 +322,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-28T20:22:45.064Z",
-      "type": "land-blessed",
-      "batchId": "b147",
-      "prs": [
-        24551,
-        24410,
-        24411,
-        24412,
-        24413,
-        24416,
-        24418,
-        24419,
-        24420,
-        24421,
-        24422,
-        24424
-      ],
-      "sha": "9a1bd1dee368a7e14b6c83e7f4fc975f30e3bea1",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52377978571"
-    },
     {
       "at": "2026-12-28T20:22:49.099Z",
       "type": "landed",
@@ -4211,9 +4190,28 @@
       "kind": "root",
       "window": 12,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52574214985"
+    },
+    {
+      "at": "2026-12-29T17:52:05.767Z",
+      "type": "checks-green",
+      "batchId": "b197",
+      "prs": [
+        24603,
+        24079,
+        24674,
+        24081,
+        24640,
+        24642,
+        24643,
+        24645,
+        24647,
+        24650
+      ],
+      "sha": "c35adc037ec9d6bded6e7bdb69f5325018dbcba7",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52579256516"
     }
   ],
-  "updatedAt": "2026-12-29T17:27:53.115Z",
+  "updatedAt": "2026-12-29T17:52:56.620Z",
   "batchWindow": 12,
   "lastFullReadAt": "2026-12-29T17:26:45.913Z",
   "stack": [
@@ -4455,5 +4453,9 @@
       "startedAt": "2026-12-29T17:27:45.581Z",
       "status": "testing"
     }
-  ]
+  ],
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-29T17:52:56.620Z"
+  }
 }
