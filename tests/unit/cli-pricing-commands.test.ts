@@ -47,13 +47,12 @@ test("runPricingSync chama POST /api/pricing/sync", async () => {
   }) as any;
 
   const { runPricingSync } = await import("../../bin/cli/commands/pricing.mjs");
-  await captureStdout(() => runPricingSync({ provider: "openai", force: true }, makeCmd() as any));
+  await captureStdout(() => runPricingSync({}, makeCmd() as any));
 
   globalThis.fetch = origFetch;
   assert.ok(capturedUrl.includes("/api/pricing/sync"));
   assert.equal(capturedMethod, "POST");
-  assert.equal(capturedBody.provider, "openai");
-  assert.equal(capturedBody.force, true);
+  assert.deepEqual(capturedBody, {});
 });
 
 test("runPricingList busca /api/pricing com filtros", async () => {

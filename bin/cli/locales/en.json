@@ -938,9 +938,7 @@
   "pricing": {
     "description": "Manage pricing data for models",
     "sync": {
-      "description": "Sync prices from upstream sources",
-      "provider": "Filter by provider",
-      "force": "Force re-sync"
+      "description": "Sync prices from upstream sources"
     },
     "list": {
       "provider": "Filter by provider",
@@ -1203,7 +1201,8 @@
     "summary": {
       "description": "Show aggregated telemetry summary",
       "period": "Time period: 24h|7d|30d (default: 24h)",
-      "compareTo": "Compare to previous period"
+      "compareTo": "Compare to previous period",
+      "compareToIgnored": "The server does not compare periods yet, so --compare-to has no effect."
     },
     "export": {
       "description": "Export telemetry events to JSONL",

@@ -24,10 +24,7 @@ const pricingSchema = [
 ];
 
 export async function runPricingSync(opts, cmd) {
-  const res = await apiFetch("/api/pricing/sync", {
-    method: "POST",
-    body: { provider: opts.provider, force: !!opts.force },
-  });
+  const res = await apiFetch("/api/pricing/sync", { method: "POST", body: {} });
   if (!res.ok) {
     process.stderr.write(`Error: ${res.status}\n`);
     process.exit(1);
@@ -51,12 +48,7 @@ export async function runPricingList(opts, cmd) {
 export function registerPricing(program) {
   const pricing = program.command("pricing").description(t("pricing.description"));
 
-  pricing
-    .command("sync")
-    .description(t("pricing.sync.description"))
-    .option("--provider <p>", t("pricing.sync.provider"))
-    .option("--force", t("pricing.sync.force"))
-    .action(runPricingSync);
+  pricing.command("sync").description(t("pricing.sync.description")).action(runPricingSync);
 
   pricing
     .command("list")
