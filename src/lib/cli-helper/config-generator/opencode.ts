@@ -273,28 +273,6 @@ function buildReasoningVariants(
 }
 
 /**
- * A variants object the generator itself wrote: every entry is exactly
- * `{ reasoningEffort: <its own key> }`. Anything else (renamed keys, extra options, an
- * empty object) belongs to the user and is never rewritten.
- */
-function isGeneratorOwnedVariants(variants: unknown): boolean {
-  if (!variants || typeof variants !== "object" || Array.isArray(variants)) return false;
-  const entries = Object.entries(variants);
-  return (
-    entries.length > 0 &&
-    entries.every(([key, value]) => {
-      if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-      const keys = Object.keys(value);
-      return (
-        keys.length === 1 &&
-        keys[0] === "reasoningEffort" &&
-        (value as Record<string, unknown>).reasoningEffort === key
-      );
-    })
-  );
-}
-
-/**
  * Build the entry that ends up under `provider.<name>.models[id]` in the
  * emitted opencode.json. Precedence:
  *
@@ -342,14 +320,11 @@ function buildModelEntry(
   }
 
   // An effort-suffixed row (`<base>-low`) has its effort fixed by the id; a ladder would let a
-  // client override it, so it gets none. Generator-written variants refresh from the current
-  // tiers; user-shaped variants stay as they are.
-  if (!("variants" in entry) || isGeneratorOwnedVariants(entry.variants)) {
-    const variants = isEffortSuffixedVariantOfListedId(id, listedIds)
-      ? undefined
-      : buildReasoningVariants(catalog?.capabilities?.effort_tiers);
+  // client override it, so it gets none. Variants already in the file are never rewritten: a
+  // list the user trimmed by hand looks the same as one the generator wrote.
+  if (!("variants" in entry) && !isEffortSuffixedVariantOfListedId(id, listedIds)) {
+    const variants = buildReasoningVariants(catalog?.capabilities?.effort_tiers);
     if (variants) entry.variants = variants;
-    else delete entry.variants;
   }
 
   // Resolve the context window. Honor an explicit user override, then fall

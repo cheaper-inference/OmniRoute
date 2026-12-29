@@ -76,27 +76,29 @@ describe("opencode config generator — reasoning variants from effort_tiers", (
     const cfg = await generate(existing);
     assert.deepEqual(cfg.provider.omniroute.models["cc/claude-opus-5-5"].variants, userVariants);
   });
-  it("refreshes generator-written variants when the catalog tiers change", async () => {
-    stubCatalog([
-      {
-        id: "cc/claude-opus-5-5",
-        capabilities: { reasoning: true, effort_tiers: ["low", "high"] },
-      },
-    ]);
-    const first = await generate();
-    assert.deepEqual(Object.keys(first.provider.omniroute.models["cc/claude-opus-5-5"].variants), [
-      "low",
-      "high",
-    ]);
 
+  it("keeps levels the user removed by hand from the generated ones", async () => {
     stubCatalog([
       { id: "cc/claude-opus-5-5", capabilities: { reasoning: true, effort_tiers: tiers } },
     ]);
+    const first = await generate();
+    const entry = first.provider.omniroute.models["cc/claude-opus-5-5"];
+    entry.variants = { low: { reasoningEffort: "low" } };
+
     const second = await generate(JSON.stringify(first));
-    assert.deepEqual(
-      Object.keys(second.provider.omniroute.models["cc/claude-opus-5-5"].variants),
-      tiers
-    );
+    assert.deepEqual(second.provider.omniroute.models["cc/claude-opus-5-5"].variants, {
+      low: { reasoningEffort: "low" },
+    });
+  });
+
+  it("keeps hand-written variants when the catalog lists no tiers for the model", async () => {
+    stubCatalog([{ id: "a/no-tiers", capabilities: { reasoning: true } }]);
+    const handWritten = { high: { reasoningEffort: "high" } };
+    const existing = JSON.stringify({
+      provider: { omniroute: { models: { "a/no-tiers": { variants: handWritten } } } },
+    });
+    const cfg = await generate(existing);
+    assert.deepEqual(cfg.provider.omniroute.models["a/no-tiers"].variants, handWritten);
   });
 
   it("leaves a user-shaped variants object untouched on regeneration", async () => {
