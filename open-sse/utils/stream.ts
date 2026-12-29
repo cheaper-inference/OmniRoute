@@ -55,12 +55,12 @@ import { calculateCost } from "@/lib/usage/costCalculator";
 import { buildOmniRouteSseMetadataComment } from "@/domain/omnirouteResponseMeta";
 import { sseCommentsEnabled } from "./sseHeartbeat.ts";
 import { createStructuredSSECollector } from "./streamPayloadCollector.ts";
+import { FETCH_BODY_TIMEOUT_MS, HTTP_STATUS } from "../config/constants.ts";
 import {
-  FETCH_BODY_TIMEOUT_MS,
-  HTTP_STATUS,
-  RESPONSES_DEFERRED_COMPLETION_GRACE_MS,
-} from "../config/constants.ts";
-import { resolveStreamIdleTimeoutMs } from "./streamIdleTimeout.ts";
+  createIdleClock,
+  createUsageGrace,
+  resolveStreamIdleTimeoutMs,
+} from "./streamIdleTimeout.ts";
 import {
   OMIT_STREAMING_CHUNK_MARKER,
   isResponsesCommentaryMessageItem,
@@ -1434,14 +1434,10 @@ export function createSSEStream(options: StreamOptions = {}) {
 
   // Idle timeout state — closes stream if provider stops sending data
   const streamIdleTimeoutMs = resolveStreamIdleTimeoutMs(provider);
-  let lastChunkTime = Date.now();
+  const idleClock = createIdleClock(streamIdleTimeoutMs);
   let idleTimer: ReturnType<typeof setInterval> | null = null;
   // Responses client: finish_reason arrived but no usage trailer or [DONE] yet.
-  let deferredCompletionTimer: ReturnType<typeof setTimeout> | null = null;
-  const clearDeferredCompletionTimer = () => {
-    if (deferredCompletionTimer) clearTimeout(deferredCompletionTimer);
-    deferredCompletionTimer = null;
-  };
+  const usageGrace = createUsageGrace();
   let streamTimedOut = false;
   const claudeEmptyResponseLifecycle = createClaudeEmptyResponseLifecycle();
   claudeEmptyResponseLifecycle.trustCleanEmptyStop = mode === STREAM_MODE.PASSTHROUGH;
@@ -1476,7 +1472,7 @@ export function createSSEStream(options: StreamOptions = {}) {
   const clearIdleTimer = () => {
     // Every end-of-stream path (flush, cancel, idle timeout, failure abort) calls this, so the
     // deferred completion must not fire after any of them.
-    clearDeferredCompletionTimer();
+    usageGrace.end();
     if (idleTimer) {
       clearInterval(idleTimer);
       idleTimer = null;
@@ -2096,7 +2092,7 @@ export function createSSEStream(options: StreamOptions = {}) {
         // Start idle watchdog — checks every 10s if provider has stopped sending
         if (streamIdleTimeoutMs > 0) {
           idleTimer = setInterval(() => {
-            if (!streamTimedOut && Date.now() - lastChunkTime > streamIdleTimeoutMs) {
+            if (!streamTimedOut && idleClock.expired(controller)) {
               streamTimedOut = true;
               clearIdleTimer();
               const timeoutMsg = `[STREAM] Idle timeout: no data from ${provider || "provider"} for ${streamIdleTimeoutMs}ms (model: ${model || "unknown"})`;
@@ -2139,7 +2135,7 @@ export function createSSEStream(options: StreamOptions = {}) {
         const now = Date.now();
         if (!final) {
           timing.markByte();
-          lastChunkTime = now;
+          idleClock.touch(now);
         }
         const nextPendingLineBytes = advancePendingLineBytes(pendingLineBytes, chunk);
         if (nextPendingLineBytes === null) return abortOversizePendingLine(controller);
@@ -3339,9 +3335,8 @@ export function createSSEStream(options: StreamOptions = {}) {
 
           // The Responses translator defers response.completed for a trailing usage
           // chunk. If neither usage nor [DONE] follows, flush it after a short grace.
-          if (state?.awaitingTrailingUsage && !state.completedSent && !deferredCompletionTimer) {
-            deferredCompletionTimer = setTimeout(() => {
-              deferredCompletionTimer = null;
+          if (state?.awaitingTrailingUsage && !state.completedSent) {
+            usageGrace.start(controller, () => {
               try {
                 for (const item of translateResponse(targetFormat, sourceFormat, null, state) ||
                   []) {
@@ -3356,8 +3351,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                 );
                 controller.error(error);
               }
-            }, RESPONSES_DEFERRED_COMPLETION_GRACE_MS);
-            deferredCompletionTimer.unref?.();
+            });
           }
         }
         if (claudeTerminal?.invalid()) {
@@ -3368,7 +3362,7 @@ export function createSSEStream(options: StreamOptions = {}) {
 
       async flush(controller) {
         flushing = true;
-        clearDeferredCompletionTimer();
+        usageGrace.end();
         if (idleTimer) clearIdleTimer();
         if (streamTimedOut) return;
         try {

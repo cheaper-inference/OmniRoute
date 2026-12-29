@@ -955,7 +955,7 @@
   },
   "src/app/login/page.tsx": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 3
+      "count": 2
     }
   },
   "src/domain/assessment/assessor.ts": {
@@ -1080,11 +1080,6 @@
   },
   "src/lib/db/domainState.ts": {
     "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "src/lib/db/files.ts": {
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
   },
@@ -2539,7 +2534,7 @@
   },
   "tests/unit/cli-skills-commands.test.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 14
+      "count": 12
     }
   },
   "tests/unit/cli-stop-supervisor-respawn-9455.test.ts": {
