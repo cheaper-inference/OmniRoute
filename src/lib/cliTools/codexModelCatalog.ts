@@ -105,6 +105,12 @@ const knownModalities = (value: unknown): string[] =>
 const isCatalogMetadataEnabled = () =>
   /^(1|true|yes|on)$/i.test(process.env.OMNIROUTE_CODEX_CATALOG_METADATA?.trim() ?? "");
 
+/** Replace the inherited input modalities with the routed model's own (opt-in). */
+const applyRoutedModalities = (entry: CodexCatalogEntry, modalities: string[]) => {
+  if (!isCatalogMetadataEnabled() || modalities.length === 0) return;
+  if (Array.isArray(entry.input_modalities)) entry.input_modalities = modalities;
+};
+
 const normalizeModel = (model: CatalogModelInput) => {
   if (typeof model === "string") return { id: model.trim(), contextLength: null, modalities: [] };
   if (model && typeof model === "object" && typeof model.id === "string") {
@@ -138,12 +144,13 @@ function catalogTemplate(
 
 function applyCatalogProfile(
   choice: NonNullable<ReturnType<typeof catalogTemplate>>,
-  model: { id: string; contextLength: number | null },
+  model: { id: string; contextLength: number | null; modalities: string[] },
   raw: CatalogModelInput,
   override?: CodexContextWindowOverride
 ) {
   const { entry, matched, isAstra } = choice;
   const source = typeof raw === "object" ? raw : null;
+  if (!matched) applyRoutedModalities(entry, model.modalities);
   if (!isAstra)
     return applyModelCapabilities(entry, matched, model.contextLength, source, override);
   applyAstraEfforts(entry, source);
@@ -322,9 +329,6 @@ export function buildCodexModelCatalog(
     entry.availability_nux = null;
 
     applyCatalogProfile(choice, model, raw, contextWindowOverride);
-    if (!matched && isCatalogMetadataEnabled() && model.modalities.length > 0) {
-      if (Array.isArray(entry.input_modalities)) entry.input_modalities = model.modalities;
-    }
     if (!isCodexProviderModel(model.id) && isCodeModeModel(model.id, isComboRow(raw))) {
       Object.assign(entry, codeMode);
     }

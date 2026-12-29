@@ -262,6 +262,16 @@ const CODEX_RELOAD_HINT = {
 const isCodexReloadHintEnabled = () =>
   /^(1|true|yes|on)$/i.test(process.env.OMNIROUTE_CODEX_RELOAD_HINT?.trim() ?? "");
 
+function catalogResponseDetails(catalog: Awaited<ReturnType<typeof applyCatalogSettings>>) {
+  if (!catalog) return {};
+  if (!catalog.catalogPath) return { catalogWarning: catalog.warning };
+  return {
+    catalogPath: catalog.catalogPath,
+    catalogModelCount: catalog.count,
+    ...(isCodexReloadHintEnabled() ? CODEX_RELOAD_HINT : {}),
+  };
+}
+
 // GET - Check codex CLI and read current settings
 export async function GET(request: Request) {
   const authError = await requireCliToolsAuth(request);
@@ -402,21 +412,11 @@ async function applySettings(request: Request) {
       : {};
     recordCodexConfigured();
 
-    const catalogDetails =
-      catalog &&
-      (catalog.catalogPath
-        ? {
-            catalogPath: catalog.catalogPath,
-            catalogModelCount: catalog.count,
-            ...(isCodexReloadHintEnabled() ? CODEX_RELOAD_HINT : {}),
-          }
-        : { catalogWarning: catalog.warning });
-
     return NextResponse.json({
       success: true,
       message: "Codex settings applied successfully!",
       configPath,
-      ...catalogDetails,
+      ...catalogResponseDetails(catalog),
       ...daemonReload,
     });
   } catch (error) {
