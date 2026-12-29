@@ -255,8 +255,8 @@ export function createOmniRouteProvider(options: OmniRouteProviderOptions): Open
   const seen = new Set<string>();
   for (const raw of modelList) {
     const id =
-      typeof raw === "object" && raw !== null && "id" in raw && typeof (raw as any).id === "string"
-        ? (raw as { id: string }).id.trim()
+      typeof raw === "object" && raw !== null && "id" in raw && typeof raw.id === "string"
+        ? raw.id.trim()
         : typeof raw === "string"
           ? raw.trim()
           : "";
@@ -278,10 +278,7 @@ export function createOmniRouteProvider(options: OmniRouteProviderOptions): Open
     if (typeof merged.tool_call === "boolean") entry.tool_call = merged.tool_call;
 
     // Context window: live model entry (from API catalog) > modelContextLengths > static defaults
-    const liveContext =
-      typeof raw === "object" && raw !== null
-        ? (raw as { contextLength?: number }).contextLength
-        : undefined;
+    const liveContext = typeof raw === "object" && raw !== null ? raw.contextLength : undefined;
     const rawContextLength =
       liveContext ??
       options.modelContextLengths?.[id] ??
@@ -595,14 +592,7 @@ export async function fetchLiveModels(
  * An empty string clears any existing override (inherits global setting).
  */
 export type OmniRouteCompressionOverride =
-  | ""
-  | "off"
-  | "lite"
-  | "standard"
-  | "aggressive"
-  | "ultra"
-  | "rtk"
-  | "stacked";
+  "" | "off" | "lite" | "standard" | "aggressive" | "ultra" | "rtk" | "stacked";
 
 const VALID_COMPRESSION_OVERRIDES = new Set<string>([
   "",

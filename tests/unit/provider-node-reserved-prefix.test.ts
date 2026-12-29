@@ -321,8 +321,9 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // retired: their ids and aliases are tombstones in RUNTIME_RETIRED_PROVIDER_IDS. Only
   // "clarifai" and "playht" were not reserved before (609 → 611).
   // EU-Jev, AI SENSE, FastGPT Cloud, iAsk and AkashML register id == alias (611 → 616).
-  // Ainestra Cloud uses the same provider ID and alias (616 → 617).
-  assert.equal(RESERVED_PREFIX_COUNT, 617);
+  // Coze China registers id == alias (616 → 617).
+  // Ainestra Cloud uses the same provider ID and alias (617 → 618).
+  assert.equal(RESERVED_PREFIX_COUNT, 618);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("renderhour"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ainestra"), true);
   for (const id of [

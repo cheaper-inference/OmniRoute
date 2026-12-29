@@ -615,6 +615,7 @@ export async function executeChatWithBreaker({
   providerProfile,
   cachedSettings,
   skipUpstreamRetry = false,
+  skipSameUrl429Retry = false,
   accountFailoverAvailable = false,
   trafficType = "production",
   correlationId = null,
@@ -711,6 +712,7 @@ export async function executeChatWithBreaker({
       comboExecutionKey,
       cachedSettings,
       skipUpstreamRetry,
+      skipSameUrl429Retry,
       accountFailoverAvailable,
       trafficType: normalizedTrafficType,
       correlationId,
@@ -753,7 +755,16 @@ export async function executeChatWithBreaker({
             isActive: newCreds.isActive,
           },
           undefined,
-          provider
+          provider,
+          // A renewed ChatGPT Web login carries the stored login the request opened: the write
+          // applies only while the connection still holds it, in the same transaction.
+          newCreds.expectedApiKey !== undefined ||
+            newCreds.expectedProviderSpecificData !== undefined
+            ? {
+                expectedApiKey: newCreds.expectedApiKey,
+                expectedProviderSpecificData: newCreds.expectedProviderSpecificData,
+              }
+            : undefined
         );
       },
       onRequestSuccess: async () => {
