@@ -1,5 +1,7 @@
 import { applyEdits, modify, parse, printParseErrorCode, type ParseError } from "jsonc-parser";
 
+type V1ModelEntry = Record<string, unknown>;
+
 type OpenCodeCatalogModel = {
   id: string;
   context_length?: number;
@@ -77,7 +79,7 @@ const V2_REASONING_EFFORTS = ["low", "medium", "high"] as const;
  * v2 model entry from a v1 one. The v2 schema has no flat `attachment`, `reasoning`, `temperature`
  * or `tool_call` keys (the client drops them as excess); it reads `capabilities` instead.
  */
-const toV2Model = (v1Model: Record<string, any>) => {
+const toV2Model = (v1Model: V1ModelEntry) => {
   const capabilities: Record<string, unknown> = {};
   if (v1Model.tool_call === true) capabilities.tools = true;
   if (typeof v1Model.attachment === "boolean") {
@@ -164,7 +166,7 @@ export const buildOpenCodeProviderConfig = ({
       .map((entry) => [entry.id.trim(), entry])
   );
 
-  const modelsRecord: Record<string, Record<string, unknown>> = {};
+  const modelsRecord: Record<string, V1ModelEntry> = {};
   for (const m of uniqueModels) {
     if (m) {
       modelsRecord[m] = {
@@ -196,7 +198,7 @@ export const buildOpenCodeV2ProviderConfig = (input: OpenCodeConfigInput): Recor
       apiKey: v1Config.options.apiKey,
     },
     models: Object.fromEntries(
-      Object.entries(v1Config.models).map(([id, model]) => [id, toV2Model(model as any)])
+      Object.entries<V1ModelEntry>(v1Config.models).map(([id, model]) => [id, toV2Model(model)])
     ),
   };
 };

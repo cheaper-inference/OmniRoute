@@ -37,6 +37,26 @@ export interface UseStructuredOutput extends UseStructuredOutputState {
   validateResponse: (content: unknown) => ValidateResponseResult;
 }
 
+function validateRequiredFields(
+  schema: Record<string, unknown>,
+  responseObj: object
+): ValidateResponseResult {
+  const properties = schema["properties"];
+  if (properties == null || typeof properties !== "object" || Array.isArray(properties))
+    return { valid: true };
+  const required = schema["required"];
+  if (!Array.isArray(required)) return { valid: true };
+  for (const key of required) {
+    if (typeof key === "string" && !(key in responseObj)) {
+      return {
+        valid: false,
+        error: `Response is missing required field: "${key}"`,
+      };
+    }
+  }
+  return { valid: true };
+}
+
 /**
  * Hook for the Structured Output (JSON mode) toggle in the Build tab.
  * Manages toggle state + JSON schema + client-side response validation.
@@ -89,26 +109,7 @@ export function useStructuredOutput(): UseStructuredOutput {
         return { valid: false, error: "Response is not a JSON object" };
       }
 
-      const responseObj = parsed as Record<string, unknown>;
-      const schemaObj = schema.schema;
-
-      // If the schema has a "properties" field, validate that required keys are present.
-      const properties = schemaObj["properties"];
-      if (properties != null && typeof properties === "object" && !Array.isArray(properties)) {
-        const required = schemaObj["required"];
-        if (Array.isArray(required)) {
-          for (const key of required) {
-            if (typeof key === "string" && !(key in responseObj)) {
-              return {
-                valid: false,
-                error: `Response is missing required field: "${key}"`,
-              };
-            }
-          }
-        }
-      }
-
-      return { valid: true };
+      return validateRequiredFields(schema.schema, parsed);
     },
     [schema]
   );

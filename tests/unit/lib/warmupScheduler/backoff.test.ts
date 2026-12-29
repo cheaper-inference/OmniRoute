@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getWarmupBackoffUntil } from "../../../../src/lib/warmupScheduler/backoff.ts";
+import {
+  getWarmupBackoffUntil,
+  nextWarmupBackoff,
+} from "../../../../src/lib/warmupScheduler/backoff.ts";
 
 test("backoff: streak=1 → 5min", () => {
   const until = new Date(getWarmupBackoffUntil(1)).getTime();
@@ -41,4 +44,23 @@ test("backoff: streak=10 capped at 240min", () => {
 test("backoff: streak=0 still returns a future timestamp", () => {
   const until = new Date(getWarmupBackoffUntil(0)).getTime();
   assert.ok(until > Date.now(), "should be in the future");
+});
+
+test("a retry delay overrides the next wait without resetting the failure streak", (t) => {
+  const now = Date.UTC(2026, 0, 1);
+  t.mock.method(Date, "now", () => now);
+  assert.deepEqual(nextWarmupBackoff(2, 45), {
+    streak: 3,
+    until: new Date(now + 45000).toISOString(),
+  });
+  for (const delay of [undefined, 0, Number.NaN, Infinity]) {
+    assert.deepEqual(nextWarmupBackoff(undefined, delay), {
+      streak: 1,
+      until: new Date(now + 300000).toISOString(),
+    });
+  }
+  assert.deepEqual(nextWarmupBackoff(2), {
+    streak: 3,
+    until: new Date(now + 1200000).toISOString(),
+  });
 });

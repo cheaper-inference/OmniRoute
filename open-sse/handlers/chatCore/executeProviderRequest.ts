@@ -1,6 +1,9 @@
 import { inheritModelAvailabilityEvidence } from "../../services/modelAvailabilityEvidence.ts";
 import type { ModelAvailabilityObserver } from "../../utils/modelAvailabilityTypes.ts";
-import { markErrorAfterUpstreamResponse } from "../../utils/noReplayResponse.ts";
+import {
+  inheritNoSameConnectionReplayResponse,
+  markErrorAfterUpstreamResponse,
+} from "../../utils/noReplayResponse.ts";
 import type {
   HttpAttemptSelection,
   HttpAttemptRejectionSlot,
@@ -204,6 +207,7 @@ export type ExecuteProviderRequestDeps = {
   settings: Record<string, unknown> | null | undefined;
   toolDisclosure?: ToolDisclosureConfig | null;
   skipUpstreamRetry: boolean;
+  skipSameUrl429Retry?: boolean;
   nonReplayableRequest?: boolean;
   requestUpstreamStartTimeoutMs?: number;
   /** Antigravity: another account can take this request (see ExecuteInput). */
@@ -432,6 +436,7 @@ export async function executeProviderRequest(
     retryAfterHeaderMaxMs,
     settings,
     skipUpstreamRetry,
+    skipSameUrl429Retry,
     nonReplayableRequest = false,
     requestUpstreamStartTimeoutMs,
     accountFailoverAvailable = false,
@@ -729,6 +734,7 @@ export async function executeProviderRequest(
                         ),
                         onCredentialsRefreshed: fencedCredentialsRefreshed,
                         skipUpstreamRetry,
+                        skipSameUrl429Retry,
                         accountFailoverAvailable,
                         nonReplayableRequest,
                         contextEditing: { enabled: contextEditingEnabled },
@@ -957,6 +963,7 @@ export async function executeProviderRequest(
                           clientResponseFormat,
                           onCredentialsRefreshed: fencedCredentialsRefreshed,
                           skipUpstreamRetry,
+                          skipSameUrl429Retry,
                           nonReplayableRequest,
                           // Same-account recovery cannot switch accounts, so a 503 here keeps
                           // the executor's wait-and-retry instead of failing the reopen.
@@ -1160,9 +1167,12 @@ export async function executeProviderRequest(
             rawResult.response,
             inheritApiKeyFailureFence(
               rawResult.response,
-              inheritEmptyTurnPolicy(
+              inheritNoSameConnectionReplayResponse(
                 rawResult.response,
-                new Response(payload, { status, statusText, headers: responseHeaders })
+                inheritEmptyTurnPolicy(
+                  rawResult.response,
+                  new Response(payload, { status, statusText, headers: responseHeaders })
+                )
               )
             )
           )
@@ -1207,6 +1217,7 @@ export async function executeProviderRequest(
     }
     const result = materializeDeduplicatedExecutionResult(dedupResult.result);
     inheritApiKeyFailureFence(dedupResult.result.response, result.response);
+    inheritNoSameConnectionReplayResponse(dedupResult.result.response, result.response);
     if (dedupResult.wasDeduplicated) return { ...result, upstreamHttpSelection: null };
     inheritModelAvailabilityEvidence(dedupResult.result.response, result.response);
     return result;
