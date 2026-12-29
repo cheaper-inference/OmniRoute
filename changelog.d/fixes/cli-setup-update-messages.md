@@ -1,1 +1,0 @@
-- **fix(cli):** `omniroute setup` and `omniroute update` use clearer English for a missing provider key, the key prompt and a failed backup. The old wording was easy to mistranslate, for example as an instruction to skip `--api-key`.
