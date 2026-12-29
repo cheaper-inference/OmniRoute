@@ -54,26 +54,30 @@ export function applyClientProtocolAlternate<T>(opts: {
 }
 
 /**
- * `applyClientProtocolAlternate` on a connection: the executors read the same connection data, so
- * body format, URL and auth header switch together. Returns the input when nothing changes.
+ * `resolveChatCoreTargetFormat` for a connection. With CLAUDE_CLIENT_ANTHROPIC_ENDPOINT on, a Claude
+ * client first gets the provider's Anthropic alternate (`applyClientProtocolAlternate`). The returned
+ * `credentials` are the ones the executors must read, so body format, URL and auth header switch
+ * together; they are the input object when nothing changes.
  */
-export function withClientProtocolAlternate<C extends { providerSpecificData?: unknown }>(
+export function resolveConnectionTargetFormat<
+  C extends { providerSpecificData?: unknown } | null | undefined,
+>(
   credentials: C,
-  opts: {
-    provider: string;
-    resolvedModel: string;
-    sourceFormat?: string;
-    customModelTargetFormat: string | undefined;
-  }
-): C {
-  if (!credentials) return credentials;
-  const providerSpecificData = applyClientProtocolAlternate({
-    ...opts,
-    providerSpecificData: credentials.providerSpecificData,
-  });
-  return providerSpecificData === credentials.providerSpecificData
-    ? credentials
-    : { ...credentials, providerSpecificData };
+  opts: Omit<TargetFormatOptions, "providerSpecificData">
+): ChatCoreTargetFormat & { credentials: C } {
+  const providerSpecificData = credentials
+    ? applyClientProtocolAlternate({
+        ...opts,
+        providerSpecificData: credentials.providerSpecificData,
+      })
+    : undefined;
+  return {
+    ...resolveChatCoreTargetFormat({ ...opts, providerSpecificData }),
+    credentials:
+      providerSpecificData === credentials?.providerSpecificData
+        ? credentials
+        : { ...credentials, providerSpecificData },
+  };
 }
 
 type TargetFormatOptions = {
