@@ -9,7 +9,7 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 
 const core = await import("../../src/lib/db/core.ts");
 const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
-const { clearDetectedLimits, getKnownToolLimit, parseToolLimitFromError } =
+const { clearDetectedLimits, getKnownToolLimit, learnToolLimitFromError, parseToolLimitFromError } =
   await import("../../open-sse/services/toolLimitDetector.ts");
 
 // The upstream states its own ceiling in the 400 that refuses the request. The next request to
@@ -127,7 +127,27 @@ test("a number that is not a tool count is not read as one", () => {
     "Invalid value for 'tools': the name limit is 64 characters",
     "'tools' was rejected and the rate limit allows 20 requests",
     '{"error":{"message":"Too many tools"},"limit_reset":1767225600}',
+    "Invalid tools limit: tool names must be at most 64 characters",
+    "Tools limit reached, retry after 30 seconds",
+    "Number of tools exceeded, wait 20 seconds",
   ]) {
     assert.equal(parseToolLimitFromError(text), null, text);
+  }
+});
+
+test("the wordings that state a tool count are still learned", () => {
+  for (const text of [
+    "Too many tools. Maximum 64",
+    "'tools': maximum number of items is 64",
+    "Maximum number of tools allowed is 64",
+    "Maximum number of tools exceeded: 64",
+    "Maximum tools limit reached. 100 tools have been provided but the maximum is 64.",
+    "The tools limit is 64",
+    "Tools limit exceeded: 64",
+    "Tools limit reached. Maximum is 64",
+  ]) {
+    clearDetectedLimits();
+    learnToolLimitFromError(PROVIDER, 400, text);
+    assert.equal(getKnownToolLimit(PROVIDER), 64, text);
   }
 });

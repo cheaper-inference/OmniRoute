@@ -47,9 +47,10 @@ const TOOL_LIMIT_PATTERNS = [
   /Maximum\s+number\s+of\s+tools\s+(?:allowed\s+)?(?:is\s+)?(\d+)/i,
   /Too\s+many\s+tools\.?\s*(?:Maximum\s+)?(\d+)/i,
   /\b\d{1,6}\s+tools\s+have\s+been\s+provided\s+but\s+(?:the\s+)?maximum\s+is\s+(\d+)/i,
-  // Only the number right after the phrase: a looser match reads other limits as a tool count.
-  /\btools?\s+limit\b\D{0,40}(\d+)/i,
-  /\btools\s+exceeded\b\D{0,40}(\d+)/i,
+  // Only linking words may stand before the number: a looser match reads other limits (a name
+  // length, a wait in seconds) as a tool count.
+  /\btools?\s+limit\b(?:[\s:=(.]|\b(?:is|of|exceeded|reached|maximum|allowed)\b){0,12}(\d+)/i,
+  /\btools\s+exceeded\b(?:[\s:=(.]|\b(?:is|of|maximum|allowed)\b){0,12}(\d+)/i,
 ];
 
 export function parseToolLimitFromError(errorMessage: string): number | null {
