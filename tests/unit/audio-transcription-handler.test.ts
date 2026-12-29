@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import dns from "node:dns";
 
 import { setSafeOutboundPinnedFetchTestOverride } from "../../src/shared/network/safeOutboundFetch.ts";
+import { proxyFetch } from "../../open-sse/utils/proxyFetch.ts";
+import { useDirectMockHosts } from "../helpers/directMockHosts.ts";
 
 const { handleAudioTranscription } = await import("../../open-sse/handlers/audioTranscription.ts");
 
@@ -117,6 +119,75 @@ test("handleAudioTranscription proxies OpenAI-compatible multipart requests and 
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test(
+  "OpenAI-compatible transcription can wait past the direct response-start watchdog",
+  { timeout: 5000 },
+  async (t) => {
+    useDirectMockHosts(t, "example.test");
+    const previousRetryTimeout = process.env.OMNIROUTE_DIRECT_RESPONSE_RETRY_TIMEOUT_MS;
+    process.env.OMNIROUTE_DIRECT_RESPONSE_RETRY_TIMEOUT_MS = "30000";
+    t.after(() => {
+      if (previousRetryTimeout === undefined)
+        delete process.env.OMNIROUTE_DIRECT_RESPONSE_RETRY_TIMEOUT_MS;
+      else process.env.OMNIROUTE_DIRECT_RESPONSE_RETRY_TIMEOUT_MS = previousRetryTimeout;
+    });
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const upstreamStarted = Promise.withResolvers<void>();
+
+    t.mock.method(globalThis, "fetch", (_input: RequestInfo | URL, init?: RequestInit) =>
+      proxyFetch("https://example.test/v1/audio/transcriptions", init, {
+        undiciFetch: async (_input, options) => {
+          const response = new Promise<Response>((resolve, reject) => {
+            const timer = setTimeout(() => resolve(Response.json({ text: "hello" })), 35_000);
+            options?.signal?.addEventListener(
+              "abort",
+              () => {
+                clearTimeout(timer);
+                reject(options.signal?.reason);
+              },
+              { once: true }
+            );
+          });
+          upstreamStarted.resolve();
+          return response;
+        },
+        nativeFetch: async () => {
+          throw new Error("Unexpected native fetch fallback");
+        },
+      })
+    );
+
+    const formData = new FormData();
+    formData.append("model", "openai/whisper-1");
+    formData.append("file", buildFile("abc", "clip.wav", "audio/wav"));
+    const pending = handleAudioTranscription({ formData, credentials: { apiKey: "x" } });
+
+    await upstreamStarted.promise;
+    t.mock.timers.tick(35_000);
+
+    const response = await pending;
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { text: "hello" });
+  }
+);
+
+test("OpenAI-compatible transcription returns a gateway timeout when its deadline expires", async (t) => {
+  const expired = AbortSignal.abort(new DOMException("Deadline expired", "TimeoutError"));
+  t.mock.method(AbortSignal, "timeout", () => expired);
+  t.mock.method(globalThis, "fetch", async (_input: RequestInfo | URL, init?: RequestInit) => {
+    init?.signal?.throwIfAborted();
+    throw new Error("The upstream request received no deadline");
+  });
+
+  const formData = new FormData();
+  formData.append("model", "openai/whisper-1");
+  formData.append("file", buildFile("abc", "clip.wav", "audio/wav"));
+  const response = await handleAudioTranscription({ formData, credentials: { apiKey: "x" } });
+
+  assert.equal(response.status, 504);
+  assert.equal((await response.json()).error.message, "Transcription provider timed out");
 });
 
 test("handleAudioTranscription routes Deepgram with binary upload and language passthrough", async () => {

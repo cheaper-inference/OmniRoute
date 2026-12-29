@@ -41,6 +41,10 @@ import {
 } from "../utils/assignedConnectionProxy.ts";
 import { hasUnsafeModelIdSyntax } from "../utils/modelIdSafety.ts";
 import { isJsonObject } from "../utils/kieTask.ts";
+import {
+  PROXY_FETCH_RESPONSE_TIMEOUT_MS,
+  type FetchWithDispatcherOptions,
+} from "../utils/proxyFetchTransportSupport.ts";
 import { handleOpenRouterTranscription } from "./openrouterTranscription.ts";
 import { handleMiniMaxTranscription } from "./minimaxTranscription.ts";
 import {
@@ -59,6 +63,8 @@ import {
   resolveTranscriptionFileOrResponse,
   type RemoteMediaFetcher,
 } from "../utils/transcriptionRemoteAudio.ts";
+
+const MULTIPART_TRANSCRIPTION_TIMEOUT_MS = 120_000;
 
 type TranscriptionCredentials = {
   apiKey?: string;
@@ -1349,12 +1355,18 @@ async function transcribeAudio(
     "timestamp_granularities[]": readOpenAiTimestampGranularities(formData),
   });
 
+  // Keep the transport from timing out before the batch transcription deadline.
+  const deadline = AbortSignal.timeout(MULTIPART_TRANSCRIPTION_TIMEOUT_MS);
+  const upstreamSignal = signal ? AbortSignal.any([signal, deadline]) : deadline;
   try {
-    const res = await fetch(providerConfig.baseUrl, {
+    const fetchOptions: FetchWithDispatcherOptions = {
       method: "POST",
       headers: { ...buildAuthHeaders(providerConfig, token), "Content-Type": multipartCT },
       body: multipartBody,
-    });
+      signal: upstreamSignal,
+      [PROXY_FETCH_RESPONSE_TIMEOUT_MS]: MULTIPART_TRANSCRIPTION_TIMEOUT_MS,
+    };
+    const res = await fetch(providerConfig.baseUrl, fetchOptions);
 
     if (!res.ok) {
       return upstreamErrorResponse(res, await res.text());
@@ -1368,6 +1380,9 @@ async function transcribeAudio(
       headers: { "Content-Type": respContentType },
     });
   } catch (err) {
+    if (deadline.aborted && upstreamSignal.reason === deadline.reason) {
+      return audioErrorResponse(504, "Transcription provider timed out");
+    }
     const error = err instanceof Error ? err : new Error(String(err));
     return audioErrorResponse(500, `Transcription request failed: ${error.message}`);
   }
