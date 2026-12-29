@@ -1,14 +1,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { z } from "zod";
 import { handleOcr } from "../../open-sse/handlers/ocr.ts";
 
-function fetchStub(
-  script: Array<{ status: number; headers?: Record<string, string>; json?: unknown }>
-) {
-  const calls: Array<{ url: string; init: RequestInit }> = [];
-  const impl = async (url: string, init: RequestInit) => {
+const ocrResult = z.object({ pages: z.array(z.object({ markdown: z.string() })).min(1) });
+const ocrFailure = z.object({ error: z.looseObject({ message: z.string() }) });
+
+type FetchStep = { status: number; headers?: Record<string, string>; json?: unknown };
+
+function fetchStub(script: FetchStep[]) {
+  const calls: Array<{ url: RequestInfo | URL; init?: RequestInit }> = [];
+  const impl: typeof fetch = async (url: RequestInfo | URL, init?: RequestInit) => {
     calls.push({ url, init });
-    const step = script.shift()!;
+    const step = script.shift();
+    assert.ok(step, "Unexpected OCR request after the last scripted response");
     return new Response(step.json !== undefined ? JSON.stringify(step.json) : null, {
       status: step.status,
       headers: { "Content-Type": "application/json", ...(step.headers ?? {}) },
@@ -34,7 +39,7 @@ test("mistral path posts once and returns the upstream body", async () => {
   });
   assert.equal(res.status, 200);
   assert.equal(calls.length, 1);
-  const data = await res.json();
+  const data = ocrResult.parse(await res.json());
   assert.equal(data.pages[0].markdown, "ok");
 });
 
@@ -61,15 +66,14 @@ test("OCR sanitizes structured upstream error bodies", async () => {
       ),
     sleepImpl: noSleep,
   });
-  const payload = (await res.json()) as {
-    error: { message: string; type?: string; code?: string; reason?: string; api_key?: string };
-  };
+  const raw: unknown = await res.json();
+  const payload = ocrFailure.parse(raw);
 
   assert.equal(res.status, 429);
   assert.equal(payload.error.api_key, undefined);
   assert.doesNotMatch(payload.error.message, /srv\/provider/i);
   assert.doesNotMatch(
-    JSON.stringify(payload),
+    JSON.stringify(raw),
     new RegExp(`credential-value-12345|${opaqueIdentifier}`, "i")
   );
 });
@@ -104,7 +108,7 @@ test("OCR canonicalizes blank, plaintext, and mislabeled upstream failures", asy
       sleepImpl: noSleep,
     });
     const text = await res.text();
-    const payload = JSON.parse(text) as { error: { message: string } };
+    const payload = ocrFailure.parse(JSON.parse(text));
 
     assert.equal(res.status, 502, scenario.name);
     assert.match(res.headers.get("content-type") || "", /application\/json/i, scenario.name);
@@ -139,7 +143,7 @@ test("azure DI path polls Operation-Location until succeeded", async () => {
   });
   assert.equal(res.status, 200);
   assert.ok(calls.length >= 3);
-  const data = await res.json();
+  const data = ocrResult.parse(await res.json());
   assert.equal(data.pages[0].markdown, "# md");
 });
 
@@ -151,7 +155,7 @@ test("unknown model lists available providers dynamically and errors do not leak
     sleepImpl: noSleep,
   });
   assert.equal(res.status, 400);
-  const body = await res.json();
+  const body = ocrFailure.parse(await res.json());
   assert.ok(body.error.message.includes("azure-document-intelligence"));
   assert.ok(!body.error.message.includes("at /"));
 });
@@ -171,7 +175,7 @@ test("azure DI poll returns failed status maps to 502", async () => {
     sleepImpl: noSleep,
   });
   assert.equal(res.status, 502);
-  const body = await res.json();
+  const body = ocrFailure.parse(await res.json());
   assert.ok(!body.error.message.includes("at /"));
 });
 
@@ -192,12 +196,14 @@ test("azure DI poll returns a non-ok response (401) and fails fast without exhau
   assert.equal(res.status, 502);
   // 1 initial POST + 1 poll: the loop stopped immediately, it did not run all 30 attempts.
   assert.equal(calls.length, 2);
-  const body = await res.json();
+  const body = ocrFailure.parse(await res.json());
   assert.ok(!body.error.message.includes("at /"));
 });
 
 test("azure DI poll never resolves and times out after 30 attempts with a 504", async () => {
-  const script = [{ status: 202, headers: { "Operation-Location": AZURE_OPERATION_URL } }];
+  const script: FetchStep[] = [
+    { status: 202, headers: { "Operation-Location": AZURE_OPERATION_URL } },
+  ];
   for (let i = 0; i < 30; i++) {
     script.push({ status: 200, json: { status: "running" } });
   }
