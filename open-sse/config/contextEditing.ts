@@ -29,7 +29,19 @@ export const CONTEXT_EDITING_DEFAULT_TRIGGER_TOKENS = 100000;
 /** Recent tool-use/result pairs kept untouched when clearing. */
 export const CONTEXT_EDITING_DEFAULT_KEEP_TOOL_USES = 3;
 
-type ContextEditingEdit = { type?: unknown; [key: string]: unknown };
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function isEditList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
+function editType(edit: unknown): string | undefined {
+  if (!isObject(edit)) return undefined;
+  const { type } = edit;
+  return typeof type === "string" ? type : undefined;
+}
 
 /**
  * Mutate an Anthropic Messages request body in place to delegate context
@@ -51,16 +63,10 @@ export function applyContextEditingToBody(
 ): void {
   if (!opts.enabled || !body || typeof body !== "object") return;
 
-  const existing =
-    body.context_management && typeof body.context_management === "object"
-      ? (body.context_management as Record<string, unknown>)
-      : {};
-
-  const edits: ContextEditingEdit[] = Array.isArray(existing.edits)
-    ? [...(existing.edits as ContextEditingEdit[])]
-    : [];
-
-  const hasToolUseEdit = edits.some((edit) => edit && edit.type === CLEAR_TOOL_USES_STRATEGY);
+  const management = body.context_management;
+  const existing: Record<string, unknown> = isObject(management) ? management : {};
+  const edits: unknown[] = isEditList(existing.edits) ? [...existing.edits] : [];
+  const hasToolUseEdit = edits.some((edit) => editType(edit) === CLEAR_TOOL_USES_STRATEGY);
 
   if (!hasToolUseEdit) {
     edits.push({
@@ -71,8 +77,8 @@ export function applyContextEditingToBody(
     // Anthropic requires clear_thinking edits to precede clear_tool_uses. Array
     // sort is stable in modern Node, so same-key edits keep their relative order.
     edits.sort((a, b) => {
-      const aRank = a && a.type === CLEAR_THINKING_STRATEGY ? 0 : 1;
-      const bRank = b && b.type === CLEAR_THINKING_STRATEGY ? 0 : 1;
+      const aRank = editType(a) === CLEAR_THINKING_STRATEGY ? 0 : 1;
+      const bRank = editType(b) === CLEAR_THINKING_STRATEGY ? 0 : 1;
       return aRank - bRank;
     });
   }
@@ -111,8 +117,8 @@ function toClearedInt(value: unknown): number {
 function getNested(obj: unknown, keys: string[]): unknown {
   let cur: unknown = obj;
   for (const key of keys) {
-    if (!cur || typeof cur !== "object") return undefined;
-    cur = (cur as Record<string, unknown>)[key];
+    if (!isObject(cur)) return undefined;
+    cur = cur[key];
   }
   return cur;
 }
@@ -139,14 +145,13 @@ export function extractContextEditingTelemetry(
     getNested(responseBody, ["usage", "context_management", "applied_edits"]),
     getNested(responseBody, ["usage", "applied_edits"]),
   ];
-  const edits = candidates.find((c) => Array.isArray(c)) as unknown[] | undefined;
-  if (!Array.isArray(edits) || edits.length === 0) return null;
+  const edits = candidates.find(isEditList);
+  if (!edits?.length) return null;
 
   let clearedInputTokens = 0;
   let clearedToolUses = 0;
-  for (const entry of edits) {
-    if (!entry || typeof entry !== "object") continue;
-    const edit = entry as Record<string, unknown>;
+  for (const edit of edits) {
+    if (!isObject(edit)) continue;
     clearedInputTokens += toClearedInt(edit.cleared_input_tokens ?? edit.clearedInputTokens);
     clearedToolUses += toClearedInt(edit.cleared_tool_uses ?? edit.clearedToolUses);
   }
