@@ -491,8 +491,8 @@ function formatTableRow(row: unknown): string | null {
       ? row.cells
       : null;
   if (!rawCells) return null;
-  const cells = rawCells.map(cellToText).filter((cell) => cell.length > 0);
-  return cells.length > 0 ? cells.join(" | ") : null;
+  const cells = rawCells.map(cellToText);
+  return cells.some((cell) => cell.length > 0) ? cells.join(" | ") : null;
 }
 
 function formatWidgetTable(node: Record<string, unknown>): string[] {
@@ -554,7 +554,8 @@ function collectWidgetLines(value: unknown, seen: Set<string>, depth = 0): strin
   if (headerLine) pushUniqueLine(lines, seen, headerLine);
 
   for (const tableLine of formatWidgetTable(value)) {
-    pushUniqueLine(lines, seen, tableLine);
+    const normalized = tableLine.trim();
+    if (normalized) lines.push(normalized);
   }
 
   for (const key of WIDGET_CONTAINER_KEYS) {

@@ -724,3 +724,116 @@ test("muse-spark-web (#24593): table titles precede rows, numeric object cells k
     restore();
   }
 });
+
+test("muse-spark-web (#24593): whitespace-only snapshots do not trigger 1 s settlement and keep later indented answers", async () => {
+  __resetMuseSparkConversationCacheForTesting();
+  const { state, ScriptedWs } = scriptedSocket();
+  const restore = __setMuseSparkWebSocketForTesting(ScriptedWs as unknown as typeof WebSocket);
+  try {
+    await withStubbedFetch(async () => {
+      mock.timers.enable({ apis: ["setTimeout"] });
+      let resolved = false;
+      const pending = new MuseSparkWebExecutor()
+        .execute(makeInput("conn-ws-24593-ws-only", false))
+        .then((res) => {
+          resolved = true;
+          return res;
+        });
+      await state.ready;
+      state.ws.readyState = 1;
+      state.ws.onopen();
+
+      // Whitespace-only or whitespace+entity snapshots must keep waiting on the 30 s idle timer.
+      state.ws.onmessage({
+        data: JSON.stringify({
+          response_id: "resp-24593-ws-only",
+          sections: [{ view_model: { primitive: { text: "\n\n" } } }],
+        }),
+      });
+      state.ws.onmessage({
+        data: JSON.stringify({
+          response_id: "resp-24593-ws-only",
+          sections: [{ view_model: { primitive: { text: "   {{IE_0}}e2dc{{/IE_0}} \n" } } }],
+        }),
+      });
+      mock.timers.tick(1_500);
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.equal(resolved, false, "whitespace-only snapshots must not settle at 1 s");
+
+      // A real answer arriving later settles promptly and retains valid leading indentation.
+      state.ws.onmessage({
+        data: JSON.stringify({
+          response_id: "resp-24593-ws-only",
+          sections: [{ view_model: { primitive: { text: "    Indented real answer" } } }],
+        }),
+      });
+      mock.timers.tick(1_000);
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.equal(resolved, true, "real answer snapshot should settle after 1 s grace window");
+
+      const result = await pending;
+      assert.equal(result.response.status, 200);
+      const body = await result.response.json();
+      assert.equal(body.choices[0].message.content, "    Indented real answer");
+    });
+  } finally {
+    mock.timers.reset();
+    restore();
+  }
+});
+
+test("muse-spark-web (#24593): widget table fallback preserves empty cells for column alignment and keeps repeated rows", async () => {
+  __resetMuseSparkConversationCacheForTesting();
+  const { state, ScriptedWs } = scriptedSocket();
+  const restore = __setMuseSparkWebSocketForTesting(ScriptedWs as unknown as typeof WebSocket);
+  try {
+    await withStubbedFetch(async () => {
+      const pending = new MuseSparkWebExecutor().execute(
+        makeInput("conn-ws-24593-table-cells", false)
+      );
+      await state.ready;
+      state.ws.readyState = 1;
+      state.ws.onopen();
+
+      state.ws.onmessage({
+        data: JSON.stringify({
+          response_id: "resp-24593-table-cells",
+          sections: [
+            {
+              view_model: {
+                primitive: {
+                  __typename: "GenAIMarkdownTableUXPrimitive",
+                  title: "Hourly Forecast",
+                  headers: ["Hour", "Temp", "Condition"],
+                  rows: [
+                    ["09:00", "", "Clear"],
+                    ["", "", ""],
+                    ["10:00", "2°C", "Cloudy"],
+                    ["10:00", "2°C", "Cloudy"],
+                  ],
+                },
+              },
+            },
+          ],
+        }),
+      });
+      state.ws.onclose({ code: 1000 });
+
+      const result = await pending;
+      assert.equal(result.response.status, 200);
+      const body = await result.response.json();
+      assert.equal(
+        body.choices[0].message.content,
+        [
+          "Hourly Forecast",
+          "Hour | Temp | Condition",
+          "09:00 |  | Clear",
+          "10:00 | 2°C | Cloudy",
+          "10:00 | 2°C | Cloudy",
+        ].join("\n")
+      );
+    });
+  } finally {
+    restore();
+  }
+});

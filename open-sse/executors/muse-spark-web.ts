@@ -867,7 +867,7 @@ async function wsChat(
       sections: WsResponseSection[] | undefined
     ): { hasContent: boolean; changed: boolean } => {
       const extracted = extractWsSectionsText(sections);
-      if (!extracted.some((part) => stripMetaInlineEntities(part).length > 0)) {
+      if (!extracted.some((part) => stripMetaInlineEntities(part).trim().length > 0)) {
         return { hasContent: false, changed: false };
       }
       rawSections.length = 0;
@@ -899,9 +899,11 @@ async function wsChat(
       if (settled) return;
       if (timeout) clearTimeout(timeout);
       const delayMs =
-        receivedFinalSnapshot && accumulatedText ? WS_FINAL_SNAPSHOT_SETTLE_MS : WS_IDLE_TIMEOUT_MS;
+        receivedFinalSnapshot && accumulatedText.trim().length > 0
+          ? WS_FINAL_SNAPSHOT_SETTLE_MS
+          : WS_IDLE_TIMEOUT_MS;
       timeout = setTimeout(() => {
-        if (receivedFinalSnapshot && accumulatedText) {
+        if (receivedFinalSnapshot && accumulatedText.trim().length > 0) {
           finish({ content: accumulatedText, deltas: contentDeltas });
           return;
         }
@@ -919,7 +921,7 @@ async function wsChat(
 
     ws.onmessage = (event) => {
       if (settled) return;
-      const wasFinal = receivedFinalSnapshot && accumulatedText.length > 0;
+      const wasFinal = receivedFinalSnapshot && accumulatedText.trim().length > 0;
       const raw = wsFrameToString(event.data);
       let sawFreshContent = false;
       for (const evt of raw ? parseWsResponseEvents(raw) : []) {
