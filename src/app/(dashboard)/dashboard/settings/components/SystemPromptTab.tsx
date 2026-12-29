@@ -11,7 +11,7 @@ export default function SystemPromptTab() {
   const [config, setConfig] = useState({ enabled: false, prefixPrompt: "", suffixPrompt: "" });
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState("");
-  const [debounceTimer, setDebounceTimer] = useState(null);
+  const [debounceTimer, setDebounceTimer] = useState<ReturnType<typeof setTimeout> | null>(null);
   const configRef = useRef(config);
   const t = useTranslations("settings");
 
@@ -29,7 +29,7 @@ export default function SystemPromptTab() {
       .catch(() => setLoading(false));
   }, []);
 
-  const save = async (updates) => {
+  const save = async (updates: Partial<typeof config>) => {
     const newConfig = { ...configRef.current, ...updates };
     setConfig(newConfig);
     configRef.current = newConfig;
@@ -49,7 +49,7 @@ export default function SystemPromptTab() {
     }
   };
 
-  const handleFieldChange = (field, text) => {
+  const handleFieldChange = (field: "prefixPrompt" | "suffixPrompt", text: string) => {
     const updated = { ...configRef.current, [field]: text };
     setConfig(updated);
     configRef.current = updated;

@@ -1,6 +1,4 @@
 "use client";
-import { useMemo } from "react";
-import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@omniroute/ui-kit/tabs";
 import GlobalConfigTab from "./proxy/GlobalConfigTab";
@@ -8,6 +6,8 @@ import ProxyPoolTab from "./proxy/ProxyPoolTab";
 import FreePoolTab from "./proxy/FreePoolTab";
 import DocumentationTab from "./proxy/DocumentationTab";
 import SubscriptionTab from "./proxy/SubscriptionTab";
+
+import { useSettingsTabQuery } from "../useSettingsTabQuery";
 
 type TabId = "global-config" | "proxy-pool" | "free-pool" | "documentation" | "subscriptions";
 
@@ -21,28 +21,15 @@ const TABS: Array<{ id: TabId; labelKey: string; fallback: string }> = [
 
 export default function ProxyTab() {
   const t = useTranslations("settings");
-  const searchParams = useSearchParams();
-  const router = useRouter();
-  const pathname = usePathname();
+  const { activeTab, handleTabChange } = useSettingsTabQuery<TabId>(TABS, "global-config");
   const translateOrFallback = (key: string, fallback: string) =>
     typeof t.has === "function" && !t.has(key) ? fallback : t(key);
-
-  const activeTab = useMemo<TabId>(() => {
-    const tabParam = searchParams.get("tab") as TabId | null;
-    return tabParam && TABS.some((tab) => tab.id === tabParam) ? tabParam : "global-config";
-  }, [searchParams]);
-
-  const handleTabChange = (tab: TabId) => {
-    const params = new URLSearchParams(searchParams.toString());
-    params.set("tab", tab);
-    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-  };
 
   return (
     <Tabs
       variant="underline"
       value={activeTab}
-      onValueChange={(next) => handleTabChange(next as TabId)}
+      onValueChange={handleTabChange}
       className="flex flex-col gap-4"
     >
       <TabsList
