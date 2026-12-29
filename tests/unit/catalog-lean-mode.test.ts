@@ -13,6 +13,10 @@ import path from "node:path";
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-lean-catalog-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
 
+// The catalog lists live AI Horde image workers. Answered from the network, the
+// first and last listings below could differ by whatever Horde returned in between.
+await import("../_helpers/offlineCatalogDiscovery.ts");
+
 const core = await import("../../src/lib/db/core.ts");
 const settingsDb = await import("../../src/lib/db/settings.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");

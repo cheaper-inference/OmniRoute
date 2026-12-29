@@ -21,3 +21,19 @@ export function unwrapOpenAIToolDefinition(tool: ToolRecord): ToolRecord {
   const source = tool.type === "custom" && isPlainObject(tool.custom) ? tool.custom : tool;
   return (source.function ?? source) as ToolRecord;
 }
+
+/**
+ * Whether `tools` holds at least one tool the translator keeps: an entry whose unwrapped
+ * definition has a non-empty name (the same rule the tool list is built with). A request with
+ * no such tool has no effective `tool_choice`.
+ */
+export function declaresNamedOpenAITool(tools: unknown): boolean {
+  return (
+    Array.isArray(tools) &&
+    tools.some((tool) => {
+      if (!isPlainObject(tool)) return false;
+      const name = unwrapOpenAIToolDefinition(tool).name;
+      return typeof name === "string" && name.trim() !== "";
+    })
+  );
+}

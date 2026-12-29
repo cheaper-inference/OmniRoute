@@ -2,7 +2,6 @@
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Field } from "@omniroute/ui-kit/field";
-import Button from "@/shared/components/Button";
 import Checkbox from "@/shared/components/Checkbox";
 import Input from "@/shared/components/Input";
 import Modal from "@/shared/components/Modal";
@@ -10,6 +9,7 @@ import NumberInput from "@/shared/components/NumberInput";
 
 import Select from "@/shared/components/Select";
 import Textarea from "@/shared/components/Textarea";
+import CostFormFooter from "../CostFormFooter";
 import type { Team } from "./helpers";
 export interface TeamPayload {
   name: string;
@@ -19,7 +19,10 @@ export interface TeamPayload {
 }
 type Duration = "1d" | "7d" | "30d";
 
-/** Returns the i18n key of the first problem, or "" when the form is valid. */
+/**
+ * Returns the i18n key of the first problem, or "" when the form is valid. The length limits are
+ * checked here only: a `maxLength` on the fields would cut a pasted text without a word.
+ */
 function validateTeamForm(fields: {
   name: string;
   description: string;
@@ -101,50 +104,14 @@ function ProfileFields({
   const descriptionId = useId();
   return (
     <>
-      <Input
-        label={t("name")}
-        value={name}
-        onChange={(e) => onName(e.target.value)}
-        required
-        maxLength={200}
-      />
+      <Input label={t("name")} value={name} onChange={(e) => onName(e.target.value)} required />
       <Field label={t("description")} htmlFor={descriptionId}>
         <Textarea
           id={descriptionId}
           value={description}
-          maxLength={2000}
           onChange={(e) => onDescription(e.target.value)}
         />
       </Field>
-    </>
-  );
-}
-
-function FormFooter({
-  problem,
-  pending,
-  onClose,
-}: {
-  problem: string;
-  pending: boolean;
-  onClose: () => void;
-}) {
-  const t = useTranslations("teamCosts");
-  return (
-    <>
-      {problem && (
-        <p role="alert" className="text-sm text-error">
-          {t(problem)}
-        </p>
-      )}
-      <div className="flex justify-end gap-2">
-        <Button variant="ghost" disabled={pending} onClick={onClose}>
-          {t("cancel")}
-        </Button>
-        <Button type="submit" loading={pending}>
-          {t("save")}
-        </Button>
-      </div>
     </>
   );
 }
@@ -213,7 +180,12 @@ export default function TeamForm({
             onDuration={setDuration}
           />
         </fieldset>
-        <FormFooter problem={validation || error} pending={pending} onClose={onClose} />
+        <CostFormFooter
+          namespace="teamCosts"
+          problem={validation || error}
+          pending={pending}
+          onClose={onClose}
+        />
       </form>
     </Modal>
   );

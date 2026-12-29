@@ -197,40 +197,41 @@ CLI `omniroute cost` / `omniroute usage`, ការនាំចេញជា CSV/
 
 ## CLI
 
-CLI របស់ OmniRoute ផ្ដល់នូវពាក្យបញ្ជាសម្រាប់ថ្លៃចំណាយ ការប្រើប្រាស់ និងតម្លៃ (ដែលបានចុះឈ្មោះនៅក្នុង
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs))។
+OmniRoute's CLI បង្ហាញតម្លៃ ការប្រើប្រាស់ និងពាក្យបញ្ជាតម្លៃ (ចុះឈ្មោះក្នុង [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) )។
 
 ### `omniroute cost`
 
-របាយការណ៍ថ្លៃចំណាយដែលបានប្រមូលផ្ដុំពី `/api/usage/analytics`។
+របាយការណ៍ចំណាយសរុបពី `/api/usage/analytics`។
 
 ```bash
-omniroute cost                          # 30d ចុងក្រោយ ដាក់ជាក្រុមតាមអ្នកផ្ដល់សេវា
-omniroute cost --period 7d              # 7 ថ្ងៃចុងក្រោយ
-omniroute cost --group-by model         # ដាក់ជាក្រុមតាម provider | model | combo | api-key | day
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-ជួរឈរ៖ ក្រុម ចំនួនសំណើ token ចូល/ចេញ ថ្លៃចំណាយ (USD) និងភាគរយនៃចំនួនសរុប។ បន្ទាត់សរុបរួម
-ត្រូវបានបង្ហាញនៅចុងបញ្ចប់ (មិនបង្ហាញនៅពេលប្រើ `--quiet` ឬ `--output json`)។
+ជួរឈរ៖ ក្រុម សំណើ ថូខឹន in/out តម្លៃ (USD) និង % នៃសរុប។ បន្ទាត់សរុបធំត្រូវបានបោះពុម្ពនៅចុងបញ្ចប់ (សង្កត់ដោយ `--quiet` ឬ `--output json`) ។
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # សេចក្ដីសង្ខេបថ្លៃចំណាយតាមអ្នកផ្ដល់សេវានីមួយៗ
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# ថវិកា
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+ដំណើរការ `omniroute usage agy` នៅលើម៉ាស៊ីនដែលអ្នកចូល Antigravity CLI។ វាបញ្ជូន [របាយការណ៍កូតាដើម](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) ពី `agy usage`។ ទាំង `--json` និង `--output json` ត្រឡប់ការឆ្លើយតប JSON ដើម។ របាយការណ៍នេះជាកម្មសិទ្ធិរបស់គណនីដែលបានចូល CLI ក្នុងស្រុកនោះ។ សម្រាប់សមតុល្យឥណទានដែលបានទិញ សូមបើក [បន្ទះ`/credits`](https://antigravity.google/docs/cli/commands/credits/) ដើម។ ការប្រើប្រាស់ឥណទានគឺជ្រើសរើសចូល។ បើកដំណើរការ [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) នៅក្នុងការកំណត់ Antigravity CLI សម្រាប់គណនីផ្ទាល់ខ្លួនដែលមានសិទ្ធិក្នុងការចំណាយឥណទាន បន្ទាប់ពីកូតាគម្រោងរបស់អ្នកអស់។
 
 ### `omniroute pricing`
 
@@ -243,8 +244,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show` អានពី `GET /api/pricing/defaults`។ ដើម្បីកែសម្រួលតម្លៃរបស់ម៉ូដែលនីមួយៗ
-> សូមប្រើទំព័រ **តម្លៃ** នៅលើផ្ទាំងគ្រប់គ្រង ឬ `PATCH /api/pricing`។
+> `pricing defaults show` អាន `GET /api/pricing/defaults`។ ដើម្បីកែសម្រួលតម្លៃគំរូនីមួយៗជំនួសវិញ សូមប្រើពាក្យបញ្ជា** តម្លៃ** ទំព័រផ្ទាំងគ្រប់គ្រង ឬ `PATCH /api/pricing`។
 
 ---
 

@@ -20,6 +20,7 @@ export { buildMultipartBody } from "../utils/audioMultipart.ts";
  */
 
 import {
+  AUDIO_TRANSCRIPTION_PROVIDERS,
   getTranscriptionProvider,
   parseTranscriptionModel,
   type AudioProvider,
@@ -52,6 +53,7 @@ import {
 import { handleGrokTranscription } from "./grokMedia.ts";
 import { handleCodexTranscription, type RunCodexTranscription } from "./codexTranscription.ts";
 import { handleSyntxTranscription } from "./syntxAudio.ts";
+import { TRANSCRIPTION_FORMAT_ADAPTERS } from "./audioProviderAdapters.ts";
 import {
   hasTranscriptionInput,
   resolveTranscriptionFileOrResponse,
@@ -135,6 +137,22 @@ function resolveAudioContentType(file: Blob & { name?: unknown }): string {
 function readFormString(formData: FormData | undefined, key: string): string {
   const value = formData?.get(key);
   return typeof value === "string" ? value.trim() : "";
+}
+
+function readFormList(formData: FormData, key: string): string[] {
+  return [...formData.getAll(`${key}[]`), ...formData.getAll(key)]
+    .map((value) => (typeof value === "string" ? value.trim() : ""))
+    .filter(Boolean);
+}
+
+/** gpt-transcribe replaced `language` with a list and asks clients never to send both. */
+function readGptTranscribeHints(formData: FormData): Record<string, string[]> {
+  const languages = readFormList(formData, "languages");
+  const language = readFormString(formData, "language");
+  return {
+    "languages[]": languages.length === 0 && language ? [language] : languages,
+    "keywords[]": readFormList(formData, "keywords"),
+  };
 }
 
 const timestampGranularitySchema = z.enum(["word", "segment"]);
@@ -1149,7 +1167,7 @@ export async function handleAudioTranscription({
   if (!providerConfig) {
     return errorResponse(
       400,
-      `No transcription provider found for model "${model}". Available: openai, openrouter, groq, deepgram, assemblyai, nvidia, huggingface, qwen, gladia, rev-ai, speechmatics, gemini`
+      `No transcription provider found for model "${model}". Available: ${Object.keys(AUDIO_TRANSCRIPTION_PROVIDERS).join(", ")}`
     );
   }
 
@@ -1308,9 +1326,16 @@ async function transcribeAudio(
     });
   }
 
+  const adapter = TRANSCRIPTION_FORMAT_ADAPTERS.get(providerConfig.format);
+  if (adapter) {
+    return adapter({ providerConfig, file, formData, modelId, token, credentials, signal });
+  }
+
   // Default: OpenAI/Groq/Qwen3-compatible multipart proxy
+  const isGptTranscribe = providerConfig.id === "openai" && modelId === "gpt-transcribe";
   const extraFields: Record<string, string> = {};
   for (const key of ["language", "prompt", "response_format", "temperature"]) {
+    if (key === "language" && isGptTranscribe) continue;
     const val = formData.get(key);
     if (val !== null && val !== undefined) {
       extraFields[key] = String(val);
@@ -1320,6 +1345,7 @@ async function transcribeAudio(
   const { body: multipartBody, contentType: multipartCT } = await buildMultipartBody(file, {
     model: modelId,
     ...extraFields,
+    ...(isGptTranscribe ? readGptTranscribeHints(formData) : {}),
     "timestamp_granularities[]": readOpenAiTimestampGranularities(formData),
   });
 

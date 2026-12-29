@@ -155,3 +155,43 @@ for (const quota of [true, false]) {
     }
   });
 }
+
+test("normalized result links are filtered before applying the caller's result limit", async () => {
+  const request = fetchParams("/search?code=200");
+  const urls = [
+    "/relative",
+    "https:example.com/needs-repair",
+    "https://reader@example.com/credentials",
+    "https://example.com/guide",
+    "http://example.org/reference",
+  ];
+  try {
+    const result = await searchProxy.executeProviderFetch({
+      ...request,
+      maxResults: 2,
+      normalize: () => ({
+        totalResults: urls.length,
+        results: urls.map((url, index) => ({
+          title: `Result ${index + 1}`,
+          url,
+          snippet: "",
+          position: index + 1,
+          score: null,
+          published_at: null,
+          favicon_url: null,
+          content: null,
+          metadata: null,
+          citation: { provider: "tavily-search", retrieved_at: "", rank: index + 1 },
+          provider_raw: null,
+        })),
+      }),
+    });
+    assert.equal(result.success, true);
+    assert.deepEqual(
+      result.data?.results.map(({ url }) => url),
+      urls.slice(-2)
+    );
+  } finally {
+    clearTimeout(request.timer);
+  }
+});

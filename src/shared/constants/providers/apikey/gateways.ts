@@ -1,9 +1,15 @@
 import { ainetcafeGateway } from "./ainetcafe";
+import { evrenGateway } from "./evren";
+import { cheapaimodelGateway } from "./cheapaimodel";
+import { APIKEY_PROVIDERS_OBSCURIFY } from "./obscurify";
 import { onomeoGateway } from "./onomeo";
 import { unificallyGateway } from "./unifically";
 /** APIKEY provider catalog — gateways family. Pure data; merged by apikey/index.ts via spread. */
 export const APIKEY_PROVIDERS_GATEWAYS = {
   ...ainetcafeGateway,
+  ...evrenGateway,
+  ...cheapaimodelGateway,
+  ...APIKEY_PROVIDERS_OBSCURIFY,
   ...onomeoGateway,
   ...unificallyGateway,
   martllm: {
@@ -139,6 +145,21 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
       apiKeyUrl: "https://ttoken.dev/dashboard/keys",
     },
   },
+  lunomi: {
+    id: "lunomi",
+    serviceKinds: ["llm"],
+    alias: "lunomi",
+    name: "Lunomi",
+    icon: "bolt",
+    color: "#6366F1",
+    textIcon: "LN",
+    website: "https://lunomi.io",
+    passthroughModels: true,
+    authHint: "Create an API key at https://lunomi.io/keys, then paste it here as a Bearer token.",
+    notice: {
+      apiKeyUrl: "https://lunomi.io/keys",
+    },
+  },
   "command-code": {
     id: "command-code",
     serviceKinds: ["llm"],
@@ -169,6 +190,24 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     apiHint:
       "Use an OpenRouter API key and a model ID ending in :free from the live model list to use the shared free allowance.",
     serviceKinds: ["llm", "imageToText"],
+  },
+  // fal.ai's OpenRouter router — OpenAI-compatible chat endpoint serving the
+  // OpenRouter catalog, billed through the fal account. fal has no /models
+  // route, so discovery reads OpenRouter's public list (see providerModelsConfig).
+  "fal-openrouter": {
+    id: "fal-openrouter",
+    serviceKinds: ["llm"],
+    name: "fal.ai (OpenRouter router)",
+    icon: "router",
+    color: "#7C3AED",
+    textIcon: "FAL",
+    passthroughModels: true,
+    website: "https://fal.ai",
+    authHint: "Create an API key at https://fal.ai/dashboard/keys, then paste it here.",
+    apiHint:
+      "OpenAI-compatible endpoint at https://fal.run/openrouter/router/openai/v1. " +
+      "Models are addressed as fal-openrouter/<openrouter-id>, e.g. " +
+      "fal-openrouter/anthropic/claude-sonnet-5.5 or fal-openrouter/z-ai/glm-4.6.",
   },
   opper: {
     id: "opper",
@@ -748,6 +787,19 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     apiHint:
       "Create an API key (starts with sk-orca-) at https://www.orcarouter.ai, then paste it as a Bearer token. OpenAI-compatible endpoint at https://api.orcarouter.ai/v1.",
   },
+  nodecode: {
+    id: "nodecode",
+    serviceKinds: ["llm"],
+    alias: "nodecode",
+    name: "Nodecode",
+    icon: "router",
+    color: "#DC2626",
+    textIcon: "NC",
+    passthroughModels: true,
+    website: "https://nodecode.ai",
+    apiHint:
+      "Create an API key at https://nodecode.ai/account/keys, then paste it as a Bearer token. OpenAI-compatible endpoint at https://api.nodecode.ai/v1 (model nodecode-cyber-v1).",
+  },
   "api-airforce": {
     id: "api-airforce",
     serviceKinds: ["llm"],
@@ -762,22 +814,6 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
       "The Free plan is still advertised. Both advertised free models returned HTTP 402 paid_model_required with a Free key (tested 2026-12-03).",
     apiHint:
       "Get your API key from https://panel.api.airforce — OpenAI-compatible endpoint at https://api.airforce/v1",
-  },
-  crof: {
-    id: "crof",
-    serviceKinds: ["llm"],
-    alias: "crof",
-    name: "CrofAI",
-    icon: "auto_awesome",
-    color: "#0EA5E9",
-    textIcon: "CR",
-    website: "https://crof.ai",
-    hasFree: false,
-    subscriptionRisk: true,
-    riskNoticeVariant: "deprecated",
-    deprecated: true,
-    deprecationReason:
-      "The operator (Nahcrof) announced it is shutting down and refunding customers; crof.ai redirects to the notice (checked 2026-12-07).",
   },
   bazaarlink: {
     id: "bazaarlink",
@@ -1035,6 +1071,12 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     color: "#16A34A",
     textIcon: "LG",
     website: "https://llamagate.ai",
+    hasFree: false,
+    subscriptionRisk: true,
+    riskNoticeVariant: "deprecated",
+    deprecated: true,
+    deprecationReason:
+      "llamagate.ai no longer exists and llamagate.dev did not answer (checked 2026-12-25).",
   },
   gitlawb: {
     id: "gitlawb",
@@ -1051,25 +1093,6 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     apiHint:
       "Create an OpenGateway key at https://twigpine.com/opengateway and use https://api.twigpine.com/v1 with xiaomi/mimo-v2.6-pro.",
   },
-  "gitlawb-gmi": {
-    id: "gitlawb-gmi",
-    serviceKinds: ["llm"],
-    alias: "glb-gmi",
-    name: "Gitlawb Opengateway (GMI Cloud)",
-    icon: "hub",
-    color: "#10B981",
-    textIcon: "GMI",
-    website: "https://opengateway.gitlawb.com",
-    hasFree: false,
-    subscriptionRisk: true,
-    riskNoticeVariant: "deprecated",
-    deprecated: true,
-    deprecationReason:
-      "Duplicate of the gitlawb provider, which already points to the current OpenGateway; the legacy GMI Cloud route is kept only for saved connections (checked 2026-12-07).",
-    freeNote:
-      "Free Nemotron promo ended 2026-06 — the GMI Cloud route is now pay-as-you-go credit only.",
-    apiHint: "Get your API key from Gitlawb Opengateway dashboard.",
-  },
   nanogpt: {
     id: "nanogpt",
     serviceKinds: ["llm"],
@@ -1079,6 +1102,20 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     color: "#4F46E5",
     textIcon: "NG",
     website: "https://nano-gpt.com",
+  },
+  lunaroute: {
+    id: "lunaroute",
+    serviceKinds: ["llm"],
+    alias: "lr",
+    name: "LunaRoute",
+    icon: "hub",
+    color: "#7C3AED",
+    textIcon: "LR",
+    website: "https://lunaroute.com",
+    authHint:
+      "Create a LunaRoute API key in the dashboard, then paste the lr_ key here. OmniRoute sends it as a Bearer token.",
+    apiHint:
+      "LunaRoute serves /chat/completions, /completions, /responses (also root /responses), /messages, /messages/count_tokens, /embeddings, /rerank, /audio/transcriptions, /audio/preprocess, /audio/preprocess/capabilities, /systemone, /images/generations, /images/uploads, /images/edits, /images/{id}, and /images/{id}/content from https://gw.lunaroute.com. Live catalogs are available at /v1/models, /v1/embeddings/models, /v1/rerank/models, /v1/audio/transcriptions/models, and /v1/images/models.",
   },
   // NaN.Builders (https://nan.builders) — OpenAI-compatible /v1 covering chat, vision,
   // embeddings, STT, TTS, images and rerank; per-model token quotas feed the limits panel.
@@ -1499,6 +1536,39 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
       "Use only Pay-per-use (PAYG), Token Plan, or Unlimited Reseller Gateway keys. " +
       "Use the full vendor/model ID from your account's catalog at https://freeai.jembatanai.com/v1.",
   },
+  aigrow: {
+    id: "aigrow",
+    serviceKinds: ["llm"],
+    alias: "aigrow",
+    name: "AIGROW",
+    icon: "hub",
+    color: "#7C3AED",
+    textIcon: "AG",
+    passthroughModels: true,
+    website: "https://aigrow.gg/ai-api",
+    authHint:
+      "Sign in at https://aigrow.gg/dashboard, open API access, create a key and paste it here as a Bearer token.",
+    apiHint:
+      "AIGROW sells prepaid credit for Claude, GPT, Gemini, Grok, Qwen and Kimi models behind an OpenAI-compatible API at https://aigrow.gg/v1. Use the aigrow provider prefix with the exact model ID from its /v1/models catalog.",
+  },
+  dagon: {
+    id: "dagon",
+    serviceKinds: ["llm"],
+    alias: "dagon",
+    name: "Dagon Inference",
+    icon: "hub",
+    color: "#7C3AED",
+    textIcon: "DG",
+    passthroughModels: true,
+    website: "https://inference.dagon.so",
+    authHint:
+      "Use a prepaid Dagon Inference API key (it starts with gk_); see https://inference.dagon.so/docs.",
+    apiHint:
+      "OpenAI-compatible API at https://inference.dagon.so/v1 (Chat Completions and Responses) with Bearer authentication; " +
+      "the Anthropic-compatible messages endpoint at https://inference.dagon.so/v1/messages accepts x-api-key. " +
+      "The public /v1/models catalog lists each model's context window and maximum output tokens; " +
+      "server-side web search is not supported.",
+  },
   navy: {
     id: "navy",
     serviceKinds: ["llm"],
@@ -1671,25 +1741,6 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     apiHint:
       "Create a helix- key and use https://helixmind.online/v1. OpenAI requests use Bearer authentication; the Anthropic-compatible messages endpoint accepts x-api-key.",
   },
-  // Logfare models are discovered at /v1/models and access depends on the account tier.
-  logfare: {
-    id: "logfare",
-    serviceKinds: ["llm"],
-    alias: "logfare",
-    name: "Logfare",
-    icon: "auto_awesome",
-    color: "#22C55E",
-    textIcon: "LF",
-    website: "https://logfare.ai",
-    hasFree: true,
-    freeNote:
-      "Discord verification and server membership required, no card. Standard accounts share 2,500 requests/day, 500/hour and 20/minute across models. New accounts start with lower limits. Requests are logged. Premium requires training opt-in, and Pro also requires data sale or licensing opt-in. Manage or withdraw these choices at https://logfare.ai/consent; read https://logfare.ai/tos and https://logfare.ai/privacy before use.",
-    authHint:
-      "Join Logfare's Discord server and verify your Discord account at https://logfare.ai/register, then paste the issued API key here as a Bearer token.",
-    apiHint:
-      "Verify your Discord account at https://logfare.ai/register to get an API key. Use https://logfare.ai/v1 as the OpenAI-compatible base URL and stay in the Discord server to keep API access.",
-    passthroughModels: true,
-  },
   // TabiToken (https://tabitoken.com) — NewAPI-based Claude gateway. Its public pricing
   // endpoint lists a Claude-only catalog (Opus 5 / 4.8, each with a -thinking variant),
   // every model accepting the Anthropic and OpenAI protocols.
@@ -1796,5 +1847,33 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "LT",
     passthroughModels: true,
     website: "https://llmtr.com",
+  },
+  iteracompute: {
+    id: "iteracompute",
+    alias: "ic",
+    name: "IteraCompute",
+    icon: "hub",
+    color: "#087DFF",
+    textIcon: "IC",
+    website: "https://iteracompute.com",
+    apiKeyUrl: "https://iteracompute.com/api-keys",
+    serviceKinds: ["llm"],
+    passthroughModels: true,
+  },
+  // ModAPI (https://modapi.ai) — pay-as-you-go API gateway. OpenAI-compatible /v1;
+  // /v1/models needs the key, so models are discovered live after the key is saved.
+  modapi: {
+    id: "modapi",
+    serviceKinds: ["llm"],
+    alias: "modapi",
+    name: "ModAPI",
+    icon: "hub",
+    color: "#111827",
+    textIcon: "MA",
+    passthroughModels: true,
+    website: "https://modapi.ai",
+    apiKeyUrl: "https://modapi.ai/keys",
+    apiHint:
+      "Create an API key at https://modapi.ai/keys, then paste it here as a Bearer token. OpenAI-compatible base URL: https://modapi.ai/v1. Pay as you go, billed at a discount on each model's official rate.",
   },
 };

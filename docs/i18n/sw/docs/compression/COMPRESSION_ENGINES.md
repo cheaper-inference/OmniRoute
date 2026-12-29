@@ -37,95 +37,75 @@ Imepimwa kwenye msingi huu wa msimbo: `coding-safe` na `balanced` huongeza `minC
 
 Kifurushi hutatua upeo wake wa modeli na wasifu kutoka kwa usanidi wake wa mazingira. OmniRoute haikabidhi uamuzi kamwe: adapta huweka lango la modeli kwenye upeo mkali zaidi wa kifurushi, kwa hivyo mipangilio ya mazingira ya mwenyeji inaweza tu kupunguza orodha ya kuruhusiwa, kamwe haipanui zaidi ya risiti zilizopimwa za OmniRoute.
 
-## Sajili ya Injini
+## Usajili wa Injini
 
-Sajili ipo katika `open-sse/services/compression/engines/registry.ts`. Injini hutoa mkataba wa pamoja:
+Sajili inaishi `open-sse/services/compression/engines/registry.ts`. Injini hufichua mkataba wa pamoja:
 
-- `id`: kitambulisho thabiti cha injini kama vile `caveman` au `rtk`
-- `apply(text, config)`: njia ya zamani ya utekelezaji inayotumiwa na mfululizo wa hatua zilizopangwa
-- `compress(input, config)`: njia kuu ya utekelezaji inayorejesha maandishi + takwimu
-- `getConfigSchema()`: hurejesha muundo unaofanana na JSON-Schema wa usanidi halali
-- `validateConfig(config)`: hurejesha `{ valid, errors[] }`
+- `id`: kitambulisho cha injini thabiti kama vile `caveman` au `rtk`
+- `apply(text, config)`: njia ya utekelezaji ya urithi inayotumiwa na mabomba yaliyopangwa
+- `compress(input, config)`: njia ya msingi ya utekelezaji inayorudisha takwimu za + za maandishi
+- `getConfigSchema()`: inarejesha umbo kama la JSON-Schema la usanidi halali
+- `validateConfig(config)`: inarudi `{ valid, errors[] }`
 
-Usajili hutumia `registerCompressionEngine(engine)` (au `registerEngine` kwa hali za kina),
-ambayo huita `assertValidEngine()` na `validateConfig(defaultConfig)` kabla ya kukubali.
-Tumia `unregisterCompressionEngine(id)` kuondoa injini wakati wa utekelezaji.
+Usajili hutumia `registerCompressionEngine(engine)` (au `registerEngine` kwa kesi mahiri), ambayo huita `assertValidEngine()` na `validateConfig(defaultConfig)` kabla ya kukubali. Tumia `unregisterCompressionEngine(id)` kuondoa injini wakati wa kukimbia.
 
-`strategySelector.ts` husajili injini zilizojengewa ndani kabla ya mfinyazo kuendeshwa. Hii huruhusu uhakiki,
-mfinyazo wakati wa utekelezaji, hali iliyopangwa kwa hatua, majaribio, na injini za baadaye kutumia njia ileile ya utekelezaji.
+`strategySelector.ts` husajili injini zilizojengewa ndani kabla ya mgandamizo kuanza. Hii huruhusu onyesho la kukagua, mbano wa wakati wa kukimbia, hali ya kupangwa, majaribio na injini za siku zijazo kutumia njia sawa ya utekelezaji.
 
-### Mfinyazo wa maelezo ya MCP (yanayohusiana)
+### MCP maelezo compression (kuhusiana)
 
-Sajili tofauti hubana metadata ya maelezo ya zana za MCP katika kiwango cha sajili — tazama
-`open-sse/mcp-server/descriptionCompressor.ts` na [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Hutumia tena
-kanuni za Caveman lakini hufanya kazi kwenye metadata ya zana, si data za maombi.
+Usajili tofauti hubana metadata ya maelezo ya zana MCP katika kiwango cha usajili — tazama `open-sse/mcp-server/descriptionCompressor.ts` na [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Inatumia tena sheria za Caveman lakini inafanya kazi kwenye metadata ya zana, sio kuomba upakiaji.
 
-### Injini za ziada zilizojengewa ndani
+### Injini za ziada zilizojengwa
 
-Mbali na Caveman, RTK, na LLMLingua-2, sajili huja na injini kadhaa maalumu zisizopoteza data /
-za kimuundo (zinazotumiwa na mifuatano ya hatua zilizopangwa, mazingira ya majaribio, na majaribio):
+Zaidi ya Caveman, RTK, na LLMLingua-2, usajili husafirisha injini kadhaa maalum zisizo na hasara / za miundo (zinazotumiwa na mabomba yaliyopangwa, uwanja wa michezo, na majaribio):
 
-| Injini        | Id              | Inachofanya                                                                                                                                                                                           |
-| ------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CCR           | `ccr`           | Content-Compress-Retrieve (H4): hubadilisha mafungu makubwa ya maandishi yanayofuatana kwa marejeleo yanayotegemea maudhui, ili mafungu yanayorudiwa/makubwa yatumwe mara moja na kurejelewa baadaye. |
-| headroom      | `headroom`      | SmartCrusher (H3 + N5): ubanaji wa kijedwali usiopoteza data wa data za safu za JSON zinazofanana kuwa muundo wa kisafu wa `[N rows]`.                                                                |
-| ionizer       | `ionizer`       | Uteuzi wa sampuli za safu za mwanzo/katikati/mwisho kwa mafungu makubwa sana yanayofanana, huku sehemu ya katikati iliyoachwa ikihifadhiwa kama rejeleo la CCR linalotegemea maudhui.                 |
-| session-dedup | `session-dedup` | Uondoaji wa urudufu kati ya zamu unaotegemea maudhui (uliohamasishwa na TokenMizer): huondoa maandishi ambayo tayari yameonekana katika zamu za awali za kipindi hicho hicho.                         |
+| Injini                    | Kitambulisho     | Inafanya nini                                                                                                                                                                                                          |
+| ------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CCR                       | `ccr`            | Content-Compress-Retrieve (H4): hubadilisha vizuizi vikubwa vya maandishi na marejeleo yenye anwani, kwa hivyo vizuizi repeated/large hutumwa mara moja na kurejelewa baadaye.                                         |
+| chumba cha kulala         | `headroom`       | SmartCrusher (H3 + N5): msongamano wa jedwali usio na hasara wa upakiaji wa safu-safu ya JSON katika fomu ya safu `[N rows]`.                                                                                          |
+| ionizer                   | `ionizer`        | Sampuli ya safu mlalo Head/middle/tail kwa vizuizi vikubwa sana vilivyo sawa, ikihifadhi sehemu ya katikati kama marejeleo CCR yenye anwani ya maudhui.                                                                |
+| kikao-deup                | `session-dedup`  | Uondoaji wa zamu-tofauti unaoshughulikiwa na maudhui (TokenMizer-inspired): maandishi ya muda mrefu ambayo tayari yameonekana katika zamu za awali za kipindi sawa.                                                    |
+| kusoma mzunguko wa maisha | `read-lifecycle` | Jijumuishe, chaguomsingi imezimwa. Hukunja zana ya Soma-matokeo hadi kidonge kifupi mara Read/Write ya baadaye inapogusa njia sawa. Hasara na kisemantiki: huandika tena ujumbe upande wa awali ambao tayari umetumwa. |
 
-**Maagizo ya itifaki ya urejeshaji ya CCR (#8033):** mara ya kwanza CCR inapobadilisha ≥1 fungu katika
-ombi, injini huongeza mwanzoni ujumbe mmoja wa `system` usioathiriwa na kurudiwa (unaoanza na
-alama tambulishi ya `[CCR protocol]`) unaomfundisha mpigaji mkataba wa alama → zana: maana ya
-alama ya `[CCR retrieve hash=<24hex> chars=N]`, kwamba hash lazima inakiliwe bila kubadilishwa
-(herufi zote 24 za hex — hash zilizonakiliwa vibaya ndizo chanzo kinachowezekana cha hitilafu za "fungu halijapatikana"),
-na kwamba alama ya `[dedup:ref sha=...]` inamaanisha "angalia nyuma katika historia", si "ita
-zana". Dokezo huingizwa **tu wakati `tools[]` zilizotangazwa na mpigaji zinathibitisha kuwa anaweza
-kufikia `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` katika
-`open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — mpigaji wa kawaida
-anayeoana na OpenAI bila zana hiyo hapokei kamwe maagizo ya kuita kitu ambacho
-hawezi kufikia. Kutobadilika kunapotekelezwa mara nyingi kunahakikishwa kwa kuchanganua historia ya ujumbe kutafuta alama tambulishi
-kabla ya kuingiza, hivyo maombi ya zamu nyingi (yanayocheza tena ujumbe wa awali) hayakusanyi
-dokezo moja kwa kila zamu.
+**maagizo CCR ya kupata-itifaki (#8033):** kwa mara ya kwanza CCR inachukua nafasi ya ≥ 1 block katika ombi, injini inatanguliza ujumbe mmoja `system` usio na uwezo (unaoongoza kwa mlinzi `[CCR protocol]` ) kumfundisha mpigaji simu mkataba wa zana → : nini maana ya alama ya `[CCR retrieve hash=<24hex> chars=N]`, kwamba heshi lazima inakiliwe neno moja (zote 24 hex-blocked zisizoweza kusababishwa na herufi 24 za " — -blocked". misses), na kwamba alama `[dedup:ref sha=...]` inamaanisha "angalia nyuma katika historia", sio "piga kifaa". Noti hiyo inadungwa** tu wakati `tools[]` ya mpigaji iliyotangazwa inathibitisha kuwa inaweza kufikia `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — mpigaji simu unaotangamana na OpenAI bila zana hiyo huwa haipokei kamwe maagizo ya kuita kitu ambacho haiwezi kufikia. Kutokuwa na uwezo hutekelezwa kwa kuchanganua historia ya ujumbe kwa mlinzi kabla ya kuingiza, kwa hivyo maombi ya zamu nyingi (ambazo hucheza tena ujumbe wa awali) hazirundi noti mara moja kwa kila zamu.
+
+### Umuhimu
+
+Mpangilio wa hatua `compressToolResults` umezimwa kwa chaguo-msingi. Hatua hii ya kuchagua kuingia imepata matokeo ya maandishi OpenAI pekee na zana ya Anthropic yenye angalau vibambo 1,000 dhidi ya mabadiliko ya hivi punde ya mtumiaji yenye maandishi. Huweka matokeo alama kama makosa na matokeo ambayo yanaonekana kama msimbo wa chanzo ukiwa mzima. Mistari tupu, vichwa vya kuweka alama chini, msimbo wa ndani, vizuizi vya misimbo yenye uzio, na mistari iliyo na nambari, njia, URLs, viambishi awali vya hitilafu, fremu za rafu, au jozi `key=value` huhifadhiwa nje ya bajeti ya herufi.
 
 ## Caveman
 
-Hali ya Caveman inalenga ufupishaji wa kisemantiki wa nathari ya kawaida:
+Njia ya Caveman inazingatia ufupishaji wa kisemantiki wa nathari ya kawaida:
 
-- huhifadhi vizuizi vya msimbo, URL, JSON, njia, na data iliyopangwa
-- huondoa maneno ya kujaza, kauli za tahadhari, muktadha unaorudiwa, na vifungu virefu vya kuunganisha mawazo
-- hutumia vifurushi vya kanuni za faili vinavyozingatia lugha katika `open-sse/services/compression/rules/`
-- huendelea kupatikana kupitia hali za zamani za `standard`, `aggressive`, na `ultra`
+- huhifadhi vizuizi vya msimbo wenye uzio, URLs, JSON, njia, na data iliyopangwa; nambari ya mistari mingi isiyo na uzio inalindwa tu wakati idadi kubwa ya mistari yake inaonekana kama msimbo (`caveman.ts:241`)
+- huondoa kichungi, ua, muktadha unaorudiwa, na vishazi viunganishi vya vitenzi
+- inasaidia pakiti za sheria za faili zinazofahamu lugha katika `open-sse/services/compression/rules/`
+- inasalia kupatikana kupitia njia za urithi `standard`, `aggressive`, na `ultra`
 
-Sehemu yake kwenye dashibodi ni `Dashboard -> Context & Cache -> Caveman`.
+Uso wa dashibodi ni `Dashboard -> Context & Cache -> Caveman`.
 
-Mradi wa msingi wa Caveman unaripoti tokeni za matokeo zilizopungua kwa `~75%`, uokoaji wa wastani wa matokeo wa `65%` katika majaribio ya utendaji
-ukiwa na masafa ya `22-87%`, na zana ya ukandamizaji wa ingizo ya `~46%`. OmniRoute hutumia takwimu ya upande wa ingizo wa Caveman
-inapoandika kuhusu uokoaji uliounganishwa wa prompt/muktadha; hali ya matokeo ya Caveman inabaki kuwa kipengele tofauti
-cha tabia ya majibu.
+Caveman upstream anaripoti `~75%` tokeni chache za matokeo, `65%` wastani wa akiba ya pato katika vigezo vilivyo na masafa `22-87%`, na zana ya kubana ingizo `~46%`. OmniRoute hutumia nambari ya pembejeo ya Caveman wakati wa kuweka kumbukumbu za akiba prompt/context zilizopangwa; Njia ya pato ya Caveman inasalia kuwa kipengele tofauti cha tabia ya majibu.
 
 ## RTK
 
-Hali ya RTK inalenga matokeo ya amri na zana:
+RTK mode inazingatia amri na pato la zana:
 
-- hutambua aina za matokeo kama vile `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest,
-  majaribio ya Cargo/Go, ujenzi wa TypeScript/Vite/Webpack, ESLint, ukaguzi/usakinishaji wa npm, kumbukumbu za Docker,
-  `find`/`grep` za shell, stack traces, na kumbukumbu za kawaida
-- hutumia vichujio 49 vya JSON kutoka `open-sse/services/compression/engines/rtk/filters/`
-- hutumia pipeline elekezi ya mtindo wa RTK: kuondoa ANSI, kubadilisha, njia ya mkato ya match-output,
-  kuondoa/kuhifadhi mistari, ukataji kwa kila mstari, ukataji wa mwanzo/mwisho/idadi ya juu ya mistari, na chaguo mbadala wakati hakuna kitu
-- hutumia vichujio vya mradi vinavyodhibitiwa kwa uaminifu katika `.rtk/filters.json` na vichujio vya jumla katika
-  `DATA_DIR/rtk/filters.json`
-- huondoa mfuatano wa ANSI, kelele za maendeleo, mistari inayorudiwa, na maandishi ya kawaida yasiyosaidia
-- huhifadhi hitilafu zinazoweza kushughulikiwa, maonyo, muhtasari, faili zilizobadilishwa, na muktadha wa mwisho
-- inaweza kwa hiari kuhifadhi matokeo ghafi yaliyofichwa taarifa nyeti ili yaweze kurejeshwa/kutumika katika utatuzi kupitia njia za usimamizi
-  zilizothibitishwa
+- hutambua madarasa ya matokeo kama vile `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, vipimo vya Cargo/Go, TypeScript/Vite/Webpack hujenga, ESLint, npm audit/installs, Docker magogo, shell `find`/`grep`, ufuatiliaji wa rafu na kumbukumbu za jumla
+- inatumia vichungi vya JSON vilivyojengwa ndani kutoka `open-sse/services/compression/engines/rtk/filters/` (endesha `ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l` kwa hesabu)
+- inaauni bomba la kutangaza kwa mtindo wa RTK: kung'oa ANSI, kubadilisha, mzunguko mfupi wa matokeo ya mechi, mistari ya strip/keep, upunguzaji wa mstari kwa kila mstari, upunguzaji head/tail/max-line na kurudi nyuma tupu.
+- inasaidia vichujio vya mradi vilivyo na milango ya uaminifu katika `.rtk/filters.json` na vichujio vya kimataifa katika `DATA_DIR/rtk/filters.json`
+- hukata mfuatano ANSI, kelele ya maendeleo, mistari inayorudiwa, na sahani ya boiler isiyofaa
+- huhifadhi hitilafu zinazoweza kutekelezeka, maonyo, muhtasari, faili zilizobadilishwa na muktadha muhimu
+- huhifadhi mistari ya matokeo ya kukimbia (`VET_OK`, `exit code 0`, `SUCCESS`, alama zake za `[rtk:...]` ) kupitia hatua za mstari: utambuzi wa mtindo wa `error`/`fail` pekee ndio uliokuwa umelindwa hapo awali, kwa hivyo orodha iliyojumuisha ambayo inalingana na mstari mmoja `warning:` ilifuta ushahidi pekee kwamba kukimbia kulipita.
+- huendesha hatua za kufuta mstari wa kichujio (`includePatterns` / `dropPatterns` / `collapsePatterns`) wakati tu amri imethibitishwa (uaminifu wa kigunduzi `>= 0.5`, au muundo wa amri wa kichujio unalingana), kwa sababu uteuzi wa kichujio pia unarudi kwa regexes za yaliyomo na hit moja ya maudhui ni imani `0.25`: `cat README.md` ilikuwa inarudi kama mistari miwili `* bullet` inayolingana na `git-branch`
+- elide hutoa matokeo ya zana ambayo huunganisha faili kadhaa kwa kila faili (`--- path ---`, `=== path ===`, `<file path=...>`), kwa hivyo faili katikati huweka kichwa na yaliyomo badala ya kutoweka nyuma ya blob moja iliyokatwa head/tail
+- inaweza kwa hiari kuhifadhi matokeo ghafi yaliyorekebishwa kwa recovery/debugging kupitia njia za usimamizi zilizothibitishwa
 
-Sehemu yake kwenye dashibodi ni `Dashboard -> Context & Cache -> RTK`.
+Uso wa dashibodi ni `Dashboard -> Context & Cache -> RTK`.
 
-Maelezo ya uendeshaji kuhusu vichujio maalum, uaminifu, uthibitishaji, na urejeshaji wa matokeo ghafi yanapatikana katika
-[`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
+Maelezo ya uendeshaji kwa vichujio maalum, uaminifu, thibitisha na urejeshaji wa matokeo ghafi moja kwa moja katika [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
 
-Mradi wa msingi wa RTK unaripoti uokoaji wa `60-90%` kwa ukandamizaji wa matokeo ya amri. Mfano wake wa README unaonyesha kipindi cha dakika
-30 cha Claude Code kikishuka kutoka tokeni `~118,000` hadi `~23,900`, au uokoaji wa `79.7%`.
+RTK upstream inaripoti uokoaji `60-90%` kwa mbano la pato la amri. Mfano wake wa README unaonyesha kikao cha Msimbo Claude cha dakika 30 kutoka tokeni za `~118,000` hadi `~23,900`, au `79.7%` zimehifadhiwa.
 
 ## LLMLingua-2 (Kupogoa kwa Semantiki)
 

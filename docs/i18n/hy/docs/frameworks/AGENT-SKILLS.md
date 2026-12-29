@@ -143,66 +143,66 @@ A2A-ի `list-capabilities` հմտությունը վերադարձնում է 45
 
 ---
 
-## Կատալոգ — հմտությունների 45 ID
+## Կատալոգ — 45 Հմտություն IDs
 
-### API հմտություններ (23)
+### API Skills (23)
 
-| ID                     | Ոլորտ           | Մուտքի կետ                                     |
-| :--------------------- | :-------------- | :--------------------------------------------- |
-| `omni-auth`            | auth            | Նույնականացման և աշխատաշրջանի կառավարում       |
-| `omni-providers`       | providers       | Մատակարարների միացումների կառավարում           |
-| `omni-models`          | models          | Մոդելների կատալոգ և հնարավորություններ         |
-| `omni-combos-routing`  | combos-routing  | Համակցված երթուղավորման ռազմավարություններ     |
-| `omni-api-keys`        | api-keys        | API բանալիների կառավարում                      |
-| `omni-usage-logs`      | usage-logs      | Օգտագործման և ծախսերի մատյաններ                |
-| `omni-budget`          | budget          | Բյուջեի սահմանափակումներ                       |
-| `omni-settings`        | settings        | Ընդհանուր կարգավորումներ                       |
-| `omni-proxies`         | proxies         | Proxy-ների ավազանի կառավարում                  |
-| `omni-cache`           | cache           | Իմաստաբանական + հրահանգների քեշ                |
-| `omni-compression`     | compression     | Համատեքստի սեղմման շարժիչներ                   |
-| `omni-context-rtk`     | context-rtk     | RTK սեղմում                                    |
-| `omni-resilience`      | resilience      | Շղթայի անջատիչներ + հովացման ժամանակահատվածներ |
-| `omni-cli-tools`       | cli-tools       | CLI գործիքների REST proxy                      |
-| `omni-tunnels`         | tunnels         | Թունելների կառավարում                          |
-| `omni-sync-cloud`      | sync-cloud      | Ամպային համաժամացում                           |
-| `omni-db-backups`      | db-backups      | Տվյալների բազայի պահուստային պատճեններ         |
-| `omni-webhooks`        | webhooks        | Webhook իրադարձությունների բաշխիչ              |
-| `omni-mcp`             | mcp             | MCP սերվեր (110 գործիք, 3 փոխադրամիջոց)        |
-| `omni-agents-a2a`      | agents-a2a      | A2A գործակալների արձանագրություն               |
-| `omni-version-manager` | version-manager | Տարբերակների և թարմացումների կառավարում        |
-| `omni-inference`       | inference       | Ուղղակի ինֆերենս / լրացումներ                  |
+| ID                     | Տարածք                      | Մուտքի կետ                              |
+| :--------------------- | :-------------------------- | :-------------------------------------- |
+| `omni-auth`            | հեղինակություն              | Auth + նիստի կառավարում                 |
+| `omni-providers`       | մատակարարներ                | Մատակարարի կապի կառավարում              |
+| `omni-models`          | մոդելներ                    | Մոդելների կատալոգ և հնարավորություններ  |
+| `omni-combos-routing`  | combos-routing              | Համակցված երթուղային ռազմավարություններ |
+| `omni-api-keys`        | api-ստեղներ                 | API բանալիների կառավարում               |
+| `omni-usage-logs`      | օգտագործման տեղեկամատյաններ | Օգտագործման և ծախսերի տեղեկամատյաններ   |
+| `omni-budget`          | բյուջեն                     | Բյուջեի պահակները                       |
+| `omni-settings`        | կարգավորումները             | Համաշխարհային կարգավորումներ            |
+| `omni-proxies`         | վստահված անձինք             | Վստահված անձի լողավազանի կառավարում     |
+| `omni-cache`           | քեշ                         | Իմաստային + հուշում քեշ                 |
+| `omni-compression`     | սեղմում                     | Համատեքստային սեղմման շարժիչներ         |
+| `omni-context-rtk`     | համատեքստ-rtk               | RTK սեղմում                             |
+| `omni-resilience`      | ճկունություն                | Անջատիչներ + cooldowns                  |
+| `omni-cli-tools`       | cli-գործիքներ               | CLI գործիքներ REST վստահված անձ         |
+| `omni-tunnels`         | թունելներ                   | Թունելի կառավարում                      |
+| `omni-sync-cloud`      | համաժամեցում-ամպ            | Ամպային համաժամեցում                    |
+| `omni-db-backups`      | db-backups                  | Տվյալների բազայի կրկնօրինակում          |
+| `omni-webhooks`        | վեբկեռիկներ                 | Webhook իրադարձությունների դիսպետչեր    |
+| `omni-mcp`             | mcp                         | MCP սերվեր (110 գործիք, 3 փոխադրում)    |
+| `omni-agents-a2a`      | agents-a2a                  | A2A գործակալի արձանագրություն           |
+| `omni-version-manager` | տարբերակ-մենեջեր            | Տարբերակի և թարմացման կառավարում        |
+| `omni-inference`       | եզրակացություն              | Ուղղակի եզրակացություն / լրացումներ     |
 
-### CLI հմտություններ (21)
+### CLI Skills (21)
 
-| ID                    | Ոլորտ              | CLI հրամանի արմատ       |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | Տարածք               | CLI Command Root        |
+| :-------------------- | :------------------- | :---------------------- |
+| `cli-serve`           | cli-serve            | `omniroute serve`       |
+| `cli-health`          | cli-առողջություն     | `omniroute health`      |
+| `cli-providers`       | cli-մատակարարներ     | `omniroute providers`   |
+| `cli-keys`            | cli-keys             | `omniroute keys`        |
+| `cli-models`          | cli-մոդելներ         | `omniroute models`      |
+| `cli-chat`            | cli-chat             | `omniroute chat`        |
+| `cli-routing`         | cli-routing          | `omniroute combo`       |
+| `cli-resilience`      | cli-առաձգականություն | `omniroute resilience`  |
+| `cli-compression`     | cli-սեղմում          | `omniroute compression` |
+| `cli-contexts`        | cli-համատեքստեր      | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-cost-usage       | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp              | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a              | `omniroute a2a`         |
+| `cli-tunnel`          | cli-tunnel           | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-backup-sync      | `omniroute backup`      |
+| `cli-policy-audit`    | cli-policy-audit     | `omniroute policy`      |
+| `cli-batches`         | cli-խմբաքանակներ     | `omniroute batches`     |
+| `cli-eval`            | cli-eval             | `omniroute eval`        |
+| `cli-plugins-skills`  | cli-plugins-skills   | `omniroute plugin`      |
+| `cli-setup`           | cli-setup            | `omniroute setup`       |
+| `cli-skill-collector` | cli-setup            | `omniroute skills`      |
 
 ### Կազմաձևման աշխատանքային հոսք (1)
 
-| ID                 | Ոլորտ            | Մուտքի կետ                               |
-| :----------------- | :--------------- | :--------------------------------------- |
-| `config-codex-cli` | config-codex-cli | Codex CLI-ի կազմաձևման աշխատանքային հոսք |
+| ID                 | Տարածք           | Մուտքի կետ                             |
+| :----------------- | :--------------- | :------------------------------------- |
+| `config-codex-cli` | config-codex-cli | Codex CLI կազմաձևման աշխատանքային հոսք |
 
 ---
 

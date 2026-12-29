@@ -7,6 +7,10 @@ import {
   isOpenRouterPresetValue,
 } from "@/shared/constants/openRouterPreset";
 import { isValidGitHubCreditLimit } from "@omniroute/open-sse/services/githubCreditLimit.ts";
+import {
+  isFixedVibeAcpLocation,
+  isMistralVibeTransportMode,
+} from "@omniroute/open-sse/config/mistralVibe.ts";
 
 function isHttpUrl(value: string): boolean {
   try {
@@ -258,6 +262,10 @@ function validateAzureDeployments(value: unknown, ctx: z.RefinementCtx): void {
   });
 }
 
+/**
+ * Zod refinement for `providerSpecificData`: reports an issue on `ctx` for each field with an
+ * invalid shape (GHE URL, `nativeJsonSchema` that is not a boolean, ...).
+ */
 export function validateProviderSpecificData(
   data: Record<string, unknown> | undefined,
   ctx: z.RefinementCtx
@@ -409,6 +417,14 @@ export function validateProviderSpecificData(
         path: ["codexPromptCacheKeyScope"],
       });
     }
+  }
+
+  if (data.nativeJsonSchema !== undefined && typeof data.nativeJsonSchema !== "boolean") {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "providerSpecificData.nativeJsonSchema must be a boolean",
+      path: ["nativeJsonSchema"],
+    });
   }
 
   const preserveEncryptedReasoning = data.preserveEncryptedReasoning;
@@ -824,6 +840,67 @@ export function validateProviderSpecificData(
       code: z.ZodIssueCode.custom,
       message: "providerSpecificData.newApiAggregatorBalance must be a boolean",
       path: ["newApiAggregatorBalance"],
+    });
+  }
+
+  // Mistral Vibe CLI connection switches (registry/mistral-vibe).
+  // `transportMode` selects the official ACP harness (`vibe-acp`) or plain HTTP
+  // calls to api.mistral.ai; `httpCallSourceAttribution` opts one connection
+  // into stamping `metadata.call_source = "vibe_code"` (see the executor).
+  const transportMode = data.transportMode;
+  if (
+    transportMode !== undefined &&
+    transportMode !== null &&
+    (typeof transportMode !== "string" || !isMistralVibeTransportMode(transportMode))
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "providerSpecificData.transportMode must be acp or http",
+      path: ["transportMode"],
+    });
+  }
+
+  for (const key of ["acpBinary", "vibeHome"] as const) {
+    const value = data[key];
+    if (value !== undefined && value !== null && typeof value !== "string") {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `providerSpecificData.${key} must be a string`,
+        path: [key],
+      });
+    }
+    if (typeof value === "string" && value.length > 4096) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `providerSpecificData.${key} must be at most 4096 characters`,
+        path: [key],
+      });
+    }
+    if (
+      key === "acpBinary" &&
+      typeof value === "string" &&
+      value.trim() &&
+      !isFixedVibeAcpLocation(value)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          "providerSpecificData.acpBinary must be vibe-acp or one of its standard install locations; write a location under the home directory with ~ (for example ~/.local/bin/vibe-acp), not as a full path; set VIBE_ACP_BIN on the server for another path",
+        path: [key],
+      });
+    }
+  }
+
+  const httpCallSourceAttribution = data.httpCallSourceAttribution;
+  if (
+    httpCallSourceAttribution !== undefined &&
+    httpCallSourceAttribution !== null &&
+    typeof httpCallSourceAttribution !== "boolean"
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "providerSpecificData.httpCallSourceAttribution must be a boolean",
+      path: ["httpCallSourceAttribution"],
     });
   }
 

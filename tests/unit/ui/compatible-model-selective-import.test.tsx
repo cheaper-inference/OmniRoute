@@ -152,3 +152,55 @@ it.each([false, true])("imports checked models (refresh rejects: %s)", async (re
   expect(onFullImport).not.toHaveBeenCalled();
   expect(container.querySelector('[role="dialog"]')).toBeNull();
 });
+
+it.each([
+  [provider, "local/vendor/model", "vendor/model"],
+  [provider, `${provider}/model`, "model"],
+  ["openrouter", "openrouter/vendor/model", "vendor/model"],
+  ["openrouter", "openrouter/auto", "openrouter/auto"],
+])("on %s, aliases a manually added %s as %s", async (storageAlias, typed, modelId) => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (_url: string, init?: RequestInit) => {
+      // Like the server, drop only the node's configured prefix.
+      const id = init?.body ? JSON.parse(String(init.body)).modelId.replace(/^local\//, "") : "";
+      return Response.json({ model: { id } });
+    })
+  );
+  const onSetAlias = vi.fn().mockResolvedValue(undefined);
+
+  await act(async () => {
+    root.render(
+      <CompatibleModelsSection
+        providerStorageAlias={storageAlias}
+        providerDisplayAlias="local"
+        modelAliases={{}}
+        description=""
+        inputLabel="Model ID"
+        inputPlaceholder="model-id"
+        onCopy={vi.fn()}
+        onSetAlias={onSetAlias}
+        onDeleteAlias={vi.fn()}
+        connections={[{ id: "active" }]}
+        t={Object.assign((key: string) => key, { has: () => true })}
+        effectiveModelNormalize={() => false}
+        effectiveModelPreserveDeveloper={() => false}
+        getUpstreamHeadersRecord={() => ({})}
+        saveModelCompatFlags={vi.fn()}
+        isModelHidden={() => false}
+        onToggleHidden={vi.fn()}
+        onBulkToggleHidden={vi.fn()}
+      />
+    );
+  });
+
+  const input = container.querySelector<HTMLInputElement>('input[placeholder="model-id"]')!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, typed);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await click("add");
+
+  expect(onSetAlias).toHaveBeenCalledWith(modelId, expect.any(String), storageAlias);
+});
