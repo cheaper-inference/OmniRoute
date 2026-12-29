@@ -19,6 +19,7 @@ vi.mock("next/image", () => ({
 }));
 
 const { default: ProviderIcon } = await import("@/shared/components/ProviderIcon");
+const { RUNTIME_RETIRED_PROVIDER_IDS } = await import("@/shared/constants/providerRetirement");
 
 // Prepare the real catalog during collection: cold Vite dependency evaluation
 // can exceed the per-test deadline under the full UI worker pool. The production
@@ -288,6 +289,19 @@ describe("ProviderIcon — unresolved local asset provenance", () => {
       expect(container.querySelector("img")).toBeNull();
       expect(container.querySelector('svg[data-provider-icon="generic"]')).not.toBeNull();
       expect(container.innerHTML).not.toContain("thesvg.org");
+    }
+  );
+});
+
+describe("ProviderIcon — retired providers", () => {
+  it.each([...RUNTIME_RETIRED_PROVIDER_IDS])(
+    "renders the internal generic icon for %s without contacting an icon CDN",
+    async (providerId) => {
+      const container = renderIcon({ providerId });
+      await settleIconImports();
+
+      expect(container.querySelector("img")).toBeNull();
+      expect(container.querySelector('svg[data-provider-icon="generic"]')).not.toBeNull();
     }
   );
 });
