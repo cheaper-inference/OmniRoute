@@ -46,6 +46,25 @@ describe("routingStrategies parseStrategyConfig", () => {
     assert.deepEqual(config.cooldown, { consecutiveFailures: 3, cooldownMs: 5000 });
     assert.deepEqual(config.fallbackChain, ["b", "a"]);
   });
+  it("trims provider IDs, drops blank strings and rejects mixed lists", () => {
+    assert.deepEqual(parseStrategyConfig({ fallbackChain: [" a ", " ", "b"] }).fallbackChain, [
+      "a",
+      "b",
+    ]);
+    assert.throws(
+      () => parseStrategyConfig({ fallbackChain: ["a", 2] }),
+      /fallbackChain must be a list of provider ids/
+    );
+  });
+
+  it("rejects arrays in nested strategy mappings", () => {
+    assert.throws(
+      () => parseStrategyConfig({ latencyAware: [] }),
+      /latencyAware must be a boolean or mapping/
+    );
+    assert.throws(() => parseStrategyConfig({ cooldown: [] }), /cooldown must be a mapping/);
+  });
+
   it("rejects a non-mapping strategy", () => {
     assert.throws(() => parseStrategyConfig("nope"), { message: /strategy must be a mapping/ });
   });
@@ -62,6 +81,16 @@ describe("routingStrategies parseStrategyConfig", () => {
 });
 
 describe("routingStrategies parseSelfHostedRoutingConfig", () => {
+  it("rejects array documents and non-mapping provider entries", () => {
+    assert.throws(() => parseSelfHostedRoutingConfig("[]"), /config must be a mapping/);
+    for (const item of ["null", "[]", "false"]) {
+      assert.throws(
+        () => parseSelfHostedRoutingConfig("providers: [" + item + "]"),
+        /provider 0 must be a mapping/
+      );
+    }
+  });
+
   it("parses providers + strategy from one document", () => {
     const parsed = parseSelfHostedRoutingConfig(`providers:
   - id: a
