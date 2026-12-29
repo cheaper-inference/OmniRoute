@@ -6,6 +6,7 @@
  * TimingTab (5 labels) and TimingWaterfall (2 labels). Round-4 closed the gap.
  */
 import { describe, it } from "vitest";
+import { z } from "zod";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -15,19 +16,39 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const TIMING_TAB = path.resolve(
   __dirname,
-  "../../../src/app/(dashboard)/dashboard/tools/traffic-inspector/components/tabs/TimingTab.tsx",
+  "../../../src/app/(dashboard)/dashboard/tools/traffic-inspector/components/tabs/TimingTab.tsx"
 );
 const TIMING_WATERFALL = path.resolve(
   __dirname,
-  "../../../src/app/(dashboard)/dashboard/tools/traffic-inspector/components/shared/TimingWaterfall.tsx",
+  "../../../src/app/(dashboard)/dashboard/tools/traffic-inspector/components/shared/TimingWaterfall.tsx"
 );
 const EN = path.resolve(__dirname, "../../../src/i18n/messages/en.json");
 const PT = path.resolve(__dirname, "../../../src/i18n/messages/pt-BR.json");
 
 const tabSrc = readFileSync(TIMING_TAB, "utf-8");
 const waterfallSrc = readFileSync(TIMING_WATERFALL, "utf-8");
-const en = JSON.parse(readFileSync(EN, "utf-8"));
-const pt = JSON.parse(readFileSync(PT, "utf-8"));
+const label = z.string().min(1);
+const timingCatalog = z.object({
+  trafficInspector: z.object({
+    timingNoData: label,
+    timingTotalLatency: label,
+    timingTimestamp: label,
+    timingMethod: label,
+    timingStatus: label,
+    timingRequestSize: label,
+    timingResponseSize: label,
+  }),
+});
+const commonCatalog = z.object({
+  common: z.object({ understand: label }),
+});
+
+function readCatalog(file: string): unknown {
+  return JSON.parse(readFileSync(file, "utf-8"));
+}
+
+const en = readCatalog(EN);
+const pt = readCatalog(PT);
 
 describe("Timing i18n (R4 fix #3)", () => {
   it("TimingTab uses useTranslations and has no hardcoded English labels", () => {
@@ -35,10 +56,16 @@ describe("Timing i18n (R4 fix #3)", () => {
     for (const lit of ["Timestamp", "Method", "Status", "Request size", "Response size"]) {
       assert.ok(
         !new RegExp(`<span[^>]*>${lit}</span>`).test(tabSrc),
-        `TimingTab must not render hardcoded "${lit}" — use t() instead`,
+        `TimingTab must not render hardcoded "${lit}" — use t() instead`
       );
     }
-    for (const key of ["timingTimestamp", "timingMethod", "timingStatus", "timingRequestSize", "timingResponseSize"]) {
+    for (const key of [
+      "timingTimestamp",
+      "timingMethod",
+      "timingStatus",
+      "timingRequestSize",
+      "timingResponseSize",
+    ]) {
       assert.ok(tabSrc.includes(`t("${key}")`), `TimingTab must call t("${key}")`);
     }
   });
@@ -51,23 +78,12 @@ describe("Timing i18n (R4 fix #3)", () => {
   });
 
   it("All 7 new timing keys exist in both en.json and pt-BR.json", () => {
-    const keys = [
-      "timingNoData",
-      "timingTotalLatency",
-      "timingTimestamp",
-      "timingMethod",
-      "timingStatus",
-      "timingRequestSize",
-      "timingResponseSize",
-    ];
-    for (const k of keys) {
-      assert.ok(en.trafficInspector?.[k], `en.json must have trafficInspector.${k}`);
-      assert.ok(pt.trafficInspector?.[k], `pt-BR.json must have trafficInspector.${k}`);
-    }
+    timingCatalog.parse(en);
+    timingCatalog.parse(pt);
   });
 
   it("common.understand is present in both locales (RiskNoticeModal namespace)", () => {
-    assert.equal(en.common?.understand, "I understand");
-    assert.equal(pt.common?.understand, "Eu entendo");
+    assert.equal(commonCatalog.parse(en).common.understand, "I understand");
+    assert.equal(commonCatalog.parse(pt).common.understand, "Eu entendo");
   });
 });
