@@ -140,6 +140,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     effectiveServiceTier: _effectiveServiceTier,
     emitRequestGamificationEvent,
     agentContext,
+    contentNoLog,
     endpointPath,
     executeProviderRequest,
     executeRefreshCredentials,
@@ -927,6 +928,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
           responses: [okLeg.response],
           agentContext,
           apiKeyInfo,
+          noLog: contentNoLog,
         }),
       });
     };
