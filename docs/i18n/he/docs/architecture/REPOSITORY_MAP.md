@@ -265,7 +265,7 @@ src/
 | נָתִיב                  | מַטָרָה                                                                                                               |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                       |
-| `db/migrations/`      | העברות `.sql` ממוספרות ואידימונטיות (236 קבצים בזמן כתיבת שורות אלה; מספור שומרי `check-migration-numbering.mjs` ) |
+| `db/migrations/`      | העברות `.sql` ממוספרות ואידימונטיות (281 קבצים בזמן כתיבת שורות אלה; מספור שומרי `check-migration-numbering.mjs` ) |
 | `db/migrationRunner/` | רץ הגירה                                                                                                           |
 | `db/adapters/`        | מתאמי מנהל התקן SQLite (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                           |
 | `db/repositories/`    | יישומי מאגר SQLite (שילובים, הגדרות קבועות מראש של מגרש משחקים, תצורת ניתוב)                                       |

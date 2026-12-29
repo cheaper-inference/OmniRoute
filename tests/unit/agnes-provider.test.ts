@@ -250,7 +250,12 @@ test("agnes Image 2.1 maps standard image inputs into extra_body", async () => {
         prompt: "Combine both references into one cinematic poster",
         size: "2K",
         aspect_ratio: "16:9",
-        image_urls: ["https://example.com/one.png", "data:image/png;base64,dHdv"],
+        image_url: "https://example.com/one.png",
+        image_urls: [
+          "https://example.com/one.png",
+          "data:image/png;base64,dHdv",
+          "data:image/png;base64,dHdv",
+        ],
         response_format: "b64_json",
         extra_body: { workflow_hint: "preserve-composition" },
       },

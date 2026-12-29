@@ -914,7 +914,7 @@ async function prepare(body: JsonRecord, op: PrepareOperation) {
 
   const prepared = await prepareUpstreamRequest(body, upstream, op);
   if ("error" in prepared) return prepared.error;
-  const routed = await resolveUpstreamRoute(prepared.credentials, prepared.metadata, upstream);
+  const routed = await resolveUpstreamRoute(prepared, upstream);
   if ("error" in routed) return routed.error;
 
   return NextResponse.json({
@@ -1074,13 +1074,18 @@ async function maskTurn(
  * global) rather than the legacy key_value map alone.
  */
 async function resolveUpstreamRoute(
-  credentials: Upstream["credentials"],
-  metadata: Upstream["metadata"],
+  prepared: PreparedUpstream,
   upstream: Upstream
 ): Promise<{ headers: Record<string, string>; proxy: string | undefined } | Failure> {
+  const { credentials, metadata } = prepared;
   try {
+    const executorHeaders = executor.buildBridgeHeaders(credentials, {
+      clientHeaders: upstream.clientHeaders,
+      body: upstream.responseBody,
+      transformedBody: prepared.response,
+    });
     const headers = normalizeUpstreamHeaders(
-      applyResponsesWsUpstreamHeaders(executor.buildHeaders(credentials, true), {
+      applyResponsesWsUpstreamHeaders(executorHeaders, {
         provider: upstream.provider,
         model: upstream.model,
         providerSpecificData: credentials.providerSpecificData,

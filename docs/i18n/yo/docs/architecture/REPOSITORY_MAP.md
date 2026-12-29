@@ -265,7 +265,7 @@ Awọn modulu ipele oke ti o yẹ lati mọ:
 | Ona                   | Idi                                                                                                                          |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL iwe iroyin)                                                                                 |
-| `db/migrations/`      | Nọmba, awọn iṣiwa `.sql` ti o lagbara (awọn faili 236 ni akoko kikọ; nọmba awọn oluso `check-migration-numbering.mjs` )      |
+| `db/migrations/`      | Nọmba, awọn iṣiwa `.sql` ti o lagbara (awọn faili 281 ni akoko kikọ; nọmba awọn oluso `check-migration-numbering.mjs` )      |
 | `db/migrationRunner/` | Isare ijira                                                                                                                  |
 | `db/adapters/`        | awọn oluyipada awakọ SQLite (better-sqlite3, node: sqlite, bun: sqlite, sql.js)                                              |
 | `db/repositories/`    | awọn imuse ibi ipamọ SQLite (combos, awọn tito tẹlẹ ibi-iṣere, atunto ipa-ọna)                                               |

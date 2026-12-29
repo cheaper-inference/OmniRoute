@@ -26,6 +26,7 @@ Think of a provider like a **phone carrier**. Just as you need a phone carrier t
 ### Web Cookie Providers
 
 See **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** for general setup instructions, limitations, troubleshooting, and provider-specific authentication guidance.
+
 ---
 
 ## Kimi API compatibility
@@ -101,11 +102,11 @@ safely retry only the failures after a partial result.
 ### Option B: API Key Provider (Paid)
 
 1. Get an API key from the provider's website:
-   - **OpenAI**: https://platform.openai.com/api-keys
-   - **Anthropic**: https://console.anthropic.com/
-   - **Google**: https://aistudio.google.com/apikey
-   - **DeepSeek**: https://platform.deepseek.com/
-   - **Groq**: https://console.groq.com/
+   - **OpenAI**: <https://platform.openai.com/api-keys>
+   - **Anthropic**: <https://console.anthropic.com/>
+   - **Google**: <https://aistudio.google.com/apikey>
+   - **DeepSeek**: <https://platform.deepseek.com/>
+   - **Groq**: <https://console.groq.com/>
 2. Open the dashboard at `http://localhost:20128`
 3. Go to **Providers** → **Add Provider**
 4. Select your provider
@@ -160,6 +161,7 @@ For Apple Silicon Macs with unified memory, OmniRoute supports connecting to loc
    - Click **Connect** (no API key needed)
 
 4. **Use with OpenCode**:
+
    ```bash
    # Configure OpenCode to use OmniRoute
    opencode config set api.base_url http://localhost:20128/v1
@@ -303,25 +305,25 @@ Then use `model: "auto"` and OmniRoute will automatically pick the best one for 
 
 ### OpenAI
 
-1. Get API key: https://platform.openai.com/api-keys
+1. Get API key: <https://platform.openai.com/api-keys>
 2. In OmniRoute: Providers → Add Provider → OpenAI
 3. Paste API key → Connect
 
 ### Anthropic
 
-1. Get API key: https://console.anthropic.com/
+1. Get API key: <https://console.anthropic.com/>
 2. In OmniRoute: Providers → Add Provider → Anthropic
 3. Paste API key → Connect
 
 ### Google (Gemini)
 
-1. Get API key: https://aistudio.google.com/apikey
+1. Get API key: <https://aistudio.google.com/apikey>
 2. In OmniRoute: Providers → Add Provider → Gemini
 3. Paste API key → Connect
 
 ### DeepSeek
 
-1. Get API key: https://platform.deepseek.com/
+1. Get API key: <https://platform.deepseek.com/>
 2. In OmniRoute: Providers → Add Provider → DeepSeek
 3. Paste API key → Connect
 
@@ -367,7 +369,7 @@ and a configurable timeout are separate enhancements; this behavior does not pro
 
 ### Groq
 
-1. Get API key: https://console.groq.com/
+1. Get API key: <https://console.groq.com/>
 2. In OmniRoute: Providers → Add Provider → Groq
 3. Paste API key → Connect
 

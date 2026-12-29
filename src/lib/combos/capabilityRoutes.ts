@@ -36,6 +36,20 @@ export function normalizeComboCapabilityRoutes(
   return Object.keys(normalized).length > 0 ? normalized : undefined;
 }
 
+/**
+ * Non-chat routes that hold at least one step, in COMBO_ENDPOINTS order. A combo may
+ * serve only capability routes, so its `models` list is empty; the combo card names
+ * these routes instead of saying "No models".
+ */
+export function capabilityRouteEndpoints(routes: unknown): ComboEndpoint[] {
+  if (!isRecord(routes)) return [];
+  return COMBO_ENDPOINTS.filter((endpoint) => {
+    if (endpoint === "chat") return false;
+    const route = routes[endpoint];
+    return isRecord(route) && Array.isArray(route.models) && route.models.length > 0;
+  });
+}
+
 /** Include route references in the existing DAG validator without changing its contract. */
 export function comboWithCapabilityRouteSteps<T extends Record<string, unknown>>(combo: T): T {
   const routes = isRecord(combo.routes) ? combo.routes : {};

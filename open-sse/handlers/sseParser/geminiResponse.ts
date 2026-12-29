@@ -9,6 +9,26 @@ import {
   markTruncatedStreamBody,
 } from "./truncation.ts";
 
+type UsageSnapshot = {
+  prompt_tokens?: number;
+  completion_tokens?: number;
+  total_tokens?: number;
+  prompt_tokens_details?: { cached_tokens: number };
+  completion_tokens_details?: { reasoning_tokens: number };
+};
+
+function isList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return isRecord(value) ? value : undefined;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !isList(value);
+}
+
 type AccumulatedToolCall = {
   id: string;
   index: number;
@@ -21,19 +41,17 @@ type GeminiSSEAccumulator = {
   textContent: string;
   finishReason: string;
   sawFinishReason: boolean;
-  usage: Record<string, unknown> | null;
+  usage: UsageSnapshot | null;
   sawContent: boolean;
   toolCalls: AccumulatedToolCall[];
 };
 
 function stripZeroWidth(value: unknown): unknown {
   if (typeof value === "string") return stripObfuscationZeroWidth(value);
-  if (value && typeof value === "object") {
-    if (Array.isArray(value)) {
-      return value.map(stripZeroWidth);
-    }
+  if (isList(value)) return value.map(stripZeroWidth);
+  if (isRecord(value)) {
     const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    for (const [k, v] of Object.entries(value)) {
       out[k] = stripZeroWidth(v);
     }
     return out;
@@ -66,7 +84,7 @@ function tryParseTextualToolCall(
 /** Extract the markdown shortcut some Gemini variants send (top-level or nested). */
 function extractGeminiMarkdownShortcut(parsed: Record<string, unknown>): string | null {
   if (typeof parsed.markdown === "string") return parsed.markdown;
-  const response = parsed.response as Record<string, unknown> | undefined;
+  const response = asRecord(parsed.response);
   return typeof response?.markdown === "string" ? response.markdown : null;
 }
 
@@ -85,7 +103,7 @@ function pushTextualToolCall(
 /** Append one candidate content part (text or textual tool call) onto the accumulator. */
 function applyCandidatePart(part: Record<string, unknown>, acc: GeminiSSEAccumulator): void {
   // Native function calls (Gemini 3.x / Antigravity)
-  const fc = part.functionCall as Record<string, unknown> | undefined;
+  const fc = asRecord(part.functionCall);
   if (fc && typeof fc.name === "string") {
     acc.toolCalls.push({
       id:
@@ -118,13 +136,16 @@ function applyCandidatePart(part: Record<string, unknown>, acc: GeminiSSEAccumul
 function applyCandidateContentParts(
   candidate: Record<string, unknown> | undefined,
   acc: GeminiSSEAccumulator
-): void {
-  const content = candidate?.content as Record<string, unknown> | undefined;
+): boolean {
+  const content = asRecord(candidate?.content);
   const parts = content?.parts;
-  if (!Array.isArray(parts)) return;
+  if (!isList(parts)) return true;
   for (const part of parts) {
-    applyCandidatePart(part as Record<string, unknown>, acc);
+    // A null part terminates this frame, preserving content accumulated before it.
+    if (part === null) return false;
+    if (isRecord(part)) applyCandidatePart(part, acc);
   }
+  return true;
 }
 
 /** Normalize and apply the candidate's finishReason, if present. */
@@ -140,7 +161,7 @@ function applyFinishReason(
 }
 
 /** A finite, non-negative number from `value`, else `fallback`. */
-function nonNegativeOr<T>(value: unknown, fallback: T): number | T {
+function nonNegativeOr(value: unknown, fallback?: number): number | undefined {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : fallback;
 }
 
@@ -153,10 +174,10 @@ function resolveCachedTokens(
   promptTokens: number | undefined,
   previousCachedTokens: number | undefined
 ): number | undefined {
-  if (!Object.prototype.hasOwnProperty.call(um, "cachedContentTokenCount")) {
+  if (!Object.hasOwn(um, "cachedContentTokenCount")) {
     return previousCachedTokens;
   }
-  const reported = nonNegativeOr(um.cachedContentTokenCount, undefined);
+  const reported = nonNegativeOr(um.cachedContentTokenCount);
   return reported !== undefined && typeof promptTokens === "number" && reported <= promptTokens
     ? reported
     : undefined;
@@ -170,13 +191,13 @@ function resolveCachedTokens(
  * keeps the last valid count.
  */
 function applyCacheEvidence(
-  usage: Record<string, unknown>,
+  usage: UsageSnapshot,
   um: Record<string, unknown>,
   cachedTokens: number | undefined
 ): void {
   if (typeof cachedTokens === "number" && cachedTokens > 0) {
     usage.prompt_tokens_details = { cached_tokens: cachedTokens };
-  } else if (Object.prototype.hasOwnProperty.call(um, "cachedContentTokenCount")) {
+  } else if (Object.hasOwn(um, "cachedContentTokenCount")) {
     delete usage.prompt_tokens_details;
   }
 }
@@ -186,11 +207,9 @@ function applyCacheEvidence(
  * the top level, also next to a `response` that carries only candidates.
  */
 function readUsageMetadata(parsed: Record<string, unknown>): Record<string, unknown> | undefined {
-  const response = parsed.response as Record<string, unknown> | undefined;
+  const response = asRecord(parsed.response);
   const um = response?.usageMetadata ?? parsed.usageMetadata;
-  return um && typeof um === "object" && !Array.isArray(um)
-    ? (um as Record<string, unknown>)
-    : undefined;
+  return asRecord(um);
 }
 
 /**
@@ -200,16 +219,14 @@ function readUsageMetadata(parsed: Record<string, unknown>): Record<string, unkn
  */
 function resolveCompletionTokens(
   um: Record<string, unknown>,
-  previousUsage: Record<string, unknown>
+  previousUsage: UsageSnapshot
 ): { completionTokens: number | undefined; reasoningTokens: number | undefined } {
-  const previousReasoningTokens = (
-    previousUsage.completion_tokens_details as { reasoning_tokens?: number } | undefined
-  )?.reasoning_tokens;
+  const previousReasoningTokens = previousUsage.completion_tokens_details?.reasoning_tokens;
   const reasoningTokens = nonNegativeOr(um.thoughtsTokenCount, previousReasoningTokens);
-  const candidateTokens = nonNegativeOr(um.candidatesTokenCount, undefined);
+  const candidateTokens = nonNegativeOr(um.candidatesTokenCount);
   const completionTokens =
     candidateTokens === undefined
-      ? nonNegativeOr(previousUsage.completion_tokens, undefined)
+      ? nonNegativeOr(previousUsage.completion_tokens)
       : candidateTokens + (reasoningTokens ?? 0);
   return { completionTokens, reasoningTokens };
 }
@@ -217,7 +234,7 @@ function resolveCompletionTokens(
 /** Resolve total tokens while preserving Gemini's first-zero and later-zero semantics. */
 function resolveTotalTokens(
   reportedTotalTokens: number | undefined,
-  previousUsage: Record<string, unknown>,
+  previousUsage: UsageSnapshot,
   previousTotalTokens: number | undefined,
   promptTokens: number | undefined,
   completionTokens: number | undefined
@@ -226,8 +243,7 @@ function resolveTotalTokens(
     typeof promptTokens === "number" && typeof completionTokens === "number"
       ? promptTokens + completionTokens
       : undefined;
-  return reportedTotalTokens === 0 &&
-    !Object.prototype.hasOwnProperty.call(previousUsage, "total_tokens")
+  return reportedTotalTokens === 0 && !Object.hasOwn(previousUsage, "total_tokens")
     ? derivedTotal
     : (reportedTotalTokens ?? previousTotalTokens ?? derivedTotal);
 }
@@ -238,29 +254,27 @@ function applyUsageMetadata(parsed: Record<string, unknown>, acc: GeminiSSEAccum
   if (!um) return;
 
   const previousUsage = acc.usage ?? {};
-  const previousPromptTokens = nonNegativeOr(previousUsage.prompt_tokens, undefined);
-  const previousTotalTokens = nonNegativeOr(previousUsage.total_tokens, undefined);
+  const previousPromptTokens = nonNegativeOr(previousUsage.prompt_tokens);
+  const previousTotalTokens = nonNegativeOr(previousUsage.total_tokens);
   const promptTokens = nonNegativeOr(um.promptTokenCount, previousPromptTokens);
   const { completionTokens, reasoningTokens } = resolveCompletionTokens(um, previousUsage);
   // Preserve the upstream total-zero semantics and the PR reasoning-inclusive counts.
   const totalTokens = resolveTotalTokens(
-    nonNegativeOr(um.totalTokenCount, undefined),
+    nonNegativeOr(um.totalTokenCount),
     previousUsage,
     previousTotalTokens,
     promptTokens,
     completionTokens
   );
 
-  const previousCachedTokens = (
-    previousUsage.prompt_tokens_details as { cached_tokens?: number } | undefined
-  )?.cached_tokens;
+  const previousCachedTokens = previousUsage.prompt_tokens_details?.cached_tokens;
   const cachedTokens = resolveCachedTokens(
     um,
     typeof promptTokens === "number" ? promptTokens : undefined,
     previousCachedTokens
   );
 
-  const nextUsage = {
+  const nextUsage: UsageSnapshot = {
     ...previousUsage,
     ...(typeof promptTokens === "number" ? { prompt_tokens: promptTokens } : {}),
     ...(typeof completionTokens === "number" ? { completion_tokens: completionTokens } : {}),
@@ -268,7 +282,7 @@ function applyUsageMetadata(parsed: Record<string, unknown>, acc: GeminiSSEAccum
     ...(typeof reasoningTokens === "number" && reasoningTokens > 0
       ? { completion_tokens_details: { reasoning_tokens: reasoningTokens } }
       : {}),
-  } as Record<string, unknown>;
+  };
   applyCacheEvidence(nextUsage, um, cachedTokens);
   acc.usage = nextUsage;
 }
@@ -276,7 +290,8 @@ function applyUsageMetadata(parsed: Record<string, unknown>, acc: GeminiSSEAccum
 /** Parse one `data:` line's JSON payload and fold it into the accumulator (best-effort). */
 function applyGeminiSSEDataLine(payload: string, acc: GeminiSSEAccumulator): void {
   try {
-    const parsed = JSON.parse(payload) as Record<string, unknown>;
+    const parsed = asRecord(JSON.parse(payload));
+    if (!parsed) return;
 
     const markdown = extractGeminiMarkdownShortcut(parsed);
     if (markdown) {
@@ -284,13 +299,11 @@ function applyGeminiSSEDataLine(payload: string, acc: GeminiSSEAccumulator): voi
       acc.sawContent = true;
     }
 
-    const response = (parsed.response ?? parsed) as Record<string, unknown>;
+    const response = asRecord(parsed.response ?? parsed);
     const candidates = response?.candidates;
-    const candidate = Array.isArray(candidates)
-      ? (candidates[0] as Record<string, unknown> | undefined)
-      : undefined;
+    const candidate = isList(candidates) ? asRecord(candidates[0]) : undefined;
 
-    applyCandidateContentParts(candidate, acc);
+    if (!applyCandidateContentParts(candidate, acc)) return;
     applyFinishReason(candidate, acc);
     applyUsageMetadata(parsed, acc);
   } catch {

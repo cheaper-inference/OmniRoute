@@ -3504,7 +3504,7 @@
     "ompRolesWillUpdate": "{count} ሚና(ዎች) ይዘምናል።",
     "ompNoModels": "ምንም የሚመረጡት ምንም ንቁ OmniRoute ሞዴሎች የሉም። መጀመሪያ አቅራቢን ያገናኙ።",
     "ompNotInstalled": "Oh My Pi ውቅር {path} ላይ አልተገኘም።",
-    "ompSaveDescription": "ሁሉን አቀፍ አቅራቢውን ለ ~/ ይጽፋል።omp/agent/models.yml እና OmniRoute-ባለቤትነት ያለው modelRoles ብቻ በ ~/ ውስጥ።omp/agent/config.yml (በጊዜ ማህተም የተደረገባቸው መጠባበቂያዎች ይቀመጣሉ፤ ሊተነተን የማይችል ፋይል በጭራሽ አይጻፍም)። በሌሎች አቅራቢዎች ላይ የሚጠቁሙ ሚናዎች ሳይነኩ ይቀራሉ። የፕሮጀክት የራሱ .omp/config.yml አሁንም በዚያ ፕሮጀክት ውስጥ ያሉትን ይሽራል።",
+    "ompSaveDescription": "omniroute አቅራቢውን ወደ ~/.omp/agent/models.yml ይጽፋል፣ በ ~/.omp/agent/config.yml ውስጥ ደግሞ የOmniRoute የሆኑትን modelRoles እሴቶች ብቻ ይጽፋል (በጊዜ ማህተም የተደረገባቸው መጠባበቂያዎች ይቀመጣሉ፤ ሊተነተን የማይችል ፋይል በጭራሽ አይተካም)። ወደ ሌሎች አቅራቢዎች የሚጠቁሙ ሚናዎች ሳይነኩ ይቀራሉ። የፕሮጀክቱ የራሱ .omp/config.yml አሁንም በዚያ ፕሮጀክት ውስጥ እነዚህን ይሽራል።",
     "title": "የCLI መሣሪያዎች",
     "classifierCompatTitle": "የራስ-ሰር ፈቃድ መድቢያ ተኳኋኝነት",
     "classifierCompatDescription": "ተለዋጭ መስመሮች ተዘግተው እንዳይከሽፉ፣ የClaude Code <code>--permission-mode auto</code> የደህንነት መድቢያን በሰው ሠራሽ የፍቀድ ምላሽ ይለፉት። በነባሪ ጠፍቷል።",
@@ -3780,7 +3780,7 @@
         "steps": {
           "1": {
             "title": "Cline CLI 3.x፡ አቅራቢውን በራሱ ትእዛዝ ያዘጋጁ",
-            "desc": "Cline CLI 3.x አቅራቢውን በ data/settings/providers.json ያቆያል (በነባሪ በ ~/.ክሊን)። ሲጀመር providers.json ገና ለሌላቸው አቅራቢዎች ብቻ የድሮውን globalState.json እና secrets.json ያስመጣል፣ስለዚህ ከላይ ያሉት መቼቶች የሚጠቀመውን አቅራቢ ላይቀይሩት ይችላሉ። አቅራቢውን በ Cline በራሱ ፋይል ለማቀናበር ይህን ትዕዛዝ አንድ ጊዜ ያሂዱ። OMNIROUTE_API_KEY ወደ የእርስዎ OmniRoute API ቁልፍ ያቀናብሩ እና MODEL_ID ከ OmniRoute በሞዴል መታወቂያ ይተኩ።"
+            "desc": "Cline CLI 3.x አቅራቢውን በ data/settings/providers.json ውስጥ ያቆያል (በነባሪ በ ~/.cline ስር)። ሲጀምር providers.json ገና ለሌላቸው አቅራቢዎች ብቻ የድሮውን globalState.json እና secrets.json ያስመጣል፣ ስለዚህ ከላይ ያሉት መቼቶች የሚጠቀምበትን አቅራቢ ላይቀይሩት ይችላሉ። አቅራቢውን በ Cline በራሱ ፋይል ውስጥ ለማቀናበር ይህን ትዕዛዝ አንድ ጊዜ ያሂዱ። OMNIROUTE_API_KEY ን ወደ የእርስዎ OmniRoute API ቁልፍ ያቀናብሩ እና MODEL_ID ን ከ OmniRoute በተገኘ የሞዴል መታወቂያ ይተኩ።"
           }
         }
       },
@@ -3838,7 +3838,7 @@
         "steps": {
           "1": {
             "title": "OpenCodeን ይጫኑ",
-            "desc": "በ npm ጫን፡ npm ጫን -g @opencode/cli@latest"
+            "desc": "በ npm ጫን፡ npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API ቁልፍ"
@@ -3871,7 +3871,7 @@
           },
           "3": {
             "title": "OmniRoute አዋቅር",
-            "desc": "አሂድ: omniroute setup-omp — ሁሉን አቀፍ አቅራቢውን ወደ ~/ ይጽፋል።omp/agent/models.yml እና ሞዴል ሚናዎች ወደ ~/.omp/agent/config.yml."
+            "desc": "አሂድ: omniroute setup-omp — omniroute አቅራቢውን ወደ ~/.omp/agent/models.yml፣ የሞዴል ሚናዎችን ደግሞ ወደ ~/.omp/agent/config.yml ይጽፋል።"
           },
           "4": {
             "title": "ሞዴል ይምረጡ"
@@ -3885,9 +3885,9 @@
           }
         },
         "notes": {
-          "0": "Oh My Pi ብጁ OpenAI-ተኳሃኝ አቅራቢዎችን ከ ~/ ያነባል።omp/agent/models.yml. OmniRoute እራሱን እንደ አቅራቢ ያክላል በራስ-ግኝት — ሞዴሎች በ omp's/model menu ውስጥ በራስ-ሰር ይታያሉ።",
+          "0": "Oh My Pi ብጁ OpenAI-ተኳሃኝ አቅራቢዎችን ከ ~/.omp/agent/models.yml ያነባል። OmniRoute በራስ-ግኝት እራሱን እንደ አቅራቢ ያክላል — ሞዴሎች በ omp /model ምናሌ ውስጥ በራስ-ሰር ይታያሉ።",
           "1": "መንገዶችን አዋቅር ~/.omp/agent/models.yml (አቅራቢዎች) እና ~/.omp/agent/config.yml (ሞዴል ሚናዎች)",
-          "2": "omp's /model picker mirrors OmniRoute's /v1/ሞዴሎች አንድ ለአንድ (ኮምቦስ እና image/free-tier ካታሎጎች ተካትተዋል)። በ `omp models find PATTERN` ጠባብ ወይም ፒን ሚናዎች በ `omniroute setup-omp --role ROLE=MODEL_ID`."
+          "2": "omp's /model picker mirrors OmniRoute's /v1/models አንድ ለአንድ (ኮምቦስ እና image/free-tier ካታሎጎች ተካትተዋል)። በ `omp models find PATTERN` ጠባብ ወይም ፒን ሚናዎች በ `omniroute setup-omp --role ROLE=MODEL_ID`."
         }
       },
       "kiro": {
@@ -3915,7 +3915,7 @@
         "steps": {
           "1": {
             "title": "Crush ን ጫን",
-            "desc": "ጠመቃ መጫን charmbracelet/tap/crush, ወይም npm ጫን -g @charmland/crush"
+            "desc": "brew install charmbracelet/tap/crush, ወይም npm install -g @charmland/crush"
           },
           "2": {
             "title": "API ቁልፍ",
@@ -3927,11 +3927,11 @@
           },
           "4": {
             "title": "አቅራቢውን ይፃፉ",
-            "desc": "ሁሉን አቀፍ ማዋቀር-መጨፍለቅ ያሂዱ። omniroute የሚባል የ openai-compat አቅራቢን ወደ ~/ ያክላል።config/crush/crush.json እና የቀረውን ፋይል ያቆያል. ከዚያ መፍጨት ይጀምሩ እና የ OmniRoute ሞዴል ይምረጡ።"
+            "desc": "omniroute setup-crush ያሂዱ። omniroute የሚባል የ openai-compat አቅራቢን ወደ ~/.config/crush/crush.json ያክላል እና የቀረውን ፋይል ያቆያል። ከዚያ crush ን ያስጀምሩ እና የ OmniRoute ሞዴል ይምረጡ።"
           }
         },
         "notes": {
-          "0": "የ Crush አይነት አንትሮፖኒክ (ወይም መልእክቶች) አቅራቢው /v1/መልእክቶችን ወደ ቤዝ_url ይጨመራል፣ ስለዚህ OmniRoute ስርወ URL ያለ/v1 ይስጡት። በ/v1 የሚያልቅ ቤዝ_ዩአርኤል የCrush ጥያቄን/v1/v1/messages ያደርጋል፣ይህም OmniRoute የሚያገለግል ነው። ማዋቀር-ክራሽ የሚጽፈው openai-compat አቅራቢ /v1."
+          "0": "የ Crush አይነት አንትሮፖኒክ (ወይም መልእክቶች) አቅራቢው /v1/messagesን ወደ ቤዝ_url ይጨመራል፣ ስለዚህ OmniRoute ስርወ URL ያለ/v1 ይስጡት። በ/v1 የሚያልቅ ቤዝ_ዩአርኤል የCrush ጥያቄን/v1/v1/messages ያደርጋል፣ይህም OmniRoute የሚያገለግል ነው። ማዋቀር-ክራሽ የሚጽፈው openai-compat አቅራቢ /v1."
         }
       },
       "windsurf": {
@@ -7140,7 +7140,7 @@
     "mistralVibeTransportAcp": "ACP harness (vibe-acp — የሚመከር)",
     "mistralVibeTransportHttp": "ቀጥታ HTTP (api.mistral.ai)",
     "mistralVibeTransportHintAcp": "የ Mistral ኦፊሴላዊ የ vibe-acp stdio ትጥቆችን ያስኬዳል ስለዚህ ጥያቄዎች ከ Vibe የደንበኝነት ምዝገባ በጀት ጋር ይቆጠራሉ።",
-    "mistralVibeTransportHintHttp": "ቀጥታ/v1/ቻት/ማጠናቀቂያ ጥያቄዎችን ወደ api.mistral.ai ይልካል (የ Vibe attribution ካልነቃ በስተቀር) በapi_budget ላይ ያሉ ሂሳቦች።",
+    "mistralVibeTransportHintHttp": "ቀጥታ /v1/chat/completions ጥያቄዎችን ወደ api.mistral.ai ይልካል (የ Vibe attribution ካልነቃ በስተቀር) በapi_budget ላይ ያሉ ሂሳቦች።",
     "mistralVibeAcpTextOnlyNotice": "የምስል ግብዓት እና የመሳሪያ ጥሪ በቀጥታ HTTP ላይ ብቻ ይሰራሉ። የ ACP መታጠቂያው አንድ የጽሑፍ መጠየቂያ ይቀበላል፣ስለዚህ OmniRoute ምስሎችን እና መሳሪያዎችን ከጥያቄው ውጭ ይተዋል፣ያደረጋቸውን ምዝግቦች ይመዘግባል እና ግንኙነቱ ACP በሚጠቀምበት ጊዜ ሁለቱንም የዚህ አገልግሎት አቅራቢ አቅም አይዘረዝርም።",
     "mistralVibeRuntimeReady": "vibe-acp ዝግጁ ({command})",
     "mistralVibeRuntimeMissing": "vibe-acp ሁለትዮሽ በ PATH ወይም በነባሪ የመጫኛ መንገዶች ላይ አልተገኘም። mistral-vibeን ጫን፣ ወይም VIBE_ACP_BIN ለሌላ ቦታ በአገልጋዩ ላይ አዘጋጅ።",
@@ -7830,7 +7830,7 @@
       "ant-ling": "በAnt Ling API ኮንሶል (https://chat.ant-ling.com/open) ይመዝገቡና የAPI ቁልፍ ይፍጠሩ፣ ከዚያም እዚህ ይለጥፉት። OmniRoute የውይይት ትራፊክን ወደ https://api.ant-ling.com/v1/chat/completions ያስተላልፋል፤ አቅራቢው ከOpenAI ጋር ተኳኋኝ ሲሆን ከAnthropic ጋር ተኳኋኝ የሆነ በይነገጽም ያቀርባል።",
       "api-airforce": "የAPI ቁልፍዎን ከhttps://panel.api.airforce ያግኙ — ከOpenAI ጋር ተኳኋኝ endpoint በhttps://api.airforce/v1",
       "arcee-ai": "የAPI ቁልፍን ከarcee.ai ያግኙ",
-      "ashna": "በ https://app.ashna.ai (Account → API) ላይ API ቁልፍ ይፍጠሩ፣ ከዚያ እዚህ ይለጥፉት። OmniRoute መንገዶች የውይይት ትራፊክ ወደ https://api.ashna.ai/v1/api/chat/completions; አስተናጋጁ እንዲሁ የአንትሮፖክ መልእክቶችን እና OpenAI ምላሾችን ይናገራል፣ እና የቀጥታ/ሞዴሎች ካታሎግ (~ 88 ids) ከወለሉ ላይ ተገኝቷል።",
+      "ashna": "በ https://app.ashna.ai (Account → API) ላይ API ቁልፍ ይፍጠሩ፣ ከዚያ እዚህ ይለጥፉት። OmniRoute መንገዶች የውይይት ትራፊክ ወደ https://api.ashna.ai/v1/api/chat/completions; አስተናጋጁ እንዲሁ የአንትሮፖክ መልእክቶችን እና OpenAI ምላሾችን ይናገራል፣ እና የቀጥታ /models ካታሎግ (~ 88 ids) ከወለሉ ላይ ተገኝቷል።",
       "gapgpt": "የ API ቁልፍን በ https://gapgpt.app ይግዙ (የፋርስ የሱቅ ፊት፣ ቁልፎች በደቂቃዎች ውስጥ)፣ ከዚያ እዚህ ይለጥፉ። OmniRoute መስመሮች የውይይት ትራፊክ ወደ https://api.gapgpt.app/v1/chat/completions; የ ~ 129-መታወቂያ የቀጥታ ካታሎግ ከወለሉ ላይ ተገኝቷል። በኢራን የተስተናገደ ቅብብል — ከኢራን በቀጥታ OpenAI/Anthropic መዳረሻ ከታገደበት ጥቅም ላይ ይውላል።",
       "hooshyar": "በኢራን የሚስተናገደው OpenAI-ተኳሃኝ መግቢያ በር። ቁልፎች የሚሰጡት በአገልግሎት ኦፕሬተር ነው (በሚፃፍበት ጊዜ ምንም አይነት የህዝብ የግል አገልግሎት ምዝገባ የለም) እና የተሰጠው ቶከኖች ጊዜው ያልፍበታል፣ስለዚህ ጥሪው ሲመለስ ያድሱ 402. OmniRoute መስመሮች ትራፊክን ወደ https://wqai.morvism.ir/v1/chat/completions; ሲወያዩ ባለ 10-መታወቂያ የቀጥታ ካታሎግ ወደ ላይ ተገኝቷል።",
       "azure-ai": "Foundry የማሰማሪያ ስሞችን እንደ ሞዴሎች በመጠቀም የOpenAI v1 በይነገጽን ይጠቀማል። OmniRoute የroot resource URLsን ለv1 chat እና /models endpoints ያስተካክላል።",
@@ -8020,7 +8020,7 @@
       "codex": "OpenAI Codexን በነባሩ OAuth ፍሰት ያገናኙ።",
       "qwen": "Qwen Codeን በነባሩ OAuth ፍሰት ያገናኙ።",
       "github-models": "በgithub.com/settings/tokens ላይ 'models: read' ወሰን ያለው GitHub PAT ይፍጠሩ",
-      "mistral-vibe": "Mistral Vibe CLI በአሳሽ PKCE መግቢያ በኩል ያገናኙ፣ የአካባቢዎን ~/ ያስመጡ።vibe/.env ቁልፍ፣ ወይም Vibe API ቁልፍ ለጥፍ።",
+      "mistral-vibe": "Mistral Vibe CLI ን በአሳሽ PKCE መግቢያ በኩል ያገናኙ፣ የአካባቢዎን ~/.vibe/.env ቁልፍ ያስመጡ፣ ወይም የ Vibe API ቁልፍ ይለጥፉ።",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} የአቅራቢውን ቤተኛ የሞዴል መለያዎች ይቀበላል። ከ/models ያስመጡ ወይም ለማስተላለፍ ብጁ መለያዎችን ያክሉ።",
@@ -10439,10 +10439,10 @@
     "catalogVisibilityHint": "የተደበቁ የሞዴል መለያዎች በተመሳሳይ የመዳረሻ ፈቃዶች መጠራት ይችላሉ።",
     "exposeCombosOnly": "በ /v1/models ውስጥ ጥምረቶችን ብቻ ዘርዝር",
     "exposeCombosOnlyDesc": "ሞዴሎችን በራስ-ሰር የሚያገኙ ደንበኞች ጥሬ የአቅራቢ ሞዴሎችን ሳይሆን የእርስዎን ጥምረቶች (እና ካልተደበቁ auto/*) ያያሉ። ግልጽ የ provider/model መለያዎች መተላለፋቸውን ይቀጥላሉ።",
-    "leanCatalog": "ዘንበል ካታሎግ በ /v1/ሞዴሎች",
+    "leanCatalog": "ዘንበል ካታሎግ በ /v1/models",
     "leanCatalogDesc": "ለንጹህ ዝርዝር አንድ ማብሪያ / ማጥፊያ፡ ራስ-ሰር ይደብቃል/* ፣ ምንም ማሰብ/* እና ጥረት-ቅጥያ መታወቂያዎች (-low/-medium/-high) እና እያንዳንዱን ሞዴል አንድ ጊዜ በቀኖናዊው አቅራቢ ቅድመ ቅጥያ ይዘረዝራል። የእራስዎ ጥንብሮች ይቆያሉ. የተደበቁ መታወቂያዎች በግልጽ ሲላኩ ማዘዋወራቸውን ይቀጥላሉ።",
     "catalogProviderInName": "አቅራቢውን በሞዴል ስሞች አሳይ",
-    "catalogProviderInNameDesc": "እያንዳንዱን የሞዴል ስም በ/v1/ሞዴሎች ከሚያገለግለው አቅራቢ ጋር ያበቃል፣ ለምሳሌ \"Claude Haiku 5.5 · OpenRouter\"። ስሙን ብቻ የሚያሳዩ ደንበኞችን ይረዳል። መታወቂያ እና ማዘዋወር አልተለወጡም።",
+    "catalogProviderInNameDesc": "እያንዳንዱን የሞዴል ስም በ /v1/models ከሚያገለግለው አቅራቢ ጋር ያበቃል፣ ለምሳሌ \"Claude Haiku 5.5 · OpenRouter\"። ስሙን ብቻ የሚያሳዩ ደንበኞችን ይረዳል። መታወቂያ እና ማዘዋወር አልተለወጡም።",
     "catalogScopeTitle": "የModels API ዝርዝር",
     "catalogScopeDesc": "GET /v1/models ለዚህ ቁልፍ የሚያሳየው። ዝርዝሩን ማጥበብ ቁልፉ ሊጠራቸው የሚችላቸውን በፍጹም አይቀይርም።",
     "catalogScopeAll": "ሁለቱም",
@@ -12741,7 +12741,7 @@
     "privacySection7Title": "7. መብቶችዎ",
     "privacySection7TextStart": "ሁሉም ውሂብ በአካባቢው ስለሚከማች ሙሉ ቁጥጥር አለዎት። ውሂብዎን በማንኛውም ጊዜ የ",
     "privacySection7TextEnd": "ማውጫውን በማስወገድ ወይም በዳሽቦርዱ ውስጥ ያሉትን የውሂብ ጎታ ምትኬ እና መልሶ ማግኛ ባህሪያት በመጠቀም መሰረዝ ይችላሉ።",
-    "privacyRadarStarForget": "ራዳርን ማጥፋት ወይም <code>ሁለንተናዊ ራዳር ኮከብ --forget</code> ማስኬድ የተጠቃሚ ስምን፣ ማለፊያውን እና የ GitHub ፍቃድን ከማሽንዎ ይሰርዛል። በ GitHub ላይ ያለውን ፍቃድ ለመሻር በመተግበሪያዎች ስር በ GitHub ቅንጅቶችዎ ውስጥ ያስወግዱት።",
+    "privacyRadarStarForget": "ራዳርን ማጥፋት ወይም <code>omniroute radar star --forget</code> ማስኬድ የተጠቃሚ ስምን፣ ማለፊያውን እና የ GitHub ፍቃድን ከማሽንዎ ይሰርዛል። በ GitHub ላይ ያለውን ፍቃድ ለመሻር በመተግበሪያዎች ስር በ GitHub ቅንጅቶችዎ ውስጥ ያስወግዱት።",
     "termsSection1Title": "1. አጠቃላይ እይታ",
     "termsSection1Text": "OmniRoute ሙሉ በሙሉ በእርስዎ ማሽን ላይ የሚሠራ፣ በአካባቢያዊ አሠራር ላይ ያተኮረ AI API ፕሮክሲ ራውተር ነው። ጥያቄዎችን የጭነት ማመጣጠን፣ በብልሽት ጊዜ ወደ ሌላ አቅራቢ መቀየር እና የአጠቃቀም ክትትልን በመጠቀም ወደ በርካታ AI አቅራቢዎች ያዘዋውራል።",
     "termsSection2Title": "2. የተጠቃሚ ኃላፊነቶች",
@@ -14510,7 +14510,7 @@
     "onboardingTabClaudeCode": "ክላውድ ኮድ",
     "onboardingTabShell": "ዛጎል",
     "onboardingTabDesktop": "ክላውድ ዴስክቶፕ",
-    "onboardingSettingsHelp": "ይህን env ብሎክ ወደ ~/ ያክሉ።claude/settings.json, ከዚያ ክላውድ ኮድን እንደገና ያስጀምሩ.",
+    "onboardingSettingsHelp": "ይህን env ብሎክ ወደ ~/.claude/settings.json ያክሉ፣ ከዚያ Claude Code ን እንደገና ያስጀምሩ።",
     "onboardingSettingsBlockLabel": "የክላውድ ኮድ ቅንብሮች",
     "onboardingShellHelp": "ለ bash ወይም zsh. ክላውድ ኮድን ከመጀመርዎ በፊት እነዚህን መስመሮች ያሂዱ ወይም በፋይል ውስጥ ያስቀምጧቸው እና በምንጭ ይጫኑት።",
     "onboardingProfilePublic": "የህዝብ አድራሻ",
@@ -16279,7 +16279,7 @@
       },
       "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED": {
         "label": "በማይተላለፉ መልዕክቶች ላይ አንትሮፒክ መለያ ራስጌዎች",
-        "description": "እንዲሁም በዥረት የማይለቀቁ/v1/መልዕክቶች ምላሾች ላይ ወደ ላይ ያለውን አንትሮፖክ-ተመን-* እና አንትሮፖክ-ድርጅት-መታወቂያ ራስጌዎችን በዥረት መልቀቅ (ወደ ፊት፣ ራስ-ሰር ወይም ስትሪፕ) በተመሳሳይ የቁልፍ ፖሊሲ ያስተላልፉ። በነባሪነት ጠፍቷል፡-የዥረት ያልሆኑ ምላሾች እንደበፊቱ ምንም የወራጅ አንትሮፒክ መለያ ራስጌዎችን አይያዙም።"
+        "description": "እንዲሁም በዥረት የማይለቀቁ /v1/messages ምላሾች ላይ ወደ ላይ ያለውን አንትሮፖክ-ተመን-* እና አንትሮፖክ-ድርጅት-መታወቂያ ራስጌዎችን በዥረት መልቀቅ (ወደ ፊት፣ ራስ-ሰር ወይም ስትሪፕ) በተመሳሳይ የቁልፍ ፖሊሲ ያስተላልፉ። በነባሪነት ጠፍቷል፡-የዥረት ያልሆኑ ምላሾች እንደበፊቱ ምንም የወራጅ አንትሮፒክ መለያ ራስጌዎችን አይያዙም።"
       },
       "APIKEY_QUOTA_REFRESH_ENABLED": {
         "label": "ኤፒአይ-ቁልፍ ኮታ አድስ እና Kimi ገደብ ውርስ",
@@ -16625,7 +16625,7 @@
       "sourceOldUnknown": "የመጨረሻው የዝማኔ ቀን አይታወቅም። የመጨረሻውን የተፈረመ ቅጂ በማሳየት ላይ።",
       "sourceReleaseNewer": "የዚህ ስሪት ካታሎግ ካለፈው የራዳር ዝመና የበለጠ አዲስ ነው፣ ስለዚህ በምትኩ ይታያል።",
       "refreshNow": "አሁን አዘምን",
-      "decideNote": "ማዘዋወር፣/v1/ሞዴሎች እና አውቶማቲክ የሚጠቀሙት ከዚህ ስሪት ጋር የተላከውን ካታሎግ ብቻ ነው። የራዳር ዝመናዎች ይህ ገጽ የሚያሳየውን ይለውጣሉ እንጂ OmniRoute መስመሮችን አይቀይሩም።",
+      "decideNote": "ማዘዋወር፣ /v1/models እና አውቶማቲክ የሚጠቀሙት ከዚህ ስሪት ጋር የተላከውን ካታሎግ ብቻ ነው። የራዳር ዝመናዎች ይህ ገጽ የሚያሳየውን ይለውጣሉ እንጂ OmniRoute መስመሮችን አይቀይሩም።",
       "promosTitle": "ንቁ ማስተዋወቂያዎች (በጊዜ የተገደበ)",
       "promosExtra": "+{tokens} በዚህ ወር የሚቆዩ ሳሉ ({count, plural, one {# ማስተዋወቂያ} other {# ማስተዋወቂያዎች}})። በጊዜ የተገደበ እና የኦፊሴላዊው አሃዞች አካል አይደለም.",
       "promosOnBig": "+{promo} በንቃት ማስተዋወቂያዎች · {bigTotal} ከንቁ ማስተዋወቂያዎች ጋር",
@@ -17843,7 +17843,7 @@
     "dismissAriaLabel": "ዝጋ"
   },
   "featureFlagOmnirouteDisableThinkingLevelVariantsDescription": "በ/v1/models ካታሎግ ውስጥ የአስተሳሰብ ደረጃ ተለዋጮችን (ለምሳሌ -low, -medium, -high) ማመንጨትን አሰናክል።",
-  "featureFlagAgentSessionMessagesEnabledDescription": "ለኮዲንግ-ወኪል ክፍለ ጊዜዎች ቀለል ያሉ ምልልሶችን (የተጠቃሚ መጠየቂያ፣ የረዳት ምላሽ፣ መሳሪያዎች ተብለው ይጠራሉ) ይቅረጹ እና በ GET /v1/me/sessions/{id}/መልእክቶች ለክፍለ-ጊዜው ባለቤት ያጋልጧቸው። በነባሪ ጠፍቷል፡ ይህ ጥቆማ ካልነቃ በስተቀር ማዞሪያዎች አይያዙም። ለ noLog API ቁልፎች በጭራሽ አልተያዙም።",
+  "featureFlagAgentSessionMessagesEnabledDescription": "ለኮዲንግ-ወኪል ክፍለ ጊዜዎች ቀለል ያሉ ምልልሶችን (የተጠቃሚ መጠየቂያ፣ የረዳት ምላሽ፣ መሳሪያዎች ተብለው ይጠራሉ) ይቅረጹ እና በ GET /v1/me/sessions/{id}/messages ለክፍለ-ጊዜው ባለቤት ያጋልጧቸው። በነባሪ ጠፍቷል፡ ይህ ጥቆማ ካልነቃ በስተቀር ማዞሪያዎች አይያዙም። ለ noLog API ቁልፎች በጭራሽ አልተያዙም።",
   "featureFlagStreamLengthContinuationEnabledDescription": "የነጠላ ምርጫ የውይይት ማጠናቀቂያ ዥረት ቀደም ሲል ጽሁፍ ያደረሰው በጅረት የማጠናቀቂያ_ምክንያት ርዝመት ሲጨርስ፣ ያንን ተርሚናል በመያዝ ONE ለተመሳሳይ የአቅራቢ ግንኙነት ተጨማሪ ጥያቄ ያቅርቡ፣ በቀረበው ጽሑፍ ቀድሞ ተሞልቶ፣ መልሱ እንዲቀጥል ያድርጉ። ተጨማሪው ጥያቄ የተገደበ ነው፡ ቢበዛ 2048 ተጨማሪ የውጤት ቶከኖች፣ 30 ሰከንድ እና 64 KiB የተያዙ ክፈፎች። ደንበኛው አሁንም አንድ ነጠላ ተርሚናል እና አንድ [DONE] ይቀበላል፣ እና የሚቀበለው አጠቃቀም ሁለቱንም ግድያዎች ይጨምራል (ተጨማሪው እንደገና ሙሉ ጥያቄ ያስከፍላል)። ደንበኛው በራሱ ያስቀመጠው ገደብ (max_tokens፣max_completion_tokens፣max_output_tokens) በጭራሽ አይራዘምም፡ ሲበላ ወይም ቀሪው የማይታወቅ፣ ምንም ተጨማሪ ጥያቄ የለም። በመሳሪያ ጥሪዎች፣ እምቢታዎች፣ በርካታ ምርጫዎች፣ ኦዲዮ ወይም የተገናኘ ክፍለ ጊዜ መዞሪያዎች አይቀጥሉም። ቅጥያው ካልተሳካ፣ ከቆመ ወይም የተላከውን ጽሑፍ መጨረሻ ካላስተጋባ፣ ዋናው የርዝመት ተርሚናል ሳይለወጥ ይደርሳል። በነባሪ ጠፍቷል፡ ባንዲራ ከዥረቱ ላይ ክፈፎች ባይት ለባይት አልተለወጡም እና ምንም ተጨማሪ ጥያቄ አልቀረበም።",
   "featureFlagComboReasoningHoldbackEnabledDescription": "ተከታታይ ጥምር ዥረት የሚለቀቅ የውይይት ማጠናቀቂያ ዒላማ ማመዛዘን የመጀመሪያ የመልስ ማስመሰያው እስኪመጣ ድረስ ይመልስ፣ ዥረቱን ከመፈፀም ይልቅ ማመዛዘን የሚጀምረው። በራሳቸው ውቅር ከ `retainReasoningBeforeAnswer: true` ጋር መርጠው የገቡ ጥንብሮች ብቻ ናቸው የሚነኩት። የአለምአቀፍ ጥምር ነባሪዎች በጭራሽ አይሰጡትም። በመያዝ ላይ፣ ቢበዛ 64 KiB ይቀመጣል እና የዒላማው ቀሪ የመጀመሪያ-ውጤት ባጀት አሁንም ተፈጻሚ ነው። በምክንያት ወቅት ኢላማው ከተቆረጠ ወይም ጊዜው ካለፈ፣ ጥምርው ወደ ቀጣዩ ኢላማው ይሄዳል። የተያዘው የማመዛዘን ጽሑፍ ወደ ዒላማው ይተላለፋል፣ በዋና የስርዓት መልእክት ውስጥ እንደ ታማኝ ያልሆነ መረጃ ተጠቅሷል፣ የዒላማው አቅራቢ በኮምቦ `reasoningCheckpointProviders` ውስጥ ሲዘረዝር ብቻ ነው። አለበለዚያ ቀጣዩ ኢላማ ዋናውን ጥያቄ ይቀበላል. የተፈረመ፣ የተመሰጠረ ወይም የተደበቀ ምክንያት በጭራሽ አይተላለፍም። የነጠላ ምርጫ ጥያቄዎች ያለመሳሪያዎች፣ የመሳሪያ ታሪክ ወይም የታሰረ ክፍለ ጊዜ ብቻ። በነባሪነት ጠፍቷል፡ ባንዲራ ከጠፋ፣ ወይም ያለ ጥምር መርጦ መግባት፣ ምክንያታዊነት ለደንበኛው በደረሰ ጊዜ ይደርሳል።",
   "featureFlagComboStreamCheckpointEnabledDescription": "ተከታታይ ጥምር ዥረቱን በውድቀት ከማብቃት ይልቅ ዥረቱ ሲቆረጥ የውጽአት ማጠናቀቂያ በሚቀጥለው ኢላማው ላይ ይመልስ። በራሳቸው ውቅር ከ `resumeStreamFromCheckpoint: true` ጋር መርጠው የገቡ ጥንብሮች ብቻ ናቸው የሚነኩት፣ እና በኮምቦው `reasoningCheckpointProviders` ውስጥ የተዘረዘሩት አቅራቢዎች ብቻ ስራውን ሊረከቡ ይችላሉ። የአለምአቀፍ ጥምር ነባሪዎች ሁለቱንም አይሰጡም። ቀደም ሲል የቀረበው ጽሑፍ እና ግልጽ ምክንያት (ቢበዛ 64 KiB) ለተተኪው እንደ ታማኝ ያልሆነ መረጃ ከተጠቀሰው ትክክለኛ መልህቅ ጋር ማስተጋባት አለበት ። ደንበኛው የሚቀበለው መልህቁን ተከትሎ የሚመጣውን ብቻ ነው, በተመሳሳይ የዥረት መታወቂያ, እና ተተኪው ሙሉ በሙሉ ይነበባል (ቢበዛ 64 KiB, 30 s) እና አንዳቸውም ከመላካቸው በፊት ምልክት ይደረግበታል. የተዘረዘረ ዒላማ ከሌለ ማሚቱ አይዛመድም ፣ መተኪያው አልተሳካም ወይም የፍተሻ ነጥቡ አልተጠናቀቀም ፣ ደንበኛው የተቀበለውን ይይዝ እና ዋናውን ውድቀት ያገኛል። የነጠላ ምርጫ ጥያቄዎች ያለመሳሪያዎች፣ የመሳሪያ ታሪክ ወይም የታሰረ ክፍለ ጊዜ ብቻ። ለጥያቄው ተፈጻሚ ቢሆንም፣ ከተቆረጠ በኋላ ያው ዒላማው መቀጠሉ ለእሱ ምርት ይሰጣል። በነባሪነት ጠፍቷል፡ ባንዲራ ከጠፋ፣ ወይም ያለ ጥምር መርጦ መግባት፣ መቁረጥ ዥረቱን እንደበፊቱ ያበቃል።",

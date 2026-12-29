@@ -44,6 +44,12 @@ import {
   promptCacheTargetIdentity,
   resolveOccupancySessionKey,
 } from "./promptCacheAffinity.ts";
+import {
+  findHeldTarget,
+  normalizeStickinessMessages,
+  resolveDisableSessionStickiness,
+} from "./sessionStickiness.ts";
+import { splitFingerprintPin } from "./fingerprintExpansion.ts";
 import type { ResetWindowConfig } from "./quotaScoring.ts";
 import {
   _registerExecutionCandidates,
@@ -96,6 +102,7 @@ export interface ResolveAutoStrategyDeps {
     bypassProviderQuotaPolicy?: boolean;
     sessionId?: string | null;
     occupancySessionKey?: string | null;
+    apiKeyId?: string | null;
     /** Per-request X-OmniRoute-Mode value (#6024/#6025). */
     mode?: string | null;
     /** Per-request X-OmniRoute-Budget value in USD (#6023). */
@@ -264,6 +271,37 @@ function getAutoFallbackTargets(
 }
 
 /**
+ * The candidate already serving this conversation, or null when the draw is free to pick: a new
+ * conversation, stickiness turned off, or an account that cannot serve this caller's next turn.
+ */
+async function findHeldCandidate(
+  deps: ResolveAutoStrategyDeps,
+  targets: ResolvedComboTarget[],
+  candidates: AutoProviderCandidate[]
+): Promise<AutoProviderCandidate | null> {
+  const { body, combo, config, settings, relayOptions } = deps;
+  if (resolveDisableSessionStickiness(config, settings)) return null;
+  const target = await findHeldTarget(targets, normalizeStickinessMessages(body), combo.name, {
+    sessionKey: relayOptions?.occupancySessionKey,
+    callerScope: relayOptions?.apiKeyId,
+  });
+  if (!target) return null;
+  const account = target.connectionId ?? target.stickyPreferredConnectionId ?? "";
+  const keyScope = normalizeAutoConnectionScope(deps.apiKeyAllowedConnections);
+  if (keyScope && !keyScope.has(splitFingerprintPin(account)?.realConnectionId ?? account)) {
+    return null;
+  }
+  // A step that names no account becomes one candidate per account, with the account in its key.
+  const keys = [target.executionKey, `${target.executionKey}@${account}`];
+  return (
+    candidates.find(
+      (candidate) =>
+        keys.includes(candidate.executionKey) && candidate.circuitBreakerState !== "OPEN"
+    ) ?? null
+  );
+}
+
+/**
  * Resolve target ordering for the `auto` combo strategy.
  *
  * Extracted verbatim from `handleComboChat`'s auto-strategy branch (now selected by the
@@ -388,7 +426,7 @@ export async function resolveAutoStrategyOrder(
     if (
       mediaRequirements.requiresVision &&
       combo.type === "auto" &&
-      isVisionCategoryAutoRoute(combo.id)
+      (combo.nativeVisionOnly === true || isVisionCategoryAutoRoute(combo.id))
     ) {
       eligibleTargets = eligibleTargets.filter((target) =>
         supportsNativeVision(target.providerId || target.provider, target.modelStr)
@@ -591,6 +629,7 @@ export async function resolveAutoStrategyOrder(
     healthyCandidates.length > 0 ? healthyCandidates : routableCandidates,
     accountPreferences
   );
+  const heldCandidate = await findHeldCandidate(deps, eligibleTargets, selectionCandidates);
   // G2: Register candidates so chatCore can mark quotaSoftPenalty via setCandidateQuotaSoftPenalty.
   // The token names this execution's bucket: only this request can release it.
   const candidateToken = deps.candidateToken ?? nextExecutionCandidateToken();
@@ -620,6 +659,7 @@ export async function resolveAutoStrategyOrder(
             sla: slaPolicy,
             weights,
             explorationRate,
+            heldCandidate,
             manifestHint: autoManifestHint,
             messages: body.messages,
             nadir: nadirConfig,
@@ -661,6 +701,7 @@ export async function resolveAutoStrategyOrder(
             budgetFallback,
             estimatedInputTokens,
             explorationRate,
+            heldCandidate,
             manifestHint: autoManifestHint,
           },
           selectionCandidates,

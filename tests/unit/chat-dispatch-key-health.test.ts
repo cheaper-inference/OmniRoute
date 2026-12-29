@@ -16,6 +16,8 @@ const {
   isCurrentApiKeyFailure,
 } = await import("../../src/lib/db/providers.ts");
 const { POST } = await import("../../src/app/api/v1/chat/completions/route.ts");
+const { handleChat } = await import("../../src/sse/handlers/chat.ts");
+const { initTranslators } = await import("../../open-sse/translator/index.ts");
 const { getAllKeyHealth, recordKeyTerminal } =
   await import("../../open-sse/services/apiKeyRotator.ts");
 
@@ -33,18 +35,21 @@ test.after(() => {
   fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
-function chat(prompt: string, stream = false): Promise<Response> {
-  return POST(
-    new Request("http://localhost/v1/chat/completions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-OmniRoute-No-Cache": "true" },
-      body: JSON.stringify({
-        model: "openai/gpt-4o-mini",
-        messages: [{ role: "user", content: prompt }],
-        stream,
-      }),
-    })
-  );
+// A streaming request skips the route: past 1 s the route answers 200 to keep the connection
+// open, so on a slow machine the test would read that status instead of the upstream refusal.
+async function chat(prompt: string, stream = false): Promise<Response> {
+  const request = new Request("http://localhost/v1/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-OmniRoute-No-Cache": "true" },
+    body: JSON.stringify({
+      model: "openai/gpt-4o-mini",
+      messages: [{ role: "user", content: prompt }],
+      stream,
+    }),
+  });
+  if (!stream) return POST(request);
+  await initTranslators();
+  return handleChat(request);
 }
 
 function refused() {
