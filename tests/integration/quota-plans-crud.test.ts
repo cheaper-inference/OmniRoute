@@ -75,6 +75,7 @@ test("GET /api/quota/plans returns catalog providers (codex, kimi, etc.)", async
   assert.equal(res.status, 200);
   const body = listResponse.parse(await res.json());
   // Known providers from planRegistry
+  assert.ok(Array.isArray(body.plans));
   const providers = body.plans.map((p) => p.provider);
   assert.ok(providers.includes("codex"), "Should include codex from catalog");
   assert.ok(providers.includes("kimi"), "Should include kimi from catalog");

@@ -111,7 +111,7 @@ test("GET /api/quota/preview with valid params → { decision } with kind", asyn
   const res = await previewRoute.GET(req);
   assert.equal(res.status, 200);
 
-  previewResponse.parse(await res.json());
+  assert.ok(["allow", "block"].includes(previewResponse.parse(await res.json()).decision.kind));
 });
 
 test("GET /api/quota/preview is dry-run: store counters unchanged after call", async () => {
@@ -131,7 +131,7 @@ test("GET /api/quota/preview is dry-run: store counters unchanged after call", a
   );
   const res = await previewRoute.GET(req);
   assert.equal(res.status, 200);
-  previewResponse.parse(await res.json());
+  assert.ok(["allow", "block"].includes(previewResponse.parse(await res.json()).decision.kind));
 
   // Post-peek value — must equal pre-peek (no consumption occurred)
   const after = await store.peek("dryrun-key", dim);
@@ -147,5 +147,5 @@ test("GET /api/quota/preview accepts optional estimatedUsd and estimatedRequests
   );
   const res = await previewRoute.GET(req);
   assert.equal(res.status, 200);
-  previewResponse.parse(await res.json());
+  assert.ok(["allow", "block"].includes(previewResponse.parse(await res.json()).decision.kind));
 });

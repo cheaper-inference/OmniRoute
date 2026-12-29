@@ -89,7 +89,9 @@ test("GET /api/settings/quota-store returns driver + redisUrlConfigured (not URL
   const req = await makeManagementSessionRequest("http://localhost/api/settings/quota-store");
   const res = await settingsRoute.GET(req);
   assert.equal(res.status, 200);
-  await readSettings(res);
+  const settings = await readSettings(res);
+  assert.equal(settings.redisUrl, null);
+  assert.equal(typeof settings.redisUrlConfigured, "boolean");
 });
 
 test("GET /api/settings/quota-store redisUrlConfigured=false when no URL configured", async () => {
@@ -97,6 +99,7 @@ test("GET /api/settings/quota-store redisUrlConfigured=false when no URL configu
   const req = await makeManagementSessionRequest("http://localhost/api/settings/quota-store");
   const res = await settingsRoute.GET(req);
   const body = await readSettings(res);
+  assert.equal(body.redisUrl, null);
   assert.equal(body.redisUrlConfigured, false);
 });
 
@@ -123,6 +126,7 @@ test("PUT /api/settings/quota-store driver=sqlite → 200", async () => {
   const res = await settingsRoute.PUT(req);
   assert.equal(res.status, 200);
   const body = await readSettings(res);
+  assert.equal(body.redisUrl, null);
   assert.equal(body.driver, "sqlite");
 });
 
@@ -134,7 +138,7 @@ test("PUT /api/settings/quota-store driver=redis without URL → 400", async () 
   const res = await settingsRoute.PUT(req);
   assert.equal(res.status, 400);
   const body: unknown = await res.json();
-  errorResponse.parse(body);
+  assert.ok(errorResponse.parse(body).error.message.trim());
   assert.doesNotMatch(JSON.stringify(body), /\s+at\s+\//, "No stack trace in 400 response");
 });
 
@@ -146,6 +150,7 @@ test("PUT /api/settings/quota-store driver=redis with valid URL → 200 + audit 
   const res = await settingsRoute.PUT(req);
   assert.equal(res.status, 200);
   const body = await readSettings(res);
+  assert.equal(body.redisUrl, null);
   assert.equal(body.driver, "redis");
   assert.equal(body.redisUrlConfigured, true);
 
@@ -171,6 +176,6 @@ test("PUT /api/settings/quota-store with invalid driver → 400 (Zod)", async ()
   const res = await settingsRoute.PUT(req);
   assert.equal(res.status, 400);
   const body: unknown = await res.json();
-  errorResponse.parse(body);
+  assert.ok(errorResponse.parse(body).error.message.trim());
   assert.doesNotMatch(JSON.stringify(body), /\s+at\s+\//, "No stack trace in 400 response");
 });

@@ -4,7 +4,9 @@ import { z } from "zod";
 
 function firstText(content: unknown): string {
   const block = z.object({ type: z.literal("text"), text: z.string() });
-  return z.tuple([block]).rest(z.unknown()).parse(content)[0].text;
+  const first = z.tuple([block]).rest(z.unknown()).parse(content)[0];
+  assert.equal(first.type, "text");
+  return first.text;
 }
 
 // Complements the structural extraction checks in integration-wiring.test.ts.
@@ -19,12 +21,12 @@ describe("Quota — public A2A and MCP consumers", () => {
     const quotaBody = z
       .object({ providers: z.array(z.unknown()).nonempty() })
       .parse(JSON.parse(firstText(quota.content)));
-    assert.partialDeepStrictEqual(quotaBody.providers[0], {
-      provider: "quota-fixture",
-      quotaUsed: 20,
-      quotaTotal: 100,
-      percentRemaining: 80,
-    });
+    assert.equal(quotaBody.providers.length, 1);
+    const provider = quotaBody.providers[0];
+    assert.partialDeepStrictEqual(provider, { provider: "quota-fixture" });
+    assert.partialDeepStrictEqual(provider, { quotaUsed: 20 });
+    assert.partialDeepStrictEqual(provider, { quotaTotal: 100 });
+    assert.partialDeepStrictEqual(provider, { percentRemaining: 80 });
     assert.notEqual(metrics.isError, true);
     const metricsBody: unknown = JSON.parse(firstText(metrics.content));
     assert.ok(
