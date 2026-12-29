@@ -111,7 +111,7 @@ test("query matching nothing returns an empty array", () => {
 
 test("does not mutate the input sections", () => {
   const sections = makeSections();
-  const snapshot = JSON.parse(JSON.stringify(sections));
+  const snapshot = structuredClone(sections);
   filterSidebarSectionsByQuery(sections, "combo");
   assert.deepEqual(sections, snapshot);
 });
@@ -343,7 +343,25 @@ test("B-02: keyword search still does not mutate the input", () => {
       ],
     },
   ];
-  const snapshot = JSON.parse(JSON.stringify(sections));
+  const snapshot = structuredClone(sections);
   filterSidebarSectionsByQuery(sections, "x");
   assert.deepEqual(sections, snapshot);
+});
+
+test("frozen keyword lists stop at the first matching term inside a group", () => {
+  const terms = ["other", "MiXeD"];
+  Object.defineProperty(terms, 2, {
+    get() {
+      throw new Error("Read past the matching keyword");
+    },
+  });
+  const match = Object.freeze({ label: "Alpha", keywords: Object.freeze(terms) });
+  const group = Object.freeze({
+    type: "group" as const,
+    items: Object.freeze([{ label: "Beta" }, match]),
+  });
+  const sections = Object.freeze([{ children: Object.freeze([group]) }]);
+  const result = filterSidebarSectionsByQuery(sections, " MIX ");
+  assert.deepEqual(result, [{ children: [{ type: "group", items: [match] }] }]);
+  assert.equal(group.items.length, 2);
 });

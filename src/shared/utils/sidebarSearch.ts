@@ -47,12 +47,7 @@ export interface SearchableSection<TItem extends SearchableLabeled> {
 function isGroupChild<TItem extends SearchableLabeled>(
   child: SearchableChild<TItem>
 ): child is SearchableGroup<TItem> {
-  return (
-    typeof child === "object" &&
-    child !== null &&
-    "type" in child &&
-    (child as { type?: unknown }).type === "group"
-  );
+  return typeof child === "object" && child !== null && "type" in child && child.type === "group";
 }
 
 /**
@@ -67,6 +62,10 @@ function isGroupChild<TItem extends SearchableLabeled>(
  * any length — the pre-existing behaviour is untouched.
  */
 const IDENTIFIER_NEEDLE_FLOOR = 2;
+
+function isReadonlyList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
 
 function containsSearchTerm(value: unknown, needle: string): boolean {
   return typeof value === "string" && value.toLowerCase().includes(needle);
@@ -87,7 +86,7 @@ function matchesCorpus(item: SearchableLabeled, needle: string): boolean {
   if (containsSearchTerm(item.label, needle)) return true;
   if (containsSearchTerm(item.subtitle, needle)) return true;
   if (containsSearchTerm(item.description, needle)) return true;
-  if (Array.isArray(item.keywords)) {
+  if (isReadonlyList(item.keywords)) {
     for (const keyword of item.keywords) {
       if (containsSearchTerm(keyword, needle)) return true;
     }
@@ -133,7 +132,7 @@ export function filterSidebarSectionsByQuery<
       }
     }
     if (children.length > 0) {
-      result.push({ ...section, children } as TSection);
+      result.push({ ...section, children });
     }
   }
   return result;
