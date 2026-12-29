@@ -32,3 +32,29 @@ describe("eval cost meter", () => {
     assert.equal(m.exceeded, false);
   });
 });
+
+describe("evaluation cost boundaries", () => {
+  it("ignores invalid charges and allows spending exactly the remaining budget", () => {
+    const meter = createCostMeter(1);
+    meter.add(0.75);
+    for (const charge of [NaN, Infinity, -Infinity, -1, 0]) {
+      assert.equal(meter.wouldExceed(charge), false);
+      meter.add(charge);
+      assert.equal(meter.spent, 0.75);
+    }
+    assert.equal(meter.wouldExceed(0.25), false);
+    meter.add(0.25);
+    assert.equal(meter.spent, 1);
+    assert.equal(meter.exceeded, false);
+    assert.equal(meter.wouldExceed(0.01), true);
+  });
+
+  it("keeps an exceeded budget over the limit when the next estimate is invalid", () => {
+    const meter = createCostMeter(1);
+    meter.add(1.25);
+    for (const estimate of [NaN, -1, -Infinity]) {
+      assert.equal(meter.wouldExceed(estimate), true);
+    }
+    assert.equal(meter.spent, 1.25);
+  });
+});

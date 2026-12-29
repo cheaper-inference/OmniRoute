@@ -26,7 +26,7 @@ test("withChatAdmission does not invoke the handler when a second large body is 
   const first = await admitChatRequest(chatRequest("http://x/v1/responses", body), options);
   assert.equal(first.admit, true);
   // Occupy the #10437 healthy-headroom slot so the wrapper still hits today's 503
-  // path (withChatAdmission does not inject heapPressureCheck).
+  // path (options omits heapPressureCheck, so the default live probe is healthy).
   const headroom = controller.tryAcquireHealthyHeadroom();
   assert.ok(headroom);
 
@@ -102,6 +102,10 @@ test("remaining handleChat aliases wrap POST with withChatAdmission (#10790)", a
   for (const rel of files) {
     const src = readFileSync(new URL("../../" + rel, import.meta.url), "utf8");
     assert.match(src, /withChatAdmission/, rel);
-    assert.match(src, /export const POST = withChatAdmission\(postHandler\)/, rel);
+    // The Ollama route converts errors around the admitted handler, so it exports a function.
+    const guardedPost = rel.includes("/api/chat/")
+      ? /const admittedPost = withChatAdmission\(postHandler\);[^]*export async function POST\([^)]*\)[^{]*\{\s*return toOllamaErrorResponse\(await admittedPost\(request\)\);/
+      : /export const POST = withChatAdmission\(postHandler\)/;
+    assert.match(src, guardedPost, rel);
   }
 });

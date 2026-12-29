@@ -57,6 +57,25 @@ describe("ComboRrLegibilityFields", () => {
     expect(getByTestId("combo-sticky-limit-effective").textContent).toContain("1");
   });
 
+  it("clears the sticky override while retaining an explicit expansion opt-out", () => {
+    const captured: Record<string, unknown>[] = [];
+    const { getByTestId } = render(
+      <ComboRrLegibilityFields
+        strategy="round-robin"
+        config={{ stickyRoundRobinLimit: 4, connectionAwareExpansion: false }}
+        setConfig={(next) => captured.push(next)}
+        models={[]}
+        routingSettings={routingSettings}
+        t={t}
+      />
+    );
+    fireEvent.change(getByTestId("combo-sticky-round-robin-limit"), { target: { value: "" } });
+    expect(captured.at(-1)).toStrictEqual({
+      stickyRoundRobinLimit: undefined,
+      connectionAwareExpansion: false,
+    });
+  });
+
   it("clamps a typed 0 to 1 so stored and displayed values match", () => {
     const captured: Record<string, unknown>[] = [];
     const { getByTestId } = render(

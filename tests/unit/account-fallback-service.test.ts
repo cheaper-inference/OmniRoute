@@ -178,7 +178,9 @@ test("checkFallbackError classifies 'free tier of the model has been exhausted' 
   const result = checkFallbackError(429, "free tier of the model has been exhausted");
   assert.equal(result.shouldFallback, true);
   assert.equal(result.reason, RateLimitReason.QUOTA_EXHAUSTED);
-  assert.equal(result.creditsExhausted, true);
+  // Message-only text with no structured credit code and no known provider stays a
+  // quota cooldown: outside 402 it is not proof of a spent account.
+  assert.notEqual(result.creditsExhausted, true);
 });
 
 test("checkFallbackError treats non-429 exhausted credits as long quota cooldowns", () => {
@@ -1188,7 +1190,9 @@ test("isCreditsExhausted returns false for Gemini RPM 429 body text", () => {
 test("isCreditsExhausted returns true for actual credits-exhausted signals", () => {
   assert.equal(isCreditsExhausted("insufficient_quota"), true);
   assert.equal(isCreditsExhausted("credits exhausted"), true);
-  assert.equal(isCreditsExhausted("payment required"), true);
+  // "payment required" is the 402 wording; the status counts on its own, so it is not
+  // a free-text signal (tests/unit/credit-text-status-anchor.test.ts).
+  assert.equal(isCreditsExhausted("payment required"), false);
   assert.equal(isCreditsExhausted("free tier of the model has been exhausted"), true);
   assert.equal(isCreditsExhausted("exceeded your current usage quota"), true);
   // #5239: "Insufficient account balance" out-of-credit bodies

@@ -3,6 +3,14 @@
 
 import { LaunchError } from "./errors.mjs";
 
+/** Compare strings in the default sort order, by UTF-16 code unit.
+ * @param {string} a
+ * @param {string} b
+ */
+export function compareStringsByCodeUnit(a, b) {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 export function isPlainObject(value) {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
   const proto = Object.getPrototypeOf(value);
@@ -23,7 +31,7 @@ function canonicalScalar(value) {
 
 function canonicalObject(value, seen) {
   const out = {};
-  for (const key of Object.keys(value).sort()) {
+  for (const key of Object.keys(value).sort(compareStringsByCodeUnit)) {
     if (value[key] === undefined) continue;
     out[key] = canonicalize(value[key], seen);
   }

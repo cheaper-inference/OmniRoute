@@ -6,15 +6,24 @@
 
 Cette page explique le comportement local du fichier `.env` du projet ainsi que la manière de gérer les fichiers d’environnement et les secrets lors du développement d’OmniRoute.
 
-## Comportement de `.env` lors de postinstall
+## Configuration du paiement
 
-Le projet peut générer un fichier `.env` local pendant `npm install` / `postinstall` afin de faciliter le travail des développeurs. Ce fichier est destiné uniquement au développement et aux tests en local et ne doit jamais être ajouté au système de gestion de versions.
+Exécutez ces commandes dans une caisse avec sa propre arborescence de dépendances.
 
-Points clés :
+```bash
+npm ci --ignore-scripts
+npm run setup:dev
+```
 
-- Le fichier `.gitignore` du dépôt ignore déjà les fichiers `.env*` (voir l’entrée correspondante dans `.gitignore`). Ne supprimez pas et ne modifiez pas cette règle, sauf si vous souhaitez délibérément ajouter un fichier d’exemple spécifique et disposez d’un processus documenté à cet effet.
-- Si un véritable secret est accidentellement ajouté au dépôt, effectuez immédiatement une rotation ou une révocation de l’identifiant, puis supprimez-le de l’historique du dépôt (par exemple, à l’aide de `git filter-repo` ou d’une procédure de correction équivalente). Contactez le responsable de la sécurité ou le point de contact si vous avez besoin d’aide.
-- Pour la CI et la production, utilisez les secrets de la CI ou un gestionnaire de secrets (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault, etc.) plutôt que d’enregistrer des secrets dans des fichiers.
+Le script d'installation prépare le profil `root-dev`, vérifie les dépendances installées, synchronise `.env` à partir de `.env.example` et installe Husky. Exécutez à nouveau `npm run env:sync` après avoir apporté les modifications au modèle. Les valeurs existantes sont préservées.
+
+CI s'installe avec `npm ci --ignore-scripts` et utilise [la politique révisée](../config/quality/npm-install-scripts.json) pour les tâches nécessitant Bun ou OpenCode. Il exécute les vérifications d'exécution natives et synchronise `.env` pour les nouvelles installations et les caches de dépendances restaurés. Pour voir quel hook un profil sélectionne, exécutez `node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates --dry-run`.
+
+Points clés :
+
+- Le `.gitignore` du référentiel ignore déjà les fichiers `.env*` (voir l'entrée `.gitignore` ). Ne supprimez ou ne modifiez pas cette règle, sauf si vous avez délibérément l'intention de valider un exemple de fichier spécifique et de disposer d'un processus documenté pour celui-ci.
+- Si un vrai secret est accidentellement validé dans le référentiel, rotate/revoke immédiatement les informations d'identification et supprimez-le de l'historique du référentiel (par exemple, en utilisant `git filter-repo` ou un workflow de correction équivalent). Contactez le propriétaire security/contact si vous avez besoin d'aide.
+- Pour CI et la production, utilisez les secrets CI ou un gestionnaire de secrets (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault, etc.) plutôt que de valider des secrets dans des fichiers.
 
 ## Workflow local recommandé
 

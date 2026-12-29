@@ -7,7 +7,10 @@ const fetchMock = vi.fn<typeof fetch>();
 
 vi.mock("next-intl", () => ({
   useTranslations: () => {
-    const translate = (key: string) => key;
+    const translate = (key: string, values?: { list?: string; total?: string }) =>
+      key === "searchAnalyticsFreeTierSummary"
+        ? `${values?.list} offer ${values?.total} free searches per month.`
+        : key;
     translate.rich = (key: string) => key;
     return translate;
   },
@@ -155,7 +158,19 @@ describe("SearchAnalyticsTab response handling", () => {
     expect(requestSignal?.aborted).toBe(true);
   });
 
-  it("renders a valid statistics response", async () => {
+  it.each([
+    {
+      scenario: "a positive free-tier total",
+      freeTier: { list: "Example Search (12,500/mo)", total: 12_500 },
+      expectedNote: "Example Search (12,500/mo) offer 12,500 free searches per month.",
+    },
+    { scenario: "no free-tier summary", freeTier: undefined, expectedNote: undefined },
+    {
+      scenario: "a zero free-tier total",
+      freeTier: { list: "", total: 0 },
+      expectedNote: undefined,
+    },
+  ])("renders a valid statistics response with $scenario", async ({ freeTier, expectedNote }) => {
     fetchMock.mockResolvedValue(
       new Response(
         JSON.stringify({
@@ -169,6 +184,7 @@ describe("SearchAnalyticsTab response handling", () => {
 
           cacheHitRate: 33,
           avgDurationMs: 12,
+          freeTier,
         }),
         {
           status: 200,
@@ -183,5 +199,7 @@ describe("SearchAnalyticsTab response handling", () => {
     expect(container.textContent).toContain("brave");
     expect(container.textContent).toContain("$0.2500");
     expect(container.textContent).not.toContain("searchAnalyticsNoDataDescription");
+    if (expectedNote) expect(container.textContent).toContain(expectedNote);
+    else expect(container.textContent).not.toContain("free searches per month");
   });
 });

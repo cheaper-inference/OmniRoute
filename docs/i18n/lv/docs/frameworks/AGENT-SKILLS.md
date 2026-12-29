@@ -4,21 +4,20 @@
 
 ---
 
-> **Patiesais avots:** `src/lib/agentSkills/` (katalogs, ģenerators, parsētāji) + direktorijs `skills/` (SKILL.md faili)
-> **Pēdējoreiz atjaunināts:** 2026-08-02 — v3.8.50
+> **Patiesības avots:** `src/lib/agentSkills/` (katalogs, ģenerators, parseri) + `skills/` direktorijs (SKILL.md faili)
 
-Agentu prasmes ir strukturēti SKILL.md faili, kas ārējiem aģentiem, MCP klientiem un A2A orķestratoriem māca izmantot OmniRoute REST API un CLI. Atšķirībā no [Omni prasmēm](./SKILLS.md) (kas ir LLM rīku definīcijas, kuras tiek izpildītas OmniRoute iekšienē), Agentu prasmes ir _dokumentācijas katalogs_ — statisks markdown saturs, ko var tieši ievadīt aģenta kontekstā.
+Aģenta prasmes ir strukturēti SKILL.md faili, kas ārējiem aģentiem, MCP klientiem un A2A orķestrantiem māca izmantot OmniRouteREST API un CLI. Atšķirībā no [Omni Skills](./SKILLS.md) (kas ir LLM rīku definīcijas, kas tiek izpildītas OmniRoute iekšienē), aģenta prasmes ir _dokumentācijas katalogs_ — statiska atzīme, ko var ievadīt tieši aģenta kontekstā.
 
 ---
 
 ## Pārskats
 
-Katalogā ir **45 Agentu prasmes** (23 REST API + 21 CLI + 1 konfigurācijas darbplūsma). Katrai prasmei ir:
+Katalogs satur** 45 Aģenta prasmes** (23 REST API + 21 CLI + 1 konfigurācijas darbplūsma). Katrai prasmei ir:
 
-- **Kanoniskais ID** (`omni-auth`, `cli-serve` utt.)
-- **SKILL.md** fails direktorijā `skills/{id}/SKILL.md` ar YAML priekšdaļu (`name`, `description`) + bagātīgi formatētu markdown pamatdaļu
-- **REST galapunkti** (API prasmēm) vai **CLI apakškomandas** (CLI prasmēm), kas iegūtas no OpenAPI specifikācijas un CLI reģistra
-- **GitHub neapstrādātā satura URL** tiešai ielādei: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- A** kanoniskais ID** (`omni-auth`, `cli-serve` utt.)
+- A**SKILL.md** `skills/{id}/SKILL.md` fails ar YAML frontmatter (`name`, `description`) + rich markdown body
+- **REST galapunkti** (API prasmes) vai**CLI apakškomandas** (CLI prasmes), kas iegūti no OpenAPI spec un CLI reģistra
+- A**GitHub neapstrādāts URL** tiešraidei: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -144,89 +143,87 @@ Protokola informāciju skatiet [A2A-SERVER.md](./A2A-SERVER.md).
 
 ---
 
-## Katalogs — 45 prasmju ID
+## Katalogs — 45 Skill IDs
 
 ### API prasmes (23)
 
-| ID                     | Joma            | Ieejas punkts                                |
-| :--------------------- | :-------------- | :------------------------------------------- |
-| `omni-auth`            | auth            | Autentifikācijas un sesiju pārvaldība        |
-| `omni-providers`       | providers       | Pakalpojumu sniedzēju savienojumu pārvaldība |
-| `omni-models`          | models          | Modeļu katalogs un iespējas                  |
-| `omni-combos-routing`  | combos-routing  | Kombinētās maršrutēšanas stratēģijas         |
-| `omni-api-keys`        | api-keys        | API atslēgu pārvaldība                       |
-| `omni-usage-logs`      | usage-logs      | Lietojuma un izmaksu žurnāli                 |
-| `omni-budget`          | budget          | Budžeta ierobežojumi                         |
-| `omni-settings`        | settings        | Globālie iestatījumi                         |
-| `omni-proxies`         | proxies         | Starpniekserveru pūla pārvaldība             |
-| `omni-cache`           | cache           | Semantiskā un uzvedņu kešatmiņa              |
-| `omni-compression`     | compression     | Konteksta saspiešanas dzinēji                |
-| `omni-context-rtk`     | context-rtk     | RTK saspiešana                               |
-| `omni-resilience`      | resilience      | Ķēdes pārtraucēji un atdzišanas periodi      |
-| `omni-cli-tools`       | cli-tools       | CLI rīku REST starpniekserveris              |
-| `omni-tunnels`         | tunnels         | Tuneļu pārvaldība                            |
-| `omni-sync-cloud`      | sync-cloud      | Mākoņa sinhronizācija                        |
-| `omni-db-backups`      | db-backups      | Datubāzes dublējumkopijas                    |
-| `omni-webhooks`        | webhooks        | Tīmekļa aizķeru notikumu dispečers           |
-| `omni-mcp`             | mcp             | MCP serveris (110 rīki, 3 transporti)        |
-| `omni-agents-a2a`      | agents-a2a      | A2A aģentu protokols                         |
-| `omni-version-manager` | version-manager | Versiju un atjauninājumu pārvaldība          |
-| `omni-inference`       | inference       | Tiešā inferēšana / pabeigšana                |
+| ID                     | Apgabals                  | Ieejas punkts                                |
+| :--------------------- | :------------------------ | :------------------------------------------- |
+| `omni-auth`            | aut                       | Auth + sesijas pārvaldība                    |
+| `omni-providers`       | pakalpojumu sniedzēji     | Pakalpojumu sniedzēja savienojumu pārvaldība |
+| `omni-models`          | modeļiem                  | Modeļu katalogs un iespējas                  |
+| `omni-combos-routing`  | kombinācijas maršrutēšana | Kombinētās maršrutēšanas stratēģijas         |
+| `omni-api-keys`        | api atslēgas              | API atslēgu pārvaldība                       |
+| `omni-usage-logs`      | lietošanas žurnāli        | Lietošanas un izmaksu žurnāli                |
+| `omni-budget`          | budžetu                   | Budžeta sargi                                |
+| `omni-settings`        | iestatījumus              | Globālie iestatījumi                         |
+| `omni-proxies`         | starpniekserveri          | Starpniekserveru pūla pārvaldība             |
+| `omni-cache`           | kešatmiņa                 | Semantiskā + uzvednes kešatmiņa              |
+| `omni-compression`     | saspiešana                | Konteksta kompresijas dzinēji                |
+| `omni-context-rtk`     | konteksts-rtk             | RTK kompresija                               |
+| `omni-resilience`      | noturība                  | Strāvas slēdži + dzesēšanas                  |
+| `omni-cli-tools`       | kli-instrumenti           | CLI instrumenti REST starpniekserveris       |
+| `omni-tunnels`         | tuneļi                    | Tuneļa vadība                                |
+| `omni-sync-cloud`      | sinhronizācijas mākonis   | Mākoņu sinhronizācija                        |
+| `omni-db-backups`      | db-dublējumi              | Datu bāzes dublējumkopijas                   |
+| `omni-webhooks`        | tīmekļa aizķeres          | Webhook notikumu dispečers                   |
+| `omni-mcp`             | mcp                       | MCP serveris (110 rīki, 3 transporti)        |
+| `omni-agents-a2a`      | agents-a2a                | A2A aģenta protokols                         |
+| `omni-version-manager` | versiju pārvaldnieks      | Versiju un atjauninājumu pārvaldība          |
+| `omni-inference`       | secinājums                | Tiešie secinājumi/pabeigumi                  |
 
 ### CLI prasmes (21)
 
-| ID                    | Joma               | CLI komandas sakne      |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | Apgabals                | CLI komandas sakne      |
+| :-------------------- | :---------------------- | :---------------------- |
+| `cli-serve`           | cli-serve               | `omniroute serve`       |
+| `cli-health`          | kli-veselība            | `omniroute health`      |
+| `cli-providers`       | klip nodrošinātājiem    | `omniroute providers`   |
+| `cli-keys`            | klikšķu atslēgas        | `omniroute keys`        |
+| `cli-models`          | kli-modeļi              | `omniroute models`      |
+| `cli-chat`            | klikšķa tērzēšana       | `omniroute chat`        |
+| `cli-routing`         | cli-routing             | `omniroute combo`       |
+| `cli-resilience`      | klints noturība         | `omniroute resilience`  |
+| `cli-compression`     | kli-kompresija          | `omniroute compression` |
+| `cli-contexts`        | kli-konteksti           | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-izmaksu-izlietojums | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp                 | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a                 | `omniroute a2a`         |
+| `cli-tunnel`          | kli-tunelis             | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-backup-Sync         | `omniroute backup`      |
+| `cli-policy-audit`    | cli-policy-audit        | `omniroute policy`      |
+| `cli-batches`         | klippartijas            | `omniroute batches`     |
+| `cli-eval`            | cli-eval                | `omniroute eval`        |
+| `cli-plugins-skills`  | cli-plugins-skills      | `omniroute plugin`      |
+| `cli-setup`           | klikšķa iestatīšana     | `omniroute setup`       |
+| `cli-skill-collector` | klikšķa iestatīšana     | `omniroute skills`      |
 
 ### Konfigurācijas darbplūsma (1)
 
 | ID                 | Apgabals         | Ieejas punkts                       |
 | :----------------- | :--------------- | :---------------------------------- |
-| `config-codex-cli` | config-codex-cli | Codex CLI konfigurēšanas darbplūsma |
+| `config-codex-cli` | config-codex-cli | Codex CLI konfigurācijas darbplūsma |
 
 ---
 
-## Kā ārējie aģenti izmanto prasmes
+## Kā ārējie aģenti patērē prasmes
 
 ### 1. Atklāšana, izmantojot REST
 
 ```bash
-# Iegūt pilno katalogu
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# Iegūt SKILL.md konteksta ievietošanai
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Atklāšana, izmantojot MCP
 
 ```typescript
-// Claude Desktop / Cursor MCP klientā:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → AgentSkill masīvs, kurā katram elementam ir rawUrl
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
 ### 3. Atklāšana, izmantojot A2A
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table ir markdown tabula ar visu 45 prasmju ID un rawUrl kolonnām
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Tieša neapstrādātā satura iegūšana no GitHub (serveris nav nepieciešams)
+### 4. Tieša GitHub neapstrādāta ielāde (nav nepieciešams serveris)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ curl -X POST http://localhost:20128/api/agent-skills/generate \
 
 ---
 
-## Pārklājuma API
+## Pārklājums API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

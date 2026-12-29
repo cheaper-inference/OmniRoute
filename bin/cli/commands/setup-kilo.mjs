@@ -15,7 +15,9 @@ import os from "node:os";
 import { printHeading, printInfo, printSuccess, printError, createPrompt } from "../io.mjs";
 import { contextCredentialFor, resolveActiveContext } from "../contexts.mjs";
 import { writePrivateFileAtomic } from "../private-file.mjs";
+import { withApiKeyFlag } from "../utils/apiKeyFlag.mjs";
 import { guardHostConfigTarget } from "../utils/config-home-guard.mjs";
+import { mergeVscodeSettings, resolveVscodeSettingsPath } from "../utils/vscodeSettings.mjs";
 
 /** Ensure the URL ends with /v1 (Kilo appends /chat/completions to it). */
 function ensureV1(url) {
@@ -60,16 +62,16 @@ export function buildKiloAuth(existing, { apiKey, baseUrl, model }) {
   return auth;
 }
 
-/** Merge the kilocode.* keys into VS Code settings.json (extension surface). */
-export function buildKiloVscodeSettings(existing, { apiKey, baseUrl, model }) {
-  const s = { ...(existing || {}) };
-  s["kilocode.customProvider"] = {
-    name: "OmniRoute",
-    baseURL: baseUrl,
-    apiKey: apiKey || "sk_omniroute",
-  };
-  s["kilocode.defaultModel"] = model;
-  return s;
+/** Merge the kilocode.* keys into the text of VS Code settings.json (extension surface). */
+export function buildKiloVscodeSettings(text, { apiKey, baseUrl, model }) {
+  return mergeVscodeSettings(text, {
+    "kilocode.customProvider": {
+      name: "OmniRoute",
+      baseURL: baseUrl,
+      apiKey: apiKey || "sk_omniroute",
+    },
+    "kilocode.defaultModel": model,
+  });
 }
 
 function readJson(path) {
@@ -113,10 +115,7 @@ export async function runSetupKiloCommand(opts = {}) {
     dryRun,
   });
   if (guard !== 0) return guard;
-  const vscodePath =
-    opts.vscodeSettings ??
-    opts["vscode-settings"] ??
-    join(os.homedir(), ".config", "Code", "User", "settings.json");
+  const vscodePath = opts.vscodeSettings ?? opts["vscode-settings"] ?? resolveVscodeSettingsPath();
 
   printHeading("OmniRoute → Kilo Code (OpenAI-compatible)");
   printInfo(`Server: ${baseUrl}`);
@@ -145,9 +144,16 @@ export async function runSetupKiloCommand(opts = {}) {
   // Only touch VS Code settings.json if it already exists (avoid creating a
   // bogus one for users who don't use that VS Code variant).
   const vscodeExists = existsSync(vscodePath);
-  const vscodeSettings = vscodeExists
-    ? buildKiloVscodeSettings(readJson(vscodePath), { apiKey, baseUrl, model })
-    : null;
+  let vscodeSettings = null;
+  try {
+    if (vscodeExists) {
+      const current = readFileSync(vscodePath, "utf8");
+      vscodeSettings = buildKiloVscodeSettings(current, { apiKey, baseUrl, model });
+    }
+  } catch (e) {
+    printError(`${e.message} — fix ${vscodePath} first; nothing was written.`);
+    return 1;
+  }
 
   if (dryRun) {
     console.log(`\n── [dry-run] ${authPath} ──`);
@@ -170,7 +176,7 @@ export async function runSetupKiloCommand(opts = {}) {
     writePrivateFileAtomic(authPath, JSON.stringify(auth, null, 2) + "\n");
     printSuccess(`Wrote ${authPath}`);
     if (vscodeSettings) {
-      writePrivateFileAtomic(vscodePath, JSON.stringify(vscodeSettings, null, 2) + "\n");
+      writePrivateFileAtomic(vscodePath, vscodeSettings);
       printSuccess(`Updated ${vscodePath} (kilocode.customProvider + defaultModel)`);
     } else {
       printInfo(`Skipped VS Code settings (${vscodePath} not found).`);
@@ -200,7 +206,7 @@ export function registerSetupKilo(program) {
     )
     .option(
       "--vscode-settings <path>",
-      "VS Code settings.json (default: ~/.config/Code/User/settings.json)"
+      "VS Code settings.json (default: the user settings file of this OS)"
     )
     .option("--yes", "Non-interactive: do not prompt (requires --model)")
     .option("--dry-run", "Print what would be written without touching the filesystem")
@@ -208,8 +214,8 @@ export function registerSetupKilo(program) {
       "--allow-container-write",
       "Write even when the target is inside a container and not mounted from the host"
     )
-    .action(async (opts) => {
-      const code = await runSetupKiloCommand(opts);
+    .action(async (opts, cmd) => {
+      const code = await runSetupKiloCommand(withApiKeyFlag(opts, cmd));
       if (code !== 0) process.exit(code);
     });
 }

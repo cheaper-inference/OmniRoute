@@ -10,6 +10,8 @@ import { estimateBatchCost } from "@/lib/batches/costEstimator";
 import type { CostEstimate } from "@/lib/batches/types";
 import type { SupportedBatchEndpoint } from "@/lib/batches/types";
 
+import WizardLoadingStatus from "./WizardLoadingStatus";
+
 interface CostEstimateStepProps {
   jsonl: string;
   model: string;
@@ -60,14 +62,7 @@ export default function CostEstimateStep({
     })();
   }, [jsonl, model, endpoint]);
 
-  if (loading) {
-    return (
-      <div role="status" className="flex flex-col items-center justify-center py-12 gap-3">
-        <Spinner decorative size="lg" className="text-accent" />
-        <span className="text-sm text-text-muted">{t("wizardCostEstimating")}</span>
-      </div>
-    );
-  }
+  if (loading) return <WizardLoadingStatus label={t("wizardCostEstimating")} />;
 
   return (
     <div className="flex flex-col gap-6">

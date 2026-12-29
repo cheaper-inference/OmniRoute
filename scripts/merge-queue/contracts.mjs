@@ -27,6 +27,17 @@ export const BASE_RED_LABEL = "base-red";
 export const BASE_RED_TITLE_PREFIX = "🔴 Release branch not green: ";
 export const FREEZE_LABEL = "release-freeze";
 
+/**
+ * Temporary repository label that carries a class approval:
+ * `omni-queue-class-<pull number>-<first 12 hex of the evaluated head>`.
+ * The pull number keeps two pull requests that share a head from sharing a token.
+ */
+export const CLASS_TOKEN_LABEL = /^omni-queue-class-[1-9]\d*-[0-9a-f]{12}$/;
+/** Round-2 shape `omni-queue-class-<head12>`. The CLI still reports one as stale. */
+export const LEGACY_CLASS_TOKEN_LABEL = /^omni-queue-class-[0-9a-f]{12}$/;
+export const classTokenLabel = (number, sha) =>
+  `omni-queue-class-${number}-${String(sha).slice(0, 12)}`;
+
 /** Number of history events kept in the state document (oldest dropped first). */
 export const HISTORY_LIMIT = 200;
 export const ALERTED_EPISODES_LIMIT = 50;
@@ -110,6 +121,43 @@ export const STAGES = Object.freeze(["testing", "landing"]);
  */
 export const QUEUE_LANES = Object.freeze(["hotfix", "base-repair"]);
 
+/**
+ * Statuses of a pre-admission entry (PreflightEntry.status), as this version writes them
+ * (validateState accepts any non-empty string): `queued` waits for a free slot, `testing` has a
+ * run, `green` and `red` are its verdict on (head, baseSha), `infra` is no verdict the queue
+ * trusts (the PR is admitted as without the pre-admission).
+ */
+export const PREFLIGHT_STATUSES = Object.freeze(["queued", "testing", "green", "red", "infra"]);
+
+/** Bounds on the attribution evidence a red batch can carry through a base check. */
+export const ROOT_HINT_ANNOTATION_LIMIT = 50;
+export const ROOT_HINT_PATH_LIMIT = 1024;
+
+/** The counters of state.rootHintStats. */
+export const ROOT_HINT_STAT_KEYS = Object.freeze([
+  "reds",
+  "hinted",
+  "culpritNamed",
+  "culpritUnnamed",
+  "namedLanded",
+]);
+
+/** The counters of state.preflightStats, next to its `since` (preflight.countPreflight). */
+export const PREFLIGHT_STAT_KEYS = Object.freeze([
+  "started", // runs pushed
+  "green",
+  "red",
+  "infra", // PRs admitted without a verdict
+  "expired", // green verdicts on an older tip that passed config.preflight.maxAgeMinutes
+  "abandoned", // runs dropped before a verdict (label removed, new head, PR closed or composed)
+  "falseRed", // a red head that landed, or that a new run of the same head found green
+  "caught", // a red head the queue then blamed as a culprit on its own
+  "missed", // a green head the queue blamed on a failure of a config.preflight.checks job
+]);
+
+/** Most entries state.preflight holds (one per labeled PR that needs a verdict). */
+export const PREFLIGHT_LIMIT = 200;
+
 /** Why the queue of a base is paused. */
 export const PAUSE_REASONS = Object.freeze([
   "manual",
@@ -150,6 +198,7 @@ export const EVENT_TYPES = Object.freeze([
   "composition-mismatch", // candidate discarded before blessing; a repeat pauses the queue
   "land-rejected", // base moved (fast-forward push refused) → recompose
   "bisect-split",
+  "root-hint", // deterministic annotations name one to three PRs of a red root batch
   "culprit-found",
   "base-check-started",
   "base-red-paused",
@@ -163,6 +212,11 @@ export const EVENT_TYPES = Object.freeze([
   "error",
   "queue-stalled", // the queue stopped making progress (dashboard.assessHealth): one per episode,
   // with one comment on the dashboard issue mentioning the approvers; detail = the reasons
+  "preflight-red", // pre-admission (config.preflight): one PR composed on the base tip failed a
+  // check of config.preflight.checks deterministically, on a base with a green verdict; batchId =
+  // "pf<N>", sha = the preflight commit, failedChecks, detail = the checks and the base
+  "preflight-infra", // pre-admission: a PR is admitted without a verdict (a second infrastructure
+  // outcome, a base without a green verdict, or no verdict in time); detail = the reason
 ]);
 
 /**
@@ -216,6 +270,12 @@ export const INELIGIBLE_REASONS = Object.freeze([
   // a gate of config.prChecksRequired is not green on the head: no action, the PR waits; never
   // stored in the state (only on the dashboard), so an older version has nothing to clean
   "pr-checks-not-green",
+  // pre-admission (config.preflight with enabled: true): the PR waits for the verdict of its
+  // preflight run on the base tip: no action; never stored in the state
+  "preflight-pending",
+  // its preflight run failed a check of config.preflight.checks deterministically on a base with
+  // a green verdict: label removed and one comment; never stored in the state
+  "preflight-red",
   "shadow-processed", // shadow mode already settled this exact head (would-land / would-dequeue)
   "in-flight",
   "parked",
@@ -328,6 +388,7 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  *                                  set since, each on the tip the one before left, `tip` = the tip
  *                                  the last one left. A PR of the set left alone on `tip` is a
  *                                  culprit without a run (bisect.eliminates); absent otherwise
+ * @property {{named: number[], checks: string[], applied: boolean}} [rootHint] root attribution
  * @property {string[]} [rootRedChecks] config.parallel and config.flakyReruns only: the jobs (full
  *                                  names, shard suffix kept) of config.confirmedRetryChecks the root
  *                                  batch failed after the re-run of its failed jobs, or with an M11
@@ -404,6 +465,12 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  */
 
 /**
+ * @typedef {object} RootHintEvidence
+ * @property {string[]} checks   deterministic check names from the red candidate
+ * @property {{check: string, path: string}[]} annotations   full paths by check name
+ */
+
+/**
  * @typedef {object} PendingRed  A red batch parked while its base is checked (classify →
  *   "needs-base-check"). After the base-check: green → the batch is PR-red (bisect / culprit);
  *   red with matching signatures → base-red pause; red otherwise → PR-red.
@@ -412,6 +479,8 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  * @property {PrRef[]} prs
  * @property {FailureSignature[]} signatures
  * @property {BisectState|null} bisect   bisection the red candidate belonged to, if any
+ * @property {RootHintEvidence|{overflow: true}} [rootHintEvidence]  attribution saved while the
+ *   base is tested, or only an overflow marker when that evidence would exceed the limit
  * @property {number} [timedOutRuns]     a parked hang only: how many runs of it timed out (the
  *                                       culprit comment states that number)
  * @property {"hotfix"|"base-repair"} [lane]  the lane of the parked batch, if it is a lane batch
@@ -456,6 +525,9 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  * @property {string} [sha]
  * @property {string} [detail]
  * @property {string} [url]     run / issue / PR link
+ * @property {number[]} [named]  "root-hint": the PR numbers named by the annotations
+ * @property {string[]} [checks]  "root-hint": the deterministic checks that named them
+ * @property {string[]} [paths]  "root-hint": the annotated files that named them
  * @property {Object<string, string>} [labeledAt]  "batch-started" only: PR number → ISO time of
  *                              its approving label (label→merge metrics on the dashboard)
  *
@@ -498,6 +570,65 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  *                              answered, the PR(s) it names and a short evidence; [] = computed,
  *                              nobody named; absent = not computed (another verdict, an error, the
  *                              budget). A hint: nothing in the queue acts on it
+ * @property {string} [head]    "preflight-red": the PR head the run tested (40 hex), so the event
+ *                              names it after the entry is gone
+ * @property {string} [outcome] "preflight-red": what the queue itself had decided about that head
+ *                              earlier in the SAME tick, while the run was still testing: "landed"
+ *                              or "culprit-found", the type of the event before this one that
+ *                              names the PR (counted then as a false red, or as caught). Absent
+ *                              when nothing was decided in that tick: a later landing or blame is
+ *                              a later event
+ */
+
+/**
+ * @typedef {object} PreflightEntry  The pre-admission of one PR head (QueueState.preflight): the
+ *   PR composed alone on the base tip and tested by the jobs of config.preflight.checks.
+ *   `batchId`, `candidateRef` and `candidateSha` are the fields of every candidate record, so an
+ *   entry is handed as it is to the code that reads or cancels a candidate's runs.
+ * @property {string} head             the PR head this entry is about (40 hex)
+ * @property {string} since            ISO: when this head started to need a verdict (hold bound)
+ * @property {"queued"|"testing"|"green"|"red"|"infra"} status  one of PREFLIGHT_STATUSES
+ * @property {1|2} attempt             2 = the repeat after an infrastructure outcome
+ * @property {string} [labeledAt]      ISO: the approval label the run belongs to
+ * @property {string} [batchId]        "pf<N>" or "pf<N>-r1" (preflightIdFor)    (testing and later)
+ * @property {string} [candidateRef]   "omni-queue/<base>/pf<N>-<sha12>"         (testing and later)
+ * @property {string} [candidateSha]   the preflight commit                      (testing and later)
+ * @property {string} [baseSha]        the base tip it was composed on           (testing and later)
+ * @property {string} [startedAt]      ISO: when that tip was read               (testing and later)
+ * @property {string} [decidedAt]      ISO
+ * @property {{name: string, conclusion: string, htmlUrl?: string}[]} [failedChecks]  red only
+ * @property {string} [error]          red only: first annotation of the first failed check
+ * @property {string} [why]            infra only: one line
+ * @property {boolean} [afterRed]      queued and testing only: the head's last verdict was red and
+ *                                     an approver labeled it again; a green of this run counts
+ *                                     as a false red
+ */
+
+/**
+ * @typedef {object} RootHintStats
+ * @property {string} since
+ * @property {true|"shadow"} [mode] identifies the configuration value that opened this period
+ * @property {number} reds
+ * @property {number} hinted
+ * @property {number} culpritNamed
+ * @property {number} culpritUnnamed
+ * @property {number} namedLanded
+ */
+
+/**
+ * @typedef {object} PreflightStats  Counters of the pre-admission since `since`
+ *   (QueueState.preflightStats, PREFLIGHT_STAT_KEYS): how its verdicts compare with what the queue
+ *   found on its own, without filling the history.
+ * @property {string} since     ISO
+ * @property {number} started
+ * @property {number} green
+ * @property {number} red
+ * @property {number} infra
+ * @property {number} expired
+ * @property {number} abandoned
+ * @property {number} falseRed
+ * @property {number} caught
+ * @property {number} missed
  */
 
 /**
@@ -602,6 +733,15 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  *                                       were raised for. Present while it lasts, removed when the
  *                                       queue is no longer stalled; absent in documents written
  *                                       before it existed (older code ignores it)
+ * @property {Object<string, PreflightEntry>} [preflight]  config.preflight only: PR number (string)
+ *                                       → the pre-admission of its current head, at most
+ *                                       PREFLIGHT_LIMIT entries. Absent without the option and in
+ *                                       documents written before it existed (older code ignores it
+ *                                       and carries it along, and its cleanup deletes the refs)
+ * @property {RootHintStats} [rootHintStats]  counters from the first root red in this mode
+ * @property {PreflightStats} [preflightStats]  config.preflight only: the counters of the
+ *                                       pre-admission; absent until the first one (older code
+ *                                       ignores it and carries it along)
  * @property {string} updatedAt          ISO
  */
 
@@ -774,6 +914,11 @@ const EVENT_FIELD_CHECKS = Object.freeze({
   mergedAfter: (v) => Array.isArray(v) && v.every(isPrNumber),
   held: isFlag,
   suspects: (v) => Array.isArray(v) && v.every(isSuspect),
+  head: (v) => typeof v === "string" && SHA_RE.test(v),
+  outcome: isName,
+  named: isPrNumberList,
+  checks: isStringList,
+  paths: isStringList,
 });
 
 /**
@@ -890,6 +1035,34 @@ function isNameList(list) {
   return Array.isArray(list) && list.length > 0 && list.every(nonEmptyName);
 }
 
+function isRootHint(hint) {
+  return (
+    isRecord(hint) &&
+    isPrNumberList(hint.named) &&
+    isStringList(hint.checks) &&
+    isFlag(hint.applied)
+  );
+}
+
+function isRootHintEvidence(evidence) {
+  if (!isRecord(evidence)) return false;
+  if ("overflow" in evidence) {
+    return evidence.overflow === true && Object.keys(evidence).length === 1;
+  }
+  return (
+    isNameList(evidence.checks) &&
+    Array.isArray(evidence.annotations) &&
+    evidence.annotations.length <= ROOT_HINT_ANNOTATION_LIMIT &&
+    evidence.annotations.every(
+      (annotation) =>
+        isRecord(annotation) &&
+        evidence.checks.includes(annotation.check) &&
+        nonEmptyName(annotation.path) &&
+        annotation.path.length <= ROOT_HINT_PATH_LIMIT
+    )
+  );
+}
+
 function isCandidateRecord(c) {
   return (
     isRecord(c) &&
@@ -922,6 +1095,9 @@ function roundErrors(state) {
     }
     if (r.bisect.redProof !== undefined && !isRedProof(r.bisect.redProof)) {
       errors.push("round.bisect.redProof");
+    }
+    if (r.bisect.rootHint !== undefined && !isRootHint(r.bisect.rootHint)) {
+      errors.push("round.bisect.rootHint");
     }
     if (r.bisect.rootRedChecks !== undefined && !isNameList(r.bisect.rootRedChecks)) {
       errors.push("round.bisect.rootRedChecks");
@@ -1193,6 +1369,10 @@ export function validateState(state) {
       }
     }
   }
+  const rootHintEvidence = state.inFlight?.pendingRed?.rootHintEvidence;
+  if (rootHintEvidence !== undefined && !isRootHintEvidence(rootHintEvidence)) {
+    errors.push("inFlight.pendingRed.rootHintEvidence");
+  }
   if (state.inFlight?.bisect?.knownRed !== undefined) {
     if (!isPrNumberList(state.inFlight.bisect.knownRed)) errors.push("inFlight.bisect.knownRed");
   }
@@ -1201,6 +1381,12 @@ export function validateState(state) {
   }
   if (state.inFlight?.bisect?.redProof !== undefined) {
     if (!isRedProof(state.inFlight.bisect.redProof)) errors.push("inFlight.bisect.redProof");
+  }
+  if (
+    state.inFlight?.bisect?.rootHint !== undefined &&
+    !isRootHint(state.inFlight.bisect.rootHint)
+  ) {
+    errors.push("inFlight.bisect.rootHint");
   }
   if (state.inFlight?.bisect?.rootRedChecks !== undefined) {
     if (!isNameList(state.inFlight.bisect.rootRedChecks)) {
@@ -1284,7 +1470,84 @@ export function validateState(state) {
   if (state.landingsWithoutVerdict !== undefined && !isLandingRun(state.landingsWithoutVerdict)) {
     errors.push("landingsWithoutVerdict");
   }
+  if (state.preflight !== undefined) errors.push(...preflightErrors(state.preflight));
+  if (state.preflightStats !== undefined) {
+    errors.push(...preflightStatsErrors(state.preflightStats));
+  }
+  if (state.rootHintStats !== undefined) errors.push(...rootHintStatsErrors(state.rootHintStats));
   if (!isIso(state.updatedAt)) errors.push("updatedAt");
+  return errors;
+}
+
+const isShaText = (v) => typeof v === "string" && SHA_RE.test(v);
+const isText = (v) => typeof v === "string";
+
+/** The optional fields of a PreflightEntry, each absent or of this shape. */
+const PREFLIGHT_OPTIONAL_FIELDS = Object.freeze({
+  labeledAt: isIso,
+  batchId: (v) => typeof v === "string" && SAFE_SEGMENT_RE.test(v),
+  candidateRef: (v) => typeof v === "string" && v.startsWith(CANDIDATE_PREFIX),
+  candidateSha: isShaText,
+  baseSha: isShaText,
+  startedAt: isIso,
+  decidedAt: isIso,
+  failedChecks: (v) =>
+    Array.isArray(v) &&
+    v.every((c) => isFailedCheck(c) && (c.htmlUrl === undefined || isText(c.htmlUrl))),
+  error: isText,
+  why: isText,
+});
+
+/**
+ * Optional state.preflight: PR number (decimal, no leading zero, at most 7 digits: a preflight id
+ * names it, PREFLIGHT_ID_RE) → PreflightEntry, at most PREFLIGHT_LIMIT entries. Shape only, never
+ * a value: `status` is any non-empty string and `attempt` any integer of at least 1
+ * (PREFLIGHT_STATUSES and 1|2 are what this version writes, not what it accepts), so after a
+ * rollback this code loads what a newer version wrote. A field it does not know is carried along.
+ */
+function preflightErrors(map) {
+  if (!isRecord(map)) return ["preflight"];
+  const entries = Object.entries(map);
+  if (entries.length > PREFLIGHT_LIMIT || entries.some(([n]) => !/^[1-9]\d{0,6}$/.test(n))) {
+    return ["preflight"];
+  }
+  const errors = [];
+  for (const [n, entry] of entries) {
+    const at = `preflight[${n}]`;
+    if (!isRecord(entry)) {
+      errors.push(at);
+      continue;
+    }
+    if (!isShaText(entry.head)) errors.push(`${at}.head`);
+    if (!isIso(entry.since)) errors.push(`${at}.since`);
+    if (!isName(entry.status)) errors.push(`${at}.status`);
+    if (!(Number.isSafeInteger(entry.attempt) && entry.attempt >= 1)) errors.push(`${at}.attempt`);
+    for (const [field, valid] of Object.entries(PREFLIGHT_OPTIONAL_FIELDS)) {
+      if (entry[field] !== undefined && !valid(entry[field])) errors.push(`${at}.${field}`);
+    }
+  }
+  return errors;
+}
+
+function rootHintStatsErrors(stats) {
+  if (!isRecord(stats)) return ["rootHintStats"];
+  const errors = isIso(stats.since) ? [] : ["rootHintStats.since"];
+  if (stats.mode !== undefined && stats.mode !== true && stats.mode !== "shadow") {
+    errors.push("rootHintStats.mode");
+  }
+  for (const key of ROOT_HINT_STAT_KEYS) {
+    if (!isCount(stats[key])) errors.push(`rootHintStats.${key}`);
+  }
+  return errors;
+}
+
+/** Optional state.preflightStats: {since: ISO, and a count for each of PREFLIGHT_STAT_KEYS}. */
+function preflightStatsErrors(stats) {
+  if (!isRecord(stats)) return ["preflightStats"];
+  const errors = isIso(stats.since) ? [] : ["preflightStats.since"];
+  for (const key of PREFLIGHT_STAT_KEYS) {
+    if (!isCount(stats[key])) errors.push(`preflightStats.${key}`);
+  }
   return errors;
 }
 

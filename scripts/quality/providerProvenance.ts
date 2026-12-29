@@ -89,7 +89,7 @@ const addition = z
     checkedExcerpt: z.string().trim().min(1).max(300),
     tos: z
       .strictObject({
-        verdict: z.enum(["ok", "caution", "avoid"]),
+        verdict: z.enum(["ok", "caution", "ambiguous", "avoid"]),
         url: publicUrl,
         checkedAt: date,
       })

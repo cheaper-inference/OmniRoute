@@ -6,15 +6,24 @@
 
 Ta stran pojasnjuje vedenje lokalne datoteke `.env` v projektu ter ravnanje z okoljskimi datotekami in skrivnostmi pri razvoju OmniRoute.
 
-## Vedenje `.env` po namestitvi
+## Nastavitev blagajne
 
-Projekt lahko med `npm install` / `postinstall` zaradi priročnosti za razvijalce ustvari lokalno datoteko `.env`. Ta datoteka je namenjena samo lokalnemu razvoju in preizkušanju ter je nikoli ne smete vključiti v sistem za nadzor različic.
+Zaženite te ukaze v blagajni z lastnim drevesom odvisnosti.
+
+```bash
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+Nastavitveni skript pripravi profil `root-dev`, preveri nameščene odvisnosti, sinhronizira `.env` iz `.env.example` in namesti Husky. Ko povlečete spremembe v predlogo, znova zaženite `npm run env:sync`. Obstoječe vrednosti so ohranjene.
+
+CI se namesti z `npm ci --ignore-scripts` in uporablja [pregledani pravilnik](../config/quality/npm-install-scripts.json) za opravila, ki potrebujejo Bun ali OpenCode. Izvaja izvorna preverjanja med izvajanjem in sinhronizira `.env` za sveže namestitve in obnovljene predpomnilnike odvisnosti. Če želite videti, katero kljuko izbere profil, zaženite `node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates --dry-run`.
 
 Ključne točke:
 
-- Datoteka `.gitignore` v repozitoriju že prezre datoteke `.env*` (glejte vnos v `.gitignore`). Tega pravila ne odstranite ali spreminjajte, razen če namerno želite vključiti določeno vzorčno datoteko in imate za to dokumentiran postopek.
-- Če je resnična skrivnost pomotoma vključena v repozitorij, poverilnico nemudoma zamenjajte/prekličite in jo odstranite iz zgodovine repozitorija (na primer z uporabo `git filter-repo` ali enakovrednega postopka za odpravo težave). Če potrebujete pomoč, se obrnite na osebo, odgovorno za varnost oziroma stike.
-- Za CI in produkcijo uporabite skrivnosti CI ali upravljalnik skrivnosti (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault itd.), namesto da skrivnosti vključujete v datoteke.
+- `.gitignore` skladišča že ignorira datoteke `.env*` (glejte vnos `.gitignore` ). Ne odstranjujte ali spreminjajte tega pravila, razen če namerno nameravate objaviti določeno vzorčno datoteko in imate zanjo dokumentiran postopek.
+- Če je v repo pomotoma dodeljena prava skrivnost, nemudoma rotate/revoke poverilnico in jo odstranite iz zgodovine repozitorija (na primer z uporabo `git filter-repo` ali enakovrednega delovnega toka popravkov). Če potrebujete pomoč, se obrnite na lastnika security/contact.
+- Za CI in proizvodnjo uporabite skrivnosti CI ali upravitelja skrivnosti (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault itd.) namesto dajanja skrivnosti v datoteke.
 
 ## Priporočen lokalni potek dela
 

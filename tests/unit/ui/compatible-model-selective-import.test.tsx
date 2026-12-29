@@ -1,6 +1,7 @@
+import { setImmediate } from "node:timers/promises";
 import React, { act } from "react";
-import { createRoot } from "react-dom/client";
-import { afterEach, expect, it, vi } from "vitest";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import CompatibleModelsSection from "@/app/(dashboard)/dashboard/providers/[id]/components/CompatibleModelsSection";
 
@@ -26,11 +27,16 @@ vi.mock("@/app/(dashboard)/dashboard/providers/[id]/components/PassthroughModelR
 }));
 
 const container = document.createElement("div");
-const root = createRoot(container);
+let root: Root;
 const provider = "openai-compatible-selective-import";
+
+beforeEach(() => {
+  root = createRoot(container);
+});
 
 afterEach(() => {
   act(() => root.unmount());
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -51,7 +57,7 @@ function checkbox(label: string) {
   return input!;
 }
 
-it("previews new and registered models and writes only the checked IDs on confirmation", async () => {
+it.each([false, true])("imports checked models (refresh rejects: %s)", async (refreshRejects) => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const onFullImport = vi.fn();
   const onModelsChanged = vi.fn();
@@ -96,7 +102,11 @@ it("previews new and registered models and writes only the checked IDs on confir
         isModelHidden={() => false}
         onToggleHidden={vi.fn()}
         onBulkToggleHidden={vi.fn()}
-        onModelsChanged={onModelsChanged}
+        onModelsChanged={() => {
+          onModelsChanged();
+          // Vitest tracks rejected promises returned by mocks.
+          if (refreshRejects) return Promise.reject(new TypeError("Refresh failed"));
+        }}
       />
     );
   });
@@ -114,7 +124,19 @@ it("previews new and registered models and writes only the checked IDs on confir
 
   await click("deselectAllModels");
   await act(async () => checkbox("Chosenvendor/chosen").click());
-  await click("importSelectedModels");
+  const onUnhandled = vi.fn<(reason: unknown) => void>();
+  const logError = vi.spyOn(console, "error").mockImplementation(() => {});
+  process.on("unhandledRejection", onUnhandled);
+  try {
+    await click("importSelectedModels");
+    await setImmediate();
+    expect(onUnhandled).not.toHaveBeenCalled();
+    if (refreshRejects) {
+      expect(logError).toHaveBeenCalledWith("Failed to refresh imported models", "TypeError");
+    }
+  } finally {
+    process.off("unhandledRejection", onUnhandled);
+  }
 
   const writes = fetchMock.mock.calls.filter(([, init]) => init?.method === "POST");
   expect(writes).toHaveLength(1);
@@ -129,4 +151,56 @@ it("previews new and registered models and writes only the checked IDs on confir
   expect(onModelsChanged).toHaveBeenCalledOnce();
   expect(onFullImport).not.toHaveBeenCalled();
   expect(container.querySelector('[role="dialog"]')).toBeNull();
+});
+
+it.each([
+  [provider, "local/vendor/model", "vendor/model"],
+  [provider, `${provider}/model`, "model"],
+  ["openrouter", "openrouter/vendor/model", "vendor/model"],
+  ["openrouter", "openrouter/auto", "openrouter/auto"],
+])("on %s, aliases a manually added %s as %s", async (storageAlias, typed, modelId) => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (_url: string, init?: RequestInit) => {
+      // Like the server, drop only the node's configured prefix.
+      const id = init?.body ? JSON.parse(String(init.body)).modelId.replace(/^local\//, "") : "";
+      return Response.json({ model: { id } });
+    })
+  );
+  const onSetAlias = vi.fn().mockResolvedValue(undefined);
+
+  await act(async () => {
+    root.render(
+      <CompatibleModelsSection
+        providerStorageAlias={storageAlias}
+        providerDisplayAlias="local"
+        modelAliases={{}}
+        description=""
+        inputLabel="Model ID"
+        inputPlaceholder="model-id"
+        onCopy={vi.fn()}
+        onSetAlias={onSetAlias}
+        onDeleteAlias={vi.fn()}
+        connections={[{ id: "active" }]}
+        t={Object.assign((key: string) => key, { has: () => true })}
+        effectiveModelNormalize={() => false}
+        effectiveModelPreserveDeveloper={() => false}
+        getUpstreamHeadersRecord={() => ({})}
+        saveModelCompatFlags={vi.fn()}
+        isModelHidden={() => false}
+        onToggleHidden={vi.fn()}
+        onBulkToggleHidden={vi.fn()}
+      />
+    );
+  });
+
+  const input = container.querySelector<HTMLInputElement>('input[placeholder="model-id"]')!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, typed);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await click("add");
+
+  expect(onSetAlias).toHaveBeenCalledWith(modelId, expect.any(String), storageAlias);
 });

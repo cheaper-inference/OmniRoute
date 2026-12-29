@@ -365,7 +365,7 @@ test("CI admission can finish while the SonarQube advisory is running", () => {
   const { jobs } = loadYaml(
     readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8")
   );
-  assert.equal(jobs.sonarqube.needs, "test-coverage");
+  assert.deepEqual(jobs.sonarqube.needs, ["test-coverage", "test-vitest"]);
   const sonarDependents = Object.keys(jobs).filter((id) =>
     [jobs[id].needs].flat().includes("sonarqube")
   );
