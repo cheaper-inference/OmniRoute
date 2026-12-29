@@ -78,8 +78,8 @@ describe("Timing i18n (R4 fix #3)", () => {
   });
 
   it("All 7 new timing keys exist in both en.json and pt-BR.json", () => {
-    timingCatalog.parse(en);
-    timingCatalog.parse(pt);
+    assert.equal(Object.keys(timingCatalog.parse(en).trafficInspector).length, 7);
+    assert.equal(Object.keys(timingCatalog.parse(pt).trafficInspector).length, 7);
   });
 
   it("common.understand is present in both locales (RiskNoticeModal namespace)", () => {
