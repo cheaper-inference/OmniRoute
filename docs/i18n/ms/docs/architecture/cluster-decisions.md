@@ -21,43 +21,43 @@ Struktur penggunaan OmniRoute yang sedia ada sememangnya ringkas dan telah terbu
 
 Kedua-dua profil ini ialah **pilihan peluasan skala untuk penggunaan yang mencapai had SQLite** — bukannya migrasi. Kedua-duanya dilumpuhkan secara lalai.
 
-## Dua profil
+## Kedua-dua profil
 
-### `memory` — Sidecar Memori Vektor Qdrant
+### `memory` — Qdrant Vector Memory Sidecar
 
-**Bila perlu diaktifkan:**
+**Bila hendak dihidupkan:**
 
-- > 1J pembenaman bagi setiap penggunaan (sqlite-vec mula menjadi perlahan pada skala besar).
-- Penggunaan berbilang replika yang memerlukan keadaan vektor dikongsi merentas `omniroute-1/2/3`.
-- Anda sudah mempunyai kluster Qdrant luaran (Qdrant Cloud, di premis).
+- pembenaman > 1M setiap penggunaan (sqlite-vec mula perlahan pada skala).
+- Arahan berbilang replika yang memerlukan keadaan vektor dikongsi merentas `omniroute-1/2/3`.
+- Anda sudah mempunyai kluster Qdrant luaran (Qdrant Cloud, on-prem).
 
-**Perkara yang ditambahkan:**
+**Apa yang ditambah:**
 
-| Perkhidmatan | Imej                    | Port        | Catatan                                          |
-| ------------ | ----------------------- | ----------- | ------------------------------------------------ |
-| `qdrant`     | `qdrant/qdrant:v1.12.4` | `6333` HTTP | Indeks HNSW; volum kekal `omniroute_qdrant_data` |
+| Perkhidmatan | Imej                    | Pelabuhan   | Nota                                                   |
+| ------------ | ----------------------- | ----------- | ------------------------------------------------------ |
+| `qdrant`     | `qdrant/qdrant:v1.17.1` | `6333` HTTP | indeks HNSW ; volum berterusan `omniroute_qdrant_data` |
 
-**Pengaktifan:** tukar `qdrantEnabled = true` dalam UI Tetapan **atau** tetapkan pemboleh ubah persekitaran `QDRANT_HOST=qdrant`. Lihat [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) untuk peraturan keutamaan (jadual tetapan → pemboleh ubah persekitaran → lalai).
+**Pengaktifan:** flip `qdrantEnabled = true` dalam Tetapan UI** atau** tetapkan `QDRANT_HOST=qdrant` env. Lihat [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) untuk peraturan keutamaan (jadual tetapan → env var → lalai).
 
-**Pemboleh ubah persekitaran:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (lihat baris 1672-1683 dalam `.env.example`).
+**Env vars:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (lihat baris `.env.example` 1672-1683).
 
-### `bifrost` — Sidecar Penghala Tahap 1 Bifrost
+### `bifrost` — Bifrost Tier-1 Router Sidecar
 
-**Bila perlu diaktifkan:**
+**Bila hendak dihidupkan:**
 
-- Anda menjalankan ≥3 replika `omniroute` dan mahu memusatkan penggiliran penyedia dalam satu proses Go.
-- Anda mahukan satu titik audit/pengelogan untuk permintaan kepada penyedia huluan merentas semua replika.
-- Anda mahu penskalaan mendatar bagi lapisan penghalaan Tahap 1 secara bebas daripada replika OmniRoute.
+- Anda menjalankan replika ≥ 3 `omniroute` dan mahu penggiliran penyedia dipusatkan dalam satu proses Go.
+- Anda mahukan permukaan audit/logging tunggal untuk permintaan penyedia huluan merentas semua replika.
+- Anda mahu penskalaan mendatar lapisan penghalaan Tier-1 bebas daripada replika OmniRoute.
 
-**Perkara yang ditambahkan:**
+**Apa yang ditambah:**
 
-| Perkhidmatan | Imej                              | Port   | Catatan                                                                  |
-| ------------ | --------------------------------- | ------ | ------------------------------------------------------------------------ |
-| `bifrost`    | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Penghala Tahap 1 berasaskan Go; volum log kekal `omniroute_bifrost_logs` |
+| Perkhidmatan | Imej                              | Pelabuhan | Nota                                                                            |
+| ------------ | --------------------------------- | --------- | ------------------------------------------------------------------------------- |
+| `bifrost`    | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`    | Penghala Tier-1 berasaskan pergi; volum log berterusan `omniroute_bifrost_logs` |
 
-**Pengaktifan:** tetapkan `BIFROST_BASE_URL=http://bifrost:8080` dalam `.env.example`. Laluan proksi sidecar sedia ada di [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (ditambahkan dalam PR #4381) akan mengesan tetapan ini secara automatik.
+**Pengaktifan:** tetapkan `BIFROST_BASE_URL=http://bifrost:8080` dalam `.env.example`. Laluan proksi kereta sampingan sedia ada di [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (ditambah dalam PR #4381) akan mengambilnya secara automatik.
 
-**Pemboleh ubah persekitaran:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (lihat baris 1685-1695 dalam `.env.example`).
+**Env vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (lihat baris `.env.example` 1685-1695).
 
 ## Perkara yang PR ini secara jelas TIDAK lakukan
 

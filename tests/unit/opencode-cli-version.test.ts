@@ -54,8 +54,8 @@ test("refresh keeps stale cache / pin when the registry is unreachable", async (
   }) as typeof fetch;
   try {
     assert.equal(await refreshOpencodeCliVersion(), OPENCODE_CLI_VERSION_FALLBACK);
-    configureOpencodeCliVersionForTests("1.18.31", Date.now() - OPENCODE_CLI_VERSION_TTL_MS - 1);
-    assert.equal(await refreshOpencodeCliVersion(), "1.18.31");
+    configureOpencodeCliVersionForTests("1.19.6", Date.now() - OPENCODE_CLI_VERSION_TTL_MS - 1);
+    assert.equal(await refreshOpencodeCliVersion(), "1.19.6");
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -83,7 +83,7 @@ test("concurrent refreshes coalesce into one registry lookup", async () => {
 });
 
 test("malformed registry payloads are rejected", () => {
-  assert.equal(isOpencodeCliVersion("1.18.31"), true);
+  assert.equal(isOpencodeCliVersion("1.19.6"), true);
   assert.equal(isOpencodeCliVersion(" 2.0.0 "), true);
   assert.equal(isOpencodeCliVersion("latest"), false);
   assert.equal(isOpencodeCliVersion("1.18"), false);

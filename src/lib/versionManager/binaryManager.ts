@@ -5,12 +5,11 @@ import os from "os";
 import crypto from "crypto";
 import { createReadStream } from "fs";
 import { pipeline } from "stream/promises";
-import { execFile } from "child_process";
-import { promisify } from "util";
 import { getChecksums, getReleaseByVersion } from "./releaseChecker.ts";
 import { resolveDataDir } from "../dataPaths.ts";
+import { extractTarGzSafely, extractZipSafely } from "./archiveSafety.ts";
 
-const execFileAsync = promisify(execFile);
+export { buildExtractZipCommand } from "./archiveSafety.ts";
 /**
  * DATA_DIR made absolute (a relative value would break the managed symlink target),
  * else the OS default data directory.
@@ -37,10 +36,46 @@ function detectArch(): Arch {
   return "amd64";
 }
 
+/**
+ * #18809: CLIProxyAPI release assets name ARM builds `aarch64`
+ * (`CLIProxyAPI_8.0.69_linux_aarch64.tar.gz`) while `os.arch()` reports `arm64`.
+ * Older releases (v6.x) used `arm64`, so an ARM target tries the current name
+ * first and falls back to the legacy one. x64 assets have always been `amd64`.
+ *
+ * @param arch - Host architecture as reported by {@link getTargetPlatform}.
+ * @returns Release asset arch suffixes to try, in priority order.
+ */
+function releaseArchSuffixes(arch: Arch): string[] {
+  return arch === "arm64" ? ["aarch64", "arm64"] : [arch];
+}
+
+/**
+ * Release asset name template for a target, using the current upstream naming.
+ *
+ * @param platform - Target platform; defaults to the runtime platform.
+ * @param arch - Target architecture; defaults to the runtime architecture.
+ * @returns Asset name with a literal `{version}` placeholder.
+ */
 export function getAssetName(platform?: Platform, arch?: Arch): string {
   const plat = platform || detectPlatform();
   const arc = arch || detectArch();
-  return `CLIProxyAPI_{version}_${plat}_${arc}${plat === "windows" ? ".zip" : ".tar.gz"}`;
+  return `CLIProxyAPI_{version}_${plat}_${releaseArchSuffixes(arc)[0]}${plat === "windows" ? ".zip" : ".tar.gz"}`;
+}
+
+/**
+ * Candidate CLIProxyAPI release asset names for a version and target, in the
+ * order `downloadRelease` tries them.
+ *
+ * @param version - Release version without the leading `v` (e.g. `8.0.69`).
+ * @param platform - Target platform.
+ * @param arch - Target architecture.
+ * @returns Exact asset file names, current naming first.
+ */
+export function getReleaseAssetNames(version: string, platform: Platform, arch: Arch): string[] {
+  const ext = platform === "windows" ? ".zip" : ".tar.gz";
+  return releaseArchSuffixes(arch).map(
+    (suffix) => `CLIProxyAPI_${version}_${platform}_${suffix}${ext}`
+  );
 }
 
 export function getTargetPlatform(): { platform: Platform; arch: Arch } {
@@ -55,37 +90,7 @@ async function downloadFile(url: string, dest: string, signal?: AbortSignal): Pr
 }
 
 async function extractTarGz(archivePath: string, destDir: string): Promise<void> {
-  await execFileAsync("tar", ["xzf", archivePath, "-C", destDir]);
-}
-
-/**
- * #5590: Windows has no `unzip` on the system PATH — it only ships inside Git for
- * Windows' `usr/bin`, which Node's `spawn` PATH never sees, so `execFile("unzip")`
- * fails with `spawn unzip ENOENT`. Use PowerShell's built-in `Expand-Archive`
- * there (present on every supported Windows; this is the install path for the
- * Node-24-only embedded services). `execFileAsync` uses no shell, so the paths are
- * a single argument and are not shell-interpreted; the `''` escaping covers the
- * PowerShell `-Command` string and `-LiteralPath` prevents wildcard expansion.
- */
-export function buildExtractZipCommand(
-  platform: NodeJS.Platform,
-  archivePath: string,
-  destDir: string
-): { command: string; args: string[] } {
-  if (platform === "win32") {
-    const src = archivePath.replace(/'/g, "''");
-    const dst = destDir.replace(/'/g, "''");
-    return {
-      command: "powershell",
-      args: [
-        "-NoProfile",
-        "-NonInteractive",
-        "-Command",
-        `Expand-Archive -LiteralPath '${src}' -DestinationPath '${dst}' -Force`,
-      ],
-    };
-  }
-  return { command: "unzip", args: ["-o", archivePath, "-d", destDir] };
+  await extractTarGzSafely(archivePath, destDir);
 }
 
 /**
@@ -102,8 +107,7 @@ async function extractZip(
   destDir: string,
   platform: NodeJS.Platform
 ): Promise<void> {
-  const { command, args } = buildExtractZipCommand(platform, archivePath, destDir);
-  await execFileAsync(command, args);
+  await extractZipSafely(archivePath, destDir, platform);
 }
 
 async function verifyChecksum(filePath: string, expectedSha256: string): Promise<boolean> {
@@ -162,6 +166,41 @@ export function findBinaryInDir(dir: string): string | null {
   return null;
 }
 
+/**
+ * Download, verify, and extract the CLIProxyAPI release asset for a target.
+ *
+ * @param version - Release version to install.
+ * @param targetDir - Directory that receives the `cliproxyapi-<version>` folder.
+ * @param signal - Optional abort signal for the download.
+ * @param target - Pre-detected platform/arch (see #10244/#10293).
+ * @returns Path to the extracted, executable binary.
+ */
+async function publishStagedVersionDir(stagingDir: string, versionDir: string): Promise<void> {
+  const parentDir = path.dirname(versionDir);
+  const baseName = path.basename(versionDir);
+  const backupDir = path.join(parentDir, `.${baseName}-old-${process.pid}-${Date.now()}`);
+  let movedExisting = false;
+  try {
+    await fs.rename(versionDir, backupDir);
+    movedExisting = true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+  }
+
+  try {
+    await fs.rename(stagingDir, versionDir);
+  } catch (error) {
+    if (movedExisting) {
+      await fs.rename(backupDir, versionDir).catch(() => {});
+    }
+    throw error;
+  }
+
+  if (movedExisting) {
+    await fs.rm(backupDir, { recursive: true, force: true }).catch(() => {});
+  }
+}
+
 export async function downloadRelease(
   version: string,
   targetDir: string,
@@ -175,45 +214,60 @@ export async function downloadRelease(
   if (!release) throw new Error(`Version ${version} not found`);
 
   const { platform, arch } = target || getTargetPlatform();
-  const ext = platform === "windows" ? ".zip" : ".tar.gz";
-  const assetName = `CLIProxyAPI_${release.version}_${platform}_${arch}${ext}`;
-  const asset = release.assets.find((a) => a.name === assetName);
-  if (!asset) throw new Error(`No asset for ${platform}/${arch}`);
+  const candidates = getReleaseAssetNames(release.version, platform, arch);
+  let asset: { name: string; url: string } | undefined;
+  for (const name of candidates) {
+    asset = release.assets.find((a) => a.name === name);
+    if (asset) break;
+  }
+  if (!asset) {
+    throw new Error(`No asset for ${platform}/${arch} (tried ${candidates.join(", ")})`);
+  }
+  const assetName = asset.name;
 
   const versionDir = path.join(targetDir, `cliproxyapi-${version}`);
-  await fs.mkdir(versionDir, { recursive: true });
+  await fs.mkdir(targetDir, { recursive: true });
+  const stagingDir = await fs.mkdtemp(path.join(targetDir, ".cliproxyapi-staging-"));
 
-  const archivePath = path.join(versionDir, assetName);
-  await downloadFile(asset.url, archivePath, signal);
+  try {
+    const archivePath = path.join(stagingDir, assetName);
+    await downloadFile(asset.url, archivePath, signal);
 
-  const checksums = await getChecksums(version);
-  if (checksums.size > 0) {
-    const expected = checksums.get(assetName);
-    if (expected) {
-      const valid = await verifyChecksum(archivePath, expected);
-      if (!valid) {
-        await fs.unlink(archivePath);
-        throw new Error(`SHA256 checksum mismatch for ${assetName}`);
+    const checksums = await getChecksums(version);
+    if (checksums.size > 0) {
+      const expected = checksums.get(assetName);
+      if (expected) {
+        const valid = await verifyChecksum(archivePath, expected);
+        if (!valid) {
+          throw new Error(`SHA256 checksum mismatch for ${assetName}`);
+        }
       }
     }
+
+    if (platform === "windows") {
+      // Already inside the `platform === "windows"` branch of the single value
+      // detected above (or threaded in via `target`) — pass the corresponding
+      // NodeJS.Platform literal directly rather than calling os.platform() again.
+      await extractZip(archivePath, stagingDir, "win32");
+    } else {
+      await extractTarGz(archivePath, stagingDir);
+    }
+
+    await fs.unlink(archivePath).catch(() => {});
+
+    const stagedBinary = findBinaryInDir(stagingDir);
+    if (!stagedBinary) throw new Error(`Binary not found in extracted archive`);
+
+    await fs.chmod(stagedBinary, 0o755);
+    const relativeBinary = path.relative(stagingDir, stagedBinary);
+    // Only publish the version directory after extraction and validation pass,
+    // so a rejected archive cannot leave a partial binary for rollback to pick.
+    await publishStagedVersionDir(stagingDir, versionDir);
+    return path.join(versionDir, relativeBinary);
+  } catch (error) {
+    await fs.rm(stagingDir, { recursive: true, force: true }).catch(() => {});
+    throw error;
   }
-
-  if (platform === "windows") {
-    // Already inside the `platform === "windows"` branch of the single value
-    // detected above (or threaded in via `target`) — pass the corresponding
-    // NodeJS.Platform literal directly rather than calling os.platform() again.
-    await extractZip(archivePath, versionDir, "win32");
-  } else {
-    await extractTarGz(archivePath, versionDir);
-  }
-
-  await fs.unlink(archivePath).catch(() => {});
-
-  const binary = findBinaryInDir(versionDir);
-  if (!binary) throw new Error(`Binary not found in extracted archive`);
-
-  await fs.chmod(binary, 0o755);
-  return binary;
 }
 
 export async function installVersion(version: string, dataDir?: string): Promise<string> {

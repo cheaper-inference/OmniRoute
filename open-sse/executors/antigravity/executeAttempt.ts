@@ -31,7 +31,11 @@ import {
 } from "../../config/constants.ts";
 import { injectCreditsField, handleCreditsFailure } from "../../services/antigravityCredits.ts";
 import { sanitizeAntigravityToolPayload } from "../../config/toolCloaking.ts";
-import { applyAntigravityClientProfileHeaders } from "../../services/antigravityClientProfile.ts";
+import {
+  applyAntigravityClientProfileHeaders,
+  type AntigravityClientProfile,
+} from "../../services/antigravityClientProfile.ts";
+import { createAntigravityCliFetch } from "../../utils/antigravityGoFetch.ts";
 import * as prl from "../../utils/providerRequestLogging.ts";
 import { withAntigravityTiming, timeAntigravityFetch } from "../../services/antigravityTiming.ts";
 import * as timingLog from "@/sse/utils/logger";
@@ -39,13 +43,20 @@ import { getCachedSettings } from "@/lib/db/readCache";
 import { resolveAntigravityTimingTelemetryEnabled } from "../../services/antigravityTimingConfig.ts";
 import { generateAntigravityRequestId } from "../../services/antigravityIdentity.ts";
 import {
+  isAntigravityEffortTier,
+  isAntigravityEffortTierSelectionEnabled,
+  selectAntigravityEffortTier,
+} from "../../config/antigravityModelAliases.ts";
+import { getFreshAccountModelIds } from "./modelResolution.ts";
+import {
   createCreditsExtractionTransform as createCreditsExtractionTransformImpl,
   buildSsePassthroughResult,
   bindAbortLifecycle,
   type SsePassthroughResult,
 } from "./streamingPassthrough.ts";
 import { ensureStreamReadiness } from "../../utils/streamReadiness.ts";
-import type { AntigravityCredentials } from "../antigravity.ts";
+import { cleanModelName } from "./modelResolution.ts";
+import type { AntigravityCredentials } from "./credentials.ts";
 
 const LONG_RETRY_THRESHOLD_MS = 60_000;
 const CREDITS_EXHAUSTED_TTL_MS = 5 * 60 * 60 * 1000; // 5 hours
@@ -199,8 +210,10 @@ export async function fetchAntigravityWithReadinessTimeout(
   init: FetchWithDispatcherOptions,
   timeoutMs = FETCH_TIMEOUT_MS,
   metadata?: HttpAttemptMetadata,
-  timing?: PhysicalSendTiming
+  timing?: PhysicalSendTiming,
+  clientProfile?: AntigravityClientProfile | null
 ): Promise<Response> {
+  const fetcher = createAntigravityCliFetch(clientProfile, { provider: metadata?.provider });
   const boundedTimeoutMs = Math.max(0, Math.floor(timeoutMs));
   if (boundedTimeoutMs <= 0) {
     return observeTimedAntigravitySend(
@@ -210,7 +223,7 @@ export async function fetchAntigravityWithReadinessTimeout(
         connectionId: null,
         endpoint: "antigravity_generate",
       },
-      () => fetch(url, init),
+      () => fetcher(url, init),
       init.signal,
       timing
     );
@@ -234,7 +247,7 @@ export async function fetchAntigravityWithReadinessTimeout(
         connectionId: null,
         endpoint: "antigravity_generate",
       },
-      () => fetch(url, { ...init, signal: combinedSignal }),
+      () => fetcher(url, { ...init, signal: combinedSignal }),
       combinedSignal,
       timing
     );
@@ -381,6 +394,23 @@ function dumpAntigravityRequestDebug(
   );
 }
 
+async function resolveRefreshedEffortTier(
+  reResolvedModel: string,
+  requestedEffort: unknown,
+  connectionId: string,
+  failedModel: unknown
+): Promise<string> {
+  if (!isAntigravityEffortTierSelectionEnabled() || !isAntigravityEffortTier(requestedEffort)) {
+    return reResolvedModel;
+  }
+  const candidate = selectAntigravityEffortTier(
+    reResolvedModel,
+    requestedEffort,
+    await getFreshAccountModelIds(connectionId)
+  );
+  return candidate === failedModel ? reResolvedModel : candidate;
+}
+
 /**
  * Send one Antigravity request attempt: serialize + apply the client-profile
  * fingerprint, debug-dump the outgoing envelope, and fetch with a readiness timeout.
@@ -399,7 +429,8 @@ export async function sendAntigravityRequest(
   retryAttempt: number,
   physicalSendCounter: { value: number },
   correlationId: string | null,
-  quotaAutoPing = false
+  quotaAutoPing = false,
+  requestedEffort?: unknown
 ): Promise<{
   response: Response;
   finalHeaders: Record<string, string>;
@@ -441,7 +472,8 @@ export async function sendAntigravityRequest(
       connectionId: credentials.connectionId ?? null,
       endpoint: "antigravity_generate",
     },
-    { correlationId, ordinal: physicalSendOrdinal }
+    { correlationId, ordinal: physicalSendOrdinal },
+    clientProfile
   );
 
   if (quotaAutoPing) {
@@ -463,34 +495,39 @@ export async function sendAntigravityRequest(
       if (credentials.connectionId) {
         const synced = await awaitReactiveModelSync(provider, credentials.connectionId);
         if (synced) {
-          // Lazy import: a static value import of ../antigravity.ts (which imports this
-          // module) forms an async ESM init cycle that deadlocks the bundled MCP server
-          // on startup (tests/unit/build/mcp-bundle-startup.test.ts).
-          const { cleanModelName } = await import("../antigravity.ts");
           const reResolvedModel = await cleanModelName(
             model,
             undefined,
             provider,
             credentials.connectionId
           );
+          const refreshedModel = await resolveRefreshedEffortTier(
+            reResolvedModel,
+            requestedEffort,
+            credentials.connectionId,
+            transformedBody.model
+          );
           const retryBody: Record<string, unknown> = {
             ...transformedBody,
-            model: reResolvedModel,
+            model: refreshedModel,
             requestId: generateAntigravityRequestId(),
           };
           const reSerialized = serializeAntigravityRequest(provider, headers, retryBody);
           const retryHeaders = reSerialized.headers;
-          applyAntigravityClientProfileHeaders(retryHeaders, credentials);
+          const retryClientProfile = applyAntigravityClientProfileHeaders(
+            retryHeaders,
+            credentials
+          );
 
           log.info(
             "RETRY",
-            `[Antigravity] Discovery sync succeeded after 404 for ${model} (re-resolved to ${reResolvedModel}), retrying request with rebuilt envelope`
+            `[Antigravity] Discovery sync succeeded after 404 for ${model} (re-resolved to ${refreshedModel}), retrying request with rebuilt envelope`
           );
           await prl.captureCurrentProviderBody(url, retryHeaders, reSerialized.bodyString, log);
           const syncRetryPhysicalSendOrdinal = ++physicalSendCounter.value;
           log.debug(
             "TELEMETRY",
-            `[Antigravity] PhysicalSend - RequestId: ${correlationId ?? "none"}, URL: ${url}, Model: ${reResolvedModel}, PhysicalSend: ${syncRetryPhysicalSendOrdinal}, RetryAttempt: ${retryAttempt}, Cause: reactive-sync-404`
+            `[Antigravity] PhysicalSend - RequestId: ${correlationId ?? "none"}, URL: ${url}, Model: ${refreshedModel}, PhysicalSend: ${syncRetryPhysicalSendOrdinal}, RetryAttempt: ${retryAttempt}, Cause: reactive-sync-404`
           );
           // Same replayable fixed-body upload as the first send (no one-shot stream).
           response = await fetchAntigravityWithReadinessTimeout(
@@ -504,11 +541,12 @@ export async function sendAntigravityRequest(
             FETCH_TIMEOUT_MS,
             {
               provider,
-              model: reResolvedModel,
+              model: refreshedModel,
               connectionId: credentials.connectionId ?? null,
               endpoint: "antigravity_generate",
             },
-            { correlationId, ordinal: syncRetryPhysicalSendOrdinal }
+            { correlationId, ordinal: syncRetryPhysicalSendOrdinal },
+            retryClientProfile
           );
           finalHeaders = retryHeaders;
         }
@@ -583,7 +621,7 @@ export async function tryCreditsRetry(
   );
   const serializedCreditsRequest = serializeAntigravityRequest(provider, headers, creditsBody);
   const finalCreditsHeaders = serializedCreditsRequest.headers;
-  applyAntigravityClientProfileHeaders(finalCreditsHeaders, credentials);
+  const clientProfile = applyAntigravityClientProfileHeaders(finalCreditsHeaders, credentials);
   try {
     await prl.captureCurrentProviderBody(
       url,
@@ -611,7 +649,8 @@ export async function tryCreditsRetry(
         connectionId: credentials.connectionId ?? null,
         endpoint: "antigravity_generate",
       },
-      { correlationId, ordinal: creditsPhysicalSendOrdinal }
+      { correlationId, ordinal: creditsPhysicalSendOrdinal },
+      clientProfile
     );
     if (creditsResp.ok || creditsResp.status !== HTTP_STATUS.RATE_LIMITED) {
       log.info("AG_CREDITS", `Credits retry succeeded: ${creditsResp.status}`);

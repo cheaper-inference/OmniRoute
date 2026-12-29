@@ -20,7 +20,9 @@ import {
 
 /** Providers whose connections support live model discovery. Extend as other
  * discovery-capable providers get wired to the reactive trigger. */
-const REACTIVE_SYNC_PROVIDERS = new Set<string>(["antigravity", "agy"]);
+// Kiro: an account whose plan changed (Pro to Free when its credits end, or the reverse) keeps
+// listing the models of the old plan until its catalog is read again.
+const REACTIVE_SYNC_PROVIDERS = new Set<string>(["antigravity", "agy", "kiro"]);
 
 /** Minimum interval between two reactive syncs for the same connection. */
 const REACTIVE_SYNC_COOLDOWN_MS = 10 * 60 * 1000;
@@ -113,11 +115,6 @@ export function maybeTriggerReactiveModelSync(provider: string, connectionId: st
 
   void awaitReactiveModelSync(provider, connectionId);
   return true;
-}
-
-/** Test helper: override the cooldown window. */
-export function __setReactiveSyncCooldownForTests(ms: number): void {
-  cooldownMs = ms;
 }
 
 /** Test helper: intercept the underlying sync call. */

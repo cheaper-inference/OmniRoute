@@ -70,3 +70,20 @@ test("a media combo keeps the Antigravity Gemini target for video and audio", as
     }
   }
 });
+
+test("#22781: agy synced Gemini models resolve input modalities when canonicalized to antigravity", async () => {
+  const conn = "agy-conn-1";
+  await persistNonEmptyDiscoveredModels(
+    "agy",
+    conn,
+    [
+      { id: "gemini-4-neon-xhigh", name: "Gemini 4 Neon (XHigh)", outputTokenLimit: 262144 },
+      { id: "gemini-4-carbon-high", name: "Gemini 4 Carbon (High)", outputTokenLimit: 262144 },
+    ].map((m) => mapAntigravityModelForClient(m))
+  );
+  for (const part of [video, audio]) {
+    for (const t of [target("agy/gemini-4-neon-xhigh"), target("agy/gemini-4-carbon-high", conn)]) {
+      assert.deepEqual(filterTargetsByRequestCompatibility([t], body(part), log), [t]);
+    }
+  }
+});

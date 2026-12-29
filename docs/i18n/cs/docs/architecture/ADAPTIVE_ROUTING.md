@@ -248,16 +248,11 @@ Soubory: `open-sse/services/routing/otel.ts`
 
 ## 5. Vysvětlitelnost
 
-- `GET /v1/explain/routing` vrací nedávné události `RoutingEvent` (skutečná
-  rozhodnutí, od nejnovějších) a přehled kvality jednotlivých poskytovatelů/modelů.
-- Ověřování kopíruje `/v1/combos` (Bearer API klíč nebo relace řídicího panelu;
-  anonymní přístup u lokálních nasazení pro jednoho uživatele s
-  `REQUIRE_API_KEY=false`).
-- Trasování jednotlivých volání na úrovni kombinace zůstává dostupné
-  prostřednictvím stávajícího `decisionTrace.ts` (hlavička
-  `X-OmniRoute-Combo-Trace`).
-- Bezpečnost: události obsahují pouze metadata směrování, nikdy prompty, těla
-  požadavků ani přihlašovací údaje.
+- `GET /v1/explain/routing` vrátí poslední `RoutingEvent` s (skutečná rozhodnutí, nejnovější jako první) a snímek kvality per-provider/model.
+- Auth zrcadlí `/v1/combos` (nosný klíč API nebo relace řídicího panelu; anonymní v lokálních nasazeních pro jednoho uživatele s `REQUIRE_API_KEY=false`).
+- Událost patří ke klíči API jejího požadavku. Obyčejný klíč čte pouze své vlastní události. Klíč `manage` -scope a relace řídicího panelu bez klíče přečtou všechny události. Neznámý nebo odvolaný klíč dostane 401. Se `REQUIRE_API_KEY=false` získá anonymní čtení všechny události, takže tento rozsah chrání události pouze v případě, že jsou vyžadovány klíče API.
+- Trasování jednotlivých vyvolání na kombinované úrovni zůstává dostupné prostřednictvím existujícího `decisionTrace.ts` (záhlaví `X-OmniRoute-Combo-Trace`).
+- Bezpečnost: události nesou pouze směrovací metadata, nikdy prompts/bodies/credentials.
 
 ## 6. Integrace evaluační roviny (připravenost na Future AGI)
 
@@ -318,13 +313,15 @@ i bez hodnoticího systému.
     - Struktura `RoutingEvent` v Rustu — datová rovina je v TypeScriptu; typ TS
       je přizpůsobeným ekvivalentem.
 
-## 8. Přehled konfigurace
+## 8. Odkaz na konfiguraci
 
-| Proměnná                      | Výchozí hodnota | Účinek                                                                                |
-| ----------------------------- | --------------- | ------------------------------------------------------------------------------------- |
-| `OMNIROUTE_OTEL_ENDPOINT`     | nenastaveno     | Je-li nastavena, povolí exportér trasování OTLP/HTTP (např. `http://collector:4318`). |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | nenastaveno     | Záložní alias pro koncový bod OTLP.                                                   |
-| `OTEL_SERVICE_NAME`           | `omniroute`     | Atribut prostředku `service.name`.                                                    |
+| Variabilní                          | Výchozí     | Účinek                                                                                                                                                              |
+| ----------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_OTEL_ENDPOINT`           | odstaveno   | Je-li nastaven, povolí exportér trasování OTLP/HTTP (např. `http://collector:4318`). Přesměrování nejsou dodržována.                                                |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`       | odstaveno   | Záložní alias pro koncový bod OTLP.                                                                                                                                 |
+| `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | odstaveno   | Záhlaví pro exportér trasování jako páry `name=value` s hodnotami zakódovanými v procentech.                                                                        |
+| `OTEL_EXPORTER_OTLP_HEADERS`        | odstaveno   | Záloha pro záhlaví trasování. Když je nastaveno `OMNIROUTE_OTEL_ENDPOINT`, odesílá se pouze v případě, že `OTEL_EXPORTER_OTLP_ENDPOINT` jmenuje stejného kolektoru. |
+| `OTEL_SERVICE_NAME`                 | `omniroute` | atribut zdroje `service.name`.                                                                                                                                      |
 
 ## 9. Testy
 

@@ -45,6 +45,69 @@ test("#12627 cold hung rebuild returns retryable 503", async () => {
   assert.equal(body.error.code, "service_unavailable");
 });
 
+test("a cold build with no list to fall back on outlasts the short bound for every waiter", async (t) => {
+  delete process.env.CATALOG_BUILD_TIMEOUT_MS;
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"] });
+  let finishBuild!: (built: catalogCache.CatalogPayload) => void;
+  const read = () =>
+    catalogCache.resolveCachedCatalogResponse(
+      request(),
+      { corsHeaders: {}, diagnosticHeaders: {} },
+      () =>
+        new Promise((resolve) => {
+          finishBuild = resolve;
+        })
+    );
+
+  const first = read();
+  t.mock.timers.tick(24_500);
+  const second = read();
+  finishBuild(payload("built-after-24-seconds"));
+
+  for (const response of await Promise.all([first, second])) {
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), "built-after-24-seconds");
+  }
+  assert.equal(catalogCache.__getCatalogBuilderRunsForTest(), 1);
+});
+
+test("a hung cold build still ends in a retryable 503", async (t) => {
+  delete process.env.CATALOG_BUILD_TIMEOUT_MS;
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"] });
+  const pending = catalogCache.resolveCachedCatalogResponse(
+    request(),
+    { corsHeaders: {}, diagnosticHeaders: {} },
+    neverResolves as (req: Request) => Promise<catalogCache.CatalogPayload>
+  );
+  t.mock.timers.tick(25_000);
+
+  const response = await pending;
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get("Retry-After"), "16");
+});
+
+test("a request with a last-good list waits only the short bound", async (t) => {
+  delete process.env.CATALOG_BUILD_TIMEOUT_MS;
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"] });
+  await catalogCache.resolveCachedCatalogResponse(
+    request(),
+    { corsHeaders: {}, diagnosticHeaders: {} },
+    async () => payload("good")
+  );
+  catalogCache.__expireCatalogCacheForTest(60_000);
+
+  const pending = catalogCache.resolveCachedCatalogResponse(
+    request(),
+    { corsHeaders: {}, diagnosticHeaders: {} },
+    neverResolves as (req: Request) => Promise<catalogCache.CatalogPayload>
+  );
+  t.mock.timers.tick(catalogCache.CATALOG_BUILD_TIMEOUT_MS_DEFAULT);
+
+  const response = await pending;
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), "good");
+});
+
 test("#12627 timeout serves last-good 200 when a prior build succeeded", async () => {
   const first = await catalogCache.resolveCachedCatalogResponse(
     request(),

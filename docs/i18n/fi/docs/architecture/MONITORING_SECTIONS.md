@@ -26,21 +26,19 @@ Valvonta       ← JÄRJESTELTY UUDELLEEN (ryhmä B, suunnitelma 16)
 
 ---
 
-## Kustannukset-osio (uusi, taso 1)
+## Kustannusosio (uusi, taso 1)
 
 Polun etuliite: `/dashboard/costs/`
 
-| Kohde                 | URL                                  | Kuvaus                                                 |
-| --------------------- | ------------------------------------ | ------------------------------------------------------ |
-| Yleiskatsaus          | `/dashboard/costs`                   | Koottu kustannusnäkymä (siirretty Analytiikka-osiosta) |
-| Hinnoittelu           | `/dashboard/costs/pricing`           | Mallikohtainen hinnoittelutaulukko                     |
-| Budjetti              | `/dashboard/costs/budget`            | Budjettirajat + hälytykset                             |
-| Kiintiön jakaminen    | `/dashboard/costs/quota-share`       | Quota Share -poolit + käyttö                           |
-| Suunnitelman määritys | `/dashboard/costs/quota-share/plans` | Palveluntarjoajakohtaiset suunnitelman ohitukset       |
+| Tuote              | URL                                  | Kuvaus                                                           |
+| ------------------ | ------------------------------------ | ---------------------------------------------------------------- |
+| Yleiskatsaus       | `/dashboard/costs`                   | Koottujen kustannusten hallintapaneeli (siirretty Analyticsista) |
+| Hinnoittelu        | `/dashboard/costs/pricing`           | Mallikohtainen hintataulukko                                     |
+| Budjetti           | `/dashboard/costs/budget`            | Budjetin kynnykset + -ilmoitukset                                |
+| Kiintiön jakaminen | `/dashboard/costs/quota-share`       | Quota Share pools + käyttö                                       |
+| Plan Config        | `/dashboard/costs/quota-share/plans` | Palveluntarjoajakohtainen suunnitelma ohittaa                    |
 
-**Perustelu**: Hinnoittelu, Budjetti ja Kiintiön jakaminen olivat aiemmin
-kohdassa `Valvonta > Kustannusparametrit`. Niiden siirtäminen omaan ylätason osioonsa
-tekee niistä helposti löydettäviä ilman havainnoitavuustyökalujen kautta navigointia.
+**Perustelut** : Hinnoittelu, budjetti ja kiintiöiden jakaminen olivat aiemmin alle `Monitoring > Costs Parameters`. Niiden siirtäminen erityiseen ylätason osioon tekee niistä löydettävissä ilman havainnointityökalujen selaamista.
 
 ---
 
@@ -74,44 +72,38 @@ Valvonta
 
 ---
 
-## Toiminta vs. Tarkastusloki
+## Toiminta vs tarkastusloki
 
 Nämä kaksi ovat nyt erillisiä:
 
-| Ominaisuus                 | Toiminta (`/dashboard/activity`)                                  | Tarkastusloki (`/dashboard/audit`)          |
-| -------------------------- | ----------------------------------------------------------------- | ------------------------------------------- |
-| **Tarkoitus**              | Käyttäjälle suunnattu tapahtumasyöte ("mitä tapahtui äskettäin")  | Vaatimustenmukaisuus-/tietoturvaloki        |
-| **Tietolähde**             | `GET /api/compliance/audit-log?level=high`                        | `GET /api/compliance/audit-log?level=all`   |
-| **Muoto**                  | Aikajana, ryhmitelty päivittäin, selkokieliset verbit + kuvakkeet | Tiivis sivutettu taulukko, 50/sivu          |
-| **Suodattimet**            | Tapahtumatyyppien luokka                                          | Toiminto, vakavuus, toimija, päivämääräväli |
-| **Vienti**                 | Ei käytettävissä                                                  | JSON-vienti                                 |
-| **Toimijasuodatin**        | Ei sovellu                                                        | Suodatettavissa toimijan mukaan             |
-| **Näytettävät tapahtumat** | Vain ylätason toiminnot (sallittujen luettelo)                    | Kaikki tarkastustapahtumat                  |
+| Ulottuvuus               | Aktiviteetti (`/dashboard/activity`)                                             | Tarkastusloki (`/dashboard/audit`)        |
+| ------------------------ | -------------------------------------------------------------------------------- | ----------------------------------------- |
+| **Tarkoitus**            | Käyttäjälle suunnattu tapahtumasyöte ("mitä tapahtui äskettäin")                 | Vaatimustenmukaisuus/turvaloki            |
+| **Tietolähde**           | `GET /api/compliance/audit-log?level=high`                                       | `GET /api/compliance/audit-log?level=all` |
+| **Muoto**                | Päivän mukaan ryhmitelty aikajana, ihmisen luettavissa olevat verbit + kuvakkeet | Tiheä sivutaulukko, 50/page               |
+| **Suodattimet**          | Tapahtumatyypin luokka                                                           | Toiminta, vakavuus, näyttelijä, ajanjakso |
+| **Viedä**                | Ei saatavilla                                                                    | JSON vienti                               |
+| **Näyttelijäsuodatin**   | Ei sovellu                                                                       | Suodatettavissa näyttelijän mukaan        |
+| **Tapahtumat näytetään** | Vain korkean tason toiminnot (sallitut lista)                                    | Kaikki tarkastustapahtumat                |
 
-### Ylätason toimintojen sallittujen luettelo
+### Korkean tason toimintojen sallittu luettelo
 
-Määritetty tiedostossa `src/lib/audit/highLevelActions.ts`. Määrittää, mitkä tapahtumat näkyvät
-Toiminta-syötteessä. Sallittujen luettelo sisältää:
+Määritelty kielellä `src/lib/audit/highLevelActions.ts`. Hallitsee, mitkä tapahtumat näkyvät toimintosyötteessä. Sallittujen luettelo sisältää:
 
-- Palveluntarjoajan lisäys-, poisto- ja testaustapahtumat
-- Yhdistelmän luonti, päivitys ja poisto
-- API-avaimen elinkaari (luonti, kumoaminen, kierrätys)
-- Budjettirajan saavuttaminen
-- Tunnistautumisen sisään- ja uloskirjautuminen
-- Pilviagentin istunnon luonti
-- MCP-työkalun rekisteröinti
-- Webhookin luonti ja poisto
-- Kiintiöpoolin tai -suunnitelman muutokset (`quota.*`-toiminnot, ryhmä B)
-- Alustatapahtumat (päivitys, käyttöönotto)
-- Taidon asennus ja poisto
+- Palveluntarjoajan tunnistetiedot luotu, otettu käyttöön, päivitetty, peruutettu, tuotu tai viety ja estetty SSRF -yritykset
+- API -avaimet luotu, luotu uudelleen, poistettu, kielletty, estetty, aktivoitu tai deaktivoitu ja laajuuden muutokset
+- Yhdistelmät, jotka menettivät tai käyttävät edelleen mallia, joka poistui toimittajaluettelosta ja jotka löytyvät mallisynkronoinnin avulla. Yhdistelmän luominen, muokkaaminen ja poistaminen ei tallenna tapahtumaa
+- Salasanalla kirjautuminen, useimmat epäonnistuneet yritykset ja uloskirjautuminen. `auth.passkey.*`, `auth.mfa.*` ja `cli.connect.*` -tapahtumat ovat vain tarkastuslokissa
+- Asetusten päivitykset, mukaan lukien epäonnistuneet
+- Webhook create/update/delete
+- Kiintiövarasto, suunnitelman ja varastomuutokset (`quota.*` -toiminnot, ryhmä B)
+- Synkronoi luodut tai peruutetut tunnukset ja paljastaa palvelun API -avaimen
 
-Tapahtumat, joita ei ole tässä luettelossa, näkyvät vain Tarkastuslokissa.
+Tapahtumat, jotka eivät ole tässä luettelossa, näkyvät vain tarkastuslokissa.
 
-### Uuden ylätason toiminnon lisääminen
+### Lisätään uusi korkean tason toiminto
 
-Muokkaa tiedostoa `src/lib/audit/highLevelActions.ts` ja lisää toimintomerkkijono kohteeseen
-`HIGH_LEVEL_ACTIONS`. Tämä edellyttää PR:ää (luettelo on koodissa, eikä sitä voi määrittää tietokannan kautta).
-Vastaava kuvake voidaan lisätä tiedostoon `src/lib/audit/activityIcons.ts`.
+Muokkaa `src/lib/audit/highLevelActions.ts` ja lisää toimintomerkkijono `HIGH_LEVEL_ACTIONS`:hen. Tämä vaatii PR (luettelo on koodi, ei DB-konfiguroitavissa). Vastaava kuvake voidaan lisätä kohtaan `src/lib/audit/activityIcons.ts`.
 
 ---
 

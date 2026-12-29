@@ -1,0 +1,1 @@
+- **fix(cli):** 14 `setup-*` commands, among them `setup-kilo`, `setup-gemini` and `setup-codex`, use the key given with `--api-key`. They used to ignore it without a warning. They now also warn when `--remote` would carry that key over plain HTTP to another machine. ([#24088](https://github.com/cheaper-inference/OmniRoute/pull/24088)) — thanks @adityabrabb

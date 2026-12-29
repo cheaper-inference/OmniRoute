@@ -51,7 +51,7 @@ Nagu ülaltoodud loendid, muudab see ainult reklaami:
 
 ## Lean kataloog (`leanCatalog`)
 
-Kolmas opt-in boolean, vaikimisi `false` klientidele, kes lämbuvad pika `/v1/models` loendiga, mis on täis sünteetilisi variante (#9418, #13562). Üks lüliti kehtib ainult avalikule kirjele:
+Valikuline tõeväärtus (vaikimisi `false` klientidele, kes lämbuvad pika `/v1/models` loendiga, mis on täis sünteetilisi variante (#9418, #13562). Üks lüliti kehtib ainult avalikule kirjele:
 
 - `hideAutoCombos` — sisseehitatud `auto/*` kombinatsioone ei reklaamita;
 - `hideNoThinkVariants` — `no-think/*` peegleid ei reklaamita;
@@ -61,3 +61,11 @@ Kolmas opt-in boolean, vaikimisi `false` klientidele, kes lämbuvad pika `/v1/mo
 Teie enda kombinatsioonid jäävad loendisse. Lülitage see sisse** Seaded → Marsruutimine → Mudelid API loend** või `PATCH /api/settings {"leanCatalog": true}`-ga.
 
 Sarnaselt teistele sellel lehel olevatele loenditele muudab see ainult reklaami: iga peidetud ID on selgesõnaliselt saadetud ja armatuurlaua kataloogi (`GET /api/models/catalog`) ei kitsendata.
+
+## Mudelinimede pakkuja (`catalogProviderInName`)
+
+Valikuline tõeväärtus, vaikimisi `false`, klientidele, kes näitavad ainult mudeli `name` ja seega ei saa öelda, millise pakkuja juurde rida suunab (#20369, #4516). Kui see on `true`, lõpeb avalikus kirjes iga pakkuja rea `name` ` · <Provider>`, näiteks `Claude Haiku 5.5 · OpenRouter`. Selle sildi jaoks peab olema lubatud `MODEL_CATALOG_INCLUDE_NAMES` lipp, mis on selle vaikeseade. Kui see lipp on keelatud, eemaldab loend `name` igast reast, nii et järelliidet ei kuvata isegi siis, kui `catalogProviderInName` on tõene.
+
+Lülitage see sisse** Seaded → Marsruutimine → Mudelid API loend** või `PATCH /api/settings {"catalogProviderInName": true}`-ga.
+
+Seade muudab kuvatavaid nimesid, säilitades samal ajal mudeli IDs, marsruutimise ja kataloogifiltrid. Seda saab lubada sõltumatult `leanCatalog`.

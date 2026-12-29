@@ -377,6 +377,28 @@ test("renderSection: commits in the cycle count a queue PR once and name the que
   );
 });
 
+test("renderSection: a package name in code is not a contributor", () => {
+  const rows = [{ authorName: "Bob", prAuthor: "bob" }];
+  const out = renderSection({
+    version: "9.9.9",
+    today: "2026-11-14",
+    baseTip: "aaa",
+    headTip: "bbb",
+    all: {
+      features: [],
+      fixes: [
+        `- **fix(cli):** name \`@opencode/cli\`, not \`@latest\` (${link(1)}) — thanks @alice`,
+      ],
+      maintenance: [],
+    },
+    prNumbers: new Set([1]),
+    rows,
+    ranking: rankAuthors(rows),
+  });
+  assert.match(out, /People who contributed \| \*\*2\*\*/);
+  assert.match(out, /Contributors credited in entries \| \*\*1\*\*/);
+});
+
 test("reconcile: folds fragments under the version section, credits by fragment origin, drops shipped twins, generates the rest", () => {
   const changelog = `# Changelog
 

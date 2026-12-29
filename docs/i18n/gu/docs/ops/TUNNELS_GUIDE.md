@@ -124,51 +124,46 @@ curl -X POST http://localhost:20128/api/tunnels/cloudflared \
 
 ## 2. ngrok
 
-`src/lib/ngrokTunnel.ts` **`@ngrok/ngrok` SDK**નો ઉપયોગ કરે છે (પ્રક્રિયાની અંદર, કોઈ CLI
-ઉપપ્રક્રિયા નહીં). મૂળ મોડ્યુલને પ્રથમ પ્રારંભ વખતે આળસપૂર્વક આયાત કરવામાં આવે છે, જેથી
-પૂર્વ-બિલ્ટ બાઇનરી વિનાના પ્લેટફોર્મ પર બૂટ દરમિયાન ઍપ બંધ ન થઈ જાય.
+`src/lib/ngrokTunnel.ts` નો ઉપયોગ કરે છે**`@ngrok/ngrok` SDK** (પ્રક્રિયામાં, કોઈ CLI સબપ્રોસેસ નથી). નેટિવ મોડ્યુલને પ્રથમ પ્રારંભમાં આળસપૂર્વક આયાત કરવામાં આવે છે જેથી પ્રીબિલ્ટ બાઈનરી વગરના પ્લેટફોર્મ બૂટ વખતે એપ્લિકેશનને તોડી ન શકે.
 
-### પૂર્વજરૂરિયાતો
+### પૂર્વજરૂરીયાતો
 
 1. <https://ngrok.com> પર સાઇન અપ કરો.
-2. ngrok ડૅશબોર્ડમાંથી તમારું authtoken કૉપિ કરો.
-3. તેને નીચેનામાંથી કોઈ એક રીતે પ્રદાન કરો:
+2. ngrok ડેશબોર્ડ પરથી તમારા ઓથટોકનની નકલ કરો.
+3. તે ક્યાં તો આના દ્વારા પ્રદાન કરો:
    - `.env`: `NGROK_AUTHTOKEN=<token>`, અથવા
-   - ડૅશબોર્ડ: **Settings → Tunnels → ngrok**, અથવા
-   - REST બૉડી (એક વખત માટે): `{"action":"enable","authToken":"<token>"}`.
+   - ડેશબોર્ડ:** સેટિંગ્સ → ટનલ → ngrok** , અથવા
+   - REST બોડી (વન-શોટ): `{"action":"enable","authToken":"<token>"}`, ફક્ત આ મશીન અથવા તેના સ્થાનિક નેટવર્કમાંથી સ્વીકારવામાં આવે છે (લૂપબેક અથવા ખાનગી LAN, વિપરીત પ્રોક્સી દ્વારા ક્યારેય નહીં). રિમોટ ડેશબોર્ડ સર્વરના `NGROK_AUTHTOKEN` સાથે ટનલને સક્ષમ કરે છે.
 
-જો બંનેમાંથી કોઈ પણ ગોઠવેલું ન હોય, તો સ્થિતિ `phase: "needs_auth"` પરત કરે છે.
+જો બેમાંથી એક પણ ગોઠવાયેલ નથી, તો સ્થિતિ `phase: "needs_auth"` પરત કરે છે.
 
 ### REST દ્વારા સક્ષમ / અક્ષમ કરો
 
 ```bash
-# સક્ષમ કરો (envમાંથી NGROK_AUTHTOKENનો ઉપયોગ કરે છે)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# ઇનલાઇન ટોકન સાથે સક્ષમ કરો
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable","authToken":"2abc..."}'
 
-# સ્થિતિ
+# Status
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# અક્ષમ કરો
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-પ્રતિસાદમાં ફાળવેલ `publicUrl` સામેલ હોય છે (દા.ત.
-`https://abcd-1234.ngrok-free.app`). કસ્ટમ ડોમેન, પ્રદેશો અને નીતિના નિયમો
-ngrok ડૅશબોર્ડમાં ગોઠવવા આવશ્યક છે — OmniRoute પોતે ફક્ત સ્થાનિક લક્ષ્ય URLને
-SDK પર ફૉર્વર્ડ કરે છે.
+પ્રતિભાવમાં સોંપેલ `publicUrl` (દા.ત. `https://abcd-1234.ngrok-free.app`) નો સમાવેશ થાય છે. કસ્ટમ ડોમેન્સ, પ્રદેશો અને નીતિ નિયમો ngrok ડેશબોર્ડ — OmniRoute માં ગોઠવેલા હોવા જોઈએ જે ફક્ત સ્થાનિક લક્ષ્ય URL ને SDK પર ફોરવર્ડ કરે છે.
 
 ## 3. Tailscale Funnel
 
@@ -247,6 +242,8 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
 
 ત્યાં કોઈ કેન્દ્રિય `/api/settings/tunnels` એન્ડપોઇન્ટ — નથી દરેક બેકએન્ડ સ્વતંત્ર છે.
 
+ngrok `POST` શરીરમાં ફક્ત લૂપબેક અથવા ખાનગી LAN થી `authToken` સ્વીકારે છે; રિમોટ કોલરને `403` મળે છે અને સર્વરના `NGROK_AUTHTOKEN` સાથે ટનલને સક્ષમ કરે છે.
+
 ## OAuth કૉલબૅક સંબંધિત બાબતો
 
 જ્યારે તમે OmniRouteને ટનલ દ્વારા જાહેર કરો છો, ત્યારે ડૅશબોર્ડ અને OAuth પ્રવાહોએ
@@ -283,37 +280,29 @@ Tunnels માટે દરેક રીસ્ટાર્ટ પછી URL બ�
 વધુ બૅકએન્ડ ચલાવવાની મંજૂરી છે; OmniRoute દરેકને
 સ્વતંત્ર રીતે ટ્રૅક કરશે.
 
-## સમસ્યાનિવારણ
+## મુશ્કેલીનિવારણ
 
-### "cloudflared બાઇનરી મળી નથી"
+### "ક્લાઉડફ્લાર્ડ બાઈનરી મળી નથી"
 
-OmniRoute પ્રથમ ઉપયોગ વખતે સ્વયં ઇન્સ્ટૉલ કરવાનો પ્રયાસ કરે છે. જો ઇન્સ્ટૉલ અવરોધિત હોય
-(પ્રતિબંધિત નેટવર્ક, GitHub ઍક્સેસ ન હોય), તો
-<https://github.com/cloudflare/cloudflared/releases> પરથી `cloudflared` મૅન્યુઅલી ડાઉનલોડ કરો અને
-`CLOUDFLARED_BIN=/path/to/cloudflared` સેટ કરો.
+OmniRoute પ્રથમ ઉપયોગ પર ઓટો-ઇન્સ્ટોલ કરવાનો પ્રયાસ કરે છે. જો ઇન્સ્ટોલ અવરોધિત છે (પ્રતિબંધિત નેટવર્ક, GitHub ઍક્સેસ નથી), તો `cloudflared` મેન્યુઅલી ડાઉનલોડ કરો
+<https://github.com/cloudflare/cloudflared/releases> અને સેટ
+`CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### "ngrok: authtoken જરૂરી છે"
+### "ngrok: ઓથટોકન જરૂરી છે"
 
-`phase: "needs_auth"`નો અર્થ એ છે કે કોઈ authtoken મળ્યું નથી. `.env`માં
-`NGROK_AUTHTOKEN` સેટ કરો, તેને ડૅશબોર્ડ દ્વારા કન્ફિગર કરો અથવા enable POST
-બોડીમાં `authToken` પાસ કરો.
+`phase: "needs_auth"` એટલે કોઈ ઓથટોકન મળ્યું નથી. `NGROK_AUTHTOKEN` `.env` માં સેટ કરો, તેને ડેશબોર્ડ દ્વારા ગોઠવો, અથવા, આ મશીન અથવા તેના સ્થાનિક નેટવર્કમાંથી, POST બૉડીને સક્ષમ કરોમાં `authToken` પાસ કરો.
 
-### "tailscale: funnel સક્ષમ નથી"
+### "ટેલસ્કેલ: ફનલ સક્ષમ નથી"
 
-જ્યારે enable પ્રતિસાદમાં `funnelNotEnabled: true` સામેલ હોય, ત્યારે તમારા tailnet માટે Funnel
-અક્ષમ હોય છે. પરત મળેલ `enableUrl` (અથવા ઍડમિન કન્સોલનું ફીચર
-પેજ) ખોલો અને Funnelને ચાલુ કરો.
+જ્યારે સક્ષમ પ્રતિસાદમાં `funnelNotEnabled: true` સમાવેશ થાય છે, ત્યારે તમારા ટેલનેટ માટે ફનલ અક્ષમ કરવામાં આવે છે. પરત કરેલ `enableUrl` (અથવા એડમિન કન્સોલ ફીચર પેજ) ખોલો અને ફનલને ચાલુ કરો.
 
-### ટનલ URLમાં થતા ફેરફારો OAuthને નિષ્ફળ બનાવે છે
+### ટનલ URL ફેરફારો બ્રેક OAuth
 
-આરક્ષિત ડોમેન સાથે ngrok અથવા Tailscale Funnelનો ઉપયોગ કરો (બંને દરેક નોડ માટે સ્થિર છે).
-Cloudflare Quick Tunnels મૂળભૂત રચનાથી જ અલ્પજીવી છે અને લાંબા સમય સુધી ચાલતા
-OAuth કૉલબૅક માટે ભલામણ કરવામાં આવતી નથી.
+આરક્ષિત ડોમેન અથવા Tailscale ફનલ (બંને નોડ દીઠ સ્થિર) સાથે ngrok ઉપયોગ કરો. Cloudflare ક્વિક ટનલ ડિઝાઇન દ્વારા ક્ષણિક છે અને લાંબા સમય સુધી OAuth કૉલબૅક્સ માટે ભલામણ કરવામાં આવતી નથી.
 
-### Tailscale માટે Linux/macOS પર પરવાનગી નકારી
+### Linux/macOS પર Tailscale માટે પરવાનગી નકારી
 
-`tailscaled`ને rootની જરૂર છે. સંબંધિત POST એન્ડપોઇન્ટને `sudoPassword` આપો,
-અથવા ડિમન જાતે ચલાવો (`sudo systemctl start tailscaled`).
+`tailscaled` રુટની જરૂર છે. સંબંધિત POST એન્ડપોઇન્ટને `sudoPassword` પ્રદાન કરો, અથવા ડિમન જાતે ચલાવો (`sudo systemctl start tailscaled`).
 
 ## આ પણ જુઓ
 

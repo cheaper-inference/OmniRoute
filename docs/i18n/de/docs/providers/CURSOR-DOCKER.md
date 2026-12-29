@@ -84,16 +84,9 @@ Die Zeitfenster umfassen üblicherweise **Gesamt**, **Auto + Composer** und **AP
 die Limits leer erscheinen, führen Sie **Mit Cursor anmelden** erneut aus oder importieren Sie die Token erneut (ein IDE-Import
 allein ist nicht mehr erforderlich).
 
-## Leere Durchläufe / Nutzung ausgeschöpft
+## Leerkurven / Außerbetriebnahme
 
-Wenn Cursor einen Lauf akzeptiert, aber keinen Assistententext zurückgibt (was häufig vorkommt, wenn die Premium-
-Nutzung ausgeschöpft ist), zeigt OmniRoute einen handlungsorientierten **429**-Fehler (Kontingenthinweise) oder
-**502**-Fehler mit Hinweisen an — nicht lediglich „Anbieter hat leeren Inhalt zurückgegeben“. Streaming-
-Fehler wie `not_found: AI Model Not Found` (Nutzungszeitfenster ausgeschöpft) werden als
-**Cursor-Ratenlimit / Nutzung überschritten** klassifiziert und behalten diese Meldung
-über die gesamte SSE-Pipeline hinweg bei (die gemeinsame Schutzprüfung für leere Streams überschreibt keinen
-bereits ausgegebenen Fehler). Prüfen Sie die Anbieterlimits, versuchen Sie das Modell **`auto`** oder erhöhen Sie
-die Limits Ihres Cursor-Tarifs.
+Wenn Cursor einen Lauf akzeptiert, aber keinen Assistententext zurückgibt (häufig, wenn die Premium-Nutzung erschöpft ist oder der Plan das Modell nicht enthält), zeigt OmniRoute eine umsetzbare Meldung an** 429** (Quotenhinweise) oder a** 404** mit Anleitung — nicht ein bloßer „Anbieter hat leeren Inhalt zurückgegeben“. Der 404 ist auf diesen Anschluss und dieses Modell ausgelegt (eine kurze Modellsperre), sodass andere Cursor Modelle die Weiterleitung beibehalten und der Leistungsschalter des Anbieters nicht ausgelöst wird. Streaming-Fehler wie `not_found: AI Model Not Found` (Nutzungsfenster erschöpft) werden klassifiziert als**Cursor -Ratenlimit/Nutzung überschritten** und behalten Sie diese Nachricht über die SSE Pipeline bei (der Shared-Leer-Stream-Guard überschreibt keinen bereits ausgegebenen Fehler). Überprüfen Sie die Anbieterlimits und probieren Sie das Modell aus**`auto`** , oder erhöhen Sie Cursor Planlimits.
 
 ## Clientversion (headless)
 
