@@ -17,6 +17,7 @@ process.env.DISABLE_SQLITE_AUTO_BACKUP = "true";
 const core = await import("../../src/lib/db/core.ts");
 const compliance = await import("../../src/lib/compliance/index.ts");
 const { updateDatabaseSettings } = await import("../../src/lib/db/databaseSettings.ts");
+const { runAutoCleanup } = await import("../../src/lib/db/cleanup.ts");
 
 const OLD = new Date(Date.now() - 4000 * 86_400_000).toISOString();
 const TABLES = [
@@ -81,6 +82,21 @@ test("the start-up pass keeps old history when automatic clean-up is off", async
 
   assert.deepEqual(oldRows(), each(1));
 });
+
+// A backup import can store these. The 6-hour pass reads them as off.
+for (const stored of [null, 0]) {
+  test(`the start-up pass keeps old history when the switch is stored as ${stored}`, async () => {
+    updateDatabaseSettings({
+      retention: { autoCleanupEnabled: stored as unknown as boolean },
+    });
+    seedOldRows("a", OLD);
+
+    await compliance.cleanupExpiredLogs();
+    await runAutoCleanup();
+
+    assert.deepEqual(oldRows(), each(1));
+  });
+}
 
 test("the row-count limits still apply when automatic clean-up is off", async () => {
   updateDatabaseSettings({ retention: { autoCleanupEnabled: false } });

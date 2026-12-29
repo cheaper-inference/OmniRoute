@@ -15,7 +15,7 @@ import { bumpAvailabilityCacheVersion } from "./stateReset";
 import { pruneExpiredDashboardSessions } from "./dashboardSessions";
 import { deleteAgentSessionMessagesBefore } from "./agentSessionMessages";
 import { removeStaleBackupTemps, removeStaleSnapshotTemps } from "./backupRetention";
-import { getUserDatabaseSettings } from "./databaseSettings";
+import { getUserDatabaseSettings, isAutoCleanupEnabled } from "./databaseSettings";
 import { maintainSqlitePlannerStats } from "./sqlitePlannerStats";
 import {
   describeReclaim,
@@ -800,9 +800,8 @@ async function runAutoCleanupUnlocked(): Promise<{
   results: Record<string, CleanupResult>;
 }> {
   const retention = getRetentionSettings();
-  const autoCleanupEnabled = retention.autoCleanupEnabled;
 
-  if (!autoCleanupEnabled) {
+  if (!isAutoCleanupEnabled(retention)) {
     console.log("[Cleanup] Auto-cleanup is disabled");
     return { totalDeleted: 0, totalErrors: 0, results: {} };
   }

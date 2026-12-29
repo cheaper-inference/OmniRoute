@@ -20,7 +20,7 @@ import {
   getCallLogsTableMaxRows,
   getProxyLogsTableMaxRows,
 } from "../logEnv";
-import { getUserDatabaseSettings } from "../db/databaseSettings";
+import { getUserDatabaseSettings, isAutoCleanupEnabled } from "../db/databaseSettings";
 import { generateRequestId, getRequestId } from "@/shared/utils/requestId";
 import { isNoLog } from "./noLog";
 import type { AuditLogFilter, AuditLogRow } from "@/domain/persistence/auditLogRepository";
@@ -609,7 +609,7 @@ async function cleanupExpiredLogsUnlocked() {
   let deleteByAge = true;
   try {
     const r = getUserDatabaseSettings().retention;
-    deleteByAge = r.autoCleanupEnabled !== false;
+    deleteByAge = isAutoCleanupEnabled(r);
     dbRetention = { usageHistory: r.usageHistory, callLogs: r.callLogs, mcpAudit: r.mcpAudit };
   } catch {
     /* settings table unavailable (e.g. very early startup) — keep env fallback */
