@@ -124,7 +124,7 @@ export async function orderByJevStrategy(
   });
 
   const { state, ...webPorts } = buildJevQuestion(combo.capabilityRoute, body);
-  const outcome = await orderJevComboTargets(askTargets, state, {
+  const outcome = await orderJevComboTargets<ResolvedComboTarget>(askTargets, state, {
     sessionPinned: pinOwnsRequest,
     ask,
     ...webPorts,
