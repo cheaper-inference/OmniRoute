@@ -351,6 +351,22 @@ export const DEFAULT_PRICING_INFERENCE = {
     "moonshotai/kimi-k3.1-pro": { input: 2.5, output: 12.5, cached: 0.25 },
     "qwen/qwen4-35b-a3b": { input: 0.075, output: 0.45, cached: 0.004 },
   },
+  nexroute: {
+    // NexRoute's USD/1M rates read from GET https://nexroute.run/v1/models on 2026-12-28.
+    // NexRoute reprices toward the market, so the listing stays authoritative; it publishes
+    // no cached-input rate, so `cached` keeps the calculator's default.
+    "gemma-4-26b-a4b-it": { input: 0.013151, output: 0.048221 },
+    "gemma-sea-lion-v4-27b-it": { input: 0.0957273, output: 0.1513635 },
+    "glm-4.7-flash": { input: 0.0165, output: 0.1090908 },
+    "gpt-oss-120b": { input: 0.012, output: 0.06 },
+    "gpt-oss-20b": { input: 0.0068, output: 0.034 },
+    "granite-4.0-h-micro": { input: 0.0046365, output: 0.0305454 },
+    "llama-3.3-70b-instruct-fp8-fast": { input: 0.04, output: 0.128 },
+    "llama-4-scout-17b-16e-instruct": { input: 0.032, output: 0.096 },
+    "phonellm-mini-alpha-2": { input: 0.0163635, output: 0.0654546 },
+    "qwen2.5-coder-32b-instruct": { input: 0.18, output: 0.2727273 },
+    "qwen3.8-27b": { input: 0.014, output: 0.42 },
+  },
 
   synthetic: {
     "hf:openai/gpt-oss-120b": {

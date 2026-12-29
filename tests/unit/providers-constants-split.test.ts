@@ -110,7 +110,8 @@ const P = await import("../../src/shared/constants/providers.ts");
 // fastrun adds its own apikey/fastrun.ts (397 → 398).
 // Pinecone, Contextual AI, Lumenfall and Moondream (apikey/coverage-m3.ts), then Vidu and
 // Varosity (apikey/coverage-m4.ts) (398 → 404).
-const APIKEY_PROVIDER_COUNT = 404;
+// NexRoute adds its own apikey/nexroute.ts (404 → 405).
+const APIKEY_PROVIDER_COUNT = 405;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
@@ -151,6 +152,7 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
     ["trustedrouter", "APIKEY_PROVIDERS_TRUSTEDROUTER"],
     ["flexai", "APIKEY_PROVIDERS_FLEXAI"],
     ["fastrun", "APIKEY_PROVIDERS_FASTRUN"],
+    ["nexroute", "APIKEY_PROVIDERS_NEXROUTE"],
     ["frontier-labs", "APIKEY_PROVIDERS_FRONTIER"],
     ["inference-hosts", "APIKEY_PROVIDERS_INFERENCE"],
     ["enterprise-cloud", "APIKEY_PROVIDERS_ENTERPRISE"],

@@ -1,0 +1,1 @@
+- **feat(providers):** add NexRoute as an OpenAI-compatible API-key provider, with its eleven text-only chat models (kept out of vision routing; no context or output limits are published, so none are claimed), per-token pricing, and live model discovery from its public `/v1/models` list ([#24562](https://github.com/cheaper-inference/OmniRoute/pull/24562)) — thanks @borroza

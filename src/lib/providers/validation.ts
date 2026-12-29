@@ -134,6 +134,7 @@ import { validateDifyProvider } from "./validation/dify";
 import { validateZyloApiProvider } from "./validation/zylo";
 import { validateDotHooshProvider } from "./validation/dothoosh";
 import { validateInceptionProvider } from "./validation/inception";
+import { validateNexrouteProvider } from "./validation/nexroute";
 import { validateLlmtrProvider } from "./validation/llmtr";
 import { validateParetoProvider } from "./validation/pareto";
 import { validateClineProvider } from "./validation/cline";
@@ -403,6 +404,9 @@ async function dispatchProviderValidation({
     // Inception Labs serves GET /v1/models without authentication (200 for any key), so the
     // generic OpenAI-like probe greened bogus keys. Probe the authenticated chat route instead.
     inception: validateInceptionProvider,
+    // NexRoute serves GET /v1/models without authentication (200 for any key, or none) and
+    // answers 401 on /v1/chat/completions. Probe the authenticated chat route.
+    nexroute: validateNexrouteProvider,
     dothoosh: validateDotHooshProvider,
     llmtr: validateLlmtrProvider,
     // Pareto Inference serves GET /v1/models without authentication, so the generic probe

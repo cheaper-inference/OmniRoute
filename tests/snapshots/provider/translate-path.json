@@ -6819,6 +6819,29 @@
       "stream": "https://netwrck.com/v1/chat/completions"
     }
   },
+  "nexroute": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://nexroute.run/v1/chat/completions",
+      "stream": "https://nexroute.run/v1/chat/completions"
+    }
+  },
   "nlpcloud": {
     "format": "openai",
     "headers": {

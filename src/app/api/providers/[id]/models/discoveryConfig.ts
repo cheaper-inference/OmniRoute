@@ -47,6 +47,17 @@ export function deriveConfigFromRegistryModelsUrl(
         reconcilesUpstreamRows: true,
       };
     }
+    // NexRoute's /v1/models is public. A connection saved with another base URL keeps its own
+    // token for chat, so discovery of the built-in list must not carry that token to it.
+    if (entry.id === "nexroute") {
+      return {
+        url: entry.modelsUrl,
+        method: "GET",
+        headers: { "Content-Type": "application/json" },
+        buildHeaders: () => ({}),
+        parseResponse: parseRegistryModelsResponse,
+      };
+    }
     let parseResponse = parseRegistryModelsResponse;
     if (entry.id === "cheaperinference") parseResponse = parseCheaperInferenceModels;
     // Inferbase lists paid and pinned models upstream, while the executor exposes Auto.
