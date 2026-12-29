@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Kanca natijasi belgilangan doiraga ega yamoqdir. `stream` har doim so'rov qabul qilingan qiymatni saqlaydi, shuning uchun kanca qo'ng'iroqni oqimli va oqimsiz o'rtasida almashtira olmaydi. `model` o'zgartiruvchi ilgak yana API kalitining model qoidalariga muvofiq tekshiriladi: kalit foydalanishi mumkin bo'lgan model qo'llaniladi va kalit ishlatmasligi mumkin bo'lgan model so'rovni 403 `plugin_block` belgisi bilan bloklaydi ( `plugin_body_patch_denied` jurnali uni qayd qiladi). API kaliti boʻlmagan soʻrov yoki model qoidasi boʻlmagan kalit cheklanmagan. Xabarlar va namuna olish joylari hali ham o'zgartirilishi mumkin.
+
 ### `addMetadata(metadata): PluginResult`
 
 Metamaʼlumotlarni soʻrov kontekstiga biriktiring.
@@ -143,25 +145,35 @@ Yoki oddiy mantiqiy qiymatlar sifatida (standart ustuvorlik 100):
 
 ## Ruxsat tizimi
 
-Plaginlar** qum qutisiga kiritilmagan** . Har bir faol plagin OmniRoute bilan bir xil operatsion tizim foydalanuvchisi ostida, VM konteksti va Node.js ruxsat belgilarisiz alohida, oddiy Node.js bola jarayoni ( `src/lib/plugins/loader.ts` da `loadPlugin()` ) sifatida ishlaydi. Plagin kodi `node:fs`, `node:child_process`, `fetch` va boshqa har qanday Node.js API foydalanishi mumkin: u OmniRoute foydalanuvchisi (jumladan, ma'lumotlar katalogini) o'qishi va yozishi, dasturlarni ishga tushirishi va tarmoqqa kirishi mumkin.
+Odatiy bo'lib plaginlar mavjud** qum qutisiga kiritilmagan** . Har bir faol plagin OmniRoute bilan bir xil operatsion tizim foydalanuvchisi ostida, VM konteksti va Node.js ruxsat belgilarisiz alohida, oddiy Node.js bola jarayoni ( `src/lib/plugins/loader.ts` da `loadPlugin()` ) sifatida ishlaydi. Plagin kodi `node:fs`, `node:child_process`, `fetch` va boshqa har qanday Node.js API foydalanishi mumkin: u OmniRoute foydalanuvchisi (jumladan, ma'lumotlar katalogini) o'qishi va yozishi, dasturlarni ishga tushirishi va tarmoqqa kirishi mumkin.
 
-Manifestning `requires.permissions` `network`, `file-read`, `file-write`, `env` va `exec` qabul qiladi, ammo bugungi kunda faqat `env` ish vaqtida ta'sir qiladi:
+Manifestning `requires.permissions` `network`, `file-read`, `file-write`, `env` va `exec` qabul qiladi. Standart sozlamalar bilan faqat `env` ish vaqtida ta'sir qiladi.
 
-| Ruxsat                                       | Bugungi kunda ta'sir                                                                                                                                                                                                    |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `env`                                        | Plagin jarayoni `PORT`, `HOSTNAME`, `TZ` va `TMPDIR` ham oladi. Busiz u faqat `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` va `PLUGIN_NAME` (plyus `SystemRoot` ga Windows va `windir` ) oladi. |
-| `network`, `file-read`, `file-write`, `exec` | Yo'q. Ular faqat deklaratsiyalardir: ular yo'qolganda hech narsa bloklanmaydi.                                                                                                                                          |
+### Roʻyxatdan oʻtish uchun ruxsat modeli (`PLUGIN_PERMISSION_MODEL_ENABLED`)
 
-Plaginni o'rnatish xostga boshqa har qanday dasturni o'rnatishga o'xshaydi. Faqat manbasiga ishonadigan plaginlarni o'rnating.
+`PLUGIN_PERMISSION_MODEL_ENABLED` xususiyati bayrog‘i ( `security` toifasi,** sukut bo'yicha o'chirilgan** ) har bir plagin jarayonini [Node.js ruxsat modeli](https://nodejs.org/api/permissions.html) bilan boshlaydi (`--permission`, har bir qo‘llab-quvvatlanadigan Node.js qatori tomonidan qabul qilinadi: 22.22 +, 24 va 26). Bayroqlar `src/lib/plugins/permissionModel.ts` da `buildPermissionModelArgs()` tomonidan manifestdan qurilgan. Plagin faollashtirilganda bayroq o'qiladi, shuning uchun u o'zgartirilgandan so'ng faollashtirilgan plaginlarga taalluqlidir; uni qo'llash uchun ishlayotgan plaginni o'chiring va faollashtiring.
+
+Plagin ma'lumotlari katalogi plagin ildizi yonida `plugin-data/<plugin-name>` (sukut bo'yicha `~/.omniroute/plugin-data/<plugin-name>`, `getPluginDataDir()`). Bayroq yoqilgan bo'lsa, uning yo'li plaginga `PLUGIN_DATA_DIR` sifatida uzatiladi.
+
+| Ruxsat       | Belgilash oʻchirilgan (standart)                                                                                                                                                                                        | Bayroq yoqilgan                                                                                                                                                                                                                                                                                |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (yo'q)       | OmniRoute foydalanuvchisining to'liq imtiyozlari.                                                                                                                                                                       | Fayl faqat plagin katalogida o'qiydi. Hech qanday fayl yozilmaydi, bolalar jarayonlari yo'q, ishchi ish zarrachalari, mahalliy qo'shimchalar, WASI yo'q.                                                                                                                                       |
+| `env`        | Plagin jarayoni `PORT`, `HOSTNAME`, `TZ` va `TMPDIR` ham oladi. Busiz u faqat `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` va `PLUGIN_NAME` (plyus `SystemRoot` ga Windows va `windir` ) oladi. | Xuddi bayroq o'chirilgandek.                                                                                                                                                                                                                                                                   |
+| `file-read`  | Yo'q (faqat deklaratsiya).                                                                                                                                                                                              | Plagin ma'lumotlar katalogi ham o'qilishi mumkin bo'ladi (agar yo'q bo'lsa, u yaratiladi).                                                                                                                                                                                                     |
+| `file-write` | Yo'q (faqat deklaratsiya).                                                                                                                                                                                              | Plagin ma'lumotlar katalogi o'qilishi va yozilishi mumkin bo'ladi (`--allow-fs-write`). Boshqa hech narsa yozilmaydi.                                                                                                                                                                          |
+| `exec`       | Yo'q (faqat deklaratsiya).                                                                                                                                                                                              | Bola jarayonlariga ruxsat beriladi (`--allow-child-process`). Node.js ruxsat bayroqlarini `NODE_OPTIONS` orqali bolalar Node.js jarayonlariga uzatadi, lekin boshqa har qanday dastur cheklovlarsiz ishlaydi, shuning uchun `exec` fayl tizimi cheklovlarini samarali ravishda olib tashlaydi. |
+| `network`    | Yo'q (faqat deklaratsiya).                                                                                                                                                                                              | Yo'q. Node.js ruxsat modeli chiquvchi tarmoqqa kirishni cheklamaydi, shuning uchun `network` deklaratsiya bo'lib qoladi va hech qachon amalga oshirilmaydi.                                                                                                                                    |
+
+Bayroqni yoqish o'z katalogidan tashqaridagi fayllarni o'qiydigan plaginlarni (masalan, asosiy `node_modules` dan echilgan modul), ularning ma'lumotlar katalogidan tashqari istalgan joyga yozadigan yoki `exec` e'lon qilmasdan jarayonlarni ishlab chiqaradigan plaginlarni buzadi. Plagindagi bayroq bo'lsa ham, tarmoqqa kirishni saqlab qoladi va OmniRoute foydalanuvchisi sifatida ishlaydi, shuning uchun faqat manbasiga ishonadigan plaginlarni o'rnating.
 
 ## Konfiguratsiya sxemasi
 
-Sozlanadigan parametrlarni `configSchema` ichida belgilang:
+`configSchema` da konfiguratsiya qilinadigan sozlamalarni aniqlang:
 
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "Tashqi API kaliti" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -171,9 +183,13 @@ Sozlanadigan parametrlarni `configSchema` ichida belgilang:
 
 Maydon turlari: `string`, `number`, `boolean`, `select`
 
-Maydon parametrlari: `default`, `min`, `max`, `enum`, `description`
+Maydon variantlari: `default`, `min`, `max`, `enum`, `description`
 
-Konfiguratsiya qiymatlari ma’lumotlar bazasida saqlanadi va boshqaruv panelidagi konfiguratsiya sahifasi orqali foydalanish mumkin.
+Konfiguratsiya qiymatlari ma'lumotlar bazasida saqlanadi va asboblar panelini sozlash sahifasi orqali kirish mumkin.
+
+Diskda o'rnatilgan plagin har bir kancada `ctx.config` sifatida o'z konfiguratsiyasini oladi: `configSchema` standart sozlamalari saqlangan qiymatlar tomonidan bekor qilinadi, qo'ng'iroq vaqtida o'qiladi. `onResponse` `(ctx, response)` va `onError` `(ctx, error)` deb ataladi, `error` `{ name, message }` ga tushiriladi; ikkala qiymat ham `ctx.response` va `ctx.error` sifatida mavjud.
+
+`onRequest` `ctx.metadata` ga yozgan narsa, qaytarilgan yoki qaytarilmagan, xuddi shu mijoz so‘rovining `onResponse` va `onError` ga, jumladan, `onRequest` ni o‘tkazib yuboradigan o‘zgartirish urinishiga ko‘rinadi. Oqimni yakunlash hodisasi hech qanday metama'lumotga ega emas: uni `requestId` bilan bog'lang.
 
 ## Ichki hodisalar
 

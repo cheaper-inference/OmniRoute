@@ -2,6 +2,7 @@ import "../_setup/isolateDataDir.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { dedupeDeepSeekTools } from "../../open-sse/handlers/chatCore/dedupeDeepSeekTools.ts";
 import { finalizeTranslatedRequest } from "../../open-sse/handlers/chatCore/translatedRequestFinalize.ts";
 import { FORMATS } from "../../open-sse/translator/formats.ts";
 
@@ -67,4 +68,20 @@ test("DeepSeek dedupe also covers the flat Responses tool shape and keeps unname
 test("other models keep repeated tool names untouched", () => {
   const tools = finalize("openai/gpt-5", [chatTool("read", "one"), chatTool("read", "two")]);
   assert.deepEqual(tools.map(describeOf), ["one", "two"]);
+});
+
+test("missing or non-string model identifiers preserve the original tool list", () => {
+  const tools = [chatTool("read", "one"), chatTool("read", "two")];
+  for (const model of [undefined, null, { name: "deepseek-chat" }]) {
+    assert.strictEqual(dedupeDeepSeekTools(tools, model), tools);
+  }
+});
+
+test("mixed Chat and Responses declarations share a name on a prefixed DeepSeek model", () => {
+  const first = chatTool("read", "original");
+  const duplicate = { type: "function", name: "read", description: "duplicate" };
+  const distinct = { type: "function", name: "Read", description: "case-sensitive" };
+  const tools = [first, duplicate, distinct];
+  assert.deepEqual(dedupeDeepSeekTools(tools, "gateway/DeepSeek-chat(high) "), [first, distinct]);
+  assert.deepEqual(tools, [first, duplicate, distinct]);
 });

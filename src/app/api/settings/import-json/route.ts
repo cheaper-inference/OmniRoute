@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { getDbInstance } from "@/lib/db/core";
 import { backupDbFile } from "@/lib/db/backup";
+import { ReservedSystemApiKeyImportError } from "@/lib/db/jsonMigration/apiKeysImport";
 import { clearApiKeyCaches } from "@/lib/db/apiKeys";
+import { clearBudgetCache } from "@/domain/costRules";
 import { invalidateDbCache } from "@/lib/db/readCache";
 import {
   CREDENTIAL_IMPORT_FORBIDDEN_MESSAGE,
@@ -12,9 +14,15 @@ import { getSettings } from "@/lib/db/settings";
 import { setSystemPromptConfig } from "@omniroute/open-sse/services/systemPrompt.ts";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { IMPORT_STRIPPED_SETTINGS_KEYS } from "@/shared/constants/securityImpactingSettings";
-import { updateSettingsSchema } from "@/shared/validation/settingsSchemas";
+import {
+  customAgentsSettingSchema,
+  updateSettingsSchema,
+} from "@/shared/validation/settingsSchemas";
 
-const settingsKeySchema = updateSettingsSchema.partial();
+// PATCH does not accept ACP custom agents, but a backup restores them: validate them here too.
+const settingsKeySchema = updateSettingsSchema
+  .extend({ customAgents: customAgentsSettingSchema })
+  .partial();
 
 /**
  * Drops the password (and any `currentPassword`), every key PATCH only accepts after password
@@ -53,6 +61,17 @@ function dropInvalidSettings(settings: Record<string, unknown>) {
     valid[key] = Object.hasOwn(parsed.data, key) ? parsed.data[key] : value;
   }
   return { valid, ignoredKeys };
+}
+
+function importErrorResponse(err: unknown) {
+  if (err instanceof ReservedSystemApiKeyImportError) {
+    return NextResponse.json({ error: sanitizeErrorMessage(err.message) }, { status: 400 });
+  }
+  console.error("[API] Error importing JSON backup:", err);
+  return NextResponse.json(
+    { error: sanitizeErrorMessage(err instanceof Error ? err.message : String(err)) },
+    { status: 500 }
+  );
 }
 
 /**
@@ -125,6 +144,7 @@ export async function POST(request: Request) {
     const counts = runJsonMigration(db, data);
     clearApiKeyCaches();
     invalidateDbCache();
+    clearBudgetCache();
 
     // Re-hydrate the in-memory Global System Prompt config — the migration writes it to
     // the DB but the in-memory state would stay stale until a restart otherwise (#2470).
@@ -147,10 +167,6 @@ export async function POST(request: Request) {
       ...(ignoredKeys.length > 0 ? { ignoredKeys } : {}),
     });
   } catch (err) {
-    console.error("[API] Error importing JSON backup:", err);
-    return NextResponse.json(
-      { error: sanitizeErrorMessage(err instanceof Error ? err.message : String(err)) },
-      { status: 500 }
-    );
+    return importErrorResponse(err);
   }
 }

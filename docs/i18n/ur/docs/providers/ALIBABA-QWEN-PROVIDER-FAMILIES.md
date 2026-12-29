@@ -4,9 +4,7 @@
 
 ---
 
-یہ دستاویز
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854) کے لیے نفاذ کے فیصلے کو ریکارڈ کرتی ہے۔ عوامی مصنوعات کو
-چار فراہم کنندہ خاندانوں کی صورت میں پیش کیا گیا ہے۔ خطہ کنکشن کا ڈیٹا ہے، کوئی علیحدہ مصنوعہ نہیں۔
+یہ دستاویز [مسئلہ #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854) کے نفاذ کے فیصلے کو ریکارڈ کرتی ہے۔ عوامی مصنوعات کی نمائندگی چار فراہم کنندگان کے طور پر کی جاتی ہے۔ علاقہ کنکشن ڈیٹا ہے، علیحدہ پروڈکٹ نہیں۔
 
 ## فیصلہ
 
@@ -26,17 +24,16 @@ Qwen Cloud کا حسبِ استعمال ادائیگی ماڈل اور Alibaba C
 اکاؤنٹس کا نظم کرتے ہیں۔ Alibaba اور Qwen Cloud Token Plan مصنوعات مختلف
 اینڈ پوائنٹ خاندان استعمال کرتی ہیں، اس لیے چاروں مصنوعات علیحدہ فراہم کنندہ IDs کے طور پر برقرار رہتی ہیں۔
 
-## اینڈ پوائنٹ میٹرکس
+## اختتامی نقطہ میٹرکس
 
-| فراہم کنندہ خاندان      | `global-sg`                                                              | `china-beijing`                                                      | وائر فارمیٹ |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ----------- |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic   |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI      |
+| فراہم کنندہ خاندان      | `global-sg`                                                              | `china-beijing`                                                      | تار کی شکل |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ---------- |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI     |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic  |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI     |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI     |
 
-API کلید اور اینڈ پوائنٹ کا تعلق ایک ہی مصنوعہ اور خطے سے ہونا چاہیے۔ کسی خطے کا انتخاب
-توثیق اور معمول کی درخواستوں کے لیے استعمال ہونے والے پیش سیٹ اینڈ پوائنٹ کو تبدیل کر دیتا ہے۔
+API کلید اور اختتامی نقطہ کا ایک ہی پروڈکٹ اور علاقے سے تعلق ہونا چاہیے۔ کسی علاقے کو منتخب کرنے سے توثیق اور عام درخواستوں کے ذریعے استعمال ہونے والا پیش سیٹ اختتامی نقطہ بدل جاتا ہے۔
 
 ## کنکشن معاہدہ
 

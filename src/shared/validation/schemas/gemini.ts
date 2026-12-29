@@ -14,7 +14,6 @@ import {
 } from "@/shared/constants/upstreamHeaders";
 import { MAX_TIMER_TIMEOUT_MS } from "@/shared/utils/runtimeTimeouts";
 
-
 export const geminiPartSchema = z
   .object({
     text: z.string().optional(),
@@ -25,6 +24,29 @@ export const geminiContentSchema = z
   .object({
     role: z.string().optional(),
     parts: z.array(geminiPartSchema).optional(),
+  })
+  .catchall(z.unknown());
+
+export interface GeminiResponseSchema {
+  type?: string;
+  properties?: Record<string, GeminiResponseSchema>;
+  items?: GeminiResponseSchema;
+  required?: string[];
+  enum?: string[];
+  description?: string;
+  nullable?: boolean;
+  [key: string]: unknown;
+}
+
+const geminiResponseSchema: z.ZodType<GeminiResponseSchema> = z
+  .object({
+    type: z.string().optional(),
+    properties: z.lazy(() => z.record(z.string(), geminiResponseSchema)).optional(),
+    items: z.lazy(() => geminiResponseSchema).optional(),
+    required: z.array(z.string()).optional(),
+    enum: z.array(z.string()).optional(),
+    description: z.string().optional(),
+    nullable: z.boolean().optional(),
   })
   .catchall(z.unknown());
 
@@ -43,6 +65,25 @@ export const v1betaGeminiGenerateSchema = z
         maxOutputTokens: z.coerce.number().int().min(1).optional(),
         temperature: z.coerce.number().optional(),
         topP: z.coerce.number().optional(),
+        stopSequences: z.array(z.string()).optional(),
+        responseMimeType: z.string().optional(),
+        responseSchema: geminiResponseSchema.optional(),
+        candidateCount: z.number().int().positive().optional(),
+        presencePenalty: z.number().optional(),
+        frequencyPenalty: z.number().optional(),
+        seed: z.number().int().optional(),
+      })
+      .catchall(z.unknown())
+      .optional(),
+    toolConfig: z
+      .object({
+        functionCallingConfig: z
+          .object({
+            mode: z.string().optional(),
+            allowedFunctionNames: z.array(z.string()).optional(),
+          })
+          .catchall(z.unknown())
+          .optional(),
       })
       .catchall(z.unknown())
       .optional(),

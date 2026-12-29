@@ -171,6 +171,7 @@ test("the composite npm ci environment skips ONNX without npm custom config deli
 });
 
 type InstallStep = {
+  uses?: string;
   run?: string;
   env?: Record<string, string>;
   "working-directory"?: string;
@@ -221,9 +222,17 @@ for (const [workflowName, jobName] of directRootInstalls) {
     const workflow = parse(
       readFileSync(join(root, ".github/workflows", `${workflowName}.yml`), "utf8")
     ) as Workflow;
-    const step = workflow.jobs[jobName].steps.find((entry) => entry.run?.trim() === "npm ci");
+    const step = workflow.jobs[jobName].steps.find(
+      (entry) => entry.run?.trim() === "npm ci" || entry.uses === "./.github/actions/npm-ci-retry"
+    );
     assert.ok(step, "the audited npm ci root entrypoint must exist");
     const effective = installEnvironment(workflow, jobName, step);
+    if (step.uses === "./.github/actions/npm-ci-retry") {
+      const install = action.runs.steps.find((entry) => entry.name === "npm ci (with retry)");
+      assert.ok(install?.env);
+      assert.match(install.run ?? "", /npm ci --ignore-scripts/);
+      Object.assign(effective, install.env);
+    }
     // Only the installation flag crosses this boundary: GitHub expressions and
     // secrets from unrelated job environment are not needed by this local probe.
     const flag = effective.ONNXRUNTIME_NODE_INSTALL;

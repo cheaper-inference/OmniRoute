@@ -10,7 +10,13 @@
 // so it stays correct whatever extra fields the client's PUT response carries.
 
 import { createHash } from "node:crypto";
-import { STATE_BRANCH, initialState, stateFilePath, validateState } from "./contracts.mjs";
+import {
+  STATE_BRANCH,
+  dropStaleParallelFields,
+  initialState,
+  stateFilePath,
+  validateState,
+} from "./contracts.mjs";
 
 /**
  * @typedef {import("./contracts.mjs").QueueState} QueueState
@@ -20,7 +26,8 @@ import { STATE_BRANCH, initialState, stateFilePath, validateState } from "./cont
  * @typedef {object} StateStore
  * @property {(base: string) => Promise<{state: QueueState, version: string|null}>} load
  *   initialState(base) with version null when the file/branch does not exist; throws when the
- *   stored document fails contracts.validateState (never silently resets).
+ *   stored document fails contracts.validateState (never silently resets). Stale round / chain
+ *   fields are dropped first and named in `dropped` (contracts.dropStaleParallelFields).
  * @property {(base: string, state: QueueState, version: string|null, message: string)
  *   => Promise<{ok: true, version: string, state: QueueState} | {ok: false, conflict: true}>} save
  *   validates before writing; stamps updatedAt (the stamped document is returned as `state`).
@@ -84,13 +91,14 @@ export function createStateStore({
     const where = `${branch}:${path}`;
     const file = await gh.getFileContent(path, branch);
     if (!file) return { state: initialState(base, now()), version: null };
-    const state = parseDocument(file.content, where);
+    // A round or a chain an older engine carried along unchanged is stale: dropped (dropped[]).
+    const { state, dropped } = dropStaleParallelFields(parseDocument(file.content, where));
     const errors = validateState(state);
     if (errors.length) throw new StateError(`${where}: invalid state (${errors.join(", ")})`);
     if (state.base !== base) {
       throw new StateError(`${where}: document is for base ${JSON.stringify(state.base)}`);
     }
-    return { state, version: file.sha ?? null };
+    return { state, version: file.sha ?? null, ...(dropped.length ? { dropped } : {}) };
   }
 
   async function save(base, state, version, message) {

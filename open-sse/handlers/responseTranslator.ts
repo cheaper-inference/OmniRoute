@@ -4,7 +4,10 @@ import {
   hasToolCallShim,
 } from "../translator/helpers/toolCallShim.ts";
 import { FORMATS } from "../translator/formats.ts";
+import { MalformedToolCallArgumentsError } from "./chatCore/malformedToolCallArguments.ts";
 import { cacheCreationFields } from "../utils/cacheWriteUsage.ts";
+import { readCacheReadCounter } from "../utils/usageEvidence.ts";
+import { readChatCacheReadCounter } from "../translator/helpers/chatCacheRead.ts";
 import {
   buildGeminiThoughtSignatureKey,
   storeGeminiThoughtSignature,
@@ -31,11 +34,15 @@ import { sanitizeToolId } from "../translator/helpers/schemaCoercion.ts";
 import { stripGeminiPlaceholderArgs } from "../translator/helpers/geminiPlaceholderArgs.ts";
 import { stripEmptyOptionalToolArgs } from "../translator/response/openai-responses/pureHelpers.ts";
 import { toNumber as toFiniteNumber } from "../utils/numeric.ts";
-import { geminiExtraUsageCounts } from "../translator/response/geminiUsageMetadata.ts";
+import {
+  geminiCandidatesTokenCount,
+  geminiExtraUsageCounts,
+} from "../translator/response/geminiUsageMetadata.ts";
 import {
   extractThinkingFromContent,
   shouldParseTextualReasoningTags,
 } from "./responseSanitizer/reasoning.ts";
+import { isTruncatedStreamBody } from "./sseParser/truncation.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -65,6 +72,35 @@ function normalizeToolCallArgs(args: unknown): unknown {
     return JSON.parse(trimmed);
   } catch {
     return args;
+  }
+}
+
+/**
+ * #21203 — a buffered Gemini/Antigravity SSE body (parseSSEToGeminiResponse,
+ * collectStreamToResponse) is already an OpenAI chat.completion, so the candidates
+ * mapping below never runs for it. Drop the synthetic `reason` from its tool calls here.
+ */
+function stripPlaceholderArgsFromChatCompletion(
+  body: unknown,
+  toolNameMap: Map<string, string> | null | undefined,
+  clientTools: unknown
+): void {
+  const choices = toRecord(body).choices;
+  if (!Array.isArray(choices)) return;
+  for (const choice of choices) {
+    const toolCalls = toRecord(toRecord(choice).message).tool_calls;
+    if (!Array.isArray(toolCalls)) continue;
+    for (const call of toolCalls) {
+      const fn = toRecord(toRecord(call).function);
+      const name = toString(fn.name);
+      const args = normalizeToolCallArgs(fn.arguments);
+      const stripped = stripGeminiPlaceholderArgs(
+        caseInsensitiveToolNameLookup(name, toolNameMap) ?? name,
+        args,
+        clientTools
+      );
+      if (stripped !== args) fn.arguments = JSON.stringify(stripped);
+    }
   }
 }
 
@@ -351,13 +387,14 @@ export function translateNonStreamingResponse(
       const outputTokensDetails = toRecord(usage.output_tokens_details);
       const promptTokensDetails = toRecord(usage.prompt_tokens_details);
       const completionTokensDetails = toRecord(usage.completion_tokens_details);
-      const cachedInputTokens = firstPositiveNumber(
+      // `cache_write_tokens` is the alias emitted by the codex-chatgpt-web bridge
+      // (input_tokens_details) and by OpenRouter/Devin Desktop (top level).
+      const cachedInputTokens = readCacheReadCounter(
+        usage,
         inputTokensDetails.cached_tokens,
         promptTokensDetails.cached_tokens,
         usage.cache_read_input_tokens
       );
-      // `cache_write_tokens` is the alias emitted by the codex-chatgpt-web bridge
-      // (input_tokens_details) and by OpenRouter/Devin Desktop (top level).
       const cacheCreationInputTokens = firstPositiveNumber(
         inputTokensDetails.cache_creation_tokens,
         promptTokensDetails.cache_creation_tokens,
@@ -376,7 +413,7 @@ export function translateNonStreamingResponse(
       const sourceWriteInPrompt = pickCacheCreationInPrompt(usage);
       const promptTokens = anthropicKeys
         ? inputTokens +
-          cachedInputTokens +
+          (cachedInputTokens ?? 0) +
           (sourceWriteInPrompt === true ? 0 : cacheCreationInputTokens)
         : inputTokens;
 
@@ -391,10 +428,10 @@ export function translateNonStreamingResponse(
           reasoning_tokens: reasoningTokens,
         };
       }
-      if (cachedInputTokens > 0 || cacheCreationInputTokens > 0) {
+      if (cachedInputTokens !== null || cacheCreationInputTokens > 0) {
         (result.usage as JsonRecord).prompt_tokens_details = {};
         const promptDetails = (result.usage as JsonRecord).prompt_tokens_details as JsonRecord;
-        if (cachedInputTokens > 0) {
+        if (cachedInputTokens !== null) {
           promptDetails.cached_tokens = cachedInputTokens;
         }
         if (cacheCreationInputTokens > 0) {
@@ -528,8 +565,8 @@ export function translateNonStreamingResponse(
               }
 
               const message: JsonRecord = { role: "assistant" };
-              if (contentParts.length === 1 && contentParts[0].type === "text") {
-                message.content = contentParts[0].text;
+              if (contentParts.length > 0 && contentParts.every((p) => p.type === "text")) {
+                message.content = contentParts.map((p) => p.text).join("");
               } else if (contentParts.length > 0) {
                 message.content = contentParts;
               } else if (textContent) {
@@ -599,6 +636,8 @@ export function translateNonStreamingResponse(
       }
 
       intermediateOpenAI = result;
+    } else {
+      stripPlaceholderArgsFromChatCompletion(intermediateOpenAI, toolNameMap, clientTools);
     }
   }
 
@@ -681,7 +720,13 @@ export function translateNonStreamingResponse(
       // refusal -> content_filter, max_tokens and model_context_window_exceeded ->
       // length, stop_sequence and pause_turn -> stop. A raw spelling here reached
       // non-OpenAI clients unmapped (a Gemini client saw a refusal as STOP).
-      const finishReason = normalizeOpenAICompatibleFinishReasonString(root.stop_reason, "stop");
+      const hasRecoveredToolCalls =
+        (sourceFormat === FORMATS.OPENAI || sourceFormat === FORMATS.OPENAI_RESPONSES) &&
+        toolCalls.length > 0 &&
+        isTruncatedStreamBody(root);
+      const finishReason = hasRecoveredToolCalls
+        ? "tool_calls"
+        : normalizeOpenAICompatibleFinishReasonString(root.stop_reason, "stop");
 
       const result: JsonRecord = {
         id: `chatcmpl-${toString(root.id, String(Date.now()))}`,
@@ -794,11 +839,11 @@ function parseToolCallArguments(rawArguments: unknown): Record<string, unknown> 
     try {
       parsed = JSON.parse(rawArguments);
     } catch (cause) {
-      throw new SyntaxError("Tool-call arguments must be a JSON object", { cause });
+      throw new MalformedToolCallArgumentsError({ cause });
     }
   }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
-    throw new SyntaxError("Tool-call arguments must be a JSON object");
+    throw new MalformedToolCallArgumentsError();
   return parsed as Record<string, unknown>;
 }
 
@@ -896,7 +941,7 @@ function convertOpenAINonStreamingToClaude(
       type: "text",
       text: reasoningText,
     });
-  } else if (!hasTextOrReasoning) {
+  } else if (!hasTextOrReasoning && !hasToolCalls) {
     content.push({
       type: "text",
       text: "(empty response)",
@@ -928,22 +973,23 @@ function convertOpenAINonStreamingToClaude(
     hasToolCalls && mappedStopReason === "end_turn" ? "tool_use" : mappedStopReason;
 
   const usageSrc = toRecord(openaiResponse.usage);
-  const promptTokens = toFiniteNumber(usageSrc.prompt_tokens, 0);
-  const outputTokens = toFiniteNumber(usageSrc.completion_tokens, 0);
+  // Some OpenAI-compatible upstreams report the Responses names (input/output_tokens).
+  const promptTokens = toFiniteNumber(usageSrc.prompt_tokens ?? usageSrc.input_tokens, 0);
+  const outputTokens = toFiniteNumber(usageSrc.completion_tokens ?? usageSrc.output_tokens, 0);
 
-  // Extract cache tokens from prompt_tokens_details (mirrors the streaming
-  // translator in open-sse/translator/response/openai-to-claude.ts lines 119-148).
   const promptDetails = toRecord(usageSrc.prompt_tokens_details);
-  const flatCachedTokens = toFiniteNumber(usageSrc.cached_tokens, 0);
-  const cachedTokens = Math.max(
-    0,
-    Math.min(promptTokens, toFiniteNumber(promptDetails.cached_tokens, flatCachedTokens))
-  );
+  const inputDetails = toRecord(usageSrc.input_tokens_details);
+  const reportedCacheReadTokens = readChatCacheReadCounter(usageSrc);
+  const cachedTokens = Math.max(0, Math.min(promptTokens, reportedCacheReadTokens ?? 0));
   // Same rule as openai-to-claude.ts trackUsageFromChunk: a cache write reported outside the
   // prompt (cache_creation_in_prompt === false) is not part of prompt_tokens, so it is neither
   // bounded by it nor subtracted from it. A write inside the prompt cannot exceed the uncached part.
-  const writeInPrompt = promptDetails.cache_creation_in_prompt !== false;
-  const reportedCacheCreation = toFiniteNumber(promptDetails.cache_creation_tokens, 0);
+  const writeInPrompt =
+    (promptDetails.cache_creation_in_prompt ?? inputDetails.cache_creation_in_prompt) !== false;
+  const reportedCacheCreation = toFiniteNumber(
+    promptDetails.cache_creation_tokens ?? inputDetails.cache_creation_tokens,
+    0
+  );
   const cacheCreationTokens = Math.max(
     0,
     writeInPrompt
@@ -961,8 +1007,8 @@ function convertOpenAINonStreamingToClaude(
     output_tokens: outputTokens,
   };
 
-  // Add cache_read_input_tokens if present
-  if (cachedTokens > 0) {
+  // A reported zero is evidence of no cached input, not an unknown count.
+  if (reportedCacheReadTokens === 0 || cachedTokens > 0) {
     usage.cache_read_input_tokens = cachedTokens;
   }
 
@@ -1049,8 +1095,10 @@ function convertOpenAINonStreamingToGeminiFamily(openaiResponse: JsonRecord): Js
     OPENAI_TO_GEMINI_FINISH_REASON[toString(choice.finish_reason, "stop")] ?? "STOP";
 
   const usageSrc = toRecord(openaiResponse.usage);
-  const promptTokens = toFiniteNumber(usageSrc.prompt_tokens, 0);
-  const completionTokens = toFiniteNumber(usageSrc.completion_tokens, 0);
+  // Some OpenAI-compatible upstreams report the Responses names (input/output_tokens).
+  const promptTokens = toFiniteNumber(usageSrc.prompt_tokens ?? usageSrc.input_tokens, 0);
+  const completionTokens = toFiniteNumber(usageSrc.completion_tokens ?? usageSrc.output_tokens, 0);
+  const extraUsage = geminiExtraUsageCounts(usageSrc);
 
   const geminiResponse: JsonRecord = {
     response: {
@@ -1063,9 +1111,12 @@ function convertOpenAINonStreamingToGeminiFamily(openaiResponse: JsonRecord): Js
       ],
       usageMetadata: {
         promptTokenCount: promptTokens,
-        candidatesTokenCount: completionTokens,
+        candidatesTokenCount: geminiCandidatesTokenCount(
+          completionTokens,
+          extraUsage.thoughtsTokenCount
+        ),
         totalTokenCount: toFiniteNumber(usageSrc.total_tokens, promptTokens + completionTokens),
-        ...geminiExtraUsageCounts(usageSrc),
+        ...extraUsage,
       },
       modelVersion: toString(openaiResponse.model, "unknown"),
       responseId: toString(openaiResponse.id, `resp_${Date.now()}`),

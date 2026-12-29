@@ -8,6 +8,14 @@ export interface ZaiDelta {
   error?: string;
 }
 
+function isObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object";
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return isObject(value) ? value : {};
+}
+
 /**
  * Pull a human-readable message out of an error-shaped frame.
  *
@@ -19,14 +27,13 @@ export interface ZaiDelta {
  * remain a normal, skipped part of the protocol.
  */
 function readFrameError(frame: Record<string, unknown>): string | null {
-  const data = (frame.data ?? {}) as Record<string, unknown>;
+  const data = asRecord(frame.data);
   const raw = frame.error ?? data.error;
   if (!raw) return null;
 
   if (typeof raw === "string") return sanitizeErrorMessage(raw) || "upstream error";
-  if (typeof raw === "object") {
-    const rec = raw as Record<string, unknown>;
-    const message = rec.detail ?? rec.message ?? rec.msg;
+  if (isObject(raw)) {
+    const message = raw.detail ?? raw.message ?? raw.msg;
     if (typeof message === "string" && message) return sanitizeErrorMessage(message);
     return sanitizeErrorMessage(JSON.stringify(raw));
   }
@@ -39,9 +46,14 @@ export type ZaiChunkEmitter = (
   finish?: string | null
 ) => void;
 
-function parseOpenAiShapedFrame(choices: Array<Record<string, unknown>>): ZaiDelta {
-  const delta = (choices[0]?.delta ?? {}) as Record<string, unknown>;
-  const finishReason = choices[0]?.finish_reason;
+function isChoiceList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
+function parseOpenAiShapedFrame(choices: readonly unknown[]): ZaiDelta {
+  const choice = asRecord(choices[0]);
+  const delta = asRecord(choice.delta);
+  const finishReason = choice.finish_reason;
   return {
     content: typeof delta.content === "string" ? delta.content : "",
     reasoning: typeof delta.reasoning_content === "string" ? delta.reasoning_content : "",
@@ -74,20 +86,20 @@ function parseInternalEnvelopeFrame(
 }
 
 export function parseZaiFrame(raw: unknown): ZaiDelta | null {
-  if (!raw || typeof raw !== "object") return null;
-  const frame = raw as Record<string, unknown>;
+  if (!isObject(raw)) return null;
+  const frame = raw;
 
   // Checked before the delta paths: an error frame is terminal, and must not
   // fall through to the "no usable delta" null that would silently drop it.
   const error = readFrameError(frame);
   if (error) return { content: "", reasoning: "", done: true, error };
 
-  const choices = frame.choices as Array<Record<string, unknown>> | undefined;
-  if (Array.isArray(choices) && choices.length > 0) {
+  const choices = frame.choices;
+  if (isChoiceList(choices) && choices.length > 0) {
     return parseOpenAiShapedFrame(choices);
   }
 
-  const data = (frame.data ?? frame) as Record<string, unknown>;
+  const data = asRecord(frame.data ?? frame);
   return parseInternalEnvelopeFrame(frame, data);
 }
 
@@ -183,7 +195,7 @@ async function drainSseDeltas(
 }
 
 function emitDeltaChunks(
-  controller: ReadableStreamDefaultController,
+  controller: ReadableStreamDefaultController<Uint8Array>,
   delta: ZaiDelta,
   emitChunk: ZaiChunkEmitter,
   roleState: { emitted: boolean }
@@ -233,7 +245,7 @@ export function buildZaiStreamingBody(
   const roleState = { emitted: false };
   let terminated = false;
 
-  return new ReadableStream({
+  return new ReadableStream<Uint8Array>({
     async pull(controller) {
       if (terminated) return;
       try {
@@ -252,7 +264,7 @@ export function buildZaiStreamingBody(
         emitChunk(controller, {}, "stop");
         controller.enqueue(new TextEncoder().encode("data: [DONE]\n\n"));
         controller.close();
-      } catch (error) {
+      } catch (error: unknown) {
         terminated = true;
         if (!signal?.aborted) {
           try {
@@ -263,7 +275,7 @@ export function buildZaiStreamingBody(
         }
       }
     },
-    cancel(reason) {
+    cancel(reason: unknown) {
       terminated = true;
       deltaSource.cancel(reason);
       void deltas.return(undefined).catch(() => {});

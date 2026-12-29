@@ -1,0 +1,1 @@
+- **fix(proxy):** `HTTPS_PROXY`, `HTTP_PROXY` or `ALL_PROXY` written as `host:port` now works as an HTTP proxy. Before this, every upstream call failed with `Invalid environment proxy URL`. ([#24056](https://github.com/cheaper-inference/OmniRoute/pull/24056))

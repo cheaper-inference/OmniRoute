@@ -38,11 +38,13 @@ Vođe zajednice imaju pravo i odgovornost za uklanjanje, uređivanje ili odbaciv
 
 Ovaj Kodeks ponašanja primjenjuje se u svim prostorima zajednice, te se također primjenjuje kada pojedinačna osoba zvanično predstavlja zajednicu u javnim prostorima. Primjeri predstavljanja naše zajednice uključuju korištenje zvanične e-mail adrese, objavljivanje putem zvaničnog računa u društvenim mrežama, ili djelovanje kao imenovani predstavnik na online ili offline događaju.
 
-## Provođenje
+## Izvršenje
 
-Slučajevi zlostavljanja, mobinga ili drugog neprihvatljivog ponašanja mogu se prijaviti vođama zajednice odgovornim za provođenje otvaranjem privatne sigurnosne preporuke na <https://github.com/diegosouzapw/OmniRoute/security/advisories/new> ili slanjem e-maila održavaocu na diegosouza.pw@outlook.com. Za sigurnosno osjetljive incidente, pogledajte [`SECURITY.md`](SECURITY.md). Sve prijave će se pregledati i istražiti brzo i pošteno.
+Slučajevi zlostavljanja, uznemiravanja ili na neki drugi način neprihvatljivog ponašanja mogu se prijaviti vođama zajednice odgovornim za provedbu tako što će otvoriti privatno savjetovalište za sigurnost na adresi
+<https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
+ili slanjem e-pošte održavaču na diegosouza.pw@outlook.com. Za sigurnosno osjetljive incidente pogledajte [`SECURITY.md`](SECURITY.md). Sve žalbe će biti razmotrene i istražene brzo i pošteno.
 
-Svi vođe zajednice su dužni poštovati privatnost i sigurnost izvodioca bilo kojeg incidenta.
+Svi lideri zajednice dužni su da poštuju privatnost i sigurnost izvještača o bilo kojem incidentu.
 
 ## Smjernice za provođenje
 

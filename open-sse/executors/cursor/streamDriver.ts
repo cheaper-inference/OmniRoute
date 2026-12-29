@@ -198,111 +198,113 @@ export function driveCursorH2(
 
     if (signal) signal.addEventListener("abort", onAbort);
 
-    const hasCompleteFrame = () => buf.length >= 5 && buf.length >= 5 + buf.readUInt32BE(1);
+    const hasCompleteFrame = (pos = 0) =>
+      pos + 5 <= buf.length && pos + 5 + buf.readUInt32BE(pos + 1) <= buf.length;
+
+    const armKvGraceTimer = () => {
+      if (kvGraceTimer) return;
+      kvGraceTimer = setTimeout(() => {
+        if (settled || !ctx.endReason) return;
+        settled = true;
+        detachListeners();
+        resolve();
+      }, KV_GRACE_MS);
+    };
+
+    const finishTurnIfReady = (pos: number) => {
+      // Drain complete coalesced frames through the normal decoder, including gzip frames.
+      if (!ctx.endReason || hasCompleteFrame(pos)) return false;
+      // kv_after_text is a speculative terminator (Phase 8): under
+      // load the exec_mcp tool call shares the TCP segment with — or
+      // trails by a partial frame — the KV checkpoint. Settling here
+      // would splice it off as leftover and drop the tool call
+      // (#10215 follow-up: empty content, zero tool_calls). Only
+      // settle when the buffer ends at a clean frame boundary; bytes
+      // already in flight belong to this run and are processed by
+      // the next scan pass. A bounded grace window (not the full
+      // safety timeout) still ends the work if no further frame
+      // completes, so plain-chat latency can't regress.
+      if (ctx.endReason === "kv_after_text" && pos < buf.length) {
+        armKvGraceTimer();
+        return false;
+      }
+      buf = buf.subarray(pos);
+      if (ctx.endReason === "tool_calls") {
+        ctx.leftoverBytes = Buffer.from(buf);
+        // Removing the last data listener does not stop a flowing
+        // Readable: frames arriving before the next API request were
+        // silently discarded. Hold the h2 receive side until the
+        // next driveH2 call has attached its listeners.
+        h2.req.pause?.();
+      }
+      settled = true;
+      detachListeners();
+      resolve();
+      return true;
+    };
+
+    const failFrame = (message: string) => {
+      settled = true;
+      teardown();
+      reject(new Error(message));
+    };
+
+    const nextFrame = (pos: number) => {
+      if (settled || pos + 5 > buf.length) return null;
+      const length = buf.readUInt32BE(pos + 1);
+      // Reject oversized frames before waiting for the payload.
+      if (length > CURSOR_MAX_FRAME_BYTES) {
+        failFrame(`cursor-agent frame too large (${length} bytes)`);
+        return null;
+      }
+      const end = pos + 5 + length;
+      if (end > buf.length) return null;
+      return { flag: buf[pos], raw: buf.subarray(pos + 5, end), end };
+    };
+
+    const handlePayload = (flag: number, payload: Buffer) => {
+      if (settled) return;
+      if (flag & CONNECT_END_STREAM_FLAG) {
+        const endError = connectEndStreamError(payload);
+        if (endError) failFrame(endError);
+        return;
+      }
+      onFrame(payload, ackedExecIds, {
+        h2Req: h2.req,
+        mcpTools,
+        blobStore,
+        clientPlatform,
+        todoHistory,
+      });
+      armUnknownWatchdog();
+    };
+
+    const handleDecodeError = (err: unknown, pos: number, flag: number, size: number) => {
+      // Unreadable trailers are ignored. A malformed data frame can be a
+      // blocking exec request and must fail the turn.
+      if (flag & CONNECT_END_STREAM_FLAG) return;
+      debugLog("[cursor-agent] frame decode failed at pos", pos, ":", (err as Error).message);
+      failFrame(`cursor-agent frame decode failed (flag=${flag}, size=${size})`);
+    };
 
     const tryScan = async () => {
       if (scanning || settled) return;
       scanning = true;
       try {
         let pos = 0;
-        while (!settled && pos + 5 <= buf.length) {
-          const length = buf.readUInt32BE(pos + 1);
-          if (length > CURSOR_MAX_FRAME_BYTES) {
-            // Refuse to buffer an implausibly large frame — fail fast instead
-            // of letting the rolling buffer grow toward OOM.
-            settled = true;
-            teardown();
-            reject(new Error(`cursor-agent frame too large (${length} bytes)`));
-            return;
-          }
-          if (pos + 5 + length > buf.length) break; // partial frame; wait
-          const flag = buf[pos];
-          const raw = buf.subarray(pos + 5, pos + 5 + length);
-          if (flag & CONNECT_END_STREAM_FLAG) {
-            let endError: string | null = null;
-            try {
-              endError = connectEndStreamError(flag & 0x1 ? await gunzipAsync(raw) : raw);
-            } catch {
-              endError = null;
-            }
-            if (settled) return;
-            if (endError) {
-              settled = true;
-              teardown();
-              reject(new Error(endError));
-              return;
-            }
-            // A clean end-of-stream: the h2 `end` event that follows ends the turn.
-            pos += 5 + length;
-            continue;
-          }
-          // A malformed complete frame can be a blocking exec request. Skipping
-          // it leaves Cursor waiting for a reply we never send.
+        for (let frame = nextFrame(pos); frame; frame = nextFrame(pos)) {
+          const { flag, raw, end } = frame;
           try {
-            const payload = flag & 0x1 ? await gunzipAsync(raw) : raw;
-            if (settled) return;
-            onFrame(payload, ackedExecIds, {
-              h2Req: h2.req,
-              mcpTools,
-              blobStore,
-              clientPlatform,
-              todoHistory,
-            });
-            armUnknownWatchdog();
+            handlePayload(flag, flag & 0x1 ? await gunzipAsync(raw) : raw);
           } catch (err) {
-            debugLog("[cursor-agent] frame decode failed at pos", pos, ":", (err as Error).message);
-            settled = true;
-            teardown();
-            reject(new Error(`cursor-agent frame decode failed (flag=${flag}, size=${length})`));
-            return;
+            handleDecodeError(err, pos, flag, raw.length);
           }
-          pos += 5 + length;
-          if (ctx.endReason) {
-            // Finish scanning coalesced frames through the normal path. A
-            // later frame can be gzip-compressed; decoding it as raw protobuf
-            // drops parallel exec calls and can leave Cursor waiting forever.
-            const nextLength = pos + 5 <= buf.length ? buf.readUInt32BE(pos + 1) : null;
-            if (nextLength !== null && pos + 5 + nextLength <= buf.length) continue;
-            // kv_after_text is a speculative terminator (Phase 8): under
-            // load the exec_mcp tool call shares the TCP segment with — or
-            // trails by a partial frame — the KV checkpoint. Settling here
-            // would splice it off as leftover and drop the tool call
-            // (#10215 follow-up: empty content, zero tool_calls). Only
-            // settle when the buffer ends at a clean frame boundary; bytes
-            // already in flight belong to this run and are processed by
-            // the next scan pass. A bounded grace window (not the full
-            // safety timeout) still ends the work if no further frame
-            // completes, so plain-chat latency can't regress.
-            const softKv = ctx.endReason === "kv_after_text";
-            const nextFrameStarted = pos < buf.length;
-            if (softKv && nextFrameStarted) {
-              if (!kvGraceTimer) {
-                kvGraceTimer = setTimeout(() => {
-                  if (settled || !ctx.endReason) return;
-                  settled = true;
-                  detachListeners();
-                  resolve();
-                }, KV_GRACE_MS);
-              }
-            } else {
-              buf = buf.subarray(pos);
-              if (ctx.endReason === "tool_calls") {
-                ctx.leftoverBytes = Buffer.from(buf);
-                // Removing the last data listener does not stop a flowing
-                // Readable: frames arriving before the next API request were
-                // silently discarded. Hold the h2 receive side until the
-                // next driveH2 call has attached its listeners.
-                h2.req.pause?.();
-              }
-              settled = true;
-              detachListeners();
-              resolve();
-              return;
-            }
-          }
+          if (settled) return;
+          pos = end;
+          // A clean trailer waits for the h2 end event.
+          if (!(flag & CONNECT_END_STREAM_FLAG) && finishTurnIfReady(pos)) return;
         }
-        // Splice off processed bytes so the buffer stays bounded.
-        if (pos > 0) buf = buf.subarray(pos);
+        if (!settled && pos > 0) buf = buf.subarray(pos);
       } finally {
         scanning = false;
       }

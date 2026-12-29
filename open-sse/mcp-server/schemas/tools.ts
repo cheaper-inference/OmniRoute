@@ -10,6 +10,7 @@
  */
 
 import { z } from "zod";
+import { WEB_FETCH_PROVIDERS } from "../../config/webFetchProviders.ts";
 import { toolSearchTool } from "./toolSearch.ts";
 import { pickFastestModelTool } from "./pickFastestModel.ts";
 import { getActiveSearchProviders } from "./providerEnums";
@@ -530,17 +531,7 @@ export const webFetchInput = z.object({
     .min(1, "URL is required")
     .describe("The URL to fetch content from"),
   provider: z
-    .enum([
-      "firecrawl",
-      "jina-reader",
-      "tavily-search",
-      "tinyfish",
-      "context7",
-      "nimble-search",
-      "anysearch-search",
-      "parallel-search",
-      "keenable-search",
-    ])
+    .enum(WEB_FETCH_PROVIDERS)
     .optional()
     .describe(
       "Specific fetch provider to use (default: first available). " +
@@ -1010,7 +1001,7 @@ export const syncPricingInput = z.object({
   sources: z
     .array(z.string())
     .optional()
-    .describe("External pricing sources to sync from (default: ['litellm'])"),
+    .describe("External pricing sources to sync from (default: ['litellm']; also 'freetheai')"),
   dryRun: z
     .boolean()
     .optional()
@@ -1032,7 +1023,7 @@ export const syncPricingTool: McpToolDefinition<typeof syncPricingInput, typeof 
   {
     name: "omniroute_sync_pricing",
     description:
-      "Syncs pricing data from external sources (LiteLLM) into OmniRoute. Synced pricing fills gaps not covered by hardcoded defaults without overwriting user-set prices. Use dryRun=true to preview.",
+      "Syncs pricing data from external sources (LiteLLM, FreeTheAi) into OmniRoute. Synced pricing fills gaps not covered by hardcoded defaults without overwriting user-set prices. Use dryRun=true to preview.",
     inputSchema: syncPricingInput,
     outputSchema: syncPricingOutput,
     scopes: ["pricing:write"],

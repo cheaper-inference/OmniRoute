@@ -7,13 +7,17 @@
 import path from "path";
 
 import { isBackgroundServicesDisabled } from "@/lib/env/backgroundServices";
-import { rollupUsageHistoryBeforeDate } from "@/lib/usage/aggregateHistory";
-import { purgeCallLogArtifactDirectory } from "@/lib/usage/callLogArtifacts";
+import { getEffectiveUsageHistoryRetentionDays } from "@/lib/usage/usageHistoryRetention";
 
 import { DATA_DIR, DB_BACKUPS_DIR, getDbInstance } from "./core";
-import { removeStaleSnapshotTemps } from "./backupRetention";
-import { getUserDatabaseSettings } from "./databaseSettings";
+import { invalidateConnectionSpeedCache } from "./cacheInvalidation";
+import { bumpAvailabilityCacheVersion } from "./stateReset";
+import { pruneExpiredDashboardSessions } from "./dashboardSessions";
+import { deleteAgentSessionMessagesBefore } from "./agentSessionMessages";
+import { removeStaleBackupTemps, removeStaleSnapshotTemps } from "./backupRetention";
+import { getUserDatabaseSettings, isAutoCleanupEnabled } from "./databaseSettings";
 import { maintainSqlitePlannerStats } from "./sqlitePlannerStats";
+import { getSettings } from "./settings";
 import {
   describeReclaim,
   reclaimFreedPages,
@@ -24,18 +28,23 @@ import {
 import {
   collectCallLogArtifactsBefore,
   deleteAllFromTable,
+  deleteAllFromTableInBatches,
   deleteCallLogArtifacts,
   deleteFromTableBefore,
   deleteFromTableBeforeInBatches,
-  deleteWholeDaysBefore,
+  deleteWhereInBatches,
+  deleteUnreferencedCallLogArtifacts,
   tableExists,
   type DeleteByPeriodTarget,
 } from "./cleanup/usagePurge";
+import { archiveAndDeleteUsageHistoryBefore } from "./cleanup/usageArchive";
+import { runRetentionPassExclusive } from "./cleanup/retentionPassGate";
 import { ensureCompressionRunTelemetryTable } from "./compressionRunTelemetry";
 import { WINDOW_MS } from "@/lib/quota/dimensions";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
-import { getBudgetWindow } from "@/domain/costRules";
+import { getBudgetWindow, getOtherPeriodBudgetLimits } from "@/domain/costRules";
 import { loadAllBudgets } from "./domainState";
+import { sqliteBudgetCounterStore } from "./budgetCounters";
 import {
   pruneDbBackupsOutsideMigrationWindow,
   resolveReusedPreMigrationSha,
@@ -77,8 +86,28 @@ export async function cleanupQuotaSnapshots(): Promise<CleanupResult> {
   } catch (err: unknown) {
     console.error("[Cleanup] Error cleaning quota_snapshots:", err);
     result.errors++;
+  } finally {
+    if (result.deleted > 0) {
+      bumpAvailabilityCacheVersion();
+    }
   }
 
+  return result;
+}
+
+/**
+ * Prune Budget Rules spend counters older than two windows back for each daily, weekly
+ * and monthly period. Enforcement reads only the current window; `total` rows are kept.
+ */
+export async function cleanupBudgetCounters(): Promise<CleanupResult> {
+  const result: CleanupResult = { deleted: 0, errors: 0 };
+  try {
+    result.deleted = sqliteBudgetCounterStore.prune(Date.now());
+    console.log(`[Cleanup] Deleted ${result.deleted} expired budget_spend_counters`);
+  } catch (err: unknown) {
+    console.error("[Cleanup] Error cleaning budget_spend_counters:", err);
+    result.errors++;
+  }
   return result;
 }
 
@@ -121,17 +150,39 @@ export async function cleanupCallLogs(): Promise<CleanupResult> {
   return result;
 }
 
+/** First day (YYYY-MM-DD) kept by usage_history retention; older rows are removed. */
+function usageHistoryCutoffDay(retentionDays: number): string {
+  const cutoffDate = new Date();
+  cutoffDate.setDate(cutoffDate.getDate() - retentionDays);
+  return cutoffDate.toISOString().split("T")[0];
+}
+
+/**
+ * Clean up old agent_session_messages with the same day boundary as usage_history.
+ */
+export async function cleanupAgentSessionMessages(): Promise<CleanupResult> {
+  const db = getDbInstance();
+  const cutoffDay = usageHistoryCutoffDay(getRetentionSettings().usageHistory);
+
+  const result: CleanupResult = { deleted: 0, errors: 0 };
+  try {
+    result.deleted = deleteAgentSessionMessagesBefore(db, cutoffDay);
+  } catch (err) {
+    result.errors++;
+    console.error("[Cleanup] Error cleaning agent_session_messages:", err);
+  }
+  return result;
+}
+
 /**
  * Clean up old usage_history based on retention settings.
  */
 export async function cleanupUsageHistory(): Promise<CleanupResult> {
   const retention = getRetentionSettings();
 
-  const retentionDays = retention.usageHistory;
-  const cutoffDate = new Date();
-  cutoffDate.setDate(cutoffDate.getDate() - retentionDays);
-  const cutoffISO = cutoffDate.toISOString();
-  const cutoffDateStr = cutoffISO.split("T")[0];
+  // Never inside a running usage limit window (see usageHistoryRetention.ts).
+  const retentionDays = getEffectiveUsageHistoryRetentionDays(retention.usageHistory);
+  const cutoffDateStr = usageHistoryCutoffDay(retentionDays);
 
   const result: CleanupResult = { deleted: 0, errors: 0 };
 
@@ -140,42 +191,15 @@ export async function cleanupUsageHistory(): Promise<CleanupResult> {
   // uses the exact same day boundary as the DELETE below, so every deleted row
   // is guaranteed to have been aggregated first.
   //
-  // One UTC day per pass: the rollup reads and prices every token-shape group before
-  // its cutoff at once, so a long backlog in one pass is one huge array and one huge
-  // Promise.all. Per day, a pass holds one day of groups.
-  // shortcut: pricing inside one day is still unbounded; cap it in aggregateHistory.ts.
-  //
   // rollupUsageHistoryBeforeDate catches its own errors and reports them via the
   // returned result, so we inspect that rather than relying on a thrown exception.
   // If the rollup failed, abort the DELETE to avoid permanently losing raw usage data
   // that was never aggregated.
   try {
-    const oldest = getDbInstance().prepare(
-      "SELECT MIN(timestamp) AS t FROM usage_history WHERE timestamp < ?"
-    );
-    for (;;) {
-      const t = (oldest.get(cutoffDateStr) as { t?: unknown } | undefined)?.t;
-      if (typeof t !== "string") break;
-      const dayStart = Date.parse(`${t.slice(0, 10)}T00:00:00Z`);
-      // A value that does not start with a date cannot be split by day: take all of it.
-      const nextDay = Number.isFinite(dayStart)
-        ? new Date(dayStart + 86_400_000).toISOString().slice(0, 10)
-        : cutoffDateStr;
-      const passBefore = nextDay < cutoffDateStr ? nextDay : cutoffDateStr;
-
-      const rollupResult = await rollupUsageHistoryBeforeDate(passBefore);
-      if (rollupResult.errors > 0) {
-        console.error(
-          "[Cleanup] Aborting usage_history deletion because the pre-delete rollup failed."
-        );
-        result.errors += rollupResult.errors;
-        return result;
-      }
-
-      // Same day boundary as the rollup above. One whole day per statement,
-      // not fixed-size batches: the rollup overwrites a day's summary from the
-      // raw rows left, so an interrupted run must never leave part of a day.
-      await deleteWholeDaysBefore("usage_history", "timestamp", passBefore, result);
+    const { rollupErrors } = await archiveAndDeleteUsageHistoryBefore(cutoffDateStr, result);
+    if (rollupErrors > 0) {
+      result.errors += rollupErrors;
+      return result;
     }
 
     console.log(
@@ -258,7 +282,6 @@ export async function cleanupCompressionEngineBreakdown(): Promise<CleanupResult
  * Clean up old mcp_tool_audit based on retention settings.
  */
 export async function cleanupMcpAudit(): Promise<CleanupResult> {
-  const db = getDbInstance();
   const retention = getRetentionSettings();
 
   const retentionDays = retention.mcpAudit;
@@ -269,9 +292,11 @@ export async function cleanupMcpAudit(): Promise<CleanupResult> {
   const result: CleanupResult = { deleted: 0, errors: 0 };
 
   try {
-    const stmt = db.prepare("DELETE FROM mcp_tool_audit WHERE created_at < ?");
-    const runResult = stmt.run(cutoffISO);
-    result.deleted = runResult.changes;
+    await deleteFromTableBeforeInBatches(
+      { table: "mcp_tool_audit", column: "created_at", cutoff: "iso" },
+      cutoffISO,
+      { progress: result }
+    );
 
     console.log(
       `[Cleanup] Deleted ${result.deleted} mcp_tool_audit older than ${retentionDays} days`
@@ -290,15 +315,15 @@ export async function cleanupMcpAudit(): Promise<CleanupResult> {
 export async function cleanupConfigAudit(
   retentionDays = getRetentionSettings().configAudit
 ): Promise<CleanupResult> {
-  const db = getDbInstance();
   const result: CleanupResult = { deleted: 0, errors: 0 };
 
   try {
-    const stmt = db.prepare(
-      "DELETE FROM config_audit_log WHERE datetime(timestamp) < datetime('now', '-' || ? || ' days')"
+    await deleteWhereInBatches(
+      "config_audit_log",
+      "datetime(timestamp) < datetime('now', '-' || ? || ' days')",
+      [String(retentionDays)],
+      { progress: result }
     );
-    const runResult = stmt.run(String(retentionDays));
-    result.deleted = runResult.changes;
 
     console.log(
       `[Cleanup] Deleted ${result.deleted} config_audit_log older than ${retentionDays} days`
@@ -315,7 +340,6 @@ export async function cleanupConfigAudit(
  * Clean up old a2a_task_events based on retention settings.
  */
 export async function cleanupA2aEvents(): Promise<CleanupResult> {
-  const db = getDbInstance();
   const retention = getRetentionSettings();
 
   const retentionDays = retention.a2aEvents;
@@ -326,9 +350,11 @@ export async function cleanupA2aEvents(): Promise<CleanupResult> {
   const result: CleanupResult = { deleted: 0, errors: 0 };
 
   try {
-    const stmt = db.prepare("DELETE FROM a2a_task_events WHERE created_at < ?");
-    const runResult = stmt.run(cutoffISO);
-    result.deleted = runResult.changes;
+    await deleteFromTableBeforeInBatches(
+      { table: "a2a_task_events", column: "created_at", cutoff: "iso" },
+      cutoffISO,
+      { progress: result }
+    );
 
     console.log(
       `[Cleanup] Deleted ${result.deleted} a2a_task_events older than ${retentionDays} days`
@@ -348,20 +374,27 @@ export async function cleanupMemoryEntries(): Promise<CleanupResult> {
   const db = getDbInstance();
   const retention = getRetentionSettings();
 
-  const retentionDays = retention.memoryEntries;
-  const cutoffDate = new Date();
-  cutoffDate.setDate(cutoffDate.getDate() - retentionDays);
-  const cutoffISO = cutoffDate.toISOString();
-
   const result: CleanupResult = { deleted: 0, errors: 0 };
 
   try {
-    const stmt = db.prepare("DELETE FROM memories WHERE created_at < ?");
-    const runResult = stmt.run(cutoffISO);
-    result.deleted = runResult.changes;
+    // The memory page has its own retention value. Never delete inside the longer of the two.
+    // A backup import can bring any number. Cap it at the 365 days that the API accepts; a
+    // value below 1 never wins over memoryEntries.
+    const { memoryRetentionDays } = await getSettings();
+    const pageDays = Math.min(Number(memoryRetentionDays) || 0, 365);
+    const retentionDays = Math.max(retention.memoryEntries, pageDays);
+    const cutoffDate = new Date();
+    cutoffDate.setDate(cutoffDate.getDate() - retentionDays);
+    const cutoffISO = cutoffDate.toISOString();
 
-    // Compact FTS5 segments to reclaim space from tombstoned rows left
-    // by the DELETE trigger (memory_fts_ad). Without this, orphaned FTS
+    await deleteFromTableBeforeInBatches(
+      { table: "memories", column: "created_at", cutoff: "iso" },
+      cutoffISO,
+      { progress: result }
+    );
+
+    // Compact FTS5 segments once after all batches to reclaim space from tombstoned
+    // rows left by the DELETE trigger (memory_fts_ad). Without this, orphaned FTS
     // data/docsize rows grow without bound after retention deletes.
     if (result.deleted > 0) {
       try {
@@ -403,6 +436,9 @@ export async function cleanupDomainCostHistory(): Promise<CleanupResult> {
     for (const budget of Object.values(loadAllBudgets())) {
       const { periodStartAt } = getBudgetWindow(budget.resetInterval, budget.resetTime);
       cutoffEpoch = Math.min(cutoffEpoch, periodStartAt);
+      for (const { window } of getOtherPeriodBudgetLimits(budget)) {
+        cutoffEpoch = Math.min(cutoffEpoch, window.periodStartAt);
+      }
     }
     await deleteFromTableBeforeInBatches(
       { table: "domain_cost_history", column: "timestamp", cutoff: "epochMs" },
@@ -426,7 +462,6 @@ export async function cleanupDomainCostHistory(): Promise<CleanupResult> {
  * Uses `created_at` column (DATETIME string).
  */
 export async function cleanupCompressionCacheStats(): Promise<CleanupResult> {
-  const db = getDbInstance();
   const retention = getRetentionSettings();
 
   const retentionDays = retention.compressionCacheStats;
@@ -437,9 +472,11 @@ export async function cleanupCompressionCacheStats(): Promise<CleanupResult> {
   const result: CleanupResult = { deleted: 0, errors: 0 };
 
   try {
-    const stmt = db.prepare("DELETE FROM compression_cache_stats WHERE created_at < ?");
-    const runResult = stmt.run(cutoffISO);
-    result.deleted = runResult.changes;
+    await deleteFromTableBeforeInBatches(
+      { table: "compression_cache_stats", column: "created_at", cutoff: "iso" },
+      cutoffISO,
+      { progress: result }
+    );
 
     console.log(
       `[Cleanup] Deleted ${result.deleted} compression_cache_stats older than ${retentionDays} days`
@@ -456,7 +493,6 @@ export async function cleanupCompressionCacheStats(): Promise<CleanupResult> {
  * Clean up old xp_audit_log based on retention settings.
  */
 export async function cleanupXpAuditLog(): Promise<CleanupResult> {
-  const db = getDbInstance();
   const retention = getRetentionSettings();
 
   const retentionDays = retention.xpAuditLog;
@@ -467,9 +503,11 @@ export async function cleanupXpAuditLog(): Promise<CleanupResult> {
   const result: CleanupResult = { deleted: 0, errors: 0 };
 
   try {
-    const stmt = db.prepare("DELETE FROM xp_audit_log WHERE created_at < ?");
-    const runResult = stmt.run(cutoffISO);
-    result.deleted = runResult.changes;
+    await deleteFromTableBeforeInBatches(
+      { table: "xp_audit_log", column: "created_at", cutoff: "iso" },
+      cutoffISO,
+      { progress: result }
+    );
 
     console.log(
       `[Cleanup] Deleted ${result.deleted} xp_audit_log older than ${retentionDays} days`
@@ -489,7 +527,6 @@ export async function cleanupXpAuditLog(): Promise<CleanupResult> {
  * domain_cost_history (#9625), which this function was missed by.
  */
 export async function cleanupCompressionRunTelemetry(): Promise<CleanupResult> {
-  const db = getDbInstance();
   ensureCompressionRunTelemetryTable();
   const retention = getRetentionSettings();
 
@@ -501,9 +538,11 @@ export async function cleanupCompressionRunTelemetry(): Promise<CleanupResult> {
   try {
     if (!tableExists("compression_run_telemetry")) return result;
 
-    const stmt = db.prepare("DELETE FROM compression_run_telemetry WHERE timestamp < ?");
-    const runResult = stmt.run(cutoffEpoch);
-    result.deleted = runResult.changes;
+    await deleteFromTableBeforeInBatches(
+      { table: "compression_run_telemetry", column: "timestamp", cutoff: "epochMs" },
+      new Date(cutoffEpoch).toISOString(),
+      { progress: result }
+    );
 
     console.log(
       `[Cleanup] Deleted ${result.deleted} compression_run_telemetry older than ${retentionDays} days`
@@ -543,20 +582,33 @@ export async function cleanupCcrBlocks(): Promise<CleanupResult> {
  * Delete closed quota-share buckets. The sliding window reads only the current and the
  * previous bucket, so a row not updated for two of the longest windows (monthly) is dead
  * for every window. No retention setting: the cutoff follows the window table.
+ *
+ * The percent attribution book (quota_percent_ledger and its token counters) ages out with
+ * the same cutoff. A book is not rewritten while the account bar does not move, so the cutoff
+ * must exceed the longest plan window; two monthly windows does.
  */
 export async function cleanupQuotaConsumption(): Promise<CleanupResult> {
   const result: CleanupResult = { deleted: 0, errors: 0 };
+  const cutoffIso = new Date(Date.now() - 2 * WINDOW_MS.monthly).toISOString();
 
   try {
-    await deleteFromTableBeforeInBatches(
-      { table: "quota_consumption", column: "updated_at", cutoff: "epochMs" },
-      new Date(Date.now() - 2 * WINDOW_MS.monthly).toISOString(),
-      { progress: result }
+    for (const table of [
+      "quota_consumption",
+      "quota_percent_ledger",
+      "quota_percent_ledger_tokens",
+    ]) {
+      await deleteFromTableBeforeInBatches(
+        { table, column: "updated_at", cutoff: "epochMs" },
+        cutoffIso,
+        { progress: result }
+      );
+    }
+    console.log(
+      `[Cleanup] Deleted ${result.deleted} closed quota_consumption buckets and idle percent ledger rows`
     );
-    console.log(`[Cleanup] Deleted ${result.deleted} closed quota_consumption buckets`);
   } catch (err: unknown) {
     console.error(
-      `[Cleanup] Error cleaning quota_consumption (${result.deleted} rows deleted):`,
+      `[Cleanup] Error cleaning quota_consumption and percent ledger (${result.deleted} rows deleted):`,
       err
     );
     result.errors++;
@@ -748,15 +800,14 @@ export async function cleanupAgenticConversations(): Promise<CleanupResult> {
 /**
  * Run all cleanup functions if auto-cleanup is enabled.
  */
-export async function runAutoCleanup(): Promise<{
+async function runAutoCleanupUnlocked(): Promise<{
   totalDeleted: number;
   totalErrors: number;
   results: Record<string, CleanupResult>;
 }> {
   const retention = getRetentionSettings();
-  const autoCleanupEnabled = retention.autoCleanupEnabled;
 
-  if (!autoCleanupEnabled) {
+  if (!isAutoCleanupEnabled(retention)) {
     console.log("[Cleanup] Auto-cleanup is disabled");
     return { totalDeleted: 0, totalErrors: 0, results: {} };
   }
@@ -765,8 +816,10 @@ export async function runAutoCleanup(): Promise<{
 
   const results: Record<string, CleanupResult> = {
     quotaSnapshots: await cleanupQuotaSnapshots(),
+    budgetCounters: await cleanupBudgetCounters(),
     callLogs: await cleanupCallLogs(),
     usageHistory: await cleanupUsageHistory(),
+    agentSessionMessages: await cleanupAgentSessionMessages(),
     compressionAnalytics: await cleanupCompressionAnalytics(),
     compressionEngineBreakdown: await cleanupCompressionEngineBreakdown(),
     mcpAudit: await cleanupMcpAudit(),
@@ -795,22 +848,31 @@ export async function runAutoCleanup(): Promise<{
   return { totalDeleted, totalErrors, results };
 }
 
+export async function runAutoCleanup(): Promise<{
+  totalDeleted: number;
+  totalErrors: number;
+  results: Record<string, CleanupResult>;
+}> {
+  return runRetentionPassExclusive(runAutoCleanupUnlocked);
+}
+
 /**
  * Purge ALL quota_snapshots immediately (no retention check).
  */
 export async function purgeQuotaSnapshots(): Promise<CleanupResult> {
-  const db = getDbInstance();
   const result: CleanupResult = { deleted: 0, errors: 0 };
 
   try {
-    const stmt = db.prepare("DELETE FROM quota_snapshots");
-    const runResult = stmt.run();
-    result.deleted = runResult.changes;
+    await deleteAllFromTableInBatches("quota_snapshots", { progress: result });
 
     console.log(`[Cleanup] Purged ${result.deleted} quota_snapshots`);
   } catch (err: unknown) {
     console.error("[Cleanup] Error purging quota_snapshots:", err);
     result.errors++;
+  } finally {
+    if (result.deleted > 0) {
+      bumpAvailabilityCacheVersion();
+    }
   }
 
   return result;
@@ -820,12 +882,10 @@ export async function purgeQuotaSnapshots(): Promise<CleanupResult> {
  * Purge ALL call_logs immediately (no retention check).
  */
 export async function purgeCallLogs(): Promise<CleanupResult> {
-  const db = getDbInstance();
   const result: CleanupResult = { deleted: 0, deletedArtifacts: 0, errors: 0 };
 
   try {
-    const runResult = db.prepare("DELETE FROM call_logs").run();
-    result.deleted = runResult.changes;
+    await deleteAllFromTableInBatches("call_logs", { progress: result });
 
     console.log(`[Cleanup] Purged ${result.deleted} call_logs`);
   } catch (err: unknown) {
@@ -833,12 +893,13 @@ export async function purgeCallLogs(): Promise<CleanupResult> {
     result.errors++;
   }
 
-  const artifactResult = purgeCallLogArtifactDirectory();
-  result.deletedArtifacts = artifactResult.deletedArtifacts;
-  result.errors += artifactResult.errors;
-
-  if (artifactResult.errors === 0) {
-    console.log(`[Cleanup] Purged ${result.deletedArtifacts} call log artifact(s)`);
+  try {
+    const artifactResult = deleteUnreferencedCallLogArtifacts();
+    result.deletedArtifacts = artifactResult.deletedArtifacts;
+    result.errors += artifactResult.errors;
+  } catch (err: unknown) {
+    console.error("[Cleanup] Error purging call log artifacts:", err);
+    result.errors++;
   }
 
   return result;
@@ -848,13 +909,10 @@ export async function purgeCallLogs(): Promise<CleanupResult> {
  * Purge ALL request_detail_logs immediately (no retention check).
  */
 export async function purgeDetailedLogs(): Promise<CleanupResult> {
-  const db = getDbInstance();
   const result: CleanupResult = { deleted: 0, errors: 0 };
 
   try {
-    const stmt = db.prepare("DELETE FROM request_detail_logs");
-    const runResult = stmt.run();
-    result.deleted = runResult.changes;
+    await deleteAllFromTableInBatches("request_detail_logs", { progress: result });
 
     console.log(`[Cleanup] Purged ${result.deleted} request_detail_logs`);
   } catch (err: unknown) {
@@ -898,6 +956,8 @@ const RESET_USAGE_HISTORY_PERIOD_MS: Record<TimedResetUsageHistoryPeriod, number
 
 export interface ResetUsageHistoryResult extends CleanupResult {
   deletedUsageHistory: number;
+  deletedAgentSessionMessages: number;
+  deletedAgentSessions: number;
   deletedDailySummary: number;
   deletedDailyTeamSummary: number;
   deletedHourlySummary: number;
@@ -911,6 +971,9 @@ export interface ResetUsageHistoryResult extends CleanupResult {
   deletedCompressionRunTelemetry: number;
   deletedRoutingDecisions: number;
   deletedQuotaConsumption: number;
+  /** Percent attribution books and their token counters (quota share on percent plans). */
+  deletedQuotaPercentLedger: number;
+  deletedQuotaPercentLedgerTokens: number;
   /**
    * Always 0. `token_ledger` is the transfer record behind token balances and
    * idempotency keys, not usage analytics, so a usage reset never deletes it.
@@ -940,9 +1003,19 @@ function isResetUsageHistoryPeriod(period: string): period is ResetUsageHistoryP
  *   Throws on an invalid period.
  */
 const RESET_TARGETS: Array<
-  DeleteByPeriodTarget & { resultKey: keyof ResetUsageHistoryResult; allOnly?: boolean }
+  DeleteByPeriodTarget & {
+    resultKey: keyof ResetUsageHistoryResult;
+    allOnly?: boolean;
+    keptWhileBooked?: boolean;
+  }
 > = [
   { table: "usage_history", column: "timestamp", cutoff: "iso", resultKey: "deletedUsageHistory" },
+  {
+    table: "agent_session_messages",
+    column: "timestamp",
+    cutoff: "iso",
+    resultKey: "deletedAgentSessionMessages",
+  },
   {
     table: "daily_usage_summary",
     column: "date",
@@ -1006,6 +1079,19 @@ const RESET_TARGETS: Array<
     resultKey: "deletedQuotaConsumption",
   },
   {
+    table: "quota_percent_ledger",
+    column: "updated_at",
+    cutoff: "epochMs",
+    resultKey: "deletedQuotaPercentLedger",
+  },
+  {
+    table: "quota_percent_ledger_tokens",
+    column: "updated_at",
+    cutoff: "epochMs",
+    resultKey: "deletedQuotaPercentLedgerTokens",
+    keptWhileBooked: true,
+  },
+  {
     table: "conversation_turn_nodes",
     column: "last_seen_at",
     cutoff: "iso",
@@ -1019,7 +1105,39 @@ const RESET_TARGETS: Array<
     resultKey: "deletedAgenticConversations",
     allOnly: true,
   },
+  // Session rows hold running totals (requests, tokens, cost) plus the project path and branch
+  // of the traffic. A timed reset cannot subtract the deleted rows from those totals, so only
+  // "all" removes them. There is no retention pass either: like daily_usage_summary, the totals
+  // are meant to outlive the raw usage_history rows.
+  {
+    table: "agent_sessions",
+    column: "last_seen_at",
+    cutoff: "iso",
+    resultKey: "deletedAgentSessions",
+    allOnly: true,
+  },
 ];
+
+/**
+ * Deletes the per-key token counters written before the cutoff, except those of a pool
+ * connection that still has a book. A kept book marks each key against its counter, so the
+ * counter stays with it. The reset runs this after the books, so it sees what is left.
+ */
+function deleteUnbookedPercentCountersBefore(cutoffIso: string): number {
+  // One migration creates both tables, so the counters never exist without the books.
+  if (!tableExists("quota_percent_ledger_tokens")) return 0;
+  return getDbInstance()
+    .prepare(
+      `DELETE FROM quota_percent_ledger_tokens
+       WHERE updated_at < ?
+         AND NOT EXISTS (
+           SELECT 1 FROM quota_percent_ledger book
+           WHERE book.pool_id = quota_percent_ledger_tokens.pool_id
+             AND book.connection_id = quota_percent_ledger_tokens.connection_id
+         )`
+    )
+    .run(new Date(cutoffIso).getTime()).changes;
+}
 
 export async function resetUsageHistory(period: string): Promise<ResetUsageHistoryResult> {
   if (!isResetUsageHistoryPeriod(period)) {
@@ -1031,6 +1149,8 @@ export async function resetUsageHistory(period: string): Promise<ResetUsageHisto
   const result: ResetUsageHistoryResult = {
     deleted: 0,
     deletedUsageHistory: 0,
+    deletedAgentSessionMessages: 0,
+    deletedAgentSessions: 0,
     deletedDailySummary: 0,
     deletedDailyTeamSummary: 0,
     deletedHourlySummary: 0,
@@ -1044,6 +1164,8 @@ export async function resetUsageHistory(period: string): Promise<ResetUsageHisto
     deletedCompressionRunTelemetry: 0,
     deletedRoutingDecisions: 0,
     deletedQuotaConsumption: 0,
+    deletedQuotaPercentLedger: 0,
+    deletedQuotaPercentLedgerTokens: 0,
     deletedTokenLedger: 0,
     deletedConversationTurnNodes: 0,
     deletedAgenticConversations: 0,
@@ -1051,9 +1173,8 @@ export async function resetUsageHistory(period: string): Promise<ResetUsageHisto
     errors: 0,
   };
 
+  let artifactsToDelete: string[] = [];
   try {
-    let artifactsToDelete: string[] = [];
-
     const runReset = db.transaction(() => {
       if (period === "all") {
         for (const target of RESET_TARGETS) {
@@ -1066,15 +1187,27 @@ export async function resetUsageHistory(period: string): Promise<ResetUsageHisto
       artifactsToDelete = collectCallLogArtifactsBefore(cutoffIso);
       for (const target of RESET_TARGETS) {
         if (target.allOnly) continue;
-        (result[target.resultKey] as number) = deleteFromTableBefore(target, cutoffIso);
+        (result[target.resultKey] as number) = target.keptWhileBooked
+          ? deleteUnbookedPercentCountersBefore(cutoffIso)
+          : deleteFromTableBefore(target, cutoffIso);
       }
     });
 
     runReset();
+    invalidateConnectionSpeedCache();
+  } catch (err: unknown) {
+    // SQLite rolled back every target; do not report attempted deletions or touch their files.
+    for (const target of RESET_TARGETS) (result[target.resultKey] as number) = 0;
+    console.error("[Cleanup] Error resetting usage history:", err);
+    result.errors++;
+    return result;
+  }
 
+  result.deleted = RESET_TARGETS.reduce((sum, t) => sum + (result[t.resultKey] as number), 0);
+  try {
     let artifactResult: { deletedArtifacts: number; errors: number };
     if (period === "all") {
-      artifactResult = purgeCallLogArtifactDirectory();
+      artifactResult = deleteUnreferencedCallLogArtifacts();
     } else {
       artifactResult = deleteCallLogArtifacts(artifactsToDelete);
     }
@@ -1082,14 +1215,12 @@ export async function resetUsageHistory(period: string): Promise<ResetUsageHisto
     result.deletedArtifacts = artifactResult.deletedArtifacts;
     result.errors += artifactResult.errors;
 
-    result.deleted = RESET_TARGETS.reduce((sum, t) => sum + (result[t.resultKey] as number), 0);
-
     console.log(
       `[Cleanup] Reset usage/log data (period=${period}): ${result.deleted} row(s), ` +
         `${result.deletedCallLogArtifacts} call log artifact(s)`
     );
   } catch (err: unknown) {
-    console.error("[Cleanup] Error resetting usage history:", err);
+    console.error("[Cleanup] Error cleaning usage reset artifacts:", err);
     result.errors++;
   }
 
@@ -1184,14 +1315,23 @@ let _cleanupSchedulerTimer: ReturnType<typeof setInterval> | null = null;
  */
 export async function runScheduledCleanupPass(phase: "startup" | "periodic"): Promise<void> {
   const label = phase === "startup" ? "Startup" : "Periodic";
+  // Not a retention choice, so it runs with auto-cleanup off too.
+  try {
+    pruneExpiredDashboardSessions();
+  } catch (pruneErr) {
+    console.error(`[Cleanup] ${label} removal of expired dashboard sessions failed:`, pruneErr);
+  }
   const result = await runAutoCleanup();
   if (result.totalDeleted > 0) {
     console.log(`[Cleanup] ${label} cleanup freed ${result.totalDeleted} rows.`);
   }
 
   // The prune pauses while a snapshot temp directory exists; drop the ones a killed upgrade left.
-  removeStaleSnapshotTemps(DB_BACKUPS_DIR ?? path.join(DATA_DIR, "db_backups"));
-  pruneDbBackupsOutsideMigrationWindow();
+  const backupDir = DB_BACKUPS_DIR ?? path.join(DATA_DIR, "db_backups");
+  removeStaleSnapshotTemps(backupDir);
+  // A copy killed mid-write leaves `db_*.sqlite.tmp` behind; nothing else removes it.
+  removeStaleBackupTemps(backupDir);
+  await pruneDbBackupsOutsideMigrationWindow();
 
   // Always run: it also drains pages left over from a previous capped pass or
   // from deletes made outside this scheduler. Costs a few PRAGMA reads when idle.

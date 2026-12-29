@@ -47,163 +47,120 @@ OmniRoute ውሳኔውን ፈጽሞ አያስተላልፍም፦ አስማሚው 
 በጣም ጥብቅ ወሰን ላይ ያስቀምጣል፤ ስለዚህ የአስተናጋጁ የአካባቢ ቅንብሮች የፈቃድ ዝርዝሩን ማጥበብ ብቻ ይችላሉ እንጂ
 ከOmniRoute የተለኩ መዝገቦች በላይ ማስፋት አይችሉም።
 
-## የኤንጂን ሬጅስትሪ
+## የሞተር መዝገብ ቤት
 
-ሬጅስትሪው በ`open-sse/services/compression/engines/registry.ts` ውስጥ ይገኛል። ኤንጂኖቹ የጋራ ውል ያቀርባሉ፦
+መዝገቡ በ `open-sse/services/compression/engines/registry.ts` ይኖራል። ሞተሮች የጋራ ውልን ያጋልጣሉ፡-
 
-- `id`፦ እንደ `caveman` ወይም `rtk` ያለ የማይለዋወጥ የኤንጂን መለያ
-- `apply(text, config)`፦ በተደራራቢ ፓይፕላይኖች ጥቅም ላይ የሚውል የቀድሞ የማስኬጃ መንገድ
-- `compress(input, config)`፦ ጽሑፍ + ስታቲስቲክስ የሚመልስ ዋና የማስኬጃ መንገድ
-- `getConfigSchema()`፦ የሚሰራ ውቅር JSON-Schema-መሰል ቅርጽን ይመልሳል
-- `validateConfig(config)`፦ `{ valid, errors[] }`ን ይመልሳል
+- `id`: የተረጋጋ የሞተር መታወቂያ እንደ `caveman` ወይም `rtk`
+- `apply(text, config)`: በተደራረቡ የቧንቧ መስመሮች ጥቅም ላይ የሚውል የቆየ የማስፈጸሚያ መንገድ
+- `compress(input, config)`: የመጀመሪያ ደረጃ የማስፈጸሚያ መንገድ የጽሑፍ + ስታቲስቲክስ መመለሻ
+- `getConfigSchema()`: JSON-Schema-የሚመስለውን ትክክለኛ ውቅር ይመልሳል
+- `validateConfig(config)`: `{ valid, errors[] }` ይመልሳል
 
-ምዝገባ `registerCompressionEngine(engine)`ን (ወይም ለላቁ አጋጣሚዎች `registerEngine`ን) ይጠቀማል፤ ይህም ተቀባይነት ከመስጠቱ በፊት `assertValidEngine()`ን እና `validateConfig(defaultConfig)`ን ይጠራል።
-በሂደት ላይ ሳለ ኤንጂንን ለማስወገድ `unregisterCompressionEngine(id)`ን ይጠቀሙ።
+ምዝገባ `registerCompressionEngine(engine)` (ወይም `registerEngine` ለላቁ ጉዳዮች) ይጠቀማል፣ ከመቀበሉ በፊት `assertValidEngine()` እና `validateConfig(defaultConfig)` ይጠራል። በሂደት ጊዜ ሞተርን ለማስወገድ `unregisterCompressionEngine(id)` ይጠቀሙ።
 
-`strategySelector.ts` መጭመቅ ከመካሄዱ በፊት አብረው የተካተቱትን ኤንጂኖች ይመዘግባል። ይህም ቅድመ-ዕይታ፣ የአሂድ-ጊዜ መጭመቅ፣ የተደራራቢ ሁነታ፣ ሙከራዎች እና የወደፊት ኤንጂኖች ተመሳሳይ የማስኬጃ መንገድን እንዲጠቀሙ ያስችላል።
+`strategySelector.ts` መጨናነቅ ከመጀመሩ በፊት አብሮገነብ ሞተሮችን ይመዘግባል። ይህ ቅድመ እይታን፣ የሩጫ ጊዜ መጭመቅን፣ የተቆለለ ሁነታን፣ ሙከራዎችን እና የወደፊት ሞተሮች ተመሳሳይ የማስፈጸሚያ መንገድን እንዲጠቀሙ ያስችላቸዋል።
 
-### የMCP መግለጫ መጭመቅ (ተዛማጅ)
+### MCP መግለጫ መጭመቅ (የተዛመደ)
 
-የተለየ ሬጅስትሪ የMCP መሣሪያ መግለጫ ሜታዳታን በሬጅስትሪ ደረጃ ይጨምቃል — `open-sse/mcp-server/descriptionCompressor.ts`ን እና [MCP-SERVER.md](../frameworks/MCP-SERVER.md)ን ይመልከቱ። የCaveman ደንቦችን እንደገና ይጠቀማል፣ ነገር ግን የሚሠራው በመሣሪያ ሜታዳታ ላይ እንጂ በጥያቄ ፔይሎዶች ላይ አይደለም።
+የተለየ መዝገብ MCP መሣሪያ መግለጫ ሜታዳታ በመዝገቡ ደረጃ — ይጨመቃል `open-sse/mcp-server/descriptionCompressor.ts` እና [MCP-SERVER.md](../frameworks/MCP-SERVER.md) ይመልከቱ። የ Caveman ደንቦችን እንደገና ይጠቀማል ነገር ግን በመሳሪያ ሜታዳታ ነው የሚሰራው እንጂ ክፍያ አይጠይቅም።
 
-### ተጨማሪ አብረው የተካተቱ ኤንጂኖች
+### ተጨማሪ አብሮገነብ ሞተሮች
 
-ከCaveman፣ RTK እና LLMLingua-2 በተጨማሪ፣ ሬጅስትሪው በርካታ ልዩ መረጃ-አልባ ያልሆኑ /
-መዋቅራዊ ኤንጂኖችን ይዞ ይመጣል (በተደራራቢ ፓይፕላይኖች፣ በመሞከሪያ ስፍራው እና በሙከራዎች ጥቅም ላይ የሚውሉ)፦
+ከካቬማን፣ RTK እና LLMLingua-2 ባሻገር፣ መዝገቡ ብዙ ልዩ ኪሳራ የሌላቸው / መዋቅራዊ ሞተሮችን (በተደራራቢ የቧንቧ መስመሮች፣ የመጫወቻ ስፍራው እና ሙከራዎች) ይልካል።
 
-| ኤንጂን          | መለያ             | የሚሠራው                                                                                                                                 |
-| ------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| CCR           | `ccr`           | Content-Compress-Retrieve (H4)፦ ትላልቅ ተከታታይ የጽሑፍ ብሎኮችን በይዘት-አድራሻ ማጣቀሻዎች ይተካል፤ ስለዚህ ተደጋጋሚ/ትላልቅ ብሎኮች አንድ ጊዜ ብቻ ተልከው ከዚያ በኋላ በማጣቀሻ ይጠቀሳሉ። |
-| headroom      | `headroom`      | SmartCrusher (H3 + N5)፦ ተመሳሳይ-አይነት የJSON-ድርድር ፔይሎዶችን ወደ አምዳዊ `[N rows]` ቅርጽ መረጃ-አልባ ሳይሆን በሰንጠረዥ መጠቅለል።                                |
-| ionizer       | `ionizer`       | በጣም ትላልቅ ተመሳሳይ-አይነት ብሎኮችን ከመጀመሪያ/መሃል/መጨረሻ የረድፍ ናሙና መውሰድ፣ የተወገደውን መሃል እንደ CCR ይዘት-አድራሻ ማጣቀሻ በማከማቸት።                                    |
-| session-dedup | `session-dedup` | ይዘት-አድራሻ ያለው ተራ-አቋራጭ ድግግሞሽ ማስወገድ (በTokenMizer የተነሳሳ)፦ በተመሳሳይ ክፍለ ጊዜ ቀደምት ተራዎች ላይ አስቀድሞ የታየን ጽሑፍ ያስቀራል።                                |
+| ሞተር           | መታወቂያ            | ምን ያደርጋል                                                                                                                                       |
+| ------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| CCR           | `ccr`            | Content-Compress-Retrieve (H4): ትላልቅ ተከታታይ የጽሑፍ ብሎኮችን በይዘት-አድራሻ ማጣቀሻዎች ይተካቸዋል፣ ስለዚህ repeated/large ብሎኮች አንድ ጊዜ ይላካሉ እና ከዚያ በኋላ ይጠቀሳሉ።          |
+| የጭንቅላት ክፍል    | `headroom`       | SmartCrusher (H3 + N5)፡- ኪሳራ የሌለው የሠንጠረዥ መጠቆሚያ ተመሳሳይ የJSON-array ጭነት ጭነቶች ወደ አምድ `[N rows]` ቅጽ።                                                |
+| ionizer       | `ionizer`        | Head/middle/tail ረድፍ ናሙና በጣም ትልቅ ተመሳሳይ ብሎኮች, የተሸፈኑ መካከለኛ እንደ CCR ይዘት አድራሻ ማጣቀሻ በማስቀመጥ.                                                         |
+| ክፍለ-ጊዜ ማጥፋት   | `session-dedup`  | የይዘት አድራሻ ተሻጋሪ ማባዛት (TokenMizer-inspired)፡ ቀደም ባሉት ተመሳሳይ ክፍለ ጊዜዎች ላይ የታየውን ጽሑፍ ይሸልማል።                                                          |
+| የንባብ-ህይወት ዑደት | `read-lifecycle` | መርጠው ይግቡ፣ ነባሪ ጠፍቷል። የንባብ መሳሪያን ይሰበስባል - ውጤቱን ወደ አጭር ገለባ አንድ ጊዜ በጥብቅ በኋላ Read/Write ያንኑ መንገድ ይነካል። ኪሳራ እና ትርጉም፡ ቀደም ሲል የተላከውን መልእክት እንደገና ይጽፋል። |
 
-**የCCR መልሶ-ማግኛ-ፕሮቶኮል መመሪያ (#8033)፦** CCR በአንድ
-ጥያቄ ውስጥ ≥1 ብሎክን ለመጀመሪያ ጊዜ ሲተካ፣ ኤንጂኑ ምልክት → መሣሪያ ውልን ለጠሪው የሚያስተምር፣ አንድ ብቻ የሆነ እና በድጋሚ ሲተገበር ውጤቱ የማይለወጥ `system` መልዕክትን (በ
-`[CCR protocol]` መለያ የሚጀምር) ከፊት ያክላል፦ የ
-`[CCR retrieve hash=<24hex> chars=N]` ምልክት ምን ማለት እንደሆነ፣ hash እንዳለ መገልበጥ እንዳለበት
-(ሁሉም 24 ሄክስ ቁምፊዎች — በተሳሳተ መንገድ የተገለበጡ hash-ዎች የ"block not found"
-ስህተቶች መንስኤ የመሆን እድላቸው ከፍተኛ ነው)፣ እንዲሁም የ`[dedup:ref sha=...]` ምልክት "ወደ ታሪክ ተመልሰህ ተመልከት" ማለት እንጂ "መሣሪያውን ጥራ"
-ማለት እንዳልሆነ። ማስታወሻው የሚገባው **ጠሪው ያስታወቀው `tools[]` በእርግጥ
-`omniroute_ccr_retrieve`ን ማግኘት እንደሚችል ሲያረጋግጥ ብቻ ነው** (`callerSupportsCcrRetrieve()` በ
-`open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — ያ መሣሪያ የሌለው መደበኛ
-OpenAI-ተኳሃኝ ጠሪ ሊያገኘው የማይችለውን ነገር እንዲጠራ የሚነግር መመሪያ ፈጽሞ አይደርሰውም። የድጋሚ ተግባር ውጤት እንዳይለወጥ የሚደረገው ከማስገባት በፊት የመልዕክት ታሪኩን ለመለያው በመቃኘት ነው፤
-ስለዚህ ባለብዙ-ተራ ጥያቄዎች (የቀደሙ መልዕክቶችን ደግመው የሚያቀርቡ) በእያንዳንዱ ተራ ማስታወሻውን ደራርበው አያስገቡም።
+**CCR ሰርስሮ-ፕሮቶኮል መመሪያ (#8033):** ለመጀመሪያ ጊዜ CCR በጥያቄ ውስጥ ≥ 1 ብሎክ ይተካዋል፣ ሞተሩ አንድ ነጠላ ያዘጋጃል፣ idempotent `system` መልእክት (ከ `[CCR protocol]` መልእክተኛ ጋር እየመራ) ጠሪው የ → መሣሪያ ውልን ያስተምራል `[CCR retrieve hash=<24hex> chars=N]` ማርከር ማለት ምን ማለት ነው፣ ሃሽ በቃላት መገለበጥ አለበት (ሁሉም 24 ሄክስ ቁምፊዎች — ያልተገለበጡ ሀሽሶች) `[dedup:ref sha=...]` ማለት "ወደ ታሪክ መለስ ብለህ ተመልከት" እንጂ "መሳሪያውን ጥራ" ማለት አይደለም። ማስታወሻው በመርፌ የተወጋ ነው።** የደዋዩ ያስተዋወቀው `tools[]` በትክክል `omniroute_ccr_retrieve` ሊደርስ እንደሚችል ሲያረጋግጥ ብቻ ነው።** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — ከOpenAI ጋር ተኳሃኝ የሆነ ደዋይ ያለዚያ መሳሪያ በጭራሽ ሊደርስበት የማይችል ነገር ለመጥራት መመሪያ አይደርሰውም። አለመቻል የሚተገበረው መርፌ ከመውሰዱ በፊት የመልእክቱን ታሪክ በመቃኘት ለተላላኪው ሰው ነው፣ ስለዚህ የባለብዙ ዙር ጥያቄዎች (ቀደምት መልዕክቶችን የሚደግሙ) ማስታወሻውን በየተራ አንድ ጊዜ አይቆለሉም።
 
-## Caveman
+### አግባብነት
 
-Caveman ሁነታ መደበኛ ጽሑፍን በትርጉም ላይ ተመስርቶ በማጠቃለል ላይ ያተኩራል፦
+የ `compressToolResults` ደረጃ ቅንብር በነባሪ ጠፍቷል። ይህ መርጦ የመግባት የጽሑፍ-ብቻ OpenAI ውይይት እና Anthropic መሣሪያ ቢያንስ 1,000 ቁምፊዎችን ከጽሑፍ ጋር የቅርብ ጊዜውን የተጠቃሚ መታጠፊያ ያስመዘግባል። እንደ ስህተት ምልክት የተደረገባቸው ውጤቶች እና የምንጭ ኮድ የሚመስሉ ውጤቶችን ያስቀምጣል። ባዶ መስመሮች፣ የማርከርድ አርእስቶች፣ የመስመር ውስጥ ኮድ፣ የታጠረ ኮድ ብሎኮች እና መስመሮች ከቁጥሮች፣ ዱካዎች፣ URLs፣ የስህተት ቅድመ ቅጥያዎች፣ ቁልል ክፈፎች ወይም `key=value` ጥንዶች ከገፀ ባህሪ በጀት ውጪ እንዲቆዩ ይደረጋል።
 
-- የኮድ ብሎኮችን፣ URLs፣ JSON፣ ዱካዎችን እና የተዋቀረ ውሂብን ይጠብቃል
-- አላስፈላጊ ቃላትን፣ ማመንታትን፣ የተደጋገመ ዐውድን እና የተንዛዛ አያያዥ አገላለጽን ያስወግዳል
-- በ`open-sse/services/compression/rules/` ውስጥ ቋንቋን የሚያገናዝቡ የፋይል ደንብ ጥቅሎችን ይደግፋል
-- በቀድሞዎቹ `standard`፣ `aggressive` እና `ultra` ሁነታዎች በኩል መጠቀም ይቻላል
+## ዋሻማን
 
-የዳሽቦርዱ መገኛ `Dashboard -> Context & Cache -> Caveman` ነው።
+የዋሻማን ሁናቴ የሚያተኩረው የመደበኛ ፕሮሴን የትርጓሜ ይዘት ላይ ነው፡-
 
-የCaveman ዋና ፕሮጀክት `~75%` ያነሱ የውጤት ቶከኖች፣ በቤንችማርኮች በአማካይ `65%` የውጤት ቁጠባ፣
-ከ`22-87%` ክልል ጋር፣ እንዲሁም `~46%` የግብዓት መጭመቂያ መሣሪያ እንዳለው ዘግቧል። OmniRoute የተደራረቡ የፕሮምፕት/ዐውድ ቁጠባዎችን ሲመዘግብ የCaveman የግብዓት-ወገን ቁጥርን ይጠቀማል፤ የCaveman የውጤት ሁነታ ግን የተለየ የምላሽ-ባህሪ ባህሪ ሆኖ ይቆያል።
+- የታጠሩ የኮድ ብሎኮችን፣ URLs፣ JSON፣ ዱካዎችን እና የተዋቀረ ውሂብን ይጠብቃል፤ ያልታጠረ ባለብዙ መስመር ኮድ የሚጠበቀው አብዛኛው መስመሮቹ ኮድ (`caveman.ts:241`) ሲመስሉ ብቻ ነው።
+- መሙያን፣ አጥርን ፣ ተደጋጋሚ አውድ እና የቃል ተያያዥ ሀረጎችን ያስወግዳል
+- ቋንቋን የሚያውቅ የፋይል ህግ ፓኬጆችን በ `open-sse/services/compression/rules/` ይደግፋል
+- በቀድሞው `standard`፣ `aggressive` እና `ultra` ሁነታዎች ይገኛል።
+
+የዳሽቦርዱ ገጽ `Dashboard -> Context & Cache -> Caveman` ነው።
+
+Caveman upstream `~75%` ጥቂት የውጤት ቶከኖች፣ `65%` አማካኝ የውጤት ቁጠባዎች ቤንችማርኮች ከ `22-87%` ክልል እና የ `~46%` ግብዓት-መጭመቂያ መሳሪያ ሪፖርት ያደርጋል። የተደራረቡ prompt/context ቁጠባዎችን ሲመዘግብ OmniRoute የ Caveman ግቤት-ጎን ቁጥር ይጠቀማል። Caveman ውፅዓት ሁነታ የተለየ ምላሽ-ባህሪ ባህሪ ይቆያል.
 
 ## RTK
 
-RTK ሁነታ በትዕዛዝ እና በመሣሪያ ውጤት ላይ ያተኩራል፦
+RTK ሁነታ በትዕዛዝ እና በመሳሪያ ውፅዓት ላይ ያተኩራል፡-
 
-- እንደ `git status`፣ `git branch`፣ `git diff`፣ Vitest/Jest/Pytest፣
-  Cargo/Go ሙከራዎች፣ TypeScript/Vite/Webpack ግንባታዎች፣ ESLint፣ npm audit/installs፣ Docker ምዝግቦች፣
-  የshell `find`/`grep`፣ stack traces እና አጠቃላይ ምዝግቦች ያሉ የውጤት ምድቦችን ይለያል
-- ከ`open-sse/services/compression/engines/rtk/filters/` 49 JSON ማጣሪያዎችን ይተገብራል
-- የRTK-ዘይቤ መግለጫዊ የሂደት ቧንቧን ይደግፋል፦ ANSI ማስወገድ፣ መተካት፣ ውጤትን ሲዛመድ አጭር-ዙር ማድረግ፣
-  መስመሮችን ማስወገድ/ማቆየት፣ በእያንዳንዱ መስመር መቁረጥ፣ የመጀመሪያ/የመጨረሻ/ከፍተኛ-መስመር መቁረጥ እና ባዶ ሲሆን አማራጭ ውጤት
-- በ`.rtk/filters.json` ውስጥ በእምነት ቁጥጥር የተገደቡ የፕሮጀክት ማጣሪያዎችን እና በ
-  `DATA_DIR/rtk/filters.json` ውስጥ ዓለም አቀፍ ማጣሪያዎችን ይደግፋል
-- ANSI ቅደም ተከተሎችን፣ የሂደት ጫጫታን፣ የተደጋገሙ መስመሮችን እና የማይጠቅም ተደጋጋሚ ጽሑፍን ያስወግዳል
-- እርምጃ ሊወሰድባቸው የሚችሉ ውድቀቶችን፣ ማስጠንቀቂያዎችን፣ ማጠቃለያዎችን፣ የተቀየሩ ፋይሎችን እና የመጨረሻ ዐውድን ይጠብቃል
-- በማረጋገጫ በተጠበቁ የአስተዳደር መስመሮች በኩል ለመልሶ ማግኘት/ማረም የተሸፈነ ጥሬ ውጤትን በአማራጭ ማቆየት ይችላል
+- እንደ `git status`፣ `git branch`፣ `git diff`፣ Vitest/Jest/Pytest፣ Cargo/Go ፈተናዎች፣ TypeScript/Vite/Webpack ይገነባል፣ ESLint፣ npm audit/installs፣ Docker logs፣ shell `find`/`grep`፣ የቁልል ዱካዎች እና አጠቃላይ ምዝግብ ማስታወሻዎች ያሉ የውጤት ክፍሎችን ያገኛል።
+- አብሮ የተሰራውን JSON ማጣሪያዎችን ከ `open-sse/services/compression/engines/rtk/filters/` ይተገበራል (ለቁጥሩ `ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l` ያሂዱ)
+- የ RTK አይነት ገላጭ ቧንቧ መስመርን ይደግፋል ANSI መንቀል፣ መተካት፣ ግጥሚያ-ውፅዓት አጭር ዙር፣ strip/keep መስመሮች፣ በየመስመር መቆራረጥ፣ head/tail/max-line መቆራረጥ እና ባዶ መውደቅ
+- በ `.rtk/filters.json` እና በዓለም አቀፍ ደረጃ በ `DATA_DIR/rtk/filters.json` ውስጥ የታመኑ የፕሮጀክት ማጣሪያዎችን ይደግፋል
+- strips ANSI ቅደም ተከተሎች፣ የሂደት ጫጫታ፣ ተደጋጋሚ መስመሮች እና የማይጠቅም ቦይለር
+- ሊተገበሩ የሚችሉ ውድቀቶችን፣ ማስጠንቀቂያዎችን፣ ማጠቃለያዎችን፣ የተቀየሩ ፋይሎችን እና የጅራት አውድ ይጠብቃል።
+- በመስመሩ ደረጃዎች የሩጫ ውጤት መስመሮችን (`VET_OK`፣ `exit code 0`፣ `SUCCESS`፣ የራሱ `[rtk:...]` ማርከርን) ይጠብቃል፡ ከዚህ በፊት `error`/`fail` ስታይል መመርመሪያ ብቻ የተጠበቀ ነበር፣ ስለዚህ ከአንድ `warning:` መስመር ጋር የሚዛመድ ዝርዝር ማካተት ሩጫው እንዳለፈ የሚያሳይ ብቸኛ ማስረጃ ሰርዟል።
+- የማጣሪያውን መስመር መሰረዝ ደረጃዎችን (`includePatterns` / `dropPatterns` / `collapsePatterns`) የሚያሄደው ትዕዛዙ ሲረጋገጥ ብቻ ነው (አግኚ በራስ መተማመን `>= 0.5`, ወይም የማጣሪያው የራሱ የትዕዛዝ ስርዓተ ጥለት ይዛመዳል) ምክንያቱም የማጣሪያ ምርጫም ወደ የይዘት ሬጅክሶች ይመለሳል እና አንድ የይዘት መምታት በራስ መተማመን `0.25` ነው `cat README.md` እንደ ሁለቱ `* bullet` መስመሮች ከ `git-branch` ማጣሪያ ጋር ይመለሳሉ።
+- በፋይል ውስጥ ብዙ ፋይሎችን (`--- path ---`, `=== path ===`, `<file path=...>`) የሚያገናኝ መሳሪያ ውጤትን ያስወግዳል, ስለዚህ በመሃል ላይ ያሉ ፋይሎች ከአንድ ሙሉ-blob head/tail ተቆርጦ ከመጥፋታቸው ይልቅ ርዕስ እና ይዘታቸውን ያስቀምጣሉ.
+- በተረጋገጡ የአስተዳደር መስመሮች በአማራጭ ለ recovery/debugging የተሻሻለ ጥሬ ምርትን ማቆየት ይችላል።
 
-የዳሽቦርዱ መገኛ `Dashboard -> Context & Cache -> RTK` ነው።
+የዳሽቦርዱ ገጽ `Dashboard -> Context & Cache -> RTK` ነው።
 
-ለብጁ ማጣሪያዎች፣ እምነት፣ ማረጋገጥ እና ጥሬ-ውጤት መልሶ ማግኘት የሚያስፈልጉ የአሠራር ዝርዝሮች በ
-[`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md) ውስጥ ይገኛሉ።
+የክዋኔ ዝርዝሮች ለ ብጁ ማጣሪያዎች፣ እምነት፣ ማረጋገጥ እና ጥሬ-ውፅዓት መልሶ ማግኛ [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md) ውስጥ በቀጥታ።
 
-የRTK ዋና ፕሮጀክት ለትዕዛዝ-ውጤት መጭመቅ `60-90%` ቁጠባ እንዳለ ዘግቧል። የREADME ምሳሌው
-የ30-ደቂቃ Claude Code ክፍለ ጊዜ ከ`~118,000` ቶከኖች ወደ `~23,900` ሲቀንስ፣ ወይም `79.7%` ሲቆጠብ ያሳያል።
+RTK ለትዕዛዝ-ውፅዓት መጭመቂያ `60-90%` ቁጠባዎችን ያሳያል። የእሱ README ምሳሌ የ30 ደቂቃ Claude ኮድ ክፍለ ጊዜ ከ `~118,000` tokens ወደ `~23,900` ወይም `79.7%` ተቀምጧል ያሳያል።
 
-## LLMLingua-2 (የትርጉም መከርከም)
+## LLMLingua-2 (የፍቺ መከርከም)
 
-LLMLingua-2 ሁነታ አነስተኛ ONNX የቶከን መደብ አውጪን በመጠቀም በጽሑፍ ላይ **የትርጉም ቶከን መከርከም** ያከናውናል፣ በዚህም በደንብ ላይ የተመሠረቱትን Caveman እና RTK ሞተሮች ያሟላል፦
+LLMLingua-2 ሁነታ ይሰራል** የትርጉም ቶከን መቁረጥ** ደንብን መሰረት ያደረጉ Caveman እና RTK ሞተሮችን በማሟላት ትንሽ ONNX ማስመሰያ ክላሲፋየር በመጠቀም በስድ ፕሮዝ፡-
 
-- በsystem ያልሆኑ መልዕክቶች ውስጥ ያለ ጽሑፍን ብቻ ይጭመቃል፤ fenced የኮድ ብሎኮች እና ሌሎች የሚጠበቁ አወቃቀሮች ፈጽሞ አይቀየሩም
-- የ`@atjsh/llmlingua-2` backendን (ONNX በ`@huggingface/transformers` በኩል) በworker thread ውስጥ ያስኬዳል፤ ስለዚህ የሞዴል inference የጥያቄ event loopን ፈጽሞ አያግድም
-- **ሊደራረብ ይችላል** (`stackPriority` 35)፦ በተደራረበ የሂደት ቧንቧ ውስጥ ከመዋቅራዊ ሞተሮች (CCR፣ session-dedup፣ headroom፣ Caveman) በኋላ ነገር ግን ከ`ultra` በፊት ይሰራል፤ ምክንያቱም የትርጉም መከርከም አስቀድሞ በመዋቅር በተጨመቀ ጽሑፍ ላይ የበለጠ ውጤታማ ነው — ለምሳሌ
-  `rtk -> caveman -> llmlingua`
-- **በማንኛውም ስህተት ጊዜ ክፍት ሆኖ ይቀጥላል** (የጎደሉ optional deps፣ worker spawn፣ model load፣ inference፣
-  ወይም timeout) → የመጀመሪያው ጽሑፍ ሳይቀየር ይመለሳል፣ ስህተት ፈጽሞ አይመለስም
+- የሥርዓት ባልሆኑ መልእክቶች ውስጥ ፕሮሴስን ይጨመቃል ፤ የታጠሩ የኮድ ብሎኮች እና ሌሎች የተጠበቁ ግንባታዎች በጭራሽ አይለወጡም።
+- የ `@atjsh/llmlingua-2` ጀርባን (ONNX via `@huggingface/transformers`) በሠራተኛ ክር ውስጥ ያስኬዳል፣ ስለዚህ የሞዴል ማጠቃለያ የጥያቄውን ክስተት ሉፕ በጭራሽ አያግደውም።
+- ነው።** ሊደረደር የሚችል** (`stackPriority` 35)፡ በተደራረበ የቧንቧ መስመር ውስጥ የሚሠራው ከመዋቅር ሞተሮች በኋላ ነው (CCR፣ ክፍለ-ጊዜ-ድፕ፣ ዋና ክፍል፣ Caveman) ነገር ግን ከ `ultra` በፊት፣ የትርጉም መግረዝ አስቀድሞ መዋቅራዊ በሆነ የታመቀ ጽሑፍ — ለምሳሌ `rtk -> caveman -> llmlingua` በጣም ውጤታማ ነው።
+- **ውድቀት - በማንኛውም ስህተት ላይ ይከፈታል** (የጠፋው አማራጭ ዴፕ፣ የሰራተኛ መራቢያ፣ የሞዴል ጭነት፣ ግምት ወይም የጊዜ ማብቂያ) → ዋናው ጽሁፍ ሳይለወጥ ተመልሷል፣ በጭራሽ ስህተት የለም።
 
-የሞተሩ መገኛ፦ `open-sse/services/compression/engines/llmlingua/`። የዳሽቦርዱ መገኛ
-`Dashboard -> Context & Cache -> LLMLingua` ነው።
+የሞተር ቦታ `open-sse/services/compression/engines/llmlingua/`. የዳሽቦርዱ ገጽ `Dashboard -> Context & Cache -> LLMLingua` ነው።
 
 ### ሞዴሎች
 
-ነባሪው ሞዴል **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`፣ ~57 MB፣
-ፈጣን) ነው። ከፍተኛ-ትክክለኛነት ያለው **BERT-base** ሞዴል (`Arcoldd/llmlingua4j-bert-base-onnx`፣
-~710 MB) በሞተሩ ውቅር `model` መስክ በኩል ይገኛል። `@huggingface/transformers`
-የተመረጠውን ሞዴል በመጀመሪያው ጥሪ (`modelStore.ts`) ጊዜ ከHuggingFace Hub ወደ
-`${DATA_DIR}/models/llmlingua` በሚያስፈልግበት ጊዜ ያወርዳል፤ የ`modelPath` ውቅር
-መሻር በምትኩ ወደ አካባቢያዊ ቅጂ ይጠቁማል (ከመስመር ውጭ / ከአውታረ መረብ የተነጠሉ ጭነቶች)።
+ነባሪው ሞዴል ነው።**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`፣ ~ 57 MB፣ ፈጣን)። ከፍተኛ ትክክለኛነት** BERT-መሰረት** ሞዴል (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) በሞተር ውቅር `model` መስክ በኩል ይገኛል። `@huggingface/transformers` የተመረጠውን ሞዴል በስንፍና ከ HuggingFace Hub ወደ `${DATA_DIR}/models/llmlingua` በመጀመሪያ ጥሪ (`modelStore.ts`) ያወርዳል። የ `modelPath` ውቅር ይሽረው በምትኩ (ከመስመር ውጭ/በአየር ላይ የተጫኑ ጭነቶች) በአካባቢያዊ ቅጂ ላይ ይጠቁመዋል።
 
-### አማራጭ ጥገኞች እና በፍላጎት ጊዜ መጫን
+### አማራጭ ጥገኞች እና በትዕዛዝ መጫን
 
-ሊከረከም የሚችለው የLLMLingua runtime peer stack **አማራጭ** ነው። ሁለት ጥቅሎች በ
-`package.json` ውስጥ እንደ `optionalDependencies` ተገልጸዋል፣ እና በproduction build በ**ውጭ** ተይዘዋል
-(`scripts/build/prepublish.ts` አያጠቃልላቸውም)፦
+ሊገረዝ የሚችለው LLMLingua ሩጫ ጊዜ አቻ ቁልል ነው።** አማራጭ** . ሁለት ጥቅሎች በ `package.json` ውስጥ `optionalDependencies` ተብለው ይታወቃሉ እና ይቀመጣሉ።** ውጫዊ** በምርት ግንባታ (`scripts/build/prepublish.ts` አያጠቃልላቸውም)፡-
 
-| ጥቅል                  | ስሪት (የተቆለፈ) | ማስታወሻዎች                      |
-| -------------------- | ----------- | ---------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`     | ዋና ጥቅል፤ ሌሎቹን እንደ peers ይገልጻል |
-| `js-tiktoken`        | `^1.0.20`   | ቶከን አውጪ                      |
+| ጥቅል                  | ስሪት (ፒን)  | ማስታወሻዎች                       |
+| -------------------- | --------- | ----------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`   | የመግቢያ ጥቅል; ሌሎቹን እንደ እኩያ ያውጃል። |
+| `js-tiktoken`        | `^1.0.20` | ማስመሰያ                         |
 
-`@huggingface/transformers` በ`^4.2.0` ላይ ተቆልፏል (ከአካባቢያዊው embeddings ዱካ ጋር የሚጋራ እና
-ወደ standalone bundleም የሚካተት)፤ `@atjsh/llmlingua-2@2.0.5` በ
-`"^3.5.2 || ^4.0.0"` ላይ peer ጥገኝነት አለው፣ ስለዚህ ሁለቱም Transformers.js v3 እና v4 ይደገፋሉ። ከ2.0.4 ጀምሮ፣
-`@atjsh/llmlingua-2` ከእንግዲህ `@tensorflow/tfjs`ን አይፈልግም፤ ይህም ከSLM stack ውስጥ ትልቁን ነጠላ
-አስተዋጽኦ አድራጊ (TensorFlow.js) አስወግዷል። ከላይ ያሉት ሁለት ጥቅሎች ብቻ ሊከረከሙ የሚችሉ SLM
-peers ናቸው። መደበኛ `npm install` (dev)፣ አማራጭ ጥገኞች ካልተወገዱ በስተቀር፣ አማራጭ stackን በራስ-ሰር ይጭናል።
+`@huggingface/transformers` በ `^4.2.0` ላይ ተያይዟል (ከአካባቢው የመክተት ዱካ ጋር የተጋራ እና እንዲሁም ወደ ገለልተኛ ጥቅል ውስጥ የገባ)። `@atjsh/llmlingua-2@2.0.5` በላዩ ላይ ከ `"^3.5.2 || ^4.0.0"` ጋር፣ ስለዚህ ሁለቱም Transformers.js v3 እና v4 ይደገፋሉ። ከ2.0.4 ጀምሮ፣ `@atjsh/llmlingua-2` ከአሁን በኋላ `@tensorflow/tfjs` አያስፈልገውም፣ ይህም ትልቁን ነጠላ አበርካች (TensorFlow.js) ከ SLM ቁልል አስወግዷል። ከላይ ያሉት ሁለቱ ጥቅሎች ብቻ ሊቆረጡ የሚችሉ SLM እኩዮች ናቸው። አንድ መደበኛ `npm install` (dev) አማራጭ ጥገኝነቶች ካልተወገዱ በስተቀር የአማራጭ ቁልል በራስ-ሰር ይጭናል።
 
-**ለምን በፍላጎት ጊዜ፦** በnpm የታተመው ጥቅል፣ standalone bundle እና Docker image
-መጠናቸውን አነስተኛ ለማድረግ እነዚህን deps **ሳያካትቱ** ይላካሉ። እነሱ በማይኖሩበት ጊዜ፣ የworker ጥገኝነት
-በር (`@atjsh/llmlingua-2` resolve probe በ`worker.ts` ውስጥ) ይወድቃል እና ሞተሩ
-**ያለምንም ድምፅ ክፍት ሆኖ ይቀጥላል** — LLMLinguaን መምረጥ ምንም ተግባር አይኖረውም (ጽሑፉ ሳይቀየር ይመለሳል፣
-ምንም ስህተት አይመዘገብም)። በተከረከመ አካባቢ ውስጥ ለማግበር፣ አማራጭ stackን ይጫኑ፦
+**ለምን ተጠየቀ፡-** በ npm የታተመ ጥቅል፣ ራሱን የቻለ ጥቅል እና የ Docker ምስል መርከብ** ያለ** እነዚህ deps ቀጭን ለመቆየት. በማይኖሩበት ጊዜ የሰራተኛው ጥገኝነት በር (በ `worker.ts` ውስጥ `@atjsh/llmlingua-2` መፍታት ፍተሻ) ይወድቃል እና ሞተሩ** አልተሳካም - በፀጥታ ይከፈታል** — LLMLingua መምረጥ ምንም-op ይሆናል (ጽሑፍ ሳይለወጥ ተመልሷል፣ ምንም ስህተት አልተመዘገበም)። በተቆረጠ አካባቢ ውስጥ እሱን ለማግበር የአማራጭ ቁልል ይጫኑ፡-
 
 ```bash
-# በpackage.json optionalDependencies ውስጥ የተገለጹትን ስሪቶች ይጠቀሙ
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-የ`@tensorflow/tfjs` መወገድ (2.0.4+) ከዚህ ቀደም አብዛኛውን የያዘውን ~800 MB
-አስተዋጽኦ ያስወግዳል — የቀረው መጠን transformers.js + onnxruntime-node runtimes፣
-በመጀመሪያ አጠቃቀም ጊዜ የሚወርደው TinyBERT ሞዴል (~57 MB) ጋር ነው (በnpm በኩል አይደለም)።
+`@tensorflow/tfjs` ማስወገድ (2.0.4 +) ቀደም ሲል የበላይ የሆነውን ~ 800 MB አስተዋፅዖ አበርካችውን ያስወግዳል — ቀሪው አሻራ የ transformers.js + onnxruntime-node runtimes ነው፣ በተጨማሪም የ TinyBERT ሞዴል (~ 57 MB) በመጀመሪያ ጥቅም ላይ የዋለው (በ npm በኩል አይደለም)።
 
-በእያንዳንዱ አካባቢ፦
+በየአካባቢው፡-
 
-- **Dev / `npm install`** — `--omit=optional` ካላስተላለፉ በስተቀር በራስ-ሰር ይጫናል
-  (ወይም `--no-optional`)። ምንም እርምጃ አያስፈልግም።
-- **Global npm (`npm i -g omniroute`) / ራሱን የቻለ** — ከላይ ያለውን የመጫኛ ትዕዛዝ በተጫነው
-  package ማውጫ ውስጥ ያስኪዱ፣ ወይም አማራጭ dependenciesን ሳያስቀሩ እንደገና ይጫኑ።
-- **Docker** — የመጫኛ ትዕዛዙን ከእሱ በተዘጋጀ የimage ንብርብር ውስጥ ያክሉ፤ የታተመው image
-  ሆን ተብሎ ቀለል ተደርጎ ይቀርባል።
-- **VPS (PM2)** — በመተግበሪያው `node_modules` ውስጥ ይጫኑ፣ ከዚያም worker የgateን ሁኔታ
-  እንደገና እንዲፈትሽ ሂደቱን ዳግም ያስጀምሩ።
-- **Raw Next standalone (`npm run build` → `.build/next/standalone/server.js`)** — የstandalone
-  trace workerንም ሆነ አማራጭ dependenciesን አያካትትም፤ ስለዚህ engine ያለማስጠንቀቂያ ክፍት ሆኖ ውድቀቱን ያልፋል። `scripts/build/colocate-standalone.mjs` ሁለቱንም (worker esbuild +
-  የአማራጭ dependency ሙሉ ስብስብን ወደ standalone tree) እንደገና ያክላል፤ ከእያንዳንዱ build በኋላ በ
-  `postbuild` npm hook በኩል በራስ-ሰር ይሰራል። ደጋግሞ ሲሰራ ተመሳሳይ ውጤት ያለው ሲሆን፣ dependencies ከሌሉ ችግር ሳያስከትል ያልፋል።
+- **Dev/ `npm install`** `--omit=optional` (ወይም `--no-optional`) ካላለፉ በቀር — በራስ-ሰር ተጭኗል። ምንም እርምጃ አያስፈልግም።
+- **ግሎባል npm (`npm i -g omniroute`) / ለብቻው** — ከላይ ያለውን የመጫኛ ትዕዛዙን በተጫነው የጥቅል ማውጫ ውስጥ ያሂዱ ወይም አማራጭ deps ሳያስቀሩ እንደገና ይጫኑ።
+- **Docker** — በተገኘው የምስል ንብርብር ውስጥ የመጫኛ ትዕዛዙን ይጨምሩ; የታተመው ምስል በንድፍ ቀጭን ይላካል.
+- **VPS (PM2)** — ወደ መተግበሪያው `node_modules` ጫን እና ሰራተኛው በሩን እንደገና እንዲፈትሽ ሂደቱን እንደገና አስጀምር።
+- **Next.js ብቻውን (`npm run build` → `.build/next/standalone/server.js`)** . ትዕዛዙ ቤተኛ ጥገኞችን ይፈትሻል፣ Next.js ይገነባል፣ ግንባታው ከተሳካ በኋላ `scripts/build/colocate-standalone.mjs` ይሰራል። የኮሎክሽን ስክሪፕቱ ሰራተኛውን ከ esbuild ጋር ያጠቃለለ እና አማራጭ ጥገኞቹን ወደ ገለልተኛ ዛፍ ይገለብጣል ምክንያቱም የ Next.js ዱካ ስለዘለላቸው። ቀለም ኃይለኛ ነው፣ እና ሞተሩ ጥገኛዎቹ በማይኖሩበት ጊዜ አይከፈትም።
 
-**ንቁ መሆኑን ያረጋግጡ:** LLMLingua ሲመረጥ እውነተኛ ጽሑፍ በትክክል ያጥራል (engine
-ውድቀቱን ክፍት ሆኖ ማለፍ ያቆማል)፣ እና የመጀመሪያው ጥያቄ modelን ወደ
-`${DATA_DIR}/models/llmlingua` እንዲወርድ ያደርጋል። gate ሆን ብሎ `@atjsh/llmlingua-2`ን ብቻ ይፈትሻል —
-ሌሎቹ peers ESM-only ናቸው፣ እና በሚገኙበት ጊዜም `require.resolve` በእነሱ ላይ ስህተት ይጥላል — ስለዚህ
-በ`import()` ጊዜ ከpeers መካከል አንዱ በእውነት ከጎደለ worker አሁንም ውድቀቱን ክፍት ሆኖ ያልፋል።
+**ንቁ መሆኑን ያረጋግጡ፡-** በ LLMLingua ከተመረጠ ፣ እውነተኛ ፕሮሴ በትክክል ይቀንሳል (ሞተሩ መከፈት ያቆማል) እና የመጀመሪያው ጥያቄ ሞዴሉን ወደ `${DATA_DIR}/models/llmlingua` እንዲወርድ ያደርገዋል። በሩ ሆን ብሎ `@atjsh/llmlingua-2` — ብቻ ነው የሚመረምረው ሌሎቹ እኩዮች ኢኤስኤም ብቻ ናቸው እና `require.resolve` በእነርሱ ላይ ይጥላል — በተገኘበት ጊዜም እንኳ ሰራተኛው በ `import()` ሰአት እኩያ ከጠፋ ይከፈታል።
 
 ## የተደራረቡ ፓይፕላይኖች
 

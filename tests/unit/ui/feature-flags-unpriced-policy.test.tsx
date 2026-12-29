@@ -123,6 +123,25 @@ afterEach(() => {
 });
 
 describe("Feature Flags unpriced policy state contract", () => {
+  it.each(["toggle", "reset"])(
+    "reports a failed %s without refreshing policy data",
+    async (action) => {
+      const fetcher = vi
+        .fn()
+        .mockResolvedValueOnce(response([legacy, inherited], 1))
+        .mockResolvedValueOnce({ ok: false, status: 503 });
+      vi.stubGlobal("fetch", fetcher);
+      await mount();
+      const button =
+        action === "reset"
+          ? resetButton(LEGACY)
+          : card(LEGACY).querySelector<HTMLButtonElement>('[role="switch"]');
+      await click(button!);
+      expect(container.querySelector('[role="alert"]')?.textContent).toContain("503");
+      expect(fetcher).toHaveBeenCalledTimes(2);
+    }
+  );
+
   it("selects the inherited runtime policy and shows its real source without an enum reset", async () => {
     const fetcher = vi.fn().mockResolvedValue(response([legacy, inherited], 1));
     vi.stubGlobal("fetch", fetcher);

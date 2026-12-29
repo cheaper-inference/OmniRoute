@@ -56,3 +56,32 @@ export function decodeChatGptWebCodexSecrets(value: string): ChatGptWebCodexSecr
   }
   return { cookie: normalizedCookie(trimmed) };
 }
+
+/** Reject a rotated tunnel ID paired with an omitted (and therefore stale) key. */
+export function requireRuntimeKeyForTunnelChange(
+  previousTunnelId: unknown,
+  nextTunnelId: unknown,
+  runtimeKey: unknown
+): void {
+  const previous = typeof previousTunnelId === "string" ? previousTunnelId.trim() : "";
+  const next = typeof nextTunnelId === "string" ? nextTunnelId.trim() : "";
+  const key = typeof runtimeKey === "string" ? runtimeKey.trim() : "";
+  if (next && previous !== next && !key) {
+    throw new Error("Changing the Tunnel ID requires its matching new runtime key.");
+  }
+}
+
+/** Replace only the runtime key while retaining the saved cookie or browser state. */
+export function replaceChatGptWebCodexRuntimeKey(
+  encodedCredential: string,
+  runtimeKey: string
+): string {
+  const existing = decodeChatGptWebCodexSecrets(encodedCredential);
+  const key = runtimeKey.trim();
+  if (!key) throw new Error("Tunnel runtime key is missing.");
+  return encodeChatGptWebCodexSecrets({
+    ...(existing.cookie ? { cookie: existing.cookie } : {}),
+    ...(existing.storageState ? { storageState: existing.storageState } : {}),
+    runtimeKey: key,
+  });
+}

@@ -14,7 +14,9 @@ import { createLocaleMessagesLoader, parseLocaleMessages } from "../../../src/i1
 // tree with per-key export tracking. src/i18n/request.ts parses the text.
 const repoRoot = process.cwd();
 const nextConfigUrl = pathToFileURL(path.join(repoRoot, "next.config.mjs")).href;
-const { default: nextConfig } = await import(`${nextConfigUrl}?case=webpack-locale-messages`);
+const { default: nextConfig }: { default: unknown } = await import(
+  `${nextConfigUrl}?case=webpack-locale-messages`
+);
 const requireFromRepo = createRequire(path.join(repoRoot, "package.json"));
 
 type Rule = { test?: RegExp; type?: string; use?: Array<{ loader: string }> };
@@ -25,7 +27,9 @@ type Rule = { test?: RegExp; type?: string; use?: Array<{ loader: string }> };
 const EARLIER_JSON_RULE: Rule = { test: /\.json$/i, type: "json" };
 
 function webpackRules(dev: boolean): Rule[] {
-  const config: Record<string, unknown> = {
+  assert.ok(nextConfig && typeof nextConfig === "object" && "webpack" in nextConfig);
+  assert.ok(typeof nextConfig.webpack === "function");
+  const config = {
     context: repoRoot,
     ignoreWarnings: [],
     module: { rules: [EARLIER_JSON_RULE] },
@@ -33,20 +37,20 @@ function webpackRules(dev: boolean): Rule[] {
     plugins: [],
   };
   nextConfig.webpack(config, { dev, isServer: true, defaultLoaders: { babel: {} }, webpack: {} });
-  return (config.module as { rules: Rule[] }).rules;
+  return config.module.rules;
 }
 
-function localeRule(dev: boolean): Rule {
+function localeRule(dev: boolean) {
   const rule = webpackRules(dev).find((r) => r.type === "asset/source");
   assert.ok(rule?.test instanceof RegExp, "webpack hook must add an asset/source rule");
-  return rule;
+  return { test: rule.test, use: rule.use };
 }
 
 test("webpack loads src/i18n/messages catalogs as raw text in dev and production", () => {
   for (const dev of [false, true]) {
     const rule = localeRule(dev);
-    assert.ok(rule.test!.test(path.join(repoRoot, "src/i18n/messages/en.json")));
-    assert.ok(rule.test!.test("C:\\repo\\src\\i18n\\messages\\zh-CN.json"));
+    assert.ok(rule.test.test(path.join(repoRoot, "src/i18n/messages/en.json")));
+    assert.ok(rule.test.test("C:\\repo\\src\\i18n\\messages\\zh-CN.json"));
     const loader = rule.use?.[0]?.loader ?? "";
     assert.equal(path.basename(loader), "localeMessagesLoader.cjs");
     assert.ok(fs.existsSync(loader), loader);
@@ -62,13 +66,13 @@ test("the raw-text rule leaves every other JSON file alone", () => {
     "config/i18n.json",
     "package.json",
   ]) {
-    assert.equal(rule.test!.test(path.join(repoRoot, file)), false, file);
+    assert.equal(rule.test.test(path.join(repoRoot, file)), false, file);
   }
 });
 
 test("parseLocaleMessages accepts raw text (webpack) and parsed objects (Turbopack, Node)", () => {
   const raw = fs.readFileSync(path.join(repoRoot, "src/i18n/messages/de.json"), "utf-8");
-  const parsed = JSON.parse(raw);
+  const parsed: unknown = JSON.parse(raw);
   assert.deepEqual(parseLocaleMessages(raw), parsed);
   assert.equal(parseLocaleMessages(parsed), parsed);
 });
@@ -91,7 +95,11 @@ test("each locale catalog is imported and parsed once per process", async () => 
 // whitespace, and parseLocaleMessages turns it back into the same messages
 // object a `json` module would have produced. A malformed catalog still fails
 // the build instead of failing at request time.
-const { webpack } = requireFromRepo("next/dist/compiled/webpack/bundle5.js")();
+const loadWebpack: unknown = requireFromRepo("next/dist/compiled/webpack/bundle5.js");
+assert.ok(typeof loadWebpack === "function");
+const compiler: unknown = loadWebpack();
+assert.ok(compiler && typeof compiler === "object" && "webpack" in compiler);
+const { webpack } = compiler;
 
 type Stats = { hasErrors(): boolean; toString(): string };
 
@@ -109,6 +117,7 @@ async function compileCatalog(catalogText: string) {
   const catalogRules = webpackRules(false).filter(
     (rule) => rule.test instanceof RegExp && rule.test.test(path.join(messagesDir, "de.json"))
   );
+  assert.ok(typeof webpack === "function");
   const stats = await new Promise<Stats>((resolve, reject) =>
     webpack(
       {
@@ -131,8 +140,12 @@ test("a catalog compiled with the hook's rule round-trips through parseLocaleMes
   const { dir, outDir, stats } = await compileCatalog(JSON.stringify(catalog, null, 2));
   try {
     assert.equal(stats.hasErrors(), false, stats.toString());
-    const bundle = createRequire(path.join(outDir, "main.js"))(path.join(outDir, "main.js"));
-    const loaded = await bundle.load("de");
+    const bundle: unknown = createRequire(path.join(outDir, "main.js"))(
+      path.join(outDir, "main.js")
+    );
+    assert.ok(bundle && typeof bundle === "object" && "load" in bundle);
+    assert.ok(typeof bundle.load === "function");
+    const loaded: unknown = await bundle.load("de");
     assert.equal(loaded, JSON.stringify(catalog));
     assert.deepEqual(parseLocaleMessages(loaded), catalog);
   } finally {

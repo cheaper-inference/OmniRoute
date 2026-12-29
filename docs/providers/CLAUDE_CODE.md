@@ -63,8 +63,7 @@ Why it exists: without it, non-claude-cli clients on subscription OAuth surface
 the pipeline defaults to enabled.
 
 Configuration: `systemTransforms.providers.claude` (`enabled`, custom `pipeline`) via the
-Settings UI / `setSystemTransformsConfig`. Disabling it is supported but re-exposes the
-#2260 400 on accounts that enforce it. Disabling the pipeline does not give an unmodified
+Settings UI / `setSystemTransformsConfig`. Disabling it is supported but re-exposes the #2260 400 on accounts that enforce it. Disabling the pipeline does not give an unmodified
 prompt: the billing and sentinel blocks, the tool remap/cloaking and the legacy
 `obfuscateInBody` pass above still run. The server logs the applied ops per request as
 `[SystemTransforms] claude-native: ...` when any op runs.

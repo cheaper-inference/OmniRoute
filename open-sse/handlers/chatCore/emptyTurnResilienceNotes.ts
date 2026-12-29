@@ -1,5 +1,5 @@
 import { judgeBufferedTurn } from "../../utils/emptyTurnRetry.ts";
-import { noteResilienceAction } from "@/lib/usage/resilienceActionsContext.ts";
+import { noteResilienceAction } from "../../utils/resilienceActionsContext.ts";
 
 type Verdict = ReturnType<typeof judgeBufferedTurn>;
 

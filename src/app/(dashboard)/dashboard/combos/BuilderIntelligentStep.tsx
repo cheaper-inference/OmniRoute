@@ -139,7 +139,7 @@ function NadirSettingsSection({
           {getI18nOrFallback(
             t,
             "nadirRoutingHint",
-            "All fields are optional. Without an API key, calls use Nadir's anonymous tier, which is rate-limited per IP; with a key, each decision is logged to your Nadir dashboard. Empty fields fall back to OMNIROUTE_NADIR_API_KEY / OMNIROUTE_NADIR_BASE_URL. Any failure or timeout routes with Rules."
+            "All fields are optional. Without an API key, calls use Nadir's anonymous tier, which is rate-limited per IP; with a key, each decision is logged to your Nadir dashboard and counts as a Nadir request (50 free a month, then a per-request fee from a prepaid balance; an empty balance answers HTTP 402). Empty fields fall back to OMNIROUTE_NADIR_API_KEY / OMNIROUTE_NADIR_BASE_URL. Any failure or timeout routes with Rules."
           )}{" "}
           <a
             href="https://getnadir.com/docs/gateway-omniroute/"
@@ -240,7 +240,7 @@ export default function BuilderIntelligentStep({
       <Card.Section>
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h3 className="text-sm text-text-main">
+            <h3 className="ci-heading" data-size="sm">
               {getI18nOrFallback(t, "builderIntelligentTitle", "Intelligent Routing Configuration")}
             </h3>
             <p className="text-xs text-text-muted mt-1">
@@ -499,7 +499,7 @@ export default function BuilderIntelligentStep({
       >
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {Object.entries(normalizedConfig.weights).map(([weightKey, weightValue]) => (
-            <div key={weightKey} className="rounded-lg border border-border p-3">
+            <Card.Section key={weightKey}>
               <Slider
                 label={getI18nOrFallback(
                   t,
@@ -520,7 +520,7 @@ export default function BuilderIntelligentStep({
                   })
                 }
               />
-            </div>
+            </Card.Section>
           ))}
         </div>
       </CollapsibleSection>

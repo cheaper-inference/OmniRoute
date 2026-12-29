@@ -1,9 +1,8 @@
 "use client";
 
-import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Button from "@/shared/components/Button";
-import { copyToClipboard } from "@/shared/utils/clipboard";
+import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 
 /**
  * Copyable host command for installs the dashboard cannot update in place (a published Docker
@@ -11,13 +10,7 @@ import { copyToClipboard } from "@/shared/utils/clipboard";
  */
 export default function ManualUpdateCommand({ command }: { command: string }) {
   const tc = useTranslations("common");
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = async () => {
-    if (!(await copyToClipboard(command))) return;
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
+  const { copied, copy } = useCopyToClipboard();
 
   return (
     <div className="mt-2 flex min-w-0 items-center gap-2">
@@ -28,7 +21,7 @@ export default function ManualUpdateCommand({ command }: { command: string }) {
         variant="ghost"
         size="sm"
         icon={copied ? "check" : "content_copy"}
-        onClick={handleCopy}
+        onClick={() => void copy(command)}
         className="shrink-0 text-xs"
       >
         {copied ? tc("copied") : tc("copy")}

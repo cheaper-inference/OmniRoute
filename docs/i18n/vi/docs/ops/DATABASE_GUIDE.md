@@ -242,7 +242,7 @@ Khi yêu cầu kéo và chạy hàng đợi hợp nhất, `npm run check:migrati
 
 Một lần kiểm tra giao hoán bao gồm các tệp không đúng thứ tự, các tệp đã chỉnh sửa và các tệp được đổi tên cùng nhau.
 
-Kiểm tra giao hoán (`scripts/check/migration-commutation.ts`) xây dựng hai cơ sở dữ liệu tạm thời với đường dẫn cài đặt thực: một** nâng cấp** một (khởi động bằng các lần di chuyển cơ sở, sau đó khởi động lại trên cùng một tệp với các lần di chuyển của yêu cầu kéo) và một** tươi** một (một lần khởi động với quá trình di chuyển của yêu cầu kéo). Nó so sánh các lược đồ kết quả: bảng và cột (bỏ qua thứ tự cột), ràng buộc UNIQUE / PRIMARY KEY và FOREIGN KEY, văn bản `CREATE TABLE` chuẩn hóa của mỗi bảng (bao gồm các ràng buộc CHECK, đối chiếu, cột được tạo và tùy chọn bảng), chỉ mục, trình kích hoạt và dạng xem. Dữ liệu hàng không được so sánh. Nếu chúng khớp nhau, cổng sẽ in ra rằng tệp không đúng thứ tự nhưng vẫn hoạt động và được chuyển. Nếu chúng khác nhau, cổng không thành công với sự khác biệt và gợi ý cho trường hợp: đối với một tệp không đúng thứ tự, hãy tạo lại tên của nó bằng `npm run db:new-migration`, điều này an toàn vì tệp chưa được hợp nhất; đối với tệp cơ sở đã chỉnh sửa, hãy khôi phục nội dung cơ sở và thực hiện thay đổi trong quá trình di chuyển mới; đối với một tệp đã được đổi tên, hãy hoàn tác việc đổi tên hoặc chọn một dấu thời gian mới khác nơi nó di chuyển, không bao giờ đặt cùng một dấu thời gian với một tên khác. Nếu bản thân việc kiểm tra không thể chạy, cổng sẽ bị lỗi ở CI và chỉ cảnh báo cục bộ. Đối với tệp cơ sở đã chỉnh sửa, cơ sở dữ liệu đã nâng cấp được xây dựng bằng nội dung cơ sở của tệp đó và lần khởi động thứ hai sẽ bỏ qua cơ sở dữ liệu đó vì phiên bản của nó đã được ghi lại. Đối với một tệp đã được đổi tên, cơ sở dữ liệu đã nâng cấp được xây dựng với tệp dưới tên cũ của nó và lần khởi động thứ hai sẽ di chuyển hàng `_omniroute_migrations` của nó qua mục nhập tương thích thay vì chạy lại; cổng chuyển tên mới bằng `--must-not-apply`, do đó việc kiểm tra không thành công nếu lần khởi động thứ hai áp dụng nó. Nếu quá trình di chuyển yêu cầu kéo không áp dụng được trên đường dẫn đã nâng cấp, tức là sau mỗi lần di chuyển cơ sở (dù có thất bại trong lần cài đặt mới hay không), cổng sẽ báo cáo `migration do PR não aplica` và yêu cầu bạn sửa SQL theo lược đồ hiện tại của cơ sở; nếu tệp phụ thuộc vào quá trình di chuyển yêu cầu kéo khác có dấu thời gian muộn hơn, hãy tạo lại tên của nó bằng `npm run db:new-migration`.
+Kiểm tra giao hoán (`scripts/check/migration-commutation.ts`) xây dựng hai cơ sở dữ liệu tạm thời với đường dẫn cài đặt thực: một** nâng cấp** một (khởi động bằng các lần di chuyển cơ sở, sau đó khởi động lại trên cùng một tệp với các lần di chuyển của yêu cầu kéo) và một** tươi** một (một lần khởi động với quá trình di chuyển của yêu cầu kéo). Nó so sánh các lược đồ kết quả: bảng và cột (bỏ qua thứ tự cột), ràng buộc UNIQUE / PRIMARY KEY và FOREIGN KEY, văn bản `CREATE TABLE` chuẩn hóa của mỗi bảng (bao gồm các ràng buộc CHECK, đối chiếu, cột được tạo và tùy chọn bảng), chỉ mục, trình kích hoạt và dạng xem. Dữ liệu hàng không được so sánh. Nếu chúng khớp nhau, cổng sẽ in ra rằng tệp không đúng thứ tự nhưng vẫn hoạt động và được chuyển. Nếu chúng khác nhau, cổng không thành công với sự khác biệt và gợi ý cho trường hợp: đối với một tệp không đúng thứ tự, hãy tạo lại tên của nó bằng `npm run db:new-migration`, điều này an toàn vì tệp chưa được hợp nhất; đối với tệp cơ sở đã chỉnh sửa, hãy khôi phục nội dung cơ sở và thực hiện thay đổi trong quá trình di chuyển mới; đối với một tệp đã được đổi tên, hãy hoàn tác việc đổi tên hoặc chọn một dấu thời gian mới khác nơi nó di chuyển, không bao giờ đặt dấu thời gian giống với tên khác. Nếu bản thân việc kiểm tra không thể chạy, cổng sẽ bị lỗi ở CI và chỉ cảnh báo cục bộ. Đối với tệp cơ sở đã chỉnh sửa, cơ sở dữ liệu đã nâng cấp được xây dựng bằng nội dung cơ sở của tệp đó và lần khởi động thứ hai sẽ bỏ qua cơ sở dữ liệu đó vì phiên bản của nó đã được ghi lại. Đối với một tệp đã được đổi tên, cơ sở dữ liệu đã nâng cấp được xây dựng với tệp dưới tên cũ của nó và lần khởi động thứ hai sẽ di chuyển hàng `_omniroute_migrations` của nó qua mục nhập tương thích thay vì chạy lại; cổng chuyển tên mới bằng `--must-not-apply`, do đó việc kiểm tra không thành công nếu lần khởi động thứ hai áp dụng nó. Nếu quá trình di chuyển yêu cầu kéo không áp dụng được trên đường dẫn đã nâng cấp, tức là sau mỗi lần di chuyển cơ sở (dù có thất bại trong lần cài đặt mới hay không), cổng sẽ báo cáo `migration do PR não aplica` và yêu cầu bạn sửa SQL theo lược đồ hiện tại của cơ sở; nếu tệp phụ thuộc vào quá trình di chuyển yêu cầu kéo khác có dấu thời gian muộn hơn, hãy tạo lại tên của nó bằng `npm run db:new-migration`.
 
 Để chạy cùng một so sánh cục bộ, hãy chuyển cơ sở một cách rõ ràng, ví dụ `npm run check:migration-numbering -- --base origin/<base-branch>` hoặc `npm run check:migration-numbering -- --base-latest-tag` để so sánh với bản phát hành mới nhất.
 
@@ -307,7 +307,7 @@ Sử dụng các mệnh đề `IF NOT EXISTS`, `IF EXISTS` và `OR IGNORE` / `OR
 1. **Tạo tập tin với trình tạo** : `npm run db:new-migration -- <description>` (ví dụ `npm run db:new-migration -- add combo priority`). Nó ghi `src/lib/db/migrations/<YYYYMMDDHHMMSS>_<description>.sql` với thời gian UTC hiện tại và tiêu đề nhận xét, tiến về phía trước một giây nếu dấu thời gian đó được lấy và không bao giờ ghi đè lên tệp. Đừng chọn số bằng tay.
 2. **Sử dụng DDL an toàn** : `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN`
 3. **Chèn lấp dữ liệu cẩn thận** : sử dụng `UPDATE ... WHERE ...` để xử lý các hàng hiện có
-4. **Kiểm tra thứ tự và đặt tên** : `npm run test:migrations:fresh` (tất cả các lần di chuyển trên cơ sở dữ liệu trống) và `npm run check:migration-numbering`
+4. **Kiểm tra thứ tự và đặt tên** : `npm run test:migrations:fresh` (tất cả các lần di chuyển trên cơ sở dữ liệu trống) và `npm run check:migration-numbering`. Móc tiền cam kết husky tự chạy `check:migration-numbering` khi cam kết tạo một tệp bên dưới `src/lib/db/migrations/`, do đó, một tên được chọn thủ công hoặc có hình thức sai (ví dụ `242_x.sql`) không thực hiện được cam kết cục bộ với cùng một thông báo CI in ra. Móc chỉ kiểm tra tên, bản sao và chuỗi `001`–`241` bị đóng băng; việc so sánh với cơ sở PR (di chuyển đã bị xóa, đổi tên hoặc không theo thứ tự) vẫn chạy trong CI
 5. **Kiểm tra trên một bản sao** : không bao giờ chạy các di chuyển chưa được kiểm tra trên sản xuất
 6. **Một bảng được tạo từ mã cũng cần được di chuyển** : nếu một mô-đun cũng tạo bảng một cách lười biếng (`CREATE TABLE IF NOT EXISTS`, được giữ dưới dạng đường dẫn tự phục hồi), quá trình di chuyển phải tạo bảng đó với cùng một DDL. Nếu không, bản cài đặt sạch và bản cài đặt nâng cấp sẽ có các lược đồ khác nhau, tùy thuộc vào việc đường dẫn mã đó có chạy hay không. `tests/unit/db/lazy-table-migration-guard.test.ts` quét `src/` và `open-sse/` và thất bại trên `CREATE` lười biếng mà không di chuyển (#20557). Ví dụ: `src/lib/db/migrations/20261118120853_compression_run_telemetry.sql`.
 
@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Mã hóa dữ liệu lưu trữ
+## Mã hóa ở phần còn lại
 
-Các trường nhạy cảm (khóa API, token OAuth, chuỗi kết nối) được mã hóa khi lưu trữ bằng **AES-256-GCM**.
+Các trường nhạy cảm (khóa API, mã thông báo OAuth, chuỗi kết nối) được mã hóa ở phần còn lại bằng cách sử dụng**AES-256-GCM** .
 
-### Cách hoạt động
+### Nó hoạt động như thế nào
 
 ```ts
-// src/lib/db/encryption.ts (đã đơn giản hóa)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,35 +340,38 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### Nơi áp dụng
+### Nó được sử dụng ở đâu
 
 - `provider_connections.api_key` — được mã hóa ở cấp ứng dụng
 - `provider_connections.access_token`, `refresh_token`, `id_token` — được mã hóa ở cấp ứng dụng
-- Các mục `key_value` có `namespace = "secrets"` — được mã hóa ở cấp ứng dụng
-- `proxy_registry.auth` — được mã hóa ở cấp ứng dụng (nếu có)
+- các mục `key_value` có `namespace = "secrets"` — được mã hóa ở cấp ứng dụng
+- `proxy_registry.password` — được mã hóa ở cấp ứng dụng
+- `webhooks.secret` — được mã hóa ở cấp ứng dụng (khóa mà chữ ký webhook được tạo bằng)
+
+Mật khẩu proxy và bí mật webhook được mã hóa khi chúng được lưu bằng bộ `STORAGE_ENCRYPTION_KEY`. Các hàng được lưu trước khi đặt khóa sẽ không được ghi lại khi khởi động: chúng vẫn giữ nguyên văn bản gốc cho đến khi được chỉnh sửa và lưu lại, đồng thời tiếp tục hoạt động trong thời gian chờ đợi. Để mã hóa một hàng cũ, hãy mở proxy hoặc webhook trong bảng điều khiển rồi lưu lại.
 
 ### Khóa mã hóa
 
-Khóa mã hóa được dẫn xuất từ một **cụm mật khẩu** (được thiết lập qua biến môi trường `STORAGE_ENCRYPTION_KEY`) và một **salt** (được lưu trong DB). Cả hai đều cần thiết để giải mã dữ liệu.
+Khóa mã hóa có nguồn gốc từ một** cụm mật khẩu** (được đặt qua `STORAGE_ENCRYPTION_KEY` env var) và một** muối** (được lưu trữ trong DB). Cả hai đều được yêu cầu để giải mã dữ liệu.
 
 ```bash
-# Tạo một cụm mật khẩu an toàn
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Thiết lập trong .env
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Quan trọng**: Việc làm mất khóa mã hóa đồng nghĩa với mất quyền truy cập vào toàn bộ dữ liệu đã mã hóa. **Hãy sao lưu khóa riêng biệt với cơ sở dữ liệu**.
+> **Phê bình** : Mất khóa mã hóa đồng nghĩa với việc mất quyền truy cập vào tất cả dữ liệu được mã hóa.** Sao lưu khóa riêng biệt với cơ sở dữ liệu** .
 
-### Những dữ liệu KHÔNG được mã hóa
+### NOT được mã hóa là gì
 
-Vì lý do hiệu năng, các dữ liệu sau được lưu dưới dạng văn bản thuần túy:
+Vì lý do hiệu suất, những thông tin sau được lưu trữ trong bản rõ:
 
 - Tên hiển thị của nhà cung cấp
-- Định nghĩa mô hình (vốn đã công khai)
+- Định nghĩa mô hình (đã công khai)
 - Quy tắc định tuyến
-- Bản ghi sử dụng (không chứa PII)
+- Hồ sơ sử dụng (không có PII)
 
 ---
 

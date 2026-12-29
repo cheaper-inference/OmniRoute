@@ -13,6 +13,9 @@ import {
   normalizeAntigravitySystemInstruction,
   stripCompetitiveAgentPrompts,
 } from "../../open-sse/executors/antigravity.ts";
+import { resetDbInstance } from "../../src/lib/db/core.ts";
+
+test.after(() => resetDbInstance());
 
 test("strips the exact Claude Agent SDK identity line (9router b566b20 case)", () => {
   const input = {
@@ -151,6 +154,82 @@ async function transform(model: string, body: Record<string, unknown>): Promise<
   const result = await executor.transformRequest(model, body, true, { projectId: "project-1" });
   if (result instanceof Response) throw new Error("Unexpected Response from transformRequest");
   return result as unknown as Envelope;
+}
+
+const HERMES_IDENTITIES = [
+  "You are Hermes Agent, an intelligent AI assistant created by Nous Research.",
+  "You are Hermes Agent.",
+  "Hermes Agent.",
+  "You are Hermes Agent, built by Nous Research.",
+  "Hermes Agent, an intelligent AI assistant created by Nous Research",
+  "You are Hermes Agent — an intelligent AI assistant created by Nous Research.",
+  "You are Hermes Agent, a helpful AI assistant built by Nous Research.",
+  "You are Hermes Agent, a capable AI agent.",
+  "You are Hermes Agent: an autonomous AI assistant made by Nous Research.",
+  "Hermes Agent, a brilliant AI assistant developed by Nous Research.",
+  "Hermes Agent is an AI assistant built by Nous Research.",
+  "Hermes, an AI assistant created by Nous Research, helps you code.",
+  "You are Hermes Agent an AI assistant built by Nous Research",
+];
+
+for (const identity of HERMES_IDENTITIES) {
+  test(`normalizes the Hermes identity in: ${identity}`, () => {
+    const text = `Keep this rule. ${identity}\nKeep the next rule.`;
+    const input = { parts: [{ text, keep: "meta" }] };
+    assert.deepEqual(normalizeAntigravitySystemInstruction(input), {
+      parts: [
+        { text: "Keep this rule. You are an AI assistant.\nKeep the next rule.", keep: "meta" },
+      ],
+    });
+    assert.equal(input.parts[0].text, text);
+  });
+}
+
+test("leaves ordinary Hermes and Nous Research references untouched", () => {
+  const input = {
+    parts: [
+      { text: "The Hermes rocket launched successfully." },
+      { text: "Project Hermes Agent migration is scheduled for Q3." },
+      { text: "Nous Research publishes open models. Hermes Agent is one of them." },
+      { text: "Hermes Agent's documentation lives at docs/hermes-agent.md." },
+      { text: "Hermes Agent.md contains the deployment steps." },
+      { text: "Hermes Agent works with an AI assistant built by Nous Research." },
+      { text: "Hermes Agent is a project for an AI assistant." },
+      { text: "Hermes Agent is maintained by Nous Research." },
+      { text: "Hermes Agent, maintained by Nous Research, has new documentation." },
+      { text: "You are Hermes Agent's maintainer." },
+      { text: "Use the hermes-agent CLI to deploy." },
+    ],
+  };
+  assert.strictEqual(normalizeAntigravitySystemInstruction(input), input);
+});
+
+for (const model of ["antigravity/claude-opus-4-8-thinking", "gemini-3.8-flash-high"]) {
+  test(`${model}: normalizes Hermes only in system instructions and preserves adjacent rules`, async () => {
+    const identity = "You are Hermes Agent, built by Nous Research.";
+    const envelope = await transform(model, {
+      request: {
+        systemInstruction: {
+          parts: [
+            {
+              text:
+                `Cite sources. ${identity} Be direct.\r\n` +
+                "You are Hermes Agent, built by Nous Research, and you should use examples. " +
+                "You are Hermes Agent; keep examples short.",
+            },
+          ],
+        },
+        contents: [{ role: "user", parts: [{ text: identity }] }],
+      },
+    });
+    assert.equal(
+      envelope.request.systemInstruction?.parts[0].text,
+      "Cite sources. You are an AI assistant. Be direct.\r\n" +
+        "You are an AI assistant, and you should use examples. " +
+        "You are an AI assistant; keep examples short."
+    );
+    assert.equal(envelope.request.contents?.[0].parts[0].text, identity);
+  });
 }
 
 test("normalizeAntigravitySystemInstruction rewrites OMP tags and branding", () => {

@@ -27,6 +27,7 @@ import {
 } from "./capability-presets.js";
 import { type FreeOptions, INFERRED_FREE_LABEL } from "./shared/free-signals.js";
 import { isInferredFree, warnOnEmptyFreeOverlay } from "./shared/free-signals.js";
+import { isRouterEntryId } from "./shared/router-id.js";
 import {
   isHttpUrl,
   type ApiFormatV2,
@@ -70,7 +71,7 @@ import {
   SHOWCASE_PER_OWNER,
   baseIdOf,
   freshWindowDaysToMs,
-  isFlatTierId,
+  isFlatVariantOf,
   passesWhatServes,
   readEntryStatus,
   selectFreshKeptIds,
@@ -86,6 +87,7 @@ export {
   compareByRecency,
   freshWindowDaysToMs,
   isFlatTierId,
+  isFlatVariantOf,
   isFreshModel,
   ownerKeyOf,
   passesWhatServes,
@@ -127,6 +129,8 @@ export interface ResolvedOptions extends FreeOptions {
   usableOnly: boolean;
   /** Hide every combo when false (default true keeps combos). */
   combos?: boolean;
+  /** Hide routing entries when false (default true keeps them). */
+  routers?: boolean;
   /**
    * Combo source. Absent or `"api"` keeps the member-verified `/api/combos`
    * pass; `"models"` opts into the `/v1/models` combo rows when no
@@ -311,10 +315,14 @@ async function resolveUsageIds(
  * base entry: the base restores in place of its flat, never the flat
  * itself (flats stay excluded by the `restorable` filter above).
  */
-function matchesUsage(id: string, used: ReadonlySet<string>): boolean {
+function matchesUsage(
+  id: string,
+  used: ReadonlySet<string>,
+  allIds?: ReadonlySet<string>
+): boolean {
   const lower = id.toLowerCase();
   if (used.has(lower)) return true;
-  if (isFlatTierId(id)) return false;
+  if (isFlatVariantOf(id, allIds)) return false;
   for (const name of used) {
     if (baseIdOf(name) === lower) return true;
   }
@@ -327,7 +335,7 @@ export type StableProviderInfo = Provider.Info;
 /**
  * Every path the refresh flow may request. The removed virtual-entries route
  * is absent by construction: no fetcher may build it, and the route-guard
- * test below asserts no stubbed call ever matches it.
+ * test below checks that no stubbed call ever matches it.
  */
 export const DECLARED_REFRESH_ROUTES = [
   "/v1/models",
@@ -420,7 +428,13 @@ export function legacyToStable(
     settings: { baseURL: ensureV1Suffix(baseURL), apiKey },
     headers: { ...m.headers },
     ...(Object.keys(m.options).length > 0 ? { body: { ...m.options } } : {}),
-    capabilities: { tools: m.capabilities.toolcall, input, output },
+    capabilities: {
+      tools: m.capabilities.toolcall,
+      input,
+      output,
+      temperature: m.capabilities.temperature ?? true,
+    },
+    ...(m.capabilities.reasoning ? { compatibility: {} } : {}),
     variants,
     time: { released: Number.isNaN(parsed) ? 0 : parsed },
     cost: [{ input: m.cost.input, output: m.cost.output, cache: { ...m.cost.cache } }],
@@ -435,7 +449,7 @@ const NPM_OPENAI_COMPAT = "@opencode/ai/providers/openai-compatible";
 
 /**
  * Fail-fast guard for a pre-mapped `api` block: the snapshot filter and the
- * stale-entry suite assert on it, and the beta-replay adapter relies on the
+ * stale-entry suite checks it, and the beta-replay adapter relies on the
  * same refusal for entries that bypass the mapper. New mapper output always
  * carries a valid block via `resolveApiBlockV2`, so this fires only on stale
  * snapshots or hand-built entries.
@@ -707,25 +721,33 @@ async function publishCombos(
   for (let pass = 0; pass < MAX_COMBO_PASSES && pending.length > 0; pass++) {
     const stillPending: typeof pending = [];
     for (const combo of pending) {
-      const { memberEntries, deferred, failsPreset, countable } = foldComboPresetSteps(
-        combo,
-        rawModelById,
-        resolvedByName,
-        presetByName,
-        enrichment,
-        canonicalToAlias,
-        activeFlags,
-        isFreeInferred
-      );
+      const { memberEntries, deferred, failsPreset, countable, hasSkippedStep } =
+        foldComboPresetSteps(
+          combo,
+          rawModelById,
+          resolvedByName,
+          presetByName,
+          enrichment,
+          canonicalToAlias,
+          activeFlags,
+          isFreeInferred
+        );
       if (deferred) {
         stillPending.push(combo);
         continue;
       }
-      const mapped = mapComboToModelV2(combo, memberEntries, X, opts.baseURL, opts.apiFormat);
-      mapped.name = buildModelDisplayName({ rawId: mapped.name, isCombo: true });
+      const mapped = mapComboToModelV2(combo, memberEntries, X, opts.baseURL, opts.apiFormat, {
+        hasSkippedStep,
+      });
+      mapped.name = buildModelDisplayName({
+        rawId: mapped.name,
+        isCombo: true,
+        displayName: combo.displayName,
+      });
       const comboEnrichment = lookupEnrichment(combo.id, enrichment, canonicalToAlias);
       applyEnrichment(mapped, comboEnrichment, {
         isCombo: true,
+        displayName: combo.displayName,
       });
       const comboName = comboLookupName(combo);
       const comboInferred = isFreeInferred(combo.id, comboEnrichment);
@@ -808,6 +830,34 @@ export interface CollectedCatalog {
   counts: PublishCounts;
 }
 
+/**
+ * Warn-on-change gate for the structural catalog lines: identical counters
+ * republished every refresh are the same information, so each line is emitted
+ * once per options instance until its signature changes. State is keyed by
+ * the options object (one per plugin instance in production), never global.
+ */
+const catalogWarnSignatures = new WeakMap<object, { summary?: string; freeOnly?: string }>();
+
+function shouldEmitCatalogWarn(
+  opts: object,
+  kind: "summary" | "freeOnly",
+  signature: string
+): boolean {
+  let seen = catalogWarnSignatures.get(opts);
+  if (!seen) {
+    seen = {};
+    catalogWarnSignatures.set(opts, seen);
+  }
+  if (seen[kind] === signature) return false;
+  seen[kind] = signature;
+  return true;
+}
+
+function resetCatalogWarn(opts: object, kind: "summary" | "freeOnly"): void {
+  const seen = catalogWarnSignatures.get(opts);
+  if (seen) delete seen[kind];
+}
+
 export async function collectCatalog(
   opts: ResolvedOptions,
   fetchers?: CatalogFetchers
@@ -854,10 +904,18 @@ export async function collectCatalog(
     enrichment,
     canonicalToAlias
   );
-  if (opts.freeOnly === true && freeTotal > 0 && freeUnmatched > 0) {
-    log.warn(
-      `[omniroute-v2] freeOnly dropped ${freeUnmatched} of ${freeTotal} free-tier lines: ${freeMatched}/${freeTotal} free-tier entries match the served catalog.`
-    );
+  if (opts.freeOnly === true && freeTotal > 0) {
+    if (freeUnmatched > 0) {
+      const freeSignature = `${freeMatched}/${freeTotal} unmatched=${freeUnmatched}`;
+      if (shouldEmitCatalogWarn(opts, "freeOnly", freeSignature)) {
+        log.warn(
+          `[omniroute-v2] freeOnly dropped ${freeUnmatched} of ${freeTotal} free-tier lines: ${freeMatched}/${freeTotal} free-tier entries match the served catalog.`
+        );
+      }
+    } else {
+      // Healthy refresh: nothing to warn, but re-arm so a later relapse warns again.
+      resetCatalogWarn(opts, "freeOnly");
+    }
   }
 
   const usable = await resolveUsableAliases(
@@ -906,6 +964,8 @@ export async function collectCatalog(
   const presetPool = catalogAll
     ? []
     : filterRawPoolByPreset(rawModels, enrichment, canonicalToAlias, presetFlags, isFreeInferred);
+  // A flat effort id only counts as a variant when its base is served.
+  const allRawIds = new Set(rawModels.map((e) => String(e.id ?? "").toLowerCase()));
   const showcasePool = catalogAll
     ? []
     : presetPool.filter(
@@ -916,7 +976,7 @@ export async function collectCatalog(
           passesModelAllowlist(entry.id, visibleFilter, hiddenFilter) &&
           passesProviderFilter(entry.id, providerFilter, providerResolve, providerAllUnknown) &&
           readEntryStatus(entry) !== "deprecated" &&
-          !isFlatTierId(entry.id)
+          !isFlatVariantOf(entry.id, allRawIds)
       );
   const showcased = catalogAll
     ? new Set<string>()
@@ -930,7 +990,8 @@ export async function collectCatalog(
         opts.freshPerOwner ?? FRESH_PER_OWNER,
         nowMs,
         visibleFilter,
-        windowMs
+        windowMs,
+        allRawIds
       );
   const staticallyDropped: OmniRouteRawModelEntry[] = [];
   // Stage counters for the refresh summary line. Frozen at the end of the
@@ -943,6 +1004,7 @@ export async function collectCatalog(
   // the published combos, so they skip the default-view narrowing exactly
   // like the /api/combos pass never narrows a combo.
   const combosEnabled = opts.combos !== false;
+  const routersEnabled = opts.routers !== false;
   const modelsComboSource = combosEnabled && usesModelsComboSource(opts);
   if (opts.combosSource === "models" && !modelsComboSource) {
     log.debug(
@@ -953,6 +1015,7 @@ export async function collectCatalog(
   for (const entry of rawModels) {
     if (!entry.id) continue;
     if (combosEnabled === false && entry.owned_by === "combo") continue;
+    if (routersEnabled === false && !isUserComboRow(entry) && isRouterEntryId(entry.id)) continue;
     if (canonicalDedup.has(entry.id)) continue;
     if (usable && !isUsableRawModelId(entry.id, usable)) continue;
     if (!passesModelAllowlist(entry.id, visibleFilter, hiddenFilter)) continue;
@@ -964,7 +1027,7 @@ export async function collectCatalog(
     if (
       !catalogAll &&
       !servedCombo &&
-      !passesWhatServes(entry, showcased, visibleFilter, nowMs, freshKept, windowMs)
+      !passesWhatServes(entry, showcased, visibleFilter, nowMs, freshKept, windowMs, allRawIds)
     ) {
       staticallyDropped.push(entry);
       continue;
@@ -977,7 +1040,11 @@ export async function collectCatalog(
     });
     if (servedCombo) {
       // From the raw id: the mapper's name already carries the provider prefix.
-      mapped.name = buildModelDisplayName({ rawId: entry.id, isCombo: true });
+      mapped.name = buildModelDisplayName({
+        rawId: entry.id,
+        isCombo: true,
+        displayName: entry.display_name,
+      });
     }
     const enrichmentEntry = lookupEnrichment(
       entry.id,
@@ -987,6 +1054,7 @@ export async function collectCatalog(
     );
     applyEnrichment(mapped, enrichmentEntry, {
       isCombo: servedCombo,
+      displayName: servedCombo ? entry.display_name : undefined,
       rawModelId: entry.id,
       providerTag: opts.providerTag,
     });
@@ -1018,10 +1086,10 @@ export async function collectCatalog(
     // entry, a flat effort-variant id or an id past the fresh cap is
     // never restored — filter before resolving.
     const restorable = staticallyDropped.filter(
-      (entry) => !staysDropped(entry, freshKept, nowMs, windowMs)
+      (entry) => !staysDropped(entry, freshKept, nowMs, windowMs, allRawIds)
     );
     const used = await resolveUsageIds(restorable, opts, fetchers, log);
-    const toRestore = restorable.filter((entry) => matchesUsage(entry.id, used));
+    const toRestore = restorable.filter((entry) => matchesUsage(entry.id, used, allRawIds));
     for (const entry of toRestore) {
       const mapped = mapRawModelToModelV2(entry, {
         providerId: X,
@@ -1095,8 +1163,11 @@ export async function collectCatalog(
   // One summary line per successful refresh: the stage counters plus the
   // free-tier lines the served catalog never reached. Audible at the
   // default `warn` level so a service install (stdout lost) still reads
-  // the cause of a short catalog in the host log.
+  // the cause of a short catalog in the host log. Identical consecutive
+  // summaries are suppressed until the counters change.
   const emitSummary = (published: number): void => {
+    const signature = `${rawModels.length}:${afterDefaultView}:${afterPresets}:${published}:${freeUnmatched}`;
+    if (!shouldEmitCatalogWarn(opts, "summary", signature)) return;
     log.warn(
       `[omniroute-v2] catalog refresh: served=${rawModels.length} default=${afterDefaultView} presets=${afterPresets} published=${published} unmatched-free=${freeUnmatched}`
     );
