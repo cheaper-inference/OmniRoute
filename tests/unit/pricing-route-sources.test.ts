@@ -7,9 +7,15 @@ import path from "node:path";
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-pricing-route-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
 
-interface PricingWithSourcesPayload {
-  pricing: Record<string, Record<string, Record<string, number>>>;
-  sourceMap: Record<string, Record<string, "default" | "litellm" | "modelsDev" | "user">>;
+function assertObject(value: unknown): asserts value is Record<string, unknown> {
+  assert.ok(value !== null && typeof value === "object" && !Array.isArray(value));
+}
+
+function assertMergedPricing(pricing: unknown) {
+  assertObject(pricing);
+  const provider = pricing["route-provider"];
+  assertObject(provider);
+  assert.deepEqual(provider["model-user"], { prompt: 2, completion: 4, cached: 5 });
 }
 
 const core = await import("../../src/lib/db/core.ts");
@@ -59,28 +65,25 @@ test("pricing GET keeps legacy payload by default and exposes source metadata on
 
   const legacyResponse = await pricingRoute.GET(new Request("http://localhost/api/pricing"));
   assert.equal(legacyResponse.status, 200);
-  const legacyPayload = await legacyResponse.json();
-
+  const legacyPayload: unknown = await legacyResponse.json();
+  assertObject(legacyPayload);
   assert.equal("sourceMap" in legacyPayload, false);
-  assert.deepEqual(legacyPayload["route-provider"]["model-user"], {
-    prompt: 2,
-    completion: 4,
-    cached: 5,
-  });
+  assertMergedPricing(legacyPayload);
 
   const sourceResponse = await pricingRoute.GET(
     new Request("http://localhost/api/pricing?includeSources=1")
   );
   assert.equal(sourceResponse.status, 200);
 
-  const payload = (await sourceResponse.json()) as PricingWithSourcesPayload;
-  assert.deepEqual(payload.pricing["route-provider"]["model-user"], {
-    prompt: 2,
-    completion: 4,
-    cached: 5,
+  const payload: unknown = await sourceResponse.json();
+  assertObject(payload);
+  assertMergedPricing(payload.pricing);
+  assert.partialDeepStrictEqual(payload.sourceMap, {
+    "route-provider": {
+      "model-litellm": "litellm",
+      "model-modelsdev": "modelsDev",
+      "model-user": "user",
+    },
+    openai: { "gpt-4o": "default" },
   });
-  assert.equal(payload.sourceMap["route-provider"]["model-litellm"], "litellm");
-  assert.equal(payload.sourceMap["route-provider"]["model-modelsdev"], "modelsDev");
-  assert.equal(payload.sourceMap["route-provider"]["model-user"], "user");
-  assert.equal(payload.sourceMap.openai["gpt-4o"], "default");
 });
