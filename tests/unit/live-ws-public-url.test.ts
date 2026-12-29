@@ -80,6 +80,7 @@ test("handshake response includes publicUrl when NEXT_PUBLIC_LIVE_WS_PUBLIC_URL 
   process.env.NEXT_PUBLIC_LIVE_WS_PUBLIC_URL = "wss://ws.my-ai.com/live-ws";
 
   const body = await handshake();
+  assert.equal(body.protocol.live.publicUrl, body.live.publicUrl);
   assert.equal(body.live.publicUrl, "wss://ws.my-ai.com/live-ws");
 });
 
@@ -87,6 +88,7 @@ test("handshake response includes null publicUrl when NEXT_PUBLIC_LIVE_WS_PUBLIC
   delete process.env.NEXT_PUBLIC_LIVE_WS_PUBLIC_URL;
 
   const body = await handshake();
+  assert.equal(body.protocol.live.publicUrl, body.live.publicUrl);
   assert.equal(body.live.publicUrl, null);
 });
 
@@ -104,6 +106,7 @@ test("publicUrl with non-WebSocket scheme is rejected (null)", async () => {
   process.env.NEXT_PUBLIC_LIVE_WS_PUBLIC_URL = "https://ws.my-ai.com/live-ws";
 
   const body = await handshake();
+  assert.equal(body.protocol.live.path, body.live.path);
   assert.equal(body.live.publicUrl, null);
   assert.equal(body.protocol.live.publicUrl, null);
 });
@@ -112,6 +115,7 @@ test("publicUrl with ws:// scheme is accepted", async () => {
   process.env.NEXT_PUBLIC_LIVE_WS_PUBLIC_URL = "ws://lan-host:20132/live-ws";
 
   const body = await handshake();
+  assert.equal(body.protocol.live.publicUrl, body.live.publicUrl);
   assert.equal(body.live.publicUrl, "ws://lan-host:20132/live-ws");
 });
 
@@ -119,6 +123,7 @@ test("handshake path is derived from NEXT_PUBLIC_LIVE_WS_PUBLIC_URL pathname", a
   process.env.NEXT_PUBLIC_LIVE_WS_PUBLIC_URL = "wss://ws.my-ai.com/my-custom-ws";
 
   const body = await handshake();
+  assert.equal(body.protocol.live.path, body.live.path);
   assert.equal(body.live.path, "/my-custom-ws");
 });
 
@@ -126,6 +131,7 @@ test("handshake path defaults to /live-ws when NEXT_PUBLIC_LIVE_WS_PUBLIC_URL is
   delete process.env.NEXT_PUBLIC_LIVE_WS_PUBLIC_URL;
 
   const body = await handshake();
+  assert.equal(body.protocol.live.path, body.live.path);
   assert.equal(body.live.path, "/live-ws");
 });
 
