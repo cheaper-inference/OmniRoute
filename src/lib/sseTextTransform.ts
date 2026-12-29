@@ -637,17 +637,24 @@ function channelOf(key: string, value: unknown): FieldCategory | null {
 }
 
 /**
- * The channel of the first field of a delta that brings text. Upstreams also send the other
- * channels in the same delta with an empty value, which does not start them. Both names of the
- * reasoning are one channel.
+ * The first active channel of a delta, plus all non-empty channels present in it. Upstreams also
+ * send the other channels in the same delta with an empty value, which does not start them. Both
+ * names of the reasoning are one channel.
  */
-function activeChannel(delta: unknown): FieldCategory | null {
-  if (!delta || typeof delta !== "object") return null;
+function activeChannels(delta: unknown): {
+  first: FieldCategory | null;
+  all: ReadonlySet<FieldCategory>;
+} {
+  const all = new Set<FieldCategory>();
+  let first: FieldCategory | null = null;
+  if (!delta || typeof delta !== "object") return { first, all };
   for (const [key, value] of Object.entries(delta)) {
     const channel = channelOf(key, value);
-    if (channel) return channel;
+    if (!channel) continue;
+    if (!first) first = channel;
+    all.add(channel);
   }
-  return null;
+  return { first, all };
 }
 
 const CARRIER_IDENTITY_KEYS = ["id", "object", "created", "model"];
@@ -713,7 +720,11 @@ export function createSseTextTransform(
      * Take what a choice still holds in every channel but the one that starts now, so it goes
      * out before that channel's first text instead of at the end of the stream (#21545).
      */
-    drainInactiveChannels?: (choiceIndex: number, active: FieldCategory) => Choice | null;
+    drainInactiveChannels?: (
+      choiceIndex: number,
+      active: FieldCategory,
+      presentChannels: ReadonlySet<FieldCategory>
+    ) => Choice | null;
   }
 ): TransformStream {
   const deferChatFinish = opts?.deferChatFinishDrain === true;
@@ -822,13 +833,15 @@ export function createSseTextTransform(
   // the event name of the frame it came in: the frame being read keeps its own event line.
   const drainInactiveChannels = (
     json: Record<string, unknown>,
-    controller: TransformStreamDefaultController
+    controller: TransformStreamDefaultController,
+    finished: Set<number> | null = null
   ): boolean => {
     let drained = false;
     for (const choice of Array.isArray(json.choices) ? json.choices : []) {
-      const active = activeChannel(choice?.delta);
       const index = typeof choice?.index === "number" ? choice.index : 0;
-      const tails = active && opts?.drainInactiveChannels?.(index, active);
+      if (finished?.has(index)) continue;
+      const { first, all } = activeChannels(choice?.delta);
+      const tails = first && opts?.drainInactiveChannels?.(index, first, all);
       if (!tails) continue;
       const chunk = { ...carrierChunk(json, {}), choices: [tails] };
       emitFlushed(chunk, controller, lastEventLine, false);
@@ -1066,8 +1079,11 @@ export function createSseTextTransform(
           } else if (claudeEvent) {
             matched = sanitizeClaudeEvent();
           } else {
-            // A stop frame already drains every channel before it goes out.
-            if (!isStopSignal) answerText = drainInactiveChannels(json, controller);
+            // A stop frame already drains every channel before it goes out, except choices
+            // that keep streaming when finishPerChoice is enabled.
+            if (!isStopSignal || finished) {
+              answerText = drainInactiveChannels(json, controller, finished);
+            }
             const drainPoints = toolCallOrder?.plan(json) ?? [];
             sanitizeObject(json, 0, 0);
             toolCallOrder?.apply(json, drainPoints, (lane) =>

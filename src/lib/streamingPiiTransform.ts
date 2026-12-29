@@ -20,7 +20,9 @@ import {
   ensureResponsesTextDeltaIds,
   flushOpenAiTextBuffers,
   responsesTextTailDelta,
+  takeChoiceTails,
   type BufferedField,
+  type Choice,
   type TextBuffers,
 } from "./sseTextBuffers";
 import { getPiiRuleConfig } from "@/lib/pii/piiRuleConfig";
@@ -108,6 +110,44 @@ export interface PiiTransformOptions {
 const MAX_PII_DETAIL_LANES = 128;
 const MAX_PII_DETAIL_CHARS = 256 * 1024;
 const isDetailLane = (key: string) => key.includes(":detail:");
+const channelOf = (field: BufferedField): FieldCategory =>
+  field === "reasoning_content" ? "reasoning" : field;
+
+// Bounded open-prefix patterns for channel-transition drains: hold back only an incomplete
+// sensitive prefix or trailing UTF-16 high surrogate that could complete if the lane reopens,
+// while releasing ordinary trailing words and complete PII values immediately.
+const OPEN_API_KEY_TAIL = /(?<=^|[^A-Za-z0-9])(?:sk|pk|api|key|token)[_-][A-Za-z0-9]{0,19}$/i;
+const OPEN_AWS_KEY_TAIL = /(?<=^|[^A-Za-z0-9])AKIA[0-9A-Z]{0,15}$/;
+const OPEN_EMAIL_TAIL = /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{0,253}$/;
+const COMPLETE_EMAIL_TAIL =
+  /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,24}$/;
+
+function piiDrainKeep(text: string): number {
+  if (!text) return 0;
+  let cut = text.length;
+  if (/[\uD800-\uDBFF]$/.test(text)) {
+    cut = Math.min(cut, text.length - 1);
+  }
+  const apiMatch = OPEN_API_KEY_TAIL.exec(text);
+  if (apiMatch) cut = Math.min(cut, apiMatch.index);
+  const awsMatch = OPEN_AWS_KEY_TAIL.exec(text);
+  if (awsMatch) cut = Math.min(cut, awsMatch.index);
+  if (text.includes("@") && !COMPLETE_EMAIL_TAIL.test(text)) {
+    const emailMatch = OPEN_EMAIL_TAIL.exec(text);
+    if (emailMatch) cut = Math.min(cut, emailMatch.index);
+  }
+  return text.length - cut;
+}
+
+function emptyTextBuffers(): TextBuffers {
+  return {
+    content: "",
+    reasoning: "",
+    reasoning_content: "",
+    toolArgs: "",
+    partialJson: "",
+  };
+}
 
 function createDetailBudget(limit: number) {
   let lanes = 0;
@@ -134,13 +174,7 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
     let buf = choiceBuffers.get(key);
     if (!buf) {
       if (isDetailLane(key)) budget.add();
-      buf = {
-        content: "",
-        reasoning: "",
-        reasoning_content: "",
-        toolArgs: "",
-        partialJson: "",
-      };
+      buf = emptyTextBuffers();
       choiceBuffers.set(key, buf);
     }
     return buf;
@@ -368,7 +402,56 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
     return finalJson;
   };
 
-  return createSseTextTransform(processor, onFlush, undefined, { finishPerChoice: true });
+  const drainInactiveChannels = (
+    choiceIndex: number,
+    active: FieldCategory,
+    presentChannels: ReadonlySet<FieldCategory>
+  ): Choice | null => {
+    const tails = new Map<string, TextBuffers>();
+    const getTail = (index: string | number): TextBuffers => {
+      const key = String(index);
+      let buf = tails.get(key);
+      if (!buf) {
+        buf = emptyTextBuffers();
+        tails.set(key, buf);
+      }
+      return buf;
+    };
+
+    // Numbered records leave in their order: one that holds a pending prefix holds later ones.
+    const held = new Set<BufferedField>();
+    for (const [key, buffers] of choiceBuffers) {
+      if (!key.startsWith(`${choiceIndex}_`)) continue;
+      for (const field of Object.keys(buffers) as BufferedField[]) {
+        const previousLength = buffers[field].length;
+        const channel = channelOf(field);
+        if (
+          !previousLength ||
+          held.has(field) ||
+          channel === active ||
+          presentChannels.has(channel)
+        ) {
+          continue;
+        }
+        const keep = piiDrainKeep(buffers[field]);
+        const text = release(key, field, keep);
+        if (buffers[field].length > 0) held.add(field);
+        if (isDetailLane(key)) budget.account(previousLength, buffers[field].length);
+        if (text) getTail(key)[field] = text;
+      }
+    }
+
+    if (tails.size === 0) return null;
+    return takeChoiceTails(
+      { get: getTail, takeAll: () => Array.from(tails.entries()) },
+      choiceIndex
+    );
+  };
+
+  return createSseTextTransform(processor, onFlush, undefined, {
+    finishPerChoice: true,
+    drainInactiveChannels,
+  });
 }
 
 /**
