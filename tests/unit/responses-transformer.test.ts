@@ -51,7 +51,7 @@ function parseSseOutput(output) {
 test("createResponsesApiTransformStream converts plain chat deltas into Responses API events", async () => {
   const output = await runTransformStream([
     'data: {"id":"chatcmpl_1","choices":[{"index":0,"delta":{"content":"Hel"}}]}\n\n',
-    'data: {"choices":[{"index":0,"delta":{"content":"lo"}}]}\n\n',
+    'data: {"choices":[\n: keepalive\ndata: {"index":0,"delta":{"content":"lo"}}]}\n\n',
     'data: {"usage":{"prompt_tokens":1,"completion_tokens":2,"total_tokens":3}}\n\n',
     'data: {"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}\n\n',
   ]);

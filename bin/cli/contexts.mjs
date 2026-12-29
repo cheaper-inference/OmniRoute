@@ -275,6 +275,15 @@ export async function setContextKeychainBackendForTests(backend) {
   await hydrateCredentialCache(readConfigFile());
 }
 
+/** A context that was asked for by name (--context, OMNIROUTE_CONTEXT) but is not saved. */
+export class UnknownContextError extends Error {
+  constructor(name) {
+    const source = name === process.env.OMNIROUTE_CONTEXT ? " (from OMNIROUTE_CONTEXT)" : "";
+    super(`No such context: ${name}${source}. See the saved ones with: omniroute contexts list`);
+    this.name = "UnknownContextError";
+  }
+}
+
 /**
  * Resolve the active context for a CLI invocation.
  *
@@ -282,7 +291,9 @@ export async function setContextKeychainBackendForTests(backend) {
  * `omniroute contexts ...`). For backward compatibility we also read the legacy
  * `{ activeProfile, profiles }` shape and a bare top-level `baseUrl` — older
  * configs and `api.mjs::getBaseUrl` used those before remote-mode unified the
- * store. `overrideName` (from `--context`/`OMNIROUTE_CONTEXT`) wins when set.
+ * store. `overrideName` (from `--context`/`OMNIROUTE_CONTEXT`) wins when set, and throws
+ * UnknownContextError when it is not saved: the command was meant for one server and must not
+ * reach another. `default` always exists.
  *
  * A context may carry `{ baseUrl, accessToken?, apiKey?, scope?, description? }`.
  * `accessToken` is the scoped CLI access token (preferred); `apiKey` is the
@@ -291,6 +302,9 @@ export async function setContextKeychainBackendForTests(backend) {
 export function resolveActiveContext(overrideName) {
   const cfg = loadContexts();
   const contexts = cfg.contexts || cfg.profiles || {};
+  if (overrideName && overrideName !== "default" && !Object.hasOwn(contexts, overrideName)) {
+    throw new UnknownContextError(overrideName);
+  }
   const name = overrideName || cfg.currentContext || cfg.activeProfile || "default";
   const found = contexts[name] || contexts.default;
   if (found) return applyCachedCredential(found);

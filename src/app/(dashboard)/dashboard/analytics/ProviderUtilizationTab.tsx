@@ -22,6 +22,7 @@ import type {
   ProviderUtilizationResponse,
   UtilizationTimeRange,
 } from "@/shared/types/utilization";
+import GettingStartedSteps from "./GettingStartedSteps";
 
 // Series colours: the kit chart tokens (shared analytics palette).
 const PROVIDER_COLORS = CHART_PROVIDER_COLORS;
@@ -259,29 +260,16 @@ export default function ProviderUtilizationTab() {
                 {t("providerUtilizationNoDataDescription")}
               </p>
             </div>
-            <Card.Section>
-              <p className="text-xs font-medium text-text-main">
-                {t("providerUtilizationGettingStarted")}
-              </p>
-              <ul className="mt-2 text-left text-xs text-text-muted">
-                <li className="flex items-start gap-2">
-                  <Icon name="check_circle" size={14} className="text-primary" />
-                  <span>
-                    {t.rich("providerUtilizationStepConnect", {
-                      strong: (chunks) => <strong>{chunks}</strong>,
-                    })}
-                  </span>
-                </li>
-                <li className="mt-1 flex items-start gap-2">
-                  <Icon name="check_circle" size={14} className="text-primary" />
-                  <span>{t("providerUtilizationStepEnable")}</span>
-                </li>
-                <li className="mt-1 flex items-start gap-2">
-                  <Icon name="check_circle" size={14} className="text-primary" />
-                  <span>{t("providerUtilizationStepAutomatic")}</span>
-                </li>
-              </ul>
-            </Card.Section>
+            <GettingStartedSteps
+              title={t("providerUtilizationGettingStarted")}
+              steps={[
+                t.rich("providerUtilizationStepConnect", {
+                  strong: (chunks) => <strong>{chunks}</strong>,
+                }),
+                t("providerUtilizationStepEnable"),
+                t("providerUtilizationStepAutomatic"),
+              ]}
+            />
           </div>
         ) : (
           <div className="flex flex-col gap-5">

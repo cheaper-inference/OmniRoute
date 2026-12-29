@@ -108,7 +108,14 @@ const INLINE_PATTERNS = [
   /https?:\/\/[^\s)<>\]]+/y, // bare URLs
   /\{[^{}\n]{1,80}\}|\$\{[^}\n]+\}|%[sd]|\$[A-Z_][A-Z0-9_]*/y, // ICU / shell placeholders
   /(?<![\w-])[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+(?![\w-])/y, // UPPER_SNAKE env names
+  // A path under the home directory, before the generic path below: that one starts after `~/.`,
+  // and the translator moved the two halves apart ("~/ kaudu.vibe/config.toml" in et). A folder
+  // may also be an ellipsis, `<name>` or an ICU sentinel (`'<name>'` and `{name}` in UI strings).
+  /(?<![\w/~-])~(?:\/(?:(?:<[\w-]+>|\u0001\d+\u0001)(?:[\w.*-]*\w)?|[\w.*-]*\w|…|\.{3}))+\/?/y,
   /(?<![\w/-])(?:[\w.-]+\/)+[\w.-]+(?![\w/-])/y, // paths with a slash
+  // API routes: es wrote `/v1/models` as `/v1/modelos`, and bn, hi and ar put the words in their
+  // own script. A segment may hold a placeholder, which arrives here as an ICU sentinel.
+  /(?<![\w./<>:~})\]-])\/[A-Za-z](?:[\w.:-]|\{\w+\}|\[\w+\]|\u0001\d+\u0001)*(?:\/(?:\*(?!\*)|(?:[\w.:-]|\{\w+\}|\[\w+\]|\u0001\d+\u0001)+))*(?<![.:])/y,
   /(?<![\w-])[\w-]+\.(?:md|mdx|ts|tsx|js|mjs|cjs|json|ya?ml|sh|sql|css|html|txt|toml|env)(?![\w-])/y, // file names
   /(?<![\w-])--?[a-z][\w-]*(?![\w-])/y, // CLI flags
   /&[a-z]+;|&#\d+;/y, // literal entities in the source
@@ -116,7 +123,9 @@ const INLINE_PATTERNS = [
   // pt-BR, ru on #18795). Not an entity (`&#38;`) nor glued to a word (`C#7`); a URL fragment
   // never gets here because the bare-URL pattern above takes the whole URL.
   /(?<![\w&])#\d+(?!\d)/y,
-  /[\p{Sm}\p{So}\uFE0F]+/uy, // math symbols / emoji (ko turned ∞ into a word; tests pin ∅ (∞))
+  // math symbols / emoji (ko turned ∞ into a word; tests pin ∅ (∞)). `~` is one of them, so a
+  // run stops before a home path: `DATA_DIR=~/.omniroute` is `=` and the path.
+  /[\p{Sm}\p{So}\uFE0F]+?(?=(?<!~)~\/)|[\p{Sm}\p{So}\uFE0F]+/uy,
   // the em dash anchors README's database-row counts (check-docs reads the text after "—");
   // de rewrote it to an en dash and the row failed the check
   /\u2014/y,

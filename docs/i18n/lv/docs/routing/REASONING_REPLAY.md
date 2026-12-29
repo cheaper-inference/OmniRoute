@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,9 +38,9 @@ Turn N+1 (client sends follow-up):
 
 Uztveršana notiek `open-sse/handlers/chatCore.ts` (divās vietās, divās `cacheReasoningFromAssistantMessage` zvanu vietās). Atkārtošana notiek `open-sse/translator/index.ts` pēc shēmas piespiešanas, bet pirms nosūtīšanas.
 
-Rīka izsaukuma ieraksti tiek glabāti sadaļā `buildToolCallCacheKey()`— pieprasījuma tvēruma īssavilkums un rīka izsaukuma ID, tāpēc tas pats ID, ko izmanto cita API atslēga vai sesija, neatlasa ierakstu. Tvērums nāk no `buildReasoningCacheScope()`: API atslēgas ID, kā arī sesijas atslēga, ja pieprasījumam tāds ir. Tāpēc kolonnā `tool_call_id` un informācijas panelī tiek rādīts šo ierakstu kopsavilkums.
+Rīka izsaukuma ieraksti tiek glabāti sadaļā `buildToolCallCacheKey()`— pieprasījuma tvēruma, nodrošinātāja un modeļa īssavilkums, kā arī rīka izsaukuma ID, tāpēc tas pats ID, ko izmanto cita API atslēga, sesija vai mērķis, neatlasa vai nepārraksta ierakstu. Tvērums nāk no `buildReasoningCacheScope()`: API atslēgas ID, kā arī sesijas atslēga, ja pieprasījumam tāds ir. Tāpēc kolonnā `tool_call_id` un informācijas panelī tiek rādīts šo ierakstu kopsavilkums. Gan tveršanā, gan atkārtošanā tiek izmantota pieprasītā provider/model identitāte, pirms dzīves cikla aizstājvārdi vai piepūles varianta normalizācija maina augšupvērsto modeli, tāpēc abas puses ievada taustiņu un apstiprina vienu un to pašu ierakstu.
 
-Vienkāršā (neizsaukšanas) palīga pagriezieni tiek ievadīti atšķirīgi: `buildAssistantMessageCacheKey()` apkopo sesijas tvērumu, kā arī normalizēto OpenAI formāta transkriptu līdz šim gājienam, jo DeepSeek ir nepieciešams argumentēt _katru_ iepriekšējo pagriezienu, tiklīdz ir `tools`. Responses-API mērķiem (piemēram, `opencode-go/deepseek-v4-flash`, kas novirzīts uz `/responses`) augšējais pamatteksts satur `input`, nevis `messages`, tāpēc `translateRequest()` (`open-sse/translator/index.ts`) ziņo par rakursa transkriptu, kas ir sagremots, izmantojot atzvanīšanas opciju, un tveršanas vietas sagremo šo pašu transkriptu. Atbilžu atkārtošanas caurlaide tiek atskaņota OpenAI rakursā katram avota formātam, tāpēc tiek atskaņoti arī Anthropic Messages klienti (Claude → OpenAI → atbildes).
+Vienkāršā (bez rīka izsaukšanas) palīga pagriezieni tiek ievadīti atšķirīgi: `buildAssistantMessageCacheKey()` apkopo sesijas tvērumu, nodrošinātāju un modeli, kā arī normalizēto OpenAI formāta transkriptu līdz šim pagriezienam, jo DeepSeek ir nepieciešams argumentēt _katru_ iepriekšējo pagriezienu, tiklīdz ir `tools`. Responses-API mērķiem (piemēram, `opencode-go/deepseek-v4-flash`, kas novirzīts uz `/responses`) augšējais pamatteksts satur `input`, nevis `messages`, tāpēc `translateRequest()` (`open-sse/translator/index.ts`) ziņo par rakursa transkriptu, kas ir sagremots, izmantojot atzvanīšanas opciju, un tveršanas vietas sagremo šo pašu transkriptu. Atbilžu atkārtošanas caurlaide tiek atskaņota OpenAI rakursā katram avota formātam, tāpēc tiek atskaņoti arī Anthropic Messages klienti (Claude → OpenAI → atbildes).
 
 ## Krātuve — hibrīda atmiņa + SQLite
 
@@ -158,6 +158,7 @@ Kešatmiņa parāda divus galapunktus zem `src/app/api/cache/reasoning/route.ts`
 
 - **Tīrīšana:** `cleanupReasoningCache()` iztīra atmiņas ierakstus, kuriem beidzies derīguma termiņš, un palaiž `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')`. Veselības pārbaudes darbinieki periodiski piezvana.
 - **Avārijas atkopšana:** Pēc restartēšanas atmiņa ir tukša, bet DB joprojām glabā ierakstus, kuriem nav beidzies derīguma termiņš. Pirmā konkrētā `tool_call_id` meklēšana ir DB trāpījums; turpmākie meklējumi ir trāpījumi atmiņā.
+- **Piezīme par jaunināšanu:** ieraksti, kas saglabājās pirms provider/model nosaukumvietas maiņas, izmanto iepriekšējo īssavilkumu un vairs nesakrīt; tie paliek SQLite, līdz beidzas 2 h TTL, un pēc tam tiek iztīrīti.
 - **Bez argumentācijas, bez kešatmiņas:** `cacheReasoningFromAssistantMessage` atgriež `0` ja asistenta ziņojumā nav `reasoning_content` / `reasoning` lauka, tāpēc nedomājošas atbildes nemaksā neko.
 - **Write ir arī ierobežots:** abas `chatCore.ts` zvanu vietnes (nestraumēšana un straumēšana) izsauc `cacheReasoningFromAssistantMessage()` tikai tad, ja `requiresReasoningReplay(provider, model)` ir `true` — tas pats predikāts lasīšanas sānu pārbaudēm. Instalācijas, kas nekad nepieskaras atkārtošanas nodrošinātājam, pārstāj maksāt par rakstīšanu, indeksa atjaunināšanu un try/catch par katru argumentāciju nesošo atbildi.
 - **Nestingri pakalpojumu sniedzēji:** Ja `requiresReasoningReplay` ir `false` un mērķa formāts ir OpenAI, tulkotājs** sloksnes** jebkurš `reasoning_content` lauks no izejošajiem ziņojumiem — OpenAI Chat Completions to nepieņem.

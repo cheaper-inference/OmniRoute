@@ -102,30 +102,22 @@ Ana ƙirƙirar fihirisa a kan `timestamp`, `action`, `actor`, `resource_type`,
 `status`, da `request_id`. Ana ƙara ginshiƙan da suka ɓace a tsofaffin DB ta
 hanyar `ALTER TABLE` idan an buƙata.
 
-## Riƙewa & Tsabtacewa
+## Riƙe & Tsaftacewa
 
-Ana mutunta lokutan riƙewa guda biyu daban-daban:
+Ana girmama tagogi daban-daban guda biyu:
 
-| Canjin muhalli              | Tsoho    | Ya shafi                                                          |
+| Env var                     | Tsohuwar | Ya shafi                                                          |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Rage layuka zuwa iyakar da aka sa wa `call_logs`                  |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Rage layuka zuwa iyakar da aka sa wa `proxy_logs`                 |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Gyaran hular jere don `call_logs`                                 |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Gyaran hular jere don `proxy_logs`                                |
 
-`cleanupExpiredLogs()` yana gudanar da aikin riƙewa. Ana kiran sa lokacin fara
-uwar garken daga `src/instrumentation-node.ts`. Kowane gudu yana rubuta aukuwar
-bincike ta `compliance.cleanup` tare da adadin da aka goge daga kowace teburi.
-Ana yin rage rajistan proxy/kira rukuni-rukuni (`BATCH_SIZE = 5000`) don guje wa
-dogayen kulle-kullen rubutu.
+`cleanupExpiredLogs()` tana gudanar da izinin riƙewa. An tsara shi bayan farawa uwar garken daga `src/instrumentation-node.ts` ba tare da an jira shi ba, don haka farawa baya jira babban bayanan bayanan `usage_history` da ya ƙare da za a naɗe shi kuma a goge shi. Fas ɗin yana gudana a bangon rana UTC ɗaya a kowace sanarwa kuma yana haifarwa tsakanin kwanaki (juyawa da sharewa ta kowace rana har yanzu ana aiwatar da aiki tare akan SQLite), kuma tsarin riƙewar da aka tsara yana jeri a bayansa maimakon haɗuwa. Kowane gudu yana yin rajistar taron duba `compliance.cleanup` tare da ƙididdige ƙididdiga na share tebur, kuma izinin amfani da tarihin amfani yana rubuta layin ci gaba ɗaya a kowace rana da aka goge. An daidaita gyaran log ɗin wakili (`BATCH_SIZE = 5000`) don guje wa dogon makullai. Layukan `call_logs` da suka ƙare a kan hular `call_logs` ana share su 500 a lokaci guda. Fas ɗin yana haifar da madauki na taron bayan kowane ɗayan waɗannan batches, don haka ana ba da buƙatun tsakanin.
 
-Tsabtace tarihin buƙatu da hannu ya bambanta da riƙewa. Shafin Rajistan Buƙatu
-yana kiran `POST /api/settings/purge-request-history`, wanda ke goge `call_logs`,
-tsohon `request_detail_logs`, da kayan tarihin buƙatu na cikin gida da ke ƙarƙashin
-`${DATA_DIR}/call_logs/`.
+Tsaftace tarihin buƙatun hannu ya bambanta da riƙewa. Shafin rajistan ayyukan yana kiran `POST /api/settings/purge-request-history`, wanda ke share `call_logs`, gadon `request_detail_logs`, da kayan aikin buƙatun gida a ƙarƙashin `${DATA_DIR}/call_logs/`.
 
-An ayyana tsoffin ƙimomi a cikin `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+An bayyana abubuwan da suka dace a cikin `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
 ## `noLog` Fita (kowace maɓalli API )
 

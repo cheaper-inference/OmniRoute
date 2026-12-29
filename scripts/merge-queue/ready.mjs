@@ -787,7 +787,14 @@ function dropLegacyRefs(git) {
  */
 export function fetchChainObjects(git, { base, tipSha, prs, remote = "origin" }) {
   dropLegacyRefs(git);
-  const fetchArgs = ["fetch", "--no-tags", "--no-write-fetch-head", "--quiet", remote];
+  const fetchArgs = [
+    "fetch",
+    "--no-tags",
+    "--no-write-fetch-head",
+    "--no-auto-maintenance",
+    "--quiet",
+    remote,
+  ];
   const specs = prs.filter((p) => !hasCommit(git, p.head)).map((p) => `refs/pull/${p.n}/head`);
   if (!hasCommit(git, tipSha)) specs.unshift(`refs/heads/${base}`);
   if (specs.length && git.run([...fetchArgs, ...specs], { allowFail: true }).code !== 0) {

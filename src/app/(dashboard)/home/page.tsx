@@ -1,4 +1,6 @@
+import path from "node:path";
 import { getMachineId } from "@/shared/utils/machine";
+import { resolveDataDir } from "@/lib/dataPaths";
 import { loadHomeSettings } from "./loadHomeSettings";
 import HomePageClient from "../dashboard/HomePageClient";
 import BootstrapBanner from "../dashboard/BootstrapBanner";
@@ -20,7 +22,9 @@ export default async function HomePage() {
   return (
     <>
       <HomePageHeader />
-      {isBootstrapped && <BootstrapBanner />}
+      {isBootstrapped && (
+        <BootstrapBanner serverEnvPath={path.join(resolveDataDir(), "server.env")} />
+      )}
       <FirstRunReadinessCard setupComplete={Boolean(settings.setupComplete)} />
       <UnpricedUsageBanner />
       <KimiSponsorBanner />

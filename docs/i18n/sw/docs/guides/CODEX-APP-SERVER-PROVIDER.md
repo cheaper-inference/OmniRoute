@@ -49,24 +49,45 @@ ya kuunganisha tokeni mwenyewe.
 
 ## 3. Unganisha + kuingia
 
-1. Katika dashibodi, ongeza muunganisho wa**OpenAI Codex (Seva ya Programu)** . Hakuna ufunguo API au ishara inayohitajika (ni mtoaji asiye na mwandishi — gari la kando linamiliki auth).
-2. Ikiwa Codex CLI ya sidecar ni** bado haujaingia** , ukaguzi wa afya ya muunganisho unaripoti _"inaendesha lakini haijaingia"_ (sio hitilafu nyekundu ya uthibitishaji). Tumia** Ingia ukitumia ChatGPT** : hii inaendesha Codex device-OAuth ya kawaida kwenye kivinjari chako na kisha kuandika `~/.codex/auth.json` kwa kiasi kilichoshirikiwa kupitia** Tekeleza uthibitisho** (kuingia kwa mtu mmoja hutumikia watoa huduma wa `codex` na `codex-app-server` ).
-3. Baada ya kuingia, ukaguzi wa afya unakuwa kijani (inathibitisha `/readyz` zote mbili** na** `account/read` — yaani juu _na_ kuthibitishwa) na kugeuza kazi.
+1. Katika dashibodi, ongeza muunganisho wa**OpenAI Codex (Seva ya Programu)** . Hakuna ufunguo API au ishara inayohitajika (ni mtoaji wa no-auth — the sidecar inamiliki auth).
+2. Ikiwa Codex CLI ya gari la kando ni** bado haujaingia** , ukaguzi wa afya ya muunganisho unaripoti _"inaendesha lakini haijaingia"_ (sio hitilafu nyekundu ya uthibitishaji). Tumia** Ingia ukitumia ChatGPT** : hii inaendesha Codex device-OAuth ya kawaida kwenye kivinjari chako na kisha kuandika `~/.codex/auth.json` kwa kiasi kilichoshirikiwa kupitia** Tekeleza uthibitisho** (kuingia kwa mtu mmoja hutumikia watoa huduma wa `codex` na `codex-app-server` ).
+3. Fanya jaribio la muunganisho baada ya kuingia. Inahitaji `/readyz` kurudisha HTTP 200 na usafiri wa OmniRoute's WebSocket kupatikana. Inachunguza `account/read` na kuripoti hitaji la kuingia ikiwa CLI inajulikana kuwa imetoka nje. Uchunguzi wa akaunti usiojumuisha bado unaweza kuacha jaribio la kijani.
 
 Dashibodi haifungi kamwe `~/.codex/auth.json` — iliyo na afya nzuri inaandika tu wakati faili haipo au ishara yake ni ya zamani (chelezo huchukuliwa kila wakati).
 
-## 4. Mazingira ya usambazaji
+### Matumizi ya akaunti na mikopo
 
-- **Mwendeshaji mwenye Codex CLI ambayo tayari imethibitishwa** — unganisha
-  `~/.codex` ya seva yako mwenyeji kwenye huduma saidizi
-  (`codex-appserver-home`) na uruke hatua ya kuingia katika akaunti.
-- **Mtumiaji wa umma, bila codex iliyosakinishwa ndani ya mashine yake** — hili
-  si tatizo: huduma saidizi ina CLI. Mtumiaji huthibitisha tu kupitia dashibodi.
-- **OmniRoute ya moja kwa moja kwenye mashine halisi (bila huduma saidizi, codex
-  ya seva mwenyeji)** — elekeza `OMNIROUTE_CODEX_APPSERVER_WS` kwenye
-  `codex app-server` yako mwenyewe na uhakikishe codex ya seva mwenyeji imeingia
-  katika akaunti; kidokezo cha "codex haijasakinishwa" huonekana ikiwa faili
-  tekelezi haipo.
+Open **Usage → Provider Limits** to see the signed-in Codex App Server account's usage windows, paid credit balance, and banked reset credits when provided by Codex. This also works for Codex connections explicitly configured to use the App Server transport. Sign in to the dashboard, then select and confirm a banked credit in the credit picker to reset the App Server account's usage limits. API clients need a management credential to list or redeem banked credits. App Server versions or accounts that omit reset-credit details may show a count without offering a reset.
+
+Uwekaji upya uliothibitishwa hauondolei upunguzaji wa mgao wa karibu wa OmniRoute wa muunganisho kwa chaguo-msingi: upunguzaji unaendelea hadi mwisho wake. Washa kipengele cha `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` ili kukifuta, na kufuli ya muunganisho wa kielelezo cha familia Codex, pindi tu usomaji mpya kutoka kwa daemoni sawa na akaunti unaporipoti kwamba matumizi ya kawaida yanaruhusiwa tena.
+
+### Hali inayoendelea
+
+Tuma `persistent_mode: true` (au `reasoning.effort: "persistent"`) kwa `POST /v1/responses` ili kuruhusu zamu iendeshe hadi saa 24. Seva ya programu lazima iendeshe Codex CLI 0.178.0 au mpya zaidi, iingie katika akaunti, na iorodheshe `persistent` kati ya juhudi zinazotumika za muundo. Vinginevyo ombi litashindwa na nambari ya makosa `persistent_*` kabla ya zamu kuanza.
+
+Kwa ombi lisilo la kutiririsha, ongeza `background: true` ili kupata kitambulisho cha jibu huku zamu ikiendelea kufanya kazi. Tumia kitambulisho hicho kusoma hali, ghairi zamu au kuelekeza. Tazama [Usuli na Majibu Yanayodumu](../reference/API_REFERENCE.md#background-and-persistent-responses).
+
+## 4. Matukio ya kupeleka
+
+- **Opereta iliyo na CLICodex tayari** — weka mwenyeji wako `~/.codex` kwenye gari la kando (`codex-appserver-home`) na uruke hatua ya kuingia.
+- **Mtumiaji wa umma, hakuna kodeksi iliyosakinishwa ndani ya nchi** — haina maana: gari la kando lina CLI. Mtumiaji huthibitisha tu kupitia dashibodi.
+- **OmniRoute ya chuma-tupu (hakuna gari la kando, codex ya mwenyeji)** — point `OMNIROUTE_CODEX_APPSERVER_WS` kwenye `codex app-server` yako mwenyewe na uhakikishe kuwa kodeksi ya mwenyeji imeingia; kidokezo cha "codex haijasakinishwa" inaonekana ikiwa jozi haipo.
+
+### Rejesha muundo mpya unaposhindwa
+
+Kwanza tambua usafiri kwenye muunganisho ulioathirika. Codex CLI ya ndani iliyosanidiwa kutuma maombi kwa OmniRoute ni a** mteja** ; angalia toleo lake kwenye mashine ambapo unazindua. Mtoa huduma wa `codex-app-server` (au muunganisho wa `codex` kwa kutumia usafiri wa seva ya programu) badala yake hutumia CLI nyuma ya programu-seva iliyosanidiwa URL. Angalia muda huo wa utekelezaji, si `codex` tofauti kwenye kituo chako cha kazi au kwenye kontena la programu ya OmniRoute. Muunganisho dhahiri `codex` unaotumia HTTP au Majibu WebSocket hautumii seva pangishi CLI kwa maombi ya mkondo wa juu.
+
+- **Imesafirishwa Tunga sidecar:** kutoka kwa saraka ya mradi wa Tunga, angalia CLI iliyosanikishwa kwenye gari la kando:
+
+  ```bash
+  docker compose --profile base --profile codex-app-server exec -T codex-app-server codex --version
+  ```
+
+- **Seva yako ya programu:** endesha `codex --version` kwa mwenyeji wake chini ya mtumiaji sawa na mazingira ambayo yanazindua huduma. Ikiwa amri yake ya uzinduzi inatumia njia iliyo wazi inayoweza kutekelezwa, endesha hiyo inayoweza kutekelezwa na `--version` badala yake.
+
+Ukithibitisha kuwa muda wa matumizi umepitwa na wakati, isasishe kupitia njia iliyopo ya usakinishaji. Gari la pembeni lililosafirishwa hurithi pini halisi `@openai/codex` kutoka kwa [Dockerfile](../../Dockerfile), kwa hivyo kujenga upya chanzo kile kile huweka toleo lile lile CLI. Unda upya gari la kando kutoka kwa picha inayooana ambayo tayari ina CLI mpya zaidi, au uunde upya kutoka chanzo kwa pin mpya zaidi kabla ya kuiunda upya. Kwa usakinishaji wa seva pangishi, anzisha upya huduma ya seva ya programu baada ya kusasisha inayoweza kutekelezeka. Angalia tena toleo, jaribu muunganisho sawa OmniRoute, na ujaribu tena muundo sawa.
+
+Jaribio la muunganisho wa kijani huthibitisha utayari, si lazima kuingia au ufikiaji wa mfano. Ikiwa muundo huo huo bado haufaulu, thibitisha kuwa CLI imeingia na kwamba modeli hiyo inapatikana kwa muunganisho na akaunti hiyo kabla ya kudhani kuwa CLI imepitwa na wakati.
 
 ## 5. Mtandao wa makazi / njia ya kutoka ya UDP (nyongeza ya mwendeshaji, haijasambazwa)
 

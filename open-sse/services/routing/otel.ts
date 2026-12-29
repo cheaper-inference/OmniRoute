@@ -15,7 +15,11 @@
  *  - Disabled unless `OMNIROUTE_OTEL_ENDPOINT` (or `OTEL_EXPORTER_OTLP_ENDPOINT`)
  *    is set — normal lightweight deployments run with zero OTel code executing.
  *  - No secrets/prompts are ever serialized; only RoutingEvent metadata.
+ *  - Collector credentials come from the standard OTLP header variables
+ *    (see `resolveRoutingOtelHeaders`) and are never logged.
  */
+
+import { parseOtlpHeaders } from "../../utils/otlpHeaders.ts";
 
 export interface OtlpHttpsExporterConfig {
   /** Collector base URL, e.g. https://collector:4318 — spans go to /v1/traces. */
@@ -24,12 +28,43 @@ export interface OtlpHttpsExporterConfig {
   maxBatchSize?: number;
   flushIntervalMs?: number;
   serviceName?: string;
+  /** Request headers, e.g. collector credentials. Defaults to the JSON content type only. */
+  headers?: Headers;
 }
 
 /** Resolve whether OTLP export is configured. */
 export function isRoutingOtelEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   const endpoint = (env.OMNIROUTE_OTEL_ENDPOINT ?? env.OTEL_EXPORTER_OTLP_ENDPOINT ?? "").trim();
   return endpoint.length > 0;
+}
+
+/** The exporter appends its own path, so a trailing slash does not name another collector. */
+function collectorBaseUrl(endpoint: string): string {
+  return endpoint.trim().replace(/\/+$/, "");
+}
+
+/**
+ * Headers for the trace exporter. `OTEL_EXPORTER_OTLP_TRACES_HEADERS` wins over
+ * `OTEL_EXPORTER_OTLP_HEADERS`. The shared variable belongs to the collector in
+ * `OTEL_EXPORTER_OTLP_ENDPOINT`. When `OMNIROUTE_OTEL_ENDPOINT` is set, it is sent only if
+ * `OTEL_EXPORTER_OTLP_ENDPOINT` names the same collector: another exporter (for example usage
+ * metrics with its own endpoint) can use it without that variable. A malformed value is
+ * ignored: spans are still exported, without it.
+ */
+export function resolveRoutingOtelHeaders(env: NodeJS.ProcessEnv = process.env): Headers {
+  const own = collectorBaseUrl(env.OMNIROUTE_OTEL_ENDPOINT ?? "");
+  const shared = collectorBaseUrl(env.OTEL_EXPORTER_OTLP_ENDPOINT ?? "");
+  const sameCollector = !own || own === shared;
+  const raw =
+    env.OTEL_EXPORTER_OTLP_TRACES_HEADERS ??
+    (sameCollector ? env.OTEL_EXPORTER_OTLP_HEADERS : undefined) ??
+    "";
+  try {
+    return parseOtlpHeaders(raw);
+  } catch {
+    console.warn("[routing otel] Invalid OTLP trace headers; exporting without them");
+    return parseOtlpHeaders("");
+  }
 }
 
 interface OtelSpan {
@@ -65,6 +100,7 @@ export class OtlpHttpsEventSink {
   private readonly endpoint: string;
   private readonly maxBatchSize: number;
   private readonly serviceName: string;
+  private readonly headers: Headers;
   private buffer: RoutingEventLike[] = [];
   private dropped = 0;
   private consecutiveFailures = 0;
@@ -75,9 +111,10 @@ export class OtlpHttpsEventSink {
   private flushing = false;
 
   constructor(private readonly config: OtlpHttpsExporterConfig) {
-    this.endpoint = config.endpoint.replace(/\/+$/, "") + "/v1/traces";
+    this.endpoint = collectorBaseUrl(config.endpoint) + "/v1/traces";
     this.maxBatchSize = config.maxBatchSize ?? 64;
     this.serviceName = config.serviceName ?? "omniroute";
+    this.headers = config.headers ?? parseOtlpHeaders("");
     this.start();
   }
 
@@ -128,9 +165,11 @@ export class OtlpHttpsEventSink {
     try {
       const res = await fetch(this.endpoint, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: this.headers,
         body: JSON.stringify(buildOtlpTracesPayload(batch, this.serviceName)),
         signal: AbortSignal.timeout(3000),
+        // Never forward collector credentials to another host.
+        redirect: "error",
       });
       if (!res.ok) throw new Error(`OTLP collector returned ${res.status}`);
       this.consecutiveFailures = 0;
@@ -204,7 +243,9 @@ function toSpan(event: RoutingEventLike): OtelSpan {
   const endNs = startNs + BigInt(Math.max(0, event.latencyMs || 0)) * 1_000_000n;
   const attributes = [
     attr("gen_ai.provider.name", event.provider),
-    attr("gen_ai.request.model", event.model),
+    // Same attribute names as the call-log exporter (src/lib/logExport/destinations/otlpHttp.ts).
+    attr("gen_ai.request.model", event.requestedModel || event.model),
+    attr("gen_ai.response.model", event.model),
     attr("gen_ai.operation.name", "chat"),
     attr("gen_ai.system", event.strategy || "direct"),
     attr("gen_ai.usage.input_tokens", event.inputTokens ?? 0),
@@ -221,6 +262,14 @@ function toSpan(event: RoutingEventLike): OtelSpan {
     attr("gen_ai.client.token.usage.output_tokens", event.outputTokens ?? 0),
   ];
   if (event.connectionId) attributes.push(attr("omniroute.connection_id", event.connectionId));
+
+  const optional: Array<[string, string | number | null | undefined]> = [
+    ["gen_ai.usage.cache_read.input_tokens", event.cacheReadTokens],
+    ["gen_ai.usage.cache_creation.input_tokens", event.cacheWriteTokens],
+    ["gen_ai.usage.reasoning.output_tokens", event.reasoningTokens],
+    ["omniroute.combo.name", event.comboName],
+  ];
+  for (const [key, value] of optional) if (value != null) attributes.push(attr(key, value));
 
   const costUsd = typeof event.cost === "number" && Number.isFinite(event.cost) ? event.cost : null;
   if (costUsd !== null && costUsd > 0) {

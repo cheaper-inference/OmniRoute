@@ -30,6 +30,10 @@ export interface TurnObservationSink {
 
 type JsonRecord = Record<string, unknown>;
 
+function isList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
 function isRecord(value: unknown): value is JsonRecord {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
@@ -45,7 +49,7 @@ function carriesOutput(choice: JsonRecord): boolean {
     return true;
   }
   if (typeof payload.reasoning === "string" && payload.reasoning.length > 0) return true;
-  if (Array.isArray(payload.tool_calls) && payload.tool_calls.length > 0) return true;
+  if (isList(payload.tool_calls) && payload.tool_calls.length > 0) return true;
   return false;
 }
 
@@ -66,7 +70,7 @@ export function observePayload(
   if (observed && Object.keys(observed).length > 0) state.usage = observed;
 
   if (state.firstTokenAtMs !== undefined) return;
-  const choices = Array.isArray(payload.choices) ? payload.choices : [];
+  const choices = isList(payload.choices) ? payload.choices : [];
   for (const choice of choices) {
     if (isRecord(choice) && carriesOutput(choice)) {
       state.firstTokenAtMs = now();
@@ -179,12 +183,12 @@ export function tapResponseForObservation(
           /* observation is best-effort */
         }
         controller.enqueue(value);
-      } catch (error) {
+      } catch (error: unknown) {
         finish("error");
         controller.error(error);
       }
     },
-    async cancel(reason) {
+    async cancel(reason: unknown) {
       // The consumer walked away mid-turn. `finish` runs BEFORE the upstream
       // cancel settles so the report cannot be lost if that cancel hangs.
       finish("cancelled");

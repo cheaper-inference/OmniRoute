@@ -88,13 +88,13 @@ export function registerPricing(program) {
   defaults
     .command("set")
     .option("--input <p>", t("pricing.defaults.input"), parseFloat)
-    .option("--output <p>", t("pricing.defaults.output"), parseFloat)
+    .option("--output-price <p>", t("pricing.defaults.output"), parseFloat)
     .option("--cache-read <p>", t("pricing.defaults.cacheRead"), parseFloat)
     .option("--cache-write <p>", t("pricing.defaults.cacheWrite"), parseFloat)
     .action(async (opts, cmd) => {
       const body = {};
       if (opts.input != null) body.inputPer1M = opts.input;
-      if (opts.output != null) body.outputPer1M = opts.output;
+      if (opts.outputPrice != null) body.outputPer1M = opts.outputPrice;
       if (opts.cacheRead != null) body.cacheReadPer1M = opts.cacheRead;
       if (opts.cacheWrite != null) body.cacheWritePer1M = opts.cacheWrite;
       const res = await apiFetch("/api/pricing/defaults", { method: "PUT", body });

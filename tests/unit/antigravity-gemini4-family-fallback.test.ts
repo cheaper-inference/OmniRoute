@@ -147,7 +147,7 @@ test("the tier families and the tier rule do not apply to other providers", () =
   assert.deepEqual(getModelFamily("anthropic/claude-opus-5-5"), [
     "anthropic/claude-opus-5-5",
     "anthropic/claude-opus-5",
-    "anthropic/claude-opus-4.8",
+    "anthropic/claude-opus-4-8",
     "anthropic/claude-sonnet-5",
   ]);
   // Cursor registers tier ids without a bare id too (Grok 4.6, Gemini 3.7 Flash). It gets no

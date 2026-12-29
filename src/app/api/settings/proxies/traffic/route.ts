@@ -7,7 +7,7 @@ export async function GET(request: Request) {
   if (authError) return authError;
   try {
     return Response.json(getProxyTraffic(), { headers: { "Cache-Control": "no-store" } });
-  } catch (error) {
+  } catch (error: unknown) {
     return createErrorResponseFromUnknown(error, "Failed to load proxy payload traffic");
   }
 }

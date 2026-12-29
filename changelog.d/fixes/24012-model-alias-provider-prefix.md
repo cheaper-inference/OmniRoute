@@ -1,0 +1,1 @@
+- **fix(dashboard):** model aliases created on a provider page keep both the provider and the full upstream model id, so importing `vendor/model` ids no longer adds unroutable, unhideable entries to `/v1/models`, and aliases added or edited on a passthrough provider page route to that provider ([#24012](https://github.com/cheaper-inference/OmniRoute/pull/24012))

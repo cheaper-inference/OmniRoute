@@ -273,7 +273,7 @@ test("a provider without a plan-window mapping reports no model windows and copi
   assert.ok(!serialized.includes("upstream-limit-7f3a9c"));
 
   const [direct] = buildSelfViewAccounts(
-    ctx({ provider: "megabrain" }),
+    ctx({ provider: "tokenrouter" }),
     [{ connectionId: "conn-secret-1", quotas, stale: true }],
     NOW
   );

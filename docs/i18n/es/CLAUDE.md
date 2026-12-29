@@ -6,25 +6,8 @@
 
 @AGENTS.md
 
-**Todas las reglas del proyecto viven en [`AGENTS.md`](AGENTS.md)** — la única fuente de información para cada asistente AI ; la importación anterior ya lo carga. No vuelva a agregar reglas del proyecto aquí. Todo lo siguiente se aplica ONLY a Claude Código — refinamientos operativos de reglas ya definidas en `AGENTS.md`.
-
-## Aislamiento del árbol de trabajo — Claude Detalles del código
-
-- Confirma la sucursal base con el operador a través de `AskUserQuestion` (Hard Rule #19) a menos que ya te lo hayan dicho.
-- Cree el árbol de trabajo con `scripts/dev/new-worktree.sh <branch> <confirmed-base>` (termina bajo `.claude/worktrees/`, vincula `node_modules` y copia `.husky/_`), luego llame `EnterWorktree` con su `path`. Pase siempre la base: sin ella, el script elige el `release/*` más alto, que puede no ser el que confirmó el operador. Un árbol de trabajo que `EnterWorktree` crea por sí mismo no tiene enlaces duros ni ganchos, por lo que no se ejecuta ninguna puerta de confirmación previa.
+Las reglas compartidas por todos los contribuyentes están en [AGENTS.md](../../../AGENTS.md). La importación anterior los carga.
 
 ## Subagentes y git
 
-Cada subagente que toca git (herramienta de agente o secuencia de comandos de flujo de trabajo) obtiene `git stash` ban de la regla estricta #22 a palabra por palabra en su mensaje — la recurrencia registrada del incidente del alijo se produjo a través de un subagente.
-
-## Anulación de rutas de superpoderes — de artefactos de planificación
-
-Las habilidades de superpoderes anuncian valores predeterminados en `docs/superpowers/plans/`, `docs/superpowers/specs/` y `docs/research/`. Vuelva a escribir cada uno en su `_tasks/` equivalente en `AGENTS.md` → "Artefactos de planificación e investigación" antes de escribirlos y confírmelo con `git -C _tasks …`, nunca en el repositorio principal.
-
-## Archivos borrador — `_artifacts/`, no `/tmp`
-
-Este proyecto anula el área reutilizable de sesión del arnés (`/tmp/claude-*/…`). Escriba archivos temporales, exportaciones —, zips generados, salidas intermedias únicas — a `/home/diegosouzapw/dev/proxys/OmniRoute/_artifacts/`: una ruta raíz `_*` ignorada por git, para que el operador encuentre y elimine todos los scratch en un solo lugar. Los planes duraderos, las especificaciones, la investigación y las transferencias van a `_tasks/` (regla estricta #23).
-
-## base roja
-
-Para drenar un estado rojo acumulado (punta base + red PRs), use la habilidad `/sweep-reds`.
+Cuando le dé trabajo de Git a un subagente, incluya en sus instrucciones la prohibición de `git stash` de la regla estricta #22a.
