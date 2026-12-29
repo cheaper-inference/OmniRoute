@@ -2,354 +2,15 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": {
-    "batchId": "b186",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b186-7d2ebbb9f112",
-    "candidateSha": "7d2ebbb9f1122b580d04cf1ebde1bb85cf32f7e9",
-    "baseSha": "d00664cc0ccac33b0ce6c18992e5d6cca2dc2bfa",
-    "treeSha": "d9778aaff18f1c3894fe0048a9bb0ec88ea71ae7",
-    "prs": [
-      {
-        "n": 23889,
-        "head": "6465cfdb34963bb1aaa9373b3436272a799da47a",
-        "title": "feat(providers): support video generation from Cheaper Inference",
-        "author": "CavoruBot",
-        "labeledAt": "2026-12-29T06:31:21Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-29T06:40:22.310Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "475c8d1c20349ebcf92749975077ee9a82cd592b",
-    "chainPrs": [
-      {
-        "n": 24559,
-        "head": "3853b089216eb88a39ffdf1ae4b5e752e843f7a8",
-        "title": "fix(providers): replace the ElevenLabs voices that expire on December 31",
-        "author": "abhisheksharma2411",
-        "labeledAt": "2026-12-29T03:16:46Z"
-      },
-      {
-        "n": 23991,
-        "head": "34d73abc98bc564b8b7dc4741d126e06c649c276",
-        "title": "fix(sse): run tool calls that a model writes as <function=…> text on /v1/responses",
-        "author": "drdixit",
-        "labeledAt": "2026-12-29T03:17:05Z"
-      },
-      {
-        "n": 24586,
-        "head": "777f96b00a89b0b452de22e727654e01ec3a5cb5",
-        "title": "fix(combo): count one account use per request",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T03:20:09Z"
-      },
-      {
-        "n": 24582,
-        "head": "b6a83d9a7cb94fd5a8d35da45ab9a5dcf05ecf2d",
-        "title": "fix(radar): skip the GitHub login when Radar requires no star",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T03:20:18Z"
-      },
-      {
-        "n": 24255,
-        "head": "cd66e74a3d84ce1f88a606fc841a44a5b1b3dd84",
-        "title": "fix(cli): align eval run command with synchronous /api/evals contract",
-        "author": "kiuuen",
-        "labeledAt": "2026-12-29T03:20:27Z"
-      },
-      {
-        "n": 24581,
-        "head": "29b275b85a59dc8e90521992b07065bc7d6c40da",
-        "title": "fix(codex): send the Codex identity envelope only for Codex itself",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T03:24:50Z"
-      },
-      {
-        "n": 24588,
-        "head": "c8ef844496e2b59b341a9eae2678de5dab5d91e4",
-        "title": "fix(dashboard): keep a runner's active task in the filtered Orchestration view",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T03:28:12Z"
-      },
-      {
-        "n": 24584,
-        "head": "5a1ce7c556ee4f18fd9d17d1bddbb6694cbf1e5e",
-        "title": "fix(cli): let omniroute test reach a connection that is off",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T03:30:28Z"
-      },
-      {
-        "n": 24590,
-        "head": "d22d524400a8554467f8b28e6e8cb557b89156ab",
-        "title": "test: make the shared wait end when a test replaces Date",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T03:31:11Z"
-      },
-      {
-        "n": 24591,
-        "head": "48534b20a02e52af332a04b879f535dc06c3a181",
-        "title": "fix(api): report Cursor variants as available when their family is live",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T03:35:25Z"
-      },
-      {
-        "n": 22799,
-        "head": "337fc7e9415e34c69f7323e9f7ff787188d60579",
-        "title": "feat(images): keep local Antigravity CLI image generation on a loopback-only management route",
-        "author": "KiaroSama",
-        "labeledAt": "2026-12-29T03:37:01Z"
-      },
-      {
-        "n": 23965,
-        "head": "634fe3527429d0e2e95d183b5748130e246a7c97",
-        "title": "feat(dashboard): choose the API key for new and imported memories",
-        "author": "abhisheksharma2411",
-        "labeledAt": "2026-12-29T03:37:33Z"
-      },
-      {
-        "n": 24287,
-        "head": "066dfb355751aea7ae2d79930205940226b263b3",
-        "title": "fix(cli): save the Google AI choice of setup as gemini",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T03:44:58Z"
-      },
-      {
-        "n": 24549,
-        "head": "d75a44c6fd595caf2cbfb290caeda892e08bbc38",
-        "title": "deps: bump node from `733cc44` to `a74d637`",
-        "author": "dependabot[bot]",
-        "labeledAt": "2026-12-29T04:05:58Z"
-      },
-      {
-        "n": 22850,
-        "head": "66740ce7b57536081cb7d20128a72e1022817297",
-        "title": "feat(sse): add token details, combo and requested model to routing spans",
-        "author": "lanjak",
-        "labeledAt": "2026-12-29T04:06:07Z"
-      },
-      {
-        "n": 24484,
-        "head": "e3c38dd90547ecb57fef15b2d091b2a15274a7a5",
-        "title": "refactor: cover Cursor wire tags, image metadata and long input lines",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T04:06:20Z"
-      },
-      {
-        "n": 24500,
-        "head": "2a74e85999393ef39c930ee283f659b0dfb0fbac",
-        "title": "refactor: validate CodeBuddy catalog and turn payloads",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T04:06:26Z"
-      },
-      {
-        "n": 24501,
-        "head": "b2f44f72c3609e45fa9ffa396e9fc8fa7048c68c",
-        "title": "refactor: narrow MuseCode tool values and endpoint normalization",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T04:06:35Z"
-      },
-      {
-        "n": 24502,
-        "head": "cfadc86cf747b989b656d1cc72bcab1e201b7401",
-        "title": "refactor: handle tool history and Devin input values",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T04:06:43Z"
-      },
-      {
-        "n": 24504,
-        "head": "fc30f71a394a55d6051390dd57133c823e05fa23",
-        "title": "refactor: cover Microsoft 365 tool selection and citation metadata",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T04:06:49Z"
-      },
-      {
-        "n": 24505,
-        "head": "b02076d30ef5b8335fac090c86dc8e28c34f8c1f",
-        "title": "refactor: cover MaxAI document and stream boundaries",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T04:06:58Z"
-      },
-      {
-        "n": 24510,
-        "head": "ed7ad95dec7db9983e0b6670583c6764b90ffc9d",
-        "title": "refactor: validate Kiro schema branches and wrapper entries",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T04:07:04Z"
-      },
-      {
-        "n": 24511,
-        "head": "6420b00deedf352b1ef68357eb67fc719edc0c30",
-        "title": "refactor: cover MiniMax gateway preflight and content handling",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T04:07:12Z"
-      },
-      {
-        "n": 24538,
-        "head": "9b8a92950babe05b716a9c2f6b722fc6450c0434",
-        "title": "fix(audio): keep retired provider prefixes out of custom audio nodes",
-        "author": "CavoruBot",
-        "labeledAt": "2026-12-29T04:09:04Z"
-      },
-      {
-        "n": 20989,
-        "head": "56c23003a7082bb7388b26f6051dc9bc91f1dcde",
-        "title": "feat(api): add a per-combo Logging toggle to the payload opt-out chain",
-        "author": "adivekar-utexas",
-        "labeledAt": "2026-12-29T04:09:13Z"
-      },
-      {
-        "n": 24597,
-        "head": "66da7c804bb9928fd06c805015035a9ce19d1bad",
-        "title": "fix(mcp): read Perplexity research events that end with a carriage return",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T04:30:10Z"
-      },
-      {
-        "n": 24600,
-        "head": "5d22fb7508e2b7be3c829a91a6a90c3c7fa55017",
-        "title": "test(combo): leave room for a stalled machine in the two-model wait case",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T04:33:52Z"
-      },
-      {
-        "n": 24556,
-        "head": "8fbc1d7c00e58a151a10e14d42ad76fd7feb7c3e",
-        "title": "fix(sse): accept harmless extra frames in Claude-format streams",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T04:45:48Z"
-      },
-      {
-        "n": 22878,
-        "head": "d88abe49d6cf193e09693cd4859e414effd16c62",
-        "title": "feat(dashboard): grant individual MCP tool scopes from the API key UI",
-        "author": "hadagalberto",
-        "labeledAt": "2026-12-29T04:46:29Z"
-      },
-      {
-        "n": 24120,
-        "head": "dd97df48ab65a2145c7eabbe457ac00facbdd8e7",
-        "title": "test: make timing-dependent tests independent of machine speed",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T04:52:34Z"
-      },
-      {
-        "n": 24602,
-        "head": "1779c7136ada54f8e975b59bee175d122095541e",
-        "title": "docs(claude): correct the context window Claude Code assumes",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T04:52:51Z"
-      },
-      {
-        "n": 24436,
-        "head": "4d945685ce92aa98b96cf5dcdbb2e23ccc3cc0b8",
-        "title": "refactor: narrow RTK import errors and response values",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T04:56:19Z"
-      },
-      {
-        "n": 21374,
-        "head": "003ea37d579c1756af2bf236e53099b21cf02295",
-        "title": "deps: bump tsx from 4.22.3 to 4.23.15 in /@omniroute/opencode-provider",
-        "author": "dependabot[bot]",
-        "labeledAt": "2026-12-29T04:56:36Z"
-      },
-      {
-        "n": 24437,
-        "head": "be37fe052d336cf7731178046502e3005a70e107",
-        "title": "refactor(dashboard): narrow stored sidebar pin values",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T05:02:36Z"
-      },
-      {
-        "n": 24604,
-        "head": "190370dc788d69b35b05a4fd2a4075ee6665ca78",
-        "title": "fix(usage): end a Claude extra usage pause when the week is renewed early",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T05:07:29Z"
-      },
-      {
-        "n": 24471,
-        "head": "2035b1867e78f37038ad85e86032aac5fd6d6657",
-        "title": "test: validate Docker manifests and build stub exports in tests",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T05:15:28Z"
-      },
-      {
-        "n": 24415,
-        "head": "af4f3362bdab7a4d7a5b550e785393e93fa93ea5",
-        "title": "refactor(api): narrow app server health probe errors",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T05:22:50Z"
-      },
-      {
-        "n": 24609,
-        "head": "8852a3bfae9742d596b94bc4d4512ee3219d7daf",
-        "title": "fix(ci): keep finished test files from hanging at exit on Node 24",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T05:24:57Z"
-      },
-      {
-        "n": 24608,
-        "head": "b1c51502d9062457817edc26422914f741b08755",
-        "title": "feat(ci): re-check a PR's title and body when only they change",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T05:28:38Z"
-      },
-      {
-        "n": 24605,
-        "head": "a733ff36d2bffa704d8070039c9988e372897d04",
-        "title": "docs(api): match the reference and openapi.yaml with the routes",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T05:34:59Z"
-      },
-      {
-        "n": 24607,
-        "head": "1de36fcb7fdfe3e7ce8f02a825ab87e50a028a32",
-        "title": "docs(compression): match the LLMLingua packages with package.json",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T05:35:07Z"
-      },
-      {
-        "n": 24481,
-        "head": "7a17a2af80b44728a7be4f512d741c9ef94dc8aa",
-        "title": "test: cover compression of test output, tables and JSON",
-        "author": "JxnLexn",
-        "labeledAt": "2026-12-29T05:35:14Z"
-      },
-      {
-        "n": 24610,
-        "head": "352cf78142a69fc57545a156ace9e29cd2f90210",
-        "title": "fix(cli): remove the policy subcommands that the server has no route for",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T05:48:45Z"
-      },
-      {
-        "n": 24357,
-        "head": "ff3389ad7d2ac7d934d01fe7b886467f3e8356e2",
-        "title": "fix(providers): align web-session setup guides with accepted credential formats",
-        "author": "CavoruBot",
-        "labeledAt": "2026-12-29T05:57:41Z"
-      },
-      {
-        "n": 24614,
-        "head": "58dc0d53344cfeabf5f7684e9e707b43571fda6f",
-        "title": "docs(skills): match the cli-eval guide with the eval command",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T06:05:49Z"
-      },
-      {
-        "n": 21375,
-        "head": "6067b739015d59c597d6a463bee284a58bc385e6",
-        "title": "deps: bump tsx from 4.22.3 to 4.23.15 in /@omniroute/opencode-plugin",
-        "author": "dependabot[bot]",
-        "labeledAt": "2026-12-29T06:19:03Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "7d2ebbb9f1122b580d04cf1ebde1bb85cf32f7e9",
+      "ref": "omni-queue/release-v3.8.57/b186-7d2ebbb9f112",
+      "status": "green",
+      "startedAt": "2026-12-29T06:40:22.310Z",
+      "signatures": []
+    },
     {
       "baseSha": "d00664cc0ccac33b0ce6c18992e5d6cca2dc2bfa",
       "ref": "omni-queue/release-v3.8.57/b185-d00664cc0cca",
@@ -412,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-29T04:18:58.123Z",
       "signatures": []
-    },
-    {
-      "baseSha": "69bea8c08ca5e46dedcfeb88d2a62532def833ca",
-      "ref": "omni-queue/release-v3.8.57/b176-69bea8c08ca5",
-      "status": "green",
-      "startedAt": "2026-12-29T03:48:52.158Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -427,55 +81,13 @@
   "counters": {
     "batchSeq": 186,
     "ciRuns": 189,
-    "landedPrs": 729,
-    "landedBatches": 149,
+    "landedPrs": 730,
+    "landedBatches": 150,
     "redBatches": 30,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-28T15:30:46.159Z",
-      "type": "landed",
-      "batchId": "b136",
-      "prs": [
-        23937
-      ],
-      "sha": "082ab12f89c9e82c742124fac2a679780344f362",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52326385901"
-    },
-    {
-      "at": "2026-12-28T15:38:58.881Z",
-      "type": "batch-started",
-      "batchId": "b137",
-      "prs": [
-        24358,
-        24359,
-        24360,
-        24361,
-        24362,
-        24363,
-        24364,
-        24365,
-        24366
-      ],
-      "sha": "22ea6204d987a7400cc934c701eb4728a3840dfc",
-      "detail": "9 PR(s) on 082ab12f89c9; window 9",
-      "labeledAt": {
-        "24358": "2026-12-28T15:35:48Z",
-        "24359": "2026-12-28T15:36:05Z",
-        "24360": "2026-12-28T15:36:23Z",
-        "24361": "2026-12-28T15:36:40Z",
-        "24362": "2026-12-28T15:36:58Z",
-        "24363": "2026-12-28T15:37:16Z",
-        "24364": "2026-12-28T15:37:32Z",
-        "24365": "2026-12-28T15:37:46Z",
-        "24366": "2026-12-28T15:38:10Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52327844789"
-    },
     {
       "at": "2026-12-28T15:47:35.543Z",
       "type": "batch-started",
@@ -4410,13 +4022,29 @@
       ],
       "sha": "7d2ebbb9f1122b580d04cf1ebde1bb85cf32f7e9",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52470213496"
+    },
+    {
+      "at": "2026-12-29T07:09:43.570Z",
+      "type": "land-blessed",
+      "batchId": "b186",
+      "prs": [
+        23889
+      ],
+      "sha": "7d2ebbb9f1122b580d04cf1ebde1bb85cf32f7e9",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52470213496"
+    },
+    {
+      "at": "2026-12-29T07:09:47.126Z",
+      "type": "landed",
+      "batchId": "b186",
+      "prs": [
+        23889
+      ],
+      "sha": "7d2ebbb9f1122b580d04cf1ebde1bb85cf32f7e9",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52470213496"
     }
   ],
-  "updatedAt": "2026-12-29T07:09:41.568Z",
-  "batchWindow": 12,
-  "lastFullReadAt": "2026-12-29T06:57:16.003Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-29T07:09:41.568Z"
-  }
+  "updatedAt": "2026-12-29T07:09:52.785Z",
+  "batchWindow": 12
 }
