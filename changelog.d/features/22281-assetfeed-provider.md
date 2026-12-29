@@ -1,1 +1,0 @@
-- **feat(providers):** add AssetFeed API-key provider for embeddings and rerank

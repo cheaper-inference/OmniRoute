@@ -5,6 +5,7 @@ import type {
 import { finalizeTranslatedRequest } from "./chatCore/translatedRequestFinalize.ts";
 import { isPassiveCodex, adoptPassiveCodex } from "../services/tokenRefresh/passiveCodex.ts";
 import { isAntigravityRequestRefusal } from "../services/antigravity429Guard.ts";
+import { learnToolLimitFromError } from "../services/toolLimitDetector.ts";
 import { enforceResponsesToolHistory } from "../translator/helpers/responsesToolHistory.ts";
 import {
   injectMemoryAndSkills,
@@ -153,7 +154,10 @@ import { applyReasoningRuleDirective } from "@/lib/reasoningRouting/policy";
 import { withReasoningRuleContext } from "../utils/reasoningRuleContext.ts";
 import { FORMATS } from "../translator/formats.ts";
 import { claudeEffortRemap } from "../translator/request/openai-to-claude/thinkingConfig.ts";
-import { collectCustomToolNamesForSourceFormat } from "../translator/request/openai-responses/additionalTools.ts";
+import {
+  collectCustomToolNamesForSourceFormat,
+  collectToolSearchToolNamesForSourceFormat,
+} from "../translator/request/openai-responses/additionalTools.ts";
 import { THINKING_MARKER_HEADER } from "../utils/thinkCloseMarker.ts";
 import { resolveAgentGoalPolicy } from "../utils/agentGoalPolicy.ts";
 import { createChatStreamController } from "./chatCore/chatStreamController.ts";
@@ -271,6 +275,7 @@ import {
   capturePendingRequestOwner,
 } from "@/lib/usageDb";
 import { getPendingById } from "@/lib/usage/usageHistory";
+import { getCallLogRequestTypeContext } from "@/lib/usage/callLogRequestTypeContext";
 import {
   finalizePendingScope,
   initialPendingBody,
@@ -682,6 +687,8 @@ async function handleChatCoreInner({
   isCombo = false,
   // Virtual routes have no persisted combo settings, even if a legacy row shares the name.
   isVirtualAutoCombo = false,
+  // The serving combo's Logging opt-out, read by the caller off the combo it routed with.
+  comboNoLog = false,
   routingComboId = null,
   sessionAffinityKey = null,
   comboStepId = null,
@@ -715,6 +722,7 @@ async function handleChatCoreInner({
   requestUpstreamStartTimeoutMs = undefined,
   forcedConnectionId = null, // #14116: caller's pinned/requested connection, vs credentials.connectionId below
   allowedConnections = null, // routing allowlist; in-request account rotation must stay inside it
+  usedConnectionIds = null, // connections already marked failover-only in this request (#23766)
   previousResponseResumed = undefined, // rehydrated-continuation flag from chat.ts; noted below, no semantics.
 }) {
   await yieldToEventLoop();
@@ -839,11 +847,16 @@ async function handleChatCoreInner({
   ): EffectiveServiceTier | null => resolveReportedServiceTierFor(provider, payload, maxDepth);
   let upstreamHttpSelection: HttpAttemptSelection | null = null;
   let providerResponse;
-  // Per-key no-log flag OR the per-request `x-omniroute-no-log` header. Resolved
-  // before agent-context extraction so a header-only no-log request also drops
-  // prompt-derived project/branch fields from usage attribution.
-  const noLogEnabled =
-    upstreamOnlyBody || resolveNoLogEnabled(apiKeyInfo, clientRawRequest?.headers ?? null);
+  // Existing API-key and per-request opt-outs, plus the combo-level opt-out.
+  // A body marked as upstream-only (e.g. a combo-forwarded reasoning draft) is
+  // always treated as no-log. Resolved before agent-context extraction so a
+  // combo-only no-log request also drops prompt-derived project/branch fields
+  // from usage attribution.
+  // What the client or the operator asked for. An upstream-only draft is left out: its session
+  // turn holds the client's own prompt and the reply it received, never the draft.
+  const contentNoLog =
+    resolveNoLogEnabled(apiKeyInfo, clientRawRequest?.headers ?? null) || comboNoLog;
+  const noLogEnabled = upstreamOnlyBody || contentNoLog;
   const agentContext = resolveUsageAgentContext(
     body,
     clientRawRequest?.headers,
@@ -876,7 +889,8 @@ async function handleChatCoreInner({
         cpaAuthIndex: readCpaAuthIndex(providerResponse),
         agentContext,
         aggregate: aggregate ?? undefined,
-      })
+      }),
+      { deduplicate: false }
     ).catch(() => {});
   };
   // Key-health updater extracted to chatCore/keyHealth.ts (#3501); bind the per-request log once
@@ -983,6 +997,12 @@ async function handleChatCoreInner({
     body?.tools,
     responsesInputItems
   );
+  const toolSearchToolNames = collectToolSearchToolNamesForSourceFormat(
+    sourceFormat,
+    FORMATS.OPENAI_RESPONSES,
+    body?.tools,
+    responsesInputItems
+  );
 
   // A client error, not a server one: answer 400 as chat.ts does for a non-object message (#12643).
   const nullPartMessage = indexOfMessageWithNullContentPart(body);
@@ -993,7 +1013,12 @@ async function handleChatCoreInner({
     );
   }
 
-  const requestedLifecycleError = checkLifecycle(provider, model, log);
+  const requestedLifecycleError = checkLifecycle(
+    provider,
+    model,
+    log,
+    credentials?.providerSpecificData?.baseUrl
+  );
   if (requestedLifecycleError) return requestedLifecycleError;
 
   // A client error, not a server one: answer 400 instead of letting the translator throw a TypeError.
@@ -1043,6 +1068,9 @@ async function handleChatCoreInner({
     body,
     headers: clientRawRequest?.headers,
     model,
+    provider,
+    baseUrl: credentials?.providerSpecificData?.baseUrl,
+    log,
   });
   if (bgRedirect) {
     const originalModel = model;
@@ -1074,7 +1102,8 @@ async function handleChatCoreInner({
   let [resolvedModel, effectiveModel, routedLifecycleError] = resolveLifecycle(
     provider,
     model,
-    log
+    log,
+    credentials?.providerSpecificData?.baseUrl
   );
   if (routedLifecycleError) return routedLifecycleError;
 
@@ -1168,6 +1197,9 @@ async function handleChatCoreInner({
     }) || generateRequestId();
   // Capture before any await: retries can reuse the public preview ID.
   const pendingRequestGeneration = getPendingById().get(pendingRequestId)?.attemptGeneration;
+  // Same tag the pending row just took. A client abort saves the call log from its own async
+  // context, after the disconnect already removed that row, so neither can be read then.
+  const internalRequestType = getCallLogRequestTypeContext();
   const pendingRequestOwner = pendingConnId
     ? capturePendingRequestOwner(pendingRequestId)
     : undefined;
@@ -1281,6 +1313,7 @@ async function handleChatCoreInner({
   const isClaudeCodeClient = isClaudeCodeOriginatedHeaders(clientRawRequest?.headers);
 
   const clientEchoModel = resolveClientEchoModel(clientRawRequest?.body, requestedModel);
+  const routingLabels = { comboName: comboName || null, requestedModel: clientEchoModel };
   let echoModel =
     (settings.echoRequestedModelName === true || isCodexResponsesEcho || isClaudeCodeClient) &&
     typeof clientEchoModel === "string" &&
@@ -1355,6 +1388,7 @@ async function handleChatCoreInner({
       reqLogger,
       pendingRequestId,
       pendingRequestGeneration,
+      internalRequestType,
       clientRawRequest,
       agentContext, // identifies the attempt whose session turn a failure drops (#14864)
       requestedModel,
@@ -1517,6 +1551,7 @@ async function handleChatCoreInner({
     upstreamOnly: upstreamOnlyBody,
   };
   const providerRequestCapture = createPreparedRequestLogger(reqLogger, pendingScope);
+  providerRequestCapture.diagnosticsOptOut = noLogEnabled;
   drainUnpersistedHttpAttempts = drainUpstreamHttpAttempts.bind(null, {
     httpAttempts: providerRequestCapture.httpAttempts,
     correlationId,
@@ -1524,6 +1559,7 @@ async function handleChatCoreInner({
     noLogEnabled: Boolean(noLogEnabled),
     apiKeyInfo: apiKeyInfo ? { id: apiKeyInfo.id, name: apiKeyInfo.name } : null,
     comboName: typeof comboName === "string" ? comboName : null,
+    internalRequestType,
   });
   // 0. Log client raw request (before format conversion) — redacts video transcript
   // cues in the logged copy only; see videoBridgeSnapshotRedaction.ts.
@@ -2859,7 +2895,13 @@ async function handleChatCoreInner({
     targetModel: effectiveModel,
     settings: { alwaysPreserveClientCache: cacheControlMode },
     connectionCacheOverride,
-    clientSentCacheControl: clientSentHonoredCacheControl(provider, body),
+    clientSentCacheControl: clientSentHonoredCacheControl(
+      provider,
+      body,
+      targetFormat,
+      connectionCacheOverride,
+      effectiveModel
+    ),
   });
 
   if (preserveCacheControl) {
@@ -3672,6 +3714,7 @@ async function handleChatCoreInner({
     if (isKimiCapacityObservation(headers)) return;
     const code = (upstreamErrorBody as { error?: { code?: unknown } } | null)?.error?.code;
     if (isAntigravityRequestRefusal(provider, statusCode, code)) return;
+    learnToolLimitFromError(provider, statusCode, message, log);
     const isSafetyRefusal = isProviderSafetyRefusalBody(statusCode, upstreamErrorBody);
 
     let errorType = isSafetyRefusal
@@ -4155,6 +4198,7 @@ async function handleChatCoreInner({
       provider,
       providerRequestCapture,
       reqLogger,
+      routingLabels,
       resilienceSettings,
       retryAfterHeaderMaxMs,
       sessionAffinityKey,
@@ -4200,6 +4244,7 @@ async function handleChatCoreInner({
     const nonStreamingOutcome = await runNonStreamingResponse({
       finalizePendingRow,
       agentContext,
+      contentNoLog,
       reportSignatureFailure,
       geminiPromptCacheMode,
       isScopedGeminiCacheTarget,
@@ -4232,6 +4277,7 @@ async function handleChatCoreInner({
       credentials,
       currentModel,
       customToolNames,
+      toolSearchToolNames,
       describeMalformedNonStream,
       detectMalformedNonStream,
       echoModel,
@@ -4298,6 +4344,7 @@ async function handleChatCoreInner({
       recordNonStreamingUsageStats,
       reportMalformed200,
       reqLogger,
+      routingLabels,
       requestToolIdentityMap,
       retryAfterHeaderMaxMs,
       resolveReportedServiceTier,
@@ -4366,7 +4413,9 @@ async function handleChatCoreInner({
     agentGoalPolicy,
     modelInfo,
     forcedConnectionId,
+    usedConnectionIds,
     apiKeyInfo,
+    contentNoLog,
     attachCompressionUsageReceiptAfterAnalytics,
     body,
     bodyForCacheWrite,
@@ -4385,6 +4434,7 @@ async function handleChatCoreInner({
     credentials,
     currentModel,
     customToolNames,
+    toolSearchToolNames,
     echoModel,
     effectiveModel,
     effectiveServiceTier,
@@ -4420,6 +4470,7 @@ async function handleChatCoreInner({
     reasoningReplayHistory,
     releaseTurnExecution,
     reqLogger,
+    routingLabels,
     requestToolIdentityMap,
     resolveReportedServiceTier,
     semanticCacheEnabled,

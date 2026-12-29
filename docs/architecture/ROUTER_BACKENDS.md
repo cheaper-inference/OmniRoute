@@ -109,9 +109,11 @@ and 17). Reaching them through a public tunnel is `403` by design.
 
 ## Axis B — relay routing backend (dispatch side)
 
-Only the relay proxy path `/api/v1/relay/chat/completions` selects a dispatch
-backend; the main `/api/v1/chat/completions` surface never consults
-`routingBackend.ts`.
+The relay proxy path `/api/v1/relay/chat/completions` selects a dispatch backend.
+`/v1/chat/completions` and `/v1/messages` read the same setting through
+`src/shared/services/bifrost/bifrostRouting.ts` and keep some requests on the native
+pipeline: see
+[Bifrost endpoints](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
 - **Selection** (`resolveRelayRoutingBackend`): a single global env toggle —
   `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}.

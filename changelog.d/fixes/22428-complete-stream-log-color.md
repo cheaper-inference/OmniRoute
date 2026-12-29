@@ -1,1 +1,0 @@
-- **fix(sse):** Color the entire completed STREAM line green for every provider when terminal colors are enabled.

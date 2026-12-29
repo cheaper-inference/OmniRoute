@@ -1,1 +1,0 @@
-- **fix(dashboard):** in the provider health matrix, a provider with calls in the selected period never scores above its success rate; one with 0% success used to show a score of 100%

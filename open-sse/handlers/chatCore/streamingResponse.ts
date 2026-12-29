@@ -120,6 +120,7 @@ import {
 
 import { updateFromHeaders, updateFromResponseBody } from "../../services/rateLimitManager.ts";
 import * as localLimiterErrors from "../../services/rateLimitManager/errors.ts";
+import { inheritNoSameConnectionReplayResponse } from "../../utils/noReplayResponse.ts";
 import {
   markBlocked as markAccountSemaphoreBlocked,
   PIPELINE_ACCOUNT_BLOCK_MS,
@@ -180,6 +181,7 @@ export async function runStreamingResponse(deps: StreamingDeps) {
   if (result?.carry?.providerResponse && result.response?.response) {
     inheritCodexResponseFence(result.carry.providerResponse, result.response.response);
     inheritApiKeyFailureFence(result.carry.providerResponse, result.response.response);
+    inheritNoSameConnectionReplayResponse(result.carry.providerResponse, result.response.response);
   }
   return result;
 }
@@ -225,6 +227,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     provider,
     providerRequestCapture,
     reqLogger,
+    routingLabels,
     resilienceSettings,
     retryAfterHeaderMaxMs,
     sessionAffinityKey,
@@ -302,6 +305,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
       provider,
       model: billingModel,
       strategy: isCombo ? (comboStrategy ?? "combo") : "direct",
+      ...routingLabels,
       latencyMs: Date.now() - startTime,
       status,
       connectionId: getCurrentConnectionId(),
@@ -711,6 +715,9 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
           ...result,
           errorType: upstreamErrorType,
           errorCode: upstreamErrorCode,
+          // The response had already arrived: a later failure is mid-response, not a
+          // pre-response drop (#23766).
+          ...(providerResponse ? { afterUpstreamResponse: true } : {}),
         },
         carry: {
           upstreamHttpSelection,
@@ -734,7 +741,9 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     );
     localLimiterErrors.markTrustedLocalRateLimitResponse(result.response, error);
     return {
-      response: result,
+      // A response that already arrived makes a later failure mid-response, not a
+      // pre-response drop (#23766).
+      response: providerResponse ? { ...result, afterUpstreamResponse: true } : result,
       carry: {
         upstreamHttpSelection,
         translatedBody,
@@ -1291,8 +1300,9 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
             upstreamErrorBody,
             { passthrough: sourceFormat === FORMATS.CLAUDE }
           ),
-          // Raw headers for the Claude quota-scope decision only (see claudeScopeHeaders.ts). Not
-          // `upstreamHeaders`: the custom-node replay policy reads that one as an upstream answer.
+          // Raw headers for the Claude quota-scope decision (claudeScopeHeaders.ts) and the
+          // custom-node replay policy's positive "5xx answered by the node" signal (#23766).
+          // Not `upstreamHeaders`: that field is the definite upstream error answer.
           rawUpstreamHeaders: providerResponse.headers,
         },
         carry: {

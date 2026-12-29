@@ -1,1 +1,0 @@
-- **fix(images):** a masked image-edit Combo with a built-in OpenAI target no longer falls back to a target that drops the mask, and invalid native OpenAI edit options (`output_format`, `frame_count`, `frame_duration_ms`) return 400 before the upstream call ([#22906](https://github.com/cheaper-inference/OmniRoute/pull/22906))

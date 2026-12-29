@@ -63,8 +63,16 @@ const WORKTREE_SEGMENTS = ["/.claude/worktrees/", "/.worktrees/"];
 const INSTRUCTION_ROLES: ReadonlySet<string> = new Set(["system", "developer"]);
 const USER_ROLES: ReadonlySet<string> = new Set(["user"]);
 
+function isList(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
+function isRecord(value: unknown): value is JsonRecord {
+  return typeof value === "object" && value !== null && !isList(value);
+}
+
 function asRecord(value: unknown): JsonRecord {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
+  return isRecord(value) ? value : {};
 }
 
 /** Single line, no control characters, capped length; null when nothing usable is left. */
@@ -80,7 +88,7 @@ function readHeader(headers: HeaderSource, name: string, maxChars: number): stri
 
 function textOfContent(content: unknown): string {
   if (typeof content === "string") return content.slice(0, MAX_SCAN_CHARS);
-  if (!Array.isArray(content)) return "";
+  if (!isList(content)) return "";
   let text = "";
   for (const part of content) {
     const partText = asRecord(part).text;
@@ -92,11 +100,7 @@ function textOfContent(content: unknown): string {
 
 /** Chat `messages` or Responses `input` entries, capped to the first few. */
 function conversationEntries(body: JsonRecord): JsonRecord[] {
-  const entries = Array.isArray(body.messages)
-    ? body.messages
-    : Array.isArray(body.input)
-      ? body.input
-      : [];
+  const entries = isList(body.messages) ? body.messages : isList(body.input) ? body.input : [];
   return entries.slice(0, MAX_SCANNED_ENTRIES).map(asRecord);
 }
 
@@ -329,13 +333,15 @@ export interface SessionTurnInput {
   streamStatus?: number;
   agentContext: AgentContext | null | undefined;
   apiKeyInfo: { noLog?: boolean } | null | undefined;
+  /** Resolved no-log state (key flag, `x-omniroute-no-log` header or combo opt-out). */
+  noLog?: boolean;
 }
 
 /**
  * Simplified conversation turn to store for the request's agent session, or null. Stored only
- * when AGENT_SESSION_MESSAGES_ENABLED is on, the request has an agent identity, the key is not
- * `noLog` and a streamed reply finished with 200. The prompt comes from the raw client body
- * (compression and compaction rewrite the pipeline body), like call logs.
+ * when AGENT_SESSION_MESSAGES_ENABLED is on, the request has an agent identity, neither the key
+ * nor the request is `noLog` and a streamed reply finished with 200. The prompt comes from the
+ * raw client body (compression and compaction rewrite the pipeline body), like call logs.
  */
 export function resolveSessionTurn(input: SessionTurnInput): AgentSessionTurn | null {
   if (isFusionPanelCall()) return null; // a panel reply never reaches the client
@@ -344,7 +350,8 @@ export function resolveSessionTurn(input: SessionTurnInput): AgentSessionTurn | 
     discardSessionTurnAttempt(rawBody, input.agentContext);
     return null;
   }
-  if (!hasAgentIdentity(input.agentContext) || input.apiKeyInfo?.noLog === true) return null;
+  if (input.noLog === true || input.apiKeyInfo?.noLog === true) return null;
+  if (!hasAgentIdentity(input.agentContext)) return null;
   if (!isFeatureFlagEnabled("AGENT_SESSION_MESSAGES_ENABLED")) return null;
   try {
     const promptBody = rawBody && extractUserTurnText(rawBody).text ? rawBody : input.body;
@@ -355,7 +362,7 @@ export function resolveSessionTurn(input: SessionTurnInput): AgentSessionTurn | 
       requestKey: sessionTurnRequestKey(rawBody),
       attemptSeq: sessionTurnAttemptSeq(input.agentContext),
     };
-  } catch (error) {
+  } catch (error: unknown) {
     defaultLogger.debug("AGENT_SESSION", "session turn extraction failed", {
       error: error instanceof Error ? error.message : String(error),
     });

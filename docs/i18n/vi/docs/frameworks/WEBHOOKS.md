@@ -23,12 +23,36 @@ Loại `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) xác định cá
 | `proxy.pool.exhausted`    | Mọi thành viên của phạm vi nhóm proxy đều được đặt sang một bên                                        |
 | `provider.reset_redeemed` | Tự động áp dụng đặt lại ngân hàng đã đổi tín dụng đặt lại hoặc đặt lại phiên Claude hàng tuần          |
 | `provider.exhausted`      | Mọi tài khoản của nhà cung cấp đang hạ nhiệt (tối đa một lần cho mỗi nhà cung cấp cứ sau 10 phút)      |
+| `connection.auth_failed`  | Một tài khoản xác thực không thành công hoặc cần xác thực lại (yêu cầu đăng ký rõ ràng)                |
 | `token.refresh_failed`    | Làm mới mã thông báo OAuth không thành công đối với kết nối của nhà cung cấp (yêu cầu đăng ký rõ ràng) |
 | `test.ping`               | Sự kiện tổng hợp được điểm cuối thử nghiệm sử dụng                                                     |
 
 Đăng ký chấp nhận `"*"` cho các sự kiện tiêu chuẩn. Thêm `"token.refresh_failed"` một cách rõ ràng để nhận thông báo làm mới OAuth, kể cả khi đăng ký `"*"`. Cảnh báo làm mới mang theo nhà cung cấp, kết nối ID và phân loại `refresh_failed` cố định. Thông tin xác thực và chi tiết lỗi ngược dòng được loại trừ.
 
 > Lưu ý: bộ điều phối API có dây, nhưng các địa điểm gọi sản xuất cho một số sự kiện không phải `test.ping` vẫn đang cập bến. Kiểm tra `grep dispatchEvent` để xem đường dẫn nào hiện đang gọi bộ điều phối trong bản phát hành của bạn.
+
+### `connection.auth_failed`
+
+Đặt tên cho một tài khoản (kết nối) của nhóm nhà cung cấp không xác thực được, để nhà điều hành biết về thông tin đăng nhập bị thu hồi trong khi bộ định tuyến tiếp tục phục vụ khách hàng từ các tài khoản khác. Hai nguồn gửi nó:
+
+- `stage: "request"`: một yêu cầu trực tiếp đã nhận được phán quyết xác thực 401/403 cho tài khoản này và bộ định tuyến đã tiếp tục. Tối đa một lần cho mỗi tài khoản cứ sau 10 phút. Yêu cầu có mã thông báo được làm mới kịp thời và thử lại thành công sẽ không gửi gì cả.
+- `needsReauth: true`: trạng thái của tài khoản được chuyển sang `expired` (mã thông báo làm mới bị từ chối, mã thông báo làm mới bị thiếu, thông tin đăng nhập bị thu hồi). Gửi một lần mỗi tập, không bao giờ bị trừ; `stage` là `"request"` khi một yêu cầu trực tiếp gửi tài khoản và `"refresh"` để làm mới lý lịch và kiểm tra tình trạng. Một nhà cung cấp đã nghỉ hưu không được báo cáo.
+
+```json
+{
+  "provider": "codex",
+  "connectionId": "conn-a",
+  "account": "ali*******@*******com",
+  "stage": "refresh",
+  "status": null,
+  "code": "refresh_token_reused",
+  "needsReauth": true
+}
+```
+
+`account` là tên hiển thị của kết nối hoặc email ẩn của nó. `code` là một mã máy ngắn (mã lỗi ngược dòng hoặc lớp lỗi của OmniRoute); văn bản miễn phí bị loại bỏ. Tải trọng không bao giờ mang mã thông báo, mã thông báo làm mới hoặc nội dung phản hồi ngược dòng.
+
+Giống như `token.refresh_failed`, sự kiện này không nằm trong phạm vi đăng ký `*` : webhook chỉ nhận được sự kiện này khi danh sách sự kiện của nó có tên `connection.auth_failed`.
 
 ## Ngành kiến trúc
 

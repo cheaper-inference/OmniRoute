@@ -6,7 +6,6 @@ import {
   mergeUpstreamExtraHeaders,
   type ExecuteInput,
   type ExecutorLog,
-  type ProviderCredentials,
 } from "./base.ts";
 import { PROVIDERS, OAUTH_ENDPOINTS, HTTP_STATUS, FETCH_TIMEOUT_MS } from "../config/constants.ts";
 import { scrubProxyAndFingerprintHeaders } from "../services/antigravityHeaderScrub.ts";
@@ -30,7 +29,7 @@ import {
 import { persistCreditBalance, getAllPersistedCreditBalances } from "@/lib/db/creditBalance";
 import { setConnectionRateLimitUntil } from "@/lib/db/providers";
 import { markAntigravityModelQuotaExhausted } from "../services/antigravityFamilyCooldown.ts";
-import { cleanModelName } from "./antigravity/modelResolution.ts";
+import { cleanModelName, getFreshAccountModelIds } from "./antigravity/modelResolution.ts";
 export { cleanModelName } from "./antigravity/modelResolution.ts";
 import { resolveAntigravityOutputCap } from "./antigravityOutputCap.ts";
 export { MAX_ANTIGRAVITY_OUTPUT_TOKENS } from "./antigravityOutputCap.ts";
@@ -44,6 +43,8 @@ import {
 } from "../services/antigravityProjectPersist.ts";
 import {
   getAntigravityModelFallbacks,
+  isAntigravityEffortTier,
+  isAntigravityEffortTierSelectionEnabled,
   selectAntigravityEffortTier,
 } from "../config/antigravityModelAliases.ts";
 import {
@@ -52,6 +53,7 @@ import {
 } from "../services/cloudCodeThinking.ts";
 import { buildGeminiTools } from "../translator/helpers/geminiToolsSanitizer.ts";
 import { sanitizeGeminiPartFunctionResponse } from "../translator/request/openai-to-gemini/helpers.ts";
+import { modelIdRejectsForcedToolChoice } from "../utils/toolChoice.ts";
 import { logger } from "../utils/logger.ts";
 import { readErrorBodyText } from "../utils/error.ts";
 import {
@@ -154,10 +156,10 @@ interface AntigravityContent {
   [key: string]: unknown;
 }
 
-export type AntigravityCredentials = ProviderCredentials & {
-  projectId?: string | null;
-  expiresIn?: number;
-};
+// AntigravityCredentials lives in ./antigravity/credentials.ts (shared with
+// executeAttempt.ts). Re-exported so existing importers keep working.
+export type { AntigravityCredentials } from "./antigravity/credentials.ts";
+import type { AntigravityCredentials } from "./antigravity/credentials.ts";
 
 type AntigravityChunkContent = Record<string, unknown> & {
   role?: string;
@@ -342,6 +344,32 @@ function asRecord(value: unknown): Record<string, unknown> | null {
   return value && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : null;
+}
+
+/**
+ * Decide the `toolConfig` this Antigravity request should carry.
+ *
+ * The Claude 5.5/5.6, Fable 5.x and Mythos 5.1 families reject forced function-calling
+ * modes (`ANY`/tool). For those models keep only an explicit `NONE` (the caller asked to
+ * disable tools); otherwise omit toolConfig so the upstream default `AUTO` still exposes
+ * the declared tools — the shape the native `agy` client sends (#23896). Other models keep
+ * the historical `VALIDATED` default while honoring any config the translator already
+ * derived from the caller's tool_choice. Claude honors only `NONE` there: Antigravity lists
+ * these as thinking models, and Anthropic refuses a forced tool while thinking is on.
+ */
+function resolveAntigravityToolConfig(model: string, tools: unknown, incoming: unknown): unknown {
+  const hasTools = Array.isArray(tools) && tools.length > 0;
+  if (!hasTools) return incoming;
+  const incomingConfig = asRecord(incoming);
+  const functionCallingConfig = asRecord(incomingConfig?.functionCallingConfig);
+  const mode =
+    typeof functionCallingConfig?.mode === "string" ? functionCallingConfig.mode.toUpperCase() : "";
+  if (modelIdRejectsForcedToolChoice(model)) {
+    return mode === "NONE" ? incomingConfig : undefined;
+  }
+  const isClaude = model.toLowerCase().includes("claude");
+  if (incomingConfig && (!isClaude || mode === "NONE")) return incomingConfig;
+  return { functionCallingConfig: { mode: "VALIDATED" } };
 }
 
 /**
@@ -616,8 +644,10 @@ function sanitizeAntigravityGeminiRequest(
   const geminiTools = buildGeminiTools(request.tools);
   if (geminiTools) {
     clean.tools = geminiTools;
-    clean.toolConfig = { functionCallingConfig: { mode: "VALIDATED" } };
-  } else if (asRecord(request.toolConfig)) {
+  }
+  // Preserve the toolConfig decided in transformRequest (omitted for rejecting models
+  // when the caller did not explicitly disable tools) instead of forcing VALIDATED here.
+  if (asRecord(request.toolConfig)) {
     clean.toolConfig = request.toolConfig;
   }
 
@@ -728,6 +758,9 @@ function resolveAntigravityFallbackChain(input: AntigravityExecuteInput, upstrea
 type AntigravityAttemptContext = {
   url: string;
   model: string;
+  /** Original translated reasoning_effort: lets a 404 discovery-sync retry re-resolve
+   * the account-catalog tier instead of falling back to the unsteered model. */
+  requestedEffort?: unknown;
   /** Pre-serialization headers (built by buildHeaders + mergeUpstreamExtraHeaders) — the
    * credits-retry re-serializes from these, NOT from `finalHeaders` (already fingerprinted). */
   headers: Record<string, string>;
@@ -1088,15 +1121,17 @@ export class AntigravityExecutor extends BaseExecutor {
     });
 
     const safetySettings = getAntigravitySafetySettings(normalizedRequest?.safetySettings);
+    const toolConfig = resolveAntigravityToolConfig(
+      upstreamModel,
+      normalizedRequest?.tools,
+      normalizedRequest?.toolConfig
+    );
     const rawTransformedRequest = {
       ...normalizedRequest,
       ...(contents.length > 0 && { contents }),
       sessionId: identity.sessionId,
       ...(safetySettings !== undefined && { safetySettings }),
-      toolConfig:
-        Array.isArray(normalizedRequest?.tools) && normalizedRequest.tools.length > 0
-          ? { functionCallingConfig: { mode: "VALIDATED" } }
-          : normalizedRequest?.toolConfig,
+      toolConfig,
     };
 
     // Note: sanitizeAntigravityGeminiRequest() applies a Claude-only field whitelist
@@ -1149,13 +1184,23 @@ export class AntigravityExecutor extends BaseExecutor {
     } = normalizedBody;
 
     const requestType = _requestType === "image_gen" ? "image_gen" : "agent";
+    // `stripCloudCodeThinkingConfig` deletes reasoning_effort for Claude/gpt-oss/tab
+    // models and specs without thinking, but the client still requested a tier: read
+    // the raw envelope effort so those families steer the same as Gemini ones.
+    const tierEffort = bodyRecord.reasoning_effort;
+    const accountModelIds =
+      isAntigravityEffortTierSelectionEnabled() &&
+      isAntigravityEffortTier(tierEffort) &&
+      credentials?.connectionId
+        ? await getFreshAccountModelIds(credentials.connectionId)
+        : undefined;
     const envelope: AntigravityRequestEnvelope = {
       project: projectId,
       requestId: identity.requestId,
       request: transformedRequest,
       // Opt-in tier steering: with ANTIGRAVITY_EFFORT_TIER_SELECTION the client's
-      // reasoning_effort (destructured above) picks the tier sibling when one exists.
-      model: selectAntigravityEffortTier(upstreamModel, _reasoningEffort),
+      // reasoning_effort picks the tier sibling when one exists.
+      model: selectAntigravityEffortTier(upstreamModel, tierEffort, accountModelIds),
       userAgent: getAntigravityEnvelopeUserAgent(credentials),
       requestType,
       ...stripAntigravityHarnessTelemetry(passthroughFields),
@@ -1670,6 +1715,7 @@ export class AntigravityExecutor extends BaseExecutor {
         const outcome = await this.runAntigravityAttempt({
           url,
           model,
+          requestedEffort: (body as Record<string, unknown> | null | undefined)?.reasoning_effort,
           headers,
           transformedBody,
           credentials,
@@ -1744,6 +1790,7 @@ export class AntigravityExecutor extends BaseExecutor {
     const {
       url,
       model,
+      requestedEffort,
       headers,
       transformedBody,
       credentials,
@@ -1771,7 +1818,8 @@ export class AntigravityExecutor extends BaseExecutor {
       retryAttemptsByUrl[urlIndex],
       physicalSendCounter,
       correlationId,
-      quotaAutoPing
+      quotaAutoPing,
+      requestedEffort
     );
 
     if (quotaAutoPing) return this.finishAntigravityAttempt(ctx, response, finalHeaders);

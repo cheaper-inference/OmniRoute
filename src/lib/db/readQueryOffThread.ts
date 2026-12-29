@@ -7,7 +7,8 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { Worker } from "node:worker_threads";
 
-import { getDbInstance } from "./core";
+import { DbRestoreInProgressError, getDbInstance } from "./core";
+import { trackDbFileUser } from "./dbFileUsers";
 import { executeReadQuery, type ReadQueryName, type ReadQueryParams } from "./readQueries";
 import type { ReadQueryReply, ReadQueryRequest } from "./readQueryWorker";
 
@@ -43,8 +44,10 @@ export async function runReadQueryInWorker(
   name: ReadQueryName,
   params?: ReadQueryParams
 ): Promise<unknown[]> {
+  if (globalThis.__omnirouteDbSwapInProgress) throw new DbRestoreInProgressError();
   // Reflect.construct keeps Next/Turbopack from tracing the runtime-selected worker path.
   const worker = Reflect.construct(Worker, [pathToFileURL(resolveReadQueryWorker())]) as Worker;
+  void trackDbFileUser(new Promise<void>((resolve) => worker.once("exit", () => resolve())));
   return new Promise<unknown[]>((resolve, reject) => {
     const fail = (reason: string) => reject(new Error(`Read query worker ${reason}`));
     worker.once("message", (reply: ReadQueryReply) =>

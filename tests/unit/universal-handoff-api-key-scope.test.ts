@@ -317,16 +317,39 @@ for (const strategy of ["least-used", "strict-random", "random"]) {
     const { a, b } = await setup(strategy);
     const sessionId = scope("ext:rot-1", a.id);
     assert.ok(sessionId);
-    // These strategies switch models on their own; keep going until A has a row.
-    for (let i = 0; i < 20 && !handoffDb.hasActiveHandoff(sessionId, "scope-pri"); i++) {
-      await turn({ key: a.key, sessionId: "rot-1", messages: msgsA });
-      await new Promise((resolve) => setTimeout(resolve, 30));
-    }
-    await waitForHandoff(sessionId);
+    // These strategies pin one target for the conversation, so a turn loop cannot be relied on
+    // to switch and write a summary. The row is seeded instead: what this test decides is whether
+    // the keyed scope serves it, not how the summary came to exist (the priority case covers that
+    // end to end). The recorded last model is one the combo never routes to, so the injection does
+    // not depend on which target the strategy happens to pick.
+    handoffDb.recordSessionModelUsage(
+      sessionId,
+      "scope-pri",
+      "anthropic/claude-3-haiku",
+      "anthropic"
+    );
+    handoffDb.upsertHandoff({
+      sessionId,
+      comboName: "scope-pri",
+      fromAccount: "universal:gemini/gemini-2.5-flash",
+      summary: `handoff ${SECRET_A}`,
+      keyDecisions: [],
+      taskProgress: "",
+      activeEntities: [],
+      messageCount: 1,
+      model: "gemini/gemini-2.5-flash",
+      warningThresholdPct: 0,
+      generatedAt: new Date().toISOString(),
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+    });
     for (let i = 0; i < 12; i++) {
       const bCalls = await turn({ key: b.key, sessionId: "rot-1", messages: benign });
       assert.equal(sees(bCalls, SECRET_A), false, `B read A's summary on turn ${i + 1}`);
     }
+    // The seeded row must be servable at all, or "B does not see it" would hold for the wrong
+    // reason.
+    const aCalls = await turn({ key: a.key, sessionId: "rot-1", messages: benign });
+    assert.equal(sees(aCalls, SECRET_A), true, "A's own summary was never served");
   });
 }
 

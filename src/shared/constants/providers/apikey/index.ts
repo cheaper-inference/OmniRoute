@@ -11,6 +11,7 @@ import { APIKEY_PROVIDERS_BF16 } from "./bf16";
 import { APIKEY_PROVIDERS_EMPIRIOLABS } from "./empiriolabs";
 import { APIKEY_PROVIDERS_TRUSTEDROUTER } from "./trustedrouter";
 import { APIKEY_PROVIDERS_FLEXAI } from "./flexai";
+import { APIKEY_PROVIDERS_FASTRUN } from "./fastrun";
 import { APIKEY_PROVIDERS_FRONTIER } from "./frontier-labs";
 import { APIKEY_PROVIDERS_INFERENCE } from "./inference-hosts";
 import { APIKEY_PROVIDERS_ENTERPRISE } from "./enterprise-cloud";
@@ -34,7 +35,10 @@ import { APIKEY_PROVIDERS_RADAR_V2_09_W02 } from "./radar-v2-09-w02";
 import { APIKEY_PROVIDERS_COVERAGE_W20C } from "./coverage-w20c";
 import { APIKEY_PROVIDERS_RADAR_V2_09_W05 } from "./radar-v2-09-w05";
 import { APIKEY_PROVIDERS_RADAR_V2_09_W03 } from "./radar-v2-09-w03";
+import { APIKEY_PROVIDERS_COVERAGE_M3 } from "./coverage-m3";
+import { APIKEY_PROVIDERS_COVERAGE_M4 } from "./coverage-m4";
 import { APIKEY_PROVIDERS_COVERAGE_D1 } from "./coverage-d1";
+import { APIKEY_PROVIDERS_COVERAGE_W12 } from "./coverage-w12";
 
 export const APIKEY_PROVIDERS = {
   ...APIKEY_PROVIDERS_GATEWAYS,
@@ -44,6 +48,7 @@ export const APIKEY_PROVIDERS = {
   ...APIKEY_PROVIDERS_EMPIRIOLABS,
   ...APIKEY_PROVIDERS_TRUSTEDROUTER,
   ...APIKEY_PROVIDERS_FLEXAI,
+  ...APIKEY_PROVIDERS_FASTRUN,
   ...APIKEY_PROVIDERS_FRONTIER,
   ...APIKEY_PROVIDERS_INFERENCE,
   ...APIKEY_PROVIDERS_ENTERPRISE,
@@ -67,5 +72,8 @@ export const APIKEY_PROVIDERS = {
   ...APIKEY_PROVIDERS_COVERAGE_W20C,
   ...APIKEY_PROVIDERS_RADAR_V2_09_W05,
   ...APIKEY_PROVIDERS_RADAR_V2_09_W03,
+  ...APIKEY_PROVIDERS_COVERAGE_M3,
+  ...APIKEY_PROVIDERS_COVERAGE_M4,
+  ...APIKEY_PROVIDERS_COVERAGE_W12,
   ...APIKEY_PROVIDERS_COVERAGE_D1,
 };

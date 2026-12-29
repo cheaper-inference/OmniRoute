@@ -143,66 +143,66 @@ A2A 스킬 `list-capabilities`는 45개 스킬 전체 카탈로그를 마크다�
 
 ---
 
-## 카탈로그 — 45개 스킬 ID
+## 카탈로그 — 45 스킬 IDs
 
-### API 스킬(23)
+### API 기술 (23)
 
-| ID                     | 영역            | 진입점                              |
-| :--------------------- | :-------------- | :---------------------------------- |
-| `omni-auth`            | auth            | 인증 + 세션 관리                    |
-| `omni-providers`       | providers       | 제공자 연결 관리                    |
-| `omni-models`          | models          | 모델 카탈로그 및 기능               |
-| `omni-combos-routing`  | combos-routing  | 콤보 라우팅 전략                    |
-| `omni-api-keys`        | api-keys        | API 키 관리                         |
-| `omni-usage-logs`      | usage-logs      | 사용량 및 비용 로그                 |
-| `omni-budget`          | budget          | 예산 보호 장치                      |
-| `omni-settings`        | settings        | 전역 설정                           |
-| `omni-proxies`         | proxies         | 프록시 풀 관리                      |
-| `omni-cache`           | cache           | 시맨틱 + 프롬프트 캐시              |
-| `omni-compression`     | compression     | 컨텍스트 압축 엔진                  |
-| `omni-context-rtk`     | context-rtk     | RTK 압축                            |
-| `omni-resilience`      | resilience      | 회로 차단기 + 쿨다운                |
-| `omni-cli-tools`       | cli-tools       | CLI 도구 REST 프록시                |
-| `omni-tunnels`         | tunnels         | 터널 관리                           |
-| `omni-sync-cloud`      | sync-cloud      | 클라우드 동기화                     |
-| `omni-db-backups`      | db-backups      | 데이터베이스 백업                   |
-| `omni-webhooks`        | webhooks        | 웹후크 이벤트 디스패처              |
-| `omni-mcp`             | mcp             | MCP 서버(도구 110개, 전송 방식 3개) |
-| `omni-agents-a2a`      | agents-a2a      | A2A 에이전트 프로토콜               |
-| `omni-version-manager` | version-manager | 버전 및 업데이트 관리               |
-| `omni-inference`       | inference       | 직접 추론 / 완성                    |
+| ID                     | 영역            | 진입점                         |
+| :--------------------- | :-------------- | :----------------------------- |
+| `omni-auth`            | 인증            | 인증 + 세션 관리               |
+| `omni-providers`       | 공급자          | 공급자 연결 관리               |
+| `omni-models`          | 모델            | 모델 카탈로그 및 기능          |
+| `omni-combos-routing`  | 콤보 라우팅     | 콤보 라우팅 전략               |
+| `omni-api-keys`        | API 키          | API 키 관리                    |
+| `omni-usage-logs`      | 사용 로그       | 사용량 및 비용 로그            |
+| `omni-budget`          | 예산            | 예산 경비원                    |
+| `omni-settings`        | 설정            | 전역 설정                      |
+| `omni-proxies`         | 프록시          | 프록시 풀 관리                 |
+| `omni-cache`           | 은닉처          | 시맨틱 + 프롬프트 캐시         |
+| `omni-compression`     | 압축            | 컨텍스트 압축 엔진             |
+| `omni-context-rtk`     | 컨텍스트-RTK    | RTK 압축                       |
+| `omni-resilience`      | 회복력          | 회로 차단기 + 쿨다운           |
+| `omni-cli-tools`       | CLI 도구        | CLI 도구 REST 프록시           |
+| `omni-tunnels`         | 터널            | 터널 관리                      |
+| `omni-sync-cloud`      | 동기화 클라우드 | 클라우드 동기화                |
+| `omni-db-backups`      | DB 백업         | 데이터베이스 백업              |
+| `omni-webhooks`        | 웹훅            | 웹훅 이벤트 디스패처           |
+| `omni-mcp`             | mcp             | MCP 서버(도구 110개, 전송 3개) |
+| `omni-agents-a2a`      | agents-a2a      | A2A 에이전트 프로토콜          |
+| `omni-version-manager` | 버전 관리자     | 버전 및 업데이트 관리          |
+| `omni-inference`       | 추론            | 직접 추론/완성                 |
 
-### CLI 스킬(21)
+### CLI 기술 (21)
 
-| ID                    | 영역               | CLI 명령 루트           |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | 영역              | CLI 명령 루트           |
+| :-------------------- | :---------------- | :---------------------- |
+| `cli-serve`           | 클라이서브        | `omniroute serve`       |
+| `cli-health`          | CLI 건강          | `omniroute health`      |
+| `cli-providers`       | cli 제공업체      | `omniroute providers`   |
+| `cli-keys`            | CLI 키            | `omniroute keys`        |
+| `cli-models`          | CLI 모델          | `omniroute models`      |
+| `cli-chat`            | 클라이챗          | `omniroute chat`        |
+| `cli-routing`         | CLI 라우팅        | `omniroute combo`       |
+| `cli-resilience`      | CLI 탄력성        | `omniroute resilience`  |
+| `cli-compression`     | CLI 압축          | `omniroute compression` |
+| `cli-contexts`        | CLI 컨텍스트      | `omniroute contexts`    |
+| `cli-cost-usage`      | CLI 비용 사용량   | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp           | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a           | `omniroute a2a`         |
+| `cli-tunnel`          | CLI 터널          | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-백업-동기화   | `omniroute backup`      |
+| `cli-policy-audit`    | CLI 정책 감사     | `omniroute policy`      |
+| `cli-batches`         | CLI 배치          | `omniroute batches`     |
+| `cli-eval`            | 임상 평가         | `omniroute eval`        |
+| `cli-plugins-skills`  | cli 플러그인 기술 | `omniroute plugin`      |
+| `cli-setup`           | CLI 설정          | `omniroute setup`       |
+| `cli-skill-collector` | CLI 설정          | `omniroute skills`      |
 
 ### 구성 워크플로(1)
 
-| ID                 | 영역             | 진입점                  |
-| :----------------- | :--------------- | :---------------------- |
-| `config-codex-cli` | config-codex-cli | Codex CLI 구성 워크플로 |
+| ID                 | 영역            | 진입점                  |
+| :----------------- | :-------------- | :---------------------- |
+| `config-codex-cli` | 구성-코덱스-cli | Codex CLI 구성 워크플로 |
 
 ---
 

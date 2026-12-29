@@ -172,6 +172,39 @@ test("rebaseMirrorPaths is idempotent", () => {
   assert.equal(rebaseMirrorPaths(once, ctx), once);
 });
 
+const flagLink = (href: string, flag: string, label: string) =>
+  `  <a href="${href}"><img src="${flag}" width="30" alt="${label}" title="${label}"></a>`;
+
+test("the English flag of the README language block leads to the English README", () => {
+  const source = [
+    flagLink("README.md", "docs/assets/flags/us.svg", "English (en)"),
+    flagLink("docs/i18n/ar/README.md", "docs/assets/flags/sa.svg", "العربية (ar)"),
+    flagLink("docs/i18n/ja/README.md", "docs/assets/flags/jp.svg", "日本語 (ja)"),
+  ].join("\n");
+  const expected = [
+    flagLink("../../../README.md", "../../assets/flags/us.svg", "English (en)"),
+    flagLink("../ar/README.md", "../../assets/flags/sa.svg", "العربية (ar)"),
+    // the mirror's own flag keeps pointing at the mirror itself
+    flagLink("README.md", "../../assets/flags/jp.svg", "日本語 (ja)"),
+  ].join("\n");
+  const exists = (p: string) => repo.has(p) || /^docs\/assets\/flags\/(sa|jp)\.svg$/.test(p);
+  assert.equal(rebaseMirrorPaths(source, { ...ctx, exists }), expected);
+  // a second pass must not send the mirror's own flag to English
+  assert.equal(rebaseMirrorPaths(expected, { ...ctx, exists }), expected);
+});
+
+test("an English flag already written with a self link is repaired, other self links are not", () => {
+  const broken = flagLink("README.md", "../../assets/flags/us.svg", "英語 (en)");
+  assert.equal(
+    rebaseMirrorPaths(broken, ctx),
+    flagLink("../../../README.md", "../../assets/flags/us.svg", "英語 (en)")
+  );
+  const own = "[この文書](README.md) and [top](README.md#top)";
+  assert.equal(rebaseMirrorPaths(own, ctx), own);
+  const literal = `\`${broken.trim()}\``;
+  assert.equal(rebaseMirrorPaths(literal, ctx), literal);
+});
+
 test("rebaseMirrors repairs mirrors of root sources and skips mirrors of docs pages", async () => {
   const root = mkdtempSync(path.join(os.tmpdir(), "mirror-paths-"));
   try {

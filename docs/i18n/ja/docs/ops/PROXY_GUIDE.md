@@ -131,34 +131,34 @@ OmniRouteがアップストリームプロバイダーにリクエストを送�
 
 ---
 
-## プロキシレジストリ（CRUD）
+## プロキシ レジストリ (CRUD)
 
-プロキシレジストリは、すべてのプロキシを保存するSQLiteテーブル（`proxy_registry`）です。各プロキシには以下のフィールドがあります。
+プロキシ レジストリは、すべてのプロキシを保存するSQLiteテーブル (`proxy_registry`) です。各プロキシには次のものがあります。
 
-| フィールド | 型     | 説明                                  |
-| ---------- | ------ | ------------------------------------- |
-| `id`       | UUID   | 一意の識別子                          |
-| `name`     | 文字列 | 人が判読できるラベル                  |
-| `type`     | 文字列 | プロトコル: `http`、`https`、`socks5` |
-| `host`     | 文字列 | プロキシのホスト名またはIP            |
-| `port`     | 整数   | ポート番号                            |
-| `username` | 文字列 | 認証ユーザー名（保存時に暗号化）      |
-| `password` | 文字列 | 認証パスワード（保存時に暗号化）      |
-| `region`   | 文字列 | 地理的リージョンのラベル              |
-| `notes`    | 文字列 | 自由記述のメモ                        |
-| `status`   | 文字列 | `active`または`inactive`              |
-| `source`   | 文字列 | `manual`または`oneproxy`              |
+| 分野       | タイプ | 説明                                    |
+| ---------- | ------ | --------------------------------------- |
+| `id`       | UUID   | 一意の識別子                            |
+| `name`     | 弦     | 人間が読めるラベル                      |
+| `type`     | 弦     | プロトコル: `http`、 `https`、 `socks5` |
+| `host`     | 弦     | プロキシのホスト名またはIP              |
+| `port`     | 整数   | ポート番号                              |
+| `username` | 弦     | 認証ユーザー名 (保存時に暗号化される)   |
+| `password` | 弦     | 認証パスワード (保存時は暗号化されます) |
+| `region`   | 弦     | 地理的地域ラベル                        |
+| `notes`    | 弦     | 自由記述メモ                            |
+| `status`   | 弦     | `active`または`inactive`                |
+| `source`   | 弦     | `manual`または`oneproxy`                |
 
 ### プロキシの作成
 
-**ダッシュボードから:**
+**ダッシュボード経由:**
 
-1. **設定 → プロキシ**に移動します
-2. **プロキシを追加**をクリックします
-3. タイプ、ホスト、ポート、および任意の認証情報を入力します
-4. 保存します
+1. に行く**設定→プロキシ**
+2. クリック**プロキシの追加**
+3. タイプ、ホスト、ポート、およびオプションの認証資格情報を入力します。
+4. 保存
 
-**APIから:**
+**API経由:**
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies \
@@ -186,19 +186,23 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **注:** 明示的に空でない置換値を送信しない限り、認証情報は保持されます。`username`/`password`に空文字列を送信した場合、保存済みの値が維持されます。
+HTTP、 HTTPSおよびSOCKS5の場合は、保存された資格情報を保持するために`username`および`password`を省略します。明示的に空の文字列を指定すると、そのフィールドがクリアされます。
+
+### リレーの編集
+
+Cloudflare、 Vercelおよび Deno の場合は、同じリレーの信頼できるエンドポイントにのみホストを変更します。 OmniRoute 、そのリレーの資格情報を構成されたホストに送信します。通常の編集では、暗号化された表現も含めて保存されます。ダッシュボードはオペレーターのメモを個別に編集します。空のメモまたは null メモは、そのテキストのみを消去します。 1,000 文字の制限には、プライベート メタデータが含まれます。バックエンドを切り替えるには、別のエントリを作成します。
 
 ### プロキシの削除
 
 ```bash
-# プロキシがいずれかのスコープに割り当てられている場合は失敗
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# 強制削除（割り当ても削除）
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### プロキシの一覧表示
+### プロキシのリスト表示
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
@@ -207,17 +211,17 @@ curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ### スコープへのプロキシの割り当て
 
 ```bash
-# グローバルスコープに割り当て
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# 特定のプロバイダーに割り当て
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# 特定の接続/キーに割り当て
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
@@ -225,17 +229,17 @@ curl -X PUT http://localhost:20128/api/settings/proxy \
 
 ### 有効なプロキシの解決
 
-指定した接続にどのプロキシが使用されるかを確認します。
+特定の接続にどのプロキシが使用されるかを確認します。
 
 ```bash
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-解決されたプロキシが、そのレベル（`account`、`provider`、または`global`）およびソースとともに返されます。
+解決されたプロキシとそのレベル (`account`、 `provider`、または`global`) およびソースを返します。
 
 ### 一括割り当て
 
-1つのプロキシを複数のプロバイダーまたは接続に一括で割り当てます。
+1 つのプロキシを複数のプロバイダーまたは接続に一度に割り当てます。
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
@@ -247,25 +251,25 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### インポート/エクスポート
+### Import/Export
 
-プロキシは**バックアップ/復元**システムに含まれます。OmniRoute設定をエクスポートする場合:
+プロキシは**Backup/Restore**システム。 OmniRoute構成をエクスポートする場合:
 
-1. **ダッシュボード → 設定 → バックアップ**に移動します
-2. **エクスポート**をクリックします — プロキシレジストリと割り当ても含まれます
-3. 復元するには、**インポート**をクリックしてバックアップファイルをアップロードします
+1. に行く**ダッシュボード→設定→バックアップ**
+2. クリック**輸出**—プロキシ レジストリと割り当てが含まれます
+3. 復元するには、クリックします**輸入**そしてバックアップファイルをアップロードします
 
-プロキシレジストリは、**host+portによるupsert**もサポートしています。すでに存在するプロキシ（ホストとポートが同じ）をインポートすると、重複を作成する代わりに既存のプロキシが更新されます。
+プロキシレジストリもサポートしています**ホストの+ポートによる upsert** —すでに存在するプロキシ (同じホストとポート) をインポートすると、複製は作成されずに更新されます。
 
-### レガシーマイグレーション
+### レガシーの移行
 
-以前のバージョン（レジストリ導入前）でプロキシを設定していた場合、OmniRoute はそれらを自動的に移行します。
+古いバージョン (プレレジストリ) でプロキシを構成した場合、 OmniRouteそれらを自動的に移行します。
 
 ```
-従来の key_value ストア → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-この処理は、アップグレード後の初回起動時に一度だけ実行されます。再実行するには、`migrateLegacyProxyConfigToRegistry({ force: true })` を使用してください。
+これは、アップグレード後の最初の起動時に 1 回発生します。 `migrateLegacyProxyConfigToRegistry({ force: true })`を使用して再実行します。
 
 ---
 

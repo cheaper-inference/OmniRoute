@@ -109,3 +109,39 @@ test("an expired connection does not turn into a request without a key", async (
   assert.equal(response.status, 401);
   assert.deepEqual(calls, []);
 });
+
+// Two connections of the same provider, on two servers. Only the second-choice one has the model.
+const OTHER_BASE_URL = "http://127.0.0.1:18991/v1";
+
+for (const provider of ["llama-cpp", "ollama-local", "lemonade"]) {
+  for (const withKey of [false, true]) {
+    for (const defaultModel of [undefined, "other-model"]) {
+      const title = [
+        withKey ? "with keys" : "without keys",
+        defaultModel ? "preferred connection has another default model" : "no default model",
+      ].join(", ");
+
+      test(`${provider}: a synced model stays on the server that has it (${title})`, async () => {
+        await seedSynced(provider, { priority: 2, ...(withKey ? { apiKey: "local-key" } : {}) });
+        await providersDb.createProviderConnection({
+          provider,
+          authType: "apikey",
+          name: "preferred",
+          isActive: true,
+          testStatus: "active",
+          priority: 1,
+          providerSpecificData: { baseUrl: OTHER_BASE_URL },
+          ...(withKey ? { apiKey: "other-key" } : {}),
+          ...(defaultModel ? { defaultModel } : {}),
+        });
+
+        const response = await createEmbeddingResponse({ model: provider + "/e", input: "hello" });
+
+        assert.equal(response.status, 200, await response.clone().text());
+        assert.deepEqual(calls, [
+          { url: BASE_URL + "/embeddings", authorization: withKey ? "Bearer local-key" : null },
+        ]);
+      });
+    }
+  }
+}

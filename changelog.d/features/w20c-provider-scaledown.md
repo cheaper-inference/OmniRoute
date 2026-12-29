@@ -1,1 +1,0 @@
-- Add ScaleDown support for summarization and structured extraction through `/v1/chat/completions`.

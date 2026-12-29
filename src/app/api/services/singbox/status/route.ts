@@ -17,7 +17,9 @@ type ServiceRow = Awaited<ReturnType<typeof getServiceRow>>;
 // every `??` fallback: live supervisor status wins, then the version_manager row,
 // then the static default.
 
-function runtimeFields(live: ServiceStatus | null) {
+function runtimeFields(
+  live: ServiceStatus | null
+): Required<Pick<ServiceStatus, "pid" | "health" | "startedAt" | "adopted">> {
   if (!live) return { pid: null, health: "unknown", startedAt: null, adopted: false };
   return {
     pid: live.pid ?? null,
@@ -74,7 +76,7 @@ export async function GET(): Promise<Response> {
       adopted: runtime.adopted,
       autoRestartAdopted: settings.autoRestartAdopted,
     });
-  } catch (err) {
+  } catch (err: unknown) {
     const msg = sanitizeErrorMessage(err instanceof Error ? err.message : String(err));
     return createErrorResponse({ status: 500, message: msg });
   }

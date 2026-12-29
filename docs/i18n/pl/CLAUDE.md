@@ -6,25 +6,8 @@
 
 @AGENTS.md
 
-**Wszystkie zasady projektu znajdują się w [`AGENTS.md`](AGENTS.md)** — jedyne źródło prawdy dla każdego asystenta AI ; powyższy import już go ładuje. Nie dodawaj tutaj ponownie reguł projektu. Wszystko poniżej dotyczy ONLY do Claude Code — udoskonaleń operacyjnych reguł już zdefiniowanych w `AGENTS.md`.
-
-## Izolacja drzewa roboczego — Claude Specyfika kodu
-
-- Potwierdź gałąź podstawową u operatora poprzez `AskUserQuestion` (twarda reguła #19), chyba że już ci powiedział.
-- Utwórz drzewo robocze za pomocą `scripts/dev/new-worktree.sh <branch> <confirmed-base>` (ląduje pod `.claude/worktrees/`, tworzy dowiązania twarde `node_modules` i kopiuje `.husky/_`), a następnie wywołuje `EnterWorktree` z jego `path`. Zawsze przekazuj bazę: bez niej skrypt wybiera najwyższy `release/*`, który może nie być tym, który potwierdził operator. Drzewo robocze, które `EnterWorktree` tworzy samodzielnie, nie ma ani twardych dowiązań, ani haków, więc nie działa w nim żadna bramka przed zatwierdzeniem.
+Zasady wspólne dla wszystkich autorów znajdują się w [AGENTS.md](../../../AGENTS.md). Powyższy import ładuje je.
 
 ## Subagenci i git
 
-Every subagent that touches git (Agent tool or Workflow script) gets Hard Rule #22a's `git stash` ban verbatim in its prompt — the recorded recurrence of the stash incident came through a subagent.
-
-## Planowanie artefaktów — supermoce zastępuje ścieżki
-
-Umiejętności supermocy ogłaszają domyślne wartości w ramach `docs/superpowers/plans/`, `docs/superpowers/specs/` i `docs/research/`. Przepisz każdy z nich na jego odpowiednik `_tasks/` w `AGENTS.md` → „Artefakty planowania i badań” przed zapisaniem i zatwierdź go za pomocą `git -C _tasks …`, nigdy w głównym repozytorium.
-
-## Pliki Scratcha — `_artifacts/`, a nie `/tmp`
-
-Ten projekt zastępuje notatnik sesji uprzęży (`/tmp/claude-*/…`). Zapisuj pliki tymczasowe, eksporty —, wygenerowane zipy, jednorazowe pośrednie wyjścia — do `/home/diegosouzapw/dev/proxys/OmniRoute/_artifacts/`: gitignorowana ścieżka root `_*`, dzięki czemu operator znajdzie i usunie wszystkie zadrapania w jednym miejscu. Zamiast tego trwałe plany, specyfikacje, badania i przekazania trafiają do `_tasks/` (twarda zasada #23).
-
-## Baza czerwona
-
-Aby opróżnić nagromadzony stan czerwony (podstawowa końcówka + red PRs), użyj umiejętności `/sweep-reds`.
+Kiedy oddajesz pracę Gitowi podagentowi, dołącz do jego instrukcji zakaz `git stash` z twardej reguły #22a.

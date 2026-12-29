@@ -33,7 +33,7 @@ Kemampuan utama:
 - Sanitasi respons untuk kompatibilitas ketat dengan OpenAI SDK
 - Normalisasi peran (developer→system, system→user) untuk kompatibilitas lintas penyedia
 - Konversi output terstruktur (json_schema → Gemini responseSchema)
-- Persistensi lokal untuk penyedia, kunci, alias, kombinasi, pengaturan, harga (122 modul DB)
+- Persistensi lokal untuk penyedia, kunci, alias, kombinasi, pengaturan, harga (213 modul DB)
 - Pelacakan penggunaan/biaya dan pencatatan permintaan
 - Sinkronisasi cloud opsional untuk sinkronisasi multi-perangkat/status
 - Daftar izinkan/tolak IP untuk kontrol akses API

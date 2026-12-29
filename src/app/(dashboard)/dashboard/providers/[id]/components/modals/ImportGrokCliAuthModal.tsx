@@ -11,6 +11,7 @@ import {
   SegmentedTabs,
   Textarea,
 } from "@/shared/components";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 
 interface ImportGrokCliAuthModalProps {
   onClose: () => void;
@@ -119,7 +120,7 @@ export default function ImportGrokCliAuthModal({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || t("grokImportFailed"));
+        setError(extractApiErrorMessage(data, t("grokImportFailed")));
         return;
       }
       notify.success(t("grokImportSuccess"));

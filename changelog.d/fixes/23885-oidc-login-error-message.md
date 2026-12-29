@@ -1,1 +1,0 @@
-- **fix(dashboard):** the login page now explains why an OIDC sign-in was rejected (no access, not completed, or not available) instead of showing the plain login form without a message ([#23885](https://github.com/cheaper-inference/OmniRoute/issues/23885))
