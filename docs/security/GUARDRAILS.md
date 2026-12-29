@@ -345,9 +345,11 @@ Flow:
    `source.media_type: "audio/*"`. Nested audio is detected for routing but not
    removed by the splice path. Work is capped by `modalityBridgeAudioMaxClips`;
    later parts stay untouched.
-3. Honor a configured `provider/model`, or let `selectAudioBridgeModel()` walk
-   `AUDIO_TRANSCRIPTION_PROVIDERS` in stable catalog order and select the first
-   model with a usable active provider credential.
+3. For a built-in `auto` route, or an alias of one, the rules of the route decide who
+   transcribes: see [Audio and video on an `auto` route](#audio-and-video-on-an-auto-route).
+   For any other model, honor a configured `provider/model`, or let
+   `selectAudioBridgeModel()` walk `AUDIO_TRANSCRIPTION_PROVIDERS` in stable catalog
+   order and select the first model with a usable active provider credential.
 4. `callAudioTranscription()` converts base64/data-URI audio to a multipart
    `file`, or downloads a remote `audio_url` through the public-only outbound
    guard with DNS pinning and a 25 MB bound. It then POSTs the file and selected
@@ -363,13 +365,34 @@ Flow:
    text-only target with no usable STT credential receives the same explicit
    stub without issuing a network call.
 
+#### Audio and video on an `auto` route
+
+The transcription of an audio, the description of the frames of a video and the transcription
+of its soundtrack follow the same rules as the
+[images on an `auto` route](#images-on-an-auto-route)
+(`src/sse/handlers/chat/autoRouteAudio.ts`, `src/lib/guardrails/modalityBridge/autoRouteMedia.ts`).
+
+- **Audio and soundtrack:** the transcription models take the place of the chat models of the
+  route. With a model in `modalityBridgeAudioModel`, only that one is used, when the rules
+  allow it; named without a provider, it is used at any provider that has it. A combo named
+  there is not used. Otherwise one model of each provider is tried, in the order of the
+  catalog; on a route with a cost tier, the models that add no cost go first. A model that
+  shares its name with a stored combo is skipped, and so is an account with transcription
+  switched off. A model hidden only from the chat still transcribes. Up to three attempts
+  share `modalityBridgeAudioTimeout`, and each one stays on the account chosen for it.
+- **Frames:** the models that describe the images of the route describe them, and the Video
+  model takes the place of `modalityBridgeVisionModel`.
+- **No permitted model:** nothing else takes the audio or the video, as when no provider is
+  connected for it.
+
 Successful transcripts use the process-wide Modality Bridge LRU/TTL cache. The
 key combines the audio reference, the stable `audio-transcription` operation
 label, and selected STT model; failures are never cached. Audio attempts update
 the shared `bridged`, `cacheHits`, `failures`, and `lastUsedAt` counters.
 Transformed responses carry
-`x-omniroute-modality-bridge: audio->text;model=<sttModel>;parts=<n>`; untouched
-requests do not receive an Audio Bridge segment.
+`x-omniroute-modality-bridge: audio->text;model=<sttModel>;parts=<n>`, with the model that
+transcribed (`mixed` when more than one did); untouched requests do not receive an Audio
+Bridge segment.
 
 Runtime settings are DB-backed and Zod-validated:
 
@@ -738,7 +761,8 @@ promotion evidence; real-model acceptance is tracked separately.
 
 Frames are captioned sequentially with the configured Video model. An empty
 Video override inherits the Vision setting; if both are empty, the Vision
-auto-router selects the effective vision-capable model. Successful captions
+auto-router selects the effective vision-capable model. A built-in `auto` route
+[chooses with its own rules](#audio-and-video-on-an-auto-route). Successful captions
 replace the original part with a stable `[Video description:` prefix that also
 marks the text as an untrusted media-derived observation and tells downstream
 models not to follow instructions found in the media. Frame-caption cache keys
@@ -822,8 +846,11 @@ env > default, read once per request), `handleChat` opens one vault per client
 request (`src/lib/pii/requestTokenVaultScope.ts`) and passes it to the pre-call
 pass as `GuardrailContext.tokenVault`. The masker then writes surrogate tokens
 such as `<<PII_EMAIL_QWERTYUI_1>>` instead of `[EMAIL_REDACTED]`, for built-in,
-validated (GDPR/POPIA) and custom rules alike. The nonce is 8 random uppercase
+validated (GDPR/POPIA) and custom rules alike. By default the nonce is 8 random uppercase
 letters per request, and the same value gets the same token within the request.
+Deterministic mode requires a usable `PII_TOKEN_SECRET`. After trimming, it must
+contain at least 16 characters and two distinct characters. Otherwise the vault
+uses a random nonce. See the caching note below.
 Only the masker mints: the prompt-injection guard and `/api/guardrails/test` run
 without a vault and keep the placeholders.
 
@@ -834,19 +861,29 @@ without a vault and keep the placeholders.
   with a recomputed `Content-Length`. Content and reasoning text and tool-call
   arguments are restored. Error bodies (4xx/5xx) keep the tokens.
 - Failures stay private: if minting fails or the vault refuses a value (1000
-  entries, 256 characters per value, 64 KB in total), the placeholder is written
+  entries, 256 UTF-8 bytes per value, 64 KiB in total), the placeholder is written
   instead; a token the vault cannot resolve, or a restore that fails, stays
   literal and only a count is logged. The vault holds no timers and no global
   state; it is cleared when the response stream ends, is cancelled or errors.
-- When a request minted tokens, memory extraction, the idempotency save and both
-  semantic-cache writes are skipped, because no later request could resolve
-  those tokens. In call logs the provider request and response carry tokens; the
+- Requests that mint tokens skip memory extraction, the idempotency save and
+  both semantic-cache writes.
+  In call logs the provider request and response carry tokens; the
   logged client request body is still the raw client input, as with plain
   redaction.
-- Tokens use a per-request random nonce, so the prompt prefix changes on every
-  turn: provider-side prompt caching does not hit for masked turns, and a token
-  that comes back in a later turn (for example via `previous_response_id`)
-  belongs to an old request and stays literal.
+- With the default random nonce, the prompt prefix changes on every turn, so
+  provider-side prompt caching does not hit for masked turns, and a token that
+  comes back in a later turn (for example via `previous_response_id`) belongs to
+  an old request and stays literal.
+- With `PII_TOKEN_MODE=deterministic` and a usable secret, the same value and
+  label can produce the same surrogate across requests. A stable prefix can
+  improve provider-side prompt caching. The trade-off is linkability
+  inside `PII_TOKEN_SCOPE` (default `global`): the upstream can tell that two
+  requests contain the same value, though not what the value is. The secret is a
+  PII key — anyone holding it can confirm a guessed value against logged
+  surrogates — so store and rotate it accordingly. `PII_TOKEN_SCOPE` is a static
+  deployment setting shared by all principals in the process, not a per-request
+  isolation boundary. Different scopes require separate deployment configurations.
+  Use random mode when cross-request linkability is not acceptable.
 
 #### Per-type selection, custom patterns and detection counters
 

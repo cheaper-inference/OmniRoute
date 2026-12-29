@@ -69,13 +69,15 @@ export async function canReusePreselectedChatCredentials(
     | (Parameters<typeof isPreselectedModelAvailabilityCurrent>[0] & {
         connectionId?: string | null;
         provider?: string | null;
+        useNotRecorded?: boolean;
       })
     | null
     | undefined,
   model: string,
   options: CredentialSelectionOptions
 ) {
-  if (!credentials) return false;
+  // An account chosen by a check has not been counted yet, so the dispatch chooses and counts.
+  if (!credentials || credentials.useNotRecorded) return false;
   const activeTurn = getActiveAccountQueueTurn();
   if (
     activeTurn?.isHeld() &&

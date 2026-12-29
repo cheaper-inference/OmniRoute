@@ -137,6 +137,7 @@ const REPLY = {
   nodes: [{ id: "x", name: "x", prefix: "x" }],
   lockedIdentifiers: [],
   skills: [{ id: "x", name: "x" }],
+  execution: { id: "x", status: "success" },
   breakers: [{ name: "x", state: "CLOSED" }],
   window: { now: 0 },
   meta: { degraded: [] },

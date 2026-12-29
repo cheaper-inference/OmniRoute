@@ -61,7 +61,7 @@ async function readImageResponse(
   requestedOutputFormat?: string
 ): Promise<ImageEndpointResult> {
   if (!response.ok) {
-    if (provider === "digitalocean") {
+    if (provider === "digitalocean" || provider === "lumenfall") {
       const { message } = await parseUpstreamError(response, provider);
       return {
         success: false,
@@ -158,6 +158,7 @@ export async function fetchImageEndpoint(
       headers,
       body,
       ...(options.noReplay ? { [PROXY_FETCH_NO_REPLAY]: true } : {}),
+      ...(provider === "lumenfall" ? { redirect: "error" as const } : {}),
       ...(fetchSignal ? { signal: fetchSignal } : {}),
     });
     const result = await readImageResponse(response, provider, log, options.requestedOutputFormat);

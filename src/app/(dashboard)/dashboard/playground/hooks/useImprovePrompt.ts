@@ -51,7 +51,7 @@ export function useImprovePrompt(): UseImprovePrompt {
         }
         const result = (await res.json()) as ImprovePromptResult;
         return result;
-      } catch (err) {
+      } catch (err: unknown) {
         setError(err instanceof Error ? err.message : String(err));
         return null;
       } finally {

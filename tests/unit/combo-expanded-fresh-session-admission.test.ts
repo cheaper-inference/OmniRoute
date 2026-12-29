@@ -1044,13 +1044,12 @@ test("#23360: round-robin alternates the capped accounts of a combo step", async
   const a = await seedAccount("rr-capped-a", 1, null);
   const b = await seedAccount("rr-capped-b", 2, null);
   // Without session affinity the account is chosen before its slot is reserved, with it after.
-  // A `priority` combo without affinity is left out: it checks availability twice, each check
-  // records a use, and with two accounts the second one then serves every request.
   for (const [strategy, sessionAffinityTtlMs] of [
     ["random", 0],
+    ["priority", 0],
     ["priority", 60_000],
   ] as const) {
-    const name = `rr-capped-${strategy}`;
+    const name = `rr-capped-${strategy}-${sessionAffinityTtlMs}`;
     await combosDb.createCombo({
       name,
       strategy,
@@ -1069,7 +1068,7 @@ test("#23360: round-robin alternates the capped accounts of a combo step", async
       assert.equal(response.status, 200, await response.text());
       await new Promise((resolve) => setTimeout(resolve, 5));
     }
-    assert.deepEqual(dispatched, [a.token, b.token, a.token, b.token], strategy);
+    assert.deepEqual(dispatched, [a.token, b.token, a.token, b.token], name);
   }
 });
 

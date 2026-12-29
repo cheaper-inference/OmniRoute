@@ -342,6 +342,26 @@ test("a request that loses the chosen slot chooses again among the free accounts
   });
 });
 
+test("an account that loses its last slot to another request counts no use", async () => {
+  const provider = "strategy-lost-use";
+  const [a, b, c] = await seedAccounts(provider, [2, 2, 2]);
+  await useStrategy(provider, roundRobin);
+  assert.equal(await send(provider), a);
+  await occupy(provider, b, 1, async () => assert.equal(await send(provider), c));
+  assert.equal(Boolean((await getProviderConnectionById(b))?.lastUsedAt), false);
+  assert.equal(await send(provider), b, "it is still b's turn");
+});
+
+test("strict-random keeps the card of an account that loses its last slot", async () => {
+  const provider = "strategy-lost-card";
+  const [a, b] = await seedAccounts(provider, [2, 2]);
+  await useStrategy(provider, { fallbackStrategy: "strict-random" });
+  // Over two accounts the deck always alternates, so after a the next card is b.
+  if ((await send(provider)) !== a) assert.equal(await send(provider), a);
+  await occupy(provider, b, 1, async () => assert.equal(await send(provider), a));
+  assert.equal(await send(provider), b, "b's card is still the next one");
+});
+
 test("a managed lease keeps its fence and its allowed accounts when it has to choose again", async () => {
   const provider = "strategy-lease";
   const [outside, a, leased, b, c] = await seedAccounts(provider, [2, 2, 2, 2, 2]);

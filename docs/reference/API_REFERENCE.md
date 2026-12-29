@@ -153,6 +153,8 @@ curl http://localhost:20128/v1/chat/completions \
 - **Which requests honor it.** Single-model requests (`provider/model`) on
   `/v1/chat/completions`, `/v1/messages` and `/v1/responses`. Combos ignore the header: pin
   an account per combo step through the step's own connection instead.
+  `/v1/audio/transcriptions` also honors it for single-model requests, except that a pinned
+  connection in cooldown does not release the pin.
 - **The pin is strict, not a preference.** The pinned connection is used exclusively. A
   failure inside the request records the account's cooldown but does **not** rotate to a
   sibling account of the same provider.
@@ -706,6 +708,30 @@ Selecting this id (e.g. in a Claude Code config that always attaches a `thinking
 
 ---
 
+### Live catalog reconciliation
+
+Live discovery through the registry models endpoint and the connected-model import response
+can include `discoveryReconciliation` (e.g. `GET /api/providers/{id}/models?refresh=true`):
+`providerModelCount`, `discoveredModelCount`, `excludedByPolicy`, and
+`unusableModelCount`. The counts describe the live upstream result, before
+dashboard filters or imported/custom models are added. An empty live response
+can still report counts even if a cached or built-in catalog is returned as a
+fallback. Cheaper Inference and Inferbase report their known policy exclusions;
+other registry parsers report observed totals without guessing why a row was
+unusable. The diagnostics are omitted when the parser cannot establish the upstream
+count or when a pagination limit or repeated page stops discovery before the end.
+Already fetched models are still returned.
+
+Operators can request `includeExcludedModelIds=true` on the live discovery
+request. This requires management authentication and returns only model IDs
+suitable for diagnostics, not provider credentials or the raw response. If the
+result exceeds the diagnostic limit it also sets `excludedModelIdsTruncated`.
+Default discovery, model sync, and discovery with `excludeHidden=true` do not include excluded IDs.
+
+`GET /v1/models?includeGenerated=true` adds `omniroute_generated: "effort_variant"`
+on generated reasoning-effort aliases already visible to the caller. The
+default OpenAI-compatible catalog is unchanged.
+
 ## Provider Plugin Manifest
 
 ```bash
@@ -1188,7 +1214,8 @@ returned result when `contents.summary` is set. Tavily is recorded at 1 credit (
 ## Web Fetch API
 
 Extract content from a URL via a configured web-fetch provider (Firecrawl, Jina
-Reader, Tavily Extract, TinyFish Fetch, Nimble Extract, Parallel Extract, Keenable Fetch).
+Reader, Tavily Extract, TinyFish Fetch, AnySearch, Context7, Nimble Extract, Parallel Extract,
+Keenable Fetch, DeepSeek Fetch, AI/ML API, Outcrawl Scrape, fastCRW Scrape).
 
 Parallel Extract (`parallel-search`, same API key as Parallel Search) returns Markdown
 only — any other `format` is a `400` — and caps content at 100,000 characters. When
@@ -1211,8 +1238,9 @@ Named combinations use the [`model` routing contract](#named-searchfetch-combina
 above, preserving fetch-specific options and responses.
 
 **Quota-aware fallback (#8297):** when neither `provider` nor `model` is given, the pool
-(`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `nimble-search` →
-`parallel-search` → `keenable-search`) is
+(`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `anysearch-search` →
+`nimble-search` → `parallel-search` → `keenable-search` → `deepseek-search` → `outcrawl` →
+`fastcrw`; `context7` and `aimlapi` answer only when a request names them) is
 walked in fixed
 priority order (fill-first) — a rate-limited-but-configured provider is skipped
 instead of short-circuiting the request, and a retryable/quota upstream failure

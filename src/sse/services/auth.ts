@@ -41,6 +41,7 @@ import {
   isRequestScopedMisalignmentRefusal,
 } from "@omniroute/open-sse/utils/providerSafety.ts";
 import { isMusePolicyRefusal } from "@omniroute/open-sse/services/musePolicyRefusal.ts";
+import { usesMuseOAuthOwnership } from "./museSessionOwnership.ts";
 import { isAntigravityRequestRefusal } from "@omniroute/open-sse/services/antigravity429Guard.ts";
 import {
   buildAllExpiredCredentials,
@@ -1024,7 +1025,7 @@ function recordModelLockoutFailure(...args: Parameters<typeof recordModelLockout
 }
 
 // Strict-Random shuffle deck moved to src/shared/utils/shuffleDeck.ts
-// auth.ts uses getNextFromDeckSync inside the provider-scoped selection mutex.
+// auth.ts plans the next card inside the provider-scoped selection mutex and commits it with the use.
 // Re-export for backwards compat with existing test imports.
 export { fisherYatesShuffle, getNextFromDeckSync as getNextFromDeck };
 // Re-export readHeaderValue and AuthRequestHeaders from headerReader.ts for
@@ -1121,6 +1122,8 @@ async function materializeConnection(
     requestedModel?: string | null;
     selectedByApiKeyPreference?: boolean;
     preferredFallbackAvailable?: boolean;
+    /** Chosen by an availability check: a dispatch must choose again to record the use. */
+    useNotRecorded?: boolean;
   } = {}
 ) {
   const providerSpecificData = await hydrateConnectionProviderSpecificData(connection);
@@ -2631,6 +2634,26 @@ export async function getProviderCredentials(
       providerDefaultConcurrency
     );
 
+    // A use counts when the dispatch chooses the account and holds its slot, so an account that
+    // loses its last slot to another request counts nothing. A lease records it on commit, and a
+    // combo that only asks whether a target can run records nothing. In two cases the check
+    // records the use too. One is Muse with OAuth accounts, where the session's owner is claimed
+    // from the account the check chose. The other is the trial of a switched-off account, because
+    // the dispatch sends with the credentials the check returned. With pinned-session admission
+    // the dispatch chooses again, so that account still counts twice.
+    const checkOnly =
+      options.affinityReadOnly === true &&
+      !options.lease &&
+      explicitProbeKind !== "probe" &&
+      !(provider === "muse-code" && usesMuseOAuthOwnership(activeInventoryConnections));
+    let useNotRecorded = false;
+    let commitUse: (() => Promise<void> | void) | undefined;
+    const recordUse = (commit: () => Promise<void> | void) => {
+      if (options.lease) commitSelectionSideEffects = commit;
+      else if (checkOnly) useNotRecorded = true;
+      else commitUse = commit;
+    };
+
     const chosenByStrategy = !connection || connection === newSessionPin;
     if (connection) {
       // Active lease, API-key preference, or session affinity selected before global routing.
@@ -2659,9 +2682,7 @@ export async function getProviderCredentials(
           );
           // Update lastUsedAt and increment count (await to ensure persistence)
           const nextCount = (connection.consecutiveUseCount || 0) + 1;
-          const commit = planLastUsedCommit(connection, connectionsRaw, nextCount);
-          if (options.lease) commitSelectionSideEffects = commit;
-          else await commit();
+          recordUse(planLastUsedCommit(connection, connectionsRaw, nextCount));
         } else {
           // Pick the least recently used (excluding current if possible)
           // Also penalize accounts with high backoffLevel (previously rate-limited)
@@ -2673,9 +2694,7 @@ export async function getProviderCredentials(
           );
 
           // Update lastUsedAt and reset count to 1 (await to ensure persistence)
-          const commit = planLastUsedCommit(connection, connectionsRaw, 1);
-          if (options.lease) commitSelectionSideEffects = commit;
-          else await commit();
+          recordUse(planLastUsedCommit(connection, connectionsRaw, 1));
         }
       } else {
         // Fallback scenario: excluded an account due to failure
@@ -2688,9 +2707,7 @@ export async function getProviderCredentials(
         );
 
         // Update lastUsedAt and reset count to 1 (await to ensure persistence)
-        const commit = planLastUsedCommit(connection, connectionsRaw, 1);
-        if (options.lease) commitSelectionSideEffects = commit;
-        else await commit();
+        recordUse(planLastUsedCommit(connection, connectionsRaw, 1));
       }
     } else if (strategy === "p2c") {
       const candidatePool = orderedConnections;
@@ -2752,9 +2769,7 @@ export async function getProviderCredentials(
       // call, forever — the opposite of the documented behaviour, and silent.
       // round-robin is the only other strategy that reads lastUsedAt and it has
       // always committed here; least-used now does the same.
-      const commit = planLastUsedCommit(connection, connectionsRaw, 1);
-      if (options.lease) commitSelectionSideEffects = commit;
-      else await commit();
+      recordUse(planLastUsedCommit(connection, connectionsRaw, 1));
     } else if (strategy === "cost-optimized") {
       // Cost Optimized: sort by priority ascending (lower = cheaper/preferred)
       // Future: can be enhanced with actual cost data per provider
@@ -2762,15 +2777,10 @@ export async function getProviderCredentials(
     } else if (strategy === "strict-random") {
       // Strict Random: shuffle deck — uses each account once before reshuffling
       const ids = orderedConnections.map((c) => c.id);
-      if (options.lease) {
-        const plan = planNextFromDeckSync(`conn:${provider}`, ids);
-        connection =
-          orderedConnections.find((c) => c.id === plan.selectedId) || orderedConnections[0];
-        commitSelectionSideEffects = plan.commit;
-      } else {
-        const selectedId = getNextFromDeckSync(`conn:${provider}`, ids);
-        connection = orderedConnections.find((c) => c.id === selectedId) || orderedConnections[0];
-      }
+      const plan = planNextFromDeckSync(`conn:${provider}`, ids);
+      connection =
+        orderedConnections.find((c) => c.id === plan.selectedId) || orderedConnections[0];
+      recordUse(plan.commit);
     } else {
       // Default: fill-first (already sorted by priority in getProviderConnections)
       connection = orderedConnections[0];
@@ -2820,6 +2830,7 @@ export async function getProviderCredentials(
         _leaseRetryWithLockHeld: true,
       });
     }
+    await commitUse?.();
 
     let exclusiveLease: ExclusiveConnectionLease | undefined;
     if (options.lease) {
@@ -2905,6 +2916,7 @@ export async function getProviderCredentials(
       requestedModel,
       selectedByApiKeyPreference,
       preferredFallbackAvailable,
+      ...(useNotRecorded ? { useNotRecorded } : {}),
     });
   } finally {
     selectionLock?.release();

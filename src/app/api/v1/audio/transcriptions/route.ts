@@ -32,6 +32,7 @@ import {
   keylessProviderRejection,
   resolveKeyConnectionScope,
 } from "@/sse/services/keyConnectionScope";
+import { pinConnectionScope } from "@/app/api/v1/_shared/keyScopedRoute";
 import {
   isAllRateLimitedCredentials,
   rateLimitedProviderResponse,
@@ -473,7 +474,7 @@ export async function POST(request) {
     apiKeyId,
     apiKeyName,
     policy.apiKey,
-    allowedConnections,
+    pinConnectionScope(request, allowedConnections),
     request.signal ?? null
   );
 }

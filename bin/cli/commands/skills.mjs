@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { apiFetch } from "../api.mjs";
-import { mcpCallTool, mcpCallToolJson } from "../mcpClient.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
 import { parseTimeoutMs } from "../utils/positiveInteger.mjs";
@@ -70,9 +69,8 @@ export async function runSkillsList(opts, cmd) {
   emit(data.items ?? data, globalOpts, skillSchema, data.data);
 }
 
-export async function runSkillsGet(id, opts, cmd) {
-  const globalOpts = cmd.optsWithGlobals();
-  // the server has no route that reads one skill, only the paged list
+/** The server has no route that reads one skill, only the paged list. */
+async function findSkill(id) {
   for (let page = 1, totalPages = 1; page <= totalPages; page++) {
     const res = await apiFetch(`/api/skills?limit=200&page=${page}`);
     if (!res.ok) {
@@ -81,14 +79,15 @@ export async function runSkillsGet(id, opts, cmd) {
     }
     const data = await res.json();
     const skill = data.skills.find((s) => s.id === id);
-    if (skill) {
-      emit(skill, globalOpts, skillSchema);
-      return;
-    }
+    if (skill) return skill;
     totalPages = data.totalPages;
   }
   process.stderr.write(`Not found: ${id}\n`);
   process.exit(1);
+}
+
+export async function runSkillsGet(id, opts, cmd) {
+  emit(await findSkill(id), cmd.optsWithGlobals(), skillSchema);
 }
 
 export async function runSkillsInstall(opts, cmd) {
@@ -159,12 +158,22 @@ export async function runSkillsExecute(id, opts, cmd) {
     : opts.inputFile
       ? JSON.parse(readFileSync(opts.inputFile, "utf8"))
       : {};
-  const data = await mcpCallToolJson(
-    "omniroute_skills_execute",
-    { skillId: id, input },
-    { timeout: opts.timeout ?? 30000 }
-  );
-  emit(data, globalOpts);
+  const { apiKeyId } = await findSkill(id);
+  const res = await apiFetch("/api/skills/executions", {
+    method: "POST",
+    // the server looks the skill up by ID too, but only among the skills of this owner
+    body: { skillName: id, apiKeyId, input },
+    timeout: opts.timeout,
+    retry: false,
+  });
+  if (!res.ok) {
+    process.stderr.write(`Error: ${res.status}${await errorDetail(res)}\n`);
+    process.exit(1);
+  }
+  const { execution } = await res.json();
+  emit(execution, globalOpts);
+  // the route answers 200 for a skill that throws or times out too
+  if (execution.status !== "success") process.exitCode = 1;
 }
 
 export async function runSkillsExecutions(opts, cmd) {
