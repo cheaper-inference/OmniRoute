@@ -50,29 +50,8 @@ export class GrokMarkupFilter {
         continue;
       }
 
-      let nextStart = -1;
-      let nextEnd = "";
-      for (const marker of BLOCKED_GROK_MARKUP) {
-        const idx = this.buffer.indexOf(marker.start);
-        if (idx >= 0 && (nextStart < 0 || idx < nextStart)) {
-          nextStart = idx;
-          nextEnd = marker.end;
-        }
-      }
-
-      if (nextStart < 0) {
-        if (!flush) {
-          const lastLt = this.buffer.lastIndexOf("<");
-          if (lastLt >= 0 && this.buffer.length - lastLt <= PARTIAL_GROK_MARKER_KEEP) {
-            out += stripLooseGrokMarkup(this.buffer.slice(0, lastLt));
-            this.buffer = this.buffer.slice(lastLt);
-            return out;
-          }
-        }
-        out += stripLooseGrokMarkup(this.buffer);
-        this.buffer = "";
-        return out;
-      }
+      const { nextStart, nextEnd } = this.nextBlockedMarker();
+      if (nextStart < 0) return out + this.drainTail(flush);
 
       out += stripLooseGrokMarkup(this.buffer.slice(0, nextStart));
       this.buffer = this.buffer.slice(nextStart);
@@ -91,6 +70,28 @@ export class GrokMarkupFilter {
     }
 
     return out;
+  }
+
+  private nextBlockedMarker() {
+    let nextStart = -1;
+    let nextEnd = "";
+    for (const marker of BLOCKED_GROK_MARKUP) {
+      const idx = this.buffer.indexOf(marker.start);
+      if (idx >= 0 && (nextStart < 0 || idx < nextStart)) {
+        nextStart = idx;
+        nextEnd = marker.end;
+      }
+    }
+    return { nextStart, nextEnd };
+  }
+
+  private drainTail(flush: boolean): string {
+    const lastLt = flush ? -1 : this.buffer.lastIndexOf("<");
+    const keepPartial = lastLt >= 0 && this.buffer.length - lastLt <= PARTIAL_GROK_MARKER_KEEP;
+    const end = keepPartial ? lastLt : this.buffer.length;
+    const text = stripLooseGrokMarkup(this.buffer.slice(0, end));
+    this.buffer = this.buffer.slice(end);
+    return text;
   }
 
   private longestEndPrefixStart(end: string): number {

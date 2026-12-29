@@ -39,7 +39,7 @@ export async function GET(request: Request) {
       subscriptions: items,
     });
     return Response.json(earlyReasons ? { items: safe, earlyReasons } : { items: safe });
-  } catch (error) {
+  } catch (error: unknown) {
     return createErrorResponseFromUnknown(error, "Failed to list proxy subscriptions");
   }
 }
@@ -48,14 +48,14 @@ export async function POST(request: Request) {
   const authError = await requireManagementAuth(request);
   if (authError) return authError;
   try {
-    const body = await request.json().catch(() => null);
+    const body: unknown = await request.json().catch(() => null);
     const parsed = proxySubscriptionCreateSchema.safeParse(body);
     if (!parsed.success) {
       return Response.json({ error: firstIssueMessage(parsed.error) }, { status: 400 });
     }
     const created = await createSubscription(parsed.data);
     return Response.json(redactSubscriptionRecord(created), { status: 201 });
-  } catch (error) {
+  } catch (error: unknown) {
     return createErrorResponseFromUnknown(error, "Failed to create proxy subscription");
   }
 }

@@ -55,7 +55,7 @@ function parseDomainFilter(domainFilter?: string[]): { includes: string[]; exclu
   return { includes, excludes };
 }
 
-function firecrawlSearchTbs(timeRange?: string): string | undefined {
+export function firecrawlSearchTbs(timeRange?: string): string | undefined {
   if (!timeRange || timeRange === "any") return undefined;
   const map: Record<string, string> = {
     day: "qdr:d",

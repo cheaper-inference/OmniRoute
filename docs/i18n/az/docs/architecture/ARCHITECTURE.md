@@ -33,7 +33,7 @@ O, vahid OpenAI-uyğun son nöqtə (`/v1/*`) təqdim edir və trafiki tərcümə
 - OpenAI SDK ilə sərt uyğunluq üçün cavabların təmizlənməsi
 - Provayderlərarası uyğunluq üçün rolların normallaşdırılması (developer→system, system→user)
 - Strukturlaşdırılmış çıxışın çevrilməsi (json_schema → Gemini responseSchema)
-- Provayderlər, açarlar, ləqəblər, kombinasiyalar, parametrlər və qiymətlər üçün lokal davamlı saxlama (122 DB modulu)
+- Provayderlər, açarlar, ləqəblər, kombinasiyalar, parametrlər və qiymətlər üçün lokal davamlı saxlama (213 DB modulu)
 - İstifadə/xərc izləmə və sorğu jurnallaşdırması
 - Çoxcihazlı/vəziyyət sinxronizasiyası üçün istəyə bağlı bulud sinxronizasiyası
 - API girişinə nəzarət üçün IP icazə siyahısı/blok siyahısı

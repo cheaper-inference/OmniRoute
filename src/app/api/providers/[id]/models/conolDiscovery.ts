@@ -7,31 +7,11 @@ import {
   type ConolModel,
 } from "@omniroute/open-sse/services/conolModels.ts";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
-import { toDiscoveryFailure, type DiscoveryFailure } from "@/shared/discovery/degradedCause";
-
-interface DiscoveryWarnings {
-  cacheWarning?: string;
-  localWarning?: string;
-  /** Why the discovery failed — a code or an HTTP status, never a message. */
-  failure?: DiscoveryFailure;
-}
-
-interface ConolDiscoveryRouteOptions {
-  provider: string;
-  connectionId: string;
-  apiKey: unknown;
-  accessToken: unknown;
-  providerSpecificData: unknown;
-  proxy: unknown;
-  maybeReturnCachedDiscovery: () => Response | null;
-  maybeReturnAutoFetchDisabled: () => Response | null;
-  buildDiscoveryFallbackResponse: (warnings: DiscoveryWarnings) => Response | null;
-  buildResponse: (payload: Record<string, unknown>) => Response;
-  buildApiDiscoveryResponse: (models: ConolModel[]) => Promise<Response>;
-}
+import { toDiscoveryFailure } from "@/shared/discovery/degradedCause";
+import type { DiscoveryRouteOptions } from "./discoveryRouteOptions";
 
 export async function maybeHandleConolModelDiscovery(
-  options: ConolDiscoveryRouteOptions
+  options: DiscoveryRouteOptions<ConolModel>
 ): Promise<Response | null> {
   if (options.provider !== "conol-web" && options.provider !== "cnl") return null;
 

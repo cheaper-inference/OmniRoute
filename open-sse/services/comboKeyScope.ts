@@ -33,10 +33,14 @@ export function isKeyScopeBlockedCredentials(value: unknown): value is KeyScopeB
 export function keyScopeBlockedResponse(provider: string, credentials: unknown): Response {
   const count =
     (isKeyScopeBlockedCredentials(credentials) && Number(credentials.blockedCount)) || 1;
+  // Same tagging as chat's handleNoCredentials — the public code lets combo
+  // executors classify the refusal request-scoped instead of feeding the
+  // global model lockout.
   return errorResponse(
     HTTP_STATUS.FORBIDDEN,
     `[${provider}] ${count} connection(s) exist but are excluded by this API key's ` +
-      `connection allowlist / quota scope — add them to the key in the dashboard, or use a key without that scope`
+      `connection allowlist / quota scope — add them to the key in the dashboard, or use a key without that scope`,
+    { code: "blocked_by_key_policy" }
   );
 }
 

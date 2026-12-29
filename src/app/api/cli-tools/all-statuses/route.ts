@@ -25,6 +25,7 @@ import {
   parseMistralVibeConfig,
   resolveMistralVibeConfigPath,
 } from "@/shared/services/mistralVibeConfig";
+import { readAtomCodeOmniRouteBaseUrl } from "@/shared/services/cliRuntimeAtomCode";
 import { getCached, setCached } from "@/lib/cliTools/batchStatusCache";
 import type { ToolBatchStatus, ToolBatchStatusMap } from "@/shared/types/cliBatchStatus";
 
@@ -75,6 +76,10 @@ async function extractEndpointFromConfig(
 
     if (toolId === "mistral-vibe") {
       return parseMistralVibeConfig(content).provider?.api_base ?? null;
+    }
+
+    if (toolId === "atomcode") {
+      return readAtomCodeOmniRouteBaseUrl(content);
     }
 
     // TOML-based tools (codex, WhyCodes) — do a best-effort text search

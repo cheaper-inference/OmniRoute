@@ -1,37 +1,58 @@
 "use client";
 
-import Icon from "@/shared/components/Icon";
-
-import { useTranslations } from "next-intl";
-import { useState, useEffect } from "react";
-import { useIsElectron } from "@/shared/hooks/useElectron";
-
-/**
- * Forgot Password Page — Phase 8.2
- *
- * Provides recovery methods:
- * - Web/CLI: CLI reset via omniroute-reset-password command + manual database reset
- * - Electron: Data directory reset instructions
- */
-
+import type { ReactNode } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { useDataDir, useIsElectron } from "@/shared/hooks/useElectron";
 // Direct module imports, not the "@/shared/components" barrel (it ships the dashboard shell).
 import Card from "@/shared/components/Card";
+import Icon from "@/shared/components/Icon";
 import { OmniRouteLockup } from "@/shared/components/OmniRouteLogo";
 
+const NPM_COMMAND = "npx omniroute reset-password";
+const DOCKER_COMMAND = "docker exec -it omniroute node bin/reset-password.mjs";
+
+interface ResetCardProps {
+  icon: string;
+  title: string;
+  description: string;
+  command: string;
+  children: ReactNode;
+}
+
+function ResetCard({ icon, title, description, command, children }: ResetCardProps) {
+  const t = useTranslations("auth");
+  return (
+    <Card className="mb-4">
+      <div className="flex items-start gap-4 p-2">
+        <div className="flex items-center justify-center size-10 rounded-lg bg-bg-subtle text-text-muted shrink-0 mt-0.5">
+          <Icon name={icon} size={20} />
+        </div>
+        <div className="flex-1 min-w-0">
+          <h2 className="text-lg mb-1">{title}</h2>
+          <p className="text-sm text-text-muted mb-3">{description}</p>
+          <div className="bg-bg-subtle rounded-lg p-3 mb-3 font-mono text-sm text-text-main border border-border break-words">
+            <code data-reset-command>{command}</code>
+          </div>
+          <p className="text-xs text-text-muted mb-2">{t("resetAppliesSoon")}</p>
+          <div className="text-xs text-text-muted">{children}</div>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+/**
+ * Forgot Password page: the commands that change the saved password.
+ *
+ * The visitor is signed out, so nothing about the server is shown. The data folder comes from the
+ * desktop app itself and appears only there; an app connected to a remote server has none to show.
+ */
 export default function ForgotPasswordPage() {
   const t = useTranslations("auth");
   const isElectron = useIsElectron();
-  const [dataDir, setDataDir] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (isElectron && typeof window !== "undefined" && (window as any).electronAPI?.getDataDir) {
-      (window as any).electronAPI
-        .getDataDir()
-        .then((dir: string) => setDataDir(dir))
-        .catch(() => {});
-    }
-  }, [isElectron]);
+  const { dataDir, loading } = useDataDir();
+  const isLocalDesktopApp = isElectron && (loading || Boolean(dataDir));
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4">
@@ -44,138 +65,42 @@ export default function ForgotPasswordPage() {
           <p className="text-text-muted">{t("resetDescription")}</p>
         </div>
 
-        {isElectron ? (
-          <>
-            {/* Electron: App Reset Method */}
-            <Card className="mb-4">
-              <div className="flex items-start gap-4 p-2">
-                <div className="flex items-center justify-center size-10 rounded-lg bg-bg-subtle text-text-muted shrink-0 mt-0.5">
-                  <Icon name="folder_open" size={20} />
-                </div>
-                <div className="flex-1">
-                  <h2 className="text-lg mb-1">{t("resetViaAppData")}</h2>
-                  <p className="text-sm text-text-muted mb-3">{t("deleteSettingsToReset")}</p>
-                  <ol className="text-sm text-text-muted space-y-2 list-decimal list-inside mb-3">
-                    <li>{t("quitAppCompletely")}</li>
-                    <li>
-                      {t("navigateToAppData")}:
-                      {dataDir ? (
-                        <div className="bg-bg-subtle rounded-lg p-2 mt-1 font-mono text-xs text-text-main border border-border break-all">
-                          {dataDir}
-                        </div>
-                      ) : (
-                        <div className="bg-bg-subtle rounded-lg p-2 mt-1 font-mono text-xs text-text-main border border-border">
-                          <span className="text-text-muted/60">({t("checkAppDataFolder")})</span>
-                        </div>
-                      )}
-                    </li>
-                    <li>
-                      {t("deleteSettingsJson")}{" "}
-                      <code className="bg-bg-subtle px-1 rounded text-text-main">
-                        settings.json
-                      </code>{" "}
-                      ({t("orRemovePasswordHashField")})
-                    </li>
-                    <li>{t("relaunchAppFresh")}</li>
-                  </ol>
-                </div>
-              </div>
-            </Card>
-
-            {/* Electron: Env File Method */}
-            <Card className="mb-6">
-              <div className="flex items-start gap-4 p-2">
-                <div className="flex items-center justify-center size-10 rounded-lg bg-warning-bg text-warning shrink-0 mt-0.5">
-                  <Icon name="settings" size={20} />
-                </div>
-                <div className="flex-1">
-                  <h2 className="text-lg mb-1">{t("alternativeSetPassword")}</h2>
-                  <p className="text-sm text-text-muted mb-3">{t("setNewPasswordViaEnv")}</p>
-                  <ol className="text-sm text-text-muted space-y-2 list-decimal list-inside mb-3">
-                    <li>{t("quitAppCompletely")}</li>
-                    <li>
-                      {t("openServerEnv")}{" "}
-                      <code className="bg-bg-subtle px-1 rounded text-text-main">server.env</code>{" "}
-                      {t("inDataDirectory")}
-                      {dataDir && (
-                        <div className="bg-bg-subtle rounded-lg p-2 mt-1 font-mono text-xs text-text-main border border-border break-all">
-                          {dataDir}/server.env
-                        </div>
-                      )}
-                    </li>
-                    <li>
-                      {t("addOrUpdate")}:
-                      <div className="bg-bg-subtle rounded-lg p-2 mt-1 font-mono text-xs text-text-main border border-border">
-                        INITIAL_PASSWORD={t("newPasswordPlaceholder")}
-                      </div>
-                    </li>
-                    <li>
-                      {t("deleteAndRelaunch")}{" "}
-                      <code className="bg-bg-subtle px-1 rounded text-text-main">
-                        {t("settingsJson")}
-                      </code>{" "}
-                      {t("fromDataDir")}
-                    </li>
-                    <li>{t("relaunchApp")}</li>
-                  </ol>
-                </div>
-              </div>
-            </Card>
-          </>
+        {isLocalDesktopApp ? (
+          <ResetCard
+            icon="terminal"
+            title={t("resetDesktopTitle")}
+            description={t("resetDesktopDescription")}
+            command={NPM_COMMAND}
+          >
+            {dataDir && (
+              <>
+                <p>{t("resetDesktopDataDir")}</p>
+                <p className="mt-1 font-mono text-text-main break-all">{dataDir}</p>
+              </>
+            )}
+          </ResetCard>
         ) : (
           <>
-            {/* Method 1: CLI Reset */}
-            <Card className="mb-4">
-              <div className="flex items-start gap-4 p-2">
-                <div className="flex items-center justify-center size-10 rounded-lg bg-bg-subtle text-text-muted shrink-0 mt-0.5">
-                  <Icon name="terminal" size={20} />
-                </div>
-                <div className="flex-1">
-                  <h2 className="text-lg mb-1">{t("methodCliTitle")}</h2>
-                  <p className="text-sm text-text-muted mb-3">{t("methodCliDescription")}</p>
-                  <div className="bg-bg-subtle rounded-lg p-3 mb-3 font-mono text-sm text-text-main border border-border">
-                    <code>npx omniroute reset-password</code>
-                  </div>
-                  <p className="text-xs text-text-muted">{t("methodCliHint")}</p>
-                </div>
-              </div>
-            </Card>
-
-            {/* Method 2: Database Reset */}
-            <Card className="mb-6">
-              <div className="flex items-start gap-4 p-2">
-                <div className="flex items-center justify-center size-10 rounded-lg bg-warning-bg text-warning shrink-0 mt-0.5">
-                  <Icon name="database" size={20} />
-                </div>
-                <div className="flex-1">
-                  <h2 className="text-lg mb-1">{t("methodManualTitle")}</h2>
-                  <p className="text-sm text-text-muted mb-3">{t("methodManualDescription")}</p>
-                  <ol className="text-sm text-text-muted space-y-2 list-decimal list-inside mb-3">
-                    <li>{t("stopServer")}</li>
-                    <li>
-                      {t("setPasswordInYour")}{" "}
-                      <code className="bg-bg-subtle px-1 rounded text-text-main">.env</code>{" "}
-                      {t("fileLabelSuffix")}
-                      <div className="bg-bg-subtle rounded-lg p-2 mt-1 font-mono text-xs text-text-main border border-border">
-                        INITIAL_PASSWORD={t("newPasswordPlaceholder")}
-                      </div>
-                    </li>
-                    <li>
-                      {t("deleteSettingsFile")}{" "}
-                      <code className="bg-bg-subtle px-1 rounded text-text-main">
-                        data/settings.json
-                      </code>{" "}
-                      ({t("orRemovePasswordHashField")})
-                    </li>
-                    <li>{t("restartServerWithNewPassword")}</li>
-                  </ol>
-                </div>
-              </div>
-            </Card>
+            <ResetCard
+              icon="terminal"
+              title={t("resetNpmTitle")}
+              description={t("resetNpmDescription")}
+              command={NPM_COMMAND}
+            >
+              <p>{t("resetNpmDataDir")}</p>
+            </ResetCard>
+            <ResetCard
+              icon="deployed_code"
+              title={t("resetDockerTitle")}
+              description={t("resetDockerDescription")}
+              command={DOCKER_COMMAND}
+            >
+              <p>{t("resetDockerContainerName")}</p>
+            </ResetCard>
           </>
         )}
 
-        <div className="text-center">
+        <div className="text-center mt-6">
           <Link
             href="/login"
             className="text-sm text-primary hover:underline inline-flex items-center gap-1"

@@ -5,7 +5,8 @@
  * vs. applying OmniRoute's own caching strategy.
  *
  * Client-side caching (e.g., Claude Code) is preserved when:
- * 1. Client is Claude Code or similar caching-aware client
+ * 1. Client is Claude Code or similar caching-aware client, or sent explicit markers that the
+ *    destination honors (see clientSentHonoredCacheControl)
  * 2. Provider supports prompt caching (Anthropic, etc.)
  *
  * Combo membership / routing strategy no longer gates preservation: rewriting a
@@ -450,7 +451,12 @@ const EXPLICIT_CLIENT_MARKER_PROVIDERS = new Set(["digitalocean"]);
 function blocksCarryCacheControl(blocks: unknown): boolean {
   return (
     Array.isArray(blocks) &&
-    blocks.some((block) => !!block && typeof block === "object" && "cache_control" in block)
+    blocks.some(
+      (block) =>
+        !!block &&
+        typeof block === "object" &&
+        (block as { cache_control?: unknown }).cache_control != null
+    )
   );
 }
 
@@ -500,12 +506,23 @@ function countMarkersInBlock(block: unknown): number {
   return own + countMarkersInBlocks((block as { content?: unknown }).content);
 }
 
-/** True when this provider honors client markers and the request body carries at least one. */
+/**
+ * True when the request body carries at least one marker and this destination honors it: a
+ * provider listed above, or an OpenAI-format upstream that accepts `cache_control` (#24555).
+ */
 export function clientSentHonoredCacheControl(
   provider: string | null | undefined,
-  body: unknown
+  body: unknown,
+  targetFormat?: string | null,
+  connectionCacheOverride?: ConnectionCacheOverride | null,
+  model?: string | null
 ): boolean {
-  if (!provider || !EXPLICIT_CLIENT_MARKER_PROVIDERS.has(provider.toLowerCase())) return false;
+  if (!provider) return false;
+  const honorsClientMarkers =
+    EXPLICIT_CLIENT_MARKER_PROVIDERS.has(provider.toLowerCase()) ||
+    (targetFormat?.toLowerCase() === "openai" &&
+      providerHonorsOpenAIFormatCacheControl(provider, connectionCacheOverride, model));
+  if (!honorsClientMarkers) return false;
   const { system, messages, tools } = (body ?? {}) as Record<string, unknown>;
   return (
     blocksCarryCacheControl(system) ||

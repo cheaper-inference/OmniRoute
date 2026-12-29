@@ -87,7 +87,7 @@ export interface IntegrationSetupProps {
   description: string;
   steps: IntegrationSetupStep[];
   /** Application supplies public, credential-free URLs and clipboard content. */
-  assistants: { name: string; href: string; target?: "_blank" | "_self"; description?: string; onClick?: MouseEventHandler<HTMLAnchorElement> }[];
+  assistants: { name: string; href: string; target?: "_blank" | "_self"; description?: string; icon?: ReactNode; onClick?: MouseEventHandler<HTMLAnchorElement> }[];
   /** Shared application launch preferences and native share actions. */
   assistantOptions?: ReactNode;
   /** Persistent handoff feedback and browser fallback supplied by the application. */
@@ -144,7 +144,7 @@ export function IntegrationSetup({ layout = "auto", name, description, steps, as
           <DropdownMenuTrigger asChild><Button type="button" variant="outline"><Sparkles aria-hidden="true" />{labels.askAi}</Button></DropdownMenuTrigger>
           <DropdownMenuContent align="end" scrollable>
             <DropdownMenuLabel>{labels.askAi}</DropdownMenuLabel>
-            {assistants.map(assistant => <DropdownMenuItem key={assistant.name} asChild><a href={assistant.href} target={assistant.target ?? "_blank"} rel="noopener noreferrer" onClick={event => { assistant.onClick?.(event); setAssistantMenuOpen(false); }} aria-description={assistant.description}>{labels.askAssistant(assistant.name)}<ExternalLink aria-hidden="true" /></a></DropdownMenuItem>)}
+            {assistants.map(assistant => <DropdownMenuItem key={assistant.name} asChild><a href={assistant.href} target={assistant.target ?? "_blank"} rel="noopener noreferrer" onClick={event => { assistant.onClick?.(event); setAssistantMenuOpen(false); }} aria-description={assistant.description}>{assistant.icon ? <span aria-hidden="true">{assistant.icon}</span> : null}{labels.askAssistant(assistant.name)}<ExternalLink aria-hidden="true" /></a></DropdownMenuItem>)}
             {assistantOptions && <><DropdownMenuSeparator />{assistantOptions}</>}
             <DropdownMenuSeparator />
             <DropdownMenuItem icon={<Copy />} disabled={pending} onSelect={() => void copy("prompt")}>{labels.copyPromptForAgent}</DropdownMenuItem>

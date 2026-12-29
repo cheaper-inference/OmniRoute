@@ -87,23 +87,26 @@ test("sync mode builds aliases from provider-level synced available models", asy
   assert.equal(aliases["model-a"], "openrouter/shared/model-a");
   assert.equal(aliases["model-b"], "openrouter/shared/model-b");
 });
-test("Crof managed import persists boolean reasoning effort metadata", async () => {
+test("Command Code managed import persists the provider-wide effort metadata", async () => {
   const result = await importManagedModels({
-    providerId: "crof",
-    connectionId: "conn-crof",
+    providerId: "command-code",
+    connectionId: "conn-command-code",
     mode: "sync",
-    fetchedModels: [{ id: "crof-managed-model", reasoning_effort: true }],
+    fetchedModels: [{ id: "command-code-managed-model" }],
   });
 
-  const synced = await modelsDb.getSyncedAvailableModelsForConnection("crof", "conn-crof");
-  assert.deepEqual(synced[0]?.supportedThinkingEfforts, ["none", "low", "medium", "high", "max"]);
+  const synced = await modelsDb.getSyncedAvailableModelsForConnection(
+    "command-code",
+    "conn-command-code"
+  );
+  assert.deepEqual(synced[0]?.supportedThinkingEfforts, ["low", "medium", "high", "xhigh", "max"]);
   assert.equal(synced[0]?.supportsThinking, true);
 
   assert.deepEqual(result.importedModels[0]?.supportedThinkingEfforts, [
-    "none",
     "low",
     "medium",
     "high",
+    "xhigh",
     "max",
   ]);
   assert.equal(result.importedModels[0]?.supportsThinking, true);

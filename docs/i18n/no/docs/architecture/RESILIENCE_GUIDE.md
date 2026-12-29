@@ -818,6 +818,8 @@ For å koble fra en klient fra OmniRoute, følg [Tilbakestill klientkonfigurasjo
 
 Ruting hopper over bekreftede mål og kan fortsatt velge en annen tilkobling eller kombinasjonsmål. Hvis ingen mål fortsatt er kvalifisert på grunn av bekreftet fravær, returnerer direkte chat `404 model_not_found`. Utløpet gir aldri en klientvendt `Retry-After`. Katalogsynlighet og ordinære nedkjølinger administreres separat.
 
+<a id="runtime-state--agent-quick-reference"></a>
+
 ## Runtime state — agent hurtigreferanse
 
 > Flyttet ordrett fra `AGENTS.md` → "Resilience Runtime State" (PR #12743) slik at agentguiden holder seg under kontekstbudsjettet på 40k. Det er den fortettede, agent-vendte visningen av seksjonene ovenfor; de nummererte delene forblir den fullstendige referansen.

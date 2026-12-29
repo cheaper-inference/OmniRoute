@@ -265,11 +265,11 @@ APIルートは`Route → CORS → Zod validation → optional auth → policy �
 | パス                  | 目的                                                                                                              |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()`シングルトン (WALジャーナリング)                                                                 |
-| `db/migrations/`      | 番号付きのべき等な`.sql`移行 (執筆時点で 236 ファイル、 `check-migration-numbering.mjs`番号付けをガードします)    |
+| `db/migrations/`      | 番号付きのべき等な`.sql`移行 (執筆時点で 281 ファイル、 `check-migration-numbering.mjs`番号付けをガードします)    |
 | `db/migrationRunner/` | 移行ランナー                                                                                                      |
 | `db/adapters/`        | SQLiteドライバー アダプター (better-sqlite3、node:sqlite、bun:sqlite、 sql.js)                                    |
 | `db/repositories/`    | SQLiteリポジトリの実装 (コンボ、プレイグラウンド プリセット、ルーティング設定)                                    |
-| `db/<domain>.ts`      | 約 175 のドメイン モジュール (プロバイダー、コンボ、 apiKeys、設定、使用法など) —常にこれらを直接インポートします |
+| `db/<domain>.ts`      | 約 213 のドメイン モジュール (プロバイダー、コンボ、 apiKeys、設定、使用法など) —常にこれらを直接インポートします |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 

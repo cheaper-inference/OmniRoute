@@ -117,27 +117,7 @@ export async function handleTopazImageUpscale({
     appendUnitFloat(formData, "denoise", body.denoise, requestSummary);
     appendUnitFloat(formData, "fix_compression", body.fix_compression, requestSummary);
 
-    if (body.face_enhancement !== undefined && body.face_enhancement !== null) {
-      const enabled = toBoolean(body.face_enhancement);
-      formData.append("face_enhancement", enabled ? "true" : "false");
-      requestSummary.face_enhancement = enabled;
-      // Topaz exposes creativity/strength only when face enhancement is on.
-      if (enabled) {
-        appendUnitFloat(
-          formData,
-          "face_enhancement_creativity",
-          body.creativity ?? body.face_enhancement_creativity,
-          requestSummary,
-          /* percentAware */ true
-        );
-        appendUnitFloat(
-          formData,
-          "face_enhancement_strength",
-          body.face_enhancement_strength,
-          requestSummary
-        );
-      }
-    }
+    appendFaceEnhancement(formData, body, requestSummary);
 
     log?.info?.(
       "IMAGE",
@@ -184,7 +164,10 @@ export async function handleTopazImageUpscale({
       });
     }
 
-    const declared = (response.headers.get("content-type") || "").split(";")[0]!.trim().toLowerCase();
+    const declared = (response.headers.get("content-type") || "")
+      .split(";")[0]!
+      .trim()
+      .toLowerCase();
     const contentType = declared.startsWith("image/") ? declared : sniffImageMime(buffer);
 
     return saveUpscaleSuccessResult({
@@ -195,7 +178,12 @@ export async function handleTopazImageUpscale({
       images: [
         buildUpscaleImageEntry({ buffer, contentType, responseFormat: body.response_format }),
       ],
-      meta: { provider, model, factor, ...(target ? { width: target.width, height: target.height } : {}) },
+      meta: {
+        provider,
+        model,
+        factor,
+        ...(target ? { width: target.width, height: target.height } : {}),
+      },
     });
   } catch (err) {
     const errorText = sanitizeErrorMessage(err instanceof Error ? err.message : String(err));
@@ -225,7 +213,9 @@ function normalizeFactor(body: Record<string, unknown>): number {
 }
 
 function normalizeOutputFormat(value: unknown): string {
-  const raw = String(value ?? "").trim().toLowerCase();
+  const raw = String(value ?? "")
+    .trim()
+    .toLowerCase();
   if (raw === "jpg") return "jpeg";
   return ALLOWED_OUTPUT_FORMATS.includes(raw) ? raw : "png";
 }
@@ -264,8 +254,36 @@ function appendUnitFloat(
   summary[key] = rounded;
 }
 
+function appendFaceEnhancement(
+  formData: FormData,
+  body: Record<string, unknown>,
+  requestSummary: Record<string, unknown>
+): void {
+  if (body.face_enhancement === undefined || body.face_enhancement === null) return;
+  const enabled = toBoolean(body.face_enhancement);
+  formData.append("face_enhancement", enabled ? "true" : "false");
+  requestSummary.face_enhancement = enabled;
+  if (!enabled) return;
+
+  appendUnitFloat(
+    formData,
+    "face_enhancement_creativity",
+    body.creativity ?? body.face_enhancement_creativity,
+    requestSummary,
+    /* percentAware */ true
+  );
+  appendUnitFloat(
+    formData,
+    "face_enhancement_strength",
+    body.face_enhancement_strength,
+    requestSummary
+  );
+}
+
 function toBoolean(value: unknown): boolean {
   if (typeof value === "boolean") return value;
-  const raw = String(value ?? "").trim().toLowerCase();
+  const raw = String(value ?? "")
+    .trim()
+    .toLowerCase();
   return raw === "true" || raw === "1" || raw === "yes" || raw === "on";
 }
