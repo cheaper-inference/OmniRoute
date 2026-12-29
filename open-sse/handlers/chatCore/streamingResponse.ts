@@ -214,6 +214,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     getManagedLeaseFenceErrorCode,
     handleCredentialsRefreshed,
     isCombo,
+    skipSameUrl429Retry,
     isOpencodeClient,
     log,
     managedLease,
@@ -973,6 +974,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
                 ? handleCredentialsRefreshed
                 : onCredentialsRefreshed,
               skipUpstreamRetry: isCombo,
+              skipSameUrl429Retry,
               contextEditing: { enabled: contextEditingEnabled },
               correlationId,
             })
