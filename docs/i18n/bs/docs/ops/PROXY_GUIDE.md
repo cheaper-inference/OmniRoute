@@ -135,32 +135,32 @@ Prvo podudaranje pobjeđuje. To znači da možete postaviti globalni proxy kao r
 
 ## Proxy registar (CRUD)
 
-Proxy registar je SQLite tabela (`proxy_registry`) koja pohranjuje sve vaše proxy-je. Svaki proxy ima:
+Proxy registar je SQLite tabela (`proxy_registry`) koja pohranjuje sve vaše proxy servere. Svaki proxy ima:
 
-| Polje      | Tip     | Opis                                                      |
-| ---------- | ------- | --------------------------------------------------------- |
-| `id`       | UUID    | Jedinstveni identifikator                                 |
-| `name`     | String  | Čitljiva oznaka                                           |
-| `type`     | String  | Protokol: `http`, `https`, `socks5`                       |
-| `host`     | String  | Proxy hostname ili IP adresa                              |
-| `port`     | Integer | Broj porta                                                |
-| `username` | String  | Korisničko ime za autentifikaciju (šifrovano pri pohrani) |
-| `password` | String  | Lozinka za autentifikaciju (šifrovana pri pohrani)        |
-| `region`   | String  | Oznaka geografskog regiona                                |
-| `notes`    | String  | Bilješke u slobodnom tekstu                               |
-| `status`   | String  | `active` ili `inactive`                                   |
-| `source`   | String  | `manual` ili `oneproxy`                                   |
+| Polje      | Tip     | Opis                                               |
+| ---------- | ------- | -------------------------------------------------- |
+| `id`       | UUID    | Jedinstveni identifikator                          |
+| `name`     | String  | Ljudski čitljiva etiketa                           |
+| `type`     | String  | Protokol: `http`, `https`, `socks5`                |
+| `host`     | String  | Proxy hostname ili IP                              |
+| `port`     | Integer | Broj porta                                         |
+| `username` | String  | Auth korisničko ime (šifrirano u mirovanju)        |
+| `password` | String  | Lozinka za autentifikaciju (šifrirana u mirovanju) |
+| `region`   | String  | Oznaka geografske regije                           |
+| `notes`    | String  | Bilješke u slobodnom tekstu                        |
+| `status`   | String  | `active` ili `inactive`                            |
+| `source`   | String  | `manual` ili `oneproxy`                            |
 
-### Kreiranje proxy-ja
+### Kreiranje proxyja
 
-**Putem kontrolne table (Dashboard):**
+**Preko kontrolne table:**
 
-1. Idite na **Settings → Proxy**
-2. Kliknite na **Add Proxy**
-3. Popunite tip, host, port i opcione akreditive za autentifikaciju
-4. Sačuvajte
+1. Idi na** Postavke → Proxy**
+2. Kliknite** Dodaj proxy**
+3. Popunite tip, host, port i opcionalne vjerodajnice
+4. Sačuvaj
 
-**Putem API-ja:**
+**Preko API:**
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies \
@@ -176,7 +176,7 @@ curl -X POST http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-### Ažuriranje proxy-ja
+### Ažuriranje proxyja
 
 ```bash
 curl -X PATCH http://localhost:20128/api/v1/management/proxies \
@@ -188,56 +188,60 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **Napomena:** Akreditivi se čuvaju osim ako eksplicitno ne pošaljete zamjene koje nisu prazne. Slanje praznih stringova za `username`/`password` će zadržati pohranjene vrijednosti.
+Za HTTP, HTTPS i SOCKS5, izostavite `username` i `password` da zadržite pohranjene vjerodajnice. Eksplicitno prazan niz briše to polje.
 
-### Brisanje proxy-ja
+### Uređivanje releja
+
+Za Cloudflare, Vercel i Deno, promijenite host samo u pouzdanu krajnju točku za isti relej. OmniRoute šalje vjerodajnice tog releja konfiguriranom hostu. Uobičajene izmjene ga čuvaju, uključujući njegovu šifriranu reprezentaciju. Kontrolna tabla zasebno uređuje bilješke operatera. Prazne ili nulte bilješke čiste samo taj tekst. Ograničenje od 1.000 znakova uključuje sve privatne metapodatke. Da biste promijenili pozadinu, kreirajte poseban unos.
+
+### Brisanje proxyja
 
 ```bash
-# Neuspješno ako je proxy dodijeljen bilo kojem opsegu
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# Prisilno brisanje (uklanja i dodjele)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### Listanje proxy-ja
+### Listing Proxies
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ```
 
-### Dodjeljivanje proxy-ja opsezima
+### Dodjeljivanje proksija opsegima
 
 ```bash
-# Dodijeli globalnom opsegu
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# Dodijeli specifičnom provajderu
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# Dodijeli specifičnoj konekciji/ključu
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### Razrješavanje efektivnog proxy-ja
+### Rješavanje efektivnog proxyja
 
-Provjerite koji proxy bi se koristio za datu konekciju:
+Provjerite koji proxy bi se koristio za datu vezu:
 
 ```bash
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-Vraća razriješeni proxy sa njegovim nivoom (`account`, `provider` ili `global`) i izvorom.
+Vraća razriješeni proxy s njegovim nivoom (`account`, `provider` ili `global`) i izvorom.
 
-### Masovno dodjeljivanje
+### Bulk Assignment
 
-Dodijelite jedan proxy više provajdera ili konekcija odjednom:
+Dodijelite jedan proxy za više provajdera ili veza odjednom:
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
@@ -249,25 +253,25 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### Uvoz/Izvoz
+### Import/Export
 
-Proxy-ji su uključeni u sistem **Backup/Restore**. Kada izvozite svoju OmniRoute konfiguraciju:
+Proksiji su uključeni u**Backup/Restore** sistem. Kada izvezete svoju OmniRoute konfiguraciju:
 
-1. Idite na **Dashboard → Settings → Backup**
-2. Kliknite na **Export** — proxy registar i dodjele su uključeni
-3. Za vraćanje (restore), kliknite na **Import** i otpremite backup datoteku
+1. Idi na** Kontrolna tabla → Postavke → Backup**
+2. Kliknite** Izvoz** — proxy registar i dodjela su uključeni
+3. Za vraćanje kliknite** Uvoz** i otpremite datoteku sigurnosne kopije
 
-Proxy registar također podržava **upsert po host+portu** — ako uvezete proxy koji već postoji (isti host i port), on se ažurira umjesto kreiranja duplikata.
+Proxy registar također podržava** upsert by host + port** — ako uvezete proxy koji već postoji (isti host i port), on se ažurira umjesto da kreira duplikat.
 
-### Migracija naslijeđenih konfiguracija
+### Naslijeđene migracije
 
-Ako ste konfigurirali proxyje u starijoj verziji (prije registra), OmniRoute ih automatski migrira:
+Ako ste konfigurirali proxy servere u starijoj verziji (pre-registry), OmniRoute ih automatski migrira:
 
 ```
 Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-Ovo se dešava jednom pri prvom pokretanju nakon nadogradnje. Koristite `migrateLegacyProxyConfigToRegistry({ force: true })` za ponovno pokretanje.
+Ovo se dešava jednom prilikom prvog pokretanja nakon nadogradnje. Koristite `migrateLegacyProxyConfigToRegistry({ force: true })` za ponovno pokretanje.
 
 ---
 

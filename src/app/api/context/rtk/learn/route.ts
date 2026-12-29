@@ -6,12 +6,7 @@ import {
 } from "@omniroute/open-sse/services/compression/engines/rtk";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 
-/** Parse a positive `limit` query param, clamped to [1, 2000]; default 500. */
-function parseLimit(value: string | null): number {
-  const n = Number(value);
-  if (!Number.isFinite(n) || n <= 0) return 500;
-  return Math.min(2000, Math.floor(n));
-}
+import { parseSampleLimit } from "../sampleLimit";
 
 /**
  * GET /api/context/rtk/learn?command=<cmd> — suggest an RTK filter draft for a
@@ -33,7 +28,7 @@ export async function GET(request: Request) {
     );
   }
 
-  const limit = parseLimit(url.searchParams.get("limit"));
+  const limit = parseSampleLimit(url.searchParams.get("limit"));
   const targetId = commandToId(command);
   const matching = listRtkCommandSamples({ limit }).filter(
     (sample) => commandToId(sample.command) === targetId

@@ -54,7 +54,9 @@ Independently, `budgetAction` can be `preserve`, `remove`, or `set`. `force` wit
 all recognized effort and budget fields, then sets `reasoning_effort: "none"`, because some
 providers turn thinking on when the field is absent. Providers that reject the literal `none` are
 adjusted at dispatch in `open-sse/executors/base/reasoningEffort.ts`. Command Code maps it to
-`low`, except on Responses-shaped requests (`input` without `messages`), where it keeps `none`. On
+`off` on the models that can turn thinking off (`xiaomi/mimo-v2.6-flash`, `tencent/hy4-flash`)
+and to `low` on the rest, except on Responses-shaped requests (`input` without `messages`), where
+it keeps `none`. On
 Cloudflare Workers AI (`cloudflare-ai`), the models that reject `none` (gpt-oss, qwen3.8,
 nemotron-3, glm-4.7-flash) get `low`; other Workers AI models keep `none`. Dropping the field is
 not an option there, because an absent effort runs the model's default tier. `none` together

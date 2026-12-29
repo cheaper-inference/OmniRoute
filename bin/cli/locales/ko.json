@@ -184,7 +184,9 @@
     "quota": {
       "description": "제공자 할당량 사용량 표시",
       "provider": "제공자 ID로 필터링",
-      "check": "새 요청에 할당량을 사용할 수 있는지 표시"
+      "check": "새 요청에 할당량을 사용할 수 있는지 표시",
+      "subscriptionWindows": "캐시된 구독 Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% ( {resetAt} 재설정 )"
     },
     "agy": {
       "description": "로컬로 로그인한 Antigravity CLI 계정의 할당량 표시",
@@ -1394,5 +1396,14 @@
     "verifyOk": "설치된 모든 팩이 검증되었습니다",
     "verifyFailed": "{count}개의 팩이 검증에 실패했습니다",
     "noneInstalled": "설치된 선택적 팩이 없습니다"
+  },
+  "uninstall": {
+    "description": "OmniRoute 제거: PM2 프로세스를 중지하고 전역 npm 패키지를 제거합니다.",
+    "full": "또한 클라이언트 구성 백업을 복사한 후 데이터 디렉터리를 삭제합니다.",
+    "yes": "묻지 않고 --full 로 데이터 디렉토리 지우기",
+    "needsYes": "--full {dataDir} 지웁니다. 확인하려면 --yes 로 명령을 다시 실행하세요.",
+    "confirmFull": "데이터 디렉토리 {dataDir} 삭제하시겠습니까? 클라이언트 구성 백업이 먼저 복사됩니다.",
+    "cancelled": "제거가 취소되었습니다. 아무것도 변경되지 않았습니다.",
+    "failed": "제거 프로그램을 실행할 수 없습니다: {reason}"
   }
 }

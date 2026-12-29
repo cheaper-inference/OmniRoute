@@ -26,6 +26,23 @@
 有关常规设置说明、限制、故障排除以及特定提供者的身份验证指南，请参阅 **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)**。
 ---
 
+## Kimi API兼容性
+
+Moonshot开放平台API使用提供者ID和模型前缀`kimi`，例如`kimi/k3`。现有的`moonshot/...`请求仍然有效。 Kimi Code、 Kimi Code API-key 和Kimi Web 仍然是独立的集成。
+
+Kimi代码和Kimi代码 API 密钥连接也可以使用Kimi的响应端点。编辑连接并设置**API协议**到**响应兼容**。没有该选择的连接将保留其当前协议。
+
+升级时，迁移`20261115232030_canonical_kimi_provider`保留连接IDs、凭据和自定义基础URLs同时合并保存的API提供者设置、路由目标、访问规则和提供者预算。历史使用情况和通话记录保留其记录的名称。显式Kimi设置可以赢得普通冲突；手动模型覆盖保留优先权。提供者代币预算保留已用的使用量和更严格的启用上限。模型令牌策略独立地保留精确的范围字符串、 IDs、上限、时间表、计数器和重置日志。不兼容的启用提供程序重置计划、冲突的活动Kimi配额窗口或会扩大帐户选择范围的混沌选择器冲突自动停止迁移；在重试升级之前解决这些冲突。不可读的遗留JSON仍然保留。当连接ID与该名称匹配且另一个升级前连接使用相同的原始提供程序名称（包括禁用的覆盖和非活动连接）时，名为`kimi`或`moonshot`的存储混沌覆盖也会停止迁移；在重试之前重命名冲突连接或解决覆盖问题。
+
+模型发现使用所选连接的基础URL，包括CN端点。流和非流客户端都使用上游SSE；非流客户端接收缓冲的JSON。
+
+## 按前缀使用的提供程序
+
+这些提供者使用API密钥连接，并且他们的聊天模型需要提供者前缀：
+
+- **LunaRoute** （`lunaroute/`或`lr/`）涵盖聊天、响应、消息、嵌入、重新排名、音频转录、图像生成和一键图像编辑。例如， `lunaroute/glm-5.3-flash`适用于`/v1/chat/completions`。图像编辑最多接受 4 个参考图像。其决策模型列在[Typed Decisions](../reference/API_REFERENCE.md#typed-decisions)下。
+- **ScaleDown** (`scaledown/`) 在`/v1/chat/completions`上提供`scaledown/summarize`和`scaledown/extract` 。
+
 ## 快速入门：连接您的第一个提供者
 
 ### 可选的首次运行免费提供者设置

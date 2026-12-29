@@ -122,7 +122,13 @@ A kikapcsolásához állítsa be a `"geminiSanitization": false` értéket.
 | Rövid vagy üres `freeOnly` katalógus                   | Nincs felügyeleti jogkivonat vagy egy elutasított token. — beolvassa a frissítési összegző sort (`unmatched-free` count) a gazdagép naplójában |
 | Egy munkamenet rögzítve `opencode-<id>/...` hoz        | A v1 bővítmény közzétette `opencode-<id>`; A v2 közzéteszi `<id>` bare-t, ezért válassza ki újra a modellt `<id>/...` alatt                    |
 
-A környezeti változóknak el kell érniük a nyílt kódú kiszolgáló folyamatát: amikor a gazdagép szolgáltatásként fut, a `opencode models` futtató shell és a szerverkörnyezet különbözik, ezért exportálja azt a kulcsot, ahová a szerver olvassa.
+A környezeti változóknak el kell érniük a nyílt kódú szerverfolyamatot: amikor a gazdagép szolgáltatásként fut, a `opencode models` futtató shell és a szerverkörnyezet különbözik, ezért exportálja a kulcsot oda, ahová a szerver olvassa.
+
+### PDF mellékletek a Codex OAuth modelleken
+
+OpenCode v2 OmniRoute átjáró által hirdetett beviteli módokat használja. A közvetlen OpenAI kapcsolatnak saját katalógusa van, így ugyanaz a modellnév különböző képességeket mutathat. A `cx/` előtag OmniRouteCodex OAuth szolgáltatóját választja ki, nem pedig a közvetlen OpenAI API.
+
+Ha egy `cx/` bejegyzés az átjáró `GET /v1/models` jében csak `text` és `image` tartalmazza `input_modalities` ben, a beépülő modul nem hirdet PDF bemenetet az adott bejegyzéshez. A képmelléklet jelzője nem jelenti PDF támogatást. Ha az átjáró már felsorolja `pdf`, de OpenCode nem, engedje meg a beépülő modulnak, hogy frissítse a gyorsítótárazott katalógusát, majd indítsa újra OpenCode ha a kiválasztó még elavult. A beviteli módok módosítása önmagában frissítheti a gyorsítótárazott katalógust anélkül, hogy újratöltést indítana el a futó gazdagépen. Ha az átjáróban nem szerepel `pdf`, akkor sem frissítés, sem újraindítás nem adja hozzá. Használjon olyan útvonalat, amely kifejezetten hirdeti PDF bemenetet, amikor PDF mellékletekre van szüksége.
 
 ## Lásd még
 

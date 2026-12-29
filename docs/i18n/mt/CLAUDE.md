@@ -6,25 +6,8 @@
 
 @AGENTS.md
 
-**Ir-regoli kollha tal-progett joqoghdu [`AGENTS.md`](AGENTS.md)** — is-sors uniku tal-verità għal kull assistent AI ; l-importazzjoni ta 'hawn fuq diġà tagħbha. Iżżidx mill-ġdid ir-regoli tal-proġett hawn. Kollox hawn taħt japplika ONLY għal Claude Kodiċi — ir-raffinamenti operattivi tar-regoli diġà definiti `AGENTS.md`.
-
-## L-iżolament tas-siġar tax-xogħol — Claude L-ispeċifiċitajiet tal-kodiċi
-
-- Ikkonferma l-fergħa bażi mal-operatur permezz ta' `AskUserQuestion` (Hard Rule #19) sakemm ma jkunux diġà qalulek.
-- Oħloq is-siġra tax-xogħol bi `scripts/dev/new-worktree.sh <branch> <confirmed-base>` (tinżel taħt `.claude/worktrees/`, hard-links `node_modules` u tikkopja `.husky/_`), imbagħad sejjaħ `EnterWorktree` bi `path` tagħha . Dejjem għaddi l-bażi: mingħajrha l-iskrittura jagħżel l-ogħla `release/*`, li jista 'ma jkunx dak li kkonferma l-operatur. Worktree li `EnterWorktree` joħloq waħdu la għandu l-hard links u lanqas il-ganċijiet, għalhekk l-ebda pre-commit gate ma jmur fiha.
+Ir-regoli kondiviżi mill-kontributuri kollha huma fi [AGENTS.md](../../../AGENTS.md). L-importazzjoni hawn fuq tagħbijiethom.
 
 ## Subaġenti u git
 
-Every subagent that touches git (Agent tool or Workflow script) gets Hard Rule #22a's `git stash` ban verbatim in its prompt — the recorded recurrence of the stash incident came through a subagent.
-
-## Ippjanar artifacts — superpotenzi path overrides
-
-Il-ħiliet tas-superpotenzi jħabbru nuqqasijiet taħt `docs/superpowers/plans/`, `docs/superpowers/specs/` u `docs/research/`. Ikteb mill-ġdid kull wieħed għall-ekwivalenti `_tasks/` tiegħu `AGENTS.md` → "Artifatti tal-Ippjanar u r-Riċerka" qabel ma tikteb, u kkommettiha `git -C _tasks …`, qatt fir-repo prinċipali.
-
-## Scratch files — `_artifacts/`, mhux `/tmp`
-
-Dan il-proġett jegħleb is-scratchpad tas-sessjoni tal-arness (`/tmp/claude-*/…`). Ikteb fajls temporanji esportazzjonijiet —, zips iġġenerati, outputs intermedji ta 'darba — sa `/home/diegosouzapw/dev/proxys/OmniRoute/_artifacts/`: mogħdija ta' għerq `_*` gitignored, sabiex l-operatur isib u jħassar il-bidu kollu f'post wieħed. Pjanijiet durabbli, specs, riċerka u hand-offs imorru għal `_tasks/` minflok (Hard Rule #23).
-
-## Bażi ħamra
-
-Biex tbattal stat aħmar akkumulat (ponta bażi + red PRs), uża l-ħila `/sweep-reds`.
+Meta tagħti xogħol Git lil subaġent, inkludi fl-istruzzjonijiet tiegħu l-projbizzjoni fuq `git stash` minn regola iebsa #22a.

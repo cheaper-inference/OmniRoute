@@ -1,5 +1,7 @@
 import test from "node:test";
-import { makeMcpStreamFetch, type McpFetchCall } from "./helpers/mcpStreamMock.ts";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import assert from "node:assert/strict";
 
 const SKILLS_DATA = [
@@ -98,71 +100,93 @@ test("runSkillsList filtra por --enabled", async () => {
   assert.ok(capturedUrl.includes("enabled=true"));
 });
 
-test("runSkillsGet busca /api/skills/:id", async () => {
+test("runSkillsGet finds the skill in the list", async () => {
   let capturedUrl = "";
   const origFetch = globalThis.fetch;
   globalThis.fetch = ((url: string) => {
     capturedUrl = url;
-    return Promise.resolve(makeResp(SKILLS_DATA[0]));
+    return Promise.resolve(makeResp({ skills: SKILLS_DATA, totalPages: 1 }));
   }) as any;
 
   const { runSkillsGet } = await import("../../bin/cli/commands/skills.mjs");
   const out = await captureStdout(() => runSkillsGet("sk_pdf", {}, makeCmd() as any));
 
   globalThis.fetch = origFetch;
-  assert.ok(capturedUrl.includes("/api/skills/sk_pdf"));
+  assert.ok(capturedUrl.includes("/api/skills?"));
   const parsed = JSON.parse(out);
   assert.equal(parsed.id, "sk_pdf");
 });
 
-test("runSkillsEnable usa JSON-RPC tools/call", async () => {
-  const calls: unknown[] = [];
+test("runSkillsEnable and runSkillsDisable send a PUT for the skill", async () => {
+  const requests: { path: string; method?: string; body: unknown }[] = [];
   const origFetch = globalThis.fetch;
-  globalThis.fetch = makeMcpStreamFetch({ toolResult: { ok: true } });
-  const inner = globalThis.fetch;
-  globalThis.fetch = ((url: unknown, init: unknown) => {
-    calls.push({ url: String(url), init });
-    return inner(url, init);
-  }) as any;
+  globalThis.fetch = ((url: string, init: RequestInit) => {
+    const path = new URL(url).pathname;
+    requests.push({ path, method: init.method, body: JSON.parse(String(init.body)) });
+    return Promise.resolve(makeResp({ success: true }));
+  }) as typeof fetch;
 
-  const { runSkillsEnable } = await import("../../bin/cli/commands/skills.mjs");
-  const out = await captureStdout(() => runSkillsEnable("sk_pdf", {}, makeCmd() as any));
+  try {
+    const { runSkillsEnable, runSkillsDisable } = await import("../../bin/cli/commands/skills.mjs");
+    const enabled = await captureStdout(() => runSkillsEnable("sk_pdf", {}, makeCmd()));
+    assert.equal(enabled, "Enabled: sk_pdf\n");
+    const disabled = await captureStdout(() => runSkillsDisable("a/b", { yes: true }, makeCmd()));
+    assert.equal(disabled, "Disabled: a/b\n");
+  } finally {
+    globalThis.fetch = origFetch;
+  }
 
-  globalThis.fetch = origFetch;
-  assert.ok(calls.some((x) => String(x.url).includes("/api/mcp/stream")));
-  const callBody = JSON.parse(
-    calls.find((x) => String(x.init?.body || "").includes("tools/call"))?.init?.body || "{}"
-  );
-  assert.equal(callBody.method, "tools/call");
-  assert.equal(callBody.params.name, "omniroute_skills_enable");
-  assert.equal(callBody.params.arguments.skillId, "sk_pdf");
-  assert.equal(callBody.params.arguments.enabled, true);
-  assert.ok(out.includes("sk_pdf"));
+  assert.equal(requests.length, 2);
+  assert.equal(requests[0].path, "/api/skills/sk_pdf");
+  assert.equal(requests[0].method, "PUT");
+  assert.deepEqual(requests[0].body, { enabled: true });
+  assert.equal(requests[1].path, "/api/skills/a%2Fb");
+  assert.equal(requests[1].method, "PUT");
+  assert.deepEqual(requests[1].body, { enabled: false });
 });
 
-test("runSkillsExecute usa JSON-RPC tools/call", async () => {
-  const calls: unknown[] = [];
+test("runSkillsExecute runs the skill as its owner", async () => {
+  const requests: { path: string; method?: string; body?: Record<string, unknown> }[] = [];
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-skill-input-"));
+  const inputFile = path.join(folder, "input.json");
+  fs.writeFileSync(inputFile, '{"file":"from-disk.pdf"}');
   const origFetch = globalThis.fetch;
-  globalThis.fetch = makeMcpStreamFetch({ toolResult: { result: "ok", output: "parsed" } });
-  const inner = globalThis.fetch;
-  globalThis.fetch = ((url: unknown, init: unknown) => {
-    calls.push({ url: String(url), init });
-    return inner(url, init);
-  }) as any;
+  globalThis.fetch = ((url: string, { method, body }: RequestInit = {}) => {
+    const { pathname } = new URL(url);
+    requests.push({ path: pathname, method, body: body && JSON.parse(String(body)) });
+    return Promise.resolve(
+      makeResp(
+        pathname === "/api/skills"
+          ? { skills: [{ id: "sk_pdf", apiKeyId: "key-1" }], totalPages: 1 }
+          : { execution: { status: "success", output: { text: "parsed" } } }
+      )
+    );
+  }) as typeof fetch;
 
-  const { runSkillsExecute } = await import("../../bin/cli/commands/skills.mjs");
-  await captureStdout(() =>
-    runSkillsExecute("sk_pdf", { input: '{"file":"doc.pdf"}' }, makeCmd() as any)
-  );
+  try {
+    const { runSkillsExecute } = await import("../../bin/cli/commands/skills.mjs");
+    const out = await captureStdout(() =>
+      runSkillsExecute("sk_pdf", { input: '{"file":"doc.pdf"}' }, makeCmd())
+    );
+    assert.deepEqual(JSON.parse(out), { status: "success", output: { text: "parsed" } });
+    await captureStdout(() => runSkillsExecute("sk_pdf", {}, makeCmd()));
+    await captureStdout(() => runSkillsExecute("sk_pdf", { inputFile }, makeCmd()));
+  } finally {
+    globalThis.fetch = origFetch;
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
 
-  globalThis.fetch = origFetch;
-  const callBody = JSON.parse(
-    calls.find((x) => String(x.init?.body || "").includes("tools/call"))?.init?.body || "{}"
-  );
-  assert.equal(callBody.method, "tools/call");
-  assert.equal(callBody.params.name, "omniroute_skills_execute");
-  assert.equal(callBody.params.arguments.skillId, "sk_pdf");
-  assert.deepEqual(callBody.params.arguments.input, { file: "doc.pdf" });
+  assert.equal(requests.length, 6);
+  assert.equal(requests[0].path, "/api/skills");
+  assert.equal(requests[1].path, "/api/skills/executions");
+  assert.equal(requests[1].method, "POST");
+  assert.deepEqual(requests[1].body, {
+    skillName: "sk_pdf",
+    apiKeyId: "key-1",
+    input: { file: "doc.pdf" },
+  });
+  assert.deepEqual(requests[3].body, { skillName: "sk_pdf", apiKeyId: "key-1", input: {} });
+  assert.deepEqual(requests[5].body?.input, { file: "from-disk.pdf" });
 });
 
 test("runSkillsExecutions filtra por skill e status", async () => {
@@ -218,7 +242,7 @@ test("runMarketplaceInstall --yes envia POST sem confirmação", async () => {
   const out = await captureStdout(() =>
     runMarketplaceInstall(
       "pkg_pdf",
-      { yes: true, version: "latest", enable: true },
+      { yes: true, packageVersion: "latest", enable: true },
       makeCmd() as any
     )
   );
@@ -228,25 +252,4 @@ test("runMarketplaceInstall --yes envia POST sem confirmação", async () => {
   assert.equal(capturedBody.version, "latest");
   assert.equal(capturedBody.enable, true);
   assert.ok(out.includes("sk_pdf_installed"));
-});
-
-test("runSkillsEnable works against a sessionless MCP stream", async () => {
-  const calls: McpFetchCall[] = [];
-  const origFetch = globalThis.fetch;
-  globalThis.fetch = makeMcpStreamFetch({
-    toolResult: { ok: true },
-    sessionMode: "stateless",
-    calls,
-  });
-
-  try {
-    const { runSkillsEnable } = await import("../../bin/cli/commands/skills.mjs");
-    const out = await captureStdout(() => runSkillsEnable("sk_pdf", {}, makeCmd()));
-    const toolCall = calls.find((c) => c.body?.method === "tools/call");
-    assert.equal(toolCall?.body?.params?.name, "omniroute_skills_enable");
-    assert.deepEqual(toolCall?.body?.params?.arguments, { skillId: "sk_pdf", enabled: true });
-    assert.match(out, /Enabled: sk_pdf/);
-  } finally {
-    globalThis.fetch = origFetch;
-  }
 });

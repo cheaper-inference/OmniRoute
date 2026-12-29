@@ -46,8 +46,15 @@ test("cloud bootstrap supports document-cost queries without filesystem migratio
   insert.run(timestamp, null, 0.02);
   insert.run(timestamp, null, null);
   const rows = getApiKeySpendRows("cloud-key", "1970-01-01T00:00:00.000Z");
-  assert.equal(rows.length, 1);
-  assert.ok(Math.abs(Number(rows[0].storedCost) - 0.143) < 1e-12);
-  assert.equal(rows[0].promptTokens, 100, "stored costs must not also be token-priced");
-  assert.equal(rows[0].unpricedUnitRequests, 1);
+  // Rows with a stored cost keep one group; the unmetered row groups by its token vector.
+  assert.equal(rows.length, 2);
+  const priced = rows.find((row) => Number(row.unmeteredRequests) === 0);
+  const unmetered = rows.find((row) => Number(row.unmeteredRequests) === 1);
+  assert.ok(priced && unmetered);
+  assert.ok(Math.abs(Number(priced.storedCost) - 0.143) < 1e-12);
+  assert.equal(Number(unmetered.storedCost), 0);
+  assert.equal(priced.promptTokens, 0, "stored costs must not also be token-priced");
+  assert.equal(unmetered.promptTokens, 100);
+  assert.equal(priced.unpricedUnitRequests, 0);
+  assert.equal(unmetered.unpricedUnitRequests, 1);
 });

@@ -113,6 +113,41 @@ function sanitizeDescriptionValue(value: unknown): string | undefined {
   return typeof value === "string" ? value : String(value);
 }
 
+const SCHEMA_MAP_FIELDS = [
+  "properties",
+  "patternProperties",
+  "definitions",
+  "$defs",
+  "dependentSchemas",
+];
+const SCHEMA_LIST_FIELDS = ["prefixItems", "anyOf", "oneOf", "allOf"] as const;
+
+function coerceNestedSchemas(result: JsonRecord): void {
+  for (const field of SCHEMA_MAP_FIELDS) {
+    const map = result[field];
+    if (isPlainObject(map)) result[field] = mapRecordValues(map);
+  }
+  if (result.items !== undefined) {
+    result.items = coerceSchemaNumericFields(result.items);
+  }
+  if (isPlainObject(result.contains)) {
+    result.contains = coerceSchemaNumericFields(result.contains);
+  }
+  if (result.additionalProperties && typeof result.additionalProperties === "object") {
+    result.additionalProperties = coerceSchemaNumericFields(result.additionalProperties);
+  }
+  if (result.unevaluatedProperties && typeof result.unevaluatedProperties === "object") {
+    result.unevaluatedProperties = coerceSchemaNumericFields(result.unevaluatedProperties);
+  }
+  for (const field of SCHEMA_LIST_FIELDS) {
+    const list = result[field];
+    if (Array.isArray(list)) result[field] = list.map(coerceSchemaNumericFields);
+  }
+  for (const field of ["not", "if", "then", "else"]) {
+    if (isPlainObject(result[field])) result[field] = coerceSchemaNumericFields(result[field]);
+  }
+}
+
 export function coerceSchemaNumericFields(schema: unknown): unknown {
   if (Array.isArray(schema)) {
     return schema.map((entry) => coerceSchemaNumericFields(entry));
@@ -133,59 +168,7 @@ export function coerceSchemaNumericFields(schema: unknown): unknown {
 
   coerceNumericConstraints(result);
 
-  if (isPlainObject(result.properties)) {
-    result.properties = mapRecordValues(result.properties);
-  }
-  if (isPlainObject(result.patternProperties)) {
-    result.patternProperties = mapRecordValues(result.patternProperties);
-  }
-  if (isPlainObject(result.definitions)) {
-    result.definitions = mapRecordValues(result.definitions);
-  }
-  if (isPlainObject(result.$defs)) {
-    result.$defs = mapRecordValues(result.$defs);
-  }
-  if (isPlainObject(result.dependentSchemas)) {
-    result.dependentSchemas = mapRecordValues(result.dependentSchemas);
-  }
-
-  if (result.items !== undefined) {
-    result.items = coerceSchemaNumericFields(result.items);
-  }
-  if (isPlainObject(result.contains)) {
-    result.contains = coerceSchemaNumericFields(result.contains);
-  }
-  if (result.additionalProperties && typeof result.additionalProperties === "object") {
-    result.additionalProperties = coerceSchemaNumericFields(result.additionalProperties);
-  }
-  if (result.unevaluatedProperties && typeof result.unevaluatedProperties === "object") {
-    result.unevaluatedProperties = coerceSchemaNumericFields(result.unevaluatedProperties);
-  }
-  if (Array.isArray(result.prefixItems)) {
-    result.prefixItems = result.prefixItems.map((entry) => coerceSchemaNumericFields(entry));
-  }
-  if (Array.isArray(result.anyOf)) {
-    result.anyOf = result.anyOf.map((entry) => coerceSchemaNumericFields(entry));
-  }
-  if (Array.isArray(result.oneOf)) {
-    result.oneOf = result.oneOf.map((entry) => coerceSchemaNumericFields(entry));
-  }
-  if (Array.isArray(result.allOf)) {
-    result.allOf = result.allOf.map((entry) => coerceSchemaNumericFields(entry));
-  }
-  if (isPlainObject(result.not)) {
-    result.not = coerceSchemaNumericFields(result.not);
-  }
-  if (isPlainObject(result.if)) {
-    result.if = coerceSchemaNumericFields(result.if);
-  }
-  if (isPlainObject(result.then)) {
-    result.then = coerceSchemaNumericFields(result.then);
-  }
-  if (isPlainObject(result.else)) {
-    result.else = coerceSchemaNumericFields(result.else);
-  }
-
+  coerceNestedSchemas(result);
   keepOpaqueObjectSchemasOpen(result);
 
   return result;
@@ -198,9 +181,6 @@ const REGEX_STRIP_OBJECT_MAP_FIELDS = [
   "definitions",
   "$defs",
 ] as const;
-
-// Sub-schema lists (each entry is itself walked recursively).
-const REGEX_STRIP_ARRAY_MAP_FIELDS = ["prefixItems", "anyOf", "oneOf", "allOf"] as const;
 
 type RegexPatternPredicate = (pattern: unknown) => boolean;
 
@@ -275,7 +255,7 @@ function stripRegexPatternsWhere(schema: unknown, shouldStrip: RegexPatternPredi
     }
   }
 
-  for (const field of REGEX_STRIP_ARRAY_MAP_FIELDS) {
+  for (const field of SCHEMA_LIST_FIELDS) {
     if (Array.isArray(result[field])) {
       result[field] = (result[field] as unknown[]).map((entry) =>
         stripRegexPatternsWhere(entry, shouldStrip)
@@ -613,6 +593,49 @@ function isSchemaPlaceholder(value: unknown): boolean {
   return typeof value === "string" && SCHEMA_PLACEHOLDER_PATTERN.test(value.trim());
 }
 
+function stripSchemaField(result: JsonRecord, key: string, value: unknown): void {
+  // Coerce string-encoded numeric constraints (e.g. minimum: "5") to numbers —
+  // Anthropic rejects the string form. Done here so the Claude sanitizer covers
+  // every slot this function recurses into (incl. propertyNames /
+  // additionalItems, which coerceSchemaNumericFields does not visit).
+  if ((NUMERIC_SCHEMA_FIELDS as readonly string[]).includes(key)) {
+    result[key] = coerceNumericString(key, value);
+    return;
+  }
+  if (ARRAY_SCHEMA_KEYS.includes(key)) {
+    const array = coerceIndexedObjectToArray(value);
+    if (array === null) return; // drop invalid non-array keyword (e.g. enum: "[MaxDepth]")
+    result[key] = SCHEMA_ARRAY_OF_SCHEMAS.has(key)
+      ? array.map((entry) => stripInvalidSchemaConstructs(entry))
+      : array;
+    return;
+  }
+  // The recursive base case preserves boolean schemas and replaces placeholders.
+  if (SCHEMA_SLOT_KEYS.includes(key)) {
+    result[key] = stripInvalidSchemaConstructs(value);
+    return;
+  }
+  if (key === "const") {
+    if (!isSchemaPlaceholder(value)) result[key] = value;
+    return;
+  }
+  if (SCHEMA_MAP_FIELDS.includes(key) && isPlainObject(value)) {
+    const fields: JsonRecord = {};
+    for (const [name, child] of Object.entries(value)) {
+      fields[name] = stripInvalidSchemaConstructs(child);
+    }
+    result[key] = fields;
+    return;
+  }
+  // Placeholders are only coerced to {} in subschema-expecting positions
+  // (handled in the branches above). A placeholder in a scalar annotation
+  // keyword (description / title / pattern / format) must stay scalar —
+  // turning it into {} is itself invalid draft-2020-12 and would re-trigger
+  // the very 400 this sanitizer prevents.
+  result[key] =
+    isPlainObject(value) || Array.isArray(value) ? stripInvalidSchemaConstructs(value) : value;
+}
+
 export function stripInvalidSchemaConstructs(schema: unknown): unknown {
   if (Array.isArray(schema)) {
     return schema.map((entry) => stripInvalidSchemaConstructs(entry));
@@ -623,83 +646,7 @@ export function stripInvalidSchemaConstructs(schema: unknown): unknown {
 
   const result: JsonRecord = {};
   for (const [key, value] of Object.entries(schema)) {
-    // Coerce string-encoded numeric constraints (e.g. minimum: "5") to numbers —
-    // Anthropic rejects the string form. Done here so the Claude sanitizer covers
-    // every slot this function recurses into (incl. propertyNames /
-    // additionalItems, which coerceSchemaNumericFields does not visit).
-    if ((NUMERIC_SCHEMA_FIELDS as readonly string[]).includes(key)) {
-      result[key] = coerceNumericString(key, value);
-      continue;
-    }
-    if (ARRAY_SCHEMA_KEYS.includes(key)) {
-      const array = coerceIndexedObjectToArray(value);
-      if (array === null) continue; // drop invalid non-array keyword (e.g. enum: "[MaxDepth]")
-      result[key] = SCHEMA_ARRAY_OF_SCHEMAS.has(key)
-        ? array.map((entry) => stripInvalidSchemaConstructs(entry))
-        : array;
-      continue;
-    }
-    if (SCHEMA_SLOT_KEYS.includes(key)) {
-      // Boolean schemas are valid in JSON Schema (e.g. `additionalProperties: false`
-      // locks down the object); coercing to {} would silently allow extras and
-      // invite the model to hallucinate arguments. Only placeholder strings
-      // (e.g. "[MaxDepth]") get replaced with the permissive {}.
-      if (isPlainObject(value) || Array.isArray(value)) {
-        result[key] = stripInvalidSchemaConstructs(value);
-      } else if (typeof value === "boolean") {
-        result[key] = value;
-      } else if (isSchemaPlaceholder(value)) {
-        result[key] = {};
-      } else {
-        result[key] = value;
-      }
-      continue;
-    }
-    if (key === "const") {
-      if (isSchemaPlaceholder(value)) continue;
-      result[key] = value;
-      continue;
-    }
-    if (key === "properties" && isPlainObject(value)) {
-      const properties: JsonRecord = {};
-      for (const [propName, propSchema] of Object.entries(value)) {
-        // Same boolean-preservation rule as SCHEMA_SLOT_KEYS above:
-        // `{ properties: { onlyAdminCanSet: false } }` is a valid permission
-        // gate and must not be silently turned into the permissive {}.
-        if (isPlainObject(propSchema) || Array.isArray(propSchema)) {
-          properties[propName] = stripInvalidSchemaConstructs(propSchema);
-        } else if (typeof propSchema === "boolean") {
-          properties[propName] = propSchema;
-        } else if (isSchemaPlaceholder(propSchema)) {
-          properties[propName] = {};
-        } else {
-          properties[propName] = propSchema;
-        }
-      }
-      result[key] = properties;
-      continue;
-    }
-    if (
-      (key === "$defs" ||
-        key === "definitions" ||
-        key === "patternProperties" ||
-        key === "dependentSchemas") &&
-      isPlainObject(value)
-    ) {
-      const defs: JsonRecord = {};
-      for (const [defName, defSchema] of Object.entries(value)) {
-        defs[defName] = stripInvalidSchemaConstructs(defSchema);
-      }
-      result[key] = defs;
-      continue;
-    }
-    // Placeholders are only coerced to {} in subschema-expecting positions
-    // (handled in the branches above). A placeholder in a scalar annotation
-    // keyword (description / title / pattern / format) must stay scalar —
-    // turning it into {} is itself invalid draft-2020-12 and would re-trigger
-    // the very 400 this sanitizer prevents.
-    result[key] =
-      isPlainObject(value) || Array.isArray(value) ? stripInvalidSchemaConstructs(value) : value;
+    stripSchemaField(result, key, value);
   }
   return result;
 }
@@ -712,7 +659,8 @@ export function stripInvalidSchemaConstructs(schema: unknown): unknown {
 const CLAUDE_ROOT_UNION_KEYWORDS = ["anyOf", "oneOf", "allOf"] as const;
 
 /** Whether a union branch may contribute object properties to the flattened root. */
-function claudeUnionBranchCanBeObject(branch: JsonRecord): boolean {
+function claudeUnionBranchCanBeObject(branch: unknown): branch is JsonRecord {
+  if (!isPlainObject(branch)) return false;
   const type = branch.type;
   if (type === undefined) return true;
   if (typeof type === "string") return type === "object";
@@ -739,6 +687,21 @@ function mergeClaudeRequired(target: string[], seen: Set<string>, branchRequired
 export function hasRootLevelSchemaUnion(schema: unknown): boolean {
   if (!isPlainObject(schema)) return false;
   return CLAUDE_ROOT_UNION_KEYWORDS.some((keyword) => hasOwn(schema, keyword));
+}
+
+function mergeClaudeProperties(properties: JsonRecord, incoming: unknown): void {
+  if (!isPlainObject(incoming)) return;
+  for (const [name, propertySchema] of Object.entries(incoming)) {
+    if (!hasOwn(properties, name)) properties[name] = propertySchema;
+  }
+}
+
+function takeRootUnionBranches(schema: JsonRecord, keyword: string): unknown[] {
+  if (!hasOwn(schema, keyword)) return [];
+  const branches = schema[keyword];
+  // Anthropic rejects the root keyword even when its value is malformed.
+  delete schema[keyword];
+  return Array.isArray(branches) ? branches : [];
 }
 
 /**
@@ -775,19 +738,9 @@ export function normalizeClaudeToolInputSchema(schema: unknown): unknown {
   mergeClaudeRequired(required, requiredSeen, source.required);
 
   for (const keyword of CLAUDE_ROOT_UNION_KEYWORDS) {
-    if (!hasOwn(result, keyword)) continue;
-    const branches = result[keyword];
-    // Dropped even when malformed: the keyword itself is what Anthropic refuses.
-    delete result[keyword];
-    if (!Array.isArray(branches)) continue;
-
-    for (const branch of branches) {
-      if (!isPlainObject(branch) || !claudeUnionBranchCanBeObject(branch)) continue;
-      if (isPlainObject(branch.properties)) {
-        for (const [name, propertySchema] of Object.entries(branch.properties)) {
-          if (!hasOwn(properties, name)) properties[name] = propertySchema;
-        }
-      }
+    for (const branch of takeRootUnionBranches(result, keyword)) {
+      if (!claudeUnionBranchCanBeObject(branch)) continue;
+      mergeClaudeProperties(properties, branch.properties);
       if (keyword === "allOf") mergeClaudeRequired(required, requiredSeen, branch.required);
     }
   }

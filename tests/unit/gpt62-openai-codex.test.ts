@@ -182,3 +182,43 @@ test("the configured Codex Ultrafast tier applies to Sol and yields to the expli
   assert.equal(transform(ASTRA).service_tier, undefined);
   assert.equal(transform(SOL, "default").service_tier, "default");
 });
+
+test.describe("Codex GPT-6.3 Astra", () => {
+  const model = "gpt-6.3-astra";
+  test("registers only the exact OAuth model and preserves existing defaults", () => {
+    assert.ok(getProviderModels("cx").some((entry) => entry.id === model));
+    assert.equal(getDefaultModel("cx"), SOL);
+    // The OpenAI API registry lists its own gpt-6.3-astra entry since #22705.
+    for (const provider of ["bedrock", "vertex", "codex-app-server"]) {
+      assert.ok(!getProviderModels(provider).some((entry) => entry.id === model));
+    }
+    assert.ok(!getProviderModels("cx").some((entry) => entry.id === "gpt-6.3-sol"));
+    const api = getModelSpec(`openai/${model}`);
+    assert.equal(api?.contextWindow, 1_050_000);
+    assert.equal(api?.maxInputTokens, 922_000);
+    for (const name of [model, "openai/" + model]) {
+      const capabilities = getResolvedModelCapabilities({ provider: "openai", model: name });
+      assert.equal(capabilities.contextWindow, 1_050_000);
+      assert.equal(capabilities.maxInputTokens, 922_000);
+      assert.equal(capabilities.maxOutputTokens, 128_000);
+    }
+    assert.equal(api?.maxOutputTokens, 128_000);
+  });
+
+  test("keeps bare and explicit selectors distinct without borrowing public context", async () => {
+    for (const suffix of ["", "-max", "(max)", " (max)"]) {
+      const info = await getModelInfo(`cx/${model}${suffix}`);
+      assert.equal(info.provider, "codex");
+      assert.equal(info.model, model);
+      assert.equal(info.resolvedThinkingEffort, suffix ? "max" : undefined);
+      assert.equal(
+        getResolvedModelCapabilities({ provider: "cx", model: model + suffix }).contextWindow,
+        272_000
+      );
+    }
+    // A bare ID still goes to the OpenAI API, as before this model was registered on Codex.
+    for (const bare of [model, `${model}-max`]) {
+      assert.equal((await getModelInfo(bare)).provider, "openai", bare);
+    }
+  });
+});

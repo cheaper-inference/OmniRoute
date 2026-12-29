@@ -56,6 +56,9 @@ const SYNCED_MODEL_ID = "probe-synced-12058";
 const SYNCED_AUDIO_MODEL_ID = "probe-tts-12058";
 const CUSTOM_MODEL_ID = "probe-custom-12058";
 const ALIAS_BACKED_MODEL_ID = "probe-alias-backed-12058";
+// The alias-backed row lives on a provider with no synced catalog: a fresh synced
+// catalog that omits an aliased target hides it from /v1/models (stale alias target).
+const ALIAS_BACKED_PROVIDER = "openai";
 
 // Control: a normally-aliased provider (alias `cc`, canonical `claude`) whose
 // mode gating must stay exactly as it was.
@@ -104,9 +107,18 @@ async function seedCatalog() {
     ]
   );
   await modelsDb.addCustomModel(SYNCED_PROVIDER, CUSTOM_MODEL_ID, "Probe Custom 12058");
+  await providersDb.createProviderConnection({
+    provider: ALIAS_BACKED_PROVIDER,
+    authType: "apikey",
+    name: `${ALIAS_BACKED_PROVIDER}-12058`,
+    apiKey: "sk-test-12058-alias",
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: {},
+  });
   await aliasesDb.setModelAlias(
     ALIAS_BACKED_MODEL_ID,
-    `${SYNCED_PROVIDER}/${ALIAS_BACKED_MODEL_ID}`
+    `${ALIAS_BACKED_PROVIDER}/${ALIAS_BACKED_MODEL_ID}`
   );
 }
 
@@ -172,13 +184,13 @@ test("#12058 canonical mode lists the curated models of self-aliased providers o
 test("#12058 canonical mode keeps synced, custom and alias-backed rows of a self-aliased provider", async () => {
   const rows = await getRows("canonical");
 
-  for (const modelId of [
-    SYNCED_MODEL_ID,
-    SYNCED_AUDIO_MODEL_ID,
-    CUSTOM_MODEL_ID,
-    ALIAS_BACKED_MODEL_ID,
+  for (const [provider, modelId] of [
+    [SYNCED_PROVIDER, SYNCED_MODEL_ID],
+    [SYNCED_PROVIDER, SYNCED_AUDIO_MODEL_ID],
+    [SYNCED_PROVIDER, CUSTOM_MODEL_ID],
+    [ALIAS_BACKED_PROVIDER, ALIAS_BACKED_MODEL_ID],
   ]) {
-    const row = assertExactlyOnce(rows, `${SYNCED_PROVIDER}/${modelId}`, "canonical");
+    const row = assertExactlyOnce(rows, `${provider}/${modelId}`, "canonical");
     assert.equal(row.parent, null, `${modelId}: the canonical row must not carry a parent`);
   }
 });
