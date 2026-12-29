@@ -13,6 +13,7 @@
  * and tries the next account (longContextAccountLimit.ts).
  */
 import { HTTP_STATUS } from "../../config/constants.ts";
+import { raceClientAbort } from "../../utils/clientAbort.ts";
 import { readErrorBodyText } from "../../utils/error.ts";
 import { lruMap } from "../../utils/lruMap.ts";
 import { retainHttpResponse } from "../../utils/providerHttpAttempts.ts";
@@ -38,6 +39,8 @@ interface RecoveryTarget {
   credentials?: Parameters<typeof suffixSpendsBlockedUsage>[2];
   /** The model was asked for with a `[1m]` suffix. */
   extendedContext?: boolean;
+  /** Aborts when the client leaves. */
+  signal?: AbortSignal | null;
   log?: { info?: (tag: string, message: string) => void } | null;
 }
 
@@ -50,10 +53,25 @@ interface Attempt {
   fetchFn: (url: string, options: RequestInit) => Promise<Response>;
 }
 
+/**
+ * The text of a refusal, "" when it cannot be read. A body that never closes takes the reader's whole
+ * timeout, so a client that leaves ends the wait (AbortError).
+ */
+function refusalText(response: Response, signal: RecoveryTarget["signal"]): Promise<string> {
+  return raceClientAbort(
+    readErrorBodyText(response.clone()).catch(() => ""),
+    signal
+  );
+}
+
 /** Adds the reason to a size refusal, after its own text: Claude Code compacts on that text. */
-async function explainOverflow(response: Response, reason: string): Promise<Response> {
+async function explainOverflow(
+  response: Response,
+  reason: string,
+  signal: RecoveryTarget["signal"]
+): Promise<Response> {
   if (response.status !== HTTP_STATUS.BAD_REQUEST) return response;
-  const text = await readErrorBodyText(response.clone()).catch(() => "");
+  const text = await refusalText(response, signal);
   let body: { error?: { message?: unknown } } | null;
   try {
     body = JSON.parse(text);
@@ -61,7 +79,7 @@ async function explainOverflow(response: Response, reason: string): Promise<Resp
     return response;
   }
   const message = body?.error?.message;
-  if (typeof message !== "string" || !OVERFLOW.test(message)) return response;
+  if (!body || typeof message !== "string" || !OVERFLOW.test(message)) return response;
 
   void response.body?.cancel().catch(() => undefined);
   const headers = new Headers(response.headers);
@@ -77,7 +95,7 @@ async function explainOverflow(response: Response, reason: string): Promise<Resp
 
 /** One per client request, so its own retries never send the refused beta again. */
 export function createLongContextCreditsRecovery(target: RecoveryTarget) {
-  const { provider, connectionId, model, credentials, extendedContext, log } = target;
+  const { provider, connectionId, model, credentials, extendedContext, signal, log } = target;
   const blocked = !!extendedContext && suffixSpendsBlockedUsage(provider, model, credentials);
   const key = connectionId ? `${provider}::${connectionId}::${model}` : null;
   let refused = key !== null && (refusedUntil.get(key) ?? 0) > Date.now();
@@ -104,8 +122,9 @@ export function createLongContextCreditsRecovery(target: RecoveryTarget) {
 
     async recover({ response, url, headers, fetchOptions, fetchFn }: Attempt): Promise<Response> {
       let answer = response;
-      if (response.status === HTTP_STATUS.RATE_LIMITED && !refused) {
-        const text = await readErrorBodyText(response.clone()).catch(() => "");
+      const refusable = !refused && hasBeta(headers, CONTEXT_1M);
+      if (response.status === HTTP_STATUS.RATE_LIMITED && refusable) {
+        const text = await refusalText(response, signal);
         if (CREDITS_REQUIRED.test(text) && dropBetas(headers, BETAS).length > 0) {
           refused = true;
           withheld = creditsReason(model);
@@ -118,7 +137,7 @@ export function createLongContextCreditsRecovery(target: RecoveryTarget) {
           answer = await fetchFn(url, { ...fetchOptions, headers });
         }
       }
-      return withheld ? explainOverflow(answer, withheld) : answer;
+      return withheld ? explainOverflow(answer, withheld, signal) : answer;
     },
   };
 }

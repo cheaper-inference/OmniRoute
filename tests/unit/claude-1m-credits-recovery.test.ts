@@ -18,6 +18,8 @@ process.env.DATA_DIR = dataDir;
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
 const { checkFallbackError } = await import("../../open-sse/services/accountFallback.ts");
+const { createLongContextCreditsRecovery } =
+  await import("../../open-sse/executors/base/longContextCreditsRecovery.ts");
 
 test.after(() => {
   resetDbInstance();
@@ -196,3 +198,60 @@ test("the added reason does not change the account fallback decision for a size 
     checkFallbackError(400, TOO_LONG, 0, SONNET, "claude")
   );
 });
+
+/** An error whose text arrived but whose body never closes. */
+function openError(status: number, message: string): Response {
+  const text = JSON.stringify({ type: "error", error: { message } });
+  const body = new ReadableStream({
+    start: (controller) => controller.enqueue(new TextEncoder().encode(text)),
+  });
+  return new Response(body, { status });
+}
+
+test("a 429 to a request sent without the beta is not read", async (t) => {
+  const answer = openError(429, "slow down");
+  const clone = t.mock.method(answer, "clone");
+  const recovery = createLongContextCreditsRecovery({
+    provider: "deepseek",
+    connectionId: "no-beta",
+    model: "deepseek-chat",
+  });
+  const returned = await recovery.recover({
+    response: answer,
+    url: "https://upstream.example/v1",
+    headers: {},
+    fetchOptions: {},
+    fetchFn: () => assert.fail("sent again"),
+  });
+  assert.equal(returned, answer);
+  assert.equal(clone.mock.callCount(), 0);
+});
+
+for (const [name, first, second] of [
+  ["credits refusal", () => openError(429, NO_CREDITS), null],
+  ["size refusal on the resend", noCredits, () => openError(400, TOO_LONG)],
+] as const) {
+  test(`a client that leaves does not wait for the open body of a ${name}`, async () => {
+    const client = new AbortController();
+    const leave = () => setImmediate(() => client.abort());
+    const recovery = createLongContextCreditsRecovery({
+      provider: "claude",
+      connectionId: `leaves-${name}`,
+      model: SONNET,
+      signal: client.signal,
+    });
+    if (!second) leave();
+    const recovering = recovery.recover({
+      response: first(),
+      url: "https://upstream.example/v1",
+      headers: { "anthropic-beta": CONTEXT_1M },
+      fetchOptions: {},
+      fetchFn: async () => {
+        assert.ok(second, "sent again after the client left");
+        leave();
+        return second();
+      },
+    });
+    await assert.rejects(recovering, { name: "AbortError" });
+  });
+}

@@ -989,6 +989,7 @@ export class BaseExecutor {
       model,
       credentials,
       extendedContext,
+      signal,
       log,
     });
     const droppedHistory = new Set<string>(); // historyRecovery: images, web search; once each
