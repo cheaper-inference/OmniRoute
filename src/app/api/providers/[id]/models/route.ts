@@ -371,6 +371,8 @@ export async function GET(
       return mergeModelsWithCustomPrecedence(base, customRows);
     };
 
+    // SparkRay discovery is read-only. Only the authorized sync route publishes a catalog.
+    const syncOnly = provider === "sparkray";
     const buildResponse = (payload: any, statusConfig?: ResponseInit) => {
       if (payload.models && Array.isArray(payload.models)) {
         payload.models = mergeCustomModels(payload.models);
@@ -388,7 +390,7 @@ export async function GET(
       // Keep the outcome of this discovery: the response carrying it is gone on
       // the next read. The outcome is read from the public payload, so it
       // carries the same reason the caller sees.
-      if (!preview) recordDiscoveryOutcome(publicPayload);
+      if (!preview && !syncOnly) recordDiscoveryOutcome(publicPayload);
       return NextResponse.json(publicPayload, statusConfig);
     };
 
@@ -599,12 +601,9 @@ export async function GET(
           source: "api",
         });
       }
-      const discoveredModels = await persistNonEmptyDiscoveredModels(
-        provider,
-        connectionId,
-        models,
-        ownBaseUrl
-      );
+      const discoveredModels = syncOnly
+        ? prepareDiscoveredModels(provider, models, ownBaseUrl)
+        : await persistNonEmptyDiscoveredModels(provider, connectionId, models, ownBaseUrl);
       const diagnosticPayload = discoveryReconciliationPayload(
         paginationComplete ? reconciliation : null,
         discoveredModels.length

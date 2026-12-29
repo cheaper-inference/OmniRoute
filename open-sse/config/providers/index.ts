@@ -438,6 +438,7 @@ import { lunomiProvider } from "./registry/lunomi/index.ts";
 import { modapiProvider } from "./registry/modapi/index.ts";
 import { scaledownProvider } from "./registry/scaledown/index.ts";
 import { iteracomputeProvider } from "./registry/iteracompute/index.ts";
+import { sparkrayProvider } from "./registry/sparkray/index.ts";
 import { bf16Provider } from "./registry/bf16/index.ts";
 
 export const REGISTRY: Record<string, RegistryEntry> = {
@@ -881,5 +882,6 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   scaledown: scaledownProvider,
   iteracompute: iteracomputeProvider,
   nodecode: nodecodeProvider,
+  sparkray: sparkrayProvider,
   bf16: bf16Provider,
 };

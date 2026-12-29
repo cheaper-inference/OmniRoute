@@ -1,0 +1,1 @@
+- **feat(providers):** add SparkRay as an OpenAI-compatible provider with 10 live-verified seed chat models (Claude 5.6/5.5, GPT 6.3/6.2, Gemini 4, DeepSeek V4/V4.1, GLM 5.4, Grok 4.7), dynamic `/v1/models` passthrough, and published USD/1M token pricing.

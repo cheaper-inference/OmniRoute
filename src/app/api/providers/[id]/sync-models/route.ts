@@ -4,6 +4,7 @@ import { discoverRosebud } from "@/lib/rosebud/provider";
 import { NextResponse } from "next/server";
 import { defaultLogger as log } from "@omniroute/open-sse/utils/logger";
 import { getCachedProviderConnectionById } from "@/lib/db/readCache";
+import { getProviderConnectionById } from "@/lib/db/providers";
 import {
   deleteImportedCustomModels,
   deleteSyncedAvailableModelsForProvider,
@@ -717,6 +718,21 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       allFetchedModels,
       importFreeOnly
     );
+    if (logProvider === "sparkray") {
+      // The key or endpoint may have changed while discovery was in flight.
+      const current = await getProviderConnectionById(id);
+      if (
+        !current ||
+        current.provider !== logProvider ||
+        current.updatedAt !== connection.updatedAt ||
+        current.apiKey !== connection.apiKey
+      ) {
+        return NextResponse.json(
+          { error: "Connection changed during model discovery. Please sync again." },
+          { status: 409 }
+        );
+      }
+    }
     const {
       previousModels,
       previousSyncedAvailableModels,

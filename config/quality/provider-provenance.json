@@ -2226,6 +2226,19 @@
         "url": "https://cloud.google.com/terms",
         "checkedAt": "2026-12-25"
       }
+    },
+    {
+      "providerId": "sparkray",
+      "addedOn": "2026-12-26",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://sparkray.ai/docs/openai-compatible",
+      "checkedAt": "2026-12-26",
+      "checkedExcerpt": "One API and Studio for image, video, audio and language models. Pay as you go from one USD balance, with no subscription.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://sparkray.ai/legal/terms",
+        "checkedAt": "2026-12-26"
+      }
     }
   ],
   "contributorPending": [
@@ -13885,6 +13898,438 @@
           "source": "official-doc",
           "sourceUrl": "https://cloud.google.com/terms",
           "checkedAt": "2026-12-25"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "sparkray": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/legal/terms",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/docs/openai-compatible",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/docs/openai-compatible",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-sonnet-5.6/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/claude-sonnet-5-6",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-sonnet-5.6/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/claude-sonnet-5-6",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-sonnet-5.6/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/claude-sonnet-5-6",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-sonnet-5.6/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/claude-sonnet-5-6",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-opus-5.6/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/claude-opus-5-6",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-opus-5.6/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/claude-opus-5-6",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-opus-5.6/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/claude-opus-5-6",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-opus-5.6/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/claude-opus-5-6",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-haiku-5.5/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/claude-haiku-5-5",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-haiku-5.5/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/claude-haiku-5-5",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-haiku-5.5/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/claude-haiku-5-5",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-haiku-5.5/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/claude-haiku-5-5",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.3-astra/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/gpt-6-3-astra",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.3-astra/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/gpt-6-3-astra",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.3-astra/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/gpt-6-3-astra",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.3-astra/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/gpt-6-3-astra",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.2-sol/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/gpt-6-2-sol",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.2-sol/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/gpt-6-2-sol",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.2-sol/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/gpt-6-2-sol",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.2-sol/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/gpt-6-2-sol",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemini-4-neon/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/gemini-4-neon",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemini-4-neon/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/gemini-4-neon",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemini-4-neon/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/gemini-4-neon",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemini-4-neon/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/gemini-4-neon",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4-pro/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/deepseek-v4-pro",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4-pro/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/deepseek-v4-pro",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4-pro/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/deepseek-v4-pro",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4-pro/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/deepseek-v4-pro",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4.1-flash/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/deepseek-v4-1-flash",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4.1-flash/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/deepseek-v4-1-flash",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4.1-flash/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/deepseek-v4-1-flash",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/v4.1-flash/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/deepseek-v4-1-flash",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "zai/glm-5.4/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/glm-5-4",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "zai/glm-5.4/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/glm-5-4",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "zai/glm-5.4/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/glm-5-4",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "zai/glm-5.4/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/glm-5-4",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "xai/grok-4.7/chat",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/grok-4-7",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "xai/grok-4.7/chat",
+            "field": "contextWindow"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/grok-4-7",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "xai/grok-4.7/chat",
+            "field": "maxOutput"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/grok-4-7",
+          "checkedAt": "2026-12-26"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "xai/grok-4.7/chat",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://sparkray.ai/models/grok-4-7",
+          "checkedAt": "2026-12-26"
         }
       ],
       "historicalGaps": []
