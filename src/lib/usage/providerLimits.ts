@@ -1,8 +1,5 @@
 import { TERMINAL_TEST_STATUSES as TERMINAL_STATUSES_FOR_QUOTA_RECOVERY } from "@/shared/utils/parkedStatus";
-import {
-  releaseRecoveredAccountGate,
-  syncCodexQuotaObservation,
-} from "@/lib/db/providers/codexAccountRecovery";
+import { releaseRecoveredAccountGate } from "@/lib/db/providers/codexAccountRecovery";
 import { syncCodexWorkspaceInfoIfNeeded } from "@/lib/usage/codexWorkspaceSync";
 import { syncCodexPlanFromUsage } from "@/lib/usage/codexPlanSync";
 import {
@@ -106,8 +103,10 @@ import { hasArgonDecision, resolveArgonEligibility } from "./providerLimits/argo
 import { syncInChunksWithSpacing } from "./providerLimits/chunkedSpacingSync";
 import { ARGON_EXCLUSION, dropLegacyGemini4Exclusion } from "./providerLimits/argonExclusions";
 import {
+  codexFenceBeforeRead,
   currentQuotaBatchEntries,
   refreshedCodexFence,
+  withCodexQuotaObservation,
   type FetchedLimitsCache,
   type PendingLimitsCacheEntry,
 } from "./providerLimits/codexQuotaFence";
@@ -1226,10 +1225,7 @@ async function fetchLiveProviderLimitsWithOptions(
   options = antigravityLocks.options;
 
   if (connection.authType !== "oauth") {
-    const nonOauthCodexFence =
-      connection.provider === "codex"
-        ? captureCodexConnectionFence(connection as unknown as JsonRecord, connectionId)
-        : null;
+    const nonOauthCodexFence = codexFenceBeforeRead(connection);
     // L3: route the API-key usage/quota fetch through the connection's proxy context,
     // mirroring the OAuth branch below (proxyInfo?.proxy ?? null). Without this, API-key
     // usage egresses on the host IP, ignoring the connection's assigned proxy.
@@ -1250,15 +1246,9 @@ async function fetchLiveProviderLimitsWithOptions(
     const keyUnchanged = await apiKeyUnchangedSinceRead(connection);
     if (!keyUnchanged) return { connection, usage };
     if (nonOauthCodexFence && !usage._stale && !usage.message) {
-      const data = await runWithCodexConnectionFence(nonOauthCodexFence, () =>
-        syncCodexQuotaObservation(
-          connection.id,
-          usage,
-          connection.providerSpecificData,
-          readStartedAt
-        )
+      connection = await runWithCodexConnectionFence(nonOauthCodexFence, () =>
+        withCodexQuotaObservation(connection, usage, readStartedAt)
       );
-      if (data) connection = { ...connection, providerSpecificData: data };
     }
     if (isRecord(usage.quotas)) {
       setQuotaCache(
@@ -1278,10 +1268,7 @@ async function fetchLiveProviderLimitsWithOptions(
     return { connection, usage };
   }
 
-  let codexFence =
-    connection.provider === "codex"
-      ? captureCodexConnectionFence(connection as unknown as JsonRecord, connectionId)
-      : null;
+  let codexFence = codexFenceBeforeRead(connection);
   const proxyInfo = await resolveProxyForConnection(connectionId);
 
   const fetchUsageWithContext = async (proxyConfig: unknown) =>
@@ -1421,13 +1408,7 @@ async function fetchLiveProviderLimitsWithOptions(
   return runWithCodexConnectionFence(codexFence, async () => {
     assertCodexOperationCurrent(connectionId);
     if (connection.provider === "codex") {
-      const data = await syncCodexQuotaObservation(
-        connection.id,
-        result.usage,
-        connection.providerSpecificData,
-        readStartedAt
-      );
-      if (data) connection = { ...connection, providerSpecificData: data };
+      connection = await withCodexQuotaObservation(connection, result.usage, readStartedAt);
       connection = await syncCodexPlanFromUsage(connection, result.usage, (id, fields) => {
         assertCodexOperationCurrent(connectionId);
         return mergeConnectionProviderSpecificData(id, fields);
