@@ -22,21 +22,4 @@ export function buildRerankProviderListing(
   };
 }
 
-/**
- * Merge curated rerank listings (first, authoritative on id collisions) with
- * derived/local entries (appended in order).
- */
-export function mergeRerankProviderListings(
-  curated: EmbeddingProviderListing[],
-  extra: EmbeddingProviderListing[]
-): EmbeddingProviderListing[] {
-  const seen = new Set(curated.map((p) => p.provider));
-  const merged = [...curated];
-  for (const p of extra) {
-    if (!seen.has(p.provider)) {
-      seen.add(p.provider);
-      merged.push(p);
-    }
-  }
-  return merged;
-}
+export { mergeProviderListings as mergeRerankProviderListings } from "./mergeProviderListings";
