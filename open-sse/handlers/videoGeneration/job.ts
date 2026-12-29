@@ -96,6 +96,11 @@ export type VideoJobPreset = {
   authHeaderName: "x-api-key" | "Authorization";
   authScheme: "bearer" | "raw";
   baseUrlFallback: string;
+  /**
+   * Always use `baseUrlFallback`: for providers whose video API lives on a different host
+   * from the chat API, so a connection's custom base URL does not apply to video jobs.
+   */
+  fixedBaseUrl?: boolean;
   submit: {
     method: "POST";
     /** may contain {model} — substituted before POST */
@@ -415,6 +420,42 @@ const VIDEO_JOB_PRESETS: Record<string, VideoJobPreset> = {
     maxPolls: 120,
     pollIntervalMs: 5000,
   },
+  // GMI Cloud request queue
+  // (https://docs.gmicloud.ai/inference-engine/api-reference/video-api-reference):
+  // POST /requests with { model, payload } answers with request_id; GET /requests/{id}
+  // moves through queued / dispatched / processing → success | failed | cancelled.
+  // The video is in outcome.media_urls (model pages) or outcome.video_url (API reference).
+  "gmi-video-job": {
+    id: "gmi-video-job",
+    displayName: "GMI Cloud Video",
+    authHeaderName: "Authorization",
+    authScheme: "bearer",
+    baseUrlFallback: "https://console.gmicloud.ai/api/v1/ie/requestqueue/apikey",
+    fixedBaseUrl: true,
+    submit: {
+      method: "POST",
+      path: "/requests",
+      buildBody: ({ model, prompt, duration, extras }) => ({
+        model,
+        payload: {
+          prompt,
+          // Kling documents duration as an enum of strings, HappyHorse as an integer.
+          ...(duration === undefined
+            ? {}
+            : { duration: model?.startsWith("kling") ? String(duration) : duration }),
+          ...extras,
+        },
+      }),
+    },
+    taskIdPath: "request_id",
+    poll: { pathTemplate: "/requests/{taskId}" },
+    statusPath: "status",
+    statusDone: ["success"],
+    statusFailed: ["failed", "cancelled"],
+    resultPath: "outcome",
+    maxPolls: 120,
+    pollIntervalMs: 5000,
+  },
 };
 
 /** Resolve a configured job preset; null when the preset is unknown/none. */
@@ -524,6 +565,14 @@ export async function handleVideoJobGeneration({
   return result;
 }
 
+/** `duration` may arrive as text (`"10"`); presets take it as a number. */
+function readDuration(value: unknown): number | undefined {
+  if (typeof value === "number") return value;
+  if (typeof value !== "string" || !value.trim()) return undefined;
+  const seconds = Number(value);
+  return Number.isFinite(seconds) ? seconds : undefined;
+}
+
 async function runVideoJobGeneration({
   model,
   presetName,
@@ -555,14 +604,17 @@ async function runVideoJobGeneration({
     };
   }
 
-  const baseUrl = resolveJobBaseUrl(credentials, preset.baseUrlFallback);
+  const baseUrl = resolveJobBaseUrl(
+    preset.fixedBaseUrl ? null : credentials,
+    preset.baseUrlFallback
+  );
   log?.info?.("VIDEO", `Job preset ${presetName} submitting ${model}`);
   log?.info?.("VIDEO", JSON.stringify({ baseUrl }));
 
   const bodyForPreset = preset.submit.buildBody({
     model: model,
     prompt: typeof body.prompt === "string" ? body.prompt : undefined,
-    duration: typeof body.duration === "number" ? body.duration : undefined,
+    duration: readDuration(body.duration),
     // passthrough of the remainder — the API keeps catchall extras
     extras: Object.fromEntries(
       Object.entries(body ?? {}).filter(
@@ -1057,7 +1109,7 @@ function extractUrl(value: unknown): string | null {
         if (extracted) return extracted;
       }
     }
-    for (const key of ["metadata", "data", "outputs", "output", "result", "video"]) {
+    for (const key of ["metadata", "data", "outputs", "output", "result", "video", "media_urls"]) {
       if (rec[key] !== undefined && rec[key] !== null) {
         const extracted = extractUrl(rec[key]);
         if (extracted) return extracted;

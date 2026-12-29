@@ -159,10 +159,11 @@ function checkCaps(
 
 /** Whole-minute precision for the expiring-credit window: hours + minutes (#24165). */
 function expiringCreditWindowMs(settings: BankedResetAutoApplySettings): number {
-  const minutes = typeof settings.expiringCreditMinutes === "number" &&
+  const minutes =
+    typeof settings.expiringCreditMinutes === "number" &&
     Number.isFinite(settings.expiringCreditMinutes)
-    ? settings.expiringCreditMinutes
-    : 0;
+      ? settings.expiringCreditMinutes
+      : 0;
   return settings.expiringCreditHours * HOUR_MS + minutes * MINUTE_MS;
 }
 

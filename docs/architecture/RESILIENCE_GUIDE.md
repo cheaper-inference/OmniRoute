@@ -12,6 +12,8 @@ OmniRoute has three distinct but related resilience mechanisms. Each has a diffe
 
 > Source: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd)
 
+<!-- -->
+
 > **Env-vs-dashboard precedence for resilience toggles.** The opt-in
 > resilience toggles seeded from the environment — `QUOTA_PREFLIGHT_CUTOFF_ENABLED`,
 > `PROVIDER_COOLDOWN_ENABLED`, `STREAM_RECOVERY_ENABLED`,

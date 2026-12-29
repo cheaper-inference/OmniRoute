@@ -1329,7 +1329,7 @@ export function openaiResponsesToOpenAIRequest(
   delete result.context_management;
   delete result.prompt;
 
-  mergeHistoricalToolIdentities(namespaceToolIdentityMap, rawInputItems, tools);
+  mergeHistoricalToolIdentities(namespaceToolIdentityMap, rawInputItems, tools, result.tools);
   if (namespaceToolIdentityMap.size > 0) {
     // chatCore extracts and deletes these transient side channels before dispatch.
     // Non-enumerability keeps internal request metadata off the upstream wire.

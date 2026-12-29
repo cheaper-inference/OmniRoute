@@ -283,10 +283,11 @@ test("a lite prompt-compression pass keeps the unmapped items of a body that fit
 });
 
 /**
- * A short Responses turn that replays one opaque reasoning item: ~12k tokens of
- * encrypted_content and a summary, over the window on their own.
+ * A short Responses turn that replays one opaque reasoning item. The default
+ * encrypted_content is ~15k tokens at chars/4 and ~11k under the Codex history
+ * estimator, so it stays over the 10k window on its own.
  */
-function encryptedReasoningBody() {
+function encryptedReasoningBody(encryptedChars = 60_000) {
   return {
     model: MODEL,
     stream: false,
@@ -296,7 +297,7 @@ function encryptedReasoningBody() {
         type: "reasoning",
         id: "rs_1",
         summary: [{ type: "summary_text", text: "Planning the run." }],
-        encrypted_content: "gAAAAAB" + "Q".repeat(48_000),
+        encrypted_content: "gAAAAAB" + "Q".repeat(encryptedChars),
       },
       { type: "message", role: "assistant", content: "done" },
       { type: "message", role: "user", content: "now summarize" },
@@ -343,6 +344,32 @@ test("a native Codex Responses request still counts its encrypted reasoning", as
   assert.equal(upstreamBodies.length, 0, "the oversized native body must not be dispatched");
   assert.equal((result as { status?: number }).status, 400);
   assert.match(String((result as { error?: unknown }).error), /exceeds context window/);
+});
+
+test("native Codex encrypted reasoning below the corrected estimate is dispatched", async () => {
+  // ~48k chars is 12k tokens at chars/4, but ~8.9k under the Codex history estimator,
+  // so it fits the 10k window and must not be falsely rejected locally (#24339).
+  const body = { ...encryptedReasoningBody(48_000), model: "gpt-5.6-terra" };
+  await handleChatCore({
+    body: structuredClone(body),
+    modelInfo: { provider: "codex", model: "gpt-5.6-terra", extendedContext: false },
+    credentials: { apiKey: "sk-test", providerSpecificData: { baseUrl: "https://api.openai.com" } },
+    clientRawRequest: {
+      endpoint: "/v1/responses",
+      body: structuredClone(body),
+      headers: new Headers({ accept: "application/json", "content-type": "application/json" }),
+    },
+    userAgent: "codex_cli/1.0.0",
+    isCombo: false,
+    log: { debug() {}, info() {}, warn() {}, error() {} },
+  });
+
+  assert.equal(upstreamBodies.length, 1, "the fitting native body must be dispatched");
+  const sentInput = upstreamBodies[0].input as Array<{ encrypted_content?: string }>;
+  assert.ok(
+    sentInput.some((item) => item.encrypted_content?.length === 48_007),
+    "the encrypted reasoning item reaches the upstream unchanged"
+  );
 });
 
 test("a replayed image_generation_call that the Chat translation drops does not trip the gate", async () => {
