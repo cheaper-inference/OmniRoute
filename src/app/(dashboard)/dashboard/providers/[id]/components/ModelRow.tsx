@@ -30,6 +30,7 @@ import {
   useContextWindowOverrideEditor,
 } from "./ContextWindowOverrideEditor";
 import ModelEndpointTagsEditor, { type ModelEndpointEditorInfo } from "./ModelEndpointTagsEditor";
+import ModelVisionOverrideEditor from "./ModelVisionOverrideEditor";
 
 // ---------------------------------------------------------------------------
 // Shared prop types
@@ -261,7 +262,16 @@ export function ModelVisibilityToolbar({
 // ---------------------------------------------------------------------------
 
 export interface ModelRowProps {
-  model: { id: string; name?: string; source?: string; isHidden?: boolean; noLog?: boolean };
+  model: {
+    id: string;
+    name?: string;
+    source?: string;
+    isHidden?: boolean;
+    /** Per-model no-log flag as persisted (true = withhold). */
+    noLog?: boolean;
+    /** Built-in model absent from the provider's authoritative synced catalog. */
+    liveCatalogMissing?: boolean;
+  };
   fullModel: string;
   provider: string;
   alias?: string;
@@ -290,6 +300,11 @@ export interface ModelRowProps {
   contextWindowOverride?: number | null;
   onSaveContextWindowOverride?: (modelId: string, value: number | null) => Promise<void>;
   savingContextOverride?: boolean;
+  // Manual "Vision capable" override (#23363), same control as compatible rows.
+  // Opt-in: without the callback no checkbox renders.
+  visionOverride?: boolean | null;
+  onSaveVisionOverride?: (modelId: string, value: boolean | null) => Promise<boolean>;
+  savingVisionOverride?: boolean;
   endpointInfo?: ModelEndpointEditorInfo;
 }
 
@@ -320,6 +335,9 @@ export default function ModelRow({
   contextWindowOverride,
   onSaveContextWindowOverride,
   savingContextOverride,
+  visionOverride,
+  onSaveVisionOverride,
+  savingVisionOverride,
   endpointInfo,
 }: ModelRowProps) {
   const isHidden = Boolean(model.isHidden);
@@ -396,6 +414,19 @@ export default function ModelRow({
           (the actions drop to their own row) instead of spilling into the next card (#19543). */}
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 pl-6">
         <ModelSourceBadge source={model.source} />
+        {model.liveCatalogMissing && (
+          <Badge
+            variant="warning"
+            size="sm"
+            title={providerText(
+              t,
+              "liveCatalogMissingHint",
+              "The provider's live model list no longer includes this model, so requests to it are rejected."
+            )}
+          >
+            {providerText(t, "liveCatalogMissing", "Not in live catalog")}
+          </Badge>
+        )}
         {onSaveContextWindowOverride && (
           <ContextWindowOverrideField
             editor={contextEditor}
@@ -455,6 +486,13 @@ export default function ModelRow({
               <span>{providerText(t, "blacklistModel", "Blacklist")}</span>
             </Button>
           )}
+          <ModelVisionOverrideEditor
+            modelId={model.id}
+            value={visionOverride}
+            onSave={onSaveVisionOverride}
+            saving={savingVisionOverride}
+            t={t}
+          />
           {onSaveContextWindowOverride && (
             <ContextWindowOverrideEditButton editor={contextEditor} t={t} />
           )}

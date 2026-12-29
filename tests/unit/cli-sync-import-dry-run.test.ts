@@ -12,6 +12,7 @@ import os from "node:os";
 import path from "node:path";
 import Database from "better-sqlite3";
 import { Command } from "commander";
+import { z } from "zod";
 
 import { registerSync } from "../../bin/cli/commands/sync.mjs";
 
@@ -34,8 +35,8 @@ async function runImport(args: string[], respond: () => Response = () => jsonRes
 
   const origFetch = globalThis.fetch;
   const origExit = process.exit;
-  const origErr = process.stderr.write.bind(process.stderr);
-  const origOut = process.stdout.write.bind(process.stdout);
+  const origErr = process.stderr.write;
+  const origOut = process.stdout.write;
   const origEnv = {
     base: process.env.OMNIROUTE_BASE_URL,
     token: process.env.OMNIROUTE_CLI_TOKEN,
@@ -46,7 +47,7 @@ async function runImport(args: string[], respond: () => Response = () => jsonRes
   process.env.OMNIROUTE_CLI_TOKEN = CLI_TOKEN;
   delete process.env.OMNIROUTE_API_KEY;
 
-  globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
+  globalThis.fetch = async (url: RequestInfo | URL, init: RequestInit = {}) => {
     calls.push({
       url: String(url),
       method: String(init.method ?? "GET").toUpperCase(),
@@ -54,27 +55,28 @@ async function runImport(args: string[], respond: () => Response = () => jsonRes
       headers: new Headers(init.headers),
     });
     return respond();
-  }) as typeof fetch;
-  process.exit = ((code?: number) => {
-    exitCodes.push(code ?? 0);
-    throw new Error(`__exit_${code ?? 0}__`);
-  }) as typeof process.exit;
-  process.stderr.write = ((chunk: string | Uint8Array) => {
+  };
+  process.exit = (code) => {
+    const exitCode = code ?? 0;
+    assert.ok(typeof exitCode === "number");
+    exitCodes.push(exitCode);
+    throw new Error(`__exit_${exitCode}__`);
+  };
+  process.stderr.write = (chunk: string | Uint8Array) => {
     stderr.push(String(chunk));
     return true;
-  }) as typeof process.stderr.write;
-  process.stdout.write = ((chunk: string | Uint8Array) => {
+  };
+  process.stdout.write = (chunk: string | Uint8Array) => {
     stdout.push(String(chunk));
     return true;
-  }) as typeof process.stdout.write;
+  };
 
-  let thrown: unknown = null;
   try {
     const program = new Command().exitOverride().option("--output <format>");
     registerSync(program);
     await program.parseAsync(["node", "omniroute", "--output", "json", "sync", "import", ...args]);
-  } catch (err) {
-    thrown = err;
+  } catch (err: unknown) {
+    if (!(err instanceof Error && /^__exit_\d+__$/.test(err.message))) throw err;
   } finally {
     globalThis.fetch = origFetch;
     process.exit = origExit;
@@ -90,8 +92,6 @@ async function runImport(args: string[], respond: () => Response = () => jsonRes
     }
   }
 
-  const err = thrown as Error | null;
-  if (err && !/^__exit_\d+__$/.test(err.message)) throw err;
   return { calls, exitCodes, stderr: stderr.join(""), stdout: stdout.join("") };
 }
 
@@ -131,7 +131,15 @@ test("sync import --dry-run never sends a request to the server", async () => {
     "no network call in dry-run mode"
   );
   assert.deepEqual(exitCodes, [], "a valid backup is a successful dry run");
-  const summary = JSON.parse(stdout);
+  const summary = z
+    .object({
+      dryRun: z.boolean(),
+      valid: z.boolean(),
+      apiKeyCount: z.number(),
+      connectionCount: z.number(),
+      schemaVersion: z.string(),
+    })
+    .parse(JSON.parse(stdout));
   assert.equal(summary.dryRun, true);
   assert.equal(summary.valid, true);
   assert.equal(summary.apiKeyCount, 2);
@@ -186,8 +194,10 @@ test("sync import (no --dry-run) uploads the file with the loopback CLI credenti
   assert.equal(url.searchParams.get("filename"), "valid-real.sqlite");
   assert.equal(call.headers.get("content-type"), "application/octet-stream");
   assert.equal(call.headers.get("x-omniroute-cli-token"), CLI_TOKEN);
-  assert.deepEqual(Buffer.from(call.body as Uint8Array), fs.readFileSync(file));
-  assert.equal(JSON.parse(stdout).imported, true);
+  assert.ok(call.body instanceof Uint8Array);
+  assert.deepEqual(Buffer.from(call.body), fs.readFileSync(file));
+  const result = z.object({ imported: z.boolean() }).parse(JSON.parse(stdout));
+  assert.equal(result.imported, true);
 });
 
 test("sync import turns a 403 into a clear credential error (exit 4, no stack)", async () => {

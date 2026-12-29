@@ -26,6 +26,7 @@ import {
   getDisplayModelAlias,
   providerText,
   recordTestAllOutcome,
+  resolveModelNoLogOverride,
   type TestAllTally,
   testAllSummaryMessages,
   evaluateTestAllEntry,
@@ -34,7 +35,11 @@ import {
   type CompatModelRow,
 } from "../providerPageHelpers";
 import { ModelVisibilityToolbar } from "./ModelRow";
-import { sortModelsFreeFirst, isModelFreeBadge } from "@/shared/utils/freeModels";
+import {
+  sortModelsFreeFirst,
+  isModelFreeBadge,
+  stripProviderQualifier,
+} from "@/shared/utils/freeModels";
 import { useStrictFreeBadge } from "./useStrictFreeBadge";
 import PassthroughModelRow from "./PassthroughModelRow";
 import { useModelVisionOverrides } from "../hooks/useModelVisionOverrides";
@@ -60,13 +65,14 @@ export interface PassthroughModelsSectionProps {
   availableModels?: CompatModelRow[];
   syncedCatalogAuthoritative?: boolean;
   customModels?: CompatModelRow[];
+  modelCompatOverrides?: Array<CompatModelRow & { id: string }>;
   endpointAdapters?: Record<string, "available" | "unavailable" | "unknown">;
   description: string;
   inputLabel: string;
   inputPlaceholder: string;
   copied?: string;
   onCopy: (text: string, key: string) => void;
-  onSetAlias: (modelId: string, alias: string) => Promise<void>;
+  onSetAlias: (modelId: string, alias: string, providerAlias: string) => Promise<void>;
   onDeleteAlias: (alias: string) => void;
   t: (key: string, values?: Record<string, unknown>) => string;
   effectiveModelNormalize: (alias: string) => boolean;
@@ -109,6 +115,7 @@ export default function PassthroughModelsSection({
   availableModels = [],
   syncedCatalogAuthoritative = false,
   customModels = [],
+  modelCompatOverrides,
   endpointAdapters = {},
   description,
   inputLabel,
@@ -155,6 +162,10 @@ export default function PassthroughModelsSection({
   const notify = useNotificationStore();
   const strictFreeBadge = useStrictFreeBadge();
   const customModelMap = useMemo(() => buildCompatMap(customModels), [customModels]);
+  const compatOverrideMap = useMemo(
+    () => buildCompatMap(modelCompatOverrides),
+    [modelCompatOverrides]
+  );
 
   const handleTestAll = async () => {
     const modelsToTest = filteredModels.filter((m) => !m.isHidden);
@@ -289,7 +300,7 @@ export default function PassthroughModelsSection({
           { strict: strictFreeBadge }
         ),
         isHidden: isModelHidden(model.id),
-        noLog: model.noLog,
+        noLog: resolveModelNoLogOverride(model.id, customModelMap, compatOverrideMap, model.noLog),
         supportsVision: model.supportsVision,
       });
       seenModelIds.add(model.id);
@@ -334,7 +345,7 @@ export default function PassthroughModelsSection({
           { strict: strictFreeBadge }
         ),
         isHidden: isModelHidden(modelId),
-        noLog: customModel?.noLog,
+        noLog: resolveModelNoLogOverride(modelId, customModelMap, compatOverrideMap),
         supportsVision: customModel?.supportsVision,
       });
       seenModelIds.add(modelId);
@@ -351,6 +362,7 @@ export default function PassthroughModelsSection({
     syncedCatalogAuthoritative,
     catalogModels,
     customModelMap,
+    compatOverrideMap,
     customModels,
     isModelHidden,
     providerAlias,
@@ -386,12 +398,17 @@ export default function PassthroughModelsSection({
 
   const handleAdd = async () => {
     if (!newModel.trim() || adding) return;
-    const modelId = newModel.trim();
+    const typedId = newModel.trim();
+    // Accept a pasted `<provider>/<model>`, but keep a listed id that begins with the
+    // provider's own name (`poolside/laguna-…` on Poolside).
+    const modelId = allModels.some((model) => model.modelId === typedId)
+      ? typedId
+      : stripProviderQualifier(providerId, typedId);
 
     // #1850: block re-adding the SAME model, but disambiguate DISTINCT models
     // that would otherwise collapse to the same last-segment alias (e.g.
     // enx/gpt-5.5 vs enx/codebuddy/gpt-5.5 → both "gpt-5.5").
-    if (Object.values(modelAliases).includes(modelId)) {
+    if (Object.values(modelAliases).includes(`${providerAlias}/${modelId}`)) {
       notify.warning(t("aliasExistsAlert", { alias: modelId }));
       return;
     }
@@ -399,7 +416,7 @@ export default function PassthroughModelsSection({
 
     setAdding(true);
     try {
-      await onSetAlias(modelId, defaultAlias);
+      await onSetAlias(modelId, defaultAlias, providerAlias);
       setNewModel("");
     } catch (error) {
       console.error("Error adding model:", error);
@@ -482,15 +499,19 @@ export default function PassthroughModelsSection({
                     fullModel={fullModel}
                     provider={providerId}
                     endpointInfo={(() => {
+                      // Endpoint list and provenance come from the SAME row: mixing
+                      // a discovered list with a registry row's absent provenance
+                      // rendered a declared card as "Assumed".
+                      const endpointSource = selected?.supportedEndpoints?.length
+                        ? selected
+                        : discovered?.supportedEndpoints?.length
+                          ? discovered
+                          : catalog?.supportedEndpoints?.length
+                            ? catalog
+                            : undefined;
                       return {
-                        supportedEndpoints:
-                          selected?.supportedEndpoints ??
-                          discovered?.supportedEndpoints ??
-                          catalog?.supportedEndpoints,
-                        endpointCapabilitySource:
-                          selected?.endpointCapabilitySource ??
-                          discovered?.endpointCapabilitySource ??
-                          catalog?.endpointCapabilitySource,
+                        supportedEndpoints: endpointSource?.supportedEndpoints,
+                        endpointCapabilitySource: endpointSource?.endpointCapabilitySource,
                         discoveredEndpoints: discovered?.supportedEndpoints,
                         resettable: Boolean(
                           discovered && selected?.endpointCapabilitySource === "operator"
@@ -510,7 +531,7 @@ export default function PassthroughModelsSection({
                     onDeleteAlias={
                       source === "alias" && alias ? () => onDeleteAlias(alias) : undefined
                     }
-                    onSetAlias={(a) => onSetAlias(modelId, a)}
+                    onSetAlias={(a) => onSetAlias(modelId, a, providerAlias)}
                     t={t}
                     showDeveloperToggle
                     effectiveModelNormalize={effectiveModelNormalize}

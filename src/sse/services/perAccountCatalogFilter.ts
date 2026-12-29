@@ -9,7 +9,11 @@ import { resolveAntigravityModelId } from "@omniroute/open-sse/config/antigravit
  * `agy` connections are served from the same account pool as `antigravity`, and a model can
  * be advertised only by them (Gemini 4 Argon), so both inventories are judged together.
  */
-const PER_ACCOUNT_CATALOG_PROVIDERS = new Set(["antigravity", "agy"]);
+// Kiro: a free account lists 8 models (Sonnet/Haiku 4.5, DeepSeek, GLM, MiniMax, Qwen, auto)
+// and answers 400 "Invalid model ID" to a paid one (Opus, Sonnet 5.x, GPT-5.6...). That 400 is
+// not retried, so with fill-first a free account at the top made every paid model fail even
+// with a Pro account in the pool.
+const PER_ACCOUNT_CATALOG_PROVIDERS = new Set(["antigravity", "agy", "kiro"]);
 
 export function isPerAccountCatalogProvider(providerId: unknown): boolean {
   return typeof providerId === "string" && PER_ACCOUNT_CATALOG_PROVIDERS.has(providerId);

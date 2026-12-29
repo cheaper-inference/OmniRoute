@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
   }
 
   const result = await enableObsidianVaultSync(parsed.data.vaultPath);
-  if (!result.success) {
+  if (result.success === false) {
     return NextResponse.json(buildErrorBody(400, result.error), { status: 400 });
   }
 
@@ -89,7 +89,7 @@ export async function DELETE(request: NextRequest) {
   }
 
   const result = await disableObsidianVaultSync();
-  if (!result.success) {
+  if (result.success === false) {
     return NextResponse.json(buildErrorBody(500, result.error ?? "Failed to disable WebDAV sync"), {
       status: 500,
     });

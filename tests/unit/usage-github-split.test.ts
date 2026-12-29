@@ -69,3 +69,22 @@ test("inferGitHubPlanName maps sku/plan strings and entitlement tiers", () => {
   );
   assert.equal(G.inferGitHubPlanName({}, null), "GitHub Copilot");
 });
+
+test("explicit Copilot labels outrank entitlements and unknown labels use quota boundaries", () => {
+  const premium = (total: number) => ({ used: 0, total, resetAt: null, unlimited: false });
+  assert.equal(
+    G.inferGitHubPlanName({ accessTypeSku: "student" }, premium(1400)),
+    "Copilot Student"
+  );
+  assert.equal(
+    G.inferGitHubPlanName({ copilotPlan: "pro_plus", accessTypeSku: "enterprise" }, premium(900)),
+    "Copilot Pro+"
+  );
+  assert.equal(G.inferGitHubPlanName({ copilotPlan: "individual" }, premium(250)), "Copilot Pro");
+  assert.equal(G.inferGitHubPlanName({}, premium(250)), "Copilot Business");
+  assert.equal(
+    G.inferGitHubPlanName({ monthlyQuotas: { premiumInteractions: 900 } }, premium(0)),
+    "Copilot Enterprise"
+  );
+  assert.equal(G.inferGitHubPlanName({ monthly_quotas: { chat: 50 } }, null), "Copilot Free");
+});

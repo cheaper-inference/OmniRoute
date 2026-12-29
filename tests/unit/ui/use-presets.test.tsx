@@ -5,9 +5,7 @@
 import React, { act, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import {
-  usePresets,
-} from "../../../src/app/(dashboard)/dashboard/playground/hooks/usePresets";
+import { usePresets } from "../../../src/app/(dashboard)/dashboard/playground/hooks/usePresets";
 import type { PlaygroundPresetListItem } from "../../../src/shared/schemas/playground";
 
 // ─── Minimal hook test harness ────────────────────────────────────────────────
@@ -161,7 +159,7 @@ describe("usePresets", () => {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(input),
-        }),
+        })
       );
       // Second call: GET list to refresh
       expect(mockFetch).toHaveBeenNthCalledWith(2, "/api/playground/presets");
@@ -192,6 +190,19 @@ describe("usePresets", () => {
   });
 
   describe("update()", () => {
+    it("uses the HTTP status when the error is not JSON and skips the refresh", async () => {
+      const mockFetch = vi.fn().mockResolvedValueOnce(new Response("Unavailable", { status: 503 }));
+      vi.stubGlobal("fetch", mockFetch);
+      const { hookRef: result, unmount } = mountHook(() => usePresets());
+      await act(async () => {
+        expect(await result.current.update(MOCK_PRESET.id, { name: "Updated" })).toBeNull();
+      });
+      expect(result.current.error).toBe("HTTP 503");
+      expect(result.current.loading).toBe(false);
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+      unmount();
+    });
+
     it("calls PUT /api/playground/presets/:id with correct body", async () => {
       const updated = { ...MOCK_PRESET, name: "Updated" };
       const mockFetch = vi
@@ -219,7 +230,7 @@ describe("usePresets", () => {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(patch),
-        }),
+        })
       );
       expect((res as PlaygroundPresetListItem | null)?.name).toBe("Updated");
       unmount();
@@ -247,7 +258,7 @@ describe("usePresets", () => {
       expect(mockFetch).toHaveBeenNthCalledWith(
         1,
         `/api/playground/presets/${MOCK_PRESET.id}`,
-        expect.objectContaining({ method: "DELETE" }),
+        expect.objectContaining({ method: "DELETE" })
       );
       // After remove, list is refetched => presets = []
       expect(result.current.presets).toHaveLength(0);

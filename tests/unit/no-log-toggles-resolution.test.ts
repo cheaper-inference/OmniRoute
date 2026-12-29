@@ -61,3 +61,14 @@ test("noLogPayloads and loggingEnabled accept only strict booleans", () => {
     false
   );
 });
+
+test("comboNoLog OR composition matches chatCore contentNoLog semantics", () => {
+  const effective = (opts: Parameters<typeof resolveNoLogEnabled>[0], comboNoLog: boolean) =>
+    resolveNoLogEnabled(opts) || comboNoLog;
+  assert.equal(effective({ apiKeyInfo: null, headers: null }, true), true);
+  assert.equal(effective({ apiKeyInfo: null, headers: null, globalNoLog: true }, false), true);
+  assert.equal(effective({ apiKeyInfo: null, headers: null, connectionNoLog: true }, false), true);
+  assert.equal(effective({ apiKeyInfo: null, headers: null, modelNoLog: true }, false), true);
+  assert.equal(effective({ apiKeyInfo: null, headers: null, modelNoLog: false }, true), true);
+  assert.equal(effective({ apiKeyInfo: null, headers: null, modelNoLog: undefined }, false), false);
+});

@@ -70,7 +70,8 @@ export function isGlobalNoLogEnabled(settings: unknown): boolean {
  * Resolve the effective no-log decision for one request.
  *
  * Precedence (any true wins — monotonic, never un-logged by a lower tier),
- * listed most specific first:
+ * listed most specific first (combo opt-out `comboNoLog` is OR'd alongside
+ * this in `chatCore.ts` between API key and model):
  *   1. per-request `x-omniroute-no-log` header (true = withhold)
  *   2. per-API-key `no_log` flag (true = withhold)
  *   3. per-model flag `getModelNoLog(...)` (true = withhold;

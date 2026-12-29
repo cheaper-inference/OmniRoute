@@ -26,21 +26,19 @@ Stebėjimas     ← PERTVARKYTA (B grupė, 16 planas)
 
 ---
 
-## Išlaidų skyrius (naujas, 1 lygis)
+## Išlaidų skiltis (nauja, 1 lygis)
 
-Kelio prefiksas: `/dashboard/costs/`
+Kelio priešdėlis: `/dashboard/costs/`
 
-| Elementas           | URL                                  | Aprašymas                                             |
-| ------------------- | ------------------------------------ | ----------------------------------------------------- |
-| Apžvalga            | `/dashboard/costs`                   | Suvestinis išlaidų skydelis (perkeltas iš Analitikos) |
-| Kainodara           | `/dashboard/costs/pricing`           | Kiekvieno modelio kainų lentelė                       |
-| Biudžetas           | `/dashboard/costs/budget`            | Biudžeto ribinės vertės ir įspėjimai                  |
-| Kvotos bendrinimas  | `/dashboard/costs/quota-share`       | Kvotos bendrinimo telkiniai ir naudojimas             |
-| Plano konfigūracija | `/dashboard/costs/quota-share/plans` | Kiekvieno teikėjo plano perrašymai                    |
+| Prekė                | URL                                  | Aprašymas                                                            |
+| -------------------- | ------------------------------------ | -------------------------------------------------------------------- |
+| Apžvalga             | `/dashboard/costs`                   | Suvestinių mokesčių informacijos suvestinė (perkelta iš „Analytics“) |
+| Kainodara            | `/dashboard/costs/pricing`           | Kainų lentelė pagal modelį                                           |
+| Biudžetas            | `/dashboard/costs/budget`            | Biudžeto slenksčiai + įspėjimai                                      |
+| Kvotos pasidalijimas | `/dashboard/costs/quota-share`       | Kvota Share pools + naudojimas                                       |
+| Plano konfigūracija  | `/dashboard/costs/quota-share/plans` | Tiekėjo plano nepaisoma                                              |
 
-**Pagrindimas**: Kainodara, Biudžetas ir Kvotos bendrinimas anksčiau buvo
-`Stebėjimas > Išlaidų parametrai` dalyje. Perkėlus juos į atskirą aukščiausio lygio
-skyrių, juos galima rasti neperėjus per stebimumo įrankius.
+**Loginis pagrindas** : Kainos, biudžetas ir kvotų pasidalijimas anksčiau buvo mažesnės nei `Monitoring > Costs Parameters`. Perkėlus juos į tam skirtą aukščiausio lygio skyrių, juos galima aptikti neperžiūrint stebėjimo įrankių.
 
 ---
 
@@ -74,45 +72,38 @@ Stebėjimas
 
 ---
 
-## Veikla ir Audito žurnalas
+## Veiklos ir audito žurnalas
 
-Dabar tai yra du skirtingi dalykai:
+Šie du dabar skiriasi:
 
-| Aspektas              | Veikla (`/dashboard/activity`)                                                         | Audito žurnalas (`/dashboard/audit`)                              |
-| --------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| **Paskirtis**         | Naudotojams skirtas įvykių srautas („kas neseniai įvyko“)                              | Atitikties / saugumo žurnalas                                     |
-| **Duomenų šaltinis**  | `GET /api/compliance/audit-log?level=high`                                             | `GET /api/compliance/audit-log?level=all`                         |
-| **Formatas**          | Laiko juosta, sugrupuota pagal dieną, lengvai suprantami veiksmažodžiai ir piktogramos | Kompaktiška puslapiais suskirstyta lentelė, po 50 įrašų puslapyje |
-| **Filtrai**           | Įvykio tipo kategorija                                                                 | Veiksmas, svarbos lygis, vykdytojas, datų intervalas              |
-| **Eksportavimas**     | Nepasiekiamas                                                                          | JSON eksportavimas                                                |
-| **Vykdytojo filtras** | Netaikoma                                                                              | Galima filtruoti pagal vykdytoją                                  |
-| **Rodomi įvykiai**    | Tik aukšto lygio veiksmai (leidžiamųjų sąrašas)                                        | Visi audito įvykiai                                               |
+| Matmenys              | Veikla (`/dashboard/activity`)                                                      | Audito žurnalas (`/dashboard/audit`)      |
+| --------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------- |
+| **Tikslas**           | Naudotojui skirtas įvykių sklaidos kanalas („kas nutiko neseniai“)                  | Atitikties / saugos žurnalas              |
+| **Duomenų šaltinis**  | `GET /api/compliance/audit-log?level=high`                                          | `GET /api/compliance/audit-log?level=all` |
+| **Formatas**          | Laiko juosta, sugrupuota pagal dieną, žmogaus skaitomi veiksmažodžiai + piktogramos | Lentelė su tankiais puslapiais, 50/page   |
+| **Filtrai**           | Renginio tipo kategorija                                                            | Veiksmas, sunkumas, aktorius, dienų seka  |
+| **Eksportuoti**       | Nėra                                                                                | JSON eksportas                            |
+| **Aktorinis filtras** | Netaikoma                                                                           | Filtruojama pagal aktorius                |
+| **Rodomi įvykiai**    | Tik aukšto lygio veiksmai (leistinų sąrašas)                                        | Visi audito įvykiai                       |
 
-### Aukšto lygio veiksmų leidžiamųjų sąrašas
+### Aukšto lygio veiksmų leidimų sąrašas
 
-Apibrėžtas faile `src/lib/audit/highLevelActions.ts`. Jis nustato, kurie įvykiai
-rodomi Veiklos sraute. Leidžiamųjų sąrašą sudaro:
+Apibrėžiama `src/lib/audit/highLevelActions.ts`. Valdo, kurie įvykiai rodomi veiklos sklaidos kanale. Leidžiamajame sąraše yra:
 
-- Teikėjo pridėjimo / pašalinimo / testavimo įvykiai
-- Derinio sukūrimas / atnaujinimas / ištrynimas
-- API rakto gyvavimo ciklas (sukūrimas, atšaukimas, pakeitimas)
-- Pasiekta biudžeto ribinė vertė
-- Prisijungimas / atsijungimas
-- Debesijos agento sesijos sukūrimas
-- MCP įrankio registravimas
-- Webhook sukūrimas / ištrynimas
-- Kvotos telkinio / plano pakeitimai (`quota.*` veiksmai, B grupė)
-- Platformos įvykiai (atnaujinimas, diegimas)
-- Įgūdžio įdiegimas / pašalinimas
+- Sukurti, pritaikyti, atnaujinti, atšaukti, importuoti arba eksportuoti teikėjo kredencialai ir užblokuoti SSRF bandymai
+- API raktai sukurti, atkurti, ištrinti, uždrausti, panaikinti, suaktyvinti arba išjungti, ir apimties pakeitimai
+- Deriniai, kurie prarado arba vis dar naudoja modelį, kuris išėjo iš teikėjo katalogo, rasti modelio sinchronizavimo būdu. Kuriant, redaguojant ir ištrinant derinį neįrašomi jokie įvykiai
+- Prisijungimas slaptažodžiu, dauguma nesėkmingų bandymų ir atsijungimas. `auth.passkey.*`, `auth.mfa.*` ir `cli.connect.*` įvykiai yra tik audito žurnale
+- Nustatymų atnaujinimai, įskaitant tuos, kurie nepavyko
+- Webhook create/update/delete
+- Kvotų fondas, plano ir parduotuvės pakeitimai (`quota.*` veiksmai, B grupė)
+- Sinchronizuokite sukurtus arba atšauktus prieigos raktus ir atskleidžia paslaugos API raktą
 
-Į šį sąrašą neįtraukti įvykiai rodomi tik Audito žurnale.
+Įvykiai, kurių nėra šiame sąraše, rodomi tik audito žurnale.
 
-### Naujo aukšto lygio veiksmo pridėjimas
+### Pridedamas naujas aukšto lygio veiksmas
 
-Redaguokite `src/lib/audit/highLevelActions.ts` ir pridėkite veiksmo eilutę prie
-`HIGH_LEVEL_ACTIONS`. Tam reikalingas PR (sąrašas apibrėžtas kode, jo negalima
-konfigūruoti DB). Atitinkamą piktogramą galima pridėti faile
-`src/lib/audit/activityIcons.ts`.
+Redaguokite `src/lib/audit/highLevelActions.ts` ir pridėkite veiksmo eilutę prie `HIGH_LEVEL_ACTIONS`. Tam reikia PR (sąrašas yra kodas, o ne DB konfigūruojamas). Atitinkamą piktogramą galima pridėti prie `src/lib/audit/activityIcons.ts`.
 
 ---
 

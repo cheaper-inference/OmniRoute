@@ -1,9 +1,23 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-model-no-log-"));
+process.env.DATA_DIR = TEST_DATA_DIR;
 
 // Per-model noLog resolver: custom row wins, per-protocol wins, unset = undefined.
+const core = await import("../../src/lib/db/core.ts");
 const compat = await import("../../src/lib/db/models/compat.ts");
+const models = await import("../../src/lib/db/models.ts");
 const { deepMergeCompatByProtocol, mergeModelCompatOverride, readCompatList } = compat;
+const { getModelNoLog } = models;
+
+test.after(() => {
+  core.resetDbInstance();
+  fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+});
 
 test("deepMergeCompatByProtocol merges noLog per protocol", () => {
   const merged = deepMergeCompatByProtocol(undefined, {
@@ -35,8 +49,19 @@ test("mergeModelCompatOverride persists top-level noLog and keeps row", () => {
 });
 
 test("getModelNoLog precedence: custom wins, per-protocol wins, unset = undefined", async () => {
-  const models = await import("../../src/lib/db/models.ts");
-  const { getModelNoLog } = models;
   // No explicit flag anywhere returns undefined (falls through in the OR).
   assert.equal(getModelNoLog("openai", "gpt-nonexistent-model-xyz"), undefined);
+
+  // Per-protocol override wins over top-level compat override.
+  mergeModelCompatOverride("openai", "gpt-proto-nolog", {
+    noLog: false,
+    compatByProtocol: { claude: { noLog: true } },
+  });
+  assert.equal(getModelNoLog("openai", "gpt-proto-nolog", "openai"), false);
+  assert.equal(getModelNoLog("openai", "gpt-proto-nolog", "claude"), true);
+  mergeModelCompatOverride("openai", "gpt-proto-nolog", {
+    noLog: null,
+    compatByProtocol: { claude: { noLog: null } },
+  });
+  assert.equal(getModelNoLog("openai", "gpt-proto-nolog", "claude"), undefined);
 });

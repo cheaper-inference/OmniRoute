@@ -16,12 +16,14 @@ import {
   GROK_BUILD_TOKEN_URL,
 } from "../config/grokBuild.ts";
 import { resolvePublicCred } from "../utils/publicCreds.ts";
+import { stableSessionUuid } from "../utils/stableSessionUuid.ts";
 import {
   BaseExecutor,
   type ExecuteInput,
   type ExecutorLog,
   type ProviderCredentials,
 } from "./base.ts";
+import type { KeyHealth } from "../services/apiKeyRotator.ts";
 import { hoistGrokBuildAdditionalTools } from "./grokCliAdditionalTools.ts";
 import {
   convertGrokBuildCustomTools,
@@ -247,6 +249,22 @@ async function refreshGrokBuildCredentialsOnce(
   }
 }
 
+/**
+ * xAI sends a request to the server that holds the conversation's cached prefix when it carries
+ * `x-grok-conv-id` (header) or `prompt_cache_key` (body); the Grok Build client sends its session
+ * id as both. One id per conversation and connection, from the client's session id or the
+ * conversation fingerprint; null when the request has no conversation identity.
+ */
+function grokConversationKey(
+  credentials: ProviderCredentials | null | undefined,
+  body: unknown,
+  clientHeaders: Record<string, string> | null | undefined
+): string | null {
+  return stableSessionUuid(`grok-cli:${credentials?.connectionId ?? ""}`, body, clientHeaders, {
+    leaveToolsOut: true,
+  });
+}
+
 export class GrokCliExecutor extends BaseExecutor {
   constructor() {
     super("grok-cli", PROVIDERS["grok-cli"]);
@@ -269,7 +287,13 @@ export class GrokCliExecutor extends BaseExecutor {
     // a replayed namespaced custom_tool_call to its wire name. Restore runs in reverse.
     const converted = convertGrokBuildCustomTools(hoistGrokBuildAdditionalTools(input.body));
     const { customTools } = converted;
-    const { body, identityMap } = flattenGrokBuildNamespaceTools(converted.body);
+    const flattened = flattenGrokBuildNamespaceTools(converted.body);
+    const { identityMap } = flattened;
+    let body = flattened.body;
+    const requestBody = asRequestRecord(body);
+    const convKey = grokConversationKey(input.credentials, body, input.clientHeaders);
+    if (convKey && !requestBody.prompt_cache_key)
+      body = { ...requestBody, prompt_cache_key: convKey };
     const tools = (body as { tools?: unknown } | null)?.tools;
     if (identityMap && Array.isArray(tools) && tools.length > GROK_BUILD_MAX_TOOLS) {
       input.log?.warn?.(
@@ -334,9 +358,11 @@ export class GrokCliExecutor extends BaseExecutor {
     credentials: ProviderCredentials,
     stream = true,
     clientHeaders?: Record<string, string> | null,
-    model?: string
+    model?: string,
+    health?: Record<string, KeyHealth>,
+    body?: unknown
   ) {
-    const headers = super.buildHeaders(credentials, stream, clientHeaders, model);
+    const headers = super.buildHeaders(credentials, stream, clientHeaders, model, health, body);
     const providerData = credentials.providerSpecificData || {};
     const principalType = nonEmptyString(providerData.principalType);
     const sessionHeaders = getGrokBuildSessionHeaders({
@@ -352,7 +378,8 @@ export class GrokCliExecutor extends BaseExecutor {
       delete sessionHeaders["User-Agent"];
     }
 
-    return { ...headers, ...sessionHeaders };
+    const convId = grokConversationKey(credentials, body, clientHeaders);
+    return { ...headers, ...sessionHeaders, ...(convId ? { "x-grok-conv-id": convId } : {}) };
   }
 
   transformRequest(

@@ -25,6 +25,110 @@ type UpdateProxyConfigInput = z.infer<typeof updateProxyConfigSchema>;
 type ProxyConfigInput = NonNullable<UpdateProxyConfigInput["proxy"]>;
 type ProxyMapInput = Record<string, ProxyConfigInput | null>;
 type ApiRouteError = Error & { status?: number; type?: string };
+/** What a stored secret reads as: the same placeholder the proxy registry route returns. */
+const REDACTED_SECRET = "***";
+const PROXY_SECRET_FIELDS = ["username", "password", "relayAuth"] as const;
+const PROXY_MAP_KEYS = ["providers", "combos", "keys"] as const;
+type JsonObject = Record<string, unknown>;
+
+function isJsonObject(value: unknown): value is JsonObject {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+function redactProxyUrl(value: string): string {
+  try {
+    const url = new URL(value);
+    if (!url.username && !url.password) return value;
+    if (url.username) url.username = REDACTED_SECRET;
+    if (url.password) url.password = REDACTED_SECRET;
+    return url.toString();
+  } catch {
+    return value;
+  }
+}
+
+/** A proxy value as this route returns it: every stored credential reads as the placeholder. */
+function redactProxyValue(proxy: unknown): unknown {
+  if (typeof proxy === "string") return redactProxyUrl(proxy);
+  if (!isJsonObject(proxy)) return proxy;
+  const out: JsonObject = { ...proxy };
+  for (const field of PROXY_SECRET_FIELDS) {
+    if (out[field]) out[field] = REDACTED_SECRET;
+  }
+  return out;
+}
+
+/** A proxy config (or a level read) with the credentials of every entry redacted. */
+function redactProxyConfig<T>(config: T): T {
+  if (!isJsonObject(config)) return config;
+  const out: JsonObject = { ...config };
+  if ("global" in out) out.global = redactProxyValue(out.global);
+  if ("proxy" in out) out.proxy = redactProxyValue(out.proxy);
+  for (const key of PROXY_MAP_KEYS) {
+    const map = out[key];
+    if (isJsonObject(map)) {
+      out[key] = Object.fromEntries(
+        Object.entries(map).map(([id, value]) => [id, redactProxyValue(value)])
+      );
+    }
+  }
+  return out as T;
+}
+
+function storedCredentials(stored: unknown): { username?: unknown; password?: unknown } | null {
+  if (typeof stored === "string") {
+    try {
+      const url = new URL(stored);
+      return {
+        username: decodeURIComponent(url.username),
+        password: decodeURIComponent(url.password),
+      };
+    } catch {
+      return null;
+    }
+  }
+  return isJsonObject(stored) ? stored : null;
+}
+
+/**
+ * A client that sends back what GET returned keeps the stored username and password: the
+ * placeholder is replaced by the stored value, or dropped when nothing is stored.
+ */
+function keepStoredSecrets(incoming: unknown, stored: unknown): unknown {
+  if (!isJsonObject(incoming)) return incoming;
+  const out: JsonObject = { ...incoming };
+  const current = storedCredentials(stored);
+  for (const field of ["username", "password"] as const) {
+    if (out[field] !== REDACTED_SECRET) continue;
+    if (current?.[field]) out[field] = current[field];
+    else delete out[field];
+  }
+  return out;
+}
+
+async function withStoredSecrets(body: UpdateProxyConfigInput): Promise<UpdateProxyConfigInput> {
+  const out: JsonObject = { ...body };
+  if (body.level !== undefined) {
+    if (isJsonObject(body.proxy)) {
+      const level = typeof body.level === "string" ? body.level : "global";
+      const id = typeof body.id === "string" ? body.id : null;
+      out.proxy = keepStoredSecrets(body.proxy, await getProxyForLevel(level, id));
+    }
+    return out as UpdateProxyConfigInput;
+  }
+  const current = (await getProxyConfig()) as JsonObject;
+  if (isJsonObject(body.global)) out.global = keepStoredSecrets(body.global, current.global);
+  for (const key of PROXY_MAP_KEYS) {
+    const map = (body as JsonObject)[key];
+    if (!isJsonObject(map)) continue;
+    const storedMap = isJsonObject(current[key]) ? current[key] : {};
+    out[key] = Object.fromEntries(
+      Object.entries(map).map(([id, value]) => [id, keepStoredSecrets(value, storedMap[id])])
+    );
+  }
+  return out as UpdateProxyConfigInput;
+}
+
 const PROXY_LEVEL_TO_REGISTRY_SCOPE = {
   global: "global",
   provider: "provider",
@@ -181,7 +285,10 @@ async function resolveProxyBatch(ids: string[]): Promise<Response> {
     ids.map(async (connectionId) => {
       try {
         const resolved = await resolveProxyForConnection(connectionId);
-        return [connectionId, resolved?.proxy ? resolved : null] as const;
+        return [
+          connectionId,
+          resolved?.proxy ? { ...resolved, proxy: redactProxyValue(resolved.proxy) } : null,
+        ] as const;
       } catch {
         return [connectionId, null] as const;
       }
@@ -195,6 +302,8 @@ async function resolveProxyBatch(ids: string[]): Promise<Response> {
  * Optional query params: ?level=global|provider|combo|key&id=xxx
  * Or: ?resolve=connectionId to resolve effective proxy
  * Or: ?resolveIds=id1,id2,... to resolve effective proxies for many connections
+ * Every username, password and relay token in the answer reads as "***", as in
+ * GET /api/settings/proxies; PUT keeps the stored value when it receives "***".
  */
 export async function GET(request: Request) {
   const authError = await requireManagementAuth(request);
@@ -209,6 +318,29 @@ export async function GET(request: Request) {
   return readProxyConfig(request);
 }
 
+/** Effective proxy of one connection, credentials redacted. */
+async function readResolvedProxy(resolveId: string): Promise<Response> {
+  const result = await resolveProxyForConnection(resolveId);
+  return Response.json(
+    isJsonObject(result) ? { ...result, proxy: redactProxyValue(result.proxy) } : result
+  );
+}
+
+/** Proxy of one level: the registry assignment first, then the legacy config. */
+async function readLevelProxy(level: string, id: string | null): Promise<Response> {
+  const proxyData = await getRegistryProxyForLevel(level, id);
+  if (proxyData) {
+    return Response.json({
+      level,
+      id: level === "global" ? null : id,
+      proxy: redactProxyValue(toProxyConfig(proxyData)),
+    });
+  }
+
+  const proxy = await getProxyForLevel(level, id);
+  return Response.json({ level, id, proxy: redactProxyValue(proxy) });
+}
+
 /** Single-resolve, level-scoped and full-config reads. */
 async function readProxyConfig(request: Request): Promise<Response> {
   try {
@@ -218,24 +350,8 @@ async function readProxyConfig(request: Request): Promise<Response> {
     const resolveId = searchParams.get("resolve");
 
     // Resolve effective proxy for a connection
-    if (resolveId) {
-      const result = await resolveProxyForConnection(resolveId);
-      return Response.json(result);
-    }
-
-    if (level) {
-      const proxyData = await getRegistryProxyForLevel(level, id);
-      if (proxyData) {
-        return Response.json({
-          level,
-          id: level === "global" ? null : id,
-          proxy: toProxyConfig(proxyData),
-        });
-      }
-
-      const proxy = await getProxyForLevel(level, id);
-      return Response.json({ level, id, proxy });
-    }
+    if (resolveId) return await readResolvedProxy(resolveId);
+    if (level) return await readLevelProxy(level, id);
 
     // Get full config
     const config = await getProxyConfig();
@@ -258,7 +374,7 @@ async function readProxyConfig(request: Request): Promise<Response> {
         config.providers[result.scopeId] = toProxyConfig(result.proxyData);
       }
     }
-    return Response.json(config);
+    return Response.json(redactProxyConfig(config));
   } catch (error) {
     return createErrorResponseFromUnknown(error, "Failed to load proxy config");
   }
@@ -294,10 +410,10 @@ export async function PUT(request: Request) {
       });
     }
     const body = validation.data;
-    const normalizedBody = normalizeProxyPayload(body);
+    const normalizedBody = await withStoredSecrets(normalizeProxyPayload(body));
     const updated = await setProxyConfig(normalizedBody);
     clearDispatcherCache();
-    return Response.json(updated);
+    return Response.json(redactProxyConfig(updated));
   } catch (error) {
     const routeError = toApiRouteError(error);
     const status = Number(routeError.status) || 500;
@@ -330,7 +446,7 @@ export async function DELETE(request: Request) {
 
     const updated = await deleteProxyForLevel(level, id);
     clearDispatcherCache();
-    return Response.json(updated);
+    return Response.json(redactProxyConfig(updated));
   } catch (error) {
     return createErrorResponseFromUnknown(error, "Failed to delete proxy");
   }

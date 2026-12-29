@@ -1,29 +1,15 @@
 import { z } from "zod";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { createErrorResponse, createErrorResponseFromUnknown } from "@/lib/api/errorResponse";
-import { getProxyById, updateProxy } from "@/lib/db/proxies";
-import { decrypt } from "@/lib/db/encryption";
-import { isRelayProxyType, relayRepairMode } from "@/lib/db/proxies/mappers";
+import { getProxyById } from "@/lib/db/proxies";
+import { relayCredential } from "@/lib/db/proxies/relayNotes";
+import { isRelayProxyType } from "@/lib/db/proxies/mappers";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 
 const idParamSchema = z.object({ id: z.string().min(1) });
 
-/**
- * POST /api/settings/proxies/[id]/repair-relay
- *
- * Recovers a relay's auth IN PLACE without a full redeploy. The deploy token is
- * never persisted, but when STORAGE_ENCRYPTION_KEY is set the deploy routes
- * wrote an encrypted `relayAuthEnc` blob into proxy `notes`. That blob is the
- * recoverable secret — we decrypt it and write the plaintext `relayAuth` back,
- * so the relay works again without re-entering any deploy credentials.
- *
- * Returns:
- *   200 { repaired: false, mode: "noop" }      — plaintext already present
- *   200 { repaired: true,  mode: "recovered" }  — re-derived from relayAuthEnc
- *   409 { repaired: false, mode: "redeploy" }  — token unrecoverable, redeploy
- *   400                                      — not a relay-type proxy
- *   404                                      — proxy not found
- */
+// Check local readability without changing the stored credential or claiming
+// that an HTTP deployment has accepted it.
 export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> | { id: string } }
@@ -56,46 +42,18 @@ export async function POST(
       });
     }
 
-    const mode = relayRepairMode(proxy.notes, proxy.type);
-    if (mode === "noop") {
-      return Response.json({ repaired: false, mode });
-    }
+    const credential = relayCredential(proxy.notes);
+    if (credential.value) return Response.json({ repaired: false, mode: "noop" });
 
-    if (mode === "redeploy") {
-      return createErrorResponse({
-        status: 409,
-        message:
-          "Relay auth is unrecoverable (no stored token, encrypted blob absent or undecryptable — " +
-          "likely a STORAGE_ENCRYPTION_KEY rotation). Redeploy the relay to write a fresh relayAuth.",
-        type: "conflict",
-      });
-    }
-
-    // mode === "recovered": read the still-encrypted blob, decrypt, write plaintext.
-    let enc: string | undefined;
-    let existingNotes: Record<string, unknown> = {};
-    try {
-      const parsed = JSON.parse(proxy.notes ?? "{}") as Record<string, unknown>;
-      existingNotes = parsed;
-      if (typeof parsed.relayAuthEnc === "string") enc = parsed.relayAuthEnc;
-    } catch {
-      enc = undefined;
-    }
-    const decrypted = typeof enc === "string" ? decrypt(enc) : undefined;
-    if (!decrypted) {
-      return createErrorResponse({
-        status: 409,
-        message:
-          "Relay auth is unrecoverable (encrypted blob could not be decrypted — likely a " +
-          "STORAGE_ENCRYPTION_KEY rotation). Redeploy the relay to write a fresh relayAuth.",
-        type: "conflict",
-      });
-    }
-
-    // Merge relayAuth into existing notes; drop relayAuthEnc since plaintext is now present.
-    const { relayAuthEnc: _dropped, ...rest } = existingNotes as { relayAuthEnc?: unknown };
-    await updateProxy(id, { notes: JSON.stringify({ ...rest, relayAuth: decrypted }) });
-    return Response.json({ repaired: true, mode: "recovered" });
+    return createErrorResponse({
+      status: 409,
+      type: "conflict",
+      message:
+        credential.state === "undecryptable"
+          ? "Cannot decrypt this relay. Restore the original storage key or explicitly redeploy the selected relay."
+          : "No usable relay credential remains. Redeploy the selected relay to recover it.",
+      details: { mode: "redeploy", authState: credential.state },
+    });
   } catch (error) {
     return createErrorResponseFromUnknown(error, "Failed to repair relay");
   }

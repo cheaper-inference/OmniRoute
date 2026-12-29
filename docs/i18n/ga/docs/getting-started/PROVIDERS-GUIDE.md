@@ -26,6 +26,23 @@ Samhlaigh soláthraí mar **oibreoir fón póca**. Díreach mar a theastaíonn o
 Féach **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** le haghaidh treoracha ginearálta cumraíochta, teorainneacha, fabhtcheartaithe agus treorach fíordheimhnithe a bhaineann go sonrach le gach soláthraí.
 ---
 
+## Comhoiriúnacht Kimi API
+
+Úsáideann an tArdán Oscailte Moonshot API an soláthraí ID agus an tsamhail réimír `kimi`, mar shampla `kimi/k3`. Feidhmíonn iarratais `moonshot/...` atá ann cheana féin. Tá Kimi Code, Kimi Code API-key agus Kimi Web ina gcomhtháthaithe ar leithligh fós.
+
+Is féidir le naisc Kimi Code agus Kimi Code API-eochair críochphointe Freagraí Kimi a úsáid freisin. Cuir an nasc in eagar agus socraigh** prótacal API** chuig** Freagraí-comhoiriúnach** . Coinníonn naisc gan an rogha sin a bprótacal reatha.
+
+Ar uasghrádú, caomhnaíonn imirce `20261115232030_canonical_kimi_provider` nasc IDs, dintiúir agus bonn saincheaptha URLs agus socruithe soláthraithe API sábháilte, spriocanna ródaithe, rialacha rochtana agus buiséid soláthraithe á gcumasc. Coinníonn úsáid stairiúil agus logaí glaonna a n-ainmneacha taifeadta. Bíonn gnáthchoimhlintí buaite ag socruithe sainráite Kimi ; coinníonn sáruithe múnla láimhe tosaíocht. Coinníonn buiséid chomharthaí an tsoláthraí úsáid caite agus an teorainn chumasaithe níos déine. Coinnítear teaghráin scóip bheacht, IDs, caipíní, sceidil, cuntair agus logaí athshocraithe go neamhspleách i mbeartais eiseamláireacha. Sceidil athshocraithe soláthraithe cumasaithe neamh-chomhoiriúnacha, fuinneoga cuóta Kimi gníomhacha contrártha, nó coinbhleacht roghnóir Chaos a leathnódh roghnú cuntais chun stop a chur leis an ascnamh go hadamhach; na coinbhleachtaí sin a réiteach sula ndéanfaidh tú iarracht an t-uasghrádú arís. Tá oidhreacht do-léite JSON fós caomhnaithe. Cuireann sáraíocht Chaos stóráilte darb ainm `kimi` nó `moonshot` stop le himirce freisin nuair a mheaitseálann nasc ID an t-ainm sin agus úsáideann nasc réamh-uasghrádaithe eile an t-ainm soláthraí céanna amh, lena n-áirítear sáruithe faoi mhíchumas agus naisc neamhghníomhacha; an nasc imbhuailte a athainmniú nó an sárú a réiteach sula ndéanfaidh tú iarracht eile.
+
+Úsáideann fionnachtain na samhla bonn URL an naisc roghnaithe, lena n-áirítear críochphointí CN. Úsáideann cliaint srutha agus neamhshrutha araon SSE in aghaidh an tsrutha; Faigheann cliaint neamhshrutha JSON maolánacha.
+
+## Soláthraithe a úsáideann réimír
+
+Úsáideann na soláthraithe seo nasc eochrach API, agus tá an réimír soláthraí ag teastáil óna gcuid samhlacha comhrá:
+
+- **LunaRoute** (`lunaroute/` nó `lr/`) clúdaíonn sé comhrá, Freagraí, Teachtaireachtaí, leabaithe, athrangú, trascríobh fuaime, giniúint íomhá agus eagarthóireacht íomhá le heochair amháin. Mar shampla, oibríonn `lunaroute/glm-5.3-flash` ar `/v1/chat/completions`. Glacann eagarthóireacht íomhá suas le 4 íomhá tagartha. Tá a samhlacha cinntí liostaithe faoi [Chinntí Clóscríofa](../reference/API_REFERENCE.md#typed-decisions).
+- **ScaleDown** (`scaledown/`) cuireann `scaledown/summarize` agus `scaledown/extract` ar `/v1/chat/completions`.
+
 ## Tús Tapa: Ceangail Do Chéad Soláthraí
 
 ### Socrú roghnach soláthraithe saor in aisce ar an gcéad rith

@@ -316,6 +316,7 @@ describe("AutoComboCatalog", { timeout: 60_000 }, () => {
     await expand(container);
 
     const geminiCard = findCard(container, "auto/gemini");
+    expect(geminiCard?.querySelector('button[aria-label="testCombo"]')).toBeNull();
     const copyButton = geminiCard?.querySelector(
       'button[aria-label="duplicateAutoComboTitle"]'
     ) as HTMLButtonElement | null;
