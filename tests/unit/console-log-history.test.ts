@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { NextRequest } from "next/server";
+import { z } from "zod";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "console-history-"));
 process.env.DATA_DIR = dir;
@@ -24,8 +25,9 @@ const get = (query = "", auth = token) =>
       headers: auth ? { authorization: `Bearer ${auth}` } : {},
     })
   );
+const logEntries = z.array(z.object({ msg: z.string() }));
 const messages = async (response: Response) =>
-  ((await response.json()) as Array<{ msg: string }>).map((entry) => entry.msg);
+  logEntries.parse(await response.json()).map((entry) => entry.msg);
 
 test.beforeEach(async () => {
   core.resetDbInstance();
@@ -101,9 +103,8 @@ test("filesystem failures return the same sanitized error object as query failur
   fs.mkdirSync(logPath);
   const response = await get();
   assert.equal(response.status, 500);
-  const body = await response.json();
-  assert.equal(typeof body.error.message, "string");
-  assert.equal(body.error.message, "Failed to read logs.");
+  const body: unknown = await response.json();
+  assert.partialDeepStrictEqual(body, { error: { message: "Failed to read logs." } });
   assert.doesNotMatch(JSON.stringify(body), /at \/|storage\.sqlite|Invalid application log file/);
 });
 
