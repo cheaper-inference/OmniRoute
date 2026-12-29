@@ -12315,6 +12315,8 @@
     "unifiedAiApiProxyDesc": "Route requests to multiple AI providers through a single endpoint. Load balancing, failover, and usage tracking built in.",
     "passwordNotEnabled": "Password protection is not enabled",
     "loading": "Loading...",
+    "serverStarting": "Waiting for the server. It may still be starting.",
+    "passwordStateUnknown": "This page could not find out whether a password was created. If you have just installed OmniRoute, wait a moment and try again.",
     "invalidPassword": "Invalid password",
     "errorOccurredRetry": "An error occurred. Please try again.",
     "configureInstance": "Let's get your OmniRoute instance configured",
