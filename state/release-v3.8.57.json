@@ -95,7 +95,7 @@
         "labeledAt": "2026-12-29T00:55:09Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-29T02:10:23.942Z",
     "attempts": 0,
     "bisect": null,
@@ -339,7 +339,8 @@
         "author": "JxnLexn",
         "labeledAt": "2026-12-29T00:49:09Z"
       }
-    ]
+    ],
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -426,28 +427,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-28T05:20:57.759Z",
-      "type": "batch-started",
-      "batchId": "b121",
-      "prs": [
-        24238,
-        24316,
-        24284,
-        24346
-      ],
-      "sha": "e6611e02b09cae6c0e160230d44ffb4ad54450d7",
-      "detail": "4 PR(s) on a0c2fe8c59f6; window 10; stacked on b120, compared with fd8afbe7adb7",
-      "labeledAt": {
-        "24238": "2026-12-28T05:05:23Z",
-        "24284": "2026-12-28T05:13:10Z",
-        "24316": "2026-12-28T05:08:41Z",
-        "24346": "2026-12-28T05:19:23Z"
-      },
-      "kind": "root",
-      "window": 10,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52230620559"
-    },
     {
       "at": "2026-12-28T05:29:50.350Z",
       "type": "checks-red",
@@ -4098,9 +4077,34 @@
       ],
       "sha": "ebcf03090b50f939546849d448b0142a7963f379",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52431046438"
+    },
+    {
+      "at": "2026-12-29T02:41:29.317Z",
+      "type": "checks-green",
+      "batchId": "b170",
+      "prs": [
+        24494,
+        24508,
+        24512,
+        24565,
+        24566,
+        24567,
+        24570,
+        24497,
+        24498,
+        24499,
+        24503,
+        24506
+      ],
+      "sha": "c5ff451db7ff5f962ff80ccb521b9e39ae8432a6",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52434985798"
     }
   ],
-  "updatedAt": "2026-12-29T02:39:40.359Z",
+  "updatedAt": "2026-12-29T02:42:18.952Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-29T02:38:58.809Z"
+  "lastFullReadAt": "2026-12-29T02:38:58.809Z",
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-29T02:42:18.952Z"
+  }
 }
