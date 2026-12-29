@@ -4,8 +4,10 @@
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import fsPromises from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
+import { setTimeout as sleep } from "node:timers/promises";
 import {
   addEntry,
   assertNothingBlocked,
@@ -147,6 +149,26 @@ test("does not report a Funnel that Tailscale did not open", async () => {
   await assert.rejects(tunnel.enableTailscaleTunnel(), refusedWith(500, /did not open/));
 
   assert.notEqual(await isEnabled(), true);
+});
+
+test("two ports asked for at the same time leave the open one on record", async (t) => {
+  const { rename } = fsPromises;
+  let writes = 0;
+  let second: Promise<unknown> = Promise.resolve();
+  t.mock.method(fsPromises, "rename", async (from: string, to: string) => {
+    // The second record of port 7777 alone confirms it. It waits for the other request to end.
+    const { funnelPorts } = JSON.parse(fs.readFileSync(from, "utf8"));
+    if (String(funnelPorts) === "7777" && ++writes === 2) await Promise.race([second, sleep(1000)]);
+    return rename(from, to);
+  });
+
+  const first = tunnel.enableTailscaleTunnel({ port: 7777 });
+  second = tunnel.enableTailscaleTunnel({ port: 8888 });
+  await Promise.all([first, second]);
+  assert.deepEqual(readState().funnelPorts, [8888]);
+
+  assert.equal((await tunnel.disableTailscaleTunnel()).funnel, "closed");
+  assert.equal(isPublic(), false);
 });
 
 test("leaves / alone when another program takes it while the Funnel opens", async () => {
@@ -324,6 +346,41 @@ test("keeps the earlier port until the new one is confirmed", async () => {
 });
 
 // ── An entry of OmniRoute that was private from the start ──────────────────
+
+/** An Enable that finds another entry on the port, while removing OmniRoute's own fails. */
+async function leaveEntryBehind(failures: number) {
+  fake.onChange = (command) => {
+    if (command === OPEN) addEntry("/notes", { Proxy: "http://127.0.0.1:3000" });
+    if (command === REMOVE && failures-- > 0) return { code: 1 };
+  };
+  await assert.rejects(tunnel.enableTailscaleTunnel(), refusedWith(409, /whole port 443/));
+  assert.deepEqual(mounts().sort(), ["/", "/notes"]);
+  assert.equal(isPublic(), false);
+}
+
+test("closing removes the entry that a failed Enable could not remove", async () => {
+  await leaveEntryBehind(2);
+
+  await tunnel.disableTailscaleTunnel();
+  assert.deepEqual(mounts().sort(), ["/", "/notes"], "the second failure");
+  await tunnel.disableTailscaleTunnel();
+  assert.deepEqual(mounts(), ["/notes"]);
+
+  addEntry("/", { Proxy: "http://127.0.0.1:20128" });
+  await tunnel.disableTailscaleTunnel();
+  assert.deepEqual(mounts().sort(), ["/", "/notes"], "an entry that OmniRoute did not make");
+});
+
+test("an entry left by a failed Enable does not stay after the next Funnel closes", async () => {
+  await leaveEntryBehind(1);
+  delete fake.config.Web![HOST_443].Handlers["/notes"];
+  fake.onChange = null;
+  await tunnel.enableTailscaleTunnel();
+
+  await tunnel.disableTailscaleTunnel();
+
+  assert.deepEqual(fake.config, {});
+});
 
 test("leaves a private entry to OmniRoute alone", async () => {
   fake.config = webEntry(20128);

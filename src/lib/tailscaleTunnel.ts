@@ -17,6 +17,7 @@ import {
   TailscaleFunnelError,
   type FunnelPortUse,
 } from "./tailscale/funnelEntry";
+import { inOrder } from "./tailscale/inOrder";
 import {
   describeStartedDaemon,
   isProcessAlive,
@@ -75,6 +76,8 @@ type PersistedTailscaleState = DaemonRecord & {
   funnelPorts?: number[];
   /** The "/" entry existed without Funnel before OmniRoute opened it, so it stays afterwards. */
   funnelEntryWasPrivate?: boolean;
+  /** An Enable failed and its private "/" entry could not be removed. The next Stop removes it. */
+  funnelEntryToRemove?: boolean;
   tunnelUrl?: string | null;
   lastError?: string | null;
   installedAt?: string | null;
@@ -210,7 +213,12 @@ async function readStateFile(): Promise<PersistedTailscaleState> {
   }
 }
 
-async function updateStateFile(patch: Partial<PersistedTailscaleState>) {
+/** Changes some fields of the record and keeps the others. */
+function updateStateFile(patch: Partial<PersistedTailscaleState>) {
+  return inOrder("state", () => patchStateFile(patch));
+}
+
+async function patchStateFile(patch: Partial<PersistedTailscaleState>) {
   let current: PersistedTailscaleState = {};
   try {
     current = JSON.parse(await fsPromises.readFile(getStateFilePath(), "utf8"));
@@ -841,13 +849,21 @@ function makeFunnelPortPrivate(binaryPath: string, port: number) {
   return changeFunnelEntry(binaryPath, "serve", "--bg", "--https=443", "--set-path=/", target);
 }
 
+/** Removes OmniRoute's private entry. False when reading the port again does not confirm it. */
+async function removeFunnelEntry(binaryPath: string, port: number): Promise<boolean> {
+  await changeFunnelEntry(binaryPath, "serve", "--https=443", "--set-path=/", "off");
+  const after = await getFunnelPortUse(binaryPath, [port]);
+  return after !== null && after.ownPort === null;
+}
+
 /** Closes a Funnel that did not open as expected. Returns null when that is not confirmed. */
 async function undoFunnel(binaryPath: string, port: number): Promise<FunnelPortUse | null> {
   await makeFunnelPortPrivate(binaryPath, port);
   const portUse = await getFunnelPortUse(binaryPath, [port]);
   const isPublic = portUse !== null && (portUse.ownIsPublic || portUse.othersArePublic);
   if (!isPublic && !(await readStateFile()).funnelEntryWasPrivate) {
-    await changeFunnelEntry(binaryPath, "serve", "--https=443", "--set-path=/", "off");
+    const isRemoved = await removeFunnelEntry(binaryPath, port);
+    await updateStateFile({ funnelEntryToRemove: !isRemoved });
   }
   return isPublic ? null : portUse;
 }
@@ -866,9 +882,11 @@ async function confirmFunnel(binaryPath: string, port: number, commandFailed: bo
   if (!isOpen && !commandFailed) throw new TailscaleFunnelError("not_opened");
 }
 
-export async function startTailscaleFunnel(
-  port = getRuntimePorts().apiPort
-): Promise<TailscaleFunnelResult> {
+export function startTailscaleFunnel(port = getRuntimePorts().apiPort) {
+  return inOrder("funnel", () => openFunnel(port));
+}
+
+async function openFunnel(port: number): Promise<TailscaleFunnelResult> {
   const resolution = await resolveBinary();
   const { binaryPath } = resolution;
   if (!binaryPath) {
@@ -885,7 +903,7 @@ export async function startTailscaleFunnel(
     funnelPorts: [...new Set([...(state.funnelPorts ?? []), port])],
     funnelEntryWasPrivate: before.ownIsPublic
       ? state.funnelEntryWasPrivate === true
-      : before.ownPort !== null,
+      : before.ownPort !== null && state.funnelEntryToRemove !== true,
   });
 
   let result: TailscaleFunnelResult;
@@ -898,7 +916,7 @@ export async function startTailscaleFunnel(
   if ("funnelNotEnabled" in result) return result;
 
   await confirmFunnel(binaryPath, port, false);
-  await updateStateFile({ funnelPorts: [port] });
+  await updateStateFile({ funnelPorts: [port], funnelEntryToRemove: false });
   return result;
 }
 
@@ -970,7 +988,11 @@ async function runFunnelCommand(binaryPath: string, port: number): Promise<Tails
 }
 
 /** Closes OmniRoute's own entry. Throws unless reading the port again confirms it. */
-export async function stopTailscaleFunnel(): Promise<TailscaleFunnelStop> {
+export function stopTailscaleFunnel() {
+  return inOrder("funnel", closeFunnel);
+}
+
+async function closeFunnel(): Promise<TailscaleFunnelStop> {
   invalidateSocketCache();
   const { binaryPath } = await resolveBinary();
   if (!binaryPath) {
@@ -984,17 +1006,25 @@ export async function stopTailscaleFunnel(): Promise<TailscaleFunnelStop> {
   const before = await getFunnelPortUse(binaryPath);
   if (!before) throw new TailscaleFunnelError("close_unconfirmed");
 
-  const keepsEntry = (await readStateFile()).funnelEntryWasPrivate === true;
+  const state = await readStateFile();
+  const keepsEntry = state.funnelEntryWasPrivate === true;
   let after = before;
+  let isLeft = false;
   if (before.ownIsPublic && before.ownPort !== null) {
     if (keepsEntry) await makeFunnelPortPrivate(binaryPath, before.ownPort);
     else await changeFunnelEntry(binaryPath, "funnel", "--https=443", "--set-path=/", "off");
     const read = await getFunnelPortUse(binaryPath);
     if (!read || read.ownIsPublic) throw new TailscaleFunnelError("close_unconfirmed");
     after = read;
+  } else if (before.ownPort !== null && state.funnelEntryToRemove === true) {
+    isLeft = !(await removeFunnelEntry(binaryPath, before.ownPort));
   }
 
-  await updateStateFile({ funnelPorts: [], funnelEntryWasPrivate: false });
+  await updateStateFile({
+    funnelPorts: isLeft ? state.funnelPorts : [],
+    funnelEntryWasPrivate: false,
+    funnelEntryToRemove: isLeft,
+  });
   if (after.othersArePublic) return "open_elsewhere";
   return before.othersArePublic ? "closed_port" : "closed";
 }
