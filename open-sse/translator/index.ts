@@ -1109,9 +1109,8 @@ export function translateRequest(
   ) {
     for (const msg of result.messages) {
       for (const field of OPENAI_INCOMPATIBLE_ECHO_FIELDS) {
-        if (keepClientReasoning && field === "reasoning_content") continue;
         if (msg[field] !== undefined) {
-          delete msg[field];
+          if (!(keepClientReasoning && field === "reasoning_content")) delete msg[field];
         }
       }
     }
