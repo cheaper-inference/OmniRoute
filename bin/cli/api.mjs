@@ -44,6 +44,8 @@ export const RETRY_DEFAULTS = Object.freeze({
 const NON_RETRYABLE_ON_MUTATION = new Set([409, 422, 429]);
 // The server, or a proxy in front of it, may have finished the write before answering these.
 const AMBIGUOUS_ON_MUTATION = new Set([408, 502, 504]);
+// A later 425 or 503 may follow the work: a combo answers 503 after it has tried its models.
+const WRITE_REPLAY_WINDOW_MS = 30_000;
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 // Node's fetch gives up after this long without response headers, whatever timeout is set here.
 const NODE_HEADERS_TIMEOUT_MS = 300_000;
@@ -306,15 +308,16 @@ export function computeBackoff(attempt, retryAfterHeader, defaults = RETRY_DEFAU
   return Math.max(0, exp + jitter);
 }
 
-export function shouldRetryStatus(status, method, opts = {}) {
+/** `waitedMs` is the time from sending this try to its answer. */
+export function shouldRetryStatus(status, method, opts = {}, waitedMs = 0) {
   if (opts.retry === false) return false;
   const list = opts.retryableStatuses || RETRY_DEFAULTS.retryableStatuses;
   if (!list.includes(status)) return false;
   if (MUTATING_METHODS.has(method) && NON_RETRYABLE_ON_MUTATION.has(status)) {
     return status === 429 ? Boolean(opts.retryMutationsOn429) : false;
   }
-  if (isUnsafeToReplay(method, opts) && AMBIGUOUS_ON_MUTATION.has(status)) return false;
-  return true;
+  if (!isUnsafeToReplay(method, opts)) return true;
+  return !AMBIGUOUS_ON_MUTATION.has(status) && waitedMs < WRITE_REPLAY_WINDOW_MS;
 }
 
 /** `opts.replaySafe` marks a write that can be sent twice, such as a login poll. */
@@ -414,9 +417,11 @@ export async function apiFetch(path, opts = {}) {
   let lastErr;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
+      const sentAt = performance.now();
       const res = await fetchOnce(url, { method, headers, body, redirect }, timeout, opts.signal);
       if (res.ok) return enrichResponse(res, opts);
-      if (attempt < maxAttempts && shouldRetryStatus(res.status, method, opts)) {
+      const waitedMs = performance.now() - sentAt;
+      if (attempt < maxAttempts && shouldRetryStatus(res.status, method, opts, waitedMs)) {
         const delay = computeBackoff(attempt, res.headers.get("retry-after"));
         if (verbose) {
           process.stderr.write(

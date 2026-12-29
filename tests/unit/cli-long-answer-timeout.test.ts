@@ -116,6 +116,29 @@ test("only a wait that Node's fetch would cut short lifts its limit", async (t) 
   }
 });
 
+test("a write is not sent again when its 425 or 503 took 30 seconds or more", async (t) => {
+  let clock = 0;
+  t.mock.method(performance, "now", () => clock);
+  const triesOf = async (status: number, waited: number, opts: object) => {
+    const server = t.mock.method(globalThis, "fetch", async () => {
+      clock += waited;
+      return new Response("{}", { status, headers: { "retry-after": "0" } });
+    });
+    const res = await apiFetch("/x", { baseUrl: "http://127.0.0.1:1", timeout: 0, ...opts });
+    assert.equal(res.status, status);
+    server.mock.restore();
+    return server.mock.callCount();
+  };
+  const write = { method: "POST" };
+
+  for (const status of [425, 503]) {
+    assert.equal(await triesOf(status, 29_999, write), 3, `${status}, each try on its own clock`);
+    assert.equal(await triesOf(status, 30_000, write), 1, `${status}, late`);
+  }
+  assert.equal(await triesOf(503, 600_000, { method: "GET" }), 3, "a read changes nothing");
+  assert.equal(await triesOf(503, 600_000, { ...write, replaySafe: true }), 3);
+});
+
 /**
  * Sends one long wait and one ordinary request, with timers running 1000 times faster. The server
  * answers only after the ordinary request has reached fetch's 300 s limit.
