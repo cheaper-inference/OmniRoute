@@ -18,6 +18,7 @@ import { inheritLocalProcessPressureResponse } from "../../utils/localPressureRe
 import { inheritNoReplayResponse } from "../../utils/noReplayResponse.ts";
 import { inheritProviderProbeResponse } from "../../../src/shared/utils/providerProbeResult.ts";
 import { inheritTrustedLocalRateLimitResponse } from "../rateLimitManager/errors.ts";
+import { inheritLocalModelPolicyResponse } from "../resolvedModelAccess.ts";
 import { readAttemptFailure } from "./attemptFailure.ts";
 import {
   classifyComboOutcome,
@@ -133,7 +134,10 @@ function inheritResponseMarkers(source: Response, target: Response): Response {
       source,
       inheritNoReplayResponse(
         source,
-        inheritEmptyTurnPolicy(source, inheritProviderProbeResponse(source, target))
+        inheritEmptyTurnPolicy(
+          source,
+          inheritProviderProbeResponse(source, inheritLocalModelPolicyResponse(source, target))
+        )
       )
     )
   );
