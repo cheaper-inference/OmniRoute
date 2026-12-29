@@ -274,6 +274,10 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
         shouldArmEmptyStreamContentProbe(provider)
           ? 1000
           : undefined,
+      // #23854: a refusal behind response.created is still a 429 that another account can take.
+      // The wait ends at the first event with output. The empty-turn retry below does not arm
+      // it: it reads the refusal itself and moves on to the next account.
+      planRefusalProbeMs: 1000,
     }));
   // A stall is an upstream issue, not an account fault — the executor loop
   // already ended at headers, so this bounded retry is the only recovery left.
