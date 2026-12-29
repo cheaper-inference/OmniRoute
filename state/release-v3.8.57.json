@@ -3,100 +3,23 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b214",
+    "batchId": "b215",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b214-c1ea0678aab1",
-    "candidateSha": "c1ea0678aab19620895d8445b79badb3e5e98a6f",
-    "baseSha": "ad56f2b89e6130fe177aeac414e86f07f6f85309",
-    "treeSha": "e2645c99eb457d03927e270d3c553b9be13fde23",
+    "candidateRef": "omni-queue/release-v3.8.57/b215-3fbe51b1268c",
+    "candidateSha": "3fbe51b1268cc2372898baf5783de0fa046b28a6",
+    "baseSha": "c1ea0678aab19620895d8445b79badb3e5e98a6f",
+    "treeSha": "b20d891cbbb0cfb6ea7f83d4261211a119007701",
     "prs": [
       {
-        "n": 24753,
-        "head": "53c3a78fa148b42019635b23a4a5dba472caf8a0",
-        "title": "fix(codex): a long own 429 stops the client instead of a silent wait",
+        "n": 24749,
+        "head": "589ab2cd695a2eff4019cb65020adf890283e50f",
+        "title": "fix(api): send no empty models list to Codex 0.174+ so it keeps its bundled catalog",
         "author": "serenity-X",
-        "labeledAt": "2026-12-29T22:09:31Z"
-      },
-      {
-        "n": 24761,
-        "head": "f299d2833e61cdc2d504203e6c2f224a4a0c26da",
-        "title": "fix(usage): keep a spent Claude login paused when the reading omits the session",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T22:11:21Z"
-      },
-      {
-        "n": 24769,
-        "head": "20fc2077c214140ac4ed4c6c530a5d1b5e4799db",
-        "title": "fix(combo): tell our key-scope refusal from a provider's by its local marker",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T22:13:46Z"
-      },
-      {
-        "n": 24722,
-        "head": "0df8222d483f14102fa145c81dc04faf64a88bf2",
-        "title": "fix(providers): stop retrying a refused Command Code Go plan",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T22:14:30Z"
-      },
-      {
-        "n": 24767,
-        "head": "3d24aa3946d18b771aebab5f104f0902afc151ea",
-        "title": "fix(cli): use translation-safe wording in setup and update messages",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T22:16:06Z"
-      },
-      {
-        "n": 22343,
-        "head": "846996c18cc98fa5e9186e24a2b704c6d6195d84",
-        "title": "fix(gemini-web): map unavailable reasoning efforts to high",
-        "author": "KiaroSama",
-        "labeledAt": "2026-12-29T22:16:56Z"
-      },
-      {
-        "n": 24771,
-        "head": "28a03421d9d299937f85586f13d8591e2e6f6a4d",
-        "title": "fix(i18n): never save a blank answer from the Google engine as a translation",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T22:20:39Z"
-      },
-      {
-        "n": 24772,
-        "head": "c0fc2dcc09439e6aa279795340a81bf087b7c4b0",
-        "title": "test: fix two random test failures in the compat popover and the sql.js backup",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T22:21:55Z"
-      },
-      {
-        "n": 24670,
-        "head": "e02e81f283f1485eeaff8bc1d260f3233147c788",
-        "title": "fix(sse): keep a saved output limit above the thinking budget",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T22:24:08Z"
-      },
-      {
-        "n": 24765,
-        "head": "6bc6cd12db6f3514316eb2521688c48fc03dc1bf",
-        "title": "fix(api): read an API key's groups once per model listing",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T22:29:11Z"
-      },
-      {
-        "n": 23946,
-        "head": "783dd5479594a9b11f199592ce008bf922e41878",
-        "title": "fix(executors): retry once without a refused reasoning object or object-form json_schema",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-29T22:30:42Z"
-      },
-      {
-        "n": 24774,
-        "head": "53811a66fe5b9b806bd3932f8ff4beb878af2dd4",
-        "title": "fix(quality): add the four new tar advisories to the dev-only exception",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-29T22:35:52Z"
+        "labeledAt": "2026-12-29T22:38:01Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-29T22:42:46.458Z",
+    "stage": "testing",
+    "startedAt": "2026-12-29T22:45:25.460Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "cbbc450ded22ccfa762631841afd35c2371a1ee3",
@@ -268,11 +191,101 @@
         "title": "feat(resilience): add env defaults for the cooldown waits",
         "author": "KeakReleaseBot",
         "labeledAt": "2026-12-29T22:05:06Z"
+      },
+      {
+        "n": 24753,
+        "head": "53c3a78fa148b42019635b23a4a5dba472caf8a0",
+        "title": "fix(codex): a long own 429 stops the client instead of a silent wait",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-29T22:09:31Z"
+      },
+      {
+        "n": 24761,
+        "head": "f299d2833e61cdc2d504203e6c2f224a4a0c26da",
+        "title": "fix(usage): keep a spent Claude login paused when the reading omits the session",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T22:11:21Z"
+      },
+      {
+        "n": 24769,
+        "head": "20fc2077c214140ac4ed4c6c530a5d1b5e4799db",
+        "title": "fix(combo): tell our key-scope refusal from a provider's by its local marker",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T22:13:46Z"
+      },
+      {
+        "n": 24722,
+        "head": "0df8222d483f14102fa145c81dc04faf64a88bf2",
+        "title": "fix(providers): stop retrying a refused Command Code Go plan",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T22:14:30Z"
+      },
+      {
+        "n": 24767,
+        "head": "3d24aa3946d18b771aebab5f104f0902afc151ea",
+        "title": "fix(cli): use translation-safe wording in setup and update messages",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T22:16:06Z"
+      },
+      {
+        "n": 22343,
+        "head": "846996c18cc98fa5e9186e24a2b704c6d6195d84",
+        "title": "fix(gemini-web): map unavailable reasoning efforts to high",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-29T22:16:56Z"
+      },
+      {
+        "n": 24771,
+        "head": "28a03421d9d299937f85586f13d8591e2e6f6a4d",
+        "title": "fix(i18n): never save a blank answer from the Google engine as a translation",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T22:20:39Z"
+      },
+      {
+        "n": 24772,
+        "head": "c0fc2dcc09439e6aa279795340a81bf087b7c4b0",
+        "title": "test: fix two random test failures in the compat popover and the sql.js backup",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T22:21:55Z"
+      },
+      {
+        "n": 24670,
+        "head": "e02e81f283f1485eeaff8bc1d260f3233147c788",
+        "title": "fix(sse): keep a saved output limit above the thinking budget",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T22:24:08Z"
+      },
+      {
+        "n": 24765,
+        "head": "6bc6cd12db6f3514316eb2521688c48fc03dc1bf",
+        "title": "fix(api): read an API key's groups once per model listing",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T22:29:11Z"
+      },
+      {
+        "n": 23946,
+        "head": "783dd5479594a9b11f199592ce008bf922e41878",
+        "title": "fix(executors): retry once without a refused reasoning object or object-form json_schema",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-29T22:30:42Z"
+      },
+      {
+        "n": 24774,
+        "head": "53811a66fe5b9b806bd3932f8ff4beb878af2dd4",
+        "title": "fix(quality): add the four new tar advisories to the dev-only exception",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-29T22:35:52Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "c1ea0678aab19620895d8445b79badb3e5e98a6f",
+      "ref": "omni-queue/release-v3.8.57/b214-c1ea0678aab1",
+      "status": "green",
+      "startedAt": "2026-12-29T22:42:46.458Z",
+      "signatures": []
+    },
     {
       "baseSha": "ad56f2b89e6130fe177aeac414e86f07f6f85309",
       "ref": "omni-queue/release-v3.8.57/b213-ad56f2b89e61",
@@ -335,110 +348,21 @@
       "status": "green",
       "startedAt": "2026-12-29T19:44:06.541Z",
       "signatures": []
-    },
-    {
-      "baseSha": "e524850681bc6fa469031a3a415fca703c851cb2",
-      "ref": "omni-queue/release-v3.8.57/b204-e524850681bc",
-      "status": "green",
-      "startedAt": "2026-12-29T19:16:19.834Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 215,
-    "ciRuns": 218,
-    "landedPrs": 911,
-    "landedBatches": 177,
+    "batchSeq": 216,
+    "ciRuns": 219,
+    "landedPrs": 923,
+    "landedBatches": 178,
     "redBatches": 31,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-29T00:47:28.175Z",
-      "type": "landed",
-      "batchId": "b166",
-      "prs": [
-        24572
-      ],
-      "sha": "cbd4170c82572bf3967c65f4693313359d122bdb",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52419645561"
-    },
-    {
-      "at": "2026-12-29T00:48:27.197Z",
-      "type": "batch-started",
-      "batchId": "b167",
-      "prs": [
-        24466,
-        24467,
-        24468,
-        24469,
-        24472,
-        24473,
-        24474,
-        24475,
-        24476,
-        24477,
-        24478
-      ],
-      "sha": "d2a7885371cf589efcd5a08ad6a8931a6aa5e646",
-      "detail": "11 PR(s) on cbd4170c8257; window 11",
-      "labeledAt": {
-        "24466": "2026-12-28T20:36:53Z",
-        "24467": "2026-12-28T20:37:07Z",
-        "24468": "2026-12-28T20:37:21Z",
-        "24469": "2026-12-28T20:37:33Z",
-        "24472": "2026-12-28T20:37:49Z",
-        "24473": "2026-12-28T20:41:52Z",
-        "24474": "2026-12-28T20:42:04Z",
-        "24475": "2026-12-28T20:42:19Z",
-        "24476": "2026-12-28T20:42:30Z",
-        "24477": "2026-12-28T20:47:29Z",
-        "24478": "2026-12-28T20:47:38Z"
-      },
-      "kind": "root",
-      "window": 11,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52419645561"
-    },
-    {
-      "at": "2026-12-29T00:48:39.093Z",
-      "type": "batch-started",
-      "batchId": "b168",
-      "prs": [
-        24479,
-        24480,
-        24482,
-        24483,
-        24485,
-        24486,
-        24487,
-        24488,
-        24489,
-        24490,
-        24491
-      ],
-      "sha": "3e6bfdb717854ae0d5e4b9418ee5b6148eab3391",
-      "detail": "11 PR(s) on d2a7885371cf; window 11; stacked on b167, compared with cbd4170c8257",
-      "labeledAt": {
-        "24479": "2026-12-28T20:47:50Z",
-        "24480": "2026-12-28T20:56:49Z",
-        "24482": "2026-12-28T20:56:55Z",
-        "24483": "2026-12-28T20:57:01Z",
-        "24485": "2026-12-28T20:57:09Z",
-        "24486": "2026-12-28T20:57:16Z",
-        "24487": "2026-12-28T20:57:26Z",
-        "24488": "2026-12-28T21:03:49Z",
-        "24489": "2026-12-28T21:03:58Z",
-        "24490": "2026-12-28T21:04:07Z",
-        "24491": "2026-12-28T21:04:16Z"
-      },
-      "kind": "root",
-      "window": 11,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52419645561"
-    },
     {
       "at": "2026-12-29T01:14:38.972Z",
       "type": "checks-red",
@@ -4218,26 +4142,103 @@
       ],
       "sha": "c1ea0678aab19620895d8445b79badb3e5e98a6f",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52634284705"
+    },
+    {
+      "at": "2026-12-29T23:12:34.662Z",
+      "type": "land-blessed",
+      "batchId": "b214",
+      "prs": [
+        24753,
+        24761,
+        24769,
+        24722,
+        24767,
+        22343,
+        24771,
+        24772,
+        24670,
+        24765,
+        23946,
+        24774
+      ],
+      "sha": "c1ea0678aab19620895d8445b79badb3e5e98a6f",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52634284705"
+    },
+    {
+      "at": "2026-12-29T23:12:38.810Z",
+      "type": "landed",
+      "batchId": "b214",
+      "prs": [
+        24753,
+        24761,
+        24769,
+        24722,
+        24767,
+        22343,
+        24771,
+        24772,
+        24670,
+        24765,
+        23946,
+        24774
+      ],
+      "sha": "c1ea0678aab19620895d8445b79badb3e5e98a6f",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52634284705"
+    },
+    {
+      "at": "2026-12-29T23:13:58.395Z",
+      "type": "batch-started",
+      "batchId": "b216",
+      "prs": [
+        24776,
+        24759,
+        24775
+      ],
+      "sha": "569c93cc65d0da190279aa910710f699b200e79e",
+      "detail": "3 PR(s) on 3fbe51b1268c; window 12; stacked on b215, compared with cbbc450ded22",
+      "labeledAt": {
+        "24759": "2026-12-29T22:53:39Z",
+        "24775": "2026-12-29T23:04:12Z",
+        "24776": "2026-12-29T22:46:10Z"
+      },
+      "kind": "root",
+      "window": 12,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52634284705"
     }
   ],
-  "updatedAt": "2026-12-29T23:12:32.095Z",
+  "updatedAt": "2026-12-29T23:13:59.919Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-29T22:44:43.787Z",
+  "lastFullReadAt": "2026-12-29T23:13:10.463Z",
   "stack": [
     {
-      "batchId": "b215",
-      "candidateRef": "omni-queue/release-v3.8.57/b215-3fbe51b1268c",
-      "candidateSha": "3fbe51b1268cc2372898baf5783de0fa046b28a6",
-      "baseSha": "c1ea0678aab19620895d8445b79badb3e5e98a6f",
+      "batchId": "b216",
+      "candidateRef": "omni-queue/release-v3.8.57/b216-569c93cc65d0",
+      "candidateSha": "569c93cc65d0da190279aa910710f699b200e79e",
+      "baseSha": "3fbe51b1268cc2372898baf5783de0fa046b28a6",
       "compareSha": "cbbc450ded22ccfa762631841afd35c2371a1ee3",
-      "treeSha": "b20d891cbbb0cfb6ea7f83d4261211a119007701",
+      "treeSha": "eeff4e3161752515a5c4e76a9a2fbcc0b865f5c9",
       "prs": [
         {
-          "n": 24749,
-          "head": "589ab2cd695a2eff4019cb65020adf890283e50f",
-          "title": "fix(api): send no empty models list to Codex 0.174+ so it keeps its bundled catalog",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-29T22:38:01Z"
+          "n": 24776,
+          "head": "86545fd1735f43d48e1c61a014136688f868ed04",
+          "title": "fix(cli): fill telemetry export, pricing list, pricing diff and cost by combo",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-29T22:46:10Z"
+        },
+        {
+          "n": 24759,
+          "head": "300bd2b3adcd9dbae704bfed24a526094f010f47",
+          "title": "fix(usage): count cached and reasoning tokens once in self-tracked monthly usage",
+          "author": "davidcelekli",
+          "labeledAt": "2026-12-29T22:53:39Z"
+        },
+        {
+          "n": 24775,
+          "head": "e70e5e0470cd8ce3caa19c93b077c3fbca6a0a7f",
+          "title": "fix(providers): show the Cline and ClinePass shutdown date",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-29T23:04:12Z"
         }
       ],
       "chainPrs": [
@@ -4492,14 +4493,17 @@
           "title": "fix(quality): add the four new tar advisories to the dev-only exception",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-29T22:35:52Z"
+        },
+        {
+          "n": 24749,
+          "head": "589ab2cd695a2eff4019cb65020adf890283e50f",
+          "title": "fix(api): send no empty models list to Codex 0.174+ so it keeps its bundled catalog",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-29T22:38:01Z"
         }
       ],
-      "startedAt": "2026-12-29T22:45:25.460Z",
+      "startedAt": "2026-12-29T23:13:52.366Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-29T23:12:32.095Z"
-  }
+  ]
 }
