@@ -68,3 +68,20 @@ test("a longer exact lock that replaces the learned entry changes the version", 
   assert.notEqual(rejections.getCopilotRejectionCatalogVersion(), before);
   assert.equal(rejections.getCopilotRejectionCatalogVersion(), "[]");
 });
+
+test("a write made by another copy of the lock module changes the version", async () => {
+  seedLocks();
+  const before = rejections.getCopilotRejectionCatalogVersion();
+  // Next.js standalone bundles duplicate these modules: each copy has its own module state,
+  // and only what is on globalThis is shared.
+  const copy = (file: string) => import(`../../open-sse/services/${file}?bundle=2`);
+  const otherLocks = (await copy("accountFallback.ts")) as typeof locks;
+  assert.notEqual(otherLocks.clearModelLock, locks.clearModelLock, "must be a separate copy");
+  const otherRevision = await copy("accountFallback/modelLockRevision.ts");
+
+  const revision = otherRevision.getModelLockRevision();
+  assert.equal(otherLocks.clearModelLock("github", "account-A", "claude-sonnet-5"), true);
+  assert.equal(rejections.getCopilotRejectionCatalogVersion(), "[]");
+  assert.notEqual(rejections.getCopilotRejectionCatalogVersion(), before);
+  assert.ok(otherRevision.getModelLockRevision() > revision, "every copy reads one counter");
+});

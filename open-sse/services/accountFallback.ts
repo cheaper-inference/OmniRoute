@@ -102,6 +102,8 @@ import {
   registerCrossKeyModelCooldownProviderResolver,
   resetCrossKeyModelCooldowns,
 } from "./accountFallback/crossKeyModelCooldown.ts";
+import { bumpModelLockRevision } from "./accountFallback/modelLockRevision.ts";
+import { createRuntimeProfileMemo } from "./accountFallback/runtimeProfileMemo.ts";
 
 registerCrossKeyModelCooldownProviderResolver(resolveProviderId);
 
@@ -760,54 +762,7 @@ export function getProviderProfile(provider: string): ProviderProfile {
   return buildProviderProfile(category, null, provider);
 }
 
-// getRuntimeProviderProfile runs several times per request. Reuse the profile built for the
-// same settings object (getCachedSettings returns one object per 5 s window, and a settings
-// write evicts it). The test-process flag inside it depends on NODE_ENV, VITEST, NODE_TEST_CONTEXT,
-// JEST_WORKER_ID, argv and execArgv (see isAutomatedTestProcess), so those are part of the memo
-// key, compared by identity for the arrays: no argv scan per call.
-const runtimeProfileMemo = new WeakMap<
-  Record<string, unknown>,
-  {
-    env: string;
-    argv: unknown;
-    execArgv: unknown;
-    profiles?: Map<string, ProviderProfile>;
-  }
->();
-
-function memoizedProviderProfile(
-  category: "oauth" | "apikey",
-  settings: Record<string, unknown>,
-  provider: string | null | undefined
-): ProviderProfile {
-  // Plain member reads, not a destructured process.env: Next's build-time file tracer (@vercel/nft) crashes on a
-  // template literal of destructured env bindings ("Cannot convert a Symbol value to a string").
-  const env = [
-    process.env.NODE_ENV,
-    process.env.VITEST,
-    process.env.NODE_TEST_CONTEXT,
-    process.env.JEST_WORKER_ID,
-  ].join("|");
-  let entry = runtimeProfileMemo.get(settings);
-  if (
-    !entry ||
-    entry.env !== env ||
-    entry.argv !== process.argv ||
-    entry.execArgv !== process.execArgv
-  ) {
-    entry = { env, argv: process.argv, execArgv: process.execArgv };
-    runtimeProfileMemo.set(settings, entry);
-  }
-  // The base's provider id affects trustUpstreamResetDate, so it belongs in the memo key.
-  const profiles = (entry.profiles ??= new Map());
-  const key = `${category}:${provider || ""}`;
-  let profile = profiles.get(key);
-  if (!profile) {
-    profile = buildProviderProfile(category, settings, provider);
-    profiles.set(key, profile);
-  }
-  return profile;
-}
+const memoizedProviderProfile = createRuntimeProfileMemo<ProviderProfile>(buildProviderProfile);
 
 export async function getRuntimeProviderProfile(provider: string | null | undefined) {
   try {
@@ -839,14 +794,6 @@ const modelFailureState =
     string,
     ModelFailureState
   >);
-
-// Bumps on every deliberate write to modelLockouts (set, replace, clear). Expiry is time-driven
-// and is not counted. Lets a caller cache a value derived from the lock set (see
-// copilotModelRejections.ts) instead of re-walking every lock on each read.
-let modelLockRevision = 0;
-export function getModelLockRevision(): number {
-  return modelLockRevision;
-}
 
 // Aliases (e.g. "cx" → "codex") must share lockout state with their canonical
 // provider, otherwise a model locked via one spelling stays routable via the other.
@@ -1048,7 +995,7 @@ export function lockModel(
   // model lockout either; terminal account states are handled elsewhere.
   if (isConnectionCoolingDisabled(connectionId)) return;
   ensureCleanupTimer();
-  modelLockRevision++;
+  bumpModelLockRevision();
   // Pass the status through: getModelLockKey narrows a 404 to the bare model, and
   // without it a 404 recorded with reason "unknown" locked the whole quota family.
   const key = getModelLockKey(provider, connectionId, model, reason, options.status);
@@ -1101,7 +1048,7 @@ const lockExactModelTuple = exactModelLock.createLockExactModel(
 );
 export const lockExactModel: typeof lockExactModelTuple = (provider, connectionId, ...rest) => {
   if (isConnectionCoolingDisabled(connectionId)) return;
-  modelLockRevision++;
+  bumpModelLockRevision();
   lockExactModelTuple(provider, connectionId, ...rest);
 };
 
@@ -1246,7 +1193,7 @@ export function clearModelLock(
   model: string | null | undefined
 ): boolean {
   if (!model) return false;
-  modelLockRevision++;
+  bumpModelLockRevision();
   const clearedKeys = exactModelLock.clearMultiKeyLock(
     modelLockouts,
     modelFailureState,
@@ -1273,7 +1220,7 @@ export function clearModelLockExemptingUpstreamResets(
   model: string | null | undefined
 ): boolean {
   if (!model) return false;
-  modelLockRevision++;
+  bumpModelLockRevision();
   return exactModelLock.clearMultiKeyLockExemptingUpstreamResets(
     modelLockouts,
     modelFailureState,
@@ -1295,7 +1242,7 @@ export function clearObservedQuotaFamilyLock(lock: ModelLockoutInfo): boolean {
   ) {
     return false;
   }
-  modelLockRevision++;
+  bumpModelLockRevision();
   return exactModelLock.clearMultiKeyLock(modelLockouts, modelFailureState, [key]);
 }
 
@@ -1450,7 +1397,7 @@ export function decayModelFailureCount(
  * Clear all in-memory model lockouts and failure state (for tests / full reset).
  */
 export function clearAllModelLockouts(): void {
-  modelLockRevision++;
+  bumpModelLockRevision();
   modelLockouts.clear();
   modelFailureState.clear();
   resetCrossKeyModelCooldowns();
@@ -1490,7 +1437,7 @@ export function restoreModelLockoutStateForPersistence(
 ): number {
   if (lockouts.length === 0 && failures.length === 0) return 0;
   ensureCleanupTimer();
-  modelLockRevision++;
+  bumpModelLockRevision();
   let restored = 0;
   for (const [key, entry] of lockouts) {
     if (entry.until <= now) continue; // expired — nothing to re-arm

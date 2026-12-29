@@ -1,4 +1,5 @@
-import { getAllModelLockouts, getModelLockRevision, lockExactModel } from "./accountFallback.ts";
+import { getAllModelLockouts, lockExactModel } from "./accountFallback.ts";
+import { getModelLockRevision } from "./accountFallback/modelLockRevision.ts";
 
 /** A bounded, connection-specific rejection; never a persisted entitlement rule. */
 export const COPILOT_MODEL_NOT_SUPPORTED_LOCK_MS = 6 * 60 * 60 * 1000;
