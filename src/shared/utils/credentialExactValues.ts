@@ -3,7 +3,8 @@
  *
  * Some secrets have no recognisable shape (a passphrase, an internal token), so the pattern catalog
  * cannot find them. The operator lists them one per line; the masker replaces each exact occurrence
- * with `[REDACTED:exact_value]` before the pattern catalog runs. The setting is stored encrypted
+ * with `[REDACTED:exact_value]`. An occurrence that crosses a credential of the catalog is masked
+ * together with it (`exactAndCatalogSpans`). The setting is stored encrypted
  * (ENCRYPTED_SETTING_KEYS) and never returned by the settings API.
  *
  * Limits, checked on write (settings schema) and again on read: a value is 10 to 200 characters, at
@@ -79,20 +80,6 @@ export function exactValueRanges(text: string): Array<[number, number]> {
     else merged.push([start, end]);
   }
   return merged;
-}
-
-/** Replace every listed value with the placeholder. */
-export function redactExactValues(text: string): { text: string; count: number } {
-  const ranges = exactValueRanges(text);
-  if (!ranges.length) return { text, count: 0 };
-  const parts: string[] = [];
-  let kept = 0;
-  for (const [start, end] of ranges) {
-    parts.push(text.slice(kept, start), EXACT_VALUE_PLACEHOLDER);
-    kept = end;
-  }
-  parts.push(text.slice(kept));
-  return { text: parts.join(""), count: ranges.length };
 }
 
 /** Start of the longest buffer suffix that begins a listed value, or undefined. */

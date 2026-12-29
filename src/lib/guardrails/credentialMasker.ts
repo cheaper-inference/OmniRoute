@@ -1,6 +1,7 @@
 import { CREDENTIAL_PATTERNS } from "@omniroute/open-sse/utils/credentialPatterns.ts";
 import { getSettings } from "@/lib/db/settings";
-import { redactExactValues, setCredentialExactValues } from "@/shared/utils/credentialExactValues";
+import { exactValueRanges, setCredentialExactValues } from "@/shared/utils/credentialExactValues";
+import { exactAndCatalogSpans, maskSpans, mergeSpans } from "../credentialSpans";
 import { BaseGuardrail, type GuardrailContext, type GuardrailResult } from "./base";
 
 export { CREDENTIAL_PATTERNS };
@@ -57,13 +58,36 @@ const OPAQUE_FIELD_KEYS = new Set([
 ]);
 const BASE64_BLOB = /^[A-Za-z0-9+/_-]{256,}={0,2}$/;
 
+/**
+ * Mask the operator's exact values, at `ranges`, together with what the catalog finds. A value and
+ * a credential that cross are one masked stretch, counted once, under the label it shows.
+ */
+function redactWithExactValues(
+  text: string,
+  ranges: Array<[number, number]>,
+  opaque: boolean
+): CredentialRedactionResult {
+  const reads = (name: string) => !opaque || OPAQUE_PATTERN_NAMES.has(name);
+  const spans = mergeSpans(exactAndCatalogSpans(text, ranges, reads));
+  const counts = new Map<string, number>();
+  for (const { name, label } of spans) {
+    const type = name ?? label;
+    counts.set(type, (counts.get(type) ?? 0) + 1);
+  }
+  const result = maskSpans(text, spans);
+  return {
+    text: result,
+    detections: [...counts].map(([type, count]) => ({ type, count })),
+    modified: result !== text,
+  };
+}
+
 export function redactCredentials(text: string, opaque = false): CredentialRedactionResult {
   if (typeof text !== "string" || !text) return { text, detections: [], modified: false };
-  // Operator exact values first: they have no shape the catalog could recognise.
-  const exact = redactExactValues(text);
-  let result = exact.text;
+  const ranges = exactValueRanges(text);
+  if (ranges.length) return redactWithExactValues(text, ranges, opaque);
+  let result = text;
   const detections: Array<{ type: string; count: number }> = [];
-  if (exact.count > 0) detections.push({ type: "exact_value", count: exact.count });
   for (const p of CREDENTIAL_PATTERNS) {
     if (opaque && !OPAQUE_PATTERN_NAMES.has(p.name)) continue;
     p.regex.lastIndex = 0;

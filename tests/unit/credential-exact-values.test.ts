@@ -37,6 +37,39 @@ const { makeManagementSessionRequest } = await import("../helpers/managementSess
 // Built from parts: a made-up value with no credential shape, so only the exact-value list can catch it.
 const SECRET = ["correct", "horse", "battery", "staple"].join(" ");
 const PLAIN = "an ordinary sentence with nothing private in it";
+// Built from parts: made-up keys with the shape of catalog credentials.
+const BODY = "Q7w2E9r4T1y6U3i8".repeat(2);
+const SAMPLE = ["sk", "ant", "api03", BODY].join("-");
+const HEX_SAMPLE = ["S", "K", "0123456789abcdef".repeat(2)].join("");
+
+/** The masked text, checked to be the same through the spans that held stream metadata uses. */
+function masked(text: string, value: string): string {
+  setCredentialExactValues(value);
+  const result = redactCredentials(text).text;
+  assert.equal(maskSpans(text, credentialSpans(text)), result);
+  return result;
+}
+
+/** The answer text a client gets when `pieces` arrive as one streamed frame each. */
+async function streamed(pieces: string[]): Promise<string> {
+  const frame = (text: string) =>
+    `data: ${JSON.stringify({ id: "c", object: "chat.completion.chunk", choices: [{ index: 0, delta: { content: text } }] })}\n\n`;
+  const source = new ReadableStream({
+    start(controller) {
+      for (const piece of pieces) controller.enqueue(new TextEncoder().encode(frame(piece)));
+      controller.enqueue(new TextEncoder().encode("data: [DONE]\n\n"));
+      controller.close();
+    },
+  });
+  const out = await new Response(
+    source.pipeThrough(createCredentialSseTransform({ windowSize: 8 }))
+  ).text();
+  return out
+    .split("\n")
+    .filter((l) => l.startsWith("data: {"))
+    .map((l) => JSON.parse(l.slice(6)).choices?.[0]?.delta?.content ?? "")
+    .join("");
+}
 
 test.after(() => {
   setCredentialExactValues("");
@@ -75,6 +108,50 @@ test("overlapping listed values are masked together, leaving no part of either v
   const r = redactCredentials(`say ${SECRET} now`);
   assert.equal(r.text, "say [REDACTED:exact_value] now");
   assert.equal(r.text.includes("battery"), false);
+});
+
+test("a value that covers only part of a key does not leave the rest of the key visible", () => {
+  for (const value of [SAMPLE.slice(0, 16), SAMPLE.slice(14, 30), SAMPLE.slice(-16)]) {
+    assert.equal(masked(`key ${SAMPLE} end`, value), "key [REDACTED:anthropic] end");
+    // One masked stretch, so one detection.
+    assert.deepEqual(redactCredentials(`key ${SAMPLE} end`).detections, [
+      { type: "anthropic_alt", count: 1 },
+    ]);
+  }
+  const labelled = ["DB_PASS", "WORD="].join("");
+  assert.equal(
+    masked(`${labelled}hotel-bravo-1-Q7w2E9`, "hotel-bravo-1"),
+    `${labelled}[REDACTED:secret]`
+  );
+});
+
+test("a value that crosses one end of a key is masked together with it", () => {
+  assert.equal(
+    masked(`say my key ${SAMPLE} end`, `my key ${SAMPLE.slice(0, 8)}`),
+    "say [REDACTED:exact_value] end"
+  );
+  assert.equal(
+    masked(`key ${SAMPLE} is mine now`, `${SAMPLE.slice(-12)} is mine`),
+    "key [REDACTED:anthropic] now"
+  );
+});
+
+test("a value that is the whole key keeps the label of the exact values", () => {
+  assert.equal(masked(`key ${SAMPLE} end`, SAMPLE), "key [REDACTED:exact_value] end");
+});
+
+test("a key that only shows once the value next to it is masked is still masked", () => {
+  assert.equal(
+    masked(`id ${HEX_SAMPLE}hotelbravo end`, "hotelbravo"),
+    "id [REDACTED:twilio][REDACTED:exact_value] end"
+  );
+});
+
+test("in a signed field the value is masked and the short-prefix patterns still do not read", () => {
+  setCredentialExactValues("hotelbravo");
+  const text = `${HEX_SAMPLE} hotelbravo`;
+  assert.equal(redactCredentials(text, true).text, `${HEX_SAMPLE} [REDACTED:exact_value]`);
+  assert.equal(redactCredentials(text).text, "[REDACTED:twilio] [REDACTED:exact_value]");
 });
 
 test("the settings schema rejects a value shorter than 10 characters", () => {
@@ -129,27 +206,24 @@ test("the guardrail masks the value only when credential redaction is on", async
 
 test("a value split across streamed chunks is masked", async () => {
   setCredentialExactValues(SECRET);
-  const frame = (text: string) =>
-    `data: ${JSON.stringify({ id: "c", object: "chat.completion.chunk", choices: [{ index: 0, delta: { content: text } }] })}\n\n`;
-  const pieces = ["The phrase is correct hor", "se battery st", "aple, keep it safe."];
-  const source = new ReadableStream({
-    start(controller) {
-      for (const piece of pieces) controller.enqueue(new TextEncoder().encode(frame(piece)));
-      controller.enqueue(new TextEncoder().encode("data: [DONE]\n\n"));
-      controller.close();
-    },
-  });
-  const out = await new Response(
-    source.pipeThrough(createCredentialSseTransform({ windowSize: 8 }))
-  ).text();
-  const text = out
-    .split("\n")
-    .filter((l) => l.startsWith("data: {"))
-    .map((l) => JSON.parse(l.slice(6)).choices?.[0]?.delta?.content ?? "")
-    .join("");
+  const text = await streamed([
+    "The phrase is correct hor",
+    "se battery st",
+    "aple, keep it safe.",
+  ]);
   assert.ok(!text.includes("battery"), text);
   assert.ok(text.includes("[REDACTED:exact_value]"), text);
   assert.ok(text.includes("keep it safe."), text);
+});
+
+test("a key split across streamed chunks is masked whole when the value is only its start", async () => {
+  setCredentialExactValues(SAMPLE.slice(0, 16));
+  const text = await streamed([
+    `The key is ${SAMPLE.slice(0, 20)}`,
+    SAMPLE.slice(20, 34),
+    `${SAMPLE.slice(34)}, keep it safe.`,
+  ]);
+  assert.equal(text, "The key is [REDACTED:anthropic], keep it safe.");
 });
 
 test("the span path of held stream metadata masks an exact value next to a catalog credential", () => {
