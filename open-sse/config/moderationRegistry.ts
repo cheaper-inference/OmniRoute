@@ -36,6 +36,13 @@ export const MODERATION_PROVIDERS: Record<string, ModerationProvider> = {
       { id: "text-moderation-latest", name: "Text Moderation Latest" },
     ],
   },
+  evren: {
+    id: "evren",
+    baseUrl: "https://evren-llmapi.ssyz.org.tr/v1/moderations",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [{ id: "qwen3-guard-4b", name: "Qwen3 Guard 4B" }],
+  },
   mistral: {
     id: "mistral",
     baseUrl: "https://api.mistral.ai/v1/moderations",

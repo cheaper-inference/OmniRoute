@@ -82,6 +82,7 @@ import { experientialLabsProvider } from "./registry/experiential-labs/index.ts"
 import { crazyrouterProvider } from "./registry/crazyrouter/index.ts";
 import { dreampromptingProvider } from "./registry/dreamprompting/index.ts";
 import { rewindProvider } from "./registry/rewind/index.ts";
+import { moondreamProvider } from "./registry/moondream/index.ts";
 import { siliconflowCnProvider } from "./registry/siliconflow-cn/index.ts";
 import { netwrckProvider } from "./registry/netwrck/index.ts";
 import { amuxProvider } from "./registry/amux/index.ts";
@@ -250,6 +251,7 @@ import { liquidProvider } from "./registry/liquid/index.ts";
 import { arceeAiProvider } from "./registry/arcee-ai/index.ts";
 import { deepinfraProvider } from "./registry/deepinfra/index.ts";
 import { flexaiProvider } from "./registry/flexai/index.ts";
+import { fastrunProvider } from "./registry/fastrun/index.ts";
 import { agyProvider } from "./registry/agy/index.ts";
 import { agnesProvider } from "./registry/agnes/index.ts";
 import { aihordeProvider } from "./registry/aihorde/index.ts";
@@ -422,7 +424,6 @@ import { atlascloudProvider } from "./registry/atlascloud/index.ts";
 import { paretoProvider } from "./registry/pareto/index.ts";
 import { demonrouteProvider } from "./registry/demonroute/index.ts";
 import { inf_codeProvider } from "./registry/inf-code/index.ts";
-import { megabrainProvider } from "./registry/megabrain/index.ts";
 import { nodecodeProvider } from "./registry/nodecode/index.ts";
 import { paraloncloudProvider } from "./registry/paraloncloud/index.ts";
 import { empiriolabsProvider } from "./registry/empiriolabs/index.ts";
@@ -587,6 +588,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   "arcee-ai": arceeAiProvider,
   deepinfra: deepinfraProvider,
   flexai: flexaiProvider,
+  fastrun: fastrunProvider,
   agy: agyProvider,
   agnes: agnesProvider,
   "agnes-cn": agnes_cnProvider,
@@ -757,6 +759,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   crazyrouter: crazyrouterProvider,
   dreamprompting: dreampromptingProvider,
   rewind: rewindProvider,
+  moondream: moondreamProvider,
   "siliconflow-cn": siliconflowCnProvider,
   netwrck: netwrckProvider,
   amux: amuxProvider,
@@ -881,7 +884,4 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   nodecode: nodecodeProvider,
   bf16: bf16Provider,
   popnow: popnowProvider,
-  // Last, so its bare upstream ids (anthropic/…, z-ai/…) never shadow another
-  // provider's; address them as megabrain/<model>.
-  megabrain: megabrainProvider,
 };

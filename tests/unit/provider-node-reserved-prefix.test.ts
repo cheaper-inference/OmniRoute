@@ -310,8 +310,17 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // (601 → 603), so the count stays and a stale pin still fails closed.
   // LunaRoute (#19800) reserves its ID and the distinct alias "lr" (603 → 605).
   // Telnyx reserves its ID, which is also its alias (605 → 606).
-  // PopNow registers id and alias "popnow" (606 → 607).
-  assert.equal(RESERVED_PREFIX_COUNT, 607);
+  // fastrun registers id == alias "fastrun" (+1: 606 → 607).
+  // megabrain is retired at its operator's request: its id "megabrain" and alias "mb"
+  // leave the REGISTRY walk (607 → 605) and join RUNTIME_RETIRED_PROVIDER_IDS as
+  // tombstones (605 → 607), so the count stays and a stale pin still fails closed.
+  // renderhour is retired at its operator's request. It served media only, so it was never in
+  // the REGISTRY walk: its tombstone adds one prefix (607 → 608).
+  // Moondream registers id == alias (608 → 609).
+  // PopNow registers id and alias "popnow" (609 → 610).
+  assert.equal(RESERVED_PREFIX_COUNT, 610);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("popnow"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("renderhour"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tinycms-web"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tcw"), true);
   assert.equal(isReservedProviderPrefix(" TCW "), true);
@@ -326,6 +335,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("evren"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("fal-openrouter"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("bf16"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("fastrun"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("obscurify"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("pareto"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("infomaniak"), true);
@@ -399,6 +409,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("empiriolabs"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("megabrain"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mb"), true);
+  assert.equal(isReservedProviderPrefix(" MB "), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("chatgpt"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("trustedrouter"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("inf-code"), true);

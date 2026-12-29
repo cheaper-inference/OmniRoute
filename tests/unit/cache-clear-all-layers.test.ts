@@ -12,7 +12,8 @@ process.env.DISABLE_SQLITE_AUTO_BACKUP = "true";
 const core = await import("../../src/lib/db/core.ts");
 const { updateSettings } = await import("../../src/lib/db/settings.ts");
 const { getCachedResponse, setCachedResponse } = await import("../../src/lib/semanticCache.ts");
-const { SemanticCacheManager, resetSemanticCacheManager } =
+const { updateDatabaseSettings } = await import("../../src/lib/db/databaseSettings.ts");
+const { SemanticCacheManager, getSemanticCacheManager, resetSemanticCacheManager } =
   await import("../../open-sse/services/cache/semanticCacheManager.ts");
 const { MemoryVectorStore } = await import("../../open-sse/services/cache/memoryVectorStore.ts");
 const { DELETE } = await import("../../src/app/api/cache/route.ts");
@@ -42,6 +43,17 @@ test.after(() => {
   resetSemanticCacheManager();
   core.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+});
+
+test("a clear as the first request uses the saved cache settings", async () => {
+  updateDatabaseSettings({ cache: { semanticCacheVectorEnabled: true } });
+  resetSemanticCacheManager();
+  try {
+    assert.equal((await clear()).status, 200);
+    assert.equal(getSemanticCacheManager().getConfig().enabled, true);
+  } finally {
+    updateDatabaseSettings({ cache: { semanticCacheVectorEnabled: false } });
+  }
 });
 
 test("a full clear empties the semantic cache manager too", async () => {

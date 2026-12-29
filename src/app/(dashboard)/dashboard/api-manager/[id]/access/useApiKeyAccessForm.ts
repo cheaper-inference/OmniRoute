@@ -5,7 +5,11 @@ import type { CompressionEngineId } from "@omniroute/open-sse/services/compressi
 import { ALL_COMBOS_ACCESS_RULE } from "@/shared/constants/comboAccess";
 import { SELF_ACCOUNT_QUOTA_SCOPE, SELF_USAGE_SCOPE } from "@/shared/constants/selfServiceScopes";
 import { hasProviderQuotaBypassScope } from "@/shared/constants/apiKeyPolicyScopes";
-import { mergeApiKeyPermissionScopes } from "@/app/(dashboard)/dashboard/api-manager/apiManagerScopes";
+import {
+  canonicalMcpToolScopes,
+  mergeApiKeyPermissionScopes,
+  toggleMcpToolScope,
+} from "@/app/(dashboard)/dashboard/api-manager/apiManagerScopes";
 import { buildModelAccessSavePayload } from "@/app/(dashboard)/dashboard/api-manager/apiManagerPageUtils";
 import type { CatalogScope } from "@/app/(dashboard)/dashboard/api-manager/components/ApiKeyCatalogScopeSelect";
 
@@ -171,6 +175,7 @@ export interface ApiKeyAccessFormState {
   manageEnabled: boolean;
   mcpConnectEnabled: boolean;
   compressionReadEnabled: boolean;
+  mcpToolScopes: string[];
   selfUsageEnabled: boolean;
   selfAccountQuotaEnabled: boolean;
   bypassProviderQuotaPolicyEnabled: boolean;
@@ -310,6 +315,7 @@ function initialScopeState(apiKey: StoredApiKey) {
     manageEnabled: Array.isArray(apiKey?.scopes) && apiKey.scopes.includes("manage"),
     mcpConnectEnabled: apiKey?.scopes?.includes(MCP_CONNECT_SCOPE) === true,
     compressionReadEnabled: apiKey?.scopes?.includes(COMPRESSION_READ_SCOPE) === true,
+    mcpToolScopes: canonicalMcpToolScopes(apiKey?.scopes ?? []),
     selfUsageEnabled: Array.isArray(apiKey?.scopes) && apiKey.scopes.includes(SELF_USAGE_SCOPE),
     selfAccountQuotaEnabled:
       Array.isArray(apiKey?.scopes) && apiKey.scopes.includes(SELF_ACCOUNT_QUOTA_SCOPE),
@@ -519,6 +525,7 @@ export function buildApiKeyAccessPayload(
     manageEnabled: formState.manageEnabled,
     mcpConnectEnabled: formState.mcpConnectEnabled,
     compressionReadEnabled: formState.compressionReadEnabled,
+    mcpToolScopes: formState.mcpToolScopes,
     selfUsageEnabled: formState.selfUsageEnabled,
     selfAccountQuotaEnabled: formState.selfAccountQuotaEnabled,
     bypassProviderQuotaPolicyEnabled: formState.bypassProviderQuotaPolicyEnabled,
@@ -665,6 +672,15 @@ function useScopeAndEndpointSetters(setFormState: FormStateSetter) {
     },
     [setFormState]
   );
+  const setMcpToolScope = useCallback(
+    (scope: string, enabled: boolean) => {
+      setFormState((prev) => ({
+        ...prev,
+        mcpToolScopes: toggleMcpToolScope(prev.mcpToolScopes, scope, enabled),
+      }));
+    },
+    [setFormState]
+  );
   const setManageEnabled = useCallback(
     (manageEnabled: boolean) => {
       setFormState((prev) => ({ ...prev, manageEnabled }));
@@ -718,6 +734,7 @@ function useScopeAndEndpointSetters(setFormState: FormStateSetter) {
   return {
     setManageEnabled,
     setMcpPermission,
+    setMcpToolScope,
     setSelfUsageEnabled,
     setSelfAccountQuotaEnabled,
     setAllowAllEndpoints,

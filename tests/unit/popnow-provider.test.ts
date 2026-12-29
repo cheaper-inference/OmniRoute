@@ -48,6 +48,29 @@ test("anthropic/claude-sonnet-5.5/chat has a nonzero base estimate, including pu
   near(withCache.costUsd, 0.05 * SONNET_INPUT + 0.05 * SONNET_CACHED + 0.01 * SONNET_OUTPUT);
 });
 
+test("GPT-6.1 Sol applies PopNow long-context rates only above 272K input tokens", async () => {
+  const model = "openai/gpt-6.1-sol/chat";
+  const atLimit = await calculateCostDetailed("popnow", model, {
+    input: 272_000,
+    cacheRead: 72_000,
+    output: 10_000,
+  });
+  near(atLimit.costUsd, 0.2 * 2 + 0.072 * 0.1 + 0.01 * 10);
+
+  const overLimit = await calculateCostDetailed("popnow", model, {
+    input: 272_001,
+    cacheRead: 72_001,
+    output: 10_000,
+  });
+  near(overLimit.costUsd, 0.2 * 4 + 0.072001 * 0.2 + 0.01 * 15);
+
+  const longPrompt = await calculateCostDetailed("popnow", model, {
+    input: 300_000,
+    output: 10_000,
+  });
+  near(longPrompt.costUsd, 1.35);
+});
+
 test("unknown popnow models stay unpriced", async () => {
   const result = await calculateCostDetailed("popnow", "popnow/nonexistent-model/chat", {
     input: 100000,

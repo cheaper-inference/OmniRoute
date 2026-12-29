@@ -1,0 +1,1 @@
+- **fix(combo):** a combo now accepts OmniRoute's deliberate local empty suggestion reply instead of rejecting it as an empty upstream turn and returning 502 (#24336).
