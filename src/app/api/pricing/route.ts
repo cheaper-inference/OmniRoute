@@ -3,30 +3,50 @@ import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import {
   getPricing,
   getPricingWithSources,
+  getUpstreamPricing,
   updatePricing,
   resetPricing,
   resetAllPricing,
 } from "@/lib/db/settings";
-import { updatePricingSchema } from "@/shared/validation/schemas";
+import { diffPricingRows, listPricingRows } from "@/lib/pricingRows";
+import { pricingRowsQuerySchema, updatePricingSchema } from "@/shared/validation/schemas";
 import {
   formatValidationMessage,
   isValidationFailure,
   validateBody,
 } from "@/shared/validation/helpers";
 
+/** The rows a filtered request asked for, or null when it wants the whole table. */
+async function readPricingRows(searchParams: URLSearchParams) {
+  const wantsDiff = searchParams.get("diff") === "true";
+  if (!wantsDiff && !["provider", "model", "limit"].some((name) => searchParams.has(name))) {
+    return null;
+  }
+  const { limit, ...filter } = pricingRowsQuerySchema.parse(Object.fromEntries(searchParams));
+  const { pricing, sourceMap } = await getPricingWithSources();
+  if (wantsDiff) {
+    return { diff: diffPricingRows(pricing, sourceMap, await getUpstreamPricing(), filter) };
+  }
+  return { items: listPricingRows(pricing, sourceMap, filter).slice(0, limit) };
+}
+
 /**
  * GET /api/pricing
  * Get current pricing configuration (merged user + defaults)
+ * Query params (optional): ?provider=xxx&model=yyy&limit=50 returns { items } with one row per
+ * model, ?diff=true[&model=yyy] returns { diff } with the prices the user changed
  */
 export async function GET(request: Request) {
   const authError = await requireManagementAuth(request);
   if (authError) return authError;
 
   try {
-    const includeSources = new URL(request.url).searchParams.get("includeSources") === "1";
-    if (includeSources) {
+    const { searchParams } = new URL(request.url);
+    if (searchParams.get("includeSources") === "1") {
       return NextResponse.json(await getPricingWithSources());
     }
+    const rows = await readPricingRows(searchParams);
+    if (rows) return NextResponse.json(rows);
 
     const pricing = await getPricing();
     return NextResponse.json(pricing);
