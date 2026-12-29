@@ -89,6 +89,18 @@ test("ignores a custom FUNCTION tool merely named web_search (has a function fie
   );
 });
 
+test("malformed declarations and custom functions do not mask a later native search tool", () => {
+  const tools = [
+    null,
+    1,
+    "web_search",
+    { type: ["web_search"] },
+    { type: "web_search", function: { name: "custom" } },
+  ];
+  assert.equal(hasNativeWebSearchTool({ tools }), false);
+  assert.equal(hasNativeWebSearchTool({ tools: [...tools, { type: "web_search_preview" }] }), true);
+});
+
 test("returns false for no tools / non-web-search tools / malformed input", () => {
   assert.equal(hasNativeWebSearchTool({ tools: [] }), false);
   assert.equal(hasNativeWebSearchTool({ tools: [{ type: "code_interpreter" }] }), false);
@@ -110,9 +122,13 @@ test("routes to the configured model when a native web-search tool is present", 
 });
 
 test("does NOT route when the request has no native web-search tool", () => {
-  const r = resolveWebSearchRouteOverride("minimax,MiniMax-M3", { tools: [{ type: "function" }] }, {
-    webSearchRouteModel: "openrouter,anthropic/claude-3.5-sonnet",
-  });
+  const r = resolveWebSearchRouteOverride(
+    "minimax,MiniMax-M3",
+    { tools: [{ type: "function" }] },
+    {
+      webSearchRouteModel: "openrouter,anthropic/claude-3.5-sonnet",
+    }
+  );
   assert.deepEqual(r, { wasRouted: false, model: "minimax,MiniMax-M3" });
 });
 

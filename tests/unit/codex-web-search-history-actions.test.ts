@@ -10,12 +10,15 @@ process.env.DISABLE_SQLITE_AUTO_BACKUP = "true";
 const { CodexExecutor } = await import("../../open-sse/executors/codex.ts");
 const { sanitizeCodexResponsesInput, sanitizeResponsesInputItems } =
   await import("../../open-sse/services/responsesInputSanitizer.ts");
+const { OMNIROUTE_WEB_SEARCH_FALLBACK_TOOL_NAME } =
+  await import("../../open-sse/services/webSearchFallback.ts");
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+const { buildWebSearchCallItem } = await import("../../src/lib/skills/interception.ts");
 
 type JsonRecord = Record<string, unknown>;
 const executor = new CodexExecutor();
 const actions = [
-  { type: "search", query: "synthetic query", sources: ["web"] },
+  { type: "search", query: "synthetic query" },
   { type: "open_page", url: "https://example.invalid/page" },
   { type: "find_in_page", url: "https://example.invalid/page", pattern: "needle" },
 ];
@@ -84,6 +87,28 @@ for (const native of [true, false]) {
         assert.equal(result[index].encrypted_content, input[index].encrypted_content);
       }
       assert.equal(Object.hasOwn(result[3], "action"), false);
+    });
+
+    test(`search sources are left out of the replay: native=${native}, ${mode}`, () => {
+      const search = { type: "search", query: "synthetic query", queries: ["synthetic query"] };
+      for (const sources of [[{ type: "url", url: "https://example.invalid/page" }], [], null]) {
+        const original = item({ ...search, sources });
+        const [replayed] = transform([original]);
+        assert.deepEqual(replayed.action, search);
+        assert.equal(replayed.encrypted_content, original.encrypted_content);
+      }
+    });
+
+    test(`the search OmniRoute ran keeps its action: native=${native}, ${mode}`, () => {
+      const call = { id: "call_1", name: OMNIROUTE_WEB_SEARCH_FALLBACK_TOOL_NAME, arguments: {} };
+      const reported = buildWebSearchCallItem(call, {
+        success: true,
+        query: "synthetic query",
+        results: [{ title: "Page", url: "https://example.invalid/page", snippet: "Text" }],
+      });
+      assert.ok(reported);
+      const [replayed] = transform([reported]);
+      assert.deepEqual(replayed.action, { type: "search", query: "synthetic query" });
     });
 
     test(`reasoning and message history are not lost: native=${native}, ${mode}`, () => {

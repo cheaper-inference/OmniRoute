@@ -1,9 +1,18 @@
 import { z } from "zod";
 import { skillRegistry } from "@/lib/skills/registry";
-import { skillExecutor } from "@/lib/skills/executor";
 import { hasMcpHttpAuthContext } from "../httpAuthContext.ts";
 import { resolveMcpToolOwnerId } from "../mcpCallerIdentity.ts";
 import type { McpToolExtraLike } from "../scopeEnforcement.ts";
+
+/**
+ * Lazily loads the skills executor on first skill tool invocation.
+ * The executor pulls in the builtin/search chain, so loading is deferred until needed.
+ */
+let skillExecutorModulePromise: Promise<typeof import("@/lib/skills/executor")> | null = null;
+async function getSkillExecutor() {
+  const executorModule = await (skillExecutorModulePromise ??= import("@/lib/skills/executor"));
+  return executorModule.skillExecutor;
+}
 
 /**
  * The owner the skill tools act as. An HTTP request that resolves no caller acts as the shared
@@ -95,7 +104,9 @@ export const skillTools = {
     inputSchema: SkillExecuteSchema,
     handler: async (args: z.infer<typeof SkillExecuteSchema>, extra?: McpToolExtraLike) => {
       const owner = await resolveSkillOwnerId(extra, args.apiKeyId);
-      const execution = await skillExecutor.execute(args.skillName, args.input, {
+      const execution = await (
+        await getSkillExecutor()
+      ).execute(args.skillName, args.input, {
         apiKeyId: owner,
         sessionId: args.sessionId,
       });
@@ -122,7 +133,7 @@ export const skillTools = {
     }),
     handler: async (args: { apiKeyId?: string; limit?: number }, extra?: McpToolExtraLike) => {
       const owner = await resolveSkillOwnerId(extra, args.apiKeyId);
-      const executions = skillExecutor.listExecutions(owner, args.limit || 50);
+      const executions = (await getSkillExecutor()).listExecutions(owner, args.limit || 50);
 
       return {
         executions: executions.map((e) => ({

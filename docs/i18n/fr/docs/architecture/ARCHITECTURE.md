@@ -12,7 +12,7 @@ OmniRoute est une passerelle de routage AI locale et un tableau de bord construi
 
 Capacités de base :
 
-- Surface API compatible OpenAI pour CLI/tools (516 fournisseurs, 159 modules d'exécution)
+- Surface API compatible OpenAI pour CLI/tools (541 fournisseurs, 159 modules d'exécution)
 - traduction Request/response dans tous les formats de fournisseurs
 - Modèle de secours combiné (séquence multimodèle)
 - Étapes combinées structurées (`provider + model + connection`) avec classement d'exécution par `compositeTiers`
@@ -32,7 +32,7 @@ Capacités de base :
 - Désinfection des réponses pour une compatibilité stricte OpenAI SDK
 - Normalisation des rôles (développeur du système →, utilisateur du système →) pour une compatibilité entre fournisseurs
 - Conversion de sortie structurée (json_schema → Gemini responseSchema)
-- Persistance locale pour les fournisseurs, les clés, les alias, les combos, les paramètres, la tarification (122 modules DB )
+- Persistance locale pour les fournisseurs, les clés, les alias, les combos, les paramètres, la tarification (213 modules DB )
 - suivi Usage/cost et journalisation des demandes
 - Synchronisation cloud en option pour la synchronisation multi-device/state
 - IP allowlist/blocklist pour le contrôle d'accès API

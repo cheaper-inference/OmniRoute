@@ -5,6 +5,8 @@ import { getModelInfoCore } from "../../open-sse/services/model.ts";
 import { REGISTRY } from "../../open-sse/config/providerRegistry.ts";
 import { FREE_MODEL_BUDGETS } from "../../open-sse/config/freeModelCatalog.data.ts";
 import { getStaticModelsForProvider } from "../../src/lib/providers/staticModels.ts";
+import { LMARENA_DIRECT_MODEL_ENTRIES } from "../../open-sse/config/providers/registry/lmarena/directModels.ts";
+import { getResolvedModelCapabilities } from "../../src/lib/modelCapabilities.ts";
 
 test("T28: gemini AI Studio catalog includes current preview models", () => {
   // Gemini (AI Studio) carries a small hardcoded fallback for first-run UX when no
@@ -99,23 +101,64 @@ test("T28: lmarena registry seeds Direct-chat Text/search; image models in IMAGE
   const imageIds = (IMAGE_PROVIDERS.lmarena?.models || []).map((m: { id: string }) => m.id);
 
   // Chat registry: Text + Search only (not Image thrash)
-  assert.ok(lmarenaIds.length >= 40 && lmarenaIds.length < 60);
-  assert.ok(lmarenaIds.includes("gemini-3.1-pro-preview"));
-  assert.ok(lmarenaIds.includes("gemini-3.6-flash"));
-  assert.ok(lmarenaIds.includes("claude-sonnet-5"));
-  assert.ok(!lmarenaIds.includes("flux-2-pro"), "image models must not live in chat registry");
+  assert.equal(lmarenaIds.length, 32);
+  // Refreshed from Arena's Direct list (#23269); the July 2026 UUIDs are gone upstream.
+  assert.ok(lmarenaIds.includes("gemini-3.8-flash-high"));
+  assert.ok(lmarenaIds.includes("claude-sonnet-5-5-high"));
+  assert.ok(lmarenaIds.includes("hy4-flash"));
+  assert.ok(!lmarenaIds.includes("gemini-3.1-pro-preview"), "retired July 2026 row");
+  assert.ok(
+    !lmarenaIds.includes("gpt-image-2 (medium)"),
+    "image models must not live in chat registry"
+  );
 
   // Image registry: Direct-chat Image category
-  assert.ok(imageIds.length >= 20);
-  assert.ok(imageIds.includes("flux-2-pro") || imageIds.includes("flux-2-dev"));
+  assert.equal(imageIds.length, 22);
+  assert.ok(imageIds.includes("gpt-image-2 (medium)"));
+  assert.ok(
+    !imageIds.includes("gemini-3.8-flash-high"),
+    "chat models must not live in image registry"
+  );
   assert.ok(IMAGE_PROVIDERS.lmarena, "lmarena must be an IMAGE_PROVIDERS key");
 
-  // publicName collision → category-suffixed catalog id (chat side)
-  assert.ok(lmarenaIds.includes("grok-4.3/text") || lmarenaIds.includes("grok-4.3/search"));
+  // The Direct chat executor sends no attachments, so chat rows must declare vision
+  // false explicitly (a missing flag would not stop capability resolution here).
+  assert.deepEqual(
+    REGISTRY.lmarena.models.filter((m) => m.supportsVision !== false).map((m) => m.id),
+    [],
+    "lmarena chat rows must explicitly declare supportsVision: false"
+  );
+  // A missing flag falls through to MODEL_SPECS and the id heuristic, so check the
+  // resolved verdict too: vendor-named rows must still resolve as text-only.
+  for (const id of ["lmarena/gemini-3.8-flash-high", "lmarena/kimi-k3", "lmarena/minimax-m3"]) {
+    assert.equal(
+      getResolvedModelCapabilities(id).supportsVision,
+      false,
+      `${id} must resolve as text-only on the Arena chat path`
+    );
+  }
 
-  const resolved = await getModelInfoCore("lma/gemini-3.1-pro-preview", {});
+  // Every row maps to exactly one Arena UUID, and no two rows share a catalog id or UUID.
+  const catalogIds = LMARENA_DIRECT_MODEL_ENTRIES.map((m) => m.catalogId.toLowerCase());
+  const arenaIds = LMARENA_DIRECT_MODEL_ENTRIES.map((m) => m.arenaId);
+  assert.equal(new Set(catalogIds).size, catalogIds.length, "duplicate catalogId");
+  assert.equal(new Set(arenaIds).size, arenaIds.length, "duplicate arenaId");
+  for (const id of arenaIds) {
+    assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+  }
+
+  const resolved = await getModelInfoCore("lma/gemini-3.8-flash-high", {});
   assert.equal(resolved.provider, "lmarena");
-  assert.equal(resolved.model, "gemini-3.1-pro-preview");
+  assert.equal(resolved.model, "gemini-3.8-flash-high");
+
+  // Arena reuses vendor model names, so its rows are reachable only with a prefix.
+  assert.deepEqual(
+    REGISTRY.lmarena.models.filter((m) => m.requiresProviderPrefix !== true).map((m) => m.id),
+    [],
+    "lmarena chat rows must require the provider prefix"
+  );
+  const bare = await getModelInfoCore("gemini-4-neon-high", null);
+  assert.notEqual(bare.provider, "lmarena", "a bare vendor id must not infer Arena");
 });
 
 test("T28: vertex catalog includes partner models when vertex executor is available", () => {

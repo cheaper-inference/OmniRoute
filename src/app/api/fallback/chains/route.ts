@@ -13,24 +13,30 @@ export async function GET() {
   }
 }
 
-export async function POST(request) {
-  let rawBody;
+async function readChainBody(request: Request): Promise<{ body: unknown } | { error: Response }> {
   try {
-    rawBody = await request.json();
+    return { body: await request.json() };
   } catch {
-    return NextResponse.json(
-      {
-        error: {
-          message: "Invalid request",
-          details: [{ field: "body", message: "Invalid JSON body" }],
+    return {
+      error: NextResponse.json(
+        {
+          error: {
+            message: "Invalid request",
+            details: [{ field: "body", message: "Invalid JSON body" }],
+          },
         },
-      },
-      { status: 400 }
-    );
+        { status: 400 }
+      ),
+    };
   }
+}
+
+export async function POST(request: Request) {
+  const parsed = await readChainBody(request);
+  if ("error" in parsed) return parsed.error;
 
   try {
-    const validation = validateBody(registerFallbackSchema, rawBody);
+    const validation = validateBody(registerFallbackSchema, parsed.body);
     if (isValidationFailure(validation)) {
       return NextResponse.json({ error: validation.error }, { status: 400 });
     }
@@ -44,24 +50,12 @@ export async function POST(request) {
   }
 }
 
-export async function DELETE(request) {
-  let rawBody;
-  try {
-    rawBody = await request.json();
-  } catch {
-    return NextResponse.json(
-      {
-        error: {
-          message: "Invalid request",
-          details: [{ field: "body", message: "Invalid JSON body" }],
-        },
-      },
-      { status: 400 }
-    );
-  }
+export async function DELETE(request: Request) {
+  const parsed = await readChainBody(request);
+  if ("error" in parsed) return parsed.error;
 
   try {
-    const validation = validateBody(removeFallbackSchema, rawBody);
+    const validation = validateBody(removeFallbackSchema, parsed.body);
     if (isValidationFailure(validation)) {
       return NextResponse.json({ error: validation.error }, { status: 400 });
     }

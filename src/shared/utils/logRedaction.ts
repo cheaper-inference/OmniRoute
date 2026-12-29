@@ -13,10 +13,18 @@
 
 const CENSOR = "[REDACTED]";
 
+// Credential-style URL query parameters (a Vertex Express `?key=`, signed-URL signatures,
+// OAuth tokens): the same names `redactUrlQuerySecrets` redacts in open-sse/utils/errorSanitization.ts.
+const URL_QUERY_SECRET_NAME =
+  "(?:x-goog-|x-amz-)?(?:api[_-]?key|key|auth|(?:access|refresh)[_-]?token|token|sig|signature|credential|password|secret|security-token|googleaccessid|awsaccesskeyid)";
+const URL_QUERY_SECRET_HINT = new RegExp(`[?&]${URL_QUERY_SECRET_NAME}=`, "i");
+
 // Cheap pre-test: skip the (still bounded) replace work entirely for clean strings.
 const SECRET_HINT = /bearer|telegram\.org\/bot|api[_-]?key|authorization|sk-/i;
 
 const PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
+  // ...?key=<val>&...  /  &X-Goog-Signature=<val>  (value up to the next &, #, quote or space)
+  [new RegExp(`([?&]${URL_QUERY_SECRET_NAME}=)[^&#\\s"'<>]{6,}`, "gi"), `$1${CENSOR}`],
   // Authorization: Bearer <token>  /  authorization=Bearer <token>
   [/(authorization\s*[:=]\s*bearer\s+)[\w.\-]{6,}/gi, `$1${CENSOR}`],
   // bare "Bearer <token>"
@@ -34,7 +42,8 @@ const MAX_NODES = 2000;
 
 /** Redact secrets from a single string. Returns the same string when nothing matches. */
 export function redactSecrets(text: string): string {
-  if (typeof text !== "string" || text.length === 0 || !SECRET_HINT.test(text)) return text;
+  if (typeof text !== "string" || text.length === 0) return text;
+  if (!SECRET_HINT.test(text) && !URL_QUERY_SECRET_HINT.test(text)) return text;
   let out = text;
   for (const [pattern, replacement] of PATTERNS) {
     out = out.replace(pattern, replacement);

@@ -23,12 +23,36 @@ Typen `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) definierar de hä
 | `proxy.pool.exhausted`    | Varje medlem i en proxypool omfattning avsätts                                                                                |
 | `provider.reset_redeemed` | Automatisk applicering av bankåterställningar löste in en återställningskredit eller återställning av Claude veckovis session |
 | `provider.exhausted`      | Varje konto hos en leverantör kyls ner (högst en gång per leverantör var tionde minut)                                        |
+| `connection.auth_failed`  | Ett konto misslyckades med autentisering eller behöver autentisering på nytt (explicit prenumeration krävs)                   |
 | `token.refresh_failed`    | En uppdatering av OAuth -token misslyckas för en leverantörsanslutning (explicit prenumeration krävs)                         |
 | `test.ping`               | Syntetisk händelse som används av testets slutpunkt                                                                           |
 
 Prenumerationer accepterar `"*"` för standardevenemang. Lägg till `"token.refresh_failed"` uttryckligen för att få OAuth -uppdateringsvarningar, inklusive när du prenumererar med `"*"`. Uppdateringsvarningar bär leverantör, anslutning ID och fast `refresh_failed` -klassificering. Autentiseringsuppgifter och uppströmsfeldetaljer är exkluderade.
 
 > Obs: avsändaren API är ansluten, men produktionsanropsplatser för några av icke-`test.ping` -händelserna landar fortfarande. Kontrollera `grep dispatchEvent` för att se vilka sökvägar som för närvarande anropar avsändaren i din version.
+
+### `connection.auth_failed`
+
+Namner det ena kontot (anslutningen) för en leverantörspool som misslyckades med autentisering, så att en operatör får reda på en återkallad inloggning medan routern fortsätter att betjäna klienter från de andra kontona. Två källor skickar det:
+
+- `stage: "request"`: en live-förfrågan fick en 401/403 -auth-dom för detta konto och routern gick vidare. Högst en gång per konto var tionde minut. En begäran vars token uppdaterades i tid och vars försök igen lyckades skickar ingenting.
+- `needsReauth: true`: kontots status flyttades till `expired` (en avvisad uppdateringstoken, en saknad uppdateringstoken, en återkallad inloggning). Skickas en gång per avsnitt, aldrig deduped; `stage` är `"request"` när en live-förfrågan parkerade kontot och `"refresh"` för bakgrundsuppdateringar och hälsokontroller. En pensionerad leverantör rapporteras inte.
+
+```json
+{
+  "provider": "codex",
+  "connectionId": "conn-a",
+  "account": "ali*******@*******com",
+  "stage": "refresh",
+  "status": null,
+  "code": "refresh_token_reused",
+  "needsReauth": true
+}
+```
+
+`account` är anslutningens visningsnamn, eller dess maskerade e-post. `code` är en kort maskinkod (en uppströms felkod eller OmniRoute felklass); fritext tas bort. Nyttolasten bär aldrig tokens, refresh tokens eller uppströms responskroppar.
+
+Liksom `token.refresh_failed` omfattas inte denna händelse av en `*` -prenumeration: en webhook tar emot den endast när dess eventlista namnger `connection.auth_failed`.
 
 ## Arkitektur
 

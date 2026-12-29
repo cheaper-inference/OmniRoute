@@ -59,10 +59,12 @@ test("cacheable Claude translation reserves fitted manual thinking plus response
 });
 
 test("forced Claude tools do not reserve suppressed thinking output", () => {
+  // #23204: a choice forces a tool only when the request declares a named tool to force.
   const body = {
     messages: [{ role: "user", content: "history" }],
     max_tokens: 32_768,
     thinking: { type: "enabled", budget_tokens: 16_384 },
+    tools: [{ type: "function", function: { name: "inspect", parameters: { type: "object" } } }],
   };
   for (const tool_choice of [
     "required",
@@ -80,6 +82,75 @@ test("forced Claude tools do not reserve suppressed thinking output", () => {
       0,
       "the final gate caps explicit response tokens; the forced tool suppresses thinking"
     );
+  }
+});
+
+test("#23204: a forced choice with no named tool reserves the thinking the translator keeps", async () => {
+  // The translator drops a tool_choice that has no named tool to force, keeps the thinking and
+  // raises max_tokens to fit its budget. The last-resort ceiling (limit - headroom) has to reserve
+  // that output, or the largest input the ceiling lets through overflows the window upstream.
+  const { openaiToClaudeRequest } =
+    await import("../../open-sse/translator/request/openai-to-claude.ts");
+  const model = "claude-sonnet-4-5";
+  const contextLimit = 200_000;
+  const inspect = {
+    type: "function",
+    function: { name: "inspect", parameters: { type: "object" } },
+  };
+  const translateAtCeiling = (body) => {
+    const headroom = requiredOutputHeadroom(body, "openai", "claude", model, "claude");
+    const input = contextLimit - headroom - 1;
+    const gate = enforceFinalOutputTokenBudget({
+      ...base,
+      body,
+      finalEstimatedInputTokens: input,
+      finalContextLimit: contextLimit,
+      provider: "claude",
+      effectiveModel: model,
+      sourceFormat: "openai",
+      targetFormat: "claude",
+    });
+    assert.equal(gate.ok, true);
+    return {
+      headroom,
+      input,
+      wire: openaiToClaudeRequest(model, gate.body, false, { _provider: "claude" }),
+    };
+  };
+  for (const tool_choice of [
+    "required",
+    { type: "function", function: { name: "inspect" } },
+    { type: "allowed_tools", allowed_tools: { mode: "required", tools: [inspect] } },
+  ]) {
+    for (const tools of [undefined, [], [{ type: "function", function: { name: " " } }]]) {
+      const label = `tool_choice ${JSON.stringify(tool_choice)}, tools ${JSON.stringify(tools)}`;
+      const body = {
+        messages: [{ role: "user", content: "history" }],
+        max_tokens: 32_768,
+        reasoning_effort: "medium",
+        tool_choice,
+        ...(tools ? { tools } : {}),
+      };
+      const { headroom, input, wire } = translateAtCeiling(body);
+      assert.equal(wire.thinking?.type, "enabled", `the translator keeps thinking (${label})`);
+      assert.equal(Object.hasOwn(wire, "tool_choice"), false, label);
+      assert.ok(
+        input + wire.max_tokens <= contextLimit,
+        `input ${input} + max_tokens ${wire.max_tokens} exceeds ${contextLimit} (${label})`
+      );
+      assert.equal(headroom, 43_008, `32,768 response + 10,240 medium thinking (${label})`);
+    }
+    // With a named tool the choice forces it and the translator drops thinking: nothing to reserve.
+    const { headroom, input, wire } = translateAtCeiling({
+      messages: [{ role: "user", content: "history" }],
+      max_tokens: 32_768,
+      reasoning_effort: "medium",
+      tool_choice,
+      tools: [inspect],
+    });
+    assert.equal(headroom, 0, JSON.stringify(tool_choice));
+    assert.equal(wire.thinking, undefined, JSON.stringify(tool_choice));
+    assert.ok(input + wire.max_tokens <= contextLimit, JSON.stringify(tool_choice));
   }
 });
 

@@ -6,6 +6,7 @@ import type { StreamControllerOptions } from "./streamControllerTypes.ts";
 import { trackPendingRequest } from "@/lib/usageDb";
 import { STREAM_ACTIVE_TIMEOUT_MS, STREAM_IDLE_TIMEOUT_MS } from "../config/constants.ts";
 import { FORMATS } from "../translator/formats.ts";
+import { antigravityStreamError } from "./antigravityStreamError.ts";
 import { buildErrorBody } from "./error.ts";
 import { PENDING_REQUEST_CLEARED_MARKER } from "./stream.ts";
 import { createCompletedResponsesToolHandoffWatcher } from "./responsesToolHandoff.ts";
@@ -249,6 +250,7 @@ export function createStreamController({
   model,
   connectionId,
   pendingRequestId = null,
+  finalizePendingRow,
   clientResponseFormat,
   clientAbortSignal,
   allowCompletedToolHandoffGrace = false,
@@ -274,6 +276,8 @@ export function createStreamController({
     );
   };
 
+  // With the caller's once-only release (finalizePendingRow), a release by the caller and this one
+  // never lower the counter twice for the same row.
   const clearPendingRequest = (error?: unknown) => {
     if (pendingRequestCleared) return;
     if (
@@ -288,14 +292,16 @@ export function createStreamController({
     pendingRequestCleared = true;
     if (!model && !provider && !connectionId) return;
     try {
-      trackPendingRequest(
-        model || "",
-        provider || "",
-        connectionId ?? null,
-        false,
-        undefined,
-        pendingRequestId ?? undefined
-      );
+      if (finalizePendingRow) finalizePendingRow();
+      else
+        trackPendingRequest(
+          model || "",
+          provider || "",
+          connectionId ?? null,
+          false,
+          undefined,
+          pendingRequestId ?? undefined
+        );
     } catch (e) {
       console.error(
         `[${getTimeString()}] [streamHandler] trackPendingRequest decrement failed — counter may drift`,
@@ -496,32 +502,6 @@ export function createStreamController({
   return controller;
 }
 
-/** Google SSE error frame for Cloud Code clients, without the OpenAI [DONE]. */
-/** Google RPC status names for the HTTP codes a Cloud Code client distinguishes. */
-const ANTIGRAVITY_RPC_STATUS_BY_HTTP: Record<number, string> = {
-  400: "INVALID_ARGUMENT",
-  401: "UNAUTHENTICATED",
-  403: "PERMISSION_DENIED",
-  429: "RESOURCE_EXHAUSTED",
-  502: "UNAVAILABLE",
-  503: "UNAVAILABLE",
-  504: "DEADLINE_EXCEEDED",
-};
-
-function buildAntigravityStreamErrorChunks(
-  statusCode: number,
-  publicErrorMessage: string
-): Uint8Array[] {
-  const rpcStatus = ANTIGRAVITY_RPC_STATUS_BY_HTTP[statusCode] ?? "INTERNAL";
-  return encodeSseEvent({
-    error: {
-      code: statusCode,
-      message: publicErrorMessage,
-      status: rpcStatus,
-    },
-  });
-}
-
 export function buildStreamErrorChunks(
   errorMsg: string,
   statusCode: number,
@@ -584,7 +564,7 @@ export function buildStreamErrorChunks(
   // error (line 1:1): unexpected token [), so the IDE drops the turn instead of
   // surfacing the real error. Frame it the way Google's own SSE does.
   if (clientResponseFormat === FORMATS.ANTIGRAVITY) {
-    return buildAntigravityStreamErrorChunks(statusCode, publicErrorMessage);
+    return encodeSseEvent(antigravityStreamError(statusCode, publicErrorMessage));
   }
 
   const errorEvent = {
@@ -766,6 +746,8 @@ export function createDisconnectAwareStream(
     highWaterMark?: number;
     permitsEmptyTurn?: () => boolean;
     emptyTurnDiagnostics?: () => ReturnType<typeof getEmptyTurnDiagnostics>;
+    /** `true` when the client queue fills up, so reading stops; `false` when it goes on. */
+    onClientHold?: (held: boolean) => void;
   } = {}
 ) {
   const reader = transformStream.readable.getReader();
@@ -885,11 +867,19 @@ export function createDisconnectAwareStream(
     return true;
   };
 
+  // Budget the client-facing queue in bytes: a bare highWaterMark counts chunks, so
+  // 16384 let a stalled client pin thousands of frames (see byteQueueStrategy.ts).
   const highWaterMark = options.highWaterMark ?? 16384;
+  const queueStrategy = {
+    highWaterMark,
+    // An empty chunk still costs 1, or a stalled client could queue them without bound.
+    size: (chunk: unknown) => (chunk instanceof Uint8Array ? Math.max(1, chunk.byteLength) : 1),
+  };
 
   return new ReadableStream(
     {
       async pull(controller) {
+        options.onClientHold?.(false);
         if (!streamController.isConnected()) {
           // Closing our side alone leaves the upstream body being pulled by the
           // transform pipe. Cancel it so the provider stops generating for a
@@ -1008,6 +998,9 @@ export function createDisconnectAwareStream(
             }
             return;
           }
+          // Full, and with chunks the client has not read. A zero-size queue is always "full".
+          const room = controller.desiredSize ?? highWaterMark;
+          if (room <= 0 && room < highWaterMark) options.onClientHold?.(true);
         } catch (error) {
           if (!streamController.isConnected()) {
             // A pending pull can lose enqueue to cancellation after the drain takes ownership.
@@ -1083,7 +1076,7 @@ export function createDisconnectAwareStream(
         await Promise.allSettled([reader.cancel(reason), writer.abort(reason)]);
       },
     },
-    { highWaterMark }
+    queueStrategy
   );
 }
 
@@ -1095,7 +1088,8 @@ export function createDisconnectAwareStream(
  * output for long stretches while partial EventStream frames keep arriving;
  * measuring stall on the transform output caused false stalls. Any upstream
  * chunk resets the timer. If no bytes arrive for `stallTimeoutMs`, the
- * stream surfaces a "stream stall timeout" error and aborts. A separate
+ * stream surfaces a "stream stall timeout" error and aborts. The time a client
+ * holds the stream by not reading does not count as upstream silence. A separate
  * active lifetime budget never resets on bytes and surfaces
  * "stream active timeout" when exceeded.
  *
@@ -1223,7 +1217,6 @@ export function pipeWithDisconnect(
   // first time real content is observed -- reuses the exact classifier
   // (createStreamContentWatcher) createDisconnectAwareStream already trusts
   // for its own end-of-stream #8649 empty-content check.
-  let contentStallTimer: ReturnType<typeof setTimeout> | null = null;
   let contentStallFired = false;
   const upstreamContentWatcher = createStreamContentWatcher();
   const upstreamContentDecoder = new TextDecoder();
@@ -1299,16 +1292,9 @@ export function pipeWithDisconnect(
     return `bytes=${stallBytes} events=${stallEvents} top=${top} reasoning_open=${hasOpenReasoning(stallTail) ? "yes" : "no"}`;
   };
 
-  const clearContentStall = () => {
-    if (contentStallTimer) {
-      clearTimeout(contentStallTimer);
-      contentStallTimer = null;
-    }
-  };
-  const armContentStall = () => {
-    if (contentStallTimeoutMs <= 0 || contentStallFired) return;
-    contentStallTimer = setTimeout(() => {
-      contentStallTimer = null;
+  const contentStallWatchdog = createStallWatchdog(
+    contentStallTimeoutMs,
+    () => {
       contentStallFired = true;
       const stallSummary = formatStallSummary();
       const stallError = new StreamStallError(
@@ -1330,7 +1316,23 @@ export function pipeWithDisconnect(
       } catch (e) {
         console.debug(`[STREAM-HANDLER] content stall watchdog abort failed:`, e);
       }
-    }, contentStallTimeoutMs);
+    },
+    "timer"
+  );
+  const clearContentStall = contentStallWatchdog.clear;
+  const armContentStall = () => {
+    if (!contentStallFired) contentStallWatchdog.arm();
+  };
+  // A full client queue stops the reads from the provider, so neither silence clock may count.
+  // The active cap keeps running: it bounds how long a client can hold the provider open.
+  const onClientHold = (held: boolean) => {
+    if (held) {
+      stallWatchdog.pause();
+      contentStallWatchdog.pause();
+    } else {
+      stallWatchdog.resume();
+      contentStallWatchdog.resume();
+    }
   };
 
   // A request-signal abort calls the inner controller directly (bound in
@@ -1438,6 +1440,7 @@ export function pipeWithDisconnect(
       highWaterMark: opts.highWaterMark,
       permitsEmptyTurn: () => hasTrustedEmptyTurn(providerResponse),
       emptyTurnDiagnostics: () => getEmptyTurnDiagnostics(providerResponse),
+      onClientHold,
     }
   );
 }

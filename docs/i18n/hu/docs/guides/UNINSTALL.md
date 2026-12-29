@@ -8,117 +8,120 @@
 
 Ez az útmutató bemutatja, hogyan távolíthatja el tisztán az OmniRoute-ot a rendszeréből.
 
-## Az ügyfél konfigurációjának visszaállítása
+## Az ügyfélkonfiguráció visszaállítása
 
-Az eltávolító leállítja a PM2 által kezelt OmniRoute-folyamatot, ha az létezik, és érintetlenül hagyja az ügyfél
-konfigurációját. Azok az ügyfelek, amelyek továbbra is az OmniRoute-ra mutatnak, a leállításakor elveszítik a kapcsolatot. A teljes eltávolítás törli az adatkönyvtárat is, alapértelmezés szerint a `~/.omniroute` könyvtárat, valamint
-az ügyfél konfigurációjának biztonsági mentéseit.
+Az eltávolító leállítja a PM2 által kezelt OmniRoute folyamatot, ha van ilyen, és a helyén hagyja az ügyfélkonfigurációt. Azok az ügyfelek, amelyek továbbra is OmniRoute re mutatnak, elveszítik kapcsolatukat, ha az leáll. A teljes eltávolítás törli a OmniRoute által használt adatkönyvtárat (lásd: [Adatkönyvtárak](#data-directories) ). Először átmásolja a kliens konfigurációs biztonsági másolatait `<DATA_DIR>/backups/<tool>/` ből egy mellette lévő mappába, például `~/.omniroute-client-backups-<timestamp>` mappába, és kinyomtatja ezt az elérési utat. Nem állítja helyre őket. A másolat API kulcsokat és tokeneket tartalmazhat, és csak a felhasználó olvashatja el; törölje, ha már nincs rá szüksége.
 
-### 1. Használja az irányítópultot, amíg az OmniRoute fut
+### 1. Használja a CLI, még akkor is, ha OmniRoute le van állítva
 
-Nyissa meg a **CLI Code** (`/dashboard/cli-code`) oldalt az irányítópulton, és keresse meg a **Claude Code** kártyát.
-Az **Apply** alapértelmezés szerint az OmniRoute-gép Claude Code-beállításfájljába, a `~/.claude/settings.json`
-fájlba ír. Ha rendelkezik az OmniRoute-beállítások alkalmazása előtti biztonsági mentéssel, nyissa meg a **Backups**
-oldalt, és állítsa vissza. Ellenkező esetben válassza a **Reset** lehetőséget a gateway-beállítások eltávolításához az `env` változóból.
-Az Apply és a Reset először biztonsági mentést készít a meglévő fájlról. A biztonsági mentések a
-`<DATA_DIR>/backups` alatt találhatók.
+Claude Code és Codex esetén futtassa a parancsot azon a gépen, amelyen az ügyfél fut:
 
-Ha a `CLI_ALLOW_CONFIG_WRITES=false`, vagy az irányítópult nem érhető el, állítsa vissza a fájlt manuálisan.
-Ha az OmniRoute Dockerben fut, az ügyfél pedig a gazdagépen, állítsa vissza a gazdagép konfigurációját.
-A nem csatolt konténer-home könyvtárban lévő fájlok nincsenek hatással a gazdagépen futó ügyfélre.
+```bash
+omniroute config disconnect claude
+omniroute config disconnect codex
+```
 
-### 2. A fennmaradó módosítások manuális visszaállítása
+A parancsnak nincs szüksége az átjáróra. Szerkeszti a kliens konfigurációs fájlját, és minden más beállítást megtart:
 
-Claude Code esetén ellenőrizze a `~/.claude/settings.json` fájlt, a `CLAUDE_CONFIG_DIR` változóban megadott
-`settings.json` fájlt, ha be van állítva, valamint a projekt `.claude/settings.json` fájlját. A Reset eltávolítja az alábbi kulcsokat az `env` változóból.
-Távolítsa el az OmniRoute-hoz hozzáadott értékeket, vagy állítsa vissza a korábbi értékeket.
+- Claude kód: a 3. lépésben felsorolt `env` kulcsok visszaállnak a OmniRoute alkalmazása előtt készült legújabb biztonsági másolatban szereplő értékekre. A biztonsági mentéshez nem tartozó kulcsok eltávolításra kerülnek.
+- Codex: `model_provider`, `model` és `model_context_window` ugyanúgy visszalép, és `[model_providers.omniroute]` el lesz távolítva. Ha OmniRoute `OPENAI_API_KEY` írt `~/.codex/auth.json`-ba, akkor a kulcs eltávolításra kerül. ChatGPT bejelentkezési tokenek megmaradnak.
+
+Írás előtt a parancs biztonsági másolatot készít a fájlról a `<DATA_DIR>/backups/<tool>/` fájlba. Ezt követően az ügyfél közvetlenül a szolgáltatójának küldi el kéréseit, az Ön számláján, OmniRoute költségvetésén, kulcsfontosságú szabályzatain és kérésnaplóin kívül. A visszaváltáshoz futtassa `omniroute config reconnect claude` vagy `omniroute config reconnect codex` parancsot. Visszamásolja a OmniRoute beállításokat a kliens csatlakozása közben készült legújabb biztonsági másolatból. Bármelyik parancs ismételt futtatása semmit sem változtat.
+
+Az irányítópult fájlonként öt biztonsági másolatot készít. Sok Apply és Reset kör után előfordulhat, hogy OmniRoute előtti biztonsági mentés eltűnik, és `disconnect` ezután eltávolítja a OmniRoute beállításokat ahelyett, hogy visszaállítaná a régebbi értékeket. Ha `auth.json` a saját `OPENAI_API_KEY` tartotta Codex csatlakoztatása előtt, adja vissza kézzel.
+
+### 2. Használja a műszerfalat, amíg OmniRoute fut
+
+Nyitott**CLI kód** (`/dashboard/cli-code`) az irányítópulton, és keresse meg a**Claude kód** kártya.** Alkalmazni** a OmniRoute gazdagép Claude Code beállítási fájljába ír, alapértelmezés szerint `~/.claude/settings.json`. Ha van biztonsági másolata a OmniRoute beállítások alkalmazása előtt, nyissa meg** Biztonsági mentések** és állítsa vissza. Ellenkező esetben válassza ki** Reset** az átjáróbeállítások eltávolításához a `env`. Alkalmazza és állítsa vissza először a meglévő fájl biztonsági másolatát. A biztonsági másolatok `<DATA_DIR>/backups` alatt tárolódnak.
+
+Ha `CLI_ALLOW_CONFIG_WRITES=false` vagy a műszerfal nem érhető el, használja a CLI az 1. lépéstől, vagy állítsa vissza a fájlt kézzel. Ha OmniRoute Docker -ben fut, az ügyfél pedig a gazdagépen fut, állítsa vissza a gazdagép konfigurációját. A leválasztott konténerben lévő fájlok nincsenek hatással a gazdagép ügyfélre.
+
+### 3. Kézzel állítsa vissza a fennmaradó változtatásokat
+
+Claude kódnál ellenőrizze `~/.claude/settings.json`, a `settings.json` `CLAUDE_CONFIG_DIR` -ben, ha be van állítva, és a projekt `.claude/settings.json`. A Reset eltávolítja a következő kulcsokat `env` ből. Távolítsa el a OmniRoute hez hozzáadott értékeket, vagy állítsa vissza a korábbi értékeket.
 
 - `"ANTHROPIC_BASE_URL"`, `"ANTHROPIC_AUTH_TOKEN"` és `"ANTHROPIC_API_KEY"`
-- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`, `"ANTHROPIC_DEFAULT_SONNET_MODEL"` és
-  `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
+- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`, `"ANTHROPIC_DEFAULT_SONNET_MODEL"` és `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
 - `"API_TIMEOUT_MS"`
 
-A Reset az `ANTHROPIC_MODEL` értékét az `env` változóban, valamint a legfelső szintű `model` és `apiKeyHelper` beállításokat
-érintetlenül hagyja. Manuálisan távolítsa el vagy állítsa vissza ezeket, ha OmniRoute-modellt vagy -hitelesítő adatot választanak ki.
-Ne használjon többé olyan OmniRoute-profilt, amelyet az `omniroute setup-claude` hozott létre a
-`~/.claude/profiles/<name>/` alatt, vagy állítsa vissza annak `settings.json` fájlját. A setup parancs a
-profilt az alapértelmezett beállításfájl módosítása és token mentése nélkül írja. Távolítsa el vagy állítsa vissza
-a megfelelő exportokat a shell indítási fájljaiban, és törölje a régi értékeket az aktuális shellből. Az `omniroute launch` és az `omniroute run claude` csak a gyermekfolyamat számára
-állítja be a gateway URL-jét és tokenjét.
+Az alaphelyzetbe állítás `ANTHROPIC_MODEL` `env` -ben, a legfelső szintű `model` és `apiKeyHelper` beállításokat pedig a helyén hagyja. Távolítsa el vagy állítsa vissza ezeket kézzel, ha OmniRoute modellt vagy hitelesítő adatot választanak. Hagyja abba `omniroute setup-claude` által `~/.claude/profiles/<name>/` alatt létrehozott OmniRoute profil használatát, vagy állítsa vissza a `settings.json` t. A setup parancs az alapértelmezett beállításfájl módosítása vagy token mentése nélkül írja ki a profilt. Távolítsa el vagy állítsa vissza a megfelelő exportálást a shell indítófájljaiból, és törölje a régi értékeket az aktuális héjból. `omniroute launch` és `omniroute run claude` csak a gyermekfolyamathoz állítja be a URL átjárót és a tokent.
 
-Codex esetén állítsa vissza a korábbi szolgáltatót és modellt a `~/.codex/config.toml` fájlban, ha az tartalmazza a
-`model_provider = "omniroute"` sort. Távolítsa el a `[model_providers.omniroute]` szakaszt, ha ezt ehhez a
-gatewayhez adta hozzá. Állítsa vissza vagy távolítsa el az `openai_base_url` értékét, ha az az OmniRoute-ra mutat.
-OpenAI-kompatibilis ügyfelek esetén állítsa vissza vagy törölje az `OPENAI_BASE_URL` értékét mindenhol, ahol azt az OmniRoute-hoz állította be.
+Codex esetén állítsa vissza az előző szolgáltatót és modellt `~/.codex/config.toml` -ben, ha az tartalmazza `model_provider = "omniroute"`. Távolítsa el `[model_providers.omniroute]` ha hozzá lett adva ehhez az átjáróhoz. Állítsa vissza vagy távolítsa el `openai_base_url` ha OmniRoute re mutat. OpenAI-kompatibilis kliensek esetén állítsa vissza vagy törölje `OPENAI_BASE_URL` bárhol, ahol OmniRoute hoz állítja.
 
-### 3. Ellenőrizze, hogy az ügyfél működik, amikor az OmniRoute le van állítva
+### 4. Ellenőrizze, hogy az ügyfél működik-e OmniRoute leállított állapotában
 
-Ellenőrizze az alapértelmezett Claude Code-beállításokat és az aktuális shell környezetét.
+Ellenőrizze az alapértelmezett Claude Code beállításokat és az aktuális shell-környezetet.
 
 ```bash
 grep -n ANTHROPIC ~/.claude/settings.json
 env | grep ANTHROPIC
 ```
 
-Egyik ellenőrzés sem jelenítheti meg az OmniRoute-ra mutató `ANTHROPIC_BASE_URL` értéket. Ha profilt vagy
-projektbeállításokat használ, ellenőrizze azokat a fájlokat is. Leállított OmniRoute és a szokásos hitelesítés visszaállítása mellett futtassa közvetlenül a Claude Code-ot.
+Egyik pipa sem mutathatja, hogy `ANTHROPIC_BASE_URL` OmniRoute-re mutat. Ha profilt vagy projektbeállításokat használ, ellenőrizze ezeket a fájlokat is. OmniRoute leállítása és a szokásos hitelesítés visszaállítása után futtassa közvetlenül Claude Code-ot.
 
 ```bash
 claude -p "say hello"
 ```
 
-A Claude Code-nak a visszaállított konfiguráció használatával kell válaszolnia. Ha továbbra is a
-leállított gatewayre mutat, a kérés kapcsolódási hibával meghiúsul.
+Claude kódnak a visszaállított konfiguráció használatával kell válaszolnia. Ha továbbra is a leállított átjáróra mutat, a kérés kapcsolati hibával meghiúsul.
 
 ---
 
-## Gyors eltávolítás (v3.6.2+)
+## Gyors eltávolítás (v3.6.2 +)
 
-> Először [állítsa vissza az ügyfél konfigurációját](#revert-client-configuration), amíg az OmniRoute még fut.
+> Először [állítsa vissza a kliens konfigurációját](#revert-client-configuration), amíg OmniRoute még fut.
 
-Az OmniRoute két beépített szkriptet biztosít a tiszta eltávolításhoz:
+A globális npm telepítés a `omniroute uninstall` parancsot tartalmazza (v3.8.56 +). Törli a `omniroute` PM2 folyamatot, ha van, és eltávolítja a globális npm csomagot. A forráspénztárból ugyanaz az eltávolító fut, mint `npm run uninstall` és `npm run uninstall:full`. `npm run uninstall` kihagyja a globális csomagot, ezért távolítson el egyet `npm uninstall -g omniroute`-val.
 
-### Az adatok megtartása
+### Őrizze meg adatait
 
 ```bash
+omniroute uninstall
+# from a source checkout:
 npm run uninstall
 ```
 
-Ez eltávolítja az OmniRoute alkalmazást, de **megőrzi** az adatbázist, a konfigurációkat, az API-kulcsokat és a szolgáltatói beállításokat a `~/.omniroute/` könyvtárban. Akkor használja ezt, ha később újra szeretné telepíteni az alkalmazást, és meg szeretné tartani a beállításait.
+Ezzel eltávolítja a OmniRoute alkalmazást, de** megőrzi** az adatbázist, a konfigurációkat, API kulcsokat és a szolgáltató beállításait az adatkönyvtárban, és kinyomtatja, ahol a könyvtár található. Használja ezt, ha később újratelepíteni kívánja, és meg szeretné tartani a beállítást.
 
 ### Teljes eltávolítás
 
 ```bash
+omniroute uninstall --full
+# from a source checkout:
 npm run uninstall:full
 ```
 
-Ez eltávolítja az alkalmazást, **és véglegesen töröl** minden adatot:
+`omniroute uninstall --full` megkérdezi, mielőtt törli az adatkönyvtárat. Adja hozzá `--yes` a kérdés kihagyásához; terminál nélkül, mint egy szkriptben, a parancs leáll, hacsak nem adjuk meg `--yes`. Az eltávolító nem hajlandó törölni a fájlrendszer gyökérkönyvtárát, a saját könyvtárat vagy az azt tartalmazó könyvtárat (például a `DATA_DIR` értéke `/` vagy `$HOME`), és leáll, mielőtt bármit is változtatna.
+
+Ezzel eltávolítja az alkalmazást** és végleg törli** minden adat:
 
 - Adatbázis (`storage.sqlite`)
-- Szolgáltatói konfigurációk és API-kulcsok
-- Biztonsági mentési fájlok
+- Szolgáltatói konfigurációk és API kulcsok
+- Adatbázis biztonsági mentések (először az ügyfélkonfiguráció biztonsági másolatait másolják ki, [az Ügyfélkonfiguráció visszaállítása részben](#revert-client-configuration) leírtak szerint)
 - Naplófájlok
-- A `~/.omniroute/` könyvtárban található összes fájl
+- Minden más fájl az adatkönyvtárban. Az eltávolító ugyanúgy megtalálja, mint az alkalmazás (lásd: [Adatkönyvtárak](#data-directories) ).
 
-> ⚠️ **Figyelmeztetés:** A `npm run uninstall:full` művelet nem vonható vissza. Az összes szolgáltatói kapcsolat, kombináció, API-kulcs és használati előzmény véglegesen törlődik.
+> ⚠️** Figyelmeztetés:** `omniroute uninstall --full` és `npm run uninstall:full` visszafordíthatatlan. Az összes szolgáltatói kapcsolat, kombináció, API kulcs és használati előzmény véglegesen törlődik.
 
 ---
 
-## Manuális eltávolítás
+## Kézi eltávolítás
 
-> Először [állítsa vissza az ügyfél konfigurációját](#revert-client-configuration), amíg az OmniRoute még fut.
+> Először [állítsa vissza a kliens konfigurációját](#revert-client-configuration), amíg OmniRoute még fut.
 
-### Globális NPM-telepítés
+### NPM globális telepítés
+
+`omniroute uninstall --full` mindkét alábbi lépést elvégzi, és megőrzi az ügyfélkonfiguráció biztonsági másolatait (lásd: [Teljes eltávolítás](#full-removal) ). Kézzel:
 
 ```bash
-# A globális csomag eltávolítása
+# Remove the global package
 npm uninstall -g omniroute
 
-# (Opcionális) Az adatkönyvtár eltávolítása
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
-### Globális pnpm-telepítés
+### pnpm globális telepítés
 
 ```bash
 pnpm uninstall -g omniroute
@@ -128,26 +131,26 @@ rm -rf ~/.omniroute
 ### Docker
 
 ```bash
-# A tároló leállítása és eltávolítása
+# Stop and remove the container
 docker stop omniroute
 docker rm omniroute
 
-# A kötet eltávolítása (minden adat törlődik)
+# Remove the volume (deletes all data)
 docker volume rm omniroute-data
 
-# (Opcionális) A lemezkép eltávolítása
+# (Optional) Remove the image
 docker rmi cheaperinference/omniroute:latest
-# A régebbi telepítések a régi nevet töltötték le:
+# Older installs pulled the legacy name:
 docker rmi diegosouzapw/omniroute:latest
 ```
 
 ### Docker Compose
 
 ```bash
-# A tárolók leállítása és eltávolítása
+# Stop and remove containers
 docker compose down
 
-# A kötetek eltávolítása is (minden adat törlődik)
+# Also remove volumes (deletes all data)
 docker compose down -v
 ```
 
@@ -155,26 +158,26 @@ docker compose down -v
 
 **Windows:**
 
-- Nyissa meg a `Settings → Apps → OmniRoute → Uninstall` menüpontot
-- Vagy futtassa az NSIS-eltávolítót a telepítési könyvtárból
+- Nyissa meg `Settings → Apps → OmniRoute → Uninstall`
+- Vagy futtassa a NSIS eltávolító programot a telepítési könyvtárból
 
 **macOS:**
 
-- Húzza az `OmniRoute.app` fájlt a `/Applications` könyvtárból a Kukába
+- Húzza `OmniRoute.app` `/Applications` mappából a Kukába
 - Adatok eltávolítása: `rm -rf ~/Library/Application Support/omniroute`
 
 **Linux:**
 
-- Távolítsa el az AppImage-fájlt
+- Távolítsa el a AppImage fájlt
 - Adatok eltávolítása: `rm -rf ~/.omniroute`
 
-### Forrásból történő telepítés (git clone)
+### Forrás telepítése (git klón)
 
 ```bash
-# A klónozott könyvtár eltávolítása
+# Remove the cloned directory
 rm -rf /path/to/omniroute
 
-# (Opcionális) Az adatkönyvtár eltávolítása
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
@@ -182,26 +185,26 @@ rm -rf ~/.omniroute
 
 ## Adatkönyvtárak
 
-Az OmniRoute alapértelmezés szerint a következő helyeken tárolja az adatokat:
+OmniRoute alapértelmezés szerint a következő helyeken tárolja az adatokat:
 
-| Platform         | Alapértelmezett elérési út    | Felülbírálás                         |
-| ---------------- | ----------------------------- | ------------------------------------ |
-| Linux            | `~/.omniroute/`               | `DATA_DIR` környezeti változó        |
-| macOS            | `~/.omniroute/`               | `DATA_DIR` környezeti változó        |
-| Windows          | `%APPDATA%/omniroute/`        | `DATA_DIR` környezeti változó        |
-| Docker           | `/app/data/` (csatolt kötet)  | `DATA_DIR` környezeti változó        |
-| XDG-kompatibilis | `$XDG_CONFIG_HOME/omniroute/` | `XDG_CONFIG_HOME` környezeti változó |
+| Platform         | Alapértelmezett elérési út     | Felülbírálás              |
+| ---------------- | ------------------------------ | ------------------------- |
+| Linux            | `~/.omniroute/`                | `DATA_DIR` env var        |
+| macOS            | `~/.omniroute/`                | `DATA_DIR` env var        |
+| Windows          | `%APPDATA%/omniroute/`         | `DATA_DIR` env var        |
+| Docker           | `/app/data/` (szerelt hangerő) | `DATA_DIR` env var        |
+| XDG-kompatibilis | `$XDG_CONFIG_HOME/omniroute/`  | `XDG_CONFIG_HOME` env var |
 
-### Az adatkönyvtárban található fájlok
+### Fájlok az adatkönyvtárban
 
-| Fájl/könyvtár        | Leírás                                                         |
+| File/Directory       | Leírás                                                         |
 | -------------------- | -------------------------------------------------------------- |
 | `storage.sqlite`     | Fő adatbázis (szolgáltatók, kombinációk, beállítások, kulcsok) |
-| `storage.sqlite-wal` | SQLite előreírási napló (ideiglenes)                           |
+| `storage.sqlite-wal` | SQLite előre írható napló (ideiglenes)                         |
 | `storage.sqlite-shm` | SQLite megosztott memória (ideiglenes)                         |
-| `call_logs/`         | Kérésadatok archívumai                                         |
-| `backups/`           | Automatikus adatbázis-biztonsági mentések                      |
-| `log.txt`            | Korábbi formátumú kérésnapló (opcionális)                      |
+| `call_logs/`         | Kérjen rakományarchívumot                                      |
+| `backups/`           | Adatbázis- és ügyfélkonfigurációs biztonsági mentések          |
+| `log.txt`            | Régi kérésnapló (nem kötelező)                                 |
 
 ---
 

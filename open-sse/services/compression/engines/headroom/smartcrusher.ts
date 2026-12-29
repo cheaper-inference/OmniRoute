@@ -39,27 +39,21 @@ const JSON_FENCE_RE = /```json\n([\s\S]*?)\n```/g;
  * arrays natively), but is kept for backward compatibility and analytics.
  */
 export function detectHomogeneous(arr: unknown[]): string[] | null {
-  if (arr.length === 0) return null;
+  if (arr.length === 0 || !allObjects(arr)) return null;
 
-  for (const item of arr) {
-    if (item === null || typeof item !== "object" || Array.isArray(item)) return null;
-  }
-
-  const firstKeys = Object.keys(arr[0] as Record<string, unknown>).sort();
+  const firstKeys = Object.keys(arr[0]).sort();
 
   for (const item of arr.slice(1)) {
-    const itemKeys = Object.keys(item as Record<string, unknown>).sort();
+    const itemKeys = Object.keys(item).sort();
     if (itemKeys.length !== firstKeys.length) return null;
-    for (let i = 0; i < firstKeys.length; i++) {
-      if (itemKeys[i] !== firstKeys[i]) return null;
-    }
+    if (itemKeys.some((key, index) => key !== firstKeys[index])) return null;
   }
 
-  const first = arr[0] as Record<string, unknown>;
+  const first = arr[0];
   for (const key of firstKeys) {
     const expected = kindOf(first[key]);
     for (const item of arr) {
-      if (kindOf((item as Record<string, unknown>)[key]) !== expected) return null;
+      if (kindOf(item[key]) !== expected) return null;
     }
   }
 
@@ -70,7 +64,7 @@ export function detectHomogeneous(arr: unknown[]): string[] | null {
  * Check if all elements in an array are objects (not null, not arrays).
  * This is the minimum gate for GCF encoding.
  */
-function allObjects(arr: unknown[]): boolean {
+function allObjects(arr: unknown[]): arr is Record<string, unknown>[] {
   for (const item of arr) {
     if (item === null || typeof item !== "object" || Array.isArray(item)) return false;
   }

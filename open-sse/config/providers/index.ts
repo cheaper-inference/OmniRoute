@@ -82,6 +82,7 @@ import { experientialLabsProvider } from "./registry/experiential-labs/index.ts"
 import { crazyrouterProvider } from "./registry/crazyrouter/index.ts";
 import { dreampromptingProvider } from "./registry/dreamprompting/index.ts";
 import { rewindProvider } from "./registry/rewind/index.ts";
+import { moondreamProvider } from "./registry/moondream/index.ts";
 import { siliconflowCnProvider } from "./registry/siliconflow-cn/index.ts";
 import { netwrckProvider } from "./registry/netwrck/index.ts";
 import { amuxProvider } from "./registry/amux/index.ts";
@@ -175,6 +176,7 @@ import { oneminaiProvider } from "./registry/oneminai/index.ts";
 import { nvidiaProvider } from "./registry/nvidia/index.ts";
 import { api_airforceProvider } from "./registry/api-airforce/index.ts";
 import { mistralProvider } from "./registry/mistral/index.ts";
+import { mistralVibeProvider } from "./registry/mistral-vibe/index.ts";
 import { togetherProvider } from "./registry/together/index.ts";
 import { cohereProvider } from "./registry/cohere/index.ts";
 import { cursorProvider, cursor_apiProvider } from "./registry/cursor/index.ts";
@@ -188,7 +190,6 @@ import { g4f_pollinationsProvider } from "./registry/g4f-pollinations/index.ts";
 import { g4f_ollamaProvider } from "./registry/g4f-ollama/index.ts";
 import { g4f_nvidiaProvider } from "./registry/g4f-nvidia/index.ts";
 import { tencentProvider } from "./registry/tencent/index.ts";
-import { tencent_aistudio_webProvider } from "./registry/tencent-aistudio-web/index.ts";
 import { notrack_webProvider } from "./registry/notrack-web/index.ts";
 import { cozeProvider } from "./registry/coze/index.ts";
 import { ai21Provider } from "./registry/ai21/index.ts";
@@ -250,6 +251,7 @@ import { liquidProvider } from "./registry/liquid/index.ts";
 import { arceeAiProvider } from "./registry/arcee-ai/index.ts";
 import { deepinfraProvider } from "./registry/deepinfra/index.ts";
 import { flexaiProvider } from "./registry/flexai/index.ts";
+import { fastrunProvider } from "./registry/fastrun/index.ts";
 import { agyProvider } from "./registry/agy/index.ts";
 import { agnesProvider } from "./registry/agnes/index.ts";
 import { aihordeProvider } from "./registry/aihorde/index.ts";
@@ -273,6 +275,7 @@ import { zcodeProvider } from "./registry/zcode/index.ts";
 import { minimaxCodeProvider } from "./registry/minimax-code/index.ts";
 import { zed_hostedProvider } from "./registry/zed-hosted/index.ts";
 import { nanogptProvider } from "./registry/nanogpt/index.ts";
+import { lunarouteProvider } from "./registry/lunaroute/index.ts";
 import { nanProvider } from "./registry/nan/index.ts";
 import { apmixProvider } from "./registry/apmix/index.ts";
 import { scalewayProvider } from "./registry/scaleway/index.ts";
@@ -322,6 +325,7 @@ import { dahlProvider } from "./registry/dahl/index.ts";
 import { maritalkProvider } from "./registry/maritalk/index.ts";
 import { basetenProvider } from "./registry/baseten/index.ts";
 import { geminiProvider } from "./registry/gemini/index.ts";
+import { googleAiUltraProvider } from "./registry/google-ai-ultra-hermes/index.ts";
 import { gemini_webProvider } from "./registry/gemini/web/index.ts";
 import { clineProvider } from "./registry/cline/index.ts";
 import { herokuProvider } from "./registry/heroku/index.ts";
@@ -346,7 +350,6 @@ import { codebuddy_cnProvider } from "./registry/codebuddy-cn/index.ts";
 import { codebuddy_intlProvider } from "./registry/codebuddy-intl/index.ts";
 import { pioneerProvider } from "./registry/pioneer/index.ts";
 import { zenmux_freeProvider } from "./registry/zenmux-free/index.ts";
-import { tinycmsProvider } from "./registry/tinycms/index.ts";
 import { sumopodProvider } from "./registry/sumopod/index.ts";
 import { x5labProvider } from "./registry/x5lab/index.ts";
 import { kenariProvider } from "./registry/kenari/index.ts";
@@ -406,13 +409,13 @@ import { freeAiProvider } from "./registry/free-ai/index.ts";
 import { voidAiProvider } from "./registry/void-ai/index.ts";
 import { helixmindProvider } from "./registry/helixmind/index.ts";
 import { tabitokenProvider } from "./registry/tabitoken/index.ts";
-import { logfareProvider } from "./registry/logfare/index.ts";
 import { seekaiProvider } from "./registry/seekai/index.ts";
 import { tokenmarketProvider } from "./registry/tokenmarket/index.ts";
 import { tokenharborProvider } from "./registry/tokenharbor/index.ts";
 import { jembatanaiProvider } from "./registry/jembatanai/index.ts";
 import { aigrowProvider } from "./registry/aigrow/index.ts";
 import { dagonProvider } from "./registry/dagon/index.ts";
+import { telnyxProvider } from "./registry/telnyx/index.ts";
 import { twinmindProvider } from "./registry/twinmind/index.ts";
 import { syntxProvider } from "./registry/syntx/index.ts";
 import { daoxeProvider } from "./registry/daoxe/index.ts";
@@ -421,7 +424,6 @@ import { atlascloudProvider } from "./registry/atlascloud/index.ts";
 import { paretoProvider } from "./registry/pareto/index.ts";
 import { demonrouteProvider } from "./registry/demonroute/index.ts";
 import { inf_codeProvider } from "./registry/inf-code/index.ts";
-import { megabrainProvider } from "./registry/megabrain/index.ts";
 import { nodecodeProvider } from "./registry/nodecode/index.ts";
 import { paraloncloudProvider } from "./registry/paraloncloud/index.ts";
 import { empiriolabsProvider } from "./registry/empiriolabs/index.ts";
@@ -510,6 +512,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   nvidia: nvidiaProvider,
   "api-airforce": api_airforceProvider,
   mistral: mistralProvider,
+  "mistral-vibe": mistralVibeProvider,
   together: togetherProvider,
   cohere: cohereProvider,
   cursor: cursorProvider,
@@ -584,6 +587,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   "arcee-ai": arceeAiProvider,
   deepinfra: deepinfraProvider,
   flexai: flexaiProvider,
+  fastrun: fastrunProvider,
   agy: agyProvider,
   agnes: agnesProvider,
   "agnes-cn": agnes_cnProvider,
@@ -609,6 +613,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   "minimax-code": minimaxCodeProvider,
   "zed-hosted": zed_hostedProvider,
   nanogpt: nanogptProvider,
+  lunaroute: lunarouteProvider,
   nan: nanProvider,
   apmix: apmixProvider,
   scaleway: scalewayProvider,
@@ -618,7 +623,6 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   huggingchat: huggingchatProvider,
   "yuanbao-web": yuanbao_webProvider,
   "notrack-web": notrack_webProvider,
-  "tencent-aistudio-web": tencent_aistudio_webProvider,
   galadriel: galadrielProvider,
   qianfan: qianfanProvider,
   "meta-llama": meta_llamaProvider,
@@ -660,6 +664,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   maritalk: maritalkProvider,
   baseten: basetenProvider,
   gemini: geminiProvider,
+  "google-ai-ultra-hermes": googleAiUltraProvider,
   "gemini-web": gemini_webProvider,
   cline: clineProvider,
   heroku: herokuProvider,
@@ -753,6 +758,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   crazyrouter: crazyrouterProvider,
   dreamprompting: dreampromptingProvider,
   rewind: rewindProvider,
+  moondream: moondreamProvider,
   "siliconflow-cn": siliconflowCnProvider,
   netwrck: netwrckProvider,
   amux: amuxProvider,
@@ -785,7 +791,6 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   "codebuddy-intl": codebuddy_intlProvider,
   pioneer: pioneerProvider,
   "zenmux-free": zenmux_freeProvider,
-  "tinycms-web": tinycmsProvider,
   sumopod: sumopodProvider,
   x5lab: x5labProvider,
   kenari: kenariProvider,
@@ -847,13 +852,13 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   "void-ai": voidAiProvider,
   helixmind: helixmindProvider,
   tabitoken: tabitokenProvider,
-  logfare: logfareProvider,
   seekai: seekaiProvider,
   tokenmarket: tokenmarketProvider,
   tokenharbor: tokenharborProvider,
   jembatanai: jembatanaiProvider,
   aigrow: aigrowProvider,
   dagon: dagonProvider,
+  telnyx: telnyxProvider,
   twinmind: twinmindProvider,
   syntx: syntxProvider,
   daoxe: daoxeProvider,
@@ -877,7 +882,4 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   iteracompute: iteracomputeProvider,
   nodecode: nodecodeProvider,
   bf16: bf16Provider,
-  // Last, so its bare upstream ids (anthropic/…, z-ai/…) never shadow another
-  // provider's; address them as megabrain/<model>.
-  megabrain: megabrainProvider,
 };

@@ -1,0 +1,1 @@
+- **fix(deps):** Pin the optional `better-sqlite3` dependency to the exact tested release (13.2.0) in `package.json` and `package-lock.json`, matching the runtime fallback installer, so a fresh npm install can no longer resolve a different native build than the lockfile.

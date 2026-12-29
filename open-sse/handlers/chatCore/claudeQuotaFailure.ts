@@ -11,6 +11,7 @@ interface ClaudeQuotaFailure {
   errorText: string;
   retainedMessage: string;
   retryAfterMs?: number | null;
+  headers?: Headers | null;
   hasCallerOwner: boolean;
   /** Dependencies already owned by chatCore; do not introduce new open-sse -> src edges. */
   deps: {

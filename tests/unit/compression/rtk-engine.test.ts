@@ -114,3 +114,17 @@ describe("RTK compression engine", () => {
     assert.deepEqual(content[1], imagePart);
   });
 });
+
+it("floors fractional character limits and clamps negative limits to unlimited", () => {
+  const output = "x".repeat(1400);
+  const run = (maxCharsPerResult: number) =>
+    processRtkText(output, {
+      command: "echo sample",
+      config: { maxCharsPerResult, maxLinesPerResult: 0 },
+    });
+  assert.equal(run(80.9).text, run(80).text);
+  assert.ok(run(80.9).text.length <= 80);
+  assert.ok(run(80.9).rulesApplied.includes("rtk:truncate"));
+  assert.equal(run(-1).text, output);
+  assert.equal(run(Number.NaN).text, processRtkText(output, { command: "echo sample" }).text);
+});

@@ -18,7 +18,14 @@
 // #16984: a Kimi Coding invalid_grant can be a provider-side misclassification;
 // keep the stored credential available to the existing bounded retry path.
 // Codex/OpenAI one-time-use refresh tokens are deliberately excluded.
-const PRESERVE_REFRESH_TOKEN_PROVIDERS = new Set(["claude", "kimi-coding"]);
+// Google AI Ultra (Hermes): unauthorized_client and invalid_client can come from the
+// server's own client id and secret, so a wrong pair in the environment must not cost
+// every Ultra account its refresh token; the bounded retry path handles the rest.
+const PRESERVE_REFRESH_TOKEN_PROVIDERS = new Set([
+  "claude",
+  "kimi-coding",
+  "google-ai-ultra-hermes",
+]);
 
 export function preservesRefreshTokenOnUnrecoverable(provider: unknown): boolean {
   return PRESERVE_REFRESH_TOKEN_PROVIDERS.has(String(provider || "").toLowerCase());

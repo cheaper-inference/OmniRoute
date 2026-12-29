@@ -130,6 +130,8 @@ export function assembleStreamingPipeline(
     /** Total lifetime budget for this stream (see resolveStreamActiveTimeoutMs).
      * Omitted falls back to STREAM_ACTIVE_TIMEOUT_MS; 0 leaves the watchdog off. */
     activeTimeoutMs?: number;
+    /** Raw-upstream silence budget for this stream; omitted falls back to STREAM_IDLE_TIMEOUT_MS. */
+    stallTimeoutMs?: number;
   },
   deps: StreamingPipelineDeps = DEFAULT_DEPS
 ) {
@@ -148,6 +150,7 @@ export function assembleStreamingPipeline(
     {
       contentStallTimeoutMs: args.contentStallTimeoutMs,
       activeTimeoutMs: args.activeTimeoutMs,
+      stallTimeoutMs: args.stallTimeoutMs,
     }
   );
   // Credential redaction runs before the PII transform, as the guardrails do: the broad phone

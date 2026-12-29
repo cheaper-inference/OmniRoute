@@ -1,1 +1,0 @@
-- **fix(observability):** Include reservation size, wait duration and budget limits in structural admission shed events without recording request bodies.

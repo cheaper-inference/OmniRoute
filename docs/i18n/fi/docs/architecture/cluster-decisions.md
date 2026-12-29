@@ -23,41 +23,41 @@ Nämä kaksi profiilia ovat **skaalausvaihtoehtoja käyttöönotoille, jotka saa
 
 ## Kaksi profiilia
 
-### `memory` — Qdrant-vektorimuistin sivuvaunu
+### `memory` — Qdrant Vector Memory Sidecar
 
-**Milloin ottaa käyttöön:**
+**Milloin kääntää päälle:**
 
-- Yli 1 miljoona upotetta käyttöönottoa kohden (sqlite-vec alkaa hidastua suuressa mittakaavassa).
-- Usean replikan käyttöönotto, joka tarvitsee jaetun vektoritilan instanssien `omniroute-1/2/3` välillä.
-- Sinulla on jo ulkoinen Qdrant-klusteri (Qdrant Cloud tai paikallinen ympäristö).
-
-**Mitä se lisää:**
-
-| Palvelu  | Levykuva                | Portit      | Huomautukset                                        |
-| -------- | ----------------------- | ----------- | --------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | HNSW-indeksi; pysyvä taltio `omniroute_qdrant_data` |
-
-**Aktivointi:** aseta `qdrantEnabled = true` Asetukset-käyttöliittymässä **tai** määritä ympäristömuuttuja `QDRANT_HOST=qdrant`. Katso prioriteettisäännöt tiedostosta [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) (asetustaulu → ympäristömuuttuja → oletusarvo).
-
-**Ympäristömuuttujat:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (katso `.env.example`, rivit 1672-1683).
-
-### `bifrost` — Bifrostin ensisijaisen tason reitittimen sivuvaunu
-
-**Milloin ottaa käyttöön:**
-
-- Käytössäsi on vähintään 3 `omniroute`-replikaa ja haluat keskittää palveluntarjoajien kierron yhteen Go-prosessiin.
-- Haluat yhden yhteisen auditointi- ja lokitusrajapinnan kaikkien replikoiden palveluntarjoajapyynnöille.
-- Haluat skaalata ensisijaisen tason reitityskerrosta vaakasuunnassa OmniRoute-replikoista riippumatta.
+- > 1M upotuksia per käyttöönotto (sqlite-vec alkaa hidastua mittakaavassa).
+- Usean replikan käyttöönotto, joka vaatii jaetun vektoritilan `omniroute-1/2/3` ssa.
+- Sinulla on jo ulkoinen Qdrant klusteri (Qdrant Cloud, on-prem).
 
 **Mitä se lisää:**
 
-| Palvelu   | Levykuva                          | Portit | Huomautukset                                                                         |
-| --------- | --------------------------------- | ------ | ------------------------------------------------------------------------------------ |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Go-pohjainen ensisijaisen tason reititin; pysyvä lokitaltio `omniroute_bifrost_logs` |
+| Palvelu  | Kuva                    | Portit      | Huomautuksia                                           |
+| -------- | ----------------------- | ----------- | ------------------------------------------------------ |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW indeksi; jatkuva tilavuus `omniroute_qdrant_data` |
 
-**Aktivointi:** aseta `BIFROST_BASE_URL=http://bifrost:8080` tiedostossa `.env.example`. Olemassa oleva sivuvaunuvälityksen reitti tiedostossa [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (lisätty PR:ssä #4381) ottaa tämän käyttöön automaattisesti.
+**Aktivointi:** flip `qdrantEnabled = true` kohdassa Asetukset UI** tai** aseta `QDRANT_HOST=qdrant` env. Katso [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) ensisijaisuussäännöistä (asetustaulukko → env var → oletus).
 
-**Ympäristömuuttujat:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (katso `.env.example`, rivit 1685-1695).
+**Env vars:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (katso `.env.example` rivit 1672-1683).
+
+### `bifrost` — Bifrost Tier-1 -reitittimen sivuvaunu
+
+**Milloin kääntää päälle:**
+
+- Käytät ≥ 3 `omniroute` -kopioita ja haluat keskitetyn palveluntarjoajan vaihdon yhteen Go-prosessiin.
+- Haluat yhden audit/logging pinnan ylävirran palveluntarjoajan pyyntöille kaikissa replikoissa.
+- Haluat Tier-1 reitityskerroksen vaakasuuntaisen skaalauksen OmniRoute kopioista riippumatta.
+
+**Mitä se lisää:**
+
+| Palvelu   | Kuva                              | Portit | Huomautuksia                                                                 |
+| --------- | --------------------------------- | ------ | ---------------------------------------------------------------------------- |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Go-pohjainen Tier-1 reititin; pysyvien lokien määrä `omniroute_bifrost_logs` |
+
+**Aktivointi:** aseta `BIFROST_BASE_URL=http://bifrost:8080` sisään `.env.example`. Nykyinen sivuvaunun välityspalvelinreitti kohdassa [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (lisätty kohtaan PR #4381) poimii tämän automaattisesti.
+
+**Env vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (katso `.env.example` rivit 1685-1695).
 
 ## Mitä tämä PR nimenomaisesti EI tee
 
