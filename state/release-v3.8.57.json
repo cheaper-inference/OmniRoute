@@ -21,7 +21,19 @@
     "stage": "testing",
     "startedAt": "2026-12-29T07:37:38.385Z",
     "attempts": 0,
-    "bisect": null
+    "bisect": null,
+    "rerun": {
+      "ref": "omni-queue/release-v3.8.57/b187-849b896df595",
+      "requestedAt": "2026-12-29T08:05:43.434Z",
+      "afterMs": 1798531515000,
+      "runIds": [
+        52474383931
+      ],
+      "jobs": [
+        "Gate / CI",
+        "Vitest (MCP / autoCombo / UI components)"
+      ]
+    }
   },
   "baseChecks": [
     {
@@ -103,48 +115,11 @@
     "ciRuns": 190,
     "landedPrs": 730,
     "landedBatches": 150,
-    "redBatches": 30,
+    "redBatches": 31,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-28T16:06:33.986Z",
-      "type": "checks-green",
-      "batchId": "b137",
-      "prs": [
-        24358,
-        24359,
-        24360,
-        24361,
-        24362,
-        24363,
-        24364,
-        24365,
-        24366
-      ],
-      "sha": "22ea6204d987a7400cc934c701eb4728a3840dfc",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52332912386"
-    },
-    {
-      "at": "2026-12-28T16:07:16.720Z",
-      "type": "land-blessed",
-      "batchId": "b137",
-      "prs": [
-        24358,
-        24359,
-        24360,
-        24361,
-        24362,
-        24363,
-        24364,
-        24365,
-        24366
-      ],
-      "sha": "22ea6204d987a7400cc934c701eb4728a3840dfc",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52332912386"
-    },
     {
       "at": "2026-12-28T16:07:20.278Z",
       "type": "landed",
@@ -4063,9 +4038,42 @@
       "kind": "root",
       "window": 12,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52474264840"
+    },
+    {
+      "at": "2026-12-29T08:05:43.434Z",
+      "type": "checks-red",
+      "batchId": "b187",
+      "prs": [
+        21372
+      ],
+      "sha": "849b896df59540c8f81f4e50052fb316c89a8c11",
+      "detail": "Gate / CI, Vitest (MCP / autoCombo / UI components)",
+      "failedChecks": [
+        {
+          "name": "Gate / CI",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Vitest (MCP / autoCombo / UI components)",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "requested",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52478304575"
+    },
+    {
+      "at": "2026-12-29T08:05:43.434Z",
+      "type": "flaky-rerun",
+      "batchId": "b187",
+      "prs": [
+        21372
+      ],
+      "sha": "849b896df59540c8f81f4e50052fb316c89a8c11",
+      "detail": "re-running the failed jobs of b187 once (Gate / CI, Vitest (MCP / autoCombo / UI components)) before dequeuing #21372",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52478304575"
     }
   ],
-  "updatedAt": "2026-12-29T07:56:51.659Z",
+  "updatedAt": "2026-12-29T08:05:51.309Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-29T07:56:47.408Z"
+  "lastFullReadAt": "2026-12-29T08:05:45.527Z"
 }
