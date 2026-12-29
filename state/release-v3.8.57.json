@@ -206,7 +206,18 @@
         "author": "adivekar-utexas",
         "labeledAt": "2026-12-29T04:09:13Z"
       }
-    ]
+    ],
+    "rerun": {
+      "ref": "omni-queue/release-v3.8.57/b178-4de129ca7ed6",
+      "requestedAt": "2026-12-29T05:03:51.773Z",
+      "afterMs": 1798520609000,
+      "runIds": [
+        52449832117
+      ],
+      "jobs": [
+        "Gate / Quality"
+      ]
+    }
   },
   "baseChecks": [
     {
@@ -288,36 +299,11 @@
     "ciRuns": 182,
     "landedPrs": 708,
     "landedBatches": 141,
-    "redBatches": 29,
+    "redBatches": 30,
     "bisections": 4,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-28T10:44:04.761Z",
-      "type": "land-blessed",
-      "batchId": "b128",
-      "prs": [
-        24349,
-        24323,
-        24342
-      ],
-      "sha": "a158754891d625e9e2d75974a8c2ef7604f36c02",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52278285150"
-    },
-    {
-      "at": "2026-12-28T10:44:07.867Z",
-      "type": "landed",
-      "batchId": "b128",
-      "prs": [
-        24349,
-        24323,
-        24342
-      ],
-      "sha": "a158754891d625e9e2d75974a8c2ef7604f36c02",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52278285150"
-    },
     {
       "at": "2026-12-28T10:44:51.310Z",
       "type": "batch-started",
@@ -4222,9 +4208,40 @@
       "kind": "root",
       "window": 12,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52451674633"
+    },
+    {
+      "at": "2026-12-29T05:03:51.774Z",
+      "type": "checks-red",
+      "batchId": "b178",
+      "prs": [
+        24597,
+        24600
+      ],
+      "sha": "4de129ca7ed658bcfacce56191ff0ff9eaf03ddd",
+      "detail": "Gate / Quality",
+      "failedChecks": [
+        {
+          "name": "Gate / Quality",
+          "conclusion": "cancelled"
+        }
+      ],
+      "rerun": "requested",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52453443275"
+    },
+    {
+      "at": "2026-12-29T05:03:51.774Z",
+      "type": "flaky-rerun",
+      "batchId": "b178",
+      "prs": [
+        24597,
+        24600
+      ],
+      "sha": "4de129ca7ed658bcfacce56191ff0ff9eaf03ddd",
+      "detail": "re-running the failed jobs of b178 once (Gate / Quality) before bisecting",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52453443275"
     }
   ],
-  "updatedAt": "2026-12-29T04:51:19.461Z",
+  "updatedAt": "2026-12-29T05:04:01.368Z",
   "batchWindow": 12,
   "lastFullReadAt": "2026-12-29T04:50:28.880Z",
   "stack": [
