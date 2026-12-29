@@ -1,0 +1,1 @@
+- **fix(audio):** OpenAI-compatible batch transcription can finish after the shared 30-second transport limit and returns HTTP 504 when its own deadline expires. (#24668 — thanks @insoln)
