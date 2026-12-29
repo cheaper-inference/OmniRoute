@@ -95,7 +95,7 @@
         "labeledAt": "2026-12-29T15:26:40Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-29T15:52:54.635Z",
     "attempts": 0,
     "bisect": null,
@@ -213,7 +213,8 @@
         "author": "JxnLexn",
         "labeledAt": "2026-12-29T15:26:01Z"
       }
-    ]
+    ],
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -300,27 +301,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-28T19:10:18.777Z",
-      "type": "land-blessed",
-      "batchId": "b143",
-      "prs": [
-        24383,
-        24384,
-        24386,
-        24389,
-        24390,
-        24391,
-        24392,
-        24394,
-        24395,
-        24396,
-        24397
-      ],
-      "sha": "007c9e663f62778613a937117208fd1a15b709d4",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52365380336"
-    },
     {
       "at": "2026-12-28T19:10:21.040Z",
       "type": "landed",
@@ -4142,9 +4122,30 @@
       "kind": "root",
       "window": 12,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52561397926"
+    },
+    {
+      "at": "2026-12-29T16:24:54.843Z",
+      "type": "checks-green",
+      "batchId": "b193",
+      "prs": [
+        24630,
+        24631,
+        24632,
+        24633,
+        24634,
+        24635,
+        24636,
+        24637,
+        24638,
+        24639,
+        24641,
+        24644
+      ],
+      "sha": "2c4b1bb3f10f4d5b0727f174b067b8104d910dec",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52563121502"
     }
   ],
-  "updatedAt": "2026-12-29T16:18:24.083Z",
+  "updatedAt": "2026-12-29T16:25:52.132Z",
   "batchWindow": 12,
   "lastFullReadAt": "2026-12-29T16:16:49.362Z",
   "stack": [
@@ -4442,5 +4443,9 @@
       "startedAt": "2026-12-29T16:18:15.090Z",
       "status": "testing"
     }
-  ]
+  ],
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-29T16:25:52.132Z"
+  }
 }
