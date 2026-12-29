@@ -29,14 +29,27 @@ type DispatchArgs = {
   [key: string]: unknown;
 };
 
+type CallSink = { upstreamDispatchedAt?: number | null };
+
 /**
- * The executor's retry options for one dispatch. A restarted pass (after a cooldown wait) sends
- * one call per URL: the executor's own same-URL 429 repeats are what the wait replaces.
+ * The executor's retry options for one dispatch. After a cooldown wait, a request that already
+ * called the provider sends one call per URL: the wait replaces the executor's own same-URL 429
+ * repeats. A request that has only waited so far keeps them for its first pass with calls.
+ *
+ * @param request - the runtime options of the request, the same object for all its passes
+ * @param pass - cooldown waits the request has used
+ * @param sink - capture sink of this dispatch; it gets `upstreamDispatchedAt` when a call is sent
  */
-export function upstreamRetryOptions(skipUpstreamRetry: boolean | undefined, restarts: number) {
+export function upstreamRetryOptions(
+  request: { skipUpstreamRetry?: boolean; firstCall?: { pass: number; sink: CallSink } },
+  pass: number,
+  sink: CallSink
+) {
+  // A dispatch can end before it sends (a full account slot): then the next one takes its place.
+  if (request.firstCall?.sink.upstreamDispatchedAt == null) request.firstCall = { pass, sink };
   return {
-    skipUpstreamRetry: skipUpstreamRetry ?? false,
-    skipSameUrl429Retry: restarts > 0,
+    skipUpstreamRetry: request.skipUpstreamRetry ?? false,
+    skipSameUrl429Retry: pass > request.firstCall.pass,
   };
 }
 

@@ -1,5 +1,6 @@
-// A request that is restarted after a short cooldown must not repeat the executor's own
-// same-URL 429 retries. Every other retry of the executor stays as it is.
+// A request that already called the provider and is restarted after a short cooldown must not
+// repeat the executor's own same-URL 429 retries. A request that has only waited so far keeps
+// them. Every other retry of the executor stays as it is.
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -9,6 +10,7 @@ const harness = await createChatPipelineHarness("chat-restart-pass-429");
 const { POST } = await import("../../src/app/api/v1/chat/completions/route.ts");
 const { POST: POST_MESSAGES } = await import("../../src/app/api/v1/messages/route.ts");
 const { getExecutor } = await import("../../open-sse/executors/index.ts");
+const { upstreamRetryOptions } = await import("../../src/sse/handlers/chatDispatch.ts");
 const { clearAllModelLockouts } = await import("../../open-sse/services/accountFallback.ts");
 const {
   BaseExecutor,
@@ -128,6 +130,39 @@ test("a first pass keeps the same-URL retries", async () => {
   const sent = fakeUpstream(rateLimited);
   assert.equal(await send("openai/gpt-4.1"), 429);
   assert.equal(sent.length, 3 * (BaseExecutor.RETRY_CONFIG.maxAttempts + 1));
+});
+
+test("three keys cooling down: the first pass that calls the provider keeps its retries", async (t) => {
+  await settingsDb.updateSettings({ requestRetry: 2 });
+  const rateLimitedUntil = new Date(Date.now() + 2000).toISOString();
+  for (let i = 1; i <= 3; i++) {
+    await seedConnection("openai", {
+      name: `openai-${i}`,
+      apiKey: `sk-test-000${i}`,
+      rateLimitedUntil,
+    });
+  }
+  const sent = fakeUpstream(rateLimited);
+  const start = performance.now();
+  assert.equal(await send("openai/gpt-4.1"), 429);
+  const seconds = ((performance.now() - start) / 1000).toFixed(1);
+  t.diagnostic(`3 keys cooling down: ${sent.length} calls, gave up after ${seconds} s`);
+  assert.ok(sent[0].at - start > 500, "the request did not wait before its first call");
+  // Wait 1 of 2 had no call before it, wait 2 did.
+  const restarted = afterFirstWait(sent);
+  assert.equal(sent.length - restarted.length, 3 * (BaseExecutor.RETRY_CONFIG.maxAttempts + 1));
+  assert.ok(restarted.length >= 1 && restarted.length <= 3, `${restarted.length} calls`);
+  assertNoQuickRepeat(restarted);
+});
+
+test("a dispatch that sent nothing does not count as a call", () => {
+  const request = {};
+  const skip = (pass: number, upstreamDispatchedAt: number | null) =>
+    upstreamRetryOptions(request, pass, { upstreamDispatchedAt }).skipSameUrl429Retry;
+  assert.equal(skip(0, null), false);
+  assert.equal(skip(1, 1), false);
+  assert.equal(skip(1, 1), false);
+  assert.equal(skip(2, 1), true);
 });
 
 test("a restarted pass still falls back to the next base URL", async () => {

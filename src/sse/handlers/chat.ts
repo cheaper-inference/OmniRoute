@@ -2877,7 +2877,7 @@ async function handleSingleModelChat(
             runtimeModelInfo: resolved.modelInfo,
             providerProfile,
             cachedSettings: runtimeOptions.cachedSettings,
-            ...upstreamRetryOptions(runtimeOptions.skipUpstreamRetry, requestRetryAttempt),
+            ...upstreamRetryOptions(runtimeOptions, requestRetryAttempt, appliedProxySink),
             accountFailoverAvailable,
             nonReplayableRequest: customProviderNoReplay,
             correlationId: runtimeOptions?.correlationId ?? null,
