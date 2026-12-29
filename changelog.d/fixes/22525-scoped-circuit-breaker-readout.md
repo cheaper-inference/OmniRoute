@@ -1,1 +1,0 @@
-- **fix(dashboard):** Show each account's active circuit breaker and recovery details on Connection Resilience without mislabeling open circuits as available.

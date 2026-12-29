@@ -28,7 +28,7 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-Utilize um checkout com a sua própria árvore de dependências para a instalação. Para corresponder à versão npm do CI, utilize o pin em [config/ci/toolchain.json](config/ci/toolchain.json).
+Utilize um checkout com a sua própria árvore de dependências para a instalação. Para corresponder à versão npm do CI, utilize o pin em [config/ci/toolchain.json](../../../config/ci/toolchain.json).
 
 `setup:dev` prepara o executável Bun bloqueado, verifica os tempos de execução nativos instalados, sincroniza `.env` e instala os ganchos Husky. Prepare o executável OpenCode antes de executar o conjunto de integração localmente.
 
@@ -43,13 +43,13 @@ Execute `npm run env:sync` para criar `.env` a partir do modelo ou adicionar ent
 
 Variáveis-chave para o desenvolvimento:
 
-| Variável               | Padrão de desenvolvimento | Descrição                       |
-| ---------------------- | ------------------------- | ------------------------------- |
-| `PORT`                 | `20128`                   | Porta do servidor               |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`  | Base URL para front-end         |
-| `JWT_SECRET`           | (gerado no arranque)      | segredo de assinatura JWT       |
-| `INITIAL_PASSWORD`     | `CHANGEME`                | Palavra-passe do primeiro login |
-| `APP_LOG_LEVEL`        | `info`                    | Nível de detalhe do registo     |
+| Variável               | Padrão de desenvolvimento | Descrição                                                                                                                                                 |
+| ---------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                   | Porta do servidor                                                                                                                                         |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`  | Base URL para front-end                                                                                                                                   |
+| `JWT_SECRET`           | (gerado no arranque)      | segredo de assinatura JWT                                                                                                                                 |
+| `INITIAL_PASSWORD`     | _(desativado)_            | Palavra-passe opcional de primeira inicialização; deixar sem definição para o assistente de integração (token de arranque único em registos off-loopback) |
+| `APP_LOG_LEVEL`        | `info`                    | Nível de detalhe do log                                                                                                                                   |
 
 ### Configurações do painel
 
@@ -82,7 +82,7 @@ npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-A construção do contribuidor executa a validação apenas de compilação: não monta a distribuição autónoma nem constrói ativos de empacotamento nativos opcionais. Utilize a compilação de produção regular quando necessitar de validar o pacote entregável.
+A compilação do contribuidor executa a validação apenas de compilação: não monta a distribuição autónoma nem cria ativos de empacotamento nativos opcionais. Utilize a compilação de produção regular quando necessitar de validar o pacote entregável.
 
 ### Construir layout de saída
 
@@ -103,7 +103,7 @@ npm run build
 
 Além disso,`npm run build:release` limpa primeiro ambos os diretórios e escreve `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) como um sentinela de integridade de implantação.
 
-`npm run build:contributor` utiliza o perfil de construção apenas backend. Faz stubs temporariamente dos ficheiros UI do painel durante a construção, mantém os manipuladores de rotas API e restaura os ficheiros originais após a construção. Utilize `npm run build` para alterações que afetem o painel UI ou para validação completa da versão; o perfil do contribuidor não substitui a versão de lançamento.
+`npm run build:contributor` utiliza o perfil de construção apenas backend. Faz stubs temporariamente dos ficheiros UI do painel durante a construção, mantém os manipuladores de rotas API e restaura os ficheiros originais após a construção. Utilize `npm run build` para alterações que afetem o painel UI ou para validação completa da versão; o perfil do contribuidor não substitui a versão da versão.
 
 > **Nota de implementação VPS :** o diretório de imagem remota `/usr/lib/node_modules/omniroute/app/` permanece inalterado. As competências de implantação sincronizam novamente o conteúdo do `dist/` nele. Apenas o caminho de saída da compilação no repositório foi movido (`app/` → `dist/`).
 
@@ -187,7 +187,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -211,7 +211,10 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 Notas de cobertura:
 
 - `npm run test:coverage` limpa `coverage/` antes de executar `c8`. Mede a cobertura da fonte para o conjunto de testes da unidade principal, exclui `tests/**` e inclui `open-sse/**`.
-- As pull requests devem manter o portão de cobertura em** 60%+** statements/lines/functions/branches
+- Os seus sinalizadores `--check-coverage` impõem 60% statements/lines/functions/branches. Este é o piso absoluto da Hard Rule 9 em [`AGENTS.md`](../../../AGENTS.md), não a barra que decide um pull request.
+- A barra de bloqueio é a catraca de cobertura: as métricas `coverage.*` em [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), julgadas pelo CI** Cobertura** verificar. Leia os valores atuais desse ficheiro, não de um documento: o lançamento restringe-os com `npm run quality:ratchet -- --update`. Uma corrida que ultrapasse o piso dos 60% pode ainda falhar o torniquete.
+- Numa máquina de desenvolvimento típica, o `npm run test:coverage` monolítico pode não terminar. Todo o conjunto grava dezenas de gigabytes de cobertura bruta do V8, e `c8` duplica tudo no final da execução. CI não funciona dessa forma. Cada fragmento de unidade duplica a sua própria cobertura, e o trabalho Cobertura combina os resultados do fragmento num relatório ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), secções "Cobertura da unidade: fundida por fragmento" e "A roquete de cobertura é executada em `test-coverage`").
+- Para ler o resultado que decide um pull request, abra o seu** Cobertura** verificar. O resumo do trabalho contém o relatório de cobertura e o resultado da catraca, e o artefacto `coverage-report` contém `coverage-summary.json` e `coverage-report.md`. O trabalho é executado apenas quando cada fragmento da unidade é executado e aprovado. Num pull request de rascunho, num pull request, o CI classifica como sem alterações de código ou após um fragmento vermelho,** Cobertura** aparece como ignorado, sem resumo ou artefacto. Numa pull request não rascunho que altera o código e foi aberta numa ramificação deste repositório, o** Comentário de cobertura PR** job publica o relatório como um comentário. Quando a Cobertura não foi executada, este comentário indica que o artefacto de cobertura não estava disponível.
 - Se um PR alterar o código de produção em `src/`, `open-sse/`, `electron/` ou `bin/`, deverá adicionar ou atualizar testes automatizados no mesmo PR
 - `npm run coverage:report` imprime o relatório detalhado ficheiro a ficheiro da última execução de cobertura
 - `npm run test:coverage:legacy` preserva a métrica mais antiga para comparação histórica
@@ -219,7 +222,7 @@ Notas de cobertura:
 
 ### Requisitos de pull request
 
-Antes de abrir um PR, utilize o [Caminho Dourado de Contribuição](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) para executar o ciclo focado para o que alterou. O conjunto completo de unidades (4 fragmentos CI ), Vitest, o** 60%+** O gate de cobertura e a construção de produção são da responsabilidade do CI— executá-los localmente não acrescenta nenhum sinal que as verificações PR ainda não fornecerão e, em máquinas mais pequenas, pode saturar o host (#8084):
+Antes de abrir um PR, utilize o [Caminho Dourado de Contribuição](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) para executar o ciclo focado para o que alterou. O conjunto completo de unidades (fragmentado em CI, ver [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, o piso de cobertura e a catraca (ver "Notas de cobertura" acima) e a construção de produção são da responsabilidade do CI— executá-los localmente não acrescenta qualquer sinal que as verificações PR ainda não fornecerão, e em máquinas mais pequenas pode saturar o host (#8084):
 
 - Execute os ficheiros de teste que cobrem a sua alteração: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - Execute `npm run lint`
@@ -420,7 +423,7 @@ Escreva testes unitários em `tests/unit/` que abranjam, no mínimo:
 - [ ] As respostas de erro são encaminhadas através de `buildErrorBody()` / `sanitizeErrorMessage()` — sem rastreios de pilha brutos nos corpos de resposta (consulte [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md) )
 - [ ] Os comandos shell (`exec` / `spawn`) passam valores de tempo de execução através de `env`, e não através de interpolação de strings
 - [ ] Todas as entradas validadas com esquemas Zod
-- [ ] Registo de alterações** fragmento** adicionado em `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` para alterações orientadas para o utilizador (consulte [`changelog.d/README.md`](./changelog.d/README.md) ) — do** não** edite `CHANGELOG.md` diretamente; fragmentos são agregados no momento do lançamento e nunca entram em conflito entre PRs
+- [ ] Registo de alterações** fragmento** adicionado em `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` para alterações orientadas para o utilizador (consulte [`changelog.d/README.md`](../../../changelog.d/README.md) ) — do** não** edite `CHANGELOG.md` diretamente; fragmentos são agregados no momento do lançamento e nunca entram em conflito entre PRs
 - [ ] Documentação atualizada (se aplicável)
 - [ ] Nenhum novo alerta CodeQL /verificação secreta foi aberto ou cada um deles foi descartado com justificação técnica referenciando o documento `docs/security/` relevante
 - [ ] Rotas que geram processos filhos (`/api/mcp/`, `/api/cli-tools/runtime/`) classificados como `isLocalOnlyPath()` em `src/server/authz/routeGuard.ts` — ver [Hard Rule #15](docs/security/ROUTE_GUARD_TIERS.md)

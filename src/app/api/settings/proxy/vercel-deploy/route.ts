@@ -27,6 +27,8 @@ function buildRelayFunction(relayAuth: string): string {
   // call site below resolves even when the SWC-minified standalone build mangles
   // the source function's own name in `.toString()` output (#6149).
   // Undici otherwise times out after 300 seconds waiting for headers or a chunk.
+  // A client that announces it checks each redirect hop itself gets the 3xx. Any other client would
+  // follow it outside the relay, x-relay-auth included, so the relay follows it.
   return `import { timingSafeEqual } from "node:crypto";
 import { lookup as dnsLookup } from "node:dns/promises";
 import { Agent, fetch } from "undici";
@@ -90,6 +92,7 @@ async function handler(req) {
     "proxy-authenticate", "proxy-authorization", "transfer-encoding", "te", "trailer", "upgrade",
     "x-relay-target", "x-relay-path", "x-relay-auth",
   ].forEach(h => headers.delete(h));
+  const redirect = relayPath.endsWith("#relay-redirect=manual") ? "manual" : "follow";
   const upstream = await fetch(resolved.url, {
     dispatcher: upstreamAgent,
     signal: req.signal,
@@ -97,6 +100,7 @@ async function handler(req) {
     headers,
     body: req.method !== "GET" && req.method !== "HEAD" ? req.body : undefined,
     duplex: "half",
+    redirect,
   });
   const responseHeaders = new Headers(upstream.headers);
   for (const name of ["connection", "keep-alive", "transfer-encoding"]) responseHeaders.delete(name);

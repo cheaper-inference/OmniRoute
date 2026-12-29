@@ -14,11 +14,22 @@ Defolt provayderlər arası siyasət üçə qədər provayder cəhdinə icazə v
 
 - **Kombolar** kombonun öz strategiyasına və parametrlərinə uyğun olaraq hədəfləri arasında uğursuzluğa düçar olurlar.
 - **Çılpaq model id** ( `provider/` prefiksi yoxdur) bir neçə aktiv provayderin xidmət etdiyi, dəqiq adın kombinasiyası olmadan əvvəlcə provayderin nəticə seçimlərinə göndərilir. Bu cəhd siyasətin uğursuz olduğu şəkildə uğursuz olarsa, eyni sorğu id-yə xidmət edən növbəti aktiv provayderə göndərilir. Cavab, cavab verəndən əvvəl sınaqdan keçirilmiş provayderlərin sayı ilə `x-omniroute-fallback-attempts` daşıyır.
-  - Hər bir alternativ, nəticə onu seçmiş kimi tam olaraq səlahiyyətlidir. API açarının blokladığı və ya qəbul etmədiyi hədəf yuxarı çağırış olmadan atlanır və müştəri heç vaxt adını çəkmədiyi hədəf üçün siyasətin rədd edilməsini deyil, real upstream xətasını alır.
+  - Hər bir alternativ, sanki nəticə çıxarmış kimi səlahiyyətlidir. API açarının blokladığı və ya qəbul etmədiyi hədəf yuxarı zəng olmadan atlanır və müştəri heç vaxt adlandırmadığı hədəf üçün siyasətin rədd edilməsini deyil, real upstream xətasını alır.
   - Yalnız uğursuz cavab davam edir: ilk axın baytından sonra heç nə uğursuz olmur.
   - Fövqəladə vəziyyətdə geri dönmə model dəyişdirilməsi yalnız tələb olunan modelin hər bir provayderi uğursuz olduqdan sonra tətbiq edilir.
-  - Bağlantıya (`x-omniroute-connection`) bərkidilmiş sorğu onun üzərində qalır.
+  - Bağlantıya bərkidilmiş sorğu (`x-omniroute-connection`) onun üzərində qalır.
   - Prefiksli id (`provider/model`) heç vaxt başqa provayderə yönləndirilmir.
+
+## Çılpaq model id öz provayderini necə seçir
+
+`provider/` prefiksi olmayan model identifikatoru OmniRoute -nin deyə biləcəyi modelin öz satıcısına gedir. Qaydalar `resolveModelByProviderInference` (`open-sse/services/model.ts`) içərisində yaşayır və onlar yalnız Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic və Gemini adlarını verir. Heç bir qayda sponsor provayderinin adını çəkmir; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` uğursuz olarsa.
+
+- `gpt-5.5` kimi OpenAI kataloqundakı id, hətta OpenAI bağlantınız olmadıqda OpenAI ə keçir. İstisna Codex. Codex bağlantısı aktiv olduqda, `gpt-5.5` kimi Codex CLI-nin defolt modelləri hətta OpenAI də qoşulduqda Codex ə keçir və OpenAI qoşulmadıqda hər iki kataloqun paylaşdığı digər id-lər Codex ə keçir.
+- Claude Kodu yalnız siz açdığınız zaman çılpaq `claude-*` idləri əldə edir**Claude kodu default** Claude Code provayder səhifəsində keçid edin. Defolt olaraq deaktivdir.
+- Claude Kodunun `claude-sonnet-4-6` kimi defislənmiş idləri də digər kataloqların istifadə etdiyi nöqtəli forma (`claude-sonnet-4.6`) uyğun gəlir. Bir aktiv provayder nöqtəli formaya xidmət edirsə, sorğunu alır. Əgər bir neçə do və Anthropic onlardan biridirsə, Anthropic onu alır. Əks halda, ilk olaraq qoşulduğunuz provayder onu alır, digərləri isə uğursuzluq hədəfinə çevrilir. Eyni millisaniyədə yaradılan əlaqələr kataloq sırasını saxlayır. Heç biri aktiv olmadıqda, id birmənalı deyil və prefiksə ehtiyac duyur.
+- Heç bir qayda tətbiq edilmədikdə, kataloq sırasındakı ilk aktiv provayder id-yə xidmət edir: OmniRoute-nın daxili model kataloqunun sırası, sonra sinxronlaşdırılmış model siyahısında id-si olan provayderlər. Ona xidmət edən digər aktiv provayderlər uğursuzluq hədəflərinə çevrilirlər (yuxarıya bax). Bir neçə namizədlə və heç biri aktiv olmadığından sorğu birmənalı olaraq uğursuz olur.
+- İd-ni yalnız sinxronlaşdırılmış və ya fərdi model siyahısında sadalayan provayderlər hər biri ilə ən köhnə aktiv bağlantınıza görə sıralanır, beləliklə, ilk qoşulduğunuz provayder rəhbərlik edir.
+- `provider/model` prefiksi həmişə qalib gəlir.
 
 Dövrə vəziyyətləri `closed`, `open` və `half_open` dir. Sərinləmə müddəti məhdud zondu planlaşdırır; uğurlu zond dövrəni bağlayır və uğursuz bir zond onu yenidən açır.
 

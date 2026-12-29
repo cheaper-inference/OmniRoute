@@ -1,6 +1,7 @@
 /** Cloud Agent tasks → unified orchestration nodes. Pure. */
 import type { CloudAgentTask } from "@/lib/cloudAgent/types";
 import type { OrchEdge, OrchNode, OrchState } from "./orchestrationTypes";
+import { truncateLabel } from "./truncateLabel";
 
 const STATE_MAP: Record<string, OrchState> = {
   queued: "queued",
@@ -10,10 +11,6 @@ const STATE_MAP: Record<string, OrchState> = {
   failed: "failed",
   cancelled: "cancelled",
 };
-
-function truncate(s: string, n = 60): string {
-  return s.length > n ? `${s.slice(0, n - 1)}…` : s;
-}
 
 export function fromCloudAgent(tasks: CloudAgentTask[]): { nodes: OrchNode[]; edges: OrchEdge[] } {
   if (tasks.length === 0) return { nodes: [], edges: [] };
@@ -32,7 +29,7 @@ export function fromCloudAgent(tasks: CloudAgentTask[]): { nodes: OrchNode[]; ed
       kind: "work",
       source: "cloud-agent",
       state,
-      label: truncate(t.prompt),
+      label: truncateLabel(t.prompt),
       sublabel: mapped ? t.providerId : `${t.providerId} — unknown status: ${String(t.status)}`,
       startedAt: t.createdAt,
       updatedAt: t.updatedAt,
@@ -56,7 +53,7 @@ export function fromCloudAgent(tasks: CloudAgentTask[]): { nodes: OrchNode[]; ed
         kind: "activity",
         source: "cloud-agent",
         state,
-        label: truncate(last.content),
+        label: truncateLabel(last.content),
         sublabel: last.type,
         updatedAt: last.timestamp,
       });

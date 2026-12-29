@@ -194,11 +194,11 @@ test("opt-in composes API-key grants with hidden models and active-connection lo
     allowedModels: [
       `anthropic/${requested}`,
       "anthropic/claude-opus-5",
-      "anthropic/claude-opus-4.8",
+      "anthropic/claude-opus-4-8",
     ],
   });
   setModelIsHidden("anthropic", "claude-opus-5", true, "chat");
-  lockExactModel("anthropic", "policy-fixture", "claude-opus-4.8", "rate_limit", 60_000);
+  lockExactModel("anthropic", "policy-fixture", "claude-opus-4-8", "rate_limit", 60_000);
   try {
     const restricted = await request(false, true, key);
     assert.equal(restricted.result.success, false);

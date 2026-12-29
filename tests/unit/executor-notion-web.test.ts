@@ -76,48 +76,38 @@ describe("NotionWebExecutor — registry consistency", () => {
       models.map((m) => m.id),
       [
         "notion-ai",
-        "gpt-5.6-sol",
-        "gpt-5.6-terra",
-        "gpt-5.6-luna",
-        "gpt-5.5",
-        "gpt-5.4",
-        "gpt-5.4-mini",
-        "gpt-5.4-nano",
-        "gpt-5.2",
-        "gemini-3.7-flash",
-        "gemini-3.6-flash",
-        "gemini-3.5-flash",
-        "gemini-3-flash",
-        "gemini-3.1-pro",
-        "fable-5",
+        "fable-5.2",
+        "fable-5.1",
         "opus-5.5",
-        "opus-5",
-        "opus-4.8",
-        "opus-4.7",
-        "opus-4.6",
         "sonnet-5.5",
-        "sonnet-5",
-        "sonnet-4.6",
         "haiku-5.5",
-        "haiku-4.5",
-        "grok-4.6",
-        "grok-4.5",
-        "grok-4.3",
-        "grok-build-0.1",
+        "gpt-6.3-astra",
+        "gpt-6.2-astra",
+        "gpt-6.2-sol",
+        "gpt-6.1-sol",
+        "gpt-6.1-terra",
+        "gpt-5.6-terra",
+        "gpt-6-luna",
+        "gpt-5.6-luna",
+        "gemini-4-neon",
+        "gemini-3.1-pro",
+        "gemini-3.8-flash",
+        "grok-4.7",
         "kimi-k3",
-        "kimi-k2.7-code",
         "deepseek-v4-pro",
-        "deepseek-v4-flash",
         "deepseek-v4.1-flash",
-        "glm-5.3-flash",
         "glm-5.3",
         "glm-5.2",
+        "glm-5.3-flash",
       ]
     );
     assert.equal(
       models.some(
         (m) =>
-          m.id === "ambrosia-tart-high" || m.id === "orange-mousse" || m.id === "acai-budino-high"
+          m.id === "ahipa-pickle" ||
+          m.id === "olive-macaron" ||
+          m.id === "albuquerque-quinn" ||
+          m.id === "opus-5"
       ),
       false
     );
@@ -253,7 +243,7 @@ describe("NotionWebExecutor — upstream translation (mocked TLS fetch)", () => 
     });
     try {
       await executor.execute({
-        model: "orange-mousse",
+        model: "olive-macaron",
         body: { messages: [{ role: "user", content: "hi" }] },
         stream: false,
         credentials: { apiKey: COOKIE_WITH_SPACE },
@@ -262,7 +252,7 @@ describe("NotionWebExecutor — upstream translation (mocked TLS fetch)", () => 
 
       assert.ok(capturedBody);
       assert.equal(capturedBody.transcript[0].type, "config");
-      assert.equal(capturedBody.transcript[0].value?.model, "orange-mousse");
+      assert.equal(capturedBody.transcript[0].value?.model, "olive-macaron");
       assert.equal(capturedBody.transcript[1].type, "context");
       assert.equal(capturedBody.transcript[2].type, "user");
     } finally {
@@ -281,7 +271,7 @@ describe("NotionWebExecutor — upstream translation (mocked TLS fetch)", () => 
     });
     try {
       const result = await executor.execute({
-        model: "notion-web/gpt-5.6-sol",
+        model: "notion-web/gpt-6.3-astra",
         body: { messages: [{ role: "user", content: "hi" }] },
         stream: false,
         credentials: { apiKey: COOKIE_WITH_SPACE },
@@ -290,15 +280,15 @@ describe("NotionWebExecutor — upstream translation (mocked TLS fetch)", () => 
 
       assert.ok(capturedBody);
       assert.equal(capturedBody.transcript[0].type, "config");
-      assert.equal(capturedBody.transcript[0].value?.model, "orange-mousse");
+      assert.equal(capturedBody.transcript[0].value?.model, "olive-macaron");
       const json = (await result.response.json()) as { model?: string };
-      assert.equal(json.model || "", "gpt-5.6-sol");
+      assert.equal(json.model || "", "gpt-6.3-astra");
     } finally {
       restore();
     }
   });
 
-  it("resolves fable-5 to acai-budino-high for the transcript config entry", async () => {
+  it("resolves fable-5.2 to ahipa-pickle for the transcript config entry", async () => {
     const executor = new mod.NotionWebExecutor();
     let capturedBody: {
       transcript: Array<{ type: string; value?: { model?: string } }>;
@@ -309,7 +299,7 @@ describe("NotionWebExecutor — upstream translation (mocked TLS fetch)", () => 
     });
     try {
       const result = await executor.execute({
-        model: "fable-5",
+        model: "fable-5.2",
         body: { messages: [{ role: "user", content: "hi" }] },
         stream: false,
         credentials: { apiKey: COOKIE_WITH_SPACE },
@@ -317,9 +307,9 @@ describe("NotionWebExecutor — upstream translation (mocked TLS fetch)", () => 
       } as never);
 
       assert.ok(capturedBody);
-      assert.equal(capturedBody.transcript[0].value?.model, "acai-budino-high");
+      assert.equal(capturedBody.transcript[0].value?.model, "ahipa-pickle");
       const json = (await result.response.json()) as { model?: string };
-      assert.equal(json.model, "fable-5");
+      assert.equal(json.model, "fable-5.2");
     } finally {
       restore();
     }
@@ -623,6 +613,59 @@ describe("parseNotionInferenceStream", () => {
     });
     assert.equal(parseNotionInferenceStream(ndjson), "from patch");
   });
+
+  it("ignores thinking content patches and returns the final text part", () => {
+    const ndjson = [
+      JSON.stringify({ type: "patch-start", data: { s: [{ type: "agent-instruction-state" }] } }),
+      JSON.stringify({
+        type: "patch",
+        v: [
+          {
+            o: "a",
+            p: "/s/-",
+            v: {
+              type: "agent-inference",
+              value: [{ type: "thinking", content: "Simple arithmetic. Just" }],
+            },
+          },
+        ],
+      }),
+      JSON.stringify({
+        type: "patch",
+        v: [{ o: "x", p: "/s/1/value/0/content", v: " answer." }],
+      }),
+      JSON.stringify({
+        type: "patch",
+        v: [{ o: "a", p: "/s/1/value/-", v: { type: "text", content: "4" } }],
+      }),
+    ].join("\n");
+    assert.equal(parseNotionInferenceStream(ndjson), "4");
+  });
+
+  it("joins multiple appended text parts and applies text content patches", () => {
+    const ndjson = [
+      JSON.stringify({ type: "patch-start", data: { s: [] } }),
+      JSON.stringify({
+        type: "patch",
+        v: [
+          {
+            o: "a",
+            p: "/s/-",
+            v: { type: "agent-inference", value: [{ type: "text", content: "Hel" }] },
+          },
+        ],
+      }),
+      JSON.stringify({
+        type: "patch",
+        v: [{ o: "x", p: "/s/0/value/0/content", v: "lo" }],
+      }),
+      JSON.stringify({
+        type: "patch",
+        v: [{ o: "a", p: "/s/0/value/-", v: { type: "text", content: "!" } }],
+      }),
+    ].join("\n");
+    assert.equal(parseNotionInferenceStream(ndjson), "Hello!");
+  });
 });
 
 describe("buildNotionTranscript", () => {
@@ -701,9 +744,9 @@ describe("buildNotionTranscript", () => {
 
   it("puts model food-codename on config when provided", () => {
     const transcript = buildNotionTranscript([{ role: "user", content: "hi" }], {
-      notionModel: "acai-budino-high",
+      notionModel: "ahipa-pickle",
     });
-    assert.equal((transcript[0].value as { model?: string }).model, "acai-budino-high");
+    assert.equal((transcript[0].value as { model?: string }).model, "ahipa-pickle");
   });
 
   it("accepts OpenAI content-parts arrays for system + user", () => {
@@ -824,7 +867,7 @@ describe("Notion custom agent + workflow id", () => {
     __resetNotionThreadSessionsForTests();
     const transcript = buildNotionTranscript([{ role: "user", content: "hi" }], {
       spaceId: "space-1",
-      notionModel: "acai-budino-high",
+      notionModel: "ahipa-pickle",
     });
     const config = transcript.find((t) => t.type === "config") as {
       value: Record<string, unknown>;
@@ -834,7 +877,7 @@ describe("Notion custom agent + workflow id", () => {
     };
     assert.equal(config.value.isCustomAgent, false);
     assert.equal(context.value.surface, "ai_module");
-    assert.equal(config.value.model, "acai-budino-high");
+    assert.equal(config.value.model, "ahipa-pickle");
   });
 });
 

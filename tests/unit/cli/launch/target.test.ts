@@ -64,6 +64,35 @@ test("context: remote baseUrl becomes the target; credential only for its own or
   assert.equal(local.kind, "local");
 });
 
+test("context: another port of this machine is a tunnel, but only when it is asked for by name", () => {
+  const saved = {
+    default: "http://localhost:20128",
+    tunnel: "http://localhost:30128",
+    http: "http://localhost",
+    https: "https://localhost",
+    empty: undefined,
+  };
+  const target = (flags = {}, env = {}, inUse = "default") => {
+    const { kind, rootUrl } = resolveTarget(flags, {
+      env,
+      resolveContext: (name = inUse) => ({ baseUrl: saved[name as keyof typeof saved] }),
+    });
+    return `${kind} ${rootUrl}`;
+  };
+  assert.equal(target({ context: "tunnel" }), "remote http://localhost:30128");
+  assert.equal(target({ context: " tunnel\r" }), "remote http://localhost:30128");
+  assert.equal(target({}, { OMNIROUTE_CONTEXT: "tunnel" }), "remote http://localhost:30128");
+  // In use, but not named: `launch` still looks after the gateway of this machine.
+  assert.equal(target({}, {}, "tunnel"), "local http://127.0.0.1:20128");
+  // The default context is this machine, whatever its port. So is one saved without an address.
+  assert.equal(target({ context: "default" }, { PORT: "3000" }), "local http://127.0.0.1:3000");
+  assert.equal(target({ context: "default", port: "4000" }), "local http://127.0.0.1:4000");
+  assert.equal(target({ context: "empty" }), "local http://127.0.0.1:20128");
+  // An address without a port has the one of its protocol.
+  assert.equal(target({ context: "http" }, { PORT: "80" }), "local http://127.0.0.1:80");
+  assert.equal(target({ context: "https" }, { PORT: "80" }), "remote https://localhost");
+});
+
 test("credential precedence: option > --api-key-env > context > OMNIROUTE_API_KEY > none", () => {
   const env = { MY_KEY: "from-env-name", OMNIROUTE_API_KEY: "from-default-env" };
   assert.deepEqual(

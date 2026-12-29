@@ -4,9 +4,9 @@
 
 ---
 
-> Server protokola konteksta modela sa 110 alata za rutiranje, keširanje, kompresiju, memoriju, veštine, proksi, pul, Radar i operacije izvora konteksta.
+> Server protokola konteksta modela sa 129 alata za rutiranje, keširanje, kompresiju, memoriju, veštine, proksi, pul, Radar i operacije izvora konteksta.
 >
-> Izvor istine: `open-sse/mcp-server/server.ts` izračunava **110 jedinstvenih alata** sa `countUniqueMcpTools()`: 45 kanonskih definicija (uključujući šest CCR alata životnog ciklusa, trio alata za veštine agenta, `omniroute_radar_catalog` i `omniroute_x_search`), plus memorija (3), veštine (4), GitHub veštine (3), pul (6), gamifikacija (8), dodaci (8), Notion (6), Obsidian (22), lokalni korpus (3) i dva alata za kompresiju samo za RTK.
+> Извор истине: `open-sse/mcp-server/server.ts` броји различите називе алата са `countUniqueMcpTools()`. Он спаја канонске дефиниције у `schemas/tools.ts` са модулима меморије, вештина, вештина агента, GitHub вештина, пула, гамификације, додатка, Notion, Obsidian, локалног корпуса, компресије и Росебуд. Алат дефинисан у више од једног модула се рачуна једном. За тренутни број, покрените `npm run facts -- --key=code.mcpTools` из изворног преузимања.
 
 ## Инсталација
 
@@ -50,6 +50,8 @@ MCP сервер открива три транспорта, сви подржа
 Активни HTTP транспорт (`sse` или `streamable-http`) се бира подешавањем `mcpTransport`. Промена транспорта затвара постојеће сесије на другом транспорту.
 
 ### Даљински приступ (заобилажење опсега управљања)
+
+[Средства и алати за игре Росебуд](../providers/ROSEBUD.md) захтевају акредитиве за управљање и локалног или LAN позиваоца. Важе и ограничења за везу са кључем API.
 
 `/api/mcp/*` је у LOCAL_ONLY нивоу (`src/server/authz/routeGuard.ts`). Заштитник руте препознаје повратну петљу и поуздане приватне ЛАН колеге. Други клијенти могу да дођу до транспорта када је конфигурисани `/api/mcp/` бајпас омогућен и они представљају `Authorization: Bearer <api-key>` са `mcp:connect`, `manage` или `admin`. Овлашћена сесија контролне табле такође може задовољити ово заобилажење.
 
@@ -238,9 +240,7 @@ Pogledajte [AGENT-SKILLS.md](./AGENT-SKILLS.md) za kompletan katalog i kako ga e
 
 ## Povezani okviri (v3.8.0)
 
-Gorenavedeni inventar MCP alata (110 jedinstvenih alata, izračunato pomoću `countUniqueMcpTools()`) je namerno
-ograničen na operacije rutiranja/keširanja/kompresije/memorije/veština/proksija/kontekst-izvora u toku izvršavanja. Dva susedna
-okvira isporučuju se zajedno sa MCP serverom u v3.8.0 i dokumentovana su zasebno:
+Горе наведени инвентар MCP алата (бројен помоћу `countUniqueMcpTools()`) намерно је ограничен на routing/cache/compression/memory/skills/proxy/context-source операције времена извршавања. Два суседна оквира се испоручују заједно са MCP сервером у в3.8.0 и одвојено су документовани:
 
 ### Agenti u oblaku
 
@@ -434,7 +434,7 @@ Registri MCP alata, promptova i resursa mogu komprimovati opise u trenutku regis
 
 Kompresija opisa smanjuje metapodatke svakog alata; **smanjenje kardinalnosti alata** ide korak dalje smanjujući _koliko_ alata se uopšte objavljuje. Oglašavanje manjeg broja alata u `tools/list` manifestu smanjuje troškove tokena po zahtevu koje klijentov model plaća za katalog alata ("kompresija sloja 5"). Implementacija je čisti, bezstanja filter u `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), povezan sa petljom registracije u `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Opt-in, podrazumevano isključeno.** Filter se pokreće samo kada je postavljena bar jedna od dve promenljive okruženja; ako nijedna nije postavljena, svih 110 alata se objavljuje nepromenjeno.
+**Opt-in, podrazumevano isključeno.** Filter se pokreće samo kada je postavljena bar jedna od dve promenljive okruženja; ako nijedna nije postavljena, svih 129 alata se objavljuje nepromenjeno.
 
 | Varijabla        | Režim                                                                                   |
 | :--------------- | :-------------------------------------------------------------------------------------- |

@@ -13,7 +13,7 @@ import { getDbInstance } from "./core";
 import { backupDbFile } from "./backup";
 import { registerDbStateResetter } from "./stateReset";
 import { invalidateReasoningRoutingRuleCache } from "./reasoningRoutingRules";
-import { getKeyGroupsForApiKey, checkKeyModelAccess } from "./apiKeyGroups";
+import { getKeyGroupsForApiKey, checkKeyModelAccess, keyHasGroupModelRules } from "./apiKeyGroups";
 import { deleteOverridesForKey } from "./budgetRules";
 import { sqliteBudgetCounterStore } from "./budgetCounters";
 import { ensureApiKeyFallbackColumns } from "./apiKeyColumnFallbacks";
@@ -26,6 +26,10 @@ import {
 } from "./apiKeyUsageLimitFields";
 import { setNoLog } from "../compliance/noLog";
 import { resolveModelAlias } from "@omniroute/open-sse/services/modelDeprecation.ts";
+import {
+  getProviderModelAliasesForCanonicalId,
+  resolveProviderModelAlias,
+} from "@omniroute/open-sse/services/modelCanonicalization.ts";
 import { stripNoThinkingAlias } from "@omniroute/open-sse/utils/noThinkingAlias.ts";
 import { getProviderAlias, resolveProviderId } from "@/shared/constants/providers";
 import { isReservedProviderPrefix } from "@/shared/constants/reservedProviderPrefixes";
@@ -97,7 +101,7 @@ import {
   normalizeApiKeyPermissionsUpdate,
   type ApiKeyPermissionsUpdate,
 } from "./apiKeys/permissionsUpdate";
-import { getModelCatalogCacheVersion, invalidateModelCatalogCache } from "./readCache";
+import { getModelCatalogCacheVersion, invalidateModelCatalogCache } from "./cacheInvalidation";
 import { KeyTemplateError } from "./keyTemplates/errors.ts";
 import type { KeyTemplatePolicy } from "@/shared/types/keyTemplates";
 import type { AccessSchedule, RateLimitRule } from "./apiKeys/types";
@@ -112,6 +116,7 @@ import {
   isSystemApiKeySecret,
 } from "./apiKeys/systemKey";
 import { getRequiredApiKeyId } from "@/shared/utils/requiredApiKeyContext";
+import { registerRequiredApiKeyMetadataFn } from "@/shared/utils/requiredApiKeyBridge";
 
 // ──────────────── Performance Optimizations ────────────────
 
@@ -395,6 +400,30 @@ function evictIfNeeded<TKey, TValue>(cache: Map<TKey, TValue>) {
   }
 }
 
+function addProviderModelAliasCandidates(
+  candidates: Set<string>,
+  providerOrAlias: string,
+  providerScopedModel: string
+): void {
+  const canonicalModel =
+    resolveProviderModelAlias(providerOrAlias, providerScopedModel) || providerScopedModel;
+  const modelForms = new Set<string>([providerScopedModel]);
+  if (canonicalModel !== providerScopedModel) modelForms.add(canonicalModel);
+  for (const alias of getProviderModelAliasesForCanonicalId(providerOrAlias, canonicalModel)) {
+    modelForms.add(alias);
+  }
+  for (const form of modelForms) {
+    addModelCandidate(candidates, `${providerOrAlias}/${form}`);
+    addProviderAliasScopedCandidates(
+      candidates,
+      providerOrAlias,
+      form,
+      resolveProviderId,
+      getProviderAlias
+    );
+  }
+}
+
 async function getModelPermissionCandidates(modelId: string): Promise<string[]> {
   const candidates = new Set<string>();
   addModelCandidate(candidates, modelId);
@@ -412,13 +441,7 @@ async function getModelPermissionCandidates(modelId: string): Promise<string[]> 
       addModelCandidate(candidates, `claude/${providerScopedModel}`);
     }
     if (providerScopedModel) {
-      addProviderAliasScopedCandidates(
-        candidates,
-        providerOrAlias,
-        providerScopedModel,
-        resolveProviderId,
-        getProviderAlias
-      );
+      addProviderModelAliasCandidates(candidates, providerOrAlias, providerScopedModel);
     }
     return Array.from(candidates);
   }
@@ -933,6 +956,16 @@ export async function regenerateApiKey(id: string) {
   return { id, key: newKey };
 }
 
+/** The status a key has now, so an update can tell a real change from a value sent back as it was. */
+function readKeyStatus(db: ApiKeysDbLike, id: string) {
+  const row = db
+    .prepare<{ is_active: unknown; is_banned: unknown }>(
+      "SELECT is_active, is_banned FROM api_keys WHERE id = ?"
+    )
+    .get(id);
+  return { isActive: parseIsActive(row?.is_active), isBanned: parseIsBanned(row?.is_banned) };
+}
+
 export async function updateApiKeyPermissions(
   id: string,
   update: string[] | ApiKeyPermissionsUpdate
@@ -1234,6 +1267,7 @@ export async function updateApiKeyPermissions(
   // ever swaps to a backend that allows multiple writers (sqljsAdapter /
   // nodeSqliteAdapter fall-back per v3.8.1 db driver cascade).
   let previousScopes: string[] = [];
+  let previousStatus: ReturnType<typeof readKeyStatus>;
   let changedRows = 0;
   if (scopesUpdate !== undefined) {
     updates.push("scopes = @scopes");
@@ -1263,6 +1297,7 @@ export async function updateApiKeyPermissions(
           ? parseAllowedConnections(prevRow.allowed_connections)
           : normalized.allowedConnections;
       assertExclusiveLeaseKeyPolicy(nextScopes, nextAllowedConnections);
+      previousStatus = readKeyStatus(db, id);
       const upd = db
         .prepare(`UPDATE api_keys SET ${updates.join(", ")} WHERE id = @id`)
         .run(params);
@@ -1290,6 +1325,7 @@ export async function updateApiKeyPermissions(
         return false;
       }
       assertExclusiveLeaseKeyPolicy(parseStringList(row.scopes), normalized.allowedConnections);
+      previousStatus = readKeyStatus(db, id);
       const upd = db
         .prepare(`UPDATE api_keys SET ${updates.join(", ")} WHERE id = @id`)
         .run(params);
@@ -1304,6 +1340,7 @@ export async function updateApiKeyPermissions(
       throw err;
     }
   } else {
+    previousStatus = readKeyStatus(db, id);
     const upd = db.prepare(`UPDATE api_keys SET ${updates.join(", ")} WHERE id = @id`).run(params);
     changedRows = upd.changes ?? 0;
   }
@@ -1312,14 +1349,15 @@ export async function updateApiKeyPermissions(
 
   const { logAuditEvent } = await import("@/lib/compliance");
 
-  if (normalized.isBanned !== undefined) {
+  // The key editor sends both flags on every save, so only a real change is an event.
+  if (normalized.isBanned !== undefined && normalized.isBanned !== previousStatus.isBanned) {
     logAuditEvent({
       action: normalized.isBanned ? "apiKey.ban" : "apiKey.unban",
       target: id,
     });
   }
 
-  if (normalized.isActive !== undefined) {
+  if (normalized.isActive !== undefined && normalized.isActive !== previousStatus.isActive) {
     logAuditEvent({
       action: normalized.isActive ? "apiKey.activate" : "apiKey.deactivate",
       target: id,
@@ -1960,6 +1998,31 @@ export async function isModelAllowedForKeyInfo(
 }
 
 /**
+ * Whether the key's groups admit a model, apart from the key's own lists. A key whose groups
+ * carry no model rule passes. Any evaluation failure denies.
+ */
+export async function isModelAllowedByKeyGroups(
+  keyId: string | null | undefined,
+  modelId: string | null | undefined,
+  resolvedModelId?: string | null
+): Promise<boolean> {
+  if (!keyId) return true;
+  const target = modelId ? stripNoThinkingAlias(modelId) : null;
+  if (!target) return false;
+  try {
+    if (!keyHasGroupModelRules(keyId)) return true;
+    const { allowed } = await evaluateModelAccess(
+      { id: keyId, modelAccessMode: "all" },
+      { modelId: target, resolvedModelId },
+      MODEL_ACCESS_LOOKUPS
+    );
+    return allowed;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Check if a model is allowed for a given API key
  * @param {string} key - The API key
  * @param {string} modelId - The model ID to check
@@ -2048,3 +2111,5 @@ export function resetApiKeyState() {
 }
 
 registerDbStateResetter(resetApiKeyState);
+
+registerRequiredApiKeyMetadataFn((apiKey, apiKeyId) => getRequiredApiKeyMetadata(apiKey, apiKeyId));

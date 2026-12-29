@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { sanitizeErrorMessage } from "./errorSanitization.ts";
 import { getReadableReasoningValue } from "./reasoningFields.ts";
 
 type PendingToolCall = {
@@ -93,6 +94,12 @@ function buildOllamaCompletionMessage(
   return message;
 }
 
+// Ollama reports an error as text, {"error":"<message>"}, and its clients read no other shape.
+function readErrorText(error: unknown): string | null {
+  const text = typeof error === "object" ? (error as { message?: unknown } | null)?.message : error;
+  return typeof text === "string" && text ? sanitizeErrorMessage(text) : null;
+}
+
 async function transformOllamaCompletion(response: Response, model: string): Promise<Response> {
   let body: unknown;
   try {
@@ -122,6 +129,25 @@ async function transformOllamaCompletion(response: Response, model: string): Pro
       prompt_eval_count: data.usage?.prompt_tokens ?? 0,
       eval_count: data.usage?.completion_tokens ?? 0,
     },
+    { status: response.status, statusText: response.statusText, headers }
+  );
+}
+
+/** Give an error that came before the answer started the Ollama shape. */
+export async function toOllamaErrorResponse(response: Response): Promise<Response> {
+  if (response.ok) return response;
+  const body = await response
+    .clone()
+    .json()
+    .catch(() => null);
+  const error = readErrorText(body?.error);
+  if (error === null) return response;
+  const headers = new Headers(response.headers);
+  headers.delete("Content-Length");
+  // The other fields, such as code and reset_at, move next to the text.
+  const details = typeof body.error === "object" ? body.error : {};
+  return Response.json(
+    { ...body, ...details, message: body.message, error },
     { status: response.status, statusText: response.statusText, headers }
   );
 }
@@ -156,6 +182,17 @@ export async function transformToOllama(response: Response, model: string): Prom
     emit(controller, message, true);
   };
 
+  // A Chat finish_reason ends the choice, but text can still follow it before [DONE] (a PII
+  // vault tail held across the finish frame, #23281). Keep the terminal message from the
+  // first finish_reason and send it at [DONE] or end of stream, after that text.
+  let pendingDone: OllamaMessage | null = null;
+  const finishWith = (message: OllamaMessage) => {
+    pendingDone ??= message;
+  };
+  const sendPendingDone = (controller) => {
+    emitDone(controller, pendingDone ?? { role: "assistant", content: "" });
+  };
+
   const handleLine = (line: string, controller) => {
     // Nothing follows the terminal message in an Ollama stream (this also keeps the old
     // "stop at [DONE]" behavior for lines that share a chunk with it).
@@ -163,7 +200,7 @@ export async function transformToOllama(response: Response, model: string): Prom
     const data = line.slice(5).trim();
 
     if (data === "[DONE]") {
-      emitDone(controller, { role: "assistant", content: "" });
+      sendPendingDone(controller);
       return;
     }
 
@@ -172,6 +209,14 @@ export async function transformToOllama(response: Response, model: string): Prom
       parsed = JSON.parse(data);
     } catch {
       return; // Ignore non-JSON SSE payloads (keep-alives, comments).
+    }
+
+    const error = readErrorText(parsed.error);
+    if (error !== null) {
+      // As in Ollama, the error is the last line: a done:true would say the answer is complete.
+      doneSent = true;
+      controller.enqueue(encoder.encode(JSON.stringify({ error }) + "\n"));
+      return;
     }
 
     const delta = parsed.choices?.[0]?.delta || {};
@@ -203,11 +248,11 @@ export async function transformToOllama(response: Response, model: string): Prom
             arguments: parseToolArguments(tc.function.arguments),
           },
         }));
-        emitDone(controller, { role: "assistant", content: "", tool_calls: formattedCalls });
+        finishWith({ role: "assistant", content: "", tool_calls: formattedCalls });
         pendingToolCalls = {};
         completedToolCalls.length = 0;
       } else if (finishReason === "stop") {
-        emitDone(controller, { role: "assistant", content: "" });
+        finishWith({ role: "assistant", content: "" });
       }
     }
   };
@@ -227,7 +272,7 @@ export async function transformToOllama(response: Response, model: string): Prom
         const tail = buffer.trim();
         buffer = "";
         if (tail) handleLine(tail, controller);
-        emitDone(controller, { role: "assistant", content: "" });
+        sendPendingDone(controller);
       },
     },
     { highWaterMark: 16384 },

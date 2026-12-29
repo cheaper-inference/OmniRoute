@@ -86,18 +86,26 @@ function collectToolCallMatches(
   return { calls, ranges };
 }
 
+function isToolCallBody(value: unknown): value is { name: string; arguments?: unknown } {
+  return (
+    value !== null &&
+    typeof value === "object" &&
+    !Array.isArray(value) &&
+    "name" in value &&
+    typeof value.name === "string" &&
+    value.name.length > 0
+  );
+}
+
 function parseToolCallBody(body: string): { name: string; args: string } | null {
-  let parsed: Record<string, unknown> | null = null;
+  let parsed: unknown;
   try {
-    const v = JSON.parse(body);
-    if (v && typeof v === "object" && !Array.isArray(v)) parsed = v as Record<string, unknown>;
+    parsed = JSON.parse(body);
   } catch {
     return null;
   }
-  if (!parsed) return null;
-  const name = typeof parsed.name === "string" ? parsed.name : null;
-  if (!name) return null;
-  return { name, args: stringifyToolArgs(parsed.arguments) };
+  if (!isToolCallBody(parsed)) return null;
+  return { name: parsed.name, args: stringifyToolArgs(parsed.arguments) };
 }
 
 function stringifyToolArgs(value: unknown): string {

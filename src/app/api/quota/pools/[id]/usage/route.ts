@@ -79,7 +79,7 @@ export async function GET(request: Request, { params }: RouteParams): Promise<Re
     snapshot = await withPercentAttribution(snapshot, pool, provider, store);
 
     return NextResponse.json({ usage: snapshot });
-  } catch (err) {
+  } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Failed to get pool usage";
     return NextResponse.json(buildErrorBody(500, message), { status: 500 });
   }

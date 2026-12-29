@@ -1,7 +1,11 @@
 type JsonRecord = Record<string, unknown>;
 
-function asRecord(value: unknown): JsonRecord | null {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : null;
+function isRecord(value: unknown): value is JsonRecord {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
 }
 
 // ponytail: Kimi K3 (Moonshot) enforces a stricter tool-message contract than most
@@ -12,30 +16,28 @@ function asRecord(value: unknown): JsonRecord | null {
 // backfills missing names. Shared by KimiExecutor and DefaultExecutor (for BYOK providers).
 // Upgrade path: if Moonshot relaxes this requirement, this function becomes a no-op.
 export function ensureToolMessageNames(record: JsonRecord): JsonRecord {
-  if (!Array.isArray(record.messages)) return record;
+  if (!isUnknownArray(record.messages)) return record;
 
   const callIdToName = new Map<string, string>();
   for (const msg of record.messages) {
-    const m = asRecord(msg);
-    if (!m || m.role !== "assistant" || !Array.isArray(m.tool_calls)) continue;
-    for (const tc of m.tool_calls as { id?: string; function?: { name?: string } }[]) {
-      if (tc?.id && typeof tc.function?.name === "string") {
-        callIdToName.set(String(tc.id), tc.function.name);
-      }
+    if (!isRecord(msg) || msg.role !== "assistant" || !isUnknownArray(msg.tool_calls)) continue;
+    for (const call of msg.tool_calls) {
+      if (!isRecord(call) || !call.id || !isRecord(call.function)) continue;
+      const name = call.function.name;
+      if (typeof name === "string") callIdToName.set(String(call.id), name);
     }
   }
 
   if (callIdToName.size === 0) return record;
 
   let modified = false;
-  const messages = record.messages.map((msg: unknown) => {
-    const m = asRecord(msg);
-    if (!m || m.role !== "tool" || typeof m.name === "string") return msg;
-    const callId = String(m.tool_call_id ?? "");
+  const messages = record.messages.map((msg) => {
+    if (!isRecord(msg) || msg.role !== "tool" || typeof msg.name === "string") return msg;
+    const callId = String(msg.tool_call_id ?? "");
     const resolvedName = callIdToName.get(callId);
     if (!resolvedName) return msg;
     modified = true;
-    return { ...m, name: resolvedName };
+    return { ...msg, name: resolvedName };
   });
 
   return modified ? { ...record, messages } : record;

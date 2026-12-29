@@ -4,14 +4,9 @@
 
 ---
 
-> **Madogara guda ɗaya ta gaskiya:** duk ƙa’idojin aikin don mataimakan AI suna cikin
-> [`AGENTS.md`](AGENTS.md). Karanta shi gaba ɗaya kafin yin kowane canji — yana ɗauke da Dokoki Masu Tsauri guda 23,
-> matakan tabbatar da inganci, ƙa’idojin lamba, ƙa’idojin sanya fayiloli / tsaftar tushen ma’ajiyar,
-> taswirar ma’ajiyar da bayanan samun damar haɓakawa na gida waɗanda a baya suke cikin wannan fayil.
+> Karanta [AGENTS.md](../../../AGENTS.md) kafin kayi canje-canje. Ya ƙunshi ƙa'idodin da duk masu ba da gudummawa suka raba: ƙa'idodi 23 masu ƙarfi, ƙaƙƙarfan ƙofofi, ƙa'idodin code, inda kowane fayil ke tafiya, taswirar wurin ajiya da yadda ake samun damar yanayin ci gaban gida.
 
-Bayanan da suka keɓanta da Gemini:
+Bayanan kula waɗanda suka shafi Gemini kawai:
 
-- Ana kunna ƙwarewa ta hanyar kayan aikin `activate_skill` (ana loda metadata na ƙwarewa a farkon zama,
-  sannan ana kunna cikakken abun cikin idan an buƙata).
-- Babu wasu ƙa’idoji na Gemini kaɗai a yau. Kada a sake ƙara ƙa’idojin aikin a nan — a gyara
-  `AGENTS.md` maimakon haka, domin kowane mataimaki ya ga umarni iri ɗaya.
+- Ana kunna gwaninta tare da kayan aikin `activate_skill` (ana ɗora metadata na ƙwarewa lokacin da zaman ya fara, kuma ana kunna cikakken abun ciki akan buƙata).
+- A yau babu wasu dokoki da suka shafi Gemini kawai . Kar a sake ƙara ƙa'idodin aikin zuwa wannan fayil ɗin. Shirya fayil ɗin `AGENTS.md` maimakon, ta yadda kowane mataimaki ya ga umarni iri ɗaya.

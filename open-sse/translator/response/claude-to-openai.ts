@@ -298,9 +298,12 @@ export function claudeToOpenAIResponse(chunk, state) {
         // minimum, so a 2-token "hi" can be reported as ~2008 prompt_tokens and
         // inflate downstream billing ~250x. cache_creation is still exposed
         // separately via prompt_tokens_details.cache_creation_tokens below.
+        // A delta that repeats input_tokens but omits the cache fields must keep the
+        // cache read reported by message_start, or prompt_tokens < cached_tokens.
+        const effectiveCacheReadTokens = cacheReadTokens || previousCacheReadTokens;
         const billableInputTokens =
           inputTokens > 0 || cacheReadTokens > 0 || cacheCreationTokens > 0
-            ? inputTokens + cacheReadTokens
+            ? inputTokens + effectiveCacheReadTokens
             : previousInputTokens;
         state.usage = {
           ...mergeCacheCreationFields(previousUsage, chunk.usage),
@@ -319,7 +322,6 @@ export function claudeToOpenAIResponse(chunk, state) {
         }
 
         // Store cache tokens if present (needed for prompt_tokens_details in final chunk)
-        const effectiveCacheReadTokens = cacheReadTokens || previousCacheReadTokens;
         const effectiveCacheCreationTokens = cacheCreationTokens || previousCacheCreationTokens;
         if (effectiveCacheReadTokens > 0) {
           state.usage.cache_read_input_tokens = effectiveCacheReadTokens;
@@ -413,6 +415,28 @@ export function claudeToOpenAIResponse(chunk, state) {
   }
 
   return results.length > 0 ? results : null;
+}
+
+/**
+ * End of a Claude stream that never sent `message_stop`, for a Chat client. Nothing after this step
+ * can notice the cut: the `[DONE]` that closes every Chat stream reads as a normal end.
+ */
+export function endClaudeTurnForChat(state) {
+  if (state.finishReasonSent || state.upstreamError) return [];
+  if (!state.finishReason) {
+    state.upstreamError = {
+      status: 502,
+      type: "server_error",
+      code: "stream_early_eof",
+      message: "Upstream stream ended without a terminal marker",
+    };
+    return [];
+  }
+  // A turn that stopped without any output already gets the "empty content" error (#8649).
+  // A finish_reason here would give the client two ends.
+  const hasOutput =
+    state.accumulatedContent || state.accumulatedReasoning || state.toolCalls?.size > 0;
+  return hasOutput ? (claudeToOpenAIResponse({ type: "message_stop" }, state) ?? []) : [];
 }
 
 // Convert Claude stop_reason to OpenAI finish_reason

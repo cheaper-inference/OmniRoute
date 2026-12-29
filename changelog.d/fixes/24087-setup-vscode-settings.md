@@ -1,0 +1,1 @@
+- **fix(cli):** `setup-kilo` and `setup-roo` keep the comments and other settings in the VS Code `settings.json`. A file with a comment or a trailing comma used to lose every other setting. They also find the file on Windows and macOS now. ([#24087](https://github.com/cheaper-inference/OmniRoute/pull/24087)) — thanks @adityabrabb
