@@ -164,38 +164,38 @@ OmniRoute máa ń **ṣàwárí** àwọn olùpèsè tuntun lẹ́ẹ̀kọ̀ọ
 
 ---
 
-## Àwọn Ìbéèrè Tí Ó Wọ́pọ̀
+## Awọn ibeere ti o wọpọ
 
-### "Ṣé yóò máa yan àwòṣe tó gbowó jù lọ ní gbogbo ìgbà?"
+### "Ṣe yoo mu awoṣe ti o niyelori nigbagbogbo?"
 
-**Rárá.** Iye owó jẹ́ 15% péré nínú àmì náà ní àìpéye. Olùpèsè tí kò gbowó, tó yára, tí ó sì ní ìlera tó dára lè borí èyí tó gbowó. Lo `auto/cheap` tí o bá fẹ́ fi iye owó sí ipò àkọ́kọ́ sí i.
+**Rara.** Iye owo jẹ 15% ti Dimegilio nipasẹ aiyipada. Olowo poku, yara, olupese ilera le lu ọkan ti o gbowolori. Lo `auto/cheap` ti o ba fẹ ṣe pataki idiyele paapaa diẹ sii.
 
-### "Kí ló máa ṣẹlẹ̀ tí olùpèsè kan kò bá ṣiṣẹ́?"
+### "Kini ti olupese ba lọ silẹ?"
 
-OmniRoute máa fo òun kọjá laifọwọ́yí, yóò sì gbìyànjú èyí tó tẹ̀ lé e. Tí olùpèsè kan bá ń kùnà léraléra, a ó yọ ọ́ kúrò fún ìgbà díẹ̀ (ìṣẹ́jú 5-30). O kò nílò láti ṣe ohunkóhun.
+OmniRoute laifọwọyi foo o ati ki o gbiyanju awọn tókàn. Ti olupese ba n kuna, a yọkuro fun igba diẹ (iṣẹju 5-30). O ko nilo lati ṣe ohunkohun.
 
-### "Ṣé mo lè rí olùpèsè tí a lò?"
+### "Ṣe Mo le rii olupese wo ti a lo?"
 
-Ṣàyẹ̀wò àwọn àkọlé ìdáhùn — OmniRoute máa ń ṣàfikún olùpèsè àti àwòṣe tí a lò sínú ìdáhùn kọ̀ọ̀kan.
+Ṣayẹwo awọn akọle idahun — OmniRoute pẹlu olupese ati awoṣe ti a lo ninu idahun kọọkan.
 
-### "Ṣé ó máa ń kẹ́kọ̀ọ́ láti inú lílò mi?"
+### "Ṣe o kọ ẹkọ lati inu lilo mi?"
 
-Bẹ́ẹ̀ ni! Ètò fífi àmì ń lo dátà àtijọ́ (àkókò ìdádúró, ìwọ̀n àṣìṣe, ìwọ̀n àṣeyọrí) láti ṣe àwọn ìpinnu tó dára sí i bí àkókò ṣe ń lọ.
+Bẹẹni! Eto igbelewọn nlo data itan (lairi, awọn oṣuwọn aṣiṣe, awọn oṣuwọn aṣeyọri) lati ṣe awọn ipinnu to dara ju akoko lọ.
 
-### "Kí ni ìyàtọ̀ láàárín `auto` àti `auto/smart`?"
+### "Kini iyato laarin `auto` ati `auto/smart`?"
 
-- `auto` — Ó dọ́gba, ìṣàwárí 5%
-- `auto/smart` — Didára ni àkọ́kọ́ (ìwọ̀n kan náà bí `auto/coding`), ìṣàwárí 10%
+- `auto` — Iwontunwonsi, 5% iwakiri
+- `auto/smart` — Didara-akọkọ (awọn iwuwo kanna bi `auto/coding`), 10% iwadii
 
-Lo `auto/smart` nígbà tí o bá fẹ́ didára tó ga jù lọ, tí o kò sì bìkítà fún ìṣàwárí lẹ́ẹ̀kọ̀ọ̀kan.
+Lo `auto/smart` nigba ti o ba fẹ didara to dara julọ ati pe o dara pẹlu iṣawari lẹẹkọọkan.
 
-### "Ṣé mo lè fipá yan olùpèsè kan pàtó?"
+### "Ṣe MO le fi agbara mu olupese kan pato?"
 
-Bẹ́ẹ̀ ni! Lo àpapọ̀ kan pẹ̀lú ọgbọ́n `priority` dípò `auto`, lẹ́yìn náà fi **orúkọ gangan** àpapọ̀ náà ránṣẹ́ gẹ́gẹ́ bí pápá `model` (fún àpẹẹrẹ, `model: "my-combo"` — kì í ṣe `auto`). Wo [Ìtọ́kasí Ìmọ̀-ẹ̀rọ](../routing/AUTO-COMBO.md) fún àlàyé.
+Bẹẹni! Lo konbo kan pẹlu ilana `priority` dipo `auto`, lẹhinna firanṣẹ konbo naa** gangan orukọ** bi aaye `model` (fun apẹẹrẹ `model: "my-combo"` — kii ṣe `auto`). Ilana ti o fipamọ ni aaye ibẹrẹ; [Ibamu ibeere](../routing/AUTO-COMBO.md#priority-order-and-request-compatibility) le yipada iru ibi-afẹde ti a gbiyanju ni akọkọ.
 
-### "Báwo ni èyí ṣe yàtọ̀ sí round-robin?"
+### "Bawo ni eyi ṣe yatọ si iyipo-robin?"
 
-Round-robin máa ń yí ká láàárín àwọn olùpèsè ní ìtòlẹ́sẹẹsẹ. Auto-combo máa ń **fún olùpèsè kọ̀ọ̀kan ní àmì**, yóò sì yan èyí tó dára jù lọ. Ó gbọ́n sí i — ó máa ń gbé ìlera, iyára, iye owó, àti didára yẹ̀ wò.
+Yika-robin waye nipasẹ awọn olupese ni ibere. Konbo laifọwọyi** ikun kọọkan olupese** ati pe o yan eyi ti o dara julọ. O jẹ ijafafa — o ka ilera, iyara, idiyele, ati didara.
 
 ---
 

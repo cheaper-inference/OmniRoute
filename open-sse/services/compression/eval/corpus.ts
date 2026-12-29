@@ -1,13 +1,20 @@
 import { createHash } from "node:crypto";
 import type { EvalCase, ContentKind } from "./types.ts";
 
-const KINDS: ContentKind[] = ["tool-output-json", "logs", "code", "prose", "multi-turn"];
+const KINDS: ContentKind[] = [
+  "tool-output-json",
+  "tool-output-prose",
+  "logs",
+  "code",
+  "prose",
+  "multi-turn",
+];
 
 /** Best-effort PII markers; captured cases must be anonymized BEFORE ingestion. */
 const PII_PATTERNS: RegExp[] = [
   /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/, // email
-  /\b\d{3}-\d{2}-\d{4}\b/,                          // US SSN shape
-  /\b(?:\d[ -]*?){13,16}\b/,                        // card-number shape
+  /\b\d{3}-\d{2}-\d{4}\b/, // US SSN shape
+  /\b(?:\d[ -]*?){13,16}\b/, // card-number shape
 ];
 
 function looksLikePII(text: string): boolean {
@@ -28,8 +35,13 @@ export function loadCorpus(rawCases: EvalCase[]): EvalCase[] {
     if (!KINDS.includes(c.kind)) {
       throw new Error(`eval corpus: case "${c.id}" has unknown kind "${c.kind}"`);
     }
+    if (c.asToolResult !== undefined && typeof c.asToolResult !== "boolean") {
+      throw new Error(`eval corpus: case "${c.id}" has non-boolean asToolResult`);
+    }
     if (c.captured === true && looksLikePII(c.context)) {
-      throw new Error(`eval corpus: captured case "${c.id}" contains an obvious PII marker — anonymize before ingestion`);
+      throw new Error(
+        `eval corpus: captured case "${c.id}" contains an obvious PII marker — anonymize before ingestion`
+      );
     }
     return c;
   });
@@ -38,7 +50,10 @@ export function loadCorpus(rawCases: EvalCase[]): EvalCase[] {
 /** Stable, order-independent sha-256 hex over the canonical case payloads (for the report stamp). */
 export function hashCorpus(cases: EvalCase[]): string {
   const canonical = cases
-    .map((c) => JSON.stringify([c.id, c.kind, c.context, c.question, c.gold ?? null]))
+    .map((c) => {
+      const fields = [c.id, c.kind, c.context, c.question, c.gold ?? null];
+      return JSON.stringify(c.asToolResult ? [...fields, true] : fields);
+    })
     .sort()
     .join("\n");
   return createHash("sha256").update(canonical).digest("hex");

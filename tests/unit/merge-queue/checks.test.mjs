@@ -72,8 +72,14 @@ test("the committed config names the required and advisory checks this suite ass
     "Gate / Quality",
     "Merge integrity (changelog + generated skills)",
   ]);
-  assert.deepEqual(config.advisoryChecks, ["Build (advisory)"]);
-  assert.equal(config.checksTimeoutMinutes, 240);
+  assert.deepEqual(config.advisoryChecks, [
+    "Docs Lint (prose — advisory)",
+    "i18n Validation (all languages)",
+    "SonarQube",
+    "PR Coverage Comment",
+    "Impacted unit tests (TIA shadow)",
+  ]);
+  assert.equal(config.checksTimeoutMinutes, 120);
 });
 
 test("latestByName drops a run only when a later re-run started after it finished", () => {

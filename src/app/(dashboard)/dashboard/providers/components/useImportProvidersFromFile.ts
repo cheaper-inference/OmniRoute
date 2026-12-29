@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import {
   parseProviderImportFile,
   type ParsedProviderImportEntry,
@@ -17,18 +17,17 @@ export type { ImportResult };
  * State + handlers for ImportProvidersFromFileModal (#6836/#12071).
  */
 export function useImportProvidersFromFile(onImported: () => Promise<void>) {
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [fileName, setFileName] = useState("");
   const [entries, setEntries] = useState<ParsedProviderImportEntry[]>([]);
   const [errors, setErrors] = useState<ProviderImportParseError[]>([]);
-  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [selected, setSelected] = useState(new Set<number>());
   const [importing, setImporting] = useState(false);
   const [result, setResult] = useState<ImportResult | null>(null);
 
   const resetParsed = () => {
     setEntries([]);
     setErrors([]);
-    setSelected(new Set());
+    setSelected(new Set<number>());
     setResult(null);
   };
 
@@ -53,14 +52,13 @@ export function useImportProvidersFromFile(onImported: () => Promise<void>) {
   };
 
   const toggleAll = (checked: boolean) => {
-    setSelected(checked ? new Set(entries.map((_, i) => i)) : new Set());
+    setSelected(checked ? new Set(entries.map((_, i) => i)) : new Set<number>());
   };
 
   const handleClose = (onClose: () => void) => {
     if (importing) return;
     setFileName("");
     resetParsed();
-    if (fileInputRef.current) fileInputRef.current.value = "";
     onClose();
   };
 
@@ -70,7 +68,8 @@ export function useImportProvidersFromFile(onImported: () => Promise<void>) {
     setImporting(true);
     try {
       const res = await fetch("/api/providers/import", {
-        method: "POST", headers: { "Content-Type": "application/json" },
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ entries: toImport }),
       });
       const parsed = await readImportResponse(res);
@@ -79,9 +78,11 @@ export function useImportProvidersFromFile(onImported: () => Promise<void>) {
       if (outcome.shouldRefresh) {
         try {
           await onImported();
-        } catch { /* refresh failure must not replace the import result */ }
+        } catch {
+          /* refresh failure must not replace the import result */
+        }
       }
-    } catch (err) {
+    } catch (err: unknown) {
       setResult(networkImportFailure(err));
     } finally {
       setImporting(false);
@@ -89,7 +90,6 @@ export function useImportProvidersFromFile(onImported: () => Promise<void>) {
   };
 
   return {
-    fileInputRef,
     fileName,
     entries,
     errors,

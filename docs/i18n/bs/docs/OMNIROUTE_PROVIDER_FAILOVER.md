@@ -14,10 +14,23 @@ Podrazumevana politika više provajdera dozvoljava do tri pokušaja provajdera, 
 
 - **Kombinacije** neuspjeh između svojih ciljeva prema vlastitoj strategiji i postavkama kombinacije.
 - **ID golog modela** (bez `provider/` prefiksa) koje opslužuje nekoliko aktivnih provajdera, bez kombinacije tog tačnog imena, prvo se šalje odabiru za zaključivanje provajdera. Ako taj pokušaj ne uspije na način na koji politika ne uspije, isti zahtjev se šalje sljedećem aktivnom provajderu koji poslužuje ID. Odgovor nosi `x-omniroute-fallback-attempts` sa brojem provajdera koji su pokušali prije onog koji je odgovorio.
-  - Svaki zamjenik je ovlašten točno kao da ga je zaključak odabrao. Cilj koji API ključ blokira ili ne priznaje se preskače bez upstream poziva, a klijent dobija stvarnu uzvodnu grešku, a ne odbijanje politike za cilj koji nikada nije imenovao.
+  - Svaki zamjenik je ovlašten točno kao da ga je zaključak odabrao. Cilj koji API ključ blokira ili ne priznaje se preskače bez upstream poziva, a klijent dobija stvarnu grešku uzvoda, a ne odbijanje politike za cilj koji nikada nije imenovao.
   - Nastavlja se samo neuspjeli odgovor: ništa ne uspijeva nakon prvog prenesenog bajta.
   - Hitna zamjenska zamjena modela primjenjuje se samo nakon što svaki dobavljač traženog modela nije uspio.
   - Zahtjev zakačen na vezu (`x-omniroute-connection`) ostaje na njoj.
   - Id sa prefiksom (`provider/model`) se nikada ne preusmjerava na drugog provajdera.
 
+## Kako ID golog modela bira svog provajdera
+
+ID modela bez `provider/` prefiksa ide do vlastitog dobavljača modela gdje OmniRoute može reći. Pravila žive u `resolveModelByProviderInference` (`open-sse/services/model.ts`), a imenuju samo Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic i Gemini. Nijedno pravilo ne imenuje dobavljača sponzora; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` ne uspijeva ako to učini.
+
+- Id u OpenAI katalogu, kao što je `gpt-5.5`, ide u OpenAI čak i kada nemate OpenAI vezu. Izuzetak je Codex. Sa aktivnom Codex vezom, zadani modeli Codex CLI, kao što je `gpt-5.5`, idu na Codex čak i kada je OpenAI također povezan, a drugi ID-ovi koje oba kataloga dijele idu na Codex kada OpenAI nije povezan.
+- Claude kod dobija gole `claude-*` ID-ove samo kada uključite** zadani Claude kod** uključite na stranici dobavljača Claude koda. Podrazumevano je isključeno.
+- Id-ovi Claude koda sa crticom, kao što je `claude-sonnet-4-6`, takođe odgovaraju točkastom obliku koji koriste drugi katalozi (`claude-sonnet-4.6`). Ako jedan aktivni provajder servira tačkasti obrazac, dobija zahtjev. Ako ih ima nekoliko, a Anthropic je jedan od njih, Anthropic ga dobiva. U suprotnom, provajder kojeg ste prvi spojili dobiva, a ostali postaju mete za nadilaženje greške. Veze stvorene u istoj milisekundi zadržavaju kataloški redoslijed. Bez aktivnog, id je dvosmislen i potreban mu je prefiks.
+- Kada se ne primjenjuje nijedno pravilo, prvi aktivni provajder u kataloškom redoslijedu služi id: redoslijed OmniRoute-ovog ugrađenog kataloga modela, zatim provajderi čija sinhronizirana lista modela ima id. Drugi aktivni provajderi koji ga opslužuju postaju ciljevi za prevazilaženje greške (vidi gore). Sa nekoliko kandidata i nijedan aktivan, zahtjev ne uspijeva kao dvosmislen.
+- Provajderi koji navode ID samo u svojoj listi sinhronizovanih ili prilagođenih modela poredani su prema vašoj najstarijoj aktivnoj vezi sa svakim, tako da provajder kojeg ste povezali prvi vodi.
+- `provider/model` prefiks uvijek pobjeđuje.
+
 Stanja kola su `closed`, `open` i `half_open`. Hlađenje zakazuje ograničenu sondu; uspješna sonda zatvara krug, a neuspješna sonda ga ponovo otvara.
+
+Provajder greška se pokreće unutar gateway-a. Pogledajte [Kada je sama OmniRoute nedostupna](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) za ponašanje klijenta tokom ispada mrežnog prolaza.

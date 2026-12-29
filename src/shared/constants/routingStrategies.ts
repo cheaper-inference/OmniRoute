@@ -49,6 +49,7 @@ export const AUTO_ROUTING_STRATEGY_VALUES = [
   "sla",
   "lkgp",
   "nadir",
+  "decision",
 ] as const;
 
 export type AutoRoutingStrategyValue = (typeof AUTO_ROUTING_STRATEGY_VALUES)[number];
@@ -64,8 +65,6 @@ export const ACCOUNT_FALLBACK_STRATEGY_VALUES = [
   "expiry-first",
   "strict-random",
 ] as const;
-
-export type AccountFallbackStrategyValue = (typeof ACCOUNT_FALLBACK_STRATEGY_VALUES)[number];
 
 export function normalizeRoutingStrategy(value: unknown): AnyRoutingStrategyValue {
   if (typeof value !== "string") return "priority";

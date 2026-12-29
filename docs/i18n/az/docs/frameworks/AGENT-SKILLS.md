@@ -4,21 +4,20 @@
 
 ---
 
-> **Əsas həqiqət mənbəyi:** `src/lib/agentSkills/` (kataloq, generator, parserlər) + `skills/` qovluğu (SKILL.md faylları)
-> **Son yenilənmə:** 2026-08-02 — v3.8.50
+> **Həqiqətin mənbəyi:** `src/lib/agentSkills/` (kataloq, generator, təhlilçilər) + `skills/` kataloqu (SKILL.md faylları)
 
-Agent Skills xarici agentlərə, MCP klientlərinə və A2A orkestratorlarına OmniRoute-un REST API və CLI interfeysindən necə istifadə etməyi öyrədən strukturlaşdırılmış SKILL.md fayllarıdır. [Omni Skills](./SKILLS.md)-dən (OmniRoute daxilində icra edilən LLM alət tərifləri) fərqli olaraq, Agent Skills _sənədləşdirmə kataloqudur_ — birbaşa agent kontekstinə ötürülə bilən statik markdown məzmunudur.
+Agent Bacarıqları xarici agentlərə, MCP müştərilərinə və A2A orkestratorlarına OmniRoute-nin REST API və CLI necə istifadə etməyi öyrədən strukturlaşdırılmış SKILL.md fayllarıdır. [Omni Skills-dən](./SKILLS.md) fərqli olaraq ( OmniRoute daxilində icra edilən LLM alət tərifləridir), Agent Bacarıqları birbaşa agent kontekstinə daxil edilə bilən _sənədlər kataloqu_ — statik işarədir.
 
 ---
 
-## İcmal
+## Ümumi baxış
 
-Kataloqda **45 Agent Skill** (23 REST API + 21 CLI + 1 konfiqurasiya iş axını) mövcuddur. Hər skill aşağıdakılara malikdir:
+Kataloqda var** 45 Agent Bacarıqları** (23 REST API + 21 CLI + 1 konfiqurasiya iş axını). Hər bir bacarıq var:
 
-- **Kanonik ID** (`omni-auth`, `cli-serve` və s.)
-- `skills/{id}/SKILL.md` daxilində YAML ön məlumatı (`name`, `description`) + zəngin markdown məzmunu olan **SKILL.md** faylı
-- OpenAPI spesifikasiyası və CLI reyestrindən əldə edilən **REST son nöqtələri** (API skill-ləri) və ya **CLI alt əmrləri** (CLI skill-ləri)
-- Canlı yükləmə üçün **GitHub xam URL-i**: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- A** kanonik ID** (`omni-auth`, `cli-serve` və s.)
+- A**SKILL.md** YAML frontmatter (`name`, `description`) + zəngin markdown gövdəsi ilə `skills/{id}/SKILL.md` də fayl
+- **REST son nöqtələri** (API bacarıqları) və ya**CLI alt əmrləri** (CLI bacarıqları) OpenAPI spec və CLI reyestrindən əldə edilir
+- A**GitHub xam URL** canlı gətirmə üçün: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -144,92 +143,90 @@ Protokol təfərrüatları üçün [A2A-SERVER.md](./A2A-SERVER.md) sənədinə 
 
 ---
 
-## Kataloq — 45 bacarıq ID-si
+## Kataloq — 45 Bacarıq IDs
 
-### API bacarıqları (23)
+### API Bacarıqları (23)
 
-| ID                     | Sahə            | Giriş nöqtəsi                                  |
-| :--------------------- | :-------------- | :--------------------------------------------- |
-| `omni-auth`            | auth            | Autentifikasiya + sessiya idarəetməsi          |
-| `omni-providers`       | providers       | Provayder bağlantılarının idarə edilməsi       |
-| `omni-models`          | models          | Model kataloqu və imkanları                    |
-| `omni-combos-routing`  | combos-routing  | Kombinə edilmiş marşrutlaşdırma strategiyaları |
-| `omni-api-keys`        | api-keys        | API açarlarının idarə edilməsi                 |
-| `omni-usage-logs`      | usage-logs      | İstifadə və xərc jurnalları                    |
-| `omni-budget`          | budget          | Büdcə qoruyucuları                             |
-| `omni-settings`        | settings        | Qlobal parametrlər                             |
-| `omni-proxies`         | proxies         | Proksi hovuzunun idarə edilməsi                |
-| `omni-cache`           | cache           | Semantik + prompt keşi                         |
-| `omni-compression`     | compression     | Kontekst sıxışdırma mühərrikləri               |
-| `omni-context-rtk`     | context-rtk     | RTK sıxışdırması                               |
-| `omni-resilience`      | resilience      | Dövrə açarları + soyuma müddətləri             |
-| `omni-cli-tools`       | cli-tools       | CLI alətlərinin REST proksisi                  |
-| `omni-tunnels`         | tunnels         | Tunellərin idarə edilməsi                      |
-| `omni-sync-cloud`      | sync-cloud      | Bulud sinxronizasiyası                         |
-| `omni-db-backups`      | db-backups      | Verilənlər bazasının ehtiyat nüsxələri         |
-| `omni-webhooks`        | webhooks        | Webhook hadisələri dispetçeri                  |
-| `omni-mcp`             | mcp             | MCP serveri (110 alət, 3 nəqliyyat üsulu)      |
-| `omni-agents-a2a`      | agents-a2a      | A2A agent protokolu                            |
-| `omni-version-manager` | version-manager | Versiya və yeniləmələrin idarə edilməsi        |
-| `omni-inference`       | inference       | Birbaşa inferensiya / tamamlamalar             |
+| ID                     | Ərazi                 | Giriş nöqtəsi                          |
+| :--------------------- | :-------------------- | :------------------------------------- |
+| `omni-auth`            | auth                  | Auth + sessiyasının idarə edilməsi     |
+| `omni-providers`       | provayderlər          | Provayder əlaqəsinin idarə edilməsi    |
+| `omni-models`          | modellər              | Model kataloqu və imkanlar             |
+| `omni-combos-routing`  | kombi-marşrutlaşdırma | Kombo marşrutlaşdırma strategiyaları   |
+| `omni-api-keys`        | api açarları          | API açar idarəetmə                     |
+| `omni-usage-logs`      | istifadə qeydləri     | İstifadə və xərc qeydləri              |
+| `omni-budget`          | büdcə                 | Büdcə mühafizəçiləri                   |
+| `omni-settings`        | parametrlər           | Qlobal parametrlər                     |
+| `omni-proxies`         | etibarnamələr         | Proksi hovuzunun idarə edilməsi        |
+| `omni-cache`           | önbellek              | Semantik + tez keşi                    |
+| `omni-compression`     | sıxılma               | Kontekst sıxılma mühərrikləri          |
+| `omni-context-rtk`     | kontekst-rtk          | RTK sıxılma                            |
+| `omni-resilience`      | dözümlülük            | Devre açarları + cooldowns             |
+| `omni-cli-tools`       | cli alətləri          | CLI alətləri REST proxy                |
+| `omni-tunnels`         | tunellər              | Tunel idarəçiliyi                      |
+| `omni-sync-cloud`      | sinxron bulud         | Bulud sinxronizasiyası                 |
+| `omni-db-backups`      | db ehtiyat nüsxələri  | Verilənlər bazasının ehtiyat nüsxələri |
+| `omni-webhooks`        | webhooks              | Webhook hadisə dispetçeri              |
+| `omni-mcp`             | mcp                   | MCP server (110 alət, 3 nəqliyyat)     |
+| `omni-agents-a2a`      | agents-a2a            | A2A agent protokolu                    |
+| `omni-version-manager` | versiya meneceri      | Versiya və yeniləmənin idarə edilməsi  |
+| `omni-inference`       | nəticə çıxarmaq       | Birbaşa nəticə/tamamlamalar            |
 
-### CLI bacarıqları (21)
+### CLI Bacarıqları (21)
 
-| ID                    | Sahə               | CLI əmr kökü            |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | Ərazi                  | CLI Komanda Kökü        |
+| :-------------------- | :--------------------- | :---------------------- |
+| `cli-serve`           | cli-serve              | `omniroute serve`       |
+| `cli-health`          | cli-sağlamlıq          | `omniroute health`      |
+| `cli-providers`       | cli-provayderlər       | `omniroute providers`   |
+| `cli-keys`            | cli düymələri          | `omniroute keys`        |
+| `cli-models`          | cli modelləri          | `omniroute models`      |
+| `cli-chat`            | kli-chat               | `omniroute chat`        |
+| `cli-routing`         | cli-routing            | `omniroute combo`       |
+| `cli-resilience`      | cli-davamlılıq         | `omniroute resilience`  |
+| `cli-compression`     | cli-sıxılma            | `omniroute compression` |
+| `cli-contexts`        | kli-kontekstlər        | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-xərc-istifadə      | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp                | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a                | `omniroute a2a`         |
+| `cli-tunnel`          | kli-tunel              | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-backup-sinx        | `omniroute backup`      |
+| `cli-policy-audit`    | cli-siyasət-audit      | `omniroute policy`      |
+| `cli-batches`         | cli-toplar             | `omniroute batches`     |
+| `cli-eval`            | kli-qiymət             | `omniroute eval`        |
+| `cli-plugins-skills`  | cli-plugin-bacarıqları | `omniroute plugin`      |
+| `cli-setup`           | cli-quraşdırma         | `omniroute setup`       |
+| `cli-skill-collector` | cli-quraşdırma         | `omniroute skills`      |
 
 ### Konfiqurasiya iş axını (1)
 
-| ID                 | Sahə             | Giriş nöqtəsi                    |
+| ID                 | Ərazi            | Giriş nöqtəsi                    |
 | :----------------- | :--------------- | :------------------------------- |
 | `config-codex-cli` | config-codex-cli | Codex CLI konfiqurasiya iş axını |
 
 ---
 
-## Xarici agentlər bacarıqlardan necə istifadə edir
+## Xarici agentlərin bacarıqları necə istehlak etməsi
 
-### 1. REST vasitəsilə aşkarlama
+### 1. REST vasitəsilə kəşf
 
 ```bash
-# Tam kataloqu əldə edin
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# Kontekst inyeksiyası üçün SKILL.md faylını əldə edin
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. MCP vasitəsilə aşkarlama
+### 2. MCP vasitəsilə kəşf
 
 ```typescript
-// Claude Desktop / Cursor MCP müştərisində:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → hər biri üçün rawUrl olan AgentSkill massivi
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. A2A vasitəsilə aşkarlama
+### 3. A2A vasitəsilə kəşf
 
 ```python
 import requests
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table bütün 45 bacarıq ID-si və rawUrl sütunları olan markdown cədvəlidir
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Birbaşa GitHub xam məzmununun əldə edilməsi (server tələb olunmur)
+### 4. Birbaşa GitHub xam gətirmə (server tələb olunmur)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ Generatorun cavabı `GeneratorReport` obyektidir:
 
 ---
 
-## Əhatə API-si
+## Əhatə dairəsi API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

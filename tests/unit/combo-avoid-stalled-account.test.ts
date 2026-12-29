@@ -32,6 +32,7 @@ const { handleChat } = await import("../../src/sse/handlers/chat.ts");
 const { initTranslators } = await import("../../open-sse/translator/index.ts");
 const { clearInflight } = await import("../../open-sse/services/requestDedup.ts");
 const { resetAllCircuitBreakers } = await import("../../src/shared/utils/circuitBreaker.ts");
+const { clearAllModelLockouts } = await import("../../open-sse/services/accountFallback.ts");
 const callLogs = await import("../../src/lib/usage/callLogs.ts");
 const { flushProxyLogsSync } = await import("../../src/lib/proxyLogger.ts");
 const { buildTargetTimeoutRunner } =
@@ -202,6 +203,7 @@ test.beforeEach(async () => {
 
 async function resetTestState(): Promise<void> {
   globalThis.fetch = originalFetch;
+  clearAllModelLockouts();
   await callLogs.waitForCallLogSaves(2000);
   await new Promise((resolve) => setTimeout(resolve, 50));
   flushProxyLogsSync();
@@ -342,6 +344,67 @@ test("the stalled-account preference does not leak into a later combo request", 
   assert.deepEqual(dispatches, [a.token], "a fresh combo request starts from the usual account");
   assert.equal(second.headers.get("X-OmniRoute-Selected-Connection-Id"), a.id);
 });
+
+// ── Model lockout after a stall (opt-in): what the NEXT combo request does ──
+//
+// The lockout is written by the combo under the step's own model name and read by account
+// selection under the resolved one. "claude-opus-5-5-high" resolves to "claude-opus-5-5", so
+// both spellings have to lead the next request to the same decision.
+
+async function createLockoutCombo(name: string, model: string): Promise<string> {
+  await settingsDb.updateSettings({
+    modelLockout: { enabled: true, errorCodes: [504], baseCooldownMs: 60_000 },
+  });
+  await combosDb.createCombo({
+    name,
+    strategy: "priority",
+    models: [model],
+    config: {
+      maxRetries: 0,
+      retryDelayMs: 0,
+      fallbackDelayMs: 0,
+      targetTimeoutMs: TARGET_TIMEOUT_MS,
+    },
+  });
+  return name;
+}
+
+for (const model of ["claude-opus-5-5", "claude-opus-5-5-high"]) {
+  for (const stall of ["stall", "silent-stream"] as const) {
+    test(`lockout on, ${model}, ${stall}: the next request goes to the healthy account`, async () => {
+      const a = await seedClaudeAccount("lock-a");
+      const b = await seedClaudeAccount("lock-b");
+      const combo = await createLockoutCombo("stall-lockout-two-accounts", `claude/${model}`);
+      const dispatches = stubClaude((token) => (token === a.token ? stall : "ok"));
+
+      const first = await handleChat(comboRequest(combo));
+      await first.text();
+      assert.equal(first.status, 504);
+      assert.deepEqual(dispatches, [a.token]);
+
+      const second = await handleChat(comboRequest(combo));
+      const body = await second.text();
+      assert.deepEqual(dispatches, [a.token, b.token], "A is locked and B is not");
+      assert.equal(second.status, 200, body);
+      assert.equal(second.headers.get("X-OmniRoute-Selected-Connection-Id"), b.id);
+    });
+  }
+
+  test(`lockout on, ${model}: with a single account the next request does not wait again`, async () => {
+    const a = await seedClaudeAccount("lock-only-a");
+    const combo = await createLockoutCombo("stall-lockout-single-account", `claude/${model}`);
+    const dispatches = stubClaude(() => "stall");
+
+    const first = await handleChat(comboRequest(combo));
+    await first.text();
+    assert.equal(first.status, 504);
+
+    const second = await handleChat(comboRequest(combo));
+    await second.text();
+    assert.deepEqual(dispatches, [a.token], "the stalled account must not be dialed again");
+    assert.notEqual(second.status, 200);
+  });
+}
 
 // ── The watch itself: which aborts count as a stall ─────────────────────────
 

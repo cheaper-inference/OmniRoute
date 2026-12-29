@@ -126,3 +126,27 @@ test("#18917: a bare 3.8 tier the roster does not list is still refused", async 
     assert.equal(resolved.provider, null);
   }
 });
+
+// The same rules for the models of the current catalog: the bare Gemini 4 Hydrogen id is an
+// alias of its -high tier, and the tier ids resolve on an account that lists them.
+test("#15659: the bare gemini-4-hydrogen resolves when the account lists only its alias target", async () => {
+  await seedLiveCatalog(["gemini-4-hydrogen-high"]);
+  const resolved = await getModelInfo("antigravity/gemini-4-hydrogen");
+  assert.equal(resolved.errorType, undefined, JSON.stringify(resolved));
+  assert.equal(resolved.provider, PROVIDER);
+});
+
+for (const tier of ["-xhigh", "-high", "-medium", "-low"]) {
+  test(`#18917: bare gemini-4-hydrogen${tier} resolves on an account that lists the tier ids`, async () => {
+    await seedLiveCatalog([
+      "gemini-4-hydrogen-xhigh",
+      "gemini-4-hydrogen-high",
+      "gemini-4-hydrogen-medium",
+      "gemini-4-hydrogen-low",
+    ]);
+    const resolved = await getModelInfo(`gemini-4-hydrogen${tier}`);
+    assert.equal(resolved.errorType, undefined, JSON.stringify(resolved));
+    assert.equal(resolved.provider, PROVIDER);
+    assert.equal(resolved.model, `gemini-4-hydrogen${tier}`);
+  });
+}

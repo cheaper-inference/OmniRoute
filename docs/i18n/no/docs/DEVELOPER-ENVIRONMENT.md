@@ -6,15 +6,24 @@
 
 Denne siden forklarer prosjektets lokale `.env`-atferd og hvordan miljøfiler og hemmeligheter skal håndteres ved utvikling av OmniRoute.
 
-## .env-atferd ved postinstall
+## Kasseoppsett
 
-Prosjektet kan generere en lokal `.env`-fil under `npm install` / `postinstall` for å gjøre utviklingen enklere. Denne filen er kun ment for lokal utvikling og testing og må aldri legges inn i versjonskontroll.
+Kjør disse kommandoene i en kasse med sitt eget avhengighetstre.
 
-Viktige punkter:
+```bash
+npm ci --ignore-scripts
+npm run setup:dev
+```
 
-- Repositoriets `.gitignore` ignorerer allerede `.env*`-filer (se oppføringen i `.gitignore`). Ikke fjern eller endre denne regelen med mindre du bevisst ønsker å legge inn en bestemt eksempelfil og har en dokumentert prosess for dette.
-- Hvis en ekte hemmelighet ved et uhell legges inn i repositoriet, må du umiddelbart rotere/tilbakekalle legitimasjonen og fjerne den fra repositoriets historikk (for eksempel ved å bruke `git filter-repo` eller en tilsvarende utbedringsprosess). Kontakt den sikkerhetsansvarlige/kontaktpersonen hvis du trenger hjelp.
-- For CI og produksjon bør du bruke CI-hemmeligheter eller en løsning for hemmelighetshåndtering (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault osv.) i stedet for å legge hemmeligheter inn i filer.
+Oppsettskriptet forbereder `root-dev` profilen, verifiserer de installerte avhengighetene, synkroniserer `.env` fra `.env.example` og installerer Husky. Kjør `npm run env:sync` igjen etter å ha trukket endringer i malen. Eksisterende verdier er bevart.
+
+CI installerer med `npm ci --ignore-scripts` og bruker [den gjennomgåtte policyen](../config/quality/npm-install-scripts.json) for jobber som trenger Bun eller OpenCode. Den kjører de opprinnelige kjøretidssjekkene og synkroniserer `.env` for både ferske installasjoner og gjenopprettede avhengighetsbuffere. For å se hvilken krok en profil velger, kjør `node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates --dry-run`.
+
+Hovedpunkter:
+
+- Depotets `.gitignore` ignorerer allerede `.env*` filer (se `.gitignore` oppføringen). Ikke fjern eller endre den regelen med mindre du med vilje har til hensikt å forplikte en spesifikk eksempelfil og har en dokumentert prosess for den.
+- Hvis en ekte hemmelighet ved et uhell blir begått til repoen, rotate/revoke legitimasjonen umiddelbart og fjern den fra depothistorikken (for eksempel ved å bruke `git filter-repo` eller en tilsvarende utbedringsarbeidsflyt). Kontakt security/contact eieren hvis du trenger hjelp.
+- For CI og produksjon, bruk CI hemmelighetene eller en hemmeligheterbehandler (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault, etc.) i stedet for å overgi hemmeligheter til filer.
 
 ## Anbefalt lokal arbeidsflyt
 

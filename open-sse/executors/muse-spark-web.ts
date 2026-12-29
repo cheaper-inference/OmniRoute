@@ -10,7 +10,14 @@ import {
   normalizeSessionCookieHeader,
   normalizeSessionCookieHeaders,
 } from "@/lib/providers/webCookieAuth";
-import { type ParsedMetaAiResponse, isRecord } from "./muse-spark-web/response-parser.ts";
+import {
+  type ParsedMetaAiResponse,
+  applyWsPatchOperations,
+  extractWsSectionsText,
+  isRecord,
+  reconcileStreamDeltas,
+  stripMetaInlineEntities,
+} from "./muse-spark-web/response-parser.ts";
 import {
   _fetchFreshAccessTokenDispatch,
   type AccessTokenResult,
@@ -51,6 +58,8 @@ const META_WS_DGW_VERSION = "5";
 const META_WS_DGW_UUID = "0";
 const META_WS_TIER = "prod";
 const META_WS_INTRO_FRAME_TYPE = 0x0f;
+const WS_IDLE_TIMEOUT_MS = 30_000;
+const WS_FINAL_SNAPSHOT_SETTLE_MS = 1_000;
 const META_AI_ROOT_BRANCH_PATH = "0";
 const META_AI_USER_AGENT =
   "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36";
@@ -720,10 +729,14 @@ async function graphqlPost(
 
 // ─── WS response parser ────────────────────────────────────────────────────────
 
+type WsResponseSection = Record<string, unknown>;
+
 type WsResponseEvent = {
-  type: "full" | "patch";
-  response?: { sections?: Array<{ view_model?: { primitive?: { text?: string } } }> };
-  operations?: Array<{ op?: string; path?: string; value?: string }>;
+  type?: "full" | "patch";
+  response?: { response_id?: string; sections?: WsResponseSection[] };
+  response_id?: string;
+  sections?: WsResponseSection[];
+  operations?: Array<{ op?: string; path?: string; value?: unknown }>;
 };
 
 function parseWsResponseEvents(payload: string): WsResponseEvent[] {
@@ -790,6 +803,14 @@ export function __setMuseSparkWebSocketForTesting(ctor: typeof WebSocket): () =>
   };
 }
 
+function wsFrameToString(data: unknown): string {
+  if (typeof data === "string") return data;
+  if (Buffer.isBuffer(data)) return data.toString("utf-8");
+  if (data instanceof ArrayBuffer || data instanceof Uint8Array)
+    return new TextDecoder().decode(data);
+  return "";
+}
+
 async function wsChat(
   prompt: string,
   conversationId: string,
@@ -811,6 +832,8 @@ async function wsChat(
     });
     let settled = false;
     let accumulatedText = "";
+    let receivedFinalSnapshot = false;
+    const rawSections: string[] = [];
     const contentDeltas: string[] = [];
     let timeout: ReturnType<typeof setTimeout> | null = null;
     let abortHandler: (() => void) | null = null;
@@ -830,7 +853,64 @@ async function wsChat(
 
     const fail = (error: string) => finish({ content: "", deltas: [], error });
 
-    timeout = setTimeout(() => fail(`Meta AI WS timed out (readyState=${ws.readyState})`), 30000);
+    const syncAccumulatedText = (): boolean => {
+      const canonical = rawSections
+        .map(stripMetaInlineEntities)
+        .filter((part) => part.length > 0)
+        .join("\n\n");
+      const changed = canonical !== accumulatedText;
+      accumulatedText = reconcileStreamDeltas(contentDeltas, accumulatedText, canonical);
+      return changed;
+    };
+
+    const applyFullSections = (
+      sections: WsResponseSection[] | undefined
+    ): { hasContent: boolean; changed: boolean } => {
+      const extracted = extractWsSectionsText(sections);
+      if (!extracted.some((part) => stripMetaInlineEntities(part).trim().length > 0)) {
+        return { hasContent: false, changed: false };
+      }
+      rawSections.length = 0;
+      rawSections.push(...extracted);
+      return { hasContent: true, changed: syncAccumulatedText() };
+    };
+
+    const handleWsEvent = (evt: WsResponseEvent): boolean => {
+      if (evt.type === "full") {
+        return applyFullSections(evt.response?.sections).changed;
+      }
+      if (evt.type === "patch") {
+        return applyWsPatchOperations(rawSections, evt.operations) && syncAccumulatedText();
+      }
+      const snap = applyFullSections(evt.sections || evt.response?.sections);
+      if (!snap.hasContent) return false;
+      // The final response snapshot arrives without a `type` field, after the
+      // last typed `full`/`patch` event. Switch to the short settle window so
+      // open sockets complete promptly while still absorbing late frames.
+      const transitioned = !receivedFinalSnapshot;
+      receivedFinalSnapshot = true;
+      return transitioned || snap.changed;
+    };
+
+    // Idle timeout: every frame re-arms the 30 s idle timer while streaming so long thinking turns
+    // are not cut off; once the untyped final snapshot has arrived, switch to a short settle window
+    // so open sockets finish promptly instead of stalling 30 s (#24593).
+    const armTimeout = () => {
+      if (settled) return;
+      if (timeout) clearTimeout(timeout);
+      const delayMs =
+        receivedFinalSnapshot && accumulatedText.trim().length > 0
+          ? WS_FINAL_SNAPSHOT_SETTLE_MS
+          : WS_IDLE_TIMEOUT_MS;
+      timeout = setTimeout(() => {
+        if (receivedFinalSnapshot && accumulatedText.trim().length > 0) {
+          finish({ content: accumulatedText, deltas: contentDeltas });
+          return;
+        }
+        fail(`Meta AI WS timed out (readyState=${ws.readyState})`);
+      }, delayMs);
+    };
+    armTimeout();
     abortHandler = () => fail("Request aborted");
     signal?.addEventListener("abort", abortHandler, { once: true });
 
@@ -840,43 +920,25 @@ async function wsChat(
     };
 
     ws.onmessage = (event) => {
-      let raw = "";
-      if (typeof event.data === "string") {
-        raw = event.data;
-      } else if (Buffer.isBuffer(event.data)) {
-        raw = event.data.toString("utf-8");
-      } else if (event.data instanceof ArrayBuffer || event.data instanceof Uint8Array) {
-        raw = new TextDecoder().decode(event.data);
+      if (settled) return;
+      const wasFinal = receivedFinalSnapshot && accumulatedText.trim().length > 0;
+      const raw = wsFrameToString(event.data);
+      let sawFreshContent = false;
+      for (const evt of raw ? parseWsResponseEvents(raw) : []) {
+        if (handleWsEvent(evt)) sawFreshContent = true;
       }
-      if (!raw) return;
-      const events = parseWsResponseEvents(raw);
-      for (const evt of events) {
-        if (evt.type === "full") {
-          const sections = evt.response?.sections || [];
-          for (const section of sections) {
-            const text = section?.view_model?.primitive?.text || "";
-            if (text && text !== accumulatedText) {
-              const delta = accumulatedText ? text.slice(accumulatedText.length) || text : text;
-              if (delta) contentDeltas.push(delta);
-              accumulatedText = text;
-            }
-          }
-        } else if (evt.type === "patch") {
-          const operations = evt.operations || [];
-          for (const op of operations) {
-            if (
-              op.op === "delta" &&
-              op.path === "/sections/0/view_model/primitive/text" &&
-              typeof op.value === "string"
-            ) {
-              contentDeltas.push(op.value);
-              accumulatedText += op.value;
-            }
-          }
-        }
+      // Before the final snapshot, every frame (including heartbeats/status) keeps the 30 s idle
+      // timer alive. After the final snapshot, only newly changed content resets the settle timer.
+      if (!wasFinal || sawFreshContent) {
+        armTimeout();
       }
     };
 
+    // A non-101 handshake answer (stale token -> 401) would otherwise surface as a generic 'error' event.
+    // Test doubles have no .on(), hence the optional call.
+    ws.on?.("unexpected-response", (_req, res) =>
+      fail(`Meta AI WebSocket handshake rejected (HTTP ${res.statusCode})`)
+    );
     ws.onerror = () => fail("Meta AI WebSocket connection error");
     ws.onclose = () => {
       if (settled) return;
@@ -1061,8 +1123,19 @@ export class MuseSparkWebExecutor extends BaseExecutor {
       }
       log?.info?.("MUSE-SPARK-WEB", "Fetched fresh WS accessToken via browser");
     } else {
-      const freshError = (freshToken as Extract<AccessTokenResult, { ok: false }>).error;
+      const failed = freshToken as Extract<AccessTokenResult, { ok: false }>;
+      const freshError = failed.error;
       log?.warn?.("MUSE-SPARK-WEB", `Fresh token fetch failed: ${freshError}; using static token`);
+      if (!authorization && failed.status === 401) {
+        // Expired session: a 401 lets the account be rotated, a 400 would not.
+        return errorResult(
+          401,
+          `${freshError} — your meta.ai ecto_1_sess cookie may be expired; re-paste the ecto_1_sess value from DevTools.`,
+          "missing_authorization",
+          {},
+          body
+        );
+      }
       if (!authorization) {
         // No static token and fresh fetch failed — can't proceed
         return errorResult(

@@ -1,0 +1,1 @@
+- **fix(auth):** the local `omniroute` CLI can use the management routes behind `isAuthenticated` on an instance with a password, among them tunnels and `cache stats`. They used to answer it with "Unauthorized". ([#24115](https://github.com/cheaper-inference/OmniRoute/pull/24115)) — thanks @adityabrabb

@@ -1,11 +1,18 @@
-import type { EngineConfigField, EngineValidationResult } from "../types.ts";
 import type { RelevanceConfig } from "../../types.ts";
+import type { EngineConfigField, EngineValidationResult } from "../types.ts";
 
 export const RELEVANCE_SCHEMA: EngineConfigField[] = [
   {
     key: "enabled",
     type: "boolean",
     label: "Enabled",
+    defaultValue: false,
+  },
+  {
+    key: "compressToolResults",
+    type: "boolean",
+    label: "Compress tool results",
+    description: "Opt in to lossy relevance filtering of tool results.",
     defaultValue: false,
   },
   {
@@ -42,6 +49,9 @@ export function validateRelevanceConfig(config: Record<string, unknown>): Engine
   if (config.enabled !== undefined && typeof config.enabled !== "boolean") {
     errors.push("enabled must be a boolean");
   }
+  if (config.compressToolResults !== undefined && typeof config.compressToolResults !== "boolean") {
+    errors.push("compressToolResults must be a boolean");
+  }
   for (const key of ["overlapThreshold", "budgetPercent", "boilerplateWeight"]) {
     if (config[key] !== undefined) {
       const v = config[key];
@@ -56,8 +66,11 @@ export function validateRelevanceConfig(config: Record<string, unknown>): Engine
 export function resolveRelevanceConfig(stepConfig: Record<string, unknown>): RelevanceConfig {
   return {
     enabled: typeof stepConfig.enabled === "boolean" ? stepConfig.enabled : false,
-    overlapThreshold: typeof stepConfig.overlapThreshold === "number" ? stepConfig.overlapThreshold : 0.1,
+    compressToolResults: stepConfig.compressToolResults === true,
+    overlapThreshold:
+      typeof stepConfig.overlapThreshold === "number" ? stepConfig.overlapThreshold : 0.1,
     budgetPercent: typeof stepConfig.budgetPercent === "number" ? stepConfig.budgetPercent : 0.5,
-    boilerplateWeight: typeof stepConfig.boilerplateWeight === "number" ? stepConfig.boilerplateWeight : 0.5,
+    boilerplateWeight:
+      typeof stepConfig.boilerplateWeight === "number" ? stepConfig.boilerplateWeight : 0.5,
   };
 }

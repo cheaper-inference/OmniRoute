@@ -11,7 +11,7 @@ List and export database backups. Also covers the system version, metrics and en
 
 ## Authentication
 
-All requests require a valid Bearer token or session cookie. Obtain a token via `POST /api/auth/login` or configure `REQUIRE_API_KEY=false` for local development.
+`POST /api/auth/login` returns an `auth_token` session cookie. Management routes (`/api/*`) accept that cookie or `Authorization: Bearer <key>` with an API key that has the `manage` scope. The client API (`/v1/*`) needs a Bearer API key only when `REQUIRE_API_KEY=true`.
 
 ## Endpoints
 
@@ -100,6 +100,8 @@ curl http://localhost:20128/api/system/version \
 ### POST /api/system/version
 
 POST system › version
+
+Starts a deployment-aware update. With MANAGED_UPDATE_ROLLBACK_ENABLED on and a global npm install on Linux under the CLI-managed service, the update is handed to a detached coordinator that restores the previous version and data if the new one cannot be proven ready: the answer is 202 with an `operationId` to follow through `GET /api/system/version?operationId=`. Every other case keeps the previous contract.
 
 ```bash
 curl -X POST http://localhost:20128/api/system/version \

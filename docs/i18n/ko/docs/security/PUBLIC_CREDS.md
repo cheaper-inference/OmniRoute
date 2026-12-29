@@ -4,28 +4,24 @@
 
 ---
 
-> **신뢰할 수 있는 원본:** `open-sse/utils/publicCreds.ts`
-> **테스트:** `tests/unit/publicCreds.test.ts`
-> **최종 업데이트:** 2026-08-07 — v3.8.50
-> **대상 독자:** 공개 CLI에서 공용 OAuth client_id / client_secret / Firebase Web API 키를 제공하는 프로바이더를 통합하는 엔지니어.
-> **상태:** 업스트림 식별자를 포함하는 모든 신규 코드에 **필수**
+> **진실의 출처:** `open-sse/utils/publicCreds.ts`** 테스트:** `tests/unit/publicCreds.test.ts`** 청중:** 공개 OAuth client_id / client_secret / Firebase Web API 키를 공개 CLIs 에 제공하는 공급자를 통합하는 엔지니어입니다.** 상태:****MANDATORY** 업스트림 식별자를 포함하는 모든 새로운 코드에 대해.
 
-## 이 기능이 존재하는 이유
+## 이것이 존재하는 이유
 
-- [네이티브 앱용 OAuth 2.0(PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — 설치형 앱의 OAuth client_id / client_secret은 공개 정보이며, 실제 보안은 PKCE가 제공합니다.
-- [Firebase API 키](https://firebase.google.com/docs/projects/api-keys) — 웹 클라이언트 식별자는 설계상 공개 정보입니다.
+- [기본 앱용 OAuth 2.0(PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) 설치된 앱용 — OAuth client_id / client_secret은 공개됩니다. PKCE 실제 보안을 제공합니다.
+- [Firebase API 키](https://firebase.google.com/docs/projects/api-keys) — 웹 클라이언트 식별자는 기본적으로 공개됩니다.
 
-OmniRoute는 `.env`를 구성하지 않은 사용자도 별도 설정 없이 정상적으로 작동하는 OAuth 흐름을 사용할 수 있도록 이러한 값을 포함해야 합니다. 내장된 대체 값이 없으면 "그냥 클론하고 실행"하는 경로를 따르는 모든 사용자에게 Gemini / Antigravity 프로바이더가 작동하지 않습니다.
+OmniRoute `.env` 구성하지 않은 사용자가 즉시 작동하는 OAuth 흐름을 얻을 수 있도록 이러한 값을 포함해야 합니다. 포함된 폴백이 없으면 Gemini / Antigravity 공급자는 "단지 복제 및 실행" 경로를 따르는 모든 사용자에 대해 작동을 중지합니다.
 
-하지만 `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` 같은 리터럴 값은 **GitHub Secret Scanning**, **Semgrep** 및 유사한 패턴 스캐너에 탐지됩니다. 릴리스할 때마다 오탐 알림이 쏟아지고, 푸시 보호 기능이 정상적인 커밋을 차단하며, 운영자는 알림 피드를 신뢰하지 않게 됩니다.
+그러나 `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` 와 같은 리터럴 값은 다음과 일치합니다.**GitHub 비밀 스캐닝** ,** 셈그렙** 및 유사한 패턴 스캐너. 모든 릴리스는 잘못된 긍정의 시끄러운 흐름이 되고, 푸시 보호는 합법적인 커밋을 차단하며, 운영자는 경고 피드를 더 이상 신뢰하지 않습니다.
 
-`open-sse/utils/publicCreds.ts` 헬퍼는 두 가지 제약을 동시에 해결합니다.
+`open-sse/utils/publicCreds.ts` 도우미는 두 가지 제약 조건을 동시에 해결합니다.
 
-- 공개 식별자를 **XOR 마스킹된 바이트 시퀀스**로 포함합니다(소스에 스캐너 패턴이 나타나지 않음).
-- 런타임에 `decodePublicCred` / `resolvePublicCred`를 통해 디코딩합니다.
-- 잘 알려진 접두사(`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`)를 이미 따르는 원시 값을 감지해 변경 없이 그대로 전달하므로, 기존 `.env`에 원시 값을 사용하는 사용자는 **마이그레이션 없이** 계속 사용할 수 있습니다.
+- 공개 식별자를 다음과 같이 포함합니다.** XOR 마스크 바이트 시퀀스** (소스에 스캐너 패턴이 없습니다).
+- 런타임에 `decodePublicCred` / `resolvePublicCred` 를 통해 디코딩합니다.
+- 이미 잘 알려진 접두사(`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`)를 따르는 원시 값을 감지하고 변경되지 않은 상태로 전달하므로 기존 `.env` 에 원시 값이 있는 사용자는 계속 작업할 수 있습니다.** 제로 마이그레이션** .
 
-이는 **난독화이지 암호화가 아닙니다.** 소스를 읽는 사람이라면 누구나 값을 복구할 수 있습니다. 이 값은 설계상 공개 정보이므로 문제가 되지 않습니다. 유일한 목적은 스캐너의 정규식 패턴과 일치하지 않도록 하는 것입니다.
+이것은** 암호화가 아닌 난독화.** 소스를 읽는 사람은 누구나 — 값을 복구할 수 있습니다. 이는 값이 공개적으로 설계되었기 때문입니다. 유일한 목표는 스캐너 정규식 일치를 피하는 것입니다.
 
 ## 필수 패턴
 

@@ -32,12 +32,12 @@ async function validateCatalogApiKey(apiKey: string): Promise<boolean> {
  * install exposed on the network — public IP, LAN, or a Docker bridge gateway,
  * which is deliberately NOT loopback (#14296) — keeps requiring a credential.
  */
-async function hasNoCredentialSurface(settings: Record<string, any>): Promise<boolean> {
+async function hasNoCredentialSurface(settings: Record<string, unknown>): Promise<boolean> {
   if (hasConfiguredPassword(settings) || hasConfiguredOidc(settings)) return false;
   if (process.env.INITIAL_PASSWORD) return false;
   try {
-    const { getApiKeysCount } = await import("@/lib/db/apiKeys");
-    return getApiKeysCount() === 0;
+    const { getPresentableApiKeysCount } = await import("@/lib/db/apiKeys");
+    return getPresentableApiKeysCount() === 0;
   } catch {
     // Fail closed: on a DB hiccup, assume keys exist and keep requiring auth.
     return false;
@@ -46,7 +46,7 @@ async function hasNoCredentialSurface(settings: Record<string, any>): Promise<bo
 
 export async function getModelCatalogAuthRejection(
   request: Request,
-  settings: Record<string, any>,
+  settings: Record<string, unknown>,
   headers: Record<string, string>
 ): Promise<Response | null> {
   const authRequired = await isAuthRequired(request);
@@ -89,6 +89,26 @@ export async function getModelCatalogAuthRejection(
       headers,
     }
   );
+}
+
+/**
+ * The key that SCOPES a `/v1/models` listing: its cache bucket and per-key filters.
+ *
+ * `extractApiKey` reads `x-api-key` only next to `anthropic-version` or a Claude
+ * user agent, so a client that discovers models with a bare `x-api-key` used to be
+ * listed as anonymous. Scoping never rejects (an unknown key resolves to no
+ * metadata and the listing is returned unfiltered), so the bare header is accepted
+ * here, but only when the regular extraction found nothing, so it never overrides a
+ * key the regular extraction found.
+ *
+ * Never use this to accept or reject a request; `getModelCatalogAuthRejection`
+ * keeps the stricter `extractApiKey`.
+ */
+export function extractCatalogApiKey(request: Request): string | null {
+  const apiKey = extractApiKey(request);
+  if (apiKey) return apiKey;
+  const bare = request.headers.get("x-api-key")?.trim();
+  return bare ? bare : null;
 }
 
 /**
