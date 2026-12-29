@@ -8,6 +8,7 @@ import {
 import { EMBEDDING_PROVIDERS } from "@omniroute/open-sse/config/embeddingRegistry.ts";
 import { RETIRED_LEDGER_SINCE } from "@omniroute/open-sse/config/freeModelCatalog.ts";
 import { IMAGE_PROVIDERS } from "@omniroute/open-sse/config/imageRegistryData.ts";
+import { resolveProviderServiceKinds } from "@omniroute/open-sse/config/mediaServiceKinds.ts";
 import { OCR_PROVIDERS } from "@omniroute/open-sse/config/ocrRegistry.ts";
 import { RERANK_PROVIDERS } from "@omniroute/open-sse/config/rerankRegistry.ts";
 import { SEARCH_PROVIDERS as SEARCH_REGISTRY } from "@omniroute/open-sse/config/searchRegistry.ts";
@@ -63,6 +64,34 @@ interface CheckedQuota extends MediaQuota {
   checkedAt?: string;
 }
 
+/** The shape `WEB_FETCH_FREE_QUOTA` uses: a monthly allowance in the fetch's own unit. */
+interface NativeFetchQuota {
+  monthly: number;
+  unit: string;
+  sharedWithSearch?: boolean;
+}
+
+type FetchQuotaEntry = CheckedQuota | NativeFetchQuota;
+
+/**
+ * `WEB_FETCH_FREE_QUOTA` carries no per-entry date. Its values were checked against the
+ * providers' pricing pages on this date (plan 05 W25 sources, 2026-12-07).
+ */
+export const WEB_FETCH_FREE_QUOTA_CHECKED_AT = "2026-12-07";
+
+/** Reads a fetch quota in either the native `{ monthly, unit }` shape or the checked shape. */
+export function readWebFetchQuota(entry: FetchQuotaEntry): CheckedQuota {
+  if ("monthly" in entry) {
+    return {
+      amount: entry.monthly,
+      unit: entry.unit,
+      period: "month",
+      checkedAt: WEB_FETCH_FREE_QUOTA_CHECKED_AT,
+    };
+  }
+  return entry;
+}
+
 export interface MediaWaveExpectation {
   id: string;
   alias: string;
@@ -93,7 +122,7 @@ export interface MediaWaveFixtures {
   provenance: unknown;
   removed: ReadonlyArray<{ id: string; alias: string }>;
   contribution: (ids: ReadonlySet<string>) => Record<string, number>;
-  webFetchFreeQuota?: Readonly<Record<string, CheckedQuota>>;
+  webFetchFreeQuota?: Readonly<Record<string, FetchQuotaEntry>>;
   optionalApiKey?: (id: string) => boolean;
 }
 
@@ -104,6 +133,8 @@ interface ProviderMetadata {
   serviceKinds?: readonly ServiceKind[];
   localDefault?: string;
   freeQuotas?: CheckedQuota[];
+  /** Voice providers record a single quota. */
+  freeQuota?: CheckedQuota;
 }
 
 interface RegistryEntry extends Partial<MediaWaveEndpoint> {
@@ -220,8 +251,13 @@ function assertEndpoint(
     return;
   }
   const serviceKind = MEDIA_WAVE_SERVICE_KIND[kind];
+  // Voice definitions declare no kinds: the audio registries give them.
+  const serviceKinds =
+    kind === "tts" || kind === "stt"
+      ? resolveProviderServiceKinds(id, provider.serviceKinds)
+      : provider.serviceKinds;
   assert.ok(
-    serviceKind && provider.serviceKinds?.includes(serviceKind),
+    serviceKind && serviceKinds?.includes(serviceKind),
     `${id}: serviceKinds must include ${serviceKind}`
   );
   const label = `${id} ${kind}`;
@@ -318,9 +354,10 @@ export function assertMediaWave(
       if (fetchQuota === undefined) {
         throw new Error("WEB_FETCH_FREE_QUOTA is missing on this base: it lands with W25");
       }
-      const entry = ownEntry<CheckedQuota>(fetchQuota, id);
+      const entry = ownEntry<FetchQuotaEntry>(fetchQuota, id);
       assert.ok(entry, `${id} webFetch: missing quota`);
-      actualQuotas.push({ ...entry, kind: entry.kind ?? "webFetch" });
+      const read = readWebFetchQuota(entry);
+      actualQuotas.push({ ...read, kind: read.kind ?? "webFetch" });
     }
 
     for (const identifier of [id, alias]) {
@@ -358,12 +395,8 @@ export function assertMediaWave(
       );
     }
     if (quota) {
-      assertQuotas(
-        id,
-        quota,
-        actualQuotas.length ? actualQuotas : (provider.freeQuotas ?? []),
-        "media wave"
-      );
+      const declared = provider.freeQuotas ?? (provider.freeQuota ? [provider.freeQuota] : []);
+      assertQuotas(id, quota, actualQuotas.length ? actualQuotas : declared, "media wave");
     }
   }
 

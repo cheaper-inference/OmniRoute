@@ -4,10 +4,12 @@ import pino from "pino";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error.ts";
 
 import { getProviderMetrics, type ProviderMetricRow } from "@/lib/db/callLogStats";
+import { createSharedRead } from "@/lib/db/readQueryOffThread";
 import { foldMetricRowsByFamily } from "@/lib/providerFamilyAgg";
 import { toNumber, toNumberOrNull } from "@/shared/utils/numeric";
 
 const logger = pino({ name: "provider-metrics-api" });
+const sharedProviderMetrics = createSharedRead<ProviderMetricRow[]>();
 
 interface ProviderMetric {
   totalRequests: number;
@@ -35,6 +37,12 @@ function toProviderMetric(row: ProviderMetricRow): ProviderMetric {
   };
 }
 
+function currentErrorTimestamp({ lastStatus, lastErrorAt }: ProviderMetric): number {
+  // A later 2xx or 3xx response clears the error hint even if lastErrorAt remains set (#3619).
+  const isCurrentlyInError = lastStatus !== null && (lastStatus < 200 || lastStatus >= 400);
+  return isCurrentlyInError && lastErrorAt ? Date.parse(lastErrorAt) : 0;
+}
+
 /**
  * GET /api/provider-metrics — Aggregate per-provider stats from call_logs
  * Returns per-provider metrics, per-family aggregates (`familyMetrics`) and
@@ -42,7 +50,12 @@ function toProviderMetric(row: ProviderMetricRow): ProviderMetric {
  */
 export async function GET() {
   try {
-    const rows = getProviderMetrics();
+    // The home page polls this. Behind a run slower than 1 s it keeps showing the previous result,
+    // up to a minute old; a caller that comes back later waits for the new one.
+    const rows = await sharedProviderMetrics.read(getProviderMetrics, {
+      staleAfterMs: 1_000,
+      maxAgeMs: 60_000,
+    });
 
     const metrics: Record<string, ProviderMetric> = {};
     let lastProvider = "";
@@ -57,7 +70,7 @@ export async function GET() {
           : "unknown";
       const metric = toProviderMetric(row);
       metrics[provider] = metric;
-      const { lastRequestAt, lastErrorAt, lastStatus } = metric;
+      const { lastRequestAt } = metric;
 
       const requestTs = lastRequestAt ? Date.parse(lastRequestAt) : 0;
       if (Number.isFinite(requestTs) && requestTs > lastProviderTs) {
@@ -65,11 +78,7 @@ export async function GET() {
         lastProviderTs = requestTs;
       }
 
-      // Only flag as errorProvider if the provider's MOST RECENT request was itself
-      // a failure. A provider with a historical lastErrorAt but a recent success
-      // (lastStatus 2xx/3xx) must not be shown as currently errored (#3619).
-      const isCurrentlyInError = lastStatus !== null && (lastStatus < 200 || lastStatus >= 400);
-      const errorTs = isCurrentlyInError && lastErrorAt ? Date.parse(lastErrorAt) : 0;
+      const errorTs = currentErrorTimestamp(metric);
       if (Number.isFinite(errorTs) && errorTs > errorProviderTs) {
         errorProvider = provider;
         errorProviderTs = errorTs;

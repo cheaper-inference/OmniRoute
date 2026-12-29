@@ -4,9 +4,12 @@ import test from "node:test";
 
 import {
   FREE_MODEL_BUDGETS,
+  FREE_QUOTA_UNIT,
   grantsFreeAccess,
 } from "@omniroute/open-sse/config/freeModelCatalog.ts";
+import { FREE_TIER_BUDGETS } from "@omniroute/open-sse/config/freeTierCatalog.ts";
 import { REGISTRY } from "@omniroute/open-sse/config/providerRegistry.ts";
+import { APIKEY_PROVIDERS } from "@/shared/constants/providers.ts";
 
 import {
   assertProviderFactCoverage,
@@ -49,6 +52,37 @@ test("provenance records belong to registered providers and precede their catalo
       assert.ok(row.checkedAt >= record.addedOn, id);
     }
   }
+});
+
+test("Nace records conditional dollar credit without counting it as inference quota", () => {
+  const provider = APIKEY_PROVIDERS.nace;
+  assert.equal(provider.hasFree, true);
+  assert.equal(
+    provider.freeNote,
+    "$5 signup credit valid for 3 months, plus $5 every month. Requires sign-in with Google, a GitHub account at least 30 days old, or a card check. Drex decisions API."
+  );
+  assert.match(provider.apiHint, /your own Nace account/);
+  assert.match(provider.apiHint, /third parties requires a separate agreement with Nace/);
+  assert.equal(
+    FREE_MODEL_BUDGETS.some(({ provider }) => provider === "nace"),
+    false
+  );
+  assert.equal(
+    catalogEvidence.some(({ provider }) => provider === "nace"),
+    false
+  );
+  assert.equal(Object.hasOwn(FREE_TIER_BUDGETS, "nace"), false);
+  assert.equal(Object.hasOwn(FREE_QUOTA_UNIT, "nace"), false);
+
+  const record = added.get("nace");
+  assert.equal(record?.discoveredVia, "provider-page");
+  assert.equal(record?.checkedAt, "2026-12-09");
+  assert.equal(record?.sourceUrl, "https://console.nace.ai/docs/drex/reference/pricing");
+  assert.deepEqual(record?.tos, {
+    verdict: "caution",
+    url: "https://www.nace.ai/policies/terms-of-service",
+    checkedAt: "2026-12-09",
+  });
 });
 
 test("baseline and pending ids are unique, and contributors are pending or added", () => {

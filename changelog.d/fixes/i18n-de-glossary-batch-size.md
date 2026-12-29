@@ -1,0 +1,1 @@
+- **i18n:** German translations say `Batchgröße` and `Batch-Verarbeitung` instead of `Chargengröße` and `Chargenverarbeitung` ([#24171](https://github.com/cheaper-inference/OmniRoute/pull/24171))

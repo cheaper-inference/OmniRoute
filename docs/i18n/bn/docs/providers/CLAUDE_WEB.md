@@ -6,122 +6,111 @@
 
 ## `claude-web`
 
-`claude-web` একটি প্রমাণীকৃত `claude.ai` ব্রাউজার সেশনের মাধ্যমে OpenAI-ফরম্যাটের চ্যাট অনুরোধ পাঠায়। এক্সিকিউটরটি সরবরাহ করা cookie স্বাভাবিকীকরণ করে, একটি প্রমাণীকৃত organization নির্ধারণ করে, conversation state প্রস্তুত করে, direct অথবা browser transport নির্বাচন করে এবং upstream SSE response কঠোরভাবে রূপান্তর করে। orchestration রয়েছে `open-sse/executors/claude-web.ts:320`-এ।
+`claude-web` একটি প্রমাণীকৃত `claude.ai` ব্রাউজার সেশনের মাধ্যমে OpenAI- ফরম্যাট চ্যাট অনুরোধ পাঠায়। নির্বাহক সরবরাহকৃত কুকিকে স্বাভাবিক করে তোলে, একটি প্রমাণীকৃত সংস্থার সমাধান করে, কথোপকথনের অবস্থা প্রস্তুত করে, একটি সরাসরি বা ব্রাউজার পরিবহন নির্বাচন করে এবং আপস্ট্রিম SSE প্রতিক্রিয়া কঠোরভাবে অনুবাদ করে। অর্কেস্ট্রেশন `open-sse/executors/claude-web.ts:320` এ আছে।
 
-> **Web Cookie provider-এ নতুন?**
+> **ওয়েব কুকি প্রদানকারীদের নতুন?**
 >
-> এই provider-নির্দিষ্ট নির্দেশিকা অনুসরণ করার আগে সাধারণ setup প্রক্রিয়া, authentication নির্দেশনা, সীমাবদ্ধতা এবং troubleshooting-এর জন্য **`docs/getting-started/WEB-COOKIE-GUIDE.md`** পড়ুন।
+> পড়ুন**`docs/getting-started/WEB-COOKIE-GUIDE.md`** এই প্রদানকারী-নির্দিষ্ট নির্দেশিকা অনুসরণ করার আগে সাধারণ সেটআপ প্রক্রিয়া, প্রমাণীকরণ নির্দেশিকা, সীমাবদ্ধতা এবং সমস্যা সমাধানের জন্য।
 
 ### মডেল ক্যাটালগ
 
-provider registry বর্তমানে ঠিক এই সাতটি static model ID প্রকাশ করে
-(`open-sse/config/providers/registry/claude/web/index.ts:11`):
+প্রদানকারী রেজিস্ট্রি ঠিক এই চারটি স্ট্যাটিক মডেল IDs (`open-sse/config/providers/registry/claude/web/index.ts:17`) প্রকাশ করে:
 
-| মডেল ID                     | প্রদর্শিত নাম           |
-| --------------------------- | ----------------------- |
-| `claude-fable-5`            | Claude Fable 5 (web)    |
-| `claude-opus-4-8`           | Claude Opus 4.8 (web)   |
-| `claude-sonnet-5`           | Claude Sonnet 5 (web)   |
-| `claude-haiku-4-5-20251001` | Claude Haiku 4.5 (web)  |
-| `claude-opus-4-7`           | Claude Opus 4.7 (web)   |
-| `claude-opus-4-6`           | Claude Opus 4.6 (web)   |
-| `claude-sonnet-4-6`         | Claude Sonnet 4.6 (web) |
+| মডেল ID                  | প্রদর্শনের নাম           |
+| ------------------------ | ------------------------ |
+| `claude-sonnet-5-5`      | Claude সনেট 5.5 (ওয়েব)  |
+| `claude-haiku-5-5`       | Claude হাইকু 5.5 (ওয়েব) |
+| `claude-sonnet-5`        | Claude সনেট 5 (ওয়েব)    |
+| `claude-3-opus-20240229` | Claude Opus 3 (ওয়েব)    |
 
-এই provider-এর জন্য dynamic model discovery বাস্তবায়িত নয়। উপরের তালিকাটিই runtime catalog।
+`claude.ai` এ কিছু পাঠানোর আগে অন্য কোনো মডেল ID 400 দিয়ে প্রত্যাখ্যান করা হয়।
 
-### শংসাপত্র এবং organization নির্ধারণ
+> **অবসরপ্রাপ্ত মডেল:** `claude-sonnet-4-6` আর বিনামূল্যে claude.ai পিকার দ্বারা অফার করা হয় না (এটি 2026-12-07 ক্যাপচারে অবসর নেওয়া হিসাবে তালিকাভুক্ত করা হয়েছিল এবং 2026-12-15 এর মধ্যে সরিয়ে দেওয়া হয়েছিল), তাই এটি রেজিস্ট্রিতে নেই। `cw/claude-sonnet-4-6` এ পিন করা অনুরোধগুলি এখন একটি 400 ফেরত দেয়; পরিবর্তে একটি তালিকাভুক্ত মডেল ব্যবহার করুন (`claude-haiku-5-5` ডিফল্ট)।
 
-সম্পূর্ণ `claude.ai` Cookie header অথবা শুধু session value সরবরাহ করুন। শুধু value দিলে সেটিকে `sessionKey` হিসেবে স্বাভাবিকীকরণ করা হয়; অন্য cookie সরবরাহ করা হলে সেগুলো সংরক্ষিত থাকে। এক্সিকিউটরটি `cookie` অথবা `apiKey`-এর মাধ্যমে cookie গ্রহণ করে এবং connection data থেকে ঐচ্ছিক `deviceId` ও `orgId` value পড়ে
-(`open-sse/executors/claude-web.ts:72`)।
+এই প্রদানকারীর জন্য ডায়নামিক মডেল আবিষ্কার বাস্তবায়িত হয় না। উপরের তালিকাটি রানটাইম ক্যাটালগ।
 
-`orgId` না থাকলে, এক্সিকিউটরটি `GET https://claude.ai/api/organizations` কল করে এবং প্রমাণীকৃত Claude Web session থেকে ফেরত পাওয়া প্রথম organization ব্যবহার করে
-(`open-sse/executors/claude-web.ts:141`)। কোনো বৈধ organization ফেরত না এলে এটি নিরাপদভাবে ব্যর্থ হয়, প্রত্যাখ্যাত session authorization-কে 401 হিসেবে জানায় এবং Cloudflare challenge-কে authentication failure থেকে পৃথক করে।
+> [!WARNING]
+> **Claude ওয়েব হল বিনামূল্যে claude.ai ব্যবহারকারীদের জন্য Claude পৌঁছানোর একটি উপায়, অর্থপ্রদানকারী ব্যবহারকারীদের জন্য একটি উপায় নয়।** একটি প্রদত্ত অ্যাকাউন্ট যা এটি ব্যবহার করে পরিষেবার শর্তাবলী লঙ্ঘনের জন্য স্থায়ীভাবে নিষিদ্ধ হওয়ার সম্ভাবনা খুব বেশি। সেই কারণে এই প্রদানকারীর মডেল তালিকায় শুধুমাত্র সেই মডেলগুলি রয়েছে যা একটি বিনামূল্যের অ্যাকাউন্ট ব্যবহার করতে পারে, প্লাস Opus 3, যা Claude কোড অফার করে না।** অর্থপ্রদানকারী ব্যবহারকারীদের পরিবর্তে Claude কোড বা Anthropic API ব্যবহার করার জন্য অত্যন্ত দৃঢ়ভাবে পরামর্শ দেওয়া হচ্ছে** , যদি না তাদের ওপাস 3 প্রয়োজন হয়।
 
-### Conversation operation
+### শংসাপত্র এবং সংস্থার রেজোলিউশন
 
-ঐচ্ছিক top-level `claude_web` object-টি strict। অজানা field প্রত্যাখ্যান করা হয়। এর গৃহীত field-গুলো `open-sse/executors/claude-web/session.ts:50`-এ সংজ্ঞায়িত:
+হয় সম্পূর্ণ `claude.ai` কুকি হেডার অথবা একটি বেয়ার সেশন মান সরবরাহ করুন। বেয়ার মান `sessionKey` তে স্বাভাবিক করা হয়; সরবরাহ করা হলে অন্যান্য কুকি সংরক্ষণ করা হয়। নির্বাহক `cookie` বা `apiKey` মাধ্যমে কুকি গ্রহণ করে এবং সংযোগ ডেটা (`open-sse/executors/claude-web.ts:72`) থেকে ঐচ্ছিক `deviceId` এবং `orgId` মানগুলি পড়ে।
 
-| Field                 | অর্থ                                                             |
-| --------------------- | ---------------------------------------------------------------- |
-| `operation`           | ডিফল্টভাবে `completion`; retry turn-এর জন্য `retry` ব্যবহার করুন |
-| `conversation_id`     | বিদ্যমান conversation-এর জন্য explicit UUID                      |
-| `parent_message_uuid` | parent assistant message-এর জন্য explicit UUID                   |
-| `timezone`            | বৈধ IANA time-zone নাম                                           |
-| `locale`              | গঠনগতভাবে বৈধ locale                                             |
-| `tool_states`         | ঐচ্ছিক account tool-state array, সর্বোচ্চ 128টি entry            |
+যদি `orgId` অনুপস্থিত থাকে, নির্বাহক `GET https://claude.ai/api/organizations` কল করে এবং প্রমাণীকৃত Claude ওয়েব সেশন (`open-sse/executors/claude-web.ts:141`) দ্বারা প্রত্যাবর্তিত প্রথম সংস্থাটি ব্যবহার করে। এটি বন্ধ হয়ে যায় যখন কোন বৈধ সংস্থা ফেরত না আসে, রিপোর্টগুলি 401 হিসাবে সেশন অনুমোদনকে প্রত্যাখ্যান করে এবং একটি প্রমাণীকরণ ব্যর্থতা থেকে একটি Cloudflare চ্যালেঞ্জকে আলাদা করে।
 
-প্রস্তুত করা অনুরোধ দুটি upstream endpoint-এর একটিকে ব্যবহার করে
-(`open-sse/executors/claude-web.ts:203`):
+### কথোপকথন অপারেশন
 
-- একটি নতুন অথবা follow-up turn পাঠানো হয়
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion`-এ।
-- একটি retry পাঠানো হয়
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion`-এ।
+ঐচ্ছিক শীর্ষ-স্তরের `claude_web` অবজেক্ট কঠোর। অজানা ক্ষেত্র প্রত্যাখ্যান করা হয়. এর গৃহীত ক্ষেত্রগুলি `open-sse/executors/claude-web/session.ts:50` তে সংজ্ঞায়িত করা হয়েছে:
 
-একটি নতুন turn-এ `create_conversation_params` অন্তর্ভুক্ত থাকে। cached অথবা explicitly linked follow-up-এ `parent_message_uuid` অন্তর্ভুক্ত থাকে এবং `create_conversation_params` বাদ দেওয়া হয়। Retry-এর জন্য conversation এবং parent-message state উভয়ই আবশ্যক এবং এতে কোনো prompt পাঠানো হয় না
-(`open-sse/executors/claude-web/session.ts:254`)। নতুন conversation প্রমাণীকৃত UI-কে `/new`-এ খোলে; cached অথবা explicitly linked follow-up নির্দিষ্ট conversation page-টি খোলে
-(`open-sse/executors/claude-web/session.ts:324`)।
+| মাঠ                   | অর্থ                                                                   |
+| --------------------- | ---------------------------------------------------------------------- |
+| `operation`           | ডিফল্টরূপে`completion` ; পুনরায় চেষ্টা করার জন্য `retry` ব্যবহার করুন |
+| `conversation_id`     | একটি বিদ্যমান কথোপকথনের জন্য স্পষ্ট UUID                               |
+| `parent_message_uuid` | অভিভাবক সহকারী বার্তার জন্য স্পষ্ট UUID                                |
+| `timezone`            | বৈধ IANA টাইম-জোন নাম                                                  |
+| `locale`              | কাঠামোগতভাবে বৈধ লোকেল                                                 |
+| `tool_states`         | ঐচ্ছিক অ্যাকাউন্ট টুল-স্টেট অ্যারে, 128 এন্ট্রিতে সীমাবদ্ধ             |
 
-Conversation state হলো SHA-256 account scope এবং canonical caller transcript দ্বারা key করা একটি in-memory cache। Entry-গুলোর মেয়াদ 30 মিনিট পর শেষ হয় এবং cache-টি সর্বোচ্চ 5,000টি entry-তে সীমাবদ্ধ
-(`open-sse/executors/claude-web/session.ts:12`)। strict stream parser `message_stop` পর্যবেক্ষণ করার পরেই কেবল state commit করা হয়; process restart হলে তা বাতিল হয়ে যায়। cache miss হলে, আগের message-গুলো নীরবে বাদ না দিয়ে একটি multi-message request-কে একটি recovery prompt-এ serialize করা হয়।
+প্রস্তুত অনুরোধ দুটি আপস্ট্রিম এন্ডপয়েন্টের একটি ব্যবহার করে (`open-sse/executors/claude-web.ts:203`):
 
-Locale এবং time zone এই অগ্রাধিকার অনুসরণ করে: request-এর `claude_web` value, connection value, runtime value, তারপর locale-এর জন্য `en-US` অথবা time zone-এর জন্য `UTC`
-(`open-sse/executors/claude-web/session.ts:218`)।
+- `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion` তে একটি নতুন বা ফলো-আপ পালা পোস্ট।
+- `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion` তে পোস্ট করার জন্য আবার চেষ্টা করুন।
 
-### Tool এবং request payload
+একটি নতুন মোড় `create_conversation_params` অন্তর্ভুক্ত. একটি ক্যাশে বা স্পষ্টভাবে লিঙ্কযুক্ত ফলো-আপে `parent_message_uuid` অন্তর্ভুক্ত থাকে এবং `create_conversation_params` বাদ দেয়। পুনরায় চেষ্টা করার জন্য কথোপকথন এবং অভিভাবক-বার্তা উভয় অবস্থার প্রয়োজন হয় এবং কোন প্রম্পট পাঠায় না (`open-sse/executors/claude-web/session.ts:254`)। নতুন কথোপকথন `/new` এ প্রমাণীকৃত UI খুলবে; ক্যাশে বা স্পষ্টভাবে লিঙ্কযুক্ত ফলো-আপগুলি সঠিক কথোপকথন পৃষ্ঠাটি খুলবে (`open-sse/executors/claude-web/session.ts:324`)।
 
-Direct request কেবল caller-এর সরবরাহ করা গঠনগতভাবে বৈধ OpenAI function tool রূপান্তর করে। কোনো কৃত্রিম static default tool list নেই
-(`open-sse/executors/claude-web/payload.ts:102`)।
+কথোপকথন অবস্থা হল একটি ইন-মেমরি ক্যাশে যা একটি SHA-256 অ্যাকাউন্ট স্কোপ এবং ক্যানোনিকাল কলার ট্রান্সক্রিপ্ট দ্বারা চাবি করা হয়। 30 মিনিটের পরে এন্ট্রির মেয়াদ শেষ হয়ে যায় এবং ক্যাশে 5,000 এন্ট্রিতে ক্যাপ করা হয় (`open-sse/executors/claude-web/session.ts:12`)। কঠোর স্ট্রীম পার্সার `message_stop` পর্যবেক্ষণ করার পরেই রাষ্ট্র প্রতিশ্রুতিবদ্ধ হয়; প্রসেস রিস্টার্ট হলে তা বাতিল করুন। একটি ক্যাশে মিস হলে, একটি মাল্টি-মেসেজ রিকোয়েস্ট আগের মেসেজগুলিকে নীরবে ড্রপ করার পরিবর্তে একটি পুনরুদ্ধার প্রম্পটে সিরিয়ালাইজ করা হয়।
 
-এর পরিবর্তে browser request প্রমাণীকৃত UI request capture করে এবং এর account tool, tool state ও personalized style ধরে রাখে। প্রস্তুত করা conversation, model, reasoning, prompt এবং message UUID field তারপরও captured request-কে override করে
-(`open-sse/executors/claude-web/browserTransport.ts:175`)। Browser template-গুলো account, organization, cookie, locale এবং time zone-এর hash অনুযায়ী scoped এবং 30 মিনিট পর মেয়াদোত্তীর্ণ হয়
-(`open-sse/executors/claude-web/browserTransport.ts:11`,
-`open-sse/executors/claude-web/browserTransport.ts:158`)। কোনো direct request-এ caller tool না থাকলে, সেটি ওই scoped template পুনরায় ব্যবহার করতে পারে; explicit caller tool অগ্রাধিকার পায়
-(`open-sse/executors/claude-web/browserTransport.ts:214`)।
+লোকেল এবং সময় অঞ্চল এই অগ্রাধিকার ব্যবহার করে: `claude_web` মান, সংযোগ মান, রানটাইম মান, তারপর লোকেলের জন্য `en-US` বা সময় অঞ্চলের জন্য `UTC` অনুরোধ করুন (`open-sse/executors/claude-web/session.ts:218`)।
 
-### Transport নির্বাচন
+### সরঞ্জাম এবং অনুরোধ পেলোড
 
-ডিফল্ট path হলো `sendClaudeWebDirect()`, যা configured Chrome 146 profile এবং সরবরাহ করা cookie দিয়ে `tlsFetchClaude()` কল করে (`open-sse/services/claudeTlsClient.ts:23`)। এটি কোনো solver চালু করে না অথবা বিকল্প cookie তৈরি করে না।
+সরাসরি অনুরোধ কলকারীর দ্বারা সরবরাহ করা কাঠামোগতভাবে বৈধ OpenAI ফাংশন সরঞ্জামগুলিকে রূপান্তরিত করে। কোন বানোয়াট স্ট্যাটিক ডিফল্ট টুল তালিকা নেই (`open-sse/executors/claude-web/payload.ts:102`)।
 
-অ্যাকাউন্ট-স্কোপড ব্রাউজার অ্যাডাপ্টারকে প্রাথমিক ট্রান্সপোর্ট করতে `WEB_COOKIE_USE_BROWSER`-কে `1`, `true`, অথবা `on`-এ সেট করুন। স্বীকৃত Cloudflare 403 চ্যালেঞ্জের ক্ষেত্রে সরাসরি ট্রান্সপোর্ট থেকে ব্রাউজার অ্যাডাপ্টারে ফলব্যাক করার অনুমতি দিতে `OMNIROUTE_BROWSER_POOL`-কে একই মানগুলোর যেকোনো একটিতে সেট করুন (`open-sse/executors/claude-web.ts:195`)। অন্যান্য HTTP ব্যর্থতা সেই ফলব্যাক ট্রিগার করে না।
+ব্রাউজার অনুরোধগুলি এর পরিবর্তে প্রমাণীকৃত UI অনুরোধ ক্যাপচার করে এবং এর অ্যাকাউন্ট টুল, টুল স্টেট এবং ব্যক্তিগতকৃত শৈলী ধরে রাখে। প্রস্তুত কথোপকথন, মডেল, যুক্তি, প্রম্পট, এবং বার্তা UUID ক্ষেত্রগুলি এখনও ক্যাপচার করা অনুরোধ (`open-sse/executors/claude-web/browserTransport.ts:175`) ওভাররাইড করে। ব্রাউজার টেমপ্লেটগুলি অ্যাকাউন্ট, সংস্থা, কুকি, লোকেল এবং সময় অঞ্চলের হ্যাশ দ্বারা স্কোপ করা হয় এবং 30 মিনিটের পরে মেয়াদ শেষ হয়ে যায় (`open-sse/executors/claude-web/browserTransport.ts:11`, `open-sse/executors/claude-web/browserTransport.ts:158`)। যখন একটি সরাসরি অনুরোধে কোন কলার টুল থাকে না, তখন এটি সেই স্কোপড টেমপ্লেটটি পুনরায় ব্যবহার করতে পারে; স্পষ্ট কলার টুল অগ্রাধিকার নেয় (`open-sse/executors/claude-web/browserTransport.ts:214`)।
 
-ব্রাউজার অ্যাডাপ্টার একই পুলড Playwright কনটেক্সটের মধ্যে কুকি রাখে, উপরে বর্ণিত স্কোপড হ্যাশড কী ব্যবহার করে এবং সেই কনটেক্সট থেকেই কমপ্লিশন পাঠায় (`open-sse/executors/claude-web/browserTransport.ts:444`)। এটি কখনোই ব্রাউজারে সমাধান করা কোনো কুকি সরাসরি TLS ক্লায়েন্টে এক্সপোর্ট করে না। ব্রাউজার রিট্রাইয়ের জন্য একই প্রকৃত Playwright কনটেক্সটের সঙ্গে যুক্ত, মেয়াদোত্তীর্ণ নয় এমন একটি UI টেমপ্লেট প্রয়োজন (`open-sse/executors/claude-web/browserTransport.ts:467`)। ব্রাউজার রেসপন্স রিডগুলো প্রমাণীকৃত পেজে ক্রমবর্ধমানভাবে চলে, রিকোয়েস্ট বাতিলকরণ মেনে চলে এবং 16 MiB অতিক্রম করার সঙ্গে সঙ্গেই আপস্ট্রিম বডি বাতিল করে (`open-sse/executors/claude-web/browserTransport.ts:259`)।
+### পরিবহন নির্বাচন
 
-এক্সিকিউটর শেয়ার করা রিকোয়েস্ট লগারে একটি সংবেদনশীল তথ্য-মোছা অডিট প্রজেকশন ফেরত দেয়: organization, conversation এবং message UUID, প্রম্পট টেক্সট, টুলের সংজ্ঞা, কুকি এবং ডিভাইস শনাক্তকারী বাদ দেওয়া হয় (`open-sse/executors/claude-web.ts:237`, `open-sse/executors/claude-web.ts:252`)। ট্রান্সপোর্ট এক্সসেপশনগুলোও নিক্ষিপ্ত মেসেজের পরিবর্তে একটি সাধারণ সংযোগ ত্রুটি ফেরত দেয়।
+ডিফল্ট পাথ হল `sendClaudeWebDirect()`, যা কনফিগার করা Chrome 146 প্রোফাইল এবং সরবরাহ করা কুকি (`open-sse/services/claudeTlsClient.ts:23`) সহ `tlsFetchClaude()` কল করে। এটি একটি সমাধানকারী চালু করে না বা প্রতিস্থাপন কুকি তৈরি করে না।
 
-### SSE-এর আচরণ
+অ্যাকাউন্ট-স্কোপড ব্রাউজার অ্যাডাপ্টারকে প্রাথমিক পরিবহন করতে `WEB_COOKIE_USE_BROWSER` `1`, `true`, বা `on` এ সেট করুন। একটি স্বীকৃত Cloudflare 403 চ্যালেঞ্জকে সরাসরি পরিবহন থেকে ব্রাউজার অ্যাডাপ্টারে (`open-sse/executors/claude-web.ts:195`) ফিরে আসার অনুমতি দিতে একই মানগুলির একটিতে `OMNIROUTE_BROWSER_POOL` সেট করুন। অন্যান্য HTTP ব্যর্থতা সেই ফলব্যাককে ট্রিগার করে না।
 
-`createClaudeWebResponse()` LF বা CRLF ফ্রেমিং এবং বহু-লাইনের `data:` ফিল্ড পরিচালনা করে। এটি টেক্সট ডেল্টাকে `content`-এ, চিন্তার ডেল্টাকে `reasoning_content`-এ এবং পরিচিত মেটাডেটা ইভেন্টকে `claude_web` রেসপন্স এক্সটেনশনে ম্যাপ করে। প্রতিটি মেটাডেটা ইভেন্টকে তার নিজস্ব ফিল্ড অ্যালাউলিস্টের মাধ্যমে প্রজেক্ট করা হয় (`open-sse/executors/claude-web/stream.ts:37`)। conversation, parent-message, assistant-message এবং operation মেটাডেটাও `X-OmniRoute-Claude-Web-*` হেডারে ফেরত দেওয়া হয় (`open-sse/executors/claude-web/stream.ts:364`)।
+ব্রাউজার অ্যাডাপ্টার একই পুল করা Playwright প্রসঙ্গে কুকিজ রাখে, উপরে বর্ণিত স্কোপড হ্যাশড কী ব্যবহার করে এবং সেই প্রসঙ্গ (`open-sse/executors/claude-web/browserTransport.ts:444`) থেকে সম্পূর্ণতা পাঠায়। এটি সরাসরি TLS ক্লায়েন্টে ব্রাউজার-সমাধান করা কুকি রপ্তানি করে না। ব্রাউজার পুনঃপ্রচারের জন্য একই প্রকৃত Playwright প্রসঙ্গ (`open-sse/executors/claude-web/browserTransport.ts:467`) এর সাথে আবদ্ধ একটি মেয়াদোত্তীর্ণ UI টেমপ্লেট প্রয়োজন। ব্রাউজার প্রতিক্রিয়া ক্রমবর্ধমানভাবে প্রমাণীকৃত পৃষ্ঠায় সঞ্চালিত হয়, অনুরোধ বাতিলকে সম্মান করে এবং 16 MiB (`open-sse/executors/claude-web/browserTransport.ts:259`) অতিক্রম করার সাথে সাথে আপস্ট্রিম বডি বাতিল করে।
 
-বিকৃত JSON, আপস্ট্রিম `error` ইভেন্ট, অজানা ইভেন্ট টাইপ, অবৈধ ক্রম, কনটেন্ট-ব্লক অমিল অথবা `message_stop`-এর আগে EOF ঘটলে পার্সার নিরাপদভাবে ব্যর্থ হয়। স্ট্রিমিং আউটপুট একটি ফিনিশ চাঙ্ক এবং একটি `[DONE]` নির্গত করে; বাফার করা আউটপুট একই পার্সার ব্যবহার করে। পার্সার `message_stop`-কে অবিলম্বে চূড়ান্ত হিসেবে বিবেচনা করে, পরবর্তী আপস্ট্রিম ডেটা বাতিল করে এবং ডাউনস্ট্রিম বাতিলকরণ আপস্ট্রিম রিডারে ছড়িয়ে দেয় (`open-sse/executors/claude-web/stream.ts:461`, `open-sse/executors/claude-web/stream.ts:563`)। অসমাপ্ত SSE লাইন এবং জমা হওয়া ইভেন্টগুলো 1 MiB-তে সীমাবদ্ধ রাখা হয় (`open-sse/executors/claude-web/stream.ts:17`, `open-sse/executors/claude-web/stream.ts:62`)।
+নির্বাহক শেয়ার্ড রিকোয়েস্ট লগারে একটি রিডাক্টেড অডিট প্রজেকশন ফেরত দেয়: সংগঠন, কথোপকথন এবং বার্তা UUIDs, প্রম্পট টেক্সট, টুল সংজ্ঞা, কুকিজ এবং ডিভাইস শনাক্তকারী বাদ দেওয়া হয় (`open-sse/executors/claude-web.ts:237`, `open-sse/executors/claude-web.ts:252`)। পরিবহন ব্যতিক্রমগুলি থ্রো করা বার্তার পরিবর্তে একটি জেনেরিক সংযোগ ত্রুটি ফিরিয়ে দেয়।
 
-### ফাইলসমূহ
+### SSE আচরণ
+
+`createClaudeWebResponse()` LF বা CRLF ফ্রেমিং এবং মাল্টিলাইন `data:` ফিল্ড পরিচালনা করে। এটি `content` তে টেক্সট ডেল্টা, চিন্তা ডেল্টা থেকে `reasoning_content`, এবং `claude_web` রেসপন্স এক্সটেনশনে পরিচিত মেটাডেটা ইভেন্ট ম্যাপ করে। প্রতিটি মেটাডেটা ইভেন্ট তার নিজস্ব ক্ষেত্র অনুমোদিত তালিকার মাধ্যমে প্রজেক্ট করা হয় (`open-sse/executors/claude-web/stream.ts:37`)। কথোপকথন, অভিভাবক-বার্তা, সহকারী-বার্তা, এবং অপারেশন মেটাডেটাও `X-OmniRoute-Claude-Web-*` হেডারে (`open-sse/executors/claude-web/stream.ts:364`) ফেরত দেওয়া হয়।
+
+বিকৃত JSON, আপস্ট্রিম `error` ইভেন্ট, অজানা ইভেন্টের ধরন, অবৈধ ক্রম, বিষয়বস্তু-ব্লক অমিল, বা EOF এর আগে `message_stop` এ পার্সার ব্যর্থ হয়। স্ট্রিমিং আউটপুট একটি ফিনিশ খণ্ড এবং একটি `[DONE]` নির্গত করে; বাফার আউটপুট একই পার্সার ব্যবহার করে। পার্সার অবিলম্বে `message_stop` টার্মিনাল হিসাবে বিবেচনা করে, আপস্ট্রিম ডেটার পিছনে থাকা বাতিল করে এবং আপস্ট্রিম রিডার (`open-sse/executors/claude-web/stream.ts:461`, `open-sse/executors/claude-web/stream.ts:563`) এর কাছে ডাউনস্ট্রিম বাতিলকরণ প্রচার করে। অনির্বাচিত SSE লাইন এবং সঞ্চিত ঘটনাগুলি 1 MiB (`open-sse/executors/claude-web/stream.ts:17`, `open-sse/executors/claude-web/stream.ts:62`) এ সীমাবদ্ধ করা হয়েছে।
+
+### ফাইল
 
 | ফাইল                                                     | উদ্দেশ্য                               |
 | -------------------------------------------------------- | -------------------------------------- |
-| `open-sse/config/providers/registry/claude/web/index.ts` | স্ট্যাটিক প্রোভাইডার মডেল রেজিস্ট্রি   |
-| `open-sse/executors/claude-web.ts`                       | এক্সিকিউটর অর্কেস্ট্রেশন               |
-| `open-sse/executors/claude-web/payload.ts`               | পেলোড ও টুল রূপান্তর                   |
-| `open-sse/executors/claude-web/session.ts`               | টার্ন স্টেট ও ট্রান্সক্রিপ্ট ক্যাশ     |
-| `open-sse/executors/claude-web/transport.ts`             | সরাসরি ট্রান্সপোর্ট অ্যাডাপ্টার        |
+| `open-sse/config/providers/registry/claude/web/index.ts` | স্ট্যাটিক প্রদানকারী মডেল রেজিস্ট্রি   |
+| `open-sse/executors/claude-web.ts`                       | নির্বাহক অর্কেস্ট্রেশন                 |
+| `open-sse/executors/claude-web/payload.ts`               | পেলোড এবং টুল রূপান্তর                 |
+| `open-sse/executors/claude-web/session.ts`               | রাজ্য এবং প্রতিলিপি ক্যাশে চালু করুন   |
+| `open-sse/executors/claude-web/transport.ts`             | সরাসরি পরিবহন অ্যাডাপ্টার              |
 | `open-sse/executors/claude-web/browserTransport.ts`      | অ্যাকাউন্ট-স্কোপড ব্রাউজার অ্যাডাপ্টার |
 | `open-sse/executors/claude-web/stream.ts`                | কঠোর SSE অনুবাদ                        |
-| `open-sse/services/claudeTlsClient.ts`                   | নেটিভ TLS ট্রান্সপোর্ট                 |
-| `open-sse/services/browserPool.ts`                       | পুলড Playwright কনটেক্সট               |
+| `open-sse/services/claudeTlsClient.ts`                   | নেটিভ TLS পরিবহন                       |
+| `open-sse/services/browserPool.ts`                       | পুল করা Playwright প্রসঙ্গ             |
 
-### পরীক্ষা
+### টেস্টিং
 
-প্রকৃত ক্রেডেনশিয়াল ছাড়াই নির্ধারিত Claude Web স্যুট চালান:
+প্রকৃত শংসাপত্র ছাড়াই নির্ধারক Claude ওয়েব স্যুট চালান:
 
 ```powershell
 node --import tsx/esm --test tests/unit/claude-web-auto-refresh.test.ts tests/unit/claude-web-browser-transport.test.ts tests/unit/claude-web-executor-split.test.ts tests/unit/claude-web-live-alignment.test.ts tests/unit/claude-web-payload-runtime.test.ts tests/unit/claude-web-session.test.ts tests/unit/claude-web-sonnet5-registry-6209.test.ts tests/unit/claude-web-stream.test.ts tests/unit/claude-web-transport.test.ts tests/unit/claude-web.test.ts tests/unit/issue-6662-repro.test.ts
 ```
 
-`tests/unit/claude-web-auto-refresh.test.ts`-এর Playwright-নির্ভর কেসগুলো স্পষ্টভাবে এড়িয়ে যাওয়া হয়েছে। এই রিপোজিটরিতে বর্তমানে ক্রেডেনশিয়ালযুক্ত Claude Web লাইভ-টেস্ট স্ক্রিপ্ট সংজ্ঞায়িত নেই, তাই এড়িয়ে যাওয়া কেসগুলো রানটাইম প্রমাণ নয়।
+`tests/unit/claude-web-auto-refresh.test.ts` তে নাট্যকার-নির্ভর মামলাগুলি স্পষ্টভাবে বাদ দেওয়া হয়েছে। এই সংগ্রহস্থলটি বর্তমানে একটি শংসাপত্রযুক্ত Claude ওয়েব লাইভ-টেস্ট স্ক্রিপ্ট সংজ্ঞায়িত করে না, তাই এই বাদ দেওয়া কেসগুলি রানটাইম প্রমাণ নয়।
 
 ### সেটআপ
 
-1. `npm run dev` অথবা একটি বিল্ট ইনস্টলেশন দিয়ে OmniRoute চালু করুন।
-2. Dashboard → Providers → Add Provider খুলুন।
-3. Web Cookie ক্যাটাগরি এবং Claude Web নির্বাচন করুন।
-4. প্রমাণীকৃত `claude.ai` রিকোয়েস্ট থেকে কপি করা সম্পূর্ণ Cookie হেডার পেস্ট করুন।
+1. `npm run dev` বা একটি বিল্ট ইনস্টলেশন দিয়ে OmniRoute শুরু করুন।
+2. ড্যাশবোর্ড → প্রোভাইডার → অ্যাড প্রোভাইডার খুলুন।
+3. ওয়েব কুকি বিভাগ এবং Claude ওয়েব নির্বাচন করুন।
+4. একটি প্রমাণীকৃত `claude.ai` অনুরোধ থেকে অনুলিপি করা সম্পূর্ণ কুকি শিরোনাম পেস্ট করুন।

@@ -6,7 +6,7 @@
 
 > **Az igazság forrása:** `electron/` munkaterület
 
-OmniRoute egy többplatformos asztali alkalmazást (Windows / macOS / Linux) szállít, amelyre épül**Electron 41** +** elektronépítő 26.10** . Az asztali alkalmazás a Next.js önálló kiszolgálót gyermekfolyamatként hozza létre, egy `BrowserWindow` mutat rá, és hozzáad egy rendszertálcát, automatikus frissítőt, IPC hidat és nulla konfigurációs titkos rendszerindítót.
+OmniRoute egy többplatformos asztali alkalmazást (Windows / macOS / Linux) szállít, amelyre épül**Electron 45** +** elektronépítő 26.18** . Az asztali alkalmazás a Next.js önálló kiszolgálót gyermekfolyamatként hozza létre, egy `BrowserWindow` mutat rá, és hozzáad egy rendszertálcát, automatikus frissítőt, IPC hidat és nulla konfigurációs titkos rendszerindítót.
 
 ## Építészet
 
@@ -31,15 +31,15 @@ OmniRoute egy többplatformos asztali alkalmazást (Windows / macOS / Linux) sz�
 
 ## Verziók
 
-`electron/package.json` ból megerősítve:
+Megerősítve `electron/package.json` tól:
 
 | Csomag                 | Változat                                                          |
 | ---------------------- | ----------------------------------------------------------------- |
-| `electron`             | `^43.4.1`                                                         |
-| `electron-builder`     | `^26.15.3`                                                        |
-| `electron-updater`     | `^6.8.9`                                                          |
-| `better-sqlite3`       | root `^13.0.2` (Node-API előre építi — nincs Electron újraépítés) |
-| Az alkalmazás verziója | `3.8.0`                                                           |
+| `electron`             | `^45.8.2`                                                         |
+| `electron-builder`     | `^26.18.0`                                                        |
+| `electron-updater`     | `^6.8.11`                                                         |
+| `better-sqlite3`       | root `^13.0.3` (Node-API előre építi — nincs Electron újraépítés) |
+| Az alkalmazás verziója | `3.8.56`                                                          |
 | Alkalmazásazonosító    | `online.omniroute.desktop`                                        |
 | Termék neve            | `OmniRoute`                                                       |
 
@@ -236,6 +236,44 @@ Futtassa `npm ci --ignore-scripts` `electron/`. Az asztali zárolási fájl nem 
 | Linux   | AppImage + DEB (x64 + arm64)              |
 
 NSIS beállítások: `oneClick: false`, lehetővé teszi a felhasználó számára a telepítési könyvtár kiválasztását, létrehozza az Asztal és a Start menü parancsikonjait.
+
+### Microsoft Store kiadás
+
+Építsd meg az x64 MSIX t Windows. Miután lefoglalta az alkalmazást a Partnerközpontban, másolja ki a csomagazonosító nevét, a kiadó megkülönböztető nevét és a megjelenítő megjelenített nevét az alkalmazás azonosító adataiból. A root és Electron függőség telepítése után futtassa ezeket a parancsokat a PowerShell repo gyökérkönyvtárából.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+A Store build szakaszba hozza az önálló csomagot, és a `.msix` `.build/electron-store/`-re írja. Az Áruház aláírja a beküldött csomagot, ha nem adtak át aláíró tanúsítványt. Az alkalmazás ikonjának `node scripts/build/generate-appx-tiles.mjs` vel történő módosítása után generálja újra a mozaikképeket.
+
+Az áruházi csomagok automatikusan engedélyezik ezt a kiadást. A Store korlátozások gyakorlásához egy normál asztali buildben állítsa be `OMNIROUTE_STORE_EDITION=1` vagy `true` értéket a Electron főfolyamat-környezetben az indítás előtt. A fő folyamat beállítja a beágyazott szerver kiadását. Csak akkor használja `.env` vagy `server.env` ehhez a jelzőhöz, ha a szervert önállóan futtatja.
+
+A Store-kiadás letiltja az asztali automatikus indítást, MITM és a forgalomelfogó vezérlőket, a felügyelt cloudflared alagutat (bináris letöltés és indítás), valamint a Tailscale telepítőt. ngrok és a már telepített Tailscale kliens elérhető marad. Blokkolja `/api/services` alatti beágyazott szolgáltatáskezelőkhöz intézett összes kérést, kihagyja a beágyazott szolgáltatás automatikus indítását, és elérhetetlennek jelöli a tárolt modelleket. `/api/local` (helyi szolgáltatásindítók), `/api/vnc-session` és `/api/system/version` alatti mutációkat is blokkolja.
+
+A Store-kiadás blokkolja a beépülő modulok piacterén történő telepítését `POST /api/plugins/marketplace/install` keresztül, és blokkolja a CLIProxyAPI frissítések keresését `/api/version-manager/check-update` nél a kezelési szabályzat által kezelt minden HTTP metódusnál, beleértve `GET` is. A telepített bővítmények és a helyi mappákból származó bővítmények továbbra is elérhetők. A cloudflared és AgentBridge helyi állapotleolvasása továbbra is elérhető. A beépített `eval_code` és `execute_command` képességek elutasítják a kéréseket a sandbox tároló elindítása előtt.
+
+Ha egy vezérlő le van tiltva, az irányítópulton a „Nem érhető el a Microsoft Store kiadásban” üzenet jelenik meg. ahelyett, hogy hagyná kudarcot a cselekvés. Az értesítés megjelenik a Antigravity MITM kártyán, a Cloudflare tunnel és Tailscale telepítési műveletekben, az Agent Bridge, a Traffic Inspector és a beágyazott szolgáltatások oldalain, valamint a készségek homokozóján.
+
+A Microsoft Store alkalmazásfrissítéseket szállít. Az irányítópult kihagyja a kiadáskereséseket, és elrejti a frissítési szalaghirdetést és a letöltési hivatkozást. [Microsoft üzletszabályzat](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
+
+A műszerfal elrejti a kezdőlapon található partnerkártyákat (Kimi, Cheaper Inference és OmniCopilot), valamint a Combos oldalon a Kimi kódolási beállítást is.
+
+A Store kiadásban Claude Code, GitHub Copilot CLI és Codex CLI automatikus verziókereséséhez aktív kapcsolat szükséges a megfelelő szolgáltatóhoz. OpenRouter szolgáltató statisztikái igény szerint frissülnek, az induló modell-katalógus bemelegítése pedig kihagyja az élő AI Horde frissítést. Az irányítópult és a dokumentációs nyelvválasztók csomagolt jelzőket használnak, az npm globális előtag észlelése pedig letiltja az npm frissítési értesítőjét.
+
+#### Az .msix felépítése
+
+Miután a munkafolyamat a lerakat alapértelmezett ágán van, nyissa meg** Műveletek → Build Microsoft Tárolás MSIX → Munkafolyamat futtatása** . Másolja ki az értékeket az alkalmazásból** Termékmenedzsment → Termékazonosító** oldalon a Partnerközpontban.
+
+- `msstore_identity_name` — `Package/Identity/Name`
+- `msstore_publisher` — `Package/Identity/Publisher`
+- `msstore_publisher_display_name` — `Package/Properties/PublisherDisplayName`
+
+Miután a futás sikeres volt, töltse le `omniroute-store-msix` innen** Műtárgyak** . Az előjel nélküli x64 `.msix` tartalmazza, és három napig megőrzi.
 
 ## Füstvizsgálati csomagolt összeállítás
 

@@ -125,7 +125,7 @@ async function statLogFile(directory: string, name: string): Promise<LogFile | n
     if (!stat.isFile() || stat.isSymbolicLink() || stat.size > BigInt(Number.MAX_SAFE_INTEGER))
       return null;
     return { name, id: identity(stat), size: Number(stat.size), mtime: Number(stat.mtimeMs) };
-  } catch (error) {
+  } catch (error: unknown) {
     if (!isMissing(error)) throw error;
     return null;
   }
@@ -150,7 +150,7 @@ async function collectLogFiles(
       const file = await statLogFile(directory, entry.name);
       if (file) files.push(file);
     }
-  } catch (error) {
+  } catch (error: unknown) {
     if (!isMissing(error)) throw error;
   }
   return { files, truncated };
@@ -297,6 +297,10 @@ function buildEntry(
     ...(entry.correlationId !== undefined ? { correlationId: stringify(entry.correlationId) } : {}),
   };
 }
+function isLogRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 function normalize(
   raw: Buffer,
   file: LogFile,
@@ -305,9 +309,8 @@ function normalize(
 ): ConsoleLogEntry | null {
   try {
     // Defense for older logs written before redaction was enabled; PII is not mutated.
-    const value: unknown = redactPayload(JSON.parse(redactSecrets(raw.toString("utf8"))));
-    if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-    const entry = value as Record<string, unknown>;
+    const entry: unknown = redactPayload(JSON.parse(redactSecrets(raw.toString("utf8"))));
+    if (!isLogRecord(entry)) return null;
     const time = entryTime(entry, file, query, until);
     if (time === null) return null;
     const level = entryLevel(entry);
@@ -325,7 +328,7 @@ async function assertActiveLogShape(logPath: string): Promise<void> {
     const active = await lstat(logPath);
     if (!active.isFile() && !active.isSymbolicLink())
       throw new Error("Invalid application log file");
-  } catch (error) {
+  } catch (error: unknown) {
     if (!isMissing(error)) throw error;
   }
 }
@@ -359,7 +362,7 @@ async function scanFile(ctx: ScanContext, file: LogFile, end: number): Promise<v
       if (entry) ctx.entries.push(entry);
       if (ctx.entries.length === ctx.query.limit) break;
     }
-  } catch (error) {
+  } catch (error: unknown) {
     // Rotation/deletion races are explicit, not a false empty success replacing the UI.
     if (isMissing(error)) throw new ConsoleLogHistoryError(410);
     throw error;

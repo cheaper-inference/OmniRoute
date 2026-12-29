@@ -130,7 +130,7 @@ test("cold-cache usage fetch resolves the live IDE version before any quota requ
       accessToken: "warmup-token-live-feed",
       providerSpecificData: {},
     },
-    { forceRefresh: true }
+    { forceRefresh: true, includeWeeklySummary: true }
   );
 
   assert.equal(feedCalls.length, 1, "the release feed is consulted exactly once");
@@ -158,7 +158,7 @@ test("unreachable release feed falls back to the pinned floors and still fetches
       accessToken: "warmup-token-feed-offline",
       providerSpecificData: {},
     },
-    { forceRefresh: true }
+    { forceRefresh: true, includeWeeklySummary: true }
   );
 
   assert.equal(feedCalls.length, 1, "the release feed is attempted once");

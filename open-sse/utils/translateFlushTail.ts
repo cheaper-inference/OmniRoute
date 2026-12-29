@@ -20,6 +20,7 @@ import {
   type RequestUsageBasis,
 } from "./usageTracking.ts";
 import { normalizeArrayContentChunk } from "./arrayContentDelta.ts";
+import type { BareErrorGuard } from "./bareErrorGuard.ts";
 import { markToolFinish } from "../services/sessionManager.ts";
 
 type JsonRecord = Record<string, unknown>;
@@ -50,6 +51,19 @@ export type TranslateFlushTailContext = {
   accumulateContent: (parsed: unknown) => void;
   emitFailureAndAbort: (controller: unknown, parsed: unknown) => boolean;
   translateAndEmit: (controller: unknown, parsed: unknown) => void;
+  /**
+   * Optional `event:`-line hooks (see ./sseEventName.ts). A held tail can carry the
+   * `event:` line of an upstream that names its frames only there (CLOVA v3);
+   * without them the final frame reached the translator unnamed.
+   */
+  consumeLine?: (line: string) => boolean;
+  tagPayload?: (line: string, parsed: unknown) => void;
+  /**
+   * Optional bare-error guard (#23797). It sees every trimmed tail line first and, after the
+   * duplicate/commentary checks, skips a payload that would publish a clean finish while a
+   * bare upstream error is pending.
+   */
+  bareErrorGuard?: Pick<BareErrorGuard, "observeTranslateLine" | "screenTranslated">;
 };
 
 function mergeUsage(state: { usage?: unknown }, extracted: unknown): void {
@@ -99,8 +113,11 @@ function drainOneTailLine(
   context: TranslateFlushTailContext
 ): boolean {
   const trimmed = line.trim();
+  context.bareErrorGuard?.observeTranslateLine(trimmed);
+  if (context.consumeLine?.(trimmed)) return false;
   if (!trimmed) return false;
   const parsed = parseSSELine(trimmed);
+  context.tagPayload?.(trimmed, parsed);
   if (!parsed) return false;
   if (context.emitFailureAndAbort(controller, parsed)) return true;
   if (isSkippedTailLine(parsed, context)) return false;
@@ -124,6 +141,7 @@ function isSkippedTailLine(parsed: unknown, context: TranslateFlushTailContext):
   }
   context.noteReasoning(parsed, context.now());
   if (context.shouldDropCommentary(record)) return true;
+  if (context.bareErrorGuard?.screenTranslated(parsed)) return true;
   if (record.done !== true || !markUpstreamDone(record, context.state)) return false;
   context.noteProviderDone();
   return true;

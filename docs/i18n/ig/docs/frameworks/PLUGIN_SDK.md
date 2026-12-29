@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Nsonaazụ nko bụ patch nwere oke a kapịrị ọnụ. `stream` na-edobe uru anabatara arịrịọ a, yabụ nko enweghị ike ịgbanwee oku n'etiti nkwanye na enweghị nkwanye. A na-enyocha nko na-agbanwe `model` ọzọ megidere iwu nlereanya nke igodo API : a na-etinye ihe nlereanya igodo nwere ike iji mee ihe, na ụdị igodo nwere ike ọ gaghị eji egbochi arịrịọ ahụ nke ejiri akara 403 `plugin_block` (akara log `plugin_body_patch_denied` dekọọ ya). Arịrịọ na-enweghị igodo API, ma ọ bụ igodo na-enweghị iwu nlereanya, anaghị amachibido. Ozi na mpaghara nlele ka nwere ike ịgbanwe.
+
 ### `addMetadata(metadata): PluginResult`
 
 Tinye metadata na mpaghara arịrịọ.
@@ -164,9 +166,9 @@ Ndekọ data ngwa mgbakwunye bụ `plugin-data/<plugin-name>` na-esote mgbọr�
 
 Na-atụgharị ọkọlọtọ na nkwụsịtụ plugins na-agụ faịlụ na-abụghị akwụkwọ ndekọ aha nke ha (dịka ọmụmaatụ modul kpebiri site na nne na nna `node_modules`), dee ebe ọ bụla ma akwụkwọ ndekọ data ha, ma ọ bụ usoro spawn na-enweghị ikwupụta `exec`. Ọbụlagodi na ọkọlọtọ na ngwa mgbakwunye ahụ na-edobe ohere netwọkụ ma na-agba ọsọ dị ka onye ọrụ OmniRoute, yabụ wụnye naanị plugins nke ị tụkwasịrị obi.
 
-## Schema Nhazi
+## Hazie Schema
 
-Kọwaa ntọala ndị enwere ike ịhazi n'ime `configSchema`:
+Kọwaa ntọala nhazi na `configSchema`:
 
 ```json
 {
@@ -179,11 +181,15 @@ Kọwaa ntọala ndị enwere ike ịhazi n'ime `configSchema`:
 }
 ```
 
-Ụdị field: `string`, `number`, `boolean`, `select`
+Ụdị mpaghara: `string`, `number`, `boolean`, `select`
 
-Nhọrọ field: `default`, `min`, `max`, `enum`, `description`
+Nhọrọ ubi: `default`, `min`, `max`, `enum`, `description`
 
-A na-echekwa uru config n'ime database, a pụkwara ịnweta ha site na ibe config nke dashboard.
+A na-echekwa ụkpụrụ nhazi na nchekwa data wee nweta ya site na ibe nhazi dashboard.
+
+Ngwa mgbakwunye diski arụnyere na-enweta nhazi nke ya dị ka `ctx.config` na nko ọ bụla: ndabara `configSchema` nke ụkpụrụ echekwara kpuchiri, gụọ n'oge oku. a na-akpọ `onResponse` dị ka `(ctx, response)` na `onError` dị ka `(ctx, error)`, na `error` belatara na `{ name, message }`; ụkpụrụ abụọ a dịkwa ka `ctx.response` na `ctx.error`.
+
+Ihe `onRequest` na-ede na `ctx.metadata`, laghachi azụ ma ọ bụ na ọ bụghị, na-ahụ `onResponse` na `onError` nke otu arịrịọ ndị ahịa, gụnyere mgbalị ọdịda nke na-awụ `onRequest`. Ihe omume mmecha iyi anaghị eburu metadata: mekọrịta ya site na `requestId`.
 
 ## Events Ndị E Wuru N'ime Ya
 
