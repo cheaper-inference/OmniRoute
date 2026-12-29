@@ -456,7 +456,7 @@ OmniRoute's combo engine supports **22 routing strategies** (declared in `src/sh
 | `cache-optimized`   | Prefer the eligible connection likely to hold the prompt prefix in cache (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                      |
 | `fusion` 🧬         | Fan out to a panel of models in parallel, then synthesize one answer via a judge (see below)                                                                                                                                                                                                                                            |
 | `pipeline`          | Run targets sequentially, threading each step's output into the next step's input; only the final answer is returned (#6396)                                                                                                                                                                                                            |
-| `jev`               | User-ranked preference list; TypeSafe Jev admits which entries run for this request. Winner first, other admitted targets keep your order. Opt-in and paid: called only when `COMBO_JEV_STRATEGY_ENABLED` is on (default off); each call sends a bounded excerpt to api.typesafe.ai. Falls back to your order when unavailable (#15276) |
+| `jev`               | User-ranked preference list; Jev admits which entries run for this request. Winner first, the rest keep your order. Paid: called only when `COMBO_JEV_STRATEGY_ENABLED` is on (default off); each call sends a bounded excerpt, or the search query or page URL, to api.typesafe.ai. Falls back to your order when unavailable (#15276) |
 
 ⭐ = New in v3.8.0 · 🧬 = New in v3.8.36
 
@@ -464,8 +464,15 @@ The `jev` strategy makes paid TypeSafe calls only when `COMBO_JEV_STRATEGY_ENABL
 A stored TypeSafe key alone does not enable it. With the flag off, the combo keeps the
 operator's order without making that call (`open-sse/services/combo/jevAsk.ts`). When OmniRoute
 finds no user text to send, the combo also keeps that order without a call. It reads only
-`messages`, `input` and `prompt`, so this covers a search, a page fetch, a rerank, an embeddings
-request whose `input` is a list, and an image in a conversation with no text.
+`messages`, `input` and `prompt`, so this covers a rerank, an embeddings request whose `input` is
+a list, an image in a conversation with no text, and a search or a page fetch in a combo that
+chose `jev` only for chat.
+
+A combo can also choose `jev` for its `search` or `web-fetch` route. That route sends the search
+query or the page URL to api.typesafe.ai, never the results or the page text. The URL goes without
+its userinfo, its fragment and the query parameters that are not on the allowlist in
+`open-sse/services/combo/jevWebCapabilities.ts`; its path is sent as it is. The provider that Jev
+picks runs first, and every other target stays in your order as fallback.
 
 ### Priority order and request compatibility
 

@@ -84,23 +84,25 @@ test("capability route validation gates strategy jev on search and web-fetch beh
   assert.equal(nonWebRejected.success, false);
 });
 
-test("extractPromptForJevState builds secret-free state for search and web-fetch requests", () => {
-  const searchState = extractPromptForJevState({
+test("extractWebJevState builds secret-free state for search and web-fetch requests", () => {
+  const searchState = extractWebJevState({
     query: "latest AAPL 10-K filing",
     search_type: "news",
     apiKey: "sk-must-never-leak",
     provider_options: { secretHeader: "bearer-top-secret" },
   });
+  assert.ok(searchState);
   assert.equal(searchState, "[search:news] latest AAPL 10-K filing");
   assert.equal(searchState.includes("sk-must-never-leak"), false);
   assert.equal(searchState.includes("bearer-top-secret"), false);
 
-  const fetchState = extractPromptForJevState({
+  const fetchState = extractWebJevState({
     url: "https://alice:super-secret-pw@docs.example.com/guide?api_key=leak123&x-goog-api-key=goog789&section=intro&token=tok456#access_token=fragsecret999",
     format: "markdown",
     content: "PAGE_BODY_MUST_NEVER_BE_SENT",
     apiKey: "fc-secret-key",
   });
+  assert.ok(fetchState);
   assert.equal(fetchState.includes("super-secret-pw"), false);
   assert.equal(fetchState.includes("alice"), false);
   assert.equal(fetchState.includes("leak123"), false);
@@ -134,6 +136,96 @@ test("extractPromptForJevState builds secret-free state for search and web-fetch
   assert.equal(label.includes("alice-personal-account"), false);
   assert.equal(label.includes("brave-search"), true);
 });
+
+test("the chat excerpt never picks up a search query, a page URL or a rerank query", () => {
+  assert.equal(extractPromptForJevState({ query: "private search" }), "");
+  assert.equal(extractPromptForJevState({ url: "https://example.com/private" }), "");
+  assert.equal(extractPromptForJevState({ query: "private rerank", documents: ["a", "b"] }), "");
+});
+
+for (const [endpoint, body, state, models] of [
+  [
+    "search",
+    { query: "private search" },
+    "private search",
+    ["serper-search/web", "brave-search/web"],
+  ],
+  [
+    "web-fetch",
+    { url: "https://example.com/private" },
+    "https://example.com/private",
+    ["firecrawl/fetch", "jina-reader/fetch"],
+  ],
+] as const) {
+  test(`${endpoint} asks TypeSafe only when the combo chose Jev for ${endpoint}`, async () => {
+    process.env[JEV_FLAG] = "true";
+    await providersDb.createProviderConnection({
+      provider: "typesafe",
+      authType: "apikey",
+      apiKey: `ts-${endpoint}-scope-key`,
+      name: `typesafe-${endpoint}-scope`,
+      isActive: true,
+      testStatus: "active",
+    });
+    const config = { maxRetries: 0, disableSessionStickiness: true };
+    const chatOnly = `${endpoint}-chat-only-jev`;
+    const ownRoute = `${endpoint}-own-jev`;
+    await combosDb.createCombo({ name: chatOnly, strategy: "jev", config, models: [...models] });
+    await combosDb.createCombo({
+      name: ownRoute,
+      strategy: "priority",
+      models: [],
+      routes: { [endpoint]: { strategy: "jev", config, models: [...models] } },
+    });
+
+    const sentStates: string[] = [];
+    const fetchMock = mock.method(
+      globalThis,
+      "fetch",
+      async (_input: RequestInfo | URL, init?: RequestInit) => {
+        sentStates.push(String(JSON.parse(String(init?.body ?? "{}")).state));
+        return Response.json({
+          answers: {
+            route: {
+              type: "choice",
+              choice: "jev-option-2",
+              probabilities: { "jev-option-1": 0.05, "jev-option-2": 0.95 },
+              confidence: 0.95,
+            },
+          },
+        });
+      }
+    );
+    const firstProvider = async (name: string) => {
+      const attempted: string[] = [];
+      const response = await runWebEndpointCombo({
+        name,
+        endpoint,
+        request: new Request("http://localhost/v1/web", { method: "POST" }),
+        body: { ...body },
+        policy: { allowed: true, apiKeyInfo: null, rejection: null } as never,
+        allowedConnections: null,
+        dispatch: async (provider) => {
+          attempted.push(provider);
+          return Response.json({ provider });
+        },
+      });
+      assert.equal(response.status, 200);
+      return attempted[0];
+    };
+
+    try {
+      // Jev chosen for chat only: nothing leaves, and the saved order stands.
+      assert.equal(await firstProvider(chatOnly), models[0].split("/")[0]);
+      assert.deepEqual(sentStates, []);
+      // Jev chosen for this endpoint: one question, and its pick runs first.
+      assert.equal(await firstProvider(ownRoute), models[1].split("/")[0]);
+      assert.deepEqual(sentStates, [state]);
+    } finally {
+      fetchMock.mock.restore();
+    }
+  });
+}
 
 test("runWebEndpointCombo routes search via Jev and retains declared fallbacks when winner fails", async () => {
   process.env[JEV_FLAG] = "true";

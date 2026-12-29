@@ -204,6 +204,17 @@ function modelSupportsComboEndpoint(model: unknown, endpoint: ComboEndpoint): bo
   return COMBO_ENDPOINT_MODEL_TAGS[endpoint].some((tag) => supported.includes(tag));
 }
 
+/** Whether the server lets combos ask TypeSafe. A failed or odd response counts as off. */
+async function readJevStrategyFlag(response: Response | null): Promise<boolean> {
+  if (!response?.ok) return false;
+  const data = await response.json().catch(() => null);
+  const flags: Array<{ key?: unknown; effectiveValue?: unknown }> = Array.isArray(data?.flags)
+    ? data.flags
+    : [];
+  const flag = flags.find((entry) => entry?.key === "COMBO_JEV_STRATEGY_ENABLED");
+  return ["true", "1", "yes"].includes(String(flag?.effectiveValue ?? "").toLowerCase());
+}
+
 const STRATEGY_OPTIONS = ROUTING_STRATEGIES.map((strategy) => ({
   value: strategy.value,
   labelKey: strategy.labelKey,
@@ -3052,18 +3063,7 @@ function ComboFormModal({
       }
       const pricingData = pricingRes.ok ? await pricingRes.json() : {};
       const builderData = builderRes.ok ? await builderRes.json() : {};
-      if (flagsRes?.ok) {
-        const flagsData = await flagsRes.json().catch(() => null);
-        const flags = Array.isArray(flagsData?.flags) ? flagsData.flags : [];
-        const jevFlag = flags.find(
-          (entry: { key?: unknown; effectiveValue?: unknown }) =>
-            entry?.key === "COMBO_JEV_STRATEGY_ENABLED"
-        );
-        const rawVal = String(jevFlag?.effectiveValue ?? "").toLowerCase();
-        setJevStrategyFlagOn(rawVal === "true" || rawVal === "1" || rawVal === "yes");
-      } else {
-        setJevStrategyFlagOn(false);
-      }
+      setJevStrategyFlagOn(await readJevStrategyFlag(flagsRes));
 
       const [aliasesData, nodesData] = await Promise.all([aliasesRes.json(), nodesRes.json()]);
       setPricingByProvider(
@@ -4000,7 +4000,7 @@ function ComboFormModal({
                       {getI18nOrFallback(
                         t,
                         "jevPrivacyNote",
-                        "Order is who you trust. TypeSafe Jev chooses which of these models run for each request. The latest user message is sent to TypeSafe for that decision. Store a TypeSafe API key under Providers. Continuations with a live session pin skip Jev and stay on the pinned model."
+                        "Order is who you trust. TypeSafe Jev chooses which of these models run for each request. The latest user message is sent to TypeSafe for that decision; on a web search or web fetch route, the search query or the page URL is sent instead. Store a TypeSafe API key under Providers. Continuations with a live session pin skip Jev and stay on the pinned model."
                       )}
                     </p>
                   </div>

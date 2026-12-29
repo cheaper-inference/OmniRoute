@@ -17,7 +17,6 @@ import {
   type JevHoldReason,
   type JudgeJevResult,
 } from "./jevStrategy.ts";
-import { extractWebJevState } from "./jevWebCapabilities.ts";
 import { TYPESAFE_MAX_CHOICE_OPTIONS, TYPESAFE_MAX_STATE_CHARS } from "../typesafe/systemOne.ts";
 
 export type JevAskResult =
@@ -124,8 +123,6 @@ export function extractPromptForJevState(body: Record<string, unknown> | null | 
   const fromInput = latestResponsesUserInput(body.input);
   if (fromInput !== null) return fromInput;
   if (typeof body.prompt === "string") return body.prompt;
-  const fromWebEndpoint = extractWebJevState(body);
-  if (fromWebEndpoint !== null) return fromWebEndpoint;
   return "";
 }
 
@@ -206,8 +203,9 @@ export async function orderJevComboTargets<T extends JevOrderableTarget>(
     userRank: index,
     label: ports.describeCandidate?.(target) || target.label || target.modelStr,
   }));
-  // The excerpt is empty for a search, a page fetch, a rerank or an image with no text. A choice
-  // made on it is a blind paid call, and it can hold the targets the operator listed as fallback.
+  // The excerpt is empty for a rerank, an image with no text, and a search or a page fetch in a
+  // combo that chose Jev only for chat. A choice made on it is a blind paid call, and it can hold
+  // the targets the operator listed as fallback.
   if (state.trim().length === 0) {
     const judged = judgeJev(candidates, null);
     return toOutcome(

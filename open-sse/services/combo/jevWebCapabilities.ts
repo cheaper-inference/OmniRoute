@@ -6,8 +6,9 @@
  */
 
 import { SEARCH_PROVIDERS } from "../../config/searchRegistry.ts";
+import { extractPromptForJevState } from "./jevOrdering.ts";
 
-export type WebJevEndpoint = "search" | "web-fetch";
+type WebJevEndpoint = "search" | "web-fetch";
 
 const SAFE_FETCH_QUERY_PARAM_RE =
   /^(?:page|p|section|tab|lang|locale|hl|gl|version|v|ver|id|slug|format|sort|order|offset|limit|cursor|q|query|search|topic|category|tag|filter|view|mode)$/i;
@@ -26,15 +27,16 @@ const WEB_FETCH_PROVIDER_DESCRIPTIONS: Readonly<Record<string, string>> = Object
   aimlapi: "AI/ML API — toolbox web page fetch and extraction",
 });
 
-export function isWebJevEndpoint(endpoint: unknown): endpoint is WebJevEndpoint {
+function isWebJevEndpoint(endpoint: unknown): endpoint is WebJevEndpoint {
   return endpoint === "search" || endpoint === "web-fetch";
 }
 
 /**
- * Strip URL userinfo credentials, fragments, and non-allowlisted query parameters so a
- * fetch URL sent to the decision model never leaks embedded tokens, keys, or passwords.
+ * Drop the userinfo, the fragment and every query parameter that is not on the allowlist from a
+ * fetch URL before it goes to the decision model. The path and the allowed parameters are sent as
+ * they are, so a secret placed there still goes out.
  */
-export function sanitizeFetchUrlForJevState(rawUrl: string): string {
+function sanitizeFetchUrlForJevState(rawUrl: string): string {
   const trimmed = rawUrl.trim();
   if (!trimmed) return "";
   try {
@@ -63,27 +65,21 @@ export function sanitizeFetchUrlForJevState(rawUrl: string): string {
  */
 export function extractWebJevState(body: Record<string, unknown>): string | null {
   if (typeof body.query === "string") {
-    const query = body.query.trim();
-    if (!query) return null;
-    const searchType =
-      typeof body.search_type === "string" && body.search_type.trim().length > 0
-        ? body.search_type.trim()
-        : null;
-    return searchType ? `[search:${searchType}] ${query}` : query;
+    return webState("search", body.search_type, body.query.trim());
   }
-
   if (typeof body.url === "string") {
-    const cleanUrl = sanitizeFetchUrlForJevState(body.url);
-    if (!cleanUrl) return null;
-    const format =
-      typeof body.format === "string" && body.format.trim().length > 0 ? body.format.trim() : null;
-    return format ? `[web-fetch:${format}] ${cleanUrl}` : cleanUrl;
+    return webState("web-fetch", body.format, sanitizeFetchUrlForJevState(body.url));
   }
-
   return null;
 }
 
-export type WebJevTargetLike = {
+function webState(endpoint: WebJevEndpoint, detail: unknown, text: string): string | null {
+  if (!text) return null;
+  const tag = typeof detail === "string" ? detail.trim() : "";
+  return tag ? `[${endpoint}:${tag}] ${text}` : text;
+}
+
+type WebJevTargetLike = {
   provider?: string | null;
   providerId?: string | null;
   modelStr: string;
@@ -122,4 +118,33 @@ export function describeWebJevCandidateLabel(
       ? WEB_FETCH_PROVIDER_DESCRIPTIONS[providerId]
       : undefined) ?? `${providerId} — web-fetch provider`
   );
+}
+
+type JevQuestion = {
+  /** Text sent to the decision model. Empty means there is nothing to judge, so no call is made. */
+  state: string;
+  describeCandidate?: (target: WebJevTargetLike) => string;
+  retainDeclaredFallbacks: boolean;
+};
+
+/**
+ * What a Jev combo asks for this request. `capabilityRoute` is set only when the combo has its own
+ * plan for the endpoint (`comboForEndpoint`). A combo that chose Jev just for chat reads only the
+ * chat fields, so its searches and page fetches have nothing to send and keep the saved order.
+ */
+export function buildJevQuestion(
+  capabilityRoute: unknown,
+  body: Record<string, unknown>
+): JevQuestion {
+  if (!isWebJevEndpoint(capabilityRoute)) {
+    return { state: extractPromptForJevState(body), retainDeclaredFallbacks: false };
+  }
+  return {
+    state: extractWebJevState(body) ?? "",
+    describeCandidate: (target) =>
+      target.modelStr.startsWith("combo:")
+        ? target.modelStr
+        : describeWebJevCandidateLabel(target, capabilityRoute),
+    retainDeclaredFallbacks: true,
+  };
 }
