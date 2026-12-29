@@ -78,12 +78,13 @@ test("pricing GET keeps legacy payload by default and exposes source metadata on
   const payload: unknown = await sourceResponse.json();
   assertObject(payload);
   assertMergedPricing(payload.pricing);
-  assert.partialDeepStrictEqual(payload.sourceMap, {
-    "route-provider": {
-      "model-litellm": "litellm",
-      "model-modelsdev": "modelsDev",
-      "model-user": "user",
-    },
-    openai: { "gpt-4o": "default" },
-  });
+  const { sourceMap } = payload;
+  assertObject(sourceMap);
+  const provider = sourceMap["route-provider"];
+  assertObject(provider);
+  assert.equal(provider["model-litellm"], "litellm");
+  assert.equal(provider["model-modelsdev"], "modelsDev");
+  assert.equal(provider["model-user"], "user");
+  assertObject(sourceMap.openai);
+  assert.equal(sourceMap.openai["gpt-4o"], "default");
 });
