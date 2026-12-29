@@ -92,10 +92,41 @@ test("both files are written when nothing fails", async () => {
   fs.rmSync(AUTH_PATH, { force: true });
   fs.writeFileSync(CONFIG_PATH, OLD_CONFIG);
   fs.writeFileSync(AUTH_PATH, OLD_AUTH);
+  // Both start readable by others, so the mode check below proves that the apply narrows them.
+  fs.chmodSync(CONFIG_PATH, 0o644);
+  fs.chmodSync(AUTH_PATH, 0o644);
 
   const response = await post();
 
   assert.equal(response.status, 200);
+  assert.match(fs.readFileSync(CONFIG_PATH, "utf8"), /gpt-5\.6-sol/);
+  assert.equal(JSON.parse(fs.readFileSync(AUTH_PATH, "utf8")).OPENAI_API_KEY, "new-key-value");
+  if (process.platform !== "win32") {
+    for (const file of [CONFIG_PATH, AUTH_PATH]) {
+      assert.equal(fs.statSync(file).mode & 0o777, 0o600, `${file} must be owner-only`);
+    }
+  }
+});
+
+test("an apply still succeeds when the file mode cannot be changed", async (t) => {
+  fs.rmSync(AUTH_PATH, { force: true });
+  fs.writeFileSync(CONFIG_PATH, OLD_CONFIG);
+  fs.writeFileSync(AUTH_PATH, OLD_AUTH);
+  // A file of another user, or a filesystem without modes: the write works, chmod does not.
+  const realChmod = fs.promises.chmod;
+  let refused = 0;
+  t.mock.method(fs.promises, "chmod", async (target: fs.PathLike, mode: fs.Mode) => {
+    if (target === CONFIG_PATH || target === AUTH_PATH) {
+      refused++;
+      throw Object.assign(new Error("operation not permitted"), { code: "EPERM" });
+    }
+    return realChmod(target, mode);
+  });
+
+  const response = await post();
+
+  assert.equal(response.status, 200);
+  assert.ok(refused >= 2, "the apply must have met the failing chmod for both files");
   assert.match(fs.readFileSync(CONFIG_PATH, "utf8"), /gpt-5\.6-sol/);
   assert.equal(JSON.parse(fs.readFileSync(AUTH_PATH, "utf8")).OPENAI_API_KEY, "new-key-value");
 });

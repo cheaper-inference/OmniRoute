@@ -403,8 +403,8 @@ async function applySettings(request: Request) {
     // must not meet old auth. Both files stay owner-only.
     authData.OPENAI_API_KEY = apiKey;
     await writeFilesWithRollback([
-      { path: configPath, content: stringifyCodexConfig(doc), mode: 0o600 },
-      { path: authPath, content: JSON.stringify(authData, null, 2), mode: 0o600 },
+      { path: configPath, content: stringifyCodexConfig(doc) },
+      { path: authPath, content: JSON.stringify(authData, null, 2) },
     ]);
 
     const daemonReload = contextChanged
