@@ -25,6 +25,13 @@ export interface UsePresets extends UsePresetsState {
   remove: (id: string) => Promise<void>;
 }
 
+async function presetRequestError(res: Response): Promise<Error> {
+  const body = (await res.json().catch(() => ({}))) as {
+    error?: { message?: string };
+  };
+  return new Error(body.error?.message ?? `HTTP ${res.status}`);
+}
+
 /**
  * Hook for managing playground presets via REST API.
  * Wraps fetch calls to /api/playground/presets with local state cache.
@@ -40,10 +47,7 @@ export function usePresets(): UsePresets {
     try {
       const res = await fetch("/api/playground/presets");
       if (!res.ok) {
-        const body = (await res.json().catch(() => ({}))) as {
-          error?: { message?: string };
-        };
-        throw new Error(body.error?.message ?? `HTTP ${res.status}`);
+        throw await presetRequestError(res);
       }
       const body = (await res.json()) as { presets: PlaygroundPresetListItem[] };
       setPresets(body.presets ?? []);
@@ -65,10 +69,7 @@ export function usePresets(): UsePresets {
           body: JSON.stringify(input),
         });
         if (!res.ok) {
-          const body = (await res.json().catch(() => ({}))) as {
-            error?: { message?: string };
-          };
-          throw new Error(body.error?.message ?? `HTTP ${res.status}`);
+          throw await presetRequestError(res);
         }
         const created = (await res.json()) as PlaygroundPresetListItem;
         // Refresh the list after mutation.
@@ -95,10 +96,7 @@ export function usePresets(): UsePresets {
           body: JSON.stringify(patch),
         });
         if (!res.ok) {
-          const body = (await res.json().catch(() => ({}))) as {
-            error?: { message?: string };
-          };
-          throw new Error(body.error?.message ?? `HTTP ${res.status}`);
+          throw await presetRequestError(res);
         }
         const updated = (await res.json()) as PlaygroundPresetListItem;
         // Refresh list after mutation.
@@ -123,10 +121,7 @@ export function usePresets(): UsePresets {
           method: "DELETE",
         });
         if (!res.ok && res.status !== 204) {
-          const body = (await res.json().catch(() => ({}))) as {
-            error?: { message?: string };
-          };
-          throw new Error(body.error?.message ?? `HTTP ${res.status}`);
+          throw await presetRequestError(res);
         }
         // Refresh list after mutation.
         await list();
