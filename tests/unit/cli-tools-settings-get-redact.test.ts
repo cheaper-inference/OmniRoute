@@ -37,6 +37,7 @@ const ENV_OVERRIDES: Record<string, string | undefined> = {
   API_KEY_SECRET: "cli-get-redact-api-secret",
   JWT_SECRET: "cli-get-redact-jwt-secret",
   CLI_CLAUDE_BIN: fakeBinary("claude"),
+  CLI_CODEX_BIN: fakeBinary("codex"),
   CLI_CRUSH_BIN: fakeBinary("crush"),
   CLI_JCODE_BIN: fakeBinary("jcode"),
   CLI_OPENCLAW_BIN: fakeBinary("openclaw"),
@@ -58,6 +59,7 @@ const { maskStoredApiKey } = await import("../../src/shared/utils/apiKeyMask.ts"
 // Loaded inside the helper tests, so the route tests above them still run on a tree without it.
 const loadMask = () => import("../../src/app/api/cli-tools/_lib/maskCliConfig.ts");
 const claude = await import("../../src/app/api/cli-tools/claude-settings/route.ts");
+const codex = await import("../../src/app/api/cli-tools/codex-settings/route.ts");
 const crush = await import("../../src/app/api/cli-tools/crush-settings/route.ts");
 const jcode = await import("../../src/app/api/cli-tools/jcode-settings/route.ts");
 const omp = await import("../../src/app/api/cli-tools/omp-settings/route.ts");
@@ -175,6 +177,43 @@ test("jcode-settings GET: the api_key line of the TOML text is masked, the rest 
   assert.equal(body.hasOmniRoute, true);
   assert.equal(body.config, toml.replace(RAW, maskStoredApiKey(RAW) as string));
   assert.ok(!text.includes(RAW), "no raw key in the response");
+});
+
+test("codex-settings GET: the stored key is masked, model and base_url are not", async () => {
+  write(
+    home(".codex", "config.toml"),
+    [
+      'model = "gpt-5.6-sol"',
+      'model_provider = "omniroute"',
+      "[model_providers.omniroute]",
+      'base_url = "http://localhost:20128/v1"',
+      `experimental_bearer_token = "${RAW}"`,
+      "[shell_environment_policy.set]",
+      `OPENAI_API_KEY = "${OTHER_RAW}"`,
+      "",
+    ].join("\n")
+  );
+
+  const { text, body } = await get(codex.GET, "codex-settings");
+  assert.equal(text.includes(RAW), false);
+  assert.equal(text.includes(OTHER_RAW), false);
+  assert.match(body.config, /^model = "gpt-5\.6-sol"$/m);
+  assert.match(body.config, /^base_url = "http:\/\/localhost:20128\/v1"$/m);
+  assert.equal(body.hasOmniRoute, true);
+});
+
+test("codex-settings GET: the stored key is masked in every TOML form", async () => {
+  for (const toml of [
+    `[model_providers.omniroute]\n"experimental_bearer_token" = "${RAW}"\n`,
+    `model_providers = { omniroute = { experimental_bearer_token = "${RAW}" } }\n`,
+    `model_providers."omniroute".experimental_bearer_token = "${RAW}"\n`,
+    `[model_providers.omniroute]\nexperimental_bearer_token = """${RAW}"""\n`,
+  ]) {
+    write(home(".codex", "config.toml"), `model = "gpt-5.6-sol"\n${toml}`);
+    const { text, body } = await get(codex.GET, "codex-settings");
+    assert.equal(text.includes(RAW), false, toml.replace(RAW, "<key>"));
+    assert.match(body.config, /^model = "gpt-5\.6-sol"$/m);
+  }
 });
 
 test("omp-settings GET: the provider apiKey is masked, base URL and discovery are not", async () => {

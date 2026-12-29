@@ -14,19 +14,19 @@
 
 ## 1. المكدس التقني
 
-| المجال               | الخيار                                                                                                                                                     |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| إطار عمل الويب       | **Next.js 16** ‏(App Router، ومخرجات مستقلة، ومن دون برمجيات وسيطة عامة)                                                                                   |
-| اللغة                | **TypeScript 6.0+** — الهدف `ES2022`، و`module: esnext`، و`moduleResolution: bundler`، و`strict: false`                                                    |
+| المجال               | الخيار                                                                                                                                                    |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| إطار عمل الويب       | **Next.js 16** ‏(App Router، ومخرجات مستقلة، ومن دون برمجيات وسيطة عامة)                                                                                  |
+| اللغة                | **TypeScript 6.0+** — الهدف `ES2022`، و`module: esnext`، و`moduleResolution: bundler`، و`strict: false`                                                   |
 | بيئة التشغيل         | **Node.js** ‏`>=22.22.2 <23` أو `>=24.0.0 <27` (يُفرض عبر `engines` + `SUPPORTED_NODE_RANGE`)                                                              |
-| قاعدة البيانات       | **SQLite** عبر `better-sqlite3` (نسخة مفردة، مع تسجيل WAL)                                                                                                 |
-| تطبيق سطح المكتب     | **Electron 41** + ‏`electron-builder` 26.10 (مساحة عمل منفصلة في `electron/`)                                                                              |
+| قاعدة البيانات       | **SQLite** عبر `better-sqlite3` (نسخة مفردة، مع تسجيل WAL)                                                                                                |
+| تطبيق سطح المكتب     | **Electron 41** + ‏`electron-builder` 26.10 (مساحة عمل منفصلة في `electron/`)                                                                             |
 | الاختبارات           | **مشغّل الاختبارات الأصلي في Node** (اختبارات الوحدة/التكامل)، و**Vitest** ‏(MCP وautoCombo وذاكرة التخزين المؤقت)، و**Playwright** ‏(e2e + protocols-e2e) |
-| البناء               | مخرجات Next.js المستقلة عبر `scripts/build/build-next-isolated.mjs`                                                                                        |
+| البناء               | مخرجات Next.js المستقلة عبر `scripts/build/build-next-isolated.mjs`                                                                                       |
 | التدقيق/التنسيق      | إعداد ESLint المسطّح + Prettier ‏(`lint-staged` عبر خطاف Husky لما قبل الالتزام)                                                                           |
-| نظام الوحدات         | ESM في كل مكان (`"type": "module"`)                                                                                                                        |
+| نظام الوحدات         | ESM في كل مكان (`"type": "module"`)                                                                                                                       |
 | واجهة لوحة المعلومات | **Tailwind CSS 4** + حزمة **Keak CI UI Kit** المضمّنة مع المشروع (`packages/ui-kit`)، وأيقونات Lucide — راجع `DESIGN_SYSTEM.md`                            |
-| مساحات العمل         | مساحات عمل npm — ‏`open-sse`، و`packages/browser-pool`، و`packages/ui-kit`                                                                                 |
+| مساحات العمل         | مساحات عمل npm — ‏`open-sse`، و`packages/browser-pool`، و`packages/ui-kit`                                                                                |
 
 الأسماء المستعارة للمسارات (`tsconfig.json`):
 
@@ -316,7 +316,7 @@ Route → CORS preflight → Zod body validation → optional auth
 
 وحدات المجال (تمتلك كل منها جدولًا واحدًا أو أكثر): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts`, `creditBalance.ts`, `databaseSettings.ts`, `detailedLogs.ts`, `domainState.ts`, `encryption.ts`, `evals.ts`, `files.ts`, `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts`, `models.ts`, `oneproxy.ts`, `prompts.ts`, `providers.ts`, `providerLimits.ts`, `proxies.ts`, `readCache.ts`, `quotaSnapshots.ts`, `registeredKeys.ts`, `reasoningCache.ts`, `secrets.ts`, `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`, `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`, `webhooks.ts`.
 
-يحتوي `migrations/` على 168 إصدارًا من ملفات `.sql` (غير فعالة، معاملات) ويتم تنفيذها بواسطة `migrationRunner.ts` عند التمهيد.
+يحتوي `migrations/` على 281 إصدارًا من ملفات `.sql` (غير فعالة، معاملات) ويتم تنفيذها بواسطة `migrationRunner.ts` عند التمهيد.
 
 الجداول التي تم إنشاؤها عبر الهجرات (إجمالي 123):
 
@@ -328,23 +328,23 @@ Route → CORS preflight → Zod body validation → optional auth
 
 أسطح السياسة الحية هي `src/shared/utils/apiKeyPolicy.ts` و `src/sse/handlers/chat/resolvedModelPolicy.ts`. التعامل مع التحرير والسرد المباشر ودقة الهدف استخدم `open-sse/services/combo.ts`. إن عقود `policyEngine.ts` و `comboResolver.ts` التي تم اختبارها، بالإضافة إلى `src/lib/container.ts`، ليست أسلاكًا لمسار طلب الدردشة الذي تم فحصه. احتفظ بها منفصلة عن تلك الأسطح النشطة عند التخطيط لتغيير التوجيه.
 
-| ملف                                        | غاية                                         |
-| ------------------------------------------ | -------------------------------------------- |
-| `policyEngine.ts`                          | عقد تقييم السياسة المحجوزة                   |
-| `fallbackPolicy.ts`                        | شجرة القرار الاحتياطية                       |
-| `costRules.ts`                             | قواعد حساب التكلفة                           |
-| `lockoutPolicy.ts`                         | قرارات الإغلاق النموذجية                     |
-| `tagRouter.ts`                             | التوجيه القائم على العلامات                  |
-| `comboResolver.ts`                         | عقد اختيار التحرير والسرد المحجوز            |
-| `connectionModelRules.ts`                  | مرشحات نموذج لكل اتصال                       |
-| `modelAvailability.ts`                     | التحقق من توافر النموذج                      |
-| `degradation.ts`                           | التحولات الوضع المتدهورة                     |
-| `providerExpiration.ts`                    | انتهت صلاحية كشف account/key                 |
+| ملف                                        | غاية                                        |
+| ------------------------------------------ | ------------------------------------------- |
+| `policyEngine.ts`                          | عقد تقييم السياسة المحجوزة                  |
+| `fallbackPolicy.ts`                        | شجرة القرار الاحتياطية                      |
+| `costRules.ts`                             | قواعد حساب التكلفة                          |
+| `lockoutPolicy.ts`                         | قرارات الإغلاق النموذجية                    |
+| `tagRouter.ts`                             | التوجيه القائم على العلامات                 |
+| `comboResolver.ts`                         | عقد اختيار التحرير والسرد المحجوز           |
+| `connectionModelRules.ts`                  | مرشحات نموذج لكل اتصال                      |
+| `modelAvailability.ts`                     | التحقق من توافر النموذج                     |
+| `degradation.ts`                           | التحولات الوضع المتدهورة                    |
+| `providerExpiration.ts`                    | انتهت صلاحية كشف account/key                |
 | `quotaCache.ts`                            | قرارات الحصص المخزنة مؤقتًا                  |
-| `responses.ts`, `omnirouteResponseMeta.ts` | مساعدين شكل الاستجابة                        |
-| `configAudit.ts`                           | تدقيق تغيير التكوين                          |
+| `responses.ts`, `omnirouteResponseMeta.ts` | مساعدين شكل الاستجابة                       |
+| `configAudit.ts`                           | تدقيق تغيير التكوين                         |
 | `assessment/`                              | التقييم النموذجي (لكل RFC، تم تنفيذه جزئيًا) |
-| `types.ts`                                 | أنواع النطاقات المشتركة                      |
+| `types.ts`                                 | أنواع النطاقات المشتركة                     |
 
 ### 3.4 `src/server/` — خادم فقط
 
@@ -443,7 +443,7 @@ open-sse/
 
 أبرز النقاط (القائمة الكاملة تحت `open-sse/services/`):
 
-| هَم                  | ملفات                                                                                                                                                                                                                                                    |
+| هَم                   | ملفات                                                                                                                                                                                                                                                    |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | توجيه التحرير والسرد | `combo.ts` (22 استراتيجية)، `comboConfig.ts`، `comboMetrics.ts`، `comboManifestMetrics.ts`، `comboAgentMiddleware.ts`                                                                                                                                    |
 | محرك كومبو تلقائي    | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
@@ -532,28 +532,28 @@ bin/
 
 ## 7. `tests/`
 
-| الدليل                                               | النوع                                                                                                               |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| الدليل                                               | النوع                                                                                                             |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `tests/unit/`                                        | اختبارات الوحدات عبر مشغّل اختبارات Node الأصلي (1821 ملفًا، بالإضافة إلى الأدلة الفرعية `api/` و`auth/` و`authz/`) |
-| `tests/integration/`                                 | اختبارات عبر الوحدات + حالة قاعدة البيانات                                                                          |
-| `tests/e2e/`                                         | اختبارات واجهة المستخدم باستخدام Playwright                                                                         |
-| `tests/e2e/protocol-clients.test.ts`                 | اختبارات شاملة لبروتوكولي MCP/A2A                                                                                   |
-| `tests/translator/`                                  | اختبارات خاصة بالمترجم                                                                                              |
-| `tests/security/`                                    | اختبارات تراجع الأمان                                                                                               |
-| `tests/load/`                                        | اختبارات التحميل / الضغط                                                                                            |
-| `tests/golden-set/`                                  | مخرجات مرجعية لاختبارات تراجع المترجم                                                                               |
-| `tests/helpers/`، `tests/fixtures/`، `tests/manual/` | ملفات الدعم                                                                                                         |
+| `tests/integration/`                                 | اختبارات عبر الوحدات + حالة قاعدة البيانات                                                                        |
+| `tests/e2e/`                                         | اختبارات واجهة المستخدم باستخدام Playwright                                                                       |
+| `tests/e2e/protocol-clients.test.ts`                 | اختبارات شاملة لبروتوكولي MCP/A2A                                                                                 |
+| `tests/translator/`                                  | اختبارات خاصة بالمترجم                                                                                            |
+| `tests/security/`                                    | اختبارات تراجع الأمان                                                                                             |
+| `tests/load/`                                        | اختبارات التحميل / الضغط                                                                                          |
+| `tests/golden-set/`                                  | مخرجات مرجعية لاختبارات تراجع المترجم                                                                             |
+| `tests/helpers/`، `tests/fixtures/`، `tests/manual/` | ملفات الدعم                                                                                                       |
 
 الأوامر الشائعة:
 
 | الأمر                                                    | ما يشغّله                                                                  |
-| -------------------------------------------------------- | -------------------------------------------------------------------------- |
+| -------------------------------------------------------- | ------------------------------------------------------------------------- |
 | `npm run test:unit`                                      | جميع ملفات `tests/unit/*.test.ts` عبر مشغّل اختبارات Node (بتزامن قدره 10) |
-| `npm run test:vitest`                                    | حزمة اختبارات Vitest‏ (MCP، وautoCombo، وcache)                            |
-| `npm run test:e2e`                                       | حزمة اختبارات واجهة المستخدم باستخدام Playwright                           |
-| `npm run test:protocols:e2e`                             | اختبارات شاملة لبروتوكولي MCP وA2A                                         |
-| `npm run test:coverage`                                  | بوابة التغطية (≥60% للأسطر/التعليمات/الدوال/الفروع)                        |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | تشغيل ملف واحد                                                             |
+| `npm run test:vitest`                                    | حزمة اختبارات Vitest‏ (MCP، وautoCombo، وcache)                           |
+| `npm run test:e2e`                                       | حزمة اختبارات واجهة المستخدم باستخدام Playwright                          |
+| `npm run test:protocols:e2e`                             | اختبارات شاملة لبروتوكولي MCP وA2A                                        |
+| `npm run test:coverage`                                  | بوابة التغطية (≥60% للأسطر/التعليمات/الدوال/الفروع)                       |
+| `node --import tsx/esm --test tests/unit/<file>.test.ts` | تشغيل ملف واحد                                                            |
 
 ---
 
@@ -602,7 +602,7 @@ Client request
 
 ### حالة وقت التشغيل المرنة (ثلاث آليات)
 
-| آلية                | نِطَاق               | أين                                                                                                       |
+| آلية                | نِطَاق                 | أين                                                                                                       |
 | ------------------- | -------------------- | --------------------------------------------------------------------------------------------------------- |
 | قاطع الدائرة المزود | مقدم كله             | `src/shared/utils/circuitBreaker.ts`، استمر في `domain_circuit_breakers`                                  |
 | تهدئة الاتصال       | account/key واحدة    | `markAccountUnavailable()` في `src/sse/services/auth.ts`; يستهلكها `accountFallback.checkFallbackError()` |

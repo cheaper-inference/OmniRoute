@@ -318,6 +318,8 @@ Comportamento della memoria in Docker:
 - Il nodo utilizza l'ultimo valore `--max-old-space-size` ripetuto, quindi l'impostazione `OMNIROUTE_MEMORY_MB` controlla il limite heap Docker effettivo.
 - Poiché l'immagine lo imposta sempre, il fallback calibrato sulla RAM del launcher non si applica mai in Docker. Aumentarlo esplicitamente per il carico di lavoro (tabella seguente). `2048` è ancora troppo piccolo per l'agente di codifica `/v1/responses`.
 
+<a id="runtime-ram-for-coding-agents"></a>
+
 ### Runtime RAM per agenti di codifica
 
 Il valore predefinito di 1 GiB Docker è un pavimento dashboard/light-chat, non una dimensione di produzione. I corpi `POST /v1/responses` lunghi (centinaia di messaggi, decine di strumenti) conservano più grafici in memoria durante la compressione. Due richieste sovrapposte di token ~ 3 MiB / ~ 750k hanno interrotto V8 in un** 12 GiB** old-space (`FATAL ERROR: Reached heap limit`) e ha anche colpito un 16 GiB cgroup OOM. Vedi [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
@@ -467,6 +469,8 @@ I pannelli dei tunnel degli endpoint (Cloudflare, Tailscale, ngrok) possono esse
 Le stesse immagini vengono pubblicate in tre repository, con gli stessi digest per architettura: `cheaperinference/omniroute` (Docker Hub, l'organizzazione Cheaper Inference, dalla 3.8.53 in poi), `ghcr.io/cheaper-inference/omniroute` e il legacy `diegosouzapw/omniroute`, che mantiene la sua cronologia di pull e riceve ancora ogni rilascio. Le distribuzioni `diegosouzapw/omniroute` esistenti continuano ad aggiornarsi; cambiare il nome dell'immagine è facoltativo. Il canale di pre-release `:next` / `:next-web` riportato di seguito è pubblicato solo su `diegosouzapw/omniroute` e GHCR.
 
 Manifesto multipiattaforma: `linux/amd64` + `linux/arm64` nativo (Apple Silicon, AWS Graviton, Raspberry Pi). Docker seleziona automaticamente l'architettura corrispondente; passa `--platform linux/amd64` se è necessario forzare l'emulazione AMD64 sugli host ARM.
+
+<a id="release-channels"></a>
 
 ### Canali di rilascio
 

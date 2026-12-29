@@ -1,10 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { PageHeader } from "@omniroute/ui-kit/page-header";
 
 import { filterVisiblePromotions } from "@/lib/radar/promotionsCompute";
 import type { RadarPromotion } from "@/lib/radar/promotionsSchema";
@@ -16,6 +14,7 @@ import {
   type RadarStarStatus,
 } from "@/shared/components/StarUnlockCard";
 import { PromotionCard } from "./components/PromotionCard";
+import RadarSubpageHeader from "../RadarSubpageHeader";
 
 interface PromotionsMeta {
   version: string;
@@ -125,18 +124,10 @@ export default function RadarPromotionsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        compact
-        breadcrumbs={
-          <Link
-            href="/dashboard/radar"
-            className="text-sm text-text-muted hover:text-text-main transition-colors"
-          >
-            ← {t("backToRadar")}
-          </Link>
-        }
+      <RadarSubpageHeader
         title={t("title")}
         description={t("subtitle")}
+        backLabel={t("backToRadar")}
         actions={
           <Button
             variant="outline"

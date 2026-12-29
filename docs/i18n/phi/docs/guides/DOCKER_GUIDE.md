@@ -318,6 +318,8 @@ Pag-uugali ng memorya sa Docker:
 - Ginagamit ng node ang huling inuulit na halaga `--max-old-space-size`, kaya kinokontrol ng setting ng `OMNIROUTE_MEMORY_MB` ang epektibong limitasyon Docker heap.
 - Dahil palaging itinatakda ito ng larawan, hindi kailanman nalalapat ang sariling RAM-calibrated fallback ng launcher sa ilalim ng Docker. Itaas ito nang tahasan para sa workload (talahanayan sa ibaba). Masyadong maliit ang `2048` para sa coding-agent `/v1/responses`.
 
+<a id="runtime-ram-for-coding-agents"></a>
+
 ### Runtime RAM para sa mga ahente ng coding
 
 Ang 1 GiB Docker default ay isang dashboard/light-chat floor, hindi isang laki ng produksyon. Ang mga mahahabang katawan `POST /v1/responses` (daan-daang mga mensahe, sampu ng mga tool) ay nagpapanatili ng maraming in-memory na graph sa panahon ng compression. Dalawang nagsasapawan na ~ 3 MiB / ~ 750k-token na kahilingan ang nag-abort ng V8 sa isang** 12 GiB** old-space (`FATAL ERROR: Reached heap limit`) at tumama din ng 16 GiB cgroup OOM. Tingnan ang [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
@@ -467,6 +469,8 @@ Maaaring ipakita o itago mula sa `Settings → Appearance` ang mga tunnel panel 
 Ang parehong mga larawan ay na-publish sa tatlong mga repository, na may parehong mga digest sa bawat arkitektura: `cheaperinference/omniroute` (Docker Hub, ang Cheaper Inference organization, mula 3.8.53 on), `ghcr.io/cheaper-inference/omniroute` at ang legacy `diegosouzapw/omniroute`, na nagpapanatili sa kasaysayan ng paghila nito at natatanggap pa rin ang bawat release. Ang mga kasalukuyang deployment `diegosouzapw/omniroute` ay patuloy na nag-a-update; Ang pagpapalit ng pangalan ng larawan ay opsyonal. Ang `:next` / `:next-web` pre-release na channel sa ibaba ay na-publish sa `diegosouzapw/omniroute` at GHCR lang.
 
 Multi-platform na manifest: `linux/amd64` + `linux/arm64` native (Apple Silicon, AWS Graviton, Raspberry Pi). Awtomatikong pinipili ng Docker ang katugmang arkitektura; ipasa `--platform linux/amd64` kung kailangan mong pilitin ang AMD64 emulation sa mga host ARM.
+
+<a id="release-channels"></a>
 
 ### Ilabas ang Mga Channel
 

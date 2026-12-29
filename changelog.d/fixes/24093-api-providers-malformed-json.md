@@ -1,0 +1,1 @@
+- **fix(api):** Adding a provider connection (`POST /api/providers`) or updating a model mapping (`PUT /api/model-combo-mappings/{id}`) with a request body that is not valid JSON now answers 400 "Invalid JSON body" instead of a 500 that hid the reason ([#24093](https://github.com/cheaper-inference/OmniRoute/pull/24093))

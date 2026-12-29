@@ -142,6 +142,9 @@ configured array claim in the verified ID token). When both are present,
 both must match. Without either policy the callback returns `not_configured`.
 On success it mints the same 30-day `auth_token` dashboard-session JWT
 used by password login and redirects to `/dashboard`.
+With `oidcSessionRevalidationMinutes` above 0, the provider must also return a
+refresh token (`no_refresh_token` otherwise). It is stored encrypted on the server
+and used to check the session again.
 
 
 ```bash

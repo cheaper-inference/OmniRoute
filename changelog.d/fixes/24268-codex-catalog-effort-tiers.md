@@ -1,0 +1,1 @@
+- **fix(cli):** Populate `supported_reasoning_levels` and `default_reasoning_level` in the Codex model catalog from `capabilities.effort_tiers` for non-Codex models. ([#24268](https://github.com/cheaper-inference/OmniRoute/pull/24268))

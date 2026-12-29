@@ -7,14 +7,63 @@
  * credential, so a 404/5xx names one model. Quota is a separate question:
  * hasPerModelQuota("claude") is false and a 429 stays account-wide.
  */
-import { resolveProviderId } from "../../../src/shared/constants/providers";
-import { hasPerModelQuota } from "../accountFallback.ts";
+import {
+  resolveProviderId,
+  isLocalProvider as isLocalProviderId,
+  isSelfHostedChatProvider,
+} from "../../../src/shared/constants/providers";
+import { isRegistryPassthroughProvider } from "../passthroughRegistry.ts";
 import {
   isAnthropicAccountCreditExhausted,
   isAnthropicCreditProvider,
 } from "./anthropicAccountCredit.ts";
 import { isFreeQuotaExhausted403 } from "./creditExhaustionSignals.ts";
 import { isChatGPTSubscriptionSharingQuota } from "./chatgptSubscriptionQuota.ts";
+
+/** Compatible providers multiplex many upstream models behind one connection. */
+export function isCompatibleProvider(provider: string | null | undefined): boolean {
+  return (
+    typeof provider === "string" &&
+    (provider.startsWith("openai-compatible-") || provider.startsWith("anthropic-compatible-"))
+  );
+}
+
+/**
+ * Whether a provider should use per-model lockouts instead of connection-wide
+ * cooldowns. Compatible and passthrough providers multiplex multiple upstream
+ * models behind one connection, so transient 404/429 responses should stay
+ * model-scoped instead of poisoning the whole connection.
+ */
+export function hasPerModelQuota(
+  provider: string | null | undefined,
+  _model: string | null | undefined = null,
+  connectionPassthroughModels?: boolean
+): boolean {
+  // Connection-level override takes precedence (e.g., user-configured ModelScope)
+  if (typeof connectionPassthroughModels === "boolean") {
+    return connectionPassthroughModels;
+  }
+  if (!provider) return false;
+  const canonicalId = resolveProviderId(provider);
+  if (canonicalId === "antigravity") return true;
+  if (canonicalId === "codex") return true;
+  if (canonicalId === "gemini" || canonicalId === "github") return true;
+  if (canonicalId === "antigravity" || canonicalId === "agy") return true;
+  // #18572: Qoder multiplexes every model behind one connection and answers a queued
+  // request with `503 upstream_busy` naming the model that was queued. Treating that as a
+  // connection cooldown parks every sibling model of the account, so it belongs on the
+  // per-model allowlist instead.
+  if (canonicalId === "qoder") return true;
+  // #11071: getPassthroughProviders() reads the open-sse REGISTRY. A provider can declare
+  // passthroughModels:true in the SHARED registry (src/shared/constants/providers/) and be
+  // absent from that set — 40 of them are, and they are neither local nor self-hosted, so the
+  // branch below never reaches them either. Without this lookup a missing-model 404 on one of
+  // those cools the whole connection instead of locking out the single model.
+  if (isRegistryPassthroughProvider(canonicalId)) return true;
+  if (isCompatibleProvider(canonicalId)) return true;
+  if (isLocalProviderId(canonicalId) || isSelfHostedChatProvider(canonicalId)) return true;
+  return false;
+}
 
 // Bounded quantifiers keep this ReDoS-safe.
 const MODEL_NOT_FOUND_404_REGEX =
