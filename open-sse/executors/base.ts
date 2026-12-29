@@ -2051,7 +2051,7 @@ export class BaseExecutor {
           skipUpstreamRetry,
           log,
         });
-        response = claudeFeatureRetry.response;
+        response = await longContextCredits.explain(claudeFeatureRetry.response);
         transformedBody = claudeFeatureRetry.body as typeof transformedBody;
 
         // Claude OAuth usage wall: accept the slow-lane offer / claim the weekly

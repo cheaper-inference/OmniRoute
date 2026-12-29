@@ -10,7 +10,8 @@
  *
  * Whoever asked for 1M may then send more than the standard window holds. The upstream refuses that
  * by size, so the reason the window is smaller is added to its message. Routing reads that reason
- * and tries the next account (longContextAccountLimit.ts).
+ * and tries the next account (longContextAccountLimit.ts). The reason goes on the answer that is
+ * left after the other recoveries: any of them can send the request again.
  */
 import { HTTP_STATUS } from "../../config/constants.ts";
 import { raceClientAbort } from "../../utils/clientAbort.ts";
@@ -121,7 +122,6 @@ export function createLongContextCreditsRecovery(target: RecoveryTarget) {
     },
 
     async recover({ response, url, headers, fetchOptions, fetchFn }: Attempt): Promise<Response> {
-      let answer = response;
       const refusable = !refused && hasBeta(headers, CONTEXT_1M);
       if (response.status === HTTP_STATUS.RATE_LIMITED && refusable) {
         const text = await refusalText(response, signal);
@@ -134,10 +134,15 @@ export function createLongContextCreditsRecovery(target: RecoveryTarget) {
             `Upstream 429 asks for usage credits to use the 1M context window (${provider}/${model}), resending once without it`
           );
           void response.body?.cancel().catch(() => undefined);
-          answer = await fetchFn(url, { ...fetchOptions, headers });
+          return fetchFn(url, { ...fetchOptions, headers });
         }
       }
-      return withheld ? explainOverflow(answer, withheld, signal) : answer;
+      return response;
+    },
+
+    /** Say why the window is smaller when the request went out without the beta it asked for. */
+    async explain(response: Response): Promise<Response> {
+      return withheld ? explainOverflow(response, withheld, signal) : response;
     },
   };
 }

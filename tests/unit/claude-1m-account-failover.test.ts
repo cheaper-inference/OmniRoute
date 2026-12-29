@@ -24,6 +24,7 @@ const { handleChat } = await import("../../src/sse/handlers/chat.ts");
 const { initTranslators } = await import("../../open-sse/translator/index.ts");
 const { clearInflight } = await import("../../open-sse/services/requestDedup.ts");
 const { resetAllCircuitBreakers } = await import("../../src/shared/utils/circuitBreaker.ts");
+const { updateCompressionSettings } = await import("../../src/lib/db/compression.ts");
 const callLogs = await import("../../src/lib/usage/callLogs.ts");
 const { flushProxyLogsSync } = await import("../../src/lib/proxyLogger.ts");
 const { evaluateAvalancheRisk } =
@@ -44,7 +45,9 @@ const ALLOWS_EXTRA = { blockExtraUsage: false };
 
 const originalFetch = globalThis.fetch;
 /** What the account named "busy" answers with its 429, in seconds. */
-let busyRetryAfter = "120";
+let busyRetryAfter: string | null = "120";
+/** The upstream refuses `context_management`, once the account passed its credits check. */
+let refusesContextEditing = false;
 const DAYS = 3 * 24 * 60;
 
 function reply(stream: boolean, model: string): Response {
@@ -96,7 +99,13 @@ function stubLongConversation(with1m: string[], sizeLimit1m = false, tooLong = T
       calls.push("busy");
       return Response.json(
         { type: "error", error: { type: "rate_limit_error", message: "Rate limited" } },
-        { status: 429, headers: { "retry-after": busyRetryAfter, "x-should-retry": "false" } }
+        {
+          status: 429,
+          headers: {
+            "x-should-retry": "false",
+            ...(busyRetryAfter ? { "retry-after": busyRetryAfter } : {}),
+          },
+        }
       );
     }
     // An account named after a status answers with it, and with its name in the message.
@@ -105,15 +114,23 @@ function stubLongConversation(with1m: string[], sizeLimit1m = false, tooLong = T
       calls.push(account);
       return refusal(failure, "api_error", `Refused: ${account}`);
     }
-    const { model, stream } = JSON.parse(String(init?.body));
+    const { model, stream, context_management } = JSON.parse(String(init?.body));
     if (!model.includes("-4-6")) {
       calls.push(`${account}:${model}`);
       return reply(stream === true, model);
     }
     const asks1m = (headers.get("anthropic-beta") ?? "").split(",").includes(CONTEXT_1M);
     calls.push(`${account}:${asks1m ? "1m" : "200k"}`);
+    const needsCredits = asks1m && !with1m.includes(account);
+    if (refusesContextEditing && context_management && !needsCredits) {
+      return refusal(
+        400,
+        "invalid_request_error",
+        "context_management: Extra inputs not permitted"
+      );
+    }
     if (!asks1m || sizeLimit1m) return refusal(400, "invalid_request_error", tooLong);
-    if (!with1m.includes(account)) return refusal(429, "rate_limit_error", NO_CREDITS);
+    if (needsCredits) return refusal(429, "rate_limit_error", NO_CREDITS);
     return reply(stream === true, model);
   };
   return calls;
@@ -200,6 +217,7 @@ async function assertHealthy(connectionId: string) {
 
 test.beforeEach(async () => {
   busyRetryAfter = "120";
+  refusesContextEditing = false;
   clearInflight();
   resetAllCircuitBreakers();
   initTranslators();
@@ -239,6 +257,24 @@ for (const stream of [false, true]) {
     const second = await ask(`claude/${SONNET}`, { stream, client1m: true });
     assert.equal(second.status, 200, second.body);
     assert.deepEqual(calls, ["pro:200k", "max:1m"]);
+    await assertHealthy(pro);
+  });
+
+  test(`direct model, ${mode}: moves on after the upstream also refused context editing`, async () => {
+    await updateCompressionSettings({ contextEditing: { enabled: true } });
+    refusesContextEditing = true;
+    const pro = await seedAccount("pro");
+    await seedAccount("max");
+    const calls = stubLongConversation(["max"]);
+
+    const first = await ask(`claude/${SONNET}`, { stream, client1m: true });
+    assert.equal(first.status, 200, first.body);
+    assert.deepEqual(calls, ["pro:1m", "pro:200k", "pro:200k", "max:1m", "max:1m"]);
+
+    calls.length = 0;
+    const second = await ask(`claude/${SONNET}`, { stream, client1m: true });
+    assert.equal(second.status, 200, second.body);
+    assert.deepEqual(calls, ["pro:200k", "pro:200k", "max:1m", "max:1m"]);
     await assertHealthy(pro);
   });
 
@@ -519,6 +555,52 @@ for (const [strategy, stream] of [
     assert.deepEqual([...calls].sort(), ["busy", "pro:1m", "pro:200k"]);
   });
 }
+
+for (const [limit, wait, retryAfter, expected] of [
+  ["blocks extra usage", "2 minutes", "120", 400],
+  ["blocks extra usage", "days", String(DAYS * 60), 400],
+  ["blocks extra usage", "a time it does not tell", null, 400],
+  ["has no credits", "2 minutes", "120", 429],
+  ["has no credits", "days", String(DAYS * 60), 400],
+  ["has no credits", "a time it does not tell", null, 429],
+] as const) {
+  for (const limitedFirst of [false, true]) {
+    test(`combo step with no fixed account, one ${limit}, the other rate limited for ${wait}${limitedFirst ? " goes first" : ""}: ${expected}`, async () => {
+      busyRetryAfter = retryAfter;
+      const blocked = limit === "blocks extra usage";
+      if (limitedFirst) await seedAccount("busy", ALLOWS_EXTRA);
+      const refused = await seedAccount("a", blocked ? {} : ALLOWS_EXTRA);
+      if (!limitedFirst) await seedAccount("busy", ALLOWS_EXTRA);
+      const calls = stubLongConversation([]);
+
+      const { status, body, retryAfter: told } = await ask(await createUnboundCombo("free-step"));
+      assert.equal(status, expected, body);
+      const sent = blocked ? ["a:200k"] : ["a:1m", "a:200k"];
+      assert.deepEqual(calls, limitedFirst ? ["busy", ...sent] : [...sent, "busy"]);
+      if (expected === 429) {
+        assert.ok(Number(told) > 0, String(told));
+        assert.ok(!body.includes("prompt is too long"), "Claude Code compacts on that text");
+      } else {
+        assert.equal(told, null);
+        assert.ok(body.includes(TOO_LONG), body);
+        assert.match(body, blocked ? BLOCKED : NEEDS_CREDITS);
+      }
+      await assertHealthy(refused);
+    });
+  }
+}
+
+test("direct model, no credits and the other account rate limited for days in the same request: 429 as before", async () => {
+  busyRetryAfter = String(DAYS * 60);
+  await seedAccount("pro", ALLOWS_EXTRA);
+  await seedAccount("busy", ALLOWS_EXTRA);
+  const calls = stubLongConversation([]);
+
+  const { status, body, retryAfter } = await ask(`claude/${SONNET}`, { client1m: true });
+  assert.equal(status, 429, body);
+  assert.ok(Number(retryAfter) > 0, String(retryAfter));
+  assert.deepEqual(calls, ["pro:1m", "pro:200k", "busy"]);
+});
 
 for (const where of ["direct model", "combo step", "combo step with no fixed account"]) {
   test(`no credits and the other account cooling down for days, ${where}: the 400 with its reason`, async () => {

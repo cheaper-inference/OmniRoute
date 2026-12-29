@@ -241,17 +241,19 @@ for (const [name, first, second] of [
       signal: client.signal,
     });
     if (!second) leave();
-    const recovering = recovery.recover({
-      response: first(),
-      url: "https://upstream.example/v1",
-      headers: { "anthropic-beta": CONTEXT_1M },
-      fetchOptions: {},
-      fetchFn: async () => {
-        assert.ok(second, "sent again after the client left");
-        leave();
-        return second();
-      },
-    });
+    const recovering = recovery
+      .recover({
+        response: first(),
+        url: "https://upstream.example/v1",
+        headers: { "anthropic-beta": CONTEXT_1M },
+        fetchOptions: {},
+        fetchFn: async () => {
+          assert.ok(second, "sent again after the client left");
+          leave();
+          return second();
+        },
+      })
+      .then(recovery.explain);
     await assert.rejects(recovering, { name: "AbortError" });
   });
 }

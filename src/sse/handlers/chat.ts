@@ -85,7 +85,7 @@ import {
 import { applyNoThinkingAlias } from "@omniroute/open-sse/utils/noThinkingAlias.ts";
 import { resolveCcDiscoveryAliasStrip } from "@/lib/ccDiscoveryAliasResolve";
 import { handleComboChat, shouldSkipConnDisable } from "@omniroute/open-sse/services/combo.ts";
-import { isAccountContextLimit400 } from "@omniroute/open-sse/services/combo/comboPredicates.ts";
+import { isAccountContextLimit400, trackAccountContextLimit } from "./chat/accountContextLimit";
 import "./chat/syncedModelsReader";
 import type { ComboLike, SingleModelTarget } from "@omniroute/open-sse/services/combo/types.ts";
 import { mergeAbortSignals } from "@omniroute/open-sse/executors/base.ts";
@@ -2351,6 +2351,7 @@ async function handleSingleModelChat(
     let lastError = requestRetryLastError;
     let lastStatus = requestRetryLastStatus;
     let lastCooldownMs = requestRetryLastCooldownMs;
+    const accountLimit = trackAccountContextLimit(isCombo);
     let preselectedCredentials = initialPreselectedCredentials;
     initialPreselectedCredentials = null;
 
@@ -2582,7 +2583,7 @@ async function handleSingleModelChat(
           );
         }
         const noCredsRes = handleNoCredentials(
-          credentials,
+          accountLimit.cooldown(credentials),
           excludedConnectionIds.size > 0 ? Array.from(excludedConnectionIds)[0] : null,
           provider,
           model,
@@ -3698,11 +3699,10 @@ async function handleSingleModelChat(
         // "other-workspace": the revoked account's workspace siblings are closed as well.
         if (revokedFailoverBlock)
           await excludeRevokedConnections(revokedFailover, excludedConnectionIds);
-        lastError = result.error;
-        lastStatus = result.status;
-        requestRetryLastError = result.error;
-        requestRetryLastErrorCode = upstreamErrorCodeOf(result);
-        requestRetryLastStatus = result.status;
+        const failure = accountLimit.after({ status: lastStatus, error: lastError }, result);
+        lastError = requestRetryLastError = failure.error;
+        lastStatus = requestRetryLastStatus = failure.status;
+        requestRetryLastErrorCode = upstreamErrorCodeOf(failure);
         continue;
       }
 
