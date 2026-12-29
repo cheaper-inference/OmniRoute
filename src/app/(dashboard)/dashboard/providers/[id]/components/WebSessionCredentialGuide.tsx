@@ -70,6 +70,9 @@ export default function WebSessionCredentialGuide({
         { credential: requirement.credentialName }
       );
   const guideSteps = requirement.guideSteps;
+  const prerequisite = requirement.prerequisiteKey
+    ? providerText(t, requirement.prerequisiteKey, requirement.prerequisiteFallback ?? "")
+    : requirement.prerequisiteFallback;
 
   return (
     <div className="rounded-lg border border-chart-3/25 bg-chart-3/10 px-3 py-3 text-sm text-text-muted">
@@ -89,6 +92,19 @@ export default function WebSessionCredentialGuide({
               )}
             </p>
           </div>
+          {prerequisite && (
+            <div className="rounded-md border border-warning/30 bg-warning/10 px-3 py-2">
+              <div className="flex items-start gap-2">
+                <Icon name="warning" size={16} className="mt-0.5 text-warning" />
+                <div>
+                  <p className="font-medium text-text-main">
+                    {providerText(t, "webSessionPrerequisiteTitle", "Setup prerequisite")}
+                  </p>
+                  <p className="mt-1">{prerequisite}</p>
+                </div>
+              </div>
+            </div>
+          )}
           <p className="font-medium text-text-main">{requiredCredential}</p>
           {guideSteps ? (
             <ol className="list-decimal space-y-1 pl-5">

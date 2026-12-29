@@ -90,3 +90,12 @@ test("/auth/callback is accepted like /callback and any other path gets 404", as
     close();
   }
 });
+
+test("the callback handler receives a declined authorization with its decoded state", async (t) => {
+  const received: Array<Record<string, string>> = [];
+  const { port, close } = await startLocalServer((params) => received.push(params));
+  t.after(close);
+
+  await statusLineFor(port, "/callback?error=access_denied&state=local%2Btest");
+  assert.deepEqual(received, [{ error: "access_denied", state: "local+test" }]);
+});

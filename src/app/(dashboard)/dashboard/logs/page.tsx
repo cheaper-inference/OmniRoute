@@ -16,6 +16,7 @@ import {
 import { PageHeader } from "@omniroute/ui-kit/page-header";
 import Button from "@/shared/components/Button";
 import Icon from "@/shared/components/Icon";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import {
   buildLogExportUrl,
   readLogExportTruncation,
@@ -108,7 +109,10 @@ function LogsPageContent() {
 
       if (!res.ok) {
         throw new Error(
-          data?.error || logsText(t, "cleanHistoryFailed", "Failed to clean log history.")
+          extractApiErrorMessage(
+            data,
+            logsText(t, "cleanHistoryFailed", "Failed to clean log history.")
+          )
         );
       }
 

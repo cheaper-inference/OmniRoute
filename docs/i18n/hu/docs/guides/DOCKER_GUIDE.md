@@ -319,6 +319,8 @@ Memória viselkedése Docker ban:
 - A csomópont az utoljára ismételt `--max-old-space-size` értéket használja, így `OMNIROUTE_MEMORY_MB` beállítása szabályozza a tényleges Docker kupackorlátot.
 - Mivel a kép mindig beállítja, az indító saját RAM-kalibrált tartaléka soha nem érvényes Docker alatt. Emelje fel kifejezetten a munkaterheléshez (az alábbi táblázat). `2048` még mindig túl kicsi `/v1/responses` kódolóügynökhöz.
 
+<a id="runtime-ram-for-coding-agents"></a>
+
 ### Futásidejű RAM kódoló ágensekhez
 
 Az 1 GiB Docker alapértelmezett dashboard/light-chat padló, nem pedig gyártási méret. A hosszú `POST /v1/responses` testek (üzenetek százai, eszközök tízei) több memóriában lévő gráfot is megőriznek a tömörítés során. Két egymást átfedő ~ 3 MiB / ~ 750k-token kérés megszakította a V8-at** 12 GiB** old-space (`FATAL ERROR: Reached heap limit`) és egy 16 GiB cgroup OOM is eltalált. Lásd: [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
@@ -468,6 +470,8 @@ A végpontok alagútpaneljei (Cloudflare, Tailscale, ngrok) megjeleníthetők va
 Ugyanazokat a képeket három tárhelyen teszik közzé, ugyanazokkal az architektúránkénti kivonatokkal: `cheaperinference/omniroute` (Docker Hub, a Cheaper Inference szervezet, 3.8.53-tól), `ghcr.io/cheaper-inference/omniroute` és a legacy `diegosouzapw/omniroute`, amely megőrzi lehívási előzményeit, és továbbra is megkap minden kiadást. A meglévő `diegosouzapw/omniroute` telepítések folyamatosan frissülnek; a kép nevének váltása nem kötelező. Az alábbi `:next` / `:next-web` kiadás előtti csatorna csak `diegosouzapw/omniroute` és GHCR számára érhető el.
 
 Többplatformos jegyzék: `linux/amd64` + `linux/arm64` natív (Apple Silicon, AWS Graviton, Raspberry Pi). Docker automatikusan kiválasztja a megfelelő architektúrát; adja át `--platform linux/amd64` ha AMD64 emulációt kell kényszerítenie a ARM állomásokon.
+
+<a id="release-channels"></a>
 
 ### Kiadási csatornák
 

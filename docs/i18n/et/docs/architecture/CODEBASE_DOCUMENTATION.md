@@ -316,7 +316,7 @@ Singleton SQLite andmebaas (`getDbInstance()` in `core.ts`, WAL journaling).** �
 
 Domeenimoodulid (igaühele kuulub üks või mitu tabelit): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts` `creditBalance.ts`, `databaseSettings.ts`, `detailedLogs.ts`, `domainState.ts`, `encryption.ts`, `evals.ts`, `files.ts`, `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts`, `models.ts`, `oneproxy.ts`, `prompts.ts`, `providers.ts`, `providerLimits.ts` `readCache.ts` `proxies.ts` `quotaSnapshots.ts`, `registeredKeys.ts`, `secrets.ts` `reasoningCache.ts` `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`, `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`, `webhooks.ts`.
 
-`migrations/` sisaldab 168 versiooniga `.sql` faili (idempotentsed, tehingupõhised) ja `migrationRunner.ts` käivitab selle alglaadimisel.
+`migrations/` sisaldab 281 versiooniga `.sql` faili (idempotentsed, tehingupõhised) ja `migrationRunner.ts` käivitab selle alglaadimisel.
 
 Üleviimiste ajal loodud tabelid (kokku 123):
 

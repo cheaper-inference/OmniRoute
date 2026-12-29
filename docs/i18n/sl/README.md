@@ -72,7 +72,7 @@ OmniRoute združuje brezplačne pakete več deset ponudnikov AI za eno samo API-
 <div align="center">
   <b>🌐 V 67 jezikih</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Angleščina (en)" title="Angleščina (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Angleščina (en)" title="Angleščina (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Português — Brasil (pt-BR)" title="Português — Brasil (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Português (pt)" title="Português (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Español (es)" title="Español (es)"></a>
@@ -868,8 +868,8 @@ Zbrano 2026-12-23.
 | Prenosi npm v zadnjih 30 dneh              |   249,000+ | `omniroute`, 30 dni pred datumom zbiranja                                                                   |
 | Prenosi obeh slik Docker                   | 2,688,000+ | `diegosouzapw/omniroute` in `cheaperinference/omniroute`, od februarja 2026                                 |
 | Vsi prenosi sredstev izdaj GitHub          |   775,000+ | Namestitveni programi ter manifesti posodobitev, izvorni arhivi, SBOM-i in izbirni paketi                   |
-| Člani Discorda                             |      2,572 | Člani strežnika Discord tega projekta                                                                       |
-| Člani Telegrama                            |      2,410 | Člani skupine Telegram tega projekta                                                                        |
+| Člani Discorda                             |      2,578 | Člani strežnika Discord tega projekta                                                                       |
+| Člani Telegrama                            |      2,414 | Člani skupine Telegram tega projekta                                                                        |
 | Sledilci WhatsAppa                         |        379 | Sledilci kanala WhatsApp tega projekta                                                                      |
 | Prenosi npm od prve objave                 | 1,450,000+ | `omniroute`, 14. februar – 15. november 2026                                                                |
 | Zgodovinski prenosi slike Docker           |  2,167,893 | `diegosouzapw/omniroute`, februar – 29. november 2026                                                       |
@@ -1425,12 +1425,12 @@ Naslovi in opisi ustvarjalcev so njihovi. Nekateri obljubljajo več, kot zagotav
 
 | <img width="2000" height="0" alt=""> Platforma | Videoposnetki |   Znani ogledi |
 | ---------------------------------------------- | ------------: | -------------: |
-| YouTube                                        |         2,528 |     17,527,377 |
-| Instagram                                      |           675 |     18,210,203 |
-| TikTok                                         |           825 |     13,668,846 |
-| **Skupaj**                                     |     **4,028** | **49,406,426** |
+| YouTube                                        |         2,547 |     17,527,377 |
+| Instagram                                      |           680 |     18,210,203 |
+| TikTok                                         |           838 |     13,668,846 |
+| **Skupaj**                                     |     **4,065** | **49,406,426** |
 
-Posnetek stanja na dan 2026-12-23: **4,028 edinstvenih videoposnetkov** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 znanih ogledov**, **2,481 kanalov in profilov**. Dvojniki so združeni glede na kanonični URL, pri čemer se ohrani najvišje število; videoposnetki, pri katerih število ogledov še ni znano, niso všteti. Časi zbiranja se med platformami razlikujejo.
+Posnetek stanja na dan 2026-12-23: **4,065 edinstvenih videoposnetkov** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 znanih ogledov**, **2,505 kanalov in profilov**. Dvojniki so združeni glede na kanonični URL, pri čemer se ohrani najvišje število; videoposnetki, pri katerih število ogledov še ni znano, niso všteti. Časi zbiranja se med platformami razlikujejo.
 
 ### Če ste ustvarili videoposnetek
 
@@ -1481,7 +1481,7 @@ S čim je zgrajen OmniRoute, kot je navedeno v [`package.json`](../../../package
   <tr><td nowrap><b>Izvajalno okolje</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x od 22.22.2 naprej in 24.x do 26.x). Bun 1.4.5 je zaklenjen samo za izvajanje nekaj gradbenih skript in pot združljivosti z najboljšim možnim prizadevanjem; ni podprto izvajalno okolje</td></tr>
   <tr><td nowrap><b>Jezik</b></td><td>TypeScript 6 za aplikacijo in pretočni mehanizem (<code>src/</code> in <code>open-sse/</code>); CLI <code>omniroute</code> v <code>bin/</code> je JavaScript z moduli ES</td></tr>
   <tr><td nowrap><b>Ogrodje</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 z vključenim Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Podatkovna zbirka</b></td><td>SQLite z beleženjem WAL prek better-sqlite3, z nadomestno verigo gonilnikov — 178 modulov v <code>src/lib/db/</code>, 281 migracij</td></tr>
+  <tr><td nowrap><b>Podatkovna zbirka</b></td><td>SQLite z beleženjem WAL prek better-sqlite3, z nadomestno verigo gonilnikov — 213 modulov v <code>src/lib/db/</code>, 281 migracij</td></tr>
   <tr><td nowrap><b>Pomnilnik</b></td><td>SQLite FTS5 za iskanje po celotnem besedilu + vektorske vstavitve s kvantizacijo int8 in tipiziranim upadanjem; izbirni Qdrant</td></tr>
   <tr><td nowrap><b>Sheme</b></td><td>Zod 4 — pogodbe API in preverjanje vhodnih/izhodnih podatkov orodij MCP</td></tr>
   <tr><td nowrap><b>Protokoli</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 orodij) + A2A v0.3 (JSON-RPC 2.0 + SSE) z združljivostjo odjemalca A2A v1.0</td></tr>
@@ -2415,7 +2415,7 @@ Licenca MIT – za podrobnosti glejte [LICENSE](../../../LICENSE).
 
 **[⬆ Nazaj na vrh](#omniroute--the-free-ai-gateway)** · Ustvarjeno ❤️ za odprtokodno skupnost umetne inteligence.
 
-<sub>Ustvaril <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · Licenca MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Ustvaril <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.57 · Node ≥22.22.2 · Licenca MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- GitHub Discussions omogočen za vprašanja in odgovore skupnosti -->

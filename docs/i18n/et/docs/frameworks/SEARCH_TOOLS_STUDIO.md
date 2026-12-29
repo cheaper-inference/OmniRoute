@@ -100,6 +100,8 @@ Jookseb sama query/URL risti kuni** 4 pakkujat paralleelselt** (D22):
 
 ## Pakkujate kataloog
 
+<a id="deepseek-search-and-fetch"></a>
+
 ### DeepSeek ja too
 
 The**DeepSeek otsing** kaart kuulub alla** Otsingupakkujad** `/dashboard/providers`, millel on nii otsingu kui ka toomise võimalused. See kasutab eraldiseisvaid DeepSeek tööriistu APIs, sõltumata DeepSeek vestlusmudelist. Lisage `deepseek-search` DeepSeek API või laske marsruutidel otsingul ja toomisel aktiivset `deepseek` vestlusühendust uuesti kasutada. Selle tagavara puhul kehtivad endiselt API-võtme ühenduse piirangud.

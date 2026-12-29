@@ -305,6 +305,32 @@ describe("useProviderModels — initial state", () => {
     expect(typeof result!.handleDeleteAlias).toBe("function");
   });
 
+  it.each([
+    ["openrouter", "vendor/model", "model", "openrouter/vendor/model"],
+    ["nvidia", "nvidia/nemotron-3", "nemotron-3", "nvidia/nvidia/nemotron-3"],
+  ])("stores the full upstream model id in a %s alias", async (prefix, modelId, alias, model) => {
+    type HookResult = ReturnType<typeof useProviderModels>;
+    let result: HookResult | null = null;
+
+    function TestWrapper() {
+      const hookResult = useProviderModels("test-provider", false);
+      useEffect(() => {
+        result = hookResult;
+      }, [hookResult]);
+      return <span />;
+    }
+
+    await act(async () => {
+      root.render(<TestWrapper />);
+    });
+    await act(async () => {
+      await result!.handleSetAlias(modelId, alias, prefix);
+    });
+
+    const put = fetchStub.mock.calls.find(([, init]) => init?.method === "PUT");
+    expect(JSON.parse(put![1].body)).toEqual({ model, alias });
+  });
+
   it("surfaces the runtime live-catalog gate next to the listing catalog (#20065)", async () => {
     type HookResult = ReturnType<typeof useProviderModels>;
     let result: HookResult | null = null;

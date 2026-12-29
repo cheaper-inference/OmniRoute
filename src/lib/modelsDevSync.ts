@@ -23,7 +23,7 @@
 
 import { MAX_TIMER_TIMEOUT_MS } from "@/shared/utils/runtimeTimeouts";
 import { getDbInstance } from "./db/core";
-import { invalidateDbCache, getModelCatalogCacheVersion } from "./db/readCache";
+import { invalidateDbCache, getModelCatalogCacheVersion } from "./db/cacheInvalidation";
 import { backupDbFile } from "./db/backup";
 import { rebuildModelsDevTierIntelligence } from "./db/modelIntelligence";
 import { preserveStoredModalitySets } from "./db/models/capabilityModalities";

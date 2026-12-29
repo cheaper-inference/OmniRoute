@@ -39,8 +39,12 @@ function validKey(key: string): boolean {
   );
 }
 
+function isSettingsRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 function readOverrides(value: unknown, fallback: Record<string, number>): Record<string, number> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return fallback;
+  if (!isSettingsRecord(value)) return fallback;
   const entries = Object.entries(value);
   if (entries.length > MAX_OVERRIDES) return fallback;
   const result: Record<string, number> = {};
@@ -56,10 +60,7 @@ export function normalizePreferredFailoverSettings(
   value: unknown,
   fallback: PreferredFailoverSettings = DEFAULT_PREFERRED_FAILOVER_SETTINGS
 ): PreferredFailoverSettings {
-  const data =
-    value && typeof value === "object" && !Array.isArray(value)
-      ? (value as Record<string, unknown>)
-      : {};
+  const data = isSettingsRecord(value) ? value : {};
   return {
     enabled: typeof data.enabled === "boolean" ? data.enabled : fallback.enabled,
     defaultTimeoutMs:
@@ -104,7 +105,7 @@ function canonicalModelKey(provider: string, modelId: string): string {
 }
 
 function findModelOverride(overrides: Record<string, number>, key: string): number | undefined {
-  const direct = Object.prototype.hasOwnProperty.call(overrides, key) ? overrides[key] : undefined;
+  const direct = Object.hasOwn(overrides, key) ? overrides[key] : undefined;
   if (direct !== undefined) return direct;
   let winner: number | undefined;
   let longest = 0;
@@ -131,7 +132,7 @@ function configuredPreferredTimeoutMs(
   const m = canonicalModelKey(p, modelId ?? "");
   const modelOverride = findModelOverride(settings.modelTimeoutsMs, m);
   if (modelOverride !== undefined) return modelOverride;
-  const providerOverride = Object.prototype.hasOwnProperty.call(settings.providerTimeoutsMs, p)
+  const providerOverride = Object.hasOwn(settings.providerTimeoutsMs, p)
     ? settings.providerTimeoutsMs[p]
     : p === "antigravity"
       ? settings.providerTimeoutsMs.agy

@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 const SUITE = {
   id: "suite-001",
   name: "Chat quality",
-  samples: 50,
-  rubric: "accuracy",
+  source: "custom",
+  caseCount: 50,
   updatedAt: "2026-05-14T10:00:00Z",
 };
 
@@ -60,8 +60,8 @@ function makeCmd(output = "json") {
 test("runEvalSuitesList retorna lista de suites", async () => {
   const origFetch = globalThis.fetch;
   globalThis.fetch = ((url: string) => {
-    assert.ok(url.includes("/api/evals/suites"));
-    return Promise.resolve(makeResp({ items: [SUITE] }));
+    assert.ok(url.endsWith("/api/evals"));
+    return Promise.resolve(makeResp({ suites: [SUITE] }));
   }) as any;
 
   const { runEvalSuitesList } = await import("../../bin/cli/commands/eval.mjs");

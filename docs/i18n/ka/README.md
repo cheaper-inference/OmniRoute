@@ -72,7 +72,7 @@ OmniRoute ათობით AI პროვაიდერის უფას�
 <div align="center">
   <b>🌐 67 ენაზე</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="English (en)" title="English (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="English (en)" title="English (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Português — Brasil (pt-BR)" title="Português — Brasil (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Português (pt)" title="Português (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Español (es)" title="Español (es)"></a>
@@ -868,8 +868,8 @@ deyin.ai და Zoo Code კატალოგში ან CLI მანიფ�
 | npm-ის ჩამოტვირთვები, ბოლო 30 დღე            |   249,000+ | `omniroute`, შეგროვების თარიღამდე წინა 30 დღე                                                                           |
 | Docker-ის pull-ები, ორივე image              | 2,688,000+ | `diegosouzapw/omniroute` და `cheaperinference/omniroute`, 2026 წლის თებერვლიდან                                         |
 | GitHub-ის ყველა release asset-ის ჩამოტვირთვა |   775,000+ | ინსტალერები, განახლების მანიფესტები, წყაროს არქივები, SBOM-ები და არასავალდებულო პაკეტები                               |
-| Discord-ის წევრები                           |      2,572 | პროექტის Discord სერვერის წევრები                                                                                       |
-| Telegram-ის წევრები                          |      2,410 | პროექტის Telegram ჯგუფის წევრები                                                                                        |
+| Discord-ის წევრები                           |      2,578 | პროექტის Discord სერვერის წევრები                                                                                       |
+| Telegram-ის წევრები                          |      2,414 | პროექტის Telegram ჯგუფის წევრები                                                                                        |
 | WhatsApp-ის გამომწერები                      |        379 | პროექტის WhatsApp არხის გამომწერები                                                                                     |
 | npm-ის ჩამოტვირთვები პირველი გამოქვეყნებიდან | 1,450,000+ | `omniroute`, 14 თებერვალი – 15 ნოემბერი 2026                                                                            |
 | Docker-ის pull-ები, ისტორიული image          |  2,167,893 | `diegosouzapw/omniroute`, თებერვალი – 29 ნოემბერი 2026                                                                  |
@@ -1427,12 +1427,12 @@ Linux/systemd Quadlet-ის დაყენება.
 
 | <img width="2000" height="0" alt=""> პლატფორმა |  ვიდეოები | ცნობილი ნახვები |
 | ---------------------------------------------- | --------: | --------------: |
-| YouTube                                        |     2,528 |      17,527,377 |
-| Instagram                                      |       675 |      18,210,203 |
-| TikTok                                         |       825 |      13,668,846 |
-| **სულ**                                        | **4,028** |  **49,406,426** |
+| YouTube                                        |     2,547 |      17,527,377 |
+| Instagram                                      |       680 |      18,210,203 |
+| TikTok                                         |       838 |      13,668,846 |
+| **სულ**                                        | **4,065** |  **49,406,426** |
 
-2026-12-23-ის მდგომარეობის ამონაწერი: **4,028 უნიკალური ვიდეო** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 ცნობილი ნახვა**, **2,481 არხი და პროფილი**. დუბლიკატები გაერთიანებულია კანონიკური URL-ით და შენარჩუნებულია ყველაზე მაღალი რაოდენობა; ვიდეოები, რომლებსაც ჯერ ნახვების რაოდენობა არ აქვთ, არ ითვლება. შეგროვების დრო პლატფორმების მიხედვით განსხვავდება.
+2026-12-23-ის მდგომარეობის ამონაწერი: **4,065 უნიკალური ვიდეო** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 ცნობილი ნახვა**, **2,505 არხი და პროფილი**. დუბლიკატები გაერთიანებულია კანონიკური URL-ით და შენარჩუნებულია ყველაზე მაღალი რაოდენობა; ვიდეოები, რომლებსაც ჯერ ნახვების რაოდენობა არ აქვთ, არ ითვლება. შეგროვების დრო პლატფორმების მიხედვით განსხვავდება.
 
 ### თუ ვიდეო გადაიღეთ
 
@@ -1483,7 +1483,7 @@ Linux/systemd Quadlet-ის დაყენება.
   <tr><td nowrap><b>გაშვების გარემო</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x — 22.22.2-დან, ხოლო 24.x — 26.x-მდე). Bun 1.4.5 ფიქსირებულია მხოლოდ რამდენიმე build-სკრიპტისა და მაქსიმალურად თავსებადი გზის გასაშვებად; ის მხარდაჭერილი გაშვების გარემო არ არის</td></tr>
   <tr><td nowrap><b>ენა</b></td><td>TypeScript 6 აპლიკაციისა და სტრიმინგის ძრავისთვის (<code>src/</code> და <code>open-sse/</code>); <code>omniroute</code> CLI <code>bin/</code>-ში არის ES-მოდულის JavaScript</td></tr>
   <tr><td nowrap><b>ფრეიმვორკი</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, ვენდორირებული Keak CI UI Kit-ით (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>მონაცემთა ბაზა</b></td><td>SQLite WAL journaling-ით better-sqlite3-ის მეშვეობით, driver-ის fallback chain-ით — 178 მოდული <code>src/lib/db/</code>-ში, 281 მიგრაცია</td></tr>
+  <tr><td nowrap><b>მონაცემთა ბაზა</b></td><td>SQLite WAL journaling-ით better-sqlite3-ის მეშვეობით, driver-ის fallback chain-ით — 213 მოდული <code>src/lib/db/</code>-ში, 281 მიგრაცია</td></tr>
   <tr><td nowrap><b>მეხსიერება</b></td><td>SQLite FTS5 სრული ტექსტის ძიება + int8-კვანტიზებული ვექტორული ემბედინგები ტიპიზებული დეგრადაციით; Qdrant — არასავალდებულო</td></tr>
   <tr><td nowrap><b>სქემები</b></td><td>Zod 4 — API-ის კონტრაქტები და MCP ხელსაწყოების შემავალი/გამომავალი მონაცემების ვალიდაცია</td></tr>
   <tr><td nowrap><b>პროტოკოლები</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 ხელსაწყო) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 კლიენტთან თავსებადობით</td></tr>
@@ -2417,7 +2417,7 @@ MIT ლიცენზია — დეტალებისთვის იხ�
 
 **[⬆ ზემოთ დაბრუნება](#omniroute--the-free-ai-gateway)** · შექმნილია ❤️-ით ღია კოდის AI-საზოგადოებისთვის.
 
-<sub>შექმნა <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT License · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>შექმნა <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.57 · Node ≥22.22.2 · MIT License · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- GitHub Discussions ჩართულია საზოგადოებისთვის კითხვა-პასუხის მიზნით -->

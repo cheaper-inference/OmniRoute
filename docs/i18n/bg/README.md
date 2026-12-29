@@ -72,7 +72,7 @@ OmniRoute предоставя безплатните нива на десетк
 <div align="center">
   <b>🌐 На 67 езика</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Английски (en)" title="Английски (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Английски (en)" title="Английски (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Português — Brasil (pt-BR)" title="Português — Brasil (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Português (pt)" title="Português (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Español (es)" title="Español (es)"></a>
@@ -868,8 +868,8 @@ deyin.ai и Zoo Code не са в каталога или манифеста н�
 | изтегляния от npm, последните 30 дни            |   249,000+ | `omniroute`, 30-те дни преди датата на събиране                                                              |
 | изтегляния от Docker, и двата образа            | 2,688,000+ | `diegosouzapw/omniroute` и `cheaperinference/omniroute`, от февруари 2026 г.                                 |
 | Всички изтегляния на активи от издания в GitHub |   775,000+ | Инсталатори плюс манифести за актуализации, архиви с изходен код, SBOM и незадължителни пакети               |
-| Членове на Discord                              |      2,572 | Членове на Discord сървъра на проекта                                                                        |
-| Членове на Telegram                             |      2,410 | Членове на Telegram групата на проекта                                                                       |
+| Членове на Discord                              |      2,578 | Членове на Discord сървъра на проекта                                                                        |
+| Членове на Telegram                             |      2,414 | Членове на Telegram групата на проекта                                                                       |
 | Последователи в WhatsApp                        |        379 | Последователи на WhatsApp канала на проекта                                                                  |
 | изтегляния от npm от първото публикуване        | 1,450,000+ | `omniroute`, 14 февруари – 15 ноември 2026 г.                                                                |
 | изтегляния от Docker, исторически образ         |  2,167,893 | `diegosouzapw/omniroute`, февруари – 29 ноември 2026 г.                                                      |
@@ -1424,12 +1424,12 @@ podman compose --profile base up -d --build
 
 | <img width="2000" height="0" alt=""> Платформа | Видеоклипове | Известни гледания |
 | ---------------------------------------------- | -----------: | ----------------: |
-| YouTube                                        |        2,528 |        17,527,377 |
-| Instagram                                      |          675 |        18,210,203 |
-| TikTok                                         |          825 |        13,668,846 |
-| **Общо**                                       |    **4,028** |    **49,406,426** |
+| YouTube                                        |        2,547 |        17,527,377 |
+| Instagram                                      |          680 |        18,210,203 |
+| TikTok                                         |          838 |        13,668,846 |
+| **Общо**                                       |    **4,065** |    **49,406,426** |
 
-Снимка на състоянието към 2026-12-23: **4,028 уникални видеоклипа** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 известни гледания**, **2,481 канала и профила**. Дубликатите се обединяват по каноничен URL адрес, като се запазва най-високият брой; видеоклиповете, за които все още няма брой гледания, не се броят. Времената на събиране варират според платформата.
+Снимка на състоянието към 2026-12-23: **4,065 уникални видеоклипа** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 известни гледания**, **2,505 канала и профила**. Дубликатите се обединяват по каноничен URL адрес, като се запазва най-високият брой; видеоклиповете, за които все още няма брой гледания, не се броят. Времената на събиране варират според платформата.
 
 ### Ако сте създали видеоклип
 
@@ -1480,7 +1480,7 @@ podman compose --profile base up -d --build
   <tr><td nowrap><b>Среда за изпълнение</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x от 22.22.2 и 24.x до 26.x). Bun 1.4.5 е фиксиран само за изпълнение на няколко скрипта за компилация и за път за съвместимост при най-добри усилия; не е поддържана среда за изпълнение</td></tr>
   <tr><td nowrap><b>Език</b></td><td>TypeScript 6 за приложението и поточния механизъм (<code>src/</code> и <code>open-sse/</code>); CLI инструментът <code>omniroute</code> в <code>bin/</code> е JavaScript с ES модули</td></tr>
   <tr><td nowrap><b>Рамка</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, с включения в хранилището Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>База данни</b></td><td>SQLite с WAL журнал чрез better-sqlite3, с верига за резервен избор на драйвер — 178 модула в <code>src/lib/db/</code>, 281 миграции</td></tr>
+  <tr><td nowrap><b>База данни</b></td><td>SQLite с WAL журнал чрез better-sqlite3, с верига за резервен избор на драйвер — 213 модула в <code>src/lib/db/</code>, 281 миграции</td></tr>
   <tr><td nowrap><b>Памет</b></td><td>Пълнотекстово търсене в SQLite FTS5 + int8-квантизирани векторни вграждания с типизирано затихване; по избор Qdrant</td></tr>
   <tr><td nowrap><b>Схеми</b></td><td>Zod 4 — API договори и валидация на входа/изхода на MCP инструментите</td></tr>
   <tr><td nowrap><b>Протоколи</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 инструмента) + A2A v0.3 (JSON-RPC 2.0 + SSE) със съвместимост на клиента с A2A v1.0</td></tr>
@@ -2414,7 +2414,7 @@ OmniRoute стои на раменете на гиганти. Той започ�
 
 **[⬆ Обратно към началото](#omniroute--the-free-ai-gateway)** · Създадено ❤️ за общността на AI с отворен код.
 
-<sub>Създадено от <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · Лиценз MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Създадено от <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.57 · Node ≥22.22.2 · Лиценз MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- GitHub Discussions е активиран за въпроси и отговори от общността -->
