@@ -3,6 +3,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { apiFetch } from "../api.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
+import { parsePositiveInt } from "../utils/positiveInteger.mjs";
 
 function truncate(v, len = 40) {
   if (v == null) return "-";
@@ -165,7 +166,7 @@ export function registerAudit(program) {
     .description(t("audit.tail.description"))
     .option("--source <s>", t("audit.source"), "all")
     .option("--follow", t("audit.tail.follow"))
-    .option("--limit <n>", t("audit.tail.limit"), parseInt, 100)
+    .option("--limit <n>", t("audit.tail.limit"), parsePositiveInt, 100)
     .action(runAuditTail);
 
   audit
@@ -174,7 +175,7 @@ export function registerAudit(program) {
     .option("--source <s>", t("audit.source"), "all")
     .option("--since <ts>", t("audit.since"))
     .option("--until <ts>", t("audit.until"))
-    .option("--limit <n>", t("audit.search.limit"), parseInt, 200)
+    .option("--limit <n>", t("audit.search.limit"), parsePositiveInt, 200)
     .option("--actor <id>", t("audit.search.actor"))
     .option("--action <a>", t("audit.search.action"))
     .action(runAuditSearch);

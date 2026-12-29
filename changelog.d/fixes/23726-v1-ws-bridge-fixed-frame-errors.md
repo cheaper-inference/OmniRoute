@@ -1,1 +1,0 @@
-- **fix(ws):** On `/v1/ws`, a request that fails or is cancelled and an unexpected frame-handling failure now answer with fixed messages (`request_failed`, `client_cancelled` and `frame_decode_failed` keep their codes) and keep the exception text in the server log.

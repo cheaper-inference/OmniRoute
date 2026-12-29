@@ -10,6 +10,7 @@ import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import type { ApiKeyMetadata } from "./apiKeyPolicy";
 import { getProcessStore } from "./processSingleton";
 import { timingSafeCompare } from "./timingSafeCompare";
+import { getRequiredApiKeyMetadataFn } from "./requiredApiKeyBridge";
 
 type ResolvedRequiredApiKey = { apiKey: string; apiKeyInfo: ApiKeyMetadata };
 
@@ -154,7 +155,11 @@ async function resolveUsableKey({
 
   // Recheck the stored identity and lifecycle at each boundary. In particular, a
   // successful auth check or a resolver snapshot must not authorize a deleted key.
-  const { getRequiredApiKeyMetadata } = await import("@/lib/db/apiKeys");
+  let getRequiredApiKeyMetadata = getRequiredApiKeyMetadataFn();
+  if (!getRequiredApiKeyMetadata) {
+    const loaded = await import("@/lib/db/apiKeys");
+    getRequiredApiKeyMetadata = loaded.getRequiredApiKeyMetadata;
+  }
   const current = await getRequiredApiKeyMetadata(resolved.apiKey, apiKeyId);
   return current?.id === apiKeyId && isUsableKey(current) && isUsableKey(resolved.apiKeyInfo)
     ? resolved

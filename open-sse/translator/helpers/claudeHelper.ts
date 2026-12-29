@@ -2,11 +2,15 @@
 import { DEFAULT_THINKING_CLAUDE_SIGNATURE } from "../../config/defaultThinkingSignature.ts";
 import {
   buildToolCallCacheKey,
+  isPreserveOnlyReasoningReplayModel,
   lookupReasoning,
   recordReplay,
 } from "../../services/reasoningCache.ts";
 import { getModelTargetFormat } from "../../config/providerModels.ts";
-import { NON_ANTHROPIC_THINKING_PLACEHOLDER } from "../../utils/reasoningPlaceholder.ts";
+import {
+  NON_ANTHROPIC_THINKING_PLACEHOLDER,
+  requiresReasoningContentPresence,
+} from "../../utils/reasoningPlaceholder.ts";
 import { sanitizeToolId } from "./schemaCoercion.ts";
 import {
   dropTrailingHistoricalThinking,
@@ -56,7 +60,7 @@ function lastAssistantIndex(messages: ClaudeMessage[]): number {
   return -1;
 }
 
-function dropClearThinkingEdits(body: ClaudeRequestBody): void {
+export function dropClearThinkingEdits(body: ClaudeRequestBody): void {
   const cm = body.context_management as { edits?: Array<{ type?: unknown }> } | undefined;
   if (!cm || !Array.isArray(cm.edits)) return;
   const edits = cm.edits.filter((e) => !String(e?.type || "").startsWith("clear_thinking"));
@@ -1070,7 +1074,11 @@ export function prepareClaudeRequest(
                   }
                 }
                 block.type = "thinking";
-                block.thinking = text || NON_ANTHROPIC_THINKING_PLACEHOLDER;
+                const placeholderAllowed =
+                  !isPreserveOnlyReasoningReplayModel(model) ||
+                  requiresReasoningContentPresence(provider, model);
+                block.thinking =
+                  text || (placeholderAllowed ? NON_ANTHROPIC_THINKING_PLACEHOLDER : "");
               } else {
                 // latestHasExistingThinking + non-empty text: preserve text, still clean up fields
                 block.type = "thinking";
@@ -1123,10 +1131,15 @@ export function prepareClaudeRequest(
                 recordReplay();
               }
             }
-            content.unshift({
-              type: "thinking",
-              thinking: text || NON_ANTHROPIC_THINKING_PLACEHOLDER,
-            });
+            const injectPlaceholder =
+              !isPreserveOnlyReasoningReplayModel(model) ||
+              requiresReasoningContentPresence(provider, model);
+            if (text || injectPlaceholder) {
+              content.unshift({
+                type: "thinking",
+                thinking: text || NON_ANTHROPIC_THINKING_PLACEHOLDER,
+              });
+            }
           }
         }
       }

@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Szyfrowanie danych przechowywanych
+## Szyfrowanie w stanie spoczynku
 
-Pola poufne (klucze API, tokeny OAuth, parametry połączenia) są szyfrowane podczas przechowywania za pomocą algorytmu **AES-256-GCM**.
+Wrażliwe pola (klucze API, tokeny OAuth, parametry połączenia) są szyfrowane w spoczynku przy użyciu**AES-256-GCM** .
 
 ### Jak to działa
 
 ```ts
-// src/lib/db/encryption.ts (uproszczony)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,35 +340,38 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### Gdzie jest używane
+### Gdzie jest używany
 
 - `provider_connections.api_key` — szyfrowane na poziomie aplikacji
 - `provider_connections.access_token`, `refresh_token`, `id_token` — szyfrowane na poziomie aplikacji
-- Wpisy `key_value` z `namespace = "secrets"` — szyfrowane na poziomie aplikacji
-- `proxy_registry.auth` — szyfrowane na poziomie aplikacji (jeśli występuje)
+- wpisy `key_value` z `namespace = "secrets"` — zaszyfrowane na poziomie aplikacji
+- `proxy_registry.password` — szyfrowane na poziomie aplikacji
+- `webhooks.secret` — szyfrowane na poziomie aplikacji (klucz, którym tworzony jest podpis webhooka)
+
+Hasła proxy i sekrety webhooka są szyfrowane, gdy są zapisywane z zestawem `STORAGE_ENCRYPTION_KEY`. Wiersze zapisane przed ustawieniem klucza nie są przepisywane przy uruchomieniu: pozostają zwykłym tekstem, dopóki nie zostaną poddane edycji i ponownemu zapisaniu, a w międzyczasie nadal działają. Aby zaszyfrować stary wiersz, otwórz serwer proxy lub webhook w panelu kontrolnym i zapisz go ponownie.
 
 ### Klucz szyfrowania
 
-Klucz szyfrowania jest wyprowadzany z **hasła** (ustawianego za pomocą zmiennej środowiskowej `STORAGE_ENCRYPTION_KEY`) oraz **soli** (przechowywanej w bazie danych). Obie wartości są wymagane do odszyfrowania danych.
+Klucz szyfrowania pochodzi z a** hasło** (ustawione przez `STORAGE_ENCRYPTION_KEY` env var) i a** sól** (przechowywany w DB). Obydwa są wymagane do odszyfrowania danych.
 
 ```bash
-# Wygeneruj bezpieczne hasło
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Ustaw w pliku .env
-STORAGE_ENCRYPTION_KEY=<twój-klucz>
+# Set in .env
+STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Krytyczne**: Utrata klucza szyfrowania oznacza utratę dostępu do wszystkich zaszyfrowanych danych. **Utwórz kopię zapasową klucza oddzielnie od bazy danych**.
+> **Krytyczny** : Utrata klucza szyfrowania oznacza utratę dostępu do wszystkich zaszyfrowanych danych.** Utwórz kopię zapasową klucza oddzielnie od bazy danych** .
 
-### Co NIE jest szyfrowane
+### Co to jest szyfrowane NOT
 
-Ze względów wydajnościowych następujące dane są przechowywane w postaci jawnego tekstu:
+Ze względu na wydajność następujące informacje są przechowywane w postaci zwykłego tekstu:
 
-- Nazwy wyświetlane dostawców
-- Definicje modeli (są już publiczne)
-- Reguły routingu
-- Rekordy użycia (nie zawierają danych osobowych)
+- Wyświetlane nazwy dostawców
+- Definicje modeli (już publiczne)
+- Zasady routingu
+- Zapisy użytkowania (bez PII)
 
 ---
 

@@ -9,10 +9,12 @@ import {
   CODEX_CLI_RS_ORIGINATOR,
   getCodexClientVersion,
   getCodexDefaultHeaders,
+  getCodexVersionTriple,
   refreshCodexClientVersion,
   type CodexClientVersionFetch,
 } from "@omniroute/open-sse/config/codexClient.ts";
 import { applyCodexAccountHeaders } from "@omniroute/open-sse/services/codexAccountHeaders.ts";
+import { declaredInputModalities } from "@/lib/providerModels/inputModalities";
 import { readCodexReasoningMetadata } from "@/shared/reasoning/codexEfforts";
 import type { DiscoveryFailure } from "@/shared/discovery/degradedCause";
 import {
@@ -49,6 +51,7 @@ export type CodexDiscoveryModel = CodexModelMetadata & {
   defaultThinkingEffort?: string;
   supportsThinking?: boolean;
   supportsVision?: boolean;
+  supportsAudio?: boolean;
   visibility?: string;
   supportedInApi?: boolean;
   minimalClientVersion?: string;
@@ -231,6 +234,11 @@ function buildCodexDiscoveryModel(
   if (description) model.description = description;
   if (recordSupportsThinking(record)) model.supportsThinking = true;
   if (recordSupportsVision(record)) model.supportsVision = true;
+  // The live Codex catalog describes inline content, not PDF/file acceptance.
+  if (source === "live") {
+    const inputs = declaredInputModalities({ input_modalities: record.input_modalities });
+    if (inputs?.includes("audio")) model.supportsAudio = true;
+  }
 
   return model;
 }
@@ -472,12 +480,15 @@ export function reconcileCodexDiscoveryCatalog(
 ): CodexDiscoveryCatalogResult {
   const activeRemoteModels: CodexDiscoveryModel[] = [];
   const candidateModels: CodexDiscoveryModel[] = [];
+  // A prerelease counts as its release here, as it does when an account is selected.
+  const comparableVersion =
+    getCodexVersionTriple(implementedClientVersion) ?? implementedClientVersion;
 
   for (const remoteModel of remoteModels) {
     const compatibility = classifyCodexDiscoveryModel(remoteModel, {
       source: remoteModel.discoverySource || "live",
       mode,
-      implementedClientVersion,
+      implementedClientVersion: comparableVersion,
     });
     if (isAstraSlug(remoteModel.id) && remoteModel.discoverySource !== "live") {
       candidateModels.push({

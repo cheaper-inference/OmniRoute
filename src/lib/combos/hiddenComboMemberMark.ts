@@ -7,7 +7,8 @@ import { getComboModelString } from "./steps";
 export function buildHiddenModelSet(refs: unknown, endpoint = "chat"): Set<string> {
   const models = new Set<string>();
   if (!Array.isArray(refs)) return models;
-  for (const ref of refs) {
+  const entries: readonly unknown[] = refs;
+  for (const ref of entries) {
     const model = hiddenModelOnEndpoint(ref, endpoint);
     if (model) models.add(model);
   }
@@ -23,9 +24,12 @@ export function isHiddenComboStep(entry: unknown, hiddenModels: Set<string>): bo
   return Boolean(model && hiddenModels.has(model));
 }
 
-function hiddenModelOnEndpoint(ref: unknown, endpoint: string): string | null {
-  if (!ref || typeof ref !== "object") return null;
-  const record = ref as { model?: unknown; endpoint?: unknown };
+function isReferenceObject(value: unknown): value is { model?: unknown; endpoint?: unknown } {
+  return value !== null && typeof value === "object";
+}
+
+function hiddenModelOnEndpoint(record: unknown, endpoint: string): string | null {
+  if (!isReferenceObject(record)) return null;
   const refEndpoint =
     typeof record.endpoint === "string" && record.endpoint ? record.endpoint : "chat";
   if (refEndpoint !== endpoint) return null;

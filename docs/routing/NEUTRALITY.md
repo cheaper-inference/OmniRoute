@@ -6,8 +6,6 @@ lastUpdated: 2026-12-11
 
 # Routing neutrality
 
-> **Draft.** This page is under maintainer review and is not final.
-
 This page covers OmniRoute Community Edition at `release/v3.8.56`. Each statement names the file that implements it.
 
 ## What sponsorship changes
@@ -43,7 +41,7 @@ OmniRoute's sponsors are Kimi (Moonshot AI) and Cheaper Inference. Sponsorship c
 ## Cost ranking
 
 - The cost factor uses prices stored in the repository. The Cheaper Inference tables state their source and capture date in a comment (`src/shared/constants/pricing/inference-hosts.ts`).
-- Stored prices update automatically only when you set `PRICING_SYNC_ENABLED=true` (`src/lib/pricingSync.ts`).
+- Stored prices update automatically when you set `PRICING_SYNC_ENABLED=true` (`src/lib/pricingSync.ts`). A provider whose registry entry sets `catalogPricing` also updates its own prices with each model sync (`src/lib/db/models/syncedCatalogPricing.ts`).
 - Stored prices can be out of date, and capture dates differ between providers.
 - OmniRoute compares only the providers you connected. Routing inside the Cheaper Inference marketplace happens in that service, outside OmniRoute.
 
@@ -69,8 +67,6 @@ Keyless providers start off on every Enterprise install for privacy. Turn on the
 ## How this is enforced
 
 The neutrality regression suite in `tests/unit/services/neutrality/` runs as part of the unit tests for code changes. The suite compares sponsor providers with otherwise equivalent peers. A test fails if the sponsor gets a different score, rank, combo order, tier default, auto-pool membership, fallback decision or lockout. The provider-specific behavior listed above is allowlisted by file, so new sponsor-specific code in routing fails the suite until it is listed and reviewed. A canary test checks that the suite catches an injected sponsor bonus.
-
-> **TODO (maintainers):** decide whether changes to routing and pricing code also need a named reviewer.
 
 ## License
 

@@ -54,6 +54,7 @@ afterEach(() => {
   act(() => root.unmount());
   container.remove();
   window.localStorage.clear();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -127,20 +128,7 @@ describe("LlmChatCard conversation persistence (#15097)", () => {
     expect(() => act(() => clear!.click())).not.toThrow();
   });
 
-  it("does not persist while streaming and drops the empty assistant placeholder", async () => {
-    const setItem = vi.spyOn(Storage.prototype, "setItem");
-    // A response that never produces a token until aborted.
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(
-        (_url: string, init?: RequestInit) =>
-          new Promise((_resolve, reject) => {
-            init?.signal?.addEventListener("abort", () =>
-              reject(Object.assign(new Error("aborted"), { name: "AbortError" }))
-            );
-          })
-      )
-    );
+  async function sendPing() {
     mount();
     const textarea = container.querySelector("textarea") as HTMLTextAreaElement;
     const setter = Object.getOwnPropertyDescriptor(
@@ -156,6 +144,37 @@ describe("LlmChatCard conversation persistence (#15097)", () => {
         new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })
       );
     });
+  }
+
+  it("joins complete stream lines with a final delta missing its newline", async () => {
+    const line = (content: string) =>
+      "data: " + JSON.stringify({ choices: [{ delta: { content } }] });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response([line("hello "), line("world")].join("\n")))
+    );
+    await sendPing();
+    expect(container.textContent).toContain("hello world");
+    const stored = JSON.parse(window.localStorage.getItem(KEY_A) as string);
+    expect(stored).toHaveLength(2);
+    expect(stored[1]).toMatchObject({ role: "assistant", content: "hello world" });
+  });
+
+  it("does not persist while streaming and drops the empty assistant placeholder", async () => {
+    const setItem = vi.spyOn(Storage.prototype, "setItem");
+    // A response that never produces a token until aborted.
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        (_url: string, init?: RequestInit) =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener("abort", () =>
+              reject(Object.assign(new Error("aborted"), { name: "AbortError" }))
+            );
+          })
+      )
+    );
+    await sendPing();
     // streaming in flight: nothing written for the in-progress turn
     expect(setItem).not.toHaveBeenCalled();
 
@@ -164,7 +183,6 @@ describe("LlmChatCard conversation persistence (#15097)", () => {
     root = createRoot(container);
     const stored = JSON.parse(window.localStorage.getItem(KEY_A) as string);
     expect(stored).toEqual([{ role: "user", content: "ping" }]);
-    vi.unstubAllGlobals();
   });
 });
 

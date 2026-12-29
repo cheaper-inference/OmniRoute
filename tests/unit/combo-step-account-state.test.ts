@@ -253,3 +253,28 @@ describe("findComboStepConnectionLabel", () => {
     assert.equal(findComboStepConnectionLabel(undefined, "11111111-aaaa"), null);
   });
 });
+
+describe("incomplete combo builder data", () => {
+  it("keeps missing steps dynamic and evaluates only nonblank account ids", () => {
+    assert.equal(resolveComboStepAccountState(null, LIVE), "dynamic");
+    const step = { connectionId: "  ", allowedConnectionIds: [null, " ", 42] };
+    assert.equal(resolveComboStepAccountState(step, LIVE), "dynamic");
+    assert.equal(
+      resolveComboStepAccountState({ ...step, allowedConnectionIds: [" ", " removed "] }, LIVE),
+      "unroutable"
+    );
+  });
+
+  it("ignores malformed rows and prefers an exact label over a matching parent row", () => {
+    const rows = [
+      null,
+      "invalid",
+      { id: 42, label: "Invalid" },
+      { id: "row", label: "Parent" },
+      { id: "row|fp|one", label: "  Selected  " },
+    ];
+    assert.equal(findComboStepConnectionLabel(rows, " row|fp|one "), "Selected");
+    assert.equal(findComboStepConnectionLabel(rows, "  "), null);
+    assert.equal(findComboStepConnectionLabel(rows, "42"), null);
+  });
+});

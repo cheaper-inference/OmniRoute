@@ -18,8 +18,18 @@ export {
 type JsonRecord = Record<string, unknown>;
 const MAX_TRANSPARENT_OWNER_DEPTH = 3;
 
+function isRecord(value: unknown): value is JsonRecord {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 function toRecord(value: unknown): JsonRecord | null {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : null;
+  return isRecord(value) ? value : null;
+}
+
+function modelRows(value: unknown): readonly unknown[] | null {
+  if (!Array.isArray(value) || value.length === 0 || value.length > REASONING_CONTROL_MAX_MODELS)
+    return null;
+  return value;
 }
 
 export function getReasoningControlEndpointFingerprint(
@@ -54,9 +64,8 @@ export function detectReasoningControl(
   observedAt = new Date().toISOString()
 ): DetectedReasoningControl | null {
   const payload = toRecord(modelsPayload);
-  const rows = payload?.data;
-  if (!Array.isArray(rows) || rows.length === 0 || rows.length > REASONING_CONTROL_MAX_MODELS)
-    return null;
+  const rows = modelRows(payload?.data);
+  if (!rows) return null;
 
   const endpointFingerprint = getReasoningControlEndpointFingerprint(providerSpecificData);
   if (!endpointFingerprint) return null;

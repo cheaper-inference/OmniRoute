@@ -250,15 +250,13 @@ Filer: `open-sse/services/routing/otel.ts`
   `OTEL_EXPORTER_OTLP_ENDPOINT`) må være angitt; ellers registreres ikke
   mottakeren, og ingen OTel-kode kjøres.
 
-## 5. Forklarbarhet
+## 5. Forklarlighet
 
-- `GET /v1/explain/routing` returnerer de nylige `RoutingEvent`-ene (de faktiske
-  beslutningene, nyeste først) og kvalitetsøyeblikksbildet per leverandør/modell.
-- Autentisering tilsvarer `/v1/combos` (Bearer-API-nøkkel eller instrumentbordøkt; anonym
-  på lokale énbrukerdistribusjoner med `REQUIRE_API_KEY=false`).
-- Spor per kjøring på kombinasjonsnivå er fortsatt tilgjengelige via eksisterende
-  `decisionTrace.ts` (headeren `X-OmniRoute-Combo-Trace`).
-- Sikkerhet: Hendelser inneholder bare rutingsmetadata, aldri ledetekster/innhold/legitimasjon.
+- `GET /v1/explain/routing` returnerer de siste `RoutingEvent`-ene (de virkelige avgjørelsene, nyeste først) og øyeblikksbildet av per-provider/model -kvalitet.
+- Auth speiler `/v1/combos` (Bærer API nøkkel- eller dashbord-økt; anonym på enkeltbrukers lokale distribusjoner med `REQUIRE_API_KEY=false`).
+- En hendelse tilhører API nøkkelen til forespørselen. En vanlig nøkkel leser kun sine egne hendelser. En `manage` -scope -tast og en dashbordøkt uten nøkkel leser alle hendelser. En ukjent eller tilbakekalt nøkkel får 401. Med `REQUIRE_API_KEY=false` får en anonym lesing alle hendelser, så dette omfanget beskytter hendelser kun når API -nøkler kreves.
+- Kombinasjonsnivå per invokasjonsspor forblir tilgjengelig via den eksisterende `decisionTrace.ts` (header `X-OmniRoute-Combo-Trace`).
+- Sikkerhet: hendelser har kun rutingmetadata, aldri prompts/bodies/credentials.
 
 ## 6. Integrasjon med evalueringsplanet (beredskap for Future AGI)
 
@@ -317,11 +315,13 @@ fullt ut uten evaluatoren.
 
 ## 8. Konfigurasjonsreferanse
 
-| Variabel                      | Standardverdi | Effekt                                                                                     |
-| ----------------------------- | ------------- | ------------------------------------------------------------------------------------------ |
-| `OMNIROUTE_OTEL_ENDPOINT`     | ikke angitt   | Når angitt aktiveres OTLP/HTTP-eksportøren for sporinger (f.eks. `http://collector:4318`). |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | ikke angitt   | Reservealias for OTLP-endepunktet.                                                         |
-| `OTEL_SERVICE_NAME`           | `omniroute`   | Ressursattributtet `service.name`.                                                         |
+| Variabel                            | Misligholde | Effekt                                                                                                                                  |
+| ----------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_OTEL_ENDPOINT`           | deaktivert  | Når den er angitt, aktiveres OTLP/HTTP -sporeksportøren (f.eks. `http://collector:4318`). Omdirigeringer følges ikke.                   |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`       | deaktivert  | Reservealias for OTLP endepunktet.                                                                                                      |
+| `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | deaktivert  | Overskrifter for sporeksportøren, som `name=value` -par med prosentkodede verdier.                                                      |
+| `OTEL_EXPORTER_OTLP_HEADERS`        | deaktivert  | Tilbakeslag for sporhodene. Når `OMNIROUTE_OTEL_ENDPOINT` er satt, sendes bare hvis `OTEL_EXPORTER_OTLP_ENDPOINT` navngir samme samler. |
+| `OTEL_SERVICE_NAME`                 | `omniroute` | `service.name` ressursattributt.                                                                                                        |
 
 ## 9. Tester
 

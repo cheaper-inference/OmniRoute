@@ -41,7 +41,7 @@
 - `default` 、明示的な推論信号が存在しない場合にのみ`targetEffort`を設定します。
 - `force`離散労力を`targetEffort`に置き換えます。
 
-独立して、 `budgetAction` `preserve`、 `remove`、または`set`になります。 `force`と`none`は、認識されたすべての工数フィールドと予算フィールドを削除してから、 `reasoning_effort: "none"`を設定します。これは、フィールドが存在しない場合に一部のプロバイダーが思考をオンにするためです。リテラル`none`拒否するプロバイダーは、 `open-sse/executors/base/reasoningEffort.ts`のディスパッチ時に調整されます。コマンド コードは、応答形式のリクエスト ( `messages`のない`input` ) を除き、これを`low`にマップし、 `none`を保持します。 Cloudflare Workers AI (`cloudflare-ai`) では、 `none`を拒否するモデル (gpt-oss、qwen3.8、 nemotron-3、 glm-4.7-flash) は`low`を取得します。他のワーカーAIモデルは`none`を保持します。エフォートが存在しないとモデルのデフォルト層が実行されるため、フィールドを削除することはできません。 `none`と`set`は無効です。
+独立して、 `budgetAction` `preserve`、 `remove`、または`set`になります。 `force`と`none`は、認識されたすべての工数フィールドと予算フィールドを削除してから、 `reasoning_effort: "none"`を設定します。これは、フィールドが存在しない場合に一部のプロバイダーが思考をオンにするためです。リテラル`none`拒否するプロバイダーは、 `open-sse/executors/base/reasoningEffort.ts`のディスパッチ時に調整されます。コマンド コードは、思考をオフにすることができるモデル (`xiaomi/mimo-v2.6-flash`、 `tencent/hy4-flash`) ではこれを`off`にマップし、応答形式のリクエスト ( `messages`なしの`input` ) を除き、残りのモデルでは`low`にマップします。そこでは`none`が維持されます。 Cloudflare Workers AI (`cloudflare-ai`) では、 `none`を拒否するモデル (gpt-oss、qwen3.8、 nemotron-3、 glm-4.7-flash) は`low`取得します。他のワーカーAIモデルは`none`を保持します。エフォートが存在しないとモデルのデフォルト層が実行されるため、フィールドを削除することはできません。 `none`と`set`の組み合わせは無効です。
 
 互換性がないことがわかっているモデルをターゲットとするリクエストは、アップストリーム呼び出しの前に拒否されます。コンボ ターゲットの場合、互換性のないエントリは削除されます。何も残っていない場合、リクエストはステータス`400`を返します。不明な機能データにより警告が生成され、ルールはアクティブなままになります。
 

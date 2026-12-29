@@ -1,1 +1,0 @@
-- **fix(combos):** Muse Ember health probes use `reasoning_effort` `minimal` with a 1024-token floor so hidden reasoning no longer burns the 64-token probe cap and returns an empty reply

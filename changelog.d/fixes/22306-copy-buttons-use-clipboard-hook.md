@@ -1,1 +1,0 @@
-- **fix(dashboard):** Use the shared clipboard hook so copy feedback lasts the full delay after each successful copy and pending reset timers clear on unmount.

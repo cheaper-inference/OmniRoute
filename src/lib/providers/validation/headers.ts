@@ -100,18 +100,6 @@ export function buildRekaHeaders(apiKey: string, providerSpecificData: any = {})
   return applyCustomUserAgent(headers, providerSpecificData);
 }
 
-export function buildClarifaiHeaders(apiKey: string, providerSpecificData: any = {}) {
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-  };
-
-  if (apiKey) {
-    headers.Authorization = `Key ${apiKey}`;
-  }
-
-  return applyCustomUserAgent(headers, providerSpecificData);
-}
-
 export function buildKeyHeaders(apiKey: string, providerSpecificData: any = {}) {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",

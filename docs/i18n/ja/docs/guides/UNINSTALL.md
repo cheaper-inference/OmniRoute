@@ -8,102 +8,120 @@
 
 このガイドでは、システムから OmniRoute を完全に削除する方法について説明します。
 
-## クライアント設定を元に戻す
+## クライアント構成を元に戻す
 
-アンインストーラーは、存在する場合、PM2 によって管理されている OmniRoute プロセスを停止し、クライアント設定はそのまま残します。OmniRoute を引き続き参照しているクライアントは、OmniRoute の停止後に接続できなくなります。完全に削除すると、デフォルトでは `~/.omniroute` であるデータディレクトリと、そのクライアント設定のバックアップも削除されます。
+アンインストーラーは、 PM2によって管理されるOmniRouteプロセス (存在する場合) を停止し、クライアント構成をそのまま残します。 OmniRouteを指しているクライアントは、停止すると接続を失います。完全に削除すると、 OmniRouteが使用するデータ ディレクトリが削除されます ( [「データ ディレクトリ」を](#data-directories)参照)。まず、クライアント構成のバックアップを`<DATA_DIR>/backups/<tool>/`からその隣のフォルダー ( `~/.omniroute-client-backups-<timestamp>`など) にコピーし、そのパスを出力します。それらは復元されません。コピーにはAPIキーとトークンを保持でき、ユーザーのみがそれを読み取ることができます。不要になったら削除してください。
 
-### 1. OmniRoute の実行中にダッシュボードを使用する
+### 1. OmniRoute停止している場合でも、 CLIを使用します。
 
-ダッシュボードで **CLI Code** (`/dashboard/cli-code`) を開き、**Claude Code** カードを見つけます。
-**Apply** は、デフォルトでは OmniRoute ホストの Claude Code 設定ファイル `~/.claude/settings.json` に書き込みます。OmniRoute 設定を適用する前のバックアップがある場合は、**Backups** を開いて復元します。それ以外の場合は、**Reset** を選択して `env` からゲートウェイ設定を削除します。
-Apply と Reset は、最初に既存のファイルをバックアップします。バックアップは `<DATA_DIR>/backups` に保存されます。
+ClaudeコードおよびCodexの場合は、クライアントが実行されているマシンでコマンドを実行します。
 
-`CLI_ALLOW_CONFIG_WRITES=false` に設定されている場合、またはダッシュボードを利用できない場合は、ファイルを手動で元に戻します。
-OmniRoute が Docker で実行され、クライアントがホスト上で実行されている場合は、ホストの設定を元に戻します。
-マウントされていないコンテナのホームディレクトリ内のファイルは、ホスト上のクライアントには影響しません。
+```bash
+omniroute config disconnect claude
+omniroute config disconnect codex
+```
 
-### 2. 残りの変更を手動で元に戻す
+このコマンドにはゲートウェイは必要ありません。クライアントの構成ファイルを編集し、他の設定はすべてそのまま保持します。
 
-Claude Code では、`~/.claude/settings.json`、設定されている場合は `CLAUDE_CONFIG_DIR` 内の `settings.json`、およびプロジェクトの `.claude/settings.json` を確認します。Reset は `env` から次のキーを削除します。OmniRoute 用に追加した値を削除するか、以前の値に戻します。
+- Claudeコード: 手順 3 でリストされた`env`キーは、 OmniRoute適用される前に取得された最新のバックアップに含まれていた値に戻ります。バックアップにないキーは削除されます。
+- Codex: `model_provider`、 `model`および`model_context_window`同じように戻り、 `[model_providers.omniroute]`は削除されます。 OmniRoute `OPENAI_API_KEY`を`~/.codex/auth.json`に書き込んだ場合、キーは削除されます。 ChatGPTサインイン トークンは残ります。
 
-- `"ANTHROPIC_BASE_URL"`、`"ANTHROPIC_AUTH_TOKEN"`、および `"ANTHROPIC_API_KEY"`
-- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`、`"ANTHROPIC_DEFAULT_SONNET_MODEL"`、および
-  `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
+書き込む前に、コマンドはファイルを`<DATA_DIR>/backups/<tool>/`にバックアップします。その後、クライアントは、 OmniRouteの予算、主要なポリシー、およびリクエスト ログの範囲外で、自分のアカウントでリクエストをプロバイダーに直接送信します。元に戻すには、 `omniroute config reconnect claude`または`omniroute config reconnect codex`を実行します。クライアントの接続中に作成された最新のバックアップからOmniRoute設定をコピーして戻します。いずれかのコマンドを再度実行しても何も変わりません。
+
+ダッシュボードには、ファイルごとに 5 つのバックアップが保存されます。適用とリセットを何度も繰り返すと、 OmniRouteより前のバックアップが失われる可能性があり、 `disconnect`古い値を復元する代わりにOmniRoute設定を削除します。 Codexに接続する前に`auth.json`独自の`OPENAI_API_KEY`保持していた場合は、それを手動で追加し直します。
+
+### 2. OmniRoute実行中にダッシュボードを使用する
+
+開ける**CLIコード**(`/dashboard/cli-code`) をダッシュボードで見つけます。**Claudeコード**カード。**適用する**OmniRouteホストのClaudeコード設定ファイル (デフォルトでは`~/.claude/settings.json`に書き込みます。 OmniRoute設定を適用する前のバックアップがある場合は、**バックアップ**そしてそれを復元します。それ以外の場合は、選択してください**リセット**`env`からゲートウェイ設定を削除します。適用してリセットするには、まず既存のファイルをバックアップします。バックアップは`<DATA_DIR>/backups`の下に保存されます。
+
+`CLI_ALLOW_CONFIG_WRITES=false`またはダッシュボードが使用できない場合は、手順 1 のCLIを使用するか、手動でファイルを元に戻します。 OmniRoute Dockerで実行され、クライアントがホストで実行されている場合は、ホスト構成を元に戻します。アンマウントされたコンテナ ホーム内のファイルは、ホスト クライアントには影響しません。
+
+### 3. 残りの変更を手動で元に戻す
+
+Claudeコードの場合は、 `~/.claude/settings.json`、 `CLAUDE_CONFIG_DIR`の`settings.json`が設定されている場合、プロジェクトの`.claude/settings.json`を確認します。 Reset により、次のキーが`env`から削除されます。 OmniRouteに追加した値を削除するか、以前の値を復元します。
+
+- `"ANTHROPIC_BASE_URL"`、 `"ANTHROPIC_AUTH_TOKEN"`、および`"ANTHROPIC_API_KEY"`
+- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`、 `"ANTHROPIC_DEFAULT_SONNET_MODEL"`、および`"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
 - `"API_TIMEOUT_MS"`
 
-Reset は `env` 内の `ANTHROPIC_MODEL` と、トップレベルの `model` および `apiKeyHelper` 設定を残します。これらが OmniRoute のモデルまたは認証情報を選択している場合は、手動で削除するか元に戻します。
-`omniroute setup-claude` によって `~/.claude/profiles/<name>/` 以下に作成された OmniRoute プロファイルの使用を停止するか、その `settings.json` を元に戻します。セットアップコマンドは、デフォルトの設定ファイルを変更したりトークンを保存したりせずに、プロファイルを書き込みます。
-シェルの起動ファイル内にある対応するエクスポートを削除または元に戻し、現在のシェルから古い値を消去します。`omniroute launch` と `omniroute run claude` は、子プロセスに対してのみゲートウェイ URL とトークンを設定します。
+リセットすると、 `ANTHROPIC_MODEL` `env`に残り、トップレベルの`model`および`apiKeyHelper`設定がそのまま残ります。 OmniRouteモデルまたは資格情報を選択した場合は、これらを手動で削除または復元します。 `~/.claude/profiles/<name>/`の下で`omniroute setup-claude`によって作成されたOmniRouteプロファイルの使用を停止するか、その`settings.json`元に戻します。 setup コマンドは、デフォルト設定ファイルを変更したり、トークンを保存したりせずにプロファイルを書き込みます。シェル起動ファイル内の一致するエクスポートを削除または復元し、現在のシェルから古い値をクリアします。 `omniroute launch`と`omniroute run claude`子プロセスのみのゲートウェイURLとトークンを設定します。
 
-Codex では、`~/.codex/config.toml` に `model_provider = "omniroute"` が含まれている場合、以前のプロバイダーとモデルを復元します。このゲートウェイ用に追加した場合は、`[model_providers.omniroute]` を削除します。`openai_base_url` が OmniRoute を指している場合は、復元または削除します。
-OpenAI 互換クライアントでは、OmniRoute 用に設定したすべての場所で `OPENAI_BASE_URL` を復元または消去します。
+For Codex, restore the previous provider and model in `~/.codex/config.toml` if it contains `model_provider = "omniroute"`. Remove `[model_providers.omniroute]` if it was added for this gateway. Restore or remove `openai_base_url` if it points to OmniRoute. For OpenAI-compatible clients, restore or clear `OPENAI_BASE_URL` wherever you set it for OmniRoute.
 
-### 3. OmniRoute を停止した状態でクライアントが動作することを確認する
+### 4. OmniRoute停止した状態でクライアントが動作することを確認します。
 
-デフォルトの Claude Code 設定と現在のシェル環境を確認します。
+デフォルトのClaudeコード設定と現在のシェル環境を確認します。
 
 ```bash
 grep -n ANTHROPIC ~/.claude/settings.json
 env | grep ANTHROPIC
 ```
 
-どちらの確認結果にも、OmniRoute を指す `ANTHROPIC_BASE_URL` が表示されないようにします。プロファイルまたはプロジェクト設定を使用している場合は、それらのファイルも確認します。OmniRoute を停止し、通常の認証を復元した状態で、Claude Code を直接実行します。
+どちらのチェックでも、 `ANTHROPIC_BASE_URL` OmniRouteを指していることは表示されません。プロファイルまたはプロジェクト設定を使用している場合は、それらのファイルも確認してください。 OmniRoute停止し、通常の認証を復元したら、 Claudeコードを直接実行します。
 
 ```bash
 claude -p "say hello"
 ```
 
-Claude Code は、復元した設定を使用して応答するはずです。停止したゲートウェイを引き続き参照している場合、リクエストは接続エラーで失敗します。
+Claudeコードは、復元された構成を使用して応答する必要があります。停止したゲートウェイをまだ指している場合、リクエストは接続エラーで失敗します。
 
 ---
 
-## クイックアンインストール（v3.6.2以降）
+## クイック アンインストール (v3.6.2 +)
 
-> OmniRouteの実行中に、まず[クライアント設定を元に戻す](#revert-client-configuration)。
+> OmniRouteまだ実行されている間に、最初に[クライアント構成を元に戻します](#revert-client-configuration)。
 
-OmniRouteには、完全に削除するための組み込みスクリプトが2つ用意されています。
+グローバル npm インストールには`omniroute uninstall`コマンド (v3.8.56 +) があります。 `omniroute` PM2プロセスが存在する場合はそれを削除し、グローバル npm パッケージを削除します。ソース チェックアウトからは、同じアンインストーラーが`npm run uninstall`および`npm run uninstall:full`として実行されます。 `npm run uninstall`グローバル パッケージをスキップするため、 `npm uninstall -g omniroute`を使用してグローバル パッケージを削除します。
 
-### データを保持する
+### データを保管する
 
 ```bash
+omniroute uninstall
+# from a source checkout:
 npm run uninstall
 ```
 
-これにより、OmniRouteアプリケーションは削除されますが、データベース、設定、APIキー、プロバイダー設定は`~/.omniroute/`に保持されます。後で再インストールする予定があり、現在の設定を維持したい場合に使用してください。
+これにより、 OmniRouteアプリケーションが削除されますが、**保存する**データ ディレクトリ内のデータベース、構成、 APIキー、プロバイダー設定が表示され、そのディレクトリの場所が表示されます。後で再インストールする予定があり、セットアップを保持したい場合は、これを使用します。
 
-### 完全に削除する
+### 完全な削除
 
 ```bash
+omniroute uninstall --full
+# from a source checkout:
 npm run uninstall:full
 ```
 
-これにより、アプリケーションが削除され、**すべてのデータが完全に消去されます**。
+`omniroute uninstall --full`データ ディレクトリを消去する前に質問します。質問をスキップするには、 `--yes`を追加します。スクリプトのように端末を使用しない場合、 `--yes`が指定されない限りコマンドは停止します。アンインストーラーは、ファイルシステムのルート、ホーム ディレクトリ、またはそれを含むディレクトリ (たとえば、 `/`または`$HOME`に設定された`DATA_DIR` ) の消去を拒否し、何かを変更する前に停止します。
 
-- データベース（`storage.sqlite`）
-- プロバイダー設定とAPIキー
-- バックアップファイル
+これによりアプリケーションが削除されます**そして永久に消去します**すべてのデータ:
+
+- データベース (`storage.sqlite`)
+- プロバイダー構成とAPIキー
+- データベースのバックアップ (「クライアント構成を元に戻す」で説明されているように、[クライアント構成の](#revert-client-configuration)バックアップが最初にコピーされます)
 - ログファイル
-- `~/.omniroute/`ディレクトリ内のすべてのファイル
+- データ ディレクトリ内の他のすべてのファイル。アンインストーラーは、アプリと同じ方法でそれを見つけます ( [「データ ディレクトリ](#data-directories)」を参照)。
 
-> ⚠️ **警告:** `npm run uninstall:full`は元に戻せません。すべてのプロバイダー接続、コンボ、APIキー、使用履歴が完全に削除されます。
+> ⚠️**警告：** `omniroute uninstall --full`と`npm run uninstall:full`は元に戻すことができません。すべてのプロバイダー接続、コンボ、 APIキー、および使用履歴は完全に削除されます。
 
 ---
 
 ## 手動アンインストール
 
-> OmniRoute の実行中に、まず[クライアント設定を元に戻す](#revert-client-configuration)操作を行ってください。
+> OmniRouteまだ実行されている間に、最初に[クライアント構成を元に戻します](#revert-client-configuration)。
 
-### NPM グローバルインストール
+### NPMグローバル インストール
+
+`omniroute uninstall --full` 、以下の両方の手順を実行し、クライアント構成のバックアップを保持します ( [「完全な削除](#full-removal)」を参照)。手動で:
 
 ```bash
-# グローバルパッケージを削除
+# Remove the global package
 npm uninstall -g omniroute
 
-# （オプション）データディレクトリを削除
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
-### pnpm グローバルインストール
+### pnpm グローバル インストール
 
 ```bash
 pnpm uninstall -g omniroute
@@ -113,53 +131,53 @@ rm -rf ~/.omniroute
 ### Docker
 
 ```bash
-# コンテナを停止して削除
+# Stop and remove the container
 docker stop omniroute
 docker rm omniroute
 
-# ボリュームを削除（すべてのデータが削除されます）
+# Remove the volume (deletes all data)
 docker volume rm omniroute-data
 
-# （オプション）イメージを削除
+# (Optional) Remove the image
 docker rmi cheaperinference/omniroute:latest
-# 古いインストールでは従来の名前が取得されていました：
+# Older installs pulled the legacy name:
 docker rmi diegosouzapw/omniroute:latest
 ```
 
-### Docker Compose
+### Docker作成
 
 ```bash
-# コンテナを停止して削除
+# Stop and remove containers
 docker compose down
 
-# ボリュームも削除（すべてのデータが削除されます）
+# Also remove volumes (deletes all data)
 docker compose down -v
 ```
 
-### Electron デスクトップアプリ
+### Electronデスクトップアプリ
 
 **Windows:**
 
-- `Settings → Apps → OmniRoute → Uninstall` を開く
-- または、インストールディレクトリから NSIS アンインストーラーを実行する
+- `Settings → Apps → OmniRoute → Uninstall`を開く
+- または、インストール ディレクトリからNSISアンインストーラーを実行します
 
 **macOS:**
 
-- `/Applications` から `OmniRoute.app` をゴミ箱にドラッグする
-- データを削除する：`rm -rf ~/Library/Application Support/omniroute`
+- `OmniRoute.app` `/Applications`からゴミ箱にドラッグします
+- データの削除: `rm -rf ~/Library/Application Support/omniroute`
 
 **Linux:**
 
-- AppImage ファイルを削除する
-- データを削除する：`rm -rf ~/.omniroute`
+- AppImageファイルを削除します
+- データの削除: `rm -rf ~/.omniroute`
 
-### ソースからのインストール（git clone）
+### ソースインストール (git clone)
 
 ```bash
-# クローンしたディレクトリを削除
+# Remove the cloned directory
 rm -rf /path/to/omniroute
 
-# （オプション）データディレクトリを削除
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
@@ -167,26 +185,26 @@ rm -rf ~/.omniroute
 
 ## データディレクトリ
 
-OmniRoute は、デフォルトで以下の場所にデータを保存します。
+OmniRoute 、デフォルトで次の場所にデータを保存します。
 
-| プラットフォーム | デフォルトのパス                         | 上書き設定                 |
-| ---------------- | ---------------------------------------- | -------------------------- |
-| Linux            | `~/.omniroute/`                          | `DATA_DIR` 環境変数        |
-| macOS            | `~/.omniroute/`                          | `DATA_DIR` 環境変数        |
-| Windows          | `%APPDATA%/omniroute/`                   | `DATA_DIR` 環境変数        |
-| Docker           | `/app/data/`（マウントされたボリューム） | `DATA_DIR` 環境変数        |
-| XDG 準拠         | `$XDG_CONFIG_HOME/omniroute/`            | `XDG_CONFIG_HOME` 環境変数 |
+| プラットフォーム | デフォルトのパス                        | オーバーライド            |
+| ---------------- | --------------------------------------- | ------------------------- |
+| Linux            | `~/.omniroute/`                         | `DATA_DIR`環境変数        |
+| macOS            | `~/.omniroute/`                         | `DATA_DIR`環境変数        |
+| Windows          | `%APPDATA%/omniroute/`                  | `DATA_DIR`環境変数        |
+| Docker           | `/app/data/` (マウントされたボリューム) | `DATA_DIR`環境変数        |
+| XDG準拠          | `$XDG_CONFIG_HOME/omniroute/`           | `XDG_CONFIG_HOME`環境変数 |
 
 ### データディレクトリ内のファイル
 
-| ファイル/ディレクトリ | 説明                                                   |
-| --------------------- | ------------------------------------------------------ |
-| `storage.sqlite`      | メインデータベース（プロバイダー、コンボ、設定、キー） |
-| `storage.sqlite-wal`  | SQLite 先行書き込みログ（一時ファイル）                |
-| `storage.sqlite-shm`  | SQLite 共有メモリ（一時ファイル）                      |
-| `call_logs/`          | リクエストペイロードのアーカイブ                       |
-| `backups/`            | データベースの自動バックアップ                         |
-| `log.txt`             | 従来のリクエストログ（任意）                           |
+| File/Directory       | 説明                                                       |
+| -------------------- | ---------------------------------------------------------- |
+| `storage.sqlite`     | メインデータベース (プロバイダー、コンボ、設定、キー)      |
+| `storage.sqlite-wal` | SQLite先行書き込みログ (一時的)                            |
+| `storage.sqlite-shm` | SQLite共有メモリ (一時)                                    |
+| `call_logs/`         | ペイロード アーカイブをリクエストする                      |
+| `backups/`           | データベースのバックアップとクライアント構成のバックアップ |
+| `log.txt`            | レガシーリクエストログ(オプション)                         |
 
 ---
 

@@ -395,61 +395,71 @@ node --import tsx/esm --test \
 
 ---
 
-## 強度等級 (v3.8.16+)
+## 強度等級 (v3.8.16 +)
 
-RTK 支援 **3 種強度等級**,可在**壓縮激進程度**與**安全性**之間取捨。強度透過引擎設定中的 `config.intensity` 進行設定。
+RTK支持**3 個強度級別**之間的權衡**壓縮攻擊性**和**安全**。等級透過引擎配置中的`config.intensity`設定。
 
-### 三種等級
+### 3個級別
 
-| 等級             | 截斷閾值     | Token 節省 | 風險 | 適用情境                   |
-| ---------------- | ------------ | ---------- | ---- | -------------------------- |
-| `minimal`        | 每區段 24 行 | ~20-40%    | 極低 | 需保留關鍵上下文的正式環境 |
-| `standard`(預設) | 每區段 24 行 | ~50-70%    | 低   | 日常編碼工作階段           |
-| `aggressive`     | 每區段 16 行 | ~70-90%    | 中   | 長時間工作階段、最大化節省 |
+| 等級                | 線路預算 (`maxLinesPerResult` x) | 保留頭/尾 | 代幣節省 | 風險   | 最適合                   |
+| ------------------- | -------------------------------- | --------- | -------- | ------ | ------------------------ |
+| `minimal`           | x1.5（預設 120 行 180 行）       | 24 / 24   | ~20-40%  | 很低   | 具有關鍵背景的生產       |
+| `standard` （預設） | x1（120 行）                     | 24 / 24   | ~50-70%  | 低的   | 每日編碼課程             |
+| `aggressive`        | x0.5（60 行）                    | 16 / 16   | ~70-90%  | 中等的 | 長時間會話，最大程度節省 |
 
-### 截斷發生的位置
+強度僅縮放**line/char預算**。它不是一個安全開關：每個過濾器階段都在每個層級運行，因此`minimal`仍然會刪除過濾器的`dropPatterns`匹配行，並且仍然套用其`includePatterns`。
 
-截斷閾值會影響 `lineFilter.ts`:
+### 截斷發生的地方
+
+預算在`open-sse/services/compression/engines/rtk/index.ts:573` (`effectiveMaxLines`) 中計算，在呼叫站點 (`index.ts:369-374`) 上縮放到`maxLinesPerResult` / `maxCharsPerResult` ，並由`smartTruncate()` (`engines/rtk/smartTruncate.ts`) 強制執行：
 
 ```ts
-// 出自 open-sse/services/compression/engines/rtk/index.ts:329-330
-config.intensity === "aggressive" ? 16 : 24,
-config.intensity === "aggressive" ? 16 : 24,
+// index.ts:372-374
+maxLines: effectiveMaxLines(config.maxLinesPerResult, config.intensity),
+maxChars: config.maxCharsPerResult,
+preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
-每個區段的**開頭**與**結尾**都會保留;當截斷啟動時,中間的內容會被捨棄。
+兩者都**頭**和**尾巴**每個部分的內容都被保留；當截斷開始時，中間內容將被刪除。嚴重性行和與過濾器的`preserve.*Patterns`匹配的行保留在這些切片之外，並且`[rtk:truncated N lines]`標記在字元傳遞後重新計數，因此文字中的數字始終與缺少的數字匹配。
 
-### 保留與捨棄的內容
+### 哪些內容保留，哪些內容刪除
 
-| 內容                | minimal | standard | aggressive |
-| ------------------- | ------- | -------- | ---------- |
-| 錯誤 / 堆疊追蹤     | ✅ 保留 | ✅ 保留  | ✅ 保留    |
-| 測試失敗            | ✅ 保留 | ✅ 保留  | ✅ 保留    |
-| 建置錯誤            | ✅ 保留 | ✅ 保留  | ✅ 保留    |
-| 測試通過(詳細輸出)  | ✅ 保留 | 🟡 摺疊  | 🟡 摺疊    |
-| 例行輸出(info 日誌) | 🟡 摺疊 | 🟡 摺疊  | ❌ 捨棄    |
-| 進度列              | 🟡 摺疊 | ❌ 捨棄  | ❌ 捨棄    |
-| 橫幅 / ASCII 藝術圖 | 🟡 摺疊 | ❌ 捨棄  | ❌ 捨棄    |
+| 內容                 | 最小的   | 標準     | 挑釁的   |
+| -------------------- | -------- | -------- | -------- |
+| 錯誤/堆疊追蹤        | 保留✅   | 保留✅   | 保留✅   |
+| 測試失敗             | 保留✅   | 保留✅   | 保留✅   |
+| 建構錯誤             | 保留✅   | 保留✅   | 保留✅   |
+| 測試通過（詳細）     | 保留✅   | 🟡崩潰了 | 🟡崩潰了 |
+| 例程輸出（資訊日誌） | 🟡崩潰了 | 🟡崩潰了 | ❌掉落   |
+| 進度條               | 🟡崩潰了 | ❌掉落   | ❌掉落   |
+| 橫幅 / ASCII藝術     | 🟡崩潰了 | ❌掉落   | ❌掉落   |
 
-### 選擇合適的強度
+### 生產線階段的保證
+
+- **結果線仍然存在。**退出狀態列 (`exit code 0` / `exit code 1`)、大寫狀態標記（例如通過檢查時打印的腳本）以及管道自己的`[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]`標記不受`dropPatterns`約束，始終由`includePatterns`保留，並且從不折疊（`severityVocabulary.ts:isOutcomeLine`，從`lineFilter.ts`）呼叫。詳細的每個測試行（以`ok`結尾的每個測試行，或命名測試檔案的`PASS`行）仍然是可刪除的：這就是jest/cargo包含清單的用途。
+- **過濾器僅在其命令被確認時才能刪除行。**過濾器選擇也回落到過濾器自己的`match.patterns`，並且內容命中之一是置信度`0.25`。因此，行刪除階段（`includePatterns` / `dropPatterns` / `collapsePatterns`）需要偵測器置信度`>= 0.5`或篩選器自己的`commands`模式與偵測到的指令（`index.ts:258`， `filterLoader.ts:filterMatchesCommand`）相符。在較弱的證據上，過濾器仍然貢獻其preserve/priority模式，它只是無法刪除任何內容。
+- **每個文件都會忽略多個文件結果。**連接多個檔案（`--- path ---`、 `=== path ===`、 `<file path=...>`）的工具結果被分成多個段，每個段都保留自己的標頭以及自己內容的切片，每個段都有自己的掉落計數（`smartTruncate.ts:splitFileSegments`）。少於兩個標頭意味著不會分割，因此單一檔案讀取永遠不會被重新調整。
+- **非 shell 讀取不限制一次內容偵測器命中。**對於`read`/`glob`/`grep`風格的工具，在應用通用line/char上限 (`index.ts:isDocumentLikeRead`) 之前，分類需要兩個對齊的內容模式。
+
+### 選擇正確的強度
 
 ```
-                  失去上下文是否會造成災難性後果?
+                  Is losing context catastrophic?
                   │
       ┌───────────┼───────────┐
       │           │           │
-      是          否          不確定
+    YES          NO          NOT SURE
       │           │           │
       ▼           │           │
    minimal        │           │
       │           │           │
       │           ▼           ▼
-      │      吞吐量有多       先試試 `standard`
-      │      重要?           (適用於 80% 的
-      │           │           情況)
+      │      How critical    Try `standard` first
+      │      is throughput?  (works for 80% of
+      │           │          cases)
       │      ┌────┴────┐
       │      │         │
-      │      低        高
+      │     LOW       HIGH
       │      │         │
       │      ▼         ▼
       │   standard   aggressive
@@ -457,9 +467,9 @@ config.intensity === "aggressive" ? 16 : 24,
       └──────┴─────────┘
 ```
 
-### 設定強度
+### 配置強度
 
-**針對單一 combo**(在 combo 設定中):
+**每個組合**（在組合配置中）：
 
 ```json
 {
@@ -472,11 +482,9 @@ config.intensity === "aggressive" ? 16 : 24,
 }
 ```
 
-**以程式方式設定**:
+**以程式設計方式**:
 
-`rtkEngine`(`@omniroute/open-sse/services/compression/engines/rtk`)是一個
-`CompressionEngine`,並沒有 `updateConfig` 方法。請改用註冊表輔助函式來更新
-引擎的設定:
+`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) 是一個`CompressionEngine`且沒有`updateConfig`方法。透過註冊表助手更新引擎的配置：
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -486,7 +494,7 @@ updateEngineConfig("rtk", { intensity: "aggressive" });
 
 ### 驗證效果
 
-使用 **Verify Gate(驗證閘門)**(見下文)來確認你的篩選器在所選強度下是安全的:
+使用**驗證門**（請參閱下文）以確認您的過濾器在您選擇的強度下是安全的：
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
@@ -499,63 +507,63 @@ if (!result.passed) {
 
 ---
 
-## 自訂篩選器開發 (v3.8.16+)
+## 自訂過濾器開發 (v3.8.16 +)
 
-`engines/rtk/filters/` 目錄包含 **49+ 個內建篩選器 JSON 檔案**。您可以新增自己的篩選器，以壓縮預設篩選器未涵蓋之自訂工具的輸出。
+`engines/rtk/filters/`目錄包含**49個+內建過濾器JSON文件**。您可以新增自己的壓縮工具來壓縮預設工具未涵蓋的自訂工具的輸出。
 
-### 篩選器結構描述 (Zod)
+### 過濾器架構 (Zod)
 
 ```ts
 {
-  "id": "string",                      // 必填。篩選器識別碼（kebab-case，例如 "python-traceback"）
-  "label": "string",                   // 必填。人類可讀的篩選器名稱
-  "description": "string",             // 選填（預設值："")。篩選器功能的簡短說明
+  "id": "string",                      // Required. Filter identifier (kebab-case, e.g., "python-traceback")
+  "label": "string",                   // Required. Human-readable filter name
+  "description": "string",             // Optional (default: ""). Short description of what filter does
   "category": "git|test|build|shell|docker|package|infra|cloud|generic",
-  "priority": number,                  // 選填（0-100，預設值：50）。執行順序（數值越高越先執行）
+  "priority": number,                  // Optional (0-100, default: 50). Execution order (higher = first)
   "match": {
-    "commands": ["string"],            // 要比對的命令名稱（例如 "python"、"pytest"）
-    "patterns": ["string"],            // 用來比對輸出的正規表示式模式
-    "outputTypes": ["string"]          // 偵測到的輸出類別（例如 "test-failure"）
+    "commands": ["string"],            // Command names to match (e.g., "python", "pytest")
+    "patterns": ["string"],            // Regex patterns to match output
+    "outputTypes": ["string"]          // Detected output classes (e.g., "test-failure")
   },
   "rules": {
-    "stripAnsi": boolean,              // 選填（預設值：false）。移除 ANSI 色彩代碼
-    "replace": [                       // 尋找及取代規則（預設值：[]）
+    "stripAnsi": boolean,              // Optional (default: false). Strip ANSI color codes
+    "replace": [                       // Find-and-replace rules (default: [])
       { "pattern": "regex", "replacement": "..." }
     ],
-    "matchOutput": [                   // 模式符合時短路處理（預設值：[]）
+    "matchOutput": [                   // Short-circuit on pattern match (default: [])
       {
         "pattern": "regex",
         "message": "short summary",
-        "unless": "regex"              // 若此模式符合則略過
+        "unless": "regex"              // Skip if this pattern matches
       }
     ],
-    "includePatterns": ["string"],     // 要保留的行（正規表示式模式，預設值：[]）
-    "dropPatterns": ["string"],        // 要捨棄的行（正規表示式模式，預設值：[]）
-    "collapsePatterns": ["string"],    // 要摺疊為單次出現的行（預設值：[]）
-    "deduplicate": boolean,            // 選填（預設值：false）。移除重複行
-    "truncateLineAt": number,          // 選填（預設值：0）。將行截斷至最大字元數
-    "maxLines": number,                // 選填（預設值：0）。總行數的硬性上限
-    "headLines": number,               // 選填（預設值：20）。保留符合輸出的前 N 行
-    "tailLines": number,               // 選填（預設值：20）。保留符合輸出的最後 N 行
-    "onEmpty": "string",               // 選填（預設值："")。所有行均被篩除時的備用訊息
-    "filterStderr": boolean            // 選填（預設值：false）。同時篩選 stderr 輸出
+    "includePatterns": ["string"],     // Lines to keep (regex patterns, default: [])
+    "dropPatterns": ["string"],        // Lines to drop (regex patterns, default: [])
+    "collapsePatterns": ["string"],    // Lines to collapse to single occurrence (default: [])
+    "deduplicate": boolean,            // Optional (default: false). Remove duplicate lines
+    "truncateLineAt": number,          // Optional (default: 0). Truncate lines to max chars
+    "maxLines": number,                // Optional (default: 0). Hard cap on total lines
+    "headLines": number,               // Optional (default: 20). Keep first N lines of matched output
+    "tailLines": number,               // Optional (default: 20). Keep last N lines of matched output
+    "onEmpty": "string",               // Optional (default: ""). Fallback message if all lines filtered
+    "filterStderr": boolean            // Optional (default: false). Also filter stderr output
   },
   "preserve": {
-    "errorPatterns": ["string"],       // 必須一律保留的模式（預設值：[]）
-    "summaryPatterns": ["string"]      // 最終摘要行的模式（預設值：[]）
+    "errorPatterns": ["string"],       // Patterns that must always be preserved (default: [])
+    "summaryPatterns": ["string"]      // Patterns for final summary line (default: [])
   },
-  "tests": [                           // 用於驗證的內嵌測試（預設值：[]）
+  "tests": [                           // Inline tests for verification (default: [])
     {
-      "name": "string",               // 必填。測試名稱
-      "input": "sample output",        // 必填。範例輸入文字
-      "expected": "expected output",   // 必填。預期的壓縮輸出
-      "command": "optional command"    // 選填。命令情境
+      "name": "string",               // Required. Test name
+      "input": "sample output",        // Required. Sample input text
+      "expected": "expected output",   // Required. Expected compressed output
+      "command": "optional command"    // Optional. Command context
     }
   ]
 }
 ```
 
-### 範例：Python Traceback 篩選器
+### 範例：Python 回溯過濾器
 
 ```json
 {
@@ -598,34 +606,34 @@ if (!result.passed) {
 }
 ```
 
-### 載入自訂篩選器
+### 載入自訂過濾器
 
-將檔案放置於可辨識的位置：
+將文件放在可識別的位置：
 
 ```
-~/.omniroute/rtk/filters/my-filter.json     # 使用者層級
-<project>/.rtk/filters/my-filter.json      # 專案層級
+~/.omniroute/rtk/filters/my-filter.json     # User-level
+<project>/.rtk/filters/my-filter.json      # Project-level
 ```
 
-篩選器會在啟動時，透過 `open-sse/services/compression/engines/rtk/filterLoader.ts` 中的 `loadRtkFilters()` 自動載入。載入器會從下列位置尋找篩選器：
+過濾器在啟動時會透過`open-sse/services/compression/engines/rtk/filterLoader.ts`中的`loadRtkFilters()`自動載入。載入器從以下位置發現過濾器：
 
-- 內建目錄：`open-sse/services/compression/engines/rtk/filters/`
-- 使用者目錄：`~/.omniroute/rtk/filters/`
-- 專案目錄：`<project>/.rtk/filters/`
+- 內建目錄： `open-sse/services/compression/engines/rtk/filters/`
+- 使用者目錄： `~/.omniroute/rtk/filters/`
+- 專案目錄： `<project>/.rtk/filters/`
 
-若要以程式設計方式載入篩選器：
+以程式設計方式載入過濾器：
 
 ```ts
 import { loadRtkFilters } from "@omniroute/open-sse/services/compression/engines/rtk/filterLoader";
 
-// 選項：customFiltersEnabled（載入使用者／專案篩選器，預設開啟）、
-// trustProjectFilters、refresh。
+// Options: customFiltersEnabled (load user/project filters, default on),
+// trustProjectFilters, refresh.
 const filters = loadRtkFilters({ customFiltersEnabled: true });
 ```
 
 ### 驗證
 
-篩選器在載入時會依據 Zod 結構描述進行驗證。結構不正確的篩選器將無法載入，並記錄錯誤：
+過濾器在載入時根據Zod模式進行驗證。結構不良的過濾器將無法載入並記錄錯誤：
 
 ```
 RTK_FILTER_LOADER: filter "my-filter" failed validation:
@@ -633,39 +641,39 @@ RTK_FILTER_LOADER: filter "my-filter" failed validation:
   - match.commands: must not be empty
 ```
 
-若要驗證所有已安裝的篩選器，請呼叫由 `open-sse/services/compression/engines/rtk/verify.ts` 匯出的 `runRtkFilterTests()`。
+若要驗證所有已安裝的篩選器，請呼叫從`open-sse/services/compression/engines/rtk/verify.ts`匯出的`runRtkFilterTests()` 。
 
-### 最佳實務
+### 最佳實踐
 
-1. **一律包含 `tests[]`** — 它們能證明你的篩選器有效，並防止迴歸問題
-2. **使用 `matchOutput` 處理短路情況** — 如果單一行就能說明重點，請取代整個區塊
-3. **優先使用 `keep`，而非 `strip`** — 明確的「一律保留」規則比「一律移除」更安全
-4. **測試所有 3 種強度等級** — `minimal` 應不執行任何操作，`aggressive` 仍應保留錯誤
-5. **使用 `unless` 欄位** — 以「如果存在 X 就不要觸發」來防護短路條件
+1. **始終包含`tests[]`** —他們證明你的過濾器有效並防止回歸
+2. **使用`matchOutput`進行短路**—如果單行說故事，則替換整個區塊
+3. **喜歡`keep`而不是`strip`** —明確的「始終保留」規則比「始終刪除」更安全
+4. **在所有 3 個強度等級進行測試**— `minimal`只會擴大線路預算，因此刪除太多內容的過濾器在那裡同樣可見； `aggressive`應該仍然保留錯誤
+5. **使用`unless`字段**—保護短路“如果 X 存在則不觸發”
 
 ---
 
-## 原始輸出復原與驗證閘門
+## 原始輸出恢復和驗證閘
 
-當 RTK 大幅壓縮輸出時，您可以**復原原始文字**，以進行偵錯、稽核或重播。
+當RTK積極壓縮輸出時，您可以**恢復原始文字**用於調試、審核或重播。
 
-### 原始輸出復原的運作方式
+### 原始輸出恢復的工作原理
 
 ```
-原始輸出（10K tokens）
+Original output (10K tokens)
         │
         ▼
-RTK 壓縮（rawOutput.enabled=true）
+RTK compress (with rawOutput.enabled=true)
         │
-        ├─▶ 壓縮後的輸出（2K tokens）  ──▶ 傳送至 LLM
+        ├─▶ Compressed output (2K tokens)  ──▶ to LLM
         │
-        └─▶ 原始輸出（10K tokens）     ──▶ 儲存於 DB
-                                                  （透過 request_id 關聯）
+        └─▶ Original output (10K tokens)   ──▶ stored in DB
+                                                  (linked by request_id)
 ```
 
-### 啟用原始輸出儲存
+### 啟用原始輸出存儲
 
-**針對單一請求**（在組合設定中）：
+**按請求**（在組合配置中）：
 
 ```json
 {
@@ -674,43 +682,42 @@ RTK 壓縮（rawOutput.enabled=true）
     "intensity": "aggressive",
     "rawOutput": {
       "enabled": true,
-      "maxBytes": 1048576 // 上限為 1MB
+      "maxBytes": 1048576 // 1MB cap
     }
   }
 }
 ```
 
-**預設值**：`rawOutput.enabled: false`（節省儲存空間）。
+**預設**： `rawOutput.enabled: false` （節省儲存空間）。
 
-### 儲存成本
+### 倉儲成本
 
-| 每個請求         | 上限 1MB    | 上限 10MB    |
-| ---------------- | ----------- | ------------ |
-| 平均壓縮後輸出   | ~5KB        | ~5KB         |
-| 儲存的原始輸出   | ~50-500KB   | ~500KB-5MB   |
-| 每日 1000 個請求 | 50-500MB/日 | 500MB-5GB/日 |
+| 按請求                 | 1MB上限      | 10MB上限      |
+| ---------------------- | ------------ | ------------- |
+| 平均壓縮輸出           | ~            | ~             |
+| 儲存原始輸出           | ~ 50-500KB   | ~ 500KB-5MB   |
+| 擁有 1000 requests/day | 50-500MB/day | 500MB-5GB/day |
 
-> **建議**：只在**偵錯工作階段**或**抽樣稽核**時啟用原始輸出，請勿持續啟用。
+> **推薦**：僅啟用原始輸出**偵錯會話**或者**抽樣審計**，並非始終在線。
 
-### 復原原始內容
+### 恢復原件
 
 ```ts
 import { readRtkRawOutput } from "omniroute/compression/engines/rtk/rawOutput";
 
-const raw = readRtkRawOutput(pointerId); // pointerId 來自壓縮統計資料
+const raw = readRtkRawOutput(pointerId); // pointerId from compression stats
 if (raw) {
   console.log("Original output:", raw);
 }
 ```
 
-壓縮後，`pointerId` 會回傳於 `CompressionStats.rtkRawOutputPointers[]` 中。
-函式簽章請參閱 `open-sse/services/compression/engines/rtk/rawOutput.ts:102`。
+`pointerId`在壓縮後以`CompressionStats.rtkRawOutputPointers[]`返回。有關函數簽名，請參閱`open-sse/services/compression/engines/rtk/rawOutput.ts:102` 。
 
-### 驗證閘門
+### 驗證門
 
-**RTK 篩選器驗證**（`open-sse/services/compression/engines/rtk/verify.ts`）會根據各篩選器的 `tests[]` 驗證所有篩選器，並確保其在全部 3 種強度等級下的行為皆正確。
+這**RTK過濾器驗證**(`open-sse/services/compression/engines/rtk/verify.ts`) 根據其`tests[]`驗證所有濾波器，並確保所有 3 個強度等級的行為都是正確的。
 
-**呼叫 `runRtkFilterTests()`** 以執行驗證：
+**致電`runRtkFilterTests()`**運行驗證：
 
 ```ts
 import { runRtkFilterTests } from "open-sse/services/compression/engines/rtk/verify";
@@ -730,26 +737,26 @@ if (!result.passed) {
 }
 ```
 
-**驗證內容**：
+**它驗證了什麼**:
 
-1. 每個篩選器皆可載入並通過結構描述驗證
-2. 每個 `tests[]` 項目皆會產生預期輸出
-3. `minimal` 強度不會執行任何操作（保留原始內容，僅套用結構性篩選器）
-4. `aggressive` 強度會保留錯誤、測試失敗資訊與堆疊追蹤
-5. 壓縮後的輸出絕不會大於原始輸入
+1. 每個過濾器都會加載並通過架構驗證
+2. 每個`tests[]`條目都會產生預期的輸出
+3. `minimal`強度擴大了線路預算 (x1.5)，但仍適用於每個濾波器級
+4. `aggressive`強度保留錯誤、測試失敗和堆疊追蹤
+5. 壓縮輸出永遠不會大於原始輸入
 
-- 原始碼：`open-sse/services/compression/engines/rtk/`（63 個檔案，約 70KB）
+- 來源： `open-sse/services/compression/engines/rtk/` （引擎模組加上`filters/`）
 
-- **合併篩選器變更之前** — 一律確認測試通過
-- **升級 RTK 引擎之後** — 結構描述可能已變更
-- **定期監控時** — 防止測試固定資料發生偏移
-- **新增工具／命令系列時** — 證明新篩選器能正常運作
+- **合併過濾器更改之前**—始終確保測試通過
+- **升級RTK引擎後**—架構可能已更改
+- **定期監測**—防止測試夾具漂移
+- **加入新的tool/command家族時**—證明新過濾器有效
 
 ---
 
-## 另請參閱
+## 參見
 
-- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — 完整的壓縮管線概覽
-- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — 引擎登錄檔與內建引擎
-- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — 自訂引擎、語言套件、堆疊式管線
-- 原始碼：`open-sse/services/compression/engines/rtk/`（63 個檔案，約 70KB）
+- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) —完整壓縮管路概述
+- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) —引擎註冊表和內建引擎
+- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) —自訂引擎、語言套件、堆疊管道
+- 來源： `open-sse/services/compression/engines/rtk/` （引擎模組加上`filters/`）
