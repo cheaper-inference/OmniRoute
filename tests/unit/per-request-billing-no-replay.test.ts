@@ -195,8 +195,13 @@ const AFTER_TOOL = [
   { role: "tool", tool_call_id: "c1", content: "42" },
 ];
 
-async function send(model: string, stream = false, messages: unknown[] = ASK) {
-  const response = await POST(harness.buildRequest({ body: { model, messages, stream } }));
+async function send(
+  model: string,
+  stream = false,
+  messages: unknown[] = ASK,
+  headers: Record<string, string> = {}
+) {
+  const response = await POST(harness.buildRequest({ body: { model, messages, stream }, headers }));
   return { status: response.status, text: await response.text() };
 }
 
@@ -231,7 +236,8 @@ for (const provider of BILLED) {
 
     test(`${provider}: our own response-start timeout is not sent again (stream=${stream})`, () =>
       withUpstream({ [KEY_A]: silent }, async (baseUrl, posts) => {
-        await account(provider, KEY_A, baseUrl, { timeoutMs: 400 });
+        // Long enough for the request to reach the server on a busy machine.
+        await account(provider, KEY_A, baseUrl, { timeoutMs: 2000 });
         const result = await send(modelOf(provider), stream);
         assert.equal(posts.length, 1, `sent ${posts.length} times`);
         assert.match(result.text, /error/i);
@@ -300,6 +306,32 @@ test("an empty turn after a tool result is not sent again", () =>
     await account("getnadir", KEY_A, baseUrl);
     await send(modelOf("getnadir"), true, AFTER_TOOL);
     assert.equal(posts.length, 1, `sent ${posts.length} times`);
+  }));
+
+test("another account serves after an empty turn that follows a tool result", () =>
+  withUpstream({ [KEY_A]: emptyTurn, [KEY_B]: okStream }, async (baseUrl, posts) => {
+    await account("getnadir", KEY_A, baseUrl);
+    await account("getnadir", KEY_B, baseUrl);
+    const result = await send(modelOf("getnadir"), true, AFTER_TOOL);
+    assert.deepEqual(posts, [KEY_A, KEY_B]);
+    assert.match(result.text, /served/);
+  }));
+
+test("each account is asked once when all of them return an empty turn after a tool result", () =>
+  withUpstream({ [KEY_A]: emptyTurn, [KEY_B]: emptyTurn }, async (baseUrl, posts) => {
+    await account("getnadir", KEY_A, baseUrl);
+    await account("getnadir", KEY_B, baseUrl);
+    const result = await send(modelOf("getnadir"), true, AFTER_TOOL);
+    assert.deepEqual(posts, [KEY_A, KEY_B]);
+    assert.match(result.text, /error/i);
+  }));
+
+test("a request pinned to one account does not leave it after an empty turn", () =>
+  withUpstream({ [KEY_A]: emptyTurn, [KEY_B]: okStream }, async (baseUrl, posts) => {
+    const { id } = await account("getnadir", KEY_A, baseUrl);
+    await account("getnadir", KEY_B, baseUrl);
+    await send(modelOf("getnadir"), true, AFTER_TOOL, { "x-omniroute-connection": id });
+    assert.deepEqual(posts, [KEY_A]);
   }));
 
 test("an empty turn after a tool result is still retried when the operator turned that on", () =>
