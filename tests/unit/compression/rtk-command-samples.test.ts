@@ -45,9 +45,13 @@ describe("maybePersistRtkRawOutput — command sidecar", () => {
       command: "npm run build --workspace=@scope/pkg",
     });
     assert.ok(ptr, "pointer returned");
-    const sidecar = ptr!.path.replace(/\.log$/, ".meta.json");
+    const sidecar = ptr.path.replace(/\.log$/, ".meta.json");
     assert.ok(fs.existsSync(sidecar), "sidecar meta file written");
-    const meta = JSON.parse(fs.readFileSync(sidecar, "utf8"));
+    const meta: unknown = JSON.parse(fs.readFileSync(sidecar, "utf8"));
+    assert.ok(
+      meta !== null && typeof meta === "object" && "command" in meta && "timestamp" in meta,
+      "sidecar should contain command and timestamp"
+    );
     assert.equal(meta.command, "npm run build --workspace=@scope/pkg", "full command preserved");
     assert.equal(typeof meta.timestamp, "number");
   });
@@ -58,7 +62,7 @@ describe("maybePersistRtkRawOutput — command sidecar", () => {
       command: "ls -la",
     });
     assert.ok(ptr);
-    assert.equal(fs.readFileSync(ptr!.path, "utf8"), "just output\n");
+    assert.equal(fs.readFileSync(ptr.path, "utf8"), "just output\n");
   });
 
   it("does not write a sidecar when nothing is persisted (retention never)", () => {

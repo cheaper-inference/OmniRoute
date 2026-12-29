@@ -9,6 +9,14 @@ import {
   runRtkFilterTests,
 } from "../../../open-sse/services/compression/index.ts";
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
 const FILTER_DIR = path.join(
   process.cwd(),
   "open-sse",
@@ -60,13 +68,15 @@ describe("RTK planned filter catalog coverage", () => {
 
     for (const id of PLANNED_FILTERS) {
       assert.ok(ids.has(id), `missing planned filter ${id}`);
-      const raw = JSON.parse(fs.readFileSync(path.join(FILTER_DIR, `${id}.json`), "utf8"));
-      assert.ok(raw.match?.outputTypes, `${id} should define match.outputTypes`);
-      assert.ok(raw.match?.commands, `${id} should define match.commands`);
-      assert.ok(raw.match?.patterns, `${id} should define match.patterns`);
+      const raw: unknown = JSON.parse(fs.readFileSync(path.join(FILTER_DIR, `${id}.json`), "utf8"));
+      assert.ok(isRecord(raw), `${id} should be a filter object`);
+      assert.ok(isRecord(raw.match), `${id} should define match`);
+      assert.ok(raw.match.outputTypes, `${id} should define match.outputTypes`);
+      assert.ok(raw.match.commands, `${id} should define match.commands`);
+      assert.ok(raw.match.patterns, `${id} should define match.patterns`);
       assert.ok(raw.rules, `${id} should define rules`);
       assert.ok(raw.preserve, `${id} should define preserve`);
-      assert.ok(Array.isArray(raw.tests) && raw.tests.length > 0, `${id} should define tests`);
+      assert.ok(isArray(raw.tests) && raw.tests.length > 0, `${id} should define tests`);
     }
   });
 
