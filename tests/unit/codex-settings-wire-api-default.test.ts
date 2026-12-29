@@ -97,7 +97,7 @@ test("POST resolves the Codex wire API before URL normalization and TOML generat
   }
 });
 
-test("POST keeps the OmniRoute environment key for the existing configured endpoint", async () => {
+test("POST stores the chosen key when the saved entry names OMNIROUTE_API_KEY", async () => {
   await fs.mkdir(path.dirname(CONFIG_PATH), { recursive: true });
   await fs.writeFile(
     CONFIG_PATH,
@@ -106,11 +106,9 @@ test("POST keeps the OmniRoute environment key for the existing configured endpo
 
   const response = await post({ baseUrl: "http://localhost:20128/api/v1/responses" });
   assert.equal(response.status, 200);
-  assert.match(await fs.readFile(CONFIG_PATH, "utf8"), /^env_key = "OMNIROUTE_API_KEY"$/m);
-
-  const changedEndpoint = await post({ baseUrl: "http://localhost:20129/v1" });
-  assert.equal(changedEndpoint.status, 200);
-  assert.match(await fs.readFile(CONFIG_PATH, "utf8"), /^experimental_bearer_token = /m);
+  const config = await fs.readFile(CONFIG_PATH, "utf8");
+  assert.doesNotMatch(config, /^env_key/m);
+  assert.match(config, /^experimental_bearer_token = /m);
 });
 
 test("Apply repairs an existing config that holds wire_api = chat", async () => {

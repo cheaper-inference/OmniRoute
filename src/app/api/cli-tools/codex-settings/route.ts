@@ -182,27 +182,17 @@ function mergeModelSettings(doc: TomlDoc, settings: CodexCliSettings, apiKey: st
   }
 
   const normalizedBaseUrl = normalizeCodexBaseUrl(baseUrl, "responses");
-  const providers = asRecord(doc.model_providers);
-  const currentOmniRoute = asRecord(providers.omniroute);
-  // An entry made for Codex Desktop names the same variable, which the CLI may not have.
-  const keepEnvironmentKey =
-    !isDesktopProvider(currentOmniRoute) &&
-    currentOmniRoute.base_url === normalizedBaseUrl &&
-    currentOmniRoute.env_key === "OMNIROUTE_API_KEY";
   deleteOwnedRootUrl(doc, normalizedBaseUrl);
   doc.model_provider = "omniroute";
   doc.model_providers = {
-    ...providers,
+    ...asRecord(doc.model_providers),
     omniroute: {
       name: "OmniRoute",
       base_url: normalizedBaseUrl,
       wire_api: "responses",
       // Codex reads env_key from the environment only, never from auth.json, and stops when the
-      // variable is missing. Apply cannot set a shell variable, so the key goes in the entry,
-      // unless the user already keeps it in OMNIROUTE_API_KEY.
-      ...(keepEnvironmentKey
-        ? { env_key: "OMNIROUTE_API_KEY" }
-        : { experimental_bearer_token: apiKey }),
+      // variable is missing. Apply cannot set a shell variable, so the key goes in the entry.
+      experimental_bearer_token: apiKey,
     },
   };
 
