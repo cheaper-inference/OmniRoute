@@ -133,8 +133,8 @@ import { normalizeHeaders } from "../utils/headers.ts";
 import { resolveChatCoreRequestFormat } from "./chatCore/requestFormat.ts";
 import { getRegisteredDotHooshModelResolver } from "../utils/registeredDotHooshModelResolver.ts";
 import {
-  applyClientProtocolAlternate,
   resolveChatCoreTargetFormat,
+  withClientProtocolAlternate,
 } from "./chatCore/targetFormat.ts";
 import { hasUnsupportedRemoteVisionImages } from "./chatCore/nativeVisionTransport.ts";
 import { resolveOmniGlyphTransport } from "../services/compression/imageTransportPolicy.ts";
@@ -1148,20 +1148,13 @@ async function handleChatCoreInner({
   const dotHooshModel = provider === "dothoosh"
     ? await getRegisteredDotHooshModelResolver()?.(effectiveModel, connectionId || credentials?.connectionId || null)
     : undefined;
-  // Opt-in: a Claude client uses the provider's Anthropic alternate; the executors read the same
-  // connection data, so body format, URL and auth header switch together.
-  if (credentials) {
-    const protocolPsd = applyClientProtocolAlternate({
-      provider,
-      resolvedModel,
-      sourceFormat,
-      customModelTargetFormat,
-      providerSpecificData: credentials.providerSpecificData,
-    });
-    if (protocolPsd !== credentials.providerSpecificData) {
-      credentials = { ...credentials, providerSpecificData: protocolPsd };
-    }
-  }
+  // Opt-in: a Claude client uses the provider's Anthropic alternate (see targetFormat.ts).
+  credentials = withClientProtocolAlternate(credentials, {
+    provider,
+    resolvedModel,
+    sourceFormat,
+    customModelTargetFormat,
+  });
   const { alias, targetFormat, automaticOpenAIResponses } = resolveChatCoreTargetFormat({
     provider,
     resolvedModel,

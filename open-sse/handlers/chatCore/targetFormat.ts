@@ -53,6 +53,29 @@ export function applyClientProtocolAlternate<T>(opts: {
     : providerSpecificData;
 }
 
+/**
+ * `applyClientProtocolAlternate` on a connection: the executors read the same connection data, so
+ * body format, URL and auth header switch together. Returns the input when nothing changes.
+ */
+export function withClientProtocolAlternate<C extends { providerSpecificData?: unknown }>(
+  credentials: C,
+  opts: {
+    provider: string;
+    resolvedModel: string;
+    sourceFormat?: string;
+    customModelTargetFormat: string | undefined;
+  }
+): C {
+  if (!credentials) return credentials;
+  const providerSpecificData = applyClientProtocolAlternate({
+    ...opts,
+    providerSpecificData: credentials.providerSpecificData,
+  });
+  return providerSpecificData === credentials.providerSpecificData
+    ? credentials
+    : { ...credentials, providerSpecificData };
+}
+
 type TargetFormatOptions = {
   provider: string;
   resolvedModel: string;
