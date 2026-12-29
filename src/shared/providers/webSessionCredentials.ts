@@ -16,9 +16,25 @@ export type WebSessionCredentialRequirement =
        */
       hintKey?: string;
       hintFallback?: string;
+      /**
+       * Optional setup prerequisite surfaced before the credential steps, e.g. a
+       * browser that must run on the OmniRoute host rather than the user's machine.
+       */
+      prerequisiteKey?: string;
+      prerequisiteFallback?: string;
       /** Provider-specific replacement for the generic four-step DevTools guide. */
       guideSteps?: readonly string[];
       guideNote?: string;
+      /** Provider-specific field label when the generic cookie/token label misdescribes the credential. */
+      credentialLabel?: string;
+      /** Provider-specific "Check ..." button label when the generic cookie/token label misdescribes the credential. */
+      credentialCheckLabel?: string;
+      /** Provider-specific modal title; `{provider}` is interpolated. */
+      modalTitle?: string;
+      /** Provider-specific required-credential line; `{credential}` is interpolated. */
+      requiredCredentialLabel?: string;
+      /** Provider-specific edit-flow hint; `{credential}` is interpolated. */
+      editHintFallback?: string;
     }
   | {
       kind: "none";
@@ -46,10 +62,16 @@ export const WEB_SESSION_CREDENTIAL_REQUIREMENTS = {
   },
   "chatgpt-web-codex": {
     kind: "cookie",
-    credentialName: "ChatGPT Cookie header (full)",
+    credentialName: "__Secure-next-auth.session-token",
     placeholder: "__Secure-next-auth.session-token=...; cf_clearance=...",
     acceptsFullCookieHeader: true,
     storageKeys: ["cookie", "sessionToken", "session-token", "__Secure-next-auth.session-token"],
+    prerequisiteKey: "chatgptWebCodexBrowserPrerequisite",
+    prerequisiteFallback:
+      "ChatGPT Web (Codex) verifies the connection in Chrome or Chromium running on the machine that hosts OmniRoute. On a local install, sign in on the same machine and validate from the local dashboard. On a remotely hosted server, being signed in to ChatGPT in your local browser does not give the server a browser, and a remote dashboard session cannot launch a host browser: either validate from the local dashboard on the OmniRoute machine using its Chrome/Chromium (with a display or Xvfb), or configure a private CDP endpoint with CHATGPT_WEB_CODEX_CDP_URL (for example the bundled Docker browser sidecar) so remote validation can attach to that browser. Keep CDP on loopback or a private network and never expose a debugging port publicly. This is a setup prerequisite: re-copying cookies will not fix a missing browser or CDP endpoint.",
+    hintKey: "chatgptWebCodexCookieHint",
+    hintFallback:
+      "Paste the full Cookie header from a signed-in chatgpt.com session (omit the Cookie: prefix). It must include the __Secure-next-auth.session-token cookie (and every numbered chunk if split), plus cf_clearance when present. Copy only chatgpt.com cookies. Browser verification runs on the OmniRoute host: remote dashboard validation requires a private CHATGPT_WEB_CODEX_CDP_URL endpoint, while validation with the host's own Chrome/Chromium must be started from the local dashboard on that host.",
   },
   "zenmux-free": {
     kind: "cookie",
@@ -136,6 +158,24 @@ export const WEB_SESSION_CREDENTIAL_REQUIREMENTS = {
       "ecto_1_sess=...; ecto1:... (WS auth token from meta.ai DevTools → Network → WS → clippy)",
     acceptsFullCookieHeader: true,
     storageKeys: ["cookie", "ecto_1_sess", "abra_sess"],
+    credentialLabel: "ecto_1_sess cookie + ecto1: WS auth token",
+    credentialCheckLabel: "Check credential",
+    modalTitle: "Add {provider} session credential",
+    requiredCredentialLabel: "Required credential: {credential}",
+    editHintFallback:
+      "Leave blank to keep the current ecto_1_sess cookie + ecto1: WS auth token. Required credential: {credential}.",
+    hintKey: "museSparkWebCredentialHint",
+    hintFallback:
+      "Paste the Meta AI session cookie together with the WebSocket auth token: ecto_1_sess=<value>; ecto1:<token>. Copy ecto_1_sess from DevTools → Application → Cookies → https://www.meta.ai, and the ecto1: token from DevTools → Network → WS → the clippy request → Authorization query parameter. A generic Cookie header export alone omits the ecto1: token.",
+    guideSteps: [
+      "Sign in at https://www.meta.ai.",
+      "Open DevTools → Application → Cookies → https://www.meta.ai and copy the ecto_1_sess value (or the full Cookie header containing it).",
+      "Open DevTools → Network → WS, select the clippy WebSocket request, and copy the Authorization query parameter value starting with ecto1:.",
+      "Paste both together as ecto_1_sess=<value>; ecto1:<token> (or the full Cookie header containing ecto_1_sess followed by the ecto1: token). OmniRoute uses the cookie for GraphQL warmup and the ecto1: token for the WebSocket.",
+      "Click Check credential. OmniRoute refreshes the WebSocket token through its browser pool when available; if it fails, sign in again and copy fresh values.",
+    ],
+    guideNote:
+      "Paste the combined credential, not a generic browser cookie export. Meta AI's WebSocket requires the ecto1: token in addition to the ecto_1_sess cookie.",
   },
   "claude-web": {
     kind: "cookie",
@@ -245,9 +285,19 @@ export const WEB_SESSION_CREDENTIAL_REQUIREMENTS = {
   "kimi-web": {
     kind: "token",
     credentialName: "access_token",
-    placeholder: "access_token from www.kimi.com localStorage",
+    placeholder:
+      "access_token value from www.kimi.ai Local Storage (raw token, access_token=… pair, or JSON object)",
     acceptsFullCookieHeader: true,
     storageKeys: ["token", "access_token", "accessToken", "cookie", "kimi-auth"],
+    hintKey: "kimiWebCredentialHint",
+    hintFallback:
+      'Copy the "access_token" value from www.kimi.ai Local Storage (raw token, access_token=… pair, or a JSON object containing access_token). The legacy kimi-auth cookie value is also accepted; a generic page-cookie export without it does not contain the access_token.',
+    guideSteps: [
+      "Sign in at https://www.kimi.ai.",
+      "Open DevTools → Application → Local Storage → https://www.kimi.ai.",
+      'Find the "access_token" row and copy its value (raw token, the access_token=… pair, or the whole JSON object containing access_token). A legacy kimi-auth cookie value is also accepted.',
+      "Paste it below and click Check token. If it stops working, sign in again and copy a fresh access_token.",
+    ],
   },
   "doubao-web": {
     kind: "cookie",
@@ -351,6 +401,24 @@ export const WEB_SESSION_CREDENTIAL_REQUIREMENTS = {
       "Paste eyJ… JWT from Authorization: Bearer on firefly-3p generate request (not page Cookie alone)",
     acceptsFullCookieHeader: true,
     storageKeys: ["cookie", "token", "access_token", "accessToken"],
+    credentialLabel: "Web session token (IMS JWT) or Cookie header",
+    credentialCheckLabel: "Check token",
+    modalTitle: "Add {provider} web token",
+    requiredCredentialLabel: "Required credential: {credential}",
+    editHintFallback:
+      "Leave blank to keep the current Adobe IMS token or Cookie header. Required credential: {credential}.",
+    hintKey: "adobeFireflyCredentialHint",
+    hintFallback:
+      'Copy the signed-in IMS access_token JWT: firefly.adobe.com → F12 → Network → click a firefly-3p.ff.adobe.io request (generate-async or models/discovery) → Request Headers → Authorization → copy the token after "Bearer " (starts eyJ…). Paste the raw JWT or the full "Authorization: Bearer eyJ…" value. Page cookies from firefly.adobe.com alone only mint a guest token and are rejected; a multi-domain Cookie header is accepted only when it includes the signed-in adobelogin.com IMS session cookies.',
+    guideSteps: [
+      "Sign in at https://firefly.adobe.com.",
+      "Open DevTools → Network, trigger a Firefly action, then select a firefly-3p.ff.adobe.io request (generate-async or models/discovery) → Request Headers → Authorization.",
+      'Copy the token after "Bearer " (starts with eyJ…) and paste the raw JWT or the full "Authorization: Bearer eyJ…" / "Bearer eyJ…" value below. Do not use a page-cookie export from firefly.adobe.com alone — page-only cookies mint a guest token and are rejected.',
+      "Multi-domain Cookie fallback: only a full Cookie header that includes the signed-in adobelogin.com IMS session cookies can be exchanged for a user token; broad page-cookie exports are not equivalent.",
+      "Click Check token. If it fails, sign in again and copy a fresh IMS JWT from a firefly-3p request.",
+    ],
+    guideNote:
+      "Treat the IMS token like a password. Page cookies from firefly.adobe.com alone are not a signed-in credential and are rejected as guest tokens.",
   },
   "conol-web": {
     kind: "cookie",
@@ -362,16 +430,36 @@ export const WEB_SESSION_CREDENTIAL_REQUIREMENTS = {
   twinmind: {
     kind: "token",
     credentialName: "Firebase stsTokenManager JSON (accessToken + refreshToken)",
-    placeholder: "Paste stsTokenManager JSON, or accessToken JWT + refreshToken",
+    placeholder:
+      'Paste stsTokenManager JSON: {"accessToken":"eyJ…","refreshToken":"AMf-…"} (or a current Bearer JWT)',
     acceptsFullCookieHeader: false,
     storageKeys: ["token", "refreshToken", "refresh_token", "apiKey", "accessToken"],
+    hintKey: "twinmindWebCredentialHint",
+    hintFallback:
+      'Paste the Firebase stsTokenManager JSON from app.twinmind.com IndexedDB ({"accessToken":"eyJ…","refreshToken":"AMf-…"}), or a current Bearer JWT. A Cookie header is not a Twinmind token.',
+    guideSteps: [
+      "Sign in at https://app.twinmind.com.",
+      "Open DevTools → Application → IndexedDB → app.twinmind.com → expand the Firebase auth entry and copy its stsTokenManager object (accessToken + refreshToken).",
+      "Paste the stsTokenManager JSON (or the current accessToken JWT) below and click Check token. A Cookie header is not used.",
+      "If the session expired, sign in again and paste a fresh stsTokenManager JSON.",
+    ],
   },
   syntx: {
     kind: "token",
     credentialName: "SYNTX.ai Bearer JWT",
-    placeholder: "Paste eyJ… JWT from Authorization: Bearer on api.syntx.ai",
+    placeholder:
+      "Paste the eyJ… JWT from syntx.ai → DevTools → Network → api.syntx.ai → Authorization (raw token or Bearer …)",
     acceptsFullCookieHeader: false,
     storageKeys: ["token", "apiKey", "accessToken"],
+    hintKey: "syntxWebCredentialHint",
+    hintFallback:
+      'Copy the Authorization Bearer JWT from a signed-in request to api.syntx.ai (syntx.ai → DevTools → Network → api.syntx.ai → Request Headers → Authorization). Paste the JWT after "Bearer " or the full "Bearer eyJ…" value — not a Cookie header.',
+    guideSteps: [
+      "Sign in at https://syntx.ai and open DevTools → Network.",
+      "Trigger any chat or models request to api.syntx.ai (for example reload the page or open the Models/Limits view).",
+      'Select an api.syntx.ai request → Request Headers → Authorization and copy the value after "Bearer " (starts with eyJ…). A raw JWT or the full "Bearer …" value is accepted.',
+      "Paste it below and click Check token. If it fails, copy a fresh Authorization Bearer from a signed-in request.",
+    ],
   },
   maxai: {
     kind: "token",

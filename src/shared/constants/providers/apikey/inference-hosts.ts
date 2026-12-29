@@ -242,22 +242,6 @@ export const APIKEY_PROVIDERS_INFERENCE = {
       "Create an API key at https://portal.telnyx.com/#/app/api-keys. " +
       "OpenAI-compatible API at https://api.telnyx.com/v2/ai/openai.",
   },
-  "lambda-ai": {
-    id: "lambda-ai",
-    serviceKinds: ["llm"],
-    alias: "lambda",
-    name: "Lambda AI",
-    icon: "bolt",
-    color: "#7C3AED",
-    textIcon: "LA",
-    website: "https://lambda.ai",
-    hasFree: false,
-    subscriptionRisk: true,
-    riskNoticeVariant: "deprecated",
-    deprecated: true,
-    deprecationReason:
-      "Lambda sunset its Inference API on 2025-09-25 (deeptalk.lambda.ai forum notice); api.lambda.ai no longer resolves (checked 2026-12-07).",
-  },
   runcrate: {
     id: "runcrate",
     serviceKinds: ["llm"],

@@ -104,16 +104,17 @@ test("sync from freetheai stores prices, user override wins, sub-provider ids re
 
 test("litellm + freetheai in one sync keeps both sources' rows", async () => {
   globalThis.fetch = (async (url: string | URL | Request) => {
-    const body = String(url).includes("freetheai.org")
-      ? fixture()
-      : {
-          "openai/gpt-4o": {
-            input_cost_per_token: 0.0000025,
-            output_cost_per_token: 0.00001,
-            litellm_provider: "openai",
-            mode: "chat",
-          },
-        };
+    const body =
+      new URL(String(url)).hostname === "freetheai.org"
+        ? fixture()
+        : {
+            "openai/gpt-4o": {
+              input_cost_per_token: 0.0000025,
+              output_cost_per_token: 0.00001,
+              litellm_provider: "openai",
+              mode: "chat",
+            },
+          };
     return new Response(JSON.stringify(body), { status: 200 });
   }) as typeof fetch;
 
@@ -149,9 +150,12 @@ test("a freetheai-only sync keeps previously synced litellm rows (CodeRabbit #2)
     },
   };
   globalThis.fetch = (async (url: string | URL | Request) =>
-    new Response(JSON.stringify(String(url).includes("freetheai.org") ? fixture() : litellmBody), {
-      status: 200,
-    })) as typeof fetch;
+    new Response(
+      JSON.stringify(new URL(String(url)).hostname === "freetheai.org" ? fixture() : litellmBody),
+      {
+        status: 200,
+      }
+    )) as typeof fetch;
 
   const first = await pricingSync.syncPricingFromSources({ sources: ["litellm"] });
   assert.equal(first.success, true, first.error);
@@ -167,7 +171,7 @@ test("an empty or all-invalid freetheai list is rejected and keeps stored prices
   globalThis.fetch = (async (url: string | URL | Request) =>
     new Response(
       JSON.stringify(
-        String(url).includes("freetheai.org")
+        new URL(String(url)).hostname === "freetheai.org"
           ? { models: [{ slug: "bad", input_usd_per_mtok: -1, output_usd_per_mtok: 1 }] }
           : {
               "openai/gpt-4o": {

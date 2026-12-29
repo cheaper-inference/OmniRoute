@@ -189,6 +189,30 @@ export async function validationRead(url: string, init: RequestInit, isLocal: bo
   return fetchWithProxyFallback(url, init, SAFE_OUTBOUND_FETCH_PRESETS.validationRead, isLocal);
 }
 
+/**
+ * A validation read with its JSON body, which is null when the body is not JSON. The preset times
+ * each attempt up to its headers, so the body has a limit of its own.
+ */
+export async function validationReadJson(
+  url: string,
+  init: RequestInit,
+  isLocal: boolean = false
+): Promise<{ status: number; data: Record<string, unknown> | null }> {
+  const timeoutMs = SAFE_OUTBOUND_FETCH_PRESETS.validationRead.timeoutMs as number;
+  const body = new AbortController();
+  const response = await validationRead(url, { ...init, signal: body.signal }, isLocal);
+  const bodyTimer = setTimeout(() => body.abort(), timeoutMs);
+  const data = await response
+    .json()
+    .catch((error: Error) => {
+      if (error.name !== "AbortError") return null;
+      const message = `Request to ${url} timed out after ${timeoutMs}ms`;
+      throw new FetchTimeoutError(message, timeoutMs, url);
+    })
+    .finally(() => clearTimeout(bodyTimer));
+  return { status: response.status, data };
+}
+
 const MAX_KIMI_VALIDATION_BODY_BYTES = 64 * 1024;
 
 async function readBoundedKimiValidationBody(

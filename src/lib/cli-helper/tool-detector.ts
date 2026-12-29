@@ -1,3 +1,5 @@
+import { constants } from "node:fs";
+import { access, stat } from "node:fs/promises";
 import os from "node:os";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -135,33 +137,66 @@ async function getDetectorLookupEnv(): Promise<NodeJS.ProcessEnv> {
   return getLookupEnv();
 }
 
-async function detectBinary(name: string): Promise<{ installed: boolean; version?: string }> {
+async function detectBinaryPosix(
+  binary: string,
+  env: NodeJS.ProcessEnv
+): Promise<{ installed: boolean; version?: string }> {
+  try {
+    // SIGKILL, because a tool that handles SIGTERM (Gemini CLI) would outlive the timeout.
+    const { stdout } = await execFileImpl(binary, ["--version"], {
+      timeout: 5000,
+      killSignal: "SIGKILL",
+      env,
+    });
+    return { installed: true, version: stdout.trim().replace(/^v/, "") };
+  } catch {
+    try {
+      // Try `which` as fallback (routed through execFileImpl so it stays mockable)
+      const { stdout } = await execFileImpl("which", [binary], { timeout: 5000, env });
+      return { installed: Boolean(stdout.trim()) };
+    } catch {
+      return { installed: false };
+    }
+  }
+}
+
+async function isBinaryPresent(binary: string, env: NodeJS.ProcessEnv): Promise<boolean> {
+  // A path set by hand (CLI_*_BIN) may be relative, and must be a file that can run.
+  if (process.platform !== "win32" && binary.includes("/")) {
+    try {
+      await access(binary, constants.X_OK);
+      return (await stat(binary)).isFile();
+    } catch {
+      return false;
+    }
+  }
+  return (await locateCommandImpl(binary, env)).installed;
+}
+
+interface DetectOptions {
+  /** Run each tool with `--version`. `false` only looks it up on PATH. */
+  version?: boolean;
+}
+
+async function detectBinary(
+  name: string,
+  { version: withVersion = true }: DetectOptions = {}
+): Promise<{ installed: boolean; version?: string }> {
   const binaries = getCliToolCommandCandidates(name);
   if (binaries.length === 0) return { installed: false };
   const env = await getDetectorLookupEnv();
 
   for (const binary of binaries) {
-    if (process.platform === "win32") {
-      const result = await detectBinaryWindows(binary, env);
-      if (result.installed) return result;
+    if (!withVersion) {
+      if (await isBinaryPresent(binary, env)) return { installed: true };
       continue;
     }
 
-    try {
-      const { stdout } = await execFileImpl(binary, ["--version"], { timeout: 5000, env });
-      const version = stdout.trim().replace(/^v/, "");
-      return { installed: true, version };
-    } catch {
-      try {
-        // Try `which` as fallback (routed through execFileImpl so it stays mockable)
-        const { stdout } = await execFileImpl("which", [binary], { timeout: 5000, env });
-        if (stdout.trim()) {
-          return { installed: true };
-        }
-      } catch {
-        // Try the next declared command candidate.
-      }
-    }
+    const result =
+      process.platform === "win32"
+        ? await detectBinaryWindows(binary, env)
+        : await detectBinaryPosix(binary, env);
+    if (result.installed) return result;
   }
 
   return { installed: false };
@@ -178,12 +213,15 @@ async function readConfigFile(configPath: string): Promise<string | null> {
   }
 }
 
-export async function detectTool(id: string): Promise<DetectedTool | null> {
+export async function detectTool(
+  id: string,
+  options?: DetectOptions
+): Promise<DetectedTool | null> {
   const canonicalId = normalizeCliToolId(id);
   const tool = TOOLS.find((t) => t.id === canonicalId);
   if (!tool) return null;
 
-  const { installed, version } = await detectBinary(tool.id);
+  const { installed, version } = await detectBinary(tool.id, options);
   const configPath =
     tool.id === "hermes" || tool.id === "hermes-agent"
       ? getHermesConfigPath()
@@ -234,8 +272,8 @@ export async function detectTool(id: string): Promise<DetectedTool | null> {
   return result;
 }
 
-export async function detectAllTools(): Promise<DetectedTool[]> {
-  const results = await Promise.allSettled(TOOLS.map((t) => detectTool(t.id)));
+export async function detectAllTools(options?: DetectOptions): Promise<DetectedTool[]> {
+  const results = await Promise.allSettled(TOOLS.map((t) => detectTool(t.id, options)));
 
   return results
     .filter((r) => r.status === "fulfilled" && r.value !== null)
