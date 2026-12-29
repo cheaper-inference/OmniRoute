@@ -25,7 +25,7 @@
         "labeledAt": "2026-12-29T19:40:26Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-29T19:44:06.541Z",
     "attempts": 0,
     "bisect": null,
@@ -241,7 +241,8 @@
         "author": "JxnLexn",
         "labeledAt": "2026-12-29T19:12:32Z"
       }
-    ]
+    ],
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -328,28 +329,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-12-28T22:33:57.336Z",
-      "type": "checks-red",
-      "batchId": "b158",
-      "prs": [
-        24462
-      ],
-      "sha": "9312d94d21652de1359186e542b5555fb707264d",
-      "detail": "Gate / Quality, Fast Quality Gates",
-      "failedChecks": [
-        {
-          "name": "Gate / Quality",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Fast Quality Gates",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52400040797"
-    },
     {
       "at": "2026-12-28T22:33:57.336Z",
       "type": "flaky-rerun",
@@ -4059,9 +4038,24 @@
       ],
       "sha": "e524850681bc6fa469031a3a415fca703c851cb2",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52599218860"
+    },
+    {
+      "at": "2026-12-29T20:27:16.206Z",
+      "type": "checks-green",
+      "batchId": "b205",
+      "prs": [
+        20280,
+        24691
+      ],
+      "sha": "e094a34ad774b8dbddaa95135d756ecea799142b",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52606856040"
     }
   ],
-  "updatedAt": "2026-12-29T20:24:17.726Z",
+  "updatedAt": "2026-12-29T20:27:54.558Z",
   "batchWindow": 12,
-  "lastFullReadAt": "2026-12-29T20:24:12.352Z"
+  "lastFullReadAt": "2026-12-29T20:24:12.352Z",
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-29T20:27:54.558Z"
+  }
 }
