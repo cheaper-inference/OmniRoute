@@ -1,3 +1,5 @@
+import { isAstraSlug } from "../../config/gpt62Models.ts";
+import { isAdaptiveEffort } from "../../services/adaptiveEffort.ts";
 import {
   CODEX_EFFORT_ORDER as EFFORT_ORDER,
   getCodexAliasEffortCap,
@@ -147,7 +149,8 @@ function requestedEffort(
 ): WireEffort | undefined {
   if (restoreOriginal && Object.hasOwn(metadata, "requestedThinkingEffort")) {
     const originalEffort = effort(metadata.requestedThinkingEffort);
-    if (originalEffort !== undefined) return originalEffort;
+    // The prepared request carries either the resolved tier or a supported native auto.
+    if (originalEffort !== undefined && !isAdaptiveEffort(originalEffort)) return originalEffort;
   }
   return effort(reasoning.effort) ?? effort(body.reasoning_effort);
 }
@@ -172,7 +175,9 @@ function selectCodexReasoning(
     effort(forcedEffort) ??
     split.effort ??
     requested ??
-    fallbackEffort(reasoning, metadata, connectionDefault, allowDefaults);
+    (isAstraSlug(split.baseModel)
+      ? effort(connectionDefault)
+      : fallbackEffort(reasoning, metadata, connectionDefault, allowDefaults));
   if (selected === undefined || selected === null) return;
   // New catalog values pass through verbatim, including upstream validation errors.
   // Only the old built-in Ultra aliases retain their historical Max wire mapping.

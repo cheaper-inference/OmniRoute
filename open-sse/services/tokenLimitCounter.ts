@@ -14,6 +14,7 @@
 
 import { getDbInstance } from "../../src/lib/db/core.ts";
 import {
+  readKimiBudgetHistory,
   resetWindowIfElapsed,
   getWindowUsage,
   incrementWindowTokens,
@@ -60,6 +61,16 @@ export function seedWindowUsageFromHistory(
   const upperClause = upperBound ? " AND timestamp < ?" : "";
   const bounds = upperBound ? [lowerBound, upperBound] : [lowerBound];
   const db = getDbInstance();
+
+  const kimiUsage = readKimiBudgetHistory(
+    db,
+    limit.apiKeyId,
+    limit.scopeType,
+    limit.scopeValue,
+    periodStartAt,
+    recordedBefore
+  );
+  if (kimiUsage !== null) return kimiUsage;
 
   // Canonical billable total = input + output (+ reasoning only when it exceeds output).
   // tokens_cache_read and tokens_cache_creation are a BREAKDOWN already inside tokens_input (see
@@ -114,6 +125,7 @@ export function getCurrentWindowUsage(
   now = Date.now(),
   forceFresh = false
 ): number {
+  if (limit.metric === "input" || limit.metric === "output") return getWindowUsage(limit, now);
   const { windowStart } = resetWindowIfElapsed(limit, now);
   const cached = cache.get(limit.id);
 
@@ -186,6 +198,7 @@ export interface TokenLimitBreach {
   limitId: string;
   scopeType: TokenLimit["scopeType"];
   scopeValue: string;
+  metric?: TokenLimit["metric"];
   limitValue: number;
   tokensUsed: number;
   remaining: number;
@@ -222,7 +235,7 @@ export function checkTokenLimits(
   for (const limit of limits) {
     if (limit.enabled === false) continue;
     const limitValue = limit.tokenLimit;
-    if (!Number.isFinite(limitValue) || limitValue <= 0) continue;
+    if (!Number.isFinite(limitValue) || limitValue < 0) continue;
 
     // Authoritative read (bypass the in-memory accelerator).
     const tokensUsed = getCurrentWindowUsage(limit, now, true);
@@ -234,6 +247,7 @@ export function checkTokenLimits(
       limitId: limit.id,
       scopeType: limit.scopeType,
       scopeValue: limit.scopeValue,
+      ...(limit.metric ? { metric: limit.metric } : {}),
       limitValue,
       tokensUsed,
       remaining,
@@ -297,7 +311,7 @@ export function recordTokenUsage(
 
       const tx = db.transaction(() => {
         for (const limit of limits) {
-          if (limit.enabled === false) continue;
+          if (limit.metric === "input" || limit.metric === "output") continue;
 
           const { windowStart } = resetWindowIfElapsed(limit, now);
 

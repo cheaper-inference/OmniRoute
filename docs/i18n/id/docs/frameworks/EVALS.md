@@ -4,18 +4,17 @@
 
 ---
 
-> **Sumber acuan utama:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
-> **Terakhir diperbarui:** 2026-06-28 — v3.8.40
+> **Sumber kebenaran:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
 
-OmniRoute menyediakan kerangka kerja evaluasi generik yang dapat Anda gunakan untuk melakukan benchmark terhadap konfigurasi routing, penyedia/model tunggal, atau rangkaian "golden set" bawaan. Gunakan kerangka kerja ini untuk memverifikasi perubahan routing, memvalidasi penyedia baru, dan membatasi rilis sebelum mempromosikannya ke lalu lintas produksi.
+OmniRoute mengirimkan kerangka evaluasi umum yang dapat Anda gunakan untuk membuat tolok ukur konfigurasi perutean, providers/models tunggal, atau rangkaian "kumpulan emas" yang dibundel. Gunakan untuk memverifikasi perubahan perutean, memvalidasi penyedia baru, dan rilis gerbang sebelum mempromosikannya ke lalu lintas produksi.
 
 Kerangka kerja ini diimplementasikan sebagai:
 
-- Runner murni (`src/lib/evals/evalRunner.ts`) yang mendaftarkan rangkaian bawaan dalam memori, mengevaluasi keluaran berdasarkan kriteria yang diharapkan, dan mengagregasi kartu skor.
-- Lapisan persistensi (`src/lib/db/evals.ts`) untuk rangkaian khusus (yang ditentukan pengguna) dan riwayat eksekusi di SQLite.
-- Lapisan orkestrasi (`src/lib/evals/runtime.ts`) yang mengeksekusi setiap kasus dengan mengirimkan panggilan nyata ke `POST /v1/chat/completions`, mencatat latensi dan keluaran, serta menyimpan hasil eksekusi.
-- Endpoint REST di bawah `/api/evals/*` (khusus autentikasi manajemen).
-- Tampilan dasbor di `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
+- Pelari murni (`src/lib/evals/evalRunner.ts`) yang mendaftarkan rangkaian bawaan dalam memori, mengevaluasi keluaran berdasarkan kriteria yang diharapkan, dan mengumpulkan kartu skor.
+- Lapisan persistensi (`src/lib/db/evals.ts`) untuk rangkaian khusus (yang ditentukan pengguna) dan proses historis di SQLite.
+- Lapisan orkestrasi (`src/lib/evals/runtime.ts`) yang mengeksekusi setiap kasus dengan mengirimkan panggilan nyata ke `POST /v1/chat/completions`, menangkap latensi dan keluaran, dan melanjutkan proses.
+- titik akhir REST di bawah `/api/evals/*` (hanya autentikasi manajemen).
+- Permukaan dasbor di `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
 
 ## Konsep
 

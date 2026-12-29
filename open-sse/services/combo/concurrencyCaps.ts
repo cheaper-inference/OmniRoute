@@ -14,21 +14,33 @@
  *
  * Both deduplicate DB reads per connectionId (the same connection can repeat
  * across combo steps) so at most one lookup happens per distinct connection, and
- * both fail open: a null/<=0 cap or a lookup error means "no per-connection
- * limit" and never blocks routing. Extracted from combo.ts to keep that god-file
+ * both fail open: an unset cap without a provider default or a lookup error
+ * means "no per-connection limit". Extracted from combo.ts to keep that god-file
  * shrinking (Quality Gate / #3501).
  */
 
-import { getCachedProviderConnectionById } from "@/lib/db/readCache";
+import { hasAccountQueue, resolveQueuedAccountCap } from "../accountQueuePolicy.ts";
+import { buildAccountSemaphoreKey } from "../accountSemaphore.ts";
+import { resolveConnectionConcurrencyCap } from "../adaptiveConnectionConcurrency.ts";
+import { getCachedProviderConnectionById } from "../providerConnectionPool.ts";
+import { getProviderDefaultConnectionConcurrency } from "../providerDefaultRateLimit.ts";
 import { effectiveMaxConcurrency } from "./comboPredicates.ts";
 import type { ResolvedComboTarget } from "./types.ts";
 
-/** Read a connection's positive `maxConcurrent`, or null when unset / <= 0 / on error. */
+/** Read the effective per-connection cap, or null when uncapped or on lookup error. */
 export async function lookupPositiveCap(connectionId: string): Promise<number | null> {
   try {
     const conn = await getCachedProviderConnectionById(connectionId);
     const raw = (conn as { maxConcurrent?: number | null } | null)?.maxConcurrent;
-    return typeof raw === "number" && Number.isFinite(raw) && raw > 0 ? raw : null;
+    if (typeof raw === "number" && Number.isFinite(raw) && raw > 0) return raw;
+    const provider = (conn as { provider?: string } | null)?.provider;
+    if (!provider) return null;
+    if (hasAccountQueue(provider)) return resolveQueuedAccountCap(provider, connectionId, raw);
+    return resolveConnectionConcurrencyCap(
+      raw,
+      getProviderDefaultConnectionConcurrency(provider),
+      buildAccountSemaphoreKey({ provider, accountKey: connectionId })
+    );
   } catch {
     return null; // fail-open: never block routing on a lookup error
   }
@@ -37,20 +49,22 @@ export async function lookupPositiveCap(connectionId: string): Promise<number | 
 /**
  * Resolve each distinct target connection's `maxConcurrent` into a Map keyed by
  * connectionId. null entries mean "no limit". DB reads are deduplicated per
- * connectionId, so this adds at most one lookup per distinct connection.
+ * connectionId and issued in a single wave, so this adds at most one lookup per
+ * distinct connection.
  */
 export async function resolveMaxConcurrentByConnection(
-  targets: ResolvedComboTarget[]
+  targets: ResolvedComboTarget[],
+  lookupCap: (connectionId: string) => Promise<number | null> = lookupPositiveCap
 ): Promise<Map<string, number | null>> {
-  const caps = new Map<string, number | null>();
   const distinctIds = new Set<string>();
   for (const target of targets) {
     const connId = target.connectionId ?? "";
     if (connId) distinctIds.add(connId);
   }
-  for (const connId of distinctIds) {
-    caps.set(connId, await lookupPositiveCap(connId));
-  }
+  const ids = [...distinctIds];
+  const resolved = await Promise.all(ids.map((connId) => lookupCap(connId)));
+  const caps = new Map<string, number | null>();
+  ids.forEach((connId, index) => caps.set(connId, resolved[index]));
   return caps;
 }
 

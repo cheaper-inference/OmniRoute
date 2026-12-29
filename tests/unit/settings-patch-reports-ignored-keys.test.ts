@@ -63,6 +63,7 @@ const WRITTEN_BY_OTHER_ROUTES = [
   "autoDisableBannedScope", // /api/settings/auto-disable-accounts
   "cliVersionOverrides", // runtime settings
   "call_log_pipeline_enabled", // database settings
+  "customAgents", // /api/acp/agents
 ];
 
 test("every key getSettings() returns is accepted by PATCH or written by another route", async () => {

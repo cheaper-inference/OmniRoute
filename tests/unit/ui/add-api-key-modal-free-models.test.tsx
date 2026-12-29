@@ -8,6 +8,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 // next-intl: return the key so we can assert on stable strings.
 vi.mock("next-intl", () => ({
+  useLocale: () => "en",
   useTranslations: () => (key: string) => key,
 }));
 
@@ -18,18 +19,13 @@ const FREE_TOGGLE = '[role="switch"][aria-label="importFreeModelsOnlyLabel"]';
 
 const containers: Array<{ root: ReturnType<typeof createRoot>; el: HTMLDivElement }> = [];
 
-function render(props: Record<string, unknown>) {
+function render(props: Partial<React.ComponentProps<typeof AddApiKeyModal>>) {
   const el = document.createElement("div");
   document.body.appendChild(el);
   const root = createRoot(el);
   act(() => {
     root.render(
-      <AddApiKeyModal
-        isOpen
-        onSave={async () => undefined}
-        onClose={() => {}}
-        {...(props as any)}
-      />
+      <AddApiKeyModal isOpen onSave={async () => undefined} onClose={() => {}} {...props} />
     );
   });
   containers.push({ root, el });

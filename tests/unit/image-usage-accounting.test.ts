@@ -272,11 +272,81 @@ test("/v1/images/edits records usage and call_logs against the key and the selec
   assert.equal(logs[0].connection_id, connection.id);
 });
 
-test("an image call whose upstream reports no usage does not lock a limited key through an unpriced $0 row", async () => {
+for (const combo of [false, true]) {
+  test(`keyed Agnes ${combo ? "combo" : "direct"} edit writes one correctly attributed call log`, async () => {
+    const model = "agnes-image-2.5-flash";
+    await updatePricing({ agnes: { [model]: IMAGE_PRICE } });
+    const connection = await seedConnection("agnes");
+    const key = await createLimitedKey(100);
+    const requestedModel = combo ? "agnes-edit-accounting-combo" : `agnes/${model}`;
+    if (combo) {
+      await combosDb.createCombo({
+        name: requestedModel,
+        strategy: "priority",
+        models: [`agnes/${model}`],
+      });
+    }
+    const hits = mockOpenAiCompatibleImageUpstream(
+      "https://apihub.agnes-ai.com/v1/images/generations"
+    );
+    const response = await imageEditRoute.POST(
+      new Request("http://localhost/api/v1/images/edits", {
+        method: "POST",
+        headers: { "content-type": "application/json", Authorization: `Bearer ${key.key}` },
+        body: JSON.stringify({
+          model: requestedModel,
+          prompt: "add a red hat",
+          images: [
+            `data:image/png;base64,${Buffer.from([0x89, 0x50, 0x4e, 0x47, 1]).toString("base64")}`,
+          ],
+        }),
+      })
+    );
+    assert.equal(response.status, 200);
+    assert.equal(hits.length, 1);
+    const rows = usageRows();
+    assert.equal(rows.length, 1, "one usage row per edit");
+    assert.equal(rows[0].api_key_id, key.id);
+    assert.equal(rows[0].connection_id, connection.id);
+    assert.equal(rows[0].endpoint, "/v1/images/edits");
+    assert.equal((await spendOf(key.key)).weeklySpentUsd, EXPECTED_CALL_USD);
+    const logs = await callLogRows("/v1/images/");
+    assert.equal(
+      logs.length,
+      1,
+      "the native handler and accounting wrapper must not duplicate the log"
+    );
+    assert.equal(logs[0].path, "/v1/images/edits");
+    assert.equal(logs[0].api_key_id, key.id);
+    assert.equal(logs[0].connection_id, connection.id);
+  });
+}
+
+test("keyed Agnes generation retains the default generations call-log path", async () => {
+  const model = "agnes-image-2.5-flash";
+  await updatePricing({ agnes: { [model]: IMAGE_PRICE } });
+  const connection = await seedConnection("agnes");
+  const key = await createLimitedKey(100);
+  mockOpenAiCompatibleImageUpstream("https://apihub.agnes-ai.com/v1/images/generations");
+  const response = await imageRoute.POST(
+    new Request("http://localhost/api/v1/images/generations", {
+      method: "POST",
+      headers: { "content-type": "application/json", Authorization: `Bearer ${key.key}` },
+      body: JSON.stringify({ model: `agnes/${model}`, prompt: "draw a hat", size: "1024x1024" }),
+    })
+  );
+  assert.equal(response.status, 200);
+  const logs = await callLogRows("/v1/images/");
+  assert.equal(logs.length, 1);
+  assert.equal(logs[0].path, "/v1/images/generations");
+  assert.equal(logs[0].api_key_id, key.id);
+  assert.equal(logs[0].connection_id, connection.id);
+});
+
+test("an image without usage or a tariff is counted without locking the limited key", async () => {
   // No pricing row for the model (the fresh-install default for most image
-  // models) and no `usage` in the upstream body. A zero-token row here would
-  // trip the fail-closed guard for unpriced usage (#12341) and block the key
-  // for the rest of the window, so the call is attributed in call_logs only.
+  // models) and no `usage` in the upstream body. The request counts as usage
+  // and preserves the existing exemption from the unpriced budget guard.
   const connection = await seedConnection("openai");
   const key = await createLimitedKey(100);
   globalThis.fetch = async () =>
@@ -287,7 +357,13 @@ test("an image call whose upstream reports no usage does not lock a limited key 
 
   const response = await imageRoute.POST(generationRequest(key.key, "openai/gpt-image-2"));
   assert.equal(response.status, 200);
-  assert.deepEqual(usageRows(), []);
+  const rows = usageRows();
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].api_key_id, key.id);
+  assert.equal(rows[0].connection_id, connection.id);
+  assert.equal(rows[0].endpoint, "/v1/images/generations");
+  assert.equal(rows[0].tokens_input, 0);
+  assert.equal(rows[0].tokens_output, 0);
   const status = await spendOf(key.key);
   assert.equal(status.weeklyExceeded, false);
   assert.equal(status.weeklyHasUnpricedUsage, false);
@@ -300,8 +376,8 @@ test("an image call whose upstream reports no usage does not lock a limited key 
 
 test("an image call with usage but no pricing row is logged without locking the limited key", async () => {
   // A successful image response can report tokens before OmniRoute has a pricing
-  // row for that model. Do not persist that row: apiKeyUsageLimits treats any
-  // unpriced usage as fail-closed and would reject the key's next request.
+  // row for that model. Keep the observed tokens and the existing exemption
+  // from the unpriced budget guard.
   const connection = await seedConnection("openai");
   const key = await createLimitedKey(100);
   globalThis.fetch = async () =>
@@ -315,7 +391,13 @@ test("an image call with usage but no pricing row is logged without locking the 
 
   const response = await imageRoute.POST(generationRequest(key.key, "openai/gpt-image-2"));
   assert.equal(response.status, 200);
-  assert.deepEqual(usageRows(), []);
+  const rows = usageRows();
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].api_key_id, key.id);
+  assert.equal(rows[0].connection_id, connection.id);
+  assert.equal(rows[0].endpoint, "/v1/images/generations");
+  assert.equal(rows[0].tokens_input, 50);
+  assert.equal(rows[0].tokens_output, 25_000);
   const status = await spendOf(key.key);
   assert.equal(status.weeklySpentUsd, 0);
   assert.equal(status.weeklyExceeded, false);
@@ -385,7 +467,11 @@ for (const withUsage of [false, true]) {
     );
     assert.equal(chat.status, 200, await chat.text());
     assert.equal(hits.length, 2);
-    assert.equal(usageRows().filter((row) => row.model === "gpt-image-2").length, 0);
+    const imageRows = usageRows().filter((row) => row.model === "gpt-image-2");
+    assert.equal(imageRows.length, 1);
+    assert.equal(imageRows[0].api_key_id, key.id);
+    assert.equal(imageRows[0].connection_id, connection.id);
+    assert.equal(imageRows[0].tokens_output, withUsage ? 25_000 : 0);
     const status = await spendOf(key.key);
     assert.equal(status.weeklyHasUnpricedUsage, false);
     const logs = await callLogRows("/v1/images/generations");

@@ -4,11 +4,9 @@
 
 ---
 
-> **Chanzo cha ukweli:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **Ilisasishwa mwisho:** 2026-09-02 — v3.8.51
-> **Hadhira:** Wahandisi wanaodumisha miunganisho fiche mahususi kwa watoa huduma.
+> **Chanzo cha ukweli:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`** Hadhira:** Wahandisi wanaodumisha miunganisho ya siri ya watoa huduma mahususi.
 
-OmniRoute huunganishwa na watoa huduma ambao mifumo yao ya ukingo hutambua kikamilifu alama za utambulisho za viteja visivyo rasmi (TLS JA3/JA4, mpangilio wa vichwa, muundo wa mwili wa JSON, tokeni za uadilifu). Ukurasa huu unaeleza maeneo ya ufichaji ambayo OmniRoute hutoa na mahali yanapotekelezwa.
+OmniRoute inaunganishwa na watoa huduma ambao kingo zao hutumika kwa wateja wasio rasmi (TLS JA3/JA4, kuagiza kichwa, umbo la JSON, ishara za uadilifu). Ukurasa huu unaandika nyuso za siri OmniRoute hufichua na mahali zinapotekelezwa.
 
 ## Ilani ya Kisheria na Kimaadili
 
@@ -74,65 +72,68 @@ kabla ya kudai usawa na kivinjari cha huduma ya juu.
 
 ---
 
-## Kifurushi cha Usiri cha Claude Code
+## Claude Code Stealth Bundle
 
-Wakati `cliCompatMode` imewashwa, OmniRoute hubadilisha muundo wa maombi yanayotoka ya Claude ili yasiweze kutofautishwa na trafiki ya `claude-cli`. Moduli tatu hushirikiana:
+`cliCompatMode` ikiwa imewashwa, OmniRoute huunda upya maombi ya Claude yanayotoka ili yasiweze kutofautishwa na trafiki `claude-cli`. Moduli tatu zinashirikiana:
 
 ### `claudeCodeFingerprint.ts`
 
-Hukokotoa alama ya utambulisho ya herufi 3 ya `cc_version` iliyopachikwa kwenye kichwa cha malipo:
+Hukokotoa alama ya vidole 3-char `cc_version` iliyopachikwa katika kichwa cha bili:
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"` (imewekwa moja kwa moja; inalingana na kiteja rasmi)
-- Ingizo: herufi zilizo katika nafasi ya 4, 7, 20 za maandishi ya ujumbe wa kwanza wa mtumiaji + mfuatano wa toleo
-- Tokeo: kiambishi-awali cha heksadesimali cha herufi 3
+- `FINGERPRINT_SALT = "59cf53e54c78"` (iliyowekwa ngumu; inalingana na mteja rasmi)
+- Ingizo: herufi katika faharasa ya 4, 7, 20 ya ujumbe wa kwanza wa maandishi ya mfuatano wa toleo la +
+- Pato: kiambishi awali cha heksi 3-char
 
-### `claudeCodeCCH.ts` (Hashi ya Maudhui ya Kiteja)
+### `claudeCodeCCH.ts` (Hashi ya Maudhui ya Mteja)
 
-Ukaguzi wa uadilifu upande wa seva ambao Claude Code CLI rasmi hukokotoa kupitia Bun/Zig. OmniRoute huutekeleza upya kwa kutumia `xxhash-wasm`:
+Uadilifu wa upande wa seva angalia Msimbo rasmi Claude CLI unaokokotoa kupitia Bun/Zig. OmniRoute marekebisho na `xxhash-wasm`:
 
-1. Geuza body kuwa mfuatano kwa kutumia kishikilia nafasi cha `cch=00000;`
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. Heksadesimali ya herufi 5 kwa herufi ndogo, iliyojazwa sufuri
-4. Badilisha `cch=00000;` kwa tokeni iliyokokotolewa
+1. Sawazisha mwili kwa kishika nafasi `cch=00000;`
+2. Jenga mwonekano wa heshi na vibadilishaji viwili vya maandishi wazi, kwa mpangilio huu (`hashView()`):
+   - kila mechi ya `/"model":"[^"]*"/g` inakuwa `"model":""` — mechi inasimama kwa `"` ya kwanza, kwa hivyo thamani iliyo na nukuu iliyotoroka (`"model":"a\"b"`) inatolewa tu hadi nukuu hiyo, kama mteja anavyofanya.
+   - kila mechi ya `/"max_tokens":\d+,|,?"max_tokens":\d+/g` huondolewa nambari za — pekee, kwa kina chochote
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. heksi yenye herufi 5 iliyo na sufuri
+5. Badilisha `cch=00000;` na tokeni iliyokokotwa
 
-Konstanti:
+Mara kwa mara:
 
-- Seed: `0x6e52736ac806831e`
+- Mbegu: `0x4d659218e32a3268` (inalingana na picha za nyuma za Claude Code 2.1.252 na 2.1.322)
 - Muundo: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-Huingiza **kiunganishi kisicho na upana** cha Unicode (`U+200D`) baada ya herufi ya kwanza ya majina "nyeti" ya viteja ili vichujio vya upstream visiweze kuyatafuta kwa grep. Orodha chaguomsingi ya maneno:
+Inaingiza Unicode** kiunganishi cha upana wa sifuri** (`U+200D`) baada ya herufi ya kwanza ya majina ya mteja "nyeti" ili vichujio vya juu visiweze kuvishika. Orodha ya maneno chaguomsingi:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-Hutumika kwa: vizuizi vya `system`, `messages[].content` zote, na `tools[].description` / `tools[].function.description`. Opereta anaweza kubatilisha kupitia `setSensitiveWords()`.
+Inatumika kwa: `system` blocks, zote `messages[].content`, na `tools[].description` / `tools[].function.description`. Opereta-inaweza kuzidiwa kupitia `setSensitiveWords()`.
 
-### `claudeCodeCompatible.ts` — watoa huduma wa `anthropic-compatible-cc-*`
+### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` watoa huduma
 
-Kwa relay za Anthropic za wahusika wengine zinazokubali tu trafiki ya "Claude Code halisi":
+Kwa upeanaji wa Anthropic wa wahusika wengine ambao unakubali tu trafiki ya "Msimbo halisi Claude ":
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
-- `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` kwa chaguomsingi
-- Kigeuzi cha kila muunganisho cha "Enable redact-thinking beta" huongeza `redact-thinking-2026-02-12` wakati upstream ya CC Compatible inahitaji mahususi mitiririko ya fikra iliyofichwa
-- Kigeuzi cha kila muunganisho cha "Enable summarized thinking display" huhifadhi `providerSpecificData.requestDefaults.summarizeThinking` na kuongeza `display: "summarized"` kwenye maombi ya fikra ya CC Compatible ambayo hayakuwa tayari yameweka hali ya uonyeshaji
-- `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (familia ya Opus/Sonnet 4.x)
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
+- `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` kwa chaguo-msingi
+- Kigeuzi cha kila muunganisho cha "Wezesha beta ya kufikiria upya" huongeza `redact-thinking-2026-02-12` wakati CC Inayooana juu ya mkondo inahitaji mitiririko ya kufikiri iliyorekebishwa.
+- Kiunganishi kwa kila "Washa onyesho la muhtasari wa fikra" hugeuza duka `providerSpecificData.requestDefaults.summarizeThinking` na kuongeza `display: "summarized"` kwa CC Maombi ya kufikiria yanayooana ambayo hayajaweka hali ya kuonyesha.
+- `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (Opus/Sonnet 4.x familia)
 - Njia chaguomsingi: `/v1/messages?beta=true`
 
-Moduli husika katika kifurushi hicho hicho:
+Moduli dada katika kifurushi sawa:
 
-- `claudeCodeConstraints.ts` — kanuni za temperature + cache-control
-- `claudeCodeToolRemapper.ts` — ubadilishaji wa majina ya zana
-- `claudeCodeExtraRemap.ts` — usanifishaji wa ziada wa payload
+- `claudeCodeConstraints.ts` — joto + kanuni za kudhibiti cache
+- `claudeCodeToolRemapper.ts` — kuunda tena jina la zana
+- `claudeCodeExtraRemap.ts` — urekebishaji wa upakiaji wa ziada
 
 ---
 
@@ -192,7 +193,31 @@ Pointi za kugusa:
 
 - `open-sse/executors/antigravity.ts` — inasoma `process.env.ANTIGRAVITY_CREDITS`
 - `src/lib/oauth/providers/antigravity.ts` — mabomba ya sifa
-- Ripoti ya tukio asilia: Majadiliano [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+- Ripoti ya tukio asilia: Majadiliano [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### Hiari Go TLS sidecar kwa wasifu wa `cli`
+
+Bendera ya kipengele cha `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` (chaguo-msingi `false`) hutuma maombi ya HTTP yanayotoka nje ya wasifu wa mteja wa `cli` wa watoa huduma wa `antigravity` na `agy` kupitia msaidizi mdogo wa Go, kwa hivyo kupeana mkono kwa TLS na uundaji wa HTTP/1.1 hutoka kwenye maktaba ya kawaida ya Go, kama wanavyofanya kwa Antigravity CLI yenyewe. Wasifu wengine wa mteja na watoa huduma wengine hawatumii kamwe. Ilisafirishwa kwa #21477 kama usafiri wa kuchagua kuingia (mapitio ya usaidizi: #22565), na haibadilishi maelezo ya hatari ya akaunti hapo juu.
+
+**Mazingira yanayoungwa mkono**
+
+- Kisaidizi ni jozi tofauti iliyojengwa kutoka `open-sse/native/antigravity-go-tls/` iliyo na Go 1.22 au mpya zaidi, kwa jukwaa la mwenyeji wa ujenzi wakati hiyo ni Linux, macOS au Windows kwenye x64 au arm64. `npm run build` huijenga wakati `go` iko kwenye PATH na kuinakili kwenye kifungu cha kujitegemea; bila Nenda, jengo linaweka `Antigravity Go TLS sidecar skipped` na kuendelea. Katika malipo ya chanzo, `npm run build:native:antigravity-go-tls` huijenga mahali pake.
+- Wakati wa kuanza, OmniRoute hutafuta `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` on Windows) chini ya mzizi wa programu: mzizi wa mradi uliowekwa `next.config.mjs`, au saraka ya `server.js` katika muundo wa kujitegemea.
+- Picha zilizojengwa kutoka kwa hifadhi `Dockerfile` hazina msaidizi, kwa sababu hatua ya kujenga haina Go toolchain. Hapo bendera haina athari.
+
+**Vikwazo vinavyojulikana**
+
+- Msaidizi huanza tu wakati seva inapoanza, kwa hivyo kuwasha bendera kunahitaji kuanza tena.
+- Ikiwa mfumo wa jozi haupo, hauripoti kuwa tayari ndani ya sekunde 5, au hutoka baadaye, maombi hutumia njia ya kawaida `fetch`. OmniRoute haianzishi tena msaidizi hadi seva ianze tena.
+- Ombi pia hutumia njia ya kawaida `fetch` linapopitia seva mbadala au seva mbadala ambayo mpangilio wake si `http`, `https`, `socks5` au `socks5h`, wakati mwili wake ni mkondo au `FormData`, au unapohitaji kisambazaji maalum au ubandikaji wa DNS.
+- Ombi hurejea kwenye njia ya kawaida `fetch` wakati haijamfikia msaidizi, au wakati msaidizi anaripoti hitilafu ambayo inaonyesha hakuna kitu kilichotumwa juu ya mkondo: muunganisho umekataliwa, seva pangishi haikupatikana, cheti cha TLS kilichokataliwa, mpangilio wa seva mbadala usioweza kutumika, au ombi la metadata ambalo haliwezi kusoma. Ombi ambalo mpigaji simu alighairiwa, mahali anakoenda kuzuiwa na mlinzi anayetoka nje, na kuelekeza kwingine ombi haliruhusu kushindwa badala yake. Baada ya hitilafu nyingine yoyote, muda wa kuisha umejumuishwa, maombi `GET`, `HEAD` na `OPTIONS` pekee ndiyo yanajaribiwa tena; ombi lingine lolote, kama vile chat `POST`, halifaulu badala ya kutumwa mara mbili.
+- Msaidizi husikiliza tu `127.0.0.1`, kwenye bandari OS inapeana, na anakubali maombi tu ambayo hubeba ishara OmniRoute hupita kwake wakati wa kuanza.
+
+Pointi za kugusa:
+
+- `open-sse/utils/antigravityGoFetch.ts` — ambayo inaomba kutumia msaidizi, na sheria za kurudi nyuma
+- `open-sse/utils/antigravityGoTlsStartup.ts` — utafutaji wa binary na kuanzisha
+- `scripts/build/build-antigravity-go-tls.mjs` — muundo wa hiari
 
 ---
 
@@ -263,14 +288,16 @@ Vituo vyote vya ufikiaji vya MITM vinahitaji uthibitishaji wa usimamizi (`requir
 
 | Inaweza kubadilika  | Chaguomsingi                                  |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(haijawekwa; ona dokezo hapa chini)_         |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Inatumiwa na `open-sse/executors/base.ts::buildHeaders()` kupitia utaftaji wa nguvu.** Bomba hizi wakati watoa huduma wanatoa matoleo mapya CLI** — stale UA strings kuanza kukataliwa kama wateja waliopitwa na wakati.
+
+Kiro hujenga utambulisho wake katika `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId heshi ya kitambulisho cha akaunti) na hutumika `KIRO_USER_AGENT` katika `open-sse/executors/kiro.ts` pale tu inapotaja toleo la Kiro IDE jipya zaidi kuliko pini. Ili kufuata kikwazo cha sakafu ya toleo Kiro, weka `KIRO_IDE_VERSION` badala yake.
 
 ## Vigeuzi vya Hali ya Upatanifu wa CLI (`.env.example` sehemu ya 13)
 

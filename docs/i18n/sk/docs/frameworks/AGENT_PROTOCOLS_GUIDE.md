@@ -5,9 +5,8 @@
 ---
 
 > **Zdroj:** `src/lib/{a2a,acp,cloudAgent}/`, `src/app/api/{a2a,acp,cloud}/`, `src/app/api/v1/agents/`
-> **Naposledy aktualizované:** 2026-06-28 — v3.8.40
 
-OmniRoute poskytuje tri rôzne rozhrania súvisiace s agentmi. Na prvý pohľad vyzerajú podobne, ale riešia odlišné problémy. Táto stránka vám pomôže vybrať si správne rozhranie.
+OmniRoute odhaľuje tri rôzne povrchy súvisiace s agentmi. Na prvý pohľad vyzerajú podobne, no riešia iné problémy. Na výber toho správneho použite túto stránku.
 
 ## Stručne
 

@@ -4,10 +4,10 @@
 
 ---
 
-Acțiune pentru proprietar. Aplicați prin Settings → Branches → Add rule sau:
+Acțiunea proprietarului. Aplicați prin Setări → Ramuri → Adăugați o regulă sau:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,4 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-Crește scorul Scorecard Branch-Protection de la 0. `enforce_admins:false` menține funcțional fluxul existent de îmbinare înainte; setați-l la `true` după ce devine stabil.
+Crește protecția ramurilor din Scorecard de la 0. `enforce_admins:false` menține funcțional fluxul de îmbinare înainte existent; strângeți la `true` odată stabil.

@@ -3,6 +3,11 @@ import {
   PROVIDER_MODELS,
 } from "@omniroute/open-sse/config/providerModels.ts";
 import {
+  GPT_6_3_ASTRA,
+  splitGpt62ReasoningSelector,
+  splitCodexGptReasoningSelector,
+} from "@omniroute/open-sse/config/gpt62Models.ts";
+import {
   hasKnownProviderModel,
   parseModel,
   resolveCanonicalProviderModel,
@@ -20,7 +25,11 @@ import { getSyncedCapability } from "@/lib/modelsDevSync";
 import { ciTransportSupportsInput } from "@omniroute/open-sse/utils/ciTransportInput.ts";
 import { knownReasoningEffortTiers, MODELS_DEV_PROVIDER_MAP } from "@/lib/modelsDevSync/transform";
 import { isModelsDevEffortTiersEnabled } from "@/shared/utils/featureFlags";
-import { getModelContextOverride } from "@/lib/db/modelContextOverrides";
+import {
+  getModelContextOverride,
+  getModelContextOverrideRecord,
+  type ModelContextOverrideSource,
+} from "@/lib/db/modelContextOverrides";
 import {
   getModelCapabilityOverride,
   getReasoningEffortsOverride,
@@ -33,8 +42,10 @@ import {
   getProviderNodePrefixSync,
 } from "@/lib/db/providers/nodePrefix";
 import { getCustomModelVisionOverride, getSyncedAvailableModelVision } from "@/lib/db/models";
+import { getCompatibleVisionCatalog } from "@/lib/db/models/syncedAvailableModelVision";
 import type { ModelCapabilityResolutionSnapshot } from "@/lib/modelCapabilityResolutionSnapshot";
 import { resolveAudioCapability, resolveVideoCapability } from "@/lib/modelCapabilityModalities";
+import { resolveAdvertisedModalities } from "@/lib/claudeDocumentPdf";
 import {
   describeLimitSources,
   pickContextWindow,
@@ -43,14 +54,40 @@ import {
   type ModelLimitSources,
 } from "@/lib/modelCapabilityLimits";
 import { getNoAuthHydrationProviderIds } from "@/sse/services/noAuthProviderSiblings";
+import { getObservedOutputCeiling } from "@omniroute/open-sse/config/observedOutputCeilings.ts";
 
 export type { GeminiThinkingLevel } from "@/shared/constants/modelSpecs";
 
-/** Native Gemini thinking levels from the static catalog, without a new SSE-to-src import. */
+const GEMINI_4_THINKING_LEVELS = ["low", "medium", "high"] as const;
+const GEMINI_4_XHIGH_THINKING_LEVELS = [...GEMINI_4_THINKING_LEVELS, "xhigh"] as const;
+
+// Keep native protocol capabilities separate from provider catalog/availability data.
+const GEMINI_4_NATIVE_THINKING = {
+  // Preserve Argon's existing bare default's output-cap-aware legacy fallback.
+  argon: { levels: GEMINI_4_THINKING_LEVELS, defaultLevel: undefined },
+  carbon: { levels: GEMINI_4_THINKING_LEVELS, defaultLevel: "medium" },
+  hydrogen: { levels: GEMINI_4_XHIGH_THINKING_LEVELS, defaultLevel: "high" },
+  neon: { levels: GEMINI_4_XHIGH_THINKING_LEVELS, defaultLevel: "high" },
+} as const;
+
+/** Native Gemini thinking levels and fixed-tier defaults, independent of admission. */
 export function getNativeGeminiThinkingSpec(model: string): {
   levels: readonly GeminiThinkingLevel[];
   defaultLevel: GeminiThinkingLevel | undefined;
+  fixedTier?: GeminiThinkingLevel;
 } {
+  const id = model.slice(model.lastIndexOf("/") + 1).toLowerCase();
+  const match =
+    /^gemini-4-(argon|carbon|hydrogen|neon)(?:-(?:tiered-)?(low|medium|high|xhigh))?$/.exec(
+      id === "gemini-4" ? "gemini-4-argon" : id
+    );
+  if (match) {
+    const family = GEMINI_4_NATIVE_THINKING[match[1] as keyof typeof GEMINI_4_NATIVE_THINKING];
+    const levels: readonly GeminiThinkingLevel[] = family.levels;
+    const requestedTier = match[2] as GeminiThinkingLevel | undefined;
+    const fixedTier = requestedTier && levels.includes(requestedTier) ? requestedTier : undefined;
+    return { levels, fixedTier, defaultLevel: fixedTier ?? family.defaultLevel };
+  }
   const spec = getModelSpec(model);
   return {
     levels: spec?.geminiThinkingLevels ?? [],
@@ -63,9 +100,11 @@ export { createModelCapabilityResolutionSnapshot } from "@/lib/modelCapabilityRe
 export { resolveAudioCapability } from "@/lib/modelCapabilityModalities";
 export type { ModelLimitSources } from "@/lib/modelCapabilityLimits";
 import { isTextOnlyChatTransport, isVisionModelId } from "@/shared/constants/visionModels";
-import { getInputModalities } from "@/lib/db/models/inputModalities";
+import { isOpenAICompatibleProvider } from "@/shared/constants/providers";
+import { getCompatibleVisionEvidence, scopeNodeModel } from "@/lib/compatibleModelVision";
+import { getInputModalities, hasCodexInlineAudio } from "@/lib/db/models/inputModalities";
 
-export { getInputModalities, isTextOnlyChatTransport };
+export { getInputModalities, isTextOnlyChatTransport, isVisionModelId };
 import { getUnsupportedParams } from "@omniroute/open-sse/config/providerRegistry.ts";
 import {
   getLearnedThinkingCap,
@@ -113,6 +152,9 @@ const REASONING_UNSUPPORTED_PATTERNS = [
   // Groq returns HTTP 400 if reasoning_effort is forwarded.
   "llama-3.3-70b-versatile",
   "llama-4-scout-17b-16e-instruct",
+  // Groq Compound and Compound Mini (#12134), dropped from the catalog when Groq retired them
+  // on 2026-09-21 (#21020); matches both ids.
+  "groq/compound",
 ];
 
 /** Catalog/API surface types that are not chat completions. */
@@ -159,6 +201,8 @@ type SyncedCapabilities = ReturnType<typeof getSyncedCapability>;
  */
 export interface ResolveModelCapabilitiesOptions {
   persistedOverrides?: boolean;
+  /** Restrict live Codex audio evidence to a pinned combo connection. */
+  connectionId?: string | null;
   /** Diagnostic collector: when passed, filled with each limit's provenance. */
   limitSources?: Partial<ModelLimitSources>;
 }
@@ -216,6 +260,15 @@ function parseModalities(value: string | null | undefined): string[] {
   }
 }
 
+type RegistryModelEntry = (typeof PROVIDER_MODELS)[string][number];
+
+function findRegistryModelEntry(
+  models: readonly RegistryModelEntry[],
+  targetId: string
+): RegistryModelEntry | undefined {
+  return models.find((model) => model?.id === targetId || model?.aliases?.includes(targetId));
+}
+
 function getRegistryModel(providerIdOrAlias: string | null, modelId: string | null) {
   if (!providerIdOrAlias || !modelId) return null;
   const providerAlias = PROVIDER_ID_TO_ALIAS[providerIdOrAlias] || providerIdOrAlias;
@@ -223,11 +276,19 @@ function getRegistryModel(providerIdOrAlias: string | null, modelId: string | nu
   if (!Array.isArray(models)) return null;
   const normalizedModelId =
     providerAlias === "cnl" ? modelId.replace(/-(?:xhigh|high|medium|low)$/i, "") : modelId;
-  return (
-    models.find(
-      (model) => model?.id === normalizedModelId || model?.aliases?.includes(normalizedModelId)
-    ) || null
-  );
+  const exact = findRegistryModelEntry(models, normalizedModelId);
+  if (exact) return exact;
+  // Command Code's live catalog publishes `:free` variants (e.g.
+  // `subquadratic/subq-savant-1.4:free`) for models registered without the
+  // tier suffix; fall back to the base Command Code registry row (#22620).
+  if (providerAlias === "cmd" && /:free$/i.test(normalizedModelId)) {
+    return findRegistryModelEntry(models, normalizedModelId.slice(0, -5)) ?? null;
+  }
+  const selector =
+    providerAlias === "cx"
+      ? splitCodexGptReasoningSelector(normalizedModelId)
+      : splitGpt62ReasoningSelector(normalizedModelId);
+  return selector ? (models.find((model) => model.id === selector.baseModel) ?? null) : null;
 }
 
 /**
@@ -244,18 +305,32 @@ function isCustomNodePrefix(provider: string, prefix: string): boolean {
 }
 
 function stripOwnProviderPrefix(provider: string, model: string | null): string | null {
-  const slash = model ? model.indexOf("/") : -1;
-  if (!model || slash <= 0) return model;
-  const scopedModel = model.slice(slash + 1).trim();
-  // `oc` stops at the registered `opencode` id (#2901) while `opencode` itself
-  // resolves further, so compare against both forms of the step provider.
-  const prefixProvider = resolveProviderAlias(model.slice(0, slash).trim());
-  const ownPrefix =
-    prefixProvider === provider ||
-    prefixProvider === resolveProviderAlias(provider) ||
-    isCustomNodePrefix(provider, model.slice(0, slash));
-  if (!scopedModel || !ownPrefix || hasKnownProviderModel(provider, model)) return model;
-  return scopedModel;
+  let current = model;
+  while (current) {
+    const slash = current.indexOf("/");
+    if (slash <= 0) break;
+    const prefix = current.slice(0, slash).trim();
+    const scopedModel = current.slice(slash + 1).trim();
+    // `oc` stops at the registered `opencode` id (#2901) while `opencode` itself
+    // resolves further, so compare against both forms of the step provider.
+    const prefixProvider = resolveProviderAlias(prefix);
+    const ownPrefix =
+      prefixProvider === provider ||
+      prefixProvider === resolveProviderAlias(provider) ||
+      isCustomNodePrefix(provider, prefix);
+    if (!scopedModel || !ownPrefix || hasKnownProviderModel(provider, current)) break;
+    current = scopedModel;
+  }
+  return current;
+}
+
+/** Output ceiling measured on the live upstream for the resolved model (variant id first). */
+function observedOutputCeilingFor(resolved: {
+  provider: string | null;
+  model: string | null;
+  rawModel: string | null;
+}): number | null {
+  return getObservedOutputCeiling(resolved.provider, resolved.model ?? resolved.rawModel);
 }
 
 function resolveCapabilityInput(input: CapabilityInput) {
@@ -264,7 +339,15 @@ function resolveCapabilityInput(input: CapabilityInput) {
     const rawModel = toNonEmptyString(parsed.model);
     const rawProvider = toNonEmptyString(parsed.providerAlias || parsed.provider);
     if (parsed.provider) {
-      const canonical = resolveCanonicalProviderModel(parsed.provider, rawModel);
+      // Command Code receives repeated `cmd/`/`command-code/` prefixes on its
+      // wire ids (#22620); other providers' string ids already had their own
+      // prefix stripped by parseModel and must keep their remaining path.
+      const canonical = resolveCanonicalProviderModel(
+        parsed.provider,
+        resolveProviderAlias(parsed.provider) === "command-code"
+          ? stripOwnProviderPrefix(parsed.provider, rawModel)
+          : rawModel
+      );
       return {
         provider: canonical.provider,
         model: toNonEmptyString(canonical.model),
@@ -379,7 +462,13 @@ function stripKnownEffortSuffix(modelId: string): string | null {
   return null;
 }
 
-function getStaticSpec(modelId: string | null, rawModel: string | null): ModelSpec | undefined {
+function getStaticSpec(
+  modelId: string | null,
+  rawModel: string | null,
+  provider?: string | null
+): ModelSpec | undefined {
+  if (provider === "openai" && modelId === GPT_6_3_ASTRA)
+    return getModelSpec("openai/" + modelId, { stripNamespace: false });
   // The routing provider is already resolved. Remaining path segments belong to
   // the upstream model and must not import another provider's leaf capabilities.
   if (modelId) {
@@ -587,7 +676,7 @@ function isKnownTextOnlyDespiteSync(modelId: string | null | undefined): boolean
   return KNOWN_TEXT_ONLY_DESPITE_SYNC.some((pattern) => pattern.test(id));
 }
 
-/** True when a modality list declares image and/or video input/output. */
+/** Output formats describe what the model generates, not what it accepts. */
 function modalitiesDeclareVision(modalities: readonly string[]): boolean {
   return modalities.some((entry) => {
     const lower = String(entry).toLowerCase();
@@ -607,10 +696,6 @@ function resolveVisionCapability(
   syncedAvailableModelVision?: boolean | null,
   capabilityVisionOverride?: boolean | null
 ): boolean | null {
-  const allModalities = [...modalitiesInput, ...modalitiesOutput].map((entry) =>
-    String(entry).toLowerCase()
-  );
-
   // #9195: explicit custom model supportsVision override (from the dashboard
   // "Vision capable" toggle) is the operator's authoritative choice for a
   // self-hosted model. Check before the synced/registry/heuristic cascade so
@@ -636,20 +721,15 @@ function resolveVisionCapability(
   // image request can never be routed to a blind model (#4071).
   if (isKnownTextOnlyDespiteSync(modelId)) return false;
 
-  // #14081: a custom OpenAI-compatible node's synced `syncedAvailableModels`
-  // row already made /v1/models report capabilities.vision:true for this
-  // model (buildSyncedCapabilities). Agree with that catalog verdict here too
-  // so the Vision Bridge guardrail does not reroute an image-capable model as
-  // text-only. Positive-only: this source is never `false`, so it can only
-  // add vision, never downgrade another source's verdict.
-  if (syncedAvailableModelVision === true) return true;
+  // The synced connection catalog declares what this deployment accepts.
+  if (typeof syncedAvailableModelVision === "boolean") return syncedAvailableModelVision;
 
   if (typeof synced?.attachment === "boolean") {
     // #8250: models.dev sometimes ships attachment=false alongside image/video
     // modalities (observed for Kimi K3). Prefer the richer modality signal over
     // the contradictory false flag so supportsVision / attachment / modalities
     // can be reconciled to a single vision-capable verdict.
-    if (synced.attachment === false && modalitiesDeclareVision(allModalities)) {
+    if (synced.attachment === false && modalitiesDeclareVision(modalitiesInput)) {
       return true;
     }
     // #8032: attachment=false without modalities must not beat authoritative
@@ -663,12 +743,10 @@ function resolveVisionCapability(
     return synced.attachment;
   }
 
-  if (allModalities.some((entry) => entry.includes("image"))) {
-    return true;
-  }
-
-  if (allModalities.length > 0) {
-    return false;
+  // Combo can retry unknown targets with the original image. A declared
+  // output keeps the row out of that fallback, but only input can opt it in.
+  if (modalitiesInput.length > 0 || modalitiesOutput.length > 0) {
+    return modalitiesInput.some((entry) => entry.toLowerCase().includes("image"));
   }
 
   if (typeof registryModel?.supportsVision === "boolean") return registryModel.supportsVision;
@@ -761,6 +839,23 @@ export function getResolvedModelContextOverride(
   snapshot?: ModelCapabilityResolutionSnapshot | null
 ): number | null {
   return getContextOverride(resolveCapabilityInput(input), snapshot);
+}
+
+/**
+ * Where the override `getResolvedModelContextOverride` resolves for `input` came from:
+ * `manual` (operator-declared) or `auto:discovery` (written by the context-window
+ * reconciler), or null when none is set. Same lookup order: canonical id, then the exact
+ * raw alias.
+ */
+export function getResolvedModelContextOverrideSource(
+  input: CapabilityInput
+): ModelContextOverrideSource | null {
+  const resolved = resolveCapabilityInput(input);
+  const canonical = getModelContextOverrideRecord(resolved.provider, resolved.model);
+  if (canonical) return canonical.source;
+  return resolved.rawModel && resolved.rawModel !== resolved.model
+    ? (getModelContextOverrideRecord(resolved.provider, resolved.rawModel)?.source ?? null)
+    : null;
 }
 
 function getInputTokenCapabilityOverride(resolved: {
@@ -882,6 +977,79 @@ function getCompatVisionOverride(
   return null;
 }
 
+/** Node-scoped proof, without the generic cross-provider or name-based fallbacks. */
+export function getCompatibleModelVision(
+  node: string,
+  model: string,
+  snapshot?: ModelCapabilityResolutionSnapshot | null,
+  persisted = true
+): boolean | null {
+  const evidence = getCompatibleVisionEvidence(node, model, snapshot, persisted);
+  if (typeof evidence?.override === "boolean") return evidence.override;
+  if (isKnownTextOnlyDespiteSync(evidence?.model ?? model)) return false;
+  return evidence?.synced ?? null;
+}
+
+/** #22750: true only when this node's own catalog lists the model's effort-free base. */
+function nodeCatalogHasEffortBase(
+  node: string,
+  model: string,
+  snapshot?: ModelCapabilityResolutionSnapshot | null
+): boolean {
+  const base = stripKnownEffortSuffix(scopeNodeModel(node, model).scoped);
+  if (!base) return false;
+  const catalog = getCompatibleVisionCatalog(node, snapshot?.syncedAvailableModelVision);
+  for (const id of catalog?.keys() ?? []) {
+    if (scopeNodeModel(node, id).scoped === base) return true;
+  }
+  return false;
+}
+
+function resolveVisionSources(
+  resolved: ReturnType<typeof resolveCapabilityInput>,
+  lookupKey: string,
+  persisted: boolean,
+  snapshot?: ModelCapabilityResolutionSnapshot | null
+): Partial<Record<"owned" | "custom" | "compat" | "synced" | "capability", boolean | null>> {
+  const { provider, model, rawModel } = resolved;
+  const node = isOpenAICompatibleProvider(provider)
+    ? provider
+    : provider && getProviderNodeIdByPrefixSync(provider);
+  if (isOpenAICompatibleProvider(node) && model) {
+    const owned = getCompatibleModelVision(node, rawModel ?? model, snapshot, persisted);
+    // Keep ordinary catalog inference, but never let a generic effort stem
+    // or a foreign custom row turn an unverified variant into a vision model.
+    // A suffix marks a variant only when this node's catalog lists its base (#22750).
+    const known = owned !== null || nodeCatalogHasEffortBase(node, rawModel ?? model, snapshot);
+    return { owned: known ? owned : undefined };
+  }
+  return standardVisionSources(resolved, lookupKey, persisted, snapshot);
+}
+
+// Other providers retain the advertised path-shaped custom model aliases.
+function standardVisionSources(
+  resolved: ReturnType<typeof resolveCapabilityInput>,
+  lookupKey: string,
+  persisted: boolean,
+  snapshot?: ModelCapabilityResolutionSnapshot | null
+) {
+  const { provider, model, rawModel } = resolved;
+  return {
+    custom:
+      provider && model
+        ? getCustomModelVisionOverride(provider, model, snapshot?.customVisionOverrides, {
+            lookupKey: resolved.lookupKey ?? rawModel ?? lookupKey,
+          })
+        : null,
+    compat: persisted ? getCompatVisionOverride(resolved, snapshot) : null,
+    synced:
+      provider && model
+        ? getSyncedAvailableModelVision(provider, model, snapshot?.syncedAvailableModelVision)
+        : null,
+    capability: persisted ? getBooleanCapabilityOverride(resolved, "vision", snapshot) : null,
+  };
+}
+
 export function getExplicitModelOutputCap(
   input: CapabilityInput,
   snapshot?: ModelCapabilityResolutionSnapshot | null
@@ -891,6 +1059,12 @@ export function getExplicitModelOutputCap(
     ? getMaxTokenCapabilityOverride(resolved, snapshot)
     : getOutputTokenCapabilityOverride(resolved);
   if (maxTokenOverride !== null) return maxTokenOverride;
+
+  // The measured upstream ceiling comes right after the operator override, as in
+  // pickMaxOutputTokens, so the dispatch cap and the combo's automatic Anthropic
+  // max_tokens fallback use the limit that made the compatibility filter reject.
+  const observed = observedOutputCeilingFor(resolved);
+  if (observed !== null) return observed;
 
   const synced = getSyncedCapabilityForResolved(
     resolved.provider,
@@ -903,7 +1077,7 @@ export function getExplicitModelOutputCap(
   const registryModel = getRegistryModel(resolved.provider, resolved.model);
   if (typeof registryModel?.maxOutputTokens === "number") return registryModel.maxOutputTokens;
 
-  const spec = getStaticSpec(resolved.model, resolved.rawModel);
+  const spec = getStaticSpec(resolved.model, resolved.rawModel, resolved.provider);
   return spec?.maxOutputTokens ?? null;
 }
 
@@ -929,7 +1103,7 @@ export function getResolvedModelCapabilities(
   // persisted override never feeds back into the comparison that (re)writes it.
   const usePersistedOverrides = options?.persistedOverrides !== false;
   const resolved = resolveCapabilityInput(input);
-  let spec = getStaticSpec(resolved.model, resolved.rawModel);
+  let spec = getStaticSpec(resolved.model, resolved.rawModel, resolved.provider);
   let registryModel = getRegistryModel(resolved.provider, resolved.model);
   let synced = getSyncedCapabilityForResolved(
     resolved.provider,
@@ -952,7 +1126,7 @@ export function getResolvedModelCapabilities(
     const baseModelId = stripKnownEffortSuffix(resolved.model);
     if (baseModelId && baseModelId !== resolved.model) {
       effortBaseModelId = baseModelId;
-      spec = getStaticSpec(baseModelId, resolved.rawModel);
+      spec = getStaticSpec(baseModelId, resolved.rawModel, resolved.provider);
       registryModel = getRegistryModel(resolved.provider, baseModelId);
       synced = getSyncedCapabilityForResolved(
         resolved.provider,
@@ -1037,6 +1211,7 @@ export function getResolvedModelCapabilities(
     registryModel,
     spec,
     authoritativeContextWindow,
+    observedMaxOutputTokens: observedOutputCeilingFor(resolved),
   };
   const contextLimit = pickContextWindow(limitRows, persistedContextWindow);
   const contextWindow = contextLimit.value;
@@ -1073,59 +1248,29 @@ export function getResolvedModelCapabilities(
   // fields keep using the non-leaf `spec` from getStaticSpec() above.
   const visionSpec = getVisionStaticSpec(resolved.model, resolved.rawModel);
 
-  // #9195 / #12758: keep the original provider&&model short-circuit. All
-  // three advertised id forms still parse to both halves; the matcher
-  // recovers the stored connection-id row via lookupKey / path leftover.
-  const customVisionOverride =
-    resolved.provider && resolved.model
-      ? getCustomModelVisionOverride(
-          resolved.provider,
-          resolved.model,
-          snapshot?.customVisionOverrides,
-          { lookupKey: resolved.lookupKey ?? resolved.rawModel ?? lookupKey }
-        )
-      : null;
-
-  const compatVisionOverride = usePersistedOverrides
-    ? getCompatVisionOverride(resolved, snapshot)
-    : null;
-
-  // #14081: positive-only vision verdict from a custom node's synced
-  // `syncedAvailableModels` row, mirroring the catalog's buildSyncedCapabilities.
-  const syncedAvailableModelVision =
-    resolved.provider && resolved.model
-      ? getSyncedAvailableModelVision(
-          resolved.provider,
-          resolved.model,
-          snapshot?.syncedAvailableModelVision
-        )
-      : null;
+  const vision = resolveVisionSources(resolved, lookupKey, usePersistedOverrides, snapshot);
 
   // Executor transport limits outrank model-family, synced and operator metadata:
   // enabling a model's vision flag cannot teach a text-only wire format images.
   const textOnlyTransport = isTextOnlyChatTransport(resolved.provider);
-  const inputDeclarations = getInputModalities(
-    resolved.provider,
-    resolved.model,
-    snapshot ? (snapshot.inputModalities ?? new Map()) : undefined
-  );
-  const capabilityVisionOverride = usePersistedOverrides
-    ? getBooleanCapabilityOverride(resolved, "vision", snapshot)
-    : null;
+  const inputIndex = snapshot ? (snapshot.inputModalities ?? new Map()) : undefined;
+  const inputDeclarations = getInputModalities(resolved.provider, resolved.model, inputIndex);
   const supportsVision = textOnlyTransport
     ? false
-    : resolveVisionCapability(
-        visionSpec,
-        registryModel,
-        synced,
-        modalitiesInput,
-        modalitiesOutput,
-        lookupKey,
-        customVisionOverride,
-        compatVisionOverride,
-        syncedAvailableModelVision,
-        capabilityVisionOverride
-      );
+    : vision.owned !== undefined
+      ? vision.owned
+      : resolveVisionCapability(
+          visionSpec,
+          registryModel,
+          synced,
+          modalitiesInput,
+          modalitiesOutput,
+          lookupKey,
+          vision.custom,
+          vision.compat,
+          vision.synced,
+          vision.capability
+        );
   // #17289: WorkBuddy's DeepSeek Flash endpoint was observed to accept image_url
   // (unlike other gateways serving the same upstream id). Provider-scoped, not a
   // global DeepSeek name heuristic, and only applied while the verdict is still
@@ -1142,7 +1287,10 @@ export function getResolvedModelCapabilities(
       ? false
       : inputDeclarations
         ? inputDeclarations.includes("audio")
-        : resolveAudioCapability(spec, registryModel, modalitiesInput);
+        : resolved.provider === "codex" &&
+            hasCodexInlineAudio(resolved.model, options?.connectionId, inputIndex)
+          ? true
+          : resolveAudioCapability(spec, registryModel, modalitiesInput);
   const supportsVideo =
     textOnlyTransport ||
     !ciTransportSupportsInput(resolved.provider ?? "", resolved.model ?? "", "video")
@@ -1157,20 +1305,15 @@ export function getResolvedModelCapabilities(
       : modalitiesInput.includes("file")
         ? true
         : null;
-  const supportsPdf =
-    textOnlyTransport ||
-    !ciTransportSupportsInput(resolved.provider ?? "", resolved.model ?? "", "pdf")
-      ? false
-      : inputDeclarations
-        ? inputDeclarations.includes("pdf") || inputDeclarations.includes("file")
-        : modalitiesInput.includes("pdf") || modalitiesInput.includes("application/pdf")
-          ? true
-          : supportsVision === true &&
-              ["openai", "claude", "anthropic", "gemini", "vertex"].includes(
-                resolved.provider ?? ""
-              )
-            ? true
-            : null;
+  const advertisedModalities = resolveAdvertisedModalities({
+    textOnlyTransport,
+    provider: resolved.provider,
+    model: resolved.model,
+    inputDeclarations,
+    modalitiesInput,
+    modalitiesOutput,
+    supportsVision,
+  });
 
   // #8250: when resolve promoted vision over a contradictory attachment=false,
   // expose attachment=true so catalog / Vision Bridge / clients see one verdict.
@@ -1205,7 +1348,7 @@ export function getResolvedModelCapabilities(
     supportsVision: effectiveSupportsVision,
     supportsAudio,
     supportsVideo,
-    supportsPdf,
+    supportsPdf: advertisedModalities.supportsPdf,
     supportsFiles,
     supportsMaxTokens: heuristicMaxTokens(lookupKey),
     attachment,
@@ -1226,16 +1369,8 @@ export function getResolvedModelCapabilities(
     knowledgeCutoff: synced?.knowledge_cutoff ?? null,
     releaseDate: synced?.release_date ?? null,
     lastUpdated: synced?.last_updated ?? null,
-    modalitiesInput: textOnlyTransport
-      ? ["text"]
-      : inputDeclarations
-        ? inputDeclarations.filter((kind) =>
-            ciTransportSupportsInput(resolved.provider ?? "", resolved.model ?? "", kind)
-          )
-        : modalitiesInput.filter((kind) =>
-            ciTransportSupportsInput(resolved.provider ?? "", resolved.model ?? "", kind)
-          ),
-    modalitiesOutput: textOnlyTransport ? ["text"] : modalitiesOutput,
+    modalitiesInput: advertisedModalities.input,
+    modalitiesOutput: advertisedModalities.output,
     interleavedField:
       synced?.interleaved_field ??
       (typeof registryModel?.interleavedField === "string" ? registryModel.interleavedField : null),

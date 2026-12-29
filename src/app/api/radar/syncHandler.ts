@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { buildErrorBody, sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
-import { isAuthenticated } from "@/shared/utils/apiAuth";
 import { CORS_HEADERS } from "@/shared/utils/cors";
-import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
+import { radarRouteGate } from "./routeGate";
 import { radarSyncBodyError, validateRadarSyncBody } from "./syncRequest";
 
 export async function handleRadarFeedSync(
@@ -10,18 +9,8 @@ export async function handleRadarFeedSync(
   sync: () => Promise<unknown>,
   failureMessage: string
 ) {
-  if (!isFeatureFlagEnabled("RADAR_ENABLED")) {
-    return NextResponse.json(buildErrorBody(404, "Not found"), {
-      status: 404,
-      headers: CORS_HEADERS,
-    });
-  }
-  if (!(await isAuthenticated(request))) {
-    return NextResponse.json(buildErrorBody(401, "Unauthorized"), {
-      status: 401,
-      headers: CORS_HEADERS,
-    });
-  }
+  const denied = await radarRouteGate(request);
+  if (denied) return denied;
 
   const bodyError = radarSyncBodyError(await validateRadarSyncBody(request));
   if (bodyError) {

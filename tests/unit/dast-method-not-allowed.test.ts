@@ -40,10 +40,111 @@ test("raw HTTP guard rejects high-risk unsupported methods before Next.js handle
       allow: "POST",
     },
     {
+      // POST /api/keys/groups must not be swallowed by the /api/keys/{id} rule (#20971).
+      label: "key groups QUERY",
+      method: "QUERY",
+      url: "/api/keys/groups",
+      allow: "GET, HEAD, POST",
+    },
+    {
+      label: "key groups PATCH",
+      method: "PATCH",
+      url: "/api/keys/groups",
+      allow: "GET, HEAD, POST",
+    },
+    {
+      label: "key group detail POST",
+      method: "POST",
+      url: "/api/keys/groups/group-1",
+      allow: "GET, HEAD, PUT, DELETE",
+    },
+    {
+      label: "key group members PUT",
+      method: "PUT",
+      url: "/api/keys/groups/group-1/keys",
+      allow: "GET, HEAD, POST, DELETE",
+    },
+    {
+      label: "key group permissions PATCH",
+      method: "PATCH",
+      url: "/api/keys/groups/group-1/permissions",
+      allow: "GET, HEAD, POST, DELETE",
+    },
+    {
       label: "key detail QUERY",
       method: "QUERY",
       url: "/api/keys/0",
       allow: "GET, PATCH, DELETE",
+    },
+    // dast-smoke 2026-12-19 (run 50522499569): these documented routes had no rule, so
+    // the auth layer answered 401 (or Next 400) before the method-first 405.
+    { label: "auth csrf QUERY", method: "QUERY", url: "/api/auth/csrf", allow: "GET, HEAD" },
+    { label: "auth status QUERY", method: "QUERY", url: "/api/auth/status", allow: "GET, HEAD" },
+    {
+      label: "auth mfa verify QUERY",
+      method: "QUERY",
+      url: "/api/auth/mfa/verify",
+      allow: "POST",
+    },
+    {
+      label: "auth mfa status QUERY",
+      method: "QUERY",
+      url: "/api/auth/mfa/status",
+      allow: "GET, HEAD",
+    },
+    {
+      label: "auth mfa setup QUERY",
+      method: "QUERY",
+      url: "/api/auth/mfa/setup",
+      allow: "POST",
+    },
+    {
+      label: "auth mfa enable QUERY",
+      method: "QUERY",
+      url: "/api/auth/mfa/enable",
+      allow: "POST",
+    },
+    {
+      label: "auth mfa disable QUERY",
+      method: "QUERY",
+      url: "/api/auth/mfa/disable",
+      allow: "POST",
+    },
+    {
+      label: "key access QUERY",
+      method: "QUERY",
+      url: "/api/keys/0/access",
+      allow: "POST",
+    },
+    {
+      label: "key regenerate QUERY",
+      method: "QUERY",
+      url: "/api/keys/0/regenerate",
+      allow: "POST",
+    },
+    {
+      label: "key reveal QUERY",
+      method: "QUERY",
+      url: "/api/keys/0/reveal",
+      allow: "GET, HEAD",
+    },
+    {
+      label: "key self-service QUERY",
+      method: "QUERY",
+      url: "/api/keys/0/self-service",
+      allow: "GET, HEAD, PUT",
+    },
+    {
+      label: "key template-policy QUERY",
+      method: "QUERY",
+      url: "/api/keys/0/template-policy",
+      allow: "GET, HEAD",
+    },
+    {
+      label: "key usage-limits QUERY",
+      method: "QUERY",
+      url: "/api/keys/0/usage-limits",
+      allow: "GET, HEAD",
     },
   ];
 
@@ -91,6 +192,33 @@ test("raw HTTP guard allows documented methods through", () => {
     false
   );
   assert.equal(
+    maybeHandleDisallowedMethod({ method: "GET", url: "/api/keys/groups" }, response),
+    false
+  );
+  assert.equal(
+    maybeHandleDisallowedMethod({ method: "HEAD", url: "/api/keys/groups" }, response),
+    false
+  );
+  assert.equal(
+    maybeHandleDisallowedMethod({ method: "POST", url: "/api/keys/groups" }, response),
+    false
+  );
+  assert.equal(
+    maybeHandleDisallowedMethod({ method: "HEAD", url: "/api/keys/groups/group-1" }, response),
+    false
+  );
+  assert.equal(
+    maybeHandleDisallowedMethod({ method: "HEAD", url: "/api/keys/groups/group-1/keys" }, response),
+    false
+  );
+  assert.equal(
+    maybeHandleDisallowedMethod(
+      { method: "HEAD", url: "/api/keys/groups/group-1/permissions" },
+      response
+    ),
+    false
+  );
+  assert.equal(
     maybeHandleDisallowedMethod({ method: "OPTIONS", url: "/api/keys" }, response),
     false
   );
@@ -98,6 +226,25 @@ test("raw HTTP guard allows documented methods through", () => {
     maybeHandleDisallowedMethod({ method: "QUERY", url: "/api/health/ping" }, response),
     false
   );
+  // The new rules must not reject the methods those routes actually export.
+  for (const { method, url } of [
+    { method: "GET", url: "/api/auth/csrf" },
+    { method: "HEAD", url: "/api/auth/status" },
+    { method: "POST", url: "/api/auth/mfa/verify" },
+    { method: "POST", url: "/api/auth/mfa/setup" },
+    { method: "POST", url: "/api/keys/0/access" },
+    { method: "POST", url: "/api/keys/0/regenerate" },
+    { method: "GET", url: "/api/keys/0/reveal" },
+    { method: "PUT", url: "/api/keys/0/self-service" },
+    { method: "GET", url: "/api/keys/0/template-policy" },
+    { method: "GET", url: "/api/keys/0/usage-limits" },
+  ]) {
+    assert.equal(
+      maybeHandleDisallowedMethod({ method, url }, response),
+      false,
+      `${method} ${url} is a documented method`
+    );
+  }
 });
 
 test("raw HTTP guard rejects undici-unsupported methods (TRACE/TRACK/CONNECT) on ANY path", () => {

@@ -4,10 +4,10 @@
 
 ---
 
-مالک کی کارروائی۔ اسے Settings → Branches → Add rule کے ذریعے لاگو کریں، یا:
+مالک کی کارروائی۔ سیٹنگز کے ذریعے درخواست دیں → برانچز → رول شامل کریں، یا:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,5 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-یہ Scorecard Branch-Protection کو 0 سے بڑھاتا ہے۔ `enforce_admins:false` موجودہ
-فارورڈ مرج کے بہاؤ کو قابلِ عمل رکھتا ہے؛ مستحکم ہونے کے بعد اسے `true` کر دیں۔
+0 سے اسکور کارڈ برانچ-تحفظ اٹھاتا ہے۔ `enforce_admins:false` موجودہ فارورڈ انضمام کے بہاؤ کو قابل عمل رکھتا ہے۔ ایک بار مستحکم ہونے پر `true` کو سخت کریں۔

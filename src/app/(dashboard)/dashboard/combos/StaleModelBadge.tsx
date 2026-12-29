@@ -1,8 +1,8 @@
 "use client";
 
+import { buildHiddenModelSet, isHiddenComboStep } from "@/lib/combos/hiddenComboMemberMark";
 import { getComboModelString } from "@/lib/combos/steps";
 import Badge from "@/shared/components/Badge";
-import Icon from "@/shared/components/Icon";
 
 /**
  * #13505: combo steps pinned to a model the provider's live catalog no longer
@@ -29,13 +29,51 @@ export function isStaleComboStep(entry: unknown, staleModels: Set<string>): bool
 
 export function StaleModelBadge({ label }: { label: string }) {
   return (
-    <Badge
-      variant="warning"
-      title={label}
-      className="inline-flex shrink-0 items-center gap-0.5 px-1 text-[10px]"
-    >
-      <Icon name="warning" size={12} />
+    <Badge variant="warning" size="sm" icon="warning" title={label} className="shrink-0">
       {label}
     </Badge>
   );
 }
+
+export function HiddenModelBadge({ label }: { label: string }) {
+  return (
+    <Badge variant="info" size="sm" icon="visibility_off" title={label} className="shrink-0">
+      {label}
+    </Badge>
+  );
+}
+
+/** Per-step mark for a member the operator hid. Absent when the step is visible. */
+export function HiddenComboStepBadge({
+  entry,
+  hiddenModels,
+  label,
+}: {
+  entry: unknown;
+  hiddenModels: Set<string>;
+  label: string;
+}) {
+  if (!isHiddenComboStep(entry, hiddenModels)) return null;
+  return <HiddenModelBadge label={label} />;
+}
+
+export function BatchOnlyComboStepBadge({
+  entry,
+  batchOnlyModels,
+  label,
+  hint,
+}: {
+  entry: unknown;
+  batchOnlyModels: Set<string>;
+  label: string;
+  hint: string;
+}) {
+  if (!isHiddenComboStep(entry, batchOnlyModels)) return null;
+  return (
+    <Badge variant="warning" size="sm" icon="schedule" title={hint} className="shrink-0">
+      {label}
+    </Badge>
+  );
+}
+
+export { buildHiddenModelSet };

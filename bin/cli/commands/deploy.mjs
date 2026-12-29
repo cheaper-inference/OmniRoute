@@ -1,7 +1,7 @@
 /**
  * `omniroute deploy` — Kubernetes manifests and cluster provisioning commands.
  *
- * Both subcommands only WRITE TO STDOUT. Nothing here touches a cluster, runs
+ * Both subcommands write their artifacts to stdout. Nothing here touches a cluster, runs
  * kubectl, or connects to a server: provisioning a cluster is a privileged
  * host-level operation, and doing it from a long-running proxy would mean
  * shipping an SSH client and holding a private key. You pipe the output where
@@ -125,6 +125,13 @@ export async function runManifestsCommand(opts) {
     process.exit(2);
   }
 
+  if (parsed.data.ingress.enabled === true && parsed.data.config.requireApiKey === false) {
+    process.stderr.write(
+      "warning: /v1/* will be accessible without an API key to anyone who can reach the Ingress. " +
+        "To avoid this, remove --no-require-api-key or use --no-ingress.\n"
+    );
+  }
+
   if (opts.json) {
     process.stdout.write(`${JSON.stringify(parsed.data, null, 2)}\n`);
     return 0;
@@ -235,16 +242,16 @@ export function registerDeploy(program) {
     .description("Print the commands for standing up a k3s cluster (never runs them)")
     // No --target here on purpose: the parent `k8s` command already declares it,
     // and commander binds the flag to the parent, leaving a duplicate on the
-    // subcommand permanently stuck at its own default. optsWithGlobals() reads
-    // the inherited value instead, and accepts the flag on either side of
-    // `provision`.
+    // subcommand permanently stuck at its own default. The parent's opts() has
+    // the value from either side of `provision`. optsWithGlobals() would add the
+    // program's --context, which names a server and not a cluster.
     .option("--server <address>", "public address of the VPS (with --target vps)")
     .option("--k3s-version <version>", "pin a k3s version, e.g. v1.31.2+k3s1")
     .option("--ssh-user <user>", "SSH user rendered into the commands", "root")
     .option("--context <name>", "kubeconfig context name for the cluster")
     .option("--json", "print the plan as JSON")
     .action(async (opts, cmd) => {
-      const code = await runProvisionCommand({ ...cmd.optsWithGlobals(), ...opts });
+      const code = await runProvisionCommand({ ...cmd.parent.opts(), ...opts });
       if (code !== 0) process.exit(code);
     });
 }

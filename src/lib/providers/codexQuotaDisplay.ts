@@ -185,6 +185,16 @@ function preserveUntouchedWindowTimes(quotas: JsonRecord, fetchedAt: string): vo
   }
 }
 
+function directOAuthUsageFetchedAt(cached: ProviderLimitsCacheEntry | null): string | undefined {
+  if (
+    !cached?.quotas ||
+    cached.message ||
+    typeof cached.resetCreditRedemptionAvailable === "boolean"
+  )
+    return undefined;
+  return cached.source === "manual" || cached.source === "scheduled" ? cached.fetchedAt : undefined;
+}
+
 /** Overlay only newer known windows; polling never writes or restamps their read time. */
 export function projectCodexQuotaDisplay(
   cached: ProviderLimitsCacheEntry | null,
@@ -204,8 +214,10 @@ export function projectCodexQuotaDisplay(
   }
   if (!projection.changed) return cached;
   if (cached) preserveUntouchedWindowTimes(projection.quotas, cached.fetchedAt);
+  const oauthUsageFetchedAt = directOAuthUsageFetchedAt(cached);
   return {
     ...cached,
+    ...(oauthUsageFetchedAt ? { oauthUsageFetchedAt } : {}),
     quotas: projection.quotas,
     plan: cached?.plan ?? null,
     message: null,

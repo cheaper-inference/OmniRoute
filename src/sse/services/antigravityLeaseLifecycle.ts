@@ -100,13 +100,24 @@ export function isStreamingAntigravityResponse(response: unknown): response is R
  * saturation is neither provider quota/cooldown nor breaker failure, so it gets its own
  * structured 503 instead of being reported as an upstream error.
  */
-export function buildAntigravityPoolBusyResponse(retryHintAtMs: number): Response {
+export function buildAntigravityPoolBusyResponse(
+  retryHintAtMs: number,
+  saturatedWidth?: number
+): Response {
   const retryAfter = Math.max(1, Math.ceil((retryHintAtMs - Date.now()) / 1000));
+  // The effective width is part of the diagnosis: without it an operator cannot
+  // tell whether a busy verdict means "knob never applied" or "genuinely full".
+  // Only a WIDENED lease is annotated: at the default of 1 the body must stay
+  // byte-identical to what an unconfigured connection always produced.
+  const detail =
+    typeof saturatedWidth === "number" && Number.isFinite(saturatedWidth) && saturatedWidth > 1
+      ? ` (lease width ${saturatedWidth} saturated)`
+      : "";
   return new Response(
     JSON.stringify(
       buildErrorBody(
         503,
-        "All eligible Antigravity accounts are currently handling a request for this model",
+        `All eligible Antigravity accounts are currently handling a request for this model${detail}`,
         undefined,
         { type: "server_error", code: "antigravity_pool_busy" }
       )
@@ -124,6 +135,9 @@ export type AntigravityLeaseRequestState = {
   requestId: string;
   attempted: Set<string>;
   earliestRetryHintAtMs: number | null;
+  /** Largest width reported by a busy account; the request-level record of what
+   * was saturated, available even when no credential record survives to the 503. */
+  saturatedWidth: number | null;
 };
 
 /**
@@ -140,6 +154,7 @@ export function startAntigravityLeaseRequest(
     requestId: on ? (correlationId ?? randomUUID()) : "",
     attempted: new Set<string>(),
     earliestRetryHintAtMs: null,
+    saturatedWidth: null,
   };
 }
 
@@ -154,6 +169,9 @@ export function trackAntigravityLeaseBusy(
     (state.earliestRetryHintAtMs === null || hint < state.earliestRetryHintAtMs)
   ) {
     state.earliestRetryHintAtMs = hint;
+  }
+  if (typeof busy.width === "number" && Number.isFinite(busy.width)) {
+    state.saturatedWidth = Math.max(state.saturatedWidth ?? 0, busy.width);
   }
   state.attempted.add(busy.selectedConnectionId);
   return busy.selectedConnectionId;

@@ -44,42 +44,37 @@ kannettavasi                             OmniRoute-etäpalvelin (VPS)
 
 ---
 
-## Yhdistäminen
+## Yhdistetään
 
-### Hallintasalasanalla (käynnistys)
+### Hallintosalasanalla (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Hallintasalasana osoitteelle http://192.168.0.15:20128: ********
-# ✔ Yhdistetty osoitteeseen http://192.168.0.15:20128 — konteksti '192.168.0.15' (käyttöalue: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Salasanatoiminto luo oletusarvoisesti **admin**-tunnuksen (sinulla on salasana, joten
-sinulla on jo täydet hallintaoikeudet). Rajoita käyttöaluetta valitsimella `--scope`:
+Salasanavirta lähtee an** järjestelmänvalvoja** token oletuksena (sinä pidät salasanaa, joten sinulla on jo täysi hallinta). Alaviiva `--scope` kanssa:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Valitsimet: `--port <p>` (kun isännällä ei ole porttia), `--name <ctx>` (kontekstin nimi),
-`--scope read|write|admin`. Täysi URL-osoite säilytetään sellaisenaan:
-`omniroute connect https://omni.example.com`.
+Vaihtoehdot: `--port <p>` (kun isännällä ei ole mitään), `--name <ctx>` (kontekstin nimi), `--scope read|write|admin`. Täysi URL arvostetaan sellaisenaan: `omniroute connect https://omni.example.com`.
 
-Kun palvelimessa on hallintapaneelin kaksivaiheinen todennus käytössä (Asetukset →
-Suojaus), pelkkä salasana hylätään: CLI pyytää tällöin todennussovelluksesta saatavaa
-koodia (tai palautuskoodia). Välitä koodi etukäteen valitsimella `--totp <code>`
-vuorovaikutuksetonta käyttöä varten.
+Kun palvelimella on käytössä kojelaudan kaksivaiheinen todennus (Settings → Security), pelkkä salasana hylätään: CLI pyytää sitten koodia todennussovelluksesta (tai palautuskoodia). Ohita se eteenpäin `--totp <code>` :llä ei-interaktiiviseen käyttöön.
 
-### Valmiiksi luodulla tunnuksella
+Salasanan kulku noudattaa kojelaudan kirjautumiskäytäntöä. Kun OIDC on ainoa kirjautumispolku tai vain salasanalla kirjautuminen on päällä, `omniroute connect` evätään `403` llä samalla tavalla kuin kojelaudan salasanan sisäänkirjautuminen. vain salasana -tilassa se toimii edelleen isännästä itsestään. Käytä sen sijaan valmiiksi luotua merkkiä (seuraava osio).
 
-Luo rajatun käyttöalueen tunnus hallintapaneelissa (tai komennolla `omniroute tokens create`) ja
-liitä se — salasanaa ei tarvita:
+### Ennalta luodulla tunnuksella
+
+Luo mittaustunnus kojelautaan (tai `omniroute tokens create`) ja liitä se — salasanaa ei tarvita:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI vahvistaa tunnuksen kutsulla `GET /api/cli/whoami` ja tallentaa sen aktiiviseksi kontekstiksi.
+CLI vahvistaa sen `GET /api/cli/whoami` kautta ja tallentaa sen aktiivisena kontekstina.
 
 ---
 
@@ -201,54 +196,36 @@ palveluntarjoajakohtaista porttia ei tarvitse tunneloida.
 
 ---
 
-## Codexin / Grokin yhdistäminen etäasennukseen (kiinteän loopback-osoitteen palveluntarjoajat)
+## Codex / Grok yhdistäminen etäasennuksella (kiinteän silmukan tarjoajat)
 
-Codex, xAI (`xai-oauth`) ja Grok CLI (`grok-cli`) rekisteröivät OAuth-yläpalveluunsa
-**kiinteän** loopback-osoitteen `redirect_uri`. OmniRoute ei voi muuttaa sitä —
-palveluntarjoaja lähettää selaimen aina takaisin samaan kovakoodattuun osoitteeseen:
+Codex, xAI (`xai-oauth`) ja Grok CLI (`grok-cli`) rekisteröivät a** korjattu** loopback `redirect_uri` niiden ylävirran OAuth sovelluksella. OmniRoute ei voi muuttaa sitä — palveluntarjoaja lähettää aina selaimen takaisin samaan kovakoodatuun osoitteeseen:
 
-| Palveluntarjoaja | Kiinteä callback-osoite, johon palveluntarjoaja uudelleenohjaa |
-| ---------------- | -------------------------------------------------------------- |
-| `codex`          | `http://localhost:1455/auth/callback`                          |
-| `xai-oauth`      | `http://127.0.0.1:56121/callback`                              |
-| `grok-cli`       | `http://127.0.0.1:56122/callback`                              |
+| Palveluntarjoaja | Korjattu takaisinsoitto, johon palveluntarjoaja ohjaa |
+| ---------------- | ----------------------------------------------------- |
+| `codex`          | `http://localhost:1455/auth/callback`                 |
+| `xai-oauth`      | `http://127.0.0.1:56121/callback`                     |
+| `grok-cli`       | `http://127.0.0.1:56122/callback`                     |
 
-Tässä `localhost` tarkoittaa **konetta, jossa selain on käynnissä**, kun taas OmniRouten
-PKCE-callback-palvelin kuuntelee **palvelimen** loopback-osoitetta. Jos hallintapaneeli
-avataan lähiverkko-osoitteessa, kuten `http://192.168.0.15:20128`, nämä eivät koskaan
-kohtaa: valtuutuskoodi toimitetaan oman kannettavan tietokoneesi osoitteeseen
-`localhost:1455`, jossa mikään ei kuuntele, ja palveluntarjoajan kirjautuminen
-epäonnistuu näyttämättä virheilmoitusta.
+`localhost` siellä tarkoittaa** koneessa, joka käyttää selainta** , kun taas OmniRoute:n PKCE takaisinsoittopalvelin kuuntelee** palvelimen** loopback. Avaa kojelauta LAN -osoitteeseen, kuten `http://192.168.0.15:20128`, ja nämä kaksi eivät koskaan kohtaa: valtuutuskoodi toimitetaan oman kannettavan tietokoneen `localhost:1455` laitteeseen, jossa mikään ei kuuntele, ja palveluntarjoaja epäonnistuu kirjautumisen havaitsematta virhettä.
 
-Hallintapaneeli havaitsee tämän ennen ponnahdusikkunan avaamista ja näyttää
-tunnelikomennon sen sijaan, että kirjautuminen epäonnistuisi huomaamatta (#8046).
+Kojelauta havaitsee tämän ennen ponnahdusikkunan avaamista ja näyttää tunnel-komennon sen sijaan, että annat sisäänkirjautumisen epäonnistua hiljaa (#8046).
 
-### Korjaus — välitä **molemmat** portit
+### Korjaa — eteenpäin** molemmat** portit
 
 ```bash
-# Koneessa, jossa SELAIN on käynnissä:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# siirry sitten osoitteeseen http://localhost:20128 ja yhdistä Codex sieltä
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Molemmat välitykset tarvitaan, ja vain yhden portin välittäminen epäonnistuu edelleen:
+Kaksi edelleenlähetystä vaaditaan, ja vain yhden edelleenlähetys epäonnistuu:
 
-- **`20128`** (hallintapaneelin portti) tekee originista aidosti localhost-osoitteen,
-  minkä ansiosta OmniRoute ylipäätään käynnistää PKCE-callback-palvelimen —
-  lähiverkko-origin ei koskaan päädy kyseiseen haaraan.
-- **`1455`** (palveluntarjoajan kiinteä callback-portti) on portti, johon selain
-  lähetetään takaisin; liikenne on tunneloitava sen kautta palvelimen
-  loopback-osoitteeseen.
+- **`20128`** (kojelaudan portti) tekee alkuperästä true-localhost, mikä saa OmniRoute käynnistämään PKCE takaisinsoittopalvelimen ollenkaan — LAN alkuperä ei koskaan saavuta tätä haaraa.
+- **`1455`** (palveluntarjoajan kiinteä takaisinsoittoportti) on paikka, johon selain lähetetään takaisin; sen on tunneloitava palvelimen takaisinkytkentään.
 
-Korvaa `1455` portilla `56121`/`56122`, kun yhdistät xAI:n tai Grok CLI:n, ja
-`20128` todellisella hallintapaneelisi portilla. Pidä tunneli avoinna, kunnes
-yhteys näkyy aktiivisena.
+Vaihda `1455` muotoon `56121`/`56122` kun liität xAI tai Grok CLI, ja `20128` varsinaiseen kojelautaporttiin. Pidä tunneli auki, kunnes yhteys näkyy aktiivisena.
 
-> **Eikö SSH-yhteyttä ole?** Codex ja Grok CLI hyväksyvät myös liitetyn tunnuksen —
-> yhdistämisikkunan **Liitä API-avain**- / **Tuo auth.json** -välilehdellä. Tämä
-> menetelmä ei käytä loopback-callbackia, joten se toimii mistä tahansa originista.
-> Codex hyväksyy lisäksi pelkän käyttöoikeustunnuksen tai
-> `~/.codex/auth.json`-istuntoblobin.
+> **Eikö SSH ole pääsyä?** Codex ja Grok CLI hyväksyvät myös liitetyn tunnuksen — the** Liitä API -avain** /** Tuo auth.json** -välilehti yhteysvalintaikkunassa. Tällä polulla ei ole takaisinsoittoa, joten se toimii mistä tahansa lähteestä. Codex hyväksyy lisäksi paljaan käyttöoikeustunnuksen tai `~/.codex/auth.json` -istuntoblobin. Läpinäkyvä Codex henkilökohtainen käyttöoikeustunnus (`at-...`) menee sisään** Käyttöoikeustunnus** -välilehti. Tili tarkistetaan ennen tunnuksen tallentamista. Tokenilla on rajallinen käyttöikä, ja sitä tulee kiertää, vaikka liikkeeseenlaskija ei tarjoaisi voimassaoloaikaa. Paikallisen yhteyden poistaminen ei peruuta ylävirran merkkiä. Kumoa se https://chatgpt.com/admin/access-tokens. ssä Tämä on yhteensopivuus luotettavan yksityisen käyttöönoton virallisen valtuutuksen kanssa, ei hyväksyntä. Omalla käyttöoikeussivulla kuvataan tällä hetkellä Business- ja Enterprise-työtilat; yleiset Codex -todennusdokumentit kuvaavat edelleen Enterprisea.
 
 ---
 

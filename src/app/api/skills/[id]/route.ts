@@ -62,8 +62,11 @@ export async function PUT(request: Request, props: { params: Promise<{ id: strin
       return NextResponse.json({ error: "No update payload provided" }, { status: 400 });
     }
 
-    updateSkill(id, patch);
+    if (updateSkill(id, patch) === 0) {
+      return NextResponse.json({ error: "Skill not found" }, { status: 404 });
+    }
 
+    skillRegistry.invalidateCache();
     await skillRegistry.loadFromDatabase();
 
     return NextResponse.json({

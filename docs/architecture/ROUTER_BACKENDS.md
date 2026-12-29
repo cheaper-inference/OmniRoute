@@ -6,9 +6,9 @@ lastUpdated: 2026-07-02
 
 # Router Backends & Embedded Services — architecture contract (ADR)
 
-> **Status:** Accepted · **Context:** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670),
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **Contract:** `domain/routing/routerBackends.ts`
-> (typed registry — code lands with [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868))
+> **Status:** Accepted · **Context:** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670),
+> [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) · **Contract:** `domain/routing/routerBackends.ts`
+> (typed registry — code lands with [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868))
 
 This ADR pins down how `ts` (native), `bifrost`, `cliproxy`, `9router`, and
 VibeProxy-compatible engines relate to each other, so contributors stop
@@ -41,7 +41,7 @@ was `external`-only.
 ## The registry — single source of truth
 
 The `domain/routing/routerBackends.ts` contract (code lands with
-[#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868)) declares every engine once, with its
+[#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868)) declares every engine once, with its
 lifecycle, capabilities, service identity, default port, health config, and
 telemetry support. Consumers look engines up via `getRouterBackend(id)`,
 `listRouterBackends()`, and `listRouterBackendsByCapability(cap)` instead of
@@ -57,7 +57,7 @@ special-casing each sidecar.
 
 ¹ Bifrost's promotion to a `supervised` embedded service (installable/startable
 from `/api/services/bifrost/`) is tracked in
-[#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817); until it merges,
+[#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817); until it merges,
 Bifrost is `external`-only (reachable solely via `BIFROST_BASE_URL`).
 
 `capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`,
@@ -109,9 +109,11 @@ and 17). Reaching them through a public tunnel is `403` by design.
 
 ## Axis B — relay routing backend (dispatch side)
 
-Only the relay proxy path `/api/v1/relay/chat/completions` selects a dispatch
-backend; the main `/api/v1/chat/completions` surface never consults
-`routingBackend.ts`.
+The relay proxy path `/api/v1/relay/chat/completions` selects a dispatch backend.
+`/v1/chat/completions` and `/v1/messages` read the same setting through
+`src/shared/services/bifrost/bifrostRouting.ts` and keep some requests on the native
+pipeline: see
+[Bifrost endpoints](../frameworks/EMBEDDED-SERVICES.md#44-bifrost-endpoints-8-routes).
 
 - **Selection** (`resolveRelayRoutingBackend`): a single global env toggle —
   `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}.
@@ -125,8 +127,8 @@ backend; the main `/api/v1/chat/completions` surface never consults
 Selection is **all-or-nothing at the relay level today** — there is no per-provider
 or per-request engine swap on `release/v3.8.43`. The per-request gate is being added
 by the sidecar-manifest work
-([#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) manifest +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`),
+([#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest +
+[#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`),
 which lets `auto` route only manifest-eligible providers through Bifrost.
 
 ## Dashboard integration

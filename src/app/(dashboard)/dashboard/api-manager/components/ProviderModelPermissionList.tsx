@@ -7,6 +7,7 @@ import { getProviderDisplayName } from "@/lib/display/names";
 import Button from "@/shared/components/Button";
 import Icon from "@/shared/components/Icon";
 import Input from "@/shared/components/Input";
+import Badge from "@/shared/components/Badge";
 import { cn } from "@/shared/utils/cn";
 import {
   isModelIndividuallyToggleable,
@@ -57,28 +58,6 @@ function resolveGroupProviderOwner(models: ProviderPermissionModel[]): string | 
 
 function getModelRef(model: ProviderPermissionModel): ProviderModelRef {
   return { id: model.id, owned_by: model.owned_by };
-}
-
-function ProviderSelectionCheckbox({
-  provider,
-  checked,
-  indeterminate,
-  onChange,
-}: {
-  provider: string;
-  checked: boolean;
-  indeterminate: boolean;
-  onChange: () => void;
-}) {
-  return (
-    <Checkbox
-      aria-label={`${provider} model access`}
-      checked={checked}
-      indeterminate={indeterminate}
-      onChange={onChange}
-      className="shrink-0"
-    />
-  );
 }
 
 const ProviderModelPermissionList = memo(function ProviderModelPermissionList({
@@ -183,7 +162,8 @@ const ProviderModelPermissionList = memo(function ProviderModelPermissionList({
             variant="ghost"
             size="icon-sm"
             onClick={() => onSearchChange("")}
-            className="absolute inset-y-0 right-1 my-auto text-text-muted"
+            className="absolute inset-y-0 right-1 my-auto"
+            tone="muted"
             aria-label={tc("clear")}
             icon="close"
           />
@@ -233,8 +213,9 @@ const ProviderModelPermissionList = memo(function ProviderModelPermissionList({
                     />
                   </Button>
                   <div className="flex items-center gap-2 flex-1 min-w-0">
-                    <ProviderSelectionCheckbox
-                      provider={provider}
+                    <Checkbox
+                      aria-label={`${provider} model access`}
+                      className="shrink-0"
                       checked={allSelected}
                       indeterminate={someSelected}
                       onChange={() => {
@@ -244,20 +225,20 @@ const ProviderModelPermissionList = memo(function ProviderModelPermissionList({
                     />
                     <Button
                       variant="ghost"
-                      size="sm"
+                      size="2xs"
                       onClick={() => onToggleExpand(provider)}
-                      className="h-auto min-h-0 px-1 text-xs text-text-main truncate"
+                      className="text-text-main truncate"
                     >
                       {provider}
                     </Button>
-                    <span className="text-[10px] text-text-muted bg-surface px-1 py-0.5 rounded shrink-0">
+                    <Badge size="sm" className="shrink-0">
                       {models.length}
-                    </span>
+                    </Badge>
                   </div>
                   {selectedCount > 0 && (
-                    <span className="text-[10px] font-medium text-primary bg-primary/10 px-1.5 py-0.5 rounded-full shrink-0">
+                    <Badge size="sm" variant="primary" className="shrink-0">
                       {selectedCount}
-                    </span>
+                    </Badge>
                   )}
                 </div>
 
@@ -276,12 +257,11 @@ const ProviderModelPermissionList = memo(function ProviderModelPermissionList({
                         return (
                           <Button
                             key={model.id}
-                            size="sm"
+                            size="2xs"
                             variant={isSelected ? "primary" : "outline"}
                             aria-pressed={isSelected}
                             disabled={!isToggleable}
                             onClick={() => handleToggleModel(model)}
-                            className="h-auto min-h-0 gap-1 rounded-full px-2 py-1 text-[10px] font-mono"
                             title={model.id}
                           >
                             {getModelDisplayName(model.id)}

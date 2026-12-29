@@ -32,6 +32,19 @@ export function getCodexModelScope(model: string | null | undefined): CodexQuota
   return "codex";
 }
 
+/** GPT Image models use the dedicated Images API and share its allowance. */
+export function isCodexImagesApiModel(model: unknown): boolean {
+  return typeof model === "string" && /^gpt-image-/i.test(model.trim());
+}
+
+/** The model-lockout namespace also has a bucket for the dedicated Images API. */
+export function getCodexModelLockScope(model: string): CodexQuotaScope | "images" {
+  const modelId = model.slice(model.indexOf("/") + 1);
+  return modelId === "images" || isCodexImagesApiModel(modelId)
+    ? "images"
+    : getCodexModelScope(model);
+}
+
 export function getCodexRateLimitKey(accountId: string, model: string): string {
   return `${accountId}:${getCodexModelScope(model)}`;
 }

@@ -11,6 +11,8 @@
 
 import { executeChatWithBreaker } from "./chatHelpers";
 import { resolveDispatchClientRawRequest } from "./chat/clientRawRequest.ts";
+import { failoverOnlyConnectionIdsForRequest } from "./chat/failoverOnlyResponse.ts";
+import type { ComboFirstOutputHook } from "@omniroute/open-sse/services/combo/nonStreamFirstOutput.ts";
 import {
   watchComboTargetStall,
   type ComboStalledConnections,
@@ -21,6 +23,8 @@ import { evictSessionAffinityOnComboTimeoutAsync as evictSessionAffinityOnComboT
 type DispatchArgs = {
   provider: string;
   credentials: { connectionId: string };
+  /** What the target's name resolved to; account selection ran with this model id. */
+  runtimeModelInfo?: { model?: string | null } | null;
   clientRawRequest: any;
   [key: string]: unknown;
 };
@@ -29,7 +33,11 @@ type DispatchArgs = {
 type DispatchRuntimeOptions = {
   sessionAffinityKey?: string | null;
   modelAbortSignal?: AbortSignal | null;
+  /** The per-target timer's first-output hook (nonStreamFirstOutput.ts). */
+  comboFirstOutput?: ComboFirstOutputHook | null;
   comboStalledConnections?: ComboStalledConnections | null;
+  /** Request-scoped key for the shared failover-only connection list (#23766). */
+  revokedCredentialFailoverGuard?: object | null;
 };
 
 /**
@@ -65,14 +73,24 @@ export async function dispatchChatWithAffinityEviction(
     args.provider,
     args.credentials?.connectionId
   );
+  // Attribute a local per-target timeout (504 combo_target_timeout) to this connection
+  // so model lockout isolates the stalled account instead of locking every unpinned one.
+  runtimeOptions.comboFirstOutput?.onConnectionSelected?.(
+    args.credentials?.connectionId,
+    args.runtimeModelInfo?.model
+  );
 
   let dispatched: Awaited<ReturnType<typeof executeChatWithBreaker>>;
   try {
     dispatched = await executeChatWithBreaker({
       ...args,
+      usedConnectionIds: failoverOnlyConnectionIdsForRequest(
+        runtimeOptions.revokedCredentialFailoverGuard
+      ),
       clientRawRequest: resolveDispatchClientRawRequest(
         args.clientRawRequest,
-        runtimeOptions.modelAbortSignal
+        runtimeOptions.modelAbortSignal,
+        runtimeOptions.comboFirstOutput
       ),
     });
   } catch (dispatchErr) {

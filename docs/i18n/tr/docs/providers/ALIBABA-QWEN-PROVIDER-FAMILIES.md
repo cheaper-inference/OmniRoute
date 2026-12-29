@@ -4,8 +4,7 @@
 
 ---
 
-Bu belge,
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854) için alınan uygulama kararını kaydeder. Herkese açık ürünler dört sağlayıcı ailesi olarak temsil edilir. Bölge, ayrı bir ürün değil, bağlantı verisidir.
+Bu belge, [Issue #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854) ilişkin uygulama kararını kaydeder. Kamu ürünleri dört sağlayıcı ailesi olarak temsil edilmektedir. Bölge bağlantı verileridir, ayrı bir ürün değildir.
 
 ## Karar
 
@@ -22,14 +21,14 @@ Qwen Cloud kullandıkça öde ve Alibaba Cloud Model Studio şu anda DashScope u
 
 ## Uç nokta matrisi
 
-| Sağlayıcı ailesi        | `global-sg`                                                              | `china-beijing`                                                      | İletim biçimi |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------------- |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI        |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic     |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI        |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI        |
+| Sağlayıcı ailesi        | `global-sg`                                                              | `china-beijing`                                                      | Tel formatı |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ----------- |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic   |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI      |
 
-API anahtarı ve uç nokta aynı ürüne ve bölgeye ait olmalıdır. Bir bölge seçildiğinde, doğrulama ve normal istekler için kullanılan önceden ayarlanmış uç nokta değişir.
+API anahtarı ve uç nokta aynı ürüne ve bölgeye ait olmalıdır. Bir bölgenin seçilmesi, doğrulama ve normal istekler tarafından kullanılan önceden ayarlanmış uç noktayı değiştirir.
 
 ## Bağlantı sözleşmesi
 

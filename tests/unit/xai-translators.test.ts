@@ -597,3 +597,32 @@ test("#12700: xaiCompletedToGeminiJson sums legacy prompt_tokens/completion_toke
     "totalTokenCount should sum legacy fields, not report 0"
   );
 });
+
+test("xAI tool calls prefer call_id over item id and keep format-specific fallbacks", () => {
+  const tool = { type: "function_call", name: "lookup", arguments: "{}" };
+  const completed = {
+    output: [
+      { ...tool, call_id: "preferred", id: "ignored" },
+      { ...tool, id: "item" },
+      { ...tool, call_id: "", id: "ignored" },
+      tool,
+    ],
+  };
+  type Calls = { id: string }[];
+  const chat = xaiCompletedToChatJson(completed) as {
+    id: string;
+    choices: { message: { tool_calls: Calls } }[];
+  };
+  const claude = xaiCompletedToClaudeJson(completed) as { id: string; content: Calls };
+  const chatCalls = chat.choices[0].message.tool_calls;
+  for (const calls of [chatCalls, claude.content]) {
+    assert.deepEqual(
+      calls.slice(0, 3).map((call) => call.id),
+      ["preferred", "item", ""]
+    );
+  }
+  assert.match(chatCalls[3].id, /^call_/);
+  assert.match(claude.content[3].id, /^toolu_/);
+  assert.match(chat.id, /^chatcmpl_/);
+  assert.match(claude.id, /^msg_/);
+});

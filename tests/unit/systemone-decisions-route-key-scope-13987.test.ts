@@ -23,6 +23,7 @@ const core = await import("../../src/lib/db/core.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
 const apiKeysDb = await import("../../src/lib/db/apiKeys.ts");
 const systemOneRoute = await import("../../src/app/api/v1/systemone/route.ts");
+const catalogCache = await import("../../src/app/api/v1/models/catalogCache.ts");
 
 const DEAD_CONNECTION_ID = "00000000-0000-4000-8000-00000000dead";
 const VALID_BODY = {
@@ -182,13 +183,94 @@ test("#13987 route: malformed JSON, schema failures and unknown models answer 40
   assert.match(await chatModel.text(), /Unknown decisions model/);
 });
 
-test("#13987 route: OPTIONS advertises GET/POST and GET lists a models envelope", async () => {
+test("EVREN decisions respect distinct model-limited credentials and caller scope", async () => {
+  const connLaya = await providersDb.createProviderConnection({
+    provider: "evren",
+    authType: "apikey",
+    name: "evren-laya-only",
+    apiKey: "test-evren-laya-key",
+    priority: 1,
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: { excludedModels: ["clef"] },
+  });
+  const connClef = await providersDb.createProviderConnection({
+    provider: "evren",
+    authType: "apikey",
+    name: "evren-clef-only",
+    apiKey: "test-evren-clef-key",
+    priority: 2,
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: { excludedModels: ["laya"] },
+  });
+  const key = await apiKeysDb.createApiKey("evren-model-routing", "machine-13987", [], {
+    allowedConnections: [String(connLaya.id), String(connClef.id)],
+  });
+  const scoped = await apiKeysDb.createApiKey("evren-laya-only", "machine-13987", [], {
+    allowedConnections: [String(connLaya.id)],
+  });
+  apiKeysDb.clearApiKeyCaches();
+
+  const seen: string[] = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    if (String(url).endsWith("/quota")) {
+      return Response.json({
+        daily_limit_tokens: 1000,
+        daily_remaining_tokens: 900,
+        daily_reset_at: "2099-01-01T00:00:00Z",
+      });
+    }
+    assert.match(String(url), /evren-llmapi\.ssyz\.org\.tr\/v1\/systemone$/);
+    const model = JSON.parse(String(init?.body)).model;
+    const authorization = new Headers(init?.headers).get("authorization");
+    seen.push(model);
+    assert.equal(authorization, `Bearer test-evren-${model}-key`);
+    return Response.json({ model, answers: { risk: { type: "choice", choice: "low" } } });
+  };
+  try {
+    for (const model of ["clef", "laya"]) {
+      const response = await systemOneRoute.POST(
+        postRequest("/v1/systemone", { ...VALID_BODY, model: `evren/${model}` }, key.key)
+      );
+      assert.equal(response.status, 200, await response.clone().text());
+    }
+    const denied = await systemOneRoute.POST(
+      postRequest("/v1/systemone", { ...VALID_BODY, model: "evren/clef" }, scoped.key)
+    );
+    assert.notEqual(denied.status, 200);
+    assert.deepEqual(seen, ["clef", "laya"]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("#13987 route: OPTIONS advertises GET/POST and GET lists a models envelope", async (t) => {
   const options = systemOneRoute.OPTIONS();
   assert.match(options.headers.get("Access-Control-Allow-Methods") ?? "", /POST/);
   assert.match(options.headers.get("Access-Control-Allow-Methods") ?? "", /GET/);
 
-  const listing = await systemOneRoute.GET(new Request("http://localhost/v1/systemone"));
-  assert.equal(listing.status, 200);
+  const request = new Request("http://localhost/v1/systemone");
+  const decisionModels = [
+    { id: "typesafe/jev-latest", type: "decisions" },
+    { id: "fixture/mixed-model", supported_endpoints: ["chat", "decisions"] },
+  ];
+  const chatModel = { id: "openai/gpt-6", supported_endpoints: ["chat"] };
+
+  // Seed the current cache generation after the earlier tests' DB writes.
+  // This test checks the route's filtering without depending on a cold catalog build.
+  catalogCache.__resetCatalogBuilderRunsForTest();
+  t.after(catalogCache.__resetCatalogBuilderRunsForTest);
+  catalogCache.__setCatalogCacheEntryForTest(request, {
+    body: JSON.stringify({ object: "list", data: [...decisionModels, chatModel] }),
+    headers: { "Content-Type": "application/json" },
+    status: 200,
+    expiresAt: Number.POSITIVE_INFINITY,
+  });
+
+  const listing = await systemOneRoute.GET(request);
+  assert.equal(listing.status, 200, listing.ok ? undefined : await listing.text());
   const payload = (await listing.json()) as { object?: string; data?: unknown[] };
   assert.equal(payload.object, "list");
   assert.ok(Array.isArray(payload.data));
@@ -199,4 +281,6 @@ test("#13987 route: OPTIONS advertises GET/POST and GET lists a models envelope"
       "only decisions-capable models are listed"
     );
   }
+  assert.deepEqual(payload.data, decisionModels);
+  assert.equal(catalogCache.__getCatalogBuilderRunsForTest(), 0);
 });

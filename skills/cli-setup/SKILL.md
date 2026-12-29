@@ -138,6 +138,32 @@ Validate config format without writing
 omniroute config validate <tool>
 ```
 
+### `config disconnect <tool>`
+
+**Flags:**
+
+- `--json`
+- `--allow-container-write`
+
+**Example:**
+
+```bash
+omniroute config disconnect <tool>
+```
+
+### `config reconnect <tool>`
+
+**Flags:**
+
+- `--json`
+- `--allow-container-write`
+
+**Example:**
+
+```bash
+omniroute config reconnect <tool>
+```
+
 ### `config opencode`
 
 Generate OpenCode config (alias for 
@@ -163,7 +189,7 @@ omniroute config opencode
 omniroute config lang
 ```
 
-### `config get`
+### `config lang get`
 
 **Flags:**
 
@@ -172,10 +198,10 @@ omniroute config lang
 **Example:**
 
 ```bash
-omniroute config get
+omniroute config lang get
 ```
 
-### `config set <code>`
+### `config lang set <code>`
 
 **Flags:**
 
@@ -184,10 +210,10 @@ omniroute config get
 **Example:**
 
 ```bash
-omniroute config set <code>
+omniroute config lang set <code>
 ```
 
-### `config list`
+### `config lang list`
 
 **Flags:**
 
@@ -196,7 +222,7 @@ omniroute config set <code>
 **Example:**
 
 ```bash
-omniroute config list
+omniroute config lang list
 ```
 
 ### `env`
@@ -274,6 +300,7 @@ omniroute setup
 - `--dry-run`
 - `--no-backup`
 - `--yes`
+- `--rollback-on-failure`
 
 **Example:**
 

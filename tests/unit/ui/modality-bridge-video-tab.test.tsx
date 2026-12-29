@@ -13,6 +13,7 @@ vi.mock("next-intl", () => ({
     namespace === "settings" && key === "degradationFull"
       ? "MISSING:settings.degradationFull"
       : key,
+  useLocale: () => "en",
 }));
 
 // KEA-7886: the advanced numeric fields live in the kit Accordion (Collapsible adapter), which
@@ -145,6 +146,17 @@ describe("ModalityBridgeVideoTab", () => {
     roots.push({ root, element });
     return element;
   }
+
+  it("puts every switch at the end of its row, like the other settings pages", async () => {
+    const element = await render();
+    const rows = [...element.querySelectorAll("label[data-slot=switch]")];
+    expect(rows).toHaveLength(3);
+    for (const row of rows) {
+      expect(row.getAttribute("data-side")).toBe("right");
+      // `side` alone leaves the switch beside the text: the row has to span the card.
+      expect(row.classList.contains("w-full")).toBe(true);
+    }
+  });
 
   it("shows ready runtime versions, video stats, and only vision-capable models", async () => {
     const element = await render();
@@ -371,7 +383,6 @@ describe("ModalityBridgeVideoTab", () => {
     const timeout = element.querySelector(
       '[data-testid="modality-bridge-video-timeout"]'
     ) as HTMLInputElement;
-    expect(timeout.max).toBe("120000");
     act(() => {
       const setter = Object.getOwnPropertyDescriptor(
         window.HTMLInputElement.prototype,
@@ -384,6 +395,9 @@ describe("ModalityBridgeVideoTab", () => {
       timeout.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
+    // The kit NumberInput is a text field: the cap is not a `max` attribute, it is what the
+    // field shows once the edit ends.
+    expect(timeout.value).toBe("120000");
     await waitFor(
       () =>
         fetchMock.mock.calls.some(([, init]) => {
