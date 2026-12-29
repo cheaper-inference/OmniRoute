@@ -61,6 +61,12 @@ test("both page readers join every fetch surface and need a key", () => {
     assert.equal(EXPLICIT_ONLY_WEB_FETCH_PROVIDERS.has(provider), false);
     assert.equal(ANONYMOUS_CAPABLE_WEB_FETCH_PROVIDERS.has(provider), false);
   }
+  // Registry order drives automatic provider selection: keep outcrawl ahead of
+  // fastcrw without requiring the pair to remain the final two entries.
+  const outcrawlIndex = WEB_FETCH_PROVIDERS.indexOf("outcrawl");
+  const fastcrwIndex = WEB_FETCH_PROVIDERS.indexOf("fastcrw");
+  assert.ok(outcrawlIndex !== -1 && fastcrwIndex !== -1, "both readers are registered");
+  assert.ok(outcrawlIndex < fastcrwIndex, "outcrawl must precede fastcrw in WEB_FETCH_PROVIDERS");
 });
 
 test("the OpenAPI fetch route lists the providers the schema accepts", () => {
