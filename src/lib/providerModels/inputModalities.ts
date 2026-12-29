@@ -3,11 +3,34 @@ import { z } from "zod";
 const list = z.array(z.string()).max(100);
 const supported = new Set(["text", "image", "audio", "video", "pdf", "file"]);
 
+function isImageMime(value: string): boolean {
+  return /^image\/[a-z0-9][a-z0-9.+-]*$/.test(value.trim().toLowerCase());
+}
+
+function winningInputList(record: Record<string, unknown>) {
+  const architecture = record.architecture as Record<string, unknown> | undefined;
+  const modalities = record.modalities as Record<string, unknown> | undefined;
+  const legacy =
+    record.supportedInputTypes ?? record.input_modalities ?? architecture?.input_modalities;
+  return { parsed: list.safeParse(legacy ?? modalities?.input), nested: legacy == null };
+}
+
+/** New vision evidence only: MIME entries or an otherwise-unrepresented nested input list. */
+export function hasNewImageInputDeclaration(record: Record<string, unknown>): boolean {
+  const { parsed, nested } = winningInputList(record);
+  return (
+    parsed.success &&
+    parsed.data.some(
+      (value) => isImageMime(value) || (nested && normalizeInputModality(value) === "image")
+    )
+  );
+}
+
 /** Coarse input type, including explicit image MIME types from provider catalogs. */
 export function normalizeInputModality(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
-  const normalized = value.trim().toLowerCase();
-  if (/^image\/[a-z0-9][a-z0-9.+-]*$/.test(normalized)) return "image";
+  const normalized = value.toLowerCase();
+  if (isImageMime(value)) return "image";
   return supported.has(normalized) ? normalized : undefined;
 }
 
@@ -16,14 +39,7 @@ export function declaredInputModalities(
   record: Record<string, unknown>,
   providerId?: string
 ): string[] | undefined {
-  const architecture = record.architecture as Record<string, unknown> | undefined;
-  const modalities = record.modalities as Record<string, unknown> | undefined;
-  const parsed = list.safeParse(
-    record.supportedInputTypes ??
-      record.input_modalities ??
-      architecture?.input_modalities ??
-      modalities?.input
-  );
+  const { parsed } = winningInputList(record);
   if (parsed.success)
     return [
       ...new Set(

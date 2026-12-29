@@ -1,7 +1,11 @@
 import { readAstraMetadata } from "@/shared/services/codexModelMetadata";
 import { readDotHooshFormats } from "@omniroute/open-sse/config/providers/registry/dothoosh/index.ts";
 import { z } from "zod";
-import { declaredInputModalities, normalizeInputModality } from "./inputModalities";
+import {
+  declaredInputModalities,
+  hasNewImageInputDeclaration,
+  normalizeInputModality,
+} from "./inputModalities";
 import {
   getSyncedAvailableModelsForConnection,
   replaceSyncedAvailableModelsForConnection,
@@ -86,7 +90,7 @@ export function detectVisionInput(record: JsonRecord): boolean {
   if (modalitiesIncludeImage(record.input_modalities)) return true;
   // New shapes (including OpenCode Go's nested MIME inputs) must use the
   // validated, highest-priority declaration, not a lower or malformed list.
-  if (declaredInputModalities(record)?.includes("image")) return true;
+  if (hasNewImageInputDeclaration(record)) return true;
 
   const modality = toNonEmptyString(architecture.modality) || toNonEmptyString(record.modality);
   if (modality) {

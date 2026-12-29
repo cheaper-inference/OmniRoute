@@ -122,6 +122,64 @@ test("new MIME support only uses validated, winning input declarations", () => {
   assert.deepEqual(explicit.supportedInputTypes, ["text", "image"]);
 });
 
+test("legacy flat input metadata keeps its existing vision flag and input types", () => {
+  const records = [
+    { id: "legacy-flat", supportedInputTypes: ["text", "image", "audio", "video", "pdf"] },
+    { id: "legacy-spaced", supportedInputTypes: ["text", " image ", " audio "] },
+    { id: "legacy-top", input_modalities: ["text", "image"] },
+    { id: "legacy-architecture", architecture: { input_modalities: ["text", "image"] } },
+    { id: "nested-literal", modalities: { input: ["text", "image"] } },
+    {
+      id: "flat-wins-over-nested",
+      supportedInputTypes: ["text", "image"],
+      modalities: { input: ["image/png"] },
+    },
+  ];
+  const models = normalizeDiscoveredModels(records, provider);
+  assert.equal(models.length, records.length);
+  assert.deepEqual(models, [
+    {
+      id: "legacy-flat",
+      name: "legacy-flat",
+      source: "imported",
+      supportedInputTypes: ["text", "image", "audio", "video", "pdf"],
+    },
+    {
+      id: "legacy-spaced",
+      name: "legacy-spaced",
+      source: "imported",
+      supportedInputTypes: ["text"],
+    },
+    {
+      id: "legacy-top",
+      name: "legacy-top",
+      source: "imported",
+      supportedInputTypes: ["text", "image"],
+      supportsVision: true,
+    },
+    {
+      id: "legacy-architecture",
+      name: "legacy-architecture",
+      source: "imported",
+      supportedInputTypes: ["text", "image"],
+      supportsVision: true,
+    },
+    {
+      id: "nested-literal",
+      name: "nested-literal",
+      source: "imported",
+      supportedInputTypes: ["text", "image"],
+      supportsVision: true,
+    },
+    {
+      id: "flat-wins-over-nested",
+      name: "flat-wins-over-nested",
+      source: "imported",
+      supportedInputTypes: ["text", "image"],
+    },
+  ]);
+});
+
 test("a compatible provider retains its authoritative architecture vision verdict", () => {
   const compatible = "openai-compatible-chat-test-24624";
   const records = [
