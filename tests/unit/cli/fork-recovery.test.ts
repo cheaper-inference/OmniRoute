@@ -22,14 +22,16 @@ import {
   restoreWorktree,
 } from "../../../bin/cli/fork/worktree.ts";
 import { buildSafeCliLaunchEnv } from "../../../bin/cli/launch-env.mjs";
+import { nativeCoverageArgs } from "../../_helpers/nativeCoverageArgs.ts";
 import { change, fixture, git, source } from "../../fixtures/cli/fork-project.ts";
 
 function crash(options: ReturnType<typeof fixture>, phase: string) {
   const child = spawnSync(
     process.execPath,
     [
+      ...nativeCoverageArgs(),
       "--import",
-      import.meta.resolve("tsx/esm"),
+      "tsx/esm",
       fileURLToPath(new URL("../../fixtures/cli/fork-crash.ts", import.meta.url)),
       JSON.stringify(options),
       phase,
@@ -176,8 +178,9 @@ test("two simultaneous recoveries cannot create a second worktree", async (t) =>
     run(
       process.execPath,
       [
+        ...nativeCoverageArgs(),
         "--import",
-        import.meta.resolve("tsx/esm"),
+        "tsx/esm",
         fileURLToPath(new URL("../../fixtures/cli/fork-crash.ts", import.meta.url)),
         JSON.stringify(o),
         "retry",

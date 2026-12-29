@@ -78,5 +78,10 @@ export function shouldProvisionStorageKey(argv) {
 /** Operational commands require a supported runtime even when they never open server storage. */
 export function shouldValidateCliRuntime(argv) {
   const args = Array.isArray(argv) ? argv.slice(2) : [];
+  // Someone on an unsupported Node.js must still be able to remove OmniRoute.
+  const command = args.find(
+    (arg, i) => !arg.startsWith("-") && !GLOBAL_VALUE_FLAGS.has(args[i - 1])
+  );
+  if (command === "uninstall") return false;
   return !args.some((arg) => INFO_FLAGS.has(arg)) && !INFO_COMMANDS.has(args[0]);
 }

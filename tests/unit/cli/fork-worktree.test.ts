@@ -26,6 +26,7 @@ import { nativePath } from "../../../bin/cli/fork/git.ts";
 
 import { buildSafeCliLaunchEnv } from "../../../bin/cli/launch-env.mjs";
 
+import { nativeCoverageArgs } from "../../_helpers/nativeCoverageArgs.ts";
 import { change, fixture, git, isolatedLauncher, source } from "../../fixtures/cli/fork-project.ts";
 
 const { prepareLaunch, launch } = await isolatedLauncher();
@@ -333,8 +334,9 @@ test("two local controllers create different branches concurrently with long Uni
       run(
         process.execPath,
         [
+          ...nativeCoverageArgs(),
           "--import",
-          import.meta.resolve("tsx/esm"),
+          "tsx/esm",
           "--input-type=module",
           "--eval",
           "const {createWorktree}=await import(process.argv[1]);createWorktree(JSON.parse(process.argv[2]),process.argv[3]);",
