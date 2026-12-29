@@ -26,21 +26,19 @@ Giám sát         ← ĐƯỢC TỔ CHỨC LẠI (Nhóm B, kế hoạch 16)
 
 ---
 
-## Mục Chi phí (mới, cấp 1)
+## Phần chi phí (mới, cấp 1)
 
 Tiền tố đường dẫn: `/dashboard/costs/`
 
-| Mục               | URL                                  | Mô tả                                                  |
-| ----------------- | ------------------------------------ | ------------------------------------------------------ |
-| Tổng quan         | `/dashboard/costs`                   | Bảng điều khiển chi phí tổng hợp (chuyển từ Phân tích) |
-| Định giá          | `/dashboard/costs/pricing`           | Bảng giá theo từng mô hình                             |
-| Ngân sách         | `/dashboard/costs/budget`            | Ngưỡng ngân sách + cảnh báo                            |
-| Chia sẻ hạn ngạch | `/dashboard/costs/quota-share`       | Các nhóm Chia sẻ hạn ngạch + mức sử dụng               |
-| Cấu hình gói      | `/dashboard/costs/quota-share/plans` | Ghi đè gói theo từng nhà cung cấp                      |
+| Mục               | URL                                  | Sự miêu tả                                                |
+| ----------------- | ------------------------------------ | --------------------------------------------------------- |
+| Tổng quan         | `/dashboard/costs`                   | Trang tổng quan chi phí tổng hợp (đã chuyển từ Analytics) |
+| Định giá          | `/dashboard/costs/pricing`           | Bảng giá theo từng mẫu                                    |
+| Ngân sách         | `/dashboard/costs/budget`            | Ngưỡng ngân sách cảnh báo +                               |
+| Chia sẻ hạn ngạch | `/dashboard/costs/quota-share`       | Hạn ngạch Chia sẻ nhóm sử dụng +                          |
+| Cấu hình gói      | `/dashboard/costs/quota-share/plans` | Ghi đè gói của mỗi nhà cung cấp                           |
 
-**Lý do**: Định giá, Ngân sách và Chia sẻ hạn ngạch trước đây nằm trong
-`Giám sát > Tham số chi phí`. Việc chuyển chúng sang một mục cấp cao nhất riêng
-giúp người dùng dễ tìm thấy mà không cần điều hướng qua các công cụ quan sát.
+**Cơ sở lý luận** : Giá cả, ngân sách và chia sẻ hạn ngạch trước đây thuộc `Monitoring > Costs Parameters`. Việc di chuyển chúng đến một phần cấp cao nhất chuyên dụng giúp chúng có thể được khám phá mà không cần điều hướng qua công cụ có khả năng quan sát.
 
 ---
 
@@ -74,45 +72,38 @@ Giám sát
 
 ---
 
-## Hoạt động so với Nhật ký kiểm tra
+## Nhật ký hoạt động và kiểm tra
 
-Hai mục này hiện đã tách biệt:
+Hai cái này bây giờ đã khác biệt:
 
-| Khía cạnh            | Hoạt động (`/dashboard/activity`)                            | Nhật ký kiểm tra (`/dashboard/audit`)                 |
-| -------------------- | ------------------------------------------------------------ | ----------------------------------------------------- |
-| **Mục đích**         | Luồng sự kiện dành cho người dùng ("gần đây đã xảy ra gì")   | Nhật ký tuân thủ / bảo mật                            |
-| **Nguồn dữ liệu**    | `GET /api/compliance/audit-log?level=high`                   | `GET /api/compliance/audit-log?level=all`             |
-| **Định dạng**        | Dòng thời gian, nhóm theo ngày, động từ dễ hiểu + biểu tượng | Bảng dữ liệu dày đặc có phân trang, 50/trang          |
-| **Bộ lọc**           | Danh mục loại sự kiện                                        | Hành động, mức độ nghiêm trọng, tác nhân, khoảng ngày |
-| **Xuất dữ liệu**     | Không khả dụng                                               | Xuất JSON                                             |
-| **Bộ lọc tác nhân**  | Không áp dụng                                                | Có thể lọc theo tác nhân                              |
-| **Sự kiện hiển thị** | Chỉ các hành động cấp cao (danh sách cho phép)               | Tất cả sự kiện kiểm tra                               |
+| Kích thước                | Hoạt động (`/dashboard/activity`)                                                       | Nhật ký kiểm tra (`/dashboard/audit`)                  |
+| ------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| **Mục đích**              | Nguồn cấp dữ liệu sự kiện hướng tới người dùng ("những gì đã xảy ra gần đây")           | Nhật ký tuân thủ/bảo mật                               |
+| **Nguồn dữ liệu**         | `GET /api/compliance/audit-log?level=high`                                              | `GET /api/compliance/audit-log?level=all`              |
+| **Định dạng**             | Dòng thời gian, được nhóm theo ngày, các biểu tượng động + mà con người có thể đọc được | Bảng phân trang dày đặc, 50/page                       |
+| **Bộ lọc**                | Danh mục loại sự kiện                                                                   | Hành động, mức độ nghiêm trọng, tác nhân, phạm vi ngày |
+| **Xuất khẩu**             | Không có sẵn                                                                            | xuất khẩu JSON                                         |
+| **Bộ lọc diễn viên**      | Không áp dụng                                                                           | Có thể lọc theo diễn viên                              |
+| **Sự kiện được hiển thị** | Chỉ các hành động cấp cao (danh sách cho phép)                                          | Tất cả các sự kiện kiểm toán                           |
 
-### Danh sách cho phép các hành động cấp cao
+### Danh sách cho phép Hành động cấp cao
 
-Được định nghĩa trong `src/lib/audit/highLevelActions.ts`. Danh sách này kiểm soát
-những sự kiện xuất hiện trong luồng Hoạt động. Danh sách cho phép bao gồm:
+Được xác định trong `src/lib/audit/highLevelActions.ts`. Kiểm soát những sự kiện nào xuất hiện trong nguồn cấp dữ liệu Hoạt động. Danh sách cho phép bao gồm:
 
-- Các sự kiện thêm/xóa/kiểm tra nhà cung cấp
-- Tạo/cập nhật/xóa tổ hợp
-- Vòng đời khóa API (tạo, thu hồi, xoay vòng)
-- Đạt ngưỡng ngân sách
-- Đăng nhập/đăng xuất xác thực
-- Tạo phiên tác nhân đám mây
-- Đăng ký công cụ MCP
-- Tạo/xóa webhook
-- Thay đổi nhóm/gói hạn ngạch (các hành động `quota.*`, Nhóm B)
-- Sự kiện nền tảng (cập nhật, triển khai)
-- Cài đặt/gỡ bỏ kỹ năng
+- Thông tin xác thực của nhà cung cấp đã được tạo, áp dụng, cập nhật, thu hồi, nhập hoặc xuất và chặn các nỗ lực SSRF
+- khóa API được tạo, tái tạo, xóa, cấm, bỏ cấm, kích hoạt hoặc hủy kích hoạt và thay đổi phạm vi
+- Các combo bị mất hoặc vẫn sử dụng mẫu đã rời khỏi danh mục nhà cung cấp, được tìm thấy bằng cách đồng bộ hóa mẫu. Tạo, chỉnh sửa và xóa bản ghi kết hợp không có sự kiện
+- Đăng nhập bằng mật khẩu, hầu hết các lần thử thất bại và đăng xuất. Các sự kiện `auth.passkey.*`, `auth.mfa.*` và `cli.connect.*` chỉ có trong Nhật ký kiểm tra
+- Cập nhật cài đặt, bao gồm cả những cập nhật không thành công
+- Webhook create/update/delete
+- Nhóm hạn ngạch, thay đổi kế hoạch và cửa hàng (hành động `quota.*`, Nhóm B)
+- Mã thông báo đồng bộ hóa được tạo hoặc thu hồi và hiển thị khóa API dịch vụ
 
 Các sự kiện không có trong danh sách này chỉ xuất hiện trong Nhật ký kiểm tra.
 
 ### Thêm một hành động cấp cao mới
 
-Chỉnh sửa `src/lib/audit/highLevelActions.ts` và thêm chuỗi hành động vào
-`HIGH_LEVEL_ACTIONS`. Thay đổi này yêu cầu một PR (danh sách nằm trong mã nguồn,
-không thể cấu hình qua DB). Biểu tượng tương ứng có thể được thêm vào
-`src/lib/audit/activityIcons.ts`.
+Chỉnh sửa `src/lib/audit/highLevelActions.ts` và thêm chuỗi hành động vào `HIGH_LEVEL_ACTIONS`. Điều này yêu cầu PR (danh sách là mã, không thể cấu hình DB). Biểu tượng tương ứng có thể được thêm vào `src/lib/audit/activityIcons.ts`.
 
 ---
 

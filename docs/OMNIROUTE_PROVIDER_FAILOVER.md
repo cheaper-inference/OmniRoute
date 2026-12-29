@@ -16,6 +16,17 @@ The default cross-provider policy allows up to three provider attempts, retries 
   - A request pinned to a connection (`x-omniroute-connection`) stays on it.
   - A prefixed id (`provider/model`) is never rerouted to another provider.
 
+## How a bare model id picks its provider
+
+A model id without a `provider/` prefix goes to the model's own vendor where OmniRoute can tell. The rules live in `resolveModelByProviderInference` (`open-sse/services/model.ts`), and they name only Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic and Gemini. No rule names a sponsor provider; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` fails if one does.
+
+- An id in OpenAI's catalog, such as `gpt-5.5`, goes to OpenAI even when you have no OpenAI connection. The exception is Codex. With a Codex connection active, Codex CLI's default models, such as `gpt-5.5`, go to Codex even when OpenAI is also connected, and other ids both catalogs share go to Codex when OpenAI is not connected.
+- Claude Code gets bare `claude-*` ids only when you turn on the **Claude Code default** toggle on the Claude Code provider page. It is off by default.
+- Claude Code's hyphenated ids, such as `claude-sonnet-4-6`, also match the dotted form other catalogs use (`claude-sonnet-4.6`). If one active provider serves the dotted form, it gets the request. If several do and Anthropic is one of them, Anthropic gets it. Otherwise the provider you connected first gets it, and the others become failover targets. Connections created in the same millisecond keep the catalog order. With none active, the id is ambiguous and needs a prefix.
+- When no rule applies, the first active provider in catalog order serves the id: the order of OmniRoute's built-in model catalog, then providers whose synced model list has the id. The other active providers that serve it become failover targets (see above). With several candidates and none active, the request fails as ambiguous.
+- Providers that list the id only in their synced or custom model list are ordered by your oldest active connection to each, so the provider you connected first leads.
+- A `provider/model` prefix always wins.
+
 Circuit states are `closed`, `open`, and `half_open`. A cooldown schedules a bounded probe; a successful probe closes the circuit and a failed probe reopens it.
 
 Provider failover runs inside the gateway. See [When OmniRoute itself is unreachable](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) for client behavior during a gateway outage.

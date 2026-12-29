@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import {
+  type CatalogSearchProps,
   FilterNumberInput,
   FilterSearchRow,
   FilterSelect,
@@ -13,31 +14,22 @@ import type { ComboCatalogFilters } from "./comboCatalogUtils";
 export default function ComboCatalogFiltersComponent({
   filters,
   onChange,
-  onClear,
   strategyOptions,
-  hasActiveFilters,
-  totalCount,
-}: {
+  ...searchProps
+}: CatalogSearchProps & {
   filters: ComboCatalogFilters;
   onChange: (patch: Partial<ComboCatalogFilters>) => void;
-  onClear: () => void;
   strategyOptions: string[];
-  hasActiveFilters: boolean;
-  totalCount: number;
 }) {
   const t = useTranslations("modelCatalog");
 
   return (
     <div className="flex flex-col gap-4 border-b border-border p-4">
       <FilterSearchRow
-        label={t("searchCombos")}
-        placeholder={t("searchCombosPlaceholder")}
+        {...searchProps}
+        catalog="combo"
         query={filters.query}
         onQueryChange={(query) => onChange({ query })}
-        totalCount={totalCount}
-        countLabel={totalCount === 1 ? t("comboCountSingle") : t("comboCountPlural")}
-        hasActiveFilters={hasActiveFilters}
-        onClear={onClear}
       />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">

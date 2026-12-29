@@ -22,14 +22,13 @@ OmniRoute **objedinjuje** konfigurirane veze u jednu krajnju tačku. I dalje se 
 
 Ovi provajderi imaju ponavljajuću, bez ključa ili neograničenu putanju slobodnog pristupa u revidiranom katalogu. “Neograničeno” znači da nema objavljenog ograničenja tokena; i dalje se mogu primjenjivati ograničenja stope, konkurentnosti, računa, regionalne politike i politike:
 
-| Provajder         | Modeli                                                                             | Kvota                                                                                                                                         | Kako se povezati                                                                          |
-| ----------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| **Kiro AI**       | Claude Sonet 4.5, Haiku 4.5, DeepSeek V3.2 i drugi                                 | Revidirani katalog procjenjuje dijeljeni mjesečni fond od 25.000 tokena                                                                       | OAuth/account flow; ToS je označio `avoid` u katalogu                                     |
-| **Oprašivanje**   | Trenutni set modela bez ključa; neki bivši modeli su ukinuti ili su potrebni ključ | Keyless; nema objavljenog ograničenja tokena                                                                                                  | Nema akreditiva dobavljača za modele bez ključa                                           |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 i više                 | Besplatan API ključ (bez ograničenja stope, bez kartice);** svaki zahtjev se evidentira** za istraživanje (odjavite se na logfare.ai/consent) | Trenutni ključ na logfare.ai/register; ToS/privacy na logfare.ai/tos i logfare.ai/privacy |
-| **Cloudflare AI** | Radnički AI katalog                                                                | Revidirani skup procjena ~ 23M tokens/month iz objavljenih upotrebnih jedinica (katalog revidiran 2026-11-23)                                 | Cloudflare račun i API vjerodajnice                                                       |
-| **Gemini**        | Gemini Flash porodica                                                              | Varijabilna ograničenja project/model stope; nikakva fiksna mjesečna dotacija za token nije uključena u naslov                                | Google AI Studio API ključ; provjerite aktivna ograničenja projekta                       |
-| **Groq**          | Llama, GPT-OSS i Qwen modeli                                                       | Revidirane procjene bazena ~ 24M tokens/month (4 kapice po modelu, revidiran katalog 23.11.2026)                                              | Groq API ključ; primjenjuju se ograničenja stope                                          |
+| Provajder         | Modeli                                                                             | Kvota                                                                                                          | Kako se povezati                                                    |
+| ----------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| **Kiro AI**       | Claude Sonet 4.5, Haiku 4.5, DeepSeek V3.2 i drugi                                 | Revidirani katalog procjenjuje dijeljeni mjesečni fond od 25.000 tokena                                        | OAuth/account flow; ToS je označio `avoid` u katalogu               |
+| **Oprašivanje**   | Trenutni set modela bez ključa; neki bivši modeli su ukinuti ili su potrebni ključ | Keyless; nema objavljenog ograničenja tokena                                                                   | Nema akreditiva dobavljača za modele bez ključa                     |
+| **Cloudflare AI** | Radnički AI katalog                                                                | Revidirani skup procjena ~ 23M tokens/month iz objavljenih upotrebnih jedinica (katalog revidiran 2026-11-23)  | Cloudflare račun i API vjerodajnice                                 |
+| **Gemini**        | Gemini Flash porodica                                                              | Varijabilna ograničenja project/model stope; nikakva fiksna mjesečna dotacija za token nije uključena u naslov | Google AI Studio API ključ; provjerite aktivna ograničenja projekta |
+| **Groq**          | Llama, GPT-OSS i Qwen modeli                                                       | Revidirane procjene bazena ~ 24M tokens/month (4 kapice po modelu, revidiran katalog 23.11.2026)               | Groq API ključ; primjenjuju se ograničenja stope                    |
 
 ### Grantovi za registraciju i krediti za specifične provajdere
 
@@ -107,28 +106,6 @@ Povežite nekoliko provajdera čiji uslovi i model privatnosti odgovaraju vašem
 
 ---
 
-## Dolazi iz dsh "Naš besplatni model"
-
-Dodatak [dsh-our-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model) za host dsh agenta doseže dva uzvodna. OmniRoute već ima dobavljača za svaki, ali samo jedan od njih je slobodan put u OmniRoute:
-
-| Plugin lane    | Uzvodno                                     | OmniRoute provider          | Besplatno u OmniRoute? | Kako se povezati                                                                   |
-| -------------- | ------------------------------------------- | --------------------------- | ---------------------- | ---------------------------------------------------------------------------------- |
-| Kilo kanal     | Kilo AI gateway (`api.kilo.ai/api/gateway`) | `kilo-gateway` (alias `kg`) | Da                     | API ključ opciono: ostavite ga praznim da biste koristili besplatni bazen gatewaya |
-| Slobodna traka | OpenCode zen (`opencode.ai`)                | `opencode-zen`              | br                     | Vaš vlastiti OpenCode API ključ iz [opencode.ai/zen](https://opencode.ai/zen)      |
-
-**Kilo.** Pozovite besplatni bazen kao `kilo-gateway/<model>` ili `kg/<model>`, na primjer `kg/kilo-auto/free` (Kilo-ov besplatni auto-ruter) ili jedan od `:free` modela gatewaya. Slobodni set se rotira; `kilo-gateway` prolazi kroz ID-ove modela koji se ne nalaze na OmniRoute-ovoj ugrađenoj listi, tako da se model koji gateway danas navodi može pozvati prije nego ga katalog uključi. Kartice sa besplatnim modelom Kilo kažu da upiti mogu biti evidentirani od strane upstream provajdera i korišteni za poboljšanje svojih usluga, tako da nemojte slati osjetljive podatke.
-
-**OpenCode.** Slobodna traka dodatka je OpenCode-ova ponuda bez ključa. OmniRoute ne pruža tu ponudu kao besplatan pristup:
-
-- OmniRoute-ov provajder OpenCode bez ključa uklonjen je na zahtjev OpenCode-ovog operatera (pogledajte [Uklonjeni dobavljači](../reference/REMOVED_PROVIDERS.md) ).
-- OpenCode-ova [krajnja dokumentacija](https://opencode.ai/v2/docs/console/models/#endpoints) povezuje njene besplatne ponude za ćaskanje sa OpenCode-ovim vlastitim klijentom, tako da ih OmniRoute ne računa niti označava kao besplatne.
-
-ID-ovi modela koje dodatak prikazuje, kao što su `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` i `nemotron-3.5-lightning-free`, nalaze se u `opencode-zen` katalogu. Povežite `opencode-zen` sa svojim vlastitim OpenCode ključem da ih koristite pod uslovima vašeg OpenCode naloga.
-
-**Lokalni port dodatka.** Dodatak može izložiti svoje modele na lokalnom OpenAI-kompatibilnom portu (podrazumevano `18899`). Bilo koja takva krajnja tačka može se dodati kao [prilagođeni OpenAI kompatibilan provajder](../guides/USER_GUIDE.md#custom-openai-compatible-providers), ali OmniRoute ne instalira, ne pokreće ili ažurira dodatak, a dodatak odlučuje koji uzvodno služi svaki zahtjev. Gore navedena OpenCode ograničenja primjenjuju se na ponudu OpenCode-a koji god klijent pošalje zahtjev.
-
----
-
 ## Ispravno čitanje kataloga
 
 - `NOAUTH` znači da OmniRoute od vas ne traži pristupne podatke pružatelja usluge; to ne
@@ -172,8 +149,8 @@ Katalog uživo, bez duplikata, trenutno izvještava:
 
 | Metric                               |    Trenutna revidirana vrijednost | Interpretacija                                                                 |
 | ------------------------------------ | --------------------------------: | ------------------------------------------------------------------------------ |
-| Ponavljajući kvantificirani grant    | **~ 111M besplatni tokens/month** | Zajednički skupovi se broje jednom; isključuje neograničene provajdere iz sume |
-| Prvi mjesec sa grantovima za prijavu |  **~ 111M u vašem prvom mjesecu** | Ponavljajući ukupni plus jednokratni i ponavljajući krediti                    |
+| Ponavljajući kvantificirani grant    | **~ 135M besplatni tokens/month** | Zajednički skupovi se broje jednom; isključuje neograničene provajdere iz sume |
+| Prvi mjesec sa grantovima za prijavu |  **~ 266M u vašem prvom mjesecu** | Ponavljajući ukupni plus jednokratni i ponavljajući krediti                    |
 
 Ovo su procjene u cijelom katalogu na različitim kvalifikovanim računima, a ne naknada koju daje OmniRoute ili predviđanje za novu instalaciju. Vaš upotrebljivi kapacitet zavisi od provajdera koje povezujete i njihovih trenutnih uslova. Vrijednosti su izračunate iz `open-sse/config/freeModelCatalog.ts`; pogledajte [Reference besplatnih nivoa](../reference/FREE_TIERS.md) za deduplikaciju bazena, ToS zastavice, obustavljene unose i metodologiju registracije i kredita.
 

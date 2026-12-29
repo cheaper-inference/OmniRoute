@@ -131,10 +131,9 @@ Varijabla okruženja `EXPOSE_CC_DISCOVERY_ALIASES` prisilno uključuje globalnu 
 
 ---
 
-## Blok za početno postavljanje na kontrolnoj ploči
+## Onboarding blok na kontrolnoj tabli
 
-Kartica alata Claude (**Kontrolna ploča → CLI Code**) prikazuje tačan fragment datoteke `settings.json`
-za ovu instancu, pored dugmeta s informacijama o aliasu za otkrivanje, zajedno s dugmetom za kopiranje:
+kartica Claude alata (** Kontrolna tabla → CLI kod** ) prikazuje tačan `settings.json` fragment za ovu instancu, pored dugmeta za informacije o pronalaženju alias-a, sa dugmetom za kopiranje:
 
 ```jsonc
 {
@@ -146,32 +145,21 @@ za ovu instancu, pored dugmeta s informacijama o aliasu za otkrivanje, zajedno s
 }
 ```
 
-Osnovni URL je onaj koji je kartica razriješila (uključujući prilagođenu vrijednost koju ste unijeli) i već je
-normalizovan — bez sufiksa `/v1` i bez završne kose crte. **Ključ se nikada ne prikazuje**: blok sadrži
-zamjenski tekst, tako da snimak ekrana ili zalijepljeni isječak ne mogu otkriti ključ. Zalijepite svoj ključ umjesto njega.
+Osnova URL je ona koju je razriješila kartica (uključujući prilagođenu zamjenu koju ste upisali), već normaliziran — bez `/v1` sufiksa, bez kose crte.** Ključ se nikada ne prikazuje** : blok šalje čuvar mjesta, tako da snimak ekrana ili zalijepljeni isječak ne može procuriti. Zalijepite svoj ključ preko njega.
 
-Dodajte `CLAUDE_CODE_AUTO_COMPACT_WINDOW` unutar istog bloka `env` za svaki model čiji stvarni
-kontekstni prozor nije 200K — Claude Code pretpostavlja 200K za svaki ID koji ne prepoznaje, pa se
-automatsko sažimanje u suprotnom pokreće u pogrešnom trenutku (pogledajte upozorenje u prethodnom odjeljku).
-Alat za izradu isječka prihvata i tu vrijednost, tako da je pozivalac koji zna veličinu kontekstnog prozora ciljnog modela
-može direktno dodati.
+Dodajte `CLAUDE_CODE_AUTO_COMPACT_WINDOW` pod isti `env` blok za bilo koji model čiji stvarni kontekstni prozor nije 200K. — Claude Kod pretpostavlja 200K za svaki id koji ne prepoznaje, tako da se auto-kompaktacija inače pokreće na pogrešnoj tački (pogledajte upozorenje u prethodnom odeljku). Da bi blok napisao za vas, popunite** Automatski kompaktni prozor (žetoni, opciono)** sa cijelim brojem iznad 0; kopirani isječak zatim uključuje varijablu. Polje počinje prazno i uzima samo cifre; 0 je označeno i izostavljeno iz isječka.
 
-Izvor: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (čisti
-alat za izradu, pokriven jediničnim testovima) koji prikazuje `ClaudeGatewayOnboardingBlock`.
+Izvor: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (čisti graditelj, testiran na jedinici) prikazao `ClaudeGatewayOnboardingBlock`.
 
-### Prikvačite jedan račun (opcionalno)
+### Zakačite jedan račun (opcionalno)
 
-Da biste svaki Claude Code zahtjev slali preko jednog određenog računa pružaoca usluge, dodajte
-zaglavlje `x-omniroute-connection` putem `ANTHROPIC_CUSTOM_HEADERS` u istom bloku `env`:
+Da biste poslali svaki zahtjev za Claude kodom preko jednog određenog računa provajdera, dodajte `x-omniroute-connection` zaglavlje kroz `ANTHROPIC_CUSTOM_HEADERS` u isti blok `env` :
 
 ```jsonc
 "ANTHROPIC_CUSTOM_HEADERS": "x-omniroute-connection: <connection id>"
 ```
 
-Kopirajte ID iz oznake `xxxxxxxx…` u redu veze na stranici pružaoca usluge. Prikvačivanje se
-primjenjuje samo na ID-ove pojedinačnih modela (`provider/model`), a ne na kombinacije. Pogledajte
-[Prikvačivanje računa po zahtjevu](../reference/API_REFERENCE.md#account-pinning-per-request) za
-tačno ponašanje rezervnog mehanizma.
+Kopirajte id sa `xxxxxxxx…` čipa u redu veze na stranici provajdera. Pin se odnosi samo na ID-ove jednog modela (`provider/model`), a ne na kombinacije. Pogledajte [Kačenje računa po zahtjevu](../reference/API_REFERENCE.md#account-pinning-per-request) za tačno rezervno ponašanje.
 
 ---
 
@@ -259,11 +247,17 @@ Nakon što pokrenete `omniroute connect <host>` (pogledajte [Udaljeni režim](./
 
 ## Rješavanje problema
 
+### Odgođene definicije alata koje je Anthropic odbio
+
+`tool_addition` usred razgovora koji nosi punu definiciju alata zahtijeva Anthropic `inline-tools-2026-09-15` beta. Kada OmniRoute pošalje taj blok na službenu krajnju tačku Anthropic Messages-a, on zadržava potrebnu beta verziju na konačnom zahtjevu čak i kada operater konfigurira druge beta tokene. Ovo se također odnosi na kompatibilne veze koje upućuju direktno na službenu krajnju tačku Anthropic-a. Referenca na alat koji je već deklariran u zahtjevu može umjesto toga zadržati `mid-conversation-tool-changes-2026-07-01` beta-u dogovoru sa klijentom, koju OmniRoute prosljeđuje samo službenoj krajnjoj tački Anthropic poruka.
+
+Za Anthropic kompatibilne krajnje tačke treće strane, OmniRoute prosljeđuje podržane beta verzije dogovorene s klijentom osim `mid-conversation-tool-changes-2026-07-01` i ne zaključuje podršku inline alata iz zahtjeva. Za dostupnost i podržane formate pogledajte [Anthropic-ov vodič za promjene alata usred razgovora](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages).
+
 **Claude kod zanemaruje gateway** — potvrditi `ANTHROPIC_BASE_URL` ima** no `/v1`** i ponovo pokrenite `claude` (env se čita jednom prilikom pokretanja). `omniroute launch` se bavi ovim za vas.
 
 **`/model` birač je prazan / nedostaju modeli pristupnika** — treba Claude kod v2.1.219 + i `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Samo `claude*` / `anthropic*` model IDs pojavljuje se u biraču; forsirajte bilo koji drugi model sa `ANTHROPIC_MODEL=<id>` (ovo je ono što profili rade).
 
-**`400 Ambiguous model 'claude-…'`** — Claude Kod uvijek šalje** bez prefiksa** model IDs (npr. `claude-opus-4-8`), tako da kada su i Claude Code (`cc/…`) i Claude (`claude/…`) provajderi povezani, goli id odgovara dve rute i OmniRoute odbija da pogodi. Popravite to na bilo koji način: zakačite ID sa prefiksom sa `ANTHROPIC_MODEL=cc/claude-opus-4-8` ili omogućite** Preferirajte Claude kod za Claude modele bez prefiksa** — prekidač na stranici Claude provajdera, ili `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (podrazumevano isključeno; pogledajte [Okruženje](../reference/ENVIRONMENT.md) ) — koji umjesto toga usmjerava goli `claude-*` IDs na Claude kod. Eksplicitni prefiksi dobavljača uvijek pobjeđuju.
+**`400 Ambiguous model 'claude-…'`** — Claude Kod uvijek šalje** bez prefiksa** model IDs (npr. `claude-opus-4-8`), tako da kada su i Claude Code (`cc/…`) i Claude (`claude/…`) provajderi povezani, goli id odgovara dve rute i OmniRoute odbija da pogodi. Popravite to na bilo koji način: zakačite ID sa prefiksom sa `ANTHROPIC_MODEL=cc/claude-opus-4-8` ili uključite**Claude Code default** — prekidač na stranici dobavljača Claude koda, ili `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (podrazumevano isključeno; pogledajte [Okolina](../reference/ENVIRONMENT.md) ) — koji umjesto toga usmjerava goli `claude-*` IDs na Claude kod. Eksplicitni prefiksi dobavljača uvijek pobjeđuju. Kada nijedan nije povezan, id sa crticom kao što je `claude-sonnet-4-6` takođe odgovara tačkastom obliku liste drugih provajdera (`claude-sonnet-4.6`): jedan aktivni provajder koji ga opslužuje dobija zahtev. Kada ih nekoliko učini, Anthropic ga dobije ako je jedan od njih, a u suprotnom ga dobije provajder kojeg ste prvi povezali, dok su ostali kao ciljevi prelaska na grešku ( [kako goli ID modela bira svog provajdera](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider) ). Veze stvorene u istoj milisekundi zadržavaju kataloški redoslijed.
 
 **"automatski način rada... ova sesija nije kvalifikovana" (zahtjevi klasifikatora se naplaćuju)** — u automatskom režimu Claude kod traži od servera da pregleda akcije unutar vlastitih zahtjeva modela ( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ). Za to su potrebna `anthropic-beta` vrijednost `dangerous-tool-use-2026-09-03` i polje tijela `safeguards` da bi dosegnuli Anthropic kao par, a `safeguard_results` plus uzvodno korištenje alata IDs da se vrati nepromijenjen. OmniRoute to radi kada se zahtjev usmjerava na izvorni `claude` provajder ili na `anthropic-compatible-*` čvor, striming ili ne (zaštita regresije: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). Drugi ciljevi ne mogu vratiti recenziju, tako da se Claude Code vraća na svoje zahtjeve za klasifikatore i prikazuje obavijest:
 

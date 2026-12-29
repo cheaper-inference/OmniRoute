@@ -7,7 +7,13 @@ vi.mock("next-intl", () => ({
 }));
 
 const modelsUrl = "/api/providers/cmd-conn/models?excludeHidden=true&chatOnly=true";
-const liveModel = { id: "deepseek/deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash" };
+// #21978 added `deepseek/deepseek-v4.1-flash` to the bundled catalog, so the static row now
+// wins the dedupe. Use an id that is still discovery-only so this test keeps exercising the
+// live-catalog merge instead of the static catalog.
+const liveModel = {
+  id: "deepseek/deepseek-v4.1-flash-live-21978",
+  name: "DeepSeek V4.1 Flash Live",
+};
 const hiddenModel = { id: "deepseek/deepseek-v4.1-flash-fast", name: "Hidden DeepSeek" };
 
 function renderPicker(models: Array<{ id: string; name: string }>) {
@@ -43,7 +49,7 @@ afterEach(() => {
 it("selects the sole discovered Command Code model under the cmd alias", async () => {
   const { fetchMock, onSelect } = renderPicker([liveModel]);
 
-  const button = await screen.findByRole("button", { name: /DeepSeek V4\.1 Flash/ });
+  const button = await screen.findByRole("button", { name: /DeepSeek V4\.1 Flash Live/ });
   expect(fetchMock).toHaveBeenCalledWith(modelsUrl);
   fireEvent.click(button);
 
@@ -61,7 +67,7 @@ it("merges the partial live catalog with static and custom rows while filtering 
     hiddenModel,
   ]);
 
-  await screen.findByRole("button", { name: /DeepSeek V4\.1 Flash/ });
+  await screen.findByRole("button", { name: /DeepSeek V4\.1 Flash Live/ });
   expect(screen.getByRole("button", { name: /Claude Opus 4\.7/ })).toBeTruthy();
   expect(screen.getByRole("button", { name: /GPT-5\.5 \(CC\)/ })).toBeTruthy();
   expect(screen.getByRole("button", { name: /My Custom Model/ })).toBeTruthy();

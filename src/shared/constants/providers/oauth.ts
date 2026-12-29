@@ -59,16 +59,19 @@ export const OAUTH_PROVIDERS = {
     authHint:
       "Sign in with your Openference account to route requests through api.openference.com. Includes free-tier access to Qwen3.8 27b and Llama 3.2 3B — see openference.com/pricing for current plan terms.",
   },
-  renderhour: {
-    id: "renderhour",
-    serviceKinds: ["image", "video", "tts"],
-    name: "RenderHour",
-    icon: "movie",
-    color: "#FF5A1F",
-    textIcon: "RH",
-    website: "https://renderhour.com",
+  "inf-code": {
+    id: "inf-code",
+    serviceKinds: ["llm"],
+    alias: "infc",
+    name: "InfCode",
+    icon: "auto_awesome",
+    color: "#1677FF",
+    textIcon: "IC",
+    website: "https://www.tokensinfinity.com/infcode",
+    subscriptionRisk: true,
+    riskNoticeVariant: "oauth",
     authHint:
-      "Sign in with your RenderHour account to spend its subscription credits on images (Nano Banana Pro, GPT Image 2, Seedream), video (Seedance, Kling, Veo) and speech, or paste an rh_… API key from renderhour.com/developers to pay from the API's dollar balance. Address models as renderhour/<model>.",
+      "Sign in with your InfCode (Token Infinity) account to route requests through the Tokfinity gateway. Supports DeepSeek, Qwen, GLM, Kimi and MiniMax coding models.",
   },
   "grok-cli": {
     id: "grok-cli",
@@ -133,6 +136,23 @@ export const OAUTH_PROVIDERS = {
       "Import your Antigravity CLI login, use a detected local login, or sign in with Google. Review the Antigravity terms before connecting.",
     freeNote:
       "The official Antigravity client includes a weekly baseline quota. Antigravity restricts where you can use its credentials.",
+  },
+  "google-ai-ultra-hermes": {
+    id: "google-ai-ultra-hermes",
+    serviceKinds: ["llm"],
+    alias: "gau",
+    name: "Google AI Ultra (Hermes)",
+    icon: "auto_awesome",
+    color: "#4285F4",
+    textIcon: "GAU",
+    website: "https://portal.nousresearch.com",
+    subscriptionRisk: true,
+    riskNoticeVariant: "oauth",
+    hasFree: false,
+    authHint:
+      "Sign in with the Google account that holds your AI Ultra plan. The sign-in uses the same Desktop OAuth client, PKCE and DPoP flow as Hermes, and inference goes straight to generativelanguage.googleapis.com under the Gemini API Unpaid Services terms.",
+    freeNote:
+      "Requires a Google AI Ultra plan. The desktop-config client pair is fetched from Nous Research's Portal at sign-in and refresh.",
   },
   kiro: {
     id: "kiro",
@@ -245,6 +265,9 @@ export const OAUTH_PROVIDERS = {
     color: "#101010",
     textIcon: "ZH",
     website: "https://zed.dev",
+    hasFree: true,
+    freeNote:
+      "Hosted models are not part of the free Personal plan; new users get a Pro trial with $5 of tokens included, once (https://zed.dev/pricing, checked 2026-12-07).",
     subscriptionRisk: true,
     riskNoticeVariant: "oauth",
     authHint:
@@ -259,6 +282,9 @@ export const OAUTH_PROVIDERS = {
     color: "#FF7849",
     textIcon: "TR",
     website: "https://trae.ai",
+    hasFree: true,
+    freeNote:
+      "The Free plan allows limited usage in Auto mode only, with limited autocomplete; the amount is not published (https://www.trae.ai/pricing, checked 2026-12-07).",
     authHint:
       "Trae is an AI-native IDE by ByteDance (SOLO remote agent). Authorize via trae.ai in the popup, or sign in at solo.trae.ai and paste the Cloud-IDE-JWT (sent as 'Authorization: Cloud-IDE-JWT <token>', ~14-day lifetime) as the access token; web_id/biz_user_id/user_unique_id/scope/tenant/region propagate via providerSpecificData. No headless refresh for pasted tokens — re-paste on expiry.",
   },
@@ -286,6 +312,9 @@ export const OAUTH_PROVIDERS = {
     icon: "code",
     color: "#FF6B35",
     textIcon: "KC",
+    hasFree: true,
+    freeNote:
+      "Kilo Code offers free models for coding and background tasks; availability and limits change with the live catalog (kilo.ai docs, checked 2026-12-07).",
     subscriptionRisk: true,
     riskNoticeVariant: "oauth",
     // #4019: serve Kilo's free models without signup. With no account connected,
@@ -294,18 +323,6 @@ export const OAUTH_PROVIDERS = {
     anonymousFallback: true,
     authHint:
       "Sign in with your Kilo Code account (device-code OAuth), or paste a direct API key from app.kilo.ai → Settings → API Keys. Multiple API keys are supported and rotated automatically — add each as a separate connection. Without any connection, free anonymous models are available via the anonymousFallback.",
-  },
-  megabrain: {
-    id: "megabrain",
-    serviceKinds: ["llm"],
-    alias: "mb",
-    name: "MegaBrain",
-    icon: "psychology",
-    color: "#6D5DF6",
-    textIcon: "MB",
-    website: "https://getmegabrain.com",
-    authHint:
-      "Sign in with your MegaBrain account (device code), or paste an mb-v1-… MegaBrain API key (add each key as a separate connection to rotate them). A paid plan covers the included models (Auto, GLM, Kimi, MiniMax, Grok, DeepSeek, Qwen) within its session and weekly limits; Claude, GPT and Gemini are paid from the account's credits, from Pro up or with Extra Usage turned on. Address models as mb/<model> or megabrain/<model>.",
   },
   cline: {
     id: "cline",
@@ -370,7 +387,7 @@ export const OAUTH_PROVIDERS = {
     textIcon: "CB",
     website: "https://copilot.tencent.com",
     subscriptionRisk: true,
-    riskNoticeVariant: "oauth",
+    riskNoticeVariant: "unofficial-service",
     authHint:
       "Tencent CodeBuddy CN (copilot.tencent.com). Sign in via the official CLI device-code flow, or paste a direct API key (sent as Authorization: Bearer). Catalog: GLM / Kimi / MiniMax / DeepSeek / Hunyuan.",
   },
@@ -383,8 +400,11 @@ export const OAUTH_PROVIDERS = {
     color: "#006EFF",
     textIcon: "CB",
     website: "https://www.codebuddy.ai",
+    hasFree: true,
+    freeNote:
+      "The Free plan includes 100 credits per month in the CodeBuddy client, plus a limited-time daily promotional bonus (codebuddy.ai pricing docs, checked 2026-12-07). Credits are CodeBuddy's own unit, not tokens.",
     subscriptionRisk: true,
-    riskNoticeVariant: "oauth",
+    riskNoticeVariant: "unofficial-service",
     authHint:
       "CodeBuddy International (codebuddy.ai). Sign in via the device-code flow, or paste a direct API key (sent as Authorization: Bearer). Catalog: GLM / Kimi / MiniMax / DeepSeek / Hunyuan.",
   },
@@ -397,8 +417,11 @@ export const OAUTH_PROVIDERS = {
     color: "#1A73E8",
     textIcon: "WB",
     website: "https://www.workbuddy.ai",
+    hasFree: true,
+    freeNote:
+      "The Free plan includes 100 credits per month in the WorkBuddy client, plus a limited-time daily promotional bonus (workbuddy.ai pricing docs, checked 2026-12-07). Credits are WorkBuddy's own unit, not tokens.",
     subscriptionRisk: true,
-    riskNoticeVariant: "oauth",
+    riskNoticeVariant: "unofficial-service",
     // Not to be confused with CodeBuddy CN above: WorkBuddy is a separate
     // Tencent agent platform on its own host and account system, and a
     // CodeBuddy account does not work here.
@@ -437,5 +460,24 @@ export const OAUTH_PROVIDERS = {
     passthroughModels: true,
     authHint:
       "Sign in with the Freebuff browser login (same as `freebuff login`), or paste an existing Freebuff / Codebuff auth token. The token has no refresh grant — when it expires, sign in again.",
+  },
+  "mistral-vibe": {
+    id: "mistral-vibe",
+    serviceKinds: ["llm"],
+    alias: "mvibe",
+    name: "Mistral Vibe CLI",
+    icon: "air",
+    color: "#FF7000",
+    textIcon: "MV",
+    website: "https://docs.mistral.ai/studio/vibe",
+    hasFree: false,
+    freeNote:
+      "Needs a Vibe plan (Pro / Student / Team). A Vibe key is created at console.mistral.ai → Code → Vibe CLI.",
+    // A Vibe plan key is meant for Mistral's own harness; how it is billed from a
+    // third party is the operator's call, so the card carries the disclosure.
+    subscriptionRisk: true,
+    riskNoticeVariant: "oauth",
+    authHint:
+      "Sign in at console.mistral.ai to create a Vibe API key (the same browser sign-in `vibe` runs), import the key the local CLI already wrote to ~/.vibe/.env, or paste one. Each connection picks how it runs: the official ACP harness (`vibe-acp`, bills the plan's vibe_budget) or direct HTTP calls to api.mistral.ai (bills api_budget unless the opt-in call_source attribution is enabled).",
   },
 };

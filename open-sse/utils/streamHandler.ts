@@ -1,17 +1,20 @@
 import { getEmptyTurnDiagnostics, hasTrustedEmptyTurn } from "./emptyTurnPolicy.ts";
-import { formatStreamStatus } from "./streamStatusColor.ts";
+import { formatStreamLogLine } from "./streamStatusColor.ts";
 import { createCompletionDrain } from "./streamCompletionDrain.ts";
 import { createClientTerminalWatcher } from "./streamTerminal.ts";
 import type { StreamControllerOptions } from "./streamControllerTypes.ts";
 import { trackPendingRequest } from "@/lib/usageDb";
 import { STREAM_ACTIVE_TIMEOUT_MS, STREAM_IDLE_TIMEOUT_MS } from "../config/constants.ts";
 import { FORMATS } from "../translator/formats.ts";
+import { antigravityStreamError } from "./antigravityStreamError.ts";
 import { buildErrorBody } from "./error.ts";
 import { PENDING_REQUEST_CLEARED_MARKER } from "./stream.ts";
 import { createCompletedResponsesToolHandoffWatcher } from "./responsesToolHandoff.ts";
 import { createStreamContentWatcher, type StreamContentWatcher } from "./streamReadiness.ts";
+import { createClaudeOpenBlockTracker } from "./streamClaudeOpenBlocks.ts";
 import { hasOpenReasoning } from "./emptyTurnRetry.ts";
 import { createStallWatchdog } from "./streamStallWatchdog.ts";
+import { LATE_STREAM_VERDICT } from "./streamFailureFinalization.ts";
 import {
   buildSyntheticResponsesFailureId,
   SYNTHETIC_RESPONSES_SEQUENCE_NUMBER,
@@ -31,6 +34,7 @@ import {
 // decolua/9router#1243.
 const DEFAULT_STREAM_STALL_TIMEOUT_MS = STREAM_IDLE_TIMEOUT_MS;
 const SSE_EVENT_BOUNDARY = new TextEncoder().encode("\n\n");
+const CHAT_DONE = new TextEncoder().encode("data: [DONE]\n\n");
 /** How long a withheld terminal waits for the upstream to end before it is released. */
 const HELD_TERMINAL_GRACE_MS = 1000;
 const STREAM_CONNECTION_LOSS_CODES = new Set([
@@ -247,6 +251,7 @@ export function createStreamController({
   model,
   connectionId,
   pendingRequestId = null,
+  finalizePendingRow,
   clientResponseFormat,
   clientAbortSignal,
   allowCompletedToolHandoffGrace = false,
@@ -265,10 +270,15 @@ export function createStreamController({
     const duration = Date.now() - startTime;
     const p = provider?.toUpperCase() || "UNKNOWN";
     console.log(
-      `[${getTimeString()}] 🌊 [STREAM] ${p} | ${model || "unknown"} | ${duration}ms | ${formatStreamStatus(status)}`
+      formatStreamLogLine(
+        `[${getTimeString()}] 🌊 [STREAM] ${p} | ${model || "unknown"} | ${duration}ms | `,
+        status
+      )
     );
   };
 
+  // With the caller's once-only release (finalizePendingRow), a release by the caller and this one
+  // never lower the counter twice for the same row.
   const clearPendingRequest = (error?: unknown) => {
     if (pendingRequestCleared) return;
     if (
@@ -283,14 +293,16 @@ export function createStreamController({
     pendingRequestCleared = true;
     if (!model && !provider && !connectionId) return;
     try {
-      trackPendingRequest(
-        model || "",
-        provider || "",
-        connectionId ?? null,
-        false,
-        undefined,
-        pendingRequestId ?? undefined
-      );
+      if (finalizePendingRow) finalizePendingRow();
+      else
+        trackPendingRequest(
+          model || "",
+          provider || "",
+          connectionId ?? null,
+          false,
+          undefined,
+          pendingRequestId ?? undefined
+        );
     } catch (e) {
       console.error(
         `[${getTimeString()}] [streamHandler] trackPendingRequest decrement failed — counter may drift`,
@@ -451,6 +463,16 @@ export function createStreamController({
       abortController.abort();
       releaseRequestCallbacks();
     },
+
+    // Drop the client-abort listener without ending the stream. A request that never hands a
+    // body to a stream (non-streamed answer, early error) gets no complete/error/disconnect call
+    // to do it. On a combo target the client signal is an AbortSignal.any composite, which Node
+    // keeps in gcPersistentSignals while it has a listener; this listener reaches the request
+    // (body, translated body, wire string) and the request reaches the composite's sources, so
+    // the composite never unpins and every such request stays on the heap.
+    releaseClientAbortListener: () => {
+      cleanupClientAbortListener();
+    },
     clientResponseFormat,
     clientDisconnectGracePeriodMs,
   };
@@ -537,6 +559,15 @@ export function buildStreamErrorChunks(
     ];
   }
 
+  // A Cloud Code client parses each `data:` payload as protobuf-JSON and ends
+  // the turn on its own last candidate. The OpenAI fallback below is
+  // unparseable for it and its trailing `data: [DONE]` is fatal (proto: syntax
+  // error (line 1:1): unexpected token [), so the IDE drops the turn instead of
+  // surfacing the real error. Frame it the way Google's own SSE does.
+  if (clientResponseFormat === FORMATS.ANTIGRAVITY) {
+    return encodeSseEvent(antigravityStreamError(statusCode, publicErrorMessage));
+  }
+
   const errorEvent = {
     object: "chat.completion.chunk",
     choices: [
@@ -584,10 +615,17 @@ function buildInterruptedStreamErrorChunks(
  * `message_stop` — so Anthropic SDK / Claude Code treat the response as a
  * budget-limited finish and keep everything already received.
  */
-export function buildGracefulTruncationChunks(clientResponseFormat?: string | null): Uint8Array[] {
+export function buildGracefulTruncationChunks(
+  clientResponseFormat?: string | null,
+  openBlockIndexes: readonly number[] = []
+): Uint8Array[] {
   if (clientResponseFormat !== FORMATS.CLAUDE) return [];
 
   return [
+    // A block the upstream left open is stopped first: content_block_stop precedes message_delta.
+    ...openBlockIndexes.flatMap((index) =>
+      encodeSseEvent({ type: "content_block_stop", index }, { event: "content_block_stop" })
+    ),
     ...encodeSseEvent(
       {
         type: "message_delta",
@@ -709,6 +747,8 @@ export function createDisconnectAwareStream(
     highWaterMark?: number;
     permitsEmptyTurn?: () => boolean;
     emptyTurnDiagnostics?: () => ReturnType<typeof getEmptyTurnDiagnostics>;
+    /** `true` when the client queue fills up, so reading stops; `false` when it goes on. */
+    onClientHold?: (held: boolean) => void;
   } = {}
 ) {
   const reader = transformStream.readable.getReader();
@@ -717,6 +757,9 @@ export function createDisconnectAwareStream(
   const terminalWatcher = createClientTerminalWatcher(streamController.clientResponseFormat);
   const contentDecoder = new TextDecoder();
   const contentWatcher = createStreamContentWatcher();
+  const openBlocks = createClaudeOpenBlockTracker(
+    streamController.clientResponseFormat === FORMATS.CLAUDE
+  );
   const completedToolHandoffWatcher = createCompletedResponsesToolHandoffWatcher();
   const toolHandoffDecoder = new TextDecoder();
   let clientTerminalSeen = false;
@@ -754,7 +797,9 @@ export function createDisconnectAwareStream(
     bytesWereForwarded = true;
     // Runs past clientTerminalSeen: the frame that carries the terminal marker
     // can carry the only content too, and #8649 needs the whole stream scanned.
-    contentWatcher.note(contentDecoder.decode(chunk, { stream: true }));
+    const decoded = contentDecoder.decode(chunk, { stream: true });
+    contentWatcher.note(decoded);
+    openBlocks.note(decoded);
     if (
       isResponsesClientFormat(streamController.clientResponseFormat) &&
       completedToolHandoffWatcher.note(toolHandoffDecoder.decode(chunk, { stream: true }))
@@ -823,11 +868,19 @@ export function createDisconnectAwareStream(
     return true;
   };
 
+  // Budget the client-facing queue in bytes: a bare highWaterMark counts chunks, so
+  // 16384 let a stalled client pin thousands of frames (see byteQueueStrategy.ts).
   const highWaterMark = options.highWaterMark ?? 16384;
+  const queueStrategy = {
+    highWaterMark,
+    // An empty chunk still costs 1, or a stalled client could queue them without bound.
+    size: (chunk: unknown) => (chunk instanceof Uint8Array ? Math.max(1, chunk.byteLength) : 1),
+  };
 
   return new ReadableStream(
     {
       async pull(controller) {
+        options.onClientHold?.(false);
         if (!streamController.isConnected()) {
           // Closing our side alone leaves the upstream body being pulled by the
           // transform pipe. Cancel it so the provider stops generating for a
@@ -866,13 +919,17 @@ export function createDisconnectAwareStream(
           }
           if (result.done) {
             contentWatcher.finish();
-            const silentClose = resolveSilentCloseOutcome({
-              bytesWereForwarded,
-              clientTerminalSeen,
-              clientResponseFormat: streamController.clientResponseFormat,
-              contentWatcher,
-              permitsEmptyTurn: options.permitsEmptyTurn,
-            });
+            // The provider's own error already reached the Chat client: only [DONE] is missing.
+            const missesOnlyDone = terminalWatcher.endedOnError();
+            const silentClose = missesOnlyDone
+              ? null
+              : resolveSilentCloseOutcome({
+                  bytesWereForwarded,
+                  clientTerminalSeen,
+                  clientResponseFormat: streamController.clientResponseFormat,
+                  contentWatcher,
+                  permitsEmptyTurn: options.permitsEmptyTurn,
+                });
 
             if (silentClose?.kind === "truncated") {
               // #7699 — the upstream dropped without a terminal marker after
@@ -885,7 +942,8 @@ export function createDisconnectAwareStream(
                 // nothing can be held here. Kept so no withheld byte can be lost.
                 flushHeldTerminal(controller);
                 for (const chunk of buildGracefulTruncationChunks(
-                  streamController.clientResponseFormat
+                  streamController.clientResponseFormat,
+                  openBlocks.openIndexes()
                 )) {
                   controller.enqueue(chunk);
                 }
@@ -908,7 +966,11 @@ export function createDisconnectAwareStream(
                 )}`
               );
               streamController.handleError(
-                Object.assign(new Error(silentClose.reason), { statusCode: 502 })
+                Object.assign(new Error(silentClose.reason), {
+                  statusCode: 502,
+                  // The flush already recorded a completion; see onPipelineStreamError.
+                  [LATE_STREAM_VERDICT]: silentClose.reason !== "Provider returned empty content",
+                })
               );
               try {
                 // Isolate generated failure from any unfinished provider data.
@@ -929,6 +991,7 @@ export function createDisconnectAwareStream(
                 // Content arrived after the terminal was withheld, or the empty
                 // turn is permitted: the terminal is the correct ending after all.
                 flushHeldTerminal(controller);
+                if (missesOnlyDone) controller.enqueue(CHAT_DONE);
               } catch {
                 // downstream may have closed; the verdict is already recorded
               }
@@ -941,6 +1004,9 @@ export function createDisconnectAwareStream(
             }
             return;
           }
+          // Full, and with chunks the client has not read. A zero-size queue is always "full".
+          const room = controller.desiredSize ?? highWaterMark;
+          if (room <= 0 && room < highWaterMark) options.onClientHold?.(true);
         } catch (error) {
           if (!streamController.isConnected()) {
             // A pending pull can lose enqueue to cancellation after the drain takes ownership.
@@ -978,13 +1044,14 @@ export function createDisconnectAwareStream(
           // T35: Encapsulate mid-stream errors as SSE events instead of abruptly aborting
           try {
             if (!terminalWatcher.atBoundary()) controller.enqueue(SSE_EVENT_BOUNDARY);
-            for (const chunk of buildInterruptedStreamErrorChunks(
-              error,
-              streamController.clientResponseFormat,
-              terminalWatcher.responsesContext()
-            )) {
-              controller.enqueue(chunk);
-            }
+            const chunks = terminalWatcher.endedOnError()
+              ? [CHAT_DONE]
+              : buildInterruptedStreamErrorChunks(
+                  error,
+                  streamController.clientResponseFormat,
+                  terminalWatcher.responsesContext()
+                );
+            for (const chunk of chunks) controller.enqueue(chunk);
           } catch {
             // The downstream may have closed while we were formatting the in-band
             // error event. The original stream error has already been recorded.
@@ -1016,7 +1083,7 @@ export function createDisconnectAwareStream(
         await Promise.allSettled([reader.cancel(reason), writer.abort(reason)]);
       },
     },
-    { highWaterMark }
+    queueStrategy
   );
 }
 
@@ -1028,7 +1095,8 @@ export function createDisconnectAwareStream(
  * output for long stretches while partial EventStream frames keep arriving;
  * measuring stall on the transform output caused false stalls. Any upstream
  * chunk resets the timer. If no bytes arrive for `stallTimeoutMs`, the
- * stream surfaces a "stream stall timeout" error and aborts. A separate
+ * stream surfaces a "stream stall timeout" error and aborts. The time a client
+ * holds the stream by not reading does not count as upstream silence. A separate
  * active lifetime budget never resets on bytes and surfaces
  * "stream active timeout" when exceeded.
  *
@@ -1156,7 +1224,6 @@ export function pipeWithDisconnect(
   // first time real content is observed -- reuses the exact classifier
   // (createStreamContentWatcher) createDisconnectAwareStream already trusts
   // for its own end-of-stream #8649 empty-content check.
-  let contentStallTimer: ReturnType<typeof setTimeout> | null = null;
   let contentStallFired = false;
   const upstreamContentWatcher = createStreamContentWatcher();
   const upstreamContentDecoder = new TextDecoder();
@@ -1232,16 +1299,9 @@ export function pipeWithDisconnect(
     return `bytes=${stallBytes} events=${stallEvents} top=${top} reasoning_open=${hasOpenReasoning(stallTail) ? "yes" : "no"}`;
   };
 
-  const clearContentStall = () => {
-    if (contentStallTimer) {
-      clearTimeout(contentStallTimer);
-      contentStallTimer = null;
-    }
-  };
-  const armContentStall = () => {
-    if (contentStallTimeoutMs <= 0 || contentStallFired) return;
-    contentStallTimer = setTimeout(() => {
-      contentStallTimer = null;
+  const contentStallWatchdog = createStallWatchdog(
+    contentStallTimeoutMs,
+    () => {
       contentStallFired = true;
       const stallSummary = formatStallSummary();
       const stallError = new StreamStallError(
@@ -1263,7 +1323,23 @@ export function pipeWithDisconnect(
       } catch (e) {
         console.debug(`[STREAM-HANDLER] content stall watchdog abort failed:`, e);
       }
-    }, contentStallTimeoutMs);
+    },
+    "timer"
+  );
+  const clearContentStall = contentStallWatchdog.clear;
+  const armContentStall = () => {
+    if (!contentStallFired) contentStallWatchdog.arm();
+  };
+  // A full client queue stops the reads from the provider, so neither silence clock may count.
+  // The active cap keeps running: it bounds how long a client can hold the provider open.
+  const onClientHold = (held: boolean) => {
+    if (held) {
+      stallWatchdog.pause();
+      contentStallWatchdog.pause();
+    } else {
+      stallWatchdog.resume();
+      contentStallWatchdog.resume();
+    }
   };
 
   // A request-signal abort calls the inner controller directly (bound in
@@ -1371,6 +1447,7 @@ export function pipeWithDisconnect(
       highWaterMark: opts.highWaterMark,
       permitsEmptyTurn: () => hasTrustedEmptyTurn(providerResponse),
       emptyTurnDiagnostics: () => getEmptyTurnDiagnostics(providerResponse),
+      onClientHold,
     }
   );
 }

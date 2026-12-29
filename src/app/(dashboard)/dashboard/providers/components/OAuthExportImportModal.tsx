@@ -12,6 +12,7 @@ import {
   TableRow,
 } from "@omniroute/ui-kit/table";
 import { Button, Checkbox, FileTrigger, Modal, Select } from "@/shared/components";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 
 interface OAuthExportImportModalProps {
   isOpen: boolean;
@@ -169,7 +170,7 @@ export function OAuthExportImportModal({
           imported: 0,
           failed: toImport.length,
           total: toImport.length,
-          errorLines: [data?.error ?? `HTTP ${res.status}`],
+          errorLines: [extractApiErrorMessage(data, `HTTP ${res.status}`)],
         });
         return;
       }

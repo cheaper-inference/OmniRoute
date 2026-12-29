@@ -22,14 +22,13 @@ OmniRoute **združuje** nakonfigurované pripojenia do jedného koncového bodu.
 
 Títo poskytovatelia majú v auditovanom katalógu opakujúcu sa, bezkľúčovú alebo neobmedzenú cestu voľného prístupu. „Uncapped“ znamená, že nie je zverejnený token cap; Stále môžu platiť limity sadzby, súbežnosti, účtu, regiónu a pravidiel:
 
-| Poskytovateľ      | Modelky                                                                                             | Kvóta                                                                                                                                        | Ako sa pripojiť                                                                          |
-| ----------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 a ďalšie                                                | Auditovaný katalóg odhaduje zdieľaný mesačný fond 25 000 tokenov                                                                             | OAuth/account ; ToS označené `avoid` v katalógu                                          |
-| **Opeľovanie**    | Súčasná bezkľúčová modelová sada; niektoré predchádzajúce modely sú ukončené alebo sa vyžadujú kľúč | Bezkľúčový; žiadny zverejnený token cap                                                                                                      | Žiadne poverenia poskytovateľa pre bezkľúčové modely                                     |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 a ďalšie                                | Bezplatný kľúč API (bez obmedzenia sadzby, bez karty);** každá požiadavka je zaprotokolovaná** na výskum (odhlásiť sa na logfare.ai/consent) | Okamžitý kľúč na logfare.ai/register; ToS/privacy na logfare.ai/tos a logfare.ai/privacy |
-| **Cloudflare AI** | Katalóg pracovníkov AI                                                                              | Auditovaný fond odhaduje ~ 23 miliónov tokens/month zo zverejnených jednotiek využitia (katalóg auditovaný 23. 11. 2026)                     | Cloudflare účet a poverenia API                                                          |
-| **Gemini**        | Gemini Flash rodina                                                                                 | Variabilné limity sadzieb project/model ; v nadpise nie je zahrnutý žiadny pevný mesačný tokenový grant                                      | kláves Google AI Studio API ; skontrolujte aktívne limity projektu                       |
-| **Groq**          | modely Llama, GPT-OSS a Qwen                                                                        | Auditované odhady fondu ~ 24 miliónov tokens/month (4 kryty na model, auditovaný katalóg 23.11.2026)                                         | kľúč Groq API ; platia limity sadzieb                                                    |
+| Poskytovateľ      | Modelky                                                                                             | Kvóta                                                                                                                    | Ako sa pripojiť                                                    |
+| ----------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 a ďalšie                                                | Auditovaný katalóg odhaduje zdieľaný mesačný fond 25 000 tokenov                                                         | OAuth/account ; ToS označené `avoid` v katalógu                    |
+| **Opeľovanie**    | Súčasná bezkľúčová modelová sada; niektoré predchádzajúce modely sú ukončené alebo sa vyžadujú kľúč | Bezkľúčový; žiadny zverejnený token cap                                                                                  | Žiadne poverenia poskytovateľa pre bezkľúčové modely               |
+| **Cloudflare AI** | Katalóg pracovníkov AI                                                                              | Auditovaný fond odhaduje ~ 23 miliónov tokens/month zo zverejnených jednotiek využitia (katalóg auditovaný 23. 11. 2026) | Cloudflare účet a poverenia API                                    |
+| **Gemini**        | Gemini Flash rodina                                                                                 | Variabilné limity sadzieb project/model ; v nadpise nie je zahrnutý žiadny pevný mesačný tokenový grant                  | kláves Google AI Studio API ; skontrolujte aktívne limity projektu |
+| **Groq**          | modely Llama, GPT-OSS a Qwen                                                                        | Auditované odhady fondu ~ 24 miliónov tokens/month (4 kryty na model, auditovaný katalóg 23.11.2026)                     | kľúč Groq API ; platia limity sadzieb                              |
 
 ### Registračné granty a kredity špecifické pre poskytovateľa
 
@@ -107,28 +106,6 @@ Pripojte niekoľko poskytovateľov, ktorých podmienky a model ochrany osobných
 
 ---
 
-## Pochádza z dsh „Náš bezplatný model“
-
-Doplnok [dsh-our-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model) pre hostiteľa agenta dsh dosahuje dva upstreamy. OmniRoute už má poskytovateľa pre každého, ale iba jeden z nich je voľná cesta v OmniRoute:
-
-| Zásuvný pruh | Proti prúdu                               | poskytovateľ OmniRoute      | Zadarmo v OmniRoute? | Ako sa pripojiť                                                               |
-| ------------ | ----------------------------------------- | --------------------------- | -------------------- | ----------------------------------------------------------------------------- |
-| Kilový kanál | Kilo AI brána (`api.kilo.ai/api/gateway`) | `kilo-gateway` (alias `kg`) | áno                  | Kľúč API je voliteľný: ak chcete použiť voľný fond brány, nechajte ho prázdny |
-| Voľný pruh   | OpenCode Zen (`opencode.ai`)              | `opencode-zen`              | Nie                  | Váš vlastný kľúč OpenCode API od [opencode.ai/zen](https://opencode.ai/zen)   |
-
-**Kilo.** Volajte bezplatný fond ako `kilo-gateway/<model>` alebo `kg/<model>`, napríklad `kg/kilo-auto/free` (bezplatný automatický smerovač Kilo) alebo jeden z modelov `:free` brány. Voľná sada sa otáča; `kilo-gateway` prechádza cez identifikátory modelov, ktoré nie sú vo vstavanom zozname OmniRoute, takže model, ktorý brána dnes uvádza, možno zavolať skôr, ako ho zahrnie katalóg. Na bezplatných modelových kartách spoločnosti Kilo sa uvádza, že výzvy môže poskytovateľ upstream zaznamenať a použiť na zlepšenie svojich služieb, takže neposielajte citlivé údaje.
-
-**OpenCode.** Voľný pruh pluginu je bezkľúčová ponuka OpenCode. OmniRoute neposkytuje túto ponuku ako bezplatný prístup:
-
-- Bezkľúčový poskytovateľ OpenCode od OmniRoute bol odstránený na žiadosť operátora OpenCode(pozri [Odstránení poskytovatelia](../reference/REMOVED_PROVIDERS.md) ).
-- [Dokumentácia koncového bodu](https://opencode.ai/v2/docs/console/models/#endpoints)OpenCode spája svoje bezplatné chatové ponuky s vlastným klientom OpenCode, takže OmniRoute ich nepočíta ani neoznačuje ako bezplatné.
-
-ID modelu, ktorý doplnok zobrazuje, ako napríklad `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` a `nemotron-3.5-lightning-free`, sú v katalógu `opencode-zen`. Prepojte `opencode-zen` s vlastným kľúčom OpenCode, aby ste ich mohli používať v súlade s podmienkami účtu OpenCode.
-
-**Lokálny port doplnku.** Doplnok môže vystaviť svoje modely na lokálnom porte kompatibilnom s OpenAI (predvolené `18899`). Akýkoľvek takýto koncový bod možno pridať ako [vlastného poskytovateľa kompatibilného s OpenAI](../guides/USER_GUIDE.md#custom-openai-compatible-providers), ale OmniRoute nenainštaluje, nespustí ani neaktualizuje doplnok a doplnok rozhodne, ktorý upstream splní každú požiadavku. Vyššie uvedené obmedzenia OpenCode sa vzťahujú na ponuku OpenCode bez ohľadu na to, ktorý klient odošle požiadavku.
-
----
-
 ## Správne čítanie katalógu
 
 - `NOAUTH` znamená, že OmniRoute od vás nepožaduje prihlasovací údaj poskytovateľa; nezaručuje však dostupnosť, ochranu súkromia ani neobmedzenú kapacitu.
@@ -174,8 +151,8 @@ kvótu alebo zásady prístupu poskytovateľa.
 
 | Metrické                             |                 Aktuálna auditovaná hodnota | Výklad                                                                         |
 | ------------------------------------ | ------------------------------------------: | ------------------------------------------------------------------------------ |
-| Opakovaný vyčíslený grant            | **~ 111 miliónov bezplatných tokens/month** | Zdieľané fondy sa počítajú raz; nezahŕňa nelimitovaných poskytovateľov zo sumy |
-| Prvý mesiac s grantmi na registráciu |           **~ 111 miliónov za prvý mesiac** | Opakujúci sa súčet plus jednorazové a opakujúce sa kredity                     |
+| Opakovaný vyčíslený grant            | **~ 135 miliónov bezplatných tokens/month** | Zdieľané fondy sa počítajú raz; nezahŕňa nelimitovaných poskytovateľov zo sumy |
+| Prvý mesiac s grantmi na registráciu |           **~ 266 miliónov za prvý mesiac** | Opakujúci sa súčet plus jednorazové a opakujúce sa kredity                     |
 
 Ide o odhady z celého katalógu naprieč samostatnými oprávnenými účtami, nie o kvótu poskytnutú OmniRoute alebo predpoveď pre novú inštaláciu. Vaša využiteľná kapacita závisí od poskytovateľov, ku ktorým sa pripájate, a ich aktuálnych podmienok. Hodnoty sú vypočítané z `open-sse/config/freeModelCatalog.ts`; deduplikáciu fondu, príznaky ToS, ukončené položky a metodiku prihlásenia a kreditu nájdete v [príručke Free Tiers Reference](../reference/FREE_TIERS.md).
 

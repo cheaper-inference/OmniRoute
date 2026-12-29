@@ -18,6 +18,7 @@ import { fetchWithConnectionProxy } from "../connectionProxyFetch.ts";
 import { throttleQuotaFetch } from "../quotaFetchThrottle.ts";
 import { getCodexBackendIdentityHeaders } from "../../config/codexClient.ts";
 import { getFieldValue } from "./scalars.ts";
+import { codexCredentialBindingMismatch } from "./codexCredentialBinding.ts";
 import {
   applyCodexAccountHeaders,
   CODEX_PAT_REPLACEMENT_MESSAGE,
@@ -64,6 +65,22 @@ export async function getCodexUsage(
   providerSpecificData: Record<string, unknown> = {},
   connectionId?: string
 ) {
+  // Keep credential preflight outside the quota fetcher: existing quota
+  // handling has a strict complexity ratchet and must not grow a new branch.
+  const mismatch = codexCredentialBindingMismatch(accessToken, providerSpecificData);
+  if (mismatch) {
+    return {
+      message: "Codex OAuth token identity does not match this connection; re-authenticate it.",
+    };
+  }
+  return fetchCodexUsageUnchecked(accessToken, providerSpecificData, connectionId);
+}
+
+async function fetchCodexUsageUnchecked(
+  accessToken?: string,
+  providerSpecificData: Record<string, unknown> = {},
+  connectionId?: string
+) {
   try {
     // Use persisted workspace ID from OAuth - NO FALLBACK
     const accountId =
@@ -85,6 +102,10 @@ export async function getCodexUsage(
     }
     applyCodexAccountHeaders(headers, providerSpecificData);
 
+    // The 20 s bound starts when the request is dispatched, after the quota throttle
+    // gate, so a queued read is not aborted before it is sent.
+    const fetchUsage: CodexUsageFetch = (input, init) =>
+      codexUsageFetch(input, { ...init, signal: AbortSignal.timeout(20_000) });
     let response: Response | null;
     if (connectionId) {
       // Keep the gate immediately adjacent to the network boundary, after proxy
@@ -97,11 +118,11 @@ export async function getCodexUsage(
           method: "GET",
           headers,
         },
-        { fetchFn: codexUsageFetch, beforeFetch: throttleQuotaFetch }
+        { fetchFn: fetchUsage, beforeFetch: throttleQuotaFetch }
       );
     } else {
       await throttleQuotaFetch();
-      response = await codexUsageFetch(CODEX_CONFIG.usageUrl, {
+      response = await fetchUsage(CODEX_CONFIG.usageUrl, {
         method: "GET",
         headers,
       });

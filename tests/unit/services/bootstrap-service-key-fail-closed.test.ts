@@ -24,9 +24,12 @@ delete process.env.STORAGE_ENCRYPTION_KEY;
 
 const core = await import("../../../src/lib/db/core.ts");
 const { upsertVersionManagerTool } = await import("../../../src/lib/db/versionManager.ts");
+const { getServiceModels, saveServiceModels } =
+  await import("../../../src/lib/db/serviceModels.ts");
 const { getSupervisor, unregisterSupervisor } =
   await import("../../../src/lib/services/registry.ts");
 const { bootstrapEmbeddedServices } = await import("../../../src/lib/services/bootstrap.ts");
+const { ServiceSupervisor } = await import("../../../src/lib/services/ServiceSupervisor.ts");
 
 before(() => {
   core.resetDbInstance();
@@ -58,4 +61,51 @@ test("a service whose stored key cannot be decrypted is not supervised", async (
 
   assert.equal(getSupervisor("mux"), null, "mux must not run with a fallback credential");
   assert.notEqual(getSupervisor("9router"), null, "services with a readable key still register");
+});
+
+test("installed services auto-start only in the standard edition", async (t) => {
+  const originalEdition = process.env.OMNIROUTE_STORE_EDITION;
+  t.after(() => {
+    unregisterSupervisor("llmlingua");
+    if (originalEdition === undefined) delete process.env.OMNIROUTE_STORE_EDITION;
+    else process.env.OMNIROUTE_STORE_EDITION = originalEdition;
+  });
+
+  const start = t.mock.method(
+    ServiceSupervisor.prototype,
+    "start",
+    async function (this: InstanceType<typeof ServiceSupervisor>) {
+      return this.getStatus();
+    }
+  );
+  const info = t.mock.method(console, "info", () => {});
+  await upsertVersionManagerTool({ tool: "llmlingua", status: "installed", autoStart: true });
+  saveServiceModels("llmlingua", [{ id: "persisted-model" }]);
+  saveServiceModels("mux", [{ id: "model-with-unreadable-service-key" }]);
+
+  process.env.OMNIROUTE_STORE_EDITION = "1";
+  await bootstrapEmbeddedServices();
+  await bootstrapEmbeddedServices();
+  assert.equal(start.mock.callCount(), 0);
+  assert.deepEqual(getServiceModels("llmlingua"), [{ id: "persisted-model", available: false }]);
+  assert.deepEqual(getServiceModels("mux"), [
+    { id: "model-with-unreadable-service-key", available: false },
+  ]);
+  assert.equal(
+    info.mock.calls.filter(({ arguments: args }) =>
+      args.includes("[Services] Auto-start is disabled in the Microsoft Store edition.")
+    ).length,
+    1
+  );
+
+  unregisterSupervisor("llmlingua");
+  saveServiceModels("llmlingua", [{ id: "persisted-model" }]);
+  delete process.env.OMNIROUTE_STORE_EDITION;
+  await bootstrapEmbeddedServices();
+  assert.equal(start.mock.callCount(), 1);
+  assert.deepEqual(
+    getServiceModels("llmlingua"),
+    [{ id: "persisted-model", available: true }],
+    "standard-edition bootstrap must not mark stored models as unavailable"
+  );
 });

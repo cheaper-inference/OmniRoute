@@ -607,28 +607,29 @@ post_install() {
 
 ### Omgevingsvariabelen
 
-| Variabel                                | Standaard                   | Beschrijving                                                                                                                                                         |
-| --------------------------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                            | _(automatisch gegenereerd)_ | JWT ondertekeningsgeheim — automatisch gegenereerd bij de eerste run en voortgezet in `server.env`; stel dit expliciet in als de gegevensmap kortstondig is          |
-| `INITIAL_PASSWORD`                      | _(uitgeschakeld)_           | Eerste inlogwachtwoord. npm/source installaties beginnen met `CHANGEME`: vervang het. Niet ingesteld: introductiewizard                                              |
-| `DATA_DIR`                              | `~/.omniroute`              | Gegevensmap (db, gebruik, logs)                                                                                                                                      |
-| `PORT`                                  | raamwerk standaard          | Servicepoort (`20128` in voorbeelden)                                                                                                                                |
-| `HOSTNAME`                              | raamwerk standaard          | Bind host (Docker is standaard `0.0.0.0`)                                                                                                                            |
-| `NODE_ENV`                              | runtime-standaard           | Stel `production` in voor implementatie                                                                                                                              |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128`    | Publieke basis URL verscheen op het dashboard en werd zichtbaar op de server (vervangt de oudere `BASE_URL`)                                                         |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`     | Cloud-synchronisatie-eindpunt basis URL (vervangt verouderde `CLOUD_URL`)                                                                                            |
-| `API_KEY_SECRET`                        | _(automatisch gegenereerd)_ | HMAC geheim voor gegenereerde API sleutels — wordt automatisch gegenereerd bij de eerste keer uitvoeren en blijft bestaan in `server.env`                            |
-| `REQUIRE_API_KEY`                       | `false`                     | Bearer API sleutel afdwingen op `/v1/*`                                                                                                                              |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                     | Sta geauthenticeerde dashboardgebruikers toe om op verzoek de volledige opgeslagen API sleutelwaarden te onthullen                                                   |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                        | Verversingsfrequentie aan de serverzijde voor in de cache opgeslagen Provider Limits-gegevens; UI vernieuwingsknoppen activeren nog steeds handmatige synchronisatie |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                     | Schakel automatische SQLite snapshots vóór writes/import/restore uit; handmatige back-ups werken nog steeds                                                          |
-| `APP_LOG_TO_FILE`                       | `true`                      | Maakt uitvoer van applicatie- en auditlogboeken naar schijf mogelijk                                                                                                 |
-| `AUTH_COOKIE_SECURE`                    | `false`                     | Forceer `Secure` auth cookie (achter HTTPS reverse proxy)                                                                                                            |
-| `CLOUDFLARED_BIN`                       | uitgeschakeld               | Gebruik een bestaand binair `cloudflared` -bestand in plaats van een beheerde download                                                                               |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                     | Transport voor beheerde Quick Tunnels (`http2`, `quic` of `auto`)                                                                                                    |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                       | Node.js -heaplimiet in MB                                                                                                                                            |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                        | Max. promptcache-items                                                                                                                                               |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                       | Max. semantische cache-items                                                                                                                                         |
+| Variabel                                       | Standaard                                         | Beschrijving                                                                                                                                                           |
+| ---------------------------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                                   | _(automatisch gegenereerd)_                       | JWT ondertekeningsgeheim — automatisch gegenereerd bij de eerste run en voortgezet in `server.env`; stel dit expliciet in als de gegevensmap kortstondig is            |
+| `INITIAL_PASSWORD`                             | _(uitgeschakeld)_                                 | Eerste inlogwachtwoord. Leeg in `.env.example`, dus npm/source -installaties starten zonder en de onboarding-wizard vraagt erom                                        |
+| `DATA_DIR`                                     | `~/.omniroute`                                    | Gegevensmap (db, gebruik, logs)                                                                                                                                        |
+| `PORT`                                         | raamwerk standaard                                | Servicepoort (`20128` in voorbeelden)                                                                                                                                  |
+| `HOSTNAME`                                     | raamwerk standaard                                | Bind host (Docker is standaard `0.0.0.0`)                                                                                                                              |
+| `NODE_ENV`                                     | runtime-standaard                                 | Stel `production` in voor implementatie                                                                                                                                |
+| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                          | Publieke basis URL verscheen op het dashboard en werd zichtbaar op de server (vervangt de oudere `BASE_URL`)                                                           |
+| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                           | Cloud-synchronisatie-eindpunt basis URL (vervangt verouderde `CLOUD_URL`)                                                                                              |
+| `API_KEY_SECRET`                               | _(automatisch gegenereerd)_                       | HMAC geheim voor gegenereerde API sleutels — wordt automatisch gegenereerd bij de eerste keer uitvoeren en blijft bestaan in `server.env`                              |
+| `REQUIRE_API_KEY`                              | `false`                                           | Bearer API sleutel afdwingen op `/v1/*`                                                                                                                                |
+| `ALLOW_API_KEY_REVEAL`                         | `false`                                           | Sta geauthenticeerde dashboardgebruikers toe om op verzoek de volledige opgeslagen API sleutelwaarden te onthullen                                                     |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                              | Verversingsfrequentie aan de serverzijde voor in de cache opgeslagen Provider Limits-gegevens; UI vernieuwingsknoppen activeren nog steeds handmatige synchronisatie   |
+| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _(volgt `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`)_ | Vernieuwingsfrequentie aan de serverzijde voor in de cache opgeslagen Provider Limits-gegevens op API-sleutelverbindingen (niet-OAuth); unset volgt het OAuth interval |
+| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                           | Schakel automatische SQLite snapshots vóór writes/import/restore uit; handmatige back-ups werken nog steeds                                                            |
+| `APP_LOG_TO_FILE`                              | `true`                                            | Maakt uitvoer van applicatie- en auditlogboeken naar schijf mogelijk                                                                                                   |
+| `AUTH_COOKIE_SECURE`                           | `false`                                           | Forceer `Secure` auth cookie (achter HTTPS reverse proxy)                                                                                                              |
+| `CLOUDFLARED_BIN`                              | uitgeschakeld                                     | Gebruik een bestaand binair `cloudflared` -bestand in plaats van een beheerde download                                                                                 |
+| `CLOUDFLARED_PROTOCOL`                         | `http2`                                           | Transport voor beheerde Quick Tunnels (`http2`, `quic` of `auto`)                                                                                                      |
+| `OMNIROUTE_MEMORY_MB`                          | `512`                                             | Node.js -heaplimiet in MB                                                                                                                                              |
+| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                              | Max. promptcache-items                                                                                                                                                 |
+| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                             | Max. semantische cache-items                                                                                                                                           |
 
 Voor de volledige referentie van de omgevingsvariabele, zie [README](../README.md).
 
@@ -665,7 +666,7 @@ Voor de volledige referentie van de omgevingsvariabele, zie [README](../README.m
 
 **xAI (`xai/`)** — Grok native: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — Door de EU gehost: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral gaat Codestral met pensioen op 31-12-2026; OmniRoute verwerpt het met 410 vanaf die datum)
+**Mistral (`mistral/`)** — Door de EU gehost: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (met pensioen op 30-04-2027; gebruik `mistral/mistral-large-4`), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral gaat met Codestral op 31-12-2026 met pensioen; OmniRoute wijst het af met 410 vanaf die datum)
 
 **Verbijstering (`pplx/`)** — Zoek-uitgebreid: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
@@ -683,11 +684,11 @@ Voor de volledige referentie van de omgevingsvariabele, zie [README](../README.m
 
 **Ollama -wolk (`ollama-cloud/`)** : `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Wolk `gemini/`)** : Live gesynchroniseerd per API sleutel van Google — geen statische lijst. Sluit een sleutel aan** Dashboard → aanbieders** gebruik dan** Beschikbare modellen** om de huidige catalogus te importeren (bijvoorbeeld `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
+**Gemini (Google Wolk `gemini/`)** : Live gesynchroniseerd per API sleutel van Google — geen statische lijst. Sluit een sleutel aan** Dashboard → aanbieders** gebruik dan** Beschikbare modellen** om de huidige catalogus te importeren (bijv. `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
 
 #### Vertex AI met standaardreferenties voor applicaties
 
-ADC is standaard uitgeschakeld. Stel eerst `OMNIROUTE_VERTEX_ADC=true` in op de server: het laat een sleutelloze Vertex-verbinding de eigen Google Cloud-identiteit van de OmniRoute host gebruiken.
+ADC is standaard uitgeschakeld. Zet eerst `OMNIROUTE_VERTEX_ADC=true` op de server: het laat een sleutelloze Vertex-verbinding de eigen Google Cloud-identiteit van de OmniRoute host gebruiken.
 
 Voor een lokale OmniRoute server voert u deze opdrachten uit als de gebruiker die de server beheert:
 
@@ -733,6 +734,12 @@ Opmerkingen:
 - OpenRouter en OpenAI/Anthropic-compatible providers worden beheerd vanuit** Beschikbare modellen** alleen. Handmatig toevoegen, importeren en automatisch synchroniseren komen allemaal in dezelfde lijst met beschikbare modellen terecht, dus er is geen aparte sectie Aangepaste modellen voor die providers.
 - De** Aangepaste modellen** sectie is bedoeld voor providers die geen beheerde importen van beschikbare modellen beschikbaar stellen.
 
+### Ingebouwde Anthropic met een aangepast Berichten-eindpunt
+
+Om een ingebouwd**Anthropic** API-sleutelverbinding via een gateway, bewerk de verbinding, kies** Geavanceerd: basis URL overschrijven** en voer het volledige Berichten-eindpunt van de gateway in, bijvoorbeeld `https://gateway.example/v1/messages?deployment=blue`. OmniRoute gebruikt die URL voor verzoeken en voor de verbindingscontrole. Het voegt alleen `beta=true` toe als de query geen `beta` parameter heeft en laat de rest van de query zoals geschreven, zodat een ondertekende URL blijft werken. Een URL die niet parseert, of die niet `http` of `https` is, mislukt het verzoek in plaats van terug te vallen op `api.anthropic.com`.
+
+Het eindpunt is alleen van toepassing op API sleutels. Een Claude OAuth token (`sk-ant-oat…`) op deze verbinding behoudt Anthropic's eigen eindpunt. Installatietokens horen bij de Claude Code-provider, zie [Claude Code met een `claude setup-token` token](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
+
 ### Aangepaste OpenAI-compatibele providers
 
 Elke gateway die de OpenAI API spreekt (een zelf-gehoste proxy, vLLM, een aggregator van derden) kan worden toegevoegd als zijn eigen providerknooppunt:
@@ -762,10 +769,12 @@ Deze sleutels gaan in de `providerSpecificData` van een verbinding (bijvoorbeeld
 
 - `toolNameMaxLength` (geheel getal, 1–1024) — voor OpenAI -chat-compatibele verbindingen waarvan de gateway lange toolnamen afwijst. Langere namen worden als korte aliassen verzonden en in het antwoord hersteld. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go en Muse Code hebben al aliasnamen van meer dan 64 tekens zonder instelling. Een verbindingswaarde vervangt de standaardwaarde van Azure OpenAI /Azure AI Foundry (een Azure-verbinding achter een striktere gateway) en stelt de limiet in voor een aangepast compatibel knooppunt; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go en Muse Code behouden hun registerlimiet en negeren deze.
 - `quotaEndpoint` — het quota/credits eindpunt van de gateway, lees voor de dashboardquotastrook en quotabewuste routering. Werkt op zowel OpenAI- als Anthropic-compatibele verbindingen; de volledige vorm is gedocumenteerd in `open-sse/services/usage/openaiCompatible.ts`.
+- `cache.cacheControlPassthrough`: stel dit in op `"openai-format"` om `cache_control` markers van clients te behouden in verzoeken in OpenAI-indeling, voor upstreams die deze accepteren, zoals LiteLLM of Anthropic-compatibele proxy's. Het is standaard uitgeschakeld. OpenAI-compatibele verbindingen hebben het ook in het dashboard, zoals** Passthrough voor cachecontrole** in de dialoogvensters Verbinding toevoegen en bewerken. Die optie is op zichzelf niet voldoende. Met** Beheer van clientcache** op automatisch (de standaardinstelling) worden markeringen alleen bewaard voor Claude -codeverzoeken, en alleen wanneer de verbinding ook `cache.supportsPromptCaching` instelt op `true`, zoals in het onderstaande voorbeeld. Om ze voor elke klant te bewaren, kiest u** Altijd behouden** in plaats van. `PUT` vervangt het hele `cache` object, dus stuur beide sleutels.
 
 ```json
 {
   "toolNameMaxLength": 64,
+  "cache": { "supportsPromptCaching": true, "cacheControlPassthrough": "openai-format" },
   "quotaEndpoint": {
     "url": "https://gateway.example.com/key/info",
     "auth": "bearer",
@@ -778,7 +787,7 @@ Deze sleutels gaan in de `providerSpecificData` van een verbinding (bijvoorbeeld
 
 ### OmniRoute peers aan elkaar koppelen
 
-Een andere OmniRoute gateway kan worden toegevoegd als een** Aangepaste OpenAI-compatibel** aanbieder. Gebruik de `/v1` basis URL van de peer en een speciale API sleutel met de minste bevoegdheden die door die peer is uitgegeven.
+Een andere OmniRoute gateway kan worden toegevoegd als** Aangepaste OpenAI-compatibel** aanbieder. Gebruik de `/v1` basis URL van de peer en een speciale API sleutel met de minste bevoegdheden die door die peer is uitgegeven.
 
 Voor wederkerige ketens of ketens met meerdere hops schakelt u de opt-in-lusbeveiliging in op elke gateway:
 
@@ -907,7 +916,7 @@ Configureer via** Dashboard → Instellingen → Routing** . Het dashboard legt 
 - `p2c` (Kracht van twee keuzes)
 - `least-used` en `cost-optimized`
 - `auto` — scoregestuurd voor alle kandidaten
-- `lkgp` (Last Known Good Provider) — pint naar de laatste succesvolle provider en valt vervolgens terug op de regels
+- `lkgp` (Last Known Good Provider) — pint naar de laatste succesvolle provider en valt vervolgens terug op regels
 - `context-optimized` — probeert eerst het model met het grootste bekende contextvenster
 - `context-relay` — prioriteitsvolgorde plus een samenvatting van de overdracht wanneer het gesprek naar een ander account wordt verplaatst
 
@@ -921,7 +930,7 @@ X-Session-Id: your-session-key
 
 OmniRoute accepteert ook `x_session_id` en retourneert de effectieve sessiesleutel in `X-OmniRoute-Session-Id`.
 
-Als u Nginx gebruikt en headers met onderstrepingstekens verzendt, schakelt u het volgende in:
+Als u Nginx gebruikt en headers in onderstrepingsformulier verzendt, schakelt u het volgende in:
 
 ```nginx
 underscores_in_headers on;
@@ -1025,8 +1034,7 @@ OmniRoute implementeert veerkracht op providerniveau met vijf componenten:
    - **Basis afkoeling** — Standaard cooldown-venster voor opnieuw te proberen upstream-fouten
    - **Gebruik Upstream-tips voor opnieuw proberen** — Eert gezaghebbende `Retry-After` of reset hints indien gegeven
    - **Maximale uitstelstappen** — Maximaal exponentieel uitstelniveau voor herhaalde fouten
-
-3. **Leverancier van stroomonderbreker** — Volgt end-to-end providerfouten, markeert een provider die is verslechterd op de geconfigureerde waarschuwingsdrempel en opent de onderbreker wanneer de geconfigureerde foutdrempel wordt bereikt:
+3. **Leverancier van stroomonderbreker** — Volgt end-to-end providerfouten, markeert een provider die degradeert op de geconfigureerde waarschuwingsdrempel en opent de onderbreker wanneer de geconfigureerde foutdrempel wordt bereikt:
    - **Afbraakdrempel** — Opeenvolgende providerfouten voordat `DEGRADED` wordt ingevoerd
    - **Mislukkingsdrempel** — Opeenvolgende providerfouten voordat `OPEN` wordt ingevoerd
    - **Time-out opnieuw instellen** — Tijdvenster voordat de provider opnieuw wordt getest
@@ -1041,7 +1049,7 @@ OmniRoute implementeert veerkracht op providerniveau met vijf componenten:
 
 4. **Wacht op afkoeling** — Als elke kandidaat-verbinding al aan het afkoelen is, kan OmniRoute wachten op de eerste cooldown en hetzelfde clientverzoek automatisch opnieuw proberen.
 
-5. **Automatische detectie van frequentielimiet** — Wanneer upstream-providers expliciete wachtvensters retourneren, overschrijven deze hints de afkoelperiode van de lokale verbinding wanneer de instelling is ingeschakeld.
+5. **Automatische detectie van frequentielimiet** — Wanneer upstream-providers expliciete wachtvensters retourneren, overschrijven deze hints de cooldown van de lokale verbinding wanneer de instelling is ingeschakeld.
 
 **Pro-tip:** Gebruik de** Gezondheid** pagina om live provideronderbrekers te inspecteren en opnieuw in te stellen na een storing. De pagina Veerkracht verandert alleen de configuratie.
 
@@ -1090,7 +1098,7 @@ De instellingenpagina is georganiseerd in** 7 tabbladen** voor eenvoudige naviga
 | **Algemeen**     | Hulpmiddelen voor systeemopslag, standaardgedrag, zichtbaarheid van eindpunttunnels                                                                                                                   |
 | **Verschijning** | Themabediening (light/dark/system), zichtbaarheid in de zijbalk, paneelschakelaars voor Cloudflare/Tailscale/ngrok tunnelkaarten                                                                      |
 | **AI**           | Denkbudget (passthrough / auto-strip / custom / adaptive — zie [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), globale systeemprompt, prompt cache-statistieken                                         |
-| **Beveiliging**  | Login/Password instellingen, IP toegangscontrole, API -authenticatie voor `/models`, providerblokkering, prompt-injectiebescherming                                                                   |
+| **Beveiliging**  | Login/Password instellingen, IP toegangscontrole, API -authenticatie voor `/models`, providerblokkering, prompt-injectiebewaking                                                                      |
 | **Routering**    | Globale routeringsstrategie (eerst vullen / Round Robin / P2C / willekeurig / minst gebruikt / kostengeoptimaliseerd), aliassen voor wildcard-modellen, fallback-ketens, standaard combo-instellingen |
 | **Weerstand**    | Verzoekwachtrij, cooldown van verbinding, configuratie van provideronderbrekers en wachten op cooldown-gedrag                                                                                         |
 | **Geavanceerd**  | Globale proxyconfiguratie (HTTP/SOCKS5), proxy-overschrijvingen per provider                                                                                                                          |
@@ -1152,7 +1160,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 **Tekst-naar-spraak (`POST /v1/audio/speech`)** aanbieders:
 
-- `openai/` (tts-1, tts-1-hd)
+- `openai/` (OpenAI sluit zijn spraakmodellen af op 06-01-2027)
 - `hyperbolic/`
 - `deepgram/` (Aura)
 - `nvidia/` (Ekster TTS)
@@ -1188,7 +1196,7 @@ Algemene combo-standaardinstellingen kunnen worden ingesteld** Dashboard → -in
 
 Combo-optimalisaties zonder latentie zijn opt-in. Vertrekken** Optimalisaties zonder latentie** uitgeschakeld om te voorkomen dat deze latentiefuncties terugvaldoelen tegenwerken, doelen overslaan op basis van TTFT geschiedenis of terugvalverzoeken comprimeren; waardoor het geconfigureerde hedging, voorspellende TTFT skips en proactieve fallback-compressie mogelijk maakt om routing/request getrouwheid in te ruilen voor een lagere staartlatentie.
 
-Uitzetten** Redeneringstokenbuffer** wanneer upstream-providers strikte `max_tokens` / `maxOutputTokens` limieten vereisen. Indien ingeschakeld, voegt combo-routing alleen redeneringsmodelruimte toe voor modellen met een bekende uitvoerlimiet en laat de clienttokenlimiet ongewijzigd wanneer de veilig gebufferde waarde die limiet zou overschrijden. Als de clientlimiet al boven een bekende limiet ligt, beperkt OmniRoute deze tot die limiet voordat het upstream-verzoek wordt verzonden.
+Uitzetten** Redeneringstokenbuffer** wanneer upstream-providers strikte `max_tokens` / `maxOutputTokens` limieten vereisen. Indien ingeschakeld, voegt combo-routing alleen redeneringsmodelruimte toe voor modellen met een bekende uitvoerlimiet en laat de clienttokenlimiet ongewijzigd wanneer de veilige gebufferde waarde die limiet zou overschrijden. Als de clientlimiet al boven een bekende limiet ligt, beperkt OmniRoute deze tot die limiet voordat het upstream-verzoek wordt verzonden.
 
 ---
 
@@ -1209,19 +1217,19 @@ Toegang via** Dashboard → Gezondheid** . Realtime overzicht van de systeemstat
 
 ---
 
-## 🤖 Automatische routering (zonder configuratie)
+## 🤖 Automatische routering (Zero-config)
 
-OmniRoute wordt geleverd met een **scoregestuurde automatische router** die voor elk verzoek het beste model kiest uit alle verbonden providers — zonder dat u een combinatie hoeft te onderhouden. Verstuur het verzoek gewoon met een van de `auto/*`-prefixen en OmniRoute stelt direct een virtuele combinatie samen, waarbij kandidaten worden beoordeeld op latentie, kosten, succespercentage, geschiktheid voor de context, geschiktheid van het model voor de taak, recente fouten, quota en de status van de circuitbreaker.
+OmniRoute wordt geleverd met een** scoregestuurde auto-router** dat het beste model kiest voor elk verzoek bij elke verbonden provider — geen combo om te onderhouden. Stuur gewoon het verzoek met een van de `auto/*` voorvoegsels en OmniRoute zal direct een virtuele combo samenstellen, waarbij kandidaten worden beoordeeld op latentie, kosten, succespercentage, contextfit, modelgeschiktheid voor de taak, recente mislukkingen, quota en status van de stroomonderbreker.
 
-| Prefix         | Optimaliseert voor                                                                                           |
-| -------------- | ------------------------------------------------------------------------------------------------------------ |
-| `auto`         | Evenwichtige standaardinstelling (latentie × kosten × succespercentage)                                      |
-| `auto/coding`  | Programmeertaken: geeft de voorkeur aan Claude, GPT-5, GLM, Kimi, Qwen Coder en DeepSeek-coders              |
-| `auto/cheap`   | Laagste $/token, accepteert een hogere latentie                                                              |
-| `auto/fast`    | Laagste latentie, negeert kosten                                                                             |
-| `auto/offline` | Alleen lokale providers (Ollama, vLLM, llama.cpp) — nuttig voor fysiek geïsoleerde omgevingen                |
-| `auto/smart`   | Redeneerkwaliteit voorop (Opus, GPT-5 xhigh, R1, GLM 5.1 reasoning)                                          |
-| `auto/lkgp`    | "Laatst bekende werkende provider" — gebruikt de laatste succesvolle provider en valt daarna terug op regels |
+| Voorvoegsel    | Optimaliseert voor                                                                                                                                |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`         | Evenwichtige standaard (latentie × kosten × succespercentage)                                                                                     |
+| `auto/coding`  | Codeertaken: geeft de voorkeur aan Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek -codeerders                                                     |
+| `auto/cheap`   | Laagste $/token, accepteert hogere latentie                                                                                                       |
+| `auto/fast`    | Laagste latentie, negeert de kosten                                                                                                               |
+| `auto/offline` | Is voorstander van quota en tarieflimiet (`offline-friendly` pakket). Niet alleen lokaal: verzoeken gaan nog steeds naar uw aangesloten providers |
+| `auto/smart`   | Redeneerkwaliteit eerst (Opus, GPT-5 xhigh, R1, GLM 5.1 redenering)                                                                               |
+| `auto/lkgp`    | 'Laatst bekende goede aanbieder' — pint naar de laatste succesvolle aanbieder en valt vervolgens terug op de regels                               |
 
 Voorbeeld:
 
@@ -1236,7 +1244,7 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   }'
 ```
 
-De automatische router wordt volledig beschreven in [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — inclusief hoe u de wegingsfactoren voor scores aanpast, providers op een blokkeerlijst plaatst en routeringsbeslissingen bekijkt via **Dashboard → Auto Combo**.
+De auto-router wordt volledig beschreven in [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — inclusief het afstemmen van scoregewichten, het op de zwarte lijst zetten van providers en het inspecteren van routeringsbeslissingen in** Dashboard → Automatische combo** .
 
 ---
 

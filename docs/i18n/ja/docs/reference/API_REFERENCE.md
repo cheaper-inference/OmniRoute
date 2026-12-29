@@ -82,16 +82,31 @@ Content-Type: application/json
 | `Idempotency-Key`        | リクエスト | 重複排除キー（5 秒間のウィンドウ）                                                                                                                                                                                                                                                                                                                                                        |
 | `X-Request-Id`           | リクエスト | 代替の重複排除キー                                                                                                                                                                                                                                                                                                                                                                        |
 | `x-omniroute-connection` | リクエスト | 単一モデルのリクエストを、その ID のプロバイダー接続（アカウント）1 つに固定 — [リクエストごとのアカウント固定](#account-pinning-per-request) を参照                                                                                                                                                                                                                                      |
+| `x-omniroute-priority`   | リクエスト | ローカル リソースのプレッシャー下で延期できる作業の場合は、 `background` (大文字と小文字を区別しない) に設定します。省略されたヘッダーまたはその他の値では、対話型の優先順位が使用されます。                                                                                                                                                                                              |
 | `X-OmniRoute-Cache`      | レスポンス | `HIT` または `MISS`（非ストリーミング）                                                                                                                                                                                                                                                                                                                                                   |
 | `X-OmniRoute-Idempotent` | レスポンス | 重複排除された場合は `true`                                                                                                                                                                                                                                                                                                                                                               |
 | `X-OmniRoute-Progress`   | レスポンス | 進行状況の追跡が有効な場合は `enabled`                                                                                                                                                                                                                                                                                                                                                    |
 | `X-OmniRoute-Session-Id` | 応答       | OmniRoute が使用した有効なセッション ID                                                                                                                                                                                                                                                                                                                                                   |
 | `X-OmniRoute-Request-Id` | 応答       | リクエスト相関 ID（判明している場合）                                                                                                                                                                                                                                                                                                                                                     |
-| `X-OmniRoute-Version`    | 応答       | OmniRoute のビルドバージョン（常に存在）                                                                                                                                                                                                                                                                                                                                                  |
+| `X-OmniRoute-Version`    | 応答       | OmniRouteビルド バージョン、有効な資格情報で承認された、またはAPIキーを必要としないインスタンスで許可されたすべてのクライアントAPIリクエストに対する応答。ルートに到達する前に拒否されたリクエストは取得されません。 CORSプリフライト、 WebSocket接続、またはAPIブリッジ自体からのエラーも発生しません。                                                                                  |
 | `X-OmniRoute-Cost-Saved` | 応答       | HIT 時にキャッシュによって回避された USD 額（キャッシュヒット時のみ）                                                                                                                                                                                                                                                                                                                     |
-| `X-OmniRoute-Decision`   | 応答       | ルーティングトレース: `strategy=<name>; provider=<alias>; latency_ms=<n>`（`<name>` はコンボ戦略、コンボ以外のリクエストでは `single`） — 完了応答には常に存在                                                                                                                                                                                                                            |
+| `X-OmniRoute-Decision`   | 応答       | ルーティング トレース: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>`はコンボ戦略、または非コンボ リクエストの場合は`single` )。上流の応答の前に応答が開かれない限り、完了応答で送信されます (以下の注を参照)                                                                                                                                                              |
+
+> **`X-OmniRoute-Decision`が見つからない場合:** 1 秒 (一部の遅いプロバイダーと`/v1/messages`上のClaudeコードの場合は 15 秒) 経過しても応答がないストリーミング リクエストは、アップストリームの応答前に`200`とキープアライブ フレームを取得するため、ルートを記述するヘッダーは送信できなくなります。デフォルトではオフになっている`OMNIROUTE_NONSTREAM_KEEPALIVE_MS`よりも長く待機する非ストリーミング要求にも同じことが当てはまります。どちらの場合も`X-OmniRoute-Version`が送信されます。
+
+> **労力の再マップ:** OmniRoute Claudeターゲットの`reasoning_effort`を下げると (それがないモデルでは`max`または`xhigh`から`high`に、 `minimal`から`none`に、何も考えないことを意味します)、応答には`X-OmniRoute-Effort-Applied: requested=<effort>; effective=<effort>`が含まれます。要求どおりに努力を続けた場合、ヘッダーはありません。
 
 > Nginx に関する注意: アンダースコアを含むヘッダー（例: `x_session_id`）に依存する場合は、`underscores_in_headers on;` を有効にしてください。
+
+リソースの負荷が高い場合、ゲートウェイはバックグラウンド リクエストを遮断し、インタラクティブなリクエストは通常のアドミッション ルールに従います。重大なプレッシャーがかかると、バックグラウンドのリクエストはキャパシティを待たずに拒否されます。バックグラウンド圧力応答は、 `error.code`が`resource_pressure`に設定され、 `error.reason` `background_shed`に設定され、 `Retry-After`ヘッダーを含むHTTP `503`を返します。
+
+#### Gemini Web メッセージ ストリームの再試行
+
+Gemini Web に直接ルーティングされる認証済みストリーミング`POST /v1/messages`リクエストの場合は、明示的な`Idempotency-Key`と安定した`x-claude-code-session-id`を送信します。 `metadata.user_id`内の通常のClaudeコード セッションIDも機能します。再試行するには、両方の識別子、同じリクエスト本文、および圧縮ディレクティブを繰り返します。意図的な新しいターンのために新しいキーを送信します。
+
+OmniRoute Anthropicイベント フレームを解放する前に、完了した応答をバッファリングします。構成された冪等性ウィンドウでの再試行では、別のモデルを生成することなく、同じフレーム、ツールIDs 、および`X-OmniRoute-Idempotent: true`を使用した停止理由を再生できます。メモリ内の受信は、認証されたAPIキー、セッション、モデル、およびリクエストに限定され、デフォルトで 5 秒間 (最大 1 分) 継続し、応答ごとに 1 MiB制限があります。各プロセスは、最大 64 件の最近の応答をキャッシュします。合計予算 8 MiBには、有効な予約と、期間終了後に既存のウェイターが保持する領収書も含まれます。キャンセルされた応答または不完全な応答は再試行できます。受信バジェットがいっぱいの場合でも、ターンは実行され、通常どおりストリーミングされますが、 OmniRouteその受信を保存しないため、再試行すると新しい応答が生成されます。サイズ制限を超える応答は、ツール出力が送信される前にエラーで終了します。トランスポートは独自のキープアライブ ping を送信できます。
+
+この再生は、対象となるダイレクトGemini Web ストリームに適用されます。ログなし、キャッシュなし、ストアなし、進行状況追跡および機密応答マスキング要求は、このリプレイをバイパスします。どのツール呼び出しを実行するかは、呼び出し元のクライアントが決定します。
 
 #### リクエストごとのアカウント固定
 
@@ -125,6 +140,8 @@ Claude Code は `ANTHROPIC_CUSTOM_HEADERS` を通じてカスタムヘッダー�
 
 出典: `src/sse/handlers/chat.ts`（ヘッダーの読み取り）、`src/sse/services/auth.ts` および
 `src/sse/services/sessionAffinityPin.ts`（固定の解除とプールに存在しない場合の確認）。
+
+> **削除されたリクエストフィールド:**上流の400/422リクエスト フィールドを拒否し、 OmniRouteリクエスト フィールドを使用せずに再試行すると、応答にはドロップされたフィールド名がカンマ区切りで並べ替えられた`X-OmniRoute-Dropped-Fields`が含まれます (たとえば、 `seed, service_tier`; メッセージごとのフィールドは`messages.*.<name>`と読み取られます)。名前のみがリストされ、値はリストされず、何もドロップされなかった場合は存在しません。ストリーミング応答と非ストリーミング応答の両方にこれが含まれます。
 
 > **コストテレメトリヘッダー:** ストリーミング以外の成功応答には、`X-OmniRoute-Response-Cost`（USD、小数点以下 10 桁固定。無料または価格未設定の場合は `0.0000000000`）、`X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`、`X-OmniRoute-Model`、`X-OmniRoute-Provider`、`X-OmniRoute-Latency-Ms`、`X-OmniRoute-Cache-Hit`、`X-OmniRoute-Fallback-Attempts`（0 より大きい場合のみ）に加え、`X-OmniRoute-Request-Id` および `X-OmniRoute-Version` からなる `X-OmniRoute-*` コストテレメトリセットも含まれます。これらはチャット補完、`/v1/responses`、`/v1/messages`、**メディアエンドポイント** — `/v1/embeddings`、`/v1/images/generations`、`/v1/audio/speech`、`/v1/audio/transcriptions`、`/v1/rerank`、`/v1/videos/generations`、`/v1/music/generations`、`/v1/moderations` — によって出力されます（常にコストは `0`）。メディアのコストは、価格情報が利用可能な場合はモダリティごと（画像 1 枚あたり、秒あたり、文字あたり、検索単位あたり）に計算され、それ以外の場合は `0` になります（フェイルオープン）。
 
@@ -330,10 +347,7 @@ NVIDIA NIM、Cloudflare Workers AI）では、最大 4 件を同時に実行し�
 `n` の上限は 10 です。いずれかの呼び出しが失敗した場合、リクエスト全体が失敗します。ファンアウト形式の一覧は
 `open-sse/handlers/imageGeneration/fanOut.ts` の `SINGLE_IMAGE_FANOUT_FORMATS` にあります。
 
-Codex GPT Image モデル（`codex/gpt-image-*`）は PNG のみを返します。アップストリームは
-`jpeg` または `webp` が要求された場合でも、PNG バイトを伴って `200` を返します。その他の
-`output_format`（`webp`、`jpeg`、...）を指定したリクエストは、黙って無視されるのではなく HTTP 400 で拒否されます。省略するか
-`png` を送信してください。`output_compression` は転送されません。
+Codex GPTイメージ モデル (`codex/gpt-image-*`) はPNGのみを返します。アップストリームは、 `jpeg`または`webp`が要求された場合でも、 PNGバイトで`200`応答します。他の`output_format` (`webp`、 `jpeg`、...) を使用したリクエストは、黙って無視されるのではなく、 HTTP 400 で拒否されます。省略するか、 `png`を送信してください。 `output_compression`は転送されません。アップストリームがイメージ ツール (`tool_usage.image_gen`) のトークン使用状況を報告すると、入力トークンと出力トークンが通話ログに記録されます。これらはイメージ応答や使用量アカウンティングには追加されません。
 
 ZenMux は既存の API キー接続を再利用し、`zenmux/` または `zm/` プレフィックスを受け付けます。
 
@@ -393,13 +407,20 @@ Content-Type: application/json
 `mistral-ocr-latest`）は登録済みのプロバイダーに解決され、`model` を省略した場合は
 Mistral（`mistral-ocr-latest`）がデフォルトになります。登録済みプロバイダー（`open-sse/config/ocrRegistry.ts`）:
 
-| Provider id                   | Model id                          | `model` value                                               | Notes                                                                                                                                                                                                                    |
-| ----------------------------- | --------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `mistral`                     | `mistral-ocr-latest`              | `mistral/mistral-ocr-latest` (or bare `mistral-ocr-latest`) | 同期処理 — 単一の上流呼び出しからレスポンスが直接返されます。                                                                                                                                                            |
-| `azure-document-intelligence` | `prebuilt-read`                   | `azure-document-intelligence/prebuilt-read`                 | 非同期の上流処理（`analyze` + ポーリング）— 下記を参照してください。                                                                                                                                                     |
-| `vertex-deepseek-ocr`         | self-deployed (no built-in model) | `vertex-deepseek-ocr/<your-deployed-model-id>`              | 独自の Vertex AI Model Garden DeepSeek-OCR エンドポイント（`openapi/chat/completions` 形式）を介した同期処理。Google は 2026-10-21 にマネージド `deepseek-ocr-maas` を廃止したため (#20423)、その ID は 400 を返します。 |
+| プロバイダーID                | モデルID                                             | `model`値                                                     | 注意事項                                                                                                                                                                                                          |
+| ----------------------------- | ---------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mistral`                     | `mistral-ocr-latest`                                 | `mistral/mistral-ocr-latest` (または裸の`mistral-ocr-latest`) | 同期—応答は単一のアップストリーム呼び出しから直接返されます。                                                                                                                                                     |
+| `azure-document-intelligence` | `prebuilt-read`                                      | `azure-document-intelligence/prebuilt-read`                   | 非同期アップストリーム (`analyze` +ポーリング) —以下を参照。                                                                                                                                                      |
+| `nutrient`                    | `text`, `structure`, `understand`, `agentic`, `auto` | `nutrient/<model>`                                            | 同期。 `data:` URLsのみを受け入れます。                                                                                                                                                                           |
+| `unstructured`                | `balanced`, `best`                                   | `unstructured/<model>`                                        | 同期、またはアップストリームが`202`に応答したときに+ポーリングを送信します。 `data:` URLsのみを受け入れます。                                                                                                     |
+| `llamaparse`                  | `fast`, `cost_effective`, `agentic`, `agentic_plus`  | `llamaparse/<model>`                                          | 非同期アップストリーム ( +ポーリングを送信)。 `data:` URLsのみを受け入れます。                                                                                                                                    |
+| `datalab`                     | `lite`, `fast`, `balanced`, `accurate`               | `datalab/<model>`                                             | 非同期アップストリーム ( +ポーリングを送信)。 `data:` URLsのみを受け入れます。                                                                                                                                    |
+| `ocr-space`                   | `1`、 `2`、 `3` (OCRエンジン)                        | `ocr-space/<engine>`                                          | 同期。 `http(s)`および`data:` URLsを受け入れます。                                                                                                                                                                |
+| `vertex-deepseek-ocr`         | 自己展開型 (内蔵モデルなし)                          | `vertex-deepseek-ocr/<your-deployed-model-id>`                | 同期、独自の Vertex AI Model Garden DeepSeek-OCR エンドポイント (`openapi/chat/completions`形状) 経由。 Google 2026 年 10 月 21 日 (#20423) にマネージド`deepseek-ocr-maas`を廃止したため、ID は 400 を返します。 |
 
-3 つのプロバイダーはすべて、同じ Mistral 形式の本文で応答します。
+Nutrient、Unstructed、 LlamaParse、Datalab、およびOCR.space はそれぞれAPIキー接続を使用します。プロバイダーが受け入れないドキュメント入力は、アップストリーム呼び出しの前に 400 を返します。
+
+すべてのプロバイダーは同じミストラル型ボディで応答します (`usage_info`アップストリームのレポート内容によって異なります)。
 
 ```json
 {
@@ -418,6 +439,10 @@ Azure Document Intelligence の `analyze` API は非同期です。初期リク�
 試行回数の上限に達した後も操作が実行中の場合は `504` を返します。最終的な Azure のレスポンスは、
 呼び出し元に返される前に Mistral で使用されるものと同じ `pages`/`markdown` 形式に正規化されるため、
 クライアントコードでプロバイダーごとの特別な処理を行う必要はありません。
+
+### LlamaParseと Datalab のポーリング フロー
+
+LlamaParseと Datalab もドキュメントを非同期で処理しますが、ヘッダーではなく応答本文でジョブを返します。ハンドラーは、最大 30 回の試行の間 2 秒ごとにLlamaParseポーリングし、最大 300 回の試行の間 1 秒ごとに Datalab をポーリングします。失敗したジョブは`502`を返し、最後の試行後にまだ実行中のジョブは`504`を返します。ポーリングにはプロバイダー キーが含まれるため、 OmniRoute 、ドキュメントを受信したのと同じオリジン上のポーリングと結果URLsのみに従います。他のオリジンは`502`を返します。
 
 ### Vertex AI DeepSeek OCR の認証とエンドポイント解決
 
@@ -469,7 +494,7 @@ OmniRoute がモデルの価格を把握している場合、エントリには 
 - **クレジット従量制のプロバイダー**（Kiro など）は、トークン単位ではなくリクエスト単位で課金します。これらのエントリには、以前から存在する 100 万トークンあたりの数値フィールドが残され、トークン単位の文字列フィールドはありません。
 - **バリアント**（推論エフォート ID、思考なしのエイリアス、検出用およびゲートウェイ用ミラー）は、ルーティング先モデルの価格をコピーします。
 - フィールドには基本料金のみが含まれます。長文コンテキストのティア（数値の `long_context` フィールド）やサービスティアの乗数（Codex の fast や flex など）によって、`prompt` や `completion` が変わることはありません。
-- このオブジェクトは、`x-api-key` と `anthropic-version` を使用する Anthropic 形式のリクエストを含め、すべての認証方式で同一です（レスポンスは `{ "object": "list", "data": [...] }` のままです）。実装: `src/app/api/v1/models/catalogPricing.ts`。
+- オブジェクトは、 `x-api-key`および`anthropic-version`を使用した Anthropic スタイルのリクエストを含む、すべての認証スタイルで同じです (応答は`{ "object": "list", "data": [...] }`ままです)。実装: `src/app/api/v1/models/catalogPricing.ts`。
 
 ### モデル ID のプレフィックス（`?prefix=`）
 
@@ -487,7 +512,7 @@ GET /v1/models?prefix=canonical    # 完全なプロバイダー ID プレフィ
 | `alias`     | `cc/claude-sonnet-4-6`                                       | モデルごとに 1 エントリ。個別のエイリアスを持たないプロバイダーもエントリを出力するため、何も失われません。                                                                                       |
 | `canonical` | `claude/claude-sonnet-4-6`                                   | 完全なプロバイダー ID プレフィックスの下に、モデルごとに 1 エントリ。個別のエイリアスを持たないプロバイダー（例: `antigravity/…`、`agy/…`）も、ここで単一の ID を出力するため、何も失われません。 |
 
-`dual` モードのミラーは、クエリパラメーターがなくても、プライマリ ID を指す `parent` フィールドによって識別できます。
+`dual` -modeミラーは、クエリ パラメーターなしでも認識できます。これには、プライマリ ID を指す`parent`フィールドが含まれます。既存のモデルのオペレーター定義のメタデータ (表示名やトークン制限など) は、両方のフォームがアドバタイズされるときに両方の行に適用されます。公開された ID やカタログの表示ルールは変更されません。応答では、行を区別するために重複した表示名を接頭辞として付けることができます。
 
 モデルピッカーを表示するクライアントは `?prefix=alias` をリクエストしてください。これは [OmniCopilot VS Code 拡張機能](../guides/VSCODE-COPILOT.md)で使用されています。
 
@@ -551,11 +576,10 @@ API キーのモデル権限は引き続き独立して適用されます。デ�
 
 ### 思考なしモデルのバリアント
 
-思考機能に対応する Claude モデルでは、`/v1/models` に、ID が
-`claude-3-omniroute-no-thinking/` で始まる**思考なし**バリアントも掲載されます。
+思考可能なClaudeモデルの場合、 `/v1/models`は**何も考えていない**ID の先頭に`no-think/`が付くバリアント:
 
 ```
-claude-3-omniroute-no-thinking/<provider>/<model>
+no-think/<provider>/<model>
 ```
 
 この ID を選択すると（たとえば、常に `thinking` ブロックを付加する Claude Code 設定で）、
@@ -656,84 +680,116 @@ curl --fail-with-body "$OMNIROUTE_BASE_URL/v1/music/generations" \
 
 ## 互換性エンドポイント
 
-| Method | Path                                      | Format                               |
-| ------ | ----------------------------------------- | ------------------------------------ |
-| POST   | `/v1/chat/completions`                    | OpenAI                               |
-| POST   | `/v1/messages`                            | Anthropic                            |
-| POST   | `/v1/responses`                           | OpenAI Responses                     |
-| POST   | `/v1/embeddings`                          | OpenAI                               |
-| POST   | `/v1/images/generations`                  | OpenAI Images                        |
-| POST   | `/v1/images/edits`                        | OpenAI Images（編集／インペイント）  |
-| POST   | `/v1/videos/generations`                  | OpenAIスタイルの動画生成             |
-| POST   | `/v1/music/generations`                   | OpenAIスタイルの音楽生成             |
-| POST   | `/v1/audio/transcriptions`                | OpenAI Audio（STT）                  |
-| POST   | `/v1/audio/speech`                        | OpenAI TTS（音声ボディを返却）       |
-| POST   | `/v1/rerank`                              | Cohere／Voyageスタイルのリランク     |
-| POST   | `/v1/classify`                            | Jina classify（`api.jina.ai`）       |
-| POST   | `/v1/segment`                             | Jina segmenter（`segment.jina.ai`）  |
-| POST   | `/v1/moderations`                         | OpenAI Moderations                   |
-| POST   | `/v1/systemone`                           | System One型付き判定                 |
-| POST   | `/v1/decisions`                           | OpenAI Decisions（ネイティブ）       |
-| GET    | `/v1/systemone/models`                    | 判定モデルカタログ                   |
-| GET    | `/v1/models`                              | OpenAI                               |
-| POST   | `/v1/models/query`                        | フィルター済みモデル候補一覧         |
-| POST   | `/v1/messages/count_tokens`               | Anthropic                            |
-| GET    | `/v1beta/models`                          | Gemini                               |
-| POST   | `/v1beta/models/{...path}`                | Gemini generateContent               |
-| POST   | `/v1/api/chat`                            | Ollama                               |
-| GET    | `/api/v1/vscode/{token}/`                 | OpenAIカタログエイリアス             |
-| GET    | `/api/v1/vscode/{token}/models`           | OpenAIモデルエイリアス               |
-| POST   | `/api/v1/vscode/{token}/chat/completions` | OpenAIトークン化エイリアス           |
-| POST   | `/api/v1/vscode/{token}/responses`        | OpenAI Responsesトークン化エイリアス |
-| POST   | `/api/v1/vscode/{token}/api/chat`         | Ollamaトークン化エイリアス           |
-| GET    | `/api/v1/vscode/{token}/api/tags`         | Ollamaタグトークン化エイリアス       |
+| 方法 | パス                                      | 形式                                         |
+| ---- | ----------------------------------------- | -------------------------------------------- |
+| POST | `/v1/chat/completions`                    | OpenAI                                       |
+| POST | `/v1/messages`                            | Anthropic                                    |
+| POST | `/v1/responses`                           | OpenAI応答                                   |
+| GET  | `/v1/responses/{id}`                      | バックグラウンド応答ステータス               |
+| POST | `/v1/responses/{id}/cancel`               | バックグラウンド応答をキャンセルする         |
+| POST | `/v1/responses/{id}/steer`                | Codexアプリとサーバーの方向を変える          |
+| POST | `/v1/embeddings`                          | OpenAI                                       |
+| POST | `/v1/images/generations`                  | OpenAI画像                                   |
+| POST | `/v1/images/edits`                        | OpenAI画像 (edit/inpaint)                    |
+| POST | `/v1/videos/generations`                  | OpenAI スタイルのビデオ生成                  |
+| POST | `/v1/music/generations`                   | OpenAI スタイルの音楽生成                    |
+| POST | `/v1/audio/transcriptions`                | OpenAIオーディオ (STT)                       |
+| POST | `/v1/audio/speech`                        | OpenAI TTS (オーディオ本体を返します)        |
+| POST | `/v1/rerank`                              | Cohere/Voyage-styleリランク                  |
+| POST | `/v1/classify`                            | ジナ分類 (`api.jina.ai`)                     |
+| POST | `/v1/segment`                             | ジナ セグメンター (`segment.jina.ai`)        |
+| POST | `/v1/moderations`                         | OpenAIモデレーション                         |
+| POST | `/v1/systemone`                           | システム 1 の型による決定                    |
+| POST | `/v1/decisions`                           | OpenAI決定 (ネイティブ)                      |
+| GET  | `/v1/systemone/models`                    | 意思決定モデルのカタログ                     |
+| GET  | `/v1/models`                              | OpenAI                                       |
+| POST | `/v1/models/query`                        | フィルタリングされたモデルの候補リスト       |
+| POST | `/v1/messages/count_tokens`               | Anthropic                                    |
+| GET  | `/v1beta/models`                          | Gemini                                       |
+| POST | `/v1beta/models/{...path}`                | Gemini generateContent                       |
+| POST | `/v1/api/chat`                            | Ollama                                       |
+| GET  | `/api/v1/vscode/{token}/`                 | OpenAIカタログ エイリアス                    |
+| GET  | `/api/v1/vscode/{token}/models`           | OpenAIモデルのエイリアス                     |
+| POST | `/api/v1/vscode/{token}/chat/completions` | OpenAIトークン化されたエイリアス             |
+| POST | `/api/v1/vscode/{token}/responses`        | OpenAIレスポンスのトークン化されたエイリアス |
+| POST | `/api/v1/vscode/{token}/api/chat`         | Ollamaトークン化されたエイリアス             |
+| GET  | `/api/v1/vscode/{token}/api/tags`         | Ollamaタグのトークン化されたエイリアス       |
 
-すべての POST ルートは同じ形式に従います。`Bearer your-api-key` と、Zodで検証されるJSONボディ（`v1RerankSchema`、`v1ModerationSchema`、`v1AudioSpeechSchema` など。`src/shared/validation/schemas.ts` を参照）です。スキーマ検証に失敗した場合は4xxが返されます。
+すべてのPOSTルートは同じ形状に従います: `Bearer your-api-key` + Zod で検証されたJSON本体 (`v1RerankSchema`、 `v1ModerationSchema`、 `v1AudioSpeechSchema`など、 `src/shared/validation/schemas.ts`を参照)。スキーマ障害が発生すると 4xx が返されます。
 
-`Authorization: Bearer ...` を付加できないクライアント向けに、OmniRouteは、クエリ文字列による互換性指定（`?token=...`、`?apiKey=...`、`?api_key=...`、`?key=...`）または、以下に記載する専用の `/api/v1/vscode/{token}/...` エンドポイントを介して、URL内でのAPIキー指定も受け付けます。
+`Authorization: Bearer ...`を接続できないクライアントの場合、 OmniRouteクエリ文字列の互換性 (`?token=...`、 `?apiKey=...`、 `?api_key=...`、 `?key=...`) または以下に説明する専用の`/api/v1/vscode/{token}/...`エンドポイントを介してURL内のAPIキーも受け入れます。
 
 ```bash
-# リランク（クラウドレジストリプロバイダー、または "<prefix>/<model>" 形式のOpenAI互換プロバイダーノード）
+# Rerank (cloud registry provider, or an OpenAI-compatible provider node as "<prefix>/<model>")
 POST /v1/rerank      { "model": "jina-ai/jina-reranker-v3.5", "query": "...", "documents": ["..."] }
 
-# Jina classify（Foundation APIの認証情報）
+# Jina classify (Foundation API credentials)
 POST /v1/classify    { "model": "jina-embeddings-v5-text-small", "input": ["..."], "labels": ["a", "b"] }
 
 # Jina segmenter
 POST /v1/segment     { "content": "...", "return_chunks": true }
 
-# Jina search（s.jina.ai、プロバイダーエイリアス：jina-search、jina-ai、jina）
+# Jina search (s.jina.ai; provider aliases: jina-search, jina-ai, jina)
 POST /v1/search      { "query": "...", "provider": "jina-search" }
 
-# モデレーション
+# Moderations
 POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 
-# TTS — audio/mpeg（または要求された形式）のボディを返却
-POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
+# TTS — returns audio/mpeg (or requested format) body
+POST /v1/audio/speech { "model": "<provider>/<tts-model>", "input": "Hello", "voice": "alloy" }
 
-# Soniox TTSでは言語と音声が必要です。`language` のデフォルトは "en" です。指定された
-# voiceがない場合、またはOpenAIの標準音声名（alloy、nova、…）の場合は "Adrian" になります
+# Soniox TTS requires a language and a voice: `language` defaults to "en"; a missing
+# voice or an OpenAI stock voice name (alloy, nova, …) becomes "Adrian"
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
-# 画像編集（マルチパート）
+# Vercel AI Gateway TTS: "vercel-ai-gateway/<creator>/<model>" or "vag/<creator>/<model>", on the same
+# API key connection as chat; response_format is mp3 (default), wav, opus, aac, flac or pcm
+POST /v1/audio/speech { "model": "vag/spacexai/grok-tts", "input": "Hello" }
+
+# Local Ollama TTS (Ollama 0.40.9 or newer, no key). The address is fixed at localhost:11434, so
+# OmniRoute in a container needs host networking to reach an Ollama on the host. Returns wav by default;
+# response_format "pcm" returns raw audio/L16, and formats other than wav, pcm and mp3 return 400
+# ("mp3" is accepted, but the audio comes back as wav)
+POST /v1/audio/speech { "model": "ollama-local/phonon", "input": "Hello" }
+
+# Image edit (multipart)
 POST /v1/images/edits  -F image=@input.png -F prompt="..." -F mask=@mask.png
 
-# 動画／音楽生成（プロバイダー接頭辞付きモデルID）
+# Video / music generation (provider-prefixed model id)
 POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **プロバイダーノードの再ランク付け:** `POST /v1/rerank` は、`<node-prefix>/<model>` として指定された OpenAI 互換プロバイダーノード（oMLX、vLLM、Infinity、ゲートウェイ背後の TEI など）にもルーティングされます。ループバックノード（`localhost`、`127.0.0.1`、`172.16.0.0/12`）は常に対象となり、オペレーターが `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` に列挙したホスト名（例: `http://reranker:8080/v1` のような Docker/Compose サービス名）も対象となります。これらは常に直接呼び出され、`HTTP(S)_PROXY` や接続に固定されたプロキシを経由することはありません。その他のホスト上にあるノード（LAN 上のマシンや Tailscale ピア）は、オペレーターが `RERANK_REMOTE_PROVIDER_NODES` 機能フラグを有効にし、かつノードのベース URL がプロバイダーの外向き URL ポリシー（`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`）を通過した場合にのみ対象となります。メモリエンジンの再ランク付けステップはループバック経由でこのルートを呼び出すため、Memory 設定の `rerankProviderModel` にも同じルールが適用されます。
+> **プロバイダー ノードを再ランク付けします。** `POST /v1/rerank` OpenAI 互換のプロバイダー ノードにもルーティングします
+> (oMLX、 vLLM、 Infinity 、ゲートウェイの背後にあるTEI ) は`<node-prefix>/<model>`としてアドレス指定されます。ループバック
+> ノード (`localhost`、 `127.0.0.1`、 `172.16.0.0/12`) は常に適格であり、ホスト名も同様です。
+> `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS`の演算子リスト (たとえば、次のようなDocker/Composeサービス名)
+> `http://reranker:8080/v1`として;これらは直接呼び出され、 `HTTP(S)_PROXY`や a
+> 接続の固定されたプロキシ）。他のノード
+> ホスト— LANボックス、またはTailscaleピア— 、オペレーターが有効にした場合にのみ適格です。
+> `RERANK_REMOTE_PROVIDER_NODES`機能フラグ**そして**ノードのベースURLがプロバイダーを渡す
+> アウトバウンドURLポリシー (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`)。
+> メモリ エンジンの再ランク ステップでは、このルートが呼び出されます。
+> ループバックなので、同じルールがメモリ設定の`rerankProviderModel`に適用されます。
 >
-> **ローカルサーバーの形式:** ノードは `<base>/v1/rerank` で呼び出され、404 の場合は `<base>/rerank`（Infinity、TEI）で呼び出されます。アップストリームのボディには Cohere/OpenAI 形式（`documents`、`return_documents`）と TEI 形式（`texts`、`return_text`）の両方が含まれ、アップストリームのレスポンスは Cohere エンベロープに正規化されます。TEI の単純な `[{index, score, text}]`、軽量ゲートウェイからの `{results: [{index, score}]}`、Voyage 形式の `{data: [...]}` はすべて、スコア順に並べ替えられ、`top_n` 件に制限された `{results: [{index, relevance_score, document?}]}` としてクライアントに返されます。
+> **ローカルサーバーの形状:**ノードは`<base>/v1/rerank`で呼び出され、404 では`<base>/rerank`で呼び出されます。
+> (無限大、 TEI)。上流の本文には、両方のCohere/OpenAIスペル (`documents`、
+> `return_documents`) とTEIスペル (`texts`、 `return_text`)、およびアップストリーム応答は次のようになります。
+> Cohereエンベロープに正規化: TEIの裸の`[{index, score, text}]`、 `{results: [{index, score}]}`
+> from thin gateways, and Voyage-style `{data: [...]}` all come back to the client as
+> `{results: [{index, relevance_score, document?}]}`、スコア順に並べ替えられ、 `top_n`で上限が設定されます。
 
-> **プロバイダーノードの検出:** OpenAI 互換プロバイダーノード上のモデルは、ノードプレフィックスの下にある `GET /v1/models` に表示されます。エンドポイントメタデータを持たない行（ローカルの `/v1/models` 一覧に典型的なもの）は、ノードの `apiType` を継承します。そのため、`embeddings` ノードのモデルはデフォルトでチャットになるのではなく `type: "embedding"` となり、`rerank` ノードのモデルは `type: "rerank"` となります。同期された行または手動で追加された行に明示的な `supportedEndpoints` がある場合は、引き続きそちらが優先されます。
+> **プロバイダーノードの検出:** OpenAI 互換プロバイダー ノード上のモデルは`GET /v1/models`に表示されます
+> ノードプレフィックスの下にあります。エンドポイントメタデータを持たない行 (ローカル`/v1/models`リストに典型的)
+> ノードの`apiType`継承するため、 `embeddings`ノードのモデルは`type: "embedding"`および
+> `rerank`ノードのモデルは、デフォルトではチャットではなく`type: "rerank"`です。明示的な
+> 同期された行または手動で追加された行の`supportedEndpoints`が引き続き優先されます。
 
 ### 型付き判定
 
 判定モデルは、テキストを生成する代わりに、較正された確率を用いて型付きの質問に回答します。これらは決してチャットモデルではなく、2 つのワイヤー形式が相互に変換されることもありません。
 
-- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }`（TypeSafe Jev、OpenRouter decisions、Cloudflare Workers AI、ローカル Ollama）。
+- `POST /v1/systemone` —システム 1 `{ model, state, questions: { <id>: … } }` (TypeSafe Jev、 OpenRouter Decision、 Cloudflare Workers AI、ローカルOllama、Nace、Liquid AI、 LunaRoute)。 Nace は`nace/drex-max-v1.2`と`nace/drex-max-finance`を提供します。液体AI決定モデルは`liquid/`プレフィックス (たとえば`liquid/d1.2`) を使用し、 LunaRoute `lunaroute/clef-flash`と`lunaroute/djev`を提供します (`lr/`も機能します)。それぞれが独自の接続のAPIキーを使用します。
 - `POST /v1/decisions` — `openai` 接続によって提供されるネイティブ OpenAI Decisions `{ model, input, questions: [...] }`。モデルは `openai/gpt-6-luna` です（裸の `gpt-6-luna` も使用できます）。回答は質問の順序で返され、変更されません。
 - `GET /v1/systemone/models` — 両方の種類を含む 1 つのカタログです。各行には `api_format`（`systemone` または `decisions`）が示されます。`limit` / `after` によって最終リストをページングします。`X-OmniRoute-Catalog-Status` ヘッダーには `complete`、`partial`、または `unavailable`（503）が設定されます。
 
@@ -751,6 +807,29 @@ POST /v1/decisions {
 
 `/v1/decisions` では、認証情報が読み取られる前に、API キーのモデル許可リスト、`decisions` エンドポイントカテゴリ、予算、接続スコープが確認されます。認証情報には、キーのスコープ内に保存された `openai` 接続が使用されます（環境キーは決して使用されません）。接続のベース URL は、認証情報、クエリ、フラグメントを含まず、この OmniRoute を指していない `http(s)` URL である場合にのみ尊重されます。呼び出しは、`decision` 自動ルーター（[AUTO-COMBO](../routing/AUTO-COMBO.md)）と同じ保護されたトランスポートを通過します。リトライは行わず、リダイレクトもせず、タイムアウトは 5 秒、回答の上限は 64 KB です（これを超える回答は 502 になります）。リクエストボディの上限は 4 MiB です。各呼び出しでは新しい `Idempotency-Key` が送信されます。エラーにはアップストリームのステータスのみが含まれ、アップストリームのボディ、URL、キー、プロンプトは決して含まれません。
 
+### バックグラウンド応答と永続的な応答
+
+永続モードでは、サポートされているモデルが 1 つの応答リクエストを最大 24 時間推論し続けることができます。リクエストがない限りオフになっており、使用率が高くなる可能性があります。これは、 `openai`接続および[Codexアプリサーバー プロバイダー](../guides/CODEX-APP-SERVER-PROVIDER.md#persistent-mode)で動作します。
+
+```bash
+POST /v1/responses {
+  "model": "openai/<model>",
+  "input": "...",
+  "persistent_mode": true,
+  "background": true
+}
+```
+
+OpenAI接続の場合、 OmniRoute `persistent_mode: true` `reasoning.experimental.persistent.deadline: "24h"`に変換し、 `clock`ツールが存在しない場合は追加します。自分で`reasoning.experimental.persistent`送信することもできます。 `"24h"`のみが受け入れられる期限です。 `reasoning.effort: "persistent"` 、 Codexアプリサーバー上でのみ動作します。同じリクエスト内の固定`reasoning.effort`、 `truncation`または`conversation`は 400 を返します。また、そのモードをサポートしていないプロバイダーも同様です。
+
+ID で応答を追跡するには、ストリーミングを使用せずに`background: true`を使用して応答を作成します。 Codexアプリサーバーでは、これには永続モードも必要です。 ストリーミングされた応答は追跡されないため、これらのルートはそれらに対して 404 を返します。 On OpenAI, use a connection with the default base URL and a catalog model that supports the Responses API: a request that OmniRoute has to send through Chat Completions loses `background` and completes in the original call.
+
+- `GET /v1/responses/{id}`現在のステータスを返します。 Codexアプリサーバー ターンの出力は、それを開始したOmniRouteプロセスがターン終了後最大 24 時間保持している間のみ利用できます。再起動後、ステータスは空の出力で戻ります。 APIキーの要求ログがオフになっている場合、 `output`は常に空になります。
+- `POST /v1/responses/{id}/cancel`それをキャンセルします。
+- `POST /v1/responses/{id}/steer`と`{ "input": "..." }`は、実行中のCodexアプリサーバー ターンに新しい命令を送信します。 OpenAI接続は 400 (`persistent_steering_unsupported`) を返します。
+
+APIキーは、作成した応答の読み取り、キャンセル、または操作のみが可能です。他の ID は 404 を返します。呼び出しは応答を作成した接続に送られ、別のアカウントにフォールオーバーされることはありません。 OmniRoute 、プロンプト、出力、資格情報ではなく、これらの応答のルーティング メタデータを保存します。
+
 ### 専用プロバイダールート
 
 ```bash
@@ -759,7 +838,9 @@ POST /v1/providers/{provider}/embeddings
 POST /v1/providers/{provider}/images/generations
 ```
 
-プロバイダープレフィックスがない場合は自動的に追加されます。モデルが一致しない場合は `400` が返されます。
+プロバイダーのプレフィックスが存在しない場合は、自動的に追加されます。不一致のモデルは`400`を返します。
+
+---
 
 ## Files API
 
@@ -893,59 +974,32 @@ ElevenLabs 互換 `POST /v1/music` も `model_id` で組み合わせ名を受け
 フェイルオーバーとして使用されることはなく、他のプロバイダーが構成されていない場合、または名前で要求された場合にのみ
 最終手段として使用されます。そのため、この 2 つの場合にはトークンが平文で送信されます。
 
-### Exa と Tavily の `provider_options`
+### エクサとタヴィリー`provider_options`
 
-Exa と Tavily は、名前空間付きのバッグからプロバイダー固有のフィールドを読み取ります：
-`provider_options.exa`（または `provider_options["exa-search"]`）および `provider_options.tavily`
-（または `provider_options["tavily-search"]`）。以下のキーのみが転送されます。それぞれ
-`open-sse/handlers/search/providerOptionsPassthrough.ts` 内の独自の Zod スキーマに対して
-チェックされ、型が正しくないキーは破棄されます。その他のキーは、認証情報、ベース URL、
-`stream`、`outputSchema` を含め、すべて無視されます。他のプロバイダーで使用されるフラットな
-キー（`cx`、`depth` など）は、これまでどおり機能します。
+Exa と Tavily は、名前空間バッグからプロバイダー固有のフィールドを読み取ります: `provider_options.exa` (または`provider_options["exa-search"]`) および`provider_options.tavily` (または`provider_options["tavily-search"]`)。以下のキーのみが転送されます。それぞれが`open-sse/handlers/search/providerOptionsPassthrough.ts`内の独自のZodスキーマに対してチェックされ、間違ったタイプのキーは削除されます。 auth、base URL、 `stream` 、 `outputSchema`などの他のキーは無視されます。他のプロバイダー (`cx`、 `depth`) で使用されるフラット キーは以前と同様に機能します。
 
-| Provider | Top-level fields                                                                                                                                                                                                                                                                                                                                                          | Nested                                                                                                                                   |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Exa      | `type`、`category`、`userLocation`、`moderation`、`additionalQueries`、`objective`、`systemPrompt`、`compliance`（フラットなプリミティブ）、`startPublishedDate`、`endPublishedDate`                                                                                                                                                                                      | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` をデフォルトの `{ text: true, highlights: true }` にマージ |
-| Tavily   | `search_depth`、`chunks_per_source`、`time_range`、`start_date`、`end_date`、`include_published_date`、`filter_by_published_date`、`include_answer`、`include_raw_content`、`include_images`、`include_image_descriptions`、`include_favicon`、`include_domains_mode`、`language`、`filter_by_language`、`auto_parameters`、`exact_match`、`include_usage`、`safe_search` | —                                                                                                                                        |
+| プロバイダー | 最上位フィールド                                                                                                                                                                                                                                                                                                                                                          | 入れ子になった                                                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| エクサ       | `type`、 `category`、 `userLocation`、 `moderation`、 `additionalQueries`、 `objective`、 `systemPrompt`、 `compliance` (フラット プリミティブ)、 `startPublishedDate`、 `endPublishedDate`                                                                                                                                                                               | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}`デフォルトの`{ text: true, highlights: true }`上にマージされました |
+| タヴィリー   | `search_depth`, `chunks_per_source`, `time_range`, `start_date`, `end_date`, `include_published_date`, `filter_by_published_date`, `include_answer`, `include_raw_content`, `include_images`, `include_image_descriptions`, `include_favicon`, `include_domains_mode`, `language`, `filter_by_language`, `auto_parameters`, `exact_match`, `include_usage`, `safe_search` | —                                                                                                                                               |
 
-汎用フィールドは常に優先されます：`query`、`max_results`、`filters`（ドメイン）、`country`、
-および `search_type` から導出されるトピック。Exa では、`search_type: "news"` により
-`category: "news"` が維持されます。Tavily は `search_type: "finance"`（`topic: "finance"`）
-も受け付けます。
+汎用フィールドが常に優先されます: `query`、 `max_results`、 `filters` (ドメイン)、 `country` 、および`search_type`から派生したトピック。 Exa では、 `search_type: "news"` `category: "news"`を保持します。 Tavily は`search_type: "finance"` (`topic: "finance"`) も受け入れます。
 
-Firecrawl の検索コストは、返された結果 10 件ごとの開始ブロック単位で、1 ブロックあたり
-$0.002（2 クレジット）として記録され、1 回の呼び出しにつき少なくとも 1 ブロックが
-課金されます（[Firecrawl の課金](https://docs.firecrawl.dev/billing)）：結果 11 件の場合は
-$0.004 です。
+Firecrawl の検索コストは、返された 10 件の結果の開始ブロックごとに記録され、1 ブロックあたり 0.002 ドル (2 クレジット)、呼び出しごとに少なくとも 1 つのブロック ( [Firecrawl の請求](https://docs.firecrawl.dev/billing)): 11 件の結果の費用は 0.004 ドルです。
 
-汎用の `time_range` は現在、両方のプロバイダーに渡されます：Exa には
-`startPublishedDate`（ISO タイムスタンプ）、Tavily には `start_date`（`YYYY-MM-DD`）が
-設定されます。`provider_options` に明示的な日付がある場合は、マッピングされた日付より
-優先されます。
+汎用`time_range`両方のプロバイダーに到達するようになりました。Exa は`startPublishedDate` (ISOタイムスタンプ) を取得し、Tavily は`start_date` (`YYYY-MM-DD`) を取得します。 `provider_options`内の明示的な日付は、マップされた日付をオーバーライドします。
 
-Exa の結果では、`id`、`highlights`（`snippet` に使用される最初のものだけでなく、すべての
-ハイライト）、`highlight_scores`、`summary`、`subpages`、`entities`、`extras` が
-`provider_raw` に保持されます。Tavily の結果では、`images` と `favicon` が保持されます。
+Exa の結果は、 `id`、 `highlights` ( `snippet`として使用される最初のハイライトだけでなく、すべてのハイライト)、 `highlight_scores`、 `summary`、 `subpages`、 `entities`および`extras`を`provider_raw`に保持します。 Tavily の結果では`images`と`favicon`が維持されます。
 
-Linkup の検索コストは、`depth` が `fast` および `standard` の場合は $0.005、`deep` の
-場合は $0.05 として記録されます（[Linkup の料金](https://docs.linkup.so/pages/documentation/development/pricing)）。
-`depth` の値が `provider_options` に由来する場合でも、接続の設定に由来する場合でも同じです。
+リンクアップ検索コストは、 `depth` `provider_options`からのものか接続設定からのものかに関係なく、 `depth` `fast`および`standard`については 0.005 ドル、 `deep`については 0.05 ドル ([リンクアップ価格設定](https://docs.linkup.so/pages/documentation/development/pricing)) で記録されます。
 
-Exa の `type: "lite"`（Exa 3.0）は、より少ないフィールドセットを受け付け、その他の
-フィールドが 1 つでも設定されている場合はリクエスト全体を拒否します。lite の場合、
-`additionalQueries`、`systemPrompt`、および `text` と `highlights` 以外のすべての
-`contents` キーは呼び出し前に破棄されます。非推奨の `subpages`、`subpageTarget`、
-`highlights.numSentences`、`highlights.highlightsPerUrl` は、以降転送されません。
+Exa `type: "lite"` (Exa 3.0) は、より小さいフィールドのセットを受け入れ、他のフィールドが設定されている場合はリクエスト全体を拒否します。 lite の場合、 `additionalQueries`、 `systemPrompt` 、および`text`と`highlights`を除くすべての`contents`キーは呼び出し前に削除されます。非推奨の`subpages`、 `subpageTarget`、 `highlights.numSentences`および`highlights.highlightsPerUrl`は転送されなくなりました。
 
-コスト計算は、Exa を除き、フラットなレジストリ `costPerQuery` に基づきます。Exa は
-独自の料金体系に従います：`auto`（および従来の `fast`）は呼び出し 1 回あたり $0.007、
-`lite`（および従来の `instant`）は $0.004 で、いずれも結果 10 件をカバーします。追加の
-結果には 1 件ごとに $0.001 がかかり、`contents.summary` が設定されている場合は返された
-結果 1 件ごとに $0.001 がかかります。Tavily は、`search_depth` が `basic`、`fast`、
-`ultra-fast` の場合は 1 クレジット（$0.008）、`advanced` の場合は 2 クレジット
-（$0.016）として記録されます（[Tavily API クレジット](https://docs.tavily.com/documentation/api-credits)）。
-`auto_parameters: true` を指定した呼び出しで、Tavily が `advanced` にアップグレードした
-場合でも、1 クレジットとして記録されます。
+Keenable は、 `provider_options.keenable`または`provider_options["keenable-search"]`から 1 つのオプションのフィールド`objective`を読み取ります。空の場合、または 1,000 文字を超える場合はトリミングされ、削除されます。フィールドが存在しない場合、リクエスト本文は変更されません。記述方法については、 [Keenable Search APIのドキュメントを](https://docs.keenable.ai/api-reference/search)参照してください。
+
+原価計算はフラット レジストリ`costPerQuery`です。ただし Exa は Exa 独自の価格設定に従います。 `auto` (および従来の`fast`) の場合は呼び出しごとに 0.007 ドル、 `lite` (および従来の`instant`) の場合は 0.004 ドルで、10 件の結果がカバーされます。その後の結果ごとに 0.001 ドル。 `contents.summary`が設定されている場合は、返された結果ごとに $0.001 がかかります。 Tavily は、 `search_depth` `basic`、 `fast`および`ultra-fast`の場合は 1 クレジット ($0.008)、 `advanced` ( [Tavily APIクレジット](https://docs.tavily.com/documentation/api-credits)) の場合は 2 クレジット ($0.016) で記録されます。 Tavily がアドバンストにアップグレードした`auto_parameters: true`との通話は、引き続き 1 クレジットで記録されます。
+
+---
 
 ## Web Fetch API
 
@@ -1351,7 +1405,7 @@ Claude Code の自動モード分類器リクエストでは、明示的な推�
 | `expiresAt`                                 | ISO 8601日時または`null`                                    | `null`で有効期限をクリア                                                                                                                                                                                                                                                                |
 | `modelAccessMode`                           | `all` \| `restricted`                                       | モードが`all`の場合、`allowedModels`は空である必要があります                                                                                                                                                                                                                            |
 | `allowedModels`, `blockedModels`            | 文字列の配列、最大1000個                                    |                                                                                                                                                                                                                                                                                         |
-| `allowedCombos`                             | 文字列の配列、最大500個                                     | キーが呼び出せるコンボを制限します。直接モデルは`modelAccessMode` / `allowedModels`によって制御されます                                                                                                                                                                                 |
+| `allowedCombos`                             | 文字列の配列、最大 500                                      | キーが呼び出す可能性のあるコンボのゲート。直接モデルは`modelAccessMode` / `allowedModels`によって管理されます。チャット エンドポイントの外では、モデルからコンボへのマッピングはモデルを`allowedModels`から免除しません。                                                               |
 | `connectionAccessMode`                      | `all` \| `restricted`                                       | `restricted`の場合は`allowedConnections`が空でない必要があり、`all`の場合は空である必要があります                                                                                                                                                                                       |
 | `allowedConnections`                        | UUIDの配列、最大100個                                       |                                                                                                                                                                                                                                                                                         |
 | `allowAutoCombos`                           | ブール値                                                    | `false`の場合、このキーによる`auto/*`モデルへのリクエストを拒否します。この設定を一度も設定していないキーは許可されます                                                                                                                                                                 |
@@ -1424,6 +1478,8 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 | `/api/modality-bridge/video/runtime` | GET        | 管理認証/プローブの前に厳格な信頼済みループバックチェックを実行し、サニタイズ済みの FFmpeg/ffprobe の利用可能性とバージョンを返します（no-store）                                                                                                                                                                                                                                                                                                   |
 | `/api/modality-bridge/video/extract` | POST       | 内部認証済みの信頼済みループバックバイトブローカー。入力は 50 MiB、キューは制限付き、出力は 32 MiB。容量超過時は `503`、切断時は `499`、期限超過時は `504`。パブリックアップロード API ではありません                                                                                                                                                                                                                                               |
 
+管理健全性応答には、ガードの重大度と理由を含む`resourcePressure` 、最新のサンプリングされたメモリ比率とPSI `avg10`値、持続サンプル数、および有効なしきい値が含まれます。
+
 ### ビデオフレームの詳細表示
 
 `GET /api/v1/video-bridge/drilldown` は、明示的に同意された Video Bridge リクエストの後に
@@ -1474,6 +1530,8 @@ GET クエリ: 必須の `handle`、任意の `variant`（`preview`、`standard`
 `DELETE /api/db-backups`（保存済みバックアップの削除）と `PATCH /api/db-backups`（保持設定：
 保存された値によって各バックアップ後の自動削除が制御されます）も該当します。一覧表示
 （`GET`）と手動バックアップの作成（`PUT`）では、通常の管理認証が引き続き使用されます。
+
+サーバーは一度に 1 つのデータベース エクスポートを準備します。 `/api/db-backups/export`または`/api/db-backups/exportAll`のコピーが準備されている間、どちらかへのリクエストは、 `Retry-After: 60`と本体`{ "error": "Another database export is already running" }`を含む`429`を取得します。この制限は、ダウンロードが完了した時点ではなく、ファイルを送信する準備ができた時点で終了します。 `/api/settings/export-json`はそのような制限はありません。
 
 「保存されているすべての認証情報」に対する唯一の例外は、システム所有 API キー
 （`source = "system"`）のシークレットです。2 つのデータベースダウンロードではこれが
@@ -1567,7 +1625,7 @@ GET レスポンスには `agents[]`（id、name、binary、version、installed�
 | Endpoint                 | Method | 説明                                                                |
 | ------------------------ | ------ | ------------------------------------------------------------------- |
 | `/api/init`              | GET    | バックグラウンド同期サービスを開始（管理認証）                      |
-| `/api/tags`              | GET    | Ollama互換のモデルタグ（Ollamaクライアント用）                      |
+| `/api/tags`              | GET    | 従来の固定Ollamaタグ リスト。 `/v1/api/tags`を使用する              |
 | `/api/restart`           | POST   | 正常なサーバー再起動を実行                                          |
 | `/api/shutdown`          | POST   | 正常なサーバーシャットダウンを実行                                  |
 | `/api/system/env/repair` | POST   | OAuthプロバイダーの環境変数を修復                                   |
@@ -1597,13 +1655,13 @@ Content-Type: application/json
 }
 ```
 
-### バージョンとリリースチャネル
+### バージョンとリリース チャネル
 
 ```bash
 GET /api/system/version
 ```
 
-ループバック専用の管理ルート（管理者認証）。実行中のバージョン、公開済みの最新バージョン、自動更新のステータスを返します。`releaseChannel` と `channels` は追加フィールド（rail 3.8.54）です。`channel` の意味は変わらず、ダッシュボードのアップデーターが使用するデプロイモード（`npm`、`source`、`docker-compose`）を示します。
+ループバック専用の管理ルート (管理者認証)。実行中のバージョン、最新の公開バージョン、および自動更新ステータスを返します。 `releaseChannel`と`channels`は加算フィールド (レール 3.8.54) です。 `channel` 、ダッシュボード アップデーターが使用するデプロイメント モード (`npm`、 `source`または`docker-compose`) の意味—を維持します。
 
 ```json
 {
@@ -1619,12 +1677,14 @@ GET /api/system/version
 }
 ```
 
-- `releaseChannel` — 実行中のビルドの npm チャネル。`-nightly.*` バージョンの場合は `nightly`、その他のプレリリース（`-rc.*`、`-beta.*`、`-alpha.*`）の場合は `next`、`channels.latest` より古いメジャーバージョンの安定版の場合は `lts`、それ以外の場合は `latest` です。公開時に npm の dist-tag を選択する `scripts/release/dist-tag.mjs` と同じルールです。
-- `channels` — 各 dist-tag の公開済みの最新バージョン。`npm view omniroute dist-tags`（レジストリの HTTP フォールバック）から取得され、`latest` と同じ 10 分間の TTL でキャッシュされます。`latest` は常に存在します（`latest` フィールド、次に `"unavailable"` へフォールバック）。`next`、`nightly`、`lts` は、その dist-tag が存在する場合にのみ表示されます。`Cache-Control: no-cache` リクエストを使用すると、両方の参照が更新されます。
+- `releaseChannel` —実行中のビルドの npm チャネル: `-nightly.*`バージョンの場合は`nightly` 、その他のプレリリース (`-rc.*`、 `-beta.*`、 `-alpha.*`) の場合は`next` 、 `channels.latest`よりも古いメジャーの安定バージョンの場合は`lts` 、それ以外の場合は`latest`。 `scripts/release/dist-tag.mjs`と同じルールで、公開時に npm dist-tag を選択します。
+- `channels` — `npm view omniroute dist-tags` (レジストリHTTPフォールバック) から各 dist タグのヘッドを公開し、 `latest`と同じ 10 分間のTTLでキャッシュしました。 `latest`は常に存在します ( `latest`フィールドにフォールバックし、その後`"unavailable"`にフォールバックします)。 `next`、 `nightly`および`lts` 、その dist タグが存在する場合にのみ表示されます。 `Cache-Control: no-cache`リクエストは両方のルックアップを更新します。
 
-`MANAGED_UPDATE_ROLLBACK_ENABLED` を有効にすると、`GET /api/system/version?operationId=<uuid>` は代わりに管理対象更新の永続的な判定結果を返します（管理認証、`Cache-Control: no-store`。形式が不正な ID には 400、未知の ID には 404）。`status` は `running`、`updated`、`rolled-back`、`manual-recovery`、`unsupported` のいずれかで、`phase`、2 つのバージョン、`runningVersion`、さらに `manual-recovery` の場合は `snapshotPath` と `recovery.steps` が含まれます。対応する `POST` は、ホストが対象範囲内（CLI 管理サービス配下の Linux 上でのグローバル npm インストール）の場合、その `operationId` とともに `202` を返します。それ以外の場合は従来どおりに動作します。フローとその制限については `docs/guides/CLI-INTEGRATIONS.md` を参照してください。
+`MANAGED_UPDATE_ROLLBACK_ENABLED`がオンの場合、 `GET /api/system/version?operationId=<uuid>`代わりに管理された更新の永続的判定を返します (管理認証、 `Cache-Control: no-store`; 不正な形式の ID の場合は 400、不明な ID の場合は 404)。 `status`は`running`、 `updated`、 `rolled-back`、 `manual-recovery`または`unsupported`で、 `phase`の場合は 2 つのバージョン`runningVersion`、 `manual-recovery`の場合は`snapshotPath`および`recovery.steps`。ホストがスコープ内にある場合 (CLI 管理サービス下のLinuxにグローバル npm インストール)、一致する`POST` `202`にその`operationId`で応答します。それ以外の場合は以前と同様に動作します。フローとその制限については、 `docs/guides/CLI-INTEGRATIONS.md`参照してください。
 
-チャネルモデル（4.0 GA までは `latest` = v3、`next` = rc、`nightly` = `develop` ビルド、4.0 GA 後の v3 パッチ = `lts`）については、`docs/ops/RELEASE_STRATEGY.md` で説明しています。
+チャネル モデル (4.0 GAまでは`latest` = v3、 `next` = rc、 `nightly` = `develop`ビルド、4.0 GA以降は`lts` = v3 パッチ) は`docs/ops/RELEASE_STRATEGY.md`で説明されています。
+
+---
 
 ## 音声文字起こし
 
@@ -1699,12 +1759,19 @@ WebSocket 経由のファイルモード文字起こし（Gemini API キーが�
 Ollama の API 形式を使用するクライアント向け:
 
 ```bash
-# チャットエンドポイント（Ollama 形式）
+# Chat endpoint (Ollama format)
 POST /v1/api/chat
 
-# モデル一覧（Ollama 形式）
+# Model listing for Ollama clients using an API key, including OmniRoute Cloud
+GET /v1/api/tags
+
+# Legacy model listing (Ollama format): deprecated, use /v1/api/tags
 GET /api/tags
 ```
+
+ルートの`GET /api/tags`はレガシーです。モデル カタログではなく、固定サンプル リスト (`open-sse/config/ollamaModels.ts`) を返し、管理ルート層に配置されるため、推論APIキーはそれを許可しません。 Ollamaクライアントは`/v1/api/tags`使用する必要があります。
+
+OllamaベースURLを`https://your-host.example/v1`に設定し、 `Authorization: Bearer YOUR_API_KEY`を送信して`/v1/models`と同じカタログからモデルをリストします。
 
 リクエストは Ollama 形式と内部形式の間で自動的に変換されます。
 
@@ -1737,7 +1804,7 @@ curl -X POST https://your-host.example/api/v1/vscode/YOUR_API_KEY/chat/completio
 
 注:
 
-- トークン化されたエイリアスは `/v1/*` および `/api/tags` と同じハンドラーを再利用するため、レスポンスの形式は同一です。
+- トークン化されたOllamaタグのエイリアスと`/v1/api/tags`同じモデル カタログを使用します。
 - クライアントがカスタムヘッダーに対応している場合は、`Authorization: Bearer ...` を優先してください。
 - URL ベースのトークンは、OmniRoute 外部のリバースプロキシログ、ブラウザー履歴、テレメトリに記録される可能性があります。これらは互換性のためのオプションとして扱い、デフォルトの認証方式にはしないでください。
 
@@ -1784,6 +1851,8 @@ Content-Type: application/json
 ```
 
 > **スキーマに関する注意** (`setBudgetSchema`): `apiKeyId` は必須です。`dailyLimitUsd`、`weeklyLimitUsd`、`monthlyLimitUsd` のいずれか少なくとも 1 つは 0 より大きい値である必要があります。オプションのフィールド: `warningThreshold` (0–1)、`resetInterval` (`daily` | `weekly` | `monthly`)、`resetTime` (`HH:MM`)。従来の `{keyId, limit, period}` 形式では `400 Bad Request` が返されます。
+
+> ゼロを超える各制限は、独自の期間 (日、月曜から始まる週、暦月; UTC、 `resetTime`によってシフト)。 `resetInterval`概要と警告レポートの対象となる期間を選択します。 One older rule still applies on top: when `resetInterval` is `weekly` or `monthly` and that period's limit is zero, `dailyLimitUsd` is also checked against the whole period's spend. 拒否されたリクエストの`Retry-After`は、リクエストを拒否する制限のリセットです。複数の場合は最新のものになります。
 
 ## トークン制限
 
@@ -2387,7 +2456,7 @@ OmniRoute プラグイン（サードパーティ拡張機能）を管理しま�
 
 ## Guardrails
 
-ランタイムガードレール（PII 検出、プロンプトインジェクション検出、ビジョンブリッジング）を確認します。ガードレールはすべてのリクエストで実行されます。呼び出しごとのオプトアウトには `x-omniroute-disabled-guardrails` リクエストヘッダーを使用します。永続的な有効化 / 無効化用のサーフェスはありません。
+ランタイム ガードレール (PII検出、プロンプト インジェクション検出、ビジョン ブリッジング) を検査します。ガードレールはすべてのリクエストで実行されます。呼び出しごとのオプトアウトは、 `x-omniroute-disabled-guardrails`リクエスト ヘッダーを介して行われます ( `block`モードで`prompt-injection`オフになりません) —永続的なenable/disableサーフェスはありません。
 
 | Method | Path                   | Description                                                                                         |
 | ------ | ---------------------- | --------------------------------------------------------------------------------------------------- |

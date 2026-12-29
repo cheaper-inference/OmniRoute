@@ -22,14 +22,13 @@ OmniRoute **bündelt** konfigurierte Verbindungen in einem Endpunkt. Für jeden 
 
 Diese Anbieter verfügen über einen wiederkehrenden, schlüssellosen oder unbeschränkten freien Zugriffspfad im geprüften Katalog. „Unbegrenzt“ bedeutet, dass keine veröffentlichte Token-Obergrenze vorliegt; Es können weiterhin Raten-, Parallelitäts-, Konto-, Regional- und Richtlinienbeschränkungen gelten:
 
-| Anbieter          | Modelle                                                                                                               | Quote                                                                                                                                                      | So verbinden Sie sich                                                                          |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 und andere                                                                | Der geprüfte Katalog schätzt einen gemeinsamen monatlichen Pool mit 25.000 Token                                                                           | OAuth/account Fluss; ToS hat `avoid` im Katalog markiert                                       |
-| **Bestäubung**    | Aktuelles schlüsselloses Modellset; Einige frühere Modelle werden nicht mehr hergestellt oder sind schlüsselpflichtig | Schlüssellos; Keine veröffentlichte Token-Obergrenze                                                                                                       | Für die schlüssellosen Modelle ist kein Anbieterausweis erforderlich                           |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5, gpt-5-luna, minimax-m3 und mehr                                                      | Kostenloser API -Schlüssel (keine Tarifbegrenzung, keine Karte);** Jede Anfrage wird protokolliert** für Forschungszwecke (Opt-out bei logfare.ai/consent) | Sofortschlüssel bei logfare.ai/register; ToS/privacy bei logfare.ai/tos und logfare.ai/privacy |
-| **Cloudflare AI** | Arbeiter AI Katalog                                                                                                   | Geprüfter Pool schätzt ~ 23 Mio. tokens/month aus veröffentlichten Nutzungseinheiten (Katalog geprüft am 23.11.2026)                                       | Cloudflare -Konto und API -Anmeldeinformationen                                                |
-| **Gemini**        | Gemini Flash-Familie                                                                                                  | Variable project/model -Ratengrenzen; In der Überschrift ist kein fester monatlicher Token-Zuschuss enthalten                                              | Google AI Studio API -Schlüssel; Überprüfen Sie die aktiven Grenzen des Projekts               |
-| **Groq**          | Llama, GPT-OSS- und Qwen Modelle                                                                                      | Geprüfte Poolschätzungen ~ 24 Mio. tokens/month (4 Obergrenzen pro Modell, Katalog geprüft am 23.11.2026)                                                  | Groq API -Schlüssel; Es gelten Tarifbegrenzungen                                               |
+| Anbieter          | Modelle                                                                                                               | Quote                                                                                                                | So verbinden Sie sich                                                            |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 und andere                                                                | Der geprüfte Katalog schätzt einen gemeinsamen monatlichen Pool mit 25.000 Token                                     | OAuth/account Fluss; ToS hat `avoid` im Katalog markiert                         |
+| **Bestäubung**    | Aktuelles schlüsselloses Modellset; Einige frühere Modelle werden nicht mehr hergestellt oder sind schlüsselpflichtig | Schlüssellos; Keine veröffentlichte Token-Obergrenze                                                                 | Für die schlüssellosen Modelle ist kein Anbieterausweis erforderlich             |
+| **Cloudflare AI** | Arbeiter AI Katalog                                                                                                   | Geprüfter Pool schätzt ~ 23 Mio. tokens/month aus veröffentlichten Nutzungseinheiten (Katalog geprüft am 23.11.2026) | Cloudflare -Konto und API -Anmeldeinformationen                                  |
+| **Gemini**        | Gemini Flash-Familie                                                                                                  | Variable project/model -Ratengrenzen; In der Überschrift ist kein fester monatlicher Token-Zuschuss enthalten        | Google AI Studio API -Schlüssel; Überprüfen Sie die aktiven Grenzen des Projekts |
+| **Groq**          | Llama, GPT-OSS- und Qwen Modelle                                                                                      | Geprüfte Poolschätzungen ~ 24 Mio. tokens/month (4 Obergrenzen pro Modell, Katalog geprüft am 23.11.2026)            | Groq API -Schlüssel; Es gelten Tarifbegrenzungen                                 |
 
 ### Anmeldezuschüsse und anbieterspezifische Gutschriften
 
@@ -107,28 +106,6 @@ Verbinden Sie mehrere Anbieter, deren Konditionen und Datenschutzmodell zu Ihrem
 
 ---
 
-## Von dsh „Unser kostenloses Modell“
-
-Das [dsh-our-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model) -Plugin für den dsh-Agent-Host erreicht zwei Upstreams. OmniRoute hat für jeden bereits einen Anbieter, aber nur einer davon ist ein freier Pfad in OmniRoute:
-
-| Plugin-Spur | Stromaufwärts                                 | OmniRoute Anbieter          | Kostenlos in OmniRoute? | So verbinden Sie sich                                                                      |
-| ----------- | --------------------------------------------- | --------------------------- | ----------------------- | ------------------------------------------------------------------------------------------ |
-| Kilo-Kanal  | Kilo- AI -Gateway (`api.kilo.ai/api/gateway`) | `kilo-gateway` (alias `kg`) | Ja                      | API -Schlüssel optional: Lassen Sie ihn leer, um den freien Pool des Gateways zu verwenden |
-| Freie Spur  | OpenCode Zen (`opencode.ai`)                  | `opencode-zen`              | NEIN                    | Ihr eigener OpenCode API Schlüssel von [opencode.ai/zen](https://opencode.ai/zen)          |
-
-**Kilo.** Rufen Sie den kostenlosen Pool als `kilo-gateway/<model>` oder `kg/<model>` auf, zum Beispiel `kg/kilo-auto/free` (Kilos kostenloser automatischer Router) oder eines der `:free` Modelle des Gateways. Das freie Set rotiert; `kilo-gateway` durchläuft Modell-IDs, die nicht in der integrierten Liste von OmniRoute enthalten sind, sodass ein Modell, das das Gateway heute auflistet, aufgerufen werden kann, bevor es in den Katalog aufgenommen wird. Auf den kostenlosen Modellkarten von Kilo heißt es, dass Eingabeaufforderungen möglicherweise vom Upstream-Anbieter protokolliert und zur Verbesserung seiner Dienste verwendet werden. Senden Sie daher keine sensiblen Daten.
-
-**OpenCode.** Die freie Spur des Plugins ist das schlüsselfreie Angebot von OpenCode. OmniRoute bietet dieses Angebot nicht als kostenlosen Zugang an:
-
-- Der schlüssellose OpenCode Anbieter von OmniRoute wurde auf Wunsch des Betreibers von OpenCode entfernt (siehe [Entfernte Anbieter](../reference/REMOVED_PROVIDERS.md) ).
-- [Die Endpunktdokumentation](https://opencode.ai/v2/docs/console/models/#endpoints) von OpenCode verknüpft seine kostenlosen Chat-Angebote mit dem eigenen Client von OpenCode, sodass OmniRoute sie nicht als kostenlos zählt oder kennzeichnet.
-
-Die vom Plugin angezeigten Modell-IDs, z. B. `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` und `nemotron-3.5-lightning-free`, befinden sich im `opencode-zen` Katalog. Verbinden Sie `opencode-zen` mit Ihrem eigenen OpenCode -Schlüssel, um sie gemäß den Bedingungen Ihres OpenCode Kontos zu verwenden.
-
-**Der lokale Port des Plugins.** Das Plugin kann seine Modelle auf einem lokalen OpenAI-kompatiblen Port (Standard `18899`) verfügbar machen. Jeder dieser Endpunkte kann als [benutzerdefinierter OpenAI-kompatibler Anbieter](../guides/USER_GUIDE.md#custom-openai-compatible-providers) hinzugefügt werden, aber OmniRoute installiert, startet oder aktualisiert das Plugin nicht und das Plugin entscheidet, welcher Upstream jede Anfrage bedient. Die oben genannten OpenCode Einschränkungen gelten für das Angebot von OpenCode, unabhängig davon, welcher Client die Anfrage sendet.
-
----
-
 ## Den Katalog richtig lesen
 
 - `NOAUTH` bedeutet, dass OmniRoute keine Anbieterzugangsdaten von Ihnen anfordert; dies garantiert weder Verfügbarkeit noch Datenschutz oder unbegrenzte Kapazität.
@@ -174,8 +151,8 @@ Der per Pool deduplizierte Live-Katalog meldet derzeit Folgendes:
 
 | Metrisch                                 |              Aktueller geprüfter Wert | Interpretation                                                                                   |
 | ---------------------------------------- | ------------------------------------: | ------------------------------------------------------------------------------------------------ |
-| Wiederkehrender quantifizierter Zuschuss | **~ 111 Mio. tokens/month kostenlos** | Gemeinsam genutzte Pools werden einmal gezählt; schließt ungedeckelte Anbieter von der Summe aus |
-| Erster Monat mit Anmeldezuschüssen       |   **111 Mio.~ in Ihrem ersten Monat** | Wiederkehrende Gesamtsumme plus einmalige und wiederkehrende Gutschriften                        |
+| Wiederkehrender quantifizierter Zuschuss | **~ 135 Mio. tokens/month kostenlos** | Gemeinsam genutzte Pools werden einmal gezählt; schließt ungedeckelte Anbieter von der Summe aus |
+| Erster Monat mit Anmeldezuschüssen       |   **266 Mio.~ in Ihrem ersten Monat** | Wiederkehrende Gesamtsumme plus einmalige und wiederkehrende Gutschriften                        |
 
 Hierbei handelt es sich um katalogweite Schätzungen für verschiedene berechtigte Konten, nicht um eine von OmniRoute bereitgestellte Vergütung oder eine Prognose für eine Neuinstallation. Ihre nutzbare Kapazität hängt von den von Ihnen angeschlossenen Anbietern und deren aktuellen Konditionen ab. Die Werte werden aus `open-sse/config/freeModelCatalog.ts` berechnet; Weitere Informationen zur Pool-Deduplizierung, ToS Flags, eingestellten Einträgen und der Anmeldegutschrift-Methode finden Sie in der [Referenz zu kostenlosen Kontingenten](../reference/FREE_TIERS.md).
 

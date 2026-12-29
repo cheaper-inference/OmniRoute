@@ -50,19 +50,19 @@ omniroute setup-codex        omniroute setup-claude       omniroute setup-openco
 omniroute setup-cline        omniroute setup-kilo         omniroute setup-continue
 omniroute setup-cursor       omniroute setup-roo          omniroute setup-crush
 omniroute setup-goose        omniroute setup-qwen         omniroute setup-aider
-omniroute setup-5dive        omniroute setup-zed
-omniroute setup-whycodes
+omniroute setup-5dive        omniroute setup-zed          omniroute setup-whycodes
+omniroute setup-omp
 ```
 
-Kowannensu yana karɓar `--remote <url> --api-key <key>` (daidaita kayan aiki na gida da OmniRoute mai nisa), `--dry-run` (samfoti ba tare da rubutu ba), da `--port`. Kayan aiki ba tare da samfurin ganowar atomatik ba (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) suna ɗaukar `--model <id>` (da `--yes` don gudanar da ba tare da haɗin gwiwa ba). `setup-5dive` shine girke-girke daya wanda baya rubuta a karkashin `$HOME`: yana daidaita rukunin wakilai na 5dive ta hanyar rubuta bayanan asalin tushen tushen akan rundunar jiragen ruwa, don haka yana sake aiwatarwa ta hanyar `sudo` kuma ba shi da yanayin nesa na kansa. Don ƙaddamar da CLI tare da alluran env na dama kuma ba a rubuta saiti kwata-kwata, yi amfani da ƙaddamar da `omniroute run <target>` gabaɗaya (claude, codex, aider, goose, opencode, qwen, gemini, whycodes — hari da laƙabi sun fito daga `bin/cli/cli-manifest.mjs`); Abubuwan ƙaddamar da kayan aiki na gadar `omniroute launch` (Lambar Claude ) da `omniroute launch-codex` (Codex) suna nan. Gemini CLI ƙaddamar-kawai: manufa ce ta `omniroute run` amma ba ta da girke-girke na `setup-*`/`configure`.
+Kowannensu yana karɓar `--remote <url> --api-key <key>` (daidaita kayan aiki na gida da OmniRoute mai nisa), `--dry-run` (samfoti ba tare da rubutu ba), da `--port`. Kayan aiki ba tare da samfurin ganowar atomatik ba (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) suna ɗaukar `--model <id>` (da `--yes` don gudanar da ba tare da haɗin gwiwa ba). `setup-5dive` shine girke-girke daya wanda baya rubuta a karkashin `$HOME`: yana daidaita rukunin wakilai na 5dive ta hanyar rubuta bayanan asalin tushen tushen akan rundunar jiragen ruwa, don haka yana sake aiwatarwa ta hanyar `sudo` kuma ba shi da yanayin nesa na kansa. Don ƙaddamar da CLI tare da allurar env na dama kuma ba a rubuta saiti kwata-kwata, yi amfani da ƙaddamar da `omniroute run <target>` na gabaɗaya (claude, codex, aider, goose, opencode, qwen, gemini, whycodes, omp — hari da laƙabi sun fito daga `bin/cli/cli-manifest.mjs`); Abubuwan ƙaddamar da kayan aikin gado na kowane kayan aiki `omniroute launch` (Lambar Claude ) da `omniroute launch-codex` (Codex) suna nan. Gemini CLI shine ƙaddamarwa-kawai: manufa ce ta `omniroute run` amma ba ta da girke-girke na `setup-*`/`configure`.
 
-> **Cikakken magana:** babban tebur - abin da kowane umarni ya rubuta, kowane tuta, na gida vs nesa, da waɗanne kayan aikin ke son ƙarar `/v1` - yana zaune a ciki** [CLI Haɗin kai](../guides/CLI-INTEGRATIONS.md)** .
+> **Cikakken magana:** babban tebur — abin da kowane umarni ya rubuta, kowane tuta, gida vs m, da waɗanne kayan aikin ke son ƙarar `/v1` — tana zaune a ciki.** [CLI Haɗin kai](../guides/CLI-INTEGRATIONS.md)** .
 
 ### Gudun waɗannan a cikin akwati
 
-Umurnin `setup-*` da aka aiwatar a cikin kwandon OmniRoute yana rubutawa cikin kwantenan gidan kansa, wanda babu mai masaukin CLI ya karanta kuma ya ɓace tare da kwantena. OmniRoute yana gano hakan kuma ya fita `2` tare da umarni maimakon rubutu. Hanyoyi guda biyu masu goyan bayan gaba - shigar da CLI akan mai watsa shiri da `omniroute connect` zuwa akwati, ko ɗaure saitin dirs kuma saita `CLI_CONFIG_HOME` (ƙirƙirar bayanin martabar `host` ). Kowane umarni `setup-*`, da `omniroute configure` da `omniroute config set`, suna karɓar `--allow-container-write` yayin daidaita CLIs ɗin kwandon shine ainihin abin da kuke nufi; `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` yayi haka don uwar garken. Duba [jagorar Docker → Yana daidaita kayan aikin CLI mai masaukin baki](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
+Umurnin `setup-*` da aka aiwatar a cikin kwandon OmniRoute yana rubutawa cikin kwantenan gidan kansa, wanda babu mai masaukin CLI ya karanta kuma ya ɓace tare da kwantena. OmniRoute yana gano hakan kuma ya fita `2` tare da umarni maimakon rubutu. Hanyoyi guda biyu masu goyan baya gaba — shigar da CLI akan mai gida da `omniroute connect` zuwa akwati, ko ɗaure saitin dirs kuma saita `CLI_CONFIG_HOME` (ƙirƙirar bayanin martabar `host` ). Kowane umarni `setup-*`, da `omniroute configure` da `omniroute config set`, suna karɓar `--allow-container-write` yayin da ake saita CLIs na kwandon shine ainihin abin da kuke nufi; `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` yayi haka don uwar garken. Duba [jagorar Docker → Yana daidaita kayan aikin CLI mai masaukin baki](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
 
-Dashboard's** shafi karshen** (`POST /api/cli-tools/apply`) yana tilasta tsaro iri ɗaya: a cikin akwati, rubuta wanda ba a ɗaure makasudinsa ba daga mai masaukin ya ba da amsa.**`422`** tare da `containerEphemeralTarget: true`, rubutun kuskuren aminci da kuma - don kayan aiki tare da girke-girke (claude, codex, opencode, cline, kilo, ci gaba) - a `hostSetupCommand` (misali `omniroute setup-opencode`) don gudu a kan mai watsa shiri maimakon; babu abin da aka rubuta. `dryRun: true` yana ci gaba da aiki a yanayin kwantena kuma yana dawo da hanyar samfoti da aka gyara ta hanyar + ba tare da taɓa faifai ba. Abubuwan samfoti ba ƙaƙƙarfan tsari ba ne don kwafi ko shigo da su. Aiwatar tare da ainihin bayanan tool/base URL/API key/model akan mai watsa shiri, ko yi amfani da umarnin saitin gefen rundunar da aka nuna. Dubi [tsaro na sanyi na CLI](../security/CLI-CONFIGURATION.md) don taken samfoti da neman kwangila. Wannan hali na ganganci ne da koma baya ta hanyar `tests/unit/api/cli-tools/apply-container-guard.test.ts` - kar a taɓa "gyara" a 422 ta hanyar cire mai gadi.
+Dashboard's** shafi karshen** (`POST /api/cli-tools/apply`) yana tilasta tsaro iri ɗaya: a cikin akwati, rubuta wanda ba a ɗaure makasudinsa ba daga mai masaukin ya ba da amsa.**`422`** tare da `containerEphemeralTarget: true`, rubutun kuskure mai aminci da — don kayan aiki tare da girke-girke mai masauki (claude, codex, opencode, cline, kilo, ci gaba) — a `hostSetupCommand` (misali `omniroute setup-opencode`) don gudu a kan mai watsa shiri maimakon; babu abin da aka rubuta. `dryRun: true` yana ci gaba da aiki a yanayin kwantena kuma yana dawo da hanyar samfoti + da aka canza ba tare da taɓa faifai ba. Abubuwan samfoti ba ƙaƙƙarfan tsari ba ne don kwafi ko shigo da su. Aiwatar tare da ainihin bayanan tool/base URL/API key/model akan mai watsa shiri, ko yi amfani da umarnin saitin gefen rundunar da aka nuna. Duba [tsaron sanyi na CLI](../security/CLI-CONFIGURATION.md) don taken samfoti da neman kwangila. Wannan dabi'a ta ganganci ce kuma tada kayar baya ta `tests/unit/api/cli-tools/apply-container-guard.test.ts` — ba ta taba "gyara" a 422 ta hanyar cire mai gadi ba.
 
 ---
 
@@ -337,6 +337,9 @@ cargo install smelt  # Rust-based
 # Pi coding agent
 npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 
+# Oh My Pi (omp)
+npm install -g @oh-my-pi/pi-coding-agent
+
 # jcode
 # see https://github.com/1jehuang/jcode for install
 ```
@@ -446,9 +449,67 @@ EOF
 
 ---
 
+#### Oh My Pi (omp)
+
+[Oh My Pi](https://github.com/can1357/oh-my-pi) wakili ne na ƙididdigewa wanda ke karanta al'ada na OpenAI masu dacewa daga `~/.omp/agent/models.yml`. Girke-girke mai sarrafa kansa shine `omniroute setup-omp` (kuma ana iya samunsa azaman `omniroute configure omp`, wanda ke ƙara mai zaɓin kowane nau'i na farko). Yana rubuta fayiloli guda biyu a ƙarƙashin `~/.omp/agent/`:
+
+- `models.yml` — a toshe `providers.omniroute` tare da `api: openai-completions`, `baseUrl` gami da `/v1`, `authHeader: true`, `apiKey: OMNIROUTE_API_KEY` (mai canzawar muhalli NAME — maɓalli mai mahimmanci bai taɓa sauka akan faifai ba) da tsarin ganowa mai tsari, don haka ƙirar kasida ta bayyana ta atomatik. Ana adana abubuwan da suka wanzu, ana ƙaura `models.json` na gado zuwa `models.yml` (ba a taɓa rufewa ba), kuma ana ƙi `models.yml` mara misaltuwa maimakon a sake rubutawa.
+- `config.yml` — hadewar `modelRoles` na zaɓi. Ayyukan da ka zaɓa kawai an rubuta su; Matsayin da ba a zaɓa ba da maɓallan saitunan da ba su da alaƙa sun kasance ba a taɓa su ba.
+
+**Shigar** (zaba ɗaya; hanyoyin hukuma daga [oh-my-pi](https://github.com/can1357/oh-my-pi) ):
+
+```bash
+# macOS / Linux
+curl -fsSL https://omp.sh/install | sh
+
+# Homebrew
+brew install can1357/tap/omp
+
+# bun (recommended) or npm
+bun install -g @oh-my-pi/pi-coding-agent
+npm install -g @oh-my-pi/pi-coding-agent
+
+# Windows (PowerShell)
+irm https://omp.sh/install.ps1 | iex
+```
+
+Matsayi guda goma da yadda ake saka kowanne (darajoji sune `omniroute/<id>` tare da ƙaramar `:thinking` na zaɓi; ana karɓar nassoshin `@alias` kuma an kawo su a cikin YAML):
+
+| Matsayi   | Sanya shi da                           |
+| --------- | -------------------------------------- |
+| `default` | `--model <id>` (ko `--role default=…`) |
+| `smol`    | `--role smol=<id>`                     |
+| `slow`    | `--role slow=<id>`                     |
+| `vision`  | `--role vision=<id>`                   |
+| `plan`    | `--role plan=<id>`                     |
+| `memory`  | `--role memory=<id>`                   |
+| `commit`  | `--role commit=<id>`                   |
+| `tiny`    | `--role tiny=<id>`                     |
+| `task`    | `--role task=<id>`                     |
+| `advisor` | `--role advisor=<id>`                  |
+
+`--roles-all` tana ba da zaɓin `--model` ga kowane rawar da ke cikin faci ɗaya. `--dry-run` yana duba fayilolin biyu ba tare da rubutu ba; an rubuta kwafin lokaci na `models.yml` (da na `config.yml` lokacin da aka haɗa matsayi a cikinsa) kafin kowane sake rubutawa (`--no-backup` ya fita).
+
+**Tabbatar:**
+
+```bash
+omniroute setup-omp --dry-run --model <id>          # preview, writes nothing
+omp models omniroute                                # list discovered OmniRoute models
+```
+
+**Gwaji:** `omp -p "reply with the single word OK"` (ko `omniroute run omp --model glm/glm-5.2 -- -p "reply OK"` don ƙaddamar da ba-rubuta akan gidan OMP keɓe.
+
+**Shirya matsala:**
+
+- **Juyawa shiru:** idan `models.yml` ba ta da inganci, omp yana kiyaye ginanniyar masu samar da shi ba tare da kuskure ba — run `omp models omniroute`; jeri mara komai yana nufin ba a loda mai bada OmniRoute ba. Sake gudu `omniroute setup-omp` don gyarawa.
+- `omniroute run omp` ba ta rubuta wani abu mai ɗorewa: tana samar da gidan OMP keɓe na ɗan lokaci (wanda aka cire daga fita) kuma yana goge masu saɓani na `OPENAI_*` / `ANTHROPIC_*` daga yanayin yara.
+- **Abin da omp yake gani:** gano madubin OmniRoute's `/v1/models` ɗaya-zuwa ɗaya, don haka mai zaɓen `/model` ya jera kowane ƙirar sabar ta ƙididdige — gami da kasidar image/no-auth da laƙabi na haɗaka. Haɗuwa da masu samarwa waɗanda kasidarsu ta tsallake `max_output_tokens` (misali `grok-cli`) suna nuna gazawar omp don max-out da matakan tunani. Ƙuntataccen jeri tare da `omp models find <pattern>` da fil ayyuka a sarari; Zazzagewar `models:` ta kowane mai bayarwa har yanzu ana girmama idan kun ƙara ɗaya da hannu.
+
+---
+
 #### Pi Codeing Agent
 
-Shigar da fakitin Pi Coding Agent na hukuma tare da `npm install -g --ignore-scripts @earendil-works/pi-coding-agent`. Pi yana karanta masu samar da al'ada daga `~/.pi/agent/models.json`; saita `PI_CODING_AGENT_DIR` don matsar da dukan directory directory. Dashboard ɗin yana biye da wannan abin. Pi baya gano samfura daga wuraren ƙarshe na al'ada, don haka OmniRoute yana rubuta ƙirar da aka zaɓa a cikin `models[]` ta amfani da Pi's `openai-completions` API da OmniRoute OpenAI mai dacewa da ƙarshen `/v1`.
+Shigar da fakitin Pi Coding Agent na hukuma tare da `npm install -g --ignore-scripts @earendil-works/pi-coding-agent`. Pi yana karanta masu samar da al'ada daga `~/.pi/agent/models.json`; saita `PI_CODING_AGENT_DIR` don matsar da dukan directory directory. Dashboard ɗin yana biye da wannan abin. Pi baya gano samfura daga wuraren ƙarshe na al'ada, don haka OmniRoute yana rubuta zaɓaɓɓen samfurin a cikin `models[]` ta amfani da Pi's `openai-completions` API da OmniRoute OpenAI mai dacewa da ƙarshen `/v1`.
 
 A ciki**CLI Tools → Pi** , zaɓi wurin ƙarshe, maɓallin API, da samfuri, bitar samfotin mai samarwa, sannan a yi amfani da shi. Samfuran juzu'in mai bayarwa ne: haɗa `providers.omniroute` cikin `models.json` da kake da shi lokacin da kake saita Pi da hannu don sauran masu samarwa da saitunan su kasance cikakke.
 
@@ -493,7 +554,7 @@ EOF
 
 **VS Code:** saitunan tsawo Cline → API Mai bayarwa: `OpenAI Compatible` → URL: `http://localhost:20128/v1`
 
-Ko yi amfani da dashboard ɗin OmniRoute →**CLI Tools → Cline → da Kanfigare** .
+Ko amfani da dashboard ɗin OmniRoute →**CLI Tools → Cline → da Kanfigare** .
 
 ---
 
@@ -514,7 +575,7 @@ kilocode --api-base http://localhost:20128/v1 --api-key sk-your-omniroute-key
 }
 ```
 
-Ko yi amfani da dashboard ɗin OmniRoute →**CLI Tools → KiloCode → da Kanfigare** .
+Ko amfani da dashboard ɗin OmniRoute →**CLI Tools → KiloCode → da Kanfigare** .
 
 ---
 
@@ -545,7 +606,7 @@ Yi amfani da wannan lokacin da aka saita VS Code Insiders don ƙirar ƙarshen ƙ
 - Linux: `~/.config/Code - Insiders/User/chatLanguageModels.json`
 - Windows: `%APPDATA%/Code - Insiders/User/chatLanguageModels.json`
 
-**Misali ta yin amfani da alamar laƙabin OmniRoute :**
+**Misali ta amfani da alamar laƙabin OmniRoute :**
 
 ```json
 [
@@ -592,196 +653,178 @@ Domin**Kiro IDE** aikace-aikacen tebur, yi amfani da ƙarshen MITM wanda aka fal
 
 ---
 
-## 10. CLI na Cikin Gida na OmniRoute
+## 10. Na ciki OmniRoute CLI
 
-Fayil ɗin binary na `omniroute` yana samar da umarni don zagayen rayuwar sabar, saitawa, binciken matsaloli, da sarrafa masu samarwa. Wurin farawa: `bin/omniroute.mjs`.
+Binary `omniroute` yana ba da umarni don sake zagayowar sabar, saiti, bincike, da sarrafa mai bada. Wurin shiga: `bin/omniroute.mjs`.
 
 ```bash
-omniroute                              # Fara saba (tsohuwar tashar 20128)
-omniroute setup                        # Jagoran saitawa mai mu'amala
-omniroute doctor                       # Duba tsari, DB, tashoshi, da yanayin gudanarwa
-omniroute providers list               # Haɗin masu samarwa da aka tsara
-omniroute providers test-all           # Gwada kowane haɗi mai aiki
-omniroute reset-password               # Sake saita kalmar sirrin mai gudanarwa
-omniroute logs                         # Watsa rajistan buƙatu kai tsaye
-omniroute health                       # Cikakken bayani kan lafiya (breakers, cache, ƙwaƙwalwa)
-omniroute --version                    # Nuna sigar
-omniroute --help                       # Nuna duk umarni
+omniroute                              # Start server (default port 20128)
+omniroute setup                        # Interactive setup wizard
+omniroute doctor                       # Check config, DB, ports, runtime
+omniroute providers list               # Configured provider connections
+omniroute providers test-all           # Test every active connection
+omniroute reset-password               # Reset the admin password
+omniroute logs                         # Stream request logs
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute --version                    # Print version
+omniroute --help                       # Show all commands
 ```
 
-### Saitawa da Farawa
+### Saita & Farawa
 
 ```bash
-omniroute setup                        # Jagoran saitawa mai mu'amala
-omniroute setup --non-interactive      # Yanayin CI/aiki da kai (yana karanta env vars + flags)
-omniroute setup --password '<value>'   # Saita kalmar sirrin mai gudanarwa kai tsaye
+omniroute setup                        # Interactive setup wizard
+omniroute setup --non-interactive      # CI/automation mode (reads env vars + flags)
+omniroute setup --password '<value>'   # Set admin password directly
 omniroute setup --add-provider \
   --provider openai \
   --api-key '<value>' \
-  --test-provider                      # Ƙara kuma gwada mai samarwa lokaci guda
+  --test-provider                      # Add and test a provider in one shot
 ```
 
-Sauye-sauyen muhalli da ake gane su don saitawa marar mu'amala:
+Gane masu canjin yanayi don saitin mara hulɗa:
 
-| Var                 | Manufa                                                                          |
-| ------------------- | ------------------------------------------------------------------------------- |
-| `OMNIROUTE_API_KEY` | Maɓallin API na mai samarwa (an ɗaure shi da `--api-key` ta Commander `.env()`) |
-| `DATA_DIR`          | Sauya kundin bayanan OmniRoute                                                  |
+| Var                 | Manufar                                                                        |
+| ------------------- | ------------------------------------------------------------------------------ |
+| `OMNIROUTE_API_KEY` | Maɓallin API mai bayarwa (daure zuwa `--api-key` ta hanyar kwamandan `.env()`) |
+| `DATA_DIR`          | Soke kundin bayanan OmniRoute                                                  |
 
-Ana miƙa duk sauran bayanan shigarwa marasa mu'amala a matsayin flags, ba sauye-sauyen muhalli ba:
-`--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model`
-(duba zaɓuɓɓukan `omniroute setup` da ke sama).
+Duk sauran abubuwan da ba su da alaƙa ana wuce su azaman tutoci, ba masu canjin yanayi ba: `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (duba zaɓukan `omniroute setup` a sama).
 
-### Binciken Matsaloli
+### Bincike
 
 ```bash
-omniroute doctor                       # Duba tsari, DB, tashoshi, yanayin gudanarwa, ƙwaƙwalwa, da kasancewar sabar a raye
-omniroute doctor --json                # JSON da na'ura za ta iya karantawa
-omniroute doctor --no-liveness         # Tsallake gwajin lafiyar HTTP
-omniroute doctor --host 0.0.0.0        # Sauya host na gwajin kasancewa a raye
-omniroute doctor --liveness-url <url>  # Sauya cikakken URL na endpoint ɗin lafiya
+omniroute doctor                       # Check config, DB, ports, runtime, memory, liveness
+omniroute doctor --json                # Machine-readable JSON
+omniroute doctor --no-liveness         # Skip the HTTP health probe
+omniroute doctor --host 0.0.0.0        # Override liveness host
+omniroute doctor --liveness-url <url>  # Full health endpoint URL override
 ```
 
-`doctor` yana gudanar da waɗannan bincike: `Config`, `Database`, `Storage/encryption`,
-`Port availability`, `Node runtime`, `Native binary` (better-sqlite3),
-`Memory`, da `Server liveness`. Yana fita da lamba marar sifili idan kowane bincike ya kasance `fail`.
+Likita yana gudanar da waɗannan gwaje-gwaje: `Config`, `Database`, `Storage/encryption`, `Port availability`, `Node runtime`, `Native binary` (better-sqlite3), `Memory`, da `Server liveness`. Yana fita ba sifili ba idan kowane cak ɗin `fail` ne.
 
-### Sarrafa Masu Samarwa
+### Gudanar da Mai bayarwa
 
 ```bash
-omniroute providers available                       # Kasidar masu samarwa ta OmniRoute
-omniroute providers available --search openai       # Tace kasida ta id/suna/alias/rukuni
-omniroute providers available --category api-key    # Tace ta rukuni (api-key, oauth, free, ...)
-omniroute providers available --json                # JSON da na'ura za ta iya karantawa
+omniroute providers available                       # OmniRoute provider catalog
+omniroute providers available --search openai       # Filter catalog by id/name/alias/category
+omniroute providers available --category api-key    # Filter by category (api-key, oauth, free, ...)
+omniroute providers available --json                # Machine-readable JSON
 
-omniroute providers list                            # Haɗin masu samarwa da aka tsara
+omniroute providers list                            # Configured provider connections
 omniroute providers list --json
 
-omniroute providers test <id|name>                  # Gwada haɗi guda da aka tsara
-omniroute providers test-all                        # Gwada kowane haɗi mai aiki
-omniroute providers validate                        # Tabbatar da tsari a cikin gida kawai
+omniroute providers test <id|name>                  # Test one configured connection
+omniroute providers test-all                        # Test every active connection
+omniroute providers validate                        # Local-only structural validation
 omniroute providers add <provider> --credential-env PROVIDER_KEY
 omniroute providers import ./providers.json --dry-run --json
-omniroute providers auth <provider>                 # Tsarin OAuth da ake da shi
+omniroute providers auth <provider>                 # Existing OAuth flow
 omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` suna fifita API, saboda haka suna aiki da
-mahallin gida ko na nesa da ke aiki. Ya kamata shigar da bayanan shaida ya yi amfani da
-`--credential-stdin` ko `--credential-env`; `--dry-run --json` yana bayar da rahoto ne kawai
-kan kasancewa/siffa da aka ɓoye. `providers available` yana karanta kasidar OmniRoute;
-`providers list/test/test-all/validate` suna ci gaba da halayensu na SQLite na cikin gida kuma
-ba sa buƙatar sabar ta kasance tana aiki.
+`providers add/import/auth/edit/remove` sune API-farko don haka suna aiki da mahallin gida ko nesa mai aiki. Shigar da shaidar ya kamata a yi amfani da `--credential-stdin` ko `--credential-env`; `--dry-run --json` rahoton kawai an sake gyara presence/shape. `providers available` yana karanta kundin OmniRoute ; `providers list/test/test-all/validate` suna riƙe halayen SQLite na gida kuma basa buƙatar uwar garken yana gudana.
 
-Don node na musamman mai dacewa da OpenAI ko Anthropic, haɗa bayanan shaida da
-ID na node ɗin da `omniroute nodes add` ya dawo da shi, ta amfani da `omniroute keys add "$NODE_ID" --stdin`.
-Wannan yana buƙatar saba mai aiki da kuma tantancewar gudanarwa don mahallin da ke aiki.
-CLI yana amfani da `POST /api/providers`, wanda ke tabbatar da node ɗin kuma ya kwafi saitunan endpoint
-ɗinsa zuwa cikin haɗin. Rashin node, gazawar izini, ko rashin samuwar
-saba yana mayar da kuskure ba tare da ƙirƙirar madadin bayanan shaida na cikin gida ba.
+Don kundi mai jituwa na OpenAI na al'ada ko kumburin ɗan adam, haɗa takaddun shaida zuwa kumburin ID da `omniroute nodes add` ya dawo, ta amfani da `omniroute keys add "$NODE_ID" --stdin`. Wannan yana buƙatar uwar garken da ke gudana da amincin gudanarwa don mahallin aiki. CLI yana amfani da `POST /api/providers`, wanda ke inganta kumburin kuma yana kwafin saitunan ƙarshensa cikin haɗin. Kumburi da ya ɓace, gazawar izini, ko uwar garken da babu samuwa yana dawo da kuskure ba tare da ƙirƙirar shaidar koma bayan gida ba.
 
-`nodes add --base-url` yana saita endpoint na node; ya bambanta da adireshin saba
-da ke cikin `OMNIROUTE_BASE_URL`. Don fayilolin OpenAPI, yi amfani da
-`omniroute openapi dump --format json --out ./openapi.json`; `--output` na gama-gari
-yana zaɓar tsarin nunawar CLI, ba sunan fayil ɗin manufa ba.
+`nodes add --base-url` saita ƙarshen kumburi; ya bambanta da adireshin uwar garken a cikin `OMNIROUTE_BASE_URL`. Don fayilolin OpenAPI, yi amfani da `omniroute openapi dump --format json --out ./openapi.json`; `--output` na duniya yana zaɓar tsarin nunin CLI, ba sunan fayil ɗin manufa ba.
 
-### Farfaɗowa da Sake Saitawa
+### Farfadowa & Sake saiti
 
 ```bash
-omniroute reset-password                # Sake saita kalmar sirrin mai gudanarwa (kuma: omniroute-reset-password)
-omniroute reset-encrypted-columns       # Nuna gargaɗi + gwajin kwaikwayo don sake saitin bayanan shaida masu ɓoyewa
-omniroute reset-encrypted-columns --force  # A zahiri sanya bayanan shaida masu ɓoyewa su zama null a cikin SQLite
+omniroute reset-password                # Reset the admin password (also: omniroute-reset-password)
+omniroute reset-encrypted-columns       # Show warning + dry-run for encrypted credential reset
+omniroute reset-encrypted-columns --force  # Actually null out encrypted credentials in SQLite
 ```
 
-### Fitar da Bayanan Shaida (⚠ a kula sosai)
+### Export na shaidar (mai rike ⚠ tare da kulawa)
 
 ```bash
-omniroute auth export                                 # Nuna gargaɗi + matakin tabbatarwa — babu shiga DB
-omniroute auth export --force                          # Fitar da bayanan shaida da AKA WARWARE na DUK haɗi zuwa stdout a matsayin JSON
-omniroute auth export --force --id <id>                 # Fitar da haɗin da ya dace kawai
-omniroute auth export --force --format env               # Fitar da layukan OMNIROUTE_<PROVIDER>_<FIELD>=<value>
-omniroute auth export --force --out creds.json           # Rubuta zuwa fayil (wanda aka ƙirƙira da izinin 0600)
+omniroute auth export                                 # Show warning + confirmation gate — no DB access
+omniroute auth export --force                          # Export ALL connections' DECRYPTED credentials to stdout as JSON
+omniroute auth export --force --id <id>                 # Export only the matching connection
+omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVIDER>_<FIELD>=<value> lines
+omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` yana aiki ne **a cikin na’ura kawai** (yana karanta SQLite kai tsaye, babu hanyar HTTP) kuma da gangan yake bugawa/rubutawa
-ƙimomin **rubutu bayyananne** na `apiKey`/`accessToken`/`refreshToken`/`idToken` — wannan fasali ne, ba
-matsala ba. Ba a karanta komai daga ma’ajiyar bayanai, kuma ba a warware ɓoyayyen komai, ba tare da `--force` ba. Kullum ana
-nuna tutar gargaɗi a stderr kafin a fitar da kowane rubutu bayyananne. Yana buƙatar a saita `STORAGE_ENCRYPTION_KEY`.
-Filin da ba a iya warware ɓoyewarsa ba (tsohuwar maɓalli, gurɓataccen ciphertext) ana bayar da rahotonsa a matsayin
-`<field>DecryptFailed: true` maimakon dakatar da duk aikin fitarwa ko fallasa kuskuren da ke ƙarƙashinsa.
+`auth export` da** gida-kawai** (karanta SQLite kai tsaye, babu hanyar HTTP ) kuma da gangan prints/writes** bayyananniyar magana** `apiKey`/`accessToken`/`refreshToken`/`idToken` darajar — wato sifa, ba kwaro ba. Ba a karanta wani abu daga bayanan, kuma babu abin da aka yanke, ba tare da `--force`. Tutar gargaɗin stderr koyaushe tana bugawa kafin fitowar kowane rubutu mai haske. Yana buƙatar saita `STORAGE_ENCRYPTION_KEY`. Filin da ya kasa yankewa (maɓallin maɓalli, ɓoyayyiyar ɓarna) an ruwaito shi azaman `<field>DecryptFailed: true` maimakon soke fitar da duka ko zubar da kuskuren da ke ƙasa.
 
 ### Sauran ƙananan umarni
 
-Waɗannan suna ɗauka cewa sabar OmniRoute tana aiki, sai dai idan an bayyana akasin haka:
+Waɗannan suna ɗaukar sabar OmniRoute mai gudana, sai dai in an lura da haka:
 
 ```bash
-omniroute status                       # Cikakken matsayin lokacin aiki
-omniroute logs                         # Nuna rajistocin buƙatu kai tsaye (--json, --search, --follow)
-omniroute config list                  # Nuna kayan aikin CLI da aka saita
+omniroute status                       # Comprehensive runtime status
+omniroute logs                         # Stream request logs (--json, --search, --follow)
+omniroute config list                  # Display configured CLI tools
+omniroute config disconnect claude     # Point Claude Code back to its own provider; works with OmniRoute stopped
+omniroute config disconnect codex      # Same for Codex
+omniroute config reconnect claude      # Point Claude Code back to OmniRoute from the saved settings; works with OmniRoute stopped
+omniroute config reconnect codex       # Same for Codex
 
-omniroute provider list                # Jera masu bayarwa da ke akwai (wani suna na providers list)
-omniroute provider add                 # Yi rajistar OmniRoute a matsayin mai bayarwa a kan wani kayan aiki
-omniroute keys add | list | remove     # Sarrafa maɓallan API
-omniroute models [provider]            # Jera samfura (--json, --search)
+omniroute provider list                # List available providers (alias of providers list)
+omniroute provider add                 # Register OmniRoute as a provider on a tool
+omniroute keys add | list | remove     # Manage API keys
+omniroute models [provider]            # List models (--json, --search)
 omniroute combo list | switch | create | delete
 
-omniroute backup                       # Ɗauki hoton saituna + DB
-omniroute restore                      # Maido daga hoton da aka ɗauka a baya
+omniroute backup                       # Snapshot config + DB
+omniroute restore                      # Restore from a previous snapshot
 
-omniroute health                       # Cikakken bayani kan lafiya (breakers, cache, ƙwaƙwalwa)
-omniroute quota                        # Amfani da ƙason mai bayarwa
-omniroute cache                        # Matsayin cache
-omniroute cache clear                  # Share semantic + signature caches
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute quota                        # Provider quota usage
+omniroute cache                        # Cache status
+omniroute cache clear                  # Clear semantic + signature caches
 
-omniroute mcp status | restart         # Matsayin sabar MCP / sake farawa
-omniroute a2a status | card            # Matsayin sabar A2A / katin wakili
+omniroute mcp status | restart         # MCP server status / restart
+omniroute a2a status | card            # A2A server status / agent card
 
-omniroute tunnel list | create | stop  # Sarrafa tunnels (cloudflare/tailscale/ngrok)
-omniroute env show | get <k> | set <k> <v>  # Duba / saita masu canjin env (na ɗan lokaci)
+omniroute tunnel list | create | stop  # Manage tunnels (cloudflare/tailscale/ngrok)
+omniroute env show | get <k> | set <k> <v>  # Inspect / set env vars (temporary)
 
-omniroute test                         # Gwajin gaggawa na haɗin mai bayarwa
-omniroute update                       # Bincika sabuntawa
-omniroute completion                   # Ƙirƙiri shell completion
+omniroute test                         # Provider connectivity smoke test
+omniroute update                       # Check for updates
+omniroute completion                   # Generate shell completion
 ```
 
-### Tutocin gama gari
+### Tutoci gama gari
 
-| Tuta                | Bayani                                                                        |
-| ------------------- | ----------------------------------------------------------------------------- |
-| `--no-open`         | Kada a buɗe burauza ta atomatik lokacin farawa                                |
-| `--port <n>`        | Sauya tashar API (tsoho 20128)                                                |
-| `--mcp`             | Gudanar a matsayin sabar MCP ta stdio (don IDEs)                              |
-| `--non-interactive` | Yanayin CI (babu tambayoyi; yana karantawa daga env/tutoci)                   |
-| `--json`            | Sakamakon JSON da na’ura za ta iya karantawa (doctor, providers, da sauransu) |
-| `--help`, `-h`      | Nuna taimako na musamman ga umarni                                            |
-| `--version`, `-v`   | Buga sigar da aka girka                                                       |
+| Tuta                | Bayani                                                                  |
+| ------------------- | ----------------------------------------------------------------------- |
+| `--no-open`         | Kar a buɗe mai lilo ta atomatik lokacin farawa                          |
+| `--port <n>`        | Soke tashar API (tsoho 20128)                                           |
+| `--mcp`             | Gudu azaman uwar garken MCP akan stdio (na IDEs)                        |
+| `--non-interactive` | yanayin CI (babu tsokaci; karanta daga env/flags)                       |
+| `--json`            | Fitowar JSON mai iya karanta na'ura (likita, masu bayarwa, da sauransu) |
+| `--help`, `-h`      | Nuna takamaiman taimako na umarni                                       |
+| `--version`, `-v`   | Buga sigar da aka shigar                                                |
 
 ---
 
-## Samammun Ƙarshen API da Ake da Su
+## Akwai API Endpoints
 
-| Ƙarshen API                | Bayani                                 | Amfani Don                                    |
-| -------------------------- | -------------------------------------- | --------------------------------------------- |
-| `/v1/chat/completions`     | Daidaitacciyar hira (duk masu samarwa) | Duk kayan aikin zamani                        |
-| `/v1/responses`            | API na Responses (tsarin OpenAI)       | Codex, gudanawar aikin wakilai                |
-| `/v1/completions`          | Kammala rubutu na tsohon tsari         | Tsofaffin kayan aiki masu amfani da `prompt:` |
-| `/v1/embeddings`           | Cusa ma’anar rubutu                    | RAG, bincike                                  |
-| `/v1/images/generations`   | Samar da hoto                          | GPT-Image, Flux, da sauransu                  |
-| `/v1/audio/speech`         | Canza rubutu zuwa magana               | ElevenLabs, OpenAI TTS                        |
-| `/v1/audio/transcriptions` | Canza magana zuwa rubutu               | Deepgram, AssemblyAI                          |
+| Ƙarshen Ƙarshe             | Bayani                               | Amfani Don                                   |
+| -------------------------- | ------------------------------------ | -------------------------------------------- |
+| `/v1/chat/completions`     | Daidaitaccen hira (duk masu samarwa) | Duk kayan aikin zamani                       |
+| `/v1/responses`            | Marsoshi API (tsarin OpenAI )        | Codex, ma'auni na aiki                       |
+| `/v1/completions`          | Kammala rubutun gado                 | Tsofaffin kayan aikin ta amfani da `prompt:` |
+| `/v1/embeddings`           | Rubutun rubutu                       | RAG, search                                  |
+| `/v1/images/generations`   | Ƙarfin hoto                          | GPT-Image, Flux, da dai sauransu.            |
+| `/v1/audio/speech`         | Rubutu-zuwa-magana                   | ElevenLabs, OpenAI TTS                       |
+| `/v1/audio/transcriptions` | Magana-zuwa-rubutu                   | Deepgram, AssemblyAI                         |
 
-Misalan da aka shirya don liƙawa tare da URL na OmniRoute mai token:
+Shirye-shiryen liƙa misalai tare da alamar OmniRoute URL:
 
 ```txt
-Misalin token: sk-a3ab3c080beaee3a-69f4a4-070d71af
+Token example: sk-your-omniroute-api-key
 
-Tushen OpenAI na daidaitaccen tsari: http://localhost:20128/v1
-Samfuran VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/models
-Hirar VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/chat/completions
-Amsoshin VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/responses
-Alamomin Ollama: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/tags
-Hirar Ollama: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/chat
+Standard OpenAI base: http://localhost:20128/v1
+VS Code models: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/models
+VS Code chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/chat/completions
+VS Code responses: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/responses
+Ollama tags: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/tags
+Ollama chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/chat
 ```
 
 ---

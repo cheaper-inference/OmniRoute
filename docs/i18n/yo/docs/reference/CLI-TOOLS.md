@@ -50,19 +50,19 @@ omniroute setup-codex        omniroute setup-claude       omniroute setup-openco
 omniroute setup-cline        omniroute setup-kilo         omniroute setup-continue
 omniroute setup-cursor       omniroute setup-roo          omniroute setup-crush
 omniroute setup-goose        omniroute setup-qwen         omniroute setup-aider
-omniroute setup-5dive        omniroute setup-zed
-omniroute setup-whycodes
+omniroute setup-5dive        omniroute setup-zed          omniroute setup-whycodes
+omniroute setup-omp
 ```
 
-Olukuluku gba `--remote <url> --api-key <key>` (tunto ohun elo agbegbe kan lodi si OmniRoute latọna jijin), `--dry-run` (awotẹlẹ laisi kikọ), ati `--port`. Awọn irinṣẹ laisi wiwa aifọwọyi awoṣe (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) gba `--model <id>` (ati `--yes` fun awọn ṣiṣe ti kii ṣe ibaraenisepo). `setup-5dive` jẹ ohunelo kan ti ko kọ labẹ `$HOME`: o tunto ọkọ oju-omi titobi aṣoju 5dive kan nipa kikọ profaili auth-ini root lori agbalejo ọkọ oju-omi titobi, nitorinaa o tun-execs nipasẹ `sudo` ati pe ko ni ipo jijin ti tirẹ. Lati ṣe ifilọlẹ CLI kan pẹlu itasi env ọtun ati pe ko si atunto ti a kọ rara, lo ifilọlẹ jeneriki `omniroute run <target>` (claude, codex, aider, Gussi, opencode, qwen, gemini, whycodes — awọn ibi-afẹde ati awọn inagijẹ wa lati `bin/cli/cli-manifest.mjs`); awọn ifilọlẹ ohun-elo fun ohun-elo `omniroute launch` (koodu Claude ) ati `omniroute launch-codex` (Codex) wa. Gemini CLI jẹ ifilọlẹ-nikan: o jẹ ibi-afẹde `omniroute run` ṣugbọn ko ni ilana `setup-*`/`configure`.
+Olukuluku gba `--remote <url> --api-key <key>` (tunto ohun elo agbegbe kan lodi si OmniRoute latọna jijin), `--dry-run` (awotẹlẹ laisi kikọ), ati `--port`. Awọn irinṣẹ laisi wiwa aifọwọyi awoṣe (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) gba `--model <id>` (ati `--yes` fun awọn ṣiṣe ti kii ṣe ibaraenisepo). `setup-5dive` jẹ ohunelo kan ti ko kọ labẹ `$HOME`: o tunto ọkọ oju-omi titobi aṣoju 5dive kan nipa kikọ profaili auth-ini root lori agbalejo ọkọ oju-omi titobi, nitorinaa o tun-execs nipasẹ `sudo` ati pe ko ni ipo jijin ti tirẹ. Lati ṣe ifilọlẹ CLI kan pẹlu itasi env ọtun ati pe ko si atunto ti a kọ rara, lo ifilọlẹ `omniroute run <target>` jeneriki (claude, codex, aider, Gussi, opencode, qwen, gemini, whycodes, omp — fojusi ati awọn inagijẹ wa lati `bin/cli/cli-manifest.mjs`); awọn ifilọlẹ ohun-elo fun ohun-elo `omniroute launch` (koodu Claude ) ati `omniroute launch-codex` (Codex) wa. Gemini CLI jẹ ifilọlẹ-nikan: o jẹ ibi-afẹde `omniroute run` ṣugbọn ko ni ilana `setup-*`/`configure`.
 
-> **Itọkasi ni kikun:** tabili titunto si - kini aṣẹ kọọkan kọ, gbogbo asia, agbegbe la latọna jijin, ati awọn irinṣẹ wo ni o fẹ suffix `/v1` - ngbe ni** [CLI Integration](../guides/CLI-INTEGRATIONS.md)** .
+> **Itọkasi ni kikun:** tabili oluwa — kini aṣẹ kọọkan kọ, gbogbo asia, agbegbe la latọna jijin, ati awọn irinṣẹ wo ni o fẹ suffix `/v1` kan — ngbe ninu** [CLI Integration](../guides/CLI-INTEGRATIONS.md)** .
 
 ### Ṣiṣe awọn wọnyi ni inu apoti kan
 
-Aṣẹ `setup-*` ti a ṣe ninu apoti OmniRoute ti kọwe sinu ile tirẹ, eyiti ko si CLI agbalejo ti o ka ati eyiti o padanu pẹlu apoti naa. OmniRoute ṣe awari iyẹn ati jade kuro `2` pẹlu awọn ilana dipo kikọ. Awọn ọna atilẹyin meji siwaju - fi sori ẹrọ CLI sori agbalejo ati `omniroute connect` si apo eiyan naa, tabi dipọ awọn dirs atunto ki o ṣeto `CLI_CONFIG_HOME` (ṣajọ profaili `host` ). Gbogbo aṣẹ `setup-*`, pẹlu `omniroute configure` ati `omniroute config set`, gba `--allow-container-write` nigba tito leto CLIs tirẹ ni ohun ti o tumọ si gangan; `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` ṣe kanna fun olupin naa. Wo [Docker Itọsọna → Ṣiṣeto awọn irinṣẹ CLI agbalejo](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
+Aṣẹ `setup-*` ti a ṣe ninu apoti OmniRoute ti kọwe sinu ile tirẹ, eyiti ko si CLI agbalejo ti o ka ati eyiti o padanu pẹlu apoti naa. OmniRoute ṣe awari iyẹn ati jade kuro `2` pẹlu awọn ilana dipo kikọ. Awọn ọna atilẹyin meji siwaju — fi sori ẹrọ CLI sori agbalejo ati `omniroute connect` si apo eiyan, tabi dipọ awọn dirs atunto ki o ṣeto `CLI_CONFIG_HOME` (ṣajọ profaili `host` ). Gbogbo aṣẹ `setup-*`, pẹlu `omniroute configure` ati `omniroute config set`, gba `--allow-container-write` nigba tito leto CLIs tirẹ ni ohun ti o tumọ si gangan; `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` ṣe kanna fun olupin naa. Wo [Docker Itọsọna → Ṣiṣeto awọn irinṣẹ CLI agbalejo](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
 
-Dasibodu naa** waye endpoint** (`POST /api/cli-tools/apply`) fi agbara mu iṣọ kanna: ninu apoti kan, kikọ ti ibi-afẹde rẹ ko ni dipọ lati ọdọ agbalejo awọn idahun**`422`** pẹlu `containerEphemeralTarget: true`, ọrọ aṣiṣe ailewu ati - fun awọn irinṣẹ pẹlu ohunelo ogun (claude, codex, opencode, cline, kilo, continue) — a `hostSetupCommand` (eg `omniroute setup-opencode`) lati ṣiṣe lori ogun dipo; ko si ohun ti a kọ. `dryRun: true` n ṣiṣẹ ni ipo eiyan ati dapada atunyẹwo atunyẹwo + ọna ibi-afẹde laisi fọwọkan disk. Akoonu Awotẹlẹ kii ṣe atunto ti o ni ẹri lati daakọ tabi gbe wọle. Waye pẹlu awọn igbewọle tool/base URL/API key/model atilẹba lori agbalejo naa, tabi lo aṣẹ iṣeto ẹgbẹ-ogun ti itọkasi. Wo [aabo iṣeto CLI](../security/CLI-CONFIGURATION.md) fun akọsori awotẹlẹ ati iwe adehun ibeere. Ihuwasi yii jẹ imomose ati ifasilẹyin-iṣọ nipasẹ `tests/unit/api/cli-tools/apply-container-guard.test.ts` — rara “fix” 422 kan nipa yiyọ oluso naa kuro.
+Dasibodu naa** waye endpoint** (`POST /api/cli-tools/apply`) fi agbara mu iṣọ kanna: ninu apoti kan, kikọ ti ibi-afẹde rẹ ko ni dipọ lati ọdọ agbalejo awọn idahun**`422`** pẹlu `containerEphemeralTarget: true`, ọrọ aṣiṣe ailewu ati — fun awọn irinṣẹ pẹlu ohunelo ogun (claude, codex, opencode, cline, kilo, continue) — a `hostSetupCommand` (eg `omniroute setup-opencode`) lati ṣiṣẹ lori agbalejo dipo; ko si ohun ti a kọ. `dryRun: true` n ṣiṣẹ ni ipo eiyan ati dapada awotẹlẹ atunwo + ọna ibi-afẹde laisi fọwọkan disk. Akoonu Awotẹlẹ kii ṣe atunto ti o ni ẹri lati daakọ tabi gbe wọle. Waye pẹlu awọn igbewọle tool/base URL/API key/model atilẹba lori agbalejo naa, tabi lo aṣẹ iṣeto ẹgbẹ-ogun ti itọkasi. Wo [aabo iṣeto CLI](../security/CLI-CONFIGURATION.md) fun akọsori awotẹlẹ ati iwe adehun ibeere. Iwa yii jẹ aniyan ati ifasilẹ-iṣọ nipasẹ `tests/unit/api/cli-tools/apply-container-guard.test.ts` — rara “fix” kan 422 nipa yiyọ oluso naa kuro.
 
 ---
 
@@ -337,6 +337,9 @@ cargo install smelt  # Rust-based
 # Pi coding agent
 npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 
+# Oh My Pi (omp)
+npm install -g @oh-my-pi/pi-coding-agent
+
 # jcode
 # see https://github.com/1jehuang/jcode for install
 ```
@@ -446,6 +449,64 @@ EOF
 
 ---
 
+#### Oh My Pi (omp)
+
+[Oh My Pi](https://github.com/can1357/oh-my-pi) jẹ aṣoju ifaminsi ebute ti o ka aṣa OpenAI-ibaramu awọn olupese lati `~/.omp/agent/models.yml`. Ohunelo adaṣe jẹ `omniroute setup-omp` (tun le de ọdọ bi `omniroute configure omp`, eyiti o ṣafikun oluka awoṣe ipa-kọọkan ni akọkọ). O kọ awọn faili meji labẹ `~/.omp/agent/`:
+
+- `models.yml` — a `providers.omniroute` Àkọsílẹ pẹlu `api: openai-completions`, `baseUrl` pẹlu `/v1`, `authHeader: true`, `apiKey: OMNIROUTE_API_KEY` (ayika-ayipada NAME — iye bọtini ko de lori disk) ati iṣeto iṣawari ti iṣeto, nitorina awọn awoṣe katalogi yoo han laifọwọyi. Awọn olupese ti o wa ti wa ni ipamọ, `models.json` ti ogún jẹ ṣilọ si `models.yml` (kò ṣe clobbered), ati pe `models.yml` ti a ko ṣe atunwi jẹ kọ kuku ju kọ silẹ.
+- `config.yml` — iyan `modelRoles` dapọ. Awọn ipa ti o yan nikan ni a kọ; awọn ipa ti a ko yan ati awọn bọtini eto ti ko ni ibatan duro laifọwọkan.
+
+**Fi sori ẹrọ** (mu ọkan; awọn ọna osise lati [oh-my-pi](https://github.com/can1357/oh-my-pi) ):
+
+```bash
+# macOS / Linux
+curl -fsSL https://omp.sh/install | sh
+
+# Homebrew
+brew install can1357/tap/omp
+
+# bun (recommended) or npm
+bun install -g @oh-my-pi/pi-coding-agent
+npm install -g @oh-my-pi/pi-coding-agent
+
+# Windows (PowerShell)
+irm https://omp.sh/install.ps1 | iex
+```
+
+Awọn ipa mẹwa mẹwa ati bii o ṣe le pin ọkọọkan (awọn iye jẹ `omniroute/<id>` pẹlu yiyan `:thinking` suffix; awọn itọkasi `@alias` jẹ itẹwọgba ati sọ ni YAML):
+
+| Ipa       | Pin o pẹlu                               |
+| --------- | ---------------------------------------- |
+| `default` | `--model <id>` (tabi `--role default=…`) |
+| `smol`    | `--role smol=<id>`                       |
+| `slow`    | `--role slow=<id>`                       |
+| `vision`  | `--role vision=<id>`                     |
+| `plan`    | `--role plan=<id>`                       |
+| `memory`  | `--role memory=<id>`                     |
+| `commit`  | `--role commit=<id>`                     |
+| `tiny`    | `--role tiny=<id>`                       |
+| `task`    | `--role task=<id>`                       |
+| `advisor` | `--role advisor=<id>`                    |
+
+`--roles-all` yan aṣayan `--model` si gbogbo ipa ni iwe-iwọle kan. `--dry-run` ṣe awotẹlẹ awọn faili mejeeji laisi kikọ; afẹyinti igba ti `models.yml` (ati ti `config.yml` nigbati awọn ipa ti dapọ si rẹ) ti kọ ṣaaju ki gbogbo kọkọ silẹ (`--no-backup` jade).
+
+**Jẹrisi:**
+
+```bash
+omniroute setup-omp --dry-run --model <id>          # preview, writes nothing
+omp models omniroute                                # list discovered OmniRoute models
+```
+
+**Idanwo:** `omp -p "reply with the single word OK"` (tabi `omniroute run omp --model glm/glm-5.2 -- -p "reply OK"` fun ifilọlẹ ko si kọ si ile OMP ti o ya sọtọ).
+
+**Laasigbotitusita:**
+
+- **Ipadabọ ipalọlọ:** ti `models.yml` ko ba wulo, omp ntọju awọn olupese ti a ṣe sinu rẹ laisi aṣiṣe — ṣiṣe `omp models omniroute`; atokọ ofo tumọ si pe olupese OmniRoute ko kojọpọ. Tun-ṣiṣe `omniroute setup-omp` lati tun.
+- `omniroute run omp` ko kọ ohunkohun ti o tọ: o ṣe ohun elo ile OMP ti o ya sọtọ fun igba diẹ (yiyọ kuro ni ijade) ati fifọ awọn oniyipada `OPENAI_*` / `ANTHROPIC_*` rogbodiyan lati agbegbe ọmọ.
+- **Kini omp wo:** awari awọn digi OmniRoute's `/v1/models` ọkan-si-ọkan, nitorinaa `/model` picker ṣe atokọ gbogbo awoṣe olupin naa ṣe iṣiro — pẹlu awọn katalogi image/no-auth ati awọn inagijẹ konbo. Combos ati awọn olupese ti katalogi ti yọ `max_output_tokens` (fun apẹẹrẹ `grok-cli`) ṣe afihan awọn aiṣedeede omp fun ti o ga julọ ati awọn ipele ironu. Dín atokọ naa pẹlu `omp models find <pattern>` ati awọn ipa pin ni gbangba; a curated `models:` idojuk fun olupese ti wa ni ṣi ọlá ti o ba ti o ba fi ọkan nipa ọwọ.
+
+---
+
 #### Pi ifaminsi Aṣoju
 
 Fi sori ẹrọ package Aṣoju Ifaminsi Pi osise pẹlu `npm install -g --ignore-scripts @earendil-works/pi-coding-agent`. Pi ka awọn olupese aṣa lati `~/.pi/agent/models.json`; ṣeto `PI_CODING_AGENT_DIR` lati gbe gbogbo itọsọna aṣoju. Dasibodu naa tẹle ifasilẹ naa. Pi ko ṣe awari awọn awoṣe lati awọn aaye ipari aṣa, nitorinaa OmniRoute kọ awoṣe ti o yan ni `models[]` ni lilo Pi's `openai-completions` API ati aaye ipari `/v1` OmniRoute
@@ -467,7 +528,7 @@ Ninu**CLI Awọn irinṣẹ → Pi** , yan aaye ipari, bọtini API, ati awoṣe
 }
 ```
 
-Pi tun gbejade `models.json` nigbati o ṣii `/model`. Ṣe idanwo ipa ọna ti a tunto pẹlu id olupese ati id awoṣe ti o yan:
+Pi tun gbejade `models.json` nigbati o ṣii `/model`. Ṣe idanwo ipa ọna atunto pẹlu id olupese ati id awoṣe ti o yan:
 
 ```bash
 pi --provider omniroute --model auto/best-coding --print "Reply with a short greeting."
@@ -592,196 +653,178 @@ Fun awọn**Kiro IDE** ohun elo tabili tabili, lo aaye ipari MITM ti o farahan n
 
 ---
 
-## 10. CLI OmniRoute Abẹ́nú
+## 10. Ti abẹnu OmniRoute CLI
 
-Fáìlì aláṣiṣẹ́ `omniroute` ń pèsè àwọn àṣẹ fún ìṣàkóso ìgbésí-ayé olupin, ìṣètò, ìwádìí ìṣòro, àti ìṣàkóso olùpèsè. Ojú-ìwọlé: `bin/omniroute.mjs`.
+Alakomeji `omniroute` n pese awọn aṣẹ fun igbesi aye olupin, iṣeto, awọn iwadii aisan, ati iṣakoso olupese. Aaye titẹsi: `bin/omniroute.mjs`.
 
 ```bash
-omniroute                              # Bẹ̀rẹ̀ olupin (port àìyípadà 20128)
-omniroute setup                        # Olùrànlọ́wọ́ ìṣètò alábáṣepọ̀
-omniroute doctor                       # Ṣàyẹ̀wò àtòjọ-ètò, DB, àwọn port, runtime
-omniroute providers list               # Àwọn ìsopọ̀ olùpèsè tí a ti ṣètò
-omniroute providers test-all           # Dán gbogbo ìsopọ̀ tó ń ṣiṣẹ́ wò
-omniroute reset-password               # Tún ọ̀rọ̀ aṣínà alákòóso ṣe
-omniroute logs                         # Ṣàn àwọn àkọsílẹ̀ ìbéèrè
-omniroute health                       # Ìlera kíkún (breakers, cache, memory)
-omniroute --version                    # Ṣàfihàn ẹ̀yà
-omniroute --help                       # Ṣàfihàn gbogbo àwọn àṣẹ
+omniroute                              # Start server (default port 20128)
+omniroute setup                        # Interactive setup wizard
+omniroute doctor                       # Check config, DB, ports, runtime
+omniroute providers list               # Configured provider connections
+omniroute providers test-all           # Test every active connection
+omniroute reset-password               # Reset the admin password
+omniroute logs                         # Stream request logs
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute --version                    # Print version
+omniroute --help                       # Show all commands
 ```
 
-### Ìṣètò & Ìpilẹ̀ṣẹ̀
+### Iṣeto & Ibẹrẹ
 
 ```bash
-omniroute setup                        # Olùrànlọ́wọ́ ìṣètò alábáṣepọ̀
-omniroute setup --non-interactive      # Ipò CI/àìfọwọ́ṣe (ń ka env vars + flags)
-omniroute setup --password '<value>'   # Ṣètò ọ̀rọ̀ aṣínà alákòóso ní tààrà
+omniroute setup                        # Interactive setup wizard
+omniroute setup --non-interactive      # CI/automation mode (reads env vars + flags)
+omniroute setup --password '<value>'   # Set admin password directly
 omniroute setup --add-provider \
   --provider openai \
   --api-key '<value>' \
-  --test-provider                      # Ṣàfikún olùpèsè, kí o sì dán an wò lẹ́ẹ̀kan náà
+  --test-provider                      # Add and test a provider in one shot
 ```
 
-Àwọn environment variables tí a mọ̀ fún ìṣètò àìbáṣepọ̀:
+Awọn oniyipada ayika ti a mọ fun iṣeto ti kii ṣe ibaraenisepo:
 
-| Var                 | Ète                                                                   |
-| ------------------- | --------------------------------------------------------------------- |
-| `OMNIROUTE_API_KEY` | Kọ́kọ́rọ́ API olùpèsè (tí a so mọ́ `--api-key` nípasẹ̀ Commander `.env()`) |
-| `DATA_DIR`          | Rọ́pò ibi ìpamọ́ dátà OmniRoute                                         |
+| Var                 | Idi                                                                 |
+| ------------------- | ------------------------------------------------------------------- |
+| `OMNIROUTE_API_KEY` | Bọtini API olupese (ti a dè si `--api-key` nipasẹ Alakoso `.env()`) |
+| `DATA_DIR`          | Yipada si ilana data OmniRoute                                      |
 
-Gbogbo àwọn ìwọlé àìbáṣepọ̀ yòókù ni a ń fi ránṣẹ́ gẹ́gẹ́ bí flags, kì í ṣe environment variables:
-`--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model`
-(wo àwọn àṣàyàn `omniroute setup` lókè).
+Gbogbo awọn igbewọle miiran ti kii ṣe ibaraenisepo ni a kọja bi awọn asia, kii ṣe awọn oniyipada ayika: `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (wo awọn aṣayan `omniroute setup` loke).
 
-### Ìwádìí Ìṣòro
+### Awọn iwadii aisan
 
 ```bash
-omniroute doctor                       # Ṣàyẹ̀wò àtòjọ-ètò, DB, àwọn port, runtime, memory, àti bóyá olupin wà láàyè
-omniroute doctor --json                # JSON tí ẹ̀rọ lè kà
-omniroute doctor --no-liveness         # Fò ìdánwò ìlera HTTP kọjá
-omniroute doctor --host 0.0.0.0        # Rọ́pò host ìṣàyẹ̀wò bóyá olupin wà láàyè
-omniroute doctor --liveness-url <url>  # Rọ́pò URL endpoint ìlera ní ẹ̀kúnrẹ́rẹ́
+omniroute doctor                       # Check config, DB, ports, runtime, memory, liveness
+omniroute doctor --json                # Machine-readable JSON
+omniroute doctor --no-liveness         # Skip the HTTP health probe
+omniroute doctor --host 0.0.0.0        # Override liveness host
+omniroute doctor --liveness-url <url>  # Full health endpoint URL override
 ```
 
-Doctor ń ṣe àwọn àyẹ̀wò wọ̀nyí: `Config`, `Database`, `Storage/encryption`,
-`Port availability`, `Node runtime`, `Native binary` (better-sqlite3),
-`Memory`, àti `Server liveness`. Yóò jáde pẹ̀lú kóòdù tí kì í ṣe odo bí àyẹ̀wò èyíkéyìí bá jẹ́ `fail`.
+Dọkita n ṣe awọn sọwedowo wọnyi: `Config`, `Database`, `Storage/encryption`, `Port availability`, `Node runtime`, `Native binary` (better-sqlite3), `Memory`, ati `Server liveness`. O jade ti kii-odo ti eyikeyi ayẹwo jẹ `fail`.
 
-### Ìṣàkóso Olùpèsè
+### Isakoso Olupese
 
 ```bash
-omniroute providers available                       # Kátálọ́ọ̀gù olùpèsè OmniRoute
-omniroute providers available --search openai       # Ṣe àlẹ̀mọ́ kátálọ́ọ̀gù nípa id/orúkọ/alias/ẹ̀ka
-omniroute providers available --category api-key    # Ṣe àlẹ̀mọ́ nípa ẹ̀ka (api-key, oauth, free, ...)
-omniroute providers available --json                # JSON tí ẹ̀rọ lè kà
+omniroute providers available                       # OmniRoute provider catalog
+omniroute providers available --search openai       # Filter catalog by id/name/alias/category
+omniroute providers available --category api-key    # Filter by category (api-key, oauth, free, ...)
+omniroute providers available --json                # Machine-readable JSON
 
-omniroute providers list                            # Àwọn ìsopọ̀ olùpèsè tí a ti ṣètò
+omniroute providers list                            # Configured provider connections
 omniroute providers list --json
 
-omniroute providers test <id|name>                  # Dán ìsopọ̀ kan tí a ti ṣètò wò
-omniroute providers test-all                        # Dán gbogbo ìsopọ̀ tó ń ṣiṣẹ́ wò
-omniroute providers validate                        # Ìfọwọ́sí ìgbékalẹ̀ ti abẹ́nú nìkan
+omniroute providers test <id|name>                  # Test one configured connection
+omniroute providers test-all                        # Test every active connection
+omniroute providers validate                        # Local-only structural validation
 omniroute providers add <provider> --credential-env PROVIDER_KEY
 omniroute providers import ./providers.json --dry-run --json
-omniroute providers auth <provider>                 # Ìṣàn OAuth tó ti wà
+omniroute providers auth <provider>                 # Existing OAuth flow
 omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` kọ́kọ́ lo API, nítorí náà wọ́n ń ṣiṣẹ́ lòdì sí
-àyíká abẹ́nú tàbí jíjìnnà tó ń ṣiṣẹ́. Ó yẹ kí ìwọlé ẹ̀rí ìdánimọ̀ lo
-`--credential-stdin` tàbí `--credential-env`; `--dry-run --json` ń jabo nìkan
-nípa wíwà/ìrísí tí a ti fi pamọ́. `providers available` ń ka kátálọ́ọ̀gù OmniRoute;
-`providers list/test/test-all/validate` ń pa ìhùwàsí SQLite abẹ́nú wọn mọ́, wọn
-kò sì nílò kí olupin máa ṣiṣẹ́.
+`providers add/import/auth/edit/remove` jẹ API-akọkọ ati nitorinaa ṣiṣẹ lodi si agbegbe ti nṣiṣe lọwọ tabi ipo isakoṣo latọna jijin. Iṣagbewọle iwe-ẹri yẹ ki o lo `--credential-stdin` tabi `--credential-env`; awọn ijabọ `--dry-run --json` nikan tun ṣe atunṣe presence/shape. `providers available` ka iwe-akọọlẹ OmniRoute ; `providers list/test/test-all/validate` ṣe idaduro ihuwasi SQLite agbegbe wọn ati pe ko nilo ki olupin naa nṣiṣẹ.
 
-Fún node àkànṣe tó bá OpenAI mu tàbí tó bá Anthropic mu, so àwọn ẹ̀rí ìdánimọ̀ mọ́
-ID node tí `omniroute nodes add` dá padà, ní lílo `omniroute keys add "$NODE_ID" --stdin`.
-Èyí nílò olupin tó ń ṣiṣẹ́ àti ìfàṣẹsí ìṣàkóso fún àyíká tó ń ṣiṣẹ́.
-CLI náà ń lo `POST /api/providers`, èyí tí ń fọwọ́sí node náà, tí ó sì ń da àwọn ètò endpoint rẹ̀
-kọ sínú ìsopọ̀ náà. Node tí kò sí, ìkùnà ìfàṣẹsí, tàbí olupin tí kò sí nílẹ̀
-yóò dá àṣìṣe padà láì dá ẹ̀rí ìdánimọ̀ abẹ́nú àfidípò sílẹ̀.
+Fun aṣa OpenAI-ibaramu tabi ipade ibaramu Anthropic, so awọn iwe-ẹri si node ID ti o pada nipasẹ `omniroute nodes add`, ni lilo `omniroute keys add "$NODE_ID" --stdin`. Eyi nilo olupin ti nṣiṣẹ ati ijẹrisi iṣakoso fun ipo ti nṣiṣe lọwọ. CLI naa nlo `POST /api/providers`, eyiti o ṣe ifọwọsi ipade ati daakọ awọn eto ipari rẹ sinu asopọ. Ipade ti o padanu, ikuna aṣẹ, tabi olupin ti ko si da asise kan pada laisi ṣiṣẹda ijẹrisi isubu agbegbe kan.
 
-`nodes add --base-url` ń ṣètò endpoint node; ó yàtọ̀ sí àdírẹ́sì olupin
-nínú `OMNIROUTE_BASE_URL`. Fún àwọn fáìlì OpenAPI, lo
-`omniroute openapi dump --format json --out ./openapi.json`; `--output` àgbáyé
-ń yan ìṣètò àfihàn CLI, kì í ṣe orúkọ fáìlì ibi tí a ó kọ sí.
+`nodes add --base-url` ṣeto aaye ipari ipade; o yatọ si adirẹsi olupin ni `OMNIROUTE_BASE_URL`. Fun awọn faili OpenAPI, lo `omniroute openapi dump --format json --out ./openapi.json`; `--output` agbaye yan ọna kika ifihan CLI, kii ṣe orukọ faili opin irin ajo.
 
-### Ìmúpadàbọ̀sípò & Àtúntò
+### Imularada & Tunto
 
 ```bash
-omniroute reset-password                # Tún ọ̀rọ̀ aṣínà alákòóso ṣe (bákan náà: omniroute-reset-password)
-omniroute reset-encrypted-columns       # Ṣàfihàn ìkìlọ̀ + ìdánwò gbígbẹ fún àtúntò ẹ̀rí ìdánimọ̀ tó ní ìfipamọ́
-omniroute reset-encrypted-columns --force  # Yọ àwọn ẹ̀rí ìdánimọ̀ tó ní ìfipamọ́ kúrò ní SQLite ní tòótọ́
+omniroute reset-password                # Reset the admin password (also: omniroute-reset-password)
+omniroute reset-encrypted-columns       # Show warning + dry-run for encrypted credential reset
+omniroute reset-encrypted-columns --force  # Actually null out encrypted credentials in SQLite
 ```
 
-### Ìkó Ẹ̀rí Ìdánimọ̀ Jáde (⚠ lò ó pẹ̀lú ìṣọ́ra)
+### Si ilẹ okeere iwe eri (mu ⚠ pẹlu itọju)
 
 ```bash
-omniroute auth export                                 # Ṣàfihàn ìkìlọ̀ + ibodè ìmúdájú — kò ní wọ DB
-omniroute auth export --force                          # Kó àwọn ẹ̀rí ìdánimọ̀ TÍ A TI ṢÍ PAMỌ́ fún GBOGBO ìsopọ̀ jáde sí stdout gẹ́gẹ́ bí JSON
-omniroute auth export --force --id <id>                 # Kó ìsopọ̀ tó bá mu nìkan jáde
-omniroute auth export --force --format env               # Ṣe àgbéjáde àwọn ìlà OMNIROUTE_<PROVIDER>_<FIELD>=<value>
-omniroute auth export --force --out creds.json           # Kọ sínú fáìlì kan (tí a dá pẹ̀lú àṣẹ 0600)
+omniroute auth export                                 # Show warning + confirmation gate — no DB access
+omniroute auth export --force                          # Export ALL connections' DECRYPTED credentials to stdout as JSON
+omniroute auth export --force --id <id>                 # Export only the matching connection
+omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVIDER>_<FIELD>=<value> lines
+omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` jẹ́ **fún agbègbè nìkan** (kíkà SQLite tààrà, kò sí ipa-ọ̀nà HTTP) ó sì mọ̀ọ́mọ̀ ń tẹ̀ jáde/kọ
-àwọn iye `apiKey`/`accessToken`/`refreshToken`/`idToken` ní **ọ̀rọ̀ gbangba** — èyí ni ẹ̀ya iṣẹ́ náà, kì í ṣe
-àṣìṣe. Kò sí ohun tí a ó kà láti inú ibi ìpamọ́ dátà, bẹ́ẹ̀ ni kò sí ohun tí a ó tú ìfipamọ́ rẹ̀, láìsí `--force`. Àkíyèsí
-ìkìlọ̀ kan máa ń tẹ̀ jáde sí stderr nígbà gbogbo kí ọ̀rọ̀ gbangba èyíkéyìí tó jáde. Ó nílò kí a ṣètò `STORAGE_ENCRYPTION_KEY`.
-Ààyè kan tí ìtú-ìfipamọ́ rẹ̀ bá kùnà (kọ́kọ́rọ́ tí ó ti pẹ́, ciphertext tó bàjẹ́) ni a ó jùmọ̀ ròyìn gẹ́gẹ́ bí
-`<field>DecryptFailed: true` dípò fífi gbogbo ìkójáde náà dúró tàbí jíjẹ́ kí àṣìṣe abẹ́lẹ̀ náà tú jáde.
+`auth export` ni** agbegbe-nikan** (kika SQLite taara, ko si ipa ọna HTTP ) ati imọọmọ prints/writes** itele** `apiKey`/`accessToken`/`refreshToken`/`idToken` iye — ti o jẹ ẹya ara ẹrọ, ko kan kokoro. Ko si ohun ti a ka lati ibi ipamọ data, ati pe ko si ohun ti a sọ dicrypted, laisi `--force`. Ọpagun ikilọ stderr nigbagbogbo ma tẹ jade ṣaaju ki o to jade eyikeyi ọrọ pẹtẹlẹ. Nbeere `STORAGE_ENCRYPTION_KEY` lati ṣeto. Aaye kan ti o kuna lati yọkuro (bọtini stale, ciphertext ibaje) jẹ ijabọ bi `<field>DecryptFailed: true` dipo yiyọkuro gbogbo okeere tabi jijo aṣiṣe abẹlẹ naa.
 
-### Àwọn àṣẹ abẹ́ mìíràn
+### Miiran subcommands
 
-Àwọn wọ̀nyí rò pé olupin OmniRoute kan ń ṣiṣẹ́, àyàfi bí a bá sọ pé ó yàtọ̀:
+Iwọnyi ro olupin OmniRoute ti nṣiṣẹ, ayafi ti a ṣe akiyesi bibẹẹkọ:
 
 ```bash
-omniroute status                       # Ipò àkókò-ṣiṣẹ́ tó péye
-omniroute logs                         # Ṣàn àwọn àkọsílẹ̀ ìbéèrè (--json, --search, --follow)
-omniroute config list                  # Ṣàfihàn àwọn irinṣẹ́ CLI tí a ti ṣètò
+omniroute status                       # Comprehensive runtime status
+omniroute logs                         # Stream request logs (--json, --search, --follow)
+omniroute config list                  # Display configured CLI tools
+omniroute config disconnect claude     # Point Claude Code back to its own provider; works with OmniRoute stopped
+omniroute config disconnect codex      # Same for Codex
+omniroute config reconnect claude      # Point Claude Code back to OmniRoute from the saved settings; works with OmniRoute stopped
+omniroute config reconnect codex       # Same for Codex
 
-omniroute provider list                # Ṣe àtòjọ àwọn olùpèsè tó wà (orúkọ àfikún fún providers list)
-omniroute provider add                 # Forúkọ OmniRoute sílẹ̀ gẹ́gẹ́ bí olùpèsè lórí irinṣẹ́ kan
-omniroute keys add | list | remove     # Ṣàkóso àwọn kọ́kọ́rọ́ API
-omniroute models [provider]            # Ṣe àtòjọ àwọn àwòṣe (--json, --search)
+omniroute provider list                # List available providers (alias of providers list)
+omniroute provider add                 # Register OmniRoute as a provider on a tool
+omniroute keys add | list | remove     # Manage API keys
+omniroute models [provider]            # List models (--json, --search)
 omniroute combo list | switch | create | delete
 
-omniroute backup                       # Ya àwòrán-ìpamọ́ config + DB
-omniroute restore                      # Mú padà láti inú àwòrán-ìpamọ́ tẹ́lẹ̀
+omniroute backup                       # Snapshot config + DB
+omniroute restore                      # Restore from a previous snapshot
 
-omniroute health                       # Ìlera tó kúnrẹ́rẹ́ (breakers, cache, memory)
-omniroute quota                        # Lílò iye ìpín olùpèsè
-omniroute cache                        # Ipò cache
-omniroute cache clear                  # Pa semantic + signature caches rẹ́
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute quota                        # Provider quota usage
+omniroute cache                        # Cache status
+omniroute cache clear                  # Clear semantic + signature caches
 
-omniroute mcp status | restart         # Ipò olupin MCP / tún un bẹ̀rẹ̀
-omniroute a2a status | card            # Ipò olupin A2A / káàdì aṣojú
+omniroute mcp status | restart         # MCP server status / restart
+omniroute a2a status | card            # A2A server status / agent card
 
-omniroute tunnel list | create | stop  # Ṣàkóso àwọn tunnel (cloudflare/tailscale/ngrok)
-omniroute env show | get <k> | set <k> <v>  # Ṣàyẹ̀wò / ṣètò àwọn onírúurú env (fún ìgbà díẹ̀)
+omniroute tunnel list | create | stop  # Manage tunnels (cloudflare/tailscale/ngrok)
+omniroute env show | get <k> | set <k> <v>  # Inspect / set env vars (temporary)
 
-omniroute test                         # Ìdánwò kíákíá ti ìsopọ̀ olùpèsè
-omniroute update                       # Ṣàyẹ̀wò àwọn ìmúdójúìwọ̀n
-omniroute completion                   # Ṣẹ̀dá ìparí àṣẹ shell
+omniroute test                         # Provider connectivity smoke test
+omniroute update                       # Check for updates
+omniroute completion                   # Generate shell completion
 ```
 
-### Àwọn àsíá tó wọ́pọ̀
+### Awọn asia ti o wọpọ
 
-| Àsíá                | Àpèjúwe                                                       |
-| ------------------- | ------------------------------------------------------------- |
-| `--no-open`         | Má ṣe ṣí aṣàwákiri fúnra rẹ̀ nígbà ìbẹ̀rẹ̀                       |
-| `--port <n>`        | Rọ́pò port API (àìyípadà 20128)                                |
-| `--mcp`             | Ṣiṣẹ́ gẹ́gẹ́ bí olupin MCP lórí stdio (fún àwọn IDE)             |
-| `--non-interactive` | Ipò CI (kò sí àwọn ìbéèrè; ó ń kà láti env/àwọn àsíá)         |
-| `--json`            | Àbájáde JSON tí ẹ̀rọ lè kà (doctor, providers, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ) |
-| `--help`, `-h`      | Ṣàfihàn ìrànlọ́wọ́ tó jẹ́ ti àṣẹ náà                             |
-| `--version`, `-v`   | Tẹ ẹ̀yà tí a ti fi sílẹ̀ jáde                                   |
+| Flag                | Apejuwe                                                           |
+| ------------------- | ----------------------------------------------------------------- |
+| `--no-open`         | Maṣe ṣii ẹrọ aṣawakiri laifọwọyi ni ibẹrẹ                         |
+| `--port <n>`        | Yipada si ibudo API (aiyipada 20128)                              |
+| `--mcp`             | Ṣiṣe bi olupin MCP lori stdio (fun IDEs)                          |
+| `--non-interactive` | ipo CI (ko si awọn ibeere; ka lati env/flags)                     |
+| `--json`            | Iṣẹjade JSON ti ẹrọ le ṣee ṣe (dokita, awọn olupese, ati bẹbẹ lọ) |
+| `--help`, `-h`      | Ṣe afihan iranlọwọ-aṣẹ pato                                       |
+| `--version`, `-v`   | Tẹjade ẹya ti a fi sii                                            |
 
 ---
 
-## Àwọn Ojú-òpó API Tó Wà
+## Awọn aaye ipari API ti o wa
 
-| Ojú-òpó                    | Àpèjúwe                           | Ohun Tí A Fi Ń Lò Ó                 |
-| -------------------------- | --------------------------------- | ----------------------------------- |
-| `/v1/chat/completions`     | Ìfọ̀rọ̀wérọ̀ boṣewa (gbogbo olùpèsè) | Gbogbo irinṣẹ́ òde òní               |
-| `/v1/responses`            | API Responses (ìlànà OpenAI)      | Codex, àwọn ìṣàn-iṣẹ́ aṣojú          |
-| `/v1/completions`          | Àwọn ìparí ọ̀rọ̀ àtijọ́              | Àwọn irinṣẹ́ àtijọ́ tó ń lo `prompt:` |
-| `/v1/embeddings`           | Àwọn àfikún-nọ́ńbà ọ̀rọ̀             | RAG, ìṣàwárí                        |
-| `/v1/images/generations`   | Ṣíṣẹ̀dá àwòrán                     | GPT-Image, Flux, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ     |
-| `/v1/audio/speech`         | Ọ̀rọ̀ sí ohùn                       | ElevenLabs, OpenAI TTS              |
-| `/v1/audio/transcriptions` | Ohùn sí ọ̀rọ̀                       | Deepgram, AssemblyAI                |
+| Opin ipari                 | Apejuwe                              | Lo Fun                                |
+| -------------------------- | ------------------------------------ | ------------------------------------- |
+| `/v1/chat/completions`     | Iwiregbe deede (gbogbo awọn olupese) | Gbogbo awọn irinṣẹ igbalode           |
+| `/v1/responses`            | Awọn idahun API ( ọna kika OpenAI )  | Codex, awọn iṣan-iṣẹ iṣan-iṣẹ aṣoju   |
+| `/v1/completions`          | Awọn ipari ọrọ ti o lelẹ             | Awọn irinṣẹ atijọ nipa lilo `prompt:` |
+| `/v1/embeddings`           | Awọn ifibọ ọrọ                       | RAG, àwárí                            |
+| `/v1/images/generations`   | Aworan iran                          | GPT-Aworan, Flux, ati bẹbẹ lọ.        |
+| `/v1/audio/speech`         | Ọrọ-si-ọrọ                           | ElevenLabs, OpenAI TTS                |
+| `/v1/audio/transcriptions` | Ọrọ-si-ọrọ                           | Deepgram, AssemblyAI                  |
 
-Àwọn àpẹẹrẹ tí ó ṣe tán láti lẹ̀ mọ́ pẹ̀lú URL OmniRoute tí a fi token sí:
+Awọn apẹẹrẹ ti ṣetan-lati lẹẹmọ pẹlu ami ami OmniRoute URL:
 
 ```txt
-Àpẹẹrẹ token: sk-a3ab3c080beaee3a-69f4a4-070d71af
+Token example: sk-your-omniroute-api-key
 
-Ìpìlẹ̀ OpenAI boṣewa: http://localhost:20128/v1
-Àwọn model VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/models
-Ìfọ̀rọ̀wérọ̀ VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/chat/completions
-Àwọn ìdáhùn VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/responses
-Àwọn tag Ollama: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/tags
-Ìfọ̀rọ̀wérọ̀ Ollama: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/chat
+Standard OpenAI base: http://localhost:20128/v1
+VS Code models: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/models
+VS Code chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/chat/completions
+VS Code responses: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/responses
+Ollama tags: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/tags
+Ollama chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/chat
 ```
 
 ---

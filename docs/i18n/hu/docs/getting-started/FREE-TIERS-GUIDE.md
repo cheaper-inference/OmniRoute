@@ -22,14 +22,13 @@ Az OmniRoute egyetlen végpontban **egyesíti** a konfigurált kapcsolatokat. To
 
 Ezeknek a szolgáltatóknak van egy ismétlődő, kulcs nélküli vagy korlátlan szabad hozzáférési útvonala az auditált katalógusban. Az „Uncapped” azt jelenti, hogy nincs közzétett token cap; továbbra is érvényesek a díjszabási, egyidejűségi, számla-, regionális és szabályzati korlátozások:
 
-| Szolgáltató       | Modellek                                                                                               | Kvóta                                                                                                                               | Hogyan csatlakozz                                                                         |
-| ----------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 és mások                                                   | Az auditált katalógus 25 000 token megosztott havi készletét becsüli                                                                | OAuth/account flow; ToS megjelölte `avoid` t a katalógusban                               |
-| **Beporzások**    | Jelenlegi kulcs nélküli modellkészlet; egyes korábbi modellek már megszűntek, vagy kulcsra van szükség | Kulcs nélküli; nincs közzétett token cap                                                                                            | A kulcs nélküli modellekhez nincs szolgáltatói hitelesítő adat                            |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 és még sok más                             | Ingyenes API kulcs (nincs díjkorlát, nincs kártya);** minden kérés naplózásra kerül** kutatáshoz (leiratkozás a logfare.ai/consent) | Azonnali kulcs a logfare.ai/register; ToS/privacy és logfare.ai/tos és logfare.ai/privacy |
-| **Cloudflare AI** | Dolgozók AI katalógus                                                                                  | Auditált pool becslések ~ 23M tokens/month a közzétett használati egységek alapján (katalógus auditált 2026-11-23)                  | Cloudflare fiók és API hitelesítő adatok                                                  |
-| **Gemini**        | Gemini Flash család                                                                                    | Változó project/model sebességhatárok; a főcímben nem szerepel fix havi token támogatás                                             | Google AI Studio API kulcs; ellenőrizze a projekt aktív határait                          |
-| **Groq**          | Llama, GPT-OSS és Qwen modellek                                                                        | Auditált pool becslések ~ 24M tokens/month (4 modellenkénti sapka, katalógus auditált 2026.11.23.)                                  | Groq API kulcs; díjkorlátok érvényesek                                                    |
+| Szolgáltató       | Modellek                                                                                               | Kvóta                                                                                                              | Hogyan csatlakozz                                                |
+| ----------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 és mások                                                   | Az auditált katalógus 25 000 token megosztott havi készletét becsüli                                               | OAuth/account flow; ToS megjelölte `avoid` t a katalógusban      |
+| **Beporzások**    | Jelenlegi kulcs nélküli modellkészlet; egyes korábbi modellek már megszűntek, vagy kulcsra van szükség | Kulcs nélküli; nincs közzétett token cap                                                                           | Nincs szolgáltatói hitelesítő adat a kulcs nélküli modellekhez   |
+| **Cloudflare AI** | Dolgozók AI katalógus                                                                                  | Auditált pool becslések ~ 23M tokens/month a közzétett használati egységek alapján (katalógus auditált 2026-11-23) | Cloudflare fiók és API hitelesítő adatok                         |
+| **Gemini**        | Gemini Flash család                                                                                    | Változó project/model sebességhatárok; a főcímben nem szerepel fix havi token támogatás                            | Google AI Studio API kulcs; ellenőrizze a projekt aktív határait |
+| **Groq**          | Llama, GPT-OSS és Qwen modellek                                                                        | Auditált pool becslések ~ 24M tokens/month (4 modellenkénti sapka, katalógus auditált 2026.11.23.)                 | Groq API kulcs; díjkorlátok érvényesek                           |
 
 ### Regisztrációs támogatások és szolgáltató-specifikus kreditek
 
@@ -107,28 +106,6 @@ Csatlakoztasson több szolgáltatót, amelyek feltételei és adatvédelmi model
 
 ---
 
-## A dsh "Ingyenes modellünk" forrásból
-
-A [dsh-our-free-modell](https://github.com/Ebony-Vinyl/dsh-our-free-model) beépülő modul a dsh ügynök gazdagéphez két upstream-et ér el. OmniRoute már mindegyikhez van szolgáltatója, de ezek közül csak az egyik szabad elérési út OmniRoute ben:
-
-| Plugin sáv    | Upstream                                   | OmniRoute szolgáltató       | Ingyenes a OmniRoute? | Hogyan kell csatlakozni                                                            |
-| ------------- | ------------------------------------------ | --------------------------- | --------------------- | ---------------------------------------------------------------------------------- |
-| Kilo csatorna | Kilo AI átjáró (`api.kilo.ai/api/gateway`) | `kilo-gateway` (alias `kg`) | Igen                  | API kulcs nem kötelező: hagyja üresen az átjáró ingyenes készletének használatához |
-| Szabad sáv    | OpenCode Zen (`opencode.ai`)               | `opencode-zen`              | Nem                   | Saját OpenCode API kulcs a [opencode.ai/zen](https://opencode.ai/zen) től          |
-
-**Kiló.** Hívja az ingyenes készletet `kilo-gateway/<model>` vagy `kg/<model>` néven, például `kg/kilo-auto/free` (a Kilo ingyenes automatikus útválasztója) vagy az átjáró egyik `:free` modellje. A szabad készlet forog; `kilo-gateway` olyan modellazonosítókon halad át, amelyek nem szerepelnek OmniRoute beépített listájában, így a ma átjárólistákban szereplő modellek meghívhatók, mielőtt a katalógus tartalmazná. A Kilo ingyenes modellkártyái azt írják, hogy a felfelé irányuló szolgáltató naplózhatja a promptokat, és felhasználhatja szolgáltatásai javítására, ezért ne küldjön érzékeny adatokat.
-
-**OpenCode.** A beépülő modul ingyenes sávja OpenCode kulcs nélküli ajánlata. OmniRoute ezt az ajánlatot nem biztosítja ingyenes hozzáférésként:
-
-- OmniRoute kulcs nélküli OpenCode szolgáltatóját OpenCode kezelőjének kérésére eltávolították (lásd: [Eltávolított szolgáltatók](../reference/REMOVED_PROVIDERS.md) ).
-- OpenCode[végpont-dokumentációja](https://opencode.ai/v2/docs/console/models/#endpoints) az ingyenes chat-ajánlatokat OpenCode saját klienséhez köti, így OmniRoute nem számít ingyenesnek, és nem tekinti őket ingyenesnek.
-
-A beépülő modul által megjelenített modellazonosítók (például `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` és `nemotron-3.5-lightning-free`) a `opencode-zen` katalógusban találhatók. Csatlakoztassa `opencode-zen` saját OpenCode kulcsához, hogy OpenCode -fiókja feltételei szerint használja azokat.
-
-**A bővítmény helyi portja.** A beépülő modul a modelljeit egy helyi OpenAI-kompatibilis porton tudja megjeleníteni (alapértelmezett `18899`). Bármely ilyen végpont hozzáadható [egyéni OpenAI-kompatibilis szolgáltatóként](../guides/USER_GUIDE.md#custom-openai-compatible-providers), de OmniRoute nem telepíti, nem indítja el és nem frissíti a beépülő modult, és a beépülő modul dönti el, hogy az egyes kéréseket melyik upstream szolgálja ki. A fenti OpenCode korlátozások OpenCode ajánlatára vonatkoznak, attól függően, hogy melyik ügyfél küldi el a kérést.
-
----
-
 ## A katalógus helyes értelmezése
 
 - A `NOAUTH` azt jelenti, hogy az OmniRoute nem kér szolgáltatói hitelesítő adatot; ez nem
@@ -178,8 +155,8 @@ Az élő, készletből deduplikált katalógus jelenleg a következőket jelenti
 
 | Metrikus                                 |          Aktuális auditált érték | Értelmezés                                                                               |
 | ---------------------------------------- | -------------------------------: | ---------------------------------------------------------------------------------------- |
-| Ismétlődő számszerűsített támogatás      | **~ 111M ingyenes tokens/month** | A megosztott készletek egyszer számítva; kizárja az összegből a korlátlan szolgáltatókat |
-| Az első hónap regisztrációs támogatással |      **~ 111M az első hónapban** | Ismétlődő teljes plusz egyszeri és ismétlődő kreditek                                    |
+| Ismétlődő számszerűsített támogatás      | **~ 135M ingyenes tokens/month** | A megosztott készletek egyszer számítva; kizárja az összegből a korlátlan szolgáltatókat |
+| Az első hónap regisztrációs támogatással |      **~ 266M az első hónapban** | Ismétlődő teljes plusz egyszeri és ismétlődő kreditek                                    |
 
 Ezek a katalógusra kiterjedő becslések, amelyek külön jogosult számlákra vonatkoznak, nem pedig OmniRoute által biztosított kibocsátási egység vagy egy új telepítésre vonatkozó előrejelzés. A felhasználható kapacitás a csatlakoztatott szolgáltatóktól és azok aktuális feltételeitől függ. Az értékeket a `open-sse/config/freeModelCatalog.ts`; lásd a [Free Tiers Reference című dokumentumot](../reference/FREE_TIERS.md) a készlet deduplikációjával, ToS jelzőkkel, a megszűnt bejegyzésekkel és a regisztrációs-jóváírás módszertanával kapcsolatban.
 

@@ -6,239 +6,156 @@
 
 ## Pregled
 
-Sve OmniRoute rute API-ja za upravljanje klasifikovane su u jedan od tri nivoa zaštite. Klasifikacija je statička, definisana u `src/server/authz/routeGuard.ts`, i procjenjuje se prije izvršavanja bilo koje druge grane provjere autentifikacije.
+Sve rute OmniRoute upravljanja API klasificirane su u jedan od tri nivoa zaštite. Klasifikacija je statična, definirana u `src/server/authz/routeGuard.ts` i procijenjena prije bilo kojeg drugog pokretanja auth grane.
 
-## Nivoi
+U izdanju Microsoft Store, politika upravljanja prvo primjenjuje `LOCAL_ONLY`, a zatim vraća `403 STORE_EDITION_DISABLED` za ograničene rute. Blokira svaku metodu na ugrađenim rukovaocima usluga pod `/api/services`, uključujući čitanje statusa i modela, i pri traženju ažuriranja CLIProxyAPI pod `/api/version-manager/check-update`. Takođe blokira mutacije pod `/api/local` (pokretači lokalnih usluga), `/api/vnc-session`, `/api/system/version` (ažuriranja kontrolne table) i `/api/plugins/marketplace/install`, zajedno sa ograničenim operacijama MITM, inspekcije saobraćaja, binarnog tunela i upravitelja verzijama. Cjevovod autorizacije direktno odgovara CORS preflight. Ugrađene vještine `eval_code` i `execute_command` provode ograničenje izdanja prije pozivanja sandbox runnera.
 
-### Nivo 1 — LOCAL_ONLY
+## Tiers
 
-**Primjenjuje:** `isLocalOnlyPath(path)` → provjera loopback hosta  
-**Zaobilaženje:** Nema ga prema zadanim postavkama. Uski izuzetak važi za putanje u
-`LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` kada zahtjev sadrži važeći
-API ključ sa opsegom `manage` (pogledajte [Izuzetak za opseg manage](#manage-scope-carve-out)).
+### Tier 1 — LOCAL_ONLY
 
-Ove rute pokreću podređene procese ili izvršavaju kôd tokom rada. Izlaganje ovih ruta saobraćaju koji ne dolazi sa loopback adrese omogućilo bi napadaču koji je pribavio važeći JWT (npr. putem Cloudflared/Ngrok tunela) da pokrene proces — poznata klasa CVE ranjivosti ([GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj)).
+**Nametnuto od:** `isLocalOnlyPath(path)` → provjera hosta povratne petlje** zaobići:** Nema po defaultu. Usko izdvajanje za staze u `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` kada zahtjev nosi važeći API ključ sa `manage` opsegom (pogledajte [Upravljanje izrezivanjem opsega](#manage-scope-carve-out) ).
 
-**Šta je GHSA-fhh6-4qxv-rpqj (klasa napada):** server za upravljanje/agenta izlaže krajnju tačku koja pokreće podproces (`npm install`, `node`, preglednik,
-proxy, `git`, `tar`, …). Ako je ta krajnja tačka dostupna izvan hosta — zato što je operater postavio OmniRoute iza nginx/Cloudflare/Tailscale tunela i JWT je procurio ili je autentifikacija pogrešno konfigurisana — napadač pretvara „pozivanje API-ja” u „izvršavanje naredbe na hostu” (daljinsko izvršavanje kôda). OmniRoute ovo sprječava tako što **bezuslovno provjerava loopback host, prije bilo kakve provjere autentifikacije**, na svakoj ruti koja može pokrenuti proces: token koji je procurio kroz tunel i dalje ne može pristupiti pokretanju procesa.
+Ove rute pokreću podređene procese ili izvršavaju runtime kod. Izlaganje saobraćaju bez povratne petlje omogućilo bi napadaču koji je dobio važeći JWT (npr. preko Cloudflared/Ngrok tunela) da pokrene proces koji pokreće — poznatu CVE klasu ( [GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj) ).
 
-**Potpuni skup LOCAL_ONLY ruta.** Autoritativni izvor su
-`LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` u
-`src/server/authz/routeGuard.ts`; tabela u nastavku odražava trenutno stanje. Provjera `check-route-guard-membership` navodi svaku `route.ts` datoteku ispod prefiksa koji mogu pokretati procese i obara CI ako neka od njih nije klasifikovana kao local-only.
+**Šta je GHSA-fhh6-4qxv-rpqj (klasa napada):** management/agent server izlaže krajnju tačku koja pokreće podproces (`npm install`, `node`, pretraživač, proxy, `git`, `tar`, …). Ako je ta krajnja tačka dostupna sa off-host — jer je operater stavio OmniRoute iza nginx/Cloudflare/Tailscale tunela i JWT je procurio, ili je auth pogrešno konfigurisan — napadač pretvara "pozovi API" u "pokreni komandu na hostu" (daljinsko izvršavanje koda). OmniRoute ovo zatvara provođenjem a** loopback host provjerava bezuslovno, prije bilo kakve provjere autentifikacije** , na svakoj ruti koja je sposobna za mrijest: procureli token preko tunela još uvijek ne može doći do mrijesta.
 
-| Prefiks / obrazac                                                                                        | Zašto je samo lokalno                                                                                            |
-| -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `/api/mcp/`                                                                                              | MCP server — pokreće stdio mostove + SSE rukovaoce                                                               |
-| `/api/cli-tools/runtime/`                                                                                | Izvršno okruženje CLI alata — izvršava proizvoljni kôd dodataka                                                  |
-| `/api/cli-tools/{omp,letta,grok-build,forge,jcode,qwen}-settings`                                        | Programi za upis postavki po alatu koji mogu pristupati binarnim datotekama/konfiguraciji alata na hostu         |
-| `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | Isto `getCliRuntimeStatus()` pokretanje kao kod šest prethodnih alata (GHSA-35fw-cv32-2373)                      |
-| `/api/cli-tools/{all-statuses,status,detect}`                                                            | Provjere inventara CLI alata — pokreću `command -v` / `--version` za svaki alat (GHSA-35fw-cv32-2373)            |
-| `/api/cli-tools/antigravity-mitm`                                                                        | Kontrola Antigravity MITM proxyja (pokreće/određuje sistemski proxy)                                             |
-| `/api/modality-bridge/video/`                                                                            | Strogo provjerena runtime provjera Video Bridgea putem pouzdane lokalne petlje i interni most za izdvajanje      |
-| `/api/services/`                                                                                         | Ugrađene usluge (9Router / CLIProxy / Bifrost / Mux / Dario) — `npm install` + pokretanje                        |
-| `/dashboard/providers/services/`                                                                         | Obrnuti proxy prema korisničkim interfejsima ugrađenih usluga                                                    |
-| `/api/tunnels/cloudflared`                                                                               | Instalira/pokreće binarnu datoteku cloudflared                                                                   |
-| `/api/tunnels/tailscale/{install,enable,disable,login,start-daemon}`                                     | Instalira/upravlja tailscaledom na hostu                                                                         |
-| `/api/copilot/`                                                                                          | Neautentificirani LLM upravljački program — prema zadanim postavkama samo za CLI                                 |
-| `/api/tools/agent-bridge/`                                                                               | AgentBridge — pokreće MITM server + uređuje DNS                                                                  |
-| `/api/tools/traffic-inspector/`                                                                          | Traffic Inspector — http-proxy osluškivač + sistemski proxy                                                      |
-| `/api/settings/mitm`                                                                                     | Omogućava MITM presretanje (stanje proxyja na nivou sistema)                                                     |
-| `/api/issue-agent/`                                                                                      | Agent za probleme — pokreće lokalne alate nad repozitorijem                                                      |
-| `/api/plugins/`, `/api/plugins`                                                                          | Dodaci — učitavaju/izvršavaju se putem `worker_threads` + `child_process`                                        |
-| `/api/middleware/`                                                                                       | Korisnički među-sloj — učitava/izvršava kôd operatera unutar procesa                                             |
-| `/api/system/version`                                                                                    | Automatsko ažuriranje (samo POST; GET/HEAD/OPTIONS izuzeti) — pokreće `git checkout` + `npm install`             |
-| `/api/db-backups/exportAll`                                                                              | Pokreće `tar` za arhivu izvoza                                                                                   |
-| `/api/local/`                                                                                            | Lokalni pokretači jednim klikom (trenutno Redis) — pokreće podman/docker                                         |
-| `/api/headroom/start`, `/api/headroom/stop`                                                              | Životni ciklus Headroom proxyja — pokreće Python CLI / šalje signale PID-u                                       |
-| `/api/jobs`, `/api/jobs/`                                                                                | Kontrola izvršavača zadataka — izvršava zakazani rad na strani hosta                                             |
-| `/api/oauth/cursor/auto-import`                                                                          | `execFile("which", ["cursor"])` prije uvoza vjerodajnica                                                         |
-| `/api/oauth/kiro/auto-import`                                                                            | Čita datoteke vjerodajnica Kiro CLI-ja sa hosta                                                                  |
-| `/api/skills/collect/`                                                                                   | Prikupljanje vještina — otkriva/instalira lokalne alate                                                          |
-| `/api/skills/install`, `/api/skills/executions`                                                          | Registracija rukovatelja vještina + izvršavanje — doseže pokretanje sandbox kontejnera (GHSA-jx89)               |
-| `/api/discovery/`                                                                                        | Probir otkrivanja lokalne mreže/provajdera                                                                       |
-| `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | Pokreće preglednik s grafičkim interfejsom + VNC sesiju za interaktivne prijave                                  |
-| `/api/acp/agents`                                                                                        | ACP — otkriva i pokreće lokalne binarne datoteke CLI agenata                                                     |
-| `/api/resilience/connections`                                                                            | JSON otpornosti po nalogu (hlađenje, prekidač, zaključavanje). HTML kontrolne ploče nije samo lokalni.           |
-| `/api/providers/cursor/agent-availability`                                                               | Provjera instalacije na kontrolnoj ploči — pokreće `cursor-agent status --format json`                           |
-| `/api/providers/{id}/login` (regex)                                                                      | Pokreće Playwright Chromium s grafičkim interfejsom za prijavu putem web kolačića                                |
-| `/api/providers/volcengine-plan/connect` (regex)                                                         | Ručni tok s grafičkim interfejsom + automatska prijava telefonom/SMS-om zasnovana na sesiji (pokreće Playwright) |
-| `/api/providers/{id}/refresh-cursor` (regex)                                                             | Ručno obnavljanje Cursor sesije — podstiče `cursor-agent`                                                        |
-| `/api/providers/{id}/chatgpt-web-codex-doctor` (regex)                                                   | Dijagnosticira lokalnu instalaciju Codex CLI-ja (pokreće binarnu datoteku)                                       |
+**Kompletan LOCAL_ONLY set.** Autoritativni izvor je `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` u `src/server/authz/routeGuard.ts`; tabela ispod odražava trenutno stanje. `check-route-guard-membership` kapija nabraja svaki `route.ts` pod prefiksima koji su sposobni za stvaranje i ne uspijeva CI ako neki nije klasificiran samo lokalno.
 
-**Odgovor na kršenje:** `403 LOCAL_ONLY`
+| Prefiks / obrazac                                                                                        | Zašto je samo lokalno                                                                                 |
+| -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `/api/mcp/`                                                                                              | MCP server — stvara stdio mostove + SSE rukovaoce                                                     |
+| `/api/cli-tools/runtime/`                                                                                | CLI alat runtime — izvršava proizvoljni plugin kod                                                    |
+| `/api/cli-tools/{omp,letta,grok-build,forge,jcode,qwen}-settings`                                        | Pisci postavki po alatu koji mogu dodirnuti alat binaries/config na hostu                             |
+| `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | Isti `getCliRuntimeStatus()` mrijest kao i šestero braće i sestara iznad (GHSA-35fw-cv32-2373)        |
+| `/api/cli-tools/{all-statuses,status,detect}`                                                            | CLI sonde inventara — spawn `command -v` / `--version` po alatu (GHSA-35fw-cv32-2373)                 |
+| `/api/cli-tools/antigravity-mitm`                                                                        | Antigravity MITM proxy kontrola (spawns/points sistem proxy)                                          |
+| `/api/modality-bridge/video/`                                                                            | Stroga provjera vremena izvođenja Video Bridge s pouzdanom petljom i interni most za ekstrakciju      |
+| `/api/services/`                                                                                         | Ugrađene usluge (9Router / CLIProxy / Bifrost / Mux / Dario) — `npm install` + spawn                  |
+| `/dashboard/providers/services/`                                                                         | Obrnuti proxy na ugrađenu uslugu UIs                                                                  |
+| `/api/tunnels/cloudflared`                                                                               | Installs/spawns binarni fajl koji je rasplamsao oblake                                                |
+| `/api/tunnels/tailscale/{install,enable,disable,login,start-daemon}`                                     | Installs/controls tailscaled na hostu                                                                 |
+| `/api/copilot/`                                                                                          | Po defaultu, LLM drajver — samo za CLI bez autentifikacije                                            |
+| `/api/tools/agent-bridge/`                                                                               | AgentBridge — pokreće MITM server + DNS uređivanja                                                    |
+| `/api/tools/traffic-inspector/`                                                                          | Traffic Inspector — http-proxy listener + sistem proxy                                                |
+| `/api/settings/mitm`                                                                                     | Omogućuje MITM presretanje (proxy stanje na nivou sistema)                                            |
+| `/api/issue-agent/`                                                                                      | Agent izdavanja — pokreće lokalni alat protiv repo                                                    |
+| `/api/plugins/`, `/api/plugins`                                                                          | Dodaci — load/execute preko `worker_threads` + `child_process`                                        |
+| `/api/middleware/`                                                                                       | Korisnički međuverski — loads/executes operatorski kod u procesu                                      |
+| `/api/system/version`                                                                                    | Automatsko ažuriranje (samo POST ; izuzeto GET/HEAD/OPTIONS ) — stvara `git checkout` + `npm install` |
+| `/api/db-backups/exportAll`                                                                              | Pojavljuje `tar` za arhivu za izvoz                                                                   |
+| `/api/local/`                                                                                            | Lokalni pokretači jednim klikom (Redis danas) — stvara podman/docker                                  |
+| `/api/headroom/start`, `/api/headroom/stop`                                                              | Životni ciklus proxy servera — stvara python CLI / signale PID                                        |
+| `/api/jobs`, `/api/jobs/`                                                                                | Kontrola runnera poslova — izvršava planirani rad na strani domaćina                                  |
+| `/api/oauth/cursor/auto-import`                                                                          | `execFile("which", ["cursor"])` prije uvoza kredita                                                   |
+| `/api/oauth/kiro/auto-import`                                                                            | Čita Kiro CLI datoteke vjerodajnica sa hosta                                                          |
+| `/api/oauth/cliproxy-import`                                                                             | Čita CLIProxyAPI auth datoteke sa hosta i uvozi ih kao veze                                           |
+| `/api/skills/collect/`                                                                                   | Prikupljanje vještina — detects/installs lokalni alati                                                |
+| `/api/skills/install`, `/api/skills/executions`                                                          | Registracija rukovatelja vještinom + izvršenje — dohvati sandbox spremnika (GHSA-jx89)                |
+| `/api/discovery/`                                                                                        | Lokalne sonde za otkrivanje network/provider                                                          |
+| `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | Pokreće veliku + VNC sesiju pretraživača za interaktivne prijave                                      |
+| `/api/acp/agents`                                                                                        | ACP — otkriva i stvara lokalne binarne CLI agente                                                     |
+| `/api/resilience/connections`                                                                            | Otpornost po računu JSON (hlađenje, prekid, zaključavanje). Kontrolna ploča HTML nije samo lokalna.   |
+| `/api/providers/cursor/agent-availability`                                                               | Kontrolna tabla install-nudge check check — stvara `cursor-agent status --format json`                |
+| `/api/providers/{id}/login` (regex)                                                                      | Pokreće veliki Playwright Chromium za prijavu na web-kolačiće                                         |
+| `/api/providers/volcengine-plan/connect` (regex)                                                         | Ručni headful flow + auto-login na bazi sesije phone/SMS (pojavljuje Playwright)                      |
+| `/api/providers/{id}/refresh-cursor` (regex)                                                             | Ručno obnavljanje Cursor sesije — gura `cursor-agent`                                                 |
+| `/api/providers/{id}/chatgpt-web-codex-doctor` (regex)                                                   | Dijagnostikuje lokalnu instalaciju Codex CLI (pokreće binarni fajl)                                   |
 
-#### Izuzeće za opseg upravljanja
+**Odgovor na prekršaj:** `403 LOCAL_ONLY`
 
-Podskupu LOCAL_ONLY putanja MOŽE se pristupiti i s adresa koje nisu loopback ako i samo ako zahtjev sadrži `Authorization: Bearer <api-key>` čiji metapodaci uključuju opseg `manage` (ili `admin`). Izuzeće je izričito omogućeno po putanji putem `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`, tako da zadano ponašanje za svaku novu LOCAL_ONLY putanju ostaje ograničeno na loopback. Neautentificirani zahtjevi i zahtjevi s ključevima koji nemaju opseg upravljanja i dalje se odbijaju s `403 LOCAL_ONLY`.
+#### Izrezivanje opsega upravljanja
 
-Zadani prefiksi kojima se može zaobići ograničenje su `/api/mcp/` i `/api/resilience/connections`. Drugi je JSON samo za čitanje koji ništa ne pokreće; nalazi se na listi kako bi se Resilience > Connections učitao na udaljenoj kontrolnoj ploči (upravljanoj instanci, tunelu, obrnutom proxyju) za autentificiranu sesiju kontrolne ploče ili ključ `manage`, dok anonimni udaljeni pozivalac i dalje dobija `403 LOCAL_ONLY` — također kada je `requireLogin=false`. Instalacija koja je sačuvala vlastitu listu zadržava tu listu. `/api/cli-tools/runtime/` i `/api/services/` namjerno su isključeni jer mogu pokretati proizvoljne podprocese (`npm install`, `node`), što je upravo klasa CVE ranjivosti koju LOCAL_ONLY nivo treba spriječiti.
+Podskupu LOCAL_ONLY staza MAY se također može pristupiti iz bez povratne petlje ako i samo ako zahtjev nosi `Authorization: Bearer <api-key>` čiji metapodaci uključuju `manage` opseg (ili `admin`). Izrezivanje je eksplicitno zatvoreno po putanji preko `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` tako da zadana vrijednost za bilo koju novu LOCAL_ONLY putanju ostaje stroga petlja. Zahtjevi bez autentifikacije i zahtjevi s ključevima koji nisu za upravljanje i dalje se odbijaju sa `403 LOCAL_ONLY`.
 
-#### Izuzeća za metode čitanja
+Zadani prefiksi koji se mogu zaobići su `/api/mcp/` i `/api/resilience/connections`. Drugi je JSON samo za čitanje koji ne stvara ništa; nalazi se na listi tako da se Resilience > Connections učitava na udaljenoj kontrolnoj tabli (upravljana instanca, tunel, obrnuti proxy) za sesiju kontrolne ploče ili `manage` ključ, dok anonimni udaljeni pozivatelj i dalje dobija `403 LOCAL_ONLY` — i kada `requireLogin=false`. Instalacija koja je pohranila svoju listu zadržava tu listu. `/api/cli-tools/runtime/` i `/api/services/` su namjerno isključeni jer mogu pokrenuti proizvoljne podprocese (`npm install`, `node`), što je točna CVE klasa koju LOCAL_ONLY nivo postoji da spriječi.
 
-Nekoliko LOCAL_ONLY putanja izuzeto je samo za `GET`/`HEAD`/`OPTIONS`, prema tačnoj putanji (`LOCAL_ONLY_API_GET_EXEMPTIONS`): čitanje ne vrši pokretanje, dok metode pisanja to čine. `GET /api/skills/executions` jedna je od njih — navodi sačuvane redove izvršavanja (dva SQLite čitanja), tako da se Skills > Executions učitava na udaljenoj kontrolnoj ploči, dok `POST /api/skills/executions`, koji pokreće vještinu i doseže pokretanje sandbox kontejnera, ostaje ograničen na loopback. Izuzeto čitanje prelazi u nivo MANAGEMENT.
+#### Izuzeci od metode čitanja
 
-**#7895 — uski opseg za `mcp:connect`:** izuzeće `/api/mcp/` TAKOĐER prihvata Bearer ključ koji sadrži uski opseg `mcp:connect` (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), koji se provjerava putem `hasMcpConnectOrManageScope()` u `src/server/authz/policies/management.ts`. Ovo je ograničeno SAMO na `/api/mcp/` — `mcp:connect` ne daje nikakve privilegije ni na jednoj drugoj ruti upravljanja (uključujući svaki drugi prefiks zaobilaženja LOCAL_ONLY, ako bi ikada bio dodat) i namjerno je izostavljen iz `MANAGEMENT_API_KEY_SCOPES`. Ključ koji sadrži `manage`/`admin` i dalje prolazi kroz izuzeće tačno kao i ranije; `mcp:connect` je alternativa s manjim privilegijama za udaljene pozivaoce koji koriste samo MCP i kojima ne treba širok pristup upravljanju.
+Nekoliko LOCAL_ONLY staza je izuzeto samo za `GET`/`HEAD`/`OPTIONS`, tačnom putanjom (`LOCAL_ONLY_API_GET_EXEMPTIONS`): čitanje ne vrši pojavljivanje, metode pisanja rade. `GET /api/skills/executions` je jedan od njih — koji navodi pohranjene redove za izvršavanje (dva SQLite čitanja) tako da se Skills > Executions učitava na udaljenoj kontrolnoj tabli, dok `POST /api/skills/executions`, koji pokreće vještinu i dolazi do pokretanja sandbox kontejnera, ostaje samo u povratnoj petlji. Izuzeto čitanje pada na MANAGEMENT nivo.
 
-| Zahtjev                                          | Putanja                    | Rezultat                      |
-| ------------------------------------------------ | -------------------------- | ----------------------------- |
-| Nije loopback, bez Bearer                        | `/api/mcp/*`               | 403 LOCAL_ONLY                |
-| Nije loopback, Bearer s opsegom `manage`         | `/api/mcp/*`               | Dozvoljeno                    |
-| Nije loopback, Bearer s opsegom `mcp:connect`    | `/api/mcp/*`               | Dozvoljeno                    |
-| Nije loopback, Bearer bez `manage`/`mcp:connect` | `/api/mcp/*`               | 403 LOCAL_ONLY                |
-| Nije loopback, Bearer s opsegom `mcp:connect`    | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY                |
-| Nije loopback, Bearer s opsegom `manage`         | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY                |
-| Loopback, s Bearerom ili bez njega               | bilo koji LOCAL_ONLY       | Dozvoljeno (provjera prolazi) |
+**#7895 — `mcp:connect` uski opseg:** `/api/mcp/` izrezivanje ALSO prihvata ključ nosioca koji drži uski `mcp:connect` opseg (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), provjeren preko `hasMcpConnectOrManageScope()` u `src/server/authz/policies/management.ts`. Ovo se odnosi na MCP transportne rute ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` u politici) — svaka druga `/api/mcp/*` ruta, uključujući `/api/mcp/restart`, treba `manage`/`admin`. `mcp:connect` ne daje ništa na bilo kojoj drugoj ruti upravljanja (uključujući svaki drugi LOCAL_ONLY prefiks zaobilaženja, ako se ikada doda), i namjerno je isključen iz `MANAGEMENT_API_KEY_SCOPES`. Ključ koji drži `manage`/`admin` i dalje prolazi kroz izrezivanje tačno kao i prije; `mcp:connect` je alternativa sa nižim privilegijama za udaljene pozivaoce samo za MCP koji ne bi trebali imati širok pristup upravljanju.
 
-#### Smjernice za operatere i revizija
+| Zahtjev                                                 | Put                                  | Rezultat                |
+| ------------------------------------------------------- | ------------------------------------ | ----------------------- |
+| Bez povratne petlje, bez nosioca                        | `/api/mcp/*`                         | 403 LOCAL_ONLY          |
+| Bez povratne petlje, nosilac sa `manage` opsegom        | `/api/mcp/*`                         | Dozvoli                 |
+| Bez povratne petlje, nosilac sa `mcp:connect` opsegom   | `/api/mcp/{stream,sse,status,tools}` | Dozvoli                 |
+| Bez povratne petlje, nosilac sa `mcp:connect` opsegom   | drugi `/api/mcp/*` (npr. `restart`)  | 403 LOCAL_ONLY          |
+| Bez povratne petlje, Nosilac bez `manage`/`mcp:connect` | `/api/mcp/*`                         | 403 LOCAL_ONLY          |
+| Bez povratne petlje, nosilac sa `mcp:connect` opsegom   | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY          |
+| Bez povratne petlje, nosilac sa `manage` opsegom        | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY          |
+| Loopback, any/no Bearer                                 | bilo LOCAL_ONLY                      | Dozvoli (prolazi vrata) |
 
-Ako OmniRoute pokrećete iza obrnutog proxyja ili tunela (nginx, Caddy, Cloudflare
-Tunnel, Tailscale, Ngrok), provjera loopbacka i dalje štiti gore navedene rute
-sposobne za pokretanje — zahtjev čija klijentska adresa nije loopback odbija se s
-`403 LOCAL_ONLY` **prije pokretanja autentifikacije**, tako da procurjeli JWT ne može
-dosegnuti pokretanje. Preostaju dvije odgovornosti operatera:
+#### Vođenje operatera i revizija
 
-- **Ne pokušavajte "popraviti" 403 lažiranjem IP adrese klijenta kao loopback.** Postavljanje
-  `X-Forwarded-For: 127.0.0.1` ili korištenje proxyja koji prepisuje izvornu adresu u
-  loopback ponovo otvara upravo onu klasu RCE napada koju ovaj nivo zatvara. Izložite
-  dashboard/API putem proxyja — nikada rute koje mogu pokrenuti procese.
-- **Zaobiilaženje opsega manage održavajte minimalnim.** Prema zadanim postavkama mogu
-  se zaobići samo `/api/mcp/` i samo za čitanje dostupna
-  `/api/resilience/connections`, i to isključivo pomoću API ključa s opsegom
-  `manage` ili autentificirane sesije dashboarda. `SPAWN_CAPABLE_PREFIXES` se nikada
-  ne može dodati na listu zaobilaženja — zod shema ga odbija, a
-  `isLocalOnlyBypassableByManageScope` ga odbija tokom izvršavanja (višeslojna
-  zaštita), što dashboard podrazumijeva pod "ne može se učiniti dostupnim za
-  zaobilaženje". Ista lista zabrane obuhvata i nekoliko ruta LOCAL_ONLY koje ne
-  pokreću procese, ali im se također nikada ne smije pristupati na daljinu —
-  `/api/oauth/kiro/auto-import` (čita lokalne Kiro datoteke s vjerodajnicama),
-  `/api/discovery/` i `/api/issue-agent/`. Učitavač snimka tokom izvršavanja također
-  uklanja takve unose iz sačuvanog reda postavki, a naslijeđeni uvoz JSON-a
-  (`/api/settings/import-json`) nikada ne upisuje ključeve zaobilaženja.
-  Svaki unos `LOCAL_ONLY_API_PREFIXES` mora biti ili na listi zabrane ili pregledan
-  kao prihvatljiv za zaobilaženje
-  (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Rute koje mogu
-  pokretati procese, a koriste dinamičke segmente i statičke putanje ispod
-  `/api/providers/` (npr. `/login`, `/refresh-cursor`), obuhvaćene su pratećim
-  regularnim izrazima `SPAWN_CAPABLE_PATTERNS` /
-  `SPAWN_CAPABLE_PATTERN_ANCESTORS` u
-  `src/shared/constants/spawnCapablePrefixes.ts`, a ne ravnim nizom
-  `SPAWN_CAPABLE_PREFIXES` — ravni niz bi morao obuhvatiti cijeli prefiks
-  `/api/providers/` kako bi ih uhvatio, čime bi se pretjerano proširilo stablo ruta
-  koje udaljeni dashboardi legitimno koriste za CRUD nad pružaocima.
+Ako pokrenete OmniRoute iza obrnutog proxyja ili tunela (nginx, Caddy, Cloudflare Tunnel, Tailscale, Ngrok), provjera povratne petlje i dalje štiti rute koje su sposobne za pokretanje iznad — a zahtjev čija adresa klijenta nije povratna petlja se odbija sa `403 LOCAL_ONLY`** prije pokretanja auth** , tako da procureli JWT ne može doći do mrijesta. Ostaju dvije odgovornosti operatera:
 
-**Revizija pristupa** — da biste provjerili da nijedan uređaj izvan hosta ne pristupa ovim rutama:
+- **Nemojte "popravljati" 403 tako što ćete falsificirati IP klijenta kao loopback.** Postavljanje `X-Forwarded-For: 127.0.0.1` ili proxyja koji prepisuje izvornu adresu u povratnu petlju, ponovo otvara tačno RCE klasu koju ovaj nivo zatvara. Izložite dashboard/API kroz proxy — nikada rute koje su sposobne za pokretanje.
+- **Neka zaobilaženje opsega upravljanja bude minimalno.** Prema zadanim postavkama, samo `/api/mcp/` i `/api/resilience/connections` samo za čitanje se mogu zaobići, i to samo sa `manage` -scoped API ključem ili autentificiranom sesijom kontrolne ploče. `SPAWN_CAPABLE_PREFIXES` se nikada ne može dodati na zaobilaznu listu. — zod shema ih odbija, a `isLocalOnlyBypassableByManageScope` ih odbija u vrijeme izvođenja (defence-in-depth), što kontrolna tabla znači pod "ne može se učiniti zaobilaznim". Ista deny-lista također sadrži nekoliko LOCAL_ONLY ruta koje se ne pokreću, ali nikada ne smiju biti udaljene ni — `/api/oauth/kiro/auto-import` (čita lokalne Kiro datoteke vjerodajnica za host), `/api/oauth/cliproxy-import` (čita CLIProxyAPI auth direktorij na hostu), `/api/discovery/` i `/api/issue-agent/`. Učitavač snimaka vremena izvođenja također ispušta takve unose iz pohranjenog reda postavki, a naslijeđeni JSON import (`/api/settings/import-json`) nikada ne upisuje zaobilazne ključeve. Svaki `LOCAL_ONLY_API_PREFIXES` unos mora biti ili na listi odbijenih ili pregledan kao zaobilazni (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Rute koje su sposobne za pokretanje dinamičkog segmenta i statike pod `/api/providers/` (npr. `/login`, `/refresh-cursor`) pokrivene su `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` pratiocem baziranim na regularnom izrazu u `src/shared/constants/spawnCapablePrefixes.ts`, a ne ravnim `SPAWN_CAPABLE_PREFIXES` nizom — ravni niz bi morao pokriti cijeli `/api/providers/` prefiks rute, preko legitimnog prefiksa catchning ploče za dabro dash koristiti za provajdera CRUD.
 
-- Otvorite **Inventar autorizacije** na `/dashboard/settings/security`: prikazuje
-  aktivnu listu LOCAL_ONLY prefiksa, prefikse koji se mogu zaobići i skup ruta koje
-  mogu pokretati procese u vrijeme kompilacije ("ne mogu se učiniti dostupnim za
-  zaobilaženje").
-- Pretražite reverse-proxy / dnevnike pristupa za gore navedene prefikse u kombinaciji
-  s adresom klijenta koja nije loopback. Svaki takav pogodak koji je vratio `200`
-  umjesto `403 LOCAL_ONLY` znači da proxy skriva stvarnu IP adresu klijenta —
-  popravite proxy.
-- `403 LOCAL_ONLY` u OmniRoute dnevnicima za jednu od ovih putanja znači da zaštita
-  radi kako je predviđeno, a ne da se radi o grešci koju treba potisnuti.
+**Revizijski pristup** — da provjeri da ništa izvan hosta ne dolazi do ovih ruta:
 
-#### Rute dostupne na daljinu s provjerom pozivajuće lokacije
+- Otvorite** Autorizacijski inventar** na `/dashboard/settings/security`: prikazuje živu LOCAL_ONLY listu prefiksa, koji prefiksi se mogu zaobići, i skup koji je sposoban za pokretanje ("ne može se učiniti zaobilaznim").
+- Grep vaše reverse-proxy / pristupne evidencije za gore navedene prefikse uparene sa adresom klijenta bez povratne petlje. Svaki takav pogodak koji je vratio `200` umjesto `403 LOCAL_ONLY` znači da proxy maskira pravog klijenta IP — fix proxy.
+- `403 LOCAL_ONLY` u OmniRoute-ovim logovima za jednu od ovih staza je zaštita koja radi kako je predviđeno, a ne greška za suzbijanje.
 
-Neke rute moraju ostati dostupne udaljenom dashboardu, ali za lokalne pozivaoce
-izvršavaju provjeru na hostu (`which <binary>`, `<binary> --version`, `tailscale status --json`).
-Za `GET` nisu LOCAL_ONLY; umjesto toga rukovalac čita pouzdanu procjenu ravnopravnog
-čvora pomoću `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) i provjeru
-izvršava samo za pozivaoce `loopback` / `lan`. Pozivalac `remote` dobija isti oblik
-odgovora izgrađen iz izvora koji ne pokreću procese (trajno stanje, postavke,
-provjere sistema datoteka), uz oznaku `probed: false`.
+#### Rute koje su dostupne na daljinu sa sondom za pozivanje
 
-| Ruta                                                             | Provjera se preskače za udaljene pozivaoce                                                  |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI provjera izvršnog okruženja (`allowLocalRuntimeProbe`) i pokretanje CLI rezervne opcije |
-| `GET /api/headroom/status`                                       | `which headroom` i Python provjere `--version`                                              |
-| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`                           |
-| `GET /api/tunnels/cloudflared` (GET izuzet iz LOCAL_ONLY)        | PATH pretraga pomoću `which cloudflared`                                                    |
+Neke rute moraju ostati dostupne sa udaljene kontrolne ploče, ali pokreću sondu na strani domaćina (`which <binary>`, `<binary> --version`, `tailscale status --json`) za lokalne pozivatelje. Oni nisu LOCAL_ONLY za `GET`; umjesto toga rukovalac čita pouzdanu presudu ravnopravnog korisnika sa `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) i pokreće samo probu za `loopback` / `lan` pozivaoce. `remote` pozivalac dobija isti oblik odgovora izgrađen od izvora koji se ne mrijeste (trajno stanje, postavke, fs provjere), označen `probed: false`.
 
-Nova ruta za čitanje koja vrši provjeru hosta slijedi isti obrazac ili se izričito
-klasificira kao LOCAL_ONLY.
+| Ruta                                                             | Provjera je preskočena za udaljene pozivaoce                                  |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI runtime probe (`allowLocalRuntimeProbe`) i CLI-fallback spawn             |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Otkriće kataloga Rosebud CLI ; a remote caller gets 403                       |
+| `POST /api/v1/images/generations`                                | Rosebud CLI generation; udaljeni pozivalac dobija 403 prije bilo kakvog posla |
+| `GET /api/headroom/status`                                       | `which headroom` i python `--version` sonde                                   |
+| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`             |
+| `GET /api/tunnels/cloudflared` (GET-oslobođen od LOCAL_ONLY)     | `which cloudflared` PATH lookup                                               |
 
-### Nivo 2 — ALWAYS_PROTECTED
+Nova ruta čitanja koja ispituje host prati isti obrazac, ili je direktno klasifikovana LOCAL_ONLY.
 
-**Sprovodi se pomoću:** `isAlwaysProtectedPath(path)` → preskače zaobilaženje
-`requireLogin=false`  
-**Zaobilaženje:** Nema ga kada je `requireLogin=false`; JWT je uvijek obavezan
+### Tier 2 — ALWAYS_PROTECTED
 
-Ove rute su destruktivne ili nepovratne. Njihovo dopuštanje u instalaciji
-"bez lozinke" značilo bi da bi svako na istoj LAN mreži mogao obrisati bazu podataka
-ili prekinuti proces servera.
+**Nametnuto od:** `isAlwaysProtectedPath(path)` → preskoči `requireLogin=false` obilaznicu** zaobići:** Nema kada `requireLogin=false`; JWT je uvijek potrebno
 
-| Putanja                                   | Razlog                                                                      |
-| ----------------------------------------- | --------------------------------------------------------------------------- |
-| `/api/shutdown`                           | Prekida serverski proces                                                    |
-| `/api/settings/database`                  | Izvoz, uvoz i brisanje baze podataka                                        |
-| `/api/db-backups`                         | Pristup kompletnoj arhivi sigurnosnih kopija baze podataka                  |
-| `/api/settings/export-json`               | Izvozi kompletan blok postavki (uklj. tajne)                                |
-| `/api/settings/import-json`               | Zamjenjuje kompletan blok postavki                                          |
-| `/api/providers/health-autopilot/actions` | Izvršava radnje otklanjanja problema autopilota                             |
-| `/api/settings/obsidian`                  | Izdaje ponovo upotrebljive WebDAV vjerodajnice za bilo koji korijen trezora |
-| `/api/relay/tokens`                       | Izdaje, izlistava, uređuje i opoziva relay tokene                           |
-| `/api/agent-skills/generate`              | Upisuje i uklanja mape vještina na hostu                                    |
-| `/api/skills/marketplace/install`         | Instalira globalnu vještinu za svaki ključ                                  |
-| `/api/skills/skillssh/install`            | Instalira globalnu vještinu za svaki ključ                                  |
-| `/api/cli-tools/apply`                    | Ponovo upisuje CLI konfiguraciju operatorovog hosta                         |
-| `/api/cli-tools/guide-settings`           | Upisuje datoteke CLI konfiguracije vođene uputama                           |
-| `/api/cli-tools/hermes-agent-settings`    | Upisuje konfiguraciju Hermes agenta                                         |
-| `/api/cli-tools/backups`                  | Vraća i briše sigurnosne kopije CLI konfiguracije                           |
-| `/api/log-export`                         | Šalje dnevnike poziva na konfigurisano odredište                            |
-| `/api/restart`                            | Ponovo pokreće serverski proces                                             |
+Ovi putevi su destruktivni ili nepovratni. Ako im omogućite instalaciju "bez lozinke" značilo bi da bi svako na istom LAN mogao obrisati bazu podataka ili ubiti serverski proces.
 
-**Odgovor pri kršenju:** `401 Authentication required`
+| Put                                       | Razlog                                                                   |
+| ----------------------------------------- | ------------------------------------------------------------------------ |
+| `/api/shutdown`                           | Završava proces servera                                                  |
+| `/api/settings/database`                  | Izvoz, uvoz i brisanje baze podataka                                     |
+| `/api/db-backups`                         | Potpuni pristup arhivi sigurnosne kopije baze podataka                   |
+| `/api/settings/export-json`               | Izvozi kompletan blob postavki (uključujući tajne)                       |
+| `/api/settings/import-json`               | Zamjenjuje punu kopiju postavki                                          |
+| `/api/providers/health-autopilot/actions` | Izvršava radnje sanacije autopilota                                      |
+| `/api/settings/obsidian`                  | Mints WebDAV kredite za višekratnu upotrebu za bilo koji korijen trezora |
+| `/api/relay/tokens`                       | Koje, lista, uređuje i opoziva relejne tokene                            |
+| `/api/agent-skills/generate`              | Upisuje i uklanja fascikle vještina na hostu                             |
+| `/api/skills/marketplace/install`         | Instalira globalnu vještinu za svaki ključ                               |
+| `/api/skills/skillssh/install`            | Instalira globalnu vještinu za svaki ključ                               |
+| `/api/cli-tools/apply`                    | Prepisuje CLI konfiguraciju hosta operatora                              |
+| `/api/cli-tools/guide-settings`           | Piše konfiguracijske datoteke CLI vođene vodičem                         |
+| `/api/cli-tools/hermes-agent-settings`    | Zapisuje konfiguraciju Hermes agenta                                     |
+| `/api/cli-tools/backups`                  | Vraća i briše sigurnosne kopije CLI konfiguracije                        |
+| `/api/log-export`                         | Šalje evidenciju poziva na konfigurirano odredište                       |
+| `/api/restart`                            | Ponovo pokreće proces servera                                            |
 
-`/api/settings/obsidian` obuhvata svoje podređeno `/webdav`: `POST` usmjerava WebDAV servis datoteka —
-koji poslužuje prilagođeni Node sloj prije Next.js-a, izvan ovog procesa — na korijen koji odabere
-pozivalac i vraća novogenerisane osnovne vjerodajnice, `DELETE` ih rotira, a nadređeni `POST` pohranjuje
-Obsidian REST API token. GHSA-62vw je samo prikrio otkrivanje lozinke putem `GET` zahtjeva; izdavanje
-je i dalje bilo na nivou koji podrazumijeva dozvolu u slučaju greške (GHSA-7pq4-8pvv-rx7r).
-`enableObsidianVaultSync()` dodatno odbija trezor koji jeste direktorij podataka, nalazi se unutar njega
-ili ga sadrži.
+**Odgovor na prekršaj:** `401 Authentication required`
 
-#### Izvoz i vraćanje vjerodajnica dozvoljeni su samo operatoru
+`/api/settings/obsidian` pokriva svoje `/webdav` dijete: `POST` usmjerava WebDAV uslugu datoteka — opslužuje prilagođeni sloj čvora prije Next.js, izvan ovog cjevovoda — na korijen koji je izabrao pozivalac i odjekuje svježe iskovane osnovne vjerodajnice, `DELETE` ih rotira, a roditelj `POST` pohranjuje Obsidian REST API. GHSA-62vw je samo maskirao `GET` otkrivanje lozinke; izdavanje je još uvijek bilo na nivou otvaranja greške (GHSA-7pq4-8pvv-rx7r). `enableObsidianVaultSync()` dodatno odbija trezor koji se nalazi unutra ili sadrži direktorij podataka.
 
-Gornji nivo samo odlučuje da li je potreban _neki vjerodajnik_. Rute koje preuzimaju pohranjene
-vjerodajnice dodaju drugu provjeru u rukovaocu: `GET /api/settings/export-json` (dešifrovane
-veze s dobavljačima i neobrađeni API ključevi), `GET /api/db-backups/export` (SQLite datoteka) i
-`GET /api/db-backups/exportAll` (kompletna arhiva) pozivaju `requireOperatorCredential()`
-(`src/lib/api/operatorCredential.ts`). Prihvataju sesiju nadzorne ploče, lokalni CLI subjekt ili
-instancu s onemogućenom prijavom, a odgovaraju s `403` na API ključeve bilo kojeg opsega (uključujući
-`manage` i `admin`) i na pristupne tokene `oma_`. Destruktivni ekvivalenti imaju istu granicu:
-`POST /api/db-backups/import` (otpremljeni `.sqlite`, uključujući `dryRun=true`), `POST /api/db-backups`
-(vraćanje pohranjene sigurnosne kopije prema ID-u) i `POST /api/settings/import-json` (vraćanje
-naslijeđenog JSON-a) zamjenjuju aktivnu bazu podataka ili kompletan skup postavki/veza/API ključeva,
-pa ih ni mašinski vjerodajnik ne može pokrenuti. Uništavanje tačaka za vraćanje ima istu granicu:
-`DELETE /api/db-backups` (čišćenje — zadržavanje najnovijih N / uklanjanje starijih od D dana) i
-`PATCH /api/db-backups` (postavke zadržavanja), jer je trajno zadržavanje upravo ono što
-`cleanupDbBackups()` primjenjuje nakon svake automatske sigurnosne kopije
-(`src/lib/db/backup.ts`), pa bi mašinski vjerodajnik koji može sačuvati `keepLatest: 1` uklonio sve
-pri sljedećem snimku. Izlistavanje i kreiranje sigurnosnih kopija (`GET`/`PUT /api/db-backups`)
-zadržavaju uobičajenu autentifikaciju za upravljanje. Izdavanje tokena za sinhronizaciju
-(`POST /api/sync/tokens`) koristi isti pomoćni mehanizam, uz interni servisni token pouzdane
-loopback veze.
+#### Izvoz i vraćanje akreditiva su samo operateri
 
-### Početno podešavanje nove instalacije dozvoljeno je samo putem loopback veze — prema stvarnom ravnopravnom čvoru, a ne prema `Host`
+Gornji nivo samo odlučuje da li je potreban _neki_ akreditiv. Rute koje preuzimaju pohranjene vjerodajnice dodaju drugu provjeru u rukovaocu: `GET /api/settings/export-json` (dešifrirane veze dobavljača i sirovi API ključevi), `GET /api/db-backups/export` ( SQLite datoteka) i `GET /api/db-backups/exportAll` (cijela arhiva) pozivaju `requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`). Prihvata sesiju kontrolne table, lokalni CLI subjekt ili instancu sa onemogućenom prijavom i odgovara `403` na API ključeve bilo kojeg opsega (uključujući `manage` i `admin`) i na `oma_` pristupne tokene. Destruktivni parnjaci imaju istu granicu: `POST /api/db-backups/import` (otpremljen `.sqlite`, uključen `dryRun=true` ), `POST /api/db-backups` (vraćanje pohranjene sigurnosne kopije po id-u) i `POST /api/settings/import-json` (naslijeđeno JSON vraćanje) zamjenjuju živu bazu podataka ili cijeli settings/connections/API-key skup, tako da ih ni strojni akreditiv ne može pokrenuti. Uništavanje tačaka vraćanja ima istu granicu: `DELETE /api/db-backups` (čišćenje — drži najnoviji N / drop stariji od D dana) i `PATCH /api/db-backups` (postavke zadržavanja), jer je trajno zadržavanje upravo ono što se `cleanupDbBackups()` primjenjuje nakon svake automatske sigurnosne kopije (`src/lib/db/backup.ts`), tako da bi akreditiv stroja koji bi mogao spasiti `keepLatest: 1` sve smanjio na sljedećem snimku. Popis i kreiranje rezervnih kopija (`GET`/`PUT /api/db-backups`) održavaju uobičajenu autorizaciju upravljanja. Izdavanje tokena za sinhronizaciju (`POST /api/sync/tokens`) koristi isti pomoćnik, plus token interne usluge povratne petlje od povjerenja.
 
-Kada nije konfigurisana lozinka za upravljanje (i nema `INITIAL_PASSWORD`), `isAuthRequired()` u
-`src/shared/utils/apiAuth.ts` ostavlja anonimno početno podešavanje otvorenim **samo za loopback
-ravnopravne čvorove**. Loopback se određuje iz pouzdanih signala ravnopravnog čvora, redom:
-stvarnog TCP ravnopravnog čvora označenog tokenom (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, onoga
-što vidi politika), vlastite procjene lokalnosti ravnopravnog čvora u procesu
-`AUTHZ_HEADER_PEER_LOCALITY` (onoga što vide rukovaoci ruta, kojoj se vjeruje samo dok je postavljen
-`OMNIROUTE_PEER_STAMP_TOKEN`) ili stvarnog ravnopravnog čvora utičnice za direktne pozivaoce.
-`Host` / `nextUrl.hostname` se nikada ne provjeravaju, a upis prve lozinke
-(`POST /api/settings/require-login`) podliježe istom ograničenju umjesto da bude otvoren svakom
-mrežnom ravnopravnom čvoru (GHSA-7pq4-8pvv-rx7r). `managementPolicy` izričito prosljeđuje vlastitu
-procjenu `peerContext`, tako da zaglavlja ORIGINALNOG (prije uklanjanja) zahtjeva nikada ne odlučuju o tome.
+### Bootstrap za svježu instalaciju je — samo za loopback od stvarnog peer-a, a ne `Host`
 
-### Nivo 3 — UPRAVLJANJE (podrazumijevano)
+Bez konfigurisane lozinke za upravljanje (i bez `INITIAL_PASSWORD`), `isAuthRequired()` u `src/shared/utils/apiAuth.ts` drži anonimni bootstrap otvoren** samo za loopback peer** . Povratna petlja se odlučuje iz pouzdanih ravnopravnih signala, po redoslijedu: stvarni TCP peer označen tokenom (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, ono što politika vidi), vlastita `AUTHZ_HEADER_PEER_LOCALITY` presuda cjevovoda (šta rukovatelji rute vide, pouzdano samo dok je `OMNIROUTE_PEER_STAMP_TOKEN` postavljen) ili pravi ravnopravni soket za direktne pozivaoce. `Host` / `nextUrl.hostname` se nikada ne konsultuju, a upis prve lozinke (`POST /api/settings/require-login`) je pod istim ograničenjem, a ne otvoren za sve ravnopravne mreže (GHSA-7pq4-8pvv-rx7r). `managementPolicy` eksplicitno donosi vlastitu `peerContext` presudu, tako da zaglavlja ORIGINAL (pre-strip) zahtjeva nikada ne odlučuju o tome.
 
-Sve ostale rute za upravljanje. Autentifikacija je obavezna osim ako je konfigurisano
-`requireLogin=false`. CLI tokeni mogu autentifikovati ove rute (loopback + važeći HMAC).
+### Tier 3 — MANAGEMENT (zadano)
+
+Svi ostali putevi upravljanja. Auth je potreban osim ako `requireLogin=false` nije konfigurisan. CLI tokeni mogu potvrditi autentičnost ovih ruta (povratna petlja + valjan HMAC).
 
 ## Redoslijed evaluacije
 
@@ -298,34 +215,32 @@ ne uzrokuje neprimjetno vraćanje na „odbij“.
 | `tests/unit/authz/routeGuard.test.ts`        | Jedinični testovi pomoćnika za nivoe |
 | `tests/unit/authz/management-policy.test.ts` | Jedinični testovi za evaluate()      |
 
-## Dokumentovanje sigurnosnih nivoa u OpenAPI-ju
+## Dokumentovanje sigurnosnih nivoa u OpenAPI
 
-Prilikom dodavanja nove rute u `docs/openapi.yaml`, primijenite odgovarajuću
-vendorsku ekstenziju ako je ruta klasificirana u `routeGuard.ts`:
+Kada dodajete novu rutu u `docs/openapi.yaml`, primijenite odgovarajuće proširenje dobavljača ako je ruta klasificirana prema `routeGuard.ts`:
 
-| Klasifikacija u routeGuard.ts                      | YAML anotacija             | Provođenje                                                |
-| -------------------------------------------------- | -------------------------- | --------------------------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`                          | `x-loopback-only: true`    | Bezuslovno blokirano s adresa koje nisu loopback          |
-| `ALWAYS_PROTECTED_API_PATHS`                       | `x-always-protected: true` | Autentifikacija je obavezna čak i uz `requireLogin=false` |
-| Interna admin/debug ruta                           | `x-internal: true`         | Podrazumijevano skriveno iz /dashboard/api-endpoints      |
-| Ništa (javni / standardni pristup autentifikaciji) | (anotacija nije potrebna)  | Standardni pristup kontroliran opcijom `requireLogin`     |
+| routeGuard.ts klasifikacija     | YAML annotation               | Izvršenje                                                        |
+| ------------------------------- | ----------------------------- | ---------------------------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`       | `x-loopback-only: true`       | Nivo lokaliteta se primjenjuje osim ako nije izuzet              |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS` | nijedan na izuzetoj operaciji | Sigurne metode (GET/HEAD/OPTIONS) ostaju dostupne na tim stazama |
+| `ALWAYS_PROTECTED_API_PATHS`    | `x-always-protected: true`    | Auth je potreban čak i sa `requireLogin=false`                   |
+| Interna admin/debug ruta        | `x-internal: true`            | Podrazumevano skriveno od /dashboard/api-endpoints               |
+| Ništa (javni / standardni auth) | (nije potrebna napomena)      | Standardni `requireLogin` -controlled pristup                    |
 
 ### Validacija
 
-Dvije skripte provjeravaju usklađenost YAML anotacija i `routeGuard.ts`:
+Dvije skripte provode konzistentnost između YAML napomena i `routeGuard.ts`:
 
-- `scripts/check/check-openapi-coverage.mjs` — ne uspijeva ako je pokrivenost < 99%
-- `scripts/check/check-openapi-security-tiers.mjs` — ne uspijeva ako anotacije `x-loopback-only` ili
-  `x-always-protected` odstupaju od konstanti poznatih u vrijeme kompajliranja
+- `scripts/check/check-openapi-coverage.mjs` — ne uspije ako pokrivenost < 99%
+- `scripts/check/check-openapi-security-tiers.mjs` — ne uspijeva ako `x-loopback-only` ili `x-always-protected` napomene odstupe od konstanti vremena kompajliranja
 
-Obje skripte pokreću se u pre-commit hooku i u CI-ju.
+Obje skripte rade u zakačici prije urezivanja i u CI.
 
-### Pravilo za lažno pozitivne rezultate
+### Lažno pozitivno pravilo
 
-Ako je `x-always-protected` ili `x-loopback-only` označen na ruti koja NIJE u
-konstanti `routeGuard.ts`, skripta za provjeru pokrivenosti neće uspjeti. Ispravka je uvijek
-uskladiti YAML s onim što `routeGuard.ts` stvarno provodi — a ne dodavati rute u `routeGuard.ts`
-bez istovremene implementacije logike provođenja.
+Putanja navedena u `LOCAL_ONLY_API_GET_EXEMPTIONS` ne smije nositi `x-loopback-only` u svojim operacijama sigurnog metoda: vrijeme izvođenja ih drži dostupnim namjerno (kontrolna tabla koja služi tunelu ih ispituje), tako da bi anotacija bila preterana. Provjerač također provodi ovaj smjer.
+
+Ako je `x-always-protected` ili `x-loopback-only` označen na ruti koja je NOT u konstanti `routeGuard.ts`, skripta pokrivenosti ne uspijeva. Popravka je uvijek uskladiti YAML s onim što `routeGuard.ts` zapravo nameće — da ne dodaje rute u `routeGuard.ts` bez implementacije logike primjene.
 
 ---
 

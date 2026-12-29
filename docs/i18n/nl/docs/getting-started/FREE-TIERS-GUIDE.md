@@ -25,14 +25,13 @@ OmniRoute **voegt** geconfigureerde verbindingen samen in één endpoint. Je moe
 
 Deze providers hebben een terugkerend, sleutelloos of onbeperkt vrij toegangspad in de gecontroleerde catalogus. “Uncapped” betekent geen gepubliceerde tokenlimiet; snelheids-, gelijktijdigheids-, account-, regionale en beleidslimieten kunnen nog steeds van toepassing zijn:
 
-| Aanbieder         | Modellen                                                                                                       | Quotum                                                                                                                                    | Hoe verbinding te maken                                                                      |
-| ----------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 en anderen                                                         | De gecontroleerde catalogus schat een gedeelde maandelijkse pool van 25.000 tokens                                                        | OAuth/account -stroom; ToS markeerde `avoid` in de catalogus                                 |
-| **Bestuivingen**  | Huidige sleutelloze modellenset; sommige eerdere modellen zijn niet meer leverbaar of hebben een sleutel nodig | Sleutelloos; geen gepubliceerde tokenlimiet                                                                                               | Geen providerreferentie voor de sleutelloze modellen                                         |
-| **Logboek**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 en meer                                            | Gratis API sleutel (geen tarieflimieten, geen kaart);** elk verzoek wordt geregistreerd** voor onderzoek (opt-out bij logfare.ai/consent) | Direct sleutel bij logfare.ai/register; ToS/privacy bij logfare.ai/tos en logfare.ai/privacy |
-| **Cloudflare AI** | Arbeiders AI catalogus                                                                                         | Geauditeerde pool schat ~ 23 miljoen tokens/month op basis van gepubliceerde gebruikseenheden (catalogus gecontroleerd op 23-11-2026)     | Cloudflare account en API inloggegevens                                                      |
-| **Gemini**        | Gemini Flash-familie                                                                                           | Variabele project/model -tarieflimieten; er is geen vaste maandelijkse tokentoekenning opgenomen in de kop                                | Google AI Studio API sleutel; controleer de actieve limieten van het project                 |
-| **Groq**          | Llama, GPT-OSS- en Qwen modellen                                                                               | Gecontroleerde poolschattingen ~ 24 miljoen tokens/month (4 limieten per model, catalogus gecontroleerd op 23-11-2026)                    | Groq API sleutel; tarieflimieten zijn van toepassing                                         |
+| Aanbieder         | Modellen                                                                                                       | Quotum                                                                                                                                | Hoe verbinding te maken                                                      |
+| ----------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 en anderen                                                         | De gecontroleerde catalogus schat een gedeelde maandelijkse pool van 25.000 tokens                                                    | OAuth/account -stroom; ToS markeerde `avoid` in de catalogus                 |
+| **Bestuivingen**  | Huidige sleutelloze modellenset; sommige eerdere modellen zijn niet meer leverbaar of hebben een sleutel nodig | Sleutelloos; geen gepubliceerde tokenlimiet                                                                                           | Geen providerreferentie voor de sleutelloze modellen                         |
+| **Cloudflare AI** | Arbeiders AI catalogus                                                                                         | Geauditeerde pool schat ~ 23 miljoen tokens/month op basis van gepubliceerde gebruikseenheden (catalogus gecontroleerd op 23-11-2026) | Cloudflare account en API inloggegevens                                      |
+| **Gemini**        | Gemini Flash-familie                                                                                           | Variabele project/model -tarieflimieten; er is geen vaste maandelijkse tokentoekenning opgenomen in de kop                            | Google AI Studio API sleutel; controleer de actieve limieten van het project |
+| **Groq**          | Llama, GPT-OSS- en Qwen modellen                                                                               | Gecontroleerde poolschattingen ~ 24 miljoen tokens/month (4 limieten per model, catalogus gecontroleerd op 23-11-2026)                | Groq API sleutel; tarieflimieten zijn van toepassing                         |
 
 ### Aanmeldingssubsidies en providerspecifieke tegoeden
 
@@ -110,28 +109,6 @@ Verbind verschillende providers waarvan de voorwaarden en het privacymodel bij u
 
 ---
 
-## Afkomstig van dsh "Ons gratis model"
-
-De plug-in [dsh-our-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model) voor de dsh-agenthost bereikt twee upstreams. OmniRoute heeft al een provider voor elk, maar slechts één daarvan is een vrij pad in OmniRoute:
-
-| Plugin-baan | Stroomopwaarts                               | OmniRoute aanbieder         | Gratis in OmniRoute? | Hoe te verbinden                                                                     |
-| ----------- | -------------------------------------------- | --------------------------- | -------------------- | ------------------------------------------------------------------------------------ |
-| Kilo kanaal | Kilo AI -gateway (`api.kilo.ai/api/gateway`) | `kilo-gateway` (alias `kg`) | Ja                   | API -sleutel optioneel: laat deze leeg om de gratis pool van de gateway te gebruiken |
-| Vrije baan  | OpenCode Zen (`opencode.ai`)                 | `opencode-zen`              | Nee                  | Uw eigen OpenCode API sleutel van [opencode.ai/zen](https://opencode.ai/zen)         |
-
-**Kilo.** Noem de gratis pool `kilo-gateway/<model>` of `kg/<model>`, bijvoorbeeld `kg/kilo-auto/free` (Kilo's free auto-router) of een van de `:free` modellen van de gateway. De vrije set roteert; `kilo-gateway` geeft model-ID's door die niet in de ingebouwde lijst van OmniRoute staan, dus een model dat momenteel in de gatewaylijst staat, kan worden aangeroepen voordat de catalogus het bevat. Kilo's gratis modelkaarten zeggen dat prompts door de upstream-provider kunnen worden geregistreerd en gebruikt om zijn services te verbeteren, dus stuur geen gevoelige gegevens.
-
-**OpenCode.** De gratis baan van de plug-in is het sleutelvrije aanbod van OpenCode. OmniRoute biedt dat aanbod niet als gratis toegang aan:
-
-- De sleutelloze OpenCode provider van OmniRoute is verwijderd op verzoek van de operator van OpenCode(zie [Verwijderde providers](../reference/REMOVED_PROVIDERS.md) ).
-- OpenCode's [eindpuntdocumentatie](https://opencode.ai/v2/docs/console/models/#endpoints) koppelt zijn gratis chataanbiedingen aan OpenCode's eigen cliënt, dus OmniRoute telt ze niet mee en geeft ze niet als gratis.
-
-De model-ID's die de plug-in laat zien, zoals `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` en `nemotron-3.5-lightning-free`, staan in de `opencode-zen` catalogus. Verbind `opencode-zen` met uw eigen OpenCode sleutel om ze te gebruiken onder de voorwaarden van uw OpenCode account.
-
-**De lokale poort van de plug-in.** De plug-in kan zijn modellen beschikbaar stellen op een lokale OpenAI-compatibele poort (standaard `18899`). Elk dergelijk eindpunt kan worden toegevoegd als een [aangepaste OpenAI-compatibele provider](../guides/USER_GUIDE.md#custom-openai-compatible-providers), maar OmniRoute installeert, start of werkt de plug-in niet bij, en de plug-in beslist welke upstream elk verzoek behandelt. De bovenstaande OpenCode beperkingen zijn van toepassing op het aanbod van OpenCode, ongeacht welke klant het verzoek verzendt.
-
----
-
 ## De catalogus correct interpreteren
 
 - `NOAUTH` betekent dat OmniRoute u niet om inloggegevens van een provider vraagt; dit
@@ -181,8 +158,8 @@ De live, uit de pool gededupliceerde catalogus rapporteert momenteel:
 
 | Metrisch                               |  Huidige gecontroleerde waarde | Interpretatie                                                                           |
 | -------------------------------------- | -----------------------------: | --------------------------------------------------------------------------------------- |
-| Terugkerende gekwantificeerde subsidie | **~ 111M gratis tokens/month** | Gedeelde zwembaden zijn één keer geteld; sluit onbeperkte aanbieders uit van het bedrag |
-| Eerste maand met aanmeldingssubsidies  |  **~ 111M in uw eerste maand** | Terugkerend totaal plus eenmalige en terugkerende tegoeden                              |
+| Terugkerende gekwantificeerde subsidie | **~ 135M gratis tokens/month** | Gedeelde zwembaden zijn één keer geteld; sluit onbeperkte aanbieders uit van het bedrag |
+| Eerste maand met aanmeldingssubsidies  |  **~ 266M in uw eerste maand** | Terugkerend totaal plus eenmalige en terugkerende tegoeden                              |
 
 Dit zijn catalogusbrede schattingen voor afzonderlijke in aanmerking komende accounts, en geen vergoeding geleverd door OmniRoute of een voorspelling voor een nieuwe installatie. Uw bruikbare capaciteit is afhankelijk van de aanbieders die u aansluit en hun actuele voorwaarden. De waarden worden berekend uit `open-sse/config/freeModelCatalog.ts`; zie de [Free Tiers Reference](../reference/FREE_TIERS.md) voor poolontdubbeling, ToS vlaggen, stopgezette inschrijvingen en aanmeldingskredietmethodologie.
 

@@ -29,7 +29,7 @@ import { RadioGroup } from "@omniroute/ui-kit/radio-group";
 import { Tile } from "@omniroute/ui-kit/tile";
 import Badge from "@/shared/components/Badge";
 import Button from "@/shared/components/Button";
-import GlobalModelSearchPanel from "./GlobalModelSearchPanel";
+import GlobalModelSearchPanel, { useGlobalModelSearchSelection } from "./GlobalModelSearchPanel";
 import Card from "@/shared/components/Card";
 import { CardSkeleton } from "@/shared/components/Loading";
 import EmptyState from "@/shared/components/EmptyState";
@@ -64,7 +64,9 @@ import { ComboListToolbar, ComboPaginationNav } from "./ComboListControls";
 import ComboClientPresets from "./ComboClientPresets";
 import { useComboBulkActions } from "./useComboBulkActions";
 import { ResponseValidationEditor, type ResponseValidationValue } from "./ResponseValidationEditor";
+import OutputHeadroomToggle from "./OutputHeadroomToggle";
 import ReasoningTokenBufferToggle from "./ReasoningTokenBufferToggle";
+import ComboLoggingToggle, { shouldShowComboLoggingToggle } from "./ComboLoggingToggle";
 import ComboTimeoutFields from "./ComboTimeoutFields";
 import ComboContextLengthField from "./ComboContextLengthField";
 import ComboRrLegibilityFields from "./ComboRrLegibilityFields";
@@ -98,10 +100,13 @@ import {
   isIntelligentBuilderStrategy,
   parseQualifiedModel,
   resolveComboBuilderProviderId,
+  type ComboBuilderGlobalModelEntry,
   type ComboBuilderStage,
 } from "@/lib/combos/builderDraft";
 import { isReservedComboName } from "@/shared/constants/autoComboNames";
 import { buildDuplicateComboPayload } from "@/lib/combos/duplicatePayload";
+import { isHiddenComboStep } from "@/lib/combos/hiddenComboMemberMark";
+import ComboRouteSummary from "./ComboRouteSummary";
 import { normalizeComboConfigMode } from "@/shared/constants/comboConfigMode";
 import type { z } from "zod";
 import { comboRuntimeConfigSchema } from "@/shared/validation/schemas/combo";
@@ -116,6 +121,7 @@ import BuilderIntelligentStep from "./BuilderIntelligentStep";
 import IntelligentComboPanel from "./IntelligentComboPanel";
 import { ComboSortSelect } from "./ComboSortSelect";
 import {
+  BatchOnlyComboStepBadge,
   HiddenComboStepBadge,
   StaleModelBadge,
   buildHiddenModelSet,
@@ -148,6 +154,7 @@ import {
 } from "@/lib/combos/stepAccountState";
 import { DEAD_COMBO_CONFIG_KEYS } from "@/lib/combos/deadConfigKeys";
 import { modelFamily } from "@/lib/combos/invariants";
+import { hasComboModelPricing } from "@/lib/combos/pricingCoverage";
 import { resolveProviderAlias } from "@omniroute/open-sse/services/providerAlias.ts";
 import { resolveServerErrorMessage } from "@/lib/api/serverErrorMessage";
 import { useTranslations } from "next-intl";
@@ -1033,6 +1040,9 @@ function CombosPageContent() {
   const [activeProviders, setActiveProviders] = useState([]);
   const [metrics, setMetrics] = useState({});
   const [testResults, setTestResults] = useState(null);
+  // The test in flight; a new test or unmount aborts it so its response never lands.
+  const activeTestRef = useRef<AbortController | null>(null);
+  useEffect(() => () => activeTestRef.current?.abort(), []);
   const [testingCombo, setTestingCombo] = useState(null);
   const { copied, copy } = useCopyToClipboard();
   const notify = useNotificationStore();
@@ -1069,6 +1079,7 @@ function CombosPageContent() {
   const [promptCompressionEnabled, setPromptCompressionEnabled] = useState(false);
   const [selectedIntelligentComboId, setSelectedIntelligentComboId] = useState<string | null>(null);
   const comboDragIndexRef = useRef<number | null>(null);
+  const comboOrderRevisionRef = useRef<string | null>(null);
   const intelligentCombos = useMemo(
     () => combos.filter((combo) => isIntelligentStrategy(combo?.strategy)),
     [combos]
@@ -1107,11 +1118,12 @@ function CombosPageContent() {
 
   const fetchData = async () => {
     try {
-      const [combosRes, providersRes, metricsRes, nodesRes] = await Promise.all([
+      const [combosRes, providersRes, metricsRes, nodesRes, revisionRes] = await Promise.all([
         fetch("/api/combos"),
         fetch("/api/providers"),
         fetch("/api/combos/metrics"),
         fetch("/api/provider-nodes"),
+        fetch("/api/combos/reorder"),
       ]);
       const combosData = await combosRes.json();
       const providersData = await providersRes.json();
@@ -1120,6 +1132,11 @@ function CombosPageContent() {
 
       const nextCombos = combosRes.ok ? (combosData.combos || []).filter((c) => !c.isHidden) : null;
       if (nextCombos) setCombos(nextCombos);
+      // The revision of the order that was just read: a reorder sends it back, so the server
+      // refuses (409) a drop that was based on an order another tab or client has since changed.
+      comboOrderRevisionRef.current = revisionRes.ok
+        ? ((await revisionRes.json()).revision ?? null)
+        : null;
       if (providersRes.ok) {
         const active = (providersData.connections || []).filter(isEligibleActiveConnection);
         setActiveProviders(active);
@@ -1233,6 +1250,7 @@ function CombosPageContent() {
       const res = await fetch(`/api/combos/${id}`, { method: "DELETE" });
       if (res.ok) {
         setCombos(combos.filter((c) => c.id !== id));
+        void fetchData(); // a deletion changes the order revision; the next drag must send the new one
         notify.success(t("comboDeleted"));
       } else {
         const err = await res.json().catch(() => null);
@@ -1275,6 +1293,9 @@ function CombosPageContent() {
   };
 
   const handleTestCombo = async (combo) => {
+    activeTestRef.current?.abort();
+    const controller = new AbortController();
+    activeTestRef.current = controller;
     setTestingCombo(combo.name);
     setTestResults(null);
     try {
@@ -1282,10 +1303,13 @@ function CombosPageContent() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ comboName: combo.name }),
+        signal: controller.signal,
       });
       const data = await res.json();
+      if (controller.signal.aborted) return;
       setTestResults(data);
     } catch {
+      if (controller.signal.aborted) return;
       setTestResults({ error: t("testFailed") });
       notify.error(t("testFailed"));
     }
@@ -1406,9 +1430,11 @@ function CombosPageContent() {
     setComboDragIndex(index);
     e.dataTransfer.effectAllowed = "move";
     e.dataTransfer.setData("text/plain", combos[index]?.id || `${index}`);
-    if (e.currentTarget instanceof HTMLElement) {
+    // React clears currentTarget once the handler returns: keep the element for the timeout.
+    const target = e.currentTarget;
+    if (target instanceof HTMLElement) {
       setTimeout(() => {
-        e.currentTarget.style.opacity = "0.5";
+        target.style.opacity = "0.5";
       }, 0);
     }
   };
@@ -1444,17 +1470,23 @@ function CombosPageContent() {
       const res = await fetch("/api/combos/reorder", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ comboIds: nextCombos.map((combo) => combo.id) }),
+        body: JSON.stringify({
+          comboIds: nextCombos.map((combo) => combo.id),
+          ...(comboOrderRevisionRef.current ? { revision: comboOrderRevisionRef.current } : {}),
+        }),
       });
       const data = await res.json();
 
       if (!res.ok) {
+        // 409: the order changed since this page read it. Take the current list before the user retries.
+        if (res.status === 409) void fetchData();
         throw new Error(data.error?.message || data.error || "Failed to reorder combos");
       }
 
       if (Array.isArray(data.combos)) {
         setCombos(data.combos);
       }
+      if (typeof data.revision === "string") comboOrderRevisionRef.current = data.revision;
     } catch {
       setCombos(previousCombos);
       notify.error(getI18nOrFallback(t, "failedReorder", "Failed to save combo order"));
@@ -2078,6 +2110,10 @@ function ComboCardInner({
   const strategy = combo.strategy || "priority";
   const models = combo.models || [];
   const hiddenChatModels = buildHiddenModelSet(combo.hiddenMembers, "chat");
+  const batchOnlyChatModels = buildHiddenModelSet(combo.batchOnlyMembers, "chat");
+  const previewModels = models.filter(
+    (entry, index) => index < 3 || isHiddenComboStep(entry, batchOnlyChatModels)
+  );
   const isDisabled = combo.isActive === false;
   const t = useTranslations("combos");
   const tc = useTranslations("common");
@@ -2170,9 +2206,9 @@ function ComboCardInner({
 
             <div className="flex items-center gap-1 mt-0.5 flex-wrap">
               {models.length === 0 ? (
-                <span className="text-xs text-text-muted italic">{t("noModels")}</span>
+                <ComboRouteSummary routes={combo.routes} />
               ) : (
-                models.slice(0, 3).map((entry, index) => {
+                previewModels.map((entry, index) => {
                   const { weight } = normalizeModelEntry(entry);
                   return (
                     <span key={index} className="inline-flex items-center gap-1 max-w-full">
@@ -2189,13 +2225,23 @@ function ComboCardInner({
                         hiddenModels={hiddenChatModels}
                         label={getI18nOrFallback(t, "builderHiddenModel", "Hidden")}
                       />
+                      <BatchOnlyComboStepBadge
+                        entry={entry}
+                        batchOnlyModels={batchOnlyChatModels}
+                        label={getI18nOrFallback(t, "builderBatchOnlyModel", "Batch only")}
+                        hint={getI18nOrFallback(
+                          t,
+                          "builderBatchOnlyModelHint",
+                          "Batch-only model: not routable for chat requests"
+                        )}
+                      />
                     </span>
                   );
                 })
               )}
-              {models.length > 3 && (
+              {models.length > previewModels.length && (
                 <span className="text-3xs text-text-muted">
-                  {t("more", { count: models.length - 3 })}
+                  {t("more", { count: models.length - previewModels.length })}
                 </span>
               )}
             </div>
@@ -2605,6 +2651,7 @@ function ComboFormModal({
   const switchCapability = useCallback(
     (endpoint: ComboEndpoint) => {
       if (endpoint === activeEndpoint) return;
+      ++resetSortGenerationRef.current;
       capabilityDraftsRef.current[activeEndpoint] = {
         models: models as ComboStep[],
         strategy,
@@ -2630,7 +2677,9 @@ function ComboFormModal({
       );
       setSortMethod(nextSort);
       sortMethodRef.current = nextSort;
-      setBuilderStage(next.models.length > 0 ? "strategy" : "steps");
+      setBuilderStage((current) =>
+        current === "steps" || next.models.length === 0 ? "steps" : "strategy"
+      );
       setBuilderError("");
       setManualModelError("");
     },
@@ -2690,7 +2739,11 @@ function ComboFormModal({
           COMBO_ENDPOINTS.filter((endpoint) => (nextDrafts[endpoint]?.models.length ?? 0) > 0)
         )
       );
-      setActiveEndpoint("chat");
+      const initialEndpoint =
+        COMBO_ENDPOINTS.find((endpoint) => nextDrafts[endpoint]?.models.length) ?? "chat";
+      const initialDraft = nextDrafts[initialEndpoint] ?? nextChat;
+      setActiveEndpoint(initialEndpoint);
+      if (nextCombo && initialDraft.models.length > 0) setBuilderStage("steps");
       const nextDefaults =
         nextCombo || comboDefaults
           ? {
@@ -2698,41 +2751,42 @@ function ComboFormModal({
             }
           : {};
       const nextConfig =
-        Object.keys(nextChat.config).length > 0
-          ? sanitizeComboRuntimeConfig(nextChat.config)
+        Object.keys(initialDraft.config).length > 0
+          ? sanitizeComboRuntimeConfig(initialDraft.config)
           : sanitizeComboRuntimeConfig(
               Object.fromEntries(Object.entries(nextDefaults).filter(([key]) => key !== "strategy"))
             );
 
       // Validate persisted enum; tolerate hand-edited DB values.
-      const loadedMethod = normalizeSortMethod(nextChat.config?.modelSort?.method);
+      const loadedMethod = normalizeSortMethod(
+        (initialDraft.config?.modelSort as { method?: unknown } | undefined)?.method
+      );
       // Generation guard so a stale score fetch can't clobber the next combo.
       const myGen = ++resetSortGenerationRef.current;
       setSortMethod(loadedMethod);
       sortMethodRef.current = loadedMethod;
       setName(nextCombo?.name || "");
       setDescription(nextCombo?.description || "");
-      // Branch so only one setModels runs (no raw-then-sorted double set).
-      // Score branch is async; guard with generation + cancelled from the caller's effect.
-      if (loadedMethod === "manual") {
-        setModels(nextChat.models);
+      // Non-Chat routes keep their saved priority until the user explicitly sorts.
+      if (initialEndpoint !== "chat" || loadedMethod === "manual") {
+        setModels(initialDraft.models);
       } else if (loadedMethod === "score") {
-        const base = nextChat.models;
+        const base = initialDraft.models;
+        setModels(base);
         fetchProviderRankings()
           .then((rk) => sortComboStepsByScore(base, rk))
           .then((sorted) => {
             if (resetSortGenerationRef.current !== myGen) return;
-            setModels(sorted as typeof base);
+            setModels((current) => (current === base ? (sorted as typeof base) : current));
           })
           .catch(() => {
-            if (resetSortGenerationRef.current !== myGen) return;
-            setModels(base);
+            // The persisted order is already visible.
           });
       } else {
-        const base = nextChat.models;
+        const base = initialDraft.models;
         setModels(sortComboStepsSync(base, loadedMethod));
       }
-      setStrategy(nextChat.strategy);
+      setStrategy(initialDraft.strategy);
       setConfig(nextConfig);
       setShowAdvanced(isExpertMode);
       setNameError("");
@@ -2784,12 +2838,7 @@ function ComboFormModal({
 
       const { providerId: providerIdentifier, modelId } = parsed;
       const matchedNode = findProviderNodeByIdentifier(providerNodes, providerIdentifier);
-
-      const providerCandidates = [providerIdentifier];
-      if (matchedNode?.apiType) providerCandidates.push(matchedNode.apiType);
-      if (matchedNode?.name) providerCandidates.push(String(matchedNode.name).toLowerCase());
-
-      return providerCandidates.some((candidate) => !!pricingByProvider?.[candidate]?.[modelId]);
+      return hasComboModelPricing(pricingByProvider, providerIdentifier, modelId, matchedNode);
     },
     [pricingByProvider, providerNodes]
   );
@@ -2798,6 +2847,8 @@ function ComboFormModal({
   const [dragOverIndex, setDragOverIndex] = useState(null);
   const [builderSelectionMode, setBuilderSelectionMode] = useState<"step" | "global">("step");
   const [globalSearchQuery, setGlobalSearchQuery] = useState("");
+  const globalSearchScope = JSON.stringify([combo?.id ?? null, isOpen, activeEndpoint]);
+  const globalSearchSelection = useGlobalModelSearchSelection(globalSearchScope, models);
 
   const builderProviders = useMemo(
     () =>
@@ -2827,8 +2878,8 @@ function ComboFormModal({
     setModels((prev) => addGlobalModelStep(prev, step) as typeof prev);
   };
 
-  const handleAddAllGlobalSearchMatches = () => {
-    setModels((prev) => addAllGlobalSearchMatches(prev, filteredGlobalModels) as typeof prev);
+  const handleAddGlobalSearchMatches = (matches: ComboBuilderGlobalModelEntry[]) => {
+    setModels((prev) => addAllGlobalSearchMatches(prev, matches) as typeof prev);
   };
 
   const builderComboRefs = (builderOptions.comboRefs || []).filter(
@@ -2871,6 +2922,10 @@ function ComboFormModal({
   const pricingCoveragePercent =
     models.length > 0 ? Math.round((pricedModelCount / models.length) * 100) : 0;
   const hasNoModels = models.length === 0;
+  // #22406: a combo may serve only capability routes, so saving needs a target on some
+  // endpoint, not on the tab that happens to be open.
+  const hasNoTargets =
+    hasNoModels && !Array.from(configuredEndpoints).some((endpoint) => endpoint !== activeEndpoint);
   const hasRoundRobinSingleModel = strategy === "round-robin" && models.length === 1;
   const hasCostOptimizedWithoutPricing =
     strategy === "cost-optimized" && models.length > 0 && pricedModelCount === 0;
@@ -2915,7 +2970,7 @@ function ComboFormModal({
     !!nameError ||
     !!contextLengthError ||
     saving ||
-    hasNoModels ||
+    hasNoTargets ||
     hasInvalidWeightedTotal ||
     hasCostOptimizedWithoutPricing;
   const readinessChecks = [
@@ -2926,7 +2981,7 @@ function ComboFormModal({
     },
     {
       id: "models",
-      ok: !hasNoModels,
+      ok: !hasNoTargets,
       label: getI18nOrFallback(t, "readinessCheckModels", "At least one model is selected"),
     },
     {
@@ -2952,7 +3007,7 @@ function ComboFormModal({
   } else if (nameError) {
     saveBlockers.push(nameError);
   }
-  if (hasNoModels) {
+  if (hasNoTargets) {
     saveBlockers.push(getI18nOrFallback(t, "saveBlockModels", "Add at least one model."));
   }
   if (hasInvalidWeightedTotal) {
@@ -3268,6 +3323,28 @@ function ComboFormModal({
     setBuilderError("");
   };
 
+  // Persist the append in the active draft before fetching rankings. Only reorder
+  // that exact snapshot; changing routes, sort method or entries invalidates it.
+  const applyLegacyModelAddition = async (next: typeof models, method: SortMethod) => {
+    const myGen = ++resetSortGenerationRef.current;
+    const base =
+      method === "manual" || method === "score"
+        ? next
+        : sortComboStepsSync(next as ComboStep[], method);
+    modelsRef.current = base as typeof models;
+    setModels(base as typeof models);
+    setBuilderError("");
+    if (method !== "score") return;
+    try {
+      const rankings = await fetchProviderRankings();
+      const sorted = await sortComboStepsByScore(base as ComboStep[], rankings);
+      if (resetSortGenerationRef.current !== myGen) return;
+      setModels((current) => (current === base ? (sorted as typeof models) : current));
+    } catch {
+      // The append is already visible in the originating route.
+    }
+  };
+
   const handleAddModel = async (model) => {
     // Use refs to avoid stale closure when awaiting a score fetch.
     const currentModels = (modelsRef.current ?? models) as typeof models;
@@ -3295,22 +3372,7 @@ function ComboFormModal({
       );
       return;
     }
-    const added = [...currentModels, nextEntry];
-    if (currentMethod === "manual") {
-      setModels(added);
-    } else if (currentMethod === "score") {
-      try {
-        const rankings = await fetchProviderRankings();
-        // Single-user modal; rapid double-add while fetch is in flight is low-probability.
-        const sorted = await sortComboStepsByScore(added, rankings);
-        setModels(sorted);
-      } catch {
-        setModels(added);
-      }
-    } else {
-      setModels(sortComboStepsSync(added, currentMethod as "provider" | "name"));
-    }
-    setBuilderError("");
+    await applyLegacyModelAddition([...currentModels, nextEntry], currentMethod);
   };
 
   const handleRemoveModel = (index) => {
@@ -3343,24 +3405,7 @@ function ComboFormModal({
     const currentMethod = sortMethodRef.current;
     const { next, addedAny } = computeBatchAddModelSteps(currentModels, selected, builderProviders);
     if (!addedAny) return;
-    if (currentMethod === "manual") {
-      setModels(next);
-    } else if (currentMethod === "score") {
-      try {
-        const rankings = await fetchProviderRankings();
-        // Functional note: `next` is the post-batch snapshot. Concurrent single-add
-        // racing this batch is low-probability single-user; last write wins.
-        const sorted = await sortComboStepsByScore(next as ComboStep[], rankings);
-        setModels(sorted as typeof next);
-      } catch {
-        setModels(next);
-      }
-    } else {
-      setModels(
-        sortComboStepsSync(next as ComboStep[], currentMethod as "provider" | "name") as typeof next
-      );
-    }
-    setBuilderError("");
+    await applyLegacyModelAddition(next as typeof models, currentMethod);
   };
 
   const handleDeselectModels = (toRemove) => {
@@ -3505,6 +3550,7 @@ function ComboFormModal({
 
   const handleSortChange = async (next: SortMethod) => {
     if (!isValidSortMethod(next)) return;
+    const myGen = ++resetSortGenerationRef.current;
     setSortMethod(next);
     sortMethodRef.current = next;
     setConfig((prev) => ({ ...prev, modelSort: { method: next } }));
@@ -3518,6 +3564,7 @@ function ComboFormModal({
         // previous models if the rankings fetch fails (mirrors load path).
         const snapshot = (modelsRef.current ?? models) as ComboStep[];
         const sorted = await sortComboStepsByScore(snapshot, rankings);
+        if (resetSortGenerationRef.current !== myGen) return;
         setModels(sorted as typeof models);
       } catch {
         // Keep previous models; same silent-fallback precedent as load path.
@@ -3575,8 +3622,10 @@ function ComboFormModal({
       },
     };
     const chatDraft = drafts.chat;
-    if (!chatDraft || chatDraft.models.length === 0) {
-      setBuilderError(t("endpointChatTargetRequired"));
+    // #22406: a combo may serve only capability routes (an embeddings-only combo, say), so the
+    // Chat plan can stay empty while another endpoint has a target.
+    if (!Object.values(drafts).some((draft) => draft && draft.models.length > 0)) {
+      setBuilderError(getI18nOrFallback(t, "saveBlockModels", "Add at least one model."));
       return;
     }
     if (hasInvalidWeightedRoute(drafts)) {
@@ -3586,7 +3635,11 @@ function ComboFormModal({
     setSaving(true);
 
     const routes = buildCapabilityRoutes(drafts, isExpertMode);
-    const savedChat = routes.chat!;
+    const savedChat: CapabilityDraft = routes.chat ?? {
+      models: [],
+      strategy: chatDraft?.strategy || "priority",
+      config: chatDraft?.config ?? {},
+    };
 
     const saveData: any = {
       name: name.trim(),
@@ -4067,14 +4120,16 @@ function ComboFormModal({
                 )}
 
                 <GlobalModelSearchPanel
+                  key={globalSearchScope}
                   builderSelectionMode={builderSelectionMode}
                   onSelectionModeChange={setBuilderSelectionMode}
                   globalSearchQuery={globalSearchQuery}
                   onGlobalSearchQueryChange={setGlobalSearchQuery}
+                  allGlobalModels={allGlobalModels}
                   filteredGlobalModels={filteredGlobalModels}
-                  models={models}
+                  selection={globalSearchSelection}
                   onAddOne={handleAddGlobalModelStep}
-                  onAddAll={handleAddAllGlobalSearchMatches}
+                  onAddMatches={handleAddGlobalSearchMatches}
                   t={t}
                 />
 
@@ -4145,12 +4200,6 @@ function ComboFormModal({
                       />
                     )}
                   </>
-                )}
-
-                {builderError && (
-                  <Notice variant="warning" className="mt-2">
-                    {builderError}
-                  </Notice>
                 )}
               </Card.Section>
 
@@ -4522,7 +4571,18 @@ function ComboFormModal({
                     </div>
                     <div className="col-span-2">
                       <ReasoningTokenBufferToggle config={config} setConfig={setConfig} t={t} />
+                      <OutputHeadroomToggle config={config} setConfig={setConfig} t={t} />
                     </div>
+                    {shouldShowComboLoggingToggle(activeEndpoint) && (
+                      <div className="col-span-2">
+                        <ComboLoggingToggle
+                          activeEndpoint={activeEndpoint}
+                          config={config}
+                          setConfig={setConfig}
+                          t={t}
+                        />
+                      </div>
+                    )}
                     <div>
                       <FieldLabelWithHelp
                         label={getI18nOrFallback(
@@ -4769,7 +4829,7 @@ function ComboFormModal({
                         help={getI18nOrFallback(
                           t,
                           "advancedHelp.disableSessionStickiness",
-                          "Rotate to a different connection on every request instead of pinning a whole conversation to one connection by the first-message hash. Overrides the global default. Leave on Inherit to preserve prompt-cache hits for multi-turn chats."
+                          "Rotate to a different connection on every request instead of keeping a conversation on the account that served it. Overrides the global default. Leave on Inherit to preserve prompt-cache hits for multi-turn chats."
                         )}
                         showHelp={!isExpertMode}
                         htmlFor="combo-cfg-disable-session-stickiness"
@@ -5346,6 +5406,12 @@ function ComboFormModal({
                 </Button>
               )}
             </div>
+          )}
+
+          {builderError && (
+            <Notice variant="warning" data-testid="combo-builder-error">
+              {builderError}
+            </Notice>
           )}
 
           {(isExpertMode || builderStage !== "review") && !canAdvanceFromCurrentStage && (

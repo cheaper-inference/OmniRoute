@@ -4,7 +4,21 @@
 
 ---
 
-Releji (Vercel, Deno, Cloudflare) prekinejo povezavo navzgor v brezstrežniškem zaledju, tako da lahko OmniRoute izhodni promet usmerja iz stabilne regije, ključ API ponudnika pa ostane na strani strežnika. Ta dokument obravnava dva načina odpovedi, s katerima se operaterji srečujejo v produkciji, in postopke obnovitve, ki jih OmniRoute ponuja za vsakega od njiju.
+Releji (Vercel, Deno, Cloudflare) prekinejo povezavo navzgor na zaledju brez strežnika, tako da lahko OmniRoute izstopi iz stabilne regije, medtem ko ključ API ponudnika ostane na strani strežnika. Ta dokument zajema lokalno preverjanje poverilnic, diagnozo neposrednega izziva Cloudflare in obnovitvene poti.
+
+## Najprej preverite izbrano vrstico
+
+noter** Nastavitve → Proxy Pool** , poiščite končno točko, ki jo uporablja vaša dodelitev, in kliknite** Test** (`POST /api/settings/proxy/test` z `proxyId`). Ko je na voljo `proxyId`, sonda razreši shranjeno gostiteljsko, vrsto in poverilnico na strani strežnika skupaj iz baze podatkov, namesto da dovoli, da polja, ki jih je posredoval klicatelj, preglasijo cilj.
+
+| Najdba                              | Pomen / `authStatus`                                                                                                                           |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Manjka ali je prikrita avtorizacija | Prazna ali redigirana (`***`) vrednost — `authStatus: "missing"` pred stikom z relejem.                                                        |
+| Lokalno ni mogoče dešifrirati       | Shranjenega `relayAuthEnc` ni mogoče dešifrirati z `STORAGE_ENCRYPTION_KEY` — `authStatus: "undecryptable"` preden vzpostavite stik z relejem. |
+| Relay je zavrnil svojo poverilnico  | Cloudflare Delavec je zavrnil neposredni izziv brez cilja (`x-omniroute-relay-check`) z `401` — `authStatus: "rejected"`.                      |
+| Relay je sprejel poverilnico        | Cloudflare Delavec je opravil neposredni izziv (`204`) — `authStatus: "accepted"` (401/403 je prišel iz politike gostovanja ali navzgor).      |
+| Neznan izvor 401 ali 403            | Ni vrnjenega dokazila o izzivu (npr. starejši delavec, Deno, Vercel) — `authStatus: "unknown"`.                                                |
+
+Posodobljeni delavci Cloudflare vežejo skrivnost releja prek povezovanja `OMNIROUTE_RELAY_AUTH` delavca `secret_text` namesto da bi žeton vdelali v telo naloženega skripta, in odgovorijo na neposredno sondo `GET` brez cilja, ki nosi `x-omniroute-relay-check`.
 
 ## Kako se shranjuje preverjanje pristnosti releja
 
@@ -16,23 +30,19 @@ Ko uvedete rele prek možnosti **Settings → Proxy Pool → Deploy Relay**, pos
 
 Ob času zahteve `extractRelayAuth(notes)` vrne katerokoli prisotno obliko, zato rele deluje tudi po ponovnih zagonih.
 
-## Način odpovedi 1 — žetona po zamenjavi ključa ni mogoče dešifrirati
+## Način napake 1 — nedešifriran žeton po rotaciji ključa
 
-**Simptom:** releji, ki so prej delovali, zdaj vračajo napake `401`/napake preverjanja pristnosti iz nadrejenega strežnika po zamenjavi `STORAGE_ENCRYPTION_KEY` v okolju ali upravljalniku skrivnosti. Shranjenega podatkovnega bloka `relayAuthEnc` ni več mogoče dešifrirati, zato `extractRelayAuth` vrne prazen niz, rele pa ne pošlje podatkov za preverjanje pristnosti.
+**Simptom:** releji, ki so prej delovali, zdaj vrnejo napake `401`/auth navzgor po rotaciji okolja ali tajnega upravitelja `STORAGE_ENCRYPTION_KEY`. Shranjenega niza `relayAuthEnc` ni več mogoče dešifrirati, zato `extractRelayAuth` vrne prazen niz in rele ne pošlje nobene avtorizacije.
 
-**Obnovitev — popravilo na mestu (brez ponovne uvedbe):**
+**Obnovitveno popravilo — na mestu (brez prerazporeditve):**
 
-1. Odprite **Settings → Proxy Pool**.
-2. Vrstice relejev, pri katerih manjkajo podatki za preverjanje pristnosti, prikazujejo rumeno oznako `auth missing` in gumb **Repair**.
-3. Kliknite **Repair**. OmniRoute pokliče
-   `POST /api/settings/proxies/[id]/repair-relay`, ki:
-   - dešifrira `relayAuthEnc` s **trenutnim** ključem,
-   - zapiše nešifrirani `relayAuth` nazaj v `notes`,
-   - vrne `{ repaired: true, mode: "recovered" }`.
+1. Odpri** Nastavitve → Proxy Pool** .
+2. Vrstice relejev, katerih avtorizacija manjka, prikazujejo rumeno značko `auth missing` in a** Popravilo** gumb.
+3. Kliknite** Popravilo** . OmniRoute pokliče `POST /api/settings/proxies/[id]/repair-relay`, da preveri lokalno berljivost:
+   - če obstaja berljivo navadno besedilo ali šifrirana poverilnica, vrne `200 { repaired: false, mode: "noop" }` brez spreminjanja shranjenih opomb;
+   - če poverilnica manjka ali je ni mogoče dešifrirati (`STORAGE_ENCRYPTION_KEY` neujemanje ali izguba), vrne `409` z `error.details.mode: "redeploy"` in `error.details.authState` tako da se lahko obnovitev eksplicitno znova razporedi.
 
-Relej začne znova obdelovati zahteve, ne da bi bilo treba ponovno vnesti poverilnice za uvedbo.
-
-To deluje samo, če lahko trenutni `STORAGE_ENCRYPTION_KEY` še vedno dešifrira podatkovni blok. Če ste ključ zamenjali **brez** migracije, podatkovnega bloka ni mogoče obnoviti.
+To deluje le, če trenutni `STORAGE_ENCRYPTION_KEY` še vedno lahko dešifrira blob. Če ste zavrteli ključ** brez** selitve, madeža ni mogoče obnoviti.
 
 ## Način odpovedi 2 — neobnovljiv žeton (prejšnji ključ ni več na voljo)
 
@@ -58,11 +68,10 @@ Preverite glave o stanju releja, ki jih vrne sonda za samodejni preskus OmniRout
 
 Visoka stopnja `x-relay-fallback` ob nizki vrednosti `relayAlive` pomeni, da stransko zaledje ne deluje pravilno, zato ga morate popraviti ali strategijo zaledja releja preklopiti na `ts` (glejte `RELAY_BACKEND_STRATEGY.md`).
 
-## Referenca API-ja
+## referenca API
 
-| Metoda | Pot                                       | Telo                    | Uspeh                                                                                                                                             | Neuspeh                                                                                |
-| ------ | ----------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: true, mode: "recovered" }` ob ponovni izpeljavi; `200 { repaired: false, mode: "noop" }`, ko je nešifrirana vrednost že prisotna | `409 { mode: "redeploy" }` ni mogoče obnoviti; `400` ni vrsta releja; `404` ni najdeno |
+| Metoda | Pot                                       | Telo                    | Uspeh                                                                                                   | Neuspeh                                                                                                           |
+| ------ | ----------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: false, mode: "noop" }` ko je golo besedilo ali šifrirana avtorizacija berljiva lokalno | `409 { mode: "redeploy", details: { authState } }` nepopravljivo; `400` ni tip releja; `404` ni bilo mogoče najti |
 
-Pot za seznam `GET /api/settings/proxies` vsakemu elementu doda
-`relayInfo: { isRelay, authMissing, repairMode }` brez skrivnih podatkov, tako da lahko nadzorna plošča prikaže možnost popravila, ne da bi kadarkoli razkrila žeton.
+Pot seznama `GET /api/settings/proxies` vsakemu elementu pripne `relayInfo: { isRelay, authMissing, repairMode, authState, userNotes }` brez skrivnosti, tako da lahko nadzorna plošča prikaže možnosti popravila in ureja uporabniške opombe, ne da bi kdaj izpostavila žeton.

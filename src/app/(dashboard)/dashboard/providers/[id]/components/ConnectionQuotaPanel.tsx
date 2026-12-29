@@ -15,7 +15,7 @@ import { Button, Progress } from "@/shared/components";
  * module follows the established pattern (home/ProviderQuotaWidget.tsx).
  */
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   parseQuotaData,
@@ -34,6 +34,8 @@ export interface ConnectionQuotaPanelProps {
   cache?: ProviderQuotaCacheEntry | null;
   refreshing?: boolean;
   onRefresh?: () => void;
+  /** A provider can replace the default action to report per-account refresh outcomes. */
+  refreshAction?: ReactNode;
 }
 
 interface QuotaRowLike {
@@ -113,6 +115,7 @@ export default function ConnectionQuotaPanel({
   cache,
   refreshing,
   onRefresh,
+  refreshAction,
 }: ConnectionQuotaPanelProps) {
   const t = useTranslations("providers");
   const locale = useLocale();
@@ -180,19 +183,21 @@ export default function ConnectionQuotaPanel({
     return countdown ? `${label} — ${t("quotaResetIn", { time: countdown })}` : label;
   }
 
-  const refreshControl = onRefresh ? (
-    <Button
-      variant="ghost"
-      size="icon-2xs"
-      tone="muted"
-      onClick={onRefresh}
-      disabled={refreshing}
-      title={t("quotaRefresh")}
-      aria-label={t("quotaRefresh")}
-    >
-      {refreshing ? <Spinner decorative size="xs" /> : <Icon name="refresh" size={13} />}
-    </Button>
-  ) : null;
+  const refreshControl =
+    refreshAction ??
+    (onRefresh ? (
+      <Button
+        variant="ghost"
+        size="icon-2xs"
+        tone="muted"
+        onClick={onRefresh}
+        disabled={refreshing}
+        title={t("quotaRefresh")}
+        aria-label={t("quotaRefresh")}
+      >
+        {refreshing ? <Spinner decorative size="xs" /> : <Icon name="refresh" size={13} />}
+      </Button>
+    ) : null);
 
   // No cached data at all — offer the first fetch inline instead of an empty strip.
   if (!cache) {

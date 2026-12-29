@@ -22,14 +22,13 @@ OmniRoute **hujumuisha** miunganisho iliyosanidiwa katika endpoint moja. Bado un
 
 Watoa huduma hawa wana njia inayojirudia, isiyo na ufunguo, au isiyo na kikomo ya ufikiaji bila malipo katika katalogi iliyokaguliwa. "Haijafungwa" maana yake hakuna kifuniko cha ishara kilichochapishwa; kiwango, upatanishi, akaunti, kikanda na kikomo cha sera bado kinaweza kutumika:
 
-| Mtoa huduma       | Mifano                                                                                          | Kiasi                                                                                                                                         | Jinsi ya Kuunganisha                                                                               |
-| ----------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2, na nyinginezo                                      | Katalogi iliyokaguliwa inakadiria dimbwi la kila mwezi la tokeni 25K                                                                          | mtiririko OAuth/account ; ToS imealamishwa `avoid` katika katalogi                                 |
-| **Uchavushaji**   | Seti ya sasa ya mtindo usio na ufunguo; baadhi ya miundo ya awali imekoma au muhimu-inahitajika | Isiyo na ufunguo; hakuna kofia ya ishara iliyochapishwa                                                                                       | Hakuna kitambulisho cha mtoa huduma kwa miundo isiyo na ufunguo                                    |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3, na zaidi                           | Ufunguo wa API wa bure (hakuna mipaka ya kiwango, hakuna kadi);** kila ombi limeingia** kwa utafiti (chagua kutoka kwa logfare.ai/consent)    | Kitufe cha papo hapo kwa logfare.ai/register; ToS/privacy kwa logfare.ai/tos na logfare.ai/privacy |
-| **Cloudflare AI** | Katalogi AI wafanyikazi                                                                         | Idadi ya watu waliokaguliwa inakadiriwa ~ 23M tokens/month kutoka vitengo vya matumizi vilivyochapishwa (orodha iliyokaguliwa 2026-11-23)     | Cloudflare akaunti na vitambulisho vya API                                                         |
-| **Gemini**        | Gemini Flash familia                                                                            | Vikomo vya viwango project/model vinavyobadilika; hakuna ruzuku ya tokeni isiyobadilika ya kila mwezi iliyojumuishwa kwenye kichwa cha habari | Google AI Studio API muhimu; angalia vikomo vinavyotumika vya mradi                                |
-| **Groq**          | Llama, GPT-OSS, na miundo ya Qwen                                                               | Makadirio ya bwawa lililokaguliwa ~ 24M tokens/month (kofia 4 kwa kila modeli, katalogi iliyokaguliwa 2026-11-23)                             | Groq API ufunguo; viwango vya viwango vinatumika                                                   |
+| Mtoa huduma       | Mifano                                                                                          | Kiasi                                                                                                                                         | Jinsi ya Kuunganisha                                                |
+| ----------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2, na nyinginezo                                      | Katalogi iliyokaguliwa inakadiria dimbwi la kila mwezi la tokeni 25K                                                                          | mtiririko OAuth/account ; ToS imealamishwa `avoid` katika katalogi  |
+| **Uchavushaji**   | Seti ya sasa ya mtindo usio na ufunguo; baadhi ya miundo ya awali imekoma au muhimu-inahitajika | Isiyo na ufunguo; hakuna kofia ya ishara iliyochapishwa                                                                                       | Hakuna kitambulisho cha mtoa huduma kwa miundo isiyo na ufunguo     |
+| **Cloudflare AI** | Katalogi AI wafanyikazi                                                                         | Idadi ya watu waliokaguliwa inakadiriwa ~ 23M tokens/month kutoka vitengo vya matumizi vilivyochapishwa (orodha iliyokaguliwa 2026-11-23)     | Cloudflare akaunti na vitambulisho vya API                          |
+| **Gemini**        | Gemini Flash familia                                                                            | Vikomo vya viwango project/model vinavyobadilika; hakuna ruzuku ya tokeni isiyobadilika ya kila mwezi iliyojumuishwa kwenye kichwa cha habari | Google AI Studio API muhimu; angalia vikomo vinavyotumika vya mradi |
+| **Groq**          | Llama, GPT-OSS, na miundo ya Qwen                                                               | Makadirio ya bwawa lililokaguliwa ~ 24M tokens/month (kofia 4 kwa kila modeli, katalogi iliyokaguliwa 2026-11-23)                             | Groq API ufunguo; viwango vya viwango vinatumika                    |
 
 ### Ruzuku za Kujisajili na Mikopo Maalum ya Mtoa Huduma
 
@@ -107,28 +106,6 @@ Unganisha watoa huduma kadhaa ambao sheria na masharti na muundo wa faragha unal
 
 ---
 
-## Inatoka kwa dsh "Mfano wetu wa Bure"
-
-Programu jalizi [ya dsh-yetu-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model) ya seva pangishi ya dsh hufikia mikondo miwili ya juu. OmniRoute tayari ina mtoaji kwa kila moja, lakini ni mmoja tu kati yao ndiye njia ya bure katika OmniRoute:
-
-| Njia ya programu-jalizi | Mto wa juu                                | mtoaji OmniRoute          | Bure katika OmniRoute? | Jinsi ya kuunganisha                                                        |
-| ----------------------- | ----------------------------------------- | ------------------------- | ---------------------- | --------------------------------------------------------------------------- |
-| Kilo chaneli            | Kilo AI lango (`api.kilo.ai/api/gateway`) | `kilo-gateway` (pak `kg`) | Ndiyo                  | API ufunguo wa hiari: iache tupu ili kutumia bwawa lisilolipishwa la lango  |
-| Njia ya bure            | OpenCode Zen (`opencode.ai`)              | `opencode-zen`            | Hapana                 | Kitufe chako OpenCode API kutoka [opencode.ai/zen](https://opencode.ai/zen) |
-
-**Kilo.** Piga bwawa lisilolipishwa kama `kilo-gateway/<model>` au `kg/<model>`, kwa mfano `kg/kilo-auto/free` (kipitishi otomatiki cha Kilo) au mojawapo ya miundo ya `:free` ya lango. Seti ya bure inazunguka; `kilo-gateway` hupitia vitambulisho vya kielelezo ambavyo haviko katika orodha iliyojengewa ndani ya OmniRoute, kwa hivyo kielelezo cha orodha za lango leo kinaweza kuitwa kabla ya katalogi kuijumuisha. Kadi za modeli za Kilo zisizolipishwa husema kwamba vidokezo vinaweza kurekodiwa na mtoa huduma wa juu na kutumika kuboresha huduma zake, kwa hivyo usitume data nyeti.
-
-**OpenCode.** Njia ya bure ya programu-jalizi ni ofa ya bure ya OpenCode. OmniRoute haitoi toleo hilo kama ufikiaji wa bure:
-
-- OmniRoute's keyless mtoaji OpenCode aliondolewa kwa ombi la opereta wa OpenCode(ona [Watoa Huduma Walioondolewa](../reference/REMOVED_PROVIDERS.md) ).
-- [Nyaraka za mwisho](https://opencode.ai/v2/docs/console/models/#endpoints) wa OpenCode huunganisha matoleo yake ya gumzo bila malipo kwa mteja wa OpenCode mwenyewe, kwa hivyo OmniRoute haihesabiki au kuiwekea beji kuwa ya bure.
-
-Kielelezo kitambulisho cha programu-jalizi, kama vile `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` na `nemotron-3.5-lightning-free`, ziko kwenye katalogi ya `opencode-zen`. Unganisha `opencode-zen` na ufunguo wako OpenCode ili kuzitumia chini ya masharti ya akaunti yako ya OpenCode.
-
-**Lango la ndani la programu-jalizi.** Programu-jalizi inaweza kufichua miundo yake kwenye lango la ndani linalooana na OpenAI (chaguo-msingi `18899`). Mwisho wowote kama huo unaweza kuongezwa kama [mtoa huduma anayeoana na OpenAI](../guides/USER_GUIDE.md#custom-openai-compatible-providers), lakini OmniRoute haisakinishi, kuanzisha au kusasisha programu-jalizi, na programu-jalizi huamua ni mkondo upi utakaotoa kila ombi. Vizuizi vya OpenCode hapo juu vinatumika kwa toleo la OpenCode mteja yeyote atakayetuma ombi.
-
----
-
 ## Kusoma Katalogi kwa Usahihi
 
 - `NOAUTH` inamaanisha OmniRoute haikuombi kitambulisho cha mtoa huduma; haihakikishi
@@ -178,8 +155,8 @@ Katalogi ya moja kwa moja, iliyotenganishwa na bwawa inaripoti hivi sasa:
 
 | Kipimo                                     |          Thamani iliyokaguliwa ya sasa | Ufafanuzi                                                                                         |
 | ------------------------------------------ | -------------------------------------: | ------------------------------------------------------------------------------------------------- |
-| Ruzuku iliyokaguliwa mara kwa mara         |           **~ 111M bure tokens/month** | Mabwawa ya pamoja yamehesabiwa mara moja; haijumuishi watoa huduma ambao hawajalipwa kwenye jumla |
-| Mwezi wa kwanza na ruzuku za kujiandikisha | **~ 111M katika mwezi wako wa kwanza** | Jumla inayojirudia pamoja na mikopo ya mara moja na inayojirudia                                  |
+| Ruzuku iliyokaguliwa mara kwa mara         |           **~ 135M bure tokens/month** | Mabwawa ya pamoja yamehesabiwa mara moja; haijumuishi watoa huduma ambao hawajalipwa kwenye jumla |
+| Mwezi wa kwanza na ruzuku za kujiandikisha | **~ 266M katika mwezi wako wa kwanza** | Jumla inayojirudia pamoja na mikopo ya mara moja na inayojirudia                                  |
 
 Haya ni makadirio ya katalogi katika akaunti tofauti zinazostahiki, si posho iliyotolewa na OmniRoute au ubashiri wa usakinishaji mpya. Uwezo wako unaotumika unategemea watoa huduma unaowaunganisha na hali zao za sasa. Thamani zimekokotwa kutoka `open-sse/config/freeModelCatalog.ts`; tazama [Marejeleo ya Viwango Visivyolipishwa](../reference/FREE_TIERS.md) kwa upunguzaji wa hifadhi, bendera za ToS, maingizo yaliyokatishwa, na mbinu ya kujisajili ya mkopo.
 

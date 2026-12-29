@@ -25,14 +25,13 @@ OmniRoute **regroupe** les connexions configurées au sein d’un point de termi
 
 Ces fournisseurs disposent d'un chemin d'accès gratuit récurrent, sans clé ou non plafonné dans le catalogue audité. « Non plafonné » signifie qu'il n'y a pas de plafond de jetons publié ; Les limites de taux, de simultanéité, de compte, régionales et de politique peuvent toujours s'appliquer :
 
-| Fournisseur          | Modèles                                                                                               | Quota                                                                                                                                                  | Comment se connecter                                                                         |
-| -------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| **Kiro AI**          | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 et autres                                                 | Le catalogue audité estime un pool mensuel partagé de 25 000 jetons                                                                                    | flux OAuth/account ; ToS a signalé `avoid` dans le catalogue                                 |
-| **Pollinisations**   | Ensemble de modèles sans clé actuel ; certains anciens modèles sont abandonnés ou nécessitent une clé | Sans clé ; pas de plafond de jetons publié                                                                                                             | Aucune information d'identification du fournisseur pour les modèles sans clé                 |
-| **Tarif journalier** | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 et plus                                   | Clé API gratuite (pas de limite de débit, pas de carte) ;** chaque demande est enregistrée** pour la recherche (désinscription sur logfare.ai/consent) | Clé instantanée chez logfare.ai/register; ToS/privacy à logfare.ai/tos et logfare.ai/privacy |
-| **Cloudflare AI**    | Catalogue des travailleurs AI                                                                         | Le pool audité estime ~ 23M tokens/month à partir des unités d'utilisation publiées (catalogue audité 2026-11-23)                                      | compte Cloudflare et informations d'identification API                                       |
-| **Gemini**           | Famille Flash Gemini                                                                                  | Limites de taux project/model variables ; aucune subvention de jeton mensuelle fixe n'est incluse dans le titre                                        | Clé Google AI Studio API ; vérifier les limites actives du projet                            |
-| **Groq**             | Modèles Llama, GPT-OSS et Qwen                                                                        | Estimations de pool auditées ~ 24M tokens/month (4 plafonds par modèle, catalogue audité 2026-11-23)                                                   | clé Groq API des limites de taux s'appliquent                                                |
+| Fournisseur        | Modèles                                                                                               | Quota                                                                                                             | Comment se connecter                                                         |
+| ------------------ | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| **Kiro AI**        | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 et autres                                                 | Le catalogue audité estime un pool mensuel partagé de 25 000 jetons                                               | flux OAuth/account ; ToS a signalé `avoid` dans le catalogue                 |
+| **Pollinisations** | Ensemble de modèles sans clé actuel ; certains anciens modèles sont abandonnés ou nécessitent une clé | Sans clé ; pas de plafond de jetons publié                                                                        | Aucune information d'identification du fournisseur pour les modèles sans clé |
+| **Cloudflare AI**  | Catalogue des travailleurs AI                                                                         | Le pool audité estime ~ 23M tokens/month à partir des unités d'utilisation publiées (catalogue audité 2026-11-23) | compte Cloudflare et informations d'identification API                       |
+| **Gemini**         | Famille Flash Gemini                                                                                  | Limites de taux project/model variables ; aucune subvention de jeton mensuelle fixe n'est incluse dans le titre   | Clé Google AI Studio API ; vérifier les limites actives du projet            |
+| **Groq**           | Modèles Llama, GPT-OSS et Qwen                                                                        | Estimations de pool auditées ~ 24M tokens/month (4 plafonds par modèle, catalogue audité 2026-11-23)              | clé Groq API des limites de taux s'appliquent                                |
 
 ### Subventions d'inscription et crédits spécifiques au fournisseur
 
@@ -53,7 +52,7 @@ Ces fournisseurs ont** niveaux gratuits** avec des limites précises :
 | ------------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------- | ---------- |
 | **Modèles GitHub**              | Estimations auditées du pool partagé ~ 18M tokens/month                                             | Évaluation générale du modèle     |
 | **Visage câlin**                | Petite cagnotte mensuelle récurrente                                                                | Expériences et variété de modèles |
-| **modèles gratuits OpenRouter** | Pool partagé à requêtes limitées ; un complément unique facultatif augmente l’allocation récurrente | Large catalogue de secours        |
+| **modèles gratuits OpenRouter** | Pool partagé à requêtes limitées ; une recharge unique facultative augmente l’allocation récurrente | Large catalogue de secours        |
 | **AI Horde**                    | Capacité communautaire sans clé ; la disponibilité varie                                            | Inférence distribuée opportuniste |
 
 ---
@@ -110,28 +109,6 @@ Connectez plusieurs fournisseurs dont les conditions et le modèle de confidenti
 
 ---
 
-## Venant de dsh "Notre modèle gratuit"
-
-Le plugin [dsh-our-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model) pour l'hôte de l'agent dsh atteint deux amonts. OmniRoute a déjà un fournisseur pour chacun, mais un seul d'entre eux est un chemin gratuit dans OmniRoute:
-
-| Voie des plugins | En amont                                       | fournisseur OmniRoute       | Gratuit en OmniRoute? | Comment se connecter                                                                 |
-| ---------------- | ---------------------------------------------- | --------------------------- | --------------------- | ------------------------------------------------------------------------------------ |
-| Canal kilo       | Passerelle Kilo AI (`api.kilo.ai/api/gateway`) | `kilo-gateway` (alias `kg`) | Oui                   | Clé API facultative : laissez-la vide pour utiliser le pool gratuit de la passerelle |
-| Voie libre       | OpenCode Zen (`opencode.ai`)                   | `opencode-zen`              | Non                   | Votre propre clé OpenCode API de [opencode.ai/zen](https://opencode.ai/zen)          |
-
-**Kilo.** Appelez le pool gratuit comme `kilo-gateway/<model>` ou `kg/<model>`, par exemple `kg/kilo-auto/free` (le routeur automatique gratuit de Kilo) ou l'un des modèles `:free` de la passerelle. L'ensemble gratuit tourne ; `kilo-gateway` transmet les identifiants de modèle qui ne figurent pas dans la liste intégrée de OmniRoute, de sorte qu'un modèle répertorié par la passerelle aujourd'hui peut être appelé avant que le catalogue ne l'inclue. Les cartes modèles gratuites de Kilo indiquent que les invites peuvent être enregistrées par le fournisseur en amont et utilisées pour améliorer ses services, n'envoyez donc pas de données sensibles.
-
-**OpenCode.** La voie gratuite du plugin est l'offre sans clé de OpenCode. OmniRoute ne propose pas cette offre en accès gratuit :
-
-- Le fournisseur OpenCode sans clé de OmniRoute a été supprimé à la demande de l'opérateur de OpenCode(voir [Fournisseurs supprimés](../reference/REMOVED_PROVIDERS.md) ).
-- [La documentation des points de terminaison](https://opencode.ai/v2/docs/console/models/#endpoints) de OpenCode lie ses offres de chat gratuites au propre client de OpenCode, donc OmniRoute ne les compte pas et ne les considère pas comme gratuites.
-
-Les identifiants de modèle affichés par le plugin, tels que `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` et `nemotron-3.5-lightning-free`, se trouvent dans le catalogue `opencode-zen`. Connectez `opencode-zen` avec votre propre clé OpenCode pour les utiliser selon les conditions de votre compte OpenCode.
-
-**Le port local du plugin.** Le plugin peut exposer ses modèles sur un port local compatible OpenAI (par défaut `18899`). N'importe quel point de terminaison de ce type peut être ajouté en tant que [fournisseur personnalisé compatible OpenAI](../guides/USER_GUIDE.md#custom-openai-compatible-providers), mais OmniRoute n'installe, ne démarre ni ne met à jour le plugin, et le plugin décide quel amont répond à chaque requête. Les restrictions OpenCode ci-dessus s'appliquent à l'offre de OpenCode quel que soit le client qui envoie la demande.
-
----
-
 ## Lire correctement le catalogue
 
 - `NOAUTH` signifie qu’OmniRoute ne vous demande pas d’identifiants de fournisseur ; cela ne
@@ -181,8 +158,8 @@ Le catalogue en direct et dédupliqué par pool rapporte actuellement :
 
 | Métrique                                    |         Valeur auditée actuelle | Interprétation                                                                           |
 | ------------------------------------------- | ------------------------------: | ---------------------------------------------------------------------------------------- |
-| Subvention quantifiée récurrente            | **~ 111M gratuit tokens/month** | Les pools partagés comptent une fois ; exclut les prestataires non plafonnés de la somme |
-| Premier mois avec subventions d'inscription |      **~ 111M le premier mois** | Total récurrent plus crédits ponctuels et récurrents                                     |
+| Subvention quantifiée récurrente            | **~ 135M gratuit tokens/month** | Les pools partagés comptent une fois ; exclut les prestataires non plafonnés de la somme |
+| Premier mois avec subventions d'inscription |      **~ 266M le premier mois** | Total récurrent plus crédits ponctuels et récurrents                                     |
 
 Il s'agit d'estimations à l'échelle du catalogue sur des comptes éligibles distincts, et non d'une allocation fournie par OmniRoute ou d'une prédiction pour une nouvelle installation. Votre capacité utilisable dépend des fournisseurs auxquels vous vous connectez et de leurs conditions actuelles. Les valeurs sont calculées à partir de `open-sse/config/freeModelCatalog.ts`; consultez la [référence des niveaux gratuits](../reference/FREE_TIERS.md) pour la déduplication du pool, les indicateurs ToS, les entrées interrompues et la méthodologie de crédit d'inscription.
 

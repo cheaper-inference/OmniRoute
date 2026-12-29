@@ -53,7 +53,10 @@ test("handleAudioTranslation rejects unsupported providers", async () => {
   const payload = (await response.json()) as any;
 
   assert.equal(response.status, 400);
-  assert.match(payload.error.message, /No translation provider found for model "unknown\/provider"/);
+  assert.match(
+    payload.error.message,
+    /No translation provider found for model "unknown\/provider"/
+  );
 });
 
 test("handleAudioTranslation dispatches OpenAI-compatible multipart requests and returns { text }", async () => {
@@ -78,6 +81,7 @@ test("handleAudioTranslation dispatches OpenAI-compatible multipart requests and
     formData.append("model", "openai/whisper-1");
     formData.append("file", buildFile("abc", "clip.webm", "audio/webm"));
     formData.append("prompt", "greeting");
+    formData.append("prompt", "ignored duplicate");
     formData.append("response_format", "json");
     formData.append("temperature", "0.2");
     // Translation always outputs English — a caller-supplied `language` must
@@ -99,6 +103,7 @@ test("handleAudioTranslation dispatches OpenAI-compatible multipart requests and
     assert.ok(bodyText.includes("whisper-1"));
     assert.ok(bodyText.includes('name="prompt"'));
     assert.ok(bodyText.includes("greeting"));
+    assert.ok(!bodyText.includes("ignored duplicate"));
     assert.ok(bodyText.includes('name="response_format"'));
     assert.ok(bodyText.includes('name="temperature"'));
     assert.ok(bodyText.includes("0.2"));

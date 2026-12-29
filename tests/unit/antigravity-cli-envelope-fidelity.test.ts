@@ -32,21 +32,23 @@ test("CLI profile sends Accept-Encoding: gzip and no Accept on the final request
     { project: "p", requestId: "r", request: {}, model: "m", userAgent: "antigravity" }
   );
 
-  applyAntigravityClientProfileHeaders(headers, cliCreds, { project: "proj-cli-1" });
+  applyAntigravityClientProfileHeaders(headers, cliCreds);
 
   assert.equal(headers["Accept-Encoding"], "gzip");
   assert.equal(headers.Accept, undefined);
   assert.equal(headers["x-goog-user-project"], undefined);
 });
 
-test("IDE profile keeps its Accept and Accept-Encoding headers", () => {
+// The IDE sends through the same Go binary as the CLI (hub mode). Captured live on hub 2.38.0:
+// no Accept header and `Accept-Encoding: gzip`, exactly like the CLI.
+test("IDE profile sends no Accept header and gzip only, like the CLI", () => {
   const executor = new AntigravityExecutor();
   const headers = executor.buildHeaders(ideCreds, true);
 
-  applyAntigravityClientProfileHeaders(headers, ideCreds, { project: "proj-ide-1" });
+  applyAntigravityClientProfileHeaders(headers, ideCreds);
 
-  assert.equal(headers["Accept-Encoding"], "gzip, deflate, br");
-  assert.equal(headers.Accept, "text/event-stream");
+  assert.equal(headers["Accept-Encoding"], "gzip");
+  assert.equal(headers.Accept, undefined);
 });
 
 test("CLI profile overwrites headers with duplicate case variants", () => {
@@ -58,7 +60,7 @@ test("CLI profile overwrites headers with duplicate case variants", () => {
     "accept-encoding": "deflate",
   };
 
-  applyAntigravityClientProfileHeaders(headers, cliCreds, {});
+  applyAntigravityClientProfileHeaders(headers, cliCreds);
 
   assert.deepEqual(headers, {
     "User-Agent": antigravityCliUserAgent("1.5.18"),
