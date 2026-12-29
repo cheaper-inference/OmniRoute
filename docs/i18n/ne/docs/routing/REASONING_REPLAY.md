@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,9 +38,9 @@ Turn N+1 (client sends follow-up):
 
 क्याप्चर `open-sse/handlers/chatCore.ts` मा हुन्छ (दुई साइटहरू, दुई `cacheReasoningFromAssistantMessage` कल साइटहरूमा)। रिप्ले स्किमा जबरजस्ती पछि तर प्रेषण अघि `open-sse/translator/index.ts` मा हुन्छ।
 
-उपकरण-कल प्रविष्टिहरू `buildToolCallCacheKey()` अन्तर्गत भण्डारण गरिन्छ, अनुरोध दायरा र उपकरण कल आईडीको डाइजेस्ट, त्यसैले अर्को API कुञ्जी वा सत्रले प्रयोग गरेको समान आईडीले प्रविष्टि चयन गर्दैन। दायरा `buildReasoningCacheScope()` बाट आउँछ: API कुञ्जी आईडी, र अनुरोधमा एक हुँदा सत्र कुञ्जी। त्यसैले `tool_call_id` स्तम्भ र ड्यासबोर्डले ती प्रविष्टिहरूको लागि यो डाइजेस्ट देखाउँछ।
+उपकरण-कल प्रविष्टिहरू `buildToolCallCacheKey()` अन्तर्गत भण्डारण गरिन्छ, अनुरोध दायराको डाइजेस्ट, प्रदायक र मोडेल, र उपकरण कल आईडी, त्यसैले अर्को API कुञ्जी, सत्र, वा लक्ष्यले प्रयोग गरेको उही आईडीले प्रविष्टि चयन वा अधिलेखन गर्दैन। दायरा `buildReasoningCacheScope()` बाट आउँछ: API कुञ्जी आईडी, र अनुरोधमा एक हुँदा सत्र कुञ्जी। त्यसैले `tool_call_id` स्तम्भ र ड्यासबोर्डले ती प्रविष्टिहरूको लागि यो डाइजेस्ट देखाउँछ। क्याप्चर र रिप्ले दुबैले अनुरोध गरिएको provider/model पहिचान प्रयोग गर्नुहोस्, जीवनचक्र उपनामहरू वा प्रयास-भ्यारिएन्ट सामान्यीकरणले अपस्ट्रीम मोडेल परिवर्तन गर्नु अघि, त्यसैले दुबै पक्षले एउटै प्रविष्टिलाई कुञ्जी र प्रमाणीकरण गर्दछ।
 
-सादा (गैर-उपकरण-कल) सहायक पालोहरू फरक रूपमा कुञ्जी गरिएका छन्: `buildAssistantMessageCacheKey()` सत्र स्कोप र सामान्यीकृत OpenAI-ढाँचा ट्रान्सक्रिप्टलाई त्यो पालोसम्म पचाउँछ, किनभने DeepSeek लाई _every_ अघिल्लो पालो `tools` उपस्थित भएपछि तर्क आवश्यक हुन्छ। प्रतिक्रियाहरू-एपीआई लक्ष्यहरूका लागि (उदाहरणका लागि `opencode-go/deepseek-v4-flash`, `/responses` मा रूट गरिएको) अपस्ट्रिम बडीले `input` बोक्छ, `messages` होइन, त्यसैले `translateRequest()` (`open-sse/translator/index.ts`) ले कलब्याक विकल्प मार्फत पचाइएको पिभोट ट्रान्सक्रिप्ट रिपोर्ट गर्छ र क्याप्चर साइटहरूले त्यही ट्रान्सक्रिप्ट पचाउँछन्। प्रतिक्रियाहरू रिप्ले पास प्रत्येक स्रोत ढाँचाको लागि OpenAI पिभोटमा चल्छ, त्यसैले Anthropic सन्देश ग्राहकहरू (Claude → OpenAI → प्रतिक्रियाहरू) पनि पुन: प्ले हुन्छन्।
+सादा (गैर-उपकरण-कल) सहायक पालोहरू फरक रूपमा कुञ्जी गरिएका छन्: `buildAssistantMessageCacheKey()` सत्र स्कोप, प्रदायक र मोडेल, साथै सामान्यीकृत OpenAI-ढाँचा ट्रान्सक्रिप्टलाई त्यो पालोसम्म पचाउँछ, किनकि DeepSeek `tools` उपस्थित भएपछि _every_ अघिल्लो पालोको तर्क आवश्यक हुन्छ। प्रतिक्रियाहरू-एपीआई लक्ष्यहरूका लागि (उदाहरणका लागि `opencode-go/deepseek-v4-flash`, `/responses` मा रूट गरिएको) अपस्ट्रिम बडीले `input` बोक्छ, `messages` होइन, त्यसैले `translateRequest()` (`open-sse/translator/index.ts`) ले कलब्याक विकल्प मार्फत पचाइएको पिभोट ट्रान्सक्रिप्ट रिपोर्ट गर्छ र क्याप्चर साइटहरूले त्यही ट्रान्सक्रिप्ट पचाउँछन्। प्रतिक्रियाहरू रिप्ले पास प्रत्येक स्रोत ढाँचाको लागि OpenAI पिभोटमा चल्छ, त्यसैले Anthropic सन्देश ग्राहकहरू (Claude → OpenAI → प्रतिक्रियाहरू) पनि पुन: प्ले हुन्छन्।
 
 ## भण्डारण — हाइब्रिड मेमोरी + SQLite
 
@@ -158,6 +158,7 @@ CREATE TABLE IF NOT EXISTS reasoning_cache (
 
 - **सरसफाई:** `cleanupReasoningCache()` म्याद सकिएको मेमोरी प्रविष्टिहरू सफा गर्छ र `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')` चलाउँछ। स्वास्थ्य-जाँच कर्मचारीहरूले यसलाई आवधिक रूपमा कल गर्छन्।
 - **क्र्यास रिकभरी:** पुन: सुरु गरेपछि, मेमोरी खाली छ तर DB अझै पनि अप्रमाणित प्रविष्टिहरू राख्छ। दिइएको `tool_call_id` को लागि पहिलो लुकअप DB हिट हो; पछि लुकअपहरू मेमोरी हिटहरू हुन्।
+- **अपग्रेड नोट:** provider/model नेमस्पेस परिवर्तन अघिल्लो डाइजेस्ट प्रयोग गर्नु अघि प्रविष्टिहरू कायम रह्यो र अब मिल्दैन; तिनीहरू SQLite मा रहन्छन् जबसम्म तिनीहरूको 2 h TTL समाप्त हुँदैन र त्यसपछि सफा गरिन्छ।
 - **कुनै तर्क छैन, कुनै क्यास छैन:** `cacheReasoningFromAssistantMessage` `0` फिर्ता गर्छ जब सहायक सन्देशमा कुनै `reasoning_content` / `reasoning` फिल्ड छैन, त्यसैले गैर-सोच प्रतिक्रियाहरूको लागि केही खर्च हुँदैन।
 - **लेख्नुहोस् पनि गेट गरिएको छ:** `chatCore.ts` (गैर-स्ट्रिमिङ र स्ट्रिमिङ) मा दुबै कल साइटहरूले `cacheReasoningFromAssistantMessage()` मात्र कल गर्दछ जब `requiresReasoningReplay(provider, model)` `true` — हो भने पढ्ने साइड जाँचहरूको भविष्यवाणी गर्दछ। पुन: प्ले प्रदायकलाई कहिल्यै नछुने स्थापनाहरूले लेखन, अनुक्रमणिका अपडेट, र try/catch प्रत्येक तर्क-असर प्रतिक्रियामा भुक्तान गर्न रोक्छन्।
 - **गैर-कडा प्रदायकहरू:** जब `requiresReasoningReplay` `false` हुन्छ र लक्षित ढाँचा OpenAI हुन्छ, अनुवादक** स्ट्रिप्स** बहिर्गमन सन्देशहरूबाट कुनै पनि `reasoning_content` फिल्ड — OpenAI च्याट पूराहरूले यसलाई स्वीकार गर्दैन।

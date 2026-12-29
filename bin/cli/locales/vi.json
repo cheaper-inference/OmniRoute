@@ -184,7 +184,9 @@
     "quota": {
       "description": "Hiển thị mức sử dụng hạn ngạch của nhà cung cấp",
       "provider": "Lọc theo ID nhà cung cấp",
-      "check": "Hiển thị hạn ngạch có khả dụng cho yêu cầu mới hay không"
+      "check": "Hiển thị hạn ngạch có khả dụng cho yêu cầu mới hay không",
+      "subscriptionWindows": "Đăng ký được lưu vào bộ nhớ đệm Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (đặt lại {resetAt})"
     },
     "agy": {
       "description": "Hiển thị hạn ngạch cho tài khoản CLI AntiGraviity đã đăng nhập cục bộ",
@@ -1394,5 +1396,14 @@
     "verifyOk": "đã xác minh tất cả các gói đã cài đặt",
     "verifyFailed": "{count} gói không vượt qua bước xác minh",
     "noneInstalled": "không có gói tùy chọn nào được cài đặt"
+  },
+  "uninstall": {
+    "description": "Gỡ cài đặt OmniRoute: dừng quá trình PM2 và xóa gói npm toàn cầu",
+    "full": "Đồng thời xóa thư mục dữ liệu, sau khi sao chép bản sao lưu cấu hình máy khách ra khỏi nó",
+    "yes": "Xóa thư mục dữ liệu bằng --full mà không cần hỏi",
+    "needsYes": "--full xóa {dataDir}. Chạy lại lệnh với --yes để xác nhận.",
+    "confirmFull": "Xóa thư mục dữ liệu {dataDir}? Các bản sao lưu cấu hình máy khách được sao chép ra trước tiên.",
+    "cancelled": "Đã hủy cài đặt. Không có gì được thay đổi.",
+    "failed": "Không thể chạy trình gỡ cài đặt: {reason}"
   }
 }

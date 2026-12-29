@@ -30,17 +30,15 @@ Uzraudzība      ← PĀRKĀRTOTS (B grupa, 16. plāns)
 
 Ceļa prefikss: `/dashboard/costs/`
 
-| Vienums             | URL                                  | Apraksts                                                         |
-| ------------------- | ------------------------------------ | ---------------------------------------------------------------- |
-| Pārskats            | `/dashboard/costs`                   | Apkopots izmaksu informācijas panelis (pārvietots no analītikas) |
-| Cenas               | `/dashboard/costs/pricing`           | Cenu tabula katram modelim                                       |
-| Budžets             | `/dashboard/costs/budget`            | Budžeta sliekšņi un brīdinājumi                                  |
-| Kvotu koplietošana  | `/dashboard/costs/quota-share`       | Quota Share kopfondi un lietojums                                |
-| Plānu konfigurācija | `/dashboard/costs/quota-share/plans` | Plānu pārrakstīšana katram pakalpojumu sniedzējam                |
+| Vienums             | URL                                  | Apraksts                                                      |
+| ------------------- | ------------------------------------ | ------------------------------------------------------------- |
+| Pārskats            | `/dashboard/costs`                   | Apkopoto izmaksu informācijas panelis (pārcelts no Analytics) |
+| Cenu noteikšana     | `/dashboard/costs/pricing`           | Cenu tabula katram modelim                                    |
+| Budžets             | `/dashboard/costs/budget`            | Budžeta sliekšņi + brīdinājumi                                |
+| Kvotu koplietošana  | `/dashboard/costs/quota-share`       | Kvota Share pools + lietojums                                 |
+| Plāna konfigurācija | `/dashboard/costs/quota-share/plans` | Katra nodrošinātāja plāns ignorē                              |
 
-**Pamatojums**: cenas, budžets un kvotu koplietošana iepriekš atradās sadaļā
-`Uzraudzība > Izmaksu parametri`. Pārvietojot tos uz atsevišķu augšējā līmeņa sadaļu,
-tos var atrast bez nepieciešamības pārvietoties pa novērojamības rīkiem.
+**Pamatojums** : cenu noteikšana, budžets un kvotu koplietošana iepriekš bija zem `Monitoring > Costs Parameters`. Pārvietojot tos uz speciālu augstākā līmeņa sadaļu, tie kļūst atrodami, nepārvietojoties pa novērojamības rīkiem.
 
 ---
 
@@ -74,44 +72,38 @@ Uzraudzība
 
 ---
 
-## Aktivitātes un audita žurnāls
+## Darbības pret audita žurnālu
 
-Tagad tie ir divi atšķirīgi elementi:
+Šie divi tagad ir atšķirīgi:
 
-| Aspekts              | Aktivitātes (`/dashboard/activity`)                                                | Audita žurnāls (`/dashboard/audit`)                    |
-| -------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| **Mērķis**           | Lietotājam paredzēta notikumu plūsma („kas nesen notika”)                          | Atbilstības/drošības žurnāls                           |
-| **Datu avots**       | `GET /api/compliance/audit-log?level=high`                                         | `GET /api/compliance/audit-log?level=all`              |
-| **Formāts**          | Laika skala, grupēta pa dienām, ar cilvēkam saprotamiem darbības vārdiem un ikonām | Blīva tabula ar lapošanu, 50 vienumi lapā              |
-| **Filtri**           | Notikuma tipa kategorija                                                           | Darbība, nopietnības pakāpe, veicējs, datumu diapazons |
-| **Eksportēšana**     | Nav pieejama                                                                       | JSON eksportēšana                                      |
-| **Veicēja filtrs**   | Nav piemērojams                                                                    | Filtrēšana pēc veicēja                                 |
-| **Rādītie notikumi** | Tikai augsta līmeņa darbības (atļauto darbību saraksts)                            | Visi audita notikumi                                   |
+| Izmērs                | Aktivitāte (`/dashboard/activity`)                                          | Audita žurnāls (`/dashboard/audit`)          |
+| --------------------- | --------------------------------------------------------------------------- | -------------------------------------------- |
+| **Mērķis**            | Lietotājam paredzēta notikumu plūsma ("kas nesen notika")                   | Atbilstības / drošības žurnāls               |
+| **Datu avots**        | `GET /api/compliance/audit-log?level=high`                                  | `GET /api/compliance/audit-log?level=all`    |
+| **Formāts**           | Laika skala, sagrupēta pēc dienām, cilvēkiem lasāmi darbības vārdi + ikonas | Blīvi lappušu tabula, 50/page                |
+| **Filtri**            | Pasākuma veida kategorija                                                   | Darbība, smagums, aktieris, datumu diapazons |
+| **Eksportēt**         | Nav pieejams                                                                | JSON eksports                                |
+| **Aktieru filtrs**    | Nav piemērojams                                                             | Filtrējams pēc aktiera                       |
+| **Parādīti notikumi** | Tikai augsta līmeņa darbības (atļauto saraksts)                             | Visi audita pasākumi                         |
 
-### Augsta līmeņa darbību atļauto vērtību saraksts
+### Augsta līmeņa darbību atļaušanas saraksts
 
-Definēts failā `src/lib/audit/highLevelActions.ts`. Tas nosaka, kuri notikumi tiek parādīti
-aktivitāšu plūsmā. Atļauto vērtību sarakstā ir ietverti:
+Definēts `src/lib/audit/highLevelActions.ts`. Kontrolē, kuri notikumi tiek rādīti darbību plūsmā. Atļaušanas sarakstā ir:
 
-- Pakalpojumu sniedzēja pievienošanas/noņemšanas/testēšanas notikumi
-- Kombināciju izveide/atjaunināšana/dzēšana
-- API atslēgas dzīves cikls (izveide, atsaukšana, rotācija)
-- Budžeta sliekšņa sasniegšana
-- Autentifikācijas pieteikšanās/atteikšanās
-- Mākoņa aģenta sesijas izveide
-- MCP rīka reģistrēšana
-- Tīmekļa aizķeres izveide/dzēšana
-- Kvotu kopfonda/plāna izmaiņas (`quota.*` darbības, B grupa)
-- Platformas notikumi (atjaunināšana, izvietošana)
-- Prasmju instalēšana/noņemšana
+- Izveidoti, piemēroti, atjaunināti, atsaukti, importēti vai eksportēti nodrošinātāja akreditācijas dati un bloķēti SSRF mēģinājumi
+- API atslēgas ir izveidotas, atjaunotas, dzēstas, aizliegtas, atceltas, aktivizētas vai deaktivizētas, kā arī darbības jomas izmaiņas
+- Kombinācijas, kurās tika pazaudēts vai joprojām tiek izmantots modelis, kas iziet no pakalpojumu sniedzēja kataloga, atrasts modeļa sinhronizācijā. Veidojot, rediģējot un dzēšot kombināciju, notikumi netiek ierakstīti
+- Pierakstīšanās ar paroli, lielākā daļa neveiksmīgo mēģinājumu un atteikšanās. `auth.passkey.*`, `auth.mfa.*` un `cli.connect.*` notikumi ir tikai audita žurnālā
+- Iestatījumu atjauninājumi, tostarp tie, kas neizdevās
+- Web aizķere create/update/delete
+- Kvotu kopums, plāns un veikala izmaiņas (`quota.*` darbības, B grupa)
+- Sinhronizējiet izveidotos vai atsauktos marķierus, kā arī atklāj pakalpojuma API atslēgu
 
-Notikumi, kas nav iekļauti šajā sarakstā, tiek parādīti tikai audita žurnālā.
+Notikumi, kas nav šajā sarakstā, tiek parādīti tikai audita žurnālā.
 
-### Jaunas augsta līmeņa darbības pievienošana
+### Tiek pievienota jauna augsta līmeņa darbība
 
-Rediģējiet `src/lib/audit/highLevelActions.ts` un pievienojiet darbības virkni
-`HIGH_LEVEL_ACTIONS`. Tam nepieciešams PR (saraksts ir definēts kodā, nevis konfigurējams DB).
-Atbilstošo ikonu var pievienot failā `src/lib/audit/activityIcons.ts`.
+Rediģējiet `src/lib/audit/highLevelActions.ts` un pievienojiet darbības virkni `HIGH_LEVEL_ACTIONS`. Tam nepieciešams PR (saraksts ir kods, nevis DB konfigurējams). Atbilstošo ikonu var pievienot `src/lib/audit/activityIcons.ts`.
 
 ---
 

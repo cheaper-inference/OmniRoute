@@ -17,6 +17,7 @@ import { Button, Card } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
 import Notice from "@/shared/components/Notice";
 import Textarea from "@/shared/components/Textarea";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 
 // ─── Sample payloads ──────────────────────────────────────────────────────────
@@ -208,10 +209,9 @@ export default function StreamTransformerAccordion({
 
       if (!res.ok || !data.success) {
         // Hard Rule #12: display only the sanitized error string from buildErrorBody — no stack.
-        const displayError = data.error
-          ? String(data.error)
-          : translateOrFallback("requestFailed", "Request failed");
-        throw new Error(displayError);
+        throw new Error(
+          extractApiErrorMessage(data, translateOrFallback("requestFailed", "Request failed"))
+        );
       }
 
       setTransformedSse(data.transformed || "");

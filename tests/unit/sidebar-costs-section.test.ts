@@ -12,12 +12,12 @@ test("costs section exists in SIDEBAR_SECTIONS", () => {
   assert.ok(section, "costs section must exist");
 });
 
-test("costs section has exactly 7 items in the correct order", () => {
+test("costs section has exactly 8 items in the correct order", () => {
   const section = findSection("costs");
   assert.ok(section, "costs section must exist");
 
   const items = sidebarVisibility.getSectionItems(section);
-  assert.equal(items.length, 7, "costs section must have 7 items");
+  assert.equal(items.length, 8, "costs section must have 8 items");
 
   const itemIds = items.map((i) => i.id);
   assert.deepEqual(itemIds, [
@@ -25,6 +25,7 @@ test("costs section has exactly 7 items in the correct order", () => {
     "costs-pricing",
     "costs-teams",
     "costs-budget",
+    "costs-budget-rules",
     "costs-free-tiers",
     "free-provider-rankings",
     "radar",
@@ -43,6 +44,7 @@ test("costs section items have correct hrefs", () => {
     { id: "costs-pricing", href: "/dashboard/costs/pricing" },
     { id: "costs-teams", href: "/dashboard/costs/teams" },
     { id: "costs-budget", href: "/dashboard/costs/budget" },
+    { id: "costs-budget-rules", href: "/dashboard/costs/budget-rules" },
     { id: "costs-free-tiers", href: "/dashboard/free-tiers" },
     { id: "free-provider-rankings", href: "/dashboard/free-provider-rankings" },
     { id: "radar", href: "/dashboard/radar" },

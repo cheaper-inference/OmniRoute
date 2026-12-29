@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,9 +38,9 @@ Turn N+1 (client sends follow-up):
 
 ক্যাপচার `open-sse/handlers/chatCore.ts` তে ঘটে (দুটি সাইট, দুটি `cacheReasoningFromAssistantMessage` কল সাইটে)। রিপ্লে `open-sse/translator/index.ts` এ স্কিমা জবরদস্তির পরে কিন্তু প্রেরণের আগে ঘটে।
 
-টুল-কল এন্ট্রিগুলি `buildToolCallCacheKey()` এর অধীনে সংরক্ষিত হয়, অনুরোধের সুযোগের একটি ডাইজেস্ট এবং টুল কল আইডি, তাই অন্য API কী বা সেশন দ্বারা ব্যবহৃত একই আইডি এন্ট্রি নির্বাচন করে না। স্কোপটি `buildReasoningCacheScope()` থেকে আসে : API কী আইডি, এবং অনুরোধের একটি থাকলে সেশন কী। তাই `tool_call_id` কলাম এবং ড্যাশবোর্ড সেই এন্ট্রিগুলির জন্য এই ডাইজেস্ট দেখায়।
+টুল-কল এন্ট্রিগুলি `buildToolCallCacheKey()` এর অধীনে সংরক্ষিত হয়, অনুরোধের সুযোগের একটি ডাইজেস্ট, প্রদানকারী এবং মডেল এবং টুল কল আইডি, তাই অন্য API কী, সেশন বা লক্ষ্য দ্বারা ব্যবহৃত একই আইডি এন্ট্রি নির্বাচন বা ওভাররাইট করে না। স্কোপটি `buildReasoningCacheScope()` থেকে আসে : API কী আইডি, এবং অনুরোধের একটি থাকলে সেশন কী। তাই `tool_call_id` কলাম এবং ড্যাশবোর্ড সেই এন্ট্রিগুলির জন্য এই ডাইজেস্ট দেখায়। ক্যাপচার এবং রিপ্লে উভয়ই অনুরোধকৃত provider/model পরিচয় ব্যবহার করে, লাইফসাইকেল উপনাম বা প্রচেষ্টা-ভেরিয়েন্ট স্বাভাবিককরণ আপস্ট্রিম মডেল পরিবর্তন করার আগে, তাই উভয় পক্ষই একই এন্ট্রিকে কী এবং যাচাই করে।
 
-প্লেইন (নন-টুল-কল) অ্যাসিস্ট্যান্ট টার্নগুলি আলাদাভাবে কী করা হয়: `buildAssistantMessageCacheKey()` সেশন স্কোপ এবং সেই টার্ন পর্যন্ত স্বাভাবিক ওপেনএআই-ফরম্যাট ট্রান্সক্রিপ্ট হজম করে, কারণ DeepSeek জন্য `tools` উপস্থিত হলে _every_ আগের টার্নের যুক্তি প্রয়োজন। রেসপন্স-এপিআই লক্ষ্যগুলির জন্য (উদাহরণস্বরূপ `opencode-go/deepseek-v4-flash`, `/responses` এ রাউট করা হয়েছে) আপস্ট্রিম বডি `input` বহন করে, `messages` নয়, তাই `translateRequest()` (`open-sse/translator/index.ts`) একটি কলব্যাক বিকল্পের মাধ্যমে হজম করা পিভট ট্রান্সক্রিপ্টের রিপোর্ট করে এবং ক্যাপচার সাইটগুলি একই ট্রান্সক্রিপ্ট হজম করে৷ রেসপন্স রিপ্লে পাস প্রতিটি সোর্স ফরম্যাটের জন্য OpenAI পিভটে চলে, তাই Anthropic মেসেজ ক্লায়েন্ট (Claude → OpenAI → রেসপন্স)ও রিপ্লে করা হয়।
+প্লেইন (নন-টুল-কল) অ্যাসিস্ট্যান্ট টার্নগুলি আলাদাভাবে চাবি করা হয়: `buildAssistantMessageCacheKey()` সেশন স্কোপ, প্রদানকারী এবং মডেল এবং সেই মোড় পর্যন্ত স্বাভাবিক ওপেনএআই-ফরম্যাট ট্রান্সক্রিপ্ট হজম করে, কারণ DeepSeek উপস্থিত হলে `tools` এর জন্য _every_ আগের টার্নের যুক্তি প্রয়োজন। রেসপন্স-এপিআই লক্ষ্যগুলির জন্য (উদাহরণস্বরূপ `opencode-go/deepseek-v4-flash`, `/responses` এ রাউট করা হয়েছে) আপস্ট্রিম বডি `input` বহন করে, `messages` নয়, তাই `translateRequest()` (`open-sse/translator/index.ts`) একটি কলব্যাক বিকল্পের মাধ্যমে হজম করা পিভট ট্রান্সক্রিপ্টের রিপোর্ট করে এবং ক্যাপচার সাইটগুলি একই ট্রান্সক্রিপ্ট হজম করে৷ রেসপন্স রিপ্লে পাস প্রতিটি সোর্স ফরম্যাটের জন্য OpenAI পিভটে চলে, তাই Anthropic মেসেজ ক্লায়েন্ট (Claude → OpenAI → রেসপন্স)ও রিপ্লে করা হয়।
 
 ## স্টোরেজ — হাইব্রিড মেমরি + SQLite
 
@@ -156,11 +156,12 @@ CREATE TABLE IF NOT EXISTS reasoning_cache (
 
 ## অপারেশনাল নোট
 
-- **পরিচ্ছন্নতা:** `cleanupReasoningCache()` মেয়াদোত্তীর্ণ মেমরি এন্ট্রি শুদ্ধ করে এবং `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')` চালায়। স্বাস্থ্য-পরীক্ষা কর্মীরা এটি পর্যায়ক্রমে কল করে।
-- **ক্র্যাশ পুনরুদ্ধার:** পুনঃসূচনা করার পরে, মেমরি খালি থাকে কিন্তু DB এখনও মেয়াদ শেষ না হওয়া এন্ট্রি থাকে। একটি প্রদত্ত `tool_call_id` জন্য প্রথম সন্ধান হল একটি DB হিট; পরবর্তী লুকআপগুলি মেমরি হিট।
-- **কোন যুক্তি নেই, কোন ক্যাশে নেই:** `cacheReasoningFromAssistantMessage` `0` ফেরত দেয় যখন সহকারী বার্তার কোনো `reasoning_content` / `reasoning` ক্ষেত্র থাকে না, তাই অ-চিন্তাশীল প্রতিক্রিয়ার কোনো মূল্য নেই।
+- **পরিচ্ছন্নতা:** `cleanupReasoningCache()` মেয়াদোত্তীর্ণ মেমরি এন্ট্রি শুদ্ধ করে এবং `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')` চালায়। স্বাস্থ্য-পরীক্ষা কর্মীরা পর্যায়ক্রমে এটিকে কল করে।
+- **ক্র্যাশ পুনরুদ্ধার:** পুনঃসূচনা করার পরে, মেমরি খালি থাকে কিন্তু DB এখনও মেয়াদ শেষ না হওয়া এন্ট্রি থাকে। একটি প্রদত্ত `tool_call_id` জন্য প্রথম অনুসন্ধান হল একটি DB হিট; পরবর্তী লুকআপগুলি মেমরি হিট।
+- **আপগ্রেড নোট:** provider/model নেমস্পেস পরিবর্তন পূর্ববর্তী ডাইজেস্ট ব্যবহার করার আগে এন্ট্রিগুলি বজায় থাকে এবং আর মেলে না; তাদের 2 h TTL মেয়াদ শেষ না হওয়া পর্যন্ত তারা SQLite তে থাকে এবং তারপর পরিষ্কার করা হয়।
+- **কোন যুক্তি নেই, কোন ক্যাশে নেই:** `cacheReasoningFromAssistantMessage` `0` ফেরত দেয় যখন সহকারী বার্তার কোন `reasoning_content` / `reasoning` ক্ষেত্র থাকে না, তাই অ-চিন্তামূলক প্রতিক্রিয়ার কোন দাম নেই।
 - **লিখতেও গেট করা হয়েছে:** `chatCore.ts` তে উভয় কল সাইটই (নন-স্ট্রিমিং এবং স্ট্রিমিং) শুধুমাত্র `cacheReasoningFromAssistantMessage()` কল করে যখন `requiresReasoningReplay(provider, model)` `true` — হয় একই রিড সাইড চেকের পূর্বাভাস। যে ইন্সটলগুলি রিপ্লে প্রদানকারীকে স্পর্শ করে না সেগুলি প্রতিটি যুক্তি-বহনকারী প্রতিক্রিয়ার জন্য লেখা, সূচক আপডেট এবং try/catch এর জন্য অর্থ প্রদান বন্ধ করে।
-- **অ-কঠোর প্রদানকারী:** যখন `requiresReasoningReplay` `false` হয় এবং লক্ষ্য বিন্যাস হয় OpenAI, অনুবাদক** রেখাচিত্রমালা** বহির্গামী বার্তা থেকে কোনো `reasoning_content` ক্ষেত্র — OpenAI চ্যাট সমাপ্তি এটি গ্রহণ করে না।
+- **অ-কঠোর প্রদানকারী:** যখন `requiresReasoningReplay` `false` হয় এবং লক্ষ্য বিন্যাস OpenAI হয়, অনুবাদক** রেখাচিত্রমালা** বহির্গামী বার্তা থেকে কোনো `reasoning_content` ক্ষেত্র — OpenAI চ্যাট সমাপ্তি এটি গ্রহণ করে না।
 
 ## মিউজ অস্বচ্ছ-রিজনিং মালিকানা
 

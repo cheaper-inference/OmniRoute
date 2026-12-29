@@ -258,6 +258,28 @@ test("head never analyzed within the wait budget: falls back, naming the missing
   );
 });
 
+test("only a PR into the default branch waits for the analysis of its head", async () => {
+  const waitedMs = async (defaultBranch: string) => {
+    const { api } = fakeApi({ prAnalyses: [analyses(OLD_HEAD)] });
+    let clock = 0;
+    const r = await runPrScopeGate({
+      api,
+      repo: REPO,
+      pr: { ...PR, defaultBranch },
+      ceiling: 6,
+      waitMs: 900_000,
+      now: () => clock,
+      sleep: async (ms: number) => {
+        clock += ms;
+      },
+    });
+    assert.equal(r.verdict, "fallback", "a head without analysis never passes the PR scope");
+    return clock;
+  };
+  assert.equal(await waitedMs(PR.baseRef), 900_000);
+  assert.equal(await waitedMs("release/v3.8.56"), 0);
+});
+
 test("no wait budget (local run): a missing analysis falls back at once", async () => {
   const { api } = fakeApi({ prAnalyses: [[]] });
   const r = await runPrScopeGate({ api, repo: REPO, pr: PR, ceiling: 6, sleep: noSleep });
@@ -315,6 +337,14 @@ test("readPrContext: reads the event payload; flags win; incomplete context is n
   assert.deepEqual(
     readPrContext({}, env, () => payload),
     PR
+  );
+  const withDefaultBranch = JSON.stringify({
+    ...JSON.parse(payload),
+    repository: { default_branch: "release/v3.8.56" },
+  });
+  assert.deepEqual(
+    readPrContext({}, env, () => withDefaultBranch),
+    { ...PR, defaultBranch: "release/v3.8.56" }
   );
   assert.deepEqual(
     readPrContext({ pr: "7", head: OLD_HEAD, base: "refs/heads/main" }, {}, () => ""),
@@ -471,7 +501,7 @@ test("main(): an unanalyzed head falls back to the release scope, which exits 1 
   });
   assert.equal(r.code, 1, r.stderr);
   assert.match(r.stderr, /PR scope unavailable/);
-  assert.match(r.stderr, /REGRESSÃO — 7 alertas CodeQL abertos > baseline 6/);
+  assert.match(r.stderr, /REGRESSION — 7 open CodeQL alerts > baseline 6/);
   assert.match(r.stdout, /^codeqlAlerts=7$/m);
 });
 
@@ -503,10 +533,10 @@ test("main(): --advisory reports a PR-scope regression as ADVISORY and exits 0",
   };
   const blocking = runMain(fixture);
   assert.equal(blocking.code, 1);
-  assert.match(blocking.stderr, /REGRESSÃO — PR #42 introduces 1 CodeQL alert/);
+  assert.match(blocking.stderr, /REGRESSION — PR #42 introduces 1 CodeQL alert/);
   const advisory = runMain(fixture, ["--advisory"]);
   assert.equal(advisory.code, 0, advisory.stderr);
-  assert.match(advisory.stderr, /ADVISORY — regressão ignorada \(--advisory\) \(PR scope\)/);
+  assert.match(advisory.stderr, /ADVISORY — regression ignored \(--advisory\) \(PR scope\)/);
   assert.doesNotMatch(advisory.stderr, /OK \(PR scope\)/);
 });
 
@@ -514,7 +544,7 @@ test("Release-Green: the CodeQL item is DRIFT by default, HARD with --codeql-har
   // @ts-expect-error — .mjs helper has no type declarations; runtime shape is known.
   const { codeqlRatchetRecord } =
     await import("../../../scripts/quality/validate-release-green.mjs");
-  const over = { code: 1, out: "codeqlAlerts=7\n[codeql-ratchet] REGRESSÃO — 7 > baseline 6" };
+  const over = { code: 1, out: "codeqlAlerts=7\n[codeql-ratchet] REGRESSION — 7 > baseline 6" };
   const within = { code: 0, out: "codeqlAlerts=4" };
   const skipped = { code: 0, out: "codeqlAlerts=SKIP reason=no-repo" };
   assert.deepEqual(

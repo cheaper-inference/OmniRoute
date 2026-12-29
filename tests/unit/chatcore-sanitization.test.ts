@@ -694,7 +694,7 @@ test("chatCore injects memories when enabled and memories are found", async () =
   assert.equal(call.body.messages[0].role, "system");
   assert.match(
     call.body.messages[0].content,
-    /Memory context: User prefers concise Rust examples\./
+    /Memory context:\nKey: preference\nValue: User prefers concise Rust examples\./
   );
   assert.equal(call.body.messages[1].role, "user");
 });
@@ -767,7 +767,10 @@ test("chatCore keeps a Claude Code classifier turn out of memory, in both direct
 
   // Control: an ordinary Claude-format turn still reads and writes memory.
   const ordinary = await invokeChatCore(claudeTurn("You are helpful.", "I prefer blue themes."));
-  assert.match(JSON.stringify(ordinary.call.body), /Memory context: User prefers concise Rust/);
+  assert.match(
+    JSON.stringify(ordinary.call.body),
+    /Memory context:\\nKey: preference\\nValue: User prefers concise Rust/
+  );
   const afterOrdinary = await storedContents();
   assert.ok(afterOrdinary.some((content) => /blue themes/.test(content)));
 

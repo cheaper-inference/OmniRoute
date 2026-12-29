@@ -120,24 +120,23 @@ furnizor.
 
 ---
 
-## Detalii despre imaginea wire
+## Detalii imaginea firului
 
-Pentru referință, puntea compatibilă cu cc trimite următoarele la fiecare solicitare
-upstream (consultați `open-sse/services/claudeCodeCompatible.ts`):
+Pentru referință, puntea compatibilă cu cc trimite următoarele pentru fiecare cerere în amonte (vezi `open-sse/services/claudeCodeCompatible.ts`):
 
-| Antet                                        | Valoare                                                                                                                       |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `Authorization`                              | `Bearer <api-key>`                                                                                                            |
-| `User-Agent`                                 | `claude-cli/2.1.280 (external, sdk-cli)`                                                                                      |
-| `anthropic-version`                          | `2023-06-01`                                                                                                                  |
-| `anthropic-beta`                             | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                                      |
-| Comutator beta redact-thinking per conexiune | Adaugă `redact-thinking-2026-02-12` pentru serviciile upstream care necesită în mod explicit fluxuri de raționament redactate |
-| Comutator summarized thinking per conexiune  | Adaugă `display: "summarized"` la solicitările de raționament CC Compatible care nu au setat deja un mod de afișare           |
-| `anthropic-dangerous-direct-browser-access`  | `true`                                                                                                                        |
-| `x-app`                                      | `cli`                                                                                                                         |
-| `X-Stainless-*`                              | Diverse antete SDK Stainless (limbaj, versiunea pachetului, SO, arhitectură etc.)                                             |
+| Antet                                            | Valoare                                                                                                                 |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `Authorization`                                  | `Bearer <api-key>`                                                                                                      |
+| `User-Agent`                                     | `claude-cli/2.1.347 (external, sdk-cli)`                                                                                |
+| `anthropic-version`                              | `2023-06-01`                                                                                                            |
+| `anthropic-beta`                                 | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                                |
+| Comutare beta de redactare-gândire per conexiune | Adaugă `redact-thinking-2026-02-12` pentru fluxuri în amonte care necesită în mod specific fluxuri de gândire redactate |
+| Comutare de gândire rezumată per conexiune       | Adaugă `display: "summarized"` la CC Solicitări de gândire compatibile care nu au setat deja un mod de afișare          |
+| `anthropic-dangerous-direct-browser-access`      | `true`                                                                                                                  |
+| `x-app`                                          | `cli`                                                                                                                   |
+| `X-Stainless-*`                                  | Diverse anteturi Stainless SDK (limbă, versiunea pachetului, OS, arch etc.)                                             |
 
-Acest lucru permite solicitărilor să treacă de WAF-ul upstream/lista de clienți permiși.
+Acesta este ceea ce permite solicitărilor să treacă lista albă WAF /client din amonte.
 
 ---
 

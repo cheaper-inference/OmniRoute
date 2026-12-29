@@ -143,66 +143,66 @@ Consultați [A2A-SERVER.md](./A2A-SERVER.md) pentru detalii despre protocol.
 
 ---
 
-## Catalog — 45 de ID-uri de abilități
+## Catalog — 45 Skill IDs
 
 ### Abilități API (23)
 
-| ID                     | Domeniu         | Punct de intrare                              |
-| :--------------------- | :-------------- | :-------------------------------------------- |
-| `omni-auth`            | auth            | Autentificare + gestionarea sesiunilor        |
-| `omni-providers`       | providers       | Gestionarea conexiunilor la furnizori         |
-| `omni-models`          | models          | Catalogul și capabilitățile modelelor         |
-| `omni-combos-routing`  | combos-routing  | Strategii combinate de rutare                 |
-| `omni-api-keys`        | api-keys        | Gestionarea cheilor API                       |
-| `omni-usage-logs`      | usage-logs      | Jurnale de utilizare și costuri               |
-| `omni-budget`          | budget          | Mecanisme de protecție a bugetului            |
-| `omni-settings`        | settings        | Setări globale                                |
-| `omni-proxies`         | proxies         | Gestionarea grupului de servere proxy         |
-| `omni-cache`           | cache           | Cache semantic + pentru prompturi             |
-| `omni-compression`     | compression     | Motoare de compresie a contextului            |
-| `omni-context-rtk`     | context-rtk     | Compresie RTK                                 |
-| `omni-resilience`      | resilience      | Întrerupătoare de circuit + perioade de pauză |
-| `omni-cli-tools`       | cli-tools       | Proxy REST pentru instrumentele CLI           |
-| `omni-tunnels`         | tunnels         | Gestionarea tunelurilor                       |
-| `omni-sync-cloud`      | sync-cloud      | Sincronizare în cloud                         |
-| `omni-db-backups`      | db-backups      | Copii de rezervă ale bazei de date            |
-| `omni-webhooks`        | webhooks        | Dispecer de evenimente webhook                |
-| `omni-mcp`             | mcp             | Server MCP (110 instrumente, 3 transporturi)  |
-| `omni-agents-a2a`      | agents-a2a      | Protocol pentru agenți A2A                    |
-| `omni-version-manager` | version-manager | Gestionarea versiunilor și actualizărilor     |
-| `omni-inference`       | inference       | Inferență directă / completări                |
+| ID                     | Zonă                   | Punct de intrare                          |
+| :--------------------- | :--------------------- | :---------------------------------------- |
+| `omni-auth`            | auth                   | Auth + gestionarea sesiunii               |
+| `omni-providers`       | furnizorii             | Gestionarea conexiunii furnizorului       |
+| `omni-models`          | modele                 | Catalog de modele și capabilități         |
+| `omni-combos-routing`  | combo-routing          | Strategii de rutare combinate             |
+| `omni-api-keys`        | tastele api            | managementul cheilor API                  |
+| `omni-usage-logs`      | jurnalele de utilizare | Jurnalele de utilizare și costuri         |
+| `omni-budget`          | buget                  | Gardieni bugetari                         |
+| `omni-settings`        | setări                 | Setări globale                            |
+| `omni-proxies`         | proxy                  | Gestionarea pool-ului de proxy            |
+| `omni-cache`           | cache                  | Cache-ul prompt + semantic                |
+| `omni-compression`     | comprimare             | Motoare de compresie de context           |
+| `omni-context-rtk`     | context-rtk            | compresie RTK                             |
+| `omni-resilience`      | rezistenta             | Întrerupătoarele de circuit + cooldowns   |
+| `omni-cli-tools`       | cli-instrumente        | CLI tools REST proxy                      |
+| `omni-tunnels`         | tuneluri               | Gestionarea tunelului                     |
+| `omni-sync-cloud`      | sync-cloud             | Sincronizare cloud                        |
+| `omni-db-backups`      | db-backup-uri          | Backup-uri baze de date                   |
+| `omni-webhooks`        | webhook-uri            | Dispecer de evenimente Webhook            |
+| `omni-mcp`             | mcp                    | server MCP (110 unelte, 3 transporturi)   |
+| `omni-agents-a2a`      | agents-a2a             | protocolul agentului A2A                  |
+| `omni-version-manager` | manager de versiuni    | Gestionarea versiunilor și actualizărilor |
+| `omni-inference`       | deducere               | Inferență directă / completări            |
 
 ### Abilități CLI (21)
 
-| ID                    | Domeniu            | Comandă CLI principală  |
+| ID                    | Zonă               | CLI Command Root        |
 | :-------------------- | :----------------- | :---------------------- |
 | `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
+| `cli-health`          | cli-sănătate       | `omniroute health`      |
+| `cli-providers`       | furnizorii cli     | `omniroute providers`   |
+| `cli-keys`            | tastele clic       | `omniroute keys`        |
+| `cli-models`          | cli-modele         | `omniroute models`      |
 | `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
+| `cli-routing`         | cli-routing        | `omniroute combo`       |
+| `cli-resilience`      | cli-rezistenta     | `omniroute resilience`  |
+| `cli-compression`     | cli-compresie      | `omniroute compression` |
+| `cli-contexts`        | cli-contexte       | `omniroute contexts`    |
 | `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
 | `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
 | `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
 | `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
 | `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
 | `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
+| `cli-batches`         | cli-loturi         | `omniroute batches`     |
 | `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
+| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugin`      |
 | `cli-setup`           | cli-setup          | `omniroute setup`       |
 | `cli-skill-collector` | cli-setup          | `omniroute skills`      |
 
-### Flux de lucru pentru configurare (1)
+### Flux de lucru de configurare (1)
 
-| ID                 | Zonă             | Punct de intrare                     |
-| :----------------- | :--------------- | :----------------------------------- |
-| `config-codex-cli` | config-codex-cli | Flux de configurare pentru Codex CLI |
+| ID                 | Zonă             | Punct de intrare                       |
+| :----------------- | :--------------- | :------------------------------------- |
+| `config-codex-cli` | config-codex-cli | flux de lucru de configurare Codex CLI |
 
 ---
 

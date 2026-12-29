@@ -1,0 +1,1 @@
+- **fix(dashboard):** Settings → Resilience saves the cooldown waits again. Setting Wait for Cooldown to 90 seconds or 5 attempts no longer goes back to the old values, and the Combo cooldown wait card no longer fails with its own default of 90 seconds ([#24119](https://github.com/cheaper-inference/OmniRoute/pull/24119)).
