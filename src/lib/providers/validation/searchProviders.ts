@@ -8,6 +8,7 @@ import {
   dataforseoAuthorization,
   dataforseoEnvelopeStatus,
 } from "@omniroute/open-sse/handlers/search/dataforseoSearch.ts";
+import { mojeekEnvelopeStatus } from "@omniroute/open-sse/handlers/search/mojeekSearch.ts";
 import { serpbaseEnvelopeStatus } from "@omniroute/open-sse/handlers/search/serpbaseSearch.ts";
 import { getProviderOutboundGuard } from "@/shared/network/outboundUrlGuardPolicy";
 import { withCustomUserAgent } from "./headers";
@@ -48,6 +49,7 @@ const STRICT_ENDPOINT_ERRORS: Record<string, string> = {
 const ENVELOPE_STATUS: Record<string, (data: unknown) => number> = {
   "serpbase-search": serpbaseEnvelopeStatus,
   "dataforseo-search": dataforseoEnvelopeStatus,
+  "mojeek-search": mojeekEnvelopeStatus,
 };
 
 /** The status an answer stands for, read from the body when the provider keeps it there. */
@@ -391,6 +393,11 @@ export const SEARCH_VALIDATOR_CONFIGS: Record<
       method: "GET",
       headers: { Accept: "application/json", Authorization: dataforseoAuthorization(apiKey) },
     },
+  }),
+  // Mojeek documents no route that only reads the account: the check is a search for one result.
+  "mojeek-search": (apiKey) => ({
+    url: `https://api.mojeek.com/search?${new URLSearchParams({ q: "test", fmt: "json", t: "1", api_key: apiKey })}`,
+    init: { method: "GET", headers: { Accept: "application/json" } },
   }),
   // ── Web-fetch providers (#4401) ──
   // firecrawl / jina-reader were added as webFetch-kind providers in #2645 with their

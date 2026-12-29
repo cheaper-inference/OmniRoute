@@ -37,6 +37,7 @@ import {
 import { getRequestTranslator, getResponseTranslator } from "./registry.ts";
 import { bootstrapTranslatorRegistry } from "./bootstrap.ts";
 import { scopeGeminiThoughtSignatureNamespace } from "../services/geminiThoughtSignatureStore.ts";
+import { endClaudeTurnForChat } from "./response/claude-to-openai.ts";
 import { extractResponsesWebSearchEvidence } from "./response/openai-responses/pureHelpers.ts";
 import {
   hasThinkingConfig,
@@ -1226,6 +1227,11 @@ export function translateResponse(targetFormat, sourceFormat, chunk, state) {
       results = [];
     }
     return results;
+  }
+
+  // Chat is the hub format: a cut Claude stream has no second step to end the turn for this client.
+  if (chunk === null && targetFormat === FORMATS.CLAUDE && sourceFormat === FORMATS.OPENAI) {
+    return endClaudeTurnForChat(state);
   }
 
   // Fallback: hub-and-spoke via OpenAI
