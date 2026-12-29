@@ -11,12 +11,14 @@
 import {
   generateSignature as defaultGenerateSignature,
   outputContractOf,
+  signatureScopeOf,
   setCachedResponse as defaultSetCachedResponse,
   isCacheableForWrite as defaultIsCacheableForWrite,
   isTruncatedCompletion as defaultIsTruncatedCompletion,
   isRefusalOrUnavailableCompletion as defaultIsRefusalOrUnavailableCompletion,
   responseCarriesToolCalls,
 } from "@/lib/semanticCache";
+import { isClaudeWebToolErrorOnly } from "../../utils/claudeServerToolUse.ts";
 import { isSmallEnoughForSemanticCache as defaultIsSmallEnough } from "../../utils/estimateSize.ts";
 import { resolveSemanticCacheConfig } from "../../config/semanticCacheConfig.ts";
 import { getSemanticCacheManager } from "../../services/cache/semanticCacheManager.ts";
@@ -51,6 +53,29 @@ const DEFAULT_DEPS: SemanticCacheStoreDeps = {
   setCachedResponse: defaultSetCachedResponse,
 };
 
+/**
+ * Copy of the request body that the cache write keys on. handleChatCore edits `body` afterwards
+ * (sanitizing renames token fields, fills empty tool schemas, strips empty names), so an alias made
+ * the write key differ from the read key and the entry was never found again. Those edits replace
+ * top-level keys and never write into a nested value, so a top-level copy is enough.
+ */
+export function snapshotBodyForCacheWrite<T>(body: T): T {
+  return body && typeof body === "object" && !Array.isArray(body) ? { ...body } : body;
+}
+
+/**
+ * Private copy of an answer for the cache manager. The caller echoes the requested model into the
+ * answer after the store, also inside a nested `response`, so this copy is deep. A value that
+ * cannot be cloned is used as it is.
+ */
+function copyAnswerForCache<T>(answer: T): T {
+  try {
+    return structuredClone(answer);
+  } catch {
+    return answer;
+  }
+}
+
 export function storeSemanticCacheResponse(
   args: {
     enabled: boolean;
@@ -80,6 +105,7 @@ export function storeSemanticCacheResponse(
       args.translatedResponse
     ) ||
     responseCarriesToolCalls(args.translatedResponse) ||
+    isClaudeWebToolErrorOnly(args.translatedResponse) ||
     !deps.isSmallEnoughForSemanticCache(args.translatedResponse)
   ) {
     return;
@@ -94,6 +120,7 @@ export function storeSemanticCacheResponse(
     // #22632: match the manager's provider scoping, or a response cached for one
     // provider is served to another one serving the same model id.
     {
+      ...signatureScopeOf(args.headers),
       provider: args.provider,
       cacheByProvider: resolveSemanticCacheConfig().cacheByProvider,
     }
@@ -114,7 +141,9 @@ export function storeSemanticCacheResponse(
       .store({
         body: args.body as Record<string, unknown>,
         headers: args.headers,
-        response: args.translatedResponse as Record<string, unknown>,
+        // The manager keeps what it gets, and the caller echoes the model into the answer after
+        // this store; a copy keeps that edit out of the cached entry.
+        response: copyAnswerForCache(args.translatedResponse) as Record<string, unknown>,
         model: args.model,
         provider:
           args.provider ||

@@ -4,9 +4,9 @@
 
 ---
 
-> 模型上下文協定伺服器具有 110 個工具，涵蓋路由、快取、壓縮、記憶體、技能、代理、池、雷達和上下文來源操作。
+> 模型上下文協定伺服器具有 129 個工具，涵蓋路由、快取、壓縮、記憶體、技能、代理、池、雷達和上下文來源操作。
 >
-> 事實來源： `open-sse/mcp-server/server.ts`計算**110 個獨特的工具**CCR `countUniqueMcpTools()` `omniroute_radar_catalog` `omniroute_x_search` GitHub Notion Obsidian
+> 事實來源： `open-sse/mcp-server/server.ts`與`countUniqueMcpTools()`計算不同的工具名稱。它將`schemas/tools.ts`中的規格定義與記憶體、技能、代理技能、 GitHub技能、池、遊戲化、插件、 Notion、 Obsidian、本地語料庫、壓縮和 Rosebud 模組結合。在多個模組中定義的工具算一次。對於目前數量，請從來源結帳執行`npm run facts -- --key=code.mcpTools` 。
 
 ## 安裝
 
@@ -50,6 +50,8 @@ MCP伺服器公開三種傳輸，全部由同一個`createMcpServer()`工廠支�
 活動HTTP傳輸（`sse`或`streamable-http`）由`mcpTransport`設定選擇。切換傳輸會關閉其他傳輸上的現有會話。
 
 ### 遠端存取（管理範圍旁路）
+
+[Rosebud 资产和游戏工具](../providers/ROSEBUD.md)需要管理凭证和本地或LAN调用者。 API鍵連線限制也適用。
 
 `/api/mcp/*`位於LOCAL_ONLY層 (`src/server/authz/routeGuard.ts`)。路由防護可辨識環回和受信任的專用 LAN 對等體。當啟用配置的`/api/mcp/`旁路並提供帶有`mcp:connect`、 `manage`或`admin` `Authorization: Bearer <api-key>`時，其他用戶端可以到達傳輸。經過身份驗證的儀表板會話也可以滿足此繞過要求。
 
@@ -237,7 +239,7 @@ curl -X DELETE http://localhost:20128/api/settings/notion
 
 ## 相關框架（v3.8.0）
 
-上面的MCP工具清單（110 個獨特的工具，由`countUniqueMcpTools()`計算）有意限定為運行時routing/cache/compression/memory/skills/proxy/context-source操作。在 v3.8.0 中，兩個相鄰的框架與MCP伺服器一起提供，並單獨記錄：
+上面的MCP工具清單（按`countUniqueMcpTools()`計數）有意限定為運行時routing/cache/compression/memory/skills/proxy/context-source操作。在 v3.8.0 中，兩個相鄰的框架與MCP伺服器一起提供，並單獨記錄：
 
 ### 雲端代理
 
@@ -424,7 +426,7 @@ MCP工具、提示和資源註冊表可以在registration/list時壓縮描述，
 
 描述壓縮縮小了每個工具的元資料；**工具基數約簡**更進一步，減少了發布的工具數量。在`tools/list`清單中宣傳較少的工具可以減少客戶端模型為工具目錄支付的每個請求令牌成本（「第 5 層」壓縮）。此實作是`open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`) 中的純無狀態過濾器，連接到`createMcpServer()` (`open-sse/mcp-server/server.ts`) 中的註冊循環。
 
-**選擇加入，預設為關閉。**只有在設定了兩個環境變數中的至少一個時，過濾器才會運作；兩者皆未設置，所有 110 個工具都宣布不變。
+**選擇加入，預設為關閉。**只有在設定了兩個環境變數中的至少一個時，過濾器才會運作；兩者皆未設置，所有 129 個工具都宣布不變。
 
 | 多變的           | 模式                                                                  |
 | :--------------- | :-------------------------------------------------------------------- |

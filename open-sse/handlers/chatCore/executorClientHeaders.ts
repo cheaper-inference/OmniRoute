@@ -7,7 +7,10 @@
  * one is supplied and not already present. Returns null when nothing was collected. Side-effect-free;
  * OpenCode additionally retains explicit conversation identity before body translation.
  */
-import { preserveOpencodeSessionIdentity } from "../../utils/opencodeSessionIdentity.ts";
+import {
+  preserveGrokSessionIdentity,
+  preserveOpencodeSessionIdentity,
+} from "../../utils/opencodeSessionIdentity.ts";
 import {
   CODEX_METADATA_CACHE_SESSION_HEADER,
   preserveCodexMetadataSessionIdentity,
@@ -56,6 +59,7 @@ export function buildExecutorClientHeaders(
   }
 
   preserveOpencodeSessionIdentity(normalized, request);
+  preserveGrokSessionIdentity(normalized, request);
   preserveCodexMetadataSessionIdentity(normalized, request);
   return Object.keys(normalized).length > 0 ? normalized : null;
 }

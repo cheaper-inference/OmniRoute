@@ -143,66 +143,66 @@ Pogledajte [A2A-SERVER.md](./A2A-SERVER.md) za pojedinosti o protokolu.
 
 ---
 
-## Katalog — 45 ID-jeva vještina
+## Katalog — 45 Vještina IDs
 
 ### API vještine (23)
 
-| ID                     | Područje        | Ulazna točka                                  |
-| :--------------------- | :-------------- | :-------------------------------------------- |
-| `omni-auth`            | auth            | Upravljanje autentifikacijom i sesijama       |
-| `omni-providers`       | providers       | Upravljanje vezama s pružateljima             |
-| `omni-models`          | models          | Katalog modela i mogućnosti                   |
-| `omni-combos-routing`  | combos-routing  | Strategije kombiniranog usmjeravanja          |
-| `omni-api-keys`        | api-keys        | Upravljanje API ključevima                    |
-| `omni-usage-logs`      | usage-logs      | Zapisi o upotrebi i troškovima                |
-| `omni-budget`          | budget          | Ograničenja proračuna                         |
-| `omni-settings`        | settings        | Globalne postavke                             |
-| `omni-proxies`         | proxies         | Upravljanje skupom proxy poslužitelja         |
-| `omni-cache`           | cache           | Semantička predmemorija i predmemorija upita  |
-| `omni-compression`     | compression     | Mehanizmi kompresije konteksta                |
-| `omni-context-rtk`     | context-rtk     | RTK kompresija                                |
-| `omni-resilience`      | resilience      | Prekidači strujnog kruga i razdoblja hlađenja |
-| `omni-cli-tools`       | cli-tools       | REST proxy za CLI alate                       |
-| `omni-tunnels`         | tunnels         | Upravljanje tunelima                          |
-| `omni-sync-cloud`      | sync-cloud      | Sinkronizacija s oblakom                      |
-| `omni-db-backups`      | db-backups      | Sigurnosne kopije baze podataka               |
-| `omni-webhooks`        | webhooks        | Dispečer webhook događaja                     |
-| `omni-mcp`             | mcp             | MCP poslužitelj (110 alata, 3 prijenosa)      |
-| `omni-agents-a2a`      | agents-a2a      | Protokol A2A agenata                          |
-| `omni-version-manager` | version-manager | Upravljanje verzijama i ažuriranjima          |
-| `omni-inference`       | inference       | Izravno zaključivanje / dovršavanja           |
+| ID                     | Područje                 | Ulazna točka                         |
+| :--------------------- | :----------------------- | :----------------------------------- |
+| `omni-auth`            | auth                     | Auth + upravljanje sesijom           |
+| `omni-providers`       | pružatelji usluga        | Upravljanje vezom pružatelja usluga  |
+| `omni-models`          | modeli                   | Katalog modela i mogućnosti          |
+| `omni-combos-routing`  | kombinirano usmjeravanje | Kombinirane strategije usmjeravanja  |
+| `omni-api-keys`        | api-ključevi             | API upravljanje ključem              |
+| `omni-usage-logs`      | dnevnici korištenja      | Dnevnici korištenja i troškova       |
+| `omni-budget`          | proračun                 | Čuvari proračuna                     |
+| `omni-settings`        | postavke                 | Globalne postavke                    |
+| `omni-proxies`         | opunomoćenici            | Upravljanje proxy bazenom            |
+| `omni-cache`           | predmemorija             | Semantička predmemorija + upita      |
+| `omni-compression`     | kompresija               | Motori za kompresiju konteksta       |
+| `omni-context-rtk`     | kontekst-rtk             | RTK kompresija                       |
+| `omni-resilience`      | elastičnost              | Prekidači + hlađenja                 |
+| `omni-cli-tools`       | cli-alati                | CLI alati REST proxy                 |
+| `omni-tunnels`         | tunelima                 | Upravljanje tunelima                 |
+| `omni-sync-cloud`      | sinkronizacija u oblaku  | Sinkronizacija u oblaku              |
+| `omni-db-backups`      | db-sigurnosne kopije     | Sigurnosne kopije baze podataka      |
+| `omni-webhooks`        | webdokačice              | Webhook otpremnik događaja           |
+| `omni-mcp`             | mcp                      | MCP server (110 alata, 3 transporta) |
+| `omni-agents-a2a`      | agents-a2a               | A2A protokol agenta                  |
+| `omni-version-manager` | upravitelj verzija       | Upravljanje verzijama i ažuriranjima |
+| `omni-inference`       | zaključak                | Izravno zaključivanje/dovršavanje    |
 
 ### CLI vještine (21)
 
-| ID                    | Područje           | Korijenska CLI naredba  |
+| ID                    | Područje           | Korijen naredbe CLI     |
 | :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
+| `cli-serve`           | cli-poslužiti      | `omniroute serve`       |
+| `cli-health`          | cli-zdravlje       | `omniroute health`      |
+| `cli-providers`       | cli-pružatelji     | `omniroute providers`   |
+| `cli-keys`            | cli-tipke          | `omniroute keys`        |
+| `cli-models`          | cli-modeli         | `omniroute models`      |
 | `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
+| `cli-routing`         | cli-usmjeravanje   | `omniroute combo`       |
+| `cli-resilience`      | cli-otpornost      | `omniroute resilience`  |
+| `cli-compression`     | cli-kompresija     | `omniroute compression` |
+| `cli-contexts`        | kli-konteksti      | `omniroute contexts`    |
 | `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
 | `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
 | `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
+| `cli-tunnel`          | cli-tunel          | `omniroute tunnel`      |
 | `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
 | `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
+| `cli-batches`         | cli-serije         | `omniroute batches`     |
 | `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugin`      |
+| `cli-setup`           | cli-postavljanje   | `omniroute setup`       |
+| `cli-skill-collector` | cli-postavljanje   | `omniroute skills`      |
 
 ### Tijek rada konfiguracije (1)
 
-| ID                 | Područje         | Ulazna točka                     |
-| :----------------- | :--------------- | :------------------------------- |
-| `config-codex-cli` | config-codex-cli | Tijek konfiguracije Codex CLI-ja |
+| ID                 | Područje         | Ulazna točka                  |
+| :----------------- | :--------------- | :---------------------------- |
+| `config-codex-cli` | config-codex-cli | tijek konfiguracije Codex CLI |
 
 ---
 

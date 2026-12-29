@@ -19,6 +19,7 @@ import { projectCodexQuotaDisplay } from "@/lib/providers/codexQuotaDisplay";
 import { rowToCamel } from "./core";
 import { decryptConnectionFields } from "./encryption";
 import { codexAppServerQuotaBinding } from "@omniroute/open-sse/executors/codex/appServerTransport.ts";
+import { bumpAvailabilityCacheVersion } from "./stateReset";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -328,6 +329,7 @@ export function setProviderLimitsCache(
       : null
   );
   if (!applied) throw new StaleCodexOperationError();
+  bumpAvailabilityCacheVersion();
   return applied;
 }
 
@@ -363,7 +365,9 @@ export function markAppServerResetCreditPending(
     const matchingReading =
       existingIdentity?.accountKey === identity.accountKey ? previousReading : undefined;
     const reading = latestPendingReading(matchingReading, partialReading, pendingAt);
-    return writeCacheObservation(db, connectionId, pendingBalance(reading), identity);
+    const stored = writeCacheObservation(db, connectionId, pendingBalance(reading), identity);
+    bumpAvailabilityCacheVersion();
+    return stored;
   });
 }
 
@@ -437,6 +441,7 @@ export function setProviderLimitsCacheBatch(
     }
   });
   tx(entries);
+  bumpAvailabilityCacheVersion();
   return entries.length;
 }
 
@@ -447,4 +452,5 @@ export function deleteProviderLimitsCache(connectionId: string): void {
     PROVIDER_LIMITS_CACHE_NAMESPACE,
     connectionId
   );
+  bumpAvailabilityCacheVersion();
 }

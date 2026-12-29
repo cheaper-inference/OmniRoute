@@ -157,6 +157,41 @@ export function slugifyAdobeModel(modelId: string, modelVersion: string): string
   return `${family}-${version}`;
 }
 
+function resolveOutputModality(value: unknown): AdobeFireflyModality {
+  const modalities = asStringArray(value).map((item) => item.toLowerCase());
+  if (modalities.includes("image")) return "image";
+  if (modalities.includes("video")) return "video";
+  if (modalities.includes("audio")) return "audio";
+  return "unknown";
+}
+
+function discoveredModel(
+  family: Record<string, unknown>,
+  modelId: string,
+  modelVersion: string,
+  version: Record<string, unknown>
+): AdobeFireflyDiscoveredModel {
+  const modality = resolveOutputModality(version.outputModality);
+  return {
+    modelId,
+    modelVersion,
+    displayName: String(version.modelDisplayName || version.modelCaiDisplayName || modelVersion),
+    modality,
+    enabled: version.enabled !== false,
+    providerName:
+      typeof family.acModelFamilyProviderDisplayName === "string"
+        ? family.acModelFamilyProviderDisplayName
+        : undefined,
+    releaseReadiness:
+      typeof version.releaseReadiness === "string" ? version.releaseReadiness : undefined,
+    healthStatus: typeof version.healthStatus === "string" ? version.healthStatus : undefined,
+    inputMediaUseCases: asStringArray(version.inputMediaUseCase),
+    requestSchema: asRecord(version.requestSchema),
+    backingModel:
+      typeof version.bksGenerationModel === "string" ? version.bksGenerationModel : undefined,
+  };
+}
+
 /** Parse POST /v2/models/discovery without discarding its resolved request schema. */
 export function parseAdobeModelsDiscovery(body: unknown): AdobeFireflyDiscoveredModel[] {
   const root = asRecord(body);
@@ -170,36 +205,7 @@ export function parseAdobeModelsDiscovery(body: unknown): AdobeFireflyDiscovered
     for (const [modelVersion, versionValue] of Object.entries(asRecord(family.modelVersions))) {
       const version = asRecord(versionValue);
       if (version.enabled === false) continue;
-      const outputModalities = asStringArray(version.outputModality).map((item) =>
-        item.toLowerCase()
-      );
-      const modality: AdobeFireflyModality = outputModalities.includes("image")
-        ? "image"
-        : outputModalities.includes("video")
-          ? "video"
-          : outputModalities.includes("audio")
-            ? "audio"
-            : "unknown";
-      rows.push({
-        modelId,
-        modelVersion,
-        displayName: String(
-          version.modelDisplayName || version.modelCaiDisplayName || modelVersion
-        ),
-        modality,
-        enabled: version.enabled !== false,
-        providerName:
-          typeof family.acModelFamilyProviderDisplayName === "string"
-            ? family.acModelFamilyProviderDisplayName
-            : undefined,
-        releaseReadiness:
-          typeof version.releaseReadiness === "string" ? version.releaseReadiness : undefined,
-        healthStatus: typeof version.healthStatus === "string" ? version.healthStatus : undefined,
-        inputMediaUseCases: asStringArray(version.inputMediaUseCase),
-        requestSchema: asRecord(version.requestSchema),
-        backingModel:
-          typeof version.bksGenerationModel === "string" ? version.bksGenerationModel : undefined,
-      });
+      rows.push(discoveredModel(family, modelId, modelVersion, version));
     }
   }
   return rows;

@@ -478,7 +478,7 @@ Dua lalai OmniRoute boleh mensabotaj CLI Codex berbilang jam secara senyap. Begi
 | Sesi terus menukar akaun / kesinambungan cache segera hilang antara giliran    | Perkaitan sesi TTL ialah `0` (dilumpuhkan)                          | `sessionAffinityTtlMs`   |
 | Sambungan terputus pada pertengahan sebab tanpa gesaan yang dihadapi pelanggan | Pengawas terbiar strim dipecat selepas 10 minit tanpa bahagian hulu | `STREAM_IDLE_TIMEOUT_MS` |
 
-Perbincangan berkaitan: [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (tugas lama digugurkan), [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) (mengapa perkaitan dimatikan). Penjejakan: [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287).
+Perbincangan berkaitan: [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (tugas lama digugurkan), [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) (mengapa pertalian dimatikan secara lalai). Penjejakan: [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287).
 
 ### 1. Perkaitan sesi — pin satu perbualan pada satu akaun
 
@@ -489,7 +489,9 @@ Perbincangan berkaitan: [#7126](https://github.com/cheaper-inference/OmniRoute/d
 - Papan pemuka →** Tetapan → Penghalaan** →** Perkaitan sesi** →** TTL perkaitan (saat)** (`ComboDefaultsTab`)
 - Atau tetapan PATCH dengan `sessionAffinityTtlMs` masuk** milisaat** ( julat Zod `0`–`86_400_000`, iaitu sehingga 24 jam)
 
-> Dinamakan semula dalam #7274 daripada `codexSessionAffinityTtlMs` Codex sahaja . Kunci warisan masih diterima sebagai alias baca sahaja; konfigurasi baharu harus menggunakan `sessionAffinityTtlMs`. Perkaitan kini terpakai kepada** mana-mana** pembekal apabila TTL berada di atas `0`, bukan sahaja Codex — lihat [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Perkaitan Sesi.
+> Dinamakan semula dalam #7274 daripada `codexSessionAffinityTtlMs` Codex sahaja . Kunci warisan masih diterima sebagai alias baca sahaja; konfigurasi baharu harus menggunakan `sessionAffinityTtlMs`. Perkaitan kini terpakai kepada** mana-mana** pembekal sebaik sahaja TTL berada di atas `0`, bukan sahaja Codex — lihat [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → Perkaitan Sesi.
+
+> **Qoder dan pembekal lain.** Tetapan adalah global dan pin disimpan bagi setiap pembekal, jadi TTL di atas `0` juga menyimpan satu akaun Qoder untuk satu sesi. OmniRoute mengambil kunci sesi daripada pengepala sesi (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), daripada badan (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`), atau daripada cincangan mesej pengguna pertama. Dengan TTL at `0` (lalai), kombo boleh menghantar setiap giliran ke akaun Qoder yang berbeza dan giliran yang berpindah ke akaun lain kehilangan cache gesaan yang pertama. Pada PAT transport OmniRoute memulakan proses `qodercli` baharu untuk setiap permintaan, jadi pertalian mengekalkan akaun tetapi bukan sesi pelanggan Qoder. Lihat [Qoder dalam Panduan Penyedia](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 
 **Apa yang pecah apabila ia kekal pada 0**
 

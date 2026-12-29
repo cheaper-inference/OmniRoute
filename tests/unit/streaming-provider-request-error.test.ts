@@ -20,6 +20,16 @@ const { persistAttemptLogs } = await import("../../open-sse/handlers/chatCore/at
 const { runStreamingResponse } =
   await import("../../open-sse/handlers/chatCore/streamingResponse.ts");
 const { resolveResilienceSettings } = await import("../../src/lib/resilience/settings.ts");
+const { runNonStreamingProviderLeg } =
+  await import("../../open-sse/handlers/chatCore/nonStreamingProviderLeg.ts");
+const { isNoReplayResponse, isNoSameConnectionReplayResponse } =
+  await import("../../open-sse/utils/noReplayResponse.ts");
+const { isPreSendWreqError, TlsClient } =
+  await import("../../open-sse/utils/tlsClient.ts");
+const { setTlsClientForTest } = await import("../../open-sse/utils/proxyFetch.ts");
+const { tryTlsSend } = await import("../../open-sse/utils/proxyFetchTlsTransport.ts");
+const { isPreSendConnectionError } =
+  await import("../../open-sse/utils/proxyFetchTransportSupport.ts");
 
 before(() => coreDb.ensureDbInitialized());
 after(async () => {
@@ -33,6 +43,50 @@ function jsonResponse(status: number, message = "synthetic failure") {
     status,
     headers: { "content-type": "application/json", "x-response-only": "response-header" },
   });
+}
+
+class RequestError extends TypeError {
+  constructor(message: string) {
+    super(message);
+    this.name = "RequestError";
+  }
+}
+
+function wreqError(stage: "Connect" | "ProxyConnect" | "SendRequest") {
+  return new RequestError(`client error (${stage})`);
+}
+
+async function withStrictPostReplay<T>(enabled: boolean, fn: () => Promise<T>): Promise<T> {
+  const previous = process.env.PROXY_STRICT_POST_REPLAY_ENABLED;
+  process.env.PROXY_STRICT_POST_REPLAY_ENABLED = enabled ? "true" : "false";
+  try {
+    return await fn();
+  } finally {
+    if (previous === undefined) delete process.env.PROXY_STRICT_POST_REPLAY_ENABLED;
+    else process.env.PROXY_STRICT_POST_REPLAY_ENABLED = previous;
+  }
+}
+
+async function runTlsAttempt(stream: boolean, send: () => Promise<never>): Promise<Response> {
+  if (stream) {
+    const f = await fixture("codex");
+    try {
+      return (await f.run(send)).response.response;
+    } finally {
+      f.cleanup();
+    }
+  }
+  const leg = await runNonStreamingProviderLeg({
+    phase: "initial",
+    sourceBody: {},
+    provider: "codex",
+    allowAccountRotation: true,
+    allowModelFallback: false,
+    executeProviderRequest: send,
+    setRequestWireState() {},
+  });
+  assert.equal(leg.kind, "error");
+  return leg.result.response;
 }
 
 async function fixture(provider = "antigravity") {
@@ -187,6 +241,130 @@ function assertPersistedRequest(actual: unknown, captured: ReturnType<typeof req
     headers: { ...(captured.headers as Record<string, unknown>), authorization: "[REDACTED]" },
   });
 }
+
+test("wreq-js RequestError stages distinguish pre-send from post-send by message", () => {
+  const connect = wreqError("Connect");
+  assert.equal("code" in connect, false, "wreq-js RequestError carries no code");
+  assert.equal(isPreSendWreqError(connect), true);
+  assert.equal(isPreSendWreqError(wreqError("ProxyConnect")), true);
+  assert.equal(isPreSendWreqError(wreqError("SendRequest")), false);
+  assert.equal(isPreSendConnectionError(connect), false);
+});
+
+for (const stream of [true, false]) {
+  test(`TLS POST pre-send failure, post-send failure and open circuit keep distinct replay policies (stream=${stream})`, async () => {
+    await withStrictPostReplay(true, async () => {
+      const failures = [wreqError("Connect"), wreqError("ProxyConnect"), wreqError("SendRequest")];
+      let sends = 0;
+      const client = new TlsClient(async () => ({
+        close() {},
+        getCookies: () => (stream ? {} : { session: "fixture" }),
+        fetch: async () => {
+          throw failures[sends++];
+        },
+      }));
+      setTlsClientForTest(client);
+      const url = "https://upstream.example/v1";
+      const send = async (): Promise<never> => {
+        await tryTlsSend(url, { method: "POST", body: "{}" }, url, undefined, null, null, {});
+        assert.fail("unexpected fallback");
+      };
+      try {
+        for (const expectedPreSend of [true, true, false]) {
+          const response = await runTlsAttempt(stream, send);
+          assert.equal(response.status, 502);
+          assert.equal(isNoReplayResponse(response), !expectedPreSend);
+          assert.equal(isNoSameConnectionReplayResponse(response), false);
+        }
+        const blocked = await runTlsAttempt(stream, send);
+        assert.equal(sends, 3);
+        assert.equal(blocked.status, 503);
+        assert.ok(Number(blocked.headers.get("retry-after")) > 0);
+        const { error } = await blocked.json();
+        assert.equal(error.code, "TLS_CIRCUIT_OPEN");
+        assert.match(error.message, /circuit.*open/i);
+        assert.doesNotMatch(error.message, /replay/i);
+        assert.equal(isNoSameConnectionReplayResponse(blocked), true);
+        assert.equal(isNoReplayResponse(blocked), false);
+      } finally {
+        setTlsClientForTest(null);
+        await client.exit();
+      }
+    });
+  });
+
+  test(`TLS POST post-send failure keeps failover when strict replay is off (stream=${stream})`, async () => {
+    await withStrictPostReplay(false, async () => {
+      const client = new TlsClient(async () => ({
+        close() {},
+        getCookies: () => (stream ? {} : { session: "fixture" }),
+        fetch: async () => {
+          throw wreqError("SendRequest");
+        },
+      }));
+      setTlsClientForTest(client);
+      const url = "https://upstream.example/v1";
+      const send = async (): Promise<never> => {
+        await tryTlsSend(url, { method: "POST", body: "{}" }, url, undefined, null, null, {});
+        assert.fail("unexpected fallback");
+      };
+      try {
+        const response = await runTlsAttempt(stream, send);
+        assert.equal(response.status, 502);
+        assert.equal(isNoReplayResponse(response), false);
+        assert.equal(isNoSameConnectionReplayResponse(response), false);
+      } finally {
+        setTlsClientForTest(null);
+        await client.exit();
+      }
+    });
+  });
+
+  test(`TLS session creation failure is pre-send and never marked no-replay (stream=${stream})`, async () => {
+    await withStrictPostReplay(true, async () => {
+      const client = new TlsClient(async () => {
+        throw new RequestError("native transport setup failed");
+      });
+      setTlsClientForTest(client);
+      const url = "https://upstream.example/v1";
+      const send = async (): Promise<never> => {
+        await tryTlsSend(url, { method: "POST", body: "{}" }, url, undefined, null, null, {});
+        assert.fail("unexpected fallback");
+      };
+      try {
+        const response = await runTlsAttempt(stream, send);
+        assert.equal(response.status, 502);
+        assert.equal(isNoReplayResponse(response), false);
+        assert.equal(isNoSameConnectionReplayResponse(response), false);
+      } finally {
+        setTlsClientForTest(null);
+        await client.exit();
+      }
+    });
+  });
+}
+
+test("a terminal streaming 422 logs only the shape of the captured outbound request", async () => {
+  const f = await fixture("openai");
+  try {
+    const out = await f.run(() =>
+      f.send("shape", jsonResponse(422), {
+        messages: [{ role: "user", content: "fixture-private-text" }],
+        tools: [{}, {}],
+      })
+    );
+    assert.equal(out.response.status, 422);
+    assert.equal(await callLogs.waitForCallLogSaves(CALL_LOG_SETTLE_TIMEOUT_MS), true);
+    const [row] = await callLogs.getCallLogs({ correlationId: f.id, limit: 1 });
+    assert.ok(row);
+    const full = await callLogs.getCallLogById(row.id, true);
+    assert.match(String(full?.error), /Outbound request shape: messages=1, tools=2/);
+    assert.doesNotMatch(String(full?.error), /fixture-private-text|translated-only/);
+    assert.doesNotMatch(String(row.error), /Outbound request shape:/);
+  } finally {
+    f.cleanup();
+  }
+});
 
 for (const thrown of [false, true]) {
   test(`terminal ${thrown ? "transport" : "HTTP"} failure preserves captured request and pending preview`, async () => {

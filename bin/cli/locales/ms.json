@@ -184,7 +184,9 @@
     "quota": {
       "description": "Tunjukkan penggunaan kuota penyedia",
       "provider": "Tapis mengikut ID penyedia",
-      "check": "Tunjukkan sama ada kuota tersedia untuk permintaan baharu"
+      "check": "Tunjukkan sama ada kuota tersedia untuk permintaan baharu",
+      "subscriptionWindows": "Langganan dalam cache Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (set semula {resetAt})"
     },
     "agy": {
       "description": "Tunjukkan kuota untuk akaun CLI Antigraviti yang dilog masuk secara tempatan",

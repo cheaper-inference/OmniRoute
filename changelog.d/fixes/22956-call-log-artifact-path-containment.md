@@ -1,1 +1,0 @@
-- **fix(call-logs):** call-log artifact paths read from the database are resolved inside the call-log directory for reads, deletes, the detail view and overflow cleanup; a stored path that leaves the directory is treated as a missing artifact ([#22956](https://github.com/cheaper-inference/OmniRoute/pull/22956))

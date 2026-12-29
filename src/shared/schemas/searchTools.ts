@@ -13,6 +13,8 @@ export const SearchProviderCatalogItemSchema = z.object({
   fetchFormats: z.array(z.string()).optional(), // fetch only
   /** "configured" = creds present; "missing" = no creds; "rate_limited" = all keys in cooldown. */
   status: z.enum(["configured", "missing", "rate_limited"]),
+  /** Search only: the provider answers with no connection, so "missing" does not rule it out. */
+  keyless: z.boolean().optional(),
   /** Link to configure the provider. */
   configureHref: z.string().default("/dashboard/providers"),
 });

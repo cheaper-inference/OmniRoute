@@ -1,45 +1,44 @@
+import { z } from "zod";
 import test from "node:test";
 import assert from "node:assert/strict";
 
 const { createSseHeartbeatTransform } = await import("../../open-sse/utils/sseHeartbeat.ts");
 
-function withFakeIntervals(fn) {
-  const originalSetInterval = globalThis.setInterval;
-  const originalClearInterval = globalThis.clearInterval;
-  const intervals = [];
-  let nextId = 0;
-
-  globalThis.setInterval = (callback, delay = 0, ...args) => {
-    const interval = {
-      id: ++nextId,
-      callback,
-      delay,
-      args,
-      cleared: false,
-    };
-    intervals.push(interval);
-    return interval;
-  };
-
-  globalThis.clearInterval = (interval) => {
-    if (interval && typeof interval === "object") {
-      interval.cleared = true;
-    }
-  };
-
-  return Promise.resolve()
-    .then(() => fn(intervals))
-    .finally(() => {
-      globalThis.setInterval = originalSetInterval;
-      globalThis.clearInterval = originalClearInterval;
-    });
+interface FakeInterval {
+  callback: (...args: unknown[]) => unknown;
+  args: unknown[];
+  delay: number;
+  cleared: boolean;
 }
 
-function decodeChunk(value) {
+async function withFakeIntervals(fn: (intervals: FakeInterval[]) => Promise<void>) {
+  const intervals: FakeInterval[] = [];
+  const start = test.mock.method(
+    globalThis,
+    "setInterval",
+    (callback: FakeInterval["callback"], delay = 0, ...args: unknown[]) => {
+      const interval = { callback, delay, args, cleared: false };
+      intervals.push(interval);
+      return interval;
+    }
+  );
+  const stop = test.mock.method(globalThis, "clearInterval", (handle: unknown) => {
+    const interval = intervals.find((entry) => entry === handle);
+    if (interval) interval.cleared = true;
+  });
+  try {
+    await fn(intervals);
+  } finally {
+    stop.mock.restore();
+    start.mock.restore();
+  }
+}
+
+function decodeChunk(value: string | Uint8Array) {
   return typeof value === "string" ? value : new TextDecoder().decode(value);
 }
 
-async function withSseCommentsOn(fn) {
+async function withSseCommentsOn(fn: () => Promise<void>) {
   const prev = process.env.OMNIROUTE_SSE_COMMENTS;
   process.env.OMNIROUTE_SSE_COMMENTS = "on";
   try {
@@ -56,7 +55,7 @@ test("createSseHeartbeatTransform emits SSE comments while preserving stream out
       const transform = createSseHeartbeatTransform({ intervalMs: 250 });
       const writer = transform.writable.getWriter();
       const reader = transform.readable.getReader();
-      const emitted = [];
+      const emitted: string[] = [];
       const pump = (async () => {
         while (true) {
           const { value, done } = await reader.read();
@@ -108,7 +107,7 @@ test("shape: anthropic-ping emits event: ping with empty JSON data", async () =>
     const transform = createSseHeartbeatTransform({ intervalMs: 100, shape: "anthropic-ping" });
     const writer = transform.writable.getWriter();
     const reader = transform.readable.getReader();
-    const emitted = [];
+    const emitted: string[] = [];
     const pump = (async () => {
       while (true) {
         const { value, done } = await reader.read();
@@ -135,7 +134,7 @@ test("shape: openai-chunk emits valid chat.completion.chunk without application 
     });
     const writer = transform.writable.getWriter();
     const reader = transform.readable.getReader();
-    const emitted = [];
+    const emitted: string[] = [];
     const pump = (async () => {
       while (true) {
         const { value, done } = await reader.read();
@@ -151,7 +150,15 @@ test("shape: openai-chunk emits valid chat.completion.chunk without application 
     assert.ok(emitted[0].startsWith("data: "), `expected data: prefix, got: ${emitted[0]}`);
     assert.ok(emitted[0].endsWith("\n\n"), "expected trailing \n\n");
     const jsonStr = emitted[0].slice("data: ".length, -"\n\n".length);
-    const json = JSON.parse(jsonStr);
+    const json = z
+      .object({
+        object: z.string(),
+        choices: z.array(z.unknown()),
+        id: z.string(),
+        model: z.string(),
+        created: z.number(),
+      })
+      .parse(JSON.parse(jsonStr));
     assert.equal(json.object, "chat.completion.chunk");
     assert.deepEqual(json.choices, []);
     assert.equal(json.id, "custom-heartbeat");
@@ -168,7 +175,7 @@ test("shape: openai-responses-in-progress emits response.in_progress data event"
     });
     const writer = transform.writable.getWriter();
     const reader = transform.readable.getReader();
-    const emitted = [];
+    const emitted: string[] = [];
     const pump = (async () => {
       while (true) {
         const { value, done } = await reader.read();
@@ -186,7 +193,20 @@ test("shape: openai-responses-in-progress emits response.in_progress data event"
     // does not abort on it.
     // #17825: the frame is now a complete Response (created_at/model/output/object).
     assert.match(emitted[0], /^data: .*\n\n$/s);
-    const parsed = JSON.parse(emitted[0].slice("data: ".length));
+    const parsed = z
+      .object({
+        type: z.string(),
+        sequence_number: z.number(),
+        response: z.object({
+          id: z.string(),
+          status: z.string(),
+          object: z.string(),
+          created_at: z.number(),
+          model: z.string(),
+          output: z.array(z.unknown()),
+        }),
+      })
+      .parse(JSON.parse(emitted[0].slice("data: ".length)));
     assert.equal(parsed.type, "response.in_progress");
     assert.equal(parsed.sequence_number, 1);
     assert.equal(parsed.response.id, "resp_keepalive_omniroute");
@@ -204,7 +224,7 @@ test("shape default is comment (back-compat)", async () => {
       const transform = createSseHeartbeatTransform({ intervalMs: 100 });
       const writer = transform.writable.getWriter();
       const reader = transform.readable.getReader();
-      const emitted = [];
+      const emitted: string[] = [];
       const pump = (async () => {
         while (true) {
           const { value, done } = await reader.read();
@@ -227,7 +247,7 @@ test("intervalMs <= 0 returns passthrough (no setInterval, no heartbeat)", async
     const transform = createSseHeartbeatTransform({ intervalMs: 0 });
     const writer = transform.writable.getWriter();
     const reader = transform.readable.getReader();
-    const emitted = [];
+    const emitted: string[] = [];
     const pump = (async () => {
       while (true) {
         const { value, done } = await reader.read();
@@ -257,7 +277,12 @@ test("shapeForClientFormat maps formats correctly", () => {
 });
 
 test("no shape collides with stream.ts event: keepalive strip regex", async () => {
-  const shapes = ["comment", "anthropic-ping", "openai-chunk", "openai-responses-in-progress"];
+  const shapes = [
+    "comment",
+    "anthropic-ping",
+    "openai-chunk",
+    "openai-responses-in-progress",
+  ] as const;
   for (const shape of shapes) {
     await withSseCommentsOn(() =>
       withFakeIntervals(async (intervals) => {
@@ -267,7 +292,7 @@ test("no shape collides with stream.ts event: keepalive strip regex", async () =
         });
         const writer = transform.writable.getWriter();
         const reader = transform.readable.getReader();
-        const emitted = [];
+        const emitted: string[] = [];
         const pump = (async () => {
           while (true) {
             const { value, done } = await reader.read();

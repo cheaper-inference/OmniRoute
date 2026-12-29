@@ -1,1 +1,0 @@
-- **ci(electron):** a manually dispatched workflow builds the unsigned x64 Microsoft Store `.msix` from the Partner Center package identity and uploads it as a three-day artifact; it signs and submits nothing

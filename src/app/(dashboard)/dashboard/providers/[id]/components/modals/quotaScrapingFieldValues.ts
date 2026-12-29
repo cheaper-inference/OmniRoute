@@ -7,6 +7,7 @@
  * this file instead; the component re-exports it for existing callers.
  */
 
+import { MISTRAL_PROVIDERS } from "@/lib/providers/mistralPayAsYouGo";
 import { getProviderConnectionFamilyIds } from "@/shared/constants/providers";
 
 /** Providers whose quota lives behind the Qwen/Model Studio console gateway (#9603). */
@@ -30,6 +31,7 @@ export type QuotaScrapingFieldValues = {
   volcConsoleCookie: string;
   xiaomiMimoConsoleCookie: string;
   billingPortalUrl: string;
+  allowPaidCredits?: boolean;
 };
 
 export const EMPTY_QUOTA_SCRAPING_FIELDS: QuotaScrapingFieldValues = {
@@ -41,6 +43,7 @@ export const EMPTY_QUOTA_SCRAPING_FIELDS: QuotaScrapingFieldValues = {
   volcConsoleCookie: "",
   xiaomiMimoConsoleCookie: "",
   billingPortalUrl: "",
+  allowPaidCredits: false,
 };
 
 export function assignQuotaScrapingProviderData(
@@ -50,6 +53,10 @@ export function assignQuotaScrapingProviderData(
 ) {
   if (provider === "zed-hosted") {
     assignZedHostedBillingPortalUrl(values, target);
+    return;
+  }
+  if (MISTRAL_PROVIDERS.has(provider ?? "")) {
+    target.allowPaidCredits = values.allowPaidCredits === true;
     return;
   }
   assignConsoleSessionProviderData(provider, values, target);

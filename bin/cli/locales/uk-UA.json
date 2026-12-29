@@ -184,7 +184,9 @@
     "quota": {
       "description": "Показати використання квоти провайдера",
       "provider": "Фільтрувати за ID провайдера",
-      "check": "Показати, чи доступна квота для нового запиту"
+      "check": "Показати, чи доступна квота для нового запиту",
+      "subscriptionWindows": "Кешована підписка Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (скинути {resetAt})"
     },
     "agy": {
       "description": "Показати квоту для локального облікового запису Antigravity CLI",

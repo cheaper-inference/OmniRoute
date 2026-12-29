@@ -11,7 +11,7 @@ import {
   updateCodexWakeupTask,
 } from "@/lib/db/codexWakeups";
 import { nextWakeupAt } from "@/lib/services/codexWakeupSchedule";
-import { findUnusableWakeupAccounts, runCodexWakeupTaskNow } from "@/lib/services/codexWakeups";
+import { findUnsupportedWakeupAccounts, runCodexWakeupTaskNow } from "@/lib/services/codexWakeups";
 import {
   codexWakeupActionSchema,
   type CodexWakeupTaskInput,
@@ -54,8 +54,8 @@ export async function GET(request: Request) {
 async function saveTask(task: CodexWakeupTaskInput, id: string | null) {
   // Disabling a task never needs its accounts to still be usable.
   if (task.enabled || !id) {
-    const unusable = await findUnusableWakeupAccounts(task.connectionIds);
-    if (unusable.length > 0) return invalid("Choose active Codex OAuth accounts");
+    const unusable = await findUnsupportedWakeupAccounts(task.connectionIds);
+    if (unusable.length > 0) return invalid("Choose Codex OAuth accounts");
   }
   const nowMs = Date.now();
   let nextRunAt: string | null = null;

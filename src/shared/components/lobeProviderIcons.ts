@@ -86,7 +86,6 @@ import JinaMonoIcon from "@lobehub/icons/es/Jina/components/Mono";
 import KiloCodeMonoIcon from "@lobehub/icons/es/KiloCode/components/Mono";
 import KimiColorIcon from "@lobehub/icons/es/Kimi/components/Color";
 import KimiMonoIcon from "@lobehub/icons/es/Kimi/components/Mono";
-import LambdaMonoIcon from "@lobehub/icons/es/Lambda/components/Mono";
 import LiquidMonoIcon from "@lobehub/icons/es/Liquid/components/Mono";
 import LmStudioMonoIcon from "@lobehub/icons/es/LmStudio/components/Mono";
 import LongCatColorIcon from "@lobehub/icons/es/LongCat/components/Color";
@@ -105,6 +104,7 @@ import MorphMonoIcon from "@lobehub/icons/es/Morph/components/Mono";
 import NanoBananaColorIcon from "@lobehub/icons/es/NanoBanana/components/Color";
 import NanoBananaMonoIcon from "@lobehub/icons/es/NanoBanana/components/Mono";
 import NebiusMonoIcon from "@lobehub/icons/es/Nebius/components/Mono";
+import HermesAgentMonoIcon from "@lobehub/icons/es/HermesAgent/components/Mono";
 import NousResearchMonoIcon from "@lobehub/icons/es/NousResearch/components/Mono";
 import NovitaColorIcon from "@lobehub/icons/es/Novita/components/Color";
 import NovitaMonoIcon from "@lobehub/icons/es/Novita/components/Mono";
@@ -245,7 +245,6 @@ const LOBE_ICON_COMPONENTS = {
   Jina: { mono: JinaMonoIcon },
   KiloCode: { mono: KiloCodeMonoIcon },
   Kimi: { mono: KimiMonoIcon, color: KimiColorIcon },
-  Lambda: { mono: LambdaMonoIcon },
   Liquid: { mono: LiquidMonoIcon },
   LmStudio: { mono: LmStudioMonoIcon },
   LongCat: { mono: LongCatMonoIcon, color: LongCatColorIcon },
@@ -257,6 +256,7 @@ const LOBE_ICON_COMPONENTS = {
   Morph: { mono: MorphMonoIcon, color: MorphColorIcon },
   NanoBanana: { mono: NanoBananaMonoIcon, color: NanoBananaColorIcon },
   Nebius: { mono: NebiusMonoIcon },
+  HermesAgent: { mono: HermesAgentMonoIcon },
   NousResearch: { mono: NousResearchMonoIcon },
   Novita: { mono: NovitaMonoIcon, color: NovitaColorIcon },
   Nvidia: { mono: NvidiaMonoIcon, color: NvidiaColorIcon },
@@ -391,8 +391,6 @@ const LOBE_PROVIDER_ALIASES = {
   "kimi-web": "Kimi",
   "kimi-coding": "Kimi",
   "kimi-coding-apikey": "Kimi",
-  lambda: "Lambda",
-  "lambda-ai": "Lambda",
   liquid: "Liquid",
   "lm-studio": "LmStudio",
   lmstudio: "LmStudio",
@@ -408,6 +406,8 @@ const LOBE_PROVIDER_ALIASES = {
   "muse-spark-web": "MetaAI",
   nanobanana: "NanoBanana",
   nebius: "Nebius",
+  "hermes-agent": "HermesAgent",
+  "google-ai-ultra-hermes": "HermesAgent",
   "nous-research": "NousResearch",
   nousresearch: "NousResearch",
   novita: "Novita",

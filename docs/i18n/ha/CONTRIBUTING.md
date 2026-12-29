@@ -33,9 +33,9 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-Yi amfani da wurin biya tare da bishiyar dogaronta don shigarwa. Don daidaita sigar npm na CI, yi amfani da fil a cikin [config/ci/toolchain.json](config/ci/toolchain.json).
+Yi amfani da wurin biya tare da bishiyar dogaronta don shigarwa. Don daidaita sigar npm na CI, yi amfani da fil a cikin [config/ci/toolchain.json](../../../config/ci/toolchain.json).
 
-`setup:dev` tana shirya Bun ɗin da aka kulle, yana tabbatar da shigar lokacin aiki na asali, yana daidaita `.env`, kuma yana shigar da husky hooks. Shirya OpenCode wanda za'a iya aiwatarwa kafin gudanar da rukunin haɗin kai a cikin gida.
+`setup:dev` tana shirya Bun ɗin da aka kulle, yana tabbatar da shigar lokacin aiki na asali, yana daidaita `.env`, kuma yana shigar da hooks Husky. Shirya OpenCode mai aiwatarwa kafin gudanar da ɗakin haɗin kai a cikin gida.
 
 ```bash
 node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
@@ -48,13 +48,13 @@ Gudun `npm run env:sync` don ƙirƙirar `.env` daga samfuri ko ƙara abubuwan da
 
 Mabuɗin maɓalli don haɓakawa:
 
-| Mai canzawa            | Default na ci gaba       | Bayani                |
-| ---------------------- | ------------------------ | --------------------- |
-| `PORT`                 | `20128`                  | tashar jiragen ruwa   |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Tushen URL don gaba   |
-| `JWT_SECRET`           | (an ƙirƙira a farawa)    | JWT sa hannu          |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | Kalmar shiga ta farko |
-| `APP_LOG_LEVEL`        | `info`                   | Shiga matakin magana  |
+| Mai canzawa            | Default na ci gaba       | Bayani                                                                                                                     |
+| ---------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                  | tashar jiragen ruwa                                                                                                        |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Tushen URL don gaba                                                                                                        |
+| `JWT_SECRET`           | (an ƙirƙira a farawa)    | JWT sa hannu                                                                                                               |
+| `INITIAL_PASSWORD`     | _(Ba a saita ba)_        | Kalmar wucewa ta farko ta zaɓi; bar unset ga mayen hawan jirgi (alamar bootstrap na lokaci ɗaya a cikin logs off-loopback) |
+| `APP_LOG_LEVEL`        | `info`                   | Shiga matakin magana                                                                                                       |
 
 ### Saitunan Dashboard
 
@@ -87,7 +87,7 @@ npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-Gina mai ba da gudummawa yana aiwatar da ingantaccen tattarawa-kawai: baya haɗa rarrabawar kai tsaye ko gina kadarorin marufi na asali na zaɓi. Yi amfani da ginin samarwa na yau da kullun lokacin da kuke buƙatar tabbatar da tarin jigilar kaya.
+Gina mai ba da gudummawa yana aiwatar da ingantaccen tattarawa-kawai: baya haɗa rarraba kai tsaye ko gina kadarorin marufi na asali na zaɓi. Yi amfani da ginin samarwa na yau da kullun lokacin da kuke buƙatar tabbatar da tarin jigilar kaya.
 
 ### Gina Fitar da Fitowa
 
@@ -192,7 +192,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -215,8 +215,11 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 Bayanan kula:
 
-- `npm run test:coverage` tana share `coverage/` kafin a guje `c8`. Yana auna ɗaukar hoto don babban rukunin gwajin naúrar, ban da `tests/**`, kuma ya haɗa da `open-sse/**`.
-- Buƙatun ja dole ne su kiyaye ƙofar ɗaukar hoto a** 60%+** statements/lines/functions/branches
+- `npm run test:coverage` yana share `coverage/` kafin ya gudana `c8`. Yana auna ɗaukar hoto don babban rukunin gwajin naúrar, ban da `tests/**`, kuma ya haɗa da `open-sse/**`.
+- Tutocinta na `--check-coverage` suna tilasta 60% statements/lines/functions/branches. Wannan shine cikakken bene na Hard Rule 9 a cikin [`AGENTS.md`](../../../AGENTS.md), ba sandar da ke yanke shawarar jan buƙatun ba.
+- Wurin toshewa shine ratchet ɗaukar hoto: ma'aunin `coverage.*` a cikin [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), wanda CI yayi hukunci** Rufewa** duba. Karanta ƙimar halin yanzu daga waccan fayil ɗin, ba daga doc ba: sakin yana ƙarfafa su da `npm run quality:ratchet -- --update`. Gudun da ya wuce bene 60% na iya gazawa.
+- A kan na'ura mai haɓakawa na yau da kullun `npm run test:coverage` ɗaya ɗaya bazai ƙare ba. Gabaɗayan rukunin yana rubuta dubun gigabytes na ɗanyen ɗaukar hoto na V8, kuma `c8` yana ninka duka a ƙarshen gudu. CI baya tafiyar da ita haka. Kowane naúrar shard na ninka ɗaukar hoto, kuma aikin ɗaukar hoto yana haɗa sakamakon shard zuwa rahoto ɗaya ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), sassan "Unit ɗaukar hoto: merged per shard" da "The ɗaukar hoto ratchet gudanar a `test-coverage`").
+- Don karanta sakamakon da ya yanke shawarar buƙatun ja, buɗe shi** Rufewa** duba. Takaitaccen aikin yana ɗaukar rahoton ɗaukar hoto da sakamakon ratchet, kuma kayan aikin `coverage-report` yana riƙe da `coverage-summary.json` da `coverage-report.md`. Aikin yana gudana ne kawai lokacin da kowace naúrar shard ta gudu kuma ta wuce. A kan daftarin buƙatun, akan buƙatun ja, CI yana ƙira da cewa ba shi da canjin lambar, ko kuma bayan jajayen shard,** Rufewa** yana nunawa kamar yadda aka tsallake, ba tare da taƙaice ko kayan tarihi ba. A kan buƙatun ja da ba daftarin aiki ba wanda ya canza lamba kuma an buɗe shi daga reshe na wannan ma'ajiyar, da**PR Coverage Comment** aiki yana aika rahoton azaman sharhi. Lokacin da ɗaukar hoto bai gudana ba, wannan sharhin ya ce ba a samu kayan aikin ɗaukar hoto ba.
 - Idan PR ya canza lambar samarwa a cikin `src/`, `open-sse/`, `electron/`, ko `bin/`, dole ne ya ƙara ko sabunta gwaje-gwaje na atomatik a cikin PR ɗaya.
 - `npm run coverage:report` tana buga cikakken rahoton fayil-by-fayil daga sabon ɗaukar hoto
 - `npm run test:coverage:legacy` tana adana tsofaffin awo don kwatanta tarihi
@@ -224,7 +227,7 @@ Bayanan kula:
 
 ### Bukatun Jawo Bukatun
 
-Kafin buɗe PR, yi amfani da [Tafarkin Zinare na Taimako](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) don gudanar da madaidaicin madaidaicin abin da kuka canza. Cikakken rukunin rukunin (4 CI shards), Vitest, da** 60%+** Ƙofar ɗaukar hoto, kuma aikin ginin alhakin CI ne — yana tafiyar da su a cikin gida yana ba da wata alama cewa binciken PR ba zai riga ya ba ku ba, kuma akan ƙananan injuna zai iya cika mai masaukin (#8084):
+Kafin buɗe PR, yi amfani da [Tafarkin Zinare na Taimako](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) don gudanar da madaidaicin madaidaicin abin da kuka canza. Cikakken naúrar suite (sharded a CI, duba [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, filin ɗaukar hoto da ratchet (duba "bayanin kula da bayanai" a sama), kuma ginin samarwa shine alhakin CI yana tafiyar da su a cikin gida yana ƙara wani sigina PR cak ɗin ba zai riga ya ba ku —, kuma akan ƙananan inji zai iya saturate mai watsa shiri (#8084):
 
 - Gudanar da fayilolin gwaji waɗanda ke rufe canjin ku: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - Run `npm run lint`
@@ -425,7 +428,7 @@ Rubuta unit tests a `tests/unit/` waɗanda aƙalla za su rufe:
 - [ ] Error responses suna bi ta `buildErrorBody()` / `sanitizeErrorMessage()` — babu raw stack traces a cikin response bodies (duba [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md))
 - [ ] Shell commands (`exec` / `spawn`) suna aika runtime values ta `env`, ba ta hanyar string interpolation ba
 - [ ] An tantance dukkan inputs da Zod schemas
-- [ ] An ƙara **fragment** na changelog a ƙarƙashin `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` don canje-canjen da masu amfani za su gani (duba [`changelog.d/README.md`](./changelog.d/README.md)) — **kada** a gyara `CHANGELOG.md` kai tsaye; ana haɗa fragments lokacin release kuma ba sa taɓa cin karo tsakanin PRs
+- [ ] An ƙara **fragment** na changelog a ƙarƙashin `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` don canje-canjen da masu amfani za su gani (duba [`changelog.d/README.md`](../../../changelog.d/README.md)) — **kada** a gyara `CHANGELOG.md` kai tsaye; ana haɗa fragments lokacin release kuma ba sa taɓa cin karo tsakanin PRs
 - [ ] An sabunta takardu (idan ya dace)
 - [ ] Ba a buɗe sabbin faɗakarwar CodeQL / Secret-Scanning ba, ko kuma an yi watsi da kowannensu tare da hujjar fasaha mai nuni zuwa takardar `docs/security/` da ta dace
 - [ ] An rarraba routes da ke ƙaddamar da child processes (`/api/mcp/`, `/api/cli-tools/runtime/`) a matsayin `isLocalOnlyPath()` a cikin `src/server/authz/routeGuard.ts` — duba [Ƙa'ida Mai Tsauri #15](docs/security/ROUTE_GUARD_TIERS.md)

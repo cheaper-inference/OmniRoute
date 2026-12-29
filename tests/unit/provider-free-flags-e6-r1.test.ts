@@ -2,15 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { getEligibleFreeOnboardingProviders } from "@/lib/providers/freeOnboarding.ts";
-import { getProviderById } from "@/shared/constants/providers.ts";
+import { APIKEY_PROVIDERS, getProviderById } from "@/shared/constants/providers.ts";
 
 const E6_OFF = ["freetheai", "grokified"];
 const R1_DEPRECATED = [
-  "lambda-ai", // https://deeptalk.lambda.ai/ — checked 2026-12-07
-  "playht", // https://play.ht/ — checked 2026-12-07
-  "crof", // https://crof.ai/ — checked 2026-12-07
   "yi", // https://api.lingyiwanwu.com/v1/models — checked 2026-12-07
   "chenzk", // https://chenzk.top/ — checked 2026-12-07
+  "llamagate", // https://llamagate.ai/ — checked 2026-12-25
 ];
 
 for (const id of E6_OFF) {
@@ -39,24 +37,15 @@ for (const id of R1_DEPRECATED) {
   });
 }
 
-test("gitlawb-gmi is deprecated in favor of gitlawb", () => {
-  const provider = getProviderById("gitlawb-gmi");
-  assert.ok(provider);
-  assert.equal(provider.deprecated, true);
-  assert.match(provider.deprecationReason, /gitlawb/);
+test("gitlawb-gmi is absent and gitlawb stays", () => {
+  assert.equal(getProviderById("gitlawb-gmi"), undefined);
+  assert.ok(!("gitlawb-gmi" in APIKEY_PROVIDERS), "gitlawb-gmi must not be in APIKEY_PROVIDERS");
+  assert.ok(getProviderById("gitlawb"));
 });
 
-test("Logfare's free note discloses logging and links to consent and policies", () => {
-  const provider = getProviderById("logfare");
-  assert.ok(provider);
-  for (const text of [
-    "Requests are logged",
-    "https://logfare.ai/consent",
-    "https://logfare.ai/tos",
-    "https://logfare.ai/privacy",
-  ]) {
-    assert.ok(provider.freeNote.includes(text), `Missing from Logfare's free note: ${text}`);
-  }
+test("Logfare is absent after its 2026-12-17 shutdown (provider removed)", () => {
+  assert.equal(getProviderById("logfare"), undefined);
+  assert.ok(!("logfare" in APIKEY_PROVIDERS), "logfare must not be in APIKEY_PROVIDERS");
 });
 
 for (const id of ["llmgateway", "runcrate"]) {

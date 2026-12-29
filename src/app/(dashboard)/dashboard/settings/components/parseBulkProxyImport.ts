@@ -189,8 +189,8 @@ function parseLegacyShorthandLine(
   entries: ParsedProxyEntry[],
   errors: ParseError[]
 ): boolean {
-  // Check for user:pass@host:port format (after protocol stripped)
-  const atIdx = working.indexOf("@");
+  // Check for user:pass@host:port format (after protocol stripped); the credentials may contain @
+  const atIdx = working.lastIndexOf("@");
   if (atIdx > 0) {
     const authPart = working.slice(0, atIdx);
     const hostPart = working.slice(atIdx + 1);

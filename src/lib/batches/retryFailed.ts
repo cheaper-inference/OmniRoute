@@ -1,5 +1,18 @@
 import type { RetryPlan } from "./types";
 
+function parseCustomId(line: string): string | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(line);
+  } catch {
+    // Malformed rows cannot identify a request to retry.
+    return null;
+  }
+  if (typeof parsed !== "object" || parsed === null || !("custom_id" in parsed)) return null;
+  const id = parsed.custom_id;
+  return typeof id === "string" && id.length > 0 ? id : null;
+}
+
 /**
  * Parse the error JSONL (output of a failed batch) and return a Set of custom_ids
  * that had errors.
@@ -11,14 +24,8 @@ function parseErrorIds(errorJsonl: string): Set<string> {
   const out = new Set<string>();
   for (const line of errorJsonl.split(/\r?\n/)) {
     if (line.trim().length === 0) continue;
-    try {
-      const parsed = JSON.parse(line);
-      if (typeof parsed?.custom_id === "string" && parsed.custom_id.length > 0) {
-        out.add(parsed.custom_id);
-      }
-    } catch {
-      // Skip lines that are not valid JSON — they are not error entries
-    }
+    const id = parseCustomId(line);
+    if (id !== null) out.add(id);
   }
   return out;
 }
@@ -35,10 +42,7 @@ function parseErrorIds(errorJsonl: string): Set<string> {
  *   4. Uploading newJsonl via `POST /v1/files`
  *   5. Creating a new batch via `POST /v1/batches`
  */
-export function buildRetryPlan(input: {
-  inputJsonl: string;
-  errorJsonl: string;
-}): RetryPlan {
+export function buildRetryPlan(input: { inputJsonl: string; errorJsonl: string }): RetryPlan {
   const failed = parseErrorIds(input.errorJsonl);
 
   if (failed.size === 0) {
@@ -55,15 +59,10 @@ export function buildRetryPlan(input: {
 
   for (const line of input.inputJsonl.split(/\r?\n/)) {
     if (line.trim().length === 0) continue;
-    try {
-      const parsed = JSON.parse(line);
-      if (typeof parsed?.custom_id === "string" && failed.has(parsed.custom_id)) {
-        out.push(line);
-      } else {
-        skipped++;
-      }
-    } catch {
-      // Skip invalid JSON lines — they won't retry cleanly anyway
+    const id = parseCustomId(line);
+    if (id !== null && failed.has(id)) {
+      out.push(line);
+    } else {
       skipped++;
     }
   }

@@ -259,27 +259,6 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
   }),
   orcarouter: e5({ live: [], hasFree: undefined, freeNote: /rotating.*voucher/i }),
   paraloncloud: e5({ live: [], hasFree: true, freeNote: /250,000.*5 images.*no card/i }),
-  logfare: e5(
-    {
-      live: [
-        "logfare/auto",
-        "deepseek-v4.1-flash",
-        "deepseek-v4.1-flash-1017",
-        "stealth/psychotic-killer",
-      ].map((modelId) => ({
-        modelId,
-        freeType: "recurring-daily",
-        monthlyTokens: 60_000_000,
-        poolKey: "logfare-regular",
-        tos: "caution",
-        gates: ["discord"],
-      })),
-      unit: "requests",
-      hasFree: true,
-      freeNote: /Discord.*no card.*2,500 requests\/day.*500\/hour.*20\/minute/i,
-    },
-    { socialGated: 60_000_000 }
-  ),
   gigachat: e5(
     {
       live: [
@@ -808,6 +787,22 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
       freeNote: /verified phone number.*spare capacity.*does not count/i,
     }),
     lastWave: "N4",
+  },
+  moondream: {
+    ...e2({
+      live: [
+        {
+          modelId: "moondream3.1-9B-A2B",
+          monthlyTokens: 0,
+          freeType: "recurring-credit",
+          poolKey: "moondream",
+          tos: "caution",
+        },
+      ],
+      hasFree: true,
+      freeNote: /\$5 of credit every month/i,
+    }),
+    lastWave: "M3",
   },
   "experiential-labs": {
     ...e2({

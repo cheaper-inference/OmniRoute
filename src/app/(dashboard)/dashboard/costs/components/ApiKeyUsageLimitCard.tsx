@@ -7,6 +7,7 @@ import { Button, Toggle } from "@/shared/components";
 import Card from "@/shared/components/Card";
 import Icon from "@/shared/components/Icon";
 import NumberInput from "@/shared/components/NumberInput";
+import { createCurrencyFormatter } from "../createCurrencyFormatter";
 
 export interface ApiKeyUsageLimitPayload {
   key: {
@@ -35,15 +36,6 @@ export interface ApiKeyUsageLimitSavePayload {
   usageLimitEnabled: boolean;
   dailyUsageLimitUsd: number | null;
   weeklyUsageLimitUsd: number | null;
-}
-
-function createCurrencyFormatter(locale: string) {
-  return new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
 }
 
 function parseUsdInput(value: string): number | null {

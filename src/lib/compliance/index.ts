@@ -20,11 +20,12 @@ import {
   getCallLogsTableMaxRows,
   getProxyLogsTableMaxRows,
 } from "../logEnv";
-import { getUserDatabaseSettings } from "../db/databaseSettings";
+import { getUserDatabaseSettings, isAutoCleanupEnabled } from "../db/databaseSettings";
 import { generateRequestId, getRequestId } from "@/shared/utils/requestId";
 import { isNoLog } from "./noLog";
 import type { AuditLogFilter, AuditLogRow } from "@/domain/persistence/auditLogRepository";
 import { auditRepositories } from "../db/repositories/auditRepositories";
+import { runRetentionPassExclusive } from "../db/cleanup/retentionPassGate";
 
 /** @returns {SqliteAdapter | null} */
 function getDb() {
@@ -561,7 +562,11 @@ export function getRetentionDays() {
  *   proxyLogsMaxRows: number
  * }}
  */
-export async function cleanupExpiredLogs() {
+export function cleanupExpiredLogs() {
+  return runRetentionPassExclusive(cleanupExpiredLogsUnlocked);
+}
+
+async function cleanupExpiredLogsUnlocked() {
   const db = getDb();
   const appRetentionDays = getAppLogRetentionDays();
   const callRetentionDays = getCallLogRetentionDays();
@@ -600,8 +605,11 @@ export async function cleanupExpiredLogs() {
   const callOverride = getCallLogRetentionDaysOverride();
   const appOverride = getAppLogRetentionDaysOverride();
   let dbRetention: { usageHistory: number; callLogs: number; mcpAudit: number } | null = null;
+  // The clean-up switch stops deletion by age. The row-count limits below still apply.
+  let deleteByAge = true;
   try {
     const r = getUserDatabaseSettings().retention;
+    deleteByAge = isAutoCleanupEnabled(r);
     dbRetention = { usageHistory: r.usageHistory, callLogs: r.callLogs, mcpAudit: r.mcpAudit };
   } catch {
     /* settings table unavailable (e.g. very early startup) — keep env fallback */
@@ -629,16 +637,17 @@ export async function cleanupExpiredLogs() {
   let trimmedCallLogs = 0;
   let trimmedProxyLogs = 0;
 
-  const { deleteFromTableBeforeInBatches, deleteWholeDaysBefore, tableExists } =
-    await import("../db/cleanup/usagePurge");
+  const { deleteFromTableBeforeInBatches, tableExists } = await import("../db/cleanup/usagePurge");
 
   const deleteTableBeforeWithPartialCount = async (
     target: Parameters<typeof deleteFromTableBeforeInBatches>[0],
-    cutoffIso: string
+    cutoffIso: string,
+    batchSize?: number
   ): Promise<number> => {
     const progress = { deleted: 0 };
+    if (!deleteByAge) return 0;
     try {
-      await deleteFromTableBeforeInBatches(target, cutoffIso, { progress });
+      await deleteFromTableBeforeInBatches(target, cutoffIso, { batchSize, progress });
     } catch {
       /* table may not exist or later batch failed after earlier batches committed */
     }
@@ -648,6 +657,7 @@ export async function cleanupExpiredLogs() {
   const AUDIT_LOG_DELETE_BATCH_SIZE = 10_000;
   const deleteAuditLogsBeforeWithPartialCount = async (cutoffIso: string): Promise<number> => {
     let deleted = 0;
+    if (!deleteByAge) return 0;
     try {
       while (true) {
         const batch = auditRepositories.legacySync.deleteAuditLogRowsBefore(
@@ -666,48 +676,44 @@ export async function cleanupExpiredLogs() {
   };
 
   try {
-    if (tableExists("usage_history")) {
+    if (deleteByAge && tableExists("usage_history")) {
       // This pass runs at boot, before the periodic retention job, and the rows it
       // removes are the only source daily_usage_summary and daily_team_usage_summary
-      // are built from. Roll them up first, or that usage leaves the summaries with
-      // the rows. A rollup that fails or reports errors leaves the rows alone instead
-      // of dropping them uncounted; the next pass collects them once it can roll up.
-      // Rollup and delete share cleanupUsageHistory()'s whole-day boundary: a rollup
-      // replaces a day's totals, so deleting part of a day would let the next rollup
-      // rebuild that day from the remaining rows only.
+      // are built from. Each UTC day is rolled up into them and deleted before the next
+      // day starts, so a backlog is never held whole and a pass that stops keeps the days
+      // it finished. A rollup that fails or reports errors leaves that day's rows and
+      // every later day's alone instead of dropping them uncounted; the next pass
+      // collects them once it can roll up. Rollup and delete share
+      // cleanupUsageHistory()'s whole-day boundary: a rollup replaces a day's totals, so
+      // deleting part of a day would let the next rollup rebuild that day from the
+      // remaining rows only.
       const usageCutoffDate = usageCutoff.split("T")[0];
-      let rolledUp = false;
+      const progress = { deleted: 0 };
       try {
-        const { rollupUsageHistoryBeforeDate } = await import("../usage/aggregateHistory");
-        const rollup = await rollupUsageHistoryBeforeDate(usageCutoffDate);
-        rolledUp = rollup.errors === 0;
-        if (!rolledUp) {
-          console.error("[compliance] usage rollup reported errors; usage_history rows are kept");
-        }
+        const { archiveAndDeleteUsageHistoryBefore } = await import("../db/cleanup/usageArchive");
+        const { rollupErrors } = await archiveAndDeleteUsageHistoryBefore(
+          usageCutoffDate,
+          progress
+        );
+        // A skipped deletion is audited as partial, not success.
+        usageRollupFailed = rollupErrors > 0;
       } catch (error) {
-        console.error("[compliance] usage rollup failed; usage_history rows are kept", error);
+        usageRollupFailed = true;
+        console.error("[compliance] could not archive and delete old usage_history rows", error);
       }
-      // A skipped deletion is audited as partial, not success.
-      usageRollupFailed = !rolledUp;
-      if (rolledUp) {
-        try {
-          deletedUsage = await deleteWholeDaysBefore("usage_history", "timestamp", usageCutoffDate);
-        } catch (error) {
-          console.error("[compliance] could not delete old usage_history rows", error);
-        }
-      }
+      deletedUsage = progress.deleted;
     }
   } catch (error) {
     console.error("[compliance] could not reach usage_history", error);
   }
 
-  try {
-    const { deleteCallLogsBefore } = await import("../usage/callLogs");
-    const r2 = deleteCallLogsBefore(callCutoff);
-    deletedCallLogs = r2.deletedRows;
-  } catch {
-    /* table may not exist */
-  }
+  // Each call_logs row can also remove a body file, so its batches are smaller.
+  const CALL_LOG_DELETE_BATCH_SIZE = 500;
+  deletedCallLogs = await deleteTableBeforeWithPartialCount(
+    { table: "call_logs", column: "timestamp", cutoff: "iso" },
+    callCutoff,
+    CALL_LOG_DELETE_BATCH_SIZE
+  );
 
   deletedProxyLogs = await deleteTableBeforeWithPartialCount(
     { table: "proxy_logs", column: "timestamp", cutoff: "iso" },
@@ -730,8 +736,8 @@ export async function cleanupExpiredLogs() {
   const BATCH_SIZE = 5000;
   if (callLogsMaxRows > 0) {
     try {
-      const { trimCallLogsToMaxRows } = await import("../usage/callLogs");
-      const trimmed = trimCallLogsToMaxRows(callLogsMaxRows);
+      const { trimCallLogsToMaxRowsInBatches } = await import("../usage/callLogRotation");
+      const trimmed = await trimCallLogsToMaxRowsInBatches(callLogsMaxRows);
       trimmedCallLogs = trimmed.deletedRows;
     } catch {
       /* best effort */
@@ -779,7 +785,7 @@ export async function cleanupExpiredLogs() {
       trimmedCallLogs,
       trimmedProxyLogs,
       appRetentionDays,
-      callRetentionDays,
+      callRetentionDays: callLogRetentionDays,
       callLogsMaxRows,
       proxyLogsMaxRows,
     },
@@ -795,8 +801,84 @@ export async function cleanupExpiredLogs() {
     trimmedCallLogs,
     trimmedProxyLogs,
     appRetentionDays,
-    callRetentionDays,
+    callRetentionDays: callLogRetentionDays,
     callLogsMaxRows,
     proxyLogsMaxRows,
+  };
+}
+
+/** Delay before the post-startup retention pass starts, so the server can bind and answer first. */
+const BOOT_CLEANUP_DELAY_MS = 1_000;
+
+export interface BootCleanupHandle {
+  /** Resolves once the scheduled pass settles or cancel() prevents it from starting. */
+  done: Promise<void>;
+  cancel(): void;
+}
+
+/**
+ * Run the boot retention pass after the server has had a chance to start
+ * answering requests, instead of awaiting it inside registerNodejs() (#23792).
+ *
+ * The expired usage_history backlog is still rolled up and deleted one UTC day
+ * per pass; the pass yields between days, so startup is not held for the whole
+ * backlog (each day's rollup and delete still run synchronously on SQLite).
+ * Failures are logged, never unhandled rejections, and never fatal.
+ */
+export function scheduleBootLogCleanup(
+  options: {
+    delayMs?: number;
+    cleanup?: () => ReturnType<typeof cleanupExpiredLogs>;
+    log?: (line: string) => void;
+    warn?: (line: string) => void;
+  } = {}
+): BootCleanupHandle {
+  const delayMs = options.delayMs ?? BOOT_CLEANUP_DELAY_MS;
+  const cleanup = options.cleanup ?? cleanupExpiredLogs;
+  const log = options.log ?? ((line: string) => console.log(line));
+  const warn = options.warn ?? ((line: string) => console.warn(line));
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let settle!: () => void;
+  const done = new Promise<void>((resolve) => {
+    settle = resolve;
+  });
+
+  timer = setTimeout(() => {
+    timer = null;
+    void Promise.resolve()
+      .then(cleanup)
+      .then((cleanupResult) => {
+        if (
+          cleanupResult.deletedUsage ||
+          cleanupResult.deletedCallLogs ||
+          cleanupResult.deletedProxyLogs ||
+          cleanupResult.deletedRequestDetailLogs ||
+          cleanupResult.deletedAuditLogs ||
+          cleanupResult.deletedMcpAuditLogs
+        ) {
+          log(`[COMPLIANCE] Expired log cleanup: ${JSON.stringify(cleanupResult)}`);
+        }
+      })
+      .catch((err: unknown) => {
+        const msg = err instanceof Error ? err.message : String(err);
+        try {
+          warn(`[COMPLIANCE] Could not clean up expired logs: ${msg}`);
+        } catch {
+          // Reporting failure must never turn the detached chain into an unhandled rejection.
+        }
+      })
+      .finally(settle);
+  }, delayMs);
+  if (typeof timer.unref === "function") timer.unref();
+
+  return {
+    done,
+    cancel: () => {
+      if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+        settle();
+      }
+    },
   };
 }

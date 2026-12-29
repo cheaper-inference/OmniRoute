@@ -51,7 +51,7 @@ Kaip ir aukščiau pateiktuose sąrašuose, jis keičia tik reklamą:
 
 ## Lean katalogas (`leanCatalog`)
 
-Trečias pasirenkamas loginis parametras, pagal numatytuosius nustatymus `false`, skirtas klientams, kurie užspringsta ilgame `/v1/models` sąraše, pilname sintetinių variantų (#9418, #13562). Vienas jungiklis taikomas tik viešajam įrašui:
+Pasirenkama loginė vertė, pagal numatytuosius nustatymus `false`, skirta klientams, kurie užknisa ilgą `/v1/models` sąrašą, kuriame pilna sintetinių variantų (#9418, #13562). Vienas jungiklis taikomas tik viešajam įrašui:
 
 - `hideAutoCombos` — įtaisytieji `auto/*` deriniai nėra reklamuojami;
 - `hideNoThinkVariants` — `no-think/*` veidrodžiai nėra reklamuojami;
@@ -61,3 +61,11 @@ Trečias pasirenkamas loginis parametras, pagal numatytuosius nustatymus `false`
 Jūsų pačių deriniai lieka sąraše. Įjunkite** Nustatymai → Maršrutas → Modeliai API sąrašas** , arba su `PATCH /api/settings {"leanCatalog": true}`.
 
 Kaip ir kiti šio puslapio sąrašai, jis keičia tik reklamą: kiekvienas paslėptas ID vis tiek nukreipiamas, kai jis yra aiškiai išsiųstas, o prietaisų skydelio katalogas (`GET /api/models/catalog`) nėra susiaurintas.
+
+## Modelių pavadinimų teikėjas (`catalogProviderInName`)
+
+Pasirenkama loginė vertė, pagal numatytuosius nustatymus `false`, skirta klientams, kurie rodo tik modelio `name`, todėl negali pasakyti, į kurį tiekėją nukreipia eilutė (#20369, #4516). Kai yra `true`, kiekvienos teikėjo eilutės `name` viešajame sąraše baigiasi ` · <Provider>`, pavyzdžiui `Claude Haiku 5.5 · OpenRouter`. Šiai etiketei reikia įjungti `MODEL_CATALOG_INCLUDE_NAMES` vėliavėlę, kuri yra numatytoji. Kai ši vėliavėlė išjungta, sąrašas pašalina `name` iš kiekvienos eilutės, todėl priesaga nerodoma net tada, kai `catalogProviderInName` yra tiesa.
+
+Įjunkite** Nustatymai → Maršrutas → Modeliai API sąrašas** , arba su `PATCH /api/settings {"catalogProviderInName": true}`.
+
+Šis nustatymas pakeičia rodomus pavadinimus išsaugant modelio IDs, maršruto parinkimo ir katalogo filtrus. Jį galima įjungti nepriklausomai nuo `leanCatalog`.

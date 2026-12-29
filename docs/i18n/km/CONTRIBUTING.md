@@ -33,9 +33,9 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-ប្រើការដកប្រាក់ជាមួយនឹងមែកធាងអាស្រ័យរបស់ខ្លួនសម្រាប់ការដំឡើង។ ដើម្បីផ្គូផ្គងកំណែ npm របស់ CI សូមប្រើម្ជុលក្នុង [config/ci/toolchain.json](config/ci/toolchain.json) ។
+ប្រើការដកប្រាក់ជាមួយនឹងមែកធាងអាស្រ័យរបស់ខ្លួនសម្រាប់ការដំឡើង។ ដើម្បីផ្គូផ្គងកំណែ npm របស់ CI សូមប្រើម្ជុលក្នុង [config/ci/toolchain.json](../../../config/ci/toolchain.json) ។
 
-`setup:dev` រៀបចំ Bun ដែលអាចប្រតិបត្តិបានចាក់សោ ផ្ទៀងផ្ទាត់ពេលវេលាដំណើរការដើមដែលបានដំឡើង ធ្វើសមកាលកម្ម `.env` និងដំឡើងទំពក់ Husky ។ រៀបចំ OpenCode ដែលអាចប្រតិបត្តិបានមុនពេលដំណើរការឈុតរួមបញ្ចូលនៅក្នុងមូលដ្ឋាន។
+`setup:dev` រៀបចំ Bun ដែលអាចប្រតិបត្តិបានចាក់សោ ផ្ទៀងផ្ទាត់ពេលវេលាដំណើរការដើមដែលបានដំឡើង ធ្វើសមកាលកម្ម `.env` និងដំឡើងទំពក់ Husky ។ រៀបចំ OpenCode ដែលអាចប្រតិបត្តិបាន មុនពេលដំណើរការឈុតរួមបញ្ចូលនៅក្នុងមូលដ្ឋាន។
 
 ```bash
 node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
@@ -48,13 +48,13 @@ npm run test:integration
 
 អថេរសំខាន់ៗសម្រាប់ការអភិវឌ្ឍន៍៖
 
-| អថេរ                   | លំនាំដើមនៃការអភិវឌ្ឍន៍   | ការពិពណ៌នា                      |
-| ---------------------- | ------------------------ | ------------------------------- |
-| `PORT`                 | `20128`                  | ច្រកម៉ាស៊ីនមេ                   |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | មូលដ្ឋាន URL សម្រាប់ផ្នែកខាងមុខ |
-| `JWT_SECRET`           | (បង្កើតនៅពេលចាប់ផ្តើម)   | JWT ចុះហត្ថលេខាសម្ងាត់          |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | ពាក្យសម្ងាត់ចូលដំបូង            |
-| `APP_LOG_LEVEL`        | `info`                   | កំណត់ហេតុកម្រិតពាក្យសំដី        |
+| អថេរ                   | លំនាំដើមនៃការអភិវឌ្ឍន៍   | ការពិពណ៌នា                                                                                                                           |
+| ---------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `PORT`                 | `20128`                  | ច្រកម៉ាស៊ីនមេ                                                                                                                        |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | មូលដ្ឋាន URL សម្រាប់ផ្នែកខាងមុខ                                                                                                      |
+| `JWT_SECRET`           | (បង្កើតនៅពេលចាប់ផ្តើម)   | JWT ចុះហត្ថលេខាសម្ងាត់                                                                                                               |
+| `INITIAL_PASSWORD`     | _(មិនកំណត់)_             | ពាក្យសម្ងាត់ចាប់ផ្ដើមដំបូងជាជម្រើស; ទុកឱ្យអ្នកជំនួយការបើកដំណើរការដោយមិនកំណត់ (សញ្ញាសម្ងាត់ចាប់ផ្ដើមពេលមួយក្នុងកំណត់ហេតុបិទរង្វិលជុំ) |
+| `APP_LOG_LEVEL`        | `info`                   | កំណត់ហេតុកម្រិតពាក្យសំដី                                                                                                             |
 
 ### ការកំណត់ផ្ទាំងគ្រប់គ្រង
 
@@ -192,7 +192,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -216,7 +216,10 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 កំណត់ចំណាំគ្របដណ្តប់៖
 
 - `npm run test:coverage` ជម្រះ `coverage/` មុនពេលដំណើរការ `c8`។ វាវាស់វែងការគ្របដណ្តប់ប្រភពសម្រាប់ឈុតតេស្តឯកតាសំខាន់ មិនរាប់បញ្ចូល `tests/**` និងរួមបញ្ចូល `open-sse/**`។
-- សំណើទាញត្រូវតែរក្សាច្រកទ្វារគ្របដណ្តប់** 60%+** statements/lines/functions/branches
+- ទង់ `--check-coverage` របស់វាអនុវត្ត 60% statements/lines/functions/branches. នោះគឺជាជាន់ដាច់ខាតនៃច្បាប់រឹង 9 ក្នុង [`AGENTS.md`](../../../AGENTS.md) មិនមែនជារបារដែលសម្រេចសំណើទាញនោះទេ។
+- របារទប់ស្កាត់គឺជា ratchet គ្របដណ្តប់: រង្វាស់ `coverage.*` ក្នុង [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json) វិនិច្ឆ័យដោយ CI** គ្របដណ្តប់** ពិនិត្យ។ អានតម្លៃបច្ចុប្បន្នពីឯកសារនោះ មិនមែនមកពីឯកសារទេ៖ ការចេញផ្សាយរឹតបន្តឹងពួកវាជាមួយ `npm run quality:ratchet -- --update`។ ការរត់ដែលឆ្លងកាត់ជាន់ 60% នៅតែអាចបរាជ័យ។
+- នៅលើម៉ាស៊ីនអភិវឌ្ឍន៍ធម្មតា `npm run test:coverage` monolithic ប្រហែលជាមិនបញ្ចប់ទេ។ ឈុតទាំងមូលសរសេររាប់សិបជីហ្គាបៃនៃការគ្របដណ្តប់ V8 ឆៅ ហើយ `c8` បត់វាទាំងអស់នៅចុងបញ្ចប់នៃការរត់។ CI មិនដំណើរការវាតាមរបៀបនោះទេ។ ឯកតា shard នីមួយៗបត់ការគ្របដណ្ដប់របស់ខ្លួន ហើយការងារ Coverage រួមបញ្ចូលគ្នានូវលទ្ធផល shard ទៅជារបាយការណ៍មួយ ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), sections "Unit coverage: merged per shard" និង "The coverage ratchet runs in `test-coverage`")។
+- ដើម្បីអានលទ្ធផលដែលសម្រេចសំណើរទាញ សូមបើកវា។** គ្របដណ្តប់** ពិនិត្យ។ សេចក្តីសង្ខេបការងារមានរបាយការណ៍គ្របដណ្តប់ និងលទ្ធផល ratchet ហើយវត្ថុបុរាណ `coverage-report` មាន `coverage-summary.json` និង `coverage-report.md`។ ការងារដំណើរការតែនៅពេលដែលរាល់អង្គភាព shard រត់ និងឆ្លងកាត់។ នៅលើសំណើទាញព្រាង តាមសំណើទាញ CI ចាត់ថ្នាក់ថាមិនមានការផ្លាស់ប្តូរកូដ ឬបន្ទាប់ពី shard ក្រហម** គ្របដណ្តប់** បង្ហាញថាបានរំលងដោយមិនមានការសង្ខេបឬវត្ថុបុរាណ។ នៅលើសំណើរទាញដែលមិនមែនជាសេចក្តីព្រាងដែលផ្លាស់ប្តូរលេខកូដ និងត្រូវបានបើកពីសាខានៃឃ្លាំងនេះ**PR សេចក្តីអធិប្បាយគ្របដណ្តប់** ការងារប្រកាសរបាយការណ៍ជាមតិយោបល់។ នៅពេលដែលការគ្របដណ្តប់មិនដំណើរការ មតិនោះនិយាយថាវត្ថុបុរាណនៃការគ្របដណ្តប់គឺមិនមានទេ។
 - ប្រសិនបើ PR ផ្លាស់ប្តូរលេខកូដផលិតកម្មនៅក្នុង `src/`, `open-sse/`, `electron/`, ឬ `bin/` នោះវាត្រូវតែបន្ថែម ឬធ្វើបច្ចុប្បន្នភាពការធ្វើតេស្តស្វ័យប្រវត្តិនៅក្នុង PR ដូចគ្នា
 - `npm run coverage:report` បោះពុម្ពរបាយការណ៍លម្អិតដោយឯកសារពីដំណើរការគ្របដណ្តប់ចុងក្រោយបំផុត។
 - `npm run test:coverage:legacy` រក្សារង្វាស់ចាស់សម្រាប់ការប្រៀបធៀបជាប្រវត្តិសាស្ត្រ
@@ -224,7 +227,7 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 ### ទាញតម្រូវការសំណើ
 
-មុនពេលបើក PR សូមប្រើ [ផ្លូវមាសការរួមចំណែក](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) ដើម្បីដំណើរការរង្វិលជុំដែលផ្តោតអារម្មណ៍សម្រាប់អ្វីដែលអ្នកបានផ្លាស់ប្តូរ។ ឈុតឯកតាពេញលេញ (4 CI shards), Vitest, the** 60%+** ច្រកទ្វារគ្របដណ្តប់ ហើយការកសាងផលិតកម្មគឺជាការទទួលខុសត្រូវរបស់ CI— ដំណើរការពួកវាក្នុងមូលដ្ឋានមិនបន្ថែមសញ្ញាដែលការត្រួតពិនិត្យ PR នឹងមិនផ្តល់ឱ្យអ្នកទេ ហើយនៅលើម៉ាស៊ីនតូចៗ វាអាចឆ្អែតម៉ាស៊ីន (#8084):
+មុនពេលបើក PR សូមប្រើ [ផ្លូវមាសការរួមចំណែក](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) ដើម្បីដំណើរការរង្វិលជុំដែលផ្តោតអារម្មណ៍សម្រាប់អ្វីដែលអ្នកបានផ្លាស់ប្តូរ។ ឈុតឯកតាពេញលេញ ( sharded in CI, see [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, the coverage floor and ratchet (មើល "ការគ្របដណ្តប់" ខាងលើ) និងការកសាងផលិតកម្មគឺជាទំនួលខុសត្រូវរបស់ CI— ដែលដំណើរការពួកវាក្នុងមូលដ្ឋានបន្ថែមថាគ្មានសញ្ញាដែលការត្រួតពិនិត្យ PR នឹងមិនផ្តល់ឱ្យអ្នកទេ ហើយនៅលើម៉ាស៊ីនតូចៗ វាអាចឆ្អែតម៉ាស៊ីន): (#8084
 
 - ដំណើរការឯកសារសាកល្បងដែលគ្របដណ្តប់ការផ្លាស់ប្តូររបស់អ្នក៖ `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - រត់ `npm run lint`
@@ -425,7 +428,7 @@ docs/
 - [ ] Error responses ត្រូវបានបញ្ជូនតាមរយៈ `buildErrorBody()` / `sanitizeErrorMessage()` — មិនមាន raw stack traces នៅក្នុង response bodies ទេ (សូមមើល [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md))
 - [ ] Shell commands (`exec` / `spawn`) បញ្ជូន runtime values តាមរយៈ `env` មិនមែនតាមរយៈ string interpolation ទេ
 - [ ] inputs ទាំងអស់ត្រូវបានផ្ទៀងផ្ទាត់ដោយប្រើ Zod schemas
-- [ ] បានបន្ថែម **fragment** នៃ Changelog នៅក្រោម `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` សម្រាប់ការផ្លាស់ប្តូរដែលប៉ះពាល់ដល់អ្នកប្រើប្រាស់ (សូមមើល [`changelog.d/README.md`](./changelog.d/README.md)) — **កុំ**កែសម្រួល `CHANGELOG.md` ដោយផ្ទាល់; fragments ត្រូវបានបូកបញ្ចូលគ្នានៅពេលចេញផ្សាយ ហើយមិនបង្កឱ្យមាន conflicts រវាង PRs ទេ
+- [ ] បានបន្ថែម **fragment** នៃ Changelog នៅក្រោម `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` សម្រាប់ការផ្លាស់ប្តូរដែលប៉ះពាល់ដល់អ្នកប្រើប្រាស់ (សូមមើល [`changelog.d/README.md`](../../../changelog.d/README.md)) — **កុំ**កែសម្រួល `CHANGELOG.md` ដោយផ្ទាល់; fragments ត្រូវបានបូកបញ្ចូលគ្នានៅពេលចេញផ្សាយ ហើយមិនបង្កឱ្យមាន conflicts រវាង PRs ទេ
 - [ ] បានធ្វើបច្ចុប្បន្នភាពឯកសារ (ប្រសិនបើអាចអនុវត្តបាន)
 - [ ] មិនបានបង្កើត CodeQL / Secret-Scanning alerts ថ្មី ឬ alert នីមួយៗត្រូវបានបដិសេធដោយមានហេតុផលបច្ចេកទេសយោងទៅឯកសារ `docs/security/` ដែលពាក់ព័ន្ធ
 - [ ] Routes ដែលបង្កើត child processes (`/api/mcp/`, `/api/cli-tools/runtime/`) ត្រូវបានចាត់ថ្នាក់ជា `isLocalOnlyPath()` នៅក្នុង `src/server/authz/routeGuard.ts` — សូមមើល [ច្បាប់តឹងរ៉ឹង #15](docs/security/ROUTE_GUARD_TIERS.md)

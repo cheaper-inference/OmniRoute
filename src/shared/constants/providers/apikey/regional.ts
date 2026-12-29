@@ -141,13 +141,15 @@ export const APIKEY_PROVIDERS_REGIONAL = {
   },
   "minimax-cn": {
     id: "minimax-cn",
-    serviceKinds: ["llm"],
+    serviceKinds: ["llm", "video"],
     alias: "minimax-cn",
     name: "Minimax (China)",
     icon: "memory",
     color: "#DC2626",
     textIcon: "MC",
     website: "https://www.minimaxi.com",
+    freeNote:
+      "The terms ask for an identity check and for use within mainland China (checked 2026-12-25).",
   },
   deepseek: {
     id: "deepseek",
