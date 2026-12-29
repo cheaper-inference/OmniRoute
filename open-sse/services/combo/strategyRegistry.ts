@@ -172,7 +172,8 @@ const STRATEGY_TRAIT_OVERRIDES: Record<AnyRoutingStrategyValue, StrategyTraitOve
     // The rank is a model choice too. A session that rode out a quota exhaustion on the
     // fallback is pinned to a fallback account; once the ranked model recovers, that pin
     // must not keep the session on the fallback. It still chooses the account inside the
-    // ranked model.
+    // ranked model. A model still tied with the leader keeps its conversation: see
+    // orderTargetsByResetAwareQuota.
     stickinessRespectsModelDeck: true,
   },
   "reset-window": { ordering: "reset-window", promptCacheAffinityScope: "model" },
