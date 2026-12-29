@@ -1,6 +1,7 @@
 /**
  * Opt-in (OMNIROUTE_DEDUP_WEB_TOOLS): a Claude-client request that already carries an Exa or
- * Tavily MCP search/fetch tool does not also ship the built-in WebSearch and WebFetch tools.
+ * Tavily MCP tool does not also ship the built-in tool for the same job: search replaces
+ * WebSearch and page reading replaces WebFetch.
  * Exact tool names only; other clients, other tools and forced tool_choice are never touched.
  */
 import test, { before, after, beforeEach } from "node:test";
@@ -83,6 +84,20 @@ test("one matching MCP tool is enough, and OpenAI-shaped tools are handled", asy
     ["mcp__exa__web_search_exa"]
   );
 });
+
+for (const [kept, dropped, replacements] of [
+  ["WebFetch", "WebSearch", [EXA[0], TAVILY[0]]],
+  ["WebSearch", "WebFetch", [EXA[1], TAVILY[1]]],
+] as Array<[string, string, string[]]>) {
+  for (const replacement of replacements) {
+    test(`${replacement} alone drops ${dropped} and keeps ${kept}`, async () => {
+      assert.deepEqual(await toolNames(["WebSearch", "WebFetch", replacement]), [
+        kept,
+        replacement,
+      ]);
+    });
+  }
+}
 
 test("no Exa or Tavily tool: nothing is dropped", async () => {
   const names = ["Read", "WebSearch", "WebFetch", "mcp__other__web_search"];
