@@ -4,9 +4,9 @@
 
 ---
 
-> రౌటింగ్, కాష్, కంప్రెషన్, మెమరీ, నైపుణ్యాలు, ప్రాక్సీ, పూల్, రాడార్ మరియు కాంటెక్స్ట్ సోర్స్ ఆపరేషన్లలో 110 సాధనాలతో మోడల్ కాంటెక్స్ట్ ప్రోటోకాల్ సర్వర్.
+> రౌటింగ్, కాష్, కంప్రెషన్, మెమరీ, నైపుణ్యాలు, ప్రాక్సీ, పూల్, రాడార్ మరియు కాంటెక్స్ట్ సోర్స్ ఆపరేషన్లలో 129 సాధనాలతో మోడల్ కాంటెక్స్ట్ ప్రోటోకాల్ సర్వర్.
 >
-> Source of truth: `open-sse/mcp-server/server.ts` computes **110 unique tools** with `countUniqueMcpTools()`: 45 canonical definitions (including the six CCR lifecycle tools, the agent-skills trio, `omniroute_radar_catalog`, and `omniroute_x_search`), plus memory (3), skills (4), GitHub skills (3), pool (6), gamification (8), plugins (8), Notion (6), Obsidian (22), local corpus (3), and two RTK-only compression tools.
+> సత్యానికి మూలం: `open-sse/mcp-server/server.ts` `countUniqueMcpTools()` తో విభిన్న సాధనాల పేర్లను గణిస్తుంది. ఇది మెమరీ, నైపుణ్యాలు, ఏజెంట్ నైపుణ్యాలు, GitHub నైపుణ్యాలు, పూల్, గేమిఫికేషన్, ప్లగ్ఇన్, Notion, Obsidian, లోకల్ కార్పస్, కంప్రెషన్ మరియు రోజ్బడ్ మాడ్యూల్లతో `schemas/tools.ts` లోని కానానికల్ డెఫినిషన్లలో చేరింది. ఒకటి కంటే ఎక్కువ మాడ్యూల్లలో నిర్వచించబడిన సాధనం ఒకసారి లెక్కించబడుతుంది. ప్రస్తుత సంఖ్య కోసం, సోర్స్ చెక్అవుట్ నుండి `npm run facts -- --key=code.mcpTools` అమలు చేయండి.
 
 ## సంస్థాపన
 
@@ -41,15 +41,17 @@ omniroute mcp restart                                 # resets active sse/stream
 
 MCP సర్వర్ మూడు రవాణాలను బహిర్గతం చేస్తుంది, అన్నింటికీ ఒకే `createMcpServer()` ఫ్యాక్టరీ మద్దతు ఉంది:
 
-| రవాణా             | ఎక్కడ                                         | ఎప్పుడు ఉపయోగించాలి                                     |
-| :---------------- | :-------------------------------------------- | :------------------------------------------------------ |
-| `stdio`           | `open-sse/mcp-server/server.ts`               | IDE ఇంటిగ్రేషన్లు (Claude డెస్క్టాప్, Cursor, మొదలైనవి) |
+| రవాణా               | ఎక్కడ                                       | ఎప్పుడు ఉపయోగించాలి                               |
+| :---------------- | :----------------------------------------- | :------------------------------------------- |
+| `stdio`           | `open-sse/mcp-server/server.ts`            | IDE ఇంటిగ్రేషన్లు (Claude డెస్క్టాప్, Cursor, మొదలైనవి)  |
 | `sse`             | `httpTransport` ద్వారా`POST/GET /api/mcp/sse` | ఈవెంట్ స్ట్రీమ్ అవసరమయ్యేBrowser/agent క్లయింట్లు       |
-| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`             | బహుళ-సెషన్ HTTP క్లయింట్లు (`mcp-session-id` హెడర్)     |
+| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`          | బహుళ-సెషన్ HTTP క్లయింట్లు (`mcp-session-id` హెడర్) |
 
 సక్రియ HTTP రవాణా (`sse` లేదా `streamable-http`) `mcpTransport` సెట్టింగ్ ద్వారా ఎంచుకోబడుతుంది. ట్రాన్స్పోర్ట్లను మార్చడం వలన ఇతర రవాణాపై ఇప్పటికే ఉన్న సెషన్లు ముగుస్తాయి.
 
 ### రిమోట్ యాక్సెస్ (నిర్వహణ-స్కోప్ బైపాస్)
+
+[రోజ్బడ్ అసెట్ మరియు గేమ్ టూల్స్కు](../providers/ROSEBUD.md) మేనేజ్మెంట్ క్రెడెన్షియల్ మరియు లోకల్ లేదా LAN కాలర్ అవసరం. API కీ కనెక్షన్ పరిమితులు కూడా వర్తిస్తాయి.
 
 `/api/mcp/*` LOCAL_ONLY శ్రేణి (`src/server/authz/routeGuard.ts`)లో ఉంది. రూట్ గార్డ్ లూప్బ్యాక్ మరియు విశ్వసనీయ ప్రైవేట్-LAN పీర్లను గుర్తిస్తుంది. కాన్ఫిగర్ చేయబడిన `/api/mcp/` బైపాస్ ప్రారంభించబడినప్పుడు ఇతర క్లయింట్లు రవాణాలను చేరుకోగలరు మరియు వారు `mcp:connect`, `manage` లేదా `admin` తో `Authorization: Bearer <api-key>` ప్రదర్శిస్తారు. ప్రామాణీకరించబడిన డాష్బోర్డ్ సెషన్ కూడా ఈ బైపాస్ను సంతృప్తిపరచగలదు.
 
@@ -89,63 +91,63 @@ Claude డెస్క్టాప్, Cursor, Cline మరియు అను�
 
 ## ముఖ్యమైన సాధనాలు (14) — దశ 1
 
-| సాధనం                           | పరిధులు               | వివరణ                                                                                                                           |
-| :------------------------------ | :-------------------- | :------------------------------------------------------------------------------------------------------------------------------ |
-| `omniroute_get_health`          | `read:health`         | సమయ, మెమరీ, సర్క్యూట్ బ్రేకర్లు, రేటు పరిమితులు, కాష్ గణాంకాలు                                                                  |
-| `omniroute_list_combos`         | `read:combos`         | వ్యూహాలతో కాన్ఫిగర్ చేయబడిన అన్ని కాంబోలు (ఐచ్ఛిక కొలమానాలు)                                                                    |
-| `omniroute_get_combo_metrics`   | `read:combos`         | నిర్దిష్ట కాంబో కోసం పనితీరు కొలమానాలు                                                                                          |
-| `omniroute_switch_combo`        | `write:combos`        | కాంబోను యాక్టివేట్ చేయండి లేదా డియాక్టివేట్ చేయండి                                                                              |
-| `omniroute_create_combo`        | `write:combos`        | ఇప్పటికే ఉన్న కాంబో API ద్వారా ధృవీకరించబడిన కాంబోను సృష్టించండి                                                                |
-| `omniroute_check_quota`         | `read:quota`          | కోటా used/total, మిగిలిన శాతం, రీసెట్ సమయం, టోకెన్ ఆరోగ్యం                                                                      |
-| `omniroute_route_request`       | `execute:completions` | OmniRoute రూటింగ్ ద్వారా చాట్ పూర్తిని పంపండి                                                                                   |
-| `omniroute_cost_report`         | `read:usage`          | వ్యవధి వారీగా ఖర్చు నివేదిక (session/day/week/month)                                                                            |
-| `omniroute_list_models_catalog` | `read:models`         | సామర్థ్యాలు, స్థితి, ధరలతో పూర్తి మోడల్ కేటలాగ్                                                                                 |
-| `omniroute_radar_catalog`       | `read:radar`          | స్థానిక సంతకం రాడార్ కేటలాగ్; ఐచ్ఛిక provider/family ఫిల్టర్లు                                                                  |
-| `omniroute_tool_search`         | `read:tools`          | నమోదిత MCP కేటలాగ్ నుండి సాధనాలను కనుగొనండి                                                                                     |
-| `omniroute_web_search`          | `execute:search`      | కాన్ఫిగర్ చేయబడిన సెర్చ్ ప్రొవైడర్ల ద్వారా వెబ్ శోధన. X/Twitter. కాదు                                                           |
+| సాధనం                            | పరిధులు                | వివరణ                                                                                                      |
+| :------------------------------ | :-------------------- | :-------------------------------------------------------------------------------------------------------- |
+| `omniroute_get_health`          | `read:health`         | సమయ, మెమరీ, సర్క్యూట్ బ్రేకర్లు, రేటు పరిమితులు, కాష్ గణాంకాలు                                                           |
+| `omniroute_list_combos`         | `read:combos`         | వ్యూహాలతో కాన్ఫిగర్ చేయబడిన అన్ని కాంబోలు (ఐచ్ఛిక కొలమానాలు)                                                                |
+| `omniroute_get_combo_metrics`   | `read:combos`         | నిర్దిష్ట కాంబో కోసం పనితీరు కొలమానాలు                                                                                |
+| `omniroute_switch_combo`        | `write:combos`        | కాంబోను యాక్టివేట్ చేయండి లేదా డియాక్టివేట్ చేయండి                                                                           |
+| `omniroute_create_combo`        | `write:combos`        | ఇప్పటికే ఉన్న కాంబో API ద్వారా ధృవీకరించబడిన కాంబోను సృష్టించండి                                                           |
+| `omniroute_check_quota`         | `read:quota`          | కోటా used/total, మిగిలిన శాతం, రీసెట్ సమయం, టోకెన్ ఆరోగ్యం                                                              |
+| `omniroute_route_request`       | `execute:completions` | OmniRoute రూటింగ్ ద్వారా చాట్ పూర్తిని పంపండి                                                                        |
+| `omniroute_cost_report`         | `read:usage`          | వ్యవధి వారీగా ఖర్చు నివేదిక (session/day/week/month)                                                               |
+| `omniroute_list_models_catalog` | `read:models`         | సామర్థ్యాలు, స్థితి, ధరలతో పూర్తి మోడల్ కేటలాగ్                                                                          |
+| `omniroute_radar_catalog`       | `read:radar`          | స్థానిక సంతకం రాడార్ కేటలాగ్; ఐచ్ఛిక provider/family ఫిల్టర్లు                                                          |
+| `omniroute_tool_search`         | `read:tools`          | నమోదిత MCP కేటలాగ్ నుండి సాధనాలను కనుగొనండి                                                                         |
+| `omniroute_web_search`          | `execute:search`      | కాన్ఫిగర్ చేయబడిన సెర్చ్ ప్రొవైడర్ల ద్వారా వెబ్ శోధన. X/Twitter. కాదు                                                         |
 | `omniroute_x_search`            | `execute:search`      | xAI/SuperGrok ద్వారా Xని శోధించండి లేదా Xquik API ఫలితాల కోసం `xquik-search` ఎంచుకోండి. ఎంచుకున్న బ్యాకెండ్ కోసం ఆధారాలు అవసరం. |
 | `omniroute_web_fetch`           | `execute:search`      | కాన్ఫిగర్ చేయబడిన ఫెచ్ ప్రొవైడర్ల ద్వారా వెబ్ కంటెంట్ని పొందండి                                                                 |
 
 ## అధునాతన సాధనాలు (11) — దశ 2
 
-| సాధనం                              | పరిధులు                              | వివరణ                                                                                                 |
-| :--------------------------------- | :----------------------------------- | :---------------------------------------------------------------------------------------------------- |
-| `omniroute_simulate_route`         | `read:health`, `read:combos`         | ఫాల్బ్యాక్ ట్రీతో డ్రై-రన్ రూటింగ్ సిమ్యులేషన్                                                        |
-| `omniroute_set_budget_guard`       | `write:budget`                       | degrade/block/alert చర్యతో సెషన్ బడ్జెట్                                                              |
-| `omniroute_set_routing_strategy`   | `write:combos`                       | రన్టైమ్లో కాంబో స్ట్రాటజీని అప్డేట్ చేయండి (priority/weighted/auto/etc.)                              |
-| `omniroute_set_resilience_profile` | `write:resilience`                   | `aggressive` / `balanced` / `conservative` రెసిలెన్స్ ప్రీసెట్ను వర్తింపజేయండి                        |
-| `omniroute_test_combo`             | `execute:completions`, `read:combos` | నిజమైన అప్స్ట్రీమ్ కాల్ని ఉపయోగించి కాంబోలోని ప్రతి ప్రొవైడర్ యొక్క ప్రత్యక్ష పరీక్ష                  |
-| `omniroute_get_provider_metrics`   | `read:health`                        | p50/p95/p99 జాప్యం మరియు సర్క్యూట్ బ్రేకర్ స్థితితో ప్రతి ప్రొవైడర్ కొలమానాలు                         |
-| `omniroute_best_combo_for_task`    | `read:combos`, `read:health`         | budget/latency పరిమితులతో టాస్క్ రకం ద్వారా కాంబోని సిఫార్సు చేయండి                                   |
-| `omniroute_explain_route`          | `read:health`, `read:usage`          | అభ్యర్థనను ప్రొవైడర్కు ఎందుకు పంపారో వివరించండి (స్కోరింగ్ కారకాలు + ఫాల్బ్యాక్లు)                    |
-| `omniroute_get_session_snapshot`   | `read:usage`                         | పూర్తి సెషన్ స్నాప్షాట్: ధర, టోకెన్లు, టాప్ models/providers, లోపాలు, బడ్జెట్ గార్డ్                  |
+| సాధనం                               | పరిధులు                               | వివరణ                                                                   |
+| :--------------------------------- | :----------------------------------- | :--------------------------------------------------------------------- |
+| `omniroute_simulate_route`         | `read:health`, `read:combos`         | ఫాల్బ్యాక్ ట్రీతో డ్రై-రన్ రూటింగ్ సిమ్యులేషన్                                          |
+| `omniroute_set_budget_guard`       | `write:budget`                       | degrade/block/alert చర్యతో సెషన్ బడ్జెట్                                      |
+| `omniroute_set_routing_strategy`   | `write:combos`                       | రన్టైమ్లో కాంబో స్ట్రాటజీని అప్డేట్ చేయండి (priority/weighted/auto/etc.)               |
+| `omniroute_set_resilience_profile` | `write:resilience`                   | `aggressive` / `balanced` / `conservative` రెసిలెన్స్ ప్రీసెట్ను వర్తింపజేయండి      |
+| `omniroute_test_combo`             | `execute:completions`, `read:combos` | నిజమైన అప్స్ట్రీమ్ కాల్ని ఉపయోగించి కాంబోలోని ప్రతి ప్రొవైడర్ యొక్క ప్రత్యక్ష పరీక్ష                 |
+| `omniroute_get_provider_metrics`   | `read:health`                        | p50/p95/p99 జాప్యం మరియు సర్క్యూట్ బ్రేకర్ స్థితితో ప్రతి ప్రొవైడర్ కొలమానాలు                |
+| `omniroute_best_combo_for_task`    | `read:combos`, `read:health`         | budget/latency పరిమితులతో టాస్క్ రకం ద్వారా కాంబోని సిఫార్సు చేయండి                     |
+| `omniroute_explain_route`          | `read:health`, `read:usage`          | అభ్యర్థనను ప్రొవైడర్కు ఎందుకు పంపారో వివరించండి (స్కోరింగ్ కారకాలు + ఫాల్బ్యాక్లు)           |
+| `omniroute_get_session_snapshot`   | `read:usage`                         | పూర్తి సెషన్ స్నాప్షాట్: ధర, టోకెన్లు, టాప్ models/providers, లోపాలు, బడ్జెట్ గార్డ్         |
 | `omniroute_db_health_check`        | `read:health`, `write:resilience`    | విరిగిన కాంబో రెఫ్లు / అనాధ వరుసల వంటి డేటాబేస్ డ్రిఫ్ట్ని నిర్ధారించండి (మరియు ఐచ్ఛికంగా ఆటో-రిపేర్) |
-| `omniroute_sync_pricing`           | `pricing:write`                      | బాహ్య మూలాల నుండి ధర డేటాను సమకాలీకరించండి (LiteLLM); `dryRun` మద్దతు ఇస్తుంది                        |
+| `omniroute_sync_pricing`           | `pricing:write`                      | బాహ్య మూలాల నుండి ధర డేటాను సమకాలీకరించండి (LiteLLM); `dryRun` మద్దతు ఇస్తుంది      |
 
 ## కాష్ సాధనాలు (2)
 
-| సాధనం                   | పరిధులు       | వివరణ                                                            |
-| :---------------------- | :------------ | :--------------------------------------------------------------- |
-| `omniroute_cache_stats` | `read:cache`  | సెమాంటిక్ కాష్, ప్రాంప్ట్-కాష్ మరియు ఐడెంపోటెన్సీ గణాంకాలు       |
+| సాధనం                    | పరిధులు        | వివరణ                                            |
+| :---------------------- | :------------ | :---------------------------------------------- |
+| `omniroute_cache_stats` | `read:cache`  | సెమాంటిక్ కాష్, ప్రాంప్ట్-కాష్ మరియు ఐడెంపోటెన్సీ గణాంకాలు          |
 | `omniroute_cache_flush` | `write:cache` | ప్రపంచవ్యాప్తంగా లేదా signature/model ద్వారా కాష్ని ఫ్లష్ చేయండి |
 
 ## కుదింపు సాధనాలు (13)
 
-| సాధనం                               | పరిధులు             | వివరణ                                                                                                                              |
-| :---------------------------------- | :------------------ | :--------------------------------------------------------------------------------------------------------------------------------- |
-| `omniroute_compression_status`      | `read:compression`  | కంప్రెషన్ సెట్టింగ్లు, అనలిటిక్స్ సారాంశం మరియు కాష్-అవేర్ గణాంకాలు ( `analytics.mcpDescriptionCompression` మెటాడేటాతో సహా)        |
-| `omniroute_compression_configure`   | `write:compression` | కంప్రెషన్ మోడ్, థ్రెషోల్డ్, టార్గెట్ రేషియో, సిస్టమ్-ప్రాంప్ట్ ప్రిజర్వేషన్, MCP డిస్క్రిప్షన్ కంప్రెషన్ టోగుల్ని కాన్ఫిగర్ చేయండి |
-| `omniroute_set_compression_engine`  | `write:compression` | క్రియాశీల ఇంజిన్ (off/caveman/rtk/stacked) మరియు Caveman/RTK తీవ్రతను ఎంచుకోండి                                                    |
-| `omniroute_list_compression_combos` | `read:compression`  | కంప్రెషన్ కాంబోలు మరియు వాటి ఇంజిన్ పైప్లైన్ల పేరు పెట్టబడిన జాబితా                                                                |
-| `omniroute_compression_combo_stats` | `read:compression`  | కంప్రెషన్ కాంబో మరియు ఇంజిన్ ద్వారా సమూహం చేయబడిన విశ్లేషణలు                                                                       |
-| `omniroute_ccr_store`               | `write:compression` | బౌండెడ్ ఇన్-మెమరీ CCR స్టోర్లో కాలర్-ఐసోలేటెడ్ కంటెంట్ను స్టోర్ చేయండి మరియు మార్కర్తో పాటు `ccr://` రిఫరెన్స్ను తిరిగి ఇవ్వండి    |
-| `omniroute_ccr_retrieve`            | `read:compression`  | CCR కంటెంట్ను పూర్తిగా లేదా తల, తోక, పంక్తులు, grep మరియు గణాంకాల మోడ్లతో తిరిగి పొందండి                                           |
-| `omniroute_ccr_inspect`             | `read:compression`  | కంటెంట్ని తిరిగి ఇవ్వకుండా కాలర్ యాజమాన్యంలోని CCR మెటాడేటాను తనిఖీ చేయండి                                                         |
-| `omniroute_ccr_list`                | `read:compression`  | కాలర్ యాజమాన్యంలోని CCR బ్లాక్ల కోసం పేజీల మెటాడేటాను జాబితా చేయండి                                                                |
-| `omniroute_ccr_delete`              | `write:compression` | కాలర్ యాజమాన్యంలోని CCR బ్లాక్ని తొలగించండి                                                                                        |
-| `omniroute_ccr_stats`               | `read:compression`  | కాలర్-స్కోప్డ్ మెమరీ వినియోగం, జీవితచక్ర కౌంటర్లు మరియు స్టోర్ పరిమితులను నివేదించండి                                              |
-| `omniroute_rtk_discover`            | `read:compression`  | ఆప్ట్-ఇన్ RTK అవుట్పుట్ నమూనాలలో పునరావృత శబ్దాన్ని కనుగొనండి                                                                      |
-| `omniroute_rtk_learn`               | `read:compression`  | ఎంపిక నమూనాల నుండి సమీక్షించదగిన RTK ఫిల్టర్ డ్రాఫ్ట్ను రూపొందించండి                                                               |
+| సాధనం                                | పరిధులు              | వివరణ                                                                                              |
+| :---------------------------------- | :------------------ | :------------------------------------------------------------------------------------------------ |
+| `omniroute_compression_status`      | `read:compression`  | కంప్రెషన్ సెట్టింగ్లు, అనలిటిక్స్ సారాంశం మరియు కాష్-అవేర్ గణాంకాలు ( `analytics.mcpDescriptionCompression` మెటాడేటాతో సహా) |
+| `omniroute_compression_configure`   | `write:compression` | కంప్రెషన్ మోడ్, థ్రెషోల్డ్, టార్గెట్ రేషియో, సిస్టమ్-ప్రాంప్ట్ ప్రిజర్వేషన్, MCP డిస్క్రిప్షన్ కంప్రెషన్ టోగుల్ని కాన్ఫిగర్ చేయండి               |
+| `omniroute_set_compression_engine`  | `write:compression` | క్రియాశీల ఇంజిన్ (off/caveman/rtk/stacked) మరియు Caveman/RTK తీవ్రతను ఎంచుకోండి                              |
+| `omniroute_list_compression_combos` | `read:compression`  | కంప్రెషన్ కాంబోలు మరియు వాటి ఇంజిన్ పైప్లైన్ల పేరు పెట్టబడిన జాబితా                                                    |
+| `omniroute_compression_combo_stats` | `read:compression`  | కంప్రెషన్ కాంబో మరియు ఇంజిన్ ద్వారా సమూహం చేయబడిన విశ్లేషణలు                                                      |
+| `omniroute_ccr_store`               | `write:compression` | బౌండెడ్ ఇన్-మెమరీ CCR స్టోర్లో కాలర్-ఐసోలేటెడ్ కంటెంట్ను స్టోర్ చేయండి మరియు మార్కర్తో పాటు `ccr://` రిఫరెన్స్ను తిరిగి ఇవ్వండి         |
+| `omniroute_ccr_retrieve`            | `read:compression`  | CCR కంటెంట్ను పూర్తిగా లేదా తల, తోక, పంక్తులు, grep మరియు గణాంకాల మోడ్లతో తిరిగి పొందండి                              |
+| `omniroute_ccr_inspect`             | `read:compression`  | కంటెంట్ని తిరిగి ఇవ్వకుండా కాలర్ యాజమాన్యంలోని CCR మెటాడేటాను తనిఖీ చేయండి                                               |
+| `omniroute_ccr_list`                | `read:compression`  | కాలర్ యాజమాన్యంలోని CCR బ్లాక్ల కోసం పేజీల మెటాడేటాను జాబితా చేయండి                                                     |
+| `omniroute_ccr_delete`              | `write:compression` | కాలర్ యాజమాన్యంలోని CCR బ్లాక్ని తొలగించండి                                                                     |
+| `omniroute_ccr_stats`               | `read:compression`  | కాలర్-స్కోప్డ్ మెమరీ వినియోగం, జీవితచక్ర కౌంటర్లు మరియు స్టోర్ పరిమితులను నివేదించండి                                       |
+| `omniroute_rtk_discover`            | `read:compression`  | ఆప్ట్-ఇన్ RTK అవుట్పుట్ నమూనాలలో పునరావృత శబ్దాన్ని కనుగొనండి                                                   |
+| `omniroute_rtk_learn`               | `read:compression`  | ఎంపిక నమూనాల నుండి సమీక్షించదగిన RTK ఫిల్టర్ డ్రాఫ్ట్ను రూపొందించండి                                               |
 
 CCR entries use a two-tier store: a hot in-memory tier backed, on local non-cloud runtimes, by a durable SQLite tier (`ccr_blocks`, on by default) so a block survives eviction or a restart until its TTL runs out — except blocks over 512 KB, cloud runtimes and `COMPRESSION_CCR_DURABLE_STORE=false`, which stay memory-only. The durable write is best effort: it is dropped while 1,000 writes are already pending, and a failed SQLite write is logged, not retried, so that block is lost on restart. Each block is limited to 2 MiB, each principal to 16 MiB, and the global store to 64 MiB. Entries default to a 24-hour TTL (maximum seven days). Full MCP retrieval is limited to 256 KiB; larger blocks remain available through the ranged and grep modes. Storage, retrieval, listing, inspection, deletion, and stats are isolated by the authenticated API-key principal. Audit records contain hashes and size metadata, never content. Operator-facing details (the two markers, client prerequisites, `codemode:false`, per-tool scopes, pagination, and a diagnostic matrix) live in [Compression Engines → Prerequisites / operator guide](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
 
@@ -168,32 +170,32 @@ CCR entries use a two-tier store: a hot in-memory tier backed, on local non-clou
 
 ## 1ప్రాక్సీ సాధనాలు (3)
 
-| సాధనం                       | పరిధులు        | వివరణ                                                                                              |
-| :-------------------------- | :------------- | :------------------------------------------------------------------------------------------------- |
-| `omniroute_oneproxy_fetch`  | `read:proxies` | 1ప్రాక్సీ మార్కెట్ప్లేస్ (protocol/country/quality/limit ఫిల్టర్లు) నుండి ఉచిత ప్రాక్సీలను పొందండి |
-| `omniroute_oneproxy_rotate` | `read:proxies` | వ్యూహం ద్వారా తదుపరి అందుబాటులో ఉన్న ప్రాక్సీని పొందండి (`random` / `quality` / `sequential`)      |
+| సాధనం                        | పరిధులు         | వివరణ                                                                           |
+| :-------------------------- | :------------- | :----------------------------------------------------------------------------- |
+| `omniroute_oneproxy_fetch`  | `read:proxies` | 1ప్రాక్సీ మార్కెట్ప్లేస్ (protocol/country/quality/limit ఫిల్టర్లు) నుండి ఉచిత ప్రాక్సీలను పొందండి   |
+| `omniroute_oneproxy_rotate` | `read:proxies` | వ్యూహం ద్వారా తదుపరి అందుబాటులో ఉన్న ప్రాక్సీని పొందండి (`random` / `quality` / `sequential`) |
 | `omniroute_oneproxy_stats`  | `read:proxies` | పూల్ గణాంకాలు, సమకాలీకరణ స్థితి, ప్రోటోకాల్ మరియు దేశం ద్వారా పంపిణీ                               |
 
 ## మెమరీ సాధనాలు (3)
 
 `open-sse/mcp-server/tools/memoryTools.ts` లో నిర్వచించబడింది. Auth/scope ప్రామాణిక MCP స్కోప్ పైప్లైన్ ద్వారా అమలు చేయబడుతుంది.
 
-| సాధనం                     | పరిధులు        | వివరణ                                                                                                        |
-| :------------------------ | :------------- | :----------------------------------------------------------------------------------------------------------- |
-| `omniroute_memory_search` | `read:memory`  | టోకెన్-బడ్జెట్ అమలుతో ప్రశ్న / రకం / API కీ ద్వారా జ్ఞాపకాలను శోధించండి                                      |
-| `omniroute_memory_add`    | `write:memory` | కొత్త మెమరీ ఎంట్రీని జోడించండి (`factual` / `episodic` / `procedural` / `semantic`)                          |
+| సాధనం                      | పరిధులు         | వివరణ                                                                             |
+| :------------------------ | :------------- | :------------------------------------------------------------------------------- |
+| `omniroute_memory_search` | `read:memory`  | టోకెన్-బడ్జెట్ అమలుతో ప్రశ్న / రకం / API కీ ద్వారా జ్ఞాపకాలను శోధించండి                             |
+| `omniroute_memory_add`    | `write:memory` | కొత్త మెమరీ ఎంట్రీని జోడించండి (`factual` / `episodic` / `procedural` / `semantic`)        |
 | `omniroute_memory_clear`  | `write:memory` | API కీ కోసం జ్ఞాపకాలను క్లియర్ చేయండి, ఐచ్ఛికంగా రకం లేదా `olderThan` టైమ్స్టాంప్ ద్వారా ఫిల్టర్ చేయబడుతుంది |
 
 ## నైపుణ్య సాధనాలు (4)
 
 `open-sse/mcp-server/tools/skillTools.ts` లో నిర్వచించబడింది. `src/lib/skills/registry` + `src/lib/skills/executor`.
 
-| సాధనం                         | పరిధులు          | వివరణ                                                                                                 |
-| :---------------------------- | :--------------- | :---------------------------------------------------------------------------------------------------- |
+| సాధనం                          | పరిధులు           | వివరణ                                                                     |
+| :---------------------------- | :--------------- | :----------------------------------------------------------------------- |
 | `omniroute_skills_list`       | `read:skills`    | API కీ, పేరు లేదా ప్రారంభించబడిన స్థితి ద్వారా ఐచ్ఛిక వడపోతతో నమోదు చేయబడిన నైపుణ్యాలను జాబితా చేయండి |
-| `omniroute_skills_enable`     | `write:skills`   | ID ద్వారా నిర్దిష్ట నైపుణ్యాన్ని ప్రారంభించండి లేదా నిలిపివేయండి                                      |
-| `omniroute_skills_execute`    | `execute:skills` | అందించిన ఇన్పుట్తో నైపుణ్యాన్ని అమలు చేయండి మరియు ఎగ్జిక్యూషన్ రికార్డ్ను తిరిగి ఇవ్వండి              |
-| `omniroute_skills_executions` | `read:skills`    | ఇటీవలి నైపుణ్యం అమలు చరిత్రను జాబితా చేయండి                                                           |
+| `omniroute_skills_enable`     | `write:skills`   | ID ద్వారా నిర్దిష్ట నైపుణ్యాన్ని ప్రారంభించండి లేదా నిలిపివేయండి                                |
+| `omniroute_skills_execute`    | `execute:skills` | అందించిన ఇన్పుట్తో నైపుణ్యాన్ని అమలు చేయండి మరియు ఎగ్జిక్యూషన్ రికార్డ్ను తిరిగి ఇవ్వండి           |
+| `omniroute_skills_executions` | `read:skills`    | ఇటీవలి నైపుణ్యం అమలు చరిత్రను జాబితా చేయండి                                         |
 
 ## Notion సందర్భ మూలం (6)
 
@@ -214,30 +216,30 @@ curl http://localhost:20128/api/settings/notion
 curl -X DELETE http://localhost:20128/api/settings/notion
 ```
 
-| సాధనం                        | పరిధులు        | వివరణ                                                                   |
-| :--------------------------- | :------------- | :---------------------------------------------------------------------- |
-| `notion_search`              | `read:notion`  | అన్ని పేజీలు మరియు డేటాబేస్లలో పూర్తి-వచన శోధన                          |
-| `notion_get_page`            | `read:notion`  | దాని లక్షణాలతో ID ద్వారా పేజీని పొందండి                                 |
-| `notion_list_block_children` | `read:notion`  | పేజీ లేదా బ్లాక్ యొక్క చైల్డ్ బ్లాక్లను జాబితా చేయండి                   |
-| `notion_query_database`      | `read:notion`  | ఫిల్టర్లు, రకాలు మరియు పేజినేషన్తో డేటాబేస్ను ప్రశ్నించండి              |
-| `notion_get_database`        | `read:notion`  | ID ద్వారా డేటాబేస్ స్కీమాను పొందండి                                     |
+| సాధనం                         | పరిధులు         | వివరణ                                                 |
+| :--------------------------- | :------------- | :--------------------------------------------------- |
+| `notion_search`              | `read:notion`  | అన్ని పేజీలు మరియు డేటాబేస్లలో పూర్తి-వచన శోధన                    |
+| `notion_get_page`            | `read:notion`  | దాని లక్షణాలతో ID ద్వారా పేజీని పొందండి                           |
+| `notion_list_block_children` | `read:notion`  | పేజీ లేదా బ్లాక్ యొక్క చైల్డ్ బ్లాక్లను జాబితా చేయండి                    |
+| `notion_query_database`      | `read:notion`  | ఫిల్టర్లు, రకాలు మరియు పేజినేషన్తో డేటాబేస్ను ప్రశ్నించండి             |
+| `notion_get_database`        | `read:notion`  | ID ద్వారా డేటాబేస్ స్కీమాను పొందండి                              |
 | `notion_append_blocks`       | `write:notion` | పిల్లల బ్లాక్లను పేరెంట్ బ్లాక్కి జోడించు (ఒక అభ్యర్థనకు గరిష్టంగా 100) |
 
 ## ఏజెంట్ స్కిల్ కేటలాగ్ సాధనాలు (3)
 
 `open-sse/mcp-server/tools/agentSkillTools.ts` లో నిర్వచించబడింది. `src/lib/agentSkills/catalog` మద్దతు. ఈ సాధనాలు 45-ఎంట్రీ ఏజెంట్ స్కిల్స్ డాక్యుమెంటేషన్ కేటలాగ్ను MCP క్లయింట్లు మరియు బాహ్య ఏజెంట్లకు బహిర్గతం చేస్తాయి. పరిధి: `read:catalog`.
 
-| సాధనం                             | పరిధులు        | వివరణ                                                                                                                               |
-| :-------------------------------- | :------------- | :---------------------------------------------------------------------------------------------------------------------------------- |
-| `omniroute_agent_skills_list`     | `read:catalog` | ఐచ్ఛిక `category` (api\| cli) మరియు `area` ఫిల్టర్లతో మొత్తం 45 ఏజెంట్ నైపుణ్యాలను జాబితా చేయండి; మెటాడేటా + కవరేజీని అందిస్తుంది   |
-| `omniroute_agent_skills_get`      | `read:catalog` | కానానికల్ `id` ద్వారా ఒకే నైపుణ్యం కోసం పూర్తి మెటాడేటా + SKILL.md కంటెంట్ను పొందండి                                                |
-| `omniroute_agent_skills_coverage` | `read:catalog` | కవరేజ్ గణాంకాలు: 23 API, 21 CLI మరియు 1 కాన్ఫిగర్ నైపుణ్యాలలో ఎన్ని ఫైల్సిస్టమ్ vs కేటలాగ్ మొత్తాలలో SKILL.md ఫైల్లను కలిగి ఉన్నాయి |
+| సాధనం                              | పరిధులు         | వివరణ                                                                                                 |
+| :-------------------------------- | :------------- | :--------------------------------------------------------------------------------------------------- |
+| `omniroute_agent_skills_list`     | `read:catalog` | ఐచ్ఛిక `category` (api\| cli) మరియు `area` ఫిల్టర్లతో మొత్తం 45 ఏజెంట్ నైపుణ్యాలను జాబితా చేయండి; మెటాడేటా + కవరేజీని అందిస్తుంది |
+| `omniroute_agent_skills_get`      | `read:catalog` | కానానికల్ `id` ద్వారా ఒకే నైపుణ్యం కోసం పూర్తి మెటాడేటా + SKILL.md కంటెంట్ను పొందండి                                      |
+| `omniroute_agent_skills_coverage` | `read:catalog` | కవరేజ్ గణాంకాలు: 23 API, 21 CLI మరియు 1 కాన్ఫిగర్ నైపుణ్యాలలో ఎన్ని ఫైల్సిస్టమ్ vs కేటలాగ్ మొత్తాలలో SKILL.md ఫైల్లను కలిగి ఉన్నాయి    |
 
 పూర్తి కేటలాగ్ కోసం [AGENT-SKILLS.md](./AGENT-SKILLS.md) చూడండి మరియు బాహ్య ఏజెంట్లు దానిని ఎలా వినియోగిస్తారు.
 
 ## సంబంధిత ఫ్రేమ్వర్క్లు (v3.8.0)
 
-పైన ఉన్న MCP టూల్ ఇన్వెంటరీ (110 ప్రత్యేక సాధనాలు, `countUniqueMcpTools()` ద్వారా గణించబడింది) ఉద్దేశపూర్వకంగా రన్టైమ్ routing/cache/compression/memory/skills/proxy/context-source ఆపరేషన్లకు స్కోప్ చేయబడింది. రెండు ప్రక్కనే ఉన్న ఫ్రేమ్వర్క్లు v3.8.0లో MCP సర్వర్తో పాటుగా రవాణా చేయబడతాయి మరియు విడిగా డాక్యుమెంట్ చేయబడతాయి:
+పైన ఉన్న MCP టూల్ ఇన్వెంటరీ ( `countUniqueMcpTools()` ద్వారా లెక్కించబడుతుంది) ఉద్దేశపూర్వకంగా రన్టైమ్ routing/cache/compression/memory/skills/proxy/context-source ఆపరేషన్లకు స్కోప్ చేయబడింది. రెండు ప్రక్కనే ఉన్న ఫ్రేమ్వర్క్లు v3.8.0లో MCP సర్వర్తో పాటుగా రవాణా చేయబడతాయి మరియు విడిగా డాక్యుమెంట్ చేయబడతాయి:
 
 ### క్లౌడ్ ఏజెంట్లు
 
@@ -260,14 +262,14 @@ curl -X DELETE http://localhost:20128/api/settings/notion
 
 ## REST API ముగింపు పాయింట్లు
 
-| ఎండ్ పాయింట్           | పద్ధతి                | వివరణ                                                                                                    | ప్రమాణీకరణ              |
-| :--------------------- | :-------------------- | :------------------------------------------------------------------------------------------------------- | :---------------------- |
-| `/api/mcp/status`      | `GET`                 | సర్వర్ స్థితి: హృదయ స్పందన, HTTP రవాణా స్థితి, ఆడిట్ కార్యాచరణ సారాంశం                                   | నిర్వహణ (session/admin) |
-| `/api/mcp/tools`       | `GET`                 | టూల్ కేటలాగ్ (పేరు, వివరణ, పరిధులు, దశ, మూలాధార ముగింపు బిందువులు)                                       | నిర్వహణ                 |
-| `/api/mcp/sse`         | `GET` / `POST`        | SSE రవాణా ముగింపు స్థానం ( `mcpEnabled` + `mcpTransport === "sse"` ద్వారా గేట్ చేయబడింది)                | API కీ + స్కోప్లు       |
-| `/api/mcp/stream`      | `POST`/`GET`/`DELETE` | స్ట్రీమబుల్ HTTP రవాణా ( `mcp-session-id` హెడర్ని ఉపయోగిస్తుంది; `DELETE` సెషన్ను ముగిస్తుంది)           | API కీ + స్కోప్లు       |
+| ఎండ్ పాయింట్               | పద్ధతి                  | వివరణ                                                                                           | ప్రమాణీకరణ               |
+| :--------------------- | :-------------------- | :--------------------------------------------------------------------------------------------- | :-------------------- |
+| `/api/mcp/status`      | `GET`                 | సర్వర్ స్థితి: హృదయ స్పందన, HTTP రవాణా స్థితి, ఆడిట్ కార్యాచరణ సారాంశం                                           | నిర్వహణ (session/admin) |
+| `/api/mcp/tools`       | `GET`                 | టూల్ కేటలాగ్ (పేరు, వివరణ, పరిధులు, దశ, మూలాధార ముగింపు బిందువులు)                                        | నిర్వహణ                 |
+| `/api/mcp/sse`         | `GET` / `POST`        | SSE రవాణా ముగింపు స్థానం ( `mcpEnabled` + `mcpTransport === "sse"` ద్వారా గేట్ చేయబడింది)                   | API కీ + స్కోప్లు         |
+| `/api/mcp/stream`      | `POST`/`GET`/`DELETE` | స్ట్రీమబుల్ HTTP రవాణా ( `mcp-session-id` హెడర్ని ఉపయోగిస్తుంది; `DELETE` సెషన్ను ముగిస్తుంది)                   | API కీ + స్కోప్లు         |
 | `/api/mcp/audit`       | `GET`                 | `mcp_tool_audit` నుండి ఆడిట్ లాగ్ ఎంట్రీలు (ఫిల్టర్లు: `limit`, `offset`, `tool`, `success`, `apiKeyId`) | నిర్వహణ                 |
-| `/api/mcp/audit/stats` | `GET`                 | సమగ్ర ఆడిట్ గణాంకాలు (`totalCalls`, `successRate`, `avgDurationMs`, అగ్ర సాధనాలు)                        | నిర్వహణ                 |
+| `/api/mcp/audit/stats` | `GET`                 | సమగ్ర ఆడిట్ గణాంకాలు (`totalCalls`, `successRate`, `avgDurationMs`, అగ్ర సాధనాలు)                      | నిర్వహణ                 |
 
 మూల ఫైళ్లు: `src/app/api/mcp/{status,tools,sse,stream,audit,audit/stats}/route.ts`.
 
@@ -283,12 +285,12 @@ MCP టూల్ కాల్లు కాలర్ నుండి స్కో
 
 API కీపై`manage`, MCP సాధనంపై `read:compression` మరియు `oma_live_…` యాక్సెస్ టోకెన్పై `read` మూడు వేర్వేరు గ్రాంట్లు. పరివర్తన చెందుతున్న నిర్వహణ మార్గానికి `read` యాక్సెస్ టోకెన్ను పంపిన కాలర్లు HTTP 403 `Access token scope 'read' is insufficient; 'write' required.` పొందుతారు ఆ ర్యాంక్ `scopeSatisfies`. ఇది MCP పట్టికను సంప్రదించదు మరియు MCP సరిపోలిక దానిని సంప్రదించదు.
 
-| నేమ్స్పేస్        | క్రెడెన్షియల్                                                                | చెకర్                     | ఒక పాస్ అనుమతిస్తుంది                                       |
-| :---------------- | :--------------------------------------------------------------------------- | :------------------------ | :---------------------------------------------------------- |
-| API-కీ నిర్వహణ    | `api_keys.scopes`                                                            | `hasManageScope`          | ఆ బేరర్ కీ కోసం మేనేజ్మెంట్ REST                            |
-| API-కీ సంకలితం    | అదే శ్రేణి, ఒక ఖచ్చితమైన స్ట్రింగ్                                           | క్రింద పేర్కొన్న సహాయకుడు | ఆ ఒక్క సామర్ధ్యం మాత్రమే                                    |
-| MCP టూల్ స్కోప్లు | అదే శ్రేణి, else MCP `_meta` (HTTP/SSE మాత్రమే), else `OMNIROUTE_MCP_SCOPES` | `scopeMatches`            | ఆ సాధనం, ఒకసారి అమలు చేయడం ప్రారంభించబడింది                 |
-| యాక్సెస్ టోకెన్   | `oma_live_…`                                                                 | `scopeSatisfies`          | నిర్వహణ మార్గం దీని పద్ధతి మరియు మార్గానికి ఆ ర్యాంక్ అవసరం |
+| నేమ్స్పేస్         | క్రెడెన్షియల్                                                               | చెకర్                | ఒక పాస్ అనుమతిస్తుంది                           |
+| :------------ | :-------------------------------------------------------------------- | :----------------- | :----------------------------------------- |
+| API-కీ నిర్వహణ   | `api_keys.scopes`                                                     | `hasManageScope`   | ఆ బేరర్ కీ కోసం మేనేజ్మెంట్ REST                    |
+| API-కీ సంకలితం  | అదే శ్రేణి, ఒక ఖచ్చితమైన స్ట్రింగ్                                               | క్రింద పేర్కొన్న సహాయకుడు | ఆ ఒక్క సామర్ధ్యం మాత్రమే                          |
+| MCP టూల్ స్కోప్లు | అదే శ్రేణి, else MCP `_meta` (HTTP/SSE మాత్రమే), else `OMNIROUTE_MCP_SCOPES` | `scopeMatches`     | ఆ సాధనం, ఒకసారి అమలు చేయడం ప్రారంభించబడింది         |
+| యాక్సెస్ టోకెన్      | `oma_live_…`                                                          | `scopeSatisfies`   | నిర్వహణ మార్గం దీని పద్ధతి మరియు మార్గానికి ఆ ర్యాంక్ అవసరం |
 
 ప్రతి క్రెడెన్షియల్ని మింటింగ్ [మేనేజ్మెంట్ అథెంటికేషన్లో](../guides/MANAGEMENT-AUTH.md) కవర్ చేస్తుంది.
 
@@ -300,12 +302,12 @@ API కీపై`manage`, MCP సాధనంపై `read:compression` మరి
 
 **సంకలిత తీగలు.** ప్రతి ఒక్కటి ఖచ్చితమైన సభ్యత్వ పరీక్ష, మరియు ప్రతి ఒక్కటి `MANAGEMENT_API_KEY_SCOPES` వెలుపల ఉంటుంది.
 
-| పరిధి                          | ఒక పాస్ అనుమతిస్తుంది                                                                                                                                               |
-| :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `mcp:connect`                  | నాన్-లూప్బ్యాక్ `/api/mcp/` LOCAL_ONLY కార్వ్-అవుట్ మాత్రమే (`hasMcpConnectOrManageScope`). `manage` లేదా `admin` ఉన్న కీ ఇప్పటికీ ఆ కార్వ్-అవుట్ను పాస్ చేస్తుంది. |
+| పరిధి                            | ఒక పాస్ అనుమతిస్తుంది                                                                                                                                     |
+| :----------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mcp:connect`                  | నాన్-లూప్బ్యాక్ `/api/mcp/` LOCAL_ONLY కార్వ్-అవుట్ మాత్రమే (`hasMcpConnectOrManageScope`). `manage` లేదా `admin` ఉన్న కీ ఇప్పటికీ ఆ కార్వ్-అవుట్ను పాస్ చేస్తుంది.               |
 | `self:usage`                   | ఈ కీ కోసం`GET /api/v1/me/status` (`src/app/api/v1/me/status/route.ts`). `POST /api/keys` క్రియేట్ (`normalizeSelfServiceScopesForCreate`)లో ఈ స్కోప్ని జోడిస్తుంది. |
-| `self:account-quota`           | ఆ స్థితి పేలోడ్ (`src/lib/usage/apiKeySelfService.ts`) లోపల అప్స్ట్రీమ్ ఖాతా కోటాలు. స్థితి మార్గానికి ఇప్పటికీ `self:usage` అవసరం.                                 |
-| `policy:bypass-provider-quota` | ఈ కీ యొక్క అనుమితి కాల్లు ప్రొవైడర్-కోటా విధానాన్ని దాటవేస్తాయి (`hasProviderQuotaBypassScope` ఇన్ `src/sse/handlers/chat.ts`).                                     |
+| `self:account-quota`           | ఆ స్థితి పేలోడ్ (`src/lib/usage/apiKeySelfService.ts`) లోపల అప్స్ట్రీమ్ ఖాతా కోటాలు. స్థితి మార్గానికి ఇప్పటికీ `self:usage` అవసరం.                                             |
+| `policy:bypass-provider-quota` | ఈ కీ యొక్క అనుమితి కాల్లు ప్రొవైడర్-కోటా విధానాన్ని దాటవేస్తాయి (`hasProviderQuotaBypassScope` ఇన్ `src/sse/handlers/chat.ts`).                                              |
 
 #### సరిపోలిక
 
@@ -341,41 +343,41 @@ API కీపై`manage`, MCP సాధనంపై `read:compression` మరి
 
 స్కోప్ ఎన్ఫోర్స్మెంట్ `open-sse/mcp-server/scopeEnforcement.ts` లో కేంద్రీకృతమై ఉంది. ప్రతి సాధనానికి నిర్దిష్ట పరిధులు అవసరం:
 
-| పరిధి                 | ఉపకరణాలు                                                                                                                                                                      |
-| :-------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `read:health`         | `get_health`, `get_provider_metrics`, `simulate_route`, `explain_route`, `best_combo_for_task`, `db_health_check`                                                             |
-| `read:combos`         | `list_combos`, `get_combo_metrics`, `simulate_route`, `best_combo_for_task`, `test_combo`                                                                                     |
-| `write:combos`        | `switch_combo`, `set_routing_strategy`                                                                                                                                        |
-| `read:quota`          | `check_quota`                                                                                                                                                                 |
-| `read:usage`          | `cost_report`, `get_session_snapshot`, `explain_route`                                                                                                                        |
-| `read:models`         | `list_models_catalog`                                                                                                                                                         |
-| `execute:completions` | `route_request`, `test_combo`                                                                                                                                                 |
-| `execute:search`      | `web_search`, `x_search`, `web_fetch`                                                                                                                                         |
-| `write:budget`        | `set_budget_guard`                                                                                                                                                            |
-| `write:resilience`    | `set_resilience_profile`, `db_health_check`                                                                                                                                   |
-| `pricing:write`       | `sync_pricing`                                                                                                                                                                |
-| `read:cache`          | `cache_stats`                                                                                                                                                                 |
-| `write:cache`         | `cache_flush`                                                                                                                                                                 |
-| `read:compression`    | `compression_status`, `list_compression_combos`, `compression_combo_stats`                                                                                                    |
-| `write:compression`   | `compression_configure`, `set_compression_engine`                                                                                                                             |
-| `read:proxies`        | `oneproxy_fetch`, `oneproxy_rotate`, `oneproxy_stats`                                                                                                                         |
-| `read:notion`         | `notion_search`, `notion_get_page`, `notion_list_block_children`, `notion_query_database`, `notion_get_database`                                                              |
-| `write:notion`        | `notion_append_blocks`                                                                                                                                                        |
-| `read:memory`         | `memory_search`                                                                                                                                                               |
-| `write:memory`        | `memory_add`, `memory_clear`                                                                                                                                                  |
-| `read:skills`         | `skills_list`, `skills_executions`                                                                                                                                            |
-| `write:skills`        | `skills_enable`                                                                                                                                                               |
-| `execute:skills`      | `skills_execute`                                                                                                                                                              |
-| `read:catalog`        | `agent_skills_list`, `agent_skills_get`, `agent_skills_coverage`                                                                                                              |
-| `read:tools`          | `omniroute_tool_search`                                                                                                                                                       |
-| `read:radar`          | `omniroute_radar_catalog`                                                                                                                                                     |
-| `read:gamification`   | `gamification_profile`, `gamification_rank`, `gamification_leaderboard`, `gamification_badges`, `gamification_servers`, `gamification_anomalies`                              |
-| `write:gamification`  | `gamification_invite`, `gamification_transfer`                                                                                                                                |
-| `read:plugins`        | `plugin_list`, `plugin_executions`                                                                                                                                            |
-| `write:plugins`       | `plugin_scan`, `plugin_install`, `plugin_uninstall`, `plugin_activate`, `plugin_deactivate`, `plugin_configure`                                                               |
+| పరిధి                   | ఉపకరణాలు                                                                                                                                                                   |
+| :-------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `read:health`         | `get_health`, `get_provider_metrics`, `simulate_route`, `explain_route`, `best_combo_for_task`, `db_health_check`                                                         |
+| `read:combos`         | `list_combos`, `get_combo_metrics`, `simulate_route`, `best_combo_for_task`, `test_combo`                                                                                 |
+| `write:combos`        | `switch_combo`, `set_routing_strategy`                                                                                                                                    |
+| `read:quota`          | `check_quota`                                                                                                                                                             |
+| `read:usage`          | `cost_report`, `get_session_snapshot`, `explain_route`                                                                                                                    |
+| `read:models`         | `list_models_catalog`                                                                                                                                                     |
+| `execute:completions` | `route_request`, `test_combo`                                                                                                                                             |
+| `execute:search`      | `web_search`, `x_search`, `web_fetch`                                                                                                                                     |
+| `write:budget`        | `set_budget_guard`                                                                                                                                                        |
+| `write:resilience`    | `set_resilience_profile`, `db_health_check`                                                                                                                               |
+| `pricing:write`       | `sync_pricing`                                                                                                                                                            |
+| `read:cache`          | `cache_stats`                                                                                                                                                             |
+| `write:cache`         | `cache_flush`                                                                                                                                                             |
+| `read:compression`    | `compression_status`, `list_compression_combos`, `compression_combo_stats`                                                                                                |
+| `write:compression`   | `compression_configure`, `set_compression_engine`                                                                                                                         |
+| `read:proxies`        | `oneproxy_fetch`, `oneproxy_rotate`, `oneproxy_stats`                                                                                                                     |
+| `read:notion`         | `notion_search`, `notion_get_page`, `notion_list_block_children`, `notion_query_database`, `notion_get_database`                                                          |
+| `write:notion`        | `notion_append_blocks`                                                                                                                                                    |
+| `read:memory`         | `memory_search`                                                                                                                                                           |
+| `write:memory`        | `memory_add`, `memory_clear`                                                                                                                                              |
+| `read:skills`         | `skills_list`, `skills_executions`                                                                                                                                        |
+| `write:skills`        | `skills_enable`                                                                                                                                                           |
+| `execute:skills`      | `skills_execute`                                                                                                                                                          |
+| `read:catalog`        | `agent_skills_list`, `agent_skills_get`, `agent_skills_coverage`                                                                                                          |
+| `read:tools`          | `omniroute_tool_search`                                                                                                                                                   |
+| `read:radar`          | `omniroute_radar_catalog`                                                                                                                                                 |
+| `read:gamification`   | `gamification_profile`, `gamification_rank`, `gamification_leaderboard`, `gamification_badges`, `gamification_servers`, `gamification_anomalies`                          |
+| `write:gamification`  | `gamification_invite`, `gamification_transfer`                                                                                                                            |
+| `read:plugins`        | `plugin_list`, `plugin_executions`                                                                                                                                        |
+| `write:plugins`       | `plugin_scan`, `plugin_install`, `plugin_uninstall`, `plugin_activate`, `plugin_deactivate`, `plugin_configure`                                                           |
 | `read:obsidian`       | 13 రీడ్ టూల్స్ — `obsidian_list_vault`, `obsidian_read_note`, `obsidian_search_simple`, `obsidian_search_structured`, `obsidian_get_periodic_note`, `obsidian_sync_status`, … |
 | `write:obsidian`      | 9 రైట్ టూల్స్ — `obsidian_write_note`, `obsidian_append_note`, `obsidian_patch_note`, `obsidian_move_note`, `obsidian_delete_note`, `obsidian_sync_trigger`, …                |
-| `read:local-corpus`   | `local_corpus_search`, `local_corpus_read`, `local_corpus_status`                                                                                                             |
+| `read:local-corpus`   | `local_corpus_search`, `local_corpus_read`, `local_corpus_status`                                                                                                         |
 
 వైల్డ్కార్డ్ స్కోప్లకు మద్దతు ఉంది: `read:*` అన్ని రీడ్-స్కోప్లను మంజూరు చేస్తుంది, `*` పూర్తి యాక్సెస్ను మంజూరు చేస్తుంది.
 
@@ -393,19 +395,19 @@ HTTP/SSE కంటే, `open-sse/mcp-server/httpTransport.ts` ఇప్పుడ
 
 ## ఎన్విరాన్మెంట్ వేరియబుల్స్
 
-| వేరియబుల్                               | డిఫాల్ట్                                           | ప్రయోజనం                                                                                                                                                                                                                                         |
-| :-------------------------------------- | :------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`                           | బేస్ URL MCP సర్వర్ OmniRoute అంతర్గత APIs కి కాల్ చేస్తున్నప్పుడు ఉపయోగిస్తుంది                                                                                                                                                                 |
-| `OMNIROUTE_API_KEY`                     | (ఖాళీ)                                             | API కీ అంతర్గత API కాల్లకు `Authorization: Bearer` గా ఫార్వార్డ్ చేయబడింది                                                                                                                                                                       |
+| వేరియబుల్                                  | డిఫాల్ట్                                    | ప్రయోజనం                                                                                                                                                                                          |
+| :-------------------------------------- | :-------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`                | బేస్ URL MCP సర్వర్ OmniRoute అంతర్గత APIs కి కాల్ చేస్తున్నప్పుడు ఉపయోగిస్తుంది                                                                                                                                |
+| `OMNIROUTE_API_KEY`                     | (ఖాళీ)                                    | API కీ అంతర్గత API కాల్లకు `Authorization: Bearer` గా ఫార్వార్డ్ చేయబడింది                                                                                                                                   |
 | `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` ( `"true"` మాత్రమే దీన్ని ప్రారంభిస్తుంది) | గ్లోబల్ టూల్-స్కోప్ తనిఖీలను ప్రారంభిస్తుంది; తిరస్కరణల లాగ్ `scope_denied:<reason>`. లూప్బ్యాక్లో కూడా `manage`/`admin` లేని పర్-కీ `authInfo` తో HTTP/SSE కాలర్ల కోసం తనిఖీలు ఎల్లప్పుడూ అమలు చేయబడతాయి. ఇతర ప్రవాహాలు ఈ జెండాను ఉపయోగిస్తాయి. |
-| `OMNIROUTE_MCP_SCOPES`                  | (ఖాళీ)                                             | డిఫాల్ట్గా "అందుబాటులో" పరిగణించబడే స్కోప్ల కామాతో వేరు చేయబడిన అనుమతి జాబితా (కాలర్ దాని స్వంత స్కోప్లను అందించనప్పుడు ఉపయోగించబడుతుంది)                                                                                                        |
-| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | ( = ని అన్సెట్ చేయి)                               | `0/false/off/no` కి సెట్ చేసినప్పుడు, రిజిస్ట్రేషన్ సమయంలో MCP వివరణ కుదింపును నిలిపివేస్తుంది                                                                                                                                                   |
-| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | ( = ని అన్సెట్ చేయి)                               | పైన పేర్కొన్న అదే టోగుల్ కోసం ప్రత్యామ్నాయ మారుపేరు                                                                                                                                                                                              |
-| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                                            | అంతర్గత నిర్వహణ రీడ్ల కోసం బడ్జెట్ను రద్దు చేయండి (ఆరోగ్యం, స్థితిస్థాపకత, కాంబోలు, కోటా, వినియోగం)                                                                                                                                              |
-| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                                            | ప్రొవైడర్ (`route_request`, `web_search`, `web_fetch`) కోసం వేచి ఉండే హాప్ల కోసం బడ్జెట్ను రద్దు చేయండి                                                                                                                                          |
-| `MCP_TOOL_DENY`                         | ( = ఏ ఫిల్టర్ను సెట్ చేయవద్దు)                     | `tools/list` నుండి డ్రాప్ చేయడానికి కామాతో వేరు చేయబడిన సాధనాల పేర్లు (టూల్-కార్డినాలిటీ తగ్గింపు — క్రింద చూడండి)                                                                                                                               |
-| `MCP_TOOL_ALLOW`                        | ( = ఏ ఫిల్టర్ను సెట్ చేయవద్దు)                     | ప్రత్యేకంగా ఉంచడానికి కామాతో వేరు చేయబడిన సాధనం పేర్లు (అనుమతి-జాబితా మోడ్ — క్రింద చూడండి)                                                                                                                                                      |
-| `DATA_DIR`                              | `~/.omniroute`                                     | హృదయ స్పందన ఫైల్ `${DATA_DIR}/runtime/mcp-heartbeat.json` కి వ్రాయబడింది                                                                                                                                                                         |
+| `OMNIROUTE_MCP_SCOPES`                  | (ఖాళీ)                                    | డిఫాల్ట్గా "అందుబాటులో" పరిగణించబడే స్కోప్ల కామాతో వేరు చేయబడిన అనుమతి జాబితా (కాలర్ దాని స్వంత స్కోప్లను అందించనప్పుడు ఉపయోగించబడుతుంది)                                                                                           |
+| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | ( = ని అన్సెట్ చేయి)                          | `0/false/off/no` కి సెట్ చేసినప్పుడు, రిజిస్ట్రేషన్ సమయంలో MCP వివరణ కుదింపును నిలిపివేస్తుంది                                                                                                                       |
+| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | ( = ని అన్సెట్ చేయి)                          | పైన పేర్కొన్న అదే టోగుల్ కోసం ప్రత్యామ్నాయ మారుపేరు                                                                                                                                                             |
+| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                                 | అంతర్గత నిర్వహణ రీడ్ల కోసం బడ్జెట్ను రద్దు చేయండి (ఆరోగ్యం, స్థితిస్థాపకత, కాంబోలు, కోటా, వినియోగం)                                                                                                                       |
+| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                                 | ప్రొవైడర్ (`route_request`, `web_search`, `web_fetch`) కోసం వేచి ఉండే హాప్ల కోసం బడ్జెట్ను రద్దు చేయండి                                                                                                          |
+| `MCP_TOOL_DENY`                         | ( = ఏ ఫిల్టర్ను సెట్ చేయవద్దు)                 | `tools/list` నుండి డ్రాప్ చేయడానికి కామాతో వేరు చేయబడిన సాధనాల పేర్లు (టూల్-కార్డినాలిటీ తగ్గింపు — క్రింద చూడండి)                                                                                                            |
+| `MCP_TOOL_ALLOW`                        | ( = ఏ ఫిల్టర్ను సెట్ చేయవద్దు)                 | ప్రత్యేకంగా ఉంచడానికి కామాతో వేరు చేయబడిన సాధనం పేర్లు (అనుమతి-జాబితా మోడ్ — క్రింద చూడండి)                                                                                                                              |
+| `DATA_DIR`                              | `~/.omniroute`                          | హృదయ స్పందన ఫైల్ `${DATA_DIR}/runtime/mcp-heartbeat.json` కి వ్రాయబడింది                                                                                                                                |
 
 ---
 
@@ -424,11 +426,11 @@ MCP టూల్, ప్రాంప్ట్ మరియు రిసోర్
 
 వివరణ కుదింపు ప్రతి సాధనం యొక్క మెటాడేటాను తగ్గిస్తుంది;** సాధనం-కార్డినాలిటీ తగ్గింపు** _ఎన్ని_ సాధనాలు అన్నీ ప్రకటించబడ్డాయి తగ్గించడం ద్వారా ఒక అడుగు ముందుకు వెళుతుంది. `tools/list` మానిఫెస్ట్లో తక్కువ సాధనాలను ప్రకటించడం వలన టూల్ కేటలాగ్ ("లేయర్ 5" కంప్రెషన్) కోసం క్లయింట్ మోడల్ చెల్లించే ప్రతి అభ్యర్థన టోకెన్ ధరను తగ్గిస్తుంది. అమలు అనేది `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`)లో స్వచ్ఛమైన, స్థితిలేని ఫిల్టర్, `createMcpServer()` (`open-sse/mcp-server/server.ts`)లోని రిజిస్ట్రేషన్ లూప్లోకి వైర్ చేయబడింది.
 
-**ఆప్ట్-ఇన్, డిఫాల్ట్గా ఆఫ్.** కనీసం రెండు ఎన్విరాన్మెంట్ వేరియబుల్స్లో ఒకటి సెట్ చేయబడినప్పుడు మాత్రమే ఫిల్టర్ రన్ అవుతుంది; ఏ సెట్ లేకుండా, మొత్తం 110 సాధనాలు మారకుండా ప్రకటించబడ్డాయి.
+**ఆప్ట్-ఇన్, డిఫాల్ట్గా ఆఫ్.** కనీసం రెండు ఎన్విరాన్మెంట్ వేరియబుల్స్లో ఒకటి సెట్ చేయబడినప్పుడు మాత్రమే ఫిల్టర్ రన్ అవుతుంది; ఏ సెట్ లేకుండా, మొత్తం 129 సాధనాలు మారకుండా ప్రకటించబడ్డాయి.
 
-| వేరియబుల్        | మోడ్                                                                                                   |
-| :--------------- | :----------------------------------------------------------------------------------------------------- |
-| `MCP_TOOL_DENY`  | `tools/list` నుండి ఎల్లప్పుడూ తొలగించబడే — కామాతో వేరు చేయబడిన సాధనాల పేర్లను బ్లాక్లిస్ట్ చేయండి      |
+| వేరియబుల్           | మోడ్                                                                        |
+| :--------------- | :------------------------------------------------------------------------ |
+| `MCP_TOOL_DENY`  | `tools/list` నుండి ఎల్లప్పుడూ తొలగించబడే — కామాతో వేరు చేయబడిన సాధనాల పేర్లను బ్లాక్లిస్ట్ చేయండి |
 | `MCP_TOOL_ALLOW` | అనుమతించు-జాబితా — కామాతో వేరు చేయబడిన సాధనం పేర్లు; ఇవి మాత్రమే మనుగడలో ఉన్నాయి, మిగతావన్నీ పడిపోయాయి |
 
 `deny` `allow` కంటే ప్రాధాన్యతనిస్తుంది. పేర్లు కామాతో వేరు చేయబడ్డాయి, కత్తిరించబడ్డాయి మరియు ఖాళీ ఎంట్రీలు విస్మరించబడతాయి. ఉదాహరణలు:
@@ -483,32 +485,32 @@ stdio రవాణా ప్రతి 5 సెకన్లకు `${DATA_DIR}/ru
 
 ## ఫైళ్లు
 
-| ఫైల్                                                                     | ప్రయోజనం                                                                       |
-| :----------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
-| `open-sse/mcp-server/server.ts`                                          | MCP సర్వర్ ఫ్యాక్టరీ, stdio ఎంట్రీ పాయింట్, స్కోప్డ్ టూల్ రిజిస్ట్రేషన్లు      |
-| `open-sse/mcp-server/httpTransport.ts`                                   | SSE + స్ట్రీమబుల్ HTTP రవాణా (సెషన్ నిర్వహణ)                                   |
-| `open-sse/mcp-server/scopeEnforcement.ts`                                | టూల్ స్కోప్ మూల్యాంకనం మరియు కాలర్ రిజల్యూషన్                                  |
-| `open-sse/mcp-server/audit.ts`                                           | టూల్ కాల్ ఆడిట్ లాగింగ్ (`mcp_tool_audit`)                                     |
-| `open-sse/mcp-server/runtimeHeartbeat.ts`                                | stdio హార్ట్బీట్ రైటర్ (`mcp-heartbeat.json`)                                  |
-| `open-sse/mcp-server/descriptionCompressor.ts`                           | సాధనం / ప్రాంప్ట్ / వనరుల రిజిస్ట్రీల కోసం వివరణ కుదింపు                       |
-| `open-sse/mcp-server/schemas/tools.ts`                                   | Zod స్కీమాస్ + టూల్ రిజిస్ట్రీ (`MCP_TOOLS`, 45 ఎంట్రీలు)                      |
-| `open-sse/mcp-server/tools/advancedTools.ts`                             | దశ 2 + కాష్ + 1ప్రాక్సీ టూల్ హ్యాండ్లర్లు                                      |
-| `open-sse/mcp-server/tools/compressionTools.ts`                          | కంప్రెషన్ టూల్ హ్యాండ్లర్లు                                                    |
-| `open-sse/mcp-server/tools/memoryTools.ts`                               | మెమరీ టూల్ నిర్వచనాలు (3 సాధనాలు)                                              |
-| `open-sse/mcp-server/tools/skillTools.ts`                                | నైపుణ్య సాధనాల నిర్వచనాలు (4 సాధనాలు)                                          |
-| `open-sse/mcp-server/tools/notionTools.ts`                               | Notion సందర్భోచిత మూల సాధనం నిర్వచనాలు (6 సాధనాలు)                             |
-| `open-sse/mcp-server/tools/gamificationTools.ts`                         | గేమిఫికేషన్ సాధనం నిర్వచనాలు (8 సాధనాలు)                                       |
-| `open-sse/mcp-server/tools/pluginTools.ts`                               | ప్లగిన్ నమోదు మరియు నిర్వహణ సాధనాలు (8 సాధనాలు)                                |
-| `src/app/api/mcp/status/route.ts`                                        | `/api/mcp/status` ముగింపు స్థానం                                               |
-| `src/app/api/mcp/tools/route.ts`                                         | `/api/mcp/tools` ముగింపు స్థానం                                                |
-| `src/app/api/mcp/sse/route.ts`                                           | `/api/mcp/sse` SSE రవాణా మార్గం                                                |
-| `src/app/api/mcp/stream/route.ts`                                        | `/api/mcp/stream` స్ట్రీమబుల్ HTTP రవాణా మార్గం                                |
-| `src/app/api/mcp/audit/route.ts`                                         | `/api/mcp/audit` ఆడిట్ లాగ్ ప్రశ్న                                             |
-| `src/app/api/mcp/audit/stats/route.ts`                                   | `/api/mcp/audit/stats` సమగ్ర ఆడిట్ కొలమానాలు                                   |
+| ఫైల్                                                                       | ప్రయోజనం                                                          |
+| :----------------------------------------------------------------------- | :-------------------------------------------------------------- |
+| `open-sse/mcp-server/server.ts`                                          | MCP సర్వర్ ఫ్యాక్టరీ, stdio ఎంట్రీ పాయింట్, స్కోప్డ్ టూల్ రిజిస్ట్రేషన్లు             |
+| `open-sse/mcp-server/httpTransport.ts`                                   | SSE + స్ట్రీమబుల్ HTTP రవాణా (సెషన్ నిర్వహణ)                              |
+| `open-sse/mcp-server/scopeEnforcement.ts`                                | టూల్ స్కోప్ మూల్యాంకనం మరియు కాలర్ రిజల్యూషన్                               |
+| `open-sse/mcp-server/audit.ts`                                           | టూల్ కాల్ ఆడిట్ లాగింగ్ (`mcp_tool_audit`)                              |
+| `open-sse/mcp-server/runtimeHeartbeat.ts`                                | stdio హార్ట్బీట్ రైటర్ (`mcp-heartbeat.json`)                          |
+| `open-sse/mcp-server/descriptionCompressor.ts`                           | సాధనం / ప్రాంప్ట్ / వనరుల రిజిస్ట్రీల కోసం వివరణ కుదింపు                     |
+| `open-sse/mcp-server/schemas/tools.ts`                                   | Zod స్కీమాస్ + టూల్ రిజిస్ట్రీ (`MCP_TOOLS`, 45 ఎంట్రీలు)                   |
+| `open-sse/mcp-server/tools/advancedTools.ts`                             | దశ 2 + కాష్ + 1ప్రాక్సీ టూల్ హ్యాండ్లర్లు                                  |
+| `open-sse/mcp-server/tools/compressionTools.ts`                          | కంప్రెషన్ టూల్ హ్యాండ్లర్లు                                             |
+| `open-sse/mcp-server/tools/memoryTools.ts`                               | మెమరీ టూల్ నిర్వచనాలు (3 సాధనాలు)                                       |
+| `open-sse/mcp-server/tools/skillTools.ts`                                | నైపుణ్య సాధనాల నిర్వచనాలు (4 సాధనాలు)                                    |
+| `open-sse/mcp-server/tools/notionTools.ts`                               | Notion సందర్భోచిత మూల సాధనం నిర్వచనాలు (6 సాధనాలు)                       |
+| `open-sse/mcp-server/tools/gamificationTools.ts`                         | గేమిఫికేషన్ సాధనం నిర్వచనాలు (8 సాధనాలు)                                   |
+| `open-sse/mcp-server/tools/pluginTools.ts`                               | ప్లగిన్ నమోదు మరియు నిర్వహణ సాధనాలు (8 సాధనాలు)                            |
+| `src/app/api/mcp/status/route.ts`                                        | `/api/mcp/status` ముగింపు స్థానం                                   |
+| `src/app/api/mcp/tools/route.ts`                                         | `/api/mcp/tools` ముగింపు స్థానం                                    |
+| `src/app/api/mcp/sse/route.ts`                                           | `/api/mcp/sse` SSE రవాణా మార్గం                                     |
+| `src/app/api/mcp/stream/route.ts`                                        | `/api/mcp/stream` స్ట్రీమబుల్ HTTP రవాణా మార్గం                         |
+| `src/app/api/mcp/audit/route.ts`                                         | `/api/mcp/audit` ఆడిట్ లాగ్ ప్రశ్న                                    |
+| `src/app/api/mcp/audit/stats/route.ts`                                   | `/api/mcp/audit/stats` సమగ్ర ఆడిట్ కొలమానాలు                          |
 | `src/lib/notion/api.ts`                                                  | Notion REST API క్లయింట్ (మళ్లీ ప్రయత్నించండి, గడువు ముగిసింది, లోపం వర్గీకరణ) |
-| `src/lib/db/notion.ts`                                                   | Notion టోకెన్ పెర్సిస్టెన్స్ (`key_value` పట్టిక)                              |
-| `src/app/api/settings/notion/route.ts`                                   | Notion సెట్టింగ్లు API (GET/POST/DELETE)                                       |
-| `src/app/(dashboard)/dashboard/endpoint/components/NotionSourceCard.tsx` | Notion టోకెన్ నిర్వహణ UI                                                       |
-| `tests/unit/notion-api.test.ts`                                          | Notion API క్లయింట్ పరీక్షలు (7)                                               |
-| `tests/unit/notion-tools.test.ts`                                        | Notion టూల్స్ స్కోప్ ఎన్ఫోర్స్మెంట్ పరీక్షలు (10)                              |
-| `tests/unit/db/notion.test.mjs`                                          | Notion DB మాడ్యూల్ పరీక్షలు (3)                                                |
+| `src/lib/db/notion.ts`                                                   | Notion టోకెన్ పెర్సిస్టెన్స్ (`key_value` పట్టిక)                           |
+| `src/app/api/settings/notion/route.ts`                                   | Notion సెట్టింగ్లు API (GET/POST/DELETE)                            |
+| `src/app/(dashboard)/dashboard/endpoint/components/NotionSourceCard.tsx` | Notion టోకెన్ నిర్వహణ UI                                             |
+| `tests/unit/notion-api.test.ts`                                          | Notion API క్లయింట్ పరీక్షలు (7)                                     |
+| `tests/unit/notion-tools.test.ts`                                        | Notion టూల్స్ స్కోప్ ఎన్ఫోర్స్మెంట్ పరీక్షలు (10)                            |
+| `tests/unit/db/notion.test.mjs`                                          | Notion DB మాడ్యూల్ పరీక్షలు (3)                                      |

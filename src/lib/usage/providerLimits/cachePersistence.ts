@@ -7,6 +7,7 @@ import {
 import { invalidateCodexQuotaCache } from "@omniroute/open-sse/services/codexQuotaFetcher.ts";
 import { mergeProviderLimitsCacheEntry, toProviderLimitsCacheEntry } from "../providerLimitsCache";
 import type { ProviderConnectionLike } from "./credentialRefresh";
+import { resyncKiroCatalogOnPlanChange } from "./kiroPlanResync";
 
 type JsonRecord = Record<string, unknown>;
 type SyncSource = "manual" | "scheduled";
@@ -156,6 +157,7 @@ export function persistMergedProviderLimitsCache(
     appServer?.appServerBinding,
     appServer?.appServerAccountKey
   );
+  resyncKiroCatalogOnPlanChange(connection.provider, connectionId, previous?.plan, cache.plan);
   if (
     typeof stored.resetCreditRedemptionAvailable === "boolean" ||
     typeof cache.resetCreditRedemptionAvailable === "boolean"

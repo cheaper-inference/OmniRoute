@@ -1,5 +1,7 @@
 import { getProviderConnections } from "@/lib/db/providers";
 import { getSyncedAvailableModels, getCustomModels } from "@/lib/db/models";
+import { getCachedProviderNodes } from "@/lib/db/readCache";
+import { inferKnownEmbeddingDimensions } from "@/lib/providerModels/modelDiscovery";
 import {
   EMBEDDING_PROVIDERS,
   getEmbeddingProvider,
@@ -32,8 +34,96 @@ function getProviderBaseUrl(providerSpecificData: unknown): string | undefined {
   return undefined;
 }
 
+interface OptionModelRow {
+  id: string;
+  name?: string;
+  source?: string;
+  modelType?: string;
+  apiFormat?: string;
+  supportedEndpoints?: unknown;
+  endpointCapabilitySource?: string;
+  dimensions?: number;
+  inputTokenLimit?: number;
+  supportedInputTypes?: string[];
+}
+
+function hasOperatorNonEmbeddingOverride(row: OptionModelRow): boolean {
+  const isOperatorOverride =
+    row.endpointCapabilitySource === "operator" || row.source === "endpoint-override";
+  if (!isOperatorOverride) return false;
+  if (Array.isArray(row.supportedEndpoints)) {
+    return !row.supportedEndpoints.includes("embeddings");
+  }
+  return (
+    (typeof row.modelType === "string" && row.modelType !== "embedding") ||
+    (typeof row.apiFormat === "string" && row.apiFormat !== "embeddings")
+  );
+}
+
+function isEmbeddingModelRow(row: OptionModelRow, existing: boolean): boolean {
+  if (row.endpointCapabilitySource === "operator" && Array.isArray(row.supportedEndpoints)) {
+    return row.supportedEndpoints.includes("embeddings");
+  }
+  if (existing) return true;
+  if (row.modelType === "embedding" || row.apiFormat === "embeddings") return true;
+  return Array.isArray(row.supportedEndpoints) && row.supportedEndpoints.includes("embeddings");
+}
+
+function mergeEmbeddingModelRows(
+  modelsMap: Map<string, AvailableEmbeddingModelOption>,
+  providerId: string,
+  rows: OptionModelRow[]
+): void {
+  for (const row of rows) {
+    if (hasOperatorNonEmbeddingOverride(row)) {
+      modelsMap.delete(row.id);
+      continue;
+    }
+    const existing = modelsMap.get(row.id);
+    if (!isEmbeddingModelRow(row, !!existing)) continue;
+    modelsMap.set(row.id, {
+      id: `${providerId}/${row.id}`,
+      rawId: row.id,
+      name: row.name || existing?.name || row.id,
+      dimensions: row.dimensions || existing?.dimensions || inferKnownEmbeddingDimensions(row.id),
+      maxTokens: row.inputTokenLimit || existing?.maxTokens,
+      supportedInputTypes: row.supportedInputTypes || existing?.supportedInputTypes || ["text"],
+    });
+  }
+}
+
+async function readSafeModels(loader: () => Promise<OptionModelRow[]>): Promise<OptionModelRow[]> {
+  try {
+    const rows = await loader();
+    return Array.isArray(rows) ? rows : [];
+  } catch {
+    return [];
+  }
+}
+
+async function buildNodeBaseUrlMap(): Promise<Map<string, string>> {
+  const providerNodes = (await getCachedProviderNodes().catch(() => [])) as Array<{
+    id?: string;
+    baseUrl?: string;
+  }>;
+  const nodeBaseUrlById = new Map<string, string>();
+  for (const node of providerNodes) {
+    if (
+      typeof node?.id === "string" &&
+      typeof node?.baseUrl === "string" &&
+      node.baseUrl.trim().length > 0
+    ) {
+      nodeBaseUrlById.set(node.id, node.baseUrl.trim());
+    }
+  }
+  return nodeBaseUrlById;
+}
+
 export async function getEmbeddingOptions(): Promise<EmbeddingProviderOption[]> {
-  const connections = await getProviderConnections().catch(() => []);
+  const [connections, nodeBaseUrlById] = await Promise.all([
+    getProviderConnections().catch(() => []),
+    buildNodeBaseUrlMap(),
+  ]);
   const connectionsByProvider = new Map<string, typeof connections>();
 
   for (const conn of connections) {
@@ -65,12 +155,11 @@ export async function getEmbeddingOptions(): Promise<EmbeddingProviderOption[]> 
     const configuredBaseUrl = activeConn
       ? getProviderBaseUrl(activeConn.providerSpecificData)
       : undefined;
-    const baseUrl = configuredBaseUrl || curated?.baseUrl;
+    const baseUrl = configuredBaseUrl || nodeBaseUrlById.get(providerId) || curated?.baseUrl;
 
     // Collect models for this provider
     const modelsMap = new Map<string, AvailableEmbeddingModelOption>();
 
-    // 1. Add curated models from embedding registry
     if (curated?.models) {
       for (const m of curated.models) {
         modelsMap.set(m.id, {
@@ -84,67 +173,20 @@ export async function getEmbeddingOptions(): Promise<EmbeddingProviderOption[]> 
       }
     }
 
-    // 2. Add synced models from DB
-    try {
-      const synced = await getSyncedAvailableModels(providerId);
-      for (const sm of synced) {
-        const isEmbedding =
-          sm.modelType === "embedding" ||
-          sm.apiFormat === "embeddings" ||
-          sm.supportedEndpoints?.includes("embeddings") ||
-          modelsMap.has(sm.id);
+    const synced = await readSafeModels(
+      () => getSyncedAvailableModels(providerId) as Promise<OptionModelRow[]>
+    );
+    mergeEmbeddingModelRows(modelsMap, providerId, synced);
 
-        if (isEmbedding) {
-          const existing = modelsMap.get(sm.id);
-          modelsMap.set(sm.id, {
-            id: `${providerId}/${sm.id}`,
-            rawId: sm.id,
-            name: sm.name || existing?.name || sm.id,
-            dimensions: sm.dimensions || existing?.dimensions,
-            maxTokens: sm.inputTokenLimit || existing?.maxTokens,
-            supportedInputTypes: sm.supportedInputTypes ||
-              existing?.supportedInputTypes || ["text"],
-          });
-        }
-      }
-    } catch {
-      // Fall through on DB error
-    }
-
-    // 3. Add custom models from DB
-    try {
-      const custom = await getCustomModels(providerId);
-      if (Array.isArray(custom)) {
-        for (const cm of custom) {
-          const isEmbedding =
-            cm.modelType === "embedding" ||
-            cm.apiFormat === "embeddings" ||
-            (Array.isArray(cm.supportedEndpoints) &&
-              cm.supportedEndpoints.includes("embeddings")) ||
-            modelsMap.has(cm.id);
-
-          if (isEmbedding) {
-            const existing = modelsMap.get(cm.id);
-            modelsMap.set(cm.id, {
-              id: `${providerId}/${cm.id}`,
-              rawId: cm.id,
-              name: cm.name || existing?.name || cm.id,
-              dimensions: cm.dimensions || existing?.dimensions,
-              maxTokens: cm.inputTokenLimit || existing?.maxTokens,
-              supportedInputTypes: cm.supportedInputTypes ||
-                existing?.supportedInputTypes || ["text"],
-            });
-          }
-        }
-      }
-    } catch {
-      // Fall through on DB error
-    }
+    const custom = await readSafeModels(
+      () => getCustomModels(providerId) as Promise<OptionModelRow[]>
+    );
+    mergeEmbeddingModelRows(modelsMap, providerId, custom);
 
     if (modelsMap.size > 0 || curated !== undefined) {
       providerOptions.push({
         id: providerId,
-        name: activeConn?.name || (curated ? providerId : providerId),
+        name: activeConn?.name || providerId,
         hasConnection,
         baseUrl,
         models: Array.from(modelsMap.values()),

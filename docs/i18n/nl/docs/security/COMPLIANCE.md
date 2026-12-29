@@ -103,29 +103,22 @@ Er worden indexen aangemaakt voor `timestamp`, `action`, `actor`, `resource_type
 `status` en `request_id`. Ontbrekende kolommen in oudere databases worden indien
 nodig toegevoegd via `ALTER TABLE`.
 
-## Bewaartermijnen en opschoning
+## Bewaren en opruimen
 
-Er worden twee afzonderlijke bewaartermijnen gehanteerd:
+Er worden twee afzonderlijke retentieperiodes gerespecteerd:
 
-| Omgevingsvariabele          | Standaard | Van toepassing op                                                 |
+| Env var                     | Standaard | Geldt voor                                                        |
 | --------------------------- | --------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`       | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`       | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`  | Limiet op het aantal rijen voor `call_logs`                       |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`  | Limiet op het aantal rijen voor `proxy_logs`                      |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`  | Rijkapafwerking voor `call_logs`                                  |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`  | Rijkapafwerking voor `proxy_logs`                                 |
 
-`cleanupExpiredLogs()` voert de opschoning op basis van de bewaartermijnen uit. Deze functie wordt bij het opstarten van de server
-aangeroepen vanuit `src/instrumentation-node.ts`. Bij elke uitvoering wordt een
-`compliance.cleanup`-auditgebeurtenis vastgelegd met het aantal verwijderde rijen per tabel. Het inkorten van proxy-/aanroeplogboeken
-wordt in batches uitgevoerd (`BATCH_SIZE = 5000`) om langdurige schrijfvergrendelingen te voorkomen.
+`cleanupExpiredLogs()` voert de retentiepas uit. Het wordt gepland na het opstarten van de server vanuit `src/instrumentation-node.ts` zonder dat er op wordt gewacht, dus het opstarten wacht niet tot een grote verlopen `usage_history` achterstand is opgerold en verwijderd. De pas wordt één UTC dag per instructie op de achtergrond uitgevoerd en levert tussen de dagen opbrengsten op (de rollup en delete van elke dag worden nog steeds synchroon uitgevoerd op SQLite), en de geplande retentiepas serialiseert erachter in plaats van te overlappen. Elke uitvoering registreert een `compliance.cleanup` auditgebeurtenis met het aantal verwijderingen per tabel, en de gebruiksgeschiedenis registreert één voortgangsregel per verwijderde dag. Het bijsnijden van proxylogboeken gebeurt in batches (`BATCH_SIZE = 5000`) om lange schrijfvergrendelingen te voorkomen. Verlopen `call_logs` rijen en rijen boven de `call_logs` limiet worden met 500 tegelijk verwijderd. De pas wordt na elk van deze batches doorgegeven aan de gebeurtenislus, zodat verzoeken tussendoor worden afgehandeld.
 
-Handmatige opschoning van de aanvraaggeschiedenis staat los van de bewaartermijnen. De pagina Aanvraaglogboeken
-roept `POST /api/settings/purge-request-history` aan, waarmee `call_logs`,
-de verouderde `request_detail_logs` en lokale aanvraagartefacten onder
-`${DATA_DIR}/call_logs/` worden verwijderd.
+Het handmatig opschonen van de aanvraaggeschiedenis staat los van het bewaren. De pagina Request Logs roept `POST /api/settings/purge-request-history` aan, waarmee `call_logs`, oudere `request_detail_logs` en lokale verzoekartefacten onder `${DATA_DIR}/call_logs/` worden verwijderd.
 
-De standaardwaarden zijn gedefinieerd in `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Standaardwaarden worden gedefinieerd in `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
 ## `noLog` Opt-Out (per API sleutel)
 

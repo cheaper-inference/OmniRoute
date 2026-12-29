@@ -291,7 +291,10 @@ test("vscode tokenized combos root route exposes importable combo metadata", asy
 
   assert.equal(response.status, 200);
   assert.ok(combo, "expected balanced-load in combo root response");
-  assert.equal(combo.url.includes("/responses#models.ai.azure.com"), true);
+  assert.equal(
+    combo.url,
+    `http://localhost/api/v1/vscode/combos/${encodeURIComponent(key.key)}/responses#models.ai.azure.com`
+  );
   // #11179: codex static catalog maxInputTokens is now the usable 872K window.
   assert.equal(combo.maxInputTokens, 872000);
   assert.equal(combo.toolCalling, true);
@@ -1255,4 +1258,16 @@ test("vscode tokenized v1 chat route is exposed under the tokenized base path", 
 
   assert.equal(response.status, 204);
   assert.match(response.headers.get("Access-Control-Allow-Methods") || "", /POST/);
+});
+
+test("standard and raw show routes reject invalid JSON and missing model names consistently", async () => {
+  for (const route of [vscodeShowRoute, vscodeRawShowRoute]) {
+    for (const body of ["{", "{}"]) {
+      const response = await route.POST(
+        new Request("http://localhost/api/show", { method: "POST", body })
+      );
+      assert.equal(response.status, 400);
+      assert.deepEqual(await response.json(), { error: "Model name is required" });
+    }
+  }
 });

@@ -87,3 +87,54 @@ test("#8769: sort is stable for empty/null input", () => {
   assert.deepEqual(sortModelBreakdownRows(null, "requests", "desc"), []);
   assert.deepEqual(sortModelBreakdownRows(undefined, "model", "asc"), []);
 });
+
+test("descending model order compares numeric suffixes and keeps unnamed rows stable", () => {
+  const rows = [{ model: null }, { model: "model2" }, {}, { model: "model10" }];
+  assert.deepEqual(sortModelBreakdownRows(rows, "model", "desc"), [
+    rows[3],
+    rows[1],
+    rows[0],
+    rows[2],
+  ]);
+  assert.deepEqual(nextModelBreakdownSort("model", "asc", "model"), {
+    sortBy: "model",
+    sortOrder: "desc",
+  });
+});
+
+test("missing and nonfinite counts sort alongside zero in their original order", () => {
+  const rows = [
+    { model: "missing" },
+    { model: "measured", requests: 5 },
+    { model: "bad", requests: NaN },
+    { model: "zero", requests: 0 },
+    { model: "overflow", requests: Infinity },
+    { model: "empty", requests: null },
+  ];
+  assert.deepEqual(
+    sortModelBreakdownRows(rows, "requests", "desc").map((row) => row.model),
+    ["measured", "missing", "bad", "zero", "overflow", "empty"]
+  );
+  assert.equal(rows[0].model, "missing");
+});
+
+test("shares preserve reported zero and only fill empty or absent percentages", () => {
+  const rows = [
+    { pct: 0, totalTokens: 10 },
+    { pct: "12.34", totalTokens: 10 },
+    { pct: "", totalTokens: 1 },
+    { pct: null, totalTokens: null },
+  ];
+  assert.deepEqual(
+    withModelBreakdownShare(rows, 3).map((row) => row.pct),
+    [0, "12.34", "33.3", "0.0"]
+  );
+  assert.deepEqual(
+    rows.map((row) => row.pct),
+    [0, "12.34", "", null]
+  );
+  assert.deepEqual(withModelBreakdownShare([{ totalTokens: 5 }], null), [
+    { totalTokens: 5, pct: "0" },
+  ]);
+  assert.deepEqual(withModelBreakdownShare(undefined, 20), []);
+});

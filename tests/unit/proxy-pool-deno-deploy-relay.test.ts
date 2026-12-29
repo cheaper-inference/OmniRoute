@@ -89,7 +89,7 @@ test("proxyFetch routes a deno-type context through the relay endpoint with rela
 
   const sentHeaders = new Headers(call.init.headers);
   assert.equal(sentHeaders.get("x-relay-target"), "https://api.anthropic.com");
-  assert.equal(sentHeaders.get("x-relay-path"), "/v1/messages?x=1");
+  assert.equal(sentHeaders.get("x-relay-path"), "/v1/messages?x=1#relay-redirect=manual");
   assert.equal(sentHeaders.get("x-relay-auth"), "deno-relay-secret");
   assert.equal(sentHeaders.get("x-existing"), "keep-me");
   assert.equal(call.init.method, "POST");

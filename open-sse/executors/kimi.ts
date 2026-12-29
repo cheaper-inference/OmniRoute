@@ -5,7 +5,11 @@ import {
   KIMI_CODING_OPENAI_URL,
   KIMI_CODING_RESPONSES_URL,
 } from "../config/providers/registry/kimi/coding/runtime.ts";
-import { flattenOpenAIToolRootAnyOf } from "../services/toolSchemaSanitizer.ts";
+import { appendAnthropicBetaHeader } from "../config/anthropicHeaders.ts";
+import {
+  flattenOpenAIToolRootAnyOf,
+  normalizeKimiToolSchemas,
+} from "../services/toolSchemaSanitizer.ts";
 import { FORMATS } from "../translator/formats.ts";
 import { isKimiK31Model, mapK31EffortAlias } from "../utils/kimiK31.ts";
 import { DefaultExecutor } from "./default.ts";
@@ -231,7 +235,9 @@ function normalizeOpenAIRequest(
   delete next.max_tokens;
 
   applyOpenAIThinking(next, policy, modelId);
-  if (Array.isArray(next.tools)) next.tools = flattenOpenAIToolRootAnyOf(next.tools);
+  if (Array.isArray(next.tools)) {
+    next.tools = normalizeKimiToolSchemas(flattenOpenAIToolRootAnyOf(next.tools));
+  }
 
   if (stream) {
     next.stream_options = {
@@ -433,6 +439,7 @@ function normalizeAnthropicRequest(
   modelId: string
 ): JsonRecord {
   const next: JsonRecord = { ...body };
+  if (Array.isArray(next.tools)) next.tools = normalizeKimiToolSchemas(next.tools);
   const existingThinking = asRecord(next.thinking);
   const outputConfig = asRecord(next.output_config);
   const effort = resolveAnthropicEffort(next, existingThinking, outputConfig, policy, modelId);
@@ -458,6 +465,22 @@ function normalizeKimiCodingTemperature(body: JsonRecord, policy: KimiThinkingPo
   if (body.temperature !== 1) {
     body.temperature = 1;
   }
+}
+
+/** Whether transformRequest will add the context-management beta to this body (it sets `betas`). */
+function sendsContextManagementBeta(
+  body: unknown,
+  credentials: ProviderCredentials,
+  modelId: string | null | undefined
+): boolean {
+  const record = asRecord(body);
+  if (!record) return false;
+  const { betas } = normalizeAnthropicRequest(
+    record,
+    getThinkingPolicy(credentials),
+    modelId || ""
+  );
+  return Array.isArray(betas) && betas.includes(KIMI_CONTEXT_MANAGEMENT_BETA);
 }
 
 function deleteHeaders(headers: Record<string, string>, names: string[]): void {
@@ -498,7 +521,10 @@ export class KimiExecutor extends DefaultExecutor {
   buildHeaders(
     credentials: ProviderCredentials,
     stream = true,
-    clientHeaders?: Record<string, string> | null
+    clientHeaders?: Record<string, string> | null,
+    model?: string | null,
+    _health?: unknown,
+    body?: unknown
   ): Record<string, string> {
     const headers = super.buildHeaders(credentials, stream, clientHeaders);
     const protocol = resolveKimiProtocol(credentials);
@@ -508,6 +534,10 @@ export class KimiExecutor extends DefaultExecutor {
       deleteHeaders(headers, ["authorization"]);
       headers["x-api-key"] = token;
       headers["Anthropic-Version"] = "2023-06-01";
+      // The Kimi Code client sends this beta as a header; body.betas alone is not that header.
+      if (sendsContextManagementBeta(body, credentials, model)) {
+        appendAnthropicBetaHeader(headers, KIMI_CONTEXT_MANAGEMENT_BETA);
+      }
     } else {
       deleteHeaders(headers, ["x-api-key", "anthropic-version", "anthropic-beta"]);
       headers.Authorization = `Bearer ${token}`;

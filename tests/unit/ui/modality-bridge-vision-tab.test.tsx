@@ -94,6 +94,7 @@ describe("ModalityBridgeVisionTab", () => {
           JSON.stringify({
             blocked: false,
             results: [
+              { guardrail: "audio-bridge", meta: {} },
               {
                 guardrail: "vision-bridge",
                 meta: { imagesProcessed: 1, visionModel: "openai/gpt-4o-mini" },
@@ -138,6 +139,18 @@ describe("ModalityBridgeVisionTab", () => {
     );
     return el;
   }
+
+  it("puts every switch at the end of its row, like the other settings pages", async () => {
+    const el = await render();
+    openAdvanced(el);
+    const rows = [...el.querySelectorAll("label[data-slot=switch]")];
+    expect(rows).toHaveLength(4);
+    for (const row of rows) {
+      expect(row.getAttribute("data-side")).toBe("right");
+      // `side` alone leaves the switch beside the text: the row has to span the card.
+      expect(row.classList.contains("w-full")).toBe(true);
+    }
+  });
 
   it("PATCHes only the new modalityBridge* key when toggling", async () => {
     const el = await render();
@@ -278,6 +291,8 @@ describe("ModalityBridgeVisionTab", () => {
       () => el.textContent?.includes("modalityBridgeTestOk") ?? false,
       "bridge self-test result"
     );
+    expect(el.querySelector('[role="status"]')?.textContent).toContain("modalityBridgeTestOk");
+    expect(button?.disabled).toBe(false);
     const call = fetchMock.mock.calls.find(([url]) => String(url).includes("/api/guardrails/test"));
     expect(call).toBeTruthy();
     const body = JSON.parse(String((call?.[1] as RequestInit | undefined)?.body)) as {

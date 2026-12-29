@@ -35,7 +35,7 @@ import { mintUcSessionToken } from "../../../executors/uc/clerkAuth.ts";
 import { UC_ORIGIN } from "../../../executors/uc/constants.ts";
 import { sanitizeErrorMessage } from "../../../utils/error.ts";
 import { clampPollIntervalMs, clampPollTimeoutMs } from "../../../utils/pollBounds.ts";
-import { saveImageErrorResult, saveImageSuccessResult } from "../../imageGeneration.ts";
+import { saveImageErrorResult, saveImageSuccessResult } from "../../imageResult.ts";
 
 /** Persona web image-gen endpoint (immediate response + result-URL polling). */
 export const UC_PERSONA_IMAGE_URL = "https://internal.chatuncensored.ai/v2/image-gen";

@@ -184,7 +184,9 @@
     "quota": {
       "description": "ಪೂರೈಕೆದಾರರ ಕೋಟಾ ಬಳಕೆಯನ್ನು ತೋರಿಸಿ",
       "provider": "ಪೂರೈಕೆದಾರ ID ಮೂಲಕ ಫಿಲ್ಟರ್ ಮಾಡಿ",
-      "check": "ಹೊಸ ವಿನಂತಿಗೆ ಕೋಟಾ ಲಭ್ಯವಿದೆಯೇ ಎಂಬುದನ್ನು ತೋರಿಸಿ"
+      "check": "ಹೊಸ ವಿನಂತಿಗೆ ಕೋಟಾ ಲಭ್ಯವಿದೆಯೇ ಎಂಬುದನ್ನು ತೋರಿಸಿ",
+      "subscriptionWindows": "ಕ್ಯಾಶ್ ಮಾಡಿದ ಚಂದಾದಾರಿಕೆ Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% ( {resetAt} ಅನ್ನು ಮರುಹೊಂದಿಸಿ)"
     },
     "agy": {
       "description": "ಸ್ಥಳೀಯವಾಗಿ ಸೈನ್ ಇನ್ ಮಾಡಿದ ಆಂಟಿಗ್ರಾವಿಟಿ CLI ಖಾತೆಗೆ ಕೋಟಾವನ್ನು ತೋರಿಸಿ",

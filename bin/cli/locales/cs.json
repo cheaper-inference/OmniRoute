@@ -184,7 +184,9 @@
     "quota": {
       "description": "Zobrazit využití kvóty poskytovatele",
       "provider": "Filtrovat podle ID poskytovatele",
-      "check": "Zobrazit, zda je kvóta dostupná pro nový požadavek"
+      "check": "Zobrazit, zda je kvóta dostupná pro nový požadavek",
+      "subscriptionWindows": "Předplatné uložené v mezipaměti Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% (resetovat {resetAt})"
     },
     "agy": {
       "description": "Zobrazit kvótu pro lokálně přihlášený účet Antigravity CLI",

@@ -184,7 +184,9 @@
     "quota": {
       "description": "제공자 할당량 사용량 표시",
       "provider": "제공자 ID로 필터링",
-      "check": "새 요청에 할당량을 사용할 수 있는지 표시"
+      "check": "새 요청에 할당량을 사용할 수 있는지 표시",
+      "subscriptionWindows": "캐시된 구독 Windows",
+      "subscriptionWindowReset": "{window}: {percentRemaining}% ( {resetAt} 재설정 )"
     },
     "agy": {
       "description": "로컬로 로그인한 Antigravity CLI 계정의 할당량 표시",

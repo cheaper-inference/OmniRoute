@@ -36,6 +36,7 @@ const { SEARCH_VALIDATOR_CONFIGS } =
 const { v1WebFetchSchema } = await import("../../src/shared/validation/schemas/apiV1.ts");
 const { AI_PROVIDERS } = await import("../../src/shared/constants/providers.ts");
 const core = await import("../../src/lib/db/core.ts");
+const { waitForCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
 const searchRoute = await import("../../src/app/api/v1/search/route.ts");
 const webFetchRoute = await import("../../src/app/api/v1/web/fetch/route.ts");
@@ -121,7 +122,12 @@ function postJson(route: { POST: (req: Request) => Promise<Response> }, p: strin
   );
 }
 
-test.after(() => {
+test.after(async () => {
+  // The search route saves call logs in the background; a save that lands after the
+  // reset reopens the database and writes call_logs/ while rmSync walks the directory.
+  // Each finished save also schedules a call-log rotation on the next immediate.
+  assert.equal(await waitForCallLogSaves(5_000), true);
+  await new Promise((resolve) => setImmediate(resolve));
   core.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });

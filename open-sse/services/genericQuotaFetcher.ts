@@ -20,6 +20,7 @@ import { toNumberOrNull } from "../utils/numeric.ts";
 
 import { hasOllamaPurchasedCredits } from "./ollamaPurchasedCredits.ts";
 import { quotaWindowBase } from "./quotaWindowBase.ts";
+import { isDisplayOnlyQuota } from "./usage/quota.ts";
 import type { getUsageForProvider } from "./usage.ts";
 import { USAGE_FETCHER_PROVIDERS } from "./usage/fetcherProviders.ts";
 import {
@@ -188,6 +189,8 @@ function percentUsedForQuota(entry: unknown): number | null {
   if (!entry || typeof entry !== "object") return null;
   const q = entry as Record<string, unknown>;
   if (q.unlimited === true) return null;
+  // Dashboard-only rows (e.g. per-plan coding-plan windows) never gate routing.
+  if (isDisplayOnlyQuota(q)) return null;
   // Upstream explicitly told us it did not report this window's fraction
   // (e.g. Antigravity per-model quota with no usage data yet). Treat as
   // unknown rather than defaulting remainingPercentage:0 into "100% used" —
@@ -549,6 +552,8 @@ export function invalidateQuotaCacheOnStatus(args: {
  */
 export function registerGenericQuotaFetchers(): void {
   for (const provider of USAGE_FETCHER_PROVIDERS) {
+    // Cheaper Inference wallet balances are dashboard-only and have no quota window.
+    if (provider === "cheaperinference") continue;
     if (getQuotaFetcher(provider)) continue; // bespoke fetcher already registered — leave it alone
     registerQuotaFetcher(provider, fetchGenericQuota);
   }

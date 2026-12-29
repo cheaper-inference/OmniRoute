@@ -33,3 +33,21 @@ test("translation history preserves buffer order for equal timestamps", () => {
     ["newest", "middle-last", "middle-first", "oldest", "invalid"]
   );
 });
+
+test("translation history fills missing identifiers and preserves event details", (t) => {
+  const previous = globalThis.__translatorEvents;
+  t.after(() => {
+    globalThis.__translatorEvents = previous;
+  });
+  globalThis.__translatorEvents = [];
+  logTranslationEvent({ provider: "example", status: "success", statusCode: 200 });
+  const { events, total } = getTranslationEvents();
+  assert.equal(total, 1);
+  const [event] = events;
+  assert.match(event.id, /^evt_/);
+  assert.equal(typeof event.timestamp, "string");
+  assert.equal(new Date(event.timestamp).toISOString(), event.timestamp);
+  assert.equal(event.provider, "example");
+  assert.equal(event.status, "success");
+  assert.equal(event.statusCode, 200);
+});

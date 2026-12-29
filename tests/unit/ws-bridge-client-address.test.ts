@@ -308,7 +308,6 @@ async function runResponsesSession(
           provider: "codex",
           account: "acct",
           model: "gpt-5.4-mini",
-          leaseId: "lease-1",
           response: { ...body.response, model: "gpt-5.4-mini" },
         })
       );
@@ -372,7 +371,6 @@ async function runResponsesSession(
     );
     await completed;
     ws.close();
-    await waitFor(() => internal.some((call) => call.action === "release"));
     await waitFor(() => internal.some((call) => call.action === "log"));
   } finally {
     ws.terminate();
@@ -397,13 +395,14 @@ test(
       }
     );
     const actions = new Set(calls.map((call) => call.action));
-    for (const action of ["authenticate", "prepare", "log", "release"]) {
+    assert.ok(!actions.has("release"), "an unbound turn must not release a lease");
+    for (const action of ["authenticate", "prepare", "log"]) {
       assert.ok(actions.has(action), `no ${action} call was made`);
     }
     for (const call of calls) {
       assert.equal(call.forwardedFor, externalAddress, call.action);
     }
-    for (const call of calls.filter((entry) => entry.action !== "release")) {
+    for (const call of calls) {
       assert.equal(
         call.bodyForwardedFor === undefined || call.bodyForwardedFor === externalAddress,
         true,
@@ -419,7 +418,8 @@ test("every call the Responses relay makes for a local client keeps its own head
     "x-real-ip": "198.51.100.4",
   });
   const actions = new Set(calls.map((call) => call.action));
-  for (const action of ["authenticate", "prepare", "log", "release"]) {
+  assert.ok(!actions.has("release"), "an unbound turn must not release a lease");
+  for (const action of ["authenticate", "prepare", "log"]) {
     assert.ok(actions.has(action), `no ${action} call was made`);
   }
   for (const call of calls) {

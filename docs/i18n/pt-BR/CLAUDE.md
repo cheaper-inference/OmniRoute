@@ -6,25 +6,8 @@
 
 @AGENTS.md
 
-**Todas as regras do projeto residem em [`AGENTS.md`](AGENTS.md)** — a única fonte de verdade para cada assistente AI ; a importação acima já o carrega. Não adicione novamente as regras do projeto aqui. Tudo abaixo se aplica ONLY aos refinamentos operacionais do código Claude — de regras já definidas em `AGENTS.md`.
-
-## Isolamento da árvore de trabalho — Claude Especificações do código
-
-- Confirme a ramificação base com a operadora via `AskUserQuestion` (regra rígida #19), a menos que eles já tenham informado.
-- Crie a árvore de trabalho com `scripts/dev/new-worktree.sh <branch> <confirmed-base>` (ela chega em `.claude/worktrees/`, vincula `node_modules` e copia `.husky/_`) e, em seguida, chame `EnterWorktree` com seu `path`. Passe sempre a base: sem ela o script escolhe o maior `release/*`, que pode não ser o confirmado pelo operador. Uma árvore de trabalho que `EnterWorktree` cria por si só não possui links físicos nem ganchos, portanto, nenhuma porta de pré-confirmação é executada nela.
+As regras compartilhadas por todos os contribuidores estão em [AGENTS.md](../../../AGENTS.md). A importação acima carrega essas regras.
 
 ## Subagentes e git
 
-Cada subagente que toca no git (ferramenta de agente ou script de fluxo de trabalho) obtém a regra rígida #22 a `git stash` ban literalmente em seu prompt — a recorrência registrada do incidente de stash veio por meio de um subagente.
-
-## Planejando substituições de caminho de superpoderes de artefatos —
-
-Habilidades de superpoderes anunciam padrões em `docs/superpowers/plans/`, `docs/superpowers/specs/` e `docs/research/`. Reescreva cada um em seu `_tasks/` equivalente em `AGENTS.md` → "Planning & Research Artifacts" antes de escrever e envie-o com `git -C _tasks …`, nunca no repositório principal.
-
-## Arquivos de rascunho — `_artifacts/`, não `/tmp`
-
-Este projeto substitui o scratchpad da sessão do chicote (`/tmp/claude-*/…`). Escreva arquivos temporários, exportações —, zips gerados, saídas intermediárias únicas — para `/home/diegosouzapw/dev/proxys/OmniRoute/_artifacts/`: um caminho `_*` raiz ignorado pelo git, para que o operador encontre e exclua todos os riscos em um só lugar. Planos duráveis, especificações, pesquisas e transferências vão para `_tasks/` (regra rígida #23).
-
-## Base vermelha
-
-Para drenar um estado vermelho acumulado (ponta base + red PRs), use a habilidade `/sweep-reds`.
+Ao passar trabalho de Git a um subagente, inclua nas instruções dele a proibição de `git stash` da regra rígida #22a.

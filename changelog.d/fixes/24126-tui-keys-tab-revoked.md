@@ -1,0 +1,1 @@
+- **fix(cli):** The Keys tab of the terminal UI now shows a revoked key as not active, and lists each key by its name, prefix and full id, where it marked every key as active. ([#24126](https://github.com/cheaper-inference/OmniRoute/pull/24126))

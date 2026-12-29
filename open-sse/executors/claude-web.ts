@@ -210,7 +210,9 @@ function readCookieValue(cookieHeader: string, name: string): string {
 // non-array `capabilities` counts as no capabilities.
 const ClaudeOrganizationRecordSchema = z.object({
   uuid: z.string().optional(),
-  id: z.string().optional(),
+  // claude.ai sends `id` as a JSON number on some accounts and as a string on
+  // others (#23754); a rejected record here collapses into "unavailable" (502).
+  id: z.union([z.string(), z.number().transform(String)]).optional(),
   capabilities: z.array(z.unknown()).optional().catch(undefined),
 });
 

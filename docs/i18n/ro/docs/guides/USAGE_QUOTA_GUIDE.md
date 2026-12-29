@@ -151,33 +151,33 @@ Pentru modelele fără date de tarifare, OmniRoute recurge la **estimarea costul
 
 ---
 
-## Agregare pe intervale de date
+## Agregarea intervalului de date
 
-Modulul `usageAnalytics.ts` calculează widgeturile tabloului de bord pe baza datelor brute de utilizare. Acceptă 7 intervale de timp:
+Modulul `usageAnalytics.ts` calculează widget-urile tabloului de bord din datele brute de utilizare. Suportă 7 intervale de timp:
 
-| Interval | Perioadă                               | Caz de utilizare                    |
-| -------- | -------------------------------------- | ----------------------------------- |
-| `1d`     | Ultimele 24 de ore                     | Detectarea vârfurilor orare de cost |
-| `7d`     | Ultimele 7 zile                        | Evaluare săptămânală                |
-| `30d`    | Ultimele 30 de zile                    | Facturare lunară                    |
-| `90d`    | Ultimele 90 de zile                    | Analiză trimestrială                |
-| `ytd`    | De la 1 ianuarie al anului curent      | Monitorizarea bugetului anual       |
-| `all`    | Întreaga perioadă                      | Statistici pe întreaga durată       |
-| `custom` | Început/sfârșit definite de utilizator | Audituri, interogări ad-hoc         |
+| Gamă     | Fereastră                        | Caz de utilizare                       |
+| -------- | -------------------------------- | -------------------------------------- |
+| `1d`     | Ultimele 24 de ore               | Detectarea creșterii costurilor pe oră |
+| `7d`     | Ultimele 7 zile                  | Revizuire săptămânală                  |
+| `30d`    | Ultimele 30 de zile              | Facturare lunară                       |
+| `90d`    | Ultimele 90 de zile              | Analiza trimestrială                   |
+| `ytd`    | De la 1 ianuarie a anului curent | Urmărirea bugetului anual              |
+| `all`    | Tot timpul                       | Statistici pe viață                    |
+| `custom` | start/end definit de utilizator  | Audituri, interogări ad-hoc            |
 
-### Widgeturi calculate pentru tabloul de bord
+### Widgeturi din tabloul de bord au fost calculate
 
 Pentru orice interval de date, stratul de analiză calculează:
 
-| Widget                          | Descriere                                                     |
-| ------------------------------- | ------------------------------------------------------------- |
-| **Carduri de sinteză**          | Total cereri, cost total, total tokenuri, rata de succes      |
-| **Grafic de evoluție zilnică**  | Cost + tokenuri pe zi, suprapuse pe modele                    |
-| **Hartă termică a activității** | Grilă oră din zi × zi a săptămânii, culoare = număr de cereri |
-| **Defalcare pe modele**         | Diagramă circulară a costului pe modele                       |
-| **Defalcare pe furnizori**      | Diagramă cu bare a cererilor pe furnizori                     |
-| **Top chei API**                | Tabel cu primele 10 chei după cost                            |
-| **Analiza erorilor**            | Rata erorilor în timp, principalele clase de erori            |
+| Widget                           | Descriere                                                                |
+| -------------------------------- | ------------------------------------------------------------------------ |
+| **Carduri rezumative**           | Solicitări totale, cost total, jetoane totale, rata de succes            |
+| **Diagrama tendințelor zilnice** | Costă jetoane + pe zi, stivuite în funcție de model                      |
+| **Harta termică a activității**  | Grilă de oră din zi × zi din săptămână, număr de solicitări de culoare = |
+| **Defalcarea modelului**         | Diagramă circulară a costurilor după model                               |
+| **Defalcarea furnizorului**      | Diagrama cu bare a cererilor de la furnizor                              |
+| **Top API**                      | Tabel cu primele 10 chei după cost                                       |
+| **Analiza erorilor**             | Rata de eroare în timp, clase de eroare de top                           |
 
 ### Acces programatic
 
@@ -185,34 +185,34 @@ Pentru orice interval de date, stratul de analiză calculează:
 import { computeAnalytics } from "@/lib/usageAnalytics";
 
 const analytics = await computeAnalytics(
-  history,              // înregistrări ale istoricului de utilizare
-  "7d",                 // interval de timp: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
-  connectionMap,        // maparea conexiunilor furnizorilor (connectionId → numele contului)
+  history,              // usage history records
+  "7d",                 // time range: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
+  connectionMap,        // provider connection map (connectionId → account name)
   {
-    startDate: "2025-01-01",  // opțional: pentru intervalul "custom"
-    endDate: "2025-06-01",   // opțional: pentru intervalul "custom"
+    startDate: "2025-01-01",  // optional: for "custom" range
+    endDate: "2025-06-01",   // optional: for "custom" range
   }
 );
 
-console.log(analytics.summary.totalCost);   // 12.34 (cenți)
+console.log(analytics.summary.totalCost);   // 12.34 (cents)
 console.log(analytics.byModel[0]);           // { model, cost, requests, promptTokens, completionTokens }
 
 ---
 
-## Aplicarea cotelor
+## Quota Enforcement
 
-Cota pentru fiecare cheie API este aplicată în două locuri:
+Per-API-key quota is enforced in two places:
 
-1. **Limită de avertizare** (`quotaWarnAt`): avertizare în tabloul de bord când utilizarea depășește pragul
-2. **Limită strictă** (`quotaLimit`): cerere respinsă cu HTTP 429 la depășirea limitei
+1. **Soft limit** (`quotaWarnAt`): dashboard warning when usage exceeds threshold
+2. **Hard limit** (`quotaLimit`): request rejected with HTTP 429 when exceeded
 
-### Configurare
+### Configuration
 
 ```ts
-// Pentru fiecare cheie API
+// Per API key
 await updateApiKey(keyId, {
-  quotaWarnAt: 5_00,    // $5.00 — afișează avertizarea
-  quotaLimit: 10_00,    // $10.00 — oprire strictă
+  quotaWarnAt: 5_00,    // $5.00 — show warning
+  quotaLimit: 10_00,    // $10.00 — hard stop
   quotaWindow: "month", // "day" | "week" | "month" | "all"
 });
 ````
@@ -220,38 +220,69 @@ await updateApiKey(keyId, {
 ### Fluxul de aplicare
 
 ```
-Cerere ──▶ quotaCheck()
+Request ──▶ quotaCheck()
               │
-              ├── În limita cotei?  ──▶ permite
+              ├── Within limit?  ──▶ allow
               │
-              └── Peste limită?  ──▶ 429 Too Many Requests
-                                   cu antetul Retry-After
+              └── Over limit?  ──▶ 429 Too Many Requests
+                                   with Retry-After header
 ```
 
-### Instantanee ale cotelor
+### Instantanee de cotă
 
-Tabelul `quotaSnapshots` stochează **starea istorică a cotelor** pentru analiza tendințelor:
+magazine de masă `quotaSnapshots`** stat istoric de cotă** pentru analiza tendințelor:
 
-| Câmp | Descriere |
+| Domeniu | Descriere |
 | ----------- | -------------------------------- | ------ | ------- |
-| `apiKeyId` | Cheia monitorizată |
-| `window` | "day" | "week" | "month" |
-| `used` | Costul consumat în această perioadă (cenți) |
+| `apiKeyId` | Cheia este urmărită |
+| `window` | "zi" | "săptămână" | "lună" |
+| `used` | Costul utilizat în această fereastră (cenți) |
 | `limit` | Limita (cenți) |
-| `resetAt` | Momentul resetării perioadei |
-| `createdAt` | Momentul creării instantaneului |
+| `resetAt` | Când fereastra se resetează |
+| `createdAt` | Când a fost făcut instantaneul |
 
-Instantaneele sunt create **la fiecare cerere** cu un cost > 0 și sunt folosite pentru a:
+Se fac instantanee** la fiecare cerere** care folosește costul > 0 și obișnuiește:
 
-- Afișa bara de progres a cotei în tabloul de bord
-- Afișa grafice de evoluție a cotei pe 30 de zile
-- Declanșa alerte când utilizarea se apropie de limită
+- Redați bara de progres al cotei în tabloul de bord
+- Afișați diagrame cu tendințele cotelor pe 30 de zile
+- Declanșează alerte când utilizarea se apropie de limită
 
 ---
 
-## API REST
+## SenseNova Token Plan cota
 
-### Listarea înregistrărilor de utilizare
+Soldul SenseNova Token Plan este expus doar de consola SenseNova, care respinge cheia API inferență. Pentru a-l citi, OmniRoute are nevoie de un token de reîmprospătare din contul de conectare la consolă (`signin.sensecore.cn`) stocat pe conexiune. Fără unul, nu este afișată nicio cotă pentru conexiune.
+
+**Ce conexiuni:** furnizorul `sensenova` încorporat și conexiunile personalizate compatibile cu OpenAI sau Anthropic a căror gazdă `providerSpecificData.baseUrl` este `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`).
+
+**Stocarea jetonului:** nu există un câmp pentru tabloul de bord. Scrieți-l prin conexiunea furnizorului API, care necesită autentificare de gestionare ( [MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md) ) și îmbină `providerSpecificData` cu cheile deja stocate:
+
+```bash
+curl -X PUT http://localhost:20128/api/providers/<connection-id> \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
+```
+
+`sensenovaRefreshToken` și `sensenovaAccessToken` sunt listate în `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`), deci sunt criptate în repaus și eliminate din răspunsurile furnizorului API.
+
+**Ce se întâmplă în continuare** (`open-sse/services/sensenovaQuotaFetcher.ts`):
+
+- Cititorul de cote schimbă jetonul de reîmprospătare la `https://signin.sensecore.cn/oauth2/token` cu un jeton de acces la consolă (aproximativ 3 ore, sau `expires_in` pe care îl returnează consola) și scrie `sensenovaRefreshToken`, `sensenovaAccessToken` și `sensenovaAccessTokenExpiresAt` rotite înapoi la conexiune.
+- Consola rotește jetonul de reîmprospătare la fiecare schimb și îl invalidează pe cel precedent, așa că nu stocați același jeton pe două conexiuni sau două instanțe OmniRoute.
+- Echilibrul vine din `https://platform.sensenova.cn/lite/console/v1/tokenplan/pool-usage`; pool-ul implicit al contului este raportat ca două ferestre, `5h` și `7d`.
+
+---
+
+## cota planului OpenAdapter
+
+conexiunile OpenAdapter își arată cota planului în** Limitele furnizorului → de utilizare** , citiți din `https://api.openadapter.in/v1/usage` cu aceeași cheie API ca și chat (`open-sse/services/usage/openadapter.ts`). OpenAdapter raportează procente, nu număr de solicitări, pentru patru ferestre: 5 ore, zilnic, săptămânal și lunar. Fereastra zilnică este doar afișată și nu ia niciodată un cont din rutare. O conexiune cu o bază personalizată URL pe o altă gazdă nu arată nicio cotă, deoarece cheia sa nu este niciodată trimisă către OpenAdapter.
+
+---
+
+## REST API
+
+### Listează înregistrările de utilizare
 
 ```bash
 GET /api/usage?range=7d&limit=100
@@ -283,7 +314,7 @@ Răspuns:
 }
 ```
 
-### Obținerea rezumatului analitic
+### Obțineți un rezumat Analytics
 
 ```bash
 GET /api/usage/analytics?range=7d&groupBy=model
@@ -311,26 +342,26 @@ Răspuns:
 }
 ```
 
-### Interogarea datelor analitice de utilizare
+### Analiza utilizării interogărilor
 
-Datele de utilizare sunt accesate prin panoul de control sau prin instrumentele MCP, nu prin endpointuri REST de export direct. Date analitice disponibile:
+Datele de utilizare sunt accesate prin tabloul de bord sau instrumentele MCP, nu prin punctele finale de export direct REST. Analize disponibile:
 
-- **`/api/usage/analytics`** — metrici de utilizare agregate (grupare după model, furnizor, cheie)
-- **`/api/usage/quota`** — starea curentă a cotei pentru fiecare cheie API
-- **`/api/usage/history`** — jurnalele istoricului cererilor
+- **`/api/usage/analytics`** valori de utilizare agregate — (grupare după model, furnizor, cheie)
+- **`/api/usage/quota`** — current quota status per API key
+- **`/api/usage/history`** jurnalele istorice a cererilor —
 
 ---
 
-## Instrumente MCP
+## MCP Tools
 
-Două instrumente MCP pun datele de utilizare la dispoziția agenților (consultați `open-sse/mcp-server/tools/`):
+Două instrumente MCP expun datele de utilizare agenților (vezi `open-sse/mcp-server/tools/`):
 
-| Instrument              | Descriere                                                                   |
-| ----------------------- | --------------------------------------------------------------------------- |
-| `omniroute_cost_report` | Generează un raport de costuri pentru fiecare cheie, pentru o perioadă dată |
-| `omniroute_check_quota` | Returnează starea curentă a cotei pentru o cheie API                        |
+| Instrument              | Descriere                                                      |
+| ----------------------- | -------------------------------------------------------------- |
+| `omniroute_cost_report` | Generează un raport de cost pe cheie pentru o anumită perioadă |
+| `omniroute_check_quota` | Returnează starea actuală a cotei pentru o cheie API           |
 
-Exemplu de invocare de către un agent:
+Exemplu de invocare a agentului:
 
 ```json
 {
@@ -341,67 +372,70 @@ Exemplu de invocare de către un agent:
 
 ---
 
-## Păstrare și curățare
+## Reținere și curățare
 
-Volumul datelor de utilizare crește cu ~1-10KB per cerere. La scară largă, acest volum poate fi semnificativ.
+Datele de utilizare cresc ~ 1-10 KB per solicitare. La scară, acest lucru poate fi semnificativ.
 
 ### Setări de păstrare
 
-Perioada de păstrare a istoricului de utilizare se configurează din Setările bazei de date din interfața cu utilizatorul sau prin `/api/settings/database`.
+Reținerea istoricului utilizării este configurată prin Setările bazei de date din UI sau prin `/api/settings/database`.
 
-În mod implicit, istoricul de utilizare este păstrat timp de **90 de zile**.
+În mod implicit, istoricul utilizării este păstrat pentru** 90 de zile** .
 
-### Curățare
+Instantaneele cotei furnizorilor sunt analizate separat, cu o limită încorporată de 90 de zile. O valoare salvată o înlocuiește:** Instantanee de cotă (zile)** în Setările bazei de date acceptă de la 1 la 365, iar `retention.quotaSnapshots` în API acceptă de la 1 la 3650. Orice salvare pe pagina respectivă de tablou de bord stochează și valoarea afișată în câmp.
 
-Înregistrările vechi sunt eliminate de `src/lib/db/cleanup.ts`:
+### Curăță
 
-- Curățarea este declanșată de procesul cron din fundal
-- Șterge din `usage_history` înregistrările mai vechi decât perioada de păstrare configurată prin setarea `usageHistory`
+Înregistrările vechi sunt curățate de `src/lib/db/cleanup.ts`:
 
-### Estimarea spațiului de stocare
+- Declanșat de procesul cron de fundal
+- Șterge înregistrările din `usage_history` mai vechi decât setarea de reținere `usageHistory` configurată
+- Păstrează rândurile o limită USD săptămânală pentru fiecare cheie sau o limită de simbol input/output, chiar și atunci când setarea de reținere este mai scurtă decât fereastra limitei respective
 
-| Rata cererilor    | Stocare pentru 30 de zile | Stocare pentru 90 de zile |
-| ----------------- | ------------------------- | ------------------------- |
-| 100 cereri/zi     | ~3MB                      | ~9MB                      |
-| 1,000 cereri/zi   | ~30MB                     | ~90MB                     |
-| 10,000 cereri/zi  | ~300MB                    | ~900MB                    |
-| 100,000 cereri/zi | ~3GB                      | ~9GB                      |
+### Estimarea stocării
 
-Pentru un trafic foarte ridicat, luați în considerare:
+| Rata de solicitare | Depozitare 30 de zile | 90 de zile de depozitare |
+| ------------------ | --------------------- | ------------------------ |
+| 100 req/day        | ~ 3MB                 | ~ 9MB                    |
+| 1,000 req/day      | ~ 30 MB               | ~ 90 MB                  |
+| 10,000 req/day     | ~ 300 MB              | ~ 900 MB                 |
+| 100,000 req/day    | ~ 3GB                 | ~ 9GB                    |
 
-- Reducerea perioadei de păstrare din Setările bazei de date
-- Utilizarea `aggregated_metrics` în locul înregistrărilor brute (doar pentru analiză)
+Pentru trafic foarte mare, luați în considerare:
+
+- Reducerea perioadei de păstrare prin Setările bazei de date
+- Utilizarea `aggregated_metrics` în locul înregistrărilor brute (numai pentru analize)
 
 ---
 
-## Sfaturi pentru optimizarea costurilor
+## Sfaturi de optimizare a costurilor
 
-### 1. Folosiți modelul potrivit
+### 1. Utilizați modelul potrivit
 
 ```bash
-# Răspuns rapid — folosiți un model ieftin și rapid
+# Quick answer — use cheap + fast
 curl -d '{"model":"auto/fast","messages":[...]}'
 
-# Sarcină complexă — optați pentru calitate
+# Complex task — use quality
 curl -d '{"model":"auto/smart","messages":[...]}'
 ```
 
-### 2. Activați memorarea în cache
+### 2. Activați stocarea în cache
 
-Memorarea în cache a prompturilor Anthropic reduce costurile cu **90% pentru contextul repetat**:
+Anthropic prompt salvează cache** 90% pe context repetat** :
 
 ```ts
-// Memorarea în cache este automată — includeți doar același prompt de sistem de mari dimensiuni
+// The caching is automatic — just include the same large system prompt
 const response = await openai.chat({
   model: "claude-sonnet-4-5",
-  system: longSystemPrompt, // Va fi memorat automat în cache
+  system: longSystemPrompt, // Will be cached automatically
   messages: [{ role: "user", content: "..." }],
 });
 ```
 
-### 3. Folosiți compresia
+### 3. Utilizați compresia
 
-Compresia RTK + Caveman reduce costurile cu **15-95% în sesiunile cu utilizare intensivă a instrumentelor**:
+RTK + Salvează compresia Caveman** 15-95% la sesiunile cu instrumente grele** :
 
 ```ts
 const config = {
@@ -412,17 +446,17 @@ const config = {
 };
 ```
 
-### 4. Setați cote pentru fiecare cheie
+### 4. Setați cote per-cheie
 
-Setați întotdeauna `quotaLimit` pentru a preveni costurile necontrolate:
+Setați întotdeauna `quotaLimit` pentru a preveni costurile evazute:
 
 ```ts
-await updateApiKey(keyId, { quotaLimit: 10_00 }); // Plafon de 10 USD/lună
+await updateApiKey(keyId, { quotaLimit: 10_00 }); // $10/month cap
 ```
 
-### 5. Auditați cei mai mari consumatori
+### 5. Audit Consumatorii de top
 
-Folosiți panoul de control sau **`/api/usage/analytics`** pentru a grupa după cheia API și a sorta după cost:
+Utilizați tabloul de bord sau**`/api/usage/analytics`** pentru a grupa după cheia API și a sorta după cost:
 
 ```bash
 GET /api/usage/analytics?groupBy=apiKey
@@ -432,30 +466,30 @@ GET /api/usage/analytics?groupBy=apiKey
 
 ## Depanare
 
-### "Costul este mai mare decât era de așteptat"
+### „Costul este mai mare decât se aștepta”
 
-1. Verificați **`/api/usage/analytics?groupBy=model`** — identificați modelul costisitor
-2. Verificați **`/api/usage/analytics?groupBy=apiKey`** — identificați consumatorul cu utilizare intensivă
-3. Verificați dacă datele despre prețuri sunt actualizate: `POST /api/pricing/sync`
+1. Verifica**`/api/usage/analytics?groupBy=model`** — găsi modelul scump
+2. Verifica**`/api/usage/analytics?groupBy=apiKey`** — găsiți consumatorul greu
+3. Verificați că datele de preț sunt actualizate: `POST /api/pricing/sync`
 
-### "Lipsesc înregistrări"
+### „Înregistrări lipsă”
 
-- Verificați setările de păstrare a datelor din baza de date în Panou de control → Bază de date → Curățare — înregistrările vechi sunt șterse de sarcina periodică de curățare (`src/lib/db/cleanup.ts`)
-- Verificați dacă există erori în `src/lib/db/usage*.ts` — erorile de scriere în baza de date sunt înregistrate în jurnal, dar nu sunt afișate
-- Verificați dacă solicitarea a ajuns efectiv la `chatCore` — verificați rutarea combo
+- Verificați setările de reținere DB din Dashboard → Database → Cleanup — înregistrările vechi sunt șterse de sarcina de curățare periodică (`src/lib/db/cleanup.ts`)
+- Verificați erorile în `src/lib/db/usage*.ts` — DB erorile de scriere sunt înregistrate, dar nu apar
+- Verificați că solicitarea a ajuns efectiv `chatCore` — check combo router
 
-### "Cota nu este aplicată"
+### „Cota nu se aplică”
 
 - Verificați setarea `quotaLimit` a cheii
-- Verificați dacă `quotaWindow` este setată corect
-- Căutați înregistrări `quotaSnapshots` — acestea ar trebui create la fiecare solicitare
+- Verificați că `quotaWindow` este setat corect
+- Căutați înregistrările `quotaSnapshots` — acestea ar trebui create la fiecare solicitare
 
 ---
 
-## Consultați și
+## Vezi De asemenea
 
-- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Schema tabelelor de utilizare
-- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — Variabile de mediu pentru sincronizarea prețurilor
-- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Cum reduc costurile `auto/fast`, `auto/cheap`
-- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Documentația de referință completă pentru `/api/usage/*`
-- Sursă: `open-sse/services/usage.ts`, `src/lib/usageAnalytics.ts`, `src/lib/db/usage*.ts`
+- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Schema pentru tabelele de utilizare
+- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — pricing sync env vars
+- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Cum `auto/fast`, `auto/cheap` reduc costurile
+- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Referință `/api/usage/*` completă
+- Sursa: `open-sse/services/usage.ts`, `src/lib/usageAnalytics.ts`, `src/lib/db/usage*.ts`

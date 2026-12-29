@@ -405,8 +405,16 @@ function formatCodeBuddyCnUserAgent(version: string): string {
   return `CLI/${version} CodeBuddy/${version}`;
 }
 
-/** Sync hot path. Both numbers move together, or the captured pin stays. */
+/**
+ * Sync hot path. Both numbers move together, or the captured pin stays. Every CodeBuddy CN
+ * request path (OAuth, chat, usage, daily check-in, model discovery) reads this one value, so
+ * one account never shows two versions to the gateway (#12702). CODEBUDDY_CN_CLI_VERSION pins
+ * an exact version and turns the npm lookup off.
+ */
 export function getCodeBuddyCnUserAgent(): string {
+  const raw = typeof process === "undefined" ? undefined : process.env?.CODEBUDDY_CN_CLI_VERSION;
+  const pinned = parseDottedTriple(raw);
+  if (pinned) return formatCodeBuddyCnUserAgent(pinned);
   if (
     shouldAutoRefreshCliVersion() &&
     !codeBuddyVersionInFlight &&

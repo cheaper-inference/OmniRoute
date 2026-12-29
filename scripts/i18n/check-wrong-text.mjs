@@ -19,10 +19,10 @@
  *
  * Exit codes: 0 clean or advisory · 1 wrong text with --strict · 2 a --locale without a catalog.
  */
-import { promises as fs, existsSync } from "node:fs";
+import { promises as fs, existsSync, realpathSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 import { flattenLeaves } from "./check-translation-ratio.mjs";
 import { WRONG_TEXT_KINDS, findWrongText, selectLocales } from "./lib/wrong-text.mjs";
@@ -187,7 +187,7 @@ export async function main({
   return run.exitCode;
 }
 
-const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+const isDirectRun = process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename;
 if (isDirectRun) {
   main()
     .then((code) => {

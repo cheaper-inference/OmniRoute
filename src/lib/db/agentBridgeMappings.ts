@@ -7,7 +7,7 @@ import { getDbInstance } from "./core";
 import type { AgentBridgeMappingRow } from "./_rowTypes";
 import { setMitmAliasAll } from "./models/mitmAlias";
 
-/** Agents that have a registered alias key in standaloneRouting.cjs::AGENT_ROUTE_CONFIG. */
+/** The agents whose mappings used to reach the proxy only through a `mitmAlias` copy. */
 const MITM_ALIAS_AGENTS = new Set(["antigravity", "claude-code", "kiro"]);
 
 export function getMappingsForAgent(agentId: string): AgentBridgeMappingRow[] {
@@ -52,18 +52,12 @@ export function deleteMapping(agentId: string, source: string): void {
 }
 
 /**
- * Sync agent_bridge_mappings for the given agent to the key_value table as
- * mitmAlias entries so the MITM proxy (server.cjs) can read them during
- * interception.
+ * Copy the agent's mappings to its `mitmAlias` entry in key_value (#8656).
  *
- * Only syncs agents that have a dedicated alias key in
- * standaloneRouting.cjs::AGENT_ROUTE_CONFIG (antigravity, claude-code, kiro).
- * Other agents fall through to the antigravity config and don't need their own
- * entry.
- *
- * Fix #8656: model mappings saved via the UI were invisible to the MITM proxy
- * because the proxy reads from key_value (namespace='mitmAlias'), not from
- * agent_bridge_mappings.
+ * The MITM proxy reads agent_bridge_mappings first and falls back to `mitmAlias`
+ * (standaloneRouting.cjs::resolveMappedOverride). The copy must follow the table:
+ * otherwise a mapping removed on the screen would still be found in the fallback.
+ * Agents that never had a copy do not need one.
  */
 export function syncAgentBridgeMappingsToMitmAlias(agentId: string): void {
   if (!MITM_ALIAS_AGENTS.has(agentId)) return;

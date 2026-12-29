@@ -51,7 +51,7 @@ Wie bei den obigen Listen ändert sich nur die Werbung:
 
 ## Lean-Katalog (`leanCatalog`)
 
-Ein dritter Opt-in-Boolescher Wert, standardmäßig `false`, für Clients, die an einer langen `/v1/models` Liste voller synthetischer Varianten (#9418, #13562) ersticken. Eine Änderung gilt nur für die öffentliche Auflistung:
+Ein Opt-in-Boolescher Wert, standardmäßig `false`, für Clients, die an einer langen `/v1/models` Liste voller synthetischer Varianten (#9418, #13562) ersticken. Eine Änderung gilt nur für die öffentliche Auflistung:
 
 - `hideAutoCombos` — die integrierten `auto/*` Combos werden nicht angekündigt;
 - `hideNoThinkVariants` — die `no-think/*` Spiegel werden nicht angekündigt;
@@ -61,3 +61,11 @@ Ein dritter Opt-in-Boolescher Wert, standardmäßig `false`, für Clients, die a
 Ihre eigenen Combos bleiben in der Liste. Schalten Sie es ein** Einstellungen → Routing → Modelle API Auflistung** , oder mit `PATCH /api/settings {"leanCatalog": true}`.
 
 Wie die anderen Listen auf dieser Seite ändert es nur die Werbung: Jede versteckte ID wird weiterhin weitergeleitet, wenn sie explizit gesendet wird, und der Dashboard-Katalog (`GET /api/models/catalog`) wird nicht eingeschränkt.
+
+## Anbieter in Modellnamen (`catalogProviderInName`)
+
+Ein Opt-in-Boolescher Wert, standardmäßig `false`, für Clients, die nur den `name` eines Modells anzeigen und daher nicht erkennen können, an welchen Anbieter eine Zeile weitergeleitet wird (#20369, #4516). Wenn es `true` ist, endet `name` jeder Anbieterzeile in der öffentlichen Auflistung mit ` · <Provider>`, zum Beispiel `Claude Haiku 5.5 · OpenRouter`. Für diese Bezeichnung muss das `MODEL_CATALOG_INCLUDE_NAMES` Flag aktiviert sein, was die Standardeinstellung ist. Wenn dieses Flag deaktiviert ist, entfernt die Auflistung `name` aus jeder Zeile, sodass das Suffix nicht angezeigt wird, selbst wenn `catalogProviderInName` wahr ist.
+
+Schalten Sie es ein** Einstellungen → Routing → Modelle API Auflistung** , oder mit `PATCH /api/settings {"catalogProviderInName": true}`.
+
+Die Einstellung ändert Anzeigenamen und behält gleichzeitig Modell- IDs, Routing- und Katalogfilter bei. Es kann unabhängig von `leanCatalog` aktiviert werden.
