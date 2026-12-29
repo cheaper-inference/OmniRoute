@@ -501,7 +501,7 @@ test("main(): an unanalyzed head falls back to the release scope, which exits 1 
   });
   assert.equal(r.code, 1, r.stderr);
   assert.match(r.stderr, /PR scope unavailable/);
-  assert.match(r.stderr, /REGRESSÃO — 7 alertas CodeQL abertos > baseline 6/);
+  assert.match(r.stderr, /REGRESSION — 7 open CodeQL alerts > baseline 6/);
   assert.match(r.stdout, /^codeqlAlerts=7$/m);
 });
 
@@ -533,10 +533,10 @@ test("main(): --advisory reports a PR-scope regression as ADVISORY and exits 0",
   };
   const blocking = runMain(fixture);
   assert.equal(blocking.code, 1);
-  assert.match(blocking.stderr, /REGRESSÃO — PR #42 introduces 1 CodeQL alert/);
+  assert.match(blocking.stderr, /REGRESSION — PR #42 introduces 1 CodeQL alert/);
   const advisory = runMain(fixture, ["--advisory"]);
   assert.equal(advisory.code, 0, advisory.stderr);
-  assert.match(advisory.stderr, /ADVISORY — regressão ignorada \(--advisory\) \(PR scope\)/);
+  assert.match(advisory.stderr, /ADVISORY — regression ignored \(--advisory\) \(PR scope\)/);
   assert.doesNotMatch(advisory.stderr, /OK \(PR scope\)/);
 });
 
@@ -544,7 +544,7 @@ test("Release-Green: the CodeQL item is DRIFT by default, HARD with --codeql-har
   // @ts-expect-error — .mjs helper has no type declarations; runtime shape is known.
   const { codeqlRatchetRecord } =
     await import("../../../scripts/quality/validate-release-green.mjs");
-  const over = { code: 1, out: "codeqlAlerts=7\n[codeql-ratchet] REGRESSÃO — 7 > baseline 6" };
+  const over = { code: 1, out: "codeqlAlerts=7\n[codeql-ratchet] REGRESSION — 7 > baseline 6" };
   const within = { code: 0, out: "codeqlAlerts=4" };
   const skipped = { code: 0, out: "codeqlAlerts=SKIP reason=no-repo" };
   assert.deepEqual(

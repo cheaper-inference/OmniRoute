@@ -4,12 +4,7 @@ import { useCallback, type Dispatch, type SetStateAction } from "react";
 
 import type { ConnectionRowConnection } from "../components/ConnectionRow";
 import type { ProviderMessageTranslator } from "../providerPageHelpers";
-
-interface NotificationStore {
-  success: (message: string) => void;
-  error: (message: string) => void;
-  info: (message: string) => void;
-}
+import { updateConnectionToggle, type NotificationStore } from "./connectionToggle";
 
 /**
  * #11777: per-connection opt-in for the scheduled model health check
@@ -35,17 +30,7 @@ export function useConnectionHealthCheck(
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
         setConnections((previous) =>
-          previous.map((connection) =>
-            connection.id === connectionId
-              ? {
-                  ...connection,
-                  providerSpecificData: {
-                    ...(connection.providerSpecificData || {}),
-                    autoHealthCheck: enabled,
-                  },
-                }
-              : connection
-          )
+          updateConnectionToggle(previous, connectionId, "autoHealthCheck", enabled)
         );
         notify[enabled ? "success" : "info"](
           enabled ? t("healthCheckEnabled") : t("healthCheckDisabled")

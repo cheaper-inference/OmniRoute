@@ -377,8 +377,12 @@ if (shouldProvisionStorageKey(process.argv)) {
 
 // Apply --lang before Commander parses (program descriptions call t() during setup)
 {
-  const langIdx = process.argv.findIndex((a) => a === "--lang");
-  const langArg = langIdx >= 0 ? process.argv[langIdx + 1] : null;
+  // What follows `--` belongs to the program that OmniRoute starts.
+  const dashDash = process.argv.indexOf("--");
+  const args = dashDash < 0 ? process.argv : process.argv.slice(0, dashDash);
+  const langIdx = args.findIndex((a) => a === "--lang" || a.startsWith("--lang="));
+  const langFlag = args[langIdx];
+  const langArg = langFlag === "--lang" ? args[langIdx + 1] : langFlag?.slice("--lang=".length);
   const langEnv = process.env.OMNIROUTE_LANG;
   const chosen = langArg || langEnv;
   if (chosen) {
@@ -457,6 +461,10 @@ try {
   await program.parseAsync(process.argv);
 } catch (err) {
   if (err?.exitCode !== undefined) {
+    // Commander already printed its own.
+    if (!String(err.code).startsWith("commander.")) {
+      console.error("\x1b[31m✖", formatCliError(err), "\x1b[0m");
+    }
     const unsupportedArg =
       nativeAgyCommand === "usage" && err.exitCode === 1 && err.code?.startsWith("commander.");
     process.exit(unsupportedArg ? 2 : err.exitCode);

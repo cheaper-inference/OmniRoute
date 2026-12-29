@@ -9,6 +9,7 @@ import {
   detectClaudeCodeMetaReply,
 } from "./claudeCodeMetaRequests.ts";
 import { isRegisteredFeatureFlagEnabled } from "./registeredFeatureFlag.ts";
+import { markSyntheticEmptyTurnTrusted } from "./emptyTurnPolicy.ts";
 
 /**
  * Reply text for the bypass response: `undefined` keeps the default reply (one of the five
@@ -105,7 +106,11 @@ export function handleBypassRequest(body, model, userAgent = "") {
   const sourceFormat = detectFormat(body);
   const stream = body.stream === true;
 
-  return stream
+  const result = stream
     ? createStreamingResponse(sourceFormat, model, replyText)
     : createNonStreamingResponse(sourceFormat, model, replyText);
+  // #24336: an empty suggestion-mode reply is deliberate; combo quality validation
+  // must accept it instead of rejecting it as an empty upstream turn.
+  if (replyText === "") markSyntheticEmptyTurnTrusted(result.response);
+  return result;
 }

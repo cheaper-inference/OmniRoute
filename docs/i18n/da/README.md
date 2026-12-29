@@ -72,7 +72,7 @@ OmniRoute stiller gratisniveauerne hos snesevis af AI-udbydere til rådighed via
 <div align="center">
   <b>🌐 På 67 sprog</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Engelsk (en)" title="Engelsk (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Engelsk (en)" title="Engelsk (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Portugisisk — Brasilien (pt-BR)" title="Portugisisk — Brasilien (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Portugisisk (pt)" title="Portugisisk (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Spansk (es)" title="Spansk (es)"></a>
@@ -868,8 +868,8 @@ Indsamlet 2026-12-23.
 | npm-downloads, seneste 30 dage              |   249,000+ | `omniroute`, de 30 dage før indsamlingsdatoen                                                                |
 | Docker-pulls, begge images                  | 2,688,000+ | `diegosouzapw/omniroute` og `cheaperinference/omniroute`, siden februar 2026                                 |
 | Alle downloads af GitHub-releaseaktiver     |   775,000+ | Installationsprogrammer samt opdateringsmanifester, kildearkiver, SBOM'er og valgfrie pakker                 |
-| Discord-medlemmer                           |      2,572 | Medlemmer af projektets Discord-server                                                                       |
-| Telegram-medlemmer                          |      2,410 | Medlemmer af projektets Telegram-gruppe                                                                      |
+| Discord-medlemmer                           |      2,578 | Medlemmer af projektets Discord-server                                                                       |
+| Telegram-medlemmer                          |      2,414 | Medlemmer af projektets Telegram-gruppe                                                                      |
 | WhatsApp-følgere                            |        379 | Følgere af projektets WhatsApp-kanal                                                                         |
 | npm-downloads siden første udgivelse        | 1,450,000+ | `omniroute`, 14. februar – 15. november 2026                                                                 |
 | Docker-pulls, historisk image               |  2,167,893 | `diegosouzapw/omniroute`, februar – 29. november 2026                                                        |
@@ -1428,12 +1428,12 @@ Skabernes titler og billedtekster er deres egne. Nogle lover mere, end OmniRoute
 
 | <img width="2000" height="0" alt=""> Platform |   Videoer | Kendte visninger |
 | --------------------------------------------- | --------: | ---------------: |
-| YouTube                                       |     2,528 |       17,527,377 |
-| Instagram                                     |       675 |       18,210,203 |
-| TikTok                                        |       825 |       13,668,846 |
-| **I alt**                                     | **4,028** |   **49,406,426** |
+| YouTube                                       |     2,547 |       17,527,377 |
+| Instagram                                     |       680 |       18,210,203 |
+| TikTok                                        |       838 |       13,668,846 |
+| **I alt**                                     | **4,065** |   **49,406,426** |
 
-Status pr. 2026-12-23: **4,028 unikke videoer** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 kendte visninger**, **2,481 kanaler og profiler**. Dubletter sammenlægges efter kanonisk URL, hvor det højeste antal bevares; videoer uden et visningstal endnu tælles ikke med. Indsamlingstidspunkterne varierer fra platform til platform.
+Status pr. 2026-12-23: **4,065 unikke videoer** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 kendte visninger**, **2,505 kanaler og profiler**. Dubletter sammenlægges efter kanonisk URL, hvor det højeste antal bevares; videoer uden et visningstal endnu tælles ikke med. Indsamlingstidspunkterne varierer fra platform til platform.
 
 ### Hvis du har lavet en video
 
@@ -1484,7 +1484,7 @@ Hvad OmniRoute er bygget med, som angivet i [`package.json`](../../../package.js
   <tr><td nowrap><b>Kørselstid</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x fra 22.22.2 og 24.x til 26.x). Bun 1.4.5 er kun fastlåst til at køre nogle få build-scripts og en kompatibilitetssti, der fungerer efter bedste evne; det er ikke en understøttet kørselstid</td></tr>
   <tr><td nowrap><b>Sprog</b></td><td>TypeScript 6 til appen og streamingmotoren (<code>src/</code> og <code>open-sse/</code>); <code>omniroute</code>-CLI'en i <code>bin/</code> er ES-modul-JavaScript</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 med det leverandørbundtede Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>SQLite med WAL-journalføring gennem better-sqlite3, med en driver-fallback-kæde — 178 moduler i <code>src/lib/db/</code>, 281 migreringer</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>SQLite med WAL-journalføring gennem better-sqlite3, med en driver-fallback-kæde — 213 moduler i <code>src/lib/db/</code>, 281 migreringer</td></tr>
   <tr><td nowrap><b>Hukommelse</b></td><td>SQLite FTS5-fuldtekstsøgning + int8-kvantificerede vektorembeddings med typet henfald; valgfri Qdrant</td></tr>
   <tr><td nowrap><b>Skemaer</b></td><td>Zod 4 — API-kontrakter og validering af input/output for MCP-værktøjer</td></tr>
   <tr><td nowrap><b>Protokoller</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 værktøjer) + A2A v0.3 (JSON-RPC 2.0 + SSE) med klientkompatibilitet med A2A v1.0</td></tr>
@@ -1501,6 +1501,8 @@ Hvad OmniRoute er bygget med, som angivet i [`package.json`](../../../package.js
 </table>
 
 <br/>
+
+<a id="documentation"></a>
 
 ## Dokumentation
 

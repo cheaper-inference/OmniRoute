@@ -172,6 +172,8 @@ Dve pogosti pasti:
 
 Oglejte si [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) in [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) za prvotno zmedo v tem dokumentu.
 
+<a id="how-it-works-persisted-auto-combos"></a>
+
 ## Kako deluje (trajne samodejne kombinacije)
 
 Auto-Combo Engine dinamično ocenjuje kandidate provider/model ki uporabljajo** 16 prijavljenih faktorjev** (definirano v `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`). Privzeta vsota uteži je `1.0`; uteži po meri ponovno normalizira `normalizeScoringWeights()`. Trije faktorji imajo privzeto ničelno težo: `cacheAffinity`, `resetWindowAffinity` in `reliability`. Paketi načinov dajejo `reliability` utež `0.03` ali `0.04` v `reliability-first`; `quality` nosi `0.03` privzeto in v `quality-first` ter `0.02` v drugih paketih. `cacheAffinity` prav tako prepreči deduplikacijo predpomnilnika pozivov zunaj tehtanega rezultata.
@@ -546,6 +548,8 @@ curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
+
+<a id="auto-router-strategies"></a>
 
 ### Strategije samodejnega usmerjevalnika
 

@@ -1,0 +1,1 @@
+- **fix(oauth):** a Kimi Coding login that Kimi refused stays refused after its token is renewed. The refresh button, the background renewal and a late success used to mark it active again. The new token is still saved, and a new sign-in still clears the refusal. Thanks @same7soliman for the report and the original approach.

@@ -80,3 +80,12 @@ test("resolveProviderNodePrefix slug fallback and null cases", () => {
   assert.equal(resolveProviderNodePrefix(null), null);
   assert.equal(resolveProviderNodePrefix(undefined), null);
 });
+
+test("names without slug characters require an explicit provider prefix", () => {
+  for (const name of ["  !!!  ", "模型"]) {
+    const prefix = resolveProviderNodePrefix({ name, prefix: "  " });
+    assert.equal(prefix, null);
+    assert.equal(collapseProviderPrefix("vendor/model", [prefix]), "vendor/model");
+    assert.equal(resolveProviderNodePrefix({ name, prefix: "  custom  " }), "custom");
+  }
+});

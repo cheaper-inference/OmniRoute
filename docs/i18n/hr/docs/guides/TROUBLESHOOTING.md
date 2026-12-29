@@ -75,6 +75,8 @@ Za povećanje ograničenja spremite višu vrijednost na `/dashboard/settings/adv
 
 ---
 
+<a id="npm-install-warnings-eresolve--peer--deprecated"></a>
+
 ## Upozorenja pri npm instalaciji (ERESOLVE / peer / deprecated)
 
 Kada pokrenete `npm install -g omniroute`, možete vidjeti velik broj upozorenja kao što su `npm warn ERESOLVE`, obavijesti o peer ovisnostima i poruke `deprecated`. **To je očekivano i bezopasno.** Instalacija je uspjela ako u izlazu vidite `added <N> packages`.
@@ -141,6 +143,8 @@ npm run setup:dev
 Checkout blokira zakačke životnog ciklusa prema zadanim postavkama. `setup:dev` priprema recenzirane razvojne alate, potvrđuje nativne ovisnosti, sinkronizira `.env` iz `.env.example` i instalira Git kuke.
 
 ---
+
+<a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web i Playwright Chromium
 

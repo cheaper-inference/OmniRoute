@@ -72,7 +72,7 @@
 <div align="center">
   <b>🌐 Σε 67 γλώσσες</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Αγγλικά (en)" title="Αγγλικά (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Αγγλικά (en)" title="Αγγλικά (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Πορτογαλικά — Βραζιλία (pt-BR)" title="Πορτογαλικά — Βραζιλία (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Πορτογαλικά (pt)" title="Πορτογαλικά (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Ισπανικά (es)" title="Ισπανικά (es)"></a>
@@ -868,8 +868,8 @@ export OPENAI_API_KEY=<your OmniRoute API key>
 | Λήψεις npm, τις τελευταίες 30 ημέρες                 |   249,000+ | `omniroute`, τις 30 ημέρες πριν από την ημερομηνία συλλογής                                                       |
 | Λήψεις Docker, και οι δύο εικόνες                    | 2,688,000+ | `diegosouzapw/omniroute` και `cheaperinference/omniroute`, από τον Φεβρουάριο του 2026                            |
 | Συνολικές λήψεις στοιχείων εκδόσεων GitHub           |   775,000+ | Εγκαταστάτες μαζί με δηλωτικά ενημερώσεων, αρχεία πηγαίου κώδικα, SBOM και προαιρετικά πακέτα                     |
-| Μέλη στο Discord                                     |      2,572 | Μέλη του διακομιστή Discord του έργου                                                                             |
-| Μέλη στο Telegram                                    |      2,410 | Μέλη της ομάδας Telegram του έργου                                                                                |
+| Μέλη στο Discord                                     |      2,578 | Μέλη του διακομιστή Discord του έργου                                                                             |
+| Μέλη στο Telegram                                    |      2,414 | Μέλη της ομάδας Telegram του έργου                                                                                |
 | Ακόλουθοι στο WhatsApp                               |        379 | Ακόλουθοι του καναλιού WhatsApp του έργου                                                                         |
 | λήψεις npm από την πρώτη δημοσίευση                  | 1.450.000+ | `omniroute`, 14 Φεβρουαρίου – 15 Νοεμβρίου 2026                                                                   |
 | λήψεις Docker, ιστορική εικόνα                       |  2.167.893 | `diegosouzapw/omniroute`, Φεβρουάριος – 29 Νοεμβρίου 2026                                                         |
@@ -1427,12 +1427,12 @@ podman compose --profile base up -d --build
 
 | <img width="2000" height="0" alt=""> Πλατφόρμα |    Βίντεο | Γνωστές προβολές |
 | ---------------------------------------------- | --------: | ---------------: |
-| YouTube                                        |     2,528 |       17,527,377 |
-| Instagram                                      |       675 |       18,210,203 |
-| TikTok                                         |       825 |       13,668,846 |
-| **Σύνολο**                                     | **4,028** |   **49,406,426** |
+| YouTube                                        |     2,547 |       17,527,377 |
+| Instagram                                      |       680 |       18,210,203 |
+| TikTok                                         |       838 |       13,668,846 |
+| **Σύνολο**                                     | **4,065** |   **49,406,426** |
 
-Στιγμιότυπο της 2026-12-23: **4,028 μοναδικά βίντεο** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 γνωστές προβολές**, **2,481 κανάλια και προφίλ**. Τα διπλότυπα συγχωνεύονται βάσει του κανονικού URL, διατηρώντας τον υψηλότερο αριθμό· τα βίντεο χωρίς αριθμό προβολών μέχρι στιγμής δεν υπολογίζονται. Οι χρόνοι συλλογής διαφέρουν ανά πλατφόρμα.
+Στιγμιότυπο της 2026-12-23: **4,065 μοναδικά βίντεο** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 γνωστές προβολές**, **2,505 κανάλια και προφίλ**. Τα διπλότυπα συγχωνεύονται βάσει του κανονικού URL, διατηρώντας τον υψηλότερο αριθμό· τα βίντεο χωρίς αριθμό προβολών μέχρι στιγμής δεν υπολογίζονται. Οι χρόνοι συλλογής διαφέρουν ανά πλατφόρμα.
 
 ### Αν δημιουργήσατε ένα βίντεο
 
@@ -1483,7 +1483,7 @@ podman compose --profile base up -d --build
   <tr><td nowrap><b>Περιβάλλον εκτέλεσης</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x από 22.22.2 και 24.x έως 26.x). Το Bun 1.4.5 είναι κλειδωμένο μόνο για την εκτέλεση μερικών scripts κατασκευής και μιας διαδρομής συμβατότητας βέλτιστης προσπάθειας· δεν αποτελεί υποστηριζόμενο περιβάλλον εκτέλεσης</td></tr>
   <tr><td nowrap><b>Γλώσσα</b></td><td>TypeScript 6 για την εφαρμογή και τη μηχανή streaming (<code>src/</code> και <code>open-sse/</code>)· το CLI <code>omniroute</code> στο <code>bin/</code> είναι JavaScript ES-module</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, με το vendored Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Βάση δεδομένων</b></td><td>SQLite με journaling WAL μέσω του better-sqlite3, με αλυσίδα εναλλακτικών οδηγών — 178 modules στο <code>src/lib/db/</code>, 281 migrations</td></tr>
+  <tr><td nowrap><b>Βάση δεδομένων</b></td><td>SQLite με journaling WAL μέσω του better-sqlite3, με αλυσίδα εναλλακτικών οδηγών — 213 modules στο <code>src/lib/db/</code>, 281 migrations</td></tr>
   <tr><td nowrap><b>Μνήμη</b></td><td>Αναζήτηση πλήρους κειμένου SQLite FTS5 + διανυσματικά embeddings κβαντισμένα σε int8 με τυποποιημένη φθορά· προαιρετικό Qdrant</td></tr>
   <tr><td nowrap><b>Σχήματα</b></td><td>Zod 4 — συμβόλαια API και επικύρωση εισόδου/εξόδου εργαλείων MCP</td></tr>
   <tr><td nowrap><b>Πρωτόκολλα</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 εργαλεία) + A2A v0.3 (JSON-RPC 2.0 + SSE) με συμβατότητα πελάτη A2A v1.0</td></tr>

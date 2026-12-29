@@ -172,6 +172,17 @@ export function startAutoEvaluationTrace(invocationId: string): void {
   });
 }
 
+/** Forgets the evaluation recorded so far, for a pool that is about to be built again. */
+export function restartAutoEvaluationTrace(invocationId: string): void {
+  bestEffortAutoEvaluationWrite(() => {
+    const trace = traces.get(invocationId);
+    if (!trace) return;
+    trace.autoEvaluation = null;
+    delete trace.truncated;
+  });
+  startAutoEvaluationTrace(invocationId);
+}
+
 function autoCandidateKey(candidate: AutoEvaluationCandidate): string {
   return [candidate.target, candidate.provider, candidate.model].join("\u0000");
 }

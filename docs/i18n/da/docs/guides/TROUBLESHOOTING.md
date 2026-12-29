@@ -75,6 +75,8 @@ For at hæve grænsen skal du gemme en højere værdi ved `/dashboard/settings/a
 
 ---
 
+<a id="npm-install-warnings-eresolve--peer--deprecated"></a>
+
 ## Advarsler ved npm install (ERESOLVE / peer / deprecated)
 
 Når du kører `npm install -g omniroute`, kan du få vist en lang række advarsler såsom `npm warn ERESOLVE`, meddelelser om peer-afhængigheder og `deprecated`-meddelelser. **Disse er forventelige og harmløse.** Installationen er gennemført, hvis du ser `added <N> packages` i outputtet.
@@ -141,6 +143,8 @@ npm run setup:dev
 Kassen blokerer som standard livscykluskroge. `setup:dev` forbereder de gennemgåede udviklerværktøjer, validerer native afhængigheder, synkroniserer `.env` fra `.env.example` og installerer Git-hooks.
 
 ---
+
+<a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web og Playwright Chromium
 

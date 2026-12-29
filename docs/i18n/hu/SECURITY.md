@@ -29,6 +29,8 @@ Ha a OmniRoute biztonsági rését fedezi fel, kérjük, felelősségteljesen je
 | 3.7.x   | ✅ Biztonsági támogatás                         |
 | < 3.7.0 | ❌ Nem támogatott                               |
 
+<a id="lts-support-window-v39x"></a>
+
 ## LTS támogatási ablak (v3.9.x)
 
 3.8.59 után a következő verzió** 3.9.0** , amely megnyitja a hosszú távú támogatási vonalat a `stable/v3` ágon (lásd [`ROADMAP.md`](../../../ROADMAP.md) → "Phase 3 — v3.9.0 LTS").

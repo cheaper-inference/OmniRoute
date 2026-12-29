@@ -153,3 +153,25 @@ test("provider health: a live cooldown keeps the provider errored", () => {
     "error"
   );
 });
+
+test("Date and millisecond cooldowns expire at the exact same instant", () => {
+  const expiry = Date.parse("2026-07-17T00:00:00.000Z");
+  for (const rateLimitedUntil of [new Date(expiry), expiry]) {
+    const connection = { testStatus: "unavailable", rateLimitedUntil };
+    assert.equal(getEffectiveProviderConnectionStatus(connection, expiry - 1), "unavailable");
+    assert.equal(getProviderHealth([connection], expiry - 1), "error");
+    assert.equal(getEffectiveProviderConnectionStatus(connection, expiry), "active");
+    assert.equal(getProviderHealth([connection], expiry), "active");
+  }
+});
+
+test("invalid cooldowns cannot keep a provider unavailable or supply a missing test status", () => {
+  const now = Date.parse("2026-07-17T00:00:00.000Z");
+  for (const rateLimitedUntil of [new Date(NaN), "invalid", NaN]) {
+    assert.equal(
+      getEffectiveProviderConnectionStatus({ testStatus: "unavailable", rateLimitedUntil }, now),
+      "active"
+    );
+    assert.equal(getEffectiveProviderConnectionStatus({ rateLimitedUntil }, now), "unknown");
+  }
+});

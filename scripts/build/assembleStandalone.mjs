@@ -48,6 +48,7 @@
 
 import fs from "node:fs/promises";
 import fsSync from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { buildResponsesPii, RESPONSES_PII_BUNDLE } from "../dev/responses-pii.mjs";
 import {
@@ -617,6 +618,57 @@ async function writeResponsesPiiBundle(projectRoot, outDir, fsImpl, log) {
 }
 
 /**
+ * Write `bin/reset-password.mjs` into the output as one self-contained file. It is the
+ * command that recovers a lost dashboard password (`docker exec -it omniroute node
+ * bin/reset-password.mjs`), and the image has no source tree for its imports to resolve
+ * against. Next never traces it, because the server does not import it.
+ *
+ * esbuild follows the project imports, so a new one is included without a list to maintain
+ * and a missing one fails the build. npm packages stay external and load from node_modules.
+ *
+ * The SQLite drivers test for the CommonJS `module` variable, which does not exist in this ES
+ * module. Defining it away is required: Bun, the runtime of the `-bun` images, reads a file that
+ * mentions it as CommonJS and rejects the file's imports.
+ *
+ * @param {string} projectRoot
+ * @param {string} outDir
+ * @param {Console|{log:Function}} log
+ * @returns {boolean} true when the command was written
+ */
+function writeResetPasswordCommand(projectRoot, outDir, log) {
+  const command = path.join("bin", "reset-password.mjs");
+  const src = path.join(projectRoot, command);
+  const dest = path.join(outDir, command);
+  if (!fsSync.existsSync(src) || resolvesToSamePath(src, dest)) return false;
+
+  const { buildSync } = createRequire(import.meta.url)("esbuild");
+  const built = buildSync({
+    absWorkingDir: projectRoot,
+    entryPoints: ["./bin/reset-password.mjs"],
+    platform: "node",
+    target: "node22",
+    format: "esm",
+    bundle: true,
+    packages: "external",
+    define: { module: "undefined" },
+    metafile: true,
+    write: false,
+  });
+  clearStaleDest(dest);
+  fsSync.mkdirSync(path.dirname(dest), { recursive: true });
+  fsSync.writeFileSync(dest, built.outputFiles[0].contents);
+
+  // bin/cli/i18n.mjs reads its messages from `locales/`, next to the file it runs from.
+  if (Object.keys(built.metafile.inputs).some((input) => input.endsWith("bin/cli/i18n.mjs"))) {
+    const messages = path.join(path.dirname(dest), "locales", "en.json");
+    fsSync.mkdirSync(path.dirname(messages), { recursive: true });
+    fsSync.copyFileSync(path.join(projectRoot, "bin", "cli", "locales", "en.json"), messages);
+  }
+  log.log("[assembleStandalone] Built the reset-password command");
+  return true;
+}
+
+/**
  * Internal: copy extra modules/sidecars to an arbitrary outDir.
  *
  * @param {string} projectRoot
@@ -645,6 +697,7 @@ async function syncExtraModulesToDir(projectRoot, outDir, fsImpl, log) {
   }
 
   changed = (await writeResponsesPiiBundle(projectRoot, outDir, fsImpl, log)) || changed;
+  changed = writeResetPasswordCommand(projectRoot, outDir, log) || changed;
 
   return changed;
 }
@@ -885,6 +938,8 @@ function copyNativeAssetsAndExtraModules(projectRoot, resolvedOutDir) {
     fsSync.writeFileSync(path.join(resolvedOutDir, RESPONSES_PII_BUNDLE), bytes);
     console.log("[assembleStandalone] Built responses-pii bundle");
   }
+
+  writeResetPasswordCommand(projectRoot, resolvedOutDir, console);
 }
 
 /**
