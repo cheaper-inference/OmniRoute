@@ -14633,6 +14633,7 @@ paths:
         "400": { description: Invalid request body }
         "401": { description: Management authentication required }
         "404": { description: Radar is disabled }
+        "409": { description: Radar does not require a star (star_not_required) }
         "413": { description: Request body too large }
         "502": { description: GitHub device authorization is temporarily unavailable }
         "503": { description: GitHub device authorization is unconfigured (star_not_configured) }
@@ -14685,7 +14686,10 @@ paths:
         "400": { description: Invalid request body }
         "401": { description: Management authentication required }
         "404": { description: Radar is disabled }
-        "409": { description: GitHub device authorization is required (star_login_required) }
+        "409":
+          description: >-
+            GitHub device authorization is required (star_login_required), or Radar does not
+            require a star (star_not_required).
         "413": { description: Request body too large }
   /api/radar/status:
     get:
